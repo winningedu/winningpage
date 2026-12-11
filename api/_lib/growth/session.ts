@@ -1,5 +1,5 @@
 // 성장설계 세션 규칙 모듈(순수 함수). 리포트 회차, 만료, 진로 변경, 승급 제안.
-import { schoolYearOf } from "../../../src/lib/time/day.js";
+import { schoolYearOf } from "#core/time/day.js";
 
 export interface ReportRef {
   id: string;

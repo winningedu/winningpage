@@ -8,12 +8,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SignupProvider, useSignup } from "@/context/SignupContext";
 import { applySignupPassword } from "@/lib/signupEmailAuth";
 import { supabase } from "@/lib/supabase";
-import { PHONE_MESSAGES, SUBMIT_ERRORS } from "./copy";
-import SchoolSignup from "./SchoolSignup";
+import { PHONE_MESSAGES, SUBMIT_ERRORS } from "@/pages/signup/school/copy";
+import SchoolSignup from "@/pages/signup/school/SchoolSignup";
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
-vi.mock("../identityVerification", () => ({
+vi.mock("@/pages/signup/identityVerification", () => ({
   runIdentityVerification: vi.fn(),
   fetchIdentityMobile: vi.fn(async () => ""),
 }));

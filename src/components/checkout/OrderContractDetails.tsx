@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { formatDate, formatDateTime } from "@/lib/time/format";
-import { orderContractQuery } from "./api";
+import { formatDate, formatDateTime } from "#core/time/format.js";
+import { orderContractQuery } from "@/components/checkout/api";
 
 interface Row {
   label: string;

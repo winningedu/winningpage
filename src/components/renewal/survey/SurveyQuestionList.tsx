@@ -1,3 +1,24 @@
+import { LIKERT_LEVELS } from "#core/diagnosis-v3/likert.js";
+import type {
+  IsoDate,
+  OptionRow,
+  QuestionId,
+  TrackCode,
+} from "#core/diagnosis-v3/types.js";
+import type { SurveyDraft } from "#shared/renewal-survey/types.js";
+import CascadingSelect from "@/components/renewal/survey/CascadingSelect";
+import ConditionalTextInput from "@/components/renewal/survey/ConditionalTextInput";
+import {
+  MockGradesField,
+  middleAverageText,
+  NumberField,
+  SubjectGradesField,
+} from "@/components/renewal/survey/GradeFields";
+import LikertMatrix from "@/components/renewal/survey/LikertMatrix";
+import OptionGroup from "@/components/renewal/survey/OptionGroup";
+import QuestionCard from "@/components/renewal/survey/QuestionCard";
+import ScheduleInput from "@/components/renewal/survey/ScheduleInput";
+import type { CascadeLevel } from "@/components/renewal/survey/types";
 import {
   type ChoiceQuestion,
   choicesFor,
@@ -6,28 +27,7 @@ import {
   SURVEY_V3_QUESTIONS,
   statementsFor,
 } from "@/data/diagnosisSurveyV3";
-import { LIKERT_LEVELS } from "@/lib/diagnosis-v3/likert";
-import type {
-  IsoDate,
-  OptionRow,
-  QuestionId,
-  TrackCode,
-} from "@/lib/diagnosis-v3/types";
 import { draftTrack, q23Order, showsQ3Target } from "@/lib/renewalSurvey";
-import type { SurveyDraft } from "../../../../shared/renewal-survey/types.js";
-import CascadingSelect from "./CascadingSelect";
-import ConditionalTextInput from "./ConditionalTextInput";
-import {
-  MockGradesField,
-  middleAverageText,
-  NumberField,
-  SubjectGradesField,
-} from "./GradeFields";
-import LikertMatrix from "./LikertMatrix";
-import OptionGroup from "./OptionGroup";
-import QuestionCard from "./QuestionCard";
-import ScheduleInput from "./ScheduleInput";
-import type { CascadeLevel } from "./types";
 
 interface ChoiceFieldProps {
   id: QuestionId;

@@ -4,11 +4,15 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock(
   "@/lib/http/client",
-  async () => (await import("./fakeApi")).clientMock,
+  async () => (await import("@/pages/admin/service-credit/fakeApi")).clientMock,
 );
 
-import { on, resetApi } from "./fakeApi";
-import { renderCredit, STUDENT_ID, SUMMARY } from "./testKit";
+import { on, resetApi } from "@/pages/admin/service-credit/fakeApi";
+import {
+  renderCredit,
+  STUDENT_ID,
+  SUMMARY,
+} from "@/pages/admin/service-credit/testKit";
 
 const STUDENT_URL = `/admin/serviceCreditAdjust/${STUDENT_ID}`;
 

@@ -38,8 +38,8 @@ vi.mock("@/pages/admin/shared/SensitiveActionGate", () => ({
 }));
 
 import { ApiError } from "@/lib/http/client";
+import DailySettlementAdmin from "@/pages/admin/settlement/DailySettlementAdmin";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
-import DailySettlementAdmin from "./DailySettlementAdmin";
 
 const day = (patch: Record<string, unknown> = {}) => ({
   settlement_date: "2026-12-01",

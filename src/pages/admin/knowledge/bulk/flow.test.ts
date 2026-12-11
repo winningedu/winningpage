@@ -6,8 +6,8 @@ import {
   bulkReducer,
   INITIAL_BULK_STATE,
   isBulkBusy,
-} from "./flow";
-import type { KnowledgeParseResult } from "./types";
+} from "@/pages/admin/knowledge/bulk/flow";
+import type { KnowledgeParseResult } from "@/pages/admin/knowledge/bulk/types";
 
 const parse: KnowledgeParseResult = {
   inserts: [{ rowNo: 2, id: null, values: { title: "가" } }],

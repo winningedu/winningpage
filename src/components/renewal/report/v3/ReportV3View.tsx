@@ -1,8 +1,16 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import "@/styles/report-print.css";
+import type { DiagnosisV3Pages } from "#core/diagnosis-v3/types.js";
+import CoverPage from "@/components/renewal/report/v3/CoverPage";
+import Page01Summary from "@/components/renewal/report/v3/Page01Summary";
+import Page02Goal from "@/components/renewal/report/v3/Page02Goal";
+import Page03Grades from "@/components/renewal/report/v3/Page03Grades";
+import Page04Cycle from "@/components/renewal/report/v3/Page04Cycle";
+import Page05Obstacles from "@/components/renewal/report/v3/Page05Obstacles";
+import Page06School from "@/components/renewal/report/v3/Page06School";
+import { pageTitle } from "@/components/renewal/report/v3/parts/labels";
 import ReportCoverPage from "@/components/report/ReportCoverPage";
 import { site } from "@/config/site";
-import type { DiagnosisV3Pages } from "@/lib/diagnosis-v3/types";
 import { buildPrintDocument } from "@/lib/report/buildPrintDocument";
 import {
   downloadReportPdf,
@@ -10,14 +18,6 @@ import {
 } from "@/lib/report/downloadReportPdf";
 import { shouldUseServerPdf } from "@/lib/report/shouldUseServerPdf";
 import { buildReportFileName } from "@/pages/renewal/reportFileName";
-import CoverPage from "./CoverPage";
-import Page01Summary from "./Page01Summary";
-import Page02Goal from "./Page02Goal";
-import Page03Grades from "./Page03Grades";
-import Page04Cycle from "./Page04Cycle";
-import Page05Obstacles from "./Page05Obstacles";
-import Page06School from "./Page06School";
-import { pageTitle } from "./parts/labels";
 
 interface ReportV3ViewProps {
   /** payload.pages; this view reads the cover and pages 1 to 6 only */

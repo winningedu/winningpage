@@ -20,21 +20,21 @@
 // 판정과 복제는 api/_lib/growth/ops/recover.ts.
 
 import {
-  GROWTH_OPS_ERROR,
-  type GrowthRecoverResult,
-  growthRecoverBody,
-} from "../../../shared/growth-ops/contract.js";
-import {
   canRecover,
   cloneForRecovery,
   type RecoverSourceRow,
   validateRecoverBody,
-} from "../../_lib/growth/ops/recover.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { idempotency } from "../../_lib/hono/idempotency.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#api/_lib/growth/ops/recover.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { idempotency } from "#api/_lib/hono/idempotency.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import {
+  GROWTH_OPS_ERROR,
+  type GrowthRecoverResult,
+  growthRecoverBody,
+} from "#shared/growth-ops/contract.js";
 
 const PG_UNIQUE_VIOLATION = "23505";
 

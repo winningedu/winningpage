@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { WORKBOOK_SUBJECTS as SUBJECT_IDS } from "../../../shared/goal/workbooks";
+import { WORKBOOK_SUBJECTS as SUBJECT_IDS } from "#shared/goal/workbooks.js";
 import {
   getBookDarkBgClass,
   getBookDarkTextClass,
@@ -9,7 +9,7 @@ import {
   getSubjectStrongClass,
   resolveSubjectId,
   WORKBOOK_SUBJECT_IDS,
-} from "./subjectTokens";
+} from "@/components/goal/subjectTokens";
 
 const KNOWN_IDS = [
   "korean",

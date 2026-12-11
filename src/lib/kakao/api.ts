@@ -4,8 +4,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import type { z } from "zod";
-import { ApiError, api } from "@/lib/http/client";
-import { supabase } from "@/lib/supabase";
 import {
   KAKAO_ERROR,
   type kakaoIntentSchema,
@@ -17,8 +15,10 @@ import {
   kakaoSignupResponseSchema,
   kakaoStartResponseSchema,
   kakaoStatusResponseSchema,
-} from "../../../shared/auth/kakao.js";
-import { KAKAO_COPY } from "./copy";
+} from "#shared/auth/kakao.js";
+import { ApiError, api } from "@/lib/http/client";
+import { KAKAO_COPY } from "@/lib/kakao/copy";
+import { supabase } from "@/lib/supabase";
 
 const PENDING_KEY = ["kakao", "pending"];
 const STATUS_KEY = ["kakao", "status"];

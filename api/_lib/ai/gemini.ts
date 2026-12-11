@@ -59,7 +59,6 @@ import {
   NoObjectGeneratedError,
   Output,
 } from "ai";
-import type { AiTrace } from "../types.js";
 import {
   type AiSdkCall,
   type GeminiContents,
@@ -69,7 +68,8 @@ import {
   type GeminiSchema,
   toAiSdkCall,
   toGeminiResponse,
-} from "./sdkAdapter.js";
+} from "#api/_lib/ai/sdkAdapter.js";
+import type { AiTrace } from "#api/_lib/types.js";
 
 /** `callText`/`callVision`이 함께 받는 옵션. 실제로 읽는 필드만 담은 최소 형태. */
 interface GenerateCallOptions {
@@ -89,7 +89,7 @@ export type {
   GeminiContents,
   GeminiGenerateInput,
   GeminiGenerateOutput,
-} from "./sdkAdapter.js";
+} from "#api/_lib/ai/sdkAdapter.js";
 
 /** 외부 `_lib/config.js:30`의 `MODEL` 상수와 같은 값. 이름은 수행평가 이식 당시 그대로 유지한다(호출부 무수정 원칙). */
 export const PERFORMANCE_MODEL = "gemini-2.5-flash";

@@ -4,15 +4,15 @@
 // 로그인 없이 읽는다. 옛 브라우저 호출이 anon 으로도 읽던 공개 자료다(admission_results 읽기 정책 "Public read admission results": is_active = true 행을 anon 과 authenticated 에 준다).
 
 import type { z } from "zod";
+import { pickLatestCut } from "#api/_lib/diagnosis/admissionCuts.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   admissionCutsQuery,
   type admissionCutsResponse,
-} from "../../../shared/diagnosis/admission-cuts.js";
-import { pickLatestCut } from "../../_lib/diagnosis/admissionCuts.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#shared/diagnosis/admission-cuts.js";
 
 const guard = publicRoute({
   unhandledMessage: "입결 컷을 불러오지 못했습니다.",

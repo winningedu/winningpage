@@ -56,8 +56,8 @@ vi.mock("@/components/ui/RouteLoadingOverlay", () => ({
   default: () => null,
 }));
 
-import SelfevalAppLayout from "./SelfevalAppLayout";
-import { useSelfevalScreenStep } from "./SelfevalShellContext";
+import SelfevalAppLayout from "@/components/selfeval/SelfevalAppLayout";
+import { useSelfevalScreenStep } from "@/components/selfeval/SelfevalShellContext";
 
 function StepOneChild() {
   useSelfevalScreenStep(1);

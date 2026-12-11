@@ -8,13 +8,12 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ActivityView } from "@/lib/growth/api";
-
-import { ApiError } from "@/lib/http/client";
 import {
   MANUAL_ACTIVITY_ERROR,
   MANUAL_ACTIVITY_LIMIT_MESSAGE,
-} from "../../../../shared/growth/manual-activity.js";
+} from "#shared/growth/manual-activity.js";
+import type { ActivityView } from "@/lib/growth/api";
+import { ApiError } from "@/lib/http/client";
 
 const mocks = vi.hoisted(() => ({ post: vi.fn(), delete: vi.fn() }));
 
@@ -24,7 +23,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: { post: mocks.post, delete: mocks.delete },
 }));
 
-import { ManualActivityCard } from "./ManualActivityCard";
+import { ManualActivityCard } from "@/components/growth/collect/ManualActivityCard";
 
 interface Parse {
   parse: (value: unknown) => unknown;

@@ -8,7 +8,7 @@ const state = vi.hoisted(() => ({
   filters: {} as Record<string, unknown>,
 }));
 
-vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
@@ -40,9 +40,9 @@ vi.mock("../../../_lib/supabaseAdmin.js", () => ({
   }),
 }));
 
-import { proxyTenantsResponseSchema } from "../../../../shared/console/proxy/tenants.js";
-import { callRoute } from "../../../_lib/adminRoute.testkit.js";
-import { app } from "../../app.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import { app } from "#api/_routes/app.js";
+import { proxyTenantsResponseSchema } from "#shared/console/proxy/tenants.js";
 
 const get = () =>
   callRoute({ app, path: "/api/console/proxy/tenants" }, { method: "GET" });

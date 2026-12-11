@@ -1,6 +1,6 @@
 // 온라인문의 글쓰기와 수정 화면이 같이 쓰는 입력 모양(QnaPostForm, QnaWrite, QnaEdit, draft).
 
-import type { QNA_ORG_TYPES, QnaKind } from "../../../shared/qna/posts.js";
+import type { QNA_ORG_TYPES, QnaKind } from "#shared/qna/posts.js";
 
 /** 입력 중인 첨부. pending 은 이번 화면에서 올려 아직 글에 붙지 않은 것(빼거나 취소하면 버린다). */
 export interface FormAttachment {

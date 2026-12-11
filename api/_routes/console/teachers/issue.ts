@@ -6,24 +6,24 @@
 // 권한: 학교 관리자 또는 본사 대행.
 
 import type { z } from "zod";
-import { TEACHER_ERROR } from "../../../../shared/console/contract.js";
-import {
-  issueRequestSchema,
-  type issueResponseSchema,
-} from "../../../../shared/console/teachers/issue.js";
-import { outOfScope } from "../../../_lib/console/scope.js";
+import { outOfScope } from "#api/_lib/console/scope.js";
 import {
   issueAccountForExistingTeacher,
   parseRegisterBody,
   registerResponseBody,
   registerTeacherWithAccount,
   teacherDbProblem,
-} from "../../../_lib/console/teacherAccounts.js";
-import { badRequest } from "../../../_lib/console/teacherManage.js";
-import { consoleAuth } from "../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
+} from "#api/_lib/console/teacherAccounts.js";
+import { badRequest } from "#api/_lib/console/teacherManage.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { TEACHER_ERROR } from "#shared/console/contract.js";
+import {
+  issueRequestSchema,
+  type issueResponseSchema,
+} from "#shared/console/teachers/issue.js";
 
 const guard = consoleAuth({
   consoleRole: "schoolAdmin",

@@ -8,15 +8,15 @@
 // 응답 200 { pricing }
 // 오류(problem): 400 VALIDATION_FAILED, 401/403 인증과 권한, 405, 500
 
+import { AI_MODEL_PRICING_SETTING_KEY } from "#api/_lib/ai/telemetry/pricing.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   type PricingSaved,
   pricingBody,
-} from "../../../shared/ai-telemetry/contract.js";
-import { AI_MODEL_PRICING_SETTING_KEY } from "../../_lib/ai/telemetry/pricing.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#shared/ai-telemetry/contract.js";
 
 const guard = admin({
   permission: { key: "aiTelemetry" },

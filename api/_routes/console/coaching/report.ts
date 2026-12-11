@@ -6,63 +6,56 @@
 // 범위는 코칭 조회와 같다. 목표관리는 저장본이 아니라 학생 화면과 같은 월별 성장 리포트를 달(period, YYYY-MM)마다 조립해 보여 주고(기본은 학생 시간대의 이번 달), 주간 리포트는 싣지 않는다.
 
 import { z } from "zod";
-import {
-  coachingReportQuerySchema,
-  growthReportSchema,
-  inquiryReportSchema,
-  performanceReportSchema,
-  type ReportView,
-} from "../../../../shared/console/coaching/report.js";
-import type { ServiceKey } from "../../../../shared/console/coaching.js";
-import { COACHING_ERROR } from "../../../../shared/console/contract.js";
-import { reportPayloadSchema } from "../../../../shared/selfeval/report.js";
-import { diagnosisV3DocumentSchema } from "../../../../src/lib/diagnosis-v3/document.js";
-import { SCHEMA_VERSION } from "../../../../src/lib/diagnosis-v3/version.js";
-import { ymdIn } from "../../../../src/lib/time/day.js";
-import type { Tables } from "../../../../src/types/database.types.js";
-import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
-import {
-  readAll,
-  readLatest,
-  readQuery,
-} from "../../../_lib/console/directory.js";
-import { outOfScope } from "../../../_lib/console/scope.js";
-import { loadServiceUsage } from "../../../_lib/console/serviceUsage.js";
-import { requireScopedEnrollment } from "../../../_lib/console/studentScope.js";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
+import { readAll, readLatest, readQuery } from "#api/_lib/console/directory.js";
+import { outOfScope } from "#api/_lib/console/scope.js";
+import { loadServiceUsage } from "#api/_lib/console/serviceUsage.js";
+import { requireScopedEnrollment } from "#api/_lib/console/studentScope.js";
 import {
   buildGrowthReport,
   reportPeriodOptions,
-} from "../../../_lib/goal/growthReport.js";
-import {
-  fetchStudentRow,
-  getStudentTimeZone,
-} from "../../../_lib/goal/repo.js";
+} from "#api/_lib/goal/growthReport.js";
+import { fetchStudentRow, getStudentTimeZone } from "#api/_lib/goal/repo.js";
 import {
   detailBody,
   type StoredReportRow,
-} from "../../../_lib/growth/report/view.js";
-import { consoleAuth } from "../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
-import { asGradeLabel } from "../../../_lib/inquiry/bootstrap.js";
-import { loadAssetViews } from "../../../_lib/inquiry/compose.js";
+} from "#api/_lib/growth/report/view.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { asGradeLabel } from "#api/_lib/inquiry/bootstrap.js";
+import { loadAssetViews } from "#api/_lib/inquiry/compose.js";
 import {
   loadPlanItem,
   loadReport,
   loadSession,
   loadSubmission,
   loadTopic,
-} from "../../../_lib/inquiry/db.js";
-import { stageLabel, stageOf } from "../../../_lib/inquiry/stage.js";
+} from "#api/_lib/inquiry/db.js";
+import { stageLabel, stageOf } from "#api/_lib/inquiry/stage.js";
 import {
   primaryAssetOf,
   primaryReliability,
   toDesignView,
   toEvaluationView,
   toTopicView,
-} from "../../../_lib/inquiry/views.js";
-import type { Db } from "../../../_lib/types.js";
+} from "#api/_lib/inquiry/views.js";
+import type { Db } from "#api/_lib/types.js";
+import type { Tables } from "#core/db/database.types.js";
+import { diagnosisV3DocumentSchema } from "#core/diagnosis-v3/document.js";
+import { SCHEMA_VERSION } from "#core/diagnosis-v3/version.js";
+import { ymdIn } from "#core/time/day.js";
+import {
+  coachingReportQuerySchema,
+  growthReportSchema,
+  inquiryReportSchema,
+  performanceReportSchema,
+  type ReportView,
+} from "#shared/console/coaching/report.js";
+import type { ServiceKey } from "#shared/console/coaching.js";
+import { COACHING_ERROR } from "#shared/console/contract.js";
+import { reportPayloadSchema } from "#shared/selfeval/report.js";
 
 type PerformanceRow = Pick<
   Tables<"performance_reports">,

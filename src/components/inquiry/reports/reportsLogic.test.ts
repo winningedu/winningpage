@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { INQUIRY_PATHS } from "@/components/inquiry/inquiryPaths";
-import type { ReportsListResponse } from "@/lib/inquiry/types";
 import {
   applyFilters,
   buildReportRows,
@@ -8,7 +7,8 @@ import {
   resumePath,
   STATUS_FILTER_OPTIONS,
   subjectFilterOptions,
-} from "./reportsLogic";
+} from "@/components/inquiry/reports/reportsLogic";
+import type { ReportsListResponse } from "@/lib/inquiry/types";
 
 function list(over: Partial<ReportsListResponse> = {}): ReportsListResponse {
   return {

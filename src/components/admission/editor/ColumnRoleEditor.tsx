@@ -1,6 +1,6 @@
 import type { ChangeEvent } from "react";
 import { getKnownRolesForVariant } from "@/components/admission/admissionLayout";
-import ImeSafeInput from "./ImeSafeInput";
+import ImeSafeInput from "@/components/admission/editor/ImeSafeInput";
 
 const CUSTOM_ROLE_OPTION = "__custom__";
 

@@ -10,7 +10,7 @@ import {
   readTeacherFile,
   TOO_LARGE_TEACHER_MESSAGE,
   TOO_MANY_TEACHER_MESSAGE,
-} from "./teacherFile";
+} from "@/pages/console/teachers/teacherFile";
 
 function xlsxFile(aoa: string[][], name = "teachers.xlsx"): File {
   const workbook = XLSX.utils.book_new();

@@ -1,31 +1,31 @@
 // GET /api/admin/sections/:key/export 계약 검증. 한 번에 1000행씩, 호출마다 범위 쿼리 하나.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { sectionExportSchema } from "../../../shared/sections/contract.js";
 import {
   createSectionAdmin,
   createSectionDb,
   type SectionDb,
   seedAdmin,
-} from "../../_lib/admin-sections/sectionTestKit.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/admin-sections/sectionTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   createKitState,
   type KitState,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { sectionExportSchema } from "#shared/sections/contract.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
   db: null as unknown as SectionDb,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createSectionAdmin(kit.state, kit.db),
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const handler = { app, path: "/api/admin/sections/:key/export" };
 

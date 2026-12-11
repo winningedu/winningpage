@@ -1,8 +1,8 @@
 // 쓰기 payload 규칙(계약 1~4번) 검증.
 
 import { describe, expect, test } from "vitest";
-import { buildPayload } from "./query.js";
-import { SECTIONS } from "./registry.js";
+import { buildPayload } from "#api/_lib/admin-sections/query.js";
+import { SECTIONS } from "#api/_lib/admin-sections/registry.js";
 
 describe("buildPayload", () => {
   test("id, created_at, updated_at 은 조용히 뗀다", () => {

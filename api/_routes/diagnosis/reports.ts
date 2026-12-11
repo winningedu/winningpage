@@ -6,15 +6,15 @@
 // 권한이 없으면 RLS 가 빈 결과를 주던 것처럼 오류 없이 빈 목록이다. 계약은 shared/diagnosis/reports.ts.
 
 import type { z } from "zod";
+import { canReadDiagnosisReports } from "#api/_lib/diagnosis/reportAccess.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   reportsQuery,
   type reportsResponse,
-} from "../../../shared/diagnosis/reports.js";
-import { canReadDiagnosisReports } from "../../_lib/diagnosis/reportAccess.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#shared/diagnosis/reports.js";
 
 const guard = user({
   unhandledMessage: "학습진단 리포트 목록을 불러오지 못했습니다.",

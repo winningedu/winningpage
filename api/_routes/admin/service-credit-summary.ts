@@ -11,16 +11,16 @@
 //
 // 조립은 api/_lib/service-credit/summary.ts.
 
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { readServiceCredits } from "#api/_lib/service-credit/summary.js";
 import {
   SERVICE_CREDIT_ERROR,
   type ServiceCreditSummary,
   summaryQuery,
-} from "../../../shared/service-credit/contract.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { readServiceCredits } from "../../_lib/service-credit/summary.js";
+} from "#shared/service-credit/contract.js";
 
 const guard = admin({
   permission: { key: "serviceCreditAdjust" },

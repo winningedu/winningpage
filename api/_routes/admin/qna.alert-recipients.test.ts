@@ -6,35 +6,35 @@ import {
   callRoute,
   createAdminFake,
   problemCode,
-} from "../../_lib/adminRoute.testkit.js";
-import { CONSULT_ALERT_RECIPIENTS_KEY } from "../../_lib/consult/notify.js";
+} from "#api/_lib/adminRoute.testkit.js";
+import { CONSULT_ALERT_RECIPIENTS_KEY } from "#api/_lib/consult/notify.js";
 import {
   createQnaStore,
   dbTime,
   type QnaStore,
   qnaTables,
-} from "../../_lib/qna/adminRoute.testkit.js";
+} from "#api/_lib/qna/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown, audit: vi.fn() }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-vi.mock("../../_lib/accessLog/adminWrite.js", async (importOriginal) => ({
+vi.mock("#api/_lib/accessLog/adminWrite.js", async (importOriginal) => ({
   ...(await importOriginal<
-    typeof import("../../_lib/accessLog/adminWrite.js")
+    typeof import("#api/_lib/accessLog/adminWrite.js")
   >()),
   scheduleAdminAudit: kit.audit,
 }));
 
+import { app } from "#api/_routes/app.js";
 import {
   adminAlertRecipientsSchema,
   QNA_ADMIN_ERROR,
-} from "../../../shared/qna/admin.js";
-import { app } from "../app.js";
+} from "#shared/qna/admin.js";
 
 const route = { app, path: "/api/admin/qna/alert-recipients" };
 const A1 = "00000000-0000-4000-8000-0000000000a1";

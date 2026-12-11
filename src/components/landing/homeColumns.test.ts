@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const zone = vi.hoisted(() => ({ tz: "Asia/Seoul" }));
-vi.mock("@/lib/time/zone", () => ({ browserTimeZone: () => zone.tz }));
+vi.mock("#core/time/zone.js", () => ({ browserTimeZone: () => zone.tz }));
 
 const siteState = vi.hoisted(() => ({ columnVideo: true }));
 vi.mock("@/config/site", () => ({
@@ -16,7 +16,7 @@ import {
   formatDuration,
   pickHomeColumns,
   toHomeColumnBox,
-} from "./homeColumns";
+} from "@/components/landing/homeColumns";
 
 const row = (id: string, extra: Record<string, unknown> = {}) => ({
   id,

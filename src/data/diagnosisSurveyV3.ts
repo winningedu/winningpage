@@ -1,15 +1,15 @@
 // v3 survey question definitions. Every title, helper and page comes from
 // 13_문항메타 (score source v3.0); this file only types and orders them.
 
-import { QUESTION_IDS, REQUIRED_QUESTIONS } from "@/lib/diagnosis-v3/codes";
-import { SCALE_ITEMS } from "@/lib/diagnosis-v3/likert";
-import { OPTIONS } from "@/lib/diagnosis-v3/options";
-import { numberCell, sheetRows, textCell } from "@/lib/diagnosis-v3/sheet";
+import { QUESTION_IDS, REQUIRED_QUESTIONS } from "#core/diagnosis-v3/codes.js";
+import { SCALE_ITEMS } from "#core/diagnosis-v3/likert.js";
+import { OPTIONS } from "#core/diagnosis-v3/options.js";
+import { numberCell, sheetRows, textCell } from "#core/diagnosis-v3/sheet.js";
 import type {
   OptionRow,
   QuestionId,
   TrackCode,
-} from "@/lib/diagnosis-v3/types";
+} from "#core/diagnosis-v3/types.js";
 
 export type ChoiceQuestion = Exclude<
   keyof typeof OPTIONS,

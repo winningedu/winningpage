@@ -1,23 +1,23 @@
 // GET, POST /api/goal/admin/cuts/backfill 계약 검증.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import {
-  backfillApplyResponse,
-  backfillPreviewResponse,
-} from "../../../../shared/goal/admin-cuts.js";
-import { seedAdmin } from "../../../_lib/admin-sections/sectionTestKit.js";
+import { seedAdmin } from "#api/_lib/admin-sections/sectionTestKit.js";
 import {
   createKitState,
   type KitState,
-} from "../../../_lib/console/consoleTestKit.js";
-import { gateReads } from "../../../_lib/gatedReads.testkit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { gateReads } from "#api/_lib/gatedReads.testkit.js";
 import {
   type CutsCall,
   type CutsDb,
   createCutsAdmin,
   createCutsDb,
-} from "../../../_lib/goal/cutsTestKit.js";
-import { callHandler } from "../../../_lib/tenantRoute.testkit.js";
+} from "#api/_lib/goal/cutsTestKit.js";
+import { callHandler } from "#api/_lib/tenantRoute.testkit.js";
+import {
+  backfillApplyResponse,
+  backfillPreviewResponse,
+} from "#shared/goal/admin-cuts.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
@@ -25,7 +25,7 @@ const kit = vi.hoisted(() => ({
   wrap: null as null | ((admin: never) => unknown),
 }));
 
-vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => {
@@ -34,7 +34,7 @@ vi.mock("../../../_lib/supabaseAdmin.js", () => ({
   },
 }));
 
-import { app } from "../../app.js";
+import { app } from "#api/_routes/app.js";
 
 const handler = { app, path: "/api/goal/admin/cuts/backfill" };
 

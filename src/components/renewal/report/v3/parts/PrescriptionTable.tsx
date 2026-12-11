@@ -1,7 +1,7 @@
-import type { PrescriptionTable as PrescriptionTableData } from "@/lib/diagnosis-v3/types";
-import CopyText from "./CopyText";
-import { REPORT_LABELS } from "./labels";
-import ReportCard from "./ReportCard";
+import type { PrescriptionTable as PrescriptionTableData } from "#core/diagnosis-v3/types.js";
+import CopyText from "@/components/renewal/report/v3/parts/CopyText";
+import { REPORT_LABELS } from "@/components/renewal/report/v3/parts/labels";
+import ReportCard from "@/components/renewal/report/v3/parts/ReportCard";
 
 /** 22 r53 (page 4) and r69 (page 6): 20_처방 rules already applied upstream. */
 export default function PrescriptionTable({

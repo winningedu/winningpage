@@ -5,9 +5,9 @@
 
 import { createHash } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { MAX_PASSWORD_LENGTH } from "../../../shared/auth/login.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
-import { getEnv } from "../supabaseAdmin.js";
+import { getEnv } from "#api/_lib/supabaseAdmin.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import { MAX_PASSWORD_LENGTH } from "#shared/auth/login.js";
 
 export interface LoginFailure {
   ok: false;

@@ -39,9 +39,9 @@
 // =====================================================================
 
 import * as XLSX from "xlsx";
-import type { ResultRow } from "../../shared/admission/resultRow.js";
+import type { ResultRow } from "#shared/admission/resultRow.js";
 
-import { clean } from "./admissionParsing.js";
+import { clean } from "@/lib/admissionParsing.js";
 
 interface ResultRowsParsed {
   rows: ResultPayload[];

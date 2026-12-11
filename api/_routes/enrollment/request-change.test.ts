@@ -2,8 +2,8 @@
 // 학생 본인 토큰으로 만든 클라이언트로 fn_request_enrollment_change 를 불러 auth.uid() 가 학생이 되게 한다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { requestChangeResponse } from "../../../shared/enrollment/request-change.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import { requestChangeResponse } from "#shared/enrollment/request-change.js";
 
 const state = vi.hoisted(() => ({
   result: { data: "chg-1", error: null } as { data: unknown; error: unknown },
@@ -12,7 +12,7 @@ const state = vi.hoisted(() => ({
   tokens: [] as string[],
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
@@ -29,7 +29,7 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   }),
 }));
 
-vi.mock("../../_lib/supabaseUser.js", () => ({
+vi.mock("#api/_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: (token: string) => {
     state.tokens.push(token);
     return {
@@ -41,7 +41,7 @@ vi.mock("../../_lib/supabaseUser.js", () => ({
   },
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/enrollment/request-change" };
 

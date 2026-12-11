@@ -10,18 +10,17 @@
 //
 // 타입은 types.ts 에 있고 이 파일이 다시 내보낸다. 화면은 이 파일 하나만 import 한다.
 
-import { assetsResponse } from "../../../shared/inquiry/assets.js";
-import { evaluateResponse } from "../../../shared/inquiry/evaluate-report.js";
-import { finalizeResponse } from "../../../shared/inquiry/finalize.js";
-import { planReportResponse } from "../../../shared/inquiry/plan-report.js";
-import { recommendResponse } from "../../../shared/inquiry/recommend-topics.js";
+import { assetsResponse } from "#shared/inquiry/assets.js";
+import { evaluateResponse } from "#shared/inquiry/evaluate-report.js";
+import { finalizeResponse } from "#shared/inquiry/finalize.js";
+import { planReportResponse } from "#shared/inquiry/plan-report.js";
+import { recommendResponse } from "#shared/inquiry/recommend-topics.js";
 import {
   reportsDetailResponse,
   reportsListResponse,
-} from "../../../shared/inquiry/reports.js";
-import { sessionResponse } from "../../../shared/inquiry/session.js";
-import { submissionResponse } from "../../../shared/inquiry/submission.js";
-import { requestJson } from "../selfeval/request";
+} from "#shared/inquiry/reports.js";
+import { sessionResponse } from "#shared/inquiry/session.js";
+import { submissionResponse } from "#shared/inquiry/submission.js";
 import type {
   AssetsBody,
   AssetsResponse,
@@ -39,10 +38,11 @@ import type {
   SessionResponse,
   SubmissionBody,
   SubmissionResponse,
-} from "./types";
+} from "@/lib/inquiry/types";
+import { requestJson } from "@/lib/selfeval/request";
 
-export type { ApiResult } from "./apiResult";
-export type * from "./types";
+export type { ApiResult } from "@/lib/inquiry/apiResult";
+export type * from "@/lib/inquiry/types";
 
 // ── 세션, 자산, 작성본 ────────────────────────────────────────────────
 /** 화면 1 부트스트랩. resume 은 열린 세션 조회, create 는 정보 입력 제출. */

@@ -1,30 +1,30 @@
 // GET /api/admin/members 계약 검증. 회원 목록과 파생 필드(이용서비스, 소속 이름).
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { membersListSchema } from "../../../shared/members/contract.js";
 import {
   createSectionAdmin,
   type SectionDb,
-} from "../../_lib/admin-sections/sectionTestKit.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/admin-sections/sectionTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   createKitState,
   type KitState,
-} from "../../_lib/console/consoleTestKit.js";
-import { MEMBER_ID, seedMembersDb } from "../../_lib/members/membersTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { MEMBER_ID, seedMembersDb } from "#api/_lib/members/membersTestKit.js";
+import { membersListSchema } from "#shared/members/contract.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
   db: null as unknown as SectionDb,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createSectionAdmin(kit.state, kit.db),
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/admin/members" };
 

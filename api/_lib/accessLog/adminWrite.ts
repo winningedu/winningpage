@@ -2,12 +2,14 @@
 // 쓰기가 서비스 롤로 나가 DB 트리거가 auth.uid() 를 못 보므로, 누가 어느 메뉴를 바꿨는지는 여기서 남긴다.
 // 조회도 남긴다: 개인정보의 안전성 확보조치 기준의 접속기록은 처리한 업무에 조회를 포함한다.
 // 요청 본문, 응답 본문, 쿼리 값, user agent 는 싣지 않는다(개인정보가 섞일 수 있다).
+// 권한 변경 라우트만 허용 필드를 meta.before, meta.after, meta.target 으로, 사유를 reason 으로 싣는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { VercelRequest } from "@vercel/node";
-import type { AdminAuditAction } from "../../../shared/access-log/contract.js";
-import { resolvePermissionKey } from "../adminPermission.js";
-import { scheduleAfterResponse } from "../afterResponse.js";
+import { resolvePermissionKey } from "#api/_lib/adminPermission.js";
+import { scheduleAfterResponse } from "#api/_lib/afterResponse.js";
+import type { AuditDetail } from "#api/_lib/types.js";
+import type { AdminAuditAction } from "#shared/access-log/contract.js";
 
 /** 감사 행에 쓰는 요청 값. VercelRequest 와 Hono 미들웨어(api/_lib/hono/admin.ts)가 같은 모양으로 넘긴다. */
 export type AuditRequest = Pick<VercelRequest, "method" | "url" | "headers"> & {
@@ -15,7 +17,7 @@ export type AuditRequest = Pick<VercelRequest, "method" | "url" | "headers"> & {
   query?: Record<string, unknown>;
 };
 
-export interface AdminAuditInput {
+export interface AdminAuditInput extends AuditDetail {
   req: AuditRequest;
   statusCode: number;
   /** 토큰에서 확인한 관리자. 본문 값은 쓰지 않는다. */
@@ -84,6 +86,13 @@ export function buildAdminAuditRow(
     requestId: typeof requestId === "string" ? requestId : null,
     ip: clientIp(req),
     ...(input.replay ? { replay: true } : {}),
+    ...(input.target === undefined ? {} : { target: input.target }),
+    ...(input.before === undefined ? {} : { before: input.before }),
+    ...(input.after !== undefined &&
+    input.statusCode >= 200 &&
+    input.statusCode < 300
+      ? { after: input.after }
+      : {}),
   };
 
   let targetId: string | null = null;
@@ -104,8 +113,8 @@ export function buildAdminAuditRow(
     action: input.action ?? DEFAULT_ACTION[method],
     resource_key:
       resolvePermissionKey(input.requestedKey) ?? input.requestedKey,
-    target_id: targetId,
-    reason: null,
+    target_id: input.targetId ?? targetId,
+    reason: input.reason ?? null,
     row_count: null,
     meta,
   };

@@ -14,7 +14,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 const zone = vi.hoisted(() => ({ current: "Asia/Seoul" }));
 const get = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/time/zone", () => ({
+vi.mock("#core/time/zone.js", () => ({
   browserTimeZone: () => zone.current,
 }));
 
@@ -23,9 +23,9 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: { get },
 }));
 
-import { addDaysYmd, dayStartUtc, ymdIn } from "@/lib/time/day";
-import { choosePeriod } from "./periodPicker.testkit";
-import RevenueAdmin from "./RevenueAdmin";
+import { addDaysYmd, dayStartUtc, ymdIn } from "#core/time/day.js";
+import { choosePeriod } from "@/pages/admin/revenue/periodPicker.testkit";
+import RevenueAdmin from "@/pages/admin/revenue/RevenueAdmin";
 
 beforeEach(() => {
   get.mockReset();

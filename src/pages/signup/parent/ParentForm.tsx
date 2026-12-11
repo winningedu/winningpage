@@ -16,6 +16,7 @@
 //   것만으로 시도가 깎이면 안 된다.
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useNavigate } from "react-router";
+import type { CompleteProfileBody } from "#shared/signup/complete-profile.js";
 import {
   AgreementList,
   AuthLayout,
@@ -54,14 +55,13 @@ import {
 import { supabase } from "@/lib/supabase";
 import { isValidTenantCodeFormat, normalizeTenantCode } from "@/lib/tenantCode";
 import { isValidBirthDate } from "@/lib/validators";
-import type { CompleteProfileBody } from "../../../../shared/signup/complete-profile.js";
 import {
   useCompleteSignupProfile,
   useKakaoCompleteProfile,
   useSignupWelcome,
-} from "../api";
-import KakaoEmailSignupAction from "../KakaoEmailSignupAction";
-import { useKakaoPrefill } from "../useKakaoPrefill";
+} from "@/pages/signup/api";
+import KakaoEmailSignupAction from "@/pages/signup/KakaoEmailSignupAction";
+import { useKakaoPrefill } from "@/pages/signup/useKakaoPrefill";
 
 type FieldStatus = "default" | "error" | "success";
 

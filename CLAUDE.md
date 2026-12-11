@@ -7,11 +7,13 @@ Repo-specific facts and exceptions. General placement and naming rules live in t
 - Domain folders: `api/_lib/goal/`, `api/_lib/inquiry/`, `api/_lib/consult/`, `api/_lib/growth/`, `api/_lib/selfeval/`, `api/_lib/diagnosis/`, `api/_lib/premium-book/`, `src/pages/admin/knowledge/`, `src/pages/admin/staff/`, `src/pages/admin/admission/`, `src/pages/admin/coupons/`, `src/pages/admin/goal/`, `src/pages/admin/learning-diagnosis/`, `src/pages/admin/members/`, `src/pages/admin/mentor/`, `src/pages/admin/premium-book/`, `src/pages/admin/revenue/`, `src/pages/admin/settlement/`, `src/pages/admin/tenants/`.
 - Feature folders shared by several domains: `api/_lib/ai/` (gemini, sdkAdapter, telemetry), `api/_lib/messaging/` (aligo, alimtalk).
 - Shared top-level files: `handler.ts`, `http*.ts`, `supabaseAdmin.ts`, `serviceAccess.ts`, `programAccess.ts`, `phoneCode.ts`, `memberTimeZone.ts`, `niceIdentity.ts`, `outbound.ts`, `adminAuth.ts`, `cronAuth.ts`, `site.ts`.
-- `shared/` holds the contract layer used by both the browser and `api/`: per-domain request and response zod schemas, their types, codes, and limits (`shared/<domain>/`). No React, no DOM, no Node-only modules (`node:*`), no DB client, no `@/` alias; relative imports with `.js`. `shared/` imports nothing from `src/` or `api/`. `src/` never imports `api/`; the files that still do are a frozen allowlist in `shared/boundaries.test.ts` that only shrinks.
-- `src/lib/diagnosis-v3/` is the pure-TS diagnosis engine shared by the browser and `api/` (no React, no `@/` alias, relative imports with `.js`).
-- `src/lib/concurrency/` holds the read helpers shared by the browser and `api/` (`allInOrder`, `mapBounded`, `startEarly`): start independent reads together, then check results in the original order so error priority stays the same. Same rules as above.
+- `shared/` holds the contract layer used by both the browser and `api/`: per-domain request and response zod schemas, their types, codes, and limits (`shared/<domain>/`). No React, no DOM, no Node-only modules (`node:*`), no DB client, no `@/` alias. `shared/` imports nothing from `src/`, `api/`, or `core/`. `src/` never imports `api/` and `api/` never imports `src/` (`shared/boundaries.test.ts` enforces both at 0).
+- `core/` holds pure TS logic used by both the browser and `api/`. No React, no DOM, no Node-only modules (`node:*`, tests excepted), no DB client, no `@/` alias, no `process.env`; it may import `shared/` and never `src/` or `api/`.
+- No relative module specifiers in `src/`, `api/`, `shared/`, `core/` (`shared/boundaries.test.ts` enforces 0). `src/` imports itself as `@/`; `api/`, `shared/`, `core/` are imported as `#api/*.js`, `#shared/*.js`, `#core/*.js`, and every `#` specifier ends in `.js`. `#api/` is used only inside `api/`, `@/` only inside `src/`. File-path strings (`new URL`, `path.join`, `readFileSync`) stay relative. `scripts/` and `tests/` may use relative specifiers (`scripts/` keeps `.ts`). Tests that need both `src/` and `api/`, or files outside the four folders, go in `tests/`.
+- `core/diagnosis-v3/` is the diagnosis engine.
+- `core/concurrency/` holds the read helpers (`allInOrder`, `mapBounded`, `startEarly`): start independent reads together, then check results in the original order so error priority stays the same.
 - `api/_lib/types.ts` holds server types used by two or more api domains that never cross HTTP (for example `UserEnv`, `UploadField`). A type that crosses HTTP comes from a `shared/` zod schema; a type used by one domain stays in that domain.
-- Cross-domain import example: growth reads `../_lib/goal/repo.js`. Never hoist it to hide the dependency.
+- Cross-domain import example: growth reads `#api/_lib/goal/repo.js`. Never hoist it to hide the dependency.
 - Six camelCase folders are legacy (`mentorApply`, `routeGuards`, `admissionResults`, `premiumBook`, `growthLanding`, `selfevalLanding`). Never add more.
 - Admin menu keys (`aiTelemetry`, `knowledgeEvals`) are DB keys and may be camelCase. Keep them separate from folder names.
 
@@ -22,7 +24,7 @@ Repo-specific facts and exceptions. General placement and naming rules live in t
 ## api/
 
 - `api/_lib/` holds shared modules that Vercel does not turn into endpoints. All non-route server code goes here.
-- Relative imports inside `api/` use the `.js` extension. `.ts` breaks production.
+- `#api/` specifiers use the `.js` extension. `.ts` breaks production.
 - Endpoints are Hono routes with RFC 9457 errors (`application/problem+json`, always a `code`) and zod input through `validate()`. Success bodies are the resource itself with no `ok` field; lists are wrapped in an object (`{ items }`).
 - Routes with a time limit use 30 s `api/app-30.ts` or 60 s `api/app-60.ts`. A new limit needs a new `api/app-<n>.ts` entry and a `vercel.json` rewrite.
 - Every domain is a Hono sub-app `api/_routes/<domain>/app.ts` mounted under the root app `api/_routes/app.ts`. Admin domains are sub-apps `api/_routes/admin/<domain>.ts` (handlers inline, `const guard = admin({...})` per guard, `.all(path, methodNotAllowed(...))` after the methods, input via `validate()` with the `shared/<domain>/contract.ts` schemas) mounted in `api/_routes/admin/app.ts`. Its paths get a `vercel.json` rewrite to `/api/app` (or `-30`, `-60`) placed before the catch-all `/api/app` rewrite, with the same `..` lookahead. Unknown `/api/*` paths reach the root app's problem 404. `api/_routes/app.test.ts` checks the route table (auth middleware first, 405 Allow) and the rewrites. Shared Hono code is in `api/_lib/hono/`.
@@ -40,7 +42,7 @@ Repo-specific facts and exceptions. General placement and naming rules live in t
   2. 브라우저 API 응답은 `api.get(...).json(schema)` 로만 파싱한다. 스키마 없는 `.json()`, `.json<T>()`, 응답에 바로 건 `as T` 는 쓰지 않는다(`untypedApiParse`). Hono RPC(`hc<AppType>`)는 쓰지 않는다. 서버와 브라우저가 같은 `shared/` zod 계약을 import 하고 ky `.json(schema)` 가 런타임 검증을 맡는다.
   3. 객체 타입은 `interface` 로 쓴다. `type X = { ... }` 는 쓰지 않는다(`objectTypeAlias`). 유니온, 매핑, 조건부, `z.infer` / `z.output` 별칭은 `type` 으로 쓴다.
   4. 한 파일만 쓰는 타입은 그 파일의 import 바로 아래 맨 위에 둔다(`lateTypeDecl`). 함수나 블록 안에서 선언하지 않는다(`localTypeDecl`). 파일 하나만 가져다 쓰는 export 타입은 그 파일로 옮긴다(`singleUseExportedType`; 선언한 파일도 그 타입을 쓰면 쓰는 곳이 둘이라 대상이 아니다). 매개변수, 반환, 변수 표기, 제네릭 인수에 멤버 4개 이상인 인라인 객체 타입을 쓰지 않고 이름을 붙인다(`longInlineObjectType`).
-  5. 같은 도메인의 둘 이상 파일이 쓰는 타입은 `<도메인>/types.ts`, 여러 도메인이 쓰면 `shared/` 에 둔다(`sharedTypeOutsideTypesFile`). 다른 도메인의 `types.ts` 를 import 하지 않는다(`crossDomainTypesImport`; 도메인은 `src/lib`, `src/pages`, `src/components`, `api/_lib`, `api/_routes` 바로 밑 첫 폴더). `types.ts` 에는 타입만 두고 상수와 함수는 다른 파일에 둔다(`runtimeInTypesFile`).
+  5. 같은 도메인의 둘 이상 파일이 쓰는 타입은 `<도메인>/types.ts`, 여러 도메인이 쓰면 `shared/` 에 둔다(`sharedTypeOutsideTypesFile`). 다른 도메인의 `types.ts` 를 import 하지 않는다(`crossDomainTypesImport`; 도메인은 `src/lib`, `src/pages`, `src/components`, `api/_lib`, `api/_routes`, `core` 바로 밑 첫 폴더). `types.ts` 에는 타입만 두고 상수와 함수는 다른 파일에 둔다(`runtimeInTypesFile`).
 - Node 는 타입만 지우고 실행하므로 코드 생성이 필요한 문법을 쓰지 않는다. `enum` 과 런타임 `namespace` 는 Biome `noEnum`, `noNamespace` 가 오류로 막고, 타입 import 는 `import type` 이다(`useImportType` 오류). `tsconfig.json`, `api/tsconfig.json`, `tsconfig.scripts.json` 은 `strict` 를 켰다(앞의 둘은 2026-12-08, scripts 는 2026-12-10). `tsconfig.json` 은 `verbatimModuleSyntax`, `erasableSyntaxOnly` 도 켰고(2026-12-10), `api/tsconfig.json`, `tsconfig.scripts.json` 은 이를 extends 로 이어받는다.
 - baseline 은 줄이기만 하고 절대 올리지 않는다. 도메인이 0이 되면 `--update` 로 baseline 에서 빼고 그 뒤로 0을 지킨다. 새 도메인과 새 파일은 처음부터 0이다.
 - 출처: Node TypeScript 문서(nodejs.org/api/typescript.html, 타입 지우기, `verbatimModuleSyntax`, `erasableSyntaxOnly`, enum 과 namespace 제한), TypeScript Handbook Everyday Types(객체 타입은 `interface` 와 `type` 둘 다 가능하며 소유자가 `interface` 로 정함), Biome 규칙 `style/noEnum`, `style/noNamespace`, `style/useImportType`, Hono Validation 가이드(검증기는 입력 검증용이고, 이 저장소는 RPC 타입 대신 공유 zod 계약을 쓴다).
@@ -65,11 +67,11 @@ Repo-specific facts and exceptions. General placement and naming rules live in t
 - The client converts to the browser zone for display and converts input (pickers, "today", ranges) before sending.
 - Day, week, and month buckets take an IANA zone argument. Zone source: the viewer's `X-Time-Zone` header for screens, `tenants.time_zone` / `profiles.time_zone` for work with no viewer. Exception: daily and monthly settlement dates, months, and close status are platform-wide and cut in the stored platform zone `app_settings.settlement_time_zone` (owner decision 2026-12-07; value set by data SQL, never in code).
 - Calendar dates an operator types (coupon end, banner window, contract) stay `date`.
-- Use `src/lib/time/` (TS, shared with `api/`) and the DB helpers `fn_local_date`, `fn_day_start`, `fn_add_months`.
+- Use `core/time/` (TS, shared by the browser and `api/`) and the DB helpers `fn_local_date`, `fn_day_start`, `fn_add_months`.
 - Never hardcode a zone. `pnpm check:time-zone` enforces it against `scripts/time-zone-literals.baseline.json`, which the coordinator shrinks to zero. A line that truly needs a literal carries `tz-literal-ok: <reason>`. Migrations at or before `20261123153447` (the squashed baseline) are already applied, so the check skips them; later migrations are scanned.
 
 ## Copy tone (owner decision 2026-12-10)
 
 - Student, parent, teacher, and school-admin screens use 해요체. Mixed forms ("저장하지 못했습니다. 다시 시도해 주세요.") count as wrong and become 해요체.
-- Out of scope: hq-admin screens, diagnosis report sentences (src/lib/diagnosis-v3, generated from xlsx), landing testimonial quotes, alimtalk templates (new templates only use 해요체), terms and notices, supabase/data FAQ, AI-generated text.
+- Out of scope: hq-admin screens, diagnosis report sentences (core/diagnosis-v3, generated from xlsx), landing testimonial quotes, alimtalk templates (new templates only use 해요체), terms and notices, supabase/data FAQ, AI-generated text.
 - Never fix copy repo-wide in one PR. A PR that touches a file fixes that file's in-scope copy.

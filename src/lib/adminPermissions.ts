@@ -1,12 +1,12 @@
 import { queryOptions } from "@tanstack/react-query";
-import { site } from "@/config/site";
-import { adminPermissionsSchema } from "../../shared/admin-me/contract.js";
-import type { AdminLevel } from "../../shared/admin-permission/menu.js";
+import { adminPermissionsSchema } from "#shared/admin-me/contract.js";
+import type { AdminLevel } from "#shared/admin-permission/menu.js";
 import {
   isSuperOnlySection,
   permissionKeyFor,
-} from "../../shared/admin-permission/sections.js";
-import { api } from "./http/client";
+} from "#shared/admin-permission/sections.js";
+import { site } from "@/config/site";
+import { api } from "@/lib/http/client";
 // ---------------------------------------------------------------------------
 // 어드민 메뉴별 권한 판정 — 20260822000010_admin_permissions 의 화면 쪽 소비자.
 // 권한 조회는 브라우저가 rpc 를 부르지 않고 GET /api/admin/me/permissions 를 쓴다.

@@ -8,13 +8,13 @@ import {
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { ymdIn } from "@/lib/time/day";
-import { formatDate, formatDateTime } from "@/lib/time/format";
-import { browserTimeZone } from "@/lib/time/zone";
+import { ymdIn } from "#core/time/day.js";
+import { formatDate, formatDateTime } from "#core/time/format.js";
+import { browserTimeZone } from "#core/time/zone.js";
 
 const gate = vi.hoisted(() => ({ requests: [] as Record<string, unknown>[] }));
 
-vi.mock("./api", () => ({
+vi.mock("@/pages/admin/hq-dashboard/api", () => ({
   fetchHqSummary: vi.fn(),
   fetchHqTenants: vi.fn(),
   fetchHqUsage: vi.fn(),
@@ -35,10 +35,10 @@ vi.mock("@/pages/admin/shared/SensitiveActionGate", () => ({
 }));
 
 import * as XLSX from "xlsx";
+import type { HqTenantRow, HqUsageRow } from "@/pages/admin/hq-dashboard/api";
+import * as api from "@/pages/admin/hq-dashboard/api";
+import TenantOverview from "@/pages/admin/hq-dashboard/TenantOverview";
 import { triggerXlsxDownload } from "@/pages/admin/shared/xlsxDownload";
-import type { HqTenantRow, HqUsageRow } from "./api";
-import * as api from "./api";
-import TenantOverview from "./TenantOverview";
 
 function row(overrides: Partial<HqTenantRow> = {}): HqTenantRow {
   return {

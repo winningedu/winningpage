@@ -6,30 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import * as XLSX from "xlsx";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  exportAdmissionRowsToXlsx,
-  parseAdmissionRowsFromXlsx,
-} from "@/lib/admissionBulkXlsx";
-import { HWP_SECTION_JSON_KEYS } from "@/lib/admissionDoc";
-import {
-  exportAdmissionResultRowsToXlsx,
-  parseAdmissionResultRowsFromXlsx,
-} from "@/lib/admissionResultsBulkXlsx";
-import { mapBounded } from "@/lib/concurrency/mapBounded";
-import { ApiError, api } from "@/lib/http/client";
-import { withDedupedKeys } from "@/lib/reactKeys";
-import {
-  AdminChunkError,
-  reportAdminError,
-  withChunkRows,
-} from "@/pages/admin/shared/adminErrors";
-import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
-import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
-import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
-import { AdminLineSkeleton } from "@/pages/admin/shared/skeletons/AdminLineSkeleton";
-import { pad2, triggerXlsxDownload } from "@/pages/admin/shared/xlsxDownload";
+import { mapBounded } from "#core/concurrency/mapBounded.js";
 import {
   type ActiveYearInput,
   activeYearSchema,
@@ -42,8 +19,31 @@ import {
   resultsBulkSchema,
   resultsCountSchema,
   resultsRowsSchema,
-} from "../../../../shared/admission/contract.js";
-import { chunkItemsBySize } from "./chunkItems";
+} from "#shared/admission/contract.js";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  exportAdmissionRowsToXlsx,
+  parseAdmissionRowsFromXlsx,
+} from "@/lib/admissionBulkXlsx";
+import { HWP_SECTION_JSON_KEYS } from "@/lib/admissionDoc";
+import {
+  exportAdmissionResultRowsToXlsx,
+  parseAdmissionResultRowsFromXlsx,
+} from "@/lib/admissionResultsBulkXlsx";
+import { ApiError, api } from "@/lib/http/client";
+import { withDedupedKeys } from "@/lib/reactKeys";
+import { chunkItemsBySize } from "@/pages/admin/admission/chunkItems";
+import {
+  AdminChunkError,
+  reportAdminError,
+  withChunkRows,
+} from "@/pages/admin/shared/adminErrors";
+import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
+import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
+import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
+import { AdminLineSkeleton } from "@/pages/admin/shared/skeletons/AdminLineSkeleton";
+import { pad2, triggerXlsxDownload } from "@/pages/admin/shared/xlsxDownload";
 
 interface AdmissionListSummaryProps {
   rows: Record<string, unknown>[];

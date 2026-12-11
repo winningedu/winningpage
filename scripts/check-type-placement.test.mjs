@@ -196,7 +196,7 @@ describe("check-type-placement handContractType", () => {
     put("src/pages/x/api.test.ts", code);
     put("api/_routes/a.d.ts", code);
     put("shared/x/a.test.ts", code);
-    put("src/types/database.types.ts", code);
+    put("core/db/database.types.ts", code);
     put("scripts/api.ts", code);
     expect(countsOf("handContractType")).toEqual({});
   });
@@ -369,7 +369,7 @@ describe("check-type-placement sharedTypeOutsideTypesFile", () => {
     ["src/lib/types.ts"],
     ["src/lib/x/types.ts"],
     ["shared/x/a.ts"],
-    ["src/types/database.types.ts"],
+    ["core/db/database.types.ts"],
   ])(
     "types.ts, shared/, database.types.ts 에 있는 타입은 세지 않는다: %s",
     (file) => {
@@ -403,6 +403,15 @@ describe("check-type-placement sharedTypeOutsideTypesFile", () => {
     expect(countsOf("sharedTypeOutsideTypesFile")).toEqual({
       "src/lib/a.ts": { sharedTypeOutsideTypesFile: 1 },
       "src/ui/index.tsx": { sharedTypeOutsideTypesFile: 1 },
+    });
+  });
+
+  test("#api/ 별칭을 푼다", () => {
+    put("api/_lib/x/a.ts", "export interface A {\n  a: 1;\n}\n");
+    put("api/_lib/x/b.ts", importA("#api/_lib/x/a.js"));
+    put("api/_lib/x/c.ts", importA("#api/_lib/x/a.js"));
+    expect(countsOf("sharedTypeOutsideTypesFile")).toEqual({
+      "api/_lib/x/a.ts": { sharedTypeOutsideTypesFile: 1 },
     });
   });
 
@@ -639,7 +648,7 @@ describe("check-type-placement runtimeInTypesFile", () => {
     );
     put("src/lib/x/formTypes.ts", "export const LIMIT = 3;\n");
     put("src/lib/x/mytypes.ts", "export const LIMIT = 3;\n");
-    put("src/types/database.types.ts", "export const Json = 1;\n");
+    put("core/db/database.types.ts", "export const Json = 1;\n");
     expect(countsOf("runtimeInTypesFile")).toEqual({});
   });
 
@@ -769,7 +778,7 @@ describe("check-type-placement singleUseExportedType", () => {
       "export const S = z.object({});\nexport type Z = z.output<typeof S>;\nexport interface A {\n  a: 1;\n}\n",
     );
     put("src/lib/c.ts", imp("./contract"));
-    put("src/types/database.types.ts", decl);
+    put("core/db/database.types.ts", decl);
     put("src/lib/d.ts", imp("@/types/database.types"));
     expect(countsOf("singleUseExportedType")).toEqual({});
   });

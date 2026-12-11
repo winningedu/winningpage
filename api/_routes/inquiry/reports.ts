@@ -28,17 +28,11 @@
 //
 // 조립 규칙은 _lib/inquiry/views.ts 의 순수 함수로 검증한다.
 
-import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
-import type {
-  ReportsDetailResponse,
-  ReportsListResponse,
-} from "../../../shared/inquiry/reports.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
-import { loadMemberTimeZone } from "../../_lib/growth/memberZone.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { asGradeLabel } from "../../_lib/inquiry/bootstrap.js";
+import { loadMemberTimeZone } from "#api/_lib/growth/memberZone.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { asGradeLabel } from "#api/_lib/inquiry/bootstrap.js";
 import {
   inquiryProblem,
   loadHandoffView,
@@ -46,7 +40,7 @@ import {
   noEntitlement,
   readInquiryAccess,
   sessionNotFound,
-} from "../../_lib/inquiry/compose.js";
+} from "#api/_lib/inquiry/compose.js";
 import {
   listArchivedSessions,
   listCompletedSessions,
@@ -61,9 +55,9 @@ import {
   loadSubmission,
   loadTopic,
   loadTopicsByIds,
-} from "../../_lib/inquiry/db.js";
-import { parseReportsQuery } from "../../_lib/inquiry/requests.js";
-import { stageLabel, stageOf } from "../../_lib/inquiry/stage.js";
+} from "#api/_lib/inquiry/db.js";
+import { parseReportsQuery } from "#api/_lib/inquiry/requests.js";
+import { stageLabel, stageOf } from "#api/_lib/inquiry/stage.js";
 import type {
   ActivityFields,
   Db,
@@ -72,7 +66,7 @@ import type {
   FinalizePreview,
   OpenItem,
   SessionRow,
-} from "../../_lib/inquiry/types.js";
+} from "#api/_lib/inquiry/types.js";
 import {
   buildFinalizePreview,
   primaryAssetOf,
@@ -85,7 +79,13 @@ import {
   toSessionView,
   toSubmissionView,
   toTopicView,
-} from "../../_lib/inquiry/views.js";
+} from "#api/_lib/inquiry/views.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
+import type {
+  ReportsDetailResponse,
+  ReportsListResponse,
+} from "#shared/inquiry/reports.js";
 
 const guard = user({
   unhandledMessage: "심화탐구 리포트를 불러오지 못했습니다.",

@@ -6,14 +6,14 @@
 //   활성 행만, sort_order 순. consent_confirmed 는 consent=1 일 때만 고른다(옛 화면이 스쿨멘토에서만 읽었다).
 
 import type { z } from "zod";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   homeMentorsQuery,
   type homeMentorsResponse,
-} from "../../../shared/site/home-mentors.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#shared/site/home-mentors.js";
 
 const guard = publicRoute({
   unhandledMessage: "멘토 목록을 불러오지 못했습니다.",

@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { SidebarMenuBadge } from "@/components/ui/sidebar";
-import { settlementBadgeQuery } from "./api";
+import { settlementBadgeQuery } from "@/pages/admin/settlement/api";
 
 export default function SettlementMenuBadge() {
   const { data: open } = useQuery(settlementBadgeQuery);

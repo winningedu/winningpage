@@ -1,8 +1,8 @@
 import { Component, lazy, type ReactNode, Suspense } from "react";
 
-import type { ColumnBodyPost } from "../../../shared/board/columns.js";
+import type { ColumnBodyPost } from "#shared/board/columns.js";
 
-export type { ColumnBodyPost } from "../../../shared/board/columns.js";
+export type { ColumnBodyPost } from "#shared/board/columns.js";
 
 interface ColumnBodyProps {
   post: ColumnBodyPost | null | undefined;
@@ -12,7 +12,9 @@ interface ColumnBodyProps {
 // 본문 렌더는 BlockNote 자체 렌더 경로(BlockNoteView editable={false})로 통일한다.
 // 자체 블록 매핑 렌더러는 에디터와 계속 어긋났기 때문에 폐기했다 — 일치성이 0순위.
 // BlockNote 번들은 이 lazy 경계 뒤에만 존재하므로 목록·랜딩 방문자는 청크를 받지 않는다.
-const ColumnBodyBlockNote = lazy(() => import("./ColumnBodyBlockNote"));
+const ColumnBodyBlockNote = lazy(
+  () => import("@/components/column/ColumnBodyBlockNote"),
+);
 
 // bn-doc = blockNoteContent.css의 스코프 클래스. 에디터도 같은 클래스를 감싸므로(BlockEditor.jsx)
 // 이 한 글자가 "에디터와 공개 페이지가 같은 본문 스타일을 쓴다"는 계약 그 자체다 — 빼면 안 된다.

@@ -1,9 +1,9 @@
 // 쿠폰 등록과 수정 폼 상태와 변환. 입력 검사는 화면에서 먼저 하고 서버 CHECK 는 마지막 방어선이다.
 
-import type { CouponSaveInput } from "../../../../shared/coupon/contract.js";
-import type { CouponRow } from "./api";
-import { DISCOUNT_TYPES, GRANT_TYPES } from "./copy";
-import type { CouponForm } from "./types.js";
+import type { CouponSaveInput } from "#shared/coupon/contract.js";
+import type { CouponRow } from "@/pages/admin/coupons/api";
+import { DISCOUNT_TYPES, GRANT_TYPES } from "@/pages/admin/coupons/copy";
+import type { CouponForm } from "@/pages/admin/coupons/types.js";
 
 // 신규 등록/수정 폼 로컬 상태, NULLABLE_KEYS 3필드는 `${key}_mode` 3상태 컨트롤과
 // 짝을 이룬다(NullableField 참고). discount_amount 등 숫자 필드는 입력 중 빈 문자열도

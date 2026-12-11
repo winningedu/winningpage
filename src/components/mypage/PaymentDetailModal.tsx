@@ -1,16 +1,16 @@
 import OrderContractDetails from "@/components/checkout/OrderContractDetails";
 import { useBundleCompositionMap } from "@/components/mypage/bundleComposition";
+import DepositGuide from "@/components/mypage/DepositGuide";
+import MyPageModalShell from "@/components/mypage/MyPageModalShell";
+import InfoRowList from "@/components/mypage/modal/InfoRowList";
+import ModalFooter from "@/components/mypage/modal/ModalFooter";
 import OrderAmountBreakdown from "@/components/mypage/OrderAmountBreakdown";
+import { getCashReceipt } from "@/components/mypage/paymentRows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type {
   CashReceiptInfo,
   VirtualAccountInfo,
 } from "@/hooks/usePaymentConfirmation";
-import DepositGuide from "./DepositGuide";
-import MyPageModalShell from "./MyPageModalShell";
-import InfoRowList from "./modal/InfoRowList";
-import ModalFooter from "./modal/ModalFooter";
-import { getCashReceipt } from "./paymentRows";
 
 // 결제/신청 상세 내역 모달 (Figma 3665:6278 학부모 / 3967:3571 학생).
 //
@@ -156,7 +156,7 @@ export default function PaymentDetailModal({
   // 번들 구성 내역 훅은 order가 null이어도(모달 닫힘) 항상 같은 순서로
   // 불러야 한다(React hooks 규칙) — 아래 조기 반환보다 먼저 온다.
   const productIds = (order?.order_items ?? []).map((item) => item.product_id);
-  const bundleMap = useBundleCompositionMap(productIds);
+  const bundleMap = useBundleCompositionMap(productIds, order?.id);
 
   if (!open || !order) return null;
 

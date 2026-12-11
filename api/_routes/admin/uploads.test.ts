@@ -1,28 +1,28 @@
 // POST, DELETE /api/admin/uploads 계약 검증: 임시 업로드 URL 발급과 banners 파일 삭제.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { issuedUploadSchema } from "../../../shared/uploads/contract.js";
 import {
   createSectionAdmin,
   createSectionDb,
   seedAdmin,
-} from "../../_lib/admin-sections/sectionTestKit.js";
-import { createFakeStorage } from "../../_lib/admin-uploads/storageTestKit.js";
-import { parseTempName } from "../../_lib/admin-uploads/tmp.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/admin-sections/sectionTestKit.js";
+import { createFakeStorage } from "#api/_lib/admin-uploads/storageTestKit.js";
+import { parseTempName } from "#api/_lib/admin-uploads/tmp.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   createKitState,
   type KitState,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { issuedUploadSchema } from "#shared/uploads/contract.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
   fake: null as unknown as ReturnType<
-    typeof import("../../_lib/admin-uploads/storageTestKit.js").createFakeStorage
+    typeof import("#api/_lib/admin-uploads/storageTestKit.js").createFakeStorage
   >,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
@@ -31,7 +31,7 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   }),
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/admin/uploads" };
 

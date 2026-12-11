@@ -2,13 +2,13 @@
 // DB 와 Storage 에 묶인 함수(collectDb, extractRunner)는 가짜로 바꿔 분기와 응답 모양을 본다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { callRoute, createAdminFake } from "#api/_lib/adminRoute.testkit.js";
 import {
   collectCommitResponseSchema,
   collectSummaryResponseSchema,
   extractResponseSchema,
   uploadUrlResponseSchema,
-} from "../../../shared/growth/collect.js";
-import { callRoute, createAdminFake } from "../../_lib/adminRoute.testkit.js";
+} from "#shared/growth/collect.js";
 
 const REPORT_ID = "123e4567-e89b-12d3-a456-426614174000";
 const UPLOAD_ID = "223e4567-e89b-12d3-a456-426614174000";
@@ -49,33 +49,30 @@ const kit = vi.hoisted(() => ({
   settingMissing: false,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-vi.mock("../../_lib/ai/telemetry/trace.js", () => ({
+vi.mock("#api/_lib/ai/telemetry/trace.js", () => ({
   createAiTrace: () => ({ flush: async () => undefined }),
 }));
 
-vi.mock("../../_lib/afterResponse.js", () => ({
+vi.mock("#api/_lib/afterResponse.js", () => ({
   scheduleAfterResponse: () => undefined,
 }));
 
-vi.mock(
-  "../../_lib/growth/intake/extractRunner.js",
-  async (importOriginal) => ({
-    ...(await importOriginal<
-      typeof import("../../_lib/growth/intake/extractRunner.js")
-    >()),
-    runExtraction: async () => kit.extraction,
-  }),
-);
+vi.mock("#api/_lib/growth/intake/extractRunner.js", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("#api/_lib/growth/intake/extractRunner.js")
+  >()),
+  runExtraction: async () => kit.extraction,
+}));
 
-vi.mock("../../_lib/growth/intake/collectDb.js", async () => {
+vi.mock("#api/_lib/growth/intake/collectDb.js", async () => {
   const { GrowthSettingError } = await import(
-    "../../_lib/growth/intake/appSettings.js"
+    "#api/_lib/growth/intake/appSettings.js"
   );
   return {
     findOpenReportId: async () => kit.openReportId,
@@ -98,7 +95,7 @@ vi.mock("../../_lib/growth/intake/collectDb.js", async () => {
   };
 });
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/growth/collect" };
 

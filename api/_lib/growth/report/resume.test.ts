@@ -4,8 +4,8 @@ import {
   pickUnreversed,
   type ResumeCandidateRow,
   summarizeOutcome,
-} from "./resume.js";
-import type { AdvanceOutcome } from "./types.js";
+} from "#api/_lib/growth/report/resume.js";
+import type { AdvanceOutcome } from "#api/_lib/growth/report/types.js";
 
 const NOW = "2026-10-06T10:00:00.000Z";
 const ago = (sec: number) =>

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
+import { formatGradeLabel } from "#core/report/formatGradeLabel.js";
 import GoalPageHeader from "@/components/goal/GoalPageHeader";
 import DesignBody from "@/components/inquiry/design/DesignBody";
 import EvaluationBody from "@/components/inquiry/evaluate/EvaluationBody";
@@ -16,7 +17,6 @@ import {
   resumePath,
 } from "@/components/inquiry/reports/reportsLogic";
 import { formatCoverDate } from "@/components/report/formatCoverDate";
-import { formatGradeLabel } from "@/components/report/formatGradeLabel";
 import PdfSaveButton from "@/components/report/PdfSaveButton";
 import ReportCoverPage from "@/components/report/ReportCoverPage";
 import { Button, buttonVariants } from "@/components/ui/button";

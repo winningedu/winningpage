@@ -20,8 +20,8 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 
 import { Toaster, toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
-import { callConfirmNotice } from "./cashRefundNotice";
-import RefundRowActions from "./RefundRowActions";
+import { callConfirmNotice } from "@/pages/admin/revenue/cashRefundNotice";
+import RefundRowActions from "@/pages/admin/revenue/RefundRowActions";
 
 const DETAIL = {
   id: 7,
@@ -227,6 +227,47 @@ describe("학부모 명의 계좌 신청", () => {
     ).toBeInTheDocument();
   });
 
+  // 계좌 확인 통화가 안 되면 송금하지 않고 반려한다(REV-02#1, REV-02#6).
+  test("승인 줄에 환불처리와 함께 반려가 보이고 반려 사유를 보내 반려한다", async () => {
+    const onChanged = renderActions("request", {
+      id: 7,
+      status: "approved",
+      account_parent_named: true,
+    });
+
+    expect(screen.getByRole("button", { name: "환불처리" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "반려" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox"), {
+      target: { value: "계좌 확인 안 됨" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "반려하기" }));
+
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(http.post).toHaveBeenCalledWith(
+      "admin/refund-requests/7/transition",
+      expect.objectContaining({
+        json: { action: "reject", reason: "계좌 확인 안 됨" },
+      }),
+    );
+  });
+
+  test.each([
+    ["학부모 명의가 아닌 승인 줄", "approved", false],
+    ["현금처리중 학부모 명의 줄", "cash_pending", true],
+  ])("%s 에는 반려가 없다", (_case, status, accountParentNamed) => {
+    renderActions("request", {
+      id: 7,
+      status,
+      account_parent_named: accountParentNamed,
+    });
+
+    expect(screen.getByRole("button", { name: "환불처리" })).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "반려" }),
+    ).not.toBeInTheDocument();
+  });
+
   test("상세에 결제한 학생 휴대폰이 보인다", async () => {
     detail = {
       ...DETAIL,
@@ -314,6 +355,14 @@ describe("학부모 명의 계좌 신청", () => {
         "학부모 명의 계좌로 받는 환불이라 토스 자동 환불이 되지 않습니다. 송금 전에 결제한 학생 휴대폰(010-1234-5678)으로 통화해 계좌를 확인해 주세요. 송금 내역에 통화 확인 시각을 같이 적어 주세요.",
       ),
     ).toBeInTheDocument();
+
+    // REV-01-2#9: 검은 승인 버튼과 회색 뒤로가기.
+    expect(
+      within(dialog).getByRole("button", { name: "8,000원 환불 승인하기" }),
+    ).toHaveClass("bg-foreground");
+    expect(
+      within(dialog).getByRole("button", { name: "뒤로가기" }),
+    ).toHaveClass("bg-secondary");
 
     fireEvent.click(
       within(dialog).getByRole("button", { name: "8,000원 환불 승인하기" }),
@@ -786,9 +835,14 @@ describe("토스 취소로만 돌려주는 시스템 환불 신청", () => {
     expect(within(dialog).getByLabelText("매출조정")).toBeDisabled();
   });
 
-  // 시스템 신청은 학부모 명의 계좌도 먼저 토스 취소로 보낸다(토스가 거절하면 그때 현금 환급).
-  test("학부모 명의 계좌의 시스템 신청도 카드 환불(토스) 하나를 골라 둔다", async () => {
-    detail = { ...DETAIL, account_parent_named: true, card_only: true };
+  // 학부모 명의 계좌로 받는 건은 시스템 신청도 현금 환급만 있다(REV-02#1). 서버는 이 신청에 card_only 를 내리지 않는다.
+  test("학부모 명의 계좌의 시스템 신청은 현금 환급 하나를 골라 둔다", async () => {
+    detail = {
+      ...DETAIL,
+      account_parent_named: true,
+      created_by_system: true,
+      card_only: false,
+    };
     renderActions("request", { id: 7, status: "approved" });
 
     fireEvent.click(screen.getByRole("button", { name: "환불처리" }));
@@ -797,14 +851,14 @@ describe("토스 취소로만 돌려주는 시스템 환불 신청", () => {
     });
 
     expect(
-      await within(dialog).findByLabelText("카드 환불 (토스페이먼츠 연동)"),
+      await within(dialog).findByLabelText("현금 환급 (수기 송금)"),
     ).toBeChecked();
     expect(
-      within(dialog).queryByLabelText("현금 환급 (수기 송금)"),
+      within(dialog).queryByLabelText("카드 환불 (토스페이먼츠 연동)"),
     ).not.toBeInTheDocument();
     expect(
-      within(dialog).queryByText(/토스 자동 환불이 되지 않습니다/),
-    ).not.toBeInTheDocument();
+      within(dialog).getByText(/토스 자동 환불이 되지 않습니다/),
+    ).toBeInTheDocument();
   });
 
   test("환불 금액 계산 창은 현금 환급 선택을 보이지 않는다", async () => {

@@ -17,27 +17,27 @@
 // 본문은 zod 가 모양을 보고 모르는 키를 버린다. 값 규칙은 validateGrantBody 가 맡고 insert 는 buildGrantRow 의 컬럼만 쓴다.
 // 멱등 키는 아직 없다(후속 PR). 판단과 조립은 api/_lib/selfeval/ops/grant.ts.
 
-import {
-  SELFEVAL_OPS_ERROR,
-  type SelfevalGrantResult,
-  selfevalGrantBody,
-} from "../../../shared/selfeval-ops/contract.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { idempotency } from "../../_lib/hono/idempotency.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { requireMemberTimeZone } from "../../_lib/memberTimeZone.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { idempotency } from "#api/_lib/hono/idempotency.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { requireMemberTimeZone } from "#api/_lib/memberTimeZone.js";
 import {
   buildGrantRow,
   SELFEVAL_PROGRAM_KEY,
   validateGrantBody,
-} from "../../_lib/selfeval/ops/grant.js";
+} from "#api/_lib/selfeval/ops/grant.js";
 import {
   findProgramAccessRow,
   readQuotaSnapshot,
   SERVICE_CONFIGS,
-} from "../../_lib/serviceAccess.js";
+} from "#api/_lib/serviceAccess.js";
+import {
+  SELFEVAL_OPS_ERROR,
+  type SelfevalGrantResult,
+  selfevalGrantBody,
+} from "#shared/selfeval-ops/contract.js";
 
 const guard = admin({
   permission: { key: "selfevalSessions" },

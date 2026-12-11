@@ -16,6 +16,11 @@
 //   ③ 텍스트에어리어에 `maxLength` + `showCounter` 를 켰다. 아래 MAX_LENGTHS 주석 참고.
 import type { ReactNode } from "react";
 import SelectField from "@/components/auth/SelectField";
+import ChipGroup from "@/components/mentorApply/ChipGroup";
+import FormFieldRow from "@/components/mentorApply/FormFieldRow";
+import FormSectionCard from "@/components/mentorApply/FormSectionCard";
+import { MentorFieldShell } from "@/components/mentorApply/MentorTextField";
+import TextareaField from "@/components/mentorApply/TextareaField";
 import {
   AVAILABLE_TIMESLOT_OPTIONS,
   CONSULT_FIELD_OPTIONS,
@@ -23,11 +28,6 @@ import {
   FORM_SECTIONS,
   WEEKLY_CAPACITY_OPTIONS,
 } from "@/data/mentorApply";
-import ChipGroup from "./ChipGroup";
-import FormFieldRow from "./FormFieldRow";
-import FormSectionCard from "./FormSectionCard";
-import { MentorFieldShell } from "./MentorTextField";
-import TextareaField from "./TextareaField";
 
 // 값이 배열(칩 복수선택 2종)/문자열(그 외)로 갈리는 필드 이름이 섞여 있다.
 interface CompetencyValues {

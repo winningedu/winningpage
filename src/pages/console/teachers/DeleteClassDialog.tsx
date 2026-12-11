@@ -3,17 +3,17 @@
 
 import { useMutation } from "@tanstack/react-query";
 import type { z } from "zod";
-import { ApiError, api } from "@/lib/http/client";
 import {
   type deleteRequestSchema,
   deleteResponseSchema,
-} from "../../../../shared/console/classes/delete.js";
-import Notice from "../Notice";
+} from "#shared/console/classes/delete.js";
+import { ApiError, api } from "@/lib/http/client";
+import Notice from "@/pages/console/Notice";
 import TeacherDialog, {
   CancelButton,
   ConfirmButton,
   DialogFooter,
-} from "./TeacherDialog";
+} from "@/pages/console/teachers/TeacherDialog";
 
 interface DeleteClassDialogProps {
   classId: string;

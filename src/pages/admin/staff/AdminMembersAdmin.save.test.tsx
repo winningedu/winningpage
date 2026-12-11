@@ -19,7 +19,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 
 import { toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
-import { renderMembers, routeApi } from "./testHelpers";
+import { renderMembers, routeApi } from "@/pages/admin/staff/testHelpers";
 
 const KIM = {
   profile_id: "p1",
@@ -72,6 +72,9 @@ const title = () => document.querySelector('[data-slot="toast-title"]');
 const description = () =>
   document.querySelector('[data-slot="toast-description"]');
 
+const typeReason = (value = " 조직 개편 ") =>
+  fireEvent.change(screen.getByLabelText("변경 사유"), { target: { value } });
+
 async function openInfo() {
   renderMembers("/admin/adminMembers/p1");
   await screen.findByText("kim@example.com");
@@ -90,11 +93,17 @@ test("직원 정보를 저장하면 계약 본문으로 PATCH 하고 성공 토�
   fireEvent.change(screen.getByLabelText("상태"), {
     target: { value: "suspended" },
   });
+  typeReason();
   fireEvent.click(screen.getByRole("button", { name: "저장" }));
 
   await waitFor(() => expect(title()).toHaveTextContent("저장했습니다."));
   expect(http.patch).toHaveBeenCalledWith("admin/staff/p1", {
-    json: { roleId: "role-2", department: "재무팀", status: "suspended" },
+    json: {
+      roleId: "role-2",
+      department: "재무팀",
+      status: "suspended",
+      reason: "조직 개편",
+    },
   });
 });
 
@@ -106,11 +115,17 @@ test("권한 묶음을 없음으로 두고 부서를 비우면 null 로 보낸�
     target: { value: "" },
   });
   fireEvent.change(screen.getByLabelText("부서"), { target: { value: " " } });
+  typeReason();
   fireEvent.click(screen.getByRole("button", { name: "저장" }));
 
   await waitFor(() => expect(http.patch).toHaveBeenCalled());
   expect(http.patch.mock.calls[0]?.[1]).toEqual({
-    json: { roleId: null, department: null, status: "active" },
+    json: {
+      roleId: null,
+      department: null,
+      status: "active",
+      reason: "조직 개편",
+    },
   });
 });
 
@@ -122,6 +137,7 @@ test("저장하는 동안 버튼은 눌리지 않고, 끝나면 상세를 다시
   await openInfo();
   const callsBefore = http.get.mock.calls.length;
 
+  typeReason();
   fireEvent.click(screen.getByRole("button", { name: "저장" }));
 
   expect(
@@ -144,6 +160,7 @@ test("마지막 최고 관리자 보호로 거절되면 서버 안내를 저장 
   });
   await openInfo();
 
+  typeReason();
   fireEvent.click(screen.getByRole("button", { name: "저장" }));
 
   await waitFor(() => {
@@ -157,6 +174,7 @@ test("개별 권한을 저장하면 고른 항목만 PUT 으로 보낸다", asyn
   renderMembers("/admin/adminMembers/p1/perm");
 
   fireEvent.click(await screen.findByRole("radio", { name: "배너 수정 가능" }));
+  typeReason();
   fireEvent.click(screen.getByRole("button", { name: "개별 권한 저장" }));
 
   await waitFor(() =>
@@ -168,6 +186,7 @@ test("개별 권한을 저장하면 고른 항목만 PUT 으로 보낸다", asyn
         { resourceKey: "popups", level: "view" },
         { resourceKey: "banners", level: "edit" },
       ],
+      reason: "조직 개편",
     },
   });
 });
@@ -184,12 +203,37 @@ test("개별 권한 저장이 실패하면 저장 실패 토스트를 보인다"
   });
   renderMembers("/admin/adminMembers/p1/perm");
 
-  fireEvent.click(
-    await screen.findByRole("button", { name: "개별 권한 저장" }),
-  );
+  const save = await screen.findByRole("button", { name: "개별 권한 저장" });
+  typeReason();
+  fireEvent.click(save);
 
   await waitFor(() => {
     expect(title()).toHaveTextContent("저장 실패");
     expect(description()).toHaveTextContent("요청 값을 확인해 주세요.");
   });
+});
+
+test("변경 사유가 비면 직원 정보 저장을 누를 수 없고, 저장하면 사유 칸을 비운다", async () => {
+  http.patch.mockReturnValue({ json: async () => KIM });
+  await openInfo();
+  const save = screen.getByRole("button", { name: "저장" });
+
+  expect(save).toBeDisabled();
+  typeReason("   ");
+  expect(save).toBeDisabled();
+  typeReason();
+  fireEvent.click(save);
+
+  await waitFor(() => expect(title()).toHaveTextContent("저장했습니다."));
+  expect(screen.getByLabelText("변경 사유")).toHaveValue("");
+});
+
+test("변경 사유가 비면 개별 권한 저장을 누를 수 없다", async () => {
+  renderMembers("/admin/adminMembers/p1/perm");
+
+  const save = await screen.findByRole("button", { name: "개별 권한 저장" });
+
+  expect(save).toBeDisabled();
+  typeReason();
+  expect(save).toBeEnabled();
 });

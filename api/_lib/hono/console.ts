@@ -5,19 +5,19 @@
 //   라우트 파일마다 const guard = consoleAuth({...}) 를 하나 만들어 메서드 라우트의 첫 미들웨어로 쓴다.
 //   감사 행은 라우트가 writeConsoleAuditLog 로 직접 남긴다(콘솔 라우트에는 자동 감사 행이 없다).
 
-import { CONSOLE_ERROR } from "../../../shared/console/contract.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
-import { resolveConsoleActor } from "../console/actor.js";
-import { resolveUser } from "../httpAuth.js";
-import { AUTH_REQUIRED_MESSAGE } from "../httpResponse.js";
-import { isReadMethod } from "../qaAccount.js";
-import { createSupabaseAdmin } from "../supabaseAdmin.js";
-import { readTimeZone } from "../timeZone.js";
-import { registered } from "./admin.js";
-import { consoleFactory } from "./factory.js";
-import { ProblemError } from "./problem.js";
-import { nodeHeaders } from "./request.js";
-import type { RouteOptions } from "./types.js";
+import { resolveConsoleActor } from "#api/_lib/console/actor.js";
+import { registered } from "#api/_lib/hono/admin.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import type { RouteOptions } from "#api/_lib/hono/types.js";
+import { resolveUser } from "#api/_lib/httpAuth.js";
+import { AUTH_REQUIRED_MESSAGE } from "#api/_lib/httpResponse.js";
+import { isReadMethod } from "#api/_lib/qaAccount.js";
+import { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
+import { readTimeZone } from "#api/_lib/timeZone.js";
+import { CONSOLE_ERROR } from "#shared/console/contract.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 export interface ConsoleRouteOptions extends RouteOptions {
   /** "schoolAdmin" 이면 담임을 403 으로 막는다(대행은 통과). */

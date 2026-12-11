@@ -3,13 +3,16 @@
 
 import type { Context, Handler, NotFoundHandler } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+import {
+  problemBody,
+  VALIDATION_FAILED_MESSAGE,
+} from "#api/_lib/httpResponse.js";
+import { QA_ACCOUNT_MESSAGE, qaBlockedExtra } from "#api/_lib/qaAccount.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import {
   PROBLEM_CONTENT_TYPE,
   type ProblemFieldError,
-} from "../../../shared/http/problem.js";
-import { problemBody, VALIDATION_FAILED_MESSAGE } from "../httpResponse.js";
-import { QA_ACCOUNT_MESSAGE, qaBlockedExtra } from "../qaAccount.js";
+} from "#shared/http/problem.js";
 
 /** 핸들러와 미들웨어가 던지면 onError(handleError)가 problem 응답으로 바꾼다. */
 export class ProblemError extends Error {

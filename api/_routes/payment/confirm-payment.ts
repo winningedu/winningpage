@@ -27,38 +27,38 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
-import {
-  CONFIRM_PAYMENT_CODE,
-  confirmPaymentBody,
-  type confirmPaymentResponse,
-} from "../../../shared/payment/confirm-payment.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { idempotency } from "../../_lib/hono/idempotency.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { idempotency } from "#api/_lib/hono/idempotency.js";
 import {
   methodNotAllowed,
   ProblemError,
   qaBlocked,
-} from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   APPROVAL_CLOSED,
   type LateApprovalPayment,
   refundLateApproval,
-} from "../../_lib/payment/lateApproval.js";
-import { isTossTestKey } from "../../_lib/payment/tossTestKey.js";
-import { cancelUnpaidVirtualAccount } from "../../_lib/payment/virtualAccountCancel.js";
+} from "#api/_lib/payment/lateApproval.js";
+import { isTossTestKey } from "#api/_lib/payment/tossTestKey.js";
+import { cancelUnpaidVirtualAccount } from "#api/_lib/payment/virtualAccountCancel.js";
 import {
   type GrantProgramAccessOptions,
   grantProgramAccessForOrder,
-} from "../../_lib/programAccess.js";
+} from "#api/_lib/programAccess.js";
 import {
   isQaAccount,
   QA_ACCOUNT_RESTRICTED_CODE,
-} from "../../_lib/qaAccount.js";
-import { getEnv } from "../../_lib/supabaseAdmin.js";
-import { TimeZoneRequiredError } from "../../_lib/timeZone.js";
-import { tossFetch } from "../../_lib/tossFetch.js";
+} from "#api/_lib/qaAccount.js";
+import { getEnv } from "#api/_lib/supabaseAdmin.js";
+import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
+import { tossFetch } from "#api/_lib/tossFetch.js";
+import {
+  CONFIRM_PAYMENT_CODE,
+  confirmPaymentBody,
+  type confirmPaymentResponse,
+} from "#shared/payment/confirm-payment.js";
 
 // 토스 결제 승인(POST /v1/payments/confirm), 조회(GET .../orders/{orderId}) 두
 // 응답 모두 이 라우트가 실제로 읽는 필드만 담는다. 실패 응답의 code/message도

@@ -32,17 +32,17 @@ import {
   type SupabaseClient,
 } from "@supabase/supabase-js";
 import type { z } from "zod";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import { getBearerToken } from "#api/_lib/serviceAccess.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
 import {
   SESSION_CHECK_CODE,
   type sessionCheckResponse,
-} from "../../../shared/account/session-check.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { nodeHeaders } from "../../_lib/hono/request.js";
-import { getBearerToken } from "../../_lib/serviceAccess.js";
+} from "#shared/account/session-check.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 // 최근 접속 기록은 사용자당 이 간격에 한 번만 적는다(focus마다 불리는 라우트라서).
 const LAST_SEEN_THROTTLE_MS = 30 * 60 * 1000;

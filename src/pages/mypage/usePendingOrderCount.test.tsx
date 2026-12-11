@@ -17,7 +17,7 @@ vi.mock("@/lib/http/client", () => ({
   },
 }));
 
-import { usePendingOrderCount } from "./usePendingOrderCount";
+import { usePendingOrderCount } from "@/pages/mypage/usePendingOrderCount";
 
 const USER = { id: "parent-1", email: "p@example.com" };
 

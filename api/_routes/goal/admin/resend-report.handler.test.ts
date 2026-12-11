@@ -3,18 +3,18 @@
 // 쓰기는 알림톡 발송(sendXReport)뿐이라 발송 모듈은 가짜로 바꾼다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { resendReportResponse } from "../../../../shared/goal/admin-students.js";
-import { seedAdmin } from "../../../_lib/admin-sections/sectionTestKit.js";
+import { seedAdmin } from "#api/_lib/admin-sections/sectionTestKit.js";
 import {
   createKitState,
   type KitState,
-} from "../../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
 import {
   createGoalAdmin,
   createGoalDb,
   type GoalDb,
-} from "../../../_lib/goal/adminStudentsTestKit.js";
-import { callHandler } from "../../../_lib/tenantRoute.testkit.js";
+} from "#api/_lib/goal/adminStudentsTestKit.js";
+import { callHandler } from "#api/_lib/tenantRoute.testkit.js";
+import { resendReportResponse } from "#shared/goal/admin-students.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
@@ -22,13 +22,13 @@ const kit = vi.hoisted(() => ({
   sendDaily: vi.fn(),
 }));
 
-vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createGoalAdmin(kit.state, kit.db),
 }));
 
-vi.mock("../../../_lib/goal/reportSend.js", () => ({
+vi.mock("#api/_lib/goal/reportSend.js", () => ({
   loadDailyReportInputs: vi.fn(async () => new Map()),
   loadWeeklyReportInputs: vi.fn(async () => new Map()),
   loadMonthlyReportInputs: vi.fn(async () => new Map()),
@@ -37,7 +37,7 @@ vi.mock("../../../_lib/goal/reportSend.js", () => ({
   sendMonthlyReport: vi.fn(),
 }));
 
-import { app } from "../../app.js";
+import { app } from "#api/_routes/app.js";
 
 const handler = { app, path: "/api/goal/admin/resend-report" };
 

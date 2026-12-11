@@ -44,17 +44,17 @@
 //   401 not_authenticated, 500 profile_lookup_failed
 
 import type { z } from "zod";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import { sendAndLog } from "#api/_lib/messaging/alimtalkSend.js";
+import { getBearerToken } from "#api/_lib/serviceAccess.js";
+import { isSchoolmentorSite } from "#api/_lib/site.js";
 import {
   SIGNUP_WELCOME_ERROR,
   type signupWelcomeResponseSchema,
-} from "../../../shared/account/signup-welcome.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { nodeHeaders } from "../../_lib/hono/request.js";
-import { sendAndLog } from "../../_lib/messaging/alimtalkSend.js";
-import { getBearerToken } from "../../_lib/serviceAccess.js";
-import { isSchoolmentorSite } from "../../_lib/site.js";
+} from "#shared/account/signup-welcome.js";
 
 type Reply = z.output<typeof signupWelcomeResponseSchema>;
 

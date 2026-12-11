@@ -2,8 +2,8 @@
 // 목표관리는 목표 설정, 성장설계는 프로필이나 리포트 중 하나가 있으면 쓴 것이다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { readAll } from "./directory.js";
-import type { ServiceKey } from "./types.js";
+import { readAll } from "#api/_lib/console/directory.js";
+import type { ServiceKey } from "#api/_lib/console/types.js";
 
 export const SERVICE_KEYS = [
   "diagnosis",

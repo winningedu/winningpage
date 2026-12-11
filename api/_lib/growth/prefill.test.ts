@@ -5,7 +5,7 @@ import {
   initialStudentProfileFromGoal,
   prefillSurveyFromDiagnosis,
   semesterSubjectsFromNaesin,
-} from "./prefill.js";
+} from "#api/_lib/growth/prefill.js";
 
 describe("prefillSurveyFromDiagnosis, q5 진로 확정 정도(No.34)", () => {
   test("BOTH 는 '정해짐' 으로 채운다", () => {

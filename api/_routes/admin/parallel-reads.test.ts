@@ -2,17 +2,17 @@
 // 고른 읽기는 release() 전에는 끝나지 않으므로, 앞 읽기가 끝나야 뒤 읽기를 시작하는 코드는 첫 읽기에서 멈춘다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
 import {
   type Gate,
   gateReads,
   type ReadTarget,
-} from "../../_lib/gatedReads.testkit.js";
+} from "#api/_lib/gatedReads.testkit.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
@@ -21,8 +21,8 @@ const kit = vi.hoisted(() => ({
   site: "winning",
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../_lib/supabaseAdmin.js")>()),
+vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/supabaseAdmin.js")>()),
   getEnv: (name: string) => (name === "SITE" ? kit.site : "winning"),
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => {
@@ -32,7 +32,7 @@ vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
   },
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 
@@ -121,7 +121,10 @@ describe("roles/:id", () => {
         {
           method: "PUT",
           query: { id: ID },
-          body: { items: [{ resourceKey: "members", level: "view" }] },
+          body: {
+            reason: "권한 조정",
+            items: [{ resourceKey: "members", level: "view" }],
+          },
         },
       ),
       ["from:admin_roles", "from:admin_resources"],
@@ -141,7 +144,10 @@ describe("roles/:id", () => {
       {
         method: "PUT",
         query: { id: ID },
-        body: { items: [{ resourceKey: "unknown", level: "view" }] },
+        body: {
+          reason: "권한 조정",
+          items: [{ resourceKey: "unknown", level: "view" }],
+        },
       },
     );
 
@@ -218,6 +224,11 @@ describe("staff/:profileId", () => {
 
   test("PUT permissions 는 관리자 확인과 메뉴 키 확인을 함께 읽는다", async () => {
     kit.shouldGate = only("from:admin_members", "from:admin_resources");
+    // 저장 전에 접근 기록에 남길 대상 계정을 읽는다.
+    kit.state.auth.getUserById.mockResolvedValue({
+      data: { user: { id: ID, email: "kim@t.local" } },
+      error: null,
+    });
 
     const { started, expected, response } = await run(
       callRoute(
@@ -225,7 +236,10 @@ describe("staff/:profileId", () => {
         {
           method: "PUT",
           query: { profileId: ID },
-          body: { items: [{ resourceKey: "members", level: "view" }] },
+          body: {
+            reason: "권한 조정",
+            items: [{ resourceKey: "members", level: "view" }],
+          },
         },
       ),
       ["from:admin_members", "from:admin_resources"],
@@ -245,7 +259,10 @@ describe("staff/:profileId", () => {
       {
         method: "PUT",
         query: { profileId: ID },
-        body: { items: [{ resourceKey: "unknown", level: "view" }] },
+        body: {
+          reason: "권한 조정",
+          items: [{ resourceKey: "unknown", level: "view" }],
+        },
       },
     );
 

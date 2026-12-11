@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
+import {
+  REPORT_COVER_PRESETS,
+  type ReportCoverKind,
+} from "@/components/report/coverPresets";
 import { site } from "@/config/site";
-import { REPORT_COVER_PRESETS, type ReportCoverKind } from "./coverPresets";
 
 const KINDS: ReportCoverKind[] = [
   "diagnosis",

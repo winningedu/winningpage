@@ -1,5 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { analyzeGuideBody, analyzeGuideResponse } from "./analyze-guide.js";
+import {
+  analyzeGuideBody,
+  analyzeGuideResponse,
+} from "#shared/performance/analyze-guide.js";
 
 const ID = "3f2b8c1e-9d4a-4b6e-8a1c-0e5d7f9a2b3c";
 

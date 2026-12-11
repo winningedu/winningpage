@@ -1,10 +1,9 @@
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router";
-
+import { formatDate as formatInstantDate } from "#core/time/format.js";
 import Chip from "@/components/Chip";
+import AreaNotice from "@/components/landing/AreaNotice";
 import { site } from "@/config/site";
-import { formatDate as formatInstantDate } from "@/lib/time/format";
-import AreaNotice from "./AreaNotice";
 
 /**
  * 뉴스 섹션 (QA 행109, 2026-09-07 시안 Figma node 4885:19030 재구현) — 독립 풀폭 섹션

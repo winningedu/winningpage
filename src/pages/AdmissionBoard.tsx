@@ -1,9 +1,9 @@
 import { Download, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
+import { formatDate as formatInstantDate } from "#core/time/format.js";
 import { useAdmissionCase, useAdmissionCases } from "@/lib/board/hooks";
 import { withDedupedKeys } from "@/lib/reactKeys";
-import { formatDate as formatInstantDate } from "@/lib/time/format";
 
 interface CategoryMeta {
   title: string;

@@ -2,34 +2,46 @@
 // 계정은 auth.users 에서 확인된 이메일로만 찾고, 회원이 고칠 수 있던 profiles.email 복사본은 보지 않는다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import {
-  inviteResultSchema,
-  needsConfirmExtraSchema,
-} from "../../../shared/invite-member/contract.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,
   createKitState,
   type KitState,
   matchRows,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import {
+  inviteResultSchema,
+  needsConfirmExtraSchema,
+} from "#shared/invite-member/contract.js";
+
+// 감사 행을 확인하려고 vitest.setup.ts 의 no-op 대체를 끈다.
+vi.unmock("#api/_lib/accessLog/adminWrite.js");
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../_lib/supabaseAdmin.js")>()),
+vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/supabaseAdmin.js")>()),
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/admin/invite-member" };
 const call = (body: unknown, method = "POST") =>
   callRoute(route, { method, body });
 
 const INVITED = "target@b.co";
-const BODY = { email: INVITED, name: "새 관리자", roleId: "role-1" };
+const BODY = {
+  email: INVITED,
+  name: "새 관리자",
+  roleId: "role-1",
+  reason: "신규 담당자",
+};
+const auditRows = () =>
+  kit.state.inserts
+    .filter((i) => i.table === "admin_access_logs")
+    .map((i) => i.row as Record<string, unknown>);
 const HQ = { id: "hq-1", role: "admin" };
 
 function superAdmin(isSuper: boolean) {
@@ -78,7 +90,7 @@ beforeEach(() => {
     matchRows([{ profile_id: REAL.id, status: "active" }], f)[0] ?? null;
   superAdmin(true);
   invite = vi.fn(async () => ({
-    data: { user: { id: "new-1" } },
+    data: { user: { id: "new-1", email: INVITED } },
     error: null,
   }));
   (kit.state.auth as Record<string, unknown>).inviteUserByEmail = invite;
@@ -189,7 +201,10 @@ describe("admin/invite-member 권한과 입력", () => {
   });
 
   const writes = () =>
-    kit.state.events.filter((e) => /^(upsert|insert|update):/.test(e));
+    kit.state.events.filter(
+      (e) =>
+        /^(upsert|insert|update):/.test(e) && e !== "insert:admin_access_logs",
+    );
 
   test("최고 관리자가 아니면 403 이고 초대하지 않는다", async () => {
     superAdmin(false);
@@ -222,7 +237,7 @@ describe("admin/invite-member 권한과 입력", () => {
     ],
     [
       "이메일 없음",
-      { name: "a", roleId: "r" },
+      { name: "a", roleId: "r", reason: "r" },
       "email",
       "이메일을 확인해 주세요.",
     ],
@@ -336,5 +351,140 @@ describe("admin/invite-member 권한과 입력", () => {
       expect(invite).not.toHaveBeenCalled();
       expect(kit.state.upserts.map((u) => u.table)).toEqual(["admin_members"]);
     });
+  });
+});
+
+describe("admin/invite-member 접근 기록", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  /** auth 이메일이 초대 주소인 계정이 이미 초대 상태의 관리자다. */
+  function invitedMember() {
+    authUser("2026-11-01T00:00:00Z");
+    kit.state.rows.admin_members = (f) =>
+      f.profile_id === REAL.id
+        ? { role_id: "role-0", department: "운영팀", status: "invited" }
+        : null;
+  }
+
+  const writtenTables = () => kit.state.upserts.map((u) => u.table);
+
+  test.each([
+    ["reason 없음", undefined],
+    ["reason 공백", " "],
+  ])("%s 는 400 이고 초대하지 않는다", async (_label, reason) => {
+    const r = await call({ ...BODY, reason });
+
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ errors: [{ path: "reason" }] });
+    expect(invite).not.toHaveBeenCalled();
+    expect(writtenTables()).toEqual([]);
+  });
+
+  test("본문의 target_id 는 400 이고 기록 대상으로 쓰지 않는다", async () => {
+    const r = await call({ ...BODY, target_id: HQ.id });
+
+    expect(r.status).toBe(400);
+    expect(auditRows()[0]?.target_id).toBeNull();
+  });
+
+  test("새 계정은 서버가 정한 대상 id, 초대 응답의 이메일, 넣은 이름, 저장한 값, 사유를 남기고 before 는 없다", async () => {
+    kit.state.rpc.fn_auth_user_id_by_email = () => ({
+      data: null,
+      error: null,
+    });
+
+    await call({ ...BODY, department: "운영팀" });
+
+    expect(auditRows()).toEqual([
+      expect.objectContaining({
+        profile_id: "hq-1",
+        actor_email: "hq@t.local",
+        action: "create",
+        resource_key: "adminMembers",
+        target_id: "new-1",
+        reason: "신규 담당자",
+        meta: expect.objectContaining({
+          target: { email: INVITED, name: "새 관리자" },
+          after: {
+            roleId: "role-1",
+            department: "운영팀",
+            confirmExisting: false,
+          },
+        }),
+      }),
+    ]);
+    expect(auditRows()[0]?.meta).not.toHaveProperty("before");
+  });
+
+  test("이미 있는 관리자 행은 덮기 전 값을 before 로 남기고 이름은 계정의 이름이다", async () => {
+    invitedMember();
+
+    await call({ ...BODY, confirmExisting: true });
+
+    expect(kit.state.auth.getUserById).toHaveBeenCalledTimes(1);
+    expect(auditRows()[0]).toMatchObject({
+      target_id: REAL.id,
+      meta: {
+        target: { email: INVITED, name: REAL.name },
+        before: {
+          roleId: "role-0",
+          department: "운영팀",
+          status: "invited",
+        },
+        after: { roleId: "role-1", department: null, confirmExisting: true },
+      },
+    });
+  });
+
+  test("이미 활성 관리자라 거절해도 대상, before, 사유를 남긴다", async () => {
+    authUser("2026-11-01T00:00:00Z");
+    kit.state.rows.admin_members = () => ({
+      role_id: "role-0",
+      department: null,
+      status: "active",
+    });
+
+    await call(BODY);
+
+    expect(auditRows()[0]).toMatchObject({
+      target_id: REAL.id,
+      reason: "신규 담당자",
+      meta: { status: 409, before: { status: "active" } },
+    });
+    expect(auditRows()[0]?.meta).not.toHaveProperty("after");
+  });
+
+  test("관리자 등록이 실패해도 before 는 남는다", async () => {
+    invitedMember();
+    kit.state.insertErrors.admin_members = { message: "boom" };
+
+    await call({ ...BODY, confirmExisting: true });
+
+    expect(auditRows()[0]).toMatchObject({
+      meta: { status: 500, before: { roleId: "role-0" } },
+    });
+    expect(auditRows()[0]?.meta).not.toHaveProperty("after");
+  });
+
+  test.each([
+    ["덮기 전 행", "admin_members"],
+    ["대상 계정", "auth"],
+  ])("%s 을 읽지 못하면 500 이고 쓰지 않는다", async (_label, target) => {
+    invitedMember();
+    if (target === "admin_members") {
+      kit.state.selectErrors.admin_members = { message: "boom" };
+    } else {
+      kit.state.auth.getUserById.mockResolvedValue({
+        data: { user: null },
+        error: { message: "boom" },
+      });
+    }
+
+    const r = await call({ ...BODY, confirmExisting: true });
+
+    expect(r.status).toBe(500);
+    expect(writtenTables()).toEqual([]);
   });
 });

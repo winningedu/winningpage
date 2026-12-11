@@ -2,20 +2,23 @@
 
 import type { ErrorHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
-import { SectionPermissionDeniedError } from "../adminPermission.js";
-import { CONFIG_ERROR_RESPONSE_MESSAGE } from "../httpResponse.js";
-import { QaBlockedError } from "../qaAccount.js";
-import { isSupabaseConfigError } from "../supabaseAdmin.js";
-import { InvalidTimeZoneError, TimeZoneRequiredError } from "../timeZone.js";
-import type { BaseEnv } from "./factory.js";
+import { SectionPermissionDeniedError } from "#api/_lib/adminPermission.js";
+import type { BaseEnv } from "#api/_lib/hono/factory.js";
 import {
   ProblemError,
   problemResponse,
   qaBlocked,
   validationFailed,
-} from "./problem.js";
-import { RouteParamError } from "./routeParam.js";
+} from "#api/_lib/hono/problem.js";
+import { RouteParamError } from "#api/_lib/hono/routeParam.js";
+import { CONFIG_ERROR_RESPONSE_MESSAGE } from "#api/_lib/httpResponse.js";
+import { QaBlockedError } from "#api/_lib/qaAccount.js";
+import { isSupabaseConfigError } from "#api/_lib/supabaseAdmin.js";
+import {
+  InvalidTimeZoneError,
+  TimeZoneRequiredError,
+} from "#api/_lib/timeZone.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 export const handleError: ErrorHandler<BaseEnv> = (error, c) => {
   if (error instanceof ProblemError) {

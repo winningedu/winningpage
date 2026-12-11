@@ -1,17 +1,17 @@
 import type { ReactNode } from "react";
-import { formatDateTime } from "@/lib/time/format";
-import { Field, Select } from "@/pages/admin/shared/formFields";
-import type { AdminQnaDetail } from "../../../../shared/qna/admin.js";
+import { formatDateTime } from "#core/time/format.js";
+import type { AdminQnaDetail } from "#shared/qna/admin.js";
 import {
   KIND_LABEL,
   ORG_TYPE_LABEL,
   STATUS_LABEL,
-} from "../../../../shared/qna/labels.js";
-import { QNA_INTRO_STATUSES } from "../../../../shared/qna/posts.js";
-import { useQnaAssignees } from "./api";
-import Section from "./Section";
-import UnpublishButton from "./UnpublishButton";
-import { useRunAction } from "./useRunAction";
+} from "#shared/qna/labels.js";
+import { QNA_INTRO_STATUSES } from "#shared/qna/posts.js";
+import { useQnaAssignees } from "@/pages/admin/qna/api";
+import Section from "@/pages/admin/qna/Section";
+import UnpublishButton from "@/pages/admin/qna/UnpublishButton";
+import { useRunAction } from "@/pages/admin/qna/useRunAction";
+import { Field, Select } from "@/pages/admin/shared/formFields";
 
 interface PostInfoProps {
   post: AdminQnaDetail;

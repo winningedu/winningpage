@@ -1,7 +1,7 @@
 import { Link } from "react-router";
+import { staleLabel } from "@/components/selfeval/start/startLogic";
 import { formatKoreanDate } from "@/lib/growth/format";
 import type { GrowthBanner } from "@/lib/selfeval/types";
-import { staleLabel } from "./start/startLogic";
 
 // 성장설계 방향 배너(명세 No.68, 시안 06, 14). 시작, 기본 입력, 활동 선택 화면이 같은 모양을 쓴다.
 // 값이 없는 줄은 그리지 않는다. 칩 문구는 서버 bannerSummary 가 만든 값을 그대로 쓴다.

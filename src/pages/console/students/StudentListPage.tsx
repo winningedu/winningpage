@@ -3,32 +3,37 @@
 
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useIsMobile } from "@/hooks/use-mobile";
 import {
   type StudentListResponse,
   studentListResponseSchema,
-} from "../../../../shared/console/students.js";
-import { MIXED_GRADE, primaryClass } from "../classLabel";
-import EmptyMessage from "../EmptyMessage";
-import LoadMore from "../LoadMore";
-import { CONSOLE_BASE } from "../menu";
-import Notice from "../Notice";
-import PageHeader from "../PageHeader";
-import Pagination from "../Pagination";
-import Tabs from "../Tabs";
-import { useClasses } from "../useClasses";
-import { useConsoleMe, useGradeLabel } from "../useConsoleMe";
-import { usePagedList } from "../usePagedList";
-import { filterKey, usePageParam } from "../usePageParam";
-import StudentCards from "./StudentCards";
-import StudentDetailDialog from "./StudentDetailDialog";
-import StudentEditDialog from "./StudentEditDialog";
-import StudentFilterBar, { type StudentFilterValues } from "./StudentFilterBar";
-import StudentTable from "./StudentTable";
-import { SERVICES } from "./services";
-import type { SpecialThresholds, StudentRow } from "./types";
+} from "#shared/console/students.js";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { MIXED_GRADE, primaryClass } from "@/pages/console/classLabel";
+import EmptyMessage from "@/pages/console/EmptyMessage";
+import LoadMore from "@/pages/console/LoadMore";
+import { CONSOLE_BASE } from "@/pages/console/menu";
+import Notice from "@/pages/console/Notice";
+import PageHeader from "@/pages/console/PageHeader";
+import Pagination from "@/pages/console/Pagination";
+import StudentCards from "@/pages/console/students/StudentCards";
+import StudentDetailDialog from "@/pages/console/students/StudentDetailDialog";
+import StudentEditDialog from "@/pages/console/students/StudentEditDialog";
+import StudentFilterBar, {
+  type StudentFilterValues,
+} from "@/pages/console/students/StudentFilterBar";
+import StudentTable from "@/pages/console/students/StudentTable";
+import { SERVICES } from "@/pages/console/students/services";
+import type {
+  SpecialThresholds,
+  StudentRow,
+} from "@/pages/console/students/types";
+import Tabs from "@/pages/console/Tabs";
+import { useClasses } from "@/pages/console/useClasses";
+import { useConsoleMe, useGradeLabel } from "@/pages/console/useConsoleMe";
+import { usePagedList } from "@/pages/console/usePagedList";
+import { filterKey, usePageParam } from "@/pages/console/usePageParam";
 
 type ListExtra = Omit<
   StudentListResponse,

@@ -30,6 +30,7 @@
 //   4. 색만으로 상태를 전달하지 않는다 — 화살표 글리프 + 한국어 라벨이 항상 함께 붙는다.
 //   5. 접근성 — 바깥 wrapper가 role="img" + 한국어 요약 aria-label 하나만 노출한다.
 
+import { CHART_COLORS, CHART_FONT_SIZE } from "@/components/charts/chartTheme";
 import {
   CELL_STATE,
   CUT_MISMATCH_NOTE,
@@ -37,7 +38,6 @@ import {
   DELTA_STATE,
   formatGradeValue,
 } from "@/lib/admissionResults";
-import { CHART_COLORS, CHART_FONT_SIZE } from "./chartTheme";
 
 // buildTrackSeries()가 만드는 셀 하나 — 이 컴포넌트가 실제로 읽는 필드만 좁혀서 둔다.
 interface GradeCell {

@@ -6,15 +6,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect, it, vi } from "vitest";
-import { scoreDiagnosisV3 } from "@/lib/diagnosis-v3";
+import { scoreDiagnosisV3 } from "#core/diagnosis-v3/index.js";
 import {
   CALC_EXAMPLE_CONTEXT,
   validAnswers,
-} from "@/lib/diagnosis-v3/testFixtures";
-import { SCHEMA_VERSION } from "@/lib/diagnosis-v3/version";
+} from "#core/diagnosis-v3/testFixtures.js";
+import { SCHEMA_VERSION } from "#core/diagnosis-v3/version.js";
 import { buildReport } from "@/lib/diagnosisReport";
 import { makeInput } from "@/lib/diagnosisScoringTestFixtures";
-import FreeDiagnosisReport from "./FreeDiagnosisReport";
+import FreeDiagnosisReport from "@/pages/renewal/FreeDiagnosisReport";
 
 const { fetchDiagnosisReport } = vi.hoisted(() => ({
   fetchDiagnosisReport: vi.fn(),

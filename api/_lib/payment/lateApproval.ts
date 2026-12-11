@@ -4,8 +4,8 @@
 // 토스의 오류 문구와 코드는 주문 기록과 로그에만 남긴다. 호출자는 결과 종류만 받아 고객에게 보일 말을 고른다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Json } from "../../../src/types/database.types.js";
-import { tossFetch } from "../tossFetch.js";
+import { tossFetch } from "#api/_lib/tossFetch.js";
+import type { Json } from "#core/db/database.types.js";
 
 // 토스 결제 조회, 승인, 취소 응답 중 이 모듈이 읽는 필드.
 export interface LateApprovalPayment {

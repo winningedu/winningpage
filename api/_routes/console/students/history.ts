@@ -6,30 +6,30 @@
 
 import type { z } from "zod";
 import {
-  studentHistoryQuerySchema,
-  type studentHistoryResponseSchema,
-} from "../../../../shared/console/students/history.js";
-import type { Tables } from "../../../../src/types/database.types.js";
-import {
   compareClassName,
   gradeRank,
   loadClassIndex,
   loadProfileNames,
   loadTenant,
   readAll,
-} from "../../../_lib/console/directory.js";
-import { gradeFilterMatches } from "../../../_lib/console/enrollmentInput.js";
-import { displayNamesFor } from "../../../_lib/console/maskName.js";
-import { paginate } from "../../../_lib/console/paging.js";
-import { scopeQuery } from "../../../_lib/console/scope.js";
+} from "#api/_lib/console/directory.js";
+import { displayNamesFor } from "#api/_lib/console/maskName.js";
+import { paginate } from "#api/_lib/console/paging.js";
+import { scopeQuery } from "#api/_lib/console/scope.js";
 import {
   loadServiceUsage,
   SERVICE_KEYS,
-} from "../../../_lib/console/serviceUsage.js";
-import { consoleAuth } from "../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
+} from "#api/_lib/console/serviceUsage.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { gradeFilterMatches } from "#core/console/enrollmentInput.js";
+import type { Tables } from "#core/db/database.types.js";
+import {
+  studentHistoryQuerySchema,
+  type studentHistoryResponseSchema,
+} from "#shared/console/students/history.js";
 
 type EnrollmentRow = Pick<
   Tables<"student_enrollments">,

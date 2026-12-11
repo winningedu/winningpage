@@ -2,18 +2,21 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
-import { api } from "@/lib/http/client";
 import {
   type DeleteRequest,
   deleteResponseSchema,
-} from "../../../../shared/console/teachers/delete.js";
-import Notice from "../Notice";
-import { failureMessage, type TeacherSummary } from "./roster";
+} from "#shared/console/teachers/delete.js";
+import { api } from "@/lib/http/client";
+import Notice from "@/pages/console/Notice";
+import {
+  failureMessage,
+  type TeacherSummary,
+} from "@/pages/console/teachers/roster";
 import TeacherDialog, {
   CancelButton,
   ConfirmButton,
   DialogFooter,
-} from "./TeacherDialog";
+} from "@/pages/console/teachers/TeacherDialog";
 
 interface DeleteDialogProps {
   teacher: Pick<TeacherSummary, "id" | "name" | "activeStudents">;

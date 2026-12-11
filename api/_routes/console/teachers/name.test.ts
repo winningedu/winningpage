@@ -1,23 +1,23 @@
 // PATCH /api/console/teachers/name 계약 검증. 이름만 바꾸고 로그인 아이디는 건드리지 않는다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { nameResponseSchema } from "../../../../shared/console/teachers/name.js";
-import { callRoute } from "../../../_lib/adminRoute.testkit.js";
-import type { KitState } from "../../../_lib/console/consoleTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import type { KitState } from "#api/_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,
   createKitState,
-} from "../../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { nameResponseSchema } from "#shared/console/teachers/name.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { app } from "../../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/console/teachers/name" };
 const patch = (body: unknown) => callRoute(route, { method: "PATCH", body });

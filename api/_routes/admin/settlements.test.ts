@@ -7,17 +7,17 @@ import {
   createAdminFake,
   type Respond,
   type Result,
-} from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const daily = { app, path: "/api/admin/settlements/daily" };
 const monthly = { app, path: "/api/admin/settlements/monthly" };

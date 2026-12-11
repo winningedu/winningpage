@@ -4,18 +4,18 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useRef, useState } from "react";
 import type { z } from "zod";
+import type { studentDetailResponseSchema } from "#shared/console/students/detail.js";
+import { extraClassResponseSchema } from "#shared/console/students/extra-classes.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { ApiError, api } from "@/lib/http/client";
-import type { studentDetailResponseSchema } from "../../../../shared/console/students/detail.js";
-import { extraClassResponseSchema } from "../../../../shared/console/students/extra-classes.js";
-import Chip from "../Chip";
-import FilterSelect from "../FilterSelect";
-import { useToast } from "../Toast";
-import { studentClassesOf, useClasses } from "../useClasses";
-import { CONSOLE_LIST_KEY } from "../usePagedList";
-import { NO_NUMBER_LABEL } from "./studentLabel";
+import Chip from "@/pages/console/Chip";
+import FilterSelect from "@/pages/console/FilterSelect";
+import { NO_NUMBER_LABEL } from "@/pages/console/students/studentLabel";
+import { useToast } from "@/pages/console/Toast";
+import { studentClassesOf, useClasses } from "@/pages/console/useClasses";
+import { CONSOLE_LIST_KEY } from "@/pages/console/usePagedList";
 
 type ExtraClass = z.output<
   typeof studentDetailResponseSchema

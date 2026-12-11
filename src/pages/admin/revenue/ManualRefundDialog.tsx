@@ -4,6 +4,15 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { formatDateTime } from "#core/time/format.js";
+import {
+  MANUAL_CASH_REGISTERED_MESSAGE,
+  MANUAL_REFUND_CODE,
+  MANUAL_REFUND_KINDS,
+  MANUAL_REFUND_METHODS,
+  MANUAL_REFUND_REASON_MAX,
+  type ManualRefundContext,
+} from "#shared/refund/manual.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,23 +31,15 @@ import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/http/client";
 import { BANK_OPTIONS } from "@/lib/paymentReceiptFormat";
-import {
-  MANUAL_CASH_REGISTERED_MESSAGE,
-  MANUAL_REFUND_CODE,
-  MANUAL_REFUND_KINDS,
-  MANUAL_REFUND_METHODS,
-  MANUAL_REFUND_REASON_MAX,
-  type ManualRefundContext,
-} from "../../../../shared/refund/manual.js";
-import { toastSuccess } from "../shared/adminToast";
-import { callConfirmNotice } from "./cashRefundNotice";
+import { callConfirmNotice } from "@/pages/admin/revenue/cashRefundNotice";
 import {
   createManualRefund,
   manualRefundContextQuery,
   manualRefundQuoteQuery,
-} from "./manualRefundApi";
-import { toastRefundFailure } from "./refundFailure";
-import { formatWon, METHOD_LABEL } from "./refundStatus";
+} from "@/pages/admin/revenue/manualRefundApi";
+import { toastRefundFailure } from "@/pages/admin/revenue/refundFailure";
+import { formatWon, METHOD_LABEL } from "@/pages/admin/revenue/refundStatus";
+import { toastSuccess } from "@/pages/admin/shared/adminToast";
 
 interface ManualRefundDialogProps {
   orderId: string;
@@ -70,7 +71,9 @@ const won = (amount: number | null) =>
 function InfoRow({ label, value, struck = false }: InfoRowProps) {
   return (
     <div className="flex justify-between gap-4 text-sm">
-      <dt className="text-muted-foreground">{label}</dt>
+      <dt className={`text-muted-foreground ${struck ? "line-through" : ""}`}>
+        {label}
+      </dt>
       <dd className={`text-right font-medium ${struck ? "line-through" : ""}`}>
         {value}
       </dd>
@@ -230,6 +233,7 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
         <h3 className="text-sm font-semibold">
           취소 상품 <span className="text-destructive">{chosen.length}</span>
         </h3>
+        <p className="text-sm text-muted-foreground">상품명</p>
         <ul className="grid gap-1.5">
           {context.items.map((item) => (
             <li key={item.order_item_id}>
@@ -251,6 +255,10 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
         <dl className="grid gap-1.5">
           <InfoRow label="결제자" value={context.payer_name ?? ""} />
           <InfoRow label="이용 학생" value={context.student_name ?? ""} />
+          <InfoRow
+            label="결제일시"
+            value={context.paid_at ? formatDateTime(context.paid_at) : ""}
+          />
         </dl>
         <label className="grid gap-1 text-sm" htmlFor="manual-refund-kind">
           <span className="text-muted-foreground">환불 종류</span>
@@ -417,6 +425,7 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
         </Button>
         <Button
           type="button"
+          className="bg-foreground text-background hover:bg-foreground/80"
           disabled={
             !itemsReady || noZone || closedMessage !== null || approve.isPending
           }

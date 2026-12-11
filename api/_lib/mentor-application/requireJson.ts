@@ -1,8 +1,8 @@
 // 멘토 지원서 라우트 둘의 공통 앞단. JSON 이 아니거나 너무 큰 본문은 본문을 읽기 전에 돌려보낸다.
 
-import { MENTOR_APPLY_ERROR } from "../../../shared/apply/mentor-apply.js";
-import { publicFactory } from "../hono/factory.js";
-import { ProblemError } from "../hono/problem.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
+import { MENTOR_APPLY_ERROR } from "#shared/apply/mentor-apply.js";
 
 export const requireJson = (maxBytes?: number) =>
   publicFactory.createMiddleware(async (c, next) => {

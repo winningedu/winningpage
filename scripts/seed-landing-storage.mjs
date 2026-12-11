@@ -74,7 +74,7 @@ const LOCAL_PREFIX = "/images/landing/";
  * 대상 URL 컬럼은 동적 키(row[column])로만 접근한다. 5개 테이블 중
  * banners.id만 생성 타입에서 number이고 나머지 4개는 string이라 union으로 둔다
  * (실제 사용처는 템플릿 리터럴과 .eq() 인자뿐이라 어느 쪽이든 문제 없다).
- * @typedef {{ id: import("../src/types/database.types.ts").Tables<"banners">["id"] | import("../src/types/database.types.ts").Tables<"home_side_banners">["id"], [column: string]: string | number }} UrlColumnRow
+ * @typedef {{ id: import("../core/db/database.types.ts").Tables<"banners">["id"] | import("../core/db/database.types.ts").Tables<"home_side_banners">["id"], [column: string]: string | number }} UrlColumnRow
  */
 /** @typedef {{ localPath: string, absPath: string, key: string }} UploadFile */
 /** @typedef {import("@supabase/supabase-js").SupabaseClient} Supabase */

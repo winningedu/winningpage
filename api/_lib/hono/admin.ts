@@ -7,37 +7,38 @@
 
 import type { Context, MiddlewareHandler } from "hono";
 import { routePath } from "hono/route";
-import type { AdminAuditAction } from "../../../shared/access-log/contract.js";
-import type { AdminMenuKey } from "../../../shared/admin-permission/menu.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
 import {
   isAuditableMethod,
   scheduleAdminAudit,
-} from "../accessLog/adminWrite.js";
+} from "#api/_lib/accessLog/adminWrite.js";
 import {
   type AdminAuthTimings,
   adminProblemCode,
   resolveAdmin,
-} from "../adminAuth.js";
+} from "#api/_lib/adminAuth.js";
 import {
   type AdminLevel,
   assertSectionPermission,
   readEffectivePermissions,
   SectionPermissionDeniedError,
   startMenuCheck,
-} from "../adminPermission.js";
-import { resolveUser } from "../httpAuth.js";
-import { AUTH_REQUIRED_MESSAGE } from "../httpResponse.js";
-import { isReadMethod } from "../qaAccount.js";
-import { getBearerToken } from "../serviceAccess.js";
-import { createSupabaseAdmin } from "../supabaseAdmin.js";
-import { createSupabaseUserClient } from "../supabaseUser.js";
-import { readTimeZone } from "../timeZone.js";
-import { type AdminEnv, adminFactory } from "./factory.js";
-import { ProblemError, qaBlocked } from "./problem.js";
-import { nodeHeaders, rawPath } from "./request.js";
-import { RouteParamError } from "./routeParam.js";
-import type { RouteOptions } from "./types.js";
+} from "#api/_lib/adminPermission.js";
+import { type AdminEnv, adminFactory } from "#api/_lib/hono/factory.js";
+import { ProblemError, qaBlocked } from "#api/_lib/hono/problem.js";
+import { nodeHeaders, rawPath } from "#api/_lib/hono/request.js";
+import { RouteParamError } from "#api/_lib/hono/routeParam.js";
+import type { RouteOptions } from "#api/_lib/hono/types.js";
+import { resolveUser } from "#api/_lib/httpAuth.js";
+import { AUTH_REQUIRED_MESSAGE } from "#api/_lib/httpResponse.js";
+import { isReadMethod } from "#api/_lib/qaAccount.js";
+import { getBearerToken } from "#api/_lib/serviceAccess.js";
+import { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
+import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
+import { readTimeZone } from "#api/_lib/timeZone.js";
+import type { AuditDetail } from "#api/_lib/types.js";
+import type { AdminAuditAction } from "#shared/access-log/contract.js";
+import type { AdminMenuKey } from "#shared/admin-permission/menu.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 export interface AdminRouteOptions extends RouteOptions {
   /**
@@ -70,20 +71,31 @@ const adminAudit = adminFactory.createMiddleware(async (c, next) => {
   await next();
   const audit = c.get("audit");
   if (!audit || !isAuditableMethod(c.req.method)) return;
+  const { params, ...detail } = audit;
   scheduleAdminAudit(() => c.get("supabaseAdmin"), {
+    ...detail,
     req: {
       method: c.req.method,
       url: rawPath(c),
       headers: nodeHeaders(c),
-      query: audit.params,
+      query: params,
     },
     statusCode: c.res.status,
-    actor: audit.actor,
-    requestedKey: audit.requestedKey,
-    ...(audit.action ? { action: audit.action } : {}),
     ...(c.get("idempotentReplay") ? { replay: true } : {}),
   });
 });
+
+/**
+ * 핸들러가 감사 행에 값을 더한다. 가드가 넣은 행위자와 메뉴 키는 그대로 둔다.
+ * 쓰기 전에 읽은 값과 사유는 읽는 즉시 넣어, 뒤에서 실패해도 행에 남는다.
+ */
+export function addAuditDetail(
+  c: Context<AdminEnv>,
+  detail: AuditDetail,
+): void {
+  const audit = c.get("audit");
+  if (audit) c.set("audit", { ...audit, ...detail });
+}
 
 /** 관리자 영역 앱. 도메인 하위 앱을 .route() 로 붙인다(api/_routes/admin/app.ts). */
 export const createAdminApp = () => adminFactory.createApp().use(adminAudit);

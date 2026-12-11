@@ -25,19 +25,19 @@
 //    이 라우트는 그 계약을 흔들지 않고 그냥 실패를 그대로 던진다.
 
 import type { z } from "zod";
-import type { diagnosisAccessResponse } from "../../../shared/diagnosis/access.js";
-import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
 import {
   findProgramAccessRow,
   hasPaidServiceAccess,
   readQuotaSnapshot,
   SERVICE_CONFIGS,
-} from "../../_lib/serviceAccess.js";
-import { isSchoolmentorSite } from "../../_lib/site.js";
-import { readTenantQuota, readTenantUsage } from "../../_lib/tenantUsage.js";
+} from "#api/_lib/serviceAccess.js";
+import { isSchoolmentorSite } from "#api/_lib/site.js";
+import { readTenantQuota, readTenantUsage } from "#api/_lib/tenantUsage.js";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
+import type { diagnosisAccessResponse } from "#shared/diagnosis/access.js";
 
 const DIAGNOSE_CONFIG = SERVICE_CONFIGS.diagnose!;
 

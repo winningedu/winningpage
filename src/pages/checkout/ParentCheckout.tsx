@@ -7,6 +7,8 @@ import {
   useState,
 } from "react";
 import { useNavigate, useSearchParams } from "react-router";
+import { CHECKOUT_CODE } from "#shared/checkout/codes.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import ConfirmModal from "@/components/checkout/ConfirmModal";
 import PriceSummary from "@/components/pricing/PriceSummary";
 import { ListPrice, SalePrice } from "@/components/pricing/PriceText";
@@ -28,14 +30,12 @@ import {
 } from "@/lib/products";
 import { supabase } from "@/lib/supabase";
 import { ANONYMOUS, getTossPayments } from "@/lib/toss";
-import { CHECKOUT_CODE } from "../../../shared/checkout/codes.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
 import {
   useAgreePaymentTerms,
   useCouponByCode,
   useParentCreateEnrollment,
   useUsableCoupons,
-} from "./api";
+} from "@/pages/checkout/api";
 import {
   AgreementCheckRow,
   OrderNotActionable,
@@ -44,9 +44,9 @@ import {
   PAYMENT_TERM_CODES,
   SECTION_HEADING,
   TIME_ZONE_REQUIRED_TEXT,
-} from "./CheckoutShared";
-import { useEnrollmentOrder } from "./useEnrollmentOrder";
-import { usePaymentAgreementHistory } from "./usePaymentAgreementHistory";
+} from "@/pages/checkout/CheckoutShared";
+import { useEnrollmentOrder } from "@/pages/checkout/useEnrollmentOrder";
+import { usePaymentAgreementHistory } from "@/pages/checkout/usePaymentAgreementHistory";
 
 interface CouponRow {
   id: string;

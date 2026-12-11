@@ -1,27 +1,25 @@
 // POST /api/console/school-year/rollover/preview 계약 검증(W11 ③ 미리보기). 읽기만 하고 아무것도 쓰지 않는다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { previewResponseSchema } from "../../../../../shared/console/school-year/rollover/preview.js";
-import { callRoute } from "../../../../_lib/adminRoute.testkit.js";
-import type { KitState } from "../../../../_lib/console/consoleTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import type { KitState } from "#api/_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,
   createKitState,
   matchRows,
   schoolAdminActor,
-} from "../../../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { previewResponseSchema } from "#shared/console/school-year/rollover/preview.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../../../_lib/supabaseAdmin.js", async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import("../../../../_lib/supabaseAdmin.js")
-  >()),
+vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/supabaseAdmin.js")>()),
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { app } from "../../../app.js";
+import { app } from "#api/_routes/app.js";
 
 const post = (body: unknown) =>
   callRoute(

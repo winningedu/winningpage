@@ -5,15 +5,15 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ get: vi.fn() }));
 
-vi.mock("./supabase", () => ({
+vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { onAuthStateChange: vi.fn() } },
 }));
-vi.mock("./http/client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./http/client")>()),
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
   api: { get: mocks.get },
 }));
 
-import { performanceBootstrapQueryOptions } from "./queryClient";
+import { performanceBootstrapQueryOptions } from "@/lib/queryClient";
 
 beforeEach(() => {
   mocks.get.mockReset();

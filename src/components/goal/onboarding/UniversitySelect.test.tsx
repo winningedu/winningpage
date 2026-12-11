@@ -14,8 +14,8 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: { get: mocks.get },
 }));
 
+import UniversitySelect from "@/components/goal/onboarding/UniversitySelect";
 import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
-import UniversitySelect from "./UniversitySelect";
 
 const respond = (byPath: Record<string, unknown>) =>
   mocks.get.mockImplementation((path: string) => ({

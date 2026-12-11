@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   get: vi.fn(),
 }));
 
-vi.mock("./supabase", () => ({
+vi.mock("@/lib/supabase", () => ({
   supabase: {
     auth: {
       getSession: mocks.getSession,
@@ -18,13 +18,13 @@ vi.mock("./supabase", () => ({
     },
   },
 }));
-vi.mock("./http/client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./http/client")>()),
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
   api: { get: mocks.get },
 }));
 
-import { getDemoAccessState } from "./demoAccess";
-import { ApiError } from "./http/client";
+import { getDemoAccessState } from "@/lib/demoAccess";
+import { ApiError } from "@/lib/http/client";
 
 const signedIn = () =>
   mocks.getSession.mockResolvedValue({

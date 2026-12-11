@@ -22,7 +22,7 @@ import {
   roundHalfUp,
   successProbability,
 } from "@/lib/diagnosisScoring.ts";
-import { getCase, makeInput } from "./diagnosisScoringTestFixtures.ts";
+import { getCase, makeInput } from "@/lib/diagnosisScoringTestFixtures.ts";
 
 /* ================================================================== *
  * S7. §8 CASE-04 / 04b — 합격 구간

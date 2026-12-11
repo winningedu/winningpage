@@ -4,8 +4,7 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "baseUrl": ".",
-    "paths": { "@/*": ["src/*"] },
+    "paths": { "@/*": ["./src/*"] },
     "jsx": "react-jsx",
     "allowJs": true,
     "checkJs": true,
@@ -22,6 +21,6 @@
     "allowImportingTsExtensions": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src", "api", "shared"],
+  "include": ["src", "api", "shared", "core", "tests"],
   "exclude": ["node_modules", "dist", "scripts"]
 }

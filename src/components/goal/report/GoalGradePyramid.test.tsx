@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import GoalGradePyramid from "./GoalGradePyramid";
+import GoalGradePyramid from "@/components/goal/report/GoalGradePyramid";
 
 describe("GoalGradePyramid", () => {
   test("scaleMax=5이면 행 5개를 렌더한다", () => {

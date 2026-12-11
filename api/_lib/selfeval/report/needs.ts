@@ -1,19 +1,16 @@
 // 모델이 써야 하는 문장 목록(명세 No.137, 153). 항목마다 근거 원문(sources), 쓸 수 있는 꼬리표와
 // 문장 번호, 직접 인용 상한을 함께 둬서 사실 대조가 같은 목록을 쓴다.
 
-import type {
-  ReportCh03,
-  ReportCh04,
-} from "../../../../src/lib/selfeval/reportTypes.js";
-import type { NextStepCandidate } from "./ch05.js";
-import { circled } from "./copy.js";
+import type { NextStepCandidate } from "#api/_lib/selfeval/report/ch05.js";
+import { circled } from "#api/_lib/selfeval/report/copy.js";
 import type {
   BodySentences,
   BuildInput,
   Ch02Built,
   ComposeNeed,
   ReportRecord,
-} from "./types.js";
+} from "#api/_lib/selfeval/report/types.js";
+import type { ReportCh03, ReportCh04 } from "#core/selfeval/reportTypes.js";
 export const RECORD_QUOTE_MAX = 30;
 /** 한 번의 호출로 요약을 부탁하는 기록 수 상한. 넘는 기록은 요약 줄 없이 그린다. */
 export const MAX_SUMMARY_NEEDS = 20;

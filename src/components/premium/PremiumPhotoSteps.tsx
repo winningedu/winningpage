@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
-import PremiumSectionHeading from "./PremiumSectionHeading";
+import PremiumSectionHeading from "@/components/premium/PremiumSectionHeading";
 import {
   PREMIUM_CONTAINER_CLASS,
   PREMIUM_DARK_SECTION_BG_CLASS,
   PREMIUM_HEADING_GAP_CLASS,
   PREMIUM_SECTION_PADDING_CLASS,
-} from "./premiumTokens";
+} from "@/components/premium/premiumTokens";
 
 // §5 4단계 포토 스텝 — 데스크탑 가로 연속(gap 0) 4장, 각 277×208(=17.3125rem×13rem).
 // 모바일은 시안이 없어 2×2 그리드로 재량 적응(스펙 명시).

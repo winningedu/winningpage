@@ -9,7 +9,7 @@ import {
   fetchReport,
   fetchSessionDetail,
   pickList,
-} from "./api";
+} from "@/lib/selfeval/api";
 
 export class SelfevalApiError extends Error {
   readonly result: Exclude<ApiResult<unknown>, { kind: "ok" }>;

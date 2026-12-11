@@ -9,8 +9,8 @@ const engine = vi.hoisted(() => ({
   fetchSectionRow: vi.fn(),
 }));
 
-vi.mock("./admin/engine/api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./admin/engine/api")>()),
+vi.mock("@/pages/admin/engine/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/pages/admin/engine/api")>()),
   ...engine,
 }));
 
@@ -26,11 +26,11 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
-vi.mock("./admin/shared/adminSession", () => ({
+vi.mock("@/pages/admin/shared/adminSession", () => ({
   getFreshSupabaseAccessTokenOrSignOut: async () => "token",
 }));
 
-import { renderSectionRoutes } from "./admin/engine/testRouter";
+import { renderSectionRoutes } from "@/pages/admin/engine/testRouter";
 
 const RESULT = { id: 1, university_name: "가나대" };
 

@@ -1,4 +1,3 @@
-import { GRADE_PERCENTILE } from "../../../src/lib/goal/calc/jeongsi.js";
 import type {
   DirectionReportDocument,
   DirectionSourceType,
@@ -6,7 +5,8 @@ import type {
   NaesinSubjectGroup,
   ReportKind,
   SubjectGradeItem,
-} from "./directionReportSchema.js";
+} from "#api/_lib/goal/directionReportSchema.js";
+import { GRADE_PERCENTILE } from "#core/goal/calc/jeongsi.js";
 
 interface SubjectAverageItem {
   key: string;

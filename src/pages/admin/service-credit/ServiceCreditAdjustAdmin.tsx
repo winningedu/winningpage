@@ -8,6 +8,7 @@ import {
   useParams,
   useSearchParams,
 } from "react-router";
+import { lastUsableDay } from "#core/time/format.js";
 import {
   TableBody,
   TableCell,
@@ -16,7 +17,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ApiError } from "@/lib/http/client";
-import { lastUsableDay } from "@/lib/time/format";
+import {
+  type AdjustInput,
+  postServiceCreditAdjust,
+  type ServiceCreditRow,
+  type ServiceCreditSummary,
+  serviceCreditKeys,
+  serviceCreditSummaryQueryOptions,
+} from "@/pages/admin/service-credit/api";
+import { SERVICE_CREDIT_PATH } from "@/pages/admin/service-credit/paths";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import {
   ActionButton,
@@ -26,15 +35,6 @@ import {
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 import { studentSearchQueryOptions } from "@/pages/admin/shared/studentSearch";
-import {
-  type AdjustInput,
-  postServiceCreditAdjust,
-  type ServiceCreditRow,
-  type ServiceCreditSummary,
-  serviceCreditKeys,
-  serviceCreditSummaryQueryOptions,
-} from "./api";
-import { SERVICE_CREDIT_PATH } from "./paths";
 
 interface Props {
   config: { title: string; [key: string]: unknown };

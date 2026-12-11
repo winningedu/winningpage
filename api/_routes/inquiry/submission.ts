@@ -17,27 +17,27 @@
 // 판단은 _lib/inquiry/requests.ts, submission.ts, session.ts, views.ts 의 순수 함수로 검증한다.
 
 import { z } from "zod";
-import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
-import type { SubmissionResponse } from "../../../shared/inquiry/submission.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   inquiryProblem,
   noEntitlement,
   readInquiryAccess,
   sessionNotFound,
-} from "../../_lib/inquiry/compose.js";
+} from "#api/_lib/inquiry/compose.js";
 import {
   loadSession,
   touchSession,
   upsertDraftSubmission,
-} from "../../_lib/inquiry/db.js";
-import { validateSubmissionBody } from "../../_lib/inquiry/requests.js";
-import { gateFor } from "../../_lib/inquiry/session.js";
-import { countChars } from "../../_lib/inquiry/submission.js";
-import { toSubmissionView } from "../../_lib/inquiry/views.js";
+} from "#api/_lib/inquiry/db.js";
+import { validateSubmissionBody } from "#api/_lib/inquiry/requests.js";
+import { gateFor } from "#api/_lib/inquiry/session.js";
+import { countChars } from "#api/_lib/inquiry/submission.js";
+import { toSubmissionView } from "#api/_lib/inquiry/views.js";
+import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
+import type { SubmissionResponse } from "#shared/inquiry/submission.js";
 
 const GATE_MESSAGES = {
   SESSION_NOT_OPEN: "이미 닫힌 세션이에요.",

@@ -1,4 +1,4 @@
-import type { Tables } from "../../../../src/types/database.types.js";
+import type { Tables } from "#core/db/database.types.js";
 export type RecoverSourceRow = Pick<
   Tables<"growth_reports">,
   "id" | "profile_id" | "status" | "track" | "activity_ids"

@@ -3,8 +3,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import type { z } from "zod";
-import { api } from "@/lib/http/client";
-import { toastError } from "@/pages/admin/shared/adminToast";
 import {
   adminProductSchema,
   type categoryCreateBody,
@@ -12,7 +10,9 @@ import {
   productCategorySchema,
   productListSchema,
   type productUpdateBody,
-} from "../../../../shared/products/contract.js";
+} from "#shared/products/contract.js";
+import { api } from "@/lib/http/client";
+import { toastError } from "@/pages/admin/shared/adminToast";
 
 export type AdminProduct = z.output<typeof adminProductSchema>;
 export type ProductCategory = z.output<typeof productCategorySchema>;

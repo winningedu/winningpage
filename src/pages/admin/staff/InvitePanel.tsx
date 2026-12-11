@@ -16,7 +16,7 @@ import {
   postInvite,
   type RoleOption,
   staffKeys,
-} from "./api";
+} from "@/pages/admin/staff/api";
 
 interface InvitePanelProps {
   roles: RoleOption[];
@@ -50,6 +50,7 @@ export function InvitePanel({ roles, onClose }: InvitePanelProps) {
     roles.find((role) => !role.is_super)?.id || "",
   );
   const [department, setDepartment] = useState("");
+  const [reason, setReason] = useState("");
 
   // confirmExisting: 기존 서비스 회원을 관리자로 올릴 때 서버가 한 번 되묻고, 사용자가
   // 확인하면 같은 요청을 이 플래그와 함께 다시 보낸다. 오타 하나로 고객 계정이
@@ -62,6 +63,7 @@ export function InvitePanel({ roles, onClose }: InvitePanelProps) {
         name: name.trim(),
         roleId,
         ...(dept ? { department: dept } : {}),
+        reason: reason.trim(),
       };
       try {
         return await postInvite({ ...body, confirmExisting: false });
@@ -143,7 +145,13 @@ export function InvitePanel({ roles, onClose }: InvitePanelProps) {
         <Field label="부서">
           <TextInput value={department} onChange={setDepartment} />
         </Field>
-        <ActionButton onClick={send} disabled={invite.isPending}>
+        <Field label="변경 사유">
+          <TextInput value={reason} onChange={setReason} />
+        </Field>
+        <ActionButton
+          onClick={send}
+          disabled={invite.isPending || !reason.trim()}
+        >
           {invite.isPending ? "보내는 중..." : "초대 메일 보내기"}
         </ActionButton>
         <ActionButton variant="light" onClick={onClose}>

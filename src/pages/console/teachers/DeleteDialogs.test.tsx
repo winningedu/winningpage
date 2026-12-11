@@ -9,10 +9,10 @@ vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
 
-import { problem, renderRoutes, stubApi } from "../testUtils";
-import BulkDeleteDialog from "./BulkDeleteDialog";
-import DeleteDialog from "./DeleteDialog";
-import type { TeacherSummary } from "./roster";
+import BulkDeleteDialog from "@/pages/console/teachers/BulkDeleteDialog";
+import DeleteDialog from "@/pages/console/teachers/DeleteDialog";
+import type { TeacherSummary } from "@/pages/console/teachers/roster";
+import { problem, renderRoutes, stubApi } from "@/pages/console/testUtils";
 
 const teacher = (over: Partial<TeacherSummary> = {}): TeacherSummary => ({
   id: "t-han",

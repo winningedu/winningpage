@@ -6,21 +6,21 @@
 // 학생 id 없이 열면 학습진단과 목표관리를 둘 다 쓰는 첫 학생, 없으면 첫 학생을 연다(교 #52).
 
 import type { z } from "zod";
-import {
-  coachingStudentsQuerySchema,
-  type coachingStudentsResponseSchema,
-} from "../../../../shared/console/coaching/students.js";
-import { loadProfileNames } from "../../../_lib/console/directory.js";
+import { loadProfileNames } from "#api/_lib/console/directory.js";
 import {
   displayNamesFor,
   nameMatchesQuery,
-} from "../../../_lib/console/maskName.js";
-import { loadServiceUsage } from "../../../_lib/console/serviceUsage.js";
-import { loadScopedStudents } from "../../../_lib/console/studentScope.js";
-import { consoleAuth } from "../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
+} from "#api/_lib/console/maskName.js";
+import { loadServiceUsage } from "#api/_lib/console/serviceUsage.js";
+import { loadScopedStudents } from "#api/_lib/console/studentScope.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import {
+  coachingStudentsQuerySchema,
+  type coachingStudentsResponseSchema,
+} from "#shared/console/coaching/students.js";
 
 const guard = consoleAuth({
   unhandledMessage: "학생 목록을 불러오지 못했습니다.",

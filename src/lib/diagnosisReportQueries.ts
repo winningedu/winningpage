@@ -7,13 +7,13 @@
 // (에러가 아니다). 화면 쪽 "권한없음" 문구는 그 빈 결과를 보고 판단한다.
 
 import type { z } from "zod";
-import { reportResponse } from "../../shared/diagnosis/report.js";
+import { reportResponse } from "#shared/diagnosis/report.js";
 import {
   type reportListItem,
   reportsResponse,
-} from "../../shared/diagnosis/reports.js";
-import { studentNameResponse } from "../../shared/diagnosis/student-name.js";
-import { api } from "./http/client";
+} from "#shared/diagnosis/reports.js";
+import { studentNameResponse } from "#shared/diagnosis/student-name.js";
+import { api } from "@/lib/http/client";
 
 export type DiagnosisReportRow = z.output<typeof reportResponse>;
 export type DiagnosisReportListItem = z.output<typeof reportListItem>;

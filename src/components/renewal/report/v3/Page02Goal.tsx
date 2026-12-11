@@ -1,10 +1,10 @@
+import type { GoalCell, Page2 } from "#core/diagnosis-v3/types.js";
+import CopyText from "@/components/renewal/report/v3/parts/CopyText";
+import { REPORT_LABELS as L } from "@/components/renewal/report/v3/parts/labels";
+import ReportCard from "@/components/renewal/report/v3/parts/ReportCard";
+import ReportSheet from "@/components/renewal/report/v3/parts/ReportSheet";
+import SectionHeader from "@/components/renewal/report/v3/parts/SectionHeader";
 import { site } from "@/config/site";
-import type { GoalCell, Page2 } from "@/lib/diagnosis-v3/types";
-import CopyText from "./parts/CopyText";
-import { REPORT_LABELS as L } from "./parts/labels";
-import ReportCard from "./parts/ReportCard";
-import ReportSheet from "./parts/ReportSheet";
-import SectionHeader from "./parts/SectionHeader";
 
 interface Page02GoalProps {
   page: Page2;

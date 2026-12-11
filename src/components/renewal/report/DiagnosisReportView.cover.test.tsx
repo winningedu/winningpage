@@ -4,14 +4,14 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildReport } from "@/lib/diagnosisReport";
-import { makeInput } from "@/lib/diagnosisScoringTestFixtures";
 import DiagnosisReportView, {
   type DiagnosisReportData,
-} from "./DiagnosisReportView";
+} from "@/components/renewal/report/DiagnosisReportView";
+import { buildReport } from "@/lib/diagnosisReport";
+import { makeInput } from "@/lib/diagnosisScoringTestFixtures";
 
-vi.mock("@/lib/time/zone", async (orig) => ({
-  ...(await orig<typeof import("@/lib/time/zone")>()),
+vi.mock("#core/time/zone.js", async (orig) => ({
+  ...(await orig<typeof import("#core/time/zone.js")>()),
   browserTimeZone: () => "Asia/Seoul",
 }));
 

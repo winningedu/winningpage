@@ -8,30 +8,30 @@
 // 확장자 .js 명시 — verify 스크립트가 이 모듈(진행 판정 술어)을 plain node ESM 으로 직접 import 한다.
 // node 는 Vite 와 달리 확장자 생략을 해석하지 못해 ERR_MODULE_NOT_FOUND 로 죽는다.
 
-import {
-  SURVEY_V3_PAGES,
-  SURVEY_V3_QUESTIONS,
-  statementsFor,
-} from "@/data/diagnosisSurveyV3";
-import { renewalSurveyQuestions } from "@/data/renewalSurveyQuestions.js";
-import { defaultQ4 } from "@/lib/diagnosis-v3/gradeConvert";
-import { SCALE_ITEMS } from "@/lib/diagnosis-v3/likert";
-import { OPTIONS, trackOf } from "@/lib/diagnosis-v3/options";
-import { middleAverage } from "@/lib/diagnosis-v3/subjects";
+import { defaultQ4 } from "#core/diagnosis-v3/gradeConvert.js";
+import { SCALE_ITEMS } from "#core/diagnosis-v3/likert.js";
+import { OPTIONS, trackOf } from "#core/diagnosis-v3/options.js";
+import { middleAverage } from "#core/diagnosis-v3/subjects.js";
 import type {
   AdmissionTarget,
   IsoDate,
   QuestionId,
   TrackCode,
-} from "@/lib/diagnosis-v3/types";
+} from "#core/diagnosis-v3/types.js";
 import {
   EVENT_WINDOW_DAYS,
   isHidden,
   Q3_TARGET_ORDINALS,
   type ValidationError,
   validateAnswers,
-} from "@/lib/diagnosis-v3/validate";
-import type { SurveyDraft } from "../../shared/renewal-survey/types.js";
+} from "#core/diagnosis-v3/validate.js";
+import type { SurveyDraft } from "#shared/renewal-survey/types.js";
+import {
+  SURVEY_V3_PAGES,
+  SURVEY_V3_QUESTIONS,
+  statementsFor,
+} from "@/data/diagnosisSurveyV3";
+import { renewalSurveyQuestions } from "@/data/renewalSurveyQuestions.js";
 
 // ---------------------------------------------------------------------------
 // v3 survey (score source 13_문항메타, 16_문항규칙)

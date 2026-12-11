@@ -3,8 +3,8 @@
 // 응답은 계약 스키마(shared/selfeval/verify.ts)로 읽어 서버와 브라우저가 같은 모양인지 본다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { verifyResponse } from "../../../shared/selfeval/verify.js";
-import { callRoute, createAdminFake } from "../../_lib/adminRoute.testkit.js";
+import { callRoute, createAdminFake } from "#api/_lib/adminRoute.testkit.js";
+import { verifyResponse } from "#shared/selfeval/verify.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,
@@ -13,26 +13,26 @@ const kit = vi.hoisted(() => ({
   runVerify: vi.fn(),
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-vi.mock("../../_lib/selfeval/db.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../_lib/selfeval/db.js")>()),
+vi.mock("#api/_lib/selfeval/db.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/selfeval/db.js")>()),
   loadSession: kit.loadSession,
   loadReports: kit.loadReports,
 }));
 
-vi.mock("../../_lib/selfeval/steps/verify.js", async (importOriginal) => ({
+vi.mock("#api/_lib/selfeval/steps/verify.js", async (importOriginal) => ({
   ...(await importOriginal<
-    typeof import("../../_lib/selfeval/steps/verify.js")
+    typeof import("#api/_lib/selfeval/steps/verify.js")
   >()),
   runVerify: kit.runVerify,
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/selfeval/verify" };
 const ID = "123e4567-e89b-12d3-a456-426614174000";

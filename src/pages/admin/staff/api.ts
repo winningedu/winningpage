@@ -1,18 +1,17 @@
 // 관리자 계정, 권한 묶음 화면의 HTTP 호출(/api/admin/staff, /api/admin/roles). 계약은 B10 계약서.
 
-import { api } from "@/lib/http/client";
 import {
   type InviteInput,
   type InviteResult,
   inviteResultSchema,
-} from "../../../../shared/invite-member/contract.js";
+} from "#shared/invite-member/contract.js";
 import {
   type RoleBodyInput,
   type RoleWithPermissions,
   roleSchema,
   rolesListSchema,
   roleWithPermissionsSchema,
-} from "../../../../shared/roles/contract.js";
+} from "#shared/roles/contract.js";
 import {
   type DirectoryRow,
   directoryRowSchema,
@@ -20,14 +19,15 @@ import {
   type RoleOption,
   staffListSchema,
   staffStatusSchema,
-} from "../../../../shared/staff/contract.js";
+} from "#shared/staff/contract.js";
 import {
   type StaffPatchInput,
   savedItemsSchema,
   staffDetailSchema,
-} from "../../../../shared/staff/detail.js";
+} from "#shared/staff/detail.js";
+import { api } from "@/lib/http/client";
 
-export type { Level, Resource } from "../../../../shared/staff/contract.js";
+export type { Level, Resource } from "#shared/staff/contract.js";
 export type { DirectoryRow, InviteResult, PermissionItem, RoleOption };
 export { staffStatusSchema };
 
@@ -55,10 +55,11 @@ export const patchStaff = (profileId: string, body: StaffPatchInput) =>
 export const putStaffPermissions = (
   profileId: string,
   items: PermissionItem[],
+  reason: string,
 ) =>
   api
     .put(`admin/staff/${encodeURIComponent(profileId)}/permissions`, {
-      json: { items },
+      json: { items, reason },
     })
     .json(savedItemsSchema);
 
@@ -81,7 +82,8 @@ const roleUrl = (id: string) => `admin/roles/${encodeURIComponent(id)}`;
 export const fetchRoles = (signal?: AbortSignal) =>
   api.get("admin/roles", opts(signal)).json(rolesListSchema);
 
-export const deleteRole = (id: string) => api.delete(roleUrl(id));
+export const deleteRole = (id: string, reason: string) =>
+  api.delete(roleUrl(id), { json: { reason } });
 
 export const fetchRole = (id: string, signal?: AbortSignal) =>
   api.get(roleUrl(id), opts(signal)).json(roleWithPermissionsSchema);
@@ -92,7 +94,11 @@ export const postRole = (body: RoleBodyInput) =>
 export const patchRole = (id: string, body: RoleBodyInput) =>
   api.patch(roleUrl(id), { json: body }).json(roleSchema);
 
-export const putRolePermissions = (id: string, items: PermissionItem[]) =>
+export const putRolePermissions = (
+  id: string,
+  items: PermissionItem[],
+  reason: string,
+) =>
   api
-    .put(`${roleUrl(id)}/permissions`, { json: { items } })
+    .put(`${roleUrl(id)}/permissions`, { json: { items, reason } })
     .json(savedItemsSchema);

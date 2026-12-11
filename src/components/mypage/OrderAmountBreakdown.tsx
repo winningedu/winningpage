@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
+import { useBundleCompositionMap } from "@/components/mypage/bundleComposition";
 import {
   computeDiscountBreakdown,
   type DiscountOrderInput,
 } from "@/components/mypage/paymentRows";
 import PriceSummary from "@/components/pricing/PriceSummary";
 import { formatKRW } from "@/data/pricingCatalog";
-import { useBundleCompositionMap } from "./bundleComposition";
 
 // 영수증형 금액 구조 — Carbon Design System의 order summary 템플릿 패턴을 따른다:
 // "결제 항목" 섹션, "할인" 섹션(없으면 통째로 생략), 굵은 구분선, 금액 요약
@@ -97,7 +97,7 @@ export default function OrderAmountBreakdown({
   // product_id를 짝지을 수 있다. 번들 아닌 주문은 bundleMap이 빈 채로
   // 남아 sublines가 항상 undefined라 화면이 그대로다.
   const productIds = (order.order_items ?? []).map((item) => item.product_id);
-  const bundleMap = useBundleCompositionMap(productIds);
+  const bundleMap = useBundleCompositionMap(productIds, order.id);
 
   return (
     <div>

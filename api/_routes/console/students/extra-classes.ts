@@ -4,16 +4,16 @@
 // 검사와 쓰기는 fn_extra_class_add 한 번으로 끝난다. 이미 있으면 200 { changed: false } 이고 접근 로그는 실제로 더했을 때만 쓴다.
 
 import type { z } from "zod";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
+import { enrollmentRpcProblem } from "#api/_lib/console/enrollmentErrors.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   extraClassRequestSchema,
   type extraClassResponseSchema,
-} from "../../../../shared/console/students/extra-classes.js";
-import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
-import { enrollmentRpcProblem } from "../../../_lib/console/enrollmentErrors.js";
-import { consoleAuth } from "../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
+} from "#shared/console/students/extra-classes.js";
 
 const guard = consoleAuth({
   consoleRole: "schoolAdmin",

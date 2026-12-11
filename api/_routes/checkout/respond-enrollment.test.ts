@@ -8,25 +8,25 @@ import {
   GOOD_TOKEN,
   kit,
   pgError,
-} from "../../_lib/checkout/checkout.testkit.js";
+} from "#api/_lib/checkout/checkout.testkit.js";
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createAuthAdmin(),
 }));
 
-vi.mock("../../_lib/supabaseUser.js", () => ({
+vi.mock("#api/_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: (token: string) => createUserClient(token),
 }));
 
 const vaCancel = vi.hoisted(() => vi.fn(async () => {}));
-vi.mock("../../_lib/payment/virtualAccountCancel.js", () => ({
+vi.mock("#api/_lib/payment/virtualAccountCancel.js", () => ({
   cancelVirtualAccountAfterClose: vaCancel,
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { respondEnrollment } from "./respond-enrollment.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { respondEnrollment } from "#api/_routes/checkout/respond-enrollment.js";
 
 const app = createRootApp().route(
   "/api/checkout/respond-enrollment",

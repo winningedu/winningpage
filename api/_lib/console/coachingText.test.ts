@@ -1,7 +1,6 @@
 // 코칭 문구 엔진 검증(W9). 문구표 r23~r179, r185~r201 의 행마다 설계 문서의 예시 문장과 같은지 본다.
 
 import { describe, expect, test } from "vitest";
-import { COPY_TEXT } from "../../../src/lib/diagnosis-v3/source/copyText.js";
 import {
   coachingTypeOf,
   computeAxes,
@@ -10,7 +9,7 @@ import {
   learningVerdict,
   linkageVerdict,
   signalOf,
-} from "./coaching.js";
+} from "#api/_lib/console/coaching.js";
 import {
   buildCoachingText,
   COUNSEL_POINTS_NONE,
@@ -27,11 +26,16 @@ import {
   typeTasks,
   vsLastWeek,
   weaknesses,
-} from "./coachingText.js";
-import { v3Scores } from "./diagnosisV3TestKit.js";
-import { diagnosisViewOf } from "./diagnosisView.js";
-import { summarizeGoalWeek } from "./goalRate.js";
-import type { AreaScores, CoachingMetrics, GoalDay } from "./types.js";
+} from "#api/_lib/console/coachingText.js";
+import { v3Scores } from "#api/_lib/console/diagnosisV3TestKit.js";
+import { diagnosisViewOf } from "#api/_lib/console/diagnosisView.js";
+import { summarizeGoalWeek } from "#api/_lib/console/goalRate.js";
+import type {
+  AreaScores,
+  CoachingMetrics,
+  GoalDay,
+} from "#api/_lib/console/types.js";
+import { COPY_TEXT } from "#core/diagnosis-v3/source/copyText.js";
 
 const day = (
   date: string,

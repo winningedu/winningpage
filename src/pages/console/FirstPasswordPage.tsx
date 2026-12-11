@@ -4,6 +4,11 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { CONSOLE_ERROR } from "#shared/console/contract.js";
+import {
+  type FirstPasswordRequest,
+  firstPasswordResponseSchema,
+} from "#shared/console/first-password.js";
 import { Button } from "@/components/ui/button";
 import { usePwnedPasswordCheck } from "@/hooks/usePwnedPasswordCheck";
 import { ApiError, api } from "@/lib/http/client";
@@ -12,21 +17,16 @@ import {
   PWNED_PASSWORD_MESSAGE,
 } from "@/lib/pwnedPassword";
 import { supabase } from "@/lib/supabase";
-import { CONSOLE_ERROR } from "../../../shared/console/contract.js";
-import {
-  type FirstPasswordRequest,
-  firstPasswordResponseSchema,
-} from "../../../shared/console/first-password.js";
 import {
   isPasswordRuleCode,
   PASSWORD_MISMATCH_ERROR,
   PASSWORD_RULE_ERROR,
   SAVE_FAILED_MESSAGE,
   violatesPasswordRule,
-} from "./passwordRule";
-import TextField from "./TextField";
-import { useToast } from "./Toast";
-import { useConsoleMe } from "./useConsoleMe";
+} from "@/pages/console/passwordRule";
+import TextField from "@/pages/console/TextField";
+import { useToast } from "@/pages/console/Toast";
+import { useConsoleMe } from "@/pages/console/useConsoleMe";
 
 interface Errors {
   newPassword?: string;

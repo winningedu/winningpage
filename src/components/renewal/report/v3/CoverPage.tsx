@@ -1,7 +1,11 @@
-import type { CoverPage as CoverPageData } from "@/lib/diagnosis-v3/types";
-import CopyText from "./parts/CopyText";
-import { pageTitle, REPORT_LABELS, twoDigitPage } from "./parts/labels";
-import ReportSheet from "./parts/ReportSheet";
+import type { CoverPage as CoverPageData } from "#core/diagnosis-v3/types.js";
+import CopyText from "@/components/renewal/report/v3/parts/CopyText";
+import {
+  pageTitle,
+  REPORT_LABELS,
+  twoDigitPage,
+} from "@/components/renewal/report/v3/parts/labels";
+import ReportSheet from "@/components/renewal/report/v3/parts/ReportSheet";
 
 /** Cover: 22 r6 (student facts), r7 (toc), judge-report R6 (headline, stages, basis). */
 export default function CoverPage({ cover }: { cover: CoverPageData }) {

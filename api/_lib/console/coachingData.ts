@@ -4,21 +4,24 @@
 // 목표 기록의 주간 창은 학생의 시간대(profiles.time_zone) 하루로 묶는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { diffDaysYMD } from "../../../src/lib/goal/calc/index.js";
-import { deriveGradeSystem } from "../../../src/lib/goal/report/aggregate.js";
-import { ymdIn } from "../../../src/lib/time/day.js";
-import type { Tables } from "../../../src/types/database.types.js";
-import { mockChangeScore, naesinChangeScore } from "./coaching.js";
-import { reportAreas, v3ScoresOf } from "./diagnosisStatus.js";
-import { diagnosisViewOf } from "./diagnosisView.js";
-import { readAll } from "./directory.js";
-import { buildGoalDays, summarizeGoalWeek, weekWindows } from "./goalRate.js";
-import { type Target, target } from "./goalStatus.js";
+import {
+  mockChangeScore,
+  naesinChangeScore,
+} from "#api/_lib/console/coaching.js";
+import { reportAreas, v3ScoresOf } from "#api/_lib/console/diagnosisStatus.js";
+import { diagnosisViewOf } from "#api/_lib/console/diagnosisView.js";
+import { readAll } from "#api/_lib/console/directory.js";
+import {
+  buildGoalDays,
+  summarizeGoalWeek,
+  weekWindows,
+} from "#api/_lib/console/goalRate.js";
+import { type Target, target } from "#api/_lib/console/goalStatus.js";
 import {
   INQUIRY_STEPS,
   SELFEVAL_STEPS,
   selfevalFinished,
-} from "./sessionStatus.js";
+} from "#api/_lib/console/sessionStatus.js";
 import type {
   AreaScores,
   CoachingMetrics,
@@ -32,7 +35,11 @@ import type {
   GrowthAxisState,
   ServiceKey,
   TopicFit,
-} from "./types.js";
+} from "#api/_lib/console/types.js";
+import type { Tables } from "#core/db/database.types.js";
+import { diffDaysYMD } from "#core/goal/calc/index.js";
+import { deriveGradeSystem } from "#core/goal/report/aggregate.js";
+import { ymdIn } from "#core/time/day.js";
 
 type GoalStudentColumns = Pick<
   Tables<"goal_students">,
@@ -79,7 +86,7 @@ export interface CoachingData {
     done: boolean;
     score: number | null;
   }[];
-  goalFacts: import("./coachingText.js").GoalFacts | null;
+  goalFacts: import("#api/_lib/console/coachingText.js").GoalFacts | null;
   pendingPerformance: { title: string | null; subject: string | null }[];
   inquiryTopic: string | null;
   /** 최신 바로 앞 학습진단(diagnosed_at 순)의 영역 점수. 없거나 읽을 수 없으면 null. */

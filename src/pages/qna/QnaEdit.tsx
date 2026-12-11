@@ -1,19 +1,19 @@
 import { Link, useNavigate, useParams } from "react-router";
 import { useAuth } from "@/context/AuthProvider";
 import { ApiError } from "@/lib/http/client";
-import { useQnaPost, useUpdatePost } from "./api";
-import { clearDraft, readDraft, saveDraft } from "./draft";
+import { useQnaPost, useUpdatePost } from "@/pages/qna/api";
+import { clearDraft, readDraft, saveDraft } from "@/pages/qna/draft";
 import {
   LOCKED_TEXT,
   qnaErrorMessage,
   REDACTED_TEXT,
   rejectedUploadId,
   submitErrorMessage,
-} from "./errors";
-import { authorLabelOf, toUpdateBody, valuesOf } from "./formValues";
-import { ownerAction } from "./ownerAction";
-import QnaPostForm from "./QnaPostForm";
-import type { QnaFormValues } from "./types";
+} from "@/pages/qna/errors";
+import { authorLabelOf, toUpdateBody, valuesOf } from "@/pages/qna/formValues";
+import { ownerAction } from "@/pages/qna/ownerAction";
+import QnaPostForm from "@/pages/qna/QnaPostForm";
+import type { QnaFormValues } from "@/pages/qna/types";
 
 // 수정(/online-inquiry/:id/edit). 본인 글이고 수정할 수 있을 때만 입력 칸을 그린다(결정 14, 29).
 // 작성자 칸은 등록 때 남은 이름과 소속 사본이다. 유형은 바꿀 수 없다.

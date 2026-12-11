@@ -5,8 +5,8 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryWrapper, stubApi } from "@/components/enrollment/testUtils";
-import BasicsForm from "./BasicsForm";
-import { initialForm } from "./basicsLogic";
+import BasicsForm from "@/components/selfeval/basics/BasicsForm";
+import { initialForm } from "@/components/selfeval/basics/basicsLogic";
 
 const state = vi.hoisted(() => ({ studentEnrollment: true }));
 let calls: ReturnType<typeof stubApi> = [];

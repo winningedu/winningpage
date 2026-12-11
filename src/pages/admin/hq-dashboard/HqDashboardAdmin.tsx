@@ -2,10 +2,10 @@
 // 대행 시작은 그 화면에서 사용자가 누른다.
 
 import { useNavigate } from "react-router";
-import B2cSection from "./B2cSection";
-import LoginSection from "./LoginSection";
-import TenantOverview from "./TenantOverview";
-import TrendSection from "./TrendSection";
+import B2cSection from "@/pages/admin/hq-dashboard/B2cSection";
+import LoginSection from "@/pages/admin/hq-dashboard/LoginSection";
+import TenantOverview from "@/pages/admin/hq-dashboard/TenantOverview";
+import TrendSection from "@/pages/admin/hq-dashboard/TrendSection";
 
 export default function HqDashboardAdmin() {
   const navigate = useNavigate();

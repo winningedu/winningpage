@@ -2,12 +2,13 @@
 // 목록 경로와 공용 조각(directoryRowSchema, permissionItemSchema)은 shared/staff/contract.ts 에 있다.
 
 import { z } from "zod";
+import { changeReason } from "#shared/access-log/contract.js";
 import {
   directoryRowSchema,
   levelSchema,
   permissionItemSchema,
   staffStatusSchema,
-} from "./contract.js";
+} from "#shared/staff/contract.js";
 
 /** 브라우저가 보내는 모양. */
 export type StaffPatchInput = z.input<typeof staffPatchBody>;
@@ -36,6 +37,7 @@ export const staffPatchBody = z.strictObject({
     .nullable()
     .transform((value) => value || null),
   status: staffStatusSchema,
+  reason: changeReason,
 });
 
 /** GET 응답. 목록 뷰의 행, 개별 권한(덮어쓰기), 묶음과 합친 실효 권한. PATCH 는 member 행만 돌려준다(directoryRowSchema). */
@@ -71,6 +73,7 @@ export const permissionItemsBody = z.strictObject({
         seen.add(item.resourceKey);
       });
     }),
+  reason: changeReason,
 });
 
 /** PUT 응답. 저장한 항목. */

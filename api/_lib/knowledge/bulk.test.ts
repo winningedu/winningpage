@@ -1,6 +1,6 @@
 import { describe, expectTypeOf, it } from "vitest";
-import type { KNOWLEDGE_COLUMNS } from "../../../shared/knowledge/request.js";
-import type { Database } from "../../../src/types/database.types.js";
+import type { Database } from "#core/db/database.types.js";
+import type { KNOWLEDGE_COLUMNS } from "#shared/knowledge/request.js";
 
 type KnowledgeColumn =
   keyof Database["public"]["Tables"]["winning_assessment_knowledge_items"]["Row"];

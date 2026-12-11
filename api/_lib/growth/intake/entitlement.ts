@@ -2,20 +2,20 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
-import type { surveyEntitlementSchema } from "../../../../shared/growth/survey.js";
-import { startEarly } from "../../../../src/lib/concurrency/startEarly.js";
 import {
   findProgramAccessRow,
   hasPaidServiceAccess,
   readQuotaSnapshot,
   SERVICE_CONFIGS,
-} from "../../serviceAccess.js";
-import { isSchoolmentorSite } from "../../site.js";
+} from "#api/_lib/serviceAccess.js";
+import { isSchoolmentorSite } from "#api/_lib/site.js";
 import {
   readTenantQuota,
   readTenantUsage,
   tenantEntryAccess,
-} from "../../tenantUsage.js";
+} from "#api/_lib/tenantUsage.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import type { surveyEntitlementSchema } from "#shared/growth/survey.js";
 
 export type SurveyEntitlement = z.output<typeof surveyEntitlementSchema>;
 

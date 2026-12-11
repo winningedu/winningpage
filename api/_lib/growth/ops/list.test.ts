@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { escapeIlike, parseListQuery, toReportListItem } from "./list.js";
+import {
+  escapeIlike,
+  parseListQuery,
+  toReportListItem,
+} from "#api/_lib/growth/ops/list.js";
 
 describe("parseListQuery", () => {
   it("값이 없으면 page 1, pageSize 20, 필터 없음", () => {

@@ -21,21 +21,21 @@
 // 임베딩 호출이 행당 1회라 60초 상한 안에 끝나도록 화면은 작은 묶음으로 나눠 부른다.
 // 판단은 api/_lib/knowledge/dedupe.ts, 계약 검증은 knowledge-dedupe.test.ts.
 
-import type { KnowledgeDedupeResult } from "../../../shared/knowledge/contract.js";
-import { knowledgeDedupeBody } from "../../../shared/knowledge/request.js";
-import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
-import { performanceTraceContext } from "../../_lib/ai/telemetry/performanceContext.js";
-import { createAiTrace } from "../../_lib/ai/telemetry/trace.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { detectKnowledgeDuplicates } from "../../_lib/knowledge/dedupe.js";
-import { knowledgePermissionKey } from "../../_lib/knowledge/permission.js";
+import { scheduleAfterResponse } from "#api/_lib/afterResponse.js";
+import { performanceTraceContext } from "#api/_lib/ai/telemetry/performanceContext.js";
+import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { knowledgePermissionKey } from "#api/_lib/knowledge/permission.js";
 import {
   buildKnowledgeSearchText,
   embedText,
-} from "../../_lib/performance/embeddings.js";
+} from "#api/_lib/performance/embeddings.js";
+import { detectKnowledgeDuplicates } from "#core/knowledge/dedupe.js";
+import type { KnowledgeDedupeResult } from "#shared/knowledge/contract.js";
+import { knowledgeDedupeBody } from "#shared/knowledge/request.js";
 
 const KNOWLEDGE_TABLE = "winning_assessment_knowledge_items";
 

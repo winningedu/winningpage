@@ -1,24 +1,24 @@
 // POST /api/console/teachers/import-preview 계약 검증(W15 미리보기). 행 판정만 하고 아무것도 쓰지 않는다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { importPreviewResponseSchema } from "../../../../shared/console/teachers/import-preview.js";
-import { callRoute } from "../../../_lib/adminRoute.testkit.js";
-import type { KitState } from "../../../_lib/console/consoleTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import type { KitState } from "#api/_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,
   createKitState,
   schoolAdminActor,
-} from "../../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { importPreviewResponseSchema } from "#shared/console/teachers/import-preview.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { app } from "../../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/console/teachers/import-preview" };
 

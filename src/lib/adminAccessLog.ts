@@ -11,9 +11,9 @@
 //    깨진 전례가 있다.
 // ---------------------------------------------------------------------------
 
-import type { AccessLogWriteInput } from "../../shared/access-log/contract.js";
-import { ApiError, api } from "./http/client";
-import { supabase } from "./supabase";
+import type { AccessLogWriteInput } from "#shared/access-log/contract.js";
+import { ApiError, api } from "@/lib/http/client";
+import { supabase } from "@/lib/supabase";
 
 export type AdminAccessAction = "download" | "unmask";
 

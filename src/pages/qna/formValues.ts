@@ -6,9 +6,9 @@ import {
   createPostBody,
   type QnaPostDetail,
   type UpdatePostInput,
-} from "../../../shared/qna/posts.js";
-import type { QNA_MIME_TYPES } from "../../../shared/qna/uploads.js";
-import type { QnaFormValues } from "./types";
+} from "#shared/qna/posts.js";
+import type { QNA_MIME_TYPES } from "#shared/qna/uploads.js";
+import type { QnaFormValues } from "@/pages/qna/types";
 
 export type FieldErrors = Partial<Record<keyof typeof FIELD_ERROR, string>>;
 

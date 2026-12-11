@@ -6,24 +6,24 @@ import {
   callRoute,
   createAdminFake,
   problemCode,
-} from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/adminRoute.testkit.js";
 import {
   createQnaStore,
   postRow,
   type QnaStore,
   qnaTables,
   type Row,
-} from "../../_lib/qna/adminRoute.testkit.js";
+} from "#api/_lib/qna/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 let store: QnaStore;
 

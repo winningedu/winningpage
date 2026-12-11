@@ -1,14 +1,14 @@
 import { ChevronRight, House, Menu } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import MegaPanel from "@/components/b2b/MegaPanel";
+import { NAV_LEFT, PILL_GAP, PILL_W } from "@/components/b2b/navGrid";
+import { signOutB2B, useB2BAccount } from "@/components/b2b/useB2BAccount";
+import MobileNavDrawer from "@/components/MobileNavDrawer";
+import { ADMIN_MENU, toMyMenuRole } from "@/components/myMenuItems";
 import { site } from "@/config/site";
 import { useNavGroups } from "@/hooks/useNavGroups";
 import { CONSOLE_BASE } from "@/pages/console/menu";
-import MobileNavDrawer from "../MobileNavDrawer";
-import { ADMIN_MENU, toMyMenuRole } from "../myMenuItems";
-import MegaPanel from "./MegaPanel";
-import { NAV_LEFT, PILL_GAP, PILL_W } from "./navGrid";
-import { signOutB2B, useB2BAccount } from "./useB2BAccount";
 
 const CLOSE_DELAY_MS = 100;
 

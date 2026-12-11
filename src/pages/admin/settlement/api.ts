@@ -1,14 +1,14 @@
 // 일일 정산과 월별 정산 화면의 HTTP 호출(/api/admin/settlements). 응답은 shared/revenue/settlement.ts 스키마로 검증한다.
 
 import { queryOptions } from "@tanstack/react-query";
-import { api } from "@/lib/http/client";
 import {
   type SettlementDailyQuery,
   settlementBadgeSchema,
   settlementDailyResponseSchema,
   settlementDaySchema,
   settlementMonthlyResponseSchema,
-} from "../../../../shared/revenue/settlement.js";
+} from "#shared/revenue/settlement.js";
+import { api } from "@/lib/http/client";
 
 const BASE = "admin/settlements";
 

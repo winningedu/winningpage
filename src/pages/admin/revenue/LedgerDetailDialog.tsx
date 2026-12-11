@@ -1,5 +1,6 @@
 // 환불 처리 대장 상세(REV-04#6). 대장 줄의 값을 그대로 보이고, 결제사 거래번호와 송금 증빙은 있을 때만 보인다.
 
+import { formatDateTime } from "#core/time/format.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import {
   Dialog,
@@ -7,8 +8,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatDateTime } from "@/lib/time/format";
-import { formatWon, LEDGER_STATUS_OPTIONS } from "./refundStatus";
+import {
+  formatWon,
+  LEDGER_STATUS_OPTIONS,
+} from "@/pages/admin/revenue/refundStatus";
 
 interface LedgerDetailDialogProps {
   row: Record<string, unknown>;

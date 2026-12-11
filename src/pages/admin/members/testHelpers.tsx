@@ -4,9 +4,9 @@ import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import type { Mock } from "vitest";
 import { Toaster } from "@/components/ui/toast";
+import MembersAdmin from "@/pages/admin/members/MembersAdmin";
 import { ConfirmAdminHost } from "@/pages/admin/shared/confirmAdmin";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
-import MembersAdmin from "./MembersAdmin";
 
 type Route = unknown | (() => unknown);
 

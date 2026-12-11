@@ -5,11 +5,6 @@ import {
 } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import type { z } from "zod";
-import { useBundleCompositionMap } from "@/components/mypage/bundleComposition";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { formatKRW } from "@/data/pricingCatalog";
-import type { VirtualAccountInfo } from "@/hooks/usePaymentConfirmation";
-import { ApiError, api } from "@/lib/http/client";
 import {
   orderItemsResponse,
   type RefundQuote,
@@ -17,11 +12,16 @@ import {
   refundQuoteResponse,
   type requestRefundBody,
   requestRefundResponse,
-} from "../../../shared/mypage/refund.js";
-import MyPageModalShell from "./MyPageModalShell";
-import ModalFooter from "./modal/ModalFooter";
-import RefundAmountSummary from "./modal/RefundAmountSummary";
-import RefundAccountFields from "./RefundAccountFields";
+} from "#shared/mypage/refund.js";
+import { useBundleCompositionMap } from "@/components/mypage/bundleComposition";
+import MyPageModalShell from "@/components/mypage/MyPageModalShell";
+import ModalFooter from "@/components/mypage/modal/ModalFooter";
+import RefundAmountSummary from "@/components/mypage/modal/RefundAmountSummary";
+import RefundAccountFields from "@/components/mypage/RefundAccountFields";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { formatKRW } from "@/data/pricingCatalog";
+import type { VirtualAccountInfo } from "@/hooks/usePaymentConfirmation";
+import { ApiError, api } from "@/lib/http/client";
 
 // 환불 신청 모달 (Figma 3665:6635).
 //
@@ -190,7 +190,10 @@ export default function RefundRequestModal({
   const [orderItemProductIds, setOrderItemProductIds] = useState<
     Record<number, string | null>
   >({});
-  const bundleMap = useBundleCompositionMap(Object.values(orderItemProductIds));
+  const bundleMap = useBundleCompositionMap(
+    Object.values(orderItemProductIds),
+    order?.id,
+  );
 
   const [reason, setReason] = useState("");
   const [etcText, setEtcText] = useState("");

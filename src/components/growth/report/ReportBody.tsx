@@ -1,6 +1,3 @@
-import { formatKoreanDate } from "@/components/growth/reports/reportsLogic";
-import type { ReportDetail } from "@/lib/growth/api";
-import type { SectionView } from "../types";
 import {
   BADGE_LABELS,
   FORMAT_LABELS,
@@ -10,9 +7,12 @@ import {
   normalizeSections,
   omittedNotice,
   REPORT_NOTICES,
-} from "./reportLogic";
-import SectionBodyView from "./SectionBodyView";
-import { normalizeBody } from "./sectionBody";
+} from "@/components/growth/report/reportLogic";
+import SectionBodyView from "@/components/growth/report/SectionBodyView";
+import { normalizeBody } from "@/components/growth/report/sectionBody";
+import { formatKoreanDate } from "@/components/growth/reports/reportsLogic";
+import type { SectionView } from "@/components/growth/types";
+import type { ReportDetail } from "@/lib/growth/api";
 
 /** 본문이 그리는 칸만. 교사 콘솔은 상세 응답 전체가 아니라 이 칸만 받는다. */
 interface BodyDetail {

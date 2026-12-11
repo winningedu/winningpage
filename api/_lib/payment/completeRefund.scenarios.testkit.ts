@@ -6,7 +6,7 @@ import {
   type PaymentKit,
   type Scenario,
   timeoutError,
-} from "./paymentParity.testkit.js";
+} from "#api/_lib/payment/paymentParity.testkit.js";
 
 interface RefundRow {
   id: number;

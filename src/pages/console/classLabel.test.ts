@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
-import type { ConsoleClass } from "../../../shared/console/me.js";
+import type { ConsoleClass } from "#shared/console/me.js";
 import {
   classLabel,
   gradeLabel,
   isAcademyOrg,
   sortClasses,
-} from "./classLabel";
+} from "@/pages/console/classLabel";
 
 const cls = (over: Partial<ConsoleClass>): ConsoleClass => ({
   id: "c",

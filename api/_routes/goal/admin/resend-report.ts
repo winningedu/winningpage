@@ -23,25 +23,7 @@
 // [studentProfileId] 하나로 넘기면 그 학생 한 명분만 조회한다(기록이 없어도
 // 항목은 만들어진다 — "기록이 없어도 재발송 허용" 요구사항).
 
-import {
-  type ResendReportResult,
-  resendReportBody,
-} from "../../../../shared/goal/admin-students.js";
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
-import {
-  diffDaysYMD,
-  getMondayYMD,
-  toYMD,
-} from "../../../../src/lib/goal/calc/index.js";
-import { ymdIn } from "../../../../src/lib/time/day.js";
-import {
-  dailyReportDispatchYmd,
-  dispatchAt,
-  MAX_RESEND_DAYS_AGO,
-  monthlyReportDispatchYmd,
-  weeklyReportDispatchYmd,
-} from "../../../_lib/goal/reportResendPolicy.js";
-import type { ReportSendSummary } from "../../../_lib/goal/reportSend.js";
+import type { ReportSendSummary } from "#api/_lib/goal/reportSend.js";
 import {
   loadDailyReportInputs,
   loadMonthlyReportInputs,
@@ -49,12 +31,26 @@ import {
   sendDailyReport,
   sendMonthlyReport,
   sendWeeklyReport,
-} from "../../../_lib/goal/reportSend.js";
-import { admin } from "../../../_lib/hono/admin.js";
-import { adminFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
-import { maskPhone } from "../../../_lib/phoneCode.js";
+} from "#api/_lib/goal/reportSend.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { maskPhone } from "#api/_lib/phoneCode.js";
+import { diffDaysYMD, getMondayYMD, toYMD } from "#core/goal/calc/index.js";
+import {
+  dailyReportDispatchYmd,
+  dispatchAt,
+  MAX_RESEND_DAYS_AGO,
+  monthlyReportDispatchYmd,
+  weeklyReportDispatchYmd,
+} from "#core/goal/reportResendPolicy.js";
+import { ymdIn } from "#core/time/day.js";
+import {
+  type ResendReportResult,
+  resendReportBody,
+} from "#shared/goal/admin-students.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 export type ResendKind = "daily" | "weekly" | "monthly";
 export type ResendPeriodValidation =

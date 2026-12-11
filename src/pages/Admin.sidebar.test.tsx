@@ -39,11 +39,11 @@ vi.mock("@/lib/http/client", async (importActual) => ({
   },
 }));
 
-vi.mock("./admin/shared/adminSession", () => ({
+vi.mock("@/pages/admin/shared/adminSession", () => ({
   getFreshSupabaseAccessTokenOrSignOut: async () => "token",
 }));
 
-import { AdminLayout } from "./Admin";
+import { AdminLayout } from "@/pages/Admin";
 
 function newQueryClient() {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } });

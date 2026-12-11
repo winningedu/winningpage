@@ -8,7 +8,7 @@ import {
   quotaViewSchema,
   sessionViewSchema,
   topicViewSchema,
-} from "./contract.js";
+} from "#shared/inquiry/contract.js";
 
 export type RecommendBody = z.input<typeof recommendBody>;
 export type RecommendResponse = z.output<typeof recommendResponse>;

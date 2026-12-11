@@ -14,38 +14,32 @@ import { timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Context } from "hono";
 import type { z } from "zod";
+import { auditKakaoLink } from "#api/_lib/auth/kakao/audit.js";
+import { exchangeCode, fetchKakaoUser } from "#api/_lib/auth/kakao/client.js";
+import {
+  clearKakaoCookie,
+  readKakaoCookie,
+  setKakaoCookie,
+} from "#api/_lib/auth/kakao/cookie.js";
+import { siteOrigin } from "#api/_lib/auth/kakao/env.js";
+import { checkSignupLeftover } from "#api/_lib/auth/kakao/leftover.js";
+import { findUserByKakaoId, insertLink } from "#api/_lib/auth/kakao/links.js";
+import { notifyKakaoLink } from "#api/_lib/auth/kakao/notify.js";
+import { toPrefill, verifiedEmail } from "#api/_lib/auth/kakao/profile.js";
+import { issueSession } from "#api/_lib/auth/kakao/session.js";
+import { type PublicEnv, publicFactory } from "#api/_lib/hono/factory.js";
+import { problemResponse } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import { getClientIp } from "#api/_lib/phoneCode.js";
 import {
   KAKAO_INTENT,
   KAKAO_PENDING_MODE,
   KAKAO_RESULT,
   type kakaoIntentSchema,
   type kakaoResultSchema,
-} from "../../../../shared/auth/kakao.js";
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
-import { auditKakaoLink } from "../../../_lib/auth/kakao/audit.js";
-import {
-  exchangeCode,
-  fetchKakaoUser,
-} from "../../../_lib/auth/kakao/client.js";
-import {
-  clearKakaoCookie,
-  readKakaoCookie,
-  setKakaoCookie,
-} from "../../../_lib/auth/kakao/cookie.js";
-import { siteOrigin } from "../../../_lib/auth/kakao/env.js";
-import { checkSignupLeftover } from "../../../_lib/auth/kakao/leftover.js";
-import {
-  findUserByKakaoId,
-  insertLink,
-} from "../../../_lib/auth/kakao/links.js";
-import { notifyKakaoLink } from "../../../_lib/auth/kakao/notify.js";
-import { toPrefill, verifiedEmail } from "../../../_lib/auth/kakao/profile.js";
-import { issueSession } from "../../../_lib/auth/kakao/session.js";
-import { type PublicEnv, publicFactory } from "../../../_lib/hono/factory.js";
-import { problemResponse } from "../../../_lib/hono/problem.js";
-import { publicRoute } from "../../../_lib/hono/public.js";
-import { nodeHeaders } from "../../../_lib/hono/request.js";
-import { getClientIp } from "../../../_lib/phoneCode.js";
+} from "#shared/auth/kakao.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 type KakaoResult = z.output<typeof kakaoResultSchema>;
 type KakaoIntent = z.output<typeof kakaoIntentSchema>;

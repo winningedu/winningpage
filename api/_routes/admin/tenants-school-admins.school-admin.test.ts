@@ -5,11 +5,11 @@ import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (...keys: string[]) => {
     for (const key of keys) if (process.env[key]) return process.env[key];
     return "";
@@ -18,9 +18,9 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { issuedSchoolAdminSchema } from "../../../shared/tenants/school-admins.js";
-import { callHandler } from "../../_lib/tenantRoute.testkit.js";
-import { app } from "../app.js";
+import { callHandler } from "#api/_lib/tenantRoute.testkit.js";
+import { app } from "#api/_routes/app.js";
+import { issuedSchoolAdminSchema } from "#shared/tenants/school-admins.js";
 
 const handler = { app, path: "/api/admin/tenants/school-admin" };
 

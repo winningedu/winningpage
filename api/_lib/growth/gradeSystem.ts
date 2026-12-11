@@ -1,6 +1,6 @@
 // 성장설계 등급 체계 판정, 평균 계산(순수 함수). 등급 체계는 앱이 정하며 생성 결과가 덮어쓰지 못한다(No.120).
 
-import type { GradeSystem, SemesterKey } from "./types.js";
+import type { GradeSystem, SemesterKey } from "#api/_lib/growth/types.js";
 
 export interface GradeBand {
   grade: number;
@@ -36,7 +36,7 @@ const FIVE_SCALE_START_YEAR = 2025;
 
 /**
  * 고등학교 입학 연도로 등급 체계 판정. 2025 이상 five, 2024 이하 nine (No.73, No.153).
- * 목표관리 src/lib/goal/report/aggregate.ts 의 deriveGradeSystem 은 대입 학년도 기준이라
+ * 목표관리 core/goal/report/aggregate.ts 의 deriveGradeSystem 은 대입 학년도 기준이라
  * 재수, N수생에서 답이 갈릴 수 있다. 성장설계는 명세 No.73 대로 입학 연도를 정본으로 쓴다.
  */
 export function deriveGradeSystem(
@@ -70,7 +70,7 @@ export const NINE_SCALE_BANDS: readonly GradeBand[] = [
 
 /**
  * 상위 누적 백분위(0~100)로 등급 산출. 범위 밖이면 null.
- * 상위 누적 비율(작을수록 상위)이며 수능 백분위(src/lib/goal/calc/jeongsi.js 의
+ * 상위 누적 비율(작을수록 상위)이며 수능 백분위(core/goal/calc/jeongsi.js 의
  * GRADE_PERCENTILE, 클수록 상위)와 방향이 반대다.
  */
 export function gradeFromPercentile(

@@ -2,8 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import type { ReportView } from "@/lib/selfeval/reportTypes";
-import { SAMPLE_PAYLOAD } from "./testFixtures";
+import type { ReportView } from "#core/selfeval/reportTypes.js";
+import { SAMPLE_PAYLOAD } from "@/components/selfeval/report/testFixtures";
 
 const { fetchReportMock, buildReportMock } = vi.hoisted(() => ({
   fetchReportMock: vi.fn(),
@@ -18,7 +18,7 @@ vi.mock("@/context/SessionContext", () => ({
   useSession: () => ({ userId: "u1" }),
 }));
 
-import { useSelfevalReport } from "./useSelfevalReport";
+import { useSelfevalReport } from "@/components/selfeval/report/useSelfevalReport";
 
 const view = (over: Partial<ReportView> = {}): ReportView => ({
   sessionId: "s1",

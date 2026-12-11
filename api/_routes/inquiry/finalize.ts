@@ -20,31 +20,31 @@
 // 판단은 _lib/inquiry/finalizeFlow.ts 에서 검증한다.
 
 import { z } from "zod";
-import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
-import type { FinalizeResponse } from "../../../shared/inquiry/finalize.js";
-import { completePlanItemFromProgram } from "../../_lib/growth/plan/complete.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
+import { completePlanItemFromProgram } from "#api/_lib/growth/plan/complete.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   inquiryProblem,
   noEntitlement,
   readInquiryAccess,
   sessionNotFound,
-} from "../../_lib/inquiry/compose.js";
-import { loadSession } from "../../_lib/inquiry/db.js";
+} from "#api/_lib/inquiry/compose.js";
+import { loadSession } from "#api/_lib/inquiry/db.js";
 import {
   callFinalizeRpc,
   setReplyPending,
-} from "../../_lib/inquiry/evaluateDb.js";
+} from "#api/_lib/inquiry/evaluateDb.js";
 import {
   mapFinalizeRpc,
   parseFinalizeBody,
   precheckFinalize,
   replyInputFor,
   replyOutcomeOf,
-} from "../../_lib/inquiry/finalizeFlow.js";
+} from "#api/_lib/inquiry/finalizeFlow.js";
+import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
+import type { FinalizeResponse } from "#shared/inquiry/finalize.js";
 
 const guard = user({
   unhandledMessage: "확정하지 못했습니다.",

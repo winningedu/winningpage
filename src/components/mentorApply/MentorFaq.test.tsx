@@ -18,7 +18,9 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   },
 }));
 
-const { default: MentorFaq } = await import("./MentorFaq");
+const { default: MentorFaq } = await import(
+  "@/components/mentorApply/MentorFaq"
+);
 
 function renderFaq() {
   return render(

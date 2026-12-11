@@ -1,7 +1,22 @@
 import type { MiddlewareFunction } from "react-router";
 import { redirect, replace } from "react-router";
+import type { GateableProgram } from "#core/sites/types.js";
+import { adminActivationSchema } from "#shared/admin-me/contract.js";
 import { site } from "@/config/site";
-import type { GateableProgram } from "@/config/types";
+import {
+  type AdminPermissionMap,
+  adminPermissionsQueryOptions,
+  canAccessSection,
+} from "@/lib/adminPermissions";
+import { getAppSettingBool } from "@/lib/appSettings";
+import { isOnboardingDone } from "@/lib/goalOnboarding";
+import { ApiError, api } from "@/lib/http/client";
+import { markProgramEntry } from "@/lib/programEntry";
+import { entitlementQueryOptions, queryClient } from "@/lib/queryClient";
+import { getCached, setCached } from "@/lib/routeMiddlewareCache";
+import { resolveStaleWhileRevalidate } from "@/lib/staleWhileRevalidateQuery";
+import { supabase } from "@/lib/supabase";
+import type { TenantBlockReason } from "@/lib/tenantBlock";
 import {
   ADMIN_ENGINE_SECTION_KEYS,
   ADMIN_SECTION_KEYS,
@@ -11,21 +26,6 @@ import {
   parseListPageAndQ,
   sectionListQueryOptions,
 } from "@/pages/admin/engine/sectionList";
-import { adminActivationSchema } from "../../shared/admin-me/contract.js";
-import {
-  type AdminPermissionMap,
-  adminPermissionsQueryOptions,
-  canAccessSection,
-} from "./adminPermissions";
-import { getAppSettingBool } from "./appSettings";
-import { isOnboardingDone } from "./goalOnboarding";
-import { ApiError, api } from "./http/client";
-import { markProgramEntry } from "./programEntry";
-import { entitlementQueryOptions, queryClient } from "./queryClient";
-import { getCached, setCached } from "./routeMiddlewareCache";
-import { resolveStaleWhileRevalidate } from "./staleWhileRevalidateQuery";
-import { supabase } from "./supabase";
-import type { TenantBlockReason } from "./tenantBlock";
 
 // 라우트 미들웨어(future.v8_middleware) 이관본 — 기존 ProtectedRoute.jsx /
 // ProtectedAdmin.jsx / RequireGoalAccess.jsx(+ RequireEntitlement.jsx의

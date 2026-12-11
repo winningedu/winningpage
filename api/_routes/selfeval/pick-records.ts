@@ -33,23 +33,15 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
-import {
-  type PickBody,
-  pickBody,
-  type pickListResponseSchema,
-  type pickManualResponseSchema,
-  type pickSelectResponseSchema,
-} from "../../../shared/selfeval/pick.js";
-import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
-import { callStructured } from "../../_lib/ai/gemini.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
+import { callStructured } from "#api/_lib/ai/gemini.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   readSelfevalAccess,
   selfevalProblem,
-} from "../../_lib/selfeval/access.js";
+} from "#api/_lib/selfeval/access.js";
 import {
   type Db,
   insertManualActivity,
@@ -61,27 +53,27 @@ import {
   replaceSessionActivities,
   saveRecordLink,
   updateSession,
-} from "../../_lib/selfeval/db.js";
+} from "#api/_lib/selfeval/db.js";
 import {
   directionMismatch,
   matchPlanItems,
-} from "../../_lib/selfeval/growth.js";
+} from "#api/_lib/selfeval/growth.js";
 import {
   applyAddLink,
   applyConfirmLink,
   applyDeleteLink,
-} from "../../_lib/selfeval/linkEdit.js";
+} from "#api/_lib/selfeval/linkEdit.js";
 import {
   manualToAnalysis,
   manualToRecordInsert,
   validateManualInput,
-} from "../../_lib/selfeval/manual.js";
+} from "#api/_lib/selfeval/manual.js";
 import {
   applySelection,
   autoSelect,
   buildCandidates,
   sourceCounts,
-} from "../../_lib/selfeval/pick.js";
+} from "#api/_lib/selfeval/pick.js";
 import {
   canChangeSelection,
   manualSelectionRow,
@@ -89,24 +81,32 @@ import {
   STEP_AFTER_MANUAL_PICK,
   STEP_AFTER_PICK,
   selectionRows,
-} from "../../_lib/selfeval/pickBody.js";
+} from "#api/_lib/selfeval/pickBody.js";
 import {
   composePickList,
   type LinkStatus,
   linkStatusOf,
   unlinkedIds,
   visibleLinks,
-} from "../../_lib/selfeval/pickList.js";
-import { outcomeToHttp } from "../../_lib/selfeval/runModelStep.js";
-import { guardStep } from "../../_lib/selfeval/session.js";
+} from "#api/_lib/selfeval/pickList.js";
+import { outcomeToHttp } from "#api/_lib/selfeval/runModelStep.js";
+import { guardStep } from "#api/_lib/selfeval/session.js";
 import {
   assertSessionOpen,
   outcomeBody,
-} from "../../_lib/selfeval/stepResponse.js";
-import { runLinkStep } from "../../_lib/selfeval/steps/link.js";
-import type { SessionRow } from "../../_lib/selfeval/types.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
-import type { UserEnv } from "../../_lib/types.js";
+} from "#api/_lib/selfeval/stepResponse.js";
+import { runLinkStep } from "#api/_lib/selfeval/steps/link.js";
+import type { SessionRow } from "#api/_lib/selfeval/types.js";
+import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
+import type { UserEnv } from "#api/_lib/types.js";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
+import {
+  type PickBody,
+  pickBody,
+  type pickListResponseSchema,
+  type pickManualResponseSchema,
+  type pickSelectResponseSchema,
+} from "#shared/selfeval/pick.js";
 
 const NOT_FOUND = "자기평가서 세션을 찾을 수 없어요.";
 const UNLINKED_WARNING = "다른 기록과 이어지는 지점을 찾지 못했어요";

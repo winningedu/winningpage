@@ -1,5 +1,4 @@
 import { describe, expect, test } from "vitest";
-import type { ManualLogsInput } from "../../../shared/selfeval/manual-logs.js";
 import {
   academicYearWindow,
   checkConfirmable,
@@ -12,7 +11,8 @@ import {
   parseExtraction,
   RECORD_BOOK_WORDS,
   splitMemoText,
-} from "./manualLogs.js";
+} from "#api/_lib/selfeval/manualLogs.js";
+import type { ManualLogsInput } from "#shared/selfeval/manual-logs.js";
 
 describe("academicYearWindow", () => {
   test("학년도는 3월 1일부터 다음 해 2월 말일까지다", () => {

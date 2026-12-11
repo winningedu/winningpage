@@ -21,22 +21,22 @@
 // 핸들러 본문은 DB 에 묶여 단위 테스트는 단계 함수를 가짜로 바꾼다. 규칙은 api/_lib/selfeval/steps/verify.ts 에서 검증한다.
 
 import type { z } from "zod";
-import { SELFEVAL_ERROR } from "../../../shared/selfeval/contract.js";
-import type { verifyResponse } from "../../../shared/selfeval/verify.js";
-import { verifyBody } from "../../../shared/selfeval/verify.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
-import { callStructured } from "../../_lib/ai/gemini.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { selfevalProblem } from "../../_lib/selfeval/access.js";
-import { loadReports, loadSession } from "../../_lib/selfeval/db.js";
+import { callStructured } from "#api/_lib/ai/gemini.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { selfevalProblem } from "#api/_lib/selfeval/access.js";
+import { loadReports, loadSession } from "#api/_lib/selfeval/db.js";
 import {
   assertSessionOpen,
   outcomeBody,
-} from "../../_lib/selfeval/stepResponse.js";
-import { runVerify } from "../../_lib/selfeval/steps/verify.js";
+} from "#api/_lib/selfeval/stepResponse.js";
+import { runVerify } from "#api/_lib/selfeval/steps/verify.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import { SELFEVAL_ERROR } from "#shared/selfeval/contract.js";
+import type { verifyResponse } from "#shared/selfeval/verify.js";
+import { verifyBody } from "#shared/selfeval/verify.js";
 
 const guard = user({
   unhandledMessage: "자기평가서 검증에 실패했습니다.",

@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   zone: { value: "America/New_York" },
 }));
 
-vi.mock("./supabase", () => ({
+vi.mock("@/lib/supabase", () => ({
   supabase: {
     auth: {
       signOut: vi.fn(async () => ({ error: null })),
@@ -14,18 +14,18 @@ vi.mock("./supabase", () => ({
     },
   },
 }));
-vi.mock("./time/zone", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./time/zone")>()),
+vi.mock("#core/time/zone.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#core/time/zone.js")>()),
   browserTimeZone: () => mocks.zone.value,
 }));
 
-vi.mock("./http/client", () => ({
+vi.mock("@/lib/http/client", () => ({
   api: {
     post: () => ({ json: async () => ({ state: "available" }) }),
   },
 }));
 
-import { sendSignupEmailCode } from "./signupEmailAuth";
+import { sendSignupEmailCode } from "@/lib/signupEmailAuth";
 
 function sentMetadata() {
   const args = mocks.signUp.mock.calls[0]?.[0] as {

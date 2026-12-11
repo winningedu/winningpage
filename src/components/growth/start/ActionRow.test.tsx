@@ -2,8 +2,8 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithQuery, stubApi } from "@/components/enrollment/testUtils";
+import ActionRow from "@/components/growth/start/ActionRow";
 import { trackEvent } from "@/lib/analytics";
-import ActionRow from "./ActionRow";
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 

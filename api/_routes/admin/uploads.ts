@@ -10,12 +10,7 @@
 // 요청 검증과 응답 모양은 shared/uploads/contract.ts 를 따른다.
 
 import { randomUUID } from "node:crypto";
-import {
-  type IssuedUpload,
-  issueUploadBody,
-  removeUploadsBody,
-} from "../../../shared/uploads/contract.js";
-import { uploadRulesFor } from "../../_lib/admin-sections/uploadRules.js";
+import { uploadRulesFor } from "#api/_lib/admin-sections/uploadRules.js";
 import {
   buildTempName,
   isDeletablePath,
@@ -23,11 +18,16 @@ import {
   TMP_BUCKET,
   uploadSectionKey,
   validateUpload,
-} from "../../_lib/admin-uploads/tmp.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, validationFailed } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#api/_lib/admin-uploads/tmp.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, validationFailed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import {
+  type IssuedUpload,
+  issueUploadBody,
+  removeUploadsBody,
+} from "#shared/uploads/contract.js";
 
 const BAD_FIELD = "업로드할 수 없는 항목입니다.";
 const BAD_PATH = "삭제할 수 없는 경로입니다.";

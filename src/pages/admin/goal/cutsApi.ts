@@ -1,7 +1,6 @@
 // 목표관리 컷 화면의 HTTP 호출(/api/goal/admin/cuts/...). 응답은 zod 로 검증한다.
 
 import type { z } from "zod";
-import { api } from "@/lib/http/client";
 import {
   type BackfillApplyBody,
   type BackfillPreviewQuery,
@@ -11,15 +10,16 @@ import {
   cutsRowsResponse,
   cutsSummaryResponse,
   jungsiMissingResponse,
-} from "../../../../shared/goal/admin-cuts.js";
-import type { parseGoalUniversityCutRowsFromXlsx } from "./cutsBulkXlsx";
+} from "#shared/goal/admin-cuts.js";
+import { api } from "@/lib/http/client";
+import type { parseGoalUniversityCutRowsFromXlsx } from "@/pages/admin/goal/cutsBulkXlsx";
 
 export type {
   BackfillPreview,
   CutsSummary,
   OrphanMode,
   PreserveMode,
-} from "../../../../shared/goal/admin-cuts.js";
+} from "#shared/goal/admin-cuts.js";
 export type BulkRow = ReturnType<
   typeof parseGoalUniversityCutRowsFromXlsx
 >["rows"][number];

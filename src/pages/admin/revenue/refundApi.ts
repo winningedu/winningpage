@@ -2,9 +2,7 @@
 // 돈과 환불 상태를 바꾸는 POST 는 Idempotency-Key 를 싣는다(@/lib/http/idempotency). 실패한 같은 요청은 같은 키, 성공 뒤에는 새 키다.
 
 import { queryOptions } from "@tanstack/react-query";
-import { ApiError, api } from "@/lib/http/client";
-import { idempotencyKey } from "@/lib/http/idempotency";
-import { completeRefundResponse } from "../../../../shared/payment/complete-refund.js";
+import { completeRefundResponse } from "#shared/payment/complete-refund.js";
 import {
   type RefundCashCompleteBody,
   type RefundTransitionBody,
@@ -12,7 +10,9 @@ import {
   refundCashPendingListSchema,
   refundDetailSchema,
   refundRowSchema,
-} from "../../../../shared/refund/contract.js";
+} from "#shared/refund/contract.js";
+import { ApiError, api } from "@/lib/http/client";
+import { idempotencyKey } from "@/lib/http/idempotency";
 
 const BASE = "admin/refund-requests";
 

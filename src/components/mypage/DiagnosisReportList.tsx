@@ -1,7 +1,7 @@
 import { Link } from "react-router";
+import { formatDate } from "#core/time/format.js";
 import GoalCard from "@/components/goal/GoalCard";
 import type { DiagnosisReportListItem } from "@/lib/diagnosisReportQueries";
-import { formatDate } from "@/lib/time/format";
 
 // 학습진단 리포트 회차 목록. 학부모(ChildDiagnosisReports)와 학생 본인(MyDiagnosisReports)이
 // 같은 목록을 쓰고, 행이 여는 리포트 경로만 다르다(reportHref).

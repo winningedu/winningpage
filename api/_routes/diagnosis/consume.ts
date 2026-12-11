@@ -28,23 +28,23 @@
 //    이 라우트가 유일한 소비 진입점이다 — 프런트가 diagnosis_attempts에 직접 쓸 방법이 없다.
 //
 import type { z } from "zod";
-import {
-  DIAGNOSIS_CONSUME_CODE,
-  diagnosisConsumeBody,
-  type diagnosisConsumeResponse,
-} from "../../../shared/diagnosis/consume.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { idempotency } from "../../_lib/hono/idempotency.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { isSchoolmentorSite } from "../../_lib/site.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { idempotency } from "#api/_lib/hono/idempotency.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { isSchoolmentorSite } from "#api/_lib/site.js";
 import {
   mapTenantConsumeResult,
   readTenantQuota,
   readTenantUsage,
-} from "../../_lib/tenantUsage.js";
+} from "#api/_lib/tenantUsage.js";
+import {
+  DIAGNOSIS_CONSUME_CODE,
+  diagnosisConsumeBody,
+  type diagnosisConsumeResponse,
+} from "#shared/diagnosis/consume.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

@@ -25,7 +25,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isActiveStatus, isPaidStatus } from "./serviceAccess.js";
+import { isActiveStatus, isPaidStatus } from "#api/_lib/serviceAccess.js";
 
 test("isPaidStatus - 버그 재현: unpaid는 결제완료가 아니다", () => {
   assert.equal(isPaidStatus("unpaid"), false);

@@ -1,6 +1,6 @@
-import type { ReportCh01 as Ch01 } from "@/lib/selfeval/reportTypes";
-import { circled, tagKind } from "./reportFormat";
-import TagChip from "./TagChip";
+import type { ReportCh01 as Ch01 } from "#core/selfeval/reportTypes.js";
+import { circled, tagKind } from "@/components/selfeval/report/reportFormat";
+import TagChip from "@/components/selfeval/report/TagChip";
 
 const LEGEND: Record<string, string> = {
   P: "수행평가 보고서",

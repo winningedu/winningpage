@@ -37,14 +37,14 @@ import {
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminLineSkeleton } from "@/pages/admin/shared/skeletons/AdminLineSkeleton";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
-import { deletionDdayText, tenantToday } from "./contract";
+import { deletionDdayText, tenantToday } from "@/pages/admin/tenants/contract";
 import {
   type ContractTenant,
   type PurgeResult,
   useContractTenants,
   useMemberPurge,
   usePurgePreview,
-} from "./purgeQueries";
+} from "@/pages/admin/tenants/purgeQueries";
 
 // ---------------------------------------------------------------------------
 // 계약 종료 회원 삭제(사 #162, #176, 결정 102.1, 102.3, 102.4). 기관을 고르면 미리보기(가린 이름, 학년, 반, 번호,

@@ -1,10 +1,10 @@
 // W11a 학년그룹 일괄 변경 확인 창. 숫자는 미리보기 응답의 summary 다.
 
+import type { PreviewResponse } from "#shared/console/school-year/rollover/preview.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
-import type { PreviewResponse } from "../../../../shared/console/school-year/rollover/preview.js";
-import Notice from "../Notice";
+import Notice from "@/pages/console/Notice";
 
 interface RolloverConfirmDialogProps {
   open: boolean;

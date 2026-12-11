@@ -6,27 +6,27 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import type { z } from "zod";
-import { Button } from "@/components/ui/button";
-import { HOMEPAGE_PREFIX, withoutBareScheme } from "@/lib/homepage";
-import { ApiError, api } from "@/lib/http/client";
-import { cn } from "@/lib/utils";
-import { CONSOLE_ERROR } from "../../../shared/console/contract.js";
+import { CONSOLE_ERROR } from "#shared/console/contract.js";
 import {
   type OrgInfoConfirmRequest,
   orgInfoConfirmResponseSchema,
-} from "../../../shared/console/org-info/confirm.js";
+} from "#shared/console/org-info/confirm.js";
 import {
   type OrgInfoPatchRequest,
   orgInfoPatchResponseSchema,
   orgInfoResponseSchema,
-} from "../../../shared/console/org-info.js";
-import { CONSOLE_BASE, findMenuItem, menuLabel } from "./menu";
-import Notice from "./Notice";
-import PageHeader from "./PageHeader";
-import { SAVE_FAILED_MESSAGE } from "./passwordRule";
-import TextField from "./TextField";
-import { useToast } from "./Toast";
-import { useConsoleMe } from "./useConsoleMe";
+} from "#shared/console/org-info.js";
+import { Button } from "@/components/ui/button";
+import { HOMEPAGE_PREFIX, withoutBareScheme } from "@/lib/homepage";
+import { ApiError, api } from "@/lib/http/client";
+import { cn } from "@/lib/utils";
+import { CONSOLE_BASE, findMenuItem, menuLabel } from "@/pages/console/menu";
+import Notice from "@/pages/console/Notice";
+import PageHeader from "@/pages/console/PageHeader";
+import { SAVE_FAILED_MESSAGE } from "@/pages/console/passwordRule";
+import TextField from "@/pages/console/TextField";
+import { useToast } from "@/pages/console/Toast";
+import { useConsoleMe } from "@/pages/console/useConsoleMe";
 
 type FieldKey = (typeof FIELDS)[number]["key"];
 

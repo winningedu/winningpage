@@ -4,7 +4,7 @@ import type {
   ReportNextStepKey,
   ReportRole,
   ReportUnreflectedReason,
-} from "../../../../src/lib/selfeval/reportTypes.js";
+} from "#core/selfeval/reportTypes.js";
 
 export const ROLE_LABELS: Record<ReportRole, string> = {
   core: "핵심 근거",

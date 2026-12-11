@@ -18,7 +18,7 @@
 //   리포트 생성(4)이 끝나면 회차가 completed 가 돼 openReport 에서 빠진다. 그래서 4 이후는
 //   "완료 리포트를 보는 화면(screenStep 5, 6)"에서만 done 이 된다.
 
-import { GROWTH_PATHS } from "./growthPaths";
+import { GROWTH_PATHS } from "@/components/growth/growthPaths";
 
 export type GrowthStepKey =
   | "start"

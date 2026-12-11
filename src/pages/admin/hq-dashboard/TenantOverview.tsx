@@ -9,6 +9,9 @@ import { Download } from "lucide-react";
 import { Fragment, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import * as XLSX from "xlsx";
+import { ymdIn } from "#core/time/day.js";
+import { formatDate, formatDateTime } from "#core/time/format.js";
+import { browserTimeZone } from "#core/time/zone.js";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -23,23 +26,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ymdIn } from "@/lib/time/day";
-import { formatDate, formatDateTime } from "@/lib/time/format";
-import { browserTimeZone } from "@/lib/time/zone";
-import AdminPagination from "@/pages/admin/shared/AdminPagination";
-import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
-import { toastWarning } from "@/pages/admin/shared/adminToast";
-import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
-import { AdminLineSkeleton } from "@/pages/admin/shared/skeletons/AdminLineSkeleton";
-import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
-import { triggerXlsxDownload } from "@/pages/admin/shared/xlsxDownload";
 import {
   type ContractStatus,
   fetchHqSummary,
   fetchHqTenants,
   fetchHqUsage,
   type HqUsageRow,
-} from "./api";
+} from "@/pages/admin/hq-dashboard/api";
 import {
   applyTenantTable,
   CONTRACT_LABELS,
@@ -52,7 +45,14 @@ import {
   USAGE_PROGRAMS,
   usageExportColumns,
   usageLimitLabel,
-} from "./tenantTable";
+} from "@/pages/admin/hq-dashboard/tenantTable";
+import AdminPagination from "@/pages/admin/shared/AdminPagination";
+import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
+import { toastWarning } from "@/pages/admin/shared/adminToast";
+import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
+import { AdminLineSkeleton } from "@/pages/admin/shared/skeletons/AdminLineSkeleton";
+import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
+import { triggerXlsxDownload } from "@/pages/admin/shared/xlsxDownload";
 
 const INCLUDE_PARAM = "includeInternal";
 const RESOURCE_KEY = "hqDashboard";

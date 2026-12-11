@@ -4,34 +4,34 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { z } from "zod";
+import {
+  enrollmentRequestSchema,
+  enrollmentResponseSchema,
+} from "#shared/console/students/enrollment.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { ApiError, api } from "@/lib/http/client";
 import {
-  enrollmentRequestSchema,
-  enrollmentResponseSchema,
-} from "../../../../shared/console/students/enrollment.js";
-import {
   CONFLICT_MESSAGE,
   NUMBER_INVALID_MESSAGE,
   numberTakenMessage,
   parseNumber,
-} from "../enrollmentEdit";
-import FilterSelect from "../FilterSelect";
-import Notice from "../Notice";
-import { SAVE_FAILED_MESSAGE } from "../passwordRule";
-import TextField from "../TextField";
-import { useToast } from "../Toast";
+} from "@/pages/console/enrollmentEdit";
+import FilterSelect from "@/pages/console/FilterSelect";
+import Notice from "@/pages/console/Notice";
+import { SAVE_FAILED_MESSAGE } from "@/pages/console/passwordRule";
+import type { StudentRow } from "@/pages/console/students/types";
+import TextField from "@/pages/console/TextField";
+import { useToast } from "@/pages/console/Toast";
 import {
   type ClassOption,
   studentClassesOf,
   studentGradesOf,
   studentGroupsOf,
-} from "../useClasses";
-import { useGradeLabel } from "../useConsoleMe";
-import { CONSOLE_LIST_KEY } from "../usePagedList";
-import type { StudentRow } from "./types";
+} from "@/pages/console/useClasses";
+import { useGradeLabel } from "@/pages/console/useConsoleMe";
+import { CONSOLE_LIST_KEY } from "@/pages/console/usePagedList";
 
 interface StudentEditDialogProps {
   student: StudentRow;

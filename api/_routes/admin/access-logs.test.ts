@@ -3,30 +3,30 @@
 // 가린 학생 이름을 붙여 한 줄씩 돌려준다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import {
-  accessLogCreatedSchema,
-  accessLogPageSchema,
-} from "../../../shared/access-log/contract.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,
   createKitState,
   type KitState,
   matchRows,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import {
+  accessLogCreatedSchema,
+  accessLogPageSchema,
+} from "#shared/access-log/contract.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
   role: "admin",
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => fakeAdminWithInsertReturning(),
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 // 공용 가짜의 insert 는 await 만 되므로, insert().select().single() 체인을 얹는다.
 function fakeAdminWithInsertReturning() {
@@ -268,6 +268,58 @@ describe("GET /api/admin/access-logs", () => {
       tenantCode: null,
       content: "회원 목록",
     });
+  });
+
+  test("관리자 권한 행은 역할 이름, 메뉴 이름, 관리자 이름을 읽어 내용에 붙인다", async () => {
+    kit.state.rows.admin_access_logs = () => [
+      {
+        ...TEACHER_VIEW_LOG,
+        id: "log-3",
+        action: "settings_change",
+        resource_key: "adminRoles",
+        reason: "20261211_menu.sql 메뉴 삭제",
+        target_id: null,
+        actor_email: "hq@example.com",
+        actor_kind: "hq",
+        actor_login_id: null,
+        profile_id: "hq-1",
+        teacher_id: null,
+        tenants: null,
+        meta: {
+          before: [
+            { role_id: "role-1", resource_key: "members", level: "edit" },
+            { profile_id: "stu-1", resource_key: "members", level: "view" },
+          ],
+        },
+      },
+    ];
+    kit.state.rows.admin_roles = () => [{ id: "role-1", name: "편집자" }];
+    kit.state.rows.admin_resources = () => [
+      { key: "members", label: "학생, 학부모 정보" },
+    ];
+
+    const r = await get();
+
+    expect((r.body as Body).items[0]).toMatchObject({
+      content:
+        "관리자 권한 관리 (이전 편집자 학생, 학부모 정보 수정 가능, 이전 김하늘 학생, 학부모 정보 읽기 전용)",
+    });
+  });
+
+  test("역할 이름 조회가 실패하면 500 problem 이다", async () => {
+    kit.state.rows.admin_access_logs = () => [
+      {
+        ...TEACHER_VIEW_LOG,
+        action: "update",
+        resource_key: "adminMembers",
+      },
+    ];
+    kit.state.selectErrors.admin_roles = { message: "boom" };
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const r = await get();
+
+    expectProblem(r, 500, "INTERNAL_ERROR");
   });
 
   test("소속코드를 주면 그 기관 id 로 거른다", async () => {

@@ -1,25 +1,25 @@
 // POST, DELETE /api/console/students/flag 계약 검증(W6a 특이학생 지정과 해제, 사 #147).
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { flagResponseSchema } from "../../../../shared/console/students/flag.js";
-import { callRoute } from "../../../_lib/adminRoute.testkit.js";
-import type { KitState } from "../../../_lib/console/consoleTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import type { KitState } from "#api/_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,
   createKitState,
   matchRows,
   schoolAdminActor,
-} from "../../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { flagResponseSchema } from "#shared/console/students/flag.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { app } from "../../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/console/students/flag" };
 const call = (method: "POST" | "DELETE", studentId = "s1") =>

@@ -50,29 +50,29 @@
 // _lib/growth/report/advance 에, 판단 로직은 _lib/growth/report/reportBody 에 있고 거기서 검증한다.
 
 import type { z } from "zod";
-import { GROWTH_ERROR } from "../../../shared/growth/contract.js";
-import {
-  reportStepBody,
-  type stepResponseSchema,
-} from "../../../shared/growth/report.js";
-import { callStructured } from "../../_lib/ai/gemini.js";
-import { advanceStep } from "../../_lib/growth/report/advance.js";
+import { callStructured } from "#api/_lib/ai/gemini.js";
+import { advanceStep } from "#api/_lib/growth/report/advance.js";
 import {
   claimErrorOf,
   failureErrorOf,
   REPEATED_FAILURE_ERROR,
   stepResponse,
-} from "../../_lib/growth/report/reportBody.js";
-import { loadReportRow } from "../../_lib/growth/report/reportDb.js";
-import { progress } from "../../_lib/growth/report/stepState.js";
+} from "#api/_lib/growth/report/reportBody.js";
+import { loadReportRow } from "#api/_lib/growth/report/reportDb.js";
+import { progress } from "#api/_lib/growth/report/stepState.js";
 import type {
   AdvanceOutcome,
   StepNumber,
-} from "../../_lib/growth/report/types.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#api/_lib/growth/report/types.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { GROWTH_ERROR } from "#shared/growth/contract.js";
+import {
+  reportStepBody,
+  type stepResponseSchema,
+} from "#shared/growth/report.js";
 
 const guard = user({
   unhandledMessage: "성장설계 리포트 생성에 실패했습니다.",

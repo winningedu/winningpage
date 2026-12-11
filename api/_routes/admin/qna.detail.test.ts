@@ -6,29 +6,26 @@ import {
   callRoute,
   createAdminFake,
   problemCode,
-} from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/adminRoute.testkit.js";
 import {
   createQnaStore,
   introRow,
   postRow,
   type QnaStore,
   qnaTables,
-} from "../../_lib/qna/adminRoute.testkit.js";
+} from "#api/_lib/qna/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-import { adminDetailSchema } from "../../../shared/qna/admin.js";
-import {
-  QNA_BUCKET,
-  QNA_SIGNED_URL_SECONDS,
-} from "../../../shared/qna/uploads.js";
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
+import { adminDetailSchema } from "#shared/qna/admin.js";
+import { QNA_BUCKET, QNA_SIGNED_URL_SECONDS } from "#shared/qna/uploads.js";
 
 const detail = { app, path: "/api/admin/qna/posts/:id" };
 const attachment = {

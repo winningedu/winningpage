@@ -2,18 +2,18 @@
 // 이번 달, 이번 학기 쓴 횟수와 한도 다 쓴 학생 수. 수치는 fn_hq_tenant_usage 가 정본이다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { hqUsageSchema } from "../../../shared/hq-dashboard/contract.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { hqUsageSchema } from "#shared/hq-dashboard/contract.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 // fn_hq_tenant_usage 는 1000행씩 이어 읽으므로 rpc 결과에 order, range 를 흉내 낸다.
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => {
@@ -40,7 +40,7 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   },
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/admin/hq-dashboard/usage" };
 

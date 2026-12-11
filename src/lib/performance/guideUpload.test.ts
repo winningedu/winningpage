@@ -11,12 +11,12 @@ vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 vi.mock("@/components/growth/collect/signedUpload", () => ({
   uploadToSignedUrl: mocks.upload,
 }));
-vi.mock("../http/client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../http/client")>()),
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
   api: { post: mocks.post },
 }));
 
-import { uploadGuidePhotos } from "./guideUpload";
+import { uploadGuidePhotos } from "@/lib/performance/guideUpload";
 
 const file = (name: string) => new File(["x"], name, { type: "image/png" });
 

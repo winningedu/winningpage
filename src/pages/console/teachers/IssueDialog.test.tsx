@@ -11,13 +11,15 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
-vi.mock("./issuedFile", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./issuedFile")>()),
+vi.mock("@/pages/console/teachers/issuedFile", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/pages/console/teachers/issuedFile")
+  >()),
   downloadIssuedFile: mocks.download,
 }));
 
-import { problem, renderRoutes, stubApi } from "../testUtils";
-import IssueDialog from "./IssueDialog";
+import IssueDialog from "@/pages/console/teachers/IssueDialog";
+import { problem, renderRoutes, stubApi } from "@/pages/console/testUtils";
 
 const UNISSUED = {
   items: [

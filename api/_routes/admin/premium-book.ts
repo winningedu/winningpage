@@ -3,40 +3,40 @@
 // POST /apply 는 maxDuration 60초라 vercel.json 이 그 경로만 /api/app-60 으로 보낸다.
 
 import {
-  applyBody,
-  PREMIUM_BOOK_ERROR,
-  type PremiumBookPage,
-  type PremiumBookPageList,
-  pageBody,
-  pageIdParams,
-} from "../../../shared/premium-book/contract.js";
-import { mapBounded } from "../../../src/lib/concurrency/mapBounded.js";
-import {
   PUBLIC_BUCKET,
   parseTempName,
   STORAGE_PARALLEL,
   TMP_BUCKET,
   uploadExpired,
   validateUpload,
-} from "../../_lib/admin-uploads/tmp.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
+} from "#api/_lib/admin-uploads/tmp.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
 import {
   methodNotAllowed,
   notFound,
   ProblemError,
-} from "../../_lib/hono/problem.js";
-import { RouteParamError } from "../../_lib/hono/routeParam.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#api/_lib/hono/problem.js";
+import { RouteParamError } from "#api/_lib/hono/routeParam.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   premiumBookPathFromUrl,
   promotePageBody,
-} from "../../_lib/premium-book/pages.js";
+} from "#api/_lib/premium-book/pages.js";
 import {
   PREMIUM_BOOK_PAGE,
   PREMIUM_BOOK_PDF,
-} from "../../_lib/premium-book/uploads.js";
-import type { UploadField } from "../../_lib/types.js";
+} from "#api/_lib/premium-book/uploads.js";
+import type { UploadField } from "#api/_lib/types.js";
+import { mapBounded } from "#core/concurrency/mapBounded.js";
+import {
+  applyBody,
+  PREMIUM_BOOK_ERROR,
+  type PremiumBookPage,
+  type PremiumBookPageList,
+  pageBody,
+  pageIdParams,
+} from "#shared/premium-book/contract.js";
 
 interface Plan {
   tmpName: string;

@@ -8,19 +8,19 @@
 //   401 INVALID { failCount } / 403 EMAIL_NOT_CONFIRMED / 429 LOCKED (Retry-After) / 503 RETRY
 
 import type { z } from "zod";
+import { attemptLogin, createLoginAuthClient } from "#api/_lib/auth/login.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { getClientIp } from "#api/_lib/phoneCode.js";
 import {
   LOGIN_CLIENT_IP_MISSING_MESSAGE,
   LOGIN_ERROR,
   loginBody,
   type loginResponseSchema,
-} from "../../../shared/auth/login.js";
-import { attemptLogin, createLoginAuthClient } from "../../_lib/auth/login.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { nodeHeaders } from "../../_lib/hono/request.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { getClientIp } from "../../_lib/phoneCode.js";
+} from "#shared/auth/login.js";
 
 const guard = publicRoute({
   unhandledMessage: "잠시 후 다시 시도해 주세요.",

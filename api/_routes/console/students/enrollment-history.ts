@@ -6,22 +6,22 @@
 
 import type { z } from "zod";
 import {
-  enrollmentHistoryQuerySchema,
-  type enrollmentHistoryResponseSchema,
-} from "../../../../shared/console/students/enrollment-history.js";
-import type { Tables } from "../../../../src/types/database.types.js";
-import {
   loadClassIndex,
   loadProfileNames,
   loadTenant,
   readAll,
-} from "../../../_lib/console/directory.js";
-import { isInScope, outOfScope } from "../../../_lib/console/scope.js";
-import { loadServiceUsage } from "../../../_lib/console/serviceUsage.js";
-import { consoleAuth } from "../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
+} from "#api/_lib/console/directory.js";
+import { isInScope, outOfScope } from "#api/_lib/console/scope.js";
+import { loadServiceUsage } from "#api/_lib/console/serviceUsage.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import type { Tables } from "#core/db/database.types.js";
+import {
+  enrollmentHistoryQuerySchema,
+  type enrollmentHistoryResponseSchema,
+} from "#shared/console/students/enrollment-history.js";
 
 type EnrollmentRow = Pick<
   Tables<"student_enrollments">,

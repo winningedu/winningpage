@@ -5,6 +5,16 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { TEACHER_ERROR } from "#shared/console/contract.js";
+import { accountsResponseSchema } from "#shared/console/teachers/accounts.js";
+import {
+  type ReissueRequest,
+  reissueResponseSchema,
+} from "#shared/console/teachers/reissue.js";
+import {
+  type StatusRequest,
+  statusResponseSchema,
+} from "#shared/console/teachers/status.js";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -16,42 +26,35 @@ import {
 } from "@/components/ui/table";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ApiError, api } from "@/lib/http/client";
-import { TEACHER_ERROR } from "../../../../shared/console/contract.js";
-import { accountsResponseSchema } from "../../../../shared/console/teachers/accounts.js";
+import Chip from "@/pages/console/Chip";
+import EmptyMessage from "@/pages/console/EmptyMessage";
+import LoadMore from "@/pages/console/LoadMore";
+import Notice from "@/pages/console/Notice";
+import PageHeader from "@/pages/console/PageHeader";
+import Pagination from "@/pages/console/Pagination";
 import {
-  type ReissueRequest,
-  reissueResponseSchema,
-} from "../../../../shared/console/teachers/reissue.js";
-import {
-  type StatusRequest,
-  statusResponseSchema,
-} from "../../../../shared/console/teachers/status.js";
-import Chip from "../Chip";
-import EmptyMessage from "../EmptyMessage";
-import LoadMore from "../LoadMore";
-import Notice from "../Notice";
-import PageHeader from "../PageHeader";
-import Pagination from "../Pagination";
-import { ADMIN_ROLE_LABEL, HOMEROOM_ROLE_LABEL } from "../roleLabel";
-import type { GradeLabeler } from "../types";
-import { useConsoleMe, useGradeLabel } from "../useConsoleMe";
-import { CONSOLE_LIST_KEY, usePagedList } from "../usePagedList";
-import { usePageParam } from "../usePageParam";
-import AssignDialog from "./AssignDialog";
-import DeleteDialog from "./DeleteDialog";
-import EditNameDialog from "./EditNameDialog";
-import IssueDialog from "./IssueDialog";
-import IssuedPanel from "./IssuedPanel";
-import MoreMenu from "./MoreMenu";
+  ADMIN_ROLE_LABEL,
+  HOMEROOM_ROLE_LABEL,
+} from "@/pages/console/roleLabel";
+import AssignDialog from "@/pages/console/teachers/AssignDialog";
+import DeleteDialog from "@/pages/console/teachers/DeleteDialog";
+import EditNameDialog from "@/pages/console/teachers/EditNameDialog";
+import IssueDialog from "@/pages/console/teachers/IssueDialog";
+import IssuedPanel from "@/pages/console/teachers/IssuedPanel";
+import MoreMenu from "@/pages/console/teachers/MoreMenu";
 import {
   type AccountItem,
   classText,
   failureMessage,
   lastLoginText,
   registeredDateText,
-} from "./roster";
-import TeacherDialog from "./TeacherDialog";
-import type { IssuedRow } from "./types";
+} from "@/pages/console/teachers/roster";
+import TeacherDialog from "@/pages/console/teachers/TeacherDialog";
+import type { IssuedRow } from "@/pages/console/teachers/types";
+import type { GradeLabeler } from "@/pages/console/types";
+import { useConsoleMe, useGradeLabel } from "@/pages/console/useConsoleMe";
+import { CONSOLE_LIST_KEY, usePagedList } from "@/pages/console/usePagedList";
+import { usePageParam } from "@/pages/console/usePageParam";
 
 const PAGE_SIZE = 50;
 const SELF_MESSAGE = "본인 계정은 비활성화할 수 없어요";

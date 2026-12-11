@@ -7,22 +7,22 @@
 
 import type { z } from "zod";
 import {
+  PAGE_SIZE_DEFAULT,
+  PAGE_SIZE_MAX,
+  paginate,
+} from "#api/_lib/console/paging.js";
+import { loadTeacherDirectory } from "#api/_lib/console/teacherDirectory.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { gradeFilterMatches } from "#core/console/enrollmentInput.js";
+import {
   type accountStatusSchema,
   listQuerySchema,
   type listResponseSchema,
   type RosterRow,
-} from "../../../../shared/console/teachers/list.js";
-import { gradeFilterMatches } from "../../../_lib/console/enrollmentInput.js";
-import {
-  PAGE_SIZE_DEFAULT,
-  PAGE_SIZE_MAX,
-  paginate,
-} from "../../../_lib/console/paging.js";
-import { loadTeacherDirectory } from "../../../_lib/console/teacherDirectory.js";
-import { consoleAuth } from "../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
+} from "#shared/console/teachers/list.js";
 
 type AccountStatus = z.output<typeof accountStatusSchema>;
 

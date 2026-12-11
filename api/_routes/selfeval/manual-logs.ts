@@ -22,32 +22,32 @@
 // 원본 파일은 메모리에서만 다루고 저장하지 않는다. 메모 글은 로그에 남기지 않는다.
 // 업로드 호출 횟수는 DB 함수(fn_selfeval_claim_upload)가 세션당 10번까지 센다.
 
-import { SELFEVAL_ERROR } from "../../../shared/selfeval/contract.js";
-import { manualLogsBody } from "../../../shared/selfeval/manual-logs.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   readSelfevalAccess,
   selfevalProblem,
-} from "../../_lib/selfeval/access.js";
-import { loadSession } from "../../_lib/selfeval/db.js";
-import { checkManualLogsBody } from "../../_lib/selfeval/manualLogs.js";
+} from "#api/_lib/selfeval/access.js";
+import { loadSession } from "#api/_lib/selfeval/db.js";
+import { checkManualLogsBody } from "#api/_lib/selfeval/manualLogs.js";
 import {
   claimUploadAttempt,
   manualLogsStore,
   SessionNotOpenError,
-} from "../../_lib/selfeval/manualLogsDb.js";
+} from "#api/_lib/selfeval/manualLogsDb.js";
 import {
   extractFromFile,
   extractFromText,
-} from "../../_lib/selfeval/manualLogsModel.js";
+} from "#api/_lib/selfeval/manualLogsModel.js";
 import {
   runManualLogs,
   UPLOAD_ATTEMPT_CAP,
-} from "../../_lib/selfeval/manualLogsRun.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
+} from "#api/_lib/selfeval/manualLogsRun.js";
+import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
+import { SELFEVAL_ERROR } from "#shared/selfeval/contract.js";
+import { manualLogsBody } from "#shared/selfeval/manual-logs.js";
 
 const NOT_OPEN = "이미 닫힌 세션이에요.";
 

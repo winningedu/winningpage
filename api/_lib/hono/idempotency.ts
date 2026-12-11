@@ -13,13 +13,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createMiddleware } from "hono/factory";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { z } from "zod";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import {
   IDEMPOTENCY_KEY_HEADER,
   idempotencyKeySchema,
-} from "../../../shared/http/idempotency.js";
-import { PROBLEM_CONTENT_TYPE } from "../../../shared/http/problem.js";
-import { ProblemError } from "./problem.js";
+} from "#shared/http/idempotency.js";
+import { PROBLEM_CONTENT_TYPE } from "#shared/http/problem.js";
 
 interface IdempotencyEnv {
   Variables: {

@@ -7,6 +7,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { formatDate } from "#core/time/format.js";
 import { CHART_COLORS, CHART_FONT_SIZE } from "@/components/charts/chartTheme";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -24,10 +25,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDate } from "@/lib/time/format";
+import type {
+  LoginSource,
+  LoginStatsResponse,
+} from "@/pages/admin/hq-dashboard/api";
+import {
+  formatByMemberType,
+  SOURCE_LABEL,
+} from "@/pages/admin/hq-dashboard/labels";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
-import type { LoginSource, LoginStatsResponse } from "./api";
-import { formatByMemberType, SOURCE_LABEL } from "./labels";
 
 interface StatCardProps {
   label: string;

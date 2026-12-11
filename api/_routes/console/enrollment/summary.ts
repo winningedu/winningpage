@@ -5,26 +5,26 @@
 // 학년, 반 조회는 화면이 이 행들을 거른다(요약 합계도 행에서 낸다).
 
 import type { z } from "zod";
-import type { summaryResponseSchema } from "../../../../shared/console/enrollment/summary.js";
-import { allInOrder } from "../../../../src/lib/concurrency/allInOrder.js";
-import { startEarly } from "../../../../src/lib/concurrency/startEarly.js";
-import { ymdIn } from "../../../../src/lib/time/day.js";
-import type { Tables } from "../../../../src/types/database.types.js";
 import {
   compareClassName,
   gradeRank,
   loadClassIndex,
   loadTenant,
   readAll,
-} from "../../../_lib/console/directory.js";
-import { loadGoalStatus } from "../../../_lib/console/goalStatus.js";
-import { loadPendingStudents } from "../../../_lib/console/rosterPending.js";
-import { loadServiceUsage } from "../../../_lib/console/serviceUsage.js";
-import { loadScopedStudents } from "../../../_lib/console/studentScope.js";
-import { consoleAuth } from "../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../../_lib/hono/problem.js";
-import { TimeZoneRequiredError } from "../../../_lib/timeZone.js";
+} from "#api/_lib/console/directory.js";
+import { loadGoalStatus } from "#api/_lib/console/goalStatus.js";
+import { loadPendingStudents } from "#api/_lib/console/rosterPending.js";
+import { loadServiceUsage } from "#api/_lib/console/serviceUsage.js";
+import { loadScopedStudents } from "#api/_lib/console/studentScope.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import type { Tables } from "#core/db/database.types.js";
+import { ymdIn } from "#core/time/day.js";
+import type { summaryResponseSchema } from "#shared/console/enrollment/summary.js";
 
 /** null 을 뺀 값들의 반올림 평균. 값이 없으면 null. */
 function average(values: (number | null)[]): number | null {

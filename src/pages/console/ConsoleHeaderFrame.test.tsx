@@ -6,7 +6,7 @@ import { expect, it, vi } from "vitest";
 
 vi.mock("@/components/Header", () => ({ default: () => <header /> }));
 
-import ConsoleHeaderFrame from "./ConsoleHeaderFrame";
+import ConsoleHeaderFrame from "@/pages/console/ConsoleHeaderFrame";
 
 it("본문 칸은 pt-16 을 유지하고 console-frame-body 이름표를 가진다", () => {
   const router = createMemoryRouter(

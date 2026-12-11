@@ -4,25 +4,25 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useState } from "react";
 import type { z } from "zod";
-import { DialogContentBox } from "@/components/DialogContentBox";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogTitle } from "@/components/ui/dialog";
-import { ApiError, api } from "@/lib/http/client";
 import {
   type deleteGroupRequestSchema,
   deleteGroupResponseSchema,
-} from "../../../../shared/console/groups/delete.js";
+} from "#shared/console/groups/delete.js";
 import {
   type ConsoleGroup,
   type createGroupRequestSchema,
   createGroupResponseSchema,
-} from "../../../../shared/console/groups.js";
-import Chip from "../Chip";
-import Notice from "../Notice";
-import { SAVE_FAILED_MESSAGE } from "../passwordRule";
-import TextField from "../TextField";
-import { useToast } from "../Toast";
-import { GROUPS_KEY, useGroups } from "../useGroups";
+} from "#shared/console/groups.js";
+import { DialogContentBox } from "@/components/DialogContentBox";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogTitle } from "@/components/ui/dialog";
+import { ApiError, api } from "@/lib/http/client";
+import Chip from "@/pages/console/Chip";
+import Notice from "@/pages/console/Notice";
+import { SAVE_FAILED_MESSAGE } from "@/pages/console/passwordRule";
+import TextField from "@/pages/console/TextField";
+import { useToast } from "@/pages/console/Toast";
+import { GROUPS_KEY, useGroups } from "@/pages/console/useGroups";
 
 // 서버가 problem 으로 답한 실패는 그 문구를, 응답이 없거나 problem 이 아니면 저장 실패 문구를 보인다.
 const failureMessage = (error: unknown) =>

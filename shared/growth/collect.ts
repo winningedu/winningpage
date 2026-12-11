@@ -7,12 +7,12 @@ import {
   semesterKeySchema,
   trackSchema,
   uuidText,
-} from "./contract.js";
+} from "#shared/growth/contract.js";
 import {
   firstYearSufficiencySchema,
   groupCountsSchema,
   sourceCountsSchema,
-} from "./survey.js";
+} from "#shared/growth/survey.js";
 
 export type CollectBodyInput = z.input<typeof collectBody>;
 

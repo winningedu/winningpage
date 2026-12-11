@@ -6,10 +6,10 @@ import {
   requireInquiryAvailableMiddleware,
   requireSelfevalAvailableMiddleware,
 } from "@/lib/routeMiddleware";
-import growthAppRoutes from "./growthAppRoutes";
-import inquiryAppRoutes from "./inquiryAppRoutes";
-import selfevalAppRoutes from "./selfevalAppRoutes";
-import serviceLandingRoutes from "./serviceLandingRoutes";
+import growthAppRoutes from "@/routes/growthAppRoutes";
+import inquiryAppRoutes from "@/routes/inquiryAppRoutes";
+import selfevalAppRoutes from "@/routes/selfevalAppRoutes";
+import serviceLandingRoutes from "@/routes/serviceLandingRoutes";
 
 const landing = (path: string) =>
   serviceLandingRoutes.find((r) => r.path === path);

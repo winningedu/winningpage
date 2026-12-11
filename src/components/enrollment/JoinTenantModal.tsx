@@ -1,4 +1,13 @@
 import { useEffect, useId, useState } from "react";
+import {
+  CLASS_NAME_INVALID_MESSAGE,
+  normalizeClassName,
+} from "#core/console/className.js";
+import {
+  enrollmentErrorMessage,
+  useJoinTenant,
+  useLookupJoinTenant,
+} from "@/components/enrollment/useEnrollmentMutations";
 import MyPageModalShell from "@/components/mypage/MyPageModalShell";
 import ModalFooter from "@/components/mypage/modal/ModalFooter";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -9,15 +18,6 @@ import {
   ENROLLMENT_GRADES,
   isValidClassNumber,
 } from "@/pages/signup/school/rules";
-import {
-  CLASS_NAME_INVALID_MESSAGE,
-  normalizeClassName,
-} from "../../../api/_lib/console/className";
-import {
-  enrollmentErrorMessage,
-  useJoinTenant,
-  useLookupJoinTenant,
-} from "./useEnrollmentMutations";
 
 // 기타 소속 학생이 소속코드로 기관을 옮기는 모달(결정 96, 98, 99).
 // 서비스 막힘 화면과 마이페이지가 같이 연다. 끝나면 onJoined 에 새 기관 이름을 넘기고 닫는다.

@@ -1,4 +1,4 @@
-import type { PremiumBookPage } from "./types";
+import type { PremiumBookPage } from "@/components/premiumBook/types";
 
 // 어드민 미리보기가 이 경로에서 가져다 쓴다.
 export type { PremiumBookPage };

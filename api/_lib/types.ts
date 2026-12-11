@@ -1,9 +1,12 @@
 // HTTP 를 넘지 않고 api 도메인 둘 이상이 쓰는 서버 타입. 한 도메인만 쓰는 타입은 그 도메인에, HTTP 를 넘는 타입은 shared/ 의 zod 스키마에 둔다.
 import type { SupabaseClient, User } from "@supabase/supabase-js";
-import type { Database, Tables } from "../../src/types/database.types.js";
-import type { ModelCallRow, RetrievalRow } from "./ai/telemetry/trace.js";
-import type { PlanItemRow } from "./growth/plan/types.js";
-import type { BaseVariables } from "./hono/factory.js";
+import type {
+  ModelCallRow,
+  RetrievalRow,
+} from "#api/_lib/ai/telemetry/trace.js";
+import type { PlanItemRow } from "#api/_lib/growth/plan/types.js";
+import type { BaseVariables } from "#api/_lib/hono/factory.js";
+import type { Database, Tables } from "#core/db/database.types.js";
 
 /** 로그인한 사용자 라우트(user() 미들웨어 뒤). 인증을 통과한 핸들러만 읽으므로 user, token 은 undefined 가 아니다. */
 export interface UserEnv {
@@ -139,4 +142,17 @@ export interface AiTrace {
     db: SupabaseClient<Database>,
     opts?: { timeoutMs?: number },
   ): Promise<{ ok: boolean; calls: number; searches: number }>;
+}
+
+/** 권한 변경 라우트가 감사 행에 더하는 값. 라우트가 허용 필드만 골라 넣는다. */
+export interface AuditDetail {
+  /** 서버가 정한 대상 id. 있으면 경로 값보다 먼저 쓴다. */
+  targetId?: string;
+  reason?: string;
+  /** 쓰기 전에 읽은 값. 응답 상태와 상관없이 싣는다. */
+  before?: Record<string, unknown>;
+  /** 저장한 값. 2xx 응답에만 싣는다. */
+  after?: Record<string, unknown>;
+  /** 대상의 그때 이름(권한 묶음은 묶음 이름, 관리자는 이메일과 이름). */
+  target?: string | { email: string | null; name: string | null };
 }

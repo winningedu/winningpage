@@ -1,6 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { CHECKOUT_CODE } from "#shared/checkout/codes.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
+import { REQUEST_ENROLLMENT_CODE } from "#shared/payment/request-enrollment.js";
 import successCheck from "@/assets/checkout/success-check-60.svg";
 import ConfirmModal from "@/components/checkout/ConfirmModal";
 import { cartTotals, PRICE_LABELS } from "@/components/pricing/price";
@@ -16,16 +19,13 @@ import {
   useMatchedTenantIds,
   useProducts,
 } from "@/lib/products";
-import { CHECKOUT_CODE } from "../../../shared/checkout/codes.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
-import { REQUEST_ENROLLMENT_CODE } from "../../../shared/payment/request-enrollment.js";
-import AddonSection from "./AddonSection";
+import AddonSection from "@/pages/checkout/AddonSection";
 import {
   purchasedProductsQuery,
   selfPurchaseQuery,
   useRequestEnrollment,
-} from "./api";
-import { TIME_ZONE_REQUIRED_TEXT } from "./CheckoutShared";
+} from "@/pages/checkout/api";
+import { TIME_ZONE_REQUIRED_TEXT } from "@/pages/checkout/CheckoutShared";
 
 // 부산캠퍼스 특가(2026-09-01, supabase/migrations/20260901050445) 학생당 1회
 // 구매 제한 — 서버는 WC066 으로 이미 막지만(fn_request_enrollment), UX상

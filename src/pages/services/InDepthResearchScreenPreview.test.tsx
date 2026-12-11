@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import InDepthResearchScreenPreview from "./InDepthResearchScreenPreview";
+import InDepthResearchScreenPreview from "@/pages/services/InDepthResearchScreenPreview";
 
 const siteState = vi.hoisted(() => ({
   homeUrl: "https://www.winningedu.com",

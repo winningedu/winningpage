@@ -11,15 +11,15 @@
 // 이 화면은 로그인한 학생만 열어서 인증을 요구한다.
 
 import type { z } from "zod";
+import { searchSurveyNames } from "#api/_lib/growth/surveySearch.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   surveySearchQuery,
   type surveySearchResponse,
-} from "../../../shared/growth/survey-search.js";
-import { searchSurveyNames } from "../../_lib/growth/surveySearch.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#shared/growth/survey-search.js";
 
 const guard = user({
   unhandledMessage: "검색하지 못했어요. 잠시 뒤 다시 시도해 주세요.",

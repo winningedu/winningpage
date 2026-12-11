@@ -6,6 +6,14 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
+import {
+  type AdmissionItem,
+  admissionResponseSchema,
+} from "#shared/console/admission-coaching.js";
+import {
+  type CounselStatus,
+  counselStatusResponseSchema,
+} from "#shared/console/counsel-status.js";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -17,32 +25,24 @@ import {
 } from "@/components/ui/table";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { api } from "@/lib/http/client";
-import {
-  type AdmissionItem,
-  admissionResponseSchema,
-} from "../../../../shared/console/admission-coaching.js";
-import {
-  type CounselStatus,
-  counselStatusResponseSchema,
-} from "../../../../shared/console/counsel-status.js";
-import Chip from "../Chip";
-import { isAcademyOrg } from "../classLabel";
-import { dateOf } from "../date";
-import EmptyMessage from "../EmptyMessage";
-import LoadMore from "../LoadMore";
-import { CONSOLE_BASE } from "../menu";
-import NameCell from "../NameCell";
-import Notice from "../Notice";
-import PageHeader from "../PageHeader";
-import Pagination from "../Pagination";
-import { useToast } from "../Toast";
-import { URGENCY } from "../urgency";
-import { useClasses } from "../useClasses";
-import { useConsoleMe } from "../useConsoleMe";
-import { usePagedList } from "../usePagedList";
-import { filterKey, usePageParam } from "../usePageParam";
-import AdmissionFilters from "./AdmissionFilters";
-import StatusToggle from "./StatusToggle";
+import AdmissionFilters from "@/pages/console/admission-coaching/AdmissionFilters";
+import StatusToggle from "@/pages/console/admission-coaching/StatusToggle";
+import Chip from "@/pages/console/Chip";
+import { isAcademyOrg } from "@/pages/console/classLabel";
+import { dateOf } from "@/pages/console/date";
+import EmptyMessage from "@/pages/console/EmptyMessage";
+import LoadMore from "@/pages/console/LoadMore";
+import { CONSOLE_BASE } from "@/pages/console/menu";
+import NameCell from "@/pages/console/NameCell";
+import Notice from "@/pages/console/Notice";
+import PageHeader from "@/pages/console/PageHeader";
+import Pagination from "@/pages/console/Pagination";
+import { useToast } from "@/pages/console/Toast";
+import { URGENCY } from "@/pages/console/urgency";
+import { useClasses } from "@/pages/console/useClasses";
+import { useConsoleMe } from "@/pages/console/useConsoleMe";
+import { usePagedList } from "@/pages/console/usePagedList";
+import { filterKey, usePageParam } from "@/pages/console/usePageParam";
 
 const PAGE_SIZE = 50;
 const ADMISSION_GRADES = ["중3", "고3"];

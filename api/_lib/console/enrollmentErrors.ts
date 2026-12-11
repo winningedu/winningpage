@@ -3,10 +3,10 @@
 // b2b_school_year_rollover 가 정한다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ProblemError } from "../hono/problem.js";
-import { QA_ACCOUNT_MESSAGE } from "../qaAccount.js";
-import { consoleMaskName } from "./maskName.js";
-import type { ConsoleActor } from "./types.js";
+import { consoleMaskName } from "#api/_lib/console/maskName.js";
+import type { ConsoleActor } from "#api/_lib/console/types.js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
+import { QA_ACCOUNT_MESSAGE } from "#api/_lib/qaAccount.js";
 
 export interface OccupantSlot {
   grade: string | null;

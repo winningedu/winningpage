@@ -3,6 +3,7 @@
 // 응답(problem, 계약은 shared/account/delete-account.ts)
 //   200 { mode }                    deleted 또는 anonymized
 //   401 not_authenticated           토큰 없음(로그인이 필요합니다) 또는 무효(로그인이 만료되었습니다)
+//   409 admin_account               admin_members 상태가 active 나 invited 인 관리자(정지 뒤에 탈퇴한다)
 //   500 unknown                     fn_delete_account, 학적 정리, auth 처리 실패
 //
 // 마이페이지 "회원탈퇴"(WithdrawModal 2단계 재확인 이후) 최종 처리(QA #2).
@@ -37,21 +38,21 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
-import {
-  DELETE_ACCOUNT_CODE,
-  type deleteAccountResponse,
-} from "../../../shared/account/delete-account.js";
-import { auditKakaoLink } from "../../_lib/auth/kakao/audit.js";
-import { unlinkKakaoUserBestEffort } from "../../_lib/auth/kakao/client.js";
+import { auditKakaoLink } from "#api/_lib/auth/kakao/audit.js";
+import { unlinkKakaoUserBestEffort } from "#api/_lib/auth/kakao/client.js";
 import {
   deleteLinkByUser,
   findKakaoIdByUser,
-} from "../../_lib/auth/kakao/links.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { nodeHeaders } from "../../_lib/hono/request.js";
-import { getBearerToken } from "../../_lib/serviceAccess.js";
+} from "#api/_lib/auth/kakao/links.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import { getBearerToken } from "#api/_lib/serviceAccess.js";
+import {
+  DELETE_ACCOUNT_CODE,
+  type deleteAccountResponse,
+} from "#shared/account/delete-account.js";
 
 // auth 계정을 남기고 로그인만 막을 때 쓰는 사실상 영구 차단 기간(약 100년).
 // supabase-js 의 ban_duration 은 "none"(해제) 또는 "<n>h" 형태의 문자열만
@@ -122,6 +123,28 @@ export const deleteAccount = publicFactory
         401,
         "로그인이 만료되었습니다. 다시 로그인해 주세요.",
         DELETE_ACCOUNT_CODE.NOT_AUTHENTICATED,
+      );
+    }
+
+    // 탈퇴하면 admin_members 가 기록 없이 지워지거나 로그인이 막힌다. 정지는 직원 화면에서 기록이 남는다.
+    const { data: adminMember, error: adminError } = await supabaseAdmin
+      .from("admin_members")
+      .select("status")
+      .eq("profile_id", userId)
+      .maybeSingle();
+    if (adminError) {
+      console.error("[delete-account] admin_members 조회 실패:", adminError);
+      throw new ProblemError(
+        500,
+        "탈퇴 처리 중 오류가 발생했습니다.",
+        DELETE_ACCOUNT_CODE.UNKNOWN,
+      );
+    }
+    if (adminMember?.status === "active" || adminMember?.status === "invited") {
+      throw new ProblemError(
+        409,
+        "관리자 계정은 탈퇴 전에 최고 관리자에게 정지를 요청해 주세요.",
+        DELETE_ACCOUNT_CODE.ADMIN_ACCOUNT,
       );
     }
 

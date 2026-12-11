@@ -3,7 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, test, vi } from "vitest";
 
-vi.mock("./supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "",
 }));
 
@@ -11,7 +11,7 @@ import {
   checkSendLimits,
   getClientIp,
   KAKAO_PROOF_CODE_HASH,
-} from "./phoneCode.js";
+} from "#api/_lib/phoneCode.js";
 
 type Kind = "latest" | "phoneHour" | "phoneDay" | "ipHour" | "ipDay" | "global";
 

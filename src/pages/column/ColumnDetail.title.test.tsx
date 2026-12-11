@@ -33,7 +33,7 @@ vi.mock("@/components/column/ColumnBody", () => ({
 }));
 
 import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
-import ColumnDetail from "./ColumnDetail";
+import ColumnDetail from "@/pages/column/ColumnDetail";
 
 function renderDetail() {
   render(

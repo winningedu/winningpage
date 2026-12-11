@@ -6,30 +6,30 @@
 // GET /:id: 세션 상세 { session, studentName, email, terminal, progress, activities, reports }. 없으면 404 SESSION_NOT_FOUND.
 // 판단과 변환은 api/_lib/selfeval/ops/list.ts.
 
-import {
-  SELFEVAL_SESSION_ERROR,
-  type SelfevalSessionDetail,
-  type SelfevalSessionsPage,
-  sessionIdParams,
-  sessionListQuery,
-} from "../../../shared/selfeval-session/contract.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import type {
   DetailActivityRow,
   DetailReportRow,
   SessionListRow,
-} from "../../_lib/selfeval/ops/list.js";
+} from "#api/_lib/selfeval/ops/list.js";
 import {
   buildSearchFilter,
   escapeIlike,
   parseSessionsQuery,
   toSessionDetail,
   toSessionListItem,
-} from "../../_lib/selfeval/ops/list.js";
-import { loadProfiles } from "../../_lib/selfeval/ops/profiles.js";
+} from "#api/_lib/selfeval/ops/list.js";
+import { loadProfiles } from "#api/_lib/selfeval/ops/profiles.js";
+import {
+  SELFEVAL_SESSION_ERROR,
+  type SelfevalSessionDetail,
+  type SelfevalSessionsPage,
+  sessionIdParams,
+  sessionListQuery,
+} from "#shared/selfeval-session/contract.js";
 
 const LIST_COLUMNS =
   "id, profile_id, status, current_step, academic_year, semester, area, subject, activity_name, regenerate_count, ledger_id, ledger_reversed_at, step_state, last_activity_at, completed_at";

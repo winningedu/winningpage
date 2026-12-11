@@ -7,8 +7,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { DedupeMatches, RowCheckbox } from "./DedupeResult";
-import type { DedupeMap, KnowledgeParseResult } from "./types";
+import {
+  DedupeMatches,
+  RowCheckbox,
+} from "@/pages/admin/knowledge/bulk/DedupeResult";
+import type {
+  DedupeMap,
+  KnowledgeParseResult,
+} from "@/pages/admin/knowledge/bulk/types";
 
 interface PreviewTableProps {
   parse: KnowledgeParseResult;

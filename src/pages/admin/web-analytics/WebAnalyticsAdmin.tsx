@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
+import { addDaysYmd, ymdIn } from "#core/time/day.js";
+import { browserTimeZone } from "#core/time/zone.js";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
@@ -13,8 +15,6 @@ import {
 } from "@/components/ui/table";
 import type { AnalyticsEventMap, AnalyticsEventName } from "@/lib/analytics";
 import { ApiError } from "@/lib/http/client";
-import { addDaysYmd, ymdIn } from "@/lib/time/day";
-import { browserTimeZone } from "@/lib/time/zone";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { ActionButton, Field } from "@/pages/admin/shared/formFields";
 import { AdminCardsSkeleton } from "@/pages/admin/shared/skeletons/AdminCardsSkeleton";
@@ -23,7 +23,7 @@ import {
   type WebAnalyticsRange,
   type WebAnalyticsReport,
   webAnalyticsQueryOptions,
-} from "./api";
+} from "@/pages/admin/web-analytics/api";
 
 // 이벤트 이름과 속성 키는 shared/web-analytics/events.ts 의 목록이 정본이고, 속성 값 타입은 수집 쪽 src/lib/analytics.ts 가 정한다(서버 report.test.ts 가 맞춰 잠근다).
 type EventProperties = {

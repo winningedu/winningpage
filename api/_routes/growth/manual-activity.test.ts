@@ -3,12 +3,6 @@
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
-  MANUAL_ACTIVITY_ERROR,
-  MANUAL_ACTIVITY_LIMIT_MESSAGE,
-  manualActivityDeleteResponse,
-  manualActivityResponse,
-} from "../../../shared/growth/manual-activity.js";
-import {
   argsOf,
   callRoute,
   callsOf,
@@ -16,17 +10,23 @@ import {
   firstQuery,
   problemCode,
   type Respond,
-} from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/adminRoute.testkit.js";
+import {
+  MANUAL_ACTIVITY_ERROR,
+  MANUAL_ACTIVITY_LIMIT_MESSAGE,
+  manualActivityDeleteResponse,
+  manualActivityResponse,
+} from "#shared/growth/manual-activity.js";
 
 const kit = vi.hoisted(() => ({ supabase: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.supabase,
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/growth/manual-activity" };
 const ME = "11111111-1111-4111-8111-111111111111";

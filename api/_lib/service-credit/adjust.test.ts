@@ -5,7 +5,7 @@ import {
   checkDeduction,
   isAdjustableProfile,
   validateAdjustBody,
-} from "./adjust.js";
+} from "#api/_lib/service-credit/adjust.js";
 
 const PID = "123e4567-e89b-42d3-a456-426614174000";
 const base = {

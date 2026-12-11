@@ -1,9 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  MANUAL_ACTIVITY_ERROR,
-  MANUAL_ACTIVITY_LIMIT_MESSAGE,
-} from "../../../shared/growth/manual-activity.js";
-import { ProblemError } from "../hono/problem.js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
 import {
   type ActivityRecordRow,
   consumeCredit,
@@ -12,7 +8,11 @@ import {
   recordLinkToRow,
   reverseCredit,
   toActivityLike,
-} from "./db.js";
+} from "#api/_lib/selfeval/db.js";
+import {
+  MANUAL_ACTIVITY_ERROR,
+  MANUAL_ACTIVITY_LIMIT_MESSAGE,
+} from "#shared/growth/manual-activity.js";
 
 function rpcDb(result: unknown) {
   const rpc = vi.fn(async () => ({ data: result, error: null }));

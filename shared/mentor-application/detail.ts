@@ -3,8 +3,8 @@
 // 목록(루트 경로)과 행 모양(mentorApplicationSchema)은 shared/mentor-application/contract.ts 가 맡는다.
 
 import { z } from "zod";
-import { uuidId } from "../http/params.js";
-import { MENTOR_APPLICATION_STATUS_OPTIONS } from "./status.js";
+import { uuidId } from "#shared/http/params.js";
+import { MENTOR_APPLICATION_STATUS_OPTIONS } from "#shared/mentor-application/status.js";
 
 export type ApplicationStatusInput = z.input<typeof applicationStatusBody>;
 

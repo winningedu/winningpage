@@ -1,12 +1,12 @@
 // 학급 목록(필터와 W13b 선택지). year 가 없으면 서버가 기관의 현재 학년도를 쓴다.
 
 import { useQuery } from "@tanstack/react-query";
-import { api } from "@/lib/http/client";
 import {
   type ClassOption,
   classesResponseSchema,
-} from "../../../shared/console/classes.js";
-import { MIXED_GRADE } from "./classLabel";
+} from "#shared/console/classes.js";
+import { api } from "@/lib/http/client";
+import { MIXED_GRADE } from "@/pages/console/classLabel";
 
 export type { ClassOption };
 

@@ -1,31 +1,31 @@
 // GET /api/goal/admin/cuts/jungsi-missing 계약 검증.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { jungsiMissingResponse } from "../../../../shared/goal/admin-cuts.js";
-import { seedAdmin } from "../../../_lib/admin-sections/sectionTestKit.js";
+import { seedAdmin } from "#api/_lib/admin-sections/sectionTestKit.js";
 import {
   createKitState,
   type KitState,
-} from "../../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
 import {
   type CutsDb,
   createCutsAdmin,
   createCutsDb,
-} from "../../../_lib/goal/cutsTestKit.js";
-import { callHandler } from "../../../_lib/tenantRoute.testkit.js";
+} from "#api/_lib/goal/cutsTestKit.js";
+import { callHandler } from "#api/_lib/tenantRoute.testkit.js";
+import { jungsiMissingResponse } from "#shared/goal/admin-cuts.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
   db: null as unknown as CutsDb,
 }));
 
-vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createCutsAdmin(kit.state, kit.db),
 }));
 
-import { app } from "../../app.js";
+import { app } from "#api/_routes/app.js";
 
 const handler = { app, path: "/api/goal/admin/cuts/jungsi-missing" };
 

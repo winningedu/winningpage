@@ -8,26 +8,23 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import type { z } from "zod";
-import { childrenResponse } from "../../../shared/mypage/children.js";
+import { childrenResponse } from "#shared/mypage/children.js";
 import {
   linkCodeResponse,
   reissueLinkCodeResponse,
-} from "../../../shared/mypage/link-code.js";
+} from "#shared/mypage/link-code.js";
 import {
   requestParentLinkResponse,
   revokeParentLinkResponse,
-} from "../../../shared/mypage/parent-link.js";
+} from "#shared/mypage/parent-link.js";
 import {
   myProfileResponse,
   type updateProfileBody,
   updateProfileResponse,
-} from "../../../shared/mypage/profile.js";
-import { studentParentResponse } from "../../../shared/mypage/student-parent.js";
-import {
-  myTenantResponse,
-  setTenantResponse,
-} from "../../../shared/mypage/tenant.js";
-import { api } from "../http/client";
+} from "#shared/mypage/profile.js";
+import { studentParentResponse } from "#shared/mypage/student-parent.js";
+import { myTenantResponse, setTenantResponse } from "#shared/mypage/tenant.js";
+import { api } from "@/lib/http/client";
 
 const KEYS = {
   profile: ["mypage", "profile"],

@@ -1,8 +1,11 @@
 // Text blocks for report v3 pages 7 to 16 (title, paragraph, bullets, note). The sheet frame is parts/ReportSheet.
 import { Children, type ReactNode } from "react";
+import CopyText from "@/components/renewal/report/v3/parts/CopyText";
+import {
+  pageTitle,
+  twoDigitPage,
+} from "@/components/renewal/report/v3/parts/labels";
 import { withDedupedKeys } from "@/lib/reactKeys";
-import CopyText from "./parts/CopyText";
-import { pageTitle, twoDigitPage } from "./parts/labels";
 
 /** Plain strings in the children are payload copy and may carry <br> markers. */
 const withLineBreaks = (children: ReactNode) =>

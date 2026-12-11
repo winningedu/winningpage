@@ -1,9 +1,9 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import type { ReportPayload } from "@/lib/selfeval/reportTypes";
-import SelfevalReportDocument from "./SelfevalReportDocument";
-import { SAMPLE_PAYLOAD } from "./testFixtures";
+import type { ReportPayload } from "#core/selfeval/reportTypes.js";
+import SelfevalReportDocument from "@/components/selfeval/report/SelfevalReportDocument";
+import { SAMPLE_PAYLOAD } from "@/components/selfeval/report/testFixtures";
 
 function renderDoc(payload: ReportPayload = SAMPLE_PAYLOAD) {
   const onRebuild = vi.fn();

@@ -11,33 +11,30 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
+import { auditKakaoLink } from "#api/_lib/auth/kakao/audit.js";
+import {
+  clearKakaoCookie,
+  readKakaoCookie,
+} from "#api/_lib/auth/kakao/cookie.js";
+import { insertLink, isKakaoExcluded } from "#api/_lib/auth/kakao/links.js";
+import { notifyKakaoLink } from "#api/_lib/auth/kakao/notify.js";
+import { attemptLogin, createLoginAuthClient } from "#api/_lib/auth/login.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { getClientIp } from "#api/_lib/phoneCode.js";
 import {
   KAKAO_ERROR,
   KAKAO_PENDING_MODE,
   kakaoLinkLoginBody,
   type kakaoLinkLoginResponseSchema,
-} from "../../../../shared/auth/kakao.js";
+} from "#shared/auth/kakao.js";
 import {
   LOGIN_CLIENT_IP_MISSING_MESSAGE,
   LOGIN_ERROR,
-} from "../../../../shared/auth/login.js";
-import { auditKakaoLink } from "../../../_lib/auth/kakao/audit.js";
-import {
-  clearKakaoCookie,
-  readKakaoCookie,
-} from "../../../_lib/auth/kakao/cookie.js";
-import { insertLink, isKakaoExcluded } from "../../../_lib/auth/kakao/links.js";
-import { notifyKakaoLink } from "../../../_lib/auth/kakao/notify.js";
-import {
-  attemptLogin,
-  createLoginAuthClient,
-} from "../../../_lib/auth/login.js";
-import { publicFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
-import { publicRoute } from "../../../_lib/hono/public.js";
-import { nodeHeaders } from "../../../_lib/hono/request.js";
-import { validate } from "../../../_lib/hono/validate.js";
-import { getClientIp } from "../../../_lib/phoneCode.js";
+} from "#shared/auth/login.js";
 
 const guard = publicRoute({
   unhandledMessage: "잠시 후 다시 시도해 주세요.",

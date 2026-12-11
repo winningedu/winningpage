@@ -9,7 +9,7 @@ const { getSessionMock, fetchMock } = vi.hoisted(() => ({
   fetchMock: vi.fn(),
 }));
 
-vi.mock("../supabase", () => ({
+vi.mock("@/lib/supabase", () => ({
   supabase: {
     auth: {
       getSession: () => getSessionMock(),
@@ -17,8 +17,8 @@ vi.mock("../supabase", () => ({
   },
 }));
 
-import { collectBody } from "../../../shared/growth/collect";
-import { collectUploadUrl } from "./api";
+import { collectBody } from "#shared/growth/collect.js";
+import { collectUploadUrl } from "@/lib/growth/api";
 
 const upload = {
   fileName: "a.pdf",

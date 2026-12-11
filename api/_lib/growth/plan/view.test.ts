@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { PlanItemRow, PlanReportRow } from "./types.js";
+import type {
+  PlanItemRow,
+  PlanReportRow,
+} from "#api/_lib/growth/plan/types.js";
 import {
   avoidRepeats,
   buildPlanBody,
@@ -13,7 +16,7 @@ import {
   subthemeFor,
   todayIn,
   toItemView,
-} from "./view.js";
+} from "#api/_lib/growth/plan/view.js";
 
 const TODAY = "2026-10-06";
 

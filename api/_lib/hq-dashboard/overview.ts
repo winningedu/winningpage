@@ -3,10 +3,10 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
-import type { hqTenantRowSchema } from "../../../shared/hq-dashboard/contract.js";
-import type { Database } from "../../../src/types/database.types.js";
-import { loadGoalStatus } from "../console/goalStatus.js";
-import { fetchAllRows } from "../console/paging.js";
+import { loadGoalStatus } from "#api/_lib/console/goalStatus.js";
+import { fetchAllRows } from "#api/_lib/console/paging.js";
+import type { Database } from "#core/db/database.types.js";
+import type { hqTenantRowSchema } from "#shared/hq-dashboard/contract.js";
 
 export type ContractStatus =
   | "trial"

@@ -5,7 +5,7 @@ import {
   buildDedupeItems,
   chunk,
   defaultSelection,
-} from "./plan";
+} from "@/pages/admin/knowledge/bulk/plan";
 
 const row = (rowNo: number, id: string | null = null) => ({
   rowNo,

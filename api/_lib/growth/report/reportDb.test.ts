@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import type { Db } from "../../types.js";
 import {
   ADMISSION_PAGE_SIZE,
   consumeCredit,
   loadAdmissionRows,
   reverseCredit,
-} from "./reportDb.js";
+} from "#api/_lib/growth/report/reportDb.js";
+import type { Db } from "#api/_lib/types.js";
 
 type Call = { method: string; args: unknown[] };
 

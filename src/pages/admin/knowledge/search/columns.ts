@@ -1,7 +1,7 @@
 // 검색 테스트 결과 표의 열 구성. 모드마다 열이 다르다. 헤더, 칸, 빈 결과와 threshold
 // 경계선 줄의 colSpan 이 모두 이 배열에서 나온다.
 
-import type { SearchPreviewMode } from "../../../../../api/_lib/knowledge/preview.js";
+import type { SearchPreviewMode } from "#shared/knowledge/contract.js";
 
 export type SearchColumnKey =
   | "rank"

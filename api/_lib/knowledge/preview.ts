@@ -3,13 +3,6 @@
 // 학생 요청 경로(knowledge.ts)의 함수를 그대로 가져다 쓴다.
 
 import {
-  SEARCH_PREVIEW_DEFAULT_LIMIT,
-  SEARCH_PREVIEW_MAX_LIMIT,
-  type SearchPreviewItem,
-  type SearchPreviewMode,
-} from "../../../shared/knowledge/contract.js";
-import type { SearchPreviewBody } from "../../../shared/knowledge/request.js";
-import {
   buildKnowledgeKeywordQueryFor,
   getBaseGradeForRpc,
   type KnowledgeRow,
@@ -21,8 +14,15 @@ import {
   resolveFilterSubject,
   TOPIC_MAX_CHARS,
   TOPIC_MAX_ITEMS,
-} from "../performance/knowledge.js";
-import type { BulkKnowledgeType } from "./dedupe.js";
+} from "#api/_lib/performance/knowledge.js";
+import type { BulkKnowledgeType } from "#core/knowledge/dedupe.js";
+import {
+  SEARCH_PREVIEW_DEFAULT_LIMIT,
+  SEARCH_PREVIEW_MAX_LIMIT,
+  type SearchPreviewItem,
+  type SearchPreviewMode,
+} from "#shared/knowledge/contract.js";
+import type { SearchPreviewBody } from "#shared/knowledge/request.js";
 
 // 행 수 한도, 검색 방식, 응답 행의 모양은 shared/knowledge/contract.ts 가 정하고 여기서 다시 내보낸다.
 export {

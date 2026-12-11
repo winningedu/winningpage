@@ -1,6 +1,6 @@
 // 평가 리포트 라우트의 검증, 이용권, 소유자 격리, 사전 검사 오류 응답 테스트(Hono 라우트를 루트 앱으로 부른다).
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 
 const SID = "123e4567-e89b-12d3-a456-426614174000";
 
@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   runGeneration: vi.fn(),
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
@@ -22,28 +22,28 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
     },
   }),
 }));
-vi.mock("../../_lib/ai/gemini.js", () => ({
+vi.mock("#api/_lib/ai/gemini.js", () => ({
   callStructured: vi.fn(),
   PERFORMANCE_MODEL: "model",
 }));
-vi.mock("../../_lib/inquiry/compose.js", async (importActual) => ({
-  ...(await importActual<typeof import("../../_lib/inquiry/compose.js")>()),
+vi.mock("#api/_lib/inquiry/compose.js", async (importActual) => ({
+  ...(await importActual<typeof import("#api/_lib/inquiry/compose.js")>()),
   readInquiryAccess: mocks.readInquiryAccess,
   loadSessionParts: vi.fn(),
 }));
-vi.mock("../../_lib/inquiry/db.js", async (importActual) => ({
-  ...(await importActual<typeof import("../../_lib/inquiry/db.js")>()),
+vi.mock("#api/_lib/inquiry/db.js", async (importActual) => ({
+  ...(await importActual<typeof import("#api/_lib/inquiry/db.js")>()),
   loadDesignReport: mocks.loadDesignReport,
   loadDraftSubmission: mocks.loadDraftSubmission,
   loadSession: mocks.loadSession,
   loadTopic: mocks.loadTopic,
 }));
-vi.mock("../../_lib/inquiry/generate.js", async (importActual) => ({
-  ...(await importActual<typeof import("../../_lib/inquiry/generate.js")>()),
+vi.mock("#api/_lib/inquiry/generate.js", async (importActual) => ({
+  ...(await importActual<typeof import("#api/_lib/inquiry/generate.js")>()),
   runGeneration: mocks.runGeneration,
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/inquiry/evaluate-report" };
 

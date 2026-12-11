@@ -6,27 +6,27 @@
 // 이름은 담임만 실명이고 그 밖에는 서버에서 가린다. 자료가 없는 지표는 판정에서 빠진다(결정 4).
 
 import type { z } from "zod";
-import {
-  coachingQuerySchema,
-  type coachingResponseSchema,
-} from "../../../shared/console/coaching.js";
-import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
-import { summaryLine, urgencyOfAreas } from "../../_lib/console/coaching.js";
-import { buildCoaching } from "../../_lib/console/coachingBuild.js";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
+import { summaryLine, urgencyOfAreas } from "#api/_lib/console/coaching.js";
+import { buildCoaching } from "#api/_lib/console/coachingBuild.js";
 import {
   loadClassIndex,
   loadHomeroomName,
   loadProfileNames,
-} from "../../_lib/console/directory.js";
-import { displayNameFor } from "../../_lib/console/maskName.js";
-import { loadServiceUsage } from "../../_lib/console/serviceUsage.js";
-import { requireScopedEnrollment } from "../../_lib/console/studentScope.js";
-import type { ServiceKey } from "../../_lib/console/types.js";
-import { consoleAuth } from "../../_lib/hono/console.js";
-import { consoleFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { TimeZoneRequiredError } from "../../_lib/timeZone.js";
+} from "#api/_lib/console/directory.js";
+import { displayNameFor } from "#api/_lib/console/maskName.js";
+import { loadServiceUsage } from "#api/_lib/console/serviceUsage.js";
+import { requireScopedEnrollment } from "#api/_lib/console/studentScope.js";
+import type { ServiceKey } from "#api/_lib/console/types.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
+import {
+  coachingQuerySchema,
+  type coachingResponseSchema,
+} from "#shared/console/coaching.js";
 
 const guard = consoleAuth({
   unhandledMessage: "개인종합코칭을 불러오지 못했습니다.",

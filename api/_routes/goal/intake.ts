@@ -14,7 +14,7 @@
 //  2. 원본은 확률·주간목표를 **브라우저**가 계산해 보내고 서버가 그대로 저장했다
 //     (IntakeForm.tsx:1172-1284 → student.mjs:2405-2533). 여기서는 클라이언트가
 //     확률에 영향을 주는 값을 하나도 보내지 않는다 — 전부 이 파일이 서버에서
-//     src/lib/goal/calc/ 를 호출해 만든다.
+//     core/goal/calc/ 를 호출해 만든다.
 //  3. CORS 헤더를 붙이지 않는다. Authorization 은 CORS-safelisted 헤더가 아니라
 //     크로스오리진 요청은 preflight 를 유발하고 OPTIONS 는 405 로 떨어진다 —
 //     이것이 기본 방어선이다(§9-1).
@@ -32,27 +32,8 @@
 // 오버라이드 규칙을 이 파일에 베껴 쓰면 두 벌이 갈린다(buildWeeklySchedule 주석 참고).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { intakeBody } from "../../../shared/goal/intake.js";
-import {
-  fiveScaleToNine,
-  middleAvgToNine,
-} from "../../../src/data/diagnosisGradeScale.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
-import {
-  ACADEMY_COMMUTE_HOURS,
-  buildInitialStudentState,
-  calcJeongsiCompositeFE,
-  calculateWeekSchedule,
-  GRADE_PERCENTILE,
-  getRemainingMogo,
-  getRemainingNaesin,
-  getSchoolCutType,
-} from "../../../src/lib/goal/calc/index.js";
-import type { CutsInput } from "../../../src/lib/goal/calc/pipeline.js";
-import type { DayPattern } from "../../../src/lib/goal/calc/schedule.js";
-import { ymdIn } from "../../../src/lib/time/day.js";
-import { buildGoalDirectionReport } from "../../_lib/goal/directionReport.js";
-import { goalFail } from "../../_lib/goal/problem.js";
+import { buildGoalDirectionReport } from "#api/_lib/goal/directionReport.js";
+import { goalFail } from "#api/_lib/goal/problem.js";
 import {
   appendProbabilityLog,
   buildStudentPayload,
@@ -66,12 +47,31 @@ import {
   PAID_MESSAGE,
   saveGoalDirectionReport,
   upsertStudentRow,
-} from "../../_lib/goal/repo.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
+} from "#api/_lib/goal/repo.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import {
+  fiveScaleToNine,
+  middleAvgToNine,
+} from "#core/diagnosis/gradeScale.js";
+import {
+  ACADEMY_COMMUTE_HOURS,
+  buildInitialStudentState,
+  calcJeongsiCompositeFE,
+  calculateWeekSchedule,
+  GRADE_PERCENTILE,
+  getRemainingMogo,
+  getRemainingNaesin,
+  getSchoolCutType,
+} from "#core/goal/calc/index.js";
+import type { CutsInput } from "#core/goal/calc/pipeline.js";
+import type { DayPattern } from "#core/goal/calc/schedule.js";
+import { ymdIn } from "#core/time/day.js";
+import { intakeBody } from "#shared/goal/intake.js";
 
 type ValidatedIntakeInput = NonNullable<
   ReturnType<typeof validateIntakeBody>["input"]

@@ -1,10 +1,10 @@
 // 멘토 지원서 제출 한도. 번호와 IP 기준으로 직전 제출, 일일, 시간당 횟수를 센다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { MENTOR_APPLY_ERROR } from "../../../shared/apply/mentor-apply.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
-import { ProblemError } from "../hono/problem.js";
-import { PHONE_PURPOSE } from "./verification.js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
+import { PHONE_PURPOSE } from "#api/_lib/mentor-application/verification.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import { MENTOR_APPLY_ERROR } from "#shared/apply/mentor-apply.js";
 
 // 제출 한도. api/_lib/phoneCode.js 의 checkSendLimits 상수 패턴을 그대로 따른다.
 // 발송과 달리 외부 요금이 나가지 않으므로 전역 상한은 두지 않았고, 대신 번호, IP

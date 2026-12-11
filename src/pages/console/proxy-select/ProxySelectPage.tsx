@@ -5,21 +5,23 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import { Button } from "@/components/ui/button";
-import { api } from "@/lib/http/client";
-import { cn } from "@/lib/utils";
 import {
   type ProxyStartRequest,
   proxyStartResponseSchema,
-} from "../../../../shared/console/proxy/start.js";
-import EmptyMessage from "../EmptyMessage";
-import Notice from "../Notice";
-import TextField from "../TextField";
-import { useToast } from "../Toast";
-import type { Reason } from "../types";
-import { CONSOLE_ME_KEY } from "../useConsoleMe";
-import ProxyReasonField, { REASONS } from "./ProxyReasonField";
-import { useProxyTenants } from "./useProxyTenants";
+} from "#shared/console/proxy/start.js";
+import { Button } from "@/components/ui/button";
+import { api } from "@/lib/http/client";
+import { cn } from "@/lib/utils";
+import EmptyMessage from "@/pages/console/EmptyMessage";
+import Notice from "@/pages/console/Notice";
+import ProxyReasonField, {
+  REASONS,
+} from "@/pages/console/proxy-select/ProxyReasonField";
+import { useProxyTenants } from "@/pages/console/proxy-select/useProxyTenants";
+import TextField from "@/pages/console/TextField";
+import { useToast } from "@/pages/console/Toast";
+import type { Reason } from "@/pages/console/types";
+import { CONSOLE_ME_KEY } from "@/pages/console/useConsoleMe";
 
 interface TenantRowProps {
   name: string;

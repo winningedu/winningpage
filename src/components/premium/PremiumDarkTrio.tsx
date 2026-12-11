@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
-import PremiumSectionHeading from "./PremiumSectionHeading";
+import PremiumSectionHeading from "@/components/premium/PremiumSectionHeading";
 import {
   PREMIUM_BEIGE_BG_CLASS,
   PREMIUM_CONTAINER_CLASS,
   PREMIUM_GOLD_TEXT_CLASS,
   PREMIUM_HEADING_GAP_CLASS,
   PREMIUM_SECTION_PADDING_CLASS,
-} from "./premiumTokens";
+} from "@/components/premium/premiumTokens";
 
 // §8 "톡 하나로 시작됩니다" — 3장 검정 카드, 아이콘(svg) + 골드 제목 + 흰 본문.
 interface TrioItem {

@@ -7,18 +7,18 @@ import {
   createAdminFake,
   firstQuery,
   problemCode,
-} from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-import { revenueServicesSchema } from "../../../shared/revenue/services.js";
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
+import { revenueServicesSchema } from "#shared/revenue/services.js";
 
 const handler = { app, path: "/api/admin/revenue/services" };
 

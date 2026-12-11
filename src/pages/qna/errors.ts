@@ -1,8 +1,8 @@
 // 게시판 요청 실패를 화면 문구로 바꾼다(결정 21 오류 안내). 코드는 shared/qna 의 problem code 다.
 
+import { QNA_ERROR } from "#shared/qna/posts.js";
+import { QNA_UPLOAD_ERROR } from "#shared/qna/uploads.js";
 import { ApiError } from "@/lib/http/client";
-import { QNA_ERROR } from "../../../shared/qna/posts.js";
-import { QNA_UPLOAD_ERROR } from "../../../shared/qna/uploads.js";
 
 /** 답변 뒤이거나 상태가 바뀐 글(409 qna_post_locked)과 글 보기의 안내. */
 export const LOCKED_TEXT =

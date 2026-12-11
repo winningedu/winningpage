@@ -10,7 +10,7 @@ const kit = vi.hoisted(() => ({
   clientCreated: vi.fn(),
 }));
 
-vi.mock("../supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => {
@@ -19,11 +19,11 @@ vi.mock("../supabaseAdmin.js", () => ({
   },
 }));
 
-vi.mock("./render.js", () => ({ renderReportPdf: kit.render }));
+vi.mock("#api/_lib/pdf/render.js", () => ({ renderReportPdf: kit.render }));
 
-import { createRootApp } from "../hono/root.js";
-import { RenderQueueTimeoutError } from "./report.js";
-import { reportPdf } from "./route.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { RenderQueueTimeoutError } from "#api/_lib/pdf/report.js";
+import { reportPdf } from "#api/_lib/pdf/route.js";
 
 const app = createRootApp().route("/api/report-pdf", reportPdf);
 

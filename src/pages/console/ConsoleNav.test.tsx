@@ -11,10 +11,10 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
-import type { ConsoleMe } from "../../../shared/console/me.js";
-import ConsoleNav from "./ConsoleNav";
-import { ToastProvider } from "./Toast";
-import { adminMe, homeroomMe, proxyMe } from "./testUtils";
+import type { ConsoleMe } from "#shared/console/me.js";
+import ConsoleNav from "@/pages/console/ConsoleNav";
+import { ToastProvider } from "@/pages/console/Toast";
+import { adminMe, homeroomMe, proxyMe } from "@/pages/console/testUtils";
 
 function renderNav(
   me: ConsoleMe,

@@ -3,13 +3,13 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { scoreDiagnosisV3 } from "@/lib/diagnosis-v3";
+import { scoreDiagnosisV3 } from "#core/diagnosis-v3/index.js";
 import {
   CALC_EXAMPLE_CONTEXT,
   validAnswers,
-} from "@/lib/diagnosis-v3/testFixtures";
-import { SCHEMA_VERSION } from "@/lib/diagnosis-v3/version";
-import StoredDiagnosisReport from "./StoredDiagnosisReport";
+} from "#core/diagnosis-v3/testFixtures.js";
+import { SCHEMA_VERSION } from "#core/diagnosis-v3/version.js";
+import StoredDiagnosisReport from "@/components/renewal/report/StoredDiagnosisReport";
 
 const row = (payload: unknown) => ({
   schema_version: SCHEMA_VERSION,

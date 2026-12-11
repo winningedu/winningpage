@@ -1,7 +1,7 @@
 // GET, POST /api/admin/premium-book/pages 계약 검증: 책자 페이지 목록과 등록.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { createFakeStorage } from "../../_lib/admin-uploads/storageTestKit.js";
+import { createFakeStorage } from "#api/_lib/admin-uploads/storageTestKit.js";
 import {
   argsOf,
   callRoute,
@@ -9,21 +9,18 @@ import {
   firstQuery,
   problemCode,
   type Respond,
-} from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-import {
-  pageListSchema,
-  pageSchema,
-} from "../../../shared/premium-book/contract.js";
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
+import { pageListSchema, pageSchema } from "#shared/premium-book/contract.js";
 
 const handler = { app, path: "/api/admin/premium-book/pages" };
 

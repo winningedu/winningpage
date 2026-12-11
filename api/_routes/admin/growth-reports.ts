@@ -7,27 +7,27 @@
 // GET /:id: 회차 한 건. 목록 항목과 같은 모양이다. 없으면 404 NOT_FOUND.
 // 판단과 변환은 api/_lib/growth/ops/list.ts, 프로필 이름 붙이기는 reportItems.ts.
 
+import { escapeIlike, parseListQuery } from "#api/_lib/growth/ops/list.js";
+import {
+  REPORT_COLUMNS,
+  toReportItems,
+} from "#api/_lib/growth/ops/reportItems.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import {
+  methodNotAllowed,
+  notFound,
+  ProblemError,
+} from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import type { ReportListRow } from "#api/_lib/types.js";
 import {
   GROWTH_REPORT_ERROR,
   type GrowthReport,
   type GrowthReportsPage,
   reportIdParams,
   reportListQuery,
-} from "../../../shared/growth-report/contract.js";
-import { escapeIlike, parseListQuery } from "../../_lib/growth/ops/list.js";
-import {
-  REPORT_COLUMNS,
-  toReportItems,
-} from "../../_lib/growth/ops/reportItems.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import {
-  methodNotAllowed,
-  notFound,
-  ProblemError,
-} from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import type { ReportListRow } from "../../_lib/types.js";
+} from "#shared/growth-report/contract.js";
 
 // 검색어에 맞는 프로필 id 상한. 넘으면 검색어를 좁혀 달라는 뜻이라 초과분은 버린다.
 const MAX_SEARCH_PROFILES = 500;

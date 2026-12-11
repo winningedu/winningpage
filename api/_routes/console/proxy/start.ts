@@ -5,23 +5,23 @@
 // 읽기 전용 사유는 view 권한으로도 연다(결정 116, Q10). fn_console_actor 와 같은 술어다.
 
 import type { z } from "zod";
-import { CONSOLE_ERROR } from "../../../../shared/console/contract.js";
-import {
-  proxyStartRequestSchema,
-  type proxyStartResponseSchema,
-} from "../../../../shared/console/proxy/start.js";
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
-import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import {
   hasProxyEditPermission,
   hasProxyViewPermission,
   PROXY_RESOURCE_KEY,
-} from "../../../_lib/console/proxy.js";
-import { userFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
-import { user } from "../../../_lib/hono/user.js";
-import { validate } from "../../../_lib/hono/validate.js";
-import { assertQaAdminMayWrite } from "../../../_lib/qaAccount.js";
+} from "#api/_lib/console/proxy.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { assertQaAdminMayWrite } from "#api/_lib/qaAccount.js";
+import { CONSOLE_ERROR } from "#shared/console/contract.js";
+import {
+  proxyStartRequestSchema,
+  type proxyStartResponseSchema,
+} from "#shared/console/proxy/start.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const guard = user({
   unhandledMessage: "대행을 시작하지 못했습니다.",

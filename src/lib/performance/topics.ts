@@ -29,15 +29,18 @@ import type { z } from "zod";
 import {
   type RecommendTopicsBodyInput,
   recommendTopicsResponse,
-} from "../../../shared/performance/recommend-topics.js";
-import { api } from "../http/client";
+} from "#shared/performance/recommend-topics.js";
+import { api } from "@/lib/http/client";
+import {
+  AI_CALL_TIMEOUT_MS,
+  performanceRequest,
+} from "@/lib/performance/apiClient";
+import type { PerformanceResult } from "@/lib/performance/types";
 import {
   entitlementDeniedMessage,
   parseTenantReason,
   type TenantBlockReason,
-} from "../tenantBlock";
-import { AI_CALL_TIMEOUT_MS, performanceRequest } from "./apiClient";
-import type { PerformanceResult } from "./types";
+} from "@/lib/tenantBlock";
 
 interface TopicFailureExtra {
   quotaRemaining?: number | null;

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
+import { pendingOrderCountResponse } from "#shared/mypage/pending-order-count.js";
 import { api } from "@/lib/http/client";
-import { pendingOrderCountResponse } from "../../../shared/mypage/pending-order-count.js";
-import type { SessionUser } from "./useMyPageProfile";
+import type { SessionUser } from "@/pages/mypage/useMyPageProfile";
 
 // 결제 대기 주문 건수, 주문 목록 조회는 paid/waiting_deposit 만 읽으므로
 // pending 은 여기서 따로 센다(탭 배지 전용, 목록은 ParentPaymentsTab 이 읽는다).

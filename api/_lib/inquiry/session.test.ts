@@ -12,7 +12,7 @@ import {
   requiredStepFor,
   screenStepFor,
   shouldTerminate,
-} from "./session.js";
+} from "#api/_lib/inquiry/session.js";
 
 describe("isExpired / expiryCutoffIso (No.26, §6 11)", () => {
   it("마지막 활동 후 90일째 당일부터 만료다", () => {

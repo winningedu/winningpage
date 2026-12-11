@@ -19,7 +19,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 
 import { toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
-import { renderRoles, routeApi } from "./testHelpers";
+import { renderRoles, routeApi } from "@/pages/admin/staff/testHelpers";
 
 const OPS = {
   id: "r1",
@@ -72,6 +72,9 @@ const rejecting = (status: number, code: string, detail: string) => ({
   },
 });
 
+const typeReason = (value = " 조직 개편 ") =>
+  fireEvent.change(screen.getByLabelText("변경 사유"), { target: { value } });
+
 async function fillNew() {
   const rendered = renderRoles("/admin/adminRoles/new");
   fireEvent.change(await screen.findByLabelText("권한 묶음 이름"), {
@@ -81,6 +84,7 @@ async function fillNew() {
     target: { value: " 정산 담당 " },
   });
   fireEvent.click(screen.getByRole("radio", { name: "배너 수정 가능" }));
+  typeReason();
   return rendered;
 }
 
@@ -94,10 +98,13 @@ test("등록하면 POST 로 묶음을 만들고 PUT 으로 권한을 넣은 뒤 
 
   await waitFor(() => expect(title()).toHaveTextContent("저장했습니다."));
   expect(http.post).toHaveBeenCalledWith("admin/roles", {
-    json: { name: "재무팀", description: "정산 담당" },
+    json: { name: "재무팀", description: "정산 담당", reason: "조직 개편" },
   });
   expect(http.put).toHaveBeenCalledWith("admin/roles/r-new/permissions", {
-    json: { items: [{ resourceKey: "banners", level: "edit" }] },
+    json: {
+      items: [{ resourceKey: "banners", level: "edit" }],
+      reason: "조직 개편",
+    },
   });
   expect(router.state.location.pathname).toBe("/admin/adminRoles");
 });
@@ -108,12 +115,13 @@ test("설명을 비우면 null 로 보낸다", async () => {
   fireEvent.change(await screen.findByLabelText("권한 묶음 이름"), {
     target: { value: "재무팀" },
   });
+  typeReason();
 
   fireEvent.click(screen.getByRole("button", { name: "저장" }));
 
   await waitFor(() => expect(http.post).toHaveBeenCalled());
   expect(http.post.mock.calls[0]?.[1]).toEqual({
-    json: { name: "재무팀", description: null },
+    json: { name: "재무팀", description: null, reason: "조직 개편" },
   });
 });
 
@@ -121,7 +129,9 @@ test("이름이 비면 요청 없이 자동으로 닫히지 않는 경고를 보
   const addSpy = vi.spyOn(toast, "add");
   renderRoles("/admin/adminRoles/new");
 
-  fireEvent.click(await screen.findByRole("button", { name: "저장" }));
+  const submit = await screen.findByRole("button", { name: "저장" });
+  typeReason();
+  fireEvent.click(submit);
 
   await waitFor(() =>
     expect(title()).toHaveTextContent("권한 묶음 이름을 입력해 주세요."),
@@ -163,7 +173,7 @@ test("권한 항목 저장이 실패하면 그 제목으로 알리고, 다시 �
   await waitFor(() => expect(http.put).toHaveBeenCalledTimes(2));
   expect(http.post).toHaveBeenCalledTimes(1);
   expect(http.patch).toHaveBeenCalledWith("admin/roles/r-new", {
-    json: { name: "재무팀", description: "정산 담당" },
+    json: { name: "재무팀", description: "정산 담당", reason: "조직 개편" },
   });
 });
 
@@ -174,15 +184,19 @@ test("수정하면 PATCH 뒤 PUT 으로 보내고 목록으로 간다", async ()
     target: { value: "운영본부" },
   });
   fireEvent.click(screen.getByRole("radio", { name: "팝업 수정 가능" }));
+  typeReason();
 
   fireEvent.click(screen.getByRole("button", { name: "저장" }));
 
   await waitFor(() => expect(title()).toHaveTextContent("저장했습니다."));
   expect(http.patch).toHaveBeenCalledWith("admin/roles/r1", {
-    json: { name: "운영본부", description: "운영 담당" },
+    json: { name: "운영본부", description: "운영 담당", reason: "조직 개편" },
   });
   expect(http.put).toHaveBeenCalledWith("admin/roles/r1/permissions", {
-    json: { items: [{ resourceKey: "popups", level: "edit" }] },
+    json: {
+      items: [{ resourceKey: "popups", level: "edit" }],
+      reason: "조직 개편",
+    },
   });
   expect(http.post).not.toHaveBeenCalled();
   expect(router.state.location.pathname).toBe("/admin/adminRoles");
@@ -192,9 +206,23 @@ test("저장하는 동안 버튼은 눌리지 않는다", async () => {
   http.patch.mockReturnValue({ json: () => new Promise(() => {}) });
   renderRoles("/admin/adminRoles/r1");
 
-  fireEvent.click(await screen.findByRole("button", { name: "저장" }));
+  const submit = await screen.findByRole("button", { name: "저장" });
+  typeReason();
+  fireEvent.click(submit);
 
   expect(
     await screen.findByRole("button", { name: "저장 중..." }),
   ).toBeDisabled();
+});
+
+test("변경 사유가 비면 등록과 수정 저장을 누를 수 없다", async () => {
+  renderRoles("/admin/adminRoles/r1");
+
+  const submit = await screen.findByRole("button", { name: "저장" });
+
+  expect(submit).toBeDisabled();
+  typeReason("  ");
+  expect(submit).toBeDisabled();
+  typeReason();
+  expect(submit).toBeEnabled();
 });

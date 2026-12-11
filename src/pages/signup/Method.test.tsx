@@ -32,7 +32,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   },
 }));
 
-import Method from "./Method";
+import Method from "@/pages/signup/Method";
 
 function Probe() {
   return <p data-testid="path">{useLocation().pathname}</p>;

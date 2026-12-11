@@ -19,13 +19,13 @@ import {
   type sendPhoneCodeBody,
   type sendPhoneCodePurposeSchema,
   sendPhoneCodeResponseSchema,
-} from "../../shared/account/send-phone-code.js";
+} from "#shared/account/send-phone-code.js";
 import {
   codeMismatchExtraSchema,
   type verifyPhoneCodeBody,
   verifyPhoneCodeResponseSchema,
-} from "../../shared/account/verify-phone-code.js";
-import { ApiError, api } from "./http/client";
+} from "#shared/account/verify-phone-code.js";
+import { ApiError, api } from "@/lib/http/client";
 
 export type SendPhoneCodeResult =
   | { ok: true; expiresIn: number; cooldown: number; dryRun: boolean }

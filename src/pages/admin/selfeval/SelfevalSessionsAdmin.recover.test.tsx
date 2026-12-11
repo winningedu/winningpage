@@ -7,17 +7,22 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock(
   "@/lib/http/client",
-  async () => (await import("./fakeApi")).clientMock,
+  async () => (await import("@/pages/admin/selfeval/fakeApi")).clientMock,
 );
 
-import { callsTo, FakeApiError, on, resetApi } from "./fakeApi";
+import {
+  callsTo,
+  FakeApiError,
+  on,
+  resetApi,
+} from "@/pages/admin/selfeval/fakeApi";
 import {
   ARCHIVED_ITEM,
   archivedDetail,
   LIST_PATH,
   listBody,
   renderSelfeval,
-} from "./testKit";
+} from "@/pages/admin/selfeval/testKit";
 
 const RECOVER_PATH = "admin/selfeval-recover";
 

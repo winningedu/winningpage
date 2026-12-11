@@ -14,16 +14,16 @@
  * 열어 주지 않는다. 진입은 checkFailed, 제출은 check-failed 로 막고 다시 시도하게 한다.
  */
 import type { z } from "zod";
-import { site } from "@/config/site";
-import { diagnosisAccessResponse } from "../../shared/diagnosis/access.js";
+import { diagnosisAccessResponse } from "#shared/diagnosis/access.js";
 import {
   DIAGNOSIS_CONSUME_CODE,
   type diagnosisConsumeBody,
   diagnosisConsumeResponse,
-} from "../../shared/diagnosis/consume.js";
-import { IDEMPOTENCY_KEY_HEADER } from "../../shared/http/idempotency.js";
-import { ApiError, api } from "./http/client";
-import { parseTenantReason, type TenantBlockReason } from "./tenantBlock";
+} from "#shared/diagnosis/consume.js";
+import { IDEMPOTENCY_KEY_HEADER } from "#shared/http/idempotency.js";
+import { site } from "@/config/site";
+import { ApiError, api } from "@/lib/http/client";
+import { parseTenantReason, type TenantBlockReason } from "@/lib/tenantBlock";
 
 export interface DiagnosisAccessResult {
   allowed: boolean;

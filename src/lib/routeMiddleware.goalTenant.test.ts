@@ -10,7 +10,7 @@ const entitlement = vi.hoisted(() => ({
 vi.mock("@/config/site", () => ({
   site: { company: {}, features: siteState },
 }));
-vi.mock("./supabase", () => ({
+vi.mock("@/lib/supabase", () => ({
   supabase: {
     auth: {
       onAuthStateChange: () => ({ data: { subscription: {} } }),
@@ -20,18 +20,18 @@ vi.mock("./supabase", () => ({
     },
   },
 }));
-vi.mock("./goalOnboarding", () => ({ isOnboardingDone: async () => true }));
-vi.mock("./programEntry", () => ({ markProgramEntry: () => undefined }));
-vi.mock("./queryClient", () => ({
+vi.mock("@/lib/goalOnboarding", () => ({ isOnboardingDone: async () => true }));
+vi.mock("@/lib/programEntry", () => ({ markProgramEntry: () => undefined }));
+vi.mock("@/lib/queryClient", () => ({
   queryClient: {},
   entitlementQueryOptions: () => ({ queryKey: ["entitlement"] }),
 }));
-vi.mock("./staleWhileRevalidateQuery", () => ({
+vi.mock("@/lib/staleWhileRevalidateQuery", () => ({
   resolveStaleWhileRevalidate: async () => entitlement.value,
 }));
 
 const { requireGoalAccessMiddleware, ServiceBlockedError } = await import(
-  "./routeMiddleware"
+  "@/lib/routeMiddleware"
 );
 
 async function run() {

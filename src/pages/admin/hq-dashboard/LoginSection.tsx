@@ -5,26 +5,26 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId } from "react";
 import { useSearchParams } from "react-router";
+import { ymdIn } from "#core/time/day.js";
+import { browserTimeZone } from "#core/time/zone.js";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
-import { ymdIn } from "@/lib/time/day";
-import { browserTimeZone } from "@/lib/time/zone";
-import { AdminCardsSkeleton } from "@/pages/admin/shared/skeletons/AdminCardsSkeleton";
-import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
-import { fetchLoginLog, fetchLoginStats } from "./api";
-import ErrorBox from "./ErrorBox";
+import { fetchLoginLog, fetchLoginStats } from "@/pages/admin/hq-dashboard/api";
+import ErrorBox from "@/pages/admin/hq-dashboard/ErrorBox";
 import {
   LOGIN_PARAM,
   logSearch,
   readLoginFilters,
   statsSearch,
-} from "./filters";
-import LoginLogTable from "./LoginLogTable";
-import LoginStats from "./LoginStats";
+} from "@/pages/admin/hq-dashboard/filters";
+import LoginLogTable from "@/pages/admin/hq-dashboard/LoginLogTable";
+import LoginStats from "@/pages/admin/hq-dashboard/LoginStats";
+import { AdminCardsSkeleton } from "@/pages/admin/shared/skeletons/AdminCardsSkeleton";
+import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 

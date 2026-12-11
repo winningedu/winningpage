@@ -9,19 +9,19 @@
 // 감사 기록에는 이름을 남기지 않고 수만 남긴다.
 
 import type { z } from "zod";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
+import { loadTenant } from "#api/_lib/console/directory.js";
+import { enrollmentRpcProblem } from "#api/_lib/console/enrollmentErrors.js";
+import { rosterModeOf } from "#api/_lib/console/schoolYear.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import type { Database } from "#core/db/database.types.js";
 import {
   rolloverRequestSchema,
   type rolloverResponseSchema,
-} from "../../../../shared/console/school-year/rollover.js";
-import type { Database } from "../../../../src/types/database.types.js";
-import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
-import { loadTenant } from "../../../_lib/console/directory.js";
-import { enrollmentRpcProblem } from "../../../_lib/console/enrollmentErrors.js";
-import { rosterModeOf } from "../../../_lib/console/schoolYear.js";
-import { consoleAuth } from "../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
+} from "#shared/console/school-year/rollover.js";
 
 type RolloverCounts =
   Database["public"]["Functions"]["fn_roster_rollover"]["Returns"][number];

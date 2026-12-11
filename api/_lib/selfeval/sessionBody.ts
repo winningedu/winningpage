@@ -1,15 +1,19 @@
 // 세션 기본 입력의 서버 쪽 규칙: 수정할 때 합친 값 재검증, insert 행 조립(명세 No.20~25, 101, 105 및 계획서 §2 2, 3).
 // 요청 형식 검증은 shared/selfeval/session.ts 의 스키마가 한다. 순수 모듈이고 DB 접근은 api/_lib/selfeval/db.ts 와 라우트가 한다.
 
+import type {
+  CareerInfo,
+  GrowthSnapshot,
+  SessionRow,
+} from "#api/_lib/selfeval/types.js";
 import {
   type ProblemFieldError,
   zodIssuesToErrors,
-} from "../../../shared/http/problem.js";
+} from "#shared/http/problem.js";
 import {
   type SessionBasics,
   sessionBasicsSchema,
-} from "../../../shared/selfeval/session.js";
-import type { CareerInfo, GrowthSnapshot, SessionRow } from "./types.js";
+} from "#shared/selfeval/session.js";
 
 export type SessionInput = SessionBasics;
 

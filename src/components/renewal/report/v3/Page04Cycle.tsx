@@ -1,11 +1,11 @@
-import type { Page4 } from "@/lib/diagnosis-v3/types";
-import CopyText from "./parts/CopyText";
-import { REPORT_LABELS as L } from "./parts/labels";
-import PrescriptionTable from "./parts/PrescriptionTable";
-import RadarChart7 from "./parts/RadarChart7";
-import ReportCard from "./parts/ReportCard";
-import ReportSheet from "./parts/ReportSheet";
-import SectionHeader from "./parts/SectionHeader";
+import type { Page4 } from "#core/diagnosis-v3/types.js";
+import CopyText from "@/components/renewal/report/v3/parts/CopyText";
+import { REPORT_LABELS as L } from "@/components/renewal/report/v3/parts/labels";
+import PrescriptionTable from "@/components/renewal/report/v3/parts/PrescriptionTable";
+import RadarChart7 from "@/components/renewal/report/v3/parts/RadarChart7";
+import ReportCard from "@/components/renewal/report/v3/parts/ReportCard";
+import ReportSheet from "@/components/renewal/report/v3/parts/ReportSheet";
+import SectionHeader from "@/components/renewal/report/v3/parts/SectionHeader";
 
 interface Page04CycleProps {
   page: Page4;

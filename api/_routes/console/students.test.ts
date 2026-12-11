@@ -1,38 +1,35 @@
 // GET /api/console/students 계약 검증(W6 학생 관리). 담임은 담당 학급의 실명, 관리자는 전교의 가린 이름.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import {
-  serviceKeySchema,
-  studentListResponseSchema,
-} from "../../../shared/console/students.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
-import type { KitState } from "../../_lib/console/consoleTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import type { KitState } from "#api/_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,
   createKitState,
   matchRows,
   schoolAdminActor,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { gateReads, type ReadGate } from "#api/_lib/console/readGateTestKit.js";
 import {
-  gateReads,
-  type ReadGate,
-} from "../../_lib/console/readGateTestKit.js";
+  serviceKeySchema,
+  studentListResponseSchema,
+} from "#shared/console/students.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
   gate: null as ReadGate | null,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../_lib/supabaseAdmin.js")>()),
+vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/supabaseAdmin.js")>()),
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.gate?.admin ?? createFakeAdmin(kit.state),
 }));
 
-import { ymdIn } from "../../../src/lib/time/day.js";
-import { weekWindows } from "../../_lib/console/goalRate.js";
-import { SERVICE_KEYS } from "../../_lib/console/serviceUsage.js";
-import { app } from "../app.js";
+import { weekWindows } from "#api/_lib/console/goalRate.js";
+import { SERVICE_KEYS } from "#api/_lib/console/serviceUsage.js";
+import { app } from "#api/_routes/app.js";
+import { ymdIn } from "#core/time/day.js";
 
 const route = { app, path: "/api/console/students" };
 

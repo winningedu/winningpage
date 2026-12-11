@@ -1,8 +1,8 @@
 // 목표시간 달성율 카드(교 #31, #155). 이용 학생을 40% 미만, 40~69%, 70% 이상 세 단계로 나눈 인원.
 
 import { Skeleton } from "@/components/ui/skeleton";
-import { percent } from "./format";
-import type { DashboardStats } from "./useDashboard";
+import { percent } from "@/pages/console/dashboard/format";
+import type { DashboardStats } from "@/pages/console/dashboard/useDashboard";
 
 interface AchievementCardProps {
   /** null 이면 불러오는 중(뼈대). */

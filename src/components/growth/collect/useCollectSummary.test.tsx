@@ -6,7 +6,7 @@ const { collectSummaryMock } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/growth/api", () => ({ collectSummary: collectSummaryMock }));
 
-import { useCollectSummary } from "./useCollectSummary";
+import { useCollectSummary } from "@/components/growth/collect/useCollectSummary";
 
 const response = (total: number) => ({
   kind: "ok" as const,

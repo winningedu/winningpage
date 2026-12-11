@@ -2,8 +2,8 @@
 // src 에서 api/ 를 import 하지 않으므로 복사해 두고, labels.test.ts 가 서버 상수와 대조한다.
 // 서버 쪽 문구를 바꾸면 이 파일도 같이 바꾼다(테스트가 어긋남을 잡는다).
 
+import { AREA_LABELS } from "#shared/inquiry/contract.js";
 import { siteWording } from "@/config/wording";
-import { AREA_LABELS } from "../../../shared/inquiry/contract.js";
 import type {
   Area,
   CoreErrorId,
@@ -14,7 +14,7 @@ import type {
   SectionId,
   Stage,
   SubmissionLabel,
-} from "./types";
+} from "@/lib/inquiry/types";
 
 export const LINK_KIND_LABELS: Record<LinkKind, string> = {
   followup: "후속형",

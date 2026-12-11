@@ -2,23 +2,23 @@
 // 기간 결제 요약(admin_revenue_items 합). B2C DAU, MAU 는 logins?scope=b2c 가 준다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { hqB2cSchema } from "../../../shared/hq-dashboard/contract.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { hqB2cSchema } from "#shared/hq-dashboard/contract.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/admin/hq-dashboard/b2c" };
 

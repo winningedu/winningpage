@@ -3,13 +3,13 @@
 
 import { randomUUID as nodeRandomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "../../../../src/types/database.types.js";
 import type {
   AiCallEntry,
   AiSearchEntry,
   AiTrace,
   AiTraceForkMeta,
-} from "../../types.js";
+} from "#api/_lib/types.js";
+import type { Database } from "#core/db/database.types.js";
 
 export type AiService =
   | "performance"

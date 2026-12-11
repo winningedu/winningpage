@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { makeDesign } from "./designFixture";
+import { makeDesign } from "@/components/inquiry/design/designFixture";
 import {
   buildChecklistRows,
   buildOverviewRows,
@@ -7,7 +7,7 @@ import {
   lengthText,
   SCORE_FORMULA,
   SOURCE_TABLE_NOTE,
-} from "./designLogic";
+} from "@/components/inquiry/design/designLogic";
 
 describe("groupSectionCards", () => {
   test("8절을 서론 2, 본론 3, 결론 3 묶음으로 나눈다", () => {

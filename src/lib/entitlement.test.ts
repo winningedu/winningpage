@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchEntitlement } from "./entitlement";
+import { fetchEntitlement } from "@/lib/entitlement";
 
 const mocks = vi.hoisted(() => ({
   post: vi.fn(),
   hasSession: vi.fn(),
 }));
 
-vi.mock("./http/client", () => ({
+vi.mock("@/lib/http/client", () => ({
   api: { post: mocks.post },
   hasSession: mocks.hasSession,
 }));

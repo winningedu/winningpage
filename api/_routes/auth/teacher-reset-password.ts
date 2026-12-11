@@ -4,40 +4,40 @@
 // 아이디와 번호가 같은 교사의 비밀번호를 새로 정한다.
 
 import type { z } from "zod";
-import {
-  TEACHER_RESET_BAD_REQUEST_MESSAGE,
-  TEACHER_RESET_ERROR,
-  teacherResetPasswordBody,
-  type teacherResetPasswordResponseSchema,
-} from "../../../shared/auth/teacher-reset-password.js";
-import { createLoginAuthClient } from "../../_lib/auth/login.js";
-import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
+import { createLoginAuthClient } from "#api/_lib/auth/login.js";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import {
   checkNewPassword,
   PASSWORD_RULE_MESSAGES,
   RpcError,
   syntheticEmail,
   TEACHERS_RESOURCE_KEY,
-} from "../../_lib/console/teacherAccounts.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
+} from "#api/_lib/console/teacherAccounts.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
 import {
   methodNotAllowed,
   ProblemError,
   validationFailed,
-} from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { nodeHeaders } from "../../_lib/hono/request.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   getClientIp,
   isValidMobile,
   normalizePhone,
-} from "../../_lib/phoneCode.js";
+} from "#api/_lib/phoneCode.js";
 import {
   isPwnedAuthError,
   PASSWORD_PWNED_CODE,
   PWNED_PASSWORD_MESSAGE,
-} from "../../_lib/pwnedPassword.js";
+} from "#api/_lib/pwnedPassword.js";
+import {
+  TEACHER_RESET_BAD_REQUEST_MESSAGE,
+  TEACHER_RESET_ERROR,
+  teacherResetPasswordBody,
+  type teacherResetPasswordResponseSchema,
+} from "#shared/auth/teacher-reset-password.js";
 
 // verify-phone-code 가 verified_at 을 찍은 뒤 이 창 안에서만 재설정을 허용한다(reset-password-by-phone.ts 와 같은 값).
 const VERIFICATION_WINDOW_MS = 10 * 60 * 1000;

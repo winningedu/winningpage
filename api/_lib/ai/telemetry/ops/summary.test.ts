@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { PricingTable } from "../pricing.js";
-import { aggregateDaily, type DailySummaryRow, totalsOf } from "./summary.js";
+import {
+  aggregateDaily,
+  type DailySummaryRow,
+  totalsOf,
+} from "#api/_lib/ai/telemetry/ops/summary.js";
+import type { PricingTable } from "#api/_lib/ai/telemetry/pricing.js";
 
 const pricing: PricingTable = {
   "m-a": {

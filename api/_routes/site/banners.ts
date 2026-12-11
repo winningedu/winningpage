@@ -6,10 +6,10 @@
 //   옛 화면이 건 필터(id, title, highlight, image_url, button_text, button_link, sort_order, is_active, display_seconds, start_date, end_date, tenant_id 열, 활성 행 조건, 정렬)를 그대로 건다. 어떤 열도 더 넓히지 않는다.
 
 import type { z } from "zod";
-import type { bannersResponse } from "../../../shared/site/banners.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import type { bannersResponse } from "#shared/site/banners.js";
 
 const guard = publicRoute({
   unhandledMessage: "배너를 불러오지 못했습니다.",

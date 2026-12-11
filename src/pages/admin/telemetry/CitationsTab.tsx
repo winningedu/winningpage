@@ -8,9 +8,9 @@ import {
 } from "@/components/ui/table";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { ActionButton } from "@/pages/admin/shared/formFields";
-import type { CitationItem } from "./api";
-import { formatDate, formatInt } from "./format";
-import { Th } from "./TableCells";
+import type { CitationItem } from "@/pages/admin/telemetry/api";
+import { formatDate, formatInt } from "@/pages/admin/telemetry/format";
+import { Th } from "@/pages/admin/telemetry/TableCells";
 
 export default function CitationsTab({ items }: { items: CitationItem[] }) {
   const [order, setOrder] = useState<"asc" | "desc">("asc");

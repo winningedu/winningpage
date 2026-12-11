@@ -2,30 +2,53 @@
 // 생성 성공이 첫 차감 시점이다. 재생성은 최대 3회이고, 기존 생성본이 있을 때만 횟수를 올린다.
 
 import type { z } from "zod";
-import type { writeGenerateResponse } from "../../../../shared/selfeval/write.js";
-import { MAX_REGENERATIONS } from "../constants.js";
+import { MAX_REGENERATIONS } from "#api/_lib/selfeval/constants.js";
 import {
   type Db,
   insertReport,
   loadReports,
   loadSessionActivities,
-} from "../db.js";
+} from "#api/_lib/selfeval/db.js";
 import {
   confirmFeeling,
   plainText,
   relinkEdited,
   repickEvidence,
-} from "../editLink.js";
-import { loadEvidenceRows, saveMemoBelongsTo } from "../evidenceDb.js";
-import { buildWriteEvidence, type WriteEvidence } from "../evidenceSources.js";
-import { stageLabel } from "../growth.js";
-import { inferMemoBelongsTo } from "../memoBelongs.js";
-import { linkStatusOf } from "../pickList.js";
-import { extractPromptKeywords } from "../promptKeywords.js";
-import { buildWritePrompt, type WritePromptInput } from "../prompts.js";
-import { runModelStep } from "../runModelStep.js";
-import { guardStep } from "../session.js";
-import { countChars } from "../text.js";
+} from "#api/_lib/selfeval/editLink.js";
+import {
+  loadEvidenceRows,
+  saveMemoBelongsTo,
+} from "#api/_lib/selfeval/evidenceDb.js";
+import {
+  buildWriteEvidence,
+  type WriteEvidence,
+} from "#api/_lib/selfeval/evidenceSources.js";
+import { stageLabel } from "#api/_lib/selfeval/growth.js";
+import { inferMemoBelongsTo } from "#api/_lib/selfeval/memoBelongs.js";
+import { linkStatusOf } from "#api/_lib/selfeval/pickList.js";
+import { extractPromptKeywords } from "#api/_lib/selfeval/promptKeywords.js";
+import {
+  buildWritePrompt,
+  type WritePromptInput,
+} from "#api/_lib/selfeval/prompts.js";
+import { runModelStep } from "#api/_lib/selfeval/runModelStep.js";
+import { guardStep } from "#api/_lib/selfeval/session.js";
+import {
+  chargeAfterSuccess,
+  checkChargeGate,
+  needsCharge,
+} from "#api/_lib/selfeval/steps/credit.js";
+import {
+  activeGrowth,
+  activityNameOf,
+  careerOf,
+  laterStep,
+  readAnalysis,
+  reportRowOut,
+  splitActivities,
+  touchSession,
+} from "#api/_lib/selfeval/steps/shared.js";
+import { countChars } from "#api/_lib/selfeval/text.js";
 import type {
   ActivityRecordLike,
   Analysis,
@@ -37,20 +60,13 @@ import type {
   SessionRow,
   SimpleOutcome,
   StepSpec,
-} from "../types.js";
-import { validateWriteResponse } from "../validation.js";
-import { detailBody, type SessionActivityWithRecord } from "../view.js";
-import { chargeAfterSuccess, checkChargeGate, needsCharge } from "./credit.js";
+} from "#api/_lib/selfeval/types.js";
+import { validateWriteResponse } from "#api/_lib/selfeval/validation.js";
 import {
-  activeGrowth,
-  activityNameOf,
-  careerOf,
-  laterStep,
-  readAnalysis,
-  reportRowOut,
-  splitActivities,
-  touchSession,
-} from "./shared.js";
+  detailBody,
+  type SessionActivityWithRecord,
+} from "#api/_lib/selfeval/view.js";
+import type { writeGenerateResponse } from "#shared/selfeval/write.js";
 
 export type WriteResult = Pick<
   z.output<typeof writeGenerateResponse>,

@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
+import {
+  type GraduateItem,
+  graduatesResponseSchema,
+} from "#shared/console/graduates.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -13,21 +17,17 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useIsMobile } from "@/hooks/use-mobile";
-import {
-  type GraduateItem,
-  graduatesResponseSchema,
-} from "../../../../shared/console/graduates.js";
-import FilterSelect from "../FilterSelect";
-import LoadMore from "../LoadMore";
-import NameCell from "../NameCell";
-import Notice from "../Notice";
-import Pagination from "../Pagination";
-import { slotLabel } from "../slotLabel";
-import type { GradeLabeler } from "../types";
-import { useGradeLabel } from "../useConsoleMe";
-import { usePagedList } from "../usePagedList";
-import { filterKey, usePageParam } from "../usePageParam";
-import HistoryDialog from "./HistoryDialog";
+import FilterSelect from "@/pages/console/FilterSelect";
+import LoadMore from "@/pages/console/LoadMore";
+import NameCell from "@/pages/console/NameCell";
+import Notice from "@/pages/console/Notice";
+import Pagination from "@/pages/console/Pagination";
+import { slotLabel } from "@/pages/console/slotLabel";
+import HistoryDialog from "@/pages/console/student-history/HistoryDialog";
+import type { GradeLabeler } from "@/pages/console/types";
+import { useGradeLabel } from "@/pages/console/useConsoleMe";
+import { usePagedList } from "@/pages/console/usePagedList";
+import { filterKey, usePageParam } from "@/pages/console/usePageParam";
 
 interface GraduateFiltersProps {
   years: number[];

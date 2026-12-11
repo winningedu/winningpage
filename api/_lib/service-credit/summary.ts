@@ -2,9 +2,9 @@
 // 총/사용은 fn_program_access_grants_summary(부여 원장 + 소비 원장 재계산)가 정본이다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { ServiceCreditRow } from "../../../shared/service-credit/contract.js";
-import type { Database } from "../../../src/types/database.types.js";
-import { SERVICE_CREDIT_PROGRAMS } from "./programs.js";
+import { SERVICE_CREDIT_PROGRAMS } from "#api/_lib/service-credit/programs.js";
+import type { Database } from "#core/db/database.types.js";
+import type { ServiceCreditRow } from "#shared/service-credit/contract.js";
 
 export type { ServiceCreditRow };
 

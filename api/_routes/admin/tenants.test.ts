@@ -2,16 +2,13 @@
 // POST 는 edit 로 fn_create_tenant 를 관리자 본인 토큰 클라이언트로 불러 새 기관을 만든다(최고 관리자 게이트와 created_by 가 auth.uid() 를 쓴다).
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import {
-  tenantListSchema,
-  tenantRowSchema,
-} from "../../../shared/tenants/contract.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { tenantListSchema, tenantRowSchema } from "#shared/tenants/contract.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
@@ -21,7 +18,7 @@ const kit = vi.hoisted(() => ({
   hqTenantAdmin: true,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (...keys: string[]) => {
     for (const key of keys) if (process.env[key]) return process.env[key];
     return "";
@@ -30,14 +27,14 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-vi.mock("../../_lib/supabaseUser.js", () => ({
+vi.mock("#api/_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: (token: string) => {
     kit.userClientTokens.push(token);
     return createFakeAdmin(kit.userState);
   },
 }));
 
-vi.mock("../../../src/config/sites.js", () => ({
+vi.mock("#core/sites/sites.js", () => ({
   SITES: {
     schoolmentor: {
       features: {
@@ -49,7 +46,7 @@ vi.mock("../../../src/config/sites.js", () => ({
   },
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/admin/tenants" };
 

@@ -1,25 +1,25 @@
 // PATCH /api/console/classes/capacity 계약 검증(W7 정원 입력, 사 #150). 학교 관리자 전용, 값은 절대값이라 다시 보내도 같다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { capacityResponseSchema } from "../../../../shared/console/classes/capacity.js";
-import { callRoute } from "../../../_lib/adminRoute.testkit.js";
-import type { KitState } from "../../../_lib/console/consoleTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import type { KitState } from "#api/_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,
   createKitState,
   matchRows,
   schoolAdminActor,
-} from "../../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { capacityResponseSchema } from "#shared/console/classes/capacity.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { app } from "../../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/console/classes/capacity" };
 const patch = (body: unknown) => callRoute(route, { method: "PATCH", body });

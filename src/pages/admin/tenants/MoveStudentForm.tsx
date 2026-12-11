@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { movedStudentSchema } from "#shared/tenants/students.js";
 import { ApiError, api } from "@/lib/http/client";
 import {
   ActionButton,
@@ -8,7 +9,6 @@ import {
   TextInput,
 } from "@/pages/admin/shared/formFields";
 import { tenantSaveErrorMessage } from "@/pages/admin/tenants/saveError";
-import { movedStudentSchema } from "../../../../shared/tenants/students.js";
 
 export interface MoveTarget {
   id: string;

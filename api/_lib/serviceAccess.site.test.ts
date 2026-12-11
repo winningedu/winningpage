@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { hasPaidServiceAccess, SERVICE_CONFIGS } from "./serviceAccess.js";
+import {
+  hasPaidServiceAccess,
+  SERVICE_CONFIGS,
+} from "#api/_lib/serviceAccess.js";
 
 const stateRow = (over: Record<string, unknown> = {}) => ({
   allowed: true,

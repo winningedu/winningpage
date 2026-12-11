@@ -1,27 +1,27 @@
 // POST /api/admin/uploads/preview 계약 검증: 임시 객체의 읽기 URL.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { uploadPreviewSchema } from "../../../shared/uploads/preview.js";
 import {
   createSectionAdmin,
   createSectionDb,
   seedAdmin,
-} from "../../_lib/admin-sections/sectionTestKit.js";
-import { createFakeStorage } from "../../_lib/admin-uploads/storageTestKit.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/admin-sections/sectionTestKit.js";
+import { createFakeStorage } from "#api/_lib/admin-uploads/storageTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   createKitState,
   type KitState,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { uploadPreviewSchema } from "#shared/uploads/preview.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
   fake: null as unknown as ReturnType<
-    typeof import("../../_lib/admin-uploads/storageTestKit.js").createFakeStorage
+    typeof import("#api/_lib/admin-uploads/storageTestKit.js").createFakeStorage
   >,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
@@ -30,7 +30,7 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   }),
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const handler = { app, path: "/api/admin/uploads/preview" };
 

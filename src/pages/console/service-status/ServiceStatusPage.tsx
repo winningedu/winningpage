@@ -8,6 +8,10 @@ import {
   useSearchParams,
 } from "react-router";
 import {
+  type StatusItem,
+  serviceStatusResponseSchema,
+} from "#shared/console/service-status.js";
+import {
   Table,
   TableBody,
   TableCell,
@@ -17,26 +21,22 @@ import {
 } from "@/components/ui/table";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
-import {
-  type StatusItem,
-  serviceStatusResponseSchema,
-} from "../../../../shared/console/service-status.js";
-import { classLabel, sortClasses } from "../classLabel";
-import { dotDate } from "../date";
-import EmptyMessage from "../EmptyMessage";
-import LoadMore from "../LoadMore";
-import { CONSOLE_BASE } from "../menu";
-import Notice from "../Notice";
-import PageHeader from "../PageHeader";
-import Pagination from "../Pagination";
-import Tabs from "../Tabs";
-import { useClasses } from "../useClasses";
-import { useConsoleMe, useGradeLabel } from "../useConsoleMe";
-import { usePagedList } from "../usePagedList";
-import { filterKey, usePageParam } from "../usePageParam";
-import { COLUMNS } from "./columns";
-import StatusFilters from "./StatusFilters";
-import { TABS } from "./tabs";
+import { classLabel, sortClasses } from "@/pages/console/classLabel";
+import { dotDate } from "@/pages/console/date";
+import EmptyMessage from "@/pages/console/EmptyMessage";
+import LoadMore from "@/pages/console/LoadMore";
+import { CONSOLE_BASE } from "@/pages/console/menu";
+import Notice from "@/pages/console/Notice";
+import PageHeader from "@/pages/console/PageHeader";
+import Pagination from "@/pages/console/Pagination";
+import { COLUMNS } from "@/pages/console/service-status/columns";
+import StatusFilters from "@/pages/console/service-status/StatusFilters";
+import { TABS } from "@/pages/console/service-status/tabs";
+import Tabs from "@/pages/console/Tabs";
+import { useClasses } from "@/pages/console/useClasses";
+import { useConsoleMe, useGradeLabel } from "@/pages/console/useConsoleMe";
+import { usePagedList } from "@/pages/console/usePagedList";
+import { filterKey, usePageParam } from "@/pages/console/usePageParam";
 
 const PAGE_SIZE = 50;
 const BASE = `${CONSOLE_BASE}/service-status`;

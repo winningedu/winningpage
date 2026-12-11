@@ -11,22 +11,22 @@
 //                          화면의 "더보기"가 limit 을 늘려 앞에서부터 다시 받는다.
 
 import type { z } from "zod";
+import { SECTION_PAGE_SIZE } from "#api/_lib/admin-sections/registry.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
+import { getSchoolCutType } from "#core/goal/calc/index.js";
+import { ymdIn } from "#core/time/day.js";
 import {
   goalRecordsQuery,
   type goalRecordsResponse,
   goalStudentParams,
   goalStudentsQuery,
   type goalStudentsResponse,
-} from "../../../../shared/goal/admin-students.js";
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
-import { getSchoolCutType } from "../../../../src/lib/goal/calc/index.js";
-import { ymdIn } from "../../../../src/lib/time/day.js";
-import { SECTION_PAGE_SIZE } from "../../../_lib/admin-sections/registry.js";
-import { admin } from "../../../_lib/hono/admin.js";
-import { adminFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
-import { TimeZoneRequiredError } from "../../../_lib/timeZone.js";
+} from "#shared/goal/admin-students.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 type ListBody = z.input<typeof goalStudentsResponse>;
 

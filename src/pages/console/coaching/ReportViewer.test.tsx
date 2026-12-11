@@ -10,21 +10,21 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { makeDesign } from "@/components/inquiry/design/designFixture";
-import { SAMPLE_PAYLOAD } from "@/components/selfeval/report/testFixtures";
-import { scoreDiagnosisV3 } from "@/lib/diagnosis-v3";
+import { scoreDiagnosisV3 } from "#core/diagnosis-v3/index.js";
 import {
   CALC_EXAMPLE_CONTEXT,
   validAnswers,
-} from "@/lib/diagnosis-v3/testFixtures";
-import { SCHEMA_VERSION } from "@/lib/diagnosis-v3/version";
+} from "#core/diagnosis-v3/testFixtures.js";
+import { SCHEMA_VERSION } from "#core/diagnosis-v3/version.js";
+import { browserTimeZone } from "#core/time/zone.js";
+import { makeDesign } from "@/components/inquiry/design/designFixture";
+import { SAMPLE_PAYLOAD } from "@/components/selfeval/report/testFixtures";
 import { buildReport } from "@/lib/diagnosisReport";
 import { makeInput } from "@/lib/diagnosisScoringTestFixtures";
-import { browserTimeZone } from "@/lib/time/zone";
+import ReportViewer from "@/pages/console/coaching/ReportViewer";
+import type { ListedRow, ServiceKey } from "@/pages/console/coaching/types";
+import { problem, renderRoutes, stubApi } from "@/pages/console/testUtils";
 import { buildReportFileName } from "@/pages/renewal/reportFileName";
-import { problem, renderRoutes, stubApi } from "../testUtils";
-import ReportViewer from "./ReportViewer";
-import type { ListedRow, ServiceKey } from "./types";
 
 const pdf = vi.hoisted(() => ({
   download: vi.fn(),

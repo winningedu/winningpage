@@ -2,10 +2,7 @@
 // 공개 URL 로 바꾼다. 브라우저는 업로드 직후 받은 임시 읽기 URL 을 폼 값으로 들고 있다가 그대로 보낸다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { mapBounded } from "../../../src/lib/concurrency/mapBounded.js";
-import type { getSection } from "../admin-sections/registry.js";
-
-import { RouteParamError } from "../hono/routeParam.js";
+import type { getSection } from "#api/_lib/admin-sections/registry.js";
 import {
   destinationPath,
   PUBLIC_BUCKET,
@@ -14,7 +11,10 @@ import {
   TMP_BUCKET,
   uploadExpired,
   validateUpload,
-} from "./tmp.js";
+} from "#api/_lib/admin-uploads/tmp.js";
+
+import { RouteParamError } from "#api/_lib/hono/routeParam.js";
+import { mapBounded } from "#core/concurrency/mapBounded.js";
 
 type SectionUploads = Pick<
   NonNullable<ReturnType<typeof getSection>>,

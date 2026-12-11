@@ -14,9 +14,9 @@ import {
   READINESS_AREAS,
   urgencyOf,
   type Verdicts,
-} from "./coaching.js";
-import type { CoachingData } from "./coachingData.js";
-import { URGENCY_LABEL } from "./diagnosisStatus.js";
+} from "#api/_lib/console/coaching.js";
+import type { CoachingData } from "#api/_lib/console/coachingData.js";
+import { URGENCY_LABEL } from "#api/_lib/console/diagnosisStatus.js";
 import type {
   AreaCode,
   AreaScores,
@@ -25,7 +25,7 @@ import type {
   DiagnosisViewArea,
   GoalDay,
   GoalWeek,
-} from "./types.js";
+} from "#api/_lib/console/types.js";
 
 export interface GoalFacts {
   week: GoalWeek;

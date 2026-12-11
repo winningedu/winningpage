@@ -11,7 +11,7 @@ import {
   type RubricRequirement,
   SECTION_IDS,
   SECTIONS,
-} from "./constants.js";
+} from "#api/_lib/inquiry/constants.js";
 import type {
   CoreErrorId,
   CoreErrorResult,
@@ -23,7 +23,7 @@ import type {
   SectionId,
   SourceCheck,
   SubmissionLabel,
-} from "./types.js";
+} from "#api/_lib/inquiry/types.js";
 
 /** 모델이 돌려주는 평가 응답(§2 19). 수준과 점수는 들어 있지 않다. */
 export interface ModelEvaluation {

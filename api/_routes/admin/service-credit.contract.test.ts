@@ -2,22 +2,22 @@
 // 이용권이 없는 서비스(총 0)와 회차 무제한 이용권(총 null)을 모두 담는다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { callRoute, createAdminFake } from "#api/_lib/adminRoute.testkit.js";
 import {
   adjustBody,
   adjustResultSchema,
   serviceCreditSummarySchema,
-} from "../../../shared/service-credit/contract.js";
-import { callRoute, createAdminFake } from "../../_lib/adminRoute.testkit.js";
+} from "#shared/service-credit/contract.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const PID = "223e4567-e89b-42d3-a456-426614174000";
 

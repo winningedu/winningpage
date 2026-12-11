@@ -66,7 +66,7 @@ const TABLE = "admission_university_resources";
  * region은 생성 타입에서 non-null(string)이라 기존 로컬 typedef(string | null)를
  * 정본에 맞춰 좁혔다 — 이 파일은 row.region을 dot 접근하지 않는다.
  */
-/** @typedef {import("../src/types/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
+/** @typedef {import("../core/db/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
 /** @typedef {Pick<ResourceTableRow, "id" | "university_name" | "campus" | "region" | HtmlColumn>} ResourceRow */
 /** @typedef {typeof CATEGORY_HTML_KEY[keyof typeof CATEGORY_HTML_KEY]} HtmlColumn */
 

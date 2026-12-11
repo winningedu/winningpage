@@ -4,23 +4,30 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { api } from "@/lib/http/client";
 import {
   type AssignmentsRequest,
   assignmentsResponseSchema,
-} from "../../../../shared/console/teachers/assignments.js";
-import Notice from "../Notice";
-import { useGradeLabel, useIsAcademy } from "../useConsoleMe";
-import { useGroups } from "../useGroups";
-import ClassRowFields, { EMPTY_CLASS, toClassBody } from "./ClassRowFields";
-import { type AccountItem, failureMessage, gradeGroupLabel } from "./roster";
+} from "#shared/console/teachers/assignments.js";
+import { Button } from "@/components/ui/button";
+import { api } from "@/lib/http/client";
+import Notice from "@/pages/console/Notice";
+import ClassRowFields, {
+  EMPTY_CLASS,
+  toClassBody,
+} from "@/pages/console/teachers/ClassRowFields";
+import {
+  type AccountItem,
+  failureMessage,
+  gradeGroupLabel,
+} from "@/pages/console/teachers/roster";
 import TeacherDialog, {
   CancelButton,
   ConfirmButton,
   DialogFooter,
-} from "./TeacherDialog";
-import type { ClassInput } from "./types";
+} from "@/pages/console/teachers/TeacherDialog";
+import type { ClassInput } from "@/pages/console/teachers/types";
+import { useGradeLabel, useIsAcademy } from "@/pages/console/useConsoleMe";
+import { useGroups } from "@/pages/console/useGroups";
 
 interface AssignDialogProps {
   /** 계정 목록의 최신 행. 바뀐 뒤 부모가 다시 읽어 내려준다. */

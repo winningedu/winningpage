@@ -17,24 +17,24 @@
 // 트리거 fn_profiles_lock_identity_fields 가 마지막으로 막는다(이미 값이 있는 경쟁은 500, 학생만, 오늘 이전, 법정대리인 본인확인 규칙은 WC160, WC159, WC161 을 위 코드로 옮긴다).
 
 import type { z } from "zod";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import {
+  methodNotAllowed,
+  notFound,
+  ProblemError,
+} from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
+import { ymdIn } from "#core/time/day.js";
+import { isValidTimeZone } from "#core/time/zone.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import {
   type myProfileResponse,
   PROFILE_CODE,
   updateProfileBody,
   type updateProfileResponse,
-} from "../../../shared/mypage/profile.js";
-import { ymdIn } from "../../../src/lib/time/day.js";
-import { isValidTimeZone } from "../../../src/lib/time/zone.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import {
-  methodNotAllowed,
-  notFound,
-  ProblemError,
-} from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
+} from "#shared/mypage/profile.js";
 
 const guard = user({
   unhandledMessage: "프로필을 처리하지 못했습니다.",

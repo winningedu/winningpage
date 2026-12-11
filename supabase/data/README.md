@@ -18,7 +18,28 @@
 - 파일 머리 주석에 목적과 대상 DB를 적는다.
 - 문장은 멱등이어야 한다. 가드를 걸어 다시 실행해도 아무것도 바뀌지 않게 한다.
 - 행은 자연 키(slug, code, key)로 지정한다. 하드코딩한 uuid는 쓰지 않는다.
-- FK로 참조되는 행은 삭제하지 않는다.
+- FK로 참조되는 행은 삭제하지 않는다. 예외는 아래 관리자 테이블 절의 `admin_resources` 행 하나다.
+
+## 관리자 테이블
+
+대상은 `admin_members`, `admin_roles`, `admin_role_permissions`, `admin_member_permissions`, `admin_resources` 5개다. 누가 권한을 바꿨는지는 접근 권한 내역이라 3년 보관한다.
+
+- 5개 테이블의 행 변경은 `supabase/data/` 에서만 한다. 스키마 마이그레이션으로 행을 넣거나 지우지 않는다.
+- 5개 테이블을 바꾸는 데이터 SQL은 같은 파일, 같은 트랜잭션에서 `admin_access_logs` 행을 넣는다.
+- 바꾸는 문을 CTE로 쓰고 `returning` 으로 받은 행이 있을 때만 기록 행을 넣는다. 다시 실행하면 바뀐 행이 없어 기록도 없다.
+- 대상 DB 3개(dev, Winning prod, Schoolmentor prod)에서 모두 실행한다.
+
+기록 행의 칸은 아래와 같다.
+
+- `actor_kind` 는 `'hq'`
+- `actor_email` 은 실행을 승인한 소유자
+- `profile_id` 는 그 이메일로 `profiles` 에서 찾고 없으면 null
+- `action` 은 `'settings_change'`
+- `resource_key` 는 역할, 권한, 메뉴면 `'adminRoles'`, 관리자면 `'adminMembers'`
+- `reason` 은 데이터 SQL 파일 이름과 변경 사유 한 줄
+- `meta.before` 와 `meta.after` 에 바뀐 행
+
+`admin_resources` 행은 FK로 참조되지만, 연쇄로 지워질 권한 행을 기록에 담는 조건으로 지울 수 있다. 연쇄 삭제된 행은 `returning` 에 나오지 않으므로 권한 행을 먼저 지우고 메뉴 행을 지운다.
 
 ## 실행 절차
 

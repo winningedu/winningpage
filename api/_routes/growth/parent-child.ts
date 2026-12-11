@@ -13,18 +13,18 @@
 
 import type { z } from "zod";
 import {
+  assertParentOfChild,
+  NotLinkedError,
+} from "#api/_lib/growth/report/parentAccess.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import {
   PARENT_CHILD_ERROR,
   parentChildQuery,
   type parentChildResponse,
-} from "../../../shared/growth/parent-child.js";
-import {
-  assertParentOfChild,
-  NotLinkedError,
-} from "../../_lib/growth/report/parentAccess.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#shared/growth/parent-child.js";
 
 const guard = user({
   unhandledMessage: "자녀 연결을 확인하지 못했어요.",

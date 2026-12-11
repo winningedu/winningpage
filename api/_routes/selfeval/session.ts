@@ -18,22 +18,15 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
-import { SELFEVAL_ERROR } from "../../../shared/selfeval/contract.js";
-import {
-  sessionBody,
-  type sessionDiscardResponseSchema,
-  type sessionResponseSchema,
-} from "../../../shared/selfeval/session.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, validationFailed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, validationFailed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   readSelfevalAccess,
   readSelfevalQuota,
   selfevalProblem,
-} from "../../_lib/selfeval/access.js";
+} from "#api/_lib/selfeval/access.js";
 import {
   type Db,
   insertSession,
@@ -42,7 +35,7 @@ import {
   loadSession,
   terminateSession,
   updateSession,
-} from "../../_lib/selfeval/db.js";
+} from "#api/_lib/selfeval/db.js";
 import {
   applySessionPatch,
   buildSessionPatch,
@@ -51,10 +44,17 @@ import {
   normalizeBasics,
   sessionToInput,
   validatePlanItem,
-} from "../../_lib/selfeval/sessionBody.js";
-import { detailBody } from "../../_lib/selfeval/view.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
-import type { UserEnv } from "../../_lib/types.js";
+} from "#api/_lib/selfeval/sessionBody.js";
+import { detailBody } from "#api/_lib/selfeval/view.js";
+import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
+import type { UserEnv } from "#api/_lib/types.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import { SELFEVAL_ERROR } from "#shared/selfeval/contract.js";
+import {
+  sessionBody,
+  type sessionDiscardResponseSchema,
+  type sessionResponseSchema,
+} from "#shared/selfeval/session.js";
 
 type Body = z.output<typeof sessionBody>;
 type CreateBody = Extract<Body, { action: "create" }>;

@@ -3,11 +3,11 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 const zone = vi.hoisted(() => ({ value: "Asia/Seoul" }));
 const http = vi.hoisted(() => ({ get: vi.fn() }));
 
-vi.mock("@/lib/time/zone", () => ({ browserTimeZone: () => zone.value }));
+vi.mock("#core/time/zone.js", () => ({ browserTimeZone: () => zone.value }));
 vi.mock("@/lib/http/client", () => ({ api: { get: http.get } }));
 
-import { accessLogsQueryOptions } from "./api";
-import type { AccessLogFilter } from "./types";
+import { accessLogsQueryOptions } from "@/pages/admin/access-logs/api";
+import type { AccessLogFilter } from "@/pages/admin/access-logs/types";
 
 const PAGE = { items: [], page: 1, hasNext: false };
 

@@ -36,6 +36,7 @@ import {
   useState,
 } from "react";
 import { useNavigate } from "react-router";
+import type { CompleteProfileBody } from "#shared/signup/complete-profile.js";
 import {
   AgreementList,
   AuthLayout,
@@ -73,14 +74,13 @@ import {
 } from "@/lib/signupEmailAuth";
 import { supabase } from "@/lib/supabase";
 import { isValidTenantCodeFormat, normalizeTenantCode } from "@/lib/tenantCode";
-import type { CompleteProfileBody } from "../../../shared/signup/complete-profile.js";
 import {
   useCompleteSignupProfile,
   useKakaoCompleteProfile,
   useProfileRegistered,
-} from "./api";
-import KakaoEmailSignupAction from "./KakaoEmailSignupAction";
-import { useKakaoPrefill } from "./useKakaoPrefill";
+} from "@/pages/signup/api";
+import KakaoEmailSignupAction from "@/pages/signup/KakaoEmailSignupAction";
+import { useKakaoPrefill } from "@/pages/signup/useKakaoPrefill";
 
 type FieldStatus = "default" | "error" | "success";
 

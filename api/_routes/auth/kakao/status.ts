@@ -7,15 +7,12 @@
 //   401 UNAUTHENTICATED
 
 import type { z } from "zod";
-import type { kakaoStatusResponseSchema } from "../../../../shared/auth/kakao.js";
-import { allInOrder } from "../../../../src/lib/concurrency/allInOrder.js";
-import {
-  findKakaoIdByUser,
-  hasPassword,
-} from "../../../_lib/auth/kakao/links.js";
-import { userFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../../_lib/hono/problem.js";
-import { user } from "../../../_lib/hono/user.js";
+import { findKakaoIdByUser, hasPassword } from "#api/_lib/auth/kakao/links.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
+import type { kakaoStatusResponseSchema } from "#shared/auth/kakao.js";
 
 const guard = user({
   unhandledMessage:

@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
+import { LOGIN_ERROR, loginResponseSchema } from "#shared/auth/login.js";
 import {
   AuthLayout,
   AuthTitle,
@@ -16,8 +17,7 @@ import { ApiError, api } from "@/lib/http/client";
 import { KAKAO_COPY } from "@/lib/kakao/copy";
 import { safeRedirect } from "@/lib/safeRedirect";
 import { supabase } from "@/lib/supabase";
-import { LOGIN_ERROR, loginResponseSchema } from "../../shared/auth/login.js";
-import { loginFailureMessage } from "./login/failureMessage";
+import { loginFailureMessage } from "@/pages/login/failureMessage";
 
 const LOGIN_TIMEOUT_MS = 12000;
 

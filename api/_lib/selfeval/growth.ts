@@ -3,9 +3,11 @@
 // 활동 영역과 맞는 계획 항목, 방향 불일치 여부, 배너 요약을 결정론으로 만든다.
 
 import type { z } from "zod";
-import type { entryResponseSchema } from "../../../shared/selfeval/reports.js";
-import { AREA_LABELS, GROWTH_STAGE_LABELS } from "./constants.js";
-import { extractKeywords } from "./text.js";
+import {
+  AREA_LABELS,
+  GROWTH_STAGE_LABELS,
+} from "#api/_lib/selfeval/constants.js";
+import { extractKeywords } from "#api/_lib/selfeval/text.js";
 import type {
   Area,
   Axis,
@@ -14,7 +16,8 @@ import type {
   GrowthStage,
   GrowthWeakAxis,
   HighGrade,
-} from "./types.js";
+} from "#api/_lib/selfeval/types.js";
+import type { entryResponseSchema } from "#shared/selfeval/reports.js";
 
 type BannerSummary = NonNullable<
   z.output<typeof entryResponseSchema>["entry"]["growth"]

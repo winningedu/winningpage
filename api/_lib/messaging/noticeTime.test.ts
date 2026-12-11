@@ -1,7 +1,7 @@
 // 알림톡 일시 문구: 받는 사람 시간대로 쓴다.
 
 import { describe, expect, test } from "vitest";
-import { formatNoticeTime } from "./noticeTime.js";
+import { formatNoticeTime } from "#api/_lib/messaging/noticeTime.js";
 
 const AT = new Date("2026-12-01T06:05:00Z");
 

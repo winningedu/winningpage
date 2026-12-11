@@ -5,8 +5,9 @@
 // R3(2026-08-11) — 표 라벨 열("50% 컷(합격자 중위)" 류)은 고정 10rem 에서 모바일 320px대에
 // 줄바꿈되면 h-5.25 고정 행 높이가 텍스트를 잘라낸다. 라벨 열을 auto, 행 높이를
 // min-h + items-start 로 바꿔 실제 줄 수만큼 늘어나게 한다(가로 스크롤 없이 세로로 흡수).
+
+import ReportSection from "@/components/renewal/report/ReportSection";
 import { SCREEN_EXTRAS } from "@/data/diagnosisScreenCopy";
-import ReportSection from "./ReportSection";
 
 interface AdmissionRow {
   label: string;

@@ -11,6 +11,13 @@
 // 인풋·텍스트에어리어와 라벨 위치·gap·에러 슬롯 높이가 정확히 일치한다.
 
 import SelectField from "@/components/auth/SelectField";
+import ChipGroup from "@/components/mentorApply/ChipGroup";
+import FormFieldRow from "@/components/mentorApply/FormFieldRow";
+import FormSectionCard from "@/components/mentorApply/FormSectionCard";
+import MentorTextField, {
+  MentorFieldShell,
+} from "@/components/mentorApply/MentorTextField";
+import TextareaField from "@/components/mentorApply/TextareaField";
 import {
   ADMISSION_HISTORY_OPTIONS,
   ENROLLMENT_STATUS_OPTIONS,
@@ -18,11 +25,6 @@ import {
   FORM_SECTIONS,
 } from "@/data/mentorApply";
 import { isValidAdmissionYear, isWithinMaxLength } from "@/lib/validators";
-import ChipGroup from "./ChipGroup";
-import FormFieldRow from "./FormFieldRow";
-import FormSectionCard from "./FormSectionCard";
-import MentorTextField, { MentorFieldShell } from "./MentorTextField";
-import TextareaField from "./TextareaField";
 
 type UniversityValues = Record<string, string | undefined>;
 

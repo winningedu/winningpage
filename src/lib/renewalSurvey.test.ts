@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { validateAnswers } from "@/lib/diagnosis-v3";
+import { validateAnswers } from "#core/diagnosis-v3/index.js";
 import {
   CALC_EXAMPLE,
   CALC_EXAMPLE_CONTEXT,
-} from "@/lib/diagnosis-v3/testFixtures";
-import type { LikertBlock } from "@/lib/diagnosis-v3/types";
+} from "#core/diagnosis-v3/testFixtures.js";
+import type { LikertBlock } from "#core/diagnosis-v3/types.js";
 import {
   applyAnswer,
   q23Order,
@@ -13,7 +13,7 @@ import {
   showsQ3Target,
   toSubmitAnswers,
   visibleQuestionIds,
-} from "./renewalSurvey";
+} from "@/lib/renewalSurvey";
 
 /** UI likert map ("1".."n" and "V") of a v3 block. */
 const likertMap = (block: LikertBlock) => ({

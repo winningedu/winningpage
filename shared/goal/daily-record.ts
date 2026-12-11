@@ -2,7 +2,7 @@
 // 요청은 모양(코드 목록, 타입)만 막는다. 온보딩 상태, 12시간 쿨다운, 순공 시간 규칙은 서버가 도메인 규칙으로 막는다.
 
 import { z } from "zod";
-import { withNotAllowed } from "./gate.js";
+import { withNotAllowed } from "#shared/goal/gate.js";
 
 /** 브라우저가 보내는 모양. */
 export type DailyRecordInput = z.input<typeof dailyRecordBody>;

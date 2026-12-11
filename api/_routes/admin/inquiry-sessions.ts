@@ -7,30 +7,30 @@
 // GET /:id: 세션 한 건. 목록 항목과 같은 모양이다. 없으면 404 NOT_FOUND.
 // 판단과 변환은 api/_lib/inquiry/ops/list.ts, 프로필과 주제 제목 붙이기는 sessionItems.ts.
 
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import {
+  methodNotAllowed,
+  notFound,
+  ProblemError,
+} from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import {
+  escapeIlike,
+  parseListQuery,
+  type SessionListRow,
+} from "#api/_lib/inquiry/ops/list.js";
+import {
+  SESSION_COLUMNS,
+  toSessionItems,
+} from "#api/_lib/inquiry/ops/sessionItems.js";
 import {
   INQUIRY_SESSION_ERROR,
   type InquirySession,
   type InquirySessionsPage,
   sessionIdParams,
   sessionListQuery,
-} from "../../../shared/inquiry-session/contract.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import {
-  methodNotAllowed,
-  notFound,
-  ProblemError,
-} from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import {
-  escapeIlike,
-  parseListQuery,
-  type SessionListRow,
-} from "../../_lib/inquiry/ops/list.js";
-import {
-  SESSION_COLUMNS,
-  toSessionItems,
-} from "../../_lib/inquiry/ops/sessionItems.js";
+} from "#shared/inquiry-session/contract.js";
 
 // 검색어에 맞는 프로필 id 상한. 넘으면 검색어를 좁혀 달라는 뜻이라 초과분은 버린다.
 const MAX_SEARCH_PROFILES = 500;

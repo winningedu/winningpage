@@ -3,28 +3,28 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
+  callRoute,
+  createAdminFake,
+  type Respond,
+} from "#api/_lib/adminRoute.testkit.js";
+import {
   callsPageSchema,
   citationsSchema,
   pricingBody,
   pricingSavedSchema,
   pricingSchema,
   summarySchema,
-} from "../../../shared/ai-telemetry/contract.js";
-import {
-  callRoute,
-  createAdminFake,
-  type Respond,
-} from "../../_lib/adminRoute.testkit.js";
+} from "#shared/ai-telemetry/contract.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const TABLE = {
   "gemini-x": {

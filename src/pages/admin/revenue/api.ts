@@ -1,14 +1,15 @@
 // 매출 및 결제 화면의 데이터 호출. 브라우저에서 supabase 를 직접 읽지 않고 /api/admin/revenue 로만 읽는다.
 
 import { queryOptions } from "@tanstack/react-query";
-import { api } from "@/lib/http/client";
 import {
   type RevenueQueryInput,
   type RevenueRow,
+  revenueItemContactSchema,
   revenueResponseSchema,
-} from "../../../../shared/revenue/contract.js";
-import { revenuePendingSchema } from "../../../../shared/revenue/pending.js";
-import { revenueServicesSchema } from "../../../../shared/revenue/services.js";
+} from "#shared/revenue/contract.js";
+import { revenuePendingSchema } from "#shared/revenue/pending.js";
+import { revenueServicesSchema } from "#shared/revenue/services.js";
+import { api } from "@/lib/http/client";
 
 export type { RevenueRow };
 
@@ -48,3 +49,16 @@ export const revenuePendingQuery = queryOptions({
   queryFn: ({ signal }) =>
     api.get("admin/revenue/pending", { signal }).json(revenuePendingSchema),
 });
+
+/** 줄 하나의 가리지 않은 연락처(REV-01#16.3). 부를 때마다 접근 기록이 남아 열 때 한 번만 받고 남겨 두지 않는다. */
+export function revenueItemContactQuery(orderItemId: number) {
+  return queryOptions({
+    queryKey: [...revenueKey, "contact", orderItemId],
+    gcTime: 0,
+    staleTime: Number.POSITIVE_INFINITY,
+    queryFn: ({ signal }) =>
+      api
+        .get(`admin/revenue/items/${orderItemId}`, { signal })
+        .json(revenueItemContactSchema),
+  });
+}

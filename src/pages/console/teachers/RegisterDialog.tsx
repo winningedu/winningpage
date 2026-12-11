@@ -4,25 +4,32 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { ApiError, api } from "@/lib/http/client";
 import {
   type RegisterRequest,
   registerResponseSchema,
-} from "../../../../shared/console/teachers/register.js";
-import Notice from "../Notice";
-import TextField from "../TextField";
-import { useGradeLabel, useIsAcademy } from "../useConsoleMe";
-import { useGroups } from "../useGroups";
-import ClassRowFields, { EMPTY_CLASS, toClassBody } from "./ClassRowFields";
-import IssuedPanel from "./IssuedPanel";
-import { classText, failureMessage, type TeacherSummary } from "./roster";
+} from "#shared/console/teachers/register.js";
+import { Button } from "@/components/ui/button";
+import { ApiError, api } from "@/lib/http/client";
+import Notice from "@/pages/console/Notice";
+import TextField from "@/pages/console/TextField";
+import ClassRowFields, {
+  EMPTY_CLASS,
+  toClassBody,
+} from "@/pages/console/teachers/ClassRowFields";
+import IssuedPanel from "@/pages/console/teachers/IssuedPanel";
+import {
+  classText,
+  failureMessage,
+  type TeacherSummary,
+} from "@/pages/console/teachers/roster";
 import TeacherDialog, {
   CancelButton,
   ConfirmButton,
   DialogFooter,
-} from "./TeacherDialog";
-import type { ClassInput, IssuedRow } from "./types";
+} from "@/pages/console/teachers/TeacherDialog";
+import type { ClassInput, IssuedRow } from "@/pages/console/teachers/types";
+import { useGradeLabel, useIsAcademy } from "@/pages/console/useConsoleMe";
+import { useGroups } from "@/pages/console/useGroups";
 
 interface RegisterDialogProps {
   /** 같은 이름 안내를 위한 이미 등록된 선생님들. */

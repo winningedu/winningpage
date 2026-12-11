@@ -3,13 +3,13 @@
 // 읽기마다 테스트가 푸는 deferred 를 쥐고 있어, 시작한 시점을 보고 나서 풀어 응답이 그대로인지 본다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { callRoute } from "../../../_lib/adminRoute.testkit.js";
-import type { KitState } from "../../../_lib/console/consoleTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import type { KitState } from "#api/_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,
   createKitState,
   schoolAdminActor,
-} from "../../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
 
 function deferred() {
   let release: () => void = () => {};
@@ -27,7 +27,7 @@ const gate = vi.hoisted(() => ({
   pending: null as Promise<void> | null,
 }));
 
-vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => {
@@ -42,9 +42,9 @@ vi.mock("../../../_lib/supabaseAdmin.js", () => ({
   },
 }));
 
-vi.mock("../../../_lib/console/directory.js", async (importOriginal) => {
+vi.mock("#api/_lib/console/directory.js", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("../../../_lib/console/directory.js")>();
+    await importOriginal<typeof import("#api/_lib/console/directory.js")>();
   return {
     ...actual,
     loadTenant: async (...args: Parameters<typeof actual.loadTenant>) => {
@@ -54,11 +54,9 @@ vi.mock("../../../_lib/console/directory.js", async (importOriginal) => {
   };
 });
 
-vi.mock("../../../_lib/console/rosterPending.js", async (importOriginal) => {
+vi.mock("#api/_lib/console/rosterPending.js", async (importOriginal) => {
   const actual =
-    await importOriginal<
-      typeof import("../../../_lib/console/rosterPending.js")
-    >();
+    await importOriginal<typeof import("#api/_lib/console/rosterPending.js")>();
   return {
     ...actual,
     loadPendingStudents: async (
@@ -71,11 +69,9 @@ vi.mock("../../../_lib/console/rosterPending.js", async (importOriginal) => {
   };
 });
 
-vi.mock("../../../_lib/console/serviceUsage.js", async (importOriginal) => {
+vi.mock("#api/_lib/console/serviceUsage.js", async (importOriginal) => {
   const actual =
-    await importOriginal<
-      typeof import("../../../_lib/console/serviceUsage.js")
-    >();
+    await importOriginal<typeof import("#api/_lib/console/serviceUsage.js")>();
   return {
     ...actual,
     loadServiceUsage: (...args: Parameters<typeof actual.loadServiceUsage>) => {
@@ -85,11 +81,9 @@ vi.mock("../../../_lib/console/serviceUsage.js", async (importOriginal) => {
   };
 });
 
-vi.mock("../../../_lib/console/goalStatus.js", async (importOriginal) => {
+vi.mock("#api/_lib/console/goalStatus.js", async (importOriginal) => {
   const actual =
-    await importOriginal<
-      typeof import("../../../_lib/console/goalStatus.js")
-    >();
+    await importOriginal<typeof import("#api/_lib/console/goalStatus.js")>();
   return {
     ...actual,
     loadGoalStatus: (...args: Parameters<typeof actual.loadGoalStatus>) => {
@@ -99,7 +93,7 @@ vi.mock("../../../_lib/console/goalStatus.js", async (importOriginal) => {
   };
 });
 
-import { app } from "../../app.js";
+import { app } from "#api/_routes/app.js";
 
 const get = () =>
   callRoute(

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { REQUIRED_QUESTIONS, TRACK_NAMES } from "@/lib/diagnosis-v3/codes";
-import { sheetRows } from "@/lib/diagnosis-v3/sheet";
+import { REQUIRED_QUESTIONS, TRACK_NAMES } from "#core/diagnosis-v3/codes.js";
+import { sheetRows } from "#core/diagnosis-v3/sheet.js";
 import {
   choicesFor,
   mockFields,
   SURVEY_V3_PAGES,
   SURVEY_V3_QUESTIONS,
   statementsFor,
-} from "./diagnosisSurveyV3";
+} from "@/data/diagnosisSurveyV3";
 
 const verifyText = (code: string) =>
   sheetRows("17_신뢰도").find((row) => row.c[0] === code)?.c[2];

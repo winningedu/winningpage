@@ -1,9 +1,10 @@
 // 학교 학생 가입 입력 규칙(결정 70, 교 결정 r10).
 // 학년 선택지는 서버 학적 검증(student_enrollments CHECK)과 같은 목록을 쓴다.
+
+import type { SchoolSignupBody } from "#shared/signup/school-student.js";
 import type { useSignup } from "@/context/SignupContext";
 import { normalizePhone } from "@/lib/phoneVerification";
 import { normalizeTenantCode } from "@/lib/tenantCode";
-import type { SchoolSignupBody } from "../../../../shared/signup/school-student.js";
 
 type SignupSnapshot = Pick<
   ReturnType<typeof useSignup>,
@@ -15,7 +16,7 @@ type SignupSnapshot = Pick<
   | "verification"
 >;
 
-export { ENROLLMENT_GRADES } from "../../../../api/_lib/console/enrollmentInput";
+export { ENROLLMENT_GRADES } from "#core/console/enrollmentInput.js";
 
 const CLASS_NUMBER_PATTERN = /^[1-9][0-9]?$/;
 

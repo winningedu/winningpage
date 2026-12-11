@@ -1,11 +1,11 @@
-import type { Page6, TextBlock } from "@/lib/diagnosis-v3/types";
-import CopyText from "./parts/CopyText";
-import { REPORT_LABELS as L } from "./parts/labels";
-import PrescriptionTable from "./parts/PrescriptionTable";
-import ReportCard from "./parts/ReportCard";
-import ReportSheet from "./parts/ReportSheet";
-import ScoreBars from "./parts/ScoreBars";
-import SectionHeader from "./parts/SectionHeader";
+import type { Page6, TextBlock } from "#core/diagnosis-v3/types.js";
+import CopyText from "@/components/renewal/report/v3/parts/CopyText";
+import { REPORT_LABELS as L } from "@/components/renewal/report/v3/parts/labels";
+import PrescriptionTable from "@/components/renewal/report/v3/parts/PrescriptionTable";
+import ReportCard from "@/components/renewal/report/v3/parts/ReportCard";
+import ReportSheet from "@/components/renewal/report/v3/parts/ReportSheet";
+import ScoreBars from "@/components/renewal/report/v3/parts/ScoreBars";
+import SectionHeader from "@/components/renewal/report/v3/parts/SectionHeader";
 
 interface Page06SchoolProps {
   page: Page6;

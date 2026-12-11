@@ -20,8 +20,8 @@ const engine = vi.hoisted(() => ({
   deleteSectionRow: vi.fn(async () => {}),
 }));
 
-vi.mock("./admin/engine/api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./admin/engine/api")>()),
+vi.mock("@/pages/admin/engine/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/pages/admin/engine/api")>()),
   fetchSectionList: engine.fetchSectionList,
   fetchSectionRow: engine.fetchSectionRow,
   deleteSectionRow: engine.deleteSectionRow,
@@ -39,15 +39,15 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
-vi.mock("./admin/shared/adminSession", () => ({
+vi.mock("@/pages/admin/shared/adminSession", () => ({
   getFreshSupabaseAccessTokenOrSignOut: async () => "token",
 }));
 
+import { AdminSectionRoute } from "@/pages/Admin";
 import { mainConfigs } from "@/pages/admin/configs/main";
-import { AdminSectionRoute } from "./Admin";
-import { sectionKeys } from "./admin/engine/api";
-import { ConfirmAdminHost } from "./admin/shared/confirmAdmin";
-import { SectionEditAccessProvider } from "./admin/shared/sectionEditAccess";
+import { sectionKeys } from "@/pages/admin/engine/api";
+import { ConfirmAdminHost } from "@/pages/admin/shared/confirmAdmin";
+import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
 
 const popups = mainConfigs.popups as NonNullable<typeof mainConfigs.popups>;
 const LIST_LABEL = "팝업 관리 목록을 불러오는 중입니다.";

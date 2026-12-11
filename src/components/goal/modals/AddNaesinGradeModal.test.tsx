@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import AddNaesinGradeModal from "./AddNaesinGradeModal";
+import AddNaesinGradeModal from "@/components/goal/modals/AddNaesinGradeModal";
 
 // 2026-11-22T15:30Z = 서울 11/23, 로스앤젤레스 11/22. UTC 날짜(11/22)를 그대로 쓰면
 // 서울 학생의 기본 날짜가 하루 어긋난다.

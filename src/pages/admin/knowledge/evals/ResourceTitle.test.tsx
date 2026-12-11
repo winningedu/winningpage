@@ -1,7 +1,9 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import ResourceTitle, { resourceLabel } from "./ResourceTitle";
+import ResourceTitle, {
+  resourceLabel,
+} from "@/pages/admin/knowledge/evals/ResourceTitle";
 
 const ID = "3f1c2d4e-0000-4000-8000-000000000001";
 

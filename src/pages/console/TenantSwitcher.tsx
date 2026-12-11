@@ -5,23 +5,23 @@
 import { type Query, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { proxyEndResponseSchema } from "#shared/console/proxy/end.js";
+import {
+  type ProxyStartRequest,
+  proxyStartResponseSchema,
+} from "#shared/console/proxy/start.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ApiError, api } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
-import { proxyEndResponseSchema } from "../../../shared/console/proxy/end.js";
-import {
-  type ProxyStartRequest,
-  proxyStartResponseSchema,
-} from "../../../shared/console/proxy/start.js";
-import { PROXY_SELECT_PATH } from "./ConsoleGate";
-import { CONSOLE_BASE, findMenuItem } from "./menu";
-import ProxyReasonField from "./proxy-select/ProxyReasonField";
-import { useProxyTenants } from "./proxy-select/useProxyTenants";
-import { useToast } from "./Toast";
-import type { Reason } from "./types";
-import { CONSOLE_ME_KEY } from "./useConsoleMe";
+import { PROXY_SELECT_PATH } from "@/pages/console/ConsoleGate";
+import { CONSOLE_BASE, findMenuItem } from "@/pages/console/menu";
+import ProxyReasonField from "@/pages/console/proxy-select/ProxyReasonField";
+import { useProxyTenants } from "@/pages/console/proxy-select/useProxyTenants";
+import { useToast } from "@/pages/console/Toast";
+import type { Reason } from "@/pages/console/types";
+import { CONSOLE_ME_KEY } from "@/pages/console/useConsoleMe";
 
 type Outcome = "switched" | "end-failed" | "start-failed";
 

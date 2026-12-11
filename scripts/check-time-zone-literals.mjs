@@ -1,7 +1,7 @@
 // =====================================================================
 // 시간대 하드코딩 검사 — 새로 들어오는 고정 시간대(Asia/Seoul, +09:00 등)를 막는다.
 //
-// 검사 대상: git 추적 파일 중 api/, src/, supabase/migrations/, scripts/ 아래의
+// 검사 대상: git 추적 파일 중 api/, src/, core/, supabase/migrations/, scripts/ 아래의
 // .ts .tsx .mjs .js .sql. 이미 적용된 마이그레이션(아래 기준 시각 이하)은 제외한다. 기존 적중 수는 scripts/time-zone-literals.baseline.json
 // (파일 경로, 적중 수)에 고정하고, 그보다 늘면 실패한다.
 //
@@ -28,12 +28,12 @@ const PATTERNS = [
   // 로컬 getter/setter: 서버와 공용 lib에서만 막는다(UI는 브라우저 시간대가 로컬이다)
   {
     re: /\.(get|set)(Hours|Minutes|Date|Day|Month|FullYear)\(/,
-    only: /^(api|src\/lib)\//,
+    only: /^(api|src\/lib|core)\//,
   },
 ];
 
 const EXEMPT = [
-  /^src\/lib\/time\//,
+  /^core\/time\//,
   /\.(test|spec)\.(ts|tsx|sql)$/,
   /^e2e\//,
   /^scripts\/check-time-zone-literals\.(mjs|test\.mjs)$/,
@@ -56,7 +56,7 @@ export function scan(root) {
     encoding: "utf8",
   })
     .split("\n")
-    .filter((f) => /^(api|src|supabase\/migrations|scripts)\//.test(f))
+    .filter((f) => /^(api|src|core|supabase\/migrations|scripts)\//.test(f))
     .filter((f) => /\.(ts|tsx|mjs|js|sql)$/.test(f))
     .filter((f) => !EXEMPT.some((re) => re.test(f)))
     .filter((f) => !isAppliedMigration(f));

@@ -6,26 +6,26 @@
 // 권한: 학교 관리자 또는 본사 대행.
 
 import type { z } from "zod";
-import {
-  assignmentsRequestSchema,
-  type assignmentsResponseSchema,
-} from "../../../../shared/console/teachers/assignments.js";
-import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
-import { outOfScope } from "../../../_lib/console/scope.js";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
+import { outOfScope } from "#api/_lib/console/scope.js";
 import {
   hasMixedClassForSchool,
   parseClassRows,
   RpcError,
-} from "../../../_lib/console/teacherAccounts.js";
+} from "#api/_lib/console/teacherAccounts.js";
 import {
   badRequest,
   loadTeachersInScope,
   teacherProblem,
-} from "../../../_lib/console/teacherManage.js";
-import { consoleAuth } from "../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
+} from "#api/_lib/console/teacherManage.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import {
+  assignmentsRequestSchema,
+  type assignmentsResponseSchema,
+} from "#shared/console/teachers/assignments.js";
 
 const ASSIGNMENTS_RESOURCE_KEY = "console.teacher_assignments";
 const INVALID_MESSAGE = "대상과 반을 확인해 주세요.";

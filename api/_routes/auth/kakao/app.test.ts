@@ -2,7 +2,7 @@
 // vercel.json rewrite 와 첫 미들웨어(인증) 검사는 api/_routes/app.test.ts 가 라우트 표 전체로 한다.
 
 import { describe, expect, test } from "vitest";
-import { app } from "../../app.js";
+import { app } from "#api/_routes/app.js";
 
 const ROUTES: [string, string][] = [
   ["/api/auth/kakao/callback", "GET"],

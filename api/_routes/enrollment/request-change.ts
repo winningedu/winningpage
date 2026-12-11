@@ -5,21 +5,21 @@
 // 열린 신청은 학생당 하나이고, 승인은 콘솔의 decide 라우트가 한다.
 
 import type { z } from "zod";
-import {
-  requestChangeBody,
-  type requestChangeResponse,
-} from "../../../shared/enrollment/request-change.js";
-import { normalizeClassName } from "../../_lib/console/className.js";
-import { enrollmentRpcProblem } from "../../_lib/console/enrollmentErrors.js";
+import { enrollmentRpcProblem } from "#api/_lib/console/enrollmentErrors.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
+import { normalizeClassName } from "#core/console/className.js";
 import {
   isEnrollmentGrade,
   isEnrollmentNumber,
-} from "../../_lib/console/enrollmentInput.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
+} from "#core/console/enrollmentInput.js";
+import {
+  requestChangeBody,
+  type requestChangeResponse,
+} from "#shared/enrollment/request-change.js";
 
 interface ChangeFields {
   grade: string | null;

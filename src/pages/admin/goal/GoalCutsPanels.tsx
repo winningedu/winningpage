@@ -1,6 +1,8 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { type ChangeEvent, useRef, useState } from "react";
 import * as XLSX from "xlsx";
+import { GOAL_BACKFILL_YEAR_MODES } from "#core/goal/goalCutBackfill.js";
+import type { GoalBackfillYearMode } from "#shared/goal/admin-cuts.js";
 import { Button } from "@/components/ui/button";
 import {
   TableBody,
@@ -9,20 +11,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { GOAL_BACKFILL_YEAR_MODES } from "@/lib/goal/goalCutBackfill";
 import { ApiError } from "@/lib/http/client";
 import { withDedupedKeys } from "@/lib/reactKeys";
-import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
-import {
-  AdminChunkError,
-  reportAdminError,
-  withChunkRows,
-} from "@/pages/admin/shared/adminErrors";
-import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
-import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
-import { AdminLineSkeleton } from "@/pages/admin/shared/skeletons/AdminLineSkeleton";
-import { pad2, triggerXlsxDownload } from "@/pages/admin/shared/xlsxDownload";
-import type { GoalBackfillYearMode } from "../../../../shared/goal/admin-cuts";
 import {
   applyBackfill,
   type BackfillPreview,
@@ -36,11 +26,21 @@ import {
   type OrphanMode,
   type PreserveMode,
   postBulkRows,
-} from "./cutsApi";
+} from "@/pages/admin/goal/cutsApi";
 import {
   exportGoalUniversityCutRowsToXlsx,
   parseGoalUniversityCutRowsFromXlsx,
-} from "./cutsBulkXlsx";
+} from "@/pages/admin/goal/cutsBulkXlsx";
+import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
+import {
+  AdminChunkError,
+  reportAdminError,
+  withChunkRows,
+} from "@/pages/admin/shared/adminErrors";
+import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
+import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
+import { AdminLineSkeleton } from "@/pages/admin/shared/skeletons/AdminLineSkeleton";
+import { pad2, triggerXlsxDownload } from "@/pages/admin/shared/xlsxDownload";
 
 // ---------------------------------------------------------------------
 // H-3 엑셀 일괄 왕복

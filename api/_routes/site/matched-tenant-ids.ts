@@ -7,15 +7,15 @@
 // 옛 브라우저 호출은 세션이 있을 때만 이 rpc 를 불렀고, 세션이 없으면 빈 목록으로 확정했다(그 분기는 브라우저 훅이 지킨다).
 
 import type { z } from "zod";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
 import {
   matchedTenantIdsQuery,
   type matchedTenantIdsResponse,
-} from "../../../shared/site/matched-tenant-ids.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
+} from "#shared/site/matched-tenant-ids.js";
 
 const guard = user({
   unhandledMessage: "소속 정보를 불러오지 못했습니다.",

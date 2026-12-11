@@ -4,26 +4,26 @@
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
-import type {
-  importRequestSchema,
-  importResponseSchema,
-} from "../../../shared/console/teachers/import.js";
-import type {
-  importReasonSchema,
-  importRowSchema,
-  importVerdictSchema,
-} from "../../../shared/console/teachers/import-preview.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
-import type { Tables } from "../../../src/types/database.types.js";
-import { writeConsoleAuditLog } from "./audit.js";
-import { normalizeClassName } from "./className.js";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import {
   type RegisterInput,
   RpcError,
   registerTeacherWithAccount,
   TEACHERS_RESOURCE_KEY,
-} from "./teacherAccounts.js";
-import type { ConsoleAuditCtx } from "./types.js";
+} from "#api/_lib/console/teacherAccounts.js";
+import type { ConsoleAuditCtx } from "#api/_lib/console/types.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import { normalizeClassName } from "#core/console/className.js";
+import type { Tables } from "#core/db/database.types.js";
+import type {
+  importRequestSchema,
+  importResponseSchema,
+} from "#shared/console/teachers/import.js";
+import type {
+  importReasonSchema,
+  importRowSchema,
+  importVerdictSchema,
+} from "#shared/console/teachers/import-preview.js";
 
 type ImportRowInput = z.output<typeof importRowSchema>;
 type ImportRequest = z.output<typeof importRequestSchema>;

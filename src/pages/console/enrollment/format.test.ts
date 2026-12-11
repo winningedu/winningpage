@@ -1,7 +1,11 @@
 // QA 52 미가입 계산. 정원이 있으면 max(정원 - 총원, 명단 대기 수), 없으면 명단 대기 수다.
 
 import { describe, expect, it } from "vitest";
-import { type ClassRow, totalsOf, unenrolledOf } from "./format";
+import {
+  type ClassRow,
+  totalsOf,
+  unenrolledOf,
+} from "@/pages/console/enrollment/format";
 
 const row = (over: Partial<ClassRow> = {}): ClassRow => ({
   classId: "c1",

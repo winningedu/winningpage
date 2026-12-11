@@ -1,5 +1,5 @@
 // Page 7: admission comparison (22_리포트요소 r71-r77). Absent for M3 (r70), handled by LaterPages.
-import type { Page7 } from "@/lib/diagnosis-v3/types";
+import type { Page7 } from "#core/diagnosis-v3/types.js";
 import {
   Bullets,
   Note,
@@ -7,9 +7,9 @@ import {
   PageTitle,
   Para,
   SectionTitle,
-} from "./LaterShared";
-import CopyText from "./parts/CopyText";
-import ReportSheet from "./parts/ReportSheet";
+} from "@/components/renewal/report/v3/LaterShared";
+import CopyText from "@/components/renewal/report/v3/parts/CopyText";
+import ReportSheet from "@/components/renewal/report/v3/parts/ReportSheet";
 
 export default function Page07Admission({ page }: { page: Page7 }) {
   const { result } = page;

@@ -48,9 +48,9 @@ export function getMockPaidOrders(): MockPaidOrder[] {
   ];
 }
 
-import { checkServiceAccessResponse } from "../../shared/account/check-service-access.js";
-import { api, hasSession } from "./http/client";
-import { parseTenantReason, type TenantBlockReason } from "./tenantBlock";
+import { checkServiceAccessResponse } from "#shared/account/check-service-access.js";
+import { api, hasSession } from "@/lib/http/client";
+import { parseTenantReason, type TenantBlockReason } from "@/lib/tenantBlock";
 
 // 이용권 판정은 서버 한 곳(api/_lib/serviceAccess.js hasPaidServiceAccess, program_access +
 // admin_enrollments 조회)이 정본이다. 이 모듈은 그 판정을 다시 구현하지 않고

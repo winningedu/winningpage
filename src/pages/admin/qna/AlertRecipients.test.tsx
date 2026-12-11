@@ -9,15 +9,15 @@ vi.mock(
   async () => (await import("@/pages/admin/shared/fakeApi")).clientMock,
 );
 
+import { QNA_ADMIN_ERROR } from "#shared/qna/admin.js";
 import { toast } from "@/components/ui/toast";
+import { LIST, listBody, renderQna } from "@/pages/admin/qna/testKit";
 import {
   callsTo,
   FakeApiError,
   on,
   resetApi,
 } from "@/pages/admin/shared/fakeApi";
-import { QNA_ADMIN_ERROR } from "../../../../shared/qna/admin.js";
-import { LIST, listBody, renderQna } from "./testKit";
 
 const RECIPIENTS = "admin/qna/alert-recipients";
 const ASSIGNEES = "admin/qna/assignees";

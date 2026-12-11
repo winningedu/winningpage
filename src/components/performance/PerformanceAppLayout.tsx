@@ -4,6 +4,9 @@ import {
   AppShellSidebarProvider,
   AppShellSidebarTrigger,
 } from "@/components/app-shell/AppShellSidebar";
+import PerformanceSidebar from "@/components/performance/PerformanceSidebar";
+import QuotaExhaustedBanner from "@/components/performance/quota/QuotaExhaustedBanner";
+import { useCondensedByScrollTop } from "@/components/performance/useCondensedByScrollTop";
 import SiteHeader from "@/components/SiteHeader";
 import RouteLoadingOverlay from "@/components/ui/RouteLoadingOverlay";
 import { SidebarInset } from "@/components/ui/sidebar";
@@ -16,9 +19,6 @@ import { useSession } from "@/context/SessionContext";
 import { ToastProvider } from "@/context/ToastContext";
 import { pickKnownSchoolType } from "@/lib/performance/schoolType";
 import { performanceBootstrapQueryOptions } from "@/lib/queryClient";
-import PerformanceSidebar from "./PerformanceSidebar";
-import QuotaExhaustedBanner from "./quota/QuotaExhaustedBanner";
-import { useCondensedByScrollTop } from "./useCondensedByScrollTop";
 
 // 수행평가 학생 앱 셸 — docs/수행평가-상세-명세.md §3.1(전체 골격) / §3.5(헤더).
 //

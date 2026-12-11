@@ -1,5 +1,5 @@
-import CopyText from "./CopyText";
-import { twoDigitPage } from "./labels";
+import CopyText from "@/components/renewal/report/v3/parts/CopyText";
+import { twoDigitPage } from "@/components/renewal/report/v3/parts/labels";
 
 interface SectionHeaderProps {
   /** fixed page number (judge-report R9) */

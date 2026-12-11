@@ -2,17 +2,17 @@
 // 하위 앱을 붙이는 순서(api/_routes/admin/app.ts)가 바뀌면 .all("/:id", methodNotAllowed(...)) 가 /member-purge 같은 경로를 405 로 답한다.
 
 import { describe, expect, test, vi } from "vitest";
-import { createAdminFake } from "../../_lib/adminRoute.testkit.js";
+import { createAdminFake } from "#api/_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const TENANT = "8a2d3b4c-5e6f-4071-9b8c-0d1e2f3a4b5c";
 

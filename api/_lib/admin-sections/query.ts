@@ -2,16 +2,16 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Context } from "hono";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
-import { SECTION_ERROR } from "../../../shared/sections/contract.js";
-import { ProblemError } from "../hono/problem.js";
-import { RouteParamError } from "../hono/routeParam.js";
-import { VALIDATION_FAILED_MESSAGE } from "../httpResponse.js";
 import {
   getSection,
   PROTECTED_COLUMNS,
   type SectionEntry,
-} from "./registry.js";
+} from "#api/_lib/admin-sections/registry.js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
+import { RouteParamError } from "#api/_lib/hono/routeParam.js";
+import { VALIDATION_FAILED_MESSAGE } from "#api/_lib/httpResponse.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
+import { SECTION_ERROR } from "#shared/sections/contract.js";
 
 interface ListOptions {
   q?: string | undefined;

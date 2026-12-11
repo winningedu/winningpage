@@ -1,20 +1,28 @@
 // 주제 추천 흐름의 판단 부분(개발계획 §2 9, 10, 24, 부록 B 1번). DB 와 모델을 모르는 순수 함수다.
 // 선행 조건, 프롬프트 입력 조립, 응답에 서버 고정값 붙이기, 차감 결정을 맡는다.
 
-import type { RecommendBody } from "../../../shared/inquiry/recommend-topics.js";
-import { asGradeLabel } from "./bootstrap.js";
+import { asGradeLabel } from "#api/_lib/inquiry/bootstrap.js";
+import type { RecommendBody } from "#shared/inquiry/recommend-topics.js";
 
 /** 검증과 정규화를 거친 요청. seedTopic 은 trim 하고 비면 null 이다. */
 type ParsedRecommend = Omit<RecommendBody, "seedTopic"> & {
   seedTopic: string | null;
 };
 
-import { STAGE_LINK_RULES, TOPIC_MAX_ROUNDS } from "./constants.js";
-import { gateFailure } from "./generate.js";
-import type { NewTopicRow } from "./generateDb.js";
-import type { buildTopicsPrompt } from "./prompts.js";
-import { gateFor, nextRound } from "./session.js";
-import { fitFor, sortTopicsByFit, stageLabel, stageOf } from "./stage.js";
+import {
+  STAGE_LINK_RULES,
+  TOPIC_MAX_ROUNDS,
+} from "#api/_lib/inquiry/constants.js";
+import { gateFailure } from "#api/_lib/inquiry/generate.js";
+import type { NewTopicRow } from "#api/_lib/inquiry/generateDb.js";
+import type { buildTopicsPrompt } from "#api/_lib/inquiry/prompts.js";
+import { gateFor, nextRound } from "#api/_lib/inquiry/session.js";
+import {
+  fitFor,
+  sortTopicsByFit,
+  stageLabel,
+  stageOf,
+} from "#api/_lib/inquiry/stage.js";
 import type {
   AssetView,
   Fit,
@@ -29,8 +37,8 @@ import type {
   SessionStatus,
   TopicDetail,
   TopicRow,
-} from "./types.js";
-import type { ModelTopic } from "./validation.js";
+} from "#api/_lib/inquiry/types.js";
+import type { ModelTopic } from "#api/_lib/inquiry/validation.js";
 
 type TopicsPromptInput = Parameters<typeof buildTopicsPrompt>[0];
 

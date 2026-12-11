@@ -1,10 +1,13 @@
 // pick-records list 응답 조립(명세 No.31, 32, 144, 177~180, 195, 196). 순수 모듈이다.
 
-import { annotateRows, evaluateSelection } from "./linkSelect.js";
-import { neverLinkedIds } from "./linkWrite.js";
-import { assignRoles } from "./pick.js";
-import { parseStepState } from "./session.js";
-import type { CandidateRow, RecordLink } from "./types.js";
+import {
+  annotateRows,
+  evaluateSelection,
+} from "#api/_lib/selfeval/linkSelect.js";
+import { neverLinkedIds } from "#api/_lib/selfeval/linkWrite.js";
+import { assignRoles } from "#api/_lib/selfeval/pick.js";
+import { parseStepState } from "#api/_lib/selfeval/session.js";
+import type { CandidateRow, RecordLink } from "#api/_lib/selfeval/types.js";
 
 interface PickListInput {
   rows: CandidateRow[];

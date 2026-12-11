@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import type { NavigateFunction } from "react-router";
+import type { Tables } from "#core/db/database.types.js";
 import { useMyProfile } from "@/lib/mypage/hooks";
 import { supabase } from "@/lib/supabase";
-import type { Tables } from "@/types/database.types";
 
 // payment 쪽 훅(useMyPageOrders, usePendingOrderCount)도 이 타입을 가져간다. 그 파일들이 step 6 에서
 // 정리되면 pages/mypage/types.ts 로 옮긴다.

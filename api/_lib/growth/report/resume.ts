@@ -1,11 +1,17 @@
 // 성장설계 리포트 이어가기 크론(growth-resume)의 순수 판정 함수.
 // DB 와 모델을 모른다. 어떤 회차를 이어갈지, 되돌림이 필요한지를 가려낸다.
 
-import type { Tables } from "../../../../src/types/database.types.js";
-
-import { nextStep, parseStepState, stepRecord } from "./stepState.js";
-import { CLAIM_STALE_SECONDS } from "./steps.js";
-import type { AdvanceOutcome, StepNumber } from "./types.js";
+import {
+  nextStep,
+  parseStepState,
+  stepRecord,
+} from "#api/_lib/growth/report/stepState.js";
+import { CLAIM_STALE_SECONDS } from "#api/_lib/growth/report/steps.js";
+import type {
+  AdvanceOutcome,
+  StepNumber,
+} from "#api/_lib/growth/report/types.js";
+import type { Tables } from "#core/db/database.types.js";
 
 export type ResumeCandidateRow = Pick<
   Tables<"growth_reports">,

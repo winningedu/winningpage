@@ -1,19 +1,19 @@
 // 서로 기다릴 필요 없는 읽기가 함께 시작하는지 본다. 고른 읽기는 release() 전에는 끝나지 않는다.
 
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
-import { gateReads } from "../../_lib/gatedReads.testkit.js";
-import { rowsDb, SESSION_ID } from "../../_lib/performance/route.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import { gateReads } from "#api/_lib/gatedReads.testkit.js";
+import { rowsDb, SESSION_ID } from "#api/_lib/performance/route.testkit.js";
 
 const state = vi.hoisted(() => ({ db: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => state.db,
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const TOPIC_ID = "5a1c2b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
 const SUBMISSION_ID = "6b2d3c4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e";

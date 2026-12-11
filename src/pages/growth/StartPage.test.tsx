@@ -40,7 +40,7 @@ vi.mock("react-router", async (orig) => ({
   useNavigate: () => navigateMock,
 }));
 
-import StartPage from "./StartPage";
+import StartPage from "@/pages/growth/StartPage";
 
 const refetchBootstrap = vi.fn();
 

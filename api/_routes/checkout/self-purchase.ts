@@ -7,10 +7,10 @@
 //   200 { eligible }   401 UNAUTHENTICATED   500
 
 import type { z } from "zod";
-import type { selfPurchaseResponse } from "../../../shared/checkout/self-purchase.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import type { selfPurchaseResponse } from "#shared/checkout/self-purchase.js";
 
 const guard = user({
   unhandledMessage: "결제 방법을 확인하지 못했어요.",

@@ -4,19 +4,16 @@
 // 하루의 경계는 보는 사람의 시간대(X-Time-Zone)다. 시간대가 없으면 400.
 
 import type { z } from "zod";
-import {
-  boardViewBody,
-  type boardViewResponse,
-} from "../../../shared/board/rows.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
-import { createSupabaseViewerClient } from "../../_lib/board/viewerClient.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { nodeHeaders } from "../../_lib/hono/request.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { getClientIp } from "../../_lib/phoneCode.js";
-import { TimeZoneRequiredError } from "../../_lib/timeZone.js";
+import { createSupabaseViewerClient } from "#api/_lib/board/viewerClient.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { getClientIp } from "#api/_lib/phoneCode.js";
+import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
+import { boardViewBody, type boardViewResponse } from "#shared/board/rows.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const guard = publicRoute({
   unhandledMessage: "조회수를 올리지 못했습니다.",

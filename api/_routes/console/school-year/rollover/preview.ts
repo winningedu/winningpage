@@ -7,30 +7,27 @@
 // (롤오버 RPC 가 한 해씩만 올린다), 학기 중 방식이면 기관의 학년도이고 몇 번이든 부를 수 있다.
 
 import {
-  MAX_ROWS,
-  previewRequestSchema,
-} from "../../../../../shared/console/school-year/rollover/preview.js";
-import type { Tables } from "../../../../../src/types/database.types.js";
-import {
   loadClassIndex,
   loadHomeroomClassIds,
   loadProfileNames,
   loadTenant,
   readAll,
-} from "../../../../_lib/console/directory.js";
+} from "#api/_lib/console/directory.js";
 import {
   evaluateRolloverPreview,
   type PreviewStudent,
   parseRolloverText,
-} from "../../../../_lib/console/rolloverPreview.js";
-import { rosterModeOf } from "../../../../_lib/console/schoolYear.js";
-import { consoleAuth } from "../../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../../_lib/hono/factory.js";
+} from "#api/_lib/console/rolloverPreview.js";
+import { rosterModeOf } from "#api/_lib/console/schoolYear.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import type { Tables } from "#core/db/database.types.js";
 import {
-  methodNotAllowed,
-  ProblemError,
-} from "../../../../_lib/hono/problem.js";
-import { validate } from "../../../../_lib/hono/validate.js";
+  MAX_ROWS,
+  previewRequestSchema,
+} from "#shared/console/school-year/rollover/preview.js";
 
 const guard = consoleAuth({
   // 데이터를 바꾸지 않는 POST 라 읽기 전용 대행에서도 연다(결정 116).

@@ -3,21 +3,21 @@
 
 import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
-import { api } from "@/lib/http/client";
-import { idempotencyKey } from "@/lib/http/idempotency";
 import {
   type SelfevalGrantInput,
   selfevalGrantResultSchema,
   selfevalRecoverResultSchema,
-} from "../../../../shared/selfeval-ops/contract.js";
+} from "#shared/selfeval-ops/contract.js";
 import {
   selfevalSessionDetail,
   selfevalSessionsPage,
-} from "../../../../shared/selfeval-session/contract.js";
+} from "#shared/selfeval-session/contract.js";
+import { api } from "@/lib/http/client";
+import { idempotencyKey } from "@/lib/http/idempotency";
 import {
   type SelfevalSessionsSearch,
   selfevalSessionsRequestParams,
-} from "./query";
+} from "@/pages/admin/selfeval/query";
 
 export const selfevalKeys = {
   all: ["admin", "selfeval-sessions"] as const,

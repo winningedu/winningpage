@@ -6,22 +6,22 @@
 // 이력과 version 검사는 fn_enrollment_update 가 한 트랜잭션으로 처리한다.
 
 import type { z } from "zod";
-import {
-  enrollmentRequestSchema,
-  type enrollmentResponseSchema,
-} from "../../../../shared/console/students/enrollment.js";
-import type { Database, Tables } from "../../../../src/types/database.types.js";
-import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
-import { loadTenant } from "../../../_lib/console/directory.js";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
+import { loadTenant } from "#api/_lib/console/directory.js";
 import {
   enrollmentRpcProblem,
   loadOccupantContext,
-} from "../../../_lib/console/enrollmentErrors.js";
-import { assertInScope, outOfScope } from "../../../_lib/console/scope.js";
-import { consoleAuth } from "../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
+} from "#api/_lib/console/enrollmentErrors.js";
+import { assertInScope, outOfScope } from "#api/_lib/console/scope.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import type { Database, Tables } from "#core/db/database.types.js";
+import {
+  enrollmentRequestSchema,
+  type enrollmentResponseSchema,
+} from "#shared/console/students/enrollment.js";
 
 type CurrentRow = Pick<
   Tables<"student_enrollments">,

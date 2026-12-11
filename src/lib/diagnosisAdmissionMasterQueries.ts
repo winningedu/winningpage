@@ -15,16 +15,16 @@ import type { z } from "zod";
 import {
   type admissionDepartment,
   admissionDepartmentsResponse,
-} from "../../shared/diagnosis/admission-departments.js";
+} from "#shared/diagnosis/admission-departments.js";
 import {
   type admissionTrackRow,
   admissionTracksResponse,
-} from "../../shared/diagnosis/admission-tracks.js";
+} from "#shared/diagnosis/admission-tracks.js";
 import {
   admissionUniversitiesResponse,
   type admissionUniversity,
-} from "../../shared/diagnosis/admission-universities.js";
-import { api } from "./http/client";
+} from "#shared/diagnosis/admission-universities.js";
+import { api } from "@/lib/http/client";
 
 type AdmissionUniversity = z.output<typeof admissionUniversity>;
 type AdmissionDepartment = z.output<typeof admissionDepartment>;

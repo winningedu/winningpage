@@ -13,29 +13,29 @@
 //   (오류는 problem 바디, 계약은 shared/diagnosis/submit.ts. 200 에는 ok 필드가 없다.)
 
 import type { z } from "zod";
-import {
-  DIAGNOSIS_MAX_ANSWERS_BYTES,
-  DIAGNOSIS_SUBMIT_CODE,
-  diagnosisSubmitBody,
-  type diagnosisSubmitResponse,
-} from "../../../shared/diagnosis/submit.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
-import { SITES } from "../../../src/config/sites.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
+import { fetchAdmissionInputs } from "#api/_lib/diagnosis/admissionInputs.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { isSchoolmentorSite } from "#api/_lib/site.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
 import {
   type DiagnosisV3Context,
   SCHEMA_VERSION,
   scoreDiagnosisV3,
   validateAnswers,
-} from "../../../src/lib/diagnosis-v3/index.js";
-import { ymdIn } from "../../../src/lib/time/day.js";
-import { isValidTimeZone } from "../../../src/lib/time/zone.js";
-import { fetchAdmissionInputs } from "../../_lib/diagnosis/admissionInputs.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { isSchoolmentorSite } from "../../_lib/site.js";
+} from "#core/diagnosis-v3/index.js";
+import { SITES } from "#core/sites/sites.js";
+import { ymdIn } from "#core/time/day.js";
+import { isValidTimeZone } from "#core/time/zone.js";
+import {
+  DIAGNOSIS_MAX_ANSWERS_BYTES,
+  DIAGNOSIS_SUBMIT_CODE,
+  diagnosisSubmitBody,
+  type diagnosisSubmitResponse,
+} from "#shared/diagnosis/submit.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

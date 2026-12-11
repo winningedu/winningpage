@@ -1,7 +1,7 @@
 import type { RouteObject } from "react-router";
 import { describe, expect, test } from "vitest";
 import { INQUIRY_PATHS } from "@/components/inquiry/inquiryPaths";
-import inquiryAppRoutes from "./inquiryAppRoutes";
+import inquiryAppRoutes from "@/routes/inquiryAppRoutes";
 
 type Leaf = { url: string; index: boolean; lazy: boolean };
 

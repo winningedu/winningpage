@@ -9,28 +9,28 @@
 // 같은 내용이면 저장된 메모를 그대로 돌려주고 감사 로그는 더하지 않으며, 내용이 다르면 422 IDEMPOTENCY_KEY_MISMATCH 다(Idempotency-Key 와 같은 규칙). 범위 밖 학생은 404.
 
 import type { z } from "zod";
-import { MEMO_ERROR } from "../../../shared/console/contract.js";
-import {
-  memoSaveRequestSchema,
-  type memoSaveResponseSchema,
-  memosQuerySchema,
-  type memosResponseSchema,
-} from "../../../shared/console/memos.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
-import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
-import { loadTenant } from "../../_lib/console/directory.js";
-import { requireScopedEnrollment } from "../../_lib/console/studentScope.js";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
+import { loadTenant } from "#api/_lib/console/directory.js";
+import { requireScopedEnrollment } from "#api/_lib/console/studentScope.js";
 import {
   isMemoAuthor,
   loadAuthorNames,
   memoAuthorOf,
   readMemos,
   toMemoItem,
-} from "../../_lib/console/teacherMemos.js";
-import { consoleAuth } from "../../_lib/hono/console.js";
-import { consoleFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#api/_lib/console/teacherMemos.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { MEMO_ERROR } from "#shared/console/contract.js";
+import {
+  memoSaveRequestSchema,
+  type memoSaveResponseSchema,
+  memosQuerySchema,
+  type memosResponseSchema,
+} from "#shared/console/memos.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const guard = consoleAuth({
   unhandledMessage: "메모를 처리하지 못했습니다.",

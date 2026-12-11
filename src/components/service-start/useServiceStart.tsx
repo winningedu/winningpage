@@ -1,11 +1,11 @@
 import { type ReactNode, useState } from "react";
 import { useNavigate } from "react-router";
+import type { AnalyticsService } from "#shared/web-analytics/types.js";
+import GuestStartNotice from "@/components/service-start/GuestStartNotice";
+import ResultUseNoticeDialog from "@/components/service-start/ResultUseNoticeDialog";
 import { site } from "@/config/site";
 import { useAuthOptional } from "@/context/AuthProvider";
 import { trackEvent } from "@/lib/analytics";
-import type { AnalyticsService } from "../../../shared/web-analytics/types.js";
-import GuestStartNotice from "./GuestStartNotice";
-import ResultUseNoticeDialog from "./ResultUseNoticeDialog";
 
 type Pending = "guest" | "result" | null;
 

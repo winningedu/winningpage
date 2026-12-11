@@ -20,7 +20,7 @@ import {
   adviceGetResponse,
   advicePostResponse,
   type GoalAdvicePayload,
-} from "../../shared/goal/advice.js";
+} from "#shared/goal/advice.js";
 import {
   type DailyRecordInput,
   dailyRecordGetResponse,
@@ -30,7 +30,7 @@ import {
   type GoalRecordCooldown,
   type GoalRecordSummary,
   type GoalTomorrowTargets,
-} from "../../shared/goal/daily-record.js";
+} from "#shared/goal/daily-record.js";
 import {
   type GoalGradeEntryInput,
   type GoalGradeRecord,
@@ -41,15 +41,12 @@ import {
   gradesListResponse,
   type gradeUpdateBody,
   gradeWriteResponse,
-} from "../../shared/goal/grades.js";
-import {
-  type GoalIntakeStudent,
-  intakeResponse,
-} from "../../shared/goal/intake.js";
+} from "#shared/goal/grades.js";
+import { type GoalIntakeStudent, intakeResponse } from "#shared/goal/intake.js";
 import {
   type IntakeUpdateInput,
   intakeUpdateResponse,
-} from "../../shared/goal/intake-update.js";
+} from "#shared/goal/intake-update.js";
 import {
   type PlanTaskCreateInput,
   type PlanTasksQueryInput,
@@ -57,12 +54,12 @@ import {
   planTaskDeleteResponse,
   planTaskResponse,
   planTasksListResponse,
-} from "../../shared/goal/plan-tasks.js";
+} from "#shared/goal/plan-tasks.js";
 import {
   type GoalRankingEntry,
   rankingResponse,
-} from "../../shared/goal/ranking.js";
-import { reportResponse } from "../../shared/goal/report.js";
+} from "#shared/goal/ranking.js";
+import { reportResponse } from "#shared/goal/report.js";
 import {
   type GoalSchedule,
   type ScheduleCreateInput,
@@ -71,12 +68,12 @@ import {
   scheduleDeleteResponse,
   scheduleResponse,
   schedulesListResponse,
-} from "../../shared/goal/schedules.js";
+} from "#shared/goal/schedules.js";
 import {
   type GoalStudentPayload,
   type GoalTargets,
   studentResponse,
-} from "../../shared/goal/student.js";
+} from "#shared/goal/student.js";
 import {
   type TimerBodyInput,
   type TimerSubject,
@@ -85,7 +82,7 @@ import {
   timerRunningResponse,
   timerSubjectsResponse,
   timerTargetResponse,
-} from "../../shared/goal/timer.js";
+} from "#shared/goal/timer.js";
 import {
   type GoalWorkbook,
   type WorkbookCreateInput,
@@ -93,10 +90,10 @@ import {
   workbookDeleteResponse,
   workbookResponse,
   workbooksListResponse,
-} from "../../shared/goal/workbooks.js";
-import type { FetchTodayGoalRecordResult, NotAllowed } from "./goal/types";
-import { ApiError, api, hasSession } from "./http/client";
-import { parseTenantReason, type TenantBlockReason } from "./tenantBlock";
+} from "#shared/goal/workbooks.js";
+import type { FetchTodayGoalRecordResult, NotAllowed } from "@/lib/goal/types";
+import { ApiError, api, hasSession } from "@/lib/http/client";
+import { parseTenantReason, type TenantBlockReason } from "@/lib/tenantBlock";
 
 export type {
   GoalRecordCooldown,

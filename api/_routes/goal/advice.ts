@@ -19,26 +19,8 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
-import {
-  adviceBody,
-  type adviceGetResponse,
-} from "../../../shared/goal/advice.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
-import {
-  addDaysYMD,
-  getDayIndexFromYMDServer,
-  VIRTUAL_DAY_NAMES,
-} from "../../../src/lib/goal/calc/index.js";
-import {
-  buildNaesinSubjectMetrics,
-  round1,
-  toNum,
-} from "../../../src/lib/goal/report/aggregate.js";
-import { buildDirectionSummary } from "../../../src/lib/goal/report/insights.js";
-import { WEEKDAY_LABELS } from "../../../src/lib/goalPlanUtils.js";
-import { ymdIn } from "../../../src/lib/time/day.js";
-import { callText } from "../../_lib/ai/gemini.js";
-import { createAiTrace } from "../../_lib/ai/telemetry/trace.js";
+import { callText } from "#api/_lib/ai/gemini.js";
+import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
 import {
   ADVICE_RESPONSE_SCHEMA,
   type AdviceModelOutput,
@@ -49,8 +31,8 @@ import {
   pickAdviceTheme,
   pickMajorTheme,
   pickPlanMode,
-} from "../../_lib/goal/advice.js";
-import { goalFail } from "../../_lib/goal/problem.js";
+} from "#api/_lib/goal/advice.js";
+import { goalFail } from "#api/_lib/goal/problem.js";
 import {
   DEFAULT_TIMER_SUBJECTS,
   fetchAdviceCache,
@@ -67,13 +49,28 @@ import {
   PAID_MESSAGE,
   SUBJECT_CODE_TO_LABEL,
   upsertAdviceCache,
-} from "../../_lib/goal/repo.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
-import type { AiTrace, UserEnv } from "../../_lib/types.js";
+} from "#api/_lib/goal/repo.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
+import type { AiTrace, UserEnv } from "#api/_lib/types.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import {
+  addDaysYMD,
+  getDayIndexFromYMDServer,
+  VIRTUAL_DAY_NAMES,
+} from "#core/goal/calc/index.js";
+import { WEEKDAY_LABELS } from "#core/goal/planUtils.js";
+import {
+  buildNaesinSubjectMetrics,
+  round1,
+  toNum,
+} from "#core/goal/report/aggregate.js";
+import { buildDirectionSummary } from "#core/goal/report/insights.js";
+import { ymdIn } from "#core/time/day.js";
+import { adviceBody, type adviceGetResponse } from "#shared/goal/advice.js";
 
 type GoalSession = Awaited<ReturnType<typeof openGoalSession>>;
 
@@ -107,7 +104,7 @@ async function requireActiveStudent(
 }
 
 // ---------------------------------------------------------------------------
-// 학생유형(있으면) — src/lib/goal/report/insights.ts buildDirectionSummary +
+// 학생유형(있으면) — core/goal/report/insights.ts buildDirectionSummary +
 // aggregate.ts buildNaesinSubjectMetrics 재사용(api/_routes/goal/report.ts와 동일 조합).
 // 301(학습방향 리포트 영속화)은 별도 UoW라 여기서는 즉석 계산 best-effort로만
 // 곁들인다 — 실패해도 조언 생성 자체를 막지 않는다(선택적 컨텍스트).
@@ -220,7 +217,7 @@ export function buildRecentUsedText(
 
 /**
  * getDayIndexFromYMDServer 결과(0~6, 월~일) → 한글 요일 라벨. WEEKDAY_LABELS
- * (src/lib/goalPlanUtils.js)는 VIRTUAL_DAY_NAMES와 같은 월~일 순서다 — VIRTUAL_DAY_NAMES
+ * (core/goal/planUtils.js)는 VIRTUAL_DAY_NAMES와 같은 월~일 순서다 — VIRTUAL_DAY_NAMES
  * 값(monday 등 영문 키)을 그대로 이어붙이면 "thursday요일" 같은 오타가 난다(2026-09-02
  * 로컬 E2E 발견, 팀장 지시로 수정). 범위 밖 인덱스는 방어적으로 "내일"을 쓴다.
  */

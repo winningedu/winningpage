@@ -3,37 +3,39 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { z } from "zod";
-import { Button } from "@/components/ui/button";
-import { site } from "@/config/site";
-import { ApiError, api } from "@/lib/http/client";
-import { cn } from "@/lib/utils";
 import {
   type FormatReason,
   type PreviewResponse,
   type PreviewRow,
   type previewRequestSchema,
   previewResponseSchema,
-} from "../../../../shared/console/school-year/rollover/preview.js";
+} from "#shared/console/school-year/rollover/preview.js";
 import {
   type rolloverRequestSchema,
   rolloverResponseSchema,
-} from "../../../../shared/console/school-year/rollover.js";
+} from "#shared/console/school-year/rollover.js";
 import {
   type SchoolYear,
   schoolYearResponseSchema,
-} from "../../../../shared/console/school-year.js";
-import FormatErrorDialog, { dropSubject } from "../FormatErrorDialog";
-import Notice from "../Notice";
-import { SAVE_FAILED_MESSAGE } from "../passwordRule";
-import { useToast } from "../Toast";
-import type { FormatErrorItem, GradeLabeler } from "../types";
-import { useGradeLabel, useIsAcademy } from "../useConsoleMe";
-import RolloverConfirmDialog from "./RolloverConfirmDialog";
+} from "#shared/console/school-year.js";
+import { Button } from "@/components/ui/button";
+import { site } from "@/config/site";
+import { ApiError, api } from "@/lib/http/client";
+import { cn } from "@/lib/utils";
+import FormatErrorDialog, {
+  dropSubject,
+} from "@/pages/console/FormatErrorDialog";
+import RolloverConfirmDialog from "@/pages/console/import-setup/RolloverConfirmDialog";
 import RolloverPreviewTable, {
   FORMAT_REASON_LABEL,
   resultLegend,
-} from "./RolloverPreviewTable";
-import TemplateLink from "./TemplateLink";
+} from "@/pages/console/import-setup/RolloverPreviewTable";
+import TemplateLink from "@/pages/console/import-setup/TemplateLink";
+import Notice from "@/pages/console/Notice";
+import { SAVE_FAILED_MESSAGE } from "@/pages/console/passwordRule";
+import { useToast } from "@/pages/console/Toast";
+import type { FormatErrorItem, GradeLabeler } from "@/pages/console/types";
+import { useGradeLabel, useIsAcademy } from "@/pages/console/useConsoleMe";
 
 interface RolloverSectionProps {
   text: string;

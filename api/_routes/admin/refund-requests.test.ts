@@ -9,7 +9,7 @@ import {
   problemCode,
   type Respond,
   type Result,
-} from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,
@@ -17,26 +17,26 @@ const kit = vi.hoisted(() => ({
   tokens: [] as string[],
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-vi.mock("../../_lib/supabaseUser.js", () => ({
+vi.mock("#api/_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: (token: string) => {
     kit.tokens.push(token);
     return kit.user;
   },
 }));
 
+import { app } from "#api/_routes/app.js";
 import {
   refundBadgeSchema,
   refundCashPendingListSchema,
   refundDetailSchema,
   refundRowSchema,
-} from "../../../shared/refund/contract.js";
-import { app } from "../app.js";
+} from "#shared/refund/contract.js";
 
 const route = (path: string) => ({
   app,
@@ -371,6 +371,16 @@ describe("읽기", () => {
       true,
     ],
     [{ created_by_system: false, card_cancel_refused_at: null }, {}, false],
+    // 학부모 명의 계좌로 받는 시스템 신청은 현금 환급으로만 처리한다(REV-02#1).
+    [
+      {
+        created_by_system: true,
+        card_cancel_refused_at: null,
+        account_parent_named: true,
+      },
+      { virtualAccount: { bank: "신한" } },
+      false,
+    ],
   ])(
     "GET /:id 의 card_only 는 %o, raw %o 에서 %s 다",
     async (flags, raw, cardOnly) => {

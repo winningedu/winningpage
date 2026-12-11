@@ -10,7 +10,7 @@ vi.mock("@/config/site", () => ({
   },
 }));
 
-import { boardConfigs } from "./board";
+import { boardConfigs } from "@/pages/admin/configs/board";
 
 type GalleriesConfig = {
   validate?: (form: Record<string, unknown>) => string | null;

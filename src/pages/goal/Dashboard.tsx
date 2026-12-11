@@ -1,6 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import {
+  getDayIndexFromYMDServer,
+  VIRTUAL_DAY_NAMES,
+} from "#core/goal/calc/index.js";
+import { formatTodayDateLabel } from "#core/goal/planUtils.js";
+import { ymdIn } from "#core/time/day.js";
+import { browserTimeZone } from "#core/time/zone.js";
 import AchievementChart from "@/components/goal/dashboard/AchievementChart";
 import AdviceCard from "@/components/goal/dashboard/AdviceCard";
 import DashboardPageHeader from "@/components/goal/dashboard/DashboardPageHeader";
@@ -19,10 +26,6 @@ import { DEFAULT_TIMER_SUBJECTS } from "@/components/goal/studyRecordOptions";
 import { getSubjectLabel } from "@/components/goal/subjectTokens";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/context/AuthProvider";
-import {
-  getDayIndexFromYMDServer,
-  VIRTUAL_DAY_NAMES,
-} from "@/lib/goal/calc/index.js";
 import { buildZoneGapRows } from "@/lib/goal/gapToTarget";
 import {
   formatScheduleDday,
@@ -36,14 +39,11 @@ import {
   fetchGoalSchedules,
   fetchGoalTimer,
 } from "@/lib/goalApi";
-import { formatTodayDateLabel } from "@/lib/goalPlanUtils";
 import {
   goalDailyRecordQueryOptions,
   goalStudentQueryOptions,
   queryClient,
 } from "@/lib/queryClient";
-import { ymdIn } from "@/lib/time/day";
-import { browserTimeZone } from "@/lib/time/zone";
 
 interface WelcomeHeadlineArgs {
   summary: string | null | undefined;
@@ -57,7 +57,7 @@ interface WelcomeHeadlineArgs {
 // NaesinCard/TodayGoalCard) prop 매핑. api/_lib/goal/repo.ts buildStudentPayload()
 // 반환 shape을 기준으로 한다(임무 지시 "서버 계약" 절 그대로, 코드로 재확인 완료).
 //
-// 확률 스케일 확인: src/lib/goal/calc/pipeline.test.js가 idealSusi===100(포화)을
+// 확률 스케일 확인: core/goal/calc/pipeline.test.js가 idealSusi===100(포화)을
 // 검증하므로 probs.* 는 0~100 스케일이다 — TargetUniversityRail의 susiRate/jeongsiRate
 // (GoalProgressBar max=100, `{value}%`로 직접 렌더)와 스케일이 이미 일치해 변환은
 // "반올림"뿐이다(소수점 노출 방지, 표시 목적).

@@ -11,7 +11,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 }));
 
 const zone = vi.hoisted(() => ({ tz: "Asia/Seoul" }));
-vi.mock("@/lib/time/zone", () => ({ browserTimeZone: () => zone.tz }));
+vi.mock("#core/time/zone.js", () => ({ browserTimeZone: () => zone.tz }));
 
 const csv = vi.hoisted(() => ({ downloadCsv: vi.fn() }));
 vi.mock("@/pages/admin/shared/csvExport", async (importOriginal) => ({
@@ -20,7 +20,7 @@ vi.mock("@/pages/admin/shared/csvExport", async (importOriginal) => ({
 }));
 
 import { ApiError } from "@/lib/http/client";
-import PurgeLogsAdmin from "./PurgeLogsAdmin";
+import PurgeLogsAdmin from "@/pages/admin/tenants/PurgeLogsAdmin";
 
 const LOG = {
   id: "log-1",

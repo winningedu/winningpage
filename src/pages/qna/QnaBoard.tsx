@@ -1,6 +1,15 @@
 import { Lock } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
+import { formatDate } from "#core/time/format.js";
+import { KIND_LABEL, STATUS_LABEL } from "#shared/qna/labels.js";
+import {
+  QNA_KINDS,
+  QNA_TITLE_MAX,
+  type QnaKind,
+  type QnaListQuery,
+  type QnaPostList,
+} from "#shared/qna/posts.js";
 import BoardPagination from "@/components/board/BoardPagination";
 import BoardSearchBar from "@/components/board/BoardSearchBar";
 import { DialogContentBox } from "@/components/DialogContentBox";
@@ -15,17 +24,8 @@ import {
 import { site } from "@/config/site";
 import { useAuth } from "@/context/AuthProvider";
 import { useToast } from "@/context/ToastContext";
-import { formatDate } from "@/lib/time/format";
-import { KIND_LABEL, STATUS_LABEL } from "../../../shared/qna/labels.js";
-import {
-  QNA_KINDS,
-  QNA_TITLE_MAX,
-  type QnaKind,
-  type QnaListQuery,
-  type QnaPostList,
-} from "../../../shared/qna/posts.js";
-import { useQnaPosts } from "./api";
-import { qnaErrorMessage } from "./errors";
+import { useQnaPosts } from "@/pages/qna/api";
+import { qnaErrorMessage } from "@/pages/qna/errors";
 
 // 온라인문의 아래쪽 게시판 목록(결정 10). 최신순 10개씩, 유형 탭, 제목 검색, 회원은 "내 문의".
 // 필터와 쪽은 주소(?page, kind, mine, q)에 두어 글 보기에서 돌아와도 그대로다.

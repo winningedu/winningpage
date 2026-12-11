@@ -1,10 +1,13 @@
 // cycle.ts(지식 DB 자료 관리 주기)의 순수 함수 테스트.
 import { describe, expect, it, vi } from "vitest";
 
-import { formatLastReviewed, isStaleReview } from "./cycle";
+import {
+  formatLastReviewed,
+  isStaleReview,
+} from "@/pages/admin/knowledge/review/cycle";
 
 const zone = vi.hoisted(() => ({ tz: "Asia/Seoul" }));
-vi.mock("@/lib/time/zone", () => ({ browserTimeZone: () => zone.tz }));
+vi.mock("#core/time/zone.js", () => ({ browserTimeZone: () => zone.tz }));
 
 const NOW = new Date("2026-10-07T12:00:00+09:00");
 

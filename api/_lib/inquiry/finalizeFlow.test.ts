@@ -1,13 +1,13 @@
 // 확정 흐름 순수 함수 테스트(부록 B 4번, 개발계획 §2 21, 22).
 import { describe, expect, it } from "vitest";
-import type { CompleteResult } from "../types.js";
 import {
   mapFinalizeRpc,
   parseFinalizeBody,
   precheckFinalize,
   replyInputFor,
   replyOutcomeOf,
-} from "./finalizeFlow.js";
+} from "#api/_lib/inquiry/finalizeFlow.js";
+import type { CompleteResult } from "#api/_lib/types.js";
 
 const id = "123e4567-e89b-12d3-a456-426614174000";
 const fields = {

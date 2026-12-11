@@ -1,18 +1,18 @@
 // 심화탐구 세션 화면의 서버 호출. 응답 모양은 zod 로 검증하고, 조회는 react-query 키로 묶는다.
 
 import { z } from "zod";
-import { ApiError, api } from "@/lib/http/client";
-import { idempotencyKey } from "@/lib/http/idempotency";
 import {
   type InquiryGrantInput,
   inquiryGrantResultSchema,
   inquiryRecoverResultSchema,
-} from "../../../../shared/inquiry-ops/contract.js";
+} from "#shared/inquiry-ops/contract.js";
 import {
   inquirySession,
   inquirySessionsPage,
-} from "../../../../shared/inquiry-session/contract.js";
-import type { InquirySessionsSearch } from "./query";
+} from "#shared/inquiry-session/contract.js";
+import { ApiError, api } from "@/lib/http/client";
+import { idempotencyKey } from "@/lib/http/idempotency";
+import type { InquirySessionsSearch } from "@/pages/admin/inquiry/query";
 
 export const inquirySessionKeys = {
   all: ["admin", "inquirySessions"] as const,

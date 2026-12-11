@@ -1,12 +1,12 @@
 // 스쿨멘토 가입 라우트의 공통 선검사. 사이트 게이트(404)와 요청 IP(400)는 본문 검증보다 먼저 본다.
 
 import type { Context } from "hono";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
-import { SIGNUP_ERROR } from "../../../shared/signup/tenant-lookup.js";
-import { ProblemError } from "../hono/problem.js";
-import { nodeHeaders } from "../hono/request.js";
-import { getClientIp } from "../phoneCode.js";
-import { isSchoolmentorSite } from "../site.js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import { getClientIp } from "#api/_lib/phoneCode.js";
+import { isSchoolmentorSite } from "#api/_lib/site.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
+import { SIGNUP_ERROR } from "#shared/signup/tenant-lookup.js";
 
 /** 위닝 배포에서는 이 라우트들이 없는 것처럼 404 를 낸다. */
 export function assertSchoolmentorSite(): void {

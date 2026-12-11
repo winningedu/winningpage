@@ -6,7 +6,7 @@ import {
   callRoute,
   createAdminFake,
   problemCode,
-} from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/adminRoute.testkit.js";
 import {
   createQnaStore,
   introRow,
@@ -14,11 +14,11 @@ import {
   type QnaStore,
   qnaTables,
   type Row,
-} from "../../_lib/qna/adminRoute.testkit.js";
+} from "#api/_lib/qna/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
@@ -26,12 +26,12 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
 
 const notify = vi.hoisted(() => ({ answered: vi.fn() }));
 
-vi.mock("../../_lib/qna/notify.js", () => ({
+vi.mock("#api/_lib/qna/notify.js", () => ({
   notifyQnaAnswered: notify.answered,
 }));
 
-import { adminAnswerSavedSchema } from "../../../shared/qna/admin.js";
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
+import { adminAnswerSavedSchema } from "#shared/qna/admin.js";
 
 const route = { app, path: "/api/admin/qna/posts/:id/answer" };
 const AUTHOR = "10000000-0000-4000-8000-000000000001";

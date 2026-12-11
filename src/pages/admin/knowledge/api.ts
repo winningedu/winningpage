@@ -3,7 +3,6 @@
 // 응답이 스키마와 다르면 ky SchemaValidationError 를 던진다.
 
 import { z } from "zod";
-import { api } from "@/lib/http/client";
 import {
   type DedupeResult,
   type KnowledgeBulkResult,
@@ -11,13 +10,14 @@ import {
   knowledgeDedupeResultSchema,
   type SearchPreviewResult,
   searchPreviewResultSchema,
-} from "../../../../shared/knowledge/contract.js";
+} from "#shared/knowledge/contract.js";
 import type {
   KnowledgeBulkInput,
   KnowledgeDedupeInput,
   KnowledgeSearchInput,
-} from "../../../../shared/knowledge/request.js";
-import type { BackfillRound } from "./types";
+} from "#shared/knowledge/request.js";
+import { api } from "@/lib/http/client";
+import type { BackfillRound } from "@/pages/admin/knowledge/types";
 
 // 서버 maxDuration(dedupe, admin-embed 60초, search 30초)보다 조금 길게 잡아 서버 응답을 기다린다.
 const DEDUPE_TIMEOUT_MS = 65_000;

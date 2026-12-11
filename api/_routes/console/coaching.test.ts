@@ -1,15 +1,15 @@
 // GET /api/console/coaching 계약 검증(W9). 범위, 이름 가림, 서비스 자료에서 판정까지 이어지는 값.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { coachingResponseSchema } from "../../../shared/console/coaching.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
-import type { KitState } from "../../_lib/console/consoleTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import type { KitState } from "#api/_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,
   createKitState,
   matchRows,
   schoolAdminActor,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { coachingResponseSchema } from "#shared/console/coaching.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
@@ -17,7 +17,7 @@ const kit = vi.hoisted(() => ({
   gates: {} as Record<string, Promise<void>>,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => {
@@ -38,8 +38,8 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   },
 }));
 
-import { v3Payload } from "../../_lib/console/diagnosisV3TestKit.js";
-import { app } from "../app.js";
+import { v3Payload } from "#api/_lib/console/diagnosisV3TestKit.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/console/coaching" };
 const get = (

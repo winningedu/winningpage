@@ -6,7 +6,7 @@ import {
   EMPTY_ROSTER_MESSAGE,
   readRosterLines,
   TOO_LARGE_ROSTER_MESSAGE,
-} from "./rosterFile";
+} from "@/pages/console/import-setup/rosterFile";
 
 function xlsxFile(...sheets: string[][][]): File {
   const workbook = XLSX.utils.book_new();

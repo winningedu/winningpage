@@ -1,14 +1,14 @@
 // /api/goal/timer: Hono 라우트를 루트 앱으로 부른다. 요청 형식은 zod 계약(shared/goal/timer.ts)이 막고, 이용권과 DB 동작은 repo 함수를 가짜로 바꿔 본다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { TIMER_SUBJECTS as SERVER_SUBJECTS } from "#api/_lib/goal/repo.js";
 import {
   TIMER_SUBJECTS,
   timerGetResponse,
   timerRunningResponse,
   timerSubjectsResponse,
   timerTargetResponse,
-} from "../../../shared/goal/timer.js";
-import { TIMER_SUBJECTS as SERVER_SUBJECTS } from "../../_lib/goal/repo.js";
+} from "#shared/goal/timer.js";
 
 const repo = vi.hoisted(() => ({
   openGoalSession: vi.fn(),
@@ -22,20 +22,20 @@ const repo = vi.hoisted(() => ({
   fetchSubjectTargets: vi.fn(),
   fetchVisibleTimerSubjects: vi.fn(),
 }));
-vi.mock("../../_lib/goal/repo.js", async (importOriginal) => ({
+vi.mock("#api/_lib/goal/repo.js", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   ...repo,
 }));
-vi.mock("../../_lib/httpAuth.js", () => ({
+vi.mock("#api/_lib/httpAuth.js", () => ({
   resolveUser: async () => ({ userId: "u1", user: { id: "u1" }, token: "t" }),
 }));
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({}),
 }));
 
-import { callGoal } from "../../_lib/goal/route.testkit.js";
+import { callGoal } from "#api/_lib/goal/route.testkit.js";
 
 const post = (body: unknown) => callGoal("timer", { method: "POST", body });
 

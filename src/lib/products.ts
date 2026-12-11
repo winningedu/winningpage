@@ -4,14 +4,14 @@
 // 호출부가 loading/error 상태를 그대로 사용자에게 안내해야 한다.
 import { useCallback, useEffect, useMemo } from "react";
 import type { z } from "zod";
-import { site } from "@/config/site";
 import type {
   addonProduct,
   productsItem,
   serviceGroup,
   serviceProduct,
-} from "../../shared/site/products.js";
-import { useMatchedTenantIdList, useProductRows } from "./site/hooks";
+} from "#shared/site/products.js";
+import { site } from "@/config/site";
+import { useMatchedTenantIdList, useProductRows } from "@/lib/site/hooks";
 
 // 화면 모델 타입. 결제 화면까지 여러 곳이 이 경로에서 가져다 쓴다.
 export type ServiceProduct = z.output<typeof serviceProduct>;

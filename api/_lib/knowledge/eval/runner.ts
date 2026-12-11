@@ -3,9 +3,6 @@
 // 순수 함수가 하고, 이 파일은 DB 와 임베딩 호출만 맡는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { embedText } from "../../performance/embeddings.js";
-import type { AiTrace } from "../../types.js";
-import type { BulkKnowledgeType } from "../dedupe.js";
 import {
   buildEvalQueryText,
   buildEvalRpc,
@@ -17,7 +14,10 @@ import {
   type PerQueryResult,
   type RunMetrics,
   scoreCombos,
-} from "./metrics.js";
+} from "#api/_lib/knowledge/eval/metrics.js";
+import { embedText } from "#api/_lib/performance/embeddings.js";
+import type { AiTrace } from "#api/_lib/types.js";
+import type { BulkKnowledgeType } from "#core/knowledge/dedupe.js";
 
 interface RunnerInput {
   db: SupabaseClient;

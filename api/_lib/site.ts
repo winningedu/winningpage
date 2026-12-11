@@ -5,7 +5,7 @@
 // 즉시 에러로 죽는다(잘못된 배포 설정으로 조용히 잘못된 사이트처럼 동작하는
 // 것보다 낫다).
 
-import { getEnv } from "./supabaseAdmin.js";
+import { getEnv } from "#api/_lib/supabaseAdmin.js";
 
 export type SiteKey = "winning" | "schoolmentor";
 

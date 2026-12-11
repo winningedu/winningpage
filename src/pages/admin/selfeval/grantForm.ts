@@ -1,7 +1,7 @@
 // 이용권 부여 폼 검증과 요청 본문. 기간은 개월 또는 종료일 중 하나만 받는다.
 // 둘 다 비우면 서버에서 기간 무기한 부여가 되므로 실수로 무기한이 되지 않게 화면에서 막는다.
-import { addDaysYmd, dayStartUtc } from "@/lib/time/day";
-import { browserTimeZone } from "@/lib/time/zone";
+import { addDaysYmd, dayStartUtc } from "#core/time/day.js";
+import { browserTimeZone } from "#core/time/zone.js";
 
 export interface GrantFormValues {
   profileId: string;

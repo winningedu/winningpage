@@ -1,13 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import type { SurveySearchKind } from "../../../../shared/growth/survey-search.js";
+import type { SurveySearchKind } from "#shared/growth/survey-search.js";
 import {
   SEARCH_DEBOUNCE_MS,
   type SearchOutcome,
   searchDepartments,
   searchOutcome,
   searchUniversities,
-} from "./surveySearch";
+} from "@/components/growth/survey/surveySearch";
 
 /** 입력이 멈춘 뒤 300ms 에 검색한다. 이전 요청의 늦은 응답은 버린다. 조회가 실패하면 결과 없음(empty)과 같이 직접 입력으로 안내한다. */
 export function useSearchSuggestions(

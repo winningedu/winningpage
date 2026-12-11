@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import type { VerificationSections } from "@/lib/selfeval/types";
 import {
   LinkWarningsCard,
   MandatoryFixesCard,
   ScoreItemCards,
-} from "./VerificationCards";
+} from "@/components/selfeval/verify/VerificationCards";
+import type { VerificationSections } from "@/lib/selfeval/types";
 
 const sections = (
   mandatoryFixes: VerificationSections["mandatoryFixes"],

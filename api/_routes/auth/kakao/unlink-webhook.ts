@@ -9,15 +9,15 @@
 //   401 UNAUTHENTICATED(헤더가 없거나 틀림), 500 INTERNAL_ERROR(KAKAO_ADMIN_KEY 없음)
 
 import type { Context } from "hono";
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
-import { auditKakaoLink, hashKakaoId } from "../../../_lib/auth/kakao/audit.js";
-import { requireEnv } from "../../../_lib/auth/kakao/env.js";
-import { deleteLinkByKakaoId } from "../../../_lib/auth/kakao/links.js";
-import { safeEqual } from "../../../_lib/cronAuth.js";
-import { publicFactory } from "../../../_lib/hono/factory.js";
-import { ProblemError, problemResponse } from "../../../_lib/hono/problem.js";
-import { publicRoute } from "../../../_lib/hono/public.js";
-import { AUTH_REQUIRED_MESSAGE } from "../../../_lib/httpResponse.js";
+import { auditKakaoLink, hashKakaoId } from "#api/_lib/auth/kakao/audit.js";
+import { requireEnv } from "#api/_lib/auth/kakao/env.js";
+import { deleteLinkByKakaoId } from "#api/_lib/auth/kakao/links.js";
+import { safeEqual } from "#api/_lib/cronAuth.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { ProblemError, problemResponse } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { AUTH_REQUIRED_MESSAGE } from "#api/_lib/httpResponse.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const LOG_LABEL = "[auth/kakao/unlink-webhook]";
 

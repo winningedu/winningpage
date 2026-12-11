@@ -9,23 +9,23 @@
 
 import { randomBytes } from "node:crypto";
 import type { z } from "zod";
+import { authorizeUrl } from "#api/_lib/auth/kakao/client.js";
+import { setKakaoCookie } from "#api/_lib/auth/kakao/cookie.js";
+import { isKakaoExcluded } from "#api/_lib/auth/kakao/links.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { resolveUser } from "#api/_lib/httpAuth.js";
+import { AUTH_REQUIRED_MESSAGE } from "#api/_lib/httpResponse.js";
 import {
   KAKAO_ERROR,
   KAKAO_INTENT,
   kakaoStartBody,
   type kakaoStartResponseSchema,
-} from "../../../../shared/auth/kakao.js";
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
-import { authorizeUrl } from "../../../_lib/auth/kakao/client.js";
-import { setKakaoCookie } from "../../../_lib/auth/kakao/cookie.js";
-import { isKakaoExcluded } from "../../../_lib/auth/kakao/links.js";
-import { publicFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
-import { publicRoute } from "../../../_lib/hono/public.js";
-import { nodeHeaders } from "../../../_lib/hono/request.js";
-import { validate } from "../../../_lib/hono/validate.js";
-import { resolveUser } from "../../../_lib/httpAuth.js";
-import { AUTH_REQUIRED_MESSAGE } from "../../../_lib/httpResponse.js";
+} from "#shared/auth/kakao.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const guard = publicRoute({
   unhandledMessage:

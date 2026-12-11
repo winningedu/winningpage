@@ -3,6 +3,10 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
+import {
+  type StudentItem,
+  studentHistoryResponseSchema,
+} from "#shared/console/students/history.js";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -13,24 +17,20 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useIsMobile } from "@/hooks/use-mobile";
-import {
-  type StudentItem,
-  studentHistoryResponseSchema,
-} from "../../../../shared/console/students/history.js";
-import EmptyMessage from "../EmptyMessage";
-import LoadMore from "../LoadMore";
-import NameCell from "../NameCell";
-import Notice from "../Notice";
-import Pagination from "../Pagination";
-import { slotLabel } from "../slotLabel";
-import type { GradeLabeler } from "../types";
-import { useClasses } from "../useClasses";
-import { useConsoleMe, useGradeLabel } from "../useConsoleMe";
-import { CONSOLE_LIST_KEY, usePagedList } from "../usePagedList";
-import { filterKey, usePageParam } from "../usePageParam";
-import DirectChangeDialog from "./DirectChangeDialog";
-import HistoryDialog from "./HistoryDialog";
-import StudentFilters from "./StudentFilters";
+import EmptyMessage from "@/pages/console/EmptyMessage";
+import LoadMore from "@/pages/console/LoadMore";
+import NameCell from "@/pages/console/NameCell";
+import Notice from "@/pages/console/Notice";
+import Pagination from "@/pages/console/Pagination";
+import { slotLabel } from "@/pages/console/slotLabel";
+import DirectChangeDialog from "@/pages/console/student-history/DirectChangeDialog";
+import HistoryDialog from "@/pages/console/student-history/HistoryDialog";
+import StudentFilters from "@/pages/console/student-history/StudentFilters";
+import type { GradeLabeler } from "@/pages/console/types";
+import { useClasses } from "@/pages/console/useClasses";
+import { useConsoleMe, useGradeLabel } from "@/pages/console/useConsoleMe";
+import { CONSOLE_LIST_KEY, usePagedList } from "@/pages/console/usePagedList";
+import { filterKey, usePageParam } from "@/pages/console/usePageParam";
 
 const PAGE_SIZE = 50;
 const FOOTNOTE = "담임 선생님은 현재 반만, 전체 관리자는 전체가 보여요";

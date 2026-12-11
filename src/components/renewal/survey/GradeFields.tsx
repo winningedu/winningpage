@@ -1,3 +1,8 @@
+import { ACHIEVEMENT_Q4, middleAverage } from "#core/diagnosis-v3/subjects.js";
+import { gradeBoundsOf, MOCK_MONTHS } from "#core/diagnosis-v3/validate.js";
+import GradeInputGrid, {
+  type GradeInputRule,
+} from "@/components/renewal/survey/GradeInputGrid";
 import { Input } from "@/components/ui/input";
 import {
   NativeSelect,
@@ -11,9 +16,6 @@ import {
   SUBJECT_FIELDS,
 } from "@/data/diagnosisSurveyV3";
 import { MOCK_GRADE_INPUT_RULE } from "@/data/renewalSurveyQuestions";
-import { ACHIEVEMENT_Q4, middleAverage } from "@/lib/diagnosis-v3/subjects";
-import { gradeBoundsOf, MOCK_MONTHS } from "@/lib/diagnosis-v3/validate";
-import GradeInputGrid, { type GradeInputRule } from "./GradeInputGrid";
 
 interface NumberFieldProps {
   title: string;

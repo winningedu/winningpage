@@ -1,30 +1,27 @@
 // POST /api/diagnosis/submit: server-side scoring (judge-report 3-2).
-// The engine is mocked here, it is built in parallel under src/lib/diagnosis-v3/.
+// The engine is mocked here, it is built in parallel under core/diagnosis-v3/.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import {
-  CALC_EXAMPLE,
-  validAnswers,
-} from "../../../src/lib/diagnosis-v3/testFixtures.js";
+import { CALC_EXAMPLE, validAnswers } from "#core/diagnosis-v3/testFixtures.js";
 
 type Row = Record<string, unknown>;
 
 const state = vi.hoisted(() => ({ db: null as unknown }));
 const engine = vi.hoisted(() => ({ score: vi.fn() }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => state.db,
 }));
 
-vi.mock("../../../src/lib/diagnosis-v3/index.js", async (importOriginal) => ({
+vi.mock("#core/diagnosis-v3/index.js", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   scoreDiagnosisV3: engine.score,
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { diagnosisSubmit } from "./submit.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { diagnosisSubmit } from "#api/_routes/diagnosis/submit.js";
 
 const ATTEMPT = "98af95da-47bf-4cee-8a2e-7d70d07fb1c9";
 

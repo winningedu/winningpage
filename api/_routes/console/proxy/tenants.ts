@@ -4,12 +4,12 @@
 // 기관 전체 목록은 숫자가 작아 검색은 화면이 한다. 소속 미지정 기관(is_catch_all)은 뺀다.
 
 import type { z } from "zod";
-import type { proxyTenantsResponseSchema } from "../../../../shared/console/proxy/tenants.js";
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
-import { hasProxyViewPermission } from "../../../_lib/console/proxy.js";
-import { userFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
-import { user } from "../../../_lib/hono/user.js";
+import { hasProxyViewPermission } from "#api/_lib/console/proxy.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import type { proxyTenantsResponseSchema } from "#shared/console/proxy/tenants.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const guard = user({
   unhandledMessage: "기관 목록을 불러오지 못했습니다.",

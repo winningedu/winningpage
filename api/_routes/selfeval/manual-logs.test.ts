@@ -2,14 +2,14 @@
 // DB 계층과 모델은 가짜로 바꾸고 성공 본문은 계약 스키마(shared/selfeval/manual-logs)로 읽는다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import type { MemoRow } from "#api/_lib/selfeval/manualLogsRun.js";
 import {
   manualLogsDeleteResponseSchema,
   manualLogsListResponseSchema,
   manualLogsMemoResponseSchema,
   manualLogsUploadResponseSchema,
-} from "../../../shared/selfeval/manual-logs.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
-import type { MemoRow } from "../../_lib/selfeval/manualLogsRun.js";
+} from "#shared/selfeval/manual-logs.js";
 
 const m = vi.hoisted(() => ({
   state: { supabase: null as unknown },
@@ -27,32 +27,32 @@ const m = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => m.state.supabase,
 }));
-vi.mock("../../_lib/selfeval/access.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../_lib/selfeval/access.js")>()),
+vi.mock("#api/_lib/selfeval/access.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/selfeval/access.js")>()),
   readSelfevalAccess: m.access,
 }));
-vi.mock("../../_lib/selfeval/db.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../_lib/selfeval/db.js")>()),
+vi.mock("#api/_lib/selfeval/db.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/selfeval/db.js")>()),
   loadSession: m.loadSession,
 }));
-vi.mock("../../_lib/selfeval/manualLogsDb.js", async (importOriginal) => ({
+vi.mock("#api/_lib/selfeval/manualLogsDb.js", async (importOriginal) => ({
   ...(await importOriginal<
-    typeof import("../../_lib/selfeval/manualLogsDb.js")
+    typeof import("#api/_lib/selfeval/manualLogsDb.js")
   >()),
   claimUploadAttempt: m.claimUploadAttempt,
   manualLogsStore: () => m.store,
 }));
-vi.mock("../../_lib/selfeval/manualLogsModel.js", () => ({
+vi.mock("#api/_lib/selfeval/manualLogsModel.js", () => ({
   extractFromFile: m.extractFile,
   extractFromText: m.extractText,
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/selfeval/manual-logs" };
 const SID = "11111111-1111-4111-8111-111111111111";
@@ -92,7 +92,7 @@ beforeEach(() => {
 describe("manual-logs access", () => {
   test("answers 409 SESSION_NOT_OPEN when the claim finds the session locked", async () => {
     const { SessionNotOpenError } = await import(
-      "../../_lib/selfeval/manualLogsDb.js"
+      "#api/_lib/selfeval/manualLogsDb.js"
     );
     m.claimUploadAttempt.mockRejectedValue(new SessionNotOpenError());
     const res = await call({ action: "upload", text: "수행 기록" });

@@ -3,10 +3,10 @@
 // 던지지 않는다. 로그에는 문의 id 와 사유만 적고 이름, 번호, 제목은 적지 않는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { QnaAnswerNotice } from "../../../shared/qna/admin.js";
-import { isValidTimeZone } from "../../../src/lib/time/zone.js";
-import { sendAndLog } from "../messaging/alimtalkSend.js";
-import { formatNoticeTime } from "../messaging/noticeTime.js";
+import { sendAndLog } from "#api/_lib/messaging/alimtalkSend.js";
+import { formatNoticeTime } from "#api/_lib/messaging/noticeTime.js";
+import { isValidTimeZone } from "#core/time/zone.js";
+import type { QnaAnswerNotice } from "#shared/qna/admin.js";
 
 interface QnaAnsweredInput {
   postId: string;

@@ -1,13 +1,13 @@
 // POST /api/goal/advice: 요청 형식은 zod 계약(shared/goal/advice.ts)이 막고, 캐시와 생성 경로는 repo 를 가짜로 바꿔 본다. Gemini 는 실패시켜 규칙 폴백으로 돌린다.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { advicePostResponse } from "../../../shared/goal/advice.js";
-import { callGoal } from "../../_lib/goal/route.testkit.js";
+import { callGoal } from "#api/_lib/goal/route.testkit.js";
+import { advicePostResponse } from "#shared/goal/advice.js";
 
-vi.mock("../../_lib/httpAuth.js", () => ({
+vi.mock("#api/_lib/httpAuth.js", () => ({
   resolveUser: async () => ({ userId: "u1", user: { id: "u1" }, token: "t" }),
 }));
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({}),
@@ -17,8 +17,8 @@ const fetchAdviceCacheMock = vi.fn();
 const upsertAdviceCacheMock = vi.fn().mockResolvedValue(undefined);
 const callTextMock = vi.fn();
 
-vi.mock("../../_lib/goal/repo.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../_lib/goal/repo.js")>()),
+vi.mock("#api/_lib/goal/repo.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/goal/repo.js")>()),
   openGoalSession: async () => ({
     allowed: true,
     supabaseAdmin: {},
@@ -37,10 +37,10 @@ vi.mock("../../_lib/goal/repo.js", async (importOriginal) => ({
   fetchRecordsInRange: async () => [],
   fetchTodayRecord: async () => null,
 }));
-vi.mock("../../_lib/ai/gemini.js", () => ({
+vi.mock("#api/_lib/ai/gemini.js", () => ({
   callText: (...args: unknown[]) => callTextMock(...args),
 }));
-vi.mock("../../_lib/ai/telemetry/trace.js", () => ({
+vi.mock("#api/_lib/ai/telemetry/trace.js", () => ({
   createAiTrace: () => ({
     flush: async () => undefined,
     annotateLastCall: () => undefined,
@@ -48,7 +48,7 @@ vi.mock("../../_lib/ai/telemetry/trace.js", () => ({
 }));
 
 // 루트 앱 import 는 무거워(단독 3초대) 첫 테스트가 5초 제한을 먹는다. 수집 단계에서 미리 불러 둔다.
-await import("../../_routes/app.js");
+await import("#api/_routes/app.js");
 
 const post = (body: unknown) => callGoal("advice", { method: "POST", body });
 const payload = {

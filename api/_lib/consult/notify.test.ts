@@ -5,18 +5,18 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const send = vi.hoisted(() => vi.fn());
-vi.mock("../messaging/alimtalkSend.js", () => ({ sendAndLog: send }));
+vi.mock("#api/_lib/messaging/alimtalkSend.js", () => ({ sendAndLog: send }));
 
 import {
   createFakeAdmin,
   createKitState,
   type KitState,
   matchRows,
-} from "../console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
 import {
   CONSULT_ALERT_RECIPIENTS_KEY,
   notifyConsultReceived,
-} from "./notify.js";
+} from "#api/_lib/consult/notify.js";
 
 const STAFF_1 = "00000000-0000-4000-8000-0000000000a1";
 const STAFF_2 = "00000000-0000-4000-8000-0000000000a2";

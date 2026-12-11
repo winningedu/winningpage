@@ -59,12 +59,12 @@ vi.mock("@/lib/http/client", async (importActual) => ({
   },
 }));
 
-vi.mock("./admin/shared/adminSession", () => ({
+vi.mock("@/pages/admin/shared/adminSession", () => ({
   getFreshSupabaseAccessTokenOrSignOut: async () => "token",
 }));
 
 import { useAuth } from "@/context/AuthProvider";
-import { AdminLayout } from "./Admin";
+import { AdminLayout } from "@/pages/Admin";
 
 // 섹션도 인증 값을 읽는 소비자다(캐시가 비워진 뒤 다시 그려져 observer 가 새 쿼리를 만든다).
 function SectionProbe() {

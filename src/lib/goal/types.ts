@@ -1,12 +1,12 @@
-import type { MockSubjectState } from "@/context/GoalOnboardingContext";
 import type {
   GoalDailyRecord,
   GoalProbsBlock,
   GoalRecordCooldown,
   GoalRecordSummary,
   GoalTomorrowTargets,
-} from "../../../shared/goal/daily-record.js";
-import type { TenantBlockReason } from "../tenantBlock";
+} from "#shared/goal/daily-record.js";
+import type { MockSubjectState } from "@/context/GoalOnboardingContext";
+import type { TenantBlockReason } from "@/lib/tenantBlock";
 
 // 내신 섹션 상태 — 고정 4회차 체크박스 방식(구)에서 "마지막 시험 1개 선택 + 그
 // 시험까지의 전체 평균 + 최근 시험별 과목군" 방식(신)으로 재설계했다(qa3-held-high-design.md

@@ -12,9 +12,9 @@ import {
   verifySignupEmailCode,
 } from "@/lib/signupEmailAuth";
 import { supabase } from "@/lib/supabase";
-import { useProfileRegistered } from "../api";
-import { EMAIL_MESSAGES } from "./copy";
-import { isValidEmail } from "./rules";
+import { useProfileRegistered } from "@/pages/signup/api";
+import { EMAIL_MESSAGES } from "@/pages/signup/school/copy";
+import { isValidEmail } from "@/pages/signup/school/rules";
 
 interface EmailVerifyFieldProps {
   idPrefix: string;

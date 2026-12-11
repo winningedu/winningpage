@@ -2,12 +2,12 @@
 // 기관 읽기를 쥐고 있는 deferred 를 푸는 동안 학급 읽기가 이미 시작됐는지 보고, 응답이 그대로인지 본다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
-import type { KitState } from "../../_lib/console/consoleTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import type { KitState } from "#api/_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,
   createKitState,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
 
 const gate = vi.hoisted(() => ({
   state: null as unknown as KitState,
@@ -16,7 +16,7 @@ const gate = vi.hoisted(() => ({
   tenant: null as Promise<void> | null,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => {
@@ -31,9 +31,9 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   },
 }));
 
-vi.mock("../../_lib/console/directory.js", async (importOriginal) => {
+vi.mock("#api/_lib/console/directory.js", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("../../_lib/console/directory.js")>();
+    await importOriginal<typeof import("#api/_lib/console/directory.js")>();
   return {
     ...actual,
     loadTenant: async (...args: Parameters<typeof actual.loadTenant>) => {
@@ -43,7 +43,7 @@ vi.mock("../../_lib/console/directory.js", async (importOriginal) => {
   };
 });
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 beforeEach(() => {
   gate.state = createKitState();

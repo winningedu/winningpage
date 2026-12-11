@@ -31,17 +31,17 @@
 //   번호를 실제로 가진 사람에게만 의미 있는 정보다.
 
 import type { z } from "zod";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { isValidMobile, normalizePhone } from "#api/_lib/phoneCode.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
 import {
   FIND_ACCOUNT_ERROR,
   findAccountByPhoneBody,
   type findAccountByPhoneResponseSchema,
-} from "../../../shared/account/find-account-by-phone.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { isValidMobile, normalizePhone } from "../../_lib/phoneCode.js";
+} from "#shared/account/find-account-by-phone.js";
 
 type Response = z.output<typeof findAccountByPhoneResponseSchema>;
 type FoundAccount = Extract<Response, { found: true }>["accounts"][number];

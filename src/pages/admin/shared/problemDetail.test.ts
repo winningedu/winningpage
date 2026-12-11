@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { ApiError } from "@/lib/http/client";
-import { problemDetail } from "./problemDetail";
+import { problemDetail } from "@/pages/admin/shared/problemDetail";
 
 const problem = (code: string, errors?: { path: string; message: string }[]) =>
   new ApiError({

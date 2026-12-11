@@ -1,8 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import PromoteModal from "./PromoteModal";
-import type { PromoteForm } from "./promoteDraft";
+import PromoteModal from "@/components/selfeval/verify/PromoteModal";
+import type { PromoteForm } from "@/components/selfeval/verify/promoteDraft";
 
 const LONG =
   "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";

@@ -1,13 +1,37 @@
-// shared/ 와 src/ 의 import 방향 가드.
-// shared/ 는 브라우저와 서버가 함께 쓰는 계약 층이라 src/, api/ 를 읽지 않는다. React, DOM, Node 전용 모듈, DB 클라이언트, @/ 별칭도 쓰지 않는다.
-// src/ 는 api/ 를 읽지 않는다. 지금 읽는 파일은 아래 목록에 묶어 두고 줄이기만 한다(영역을 옮길 때 공용 부분을 shared/ 로 뺀다).
+// 저장소 폴더 사이의 import 방향 가드.
+// shared/ 는 브라우저와 서버가 함께 쓰는 계약 층, core/ 는 둘이 함께 쓰는 순수 로직이다.
+// src/ 와 api/ 는 서로를 읽지 않는다. 네 폴더의 모듈 지정자에는 상대 경로가 없다.
+// shared/, core/, api/ 는 #shared, #core, #api 별칭으로, src/ 는 @/ 별칭으로 읽는다.
+// #api/ 는 api/ 안에서만, @/ 는 src/ 안에서만 쓴다.
+// 양쪽을 함께 읽어 대조하는 테스트는 tests/ 에 둔다.
+// 경로를 변수로 조립해 읽는 코드는 검사 대상이 아니다.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import ts from "typescript";
 import { describe, expect, test } from "vitest";
+
+interface Reference {
+  specifier: string;
+  /** 저장소 기준 경로. 패키지 지정자면 null. */
+  path: string | null;
+  url?: boolean;
+}
+
+interface Source {
+  references: Reference[];
+  /** 모듈 지정자가 아닌 문자열 중 저장소 경로로 읽히는 것. */
+  paths: Reference[];
+  readsProcessEnv: boolean;
+}
 
 const ROOT = resolve(import.meta.dirname, "..");
 const SOURCE = /\.(ts|tsx|js|jsx|mjs)$/;
+const SELF = "shared/boundaries.test.ts";
+
+const IMPORTS: Record<string, string> = JSON.parse(
+  readFileSync(join(ROOT, "package.json"), "utf8"),
+).imports;
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap(
@@ -19,114 +43,287 @@ function sourceFiles(dir: string): string[] {
   );
 }
 
-const SPECIFIER = /(?:from\s*|import\s*\(\s*|import\s+)["']([^"']+)["']/g;
+const fromFile = (file: string, path: string) =>
+  relative(ROOT, resolve(ROOT, dirname(file), path));
 
-function specifiers(file: string): string[] {
-  const text = readFileSync(join(ROOT, file), "utf8");
-  return [...text.matchAll(SPECIFIER)].map((match) => match[1] as string);
+/** 모듈 지정자가 가리키는 저장소 기준 경로. 패키지면 null. */
+function target(file: string, specifier: string): string | null {
+  for (const [key, value] of Object.entries(IMPORTS)) {
+    const prefix = key.replace("*", "");
+    if (specifier.startsWith(prefix)) {
+      return join(value.replace("*", ""), specifier.slice(prefix.length));
+    }
+  }
+  if (specifier.startsWith("@/")) return join("src", specifier.slice(2));
+  if (!specifier.startsWith(".")) return null;
+  return fromFile(file, specifier);
 }
 
-/** 상대 지정자가 가리키는 저장소 기준 경로. 상대가 아니면 null. */
-function target(file: string, specifier: string): string | null {
-  if (!specifier.startsWith(".")) return null;
-  return relative(ROOT, resolve(ROOT, dirname(file), specifier));
+/** import, export from, import(), import 타입, vi.*(), new URL() 의 첫 문자열 인수. */
+function specifierNode(node: ts.Node): ts.Node | undefined {
+  if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+    return node.moduleSpecifier;
+  }
+  if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
+    return node.argument.literal;
+  }
+  if (ts.isCallExpression(node)) {
+    const callee = node.expression;
+    const isModuleCall =
+      callee.kind === ts.SyntaxKind.ImportKeyword ||
+      (ts.isPropertyAccessExpression(callee) &&
+        callee.expression.getText() === "vi");
+    return isModuleCall ? node.arguments[0] : undefined;
+  }
+  if (ts.isNewExpression(node) && node.expression.getText() === "URL") {
+    return node.arguments?.[0];
+  }
+  return undefined;
+}
+
+/** 문자열 또는 템플릿의 글자. 템플릿 자리 표시자는 * 로 둔다. */
+function literalText(node: ts.Node): string | null {
+  if (ts.isStringLiteralLike(node)) return node.text;
+  if (ts.isTemplateExpression(node)) {
+    return [
+      node.head.text,
+      ...node.templateSpans.map((s) => s.literal.text),
+    ].join("*");
+  }
+  return null;
+}
+
+/** 문자열이 저장소 파일 경로를 가리키면 그 저장소 기준 경로. */
+function repoPath(file: string, node: ts.Node, text: string): string | null {
+  if (/^\.\.?\//.test(text)) return fromFile(file, text);
+  if (/^(src|api)\/\S+\.(ts|tsx|js|mjs|json|css|sql)$/.test(text)) return text;
+  const parent = node.parent;
+  const isPathSegment =
+    ts.isCallExpression(parent) &&
+    /(^|\.)(join|resolve)$/.test(parent.expression.getText());
+  return isPathSegment && /^(src|api)(\/|$)/.test(text) ? text : null;
+}
+
+function parse(file: string): Source {
+  const sourceFile = ts.createSourceFile(
+    file,
+    readFileSync(join(ROOT, file), "utf8"),
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  const source: Source = {
+    references: [],
+    paths: [],
+    readsProcessEnv: false,
+  };
+  const specifierNodes = new Set<ts.Node>();
+  const visit = (node: ts.Node) => {
+    const found = specifierNode(node);
+    const foundText = found && literalText(found);
+    if (found && foundText) {
+      specifierNodes.add(found);
+      // new URL("x", import.meta.url) 는 별칭이 없는 파일 경로다.
+      const path = ts.isNewExpression(node)
+        ? repoPath(file, found, foundText)
+        : target(file, foundText);
+      source.references.push({
+        specifier: foundText,
+        path,
+        url: ts.isNewExpression(node),
+      });
+    }
+    if (!specifierNodes.has(node)) {
+      const text = literalText(node);
+      const path = text ? repoPath(file, node, text) : null;
+      if (text && path) source.paths.push({ specifier: text, path });
+    }
+    if (
+      ts.isPropertyAccessExpression(node) &&
+      node.getText() === "process.env"
+    ) {
+      source.readsProcessEnv = true;
+    }
+    // forEachChild 는 JSDoc 을 건너뛴다. JSDoc 의 import() 타입도 지정자다.
+    for (const doc of (node as { jsDoc?: ts.Node[] }).jsDoc ?? []) visit(doc);
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return source;
 }
 
 const isTest = (file: string) => /\.(test|testkit)\./.test(file);
+const inside = (path: string | null, dirs: string) =>
+  path !== null && new RegExp(`^(${dirs})(/|$)`).test(path);
 
-// 2026-11-26 기준 src/ 에서 api/ 를 읽는 파일. 새 파일을 더하지 않는다.
-const SRC_TO_API_ALLOWLIST = new Set([
-  "src/components/enrollment/EnrollmentForm.tsx",
-  "src/components/enrollment/JoinTenantModal.tsx",
-  "src/components/goal/studyRecordOptions.test.ts",
-  "src/components/growth/survey/surveyLabels.test.ts",
-  "src/components/growth/survey/surveyState.test.ts",
-  "src/components/inquiry/info/infoLogic.test.ts",
-  "src/components/inquiry/info/infoLogic.ts",
-  "src/components/performance/step1/BasicInfoForm.test.tsx",
-  "src/components/performance/step1/BasicInfoForm.tsx",
-  "src/components/performance/step2/ManualInfoForm.test.tsx",
-  "src/components/performance/step2/ManualInfoForm.tsx",
-  "src/components/performance/step5/EvaluationReportModal.test.tsx",
-  "src/components/performance/step5/SubmissionForm.test.tsx",
-  "src/lib/inquiry/gaps.test.ts",
-  "src/lib/inquiry/labels.test.ts",
-  "src/lib/inquiry/submission.test.ts",
-  "src/lib/performance/submission.ts",
-  "src/lib/selfeval/evidence.test.ts",
-  "src/lib/time/day.test.ts",
-  "src/pages/UsageGuide.tsx",
-  "src/pages/admin/goal/reportResendOptions.ts",
-  "src/pages/admin/knowledge/bulk/DedupeResult.tsx",
-  "src/pages/admin/knowledge/bulk/plan.ts",
-  "src/pages/admin/knowledge/bulk/run.test.ts",
-  "src/pages/admin/knowledge/bulk/run.ts",
-  "src/pages/admin/knowledge/bulk/xlsx.ts",
-  "src/pages/admin/knowledge/search/SearchPreview.tsx",
-  "src/pages/admin/knowledge/search/SearchResultTable.test.tsx",
-  "src/pages/admin/knowledge/search/SearchResultTable.tsx",
-  "src/pages/admin/knowledge/search/columns.ts",
-  "src/pages/console/teachers/ClassRowFields.tsx",
-  "src/pages/growth/SurveyPage.test.tsx",
-  "src/pages/signup/school/rules.ts",
-]);
+const parsed = new Map<string, Source>(
+  ["src", "api", "shared", "core"]
+    .flatMap(sourceFiles)
+    .filter((file) => file !== SELF)
+    .map((file) => [file, parse(file)]),
+);
 
-describe("shared/ import 방향", () => {
-  const files = sourceFiles("shared").filter((file) => !isTest(file));
+const filesIn = (dirs: string) =>
+  [...parsed.keys()].filter((file) => inside(file, dirs));
 
-  test("src/, api/ 를 읽지 않는다", () => {
-    const bad = files.flatMap((file) =>
-      specifiers(file)
-        .map((specifier) => target(file, specifier))
-        .filter(
-          (path): path is string =>
-            path !== null && /^(src|api)(\/|$)/.test(path),
-        )
-        .map((path) => `${file} -> ${path}`),
-    );
-    expect(bad).toEqual([]);
+/** dirs 안 파일의 참조 중 조건에 걸리는 것을 "파일 -> 지정자" 로 모은다. */
+function violations(
+  dirs: string,
+  match: (reference: Reference, file: string) => boolean,
+  from: "references" | "paths" = "references",
+): string[] {
+  return filesIn(dirs).flatMap((file) =>
+    (parsed.get(file) as Source)[from]
+      .filter((reference) => match(reference, file))
+      .map((reference) => `${file} -> ${reference.specifier}`),
+  );
+}
+
+const reaches = (dirs: string) => (reference: Reference) =>
+  inside(reference.path, dirs);
+
+describe("src/ 와 api/ 는 서로를 읽지 않는다", () => {
+  test("api/ 에서 src/ import 는 0 이다", () => {
+    expect(violations("api", reaches("src"))).toEqual([]);
   });
 
-  test("@/ 별칭, React, Node 전용 모듈, DB 클라이언트를 쓰지 않는다", () => {
-    const banned = /^(@\/|react($|\/)|react-dom|node:|@supabase\/)/;
-    const bad = files.flatMap((file) =>
-      specifiers(file)
-        .filter((specifier) => banned.test(specifier))
-        .map((specifier) => `${file} -> ${specifier}`),
-    );
-    expect(bad).toEqual([]);
+  test("src/ 에서 api/ import 는 0 이다", () => {
+    expect(violations("src", reaches("api"))).toEqual([]);
   });
 
-  test("상대 import 는 .js 확장자를 붙인다", () => {
-    const bad = files.flatMap((file) =>
-      specifiers(file)
-        .filter(
-          (specifier) =>
-            specifier.startsWith(".") && !specifier.endsWith(".js"),
-        )
-        .map((specifier) => `${file} -> ${specifier}`),
-    );
-    expect(bad).toEqual([]);
+  test("api/ 는 src/ 파일을 경로 문자열로 읽지 않는다", () => {
+    expect(violations("api", reaches("src"), "paths")).toEqual([]);
+  });
+
+  test("src/ 는 api/ 파일을 경로 문자열로 읽지 않는다", () => {
+    expect(violations("src", reaches("api"), "paths")).toEqual([]);
+  });
+
+  test("src/, api/, shared/, core/ 는 tests/ 를 읽지 않는다", () => {
+    expect(violations("src|api|shared|core", reaches("tests"))).toEqual([]);
   });
 });
 
-describe("src/ 는 api/ 를 읽지 않는다", () => {
-  const readsApi = (file: string) =>
-    specifiers(file).some((specifier) => {
-      const path = target(file, specifier);
-      return path !== null && /^api(\/|$)/.test(path);
+/** CSS 파일의 @import 대상. 주석은 지정자가 아니다. */
+const cssImports = (dir: string): [string, string][] =>
+  readdirSync(join(ROOT, dir), { recursive: true, encoding: "utf8" })
+    .filter((name) => name.endsWith(".css"))
+    .flatMap((name) => {
+      const file = join(dir, name);
+      const text = readFileSync(join(ROOT, file), "utf8").replace(
+        /\/\*[\s\S]*?\*\//g,
+        "",
+      );
+      return [
+        ...text.matchAll(/@import\s+(?:url\(\s*)?["']?([^"');\s]+)/g),
+      ].map((match): [string, string] => [file, match[1] as string]);
     });
-  const current = sourceFiles("src").filter(readsApi).sort();
 
-  test("목록 밖의 파일이 api/ 를 읽지 않는다", () => {
-    expect(current.filter((file) => !SRC_TO_API_ALLOWLIST.has(file))).toEqual(
-      [],
-    );
+describe("상대 모듈 지정자는 없다", () => {
+  test("src/, api/, shared/, core/ 의 모듈 지정자는 . 으로 시작하지 않는다", () => {
+    expect(
+      violations(
+        "src|api|shared|core",
+        ({ specifier, url }) => !url && specifier.startsWith("."),
+      ),
+    ).toEqual([]);
   });
 
-  test("목록은 줄이기만 한다: 더 이상 api/ 를 읽지 않는 파일은 목록에서 뺀다", () => {
+  test("CSS @import 도 . 으로 시작하지 않는다", () => {
     expect(
-      [...SRC_TO_API_ALLOWLIST].filter((file) => !current.includes(file)),
+      ["src", "api", "shared", "core"]
+        .flatMap(cssImports)
+        .filter(([, specifier]) => specifier.startsWith(".")),
+    ).toEqual([]);
+  });
+});
+
+describe("별칭", () => {
+  test("package.json imports 는 #shared/*, #core/*, #api/* 셋이다", () => {
+    expect(IMPORTS).toEqual({
+      "#shared/*": "./shared/*",
+      "#core/*": "./core/*",
+      "#api/*": "./api/*",
+    });
+  });
+
+  const outside = (prefix: string, dir: string) =>
+    violations(
+      "src|api|shared|core",
+      ({ specifier }, file) =>
+        specifier.startsWith(prefix) && !inside(file, dir),
+    );
+
+  test("#api/ 는 api/ 안에서만 쓴다", () => {
+    expect(outside("#api/", "api")).toEqual([]);
+  });
+
+  test("@/ 는 src/ 안에서만 쓴다", () => {
+    expect(outside("@/", "src")).toEqual([]);
+  });
+
+  test("별칭 지정자에는 . 이나 .. 경로 조각이 없다", () => {
+    expect(
+      violations(
+        "src|api|shared|core",
+        ({ specifier }) =>
+          /^(@\/|#(shared|core|api)\/)/.test(specifier) &&
+          /\/\.\.?(\/|$)/.test(specifier),
+      ),
+    ).toEqual([]);
+  });
+
+  test("src/, api/ 는 shared/, core/ 로 가는 상대 경로를 쓰지 않는다", () => {
+    const relativeTo =
+      (dirs: string) =>
+      ({ specifier, path, url }: Reference) =>
+        !url && specifier.startsWith(".") && inside(path, dirs);
+    expect(violations("src|api", relativeTo("shared|core"))).toEqual([]);
+    expect(violations("core", relativeTo("shared"))).toEqual([]);
+  });
+
+  test("# 별칭 지정자는 .js 로 끝난다", () => {
+    expect(
+      violations(
+        "src|api|shared|core",
+        ({ specifier, url }) =>
+          !url && specifier.startsWith("#") && !/\.(js|json)$/.test(specifier),
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("shared/, core/ 가 읽을 수 있는 것", () => {
+  const banned = /^(@\/|react($|\/)|react-dom|node:|@supabase\/)/;
+  const bannedIn = (dir: string) =>
+    violations(
+      dir,
+      ({ specifier }, file) => !isTest(file) && banned.test(specifier),
+    );
+
+  test("shared/ 는 shared/ 밖의 저장소 파일을 읽지 않는다", () => {
+    expect(
+      violations(
+        "shared",
+        ({ path }, file) =>
+          !isTest(file) && path !== null && !inside(path, "shared"),
+      ),
+    ).toEqual([]);
+  });
+
+  test("core/ 는 src/, api/ 를 읽지 않는다", () => {
+    expect(violations("core", reaches("src|api"))).toEqual([]);
+  });
+
+  test("shared/, core/ 는 @/, React, Node 전용 모듈, DB 클라이언트를 쓰지 않는다", () => {
+    expect(bannedIn("shared")).toEqual([]);
+    expect(bannedIn("core")).toEqual([]);
+  });
+
+  test("core/ 는 process.env 를 읽지 않는다", () => {
+    expect(
+      filesIn("core").filter(
+        (file) => !isTest(file) && parsed.get(file)?.readsProcessEnv,
+      ),
     ).toEqual([]);
   });
 });

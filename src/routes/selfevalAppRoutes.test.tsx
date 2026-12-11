@@ -1,7 +1,7 @@
 import type { RouteObject } from "react-router";
 import { describe, expect, test } from "vitest";
 import { SELFEVAL_PATHS } from "@/components/selfeval/selfevalPaths";
-import selfevalAppRoutes from "./selfevalAppRoutes";
+import selfevalAppRoutes from "@/routes/selfevalAppRoutes";
 
 // 셸 라우트(/app/growth)까지 이어 붙인 실제 URL 과 index 여부를 화면 라우트마다 모은다.
 type Leaf = { url: string; index: boolean; lazy: boolean };

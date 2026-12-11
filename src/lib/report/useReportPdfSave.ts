@@ -3,14 +3,17 @@
 // 인쇄 대상은 반환하는 contentRef 를 단 요소 하나다. 버튼과 툴바는 그 밖에 둔다.
 import { useEffect, useRef, useState } from "react";
 import { useReactToPrint } from "react-to-print";
+import type { AnalyticsService } from "#shared/web-analytics/types.js";
 import { useToast } from "@/context/ToastContext";
 import { trackEvent } from "@/lib/analytics";
-import type { AnalyticsService } from "../../../shared/web-analytics/types.js";
-import { buildPrintDocument } from "./buildPrintDocument";
-import { downloadReportPdf, getReportAccessToken } from "./downloadReportPdf";
-import { inlineDocumentCss } from "./inlineDocumentCss";
-import { REPORT_PRINT_PAGE_BASE_STYLE } from "./printPageStyle";
-import { shouldUseServerPdf } from "./shouldUseServerPdf";
+import { buildPrintDocument } from "@/lib/report/buildPrintDocument";
+import {
+  downloadReportPdf,
+  getReportAccessToken,
+} from "@/lib/report/downloadReportPdf";
+import { inlineDocumentCss } from "@/lib/report/inlineDocumentCss";
+import { REPORT_PRINT_PAGE_BASE_STYLE } from "@/lib/report/printPageStyle";
+import { shouldUseServerPdf } from "@/lib/report/shouldUseServerPdf";
 
 const INJECTED_CSS_SELECTOR = "style[data-report-print-css]";
 

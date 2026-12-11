@@ -7,7 +7,7 @@ import {
   manualLogsMemoResponseSchema,
   manualLogsUploadResponseSchema,
   manualMemoSchema,
-} from "./manual-logs.js";
+} from "#shared/selfeval/manual-logs.js";
 
 const SID = "11111111-1111-4111-8111-111111111111";
 const MID = "22222222-2222-4222-8222-222222222222";

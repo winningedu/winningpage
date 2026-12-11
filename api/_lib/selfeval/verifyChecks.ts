@@ -1,14 +1,14 @@
 // 모델 판정 위에 서버가 결정론으로 덮어쓰는 검증 보정(§2 20, 명세 No.53, No.23).
 // 문자열 포함 여부처럼 코드가 더 정확히 가릴 수 있는 것은 모델에 맡기지 않는다.
 
-import { extractKeywords } from "./text.js";
+import { extractKeywords } from "#api/_lib/selfeval/text.js";
 import type {
   ActivityRecordLike,
   GrowthFit,
   GrowthSnapshot,
   ScoreCheck,
   ScoreItemKey,
-} from "./types.js";
+} from "#api/_lib/selfeval/types.js";
 
 const uniq = (xs: string[]): string[] => [...new Set(xs)];
 

@@ -1,12 +1,12 @@
 // 관리자 세션 목록과 상세가 같은 항목 모양을 쓰도록 행에 프로필 이름, 이메일, 선택 주제 제목을 붙이는 한 곳.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { SessionListRow } from "../types.js";
 import {
   type ProfileSummary,
   type SessionListItem,
   toSessionListItem,
-} from "./list.js";
+} from "#api/_lib/inquiry/ops/list.js";
+import type { SessionListRow } from "#api/_lib/inquiry/types.js";
 
 export const SESSION_COLUMNS =
   "id, profile_id, status, current_step, area, subject, activity_name, selected_topic_id, completed_at, last_activity_at, ledger_id, ledger_reversed_at, generation_state, evaluation_count, topic_round_count";

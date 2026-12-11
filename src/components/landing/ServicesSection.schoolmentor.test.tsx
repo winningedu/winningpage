@@ -17,7 +17,9 @@ vi.mock("@/config/site", () => ({
   },
 }));
 
-const { default: ServicesSection } = await import("./ServicesSection");
+const { default: ServicesSection } = await import(
+  "@/components/landing/ServicesSection"
+);
 
 const services = [
   {

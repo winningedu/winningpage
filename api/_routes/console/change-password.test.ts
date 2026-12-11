@@ -1,16 +1,16 @@
 // POST /api/console/change-password 계약 검증(W18a). 현재 비밀번호 확인은 로그인 잠금 횟수에 포함된다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import {
-  changePasswordResponseSchema,
-  lockedProblemSchema,
-} from "../../../shared/console/change-password.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
-import type { KitState } from "../../_lib/console/consoleTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import type { KitState } from "#api/_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,
   createKitState,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import {
+  changePasswordResponseSchema,
+  lockedProblemSchema,
+} from "#shared/console/change-password.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
@@ -18,14 +18,14 @@ const kit = vi.hoisted(() => ({
   signOut: vi.fn(),
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-vi.mock("../../_lib/phoneCode.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../_lib/phoneCode.js")>()),
+vi.mock("#api/_lib/phoneCode.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/phoneCode.js")>()),
   getClientIp: () => "7.7.7.7",
 }));
 
@@ -33,8 +33,8 @@ vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({ auth: { signInWithPassword: kit.signIn } }),
 }));
 
-import { hashParam, pairHashParam } from "../../_lib/auth/login.js";
-import { app } from "../app.js";
+import { hashParam, pairHashParam } from "#api/_lib/auth/login.js";
+import { app } from "#api/_routes/app.js";
 
 const post = (body: unknown) =>
   callRoute(

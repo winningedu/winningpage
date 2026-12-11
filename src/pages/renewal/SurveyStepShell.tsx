@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
+import {
+  type AdmissionTarget,
+  type ValidationError,
+  validateAnswers,
+} from "#core/diagnosis-v3/index.js";
+import { ymdIn } from "#core/time/day.js";
+import { browserTimeZone } from "#core/time/zone.js";
 import ServiceBlockedNotice from "@/components/service/ServiceBlockedNotice";
 import { site } from "@/config/site";
 import { useAuthOptional } from "@/context/AuthProvider";
@@ -9,11 +16,6 @@ import {
   useAdmissionCascade,
 } from "@/hooks/useAdmissionCascade";
 import { trackEvent } from "@/lib/analytics";
-import {
-  type AdmissionTarget,
-  type ValidationError,
-  validateAnswers,
-} from "@/lib/diagnosis-v3";
 // 이어 답하기 초안(사 #44, 스쿨멘토 전용). 이 기기 localStorage 에 사용자별로 저장한다.
 import {
   clearDraft,
@@ -51,8 +53,6 @@ import {
   toSubmitAnswers,
 } from "@/lib/renewalSurvey";
 import type { TenantBlockReason } from "@/lib/tenantBlock";
-import { ymdIn } from "@/lib/time/day";
-import { browserTimeZone } from "@/lib/time/zone";
 
 const SURVEY_BASE_PATH = SURVEY_FIRST_STEP_PATH.replace(/\/1$/, "");
 

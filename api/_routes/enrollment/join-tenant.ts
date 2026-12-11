@@ -5,22 +5,22 @@
 // 프로필, 학적, 열린 변경 신청 정리는 DB 함수 한 번의 트랜잭션이라 실패하면 소속이 그대로다. 위닝 배포에서는 404.
 
 import type { z } from "zod";
-import {
-  joinTenantBody,
-  type joinTenantResponse,
-} from "../../../shared/enrollment/join-tenant.js";
-import { normalizeClassName } from "../../_lib/console/className.js";
-import { enrollmentRpcProblem } from "../../_lib/console/enrollmentErrors.js";
+import { enrollmentRpcProblem } from "#api/_lib/console/enrollmentErrors.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { mapSignupRpcError } from "#api/_lib/signup/errors.js";
+import { isSchoolmentorSite } from "#api/_lib/site.js";
+import { normalizeClassName } from "#core/console/className.js";
 import {
   isEnrollmentGrade,
   isEnrollmentNumber,
-} from "../../_lib/console/enrollmentInput.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { mapSignupRpcError } from "../../_lib/signup/errors.js";
-import { isSchoolmentorSite } from "../../_lib/site.js";
+} from "#core/console/enrollmentInput.js";
+import {
+  joinTenantBody,
+  type joinTenantResponse,
+} from "#shared/enrollment/join-tenant.js";
 
 interface JoinTenant {
   code: string;

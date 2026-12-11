@@ -9,11 +9,11 @@
 //   200 { profile }   401 UNAUTHENTICATED
 
 import type { z } from "zod";
-import type { headerProfileResponse } from "../../../shared/mypage/header-profile.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
+import type { headerProfileResponse } from "#shared/mypage/header-profile.js";
 
 const guard = user({
   unhandledMessage: "프로필을 불러오지 못했습니다.",

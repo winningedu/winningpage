@@ -5,16 +5,16 @@
 // 학생 id 는 토큰에서만 정한다.
 
 import type { z } from "zod";
-import type { meResponse } from "../../../shared/enrollment/me.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import {
   type ClassInfo,
   loadClassIndex,
   loadTenant,
-} from "../../_lib/console/directory.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
+} from "#api/_lib/console/directory.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import type { meResponse } from "#shared/enrollment/me.js";
 
 function classParts(classes: Map<string, ClassInfo>, classId: string | null) {
   const cls = classId ? classes.get(classId) : undefined;

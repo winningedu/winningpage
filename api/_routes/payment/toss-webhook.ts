@@ -35,31 +35,31 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
-import {
-  TOSS_WEBHOOK_CODE,
-  tossWebhookBody,
-  type tossWebhookResponse,
-} from "../../../shared/payment/toss-webhook.js";
-import type { Json } from "../../../src/types/database.types.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { validate } from "../../_lib/hono/validate.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   APPROVAL_CLOSED,
   isPermanentDbError,
   refundLateApproval,
-} from "../../_lib/payment/lateApproval.js";
-import { isTossTestKey } from "../../_lib/payment/tossTestKey.js";
-import { cancelUnpaidVirtualAccount } from "../../_lib/payment/virtualAccountCancel.js";
+} from "#api/_lib/payment/lateApproval.js";
+import { isTossTestKey } from "#api/_lib/payment/tossTestKey.js";
+import { cancelUnpaidVirtualAccount } from "#api/_lib/payment/virtualAccountCancel.js";
 import {
   type GrantProgramAccessResult,
   grantProgramAccessForOrder,
   type RevokeProgramAccessResult,
   revokeProgramAccessForOrder,
-} from "../../_lib/programAccess.js";
-import { getEnv } from "../../_lib/supabaseAdmin.js";
-import { tossFetch } from "../../_lib/tossFetch.js";
+} from "#api/_lib/programAccess.js";
+import { getEnv } from "#api/_lib/supabaseAdmin.js";
+import { tossFetch } from "#api/_lib/tossFetch.js";
+import type { Json } from "#core/db/database.types.js";
+import {
+  TOSS_WEBHOOK_CODE,
+  tossWebhookBody,
+  type tossWebhookResponse,
+} from "#shared/payment/toss-webhook.js";
 
 // 토스 결제 조회 API(GET /v1/payments/orders/{orderId}) 응답 중 이 라우트가
 // 실제로 읽는 필드만 담는다. 문서의 다른 필드는 싣지 않는다.

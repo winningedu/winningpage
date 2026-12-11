@@ -6,13 +6,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
 import { Button } from "@/components/ui/button";
-import { useProxyTenants } from "./proxy-select/useProxyTenants";
-import { ToastProvider } from "./Toast";
+import { useProxyTenants } from "@/pages/console/proxy-select/useProxyTenants";
+import { ToastProvider } from "@/pages/console/Toast";
 import {
   CONSOLE_ME_KEY,
   ConsoleMeContext,
   useConsoleMeQuery,
-} from "./useConsoleMe";
+} from "@/pages/console/useConsoleMe";
 
 const FIRST_PASSWORD_PATH = "/teacher/first-password";
 export const PROXY_SELECT_PATH = "/teacher/proxy";

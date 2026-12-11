@@ -3,13 +3,13 @@
 // 다시 만들기는 같은 리비전 안에서 고정된 꼬리표를 그대로 쓴다.
 // 동시 요청은 claimed_at 을 조건으로 한 선점(claim)으로 막고, 선점하지 못하면 모델을 부르지 않는다.
 
-import { startEarly } from "../../../../src/lib/concurrency/startEarly.js";
-import type { callStructured } from "../../ai/gemini.js";
-import type { AiTrace } from "../../types.js";
-import { STEP_BUDGET_MS, type StoredReport } from "../types.js";
-import { buildReport } from "./build.js";
-import { composeTexts } from "./compose.js";
-import type { BuildInput } from "./types.js";
+import type { callStructured } from "#api/_lib/ai/gemini.js";
+import { buildReport } from "#api/_lib/selfeval/report/build.js";
+import { composeTexts } from "#api/_lib/selfeval/report/compose.js";
+import type { BuildInput } from "#api/_lib/selfeval/report/types.js";
+import { STEP_BUDGET_MS, type StoredReport } from "#api/_lib/selfeval/types.js";
+import type { AiTrace } from "#api/_lib/types.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
 
 export interface ReportStore {
   read(): Promise<StoredReport | null>;

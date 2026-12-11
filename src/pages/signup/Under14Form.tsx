@@ -18,6 +18,7 @@ import {
   useState,
 } from "react";
 import { useNavigate } from "react-router";
+import type { CompleteProfileBody } from "#shared/signup/complete-profile.js";
 import {
   AgreementList,
   AuthLayout,
@@ -48,18 +49,17 @@ import {
 } from "@/lib/signupEmailAuth";
 import { supabase } from "@/lib/supabase";
 import { isValidTenantCodeFormat, normalizeTenantCode } from "@/lib/tenantCode";
-import type { CompleteProfileBody } from "../../../shared/signup/complete-profile.js";
 import {
   useCompleteSignupProfile,
   useKakaoCompleteProfile,
   useProfileRegistered,
-} from "./api";
-import { fetchIdentityMobile } from "./identityVerification";
-import KakaoEmailSignupAction from "./KakaoEmailSignupAction";
+} from "@/pages/signup/api";
+import { fetchIdentityMobile } from "@/pages/signup/identityVerification";
+import KakaoEmailSignupAction from "@/pages/signup/KakaoEmailSignupAction";
 // AS-IS Signup.jsx(§2.2)의 17개 시도 + '기타' select 관례를 StudentForm(C-1)과 공유한다
 // (§3.3 C-1 예시 데이터 "울산"과 표기 형식 일치 — "울산광역시"가 아닌 "울산").
-import { REGION_OPTIONS } from "./StudentForm";
-import { useKakaoPrefill } from "./useKakaoPrefill";
+import { REGION_OPTIONS } from "@/pages/signup/StudentForm";
+import { useKakaoPrefill } from "@/pages/signup/useKakaoPrefill";
 
 type FieldStatus = "default" | "error" | "success";
 

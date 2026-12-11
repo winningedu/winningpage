@@ -1,3 +1,4 @@
+import { formatDateTime } from "#core/time/format.js";
 import {
   TableBody,
   TableCell,
@@ -5,11 +6,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDateTime } from "@/lib/time/format";
+import type { LoginLogResponse } from "@/pages/admin/hq-dashboard/api";
+import { memberTypeLabel } from "@/pages/admin/hq-dashboard/labels";
 import AdminPagination from "@/pages/admin/shared/AdminPagination";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
-import type { LoginLogResponse } from "./api";
-import { memberTypeLabel } from "./labels";
 
 export default function LoginLogTable({
   data,

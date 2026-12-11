@@ -1,9 +1,9 @@
-import { formatDate as formatInstantDate } from "@/lib/time/format";
+import { formatDate as formatInstantDate } from "#core/time/format.js";
 import {
   type AdmissionCaseLogoRow,
   CASE_CATEGORIES,
   type CaseCategory,
-} from "../../../shared/board/admission-cases.js";
+} from "#shared/board/admission-cases.js";
 
 export type { AdmissionCaseLogoRow, CaseCategory };
 export { CASE_CATEGORIES };

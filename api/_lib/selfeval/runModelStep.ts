@@ -2,18 +2,16 @@
 // 선점, 모델 루프(요청 안 재요청 1회), 종료, 종결을 한곳에 둔다. 성장설계
 // api/_lib/growth/report/runStep.ts 와 advance.ts 를 같은 모양으로 옮긴 것이다.
 // HTTP 를 모르고, 결과는 Outcome 으로 돌려준다. 응답 매핑은 outcomeToHttp 가 맡는다.
-import { createAiTrace } from "../ai/telemetry/trace.js";
-import { tenantReasonExtra } from "../tenantUsage.js";
-import type { AiTrace } from "../types.js";
-import { MAX_MODEL_ATTEMPTS_PER_STEP } from "./constants.js";
-import type { Db } from "./db.js";
+import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
+import { MAX_MODEL_ATTEMPTS_PER_STEP } from "#api/_lib/selfeval/constants.js";
+import type { Db } from "#api/_lib/selfeval/db.js";
 import {
   claimStep,
   finishStep,
   reverseCredit,
   terminateSession,
-} from "./db.js";
-import { buildRetryNotes } from "./prompts.js";
+} from "#api/_lib/selfeval/db.js";
+import { buildRetryNotes } from "#api/_lib/selfeval/prompts.js";
 import {
   CLAIM_STALE_SECONDS,
   type ModelStepDeps,
@@ -23,8 +21,10 @@ import {
   STEP_BUDGET_MS,
   type StepSpec,
   type ValidationIssue,
-} from "./types.js";
-import { parseModelJson } from "./validation.js";
+} from "#api/_lib/selfeval/types.js";
+import { parseModelJson } from "#api/_lib/selfeval/validation.js";
+import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
+import type { AiTrace } from "#api/_lib/types.js";
 
 export type StepFailureKind = "validation" | "upstream" | "timeout" | "fatal";
 type Success<T> = Extract<ReturnType<StepSpec<T>["validate"]>, { ok: true }>;

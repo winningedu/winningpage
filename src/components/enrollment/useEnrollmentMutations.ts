@@ -3,18 +3,18 @@
 
 import { useMutation } from "@tanstack/react-query";
 import type { z } from "zod";
-import { ApiError, api } from "@/lib/http/client";
 import {
   type joinTenantFields,
   joinTenantResponse,
-} from "../../../shared/enrollment/join-tenant.js";
-import { joinTenantLookupResponse } from "../../../shared/enrollment/join-tenant-lookup.js";
-import { requestChangeResponse } from "../../../shared/enrollment/request-change.js";
+} from "#shared/enrollment/join-tenant.js";
+import { joinTenantLookupResponse } from "#shared/enrollment/join-tenant-lookup.js";
+import { requestChangeResponse } from "#shared/enrollment/request-change.js";
 import {
   type enrollmentFields,
   selfAssignResponse,
-} from "../../../shared/enrollment/self-assign.js";
-import { requireSession } from "./requireSession";
+} from "#shared/enrollment/self-assign.js";
+import { requireSession } from "@/components/enrollment/requireSession";
+import { ApiError, api } from "@/lib/http/client";
 
 export type EnrollmentEndpoint = "self-assign" | "request-change";
 

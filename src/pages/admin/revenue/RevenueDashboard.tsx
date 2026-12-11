@@ -1,5 +1,6 @@
 import { Download, Printer } from "lucide-react";
 import { useMemo } from "react";
+import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -17,6 +18,7 @@ import {
   buildSummaryRows,
   type RevenueRowLike,
 } from "@/lib/revenueDashboard";
+import { sectionPath } from "@/pages/admin/engine/sectionUrl";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { downloadCsv } from "@/pages/admin/shared/csvExport";
 
@@ -83,6 +85,7 @@ export default function RevenueDashboard({
   periodTo,
   todayYmd,
 }: Props) {
+  const navigate = useNavigate();
   const periodLabel = `${periodFrom} ~ ${periodTo}`;
   const refundedCount = useMemo(
     () => rows.filter((row) => Number(row.refunded_amount ?? 0) > 0).length,
@@ -106,12 +109,27 @@ export default function RevenueDashboard({
     ...trend.map((point) => Math.max(point.paid, point.refund)),
   );
 
+  // 환불 두 줄은 환불 신청 내역으로 간다. 승인과 현금처리중 건의 "환불처리" 버튼이 그 목록에 있다(REV-02#6).
   const todos = [
     ...(openSettlementDays === undefined
       ? []
-      : [{ title: "일일정산 미마감 건", count: openSettlementDays }]),
-    { title: "환불 승인·검토 대기", count: pending.approvalWaiting },
-    { title: "환불 처리 대기 (승인 완료분)", count: pending.processWaiting },
+      : [
+          {
+            title: "일일정산 미마감 건",
+            count: openSettlementDays,
+            section: "dailySettlement",
+          },
+        ]),
+    {
+      title: "환불 승인/검토 대기",
+      count: pending.approvalWaiting,
+      section: "refundRequests",
+    },
+    {
+      title: "환불처리 대기 (승인/현금)",
+      count: pending.processWaiting,
+      section: "refundRequests",
+    },
   ];
 
   // 개인정보가 없는 합계 표라 개인정보 반출 게이트를 타지 않는다.
@@ -216,10 +234,11 @@ export default function RevenueDashboard({
 
               <div className="mt-3 flex gap-4 text-[11px] font-medium text-muted-foreground">
                 <span className="flex items-center gap-1">
-                  <span className="inline-block h-2 w-2 bg-primary" /> 실납부
+                  <span className="inline-block h-2 w-2 bg-primary" /> 매출(원)
                 </span>
                 <span className="flex items-center gap-1">
-                  <span className="inline-block h-2 w-2 bg-[#e5484d]" /> 환불
+                  <span className="inline-block h-2 w-2 bg-[#e5484d]" />{" "}
+                  환불(원)
                 </span>
               </div>
             </>
@@ -244,9 +263,20 @@ export default function RevenueDashboard({
                     />
                     {todo.title}
                   </span>
-                  <span className="text-sm font-semibold tabular-nums">
-                    {todo.count > 0 ? `${todo.count}건` : "없음"}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold tabular-nums">
+                      {todo.count > 0 ? `${todo.count}건 대기` : "완료"}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="print:hidden"
+                      onClick={() => navigate(sectionPath(todo.section))}
+                    >
+                      이동
+                    </Button>
+                  </div>
                 </div>
               ))}
             </div>

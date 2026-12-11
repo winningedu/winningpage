@@ -5,23 +5,23 @@
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import { api } from "@/lib/http/client";
 import {
   type PrintLogRequest,
   printLogResponseSchema,
-} from "../../../../shared/console/coaching/print-log.js";
-import { dateTimeOf } from "../date";
-import EmptyMessage from "../EmptyMessage";
-import { useConsoleMe, useGradeLabel } from "../useConsoleMe";
+} from "#shared/console/coaching/print-log.js";
+import { api } from "@/lib/http/client";
 import {
   AxisPanel,
   CompetencyList,
   StudentCard,
   SummaryCallout,
   studentClassText,
-} from "./CoachingPage";
-import { Narrative } from "./CoachingSections";
-import { useCoaching } from "./useCoaching";
+} from "@/pages/console/coaching/CoachingPage";
+import { Narrative } from "@/pages/console/coaching/CoachingSections";
+import { useCoaching } from "@/pages/console/coaching/useCoaching";
+import { dateTimeOf } from "@/pages/console/date";
+import EmptyMessage from "@/pages/console/EmptyMessage";
+import { useConsoleMe, useGradeLabel } from "@/pages/console/useConsoleMe";
 
 const PRINT_RULE = `
   @media print {

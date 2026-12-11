@@ -4,36 +4,36 @@
 // 범위 밖과 다른 기관의 학생은 404 로 숨긴다. 여는 일은 접근 로그에 남긴다(교 #36).
 
 import type { z } from "zod";
-import {
-  studentDetailQuerySchema,
-  type studentDetailResponseSchema,
-} from "../../../../shared/console/students/detail.js";
-import type { Database, Tables } from "../../../../src/types/database.types.js";
-import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import {
   loadClassIndex,
   loadHomeroomName,
   loadTenant,
   readAll,
-} from "../../../_lib/console/directory.js";
-import { loadExtraClasses } from "../../../_lib/console/extraClasses.js";
+} from "#api/_lib/console/directory.js";
+import { loadExtraClasses } from "#api/_lib/console/extraClasses.js";
 import {
   loadServiceSummaries,
   serviceFlags,
-} from "../../../_lib/console/serviceSummary.js";
+} from "#api/_lib/console/serviceSummary.js";
 import {
   loadServiceUsage,
   SERVICE_KEYS,
-} from "../../../_lib/console/serviceUsage.js";
+} from "#api/_lib/console/serviceUsage.js";
 import {
   requireScopedEnrollment,
   visibleNumber,
-} from "../../../_lib/console/studentScope.js";
-import type { ServiceKey } from "../../../_lib/console/types.js";
-import { consoleAuth } from "../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
+} from "#api/_lib/console/studentScope.js";
+import type { ServiceKey } from "#api/_lib/console/types.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import type { Database, Tables } from "#core/db/database.types.js";
+import {
+  studentDetailQuerySchema,
+  type studentDetailResponseSchema,
+} from "#shared/console/students/detail.js";
 
 type EnrollmentRow = Pick<
   Tables<"student_enrollments">,

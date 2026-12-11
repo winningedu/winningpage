@@ -16,35 +16,35 @@
 // 409 VERSION_CONFLICT(WC078), 403 READ_ONLY_PROXY.
 
 import type { z } from "zod";
-import {
-  assignPoolConfirmRequestSchema,
-  type assignPoolConfirmResponseSchema,
-  assignPoolQuerySchema,
-  type assignPoolResponseSchema,
-} from "../../../shared/console/assign-pool.js";
-import type { Database, Tables } from "../../../src/types/database.types.js";
-import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import {
   gradeRank,
   loadClassIndex,
   loadProfileNames,
   loadTenant,
   readAll,
-} from "../../_lib/console/directory.js";
-import { enrollmentRpcProblem } from "../../_lib/console/enrollmentErrors.js";
+} from "#api/_lib/console/directory.js";
+import { enrollmentRpcProblem } from "#api/_lib/console/enrollmentErrors.js";
 import {
   PAGE_SIZE_DEFAULT,
   PAGE_SIZE_MAX,
   paginate,
-} from "../../_lib/console/paging.js";
+} from "#api/_lib/console/paging.js";
 import {
   loadServiceUsage,
   SERVICE_KEYS,
-} from "../../_lib/console/serviceUsage.js";
-import { consoleAuth } from "../../_lib/hono/console.js";
-import { consoleFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#api/_lib/console/serviceUsage.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import type { Database, Tables } from "#core/db/database.types.js";
+import {
+  assignPoolConfirmRequestSchema,
+  type assignPoolConfirmResponseSchema,
+  assignPoolQuerySchema,
+  type assignPoolResponseSchema,
+} from "#shared/console/assign-pool.js";
 
 type EnrollmentRow = Pick<
   Tables<"student_enrollments">,

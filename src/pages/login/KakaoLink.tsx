@@ -1,6 +1,7 @@
 // 같은 이메일 회원에게 비밀번호 한 번으로 로그인하고 카카오를 연결하는 화면(/login/kakao/link, copy.md 3절).
 import { type FormEvent, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import { KAKAO_ERROR } from "#shared/auth/kakao.js";
 import {
   AuthLayout,
   AuthTitle,
@@ -16,8 +17,7 @@ import {
   useKakaoPending,
 } from "@/lib/kakao/api";
 import { findPasswordLabel, KAKAO_COPY, kakaoLinkBody } from "@/lib/kakao/copy";
-import { KAKAO_ERROR } from "../../../shared/auth/kakao.js";
-import { loginFailureMessage } from "./failureMessage";
+import { loginFailureMessage } from "@/pages/login/failureMessage";
 
 // 서버 maskEmail(api/_routes/account/find-account-by-phone.ts)과 같은 모양이다. src/ 는 api/ 를 가져오지 못해 복사한다.
 function maskEmail(email: string): string {

@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useServiceStart } from "@/components/service-start/useServiceStart";
 import { trackEvent } from "@/lib/analytics";
-import { useServiceStart } from "./useServiceStart";
 
 const mocks = vi.hoisted(() => ({
   startNotice: true,

@@ -1,8 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { getWeekDates } from "@/lib/goalPlanUtils";
-import StudyPlanRail from "./StudyPlanRail";
+import { getWeekDates } from "#core/goal/planUtils.js";
+import StudyPlanRail from "@/components/goal/dashboard/StudyPlanRail";
 
 const createGoalPlanTask = vi.hoisted(() => vi.fn());
 

@@ -1,7 +1,6 @@
 // POST /api/admin/knowledge-dedupe 계약 검증. 권한, 본문 검증, 응답 모양.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { knowledgeDedupeResultSchema } from "../../../shared/knowledge/contract.js";
 import {
   argsOf,
   callRoute,
@@ -9,7 +8,8 @@ import {
   firstQuery,
   problemCode,
   type Respond,
-} from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/adminRoute.testkit.js";
+import { knowledgeDedupeResultSchema } from "#shared/knowledge/contract.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,
@@ -18,23 +18,23 @@ const kit = vi.hoisted(() => ({
   embedded: [] as string[],
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
-vi.mock("../../_lib/supabaseUser.js", () => ({
+vi.mock("#api/_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: () => null,
 }));
-vi.mock("../../_lib/afterResponse.js", () => ({
+vi.mock("#api/_lib/afterResponse.js", () => ({
   scheduleAfterResponse: (work: () => Promise<unknown>) => {
     kit.scheduled.push(work);
   },
 }));
-vi.mock("../../_lib/ai/telemetry/trace.js", () => ({
+vi.mock("#api/_lib/ai/telemetry/trace.js", () => ({
   createAiTrace: () => ({ flush: kit.flush }),
 }));
-vi.mock("../../_lib/performance/embeddings.js", () => ({
+vi.mock("#api/_lib/performance/embeddings.js", () => ({
   buildKnowledgeSearchText: (item: { title: string }) => `검색:${item.title}`,
   embedText: vi.fn(async (text: string) => {
     kit.embedded.push(text);
@@ -42,7 +42,7 @@ vi.mock("../../_lib/performance/embeddings.js", () => ({
   }),
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/admin/knowledge-dedupe" };
 

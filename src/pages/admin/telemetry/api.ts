@@ -1,6 +1,5 @@
 // AI 계기판의 서버 호출. 응답 모양은 zod 로 검증하고, 실패는 ApiError 로 받는다.
 
-import { ApiError, api } from "@/lib/http/client";
 import {
   callsPageSchema,
   citationsSchema,
@@ -8,8 +7,9 @@ import {
   pricingSavedSchema,
   pricingSchema,
   summarySchema,
-} from "../../../../shared/ai-telemetry/contract.js";
-import type { PricingTableValue } from "./pricingForm";
+} from "#shared/ai-telemetry/contract.js";
+import { ApiError, api } from "@/lib/http/client";
+import type { PricingTableValue } from "@/pages/admin/telemetry/pricingForm";
 
 export type {
   CallItem,
@@ -18,7 +18,7 @@ export type {
   PricingResponse,
   SummaryItem,
   SummaryResponse,
-} from "../../../../shared/ai-telemetry/contract.js";
+} from "#shared/ai-telemetry/contract.js";
 
 export const telemetryKeys = {
   all: ["admin", "aiTelemetry"] as const,

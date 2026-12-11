@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { NumberField } from "./GradeFields";
+import { NumberField } from "@/components/renewal/survey/GradeFields";
 
 afterEach(cleanup);
 

@@ -1,8 +1,8 @@
 // 멘토 지원서 항목 검증. 허용값, 길이, 형식을 서버가 직접 본다(클라이언트 검증은 믿지 않는다).
 
-import { MENTOR_APPLY_ERROR } from "../../../shared/apply/mentor-apply.js";
-import { ProblemError } from "../hono/problem.js";
-import { PROOF_PATH_PATTERN } from "./proof.js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
+import { PROOF_PATH_PATTERN } from "#api/_lib/mentor-application/proof.js";
+import { MENTOR_APPLY_ERROR } from "#shared/apply/mentor-apply.js";
 
 type FieldKind =
   | "text"

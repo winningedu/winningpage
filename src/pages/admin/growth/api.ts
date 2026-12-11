@@ -1,18 +1,18 @@
 // 성장설계 회차 화면의 서버 호출. 응답 모양은 zod 로 검증하고, 조회는 react-query 키로 묶는다.
 
 import { z } from "zod";
-import { ApiError, api } from "@/lib/http/client";
-import { idempotencyKey } from "@/lib/http/idempotency";
 import {
   type GrowthGrantInput,
   growthGrantResultSchema,
   growthRecoverResultSchema,
-} from "../../../../shared/growth-ops/contract.js";
+} from "#shared/growth-ops/contract.js";
 import {
   growthReport,
   growthReportsPage,
-} from "../../../../shared/growth-report/contract.js";
-import type { GrowthReportsSearch } from "./query";
+} from "#shared/growth-report/contract.js";
+import { ApiError, api } from "@/lib/http/client";
+import { idempotencyKey } from "@/lib/http/idempotency";
+import type { GrowthReportsSearch } from "@/pages/admin/growth/query";
 
 export const growthReportKeys = {
   all: ["admin", "growthReports"] as const,

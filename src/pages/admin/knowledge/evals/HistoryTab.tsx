@@ -1,16 +1,20 @@
 import { useState } from "react";
+import { formatDateTime } from "#core/time/format.js";
 import {
   TableBody,
   TableCell,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDateTime } from "@/lib/time/format";
+import type { EvalRun } from "@/pages/admin/knowledge/evals/api";
+import { diffMetrics } from "@/pages/admin/knowledge/evals/form";
+import {
+  formatMetric,
+  formatParams,
+  RECALL_KS,
+} from "@/pages/admin/knowledge/evals/format";
+import { Td, Th } from "@/pages/admin/knowledge/evals/TableCells";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
-import type { EvalRun } from "./api";
-import { diffMetrics } from "./form";
-import { formatMetric, formatParams, RECALL_KS } from "./format";
-import { Td, Th } from "./TableCells";
 
 function formatDiff(value: number | null): string {
   if (value === null) return "";

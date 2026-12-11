@@ -1,8 +1,12 @@
 // 문장 근거 표시 도우미(명세 No.145, 147, 148). 서버가 정한 근거 배열을 번호와 칩으로 보여 줄 때 쓴다.
 
-import { ANALYSIS_FIELD_LABELS } from "./constants";
-import { splitSentences } from "./text";
-import type { GenerationSections, Sentence, SentenceEvidence } from "./types";
+import { ANALYSIS_FIELD_LABELS } from "@/lib/selfeval/constants";
+import { splitSentences } from "@/lib/selfeval/text";
+import type {
+  GenerationSections,
+  Sentence,
+  SentenceEvidence,
+} from "@/lib/selfeval/types";
 
 const CIRCLED_MAX = 20;
 const CIRCLED_BASE = 0x2460;

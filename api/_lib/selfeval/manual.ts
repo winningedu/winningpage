@@ -1,10 +1,14 @@
 // 직접 입력 활동(명세 No.26, No.112, §2 13). 학생이 폼으로 쓴 값을 activity_records 행과 11항목 분석으로 바꾼다.
 
-import type { Tables } from "../../../src/types/database.types.js";
-import { normalizeActivityGroup } from "../activityGroup.js";
-import { ANALYSIS_FIELDS } from "./constants.js";
-import { extractNumbers } from "./text.js";
-import type { Analysis, AnalysisField, HighGrade } from "./types.js";
+import { normalizeActivityGroup } from "#api/_lib/activityGroup.js";
+import { ANALYSIS_FIELDS } from "#api/_lib/selfeval/constants.js";
+import { extractNumbers } from "#api/_lib/selfeval/text.js";
+import type {
+  Analysis,
+  AnalysisField,
+  HighGrade,
+} from "#api/_lib/selfeval/types.js";
+import type { Tables } from "#core/db/database.types.js";
 
 export interface ManualInput {
   activityName: string;

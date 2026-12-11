@@ -86,29 +86,23 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
-import {
-  evaluateBody,
-  type evaluateResponse,
-} from "../../../shared/performance/evaluate.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
-import type { Tables } from "../../../src/types/database.types.js";
-import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
-import { generateWithRetry, PERFORMANCE_MODEL } from "../../_lib/ai/gemini.js";
+import { scheduleAfterResponse } from "#api/_lib/afterResponse.js";
+import { generateWithRetry, PERFORMANCE_MODEL } from "#api/_lib/ai/gemini.js";
 import {
   performanceTraceContext,
   retryReasonOf,
   validationOf,
-} from "../../_lib/ai/telemetry/performanceContext.js";
-import { createAiTrace } from "../../_lib/ai/telemetry/trace.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, problemResponse } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#api/_lib/ai/telemetry/performanceContext.js";
+import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, problemResponse } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   guideTextFromSession,
   inferGuideStructure,
-} from "../../_lib/performance/guide-structure.js";
-import { embedSessionVectorNow } from "../../_lib/performance/instantEmbed.js";
+} from "#api/_lib/performance/guide-structure.js";
+import { embedSessionVectorNow } from "#api/_lib/performance/instantEmbed.js";
 import {
   buildEvaluationSystem,
   buildEvaluationUser,
@@ -123,25 +117,31 @@ import {
   NO_PREVIOUS_TOPIC_TEXT,
   parseEvaluationScore,
   SUBMISSION_TOO_SHORT_MESSAGE,
-} from "../../_lib/performance/prompts.js";
+} from "#api/_lib/performance/prompts.js";
 import {
   flattenReportSectionsToText,
   upsertSessionVectorMetadata,
-} from "../../_lib/performance/session-vectors.js";
+} from "#api/_lib/performance/session-vectors.js";
 import {
   buildSubmissionText,
   checkSubmissionMinLength,
   resolveSessionSubmissionSchema,
-} from "../../_lib/performance/submission-schema.js";
-import { chargedPerformanceSessionIds } from "../../_lib/performance/tenantCredit.js";
+} from "#api/_lib/performance/submission-schema.js";
+import { chargedPerformanceSessionIds } from "#api/_lib/performance/tenantCredit.js";
 import {
   findProgramAccessRow,
   hasPaidServiceAccess,
   readQuotaSnapshot,
   SERVICE_CONFIGS,
-} from "../../_lib/serviceAccess.js";
-import type { createSupabaseAdmin } from "../../_lib/supabaseAdmin.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
+} from "#api/_lib/serviceAccess.js";
+import type { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
+import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import type { Tables } from "#core/db/database.types.js";
+import {
+  evaluateBody,
+  type evaluateResponse,
+} from "#shared/performance/evaluate.js";
 
 interface ReportEnvelopeInput {
   score: number;

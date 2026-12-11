@@ -4,11 +4,11 @@ const mocks = vi.hoisted(() => ({
   sendAndLog: vi.fn(),
   resolveParentRecipients: vi.fn(),
 }));
-vi.mock("../../messaging/alimtalkSend.js", () => ({
+vi.mock("#api/_lib/messaging/alimtalkSend.js", () => ({
   sendAndLog: mocks.sendAndLog,
 }));
-vi.mock("../../goal/reportNotify.js", async (orig) => ({
-  ...(await orig<typeof import("../../goal/reportNotify.js")>()),
+vi.mock("#api/_lib/goal/reportNotify.js", async (orig) => ({
+  ...(await orig<typeof import("#api/_lib/goal/reportNotify.js")>()),
   resolveParentRecipients: mocks.resolveParentRecipients,
 }));
 
@@ -16,7 +16,7 @@ import {
   buildGrowthDoneVariables,
   formatIssuedDate,
   notifyGrowthReportDone,
-} from "./notify.js";
+} from "#api/_lib/growth/report/notify.js";
 
 function fakeDb(
   result: { data: unknown; error: { message: string } | null } = {

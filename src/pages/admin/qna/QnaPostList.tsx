@@ -1,5 +1,19 @@
 import { Download } from "lucide-react";
 import { Link, useLocation, useSearchParams } from "react-router";
+import { formatDate, formatDateTime } from "#core/time/format.js";
+import type { AdminListQuery, AdminQnaExport } from "#shared/qna/admin.js";
+import {
+  KIND_LABEL,
+  ORG_TYPE_LABEL,
+  STATUS_LABEL,
+} from "#shared/qna/labels.js";
+import {
+  QNA_KINDS,
+  type QnaKind,
+  type QnaStatus,
+  qnaKind,
+  qnaStatus,
+} from "#shared/qna/posts.js";
 import { Button } from "@/components/ui/button";
 import {
   TableBody,
@@ -8,7 +22,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDate, formatDateTime } from "@/lib/time/format";
+import AlertRecipients from "@/pages/admin/qna/AlertRecipients";
+import { fetchQnaExport, useQnaList } from "@/pages/admin/qna/api";
+import { introSummary } from "@/pages/admin/qna/labels";
+import { QNA_POSTS_PATH } from "@/pages/admin/qna/paths";
 import AdminPagination from "@/pages/admin/shared/AdminPagination";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { toastError, toastWarning } from "@/pages/admin/shared/adminToast";
@@ -16,26 +33,6 @@ import { downloadCsv } from "@/pages/admin/shared/csvExport";
 import { Field, Select } from "@/pages/admin/shared/formFields";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
-import type {
-  AdminListQuery,
-  AdminQnaExport,
-} from "../../../../shared/qna/admin.js";
-import {
-  KIND_LABEL,
-  ORG_TYPE_LABEL,
-  STATUS_LABEL,
-} from "../../../../shared/qna/labels.js";
-import {
-  QNA_KINDS,
-  type QnaKind,
-  type QnaStatus,
-  qnaKind,
-  qnaStatus,
-} from "../../../../shared/qna/posts.js";
-import AlertRecipients from "./AlertRecipients";
-import { fetchQnaExport, useQnaList } from "./api";
-import { introSummary } from "./labels";
-import { QNA_POSTS_PATH } from "./paths";
 
 type ExportRow = AdminQnaExport["items"][number];
 

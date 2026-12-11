@@ -1,19 +1,7 @@
 import { useId } from "react";
+import { STUDENT_PROFILE_TEXT_MAX } from "#shared/student-profile/contract.js";
 import GradeLockNote from "@/components/enrollment/GradeLockNote";
 import { useGradeLock } from "@/components/enrollment/useGradeLock";
-import { Input } from "@/components/ui/input";
-import { AREA_LABELS } from "@/lib/selfeval/constants";
-import type {
-  Area,
-  EntryResponse,
-  TargetCharsMode,
-} from "@/lib/selfeval/types";
-import { STUDENT_PROFILE_TEXT_MAX } from "../../../../shared/student-profile/contract.js";
-import type {
-  BasicsErrors,
-  BasicsForm as BasicsFormState,
-} from "../../../lib/selfeval/types";
-import GrowthDirectionBanner from "../GrowthDirectionBanner";
 import {
   CARD_BOX,
   CARD_HEADING,
@@ -22,12 +10,22 @@ import {
   PillGroup,
   SELECT,
   TEXTAREA,
-} from "./BasicsFields";
+} from "@/components/selfeval/basics/BasicsFields";
 import {
   GRADE_OPTIONS,
   MAX_UNIVERSITIES,
   SEMESTER_OPTIONS,
-} from "./basicsLogic";
+} from "@/components/selfeval/basics/basicsLogic";
+import GrowthDirectionBanner from "@/components/selfeval/GrowthDirectionBanner";
+import { Input } from "@/components/ui/input";
+import { AREA_LABELS } from "@/lib/selfeval/constants";
+import type {
+  Area,
+  BasicsErrors,
+  BasicsForm as BasicsFormState,
+  EntryResponse,
+  TargetCharsMode,
+} from "@/lib/selfeval/types";
 
 interface GrowthCardProps {
   growth: NonNullable<Entry["growth"]>;

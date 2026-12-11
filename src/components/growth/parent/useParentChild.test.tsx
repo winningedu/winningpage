@@ -11,8 +11,8 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 }));
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
+import { useParentChild } from "@/components/growth/parent/useParentChild";
 import { ApiError } from "@/lib/http/client";
-import { useParentChild } from "./useParentChild";
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({

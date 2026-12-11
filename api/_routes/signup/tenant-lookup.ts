@@ -9,20 +9,20 @@
 //   429 WC068
 
 import type { z } from "zod";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import {
+  assertSchoolmentorSite,
+  requireClientIp,
+} from "#api/_lib/signup/gate.js";
+import { lookupSignupTenant } from "#api/_lib/signup/tenant.js";
 import {
   SIGNUP_ERROR,
   tenantLookupBody,
   type tenantLookupResponseSchema,
-} from "../../../shared/signup/tenant-lookup.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { validate } from "../../_lib/hono/validate.js";
-import {
-  assertSchoolmentorSite,
-  requireClientIp,
-} from "../../_lib/signup/gate.js";
-import { lookupSignupTenant } from "../../_lib/signup/tenant.js";
+} from "#shared/signup/tenant-lookup.js";
 
 const guard = publicRoute({
   unhandledMessage: "잠시 후 다시 시도해 주세요.",

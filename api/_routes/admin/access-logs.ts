@@ -11,26 +11,28 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  type AccessLogNames,
+  actionsOfKind,
+  contentSummary,
+  isAdminPermissionChange,
+  kindLabel,
+  kindOf,
+  maskTeacherPhone,
+} from "#api/_lib/accessLog/describe.js";
+import { maskName } from "#api/_lib/console/maskName.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import type { Tables } from "#core/db/database.types.js";
+import {
   ACCESS_LOG_PAGE_SIZE,
   type AccessLogCreated,
   type AccessLogPage,
   accessLogsQuery,
   accessLogWriteBody,
-} from "../../../shared/access-log/contract.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
-import type { Tables } from "../../../src/types/database.types.js";
-import {
-  actionsOfKind,
-  contentSummary,
-  kindLabel,
-  kindOf,
-  maskTeacherPhone,
-} from "../../_lib/accessLog/describe.js";
-import { maskName } from "../../_lib/console/maskName.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#shared/access-log/contract.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 type LogRow = Pick<
   Tables<"admin_access_logs">,
@@ -73,6 +75,40 @@ async function readById<T extends { id: string }>(
   const { data, error } = await admin.from(table).select(columns).in("id", ids);
   if (error) throw new Error(`${table} read failed`);
   return new Map(((data ?? []) as unknown as T[]).map((row) => [row.id, row]));
+}
+
+// 관리자 권한 행의 before, after 에 든 profile_id(데이터 SQL 이 남긴 DB 행).
+function changedProfileIds(meta: Record<string, unknown> | null): string[] {
+  return [meta?.before, meta?.after]
+    .flat()
+    .map((row) => (row as { profile_id?: unknown } | null)?.profile_id)
+    .filter((id): id is string => typeof id === "string");
+}
+
+// 역할 id 와 메뉴 키의 이름. 두 표 모두 작아 통째로 읽는다.
+async function readPermissionNames(
+  admin: SupabaseClient,
+): Promise<Pick<AccessLogNames, "roles" | "menus">> {
+  const [roles, menus] = await Promise.all([
+    admin.from("admin_roles").select("id, name"),
+    admin.from("admin_resources").select("key, label"),
+  ]);
+  if (roles.error) throw new Error("admin_roles read failed");
+  if (menus.error) throw new Error("admin_resources read failed");
+  return {
+    roles: new Map(
+      ((roles.data ?? []) as { id: string; name: string }[]).map((r) => [
+        r.id,
+        r.name,
+      ]),
+    ),
+    menus: new Map(
+      ((menus.data ?? []) as { key: string; label: string }[]).map((m) => [
+        m.key,
+        m.label,
+      ]),
+    ),
+  };
 }
 
 const getGuard = admin({
@@ -158,8 +194,17 @@ export const accessLogs = adminFactory
     const rows = all.slice(0, ACCESS_LOG_PAGE_SIZE);
 
     const teacherIds = unique(rows.map((r) => r.teacher_id));
-    const profileIds = unique(rows.flatMap((r) => [r.profile_id, r.target_id]));
-    const [teachers, profiles] = await Promise.all([
+    const permissionRows = rows.filter((r) =>
+      isAdminPermissionChange({
+        action: r.action,
+        resourceKey: r.resource_key,
+      }),
+    );
+    const profileIds = unique([
+      ...rows.flatMap((r) => [r.profile_id, r.target_id]),
+      ...permissionRows.flatMap((r) => changedProfileIds(r.meta)),
+    ]);
+    const [teachers, profiles, permissionNames] = await Promise.all([
       readById<TeacherRow>(
         c.var.supabaseAdmin,
         "teachers",
@@ -172,7 +217,20 @@ export const accessLogs = adminFactory
         "id, name, member_type",
         profileIds,
       ),
+      permissionRows.length > 0
+        ? readPermissionNames(c.var.supabaseAdmin)
+        : null,
     ]);
+    const names: AccessLogNames | undefined = permissionNames
+      ? {
+          ...permissionNames,
+          profiles: new Map(
+            [...profiles.values()].flatMap((p) =>
+              p.name ? [[p.id, p.name] as const] : [],
+            ),
+          ),
+        }
+      : undefined;
 
     return c.json({
       items: rows.map((row) => {
@@ -196,12 +254,15 @@ export const accessLogs = adminFactory
             target?.member_type === "student" && target.name
               ? maskName(target.name)
               : null,
-          content: contentSummary({
-            action: row.action,
-            resourceKey: row.resource_key,
-            rowCount: row.row_count,
-            meta: row.meta,
-          }),
+          content: contentSummary(
+            {
+              action: row.action,
+              resourceKey: row.resource_key,
+              rowCount: row.row_count,
+              meta: row.meta,
+            },
+            names,
+          ),
           isProxy:
             row.proxy_session_id !== null || row.actor_kind === "hq_proxy",
         };

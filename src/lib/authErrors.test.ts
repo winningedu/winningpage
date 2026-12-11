@@ -8,7 +8,7 @@
 // Supabase·네트워크 없이 순수 함수만 검증한다.
 
 import { expect, test } from "vitest";
-import { isRateLimited, isServerFailure } from "./authErrors";
+import { isRateLimited, isServerFailure } from "@/lib/authErrors";
 
 test("AuthRetryableFetchError 는 서버 장애다 (2026-08-23 SMTP 사고의 실제 타입)", () => {
   const error = Object.assign(new Error("{}"), {

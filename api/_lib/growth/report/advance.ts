@@ -1,20 +1,15 @@
 // 성장설계 리포트 한 단계 진행 서비스. api/growth/report 핸들러와 크론(growth-resume)이 함께 쓴다.
 // HTTP 를 모른다. 결과는 AdvanceOutcome 으로 돌려주고 응답 매핑은 호출자가 한다.
 
-import { startEarly } from "../../../../src/lib/concurrency/startEarly.js";
-import type { callStructured } from "../../ai/gemini.js";
-import { createAiTrace } from "../../ai/telemetry/trace.js";
-import { hasPaidServiceAccess, SERVICE_CONFIGS } from "../../serviceAccess.js";
-import { isSchoolmentorSite } from "../../site.js";
-import { tenantReasonOf } from "../../tenantUsage.js";
-import type { Db } from "../../types.js";
-import { notifyGrowthReportDone } from "./notify.js";
+import type { callStructured } from "#api/_lib/ai/gemini.js";
+import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
+import { notifyGrowthReportDone } from "#api/_lib/growth/report/notify.js";
 import {
   callModelWith,
   chargeGate,
   shouldTerminate,
   toStoredOutputs,
-} from "./reportBody.js";
+} from "#api/_lib/growth/report/reportBody.js";
 import {
   claimStep,
   completeReport,
@@ -27,16 +22,28 @@ import {
   type ReportDbRow,
   reverseCredit,
   terminateReportRpc,
-} from "./reportDb.js";
-import { runStep } from "./runStep.js";
+} from "#api/_lib/growth/report/reportDb.js";
+import { runStep } from "#api/_lib/growth/report/runStep.js";
 import {
   parseStepState,
   sameIssueSet,
   stepRecord,
   terminalReasonFor,
-} from "./stepState.js";
-import { STEP_BUDGET_MS } from "./steps.js";
-import type { AdvanceOutcome, StepNumber, StepState } from "./types.js";
+} from "#api/_lib/growth/report/stepState.js";
+import { STEP_BUDGET_MS } from "#api/_lib/growth/report/steps.js";
+import type {
+  AdvanceOutcome,
+  StepNumber,
+  StepState,
+} from "#api/_lib/growth/report/types.js";
+import {
+  hasPaidServiceAccess,
+  SERVICE_CONFIGS,
+} from "#api/_lib/serviceAccess.js";
+import { isSchoolmentorSite } from "#api/_lib/site.js";
+import { tenantReasonOf } from "#api/_lib/tenantUsage.js";
+import type { Db } from "#api/_lib/types.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
 
 export interface AdvanceDeps {
   callStructured: typeof callStructured;

@@ -4,21 +4,21 @@
 // 작성자는 같은 교사이거나 같은 본사 대행 세션이다(결정 63). 다른 작성자의 메모는 403, 없거나 다른 기관의 메모는 404. 이미 숨긴 메모는 아무것도 바꾸지 않고 성공이다.
 
 import type { z } from "zod";
-import {
-  memoHideRequestSchema,
-  type memoHideResponseSchema,
-} from "../../../../shared/console/memos/hide.js";
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
-import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import {
   isMemoAuthor,
   memoAuthorOf,
   readMemos,
-} from "../../../_lib/console/teacherMemos.js";
-import { consoleAuth } from "../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
+} from "#api/_lib/console/teacherMemos.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import {
+  memoHideRequestSchema,
+  type memoHideResponseSchema,
+} from "#shared/console/memos/hide.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const guard = consoleAuth({
   unhandledMessage: "메모를 지우지 못했습니다.",

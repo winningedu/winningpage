@@ -5,21 +5,21 @@
 // 권한: 학교 관리자 또는 본사 대행.
 
 import type { z } from "zod";
-import {
-  nameRequestSchema,
-  type nameResponseSchema,
-} from "../../../../shared/console/teachers/name.js";
-import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
-import { outOfScope } from "../../../_lib/console/scope.js";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
+import { outOfScope } from "#api/_lib/console/scope.js";
 import {
   RpcError,
   TEACHERS_RESOURCE_KEY,
-} from "../../../_lib/console/teacherAccounts.js";
-import { loadTeachersInScope } from "../../../_lib/console/teacherManage.js";
-import { consoleAuth } from "../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
+} from "#api/_lib/console/teacherAccounts.js";
+import { loadTeachersInScope } from "#api/_lib/console/teacherManage.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import {
+  nameRequestSchema,
+  type nameResponseSchema,
+} from "#shared/console/teachers/name.js";
 
 const guard = consoleAuth({
   consoleRole: "schoolAdmin",

@@ -1,4 +1,4 @@
-import type { MentorApplication } from "../../../../shared/mentor-application/contract";
+import type { MentorApplication } from "#shared/mentor-application/contract.js";
 
 export interface MentorApplicationsAdminProps {
   config: {

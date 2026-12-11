@@ -6,10 +6,10 @@
 //   옛 화면이 건 필터(image_url, title, tenant_id 열, 활성 행 조건, 정렬)를 그대로 건다. 어떤 열도 더 넓히지 않는다.
 
 import type { z } from "zod";
-import type { footerOperatorImagesResponse } from "../../../shared/site/footer-operator-images.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import type { footerOperatorImagesResponse } from "#shared/site/footer-operator-images.js";
 
 const guard = publicRoute({
   unhandledMessage: "운영기관 이미지를 불러오지 못했습니다.",

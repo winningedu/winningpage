@@ -4,39 +4,36 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { z } from "zod";
 import {
-  tenantListSchema,
-  tenantRowSchema,
-} from "../../../shared/tenants/contract.js";
+  callRoute,
+  createAdminFake,
+  createRecorder,
+  type Respond,
+} from "#api/_lib/adminRoute.testkit.js";
+import { tenantListSchema, tenantRowSchema } from "#shared/tenants/contract.js";
 import {
   serviceSettingsSchema,
   settingRowSchema,
   tenantDetailSchema,
   tenantSavedSchema,
-} from "../../../shared/tenants/detail.js";
+} from "#shared/tenants/detail.js";
 import {
   purgeLogsSchema,
   purgePreviewSchema,
   purgeResultSchema,
-} from "../../../shared/tenants/purge.js";
-import { schoolAdminListSchema } from "../../../shared/tenants/school-admins.js";
+} from "#shared/tenants/purge.js";
+import { schoolAdminListSchema } from "#shared/tenants/school-admins.js";
 import {
   movedStudentSchema,
   studentUsageSavedSchema,
   studentUsageSchema,
-} from "../../../shared/tenants/students.js";
-import {
-  callRoute,
-  createAdminFake,
-  createRecorder,
-  type Respond,
-} from "../../_lib/adminRoute.testkit.js";
+} from "#shared/tenants/students.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,
   user: null as unknown,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (...keys: string[]) => {
     for (const key of keys) if (process.env[key]) return process.env[key];
     return "";
@@ -45,11 +42,11 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => kit.admin,
 }));
 
-vi.mock("../../_lib/supabaseUser.js", () => ({
+vi.mock("#api/_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: () => kit.user,
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const TENANT_ID = "8a2d3b4c-5e6f-4071-9b8c-0d1e2f3a4b5c";
 const PROFILE_ID = "3f2b8c1e-5a4d-4e6f-9a1b-2c3d4e5f6a7b";

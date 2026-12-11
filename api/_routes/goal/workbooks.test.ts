@@ -6,7 +6,7 @@ import {
   workbookDeleteResponse,
   workbookResponse,
   workbooksListResponse,
-} from "../../../shared/goal/workbooks.js";
+} from "#shared/goal/workbooks.js";
 
 const repo = vi.hoisted(() => ({
   openGoalSession: vi.fn(),
@@ -16,20 +16,20 @@ const repo = vi.hoisted(() => ({
   updateWorkbookOwned: vi.fn(),
   deleteWorkbookOwned: vi.fn(),
 }));
-vi.mock("../../_lib/goal/repo.js", async (importOriginal) => ({
+vi.mock("#api/_lib/goal/repo.js", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   ...repo,
 }));
-vi.mock("../../_lib/httpAuth.js", () => ({
+vi.mock("#api/_lib/httpAuth.js", () => ({
   resolveUser: async () => ({ userId: "u1", user: { id: "u1" }, token: "t" }),
 }));
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({}),
 }));
 
-import { callGoal } from "../../_lib/goal/route.testkit.js";
+import { callGoal } from "#api/_lib/goal/route.testkit.js";
 
 const row = {
   id: 3,

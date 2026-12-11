@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import TooShortCard from "./TooShortCard";
+import TooShortCard from "@/components/inquiry/write/TooShortCard";
 
 describe("TooShortCard", () => {
   test("평가를 실행하지 않았고 차감이 없음을 알린다", () => {

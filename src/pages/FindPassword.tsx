@@ -26,6 +26,12 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import type { z } from "zod";
 import {
+  chooseAccountProblemSchema,
+  multipleAccountsProblemSchema,
+  RESET_PASSWORD_ERROR,
+  resetPasswordResponseSchema,
+} from "#shared/account/reset-password-by-phone.js";
+import {
   AuthLayout,
   AuthTitle,
   ChoiceCard,
@@ -48,15 +54,9 @@ import {
 } from "@/lib/phoneVerification";
 import { PWNED_PASSWORD_MESSAGE } from "@/lib/pwnedPassword";
 import { supabase } from "@/lib/supabase";
-import {
-  chooseAccountProblemSchema,
-  multipleAccountsProblemSchema,
-  RESET_PASSWORD_ERROR,
-  resetPasswordResponseSchema,
-} from "../../shared/account/reset-password-by-phone.js";
-import { isValidPassword } from "./signup/StudentForm";
-import { INFO_MESSAGES } from "./signup/school/copy";
-import TeacherResetPassword from "./TeacherResetPassword";
+import { isValidPassword } from "@/pages/signup/StudentForm";
+import { INFO_MESSAGES } from "@/pages/signup/school/copy";
+import TeacherResetPassword from "@/pages/TeacherResetPassword";
 
 type FindMethod = "phone" | "email";
 type Audience = "student" | "teacher";

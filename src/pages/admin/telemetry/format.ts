@@ -1,4 +1,4 @@
-import type { CallItem } from "./api";
+import type { CallItem } from "@/pages/admin/telemetry/api";
 
 // AI 호출 계기판 표시 변환. 값이 없으면 빈 문자열을 돌려준다(대체 숫자를 만들지 않는다).
 type CallStatus = CallItem["status"];

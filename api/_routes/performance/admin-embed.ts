@@ -30,23 +30,23 @@
 //   401, 403, 405                      토큰 없음/무효, 관리자 아님 또는 그 메뉴의 edit 권한 없음, POST 아님.
 //   500 EMBED_FAILED                   임베딩 실패(detail 은 원인 문구).
 
-import { adminEmbedBody } from "../../../shared/performance/admin-embed.js";
-import type { Tables } from "../../../src/types/database.types.js";
-import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
-import { performanceTraceContext } from "../../_lib/ai/telemetry/performanceContext.js";
-import { createAiTrace } from "../../_lib/ai/telemetry/trace.js";
-import { admin, createAdminApp } from "../../_lib/hono/admin.js";
-import { methodNotAllowed, problemResponse } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { knowledgePermissionKey } from "../../_lib/knowledge/permission.js";
+import { scheduleAfterResponse } from "#api/_lib/afterResponse.js";
+import { performanceTraceContext } from "#api/_lib/ai/telemetry/performanceContext.js";
+import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
+import { admin, createAdminApp } from "#api/_lib/hono/admin.js";
+import { methodNotAllowed, problemResponse } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { knowledgePermissionKey } from "#api/_lib/knowledge/permission.js";
 import {
   buildKnowledgeSearchText,
   embedText,
   getEmbeddingDimension,
   getEmbeddingModel,
-} from "../../_lib/performance/embeddings.js";
-import type { createSupabaseAdmin } from "../../_lib/supabaseAdmin.js";
-import type { AiTrace } from "../../_lib/types.js";
+} from "#api/_lib/performance/embeddings.js";
+import type { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
+import type { AiTrace } from "#api/_lib/types.js";
+import type { Tables } from "#core/db/database.types.js";
+import { adminEmbedBody } from "#shared/performance/admin-embed.js";
 
 interface BackfillOptions {
   knowledgeType: string;

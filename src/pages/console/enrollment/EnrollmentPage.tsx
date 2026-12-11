@@ -4,34 +4,37 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { z } from "zod";
-import { Button } from "@/components/ui/button";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { api } from "@/lib/http/client";
 import {
   type capacityRequestSchema,
   capacityResponseSchema,
   MAX_CAPACITY,
-} from "../../../../shared/console/classes/capacity.js";
+} from "#shared/console/classes/capacity.js";
 import {
   type exportRequestSchema,
   exportResponseSchema,
-} from "../../../../shared/console/enrollment/export.js";
-import { summaryResponseSchema } from "../../../../shared/console/enrollment/summary.js";
-import { MIXED_GRADE } from "../classLabel";
-import { dotDate } from "../date";
-import EmptyMessage from "../EmptyMessage";
-import FilterSelect from "../FilterSelect";
-import LoadMore from "../LoadMore";
-import Notice from "../Notice";
-import PageHeader from "../PageHeader";
-import Pagination from "../Pagination";
-import { useToast } from "../Toast";
-import { useGradeLabel } from "../useConsoleMe";
-import ClassCards from "./ClassCards";
-import ClassTable from "./ClassTable";
-import EnrollmentSummaryCards from "./EnrollmentSummaryCards";
-import { buildEnrollmentGrid, downloadEnrollmentXlsx } from "./exportGrid";
-import { totalsOf } from "./format";
+} from "#shared/console/enrollment/export.js";
+import { summaryResponseSchema } from "#shared/console/enrollment/summary.js";
+import { Button } from "@/components/ui/button";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { api } from "@/lib/http/client";
+import { MIXED_GRADE } from "@/pages/console/classLabel";
+import { dotDate } from "@/pages/console/date";
+import EmptyMessage from "@/pages/console/EmptyMessage";
+import ClassCards from "@/pages/console/enrollment/ClassCards";
+import ClassTable from "@/pages/console/enrollment/ClassTable";
+import EnrollmentSummaryCards from "@/pages/console/enrollment/EnrollmentSummaryCards";
+import {
+  buildEnrollmentGrid,
+  downloadEnrollmentXlsx,
+} from "@/pages/console/enrollment/exportGrid";
+import { totalsOf } from "@/pages/console/enrollment/format";
+import FilterSelect from "@/pages/console/FilterSelect";
+import LoadMore from "@/pages/console/LoadMore";
+import Notice from "@/pages/console/Notice";
+import PageHeader from "@/pages/console/PageHeader";
+import Pagination from "@/pages/console/Pagination";
+import { useToast } from "@/pages/console/Toast";
+import { useGradeLabel } from "@/pages/console/useConsoleMe";
 
 const SUMMARY_KEY = ["console", "enrollment-summary"] as const;
 

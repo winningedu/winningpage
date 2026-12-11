@@ -4,6 +4,11 @@
 // 일괄 반영의 본문 오류는 400 VALIDATION_FAILED 이고 errors[0].message 가 "n번째 행: 사유" 다. 공개 연도의 본문 오류는 errors 없이 한 줄 사유를 담은 400 이다.
 
 import type { Context } from "hono";
+import { ADMISSION_RESULT_COLUMNS } from "#api/_lib/admission/resultColumns.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   type ActiveYear,
   activeYearBody,
@@ -15,13 +20,8 @@ import {
   type ResultsRows,
   resultsBulkBody,
   resultsRowsQuery,
-} from "../../../shared/admission/contract.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
-import { ADMISSION_RESULT_COLUMNS } from "../../_lib/admission/resultColumns.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#shared/admission/contract.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const SETTING_KEY = "admission_active_year";
 const YEAR_INVALID_MESSAGE = "연도는 2000~2100 사이 정수로 입력해 주세요.";

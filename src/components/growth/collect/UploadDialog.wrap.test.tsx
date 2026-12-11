@@ -1,8 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { UploadDialog } from "./UploadDialog";
-import type { UploadDeps } from "./uploadFlow";
+import { UploadDialog } from "@/components/growth/collect/UploadDialog";
+import type { UploadDeps } from "@/components/growth/collect/uploadFlow";
 
 const LONG =
   "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";

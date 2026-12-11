@@ -10,15 +10,15 @@
 //   500 SIGNUP_PROFILE_RESULT_UNREADABLE
 
 import type { z } from "zod";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { completeSignupProfile } from "#api/_lib/signup/completeProfile.js";
 import {
   completeProfileBody,
   type completeProfileResponseSchema,
-} from "../../../shared/signup/complete-profile.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { completeSignupProfile } from "../../_lib/signup/completeProfile.js";
+} from "#shared/signup/complete-profile.js";
 
 const guard = user({
   unhandledMessage:

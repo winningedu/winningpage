@@ -39,8 +39,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, test, vi } from "vitest";
+import PerformanceSidebar from "@/components/performance/PerformanceSidebar";
 import { SidebarProvider } from "@/components/ui/sidebar";
-import PerformanceSidebar from "./PerformanceSidebar";
 
 // 검사 경로 4종. §3.4 메뉴 정본 + P13 세션 복구 라우트(`/app/performance/:sessionId`).
 const CASES = [
@@ -200,7 +200,9 @@ describe("스쿨멘토 메뉴 이름", () => {
     vi.doMock("@/config/site", () => ({
       site: { brandName: "스쿨멘토", features: { stripWinningPrefix: true } },
     }));
-    const { default: Sidebar } = await import("./PerformanceSidebar");
+    const { default: Sidebar } = await import(
+      "@/components/performance/PerformanceSidebar"
+    );
 
     const { SidebarProvider: Provider } = await import(
       "@/components/ui/sidebar"

@@ -1,7 +1,7 @@
 // 선행 조건 미충족 안내(No.113, 114) 판정(순수). 각 단계 화면이 StepGuardCard 에 넘길 props 를 돌려준다.
 // null 이면 선행 조건이 충족돼 본문을 그려도 된다. 판정 기준은 계획서 §2 28:
 // 작성은 설계 리포트, 평가는 평가 리포트 또는 작성본(currentStep 5 이상), 확정은 평가 리포트가 있어야 한다.
-import { INQUIRY_PATHS } from "./inquiryPaths";
+import { INQUIRY_PATHS } from "@/components/inquiry/inquiryPaths";
 
 export interface GuardSession {
   currentStep: number;

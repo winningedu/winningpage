@@ -3,26 +3,26 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { bannersResponse } from "../../../shared/site/banners.js";
-import { companyNewsPreviewsResponse } from "../../../shared/site/company-news-previews.js";
-import { couponsResponse } from "../../../shared/site/coupons.js";
-import { faqsResponse } from "../../../shared/site/faqs.js";
-import { footerOperatorImagesResponse } from "../../../shared/site/footer-operator-images.js";
-import { homeMentorsResponse } from "../../../shared/site/home-mentors.js";
-import { homeSectionCopyResponse } from "../../../shared/site/home-section-copy.js";
-import { homeSideBannersResponse } from "../../../shared/site/home-side-banners.js";
-import { matchedTenantIdsResponse } from "../../../shared/site/matched-tenant-ids.js";
-import { noticePreviewsResponse } from "../../../shared/site/notice-previews.js";
-import { pageContentResponse } from "../../../shared/site/page-content.js";
-import { pageContentsResponse } from "../../../shared/site/page-contents.js";
-import { popupsResponse } from "../../../shared/site/popups.js";
-import { premiumBookPagesResponse } from "../../../shared/site/premium-book-pages.js";
-import { productsResponse } from "../../../shared/site/products.js";
-import { programCategoriesResponse } from "../../../shared/site/program-categories.js";
-import { termsResponse } from "../../../shared/site/terms.js";
-import { universityAcceptancesResponse } from "../../../shared/site/university-acceptances.js";
-import { ApiError, api } from "../http/client";
-import { supabase } from "../supabase";
+import { bannersResponse } from "#shared/site/banners.js";
+import { companyNewsPreviewsResponse } from "#shared/site/company-news-previews.js";
+import { couponsResponse } from "#shared/site/coupons.js";
+import { faqsResponse } from "#shared/site/faqs.js";
+import { footerOperatorImagesResponse } from "#shared/site/footer-operator-images.js";
+import { homeMentorsResponse } from "#shared/site/home-mentors.js";
+import { homeSectionCopyResponse } from "#shared/site/home-section-copy.js";
+import { homeSideBannersResponse } from "#shared/site/home-side-banners.js";
+import { matchedTenantIdsResponse } from "#shared/site/matched-tenant-ids.js";
+import { noticePreviewsResponse } from "#shared/site/notice-previews.js";
+import { pageContentResponse } from "#shared/site/page-content.js";
+import { pageContentsResponse } from "#shared/site/page-contents.js";
+import { popupsResponse } from "#shared/site/popups.js";
+import { premiumBookPagesResponse } from "#shared/site/premium-book-pages.js";
+import { productsResponse } from "#shared/site/products.js";
+import { programCategoriesResponse } from "#shared/site/program-categories.js";
+import { termsResponse } from "#shared/site/terms.js";
+import { universityAcceptancesResponse } from "#shared/site/university-acceptances.js";
+import { ApiError, api } from "@/lib/http/client";
+import { supabase } from "@/lib/supabase";
 
 interface Gate {
   enabled?: boolean;
@@ -60,13 +60,14 @@ export function useProgramCategories({ enabled = true }: Gate = {}) {
 }
 
 /** today 는 브라우저 시간대의 오늘(YYYY-MM-DD)이다. 노출 기간 판정을 서버가 이 날짜로 한다. */
-export function usePopups(today: string) {
+export function usePopups(today: string, { enabled = true }: Gate = {}) {
   return useQuery({
     queryKey: ["site", "popups", today],
     queryFn: ({ signal }) =>
       api
         .get("site/popups", { searchParams: { today }, signal })
         .json(popupsResponse),
+    enabled,
     ...ONCE,
   });
 }

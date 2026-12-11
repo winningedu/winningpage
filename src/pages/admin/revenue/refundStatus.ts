@@ -1,7 +1,7 @@
 // 환불 신청 상태의 화면 라벨, 상태별 처리 버튼, 환불 금액 계산 창의 금액과 제출 검증.
 // 상태 값은 shared/refund/contract.ts 의 refundStatusSchema(DB CHECK)와 같다. 라벨은 기획(REV-02#3, REV-04#5)을 따른다.
 
-import type { RefundDetail } from "../../../../shared/refund/contract.js";
+import type { RefundDetail } from "#shared/refund/contract.js";
 
 export type RefundAction = "start_review" | "approve" | "reject" | "process";
 
@@ -66,6 +66,14 @@ export function awaitsParentApproval(row: Record<string, unknown>): boolean {
     row.within_withdrawal === true &&
     row.student_paid === true
   );
+}
+
+/**
+ * 학부모 명의 계좌로 받는 승인 줄(REV-02#1). 계좌 확인 통화가 안 되면 송금하지 않고 반려한다.
+ * 서버(fn_admin_transition_refund)가 같은 조건을 다시 본다.
+ */
+export function awaitsAccountCall(row: Record<string, unknown>): boolean {
+  return row.status === "approved" && row.account_parent_named === true;
 }
 
 /** 환불 처리 대장 줄의 버튼(REV-04#5). 현금처리중 줄에만 완료 처리가 있다. */

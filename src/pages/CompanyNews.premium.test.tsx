@@ -56,7 +56,7 @@ vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
 import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 
-const { default: CompanyNews } = await import("./CompanyNews");
+const { default: CompanyNews } = await import("@/pages/CompanyNews");
 
 function renderPage() {
   return render(

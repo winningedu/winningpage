@@ -35,7 +35,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 }));
 
 import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
-import Events from "./Events";
+import Events from "@/pages/Events";
 
 function renderList() {
   render(

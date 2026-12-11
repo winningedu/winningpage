@@ -1,6 +1,10 @@
 // 성장설계 성적 곡선 판정, 보정 테스트(No.61, 76, 77, 개발참고 "곡선 보정").
 import { describe, expect, test } from "vitest";
-import { adjustEstimate, curveSummary, judgeCurve } from "./gradeCurve.js";
+import {
+  adjustEstimate,
+  curveSummary,
+  judgeCurve,
+} from "#api/_lib/growth/gradeCurve.js";
 
 describe("judgeCurve", () => {
   test("학기가 2개 이하이면 not_judgeable (No.76, 고1 포함)", () => {

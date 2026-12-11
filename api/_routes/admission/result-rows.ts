@@ -2,14 +2,14 @@
 // RLS 거울: "Public read admission results" (is_active = true 행만 anon) (supabase/migrations/20261123153447_utc_drop_legacy_kst.sql). 로그인 없이 읽고 활성 행만 준다. 관리자가 보던 비활성 행은 더 이상 이 화면에 나오지 않는다.
 
 import type { z } from "zod";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   resultRowsQuery,
   type resultRowsResponse,
-} from "../../../shared/admission-public/results.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#shared/admission-public/results.js";
 
 // 화면이 읽는 13열. grade_85, grade_90 은 4단 컷 확장이 읽고, 신규 지표 열은 v1 화면이 쓰지 않아 뺀다.
 const RESULT_COLUMNS =

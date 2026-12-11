@@ -1,3 +1,5 @@
+import { schoolYearOf, ymdIn } from "#core/time/day.js";
+import { strengthLabel } from "@/components/selfeval/activities/linkMapLogic";
 import { siteWording } from "@/config/wording";
 import {
   GROWTH_STAGE_LABELS,
@@ -13,8 +15,6 @@ import type {
   HighGrade,
   PickListResponse,
 } from "@/lib/selfeval/types";
-import { schoolYearOf, ymdIn } from "@/lib/time/day";
-import { strengthLabel } from "./linkMapLogic";
 
 export interface DerivedRoles {
   coreId: string | null;

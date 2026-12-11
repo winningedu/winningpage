@@ -11,6 +11,24 @@
 //   POST /backfill        반영. 입결 약 43,000행과 컷 약 6,600행을 읽어 vercel.json 이 /api/app-60 으로 보낸다.
 
 import type { z } from "zod";
+import { mapDbError, writeFailure } from "#api/_lib/admin-sections/query.js";
+import {
+  applyBackfill,
+  BackfillApplyError,
+  planBackfill,
+} from "#api/_lib/goal/cutBackfill.js";
+import {
+  countCuts,
+  fetchOptionRows,
+  GOAL_CUTS_READ_CHUNK,
+  GOAL_CUTS_TABLE,
+} from "#api/_lib/goal/cuts.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { VALIDATION_FAILED_MESSAGE } from "#api/_lib/httpResponse.js";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
 import {
   BACKFILL_APPLY_FAILED,
   BACKFILL_PREVIEW_STALE,
@@ -24,29 +42,8 @@ import {
   cutsRowsQuery,
   type cutsRowsResponse,
   type jungsiMissingResponse,
-} from "../../../../shared/goal/admin-cuts.js";
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
-import { allInOrder } from "../../../../src/lib/concurrency/allInOrder.js";
-import {
-  mapDbError,
-  writeFailure,
-} from "../../../_lib/admin-sections/query.js";
-import {
-  applyBackfill,
-  BackfillApplyError,
-  planBackfill,
-} from "../../../_lib/goal/cutBackfill.js";
-import {
-  countCuts,
-  fetchOptionRows,
-  GOAL_CUTS_READ_CHUNK,
-  GOAL_CUTS_TABLE,
-} from "../../../_lib/goal/cuts.js";
-import { admin } from "../../../_lib/hono/admin.js";
-import { adminFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
-import { VALIDATION_FAILED_MESSAGE } from "../../../_lib/httpResponse.js";
+} from "#shared/goal/admin-cuts.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const COLUMNS =
   "id, cut_type, university_name, department_name, avg_cut, source, source_year, is_active, note";

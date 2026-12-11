@@ -1,13 +1,13 @@
 // 스쿨멘토 서비스이용횟수조정의 서버 호출. 실패는 던져서 react-query 가 오류로 받는다.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/http/client";
 import {
   type PutStudentUsageInput,
   type StudentUsage,
   studentUsageSavedSchema,
   studentUsageSchema,
-} from "../../../../shared/tenants/students.js";
+} from "#shared/tenants/students.js";
+import { api } from "@/lib/http/client";
 
 export type { StudentUsage };
 

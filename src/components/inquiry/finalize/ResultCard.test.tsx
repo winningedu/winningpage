@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, test } from "vitest";
-import ResultCard from "./ResultCard";
+import ResultCard from "@/components/inquiry/finalize/ResultCard";
 
 afterEach(cleanup);
 

@@ -12,7 +12,10 @@ import { ApiError } from "@/lib/http/client";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { downloadCsv, formatValue } from "@/pages/admin/shared/csvExport";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
-import { type PurgeLogEntry, usePurgeLogs } from "./purgeQueries";
+import {
+  type PurgeLogEntry,
+  usePurgeLogs,
+} from "@/pages/admin/tenants/purgeQueries";
 
 // ---------------------------------------------------------------------------
 // 삭제 로그(사 #163, #177). 서버가 이름과 연락처 없이 내려 주는 목록을 그대로 보인다. 회원번호는 길어서 펼쳐서 본다.

@@ -1,6 +1,11 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { z } from "zod";
+import type { homeSideBannersItem } from "#shared/site/home-side-banners.js";
+import type { noticePreviewsItem } from "#shared/site/notice-previews.js";
+import type { popupsItem } from "#shared/site/popups.js";
+import type { programCategoriesItem } from "#shared/site/program-categories.js";
+import type { universityAcceptancesItem } from "#shared/site/university-acceptances.js";
 import AcceptanceSection from "@/components/landing/AcceptanceSection";
 import {
   bannerTodayYmd,
@@ -31,11 +36,11 @@ import {
   useQueryErrorLog,
   useUniversityAcceptances,
 } from "@/lib/site/hooks";
-import type { homeSideBannersItem } from "../../shared/site/home-side-banners.js";
-import type { noticePreviewsItem } from "../../shared/site/notice-previews.js";
-import type { popupsItem } from "../../shared/site/popups.js";
-import type { programCategoriesItem } from "../../shared/site/program-categories.js";
-import type { universityAcceptancesItem } from "../../shared/site/university-acceptances.js";
+import { versionChecker } from "@/lib/version/runningVersion";
+import {
+  useFirstCheckDone,
+  usePendingVersionId,
+} from "@/lib/version/usePendingVersionId";
 
 interface Banner {
   // banners.id는 실제로 bigint PK지만(uuid가 아니다) HeroSection.MainBanner의
@@ -66,6 +71,8 @@ type ListStatus = "loading" | "ready" | "error";
 
 interface HomePopupLayerProps {
   popups: Popup[];
+  // 새 버전 안내가 우선이라 대기 중이면 팝업을 열지 않는다.
+  versionPending: boolean;
   onClose: (id: string) => void;
   onCloseToday: (id: string) => void;
   onCloseAll: () => void;
@@ -122,6 +129,7 @@ function setHiddenPopupToday(id: string) {
 
 function HomePopupLayer({
   popups,
+  versionPending,
   onClose,
   onCloseToday,
   onCloseAll,
@@ -147,7 +155,10 @@ function HomePopupLayer({
   }
 
   return (
-    <Dialog open={visible.length > 0} onOpenChange={handleOpenChange}>
+    <Dialog
+      open={visible.length > 0 && !versionPending}
+      onOpenChange={handleOpenChange}
+    >
       <DialogPortal>
         {/* 오버레이 색·블러는 shadcn 기본값 그대로. z-index만 Popup과 맞춘다. */}
         <DialogOverlay className="z-9999" />
@@ -249,7 +260,12 @@ export default function Home() {
     useMatchedTenantIds();
   const bannersQuery = useBanners({ enabled: !LANDING_PREVIEW });
   const servicesQuery = useProgramCategories({ enabled: !LANDING_PREVIEW });
-  const popupsQuery = usePopups(today);
+  // 새 버전 확인이 먼저다. 첫 확인이 끝나고 새 버전이 없을 때만 공지 팝업을 요청한다.
+  const versionPending = usePendingVersionId(versionChecker) !== null;
+  const versionChecked = useFirstCheckDone(versionChecker);
+  const popupsQuery = usePopups(today, {
+    enabled: versionChecked && !versionPending,
+  });
   const sideBannersQuery = useHomeSideBanners(today, {
     enabled: !LANDING_PREVIEW,
   });
@@ -408,6 +424,7 @@ export default function Home() {
     <>
       <HomePopupLayer
         popups={popups}
+        versionPending={versionPending}
         onClose={closePopup}
         onCloseToday={closePopupToday}
         onCloseAll={closeAllPopups}

@@ -7,40 +7,40 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import type { z } from "zod";
+import {
+  type AssignPoolConfirmRequest,
+  assignPoolConfirmResponseSchema,
+  type PoolStudent,
+} from "#shared/console/assign-pool.js";
+import {
+  enrollmentRequestSchema,
+  enrollmentResponseSchema,
+} from "#shared/console/students/enrollment.js";
+import { problemSchema } from "#shared/http/problem.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { ApiError, api } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
-import {
-  type AssignPoolConfirmRequest,
-  assignPoolConfirmResponseSchema,
-  type PoolStudent,
-} from "../../../../shared/console/assign-pool.js";
-import {
-  enrollmentRequestSchema,
-  enrollmentResponseSchema,
-} from "../../../../shared/console/students/enrollment.js";
-import { problemSchema } from "../../../../shared/http/problem.js";
-import Chip from "../Chip";
+import Chip from "@/pages/console/Chip";
 import {
   CONFLICT_MESSAGE,
   NUMBER_INVALID_MESSAGE,
   numberTakenMessage,
   parseNumber,
-} from "../enrollmentEdit";
-import NameCell from "../NameCell";
-import { SAVE_FAILED_MESSAGE } from "../passwordRule";
-import { slotLabel } from "../slotLabel";
-import { useToast } from "../Toast";
+} from "@/pages/console/enrollmentEdit";
+import NameCell from "@/pages/console/NameCell";
+import { SAVE_FAILED_MESSAGE } from "@/pages/console/passwordRule";
+import { slotLabel } from "@/pages/console/slotLabel";
+import { useToast } from "@/pages/console/Toast";
 import {
   type ClassOption,
   studentClassesOf,
   studentGradesOf,
   studentGroupsOf,
-} from "../useClasses";
-import { useGradeLabel } from "../useConsoleMe";
-import { CONSOLE_LIST_KEY } from "../usePagedList";
+} from "@/pages/console/useClasses";
+import { useGradeLabel } from "@/pages/console/useConsoleMe";
+import { CONSOLE_LIST_KEY } from "@/pages/console/usePagedList";
 
 interface CellSelectProps {
   label: string;

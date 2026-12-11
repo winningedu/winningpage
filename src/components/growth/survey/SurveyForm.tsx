@@ -3,6 +3,19 @@ import { Link, useNavigate } from "react-router";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import GoalCard from "@/components/goal/GoalCard";
 import { GROWTH_PATHS } from "@/components/growth/growthPaths";
+import NoEntitlementCard from "@/components/growth/survey/NoEntitlementCard";
+import SurveyProgressCard from "@/components/growth/survey/SurveyProgressCard";
+import SurveyQuestionBlock from "@/components/growth/survey/SurveyQuestionBlock";
+import { prefillBanners } from "@/components/growth/survey/surveySave";
+import {
+  answersReducer,
+  countAnswered,
+  firstUnansweredNumber,
+  groupQuestions,
+  initialAnswers,
+} from "@/components/growth/survey/surveyState";
+import { useSurveyPersistence } from "@/components/growth/survey/useSurveyPersistence";
+import type { SaveFailure } from "@/components/growth/types";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,19 +27,6 @@ import {
 import type { SurveyBootstrap } from "@/lib/growth/api";
 import { parseTenantReason } from "@/lib/tenantBlock";
 import { cn } from "@/lib/utils";
-import type { SaveFailure } from "../types";
-import NoEntitlementCard from "./NoEntitlementCard";
-import SurveyProgressCard from "./SurveyProgressCard";
-import SurveyQuestionBlock from "./SurveyQuestionBlock";
-import { prefillBanners } from "./surveySave";
-import {
-  answersReducer,
-  countAnswered,
-  firstUnansweredNumber,
-  groupQuestions,
-  initialAnswers,
-} from "./surveyState";
-import { useSurveyPersistence } from "./useSurveyPersistence";
 
 type FormState =
   | { kind: "active" }

@@ -43,19 +43,19 @@ import type { z } from "zod";
 import {
   type EvaluateBodyInput,
   evaluateResponse,
-} from "../../../shared/performance/evaluate.js";
+} from "#shared/performance/evaluate.js";
 import {
   type FinalizeBodyInput,
   finalizeResponse,
-} from "../../../shared/performance/finalize.js";
-import { api } from "../http/client";
-import { entitlementDeniedMessage } from "../tenantBlock";
+} from "#shared/performance/finalize.js";
+import { api } from "@/lib/http/client";
 import {
   AI_CALL_TIMEOUT_MS,
   DEFAULT_TIMEOUT_MS,
   performanceRequest,
-} from "./apiClient";
-import type { PerformanceResult } from "./types";
+} from "@/lib/performance/apiClient";
+import type { PerformanceResult } from "@/lib/performance/types";
+import { entitlementDeniedMessage } from "@/lib/tenantBlock";
 
 interface FinalizeFailureExtra {
   field?: string | null;

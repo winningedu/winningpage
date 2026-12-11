@@ -10,13 +10,20 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
-vi.mock("./issuedFile", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./issuedFile")>()),
+vi.mock("@/pages/console/teachers/issuedFile", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/pages/console/teachers/issuedFile")
+  >()),
   downloadIssuedFile: mocks.download,
 }));
 
-import { homeroomMe, problem, renderRoutes, stubApi } from "../testUtils";
-import RegisterDialog from "./RegisterDialog";
+import RegisterDialog from "@/pages/console/teachers/RegisterDialog";
+import {
+  homeroomMe,
+  problem,
+  renderRoutes,
+  stubApi,
+} from "@/pages/console/testUtils";
 
 const GROUPS = { groups: [{ id: "g-a", name: "A레벨", studentCount: 3 }] };
 const EXISTING = [

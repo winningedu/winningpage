@@ -21,9 +21,14 @@ import {
   type Resource,
   type RoleWithPermissions,
   roleKeys,
-} from "./api";
-import { LEVEL_CHOICES, sameDraft, toDraft, toItems } from "./levels";
-import type { LevelDraft } from "./types";
+} from "@/pages/admin/staff/api";
+import {
+  LEVEL_CHOICES,
+  sameDraft,
+  toDraft,
+  toItems,
+} from "@/pages/admin/staff/levels";
+import type { LevelDraft } from "@/pages/admin/staff/types";
 
 // 접근 수준은 라디오 3종이다. "선택 안 함"은 별도 상태가 아니라 **행이 없는 것**이고,
 // 그때 최종 권한은 접근 불가다(규칙 3: default deny). 그래서 UI 에서도 4번째 칸
@@ -109,6 +114,7 @@ function RoleEditor({ role, resources }: EditorProps) {
   const [permDraft, setPermDraft] = useState<LevelDraft>(() =>
     toDraft(role?.permissions ?? []),
   );
+  const [reason, setReason] = useState("");
 
   const dirty =
     nameDraft.trim() !== (role?.name ?? "") ||
@@ -135,6 +141,7 @@ function RoleEditor({ role, resources }: EditorProps) {
       const body = {
         name: nameDraft.trim(),
         description: descDraft.trim() || null,
+        reason: reason.trim(),
       };
       stageRef.current = "role";
       if (roleIdRef.current) {
@@ -143,7 +150,11 @@ function RoleEditor({ role, resources }: EditorProps) {
         roleIdRef.current = (await postRole(body)).id;
       }
       stageRef.current = "permissions";
-      await putRolePermissions(roleIdRef.current, toItems(permDraft));
+      await putRolePermissions(
+        roleIdRef.current,
+        toItems(permDraft),
+        reason.trim(),
+      );
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: roleKeys.all });
@@ -200,7 +211,10 @@ function RoleEditor({ role, resources }: EditorProps) {
           <ActionButton variant="light" onClick={() => navigate(ROLES_PATH)}>
             취소
           </ActionButton>
-          <ActionButton onClick={submit} disabled={save.isPending}>
+          <ActionButton
+            onClick={submit}
+            disabled={save.isPending || !reason.trim()}
+          >
             {save.isPending ? "저장 중..." : "저장"}
           </ActionButton>
         </div>
@@ -212,6 +226,9 @@ function RoleEditor({ role, resources }: EditorProps) {
         </Field>
         <Field label="설명">
           <TextInput value={descDraft} onChange={setDescDraft} />
+        </Field>
+        <Field label="변경 사유">
+          <TextInput value={reason} onChange={setReason} />
         </Field>
       </div>
 

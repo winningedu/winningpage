@@ -23,25 +23,21 @@
 // 판단은 _lib/inquiry/bootstrap.ts, views.ts, reply.ts 의 순수 함수로 검증한다.
 
 import { z } from "zod";
-import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
-import type { SessionResponse } from "../../../shared/inquiry/session.js";
-import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
-import { loadMemberTimeZone } from "../../_lib/growth/memberZone.js";
-import { completePlanItemFromProgram } from "../../_lib/growth/plan/complete.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
+import { loadMemberTimeZone } from "#api/_lib/growth/memberZone.js";
+import { completePlanItemFromProgram } from "#api/_lib/growth/plan/complete.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   sortRecordCandidates,
   subjectCounts,
-} from "../../_lib/inquiry/assets.js";
+} from "#api/_lib/inquiry/assets.js";
 import {
   asGradeLabel,
   decideCreate,
   validateSessionBody,
-} from "../../_lib/inquiry/bootstrap.js";
+} from "#api/_lib/inquiry/bootstrap.js";
 import {
   buildHandoffView,
   inquiryProblem,
@@ -50,7 +46,7 @@ import {
   noEntitlement,
   readInquiryAccess,
   readInquiryQuota,
-} from "../../_lib/inquiry/compose.js";
+} from "#api/_lib/inquiry/compose.js";
 import {
   createSession,
   loadAssets,
@@ -60,19 +56,23 @@ import {
   loadStudentProfile,
   replaceAssets,
   updateSessionInfo,
-} from "../../_lib/inquiry/db.js";
-import { pickLatestCompleted } from "../../_lib/inquiry/growthHandoff.js";
-import { resendPendingReplies } from "../../_lib/inquiry/reply.js";
-import { gradeNote } from "../../_lib/inquiry/stage.js";
+} from "#api/_lib/inquiry/db.js";
+import { pickLatestCompleted } from "#api/_lib/inquiry/growthHandoff.js";
+import { resendPendingReplies } from "#api/_lib/inquiry/reply.js";
+import { gradeNote } from "#api/_lib/inquiry/stage.js";
 import type {
   Area,
   Db,
   GrowthReportRow,
   SessionInfo,
   SessionRow,
-} from "../../_lib/inquiry/types.js";
-import { toRecordCandidate } from "../../_lib/inquiry/views.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
+} from "#api/_lib/inquiry/types.js";
+import { toRecordCandidate } from "#api/_lib/inquiry/views.js";
+import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
+import type { SessionResponse } from "#shared/inquiry/session.js";
 
 interface OpenInfo {
   id: string;

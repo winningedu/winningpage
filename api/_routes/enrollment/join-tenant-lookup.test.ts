@@ -2,17 +2,17 @@
 // 학생 id 는 토큰에서만 정하고, 오답 횟수 제한(1시간 10회, WC068)과 기타 소속 여부(WC098)는 DB 함수가 판정한다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { joinTenantLookupResponse } from "../../../shared/enrollment/join-tenant-lookup.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { joinTenantLookupResponse } from "#shared/enrollment/join-tenant-lookup.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (...keys: string[]) => {
     for (const key of keys) if (process.env[key]) return process.env[key];
     return "";
@@ -21,7 +21,7 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/enrollment/join-tenant-lookup" };
 

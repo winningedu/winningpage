@@ -1,7 +1,7 @@
 // 테스트가 기간 선택 팝업으로 직접설정 기간을 고르는 손동작. 화면 테스트 셋이 같이 쓴다.
 
 import { fireEvent, screen } from "@testing-library/react";
-import { dayLabel } from "./periodRange";
+import { dayLabel } from "@/pages/admin/revenue/periodRange";
 
 /** 기간 칸을 열고 직접설정에서 from, to 를 고른다. 확인은 누르지 않는다. */
 export function choosePeriod(from: string, to: string) {

@@ -1,12 +1,15 @@
 import { CheckIcon } from "lucide-react";
 import {
+  normalizeParentPlan,
+  planSummary,
+} from "@/components/growth/parent/parentPlanLogic";
+import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import type { ReportPlanItem } from "@/lib/growth/api";
-import { normalizeParentPlan, planSummary } from "./parentPlanLogic";
 
 /** 학부모용 실행계획 읽기 전용 목록. 체크할 수 없고 접어서 볼 수 있다. */
 export default function ChildPlanList({ items }: { items: ReportPlanItem[] }) {

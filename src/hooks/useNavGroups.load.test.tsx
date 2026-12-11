@@ -30,8 +30,8 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
+import { useNavGroups } from "@/hooks/useNavGroups";
 import { ApiError } from "@/lib/http/client";
-import { useNavGroups } from "./useNavGroups";
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({

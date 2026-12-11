@@ -1,6 +1,6 @@
+import { ymdIn } from "#core/time/day.js";
+import { routeForStep } from "@/components/selfeval/selfevalPaths";
 import type { EntryProfile, EntryResponse } from "@/lib/selfeval/types";
-import { ymdIn } from "@/lib/time/day";
-import { routeForStep } from "../selfevalPaths";
 
 // 시작 화면 순수 로직. 화면은 이 결과만 읽어 버튼과 안내를 고른다.
 

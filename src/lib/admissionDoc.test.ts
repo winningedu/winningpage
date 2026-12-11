@@ -18,20 +18,20 @@
 
 import { describe, expect, test } from "vitest";
 
-import admissionHwpSections from "../data/admissionHwpSections.json" with {
+import admissionHwpSections from "@/data/admissionHwpSections.json" with {
   type: "json",
 };
 import {
   type AdmissionDoc,
   shouldSkipForRegression,
   validateAdmissionDoc,
-} from "./admissionDoc.ts";
+} from "@/lib/admissionDoc.ts";
 import {
   buildRawSectionDoc,
   buildRawSectionHtml,
   buildSpecialCategoryDoc,
   renderDocToHtml,
-} from "./admissionParsing.ts";
+} from "@/lib/admissionParsing.ts";
 
 const SECTION_KEYS = [
   "previous_year_changes",

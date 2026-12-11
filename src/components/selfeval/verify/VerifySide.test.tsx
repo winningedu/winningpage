@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import { SummaryCard } from "./VerifySide";
-import type { VerificationSummary } from "./verifyLogic";
+import { SummaryCard } from "@/components/selfeval/verify/VerifySide";
+import type { VerificationSummary } from "@/components/selfeval/verify/verifyLogic";
 
 const summary = (
   over: Partial<VerificationSummary> = {},

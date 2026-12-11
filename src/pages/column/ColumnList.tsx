@@ -11,8 +11,12 @@ import {
   getCategoryLabel,
   getDisplayDate,
   getViewCount,
-} from "./columnData";
-import { COLUMN_KINDS, type ColumnKind, getColumnKind } from "./kind";
+} from "@/pages/column/columnData";
+import {
+  COLUMN_KINDS,
+  type ColumnKind,
+  getColumnKind,
+} from "@/pages/column/kind";
 
 const SORT_LATEST = "최신순";
 const SORT_VIEWS = "조회순";

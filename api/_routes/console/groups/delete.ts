@@ -5,16 +5,16 @@
 // 이미 삭제된 그룹을 다시 지워도 DB 가 그대로 돌려보내므로 멱등이다.
 
 import type { z } from "zod";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
+import { enrollmentRpcProblem } from "#api/_lib/console/enrollmentErrors.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   deleteGroupRequestSchema,
   type deleteGroupResponseSchema,
-} from "../../../../shared/console/groups/delete.js";
-import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
-import { enrollmentRpcProblem } from "../../../_lib/console/enrollmentErrors.js";
-import { consoleAuth } from "../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
+} from "#shared/console/groups/delete.js";
 
 const guard = consoleAuth({
   consoleRole: "schoolAdmin",

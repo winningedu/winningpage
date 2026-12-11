@@ -1,15 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
+import { type MyOrder, myOrdersResponse } from "#shared/mypage/orders.js";
 import {
   FAKE_ENTITLEMENT_ENABLED,
   getMockPaidOrders,
   type MockPaidOrder,
 } from "@/lib/entitlement";
 import { api } from "@/lib/http/client";
-import {
-  type MyOrder,
-  myOrdersResponse,
-} from "../../../shared/mypage/orders.js";
-import type { SessionUser } from "./useMyPageProfile";
+import type { SessionUser } from "@/pages/mypage/useMyPageProfile";
 
 // 결제 내역 한 건. 칸의 정본은 shared/mypage/orders.ts 계약이고, 로컬 QA 가짜 이용권 주문만 표시 칸을 더한다.
 interface Order extends MyOrder {

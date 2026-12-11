@@ -3,28 +3,28 @@
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
+  createSectionAdmin,
+  type SectionDb,
+} from "#api/_lib/admin-sections/sectionTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import {
+  createFakeAdmin,
+  createKitState,
+  type KitState,
+} from "#api/_lib/console/consoleTestKit.js";
+import { MEMBER_ID, seedMembersDb } from "#api/_lib/members/membersTestKit.js";
+import {
   consultCounselorsSchema,
   consultItemSchema,
   memberConsultsSchema,
-} from "../../../shared/members/consult.js";
-import { memberRowSchema } from "../../../shared/members/contract.js";
+} from "#shared/members/consult.js";
+import { memberRowSchema } from "#shared/members/contract.js";
 import {
   memberLinksSchema,
   memberMessagesSchema,
   memberOrdersSchema,
   memberServicesSchema,
-} from "../../../shared/members/detail.js";
-import {
-  createSectionAdmin,
-  type SectionDb,
-} from "../../_lib/admin-sections/sectionTestKit.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
-import {
-  createFakeAdmin,
-  createKitState,
-  type KitState,
-} from "../../_lib/console/consoleTestKit.js";
-import { MEMBER_ID, seedMembersDb } from "../../_lib/members/membersTestKit.js";
+} from "#shared/members/detail.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
@@ -32,17 +32,17 @@ const kit = vi.hoisted(() => ({
   userState: null as unknown as KitState,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createSectionAdmin(kit.state, kit.db),
 }));
 
-vi.mock("../../_lib/supabaseUser.js", () => ({
+vi.mock("#api/_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: () => createFakeAdmin(kit.userState),
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const TENANT = "9f506e7f-8192-43a4-8ebf-3a4b5c6d7e8f";
 const PARENT = "7d3e4c5d-6f70-4182-8c9d-1e2f3a4b5c6d";

@@ -2,28 +2,28 @@
 // 가짜 service_role 클라이언트는 consoleTestKit.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { importResponseSchema } from "../../../../shared/console/teachers/import.js";
-import { callRoute } from "../../../_lib/adminRoute.testkit.js";
-import type { KitState } from "../../../_lib/console/consoleTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import type { KitState } from "#api/_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,
   createKitState,
-} from "../../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { importResponseSchema } from "#shared/console/teachers/import.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 const send = vi.hoisted(() => ({ sendAndLog: vi.fn() }));
-vi.mock("../../../_lib/messaging/alimtalkSend.js", () => ({
+vi.mock("#api/_lib/messaging/alimtalkSend.js", () => ({
   sendAndLog: send.sendAndLog,
 }));
 
-vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { app } from "../../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/console/teachers/import" };
 

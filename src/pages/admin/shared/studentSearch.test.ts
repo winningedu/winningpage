@@ -8,7 +8,7 @@ import {
   type STUDENT_SEARCH_SECTIONS,
   studentSearchKeys,
   studentSearchQueryOptions,
-} from "./studentSearch";
+} from "@/pages/admin/shared/studentSearch";
 
 const ITEMS = [{ id: "s-1", name: "김하늘", email: "a@b.c", isAdmin: false }];
 

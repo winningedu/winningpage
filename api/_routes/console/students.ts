@@ -7,50 +7,50 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
-import {
-  type studentListResponseSchema,
-  studentsQuerySchema,
-} from "../../../shared/console/students.js";
-import { diffDaysYMD } from "../../../src/lib/goal/calc/index.js";
-import { ymdIn } from "../../../src/lib/time/day.js";
-import type { Tables } from "../../../src/types/database.types.js";
-import { loadDiagnosisStatus } from "../../_lib/console/diagnosisStatus.js";
+import { loadDiagnosisStatus } from "#api/_lib/console/diagnosisStatus.js";
 import {
   compareClassName,
   gradeRank,
   loadClassIndex,
   loadTenant,
   readAll,
-} from "../../_lib/console/directory.js";
-import { gradeFilterMatches } from "../../_lib/console/enrollmentInput.js";
+} from "#api/_lib/console/directory.js";
 import {
   loadExtraClasses,
   loadStudentIdsWithExtraIn,
   readByStudentChunks,
-} from "../../_lib/console/extraClasses.js";
-import { rateBucket } from "../../_lib/console/goalRate.js";
-import { loadGoalStatus } from "../../_lib/console/goalStatus.js";
+} from "#api/_lib/console/extraClasses.js";
+import { rateBucket } from "#api/_lib/console/goalRate.js";
+import { loadGoalStatus } from "#api/_lib/console/goalStatus.js";
 import {
   displayNamesFor,
   nameMatchesQuery,
-} from "../../_lib/console/maskName.js";
-import { paginate } from "../../_lib/console/paging.js";
-import { loadPerformanceStatus } from "../../_lib/console/performanceStatus.js";
-import { hiddenPendingIds } from "../../_lib/console/rosterPending.js";
-import { assertInScope, scopeQuery } from "../../_lib/console/scope.js";
-import { serviceFlags } from "../../_lib/console/serviceSummary.js";
-import { loadServiceUsage } from "../../_lib/console/serviceUsage.js";
+} from "#api/_lib/console/maskName.js";
+import { paginate } from "#api/_lib/console/paging.js";
+import { loadPerformanceStatus } from "#api/_lib/console/performanceStatus.js";
+import { hiddenPendingIds } from "#api/_lib/console/rosterPending.js";
+import { assertInScope, scopeQuery } from "#api/_lib/console/scope.js";
+import { serviceFlags } from "#api/_lib/console/serviceSummary.js";
+import { loadServiceUsage } from "#api/_lib/console/serviceUsage.js";
 import {
   resolveThresholds,
   specialReasonsOf,
-} from "../../_lib/console/special.js";
-import { visibleNumber } from "../../_lib/console/studentScope.js";
-import type { ServiceKey } from "../../_lib/console/types.js";
-import { consoleAuth } from "../../_lib/hono/console.js";
-import { consoleFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { TimeZoneRequiredError } from "../../_lib/timeZone.js";
+} from "#api/_lib/console/special.js";
+import { visibleNumber } from "#api/_lib/console/studentScope.js";
+import type { ServiceKey } from "#api/_lib/console/types.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
+import { gradeFilterMatches } from "#core/console/enrollmentInput.js";
+import type { Tables } from "#core/db/database.types.js";
+import { diffDaysYMD } from "#core/goal/calc/index.js";
+import { ymdIn } from "#core/time/day.js";
+import {
+  type studentListResponseSchema,
+  studentsQuerySchema,
+} from "#shared/console/students.js";
 
 type EnrollmentRow = Pick<
   Tables<"student_enrollments">,

@@ -13,7 +13,7 @@ vi.mock("@/lib/adminAccessLog", () => ({
   writeAdminAccessLog: log.write,
 }));
 
-import { useSensitiveActionGate } from "./SensitiveActionGate";
+import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 
 const onGranted = vi.fn();
 

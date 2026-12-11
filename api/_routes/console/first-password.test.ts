@@ -1,14 +1,14 @@
 // POST /api/console/first-password 계약 검증(W2). 임시 비밀번호 상태의 계정만 쓸 수 있다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { firstPasswordResponseSchema } from "../../../shared/console/first-password.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
-import type { KitState } from "../../_lib/console/consoleTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import type { KitState } from "#api/_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,
   createKitState,
-} from "../../_lib/console/consoleTestKit.js";
-import { hashTempPassword } from "../../_lib/console/teacherAccounts.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { hashTempPassword } from "#api/_lib/console/teacherAccounts.js";
+import { firstPasswordResponseSchema } from "#shared/console/first-password.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
@@ -16,14 +16,14 @@ const kit = vi.hoisted(() => ({
   signOut: vi.fn(),
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-vi.mock("../../_lib/phoneCode.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../_lib/phoneCode.js")>()),
+vi.mock("#api/_lib/phoneCode.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/phoneCode.js")>()),
   getClientIp: () => "7.7.7.7",
 }));
 
@@ -31,7 +31,7 @@ vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({ auth: { signInWithPassword: kit.signIn } }),
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const post = (body: unknown) =>
   callRoute(

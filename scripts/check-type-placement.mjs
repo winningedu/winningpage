@@ -13,7 +13,7 @@
 //   sharedTypeOutsideTypesFile
 //                             types.ts, shared/ 밖 파일에서 export 한 타입을 다른 두 파일 이상이 import 하는 경우(선언마다 1).
 //                             둘 이상이 쓰는 타입은 <도메인>/types.ts, 여러 도메인이 쓰면 shared/ 에 둔다.
-//                             import 그래프는 git 추적 파일의 상대 경로와 @/ 별칭(src/*)만 구문으로 푼다.
+//                             import 그래프는 git 추적 파일의 상대 경로, @/ 별칭(src/*), #shared/, #core/, #api/ 별칭만 구문으로 푼다.
 //   untypedApiParse          src/ 의 브라우저 API 호출이 스키마 없이 파싱되는 곳. api, ky 체인의 .json() 과 .json<T>(),
 //                             응답(await api..., .json(...) 결과)에 바로 건 as, <T> 단언. as unknown, as const 는 제외.
 //   localTypeDecl            함수, 메서드, 블록 안에서 선언한 interface, type(최상위가 아닌 것).
@@ -23,13 +23,13 @@
 //                             최상위 type, interface 선언 안은 제외한다.
 //   runtimeInTypesFile       이름이 types.ts 인 파일의 런타임 문(문장마다 1). 상수는 다른 파일에 둔다.
 //   crossDomainTypesImport   다른 도메인의 types.ts 에서 가져오는 import 선언(선언마다 1).
-//                             도메인 = src/lib, src/pages, src/components, api/_lib, api/_routes 바로 밑 첫 폴더 이름.
+//                             도메인 = core, src/lib, src/pages, src/components, api/_lib, api/_routes 바로 밑 첫 폴더 이름.
 //                             루트에 바로 놓인 파일은 도메인이 없어 대상이 아니다. 같은 도메인과 shared/ 는 허용한다.
 //   singleUseExportedType    shared/, zod 계약 파일 밖에서 export 한 타입을 다른 파일 정확히 하나만 가져오는 경우(선언마다 1).
 //                             선언한 파일이 자기 선언 밖에서 그 타입을 쓰면 세지 않는다.
-//                             그 타입은 쓰는 파일 맨 위로 옮긴다. src/types/database.types.ts 는 생성 파일이라 제외한다.
+//                             그 타입은 쓰는 파일 맨 위로 옮긴다. core/db/database.types.ts 는 생성 파일이라 제외한다.
 //
-// 검사 대상: git 추적 파일 중 src/, api/, shared/ 아래의 .ts .tsx (.d.ts, 테스트 제외).
+// 검사 대상: git 추적 파일 중 src/, api/, shared/, core/ 아래의 .ts .tsx (.d.ts, 테스트 제외).
 // TypeScript 컴파일러 API로 구문만 읽는다(타입 검사 없음).
 // 파일별, 분류별 적중 수를 scripts/type-placement.baseline.json 에 고정하고, 그보다 늘면 실패한다.
 // 절대 올리지 않는다.
@@ -118,10 +118,11 @@ const CONTRACT_FILE = /^(api|queries)\.ts$|Api\.ts$|Payload/;
  * @returns {((name: string) => boolean) | null}
  */
 function contractNameRule(file) {
-  if (file === "src/types/database.types.ts") return null;
+  if (file === "core/db/database.types.ts") return null;
   if (file.startsWith("shared/")) return () => true;
   if (file.startsWith("api/")) return (name) => API_SUFFIX.test(name);
-  if (file.startsWith("src/")) {
+  // core/ 는 src/lib 와 같은 규칙을 따른다.
+  if (file.startsWith("src/") || file.startsWith("core/")) {
     return CONTRACT_FILE.test(posix.basename(file))
       ? () => true
       : (name) => SRC_SUFFIX.test(name);
@@ -188,7 +189,7 @@ function lateTypeDecl(sf) {
 
 const EXTENSIONS = [".ts", ".tsx"];
 
-// import 지정자를 추적 파일 경로로 푼다. 상대 경로와 @/ 별칭만 본다. 못 찾으면 null.
+// import 지정자를 추적 파일 경로로 푼다. 상대 경로, @/ 별칭, #shared/, #core/, #api/ 별칭만 본다. 못 찾으면 null.
 /**
  * @param {string} from
  * @param {string} spec
@@ -197,6 +198,7 @@ const EXTENSIONS = [".ts", ".tsx"];
 function resolveImport(from, spec, tracked) {
   let base;
   if (spec.startsWith("@/")) base = posix.join("src", spec.slice(2));
+  else if (/^#(shared|core|api)\//.test(spec)) base = spec.slice(1);
   else if (spec.startsWith(".")) base = posix.join(posix.dirname(from), spec);
   else return null;
   const stem = base.replace(/\.(js|jsx|mjs)$/, "");
@@ -255,7 +257,7 @@ const isZodContractFile = (sf) =>
 const isTypesHome = (file) =>
   posix.basename(file) === "types.ts" ||
   file.startsWith("shared/") ||
-  file === "src/types/database.types.ts";
+  file === "core/db/database.types.ts";
 
 // 파일별로 가져온 이름을 {대상 파일: Set(이름)} 로 모은다.
 /**
@@ -388,7 +390,7 @@ const singleUseExportedType = (parsed, importers) =>
     importers,
     (file, sf) =>
       file.startsWith("shared/") ||
-      file === "src/types/database.types.ts" ||
+      file === "core/db/database.types.ts" ||
       isZodContractFile(sf),
     (n, name, sf) => n === 1 && !usedInOwnFile(sf, name),
   );
@@ -607,6 +609,7 @@ const SYNTAX_RULES = {
 
 // 도메인 = 아래 루트 바로 밑 첫 폴더 이름. 루트에 바로 놓인 파일은 도메인이 없다.
 const DOMAIN_ROOTS = [
+  "core/",
   "src/lib/",
   "src/pages/",
   "src/components/",
@@ -666,7 +669,7 @@ export function scan(root) {
     encoding: "utf8",
   })
     .split("\n")
-    .filter((f) => /^(src|api|shared)\//.test(f))
+    .filter((f) => /^(src|api|shared|core)\//.test(f))
     .filter((f) => /\.(ts|tsx)$/.test(f))
     .filter((f) => !EXEMPT.some((re) => re.test(f)));
   const parsed = new Map(

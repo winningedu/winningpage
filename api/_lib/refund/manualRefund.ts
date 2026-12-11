@@ -2,17 +2,17 @@
 // 같은 창 키의 재시도는 지문이 같으면 같은 줄로 돌아오고, 내용이 바뀌면 예약 함수가 WC141 로 거절한다.
 
 import { createHash } from "node:crypto";
+import { ProblemError } from "#api/_lib/hono/problem.js";
+import { completeManualCardRefund } from "#api/_lib/refund/manualCard.js";
+import { manualRefundQuote } from "#api/_lib/refund/manualQuote.js";
+import { throwManualRpcError } from "#api/_lib/refund/manualRpc.js";
+import type { UserDb } from "#api/_lib/refund/types.js";
+import { normalizeAccountNumber } from "#api/_routes/payment/complete-refund.js";
 import {
   MANUAL_REFUND_METHOD_LABEL,
   type ManualRefundCreateBody,
   manualRefundRowSchema,
-} from "../../../shared/refund/manual.js";
-import { normalizeAccountNumber } from "../../_routes/payment/complete-refund.js";
-import { ProblemError } from "../hono/problem.js";
-import { completeManualCardRefund } from "./manualCard.js";
-import { manualRefundQuote } from "./manualQuote.js";
-import { throwManualRpcError } from "./manualRpc.js";
-import type { UserDb } from "./types.js";
+} from "#shared/refund/manual.js";
 
 interface FingerprintReader {
   from: (table: string) => {

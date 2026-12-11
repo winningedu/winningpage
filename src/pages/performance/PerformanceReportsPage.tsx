@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import type { z } from "zod";
+import type { reportsListResponse } from "#shared/performance/reports.js";
 import SelectField from "@/components/auth/SelectField";
 import PerformanceReportSurface from "@/components/performance/report/PerformanceReportSurface";
 import ReportModalShell, {
@@ -27,7 +28,6 @@ import {
 import { resumeCtaFor } from "@/lib/performance/resumeCta";
 import type { EvaluationReport, ReportSection } from "@/lib/performance/types";
 import { performanceBootstrapQueryOptions } from "@/lib/queryClient";
-import type { reportsListResponse } from "../../../shared/performance/reports.js";
 
 interface OpenArtifactArgs {
   sessionId: string;

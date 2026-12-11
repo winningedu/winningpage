@@ -1,3 +1,4 @@
+import type { HomeColumnBox } from "@/components/landing/types";
 import {
   type ColumnRow,
   formatDate,
@@ -5,7 +6,6 @@ import {
   getThumbnailUrl,
 } from "@/pages/column/columnData";
 import { getVideoId } from "@/pages/column/kind";
-import type { HomeColumnBox } from "./types";
 
 // 홈 칼럼 박스(W1 M13~M16) 데이터 변환. 결정 22: 카테고리 '교육청소식' 글은 홈 박스에서 뺀다.
 const EXCLUDED_CATEGORY = "교육청소식";

@@ -7,7 +7,7 @@ import {
   semesterKeySchema,
   stepProgressSchema,
   uuidText,
-} from "./contract.js";
+} from "#shared/growth/contract.js";
 
 /** view 는 parent 가 아니면 모두 본인 보기로 본다(예전과 같다). */
 export const reportsQuery = z.object({

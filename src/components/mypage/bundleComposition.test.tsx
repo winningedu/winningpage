@@ -15,7 +15,7 @@ vi.mock("@/lib/http/client", () => ({
   },
 }));
 
-import { useBundleCompositionMap } from "./bundleComposition";
+import { useBundleCompositionMap } from "@/components/mypage/bundleComposition";
 
 const rows = [
   ["suhaeng", 1, 2],
@@ -68,6 +68,18 @@ describe("useBundleCompositionMap", () => {
     expect(mocks.get).toHaveBeenCalledWith(
       "mypage/bundle-items",
       expect.objectContaining({ searchParams: { product_ids: "p1,p2" } }),
+    );
+  });
+
+  it("주문 번호가 있으면 함께 보내 산 때의 구성을 받는다", async () => {
+    mocks.get.mockResolvedValue({ items: [] });
+    renderHook(() => useBundleCompositionMap(["p1"], "o1"), { wrapper });
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(1));
+    expect(mocks.get).toHaveBeenCalledWith(
+      "mypage/bundle-items",
+      expect.objectContaining({
+        searchParams: { product_ids: "p1", order_id: "o1" },
+      }),
     );
   });
 

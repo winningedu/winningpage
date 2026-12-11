@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, test, vi } from "vitest";
 import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
-import Home from "./Home";
+import Home from "@/pages/Home";
 
 // 테이블별 행을 돌려주는 가짜 /api/site 응답(siteApi.testkit).
 const state = vi.hoisted(() => ({

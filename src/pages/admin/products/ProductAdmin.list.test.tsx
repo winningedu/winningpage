@@ -9,8 +9,8 @@ vi.mock(
   async () => (await import("@/pages/admin/shared/fakeApi")).clientMock,
 );
 
+import { listBody, renderProducts } from "@/pages/admin/products/testKit";
 import { on, resetApi } from "@/pages/admin/shared/fakeApi";
-import { listBody, renderProducts } from "./testKit";
 
 beforeEach(() => {
   resetApi();

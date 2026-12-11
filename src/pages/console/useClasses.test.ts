@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { MIXED_GRADE } from "./classLabel";
+import { MIXED_GRADE } from "@/pages/console/classLabel";
 import {
   type ClassOption,
   classesOf,
@@ -8,7 +8,7 @@ import {
   studentClassesOf,
   studentGradesOf,
   studentGroupsOf,
-} from "./useClasses";
+} from "@/pages/console/useClasses";
 
 const cls = (
   id: string,

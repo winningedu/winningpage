@@ -7,22 +7,22 @@
 // 그 번호를 쓰는 학생(occupant)을 싣는다.
 
 import type { z } from "zod";
-import {
-  decideRequestSchema,
-  type decideResponseSchema,
-} from "../../../../shared/console/enrollment-requests/decide.js";
-import { allInOrder } from "../../../../src/lib/concurrency/allInOrder.js";
-import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
-import { loadSlotLabel } from "../../../_lib/console/directory.js";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
+import { loadSlotLabel } from "#api/_lib/console/directory.js";
 import {
   enrollmentRpcProblem,
   loadOccupantContext,
-} from "../../../_lib/console/enrollmentErrors.js";
-import { displayNameFor } from "../../../_lib/console/maskName.js";
-import { consoleAuth } from "../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
+} from "#api/_lib/console/enrollmentErrors.js";
+import { displayNameFor } from "#api/_lib/console/maskName.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
+import {
+  decideRequestSchema,
+  type decideResponseSchema,
+} from "#shared/console/enrollment-requests/decide.js";
 
 const guard = consoleAuth({
   unhandledMessage: "신청을 처리하지 못했습니다.",

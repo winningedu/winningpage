@@ -5,11 +5,11 @@
 // 권한: 학교 관리자 또는 본사 대행.
 
 import type { z } from "zod";
-import type { unissuedResponseSchema } from "../../../../shared/console/teachers/unissued.js";
-import { loadTeacherDirectory } from "../../../_lib/console/teacherDirectory.js";
-import { consoleAuth } from "../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../../_lib/hono/problem.js";
+import { loadTeacherDirectory } from "#api/_lib/console/teacherDirectory.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import type { unissuedResponseSchema } from "#shared/console/teachers/unissued.js";
 
 const guard = consoleAuth({
   consoleRole: "schoolAdmin",

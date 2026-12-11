@@ -1,18 +1,18 @@
 // GET /api/admin/hq-dashboard/summary 계약 검증(계획 4번 A1, A2). 전체 기관, 학생, 선생님 수와 계약 상태별 기관 수.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { hqSummarySchema } from "../../../shared/hq-dashboard/contract.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { hqSummarySchema } from "#shared/hq-dashboard/contract.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 // fn_hq_tenant_students 는 1000행씩 이어 읽으므로 rpc 결과에 order, range 를 흉내 낸다.
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => {
@@ -39,7 +39,7 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   },
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/admin/hq-dashboard/summary" };
 

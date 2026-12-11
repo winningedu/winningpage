@@ -62,7 +62,7 @@ const CATEGORY_RAW_KEYS = /** @type {SectionKey[]} */ (
  * blocks 구조를 다루는 도메인 타입(AdmissionDoc)으로 다뤄야 해서 Pick 대신
  * 명시 override로 유지한다.
  */
-/** @typedef {import("../src/types/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
+/** @typedef {import("../core/db/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
 /**
  * @typedef {Pick<ResourceTableRow, "id" | "admission_year" | "university_name" | "university_key" | "region" | "recruitment_quota"> & {
  *   recruitment_quota_json: import("../src/lib/admissionDoc.ts").AdmissionDoc | null,

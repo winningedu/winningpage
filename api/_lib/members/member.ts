@@ -1,12 +1,12 @@
 // 회원 라우트 공통. 회원 한 명을 읽고 소속 이름을 얹는 일과, 없을 때의 404 응답.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
 import {
   hasSectionPermission,
   type readEffectivePermissions,
-} from "../adminPermission.js";
-import { ProblemError } from "../hono/problem.js";
+} from "#api/_lib/adminPermission.js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 export type MemberRow = Record<string, unknown> & { tenant_id?: string | null };
 

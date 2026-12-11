@@ -10,22 +10,22 @@
 // 검사 순서는 사이트 게이트, 이메일 인증, 교사 합성 이메일, 요청 IP, 본문 형식이다(본문 검증 앞의 검사는 gate 미들웨어).
 
 import type { z } from "zod";
-import {
-  schoolStudentBody,
-  type schoolStudentResponseSchema,
-} from "../../../shared/signup/school-student.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   assertSchoolmentorSite,
   requireClientIp,
-} from "../../_lib/signup/gate.js";
+} from "#api/_lib/signup/gate.js";
 import {
   assertStudentEmail,
   signUpSchoolStudent,
-} from "../../_lib/signup/schoolStudent.js";
+} from "#api/_lib/signup/schoolStudent.js";
+import {
+  schoolStudentBody,
+  type schoolStudentResponseSchema,
+} from "#shared/signup/school-student.js";
 
 const guard = user({
   unhandledMessage: "가입하지 못했습니다. 잠시 후 다시 시도해 주세요.",

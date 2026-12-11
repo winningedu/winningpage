@@ -2,24 +2,24 @@
 // 이미 없는 줄을 빼는 요청은 200 { changed: false } 이고 접근 로그는 실제로 지웠을 때만 쓴다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { extraClassResponseSchema } from "../../../../../shared/console/students/extra-classes.js";
-import { callRoute } from "../../../../_lib/adminRoute.testkit.js";
-import type { KitState } from "../../../../_lib/console/consoleTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import type { KitState } from "#api/_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,
   createKitState,
   schoolAdminActor,
-} from "../../../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { extraClassResponseSchema } from "#shared/console/students/extra-classes.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { app } from "../../../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/console/students/extra-classes/delete" };
 const post = (body: unknown) => callRoute(route, { method: "POST", body });

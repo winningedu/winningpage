@@ -8,7 +8,7 @@
 // ── 스코프(팀장 확정, 변경 금지) ─────────────────────────────────────────────
 // 성적 추가/수정은 기록·표시만 한다. 확률을 다시 계산하지 않는다 — base 확률 재계산은
 // 재온보딩 정책(미결 Q3)과 직결이라 그 결정 전까지 제외한다. goal_probability_logs에도
-// 쓰지 않는다. src/lib/goal/calc/ 의 어떤 함수도 호출하지 않는다(round1 같은 사소한
+// 쓰지 않는다. core/goal/calc/ 의 어떤 함수도 호출하지 않는다(round1 같은 사소한
 // 유틸도 그 모듈 소속이라 가져오지 않고, 이 파일 안에 별도로 둔다).
 //
 // ── naesin_scores / mock_exam_scores 실측 구조(intake.js 기준) ──────────────
@@ -49,6 +49,22 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
+import { buildGoalDirectionReport } from "#api/_lib/goal/directionReport.js";
+import { goalFail } from "#api/_lib/goal/problem.js";
+import {
+  fetchStudentRow,
+  narrowGoalSession,
+  openGoalSession,
+  PAID_MESSAGE,
+  saveGoalDirectionReport,
+  updateStudentGrades,
+} from "#api/_lib/goal/repo.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
+import type { UserEnv } from "#api/_lib/types.js";
 import {
   type GoalGradeRecord,
   gradeCreateBody,
@@ -57,23 +73,7 @@ import {
   type gradesListResponse,
   gradeUpdateBody,
   type gradeWriteResponse,
-} from "../../../shared/goal/grades.js";
-import { buildGoalDirectionReport } from "../../_lib/goal/directionReport.js";
-import { goalFail } from "../../_lib/goal/problem.js";
-import {
-  fetchStudentRow,
-  narrowGoalSession,
-  openGoalSession,
-  PAID_MESSAGE,
-  saveGoalDirectionReport,
-  updateStudentGrades,
-} from "../../_lib/goal/repo.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
-import type { UserEnv } from "../../_lib/types.js";
+} from "#shared/goal/grades.js";
 
 interface GradeRecordInput {
   term: string;

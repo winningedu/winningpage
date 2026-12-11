@@ -2,12 +2,12 @@ import { type FormEvent, useId, useState } from "react";
 import {
   CLASS_NAME_INVALID_MESSAGE,
   normalizeClassName,
-} from "../../../api/_lib/console/className";
+} from "#core/console/className.js";
 import {
   type EnrollmentEndpoint,
   enrollmentErrorMessage,
   useSubmitEnrollment,
-} from "./useEnrollmentMutations";
+} from "@/components/enrollment/useEnrollmentMutations";
 
 interface EnrollmentFormProps {
   endpoint: EnrollmentEndpoint;

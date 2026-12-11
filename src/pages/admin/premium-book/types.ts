@@ -1,4 +1,4 @@
-import type { PremiumBookPage } from "../../../../shared/premium-book/contract";
+import type { PremiumBookPage } from "#shared/premium-book/contract.js";
 
 // 이 화면이 읽는 config 필드만 명시한다. 나머지(table, columns, fields, defaults 등)는 AdminTable 과
 // AdminForm 이 쓰므로 인덱스 시그니처로 열어 둔다.

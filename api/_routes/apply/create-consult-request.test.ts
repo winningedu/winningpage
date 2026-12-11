@@ -5,24 +5,24 @@ import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 const notify = vi.hoisted(() => vi.fn());
-vi.mock("../../_lib/consult/notify.js", () => ({
+vi.mock("#api/_lib/consult/notify.js", () => ({
   notifyConsultReceived: notify,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../_lib/supabaseAdmin.js")>()),
+vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/supabaseAdmin.js")>()),
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { CONSULT_REQUEST_ERROR } from "../../../shared/apply/create-consult-request.js";
-import { createRootApp } from "../../_lib/hono/root.js";
-import { createConsultRequest } from "./create-consult-request.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { createConsultRequest } from "#api/_routes/apply/create-consult-request.js";
+import { CONSULT_REQUEST_ERROR } from "#shared/apply/create-consult-request.js";
 
 const VALID = {
   name: "김상담",

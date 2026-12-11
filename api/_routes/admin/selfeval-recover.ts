@@ -20,16 +20,11 @@
 // 원본 표시 update 가 0행이면(그 사이 원본이 바뀜) 새 세션을 지우고 409 NOT_RECOVERABLE 로 끝낸다.
 // 판정과 복제는 판정과 복제는 api/_lib/selfeval/ops/recover.ts.
 
-import {
-  SELFEVAL_OPS_ERROR,
-  type SelfevalRecoverResult,
-  selfevalRecoverBody,
-} from "../../../shared/selfeval-ops/contract.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { idempotency } from "../../_lib/hono/idempotency.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { idempotency } from "#api/_lib/hono/idempotency.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   canRecover,
   cloneActivitiesForRecovery,
@@ -37,7 +32,12 @@ import {
   type RecoverActivityRow,
   type RecoverSourceRow,
   validateRecoverBody,
-} from "../../_lib/selfeval/ops/recover.js";
+} from "#api/_lib/selfeval/ops/recover.js";
+import {
+  SELFEVAL_OPS_ERROR,
+  type SelfevalRecoverResult,
+  selfevalRecoverBody,
+} from "#shared/selfeval-ops/contract.js";
 
 const PG_UNIQUE_VIOLATION = "23505";
 

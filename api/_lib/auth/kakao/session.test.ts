@@ -9,7 +9,7 @@ const state = vi.hoisted(() => ({
   excluded: vi.fn(),
 }));
 
-vi.mock("./links.js", () => ({
+vi.mock("#api/_lib/auth/kakao/links.js", () => ({
   isKakaoExcluded: (...args: unknown[]) => {
     state.events.push("isKakaoExcluded");
     return state.excluded(...args);
@@ -32,7 +32,7 @@ vi.mock("@supabase/supabase-js", () => ({
 }));
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { issueSession } from "./session.js";
+import { issueSession } from "#api/_lib/auth/kakao/session.js";
 
 const getUserById = vi.fn();
 const generateLink = vi.fn();

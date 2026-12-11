@@ -1,11 +1,11 @@
 // publicRoute() 미들웨어: 인증 없는 라우트의 동작.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { createAdminFake } from "../adminRoute.testkit.js";
+import { createAdminFake } from "#api/_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown, created: 0 }));
 
-vi.mock("../supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => {
@@ -14,11 +14,11 @@ vi.mock("../supabaseAdmin.js", () => ({
   },
 }));
 
-import { routeAuth } from "./admin.js";
-import { publicFactory } from "./factory.js";
-import { methodNotAllowed } from "./problem.js";
-import { publicRoute } from "./public.js";
-import { createRootApp } from "./root.js";
+import { routeAuth } from "#api/_lib/hono/admin.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
 
 const OPTIONS = {
   unhandledMessage: "데모를 처리하지 못했어요.",

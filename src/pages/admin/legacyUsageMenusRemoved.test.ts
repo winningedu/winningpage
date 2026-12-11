@@ -9,7 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "vitest";
 
-import { ADMIN_SECTION_KEYS } from "./adminSectionKeys";
+import { ADMIN_SECTION_KEYS } from "@/pages/admin/adminSectionKeys";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../../..");
 const KEYS = ["dailyEntries", "usageStatus"];

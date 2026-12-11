@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import Header from "./Header";
+import Header from "@/components/Header";
 
 // jsdom에는 ResizeObserver가 없다 — 로그인 메가 패널 회색존 좌측 정렬(2026-09-03)이
 // useLayoutEffect에서 계정 그룹 ref에 ResizeObserver를 붙이므로, 이 스텁이 없으면 로그인

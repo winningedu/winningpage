@@ -18,21 +18,11 @@
 // ── "일정(오늘만/이번 주만/매주 반복)" 은 이 API 계약에 없다 ────────────────
 // AddTaskModal의 스케줄 셀렉트는 반복 규칙이 아니라 "몇 개의 plan_date에
 // 각각 1행씩 만들지"를 결정하는 클라이언트 판단이다(sql/75 헤더 주석,
-// src/lib/goalPlanUtils.js). 이 라우트는 단건 CRUD만 알고, 여러 날짜에
+// core/goal/planUtils.js). 이 라우트는 단건 CRUD만 알고, 여러 날짜에
 // 걸친 반복 생성은 클라이언트가 POST를 날짜 수만큼 반복 호출해서 만든다.
 
 import type { z } from "zod";
-import {
-  PLAN_TASK_MAX_RANGE_DAYS,
-  planTaskCreateBody,
-  planTaskDeleteBody,
-  type planTaskDeleteResponse,
-  type planTaskResponse,
-  type planTasksListResponse,
-  planTasksQuery,
-  planTaskUpdateBody,
-} from "../../../shared/goal/plan-tasks.js";
-import { goalFail } from "../../_lib/goal/problem.js";
+import { goalFail } from "#api/_lib/goal/problem.js";
 import {
   buildPlanTaskPayload,
   computeWorkbookStatus,
@@ -48,12 +38,22 @@ import {
   SUBJECT_LABEL_TO_CODE,
   updatePlanTask,
   updateWorkbookOwned,
-} from "../../_lib/goal/repo.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
+} from "#api/_lib/goal/repo.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
+import {
+  PLAN_TASK_MAX_RANGE_DAYS,
+  planTaskCreateBody,
+  planTaskDeleteBody,
+  type planTaskDeleteResponse,
+  type planTaskResponse,
+  type planTasksListResponse,
+  planTasksQuery,
+  planTaskUpdateBody,
+} from "#shared/goal/plan-tasks.js";
 
 interface PlanTaskPatch {
   title?: string;

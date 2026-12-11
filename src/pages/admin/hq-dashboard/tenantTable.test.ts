@@ -1,13 +1,13 @@
 import { describe, expect, test } from "vitest";
-import { formatDate } from "@/lib/time/format";
-import type { HqTenantRow, HqUsageRow } from "./api";
+import { formatDate } from "#core/time/format.js";
+import type { HqTenantRow, HqUsageRow } from "@/pages/admin/hq-dashboard/api";
 import {
   applyTenantTable,
   readTenantTableParams,
   TENANT_PAGE_SIZE,
   tenantExportRow,
   usageExportColumns,
-} from "./tenantTable";
+} from "@/pages/admin/hq-dashboard/tenantTable";
 
 function row(overrides: Partial<HqTenantRow> = {}): HqTenantRow {
   return {

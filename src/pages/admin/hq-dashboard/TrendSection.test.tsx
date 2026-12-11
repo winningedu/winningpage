@@ -4,17 +4,17 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-vi.mock("./api", () => ({ fetchHqTrends: vi.fn() }));
+vi.mock("@/pages/admin/hq-dashboard/api", () => ({ fetchHqTrends: vi.fn() }));
 
 const zone = vi.hoisted(() => ({ current: "Asia/Seoul" }));
-vi.mock("@/lib/time/zone", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/time/zone")>()),
+vi.mock("#core/time/zone.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#core/time/zone.js")>()),
   browserTimeZone: () => zone.current,
 }));
 
-import type { HqTrendsResponse } from "./api";
-import * as api from "./api";
-import TrendSection from "./TrendSection";
+import type { HqTrendsResponse } from "@/pages/admin/hq-dashboard/api";
+import * as api from "@/pages/admin/hq-dashboard/api";
+import TrendSection from "@/pages/admin/hq-dashboard/TrendSection";
 
 const DATA: HqTrendsResponse = {
   from: "2026-11-01",

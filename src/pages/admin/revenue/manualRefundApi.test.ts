@@ -16,14 +16,14 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   },
 }));
 
+import type { ManualRefundCreateBody } from "#shared/refund/manual.js";
 import { ApiError } from "@/lib/http/client";
-import type { ManualRefundCreateBody } from "../../../../shared/refund/manual.js";
 import {
   completeManualCashRefund,
   createManualRefund,
   manualRefundContextQuery,
   manualRefundQuoteQuery,
-} from "./manualRefundApi";
+} from "@/pages/admin/revenue/manualRefundApi";
 
 const BODY: ManualRefundCreateBody = {
   windowKey: "6f1d2c3a-1b2c-4d5e-8f90-123456789abc",

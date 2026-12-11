@@ -11,11 +11,11 @@
 // 삭제(api/_routes/account/delete-account.ts 가 fn_delete_account 를 부른다)는 confirm 단계에서만 호출된다.
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { deleteAccountResponse } from "#shared/account/delete-account.js";
 import { clearAllDrafts } from "@/lib/diagnosisDraft";
 import { ApiError, api, hasSession } from "@/lib/http/client";
 import { KAKAO_COPY } from "@/lib/kakao/copy";
 import { supabase } from "@/lib/supabase";
-import { deleteAccountResponse } from "../../../shared/account/delete-account.js";
 
 type Step = "reasons" | "notice" | "confirm" | "done";
 

@@ -1,6 +1,6 @@
 // 스쿨멘토 학습진단 리포트: 콜멘토를 추천하지 않고 서비스 이름에 '위닝 '을 붙이지 않는다(결정 107.11, 107.12).
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { makeInput } from "./diagnosisScoringTestFixtures.ts";
+import { makeInput } from "@/lib/diagnosisScoringTestFixtures.ts";
 
 async function loadBuildReport(schoolmentor: boolean) {
   vi.resetModules();
@@ -13,7 +13,7 @@ async function loadBuildReport(schoolmentor: boolean) {
       },
     },
   }));
-  return (await import("./diagnosisReport.ts")).buildReport;
+  return (await import("@/lib/diagnosisReport.ts")).buildReport;
 }
 
 afterEach(() => {

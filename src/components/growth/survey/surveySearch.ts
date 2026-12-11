@@ -2,13 +2,13 @@
 // 검색은 서버 라우트(GET /api/growth/survey-search)가 입시 결과 색인 뷰에서 한다.
 // 순수 함수(결과 분기, 선택 규칙)와 그 호출을 한 파일에 둔다.
 
-import type { SurveyPick } from "@/lib/growth/api";
-import { api } from "@/lib/http/client";
 import {
   type SurveySearchKind,
   surveySearchResponse,
-} from "../../../../shared/growth/survey-search.js";
-import { UNIVERSITY_MAX } from "./surveyState";
+} from "#shared/growth/survey-search.js";
+import { UNIVERSITY_MAX } from "@/components/growth/survey/surveyState";
+import type { SurveyPick } from "@/lib/growth/api";
+import { api } from "@/lib/http/client";
 
 export type SearchOutcome = "idle" | "loading" | "results" | "empty";
 

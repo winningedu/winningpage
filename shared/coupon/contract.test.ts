@@ -12,7 +12,7 @@ import {
   reasonBody,
   redemptionResultSchema,
   userSearchQuery,
-} from "./contract.js";
+} from "#shared/coupon/contract.js";
 
 const PAYLOAD = {
   slug: "welcome",
@@ -164,6 +164,8 @@ describe("응답 스키마", () => {
       grant_type: "auto",
       grant_on_signup: false,
       is_active: true,
+      is_draft: false,
+      ended_at: null,
       tenant_id: null,
     };
     expect(
@@ -203,6 +205,8 @@ describe("응답 스키마", () => {
       grant_type: "auto",
       grant_on_signup: false,
       is_active: true,
+      is_draft: false,
+      ended_at: null,
       tenant_id: null,
     };
     expect(

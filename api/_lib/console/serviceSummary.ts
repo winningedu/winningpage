@@ -2,10 +2,10 @@
 // 수행평가의 "피드백 대기"처럼 저장된 자료가 없는 항목은 싣지 않는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Tables } from "../../../src/types/database.types.js";
-import { summarizeReport } from "./diagnosisStatus.js";
-import { type ReadBuilder, readAll } from "./directory.js";
-import type { ServiceKey } from "./types.js";
+import { summarizeReport } from "#api/_lib/console/diagnosisStatus.js";
+import { type ReadBuilder, readAll } from "#api/_lib/console/directory.js";
+import type { ServiceKey } from "#api/_lib/console/types.js";
+import type { Tables } from "#core/db/database.types.js";
 
 export type ServiceSummaries = Record<ServiceKey, string | null>;
 

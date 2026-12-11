@@ -5,8 +5,8 @@ import { trackEvent } from "@/lib/analytics";
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
-import QuotaExhaustedBanner from "./QuotaExhaustedBanner";
-import QuotaExhaustedCard from "./QuotaExhaustedCard";
+import QuotaExhaustedBanner from "@/components/performance/quota/QuotaExhaustedBanner";
+import QuotaExhaustedCard from "@/components/performance/quota/QuotaExhaustedCard";
 
 describe("회차 소진 안내의 이용권 구매 링크", () => {
   it("배너는 /pricing 으로 보낸다", () => {

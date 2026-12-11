@@ -15,7 +15,7 @@ import {
   useSusiDepartments,
   useSusiUniversities,
   useTrendingDepartments,
-} from "./useSusiIndexes";
+} from "@/pages/admissionResults/useSusiIndexes";
 
 function Wrapper({ children }: { children: ReactNode }) {
   const [client] = useState(

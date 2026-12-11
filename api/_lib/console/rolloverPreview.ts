@@ -17,6 +17,11 @@
 // 학년은 그대로 두거나(학기 중) 한 학년 올린다(넘기기).
 
 import {
+  consoleMaskName,
+  consoleNamesMasked,
+} from "#api/_lib/console/maskName.js";
+import { normalizeClassName } from "#core/console/className.js";
+import {
   type ApplyRow,
   cleanName,
   type FormatReason,
@@ -27,9 +32,7 @@ import {
   type PreviewRow,
   type PreviewSlot,
   ROLLOVER_GRADES,
-} from "../../../shared/console/school-year/rollover/preview.js";
-import { normalizeClassName } from "./className.js";
-import { consoleMaskName, consoleNamesMasked } from "./maskName.js";
+} from "#shared/console/school-year/rollover/preview.js";
 
 export interface ParsedCells {
   grade: string;

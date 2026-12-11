@@ -16,26 +16,18 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
-import { GROWTH_ERROR } from "../../../shared/growth/contract.js";
-import {
-  type surveyBootstrapResponseSchema,
-  surveyPostBody,
-  type surveySaveResponseSchema,
-} from "../../../shared/growth/survey.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
-import { fetchStudentRow } from "../../_lib/goal/repo.js";
+import { fetchStudentRow } from "#api/_lib/goal/repo.js";
 import {
   GROWTH_SETTING_KEYS,
   GrowthSettingError,
   parseSufficiencyThresholds,
   readGrowthSetting,
-} from "../../_lib/growth/intake/appSettings.js";
-import { readEntitlement } from "../../_lib/growth/intake/entitlement.js";
+} from "#api/_lib/growth/intake/appSettings.js";
+import { readEntitlement } from "#api/_lib/growth/intake/entitlement.js";
 import {
   countAnswered,
   validateSurveyPatch,
-} from "../../_lib/growth/intake/survey.js";
+} from "#api/_lib/growth/intake/survey.js";
 import {
   assertReportWritable,
   buildSurveyBootstrap,
@@ -44,15 +36,23 @@ import {
   type SurveyActivityRow,
   type SurveyReportRow,
   stripNullKeys,
-} from "../../_lib/growth/intake/surveyBootstrap.js";
-import { loadMemberTimeZone } from "../../_lib/growth/memberZone.js";
-import type { SurveyAnswers } from "../../_lib/growth/types.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { ProblemError, problemResponse } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
-import type { UserEnv } from "../../_lib/types.js";
+} from "#api/_lib/growth/intake/surveyBootstrap.js";
+import { loadMemberTimeZone } from "#api/_lib/growth/memberZone.js";
+import type { SurveyAnswers } from "#api/_lib/growth/types.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { ProblemError, problemResponse } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
+import type { UserEnv } from "#api/_lib/types.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import { GROWTH_ERROR } from "#shared/growth/contract.js";
+import {
+  type surveyBootstrapResponseSchema,
+  surveyPostBody,
+  type surveySaveResponseSchema,
+} from "#shared/growth/survey.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 type Db = UserEnv["Variables"]["supabaseAdmin"];
 

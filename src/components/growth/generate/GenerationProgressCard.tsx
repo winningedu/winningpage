@@ -1,8 +1,15 @@
 import { Check, Loader2 } from "lucide-react";
-import { CARD, CARD_TITLE } from "../start/cardStyles";
-import type { GenerationState } from "../types";
-import { completedCount, type StepBadge, stepBadge } from "./generateView";
-import { STEP_COUNT, STEP_LABELS } from "./stepLabels";
+import {
+  completedCount,
+  type StepBadge,
+  stepBadge,
+} from "@/components/growth/generate/generateView";
+import {
+  STEP_COUNT,
+  STEP_LABELS,
+} from "@/components/growth/generate/stepLabels";
+import { CARD, CARD_TITLE } from "@/components/growth/start/cardStyles";
+import type { GenerationState } from "@/components/growth/types";
 
 const BADGE_STYLE: Record<StepBadge, string> = {
   완료: "bg-surface-04 text-ink-sub",

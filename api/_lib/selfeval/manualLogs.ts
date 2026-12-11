@@ -1,5 +1,5 @@
-import type { ManualLogsInput } from "../../../shared/selfeval/manual-logs.js";
-import { SCHOOL_NAME_PATTERN } from "./dictionaries.js";
+import { SCHOOL_NAME_PATTERN } from "#api/_lib/selfeval/dictionaries.js";
+import type { ManualLogsInput } from "#shared/selfeval/manual-logs.js";
 
 export interface ExtractedMemo {
   writtenAt: string | null;

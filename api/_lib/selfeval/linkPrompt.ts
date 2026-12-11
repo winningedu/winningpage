@@ -8,20 +8,20 @@ import {
   LINK_TYPE_LABELS,
   LINK_TYPES,
   MAX_PAIR_RECORDS,
-} from "./constants.js";
+} from "#api/_lib/selfeval/constants.js";
 import {
   acceptLink,
   type LinkAreaContext,
   type LinkJudgment,
   submittedAtOf,
-} from "./link.js";
+} from "#api/_lib/selfeval/link.js";
 import type {
   ActivityRecordLike,
   Area,
   PromptBundle,
   RecordLink,
   ValidationIssue,
-} from "./types.js";
+} from "#api/_lib/selfeval/types.js";
 
 export interface LinkPromptInput {
   core: ActivityRecordLike;

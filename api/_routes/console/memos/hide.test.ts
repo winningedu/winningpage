@@ -1,25 +1,25 @@
 // POST /api/console/memos/hide 계약 검증(W9d 메모 삭제). 작성자만 화면에서 숨기고 작성자와 시각은 남는다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { memoHideResponseSchema } from "../../../../shared/console/memos/hide.js";
-import { callRoute } from "../../../_lib/adminRoute.testkit.js";
-import type { KitState } from "../../../_lib/console/consoleTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import type { KitState } from "#api/_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,
   createKitState,
   matchRows,
   schoolAdminActor,
-} from "../../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { memoHideResponseSchema } from "#shared/console/memos/hide.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { app } from "../../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/console/memos/hide" };
 const post = (body: unknown) => callRoute(route, { method: "POST", body });

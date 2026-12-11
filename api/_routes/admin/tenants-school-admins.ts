@@ -8,22 +8,22 @@
 //   teachers 는 authenticated 에 막혀 있어 service_role 로 읽는다. 권한: 메뉴 tenants view 이상.
 
 import {
+  registerResponseBody,
+  registerTeacherWithAccount,
+  teacherDbProblem,
+} from "#api/_lib/console/teacherAccounts.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import type { Tables } from "#core/db/database.types.js";
+import {
   type IssuedSchoolAdmin,
   issueSchoolAdminBody,
   SCHOOL_ADMIN_LIMIT,
   type SchoolAdminList,
   schoolAdminsQuery,
-} from "../../../shared/tenants/school-admins.js";
-import type { Tables } from "../../../src/types/database.types.js";
-import {
-  registerResponseBody,
-  registerTeacherWithAccount,
-  teacherDbProblem,
-} from "../../_lib/console/teacherAccounts.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#shared/tenants/school-admins.js";
 
 type TeacherRow = Pick<
   Tables<"teachers">,

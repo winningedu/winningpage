@@ -3,7 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { guidelineResourceQuery } from "../../shared/admission-public/guidelines.js";
+import { guidelineResourceQuery } from "#shared/admission-public/guidelines.js";
 
 const state = vi.hoisted(() => ({
   resourceCalls: [] as { id?: string; columns?: string }[],
@@ -67,7 +67,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => {
 });
 
 import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
-import AdmissionGuidelines from "./AdmissionGuidelines";
+import AdmissionGuidelines from "@/pages/AdmissionGuidelines";
 
 beforeEach(() => {
   state.resourceCalls = [];

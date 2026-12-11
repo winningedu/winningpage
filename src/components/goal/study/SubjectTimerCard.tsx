@@ -36,6 +36,12 @@ function pad(n: number) {
   return String(n).padStart(2, "0");
 }
 
+// 목표 시간 표기. 소수 첫째 자리까지만 보이고 끝의 `.0`은 뗀다(1.0833은 1.1, 2는 2).
+// 표시만 바꾼다. 저장값과 서버 값은 그대로다.
+function formatHours(hours: number) {
+  return String(Math.round(hours * 10) / 10);
+}
+
 // HH:MM:SS 표기 — part-09 §120~123 (`00:50:12` 등). 초 단위 경과값을 그대로 조판한다.
 export function formatClock(totalSeconds: number) {
   const safeSeconds = Math.max(0, Math.floor(totalSeconds));
@@ -56,7 +62,7 @@ export default function SubjectTimerCard({
   onTargetChange,
 }: SubjectTimerCardProps) {
   const [editing, setEditing] = useState(false);
-  const [draftHours, setDraftHours] = useState(String(targetHours ?? 0));
+  const [draftHours, setDraftHours] = useState(formatHours(targetHours ?? 0));
 
   const targetSeconds = targetHours * 3600;
   // 도트·진행바 채움은 배경(칩)용 파스텔이 아니라 진한 2단계 톤을 쓴다(코드 검수 §2) —
@@ -64,7 +70,7 @@ export default function SubjectTimerCard({
   const dotClass = getSubjectStrongClass(colorKey);
 
   const openEditor = () => {
-    setDraftHours(String(targetHours ?? 0));
+    setDraftHours(formatHours(targetHours ?? 0));
     setEditing(true);
   };
 
@@ -123,7 +129,7 @@ export default function SubjectTimerCard({
             onClick={openEditor}
             className="flex shrink-0 items-center gap-1 text-app-label text-ink-sub hover:text-ink-strong"
           >
-            목표 {targetHours}h
+            목표 {formatHours(targetHours)}h
             {isDefaultTarget && <span className="text-ink-sub">(기본값)</span>}
             <Pencil size={12} aria-hidden="true" />
           </button>

@@ -7,6 +7,8 @@ export type RevenueQueryInput = z.input<typeof revenueQuery>;
 
 export type RevenueRow = z.output<typeof revenueRowSchema>;
 
+export type RevenueItemContact = z.output<typeof revenueItemContactSchema>;
+
 export type RevenueResponse = z.output<typeof revenueResponseSchema>;
 
 /** GET 쿼리. from 포함, to 미포함인 ISO Z 시각이고 from 이 to 보다 앞이어야 한다. */
@@ -17,6 +19,17 @@ export const revenueQuery = z
     path: ["from"],
   });
 
+/** 줄 하나 경로의 :id. order_item_id 다. */
+export const revenueItemParams = z.object({
+  id: z.coerce.number().int().positive(),
+});
+
+// REV-01#16.3 "매출 상세"가 따로 받는 값. 가리지 않은 번호는 여기로만 나간다.
+export const revenueItemContactSchema = z.object({
+  order_item_id: z.number(),
+  payer_phone: z.string().nullable(),
+});
+
 // admin_revenue_items 뷰 한 줄. order_item_id 는 bigint 라 JSON 숫자로 온다.
 export const revenueRowSchema = z.object({
   order_item_id: z.number(),
@@ -24,6 +37,8 @@ export const revenueRowSchema = z.object({
   paid_at: z.string().nullable(),
   payer_name: z.string().nullable(),
   payer_email: z.string().nullable(),
+  // REV-01#13 "연락처". 서버가 가운데를 가린 값이다. 전체 번호는 상세 GET 만 준다.
+  payer_phone_masked: z.string().nullable(),
   student_name: z.string().nullable(),
   service_key: z.string().nullable(),
   item_name: z.string().nullable(),

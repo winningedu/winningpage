@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import TomorrowPlanCard from "./TomorrowPlanCard";
+import TomorrowPlanCard from "@/components/goal/dashboard/TomorrowPlanCard";
 
 // QA 행306 — narrative(GET /api/goal/advice의 "[내일 계획 제시]"/"[다음 계획 제시]" 본문)를
 // 기존 규칙 기반 과목·시간 배분 위에 문장으로 덧붙인다.

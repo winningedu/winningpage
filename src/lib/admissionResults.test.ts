@@ -31,7 +31,7 @@ import {
   pickGrade,
   pickInitialCategoryKey,
   UNDISCLOSED_CELL,
-} from "./admissionResults.ts";
+} from "@/lib/admissionResults.ts";
 
 // 픽스처 1행. 등급 4컷은 기본 전부 null이라 케이스마다 필요한 것만 덮어쓴다.
 function row(overrides: Record<string, unknown> = {}): AdmissionResultRow {

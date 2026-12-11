@@ -1,5 +1,5 @@
-import { createServiceTicketResponse } from "../../shared/account/create-service-ticket.js";
-import { ApiError, api, hasSession } from "./http/client";
+import { createServiceTicketResponse } from "#shared/account/create-service-ticket.js";
+import { ApiError, api, hasSession } from "@/lib/http/client";
 
 // 로컬 QA 전용 결제 게이트 우회 플래그.
 // 사용법: .env.local에 VITE_DISABLE_PAID_GATE=true 를 추가하고 개발 서버를 재시작한다.

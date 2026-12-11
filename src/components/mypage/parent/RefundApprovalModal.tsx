@@ -1,6 +1,11 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import type { z } from "zod";
+import {
+  orderItemsResponse,
+  type respondRefundBody,
+  respondRefundResponse,
+} from "#shared/mypage/refund.js";
 import { useBundleCompositionMap } from "@/components/mypage/bundleComposition";
 import MyPageModalShell from "@/components/mypage/MyPageModalShell";
 import ModalFooter from "@/components/mypage/modal/ModalFooter";
@@ -11,11 +16,6 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { formatKRW } from "@/data/pricingCatalog";
 import type { VirtualAccountInfo } from "@/hooks/usePaymentConfirmation";
 import { ApiError, api } from "@/lib/http/client";
-import {
-  orderItemsResponse,
-  type respondRefundBody,
-  respondRefundResponse,
-} from "../../../../shared/mypage/refund.js";
 
 // 학부모 환불 확인 모달 — 자녀가 보낸 환불 요청을 승인/반려한다.
 //
@@ -138,7 +138,10 @@ export default function RefundApprovalModal({
   const orderItemProductIds: Record<number, string | null> = {};
   for (const row of orderItems.data?.items ?? [])
     orderItemProductIds[row.id] = row.product_id ?? null;
-  const bundleMap = useBundleCompositionMap(Object.values(orderItemProductIds));
+  const bundleMap = useBundleCompositionMap(
+    Object.values(orderItemProductIds),
+    orderId,
+  );
 
   const isVirtualAccountOrder = Boolean(virtualAccount);
   // 학생이 결제한 가상계좌 주문만 학생 명의 계좌가 없다는 선택이 있다(토스는 예금주가 결제한 구매자명과 같아야 환불한다).

@@ -2,16 +2,16 @@
 // 표는 CONTRACT.md 4절 "Web landing behavior by result" 다.
 
 import type { z } from "zod";
-import { site } from "@/config/site";
-import { computeIsUnder14 } from "@/context/SignupContext";
-import { safeRedirect } from "@/lib/safeRedirect";
 import {
   KAKAO_INTENT,
   KAKAO_RESULT,
   type kakaoIntentSchema,
   type kakaoResultSchema,
-} from "../../../shared/auth/kakao.js";
-import { KAKAO_COPY, kakaoLinkedToOther } from "./copy";
+} from "#shared/auth/kakao.js";
+import { site } from "@/config/site";
+import { computeIsUnder14 } from "@/context/SignupContext";
+import { KAKAO_COPY, kakaoLinkedToOther } from "@/lib/kakao/copy";
+import { safeRedirect } from "@/lib/safeRedirect";
 
 type KakaoIntent = z.output<typeof kakaoIntentSchema>;
 type KakaoResult = z.output<typeof kakaoResultSchema>;

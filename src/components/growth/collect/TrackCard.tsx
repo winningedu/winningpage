@@ -1,6 +1,9 @@
+import {
+  CollectSection,
+  NoticeBox,
+} from "@/components/growth/collect/CollectSection";
+import { TRACKS } from "@/components/growth/collect/collectLogic";
 import type { Track } from "@/lib/growth/api";
-import { CollectSection, NoticeBox } from "./CollectSection";
-import { TRACKS } from "./collectLogic";
 
 /** 현재 학년 카드(No.37, 50). 안내 문구는 서버 분석 범위 설명을 그대로 받는다. */
 export function TrackCard({

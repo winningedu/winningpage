@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { describe, expect, it, vi } from "vitest";
-import termsRoutes from "./termsRoutes";
+import termsRoutes from "@/routes/termsRoutes";
 
 vi.mock("@/pages/terms/TermsDocPage", () => ({
   default: ({ code }: { code: string }) => <p>약관 {code}</p>,

@@ -1,13 +1,12 @@
 import { describe, expect, test } from "vitest";
-import type { EntryResponse } from "@/lib/selfeval/types";
-import type { BasicsForm } from "../../../lib/selfeval/types";
 import {
   buildCreateInput,
   buildProfilePayload,
   classifySubmitError,
   initialForm,
   validateBasics,
-} from "./basicsLogic";
+} from "@/components/selfeval/basics/basicsLogic";
+import type { BasicsForm, EntryResponse } from "@/lib/selfeval/types";
 
 type Entry = EntryResponse["entry"];
 

@@ -4,6 +4,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { studentDetailResponseSchema } from "#shared/console/students/detail.js";
+import { flagResponseSchema } from "#shared/console/students/flag.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
@@ -18,18 +20,16 @@ import {
 } from "@/components/ui/table";
 import { api } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
-import { studentDetailResponseSchema } from "../../../../shared/console/students/detail.js";
-import { flagResponseSchema } from "../../../../shared/console/students/flag.js";
-import { daysAgoText } from "../date";
-import { CONSOLE_BASE } from "../menu";
-import Notice from "../Notice";
-import { slotLabel } from "../slotLabel";
-import { useGradeLabel } from "../useConsoleMe";
-import { CONSOLE_LIST_KEY } from "../usePagedList";
-import ExtraClassesSection from "./ExtraClassesSection";
-import { SERVICES } from "./services";
-import { NO_NUMBER_LABEL } from "./studentLabel";
-import type { ServiceKey } from "./types";
+import { daysAgoText } from "@/pages/console/date";
+import { CONSOLE_BASE } from "@/pages/console/menu";
+import Notice from "@/pages/console/Notice";
+import { slotLabel } from "@/pages/console/slotLabel";
+import ExtraClassesSection from "@/pages/console/students/ExtraClassesSection";
+import { SERVICES } from "@/pages/console/students/services";
+import { NO_NUMBER_LABEL } from "@/pages/console/students/studentLabel";
+import type { ServiceKey } from "@/pages/console/students/types";
+import { useGradeLabel } from "@/pages/console/useConsoleMe";
+import { CONSOLE_LIST_KEY } from "@/pages/console/usePagedList";
 
 interface StudentDetailDialogProps {
   studentId: string;

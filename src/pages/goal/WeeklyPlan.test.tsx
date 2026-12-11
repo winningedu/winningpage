@@ -2,10 +2,10 @@ import "@testing-library/jest-dom/vitest";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { getWeekDates } from "#core/goal/planUtils.js";
 import { fetchGoalPlanTasks } from "@/lib/goalApi";
-import { getWeekDates } from "@/lib/goalPlanUtils";
 import { queryClient } from "@/lib/queryClient";
-import WeeklyPlan from "./WeeklyPlan";
+import WeeklyPlan from "@/pages/goal/WeeklyPlan";
 
 const createGoalPlanTask = vi.hoisted(() => vi.fn());
 

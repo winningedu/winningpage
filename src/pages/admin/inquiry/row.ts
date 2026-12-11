@@ -1,5 +1,5 @@
 // 서버 계약(GET /api/admin/inquiry-sessions)의 행 모양과 표시 변환.
-import type { InquirySession } from "../../../../shared/inquiry-session/contract.js";
+import type { InquirySession } from "#shared/inquiry-session/contract.js";
 
 export type InquirySessionItem = InquirySession;
 export type InquiryTerminal = NonNullable<InquirySession["terminal"]>;

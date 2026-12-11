@@ -1,11 +1,15 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Button } from "@/components/ui/button";
+import {
+  type AdminProduct,
+  useProductList,
+  useUpdateProduct,
+} from "@/pages/admin/products/api";
+import { PRODUCTS_PATH } from "@/pages/admin/products/paths";
 import { reportAdminError } from "@/pages/admin/shared/adminErrors";
 import { toastSuccess } from "@/pages/admin/shared/adminToast";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
-import { type AdminProduct, useProductList, useUpdateProduct } from "./api";
-import { PRODUCTS_PATH } from "./paths";
 
 const RECOMMEND_OPTIONS = [
   { label: "ON", value: true },

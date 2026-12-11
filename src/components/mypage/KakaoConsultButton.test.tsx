@@ -1,8 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import KakaoConsultButton from "@/components/mypage/KakaoConsultButton";
 import { trackEvent } from "@/lib/analytics";
-import KakaoConsultButton from "./KakaoConsultButton";
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 

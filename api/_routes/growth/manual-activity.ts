@@ -15,7 +15,12 @@
 // 이용권은 보지 않는다. 브라우저 쓰기 때도 RLS 에 이용권 조건이 없었다.
 
 import type { z } from "zod";
-import { normalizeActivityGroup } from "../../../shared/activity/group.js";
+import { assertNotQaAdminWrite } from "#api/_lib/adminAuth.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { normalizeActivityGroup } from "#shared/activity/group.js";
 import {
   MANUAL_ACTIVITY_ERROR,
   MANUAL_ACTIVITY_LIMIT_MESSAGE,
@@ -23,12 +28,7 @@ import {
   manualActivityDeleteBody,
   type manualActivityDeleteResponse,
   type manualActivityResponse,
-} from "../../../shared/growth/manual-activity.js";
-import { assertNotQaAdminWrite } from "../../_lib/adminAuth.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#shared/growth/manual-activity.js";
 
 /** DB 트리거(fn_activity_records_manual_cap)가 직접 입력 행이 한도에 닿으면 던지는 오류 코드. */
 const MANUAL_LIMIT_ERRCODE = "WC110";

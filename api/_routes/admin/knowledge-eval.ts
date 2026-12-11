@@ -15,6 +15,27 @@
 // GET, POST /queries, PATCH /queries/:id: 기준 문제집 목록, 추가, 수정과 비활성 토글. 삭제는 없다(비활성으로 갈음).
 //   옛 RLS 는 is_admin 전체라 화면이 쓰던 insert 와 update 만 연다.
 
+import { scheduleAfterResponse } from "#api/_lib/afterResponse.js";
+import { performanceTraceContext } from "#api/_lib/ai/telemetry/performanceContext.js";
+import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import {
+  methodNotAllowed,
+  notFound,
+  ProblemError,
+} from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import {
+  EVAL_RUNS_LIMIT,
+  expandSweepGrid,
+  mergeEvalParams,
+  productionEvalParams,
+} from "#api/_lib/knowledge/eval/metrics.js";
+import {
+  runGoldenEval,
+  runGoldenSweep,
+} from "#api/_lib/knowledge/eval/runner.js";
 import {
   type GoldenList,
   type GoldenQuery,
@@ -27,29 +48,8 @@ import {
   type RunsResponse,
   runsQuery,
   type SweepResponse,
-} from "../../../shared/knowledge-eval/contract.js";
-import { evalRequestBody } from "../../../shared/knowledge-eval/request.js";
-import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
-import { performanceTraceContext } from "../../_lib/ai/telemetry/performanceContext.js";
-import { createAiTrace } from "../../_lib/ai/telemetry/trace.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import {
-  methodNotAllowed,
-  notFound,
-  ProblemError,
-} from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import {
-  EVAL_RUNS_LIMIT,
-  expandSweepGrid,
-  mergeEvalParams,
-  productionEvalParams,
-} from "../../_lib/knowledge/eval/metrics.js";
-import {
-  runGoldenEval,
-  runGoldenSweep,
-} from "../../_lib/knowledge/eval/runner.js";
+} from "#shared/knowledge-eval/contract.js";
+import { evalRequestBody } from "#shared/knowledge-eval/request.js";
 
 /** 조합 비교 시간 예산. maxDuration 60초 안에서 저장과 응답 시간을 남긴다. */
 const SWEEP_BUDGET_MS = 50_000;

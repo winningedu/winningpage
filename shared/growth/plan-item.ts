@@ -1,12 +1,12 @@
 // PATCH /api/growth/plan/item 계약. program-done 은 서버 간 함수만 쓰므로 요청 스키마에 없다.
 
 import { z } from "zod";
-import { uuidText } from "./contract.js";
+import { uuidText } from "#shared/growth/contract.js";
 import {
   nextDeadlineSchema,
   planItemViewSchema,
   planProgressSchema,
-} from "./plan.js";
+} from "#shared/growth/plan.js";
 
 /** 실제 달력에 있는 YYYY-MM-DD. */
 const realDate = z.string().refine((value) => {

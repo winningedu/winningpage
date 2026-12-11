@@ -13,8 +13,11 @@
 import * as XLSX from "xlsx";
 
 // 서버 정확 일치와 같은 정규화 규칙을 쓰려고 잎 모듈을 그대로 가져온다.
-import { contentHash } from "../../../../../api/_lib/knowledge/dedupe.js";
-import type { KnowledgeParseResult, ParsedKnowledgeRow } from "./types.js";
+import { contentHash } from "#core/knowledge/dedupe.js";
+import type {
+  KnowledgeParseResult,
+  ParsedKnowledgeRow,
+} from "@/pages/admin/knowledge/bulk/types.js";
 
 export interface KnowledgeBulkField {
   key: string;

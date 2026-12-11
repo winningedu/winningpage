@@ -3,19 +3,19 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { api } from "@/lib/http/client";
 import {
   type NameRequest,
   nameResponseSchema,
-} from "../../../../shared/console/teachers/name.js";
-import Notice from "../Notice";
-import TextField from "../TextField";
-import { failureMessage } from "./roster";
+} from "#shared/console/teachers/name.js";
+import { api } from "@/lib/http/client";
+import Notice from "@/pages/console/Notice";
+import TextField from "@/pages/console/TextField";
+import { failureMessage } from "@/pages/console/teachers/roster";
 import TeacherDialog, {
   CancelButton,
   ConfirmButton,
   DialogFooter,
-} from "./TeacherDialog";
+} from "@/pages/console/teachers/TeacherDialog";
 
 interface EditNameDialogProps {
   teacher: { id: string; name: string };

@@ -1,21 +1,21 @@
 import { describe, expect, test, vi } from "vitest";
-import { bootstrapResponse } from "../../../shared/performance/bootstrap.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   createFakeDb,
   createFakeSupabase,
-} from "../../_lib/fakeSupabase.testkit.js";
-import { rowsDb, SESSION_ID } from "../../_lib/performance/route.testkit.js";
+} from "#api/_lib/fakeSupabase.testkit.js";
+import { rowsDb, SESSION_ID } from "#api/_lib/performance/route.testkit.js";
+import { bootstrapResponse } from "#shared/performance/bootstrap.js";
 
 const state = vi.hoisted(() => ({ db: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => state.db,
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/performance/bootstrap" };
 

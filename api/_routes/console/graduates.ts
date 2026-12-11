@@ -7,26 +7,26 @@
 
 import type { z } from "zod";
 import {
-  graduatesQuerySchema,
-  type graduatesResponseSchema,
-} from "../../../shared/console/graduates.js";
-import type { Tables } from "../../../src/types/database.types.js";
-import {
   loadClassIndex,
   loadProfileNames,
   readAll,
-} from "../../_lib/console/directory.js";
-import { displayNamesFor } from "../../_lib/console/maskName.js";
+} from "#api/_lib/console/directory.js";
+import { displayNamesFor } from "#api/_lib/console/maskName.js";
 import {
   PAGE_SIZE_DEFAULT,
   PAGE_SIZE_MAX,
   paginate,
-} from "../../_lib/console/paging.js";
-import { queryValue } from "../../_lib/console/query.js";
-import { consoleAuth } from "../../_lib/hono/console.js";
-import { consoleFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#api/_lib/console/paging.js";
+import { queryValue } from "#api/_lib/console/query.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import type { Tables } from "#core/db/database.types.js";
+import {
+  graduatesQuerySchema,
+  type graduatesResponseSchema,
+} from "#shared/console/graduates.js";
 
 const guard = consoleAuth({
   consoleRole: "schoolAdmin",

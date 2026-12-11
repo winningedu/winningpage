@@ -15,7 +15,7 @@ import {
   getMentorFieldDescribedBy,
   MENTOR_CONTROL_CLASS,
   MentorFieldShell,
-} from "./MentorTextField";
+} from "@/components/mentorApply/MentorTextField";
 
 interface TextareaFieldProps {
   id?: string;

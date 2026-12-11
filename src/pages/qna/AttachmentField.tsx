@@ -1,16 +1,16 @@
 import { Paperclip, X } from "lucide-react";
 import { type ChangeEvent, useState } from "react";
-import { QNA_ERROR } from "../../../shared/qna/posts.js";
+import { QNA_ERROR } from "#shared/qna/posts.js";
 import {
   checkUploadFile,
   QNA_POST_FILE_COUNT,
   QNA_POST_TOTAL_BYTES,
   type QnaMime,
-} from "../../../shared/qna/uploads.js";
-import { useDiscardUpload, useUploadAttachment } from "./api";
-import { qnaCodeMessage, qnaErrorMessage } from "./errors";
-import { mimeOf } from "./formValues";
-import type { FormAttachment } from "./types";
+} from "#shared/qna/uploads.js";
+import { useDiscardUpload, useUploadAttachment } from "@/pages/qna/api";
+import { qnaCodeMessage, qnaErrorMessage } from "@/pages/qna/errors";
+import { mimeOf } from "@/pages/qna/formValues";
+import type { FormAttachment } from "@/pages/qna/types";
 
 // 첨부 칸(결정 13: jpg, png, pdf, 5개, 합계 30MB). 고르면 바로 올리고, 이번 화면에서 올린 첨부(pending)를 빼면 버린다.
 // 글당 한도는 등록과 수정 정의자 함수가 연결 뒤 다시 센다(WC113). 여기서는 미리 막아 헛걸음을 줄인다.

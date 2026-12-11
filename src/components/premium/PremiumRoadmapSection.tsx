@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
-import PremiumRoadmapDiagram from "./PremiumRoadmapDiagram";
+import PremiumRoadmapDiagram from "@/components/premium/PremiumRoadmapDiagram";
 import {
   PREMIUM_BEIGE_BG_CLASS,
   PREMIUM_CONTAINER_CLASS,
   PREMIUM_GOLD_TEXT_CLASS,
   PREMIUM_SECTION_PADDING_CLASS,
-} from "./premiumTokens";
+} from "@/components/premium/premiumTokens";
 
 // "장기 로드맵으로 내신부터 활동까지 관리합니다" 섹션(특목고입학 시안 전용, 베이지 bg).
 // 좌: 헤딩+sub+01~04 좌측정렬 리스트. 우: PremiumRoadmapDiagram(원형 다이어그램).

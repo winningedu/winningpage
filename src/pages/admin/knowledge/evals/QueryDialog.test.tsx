@@ -5,12 +5,16 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock(
   "@/lib/http/client",
-  async () => (await import("./fakeApi")).clientMock,
+  async () =>
+    (await import("@/pages/admin/knowledge/evals/fakeApi")).clientMock,
 );
 
-import { callsTo, on, resetApi } from "./fakeApi";
-import QueryDialog from "./QueryDialog";
-import { goldenRow, renderInRouter } from "./testKit";
+import { callsTo, on, resetApi } from "@/pages/admin/knowledge/evals/fakeApi";
+import QueryDialog from "@/pages/admin/knowledge/evals/QueryDialog";
+import {
+  goldenRow,
+  renderInRouter,
+} from "@/pages/admin/knowledge/evals/testKit";
 
 const target = {
   ...goldenRow,

@@ -5,15 +5,15 @@
 // 권한: 학교 관리자 또는 본사 대행.
 
 import type { z } from "zod";
+import { previewTeacherImport } from "#api/_lib/console/teacherImport.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   importPreviewRequestSchema,
   type importPreviewResponseSchema,
-} from "../../../../shared/console/teachers/import-preview.js";
-import { previewTeacherImport } from "../../../_lib/console/teacherImport.js";
-import { consoleAuth } from "../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
+} from "#shared/console/teachers/import-preview.js";
 
 const guard = consoleAuth({
   // 데이터를 바꾸지 않는 POST 라 읽기 전용 대행에서도 연다(결정 116).

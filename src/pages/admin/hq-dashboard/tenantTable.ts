@@ -1,8 +1,12 @@
 // 기관 현황 표의 검색, 필터, 정렬, 쪽 나누기(계획 4번 A8)와 엑셀 행(A9). 상태는 모두 URL 검색 파라미터에 둔다.
 // 대시보드의 다른 표와 겹치지 않게 키에 tenant 를 붙인다.
 
-import { formatDate } from "@/lib/time/format";
-import type { ContractStatus, HqTenantRow, HqUsageRow } from "./api";
+import { formatDate } from "#core/time/format.js";
+import type {
+  ContractStatus,
+  HqTenantRow,
+  HqUsageRow,
+} from "@/pages/admin/hq-dashboard/api";
 
 interface TenantTableView {
   filtered: HqTenantRow[];

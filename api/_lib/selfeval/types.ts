@@ -7,9 +7,22 @@
 // 4 생성 성공 / 5 검증 완료 / 6 최종 저장. 모델 호출 단계는 analyze, write, verify 셋이다.
 
 import type { z } from "zod";
-import type { HIGH_GRADES } from "../../../shared/selfeval/contract.js";
-import type { promotedRecord } from "../../../shared/selfeval/finalize.js";
-import type { pickListResponseSchema } from "../../../shared/selfeval/pick.js";
+import type { callStructured } from "#api/_lib/ai/gemini.js";
+import type {
+  ANALYSIS_FIELDS,
+  LINK_TYPES,
+} from "#api/_lib/selfeval/constants.js";
+import type { StepFailureKind } from "#api/_lib/selfeval/runModelStep.js";
+import type { TenantDenyReason } from "#api/_lib/tenantUsage.js";
+import type { Tables } from "#core/db/database.types.js";
+import type {
+  ReportPayload,
+  ReportTagMap,
+  ReportViewStatus,
+} from "#core/selfeval/reportTypes.js";
+import type { HIGH_GRADES } from "#shared/selfeval/contract.js";
+import type { promotedRecord } from "#shared/selfeval/finalize.js";
+import type { pickListResponseSchema } from "#shared/selfeval/pick.js";
 import type {
   charCountSchema,
   evidenceSchema,
@@ -18,7 +31,7 @@ import type {
   paragraphSchema,
   sentenceSchema,
   verificationSectionsSchema,
-} from "../../../shared/selfeval/sections.js";
+} from "#shared/selfeval/sections.js";
 import type {
   activityRecordSchema,
   analysisSchema,
@@ -27,17 +40,7 @@ import type {
   growthSnapshotSchema,
   replyPendingSchema,
   stepTerminalSchema,
-} from "../../../shared/selfeval/session.js";
-import type {
-  ReportPayload,
-  ReportTagMap,
-  ReportViewStatus,
-} from "../../../src/lib/selfeval/reportTypes.js";
-import type { Tables } from "../../../src/types/database.types.js";
-import type { callStructured } from "../ai/gemini.js";
-import type { TenantDenyReason } from "../tenantUsage.js";
-import type { ANALYSIS_FIELDS, LINK_TYPES } from "./constants.js";
-import type { StepFailureKind } from "./runModelStep.js";
+} from "#shared/selfeval/session.js";
 
 // ---------------------------------------------------------------------------
 // 모델이 제안한 근거를 서버가 거른다(명세 No.145, 48, 199, 80, 200, 5, 161)
@@ -443,4 +446,4 @@ export {
   CLAIM_STALE_SECONDS,
   SESSION_EXPIRY_DAYS,
   STEP_BUDGET_MS,
-} from "../../../shared/selfeval/contract.js";
+} from "#shared/selfeval/contract.js";

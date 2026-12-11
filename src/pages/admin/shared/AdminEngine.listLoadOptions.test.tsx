@@ -3,7 +3,7 @@
 
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { AdminTable } from "./AdminEngine";
+import { AdminTable } from "@/pages/admin/shared/AdminEngine";
 
 type Row = { id: string; title: string; tenant_id: string | null };
 

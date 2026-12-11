@@ -1,16 +1,19 @@
-import type {
-  ActivityRole,
-  CandidateRow,
-  LinkStatus,
-} from "@/lib/selfeval/types";
 import {
   formatDotDate,
   linkChipText,
   reasonLinesOf,
   sourceLabel,
   summarizeResult,
-} from "./activitiesLogic";
-import { needsConfirmState, UNLINKED_WARNING } from "./linkMapLogic";
+} from "@/components/selfeval/activities/activitiesLogic";
+import {
+  needsConfirmState,
+  UNLINKED_WARNING,
+} from "@/components/selfeval/activities/linkMapLogic";
+import type {
+  ActivityRole,
+  CandidateRow,
+  LinkStatus,
+} from "@/lib/selfeval/types";
 
 interface Props {
   row: CandidateRow;

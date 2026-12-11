@@ -1,11 +1,11 @@
 // 업로드 규칙 조회. 범용 섹션은 레지스트리의 uploads 를 쓰고, 레지스트리에 없는 전용 화면은 자기 규칙을 여기에 둔다.
 
+import { getSection } from "#api/_lib/admin-sections/registry.js";
 import {
   PREMIUM_BOOK_SECTION,
   PREMIUM_BOOK_UPLOADS,
-} from "../premium-book/uploads.js";
-import type { UploadField } from "../types.js";
-import { getSection } from "./registry.js";
+} from "#api/_lib/premium-book/uploads.js";
+import type { UploadField } from "#api/_lib/types.js";
 
 type UploadRules = Readonly<Record<string, UploadField>>;
 

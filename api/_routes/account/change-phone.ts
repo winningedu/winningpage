@@ -25,20 +25,20 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { isValidMobile, normalizePhone } from "#api/_lib/phoneCode.js";
+import { getBearerToken } from "#api/_lib/serviceAccess.js";
+import { isSchoolmentorSite } from "#api/_lib/site.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
 import {
   CHANGE_PHONE_ERROR,
   changePhoneBody,
   type changePhoneResponseSchema,
-} from "../../../shared/account/change-phone.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { nodeHeaders } from "../../_lib/hono/request.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { isValidMobile, normalizePhone } from "../../_lib/phoneCode.js";
-import { getBearerToken } from "../../_lib/serviceAccess.js";
-import { isSchoolmentorSite } from "../../_lib/site.js";
+} from "#shared/account/change-phone.js";
 
 /** 010-1234-5678 형태로 되돌린다. profiles.phone 은 입력 원문 표기가 섞여 있어 두 표기를 모두 대조한다. */
 function toHyphenated(digits: string) {

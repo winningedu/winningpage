@@ -5,11 +5,12 @@ import {
   useOutletContext,
   useParams,
 } from "react-router";
+import type { IsoDate } from "#core/diagnosis-v3/types.js";
+import type { SurveyDraft } from "#shared/renewal-survey/types.js";
 import SurveyProgress from "@/components/renewal/survey/SurveyProgress";
 import SurveyQuestionList from "@/components/renewal/survey/SurveyQuestionList";
 import type { CascadeLevel } from "@/components/renewal/survey/types";
 import { SURVEY_V3_QUESTIONS } from "@/data/diagnosisSurveyV3";
-import type { IsoDate } from "@/lib/diagnosis-v3/types";
 import {
   getStepPath,
   remainingAfterScreen,
@@ -18,7 +19,6 @@ import {
   screenProblems,
   visibleQuestionIds,
 } from "@/lib/renewalSurvey";
-import type { SurveyDraft } from "../../../shared/renewal-survey/types.js";
 
 interface SurveyOutletContext {
   answers: SurveyDraft;

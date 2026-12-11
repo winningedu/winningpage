@@ -24,7 +24,7 @@ import {
   postKnowledgeBulk,
   postKnowledgeDedupe,
   postSearchPreview,
-} from "./api";
+} from "@/pages/admin/knowledge/api";
 
 // ky 의 api.post(...).json(schema) 흉내. 본문은 스키마로 검증해 돌려준다.
 function respondWith(body: unknown) {

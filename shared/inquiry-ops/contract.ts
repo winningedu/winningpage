@@ -2,7 +2,7 @@
 // 브라우저(심화탐구 세션 화면)가 응답 스키마로 검증한다. 값 규칙과 한국어 사유(INVALID_BODY)는 서버의 api/_lib/inquiry/ops 가 맡는다.
 
 import { z } from "zod";
-import { quotaSnapshotSchema } from "../program-quota/contract.js";
+import { quotaSnapshotSchema } from "#shared/program-quota/contract.js";
 
 /** 브라우저가 보내는 모양. */
 export type InquiryGrantInput = z.input<typeof inquiryGrantBody>;

@@ -1,9 +1,15 @@
 // Page 8: MBTI (22_리포트요소 r79-r84).
-import type { Page8 } from "@/lib/diagnosis-v3/types";
-import { Bullets, Note, PageEyebrow, Para, SectionTitle } from "./LaterShared";
-import CopyText from "./parts/CopyText";
-import { REPORT_LABELS as L } from "./parts/labels";
-import ReportSheet from "./parts/ReportSheet";
+import type { Page8 } from "#core/diagnosis-v3/types.js";
+import {
+  Bullets,
+  Note,
+  PageEyebrow,
+  Para,
+  SectionTitle,
+} from "@/components/renewal/report/v3/LaterShared";
+import CopyText from "@/components/renewal/report/v3/parts/CopyText";
+import { REPORT_LABELS as L } from "@/components/renewal/report/v3/parts/labels";
+import ReportSheet from "@/components/renewal/report/v3/parts/ReportSheet";
 
 export default function Page08Mbti({ page }: { page: Page8 }) {
   const { mbti } = page;

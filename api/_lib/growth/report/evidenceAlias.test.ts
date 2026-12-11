@@ -5,7 +5,7 @@ import {
   scrubAliasText,
   toActivityId,
   toAlias,
-} from "./evidenceAlias.js";
+} from "#api/_lib/growth/report/evidenceAlias.js";
 
 const U1 = "11111111-1111-4111-8111-111111111111";
 const U2 = "22222222-2222-4222-8222-222222222222";

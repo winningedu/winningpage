@@ -34,7 +34,7 @@ vi.mock("@/context/AuthProvider", () => ({
 
 import { ToastProvider } from "@/context/ToastContext";
 import { ApiError } from "@/lib/http/client";
-import QnaEdit from "./QnaEdit";
+import QnaEdit from "@/pages/qna/QnaEdit";
 
 const MY_POST = {
   id: "p7",

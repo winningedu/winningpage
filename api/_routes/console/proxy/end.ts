@@ -4,16 +4,16 @@
 // 권한: 로그인 + HQ 권한 teacherConsoleProxy view 이상(읽기 전용 대행은 view 로 열린다).
 
 import type { z } from "zod";
-import type { proxyEndResponseSchema } from "../../../../shared/console/proxy/end.js";
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
-import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import {
   hasProxyViewPermission,
   PROXY_RESOURCE_KEY,
-} from "../../../_lib/console/proxy.js";
-import { userFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
-import { user } from "../../../_lib/hono/user.js";
+} from "#api/_lib/console/proxy.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import type { proxyEndResponseSchema } from "#shared/console/proxy/end.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const guard = user({
   unhandledMessage: "대행을 종료하지 못했습니다.",

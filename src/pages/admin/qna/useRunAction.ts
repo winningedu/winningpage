@@ -1,11 +1,11 @@
+import { QNA_ADMIN_ERROR } from "#shared/qna/admin.js";
 import { ApiError } from "@/lib/http/client";
+import { type QnaAction, useQnaAction } from "@/pages/admin/qna/api";
 import {
   toastError,
   toastSuccess,
   toastWarning,
 } from "@/pages/admin/shared/adminToast";
-import { QNA_ADMIN_ERROR } from "../../../../shared/qna/admin.js";
-import { type QnaAction, useQnaAction } from "./api";
 
 /** 다른 관리자가 먼저 바꿨으면(409) 경고만, 그 밖은 서버 원문 없이 공통 문구. */
 export function reportSaveError(error: unknown) {

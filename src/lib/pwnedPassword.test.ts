@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 async function load() {
-  return import("./pwnedPassword");
+  return import("@/lib/pwnedPassword");
 }
 
 describe("checkPwnedPassword", () => {

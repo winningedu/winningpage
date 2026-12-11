@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createAiTrace } from "../../ai/telemetry/trace.js";
-import { MAX_MODEL_ATTEMPTS_PER_STEP } from "../validation.js";
-
+import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
 import {
   callModelWith,
   chargeGate,
@@ -15,9 +13,10 @@ import {
   shouldTerminate,
   stepResponse,
   toStoredOutputs,
-} from "./reportBody.js";
-import { emptyStepRecord } from "./stepState.js";
-import type { PromptBundle, StepState } from "./types.js";
+} from "#api/_lib/growth/report/reportBody.js";
+import { emptyStepRecord } from "#api/_lib/growth/report/stepState.js";
+import type { PromptBundle, StepState } from "#api/_lib/growth/report/types.js";
+import { MAX_MODEL_ATTEMPTS_PER_STEP } from "#api/_lib/growth/validation.js";
 
 const ID = "6f1c2a4e-1b2d-4c3e-8f9a-0123456789ab";
 

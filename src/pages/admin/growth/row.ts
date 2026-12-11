@@ -1,5 +1,5 @@
 // 서버 계약(GET /api/admin/growth-reports)의 행 모양과 표시 변환.
-import type { GrowthReport } from "../../../../shared/growth-report/contract.js";
+import type { GrowthReport } from "#shared/growth-report/contract.js";
 
 export type GrowthReportItem = GrowthReport;
 export type GrowthReportTerminal = NonNullable<GrowthReport["terminal"]>;

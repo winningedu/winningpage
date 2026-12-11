@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { getPercentileChips } from "#core/goal/calc/index.js";
 import GradeNumberField from "@/components/goal/onboarding/GradeNumberField";
 import {
   flowLabel,
@@ -9,7 +10,6 @@ import QuestionCard from "@/components/goal/onboarding/QuestionCard";
 import type { FlowEntry } from "@/components/goal/onboarding/types";
 import WizardActions from "@/components/goal/onboarding/WizardActions";
 import { useGoalOnboarding } from "@/context/GoalOnboardingContext";
-import { getPercentileChips } from "@/lib/goal/calc/index.js";
 import type { MockState } from "@/lib/goal/types";
 
 type PercentileSubjectKey = "kor" | "math" | "tam1" | "tam2";

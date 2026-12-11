@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { mainConfigs } from "./main";
+import { mainConfigs } from "@/pages/admin/configs/main";
 
 describe("랜딩 섹션 제목 패널 연결", () => {
   test.each([

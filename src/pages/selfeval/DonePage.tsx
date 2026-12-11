@@ -1,8 +1,9 @@
 import { useLocation, useNavigate, useParams } from "react-router";
+import { formatGradeLabel } from "#core/report/formatGradeLabel.js";
+import { browserTimeZone } from "#core/time/zone.js";
 import GoalPageHeader from "@/components/goal/GoalPageHeader";
 import { CARD, CARD_TITLE } from "@/components/growth/start/cardStyles";
 import { formatCoverDate } from "@/components/report/formatCoverDate";
-import { formatGradeLabel } from "@/components/report/formatGradeLabel";
 import PdfSaveButton from "@/components/report/PdfSaveButton";
 import ReportCoverPage from "@/components/report/ReportCoverPage";
 import { formatDotDate } from "@/components/selfeval/activities/activitiesLogic";
@@ -31,7 +32,6 @@ import type {
   SessionDetailResponse,
   VerificationSections,
 } from "@/lib/selfeval/types";
-import { browserTimeZone } from "@/lib/time/zone";
 
 // 저장 완료 화면(시안 53~55, 명세 No.63, 64, 75, 131). 경로: /app/selfeval/s/:sessionId/done
 // 보관함의 "다시 보기" 도 같은 화면을 연다. 완료 세션은 전부 여기서 읽기 전용으로 본다.

@@ -2,16 +2,16 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { api } from "@/lib/http/client";
-import { toastError } from "@/pages/admin/shared/adminToast";
 import {
   mentorApplicationListSchema,
   mentorApplicationSchema,
-} from "../../../../shared/mentor-application/contract.js";
+} from "#shared/mentor-application/contract.js";
 import {
   type ApplicationStatusInput,
   proofUrlSchema,
-} from "../../../../shared/mentor-application/detail.js";
+} from "#shared/mentor-application/detail.js";
+import { api } from "@/lib/http/client";
+import { toastError } from "@/pages/admin/shared/adminToast";
 export const keys = {
   all: ["admin", "mentor-applications"] as const,
   list: () => [...keys.all, "list"] as const,

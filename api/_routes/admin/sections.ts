@@ -5,14 +5,6 @@
 // 임시 업로드는 저장 전에 banners 로 옮기고, 옛 파일 삭제는 DELETE /api/admin/uploads 다.
 
 import {
-  type SectionExport,
-  type SectionList,
-  type SectionRow,
-  sectionExportQuery,
-  sectionListQuery,
-  sectionValuesBody,
-} from "../../../shared/sections/contract.js";
-import {
   buildListQuery,
   buildPayload,
   notAllowed,
@@ -22,16 +14,24 @@ import {
   sectionPermissionKey,
   shiftSortOrder,
   writeFailure,
-} from "../../_lib/admin-sections/query.js";
+} from "#api/_lib/admin-sections/query.js";
 import {
   SECTION_EXPORT_CHUNK,
   SECTION_PAGE_SIZE,
-} from "../../_lib/admin-sections/registry.js";
-import { promoteForSave } from "../../_lib/admin-uploads/promote.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, notFound } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#api/_lib/admin-sections/registry.js";
+import { promoteForSave } from "#api/_lib/admin-uploads/promote.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, notFound } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import {
+  type SectionExport,
+  type SectionList,
+  type SectionRow,
+  sectionExportQuery,
+  sectionListQuery,
+  sectionValuesBody,
+} from "#shared/sections/contract.js";
 
 const UNHANDLED = "섹션 데이터를 처리하지 못했습니다.";
 const SECTION_PERMISSION = { key: sectionPermissionKey };

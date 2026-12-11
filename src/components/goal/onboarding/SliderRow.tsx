@@ -18,7 +18,7 @@ interface SliderRowProps {
 }
 
 // QA 행293 — 0.1시간 단위 표시・저장은 소수 1자리로 반올림한다(원본 계산 모듈
-// round1과 동일 규칙, src/lib/goal/calc/primitives.ts round1). 이전에는 round2(2자리)
+// round1과 동일 규칙, core/goal/calc/primitives.ts round1). 이전에는 round2(2자리)
 // 를 썼는데, step이 0.1이라 어차피 대부분 1자리로만 떨어지고 숫자 직접 입력에서만
 // "3.45" 같은 2자리 값이 새어들어갈 수 있었다 — round1로 그 경로까지 막는다.
 // 안내 문구("소수 둘째 자리 반올림")는 카피 승인 대상이라 이 변경과 별개로 그대로 둔다

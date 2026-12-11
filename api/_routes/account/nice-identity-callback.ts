@@ -24,25 +24,25 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
+import { errorMessage, readErrorProp } from "#api/_lib/account/niceError.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { problemResponse } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import {
+  computeKoreanAge,
+  fetchAuthResult,
+  isUnder14,
+  parseNiceBirthDate,
+} from "#api/_lib/niceIdentity.js";
+import { getEnv } from "#api/_lib/supabaseAdmin.js";
 import {
   NICE_CALLBACK_REASON,
   NICE_IDENTITY_MESSAGE_TYPE,
   NICE_IDENTITY_STORAGE_KEY,
   niceCallbackInputSchema,
   type niceCallbackPayloadSchema,
-} from "../../../shared/account/nice-identity-callback.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
-import { errorMessage, readErrorProp } from "../../_lib/account/niceError.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { problemResponse } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import {
-  computeKoreanAge,
-  fetchAuthResult,
-  isUnder14,
-  parseNiceBirthDate,
-} from "../../_lib/niceIdentity.js";
-import { getEnv } from "../../_lib/supabaseAdmin.js";
+} from "#shared/account/nice-identity-callback.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 type Payload = z.output<typeof niceCallbackPayloadSchema>;
 

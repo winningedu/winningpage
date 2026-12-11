@@ -1,8 +1,8 @@
 // POST /api/growth/report: Hono 라우트를 루트 앱으로 부른다. 회차 읽기와 단계 진행(advanceStep)은 가짜로 바꿔 결과별 응답 매핑을 본다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { stepResponseSchema } from "../../../shared/growth/report.js";
-import { callRoute, createAdminFake } from "../../_lib/adminRoute.testkit.js";
+import { callRoute, createAdminFake } from "#api/_lib/adminRoute.testkit.js";
+import { stepResponseSchema } from "#shared/growth/report.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,
@@ -10,26 +10,26 @@ const kit = vi.hoisted(() => ({
   outcome: null as unknown,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-vi.mock("../../_lib/ai/gemini.js", () => ({ callStructured: vi.fn() }));
+vi.mock("#api/_lib/ai/gemini.js", () => ({ callStructured: vi.fn() }));
 
-vi.mock("../../_lib/growth/report/reportDb.js", () => ({
+vi.mock("#api/_lib/growth/report/reportDb.js", () => ({
   loadReportRow: async () => kit.row,
 }));
 
-vi.mock("../../_lib/growth/report/advance.js", () => ({
+vi.mock("#api/_lib/growth/report/advance.js", () => ({
   advanceStep: async () => {
     if (kit.outcome instanceof Error) throw kit.outcome;
     return kit.outcome;
   },
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/growth/report" };
 const REPORT_ID = "123e4567-e89b-12d3-a456-426614174000";

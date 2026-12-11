@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { parsePeriod } from "./period.js";
+import { parsePeriod } from "#api/_lib/hq-dashboard/period.js";
 
 // 2026-11-30T16:00:00Z: 서울은 12월 1일 01:00, 로스앤젤레스는 11월 30일 08:00.
 const NOW = new Date("2026-11-30T16:00:00Z");

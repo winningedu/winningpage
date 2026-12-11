@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import PremiumVennDuo from "./PremiumVennDuo";
+import PremiumVennDuo from "@/components/premium/PremiumVennDuo";
 
 const LEFT = { eyebrow: "DESIGN", title: "설계", items: ["가", "나", "다"] };
 const RIGHT = { eyebrow: "COACHING", title: "실행", items: ["라", "마", "바"] };

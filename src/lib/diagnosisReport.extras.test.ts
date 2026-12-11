@@ -31,7 +31,7 @@ import {
   requireEntry,
   tableEntry,
   unfilledTokens,
-} from "./diagnosisScoringTestFixtures.ts";
+} from "@/lib/diagnosisScoringTestFixtures.ts";
 
 /* ------------------------------------------------------------------ *
  * S13c. 화면 전용 확장 슬롯 · 실패 상태 전파 (F-01·F-04·F-06·F-09·F-10·F-12·F-14·F-15·F-18·F-19·F-22)

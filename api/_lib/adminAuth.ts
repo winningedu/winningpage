@@ -29,15 +29,15 @@
 //   막으려면 SQL 함수와 이 파일을 **같이** 고쳐야 한다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { PROBLEM_CODE } from "../../shared/http/codes.js";
 import {
   isQaAccount,
   isReadMethod,
   QA_ACCOUNT_MESSAGE,
   QA_ACCOUNT_READ_ONLY_CODE,
   QaBlockedError,
-} from "./qaAccount.js";
-import { getBearerToken } from "./serviceAccess.js";
+} from "#api/_lib/qaAccount.js";
+import { getBearerToken } from "#api/_lib/serviceAccess.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 export { getBearerToken };
 

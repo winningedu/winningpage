@@ -1,9 +1,12 @@
 // 성장설계 "완료하면 달라지는 것" 패널 예측(No.103). 순수 함수.
 // 미완 실행계획 항목을 전부 완료했다고 가정해 일관성과 5축 판정의 전후를 비교한다.
 
-import { AXES, AXIS_NAMES, projectAxes } from "./axes.js";
-import { projectConsistency, VERDICT_LABEL } from "./consistency.js";
-import type { Axis, HighGrade } from "./types.js";
+import { AXES, AXIS_NAMES, projectAxes } from "#api/_lib/growth/axes.js";
+import {
+  projectConsistency,
+  VERDICT_LABEL,
+} from "#api/_lib/growth/consistency.js";
+import type { Axis, HighGrade } from "#api/_lib/growth/types.js";
 
 export interface ProjectionItem {
   id: string;

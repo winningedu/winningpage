@@ -1,25 +1,25 @@
 // GET /api/console/coaching/students 계약 검증(W9 학생 고르기). 범위 안 재학생과 처음 열 학생.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { coachingStudentsResponseSchema } from "../../../../shared/console/coaching/students.js";
-import { callRoute } from "../../../_lib/adminRoute.testkit.js";
-import type { KitState } from "../../../_lib/console/consoleTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import type { KitState } from "#api/_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,
   createKitState,
   matchRows,
   schoolAdminActor,
-} from "../../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { coachingStudentsResponseSchema } from "#shared/console/coaching/students.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { app } from "../../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/console/coaching/students" };
 const get = (query: Record<string, string> = {}) =>

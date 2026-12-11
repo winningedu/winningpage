@@ -6,15 +6,12 @@
 // RLS 는 없는 행과 권한 없는 행을 같은 빈 결과로 줬으므로 둘 다 같은 404 다. 계약은 shared/diagnosis/report.ts.
 
 import type { z } from "zod";
-import {
-  reportQuery,
-  type reportResponse,
-} from "../../../shared/diagnosis/report.js";
-import { canReadDiagnosisReports } from "../../_lib/diagnosis/reportAccess.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, notFound } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
+import { canReadDiagnosisReports } from "#api/_lib/diagnosis/reportAccess.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, notFound } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { reportQuery, type reportResponse } from "#shared/diagnosis/report.js";
 
 const guard = user({
   unhandledMessage: "학습진단 리포트를 불러오지 못했습니다.",

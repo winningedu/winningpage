@@ -2,7 +2,7 @@
 // 코드가 주소와 로그에 남지 않게 본문으로 받는다. 읽기만 하므로 Idempotency-Key 는 받지 않는다. 행 모양은 쿠폰 목록과 같다.
 
 import { z } from "zod";
-import { checkoutCouponRow } from "./usable-coupons.js";
+import { checkoutCouponRow } from "#shared/checkout/usable-coupons.js";
 
 export const couponByCodeBody = z.object({
   orderId: z.string().min(1),

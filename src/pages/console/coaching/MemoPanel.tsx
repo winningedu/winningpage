@@ -4,19 +4,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { useId, useRef, useState } from "react";
+import { memoHideResponseSchema } from "#shared/console/memos/hide.js";
+import {
+  type MemoSaveRequest,
+  memoSaveResponseSchema,
+  memosResponseSchema,
+} from "#shared/console/memos.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { api } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
-import { memoHideResponseSchema } from "../../../../shared/console/memos/hide.js";
-import {
-  type MemoSaveRequest,
-  memoSaveResponseSchema,
-  memosResponseSchema,
-} from "../../../../shared/console/memos.js";
-import { dateOf } from "../date";
-import Notice from "../Notice";
+import { dateOf } from "@/pages/console/date";
+import Notice from "@/pages/console/Notice";
 
 interface DeleteDialogProps {
   busy: boolean;

@@ -1,6 +1,6 @@
 // 학습진단 v3.0 원본 xlsx를 TS 모듈로 옮긴다.
-//   src/lib/diagnosis-v3/source/score-v3.0.xlsx -> scoreSheets.ts
-//   src/lib/diagnosis-v3/source/copy-v3.0.xlsx  -> copyText.ts
+//   core/diagnosis-v3/source/score-v3.0.xlsx -> scoreSheets.ts
+//   core/diagnosis-v3/source/copy-v3.0.xlsx  -> copyText.ts
 // 사용: pnpm gen:diagnosis-v3
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -12,8 +12,7 @@ import { buildCopyText, extractSheets } from "./lib/diagnosisV3Extract.mjs";
 const sourceDir = join(
   dirname(fileURLToPath(import.meta.url)),
   "..",
-  "src",
-  "lib",
+  "core",
   "diagnosis-v3",
   "source",
 );
@@ -38,7 +37,7 @@ const sheetsLiteral = (/** @type {Record<string, SheetRow[]>} */ sheets) =>
     )
     .join("\n")}\n}`;
 
-const SHEET_TYPES = `import type { SheetRow } from "../types.js";
+const SHEET_TYPES = `import type { SheetRow } from "#core/diagnosis-v3/types.js";
 
 `;
 
@@ -55,7 +54,7 @@ const copy = read("copy-v3.0.xlsx");
 const copyText = buildCopyText(copy);
 writeFileSync(
   join(sourceDir, "copyText.ts"),
-  `${HEADER}\nimport type { SheetRow } from "../types.js";\n\nexport const COPY_TEXT: Readonly<Record<string, string>> = ${literal(copyText)};\n\nexport const COPY_SHEETS: Readonly<Record<string, readonly SheetRow[]>> = ${sheetsLiteral(copy)};\n`,
+  `${HEADER}\nimport type { SheetRow } from "#core/diagnosis-v3/types.js";\n\nexport const COPY_TEXT: Readonly<Record<string, string>> = ${literal(copyText)};\n\nexport const COPY_SHEETS: Readonly<Record<string, readonly SheetRow[]>> = ${sheetsLiteral(copy)};\n`,
 );
 
 console.log(

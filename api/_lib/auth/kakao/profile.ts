@@ -2,8 +2,8 @@
 // 이메일은 카카오가 인증하고 유효하다고 한 것만 쓴다. 휴대폰은 +82 휴대폰 번호만, 생년월일은 양력만 미리 채운다.
 
 import { z } from "zod";
-import type { kakaoPendingResponseSchema } from "../../../../shared/auth/kakao.js";
-import { SYNTHETIC_DOMAIN } from "../login.js";
+import { SYNTHETIC_DOMAIN } from "#api/_lib/auth/login.js";
+import type { kakaoPendingResponseSchema } from "#shared/auth/kakao.js";
 
 type KakaoAccount = z.output<typeof kakaoAccountSchema>;
 type Prefill = Pick<

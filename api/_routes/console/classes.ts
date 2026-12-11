@@ -5,23 +5,23 @@
 
 import type { z } from "zod";
 import {
-  classesQuerySchema,
-  type classesResponseSchema,
-} from "../../../shared/console/classes.js";
-import type { Tables } from "../../../src/types/database.types.js";
-import {
   compareClassName,
   gradeRank,
   loadGroupNames,
   loadHomeroomClassIds,
   loadTenant,
   readAll,
-} from "../../_lib/console/directory.js";
-import { scopeQuery } from "../../_lib/console/scope.js";
-import { consoleAuth } from "../../_lib/hono/console.js";
-import { consoleFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#api/_lib/console/directory.js";
+import { scopeQuery } from "#api/_lib/console/scope.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import type { Tables } from "#core/db/database.types.js";
+import {
+  classesQuerySchema,
+  type classesResponseSchema,
+} from "#shared/console/classes.js";
 
 const guard = consoleAuth({
   unhandledMessage: "반 목록을 불러오지 못했습니다.",

@@ -2,9 +2,6 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { ApiError, api } from "@/lib/http/client";
-import { idempotencyKey } from "@/lib/http/idempotency";
-import { toastError } from "@/pages/admin/shared/adminToast";
 import {
   type CouponSaveInput,
   couponListSchema,
@@ -15,15 +12,22 @@ import {
   redemptionListSchema,
   redemptionResultSchema,
   userSearchSchema,
-} from "../../../../shared/coupon/contract.js";
-import { ADMIN_LOAD_ERROR_TEXT, ADMIN_UNKNOWN_ERROR_TEXT, TITLE } from "./copy";
+} from "#shared/coupon/contract.js";
+import { ApiError, api } from "@/lib/http/client";
+import { idempotencyKey } from "@/lib/http/idempotency";
+import {
+  ADMIN_LOAD_ERROR_TEXT,
+  ADMIN_UNKNOWN_ERROR_TEXT,
+  TITLE,
+} from "@/pages/admin/coupons/copy";
+import { toastError } from "@/pages/admin/shared/adminToast";
 
 export type {
   CouponRow,
   FoundUser,
   GrantRow,
   RedemptionRow,
-} from "../../../../shared/coupon/contract.js";
+} from "#shared/coupon/contract.js";
 
 export const couponKeys = {
   all: ["admin", "coupons"] as const,
@@ -201,6 +205,18 @@ export function useSaveCoupon(id: string | undefined) {
       return result;
     },
     // 내가 저장했으니 옛 목록을 비우고 스켈레톤 뒤에 새로 받는다.
+    onSuccess: () => queryClient.resetQueries({ queryKey: couponKeys.list() }),
+  });
+}
+
+/** 종료하기(CPN-01#14). 쿠폰 id 와 종료 상태가 멱등 키라 Idempotency-Key 는 보내지 않는다. 목록을 다시 받는다. */
+export function useEndCoupon() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      api
+        .post(`admin/coupons/${encodeURIComponent(id)}/end`)
+        .json(couponSchema),
     onSuccess: () => queryClient.resetQueries({ queryKey: couponKeys.list() }),
   });
 }

@@ -1,9 +1,10 @@
 import type { ReactNode, RefObject } from "react";
 import { useRef, useState } from "react";
 import { useReactToPrint } from "react-to-print";
+import { formatGradeLabel } from "#core/report/formatGradeLabel.js";
+import { browserTimeZone } from "#core/time/zone.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { formatCoverDate } from "@/components/report/formatCoverDate";
-import { formatGradeLabel } from "@/components/report/formatGradeLabel";
 import ReportCoverPage from "@/components/report/ReportCoverPage";
 import {
   Dialog,
@@ -22,7 +23,6 @@ import {
 } from "@/lib/report/downloadReportPdf";
 import { REPORT_PRINT_PAGE_BASE_STYLE } from "@/lib/report/printPageStyle";
 import { shouldUseServerPdf } from "@/lib/report/shouldUseServerPdf";
-import { browserTimeZone } from "@/lib/time/zone";
 
 // 대형 리포트 모달의 **껍데기** — docs/수행평가-상세-명세.md §5.13(`3754:4722` 설계 리포트) /
 // §5.16(`3754:4512` 평가 리포트) 공통.

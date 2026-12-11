@@ -2,7 +2,7 @@
 // 요청은 모양(유형, 문자열, 객체)만 막는다. 점수 범위(내신 1~9 등급, 모의고사 0~100 백분위), 회차 이름 규칙, 온보딩 상태는 서버가 도메인 규칙으로 막는다.
 
 import { z } from "zod";
-import { withNotAllowed } from "./gate.js";
+import { withNotAllowed } from "#shared/goal/gate.js";
 
 /** 브라우저가 보내는 모양. */
 export type GoalGradeEntryInput = z.input<typeof gradeEntry>;

@@ -3,8 +3,8 @@ import type {
   ReportCh02Row,
   ReportCh02Subject,
   ReportRecordKind,
-} from "@/lib/selfeval/reportTypes";
-import { circledList } from "./reportFormat";
+} from "#core/selfeval/reportTypes.js";
+import { circledList } from "@/components/selfeval/report/reportFormat";
 
 const KIND_LABEL: Record<ReportRecordKind, string> = {
   performance: "수행",

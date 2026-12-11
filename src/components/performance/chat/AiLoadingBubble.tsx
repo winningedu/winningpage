@@ -1,5 +1,6 @@
 import type { HTMLAttributes } from "react";
 import { forwardRef } from "react";
+import AiAvatar from "@/components/performance/chat/AiAvatar";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
 import {
@@ -9,7 +10,6 @@ import {
   MessageHeader,
 } from "@/components/ui/message";
 import { siteWording } from "@/config/wording";
-import AiAvatar from "./AiAvatar";
 
 type AiLoadingBubbleProps = HTMLAttributes<HTMLDivElement> & {
   /** 로딩 제목. 문구는 `loadingCopy.ts` 3쌍 중 호출부가 골라 넘긴다. */

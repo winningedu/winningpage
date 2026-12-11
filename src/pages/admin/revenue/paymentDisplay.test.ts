@@ -1,7 +1,10 @@
 // 매출 표의 결제수단과 승인번호 표기(REV-01#14).
 
 import { expect, test } from "vitest";
-import { approvalLabel, paymentMethodLabel } from "./paymentDisplay";
+import {
+  approvalLabel,
+  paymentMethodLabel,
+} from "@/pages/admin/revenue/paymentDisplay";
 
 const base = {
   method: null,
