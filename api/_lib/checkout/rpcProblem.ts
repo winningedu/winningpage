@@ -2,6 +2,7 @@
 
 import { ProblemError } from "#api/_lib/hono/problem.js";
 import { CHECKOUT_CODE } from "#shared/checkout/codes.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 interface RpcProblem {
   status: 400 | 403 | 404 | 409;
@@ -80,6 +81,49 @@ export const CREATE_PROBLEMS: RpcProblemTable = {
     message: "학생이 지금 결제하고 있어 상품을 바꿀 수 없습니다.",
     code: CHECKOUT_CODE.PAYMENT_IN_PROGRESS,
   },
+};
+
+const NOT_PURCHASABLE: RpcProblem = {
+  status: 409,
+  message: "지금은 살 수 없는 상품이에요.",
+  code: CHECKOUT_CODE.PURCHASE_PRODUCT_NOT_ALLOWED,
+};
+const INVALID_PURCHASE: RpcProblem = {
+  status: 400,
+  message: "주문 내용을 확인해 주세요.",
+  code: PROBLEM_CODE.VALIDATION_FAILED,
+};
+
+/** fn_parent_create_purchase: 학부모 회원 아님, 연결된 자녀 아님, 본인 구매에 허용되지 않은 상품과 쿠폰, 살 수 없는 상품(WC056 WC064 WC065 WC067), 잘못된 목록, 수량, 금액, id 형식(22P02). */
+export const PARENT_PURCHASE_PROBLEMS: RpcProblemTable = {
+  WC185: {
+    status: 403,
+    message: "학부모 회원만 직접 결제할 수 있어요.",
+    code: CHECKOUT_CODE.NOT_ORDER_PARENT,
+  },
+  WC186: {
+    status: 403,
+    message: "연결된 자녀에게만 결제를 만들 수 있어요.",
+    code: CHECKOUT_CODE.CHILD_NOT_LINKED,
+  },
+  WC187: {
+    status: 409,
+    message: "본인 구매는 학습진단과 성장설계만 할 수 있어요.",
+    code: CHECKOUT_CODE.PURCHASE_PRODUCT_NOT_ALLOWED,
+  },
+  WC188: {
+    status: 409,
+    message: "본인 구매에는 쿠폰을 쓸 수 없어요.",
+    code: CHECKOUT_CODE.PURCHASE_COUPON_NOT_ALLOWED,
+  },
+  WC056: NOT_PURCHASABLE,
+  WC064: NOT_PURCHASABLE,
+  WC065: NOT_PURCHASABLE,
+  WC067: NOT_PURCHASABLE,
+  WC054: INVALID_PURCHASE,
+  WC068: INVALID_PURCHASE,
+  WC001: INVALID_PURCHASE,
+  "22P02": INVALID_PURCHASE,
 };
 
 export function rpcProblem(error: unknown, table: RpcProblemTable): never {
