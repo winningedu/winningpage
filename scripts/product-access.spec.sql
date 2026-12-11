@@ -1,0 +1,119 @@
+-- =====================================================================
+-- 상품 노출과 이용권 SQL 스펙
+-- 정본: 어드민 PRD-01#12, PRD-01-1#2.6, PRD-04#5.7, 6.3, 7.2, 7.3, 10.3, 10.4, 10.11
+--
+-- 실행: 마이그레이션이 전부 적용된 스택에서
+--   psql "$DB_URL" -v ON_ERROR_STOP=1 -f scripts/product-access.spec.sql
+--
+-- 전체가 한 트랜잭션이고 마지막에 ROLLBACK 한다. 단언 실패는 예외로 터져 psql 이 비정상 종료한다.
+-- =====================================================================
+begin;
+
+create function pg_temp.expect_text(t text, got text, want text) returns void
+language plpgsql as $$
+begin
+  if got is distinct from want then
+    raise exception '[FAIL] %: got %, want %', t, got, want;
+  end if;
+  raise notice '[PASS] % = %', t, want;
+end $$;
+
+create function pg_temp.expect_error(t text, p_sql text, want text) returns void
+language plpgsql as $$
+declare
+  v_state text;
+begin
+  begin
+    execute p_sql;
+  exception when others then
+    get stacked diagnostics v_state = returned_sqlstate;
+    if v_state is distinct from want then
+      raise exception '[FAIL] %: sqlstate %, want %', t, v_state, want;
+    end if;
+    raise notice '[PASS] % = %', t, want;
+    return;
+  end;
+  raise exception '[FAIL] %: 예외가 나지 않았다, want %', t, want;
+end $$;
+
+create function pg_temp.as_user(p_uid uuid) returns void
+language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', p_uid::text, true);
+end $$;
+
+create temp table fx (k text primary key, v uuid);
+create function pg_temp.id(p_k text) returns uuid language sql as $$ select v from fx where k = p_k $$;
+
+-- 성인 회원을 만들고 fx 에 p_tag 로 적는다.
+create function pg_temp.mk_user(p_tag text, p_member_type text, p_tenant uuid default null) returns uuid
+language plpgsql as $$
+declare
+  v_id uuid := gen_random_uuid();
+begin
+  -- 픽스처는 로그인 세션 없이 만든다(앞에서 as_user 로 바꾼 값을 지운다).
+  perform set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
+  insert into auth.users (
+    id, instance_id, aud, role, email, encrypted_password,
+    created_at, updated_at, raw_app_meta_data, raw_user_meta_data
+  ) values (
+    v_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+    p_tag || '@product-access.test', 'x', now(), now(),
+    '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb
+  );
+  insert into public.profiles (id, name, role, member_type, email, time_zone)
+  values (v_id, p_tag, 'user', p_member_type, p_tag || '@product-access.test', 'Asia/Seoul')
+  on conflict (id) do update set member_type = excluded.member_type;
+  update public.profiles set tenant_id = p_tenant where id = v_id;
+  if p_member_type = 'student' then
+    update public.profiles set birth_date = '2000-01-01' where id = v_id;
+  end if;
+  insert into fx values (p_tag, v_id);
+  return v_id;
+end $$;
+
+create function pg_temp.link(p_parent text, p_student text) returns void
+language sql as $$
+  insert into public.parent_child_links (parent_id, student_id, status, responded_at)
+  values (pg_temp.id(p_parent), pg_temp.id(p_student), 'approved', now())
+$$;
+
+insert into public.tenants (code, name, region, org_type, tier)
+values ('PAAAAAAA', 'pa-a', '부산', '캠퍼스', 'B'), ('PBBBBBBB', 'pa-b', '부산', '캠퍼스', 'B');
+insert into fx select 'ta', id from public.tenants where code = 'PAAAAAAA';
+insert into fx select 'tb', id from public.tenants where code = 'PBBBBBBB';
+
+-- ---------------------------------------------------------------------
+-- PRD-04#6.3 소속 지정 패키지는 학생 본인이나 매칭된 학부모의 소속으로만 보인다
+-- ---------------------------------------------------------------------
+-- 학부모(소속 없음)가 자녀 둘과 연결돼 있고 첫째만 A 소속, 둘째는 B 소속이다.
+select pg_temp.mk_user('vis-parent', 'parent');
+select pg_temp.mk_user('vis-kid-a', 'student', pg_temp.id('ta'));
+select pg_temp.mk_user('vis-kid-b', 'student', pg_temp.id('tb'));
+select pg_temp.link('vis-parent', 'vis-kid-a');
+select pg_temp.link('vis-parent', 'vis-kid-b');
+
+create function pg_temp.visible(p_student text) returns text
+language sql as $$
+  select coalesce(string_agg(t.name, ',' order by t.name), 'none')
+    from unnest(public.fn_matched_tenant_ids(pg_temp.id(p_student))) as m(id)
+    join public.tenants t on t.id = m.id
+$$;
+
+select pg_temp.as_user(pg_temp.id('vis-parent'));
+select pg_temp.expect_text('PRD-04#6.3 첫째의 주문에서는 첫째 소속만', pg_temp.visible('vis-kid-a'), 'pa-a');
+select pg_temp.expect_text('PRD-04#6.3 둘째의 주문에서는 둘째 소속만', pg_temp.visible('vis-kid-b'), 'pa-b');
+
+-- 매칭된 학부모의 소속은 학생에게도 맞는다. 로그인하지 않으면 아무것도 없다.
+select pg_temp.mk_user('vis-parent-a', 'parent', pg_temp.id('ta'));
+select pg_temp.mk_user('vis-kid-c', 'student');
+select pg_temp.link('vis-parent-a', 'vis-kid-c');
+select pg_temp.as_user(pg_temp.id('vis-kid-c'));
+select pg_temp.expect_text('PRD-04#6.3 학생은 매칭된 학부모의 소속으로 본다', pg_temp.visible('vis-kid-c'), 'pa-a');
+select pg_temp.as_user(pg_temp.id('vis-parent-a'));
+select pg_temp.expect_text('PRD-04#6.3 학부모는 본인 소속으로 본다', pg_temp.visible('vis-kid-c'), 'pa-a');
+select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
+select pg_temp.expect_text('PRD-04#6.3 로그인하지 않으면 보이지 않는다', pg_temp.visible('vis-kid-a'), 'none');
+
+rollback;
