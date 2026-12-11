@@ -652,6 +652,19 @@ test.each(["등록", "임시저장"])(
   },
 );
 
+test("사용 시작일이 종료일보다 늦으면 종료일 칸을 짚어 알리고 등록을 막는다", async () => {
+  await fillDesignated();
+  setField("사용 시작일", "2026-12-02");
+  setField("사용 종료일", "2026-12-01");
+
+  press("등록");
+
+  expect(screen.getByLabelText("사용 종료일")).toHaveAccessibleDescription(
+    "종료일은 시작일과 같거나 뒤여야 해요",
+  );
+  expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+});
+
 test("코드 발행 쿠폰을 고르면 지금의 등록 폼이 열린다", async () => {
   const { router } = renderCoupons("/admin/coupons");
   const list = await openTypeList();

@@ -137,6 +137,9 @@ export function designatedErrors(form: CouponForm): CouponFormErrors {
   if (form.title.trim() === "") errors.title = "쿠폰명 항목을 입력해주세요.";
   if (form[amountKey] === "")
     errors[amountKey] = `${FIELD_LABEL[amountKey]} 항목을 입력해주세요.`;
+  // 두 날짜 모두 YYYY-MM-DD 라 글자 비교가 날짜 비교다.
+  if (form.valid_until !== "" && form.valid_from > form.valid_until)
+    errors.valid_until = "종료일은 시작일과 같거나 뒤여야 해요";
 
   return errors;
 }
