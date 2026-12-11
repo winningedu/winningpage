@@ -486,6 +486,64 @@ set local role authenticated;
 select pg_temp.expect_text('환불 처리 권한 관리자가 직접 받은 계좌를 넣는다', pg_temp.set_account('rs-ra', '444'), 'ok');
 reset role;
 
+-- 환불 신청의 금액 조정(REV-01-2#5): 처리 권한 관리자만, 기준액과 다르면 사유와 함께, 최대 환불 금액 안에서 고친다.
+create function pg_temp.set_amount(p_order_id text, p_amount integer, p_reason text default null, p_card boolean default false) returns text
+language sql as $$
+  select pg_temp.state_of(format('select public.fn_set_refund_amount(%s, %s, %L, %L)',
+    (select max(id) from public.refund_requests where order_id = p_order_id and status <> 'completed'), p_amount, p_reason, p_card));
+$$;
+grant execute on function pg_temp.set_amount(text, integer, text, boolean) to authenticated;
+
+create function pg_temp.amounts(p_order_id text) returns text
+language sql as $$
+  select concat_ws('/', amount, coalesce(quoted_amount::text, '-'), coalesce(adjust_reason, '-'), coalesce(card_sent_amount::text, '-'))
+    from public.refund_requests where order_id = p_order_id and status <> 'completed'
+$$;
+grant execute on function pg_temp.amounts(text) to authenticated;
+
+select pg_temp.mk_order('rs-adj', 'paid', 10000);
+select pg_temp.mk_req('rs-adj', 3000, 'completed');
+select pg_temp.mk_req('rs-adj', 6000, 'approved');
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f001');
+set local role authenticated;
+select pg_temp.expect_text('권한 없는 회원은 금액을 못 고친다', pg_temp.set_amount('rs-adj', 5000, '사유'), '42501');
+reset role;
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
+set local role authenticated;
+select pg_temp.expect_text('기준액과 다른데 사유가 없으면 WC165', pg_temp.set_amount('rs-adj', 5000, '  '), 'WC165');
+select pg_temp.expect_text('낸 금액에서 이미 환불한 금액을 뺀 값을 넘으면 WC144', pg_temp.set_amount('rs-adj', 7001, '사유'), 'WC144');
+select pg_temp.expect_text('사유와 함께 고친다', pg_temp.set_amount('rs-adj', 7000, '위약금 면제'), 'ok');
+select pg_temp.expect_text('처음 신청 금액과 조정 사유를 남긴다', pg_temp.amounts('rs-adj'), '7000/6000/위약금 면제/-');
+select pg_temp.expect_text('기준액으로 되돌리면 사유가 필요 없다', pg_temp.set_amount('rs-adj', 6000), 'ok');
+select pg_temp.expect_text('기준액이면 조정 사유를 지운다', pg_temp.amounts('rs-adj'), '6000/6000/-/-');
+select pg_temp.expect_text('카드 환불로 보내는 금액을 적는다', pg_temp.set_amount('rs-adj', 5000, '일부 이용', true), 'ok');
+select pg_temp.expect_text('보낸 금액', pg_temp.amounts('rs-adj'), '5000/6000/일부 이용/5000');
+select pg_temp.expect_text('결제사에 보낸 뒤 다른 금액은 WC166', pg_temp.set_amount('rs-adj', 6000, null, true), 'WC166');
+select pg_temp.expect_text('같은 금액은 다시 누를 수 있다', pg_temp.set_amount('rs-adj', 5000, '일부 이용', true), 'ok');
+reset role;
+
+-- 재견적(WC039): 사유를 적고 고친 금액은 지금 견적보다 커도 처리한다.
+select pg_temp.mk_order('rs-q', 'paid', 10000);
+-- 오래전에 끝난 이용권이라 지금 견적은 0원이다.
+insert into public.programs (program_key, name) values ('rs-prog', 'rs-spec');
+insert into public.products (service_key, service_name, name, slug, program_key, list_price, price, duration_months)
+values ('rs', 'rs-spec', 'rs-item', 'rs-item', 'rs-prog', 10000, 10000, 1);
+insert into public.order_items (order_id, product_slug, service_key, name, list_price, price, quantity, product_id)
+select 'rs-q', p.slug, p.service_key, p.name, 10000, 10000, 1, p.id from public.products p where p.slug = 'rs-item';
+select public.fn_grant_program_access_for_order('rs-q', '00000000-0000-0000-0000-00000000f001', '2020-01-01 00:00:00+00');
+select pg_temp.mk_req('rs-q', 6000, 'approved');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
+set local role authenticated;
+select pg_temp.expect_text('고치지 않은 금액은 견적보다 크면 WC039',
+  pg_temp.state_of('select public.fn_start_cash_refund((select id from public.refund_requests where order_id = ''rs-q''))'), 'WC039');
+select pg_temp.expect_text('금액을 고친다', pg_temp.set_amount('rs-q', 5000, '일부 이용'), 'ok');
+select pg_temp.expect_text('고친 금액은 현금 환급으로 넘긴다',
+  pg_temp.state_of('select public.fn_start_cash_refund((select id from public.refund_requests where order_id = ''rs-q''))'), 'ok');
+select pg_temp.expect_text('처리할 수 없는 상태는 WC036', pg_temp.set_amount('rs-q', 4000, '사유'), 'WC036');
+reset role;
+
 do $$ begin raise notice '=== refund-status.spec: 전체 통과 ==='; end $$;
 
 rollback;
