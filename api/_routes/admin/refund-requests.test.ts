@@ -519,6 +519,28 @@ describe("읽기", () => {
     },
   );
 
+  // 반려해도 환급 기한은 멈추지 않는다(REV-02#1.13). 기한은 신청한 날에서만 센다.
+  test("GET /:id 의 환급 기한은 반려한 신청도 같다(REV-02#1.13)", async () => {
+    tables = {
+      refund_requests: ok({
+        ...DETAIL,
+        status: "rejected",
+        reject_reason: "계좌 확인이 안 되었어요.",
+        created_at: "2026-12-03T15:30:00Z",
+        within_withdrawal: true,
+      }),
+      orders: ok(DETAIL_ORDER),
+      profiles: ok([
+        { id: "u-payer", name: "QA학부모", time_zone: "Asia/Seoul" },
+      ]),
+    };
+    setup("view");
+
+    const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+    expect(refundDetailSchema.parse(r.body).refund_due_date).toBe("2026-12-09");
+  });
+
   // 창을 다시 열면 "환불 금액" 줄은 약관 기준 금액이고, 조정한 금액과 사유는 따로 온다(REV-01-2#5, #6).
   test.each([
     [
