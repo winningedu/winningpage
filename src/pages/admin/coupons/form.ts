@@ -169,7 +169,9 @@ export function designatedErrors(form: CouponForm): CouponFormErrors {
     form.discount_type === "rate" ? "discount_rate" : "discount_amount";
 
   if (form.title.trim() === "") errors.title = "쿠폰명 항목을 입력해주세요.";
-  if (form[amountKey] === "")
+  // 서비스 제공은 저장할 칸이 아직 없다(CPN-Q18).
+  if (form.discount_type === "service") errors.discount_type = UNSUPPORTED_TEXT;
+  else if (form[amountKey] === "")
     errors[amountKey] = `${FIELD_LABEL[amountKey]} 항목을 입력해주세요.`;
   // 범위는 DB CHECK(coupons_discount_size_check)와 같다(CPN-02#5).
   else if (amountKey === "discount_rate") {

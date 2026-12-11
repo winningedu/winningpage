@@ -571,6 +571,27 @@ test("혜택 종류는 고른 선택 카드만 펼쳐 아래 입력칸을 보인
   expect(field("최대 할인 금액")).toBeNull();
 });
 
+// "서비스 제공"의 칸은 정해지지 않아(CPN-Q18) 고를 수만 있고 저장하지 않는다.
+test("지정 발행 혜택 종류는 비율 할인, 금액 할인, 서비스 제공 셋이고 서비스 제공은 저장하지 않는다", async () => {
+  await openDesignated();
+  fireEvent.change(screen.getByRole("textbox", { name: "쿠폰명(필수)" }), {
+    target: { value: "학습진단 1회 쿠폰" },
+  });
+  const benefit = group("혜택 설정");
+  for (const name of ["비율 할인", "금액 할인", "서비스 제공"])
+    expect(benefit.getByRole("radio", { name })).toBeEnabled();
+
+  fireEvent.click(benefit.getByRole("radio", { name: "서비스 제공" }));
+  expect(benefit.queryByRole("spinbutton", { name: "할인 금액" })).toBeNull();
+  expect(benefit.queryByRole("spinbutton", { name: "할인 비율" })).toBeNull();
+
+  for (const name of ["등록", "임시저장"]) {
+    fireEvent.click(screen.getByRole("button", { name }));
+    expect(benefit.getByText("아직 저장할 수 없는 설정이에요.")).toBeVisible();
+  }
+  expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+});
+
 // 쿠폰은 다른 쿠폰과 함께 쓰지 못한다(CPN-02#6).
 test("지정 발행 등록은 단독 사용이 골라져 있고 함께 사용은 고를 수 없다", async () => {
   await openDesignated();

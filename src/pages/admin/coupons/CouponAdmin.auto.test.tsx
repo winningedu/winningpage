@@ -390,3 +390,23 @@ test("자동발급 등록도 단독 사용이 골라져 있고 함께 사용은 
     screen.getByRole("radio", { name: "다른 쿠폰과 함께 사용 가능" }),
   ).toBeDisabled();
 });
+
+test("자동발급 혜택 종류에도 서비스 제공이 있고 저장하지 않는다", async () => {
+  await openAuto();
+  setName("가입 선물 쿠폰");
+  const expiry = within(screen.getByRole("group", { name: "사용 기한" }));
+  fireEvent.click(expiry.getByRole("radio", { name: "제한 없음" }));
+  const uses = within(screen.getByRole("group", { name: "사용 횟수" }));
+  fireEvent.click(uses.getByRole("radio", { name: "제한" }));
+  fireEvent.change(uses.getByRole("textbox", { name: "최대 사용 횟수" }), {
+    target: { value: "1" },
+  });
+
+  fireEvent.click(screen.getByRole("radio", { name: "서비스 제공" }));
+
+  for (const name of ["등록", "임시저장"]) {
+    press(name);
+    expect(screen.getByText("아직 저장할 수 없는 설정이에요.")).toBeVisible();
+  }
+  expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+});

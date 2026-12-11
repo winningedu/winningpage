@@ -6,9 +6,15 @@ import type { CouponSectionProps } from "@/pages/admin/coupons/types";
 
 type NumberKey = "discount_rate" | "discount_amount" | "max_discount_amount";
 
+// 할인 둘에 "서비스 제공"을 더한 셋(CPN-02#4.1). 서비스 제공의 칸과 설명 문구는 정해지지 않았다(CPN-Q18).
+const BENEFIT_OPTIONS = [
+  ...DISCOUNT_TYPE_OPTIONS,
+  { value: "service", label: "서비스 제공", description: null },
+] as const;
+
 // 혜택 종류별로 고른 카드 안에 펼치는 칸(CPN-02#5).
 const CARD_FIELDS: Record<
-  (typeof DISCOUNT_TYPE_OPTIONS)[number]["value"],
+  (typeof BENEFIT_OPTIONS)[number]["value"],
   { key: NumberKey; label: string; unit: string }[]
 > = {
   rate: [
@@ -16,6 +22,7 @@ const CARD_FIELDS: Record<
     { key: "max_discount_amount", label: "최대 할인 금액", unit: "원" },
   ],
   amount: [{ key: "discount_amount", label: "할인 금액", unit: "원" }],
+  service: [],
 };
 
 // 혜택 설정: 혜택 종류와 할인 크기(CPN-02#4, #5).
@@ -29,7 +36,7 @@ export default function BenefitSection({
 
   return (
     <>
-      {DISCOUNT_TYPE_OPTIONS.map((option) => {
+      {BENEFIT_OPTIONS.map((option) => {
         const selected = form.discount_type === option.value;
         return (
           <div
@@ -49,10 +56,15 @@ export default function BenefitSection({
                 />
                 {option.label}
               </label>
-              <p className="text-xs text-muted-foreground">
-                {option.description}
-              </p>
+              {option.description && (
+                <p className="text-xs text-muted-foreground">
+                  {option.description}
+                </p>
+              )}
             </div>
+            {selected && errors.discount_type && (
+              <p className="text-xs text-destructive">{errors.discount_type}</p>
+            )}
             {selected &&
               CARD_FIELDS[option.value].map(({ key, label, unit }) => (
                 <Field
