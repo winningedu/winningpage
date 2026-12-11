@@ -14,7 +14,7 @@
 // 쓰는 SafeHtml도 jsdom 전역 DOMParser로 자연히 동작한다(globalThis.DOMParser
 // 셔임 불필요 — src/components/admission/SafeHtml.test.tsx와 동일 이유).
 //
-// 실행: npx vitest run src/components/admission/AdmissionSectionView.test.tsx
+// 실행: pnpm exec vitest run src/components/admission/AdmissionSectionView.test.tsx
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";

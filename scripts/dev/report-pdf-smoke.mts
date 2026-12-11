@@ -3,7 +3,7 @@
 // 요구하는 이 경로를 검증하지 않으므로(api/_lib/pdf/render.ts 주석 참고)
 // 이 스크립트가 대신 확인한다.
 //
-// 실행: npx tsx scripts/dev/report-pdf-smoke.mts [출력 경로]
+// 실행: pnpm exec tsx scripts/dev/report-pdf-smoke.mts [출력 경로]
 // dev 서버(5303)는 필요 없다 — HTML을 네트워크로 가져오지 않고 문자열로 직접 넘긴다.
 import { writeFile } from "node:fs/promises";
 import {

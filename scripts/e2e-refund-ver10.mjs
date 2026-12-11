@@ -10,7 +10,7 @@
 //   - Ver10 함수(fn_refund_quote 4-인자)가 없는 DB 면 즉시 abort — 이
 //     스크립트는 refund-ver10-core 머지·마이그레이션 적용 후에만 의미가 있다.
 //   - 검증 서버는 5303 고정 포트의 vite 를 그대로 쓴다(재기동하지 않는다).
-//     없으면: npm run dev -- --port 5303 --strictPort
+//     없으면: pnpm dev --port 5303 --strictPort
 //   - 어드민 완료(fn_complete_refund + 토스 취소)는 E2E 범위 밖 — DB 계층은
 //     scripts/refund-quote-ver10.spec.sql(T15~T19)이 검증한다.
 //
@@ -304,7 +304,7 @@ try {
     if (!res.ok && res.status >= 500) throw new Error(String(res.status));
   } catch {
     console.error(
-      `[ABORT] ${APP_ORIGIN} 응답 없음 — 검증 서버(포트 5303)를 먼저 띄울 것: npm run dev -- --port 5303 --strictPort`,
+      `[ABORT] ${APP_ORIGIN} 응답 없음 — 검증 서버(포트 5303)를 먼저 띄울 것: pnpm dev --port 5303 --strictPort`,
     );
     process.exit(1);
   }

@@ -18,8 +18,8 @@ export { ensureAuthUser };
 // `E2E_SUPABASE_SECRET_KEY`(Supabase Management API `GET /v1/projects/<ref>/api-keys?reveal=true` 로
 // 받고 값은 기록하지 않는다), 계정 `E2E_STUDENT_EMAIL`/`E2E_STUDENT_PASSWORD` 를 준다.
 // 같은 계정을 공유하므로 반드시 `--workers=1`. 연동 케이스는 그 계정에 완료된 성장설계 리포트 1건이 있어야
-// 한다(없으면 `E2E_GROWTH_FULL=1 npx playwright test e2e/growth-full.spec.ts --workers=1` 을 같은 계정으로
-// 먼저 돌린다). 예: `E2E_BASE_URL=... E2E_SUPABASE_URL=... E2E_SUPABASE_PUBLISHABLE_KEY=... E2E_SUPABASE_SECRET_KEY=... E2E_STUDENT_EMAIL=... E2E_STUDENT_PASSWORD=... npx playwright test e2e/inquiry-*.spec.ts --workers=1`
+// 한다(없으면 `E2E_GROWTH_FULL=1 pnpm exec playwright test e2e/growth-full.spec.ts --workers=1` 을 같은 계정으로
+// 먼저 돌린다). 예: `E2E_BASE_URL=... E2E_SUPABASE_URL=... E2E_SUPABASE_PUBLISHABLE_KEY=... E2E_SUPABASE_SECRET_KEY=... E2E_STUDENT_EMAIL=... E2E_STUDENT_PASSWORD=... pnpm exec playwright test e2e/inquiry-*.spec.ts --workers=1`
 
 /** E2E_INQUIRY_FULL=1 일 때만 모델을 부르는 스펙을 돌린다. */
 export const INQUIRY_FULL = Boolean(process.env.E2E_INQUIRY_FULL);

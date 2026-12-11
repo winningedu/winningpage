@@ -23,7 +23,7 @@
 // (esbuild 번들링은 자식 프로세스로 격리, 번들 import()는 jsdom이 이미 있는
 // 이 프로세스에서 바로 함).
 //
-// 실행: npx vitest run src/pages/AdmissionGuidelines.universityLink.metaModal.test.tsx
+// 실행: pnpm exec vitest run src/pages/AdmissionGuidelines.universityLink.metaModal.test.tsx
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";

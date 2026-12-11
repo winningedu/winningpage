@@ -65,7 +65,7 @@ schema_paths = []
 
 [db.seed]
 # If enabled, seeds the database after migrations during a db reset.
-# 꺼 둔다: 로컬 데이터(QA 계정 포함)는 npm run db:reseed 가 dev에서 복사한다.
+# 꺼 둔다: 로컬 데이터(QA 계정 포함)는 pnpm db:reseed 가 dev에서 복사한다.
 # seed.sql 의 고정 id/이메일 QA 계정은 dev QA 계정과 충돌해 제거했다.
 enabled = false
 # Specifies an ordered list of seed files to load during db reset.

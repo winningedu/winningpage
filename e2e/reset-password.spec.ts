@@ -5,9 +5,9 @@
 // 실행법
 //   1) 로컬 dev 서버를 5303 포트로 미리 띄워둔다(이 config는 서버를 직접
 //      띄우지 않는다 — playwright.config.ts 상단 주석 참고):
-//        npm run dev -- --port 5303 --strictPort
+//        pnpm dev --port 5303 --strictPort
 //   2) 다음 환경변수를 채워서 실행한다:
-//        SEED_SUPABASE_URL=... SEED_SECRET_KEY=... npx playwright test e2e/reset-password.spec.ts
+//        SEED_SUPABASE_URL=... SEED_SECRET_KEY=... pnpm exec playwright test e2e/reset-password.spec.ts
 //      VITE_SUPABASE_PUBLISHABLE_KEY는 .env.local에 이미 있으면 그대로 쓰인다.
 //      없으면 E2E_SUPABASE_PUBLISHABLE_KEY로 별도 지정한다.
 //   둘 중 하나라도 없으면 이 파일의 모든 테스트를 스킵한다(로컬 키 없이도

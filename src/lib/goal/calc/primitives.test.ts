@@ -5,7 +5,7 @@
 // 그 원본 함수에 직접 통과시켜 출력을 받아 적었다. 기대값은 손계산이 아니라
 // 원본 실행 결과다.
 //
-// 실행: cd <repo> && npm test -- src/lib/goal/calc/primitives.test.ts
+// 실행: cd <repo> && pnpm test src/lib/goal/calc/primitives.test.ts
 
 import { expect, test } from "vitest";
 

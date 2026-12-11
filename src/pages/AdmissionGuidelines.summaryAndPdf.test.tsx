@@ -12,7 +12,7 @@
 // 모달 본문 fetch 자체는 페이지 컴포넌트 안이라 여기서 다루지 않는다. 요약 버튼이
 // 모달 요청(대학 이름, 섹션, 행)을 올리는 배선까지 확인한다.
 //
-// 실행: npx vitest run src/pages/AdmissionGuidelines.summaryAndPdf.test.tsx
+// 실행: pnpm exec vitest run src/pages/AdmissionGuidelines.summaryAndPdf.test.tsx
 
 import fs from "node:fs";
 import path from "node:path";

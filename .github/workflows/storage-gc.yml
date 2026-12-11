@@ -58,9 +58,9 @@ jobs:
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 24
+          node-version: 26
 
-      # 스크립트는 의존성이 없어 npm install 불필요.
+      # 스크립트는 의존성이 없어 pnpm install 불필요.
       - name: Run storage GC (${{ matrix.target }})
         env:
           SUPABASE_URL: ${{ secrets[matrix.url_secret] }}

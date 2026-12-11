@@ -30,7 +30,7 @@
 // - surf:6이 참조하던 verify-admission-table-editor.mjs는 TableBlockEditor.test.tsx로
 //   이식됐다(task 10.6) — TABLE_EDITOR_VERIFY_REL을 그 경로로 갱신했다.
 //
-// 실행: npx vitest run src/components/admission/editor/AdmissionEditorSurface.test.tsx
+// 실행: pnpm exec vitest run src/components/admission/editor/AdmissionEditorSurface.test.tsx
 
 import fs from "node:fs";
 import path from "node:path";

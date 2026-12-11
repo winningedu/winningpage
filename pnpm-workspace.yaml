@@ -1,0 +1,8 @@
+allowBuilds:
+  esbuild: true
+  protobufjs: false
+  "@google/genai": false
+  fsevents: false
+permissions:
+  ai:
+    skills: false

@@ -246,7 +246,7 @@ function roundTripWorkbook(workbook) {
 //
 // 2026-08-21 sql/ 디렉터리 폐기 → supabase CLI 마이그레이션 전환 이후
 // 옛 경로(sql/00_base_schema.sql)를 읽던 이 함수가 ENOENT로 죽어 있었다
-// (npm run verify가 CI에 없어 2026-09-01 첫 야간 감사에서 발견).
+// (pnpm verify가 CI에 없어 2026-09-01 첫 야간 감사에서 발견).
 async function getNotNullColumnsFromSchema() {
   // 정확히 이 테이블만 잡는다(끝에 닫는 따옴표가 바로 오는지 확인) —
   // admission_university_resources_backup_* 같은 백업 테이블은 이름이 더

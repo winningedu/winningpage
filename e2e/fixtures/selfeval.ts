@@ -31,8 +31,8 @@ export { expect } from "./auth";
 // 모든 selfeval 스펙이 QA 학생 계정 하나를 공유하고 학생당 열린 세션은 1개뿐이므로 반드시
 // `--workers=1` 로 돌린다. 워커를 여럿 두면 다른 스펙이 만든 세션을 서로 파기해 실패한다.
 // 연동 케이스는 그 계정에 완료된 성장설계 리포트 1건이 있어야 한다(없으면
-// `E2E_GROWTH_FULL=1 npx playwright test e2e/growth-full.spec.ts --workers=1` 을 같은 계정으로 먼저 돌린다).
-// 예: `E2E_BASE_URL=... E2E_SUPABASE_URL=... E2E_SUPABASE_PUBLISHABLE_KEY=... E2E_SUPABASE_SECRET_KEY=... E2E_STUDENT_EMAIL=... E2E_STUDENT_PASSWORD=... npx playwright test e2e/selfeval-*.spec.ts --workers=1`
+// `E2E_GROWTH_FULL=1 pnpm exec playwright test e2e/growth-full.spec.ts --workers=1` 을 같은 계정으로 먼저 돌린다).
+// 예: `E2E_BASE_URL=... E2E_SUPABASE_URL=... E2E_SUPABASE_PUBLISHABLE_KEY=... E2E_SUPABASE_SECRET_KEY=... E2E_STUDENT_EMAIL=... E2E_STUDENT_PASSWORD=... pnpm exec playwright test e2e/selfeval-*.spec.ts --workers=1`
 
 export { serviceRoleClient };
 
