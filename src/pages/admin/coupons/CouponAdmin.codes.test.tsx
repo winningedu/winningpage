@@ -1,7 +1,7 @@
 // 쿠폰 사용내역 창의 만든 코드 보기와 내보내기(CPN-05#4).
 
 import "@testing-library/jest-dom/vitest";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const requestAccess = vi.hoisted(() => vi.fn());
@@ -61,6 +61,79 @@ describe("쿠폰 사용내역 창의 만든 코드", () => {
     open();
     await screen.findByText("gift-1");
     expect(callsTo("GET", "admin/coupons/c1/codes")).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: "내보내기" })).toBeNull();
+  });
+});
+
+function captureDownload() {
+  const blobs: Blob[] = [];
+  const names: string[] = [];
+  URL.createObjectURL = vi.fn((blob: Blob) => {
+    blobs.push(blob);
+    return "blob:csv";
+  });
+  URL.revokeObjectURL = vi.fn();
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
+    names.push(this.download);
+  });
+  return { blobs, names };
+}
+
+const readText = (blob: Blob) =>
+  new Promise<string>((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.readAsText(blob);
+  });
+
+const toastTitle = () =>
+  document.querySelector('[data-slot="toast-title"]')?.textContent;
+
+describe("만든 코드 내보내기", () => {
+  test("CPN-05#4.3 내보내기는 사유와 비밀번호 확인을 거쳐 쿠폰 이름, 코드, 혜택, 사용 기한 CSV 를 받는다", async () => {
+    on("GET", "admin/coupons/c1", { ...randomRow, title: "=1+1" });
+    const { blobs } = captureDownload();
+    open();
+    await screen.findByText("AAAA-BBBB-CCCC-DDDD");
+
+    fireEvent.click(screen.getByRole("button", { name: "내보내기" }));
+    expect(requestAccess).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "download",
+        resourceKey: "coupons",
+        rowCount: 2,
+        targetId: "c1",
+      }),
+    );
+    expect(blobs).toHaveLength(0);
+    requestAccess.mock.calls[0]?.[0].onGranted();
+
+    const lines = (await readText(blobs[0] as Blob)).split("\n");
+    expect(lines).toHaveLength(3);
+    expect(lines[0]).toContain('"쿠폰 이름","코드","혜택","사용 기한"');
+    expect(lines[1]).toBe(
+      '"\'=1+1","AAAA-BBBB-CCCC-DDDD","1,000원 할인 (0원 이상 구매시)","2026. 12. 01 부터 2026. 12. 31 까지"',
+    );
+    await waitFor(() => expect(toastTitle()).toContain("CSV 파일이"));
+  });
+
+  test("CPN-05#4.3 만든 코드가 없으면 알리고 내려받지 않는다", async () => {
+    on("GET", "admin/coupons/c1/codes", { items: [] });
+    open();
+    await screen.findByRole("region", { name: "만든 코드" });
+
+    fireEvent.click(screen.getByRole("button", { name: "내보내기" }));
+    expect(requestAccess).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(toastTitle()).toBe("내보낼 표 데이터가 없습니다."),
+    );
+  });
+
+  test("CPN-05#4.3 수정 권한이 없으면 내보내기 버튼이 없다", async () => {
+    open(false);
+    await screen.findByText("AAAA-BBBB-CCCC-DDDD");
     expect(screen.queryByRole("button", { name: "내보내기" })).toBeNull();
   });
 });

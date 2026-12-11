@@ -113,7 +113,7 @@ export default function CouponHistory() {
         )}
       </div>
 
-      {coupon?.code_shape === "random" && <CouponCodes couponId={id} />}
+      {coupon?.code_shape === "random" && <CouponCodes coupon={coupon} />}
 
       {historyLoading ? (
         <AdminTableSkeleton
