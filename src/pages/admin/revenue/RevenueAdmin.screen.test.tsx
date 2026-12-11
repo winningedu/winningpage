@@ -139,6 +139,16 @@ afterEach(() => {
   contactError = null;
 });
 
+// REV-01#18.1
+test("상세의 엑셀 다운로드는 아이콘 없는 검은 채움 버튼이다", async () => {
+  renderScreen();
+  const detail = await screen.findByRole("region", { name: "상세" });
+  const button = within(detail).getByRole("button", { name: "엑셀 다운로드" });
+
+  expect(button).toHaveClass("bg-foreground", "text-background");
+  expect(button.querySelector("svg")).toBeNull();
+});
+
 test("화면은 위에서부터 전체 요약, 기간별 요약, 상세 순서로 나뉜다", async () => {
   renderScreen();
   await screen.findByText("목표결제자");

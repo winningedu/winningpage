@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { dayRangeUtc, ymdIn } from "#core/time/day.js";
@@ -449,11 +449,10 @@ export default function RevenueAdmin() {
           </h2>
           <Button
             type="button"
-            variant="outline"
             size="lg"
+            className="bg-foreground text-background hover:bg-foreground/80"
             onClick={requestExport}
           >
-            <Download aria-hidden="true" />
             엑셀 다운로드
           </Button>
         </div>
