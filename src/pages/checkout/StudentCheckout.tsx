@@ -22,6 +22,12 @@ import {
 import EntitlementLastDays from "@/pages/checkout/EntitlementLastDays";
 import { usePaymentAgreementHistory } from "@/pages/checkout/usePaymentAgreementHistory";
 
+interface StudentCheckoutProps {
+  orderId: string;
+  /** 학부모가 본인 몫 주문을 직접 결제하는 경우. 미성년자 취소 고지는 학생 결제자에게만 보인다. */
+  payerIsParent?: boolean;
+}
+
 // 학생 결제 화면(/checkout?order=<id>, 학생 로그인). 본인 주문(approval_method='self')과 학부모가 동의만 한 주문('consent_only')을 학생이 결제한다.
 // 근거 callmentor-notes/decisions.md "2026-12-04 위닝 3차 답변 반영" 1-1:
 //   (나) "동의된 주문을 학생이 결제 화면에서 결제하는 길. 결제 약관 동의는 결제하는 학생이 한다."
@@ -45,7 +51,10 @@ function errorMessage(err: unknown) {
   return err instanceof Error ? err.message : err;
 }
 
-export default function StudentCheckout({ orderId }: { orderId: string }) {
+export default function StudentCheckout({
+  orderId,
+  payerIsParent = false,
+}: StudentCheckoutProps) {
   const query = useQuery(checkoutOrderQuery(orderId));
   const [paymentAgreed, setPaymentAgreed] = usePaymentAgreementHistory();
   const agreeTerms = useAgreePaymentTerms();
@@ -275,9 +284,11 @@ export default function StudentCheckout({ orderId }: { orderId: string }) {
           />
           <EntitlementLastDays orderId={orderId} />
 
-          <p className="mt-3 text-[0.75rem] font-normal leading-[1.4] text-ink-sub">
-            {MINOR_NOTICE_TEXT}
-          </p>
+          {!payerIsParent && (
+            <p className="mt-3 text-[0.75rem] font-normal leading-[1.4] text-ink-sub">
+              {MINOR_NOTICE_TEXT}
+            </p>
+          )}
 
           {payError && (
             <p

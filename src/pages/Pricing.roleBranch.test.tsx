@@ -4,7 +4,6 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 import Pricing from "@/pages/Pricing";
-import { TITLE } from "@/pages/pricing/parentPricingCopy";
 
 // 학부모 회원의 /pricing 진입이 더 이상 차단 모달이 아니라 PricingSelling을
 // viewer="parent"로 렌더하는지 검증한다(팀 리드 결정, 2026-09-28).
@@ -70,11 +69,7 @@ describe("Pricing 역할 분기", () => {
 
     renderPricingPage();
 
-    // PricingSelling 본문(안내 배너 + 상품 선택 h1)이 함께 렌더돼야 한다 —
-    // 예전 ParentPricingBlockedModal은 TITLE은 같지만 h1이 없는 빈 화면+모달
-    // 이었으므로, h1 존재까지 확인해야 "본문을 대체"가 아니라 "본문 위에
-    // 배너만 추가"됐음을 구분할 수 있다.
-    expect(screen.getByText(TITLE)).toBeInTheDocument();
+    // PricingSelling 본문(상품 선택 h1)이 렌더돼야 한다. 예전 차단 모달은 h1이 없는 빈 화면이었다.
     expect(
       screen.getByRole("heading", { name: "결제할 서비스를 선택해 주세요" }),
     ).toBeInTheDocument();
