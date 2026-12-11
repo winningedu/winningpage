@@ -11,6 +11,23 @@ alter table public.coupons add column no_expiry boolean not null default false;
 alter table public.coupons add constraint coupons_no_expiry_check
   check (not (no_expiry and valid_days is not null));
 
+-- "첫 주문 완료" 조건. 가입 조건(grant_on_signup)과 같은 모양이고 한 쿠폰의 조건은 하나다.
+alter table public.coupons add column grant_on_first_order boolean not null default false;
+alter table public.coupons add constraint coupons_grant_on_first_order_check
+  check (not grant_on_first_order or (grant_type = 'granted' and not grant_on_signup));
+
+-- 발급분 기한(CPN-03#7.4, #7.5). 제한 없음은 null, N일은 발급일 + N일이다.
+create function public.fn_coupon_issue_valid_until(p_no_expiry boolean, p_valid_days integer, p_today date) returns date
+language sql stable
+set search_path to ''
+as $$
+  select case
+    when p_no_expiry then null
+    when p_valid_days is not null then p_today + p_valid_days
+    else (p_today + (public.fn_coupon_grant_valid_months() || ' months')::interval)::date
+  end;
+$$;
+
 create or replace function public.fn_grant_signup_coupons_for_user(p_user_id uuid) returns integer
 language plpgsql security definer
 set search_path to 'public', 'pg_temp'
@@ -35,11 +52,7 @@ begin
     c.id,
     p_user_id,
     'signup',
-    case
-      when c.no_expiry then null
-      when c.valid_days is not null then v_today + c.valid_days
-      else (v_today + (public.fn_coupon_grant_valid_months() || ' months')::interval)::date
-    end
+    public.fn_coupon_issue_valid_until(c.no_expiry, c.valid_days, v_today)
     from public.coupons c
    where c.grant_type = 'granted'
      and c.grant_on_signup = true
@@ -52,3 +65,33 @@ begin
   return v_granted;
 end;
 $$;
+
+-- 결제 완료 전환(승인, 웹훅, 가상계좌 입금이 모두 orders.status 갱신이다)과 같은 트랜잭션에서 결제자에게 발급한다.
+create function public.fn_grant_first_order_coupons() returns trigger
+language plpgsql security definer
+set search_path to 'public', 'pg_temp'
+as $$
+declare
+  v_today date;
+begin
+  select public.fn_local_date(now(), p.time_zone) into v_today
+    from public.profiles p where p.id = new.user_id;
+
+  insert into public.coupon_grants (coupon_id, user_id, granted_by, valid_until)
+  select c.id, new.user_id, 'event',
+    public.fn_coupon_issue_valid_until(c.no_expiry, c.valid_days, v_today)
+    from public.coupons c
+   where c.grant_type = 'granted'
+     and c.grant_on_first_order
+     and c.is_active
+     and (c.valid_until is null or c.valid_until >= v_today)
+  on conflict (coupon_id, user_id) where revoked_at is null do nothing;
+
+  return null;
+end;
+$$;
+
+create trigger orders_grant_first_order_coupons_trg
+after update of status on public.orders
+for each row when (new.status = 'paid' and old.status is distinct from 'paid')
+execute function public.fn_grant_first_order_coupons();

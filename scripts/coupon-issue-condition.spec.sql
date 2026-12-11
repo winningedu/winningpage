@@ -93,4 +93,36 @@ begin
   raise exception '[FAIL] 제한 없음과 N일이 함께 저장됐다';
 end $$;
 
+-- 학부모의 첫 주문이 결제 완료되면 "첫 주문 완료" 쿠폰이 들어간다(CPN-03#3.3).
+create function pg_temp.mk_order(p_id text, p_payer uuid, p_student uuid, p_is_test boolean default false) returns void
+language plpgsql as $$
+begin
+  insert into public.orders (id, user_id, parent_profile_id, student_profile_id, status, approval_method,
+    approval_status, responded_at, list_amount, discount_amount, amount, customer_email)
+  values (p_id, p_payer,
+    case when p_payer = p_student then null else p_payer end, p_student, 'pending',
+    case when p_payer = p_student then 'self' else 'parent_pays' end,
+    'approved', now(), 1000, 0, 1000, 'cic@t.local');
+  update public.orders set status = 'paid', paid_at = now(), is_test_payment = p_is_test where id = p_id;
+end $$;
+
+create function pg_temp.mk_first_order_coupon(p_slug text) returns uuid
+language sql as $$
+  insert into public.coupons (title, discount_amount, slug, grant_type, grant_on_first_order, max_uses_per_user, valid_days)
+  values (p_slug, 1000, p_slug, 'granted', true, 1, 30)
+  returning id;
+$$;
+
+do $$
+declare
+  v_parent uuid := pg_temp.mk_user('cic-first-p@t.local', 'user', 'parent');
+  v_student uuid := pg_temp.mk_user('cic-first-s@t.local', 'user', 'student');
+  v_coupon uuid := pg_temp.mk_first_order_coupon('cic-first');
+begin
+  perform pg_temp.mk_order('cic-first-1', v_parent, v_student);
+  perform pg_temp.expect_text('첫 주문 결제 완료면 학부모에게 발급(기한은 발급일 + N일)',
+    (select granted_by || ' ' || valid_until::text from public.coupon_grants where coupon_id = v_coupon and user_id = v_parent),
+    'event ' || (public.fn_local_date(now(), 'Pacific/Kiritimati') + 30)::text);
+end $$;
+
 rollback;
