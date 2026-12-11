@@ -1692,6 +1692,7 @@ export type Database = {
           discount_rate: number | null;
           discount_type: string;
           ended_at: string | null;
+          grant_on_first_order: boolean;
           grant_on_signup: boolean;
           grant_type: string;
           id: string;
@@ -1701,11 +1702,13 @@ export type Database = {
           max_redemptions: number | null;
           max_uses_per_user: number | null;
           min_amount: number;
+          no_expiry: boolean;
           org_code: string | null;
           slug: string;
           stackable: boolean;
           tenant_id: string | null;
           title: string;
+          valid_days: number | null;
           valid_from: string | null;
           valid_until: string | null;
         };
@@ -1717,6 +1720,7 @@ export type Database = {
           discount_rate?: number | null;
           discount_type?: string;
           ended_at?: string | null;
+          grant_on_first_order?: boolean;
           grant_on_signup?: boolean;
           grant_type?: string;
           id?: string;
@@ -1726,11 +1730,13 @@ export type Database = {
           max_redemptions?: number | null;
           max_uses_per_user?: number | null;
           min_amount?: number;
+          no_expiry?: boolean;
           org_code?: string | null;
           slug: string;
           stackable?: boolean;
           tenant_id?: string | null;
           title: string;
+          valid_days?: number | null;
           valid_from?: string | null;
           valid_until?: string | null;
         };
@@ -1741,6 +1747,7 @@ export type Database = {
           discount_rate?: number | null;
           discount_type?: string;
           ended_at?: string | null;
+          grant_on_first_order?: boolean;
           grant_on_signup?: boolean;
           grant_type?: string;
           id?: string;
@@ -1750,11 +1757,13 @@ export type Database = {
           max_redemptions?: number | null;
           max_uses_per_user?: number | null;
           min_amount?: number;
+          no_expiry?: boolean;
           org_code?: string | null;
           slug?: string;
           stackable?: boolean;
           tenant_id?: string | null;
           title?: string;
+          valid_days?: number | null;
           valid_from?: string | null;
           valid_until?: string | null;
         };
@@ -9991,6 +10000,10 @@ export type Database = {
           p_user_id: string;
         };
         Returns: boolean;
+      };
+      fn_coupon_issue_valid_until: {
+        Args: { p_no_expiry: boolean; p_today: string; p_valid_days: number };
+        Returns: string;
       };
       fn_coupon_org_matches: {
         Args: {
