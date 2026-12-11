@@ -94,7 +94,12 @@ describe("GET /api/mypage/pending-orders", () => {
         name: "orders",
         chain: [
           ["select", [PENDING_COLUMNS]],
-          ["eq", ["parent_profile_id", ME]],
+          [
+            "or",
+            [
+              `parent_profile_id.eq.${ME},and(approval_method.eq.self,student_profile_id.eq.${ME})`,
+            ],
+          ],
           ["eq", ["status", "pending"]],
           ["in", ["approval_status", ["requested", "approved"]]],
           ["order", ["created_at", { ascending: false }]],
@@ -115,6 +120,29 @@ describe("GET /api/mypage/pending-orders", () => {
         chain: [],
       },
     ]);
+  });
+
+  test("학부모 본인 몫(self) 주문도 같이 읽고 연결과 나이는 묻지 않는다", async () => {
+    kit.rows.orders = {
+      data: [
+        {
+          ...ROW,
+          id: "mine",
+          approval_method: "self",
+          approval_status: "approved",
+          student_profile_id: ME,
+        },
+      ],
+      error: null,
+    };
+
+    const r = await call("GET");
+
+    expect(r.status).toBe(200);
+    expect(r.body.items).toEqual([
+      expect.objectContaining({ id: "mine", student_can_pay_alone: false }),
+    ]);
+    expect(kit.calls.map((c) => c.name)).toEqual(["orders"]);
   });
 
   test("자녀마다 한 번만 확인하고 자녀별 결과를 각 요청에 붙인다", async () => {
