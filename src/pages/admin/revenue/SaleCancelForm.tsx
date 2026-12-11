@@ -75,7 +75,7 @@ export default function SaleCancelForm({
       setError(
         cause instanceof ApiError
           ? cause.detail
-          : "매출 조정을 처리하지 못했어요.",
+          : "매출 취소를 처리하지 못했어요.",
       ),
   });
 

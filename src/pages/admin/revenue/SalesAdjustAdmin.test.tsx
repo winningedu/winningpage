@@ -480,6 +480,22 @@ describe("매출취소 등록", () => {
     );
   });
 
+  test("서버 사유 없이 실패하면 매출 취소를 처리하지 못했다고 알린다", async () => {
+    http.post.mockReturnValue({
+      json: async () => {
+        throw new Error("network");
+      },
+    });
+    await fillCancel();
+    type("세부 내용", "중복 결제");
+
+    submit();
+
+    expect(await processArea().findByRole("alert")).toHaveTextContent(
+      "매출 취소를 처리하지 못했어요.",
+    );
+  });
+
   test("취소를 누르면 적은 내용을 버리고 칸을 닫는다", async () => {
     await fillCancel();
     type("세부 내용", "중복 결제");
