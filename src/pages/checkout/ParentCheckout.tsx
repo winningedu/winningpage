@@ -1,4 +1,4 @@
-import { Check, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import {
   type ReactNode,
   useCallback,
@@ -10,6 +10,13 @@ import { useNavigate, useSearchParams } from "react-router";
 import { CHECKOUT_CODE } from "#shared/checkout/codes.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
 import ConfirmModal from "@/components/checkout/ConfirmModal";
+import CouponList from "@/components/checkout/CouponList";
+import {
+  COUPON_REASON_TEXT,
+  mapCouponRow,
+  toggleCouponSelection,
+} from "@/components/checkout/couponRows";
+import type { CouponRow } from "@/components/checkout/types";
 import PackageBreakdown from "@/components/pricing/PackageBreakdown";
 import PriceSummary from "@/components/pricing/PriceSummary";
 import { ListPrice, SalePrice } from "@/components/pricing/PriceText";
@@ -51,18 +58,6 @@ import EntitlementLastDays from "@/pages/checkout/EntitlementLastDays";
 import { useEnrollmentOrder } from "@/pages/checkout/useEnrollmentOrder";
 import { usePaymentAgreementHistory } from "@/pages/checkout/usePaymentAgreementHistory";
 
-interface CouponRow {
-  id: string;
-  title: string;
-  discount: number;
-  minAmount: number;
-  validUntil: string | null;
-  isActive: boolean;
-  eligible: boolean;
-  reason: string | null;
-  ownerIsStudent: boolean | null;
-}
-
 type CodeFeedback =
   | { type: "not_found" }
   | { type: "ineligible"; reason: string | null };
@@ -86,30 +81,6 @@ interface SelectedItem {
 //   요청하고 학부모가 수락+결제한다, StudentEnrollmentRequest.jsx:13-21 주석과 짝).
 //   ?order= 없이 들어오면 그 사실 자체를 안내하는 모달만 보여주고 마이페이지로 보낸다.
 
-// Checkout.jsx(src/pages/Checkout.jsx) 의 쿠폰 사유 문구·코드 미발견 문구를 그대로
-// 재사용한다 — 같은 fn_usable_coupons/fn_coupon_by_code 반환 형태를 쓰는 화면이라
-// 사유 코드 7종·안내 문구가 동일하다(코퍼스 재사용, 신규 문구 아님).
-const COUPON_REASON_TEXT: Record<string, string> = {
-  below_min_amount: "최소 결제 금액에 미치지 않아요.",
-  // 적용 범위와 적용 제외 상품(CPN-02#7, #8).
-  not_applicable: "이 상품에는 쓸 수 없는 쿠폰이에요.",
-  exceeds_applicable: "적용되는 상품의 금액이 할인 금액보다 커야 쓸 수 있어요.",
-  expired: "사용 기한이 지났어요.",
-  already_used: "이미 사용한 쿠폰이에요.",
-  inactive: "사용할 수 없는 쿠폰이에요.",
-  login_required: "로그인 후 사용할 수 있어요.",
-  sold_out: "발급 수량이 모두 소진됐어요.",
-  not_granted: "발급받지 않은 쿠폰이에요.",
-  // 단체 쿠폰(coupons.tenant_id, 20260827010205, 2026-09-22 tenant 전환) —
-  // 학생·학부모 둘 다 소속이 일치하지 않을 때.
-  org_mismatch: "소속 코드가 일치하는 회원만 사용할 수 있는 단체 쿠폰이에요.",
-  // org 한정 상품(products.tenant_id, 2026-09-01) 포함 주문 — fn_usable_coupons/
-  // fn_coupon_by_code 에 p_order_id 를 넘기면 이 사유로 전부 배제된다. 아래
-  // hasOrgProductInOrder 가 이미 쿠폰 섹션 자체를 안내문으로 대체해 이 문구가
-  // 화면에 실제로 노출될 일은 없지만(방어적 매핑), 다른 경로에서 이 reason이
-  // 새어 나와도 원문 코드가 아니라 한국어 문구로 보이게 해 둔다.
-  org_product_excluded: "쿠폰 적용 대상이 아니에요.",
-};
 const CODE_NOT_FOUND_TEXT = "유효하지 않은 쿠폰 코드예요.";
 // Checkout.jsx:184 와 동일 문구(표시가/서버 청구가 불일치 안내) — fn_respond_enrollment 가
 // skipped_coupon_ids 를 돌려줄 때도 같은 상황(서버가 쿠폰 일부를 조용히 스킵)이라
@@ -140,32 +111,6 @@ const PRODUCT_CHANGED_NO_COUPON_TEXT =
 const GENERIC_FAIL_TEXT = "결제요청에 실패했어요.";
 const PAYMENT_IN_PROGRESS_TEXT =
   "학생이 지금 결제하고 있어 상품을 바꿀 수 없어요.";
-
-// fn_usable_coupons/fn_coupon_by_code 공통 반환 형태(owner_profile_id/owner_is_student
-// 포함 — dev pg_proc 실측). code 는 P1-1 하드닝 이후 반환되지 않는다(Checkout.jsx:149 주석과 동일).
-function mapCouponRow(c: {
-  id: string;
-  title: string;
-  discount_amount: number;
-  min_amount?: number | null;
-  valid_until: string | null;
-  is_active: boolean;
-  eligible: boolean;
-  reason: string | null;
-  owner_is_student: boolean | null;
-}): CouponRow {
-  return {
-    id: c.id,
-    title: c.title,
-    discount: c.discount_amount,
-    minAmount: c.min_amount || 0,
-    validUntil: c.valid_until,
-    isActive: c.is_active,
-    eligible: c.eligible,
-    reason: c.reason,
-    ownerIsStudent: c.owner_is_student,
-  };
-}
 
 // 상품 변경 경로(hasChanged)의 토스 주문명, api/_routes/payment/request-enrollment.ts 의
 // buildOrderName 과 동일 규칙(첫 상품명 + 2개 이상이면 " 외 N건"). 원 주문의
@@ -514,8 +459,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
   function toggleCoupon(id: string) {
     if (approvedOrder) return;
     setAmountMismatch(false);
-    // 쿠폰은 다른 쿠폰과 함께 쓰지 못한다(CPN-02#6). 새로 고르면 앞의 선택은 풀린다.
-    setSelectedCouponIds((prev) => new Set(prev.has(id) ? [] : [id]));
+    setSelectedCouponIds((prev) => toggleCouponSelection(prev, id));
   }
 
   async function applyCouponCode() {
@@ -991,96 +935,16 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
                 )}
 
                 {visibleCoupons.length > 0 && (
-                  <>
-                    <p className="mb-2 mt-5 text-[0.875rem] font-normal leading-5 text-ink">
-                      보유 쿠폰 {visibleCoupons.length}장
-                    </p>
-                    <div className="space-y-2">
-                      {visibleCoupons.map((c) => {
-                        const eligible = c.eligible;
-                        const isSelected = selectedCouponIds.has(c.id);
-                        // 소유자 구분(신규) — fn_usable_coupons/fn_coupon_by_code 가 돌려주는
-                        // owner_is_student 를 그대로 라벨링한다. auto 발급(둘 다 아님)은 null.
-                        const ownerLabel =
-                          c.ownerIsStudent === true
-                            ? "학생 쿠폰"
-                            : c.ownerIsStudent === false
-                              ? "학부모 쿠폰"
-                              : null;
-                        const reasonText =
-                          !eligible && c.reason
-                            ? COUPON_REASON_TEXT[c.reason]
-                            : undefined;
-                        return (
-                          <button
-                            type="button"
-                            key={c.id}
-                            disabled={!eligible || Boolean(approvedOrder)}
-                            onClick={() => toggleCoupon(c.id)}
-                            className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition ${
-                              isSelected
-                                ? "border-primary bg-surface-info"
-                                : "border-line"
-                            } ${eligible ? "" : "opacity-45"}`}
-                          >
-                            <span
-                              className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border transition ${
-                                isSelected
-                                  ? "border-primary bg-primary"
-                                  : "border-line bg-white"
-                              }`}
-                            >
-                              {isSelected && (
-                                <Check
-                                  size={12}
-                                  strokeWidth={3.5}
-                                  className="text-white"
-                                />
-                              )}
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="flex items-center gap-1.5">
-                                <span className="block truncate text-[0.75rem] font-medium leading-5 text-ink sm:text-[0.875rem]">
-                                  {c.title}
-                                </span>
-                                {ownerLabel && (
-                                  <span className="shrink-0 rounded-full bg-surface-card px-1.5 py-0.5 text-[0.625rem] font-medium leading-none text-ink-sub">
-                                    {ownerLabel}
-                                  </span>
-                                )}
-                              </span>
-                              {c.validUntil && (
-                                <span className="block text-[0.75rem] font-normal leading-[1.4] text-ink-sub">
-                                  {String(c.validUntil).replace(/-/g, ".")}까지
-                                </span>
-                              )}
-                              {reasonText && (
-                                <span className="block text-[0.75rem] font-normal leading-[1.4] text-ink-sub">
-                                  {reasonText}
-                                </span>
-                              )}
-                            </span>
-                            <span className="shrink-0 text-[0.75rem] font-medium leading-5 text-primary sm:text-[0.875rem]">
-                              -{formatKRW(c.discount)}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <div className="mt-2 text-right">
-                      <button
-                        type="button"
-                        disabled={Boolean(approvedOrder)}
-                        onClick={() => {
-                          setAmountMismatch(false);
-                          setSelectedCouponIds(new Set());
-                        }}
-                        className="text-[0.875rem] font-normal leading-5 text-ink underline underline-offset-4 transition hover:brightness-90"
-                      >
-                        쿠폰 사용 안함
-                      </button>
-                    </div>
-                  </>
+                  <CouponList
+                    coupons={visibleCoupons}
+                    selectedIds={selectedCouponIds}
+                    disabled={Boolean(approvedOrder)}
+                    onToggle={toggleCoupon}
+                    onClear={() => {
+                      setAmountMismatch(false);
+                      setSelectedCouponIds(new Set());
+                    }}
+                  />
                 )}
               </div>
             )}

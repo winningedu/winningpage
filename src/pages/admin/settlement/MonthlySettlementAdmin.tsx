@@ -87,6 +87,13 @@ export default function MonthlySettlementAdmin() {
         </Button>
       </div>
 
+      <p className="mb-4 text-sm font-medium text-muted-foreground">
+        이 화면의 매출은 실 납부금액 합계이고 환불은 환불 처리 대장의
+        합계입니다. 끝난 주문에 늦게 온 결제와 그 취소도 짝으로 들어가 같은 기간
+        안이면 서로 지웁니다. 이 합계는 회계상 수익 금액이 아니라, 회계 담당이
+        수익을 정할 때 쓰는 결제와 환불의 합계 자료입니다.
+      </p>
+
       {error && (
         <div role="alert" className="mb-4 text-sm font-medium text-red-600">
           {error}

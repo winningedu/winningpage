@@ -3,7 +3,7 @@
 
 import { addDaysYmd } from "#core/time/day.js";
 
-export type PeriodPreset = "today" | "last7";
+export type PeriodPreset = "today" | "last7" | "last30";
 
 export interface YmdRange {
   from: string;
@@ -22,10 +22,11 @@ function weekdayOf(ymd: string): number {
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 }
 
-/** 탭이 고르는 기간. 오늘은 오늘 하루, 최근 7일은 오늘을 빼고 7일 전부터 어제까지다. */
+/** 탭이 고르는 기간. 오늘은 오늘 하루, 최근 7일과 30일은 오늘을 빼고 7일 또는 30일 전부터 어제까지다. */
 export function presetRange(preset: PeriodPreset, todayYmd: string): YmdRange {
   if (preset === "today") return { from: todayYmd, to: todayYmd };
-  return { from: addDaysYmd(todayYmd, -7), to: addDaysYmd(todayYmd, -1) };
+  const days = preset === "last7" ? 7 : 30;
+  return { from: addDaysYmd(todayYmd, -days), to: addDaysYmd(todayYmd, -1) };
 }
 
 /** 머리 표기. "26.08.01 (토)" 형식이다. */

@@ -10,7 +10,6 @@ import {
 import { revenuePendingSchema } from "#shared/revenue/pending.js";
 import { revenueRefundsSchema } from "#shared/revenue/refunds.js";
 import { revenueSalesAdjustmentsSchema } from "#shared/revenue/sales-adjustments.js";
-import { revenueServicesSchema } from "#shared/revenue/services.js";
 import { api } from "@/lib/http/client";
 
 export type { RevenueRow };
@@ -67,16 +66,6 @@ export function revenueSalesAdjustmentsQuery(from: string, to: string) {
         .json(revenueSalesAdjustmentsSchema),
   });
 }
-
-export const revenueServicesQuery = queryOptions({
-  queryKey: [...revenueKey, "services"],
-  queryFn: async ({ signal }) =>
-    (
-      await api
-        .get("admin/revenue/services", { signal })
-        .json(revenueServicesSchema)
-    ).items,
-});
 
 export const revenuePendingQuery = queryOptions({
   queryKey: [...revenueKey, "pending"],

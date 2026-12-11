@@ -47,6 +47,7 @@ export const REFUND_STATUS_OPTIONS: StatusOption[] = [
 export const LEDGER_STATUS_OPTIONS: StatusOption[] = [
   { value: "completed", label: "처리완료" },
   { value: "cash_pending", label: "현금처리중" },
+  { value: "corrected", label: "정정" },
 ];
 
 /** 환불 신청 목록 줄의 처리 버튼(REV-02#5). 접수는 검토 시작, 검토중은 승인과 반려, 승인과 현금처리중은 환불처리. */

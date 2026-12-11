@@ -91,6 +91,15 @@ test("최근 7일을 누르면 오늘을 빼고 7일 전부터 어제까지 골�
   expect(onConfirm).toHaveBeenCalledWith("2026-09-07", "2026-09-13");
 });
 
+// REV-01-1#4.1, #4.3, REV-01#4.6
+test("최근 30일을 누르면 오늘을 빼고 30일 전부터 어제까지 골라진다", () => {
+  const onConfirm = open();
+  fireEvent.click(screen.getByRole("tab", { name: "최근 30일" }));
+  fireEvent.click(confirm());
+
+  expect(onConfirm).toHaveBeenCalledWith("2026-08-15", "2026-09-13");
+});
+
 test("직접설정은 고르기 전 시작일, 종료일을 보이고 확인이 꺼져 있다", () => {
   open();
   fireEvent.click(screen.getByRole("tab", { name: "직접설정" }));

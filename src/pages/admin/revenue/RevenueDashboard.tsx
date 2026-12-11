@@ -55,8 +55,8 @@ interface Props {
 // 원본 화면은 KPI 5칸 · 일별 추이 · 처리 필요 항목 · 프로그램별 비중 · 항목별
 // 집계 요약 다섯 블록이다. 그중 **원장이 있는 것만** 그린다:
 //   - 매출조정 / 매출취소 : 집계 요약의 두 줄은 매출조정 장부와 매출취소 명단에서
-//     센다(REV-01#10.2). 읽지 못하면 두 줄을 뺀다. 처리 필요 항목의
-//     "매출조정/취소 검토중"은 검토 단계가 없어 그리지 않는다.
+//     센다(REV-01#10.2). 읽지 못하면 두 줄을 뺀다. 처리 필요 항목의 "검토중"은
+//     결재가 없어(REV-05#4) 늘 0건이다.
 //   - 일일정산 미마감 : 일일 정산 마감(settlement_closings)의 미마감 일자 수를 부모가 넘긴다(REV-01#8).
 // 없는 숫자를 0으로 지어내면 "처리할 게 없다"로 읽혀 더 나쁘다 — 행 자체를 뺀다.
 //
@@ -132,6 +132,12 @@ export default function RevenueDashboard({
       title: "환불처리 대기 (승인/현금)",
       count: pending.processWaiting,
       section: "refundRequests",
+    },
+    // 결재를 두지 않아(REV-05#4) 조정 등록 명단과 매출 취소 명단에 "검토중"이 없다. 늘 0건이다(REV-01#8.2).
+    {
+      title: "매출조정/매출취소 검토중",
+      count: 0,
+      section: "salesAdjust",
     },
   ];
 
@@ -283,10 +289,6 @@ export default function RevenueDashboard({
                 </div>
               ))}
             </div>
-            {/* 파일18 의 "매출조정/취소 검토중"은 검토 단계가 없어 뺐다. 0건으로 그리면 "처리할 게 없다"로 읽혀 더 나쁘다. */}
-            <p className="mt-3 text-[11px] font-medium text-muted-foreground">
-              매출조정/취소 검토 항목은 검토 단계가 없어 표시하지 않습니다.
-            </p>
           </div>
 
           <div className="bg-white px-5 py-4 shadow-sm">

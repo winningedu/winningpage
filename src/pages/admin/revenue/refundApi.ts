@@ -11,6 +11,7 @@ import {
   type RefundAmountInput,
   type RefundCashBody,
   type RefundCashCompleteBody,
+  type RefundLedgerCorrectBody,
   type RefundMemoBody,
   type RefundTransitionBody,
   refundBadgeSchema,
@@ -18,6 +19,7 @@ import {
   refundCashExportSchema,
   refundCashPendingListSchema,
   refundDetailSchema,
+  refundLedgerCorrectionSchema,
   refundMemoSchema,
   refundRowSchema,
 } from "#shared/refund/contract.js";
@@ -123,6 +125,23 @@ export function startCashRefund(id: number, body: RefundCashBody) {
 
 export function completeCashRefund(id: number, body: RefundCashCompleteBody) {
   return post(cashCompleteKey, `${BASE}/${id}/cash-complete`, body);
+}
+
+const correctKey = idempotencyKey();
+
+/** 현금처리중 대장 줄 정정(REV-04#8). 줄은 원천(신청 또는 수동처리)과 id 로 가른다. */
+export async function correctLedgerLine(
+  source: "request" | "manual",
+  id: number,
+  body: RefundLedgerCorrectBody,
+) {
+  const path = `${BASE}/cash-pending/${source}/${id}/correct`;
+  const call = correctKey.start(path, body);
+  const result = await api
+    .post(path, { json: body, headers: call.headers })
+    .json(refundLedgerCorrectionSchema);
+  call.done();
+  return result;
 }
 
 const cardRefundKey = idempotencyKey();

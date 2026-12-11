@@ -6849,6 +6849,118 @@ export type Database = {
           },
         ];
       };
+      refund_ledger_corrections: {
+        Row: {
+          account_parent_named: boolean;
+          amount: number;
+          corrected_by: string | null;
+          created_at: string;
+          id: number;
+          order_id: string;
+          original_admin_memo: string | null;
+          original_processed_at: string;
+          original_processed_by: string | null;
+          original_reason: string | null;
+          original_request_date: string | null;
+          payer_user_id: string | null;
+          program_name: string | null;
+          reason: string;
+          refund_account: string | null;
+          refund_bank: string | null;
+          refund_holder: string | null;
+          refund_method: string | null;
+          service_key: string | null;
+          source: string;
+          source_id: number;
+          student_profile_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_parent_named?: boolean;
+          amount: number;
+          corrected_by?: string | null;
+          created_at?: string;
+          id?: never;
+          order_id: string;
+          original_admin_memo?: string | null;
+          original_processed_at: string;
+          original_processed_by?: string | null;
+          original_reason?: string | null;
+          original_request_date?: string | null;
+          payer_user_id?: string | null;
+          program_name?: string | null;
+          reason: string;
+          refund_account?: string | null;
+          refund_bank?: string | null;
+          refund_holder?: string | null;
+          refund_method?: string | null;
+          service_key?: string | null;
+          source: string;
+          source_id: number;
+          student_profile_id?: string | null;
+        };
+        Update: {
+          account_parent_named?: boolean;
+          amount?: number;
+          corrected_by?: string | null;
+          created_at?: string;
+          id?: never;
+          order_id?: string;
+          original_admin_memo?: string | null;
+          original_processed_at?: string;
+          original_processed_by?: string | null;
+          original_reason?: string | null;
+          original_request_date?: string | null;
+          payer_user_id?: string | null;
+          program_name?: string | null;
+          reason?: string;
+          refund_account?: string | null;
+          refund_bank?: string | null;
+          refund_holder?: string | null;
+          refund_method?: string | null;
+          service_key?: string | null;
+          source?: string;
+          source_id?: number;
+          student_profile_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "refund_ledger_corrections_corrected_by_fkey";
+            columns: ["corrected_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "refund_ledger_corrections_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "refund_ledger_corrections_original_processed_by_fkey";
+            columns: ["original_processed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "refund_ledger_corrections_payer_user_id_fkey";
+            columns: ["payer_user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "refund_ledger_corrections_student_profile_id_fkey";
+            columns: ["student_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       refund_requests: {
         Row: {
           account_parent_named: boolean;
@@ -10056,6 +10168,10 @@ export type Database = {
         };
         Returns: string;
       };
+      fn_correct_refund_ledger_line: {
+        Args: { p_id: number; p_reason: string; p_source: string };
+        Returns: number;
+      };
       fn_coupon_by_code:
         | {
             Args: {
@@ -11160,6 +11276,16 @@ export type Database = {
           amount: number;
           discount_amount: number;
           order_id: string;
+        }[];
+      };
+      fn_parent_create_purchase: {
+        Args: { p_coupon_ids?: string[]; p_items: Json; p_user_id: string };
+        Returns: {
+          amount: number;
+          discount_amount: number;
+          list_amount: number;
+          order_id: string;
+          order_name: string;
         }[];
       };
       fn_product_entitlement_terms: {

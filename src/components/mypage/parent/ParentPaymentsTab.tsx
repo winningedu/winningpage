@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
+import { useNavigate } from "react-router";
 import { pendingOrdersResponse } from "#shared/mypage/pending-orders.js";
 import PaymentDetailModal from "@/components/mypage/PaymentDetailModal";
 import PaymentStatusBadge from "@/components/mypage/PaymentStatusBadge";
@@ -157,6 +158,11 @@ export default function ParentPaymentsTab({
 
   // 세션은 AuthProvider(전역 단일 구독)에서 읽는다(명세 B-3 §4).
   const { userId: uid } = useAuth();
+  const navigate = useNavigate();
+
+  // 학부모가 본인 몫을 직접 결제한 주문(self, 대상이 학부모 본인)은 결제자가 학부모다. 자녀가 보낸 요청이 아니다.
+  const isOwnOrder = (order: Order | null) =>
+    order?.approval_method === "self" && order.student_profile_id === uid;
 
   // 결제 대기 주문은 상위(MyPage)가 내려주는 orders 에도 포함되어 있지만
   // (학생 화면이 필요로 함), 이 섹션은 여기서 직접 최신 상태로 다시 읽는다
@@ -317,9 +323,13 @@ export default function ParentPaymentsTab({
                 setReapplyRequest(row.raw as Refund);
               else if (row.kind === "refund")
                 setApprovalRequest(row.raw as Refund);
-              else if (row.kind === "pending")
-                setEnrollmentRequest(row.raw as Order);
-              else setDetailOrder(row.raw as Order);
+              else if (row.kind === "pending") {
+                const pendingOrder = row.raw as Order;
+                // 본인 주문은 반려할 요청이 없다. 바로 결제 화면으로 간다.
+                if (isOwnOrder(pendingOrder))
+                  navigate(`/checkout?order=${pendingOrder.id}`);
+                else setEnrollmentRequest(pendingOrder);
+              } else setDetailOrder(row.raw as Order);
             }}
             renderStatus={(row) => {
               // 신규 카피, 위닝 확인 필요.
@@ -381,6 +391,7 @@ export default function ParentPaymentsTab({
       <RefundRequestModal
         open={!!refundOrder}
         order={refundOrder}
+        payerIsParent={isOwnOrder(refundOrder)}
         onClose={() => setRefundOrder(null)}
         onSubmitted={() => {
           setRefundOrder(null);
