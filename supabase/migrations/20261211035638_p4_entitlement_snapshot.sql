@@ -134,6 +134,14 @@ create trigger performance_credit_ledger_reopen_grant
   after insert on public.performance_credit_ledger
   for each row execute function public.fn_credit_ledger_reopen_grant();
 
+-- 이용권(상품과 패키지 구성)의 유효기간은 30일이다(PRD-02#8.6). 다른 값은 약관을 먼저 고쳐야 한다.
+-- 부여 원장의 validity_days 는 관리자 직접 부여가 일수를 담으므로 제한하지 않는다.
+-- 기존 행은 검사하지 않고(not valid) 새로 넣거나 고치는 행부터 막는다.
+alter table public.products add constraint products_validity_days_fixed_check
+  check (validity_days is null or validity_days = 30) not valid;
+alter table public.bundle_items add constraint bundle_items_validity_days_fixed_check
+  check (validity_days is null or validity_days = 30) not valid;
+
 -- 4. 부여 한 건의 시작과 끝. 단일 상품과 패키지 구성이 같은 규칙을 쓴다.
 -- p_new_order 가 아니면(스냅숏이 없는 옛 주문) 남은 기간 뒤에 시작해 개월이나 일수를 더하던 대로 둔다.
 create function public.fn_entitlement_window(

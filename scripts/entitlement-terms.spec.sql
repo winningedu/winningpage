@@ -306,4 +306,21 @@ select pg_temp.expect_text('PRD-04#10.7 접근 캐시도 같은 끝을 가진다
     where pa.id = (select v from ent_student where k = 'open') and pa.program_key = 'ent-a'),
   '2026-06-01 10:00');
 
+-- ---------------------------------------------------------------------
+-- PRD-02#8.6 이용권 유효기간은 30일이다. 다른 값은 약관을 먼저 고쳐야 한다.
+-- ---------------------------------------------------------------------
+create function pg_temp.expect_refused(p_name text, p_sql text) returns void
+language plpgsql as $$
+begin
+  execute p_sql;
+  raise exception '[FAIL] %: 저장됐다', p_name;
+exception when check_violation then
+  null;
+end $$;
+
+select pg_temp.expect_refused('PRD-02#8.6 상품의 이용권 유효기간',
+  $q$update public.products set validity_days = 31 where slug = 'ent-pass'$q$);
+select pg_temp.expect_refused('PRD-02#8.6 패키지 구성의 이용권 유효기간',
+  $q$update public.bundle_items set validity_days = 60 where program_key = 'ent-b'$q$);
+
 rollback;
