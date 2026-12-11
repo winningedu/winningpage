@@ -1,6 +1,6 @@
 // /api/admin/sales-adjustments 아래 매출조정과 매출취소 라우트(REV-05). 관리자 앱(api/_routes/admin/app.ts)이 붙인다.
 // 요청 검증과 응답 모양은 shared/sales-adjustment/contract.ts 를 따른다. DB 함수는 auth.uid() 로 권한과 처리자를 보므로 관리자 본인 토큰 클라이언트로 부른다.
-// 권한: 매출내역의 부속 화면이라 메뉴 revenue 를 쓰고, 쓰기는 DB 함수와 같이 edit 를 본다.
+// 권한: 매출조정/매출취소 화면의 메뉴 salesAdjust 를 쓰고, 쓰기는 DB 함수와 같이 edit 를 본다.
 
 import { admin, userClient } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
@@ -40,13 +40,13 @@ const PAGE_SIZE = 1000;
 const STUDENT = "student:profiles!orders_student_profile_id_fkey(name)";
 
 const readGuard = admin({
-  permission: { key: "revenue" },
+  permission: { key: "salesAdjust" },
   unhandledMessage: "매출 조정 명단을 불러오지 못했어요.",
   logLabel: "[admin/sales-adjustments]",
 });
 
 const editGuard = admin({
-  permission: { key: "revenue", level: "edit" },
+  permission: { key: "salesAdjust", level: "edit" },
   unhandledMessage: "매출 조정을 처리하지 못했어요.",
   logLabel: "[admin/sales-adjustments]",
 });

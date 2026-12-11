@@ -38,9 +38,9 @@ let tables: Record<string, Respond> = {};
 let rpcs: Record<string, (args: Record<string, unknown>) => Result> = {};
 let userRecorder: ReturnType<typeof createRecorder>;
 
-function setup(level: string | null = "edit") {
+function setup(level: string | null = "edit", key = "salesAdjust") {
   kit.admin = createAdminFake({
-    permissions: level ? [{ resource_key: "revenue", level }] : [],
+    permissions: level ? [{ resource_key: key, level }] : [],
     tables,
   });
   userRecorder = createRecorder({}, rpcs);
@@ -143,7 +143,7 @@ describe("POST / 매출조정", () => {
     expect(userRecorder.rpcCalls).toEqual([]);
   });
 
-  test("매출내역 수정 권한이 없으면 403 이다", async () => {
+  test("매출조정/매출취소 수정 권한이 없으면 403 이다", async () => {
     setup("view");
 
     const r = await post();
@@ -256,7 +256,7 @@ describe("POST /cancellations 매출취소", () => {
     expect(userRecorder.rpcCalls).toEqual([]);
   });
 
-  test("매출내역 수정 권한이 없으면 403 이다", async () => {
+  test("매출조정/매출취소 수정 권한이 없으면 403 이다", async () => {
     setup("view");
 
     const r = await post();
@@ -324,8 +324,14 @@ describe("GET / 조정 등록 명단", () => {
     expect((r.body as { items: unknown[] }).items).toHaveLength(1001);
   });
 
-  test("매출내역 권한이 없으면 403 이다", async () => {
+  test("매출조정/매출취소 권한이 없으면 403 이다", async () => {
     setup(null);
+
+    expect((await get()).status).toBe(403);
+  });
+
+  test("매출/환불 관리 수정 권한만으로는 403 이다", async () => {
+    setup("edit", "revenue");
 
     expect((await get()).status).toBe(403);
   });
