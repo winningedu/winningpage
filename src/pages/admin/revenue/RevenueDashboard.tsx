@@ -216,10 +216,11 @@ export default function RevenueDashboard({
 
               <div className="mt-3 flex gap-4 text-[11px] font-medium text-muted-foreground">
                 <span className="flex items-center gap-1">
-                  <span className="inline-block h-2 w-2 bg-primary" /> 실납부
+                  <span className="inline-block h-2 w-2 bg-primary" /> 매출(원)
                 </span>
                 <span className="flex items-center gap-1">
-                  <span className="inline-block h-2 w-2 bg-[#e5484d]" /> 환불
+                  <span className="inline-block h-2 w-2 bg-[#e5484d]" />{" "}
+                  환불(원)
                 </span>
               </div>
             </>

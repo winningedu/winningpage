@@ -124,3 +124,15 @@ test("처리 필요 항목 맨 위에 일일정산 미마감 건수를 보이고
   renderDashboard([row]);
   expect(screen.queryByText("일일정산 미마감 건")).toBeNull();
 });
+
+// REV-01#7.2. 범례는 파랑 "매출(원)", 빨강 "환불(원)"이다.
+test("차트 범례는 파랑 매출(원)과 빨강 환불(원)이다", () => {
+  renderDashboard();
+
+  expect(screen.getByText("매출(원)").firstElementChild).toHaveClass(
+    "bg-primary",
+  );
+  expect(screen.getByText("환불(원)").firstElementChild).toHaveClass(
+    "bg-[#e5484d]",
+  );
+});
