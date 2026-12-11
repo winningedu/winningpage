@@ -15,9 +15,9 @@ import {
   hasAutoReloaded,
   ONCE_PER_SESSION,
 } from "@/lib/version/reloadGuard";
+import type { VersionChecker } from "@/lib/version/types";
 import { isReloadUnsafePath } from "@/lib/version/unsafeRoutes";
 import { usePendingVersionId } from "@/lib/version/usePendingVersionId";
-import type { VersionChecker } from "@/lib/version/versionChecker";
 
 interface VersionUpdateGateProps {
   checker: VersionChecker | null;

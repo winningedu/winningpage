@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { VersionChecker } from "@/lib/version/versionChecker";
+import type { VersionChecker } from "@/lib/version/types";
 
 const noSubscription = () => () => {};
 const noPendingId = () => null;

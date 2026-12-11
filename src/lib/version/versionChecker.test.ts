@@ -123,3 +123,47 @@ test("stop 하면 더 확인하지 않는다", async () => {
   await vi.advanceTimersByTimeAsync(600_000);
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });
+
+test("첫 확인이 끝나기 전에는 첫 확인 완료가 거짓이다", async () => {
+  const checker = createVersionChecker("old");
+  expect(checker.getFirstCheckDone()).toBe(false);
+  stop = checker.start();
+  expect(checker.getFirstCheckDone()).toBe(false);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(checker.getFirstCheckDone()).toBe(true);
+});
+
+test("id 가 같아도 첫 확인이 끝나면 구독자에게 알린다", async () => {
+  const checker = createVersionChecker("old");
+  const listener = vi.fn();
+  checker.subscribe(listener);
+  stop = checker.start();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(checker.getPendingId()).toBeNull();
+  expect(listener).toHaveBeenCalledTimes(1);
+});
+
+test("id 가 달라도 첫 확인이 끝나면 완료이고 알림은 한 번이다", async () => {
+  serve("new");
+  const checker = createVersionChecker("old");
+  const listener = vi.fn();
+  checker.subscribe(listener);
+  stop = checker.start();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(checker.getFirstCheckDone()).toBe(true);
+  expect(checker.getPendingId()).toBe("new");
+  expect(listener).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+  ["네트워크 오류", () => Promise.reject(new TypeError("offline"))],
+  ["404", async () => new Response("", { status: 404 })],
+  ["JSON 아님", async () => new Response("<!doctype html>")],
+])("첫 확인이 %s 로 실패해도 완료로 보고 갱신은 없다", async (_name, reply) => {
+  fetchMock.mockImplementation(reply);
+  const checker = createVersionChecker("old");
+  stop = checker.start();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(checker.getFirstCheckDone()).toBe(true);
+  expect(checker.getPendingId()).toBeNull();
+});

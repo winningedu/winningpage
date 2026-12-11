@@ -10,7 +10,7 @@ import {
 import { createMemoryRouter, Outlet, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import VersionUpdateGate from "@/components/VersionUpdateGate";
-import type { VersionChecker } from "@/lib/version/versionChecker";
+import type { VersionChecker } from "@/lib/version/types";
 
 const reload = vi.fn();
 const targetMounted = vi.fn();
@@ -36,6 +36,7 @@ function fakeChecker(initialId: string | null = null) {
       return () => listeners.delete(listener);
     },
     getPendingId: () => pendingId,
+    getFirstCheckDone: () => true,
   };
   const detect = (id: string) =>
     act(() => {
