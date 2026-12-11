@@ -8,6 +8,20 @@ export const bundleItemsQuery = z.object({
     .string()
     .min(1)
     .transform((value) => value.split(",")),
+  order_id: z.string().min(1).optional(),
+});
+
+// 주문 줄에 저장한 판매 조건(order_items.entitlement_snapshot) 가운데 화면이 읽는 칸. components 가 null 이면 패키지가 아니었다.
+export const soldTerms = z.looseObject({
+  components: z
+    .array(
+      z.object({
+        program_key: z.string(),
+        duration_months: z.number().nullable(),
+        session_quota: z.number().nullable(),
+      }),
+    )
+    .nullable(),
 });
 
 export const bundleItemsResponse = z.looseObject({

@@ -6,9 +6,8 @@ import { api } from "@/lib/http/client";
 // 번들 상품(busan-9900 등)의 구성 내역 표기 — 영수증(ReceiptModal)·결제 상세
 // (PaymentDetailModal)이 공유한다(태스크6, 2026-09-01).
 //
-// 스냅샷을 저장하지 않고 렌더 시 bundle_items를 조회한다(서버 경로 경유), 번들 정의가
-// 바뀌면 새 slug로 낸다는 원칙(부산캠퍼스 번들 설계 주석)이라 과거 주문도
-// 지금의 bundle_items 값을 그대로 보여줘도 무방하다.
+// 팔린 주문의 화면은 주문 번호를 넘겨 산 때 저장한 구성을 보인다(PRD-04#5.10). 카탈로그는 주문 번호
+// 없이 지금의 bundle_items 를 본다. 저장본이 없는 옛 주문도 지금 값을 보인다.
 //
 // program_key → 한글 라벨 매핑 — 코드베이스에 기존 매핑이 없어(api/_lib/
 // serviceAccess.ts·카탈로그 어디에도 없음, 확인 완료) 이 용도 전용 소형
@@ -54,6 +53,7 @@ function formatBundleQuantity(
 // 조회는 GET /api/mypage/bundle-items 다.
 export function useBundleCompositionMap(
   productIds: (string | null | undefined)[] | undefined,
+  orderId?: string | null,
 ) {
   const uniqueIds = Array.from(
     new Set((productIds ?? []).filter((id): id is string => Boolean(id))),
@@ -66,11 +66,14 @@ export function useBundleCompositionMap(
   // 에러로 막지 않는다. 번들 아닌 주문(uniqueIds가 매칭 없음)도 items가
   // 빈 배열이라 자연히 빈 map이 된다.
   const { data } = useQuery({
-    queryKey: ["mypage", "bundle-items", key],
+    queryKey: ["mypage", "bundle-items", key, orderId ?? null],
     queryFn: ({ signal }) =>
       api
         .get("mypage/bundle-items", {
-          searchParams: { product_ids: key },
+          searchParams: {
+            product_ids: key,
+            ...(orderId ? { order_id: orderId } : {}),
+          },
           signal,
         })
         .json(bundleItemsResponse),

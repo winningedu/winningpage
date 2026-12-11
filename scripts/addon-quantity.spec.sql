@@ -133,6 +133,9 @@ $$;
 -- ---------------------------------------------------------------------
 -- 픽스처: 상품(기존 program_key 'inquiry' 사용)
 -- ---------------------------------------------------------------------
+insert into public.programs (program_key, name) values ('inquiry', 'spec 심화탐구')
+on conflict (program_key) do nothing;
+
 insert into public.products
   (service_key, service_name, name, slug, program_key, list_price, price,
    duration_months, session_quota, validity_days, addon_only) values
@@ -207,8 +210,9 @@ begin
     g.starts_at = public.fn_day_start(public.fn_local_date(now(), 'Asia/Seoul'), 'Asia/Seoul'), true);
   perform pg_temp.expect_bool('T3 기존 부여 만료 뒤로 밀리지 않음',
     g.starts_at < v_base_expires, true);
-  perform pg_temp.expect_bool('T3 expires_at = starts_at + 30일',
-    g.expires_at = g.starts_at + interval '30 days', true);
+  -- 이용권은 결제한 날에 30일을 더한 날까지 쓴다(PRD-04#5.6, PRD-02#8).
+  perform pg_temp.expect_bool('T3 expires_at = starts_at + 31일 0시',
+    g.expires_at = g.starts_at + interval '31 days', true);
 end $$;
 
 -- ---------------------------------------------------------------------

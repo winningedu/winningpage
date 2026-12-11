@@ -190,7 +190,10 @@ export default function RefundRequestModal({
   const [orderItemProductIds, setOrderItemProductIds] = useState<
     Record<number, string | null>
   >({});
-  const bundleMap = useBundleCompositionMap(Object.values(orderItemProductIds));
+  const bundleMap = useBundleCompositionMap(
+    Object.values(orderItemProductIds),
+    order?.id,
+  );
 
   const [reason, setReason] = useState("");
   const [etcText, setEtcText] = useState("");
