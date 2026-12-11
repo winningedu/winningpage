@@ -323,3 +323,36 @@ test("매출취소한 결제도 카드 매출에 남는다", () => {
     paid: 192000,
   });
 });
+
+// REV-01#10.2 줄은 총 매출, 감면 적용, 환불 처리, 매출조정, 매출취소다(REV-05#6).
+test("명단 집계를 주면 매출조정과 매출취소 줄을 더한다", () => {
+  const summary = buildSummaryRows([row()], {
+    adjustments: [
+      { before_paid: 10000, after_paid: 8000 },
+      { before_paid: 5000, after_paid: 5500 },
+    ],
+    cancellations: [{ amount: 8000 }, { amount: 4000 }],
+  });
+
+  expect(summary.map((entry) => entry.label)).toEqual([
+    "총 매출",
+    "감면 적용",
+    "환불 처리",
+    "매출조정",
+    "매출취소",
+  ]);
+  // 조정 줄의 금액은 조정 후에서 조정 전을 뺀 차액의 합이다.
+  expect(summary[3]).toEqual({ label: "매출조정", count: 2, amount: -1500 });
+  // 취소 줄은 명단에 올라간 건수와 그 결제 금액이고 다른 줄의 합계에서 빼지 않는다.
+  expect(summary[4]).toEqual({ label: "매출취소", count: 2, amount: 12000 });
+  expect(summary[0]).toMatchObject({ count: 1, amount: 100000 });
+});
+
+test("명단이 비어도 두 줄은 0건 0원으로 그린다", () => {
+  const summary = buildSummaryRows([], { adjustments: [], cancellations: [] });
+
+  expect(summary.slice(3)).toEqual([
+    { label: "매출조정", count: 0, amount: 0 },
+    { label: "매출취소", count: 0, amount: 0 },
+  ]);
+});

@@ -21,6 +21,7 @@ const base = {
   payer_phone_masked: null as string | null,
   has_processing_manual_refund: false,
   processing_manual_refund_window_key: null,
+  adjusted: false,
 };
 
 describe("revenueExportRow", () => {

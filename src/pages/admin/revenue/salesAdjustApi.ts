@@ -28,12 +28,10 @@ export const saleTargetsQuery = (q: string) =>
     queryKey: saleAdjustKeys.targets(q),
     enabled: q !== "",
     gcTime: 0,
-    queryFn: async ({ signal }) =>
-      (
-        await api
-          .get(`${BASE}/targets`, { searchParams: { q }, signal })
-          .json(saleTargetListSchema)
-      ).items,
+    queryFn: ({ signal }) =>
+      api
+        .get(`${BASE}/targets`, { searchParams: { q }, signal })
+        .json(saleTargetListSchema),
   });
 
 /** 저장한 뒤 대상, 명단, 매출, 환불 신청 목록을 다시 읽는다. */

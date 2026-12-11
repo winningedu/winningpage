@@ -9,6 +9,7 @@ import {
 } from "#shared/revenue/contract.js";
 import { revenuePendingSchema } from "#shared/revenue/pending.js";
 import { revenueRefundsSchema } from "#shared/revenue/refunds.js";
+import { revenueSalesAdjustmentsSchema } from "#shared/revenue/sales-adjustments.js";
 import { revenueServicesSchema } from "#shared/revenue/services.js";
 import { api } from "@/lib/http/client";
 
@@ -49,6 +50,21 @@ export function revenueRefundsQuery(from: string, to: string) {
           })
           .json(revenueRefundsSchema)
       ).items,
+  });
+}
+
+/** 같은 기간의 매출조정 장부와 매출취소 명단(REV-01#10.2). 행과 함께 다시 읽도록 그 기간의 행 키 아래에 둔다. */
+export function revenueSalesAdjustmentsQuery(from: string, to: string) {
+  return queryOptions({
+    queryKey: [...revenueRowsKey, from, to, "sales-adjustments"],
+    gcTime: 0,
+    queryFn: ({ signal }) =>
+      api
+        .get("admin/revenue/sales-adjustments", {
+          searchParams: { from, to } satisfies RevenueQueryInput,
+          signal,
+        })
+        .json(revenueSalesAdjustmentsSchema),
   });
 }
 
