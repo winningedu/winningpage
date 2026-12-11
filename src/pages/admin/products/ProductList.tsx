@@ -231,7 +231,7 @@ export default function ProductList() {
                         {registeredDateText(product.created_at)}
                       </TableCell>
                       <TableCell className="sticky right-0 bg-background px-3 py-3 text-center group-hover:bg-muted">
-                        {canEdit && !product.is_bundle && (
+                        {canEdit && (
                           <Button
                             variant="link"
                             size="sm"
