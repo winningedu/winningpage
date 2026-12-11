@@ -37,6 +37,7 @@ import { revenuePending } from "./revenue-pending.js";
 import { revenueServices } from "./revenue-services.js";
 import { roles } from "./roles.js";
 import { rolesDetail } from "./roles-detail.js";
+import { salesAdjustments } from "./sales-adjustments.js";
 import { sections } from "./sections.js";
 import { selfevalGrant } from "./selfeval-grant.js";
 import { selfevalRecover } from "./selfeval-recover.js";
@@ -92,6 +93,7 @@ export const admin = createAdminApp()
   .route("/revenue", revenueServices)
   .route("/roles", roles)
   .route("/roles", rolesDetail)
+  .route("/sales-adjustments", salesAdjustments)
   .route("/sections", sections)
   .route("/selfeval-grant", selfevalGrant)
   .route("/selfeval-recover", selfevalRecover)
