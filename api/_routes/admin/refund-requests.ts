@@ -333,7 +333,7 @@ export const refundRequests = adminFactory
       refund_holder &&
       (await hasSectionPermission(
         db,
-        c.var.userId,
+        c.var.userId as string,
         "refundRequests",
         "edit",
         c.var.effectivePermissions,
