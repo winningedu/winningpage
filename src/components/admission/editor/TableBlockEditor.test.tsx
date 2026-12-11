@@ -25,7 +25,7 @@
 //   반환된 엘리먼트 트리에서 자식 onChange를 꺼내 부른다(SSR 문자열로는 상호작용을
 //   재현할 수 없다 — 12f).
 //
-// 실행: npx vitest run src/components/admission/editor/TableBlockEditor.test.tsx
+// 실행: pnpm exec vitest run src/components/admission/editor/TableBlockEditor.test.tsx
 
 import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";

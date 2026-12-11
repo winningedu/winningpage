@@ -31,7 +31,7 @@
 //   - 엔티티 디코딩 6종 한정 → jsdom은 전체 HTML 엔티티(&#60; 등 수치 문자
 //     참조 포함)를 디코딩한다.
 //
-// 실행: npx vitest run src/components/admission/SafeHtml.test.tsx
+// 실행: pnpm exec vitest run src/components/admission/SafeHtml.test.tsx
 
 import fs from "node:fs";
 import path from "node:path";

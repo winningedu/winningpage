@@ -34,8 +34,8 @@ Repo-specific facts and exceptions. General placement and naming rules live in t
 
 - Browser requests to `/api` use `api` from `src/lib/http/client.ts` (ky, `retry: 0`) inside react-query `useQuery` / `useMutation`. Pass the query `signal`. Request failures (HTTP error, timeout, network) arrive as `ApiError` (`status`, `code`, `detail`, `supportCode`); a response that fails `.json(schema)` throws ky `SchemaValidationError` instead, which means the client and server contracts disagree. Never add new browser `supabase.from` / `rpc` / `storage` calls or new `apiFetch` callers; `apiFetch` goes away when its last caller moves.
 - `shared/http/problem.ts` is the one problem body schema (with `errors` and `zodIssuesToErrors()`), shared by `api/` and `src/`. Common problem codes are `PROBLEM_CODE` in `shared/http/codes.ts`.
-- `npm run check:http-legacy` enforces the HTTP standard against `scripts/http-legacy.baseline.json`; area migrations shrink it to zero; never raise it.
-- 타입 규칙 (소유자 결정 2026-11-27). `npm run check:type-placement` 가 분류마다 `scripts/type-placement.baseline.json` 의 파일별 수보다 늘어난 것을 막는다.
+- `pnpm check:http-legacy` enforces the HTTP standard against `scripts/http-legacy.baseline.json`; area migrations shrink it to zero; never raise it.
+- 타입 규칙 (소유자 결정 2026-11-27). `pnpm check:type-placement` 가 분류마다 `scripts/type-placement.baseline.json` 의 파일별 수보다 늘어난 것을 막는다.
   1. API 요청과 응답 타입은 `shared/<도메인>` 의 zod 계약(`z.output` / `z.input`)에서만 나온다. 계약 자리에 손으로 쓴 `interface` 나 객체 `type` 을 두지 않는다(`handContractType`: `shared/` 전부, `api/` 와 `src/` 는 Request, Response, Body, Payload, Query, Params, Dto 로 끝나는 이름, `api/` 는 Result, View, Row 도, `api.ts`, `queries.ts`, `*Api.ts`, `Payload` 가 든 파일은 이름 무관).
   2. 브라우저 API 응답은 `api.get(...).json(schema)` 로만 파싱한다. 스키마 없는 `.json()`, `.json<T>()`, 응답에 바로 건 `as T` 는 쓰지 않는다(`untypedApiParse`). Hono RPC(`hc<AppType>`)는 쓰지 않는다. 서버와 브라우저가 같은 `shared/` zod 계약을 import 하고 ky `.json(schema)` 가 런타임 검증을 맡는다.
   3. 객체 타입은 `interface` 로 쓴다. `type X = { ... }` 는 쓰지 않는다(`objectTypeAlias`). 유니온, 매핑, 조건부, `z.infer` / `z.output` 별칭은 `type` 으로 쓴다.
@@ -46,7 +46,7 @@ Repo-specific facts and exceptions. General placement and naming rules live in t
 - 출처: Node TypeScript 문서(nodejs.org/api/typescript.html, 타입 지우기, `verbatimModuleSyntax`, `erasableSyntaxOnly`, enum 과 namespace 제한), TypeScript Handbook Everyday Types(객체 타입은 `interface` 와 `type` 둘 다 가능하며 소유자가 `interface` 로 정함), Biome 규칙 `style/noEnum`, `style/noNamespace`, `style/useImportType`, Hono Validation 가이드(검증기는 입력 검증용이고, 이 저장소는 RPC 타입 대신 공유 zod 계약을 쓴다).
 
 - Dialogs use `DialogContentBox` / `AlertDialogContentBox` from `src/components/DialogContentBox.tsx`, never `DialogContent` / `AlertDialogContent` from `src/components/ui/` directly (Biome `noRestrictedImports` enforces it).
-- npm only. Never run pnpm or yarn.
+- pnpm only. Never run npm install or yarn.
 - No fallback constants. Missing data means do not render, or surface an error.
 
 ## DB
@@ -57,7 +57,7 @@ Repo-specific facts and exceptions. General placement and naming rules live in t
 - CI applies migrations to dev and prod. Never run manual `db push`.
 - Data changes (names, prices, reference rows, backfills) are not migrations. Follow `supabase/data/README.md`: SQL file in `supabase/data/`, idempotent, natural keys, owner approval, dev first, then prod.
 - Never patch data over REST.
-- Local DB: `npm run db:reseed`. No seed.sql, no production seed files.
+- Local DB: `pnpm db:reseed`. No seed.sql, no production seed files.
 
 ## Time
 
@@ -66,7 +66,7 @@ Repo-specific facts and exceptions. General placement and naming rules live in t
 - Day, week, and month buckets take an IANA zone argument. Zone source: the viewer's `X-Time-Zone` header for screens, `tenants.time_zone` / `profiles.time_zone` for work with no viewer. Exception: daily and monthly settlement dates, months, and close status are platform-wide and cut in the stored platform zone `app_settings.settlement_time_zone` (owner decision 2026-12-07; value set by data SQL, never in code).
 - Calendar dates an operator types (coupon end, banner window, contract) stay `date`.
 - Use `src/lib/time/` (TS, shared with `api/`) and the DB helpers `fn_local_date`, `fn_day_start`, `fn_add_months`.
-- Never hardcode a zone. `npm run check:time-zone` enforces it against `scripts/time-zone-literals.baseline.json`, which the coordinator shrinks to zero. A line that truly needs a literal carries `tz-literal-ok: <reason>`. Migrations at or before `20261123153447` (the squashed baseline) are already applied, so the check skips them; later migrations are scanned.
+- Never hardcode a zone. `pnpm check:time-zone` enforces it against `scripts/time-zone-literals.baseline.json`, which the coordinator shrinks to zero. A line that truly needs a literal carries `tz-literal-ok: <reason>`. Migrations at or before `20261123153447` (the squashed baseline) are already applied, so the check skips them; later migrations are scanned.
 
 ## Copy tone (owner decision 2026-12-10)
 

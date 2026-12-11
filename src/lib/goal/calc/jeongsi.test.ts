@@ -12,7 +12,7 @@
 // 즉 아래 기대값은 전부 "원본이 실제로 뱉은 값"이며, 옳아 보이는 값이 아니다.
 // 값이 이상해 보여도 고치지 마라 — 이식 파리티가 깨졌다는 뜻이 된다.
 //
-// 실행: cd /Users/hyunsoo/uwellnow/winningpage-goal-app && npm test -- src/lib/goal/calc/jeongsi.test.ts
+// 실행: cd /Users/hyunsoo/uwellnow/winningpage-goal-app && pnpm test src/lib/goal/calc/jeongsi.test.ts
 
 import { expect, test } from "vitest";
 

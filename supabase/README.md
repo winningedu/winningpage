@@ -28,7 +28,7 @@ CI의 `scripts/check-migration-data-inserts.mjs`가 이를 차단한다.
 supabase start            # 첫 기동 시 이미지 다운로드
 
 # 로컬 DB를 dev와 정합시키기: reset(스키마 baseline만 재생) 후 dev 데이터 주입
-npm run db:reseed
+pnpm db:reseed
 
 # 개별 실행이 필요하면
 supabase db reset                # 마이그레이션만 재생 (seed.sql 없음)

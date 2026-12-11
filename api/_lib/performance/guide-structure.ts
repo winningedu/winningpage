@@ -28,7 +28,7 @@
 // 이 값들은 안내문 실물을 보며 굳은 현장 튜닝의 산물이고, "더 나은 정규식"으로 바꾸면
 // 판정이 조용히 뒤집힌다(그리고 아무 에러도 나지 않는다).
 // `api/_lib/performance/guide-structure.test.ts`(옛 scripts/verify-performance-guide-structure.mjs)가 원본 함수를 직접 실행해 같은
-// 입력·같은 출력을 매 `npm run verify`마다 대조한다.
+// 입력·같은 출력을 매 `pnpm verify`마다 대조한다.
 //
 // 남겨둔 성질 2가지 — 고치지 않았고, 고치려면 명세 결정이 먼저다:
 //

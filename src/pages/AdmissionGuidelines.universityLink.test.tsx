@@ -46,7 +46,7 @@
 //   이유로 유지한다(esbuild 자체 무결성 검사가 jsdom 전역과 충돌한다 —
 //   modalShell 헤더 주석 참고).
 //
-// 실행: npx vitest run src/pages/AdmissionGuidelines.universityLink.test.tsx
+// 실행: pnpm exec vitest run src/pages/AdmissionGuidelines.universityLink.test.tsx
 
 import fs from "node:fs";
 import path from "node:path";

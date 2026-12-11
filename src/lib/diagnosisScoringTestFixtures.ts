@@ -12,7 +12,7 @@ import { normalizeAnswers, scoreAreas } from "@/lib/diagnosisScoring.ts";
 
 // import.meta.url 기반 경로는 Vitest 의 의존성 스캔 단계(esbuild 프리번들링)에서 모듈 최상위
 // 코드가 file: 이 아닌 URL 로 한 번 더 평가돼 "The URL must be of scheme file" 로 죽는다(테스트
-// 콜백 안에서는 재현되지 않는다 — 스캔이 끝난 뒤라서다). vitest/npm test 는 항상 저장소 루트에서
+// 콜백 안에서는 재현되지 않는다 — 스캔이 끝난 뒤라서다). vitest/pnpm test 는 항상 저장소 루트에서
 // 실행되므로 process.cwd() 기준 경로로 우회한다.
 const SRC_ROOT = join(process.cwd(), "src") + "/";
 

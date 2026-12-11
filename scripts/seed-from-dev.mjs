@@ -4,7 +4,7 @@
 // 마이그레이션은 스키마만 만들고, 로컬 데이터는 전부 이 스크립트가 dev에서 복사한다.
 //
 // 사용법:
-//   npm run db:reseed                (supabase db reset + 이 스크립트. 스택은 미리 기동)
+//   pnpm db:reseed                (supabase db reset + 이 스크립트. 스택은 미리 기동)
 //   node scripts/seed-from-dev.mjs   (reset 없이 주입만. 이미 있는 행은 건너뜀)
 //   node scripts/seed-from-dev.mjs --plan   (분류 결과만 출력. dev 카탈로그만 읽고 로컬은 건드리지 않음)
 //
