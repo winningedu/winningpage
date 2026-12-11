@@ -146,4 +146,48 @@ select pg_temp.expect_text('허용 상품에 섞인 그 밖의 상품', pg_temp.
 select pg_temp.expect_text('쿠폰은 본인 구매에 못 붙인다', pg_temp.buy('parent', 'parent', array['pp-diagnose-1m'], array[gen_random_uuid()]), 'WC188');
 select pg_temp.expect_text('빈 쿠폰 목록은 쿠폰 없음과 같다', pg_temp.buy('parent', 'parent', array['pp-diagnose-1m'], array[]::uuid[]), 'ok');
 
+-- 4) 자녀용 주문: 연결된 자녀에게만 만들고 기존 쌍 주문 모양이다(결제자는 학부모, 이용자는 자녀). 상품 범위는 학생이 살 수 있는 전체다.
+select pg_temp.expect_text('자녀용 주문 생성', pg_temp.make('kid', 'parent', 'child', array['pp-goal-1m']), 'ok');
+select pg_temp.expect_text(
+  '자녀용 주문의 모양',
+  (select o.approval_method || '/' || o.approval_status || '/' || o.status
+          || '/' || (o.parent_profile_id = (select v from fx where k = 'parent'))::text
+          || '/' || (o.student_profile_id = (select v from fx where k = 'child'))::text
+          || '/' || (o.user_id = o.parent_profile_id)::text
+          || '/' || (o.responded_at is not null)::text
+     from public.orders o join made m on m.order_id = o.id where m.n = 'kid'),
+  'parent_pays/approved/pending/true/true/true/true'
+);
+select pg_temp.expect_text('자녀용 금액', (select m.list_amount || '/' || m.discount_amount || '/' || m.amount from made m where m.n = 'kid'), '25000/0/25000');
+select pg_temp.expect_text('자녀에게 학습진단과 성장설계도 살 수 있다', pg_temp.buy('parent', 'child', array['pp-diagnose-1m', 'pp-growth-1m']), 'ok');
+
+-- 5) 연결이 없거나 승인 전이거나 남의 자녀면 만들지 않는다(WC186).
+select pg_temp.expect_text('연결 없는 학생', pg_temp.buy('parent', 'stranger', array['pp-goal-1m']), 'WC186');
+select pg_temp.expect_text('승인 전 연결', pg_temp.buy('parent', 'pending_child', array['pp-goal-1m']), 'WC186');
+select pg_temp.expect_text('다른 학부모의 자녀', pg_temp.buy('other_parent', 'child', array['pp-goal-1m']), 'WC186');
+select pg_temp.expect_text(
+  '막힌 요청은 주문을 남기지 않는다',
+  (select count(*)::text from public.orders where student_profile_id in (select v from fx where k in ('stranger', 'pending_child'))),
+  '0'
+);
+
+-- 6) 자녀용 주문의 쿠폰은 fn_respond_enrollment 가 적용한다: 할인이 주문 금액에 반영되고 사용 기록이 남는다.
+insert into public.coupons (title, slug, discount_amount, grant_type) values ('pp-auto-3000', 'pp-auto-3000', 3000, 'auto');
+select pg_temp.expect_text(
+  '쿠폰 적용 자녀용 주문',
+  pg_temp.make('kid_coupon', 'parent', 'child', array['pp-goal-1m'], array[(select id from public.coupons where slug = 'pp-auto-3000')]),
+  'ok'
+);
+select pg_temp.expect_text(
+  '쿠폰 할인은 응답과 주문에 같이 반영된다',
+  (select m.list_amount || '/' || m.discount_amount || '/' || m.amount || '/' || o.discount_amount || '/' || o.amount
+     from made m join public.orders o on o.id = m.order_id where m.n = 'kid_coupon'),
+  '25000/3000/22000/3000/22000'
+);
+select pg_temp.expect_text(
+  '쿠폰 사용 기록',
+  (select count(*)::text from public.coupon_redemptions cr join made m on m.order_id = cr.order_id where m.n = 'kid_coupon'),
+  '1'
+);
+
 rollback;

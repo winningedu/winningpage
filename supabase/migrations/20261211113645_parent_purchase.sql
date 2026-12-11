@@ -30,6 +30,11 @@ begin
 
   v_self := p_user_id = v_caller;
 
+  -- 자녀용 주문은 현재 승인된 연결이 있는 자녀에게만 만든다((3)-1).
+  if not v_self and not public.fn_is_linked_pair(p_user_id, v_caller) then
+    raise exception 'child_not_linked' using errcode = 'WC186';
+  end if;
+
   select array_agg(distinct (i ->> 'product_id')::uuid)
     into v_product_ids
     from jsonb_array_elements(coalesce(p_items, '[]'::jsonb)) as i;
@@ -71,15 +76,18 @@ begin
   v_order_id := 'order_' || floor(extract(epoch from clock_timestamp()) * 1000)::bigint
                  || '_' || substr(md5(random()::text || clock_timestamp()::text), 1, 8);
 
+  -- 본인 구매는 만들자마자 승인이다. 자녀용은 승인 대기로 만든 뒤 아래에서 fn_respond_enrollment 가 쿠폰을 적용하며 승인한다.
   insert into public.orders (
     id, user_id, student_profile_id, parent_profile_id, status, order_name,
     list_amount, discount_amount, amount, customer_email,
     approval_method, approval_status, responded_at
   ) values (
-    v_order_id, v_caller, p_user_id, null, 'pending', v_order_name,
+    v_order_id, v_caller, p_user_id, case when v_self then null else v_caller end, 'pending', v_order_name,
     v_list_amount, v_discount_amount, v_subtotal,
     (select u.email from auth.users u where u.id = v_caller),
-    'self', 'approved', now()
+    case when v_self then 'self' else 'parent_pays' end,
+    case when v_self then 'approved' else 'requested' end,
+    case when v_self then now() end
   );
 
   insert into public.order_items (order_id, product_id, product_slug, service_key, name, list_price, price, quantity)
@@ -88,6 +96,13 @@ begin
    where p.id = any (v_product_ids)
      and p.is_active = true
      and p.is_orderable = true;
+
+  -- 자녀용 주문은 같은 트랜잭션 안에서 바로 승인한다. 쿠폰 판정과 확정은 학부모 수락과 같은 함수 하나가 맡는다.
+  if not v_self then
+    perform public.fn_respond_enrollment(v_order_id, true, null, p_coupon_ids);
+    select o.discount_amount, o.amount into v_discount_amount, v_subtotal
+      from public.orders o where o.id = v_order_id;
+  end if;
 
   return query select v_order_id, v_order_name, v_list_amount, v_discount_amount, v_subtotal;
 end;
