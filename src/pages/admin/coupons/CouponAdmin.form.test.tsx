@@ -1129,3 +1129,17 @@ test("CPN-02#7.1 적용 범위는 모든 상품이 골라져 있고 특정 상�
     excluded_product_ids: [],
   });
 });
+
+test("CPN-02#7.4 특정 카테고리의 선택지는 상품 관리의 상품 카테고리이고 고른 것을 저장한다", async () => {
+  await openScope();
+  const scope = choices("쿠폰 적용 범위");
+
+  fireEvent.click(scope.getByRole("radio", { name: "특정 카테고리" }));
+  fireEvent.click(await scope.findByRole("checkbox", { name: "심화탐구" }));
+
+  expect(await savedBody()).toMatchObject({
+    scope_type: "category",
+    scope_category_keys: ["inquiry"],
+    scope_product_ids: [],
+  });
+});

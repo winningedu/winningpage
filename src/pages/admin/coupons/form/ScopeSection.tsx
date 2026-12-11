@@ -20,6 +20,10 @@ export default function ScopeSection({
   const options = useScopeOptions(form.scope_type !== "all");
   useLoadErrorToast(options.error);
 
+  const categories = (options.data?.categories ?? []).map((category) => ({
+    id: category.key,
+    label: category.name,
+  }));
   const products = (options.data?.products ?? []).map((product) => ({
     id: product.id,
     label: `${product.name} (${product.categoryName})`,
@@ -45,6 +49,14 @@ export default function ScopeSection({
           </label>
         ))}
       </div>
+      {form.scope_type === "category" && (
+        <CheckList
+          items={categories}
+          selected={form.scope_category_keys}
+          error={errors.scope_category_keys}
+          onChange={(ids) => patch({ scope_category_keys: ids })}
+        />
+      )}
       {form.scope_type === "product" && (
         <CheckList
           items={products}
