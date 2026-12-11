@@ -48,6 +48,7 @@ import {
   autoEditPath,
   COPY_SOURCE_PARAM,
   COUPONS_PATH,
+  codeEditPath,
   designatedEditPath,
   openInNewWindow,
 } from "@/pages/admin/coupons/paths";
@@ -85,10 +86,11 @@ export default function CouponList() {
   const [keyword, setKeyword] = useState("");
   const endCoupon = useEndCoupon();
 
-  // 지정 발행과 자동발급 쿠폰은 새 창의 수정 화면(CPN-04#1, #2)에서 고친다. 나머지는
-  // 화면이 아직 없어 지금의 폼에서 고친다.
+  // 코드 발행(CPN-05#1), 자동발급, 지정 발행 쿠폰은 새 창의 수정 화면(CPN-04#1, #2)에서
+  // 고친다. 나머지는 화면이 아직 없어 지금의 폼에서 고친다.
   function openEdit(row: CouponRow) {
-    if (isAutoIssued(row)) openInNewWindow(autoEditPath(row.id));
+    if (row.code_shape) openInNewWindow(codeEditPath(row.id));
+    else if (isAutoIssued(row)) openInNewWindow(autoEditPath(row.id));
     else if (row.grant_type === "granted" && !row.code)
       openInNewWindow(designatedEditPath(row.id));
     else navigate(`${COUPONS_PATH}/${row.id}/edit`);
@@ -239,6 +241,14 @@ export default function CouponList() {
 
                   const status = couponStatus(row, today);
                   const ended = status === "ended";
+                  const usage =
+                    status === "draft"
+                      ? usageText(0, row.max_redemptions)
+                      : usageText(
+                          used.active,
+                          row.max_redemptions,
+                          redemptionStats.truncated,
+                        );
 
                   return (
                     <TableRow
@@ -293,13 +303,23 @@ export default function CouponList() {
                       {/* 사용/발행(CPN-01#9): 무효화하지 않은 사용 수 / 총 발행 수량. 임시저장 쿠폰은 발행 전이라 0회다.
                           사용 통계가 잘렸으면 + 를 붙인다. */}
                       <TableCell className="px-3 py-3 whitespace-nowrap tabular-nums">
-                        {status === "draft"
-                          ? usageText(0, row.max_redemptions)
-                          : usageText(
-                              used.active,
-                              row.max_redemptions,
-                              redemptionStats.truncated,
-                            )}
+                        {/* 무작위 코드 쿠폰은 이 칸을 누르면 쿠폰 사용내역 창에서 만든 코드를 본다(CPN-05#4). */}
+                        {row.code_shape === "random" ? (
+                          <Button
+                            type="button"
+                            variant="link"
+                            className="h-auto p-0 tabular-nums"
+                            onClick={() =>
+                              openInNewWindow(
+                                `${COUPONS_PATH}/${row.id}/history`,
+                              )
+                            }
+                          >
+                            {usage}
+                          </Button>
+                        ) : (
+                          usage
+                        )}
                       </TableCell>
 
                       <TableCell className="px-3 py-3 whitespace-nowrap tabular-nums">

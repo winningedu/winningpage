@@ -5,6 +5,14 @@ import {
   couponBenefitFields,
   couponBenefitRow,
 } from "#shared/coupon/benefit.js";
+import {
+  CODE_SHAPE_ISSUE,
+  couponCodeFields,
+  couponCodeRow,
+  hasRandomQuantity,
+  isRandomCodeOnly,
+  RANDOM_QUANTITY_ISSUE,
+} from "#shared/coupon/code.js";
 import { couponIssueFields, couponIssueRow } from "#shared/coupon/issue.js";
 import {
   couponScopeFields,
@@ -47,6 +55,8 @@ export type CouponList = z.infer<typeof couponListSchema>;
 export type RedemptionRow = z.infer<typeof redemptionSchema>;
 export type RedemptionList = z.infer<typeof redemptionListSchema>;
 export type GrantRow = z.infer<typeof grantSchema>;
+export type CouponCode = z.infer<typeof couponCodeSchema>;
+export type CouponCodeList = z.infer<typeof couponCodeListSchema>;
 export type GrantList = z.infer<typeof grantListSchema>;
 export type UserSearch = z.infer<typeof userSearchSchema>;
 export type FoundUser = UserSearch["items"][number];
@@ -93,6 +103,7 @@ const couponFields = {
   slug: z.string().trim().min(1),
   code: z.string().trim().min(1).nullable(),
   title: z.string().trim().min(1),
+  ...couponCodeFields,
   ...couponBenefitFields,
   ...couponTargetFields,
   ...couponScopeFields,
@@ -116,6 +127,8 @@ export const couponSaveBody = z
   .refine(hasScopeCategories, SCOPE_CATEGORY_ISSUE)
   .refine(hasScopeProducts, SCOPE_PRODUCT_ISSUE)
   .refine(isTargetValid, TARGET_ISSUE)
+  .refine(isRandomCodeOnly, CODE_SHAPE_ISSUE)
+  .refine(hasRandomQuantity, RANDOM_QUANTITY_ISSUE)
   .transform(
     ({
       id: _id,
@@ -145,6 +158,7 @@ export const couponSchema = z.looseObject({
   slug: z.string(),
   code: z.string().nullable(),
   title: z.string(),
+  ...couponCodeRow,
   ...couponBenefitRow,
   ...couponTargetRow,
   ...couponScopeRow,
@@ -198,6 +212,12 @@ export const redemptionSchema = z.looseObject({
 
 export const redemptionListSchema = z.object({
   items: z.array(redemptionSchema),
+});
+
+export const couponCodeSchema = z.object({ code: z.string() });
+
+export const couponCodeListSchema = z.object({
+  items: z.array(couponCodeSchema),
 });
 
 export const grantSchema = z.looseObject({

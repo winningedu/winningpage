@@ -20,7 +20,7 @@ interface CouponSettingScreenProps<F extends CouponForm> {
   title: string;
   initial: () => F;
   // 등록과 임시저장을 막는 칸과 그 칸 아래에 알릴 글.
-  errorsOf: (form: F) => CouponFormErrors<F>;
+  errorsOf: (form: F, isDraft: boolean) => CouponFormErrors<F>;
   payloadOf: (form: F, isDraft: boolean) => CouponSaveInput;
   // 설정 묶음. 화면마다 칸이 다르다.
   children: (props: CouponSectionProps<F>) => ReactNode;
@@ -73,12 +73,13 @@ export default function CouponSettingScreen<F extends CouponForm>({
   }
 
   // 한 번 눌러 본 뒤에는 고치는 대로 글이 사라진다.
-  const [submitted, setSubmitted] = useState(false);
-  const errors = submitted ? errorsOf(form) : {};
+  // 임시저장과 등록은 비워도 되는 칸이 달라 마지막에 누른 것을 기억한다.
+  const [submittedDraft, setSubmittedDraft] = useState<boolean | null>(null);
+  const errors = submittedDraft === null ? {} : errorsOf(form, submittedDraft);
 
   async function submit(isDraft: boolean) {
-    setSubmitted(true);
-    if (Object.keys(errorsOf(form)).length > 0) return;
+    setSubmittedDraft(isDraft);
+    if (Object.keys(errorsOf(form, isDraft)).length > 0) return;
     try {
       await save.mutateAsync(payloadOf(form, isDraft));
     } catch (error) {

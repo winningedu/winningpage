@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import {
   type CouponSaveInput,
+  couponCodeListSchema,
   couponDetailSchema,
   couponListSchema,
   couponSchema,
@@ -38,6 +39,7 @@ export const couponKeys = {
   detail: (id: string) => [...couponKeys.all, "detail", id] as const,
   redemptions: (couponId: string) =>
     [...couponKeys.all, "redemptions", couponId] as const,
+  codes: (couponId: string) => [...couponKeys.all, "codes", couponId] as const,
   grants: (couponId: string) =>
     [...couponKeys.all, "grants", couponId] as const,
   userSearch: (q: string) => [...couponKeys.all, "user-search", q] as const,
@@ -88,6 +90,17 @@ export function useRedemptions(couponId: string) {
           signal,
         })
         .json(redemptionListSchema),
+  });
+}
+
+/** 무작위 코드 쿠폰이 만든 코드 전부. */
+export function useCouponCodes(couponId: string) {
+  return useQuery({
+    queryKey: couponKeys.codes(couponId),
+    queryFn: ({ signal }) =>
+      api
+        .get(`admin/coupons/${encodeURIComponent(couponId)}/codes`, { signal })
+        .json(couponCodeListSchema),
   });
 }
 
