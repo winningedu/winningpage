@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { addDaysYmd, dayRangeUtc, dayStartUtc, ymdIn } from "#core/time/day.js";
@@ -43,7 +43,7 @@ import { revenueExportRow } from "@/pages/admin/revenue/revenueExport";
 import SalesDetailDialog from "@/pages/admin/revenue/SalesDetailDialog";
 import { settlementBadgeQuery } from "@/pages/admin/settlement/api";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
-import { toastWarning } from "@/pages/admin/shared/adminToast";
+import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
 import { downloadCsv } from "@/pages/admin/shared/csvExport";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { useCanEditMenu } from "@/pages/admin/shared/sectionEditAccess";
@@ -326,6 +326,9 @@ export default function RevenueAdmin() {
       detailRows.map(revenueExportRow),
       REVENUE_EXPORT_COLUMNS,
     );
+    toastSuccess(
+      "CSV 파일이 다운로드되었습니다. (Excel에서 바로 열 수 있습니다)",
+    );
   }
 
   function requestExport() {
@@ -491,11 +494,10 @@ export default function RevenueAdmin() {
           </h2>
           <Button
             type="button"
-            variant="outline"
             size="lg"
+            className="bg-foreground text-background hover:bg-foreground/80"
             onClick={requestExport}
           >
-            <Download aria-hidden="true" />
             엑셀 다운로드
           </Button>
         </div>

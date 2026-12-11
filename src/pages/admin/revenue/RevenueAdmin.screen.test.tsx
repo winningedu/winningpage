@@ -96,6 +96,7 @@ function mockApi() {
   }));
 }
 
+import { Toaster, toast } from "@/components/ui/toast";
 import { revenueConfigs } from "@/pages/admin/configs/revenue";
 import { choosePeriod } from "@/pages/admin/revenue/periodPicker.testkit";
 import RevenueAdmin from "@/pages/admin/revenue/RevenueAdmin";
@@ -114,6 +115,7 @@ function renderWith() {
     <QueryClientProvider client={client}>
       <MemoryRouter>
         <RevenueAdmin />
+        <Toaster />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -132,11 +134,22 @@ const TABLE_LABEL = "매출 및 결제 목록을 불러오는 중입니다.";
 const CARDS_LABEL = "매출 요약을 불러오는 중입니다.";
 
 afterEach(() => {
+  toast.close();
   cleanup();
   get.mockReset();
   downloadCsv.mockReset();
   hold = null;
   contactError = null;
+});
+
+// REV-01#18.1
+test("상세의 엑셀 다운로드는 아이콘 없는 검은 채움 버튼이다", async () => {
+  renderScreen();
+  const detail = await screen.findByRole("region", { name: "상세" });
+  const button = within(detail).getByRole("button", { name: "엑셀 다운로드" });
+
+  expect(button).toHaveClass("bg-foreground", "text-background");
+  expect(button.querySelector("svg")).toBeNull();
 });
 
 test("화면은 위에서부터 전체 요약, 기간별 요약, 상세 순서로 나뉜다", async () => {
@@ -406,6 +419,12 @@ test("엑셀에는 결제자 다음 칸에 가린 연락처가 나가고 번호�
   });
   fireEvent.click(within(dialog).getByRole("button", { name: "확인" }));
   await waitFor(() => expect(downloadCsv).toHaveBeenCalled());
+  // REV-01#18.5
+  expect(
+    await screen.findByText(
+      "CSV 파일이 다운로드되었습니다. (Excel에서 바로 열 수 있습니다)",
+    ),
+  ).toBeInTheDocument();
 
   const [, items, columns] = downloadCsv.mock.calls[0] as [
     string,
