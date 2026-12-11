@@ -139,3 +139,24 @@ it("REV-02#4.1, REV-02#4.3: 환불 신청 검색 칸에 수강자명이나 주�
   expect(screen.getByRole("button", { name: "초기화" })).toBeInTheDocument();
   expect(document.body).toHaveTextContent("전체 1건");
 });
+
+it("REV-02#5.2, REV-02#7.1: 환불처리할 수 있는 건은 수강자명 칸을 눌러도 환불 금액 계산이 그 건으로 열린다", async () => {
+  renderInLayout("refundRequests");
+  await screen.findByText("김수강");
+
+  // 접수 건은 아직 환불처리를 할 수 없어 이름이 버튼이 아니다.
+  expect(screen.queryByRole("button", { name: "김수강" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "박승인" }));
+
+  expect(
+    await screen.findByRole("dialog", { name: "환불 금액 계산" }),
+  ).toBeInTheDocument();
+});
+
+it("REV-02#7.1: 환불 신청 수정 권한이 없으면 수강자명 칸은 글자다", async () => {
+  state.permissions = { refundRequests: "view" };
+  renderInLayout("refundRequests");
+
+  await screen.findByText("박승인");
+  expect(screen.queryByRole("button", { name: "박승인" })).toBeNull();
+});

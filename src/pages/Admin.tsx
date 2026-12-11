@@ -145,6 +145,7 @@ import RefundMenuBadge from "./admin/revenue/RefundMenuBadge";
 import RefundRowActions, {
   type RefundRowKind,
 } from "./admin/revenue/RefundRowActions";
+import RefundStudentName from "./admin/revenue/RefundStudentName";
 import { refundKeys } from "./admin/revenue/refundApi";
 import SelfevalSessionsAdmin from "./admin/selfeval/SelfevalSessionsAdmin";
 import ServiceCreditAdjustEntry from "./admin/service-credit/ServiceCreditAdjustEntry";
@@ -1916,7 +1917,26 @@ export function AdminSectionRoute({ section }: { section: string }) {
               />
             ) : (
               <AdminTable
-                config={config}
+                config={
+                  refundRowKind === "request" && canProcessRefund
+                    ? {
+                        ...config,
+                        columns: config.columns?.map((column) =>
+                          column.key === "student_name"
+                            ? {
+                                ...column,
+                                render: (row: AdminRow) => (
+                                  <RefundStudentName
+                                    row={row}
+                                    onChanged={refreshRefunds}
+                                  />
+                                ),
+                              }
+                            : column,
+                        ),
+                      }
+                    : config
+                }
                 rows={filteredRows}
                 page={page}
                 setPage={setPage}
