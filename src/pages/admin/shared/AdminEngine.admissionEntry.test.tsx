@@ -442,7 +442,7 @@ describe("어드민 대학모집요강 편집 진입 경로 검증", () => {
     // 파일이 갈리면서 새로 생긴 위험: wired가 참조하는 이름을 admission.ts가
     // 실제로 import 하는지는 원본(단일 파일) 시절엔 존재할 수 없던 축이다.
     const imported =
-      /import\s*\{[^}]*\bAdmissionParsingPreview\b[^}]*\}\s*from\s*["']\.\/admissionGuidelinesForm["']/.test(
+      /import\s*\{[^}]*\bAdmissionParsingPreview\b[^}]*\}\s*from\s*["']@\/pages\/admin\/configs\/admissionGuidelinesForm["']/.test(
         configCode,
       );
     const pass = wired && rendered && defined && imported;

@@ -4,6 +4,7 @@ import babel from "@rolldown/plugin-babel";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
 import { transformSiteHtml } from "./vite.siteHtml.mjs";
+import { versionJson } from "./vite.versionJson.mjs";
 
 // VITE_SITE(winning|schoolmentor) 빌드 검증 — src/config/site.ts가 런타임에 같은
 // 값을 다시 확인하지만, 여기서 먼저 막아야 값이 빠진 빌드가 배포까지 가지 않는다.
@@ -109,6 +110,7 @@ export default defineConfig({
   plugins: [
     validateSiteEnv(),
     siteHtml(),
+    versionJson(),
     react(),
     babel({ presets: [reactCompilerPreset()] }),
   ],
