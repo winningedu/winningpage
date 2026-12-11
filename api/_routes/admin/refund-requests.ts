@@ -105,6 +105,12 @@ const RPC_ERRORS: Record<string, RpcProblem> = {
     message:
       "토스 결제 취소로 돌려줄 수 있는 결제입니다. 토스가 취소할 수 없다고 답한 뒤에만 현금 환급할 수 있습니다.",
   },
+  WC167: {
+    status: 409,
+    code: "WC167",
+    message:
+      "카드 환불 결과를 확인하지 못했어요. 카드 환불을 다시 눌러 확인해 주세요.",
+  },
   WC135: {
     status: 409,
     code: "WC135",
@@ -276,7 +282,7 @@ export const refundRequests = adminFactory
     const { data: request, error } = await db
       .from("refund_requests")
       .select(
-        "id, order_id, order_name, amount, reason, status, approval_status, reject_reason, created_at, user_id, student_profile_id, account_parent_named, quoted_amount, adjust_reason, card_sent_amount, order_item_ids, created_by_system, card_cancel_refused_at, refund_account_rejected_at, refund_account_rejections, refund_bank, refund_account, refund_holder",
+        "id, order_id, order_name, amount, reason, status, approval_status, reject_reason, created_at, user_id, student_profile_id, account_parent_named, quoted_amount, adjust_reason, card_sent_amount, order_item_ids, created_by_system, card_cancel_refused_at, refund_account_rejected_at, refund_account_rejections, toss_cancel, refund_bank, refund_account, refund_holder",
       )
       .eq("id", id)
       .maybeSingle();
@@ -311,6 +317,7 @@ export const refundRequests = adminFactory
       quoted_amount,
       adjust_reason,
       card_sent_amount = null,
+      toss_cancel = null,
       order_item_ids = null,
       refund_bank,
       refund_account,
@@ -344,12 +351,14 @@ export const refundRequests = adminFactory
       payer_phone: request.account_parent_named
         ? (names.data?.find((profile) => profile.id === user_id)?.phone ?? null)
         : null,
-      // 현금 환급은 원 결제수단으로 돌려줄 수 없을 때만이다(REV-01-2#7). fn_start_cash_refund WC132 와 같은 판정.
+      // 현금 환급은 원 결제수단으로 돌려줄 수 없을 때만이다(REV-01-2#7). fn_start_cash_refund WC167, WC132 와 같은 판정.
       card_only:
-        !request.account_parent_named &&
-        card_cancel_refused_at === null &&
-        refund_account_rejections === 0 &&
-        Boolean(payment_key),
+        card_sent_amount !== null ||
+        toss_cancel !== null ||
+        (!request.account_parent_named &&
+          card_cancel_refused_at === null &&
+          refund_account_rejections === 0 &&
+          Boolean(payment_key)),
       amount_fixed: created_by_system === true,
       account_rejected: Boolean(refund_account_rejected_at),
       max_refund: maxRefund.data,

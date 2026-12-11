@@ -596,6 +596,38 @@ select pg_temp.expect_text('받은 계좌는 대장 줄에 숫자만 남는다',
 select pg_temp.expect_text('처리할 수 없는 상태는 WC036', pg_temp.set_amount('rs-q', 4000, '사유'), 'WC036');
 reset role;
 
+-- 카드 취소를 보냈는데 결과를 모르면(보낸 금액이나 취소 응답이 남음) 현금 환급을 열지 않는다(REV-01-2#7, 이중 지급 방지).
+create function pg_temp.cash_state(p_order_id text) returns text
+language sql as $$
+  select pg_temp.state_of(format('select public.fn_start_cash_refund(%s, %L, %L, %L)',
+    (select id from public.refund_requests where order_id = p_order_id), '88', '110123456789', '결제자'));
+$$;
+grant execute on function pg_temp.cash_state(text) to authenticated;
+
+select pg_temp.mk_order('rs-unk', 'paid', 10000);
+update public.orders set payment_key = 'pk-rs-unk' where id = 'rs-unk';
+select pg_temp.mk_req('rs-unk', 1000, 'approved');
+update public.refund_requests set refund_account_rejections = 1, card_cancel_refused_at = now(), account_parent_named = true, card_sent_amount = 1000 where order_id = 'rs-unk';
+select pg_temp.mk_order('rs-done', 'paid', 10000);
+update public.orders set payment_key = 'pk-rs-done' where id = 'rs-done';
+select pg_temp.mk_req('rs-done', 1000, 'approved');
+update public.refund_requests set refund_account_rejections = 1, toss_cancel = '{"cancelAmount": 1000}' where order_id = 'rs-done';
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
+set local role authenticated;
+select pg_temp.expect_text('보낸 금액이 남은 신청은 현금 환급하지 못한다(WC167)', pg_temp.cash_state('rs-unk'), 'WC167');
+select pg_temp.expect_text('취소 응답이 남은 신청은 현금 환급하지 못한다(WC167)', pg_temp.cash_state('rs-done'), 'WC167');
+select pg_temp.expect_text('보낸 금액은 관리자도 직접 비우지 못한다(WC136)',
+  pg_temp.state_of('update public.refund_requests set card_sent_amount = null where order_id = ''rs-unk'''), 'WC136');
+select pg_temp.expect_text('취소 응답은 관리자도 직접 비우지 못한다(WC136)',
+  pg_temp.state_of('update public.refund_requests set toss_cancel = null where order_id = ''rs-done'''), 'WC136');
+reset role;
+update public.refund_requests set card_sent_amount = null where order_id = 'rs-unk';
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
+set local role authenticated;
+select pg_temp.expect_text('확정 거절로 보낸 금액을 비우면 현금 환급한다', pg_temp.cash_state('rs-unk'), 'ok');
+reset role;
+
 do $$ begin raise notice '=== refund-status.spec: 전체 통과 ==='; end $$;
 
 rollback;

@@ -236,6 +236,25 @@ describe("현금 환급", () => {
     expect(problemCode(r.body)).toBe(code);
   });
 
+  test("카드 취소 결과를 모르는 신청의 현금 환급(WC167)은 카드 환불을 다시 누르라고 알린다", async () => {
+    rpcs.fn_start_cash_refund = () => ({
+      data: null,
+      error: { code: "WC167" },
+    });
+    setup();
+    const r = await callRoute(route("/:id/cash"), {
+      method: "POST",
+      query: { id: "7" },
+      body: { account },
+    });
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({
+      code: "WC167",
+      detail:
+        "카드 환불 결과를 확인하지 못했어요. 카드 환불을 다시 눌러 확인해 주세요.",
+    });
+  });
+
   test("처리할 수 없는 상태의 현금 환급 등록은 이미 처리된 신청이라고 알린다", async () => {
     rpcs.fn_start_cash_refund = () => ({
       data: null,
@@ -744,6 +763,30 @@ describe("읽기", () => {
       expect(detail.order).not.toHaveProperty("raw");
     },
   );
+
+  // 보낸 금액이나 취소 응답이 남으면 돈이 이미 나갔을 수 있어, 계좌 거절이나 학부모 명의가 있어도 현금 환급을 내지 않는다(fn_start_cash_refund WC167).
+  test.each([
+    { card_sent_amount: 8000 },
+    { toss_cancel: { cancelAmount: 8000 } },
+  ])("GET /:id 는 %o 가 남은 신청을 card_only 로 낸다", async (stored) => {
+    tables = {
+      refund_requests: ok({
+        ...DETAIL,
+        account_parent_named: true,
+        card_cancel_refused_at: "2026-12-11T00:00:00Z",
+        refund_account_rejections: 1,
+        ...stored,
+      }),
+      orders: ok({ ...DETAIL_ORDER, payment_key: "pk1" }),
+      profiles: ok([]),
+    };
+    setup("view");
+
+    const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+    expect(refundDetailSchema.parse(r.body).card_only).toBe(true);
+    expect(r.body).not.toHaveProperty("toss_cancel");
+  });
 
   test("결제 승인 키가 없는 주문은 결제사에 취소를 보낼 수 없어 card_only 가 아니다(REV-01-2#7)", async () => {
     tables = {
