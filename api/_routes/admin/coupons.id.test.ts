@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   argsOf,
   callRoute,
+  callsOf,
   createAdminFake,
   firstQuery,
   problemCode,
@@ -151,6 +152,37 @@ describe("PATCH /api/admin/coupons/:id", () => {
     expect(argsOf(query, "update")).toEqual([PAYLOAD]);
     expect(argsOf(query, "eq")).toEqual(["id", ID]);
     expect(argsOf(query, "select")).toEqual(["*"]);
+  });
+
+  const RANDOM = {
+    ...PAYLOAD,
+    code_shape: "random",
+    grant_type: "auto",
+    max_uses_per_user: null,
+    max_redemptions: 3,
+    is_draft: false,
+  };
+
+  test("CPN-05#1.2 무작위 코드 쿠폰의 등록은 임시저장 중인 행만 고친다", async () => {
+    const admin = setup("edit");
+    expect((await patch(RANDOM)).status).toBe(200);
+    const eqs = callsOf(firstQuery(admin, "coupons"), "eq");
+    expect(eqs.map((call) => call.args)).toEqual([
+      ["id", ID],
+      ["is_draft", true],
+    ]);
+  });
+
+  test("CPN-05#1.2 임시저장 중이 아닌 무작위 코드 쿠폰의 등록은 409 COUPON_NOT_DRAFT 다", async () => {
+    // update 는 바뀐 행이 없고, 뒤이은 조회는 종료하지 않은 쿠폰을 찾는다.
+    coupons = (query) => ({
+      data: argsOf(query, "update") ? null : { ended_at: null },
+      error: null,
+    });
+    setup("edit");
+    const r = await patch(RANDOM);
+    expect(r.status).toBe(409);
+    expect(problemCode(r.body)).toBe("COUPON_NOT_DRAFT");
   });
 
   test("고칠 행이 없으면 404 NOT_FOUND 다", async () => {

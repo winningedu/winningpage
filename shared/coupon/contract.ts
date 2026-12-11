@@ -5,6 +5,14 @@ import {
   couponBenefitFields,
   couponBenefitRow,
 } from "#shared/coupon/benefit.js";
+import {
+  CODE_SHAPE_ISSUE,
+  couponCodeFields,
+  couponCodeRow,
+  hasRandomQuantity,
+  isRandomCodeOnly,
+  RANDOM_QUANTITY_ISSUE,
+} from "#shared/coupon/code.js";
 import { couponIssueFields, couponIssueRow } from "#shared/coupon/issue.js";
 import {
   couponScopeFields,
@@ -93,6 +101,7 @@ const couponFields = {
   slug: z.string().trim().min(1),
   code: z.string().trim().min(1).nullable(),
   title: z.string().trim().min(1),
+  ...couponCodeFields,
   ...couponBenefitFields,
   ...couponTargetFields,
   ...couponScopeFields,
@@ -116,6 +125,8 @@ export const couponSaveBody = z
   .refine(hasScopeCategories, SCOPE_CATEGORY_ISSUE)
   .refine(hasScopeProducts, SCOPE_PRODUCT_ISSUE)
   .refine(isTargetValid, TARGET_ISSUE)
+  .refine(isRandomCodeOnly, CODE_SHAPE_ISSUE)
+  .refine(hasRandomQuantity, RANDOM_QUANTITY_ISSUE)
   .transform(
     ({
       id: _id,
@@ -145,6 +156,7 @@ export const couponSchema = z.looseObject({
   slug: z.string(),
   code: z.string().nullable(),
   title: z.string(),
+  ...couponCodeRow,
   ...couponBenefitRow,
   ...couponTargetRow,
   ...couponScopeRow,
