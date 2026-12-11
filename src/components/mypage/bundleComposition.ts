@@ -38,7 +38,7 @@ const PROGRAM_KEY_ORDER = [
 // 기간을 표기하지 않고 "N회권"으로 합쳐 보여준다(사용자 확정 카피,
 // 2026-09-01). 회차만 있으면 "N회", 기간만 있으면 "N개월"
 // (bundle_items_entitlement_shape_check가 최소 하나는 있음을 보장한다).
-function formatBundleQuantity(
+export function formatBundleQuantity(
   sessionQuota: number | null | undefined,
   durationMonths: number | null | undefined,
 ) {
@@ -48,10 +48,9 @@ function formatBundleQuantity(
   return "";
 }
 
-// product_id → 구성 라인 문자열 배열("학습진단 1회" 등). 여러 product_id를
-// 한 번에 조회한다(주문 하나에 번들 상품이 여러 줄 담길 수 있다).
-// 조회는 GET /api/mypage/bundle-items 다.
-export function useBundleCompositionMap(
+// 여러 product_id를 한 번에 조회한다(주문 하나에 번들 상품이 여러 줄 담길 수 있다).
+// 조회는 GET /api/mypage/bundle-items 다. 구성은 위 고정 순서로 돌려준다.
+export function useBundleItems(
   productIds: (string | null | undefined)[] | undefined,
   orderId?: string | null,
 ) {
@@ -62,10 +61,7 @@ export function useBundleCompositionMap(
   // 정렬한 문자열을 안정적인 질의 키로 쓴다.
   const key = uniqueIds.slice().sort().join(",");
 
-  // 조회 실패 시 구성 라인만 조용히 생략한다(팀 리드 지시), 전체 모달을
-  // 에러로 막지 않는다. 번들 아닌 주문(uniqueIds가 매칭 없음)도 items가
-  // 빈 배열이라 자연히 빈 map이 된다.
-  const { data } = useQuery({
+  const { data, isError } = useQuery({
     queryKey: ["mypage", "bundle-items", key, orderId ?? null],
     queryFn: ({ signal }) =>
       api
@@ -81,16 +77,32 @@ export function useBundleCompositionMap(
     refetchOnWindowFocus: false,
   });
 
+  const items = useMemo(
+    () =>
+      (data?.items ?? [])
+        .slice()
+        .sort(
+          (a, b) =>
+            PROGRAM_KEY_ORDER.indexOf(a.program_key) -
+            PROGRAM_KEY_ORDER.indexOf(b.program_key),
+        ),
+    [data],
+  );
+  return { items, isError };
+}
+
+// 상품 번호별 구성 라인 문자열 배열("학습진단 1회" 등).
+// 조회 실패 시 구성 라인만 조용히 생략한다(팀 리드 지시), 전체 모달을
+// 에러로 막지 않는다. 번들 아닌 주문(uniqueIds가 매칭 없음)도 items가
+// 빈 배열이라 자연히 빈 map이 된다.
+export function useBundleCompositionMap(
+  productIds: (string | null | undefined)[] | undefined,
+  orderId?: string | null,
+) {
+  const { items } = useBundleItems(productIds, orderId);
   return useMemo(() => {
     const next = new Map<string, string[]>();
-    const sorted = (data?.items ?? [])
-      .slice()
-      .sort(
-        (a, b) =>
-          PROGRAM_KEY_ORDER.indexOf(a.program_key) -
-          PROGRAM_KEY_ORDER.indexOf(b.program_key),
-      );
-    for (const row of sorted) {
+    for (const row of items) {
       const label = PROGRAM_KEY_LABELS[row.program_key] || row.program_key;
       const qty = formatBundleQuantity(row.session_quota, row.duration_months);
       const line = qty ? `${label} ${qty}` : label;
@@ -99,5 +111,5 @@ export function useBundleCompositionMap(
       next.set(row.product_id, list);
     }
     return next;
-  }, [data]);
+  }, [items]);
 }
