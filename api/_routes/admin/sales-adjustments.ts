@@ -12,10 +12,13 @@ import {
   type SaleAdjustmentList,
   type SaleCancellation,
   type SaleCancellationList,
+  type SaleTarget,
+  type SaleTargetList,
   saleAdjustmentBody,
   saleAdjustmentSchema,
   saleCancellationBody,
   saleCancellationSchema,
+  saleTargetQuery,
 } from "#shared/sales-adjustment/contract.js";
 
 interface ListedOrder {
@@ -33,6 +36,10 @@ interface CancellationRecord
     "student_name" | "approve_no"
   > {
   orders: ListedOrder & { approve_no: string | null };
+}
+
+interface TargetRecord extends Omit<SaleTarget, "cancelled"> {
+  status_word: string | null;
 }
 
 const PAGE_SIZE = 1000;
@@ -114,6 +121,40 @@ async function readAll<Item>(
 
 export const salesAdjustments = adminFactory
   .createApp()
+  // GET /targets?q=: 조정, 취소할 매출 줄을 수강자명, 주문번호, 승인번호로 찾는다(REV-05#2).
+  .get("/targets", readGuard, validate("query", saleTargetQuery), async (c) => {
+    // PostgREST 의 or 필터는 콤마, 괄호로 절을 구분한다. 검색어에 그 문자가 있으면 필터 문법이 깨지므로 걷어낸다.
+    const q = c.req
+      .valid("query")
+      .q.replace(/[,()*"\\]/g, "")
+      .trim();
+    if (!q) return c.json({ items: [] } satisfies SaleTargetList);
+    // ilike 의 기본 이스케이프 문자는 백슬래시다. 위에서 백슬래시를 걷었으므로 %, _ 만 이스케이프하면 된다.
+    const pattern = q.replace(/[%_]/g, "\\$&");
+    const records = await readAll<TargetRecord>((from, to) =>
+      c.var.supabaseAdmin
+        .from("admin_revenue_items")
+        .select(
+          "order_item_id, order_id, approve_no, student_name, item_name, paid_at, paid_amount, status_word",
+        )
+        // 조정, 취소 함수가 받는 주문 상태와 같다.
+        .in("order_status", ["paid", "refunded"])
+        .or(
+          `student_name.ilike.%${pattern}%,order_id.ilike.%${pattern}%,approve_no.ilike.%${pattern}%`,
+        )
+        .order("paid_at", { ascending: false })
+        .order("order_item_id", { ascending: false })
+        .range(from, to),
+    );
+    return c.json({
+      items: records.map(({ status_word, ...record }) => ({
+        ...record,
+        // 매출 상세 뷰는 매출취소한 주문의 상태 말을 "매출취소"로 준다.
+        cancelled: status_word === "매출취소",
+      })),
+    } satisfies SaleTargetList);
+  })
+  .all("/targets", methodNotAllowed("GET"))
   // GET /: 조정 등록 명단(REV-05#7).
   .get("/", readGuard, async (c) => {
     const records = await readAll<AdjustmentRecord>((from, to) =>
