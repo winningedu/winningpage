@@ -525,3 +525,34 @@ test.each([
   await screen.findByText("선물 쿠폰");
   expect(cellOf("발행대상").textContent).toBe(expected);
 });
+
+test("CPN-01#9.3 CPN-05#4.2 무작위 코드 쿠폰의 사용/발행 칸을 누르면 쿠폰 사용내역 창을 새 창으로 연다", async () => {
+  const open = vi.spyOn(window, "open").mockImplementation(() => null);
+  on(
+    "GET",
+    "admin/coupons",
+    listBody({
+      items: [{ ...couponRow, code_shape: "random", max_redemptions: 3 }],
+    }),
+  );
+  renderCoupons();
+  await screen.findByText("선물 쿠폰");
+
+  fireEvent.click(
+    within(cellOf("사용/발행")).getByRole("button", { name: /회\/3/ }),
+  );
+
+  expect(open).toHaveBeenCalledWith(
+    "/admin/coupons/c1/history",
+    "_blank",
+    "noopener,noreferrer",
+  );
+});
+
+test("CPN-01#9.3 코드를 만들지 않는 쿠폰의 사용/발행 칸은 누르는 칸이 아니다", async () => {
+  on("GET", "admin/coupons", listBody({ items: [couponRow] }));
+  renderCoupons();
+  await screen.findByText("선물 쿠폰");
+
+  expect(within(cellOf("사용/발행")).queryByRole("button")).toBeNull();
+});

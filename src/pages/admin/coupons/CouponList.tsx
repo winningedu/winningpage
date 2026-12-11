@@ -241,6 +241,14 @@ export default function CouponList() {
 
                   const status = couponStatus(row, today);
                   const ended = status === "ended";
+                  const usage =
+                    status === "draft"
+                      ? usageText(0, row.max_redemptions)
+                      : usageText(
+                          used.active,
+                          row.max_redemptions,
+                          redemptionStats.truncated,
+                        );
 
                   return (
                     <TableRow
@@ -295,13 +303,23 @@ export default function CouponList() {
                       {/* 사용/발행(CPN-01#9): 무효화하지 않은 사용 수 / 총 발행 수량. 임시저장 쿠폰은 발행 전이라 0회다.
                           사용 통계가 잘렸으면 + 를 붙인다. */}
                       <TableCell className="px-3 py-3 whitespace-nowrap tabular-nums">
-                        {status === "draft"
-                          ? usageText(0, row.max_redemptions)
-                          : usageText(
-                              used.active,
-                              row.max_redemptions,
-                              redemptionStats.truncated,
-                            )}
+                        {/* 무작위 코드 쿠폰은 이 칸을 누르면 쿠폰 사용내역 창에서 만든 코드를 본다(CPN-05#4). */}
+                        {row.code_shape === "random" ? (
+                          <Button
+                            type="button"
+                            variant="link"
+                            className="h-auto p-0 tabular-nums"
+                            onClick={() =>
+                              openInNewWindow(
+                                `${COUPONS_PATH}/${row.id}/history`,
+                              )
+                            }
+                          >
+                            {usage}
+                          </Button>
+                        ) : (
+                          usage
+                        )}
                       </TableCell>
 
                       <TableCell className="px-3 py-3 whitespace-nowrap tabular-nums">
