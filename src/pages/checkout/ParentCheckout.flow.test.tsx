@@ -122,7 +122,7 @@ const COUPON = {
   valid_until: null,
   is_active: true,
   eligible: true,
-  reason: null,
+  reason: null as string | null,
   owner_is_student: true,
 };
 const RESPONDED = {
@@ -751,5 +751,22 @@ describe("ParentCheckout 상품 목록과 금액 요약", () => {
 
     expect(document.querySelector("s")).toHaveTextContent("정가 12,000원");
     expect(screen.getByText("판매가")).toHaveClass("sr-only");
+  });
+});
+
+describe("CPN-02#7.2 CPN-02#8.1 적용할 수 없는 쿠폰의 사유", () => {
+  it.each([
+    ["not_applicable", "이 상품에는 쓸 수 없는 쿠폰이에요."],
+    [
+      "exceeds_applicable",
+      "적용되는 상품의 금액이 할인 금액보다 커야 쓸 수 있어요.",
+    ],
+  ])("%s 는 안내하고 고를 수 없다", async (reason, text) => {
+    serve({ coupons: [{ ...COUPON, eligible: false, reason }] });
+    renderCheckout();
+
+    const coupon = await screen.findByRole("button", { name: /신규 쿠폰/ });
+    expect(coupon).toHaveTextContent(text);
+    expect(coupon).toBeDisabled();
   });
 });

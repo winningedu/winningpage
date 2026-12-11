@@ -91,6 +91,9 @@ interface SelectedItem {
 // 사유 코드 7종·안내 문구가 동일하다(코퍼스 재사용, 신규 문구 아님).
 const COUPON_REASON_TEXT: Record<string, string> = {
   below_min_amount: "최소 결제 금액에 미치지 않습니다.",
+  // 적용 범위와 적용 제외 상품(CPN-02#7, #8).
+  not_applicable: "이 상품에는 쓸 수 없는 쿠폰이에요.",
+  exceeds_applicable: "적용되는 상품의 금액이 할인 금액보다 커야 쓸 수 있어요.",
   expired: "사용 기한이 지났습니다.",
   already_used: "이미 사용한 쿠폰입니다.",
   inactive: "사용할 수 없는 쿠폰입니다.",
