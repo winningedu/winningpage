@@ -19,7 +19,11 @@ const CARD_FIELDS: Record<
 };
 
 // 혜택 설정: 혜택 종류와 할인 크기(CPN-02#4, #5).
-export default function BenefitSection({ form, patch }: CouponSectionProps) {
+export default function BenefitSection({
+  errors,
+  form,
+  patch,
+}: CouponSectionProps) {
   const name = useId();
 
   return (
@@ -57,6 +61,7 @@ export default function BenefitSection({ form, patch }: CouponSectionProps) {
                   type="number"
                   placeholder="0"
                   value={form[key]}
+                  error={errors[key]}
                   onChange={(e) =>
                     patch({ [key]: e.target.value.replace(/[^0-9]/g, "") })
                   }

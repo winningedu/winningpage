@@ -7,7 +7,11 @@ import {
   DESIGNATED_TITLE,
   SETTING_GROUP_TITLES,
 } from "@/pages/admin/coupons/copy";
-import { designatedForm, designatedPayload } from "@/pages/admin/coupons/form";
+import {
+  designatedErrors,
+  designatedForm,
+  designatedPayload,
+} from "@/pages/admin/coupons/form";
 import BasicSection from "@/pages/admin/coupons/form/BasicSection";
 import BenefitSection from "@/pages/admin/coupons/form/BenefitSection";
 import OperationSection from "@/pages/admin/coupons/form/OperationSection";
@@ -33,7 +37,13 @@ export default function DesignatedCouponPage() {
     if (!window.closed) navigate(COUPONS_PATH);
   }
 
+  // 한 번 눌러 본 뒤에는 고치는 대로 글이 사라진다.
+  const [submitted, setSubmitted] = useState(false);
+  const errors = submitted ? designatedErrors(form) : {};
+
   async function submit(isDraft: boolean) {
+    setSubmitted(true);
+    if (Object.keys(designatedErrors(form)).length > 0) return;
     try {
       await save.mutateAsync(designatedPayload(form, isDraft));
     } catch (error) {
@@ -49,13 +59,13 @@ export default function DesignatedCouponPage() {
     <>
       <h1 className="mb-6 text-xl font-semibold">{DESIGNATED_TITLE}</h1>
       <SettingGroup title={SETTING_GROUP_TITLES.basic}>
-        <BasicSection form={form} patch={patch} />
+        <BasicSection errors={errors} form={form} patch={patch} />
       </SettingGroup>
       <SettingGroup title={SETTING_GROUP_TITLES.benefit}>
-        <BenefitSection form={form} patch={patch} />
+        <BenefitSection errors={errors} form={form} patch={patch} />
       </SettingGroup>
       <SettingGroup title={SETTING_GROUP_TITLES.operation}>
-        <OperationSection form={form} patch={patch} />
+        <OperationSection errors={errors} form={form} patch={patch} />
       </SettingGroup>
 
       {canEdit && (

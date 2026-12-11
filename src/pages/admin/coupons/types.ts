@@ -1,8 +1,12 @@
 // 신규 등록/수정 폼 로컬 상태, NULLABLE_KEYS 3필드는 `${key}_mode` 3상태 컨트롤과
 // 짝을 이룬다(NullableField 참고). discount_amount 등 숫자 필드는 입력 중 빈 문자열도
 // 거쳐가므로 number|string 유니온으로 원본 동작을 그대로 반영한다.
+// 칸 이름별로, 그 칸 아래에 알릴 글이다.
+export type CouponFormErrors = Partial<Record<keyof CouponForm, string>>;
+
 // 등록 화면의 설정 묶음 한 칸들이 받는 것.
 export interface CouponSectionProps {
+  errors: CouponFormErrors;
   form: CouponForm;
   patch: (values: Partial<CouponForm>) => void;
 }

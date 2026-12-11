@@ -633,6 +633,25 @@ test("임시저장은 지정 발행 쿠폰을 꺼 둔 임시저장 상태로 만
   });
 });
 
+test.each(["등록", "임시저장"])(
+  "필수 칸이 비면 %s 하지 않고 빈 칸을 짚어 글로 알린다",
+  async (button) => {
+    await openDesignated();
+
+    press(button);
+
+    expect(
+      screen.getByRole("textbox", { name: "쿠폰명(필수)" }),
+    ).toHaveAccessibleDescription("쿠폰명 항목을 입력해주세요.");
+    const amount = screen.getByRole("spinbutton", { name: "할인 금액" });
+    expect(amount).toHaveAttribute("aria-invalid", "true");
+    expect(amount).toHaveAccessibleDescription(
+      "할인 금액 항목을 입력해주세요.",
+    );
+    expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+  },
+);
+
 test("코드 발행 쿠폰을 고르면 지금의 등록 폼이 열린다", async () => {
   const { router } = renderCoupons("/admin/coupons");
   const list = await openTypeList();

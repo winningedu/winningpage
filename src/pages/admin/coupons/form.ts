@@ -2,8 +2,15 @@
 
 import type { CouponSaveInput } from "#shared/coupon/contract.js";
 import type { CouponRow } from "@/pages/admin/coupons/api";
-import { DISCOUNT_TYPES, GRANT_TYPES } from "@/pages/admin/coupons/copy";
-import type { CouponForm } from "@/pages/admin/coupons/types.js";
+import {
+  DISCOUNT_TYPES,
+  FIELD_LABEL,
+  GRANT_TYPES,
+} from "@/pages/admin/coupons/copy";
+import type {
+  CouponForm,
+  CouponFormErrors,
+} from "@/pages/admin/coupons/types.js";
 
 // 신규 등록/수정 폼 로컬 상태, NULLABLE_KEYS 3필드는 `${key}_mode` 3상태 컨트롤과
 // 짝을 이룬다(NullableField 참고). discount_amount 등 숫자 필드는 입력 중 빈 문자열도
@@ -119,6 +126,19 @@ export function designatedPayload(
     is_active: !isDraft,
     is_draft: isDraft,
   };
+}
+
+// 지정 발행 화면에서 등록과 임시저장을 막는 칸과 그 칸 아래에 알릴 글(CPN-02#10).
+export function designatedErrors(form: CouponForm): CouponFormErrors {
+  const errors: CouponFormErrors = {};
+  const amountKey =
+    form.discount_type === "rate" ? "discount_rate" : "discount_amount";
+
+  if (form.title.trim() === "") errors.title = "쿠폰명 항목을 입력해주세요.";
+  if (form[amountKey] === "")
+    errors[amountKey] = `${FIELD_LABEL[amountKey]} 항목을 입력해주세요.`;
+
+  return errors;
 }
 
 export function rowToForm(row: CouponRow): CouponForm {
