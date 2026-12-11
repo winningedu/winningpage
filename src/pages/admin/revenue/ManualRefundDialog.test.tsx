@@ -227,6 +227,17 @@ describe("수동처리 창 취소 상품과 승인", () => {
   });
 });
 
+describe("수동처리 창 버튼", () => {
+  test("승인 버튼은 검정이고 뒤로가기는 회색이다", async () => {
+    renderDialog();
+
+    expect(await approveButton(/수동처리$/)).toHaveClass("bg-foreground");
+    expect(screen.getByRole("button", { name: "뒤로가기" })).toHaveClass(
+      "bg-secondary",
+    );
+  });
+});
+
 describe("수동처리 창 환불 정보와 매출조정", () => {
   test("이미 환불한 금액 때문에 줄였으면 최종 환불 금액 아래에 줄인 까닭을 보인다", async () => {
     context = { ...CONTEXT, amount: 10000, max_refund: 8000 };

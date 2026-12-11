@@ -417,6 +417,7 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
         </Button>
         <Button
           type="button"
+          className="bg-foreground text-background hover:bg-foreground/80"
           disabled={
             !itemsReady || noZone || closedMessage !== null || approve.isPending
           }
