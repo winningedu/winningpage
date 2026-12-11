@@ -46,6 +46,7 @@ export const COUPON_ERROR = {
   PROFILE_NOT_FOUND: "PROFILE_NOT_FOUND",
   GRANT_ALREADY_REVOKED: "GRANT_ALREADY_REVOKED",
   REDEMPTION_ALREADY_VOIDED: "REDEMPTION_ALREADY_VOIDED",
+  COUPON_DRAFT: "COUPON_DRAFT",
 } as const;
 
 // ---------------------------------------------------------------------------

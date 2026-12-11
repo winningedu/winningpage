@@ -6,6 +6,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  COUPON_ERROR,
   COUPON_HISTORY_LIMIT,
   COUPON_SCAN_LIMIT,
   COUPON_USER_SEARCH_LIMIT,
@@ -35,7 +36,11 @@ import { attachUsers } from "../../_lib/coupon/users.js";
 import { admin, userClient } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { idempotency } from "../../_lib/hono/idempotency.js";
-import { methodNotAllowed, notFound } from "../../_lib/hono/problem.js";
+import {
+  methodNotAllowed,
+  notFound,
+  ProblemError,
+} from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
 
 /** 없는 쿠폰이면 404 NOT_FOUND 를 던진다. */
@@ -66,6 +71,13 @@ const couponByIdGuard = admin({
   permission: { key: "coupons" },
   unhandledMessage: "쿠폰을 처리하지 못했어요.",
   logLabel: "[admin/coupons/id]",
+});
+const endGuard = admin({
+  permission: { key: "coupons" },
+  // 기존 쿠폰을 끝내는 일이라 등록이 아니라 수정으로 남긴다.
+  audit: { action: "update" },
+  unhandledMessage: "쿠폰을 종료하지 못했습니다.",
+  logLabel: "[admin/coupons/id/end]",
 });
 const grantsGuard = admin({
   permission: { key: "coupons" },
@@ -229,6 +241,39 @@ export const coupons = adminFactory
     },
   )
   .all("/:id", methodNotAllowed("GET", "PATCH"))
+  // POST /:id/end: 종료하기(CPN-01#14). 되돌리지 않는다. 쿠폰 id 와 "종료" 상태가 멱등 키라 ended_at 이 빈 행만
+  //   조건부로 바꾸고, 이미 종료한 쿠폰은 처음 종료 시각 그대로 돌려준다. 임시저장 쿠폰은 409 COUPON_DRAFT.
+  .post("/:id/end", endGuard, validate("param", couponIdParams), async (c) => {
+    const { id } = c.req.valid("param");
+    const db = c.var.supabaseAdmin;
+    const ended = await db
+      .from("coupons")
+      .update({ ended_at: new Date().toISOString(), is_active: false })
+      .eq("id", id)
+      .eq("is_draft", false)
+      .is("ended_at", null)
+      .select("*")
+      .maybeSingle();
+    if (ended.error) throw new Error("coupon end failed");
+    if (ended.data) return c.json(ended.data satisfies CouponRow);
+
+    const { data, error } = await db
+      .from("coupons")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle();
+    if (error) throw new Error("coupon read failed");
+    if (!data) throw notFound("쿠폰");
+    if (data.is_draft) {
+      throw new ProblemError(
+        409,
+        "임시저장한 쿠폰은 종료할 수 없습니다.",
+        COUPON_ERROR.COUPON_DRAFT,
+      );
+    }
+    return c.json(data satisfies CouponRow);
+  })
+  .all("/:id/end", methodNotAllowed("POST"))
   // GET /:id/grants: 쿠폰의 발급 이력(최근 200건)에 사용자 이름과 이메일을 붙여 { items } 로 돌려준다.
   // POST /:id/grants { userId }: fn_grant_coupon 으로 발급한다. 이미 살아 있는 발급이 있으면 그 행을 그대로 돌려준다
   //   (부분 유니크 인덱스로 멱등). 함수가 auth.uid() 로 is_admin() 을 확인하므로 관리자 토큰 클라이언트로 부른다(service_role 은 uid 가 null).
