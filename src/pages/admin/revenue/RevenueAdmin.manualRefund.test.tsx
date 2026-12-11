@@ -56,6 +56,7 @@ const row = (id: number, patch: Record<string, unknown>) => ({
   status_partial: false,
   has_processing_manual_refund: false,
   processing_manual_refund_window_key: null,
+  adjusted: false,
   ...patch,
 });
 
@@ -81,6 +82,8 @@ beforeEach(() => {
     json: async () => {
       if (path === "admin/revenue") return { items: ITEMS };
       if (path === "admin/revenue/refunds") return { items: [] };
+      if (path === "admin/revenue/sales-adjustments")
+        return { adjustments: [], cancellations: [] };
       if (path === "admin/revenue/services") return { items: [] };
       if (path === "admin/manual-refunds/context") {
         return {

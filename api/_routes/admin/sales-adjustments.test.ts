@@ -4,10 +4,12 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   argsOf,
   callRoute,
+  callsOf,
   createAdminFake,
   createRecorder,
   firstQuery,
   problemCode,
+  queriesOn,
   type Respond,
   type Result,
 } from "#api/_lib/adminRoute.testkit.js";
@@ -436,6 +438,7 @@ describe("GET /targets 대상 조회", () => {
         { ...target, cancelled: false },
         { ...target, order_item_id: 12, order_id: "ORD-2", cancelled: true },
       ],
+      truncated: false,
     });
     expect(argsOf(query(), "or")).toEqual([
       "student_name.ilike.%김학생%,order_id.ilike.%김학생%,approve_no.ilike.%김학생%",
@@ -465,24 +468,93 @@ describe("GET /targets 대상 조회", () => {
     const r = await get(",()*");
 
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ items: [] });
+    expect(r.body).toEqual({ items: [], truncated: false });
     expect(read).not.toHaveBeenCalled();
   });
 
-  test("1000행이 넘으면 끝까지 읽는다", async () => {
-    tables.admin_revenue_items = (current) => {
-      const [from] = argsOf(current, "range") as [number, number];
-      const size = from === 0 ? 1000 : 1;
-      return {
-        data: Array.from({ length: size }, (_, i) => row(from + i + 1)),
-        error: null,
-      };
-    };
+  // #708 (a) 대상 조회는 검색어마다 결과를 자른다. 한도는 학생 검색 등 다른 관리자 검색과 같은 20이다.
+  test("한 번에 한도보다 한 줄 많은 21줄까지만 읽고 한 번에 다 긁지 않는다", async () => {
+    tables.admin_revenue_items = () => ({ data: [], error: null });
     setup("view");
 
-    const r = await get("ORD-1");
+    await get("ORD");
 
-    expect((r.body as { items: unknown[] }).items).toHaveLength(1001);
+    expect(argsOf(query(), "limit")).toEqual([21]);
+    expect(argsOf(query(), "range")).toBeUndefined();
+  });
+
+  test("한도 이하로 찾으면 그대로 돌려주고 잘렸다고 하지 않는다", async () => {
+    tables.admin_revenue_items = () => ({
+      data: Array.from({ length: 20 }, (_, i) =>
+        row(i + 1, { order_id: `ORD-${i + 1}` }),
+      ),
+      error: null,
+    });
+    setup("view");
+
+    const r = await get("ORD");
+
+    const body = r.body as { items: unknown[]; truncated: boolean };
+    expect(body.items).toHaveLength(20);
+    expect(body.truncated).toBe(false);
+    expect(queriesOn(kit.admin as never, "admin_revenue_items")).toHaveLength(
+      1,
+    );
+  });
+
+  test("한도를 넘으면 앞 20건 주문의 줄을 모두 싣고 잘렸다고 알린다", async () => {
+    const found = Array.from({ length: 21 }, (_, i) =>
+      row(i + 1, { order_id: `ORD-${i + 1}` }),
+    );
+    tables.admin_revenue_items = (current) =>
+      argsOf(current, "limit")
+        ? { data: found, error: null }
+        : {
+            // 앞 20건 주문의 줄은 21번째 줄과 같은 주문의 다른 줄까지 빠짐없이 온다.
+            data: [...found.slice(0, 20), row(99, { order_id: "ORD-20" })],
+            error: null,
+          };
+    setup("view");
+
+    const r = await get("ORD");
+
+    const body = r.body as {
+      items: { order_item_id: number; order_id: string }[];
+      truncated: boolean;
+    };
+    expect(body.truncated).toBe(true);
+    expect(body.items).toHaveLength(21);
+    expect(body.items.map((item) => item.order_id)).not.toContain("ORD-21");
+    const [, followUp] = queriesOn(kit.admin as never, "admin_revenue_items");
+    expect(
+      callsOf(followUp as never, "in").map((call) => call.args),
+    ).toContainEqual([
+      "order_id",
+      found.slice(0, 20).map((item) => item.order_id),
+    ]);
+  });
+
+  test("한 주문이 한도 경계에 걸려도 그 주문의 줄은 쪼개지지 않는다", async () => {
+    // 20번째와 21번째 줄이 같은 주문이다. 앞 20줄만 자르면 그 주문의 합계가 틀어진다.
+    const found = Array.from({ length: 21 }, (_, i) =>
+      row(i + 1, { order_id: `ORD-${Math.min(i + 1, 20)}` }),
+    );
+    tables.admin_revenue_items = () => ({ data: found, error: null });
+    setup("view");
+
+    const r = await get("ORD");
+
+    const body = r.body as { items: unknown[]; truncated: boolean };
+    expect(body.items).toHaveLength(21);
+    expect(body.truncated).toBe(true);
+  });
+
+  test("검색어는 100자까지다", async () => {
+    setup("view");
+
+    const r = await get("가".repeat(101));
+
+    expect(r.status).toBe(400);
   });
 
   test("검색어가 비면 400 이다", async () => {

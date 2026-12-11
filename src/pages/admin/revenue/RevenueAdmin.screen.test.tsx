@@ -101,6 +101,8 @@ function mockApi() {
         return { items: revenueItems };
       }
       if (path === "admin/revenue/refunds") return { items: refunds };
+      if (path === "admin/revenue/sales-adjustments")
+        return { adjustments: [], cancellations: [] };
       if (path === "admin/revenue/services")
         return {
           items: [

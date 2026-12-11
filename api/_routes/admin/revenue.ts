@@ -24,9 +24,11 @@ import {
   revenueQuery,
 } from "#shared/revenue/contract.js";
 import type { RevenueRefundsResponse } from "#shared/revenue/refunds.js";
+import type { RevenueSalesAdjustments } from "#shared/revenue/sales-adjustments.js";
 
 // 뷰가 돌려주는 행. 결제자 번호 원본은 여기까지만 있고 응답에는 가린 값을 싣는다.
-interface RevenueRecord extends Omit<RevenueRow, "payer_phone_masked"> {
+interface RevenueRecord
+  extends Omit<RevenueRow, "payer_phone_masked" | "adjusted"> {
   payer_phone: string | null;
 }
 
@@ -34,6 +36,24 @@ const PAGE_SIZE = 1000;
 
 const VIEW_COLUMNS =
   "order_item_id, order_id, paid_at, payer_name, payer_email, student_name, service_key, item_name, list_amount, discount_amount, paid_amount, refunded_amount, revenue_status, net_amount, method, card_issuer_code, approve_no, easy_pay_provider, manual_refund_available, order_refunded_amount, has_open_request, open_refund_request_id, has_ledger_row, has_cash_pending, has_live_pass, all_passes_revoked, max_refund_amount, status_word, status_partial, has_processing_manual_refund, processing_manual_refund_window_key, payer_phone";
+
+// 한 페이지씩 짧은 페이지가 나올 때까지 읽는다(1000행 한도에서 조용히 잘리지 않게).
+async function readAll<Item>(
+  page: (
+    from: number,
+    to: number,
+  ) => PromiseLike<{ data: unknown; error: unknown }>,
+  failure: string,
+): Promise<Item[]> {
+  const items: Item[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await page(from, from + PAGE_SIZE - 1);
+    if (error) throw new Error(failure);
+    const rows = (data ?? []) as Item[];
+    items.push(...rows);
+    if (rows.length < PAGE_SIZE) return items;
+  }
+}
 
 const guard = admin({
   permission: { key: "revenue" },
@@ -53,7 +73,7 @@ export const revenue = adminFactory
   .createApp()
   .get("/", guard, validate("query", revenueQuery), async (c) => {
     const { from, to } = c.req.valid("query");
-    const items: RevenueRow[] = [];
+    const items: Omit<RevenueRow, "adjusted">[] = [];
 
     for (let offset = 0; ; offset += PAGE_SIZE) {
       const { data, error } = await c.var.supabaseAdmin
@@ -75,7 +95,27 @@ export const revenue = adminFactory
       if (page.length < PAGE_SIZE) break;
     }
 
-    return c.json({ items } satisfies RevenueResponse);
+    // REV-01#16.5 매출조정 이력이 있는 줄. 이력은 드물어 한 번에 다 읽는다.
+    const adjusted = new Set(
+      (
+        await readAll<{ order_item_id: number }>(
+          (from, to) =>
+            c.var.supabaseAdmin
+              .from("sale_adjustments")
+              .select("order_item_id")
+              .order("id")
+              .range(from, to),
+          "revenue adjusted items read failed",
+        )
+      ).map((row) => Number(row.order_item_id)),
+    );
+
+    return c.json({
+      items: items.map((row) => ({
+        ...row,
+        adjusted: adjusted.has(row.order_item_id),
+      })),
+    } satisfies RevenueResponse);
   })
   .all("/", methodNotAllowed("GET"))
   // REV-01#6.7: 환불, 환불예정 카드의 원천. 환불 처리 대장에 올라간 시각이 기간 안인 줄을 돌려준다.
@@ -103,6 +143,44 @@ export const revenue = adminFactory
     return c.json({ items } satisfies RevenueRefundsResponse);
   })
   .all("/refunds", methodNotAllowed("GET"))
+  // REV-01#10.2: 항목별 집계 요약의 매출조정, 매출취소 줄. 명단에 올라간 시각이 기간 안인 줄을 돌려준다(REV-05#6).
+  .get(
+    "/sales-adjustments",
+    guard,
+    validate("query", revenueQuery),
+    async (c) => {
+      const { from, to } = c.req.valid("query");
+      const [adjustments, cancellations] = await Promise.all([
+        readAll<RevenueSalesAdjustments["adjustments"][number]>(
+          (start, end) =>
+            c.var.supabaseAdmin
+              .from("sale_adjustments")
+              .select("before_paid, after_paid")
+              .gte("created_at", from)
+              .lt("created_at", to)
+              .order("id")
+              .range(start, end),
+          "revenue sale adjustments read failed",
+        ),
+        readAll<RevenueSalesAdjustments["cancellations"][number]>(
+          (start, end) =>
+            c.var.supabaseAdmin
+              .from("sale_cancellations")
+              .select("amount")
+              .gte("created_at", from)
+              .lt("created_at", to)
+              .order("order_id")
+              .range(start, end),
+          "revenue sale cancellations read failed",
+        ),
+      ]);
+      return c.json({
+        adjustments,
+        cancellations,
+      } satisfies RevenueSalesAdjustments);
+    },
+  )
+  .all("/sales-adjustments", methodNotAllowed("GET"))
   // REV-01#16.3: 줄 하나의 가리지 않은 번호.
   .get(
     "/items/:id",

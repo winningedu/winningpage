@@ -9,6 +9,7 @@
 
 import { addDaysYmd, ymdIn } from "#core/time/day.js";
 import type { RevenueRefund } from "#shared/revenue/refunds.js";
+import type { RevenueSalesAdjustments } from "#shared/revenue/sales-adjustments.js";
 
 export interface RevenueRowLike {
   order_id: string;
@@ -221,11 +222,16 @@ export function buildOverview(
 }
 
 /**
- * 항목별 집계 요약. 파일18은 5행(매출조정·매출취소 포함)이지만 그 둘은 원장
- * 자체가 없어(수기 조정 화면은 2026-08-23 에 삭제) 여기서는 3행만 낸다.
- * 원장이 생기면 행을 더한다 — 없는 숫자를 0으로 지어내지 않는다.
+ * 항목별 집계 요약(REV-01#10). 총 매출, 감면 적용, 환불 처리는 매출 줄에서 센다.
+ * 매출조정과 매출취소는 그 기간의 조정 장부와 취소 명단(salesAdjust)이 있을 때만
+ * 더한다(REV-05#6). 읽지 못했으면 두 줄을 빼고, 없는 숫자를 0으로 지어내지 않는다.
+ * 매출조정 금액은 조정 후 실납부금액에서 조정 전을 뺀 차액의 합이고, 매출취소는
+ * 명단에 올라간 건수와 결제 금액이다. 두 줄 모두 다른 줄의 합계를 바꾸지 않는다.
  */
-export function buildSummaryRows(rows: RevenueRowLike[]): SummaryRow[] {
+export function buildSummaryRows(
+  rows: RevenueRowLike[],
+  salesAdjust?: RevenueSalesAdjustments,
+): SummaryRow[] {
   const discounted = rows.filter((row) => num(row.discount_amount) > 0);
   const refunded = rows.filter((row) => num(row.refunded_amount) > 0);
 
@@ -245,5 +251,25 @@ export function buildSummaryRows(rows: RevenueRowLike[]): SummaryRow[] {
       count: countOrders(refunded),
       amount: sum(refunded, (row) => num(row.refunded_amount)),
     },
+    ...(salesAdjust === undefined
+      ? []
+      : [
+          {
+            label: "매출조정",
+            count: salesAdjust.adjustments.length,
+            amount: salesAdjust.adjustments.reduce(
+              (total, entry) => total + (entry.after_paid - entry.before_paid),
+              0,
+            ),
+          },
+          {
+            label: "매출취소",
+            count: salesAdjust.cancellations.length,
+            amount: salesAdjust.cancellations.reduce(
+              (total, entry) => total + entry.amount,
+              0,
+            ),
+          },
+        ]),
   ];
 }
