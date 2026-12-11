@@ -1,3 +1,4 @@
+import { PRICE_LABELS } from "@/components/pricing/price";
 import type { PackageGroup } from "@/components/pricing/types";
 import { formatKRW } from "@/data/pricingCatalog";
 
@@ -28,6 +29,12 @@ export default function PackageBreakdown({ packages }: PackageBreakdownProps) {
           <dt>개별 정가 합계</dt>
           <dd className="font-medium">{formatKRW(group.componentTotal)}</dd>
         </div>
+        {group.bundleDiscount > 0 && (
+          <div className="flex justify-between gap-3">
+            <dt>{PRICE_LABELS.bundleDiscount}</dt>
+            <dd className="text-primary">-{formatKRW(group.bundleDiscount)}</dd>
+          </div>
+        )}
       </dl>
     </div>
   ));

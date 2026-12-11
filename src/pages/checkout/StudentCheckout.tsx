@@ -54,6 +54,8 @@ export default function StudentCheckout({ orderId }: { orderId: string }) {
     (query.data?.items ?? []).map((item) => ({
       productId: item.product_id,
       name: item.name,
+      listPrice: item.list_price,
+      price: item.price,
     })),
     orderId,
   );

@@ -8,6 +8,9 @@ import type { PackageGroup } from "@/components/pricing/types";
 interface PackageCartLine {
   productId: string | null;
   name: string;
+  /** 정상가. 없으면 판매가격과 같다고 본다(price.ts CartLine 과 같다) */
+  listPrice: number | null | undefined;
+  price: number;
 }
 
 /**
@@ -20,9 +23,14 @@ export function usePackageAmounts(lines: PackageCartLine[], orderId?: string) {
     orderId,
   );
 
-  const packages = lines.flatMap(({ productId, name }): PackageGroup[] => {
+  const packages = lines.flatMap((line): PackageGroup[] => {
+    const { productId, name } = line;
     const parts = items.filter((item) => item.product_id === productId);
     if (!productId || parts.length === 0) return [];
+    const componentTotal = parts.reduce(
+      (sum, part) => sum + part.list_price,
+      0,
+    );
     return [
       {
         productId,
@@ -35,7 +43,11 @@ export function usePackageAmounts(lines: PackageCartLine[], orderId?: string) {
           ),
           listPrice: part.list_price,
         })),
-        componentTotal: parts.reduce((sum, part) => sum + part.list_price, 0),
+        componentTotal,
+        bundleDiscount: Math.max(
+          0,
+          componentTotal - (line.listPrice || line.price),
+        ),
       },
     ];
   });

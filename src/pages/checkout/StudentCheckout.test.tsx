@@ -255,6 +255,23 @@ describe("StudentCheckout", () => {
     );
   });
 
+  it("개별 정가 합계가 정상가보다 크면 그 차이를 묶음할인 줄로 보인다", async () => {
+    serve(ORDER, PROFILE, PACKAGE_PARTS);
+    renderCheckout();
+
+    expect(
+      (await screen.findByText("묶음할인")).parentElement,
+    ).toHaveTextContent("-3,000원");
+  });
+
+  it("정상가가 개별 정가 합계보다 낮지 않으면 묶음할인 줄이 없다", async () => {
+    serve(ORDER, PROFILE, [part("target", 1, null, 12000)]);
+    renderCheckout();
+
+    expect(await screen.findByText("개별 정가 합계")).toBeInTheDocument();
+    expect(screen.queryByText("묶음할인")).not.toBeInTheDocument();
+  });
+
   it("결제하기는 주문 금액 그대로 토스 결제창을 연다", async () => {
     renderCheckout();
 

@@ -10,4 +10,6 @@ export interface PackageGroup {
   name: string;
   components: PackageComponentLine[];
   componentTotal: number;
+  /** 개별 정가 합계가 정상가보다 클 때의 차이 */
+  bundleDiscount: number;
 }
