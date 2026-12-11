@@ -1183,6 +1183,27 @@ test("CPN-05#1.2 임시저장 중인 무작위 코드 쿠폰의 수정 화면은
   );
 });
 
+// 모양을 잃은 복제본은 코드 없는 조건형 쿠폰이 되어 누구에게나 보인다.
+test("CPN-05#3.1 무작위 코드 쿠폰의 복제는 코드 모양을 유지해 저장한다", async () => {
+  const source = { ...randomDraftRow, is_draft: false, is_active: true };
+  on("GET", "admin/coupons/c1", source);
+  on("POST", "admin/coupons", couponRow);
+  renderCoupons("/admin/coupons/new?from=c1");
+  fireEvent.change(await screen.findByRole("textbox", { name: "쿠폰 키" }), {
+    target: { value: "gift-copy" },
+  });
+
+  press("저장");
+
+  await waitFor(() =>
+    expect(callsTo("POST", "admin/coupons")[0]?.options.json).toMatchObject({
+      code_shape: "random",
+      code: null,
+      max_redemptions: 20,
+    }),
+  );
+});
+
 test("목록에서 등록으로 들어간 뒤 뒤로가기는 목록으로 돌아온다", async () => {
   const { router } = renderCoupons("/admin/coupons");
   await screen.findByRole("button", { name: "쿠폰 등록" });
