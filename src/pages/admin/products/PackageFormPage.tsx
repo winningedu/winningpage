@@ -12,20 +12,23 @@ import {
   type ProductCategory,
   useCreatePackage,
   useProductList,
+  useUpdatePackage,
 } from "@/pages/admin/products/api";
 import {
   DisplayPeriodFields,
   FieldError,
   fieldProps,
-  type ProductStatus,
   RecommendChoices,
   StatusSelect,
 } from "@/pages/admin/products/commonFields";
 import PackageComponentPicker from "@/pages/admin/products/PackageComponentPicker";
-import { packageBody, packageErrors } from "@/pages/admin/products/packageForm";
+import {
+  initialValues,
+  packageBody,
+  packageErrors,
+} from "@/pages/admin/products/packageForm";
 import { PRODUCTS_PATH } from "@/pages/admin/products/paths";
 import TenantScopeField from "@/pages/admin/products/TenantScopeField";
-import type { ComponentDraft } from "@/pages/admin/products/types";
 import { reportAdminError } from "@/pages/admin/shared/adminErrors";
 import { toastSuccess } from "@/pages/admin/shared/adminToast";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
@@ -45,38 +48,41 @@ export default function PackageFormPage() {
     );
   }
   return (
-    <PackageForm
-      categories={query.data.categories}
-      singles={query.data.items.filter((item) => !item.is_bundle)}
-    />
+    <PackageForm categories={query.data.categories} items={query.data.items} />
   );
 }
 
-function PackageForm({
+// 패키지 상품 입력 폼. product 를 주면 저장 값을 채워 그 상품을 고친다(PRD-01#11).
+export function PackageForm({
   categories,
-  singles,
+  items,
+  product,
 }: {
   categories: ProductCategory[];
-  singles: AdminProduct[];
+  items: AdminProduct[];
+  product?: AdminProduct;
 }) {
   const navigate = useNavigate();
   const canEdit = useCanEditSection();
-  const [categoryKey, setCategoryKey] = useState("");
-  const [name, setName] = useState("");
-  const [summary, setSummary] = useState("");
-  const [components, setComponents] = useState<ComponentDraft[]>([]);
-  const [custom, setCustom] = useState(false);
-  const [tenantId, setTenantId] = useState<string | null>(null);
-  const [startsOn, setStartsOn] = useState("");
-  const [endsOn, setEndsOn] = useState("");
-  const [listPrice, setListPrice] = useState("");
-  const [price, setPrice] = useState("");
-  const [status, setStatus] = useState<ProductStatus>("selling");
-  const [recommended, setRecommended] = useState<boolean | null>(null);
+  const [initial] = useState(() => initialValues(product));
+  const [categoryKey, setCategoryKey] = useState(initial.categoryKey);
+  const [name, setName] = useState(initial.name);
+  const [summary, setSummary] = useState(initial.summary);
+  const [components, setComponents] = useState(initial.components);
+  const [custom, setCustom] = useState(initial.custom);
+  const [tenantId, setTenantId] = useState(initial.tenantId);
+  const [startsOn, setStartsOn] = useState(initial.startsOn);
+  const [endsOn, setEndsOn] = useState(initial.endsOn);
+  const [listPrice, setListPrice] = useState(initial.listPrice);
+  const [price, setPrice] = useState(initial.price);
+  const [status, setStatus] = useState(initial.status);
+  const [recommended, setRecommended] = useState(initial.recommended);
   const create = useCreatePackage();
   const [errors, setErrors] = useState<Record<string, string>>({});
   // 화면을 연 동안 같은 id 라 다시 눌러도 상품이 두 개 생기지 않는다.
-  const [id] = useState(() => crypto.randomUUID());
+  const [id] = useState(() => product?.id ?? crypto.randomUUID());
+  const update = useUpdatePackage(id);
+  const saving = create.isPending || update.isPending;
 
   function register(event: React.FormEvent) {
     event.preventDefault();
@@ -103,16 +109,15 @@ function PackageForm({
       return;
     }
     const body = packageBody(values);
-    create.mutate(
-      { ...body, id, category_key: categoryKey },
-      {
-        onSuccess: () => {
-          toastSuccess("저장 완료");
-          navigate(PRODUCTS_PATH);
-        },
-        onError: (error: Error) => reportAdminError("상품 저장 실패", error),
+    const result = {
+      onSuccess: () => {
+        toastSuccess("저장 완료");
+        navigate(PRODUCTS_PATH);
       },
-    );
+      onError: (error: Error) => reportAdminError("상품 저장 실패", error),
+    };
+    if (product) update.mutate(body, result);
+    else create.mutate({ ...body, id, category_key: categoryKey }, result);
   }
 
   return (
@@ -128,6 +133,7 @@ function PackageForm({
           <NativeSelect
             {...fieldProps("package-category", errors["package-category"])}
             value={categoryKey}
+            disabled={product !== undefined}
             onChange={(event) => setCategoryKey(event.target.value)}
           >
             <NativeSelectOption value="">선택</NativeSelectOption>
@@ -164,7 +170,7 @@ function PackageForm({
           />
         </div>
         <PackageComponentPicker
-          products={singles}
+          products={items.filter((item) => !item.is_bundle)}
           picked={components}
           errors={errors}
           onChange={setComponents}

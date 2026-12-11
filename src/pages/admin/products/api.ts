@@ -8,6 +8,7 @@ import {
   type categoryCreateBody,
   type categoryUpdateBody,
   type packageCreateBody,
+  type packageUpdateBody,
   productCategorySchema,
   type productCreateBody,
   productListSchema,
@@ -27,6 +28,7 @@ type CategoryUpdateInput = z.input<typeof categoryUpdateBody>;
 type ProductUpdateInput = z.input<typeof productUpdateBody>;
 type ProductCreateInput = z.input<typeof productCreateBody>;
 type PackageCreateInput = z.input<typeof packageCreateBody>;
+type PackageUpdateInput = z.input<typeof packageUpdateBody>;
 
 const productKeys = {
   all: ["admin", "products"] as const,
@@ -98,6 +100,21 @@ export function useCreatePackage() {
     mutationFn: (payload: PackageCreateInput) =>
       api
         .post("admin/products/packages", { json: payload })
+        .json(adminProductSchema),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: productKeys.list() }),
+  });
+}
+
+/** 패키지 상품 수정. 카테고리는 바꾸지 않는다. */
+export function useUpdatePackage(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: PackageUpdateInput) =>
+      api
+        .patch(`admin/products/packages/${encodeURIComponent(id)}`, {
+          json: payload,
+        })
         .json(adminProductSchema),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: productKeys.list() }),

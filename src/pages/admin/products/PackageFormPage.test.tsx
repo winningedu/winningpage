@@ -467,3 +467,112 @@ describe("패키지 상품 등록 화면", () => {
     expect(screen.queryByRole("button", { name: "등록" })).toBeNull();
   });
 });
+
+const BUNDLE_ID = "00000000-0000-4000-8000-000000000003";
+const BUNDLE_PATH = `/admin/products/${BUNDLE_ID}/edit`;
+const BUNDLE_PATCH = `admin/products/packages/${BUNDLE_ID}`;
+
+const savedComponent = (
+  component_product_id: string | null,
+  program_key: string,
+) => ({
+  component_product_id,
+  program_key,
+  duration_months: 1,
+  session_quota: null,
+  list_price: 5000,
+});
+
+// 저장된 패키지 한 건과 단일 상품들로 수정 화면을 연다.
+async function openEdit(over: Parameters<typeof productRow>[0] = {}) {
+  const saved = productRow({
+    id: BUNDLE_ID,
+    service_key: "inquiry",
+    name: "부산캠퍼스 특별할인",
+    badge: "10% 할인",
+    list_price: 12000,
+    price: 9900,
+    is_active: true,
+    is_orderable: false,
+    is_recommended: true,
+    display_starts_on: "2026-12-01",
+    display_ends_on: "2026-12-31",
+    tenant_id: tenants.items[0]?.id ?? null,
+    program_key: null,
+    is_bundle: true,
+    components: [
+      savedComponent("00000000-0000-4000-8000-000000000004", "inquiry"),
+    ],
+    ...over,
+  });
+  const { items } = listBody();
+  on(
+    "GET",
+    "admin/products",
+    listBody({ items: [...items.slice(0, 2), ...items.slice(3), saved] }),
+  );
+  on("GET", "admin/products/tenants", tenants);
+  on("PATCH", BUNDLE_PATCH, saved);
+  const view = renderProducts(BUNDLE_PATH);
+  await screen.findByRole("heading", { name: "패키지 상품" });
+  return view;
+}
+
+const patched = () =>
+  callsTo("PATCH", BUNDLE_PATCH).map((call) => call.options.json);
+
+describe("패키지 상품 수정 화면", () => {
+  test("저장된 값을 채워 열고 카테고리는 바꾸지 못한다", async () => {
+    await openEdit();
+    expect(input("카테고리(필수)")).toHaveValue("inquiry");
+    expect(input("카테고리(필수)")).toBeDisabled();
+    expect(input("패키지 상품명(필수)")).toHaveValue("부산캠퍼스 특별할인");
+    expect(input("상품 간단 설명")).toHaveValue("10% 할인");
+    const inquiry = component("심화탐구 단품");
+    expect(within(inquiry).getByLabelText("이용기간(개월)")).toHaveValue(1);
+    expect(within(inquiry).getByLabelText("횟수")).toHaveValue(null);
+    expect(within(inquiry).getByLabelText("개별 정가(원) (필수)")).toHaveValue(
+      5000,
+    );
+    await waitFor(() => expect(tenantChips()).toEqual(["HANA2026 | 하나은행"]));
+    expect(input("시작 일자")).toHaveValue("2026-12-01");
+    expect(input("마감 일자")).toHaveValue("2026-12-31");
+    expect(input("정상가(원) (필수)")).toHaveValue(12000);
+    expect(input("판매가격(원) (필수)")).toHaveValue(9900);
+    expect(input("상태 (판매 중이 기본)")).toHaveValue("payment_closed");
+    expect(screen.getByRole("radio", { name: "ON" })).toBeChecked();
+  });
+
+  test("고친 값을 PATCH 로 저장하고 목록으로 간다", async () => {
+    const { router } = await openEdit();
+    change("판매가격(원) (필수)", "11000");
+    type(component("심화탐구 단품"), "횟수", "3");
+    fireEvent.click(screen.getByRole("button", { name: "등록" }));
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/admin/products"),
+    );
+    expect(patched()).toEqual([
+      {
+        name: "부산캠퍼스 특별할인",
+        summary: "10% 할인",
+        list_price: 12000,
+        price: 11000,
+        tenant_id: tenants.items[0]?.id,
+        display_starts_on: "2026-12-01",
+        display_ends_on: "2026-12-31",
+        status: "payment_closed",
+        is_recommended: true,
+        components: [
+          {
+            product_id: "00000000-0000-4000-8000-000000000004",
+            program_key: "inquiry",
+            duration_months: 1,
+            session_quota: 3,
+            list_price: 5000,
+          },
+        ],
+      },
+    ]);
+    expect(posted()).toEqual([]);
+  });
+});

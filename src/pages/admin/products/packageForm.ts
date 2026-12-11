@@ -1,7 +1,9 @@
 import { MIN_SALE_PRICE } from "#core/product/price.js";
+import type { AdminProduct } from "@/pages/admin/products/api";
 import {
   displayPeriodErrors,
   type ProductStatus,
+  storedStatus,
 } from "@/pages/admin/products/commonFields";
 import type { ComponentDraft } from "@/pages/admin/products/types";
 
@@ -18,6 +20,52 @@ export interface PackageValues {
   price: string;
   status: ProductStatus;
   recommended: boolean | null;
+}
+
+const textOrEmpty = (value: number | null) =>
+  value === null ? "" : String(value);
+
+// 폼이 처음 보여 주는 값. 수정은 저장된 값이다(PRD-04#1).
+export function initialValues(
+  product: AdminProduct | undefined,
+): PackageValues {
+  if (!product) {
+    return {
+      categoryKey: "",
+      name: "",
+      summary: "",
+      custom: false,
+      tenantId: null,
+      startsOn: "",
+      endsOn: "",
+      components: [],
+      listPrice: "",
+      price: "",
+      status: "selling",
+      // null 은 아무것도 고르지 않은 처음 상태이고 그대로 등록하면 OFF 다.
+      recommended: null,
+    };
+  }
+  return {
+    categoryKey: product.service_key,
+    name: product.name,
+    summary: product.badge ?? "",
+    custom: product.tenant_id !== null,
+    tenantId: product.tenant_id,
+    startsOn: product.display_starts_on ?? "",
+    endsOn: product.display_ends_on ?? "",
+    components: product.components.map((component) => ({
+      programKey: component.program_key,
+      productId: component.component_product_id,
+      months: textOrEmpty(component.duration_months),
+      quota: textOrEmpty(component.session_quota),
+      listPrice: String(component.list_price),
+    })),
+    listPrice: String(product.list_price),
+    price: String(product.price),
+    status: storedStatus(product),
+    recommended: product.is_recommended,
+  };
 }
 
 const POSITIVE_INTEGER = /^[1-9]\d*$/;
