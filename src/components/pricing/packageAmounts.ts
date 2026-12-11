@@ -11,6 +11,7 @@ interface PackageCartLine {
   /** 정상가. 없으면 판매가격과 같다고 본다(price.ts CartLine 과 같다) */
   listPrice: number | null | undefined;
   price: number;
+  quantity: number;
 }
 
 /**
@@ -52,5 +53,18 @@ export function usePackageAmounts(lines: PackageCartLine[], orderId?: string) {
     ];
   });
 
-  return { packages, isError };
+  // 패키지 상품의 정상가와 판매가격 차이
+  const packageDiscount = lines
+    .filter((line) =>
+      packages.some((group) => group.productId === line.productId),
+    )
+    .reduce(
+      (sum, line) =>
+        sum +
+        Math.max(0, (line.listPrice || line.price) - line.price) *
+          line.quantity,
+      0,
+    );
+
+  return { packages, packageDiscount, isError };
 }

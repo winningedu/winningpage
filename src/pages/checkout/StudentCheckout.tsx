@@ -50,12 +50,13 @@ export default function StudentCheckout({ orderId }: { orderId: string }) {
   const [paymentAgreed, setPaymentAgreed] = usePaymentAgreementHistory();
   const agreeTerms = useAgreePaymentTerms();
   const profile = useMyProfile();
-  const { packages } = usePackageAmounts(
+  const { packages, packageDiscount } = usePackageAmounts(
     (query.data?.items ?? []).map((item) => ({
       productId: item.product_id,
       name: item.name,
       listPrice: item.list_price,
       price: item.price,
+      quantity: item.quantity,
     })),
     orderId,
   );
@@ -265,6 +266,7 @@ export default function StudentCheckout({ orderId }: { orderId: string }) {
           <PriceSummary
             listTotal={order.list_amount}
             productDiscount={order.discount_amount}
+            packageDiscount={packageDiscount}
             total={order.amount}
           />
           <EntitlementLastDays orderId={orderId} />
