@@ -16,4 +16,29 @@ values
   ('over100k-5000', '10만원 이상 결제 시 5,000원 할인', 'amount', 5000, 100000, 'auto', false)
 on conflict (slug) do nothing;
 
+-- 안전 가드: 세 행 중 하나라도 정본 값과 다르면 raise 하고 전부 롤백한다. 값은 고치지 않는다.
+do $$
+declare
+  bad text;
+begin
+  select string_agg(c.slug, ', ' order by c.slug) into bad
+  from public.coupons c
+  join (values
+    ('signup-2000', 2000, 0),
+    ('over40k-3000', 3000, 40000),
+    ('over100k-5000', 5000, 100000)
+  ) as v (slug, amount, min_amount) on v.slug = c.slug
+  where c.discount_type is distinct from 'amount'
+     or c.discount_amount is distinct from v.amount
+     or c.min_amount is distinct from v.min_amount
+     or c.stackable
+     or not c.is_active
+     or c.valid_until is not null
+     or c.ended_at is not null;
+  if bad is not null then
+    raise exception 'CPN-01#6.5: 쿠폰이 정본 값과 다릅니다: %', bad;
+  end if;
+end
+$$;
+
 commit;

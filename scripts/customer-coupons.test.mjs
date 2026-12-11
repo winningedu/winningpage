@@ -58,3 +58,24 @@ test("CPN-01#6.5 고객사 쿠폰 3종의 할인액과 최소 결제액이 정�
     },
   ]);
 });
+
+test("CPN-01#6.5 가드가 정본과 다른 행을 raise 하고 같은 트랜잭션 안에서 걸린다", () => {
+  const guardStart = sql.indexOf("do $$");
+  const guardEnd = sql.indexOf("$$;", guardStart);
+  expect(guardStart).toBeGreaterThan(sql.indexOf("on conflict (slug)"));
+  expect(guardEnd).toBeLessThan(sql.lastIndexOf("commit;"));
+  const guard = sql.slice(guardStart, guardEnd);
+  expect(guard).toContain("raise exception");
+  for (const condition of [
+    "c.discount_type is distinct from 'amount'",
+    "c.discount_amount is distinct from v.amount",
+    "c.min_amount is distinct from v.min_amount",
+    "c.stackable",
+    "not c.is_active",
+    "c.valid_until is not null",
+    "c.ended_at is not null",
+  ]) {
+    expect(guard).toContain(condition);
+  }
+  expect(sql.match(/^begin;$/gm)).toHaveLength(1);
+});
