@@ -11,10 +11,10 @@ import type { AdminAuditAction } from "#shared/access-log/contract.js";
 import type { AdminMenuKey } from "#shared/admin-permission/menu.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
 import {
-  type AuditDetail,
   isAuditableMethod,
   scheduleAdminAudit,
 } from "../accessLog/adminWrite.js";
+import type { AuditDetail } from "../accessLog/types.js";
 import {
   type AdminAuthTimings,
   adminProblemCode,
