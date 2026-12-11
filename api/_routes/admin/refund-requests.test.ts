@@ -437,6 +437,47 @@ describe("읽기", () => {
     },
   );
 
+  // 토스가 환불 계좌를 거절하고 아직 새 계좌를 받지 못한 신청이다. 창이 직접 받은 계좌와 현금 환급을 안내한다(REV-02#1).
+  test.each([
+    ["2026-12-11T00:00:00Z", true],
+    [null, false],
+  ])(
+    "GET /:id 의 account_rejected 는 계좌 거절 시각 %s 에서 %s 다",
+    async (rejectedAt, expected) => {
+      tables = {
+        refund_requests: ok({
+          id: 7,
+          order_id: "o1",
+          order_name: "[이용권] 학습진단",
+          amount: 8000,
+          reason: "단순 변심",
+          status: "approved",
+          approval_status: "approved",
+          reject_reason: null,
+          created_at: "2026-12-01T00:00:00Z",
+          user_id: "u-payer",
+          student_profile_id: "u-student",
+          account_parent_named: false,
+          refund_account_rejected_at: rejectedAt,
+        }),
+        orders: ok({
+          list_amount: 10000,
+          discount_amount: 2000,
+          amount: 8000,
+          paid_at: "2026-11-30T00:00:00Z",
+        }),
+        profiles: ok([]),
+      };
+      setup("view");
+
+      const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+      expect(r.status).toBe(200);
+      expect(refundDetailSchema.parse(r.body).account_rejected).toBe(expected);
+      expect(r.body).not.toHaveProperty("refund_account_rejected_at");
+    },
+  );
+
   test("GET /:id 는 없는 신청이면 404 다", async () => {
     tables = { refund_requests: ok(null) };
     setup("view");

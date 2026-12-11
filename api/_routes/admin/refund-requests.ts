@@ -175,7 +175,7 @@ export const refundRequests = adminFactory
     const { data: request, error } = await db
       .from("refund_requests")
       .select(
-        "id, order_id, order_name, amount, reason, status, approval_status, reject_reason, created_at, user_id, student_profile_id, account_parent_named, created_by_system, card_cancel_refused_at",
+        "id, order_id, order_name, amount, reason, status, approval_status, reject_reason, created_at, user_id, student_profile_id, account_parent_named, created_by_system, card_cancel_refused_at, refund_account_rejected_at",
       )
       .eq("id", id)
       .maybeSingle();
@@ -203,6 +203,7 @@ export const refundRequests = adminFactory
       student_profile_id,
       created_by_system,
       card_cancel_refused_at,
+      refund_account_rejected_at,
       ...rest
     } = request;
     return c.json({
@@ -219,6 +220,7 @@ export const refundRequests = adminFactory
         created_by_system === true &&
         card_cancel_refused_at === null &&
         !request.account_parent_named,
+      account_rejected: Boolean(refund_account_rejected_at),
       order: order.data ?? null,
     } satisfies RefundDetail);
   })

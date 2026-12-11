@@ -92,6 +92,8 @@ export const refundDetailSchema = z.object({
   payer_phone: text,
   /** 시스템이 만든 늦은 승인 환불이라 결제수단과 상관없이 토스 취소로만 돌려준다. 토스가 취소 불가라고 답하기 전까지 현금 환급을 보이지 않는다(서버도 WC132 로 막는다). */
   card_only: z.boolean(),
+  /** 토스가 환불 계좌를 거절했고 아직 새 계좌를 받지 못했다. 카드 환불을 다시 보내려면 계좌를 받아야 한다. */
+  account_rejected: z.boolean(),
   order: z
     .object({
       list_amount: z.number().nullable(),
