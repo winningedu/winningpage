@@ -195,20 +195,17 @@ test("화면 제목은 매출/환불 관리다", () => {
   expect(revenueConfigs.revenue?.title).toBe("매출/환불 관리");
 });
 
-test("서비스 탭은 role=tab 이고 누르면 해당 서비스 행만 남는다", async () => {
+// REV-01#3.2. 구 화면의 서비스 탭은 없앴다.
+test("서비스 탭이 없고 서비스 목록도 받지 않는다", async () => {
   renderScreen();
+  await screen.findByText("목표결제자");
 
-  expect(await screen.findByText("목표결제자")).toBeInTheDocument();
+  for (const name of ["콜멘토", "목표관리", "수행평가", "성장설계"])
+    expect(screen.queryByRole("tab", { name })).not.toBeInTheDocument();
+  expect(
+    get.mock.calls.some(([path]) => path === "admin/revenue/services"),
+  ).toBe(false);
   expect(screen.getByText("멘토결제자")).toBeInTheDocument();
-
-  fireEvent.click(await screen.findByRole("tab", { name: "콜멘토" }));
-
-  expect(screen.queryByText("목표결제자")).not.toBeInTheDocument();
-  expect(screen.getByText("멘토결제자")).toBeInTheDocument();
-  expect(screen.getByRole("tab", { name: "콜멘토" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
 });
 
 test("기간 칸은 날짜 입력 대신 기간 선택 팝업을 여는 버튼이다", async () => {
@@ -389,9 +386,6 @@ test("환불 카드는 처리완료만 대장에 올라간 날로 센다", async
       .map(([, options]) => options.searchParams);
   const [refundParams] = paramsOf("admin/revenue/refunds");
   expect(paramsOf("admin/revenue")).toContainEqual(refundParams);
-
-  fireEvent.click(screen.getByRole("tab", { name: "콜멘토" }));
-  expect(card()).toHaveTextContent("0원");
 });
 
 // REV-01#13.1, #13.5
