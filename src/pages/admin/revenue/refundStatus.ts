@@ -68,6 +68,14 @@ export function awaitsParentApproval(row: Record<string, unknown>): boolean {
   );
 }
 
+/**
+ * 학부모 명의 계좌로 받는 승인 줄(REV-02#1). 계좌 확인 통화가 안 되면 송금하지 않고 반려한다.
+ * 서버(fn_admin_transition_refund)가 같은 조건을 다시 본다.
+ */
+export function awaitsAccountCall(row: Record<string, unknown>): boolean {
+  return row.status === "approved" && row.account_parent_named === true;
+}
+
 /** 환불 처리 대장 줄의 버튼(REV-04#5). 현금처리중 줄에만 완료 처리가 있다. */
 export function ledgerActions(status: string): "complete_cash"[] {
   return status === "cash_pending" ? ["complete_cash"] : [];

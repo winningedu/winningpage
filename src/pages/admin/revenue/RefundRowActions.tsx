@@ -12,6 +12,7 @@ import RefundRejectDialog from "./RefundRejectDialog";
 import { transitionRefund } from "./refundApi";
 import { toastRefundFailure } from "./refundFailure";
 import {
+  awaitsAccountCall,
   awaitsParentApproval,
   ledgerActions,
   refundActions,
@@ -83,7 +84,9 @@ export default function RefundRowActions({
         kind === "request" &&
         [
           ...refundActions(status),
-          ...(awaitsParentApproval(row) ? (["reject"] as const) : []),
+          ...(awaitsParentApproval(row) || awaitsAccountCall(row)
+            ? (["reject"] as const)
+            : []),
         ].map((action) =>
           action === "start_review" ? (
             <button

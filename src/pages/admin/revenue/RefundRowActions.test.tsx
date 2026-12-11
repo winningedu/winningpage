@@ -227,6 +227,47 @@ describe("학부모 명의 계좌 신청", () => {
     ).toBeInTheDocument();
   });
 
+  // 계좌 확인 통화가 안 되면 송금하지 않고 반려한다(REV-02#1, REV-02#6).
+  test("승인 줄에 환불처리와 함께 반려가 보이고 반려 사유를 보내 반려한다", async () => {
+    const onChanged = renderActions("request", {
+      id: 7,
+      status: "approved",
+      account_parent_named: true,
+    });
+
+    expect(screen.getByRole("button", { name: "환불처리" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "반려" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox"), {
+      target: { value: "계좌 확인 안 됨" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "반려하기" }));
+
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(http.post).toHaveBeenCalledWith(
+      "admin/refund-requests/7/transition",
+      expect.objectContaining({
+        json: { action: "reject", reason: "계좌 확인 안 됨" },
+      }),
+    );
+  });
+
+  test.each([
+    ["학부모 명의가 아닌 승인 줄", "approved", false],
+    ["현금처리중 학부모 명의 줄", "cash_pending", true],
+  ])("%s 에는 반려가 없다", (_case, status, accountParentNamed) => {
+    renderActions("request", {
+      id: 7,
+      status,
+      account_parent_named: accountParentNamed,
+    });
+
+    expect(screen.getByRole("button", { name: "환불처리" })).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "반려" }),
+    ).not.toBeInTheDocument();
+  });
+
   test("상세에 결제한 학생 휴대폰이 보인다", async () => {
     detail = {
       ...DETAIL,
