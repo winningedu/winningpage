@@ -320,6 +320,24 @@ test("다른 기간을 확인하면 스켈레톤을 보인 뒤 그 기간 행을
   expect(await screen.findByText("지난달결제자")).toBeInTheDocument();
 });
 
+// REV-01#13.7. 같은 주문의 상품 줄 둘은 상태 탭에서 한 건이다.
+test("상태 탭의 건수는 주문마다 한 번만 센다", async () => {
+  mockApi();
+  const line = (id: number) => ({
+    ...row(id, "goal", "묶음결제자"),
+    order_id: "o-two",
+    paid_at: new Date().toISOString(),
+    status_word: "결제완료",
+  });
+  revenueItems = [line(11), line(12)];
+  renderWith();
+
+  expect(
+    await screen.findByRole("tab", { name: "전체(1)" }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("tab", { name: "결제완료(1)" })).toBeInTheDocument();
+});
+
 // REV-01#13.1, #13.5
 test("칸은 결제 일시부터 환불처리까지 12칸이다", async () => {
   renderScreen();

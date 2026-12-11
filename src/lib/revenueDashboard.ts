@@ -13,6 +13,7 @@
 import { addDaysYmd, ymdIn } from "#core/time/day.js";
 
 export interface RevenueRowLike {
+  order_id: string;
   paid_at: string | null;
   item_name: string | null;
   list_amount: number | null;
@@ -66,11 +67,16 @@ export function percent(part: number, whole: number): number {
   return Math.round((part / whole) * 1000) / 10;
 }
 
+/** 건수는 상품 줄이 아니라 주문마다 한 번만 센다(REV-01#13.7). */
+export function countOrders(rows: RevenueRowLike[]): number {
+  return new Set(rows.map((row) => row.order_id)).size;
+}
+
 /** 상단 KPI 5칸(REV-01#6). 카드 이름은 Figma, 금액의 뜻은 파일23을 따르고 부연 문구는 파일18 그대로다. */
-export function buildRevenueKpis(
-  rows: RevenueRowLike[],
-  refundedCount: number,
-): RevenueKpi[] {
+export function buildRevenueKpis(rows: RevenueRowLike[]): RevenueKpi[] {
+  const refundedCount = countOrders(
+    rows.filter((row) => num(row.refunded_amount) > 0),
+  );
   const totalSales = sum(rows, (row) => num(row.list_amount));
   const totalDiscount = sum(rows, (row) => num(row.discount_amount));
   const totalPaid = sum(rows, (row) => num(row.paid_amount));
@@ -81,7 +87,7 @@ export function buildRevenueKpis(
       key: "sales",
       label: "선택기간 정상가",
       value: totalSales,
-      sub: `${rows.length.toLocaleString()}건 결제`,
+      sub: `${countOrders(rows).toLocaleString()}건 결제`,
       tone: "primary",
     },
     {
@@ -218,17 +224,17 @@ export function buildSummaryRows(rows: RevenueRowLike[]): SummaryRow[] {
   return [
     {
       label: "총 매출",
-      count: rows.length,
+      count: countOrders(rows),
       amount: sum(rows, (row) => num(row.list_amount)),
     },
     {
       label: "감면 적용",
-      count: discounted.length,
+      count: countOrders(discounted),
       amount: sum(discounted, (row) => num(row.discount_amount)),
     },
     {
       label: "환불 처리",
-      count: refunded.length,
+      count: countOrders(refunded),
       amount: sum(refunded, (row) => num(row.refunded_amount)),
     },
   ];

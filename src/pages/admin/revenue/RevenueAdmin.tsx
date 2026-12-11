@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ApiError } from "@/lib/http/client";
-import { buildOverview } from "@/lib/revenueDashboard";
+import { buildOverview, countOrders } from "@/lib/revenueDashboard";
 import {
   type RevenueRow,
   revenuePendingQuery,
@@ -297,8 +297,10 @@ export default function RevenueAdmin() {
   // 상세 표와 내려받기는 고른 상태 탭의 줄만 본다(REV-01#12, #18). 탭 괄호 안은 서비스 탭을 건 줄의 건수다.
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = {};
+    const counted = new Set<string>();
     for (const row of filteredPeriod) {
-      if (row.status_word === null) continue;
+      if (row.status_word === null || counted.has(row.order_id)) continue;
+      counted.add(row.order_id);
       counts[row.status_word] = (counts[row.status_word] ?? 0) + 1;
     }
     return counts;
@@ -526,7 +528,7 @@ export default function RevenueAdmin() {
             className="group-data-horizontal/tabs:h-auto w-full flex-wrap justify-start border-b border-border bg-white px-6 shadow-sm"
           >
             <TabsTrigger value="all" className={STATUS_TAB}>
-              전체({filteredPeriod.length})
+              전체({countOrders(filteredPeriod)})
             </TabsTrigger>
             {STATUS_TABS.map((label) => (
               <TabsTrigger key={label} value={label} className={STATUS_TAB}>

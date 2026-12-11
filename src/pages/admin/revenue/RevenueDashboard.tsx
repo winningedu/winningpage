@@ -87,15 +87,7 @@ export default function RevenueDashboard({
 }: Props) {
   const navigate = useNavigate();
   const periodLabel = `${periodFrom} ~ ${periodTo}`;
-  const refundedCount = useMemo(
-    () => rows.filter((row) => Number(row.refunded_amount ?? 0) > 0).length,
-    [rows],
-  );
-
-  const kpis = useMemo(
-    () => buildRevenueKpis(rows, refundedCount),
-    [rows, refundedCount],
-  );
+  const kpis = useMemo(() => buildRevenueKpis(rows), [rows]);
   const trend = useMemo(
     () => buildDailyTrend(rows, timeZone),
     [rows, timeZone],

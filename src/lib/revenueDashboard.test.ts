@@ -17,7 +17,9 @@ import {
   type RevenueRowLike,
 } from "@/lib/revenueDashboard";
 
+let orderSeq = 0;
 const row = (over: Partial<RevenueRowLike> = {}): RevenueRowLike => ({
+  order_id: `o-${++orderSeq}`,
   paid_at: "2026-08-20T05:00:00Z",
   item_name: "목표관리",
   list_amount: 100000,
@@ -121,7 +123,7 @@ test("순매출액은 net_amount 합이다 (paid − refund 재계산이 아니�
     row({ paid_amount: 100000, refunded_amount: 30000, net_amount: 55000 }),
   ];
 
-  const net = buildRevenueKpis(rows, 1).find((kpi) => kpi.key === "net");
+  const net = buildRevenueKpis(rows).find((kpi) => kpi.key === "net");
 
   expect(net?.value).toBe(55000);
   expect(net?.value).not.toBe(70000);
@@ -145,7 +147,7 @@ test("선택기간 카드는 정상가, 할인금액, 매출, 환불, 순매출�
     }),
   ];
 
-  const kpis = buildRevenueKpis(rows, 1);
+  const kpis = buildRevenueKpis(rows);
 
   expect(kpis.map((kpi) => [kpi.label, kpi.value])).toEqual([
     ["선택기간 정상가", 200000],
@@ -162,7 +164,7 @@ test("분모가 0이면 비율은 0% — NaN·Infinity 가 새지 않는다", ()
   expect(percent(0, 0)).toBe(0);
   expect(percent(5, 0)).toBe(0);
 
-  const kpis = buildRevenueKpis([], 0);
+  const kpis = buildRevenueKpis([]);
   for (const kpi of kpis) {
     expect(kpi.sub).not.toMatch(/NaN|Infinity/);
     expect(kpi.value).toBe(0);
@@ -239,4 +241,18 @@ test("집계 요약은 원장이 있는 3행만 낸다", () => {
   ]);
   expect(summary[1]).toMatchObject({ count: 1, amount: 5000 });
   expect(summary[2]).toMatchObject({ count: 1, amount: 1000 });
+});
+
+// REV-01#13.7 "건수와 결제 금액은 주문마다 한 번만 센다". 한 주문의 상품 줄 둘은 한 건이다.
+test("건수는 상품 줄이 아니라 주문마다 한 번만 센다", () => {
+  const rows = [
+    row({ order_id: "a", discount_amount: 1000, refunded_amount: 100 }),
+    row({ order_id: "a", discount_amount: 2000, refunded_amount: 200 }),
+    row({ order_id: "b" }),
+  ];
+
+  expect(buildSummaryRows(rows).map((entry) => entry.count)).toEqual([2, 1, 1]);
+  const kpis = buildRevenueKpis(rows);
+  expect(kpis.find((kpi) => kpi.key === "sales")?.sub).toBe("2건 결제");
+  expect(kpis.find((kpi) => kpi.key === "refund")?.sub).toBe("1건 환불 처리");
 });
