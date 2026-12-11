@@ -9,7 +9,11 @@ vi.mock(
   async () => (await import("@/pages/admin/shared/fakeApi")).clientMock,
 );
 
-import { listBody, renderProducts } from "@/pages/admin/products/testKit";
+import {
+  listBody,
+  productRow,
+  renderProducts,
+} from "@/pages/admin/products/testKit";
 import { on, resetApi } from "@/pages/admin/shared/fakeApi";
 
 beforeEach(() => {
@@ -180,6 +184,30 @@ describe("패키지 상품 등록 화면", () => {
     expect(
       within(component("성장설계 1개월")).getByLabelText("횟수"),
     ).toHaveValue(null);
+  });
+
+  test("같은 서비스는 한 번만 넣어 그 서비스의 다른 상품은 고를 수 없다", async () => {
+    await openForm();
+    fireEvent.click(components());
+    pick("성장설계 1개월");
+    expect(checkbox("성장설계 3개월")).toBeDisabled();
+    expect(checkbox("성장설계 1개월")).toBeEnabled();
+    expect(checkbox("심화탐구 단품")).toBeEnabled();
+    pick("성장설계 1개월");
+    expect(checkbox("성장설계 3개월")).toBeEnabled();
+  });
+
+  test("서비스가 정해지지 않은 상품은 목록에 보이지만 고를 수 없다", async () => {
+    on(
+      "GET",
+      "admin/products",
+      listBody({
+        items: [productRow({ name: "서비스 없는 상품", program_key: null })],
+      }),
+    );
+    await openForm();
+    fireEvent.click(components());
+    expect(checkbox("서비스 없는 상품")).toBeDisabled();
   });
 
   test("view 권한이면 입력이 잠기고 등록 버튼이 없다", async () => {

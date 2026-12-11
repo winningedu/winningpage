@@ -97,12 +97,17 @@ export default function PackageComponentPicker({
           <legend className="sr-only">상품구성 선택</legend>
           {products.map((product) => {
             const programKey = product.program_key;
+            const checked = picked.some(
+              (item) => item.productId === product.id,
+            );
+            // 한 패키지에 같은 서비스는 한 번만 넣는다(PRD-04#5).
+            const taken = picked.some((item) => item.programKey === programKey);
             return (
               <label key={product.id} className="flex items-center gap-2 py-1">
                 <input
                   type="checkbox"
-                  checked={picked.some((item) => item.productId === product.id)}
-                  disabled={programKey === null}
+                  checked={checked}
+                  disabled={programKey === null || (taken && !checked)}
                   onChange={() => programKey && toggle(product, programKey)}
                 />
                 {product.name}
