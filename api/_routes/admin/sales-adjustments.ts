@@ -3,6 +3,8 @@
 // 권한: 매출내역의 부속 화면이라 메뉴 revenue 를 쓰고, 쓰기는 DB 함수와 같이 edit 를 본다.
 
 import {
+  type SaleAdjustmentList,
+  type SaleCancellationList,
   saleAdjustmentBody,
   saleAdjustmentSchema,
   saleCancellationBody,
@@ -13,6 +15,33 @@ import { adminFactory } from "../../_lib/hono/factory.js";
 import { idempotency } from "../../_lib/hono/idempotency.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
+
+interface ListedOrder {
+  student: { name: string | null } | null;
+}
+
+interface AdjustmentRecord
+  extends Omit<SaleAdjustmentList["items"][number], "student_name"> {
+  orders: ListedOrder;
+}
+
+interface CancellationRecord
+  extends Omit<
+    SaleCancellationList["items"][number],
+    "student_name" | "approve_no"
+  > {
+  orders: ListedOrder & { approve_no: string | null };
+}
+
+const PAGE_SIZE = 1000;
+
+const STUDENT = "student:profiles!orders_student_profile_id_fkey(name)";
+
+const readGuard = admin({
+  permission: { key: "revenue" },
+  unhandledMessage: "매출 조정 명단을 불러오지 못했어요.",
+  logLabel: "[admin/sales-adjustments]",
+});
 
 const editGuard = admin({
   permission: { key: "revenue", level: "edit" },
@@ -64,8 +93,43 @@ function throwRpcError(error: { code?: string }): never {
   throw new ProblemError(mapped.status, mapped.message, mapped.code);
 }
 
+// 1000행 한도에서 명단이 조용히 잘리지 않게 짧은 페이지가 나올 때까지 읽는다.
+async function readAll<Item>(
+  page: (
+    from: number,
+    to: number,
+  ) => PromiseLike<{ data: unknown; error: unknown }>,
+): Promise<Item[]> {
+  const items: Item[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await page(from, from + PAGE_SIZE - 1);
+    if (error) throw new Error("sales adjustment list read failed");
+    const rows = (data ?? []) as Item[];
+    items.push(...rows);
+    if (rows.length < PAGE_SIZE) return items;
+  }
+}
+
 export const salesAdjustments = adminFactory
   .createApp()
+  // GET /: 조정 등록 명단(REV-05#7).
+  .get("/", readGuard, async (c) => {
+    const records = await readAll<AdjustmentRecord>((from, to) =>
+      c.var.supabaseAdmin
+        .from("sale_adjustments")
+        .select(
+          `id, created_at, order_id, adjust_type, before_paid, after_paid, detail, processor_name, orders(${STUDENT})`,
+        )
+        .order("id", { ascending: false })
+        .range(from, to),
+    );
+    return c.json({
+      items: records.map(({ orders, ...record }) => ({
+        ...record,
+        student_name: orders.student?.name ?? null,
+      })),
+    } satisfies SaleAdjustmentList);
+  })
   // POST /: 매출조정을 등록한다(REV-05#2.4).
   .post(
     "/",
@@ -86,7 +150,27 @@ export const salesAdjustments = adminFactory
       return c.json(saleAdjustmentSchema.parse(data), 201);
     },
   )
-  .all("/", methodNotAllowed("POST"))
+  .all("/", methodNotAllowed("GET", "POST"))
+  // GET /cancellations: 매출 취소 명단(REV-05#8).
+  .get("/cancellations", readGuard, async (c) => {
+    const records = await readAll<CancellationRecord>((from, to) =>
+      c.var.supabaseAdmin
+        .from("sale_cancellations")
+        .select(
+          `order_id, created_at, cancel_type, amount, detail, processor_name, orders(approve_no:raw->card->>approveNo, ${STUDENT})`,
+        )
+        .order("created_at", { ascending: false })
+        .order("order_id", { ascending: false })
+        .range(from, to),
+    );
+    return c.json({
+      items: records.map(({ orders, ...record }) => ({
+        ...record,
+        student_name: orders.student?.name ?? null,
+        approve_no: orders.approve_no,
+      })),
+    } satisfies SaleCancellationList);
+  })
   // POST /cancellations: 매출취소를 등록한다(REV-05#5). PG 결제취소는 부르지 않는다.
   .post(
     "/cancellations",
@@ -106,4 +190,4 @@ export const salesAdjustments = adminFactory
       return c.json(saleCancellationSchema.parse(data), 201);
     },
   )
-  .all("/cancellations", methodNotAllowed("POST"));
+  .all("/cancellations", methodNotAllowed("GET", "POST"));

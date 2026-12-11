@@ -2,9 +2,11 @@
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
+  argsOf,
   callRoute,
   createAdminFake,
   createRecorder,
+  firstQuery,
   problemCode,
   type Respond,
   type Result,
@@ -268,5 +270,107 @@ describe("POST /cancellations 매출취소", () => {
 
     expect(r.status).toBe(status);
     expect(problemCode(r.body)).toBe(code);
+  });
+});
+
+describe("GET / 조정 등록 명단", () => {
+  const record = (id: number) => ({
+    id,
+    created_at: "2026-12-11T03:00:00+00:00",
+    order_id: "ORD-1",
+    adjust_type: "업무실수",
+    before_paid: 90000,
+    after_paid: 70000,
+    detail: "금액 정정",
+    processor_name: "관리자",
+    orders: { student: { name: "김학생" } },
+  });
+  const get = () => callRoute(route(""), {});
+
+  test("보기 권한으로 새 조정부터 수강자명을 붙여 돌려준다", async () => {
+    tables.sale_adjustments = () => ({ data: [record(3)], error: null });
+    setup("view");
+
+    const r = await get();
+
+    expect(r.status).toBe(200);
+    const { orders: _orders, ...row } = record(3);
+    expect(r.body).toEqual({ items: [{ ...row, student_name: "김학생" }] });
+    const query = firstQuery(kit.admin as never, "sale_adjustments");
+    expect(argsOf(query, "order")).toEqual(["id", { ascending: false }]);
+  });
+
+  test("1000행이 넘으면 끝까지 읽는다", async () => {
+    tables.sale_adjustments = (query) => {
+      const [from] = argsOf(query, "range") as [number, number];
+      const size = from === 0 ? 1000 : 1;
+      return {
+        data: Array.from({ length: size }, (_, i) => record(from + i + 1)),
+        error: null,
+      };
+    };
+    setup("view");
+
+    const r = await get();
+
+    expect((r.body as { items: unknown[] }).items).toHaveLength(1001);
+  });
+
+  test("매출내역 권한이 없으면 403 이다", async () => {
+    setup(null);
+
+    expect((await get()).status).toBe(403);
+  });
+});
+
+describe("GET /cancellations 매출 취소 명단", () => {
+  const record = {
+    order_id: "ORD-1",
+    created_at: "2026-12-11T03:00:00+00:00",
+    cancel_type: "특수사항",
+    amount: 90000,
+    detail: "결제 착오",
+    processor_name: "관리자",
+  };
+  const get = () => callRoute(route("/cancellations"), {});
+
+  test("새 취소부터 수강자명과 카드 승인번호를 붙여 돌려준다", async () => {
+    tables.sale_cancellations = () => ({
+      data: [
+        {
+          ...record,
+          orders: { approve_no: "30123456", student: { name: "김학생" } },
+        },
+        {
+          ...record,
+          order_id: "ORD-2",
+          orders: { approve_no: null, student: null },
+        },
+      ],
+      error: null,
+    });
+    setup("view");
+
+    const r = await get();
+
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({
+      items: [
+        { ...record, student_name: "김학생", approve_no: "30123456" },
+        { ...record, order_id: "ORD-2", student_name: null, approve_no: null },
+      ],
+    });
+    const query = firstQuery(kit.admin as never, "sale_cancellations");
+    expect(argsOf(query, "order")).toEqual([
+      "created_at",
+      { ascending: false },
+    ]);
+  });
+
+  test("읽기에 실패하면 500 이다", async () => {
+    tables.sale_cancellations = () => ({ data: null, error: { message: "x" } });
+    setup("view");
+
+    expect((await get()).status).toBe(500);
   });
 });
