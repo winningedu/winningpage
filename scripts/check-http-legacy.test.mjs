@@ -367,6 +367,12 @@ describe("check-http-legacy outsideHandler", () => {
     expect(counts()).toEqual({ "api/_routes/a/b.ts": { outsideHandler: 1 } });
   });
 
+  test("manifest.ts 의 #api/ 지정자도 푼다", () => {
+    put("api/_routes/manifest.ts", manifest([["a/b", "#api/_routes/a/b.js"]]));
+    put("api/_routes/a/b.ts", plain);
+    expect(counts()).toEqual({ "api/_routes/a/b.ts": { outsideHandler: 1 } });
+  });
+
   test("defineHandler 를 부르는 엔드포인트는 outsideHandler 로 세지 않는다", () => {
     put("api/_routes/manifest.ts", manifest([["a", "./a.js"]]));
     put("api/_routes/a.ts", wrapped);

@@ -7,7 +7,7 @@ import {
   hasExecute,
   MIGRATIONS_SQL,
   revokesPublic,
-} from "../../../supabase/grants/migrationGrants.js";
+} from "../../../../supabase/grants/migrationGrants.js";
 
 // 가장 나중 정의(CREATE 부터 다음 $$; 까지).
 function lastFunction(name: string): string {

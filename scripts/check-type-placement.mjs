@@ -13,7 +13,7 @@
 //   sharedTypeOutsideTypesFile
 //                             types.ts, shared/ 밖 파일에서 export 한 타입을 다른 두 파일 이상이 import 하는 경우(선언마다 1).
 //                             둘 이상이 쓰는 타입은 <도메인>/types.ts, 여러 도메인이 쓰면 shared/ 에 둔다.
-//                             import 그래프는 git 추적 파일의 상대 경로, @/ 별칭(src/*), #shared/ 별칭만 구문으로 푼다.
+//                             import 그래프는 git 추적 파일의 상대 경로, @/ 별칭(src/*), #shared/, #core/, #api/ 별칭만 구문으로 푼다.
 //   untypedApiParse          src/ 의 브라우저 API 호출이 스키마 없이 파싱되는 곳. api, ky 체인의 .json() 과 .json<T>(),
 //                             응답(await api..., .json(...) 결과)에 바로 건 as, <T> 단언. as unknown, as const 는 제외.
 //   localTypeDecl            함수, 메서드, 블록 안에서 선언한 interface, type(최상위가 아닌 것).
@@ -189,7 +189,7 @@ function lateTypeDecl(sf) {
 
 const EXTENSIONS = [".ts", ".tsx"];
 
-// import 지정자를 추적 파일 경로로 푼다. 상대 경로, @/ 별칭, #shared/ 와 #core/ 별칭만 본다. 못 찾으면 null.
+// import 지정자를 추적 파일 경로로 푼다. 상대 경로, @/ 별칭, #shared/, #core/, #api/ 별칭만 본다. 못 찾으면 null.
 /**
  * @param {string} from
  * @param {string} spec
@@ -198,7 +198,7 @@ const EXTENSIONS = [".ts", ".tsx"];
 function resolveImport(from, spec, tracked) {
   let base;
   if (spec.startsWith("@/")) base = posix.join("src", spec.slice(2));
-  else if (/^#(shared|core)\//.test(spec)) base = spec.slice(1);
+  else if (/^#(shared|core|api)\//.test(spec)) base = spec.slice(1);
   else if (spec.startsWith(".")) base = posix.join(posix.dirname(from), spec);
   else return null;
   const stem = base.replace(/\.(js|jsx|mjs)$/, "");

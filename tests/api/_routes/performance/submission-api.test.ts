@@ -28,10 +28,10 @@ import { describe, expect, test } from "vitest";
 import {
   grantRevokeLines,
   hasExecute,
-} from "../../../supabase/grants/migrationGrants.js";
+} from "../../../../supabase/grants/migrationGrants.js";
 
 const CURRENT_DIR = path.dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = path.resolve(CURRENT_DIR, "../../..");
+const REPO_ROOT = path.resolve(CURRENT_DIR, "../../../..");
 
 const read = (relative: string) =>
   fs.readFileSync(path.join(REPO_ROOT, relative), "utf8");

@@ -196,7 +196,7 @@ test("월 추출에 getMonth() 를 쓰지 않는다(실행 환경 타임존을 �
 });
 test("엔진은 문구 모듈을 import 하지 않는다(§6.2 계층 계약)", () => {
   expect(
-    !scoringSource.includes("from './diagnosisCopy") &&
+    !scoringSource.includes("@/lib/diagnosisCopy") &&
       !scoringSource.includes("data/diagnosisCopy"),
   ).toBe(true);
 });

@@ -3,7 +3,7 @@
 // pg_dump 형식이라 컬럼은 CREATE TABLE 본문에, 외래 키는 ALTER TABLE ONLY 문에 있다.
 
 import { expect, test } from "vitest";
-import { MIGRATIONS_SQL } from "../../../../supabase/grants/migrationGrants";
+import { MIGRATIONS_SQL } from "../../../../../supabase/grants/migrationGrants";
 
 function tableBody(table: string): string {
   const match = MIGRATIONS_SQL.match(
