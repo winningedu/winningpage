@@ -283,6 +283,27 @@ describe("패키지 상품 등록 화면", () => {
     );
   });
 
+  test("소속은 하나라 다른 기관을 고르면 칩이 바뀌고 지우기로 비우며 Esc 로 닫고 없으면 안내한다", async () => {
+    await openScope();
+    search("HANA");
+    fireEvent.click(await screen.findByRole("option", { name: /HANA2026/ }));
+    search("WOOR");
+    fireEvent.click(await screen.findByRole("option", { name: /WOORI2026/ }));
+    await waitFor(() =>
+      expect(tenantChips()).toEqual(["WOORI2026 | 우리은행"]),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "WOORI2026 | 우리은행 지우기" }),
+    );
+    await waitFor(() => expect(tenantChips()).toEqual([]));
+    search("없는 소속");
+    expect(await screen.findByText("일치하는 소속이 없습니다.")).toBeVisible();
+    fireEvent.keyDown(scopeInput(), { key: "Escape" });
+    await waitFor(() =>
+      expect(scopeInput()).toHaveAttribute("aria-expanded", "false"),
+    );
+  });
+
   test("view 권한이면 입력이 잠기고 등록 버튼이 없다", async () => {
     renderProducts("/admin/products/new-package", false);
     await screen.findByRole("heading", { name: "패키지 상품" });
