@@ -492,6 +492,7 @@ describe("POST /api/admin/products", () => {
     service_name: "목표관리",
     service_desc: "목표를 관리해요",
     service_sort_order: 3,
+    program_key: "target",
   };
   // 카테고리 읽기와 insert 가 같은 표를 쓰므로 호출에 insert 가 있는지로 답을 가른다.
   const productsTable =
@@ -530,6 +531,7 @@ describe("POST /api/admin/products", () => {
       service_name: "목표관리",
       service_desc: "목표를 관리해요",
       service_sort_order: 3,
+      program_key: "target",
       name: "[이용권] 위닝 학습진단",
       list_price: 18000,
       price: 18000,
@@ -543,13 +545,51 @@ describe("POST /api/admin/products", () => {
     });
   });
 
+  test.each([
+    ["상품이 아직 없는 카테고리", []],
+    [
+      "상품에 program_key 가 없는 카테고리",
+      [{ ...sibling, program_key: null }],
+    ],
+    [
+      "program_key 가 둘로 갈리는 카테고리",
+      [sibling, { ...sibling, program_key: "inquiry" }],
+    ],
+  ])(
+    "%s 는 판매 중으로 등록하면 결제해도 이용권이 나가지 않으므로 409 이고 쓰지 않는다",
+    async (_label, existing) => {
+      tables.products = productsTable(existing);
+      tables.product_categories = ok([
+        { name: "새 카테고리", description: null },
+      ]);
+      const admin = setup("edit");
+      const r = await post(body());
+      expect(r.status).toBe(409);
+      expect(problemCode(r.body)).toBe("PRODUCT_PROGRAM_UNKNOWN");
+      expect(insertedRow(admin)).toBeUndefined();
+    },
+  );
+
+  test("같은 카테고리의 program_key 없는 상품(묶음)은 건너뛰고 있는 값을 쓴다", async () => {
+    tables.products = productsTable([
+      { ...sibling, program_key: null },
+      sibling,
+    ]);
+    const admin = setup("edit");
+    const r = await post(body());
+    expect(r.status).toBe(201);
+    expect(insertedRow(admin)).toMatchObject({ program_key: "target" });
+  });
+
   test("상품이 아직 없는 새 카테고리는 product_categories 의 이름과 설명을 쓴다", async () => {
     tables.products = productsTable([]);
     tables.product_categories = ok([
       { name: "새 카테고리", description: null },
     ]);
     const admin = setup("edit");
-    const r = await post(body({ category_key: "k1" }));
+    const r = await post(
+      body({ category_key: "k1", status: "payment_closed" }),
+    );
     expect(r.status).toBe(201);
     expect(insertedRow(admin)).toMatchObject({
       service_key: "k1",

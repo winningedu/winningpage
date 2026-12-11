@@ -7,6 +7,7 @@ import { uuidId } from "../http/params.js";
 export const PRODUCT_ERROR = {
   PRODUCT_CATEGORY_DUPLICATE: "PRODUCT_CATEGORY_DUPLICATE",
   PRODUCT_KEY_CONFLICT: "PRODUCT_KEY_CONFLICT",
+  PRODUCT_PROGRAM_UNKNOWN: "PRODUCT_PROGRAM_UNKNOWN",
 } as const;
 
 // ---------------------------------------------------------------------------

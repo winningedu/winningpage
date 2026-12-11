@@ -152,9 +152,8 @@ export const products = adminFactory
       const [sibling, category] = await Promise.all([
         db
           .from("products")
-          .select("service_name, service_desc, service_sort_order")
-          .eq("service_key", body.category_key)
-          .limit(1),
+          .select("service_name, service_desc, service_sort_order, program_key")
+          .eq("service_key", body.category_key),
         db
           .from("product_categories")
           .select("name, description")
@@ -167,6 +166,21 @@ export const products = adminFactory
       const fresh = category.data?.[0];
       const serviceName = existing?.service_name ?? fresh?.name;
       if (serviceName === undefined) throw notFound("카테고리");
+      // 결제 부여는 products.program_key 를 읽는다. 화면에는 고르는 칸이 없어 같은 카테고리 상품의 값을 잇고,
+      // 하나로 정해지지 않으면 팔 수 있는 상태로 만들지 않는다(팔리면 이용권이 나가지 않는다).
+      const programKeys = [
+        ...new Set(
+          (sibling.data ?? []).flatMap((item) => item.program_key ?? []),
+        ),
+      ];
+      const programKey = programKeys.length === 1 ? programKeys[0] : null;
+      if (programKey === null && body.status === "selling") {
+        throw new ProblemError(
+          409,
+          "이 카테고리는 어느 서비스의 이용권인지 정해지지 않아 판매 중으로 등록할 수 없어요. 결제 마감이나 숨김으로 등록해 주세요.",
+          PRODUCT_ERROR.PRODUCT_PROGRAM_UNKNOWN,
+        );
+      }
 
       // 다시 보낸 요청이 만들어 둔 행과 같은지 비교하는 값이다.
       const content = {
@@ -192,6 +206,7 @@ export const products = adminFactory
             ? existing.service_desc
             : (fresh?.description ?? null),
           service_sort_order: existing?.service_sort_order,
+          program_key: programKey,
         })
         .select(PRODUCT_COLUMNS)
         .single();
