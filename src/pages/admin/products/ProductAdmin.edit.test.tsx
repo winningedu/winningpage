@@ -1,4 +1,4 @@
-// 단일 상품 수정 화면(PRD-03#1, #3). 추천배지 ON, OFF 선택과 등록, 뒤로가기, 없는 상품과 묶음 상품 안내를 확인한다.
+// 단일 상품 수정 화면(PRD-03). 저장 값을 채운 칸, 고친 값의 저장, 뒤로가기, 없는 상품과 묶음 상품 안내를 확인한다.
 
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
@@ -37,6 +37,75 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// 한 상품만 담긴 목록으로 수정 화면을 연다.
+function openEdit(over: Parameters<typeof productRow>[0] = {}) {
+  on("GET", "admin/products", listBody({ items: [productRow(over)] }));
+  return renderProducts(SINGLE);
+}
+
+const field = (label: string) => screen.getByLabelText(label);
+
+const SAVED = {
+  name: "성장설계 3개월권",
+  badge: "10% 할인",
+  display_starts_on: "2026-12-01",
+  display_ends_on: "2026-12-31",
+  duration_months: 3,
+  session_quota: 6,
+  validity_days: null,
+  list_price: 75000,
+  price: 67500,
+  base_monthly_price: 30000,
+  is_active: false,
+  is_orderable: false,
+};
+
+// PRD-03#2.1, #2.2: 등록 화면과 같은 칸에 저장된 값을 채워 연다.
+test("등록 화면과 같은 칸에 저장된 값을 채워 연다", async () => {
+  openEdit(SAVED);
+  await screen.findByRole("heading", { name: "단일 상품" });
+
+  expect(field("상품명(필수)")).toHaveValue("성장설계 3개월권");
+  expect(field("상품 간단 설명")).toHaveValue("10% 할인");
+  expect(field("시작 일자")).toHaveValue("2026-12-01");
+  expect(field("마감 일자")).toHaveValue("2026-12-31");
+  expect(screen.getByRole("radio", { name: "월 입력" })).toBeChecked();
+  expect(field("유효기간 숫자")).toHaveValue(3);
+  expect(
+    screen.getByRole("radio", { name: "사용 가능 횟수 입력" }),
+  ).toBeChecked();
+  expect(field("사용 가능 횟수 숫자")).toHaveValue(6);
+  expect(field("정상가(원) (필수)")).toHaveValue(75000);
+  expect(field("할인율(%)")).toHaveValue(10);
+  expect(field("기준 월 정가(원)")).toHaveValue(30000);
+  expect(field("판매가격 (자동 필수입력되도록)")).toHaveValue("67500");
+  expect(field("상태 (판매 중이 기본)")).toHaveValue("hidden");
+});
+
+// PRD-03#4.1: 카테고리는 등록 화면과 같은 드롭다운이다. 옮기기는 정해지지 않아 바꾸지 못한다.
+test("카테고리는 지금 카테고리를 고른 드롭다운이고 바꿀 수 없다", async () => {
+  openEdit();
+  const category = await screen.findByLabelText("카테고리(필수)");
+  expect(category).toHaveValue("growth");
+  expect(category).toBeDisabled();
+  expect(screen.getByRole("option", { name: "심화탐구" })).toBeInTheDocument();
+});
+
+// PRD-03#2.2: 안내 문구는 칸이 비었을 때만 보이고 등록 화면의 처음 값은 쓰지 않는다.
+test("저장 값이 없는 칸은 비워 두고 처음 값을 넣지 않는다", async () => {
+  openEdit({ duration_months: null, price: 75000 });
+  await screen.findByRole("heading", { name: "단일 상품" });
+
+  expect(field("상품 간단 설명")).toHaveValue("");
+  expect(field("상품 간단 설명")).toHaveAttribute(
+    "placeholder",
+    "설명을 작성해주세요(10% 할인 등)",
+  );
+  expect(field("할인율(%)")).toHaveValue(null);
+  expect(screen.getByRole("radio", { name: "일자 입력" })).not.toBeChecked();
+  expect(screen.getByRole("radio", { name: "월 입력" })).not.toBeChecked();
+});
+
 test("제목은 단일 상품이고 추천배지는 라디오 그룹이며 저장된 값이 선택돼 있다", async () => {
   renderProducts(SINGLE);
   expect(
@@ -70,13 +139,22 @@ test("OFF 를 누르면 선택만 바뀌고 요청은 하지 않는다", async (
 
 test("등록은 고른 값을 PATCH 로 보내고 알림, 목록 재조회 뒤 목록으로 돌아간다", async () => {
   on("PATCH", SINGLE_PATCH, productRow({ is_recommended: false }));
-  const { router } = renderProducts(SINGLE);
+  const { router } = openEdit({ base_monthly_price: 30000 });
   fireEvent.click(await screen.findByRole("radio", { name: "OFF" }));
   fireEvent.click(screen.getByRole("button", { name: "등록" }));
 
   await waitFor(() => expect(callsTo("PATCH", SINGLE_PATCH)).toHaveLength(1));
-  expect(callsTo("PATCH", SINGLE_PATCH)[0]?.options.json).toMatchObject({
+  // 가격과 이용 조건을 고치지 않았으면 null 로 보내 저장 값을 둔다.
+  expect(callsTo("PATCH", SINGLE_PATCH)[0]?.options.json).toEqual({
+    name: "성장설계 1개월",
+    summary: "",
+    status: "selling",
     is_recommended: false,
+    display_starts_on: null,
+    display_ends_on: null,
+    base_monthly_price: 30000,
+    pricing: null,
+    terms: null,
   });
   await waitFor(() =>
     expect(router.state.location.pathname).toBe("/admin/products"),
@@ -91,7 +169,7 @@ test("저장이 실패하면 알림을 띄우고 이 화면에 남는다", async
   on("PATCH", SINGLE_PATCH, () => {
     throw new FakeApiError(500, "INTERNAL");
   });
-  const { router } = renderProducts(SINGLE);
+  const { router } = openEdit({ base_monthly_price: 30000 });
   fireEvent.click(await screen.findByRole("button", { name: "등록" }));
 
   expect((await screen.findAllByText("상품 저장 실패")).length).toBeGreaterThan(
@@ -132,4 +210,14 @@ test.each([
     "/admin/products",
   );
   expect(screen.queryByRole("radiogroup")).toBeNull();
+});
+
+test("장기이용 할인 상품에 기준 월 정가가 없으면 적으라고 알리고 저장하지 않는다", async () => {
+  openEdit({ base_monthly_price: null });
+  fireEvent.click(await screen.findByRole("button", { name: "등록" }));
+
+  expect(
+    await screen.findByText("기준 월 정가를 작성해주세요."),
+  ).toBeInTheDocument();
+  expect(callsTo("PATCH", SINGLE_PATCH)).toHaveLength(0);
 });
