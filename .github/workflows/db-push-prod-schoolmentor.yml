@@ -33,7 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # CLI 버전은 package-lock.json 의 supabase 에서 읽는다(로컬 npx supabase 와 같은 버전).
+      # CLI 버전은 pnpm-lock.yaml 의 supabase 에서 읽는다(로컬 pnpm exec supabase 와 같은 버전).
       - uses: supabase/setup-cli@v3
       - run: supabase --version
 

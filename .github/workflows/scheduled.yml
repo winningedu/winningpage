@@ -1,11 +1,11 @@
 # 대학모집요강 데이터 무결성 야간 감사 워크플로.
 #
-# 배경: `npm run verify` 체인(package.json)에는 스크립트 3개가 있다.
+# 배경: `pnpm verify` 체인(package.json)에는 스크립트 3개가 있다.
 #   1) verify-admission-doc-equivalence.mjs — DB 불필요, 커밋된 골든 fixture만 읽음
 #   2) verify-admission-doc-html-drift.mjs  — dev DB 접속 필요(구조화 JSON ↔ 원본 HTML 드리프트 감사)
 #   3) verify-admission-bulk-xlsx.mjs        — dev DB 접속 필요(xlsx 왕복 감사)
 # 이 3개는 실제 학생에게 노출되는 입시 정보 정확성 게이트인데, 지금까지 CI에
-# 연결돼 있지 않아 사람이 수동으로 `npm run verify`를 돌려야만 실행됐다.
+# 연결돼 있지 않아 사람이 수동으로 `pnpm verify`를 돌려야만 실행됐다.
 # 이 워크플로는 그것을 매일 자동 실행하고, 실패 시 GitHub Issue로 알린다.
 # type-check.yml(PR/push 트리거)과는 목적·트리거가 달라 별도 파일로 분리했다.
 #
@@ -14,7 +14,7 @@
 #   - SEED_SUPABASE_URL
 #   - SEED_SECRET_KEY
 # secrets가 등록돼 있지 않으면 위 두 스크립트가 DB 접속에 실패하며
-# `npm run verify` 스텝이 non-zero exit로 종료되고, 아래 실패 알림 스텝이
+# `pnpm verify` 스텝이 non-zero exit로 종료되고, 아래 실패 알림 스텝이
 # 자동으로 GitHub Issue를 생성한다.
 #
 # schedule 트리거는 2026-08-17~08-31 비활성화였다(secrets 미등록 상태로 매일
@@ -48,15 +48,17 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
-          cache: npm
+          cache: pnpm
 
-      - run: npm ci
+      - run: pnpm install --frozen-lockfile
 
-      - name: npm run verify
-        run: npm run verify
+      - name: pnpm verify
+        run: pnpm verify
 
       # 실패 알림. 같은 원인으로 매일 실패해도 Issue가 하루 하나씩 쌓이지 않도록
       # 라벨 `nightly-db-audit`가 붙은 열린 Issue가 있으면 거기에 코멘트만 남기고,
@@ -70,7 +72,7 @@ jobs:
             const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             const today = new Date().toISOString().slice(0, 10);
             const body = [
-              `\`npm run verify\` 체인이 실패했습니다. (${today}, run #${context.runId})`,
+              `\`pnpm verify\` 체인이 실패했습니다. (${today}, run #${context.runId})`,
               "",
               `실행 로그: ${runUrl}`,
               "",

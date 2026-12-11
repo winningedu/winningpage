@@ -2,7 +2,7 @@
 // src/types/database.types.ts drift 검사 — CI(rehearse-migrations)에서
 // supabase/ 변경이 있는 PR마다 마이그레이션을 전부 재생한 로컬 DB로부터
 // 타입을 새로 뽑아, 커밋된 database.types.ts와 스키마가 실제로 같은지
-// 확인한다. 마이그레이션 PR이 `npm run gen:types` 재생성을 빼먹으면
+// 확인한다. 마이그레이션 PR이 `pnpm gen:types` 재생성을 빼먹으면
 // 타입과 DB가 어긋난 채로 머지되는 사고를 막는다.
 //
 //   node scripts/check-database-types-drift.mjs <committed.ts> <generated.ts>
@@ -64,8 +64,8 @@ function normalize(content) {
  */
 function formatWithBiome(content, referenceFilePath) {
   return execFileSync(
-    "npx",
-    ["biome", "format", `--stdin-file-path=${referenceFilePath}`],
+    "pnpm",
+    ["exec", "biome", "format", `--stdin-file-path=${referenceFilePath}`],
     { input: content, encoding: "utf8" },
   );
 }
@@ -107,7 +107,7 @@ const diffLines = diffOutput.split("\n").slice(0, 40).join("\n");
 console.error(
   `drift 발견 — ${committedPath} 가 현재 스키마(마이그레이션 재생 결과)와 다름.\n` +
     "커밋된 database.types.ts를 이 PR의 마이그레이션 기준으로 재생성해서 함께 커밋하세요:\n" +
-    "  npm run gen:types\n" +
+    "  pnpm gen:types\n" +
     "(gen:types는 dev 원격 프로젝트를 대상으로 한다 — 이 PR의 마이그레이션이 dev에 " +
     "먼저 반영돼 있어야 재생성 결과가 이 CI 판정과 일치한다.)\n" +
     `\n--- ${committedPath} (정규화)\n+++ 재생된 스키마 (정규화)\n` +
