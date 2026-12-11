@@ -131,7 +131,12 @@ describe("GET /api/mypage/orders", () => {
     expect(r.body).toEqual({
       orders: [{ ...ORDER, ...STATUS_FIELDS }],
       refunds: [
-        { ...REFUND, needs_refund_account: false, account_rejected: false, can_reapply: false },
+        {
+          ...REFUND,
+          needs_refund_account: false,
+          account_rejected: false,
+          can_reapply: false,
+        },
       ],
     });
     expect(kit.calls).toEqual([
@@ -393,7 +398,12 @@ describe("GET /api/mypage/orders", () => {
     ["결제한 사람의 반려한 시스템 신청", { user_id: ME }, [], true],
     ["학부모의 반려한 시스템 신청", { parent_profile_id: ME }, [], true],
     ["결제하지 않은 신청 학생", {}, [], false],
-    ["고객이 낸 반려 신청", { user_id: ME, created_by_system: false }, [], false],
+    [
+      "고객이 낸 반려 신청",
+      { user_id: ME, created_by_system: false },
+      [],
+      false,
+    ],
     ["반려가 아닌 신청", { user_id: ME, status: "completed" }, [], false],
     [
       "같은 주문에 새 시스템 신청이 있는 경우",
@@ -419,7 +429,10 @@ describe("GET /api/mypage/orders", () => {
     };
     kit.rows.orders = { data: [], error: null };
     kit.rows.refund_requests = {
-      data: [...newer.map((row) => ({ ...base, ...patch, ...row })), { ...base, ...patch }],
+      data: [
+        ...newer.map((row) => ({ ...base, ...patch, ...row })),
+        { ...base, ...patch },
+      ],
       error: null,
     };
 
@@ -432,4 +445,3 @@ describe("GET /api/mypage/orders", () => {
     expect(mine).not.toHaveProperty("parent_profile_id");
   });
 });
-

@@ -35,6 +35,8 @@ export const refundReapply = userFactory
       { p_refund_request_id: c.req.valid("json").refund_request_id },
     );
     if (error) throw refundError(error);
-    return c.json({ id: data } satisfies z.output<typeof reapplyRefundResponse>);
+    return c.json({ id: data } satisfies z.output<
+      typeof reapplyRefundResponse
+    >);
   })
   .all("/", methodNotAllowed("POST"));
