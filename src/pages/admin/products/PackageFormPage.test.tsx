@@ -543,6 +543,21 @@ describe("패키지 상품 수정 화면", () => {
     expect(screen.getByRole("radio", { name: "ON" })).toBeChecked();
   });
 
+  test("구성 상품이 정해지지 않은 옛 구성은 같은 서비스의 상품을 골라 값을 둔 채 잇는다", async () => {
+    await openEdit({
+      tenant_id: null,
+      components: [savedComponent(null, "inquiry")],
+    });
+    fireEvent.click(components());
+    expect(checkbox("심화탐구 단품")).toBeEnabled();
+    pick("심화탐구 단품");
+    expect(checkbox("심화탐구 단품")).toBeChecked();
+    expect(chips()).toEqual(["심화탐구 단품"]);
+    expect(
+      within(component("심화탐구 단품")).getByLabelText("개별 정가(원) (필수)"),
+    ).toHaveValue(5000);
+  });
+
   test("고친 값을 PATCH 로 저장하고 목록으로 간다", async () => {
     const { router } = await openEdit();
     change("판매가격(원) (필수)", "11000");

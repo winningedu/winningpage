@@ -38,6 +38,17 @@ export default function PackageComponentPicker({
       onChange(rest);
       return;
     }
+    // 구성 상품이 정해지지 않은 옛 구성은 넣은 값을 둔 채 고른 상품을 잇는다.
+    if (picked.some((item) => item.programKey === programKey)) {
+      onChange(
+        picked.map((item) =>
+          item.programKey === programKey
+            ? { ...item, productId: product.id }
+            : item,
+        ),
+      );
+      return;
+    }
     onChange([
       ...picked,
       {
@@ -110,7 +121,10 @@ export default function PackageComponentPicker({
               (item) => item.productId === product.id,
             );
             // 한 패키지에 같은 서비스는 한 번만 넣는다(PRD-04#5).
-            const taken = picked.some((item) => item.programKey === programKey);
+            const taken = picked.some(
+              (item) =>
+                item.programKey === programKey && item.productId !== null,
+            );
             return (
               <label key={product.id} className="flex items-center gap-2 py-1">
                 <input
