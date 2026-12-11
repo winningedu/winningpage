@@ -123,7 +123,9 @@ values
   ('sc-big', 'amount', 10000, null, 0, 'sc-big', null, 'auto', 'category', '{cs-a}', '{}', '{}'),
   ('sc-pack', 'amount', 2000, null, 0, 'sc-pack', null, 'auto', 'product', '{}',
      '{00000000-0000-4000-8000-00000000c5f1}', '{}'),
-  ('sc-min', 'amount', 500, null, 20000, 'sc-min', null, 'auto', 'category', '{cs-a}', '{}', '{}');
+  ('sc-min', 'amount', 500, null, 20000, 'sc-min', null, 'auto', 'category', '{cs-a}', '{}', '{}'),
+  ('sc-nopack', 'rate', null, 10, 0, 'sc-nopack', null, 'auto', 'all', '{}', '{}',
+     '{00000000-0000-4000-8000-00000000c5f1}');
 
 -- 결제 화면 목록: 할인액은 쓸 수 있는 상품 금액에만 건다.
 create function pg_temp.usable(p_slug text, p_order text) returns text
@@ -142,6 +144,8 @@ select pg_temp.expect_text('CPN-02#7.4 특정 카테고리', pg_temp.usable('sc-
 select pg_temp.expect_text('CPN-02#7.1 특정 상품', pg_temp.usable('sc-prod', 'scope-order'), 't 3000 -');
 select pg_temp.expect_text('CPN-02#8.1 적용 제외 상품', pg_temp.usable('sc-excl', 'scope-order'), 't 3000 -');
 select pg_temp.expect_text('PRD-04#10.12 패키지를 특정 상품으로 고른 쿠폰', pg_temp.usable('sc-pack', 'scope-order'), 't 2000 -');
+-- 소속 없는 패키지는 적용 제외 상품으로 뺀다(A 10000원과 B 25000원의 10%).
+select pg_temp.expect_text('PRD-04#10.12 적용 제외로 뺀 패키지', pg_temp.usable('sc-nopack', 'scope-order'), 't 3500 -');
 select pg_temp.expect_text('쓸 상품이 없는 쿠폰', pg_temp.usable('sc-none', 'scope-order'), 'f 1000 not_applicable');
 select pg_temp.expect_text('할인이 쓸 수 있는 금액에 닿는 쿠폰', pg_temp.usable('sc-big', 'scope-order'), 'f 10000 exceeds_applicable');
 select pg_temp.expect_text('최소 주문 금액은 주문 전체 판매가와 비교한다', pg_temp.usable('sc-min', 'scope-order'), 't 500 -');
