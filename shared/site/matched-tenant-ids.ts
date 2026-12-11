@@ -6,6 +6,8 @@ import { z } from "zod";
 export const matchedTenantIdsQuery = z.object({
   /** 호출자와 연결된 학생의 프로필 id. 없으면 본인과 연결된 상대만 본다. */
   studentProfileId: z.uuid().optional(),
+  /** "true" 면 보는 사람 본인과 연결된 그 학생의 소속만 준다(상품 노출용, PRD-04#6.4). */
+  narrow: z.literal("true").optional(),
 });
 
 export const matchedTenantIdsResponse = z.object({

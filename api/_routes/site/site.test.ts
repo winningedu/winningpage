@@ -6,6 +6,7 @@ import {
   createUserClient,
   GOOD_TOKEN,
   kit,
+  ME,
 } from "#api/_lib/mypage/mypage.testkit.js";
 
 type Call = [method: string, args: unknown[]];
@@ -274,5 +275,52 @@ describe("matched-tenant-ids", () => {
       (await get("/matched-tenant-ids?studentProfileId=x", AUTH)).status,
     ).toBe(400);
     expect(kit.calls).toEqual([]);
+  });
+
+  describe("PRD-04#6.4 보는 학생 기준으로 좁힌 소속 목록", () => {
+    const STUDENT = "6f1c1b0e-9c1a-4f6e-8d55-1d3f2a8b7c10";
+
+    test("PRD-04#6.4 학생 본인은 연결된 학부모 소속 없이 본인 소속만 받는다", async () => {
+      db.rows.profiles = [{ id: ME, tenant_id: "t-self" }];
+      const res = await get("/matched-tenant-ids?narrow=true", AUTH);
+      expect(res.body).toEqual({ ids: ["t-self"] });
+      expect(chainOf("profiles")).toContainEqual(["in", ["id", [ME]]]);
+      expect(kit.calls).toEqual([]);
+      expect(db.reads.some((r) => r.table === "parent_child_links")).toBe(
+        false,
+      );
+    });
+
+    test("PRD-04#6.4 학부모는 연결된 그 학생의 소속과 본인 소속만 받는다", async () => {
+      db.rows.parent_child_links = [{ student_id: STUDENT }];
+      db.rows.profiles = [
+        { id: ME, tenant_id: "t-parent" },
+        { id: STUDENT, tenant_id: "t-student" },
+      ];
+      const res = await get(
+        `/matched-tenant-ids?narrow=true&studentProfileId=${STUDENT}`,
+        AUTH,
+      );
+      expect(res.body).toEqual({ ids: ["t-parent", "t-student"] });
+      expect(chainOf("parent_child_links")).toEqual(
+        expect.arrayContaining([
+          ["eq", ["parent_id", ME]],
+          ["eq", ["student_id", STUDENT]],
+          ["eq", ["status", "approved"]],
+        ]),
+      );
+      expect(chainOf("profiles")).toContainEqual(["in", ["id", [ME, STUDENT]]]);
+    });
+
+    test("PRD-04#6.4 연결되지 않은 학생의 소속은 받지 않는다", async () => {
+      db.rows.parent_child_links = [];
+      db.rows.profiles = [{ id: ME, tenant_id: "t-parent" }];
+      const res = await get(
+        `/matched-tenant-ids?narrow=true&studentProfileId=${STUDENT}`,
+        AUTH,
+      );
+      expect(res.body).toEqual({ ids: ["t-parent"] });
+      expect(chainOf("profiles")).toContainEqual(["in", ["id", [ME]]]);
+    });
   });
 });

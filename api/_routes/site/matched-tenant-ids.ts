@@ -26,7 +26,38 @@ const guard = user({
 export const matchedTenantIds = publicFactory
   .createApp()
   .get("/", guard, validate("query", matchedTenantIdsQuery), async (c) => {
-    const { studentProfileId } = c.req.valid("query");
+    const { studentProfileId, narrow } = c.req.valid("query");
+    if (narrow) {
+      // 상품 노출용(PRD-04#6.4). 서버 구매 검사(fn_tenant_matches)와 같은 쌍으로 보는 사람 본인과
+      // 승인된 연결이 있는 그 학생만 본다. 연결된 다른 상대의 소속은 넣지 않는다.
+      const admin = c.var.supabaseAdmin;
+      const userId = c.var.userId;
+      let pair = [userId];
+      if (studentProfileId) {
+        const link = await admin
+          .from("parent_child_links")
+          .select("student_id")
+          .eq("parent_id", userId)
+          .eq("student_id", studentProfileId)
+          .eq("status", "approved")
+          .maybeSingle();
+        if (link.error) throw link.error;
+        if (link.data) pair = [userId, studentProfileId];
+      }
+      const profiles = await admin
+        .from("profiles")
+        .select("id, tenant_id")
+        .in("id", pair);
+      if (profiles.error) throw profiles.error;
+      const ids = [
+        ...new Set(
+          profiles.data.flatMap((p) => (p.tenant_id ? [p.tenant_id] : [])),
+        ),
+      ];
+      return c.json({ ids } satisfies z.output<
+        typeof matchedTenantIdsResponse
+      >);
+    }
     const { data, error } = await createSupabaseUserClient(c.var.token).rpc(
       "fn_matched_tenant_ids",
       {
