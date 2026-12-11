@@ -20,6 +20,13 @@ const product = (over: Partial<AdminProduct> = {}): AdminProduct => ({
   is_active: true,
   is_orderable: true,
   created_at: "2026-09-14T12:00:00Z",
+  badge: null,
+  display_starts_on: null,
+  display_ends_on: null,
+  duration_months: 1,
+  session_quota: null,
+  validity_days: null,
+  base_monthly_price: null,
   is_bundle: false,
   ...over,
 });

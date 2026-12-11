@@ -124,6 +124,14 @@ export const adminProductSchema = z.object({
   is_active: z.boolean(),
   is_orderable: z.boolean(),
   created_at: z.string(),
+  // 수정 화면이 채워 여는 저장 값(PRD-03#2.2). 상품 간단 설명은 badge 다.
+  badge: z.string().nullable(),
+  display_starts_on: z.string().nullable(),
+  display_ends_on: z.string().nullable(),
+  duration_months: z.number().int().nullable(),
+  session_quota: z.number().int().nullable(),
+  validity_days: z.number().int().nullable(),
+  base_monthly_price: z.number().int().nullable(),
   // 묶음 상품(bundle_items 행이 있는 상품)이면 true.
   is_bundle: z.boolean(),
 });

@@ -56,7 +56,7 @@ const categoryUpdateGuard = admin({
 });
 
 const PRODUCT_COLUMNS =
-  "id, service_key, service_name, service_desc, name, list_price, price, is_recommended, is_active, is_orderable, created_at, service_sort_order, sort_order";
+  "id, service_key, service_name, service_desc, name, list_price, price, is_recommended, is_active, is_orderable, created_at, service_sort_order, sort_order, badge, display_starts_on, display_ends_on, duration_months, session_quota, validity_days, base_monthly_price";
 
 // 목록 읽기에만 쓰는 service_desc, 정렬 칸은 응답에 싣지 않는다.
 function toAdminProduct(product: ProductRow, isBundle: boolean) {
@@ -71,6 +71,13 @@ function toAdminProduct(product: ProductRow, isBundle: boolean) {
     is_active: product.is_active,
     is_orderable: product.is_orderable,
     created_at: product.created_at,
+    badge: product.badge,
+    display_starts_on: product.display_starts_on,
+    display_ends_on: product.display_ends_on,
+    duration_months: product.duration_months,
+    session_quota: product.session_quota,
+    validity_days: product.validity_days,
+    base_monthly_price: product.base_monthly_price,
     is_bundle: isBundle,
   };
 }
@@ -244,9 +251,7 @@ export const products = adminFactory
       if (error?.code === "23505") {
         const made = await db
           .from("products")
-          .select(
-            `${PRODUCT_COLUMNS}, badge, display_starts_on, display_ends_on, duration_months, session_quota, validity_days, base_monthly_price`,
-          )
+          .select(PRODUCT_COLUMNS)
           .eq("id", body.id)
           .maybeSingle();
         if (made.error || !made.data) throw new Error("products read failed");

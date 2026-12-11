@@ -38,6 +38,13 @@ const row = (patch: Record<string, unknown> = {}) => ({
   created_at: "2026-12-01T00:00:00Z",
   service_sort_order: 1,
   sort_order: 1,
+  badge: null,
+  display_starts_on: null,
+  display_ends_on: null,
+  duration_months: 1,
+  session_quota: null,
+  validity_days: null,
+  base_monthly_price: null,
   ...patch,
 });
 
@@ -93,6 +100,13 @@ describe("GET /api/admin/products", () => {
           is_active: true,
           is_orderable: true,
           created_at: "2026-12-01T00:00:00Z",
+          badge: null,
+          display_starts_on: null,
+          display_ends_on: null,
+          duration_months: 1,
+          session_quota: null,
+          validity_days: null,
+          base_monthly_price: null,
           is_bundle: false,
         },
       ],
@@ -121,6 +135,29 @@ describe("GET /api/admin/products", () => {
       { key: "growth", name: "성장설계", description: null },
       { key: "new-1", name: "새 카테고리", description: null },
     ]);
+  });
+
+  // PRD-03#2.2: 수정 화면이 저장된 값을 채워 열려면 목록 응답에 저장된 값이 모두 있어야 한다.
+  test("수정 화면이 채울 저장 값을 상품마다 읽어 돌려준다", async () => {
+    const saved = {
+      badge: "10% 할인",
+      display_starts_on: "2026-12-01",
+      display_ends_on: "2026-12-31",
+      duration_months: 3,
+      session_quota: 6,
+      validity_days: null,
+      base_monthly_price: 30000,
+    };
+    tables.products = ok([row(saved)]);
+    const admin = setup();
+    const r = await callRoute(handler);
+    expect((r.body as { items: object[] }).items[0]).toMatchObject(saved);
+    const columns = String(
+      argsOf(firstQuery(admin, "products"), "select")?.[0],
+    );
+    for (const column of Object.keys(saved)) {
+      expect(columns).toContain(column);
+    }
   });
 
   test("묶음 상품은 is_bundle 이 true 다", async () => {
