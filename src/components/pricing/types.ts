@@ -1,4 +1,4 @@
-export interface PackageComponentLine {
+interface PackageComponentLine {
   label: string;
   quantity: string;
   listPrice: number;
