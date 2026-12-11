@@ -1,13 +1,17 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook } from "@testing-library/react";
+import { renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ post: vi.fn() }));
+const mocks = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn() }));
 
 vi.mock("@/lib/http/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/http/client")>()),
   api: {
+    get: (...args: unknown[]) => ({
+      json: async (schema: { parse: (value: unknown) => unknown }) =>
+        schema.parse(await mocks.get(...args)),
+    }),
     post: (...args: unknown[]) => ({
       json: async (schema: { parse: (value: unknown) => unknown }) =>
         schema.parse(await mocks.post(...args)),
@@ -19,6 +23,7 @@ import { ApiError } from "@/lib/http/client";
 import {
   useParentCreateEnrollment,
   useParentPurchase,
+  usePurchaseCoupons,
 } from "@/pages/checkout/api";
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -47,6 +52,7 @@ async function send(
 
 beforeEach(() => {
   mocks.post.mockReset();
+  mocks.get.mockReset();
 });
 
 describe("useParentCreateEnrollment Idempotency-Key", () => {
@@ -116,5 +122,36 @@ describe("useParentPurchase", () => {
     await purchase();
     await purchase();
     expect(keyOf(3)).not.toBe(keyOf(2));
+  });
+});
+
+describe("usePurchaseCoupons", () => {
+  it("주문 없이 합계와 자녀 id 로 쓸 수 있는 쿠폰을 읽는다", async () => {
+    mocks.get.mockResolvedValue({ items: [], stackable: {} });
+    const { result } = renderHook(
+      () =>
+        usePurchaseCoupons({ subtotal: 5000, studentProfileId: "c1" }, true),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    const [path, init] = mocks.get.mock.calls[0] as [
+      string,
+      { searchParams: Record<string, unknown> },
+    ];
+    expect(path).toBe("checkout/usable-coupons");
+    expect(init.searchParams).toEqual({
+      subtotal: 5000,
+      studentProfileId: "c1",
+    });
+  });
+
+  it("enabled 가 false 면 읽지 않는다", () => {
+    renderHook(
+      () =>
+        usePurchaseCoupons({ subtotal: 5000, studentProfileId: "c1" }, false),
+      { wrapper },
+    );
+    expect(mocks.get).not.toHaveBeenCalled();
   });
 });

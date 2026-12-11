@@ -127,6 +127,30 @@ export function useUsableCoupons(
   });
 }
 
+/** 주문을 만들기 전에 쓸 수 있는 쿠폰. 장바구니 합계와 자녀 id 로 읽는다. enabled 가 false 면 읽지 않는다. */
+export function usePurchaseCoupons(
+  cart: { subtotal: number; studentProfileId: string },
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: ["checkout", "purchase-coupons", cart],
+    queryFn: enabled
+      ? ({ signal }) =>
+          api
+            .get("checkout/usable-coupons", {
+              searchParams: {
+                subtotal: cart.subtotal,
+                studentProfileId: cart.studentProfileId,
+              },
+              signal,
+            })
+            .json(usableCouponsResponse)
+      : skipToken,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+}
+
 /** 입력한 쿠폰 코드 조회. 읽기만 해서 키가 없다. */
 export function useCouponByCode() {
   return useMutation({
