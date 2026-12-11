@@ -54,6 +54,8 @@ const ORDER = {
   discount_amount: 0,
   amount: 10000,
   student_profile_id: "s1",
+  requested_at: "2026-12-11T01:00:00Z",
+  responded_at: null,
 };
 const ITEM = {
   id: 7,
@@ -94,7 +96,7 @@ describe("GET /api/checkout/order", () => {
           [
             "select",
             [
-              "id, status, approval_status, approval_method, order_name, list_amount, discount_amount, amount, student_profile_id",
+              "id, status, approval_status, approval_method, order_name, list_amount, discount_amount, amount, student_profile_id, requested_at, responded_at",
             ],
           ],
           ["eq", ["id", "o1"]],

@@ -16,6 +16,8 @@ export const checkoutOrderResponse = z.looseObject({
     discount_amount: z.number(),
     amount: z.number(),
     student_profile_id: z.string().nullable(),
+    requested_at: z.string(),
+    responded_at: z.string().nullable(),
   }),
   items: z.array(
     z.looseObject({
