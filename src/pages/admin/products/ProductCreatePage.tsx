@@ -25,17 +25,27 @@ const RECOMMEND_OPTIONS = [
   { label: "OFF", value: false },
 ] as const;
 
-type RequiredField = "category" | "name" | "listPrice";
-type FieldErrors = Partial<Record<RequiredField, string>>;
+type CheckedField = "category" | "name" | "startsOn" | "endsOn" | "listPrice";
+type FieldErrors = Partial<Record<CheckedField, string>>;
 
-const FIELD_ID: Record<RequiredField, string> = {
+const FIELD_ID: Record<CheckedField, string> = {
   category: "product-category",
   name: "product-name",
+  startsOn: "product-display-starts-on",
+  endsOn: "product-display-ends-on",
   listPrice: "product-list-price",
 };
 
+interface FormValues {
+  categoryKey: string;
+  name: string;
+  startsOn: string;
+  endsOn: string;
+  listPrice: string;
+}
+
 // 입력 칸에 붙이는 id 와 오류 연결 속성.
-function fieldProps(field: RequiredField, errors: FieldErrors) {
+function fieldProps(field: CheckedField, errors: FieldErrors) {
   return {
     id: FIELD_ID[field],
     "aria-invalid": Boolean(errors[field]),
@@ -47,7 +57,7 @@ function FieldError({
   field,
   errors,
 }: {
-  field: RequiredField;
+  field: CheckedField;
   errors: FieldErrors;
 }) {
   if (!errors[field]) return null;
@@ -58,15 +68,21 @@ function FieldError({
   );
 }
 
-// 필수 칸이 빈 곳. 화면 순서대로 담아 첫 칸에 초점을 옮긴다.
-function requiredErrors(
-  categoryKey: string,
-  name: string,
-  listPrice: string,
-): FieldErrors {
+// 비었거나 맞지 않는 칸. 화면 순서대로 담아 첫 칸에 초점을 옮긴다.
+// 노출 기간은 비워 두거나 두 일자를 함께 넣는다.
+function fieldErrors(values: FormValues): FieldErrors {
+  const { categoryKey, name, startsOn, endsOn, listPrice } = values;
   const errors: FieldErrors = {};
   if (categoryKey === "") errors.category = "카테고리를 선택해주세요";
   if (name.trim() === "") errors.name = "상품명을 작성해주세요";
+  if (startsOn === "" && endsOn !== "") {
+    errors.startsOn = "시작 일자를 넣어주세요";
+  }
+  if (startsOn !== "" && endsOn === "") {
+    errors.endsOn = "마감 일자를 넣어주세요";
+  } else if (startsOn !== "" && endsOn < startsOn) {
+    errors.endsOn = "마감 일자는 시작 일자와 같거나 뒤여야 해요";
+  }
   if (!/^\d+$/.test(listPrice)) errors.listPrice = "정상가를 작성해주세요.";
   return errors;
 }
@@ -96,6 +112,8 @@ function ProductCreateForm({ categories }: { categories: ProductCategory[] }) {
   const [categoryKey, setCategoryKey] = useState("");
   const [name, setName] = useState("");
   const [summary, setSummary] = useState("");
+  const [startsOn, setStartsOn] = useState("");
+  const [endsOn, setEndsOn] = useState("");
   const [listPrice, setListPrice] = useState("");
   const [status, setStatus] = useState<ProductStatus>("selling");
   // null 은 아무것도 고르지 않은 처음 상태이고 그대로 등록하면 OFF 다.
@@ -104,9 +122,15 @@ function ProductCreateForm({ categories }: { categories: ProductCategory[] }) {
 
   function register(event: React.FormEvent) {
     event.preventDefault();
-    const found = requiredErrors(categoryKey, name, listPrice);
+    const found = fieldErrors({
+      categoryKey,
+      name,
+      startsOn,
+      endsOn,
+      listPrice,
+    });
     setErrors(found);
-    const first = Object.keys(found)[0] as RequiredField | undefined;
+    const first = Object.keys(found)[0] as CheckedField | undefined;
     if (first) {
       document.getElementById(FIELD_ID[first])?.focus();
       return;
@@ -123,8 +147,8 @@ function ProductCreateForm({ categories }: { categories: ProductCategory[] }) {
         price,
         status,
         is_recommended: recommended ?? false,
-        display_starts_on: null,
-        display_ends_on: null,
+        display_starts_on: startsOn || null,
+        display_ends_on: endsOn || null,
       },
       {
         onSuccess: () => {
@@ -178,6 +202,37 @@ function ProductCreateForm({ categories }: { categories: ProductCategory[] }) {
             onChange={(event) => setSummary(event.target.value)}
           />
         </div>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-sm font-medium">노출 범위</legend>
+          <p className="text-sm">전체 노출</p>
+        </fieldset>
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium">
+            노출 기간 설정(달력)
+          </legend>
+          <div className="flex flex-wrap items-start gap-4">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="product-display-starts-on">시작 일자</Label>
+              <Input
+                {...fieldProps("startsOn", errors)}
+                type="date"
+                value={startsOn}
+                onChange={(event) => setStartsOn(event.target.value)}
+              />
+              <FieldError field="startsOn" errors={errors} />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="product-display-ends-on">마감 일자</Label>
+              <Input
+                {...fieldProps("endsOn", errors)}
+                type="date"
+                value={endsOn}
+                onChange={(event) => setEndsOn(event.target.value)}
+              />
+              <FieldError field="endsOn" errors={errors} />
+            </div>
+          </div>
+        </fieldset>
         <div className="flex flex-col gap-2">
           <Label htmlFor="product-list-price">정상가(원) (필수)</Label>
           <Input

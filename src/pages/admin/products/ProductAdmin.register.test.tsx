@@ -177,4 +177,56 @@ describe("단일 상품 등록 화면", () => {
     await waitFor(() => expect(sentBodies()).toHaveLength(1));
     expect(sentBodies()[0]).toMatchObject({ is_recommended: true });
   });
+  test("노출 범위는 전체 노출로 보인다", async () => {
+    await openForm();
+    expect(screen.getByRole("group", { name: "노출 범위" })).toHaveTextContent(
+      "전체 노출",
+    );
+  });
+
+  test("달력으로 고른 시작 일자와 마감 일자를 보낸다", async () => {
+    on("POST", "admin/products", productRow());
+    await openForm();
+    expect(
+      screen.getByRole("group", { name: "노출 기간 설정(달력)" }),
+    ).toContainElement(input("시작 일자"));
+    expect(input("시작 일자")).toHaveAttribute("type", "date");
+    expect(input("마감 일자")).toHaveAttribute("type", "date");
+
+    fillRequired();
+    fill("시작 일자", "2026-12-01");
+    fill("마감 일자", "2026-12-31");
+    register();
+
+    await waitFor(() => expect(sentBodies()).toHaveLength(1));
+    expect(sentBodies()[0]).toMatchObject({
+      display_starts_on: "2026-12-01",
+      display_ends_on: "2026-12-31",
+    });
+  });
+
+  test.each([
+    ["2026-12-01", "", "마감 일자", "마감 일자를 넣어주세요"],
+    ["", "2026-12-31", "시작 일자", "시작 일자를 넣어주세요"],
+    [
+      "2026-12-31",
+      "2026-12-01",
+      "마감 일자",
+      "마감 일자는 시작 일자와 같거나 뒤여야 해요",
+    ],
+  ])(
+    "노출 기간이 %s 부터 %s 까지면 %s 칸을 짚고 보내지 않는다",
+    async (startsOn, endsOn, label, message) => {
+      await openForm();
+      fillRequired();
+      fill("시작 일자", startsOn);
+      fill("마감 일자", endsOn);
+
+      register();
+
+      expect(input(label)).toHaveAccessibleDescription(message);
+      expect(input(label)).toBeInvalid();
+      expect(sentBodies()).toEqual([]);
+    },
+  );
 });
