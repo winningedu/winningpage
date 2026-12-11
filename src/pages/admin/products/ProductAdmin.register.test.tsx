@@ -191,6 +191,33 @@ describe("단일 상품 등록 화면", () => {
     await waitFor(() => expect(sentBodies()).toHaveLength(1));
     expect(sentBodies()[0]).toMatchObject({ is_recommended: true });
   });
+  test("PRD-02#1.3 칸 순서는 카테고리, 상품명, 상품 간단 설명, 노출 범위, 노출 기간, 유효기간, 횟수, 정상가, 할인율, 판매가격, 상태, 추천배지, 버튼이다", async () => {
+    await openForm();
+    const group = (name: string) => screen.getByRole("group", { name });
+    const inOrder = [
+      input("카테고리(필수)"),
+      input("상품명(필수)"),
+      input("상품 간단 설명"),
+      group("노출 범위"),
+      group("노출 기간 설정(달력)"),
+      group("유효기간 설정"),
+      group("횟수 설정"),
+      input("정상가(원) (필수)"),
+      input("할인율(%)"),
+      input("판매가격 (자동 필수입력되도록)"),
+      input("상태 (판매 중이 기본)"),
+      screen.getByRole("radiogroup", { name: "추천배지" }),
+      screen.getByRole("button", { name: "등록" }),
+    ];
+    for (const [index, element] of inOrder.slice(1).entries()) {
+      const before = inOrder[index] as HTMLElement;
+      expect(
+        before.compareDocumentPosition(element) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+  });
+
   test("노출 범위는 전체 노출로 보인다", async () => {
     await openForm();
     expect(screen.getByRole("group", { name: "노출 범위" })).toHaveTextContent(
