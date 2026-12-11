@@ -125,6 +125,7 @@ import MentorApplicationsAdmin from "@/pages/admin/mentor/MentorApplicationsAdmi
 import PremiumBookAdmin from "@/pages/admin/premium-book/PremiumBookAdmin";
 import ProductAdmin from "@/pages/admin/products/ProductAdmin";
 import QnaPostsAdmin from "@/pages/admin/qna/QnaPostsAdmin";
+import RefundLedgerMenuBadge from "@/pages/admin/revenue/RefundLedgerMenuBadge";
 import RefundMenuBadge from "@/pages/admin/revenue/RefundMenuBadge";
 import RefundRowActions, {
   type RefundRowKind,
@@ -858,6 +859,9 @@ function AdminSidebar({ activeKey }: { activeKey: string }) {
                                   </SidebarMenuButton>
                                   {item.key === "refundRequests" && (
                                     <RefundMenuBadge />
+                                  )}
+                                  {item.key === "refundLedger" && (
+                                    <RefundLedgerMenuBadge />
                                   )}
                                   {item.key === "dailySettlement" && (
                                     <SettlementMenuBadge />
