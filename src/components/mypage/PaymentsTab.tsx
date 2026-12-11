@@ -202,13 +202,15 @@ export default function PaymentsTab({
           }}
           renderStatus={(row) => {
             const order = row.raw as Order;
-            const todo = accountRequestOf(order)
+            const todoLabel = accountRequestOf(order)
               ? "환불계좌 입력 필요"
-              : reapplyRequestOf(order) && "환불 다시 신청 가능";
-            return todo ? (
+              : reapplyRequestOf(order)
+                ? "환불 다시 신청 가능"
+                : undefined;
+            return todoLabel ? (
               <PaymentStatusBadge
                 status="refund_approval_pending"
-                label={todo}
+                label={todoLabel}
               />
             ) : (
               <PaymentStatusBadge

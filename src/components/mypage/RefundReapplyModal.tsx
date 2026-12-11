@@ -14,8 +14,6 @@ interface RefundReapplyModalProps {
   onSaved: () => void;
 }
 
-// 반려한 자동 취소 실패 신청을 다시 신청하는 모달(REV-02#1, 학부모, 학생 마이페이지). 시안 없음. 노출 문구는 위닝 확인이 필요하다.
-
 const ERROR_TEXT: Record<string, string> = {
   WC026: "환불 신청을 찾을 수 없어요.",
   WC027: "이 환불을 다시 신청할 권한이 없어요.",
@@ -23,6 +21,7 @@ const ERROR_TEXT: Record<string, string> = {
 };
 const UNKNOWN_ERROR_TEXT = "신청하지 못했어요. 잠시 후 다시 시도해 주세요.";
 
+// 반려한 자동 취소 실패 신청을 다시 신청하는 모달(REV-02#1, 학부모, 학생 마이페이지). 시안 없음. 노출 문구는 위닝 확인이 필요하다.
 export default function RefundReapplyModal({
   request,
   onClose,
