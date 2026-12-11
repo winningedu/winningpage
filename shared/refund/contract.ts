@@ -31,6 +31,10 @@ export type RefundCashPendingList = z.output<
   typeof refundCashPendingListSchema
 >;
 
+export type RefundCashAccount = z.output<typeof refundCashAccountSchema>;
+
+export type RefundCashExport = z.output<typeof refundCashExportSchema>;
+
 export type RefundBadge = z.output<typeof refundBadgeSchema>;
 
 /** processing 은 이전 화면이 쓰던 값이다. 새 흐름은 만들지 않는다. */
@@ -152,8 +156,6 @@ export const refundCashAccountSchema = z.object({
   refund_account: z.string(),
 });
 
-export type RefundCashAccount = z.output<typeof refundCashAccountSchema>;
-
 /** 현금 환불 완료 처리 대기 목록(REV-01-2#8). 처리일이 이른 것부터. */
 export const refundCashPendingListSchema = z.object({
   items: z.array(
@@ -183,8 +185,6 @@ export const refundCashExportSchema = z.object({
       .extend({ refund_account: z.string().nullable() }),
   ),
 });
-
-export type RefundCashExport = z.output<typeof refundCashExportSchema>;
 
 export const refundBadgeSchema = z.object({
   open: z.number(),

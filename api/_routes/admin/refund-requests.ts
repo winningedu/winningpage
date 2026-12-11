@@ -39,7 +39,7 @@ import {
 import { readProviderBalance } from "../../_lib/refund/manualCard.js";
 import { readRequestPassUsage } from "../../_lib/refund/passUsage.js";
 
-interface CashRow {
+interface CashKey {
   source: string;
   id: number;
 }
@@ -134,7 +134,7 @@ const CASH_SOURCE_TABLES = {
   manual: "manual_refunds",
 } as const;
 
-const cashKey = (row: CashRow) => `${row.source}:${row.id}`;
+const cashKey = (row: CashKey) => `${row.source}:${row.id}`;
 
 // 계좌번호는 끝 네 자리만 보이고 나머지는 * 로 가린다(REV-01-2#8). 네 자리 이하는 전부 가린다.
 const maskCashAccount = (account: string | null | undefined) => {
@@ -146,7 +146,7 @@ const maskCashAccount = (account: string | null | undefined) => {
 // 대장 뷰에는 받는 계좌와 명의가 없어 원천 테이블에서 읽는다. 두 원천의 id 는 겹칠 수 있어 따로 읽는다.
 const cashAccountsOf = async (
   db: SupabaseClient<Database>,
-  rows: CashRow[],
+  rows: CashKey[],
 ) => {
   const accounts = new Map<string, CashAccount>();
   await Promise.all(
