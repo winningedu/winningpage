@@ -184,7 +184,7 @@ test("사용 건수, 발급 이력 버튼 게이트, 열화(null)가 예전과 �
     }),
   );
   const first = renderCoupons();
-  expect(await screen.findByText("2+ / 무제한")).toBeVisible();
+  expect(await screen.findByText("2+회/무제한")).toBeVisible();
   expect(screen.getByRole("button", { name: "발급 이력" })).toBeVisible();
   first.unmount();
 
@@ -201,7 +201,7 @@ test("사용 건수, 발급 이력 버튼 게이트, 열화(null)가 예전과 �
     }),
   );
   renderCoupons();
-  expect(await screen.findByText("0 / 무제한")).toBeVisible();
+  expect(await screen.findByText("0회/무제한")).toBeVisible();
   expect(screen.queryByRole("button", { name: "발급 이력" })).toBeNull();
 });
 
@@ -458,4 +458,25 @@ test.each([
       .map((button) => button.textContent)
       .filter(Boolean),
   ).toEqual(expected);
+});
+
+// CPN-01#9. "/" 뒤 숫자의 모양은 정해지지 않아 숫자 그대로 둔다.
+test.each([
+  ["진행 중", {}, "24회/100"],
+  ["임시저장 중", { is_draft: true, is_active: false }, "0회/100"],
+])("%s 쿠폰의 사용/발행 칸", async (_status, over, expected) => {
+  on(
+    "GET",
+    "admin/coupons",
+    listBody({
+      items: [{ ...couponRow, ...over, max_redemptions: 100 }],
+      redemptionStats: {
+        byCoupon: { c1: { active: 24, total: 24 } },
+        truncated: false,
+      },
+    }),
+  );
+  renderCoupons();
+  await screen.findByText("선물 쿠폰");
+  expect(cellOf("사용/발행").textContent).toBe(expected);
 });

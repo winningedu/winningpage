@@ -34,12 +34,12 @@ import {
   GRANTS_ACTION_LABEL,
   HISTORY_ACTION_LABEL,
   LIST_TABS,
-  nullableText,
   periodLines,
   registeredDateText,
   SEARCH_BUTTON_TEXT,
   SEARCH_INPUT_TEXT,
   TITLE,
+  usageText,
 } from "@/pages/admin/coupons/copy";
 import { COPY_SOURCE_PARAM, COUPONS_PATH } from "@/pages/admin/coupons/paths";
 import { couponStatus } from "@/pages/admin/coupons/status";
@@ -274,11 +274,16 @@ export default function CouponList() {
                         {COUPON_STATUS_LABEL[status]}
                       </TableCell>
 
-                      {/* 사용/발행: 무효화하지 않은 사용 수 / 총 발행 수량. 사용 통계가 잘렸으면 + 를 붙인다. */}
+                      {/* 사용/발행(CPN-01#9): 무효화하지 않은 사용 수 / 총 발행 수량. 임시저장 쿠폰은 발행 전이라 0회다.
+                          사용 통계가 잘렸으면 + 를 붙인다. */}
                       <TableCell className="px-3 py-3 whitespace-nowrap tabular-nums">
-                        {used.active}
-                        {redemptionStats.truncated && "+"} /{" "}
-                        {nullableText(row.max_redemptions)}
+                        {status === "draft"
+                          ? usageText(0, row.max_redemptions)
+                          : usageText(
+                              used.active,
+                              row.max_redemptions,
+                              redemptionStats.truncated,
+                            )}
                       </TableCell>
 
                       <TableCell className="px-3 py-3 whitespace-nowrap tabular-nums">

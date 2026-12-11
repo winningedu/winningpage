@@ -157,6 +157,15 @@ export const COUPON_STATUS_LABEL: Record<CouponStatus, string> = {
   ended: "종료",
 };
 
+// 사용/발행 칸(CPN-01#9.1). 총 발행 수량의 모양("100회"인지 "100"인지)은 정해지지 않아 숫자 그대로 둔다.
+export function usageText(
+  count: number,
+  max: number | null,
+  truncated = false,
+): string {
+  return `${count}${truncated ? "+" : ""}회/${nullableText(max)}`;
+}
+
 // 목록의 상태 탭(CPN-01#2). 임시저장 중 쿠폰이 들어갈 탭은 정해지지 않아(CPN-Q1) "전체"에만 보인다.
 export const LIST_TABS = ["all", "scheduled", "active", "ended"] as const;
 export const ALL_TAB_LABEL = "전체";
