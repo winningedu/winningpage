@@ -4,6 +4,7 @@ import {
   useBlocker,
   useNavigate,
   useParams,
+  useSearchParams,
 } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,11 +44,12 @@ import {
   generateGiftCode,
   isFieldShown,
   NULLABLE_KEYS,
+  rowToCopyForm,
   rowToForm,
   validateForm,
 } from "@/pages/admin/coupons/form";
 import { NullableField } from "@/pages/admin/coupons/NullableField";
-import { COUPONS_PATH } from "@/pages/admin/coupons/paths";
+import { COPY_SOURCE_PARAM, COUPONS_PATH } from "@/pages/admin/coupons/paths";
 import type { CouponForm } from "@/pages/admin/coupons/types";
 import {
   toastError,
@@ -68,7 +70,13 @@ function isNullableFormKey(key: keyof CouponForm): key is NullableFormKey {
 export default function CouponFormPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const detail = useCoupon(id);
+  const [searchParams] = useSearchParams();
+  // 복제는 등록 화면에 원본 id 를 붙여 연다(CPN-01#15).
+  const sourceId =
+    id === undefined
+      ? (searchParams.get(COPY_SOURCE_PARAM) ?? undefined)
+      : undefined;
+  const detail = useCoupon(id ?? sourceId);
   useLoadErrorToast(detail.error);
 
   // 없는 쿠폰이나 잘못된 id 면 빈 폼을 두지 않고 목록으로 보낸다.
@@ -76,20 +84,29 @@ export default function CouponFormPage() {
     if (detail.error) navigate(COUPONS_PATH, { replace: true });
   }, [detail.error, navigate]);
 
-  if (id === undefined)
+  if (id === undefined && sourceId === undefined)
     return <CouponFormView key="new" initial={emptyForm()} />;
 
   if (!detail.data) {
     return (
       <div>
         <h1 className="mb-5 text-2xl font-semibold text-foreground">
-          {TITLE} 수정
+          {TITLE} {id === undefined ? "등록" : "수정"}
         </h1>
         <AdminDetailSkeleton
           rows={FORM_KEYS.length + 1}
           label="쿠폰 정보를 불러오는 중입니다."
         />
       </div>
+    );
+  }
+
+  if (sourceId !== undefined) {
+    return (
+      <CouponFormView
+        key={`copy-${sourceId}`}
+        initial={rowToCopyForm(detail.data)}
+      />
     );
   }
 

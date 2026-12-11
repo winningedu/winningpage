@@ -86,7 +86,8 @@ test("종료한 쿠폰에는 수정과 종료하기가 없다", async () => {
   expect(screen.queryByRole("button", { name: "종료하기" })).toBeNull();
 });
 
-test("임시저장 쿠폰과 보기 권한에는 종료하기가 없다", async () => {
+// CPN-01#12.2. 임시저장 쿠폰의 종료 뜻은 정해지지 않아(CPN-Q13) 서버의 거절을 그대로 알린다.
+test("임시저장 쿠폰의 종료하기는 서버가 거절한 사유를 알린다", async () => {
   on(
     "GET",
     "admin/coupons",
@@ -94,12 +95,22 @@ test("임시저장 쿠폰과 보기 권한에는 종료하기가 없다", async 
       items: [{ ...couponRow, is_draft: true, is_active: false }],
     }),
   );
-  const first = renderCoupons();
-  await screen.findByText("선물 쿠폰");
-  expect(screen.queryByRole("button", { name: "종료하기" })).toBeNull();
-  first.unmount();
+  on("POST", "admin/coupons/c1/end", () => {
+    throw new FakeApiError(409, "COUPON_DRAFT");
+  });
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  renderCoupons();
+  fireEvent.click(await endButton());
+  const dialog = await screen.findByRole("alertdialog");
+  fireEvent.click(within(dialog).getByRole("button", { name: "종료하기" }));
 
-  on("GET", "admin/coupons", listBody());
+  expect(
+    (await screen.findAllByText("임시저장한 쿠폰은 종료할 수 없습니다."))
+      .length,
+  ).toBeGreaterThan(0);
+});
+
+test("보기 권한에는 종료하기가 없다", async () => {
   renderCoupons("/admin/coupons", false);
   await screen.findByText("선물 쿠폰");
   expect(screen.queryByRole("button", { name: "종료하기" })).toBeNull();
@@ -124,7 +135,7 @@ test("어느 상태의 쿠폰에도 삭제 버튼은 없다", async () => {
     }),
   );
   renderCoupons();
-  await screen.findByRole("button", { name: "종료하기" });
+  await screen.findAllByRole("button", { name: "종료하기" });
   expect(screen.queryByRole("button", { name: /삭제/ })).toBeNull();
 });
 

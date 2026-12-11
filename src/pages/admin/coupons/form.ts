@@ -126,6 +126,13 @@ export function rowToForm(row: CouponRow): CouponForm {
   return form;
 }
 
+// 복제(CPN-01#15)는 원본 값으로 채운 새 등록 폼이다. 복사하는 값이 정해지지 않아(CPN-Q15)
+// 쿠폰마다 하나인 쿠폰 키와 코드만 비우고, 판매 상태는 새 쿠폰 값으로 시작한다.
+export function rowToCopyForm(row: CouponRow): CouponForm {
+  const { slug, code, is_active } = emptyForm();
+  return { ...rowToForm(row), slug, code, is_active };
+}
+
 export function formToPayload(form: CouponForm): CouponSaveInput {
   // NULLABLE_KEYS(3개)를 동적 키로 채우기 전까지는 내부적으로 Record로
   // 조립한다, 루프가 끝나면 slug/title/discount_amount 등 필수 필드까지
