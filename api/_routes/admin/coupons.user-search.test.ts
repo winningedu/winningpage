@@ -1,4 +1,5 @@
-// GET /api/admin/coupons/user-search?q= 계약 검증. 쿠폰 발급 대상을 이메일이나 이름으로 찾는다(전체 프로필, 20건까지).
+// GET /api/admin/coupons/user-search?q= 계약 검증. 특정 고객을 이메일이나 이름으로 찾는다(전체 프로필, 20건까지).
+// 응답은 "이름 | 전화번호" 줄의 재료이고 전화번호는 가운데를 가려 보낸다(CPN-02-1#2.2).
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
@@ -21,9 +22,12 @@ import { app } from "#api/_routes/app.js";
 
 const handler = { app, path: "/api/admin/coupons/user-search" };
 
-const FOUND = [{ id: "u1", name: "홍길동", email: "a@example.com" }];
+const ROWS = [
+  { id: "u1", name: "홍길동", phone: "010-1111-2345" },
+  { id: "u2", name: "김철수", phone: null },
+];
 
-let profiles: Respond = () => ({ data: FOUND, error: null });
+let profiles: Respond = () => ({ data: ROWS, error: null });
 
 function setup(level: string | null = "edit") {
   kit.admin = createAdminFake({
@@ -43,18 +47,24 @@ const searchQueries = (admin: ReturnType<typeof createAdminFake>) =>
   );
 
 beforeEach(() => {
-  profiles = () => ({ data: FOUND, error: null });
+  profiles = () => ({ data: ROWS, error: null });
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
 describe("GET /api/admin/coupons/user-search", () => {
-  test("edit 권한이면 이메일이나 이름이 맞는 프로필을 20건까지 돌려준다", async () => {
+  test("edit 권한이면 이메일이나 이름이 맞는 프로필의 이름과 가린 전화번호를 20건까지 돌려준다", async () => {
     const admin = setup();
     const r = await search("홍길");
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ items: FOUND });
+    expect(r.body).toEqual({
+      items: [
+        { id: "u1", name: "홍길동", phone: "010-****-2345" },
+        { id: "u2", name: "김철수", phone: null },
+      ],
+    });
+    expect(JSON.stringify(r.body)).not.toContain("1111");
     const [query] = searchQueries(admin);
-    expect(query && argsOf(query, "select")).toEqual(["id, name, email"]);
+    expect(query && argsOf(query, "select")).toEqual(["id, name, phone"]);
     expect(query && argsOf(query, "or")).toEqual([
       "email.ilike.%홍길%,name.ilike.%홍길%",
     ]);

@@ -193,15 +193,14 @@ export const grantSchema = z.looseObject({
 
 export const grantListSchema = z.object({ items: z.array(grantSchema) });
 
-export const userSearchSchema = z.object({
-  items: z.array(
-    z.object({
-      id: z.string(),
-      name: z.string().nullable(),
-      email: z.string().nullable(),
-    }),
-  ),
+/** 특정 고객 검색 결과. 전화번호는 서버가 가운데를 가려 보낸다(원 번호는 나가지 않는다). */
+export const foundUserSchema = z.object({
+  id: z.string(),
+  name: z.string().nullable(),
+  phone: z.string().nullable(),
 });
+
+export const userSearchSchema = z.object({ items: z.array(foundUserSchema) });
 
 /** 발급(fn_grant_coupon)과 회수(fn_revoke_coupon_grant) rpc 가 돌려주는 coupon_grants 행. 사용자 요약은 목록 조회에서만 붙는다. */
 export const grantResultSchema = grantSchema.omit({ user: true });

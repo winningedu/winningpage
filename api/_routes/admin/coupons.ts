@@ -5,6 +5,7 @@
 // 예전 화면도 쿠폰에 소속 범위를 두지 않았다(RLS 는 is_admin 뿐). 그래서 id 읽기와 수정은 소속으로 거르지 않는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { maskTeacherPhone } from "#api/_lib/accessLog/describe.js";
 import {
   GRANT_ERRORS,
   REVOKE_ERRORS,
@@ -180,7 +181,8 @@ export const coupons = adminFactory
     },
   )
   .all("/", methodNotAllowed("GET", "POST"))
-  // GET /user-search?q=<1..100자>: 쿠폰 발급 대상 검색. 학생만이 아니라 전체 프로필에서 이메일이나 이름으로 20건까지 찾는다.
+  // GET /user-search?q=<1..100자>: 특정 고객 검색(CPN-02-1). 학생만이 아니라 전체 프로필에서 이메일이나 이름으로 20건까지 찾는다.
+  //   전화번호는 가운데를 가려 보낸다. 조회는 admin() 가드가 접속기록으로 남긴다.
   .get(
     "/user-search",
     userSearchGuard,
@@ -198,12 +200,18 @@ export const coupons = adminFactory
 
       const { data, error } = await c.var.supabaseAdmin
         .from("profiles")
-        .select("id, name, email")
+        .select("id, name, phone")
         .or(`email.ilike.%${pattern}%,name.ilike.%${pattern}%`)
         .limit(COUPON_USER_SEARCH_LIMIT);
       if (error) throw new Error("profiles search failed");
 
-      return c.json({ items: data ?? [] } satisfies UserSearch);
+      return c.json({
+        items: (data ?? []).map(({ id, name, phone }) => ({
+          id,
+          name,
+          phone: maskTeacherPhone(phone),
+        })),
+      } satisfies UserSearch);
     },
   )
   .all("/user-search", methodNotAllowed("GET"))

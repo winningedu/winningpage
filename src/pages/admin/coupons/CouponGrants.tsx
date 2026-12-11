@@ -27,6 +27,7 @@ import {
   ALREADY_GRANTED_TEXT,
   BACK_ACTION_LABEL,
   boolText,
+  customerLine,
   dateTimeText,
   discountSizeText,
   FIELD_LABEL,
@@ -234,13 +235,8 @@ export default function CouponGrants() {
                         key={profile.id}
                         className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 py-3"
                       >
-                        <div className="min-w-0">
-                          <div className="text-sm font-bold">
-                            {profile.name || "-"}
-                          </div>
-                          <div className="font-mono text-xs text-gray-500">
-                            {profile.email}
-                          </div>
+                        <div className="min-w-0 text-sm font-bold">
+                          {customerLine(profile)}
                         </div>
 
                         {already ? (

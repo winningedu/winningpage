@@ -144,6 +144,15 @@ export const GIFT_CODE_PRESET_HINT_TEXT =
 export const GRANTS_ACTION_LABEL = "발급 이력";
 export const REVOKE_ACTION_LABEL = "회수";
 export const REVOKE_REASON_PLACEHOLDER = "회수 사유를 입력하세요";
+/** 고객 검색 결과 한 줄 "이름 | 전화번호"(CPN-02-1#2.2). 번호가 없는 고객은 이름만 보인다. */
+export function customerLine(customer: {
+  name: string | null;
+  phone: string | null;
+}) {
+  const name = customer.name || "-";
+  return customer.phone ? `${name} | ${customer.phone}` : name;
+}
+
 export const USER_SEARCH_PLACEHOLDER = "이메일로 검색";
 // 이미 발급된 사용자를 검색 결과에서 표시하는 자리. 발급 버튼 자리에 체크
 // 아이콘을 두고(버튼 없음) 이 문구를 title/aria-label 로 붙인다.
