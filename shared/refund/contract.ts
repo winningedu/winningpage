@@ -18,6 +18,12 @@ export type RefundTransitionBody = z.input<typeof refundTransitionBody>;
 
 export type RefundCashCompleteBody = z.input<typeof refundCashCompleteBody>;
 
+export type RefundLedgerCorrectBody = z.input<typeof refundLedgerCorrectBody>;
+
+export type RefundLedgerCorrection = z.output<
+  typeof refundLedgerCorrectionSchema
+>;
+
 export type RefundCashBody = z.input<typeof refundCashBody>;
 
 /** 카드 환불과 현금 환급이 같이 보내는 조정 금액과 사유다. */
@@ -126,6 +132,10 @@ export const refundDetailSchema = z.object({
   created_at: z.string(),
   /** 운영팀만 보는 관리자 메모(REV-02-1#2). 관리자 서버 API 로만 읽고 저장한다. */
   admin_memo: text,
+  /** 환불을 신청한 사람이다(REV-02-1#1). 학생 본인이면 student, 아니면 학부모다. */
+  requester_name: text,
+  requester_role: z.enum(["student", "parent"]),
+  /** 주문을 결제한 사람이다. 신청자와 다를 수 있다. */
   payer_name: text,
   student_name: text,
   /** 학생 명의 계좌가 없어 학부모 명의 계좌로 받는 신청이다. 카드 환불(토스)을 막고 현금 환급으로만 처리한다. */
@@ -165,6 +175,20 @@ export const refundCashAccountParams = z.object({
   source: z.enum(["request", "manual"]),
   id: z.coerce.number().int().positive(),
 });
+
+/** 현금처리중 대장 줄을 거두는 정정(REV-04#8). 사유는 꼭 받는다. */
+export const REFUND_CORRECTION_REASON_MAX = 200;
+
+export const refundLedgerCorrectBody = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(1, { error: "정정 사유를 입력해주세요." })
+    .max(REFUND_CORRECTION_REASON_MAX),
+});
+
+/** 정정 줄(refund_ledger_corrections)의 id. */
+export const refundLedgerCorrectionSchema = z.object({ id: z.number() });
 
 export const refundCashAccountSchema = z.object({
   refund_account: z.string(),

@@ -23,7 +23,7 @@ import {
   shiftMonth,
 } from "@/pages/admin/revenue/periodRange";
 
-type PickerTab = PeriodPreset | "last30" | "custom";
+type PickerTab = PeriodPreset | "custom";
 
 interface Props {
   from: string;
@@ -68,7 +68,7 @@ export default function PeriodPicker({ from, to, todayYmd, onConfirm }: Props) {
 
   function selectTab(next: PickerTab) {
     setTab(next);
-    if (next === "today" || next === "last7") {
+    if (next !== "custom") {
       const range = presetRange(next, todayYmd);
       setDraft(range);
       setRightMonth(range.to.slice(0, 7));
@@ -128,8 +128,7 @@ export default function PeriodPicker({ from, to, todayYmd, onConfirm }: Props) {
               <TabsTrigger value="last7" className="flex-none px-3">
                 최근 7일
               </TabsTrigger>
-              {/* 최근 30일 기간(REV-01-1#4)은 오늘을 넣을지 정하는 중이라 아직 고를 수 없다. */}
-              <TabsTrigger value="last30" disabled className="flex-none px-3">
+              <TabsTrigger value="last30" className="flex-none px-3">
                 최근 30일
               </TabsTrigger>
               <TabsTrigger value="custom" className="flex-none px-3">

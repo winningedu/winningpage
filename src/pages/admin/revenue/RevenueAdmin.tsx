@@ -5,7 +5,6 @@ import { useNavigate, useSearchParams } from "react-router";
 import { addDaysYmd, dayRangeUtc, dayStartUtc, ymdIn } from "#core/time/day.js";
 import { formatDateTime } from "#core/time/format.js";
 import { browserTimeZone } from "#core/time/zone.js";
-import type { RevenueServiceTab } from "#shared/revenue/services.js";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -26,7 +25,6 @@ import {
   revenueRowsKey,
   revenueRowsQuery,
   revenueSalesAdjustmentsQuery,
-  revenueServicesQuery,
 } from "@/pages/admin/revenue/api";
 import {
   formatMoney,
@@ -56,8 +54,6 @@ import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate
 import { useCanEditMenu } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminCardsSkeleton } from "@/pages/admin/shared/skeletons/AdminCardsSkeleton";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
-
-type ServiceTab = RevenueServiceTab;
 
 // 줄의 매출조정, 매출취소 버튼. 둘 다 같은 화면에서 그 주문을 찾아 시작한다.
 const SALES_ADJUST_ACTIONS = ["매출조정", "매출취소"] as const;
@@ -131,8 +127,7 @@ export default function RevenueAdmin() {
   const yearStartYmd = `${todayYmd.slice(0, 4)}-01-01`;
 
   const [searchParams, setSearchParams] = useSearchParams();
-  // 새로고침해도 탭과 기간이 남도록 URL 이 정본이다. 없으면 전체, 이번 달 1일~오늘.
-  const activeService = searchParams.get("service") ?? "all";
+  // 새로고침해도 탭과 기간이 남도록 URL 이 정본이다. 없으면 이번 달 1일~오늘.
   const periodFrom = searchParams.get("from") ?? monthStartYmd;
   const periodTo = searchParams.get("to") ?? todayYmd;
   const activeStatus = searchParams.get("status") ?? "all";
@@ -162,7 +157,6 @@ export default function RevenueAdmin() {
   const salesAdjustQuery = useQuery(
     revenueSalesAdjustmentsQuery(periodRange.from, periodRange.toExclusive),
   );
-  const servicesQuery = useQuery(revenueServicesQuery);
   // QA 274 「처리 필요 항목」, 환불 원장에서 대기 건수만 센다. 목록을 통째로
   // 받지 않고 count 만 받는다(화면이 쓰는 건 숫자뿐이고, 환불 신청에는
   // 계좌, 사유 같은 개인정보가 들어 있어 필요 없는 걸 끌어오지 않는다).
@@ -190,19 +184,11 @@ export default function RevenueAdmin() {
     [periodQuery.data, periodQuery.error],
   );
 
-  // 탭 목록을 하드코딩하지 않는다, 서비스가 늘거나 이름이 바뀌면 화면만 옛것으로
-  // 남는다. products 가 정본이고, 이 화면은 그 목록을 그대로 따른다.
-  const serviceTabs = servicesQuery.data ?? [];
   // 대시보드 보조 지표라 실패해도 화면 전체를 막지 않는다, 0으로 두고 넘어간다.
   const pending = pendingQuery.data ?? {
     approvalWaiting: 0,
     processWaiting: 0,
   };
-
-  useEffect(() => {
-    if (servicesQuery.error)
-      console.error("서비스 목록 조회 실패:", servicesQuery.error);
-  }, [servicesQuery.error]);
 
   useEffect(() => {
     if (pendingQuery.error)
@@ -247,18 +233,6 @@ export default function RevenueAdmin() {
     );
   }
 
-  function selectService(service: string) {
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (service === "all") next.delete("service");
-        else next.set("service", service);
-        return next;
-      },
-      { replace: true },
-    );
-  }
-
   function selectStatus(status: string) {
     setSearchParams(
       (prev) => {
@@ -294,37 +268,20 @@ export default function RevenueAdmin() {
     void queryClient.invalidateQueries({ queryKey: refundKeys.all });
   }
 
-  // 서비스 필터는 이미 받아온 행에 걸면 된다, 탭을 옮길 때마다 다시 조회하면
-  // 같은 기간을 반복해서 긁는다.
-  const filteredYear = useMemo(
-    () =>
-      activeService === "all"
-        ? yearRows
-        : yearRows.filter((row) => row.service_key === activeService),
-    [yearRows, activeService],
-  );
-  const filteredPeriod = useMemo(
-    () =>
-      activeService === "all"
-        ? periodRows
-        : periodRows.filter((row) => row.service_key === activeService),
-    [periodRows, activeService],
-  );
-
-  // 상세 표와 내려받기는 고른 상태 탭의 줄만 본다(REV-01#12, #18). 탭 괄호 안은 서비스 탭을 건 줄의 건수다.
+  // 상세 표와 내려받기는 고른 상태 탭의 줄만 본다(REV-01#12, #18). 탭 괄호 안은 선택 기간 줄의 건수다.
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = {};
     const counted = new Set<string>();
-    for (const row of filteredPeriod) {
+    for (const row of periodRows) {
       if (row.status_word === null || counted.has(row.order_id)) continue;
       counted.add(row.order_id);
       counts[row.status_word] = (counts[row.status_word] ?? 0) + 1;
     }
     return counts;
-  }, [filteredPeriod]);
+  }, [periodRows]);
   const detailRows = useMemo(() => {
     const term = keyword.trim().toLowerCase();
-    return filteredPeriod.filter(
+    return periodRows.filter(
       (row) =>
         (activeStatus === "all" || row.status_word === activeStatus) &&
         isPaidWithin(row.paid_at, { paidFrom, paidTo }, timeZone) &&
@@ -333,26 +290,18 @@ export default function RevenueAdmin() {
             (value) => value?.toLowerCase().includes(term),
           )),
     );
-  }, [filteredPeriod, activeStatus, keyword, paidFrom, paidTo, timeZone]);
+  }, [periodRows, activeStatus, keyword, paidFrom, paidTo, timeZone]);
 
   // 환불 대장을 못 읽으면 환불 0원 카드를 지어내지 않고 기간별 대시보드를 그리지 않는다.
   const filteredRefunds = useMemo(
-    () =>
-      refundsQuery.error
-        ? undefined
-        : refundsQuery.data?.filter(
-            (refund) =>
-              activeService === "all" || refund.service_key === activeService,
-          ),
-    [refundsQuery.data, refundsQuery.error, activeService],
+    () => (refundsQuery.error ? undefined : refundsQuery.data),
+    [refundsQuery.data, refundsQuery.error],
   );
 
   const overview = useMemo(
-    () => buildOverview(filteredYear, todayYmd, timeZone),
-    [filteredYear, todayYmd, timeZone],
+    () => buildOverview(yearRows, todayYmd, timeZone),
+    [yearRows, todayYmd, timeZone],
   );
-
-  const tabs: ServiceTab[] = [{ key: "all", label: "전체" }, ...serviceTabs];
 
   // QA 271, 매출, 결제 다운로드. 결제자 이름, 이메일, 가린 연락처가 함께 나가므로 게이트를 탄다.
   function exportRevenue() {
@@ -417,24 +366,6 @@ export default function RevenueAdmin() {
       )}
 
       <div className="mb-6 bg-white px-6 py-5 shadow-sm">
-        {/* 서비스별 탭, 시안의 전체/목표관리/콜멘토/… 줄 */}
-        <Tabs value={activeService} onValueChange={selectService}>
-          <TabsList
-            variant="line"
-            className="mb-5 group-data-horizontal/tabs:h-auto w-full flex-wrap justify-start border-b border-border"
-          >
-            {tabs.map((tab) => (
-              <TabsTrigger
-                key={tab.key}
-                value={tab.key}
-                className="h-auto flex-none px-4 py-2 font-medium group-data-horizontal/tabs:after:bottom-0 data-active:text-primary data-active:after:bg-primary"
-              >
-                {tab.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-
         <section aria-labelledby="revenue-overview" className="mb-5">
           <h2 id="revenue-overview" className="mb-3 text-base font-semibold">
             전체 요약
@@ -507,11 +438,10 @@ export default function RevenueAdmin() {
           )}
         </div>
 
-        {/* QA 274 총괄 대시보드, 파일18 「정산관리」의 정산 총괄표. 선택 기간과
-          서비스 탭이 적용된 행(filteredPeriod)을 그대로 본다. */}
+        {/* QA 274 총괄 대시보드, 파일18 「정산관리」의 정산 총괄표. 선택 기간의 행(periodRows)을 그대로 본다. */}
         {!loading && filteredRefunds && (
           <RevenueDashboard
-            rows={filteredPeriod}
+            rows={periodRows}
             refunds={filteredRefunds}
             salesAdjust={salesAdjustQuery.data}
             pending={pending}
@@ -561,7 +491,7 @@ export default function RevenueAdmin() {
             className="group-data-horizontal/tabs:h-auto w-full flex-wrap justify-start border-b border-border bg-white px-6 shadow-sm"
           >
             <TabsTrigger value="all" className={STATUS_TAB}>
-              전체({countOrders(filteredPeriod)})
+              전체({countOrders(periodRows)})
             </TabsTrigger>
             {STATUS_TABS.map((label) => (
               <TabsTrigger key={label} value={label} className={STATUS_TAB}>

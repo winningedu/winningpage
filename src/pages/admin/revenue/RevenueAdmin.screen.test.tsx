@@ -103,6 +103,7 @@ function mockApi() {
       if (path === "admin/revenue/refunds") return { items: refunds };
       if (path === "admin/revenue/sales-adjustments")
         return { adjustments: [], cancellations: [] };
+      if (path === "admin/settlements/badge") return { open: 4 };
       if (path === "admin/revenue/services")
         return {
           items: [
@@ -195,20 +196,17 @@ test("화면 제목은 매출/환불 관리다", () => {
   expect(revenueConfigs.revenue?.title).toBe("매출/환불 관리");
 });
 
-test("서비스 탭은 role=tab 이고 누르면 해당 서비스 행만 남는다", async () => {
+// REV-01#3.2. 구 화면의 서비스 탭은 없앴다.
+test("서비스 탭이 없고 서비스 목록도 받지 않는다", async () => {
   renderScreen();
+  await screen.findByText("목표결제자");
 
-  expect(await screen.findByText("목표결제자")).toBeInTheDocument();
+  for (const name of ["콜멘토", "목표관리", "수행평가", "성장설계"])
+    expect(screen.queryByRole("tab", { name })).not.toBeInTheDocument();
+  expect(
+    get.mock.calls.some(([path]) => path === "admin/revenue/services"),
+  ).toBe(false);
   expect(screen.getByText("멘토결제자")).toBeInTheDocument();
-
-  fireEvent.click(await screen.findByRole("tab", { name: "콜멘토" }));
-
-  expect(screen.queryByText("목표결제자")).not.toBeInTheDocument();
-  expect(screen.getByText("멘토결제자")).toBeInTheDocument();
-  expect(screen.getByRole("tab", { name: "콜멘토" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
 });
 
 test("기간 칸은 날짜 입력 대신 기간 선택 팝업을 여는 버튼이다", async () => {
@@ -389,12 +387,24 @@ test("환불 카드는 처리완료만 대장에 올라간 날로 센다", async
       .map(([, options]) => options.searchParams);
   const [refundParams] = paramsOf("admin/revenue/refunds");
   expect(paramsOf("admin/revenue")).toContainEqual(refundParams);
-
-  fireEvent.click(screen.getByRole("tab", { name: "콜멘토" }));
-  expect(card()).toHaveTextContent("0원");
 });
 
 // REV-01#13.1, #13.5
+// REV-01#8.5. 처리 필요 항목의 일일정산 미마감 건은 "일일 정산" 메뉴 배지와 같은 조회의 값이다.
+test("일일정산 미마감 건은 일일 정산 배지와 같은 미마감 일수를 보인다", async () => {
+  renderScreen();
+  await screen.findByText("목표결제자");
+
+  const item = (await screen.findByText("일일정산 미마감 건")).closest(
+    "div",
+  ) as HTMLElement;
+  expect(item).toHaveTextContent("4건 대기");
+  expect(get).toHaveBeenCalledWith(
+    "admin/settlements/badge",
+    expect.anything(),
+  );
+});
+
 test("칸은 결제 일시부터 환불처리까지 12칸이다", async () => {
   renderScreen();
   await screen.findByText("목표결제자");
@@ -457,6 +467,45 @@ test("줄은 결제 일시, 가린 연락처, 정상가, 할인가, 판매가를
     "8,000원",
   ]);
   expect(second?.querySelectorAll("td")[2]).toHaveTextContent("-");
+});
+
+// REV-01#13.7. 한 결제의 상품 줄마다 정상가, 할인금액, 판매가가 따로 보이고 주문 단위 칸은 같은 값이다.
+test("상품 둘인 결제는 줄마다 금액이 다르고 주문 단위 칸은 같은 값을 보인다", async () => {
+  mockApi();
+  const paidAt = "2026-09-14T12:00:00Z";
+  const line = (id: number, name: string, list: number, discount: number) => ({
+    ...row(id, "goal", "묶음결제자"),
+    order_id: "o-two",
+    paid_at: paidAt,
+    item_name: name,
+    list_amount: list,
+    discount_amount: discount,
+    paid_amount: list - discount,
+    method: "카드",
+    approve_no: "30001234",
+    status_word: "결제완료",
+  });
+  revenueItems = [
+    line(21, "[이용권] 학습진단", 100000, 26666),
+    line(22, "[이용권] 목표관리", 50000, 3333),
+  ];
+  renderWith();
+
+  const detail = await screen.findByRole("region", { name: "상세" });
+  await within(detail).findAllByText("묶음결제자");
+  const lines = within(detail)
+    .getAllByRole("row")
+    .slice(1)
+    .map((tr) => [...tr.querySelectorAll("td")].map((td) => td.textContent));
+  expect(lines.map((cells) => cells.slice(5, 8))).toEqual([
+    ["100,000원", "26,666원", "73,334원"],
+    ["50,000원", "3,333원", "46,667원"],
+  ]);
+  const orderCells = (cells: (string | null)[]) => [
+    ...cells.slice(0, 3),
+    ...cells.slice(8, 11),
+  ];
+  expect(orderCells(lines[0] ?? [])).toEqual(orderCells(lines[1] ?? []));
 });
 
 // REV-01#13.2. 그림의 예 "[이용권] 학습진단"처럼 이용 서비스 칸은 이용 형태 머리말과 서비스 이름이다.
