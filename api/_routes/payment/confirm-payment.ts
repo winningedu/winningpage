@@ -571,8 +571,9 @@ export const confirmPayment = userFactory
             );
           }
 
-          // 결제 승인 때 학부모 연결이 해제됐으면 학생 결제를 막는다(같은 (마) 문단 "결제 승인 때 학부모 연결이 해제됐으면 결제를 막는다").
-          if (consentOnly) {
+          // 결제 승인 때 학부모 연결이 해제됐으면 결제를 막는다(같은 (마) 문단 "결제 승인 때 학부모 연결이 해제됐으면 결제를 막는다").
+          // 동의만 함 주문(학생 결제)과 학부모 결제 주문 모두 쌍 주문이라 연결을 다시 본다. 본인 주문은 쌍이 아니라 건너뛴다.
+          if (!studentPays || consentOnly) {
             const { data: linked, error: linkError } = await supabaseAdmin.rpc(
               "fn_is_linked_pair",
               {
