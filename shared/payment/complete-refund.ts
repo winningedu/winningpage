@@ -27,9 +27,22 @@ export const COMPLETE_REFUND_CODE = {
   STATUS_NOT_REFUNDABLE: "WC036",
   /** 직접 받은 계좌를 넣을 수 있는 신청이 아니다(DB 함수 코드). */
   ACCOUNT_NOT_SETTABLE: "WC134",
+  /** 기준 환불액과 다른 금액인데 조정 사유가 없다(DB 함수 코드). */
+  ADJUST_REASON_REQUIRED: "WC165",
+  /** 그사이 최대 환불 금액이 줄어 요청 금액이 넘는다(DB 함수 코드). */
+  AMOUNT_OVER_MAX: "WC144",
+  /** 이미 결제사에 보낸 금액과 다른 금액이다(DB 함수 코드). */
+  AMOUNT_ALREADY_SENT: "WC166",
 } as const;
 
+/** 환불 신청 창에서 정한 환불 금액과 조정 사유(REV-01-2#5). 카드 환불과 현금 환급이 같이 쓴다. */
+export const refundAmountFields = {
+  amount: z.number().int().positive().exactOptional(),
+  adjustReason: z.string().trim().max(200).exactOptional(),
+};
+
 export const completeRefundBody = z.object({
+  ...refundAmountFields,
   refundRequestId: z.union([z.string().min(1), z.number().int().positive()], {
     error: "refundRequestId 가 필요합니다.",
   }),

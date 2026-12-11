@@ -261,9 +261,14 @@ export function buildTaggedCancelBody(
 export function buildIdempotencyKey(
   refundRequestId: string | number,
   accountRejections = 0,
+  adjustedAmount: number | null = null,
 ): string {
-  const key = `refund-request-${refundRequestId}`;
-  return accountRejections > 0 ? `${key}-${accountRejections}` : key;
+  const key = [
+    `refund-request-${refundRequestId}`,
+    ...(accountRejections > 0 ? [accountRejections] : []),
+    ...(adjustedAmount === null ? [] : [`a${adjustedAmount}`]),
+  ];
+  return key.join("-");
 }
 
 // 창에서 연 신청이 그사이 처리할 수 없는 상태가 됐을 때의 안내(REV-01-2#9).
@@ -274,6 +279,18 @@ const OWN_ERROR_MESSAGE: Record<string, string> = {
   WC036: ALREADY_HANDLED,
   WC156:
     "학부모 명의 계좌로 받는 환불 신청입니다. 현금 환급으로 처리해 주세요.",
+};
+
+/** 금액 조정 함수(fn_set_refund_amount)가 던지는 코드의 안내. 창의 금액과 서버 상태가 어긋난 경우다. */
+export const REFUND_AMOUNT_ERROR_MESSAGE: Record<string, string> = {
+  WC036: ALREADY_HANDLED,
+  WC135:
+    "늦은 결제를 돌려주는 시스템 환불은 결제 금액 전액으로만 처리할 수 있습니다.",
+  WC144:
+    "다른 환불이 먼저 처리되어 최대 환불 금액이 바뀌었습니다. 창을 다시 열어 주세요.",
+  WC165: "기준 환불액과 다르게 조정하는 경우 조정 사유를 입력해주세요.",
+  WC166:
+    "이미 결제사에 보낸 금액이 있어 다른 금액으로 바꿀 수 없습니다. 창을 다시 열어 주세요.",
 };
 
 const guard = admin({
@@ -290,6 +307,25 @@ const problem = (
   extra?: Record<string, unknown>,
 ) => new ProblemError(status, message, code, extra);
 
+/** fn_set_refund_amount 의 오류를 problem 으로 바꾼다. */
+export function refundAmountProblem(error: { code?: string; message: string }) {
+  const code = error.code ?? "";
+  const message = REFUND_AMOUNT_ERROR_MESSAGE[code];
+  if (message) {
+    return problem(
+      409,
+      message,
+      code === "WC135" ? COMPLETE_REFUND_CODE.SYSTEM_REFUND_AMOUNT_FIXED : code,
+    );
+  }
+  console.error("환불 금액 저장 실패:", error);
+  return problem(
+    500,
+    "환불 금액을 저장하지 못했습니다.",
+    COMPLETE_REFUND_CODE.REFUND_COMPLETE_FAILED,
+  );
+}
+
 // 이 파일이 하나의 POST 라우트다. 루트 앱(api/_routes/app.ts)이 payment 앱을 .route("/api", payment) 로 붙인다.
 // 멱등 키(소유자 결정 S3)는 둘째 줄이다. 첫째 줄은 환불 건 고정 토스 Idempotency-Key 와 기취소 조회다.
 export const completeRefund = createAdminApp()
@@ -299,7 +335,8 @@ export const completeRefund = createAdminApp()
     idempotency(),
     validate("json", completeRefundBody),
     async (c) => {
-      const { refundRequestId, account } = c.req.valid("json");
+      const { refundRequestId, account, amount, adjustReason } =
+        c.req.valid("json");
       const supabaseAdmin = c.var.supabaseAdmin;
       const respond = (body: z.output<typeof completeRefundResponse>) =>
         c.json(body);
@@ -307,7 +344,7 @@ export const completeRefund = createAdminApp()
       const { data: refundRequest, error: refundError } = await supabaseAdmin
         .from("refund_requests")
         .select(
-          "id, order_id, amount, reason, status, approval_status, refund_bank, refund_account, refund_holder, account_parent_named, created_by_system, refund_account_rejections",
+          "id, order_id, amount, quoted_amount, reason, status, approval_status, refund_bank, refund_account, refund_holder, account_parent_named, created_by_system, refund_account_rejections",
         )
         .eq("id", refundRequestId)
         .maybeSingle();
@@ -429,7 +466,11 @@ export const completeRefund = createAdminApp()
 
       const raw = (order.raw || {}) as Record<string, unknown>;
       const isVirtualAccount = isVirtualAccountPayment(raw);
-      const cancelAmount = Number(refundRequest.amount);
+      const cancelAmount = amount ?? Number(refundRequest.amount);
+      // 처음 신청 금액이 기준액이다. 기준액과 다른 금액은 멱등 키도 달라야 토스가 앞선 거절 응답을 되돌려주지 않는다.
+      const quotedAmount = Number(
+        refundRequest.quoted_amount ?? refundRequest.amount,
+      );
 
       // 기취소 확인: 이 환불 건 금액의 취소가 이미 있으면 토스 호출을 생략한다.
       const queryRes = await tossFetch(
@@ -471,6 +512,33 @@ export const completeRefund = createAdminApp()
       let cancelResult: TossCancelEntry | Record<string, unknown> | null =
         findMatchingCancel(queried.cancels, cancelAmount, refundRequest.id);
 
+      // 이 신청의 취소가 다른 금액으로 이미 나갔으면 그 금액 그대로 끝내야 장부가 돈과 맞는다.
+      if (
+        amount !== undefined &&
+        cancelResult &&
+        Number(cancelResult.cancelAmount) !== cancelAmount
+      ) {
+        throw problem(
+          409,
+          REFUND_AMOUNT_ERROR_MESSAGE.WC166 as string,
+          COMPLETE_REFUND_CODE.AMOUNT_ALREADY_SENT,
+        );
+      }
+
+      // 토스로 보내기 전에 금액을 신청에 남긴다. 함수가 최대 환불 금액, 조정 사유, 이미 보낸 금액과의 일치를 판정한다.
+      if (amount !== undefined) {
+        const { error: amountError } = await userClient(c).rpc(
+          "fn_set_refund_amount",
+          {
+            p_refund_request_id: refundRequestId as number,
+            p_amount: amount,
+            ...(adjustReason && { p_reason: adjustReason }),
+            p_card: true,
+          },
+        );
+        if (amountError) throw refundAmountProblem(amountError);
+      }
+
       if (!cancelResult) {
         // 새 취소 요청.
         if (
@@ -508,6 +576,7 @@ export const completeRefund = createAdminApp()
               "Idempotency-Key": buildIdempotencyKey(
                 refundRequest.id,
                 rejections,
+                cancelAmount === quotedAmount ? null : cancelAmount,
               ),
             },
             body: JSON.stringify(cancelBody),
@@ -518,6 +587,14 @@ export const completeRefund = createAdminApp()
         if (!cancelRes.ok) {
           // 돈이 안 움직였다. DB 를 건드리지 않고 토스 에러를 그대로 올린다.
           console.error("토스 결제취소 실패:", refundRequestId, cancelData);
+          // 확정 거절(409 처리 중을 뺀 4xx)은 돈이 안 움직였으므로 금액을 다시 고칠 수 있게 보낸 금액을 비운다.
+          if (
+            amount !== undefined &&
+            cancelRes.status < 500 &&
+            cancelRes.status !== 409
+          ) {
+            await recordOnRequest({ card_sent_amount: null });
+          }
           // 토스가 환불계좌의 번호나 예금주가 결제 구매자명과 다르다고 한 경우다. 우리가 이름을 따로 대조하지 않고 토스 판정을 그대로 알린다.
           if (cancelData?.code === TOSS_INVALID_REFUND_ACCOUNT) {
             // 고객 신청과 시스템 신청 모두 거절을 남겨 결제한 사람이 계좌를 다시 넣게 한다(REV-02-1#2.8).
