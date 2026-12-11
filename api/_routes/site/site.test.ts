@@ -27,7 +27,15 @@ function adminClient() {
       db.reads.push(read);
       let single = false;
       const builder: Record<string, unknown> = {};
-      for (const method of ["select", "eq", "in", "or", "order", "limit"]) {
+      for (const method of [
+        "select",
+        "eq",
+        "in",
+        "is",
+        "or",
+        "order",
+        "limit",
+      ]) {
         builder[method] = (...args: unknown[]) => {
           read.chain.push([method, args]);
           return builder;
@@ -154,12 +162,13 @@ describe("로그인 없이 읽는 목록", () => {
     }
   });
 
-  test("쿠폰 안내는 가입 지급 쿠폰을 빼고 id, title, valid_until 만 읽는다", async () => {
+  test("쿠폰 안내는 가입 지급 쿠폰과 지정 발행 쿠폰을 빼고 id, title, valid_until 만 읽는다", async () => {
     await get("/coupons");
     expect(chainOf("coupons")).toEqual([
       ["select", ["id, title, valid_until"]],
       ["eq", ["is_active", true]],
       ["eq", ["grant_on_signup", false]],
+      ["is", ["target_type", null]],
       ["order", ["min_amount", { ascending: true }]],
     ]);
   });
