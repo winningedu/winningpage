@@ -36,6 +36,10 @@ const rows = (count: number, start = 0) =>
 
 // maybeSingle 읽기는 행 하나(또는 null)를 돌려준다.
 let pages: (query: Query) => unknown = () => [];
+// 매출조정이 반영된 줄(sale_adjustments)과 기간 안의 매출취소 명단(sale_cancellations).
+let adjustedItems: { order_item_id: number }[] = [];
+let periodAdjustments: unknown[] = [];
+let periodCancellations: unknown[] = [];
 
 const LEDGER_ROW = {
   order_id: "o-1",
@@ -50,6 +54,12 @@ function setup(level: string | null = "view") {
     tables: {
       admin_revenue_items: (query) => ({ data: pages(query), error: null }),
       admin_refund_ledger: () => ({ data: [LEDGER_ROW], error: null }),
+      sale_adjustments: (query) => ({
+        data:
+          callsOf(query, "gte").length > 0 ? periodAdjustments : adjustedItems,
+        error: null,
+      }),
+      sale_cancellations: () => ({ data: periodCancellations, error: null }),
     },
   });
   return kit.admin as ReturnType<typeof createAdminFake>;
@@ -60,6 +70,9 @@ const get = (query: Record<string, string> = { from: FROM, to: TO }) =>
 
 beforeEach(() => {
   pages = () => rows(2);
+  adjustedItems = [];
+  periodAdjustments = [];
+  periodCancellations = [];
 });
 
 describe("권한", () => {
@@ -68,7 +81,11 @@ describe("권한", () => {
     const r = await get();
     expect(r.status).toBe(200);
     expect(r.body).toEqual({
-      items: rows(2).map((row) => ({ ...row, payer_phone_masked: null })),
+      items: rows(2).map((row) => ({
+        ...row,
+        adjusted: false,
+        payer_phone_masked: null,
+      })),
     });
   });
 
@@ -136,7 +153,9 @@ describe("응답 계약", () => {
     expect(r.headers["cache-control"]).toBe("no-store");
     const { payer_phone, ...rest } = VIEW_ROW;
     expect(revenueResponseSchema.parse(r.body)).toEqual({
-      items: [{ ...rest, payer_phone_masked: "010-****-5678" }],
+      items: [
+        { ...rest, adjusted: false, payer_phone_masked: "010-****-5678" },
+      ],
     });
   });
 
@@ -337,5 +356,83 @@ describe("환불 대장 합계 줄", () => {
     expect(admin.queries.map((q) => q.table)).not.toContain(
       "admin_refund_ledger",
     );
+  });
+});
+
+// REV-01#16.5 매출조정이 반영된 건은 실납부금액 아래에 "조정 반영"을 적는다.
+describe("조정 반영 표시", () => {
+  test("매출조정 이력이 있는 줄만 adjusted 가 true 다", async () => {
+    pages = () => [
+      { ...VIEW_ROW, order_item_id: 7 },
+      { ...VIEW_ROW, order_item_id: 8 },
+    ];
+    adjustedItems = [{ order_item_id: 8 }];
+    setup();
+    const r = await get();
+    const items = (
+      r.body as { items: { order_item_id: number; adjusted: boolean }[] }
+    ).items;
+    expect(items.map((item) => [item.order_item_id, item.adjusted])).toEqual([
+      [7, false],
+      [8, true],
+    ]);
+  });
+
+  test("매출조정 이력은 sale_adjustments 의 order_item_id 로 읽는다", async () => {
+    const admin = setup();
+    await get();
+    const query = firstQuery(admin, "sale_adjustments");
+    expect(argsOf(query, "select")).toEqual(["order_item_id"]);
+  });
+});
+
+// REV-01#10.2 항목별 집계 요약의 매출조정, 매출취소 줄은 기간 안에 명단에 올라간 건을 센다.
+describe("GET /sales-adjustments", () => {
+  const salesRoute = { app, path: "/api/admin/revenue/sales-adjustments" };
+  const getSales = (query: Record<string, string> = { from: FROM, to: TO }) =>
+    callRoute(salesRoute, { query });
+
+  test("기간 안의 조정 전후 금액과 취소 금액을 돌려준다", async () => {
+    periodAdjustments = [{ before_paid: 10000, after_paid: 8000 }];
+    periodCancellations = [{ amount: 5000 }, { amount: 7000 }];
+    setup();
+    const r = await getSales();
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({
+      adjustments: [{ before_paid: 10000, after_paid: 8000 }],
+      cancellations: [{ amount: 5000 }, { amount: 7000 }],
+    });
+  });
+
+  test("명단에 올라간 시각(created_at)이 from 이상 to 미만인 줄만 읽는다", async () => {
+    const admin = setup();
+    await getSales();
+    for (const table of ["sale_adjustments", "sale_cancellations"]) {
+      const query = firstQuery(admin, table);
+      expect(argsOf(query, "gte")).toEqual(["created_at", FROM]);
+      expect(argsOf(query, "lt")).toEqual(["created_at", TO]);
+    }
+  });
+
+  test("revenue 권한이 없으면 403 이고 명단을 읽지 않는다", async () => {
+    const admin = setup(null);
+    const r = await getSales();
+    expect(r.status).toBe(403);
+    expect(admin.queries.map((q) => q.table)).not.toContain(
+      "sale_cancellations",
+    );
+  });
+
+  test("기간이 틀리면 400 VALIDATION_FAILED 다", async () => {
+    setup();
+    const r = await getSales({ from: TO, to: FROM });
+    expect(r.status).toBe(400);
+    expect(problemCode(r.body)).toBe("VALIDATION_FAILED");
+  });
+
+  test("GET 이외는 405 다", async () => {
+    setup("edit");
+    const r = await callRoute(salesRoute, { method: "POST" });
+    expect(r.status).toBe(405);
   });
 });
