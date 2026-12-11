@@ -1143,3 +1143,19 @@ test("CPN-02#7.4 특정 카테고리의 선택지는 상품 관리의 상품 카
     scope_product_ids: [],
   });
 });
+
+test("CPN-02#8.1 적용 제외 상품은 지정 안 함이 골라져 있고 상품 지정에서 고른 상품을 저장한다", async () => {
+  await openScope();
+  const excluded = choices("적용 제외 상품");
+  expect(excluded.getByRole("radio", { name: "지정 안 함" })).toBeChecked();
+
+  fireEvent.click(excluded.getByRole("radio", { name: "상품 지정" }));
+  fireEvent.click(
+    await excluded.findByRole("checkbox", { name: "1회권 (성장설계)" }),
+  );
+
+  expect(await savedBody()).toMatchObject({
+    scope_type: "all",
+    excluded_product_ids: ["g1"],
+  });
+});
