@@ -27,6 +27,8 @@ export const REFUND_ERROR = {
   ACCOUNT_NOT_SETTABLE: "WC134",
   /** 관리자가 학부모 승인 전에 반려한 신청이라 학부모가 응답할 수 없다. */
   ALREADY_REJECTED: "WC155",
+  /** 다시 신청할 수 있는 반려한 시스템 환불 신청(자동 취소 실패)이 아니다. */
+  REAPPLY_NOT_ALLOWED: "WC168",
 } as const;
 
 const orderId = z.string().min(1);
@@ -114,6 +116,13 @@ export const setRefundAccountResponse = z.looseObject({
   id: z.number(),
   status: z.string(),
 });
+
+/** 반려한 자동 취소 실패 신청의 다시 신청(REV-02#1). */
+export const reapplyRefundBody = z.strictObject({
+  refund_request_id: z.number().int().positive(),
+});
+
+export const reapplyRefundResponse = z.looseObject({ id: z.number() });
 
 export const orderItemsQuery = z.object({ order_id: orderId });
 
