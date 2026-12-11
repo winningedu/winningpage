@@ -1,7 +1,26 @@
-// 학부모용 서비스요금(/pricing) 안내 문구. 결제 진입을 막던 시절의
-// ParentPricingBlockedModal.tsx 가 쓰던 문구를 그대로 재사용한다(2026-08-27
-// QA 시트(8.22) 요청 문구) — 학부모 열람을 허용하는 이번 결정에서도 새
-// 카피를 만들지 않고 이 상수만 옮겨 PricingSelling.tsx 의 안내 배너가
-// import 한다.
-export const TITLE = "학부모님은 자녀의 서비스 이용내용을 확인하실 수 있어요";
-export const BODY = "서비스 이용은 학생이 로그인하여야 합니다.";
+import { CHECKOUT_CODE } from "#shared/checkout/codes.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
+import { TIME_ZONE_REQUIRED_TEXT } from "@/pages/checkout/CheckoutShared";
+
+// 학부모가 본인 몫으로 직접 결제할 수 있는 서비스(service_key). 자녀 몫은 학생이 살 수 있는 모든 상품이다.
+export const PARENT_SELF_SERVICE_KEYS = ["diagnose", "growth"];
+
+const PURCHASE_FAIL_TEXT =
+  "결제 요청을 만들지 못했어요. 잠시 후 다시 시도해 주세요.";
+const CHILD_NOT_LINKED_TEXT =
+  "연결이 확인되지 않은 자녀예요. 마이페이지에서 연결 상태를 확인해 주세요.";
+const PRODUCT_NOT_ALLOWED_TEXT =
+  "선택한 상품은 결제할 수 없어요. 상품을 다시 골라 주세요.";
+const COUPON_NOT_ALLOWED_TEXT =
+  "선택한 쿠폰은 사용할 수 없어요. 쿠폰을 다시 골라 주세요.";
+
+// 학부모 직접 결제(POST /api/checkout/parent-purchase)의 problem code 를 화면 문구로 옮긴다. 서버 원문(detail)은 노출하지 않는다.
+export function purchaseErrorText(code: string) {
+  if (code === CHECKOUT_CODE.CHILD_NOT_LINKED) return CHILD_NOT_LINKED_TEXT;
+  if (code === CHECKOUT_CODE.PURCHASE_PRODUCT_NOT_ALLOWED)
+    return PRODUCT_NOT_ALLOWED_TEXT;
+  if (code === CHECKOUT_CODE.PURCHASE_COUPON_NOT_ALLOWED)
+    return COUPON_NOT_ALLOWED_TEXT;
+  if (code === PROBLEM_CODE.TIME_ZONE_REQUIRED) return TIME_ZONE_REQUIRED_TEXT;
+  return PURCHASE_FAIL_TEXT;
+}

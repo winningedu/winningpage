@@ -11228,6 +11228,16 @@ export type Database = {
           order_id: string;
         }[];
       };
+      fn_parent_create_purchase: {
+        Args: { p_coupon_ids?: string[]; p_items: Json; p_user_id: string };
+        Returns: {
+          amount: number;
+          discount_amount: number;
+          list_amount: number;
+          order_id: string;
+          order_name: string;
+        }[];
+      };
       fn_product_entitlement_terms: {
         Args: { p_product_id: string };
         Returns: Json;

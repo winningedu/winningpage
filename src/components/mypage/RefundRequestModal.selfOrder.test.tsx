@@ -63,7 +63,10 @@ const QUOTE = {
 
 const BUTTON = /^환불( 요청)? 하기$/;
 
-function renderModal(order: Record<string, unknown>) {
+function renderModal(
+  order: Record<string, unknown>,
+  props: { asStudent?: boolean; payerIsParent?: boolean } = { asStudent: true },
+) {
   return render(
     <QueryClientProvider
       client={
@@ -73,7 +76,7 @@ function renderModal(order: Record<string, unknown>) {
       <RefundRequestModal
         open
         order={order as never}
-        asStudent
+        {...props}
         onClose={() => {}}
         onSubmitted={() => {}}
       />
@@ -155,5 +158,16 @@ describe("RefundRequestModal 학생 본인 결제 가상계좌 주문", () => {
     expect(
       screen.getByText("환불 요청을 보내면 바로 접수돼요."),
     ).toBeInTheDocument();
+  });
+
+  // 학부모가 본인 몫을 직접 결제한 주문(self)은 결제자가 학부모라 학생 명의 계좌 선택이 없고, 학부모가 계좌를 바로 넣어 신청한다.
+  it("학부모 본인 결제 가상계좌 주문은 학생 명의 계좌 선택 없이 계좌 칸이 있다", async () => {
+    renderModal(SELF_ORDER, { payerIsParent: true });
+    await screen.findByLabelText("단순 변심");
+
+    expect(screen.getByPlaceholderText("예금주명")).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("학생 명의 계좌가 없어요"),
+    ).not.toBeInTheDocument();
   });
 });

@@ -121,8 +121,21 @@ describe("GET /api/checkout/usable-coupons", () => {
     expect(kit.calls.map((c) => c.name)).toEqual(["fn_usable_coupons"]);
   });
 
-  test("orderId 나 subtotal 이 없으면 400 이다", async () => {
-    expect((await call("GET", "?subtotal=1")).status).toBe(400);
+  test("주문이 아직 없으면 orderId 없이도 읽고 주문 id 인자는 null 로 넘겨 인자 3개짜리 함수를 고른다", async () => {
+    kit.rpc.fn_usable_coupons = { data: [ROW], error: null };
+
+    const r = await call("GET", "?subtotal=10000&studentProfileId=s1");
+
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ items: [COUPON_ROW] });
+    expect(kit.calls[0]?.args).toEqual({
+      p_subtotal: 10000,
+      p_student_profile_id: "s1",
+      p_order_id: null,
+    });
+  });
+
+  test("subtotal 이 없으면 400 이다", async () => {
     expect((await call("GET", "?orderId=o1")).status).toBe(400);
     expect(kit.calls).toEqual([]);
   });
