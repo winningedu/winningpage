@@ -583,3 +583,53 @@ describe("StudentEnrollmentRequest 학생 본인 결제", () => {
     ).toBeTruthy();
   });
 });
+
+// PRD-04#2.4: 한 카테고리에서는 상품 하나만 고르고, 다른 카테고리의 패키지는 함께 담는다.
+describe("StudentEnrollmentRequest 카테고리별 하나 선택", () => {
+  const pkg = (id: string, name: string) => ({
+    id,
+    name,
+    listPrice: 9900,
+    price: 9900,
+    badge: null,
+    recommended: false,
+    isOrderable: true,
+    tenantId: null,
+    saleEndsAt: null,
+  });
+  const category = (key: string, order: number, ids: string[]) => ({
+    key,
+    name: `카테고리 ${key}`,
+    desc: "",
+    order,
+    products: ids.map((id) => pkg(id, `패키지 ${id}`)),
+  });
+
+  it("같은 카테고리는 바꿔 담기고 다른 카테고리의 패키지는 한 주문에 하나씩 함께 담긴다", async () => {
+    mocks.services = [category("a", 1, ["a1", "a2"]), category("b", 2, ["b1"])];
+    mocks.addons = [];
+    mocks.post.mockRejectedValue(
+      new ApiError({ status: 409, code: "DUPLICATE_OPEN_REQUEST" }),
+    );
+    renderPage();
+    const radio = (id: string) =>
+      screen.getByRole("radio", { name: new RegExp(`패키지 ${id}`) });
+    await screen.findByRole("radio", { name: /패키지 a1/ });
+
+    fireEvent.click(radio("a1"));
+    fireEvent.click(radio("a2"));
+    fireEvent.click(radio("b1"));
+
+    expect(radio("a1").getAttribute("aria-checked")).toBe("false");
+    expect(radio("a2").getAttribute("aria-checked")).toBe("true");
+    expect(radio("b1").getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "결제 요청" }));
+    await waitFor(() => expect(mocks.post).toHaveBeenCalled());
+    expect(mocks.post).toHaveBeenCalledWith(
+      "request-enrollment",
+      expect.objectContaining({
+        json: { items: [{ id: "a2" }, { id: "b1" }] },
+      }),
+    );
+  });
+});
