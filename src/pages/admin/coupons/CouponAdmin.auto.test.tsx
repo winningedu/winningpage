@@ -410,3 +410,64 @@ test("자동발급 혜택 종류에도 서비스 제공이 있고 저장하지 �
   }
   expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
 });
+
+const SCOPE_OPTIONS = {
+  categories: [{ key: "growth", name: "성장설계" }],
+  products: [{ id: "g5", name: "5회권", categoryName: "성장설계" }],
+};
+
+function choices(title: string) {
+  return within(screen.getByRole("group", { name: title }));
+}
+
+test("CPN-03#6.1 적용 범위의 선택지는 셋이고 처음에는 모든 상품이다", async () => {
+  await openAuto();
+  const scope = choices("쿠폰 적용 범위");
+
+  expect(
+    scope.getAllByRole("radio").map((r) => r.closest("label")?.textContent),
+  ).toEqual(["모든 상품", "특정 카테고리", "특정 상품"]);
+  expect(scope.getByRole("radio", { name: "모든 상품" })).toBeChecked();
+});
+
+test("CPN-03#6.2 적용 제외 상품의 선택지는 둘이고 처음에는 지정 안 함이다", async () => {
+  await openAuto();
+  const excluded = choices("적용 제외 상품");
+
+  expect(
+    excluded.getAllByRole("radio").map((r) => r.closest("label")?.textContent),
+  ).toEqual(["지정 안 함", "상품 지정"]);
+  expect(excluded.getByRole("radio", { name: "지정 안 함" })).toBeChecked();
+});
+
+test("CPN-03#6.3 특정 카테고리는 상품 카테고리를 골라 저장하고, 비우면 저장하지 않는다", async () => {
+  on("GET", "admin/coupons/scope-options", SCOPE_OPTIONS);
+  on("POST", "admin/coupons", couponRow);
+  const close = vi.spyOn(window, "close").mockImplementation(() => {});
+  await openAuto();
+  setName("가입 선물 쿠폰");
+  fireEvent.change(screen.getByRole("spinbutton", { name: "할인 금액" }), {
+    target: { value: "2000" },
+  });
+  const expiry = choices("사용 기한");
+  fireEvent.click(expiry.getByRole("radio", { name: "제한 없음" }));
+  const uses = choices("사용 횟수");
+  fireEvent.click(uses.getByRole("radio", { name: "제한" }));
+  fireEvent.change(uses.getByRole("textbox", { name: "최대 사용 횟수" }), {
+    target: { value: "1" },
+  });
+
+  const scope = choices("쿠폰 적용 범위");
+  fireEvent.click(scope.getByRole("radio", { name: "특정 카테고리" }));
+  press("등록");
+  expect(scope.getByText("카테고리를 하나 이상 고르세요.")).toBeVisible();
+  expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+
+  fireEvent.click(await scope.findByRole("checkbox", { name: "성장설계" }));
+  press("등록");
+  await waitFor(() => expect(close).toHaveBeenCalled());
+  expect(callsTo("POST", "admin/coupons")[0]?.options.json).toMatchObject({
+    scope_type: "category",
+    scope_category_keys: ["growth"],
+  });
+});
