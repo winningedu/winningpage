@@ -191,4 +191,37 @@ select pg_temp.expect_text('닫히지 않은 날에 세어진 결제의 조정�
   pg_temp.day('2020-05-07'), '100000/30000/70000/0/70000');
 select pg_temp.expect_text('저장된 날에는 조정 차이가 따로 생기지 않는다', pg_temp.day('2020-06-01'), 'none');
 
+-- ---------------------------------------------------------------------
+-- 마감 완료인 달의 날은 닫힌 날이다 (REV-06#1.5)
+-- ---------------------------------------------------------------------
+-- 1월의 줄은 마감한 1월 2일뿐이라 1월은 마감 완료다. 마감하지 않은 1월 15일로 늦게 온 결제는 처리한 날에 센다.
+select pg_temp.mk_past('sd-jan-late', 300, '2020-01-15 03:00:00+00', '2020-02-10 03:00:00+00');
+select pg_temp.expect_text('마감 완료인 달의 날에는 줄이 새로 생기지 않는다', pg_temp.day('2020-01-15'), 'none');
+select pg_temp.expect_text('마감 완료인 달의 늦은 결제는 처리한 날에 센다', pg_temp.day('2020-02-10'), '300/0/300/0/300');
+
+-- ---------------------------------------------------------------------
+-- 끝난 주문에 늦게 온 결제와 그 자동 취소를 짝으로 센다 (REV-06#1.2, 1.8)
+-- ---------------------------------------------------------------------
+-- 반려한 주문에 늦게 승인된 결제를 토스가 취소했다.
+create function pg_temp.late_auto_cancel(p_id text, p_paid_at timestamptz) returns void
+language plpgsql as $$
+begin
+  perform pg_temp.mk_order(p_id, 40000, 0, null);
+  update public.orders set status = 'canceled', approval_status = 'rejected', reject_reason = '거절' where id = p_id;
+  perform public.fn_record_auto_cancel(p_id, p_paid_at, '카드', '{}'::jsonb, '{}'::jsonb);
+end $$;
+
+-- 7월은 마감하지 않은 결제가 있어 열린 달이다.
+select pg_temp.mk_past('sd-july-open', 100, '2020-07-20 03:00:00+00', '2020-07-20 03:00:00+00');
+select pg_temp.late_auto_cancel('sd-ended-open', '2020-07-05 03:00:00+00');
+select pg_temp.expect_text('끝난 주문의 늦은 결제는 결제일의 판매금액과 실납부금액에 든다',
+  pg_temp.day('2020-07-05'), '40000/0/40000/0/40000');
+select pg_temp.expect_text('그 자동 취소는 대장에 올라간 날의 환불금액에 든다',
+  pg_temp.day(pg_temp.today()), '2000/3000/-1000/40000/-41000');
+
+select pg_temp.late_auto_cancel('sd-ended-closed', '2020-01-02 03:00:00+00');
+select pg_temp.expect_text('결제일이 닫힌 날이면 그 날은 그대로다', pg_temp.day('2020-01-02'), '10000/0/10000/0/10000');
+select pg_temp.expect_text('결제일이 닫힌 날이면 결제와 취소를 처리한 날에 함께 센다',
+  pg_temp.day(pg_temp.today()), '42000/3000/39000/80000/-41000');
+
 rollback;
