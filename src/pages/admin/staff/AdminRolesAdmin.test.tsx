@@ -119,22 +119,38 @@ describe("AdminRolesAdmin 목록", () => {
   });
 });
 
+// 확인창에 사유를 쓰고 삭제를 누른다.
+async function confirmDelete() {
+  fireEvent.click(await screen.findByRole("button", { name: "삭제" }));
+  const dialog = await screen.findByRole("alertdialog");
+  fireEvent.change(within(dialog).getByLabelText("변경 사유"), {
+    target: { value: " 조직 개편 " },
+  });
+  fireEvent.click(within(dialog).getByRole("button", { name: "삭제" }));
+}
+
 describe("AdminRolesAdmin 삭제", () => {
+  test("변경 사유가 비면 확인창의 삭제를 누를 수 없다", async () => {
+    mockRoles([role({})]);
+    renderRoles();
+
+    fireEvent.click(await screen.findByRole("button", { name: "삭제" }));
+    const dialog = await screen.findByRole("alertdialog");
+
+    expect(within(dialog).getByRole("button", { name: "삭제" })).toBeDisabled();
+  });
+
   test("확인하면 DELETE 하고 목록을 다시 불러온다", async () => {
     mockRoles([role({})]);
     http.delete.mockResolvedValue(new Response(null, { status: 204 }));
     renderRoles();
 
-    fireEvent.click(await screen.findByRole("button", { name: "삭제" }));
-    fireEvent.click(
-      await within(await screen.findByRole("alertdialog")).findByRole(
-        "button",
-        { name: "삭제" },
-      ),
-    );
+    await confirmDelete();
 
     await waitFor(() =>
-      expect(http.delete).toHaveBeenCalledWith("admin/roles/r1"),
+      expect(http.delete).toHaveBeenCalledWith("admin/roles/r1", {
+        json: { reason: "조직 개편" },
+      }),
     );
     await waitFor(() => expect(http.get.mock.calls.length).toBeGreaterThan(1));
   });
@@ -170,13 +186,7 @@ describe("AdminRolesAdmin 삭제", () => {
     );
     renderRoles();
 
-    fireEvent.click(await screen.findByRole("button", { name: "삭제" }));
-    fireEvent.click(
-      await within(await screen.findByRole("alertdialog")).findByRole(
-        "button",
-        { name: "삭제" },
-      ),
-    );
+    await confirmDelete();
 
     await waitFor(() => {
       expect(title()).toHaveTextContent("삭제 실패");
