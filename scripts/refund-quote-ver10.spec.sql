@@ -892,6 +892,95 @@ begin
     (select refund_amount from public.fn_refund_quote('zt-u4', array[v_item], false, '2026-06-09 10:00+09')), 28000);
 end $$;
 
+-- ---------------------------------------------------------------------
+-- REV-01-2#6.9, #6.11, #6.12, #6.18, #6.19: 청약철회 제한, 1회권, 회차제, 7일 기산
+-- ---------------------------------------------------------------------
+create function pg_temp.pair(p_key text, out parent uuid, out student uuid)
+language plpgsql as $$
+begin
+  parent := pg_temp.mk_user(p_key || '-p@t.local', 'user', 'parent');
+  student := pg_temp.mk_user(p_key || '-s@t.local', 'user', 'student');
+end $$;
+
+do $$
+declare
+  u record;
+  q record;
+begin
+  -- 공급 7일 안이라도 이용을 시작했으면 전액이 아니다.
+  u := pg_temp.pair('r1');
+  perform pg_temp.mk_order('zt-r1', u.parent, u.student,
+    '[{"slug":"zt-goal-1m","list":25000,"price":25000}]', 0, '2026-06-01 10:00+09');
+  perform pg_temp.access_at('zt-r1', 'zt-goal-1m', '2026-06-01 11:00+09');
+  -- 상담을 쓴 콜멘토 회차권은 7일 안에도 0원이다.
+  u := pg_temp.pair('r2');
+  perform pg_temp.mk_order('zt-r2', u.parent, u.student,
+    '[{"slug":"zt-mentor-1","list":50000,"price":50000}]', 0, '2026-06-01 10:00+09');
+  perform pg_temp.consume('zt-r2', 'zt-mentor-1', 1);
+  -- 1회권: 이용 개시 뒤에는 철회할 수 없다.
+  u := pg_temp.pair('r3');
+  perform pg_temp.mk_order('zt-r3', u.parent, u.student,
+    '[{"slug":"zt-suhaeng-1","list":3500,"price":3500}]', 0, '2026-08-04 10:00+09');
+  -- 기간과 회차가 함께 붙은 3개월 6회: 2회 사용.
+  u := pg_temp.pair('r4');
+  perform pg_temp.mk_order('zt-r4', u.parent, u.student,
+    '[{"slug":"zt-suhaeng-6","list":15000,"price":13500}]', 1500, '2026-06-01 10:00+09');
+  perform pg_temp.consume('zt-r4', 'zt-suhaeng-6', 2);
+  -- 회차 단가에 나머지가 생기는 6회 상품: 1회 사용.
+  u := pg_temp.pair('r5');
+  perform pg_temp.mk_order('zt-r5', u.parent, u.student,
+    '[{"slug":"zt-suhaeng-6","list":10000,"price":10000}]', 0, '2026-06-01 10:00+09');
+  perform pg_temp.consume('zt-r5', 'zt-suhaeng-6', 1);
+
+  perform pg_temp.as_user((select id from public.profiles where email = 'admin@t.local'));
+
+  select * into q from public.fn_refund_quote('zt-r1', null, false, '2026-06-03 10:00+09');
+  perform pg_temp.expect_bool('6.9 7일 안', q.within_withdrawal, true);
+  perform pg_temp.expect_int('6.9 이용 시작 뒤에는 기간 비율만', q.refund_amount, 16667);
+  select * into q from public.fn_refund_quote('zt-r2', null, false, '2026-06-03 10:00+09');
+  perform pg_temp.expect_int('6.9 상담을 시작한 콜멘토', q.refund_amount, 0);
+  perform pg_temp.expect_text('6.9 상담을 시작한 콜멘토 policy', q.policy_code, 'single_use_closed');
+
+  -- 결제한 날에 30일을 더한 날까지 쓰고 그다음 날 0시에 끝난다(PRD-04#5.6).
+  perform pg_temp.expect_text('6.11 1회권 유효기간 끝',
+    (select (g.expires_at at time zone 'Asia/Seoul')::text
+       from public.program_access_grants g where g.order_id = 'zt-r3'), '2026-09-04 00:00:00');
+  select * into q from public.fn_refund_quote('zt-r3', null, false, '2026-08-20 10:00+09');
+  perform pg_temp.expect_int('6.11 1회권 개시 전 전액', q.refund_amount, 3500);
+  perform pg_temp.consume('zt-r3', 'zt-suhaeng-1', 1);
+  select * into q from public.fn_refund_quote('zt-r3', null, false, '2026-08-20 10:00+09');
+  perform pg_temp.expect_int('6.11 1회권 개시 뒤 0원', q.refund_amount, 0);
+  perform pg_temp.expect_text('6.11 1회권 개시 뒤 policy', q.policy_code, 'single_use_closed');
+
+  -- 이용기간의 절반이 지난 뒤라 기간 비율이면 0 이지만 회차제라 13,500 x 4/6.
+  select * into q from public.fn_refund_quote('zt-r4', null, false, '2026-08-10 10:00+09');
+  perform pg_temp.expect_int('6.12 기간과 회차는 회차제', q.refund_amount, 9000);
+  perform pg_temp.expect_text('6.12 policy', q.policy_code, 'sessions_prorated');
+
+  -- 총 납부금액 10,000 / 6회 x 남은 5회 = 8,333.33, 올림 8,334.
+  select * into q from public.fn_refund_quote('zt-r5', null, false, '2026-06-20 10:00+09');
+  perform pg_temp.expect_int('6.19 회차 단가 x 남은 회차(올림)', q.refund_amount, 8334);
+end $$;
+
+-- 같은 서비스의 남은 기간 뒤에 시작하는 이용권은 7일을 결제일이 아니라 이용 가능일부터 센다.
+do $$
+declare
+  u record;
+  q record;
+begin
+  u := pg_temp.pair('r6');
+  perform pg_temp.mk_order('zt-r6a', u.parent, u.student,
+    '[{"slug":"zt-goal-1m","list":25000,"price":25000}]', 0, '2026-06-01 10:00+09');
+  perform pg_temp.mk_order('zt-r6b', u.parent, u.student,
+    '[{"slug":"zt-goal-1m","list":25000,"price":25000}]', 0, '2026-06-02 10:00+09');
+  perform pg_temp.as_user((select id from public.profiles where email = 'admin@t.local'));
+
+  select * into q from public.fn_refund_quote('zt-r6b', null, false, '2026-07-05 10:00+09');
+  perform pg_temp.expect_bool('6.18 결제 33일 뒤라도 공급 3일째면 7일 안', q.within_withdrawal, true);
+  select * into q from public.fn_refund_quote('zt-r6b', null, false, '2026-07-10 10:00+09');
+  perform pg_temp.expect_bool('6.18 공급 7일이 지나면 밖', q.within_withdrawal, false);
+end $$;
+
 do $$ begin raise notice '=== refund-quote-ver10.spec: 전체 통과 ==='; end $$;
 
 rollback;
