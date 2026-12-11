@@ -298,33 +298,45 @@ export const refundRequests = adminFactory
     const { data: request, error } = await db
       .from("refund_requests")
       .select(
-        "id, order_id, order_name, amount, reason, status, approval_status, reject_reason, created_at, user_id, student_profile_id, account_parent_named, quoted_amount, adjust_reason, card_sent_amount, order_item_ids, created_by_system, card_cancel_refused_at, refund_account_rejected_at, refund_account_rejections, toss_cancel, refund_bank, refund_account, refund_holder, admin_memo, within_withdrawal",
+        "id, order_id, order_name, amount, reason, status, approval_status, reject_reason, created_at, user_id, requested_by, student_profile_id, account_parent_named, quoted_amount, adjust_reason, card_sent_amount, order_item_ids, created_by_system, card_cancel_refused_at, refund_account_rejected_at, refund_account_rejections, toss_cancel, refund_bank, refund_account, refund_holder, admin_memo, within_withdrawal",
       )
       .eq("id", id)
       .maybeSingle();
     if (error) throw new Error("refund_requests read failed");
     if (!request) throw notFound("환불 신청");
 
-    const [order, names, maxRefund] = await Promise.all([
-      db
-        .from("orders")
-        .select("list_amount, discount_amount, amount, paid_at, payment_key")
-        .eq("id", request.order_id)
-        .maybeSingle(),
+    // 결제한 사람은 주문의 user_id 라 신청자와 다를 수 있어 주문을 먼저 읽고 이름을 읽는다(REV-02-1#1).
+    const orderRead = await db
+      .from("orders")
+      .select(
+        "user_id, list_amount, discount_amount, amount, paid_at, payment_key",
+      )
+      .eq("id", request.order_id)
+      .maybeSingle();
+    const [names, maxRefund] = await Promise.all([
       db
         .from("profiles")
         .select("id, name, phone, time_zone")
-        .in("id", [request.user_id, request.student_profile_id]),
+        .in(
+          "id",
+          [
+            request.user_id,
+            request.student_profile_id,
+            orderRead.data?.user_id,
+          ].filter((profileId): profileId is string => Boolean(profileId)),
+        ),
       db.rpc("fn_refund_max_amount", { p_order_id: request.order_id }),
     ]);
+    const order = orderRead;
     if (order.error) throw new Error("orders read failed");
     if (names.error) throw new Error("profiles read failed");
     if (maxRefund.error) throw new Error("fn_refund_max_amount failed");
-    const nameOf = (profileId: string) =>
+    const nameOf = (profileId: string | null | undefined) =>
       names.data?.find((profile) => profile.id === profileId)?.name ?? null;
 
     const {
       user_id,
+      requested_by,
       student_profile_id,
       created_by_system,
       card_cancel_refused_at,
@@ -364,7 +376,11 @@ export const refundRequests = adminFactory
             holder: refund_holder,
           }
         : null;
-    const { payment_key = null, ...orderAmounts } = order.data ?? {};
+    const {
+      payment_key = null,
+      user_id: orderPayerId,
+      ...orderAmounts
+    } = order.data ?? {};
     return c.json({
       ...rest,
       // "환불 금액" 줄은 약관 기준 금액이고 창에서 조정한 금액은 따로 싣는다(REV-01-2#5, #6).
@@ -374,7 +390,10 @@ export const refundRequests = adminFactory
         : null,
       sent_amount: card_sent_amount,
       payer_account: payerAccount,
-      payer_name: nameOf(user_id),
+      requester_name: nameOf(requested_by),
+      requester_role:
+        requested_by === student_profile_id ? "student" : "parent",
+      payer_name: nameOf(orderPayerId),
       student_name: nameOf(student_profile_id),
       // 결제한 학생에게 전화로 계좌를 확인하는 학부모 명의 신청에만 휴대폰을 내려준다.
       payer_phone: request.account_parent_named

@@ -22,6 +22,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: { get: http.get, post: http.post, patch: http.patch },
 }));
 
+import { formatDateTime } from "#core/time/format.js";
 import { Toaster, toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
 import { callConfirmNotice } from "@/pages/admin/revenue/cashRefundNotice";
@@ -220,6 +221,29 @@ describe("환불 신청 목록 줄", () => {
     ]) {
       expect(await within(dialog).findByText(text)).toBeInTheDocument();
     }
+  });
+});
+
+describe("환불 신청 상세 항목(REV-02-1#1.2)", () => {
+  test("신청일시, 신청자(이름과 학생 또는 학부모), 결제한 사람이 따로 보인다", async () => {
+    detail = {
+      ...DETAIL,
+      requester_name: "QA학부모",
+      requester_role: "parent",
+      payer_name: "QA결제자",
+    };
+    renderActions("request", { id: 7, status: "approved" });
+
+    fireEvent.click(screen.getByRole("button", { name: "상세" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "환불 신청 상세",
+    });
+
+    const cellOf = async (label: string) =>
+      (await within(dialog).findByText(label)).nextElementSibling?.textContent;
+    expect(await cellOf("신청일시")).toBe(formatDateTime(DETAIL.created_at));
+    expect(await cellOf("신청자")).toBe("QA학부모 (학부모)");
+    expect(await cellOf("결제한 사람")).toBe("QA결제자");
   });
 });
 

@@ -428,6 +428,7 @@ describe("읽기", () => {
         admin_memo: null,
       }),
       orders: ok({
+        user_id: "u-payer",
         list_amount: 10000,
         discount_amount: 2000,
         amount: 8000,
@@ -457,6 +458,41 @@ describe("읽기", () => {
       order: { list_amount: 10000, discount_amount: 2000, amount: 8000 },
     });
   });
+
+  // REV-02-1#1.2: 신청자(이름과 학생 또는 학부모)와 결제한 사람(이름)을 따로 싣는다.
+  test.each([
+    ["u-parent", "parent", "QA학부모"],
+    ["u-student", "student", "QA학생"],
+  ])(
+    "GET /:id 는 신청자 %s 를 %s 로, 주문을 결제한 사람을 따로 싣는다(REV-02-1#1.2)",
+    async (requestedBy, role) => {
+      tables = {
+        refund_requests: ok({
+          ...DETAIL,
+          user_id: requestedBy,
+          requested_by: requestedBy,
+          student_profile_id: "u-student",
+          parent_profile_id: "u-parent",
+        }),
+        orders: ok({ ...DETAIL_ORDER, user_id: "u-payer" }),
+        profiles: ok([
+          { id: "u-parent", name: "QA학부모" },
+          { id: "u-student", name: "QA학생" },
+          { id: "u-payer", name: "QA결제자" },
+        ]),
+      };
+      setup("view");
+
+      const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+      expect(r.status).toBe(200);
+      expect(refundDetailSchema.parse(r.body)).toMatchObject({
+        requester_name: requestedBy === "u-parent" ? "QA학부모" : "QA학생",
+        requester_role: role,
+        payer_name: "QA결제자",
+      });
+    },
+  );
 
   // 2026-12-03T15:30:00Z 는 서울에서 12월 4일(금) 00:30 이다.
   test.each([
