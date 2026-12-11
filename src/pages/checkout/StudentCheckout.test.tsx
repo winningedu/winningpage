@@ -118,6 +118,24 @@ const PROFILE = {
   ads_agreed: null,
 };
 
+const part = (
+  program_key: string,
+  duration_months: number | null,
+  session_quota: number | null,
+  list_price: number,
+) => ({
+  product_id: "p1",
+  program_key,
+  duration_months,
+  session_quota,
+  list_price,
+});
+// 구성 개별 정가 합계 15,000원, 정상가 12,000원, 판매가격 10,000원.
+const PACKAGE_PARTS = [
+  part("target", 1, null, 9000),
+  part("inquiry", null, 2, 6000),
+];
+
 const PREVIEW = {
   items: [{ name: "목표관리", expiresAt: "2027-01-07T15:00:00Z" }],
 };
@@ -125,9 +143,11 @@ const PREVIEW = {
 function serve(
   order: Record<string, unknown> = ORDER,
   profile: Record<string, unknown> = PROFILE,
+  bundle: unknown[] = [],
 ) {
   mocks.get.mockImplementation(async (path: string) => {
     if (path === "mypage/profile") return profile;
+    if (path === "mypage/bundle-items") return { items: bundle };
     if (path === "checkout/entitlement-preview") return PREVIEW;
     return { order, items: [ITEM], coupon_discount_amount: 0 };
   });
@@ -212,6 +232,71 @@ describe("StudentCheckout", () => {
     expect(await screen.findByText("총 결제 금액")).toBeInTheDocument();
     expect(screen.queryByText(/장기이용 할인/)).not.toBeInTheDocument();
     expect(screen.queryByText("정가 합계")).not.toBeInTheDocument();
+  });
+
+  // PRD-04#5.3, 5.4
+  it("결제 전에 패키지 구성의 이름, 수량, 개별 정가와 그 합계를 보인다", async () => {
+    serve(ORDER, PROFILE, PACKAGE_PARTS);
+    renderCheckout();
+
+    const target = await screen.findByText("목표관리서비스 1개월");
+    expect(target.closest("li")).toHaveTextContent("개별 정가 9,000원");
+    expect(
+      screen.getByText("심화탐구서비스 2회").closest("li"),
+    ).toHaveTextContent("개별 정가 6,000원");
+    expect(screen.getByText("개별 정가 합계").parentElement).toHaveTextContent(
+      "15,000원",
+    );
+    expect(mocks.get).toHaveBeenCalledWith(
+      "mypage/bundle-items",
+      expect.objectContaining({
+        searchParams: { product_ids: "p1", order_id: "o1" },
+      }),
+    );
+  });
+
+  it("개별 정가 합계가 정상가보다 크면 그 차이를 묶음할인 줄로 보인다", async () => {
+    serve(ORDER, PROFILE, PACKAGE_PARTS);
+    renderCheckout();
+
+    expect(
+      (await screen.findByText("묶음할인")).parentElement,
+    ).toHaveTextContent("-3,000원");
+  });
+
+  it("정상가가 개별 정가 합계보다 낮지 않으면 묶음할인 줄이 없다", async () => {
+    serve(ORDER, PROFILE, [part("target", 1, null, 12000)]);
+    renderCheckout();
+
+    expect(await screen.findByText("개별 정가 합계")).toBeInTheDocument();
+    expect(screen.queryByText("묶음할인")).not.toBeInTheDocument();
+  });
+
+  it("패키지의 정상가와 판매가격 차이는 패키지 할인 줄로 보인다", async () => {
+    serve(ORDER, PROFILE, PACKAGE_PARTS);
+    renderCheckout();
+
+    expect(
+      (await screen.findByText("패키지 할인")).parentElement,
+    ).toHaveTextContent("-2,000원");
+    expect(screen.queryByText("장기이용 할인")).not.toBeInTheDocument();
+  });
+
+  it("패키지 구성을 못 읽으면 알리고 결제는 막지 않는다", async () => {
+    serve();
+    const rest = mocks.get.getMockImplementation();
+    mocks.get.mockImplementation(async (path: string, ...args: unknown[]) => {
+      if (path === "mypage/bundle-items") throw new Error("down");
+      return rest?.(path, ...args);
+    });
+    renderCheckout();
+
+    expect(
+      await screen.findByText("패키지 구성을 불러오지 못했어요."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /결제하기/ }),
+    ).toBeInTheDocument();
   });
 
   it("결제하기는 주문 금액 그대로 토스 결제창을 연다", async () => {

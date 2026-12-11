@@ -10,8 +10,10 @@ import { useNavigate, useSearchParams } from "react-router";
 import { CHECKOUT_CODE } from "#shared/checkout/codes.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
 import ConfirmModal from "@/components/checkout/ConfirmModal";
+import PackageBreakdown from "@/components/pricing/PackageBreakdown";
 import PriceSummary from "@/components/pricing/PriceSummary";
 import { ListPrice, SalePrice } from "@/components/pricing/PriceText";
+import { usePackageAmounts } from "@/components/pricing/packageAmounts";
 import { cartTotals } from "@/components/pricing/price";
 import ServiceCatalog from "@/components/pricing/ServiceCatalog";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -413,6 +415,31 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
         })),
       ),
     [selectedItems],
+  );
+
+  // 상품을 바꾼 선택은 지금 구성, 주문 그대로면 주문에 저장한 구성을 보인다(이용 기간과 같은 기준)
+  const showsSelection = !isResume && hasChanged;
+  const {
+    packages,
+    packageDiscount,
+    isError: packagesFailed,
+  } = usePackageAmounts(
+    showsSelection
+      ? selectedItems.map((item) => ({
+          productId: item.id,
+          name: item.name,
+          listPrice: item.listPrice,
+          price: item.price,
+          quantity: 1,
+        }))
+      : orderItems.map((item) => ({
+          productId: item.product_id,
+          name: item.name,
+          listPrice: item.list_price,
+          price: item.price,
+          quantity: item.quantity,
+        })),
+    showsSelection ? undefined : orderId,
   );
 
   // 쿠폰 목록 — subtotal 은 요청 시점 amount(쿠폰 미적용, Baseline fn_respond_enrollment
@@ -1067,9 +1094,11 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
 
             <div>
               <h3 className={`mb-4 ${SECTION_HEADING}`}>결제 금액</h3>
+              <PackageBreakdown packages={packages} isError={packagesFailed} />
               <PriceSummary
                 listTotal={displayListAmount}
                 productDiscount={displayDiscountAmount}
+                packageDiscount={packageDiscount}
                 couponDiscount={displayCouponDiscount}
                 total={displayAmount}
               />

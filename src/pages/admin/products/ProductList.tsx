@@ -14,6 +14,7 @@ import { useLoadErrorToast, useProductList } from "@/pages/admin/products/api";
 import CategoryDialog from "@/pages/admin/products/CategoryDialog";
 import {
   discountText,
+  listName,
   moneyText,
   registeredDateText,
   salePriceText,
@@ -153,7 +154,15 @@ export default function ProductList() {
                       >
                         단일 상품
                       </Button>
-                      <Button type="button" variant="outline" disabled>
+                      <Button
+                        variant="outline"
+                        render={
+                          <Link
+                            to={`${PRODUCTS_PATH}/new-package`}
+                            target="_blank"
+                          />
+                        }
+                      >
                         패키지 상품
                       </Button>
                     </>
@@ -205,7 +214,7 @@ export default function ProductList() {
                         {product.service_name}
                       </TableCell>
                       <TableCell className="px-3 py-3 whitespace-normal">
-                        {product.name}
+                        {listName(product, query.data?.items ?? [])}
                       </TableCell>
                       <TableCell className="px-3 py-3 whitespace-nowrap tabular-nums">
                         {moneyText(product.list_price)}
@@ -223,7 +232,7 @@ export default function ProductList() {
                         {registeredDateText(product.created_at)}
                       </TableCell>
                       <TableCell className="sticky right-0 bg-background px-3 py-3 text-center group-hover:bg-muted">
-                        {canEdit && !product.is_bundle && (
+                        {canEdit && (
                           <Button
                             variant="link"
                             size="sm"

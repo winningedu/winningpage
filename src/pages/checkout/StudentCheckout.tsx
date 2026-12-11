@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import PackageBreakdown from "@/components/pricing/PackageBreakdown";
 import PriceSummary from "@/components/pricing/PriceSummary";
+import { usePackageAmounts } from "@/components/pricing/packageAmounts";
 import { site } from "@/config/site";
 import { formatKRW } from "@/data/pricingCatalog";
 import { useTermsDocs } from "@/hooks/useTermsDocs";
@@ -48,6 +50,20 @@ export default function StudentCheckout({ orderId }: { orderId: string }) {
   const [paymentAgreed, setPaymentAgreed] = usePaymentAgreementHistory();
   const agreeTerms = useAgreePaymentTerms();
   const profile = useMyProfile();
+  const {
+    packages,
+    packageDiscount,
+    isError: packagesFailed,
+  } = usePackageAmounts(
+    (query.data?.items ?? []).map((item) => ({
+      productId: item.product_id,
+      name: item.name,
+      listPrice: item.list_price,
+      price: item.price,
+      quantity: item.quantity,
+    })),
+    orderId,
+  );
   const {
     docs: paymentDocs,
     loading: paymentDocsLoading,
@@ -250,9 +266,11 @@ export default function StudentCheckout({ orderId }: { orderId: string }) {
 
         <section>
           <h2 className={`mb-4 ${SECTION_HEADING}`}>결제 금액</h2>
+          <PackageBreakdown packages={packages} isError={packagesFailed} />
           <PriceSummary
             listTotal={order.list_amount}
             productDiscount={order.discount_amount}
+            packageDiscount={packageDiscount}
             total={order.amount}
           />
           <EntitlementLastDays orderId={orderId} />

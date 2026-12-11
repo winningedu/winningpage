@@ -33,7 +33,10 @@ export function productRow(over: Partial<AdminProduct> = {}): AdminProduct {
     session_quota: null,
     validity_days: null,
     base_monthly_price: null,
+    program_key: "growth",
+    tenant_id: null,
     is_bundle: false,
+    components: [],
     ...over,
   };
 }
@@ -52,6 +55,7 @@ const items: AdminProduct[] = [
     service_key: "inquiry",
     service_name: "심화탐구",
     name: "심화탐구 묶음",
+    program_key: "inquiry",
     list_price: 10000,
     price: 9000,
     is_bundle: true,
@@ -61,6 +65,7 @@ const items: AdminProduct[] = [
     service_key: "inquiry",
     service_name: "심화탐구",
     name: "심화탐구 단품",
+    program_key: "inquiry",
     list_price: 5000,
     price: 5000,
     is_recommended: false,

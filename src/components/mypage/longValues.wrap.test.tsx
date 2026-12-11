@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/components/mypage/bundleComposition", () => ({
+vi.mock("@/lib/bundleComposition", () => ({
   useBundleCompositionMap: () => new Map<string, string[]>(),
 }));
 
