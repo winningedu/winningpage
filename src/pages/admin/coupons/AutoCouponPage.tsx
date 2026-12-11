@@ -1,0 +1,36 @@
+import { AUTO_TITLE, SETTING_GROUP_TITLES } from "@/pages/admin/coupons/copy";
+import {
+  designatedErrors,
+  designatedForm,
+  designatedPayload,
+} from "@/pages/admin/coupons/form";
+import BasicSection from "@/pages/admin/coupons/form/BasicSection";
+import BenefitSection from "@/pages/admin/coupons/form/BenefitSection";
+import CouponSettingScreen from "@/pages/admin/coupons/form/CouponSettingScreen";
+import SettingGroup from "@/pages/admin/coupons/form/SettingGroup";
+
+// 자동발급 쿠폰 등록(new/auto). 목록에서 새 창으로 연다(CPN-03#1).
+export default function AutoCouponPage() {
+  return (
+    <CouponSettingScreen
+      title={AUTO_TITLE}
+      initial={designatedForm}
+      errorsOf={designatedErrors}
+      payloadOf={designatedPayload}
+    >
+      {(props) => (
+        <>
+          <SettingGroup title={SETTING_GROUP_TITLES.basic}>
+            <BasicSection {...props} target={null} />
+          </SettingGroup>
+          <SettingGroup title={SETTING_GROUP_TITLES.benefit}>
+            <BenefitSection {...props} />
+          </SettingGroup>
+          <SettingGroup title={SETTING_GROUP_TITLES.operation}>
+            {null}
+          </SettingGroup>
+        </>
+      )}
+    </CouponSettingScreen>
+  );
+}
