@@ -283,6 +283,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
   // fn_parent_create_enrollment 의 서버 재검증.
   const { ids: matchedTenantIds, loaded: orgCodesLoaded } = useMatchedTenantIds(
     order?.student_profile_id,
+    { narrow: true },
   );
   const visibleServices = useMemo(
     () => filterOrgProducts(filteredServices, matchedTenantIds),

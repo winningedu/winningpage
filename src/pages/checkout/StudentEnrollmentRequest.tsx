@@ -143,10 +143,12 @@ export default function StudentEnrollmentRequest() {
     refetch,
   } = useProducts();
 
-  // org 한정 상품 노출 필터(2026-09-01) — 학생 본인 기준(fn_matched_tenant_ids 를
-  // 인자 없이 호출 → 본인 + 연결된 학부모의 소속). 표시 전용, 정본은
+  // org 한정 상품 노출 필터(2026-09-01) — 학생 본인 기준(narrow 로 호출 → 본인 소속만,
+  // PRD-02#5.4). 표시 전용, 정본은
   // fn_request_enrollment 의 서버 재검증(api/_routes/payment/request-enrollment.ts WC064 매핑).
-  const { ids: matchedTenantIds } = useMatchedTenantIds();
+  const { ids: matchedTenantIds } = useMatchedTenantIds(undefined, {
+    narrow: true,
+  });
   const orgFilteredServices = useMemo(
     () => filterOrgProducts(filteredServices, matchedTenantIds),
     [filteredServices, matchedTenantIds],

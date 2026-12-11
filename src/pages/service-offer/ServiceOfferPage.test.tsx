@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   services: [] as ServiceGroup[],
   matchedIds: [] as string[],
+  matchedHook: vi.fn(),
   loading: false,
   error: null as Error | null,
 }));
@@ -25,7 +26,10 @@ vi.mock("@/lib/products", async (importOriginal) => ({
     loading: mocks.loading,
     error: mocks.error,
   }),
-  useMatchedTenantIds: () => ({ ids: mocks.matchedIds, loaded: true }),
+  useMatchedTenantIds: (...args: unknown[]) => {
+    mocks.matchedHook(...args);
+    return { ids: mocks.matchedIds, loaded: true };
+  },
 }));
 
 import ServiceOfferPage from "@/pages/service-offer/ServiceOfferPage";
@@ -109,6 +113,11 @@ describe("ServiceOfferPage", () => {
 
     fireEvent.keyDown(card, { key: "a" });
     expect(card).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("PRD-04#6.4 소속 목록은 보는 학생 기준으로 좁혀 읽는다", () => {
+    renderPage();
+    expect(mocks.matchedHook).toHaveBeenCalledWith(undefined, { narrow: true });
   });
 
   it("소속기관 한정 상품이 있으면 카드에 상품명과 서버 가격을 보인다", () => {
