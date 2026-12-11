@@ -158,7 +158,8 @@ export function buildDailyTrend(
     pointOf(ymdIn(row.paid_at, timeZone)).paid += num(row.paid_amount);
   }
   for (const refund of completedRefunds(refunds)) {
-    pointOf(ymdIn(refund.processed_at, timeZone)).refund += refund.refund_amount;
+    pointOf(ymdIn(refund.processed_at, timeZone)).refund +=
+      refund.refund_amount;
   }
 
   return [...byDay.values()].sort((a, b) => a.ymd.localeCompare(b.ymd));

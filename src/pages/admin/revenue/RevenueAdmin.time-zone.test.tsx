@@ -151,19 +151,28 @@ test("REV-01#6.8: 전체 요약은 환불 대장도 같은 시간대의 올해 �
 
 test.each([
   ["Asia/Seoul", "2026-10-31T15:00:00.000Z", "2026-11-30T15:00:00.000Z"],
-  ["America/Los_Angeles", "2026-11-01T07:00:00.000Z", "2026-12-01T08:00:00.000Z"],
-])("REV-05#6.8: 매출취소 줄은 보는 사람의 시간대(%s) 기간으로 읽는다", async (tz, from, toExclusive) => {
-  zone.current = tz;
-  renderAt("/admin/revenue");
-  await screen.findByText("조건에 맞는 매출 내역이 없습니다.");
-  get.mockClear();
-  choosePeriod("2026-11-01", "2026-11-30");
-  fireEvent.click(screen.getByRole("button", { name: "확인" }));
-  await waitFor(() =>
-    expect(callRanges("admin/revenue/sales-adjustments").length).toBeGreaterThan(0),
-  );
-  expect(callRanges("admin/revenue/sales-adjustments").at(-1)).toEqual({
-    from,
-    toExclusive,
-  });
-});
+  [
+    "America/Los_Angeles",
+    "2026-11-01T07:00:00.000Z",
+    "2026-12-01T08:00:00.000Z",
+  ],
+])(
+  "REV-05#6.8: 매출취소 줄은 보는 사람의 시간대(%s) 기간으로 읽는다",
+  async (tz, from, toExclusive) => {
+    zone.current = tz;
+    renderAt("/admin/revenue");
+    await screen.findByText("조건에 맞는 매출 내역이 없습니다.");
+    get.mockClear();
+    choosePeriod("2026-11-01", "2026-11-30");
+    fireEvent.click(screen.getByRole("button", { name: "확인" }));
+    await waitFor(() =>
+      expect(
+        callRanges("admin/revenue/sales-adjustments").length,
+      ).toBeGreaterThan(0),
+    );
+    expect(callRanges("admin/revenue/sales-adjustments").at(-1)).toEqual({
+      from,
+      toExclusive,
+    });
+  },
+);
