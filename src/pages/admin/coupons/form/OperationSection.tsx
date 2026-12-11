@@ -1,4 +1,5 @@
 import Field from "@/pages/admin/coupons/form/Field";
+import QuantityField from "@/pages/admin/coupons/form/QuantityField";
 import type { CouponSectionProps } from "@/pages/admin/coupons/types";
 
 // 운영 설정: 사용 기간과 총 발행 수량(CPN-02#9, CPN-01#9).
@@ -23,16 +24,7 @@ export default function OperationSection({
         error={errors.valid_until}
         onChange={(e) => patch({ valid_until: e.target.value })}
       />
-      <Field
-        label="총 발행 수량"
-        // number 칸은 틀린 글자를 빈 값으로 넘겨 한도 없음으로 저장된다.
-        type="text"
-        inputMode="numeric"
-        placeholder="무제한"
-        value={form.max_redemptions}
-        error={errors.max_redemptions}
-        onChange={(e) => patch({ max_redemptions: e.target.value })}
-      />
+      <QuantityField errors={errors} form={form} patch={patch} />
     </>
   );
 }

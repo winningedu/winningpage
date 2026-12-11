@@ -114,3 +114,21 @@ test("발행 대상(필수)은 늘 하나가 골라져 있고 처음에는 신�
     expect(target.getByRole("radio", { name })).toBeDisabled();
   }
 });
+
+function group(title: string) {
+  const section = screen
+    .getByRole("heading", { name: title })
+    .closest("section");
+  if (!section) throw new Error(`${title} 묶음이 없다`);
+  return within(section);
+}
+
+test("운영 설정에 총 발행 수량 칸이 있고, 정해진 사용 시작일과 종료일 칸은 없다", async () => {
+  await openAuto();
+
+  expect(
+    group("운영 설정").getByRole("textbox", { name: "총 발행 수량" }),
+  ).toHaveAttribute("placeholder", "무제한");
+  expect(screen.queryByLabelText("사용 시작일")).toBeNull();
+  expect(screen.queryByLabelText("사용 종료일")).toBeNull();
+});
