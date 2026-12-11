@@ -13,21 +13,27 @@ import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { type ProductCategory, useCreateProduct } from "./api";
 import { PRODUCTS_PATH } from "./paths";
 
+type ProductStatus = (typeof STATUS_OPTIONS)[number]["value"];
+type CheckedField = "category" | "name" | "startsOn" | "endsOn" | "listPrice";
+type FieldErrors = Partial<Record<CheckedField, string>>;
+interface FormValues {
+  categoryKey: string;
+  name: string;
+  startsOn: string;
+  endsOn: string;
+  listPrice: string;
+}
+
 const STATUS_OPTIONS = [
   { value: "selling", label: "판매 중" },
   { value: "payment_closed", label: "제공 예정" },
   { value: "hidden", label: "숨김" },
 ] as const;
 
-type ProductStatus = (typeof STATUS_OPTIONS)[number]["value"];
-
 const RECOMMEND_OPTIONS = [
   { label: "ON", value: true },
   { label: "OFF", value: false },
 ] as const;
-
-type CheckedField = "category" | "name" | "startsOn" | "endsOn" | "listPrice";
-type FieldErrors = Partial<Record<CheckedField, string>>;
 
 const FIELD_ID: Record<CheckedField, string> = {
   category: "product-category",
@@ -36,14 +42,6 @@ const FIELD_ID: Record<CheckedField, string> = {
   endsOn: "product-display-ends-on",
   listPrice: "product-list-price",
 };
-
-interface FormValues {
-  categoryKey: string;
-  name: string;
-  startsOn: string;
-  endsOn: string;
-  listPrice: string;
-}
 
 // 입력 칸에 붙이는 id 와 오류 연결 속성.
 function fieldProps(field: CheckedField, errors: FieldErrors) {
