@@ -3,3 +3,6 @@ allowBuilds:
   protobufjs: false
   "@google/genai": false
   fsevents: false
+permissions:
+  ai:
+    skills: false
