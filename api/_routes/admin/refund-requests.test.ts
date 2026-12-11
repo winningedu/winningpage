@@ -6,6 +6,7 @@ import {
   callRoute,
   createAdminFake,
   createRecorder,
+  firstQuery,
   problemCode,
   type Respond,
   type Result,
@@ -47,6 +48,9 @@ import {
   refundDetailSchema,
   refundRowSchema,
 } from "#shared/refund/contract.js";
+
+// 감사 행을 실제로 적재하게 한다(vitest.setup.ts 는 기본으로 끈다).
+vi.unmock("#api/_lib/accessLog/adminWrite.js");
 
 const route = (path: string) => ({
   app,
@@ -395,6 +399,7 @@ const DETAIL = {
   user_id: "u-payer",
   student_profile_id: "u-student",
   account_parent_named: false,
+  admin_memo: null,
 };
 
 const DETAIL_ORDER = {
@@ -420,6 +425,7 @@ describe("읽기", () => {
         user_id: "u-payer",
         student_profile_id: "u-student",
         account_parent_named: true,
+        admin_memo: null,
       }),
       orders: ok({
         list_amount: 10000,
@@ -447,6 +453,7 @@ describe("읽기", () => {
       payer_name: "QA학부모",
       student_name: "QA학생",
       account_parent_named: true,
+      admin_memo: null,
       order: { list_amount: 10000, discount_amount: 2000, amount: 8000 },
     });
   });
@@ -658,6 +665,36 @@ describe("읽기", () => {
     },
   );
 
+  test("GET /:id 는 관리자 메모를 읽어 돌려준다(REV-02-1#2)", async () => {
+    tables = {
+      refund_requests: ok({
+        id: 7,
+        order_id: "o1",
+        order_name: "[이용권] 학습진단",
+        amount: 8000,
+        reason: "단순 변심",
+        status: "reviewing",
+        approval_status: "approved",
+        reject_reason: null,
+        created_at: "2026-12-01T00:00:00Z",
+        user_id: "u-payer",
+        student_profile_id: "u-student",
+        account_parent_named: false,
+        admin_memo: "통화 후 처리",
+      }),
+      orders: ok(null),
+      profiles: ok([]),
+    };
+    const admin = setup("view");
+
+    const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+    expect(refundDetailSchema.parse(r.body).admin_memo).toBe("통화 후 처리");
+    expect(
+      argsOf(firstQuery(admin, "refund_requests"), "select")?.[0],
+    ).toContain("admin_memo");
+  });
+
   // 학부모 명의 계좌로 받는 환불은 송금 전에 결제한 학생에게 전화로 확인한다. 휴대폰은 그 경우에만 내려준다.
   test.each([
     [true, "010-1234-5678", "010-1234-5678"],
@@ -680,6 +717,7 @@ describe("읽기", () => {
           user_id: "u-payer",
           student_profile_id: "u-student",
           account_parent_named: parentNamed,
+          admin_memo: null,
         }),
         orders: ok({
           list_amount: 10000,
@@ -733,6 +771,7 @@ describe("읽기", () => {
         created_by_system: true,
         card_cancel_refused_at: null,
         account_parent_named: true,
+        admin_memo: null,
       },
       { virtualAccount: { bank: "신한" } },
       false,
@@ -756,6 +795,7 @@ describe("읽기", () => {
           account_parent_named: false,
           card_cancel_refused_at: null,
           refund_account_rejections: 0,
+          admin_memo: null,
           ...flags,
         }),
         orders: ok({
@@ -822,6 +862,7 @@ describe("읽기", () => {
         created_by_system: false,
         card_cancel_refused_at: null,
         refund_account_rejections: 0,
+        admin_memo: null,
       }),
       orders: ok({
         list_amount: 8000,
@@ -863,6 +904,7 @@ describe("읽기", () => {
           student_profile_id: "u-student",
           account_parent_named: false,
           refund_account_rejected_at: rejectedAt,
+          admin_memo: null,
         }),
         orders: ok({
           list_amount: 10000,
@@ -1137,5 +1179,118 @@ describe("현금 환불 대기 목록 내려받기 줄(REV-01-2#8, REV-01#18)", 
       action: "unmask",
       resource_key: "refundRequests",
     });
+  });
+});
+
+describe("PATCH /:id/memo (REV-02-1#2)", () => {
+  const patch = (memo: unknown) =>
+    callRoute(route("/:id/memo"), {
+      method: "PATCH",
+      query: { id: "7" },
+      body: { memo },
+    });
+
+  // update 가 붙은 쿼리는 조건부 갱신, 아니면 그 신청이 있는지 보는 읽기다.
+  const requests =
+    (updated: unknown, existing: unknown = { id: 7 }): Respond =>
+    (query) => ({
+      data: argsOf(query, "update") ? updated : existing,
+      error: null,
+    });
+
+  test("메모를 덮어쓰고, 닫히지 않은 신청만 고르는 조건부 갱신이다", async () => {
+    tables = {
+      refund_requests: requests({ id: 7, admin_memo: "통화 후 처리" }),
+    };
+    const admin = setup("edit");
+
+    const r = await patch("통화 후 처리");
+
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ id: 7, admin_memo: "통화 후 처리" });
+    const update = firstQuery(admin, "refund_requests");
+    expect(argsOf(update, "update")?.[0]).toEqual({
+      admin_memo: "통화 후 처리",
+    });
+    expect(argsOf(update, "eq")).toEqual(["id", 7]);
+    expect(argsOf(update, "not")).toEqual([
+      "status",
+      "in",
+      "(completed,rejected)",
+    ]);
+    expect(argsOf(update, "neq")).toEqual(["approval_status", "rejected"]);
+  });
+
+  test("REV-02-1#2.6: 저장은 접근 기록에 수정으로 남고 메모 글은 싣지 않는다", async () => {
+    tables = {
+      refund_requests: requests({ id: 7, admin_memo: "통화 후 처리" }),
+    };
+    const admin = setup("edit");
+
+    await patch("통화 후 처리");
+
+    await vi.waitFor(() => {
+      const log = firstQuery(admin, "admin_access_logs");
+      expect(argsOf(log, "insert")?.[0]).toMatchObject({
+        action: "update",
+        meta: { method: "PATCH", status: 200, targetId: "7" },
+      });
+    });
+    expect(
+      JSON.stringify(argsOf(firstQuery(admin, "admin_access_logs"), "insert")),
+    ).not.toContain("통화 후 처리");
+  });
+
+  test("빈 메모는 null 로 비운다", async () => {
+    tables = { refund_requests: requests({ id: 7, admin_memo: null }) };
+    const admin = setup("edit");
+
+    const r = await patch("  ");
+
+    expect(r.status).toBe(200);
+    expect(argsOf(firstQuery(admin, "refund_requests"), "update")?.[0]).toEqual(
+      { admin_memo: null },
+    );
+  });
+
+  test("환불완료, 반려, 취소로 닫힌 신청은 409 REFUND_CLOSED 다", async () => {
+    tables = { refund_requests: requests(null) };
+    setup("edit");
+
+    const r = await patch("뒤늦은 메모");
+
+    expect(r.status).toBe(409);
+    expect(problemCode(r.body)).toBe("REFUND_CLOSED");
+  });
+
+  test("없는 신청은 404 다", async () => {
+    tables = { refund_requests: requests(null, null) };
+    setup("edit");
+
+    const r = await patch("메모");
+
+    expect(r.status).toBe(404);
+  });
+
+  test("조회 권한만 있으면 403 이고 쓰지 않는다", async () => {
+    const admin = setup("view");
+
+    const r = await patch("메모");
+
+    expect(r.status).toBe(403);
+    expect(admin.queries.map((query) => query.table)).not.toContain(
+      "refund_requests",
+    );
+  });
+
+  test("2000자를 넘으면 400 이고 쓰지 않는다", async () => {
+    const admin = setup("edit");
+
+    const r = await patch("가".repeat(2001));
+
+    expect(r.status).toBe(400);
+    expect(admin.queries.map((query) => query.table)).not.toContain(
+      "refund_requests",
+    );
   });
 });

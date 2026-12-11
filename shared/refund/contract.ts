@@ -25,6 +25,10 @@ export type RefundAmountInput = Pick<RefundCashBody, "amount" | "adjustReason">;
 
 export type RefundDetail = z.output<typeof refundDetailSchema>;
 
+export type RefundMemoBody = z.input<typeof refundMemoBody>;
+
+export type RefundMemo = z.output<typeof refundMemoSchema>;
+
 export type RefundRow = z.output<typeof refundRowSchema>;
 
 export type RefundCashPendingList = z.output<
@@ -53,6 +57,8 @@ export const REFUND_BADGE_STATUSES = ["requested", "reviewing"] as const;
 
 export const REJECT_REASON_MAX = 200;
 export const TRANSFER_PROOF_MAX = 500;
+/** refund_requests.admin_memo 의 CHECK(supabase/migrations 의 refund_request_memo)와 같은 상한. */
+export const REFUND_MEMO_MAX = 2000;
 
 export const refundIdParams = z.object({
   id: z.coerce.number().int().positive(),
@@ -114,6 +120,8 @@ export const refundDetailSchema = z.object({
   approval_status: z.string(),
   reject_reason: text,
   created_at: z.string(),
+  /** 운영팀만 보는 관리자 메모(REV-02-1#2). 관리자 서버 API 로만 읽고 저장한다. */
+  admin_memo: text,
   payer_name: text,
   student_name: text,
   /** 학생 명의 계좌가 없어 학부모 명의 계좌로 받는 신청이다. 카드 환불(토스)을 막고 현금 환급으로만 처리한다. */
@@ -184,6 +192,16 @@ export const refundCashExportSchema = z.object({
       .omit({ refund_account_masked: true })
       .extend({ refund_account: z.string().nullable() }),
   ),
+});
+
+/** 관리자 메모 저장(REV-02-1#2). 덮어쓰고 이력은 두지 않는다. 빈 글은 서버가 비운다. */
+export const refundMemoBody = z.object({
+  memo: z.string().max(REFUND_MEMO_MAX),
+});
+
+export const refundMemoSchema = z.object({
+  id: z.number(),
+  admin_memo: z.string().nullable(),
 });
 
 export const refundBadgeSchema = z.object({

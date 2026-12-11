@@ -93,7 +93,8 @@ describe("섹션 레지스트리", () => {
     ]) {
       expect(writable).not.toContain(column);
     }
-    expect(writable).toContain("admin_memo");
+    // 일반 수정은 없다. 관리자 메모도 전용 API 만 쓴다(REV-02-1#2.2).
+    expect(writable).toEqual([]);
   });
 
   test("refundRequests 목록은 학생 결제 표시(student_paid)를 더한 뷰에서 읽고 그 칸은 쓰기에서 뗀다", () => {
@@ -101,7 +102,13 @@ describe("섹션 레지스트리", () => {
     expect(SECTIONS.refundRequests.listTable).toBe(
       "admin_refund_request_entries",
     );
-    expect(SECTIONS.refundRequests.listOnlyColumns).toEqual(["student_paid"]);
+    expect(SECTIONS.refundRequests.listOnlyColumns).toEqual([
+      "student_paid",
+      "student_name",
+      "tenant_name",
+      "paid_amount",
+      "processed_by_name",
+    ]);
   });
 
   test("지식 DB 두 섹션은 embedding, search_text 를 쓸 수 없다", () => {

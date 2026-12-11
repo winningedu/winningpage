@@ -11,11 +11,15 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+const http = vi.hoisted(() => ({
+  get: vi.fn(),
+  post: vi.fn(),
+  patch: vi.fn(),
+}));
 
 vi.mock("@/lib/http/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/http/client")>()),
-  api: { get: http.get, post: http.post },
+  api: { get: http.get, post: http.post, patch: http.patch },
 }));
 
 import { Toaster, toast } from "@/components/ui/toast";
@@ -77,6 +81,7 @@ afterEach(() => {
   toast.close();
   http.get.mockReset();
   http.post.mockReset();
+  http.patch.mockReset();
 });
 
 function renderActions(
@@ -939,4 +944,61 @@ describe("토스 취소로만 돌려주는 시스템 환불 신청", () => {
       ),
     ).toBeInTheDocument();
   });
+});
+
+describe("신청 상세의 관리자 메모", () => {
+  async function openDetail(canProcess = true) {
+    renderActions("request", { id: 7, status: "approved" }, canProcess);
+    fireEvent.click(screen.getByRole("button", { name: "상세" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "환불 신청 상세",
+    });
+    return within(dialog);
+  }
+
+  test("REV-02-1#2.3: 메모를 고쳐 저장하면 메모만 서버 API 로 보낸다", async () => {
+    detail = { ...DETAIL, admin_memo: "통화 예정" };
+    http.patch.mockImplementation(() => ({
+      json: async () => ({ id: 7, admin_memo: "통화 완료" }),
+    }));
+    const dialog = await openDetail();
+    const memo = await dialog.findByRole("textbox", { name: "관리자 메모" });
+    expect(memo).toHaveValue("통화 예정");
+    expect(memo).toHaveAttribute("maxlength", "2000");
+
+    fireEvent.change(memo, { target: { value: "통화 완료" } });
+    fireEvent.click(dialog.getByRole("button", { name: "저장" }));
+
+    expect(await toastTitle()).toHaveTextContent("관리자 메모를 저장했습니다.");
+    expect(http.patch).toHaveBeenCalledWith("admin/refund-requests/7/memo", {
+      json: { memo: "통화 완료" },
+    });
+  });
+
+  test("REV-02-1#2.5: 수정 권한이 없으면 메모를 읽기만 한다", async () => {
+    detail = { ...DETAIL, admin_memo: "통화 예정" };
+    const dialog = await openDetail(false);
+
+    expect(
+      await dialog.findByRole("textbox", { name: "관리자 메모" }),
+    ).toHaveAttribute("readonly");
+    expect(dialog.queryByRole("button", { name: "저장" })).toBeNull();
+  });
+
+  test.each([
+    ["환불완료", { status: "completed" }],
+    ["반려", { status: "rejected" }],
+    ["취소(학부모 반려)", { approval_status: "rejected" }],
+  ])(
+    "REV-02-1#2.6: %s 로 닫힌 신청의 메모는 고치지 않는다",
+    async (_name, patch) => {
+      detail = { ...DETAIL, admin_memo: "통화 예정", ...patch };
+      const dialog = await openDetail();
+
+      expect(
+        await dialog.findByRole("textbox", { name: "관리자 메모" }),
+      ).toHaveAttribute("readonly");
+      expect(dialog.queryByRole("button", { name: "저장" })).toBeNull();
+    },
+  );
 });

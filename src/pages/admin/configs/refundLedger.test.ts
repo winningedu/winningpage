@@ -131,14 +131,46 @@ test("QA 273 — 환불 신청 내역에 신청일과 처리일이 함께 있다
   expect(keys).toContain("completed_at");
 });
 
+test("REV-02#2.1, REV-02#1.19: 환불 신청 목록은 파일23 칸에 환불 처리 대장의 항목을 더해 보인다", () => {
+  // 번호 칸과 관리 칸은 범용 표가 그린다. 환불 처리일은 QA 행 272다.
+  expect(requests.columns.map((column) => [column.key, column.label])).toEqual([
+    ["order_id", "주문번호"],
+    ["student_name", "수강자명"],
+    ["order_name", "프로그램"],
+    ["tenant_name", "소속코드"],
+    ["paid_amount", "납부금액"],
+    ["amount", "환불신청금액"],
+    ["refund_method", "환불방법"],
+    ["processed_by_name", "처리자"],
+    ["reason", "신청사유"],
+    ["created_at", "신청일시"],
+    ["completed_at", "환불 처리일"],
+    ["status", "상태"],
+  ]);
+});
+
+test("REV-02#2.3: 목록 칸에 환불 신청자가 없다", () => {
+  expect(requests.columns.map((column) => column.label)).not.toContain(
+    "환불 신청자",
+  );
+});
+
+test("REV-02#4.1: 검색창 하나로 주문번호, 수강자명, 프로그램을 찾는다", () => {
+  expect(requests.searchKeys).toEqual([
+    "order_id",
+    "student_name",
+    "order_name",
+  ]);
+});
+
 test("REV-04#2: 대장 칸이 번호부터 상태까지 차례로 있다", () => {
-  // 관리 칸은 줄 버튼(RefundRowActions)이 그린다. 소속코드 칸은 무엇을 보일지 정하는 중이라 지금처럼 소속명을 보인다.
+  // 관리 칸은 줄 버튼(RefundRowActions)이 그린다. 소속코드 칸의 값 형식(REV-Q76)은 정하는 중이라 지금처럼 소속명을 보인다.
   expect(ledger.columns.map((column) => column.label)).toEqual([
     "번호",
     "처리일",
     "수강자명",
     "프로그램",
-    "소속",
+    "소속코드",
     "납부금액",
     "환불금액",
     "환불방법",
@@ -193,8 +225,12 @@ test("REV-02#3: 환불 신청 목록은 여섯 상태 라벨을 쓰고 승인 �
   ]);
 });
 
-test("REV-02#5: 상태는 처리 버튼으로만 바꾸고 수정 폼에서 고르지 않는다", () => {
-  expect(requests.fields?.map((field) => field.key)).not.toContain("status");
+test("REV-02-1#2, REV-02#5: 환불 신청에는 구 수정 양식, 줄 수정, 등록, 삭제가 없다", () => {
+  // 메모는 상세 모달에서, 상태는 처리 버튼으로만 바꾼다. readOnly 가 범용 표의 삭제 버튼을 끄고 고객 신청 기록을 지우지 않는다.
+  expect(requests.fields).toBeUndefined();
+  expect(requests.readOnly).toBe(true);
+  expect(requests.noCreate).toBe(true);
+  expect(requests.hideRowEdit).toBe(true);
 });
 
 test("대장은 읽기 전용이고 상세 필드도 편집 불가다", () => {
