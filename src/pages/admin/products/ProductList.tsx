@@ -190,7 +190,7 @@ export default function ProductList() {
                         {salePriceText(product.list_price, product.price)}
                       </TableCell>
                       <TableCell className="px-3 py-3 whitespace-nowrap">
-                        {statusText(product.is_active)}
+                        {statusText(product.is_active, product.is_orderable)}
                       </TableCell>
                       <TableCell className="px-3 py-3 whitespace-nowrap tabular-nums">
                         {registeredDateText(product.created_at)}
