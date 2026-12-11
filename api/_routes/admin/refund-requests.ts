@@ -10,12 +10,14 @@ import {
   REFUND_BADGE_STATUSES,
   type RefundBadge,
   type RefundCashAccount,
+  type RefundCashExport,
   type RefundCashPendingList,
   type RefundDetail,
   type RefundRow,
   refundCashAccountParams,
   refundCashBody,
   refundCashCompleteBody,
+  refundCashExportSchema,
   refundCashPendingListSchema,
   refundIdParams,
   refundRowSchema,
@@ -168,6 +170,31 @@ const cashAccountsOf = async (
   return accounts;
 };
 
+// 대장 뷰의 현금처리중 줄(처리일이 이른 것부터)에 원천의 명의와 받는 계좌를 붙인다. 목록과 내려받기가 같이 쓴다.
+const readCashPending = async (db: SupabaseClient<Database>) => {
+  const { data, error } = await db
+    .from("admin_refund_ledger")
+    .select(
+      "id, source, student_name, program_name, refund_amount, processed_at",
+    )
+    .eq("status", "cash_pending")
+    .order("processed_at", { ascending: true });
+  if (error) throw new Error("cash pending read failed");
+  // source 는 gen:types 를 다시 돌리기 전까지 생성 타입의 대장 뷰에 없어 zod 로 검증해 모양을 정한다.
+  const rows = (data ?? []) as { id: number; source: string }[];
+  const accounts = await cashAccountsOf(db, rows);
+  return rows.map((row) => {
+    const account = accounts.get(cashKey(row));
+    return {
+      ...row,
+      account_parent_named: account?.account_parent_named ?? false,
+      refund_bank: account?.refund_bank ?? null,
+      refund_account: account?.refund_account ?? null,
+      refund_holder: account?.refund_holder ?? null,
+    };
+  });
+};
+
 const viewGuard = admin({
   permission: { key: "refundRequests" },
   unhandledMessage: "환불 신청을 불러오지 못했어요.",
@@ -201,33 +228,26 @@ export const refundRequests = adminFactory
   .all("/badge", methodNotAllowed("GET"))
   // GET /cash-pending: 현금 환불 완료 처리 대기 목록(REV-01-2#8). 대장 뷰의 현금처리중 건, 처리일이 이른 것부터.
   .get("/cash-pending", viewGuard, async (c) => {
-    const { data, error } = await c.var.supabaseAdmin
-      .from("admin_refund_ledger")
-      .select(
-        "id, source, student_name, program_name, refund_amount, processed_at",
-      )
-      .eq("status", "cash_pending")
-      .order("processed_at", { ascending: true });
-    if (error) throw new Error("cash pending read failed");
-    // source 는 gen:types 를 다시 돌리기 전까지 생성 타입의 대장 뷰에 없어 zod 로 검증해 모양을 정한다.
-    const rows = (data ?? []) as { id: number; source: string }[];
-    const accounts = await cashAccountsOf(c.var.supabaseAdmin, rows);
+    const rows = await readCashPending(c.var.supabaseAdmin);
     return c.json(
       refundCashPendingListSchema.parse({
-        items: rows.map((row) => {
-          const account = accounts.get(cashKey(row));
-          return {
-            ...row,
-            account_parent_named: account?.account_parent_named ?? false,
-            refund_bank: account?.refund_bank ?? null,
-            refund_account_masked: maskCashAccount(account?.refund_account),
-            refund_holder: account?.refund_holder ?? null,
-          };
-        }),
+        items: rows.map(({ refund_account, ...row }) => ({
+          ...row,
+          refund_account_masked: maskCashAccount(refund_account),
+        })),
       }) satisfies RefundCashPendingList,
     );
   })
   .all("/cash-pending", methodNotAllowed("GET"))
+  // 내려받는 파일에는 전체 번호가 실려 마스킹 해제로 남긴다(REV-01-2#8, REV-01#18).
+  .get("/cash-pending/export", accountGuard, async (c) => {
+    return c.json(
+      refundCashExportSchema.parse({
+        items: await readCashPending(c.var.supabaseAdmin),
+      }) satisfies RefundCashExport,
+    );
+  })
+  .all("/cash-pending/export", methodNotAllowed("GET"))
   .get(
     "/cash-pending/:source/:id/account",
     accountGuard,

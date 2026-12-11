@@ -132,7 +132,6 @@ export const refundDetailSchema = z.object({
     .nullable(),
 });
 
-/** 현금 환불 완료 처리 대기 목록(REV-01-2#8). 처리일이 이른 것부터. */
 // 완료 대기 줄 하나의 가리지 않은 계좌번호(REV-01-2#8). 두 원천의 id 는 겹칠 수 있어 출처를 같이 받는다.
 export const refundCashAccountParams = z.object({
   source: z.enum(["request", "manual"]),
@@ -145,6 +144,7 @@ export const refundCashAccountSchema = z.object({
 
 export type RefundCashAccount = z.output<typeof refundCashAccountSchema>;
 
+/** 현금 환불 완료 처리 대기 목록(REV-01-2#8). 처리일이 이른 것부터. */
 export const refundCashPendingListSchema = z.object({
   items: z.array(
     z.object({
@@ -164,6 +164,17 @@ export const refundCashPendingListSchema = z.object({
     }),
   ),
 });
+
+// 내려받기(REV-01#18)는 목록과 같은 줄에 가리지 않은 계좌번호를 싣는다.
+export const refundCashExportSchema = z.object({
+  items: z.array(
+    refundCashPendingListSchema.shape.items.element
+      .omit({ refund_account_masked: true })
+      .extend({ refund_account: z.string().nullable() }),
+  ),
+});
+
+export type RefundCashExport = z.output<typeof refundCashExportSchema>;
 
 export const refundBadgeSchema = z.object({
   open: z.number(),

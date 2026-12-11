@@ -41,6 +41,7 @@ vi.mock("../../_lib/supabaseUser.js", () => ({
 
 import {
   refundBadgeSchema,
+  refundCashExportSchema,
   refundCashPendingListSchema,
   refundDetailSchema,
   refundRowSchema,
@@ -984,5 +985,48 @@ describe("현금 환불 대기 줄의 가리지 않은 계좌번호(REV-01-2#8, 
       },
     });
     expect(JSON.stringify(row)).not.toContain("6789");
+  });
+});
+
+describe("현금 환불 대기 목록 내려받기 줄(REV-01-2#8, REV-01#18)", () => {
+  test("전체 계좌번호를 주고 마스킹 해제로 남긴다", async () => {
+    tables = {
+      admin_refund_ledger: ok([
+        {
+          id: 3,
+          source: "manual",
+          student_name: "QA학생",
+          program_name: "[이용권] 성장설계",
+          refund_amount: 5000,
+          processed_at: "2026-12-03T00:00:00Z",
+        },
+      ]),
+      manual_refunds: ok([
+        {
+          id: 3,
+          account_parent_named: false,
+          refund_bank: "04",
+          refund_account: "0001234",
+          refund_holder: "홍길동",
+        },
+      ]),
+      admin_access_logs: ok(null),
+    };
+    const admin = setup("view");
+
+    const r = await callRoute(route("/cash-pending/export"));
+
+    expect(r.status).toBe(200);
+    expect(refundCashExportSchema.parse(r.body).items).toMatchObject([
+      { id: 3, source: "manual", refund_account: "0001234" },
+    ]);
+    const logged = () =>
+      admin.queries.find((q) => q.table === "admin_access_logs");
+    await vi.waitFor(() => expect(logged()).toBeDefined());
+    const row = logged()?.calls.find((c) => c.method === "insert")?.args[0];
+    expect(row).toMatchObject({
+      action: "unmask",
+      resource_key: "refundRequests",
+    });
   });
 });
