@@ -1,10 +1,5 @@
 import { z } from "zod";
-
-export interface VersionChecker {
-  start: () => () => void;
-  subscribe: (listener: () => void) => () => void;
-  getPendingId: () => string | null;
-}
+import type { VersionChecker } from "@/lib/version/types";
 
 const VERSION_URL = "/version.json";
 const CHECK_INTERVAL_MS = 120_000;
@@ -15,18 +10,24 @@ const versionSchema = z.object({ id: z.string().min(1) });
 export function createVersionChecker(runningId: string): VersionChecker {
   const listeners = new Set<() => void>();
   let pendingId: string | null = null;
+  let firstCheckDone = false;
 
   async function check() {
-    let servedId: string;
+    // 확인에 실패하면 서버 id 를 모른 채로 두고 직전 상태를 유지한다.
+    let servedId: string | null = null;
     try {
       const response = await fetch(VERSION_URL, { cache: "no-store" });
-      if (!response.ok) return;
-      servedId = versionSchema.parse(await response.json()).id;
+      if (response.ok) {
+        servedId = versionSchema.parse(await response.json()).id;
+      }
     } catch {
-      return;
+      // 실패는 갱신 없음으로 본다.
     }
-    const next = servedId === runningId ? null : servedId;
-    if (next === pendingId) return;
+    const next =
+      servedId === null ? pendingId : servedId === runningId ? null : servedId;
+    const wasFirst = !firstCheckDone;
+    firstCheckDone = true;
+    if (next === pendingId && !wasFirst) return;
     pendingId = next;
     for (const listener of listeners) listener();
   }
@@ -67,5 +68,6 @@ export function createVersionChecker(runningId: string): VersionChecker {
       return () => listeners.delete(listener);
     },
     getPendingId: () => pendingId,
+    getFirstCheckDone: () => firstCheckDone,
   };
 }

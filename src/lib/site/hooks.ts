@@ -60,13 +60,14 @@ export function useProgramCategories({ enabled = true }: Gate = {}) {
 }
 
 /** today 는 브라우저 시간대의 오늘(YYYY-MM-DD)이다. 노출 기간 판정을 서버가 이 날짜로 한다. */
-export function usePopups(today: string) {
+export function usePopups(today: string, { enabled = true }: Gate = {}) {
   return useQuery({
     queryKey: ["site", "popups", today],
     queryFn: ({ signal }) =>
       api
         .get("site/popups", { searchParams: { today }, signal })
         .json(popupsResponse),
+    enabled,
     ...ONCE,
   });
 }
