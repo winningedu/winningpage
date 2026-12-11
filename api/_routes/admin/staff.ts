@@ -10,8 +10,12 @@
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { toItems } from "#api/_lib/staff/permissions.js";
 import { readResources } from "#api/_lib/staff/resources.js";
-import type { StaffList } from "#shared/staff/contract.js";
+import { mapBounded } from "#core/concurrency/mapBounded.js";
+import type { PermissionItem, StaffList } from "#shared/staff/contract.js";
+
+const PERMISSION_READ_LIMIT = 8;
 
 const guard = admin({
   permission: { key: "adminMembers" },
@@ -34,8 +38,23 @@ export const staff = adminFactory
     if (directory.error || roles.error || resources.error) {
       throw new Error("staff list read failed");
     }
+    // 실효 권한의 판정은 DB 함수 한 곳에만 있다(상세 화면과 같다). 관리자 수는 직원 수라 사람마다 부른다.
+    const items = await mapBounded(
+      directory.data ?? [],
+      PERMISSION_READ_LIMIT,
+      async (row) => {
+        const effective = await supabase.rpc("fn_admin_effective_permissions", {
+          p_profile_id: row.profile_id,
+        });
+        if (effective.error) throw new Error("staff permissions read failed");
+        return {
+          ...row,
+          permissions: toItems(effective.data) as PermissionItem[],
+        };
+      },
+    );
     return c.json({
-      items: directory.data ?? [],
+      items,
       roles: roles.data ?? [],
       resources: resources.data ?? [],
     } satisfies StaffList);

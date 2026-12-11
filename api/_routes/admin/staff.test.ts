@@ -54,6 +54,16 @@ function superAdmin(isSuper: boolean) {
   });
 }
 
+// 사람마다 다른 실효 권한. 가드(최고 관리자 확인)는 이 함수를 쓰지 않는다.
+function memberPermissions(
+  byProfile: Record<string, { resource_key: string; level: string }[]>,
+) {
+  kit.state.rpc.fn_admin_effective_permissions = (args) => ({
+    data: byProfile[String(args.p_profile_id)] ?? [],
+    error: null,
+  });
+}
+
 let resourceFilters: Record<string, unknown>;
 
 beforeEach(() => {
@@ -87,17 +97,55 @@ describe("GET /api/admin/staff", () => {
   });
 
   test("목록, 권한 묶음, 메뉴를 한 객체로 돌려주고 ok 필드는 없다", async () => {
+    memberPermissions({});
+
     const r = await get();
 
     expect(r.status).toBe(200);
     expect(r.body).toEqual({
-      items: DIRECTORY,
+      items: DIRECTORY.map((row) => ({ ...row, permissions: [] })),
       roles: ROLES,
       resources: RESOURCES,
     });
     expect(r.body).not.toHaveProperty("ok");
     expect(staffListSchema.safeParse(r.body).success).toBe(true);
     expect(r.headers["cache-control"]).toBe("no-store");
+  });
+
+  // REV-01#19: 특정 권한을 가진 사람을 가려 보려면 목록이 사람마다의 실효 권한을 싣는다.
+  test("목록의 사람마다 실효 권한을 싣는다", async () => {
+    memberPermissions({
+      "p-1": [{ resource_key: "refundRequests", level: "edit" }],
+      "p-2": [{ resource_key: "revenue", level: "download" }],
+    });
+
+    const r = await get();
+
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({
+      items: [
+        {
+          profile_id: "p-1",
+          permissions: [{ resourceKey: "refundRequests", level: "edit" }],
+        },
+        {
+          profile_id: "p-2",
+          permissions: [{ resourceKey: "revenue", level: "download" }],
+        },
+      ],
+    });
+  });
+
+  test("실효 권한을 읽지 못하면 500 이다", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    kit.state.rpc.fn_admin_effective_permissions = () => ({
+      data: null,
+      error: { message: "boom" },
+    });
+
+    const r = await get();
+
+    expect(r.status).toBe(500);
   });
 
   test("GET 이외의 메서드는 405 이고 Allow 가 GET, HEAD 다", async () => {
