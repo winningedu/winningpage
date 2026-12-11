@@ -552,6 +552,18 @@ test("혜택 설정에 단위와 자리 표시 값이 있는 최소 주문 금�
   }
 });
 
+test("운영 설정은 날짜로 고르는 사용 시작일과 종료일, 비우면 무제한인 총 발행 수량이 있다", async () => {
+  await openDesignated();
+  const operation = group("운영 설정");
+
+  for (const label of ["사용 시작일", "사용 종료일"]) {
+    expect(operation.getByLabelText(label)).toHaveAttribute("type", "date");
+  }
+  expect(
+    operation.getByRole("spinbutton", { name: "총 발행 수량" }),
+  ).toHaveAttribute("placeholder", "무제한");
+});
+
 test("코드 발행 쿠폰을 고르면 지금의 등록 폼이 열린다", async () => {
   const { router } = renderCoupons("/admin/coupons");
   const list = await openTypeList();
