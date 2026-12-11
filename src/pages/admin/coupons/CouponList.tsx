@@ -23,6 +23,7 @@ import {
 import {
   ALL_TAB_LABEL,
   benefitText,
+  COPY_ACTION_LABEL,
   COUPON_STATUS_LABEL,
   END_ACTION_LABEL,
   END_CONFIRM_DESCRIPTION,
@@ -39,7 +40,7 @@ import {
   SEARCH_INPUT_TEXT,
   TITLE,
 } from "@/pages/admin/coupons/copy";
-import { COUPONS_PATH } from "@/pages/admin/coupons/paths";
+import { COPY_SOURCE_PARAM, COUPONS_PATH } from "@/pages/admin/coupons/paths";
 import { couponStatus } from "@/pages/admin/coupons/status";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { toastError, toastSuccess } from "@/pages/admin/shared/adminToast";
@@ -329,6 +330,21 @@ export default function CouponList() {
                               className="text-muted-foreground"
                             >
                               <CircleStop size={17} />
+                            </Button>
+                          )}
+
+                          {canEdit && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                navigate(
+                                  `${COUPONS_PATH}/new?${COPY_SOURCE_PARAM}=${row.id}`,
+                                )
+                              }
+                            >
+                              {COPY_ACTION_LABEL}
                             </Button>
                           )}
 

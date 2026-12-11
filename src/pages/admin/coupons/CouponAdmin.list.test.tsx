@@ -378,3 +378,66 @@ test("상태 탭 아래 한 줄에 검색칸, 검색 버튼, 쿠폰 등록 버�
   expect(toolbar).toContainElement(parts[3] as HTMLElement);
   expect(toolbar).not.toContainElement(parts[0] as HTMLElement);
 });
+
+// CPN-01#15. 복사하는 값과 시작 상태, 여는 화면은 정해지지 않았다(CPN-Q15).
+// 원본 값을 채운 등록 화면을 열고, 저장하기 전에는 아무것도 만들지 않는다.
+test("모든 상태의 쿠폰에 복제가 있다", async () => {
+  on("GET", "admin/coupons", listBody({ items: ONE_PER_STATUS }));
+  renderCoupons();
+  await screen.findByText("진행 쿠폰");
+
+  for (const row of screen.getAllByRole("row").slice(1)) {
+    expect(
+      within(row).getByRole("button", { name: "복제" }),
+    ).toBeInTheDocument();
+  }
+});
+
+test("보기 권한에는 복제가 없다", async () => {
+  renderCoupons("/admin/coupons", false);
+  await screen.findByText("선물 쿠폰");
+  expect(screen.queryByRole("button", { name: "복제" })).toBeNull();
+});
+
+test("복제를 누르면 그 쿠폰의 값을 채운 새 쿠폰을 만든다", async () => {
+  const source = {
+    ...couponRow,
+    title: "원본 쿠폰",
+    code: "WIN-AAAA-BBBB",
+    discount_amount: 3000,
+    valid_until: "2000-01-01",
+    is_active: false,
+    ended_at: "2000-01-02T00:00:00Z",
+  };
+  on("GET", "admin/coupons", listBody({ items: [source] }));
+  on("GET", "admin/coupons/c1", source);
+  on("POST", "admin/coupons", couponRow);
+  const { router } = renderCoupons();
+
+  fireEvent.click(await screen.findByRole("button", { name: "복제" }));
+  expect(await screen.findByRole("textbox", { name: "쿠폰 이름" })).toHaveValue(
+    "원본 쿠폰",
+  );
+  expect(router.state.location.pathname).toBe("/admin/coupons/new");
+  expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+
+  // 쿠폰 키와 코드는 쿠폰마다 하나라 비워 둔다.
+  const slug = screen.getByRole("textbox", { name: "쿠폰 키" });
+  expect(slug).toHaveValue("");
+  fireEvent.change(slug, { target: { value: "gift-copy" } });
+  fireEvent.click(screen.getByRole("button", { name: "저장" }));
+
+  await waitFor(() => expect(callsTo("POST", "admin/coupons")).toHaveLength(1));
+  expect(callsTo("POST", "admin/coupons")[0]?.options.json).toMatchObject({
+    slug: "gift-copy",
+    code: null,
+    title: "원본 쿠폰",
+    discount_amount: 3000,
+    valid_until: "2000-01-01",
+    grant_type: "granted",
+    max_uses_per_user: 1,
+    max_redemptions: null,
+    is_active: true,
+  });
+  expect(callsTo("PATCH", "admin/coupons/c1")).toHaveLength(0);
+});
