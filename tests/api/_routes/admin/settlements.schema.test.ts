@@ -159,6 +159,26 @@ describe("admin_refund_ledger 처리일", () => {
   });
 });
 
+describe("admin_refund_ledger 정정 줄", () => {
+  test("정정 줄은 올라간 날의 환불금액에 음수로 센다(REV-04#8.5, REV-06#1.4)", () => {
+    const lower = MIGRATIONS_SQL.toLowerCase();
+    const start = lower.lastIndexOf(
+      'create or replace view "public"."admin_refund_ledger"',
+    );
+    const view = lower.slice(start, lower.indexOf(";\n", start));
+    // 정정 줄은 음수 금액이고 정정한 시각에 올라간다. 원래 줄은 올라간 시각 그대로 남는다.
+    expect(view).toMatch(/-\s*"c"\."amount" as "refund_amount"/);
+    expect(view).toContain('"c"."created_at" as "processed_at"');
+    expect(view).toContain('"c"."original_processed_at" as "processed_at"');
+    // 일일 정산은 대장 뷰의 환불금액을 올라간 날로 모으므로 음수 줄이 그대로 합에 든다.
+    const settle = lastFunction("fn_settlement_days").toLowerCase();
+    expect(settle).toMatch(
+      /from public\.admin_refund_ledger l[\s\S]*?where l\.processed_at is not null/,
+    );
+    expect(settle).not.toMatch(/l\.refund_amount\s*>\s*0/);
+  });
+});
+
 describe("권한", () => {
   test("트리거 함수는 PUBLIC, anon, authenticated 에서 회수한다", () => {
     const acl = grantRevokeLines("fn_orders_stamp_paid_recorded_at");
