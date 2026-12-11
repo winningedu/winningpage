@@ -7,6 +7,7 @@ import { AuthProvider } from "./context/AuthProvider";
 import { analyticsBeforeSend } from "./lib/analytics";
 import { queryClient } from "./lib/queryClient";
 import { handlePreloadError } from "./lib/version/reloadGuard";
+import { versionChecker } from "./lib/version/runningVersion";
 import "./styles/pretendard.css"; // 벤더 원본(92 @font-face). 본문 서체 — 등록만 한다
 import "./styles/fonts.css"; // 우리 선언(GraceSerif 1블록)
 import "./index.css"; // 사용 — 등록 → 사용 순서
@@ -35,6 +36,8 @@ const ReactQueryDevtools = lazy(() =>
 window.addEventListener("vite:preloadError", (event) => {
   handlePreloadError(event);
 });
+
+versionChecker?.start();
 
 function removePreHeader() {
   const preHeader = document.getElementById("pre-header");
