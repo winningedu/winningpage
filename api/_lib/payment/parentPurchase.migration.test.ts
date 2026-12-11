@@ -1,0 +1,86 @@
+// 학부모 직접 결제 마이그레이션 회귀 테스트(decisions (1)-1, (1)-2, (1)-3, (3)-1).
+// 새 함수 하나만 추가한다: 기존 함수를 다시 만들지 않고, 권한과 오류 코드와 호출 경로를 잠근다.
+
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, test } from "vitest";
+
+const MIGRATIONS = path.resolve(
+  import.meta.dirname,
+  "../../../supabase/migrations",
+);
+
+function read(suffix: string): string {
+  const file = fs.readdirSync(MIGRATIONS).find((name) => name.endsWith(suffix));
+  return file ? fs.readFileSync(path.join(MIGRATIONS, file), "utf8") : "";
+}
+
+const sql = read("_parent_purchase.sql");
+
+const SIGNATURE = "public.fn_parent_create_purchase(uuid, jsonb, uuid[])";
+
+describe("fn_parent_create_purchase 마이그레이션", () => {
+  test("함수 하나만 만들고 기존 함수를 다시 만들지 않는다", () => {
+    const creates = sql.match(/create (?:or replace )?function [\w.]+/gi);
+    expect(creates).toEqual([
+      "create or replace function public.fn_parent_create_purchase",
+    ]);
+  });
+
+  test("호출자 토큰으로 부르는 SECURITY DEFINER 함수이고 search_path 를 고정한다", () => {
+    expect(sql).toContain("security definer");
+    expect(sql).toContain("set search_path to 'public', 'pg_temp'");
+    expect(sql).toContain("v_caller          uuid := auth.uid()");
+  });
+
+  test("anon 은 닫고 authenticated 만 연다(문장 하나에 대상 하나)", () => {
+    expect(sql).toContain(
+      `revoke all on function ${SIGNATURE} from public, anon;`,
+    );
+    expect(sql).toContain(
+      `grant execute on function ${SIGNATURE} to authenticated;`,
+    );
+    expect(sql).not.toMatch(/grant [^;]*\bservice_role\b/i);
+  });
+
+  test.each([
+    ["WC185", "학부모 회원이 아님"],
+    ["WC186", "연결된 자녀가 아님"],
+    ["WC187", "본인 구매에 허용되지 않은 상품"],
+    ["WC188", "본인 구매에 쿠폰"],
+    ["WC054", "빈 상품 목록"],
+    ["WC056", "판매할 수 없는 상품"],
+    ["WC064", "기관 한정 상품"],
+    ["WC065", "판매 종료"],
+    ["WC067", "추가 이용권"],
+    ["WC068", "수량"],
+    ["WC001", "금액"],
+  ])("%s (%s) 를 던진다", (code) => {
+    expect(sql).toContain(`errcode = '${code}'`);
+  });
+
+  test("자녀용 주문의 쿠폰은 fn_respond_enrollment 가 적용한다", () => {
+    expect(sql).toContain(
+      "perform public.fn_respond_enrollment(v_order_id, true, null, p_coupon_ids);",
+    );
+  });
+
+  test("이용자 단위 advisory lock 으로 동시 요청을 직렬화한다", () => {
+    expect(sql).toContain(
+      "pg_advisory_xact_lock(hashtextextended(p_user_id::text, 101))",
+    );
+  });
+
+  test("본인 구매는 self 모양이고 자녀용은 parent_pays 모양이다", () => {
+    expect(sql).toContain(
+      "case when v_self then 'self' else 'parent_pays' end",
+    );
+    expect(sql).toContain(
+      "case when v_self then 'approved' else 'requested' end",
+    );
+  });
+
+  test("데이터 문장이 없다(마이그레이션은 스키마만)", () => {
+    expect(sql).not.toMatch(/^\s*(?:update|delete)\s/im);
+  });
+});
