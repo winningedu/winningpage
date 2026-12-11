@@ -59,6 +59,9 @@ let revenueItems: unknown[] = [];
 // 값이 있으면 매출 행 응답이 이 약속이 풀릴 때까지 늦어진다.
 let hold: Promise<void> | null = null;
 
+// 값이 있으면 줄 하나의 번호 응답이 이 오류로 실패한다.
+let contactError: Error | null = null;
+
 function mockApi() {
   revenueItems = [
     row(1, "goal", "목표결제자"),
@@ -73,6 +76,10 @@ function mockApi() {
   ];
   get.mockImplementation((path: string) => ({
     json: async () => {
+      if (path.startsWith("admin/revenue/items/")) {
+        if (contactError) throw contactError;
+        return { order_item_id: 1, payer_phone: "010-1234-5678" };
+      }
       if (path === "admin/revenue") {
         if (hold) await hold;
         return { items: revenueItems };
@@ -129,6 +136,7 @@ afterEach(() => {
   get.mockReset();
   downloadCsv.mockReset();
   hold = null;
+  contactError = null;
 });
 
 test("화면은 위에서부터 전체 요약, 기간별 요약, 상세 순서로 나뉜다", async () => {
@@ -408,4 +416,55 @@ test("엑셀에는 결제자 다음 칸에 가린 연락처가 나가고 번호�
   expect(labels[labels.indexOf("결제자") + 1]).toBe("연락처");
   const phone = columns.find((column) => column.label === "연락처")?.key ?? "";
   expect(items.map((item) => item[phone])).toEqual(["010-****-1234", "-"]);
+});
+
+// REV-01#16.2, #16.3
+test("상세를 열면 그 건의 항목과 가리지 않은 연락처가 매출 상세에 보인다", async () => {
+  renderScreen();
+  const detail = await screen.findByRole("region", { name: "상세" });
+  await within(detail).findByText("목표결제자");
+  const contactCalls = () =>
+    get.mock.calls.filter(([path]) =>
+      String(path).startsWith("admin/revenue/items/"),
+    );
+  expect(contactCalls()).toHaveLength(0);
+
+  const [first] = within(detail).getAllByRole("button", { name: "상세" });
+  fireEvent.click(first as HTMLElement);
+
+  const dialog = await screen.findByRole("dialog", { name: "매출 상세" });
+  expect(await within(dialog).findByText("010-1234-5678")).toBeInTheDocument();
+  expect(contactCalls().map(([path]) => path)).toEqual([
+    "admin/revenue/items/1",
+  ]);
+  const terms = [...dialog.querySelectorAll("dt")].map((dt) => dt.textContent);
+  expect(terms).toEqual([
+    "결제 일시",
+    "결제자",
+    "연락처",
+    "이용 서비스",
+    "이용 학생",
+    "정상가",
+    "할인가",
+    "판매가",
+    "결제수단",
+    "승인번호",
+    "상태",
+  ]);
+  expect(within(dialog).getByText("goal 상품")).toBeInTheDocument();
+  expect(within(dialog).getByText("A1")).toBeInTheDocument();
+});
+
+test("번호를 불러오지 못하면 매출 상세에 알린다", async () => {
+  contactError = new Error("boom");
+  renderScreen();
+  const detail = await screen.findByRole("region", { name: "상세" });
+  await within(detail).findByText("목표결제자");
+  const [first] = within(detail).getAllByRole("button", { name: "상세" });
+  fireEvent.click(first as HTMLElement);
+
+  const dialog = await screen.findByRole("dialog", { name: "매출 상세" });
+  expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+    "연락처를 불러오지 못했습니다.",
+  );
 });

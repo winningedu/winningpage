@@ -16,7 +16,6 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ApiError } from "@/lib/http/client";
 import { buildOverview } from "@/lib/revenueDashboard";
 import { dayRangeUtc, ymdIn } from "@/lib/time/day";
-import { formatDateTime } from "@/lib/time/format";
 import { browserTimeZone } from "@/lib/time/zone";
 import {
   type RevenueRow,
@@ -25,6 +24,7 @@ import {
   revenueRowsQuery,
   revenueServicesQuery,
 } from "@/pages/admin/revenue/api";
+import { formatMoney, formatPaidAt } from "@/pages/admin/revenue/format";
 import ManualRefundDialog from "@/pages/admin/revenue/ManualRefundDialog";
 import PeriodPicker from "@/pages/admin/revenue/PeriodPicker";
 import ProcessingRefundDialog from "@/pages/admin/revenue/ProcessingRefundDialog";
@@ -36,6 +36,7 @@ import RefundAmountDialog from "@/pages/admin/revenue/RefundAmountDialog";
 import RevenueDashboard from "@/pages/admin/revenue/RevenueDashboard";
 import { refundKeys } from "@/pages/admin/revenue/refundApi";
 import { revenueExportRow } from "@/pages/admin/revenue/revenueExport";
+import SalesDetailDialog from "@/pages/admin/revenue/SalesDetailDialog";
 import { settlementBadgeQuery } from "@/pages/admin/settlement/api";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { toastWarning } from "@/pages/admin/shared/adminToast";
@@ -92,15 +93,6 @@ const REVENUE_EXPORT_COLUMNS = [
 const STATUS_TABS = ["결제완료", "환불대기", "환불완료"] as const;
 const STATUS_TAB =
   "h-auto flex-none px-4 py-2 font-medium group-data-horizontal/tabs:after:bottom-0 data-active:text-primary data-active:after:bg-primary";
-
-// REV-01#13.2 "2026. 09. 14" 모양에 시각을 붙인다(#13.8).
-function formatPaidAt(paidAt: string, timeZone: string): string {
-  return formatDateTime(paidAt, timeZone).replaceAll("-", ". ");
-}
-
-function formatMoney(value: number): string {
-  return `${Math.round(value).toLocaleString("ko-KR")}원`;
-}
 
 export default function RevenueAdmin() {
   // 화면의 "오늘"과 기간은 보는 사람의 브라우저 시간대 기준이다.
@@ -182,6 +174,7 @@ export default function RevenueAdmin() {
   // REV-01#17 수동처리. 환불 신청 메뉴의 수정 권한이 있을 때만 버튼이 보이고, 서버도 같은 권한으로 막는다.
   const canProcessRefund = useCanEditMenu("refundRequests");
   const [manualOrderId, setManualOrderId] = useState<string | null>(null);
+  const [detailRow, setDetailRow] = useState<RevenueRow | null>(null);
   // 처리 중 수동처리 줄의 창 키. 다시 시도와 실패로 닫기 창을 연다.
   const [processingWindowKey, setProcessingWindowKey] = useState<string | null>(
     null,
@@ -311,6 +304,13 @@ export default function RevenueAdmin() {
   return (
     <div>
       {gate}
+      {detailRow !== null && (
+        <SalesDetailDialog
+          row={detailRow}
+          timeZone={timeZone}
+          onClose={() => setDetailRow(null)}
+        />
+      )}
       {manualOrderId !== null && (
         <ManualRefundDialog
           orderId={manualOrderId}
@@ -587,6 +587,15 @@ export default function RevenueAdmin() {
                         )}
                       </TableCell>
                       <TableCell className="px-4 py-3">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="mr-2"
+                          onClick={() => setDetailRow(row)}
+                        >
+                          상세
+                        </Button>
                         {canProcessRefund &&
                           row.open_refund_request_id !== null && (
                             <Button
