@@ -981,6 +981,117 @@ begin
   perform pg_temp.expect_bool('6.18 공급 7일이 지나면 밖', q.within_withdrawal, false);
 end $$;
 
+-- ---------------------------------------------------------------------
+-- REV-01-2#6.15, #6.16, #6.21, #6.25, #6.26: 실결제 기준, 올림, 쿠폰, 증정 구성, 재계산, 미개시 패키지
+-- ---------------------------------------------------------------------
+-- 구성 zt-a 60,000 / zt-b 40,000 에 개별 정가 0원 증정 구성 zt-c 를 더한 패키지. 판매가 80,000.
+insert into public.products
+  (service_key, service_name, name, slug, program_key, list_price, price, duration_months, session_quota, validity_days) values
+  ('zt', 'spec', 'gift-pack', 'zt-gift-pack', 'zt-a', 100000, 80000, 1, null, null);
+insert into public.bundle_items (product_id, program_key, duration_months, session_quota, validity_days, list_price)
+select p.id, c.k, 1, null, null, c.price
+  from public.products p, (values ('zt-a', 60000), ('zt-b', 40000), ('zt-c', 0)) as c(k, price)
+ where p.slug = 'zt-gift-pack';
+
+do $$
+declare
+  u record;
+  q record;
+begin
+  -- 정가 25,000 상품에 5,000원 할인: 낸 돈 20,000.
+  u := pg_temp.pair('r7');
+  perform pg_temp.mk_order('zt-r7', u.parent, u.student,
+    '[{"slug":"zt-goal-1m","list":25000,"price":25000}]', 5000, '2026-06-01 10:00+09');
+  -- 쿠폰을 쓴 미개시 주문. 7일이 지난 전액 환불은 청약철회가 아니다.
+  u := pg_temp.pair('r8');
+  perform pg_temp.mk_order('zt-r8', u.parent, u.student,
+    '[{"slug":"zt-goal-1m","list":25000,"price":25000}]', 5000, '2026-06-01 10:00+09');
+  insert into public.coupon_redemptions (coupon_id, user_id, order_id, discount_amount)
+  select c.id, u.parent, 'zt-r8', 5000 from public.coupons c where c.slug = 'zt-coupon-50k';
+  -- 미개시 패키지(할인 30,000): 낸 돈 70,000.
+  u := pg_temp.pair('r9');
+  perform pg_temp.mk_order('zt-r9', u.parent, u.student,
+    '[{"slug":"zt-pack","list":100000,"price":80000}]', 30000, '2026-06-01 10:00+09');
+  -- 증정 구성이 있는 패키지. 증정 구성만 이용했다.
+  u := pg_temp.pair('r10');
+  perform pg_temp.mk_order('zt-r10', u.parent, u.student,
+    '[{"slug":"zt-gift-pack","list":100000,"price":80000}]', 20000, '2026-06-01 10:00+09');
+  update public.program_access_grants set first_accessed_at = '2026-06-01 11:00+09'
+   where order_id = 'zt-r10' and program_key = 'zt-c';
+
+  perform pg_temp.as_user((select id from public.profiles where email = 'admin@t.local'));
+
+  select * into q from public.fn_refund_quote('zt-r7', null, false, '2026-06-03 10:00+09');
+  perform pg_temp.expect_int('6.15 쿠폰으로 깎인 금액은 돌려주지 않는다', q.refund_amount, 20000);
+  -- 20,000 x 2/3 = 13,333.33, 올림 13,334(정가 기준이면 16,667, 반올림이면 13,333).
+  perform pg_temp.access_at('zt-r7', 'zt-goal-1m', '2026-06-01 11:00+09');
+  select * into q from public.fn_refund_quote('zt-r7', null, false, '2026-06-03 10:00+09');
+  perform pg_temp.expect_int('6.16 실결제 기준 올림', q.refund_amount, 13334);
+
+  select * into q from public.fn_refund_quote('zt-r8', null, false, '2026-06-20 10:00+09');
+  perform pg_temp.expect_int('6.15 7일 뒤 미개시 전액', q.refund_amount, 20000);
+  perform pg_temp.expect_bool('6.15 7일 뒤 전액 환불은 쿠폰을 되살리지 않는다', q.coupon_restore, false);
+
+  select * into q from public.fn_refund_quote('zt-r9', null, false, '2026-06-12 10:00+09');
+  perform pg_temp.expect_int('6.26 이용을 시작한 구성이 없는 패키지는 결제금액 전액', q.refund_amount, 70000);
+  perform pg_temp.expect_bool('6.26 7일 밖', q.within_withdrawal, false);
+
+  -- 증정 구성을 이용해도 유상 구성은 미개시라 낸 돈 80,000 전액이다.
+  select * into q from public.fn_refund_quote('zt-r10', null, false, '2026-06-20 10:00+09');
+  perform pg_temp.expect_int('6.21 증정 구성은 계산에서 빠진다', q.refund_amount, 80000);
+  perform pg_temp.expect_text('6.21 증정 구성을 이용해도 판정은 미개시', q.policy_code, 'before_start');
+  perform pg_temp.expect_int('6.21 증정 구성은 환불 구성 목록에 없다',
+    jsonb_array_length(public.fn_manual_refund_context('zt-r10') -> 'items' -> 0 -> 'components'), 2);
+  perform pg_temp.expect_int('6.21 증정 구성의 이용권은 있다',
+    (select count(*) from public.program_access_grants g
+      where g.order_id = 'zt-r10' and g.program_key = 'zt-c' and g.paid_amount = 0), 1);
+end $$;
+
+-- 부분 환불 완료는 쓴 쿠폰을 되살리지 않는다.
+do $$
+declare
+  u record;
+  r public.refund_requests;
+begin
+  u := pg_temp.pair('r11');
+  perform pg_temp.mk_order('zt-r11', u.parent, u.student,
+    '[{"slug":"zt-pa","list":100000,"price":80000},{"slug":"zt-pb","list":100000,"price":80000}]',
+    90000, now() - interval '1 hour');
+  insert into public.coupon_redemptions (coupon_id, user_id, order_id, discount_amount)
+  select c.id, u.parent, 'zt-r11', 50000 from public.coupons c where c.slug = 'zt-coupon-50k';
+
+  perform pg_temp.as_user(u.parent);
+  r := public.fn_request_refund('zt-r11', 'spec', null, null, null, array[pg_temp.item_id('zt-r11', 'zt-pa')]);
+  perform pg_temp.as_user((select id from public.profiles where email = 'admin@t.local'));
+  perform pg_temp.approve(r.id);
+  r := public.fn_complete_refund(r.id, 'spec 부분 완료');
+  perform pg_temp.expect_text('6.15 부분 환불 완료', r.status, 'completed');
+  perform pg_temp.expect_bool('6.15 부분 환불은 쿠폰을 되살리지 않는다',
+    (select cr.voided_at is null from public.coupon_redemptions cr where cr.order_id = 'zt-r11'), true);
+end $$;
+
+-- 이용권을 거두지 않은 금액 환불은 약관 계산에서 빼지 않고, 최대 환불 금액으로만 줄인다.
+do $$
+declare
+  u record;
+  q record;
+begin
+  u := pg_temp.pair('r12');
+  perform pg_temp.mk_order('zt-r12', u.parent, u.student,
+    '[{"slug":"zt-goal-1m","list":25000,"price":25000}]', 0, '2026-06-01 10:00+09');
+  insert into public.manual_refunds (order_id, payer_user_id, amount, reason, request_date,
+    refund_kind, refund_method, status, window_key, request_fingerprint, completed_at)
+  values ('zt-r12', u.parent, 3000, 'spec 금액만', '2026-06-02',
+    'general', '카드취소', 'completed', 'r12', 'fp-r12', now());
+  perform pg_temp.as_user((select id from public.profiles where email = 'admin@t.local'));
+
+  select * into q from public.fn_refund_quote('zt-r12', null, false, '2026-06-03 10:00+09');
+  perform pg_temp.expect_int('6.25 최대 환불 금액으로 줄인다', q.refund_amount, 22000);
+  perform pg_temp.access_at('zt-r12', 'zt-goal-1m', '2026-06-01 11:00+09');
+  select * into q from public.fn_refund_quote('zt-r12', null, false, '2026-06-03 10:00+09');
+  perform pg_temp.expect_int('6.25 금액 환불은 계산에서 빼지 않는다', q.refund_amount, 16667);
+end $$;
+
 do $$ begin raise notice '=== refund-quote-ver10.spec: 전체 통과 ==='; end $$;
 
 rollback;
