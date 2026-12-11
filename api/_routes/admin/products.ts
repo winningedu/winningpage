@@ -5,6 +5,7 @@
 // 카테고리는 products.service_key 묶음(이름 service_name, 설명 service_desc)이고, 상품이 아직 없는 카테고리만 product_categories 에 둔다.
 
 import { randomUUID } from "node:crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
@@ -25,18 +26,26 @@ import {
   categoryCreateBody,
   categoryKeyParams,
   categoryUpdateBody,
+  PASS_VALIDITY_DAYS,
   PRODUCT_ERROR,
+  packageCreateBody,
+  packageUpdateBody,
   type productCategorySchema,
   productCreateBody,
   productIdParams,
   type productListSchema,
   productUpdateBody,
+  type tenantOptionListSchema,
 } from "#shared/products/contract.js";
 
 type AdminProduct = z.output<typeof adminProductSchema>;
+type PackageUpdate = z.output<typeof packageUpdateBody>;
+type PackageComponent = PackageUpdate["components"][number];
 type ProductCategory = z.output<typeof productCategorySchema>;
 type ProductList = z.output<typeof productListSchema>;
-type ProductRow = Omit<AdminProduct, "is_bundle">;
+type ProductRow = Omit<AdminProduct, "is_bundle" | "components">;
+type ProductComponent = AdminProduct["components"][number];
+type TenantOptionList = z.output<typeof tenantOptionListSchema>;
 type ProductTerms = NonNullable<z.output<typeof productUpdateBody>["terms"]>;
 
 const listGuard = admin({
@@ -58,10 +67,13 @@ const categoryUpdateGuard = admin({
 });
 
 const PRODUCT_COLUMNS =
-  "id, service_key, service_name, service_desc, name, list_price, price, is_recommended, is_active, is_orderable, created_at, service_sort_order, sort_order, badge, display_starts_on, display_ends_on, duration_months, session_quota, validity_days, base_monthly_price";
+  "id, service_key, service_name, service_desc, name, list_price, price, is_recommended, is_active, is_orderable, created_at, service_sort_order, sort_order, badge, display_starts_on, display_ends_on, duration_months, session_quota, validity_days, base_monthly_price, program_key, tenant_id";
+
+const COMPONENT_COLUMNS =
+  "product_id, program_key, component_product_id, duration_months, session_quota, list_price";
 
 // 목록 읽기에만 쓰는 service_desc, 정렬 칸은 응답에 싣지 않는다.
-function toAdminProduct(product: ProductRow, isBundle: boolean) {
+function toAdminProduct(product: ProductRow, components: ProductComponent[]) {
   return {
     id: product.id,
     service_key: product.service_key,
@@ -80,7 +92,20 @@ function toAdminProduct(product: ProductRow, isBundle: boolean) {
     session_quota: product.session_quota,
     validity_days: product.validity_days,
     base_monthly_price: product.base_monthly_price,
-    is_bundle: isBundle,
+    program_key: product.program_key,
+    tenant_id: product.tenant_id,
+    is_bundle: components.length > 0,
+    components,
+  };
+}
+
+function toComponent(item: ProductComponent): ProductComponent {
+  return {
+    program_key: item.program_key,
+    component_product_id: item.component_product_id,
+    duration_months: item.duration_months,
+    session_quota: item.session_quota,
+    list_price: item.list_price,
   };
 }
 
@@ -131,6 +156,134 @@ const productUpdateRequest = productUpdateBody.refine(
   { path: ["pricing", "discount_rate"] },
 );
 
+const packageCreateGuard = admin({
+  permission: { key: "products", level: "edit" },
+  unhandledMessage: "패키지 상품을 등록하지 못했어요.",
+  logLabel: "[admin/products/packages]",
+});
+
+const packageUpdateGuard = admin({
+  permission: { key: "products", level: "edit" },
+  unhandledMessage: "패키지 상품을 고치지 못했어요.",
+  logLabel: "[admin/products/packages/id]",
+});
+
+const packageCreateRequest = packageCreateBody.refine(
+  ({ price }) => price >= MIN_SALE_PRICE,
+  { path: ["price"] },
+);
+const packageUpdateRequest = packageUpdateBody.refine(
+  ({ price }) => price >= MIN_SALE_PRICE,
+  { path: ["price"] },
+);
+
+// 고른 상품은 있어야 하고 묶음이 아니며 서비스가 같아야 한다.
+// 상품 id 가 없는 구성은 이미 그렇게 저장된 서비스(storedWithoutProduct)만 남긴다.
+async function componentsFit(
+  db: SupabaseClient,
+  components: PackageComponent[],
+  storedWithoutProduct: Set<string>,
+) {
+  const ids = components.flatMap((component) => component.product_id ?? []);
+  const [picked, bundles] = await Promise.all([
+    db.from("products").select("id, program_key").in("id", ids),
+    db.from("bundle_items").select("product_id").in("product_id", ids),
+  ]);
+  if (picked.error) throw new Error("products read failed");
+  if (bundles.error) throw new Error("bundle_items read failed");
+  const programKeys = new Map(
+    (picked.data ?? []).map((product) => [product.id, product.program_key]),
+  );
+  const bundleIds = new Set(
+    (bundles.data ?? []).map((item) => item.product_id),
+  );
+  return components.every((component) =>
+    component.product_id === null
+      ? storedWithoutProduct.has(component.program_key)
+      : !bundleIds.has(component.product_id) &&
+        programKeys.get(component.product_id) === component.program_key,
+  );
+}
+
+const unfitComponents = [
+  {
+    path: "components",
+    message: "구성 상품을 확인해 주세요. 단일 상품만 담을 수 있어요.",
+  },
+];
+
+// 저장 함수가 읽는 값. 상태 셋은 단일 상품과 같은 두 칸으로 적는다.
+function packageValues(body: PackageUpdate) {
+  return {
+    name: body.name,
+    badge: body.summary,
+    list_price: body.list_price,
+    price: body.price,
+    is_active: body.status !== "hidden",
+    is_orderable: body.status === "selling",
+    is_recommended: body.is_recommended,
+    display_starts_on: body.display_starts_on,
+    display_ends_on: body.display_ends_on,
+    tenant_id: body.tenant_id,
+  };
+}
+
+// 기간이 없는 구성은 횟수 이용권이라 유효 일수를 둔다(PRD-04#5.6).
+function componentRow(component: PackageComponent) {
+  return {
+    component_product_id: component.product_id,
+    program_key: component.program_key,
+    duration_months: component.duration_months,
+    session_quota: component.session_quota,
+    validity_days:
+      component.duration_months === null ? PASS_VALIDITY_DAYS : null,
+    list_price: component.list_price,
+  };
+}
+
+async function readPackage(db: SupabaseClient, id: string) {
+  const [product, parts] = await Promise.all([
+    db.from("products").select(PRODUCT_COLUMNS).eq("id", id).maybeSingle(),
+    db
+      .from("bundle_items")
+      .select(COMPONENT_COLUMNS)
+      .eq("product_id", id)
+      .order("sort_order", { ascending: true })
+      .order("program_key", { ascending: true }),
+  ]);
+  if (product.error || !product.data) throw new Error("products read failed");
+  if (parts.error) throw new Error("bundle_items read failed");
+  return {
+    row: product.data,
+    components: (parts.data ?? []).map(toComponent),
+  };
+}
+
+// 다시 보낸 등록 요청이 만들어 둔 패키지와 같은 내용인지 본다.
+function samePackage(
+  saved: Awaited<ReturnType<typeof readPackage>>,
+  body: PackageUpdate,
+) {
+  const values = packageValues(body);
+  const sameValues = Object.entries(values).every(
+    ([key, value]) => saved.row[key as keyof typeof values] === value,
+  );
+  return (
+    sameValues &&
+    saved.components.length === body.components.length &&
+    body.components.every((component, index) => {
+      const stored = saved.components[index];
+      return (
+        stored?.component_product_id === component.product_id &&
+        stored.program_key === component.program_key &&
+        stored.duration_months === component.duration_months &&
+        stored.session_quota === component.session_quota &&
+        stored.list_price === component.list_price
+      );
+    })
+  );
+}
+
 const duplicateCategory = () =>
   new ProblemError(
     409,
@@ -140,6 +293,118 @@ const duplicateCategory = () =>
 
 export const products = adminFactory
   .createApp()
+  // GET /tenants: 노출 범위에서 고를 소속 목록이다.
+  .get("/tenants", listGuard, async (c) => {
+    const { data, error } = await c.var.supabaseAdmin
+      .from("tenants")
+      .select("id, code, name")
+      .order("name", { ascending: true });
+    if (error) throw new Error("tenants read failed");
+    return c.json({ items: data ?? [] } satisfies TenantOptionList);
+  })
+  .all("/tenants", methodNotAllowed("GET"))
+  // POST /packages { id, category_key, ..., components }: 패키지 상품을 만든다(PRD-04#5).
+  //   상품 행과 구성은 fn_admin_save_package_product 한 트랜잭션이 쓴다.
+  //   멱등: 자원 키는 화면이 만든 id 다. 같은 내용을 다시 보내면 만들어 둔 상품을 돌려주고, 다른 내용이면 409 PRODUCT_KEY_CONFLICT 다.
+  //   돈, 이용횟수, 쿠폰을 바꾸지 않아 Idempotency-Key 헤더는 쓰지 않는다.
+  .post(
+    "/packages",
+    packageCreateGuard,
+    validate("json", packageCreateRequest),
+    async (c) => {
+      const body = c.req.valid("json");
+      const db = c.var.supabaseAdmin;
+      const [sibling, category, fit] = await Promise.all([
+        db
+          .from("products")
+          .select("service_name, service_desc, service_sort_order")
+          .eq("service_key", body.category_key),
+        db
+          .from("product_categories")
+          .select("name, description")
+          .eq("key", body.category_key)
+          .limit(1),
+        componentsFit(db, body.components, new Set()),
+      ]);
+      if (sibling.error) throw new Error("products read failed");
+      if (category.error) throw new Error("product_categories read failed");
+      const existing = sibling.data?.[0];
+      const fresh = category.data?.[0];
+      const serviceName = existing?.service_name ?? fresh?.name;
+      if (serviceName === undefined) throw notFound("카테고리");
+      if (!fit) return validationFailed(c, unfitComponents);
+
+      const saved = await db.rpc("fn_admin_save_package_product", {
+        p_id: body.id,
+        p_create: true,
+        p_values: {
+          ...packageValues(body),
+          service_key: body.category_key,
+          service_name: serviceName,
+          service_desc: existing
+            ? existing.service_desc
+            : (fresh?.description ?? null),
+          service_sort_order: existing?.service_sort_order ?? null,
+        },
+        p_components: body.components.map(componentRow),
+      });
+      if (saved.error) throw new Error("package save failed");
+      const made = await readPackage(db, body.id);
+      if (!saved.data && !samePackage(made, body)) {
+        throw new ProblemError(
+          409,
+          "이미 다른 내용으로 등록한 상품이에요. 목록에서 확인해 주세요.",
+          PRODUCT_ERROR.PRODUCT_KEY_CONFLICT,
+        );
+      }
+      return c.json(
+        toAdminProduct(made.row, made.components) satisfies AdminProduct,
+        201,
+      );
+    },
+  )
+  .all("/packages", methodNotAllowed("POST"))
+  // PATCH /packages/:id { ..., components }: 패키지 상품과 구성을 고친다(PRD-01#11.2). 카테고리는 바꾸지 않는다.
+  //   멱등: 자원 키는 상품 id 이고 값을 정하는 갱신이라 같은 요청을 다시 보내도 결과가 같다.
+  //   동시에 고치면 저장 함수가 상품 행을 잠가 차례로 쓰고 나중 요청이 남는다.
+  //   이미 판 주문은 산 때의 가격과 구성을 따로 갖고 있어 바뀌지 않는다(PRD-04#1.5).
+  .patch(
+    "/packages/:id",
+    packageUpdateGuard,
+    validate("param", productIdParams),
+    validate("json", packageUpdateRequest),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const body = c.req.valid("json");
+      const db = c.var.supabaseAdmin;
+      const stored = await db
+        .from("bundle_items")
+        .select("program_key, component_product_id")
+        .eq("product_id", id);
+      if (stored.error) throw new Error("bundle_items read failed");
+      const withoutProduct = new Set(
+        (stored.data ?? []).flatMap((item) =>
+          item.component_product_id === null ? [item.program_key] : [],
+        ),
+      );
+      if (!(await componentsFit(db, body.components, withoutProduct))) {
+        return validationFailed(c, unfitComponents);
+      }
+      const saved = await db.rpc("fn_admin_save_package_product", {
+        p_id: id,
+        p_create: false,
+        p_values: packageValues(body),
+        p_components: body.components.map(componentRow),
+      });
+      if (saved.error) throw new Error("package save failed");
+      if (!saved.data) throw notFound("패키지 상품");
+      const made = await readPackage(db, id);
+      return c.json(
+        toAdminProduct(made.row, made.components) satisfies AdminProduct,
+      );
+    },
+  )
+  .all("/packages/:id", methodNotAllowed("PATCH"))
   // GET /: 상품 목록과 카테고리 목록을 한 번에 돌려준다.
   //   카테고리는 상품의 service_key 마다 하나(첫 상품의 service_name, service_desc)이고, 그 뒤에 상품이 아직 없는 product_categories 행이 만든 순서로 붙는다.
   .get("/", listGuard, async (c) => {
@@ -151,7 +416,11 @@ export const products = adminFactory
         .order("service_sort_order", { ascending: true })
         .order("sort_order", { ascending: true })
         .order("created_at", { ascending: true }),
-      db.from("bundle_items").select("product_id"),
+      db
+        .from("bundle_items")
+        .select(COMPONENT_COLUMNS)
+        .order("sort_order", { ascending: true })
+        .order("program_key", { ascending: true }),
       db
         .from("product_categories")
         .select("key, name, description")
@@ -161,9 +430,12 @@ export const products = adminFactory
     if (bundleRows.error) throw new Error("bundle_items read failed");
     if (categoryRows.error) throw new Error("product_categories read failed");
 
-    const bundleIds = new Set(
-      (bundleRows.data ?? []).map((item) => item.product_id),
-    );
+    const components = new Map<string, ProductComponent[]>();
+    for (const item of bundleRows.data ?? []) {
+      const list = components.get(item.product_id) ?? [];
+      list.push(toComponent(item));
+      components.set(item.product_id, list);
+    }
     const categories = new Map<
       string,
       { key: string; name: string; description: string | null }
@@ -176,7 +448,7 @@ export const products = adminFactory
           description: product.service_desc,
         });
       }
-      return toAdminProduct(product, bundleIds.has(product.id));
+      return toAdminProduct(product, components.get(product.id) ?? []);
     });
     for (const category of categoryRows.data ?? []) {
       if (!categories.has(category.key)) {
@@ -284,10 +556,10 @@ export const products = adminFactory
             PRODUCT_ERROR.PRODUCT_KEY_CONFLICT,
           );
         }
-        return c.json(toAdminProduct(row, false) satisfies AdminProduct, 201);
+        return c.json(toAdminProduct(row, []) satisfies AdminProduct, 201);
       }
       if (error) throw new Error("products insert failed");
-      return c.json(toAdminProduct(data, false) satisfies AdminProduct, 201);
+      return c.json(toAdminProduct(data, []) satisfies AdminProduct, 201);
     },
   )
   .all("/", methodNotAllowed("GET", "POST"))
@@ -380,7 +652,7 @@ export const products = adminFactory
       const { pricing, terms } = body;
       const stored = await db
         .from("products")
-        .select(`${PRODUCT_COLUMNS}, program_key`)
+        .select(PRODUCT_COLUMNS)
         .eq("id", id)
         .maybeSingle();
       if (stored.error) throw new Error("products read failed");
@@ -444,7 +716,7 @@ export const products = adminFactory
         .maybeSingle();
       if (updated.error) throw new Error("products update failed");
       if (!updated.data) throw notFound("상품");
-      return c.json(toAdminProduct(updated.data, false) satisfies AdminProduct);
+      return c.json(toAdminProduct(updated.data, []) satisfies AdminProduct);
     },
   )
   .all("/:id", methodNotAllowed("PATCH"));

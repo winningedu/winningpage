@@ -289,6 +289,33 @@ begin
   perform pg_temp.expect_bool('respond 키리바시 쿠폰 미적용', v_c = any (r.applied_coupon_ids), false);
 end $$;
 
+-- ---------------------------------------------------------------------
+-- 쿠폰은 다른 쿠폰과 함께 쓰지 못한다(CPN-02#6). stackable 이 켜진 채 남은 쿠폰도
+-- 승인 때는 할인액이 가장 큰 한 장만 적용한다.
+-- ---------------------------------------------------------------------
+do $$
+declare
+  v_parent uuid := (select v::uuid from fx where k = 'par-pago');
+  v_big uuid;
+  v_small uuid;
+  r record;
+begin
+  insert into public.coupons (title, discount_amount, slug, grant_type, stackable)
+  values ('cz-one-big', 5000, 'cz-one-big', 'auto', true) returning id into v_big;
+  insert into public.coupons (title, discount_amount, slug, grant_type, stackable)
+  values ('cz-one-small', 3000, 'cz-one-small', 'auto', true) returning id into v_small;
+
+  perform pg_temp.mk_pending_order('cz-ord-one', v_parent, (select v::uuid from fx where k = 'pago'));
+  perform pg_temp.as_user(v_parent);
+  select * into r from public.fn_respond_enrollment('cz-ord-one', true, null, array[v_small, v_big]);
+
+  perform pg_temp.expect_text('respond 는 큰 쿠폰 한 장만 적용', r.applied_coupon_ids::text, array[v_big]::text);
+  perform pg_temp.expect_text('respond 는 나머지 쿠폰을 건너뜀', r.skipped_coupon_ids::text, array[v_small]::text);
+  perform pg_temp.expect_text('respond 할인은 한 장 값', r.discount_amount::text, '5000');
+  perform pg_temp.expect_text('respond 사용 이력은 한 건',
+    (select count(*) from public.coupon_redemptions where order_id = 'cz-ord-one')::text, '1');
+end $$;
+
 -- 인자 기본값 때문에 직접 호출이 모호한 옛 오버로드까지 포함해, 쿠폰 함수 본문에
 -- 서울 시간대 하드코딩이 남지 않았는지 본다.
 do $$

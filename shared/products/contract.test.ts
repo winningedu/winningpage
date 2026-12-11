@@ -30,7 +30,10 @@ const PRODUCT = {
   session_quota: null,
   validity_days: null,
   base_monthly_price: null,
+  program_key: "target",
+  tenant_id: null,
   is_bundle: false,
+  components: [],
 };
 
 describe("categoryCreateBody", () => {

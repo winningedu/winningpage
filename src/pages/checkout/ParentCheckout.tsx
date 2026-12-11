@@ -14,12 +14,12 @@ import CouponList from "@/components/checkout/CouponList";
 import {
   COUPON_REASON_TEXT,
   mapCouponRow,
-  mergeStackable,
-  toggleCouponSelection,
 } from "@/components/checkout/couponRows";
 import type { CouponRow } from "@/components/checkout/types";
+import PackageBreakdown from "@/components/pricing/PackageBreakdown";
 import PriceSummary from "@/components/pricing/PriceSummary";
 import { ListPrice, SalePrice } from "@/components/pricing/PriceText";
+import { usePackageAmounts } from "@/components/pricing/packageAmounts";
 import { cartTotals } from "@/components/pricing/price";
 import ServiceCatalog from "@/components/pricing/ServiceCatalog";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -364,30 +364,49 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
     [selectedItems],
   );
 
+  // 상품을 바꾼 선택은 지금 구성, 주문 그대로면 주문에 저장한 구성을 보인다(이용 기간과 같은 기준)
+  const showsSelection = !isResume && hasChanged;
+  const {
+    packages,
+    packageDiscount,
+    isError: packagesFailed,
+  } = usePackageAmounts(
+    showsSelection
+      ? selectedItems.map((item) => ({
+          productId: item.id,
+          name: item.name,
+          listPrice: item.listPrice,
+          price: item.price,
+          quantity: 1,
+        }))
+      : orderItems.map((item) => ({
+          productId: item.product_id,
+          name: item.name,
+          listPrice: item.list_price,
+          price: item.price,
+          quantity: item.quantity,
+        })),
+    showsSelection ? undefined : orderId,
+  );
+
   // 쿠폰 목록 — subtotal 은 요청 시점 amount(쿠폰 미적용, Baseline fn_respond_enrollment
   // 주석 "v_subtotal := v_order.amount"). 서버(/api/checkout/usable-coupons)가 p_student_profile_id 와
   // p_order_id 를 fn_usable_coupons 에 그대로 넘긴다, 학생 id 가 있어야 granted 쿠폰(학생/학부모
   // 발급분)이 잡히고, 주문 id 가 있어야 org 한정 상품이 든 주문의 쿠폰이 org_product_excluded 로 배제된다.
-  // stackable 은 RPC 반환에 없어 서버가 카탈로그에서 함께 읽어 준다(위 mergeStackable).
   const couponQuery = useUsableCoupons(order, !isResume);
   if (couponQuery.error) {
     console.warn("쿠폰 조회 실패:", couponQuery.error.message);
   }
   const couponsLoaded = couponQuery.isFetched;
   const couponError = couponQuery.isError || codeLookupError;
-  const stackableById = useMemo(
-    () => couponQuery.data?.stackable ?? {},
-    [couponQuery.data],
-  );
   const coupons = useMemo(
     () => [
-      ...mergeStackable(
-        (couponQuery.data?.items ?? []).map(mapCouponRow),
-        stackableById,
-      ).filter((row) => !codeCoupons.some((found) => found.id === row.id)),
+      ...(couponQuery.data?.items ?? [])
+        .map(mapCouponRow)
+        .filter((row) => !codeCoupons.some((found) => found.id === row.id)),
       ...codeCoupons,
     ],
-    [couponQuery.data, stackableById, codeCoupons],
+    [couponQuery.data, codeCoupons],
   );
 
   const visibleCoupons = useMemo(
@@ -439,9 +458,8 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
   function toggleCoupon(id: string) {
     if (approvedOrder) return;
     setAmountMismatch(false);
-    setSelectedCouponIds((prev) =>
-      toggleCouponSelection(prev, id, stackableById),
-    );
+    // 쿠폰은 다른 쿠폰과 함께 쓰지 못한다(CPN-02#6). 새로 고르면 앞의 선택은 풀린다.
+    setSelectedCouponIds((prev) => new Set(prev.has(id) ? [] : [id]));
   }
 
   async function applyCouponCode() {
@@ -473,23 +491,11 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
       return;
     }
 
-    // 코드로 받은 쿠폰도 카탈로그의 stackable 을 그대로 적용한다. 카탈로그에
-    // 없는 코드 전용 쿠폰이면 map 에 없어 false(비중복)로 떨어진다 — 보수적인
-    // 쪽이 맞다(mapCouponRow 주석).
     setCodeCoupons((prev) => [
       ...prev.filter((c) => c.id !== found.id),
-      ...mergeStackable([mapCouponRow(found)], stackableById),
+      mapCouponRow(found),
     ]);
-    setSelectedCouponIds((prev) => {
-      const next = new Set(prev);
-      if (stackableById[found.id] !== true) {
-        for (const selectedId of prev) {
-          if (stackableById[selectedId] !== true) next.delete(selectedId);
-        }
-      }
-      next.add(found.id);
-      return next;
-    });
+    setSelectedCouponIds(new Set([found.id]));
     setAmountMismatch(false);
     setCodeFeedback(
       found.eligible ? null : { type: "ineligible", reason: found.reason },
@@ -955,9 +961,11 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
 
             <div>
               <h3 className={`mb-4 ${SECTION_HEADING}`}>결제 금액</h3>
+              <PackageBreakdown packages={packages} isError={packagesFailed} />
               <PriceSummary
                 listTotal={displayListAmount}
                 productDiscount={displayDiscountAmount}
+                packageDiscount={packageDiscount}
                 couponDiscount={displayCouponDiscount}
                 total={displayAmount}
               />

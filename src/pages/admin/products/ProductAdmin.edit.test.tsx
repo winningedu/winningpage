@@ -1,4 +1,4 @@
-// 단일 상품 수정 화면(PRD-03). 저장 값을 채운 칸, 고친 값의 저장, 뒤로가기, 없는 상품과 묶음 상품 안내를 확인한다.
+// 단일 상품 수정 화면(PRD-03). 저장 값을 채운 칸, 고친 값의 저장, 뒤로가기, 없는 상품 안내를 확인한다.
 
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
@@ -24,7 +24,6 @@ import {
 
 const SINGLE = "/admin/products/00000000-0000-4000-8000-000000000001/edit";
 const SINGLE_PATCH = "admin/products/00000000-0000-4000-8000-000000000001";
-const BUNDLE = "/admin/products/00000000-0000-4000-8000-000000000003/edit";
 
 beforeEach(() => {
   resetApi();
@@ -197,11 +196,8 @@ test("view 권한이면 등록 버튼이 없고 뒤로가기는 남는다", asyn
   expect(screen.getByRole("radio", { name: "OFF" })).toBeDisabled();
 });
 
-test.each([
-  ["없는 상품", "/admin/products/00000000-0000-4000-8000-0000000000ff/edit"],
-  ["묶음 상품", BUNDLE],
-])("%s 주소는 안내 문구와 목록 링크를 보인다", async (_name, path) => {
-  renderProducts(path);
+test("없는 상품 주소는 안내 문구와 목록 링크를 보인다", async () => {
+  renderProducts("/admin/products/00000000-0000-4000-8000-0000000000ff/edit");
   expect(
     await screen.findByText("수정할 수 있는 상품이 아니에요."),
   ).toBeVisible();
