@@ -158,4 +158,56 @@ select pg_temp.expect_text('조정 이력은 함수로만 쌓인다(서버 키�
     has_table_privilege('authenticated', 'public.sale_adjustments', 'select')),
   't/f/f/f');
 
+-- ---------------------------------------------------------------------
+-- 매출취소 (REV-05#5, #6)
+-- ---------------------------------------------------------------------
+insert into sa_items values ('cancel', pg_temp.mk_order('sa-cancel', 50000, 5000));
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e004');
+
+select pg_temp.expect_text('취소 전에는 매출취소가 아니다',
+  (select i.sale_cancelled::text from public.admin_revenue_items i where i.order_id = 'sa-cancel'), 'false');
+
+select public.fn_cancel_sale('sa-cancel', '업무실수', ' 중복 등록 ', '', false);
+select pg_temp.expect_text('취소하면 매출 내역이 매출취소가 되고 금액은 그대로다(6.1, 6.7)',
+  (select format('%s/%s', i.sale_cancelled, pg_temp.amounts(i.order_item_id))
+     from public.admin_revenue_items i where i.order_id = 'sa-cancel'),
+  't/50000/5000/45000');
+select pg_temp.expect_text('취소 명단에 실납부금액, 유형, 내용, 처리자, 처리 일시를 남긴다(3.5, 9.1)',
+  (select format('%s/%s/%s/%s/%s/%s/%s', c.amount, c.cancel_type, c.detail, c.processor_name, c.created_by,
+            c.created_at is not null, c.refund_request_id is null)
+     from public.sale_cancellations c where c.order_id = 'sa-cancel'),
+  '45000/업무실수/중복 등록/관리자/00000000-0000-0000-0000-00000000e004/t/t');
+select pg_temp.expect_text('환불이 필요 없으면 환불 신청을 만들지 않는다',
+  (select count(*)::text from public.refund_requests r where r.order_id = 'sa-cancel'), '0');
+
+select pg_temp.expect_text('이미 취소된 매출 건은 다시 취소하지 못한다(2.4)',
+  pg_temp.state_of($q$select public.fn_cancel_sale('sa-cancel', '업무실수', '다시', null, false)$q$), 'WC180');
+select pg_temp.expect_text('이미 취소된 매출 건은 조정하지 못한다(2.4)',
+  pg_temp.state_of(format($q$select public.fn_adjust_sale(%s, '업무실수', 45000, 1000, 'x', null)$q$,
+    (select id from sa_items where name = 'cancel'))), 'WC180');
+
+select public.fn_cancel_sale('sa-adj', '기타사항', '조정한 건 취소', null, false);
+select pg_temp.expect_text('조정한 건의 취소 금액은 조정 후 실납부금액이다',
+  (select c.amount::text from public.sale_cancellations c where c.order_id = 'sa-adj'), '110000');
+
+select pg_temp.expect_text('취소 유형은 셋 중 하나다',
+  pg_temp.state_of($q$select public.fn_cancel_sale('sa-cancel', '다른것', 'x', null, false)$q$), '22023');
+select pg_temp.expect_text('취소 사유는 비울 수 없다',
+  pg_temp.state_of($q$select public.fn_cancel_sale('sa-cancel', '업무실수', ' ', null, false)$q$), '22023');
+select pg_temp.expect_text('없는 주문은 거절한다',
+  pg_temp.state_of($q$select public.fn_cancel_sale('sa-none', '업무실수', 'x', null, false)$q$), 'WC010');
+
+insert into sa_items values ('cancel-deny', pg_temp.mk_order('sa-cancel-deny', 1000, 0));
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e001');
+select pg_temp.expect_text('매출 관리 권한이 없으면 취소하지 못한다',
+  pg_temp.state_of($q$select public.fn_cancel_sale('sa-cancel-deny', '업무실수', 'x', null, false)$q$), '42501');
+
+select pg_temp.expect_text('취소 명단도 함수로만 쌓인다',
+  format('%s/%s/%s/%s',
+    has_table_privilege('service_role', 'public.sale_cancellations', 'select'),
+    has_table_privilege('service_role', 'public.sale_cancellations', 'insert'),
+    has_table_privilege('service_role', 'public.sale_cancellations', 'delete'),
+    has_table_privilege('authenticated', 'public.sale_cancellations', 'select')),
+  't/f/f/f');
+
 rollback;

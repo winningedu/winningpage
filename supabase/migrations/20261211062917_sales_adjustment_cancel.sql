@@ -1,5 +1,5 @@
 -- 매출조정과 매출취소(REV-05). 조정은 매출 줄(주문 항목)의 판매금액과 감면액을 고치고, 이력은 지우지 않고 쌓는다.
--- 오류 코드: WC181 조정 전 금액이 달라짐. WC010 은 대상 매출 줄이나 주문 없음, 22023 은 입력값 오류다.
+-- 오류 코드: WC180 이미 취소된 매출 건, WC181 조정 전 금액이 달라짐. WC010 은 대상 매출 줄이나 주문 없음, 22023 은 입력값 오류다.
 
 -- 1. 매출조정 이력. 줄의 지금 금액은 가장 늦은 행(id)의 after_* 값이다.
 create table public.sale_adjustments (
@@ -32,8 +32,30 @@ revoke all on table public.sale_adjustments from service_role;
 grant select on table public.sale_adjustments to service_role;
 create trigger trg_qa_admin_write_block before insert or delete or update on public.sale_adjustments for each statement execute function public.fn_block_qa_admin_write();
 
+-- 매출취소 명단(REV-05#5, #6). 결제 건(주문) 단위라 주문마다 한 행이다. PG 결제취소는 부르지 않는다.
+create table public.sale_cancellations (
+  order_id text primary key references public.orders (id),
+  amount integer not null constraint sale_cancellations_amount_check check (amount >= 0),
+  cancel_type text not null constraint sale_cancellations_type_check check (cancel_type in ('특수사항', '기타사항', '업무실수')),
+  detail text not null constraint sale_cancellations_detail_check check (btrim(detail) <> ''),
+  processor_name text not null constraint sale_cancellations_processor_check check (btrim(processor_name) <> ''),
+  created_by uuid not null,
+  created_at timestamp with time zone not null,
+  refund_request_id bigint references public.refund_requests (id)
+);
+
+comment on table public.sale_cancellations is '매출취소 명단(REV-05#6, #9). 고치거나 지우지 않는다. 쓰기는 fn_cancel_sale 만 한다.';
+
+alter table public.sale_cancellations enable row level security;
+revoke all on table public.sale_cancellations from anon;
+revoke all on table public.sale_cancellations from authenticated;
+revoke all on table public.sale_cancellations from service_role;
+grant select on table public.sale_cancellations to service_role;
+create trigger trg_qa_admin_write_block before insert or delete or update on public.sale_cancellations for each statement execute function public.fn_block_qa_admin_write();
+
 -- 2. 매출 상세 뷰. 직전 정의(20261211035415_revenue_view_payer_phone.sql)에서 판매금액(list_amount)과 감면액(discount_amount)을
--- 그 줄의 가장 늦은 조정값으로 바꾼다. 실납부금액과 순매출액이 따라 바뀐다. 권한은 CREATE OR REPLACE 가 유지한다.
+-- 그 줄의 가장 늦은 조정값으로 바꾼다. 실납부금액과 순매출액이 따라 바뀐다.
+-- 맨 뒤에 sale_cancelled(정산상태 "매출취소")를 붙인다. 취소는 금액을 바꾸지 않는다(REV-05#6). 권한은 CREATE OR REPLACE 가 유지한다.
 CREATE OR REPLACE VIEW "public"."admin_revenue_items" WITH ("security_invoker"='on') AS
  WITH "item_base" AS (
          SELECT "oi"."id" AS "order_item_id",
@@ -128,7 +150,10 @@ CREATE OR REPLACE VIEW "public"."admin_revenue_items" WITH ("security_invoker"='
     "ow"."partial" AS "status_partial",
     ("pr"."window_key" IS NOT NULL) AS "has_processing_manual_refund",
     "pr"."window_key" AS "processing_manual_refund_window_key",
-    "payer"."phone" AS "payer_phone"
+    "payer"."phone" AS "payer_phone",
+    (EXISTS ( SELECT 1
+           FROM "public"."sale_cancellations" "sc"
+          WHERE ("sc"."order_id" = "a"."order_id"))) AS "sale_cancelled"
    FROM (((((("item_amounts" "a"
      LEFT JOIN "public"."profiles" "payer" ON (("payer"."id" = "a"."payer_profile_id")))
      LEFT JOIN "public"."profiles" "student" ON (("student"."id" = "a"."student_profile_id")))
@@ -195,6 +220,10 @@ begin
   perform pg_advisory_xact_lock(hashtextextended(v_order_id, 100));
   perform 1 from public.orders o where o.id = v_order_id for update;
 
+  if exists (select 1 from public.sale_cancellations c where c.order_id = v_order_id) then
+    raise exception 'sale_already_cancelled' using errcode = 'WC180';
+  end if;
+
   select i.list_amount, i.discount_amount, i.paid_amount into v_list, v_discount, v_paid
     from public.admin_revenue_items i
    where i.order_item_id = p_order_item_id
@@ -226,3 +255,50 @@ revoke all on function public.fn_adjust_sale(bigint, text, integer, integer, tex
 revoke all on function public.fn_adjust_sale(bigint, text, integer, integer, text, text) from anon;
 grant execute on function public.fn_adjust_sale(bigint, text, integer, integer, text, text) to authenticated;
 grant execute on function public.fn_adjust_sale(bigint, text, integer, integer, text, text) to service_role;
+
+-- 4. 매출취소 등록(REV-05#5, #6). 취소 금액은 그 주문의 지금 실납부금액 합이다. 금액과 정산은 바꾸지 않는다.
+create function public.fn_cancel_sale(
+  p_order_id text, p_type text, p_detail text, p_processor text default null, p_refund_needed boolean default false)
+  returns public.sale_cancellations
+  language plpgsql security definer
+  set search_path to 'public', 'pg_temp'
+  as $$
+declare
+  v_amount integer;
+  v_row    public.sale_cancellations;
+begin
+  if not public.fn_admin_can('revenue', 'edit') then
+    raise exception 'not_authorized' using errcode = '42501';
+  end if;
+  if p_type is null or p_type not in ('특수사항', '기타사항', '업무실수')
+     or coalesce(btrim(p_detail), '') = '' or p_refund_needed is null then
+    raise exception 'invalid_sale_cancellation' using errcode = '22023';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(p_order_id, 100));
+  perform 1 from public.orders o where o.id = p_order_id for update;
+
+  if exists (select 1 from public.sale_cancellations c where c.order_id = p_order_id) then
+    raise exception 'sale_already_cancelled' using errcode = 'WC180';
+  end if;
+
+  select sum(i.paid_amount)::integer into v_amount
+    from public.admin_revenue_items i
+   where i.order_id = p_order_id
+     and i.order_status in ('paid', 'refunded');
+  if v_amount is null then
+    raise exception 'sale_not_found' using errcode = 'WC010';
+  end if;
+
+  insert into public.sale_cancellations (order_id, amount, cancel_type, detail, processor_name, created_by, created_at)
+  values (p_order_id, v_amount, p_type, btrim(p_detail), coalesce(nullif(btrim(p_processor), ''), '관리자'), auth.uid(), clock_timestamp())
+  returning * into v_row;
+
+  return v_row;
+end;
+$$;
+
+revoke all on function public.fn_cancel_sale(text, text, text, text, boolean) from public;
+revoke all on function public.fn_cancel_sale(text, text, text, text, boolean) from anon;
+grant execute on function public.fn_cancel_sale(text, text, text, text, boolean) to authenticated;
+grant execute on function public.fn_cancel_sale(text, text, text, text, boolean) to service_role;

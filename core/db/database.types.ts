@@ -7086,6 +7086,62 @@ export type Database = {
           },
         ];
       };
+      sale_cancellations: {
+        Row: {
+          amount: number;
+          cancel_type: string;
+          created_at: string;
+          created_by: string;
+          detail: string;
+          order_id: string;
+          processor_name: string;
+          refund_request_id: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          cancel_type: string;
+          created_at: string;
+          created_by: string;
+          detail: string;
+          order_id: string;
+          processor_name: string;
+          refund_request_id?: number | null;
+        };
+        Update: {
+          amount?: number;
+          cancel_type?: string;
+          created_at?: string;
+          created_by?: string;
+          detail?: string;
+          order_id?: string;
+          processor_name?: string;
+          refund_request_id?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sale_cancellations_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: true;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sale_cancellations_refund_request_id_fkey";
+            columns: ["refund_request_id"];
+            isOneToOne: false;
+            referencedRelation: "admin_refund_request_entries";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sale_cancellations_refund_request_id_fkey";
+            columns: ["refund_request_id"];
+            isOneToOne: false;
+            referencedRelation: "refund_requests";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       selfeval_manual_logs: {
         Row: {
           belongs_to: string | null;
@@ -9088,6 +9144,7 @@ export type Database = {
           quantity: number | null;
           refunded_amount: number | null;
           revenue_status: string | null;
+          sale_cancelled: boolean | null;
           service_key: string | null;
           status_partial: boolean | null;
           status_word: string | null;
@@ -9663,6 +9720,31 @@ export type Database = {
         Returns: undefined;
       };
       fn_auth_user_id_by_email: { Args: { p_email: string }; Returns: string };
+      fn_cancel_sale: {
+        Args: {
+          p_detail: string;
+          p_order_id: string;
+          p_processor?: string;
+          p_refund_needed?: boolean;
+          p_type: string;
+        };
+        Returns: {
+          amount: number;
+          cancel_type: string;
+          created_at: string;
+          created_by: string;
+          detail: string;
+          order_id: string;
+          processor_name: string;
+          refund_request_id: number | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "sale_cancellations";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       fn_catch_all_join_tenant: {
         Args: {
           p_class_name: string;
