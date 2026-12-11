@@ -14,9 +14,12 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import {
+  type AdminProduct,
   type ProductCategory,
   useCreateProduct,
+  useUpdateProduct,
 } from "@/pages/admin/products/api";
+import { discountRate } from "@/pages/admin/products/display";
 import { PRODUCTS_PATH } from "@/pages/admin/products/paths";
 import RadioChoices from "@/pages/admin/products/RadioChoices";
 import { reportAdminError } from "@/pages/admin/shared/adminErrors";
@@ -42,7 +45,7 @@ interface FormValues {
   name: string;
   startsOn: string;
   endsOn: string;
-  unit: ValidityUnit;
+  unit: ValidityUnit | null;
   validityValue: string;
   countMode: CountMode;
   count: string;
@@ -115,7 +118,7 @@ function FieldError({
 }
 
 // 횟수 상품의 일자 입력은 30일로 고정한다. 사람이 넣지 않는다.
-function isFixedValidity(unit: ValidityUnit, countMode: CountMode) {
+function isFixedValidity(unit: ValidityUnit | null, countMode: CountMode) {
   return unit === "day" && countMode === "count";
 }
 
@@ -128,9 +131,9 @@ function previewPrice(listPrice: string, discountRate: string) {
 }
 
 // 기준 월 정가 칸을 두는 장기이용 할인 상품인지.
-function isLongTermDiscount(unit: ValidityUnit, discountRate: string) {
+function isLongTermDiscount(unit: ValidityUnit | null, discountRate: string) {
   const rate = discountRate === "" ? null : Number(discountRate);
-  return needsBaseMonthlyPrice(unit, rate);
+  return unit !== null && needsBaseMonthlyPrice(unit, rate);
 }
 
 // 비었거나 맞지 않는 칸. 화면 순서대로 담아 첫 칸에 초점을 옮긴다.
@@ -152,7 +155,10 @@ function fieldErrors(values: FormValues): FieldErrors {
   }
   if (unit === "day" && countMode === "none") {
     errors.validity = `일자 입력은 횟수 상품(구매일부터 ${PASS_VALIDITY_DAYS}일)에만 써요. 기간제 상품은 월 입력으로 넣어주세요.`;
-  } else if (unit === "month" && !POSITIVE_INTEGER.test(validityValue)) {
+  } else if (
+    unit === null ||
+    (unit === "month" && !POSITIVE_INTEGER.test(validityValue))
+  ) {
     errors.validity = "유효기간을 작성해주세요.";
   }
   if (countMode === "count" && !POSITIVE_INTEGER.test(count)) {
@@ -174,36 +180,112 @@ function fieldErrors(values: FormValues): FieldErrors {
   return errors;
 }
 
-// 단일 상품 입력 폼. 필수 칸을 확인한 뒤 등록한다.
+// 칸에 넣을 글자. 값이 없으면 비운다.
+function inputText(value: number | null) {
+  return value === null ? "" : String(value);
+}
+
+function storedUnit(product: AdminProduct): ValidityUnit | null {
+  if (product.duration_months !== null) return "month";
+  const dayBased =
+    product.validity_days !== null || product.session_quota !== null;
+  return dayBased ? "day" : null;
+}
+
+function storedStatus(product: AdminProduct): ProductStatus {
+  if (!product.is_active) return "hidden";
+  return product.is_orderable ? "selling" : "payment_closed";
+}
+
+// 폼이 처음 보여 주는 값. 수정은 저장된 값이고 등록은 등록 화면의 처음 값이다(PRD-03#2.2).
+function initialValues(product: AdminProduct | undefined) {
+  if (!product) {
+    return {
+      categoryKey: "",
+      name: "",
+      summary: "",
+      startsOn: "",
+      endsOn: "",
+      unit: "day" as ValidityUnit | null,
+      validityValue: "",
+      countMode: "none" as CountMode,
+      count: "",
+      listPrice: "",
+      discountRate: "",
+      basePrice: "",
+      status: "selling" as ProductStatus,
+      // null 은 아무것도 고르지 않은 처음 상태이고 그대로 등록하면 OFF 다.
+      recommended: null as boolean | null,
+    };
+  }
+  return {
+    categoryKey: product.service_key,
+    name: product.name,
+    summary: product.badge ?? "",
+    startsOn: product.display_starts_on ?? "",
+    endsOn: product.display_ends_on ?? "",
+    unit: storedUnit(product),
+    validityValue: inputText(product.duration_months ?? product.validity_days),
+    countMode: (product.session_quota === null ? "none" : "count") as CountMode,
+    count: inputText(product.session_quota),
+    listPrice: String(product.list_price),
+    discountRate: inputText(discountRate(product.list_price, product.price)),
+    basePrice: inputText(product.base_monthly_price),
+    status: storedStatus(product),
+    recommended: product.is_recommended as boolean | null,
+  };
+}
+
+// 단일 상품 입력 폼. 필수 칸을 확인한 뒤 등록한다. product 를 주면 저장 값을 채워 그 상품을 고친다.
 export default function ProductForm({
   categories,
+  product,
 }: {
   categories: ProductCategory[];
+  product?: AdminProduct;
 }) {
   const navigate = useNavigate();
   const canEdit = useCanEditSection();
   const create = useCreateProduct();
   // 화면을 연 동안 같은 id 라 다시 눌러도 상품이 두 개 생기지 않는다.
-  const [id] = useState(() => crypto.randomUUID());
-  const [categoryKey, setCategoryKey] = useState("");
-  const [name, setName] = useState("");
-  const [summary, setSummary] = useState("");
-  const [startsOn, setStartsOn] = useState("");
-  const [endsOn, setEndsOn] = useState("");
-  const [unit, setUnit] = useState<ValidityUnit>("day");
-  const [validityValue, setValidityValue] = useState("");
-  const [countMode, setCountMode] = useState<CountMode>("none");
-  const [count, setCount] = useState("");
-  const [listPrice, setListPrice] = useState("");
-  const [discountRate, setDiscountRate] = useState("");
-  const [basePrice, setBasePrice] = useState("");
-  const [status, setStatus] = useState<ProductStatus>("selling");
-  // null 은 아무것도 고르지 않은 처음 상태이고 그대로 등록하면 OFF 다.
-  const [recommended, setRecommended] = useState<boolean | null>(null);
+  const [id] = useState(() => product?.id ?? crypto.randomUUID());
+  const update = useUpdateProduct(id);
+  const [initial] = useState(() => initialValues(product));
+  const [categoryKey, setCategoryKey] = useState(initial.categoryKey);
+  const [name, setName] = useState(initial.name);
+  const [summary, setSummary] = useState(initial.summary);
+  const [startsOn, setStartsOn] = useState(initial.startsOn);
+  const [endsOn, setEndsOn] = useState(initial.endsOn);
+  const [unit, setUnit] = useState(initial.unit);
+  const [validityValue, setValidityValue] = useState(initial.validityValue);
+  const [countMode, setCountMode] = useState(initial.countMode);
+  const [count, setCount] = useState(initial.count);
+  const [listPrice, setListPrice] = useState(initial.listPrice);
+  const [discountRateText, setDiscountRateText] = useState(
+    initial.discountRate,
+  );
+  const [basePrice, setBasePrice] = useState(initial.basePrice);
+  const [status, setStatus] = useState(initial.status);
+  const [recommended, setRecommended] = useState(initial.recommended);
   const [errors, setErrors] = useState<FieldErrors>({});
 
-  const fixedValidity = isFixedValidity(unit, countMode);
-  const longTermDiscount = isLongTermDiscount(unit, discountRate);
+  // 수정에서 고치지 않은 가격, 이용 조건은 저장 값을 둔다. 옛 상품 값이 지금 입력 규칙과 달라도 바뀌지 않는다.
+  const keepsPricing =
+    product !== undefined &&
+    listPrice === initial.listPrice &&
+    discountRateText === initial.discountRate;
+  const keepsTerms =
+    product !== undefined &&
+    unit === initial.unit &&
+    validityValue === initial.validityValue &&
+    countMode === initial.countMode &&
+    count === initial.count;
+  // 저장 값을 보이는 동안에는 30일 고정으로 덮지 않는다.
+  const fixedValidity = !keepsTerms && isFixedValidity(unit, countMode);
+  const longTermDiscount = isLongTermDiscount(unit, discountRateText);
+  const price = keepsPricing
+    ? product.price
+    : previewPrice(listPrice, discountRateText);
 
   function register(event: React.FormEvent) {
     event.preventDefault();
@@ -217,53 +299,87 @@ export default function ProductForm({
       countMode,
       count,
       listPrice,
-      discountRate,
+      discountRate: discountRateText,
       basePrice,
     });
+    if (keepsPricing) {
+      delete found.listPrice;
+      delete found.discountRate;
+    }
+    if (keepsTerms) {
+      delete found.validity;
+      delete found.count;
+    }
     setErrors(found);
     const first = Object.keys(found)[0] as CheckedField | undefined;
     if (first) {
       document.getElementById(FIELD_ID[first])?.focus();
       return;
     }
-    create.mutate(
-      {
-        id,
-        category_key: categoryKey,
-        name,
-        summary,
-        list_price: Number(listPrice),
-        discount_rate: discountRate === "" ? null : Number(discountRate),
-        base_monthly_price: longTermDiscount ? Number(basePrice) : null,
-        status,
-        is_recommended: recommended ?? false,
-        display_starts_on: startsOn || null,
-        display_ends_on: endsOn || null,
-        validity: {
-          unit,
-          value: fixedValidity ? PASS_VALIDITY_DAYS : Number(validityValue),
-        },
-        session_quota: countMode === "count" ? Number(count) : null,
+    const shared = {
+      name,
+      summary,
+      status,
+      is_recommended: recommended ?? false,
+      display_starts_on: startsOn || null,
+      display_ends_on: endsOn || null,
+      base_monthly_price: longTermDiscount ? Number(basePrice) : null,
+    };
+    const pricing = {
+      list_price: Number(listPrice),
+      discount_rate: discountRateText === "" ? null : Number(discountRateText),
+    };
+    // 이용 조건을 고쳤거나 등록할 때는 위의 확인이 unit 을 채워 둔다.
+    const terms =
+      unit === null
+        ? null
+        : {
+            validity: {
+              unit,
+              value: isFixedValidity(unit, countMode)
+                ? PASS_VALIDITY_DAYS
+                : Number(validityValue),
+            },
+            session_quota: countMode === "count" ? Number(count) : null,
+          };
+    const result = {
+      onSuccess: () => {
+        toastSuccess("저장 완료");
+        navigate(PRODUCTS_PATH);
       },
-      {
-        onSuccess: () => {
-          toastSuccess("저장 완료");
-          navigate(PRODUCTS_PATH);
+      onError: (error: Error) => reportAdminError("상품 저장 실패", error),
+    };
+    if (product) {
+      update.mutate(
+        {
+          ...shared,
+          pricing: keepsPricing ? null : pricing,
+          terms: keepsTerms ? null : terms,
         },
-        onError: (error) => reportAdminError("상품 저장 실패", error),
-      },
-    );
+        result,
+      );
+    } else if (terms) {
+      create.mutate(
+        { ...shared, ...pricing, ...terms, id, category_key: categoryKey },
+        result,
+      );
+    }
   }
 
   return (
     <form noValidate onSubmit={register} className="bg-white p-6 shadow-sm">
       <h1 className="text-xl font-semibold">단일 상품</h1>
 
-      <div className="mt-6 flex max-w-xl flex-col gap-5">
+      <fieldset
+        disabled={!canEdit}
+        className="mt-6 flex max-w-xl flex-col gap-5"
+      >
         <div className="flex flex-col gap-2">
           <Label htmlFor="product-category">카테고리(필수)</Label>
           <NativeSelect
             {...fieldProps("category", errors)}
+            // 상품을 다른 카테고리로 옮길 수 있는지는 정해지지 않아(PRD-03#4) 수정에서는 바꾸지 않는다.
+            disabled={product !== undefined}
             value={categoryKey}
             onChange={(event) => setCategoryKey(event.target.value)}
           >
@@ -401,9 +517,9 @@ export default function ProductForm({
             min={1}
             max={99}
             step={1}
-            value={discountRate}
+            value={discountRateText}
             placeholder="할인율을 작성해주세요."
-            onChange={(event) => setDiscountRate(event.target.value)}
+            onChange={(event) => setDiscountRateText(event.target.value)}
           />
           <FieldError field="discountRate" errors={errors} />
         </div>
@@ -426,7 +542,7 @@ export default function ProductForm({
           <Input
             id="product-price"
             readOnly
-            value={previewPrice(listPrice, discountRate) ?? ""}
+            value={price ?? ""}
             placeholder="자동입력"
           />
         </div>
@@ -467,7 +583,7 @@ export default function ProductForm({
             ))}
           </div>
         </div>
-      </div>
+      </fieldset>
 
       <div className="mt-8 flex justify-end gap-2">
         <Button

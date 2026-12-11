@@ -124,6 +124,24 @@ select pg_temp.expect_text('PRD-03#4.3 패키지: 산 때의 구성과 개월',
      from public.program_access_grants where order_id = 'ent-snap-2'), 'ent-a:1,ent-b:1');
 
 -- ---------------------------------------------------------------------
+-- PRD-03#4.2 팔린 상품의 가격, 횟수를 고치면 고친 값은 그 뒤에 사는 사람에게만 쓴다.
+-- ---------------------------------------------------------------------
+insert into public.products
+  (service_key, service_name, name, slug, program_key, list_price, price, duration_months, session_quota, validity_days)
+values ('zb', 'spec', 'ent edit count', 'ent-edit-count', 'ent-c', 10000, 10000, null, 5, null);
+select pg_temp.mk_order('ent-edit-old', pg_temp.mk_student('edit-old'), array['ent-edit-count']);
+update public.products set list_price = 20000, price = 18000, session_quota = 9 where slug = 'ent-edit-count';
+select pg_temp.mk_order('ent-edit-new', pg_temp.mk_student('edit-new'), array['ent-edit-count']);
+select pg_temp.grant_order('ent-edit-old', '2026-01-15 10:00');
+select pg_temp.grant_order('ent-edit-new', '2026-01-15 10:00');
+select pg_temp.expect_text('PRD-03#4.2 먼저 산 주문과 뒤에 산 주문의 가격, 횟수',
+  (select string_agg(i.order_id || ':' || i.price || '/' || g.granted_sessions, ',' order by i.order_id desc)
+     from public.order_items i
+     join public.program_access_grants g on g.order_id = i.order_id
+    where i.order_id in ('ent-edit-old', 'ent-edit-new')),
+  'ent-edit-old:10000/5,ent-edit-new:18000/9');
+
+-- ---------------------------------------------------------------------
 -- PRD-04#10.9 실제 결제액을 구성마다 개별 정가 비율로 나누고 1원 밑은 올린다. 증정은 0원이다.
 -- ---------------------------------------------------------------------
 create function pg_temp.paid_of(p_order_id text) returns text

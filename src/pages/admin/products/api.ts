@@ -74,7 +74,7 @@ export function useCreateProduct() {
   });
 }
 
-/** 상품 하나 수정. 지금은 추천 배지만 바꾼다. */
+/** 단일 상품 수정. pricing, terms 가 null 이면 서버가 저장 값을 둔다. */
 export function useUpdateProduct(id: string) {
   const queryClient = useQueryClient();
   return useMutation({

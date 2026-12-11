@@ -38,6 +38,14 @@ const row = (patch: Record<string, unknown> = {}) => ({
   created_at: "2026-12-01T00:00:00Z",
   service_sort_order: 1,
   sort_order: 1,
+  badge: null,
+  display_starts_on: null,
+  display_ends_on: null,
+  duration_months: 1,
+  session_quota: null,
+  validity_days: null,
+  base_monthly_price: null,
+  program_key: "target",
   ...patch,
 });
 
@@ -93,6 +101,13 @@ describe("GET /api/admin/products", () => {
           is_active: true,
           is_orderable: true,
           created_at: "2026-12-01T00:00:00Z",
+          badge: null,
+          display_starts_on: null,
+          display_ends_on: null,
+          duration_months: 1,
+          session_quota: null,
+          validity_days: null,
+          base_monthly_price: null,
           is_bundle: false,
         },
       ],
@@ -121,6 +136,29 @@ describe("GET /api/admin/products", () => {
       { key: "growth", name: "성장설계", description: null },
       { key: "new-1", name: "새 카테고리", description: null },
     ]);
+  });
+
+  // PRD-03#2.2: 수정 화면이 저장된 값을 채워 열려면 목록 응답에 저장된 값이 모두 있어야 한다.
+  test("수정 화면이 채울 저장 값을 상품마다 읽어 돌려준다", async () => {
+    const saved = {
+      badge: "10% 할인",
+      display_starts_on: "2026-12-01",
+      display_ends_on: "2026-12-31",
+      duration_months: 3,
+      session_quota: 6,
+      validity_days: null,
+      base_monthly_price: 30000,
+    };
+    tables.products = ok([row(saved)]);
+    const admin = setup();
+    const r = await callRoute(handler);
+    expect((r.body as { items: object[] }).items[0]).toMatchObject(saved);
+    const columns = String(
+      argsOf(firstQuery(admin, "products"), "select")?.[0],
+    );
+    for (const column of Object.keys(saved)) {
+      expect(columns).toContain(column);
+    }
   });
 
   test("묶음 상품은 is_bundle 이 true 다", async () => {
@@ -396,8 +434,61 @@ describe("PATCH /api/admin/products/categories/:key", () => {
 
 describe("PATCH /api/admin/products/:id", () => {
   const url = { app, path: "/api/admin/products/:id" };
-  const patch = (body: unknown = { is_recommended: true }, id = PRODUCT_ID) =>
+  // 수정 화면이 보내는 본문. pricing, terms 가 null 이면 저장된 값을 그대로 둔다.
+  const edited = (change: Record<string, unknown> = {}) => ({
+    name: "목표관리 1개월",
+    summary: null,
+    status: "selling",
+    is_recommended: true,
+    display_starts_on: null,
+    display_ends_on: null,
+    base_monthly_price: 10000,
+    pricing: null,
+    terms: null,
+    ...change,
+  });
+  const patch = (body: unknown = edited(), id = PRODUCT_ID) =>
     callRoute(url, { method: "PATCH", body, query: { id } });
+  const writes = (admin: ReturnType<typeof setup>) =>
+    admin.queries.flatMap((q) =>
+      ["insert", "update", "upsert", "delete"].flatMap((method) => {
+        const args = argsOf(q, method);
+        return args ? [{ table: q.table, method, value: args[0] }] : [];
+      }),
+    );
+
+  // PRD-03#4.2: 팔린 상품을 고쳐도 주문과 이용권(산 때의 조건)은 건드리지 않는다.
+  test("고친 값은 products 한 행에만 쓰고 보내지 않은 가격과 이용 조건은 두어 둔다", async () => {
+    tables.products = ok(row());
+    const admin = setup("edit");
+    const r = await patch(
+      edited({
+        name: "목표관리 새 이름",
+        summary: "  10% 할인 ",
+        status: "hidden",
+        is_recommended: false,
+        display_starts_on: "2026-12-01",
+        display_ends_on: "2026-12-31",
+      }),
+    );
+    expect(r.status).toBe(200);
+    expect(writes(admin)).toEqual([
+      {
+        table: "products",
+        method: "update",
+        value: {
+          name: "목표관리 새 이름",
+          badge: "10% 할인",
+          is_active: false,
+          is_orderable: false,
+          is_recommended: false,
+          display_starts_on: "2026-12-01",
+          display_ends_on: "2026-12-31",
+          base_monthly_price: 10000,
+        },
+      },
+    ]);
+  });
 
   test("view 권한으로는 403 FORBIDDEN 이고 쓰지 않는다", async () => {
     const admin = setup("view");
@@ -407,21 +498,178 @@ describe("PATCH /api/admin/products/:id", () => {
     expect(admin.queries.map((q) => q.table)).not.toContain("products");
   });
 
-  test("추천 배지를 바꾸고 묶음 여부를 붙인 상품을 돌려준다", async () => {
+  test.each([
+    [
+      "할인한 기간제",
+      {
+        pricing: { list_price: 75000, discount_rate: 10 },
+        terms: { validity: { unit: "month", value: 3 }, session_quota: null },
+        base_monthly_price: 25000,
+      },
+      {
+        list_price: 75000,
+        price: 67500,
+        duration_months: 3,
+        session_quota: null,
+        validity_days: null,
+        base_monthly_price: 25000,
+      },
+    ],
+    [
+      "할인 없는 횟수 이용권",
+      {
+        base_monthly_price: null,
+        pricing: { list_price: 18000, discount_rate: null },
+        terms: { validity: { unit: "day", value: 30 }, session_quota: 5 },
+      },
+      {
+        list_price: 18000,
+        price: 18000,
+        duration_months: null,
+        session_quota: 5,
+        validity_days: 30,
+        base_monthly_price: null,
+      },
+    ],
+  ])(
+    "%s 로 가격과 이용 조건을 고치면 판매가를 서버가 계산해 저장한다",
+    async (_label, change, saved) => {
+      tables.products = ok(row());
+      const admin = setup("edit");
+      const r = await patch(edited(change));
+      expect(r.status).toBe(200);
+      expect(writes(admin)).toHaveLength(1);
+      expect(writes(admin)[0]?.value).toMatchObject(saved);
+    },
+  );
+
+  const monthlyTerms = {
+    validity: { unit: "month", value: 3 },
+    session_quota: null,
+  };
+  const discounted = { list_price: 75000, discount_rate: 10 };
+
+  // PRD-02#11.3: 장기이용 할인 상품(월 입력 + 할인)은 기준 월 정가를 반드시 가진다.
+  test.each([
+    [
+      "새로 보낸 값이 장기이용 할인이면",
+      row(),
+      { pricing: discounted, terms: monthlyTerms },
+    ],
+    ["저장된 값이 장기이용 할인이면", row(), {}],
+    [
+      "저장된 월 입력 상품에 할인을 걸면",
+      row({ price: 10000 }),
+      { pricing: discounted },
+    ],
+    [
+      "저장된 할인 상품을 월 입력으로 바꾸면",
+      row({ duration_months: null, session_quota: 5, validity_days: 30 }),
+      { terms: monthlyTerms },
+    ],
+  ])(
+    "%s 기준 월 정가 없이는 400 이고 쓰지 않는다",
+    async (_l, stored, change) => {
+      tables.products = ok(stored);
+      const admin = setup("edit");
+      const r = await patch(edited({ base_monthly_price: null, ...change }));
+      expect(r.status).toBe(400);
+      expect(problemCode(r.body)).toBe("VALIDATION_FAILED");
+      expect(r.body).toMatchObject({
+        errors: [expect.objectContaining({ path: "base_monthly_price" })],
+      });
+      expect(writes(admin)).toEqual([]);
+    },
+  );
+
+  test.each([
+    ["할인이 없는 저장 값", row({ price: 10000 }), {}],
+    [
+      "횟수 이용권으로 바꾸는 요청",
+      row(),
+      {
+        terms: { validity: { unit: "day", value: 30 }, session_quota: 5 },
+      },
+    ],
+  ])(
+    "%s 은 기준 월 정가를 보내도 비워 저장한다",
+    async (_l, stored, change) => {
+      tables.products = ok(stored);
+      const admin = setup("edit");
+      const r = await patch(edited({ ...change, base_monthly_price: 25000 }));
+      expect(r.status).toBe(200);
+      expect(writes(admin)[0]?.value).toMatchObject({
+        base_monthly_price: null,
+      });
+    },
+  );
+
+  // program_key 가 없는 상품을 팔면 결제해도 이용권이 나가지 않는다(등록과 같은 규칙).
+  test("서비스가 정해지지 않은 상품을 판매 중으로 바꾸면 409 이고 쓰지 않는다", async () => {
+    tables.products = ok(row({ program_key: null, is_orderable: false }));
+    const admin = setup("edit");
+    const r = await patch();
+    expect(r.status).toBe(409);
+    expect(problemCode(r.body)).toBe("PRODUCT_PROGRAM_UNKNOWN");
+    expect(writes(admin)).toEqual([]);
+    const columns = String(
+      argsOf(firstQuery(admin, "products"), "select")?.[0],
+    );
+    expect(columns).toContain("program_key");
+  });
+
+  test.each([
+    [
+      "이미 판매 중이던 상품은 서비스 값이 없어도",
+      { program_key: null },
+      "selling",
+    ],
+    [
+      "서비스 값이 없어도 결제 마감으로 두면",
+      { program_key: null, is_orderable: false },
+      "payment_closed",
+    ],
+    [
+      "서비스 값이 있는 상품은 판매 중으로 바꿔도",
+      { is_active: false },
+      "selling",
+    ],
+  ])("%s 저장한다", async (_label, stored, status) => {
+    tables.products = ok(row(stored));
+    const admin = setup("edit");
+    const r = await patch(edited({ status }));
+    expect(r.status).toBe(200);
+    expect(writes(admin)).toHaveLength(1);
+  });
+
+  test("추천 배지를 바꾸고 고친 상품을 돌려준다", async () => {
     tables.products = ok(row({ is_recommended: true }));
-    tables.bundle_items = ok([{ product_id: PRODUCT_ID }]);
     const admin = setup("edit");
     const r = await patch();
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({
       id: PRODUCT_ID,
       is_recommended: true,
-      is_bundle: true,
+      is_bundle: false,
     });
     expect(r.body).not.toHaveProperty("service_desc");
-    const query = firstQuery(admin, "products");
-    expect(argsOf(query, "update")).toEqual([{ is_recommended: true }]);
-    expect(argsOf(query, "eq")).toEqual(["id", PRODUCT_ID]);
+    expect(r.body).not.toHaveProperty("program_key");
+    expect(writes(admin)[0]?.value).toMatchObject({ is_recommended: true });
+    for (const query of admin.queries.filter((q) => q.table === "products")) {
+      expect(argsOf(query, "eq")).toEqual(["id", PRODUCT_ID]);
+    }
+  });
+
+  // 묶음 상품에 단일 상품의 이용 조건을 쓰면 패키지 구성이 깨진다.
+  test("묶음 상품은 단일 상품 수정으로 고치지 않고 404 다", async () => {
+    tables.bundle_items = ok([{ product_id: PRODUCT_ID }]);
+    const admin = setup("edit");
+    const r = await patch();
+    expect(r.status).toBe(404);
+    expect(problemCode(r.body)).toBe("NOT_FOUND");
+    expect(writes(admin)).toEqual([]);
+    const query = firstQuery(admin, "bundle_items");
+    expect(argsOf(query, "eq")).toEqual(["product_id", PRODUCT_ID]);
   });
 
   test("없는 상품이면 404 NOT_FOUND 다", async () => {
@@ -446,8 +694,10 @@ describe("PATCH /api/admin/products/:id", () => {
   );
 
   test.each([
-    ["불리언이 아닌 값", { is_recommended: "yes" }],
+    ["불리언이 아닌 값", edited({ is_recommended: "yes" })],
     ["빈 본문", {}],
+    ["상태가 없는 본문", edited({ status: undefined })],
+    ["빈 상품명", edited({ name: " " })],
   ])("%s 이면 400 VALIDATION_FAILED 이고 쓰지 않는다", async (_l, body) => {
     const admin = setup("edit");
     const r = await patch(body);
@@ -456,9 +706,40 @@ describe("PATCH /api/admin/products/:id", () => {
     expect(admin.queries.map((q) => q.table)).not.toContain("products");
   });
 
+  // PRD-03#2.1: 칸이 등록 화면과 같으므로 같은 규칙으로 거른다.
+  test.each([
+    [
+      "월 값이 빈 유효기간",
+      { terms: { validity: { unit: "month", value: null }, session_quota: 5 } },
+    ],
+    [
+      "횟수 없는 일자 유효기간",
+      { terms: { validity: { unit: "day", value: 30 }, session_quota: null } },
+    ],
+    [
+      "일수가 30이 아닌 횟수 상품",
+      { terms: { validity: { unit: "day", value: 45 }, session_quota: 5 } },
+    ],
+    ["시작 일자만 있는 노출 기간", { display_starts_on: "2026-12-01" }],
+    [
+      "마감이 시작보다 이른 노출 기간",
+      { display_starts_on: "2026-12-31", display_ends_on: "2026-12-01" },
+    ],
+    [
+      "판매가가 199원이 되는 할인율",
+      { pricing: { list_price: 19999, discount_rate: 99 } },
+    ],
+  ])("%s 는 400 이고 쓰지 않는다", async (_label, change) => {
+    const admin = setup("edit");
+    const r = await patch(edited(change));
+    expect(r.status).toBe(400);
+    expect(problemCode(r.body)).toBe("VALIDATION_FAILED");
+    expect(writes(admin)).toEqual([]);
+  });
+
   test("uuid 가 아닌 id 는 400 VALIDATION_FAILED 이다", async () => {
     setup("edit");
-    const r = await patch({ is_recommended: true }, "x");
+    const r = await patch(edited(), "x");
     expect(r.status).toBe(400);
     expect(problemCode(r.body)).toBe("VALIDATION_FAILED");
   });

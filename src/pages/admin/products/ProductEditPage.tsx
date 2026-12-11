@@ -1,22 +1,9 @@
-import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
-import { Button } from "@/components/ui/button";
-import {
-  type AdminProduct,
-  useProductList,
-  useUpdateProduct,
-} from "@/pages/admin/products/api";
+import { Link, useParams } from "react-router";
+import { useProductList } from "@/pages/admin/products/api";
+import ProductForm from "@/pages/admin/products/ProductForm";
 import { PRODUCTS_PATH } from "@/pages/admin/products/paths";
-import { reportAdminError } from "@/pages/admin/shared/adminErrors";
-import { toastSuccess } from "@/pages/admin/shared/adminToast";
-import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 
-const RECOMMEND_OPTIONS = [
-  { label: "ON", value: true },
-  { label: "OFF", value: false },
-] as const;
-
-// 단일 상품 수정(PRD-03#1, #3). 지금은 추천배지만 고친다. 상품은 목록 조회 결과에서 읽는다.
+// 단일 상품 수정(PRD-03). 등록 화면과 같은 폼에 저장 값을 채워 연다. 상품은 목록 조회 결과에서 읽는다.
 export default function ProductEditPage() {
   const { id } = useParams();
   const query = useProductList();
@@ -43,71 +30,11 @@ export default function ProductEditPage() {
       </div>
     );
   }
-  return <ProductEditForm product={product} />;
-}
-
-function ProductEditForm({ product }: { product: AdminProduct }) {
-  const navigate = useNavigate();
-  const canEdit = useCanEditSection();
-  const update = useUpdateProduct(product.id);
-  const [recommended, setRecommended] = useState(product.is_recommended);
-
-  function save() {
-    update.mutate(
-      { is_recommended: recommended },
-      {
-        onSuccess: () => {
-          toastSuccess("저장 완료");
-          navigate(PRODUCTS_PATH);
-        },
-        onError: (error) => reportAdminError("상품 저장 실패", error),
-      },
-    );
-  }
-
   return (
-    <div className="bg-white p-6 shadow-sm">
-      <h1 className="text-xl font-semibold">단일 상품</h1>
-
-      <div className="mt-6 flex items-center gap-4">
-        <span id="recommend-label" className="w-24 text-sm font-medium">
-          추천배지
-        </span>
-        <div
-          role="radiogroup"
-          aria-labelledby="recommend-label"
-          className="flex gap-2"
-        >
-          {RECOMMEND_OPTIONS.map((option) => (
-            <Button
-              key={option.label}
-              type="button"
-              role="radio"
-              aria-checked={recommended === option.value}
-              disabled={!canEdit}
-              variant={recommended === option.value ? "default" : "outline"}
-              onClick={() => setRecommended(option.value)}
-            >
-              {option.label}
-            </Button>
-          ))}
-        </div>
-      </div>
-
-      <div className="mt-8 flex justify-end gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => navigate(PRODUCTS_PATH)}
-        >
-          뒤로가기
-        </Button>
-        {canEdit && (
-          <Button type="button" disabled={update.isPending} onClick={save}>
-            등록
-          </Button>
-        )}
-      </div>
-    </div>
+    <ProductForm
+      key={product.id}
+      categories={query.data.categories}
+      product={product}
+    />
   );
 }

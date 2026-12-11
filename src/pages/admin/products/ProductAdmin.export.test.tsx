@@ -36,14 +36,16 @@ beforeEach(() => {
 });
 
 async function openDialog() {
-  fireEvent.click(await screen.findByRole("button", { name: "엑셀 다운로드" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "엑셀 다운로드 > 항목 선택" }),
+  );
   return screen.findByRole("dialog", { name: DIALOG_NAME });
 }
 
 test("view 권한에서도 엑셀 다운로드 버튼이 보인다", async () => {
   renderProducts("/admin/products", false);
   expect(
-    await screen.findByRole("button", { name: "엑셀 다운로드" }),
+    await screen.findByRole("button", { name: "엑셀 다운로드 > 항목 선택" }),
   ).toBeVisible();
 });
 
