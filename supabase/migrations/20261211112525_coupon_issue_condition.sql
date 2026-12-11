@@ -107,6 +107,10 @@ begin
   on conflict (coupon_id, user_id) where revoked_at is null do nothing;
 
   return null;
+exception when others then
+  -- 쿠폰 때문에 결제 확정이 되돌아가지 않게 한다. 실패는 경고로 남긴다.
+  raise warning 'first_order_coupon_grant_failed order=% sqlstate=% message=%', new.id, sqlstate, sqlerrm;
+  return null;
 end;
 $$;
 

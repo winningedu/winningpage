@@ -171,4 +171,25 @@ end $$;
 
 update public.app_settings set value = 'false'::jsonb where key = 'test_payments_sandbox';
 
+-- 쿠폰 발급이 실패해도 결제 완료는 남는다.
+create function pg_temp.fail_grant() returns trigger language plpgsql as $$
+begin
+  raise exception 'grant_boom';
+end $$;
+create trigger cic_fail_grant before insert on public.coupon_grants
+for each row execute function pg_temp.fail_grant();
+
+do $$
+declare
+  v_parent uuid := pg_temp.mk_user('cic-fail-p@t.local', 'user', 'parent');
+  v_student uuid := pg_temp.mk_user('cic-fail-s@t.local', 'user', 'student');
+begin
+  perform pg_temp.mk_first_order_coupon('cic-fail');
+  perform pg_temp.mk_order('cic-fail-1', v_parent, v_student);
+  perform pg_temp.expect_text('발급 실패에도 주문은 paid',
+    (select status from public.orders where id = 'cic-fail-1'), 'paid');
+end $$;
+
+drop trigger cic_fail_grant on public.coupon_grants;
+
 rollback;
