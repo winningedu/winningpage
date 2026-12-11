@@ -564,6 +564,60 @@ test("운영 설정은 날짜로 고르는 사용 시작일과 종료일, 비우
   ).toHaveAttribute("placeholder", "무제한");
 });
 
+async function fillDesignated() {
+  const view = await openDesignated();
+  fireEvent.change(screen.getByRole("textbox", { name: "쿠폰명(필수)" }), {
+    target: { value: "봄맞이 쿠폰" },
+  });
+  fireEvent.change(screen.getByRole("spinbutton", { name: "할인 금액" }), {
+    target: { value: "2000" },
+  });
+  return view;
+}
+
+function setField(label: string, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+
+function press(name: string) {
+  fireEvent.click(screen.getByRole("button", { name }));
+}
+
+const DESIGNATED_BODY = {
+  slug: expect.stringMatching(/.+/),
+  code: null,
+  tenant_id: null,
+  title: "봄맞이 쿠폰",
+  discount_type: "amount",
+  discount_amount: 2000,
+  discount_rate: null,
+  max_discount_amount: null,
+  min_amount: 0,
+  stackable: false,
+  grant_type: "granted",
+  grant_on_signup: false,
+  valid_from: null,
+  valid_until: null,
+  max_uses_per_user: 1,
+  max_redemptions: null,
+};
+
+test("등록은 지정 발행 쿠폰을 등록 상태로 만든다", async () => {
+  on("POST", "admin/coupons", couponRow);
+  const close = vi.spyOn(window, "close").mockImplementation(() => {});
+  await fillDesignated();
+
+  press("등록");
+
+  await waitFor(() => expect(close).toHaveBeenCalled());
+  expect(callsTo("POST", "admin/coupons")[0]?.options.json).toEqual({
+    ...DESIGNATED_BODY,
+    is_active: true,
+    is_draft: false,
+  });
+  expect(toastTexts().title).toBe("저장 완료");
+});
+
 test("코드 발행 쿠폰을 고르면 지금의 등록 폼이 열린다", async () => {
   const { router } = renderCoupons("/admin/coupons");
   const list = await openTypeList();

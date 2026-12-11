@@ -90,6 +90,37 @@ export function emptyForm(): CouponForm {
   };
 }
 
+// 지정 발행 쿠폰 등록(CPN-02)의 처음 값. 고객 한 사람이 한 번 쓰는 발급형이다.
+// 쿠폰 키는 화면에 칸이 없어 만들 때 한 번 정한다. 같은 폼을 다시 보내면 키 중복으로 막혀 두 장이 생기지 않는다.
+export function designatedForm(): CouponForm {
+  return {
+    ...emptyForm(),
+    slug: crypto.randomUUID(),
+    min_amount: "",
+    grant_type: "granted",
+    max_uses_per_user_mode: "value",
+    max_uses_per_user: 1,
+  };
+}
+
+// 지정 발행 화면은 종료일과 총 발행 수량을 비우면 없는 것이다. 임시저장한 쿠폰은 쓸 수 없게 꺼 둔다.
+export function designatedPayload(
+  form: CouponForm,
+  isDraft: boolean,
+): CouponSaveInput {
+  const modeOf = (value: number | string) =>
+    value === "" ? "unlimited" : "value";
+  return {
+    ...formToPayload({
+      ...form,
+      valid_until_mode: modeOf(form.valid_until),
+      max_redemptions_mode: modeOf(form.max_redemptions),
+    }),
+    is_active: !isDraft,
+    is_draft: isDraft,
+  };
+}
+
 export function rowToForm(row: CouponRow): CouponForm {
   const form = { ...emptyForm() };
 
