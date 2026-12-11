@@ -18,7 +18,10 @@ import {
 } from "@/pages/admin/revenue/salesAdjustApi";
 import { toastSuccess } from "@/pages/admin/shared/adminToast";
 import { ActionButton, Field, Select } from "@/pages/admin/shared/formFields";
-import { useCanEditMenu } from "@/pages/admin/shared/sectionEditAccess";
+import {
+  useCanEditMenu,
+  useCanEditSection,
+} from "@/pages/admin/shared/sectionEditAccess";
 
 interface SaleCancelFormProps {
   target: SaleTarget;
@@ -36,6 +39,7 @@ export default function SaleCancelForm({
   onRefund,
 }: SaleCancelFormProps) {
   const queryClient = useQueryClient();
+  const canEdit = useCanEditSection();
   // 환불 금액 계산 창은 환불 신청 내역의 수정 권한으로만 처리할 수 있다.
   const canProcessRefund = useCanEditMenu("refundRequests");
   const [type, setType] = useState("특수사항");
@@ -148,7 +152,7 @@ export default function SaleCancelForm({
         <ActionButton variant="light" onClick={onClose}>
           취소
         </ActionButton>
-        <ActionButton type="submit" disabled={mutation.isPending}>
+        <ActionButton type="submit" disabled={!canEdit || mutation.isPending}>
           완료
         </ActionButton>
       </div>

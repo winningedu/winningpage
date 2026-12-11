@@ -665,3 +665,20 @@ describe("매출 취소 명단", () => {
     ]);
   });
 });
+
+describe("보기 전용 관리자", () => {
+  test.each(["매출조정", "매출취소"] as const)(
+    "%s 칸의 완료를 누를 수 없다",
+    async (name) => {
+      targets = [TARGET];
+      renderScreen({ canEdit: false });
+
+      await pick(name);
+
+      expect(
+        processArea().getByRole("button", { name: "완료" }),
+      ).toBeDisabled();
+      expect(processArea().getByRole("button", { name: "취소" })).toBeEnabled();
+    },
+  );
+});

@@ -18,6 +18,7 @@ import {
 } from "@/pages/admin/revenue/salesAdjustApi";
 import { toastSuccess } from "@/pages/admin/shared/adminToast";
 import { ActionButton, Field, Select } from "@/pages/admin/shared/formFields";
+import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 
 interface SaleAdjustFormProps {
   target: SaleTarget;
@@ -29,6 +30,7 @@ export default function SaleAdjustForm({
   onClose,
 }: SaleAdjustFormProps) {
   const queryClient = useQueryClient();
+  const canEdit = useCanEditSection();
   const [type, setType] = useState("특수사항");
   const [after, setAfter] = useState("");
   const [processor, setProcessor] = useState("");
@@ -120,7 +122,7 @@ export default function SaleAdjustForm({
         <ActionButton variant="light" onClick={onClose}>
           취소
         </ActionButton>
-        <ActionButton type="submit" disabled={mutation.isPending}>
+        <ActionButton type="submit" disabled={!canEdit || mutation.isPending}>
           완료
         </ActionButton>
       </div>
