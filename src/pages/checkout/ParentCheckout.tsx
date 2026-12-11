@@ -59,7 +59,6 @@ interface CouponRow {
   eligible: boolean;
   reason: string | null;
   ownerIsStudent: boolean | null;
-  stackable: boolean;
 }
 
 type CodeFeedback =
@@ -160,32 +159,7 @@ function mapCouponRow(c: {
     eligible: c.eligible,
     reason: c.reason,
     ownerIsStudent: c.owner_is_student,
-    // fn_usable_coupons / fn_coupon_by_code 는 stackable 을 돌려주지 않는다 —
-    // coupons 테이블에서 따로 읽어 아래 mergeStackable 로 채운다. 값을 모르는
-    // 동안은 false(비중복)로 둔다. 보수적인 쪽이 맞다 — 중복 가능하다고
-    // 잘못 보이면 화면 할인액이 서버보다 커져 사용자가 틀린 금액을 본다.
-    stackable: false,
   };
-}
-
-// 서버(fn_respond_enrollment, sql/71)의 쿠폰 적용 규칙
-//   · stackable = false 끼리는 최고액 **1장만** 적용(v_best_nonstack_idx)
-//   · stackable = true 는 전부 합산
-// 화면이 이 규칙을 모르면 여러 장 체크한 합계를 보여주고, 서버는 1장만
-// 적용해 결제 직전에 금액이 바뀐다(skipped_coupon_ids → amountMismatch 는
-// 이미 결제 버튼을 누른 뒤의 사후 경고다). 그래서 선택 단계에서부터 같은
-// 규칙을 적용한다.
-//
-// stackable 은 coupons 테이블에서 직접 읽는다 — `coupons public read`
-// (is_active = true, sql/10)로 열려 있어 마이그레이션이 필요 없다.
-function mergeStackable(
-  rows: CouponRow[],
-  stackableById: Record<string, boolean>,
-): CouponRow[] {
-  return rows.map((row) => ({
-    ...row,
-    stackable: stackableById[row.id] === true,
-  }));
 }
 
 // 상품 변경 경로(hasChanged)의 토스 주문명, api/_routes/payment/request-enrollment.ts 의
@@ -445,26 +419,20 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
   // 주석 "v_subtotal := v_order.amount"). 서버(/api/checkout/usable-coupons)가 p_student_profile_id 와
   // p_order_id 를 fn_usable_coupons 에 그대로 넘긴다, 학생 id 가 있어야 granted 쿠폰(학생/학부모
   // 발급분)이 잡히고, 주문 id 가 있어야 org 한정 상품이 든 주문의 쿠폰이 org_product_excluded 로 배제된다.
-  // stackable 은 RPC 반환에 없어 서버가 카탈로그에서 함께 읽어 준다(위 mergeStackable).
   const couponQuery = useUsableCoupons(order, !isResume);
   if (couponQuery.error) {
     console.warn("쿠폰 조회 실패:", couponQuery.error.message);
   }
   const couponsLoaded = couponQuery.isFetched;
   const couponError = couponQuery.isError || codeLookupError;
-  const stackableById = useMemo(
-    () => couponQuery.data?.stackable ?? {},
-    [couponQuery.data],
-  );
   const coupons = useMemo(
     () => [
-      ...mergeStackable(
-        (couponQuery.data?.items ?? []).map(mapCouponRow),
-        stackableById,
-      ).filter((row) => !codeCoupons.some((found) => found.id === row.id)),
+      ...(couponQuery.data?.items ?? [])
+        .map(mapCouponRow)
+        .filter((row) => !codeCoupons.some((found) => found.id === row.id)),
       ...codeCoupons,
     ],
-    [couponQuery.data, stackableById, codeCoupons],
+    [couponQuery.data, codeCoupons],
   );
 
   const visibleCoupons = useMemo(
@@ -516,26 +484,8 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
   function toggleCoupon(id: string) {
     if (approvedOrder) return;
     setAmountMismatch(false);
-    setSelectedCouponIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-        return next;
-      }
-
-      // 비중복 쿠폰을 새로 고르면 기존에 골라둔 비중복 쿠폰을 해제한다 —
-      // 서버가 어차피 최고액 1장만 적용하므로(위 mergeStackable 주석) 화면도
-      // 1장만 잡혀 있어야 금액이 일치한다. 중복 가능(stackable) 쿠폰은 건드리지
-      // 않는다.
-      if (stackableById[id] !== true) {
-        for (const selectedId of prev) {
-          if (stackableById[selectedId] !== true) next.delete(selectedId);
-        }
-      }
-
-      next.add(id);
-      return next;
-    });
+    // 쿠폰은 다른 쿠폰과 함께 쓰지 못한다(CPN-02#6). 새로 고르면 앞의 선택은 풀린다.
+    setSelectedCouponIds((prev) => new Set(prev.has(id) ? [] : [id]));
   }
 
   async function applyCouponCode() {
@@ -567,23 +517,11 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
       return;
     }
 
-    // 코드로 받은 쿠폰도 카탈로그의 stackable 을 그대로 적용한다. 카탈로그에
-    // 없는 코드 전용 쿠폰이면 map 에 없어 false(비중복)로 떨어진다 — 보수적인
-    // 쪽이 맞다(mapCouponRow 주석).
     setCodeCoupons((prev) => [
       ...prev.filter((c) => c.id !== found.id),
-      ...mergeStackable([mapCouponRow(found)], stackableById),
+      mapCouponRow(found),
     ]);
-    setSelectedCouponIds((prev) => {
-      const next = new Set(prev);
-      if (stackableById[found.id] !== true) {
-        for (const selectedId of prev) {
-          if (stackableById[selectedId] !== true) next.delete(selectedId);
-        }
-      }
-      next.add(found.id);
-      return next;
-    });
+    setSelectedCouponIds(new Set([found.id]));
     setAmountMismatch(false);
     setCodeFeedback(
       found.eligible ? null : { type: "ineligible", reason: found.reason },
