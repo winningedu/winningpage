@@ -10382,6 +10382,10 @@ export type Database = {
         Args: { p_order_id: string };
         Returns: boolean;
       };
+      fn_manual_refund_cash_allowed: {
+        Args: { p_order_id: string };
+        Returns: boolean;
+      };
       fn_manual_refund_complete_cash: {
         Args: { p_manual_refund_id: number; p_transfer_proof: string };
         Returns: {
@@ -10522,6 +10526,10 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      fn_manual_refund_parent_named: {
+        Args: { p_order_id: string };
+        Returns: boolean;
       };
       fn_manual_refund_record_reply: {
         Args: { p_reply: Json; p_window_key: string };

@@ -75,6 +75,7 @@ const CONTEXT = {
   refund_account_hint: null,
   has_live_pass: true,
   payer_phone: null,
+  cash_allowed: false,
   items: [{ order_item_id: 11, name: "성장설계", live: true, revoked: false }],
 };
 
@@ -85,7 +86,9 @@ const quoteRow = (refund_amount: number) => ({
 
 beforeEach(() => {
   tables = {};
-  rpcs = {};
+  rpcs = {
+    fn_manual_refund_cash_allowed: () => ({ data: false, error: null }),
+  };
   kit.toss.mockReset();
 });
 
@@ -103,8 +106,30 @@ describe("GET /context", () => {
     expect(manualRefundContextSchema.parse(r.body)).toEqual(CONTEXT);
     expect(userRecorder.rpcCalls).toEqual([
       { name: "fn_manual_refund_context", args: { p_order_id: "ORD-1" } },
+      {
+        name: "fn_manual_refund_cash_allowed",
+        args: { p_order_id: "ORD-1" },
+      },
     ]);
   });
+
+  test.each([true, false])(
+    "현금 환급을 고를 수 있는지는 DB 판정 %s 를 그대로 싣는다(REV-01-2#7)",
+    async (allowed) => {
+      rpcs.fn_manual_refund_context = () => ({ data: CONTEXT, error: null });
+      rpcs.fn_manual_refund_cash_allowed = () => ({
+        data: allowed,
+        error: null,
+      });
+      setup();
+
+      const r = await get();
+
+      expect(manualRefundContextSchema.parse(r.body).cash_allowed).toBe(
+        allowed,
+      );
+    },
+  );
 
   // 학생이 결제한 주문을 학부모 명의 계좌로 환불받는 현금 전용 건은 송금 전에 결제한 학생에게 전화로 확인한다. 그때만 휴대폰을 내려준다.
   test.each([
@@ -119,7 +144,7 @@ describe("GET /context", () => {
   ])(
     "payer_phone 은 %o, 결제자 휴대폰 %s 에서 %s 다",
     async (flags, phone, expected) => {
-      const { payer_phone: _omit, ...fromDb } = CONTEXT;
+      const { payer_phone: _omit, cash_allowed: _flag, ...fromDb } = CONTEXT;
       rpcs.fn_manual_refund_context = () => ({
         data: {
           ...fromDb,
@@ -161,7 +186,7 @@ describe("GET /context", () => {
   ])(
     "휴대폰을 읽는 %s 조회가 실패하면 500 이고 휴대폰 칸을 비워 내리지 않는다",
     async (_table, failing) => {
-      const { payer_phone: _omit, ...fromDb } = CONTEXT;
+      const { payer_phone: _omit, cash_allowed: _flag, ...fromDb } = CONTEXT;
       rpcs.fn_manual_refund_context = () => ({
         data: {
           ...fromDb,
@@ -552,6 +577,11 @@ describe("POST / 현금", () => {
     ["WC149", 400, "환불 종류, 방법, 고른 항목이 맞지 않습니다."],
     ["WC150", 400, "환불할 항목을 하나 이상 골라 주세요."],
     ["WC058", 400, "환불 계좌 정보를 모두 입력해주세요."],
+    [
+      "WC132",
+      409,
+      "토스 결제 취소로 돌려줄 수 있는 결제입니다. 토스가 취소할 수 없다고 답한 뒤에만 현금 환급할 수 있습니다.",
+    ],
     [
       "WC151",
       400,

@@ -41,6 +41,7 @@ const CONTEXT = {
   student_paid: false,
   refund_account_hint: null,
   has_live_pass: true,
+  cash_allowed: true,
   items: [
     {
       order_item_id: 11,
@@ -376,6 +377,20 @@ describe("수동처리 창 환불 방법", () => {
       expect(await approveButton()).toHaveTextContent("6,000원"),
     );
   }
+
+  test("원 결제수단으로 돌려줄 수 있는 결제는 현금 환급을 고를 수 없다(REV-01-2#7)", async () => {
+    context = { ...CONTEXT, cash_allowed: false };
+    renderDialog();
+
+    expect(
+      await screen.findByRole("radio", {
+        name: "카드 환불 (토스페이먼츠 연동)",
+      }),
+    ).toBeChecked();
+    expect(
+      screen.queryByRole("radio", { name: "현금 환급 (수기 송금)" }),
+    ).not.toBeInTheDocument();
+  });
 
   test("처음에는 카드 환불이 골라져 있고 현금 환급을 고르면 현금처리중 등록 문구를 띄운다", async () => {
     renderDialog();

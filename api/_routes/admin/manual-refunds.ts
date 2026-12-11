@@ -83,13 +83,18 @@ export const manualRefunds = adminFactory
       );
       if (error) throwManualRpcError(error);
       const context = manualRefundContextSchema
-        .omit({ payer_phone: true })
+        .omit({ payer_phone: true, cash_allowed: true })
         .parse(data);
+      const cash = await userClient(c).rpc("fn_manual_refund_cash_allowed", {
+        p_order_id: orderId,
+      });
+      if (cash.error) throwManualRpcError(cash.error);
       // 학생이 결제하고 학부모 명의 계좌로 받는 현금 전용 건만 송금 전에 결제한 학생에게 전화로 확인하므로 그때만 휴대폰을 읽는다.
       const cashOnly =
         context.student_paid && context.refund_account_hint?.parent_named;
       return c.json({
         ...context,
+        cash_allowed: cash.data === true,
         payer_phone: cashOnly
           ? await payerPhoneOf(c.var.supabaseAdmin, orderId)
           : null,

@@ -438,6 +438,7 @@ select pg_temp.mk_req('rs-rv-open', 1000, 'requested');
 select pg_temp.mk_order('rs-rv-busy', 'paid', 10000);
 select pg_temp.mk_man('rs-rv-busy', 1000, 'processing', 'rs-w-busy');
 select pg_temp.mk_order('rs-rv-cash', 'paid', 10000);
+update public.orders set payment_key = 'pk-rs-rv-cash' where id = 'rs-rv-cash';
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
 set local role authenticated;
@@ -448,10 +449,22 @@ select pg_temp.expect_text('fn_manual_refund_reserve: 결제 뒤 취소한 주�
 select pg_temp.expect_text('fn_manual_refund_reserve: 열린 신청이 있으면 WC143', pg_temp.reserve_state('rs-rv-open'), 'WC143');
 select pg_temp.expect_text('fn_manual_refund_reserve: 처리 중인 수동처리가 있으면 WC163', pg_temp.reserve_state('rs-rv-busy'), 'WC163');
 select pg_temp.expect_text('fn_manual_refund_reserve: 받는 계좌가 없는 현금 환급은 WC058(REV-01-2#7)', pg_temp.reserve_state('rs-rv-cash'), 'WC058');
-select pg_temp.expect_text('fn_manual_refund_reserve: 계좌를 넣은 현금 환급은 예약한다',
-  pg_temp.state_of(format(
+create function pg_temp.reserve_cash() returns text
+language sql as $$
+  select pg_temp.state_of(format(
     'select public.fn_manual_refund_reserve(%L, %L, 1000, %L, current_date, %L, %L, %L, false, %L, %L, %L, %L)',
-    'rs-rv-cash', 'rs-rv-cash-ok', '사유', 'general', '계좌이체', '{}', '88', '110123456789', '결제자', 'fp')), 'ok');
+    'rs-rv-cash', 'rs-rv-cash-ok', '사유', 'general', '계좌이체', '{}', '88', '110123456789', '결제자', 'fp'));
+$$;
+grant execute on function pg_temp.reserve_cash() to authenticated;
+select pg_temp.expect_text('fn_manual_refund_reserve: 결제사가 취소할 수 있는 결제의 현금 환급은 WC132(REV-01-2#7)', pg_temp.reserve_cash(), 'WC132');
+reset role;
+
+-- 결제사가 취소할 수 없다고 답해 실패로 닫힌 수동처리가 있으면 현금 환급할 수 있다.
+select pg_temp.mk_man('rs-rv-cash', 1000, 'failed', 'rs-w-refused');
+update public.manual_refunds set last_toss_reply = '{"status": 403, "code": "NOT_CANCELABLE_PAYMENT"}' where window_key = 'rs-w-refused';
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
+set local role authenticated;
+select pg_temp.expect_text('fn_manual_refund_reserve: 계좌를 넣은 현금 환급은 예약한다', pg_temp.reserve_cash(), 'ok');
 reset role;
 
 -- 토스가 거절한 계좌의 재입력(REV-02-1#2): 거절이 남은 신청만 결제한 사람, 그 주문의 학부모, 환불 처리 권한 관리자가 다시 넣는다.

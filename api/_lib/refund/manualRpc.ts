@@ -58,6 +58,12 @@ const RPC_ERRORS: Record<string, RpcProblem> = {
     message:
       '이 주문에 처리 중인 수동처리가 있습니다. "처리 중"에서 마무리해 주세요.',
   },
+  WC132: {
+    status: 409,
+    code: "WC132",
+    message:
+      "토스 결제 취소로 돌려줄 수 있는 결제입니다. 토스가 취소할 수 없다고 답한 뒤에만 현금 환급할 수 있습니다.",
+  },
   WC164: {
     status: 409,
     code: "WC164",

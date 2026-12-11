@@ -349,7 +349,9 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
         <h3 className="text-sm font-semibold">환불 방법</h3>
         <div role="radiogroup" aria-label="환불 방법" className="grid gap-1.5">
           {MANUAL_REFUND_METHODS.filter(
-            (value) => !(cashOnly && value === "card"),
+            (value) =>
+              !(cashOnly && value === "card") &&
+              !(value === "cash" && !context.cash_allowed),
           ).map((value) => (
             <label key={value} className="flex items-center gap-2 text-sm">
               <input
