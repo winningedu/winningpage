@@ -377,7 +377,7 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
               checked={adjusted}
               onChange={(event) => changeAdjusted(event.target.checked)}
             />
-            매출조정
+            환불 금액 조정
           </label>
         </div>
         {adjusted && (
