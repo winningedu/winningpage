@@ -77,6 +77,16 @@ begin
   select public.fn_local_date(now(), p.time_zone) into v_today
     from public.profiles p where p.id = new.user_id;
 
+  -- 환불, 취소로 바뀐 결제 완료 주문도 지난 주문이다(paid_at 이 남는다).
+  if exists (
+    select 1 from public.orders o
+     where o.user_id = new.user_id
+       and o.id <> new.id
+       and (o.status in ('paid', 'refunded') or o.paid_at is not null)
+  ) then
+    return null;
+  end if;
+
   insert into public.coupon_grants (coupon_id, user_id, granted_by, valid_until)
   select c.id, new.user_id, 'event',
     public.fn_coupon_issue_valid_until(c.no_expiry, c.valid_days, v_today)

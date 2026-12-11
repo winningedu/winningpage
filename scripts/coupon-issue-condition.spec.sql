@@ -125,4 +125,19 @@ begin
     'event ' || (public.fn_local_date(now(), 'Pacific/Kiritimati') + 30)::text);
 end $$;
 
+-- 두 번째 주문부터는 "첫 주문 완료"가 아니다. 환불한 첫 주문도 첫 주문이다.
+do $$
+declare
+  v_parent uuid := pg_temp.mk_user('cic-second-p@t.local', 'user', 'parent');
+  v_student uuid := pg_temp.mk_user('cic-second-s@t.local', 'user', 'student');
+  v_coupon uuid;
+begin
+  perform pg_temp.mk_order('cic-second-1', v_parent, v_student);
+  update public.orders set status = 'refunded' where id = 'cic-second-1';
+  v_coupon := pg_temp.mk_first_order_coupon('cic-second');
+  perform pg_temp.mk_order('cic-second-2', v_parent, v_student);
+  perform pg_temp.expect_text('두 번째 결제에는 발급하지 않는다',
+    (select count(*)::text from public.coupon_grants where coupon_id = v_coupon and user_id = v_parent), '0');
+end $$;
+
 rollback;
