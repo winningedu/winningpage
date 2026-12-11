@@ -60,6 +60,7 @@ function PackageForm({
   const [summary, setSummary] = useState("");
   const [components, setComponents] = useState<ComponentDraft[]>([]);
   const [custom, setCustom] = useState(false);
+  const [tenantId, setTenantId] = useState<string | null>(null);
   const [startsOn, setStartsOn] = useState("");
   const [endsOn, setEndsOn] = useState("");
   const [listPrice, setListPrice] = useState("");
@@ -115,7 +116,12 @@ function PackageForm({
           picked={components}
           onChange={setComponents}
         />
-        <TenantScopeField custom={custom} onCustomChange={setCustom} />
+        <TenantScopeField
+          custom={custom}
+          tenantId={tenantId}
+          onCustomChange={setCustom}
+          onTenantChange={setTenantId}
+        />
         <DisplayPeriodFields
           startsOn={startsOn}
           endsOn={endsOn}

@@ -17,6 +17,9 @@ import { api } from "@/lib/http/client";
 import { toastError } from "@/pages/admin/shared/adminToast";
 
 export type AdminProduct = z.output<typeof adminProductSchema>;
+export type TenantOption = z.output<
+  typeof tenantOptionListSchema
+>["items"][number];
 export type ProductCategory = z.output<typeof productCategorySchema>;
 type CategoryCreateInput = z.input<typeof categoryCreateBody>;
 type CategoryUpdateInput = z.input<typeof categoryUpdateBody>;

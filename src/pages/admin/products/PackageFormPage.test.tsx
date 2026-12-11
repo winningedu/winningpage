@@ -14,12 +14,55 @@ import {
   productRow,
   renderProducts,
 } from "@/pages/admin/products/testKit";
-import { on, resetApi } from "@/pages/admin/shared/fakeApi";
+import { callsTo, on, resetApi } from "@/pages/admin/shared/fakeApi";
 
 beforeEach(() => {
   resetApi();
   on("GET", "admin/products", listBody());
 });
+
+const tenants = {
+  items: [
+    {
+      id: "00000000-0000-4000-8000-0000000000a1",
+      code: "HANA2026",
+      name: "하나은행",
+    },
+    {
+      id: "00000000-0000-4000-8000-0000000000a2",
+      code: "WOORI2026",
+      name: "우리은행",
+    },
+  ],
+};
+
+async function openScope() {
+  on("GET", "admin/products/tenants", tenants);
+  await openForm();
+  fireEvent.click(screen.getByRole("checkbox", { name: "커스텀하기" }));
+  await waitFor(() =>
+    expect(callsTo("GET", "admin/products/tenants")).toHaveLength(1),
+  );
+}
+const scopeInput = () => screen.getByRole("combobox", { name: "소속" });
+// Base UI 는 inputType 이 없는 입력을 자동 채움으로 본다.
+const search = (value: string) => {
+  fireEvent.focus(scopeInput());
+  fireEvent.input(scopeInput(), {
+    target: { value },
+    inputType: "insertText",
+  });
+};
+const options = () =>
+  screen
+    .queryAllByRole("option", { hidden: false })
+    .filter((option) => option.closest("[role=listbox]"))
+    .map((option) => option.textContent);
+const tenantChips = () =>
+  Array.from(
+    document.querySelectorAll("[data-tenant-chip]"),
+    (chip) => chip.textContent,
+  );
 
 async function openForm() {
   const view = renderProducts("/admin/products/new-package");
@@ -223,6 +266,20 @@ describe("패키지 상품 등록 화면", () => {
     ).toHaveAttribute(
       "placeholder",
       "등록된 소속 기업명이나 코드를 입력하세요",
+    );
+  });
+
+  test("코드나 기관명에 든 글자로 소속을 찾고 첫 항목을 저절로 고르지 않으며 위아래 화살표와 Enter로 고른다", async () => {
+    await openScope();
+    search("HAN");
+    await waitFor(() => expect(options()).toEqual(["HANA2026 | 하나은행"]));
+    search("우리");
+    await waitFor(() => expect(options()).toEqual(["WOORI2026 | 우리은행"]));
+    expect(scopeInput()).not.toHaveAttribute("aria-activedescendant");
+    fireEvent.keyDown(scopeInput(), { key: "ArrowDown" });
+    fireEvent.keyDown(scopeInput(), { key: "Enter" });
+    await waitFor(() =>
+      expect(tenantChips()).toEqual(["WOORI2026 | 우리은행"]),
     );
   });
 
