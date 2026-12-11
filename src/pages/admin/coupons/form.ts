@@ -76,6 +76,11 @@ export function emptyForm(): CouponForm {
     discount_rate: "",
     max_discount_amount: "",
     min_amount: 0,
+    scope_type: "all",
+    scope_category_keys: [],
+    scope_product_ids: [],
+    excluded_mode: "none",
+    excluded_product_ids: [],
     // DB DEFAULT 와 같은 값으로 시작한다(sql/55 0-e절), 신규 쿠폰은
     // 조건형이 기본이고, 발급형은 명시적으로 골라야 한다.
     grant_type: "auto",
@@ -228,6 +233,11 @@ export function rowToForm(row: CouponRow): CouponForm {
   form.discount_rate = row.discount_rate ?? "";
   form.max_discount_amount = row.max_discount_amount ?? "";
   form.min_amount = row.min_amount ?? 0;
+  form.scope_type = row.scope_type;
+  form.scope_category_keys = row.scope_category_keys;
+  form.scope_product_ids = row.scope_product_ids;
+  form.excluded_mode = row.excluded_product_ids.length > 0 ? "pick" : "none";
+  form.excluded_product_ids = row.excluded_product_ids;
   // 알 수 없는 값이 오면 조건형으로 떨어뜨리지 않고 원본을 그대로 들고 있다가
   // 저장 시 validateForm 이 막는다, 화면이 조용히 값을 바꿔 저장하면
   // "열어보기만 했는데 정책이 바뀌는" 사고가 된다.
@@ -283,6 +293,13 @@ export function formToPayload(form: CouponForm): CouponSaveInput {
         ? Number(form.max_discount_amount)
         : null,
     min_amount: Number(form.min_amount),
+    scope_type: form.scope_type,
+    scope_category_keys:
+      form.scope_type === "category" ? form.scope_category_keys : [],
+    scope_product_ids:
+      form.scope_type === "product" ? form.scope_product_ids : [],
+    excluded_product_ids:
+      form.excluded_mode === "pick" ? form.excluded_product_ids : [],
     is_active: form.is_active === true,
     stackable: false,
     grant_type: form.grant_type,

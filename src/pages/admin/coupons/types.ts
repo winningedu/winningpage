@@ -1,3 +1,5 @@
+import type { CouponScopeType } from "#shared/coupon/contract.js";
+
 // 신규 등록/수정 폼 로컬 상태, NULLABLE_KEYS 필드는 `${key}_mode` 3상태 컨트롤과
 // 짝을 이룬다(NullableField 참고). discount_amount 등 숫자 필드는 입력 중 빈 문자열도
 // 거쳐가므로 number|string 유니온으로 원본 동작을 그대로 반영한다.
@@ -35,6 +37,13 @@ export interface CouponForm {
   // 비율 할인의 최대 할인 금액. 빈 문자열이면 넣지 않은 것(위 끝 없음)이다.
   max_discount_amount: number | string;
   min_amount: number | string;
+  // 쿠폰 적용 범위(CPN-02#7). 고른 범위의 목록만 저장한다.
+  scope_type: CouponScopeType;
+  scope_category_keys: string[];
+  scope_product_ids: string[];
+  // 적용 제외 상품(CPN-02#8): 지정 안 함(none)과 상품 지정(pick).
+  excluded_mode: "none" | "pick";
+  excluded_product_ids: string[];
   grant_type: string;
   grant_on_signup: boolean;
   // 단체 쿠폰 축(2026-08-27 org_code > 2026-09-22 tenants FK). 드롭다운이

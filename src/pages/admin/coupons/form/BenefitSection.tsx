@@ -93,7 +93,7 @@ export default function BenefitSection({
           patch({ min_amount: e.target.value.replace(/[^0-9]/g, "") })
         }
       />
-      <ScopeSection />
+      <ScopeSection errors={errors} form={form} patch={patch} />
       {/* 모든 쿠폰은 단독 사용이다. 함께 사용은 보이기만 하고 고를 수 없다(CPN-02#6). */}
       <div className="flex items-center gap-6">
         <label className="inline-flex items-center gap-2 text-sm">

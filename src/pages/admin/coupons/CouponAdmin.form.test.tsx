@@ -262,6 +262,10 @@ test("등록 저장은 payload 를 POST 하고 목록으로 돌아온다", async
   );
   expect(callsTo("POST", "admin/coupons")[0]?.options.json).toEqual({
     slug: "new-slug",
+    scope_type: "all",
+    scope_category_keys: [],
+    scope_product_ids: [],
+    excluded_product_ids: [],
     code: null,
     tenant_id: null,
     title: "새 쿠폰",
@@ -668,6 +672,10 @@ const DESIGNATED_BODY = {
   valid_until: null,
   max_uses_per_user: 1,
   max_redemptions: null,
+  scope_type: "all",
+  scope_category_keys: [],
+  scope_product_ids: [],
+  excluded_product_ids: [],
 };
 
 test("등록은 지정 발행 쿠폰을 등록 상태로 만든다", async () => {
@@ -1073,4 +1081,51 @@ test("저장하는 동안에도 소속 선택에 고른 소속이 그대로 보�
   if (select) expect(select).toHaveDisplayValue("윈 학원");
 
   release();
+});
+
+const SCOPE_OPTIONS = {
+  categories: [
+    { key: "growth", name: "성장설계" },
+    { key: "inquiry", name: "심화탐구" },
+  ],
+  products: [
+    { id: "g1", name: "1회권", categoryName: "성장설계" },
+    { id: "g5", name: "5회권", categoryName: "성장설계" },
+  ],
+};
+
+async function openScope() {
+  on("GET", "admin/coupons/scope-options", SCOPE_OPTIONS);
+  on("POST", "admin/coupons", couponRow);
+  await fillDesignated();
+}
+
+function choices(title: string) {
+  return within(screen.getByRole("group", { name: title }));
+}
+
+// 저장하면 새 창을 닫는다. jsdom 의 window.close 는 문서를 없애서 가짜로 둔다.
+async function savedBody() {
+  const close = vi.spyOn(window, "close").mockImplementation(() => {});
+  press("등록");
+  await waitFor(() => expect(close).toHaveBeenCalled());
+  return callsTo("POST", "admin/coupons")[0]?.options.json;
+}
+
+test("CPN-02#7.1 적용 범위는 모든 상품이 골라져 있고 특정 상품을 고르면 고른 상품을 저장한다", async () => {
+  await openScope();
+  const scope = choices("쿠폰 적용 범위");
+  expect(scope.getByRole("radio", { name: "모든 상품" })).toBeChecked();
+
+  fireEvent.click(scope.getByRole("radio", { name: "특정 상품" }));
+  fireEvent.click(
+    await scope.findByRole("checkbox", { name: "5회권 (성장설계)" }),
+  );
+
+  expect(await savedBody()).toMatchObject({
+    scope_type: "product",
+    scope_category_keys: [],
+    scope_product_ids: ["g5"],
+    excluded_product_ids: [],
+  });
 });

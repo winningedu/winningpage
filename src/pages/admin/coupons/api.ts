@@ -6,6 +6,7 @@ import {
   type CouponSaveInput,
   couponListSchema,
   couponSchema,
+  couponScopeOptionsSchema,
   grantListSchema,
   grantResultSchema,
   type ReasonInput,
@@ -38,6 +39,7 @@ export const couponKeys = {
   grants: (couponId: string) =>
     [...couponKeys.all, "grants", couponId] as const,
   userSearch: (q: string) => [...couponKeys.all, "user-search", q] as const,
+  scopeOptions: () => [...couponKeys.all, "scope-options"] as const,
 };
 
 export function useCouponList() {
@@ -45,6 +47,18 @@ export function useCouponList() {
     queryKey: couponKeys.list(),
     queryFn: ({ signal }) =>
       api.get("admin/coupons", { signal }).json(couponListSchema),
+  });
+}
+
+/** 적용 범위와 적용 제외 상품에서 고를 대상. 고르는 칸이 열렸을 때만 요청한다. */
+export function useScopeOptions(enabled: boolean) {
+  return useQuery({
+    queryKey: couponKeys.scopeOptions(),
+    enabled,
+    queryFn: ({ signal }) =>
+      api
+        .get("admin/coupons/scope-options", { signal })
+        .json(couponScopeOptionsSchema),
   });
 }
 
