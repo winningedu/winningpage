@@ -80,7 +80,7 @@ const SERVICES: ServiceGroup[] = [
 
 vi.mock("@/lib/products", () => ({
   useProducts: () => ({
-    services: SERVICES,
+    services: api.services ?? SERVICES,
     loading: false,
     error: null,
     refetch: vi.fn(),
@@ -96,6 +96,7 @@ const api = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
   matched: vi.fn(),
+  services: null as ServiceGroup[] | null,
   coupons: [] as unknown[],
   children: [] as unknown[],
   usable: { items: [] as unknown[], stackable: {} as Record<string, boolean> },
@@ -179,6 +180,7 @@ beforeEach(() => {
   mockNavigate.mockClear();
   api.coupons = [];
   api.children = [];
+  api.services = null;
   api.usable = { items: [], stackable: {} };
 });
 
@@ -296,6 +298,72 @@ describe("PricingSelling parent viewer", () => {
       userId: "c1",
       items: [{ id: "product-1" }],
       couponIds: ["k1"],
+    });
+  });
+
+  it("기관 한정 상품이 담기면 쿠폰을 읽지 않고 쿠폰 선택을 숨기며 쿠폰 없이 주문한다", async () => {
+    api.children = [CHILD("c1", "민수", "approved")];
+    api.services = SERVICES.map((service) =>
+      service.key === "goal"
+        ? {
+            ...service,
+            products: [
+              ...service.products,
+              {
+                ...product("org-1", "기관 특가 이용권", 60000),
+                tenantId: "tenant-1",
+              },
+            ],
+          }
+        : service,
+    );
+    api.usable = {
+      items: [
+        {
+          id: "k1",
+          title: "신규 가입 쿠폰",
+          discount_amount: 3000,
+          min_amount: null,
+          valid_until: null,
+          is_active: true,
+          eligible: true,
+          reason: null,
+          owner_is_student: false,
+        },
+      ],
+      stackable: { k1: true },
+    };
+    api.post.mockResolvedValue(CREATED);
+    renderPricing("parent");
+
+    fireEvent.click(await screen.findByRole("radio", { name: "민수" }));
+    fireEvent.click(
+      await screen.findByRole("radio", { name: /12개월 이용권/ }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: /신규 가입 쿠폰/ }),
+    );
+    api.get.mockClear();
+
+    fireEvent.click(screen.getByRole("radio", { name: /기관 특가 이용권/ }));
+
+    await waitFor(() =>
+      expect(screen.queryByText("쿠폰 선택")).not.toBeInTheDocument(),
+    );
+    expect(api.get).not.toHaveBeenCalledWith(
+      "checkout/usable-coupons",
+      expect.anything(),
+    );
+    fireEvent.click(
+      (
+        await screen.findAllByRole("button", { name: /60,000원 결제하기/ })
+      )[0] as HTMLElement,
+    );
+
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    expect(api.post.mock.calls[0]?.[1].json).toEqual({
+      userId: "c1",
+      items: [{ id: "org-1" }],
     });
   });
 

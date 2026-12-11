@@ -205,8 +205,16 @@ export default function PricingSelling({
   const [selectedCouponIds, setSelectedCouponIds] = useState<
     ReadonlySet<string>
   >(new Set());
+  // 기관 한정 상품이 든 주문은 서버(fn_respond_enrollment)가 쿠폰을 아예 적용하지 않는다. 주문 전에는 그 판정을 미리 알 수 없어 쿠폰 목록을 읽지 않고, 선택해 둔 쿠폰도 보내지 않는다.
+  const hasOrgProduct = visibleServices.some((service) =>
+    service.products.some(
+      (product) =>
+        product.id === selected[service.key] && product.tenantId != null,
+    ),
+  );
+  const couponsAllowed = Boolean(buyerChild) && !hasOrgProduct;
   const purchaseCoupons = usePurchaseCoupons(
-    buyerChild && saleTotal > 0
+    buyerChild && couponsAllowed && saleTotal > 0
       ? {
           subtotal: saleTotal,
           studentProfileId: buyerChild.student_profile_id,
@@ -239,9 +247,10 @@ export default function PricingSelling({
       const created = await purchase.mutateAsync({
         userId: buyerUserId,
         items: selectedItems.map((item) => ({ id: item.id })),
-        ...(selectedCouponIds.size > 0 && {
-          couponIds: [...selectedCouponIds],
-        }),
+        ...(couponsAllowed &&
+          selectedCouponIds.size > 0 && {
+            couponIds: [...selectedCouponIds],
+          }),
       });
       navigate(`/checkout?order=${created.orderId}`);
     } catch (error) {
@@ -383,7 +392,7 @@ export default function PricingSelling({
           {/* MyPage 수준 통일, 사용자 확정 2026-08-19(7f072f45) — 이전 라운드에 반응형
               확대(lg 24px 제목 등)를 넣었던 건 7f072f45로 폐기된 구 규약을 되살린
               실수였다. 페이지 전역과 같은 고정 크기로 정정한다. */}
-          {viewer === "parent" && buyerChild && (
+          {viewer === "parent" && couponsAllowed && (
             <section className="mt-8">
               <p className="text-[1rem] font-semibold text-ink">쿠폰 선택</p>
               {purchaseCoupons.isError ? (
