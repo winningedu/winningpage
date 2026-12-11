@@ -153,7 +153,15 @@ export default function ProductList() {
                       >
                         단일 상품
                       </Button>
-                      <Button type="button" variant="outline" disabled>
+                      <Button
+                        variant="outline"
+                        render={
+                          <Link
+                            to={`${PRODUCTS_PATH}/new-package`}
+                            target="_blank"
+                          />
+                        }
+                      >
                         패키지 상품
                       </Button>
                     </>
