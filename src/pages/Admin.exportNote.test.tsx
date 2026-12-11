@@ -57,9 +57,11 @@ vi.mock("@/pages/admin/engine/api", async (importOriginal) => ({
   fetchExportChunk: vi.fn(async () => ({ items: state.rows, next: null })),
 }));
 
+const writeAdminAccessLog = vi.hoisted(() => vi.fn());
+
 vi.mock("@/lib/adminAccessLog", () => ({
   verifyAdminPassword: async () => ({ ok: true }),
-  writeAdminAccessLog: async () => ({ ok: true }),
+  writeAdminAccessLog,
 }));
 
 vi.mock("@/pages/admin/shared/adminSession", () => ({
@@ -114,6 +116,7 @@ const NOTE =
 
 beforeEach(() => {
   state.rows = [{ id: 1 }, { id: 2 }, { id: 3 }];
+  writeAdminAccessLog.mockResolvedValue({ ok: true });
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -174,4 +177,27 @@ describe("Admin 서버 페이지네이션 내보내기 안내", () => {
       expect(downloadCsv).toHaveBeenCalledTimes(1);
     },
   );
+
+  // REV-01#18: 내려받기 권한이 없으면 서버가 기록을 거부하고 파일도 안내도 나가지 않는다.
+  it("접근 기록이 권한 거부면 파일을 만들지 않고 사유를 보인다", async () => {
+    const denied = "내려받을 권한이 없습니다.";
+    writeAdminAccessLog.mockResolvedValue({ ok: false, message: denied });
+    renderSection("refundLedger");
+    await waitFor(() =>
+      expect(document.querySelector(".text-blue-600")).toHaveTextContent("3"),
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "엑셀 다운로드" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("사유 (필수)"), {
+      target: { value: "송금 확인" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "확인" }));
+
+    expect(await within(dialog).findByText(denied)).toBeInTheDocument();
+    expect(downloadCsv).not.toHaveBeenCalled();
+    expect(screen.queryByText(DONE)).not.toBeInTheDocument();
+  });
 });
