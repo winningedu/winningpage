@@ -56,4 +56,41 @@ begin
     (public.fn_local_date(now(), 'Pacific/Kiritimati') + 30)::text);
 end $$;
 
+-- "제한 없음"은 기한이 없는 발급분을 만든다(CPN-03#7.4).
+do $$
+declare
+  v_user uuid := pg_temp.mk_user('cic-none@t.local', 'user', 'parent');
+  v_none uuid;
+  v_unset uuid;
+begin
+  insert into public.coupons (title, discount_amount, slug, grant_type, grant_on_signup, max_uses_per_user, no_expiry)
+  values ('cic-none', 1000, 'cic-none', 'granted', true, 1, true)
+  returning id into v_none;
+  -- 이 마이그레이션 전부터 있던 가입 쿠폰(두 값 모두 없음)은 알림톡 승인 문안의 6개월을 지킨다.
+  insert into public.coupons (title, discount_amount, slug, grant_type, grant_on_signup, max_uses_per_user)
+  values ('cic-unset', 1000, 'cic-unset', 'granted', true, 1)
+  returning id into v_unset;
+
+  perform public.fn_grant_signup_coupons_for_user(v_user);
+  perform pg_temp.expect_text('제한 없음 쿠폰의 발급분 기한은 없다',
+    (select coalesce(valid_until::text, 'none') from public.coupon_grants where coupon_id = v_none and user_id = v_user),
+    'none');
+  perform pg_temp.expect_text('기한을 정한 적 없는 기존 가입 쿠폰은 6개월',
+    (select valid_until::text from public.coupon_grants where coupon_id = v_unset and user_id = v_user),
+    (public.fn_local_date(now(), 'Pacific/Kiritimati') + interval '6 months')::date::text);
+end $$;
+
+-- 제한 없음과 N일은 함께 저장할 수 없다.
+do $$
+begin
+  begin
+    insert into public.coupons (title, discount_amount, slug, grant_type, max_uses_per_user, valid_days, no_expiry)
+    values ('cic-both', 1000, 'cic-both', 'granted', 1, 30, true);
+  exception when check_violation then
+    raise notice '[PASS] 제한 없음과 N일 동시 저장은 23514';
+    return;
+  end;
+  raise exception '[FAIL] 제한 없음과 N일이 함께 저장됐다';
+end $$;
+
 rollback;

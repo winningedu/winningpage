@@ -6,6 +6,11 @@ alter table public.coupons add column valid_days integer;
 alter table public.coupons add constraint coupons_valid_days_check
   check (valid_days between 1 and 36500);
 
+-- "제한 없음". valid_days 와 no_expiry 가 모두 없는 행은 이 마이그레이션 전의 쿠폰이고 발급분 6개월을 그대로 쓴다.
+alter table public.coupons add column no_expiry boolean not null default false;
+alter table public.coupons add constraint coupons_no_expiry_check
+  check (not (no_expiry and valid_days is not null));
+
 create or replace function public.fn_grant_signup_coupons_for_user(p_user_id uuid) returns integer
 language plpgsql security definer
 set search_path to 'public', 'pg_temp'
@@ -31,6 +36,7 @@ begin
     p_user_id,
     'signup',
     case
+      when c.no_expiry then null
       when c.valid_days is not null then v_today + c.valid_days
       else (v_today + (public.fn_coupon_grant_valid_months() || ' months')::interval)::date
     end
