@@ -1323,34 +1323,47 @@ export type Database = {
       };
       bundle_items: {
         Row: {
+          component_product_id: string | null;
           created_at: string;
           duration_months: number | null;
           list_price: number;
           product_id: string;
           program_key: string;
           session_quota: number | null;
+          sort_order: number | null;
           validity_days: number | null;
         };
         ComputedFields: never;
         Insert: {
+          component_product_id?: string | null;
           created_at?: string;
           duration_months?: number | null;
           list_price: number;
           product_id: string;
           program_key: string;
           session_quota?: number | null;
+          sort_order?: number | null;
           validity_days?: number | null;
         };
         Update: {
+          component_product_id?: string | null;
           created_at?: string;
           duration_months?: number | null;
           list_price?: number;
           product_id?: string;
           program_key?: string;
           session_quota?: number | null;
+          sort_order?: number | null;
           validity_days?: number | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "bundle_items_component_product_id_fkey";
+            columns: ["component_product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "bundle_items_product_id_fkey";
             columns: ["product_id"];
@@ -9549,6 +9562,15 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      fn_admin_save_package_product: {
+        Args: {
+          p_components: Json;
+          p_create: boolean;
+          p_id: string;
+          p_values: Json;
+        };
+        Returns: boolean;
       };
       fn_admin_set_profile_tenant: {
         Args: { p_profile_id: string; p_tenant_id: string };
