@@ -175,6 +175,55 @@ reset role;
 select pg_temp.expect_text('함수를 거쳐도 저장된 메모는 그대로다',
   (select string_agg(distinct r.admin_memo, ',') from public.refund_requests r where r.id in (select id from ids)), '운영팀 메모');
 
+-- 관리자 계정이 부르는 처리 함수의 반환 행에도 메모가 없다(REV-02-1#2.4). 메모는 관리자 서버 API 로만 읽는다.
+select pg_temp.mk_order('rm-flow', 'paid');
+update public.orders set payment_key = 'pk-rm-flow' where id = 'rm-flow';
+with r as (
+  insert into public.refund_requests (
+    user_id, order_id, amount, status, student_profile_id, parent_profile_id, requested_by,
+    approval_status, approval_responded_at, admin_memo
+  ) values (
+    '00000000-0000-0000-0000-00000000e001', 'rm-flow', 40000, 'requested',
+    '00000000-0000-0000-0000-00000000e002', '00000000-0000-0000-0000-00000000e001',
+    '00000000-0000-0000-0000-00000000e001', 'approved', now(), '운영팀 메모'
+  ) returning id
+)
+insert into ids select 'flow', id from r;
+
+-- 학부모 명의 계좌의 승인 신청: 현금 환급 시작과 완료 대상이다.
+insert into ids values ('cash', pg_temp.mk_system('rm-cash'));
+update public.refund_requests set account_parent_named = true where id = (select id from ids where k = 'cash');
+insert into ids values ('amount', pg_temp.mk_system('rm-amount'));
+
+create function pg_temp.id_of(p_k text) returns bigint
+language sql as $$ select id from ids where k = p_k $$;
+grant execute on function pg_temp.id_of(text) to authenticated;
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e004');
+set local role authenticated;
+select pg_temp.expect_text('fn_admin_transition_refund: 반환 행에 메모가 없다',
+  (public.fn_admin_transition_refund(pg_temp.id_of('flow'), 'start_review')).admin_memo, null);
+select pg_temp.expect_text('fn_admin_transition_refund 승인: 반환 행에 메모가 없다',
+  (public.fn_admin_transition_refund(pg_temp.id_of('flow'), 'approve')).admin_memo, null);
+select pg_temp.expect_text('fn_set_refund_amount: 반환 행에 메모가 없다',
+  (public.fn_set_refund_amount(pg_temp.id_of('flow'), 30000, '조정 사유', false, null)).admin_memo, null);
+select pg_temp.expect_text('fn_start_cash_refund: 반환 행에 메모가 없다',
+  (public.fn_start_cash_refund(pg_temp.id_of('cash'), '88', '110123456789', '김학부모')).admin_memo, null);
+select pg_temp.expect_text('fn_complete_cash_refund: 반환 행에 메모가 없다',
+  (public.fn_complete_cash_refund(pg_temp.id_of('cash'), '이체 확인')).admin_memo, null);
+select pg_temp.expect_text('fn_complete_refund: 반환 행에 메모가 없다',
+  (public.fn_complete_refund(pg_temp.id_of('amount'))).admin_memo, null);
+reset role;
+
+-- 브라우저가 부를 수 있고 신청 행을 돌려주는 함수는 모두 메모를 비운다. 새 함수가 빠지면 여기서 걸린다.
+select pg_temp.expect_text('신청 행을 돌려주는 브라우저 함수는 모두 메모를 비운다',
+  (select string_agg(p.proname, ',' order by p.proname) from pg_proc p
+    where p.prorettype = 'public.refund_requests'::regtype
+      and has_function_privilege('authenticated', p.oid, 'execute')
+      -- fn_request_refund 는 방금 넣은(메모 없는) 행만, fn_complete_cash_refund 는 fn_complete_refund 의 반환만 돌려준다.
+      and p.proname not in ('fn_request_refund', 'fn_complete_cash_refund')
+      and p.prosrc not like '%admin_memo := null%'), null);
+
 -- ---------------------------------------------------------------------
 -- 서버(service_role)
 -- ---------------------------------------------------------------------

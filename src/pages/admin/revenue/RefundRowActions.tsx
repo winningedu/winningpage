@@ -162,6 +162,7 @@ export default function RefundRowActions({
       {dialog === "reject" && (
         <RefundRejectDialog
           pending={transition.isPending}
+          accountCall={awaitsAccountCall(row)}
           onSubmit={(reason) => transition.mutate({ action: "reject", reason })}
           onClose={() => setDialog(null)}
         />

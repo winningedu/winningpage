@@ -21,6 +21,7 @@ const STATUS_BY_CODE: Record<string, number> = {
   [REFUND_ERROR.ACCOUNT_PARENT_NAMED_NOT_ALLOWED]: 409,
   [REFUND_ERROR.ACCOUNT_NOT_SETTABLE]: 409,
   [REFUND_ERROR.ALREADY_REJECTED]: 409,
+  [REFUND_ERROR.REAPPLY_NOT_ALLOWED]: 409,
 };
 
 export function refundError(error: { code?: string } & Error): Error {

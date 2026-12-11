@@ -263,6 +263,22 @@ describe("학부모 명의 계좌 신청", () => {
     );
   });
 
+  test("REV-02#1: 계좌 확인이 안 된 신청의 반려 창은 연락이나 재신청을 청하는 사유로 채운다", async () => {
+    renderActions("request", {
+      id: 7,
+      status: "approved",
+      account_parent_named: true,
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "반려" }));
+
+    expect(
+      within(await screen.findByRole("dialog")).getByRole("textbox"),
+    ).toHaveValue(
+      "계좌 확인이 안 되었어요. 연락을 받으시거나 다시 신청해 주세요.",
+    );
+  });
+
   test.each([
     ["학부모 명의가 아닌 승인 줄", "approved", false],
     ["현금처리중 학부모 명의 줄", "cash_pending", true],
