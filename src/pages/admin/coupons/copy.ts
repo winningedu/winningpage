@@ -157,6 +157,10 @@ export const COUPON_STATUS_LABEL: Record<CouponStatus, string> = {
 export const LIST_TABS = ["all", "scheduled", "active", "ended"] as const;
 export const ALL_TAB_LABEL = "전체";
 
+// 검색칸과 검색 버튼 글(CPN-01#3.1). 실제 안내 문구가 정해지지 않아(CPN-Q3) 그림의 자리 표시 글을 둔다.
+export const SEARCH_INPUT_TEXT = "검색기능";
+export const SEARCH_BUTTON_TEXT = "검색버튼";
+
 export const TITLE = "쿠폰관리";
 
 // 폼 이탈 확인. AdminForm(AdminEngine.tsx)과 같은 문구다.

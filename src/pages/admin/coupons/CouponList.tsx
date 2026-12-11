@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 import { ymdIn } from "#core/time/day.js";
 import { browserTimeZone } from "#core/time/zone.js";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   TableBody,
   TableCell,
@@ -34,6 +35,8 @@ import {
   nullableText,
   periodLines,
   registeredDateText,
+  SEARCH_BUTTON_TEXT,
+  SEARCH_INPUT_TEXT,
   TITLE,
 } from "@/pages/admin/coupons/copy";
 import { COUPONS_PATH } from "@/pages/admin/coupons/paths";
@@ -66,6 +69,9 @@ export default function CouponList() {
   const query = useCouponList();
   useLoadErrorToast(query.error);
   const [tab, setTab] = useState<ListTab>("all");
+  // 입력 중인 말과 검색 버튼을 눌러 적용한 말을 나눈다(CPN-01#3.2).
+  const [searchText, setSearchText] = useState("");
+  const [keyword, setKeyword] = useState("");
   const endCoupon = useEndCoupon();
 
   // 되돌릴 수 없어 확인 창을 거친다(CPN-01#14).
@@ -108,7 +114,9 @@ export default function CouponList() {
   const today = ymdIn(new Date(), browserTimeZone());
   const inTab = (row: CouponRow, target: ListTab) =>
     target === "all" || couponStatus(row, today) === target;
-  const shown = coupons.filter((row) => inTab(row, tab));
+  const shown = coupons.filter(
+    (row) => inTab(row, tab) && row.title.includes(keyword),
+  );
 
   return (
     <>
@@ -130,12 +138,30 @@ export default function CouponList() {
           </TabsList>
         </Tabs>
 
-        {/* 명세 CPN-01#1: 상태 탭 아래 한 줄에 검색칸, 검색 버튼, 쿠폰 등록 버튼을 둔다.
-            검색(CPN-01#3)은 아직 그리지 않는다. */}
+        {/* 명세 CPN-01#1: 상태 탭 아래 한 줄에 검색칸, 검색 버튼, 쿠폰 등록 버튼을 둔다. */}
         <div
           data-slot="coupon-toolbar"
           className="mt-4 flex items-center justify-end gap-2"
         >
+          <form
+            className="flex items-center gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setKeyword(searchText.trim());
+            }}
+          >
+            <Input
+              type="search"
+              aria-label={SEARCH_INPUT_TEXT}
+              placeholder={SEARCH_INPUT_TEXT}
+              value={searchText}
+              onChange={(event) => setSearchText(event.target.value)}
+              className="w-60"
+            />
+            <Button type="submit" variant="outline" size="lg">
+              {SEARCH_BUTTON_TEXT}
+            </Button>
+          </form>
           {canEdit && (
             <Button
               type="button"

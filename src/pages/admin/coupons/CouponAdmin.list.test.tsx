@@ -335,3 +335,46 @@ test("상태 탭 넷은 그 상태의 쿠폰 수를 보이고 누르면 그 상�
   fireEvent.click(screen.getByRole("tab", { name: "전체(4)" }));
   expect(shownTitles()).toHaveLength(4);
 });
+
+// CPN-01#3. 무엇으로 찾는지는 정해지지 않아(CPN-Q2) 어느 답에도 들어가는 쿠폰명으로 찾는다.
+test("검색 버튼을 눌러야 입력한 말이 든 쿠폰명만 남긴다", async () => {
+  on("GET", "admin/coupons", listBody({ items: ONE_PER_STATUS }));
+  renderCoupons();
+  await screen.findByText("진행 쿠폰");
+
+  fireEvent.change(screen.getByRole("searchbox", { name: "검색기능" }), {
+    target: { value: " 대기 " },
+  });
+  expect(shownTitles()).toHaveLength(4);
+  fireEvent.click(screen.getByRole("button", { name: "검색버튼" }));
+  expect(shownTitles()).toEqual(["대기 쿠폰"]);
+
+  // 탭의 수는 검색과 상관없이 그 상태의 쿠폰 수다(CPN-01#2.2).
+  expect(screen.getByRole("tab", { name: "전체(4)" })).toBeVisible();
+  fireEvent.click(screen.getByRole("tab", { name: "종료(1)" }));
+  expect(screen.getByText("등록된 데이터가 없습니다.")).toBeVisible();
+});
+
+// CPN-01#1.2.
+test("상태 탭 아래 한 줄에 검색칸, 검색 버튼, 쿠폰 등록 버튼이 차례로 있다", async () => {
+  renderCoupons();
+  await screen.findByText("선물 쿠폰");
+
+  const parts = [
+    screen.getByRole("tablist"),
+    screen.getByRole("searchbox", { name: "검색기능" }),
+    screen.getByRole("button", { name: "검색버튼" }),
+    screen.getByRole("button", { name: "쿠폰 등록" }),
+    screen.getByRole("table"),
+  ];
+  parts.slice(1).forEach((part, i) => {
+    expect(
+      (parts[i] as HTMLElement).compareDocumentPosition(part) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+  const toolbar = parts[1]?.closest('[data-slot="coupon-toolbar"]');
+  expect(toolbar).toContainElement(parts[2] as HTMLElement);
+  expect(toolbar).toContainElement(parts[3] as HTMLElement);
+  expect(toolbar).not.toContainElement(parts[0] as HTMLElement);
+});
