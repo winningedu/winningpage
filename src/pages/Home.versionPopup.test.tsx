@@ -63,7 +63,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => {
   );
   const get = mod.api.get;
   mod.api.get = (path, options) => {
-    state.requested.push(path);
+    state.requested.push(String(path));
     return get(path, options);
   };
   return mod;
