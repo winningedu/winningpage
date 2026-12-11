@@ -25,7 +25,7 @@ type OrdersBody = z.output<typeof myOrdersResponse>;
 type OrderRow = Omit<
   OrdersBody["orders"][number],
   "status_word" | "refunded_amount" | "max_refund_amount"
->;
+> & { user_id: string };
 
 const guard = user({
   unhandledMessage: "결제 내역을 불러오지 못했습니다.",
@@ -34,10 +34,10 @@ const guard = user({
 });
 
 const ORDER_COLUMNS =
-  "id, order_name, amount, paid_at, status, approval_status, approval_method, reject_reason, method, created_at, vat:raw->>vat, card:raw->card, virtual_account:raw->virtualAccount, easy_pay:raw->easyPay, cash_receipt:raw->cashReceipt, approved_at:raw->>approvedAt, order_items(name, list_price, price, quantity, product_id), list_amount, discount_amount, coupon_redemptions(discount_amount, voided_at, coupons(title))";
+  "id, order_name, amount, paid_at, status, approval_status, approval_method, reject_reason, method, created_at, vat:raw->>vat, card:raw->card, virtual_account:raw->virtualAccount, easy_pay:raw->easyPay, cash_receipt:raw->cashReceipt, approved_at:raw->>approvedAt, order_items(name, list_price, price, quantity, product_id), list_amount, discount_amount, coupon_redemptions(discount_amount, voided_at, coupons(title)), user_id";
 
 const REFUND_COLUMNS =
-  "id, order_id, order_name, amount, gross_amount, reason, status, approval_status, student_profile_id, created_at, quote, order_item_ids, terms_version, account_parent_named, created_by_system, refund_bank";
+  "id, order_id, order_name, amount, gross_amount, reason, status, approval_status, student_profile_id, created_at, quote, order_item_ids, terms_version, account_parent_named, created_by_system, refund_bank, refund_account_rejected_at";
 
 export const orders = userFactory
   .createApp()
@@ -85,28 +85,43 @@ export const orders = userFactory
         console.error("mypage/orders: 상태 줄이 없는 주문을 뺍니다", order.id);
         return [];
       }
+      const { user_id: _payer, ...shown } = order;
       return {
-        ...order,
+        ...shown,
         status_word: status.status_word,
         refunded_amount: status.refunded_amount,
         max_refund_amount: status.max_refund_amount,
       };
     });
-    // 닫힌 주문에 들어온 가상계좌 입금의 시스템 환불 신청(승인)은 학부모가 환불계좌를 넣어야 관리자가 처리한다(POST /api/mypage/refund-account).
-    // 은행 이름은 이 판정에만 쓰고 응답에 싣지 않는다.
-    const virtualAccountOrders = new Set(
+    // 관리자가 처리하려면 환불계좌가 있어야 하는 가상계좌 신청을 고른다(POST /api/mypage/refund-account).
+    // 닫힌 주문에 들어온 입금의 시스템 신청(승인)은 학부모와 결제한 학생이 넣고, 토스가 계좌를 거절한 신청은 결제한 사람만 다시 넣는다(REV-02-1#2).
+    // 은행 이름, 거절 시각, 결제자는 이 판정에만 쓰고 응답에 싣지 않는다.
+    const virtualAccountOrders = new Map(
       orderRows.data
         .filter((order) => order.virtual_account !== null)
-        .map((order) => order.id),
+        .map((order) => [order.id, order.user_id]),
     );
-    const refunds = refundRows.data.map(({ refund_bank, ...refund }) => ({
-      ...refund,
-      needs_refund_account:
-        refund.created_by_system &&
-        refund.status === "approved" &&
-        refund_bank === null &&
-        virtualAccountOrders.has(refund.order_id),
-    }));
+    const refunds = refundRows.data.map(
+      ({ refund_bank, refund_account_rejected_at, ...refund }) => {
+        const payer = virtualAccountOrders.get(refund.order_id);
+        const isPayer = payer === me;
+        const accountRejected =
+          isPayer &&
+          refund_account_rejected_at !== null &&
+          ["approved", "processing"].includes(refund.status);
+        const systemWithoutAccount =
+          virtualAccountOrders.has(refund.order_id) &&
+          (isPayer || refund.student_profile_id !== me) &&
+          refund.created_by_system &&
+          refund.status === "approved" &&
+          refund_bank === null;
+        return {
+          ...refund,
+          needs_refund_account: accountRejected || systemWithoutAccount,
+          account_rejected: accountRejected,
+        };
+      },
+    );
     return c.json({
       orders: ordersWithStatus,
       refunds,
