@@ -6,7 +6,7 @@ import ServiceCatalog from "@/components/pricing/ServiceCatalog";
 import type { ServiceGroup, ServiceProduct } from "@/lib/products";
 
 // 번들 구성 조회는 이 테스트의 관심사가 아니다(org 한정 상품 없음).
-vi.mock("@/components/mypage/bundleComposition", () => ({
+vi.mock("@/lib/bundleComposition", () => ({
   useBundleCompositionMap: () => new Map(),
 }));
 

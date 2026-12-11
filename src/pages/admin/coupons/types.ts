@@ -1,3 +1,5 @@
+import type { FoundGroup, FoundUser } from "#shared/coupon/contract.js";
+
 // 신규 등록/수정 폼 로컬 상태, NULLABLE_KEYS 필드는 `${key}_mode` 3상태 컨트롤과
 // 짝을 이룬다(NullableField 참고). discount_amount 등 숫자 필드는 입력 중 빈 문자열도
 // 거쳐가므로 number|string 유니온으로 원본 동작을 그대로 반영한다.
@@ -37,7 +39,12 @@ export interface CouponForm {
   // 비율 할인의 최대 할인 금액. 빈 문자열이면 넣지 않은 것(위 끝 없음)이다.
   max_discount_amount: number | string;
   min_amount: number | string;
-  stackable: boolean;
+  // 지정 발행의 발행 대상(CPN-02#3). 빈 문자열이면 고르지 않았거나 대상을 두지 않는 쿠폰이다.
+  target_type: "" | "all" | "group" | "customer";
+  // 특정 그룹에서 고른 소속들. 다른 대상을 골라도 남겨 두고 저장할 때만 뺀다.
+  target_groups: FoundGroup[];
+  // 특정 고객에서 고른 한 명.
+  target_customer: FoundUser | null;
   grant_type: string;
   grant_on_signup: boolean;
   // 단체 쿠폰 축(2026-08-27 org_code > 2026-09-22 tenants FK). 드롭다운이

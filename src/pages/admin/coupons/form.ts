@@ -1,6 +1,6 @@
 // 쿠폰 등록과 수정 폼 상태와 변환. 입력 검사는 화면에서 먼저 하고 서버 CHECK 는 마지막 방어선이다.
 
-import type { CouponSaveInput } from "#shared/coupon/contract.js";
+import type { CouponDetail, CouponSaveInput } from "#shared/coupon/contract.js";
 import type { CouponRow } from "@/pages/admin/coupons/api";
 import {
   DISCOUNT_TYPES,
@@ -33,7 +33,6 @@ export const FORM_KEYS: (keyof CouponForm)[] = [
   "valid_until",
   "max_uses_per_user",
   "max_redemptions",
-  "stackable",
   "grant_type",
   "grant_on_signup",
 ];
@@ -77,7 +76,9 @@ export function emptyForm(): CouponForm {
     discount_rate: "",
     max_discount_amount: "",
     min_amount: 0,
-    stackable: false,
+    target_type: "",
+    target_groups: [],
+    target_customer: null,
     // DB DEFAULT 와 같은 값으로 시작한다(sql/55 0-e절), 신규 쿠폰은
     // 조건형이 기본이고, 발급형은 명시적으로 골라야 한다.
     grant_type: "auto",
@@ -104,6 +105,7 @@ export function designatedForm(): CouponForm {
     ...emptyForm(),
     slug: crypto.randomUUID(),
     min_amount: "",
+    target_type: "all",
     grant_type: "granted",
     max_uses_per_user_mode: "value",
     max_uses_per_user: 1,
@@ -115,6 +117,8 @@ export function autoForm(): AutoCouponForm {
   return {
     ...designatedForm(),
     issue_condition: "signup",
+    // 자동발급은 발행 대상 대신 발행 조건을 고른다(CPN-03#3).
+    target_type: "",
     expiry: "",
     valid_days: "",
     use_limit: "",
@@ -150,8 +154,25 @@ export function designatedPayload(
       ...form,
       valid_until_mode: form.valid_until === "" ? "unlimited" : "value",
     }),
+    ...targetPayload(form),
     is_active: !isDraft,
     is_draft: isDraft,
+  };
+}
+
+// 발행 대상은 지정 발행 쿠폰만 보낸다. 서버는 대상 종류에 맞지 않는 칸을 받지 않아 나머지는 null 이다.
+function targetPayload(form: CouponForm) {
+  if (form.target_type === "") return {};
+  return {
+    target_type: form.target_type,
+    target_tenant_ids:
+      form.target_type === "group"
+        ? form.target_groups.map((group) => group.id)
+        : null,
+    target_customer_id:
+      form.target_type === "customer"
+        ? (form.target_customer?.id ?? null)
+        : null,
   };
 }
 
@@ -184,12 +205,29 @@ function isQuantity(value: number | string) {
 
 // 지정 발행 화면에서 등록과 임시저장을 막는 칸과 그 칸 아래에 알릴 글(CPN-02#10).
 export function designatedErrors(form: CouponForm): CouponFormErrors {
+  const errors = settingErrors(form);
+
+  // 발행 대상은 필수이고, 고른 대상이 있어야 한다.
+  if (form.target_type === "")
+    errors.target_type = "발행 대상 항목을 입력해주세요.";
+  if (form.target_type === "group" && form.target_groups.length === 0)
+    errors.target_groups = "특정 그룹 항목을 입력해주세요.";
+  if (form.target_type === "customer" && form.target_customer === null)
+    errors.target_customer = "특정 고객 항목을 입력해주세요.";
+
+  return errors;
+}
+
+// 지정 발행과 자동발급이 함께 쓰는 칸의 검사.
+function settingErrors(form: CouponForm): CouponFormErrors {
   const errors: CouponFormErrors = {};
   const amountKey =
     form.discount_type === "rate" ? "discount_rate" : "discount_amount";
 
   if (form.title.trim() === "") errors.title = "쿠폰명 항목을 입력해주세요.";
-  if (form[amountKey] === "")
+  // 서비스 제공은 저장할 칸이 아직 없다(CPN-Q18).
+  if (form.discount_type === "service") errors.discount_type = UNSUPPORTED_TEXT;
+  else if (form[amountKey] === "")
     errors[amountKey] = `${FIELD_LABEL[amountKey]} 항목을 입력해주세요.`;
   // 범위는 DB CHECK(coupons_discount_size_check)와 같다(CPN-02#5).
   else if (amountKey === "discount_rate") {
@@ -217,7 +255,7 @@ export function designatedErrors(form: CouponForm): CouponFormErrors {
 export function autoErrors(
   form: AutoCouponForm,
 ): CouponFormErrors<AutoCouponForm> {
-  const errors: CouponFormErrors<AutoCouponForm> = designatedErrors(form);
+  const errors: CouponFormErrors<AutoCouponForm> = settingErrors(form);
 
   if (
     form.issue_condition === "birthday" ||
@@ -246,7 +284,7 @@ export function autoErrors(
   return errors;
 }
 
-export function rowToForm(row: CouponRow): CouponForm {
+export function rowToForm(row: CouponDetail): CouponForm {
   const form = { ...emptyForm() };
 
   form.is_active = row.is_active !== false;
@@ -259,12 +297,14 @@ export function rowToForm(row: CouponRow): CouponForm {
   form.discount_rate = row.discount_rate ?? "";
   form.max_discount_amount = row.max_discount_amount ?? "";
   form.min_amount = row.min_amount ?? 0;
-  form.stackable = row.stackable === true;
   // 알 수 없는 값이 오면 조건형으로 떨어뜨리지 않고 원본을 그대로 들고 있다가
   // 저장 시 validateForm 이 막는다, 화면이 조용히 값을 바꿔 저장하면
   // "열어보기만 했는데 정책이 바뀌는" 사고가 된다.
   form.grant_type = row.grant_type ?? "auto";
   form.grant_on_signup = row.grant_on_signup === true;
+  form.target_type = (row.target_type ?? "") as CouponForm["target_type"];
+  form.target_groups = row.target_groups ?? [];
+  form.target_customer = row.target_customer ?? null;
   form.valid_from = row.valid_from ?? "";
   form.max_redemptions = row.max_redemptions ?? "";
 
@@ -316,7 +356,7 @@ export function formToPayload(form: CouponForm): CouponSaveInput {
         : null,
     min_amount: Number(form.min_amount),
     is_active: form.is_active === true,
-    stackable: form.stackable === true,
+    stackable: false,
     grant_type: form.grant_type,
     // coupons_grant_on_signup_check 가 "granted 가 아니면 켤 수 없다" 를
     // 강제한다, 폼이 이미 비활성화하지만, 라디오를 되돌린 직후의 잔여값이

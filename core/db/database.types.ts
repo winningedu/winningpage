@@ -1323,34 +1323,47 @@ export type Database = {
       };
       bundle_items: {
         Row: {
+          component_product_id: string | null;
           created_at: string;
           duration_months: number | null;
           list_price: number;
           product_id: string;
           program_key: string;
           session_quota: number | null;
+          sort_order: number | null;
           validity_days: number | null;
         };
         ComputedFields: never;
         Insert: {
+          component_product_id?: string | null;
           created_at?: string;
           duration_months?: number | null;
           list_price: number;
           product_id: string;
           program_key: string;
           session_quota?: number | null;
+          sort_order?: number | null;
           validity_days?: number | null;
         };
         Update: {
+          component_product_id?: string | null;
           created_at?: string;
           duration_months?: number | null;
           list_price?: number;
           product_id?: string;
           program_key?: string;
           session_quota?: number | null;
+          sort_order?: number | null;
           validity_days?: number | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "bundle_items_component_product_id_fkey";
+            columns: ["component_product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "bundle_items_product_id_fkey";
             columns: ["product_id"];
@@ -1684,6 +1697,44 @@ export type Database = {
           },
         ];
       };
+      coupon_target_users: {
+        Row: {
+          coupon_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          coupon_id: string;
+          user_id: string;
+        };
+        Update: {
+          coupon_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "coupon_target_users_coupon_id_fkey";
+            columns: ["coupon_id"];
+            isOneToOne: true;
+            referencedRelation: "coupon_wallet_state";
+            referencedColumns: ["coupon_id"];
+          },
+          {
+            foreignKeyName: "coupon_target_users_coupon_id_fkey";
+            columns: ["coupon_id"];
+            isOneToOne: true;
+            referencedRelation: "coupons";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "coupon_target_users_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       coupons: {
         Row: {
           code: string | null;
@@ -1706,6 +1757,9 @@ export type Database = {
           org_code: string | null;
           slug: string;
           stackable: boolean;
+          target_customer_id: string | null;
+          target_tenant_ids: string[] | null;
+          target_type: string | null;
           tenant_id: string | null;
           title: string;
           valid_days: number | null;
@@ -1734,6 +1788,9 @@ export type Database = {
           org_code?: string | null;
           slug: string;
           stackable?: boolean;
+          target_customer_id?: string | null;
+          target_tenant_ids?: string[] | null;
+          target_type?: string | null;
           tenant_id?: string | null;
           title: string;
           valid_days?: number | null;
@@ -1761,6 +1818,9 @@ export type Database = {
           org_code?: string | null;
           slug?: string;
           stackable?: boolean;
+          target_customer_id?: string | null;
+          target_tenant_ids?: string[] | null;
+          target_type?: string | null;
           tenant_id?: string | null;
           title?: string;
           valid_days?: number | null;
@@ -9558,6 +9618,15 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      fn_admin_save_package_product: {
+        Args: {
+          p_components: Json;
+          p_create: boolean;
+          p_id: string;
+          p_values: Json;
+        };
+        Returns: boolean;
       };
       fn_admin_set_profile_tenant: {
         Args: { p_profile_id: string; p_tenant_id: string };

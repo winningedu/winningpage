@@ -1,5 +1,4 @@
 import OrderContractDetails from "@/components/checkout/OrderContractDetails";
-import { useBundleCompositionMap } from "@/components/mypage/bundleComposition";
 import DepositGuide from "@/components/mypage/DepositGuide";
 import MyPageModalShell from "@/components/mypage/MyPageModalShell";
 import InfoRowList from "@/components/mypage/modal/InfoRowList";
@@ -11,6 +10,7 @@ import type {
   CashReceiptInfo,
   VirtualAccountInfo,
 } from "@/hooks/usePaymentConfirmation";
+import { useBundleCompositionMap } from "@/lib/bundleComposition";
 
 // 결제/신청 상세 내역 모달 (Figma 3665:6278 학부모 / 3967:3571 학생).
 //

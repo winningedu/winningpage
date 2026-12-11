@@ -64,7 +64,6 @@ function fillRequired() {
 test("이름 없던 체크박스와 입력에 한국어 이름이 있다", async () => {
   await openCreate();
 
-  expect(screen.getByRole("checkbox", { name: "중복 사용" })).toBeVisible();
   expect(
     screen.getByRole("checkbox", { name: "가입 시 자동 발급" }),
   ).toBeVisible();
@@ -390,6 +389,24 @@ test("수정 쿠폰을 기다리는 동안 폼 스켈레톤을 보이고 오면 
   ).toBeNull();
 });
 
+// 쿠폰은 다른 쿠폰과 함께 쓰지 못한다(CPN-02#6).
+test("함께 사용으로 저장돼 있던 쿠폰의 수정 화면도 고를 칸이 없고 단독 사용으로 저장한다", async () => {
+  on("GET", "admin/coupons/c1", { ...couponRow, stackable: true });
+  on("PATCH", "admin/coupons/c1", couponRow);
+  renderCoupons("/admin/coupons/c1/edit");
+  await screen.findByLabelText("사용 시작일");
+  expect(screen.queryByRole("checkbox", { name: "중복 사용" })).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "저장" }));
+
+  await waitFor(() =>
+    expect(callsTo("PATCH", "admin/coupons/c1")).toHaveLength(1),
+  );
+  expect(callsTo("PATCH", "admin/coupons/c1")[0]?.options.json).toMatchObject({
+    stackable: false,
+  });
+});
+
 test("수정 저장은 id 를 경로로 PATCH 한다", async () => {
   on("GET", "admin/coupons/c1", couponRow);
   on("PATCH", "admin/coupons/c1", couponRow);
@@ -554,6 +571,43 @@ test("혜택 종류는 고른 선택 카드만 펼쳐 아래 입력칸을 보인
   expect(field("최대 할인 금액")).toBeNull();
 });
 
+// "서비스 제공"의 칸은 정해지지 않아(CPN-Q18) 고를 수만 있고 저장하지 않는다.
+test("지정 발행 혜택 종류는 비율 할인, 금액 할인, 서비스 제공 셋이고 서비스 제공은 저장하지 않는다", async () => {
+  await openDesignated();
+  fireEvent.change(screen.getByRole("textbox", { name: "쿠폰명(필수)" }), {
+    target: { value: "학습진단 1회 쿠폰" },
+  });
+  const benefit = group("혜택 설정");
+  for (const name of ["비율 할인", "금액 할인", "서비스 제공"])
+    expect(benefit.getByRole("radio", { name })).toBeEnabled();
+
+  fireEvent.click(benefit.getByRole("radio", { name: "서비스 제공" }));
+  expect(benefit.queryByRole("spinbutton", { name: "할인 금액" })).toBeNull();
+  expect(benefit.queryByRole("spinbutton", { name: "할인 비율" })).toBeNull();
+
+  for (const name of ["등록", "임시저장"]) {
+    fireEvent.click(screen.getByRole("button", { name }));
+    expect(benefit.getByText("아직 저장할 수 없는 설정이에요.")).toBeVisible();
+  }
+  expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+});
+
+// 쿠폰은 다른 쿠폰과 함께 쓰지 못한다(CPN-02#6).
+test("지정 발행 등록은 단독 사용이 골라져 있고 함께 사용은 고를 수 없다", async () => {
+  await openDesignated();
+  const benefit = group("혜택 설정");
+  const alone = benefit.getByRole("radio", { name: "단독으로만 사용 가능" });
+  const together = benefit.getByRole("radio", {
+    name: "다른 쿠폰과 함께 사용 가능",
+  });
+
+  expect(alone).toBeChecked();
+  expect(together).toBeDisabled();
+  fireEvent.click(together);
+  expect(alone).toBeChecked();
+  expect(together).not.toBeChecked();
+});
+
 test("혜택 설정에 단위와 자리 표시 값이 있는 최소 주문 금액 줄이 있다", async () => {
   await openDesignated();
   const benefit = group("혜택 설정");
@@ -614,6 +668,10 @@ const DESIGNATED_BODY = {
   valid_until: null,
   max_uses_per_user: 1,
   max_redemptions: null,
+  // 발행 대상의 처음 값은 전체 고객이다(CPN-02#3.2).
+  target_type: "all",
+  target_tenant_ids: null,
+  target_customer_id: null,
 };
 
 test("등록은 지정 발행 쿠폰을 등록 상태로 만든다", async () => {
@@ -813,6 +871,8 @@ const draftRow = {
   max_redemptions: 100,
   is_active: false,
   is_draft: true,
+  // 발행 대상은 필수라서 등록하거나 임시저장하려면 저장된 대상이 있다(CPN-02#10).
+  target_type: "all",
 };
 
 async function openDesignatedEdit(row: Record<string, unknown> = draftRow) {

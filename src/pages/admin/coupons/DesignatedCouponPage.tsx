@@ -33,7 +33,10 @@ export default function DesignatedCouponPage() {
           {(props) => (
             <>
               <SettingGroup title={SETTING_GROUP_TITLES.basic}>
-                <BasicSection {...props} target={<TargetSection />} />
+                <BasicSection
+                  {...props}
+                  target={<TargetSection {...props} />}
+                />
               </SettingGroup>
               <SettingGroup title={SETTING_GROUP_TITLES.benefit}>
                 <BenefitSection {...props} />

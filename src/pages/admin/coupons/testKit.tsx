@@ -31,6 +31,8 @@ export const couponRow = {
   is_draft: false,
   ended_at: null,
   tenant_id: null,
+  target_type: null,
+  target_tenant_ids: null,
   code: null,
   created_at: "2026-08-01T00:00:00Z",
 };

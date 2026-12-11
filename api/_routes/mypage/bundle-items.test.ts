@@ -1,6 +1,6 @@
 // GET /api/mypage/bundle-items?product_ids=a,b: 번들 상품의 구성 내역(영수증, 결제 상세, 환불 신청 모달이 쓴다).
 // 옛 브라우저 조회는 bundle_items select product_id, program_key, duration_months, session_quota, list_price .in product_id 였다.
-// 옛 조회와 다른 점: 화면이 읽지 않는 list_price 는 싣지 않는다. 조회 오류는 빈 목록으로 삼키지 않고 500 이다(화면은 구성 줄만 생략한다).
+// list_price 는 결제 전 구성 표시가 읽는다(PRD-04#5). 조회 오류는 빈 목록으로 삼키지 않고 500 이다(화면은 구성 줄만 생략한다).
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
@@ -51,6 +51,7 @@ const ROW = {
   program_key: "suhaeng",
   duration_months: 1,
   session_quota: 2,
+  list_price: 5000,
 };
 
 describe("GET /api/mypage/bundle-items", () => {
@@ -76,7 +77,9 @@ describe("GET /api/mypage/bundle-items", () => {
         chain: [
           [
             "select",
-            ["product_id, program_key, duration_months, session_quota"],
+            [
+              "product_id, program_key, duration_months, session_quota, list_price",
+            ],
           ],
           ["in", ["product_id", ["p1", "p2"]]],
         ],
@@ -90,6 +93,7 @@ describe("GET /api/mypage/bundle-items", () => {
       program_key: "target",
       duration_months: 1,
       session_quota: null,
+      list_price: 7000,
     };
     kit.rows.order_items = {
       data: [
