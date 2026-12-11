@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
+import { useSearchParams } from "react-router";
 import { formatDateTime } from "#core/time/format.js";
 import type { SaleTarget } from "#shared/sales-adjustment/contract.js";
 import { Input } from "@/components/ui/input";
@@ -44,8 +45,11 @@ export default function SaleTargetSearch({
   onPick,
   onReset,
 }: SaleTargetSearchProps) {
-  const [typed, setTyped] = useState("");
-  const [keyword, setKeyword] = useState("");
+  // 매출 줄의 매출조정, 매출취소 버튼이 주문번호를 q 로 싣고 온다(REV-01#16.1). 있으면 칸을 채우고 바로 찾는다.
+  const [searchParams] = useSearchParams();
+  const linked = searchParams.get("q")?.trim() ?? "";
+  const [typed, setTyped] = useState(linked);
+  const [keyword, setKeyword] = useState(linked);
   const [notice, setNotice] = useState("");
   const query = useQuery(saleTargetsQuery(keyword));
   const queryError =

@@ -9,6 +9,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
@@ -91,7 +92,11 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function renderScreen({ canEdit = true, canRefund = true } = {}) {
+function renderScreen({
+  canEdit = true,
+  canRefund = true,
+  entry = "/admin/salesAdjust",
+} = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -101,8 +106,10 @@ function renderScreen({ canEdit = true, canRefund = true } = {}) {
         value={(key) => canRefund && key === "refundRequests"}
       >
         <SectionEditAccessProvider value={canEdit}>
-          <SalesAdjustAdmin />
-          <Toaster />
+          <MemoryRouter initialEntries={[entry]}>
+            <SalesAdjustAdmin />
+            <Toaster />
+          </MemoryRouter>
         </SectionEditAccessProvider>
       </MenuEditAccessProvider>
     </QueryClientProvider>,
@@ -132,6 +139,32 @@ function search(keyword: string) {
 
 const resultTable = () =>
   screen.findByRole("region", { name: "대상 조회 결과" });
+
+// REV-01#16.1 매출 줄의 매출조정, 매출취소 버튼은 그 주문번호를 q 로 실어 이 화면을 연다.
+describe("매출 줄에서 넘어온 조회", () => {
+  test("주소의 q 로 칸을 채우고 바로 찾는다", async () => {
+    targets = [TARGET];
+    renderScreen({ entry: "/admin/salesAdjust?q=ORD-1" });
+
+    expect(
+      screen.getByPlaceholderText("이름 / 주문번호 / 승인번호 입력"),
+    ).toHaveValue("ORD-1");
+    await resultTable();
+    expect(targetCalls()).toHaveLength(1);
+    expect(targetCalls()[0]?.[1]).toMatchObject({
+      searchParams: { q: "ORD-1" },
+    });
+  });
+
+  test("q 가 없으면 칸이 비고 찾지 않는다", () => {
+    renderScreen();
+
+    expect(
+      screen.getByPlaceholderText("이름 / 주문번호 / 승인번호 입력"),
+    ).toHaveValue("");
+    expect(targetCalls()).toHaveLength(0);
+  });
+});
 
 describe("대상 조회", () => {
   test("칸이 비면 안내를 보이고 찾지 않는다", () => {

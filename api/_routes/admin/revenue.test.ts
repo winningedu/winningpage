@@ -55,7 +55,8 @@ function setup(level: string | null = "view") {
       admin_revenue_items: (query) => ({ data: pages(query), error: null }),
       admin_refund_ledger: () => ({ data: [LEDGER_ROW], error: null }),
       sale_adjustments: (query) => ({
-        data: callsOf(query, "gte").length > 0 ? periodAdjustments : adjustedItems,
+        data:
+          callsOf(query, "gte").length > 0 ? periodAdjustments : adjustedItems,
         error: null,
       }),
       sale_cancellations: () => ({ data: periodCancellations, error: null }),
@@ -152,7 +153,9 @@ describe("응답 계약", () => {
     expect(r.headers["cache-control"]).toBe("no-store");
     const { payer_phone, ...rest } = VIEW_ROW;
     expect(revenueResponseSchema.parse(r.body)).toEqual({
-      items: [{ ...rest, adjusted: false, payer_phone_masked: "010-****-5678" }],
+      items: [
+        { ...rest, adjusted: false, payer_phone_masked: "010-****-5678" },
+      ],
     });
   });
 
@@ -366,8 +369,9 @@ describe("조정 반영 표시", () => {
     adjustedItems = [{ order_item_id: 8 }];
     setup();
     const r = await get();
-    const items = (r.body as { items: { order_item_id: number; adjusted: boolean }[] })
-      .items;
+    const items = (
+      r.body as { items: { order_item_id: number; adjusted: boolean }[] }
+    ).items;
     expect(items.map((item) => [item.order_item_id, item.adjusted])).toEqual([
       [7, false],
       [8, true],
@@ -414,7 +418,9 @@ describe("GET /sales-adjustments", () => {
     const admin = setup(null);
     const r = await getSales();
     expect(r.status).toBe(403);
-    expect(admin.queries.map((q) => q.table)).not.toContain("sale_cancellations");
+    expect(admin.queries.map((q) => q.table)).not.toContain(
+      "sale_cancellations",
+    );
   });
 
   test("기간이 틀리면 400 VALIDATION_FAILED 다", async () => {
