@@ -199,10 +199,10 @@ export const DESIGNATED_TITLE = "지정 발행 쿠폰 정보";
 export const AUTO_TITLE = "자동 발급 쿠폰 정보";
 export const ISSUE_CONDITION_LABEL = "발행 대상(필수)";
 export const ISSUE_CONDITIONS = [
-  "신규 회원가입",
-  "첫 주문 완료",
-  "생일",
-  "서비스 이용 30일 이후",
+  { value: "signup", label: "신규 회원가입" },
+  { value: "first_order", label: "첫 주문 완료" },
+  { value: "birthday", label: "생일" },
+  { value: "after_30_days", label: "서비스 이용 30일 이후" },
 ] as const;
 export const EXPIRY_LABEL = "사용 기한";
 export const EXPIRY_OPTIONS = [

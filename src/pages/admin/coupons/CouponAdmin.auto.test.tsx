@@ -113,11 +113,44 @@ test("발행 대상(필수)은 늘 하나가 골라져 있고 처음에는 신�
     target.getAllByRole("radio").map((r) => r.closest("label")?.textContent),
   ).toEqual(["신규 회원가입", "첫 주문 완료", "생일", "서비스 이용 30일 이후"]);
   expect(target.getByRole("radio", { name: "신규 회원가입" })).toBeChecked();
-  // 나머지 조건은 저장할 칸이 아직 없어 고를 수 없다(CPN-03#3.3).
-  for (const name of ["첫 주문 완료", "생일", "서비스 이용 30일 이후"]) {
-    expect(target.getByRole("radio", { name })).toBeDisabled();
-  }
 });
+
+test.each(["첫 주문 완료", "생일", "서비스 이용 30일 이후"])(
+  "발행 대상은 %s 를 고를 수 있고 한 가지만 골라진다",
+  async (name) => {
+    await openAuto();
+    const target = within(
+      screen.getByRole("group", { name: "발행 대상(필수)" }),
+    );
+
+    fireEvent.click(target.getByRole("radio", { name }));
+
+    expect(target.getByRole("radio", { name })).toBeChecked();
+    expect(
+      target.getByRole("radio", { name: "신규 회원가입" }),
+    ).not.toBeChecked();
+    // 30일의 30은 이름에 있고 바꾸는 칸이 없다(CPN-03#3.4).
+    expect(target.queryByRole("textbox")).toBeNull();
+  },
+);
+
+// 누구의 생일인지, 어느 서비스의 30일인지 정해지지 않아 자동 발급이 아직 없다. 발급되지 않는 쿠폰을 만들지 않는다.
+test.each(["생일", "서비스 이용 30일 이후"])(
+  "발행 대상 %s 는 등록과 임시저장을 막는다",
+  async (name) => {
+    await openAuto();
+    fill();
+    fireEvent.click(screen.getByRole("radio", { name }));
+
+    for (const button of ["등록", "임시저장"]) {
+      press(button);
+      expect(
+        screen.getByRole("group", { name: "발행 대상(필수)" }),
+      ).toHaveAccessibleDescription(UNSUPPORTED);
+    }
+    expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+  },
+);
 
 function group(title: string) {
   const section = screen

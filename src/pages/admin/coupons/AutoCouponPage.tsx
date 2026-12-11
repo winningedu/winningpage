@@ -32,7 +32,10 @@ export default function AutoCouponPage() {
           {(props) => (
             <>
               <SettingGroup title={SETTING_GROUP_TITLES.basic}>
-                <BasicSection {...props} target={<IssueConditionSection />} />
+                <BasicSection
+                  {...props}
+                  target={<IssueConditionSection {...props} />}
+                />
               </SettingGroup>
               <SettingGroup title={SETTING_GROUP_TITLES.benefit}>
                 <BenefitSection {...props} />

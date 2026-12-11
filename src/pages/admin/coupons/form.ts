@@ -114,6 +114,7 @@ export function designatedForm(): CouponForm {
 export function autoForm(): AutoCouponForm {
   return {
     ...designatedForm(),
+    issue_condition: "signup",
     expiry: "",
     valid_days: "",
     use_limit: "",
@@ -125,6 +126,7 @@ export function autoForm(): AutoCouponForm {
 export function rowToAutoForm(row: CouponRow): AutoCouponForm {
   return {
     ...rowToForm(row),
+    issue_condition: "signup",
     expiry: "none",
     valid_days: "",
     use_limit: "limit",
@@ -200,6 +202,12 @@ export function autoErrors(
   form: AutoCouponForm,
 ): CouponFormErrors<AutoCouponForm> {
   const errors: CouponFormErrors<AutoCouponForm> = designatedErrors(form);
+
+  if (
+    form.issue_condition === "birthday" ||
+    form.issue_condition === "after_30_days"
+  )
+    errors.issue_condition = UNSUPPORTED_TEXT;
 
   if (form.expiry === "") errors.expiry = "사용 기한 항목을 입력해주세요.";
   else if (form.expiry === "days") errors.expiry = UNSUPPORTED_TEXT;
