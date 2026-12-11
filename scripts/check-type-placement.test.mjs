@@ -406,6 +406,15 @@ describe("check-type-placement sharedTypeOutsideTypesFile", () => {
     });
   });
 
+  test("#api/ 별칭을 푼다", () => {
+    put("api/_lib/x/a.ts", "export interface A {\n  a: 1;\n}\n");
+    put("api/_lib/x/b.ts", importA("#api/_lib/x/a.js"));
+    put("api/_lib/x/c.ts", importA("#api/_lib/x/a.js"));
+    expect(countsOf("sharedTypeOutsideTypesFile")).toEqual({
+      "api/_lib/x/a.ts": { sharedTypeOutsideTypesFile: 1 },
+    });
+  });
+
   test("export { A } 로 따로 내보낸 타입과 별칭 import(as)도 센다", () => {
     put("src/lib/a.ts", "interface A {\n  a: 1;\n}\nexport { A };\n");
     put(

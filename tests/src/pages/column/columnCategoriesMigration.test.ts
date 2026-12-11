@@ -5,11 +5,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "vitest";
-import { MIGRATIONS_SQL } from "../../../supabase/grants/migrationGrants";
+import { MIGRATIONS_SQL } from "../../../../supabase/grants/migrationGrants";
 
 const MIGRATIONS = path.resolve(
   import.meta.dirname,
-  "../../../supabase/migrations",
+  "../../../../supabase/migrations",
 );
 
 // pg_dump 는 문장을 줄 단위로 적고 식별자를 인용부호로 감싼다.
