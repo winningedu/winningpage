@@ -238,7 +238,8 @@ test("창 포커스 같은 백그라운드 재조회는 행을 그대로 두고 
 });
 
 test("제목 아래 한 줄에 쿠폰 등록 버튼이 있고 초기화 버튼은 없다", async () => {
-  const { router } = renderCoupons();
+  const open = vi.spyOn(window, "open").mockImplementation(() => null);
+  renderCoupons();
   await screen.findByText("선물 쿠폰");
 
   expect(screen.queryByRole("button", { name: "초기화" })).toBeNull();
@@ -248,9 +249,7 @@ test("제목 아래 한 줄에 쿠폰 등록 버튼이 있고 초기화 버튼�
   fireEvent.click(
     await screen.findByRole("button", { name: "코드 발행 쿠폰" }),
   );
-  await waitFor(() =>
-    expect(router.state.location.pathname).toBe("/admin/coupons/new"),
-  );
+  expect(open).toHaveBeenCalledTimes(1);
 });
 
 test("쿠폰을 저장하면 옛 목록을 비우고 새로 받은 뒤 목록으로 돌아온다", async () => {
@@ -525,4 +524,35 @@ test.each([
   renderCoupons();
   await screen.findByText("선물 쿠폰");
   expect(cellOf("발행대상").textContent).toBe(expected);
+});
+
+test("CPN-01#9.3 CPN-05#4.2 무작위 코드 쿠폰의 사용/발행 칸을 누르면 쿠폰 사용내역 창을 새 창으로 연다", async () => {
+  const open = vi.spyOn(window, "open").mockImplementation(() => null);
+  on(
+    "GET",
+    "admin/coupons",
+    listBody({
+      items: [{ ...couponRow, code_shape: "random", max_redemptions: 3 }],
+    }),
+  );
+  renderCoupons();
+  await screen.findByText("선물 쿠폰");
+
+  fireEvent.click(
+    within(cellOf("사용/발행")).getByRole("button", { name: /회\/3/ }),
+  );
+
+  expect(open).toHaveBeenCalledWith(
+    "/admin/coupons/c1/history",
+    "_blank",
+    "noopener,noreferrer",
+  );
+});
+
+test("CPN-01#9.3 코드를 만들지 않는 쿠폰의 사용/발행 칸은 누르는 칸이 아니다", async () => {
+  on("GET", "admin/coupons", listBody({ items: [couponRow] }));
+  renderCoupons();
+  await screen.findByText("선물 쿠폰");
+
+  expect(within(cellOf("사용/발행")).queryByRole("button")).toBeNull();
 });

@@ -35,6 +35,9 @@ export interface CouponForm {
   is_active: boolean;
   slug: string;
   code: string;
+  // 코드 발행 쿠폰의 코드 모양(CPN-05#1). 무작위 코드(random)와 기관 공용 코드(shared)이고,
+  // 빈 문자열이면 고르지 않았거나 코드 발행 쿠폰이 아니다.
+  code_shape: "" | "random" | "shared";
   title: string;
   // 혜택 종류(amount, rate). 비율 할인은 discount_rate 와 max_discount_amount, 금액 할인은 discount_amount 를 쓴다.
   discount_type: string;

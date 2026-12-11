@@ -473,6 +473,41 @@ describe("POST /api/admin/access-logs", () => {
     expect((await post(VALID_POST)).status).toBe(201);
   });
 
+  // CPN-05#4: 쿠폰 코드 내려받기는 쿠폰 메뉴 수정 권한자만 한다. 다른 메뉴의 download 규칙은 그대로다.
+  describe("쿠폰 코드 내려받기", () => {
+    const grantCoupons = (level: string) => {
+      kit.state.rpc.fn_admin_effective_permissions = () => ({
+        data: [{ resource_key: "coupons", level }],
+        error: null,
+      });
+    };
+    const COUPON_POST = { ...VALID_POST, resourceKey: "coupons" };
+
+    test("download 권한만으로는 403 이고 적재하지 않는다", async () => {
+      grantCoupons("download");
+
+      const r = await post(COUPON_POST);
+
+      expectProblem(r, 403, "FORBIDDEN");
+      expect(kit.state.inserts).toHaveLength(0);
+    });
+
+    test("edit 권한이면 201 로 적재한다", async () => {
+      grantCoupons("edit");
+
+      const r = await post(COUPON_POST);
+
+      expect(r.status).toBe(201);
+      expect(kit.state.inserts).toHaveLength(1);
+    });
+
+    test("다른 메뉴는 download 권한만으로 201 이다", async () => {
+      grant("download");
+
+      expect((await post(VALID_POST)).status).toBe(201);
+    });
+  });
+
   test("본문 메뉴의 download 권한이면 토큰 사용자와 인증 이메일로 적재하고 201 로 id 를 돌려준다", async () => {
     const r = await post(VALID_POST);
 

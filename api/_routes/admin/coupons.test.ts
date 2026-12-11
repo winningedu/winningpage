@@ -336,6 +336,49 @@ describe("POST /api/admin/coupons", () => {
     },
   );
 
+  const RANDOM = {
+    ...PAYLOAD,
+    code: null,
+    code_shape: "random",
+    valid_days: null,
+    max_redemptions: 3,
+  };
+
+  test("CPN-05#2.3 무작위 코드 모양은 총 발행 수량과 함께 저장한다", async () => {
+    adminTables.coupons = ok({ id: "new" });
+    const admin = setup("edit");
+    expect((await post(RANDOM)).status).toBe(201);
+    expect(argsOf(firstQuery(admin, "coupons"), "insert")).toEqual([RANDOM]);
+  });
+
+  test("CPN-05#1.7 무작위 코드 모양의 임시저장은 총 발행 수량이 비어도 저장한다", async () => {
+    adminTables.coupons = ok({ id: "new" });
+    setup("edit");
+    const draft = { ...RANDOM, is_draft: true, max_redemptions: null };
+    expect((await post(draft)).status).toBe(201);
+  });
+
+  test.each([
+    ["총 발행 수량 없음", { max_redemptions: null }, "max_redemptions"],
+    ["한 번에 만들 수 없는 수", { max_redemptions: 10001 }, "max_redemptions"],
+    ["직접 정한 코드", { code: "GIFT" }, "code_shape"],
+    ["지정 발행", { grant_type: "granted" }, "code_shape"],
+    ["가입 자동발급", { grant_on_signup: true }, "code_shape"],
+    ["첫 주문 자동발급", { grant_on_first_order: true }, "code_shape"],
+  ])(
+    "CPN-05#3.1 무작위 코드 모양의 %s 은 400 VALIDATION_FAILED 이고 쓰지 않는다",
+    async (_name, change, path) => {
+      const admin = setup("edit");
+      const r = await post({ ...RANDOM, ...change });
+      expect(r.status).toBe(400);
+      expect(problemCode(r.body)).toBe("VALIDATION_FAILED");
+      expect((r.body as { errors: { path: string }[] }).errors).toContainEqual(
+        expect.objectContaining({ path }),
+      );
+      expect(admin.queries.map((q) => q.table)).not.toContain("coupons");
+    },
+  );
+
   test("23505 는 409 COUPON_DUPLICATE 다", async () => {
     adminTables.coupons = fail({ code: "23505", message: "dup" });
     setup("edit");
