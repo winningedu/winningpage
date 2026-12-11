@@ -28,6 +28,21 @@ interface LateCompensationInput {
   amount: number;
 }
 
+interface LateCompensationAtInput {
+  method: string | null;
+  paidAt: string;
+  completedAt: string | null;
+  cardPaidOn: string | null;
+  /** 결제한 사람의 시간대다. 날을 자를 때만 쓴다. */
+  zone: string;
+  now: Date;
+}
+
+export interface LateCompensationAt extends LateCompensation {
+  /** 일수를 센 마지막 날이다. 환급을 마쳤으면 환급한 날, 아니면 오늘이다. */
+  countedThrough: string;
+}
+
 // 연 100분의 15를 365일로 일할한다(시행령 제21조의3).
 const RATE_PERCENT = 15;
 const DAYS_IN_YEAR = 365;
@@ -66,21 +81,6 @@ export function lateCompensationFor(
     (input.amount * RATE_PERCENT * lateDays + unit - 1) / unit,
   );
   return { route, dueOn, cardPaidOn, lateDays, amount };
-}
-
-interface LateCompensationAtInput {
-  method: string | null;
-  paidAt: string;
-  completedAt: string | null;
-  cardPaidOn: string | null;
-  /** 결제한 사람의 시간대다. 날을 자를 때만 쓴다. */
-  zone: string;
-  now: Date;
-}
-
-export interface LateCompensationAt extends LateCompensation {
-  /** 일수를 센 마지막 날이다. 환급을 마쳤으면 환급한 날, 아니면 오늘이다. */
-  countedThrough: string;
 }
 
 /** 자동 취소 실패 신청의 지금 지연배상금. 신청이 반려돼도 상태를 보지 않고 센다(REV-02#1.13). */
