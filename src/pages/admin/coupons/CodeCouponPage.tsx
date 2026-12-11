@@ -11,6 +11,7 @@ import CodeShapeSection from "@/pages/admin/coupons/form/CodeShapeSection";
 import CouponSettingScreen from "@/pages/admin/coupons/form/CouponSettingScreen";
 import DraftCouponLoader from "@/pages/admin/coupons/form/DraftCouponLoader";
 import OperationSection from "@/pages/admin/coupons/form/OperationSection";
+import OrgCodeSection from "@/pages/admin/coupons/form/OrgCodeSection";
 import SettingGroup from "@/pages/admin/coupons/form/SettingGroup";
 
 // 코드 발행 쿠폰 등록(new/code)과 수정(:id/code). 목록에서 새 창으로 연다(CPN-05#1).
@@ -18,7 +19,10 @@ import SettingGroup from "@/pages/admin/coupons/form/SettingGroup";
 export default function CodeCouponPage() {
   return (
     <DraftCouponLoader
-      accepts={(row) => row.is_draft && row.code_shape === "random"}
+      accepts={(row) =>
+        row.is_draft &&
+        (row.code_shape === "random" || row.code_shape === "org")
+      }
     >
       {(id, row) => (
         <CouponSettingScreen
@@ -34,7 +38,14 @@ export default function CodeCouponPage() {
               <SettingGroup title={SETTING_GROUP_TITLES.basic}>
                 <BasicSection
                   {...props}
-                  target={<CodeShapeSection {...props} />}
+                  target={
+                    <>
+                      <CodeShapeSection {...props} />
+                      {props.form.code_shape === "org" && (
+                        <OrgCodeSection {...props} />
+                      )}
+                    </>
+                  }
                 />
               </SettingGroup>
               <SettingGroup title={SETTING_GROUP_TITLES.benefit}>
