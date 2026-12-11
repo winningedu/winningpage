@@ -237,6 +237,8 @@ begin
     raise exception 'sale_amount_changed' using errcode = 'WC181';
   end if;
 
+  perform pg_advisory_xact_lock(hashtextextended('settlement_closing', 0));
+
   insert into public.sale_adjustments (
     order_id, order_item_id, adjust_type, before_list, before_discount, before_paid,
     after_list, after_discount, after_paid, detail, processor_name, created_by, created_at
@@ -328,3 +330,168 @@ revoke all on function public.fn_cancel_sale(text, text, text, text, boolean) fr
 revoke all on function public.fn_cancel_sale(text, text, text, text, boolean) from anon;
 grant execute on function public.fn_cancel_sale(text, text, text, text, boolean) to authenticated;
 grant execute on function public.fn_cancel_sale(text, text, text, text, boolean) to service_role;
+
+-- 5. 일일 정산의 조정 반영(REV-05#4, REV-06#1). 직전 정의는 20261207142150_settlement_closed_days.sql 이다.
+-- 결제는 원래 금액으로 세고, 조정마다 차이를 한 줄로 센다. 마감과 조정은 advisory 락 'settlement_closing' 으로 순서를 정해
+-- sale_adjustments.created_at 과 settlement_closings.closed_at 의 앞뒤가 "마감 뒤의 조정인가"를 그대로 나타낸다.
+create or replace function public.fn_settlement_days(p_tz text, p_from date, p_to date)
+returns table (
+  settlement_date date,
+  sale_amount numeric,
+  discount_amount numeric,
+  paid_amount numeric,
+  refund_amount numeric,
+  net_amount numeric,
+  closed_at timestamp with time zone
+)
+language sql stable
+set search_path to ''
+as $$
+  with today as (
+    select public.fn_local_date(now(), p_tz) as d
+  ), adjusted_items as (
+    select a.order_item_id,
+           sum(a.after_list - a.before_list) as list_delta,
+           sum(a.after_discount - a.before_discount) as discount_delta,
+           sum(a.after_paid - a.before_paid) as paid_delta
+      from public.sale_adjustments a
+     group by a.order_item_id
+  ), payments as (
+    -- 뷰는 조정이 반영된 지금 금액이라, 결제일 줄은 조정 차이를 뺀 원래 금액으로 만든다. 조정 차이는 아래 adjustments 가 센다.
+    select i.order_item_id,
+           public.fn_local_date(i.paid_at, p_tz) as natural_day,
+           greatest(
+             public.fn_local_date(i.paid_at, p_tz),
+             public.fn_local_date(coalesce(o.paid_recorded_at, i.paid_at), p_tz)
+           ) as saved_day,
+           i.list_amount::numeric - coalesce(d.list_delta, 0) as sale_amount,
+           i.discount_amount::numeric - coalesce(d.discount_delta, 0) as discount_amount,
+           i.paid_amount::numeric - coalesce(d.paid_delta, 0) as paid_amount
+      from public.admin_revenue_items i
+      join public.orders o on o.id = i.order_id
+      left join adjusted_items d on d.order_item_id = i.order_item_id
+     where i.paid_at is not null
+  ), money as (
+    select p.natural_day, p.saved_day, p.sale_amount, p.discount_amount, p.paid_amount, 0::numeric as refund_amount
+      from payments p
+    union all
+    select public.fn_local_date(l.processed_at, p_tz),
+           public.fn_local_date(l.processed_at, p_tz),
+           0::numeric,
+           0::numeric,
+           0::numeric,
+           l.refund_amount::numeric
+      from public.admin_refund_ledger l
+     where l.processed_at is not null
+  ), money_open_months as (
+    select distinct to_char(m.natural_day, 'YYYY-MM') as m
+      from money m
+     where to_char(m.saved_day, 'YYYY-MM') = to_char(m.natural_day, 'YYYY-MM')
+       and not exists (
+         select 1 from public.settlement_closings c where c.settlement_date = m.natural_day
+       )
+  ), payment_days as (
+    -- 그 결제가 일일 정산에 세어진 날. 아래 routed 와 같은 규칙이다.
+    select p.order_item_id,
+           case when (exists (select 1 from public.settlement_closings c where c.settlement_date = p.natural_day)
+             or (to_char(p.natural_day, 'YYYY-MM') < to_char(t.d, 'YYYY-MM')
+                 and not exists (select 1 from money_open_months om where om.m = to_char(p.natural_day, 'YYYY-MM')))) then p.saved_day else p.natural_day end as counted_on
+      from payments p
+     cross join today t
+  ), adjustments as (
+    -- 조정 차이(REV-05#4). 조정할 때 그 결제가 세어진 날이 이미 마감돼 있었으면 처리한 날에, 아니면 세어진 날에 센다.
+    select case when exists (
+             select 1 from public.settlement_closings c
+              where c.settlement_date = p.counted_on and c.closed_at <= a.created_at
+           ) then public.fn_local_date(a.created_at, p_tz) else p.counted_on end as day,
+           (a.after_list - a.before_list)::numeric as sale_amount,
+           (a.after_discount - a.before_discount)::numeric as discount_amount,
+           (a.after_paid - a.before_paid)::numeric as paid_amount
+      from public.sale_adjustments a
+      join payment_days p on p.order_item_id = a.order_item_id
+     where a.after_list <> a.before_list or a.after_discount <> a.before_discount
+  ), events as (
+    select m.natural_day, m.saved_day, m.sale_amount, m.discount_amount, m.paid_amount, m.refund_amount
+      from money m
+    union all
+    select j.day, j.day, j.sale_amount, j.discount_amount, j.paid_amount, 0::numeric
+      from adjustments j
+  ), open_months as (
+    select distinct to_char(e.natural_day, 'YYYY-MM') as m
+      from events e
+     where to_char(e.saved_day, 'YYYY-MM') = to_char(e.natural_day, 'YYYY-MM')
+       and not exists (
+         select 1 from public.settlement_closings c where c.settlement_date = e.natural_day
+       )
+  ), routed as (
+    select case when (exists (select 1 from public.settlement_closings c where c.settlement_date = e.natural_day)
+            or (to_char(e.natural_day, 'YYYY-MM') < to_char(t.d, 'YYYY-MM')
+                and not exists (select 1 from open_months om where om.m = to_char(e.natural_day, 'YYYY-MM')))) then e.saved_day else e.natural_day end as settled_on,
+           e.sale_amount, e.discount_amount, e.paid_amount, e.refund_amount
+      from events e
+     cross join today t
+  ), live as (
+    select r.settled_on,
+           sum(r.sale_amount) as sale_amount,
+           sum(r.discount_amount) as discount_amount,
+           sum(r.paid_amount) as paid_amount,
+           sum(r.refund_amount) as refund_amount,
+           sum(r.paid_amount) - sum(r.refund_amount) as net_amount
+      from routed r
+     group by r.settled_on
+  )
+  select c.settlement_date, c.sale_amount, c.discount_amount, c.paid_amount, c.refund_amount, c.net_amount, c.closed_at
+    from public.settlement_closings c
+   where (p_from is null or c.settlement_date >= p_from)
+     and (p_to is null or c.settlement_date <= p_to)
+  union all
+  select l.settled_on, l.sale_amount, l.discount_amount, l.paid_amount, l.refund_amount, l.net_amount, null::timestamp with time zone
+    from live l
+   cross join today t
+   where not (exists (select 1 from public.settlement_closings c where c.settlement_date = l.settled_on)
+            or (to_char(l.settled_on, 'YYYY-MM') < to_char(t.d, 'YYYY-MM')
+                and not exists (select 1 from open_months om where om.m = to_char(l.settled_on, 'YYYY-MM'))))
+     and (p_from is null or l.settled_on >= p_from)
+     and (p_to is null or l.settled_on <= p_to);
+$$;
+
+comment on function public.fn_settlement_days(text, date, date) is '일일 정산 일자별 합계(REV-06#1). 결제는 admin_revenue_items 의 조정 전 금액을 결제일로, 환불은 admin_refund_ledger 를 대장에 올라간 날로 p_tz 의 날짜에 모은다. 매출조정 차이(sale_adjustments)는 그 결제가 세어진 날에, 조정 때 그 날이 마감돼 있었으면 처리한 날에 센다. 세어지는 날이 닫힌 날(마감한 날, 마감 완료인 달의 날)이면 기록을 저장된 날로 옮겨 센다. 마감한 날은 settlement_closings 의 찍어 둔 값을 돌려준다. 서버 전용.';
+
+create or replace function public.fn_close_settlement(p_tz text, p_date date, p_admin uuid)
+returns table (
+  settlement_date date,
+  sale_amount numeric,
+  discount_amount numeric,
+  paid_amount numeric,
+  refund_amount numeric,
+  net_amount numeric,
+  closed_at timestamp with time zone
+)
+language plpgsql
+set search_path to ''
+as $$
+#variable_conflict use_column
+begin
+  if p_date >= public.fn_local_date(now(), p_tz) then
+    raise exception 'settlement date % is not closable yet', p_date using errcode = 'WC140';
+  end if;
+
+  -- 같은 락을 fn_adjust_sale 이 잡는다. 합계에 들어간 조정은 closed_at 보다 먼저, 빠진 조정은 나중이다.
+  perform pg_advisory_xact_lock(hashtextextended('settlement_closing', 0));
+
+  return query
+  insert into public.settlement_closings as sc
+    (settlement_date, sale_amount, discount_amount, paid_amount, refund_amount, net_amount, closed_by, closed_at)
+  select p_date,
+         coalesce(sum(d.sale_amount), 0),
+         coalesce(sum(d.discount_amount), 0),
+         coalesce(sum(d.paid_amount), 0),
+         coalesce(sum(d.refund_amount), 0),
+         coalesce(sum(d.net_amount), 0),
+         p_admin,
+         clock_timestamp()
+    from public.fn_settlement_days(p_tz, p_date, p_date) d
+  returning sc.settlement_date, sc.sale_amount, sc.discount_amount, sc.paid_amount, sc.refund_amount, sc.net_amount, sc.closed_at;
+end;
+$$;
+

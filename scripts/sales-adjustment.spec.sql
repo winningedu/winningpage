@@ -261,4 +261,74 @@ select pg_temp.expect_text('돌려줄 금액이 없으면 환불 연계를 거�
 select pg_temp.expect_text('환불 연계 없이는 취소할 수 있다',
   pg_temp.state_of($q$select public.fn_cancel_sale('sa-link-done', '특수사항', 'x', null, false)$q$), 'ok');
 
+-- ---------------------------------------------------------------------
+-- 일일 정산의 매출조정 (REV-05#4.3, REV-06#1)
+-- ---------------------------------------------------------------------
+-- 지난 날의 결제를 만든다(저장된 시각도 그 날).
+create function pg_temp.mk_past(p_id text, p_list integer, p_discount integer, p_paid_at timestamptz) returns bigint
+language plpgsql as $$
+declare
+  v_item bigint := pg_temp.mk_order(p_id, p_list, p_discount, p_paid_at);
+begin
+  update public.orders set paid_recorded_at = p_paid_at where id = p_id;
+  return v_item;
+end $$;
+
+-- 정산일 한 줄: 판매금액/감면액/실납부금액/순매출액. 줄이 없으면 'none'.
+create function pg_temp.day(p_date date) returns text
+language sql as $$
+  select coalesce((
+    select format('%s/%s/%s/%s', d.sale_amount, d.discount_amount, d.paid_amount, d.net_amount)
+      from public.fn_settlement_days('Asia/Seoul', p_date, p_date) d
+  ), 'none')
+$$;
+
+create temp table sa_today (sale numeric, discount numeric, paid numeric);
+create function pg_temp.mark_today() returns void
+language sql as $$
+  delete from sa_today;
+  insert into sa_today
+  select coalesce(sum(d.sale_amount), 0), coalesce(sum(d.discount_amount), 0), coalesce(sum(d.paid_amount), 0)
+    from public.fn_settlement_days('Asia/Seoul',
+      public.fn_local_date(now(), 'Asia/Seoul'), public.fn_local_date(now(), 'Asia/Seoul')) d
+$$;
+create function pg_temp.today_diff() returns text
+language sql as $$
+  select format('%s/%s/%s',
+      coalesce(sum(d.sale_amount), 0) - max(t.sale),
+      coalesce(sum(d.discount_amount), 0) - max(t.discount),
+      coalesce(sum(d.paid_amount), 0) - max(t.paid))
+    from sa_today t
+    left join public.fn_settlement_days('Asia/Seoul',
+      public.fn_local_date(now(), 'Asia/Seoul'), public.fn_local_date(now(), 'Asia/Seoul')) d on true
+$$;
+
+insert into sa_items values ('day1', pg_temp.mk_past('sa-day1', 100000, 10000, '2020-03-02 03:00:00+00'));
+insert into sa_items values ('day2', pg_temp.mk_past('sa-day2', 100000, 0, '2020-03-03 03:00:00+00'));
+insert into sa_items values ('day3', pg_temp.mk_past('sa-day3', 50000, 0, '2020-03-04 03:00:00+00'));
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e004');
+
+select public.fn_close_settlement('Asia/Seoul', '2020-03-02', '00000000-0000-0000-0000-00000000e004');
+select pg_temp.mark_today();
+select public.fn_adjust_sale((select id from sa_items where name = 'day1'), '업무실수', 90000, 70000, 'x', null);
+select pg_temp.expect_text('닫힌 날의 금액은 고치지 않는다(4.3)', pg_temp.day('2020-03-02'), '100000/10000/90000/90000');
+select pg_temp.expect_text('닫힌 날 결제의 조정 차이는 처리한 날의 같은 칸에 더한다. 음수일 수 있다(4.3)',
+  pg_temp.today_diff(), '0/20000/-20000');
+
+select pg_temp.mark_today();
+select public.fn_adjust_sale((select id from sa_items where name = 'day2'), '특수사항', 100000, 130000, 'x', null);
+select pg_temp.expect_text('닫히지 않은 날이면 그 날의 금액이 바뀐다(4.3)', pg_temp.day('2020-03-03'), '130000/0/130000/130000');
+select pg_temp.expect_text('닫히지 않은 날의 조정은 처리한 날에 더하지 않는다', pg_temp.today_diff(), '0/0/0');
+
+select public.fn_adjust_sale((select id from sa_items where name = 'day3'), '업무실수', 50000, 40000, 'x', null);
+select public.fn_close_settlement('Asia/Seoul', '2020-03-04', '00000000-0000-0000-0000-00000000e004');
+select pg_temp.expect_text('조정한 뒤에 마감하면 조정한 금액이 그 날에 찍힌다', pg_temp.day('2020-03-04'), '50000/10000/40000/40000');
+select pg_temp.expect_text('마감 전에 한 조정은 처리한 날에 다시 세지 않는다', pg_temp.today_diff(), '0/0/0');
+
+select public.fn_close_settlement('Asia/Seoul', '2020-03-03', '00000000-0000-0000-0000-00000000e004');
+select pg_temp.mark_today();
+select public.fn_adjust_sale((select id from sa_items where name = 'day2'), '기타사항', 130000, 100000, 'x', null);
+select pg_temp.expect_text('마감 전 조정은 찍어 둔 줄에 남고', pg_temp.day('2020-03-03'), '130000/0/130000/130000');
+select pg_temp.expect_text('마감 뒤 조정의 차이만 처리한 날에 센다', pg_temp.today_diff(), '0/30000/-30000');
+
 rollback;
