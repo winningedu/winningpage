@@ -474,3 +474,201 @@ describe("PATCH /api/admin/products/:id", () => {
     expect(r.headers.allow).toContain("PATCH");
   });
 });
+
+describe("POST /api/admin/products", () => {
+  const NEW_ID = "3a7b0e52-9d1f-4c3a-8b6e-2f4d9c1a7e55";
+  const body = (patch: Record<string, unknown> = {}) => ({
+    id: NEW_ID,
+    category_key: "goal",
+    name: "[이용권] 위닝 학습진단",
+    list_price: 18000,
+    price: 18000,
+    status: "selling",
+    ...patch,
+  });
+  const post = (payload: unknown) =>
+    callRoute(handler, { method: "POST", body: payload });
+  const sibling = {
+    service_name: "목표관리",
+    service_desc: "목표를 관리해요",
+    service_sort_order: 3,
+  };
+  // 카테고리 읽기와 insert 가 같은 표를 쓰므로 호출에 insert 가 있는지로 답을 가른다.
+  const productsTable =
+    (existing: unknown[] = [sibling], inserted?: Respond): Respond =>
+    (query) => {
+      const insert = argsOf(query, "insert")?.[0] as object | undefined;
+      if (!insert) return { data: existing, error: null };
+      if (inserted) return inserted(query);
+      return {
+        data: { ...insert, created_at: "2026-12-11T00:00:00Z" },
+        error: null,
+      };
+    };
+  const insertedRow = (admin: ReturnType<typeof setup>) =>
+    admin.queries
+      .map((q) => argsOf(q, "insert")?.[0] as Record<string, unknown>)
+      .find(Boolean);
+
+  test("view 권한으로는 403 FORBIDDEN 이고 쓰지 않는다", async () => {
+    tables.products = productsTable();
+    const admin = setup("view");
+    const r = await post(body());
+    expect(r.status).toBe(403);
+    expect(insertedRow(admin)).toBeUndefined();
+  });
+
+  test("edit 권한이면 카테고리의 서비스 값을 붙여 판매 중 상품을 만들고 201 이다", async () => {
+    tables.products = productsTable();
+    const admin = setup("edit");
+    const r = await post(body());
+    expect(r.status).toBe(201);
+    expect(insertedRow(admin)).toMatchObject({
+      id: NEW_ID,
+      slug: NEW_ID,
+      service_key: "goal",
+      service_name: "목표관리",
+      service_desc: "목표를 관리해요",
+      service_sort_order: 3,
+      name: "[이용권] 위닝 학습진단",
+      list_price: 18000,
+      price: 18000,
+      is_active: true,
+      is_orderable: true,
+    });
+    expect(r.body).toMatchObject({
+      id: NEW_ID,
+      name: "[이용권] 위닝 학습진단",
+      is_bundle: false,
+    });
+  });
+
+  test("상품이 아직 없는 새 카테고리는 product_categories 의 이름과 설명을 쓴다", async () => {
+    tables.products = productsTable([]);
+    tables.product_categories = ok([
+      { name: "새 카테고리", description: null },
+    ]);
+    const admin = setup("edit");
+    const r = await post(body({ category_key: "k1" }));
+    expect(r.status).toBe(201);
+    expect(insertedRow(admin)).toMatchObject({
+      service_key: "k1",
+      service_name: "새 카테고리",
+      service_desc: null,
+    });
+  });
+
+  test("없는 카테고리면 404 이고 쓰지 않는다", async () => {
+    tables.products = productsTable([]);
+    const admin = setup("edit");
+    const r = await post(body({ category_key: "none" }));
+    expect(r.status).toBe(404);
+    expect(insertedRow(admin)).toBeUndefined();
+  });
+
+  test.each(["category_key", "name", "list_price"])(
+    "필수값 %s 가 없으면 400 이고 쓰지 않는다",
+    async (field) => {
+      tables.products = productsTable();
+      const admin = setup("edit");
+      const r = await post(body({ [field]: undefined }));
+      expect(r.status).toBe(400);
+      expect(insertedRow(admin)).toBeUndefined();
+    },
+  );
+
+  // 같은 id 의 행이 이미 있는 상태. insert 는 UNIQUE 위반이고 id 로 읽으면 그 행이 나온다.
+  const alreadyMade =
+    (made: Record<string, unknown>): Respond =>
+    (query) => {
+      if (argsOf(query, "insert")) {
+        return { data: null, error: { code: "23505" } };
+      }
+      if (argsOf(query, "eq")?.[0] === "id") {
+        return { data: made, error: null };
+      }
+      return { data: [sibling], error: null };
+    };
+  const made = row({
+    id: NEW_ID,
+    name: "[이용권] 위닝 학습진단",
+    list_price: 18000,
+    price: 18000,
+    badge: null,
+    display_starts_on: null,
+    display_ends_on: null,
+  });
+
+  test("같은 id 로 같은 내용을 다시 보내면 만들어 둔 상품을 201 로 돌려준다", async () => {
+    tables.products = alreadyMade(made);
+    setup("edit");
+    const r = await post(body());
+    expect(r.status).toBe(201);
+    expect(r.body).toMatchObject({ id: NEW_ID, price: 18000 });
+  });
+
+  test("같은 id 로 다른 내용을 보내면 409 PRODUCT_KEY_CONFLICT 다", async () => {
+    tables.products = alreadyMade(made);
+    setup("edit");
+    const r = await post(body({ price: 9000 }));
+    expect(r.status).toBe(409);
+    expect(problemCode(r.body)).toBe("PRODUCT_KEY_CONFLICT");
+  });
+
+  test("시작 일자와 마감 일자를 함께 보내면 날짜 그대로 저장한다", async () => {
+    tables.products = productsTable();
+    const admin = setup("edit");
+    const r = await post(
+      body({
+        display_starts_on: "2026-12-01",
+        display_ends_on: "2026-12-31",
+      }),
+    );
+    expect(r.status).toBe(201);
+    expect(insertedRow(admin)).toMatchObject({
+      display_starts_on: "2026-12-01",
+      display_ends_on: "2026-12-31",
+    });
+  });
+
+  test("노출 기간을 비우면 두 일자를 null 로 저장한다", async () => {
+    tables.products = productsTable();
+    const admin = setup("edit");
+    await post(body());
+    expect(insertedRow(admin)).toMatchObject({
+      display_starts_on: null,
+      display_ends_on: null,
+    });
+  });
+
+  test.each([
+    ["시작 일자만", { display_starts_on: "2026-12-01" }],
+    ["마감 일자만", { display_ends_on: "2026-12-31" }],
+    [
+      "마감이 시작보다 이른 기간",
+      { display_starts_on: "2026-12-31", display_ends_on: "2026-12-01" },
+    ],
+    ["정상가보다 큰 판매가", { price: 20000 }],
+  ])("%s 은 400 이고 쓰지 않는다", async (_label, patch) => {
+    tables.products = productsTable();
+    const admin = setup("edit");
+    const r = await post(body(patch));
+    expect(r.status).toBe(400);
+    expect(insertedRow(admin)).toBeUndefined();
+  });
+  test.each([
+    ["payment_closed", true, false],
+    ["hidden", false, false],
+  ])(
+    "상태 %s 는 is_active %s, is_orderable %s 로 저장한다",
+    async (status, isActive, isOrderable) => {
+      tables.products = productsTable();
+      const admin = setup("edit");
+      await post(body({ status }));
+      expect(insertedRow(admin)).toMatchObject({
+        is_active: isActive,
+        is_orderable: isOrderable,
+      });
+    },
+  );
+});

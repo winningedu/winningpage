@@ -1,0 +1,248 @@
+// 상품등록 진입과 단일 상품 등록 화면(PRD-01#6, PRD-02).
+
+import "@testing-library/jest-dom/vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+
+vi.mock(
+  "@/lib/http/client",
+  async () => (await import("@/pages/admin/shared/fakeApi")).clientMock,
+);
+
+import { callsTo, on, resetApi } from "@/pages/admin/shared/fakeApi";
+import { listBody, productRow, renderProducts } from "./testKit";
+
+beforeEach(() => {
+  resetApi();
+  on("GET", "admin/products", listBody());
+});
+
+describe("상품등록 버튼", () => {
+  test("누르면 단일 상품과 패키지 상품 두 칸이 펼쳐지고, 단일 상품은 새 창 링크다", async () => {
+    renderProducts();
+    const open = await screen.findByRole("button", { name: "상품등록" });
+    expect(open).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("link", { name: "단일 상품" })).toBeNull();
+
+    fireEvent.click(open);
+
+    expect(open).toHaveAttribute("aria-expanded", "true");
+    const single = screen.getByRole("link", { name: "단일 상품" });
+    expect(single).toHaveAttribute("href", "/admin/products/new");
+    expect(single).toHaveAttribute("target", "_blank");
+    // 패키지 상품 등록으로 가는 길은 정해지지 않아(PRD-Q5) 칸만 둔다.
+    expect(screen.getByRole("button", { name: "패키지 상품" })).toBeDisabled();
+  });
+
+  test("view 권한이면 상품등록 버튼이 없다", async () => {
+    renderProducts("/admin/products", false);
+    await screen.findByText("성장설계 1개월");
+    expect(screen.queryByRole("button", { name: "상품등록" })).toBeNull();
+  });
+});
+
+async function openForm() {
+  const view = renderProducts("/admin/products/new");
+  await screen.findByRole("heading", { name: "단일 상품" });
+  return view;
+}
+
+const input = (label: string) => screen.getByLabelText(label);
+const fill = (label: string, value: string) =>
+  fireEvent.change(input(label), { target: { value } });
+const register = () =>
+  fireEvent.click(screen.getByRole("button", { name: "등록" }));
+const sentBodies = () =>
+  callsTo("POST", "admin/products").map((call) => call.options.json);
+
+function fillRequired() {
+  fill("카테고리(필수)", "growth");
+  fill("상품명(필수)", "[이용권] 위닝 학습진단");
+  fill("정상가(원) (필수)", "18000");
+}
+
+describe("단일 상품 등록 화면", () => {
+  test("카테고리 선택지는 만들어 둔 카테고리이고 칸마다 라벨과 안내 문구가 있다", async () => {
+    await openForm();
+
+    const category = input("카테고리(필수)") as HTMLSelectElement;
+    expect([...category.options].slice(1).map((o) => o.textContent)).toEqual([
+      "성장설계",
+      "심화탐구",
+      "빈 카테고리",
+    ]);
+    expect(input("상품명(필수)")).toHaveAttribute(
+      "placeholder",
+      "상품명을 작성해주세요",
+    );
+    expect(input("상품 간단 설명")).toHaveAttribute(
+      "placeholder",
+      "설명을 작성해주세요(10% 할인 등)",
+    );
+    expect(input("정상가(원) (필수)")).toHaveAttribute(
+      "placeholder",
+      "정상가를 작성해주세요.",
+    );
+  });
+
+  test("등록하면 입력한 값을 보내고 목록으로 돌아간다", async () => {
+    on("POST", "admin/products", productRow());
+    const { router } = await openForm();
+    fillRequired();
+    fill("상품 간단 설명", "회원가입 시 1회 무료");
+
+    register();
+
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/admin/products"),
+    );
+    expect(sentBodies()).toEqual([
+      {
+        id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+        category_key: "growth",
+        name: "[이용권] 위닝 학습진단",
+        summary: "회원가입 시 1회 무료",
+        list_price: 18000,
+        price: 18000,
+        status: "selling",
+        is_recommended: false,
+        display_starts_on: null,
+        display_ends_on: null,
+      },
+    ]);
+  });
+
+  test("필수값이 비면 보내지 않고 빈 칸마다 글로 알린다", async () => {
+    await openForm();
+
+    register();
+
+    expect(input("카테고리(필수)")).toHaveAccessibleDescription(
+      "카테고리를 선택해주세요",
+    );
+    expect(input("상품명(필수)")).toHaveAccessibleDescription(
+      "상품명을 작성해주세요",
+    );
+    expect(input("정상가(원) (필수)")).toHaveAccessibleDescription(
+      "정상가를 작성해주세요.",
+    );
+    expect(input("상품명(필수)")).toBeInvalid();
+    expect(input("카테고리(필수)")).toHaveFocus();
+    expect(sentBodies()).toEqual([]);
+  });
+
+  test("공백뿐인 상품명과 원 단위가 아닌 정상가도 막는다", async () => {
+    await openForm();
+    fill("카테고리(필수)", "growth");
+    fill("상품명(필수)", "   ");
+    fill("정상가(원) (필수)", "10.5");
+
+    register();
+
+    expect(input("상품명(필수)")).toBeInvalid();
+    expect(input("정상가(원) (필수)")).toBeInvalid();
+    expect(input("카테고리(필수)")).toBeValid();
+    expect(sentBodies()).toEqual([]);
+  });
+  test("상태는 세 값 드롭다운이고 처음 값은 판매 중이며 고른 값을 보낸다", async () => {
+    on("POST", "admin/products", productRow());
+    await openForm();
+    const status = input("상태 (판매 중이 기본)") as HTMLSelectElement;
+    expect([...status.options].map((o) => o.textContent)).toEqual([
+      "판매 중",
+      "제공 예정",
+      "숨김",
+    ]);
+    expect(status).toHaveDisplayValue("판매 중");
+
+    fillRequired();
+    fill("상태 (판매 중이 기본)", "payment_closed");
+    register();
+
+    await waitFor(() => expect(sentBodies()).toHaveLength(1));
+    expect(sentBodies()[0]).toMatchObject({ status: "payment_closed" });
+  });
+  test("추천배지는 아무것도 골라져 있지 않고 ON 을 고르면 켠 값을 보낸다", async () => {
+    on("POST", "admin/products", productRow());
+    await openForm();
+    const group = screen.getByRole("radiogroup", { name: "추천배지" });
+    const radios = within(group).getAllByRole("radio");
+    expect(radios.map((r) => r.textContent)).toEqual(["ON", "OFF"]);
+    for (const radio of radios) expect(radio).not.toBeChecked();
+
+    fillRequired();
+    fireEvent.click(within(group).getByRole("radio", { name: "ON" }));
+    register();
+
+    await waitFor(() => expect(sentBodies()).toHaveLength(1));
+    expect(sentBodies()[0]).toMatchObject({ is_recommended: true });
+  });
+  test("노출 범위는 전체 노출로 보인다", async () => {
+    await openForm();
+    expect(screen.getByRole("group", { name: "노출 범위" })).toHaveTextContent(
+      "전체 노출",
+    );
+  });
+
+  test("달력으로 고른 시작 일자와 마감 일자를 보낸다", async () => {
+    on("POST", "admin/products", productRow());
+    await openForm();
+    expect(
+      screen.getByRole("group", { name: "노출 기간 설정(달력)" }),
+    ).toContainElement(input("시작 일자"));
+    expect(input("시작 일자")).toHaveAttribute("type", "date");
+    expect(input("마감 일자")).toHaveAttribute("type", "date");
+
+    fillRequired();
+    fill("시작 일자", "2026-12-01");
+    fill("마감 일자", "2026-12-31");
+    register();
+
+    await waitFor(() => expect(sentBodies()).toHaveLength(1));
+    expect(sentBodies()[0]).toMatchObject({
+      display_starts_on: "2026-12-01",
+      display_ends_on: "2026-12-31",
+    });
+  });
+
+  test.each([
+    ["2026-12-01", "", "마감 일자", "마감 일자를 넣어주세요"],
+    ["", "2026-12-31", "시작 일자", "시작 일자를 넣어주세요"],
+    [
+      "2026-12-31",
+      "2026-12-01",
+      "마감 일자",
+      "마감 일자는 시작 일자와 같거나 뒤여야 해요",
+    ],
+  ])(
+    "노출 기간이 %s 부터 %s 까지면 %s 칸을 짚고 보내지 않는다",
+    async (startsOn, endsOn, label, message) => {
+      await openForm();
+      fillRequired();
+      fill("시작 일자", startsOn);
+      fill("마감 일자", endsOn);
+
+      register();
+
+      expect(input(label)).toHaveAccessibleDescription(message);
+      expect(input(label)).toBeInvalid();
+      expect(sentBodies()).toEqual([]);
+    },
+  );
+  test("뒤로가기를 누르면 저장하지 않고 목록으로 돌아간다", async () => {
+    const { router } = await openForm();
+
+    fireEvent.click(screen.getByRole("button", { name: "뒤로가기" }));
+
+    expect(router.state.location.pathname).toBe("/admin/products");
+    expect(sentBodies()).toEqual([]);
+  });
+
+  test("view 권한이면 주소로 들어와도 등록 버튼이 없다", async () => {
+    renderProducts("/admin/products/new", false);
+    await screen.findByRole("heading", { name: "단일 상품" });
+
+    expect(screen.queryByRole("button", { name: "등록" })).toBeNull();
+    expect(screen.getByRole("button", { name: "뒤로가기" })).toBeEnabled();
+  });
+});
