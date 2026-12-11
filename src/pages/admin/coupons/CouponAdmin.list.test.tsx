@@ -270,7 +270,6 @@ test("쿠폰을 저장하면 옛 목록을 비우고 새로 받은 뒤 목록으
     target: { value: "2000" },
   });
   fireEvent.click(screen.getByRole("radio", { name: "사용 기한 무제한" }));
-  fireEvent.click(screen.getByRole("radio", { name: "총 발행 수량 무제한" }));
   fireEvent.click(screen.getByRole("button", { name: "저장" }));
 
   await waitFor(() => expect(callsTo("GET", "admin/coupons")).toHaveLength(2));

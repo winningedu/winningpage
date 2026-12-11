@@ -47,7 +47,7 @@ function toastTexts() {
   };
 }
 
-// 조건형 쿠폰 최소 입력: 쿠폰 키, 이름, 할인 금액, 사용 기한 무제한, 총 발행 수량 무제한
+// 조건형 쿠폰 최소 입력: 쿠폰 키, 이름, 할인 금액, 사용 기한 무제한
 function fillRequired() {
   fireEvent.change(screen.getByRole("textbox", { name: "쿠폰 키" }), {
     target: { value: "new-slug" },
@@ -59,7 +59,6 @@ function fillRequired() {
     target: { value: "2000" },
   });
   fireEvent.click(screen.getByRole("radio", { name: "사용 기한 무제한" }));
-  fireEvent.click(screen.getByRole("radio", { name: "총 발행 수량 무제한" }));
 }
 
 test("이름 없던 체크박스와 입력에 한국어 이름이 있다", async () => {
@@ -196,25 +195,40 @@ test("할인 금액 입력은 숫자만 남기고 문자열로 유지한다", as
   expect(screen.getByText("1,200원")).toBeVisible();
 });
 
-test("총 발행 수량은 무제한을 고르면 값을 비우고 입력을 잠근다", async () => {
-  await openCreate();
-  const unlimited = screen.getByRole("radio", { name: "총 발행 수량 무제한" });
-  const valueMode = screen.getByRole("radio", { name: "총 발행 수량 값 지정" });
-  const input = screen.getByRole("spinbutton", { name: "총 발행 수량" });
+test("등록 폼의 총 발행 수량은 비우면 한도 없이 저장한다", async () => {
+  on("POST", "admin/coupons", couponRow);
+  const { router } = await openCreate();
+  fillRequired();
 
-  fireEvent.click(valueMode);
-  expect(input).toBeEnabled();
-  fireEvent.change(input, { target: { value: "30" } });
-  expect(input).toHaveValue(30);
+  fireEvent.click(screen.getByRole("button", { name: "저장" }));
 
-  fireEvent.click(unlimited);
-  expect(input).toBeDisabled();
-  expect(input).toHaveValue(null);
-
-  fireEvent.click(valueMode);
-  expect(input).toBeEnabled();
-  expect(input).toHaveValue(null);
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe("/admin/coupons"),
+  );
+  expect(callsTo("POST", "admin/coupons")[0]?.options.json).toMatchObject({
+    max_redemptions: null,
+  });
 });
+
+test.each(["0", "1.5"])(
+  "등록 폼의 총 발행 수량이 %s 이면 저장을 막고 그 칸을 알린다",
+  async (value) => {
+    await openCreate();
+    fillRequired();
+    fireEvent.change(screen.getByRole("spinbutton", { name: "총 발행 수량" }), {
+      target: { value },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+
+    await waitFor(() =>
+      expect(document.body).toHaveTextContent(
+        "총 발행 수량은 1 이상의 정수만 넣어 주세요.",
+      ),
+    );
+    expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+  },
+);
 
 test("소속 선택지는 목록 응답의 tenants 로 채운다", async () => {
   on(

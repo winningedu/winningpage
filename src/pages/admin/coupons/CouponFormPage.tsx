@@ -32,6 +32,7 @@ import {
   moneyText,
   ORG_CODE_GRANTED_CONFLICT_TEXT,
   ORG_CODE_HELPER_TEXT,
+  QUANTITY_ERROR_TEXT,
   SLUG_DUPLICATE_TEXT,
   TITLE,
   UNSAVED_CONFIRM_TEXT,
@@ -59,9 +60,9 @@ import {
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
 
-type NullableFormKey = "valid_until" | "max_uses_per_user" | "max_redemptions";
+type NullableFormKey = "valid_until" | "max_uses_per_user";
 
-// NULLABLE_KEYS 의 세 필드만 `${key}_mode` 짝이 있다.
+// NULLABLE_KEYS 의 두 필드만 `${key}_mode` 짝이 있다.
 function isNullableFormKey(key: keyof CouponForm): key is NullableFormKey {
   return NULLABLE_KEYS.includes(key);
 }
@@ -189,7 +190,6 @@ function CouponFormView({
   function applyGiftCodePreset() {
     patch({
       code: generateGiftCode(),
-      max_redemptions_mode: "value",
       max_redemptions: 1,
     });
   }
@@ -204,6 +204,10 @@ function CouponFormView({
       }
       if (invalidKey === "valid_from") {
         toastWarning(VALID_PERIOD_ORDER_TEXT);
+        return;
+      }
+      if (invalidKey === "max_redemptions") {
+        toastWarning(QUANTITY_ERROR_TEXT);
         return;
       }
       toastWarning(
@@ -272,7 +276,8 @@ function CouponFormView({
                 key !== "valid_from" &&
                 key !== "stackable" &&
                 key !== "grant_on_signup" &&
-                key !== "max_discount_amount" && (
+                key !== "max_discount_amount" &&
+                key !== "max_redemptions" && (
                   <span className="ml-1 text-red-500">*</span>
                 )}
             </div>
@@ -554,12 +559,25 @@ function CouponFormView({
                 </div>
               )}
 
+              {key === "max_redemptions" && (
+                <span className="block w-40">
+                  <Input
+                    type="number"
+                    aria-label={FIELD_LABEL.max_redemptions}
+                    placeholder="무제한"
+                    value={form.max_redemptions}
+                    onChange={(e) => patch({ max_redemptions: e.target.value })}
+                    className={INPUT_CLASS}
+                  />
+                </span>
+              )}
+
               {isNullableFormKey(key) && (
                 <NullableField
                   fieldKey={key}
                   type={key === "valid_until" ? "date" : "number"}
                   mode={form[`${key}_mode`]}
-                  // NULLABLE_KEYS(valid_until/max_uses_per_user/max_redemptions)는
+                  // NULLABLE_KEYS(valid_until/max_uses_per_user)는
                   // 항상 string|number 필드다, boolean 필드는 이 목록에 없다.
                   value={form[key] as string | number}
                   onChange={patch}

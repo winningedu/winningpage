@@ -1,4 +1,4 @@
-// 신규 등록/수정 폼 로컬 상태, NULLABLE_KEYS 3필드는 `${key}_mode` 3상태 컨트롤과
+// 신규 등록/수정 폼 로컬 상태, NULLABLE_KEYS 필드는 `${key}_mode` 3상태 컨트롤과
 // 짝을 이룬다(NullableField 참고). discount_amount 등 숫자 필드는 입력 중 빈 문자열도
 // 거쳐가므로 number|string 유니온으로 원본 동작을 그대로 반영한다.
 // 칸 이름별로, 그 칸 아래에 알릴 글이다.
@@ -35,6 +35,6 @@ export interface CouponForm {
   valid_until_mode: string;
   max_uses_per_user: number | string;
   max_uses_per_user_mode: string;
+  // 총 발행 수량. 빈 문자열이면 한도가 없다.
   max_redemptions: number | string;
-  max_redemptions_mode: string;
 }
