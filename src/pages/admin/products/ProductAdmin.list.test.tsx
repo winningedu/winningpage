@@ -201,6 +201,77 @@ test("PRD-01#2.2 카테고리 옆 수는 상태 탭을 바꿔도 그대로다", 
   ).toEqual(["전체", "성장설계(1)", "심화탐구(2)", "빈 카테고리(0)"]);
 });
 
+function search(text: string, submit: "button" | "enter" = "button") {
+  const input = screen.getByRole("textbox", { name: "상품명 검색" });
+  fireEvent.change(input, { target: { value: text } });
+  if (submit === "button") {
+    fireEvent.click(screen.getByRole("button", { name: "검색" }));
+  } else {
+    fireEvent.submit(input);
+  }
+}
+
+// PRD-01#5.2, #5.3: 상품명으로만 찾고 앞뒤 공백을 지우고 대소문자를 가리지 않는다. 검색버튼이나 Enter 로 적용한다.
+test("PRD-01#5.3 검색은 상품명 일부를 공백 제거, 대소문자 무시로 찾고 검색버튼이나 Enter 로 적용한다", async () => {
+  on("GET", "admin/products", {
+    categories,
+    items: [
+      productRow({ id: "a", name: "Alpha Plan" }),
+      productRow({ id: "b", name: "베타 플랜" }),
+    ],
+  });
+  renderProducts();
+  await screen.findByText("Alpha Plan");
+
+  // 입력만으로는 거르지 않는다.
+  fireEvent.change(screen.getByRole("textbox", { name: "상품명 검색" }), {
+    target: { value: "  alPHA " },
+  });
+  expect(screen.getByText("베타 플랜")).toBeVisible();
+
+  search("  alPHA ");
+  expect(screen.getByText("Alpha Plan")).toBeVisible();
+  expect(screen.queryByText("베타 플랜")).toBeNull();
+
+  search("플랜", "enter");
+  expect(screen.getByText("베타 플랜")).toBeVisible();
+  expect(screen.queryByText("Alpha Plan")).toBeNull();
+});
+
+// PRD-01#5.2, #2.2: 고른 카테고리 안에서 찾고, 상태 탭 수와 표는 결과를 따르고, 카테고리 옆 수는 따르지 않는다.
+test("PRD-01#5.2 검색은 고른 카테고리 안에서 찾고 탭 수는 결과를 따르며 카테고리 옆 수는 그대로다", async () => {
+  renderProducts();
+  const nav = await screen.findByRole("navigation", { name: "카테고리" });
+  await screen.findByRole("tab", { name: "판매 중(3)" });
+
+  search("성장설계");
+  expect(screen.getByRole("tab", { name: "판매 중(1)" })).toBeVisible();
+  expect(screen.getByRole("tab", { name: "숨김(1)" })).toBeVisible();
+  expect(screen.queryByText("심화탐구 묶음")).toBeNull();
+
+  fireEvent.click(within(nav).getByRole("button", { name: "심화탐구(2)" }));
+  expect(screen.getByRole("tab", { name: "판매 중(0)" })).toBeVisible();
+  expect(screen.getByRole("tab", { name: "숨김(0)" })).toBeVisible();
+  expect(
+    within(nav)
+      .getAllByRole("button")
+      .map((button) => button.textContent),
+  ).toEqual(["전체", "성장설계(1)", "심화탐구(2)", "빈 카테고리(0)"]);
+});
+
+// PRD-01#5.2: 결과가 없으면 "검색 결과가 없습니다."를 보이고 결과 수를 화면 낭독기가 읽도록 알린다.
+test("PRD-01#5.2 결과가 없으면 검색 결과가 없습니다를 보이고 결과 수를 알린다", async () => {
+  renderProducts();
+  await screen.findByRole("tab", { name: "판매 중(3)" });
+
+  search("성장설계");
+  expect(screen.getByRole("status")).toHaveTextContent("검색 결과 2개");
+
+  search("없는 이름");
+  expect(screen.getByText("검색 결과가 없습니다.")).toBeVisible();
+  expect(screen.getByRole("status")).toHaveTextContent("검색 결과 0개");
+});
+
 test("조회가 실패하면 표 대신 오류 문구를 보이고 가짜 행을 그리지 않는다", async () => {
   on("GET", "admin/products", () => {
     throw new Error("boom");
