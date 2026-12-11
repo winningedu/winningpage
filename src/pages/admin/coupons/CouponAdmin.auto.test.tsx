@@ -100,3 +100,17 @@ test("뒤로가기는 입력한 값이 있으면 확인을 거치고 저장하�
   await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
   expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
 });
+
+test("발행 대상(필수)은 늘 하나가 골라져 있고 처음에는 신규 회원가입이다", async () => {
+  await openAuto();
+  const target = within(screen.getByRole("group", { name: "발행 대상(필수)" }));
+
+  expect(
+    target.getAllByRole("radio").map((r) => r.closest("label")?.textContent),
+  ).toEqual(["신규 회원가입", "첫 주문 완료", "생일", "서비스 이용 30일 이후"]);
+  expect(target.getByRole("radio", { name: "신규 회원가입" })).toBeChecked();
+  // 나머지 조건은 저장할 칸이 아직 없어 고를 수 없다(CPN-03#3.3).
+  for (const name of ["첫 주문 완료", "생일", "서비스 이용 30일 이후"]) {
+    expect(target.getByRole("radio", { name })).toBeDisabled();
+  }
+});
