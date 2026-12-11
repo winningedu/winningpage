@@ -7159,6 +7159,13 @@ export type Database = {
             foreignKeyName: "refund_requests_order_item_id_fkey";
             columns: ["order_item_id"];
             isOneToOne: false;
+            referencedRelation: "admin_revenue_pending_items";
+            referencedColumns: ["order_item_id"];
+          },
+          {
+            foreignKeyName: "refund_requests_order_item_id_fkey";
+            columns: ["order_item_id"];
+            isOneToOne: false;
             referencedRelation: "order_items";
             referencedColumns: ["id"];
           },
@@ -7338,6 +7345,13 @@ export type Database = {
             columns: ["order_item_id"];
             isOneToOne: false;
             referencedRelation: "admin_revenue_items";
+            referencedColumns: ["order_item_id"];
+          },
+          {
+            foreignKeyName: "sale_adjustments_order_item_id_fkey";
+            columns: ["order_item_id"];
+            isOneToOne: false;
+            referencedRelation: "admin_revenue_pending_items";
             referencedColumns: ["order_item_id"];
           },
           {
@@ -9315,6 +9329,13 @@ export type Database = {
             columns: ["order_item_id"];
             isOneToOne: false;
             referencedRelation: "admin_revenue_items";
+            referencedColumns: ["order_item_id"];
+          },
+          {
+            foreignKeyName: "refund_requests_order_item_id_fkey";
+            columns: ["order_item_id"];
+            isOneToOne: false;
+            referencedRelation: "admin_revenue_pending_items";
             referencedColumns: ["order_item_id"];
           },
           {
