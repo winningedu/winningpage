@@ -1,4 +1,4 @@
-import { Edit3, History, Plus, Users } from "lucide-react";
+import { CircleStop, Edit3, History, Plus, Users } from "lucide-react";
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -9,13 +9,26 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ymdIn } from "@/lib/time/day";
+import { browserTimeZone } from "@/lib/time/zone";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
+import { toastError, toastSuccess } from "@/pages/admin/shared/adminToast";
+import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
-import { type CouponRow, useCouponList, useLoadErrorToast } from "./api";
+import {
+  type CouponRow,
+  mappedErrorText,
+  useCouponList,
+  useEndCoupon,
+  useLoadErrorToast,
+} from "./api";
 import {
   benefitText,
-  boolText,
+  COUPON_STATUS_LABEL,
+  END_ACTION_LABEL,
+  END_CONFIRM_DESCRIPTION,
+  END_ERROR_TEXT,
   FIELD_LABEL,
   GRANT_TYPE_LABEL,
   GRANTS_ACTION_LABEL,
@@ -26,6 +39,7 @@ import {
   TITLE,
 } from "./copy";
 import { COUPONS_PATH } from "./paths";
+import { couponStatus } from "./status";
 
 // 명세 CPN-01#5 의 칸 순서. 관리하기 칸은 고정 칸이라 따로 그린다.
 const LIST_COLUMNS = [
@@ -46,6 +60,26 @@ export default function CouponList() {
   const canEdit = useCanEditSection();
   const query = useCouponList();
   useLoadErrorToast(query.error);
+  const endCoupon = useEndCoupon();
+
+  // 되돌릴 수 없어 확인 창을 거친다(CPN-01#14).
+  async function handleEnd(row: CouponRow) {
+    const confirmed = await confirmAdmin({
+      title: `"${row.title}" 쿠폰을 종료할까요?`,
+      description: END_CONFIRM_DESCRIPTION,
+      confirmLabel: END_ACTION_LABEL,
+      destructive: true,
+    });
+    if (!confirmed) return;
+    try {
+      await endCoupon.mutateAsync(row.id);
+    } catch (error) {
+      console.error(error);
+      toastError("수정 실패", mappedErrorText(error, END_ERROR_TEXT));
+      return;
+    }
+    toastSuccess("저장 완료");
+  }
 
   const coupons: CouponRow[] = query.data?.items ?? [];
   // 부가 조회가 실패(null)해도 목록은 살리고 그 부분만 비운다.
@@ -64,6 +98,8 @@ export default function CouponList() {
   );
   // 응답이 없는 동안만 스켈레톤이다. 창 포커스 재조회는 행을 그대로 둔다.
   const loading = query.isPending;
+  // 목록의 대기, 진행 중, 종료는 보는 관리자의 시간대 오늘로 가른다(CPN-01#8.6).
+  const today = ymdIn(new Date(), browserTimeZone());
 
   return (
     <>
@@ -141,11 +177,14 @@ export default function CouponList() {
                     total: 0,
                   };
 
+                  const status = couponStatus(row, today);
+                  const ended = status === "ended";
+
                   return (
                     <TableRow
                       key={row.id}
                       className={`group border-gray-100 hover:bg-muted ${
-                        row.is_active ? "" : "bg-muted text-muted-foreground"
+                        ended ? "bg-muted text-muted-foreground" : ""
                       }`}
                     >
                       {/* 쿠폰명/혜택: 쿠폰명 아래에 할인 금액과 최소 결제 금액을 붙여
@@ -180,7 +219,7 @@ export default function CouponList() {
                       </TableCell>
 
                       <TableCell className="px-3 py-3 whitespace-normal">
-                        {boolText(row.is_active)}
+                        {COUPON_STATUS_LABEL[status]}
                       </TableCell>
 
                       {/* 사용/발행: 무효화하지 않은 사용 수 / 총 발행 수량. 사용 통계가 잘렸으면 + 를 붙인다. */}
@@ -206,15 +245,16 @@ export default function CouponList() {
 
                       <TableCell
                         className={`sticky right-0 px-3 py-3 whitespace-normal ${
-                          row.is_active
-                            ? "bg-background group-hover:bg-muted"
-                            : "bg-muted"
+                          ended
+                            ? "bg-muted"
+                            : "bg-background group-hover:bg-muted"
                         }`}
                       >
                         <div className="flex justify-center gap-3">
                           {/* 수정 아이콘은 AdminTable(:4674)의 기존 액션과
                                   같은 아이콘, 같은 무라벨 규범을 그대로 따른다. */}
-                          {canEdit && (
+                          {/* 종료한 쿠폰에는 수정과 종료하기를 두지 않는다(CPN-01#14). 삭제는 어느 상태에도 없다(#16). */}
+                          {canEdit && !ended && (
                             <Button
                               aria-label="수정"
                               type="button"
@@ -226,6 +266,19 @@ export default function CouponList() {
                               className="text-muted-foreground"
                             >
                               <Edit3 size={17} />
+                            </Button>
+                          )}
+
+                          {canEdit && !ended && status !== "draft" && (
+                            <Button
+                              type="button"
+                              onClick={() => handleEnd(row)}
+                              aria-label={END_ACTION_LABEL}
+                              variant="ghost"
+                              size="icon"
+                              className="text-muted-foreground"
+                            >
+                              <CircleStop size={17} />
                             </Button>
                           )}
 

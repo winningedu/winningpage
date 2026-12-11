@@ -49,6 +49,8 @@ const COUPON = {
   max_discount_amount: null,
   min_amount: 0,
   is_active: true,
+  is_draft: false,
+  ended_at: null,
   stackable: false,
   grant_type: "auto",
   grant_on_signup: false,

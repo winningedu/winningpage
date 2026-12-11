@@ -82,6 +82,7 @@ function cellOf(name: string): HTMLElement {
   return row.querySelectorAll("td")[headers.indexOf(header)] as HTMLElement;
 }
 
+// 지난 사용기간의 쿠폰은 종료라 수정 버튼이 없어(CPN-01#14.2) 쿠폰명으로 목록을 기다린다.
 test("사용기간은 시작일과 종료일을 두 줄로 보이고 기간이 없으면 - 다", async () => {
   on(
     "GET",
@@ -93,7 +94,7 @@ test("사용기간은 시작일과 종료일을 두 줄로 보이고 기간이 �
     }),
   );
   const first = renderCoupons();
-  await screen.findByRole("button", { name: "수정" });
+  await screen.findByText("선물 쿠폰");
   const lines = [...cellOf("사용기간").children].map(
     (line) => line.textContent,
   );
@@ -102,7 +103,7 @@ test("사용기간은 시작일과 종료일을 두 줄로 보이고 기간이 �
 
   on("GET", "admin/coupons", listBody());
   const second = renderCoupons();
-  await screen.findByRole("button", { name: "수정" });
+  await screen.findByText("선물 쿠폰");
   expect(cellOf("사용기간").textContent).toBe("-");
   second.unmount();
 
@@ -112,7 +113,7 @@ test("사용기간은 시작일과 종료일을 두 줄로 보이고 기간이 �
     listBody({ items: [{ ...couponRow, valid_until: "2026-09-30" }] }),
   );
   renderCoupons();
-  await screen.findByRole("button", { name: "수정" });
+  await screen.findByText("선물 쿠폰");
   expect(cellOf("사용기간").textContent).toBe("2026. 09. 30 까지");
 });
 
