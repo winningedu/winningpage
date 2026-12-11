@@ -8,6 +8,7 @@ import { idempotency } from "#api/_lib/hono/idempotency.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import {
+  SALE_TARGET_LIMIT,
   type SaleAdjustment,
   type SaleAdjustmentList,
   type SaleCancellation,
@@ -140,10 +141,11 @@ export const salesAdjustments = adminFactory
       .valid("query")
       .q.replace(/[,()*"\\]/g, "")
       .trim();
-    if (!q) return c.json({ items: [] } satisfies SaleTargetList);
+    if (!q)
+      return c.json({ items: [], truncated: false } satisfies SaleTargetList);
     // ilike 의 기본 이스케이프 문자는 백슬래시다. 위에서 백슬래시를 걷었으므로 %, _ 만 이스케이프하면 된다.
     const pattern = q.replace(/[%_]/g, "\\$&");
-    const records = await readAll<TargetRecord>((from, to) =>
+    const targets = () =>
       c.var.supabaseAdmin
         .from("admin_revenue_items")
         .select(
@@ -151,19 +153,34 @@ export const salesAdjustments = adminFactory
         )
         // 조정, 취소 함수가 받는 주문 상태와 같다.
         .in("order_status", ["paid", "refunded"])
-        .or(
-          `student_name.ilike.%${pattern}%,order_id.ilike.%${pattern}%,approve_no.ilike.%${pattern}%`,
-        )
         .order("paid_at", { ascending: false })
-        .order("order_item_id", { ascending: false })
-        .range(from, to),
-    );
+        .order("order_item_id", { ascending: false });
+    // 한도보다 한 줄 더 읽어 더 있는지 안다(#708).
+    const found = await targets()
+      .or(
+        `student_name.ilike.%${pattern}%,order_id.ilike.%${pattern}%,approve_no.ilike.%${pattern}%`,
+      )
+      .limit(SALE_TARGET_LIMIT + 1);
+    if (found.error) throw new Error("sales adjustment target read failed");
+    const first = (found.data ?? []) as TargetRecord[];
+    const truncated = first.length > SALE_TARGET_LIMIT;
+    let records = first;
+    if (truncated) {
+      // 매출취소 금액은 그 주문 줄의 합이라 한도 경계에 걸린 주문의 줄도 빠짐없이 다시 읽는다.
+      const orderIds = [
+        ...new Set(first.slice(0, SALE_TARGET_LIMIT).map((r) => r.order_id)),
+      ];
+      const whole = await targets().in("order_id", orderIds);
+      if (whole.error) throw new Error("sales adjustment target read failed");
+      records = (whole.data ?? []) as TargetRecord[];
+    }
     return c.json({
       items: records.map(({ status_word, ...record }) => ({
         ...record,
         // 매출 상세 뷰는 매출취소한 주문의 상태 말을 "매출취소"로 준다.
         cancelled: status_word === "매출취소",
       })),
+      truncated,
     } satisfies SaleTargetList);
   })
   .all("/targets", methodNotAllowed("GET"))

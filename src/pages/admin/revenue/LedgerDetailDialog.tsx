@@ -1,4 +1,4 @@
-// 환불 처리 대장 상세(REV-04#6). 대장 줄의 값을 그대로 보이고, 결제사 거래번호와 송금 증빙은 있을 때만 보인다.
+// 환불 처리 대장 상세(REV-04#6). 대장 줄의 값을 그대로 보이고, 결제사 거래번호, 송금 증빙, 처리 메모는 있을 때만 보인다.
 
 import { formatDateTime } from "#core/time/format.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
@@ -54,6 +54,8 @@ export default function LedgerDetailDialog({
   if (row.transaction_key)
     rows.push(["결제사 거래번호", text(row.transaction_key)]);
   if (row.transfer_proof) rows.push(["송금 증빙", text(row.transfer_proof)]);
+  // 신청에서 온 줄은 그 신청의 관리자 메모를 처리 메모로 보인다(REV-04#6.2). 수동처리 줄은 메모가 없다.
+  if (row.admin_memo) rows.push(["처리 메모", text(row.admin_memo)]);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>

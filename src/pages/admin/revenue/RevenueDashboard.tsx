@@ -2,6 +2,7 @@ import { Download, Printer } from "lucide-react";
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
 import type { RevenueRefund } from "#shared/revenue/refunds.js";
+import type { RevenueSalesAdjustments } from "#shared/revenue/sales-adjustments.js";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -34,6 +35,8 @@ interface Props {
   rows: RevenueRowLike[];
   /** 기간 안에 환불 처리 대장에 올라간 줄. */
   refunds: RevenueRefund[];
+  /** 기간 안의 매출조정 장부와 매출취소 명단. 읽지 못했으면 undefined 이고 그 두 줄을 그리지 않는다. */
+  salesAdjust?: RevenueSalesAdjustments | undefined;
   pending: RevenuePending;
   /** 일일정산 미마감 건(REV-01#8, 메뉴 배지와 같은 수). 일일 정산 권한이 없거나 조회에 실패하면 undefined 이고 그 줄을 그리지 않는다. */
   openSettlementDays?: number | undefined;
@@ -51,9 +54,9 @@ interface Props {
 //
 // 원본 화면은 KPI 5칸 · 일별 추이 · 처리 필요 항목 · 프로그램별 비중 · 항목별
 // 집계 요약 다섯 블록이다. 그중 **원장이 있는 것만** 그린다:
-//   - 매출조정 / 매출취소 : 수기 조정 장부가 2026-08-23 에 삭제됐다(실제 결제와
-//     연결이 없어 빈 화면이었다). 원장이 없으므로 집계 요약에서 두 행이 빠지고,
-//     처리 필요 항목의 "매출조정/취소 검토중"도 빠진다.
+//   - 매출조정 / 매출취소 : 집계 요약의 두 줄은 매출조정 장부와 매출취소 명단에서
+//     센다(REV-01#10.2). 읽지 못하면 두 줄을 뺀다. 처리 필요 항목의
+//     "매출조정/취소 검토중"은 검토 단계가 없어 그리지 않는다.
 //   - 일일정산 미마감 : 일일 정산 마감(settlement_closings)의 미마감 일자 수를 부모가 넘긴다(REV-01#8).
 // 없는 숫자를 0으로 지어내면 "처리할 게 없다"로 읽혀 더 나쁘다 — 행 자체를 뺀다.
 //
@@ -82,6 +85,7 @@ function formatMoney(value: number): string {
 export default function RevenueDashboard({
   rows,
   refunds,
+  salesAdjust,
   pending,
   openSettlementDays,
   timeZone,
@@ -97,7 +101,10 @@ export default function RevenueDashboard({
     [rows, timeZone],
   );
   const share = useMemo(() => buildProgramShare(rows), [rows]);
-  const summary = useMemo(() => buildSummaryRows(rows), [rows]);
+  const summary = useMemo(
+    () => buildSummaryRows(rows, salesAdjust),
+    [rows, salesAdjust],
+  );
 
   // 막대 높이의 기준. 0으로 나누지 않도록 최소 1을 깐다.
   const trendMax = Math.max(
@@ -276,9 +283,9 @@ export default function RevenueDashboard({
                 </div>
               ))}
             </div>
-            {/* 파일18 의 "매출조정/취소 검토중"은 원장이 없어 뺐다. 0건으로 그리면 "처리할 게 없다"로 읽혀 더 나쁘다. */}
+            {/* 파일18 의 "매출조정/취소 검토중"은 검토 단계가 없어 뺐다. 0건으로 그리면 "처리할 게 없다"로 읽혀 더 나쁘다. */}
             <p className="mt-3 text-[11px] font-medium text-muted-foreground">
-              매출조정/취소 항목은 해당 원장이 아직 없어 표시하지 않습니다.
+              매출조정/취소 검토 항목은 검토 단계가 없어 표시하지 않습니다.
             </p>
           </div>
 

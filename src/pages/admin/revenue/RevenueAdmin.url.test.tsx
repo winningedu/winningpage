@@ -55,6 +55,10 @@ function resetRoutes() {
     items: [item(1, "goal", "목표결제자"), item(2, "mentor", "멘토결제자")],
   });
   routes["admin/revenue/refunds"] = () => ({ items: [] });
+  routes["admin/revenue/sales-adjustments"] = () => ({
+    adjustments: [],
+    cancellations: [],
+  });
   routes["admin/revenue/services"] = () => ({
     items: [
       { key: "goal", label: "목표관리" },

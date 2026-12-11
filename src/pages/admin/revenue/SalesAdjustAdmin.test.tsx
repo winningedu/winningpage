@@ -9,6 +9,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
@@ -71,15 +72,17 @@ const REFUND_DETAIL = {
 let adjustments: unknown[] = [];
 let cancellations: unknown[] = [];
 let targets: unknown[] = [];
+let truncated = false;
 
 beforeEach(() => {
   adjustments = [];
   cancellations = [];
   targets = [];
+  truncated = false;
   http.get.mockImplementation((path: string) => ({
     json: async () => {
       if (path.includes("refund-requests")) return REFUND_DETAIL;
-      if (path.endsWith("/targets")) return { items: targets };
+      if (path.endsWith("/targets")) return { items: targets, truncated };
       if (path.endsWith("/cancellations")) return { items: cancellations };
       return { items: adjustments };
     },
@@ -91,7 +94,11 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function renderScreen({ canEdit = true, canRefund = true } = {}) {
+function renderScreen({
+  canEdit = true,
+  canRefund = true,
+  entry = "/admin/salesAdjust",
+} = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -101,8 +108,10 @@ function renderScreen({ canEdit = true, canRefund = true } = {}) {
         value={(key) => canRefund && key === "refundRequests"}
       >
         <SectionEditAccessProvider value={canEdit}>
-          <SalesAdjustAdmin />
-          <Toaster />
+          <MemoryRouter initialEntries={[entry]}>
+            <SalesAdjustAdmin />
+            <Toaster />
+          </MemoryRouter>
         </SectionEditAccessProvider>
       </MenuEditAccessProvider>
     </QueryClientProvider>,
@@ -132,6 +141,58 @@ function search(keyword: string) {
 
 const resultTable = () =>
   screen.findByRole("region", { name: "대상 조회 결과" });
+
+// REV-01#16.1 매출 줄의 매출조정, 매출취소 버튼은 그 주문번호를 q 로 실어 이 화면을 연다.
+describe("매출 줄에서 넘어온 조회", () => {
+  test("주소의 q 로 칸을 채우고 바로 찾는다", async () => {
+    targets = [TARGET];
+    renderScreen({ entry: "/admin/salesAdjust?q=ORD-1" });
+
+    expect(
+      screen.getByPlaceholderText("이름 / 주문번호 / 승인번호 입력"),
+    ).toHaveValue("ORD-1");
+    await resultTable();
+    expect(targetCalls()).toHaveLength(1);
+    expect(targetCalls()[0]?.[1]).toMatchObject({
+      searchParams: { q: "ORD-1" },
+    });
+  });
+
+  test("q 가 없으면 칸이 비고 찾지 않는다", () => {
+    renderScreen();
+
+    expect(
+      screen.getByPlaceholderText("이름 / 주문번호 / 승인번호 입력"),
+    ).toHaveValue("");
+    expect(targetCalls()).toHaveLength(0);
+  });
+});
+
+// #708 (a) 결과가 한도보다 많으면 서버가 앞 20건에서 자르고 truncated 로 알린다.
+describe("대상 조회가 잘렸을 때", () => {
+  test("조건에 맞는 주문이 더 있다고 알리고 더 자세히 입력하게 한다", async () => {
+    targets = [TARGET];
+    truncated = true;
+    renderScreen();
+
+    search("김");
+
+    await resultTable();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "조건에 맞는 주문이 많아 20건까지만 보입니다. 이름이나 주문번호를 더 자세히 입력해주세요.",
+    );
+  });
+
+  test("잘리지 않았으면 안내하지 않는다", async () => {
+    targets = [TARGET];
+    renderScreen();
+
+    search("김");
+
+    await resultTable();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+});
 
 describe("대상 조회", () => {
   test("칸이 비면 안내를 보이고 찾지 않는다", () => {
@@ -574,12 +635,13 @@ describe("환불이 필요한 매출취소", () => {
     });
   });
 
-  test("환불 신청 수정 권한이 없으면 창을 열지 않고 등록만 알린다", async () => {
+  // #708 (c) 환불 신청 수정 권한이 없는 관리자도 환불 신청이 만들어졌고 어디서 처리하는지 알아야 한다. 기획 문서(REV-05#5, #6)는 화면 이동이 아니라 제자리 창이라 흐름은 그대로 둔다.
+  test("환불 신청 수정 권한이 없으면 창을 열지 않고 환불 신청이 만들어졌음과 처리할 곳을 알린다", async () => {
     await cancelWithRefund(false);
 
     expect(
       await screen.findByText(
-        "매출 취소가 등록되어 매출 내역과 매출 취소 명단에 반영되었습니다.",
+        "매출 취소가 등록되었습니다. 고객 환불이 필요해 환불 신청이 만들어졌습니다. 환불 신청 수정 권한이 있는 관리자가 환불 신청 내역에서 처리합니다.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(MOVE_MESSAGE)).toBeNull();
@@ -739,6 +801,17 @@ describe("매출 취소 명단", () => {
 });
 
 describe("보기 전용 관리자", () => {
+  // #708 (b) 대상을 고르기 전의 완료도 수정 권한이 있어야 누를 수 있다.
+  test("대상을 고르기 전에도 완료를 누를 수 없다", () => {
+    renderScreen({ canEdit: false });
+
+    const button = screen.getByRole("button", { name: "완료" });
+
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   test.each(["매출조정", "매출취소"] as const)(
     "%s 칸의 완료를 누를 수 없다",
     async (name) => {

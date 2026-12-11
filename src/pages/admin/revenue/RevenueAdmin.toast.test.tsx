@@ -19,6 +19,8 @@ import RevenueAdmin from "@/pages/admin/revenue/RevenueAdmin";
 beforeEach(() => {
   get.mockImplementation((path: string) => ({
     json: async () => {
+      if (path === "admin/revenue/sales-adjustments")
+        return { adjustments: [], cancellations: [] };
       if (path.startsWith("admin/revenue") && !path.endsWith("/pending"))
         return { items: [] };
       return { approvalWaiting: 0, processWaiting: 0 };
