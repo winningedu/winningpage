@@ -24,6 +24,8 @@ export const revenueRowSchema = z.object({
   paid_at: z.string().nullable(),
   payer_name: z.string().nullable(),
   payer_email: z.string().nullable(),
+  // REV-01#13 "연락처". 서버가 가운데를 가린 값이다. 전체 번호는 상세 GET 만 준다.
+  payer_phone_masked: z.string().nullable(),
   student_name: z.string().nullable(),
   service_key: z.string().nullable(),
   item_name: z.string().nullable(),

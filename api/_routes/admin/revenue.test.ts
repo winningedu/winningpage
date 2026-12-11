@@ -54,7 +54,9 @@ describe("권한", () => {
     setup("view");
     const r = await get();
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ items: rows(2) });
+    expect(r.body).toEqual({
+      items: rows(2).map((row) => ({ ...row, payer_phone_masked: null })),
+    });
   });
 
   test("권한 행이 없으면 403 FORBIDDEN 이고 뷰를 읽지 않는다", async () => {
@@ -83,6 +85,7 @@ const VIEW_ROW = {
   paid_at: "2026-11-02T03:00:00Z",
   payer_name: "결제자",
   payer_email: null,
+  payer_phone: "010-1234-5678",
   student_name: "학생",
   service_key: "goal",
   item_name: "목표 상품",
@@ -118,8 +121,32 @@ describe("응답 계약", () => {
     const r = await get();
     expect(r.status).toBe(200);
     expect(r.headers["cache-control"]).toBe("no-store");
-    expect(revenueResponseSchema.parse(r.body)).toEqual({ items: [VIEW_ROW] });
+    const { payer_phone, ...rest } = VIEW_ROW;
+    expect(revenueResponseSchema.parse(r.body)).toEqual({
+      items: [{ ...rest, payer_phone_masked: "010-****-5678" }],
+    });
   });
+
+  // REV-01#13.9 목록에는 서버가 가린 값만 보낸다.
+  test.each([
+    ["휴대폰", "01012345678", "010-****-5678"],
+    ["02 지역번호", "02-1234-5678", "02-****-5678"],
+    ["8자리보다 적음", "123-4567", null],
+    ["번호 없음", null, null],
+  ])(
+    "연락처 %s 는 가려 보내고 원본은 싣지 않는다",
+    async (_l, phone, masked) => {
+      pages = () => [{ ...VIEW_ROW, payer_phone: phone }];
+      const admin = setup();
+      const r = await get();
+      const [item] = (r.body as { items: Record<string, unknown>[] }).items;
+      expect(item?.payer_phone_masked).toBe(masked);
+      expect(item).not.toHaveProperty("payer_phone");
+      expect(
+        argsOf(firstQuery(admin, "admin_revenue_items"), "select"),
+      ).toEqual([expect.stringContaining("payer_phone")]);
+    },
+  );
 
   test("order_item_id 가 문자열이면 계약을 통과하지 못한다", () => {
     const parsed = revenueResponseSchema.safeParse({
@@ -153,7 +180,7 @@ describe("조회", () => {
     await get();
     const query = firstQuery(admin, "admin_revenue_items");
     expect(argsOf(query, "select")?.[0]).toBe(
-      "order_item_id, order_id, paid_at, payer_name, payer_email, student_name, service_key, item_name, list_amount, discount_amount, paid_amount, refunded_amount, revenue_status, net_amount, method, card_issuer_code, approve_no, easy_pay_provider, manual_refund_available, order_refunded_amount, has_open_request, open_refund_request_id, has_ledger_row, has_cash_pending, has_live_pass, all_passes_revoked, max_refund_amount, status_word, status_partial, has_processing_manual_refund, processing_manual_refund_window_key",
+      "order_item_id, order_id, paid_at, payer_name, payer_email, student_name, service_key, item_name, list_amount, discount_amount, paid_amount, refunded_amount, revenue_status, net_amount, method, card_issuer_code, approve_no, easy_pay_provider, manual_refund_available, order_refunded_amount, has_open_request, open_refund_request_id, has_ledger_row, has_cash_pending, has_live_pass, all_passes_revoked, max_refund_amount, status_word, status_partial, has_processing_manual_refund, processing_manual_refund_window_key, payer_phone",
     );
     expect(argsOf(query, "gte")).toEqual(["paid_at", FROM]);
     expect(argsOf(query, "lt")).toEqual(["paid_at", TO]);

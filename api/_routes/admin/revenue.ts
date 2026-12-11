@@ -12,15 +12,21 @@ import {
   type RevenueRow,
   revenueQuery,
 } from "#shared/revenue/contract.js";
+import { maskTeacherPhone } from "../../_lib/accessLog/describe.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
 
+// 뷰가 돌려주는 행. 결제자 번호 원본은 여기까지만 있고 응답에는 가린 값을 싣는다.
+interface RevenueRecord extends Omit<RevenueRow, "payer_phone_masked"> {
+  payer_phone: string | null;
+}
+
 const PAGE_SIZE = 1000;
 
 const VIEW_COLUMNS =
-  "order_item_id, order_id, paid_at, payer_name, payer_email, student_name, service_key, item_name, list_amount, discount_amount, paid_amount, refunded_amount, revenue_status, net_amount, method, card_issuer_code, approve_no, easy_pay_provider, manual_refund_available, order_refunded_amount, has_open_request, open_refund_request_id, has_ledger_row, has_cash_pending, has_live_pass, all_passes_revoked, max_refund_amount, status_word, status_partial, has_processing_manual_refund, processing_manual_refund_window_key";
+  "order_item_id, order_id, paid_at, payer_name, payer_email, student_name, service_key, item_name, list_amount, discount_amount, paid_amount, refunded_amount, revenue_status, net_amount, method, card_issuer_code, approve_no, easy_pay_provider, manual_refund_available, order_refunded_amount, has_open_request, open_refund_request_id, has_ledger_row, has_cash_pending, has_live_pass, all_passes_revoked, max_refund_amount, status_word, status_partial, has_processing_manual_refund, processing_manual_refund_window_key, payer_phone";
 
 const guard = admin({
   permission: { key: "revenue" },
@@ -44,8 +50,13 @@ export const revenue = adminFactory
         .range(offset, offset + PAGE_SIZE - 1);
       if (error) throw new Error("revenue items read failed");
 
-      const page = (data ?? []) as unknown as RevenueRow[];
-      items.push(...page);
+      const page = (data ?? []) as unknown as RevenueRecord[];
+      items.push(
+        ...page.map(({ payer_phone, ...row }) => ({
+          ...row,
+          payer_phone_masked: maskTeacherPhone(payer_phone ?? null),
+        })),
+      );
       if (page.length < PAGE_SIZE) break;
     }
 
