@@ -1,4 +1,4 @@
-// 매출 상세의 상태 탭과 환불대기 줄의 승인하기(REV-01#12, #17). 결제대기는 뜻이 정해지지 않아 탭도 상태도 없다.
+// 매출 상세의 상태 탭과 환불대기 줄의 승인하기(REV-01#12, #17). 결제대기는 입금 전 가상계좌 주문이고 결제 일시가 비어 있다.
 
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -26,6 +26,7 @@ const row = (id: number, patch: Record<string, unknown>) => ({
   order_item_id: id,
   order_id: `o-${id}`,
   paid_at: new Date().toISOString(),
+  listed_at: new Date().toISOString(),
   payer_name: `결제자${id}`,
   payer_email: null,
   student_name: "학생",
@@ -69,6 +70,18 @@ const ITEMS = [
   }),
   row(4, { status_word: "환불대기", has_open_request: true }),
   row(5, { status_word: "환불완료" }),
+  // 입금 전 가상계좌. 결제 일시는 비고 주문을 만든 시각(listed_at)이 있다.
+  row(6, {
+    status_word: "결제대기",
+    paid_at: null,
+    method: "가상계좌",
+    card_issuer_code: null,
+    approve_no: null,
+    list_amount: 7777,
+    paid_amount: 7777,
+    net_amount: 7777,
+    max_refund_amount: 0,
+  }),
 ];
 
 beforeEach(() => {
@@ -113,7 +126,7 @@ afterEach(() => {
   get.mockReset();
 });
 
-function renderScreen(canEdit: boolean) {
+function renderScreen(canEdit: boolean, url = "/") {
   render(
     <QueryClientProvider
       client={
@@ -123,7 +136,7 @@ function renderScreen(canEdit: boolean) {
       <MenuEditAccessProvider
         value={(key) => canEdit && key === "refundRequests"}
       >
-        <MemoryRouter>
+        <MemoryRouter initialEntries={[url]}>
           <RevenueAdmin />
         </MemoryRouter>
       </MenuEditAccessProvider>
@@ -135,14 +148,52 @@ const rowOf = async (name: string) =>
   (await screen.findByText(name)).closest("tr") as HTMLElement;
 
 describe("상세 상태 탭", () => {
-  test("전체, 결제완료, 환불대기, 환불완료 탭이 건수와 함께 보이고 결제대기는 없다", async () => {
+  test("REV-01#12.1: 전체, 결제대기, 결제완료, 환불대기, 환불완료 탭이 이 순서로 건수와 함께 보인다", async () => {
     renderScreen(true);
 
-    expect(await screen.findByRole("tab", { name: "전체(5)" })).toBeVisible();
-    expect(screen.getByRole("tab", { name: "결제완료(2)" })).toBeVisible();
-    expect(screen.getByRole("tab", { name: "환불대기(2)" })).toBeVisible();
-    expect(screen.getByRole("tab", { name: "환불완료(1)" })).toBeVisible();
-    expect(screen.queryByRole("tab", { name: /결제대기/ })).toBeNull();
+    expect(await screen.findByRole("tab", { name: "전체(6)" })).toBeVisible();
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "전체(6)",
+      "결제대기(1)",
+      "결제완료(2)",
+      "환불대기(2)",
+      "환불완료(1)",
+    ]);
+  });
+
+  test("REV-01#12.8: 결제대기 줄은 결제 일시 칸이 비고 버튼이 없다", async () => {
+    renderScreen(true);
+
+    fireEvent.click(await screen.findByRole("tab", { name: "결제대기(1)" }));
+    const pendingRow = await rowOf("결제자6");
+
+    expect(within(pendingRow).getByText("결제대기")).toBeVisible();
+    expect(within(pendingRow).getAllByRole("cell")[0]).toHaveTextContent("-");
+    expect(within(pendingRow).queryAllByRole("button")).toHaveLength(0);
+    expect(screen.queryByText("결제자1")).toBeNull();
+  });
+
+  test("REV-01#12.8: 결제일 기간은 결제대기 줄의 주문을 만든 시각으로 자른다", async () => {
+    const today = new Intl.DateTimeFormat("en-CA").format(new Date());
+    renderScreen(true, `/?paidFrom=${today}&paidTo=${today}`);
+    expect(await rowOf("결제자6")).toBeVisible();
+    cleanup();
+
+    renderScreen(true, "/?paidFrom=2020-01-01&paidTo=2020-01-02");
+    await screen.findByText("조건에 맞는 매출 내역이 없습니다.");
+    expect(screen.queryByText("결제자6")).toBeNull();
+  });
+
+  test("REV-01#12.9: 결제대기 줄은 전체 요약과 기간별 요약에 세지 않는다", async () => {
+    renderScreen(true);
+    await screen.findByText("결제자6");
+
+    const overview = screen.getByRole("region", { name: "전체 요약" });
+    expect(overview).toHaveTextContent("연간40,000원");
+    expect(overview).not.toHaveTextContent("7,777");
+    expect(
+      screen.getByRole("region", { name: "기간별 요약" }),
+    ).not.toHaveTextContent("7,777");
   });
 
   test("탭을 고르면 그 상태의 줄만 남는다", async () => {

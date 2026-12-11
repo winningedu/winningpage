@@ -40,12 +40,15 @@ let pages: (query: Query) => unknown = () => [];
 let adjustedItems: { order_item_id: number }[] = [];
 let periodAdjustments: unknown[] = [];
 let periodCancellations: unknown[] = [];
+// 입금 전 가상계좌 주문의 결제대기 줄(admin_revenue_pending_items, REV-01#12).
+let pendingRows: unknown[] = [];
 
 const LEDGER_ROW = {
   order_id: "o-1",
   service_key: "goal",
   status: "cash_pending",
   refund_amount: 5000,
+  processed_at: "2026-11-02T03:00:00Z",
 };
 
 function setup(level: string | null = "view") {
@@ -53,6 +56,7 @@ function setup(level: string | null = "view") {
     permissions: level ? [{ resource_key: "revenue", level }] : [],
     tables: {
       admin_revenue_items: (query) => ({ data: pages(query), error: null }),
+      admin_revenue_pending_items: () => ({ data: pendingRows, error: null }),
       admin_refund_ledger: () => ({ data: [LEDGER_ROW], error: null }),
       sale_adjustments: (query) => ({
         data:
@@ -73,6 +77,7 @@ beforeEach(() => {
   adjustedItems = [];
   periodAdjustments = [];
   periodCancellations = [];
+  pendingRows = [];
 });
 
 describe("권한", () => {
@@ -154,7 +159,12 @@ describe("응답 계약", () => {
     const { payer_phone, ...rest } = VIEW_ROW;
     expect(revenueResponseSchema.parse(r.body)).toEqual({
       items: [
-        { ...rest, adjusted: false, payer_phone_masked: "010-****-5678" },
+        {
+          ...rest,
+          listed_at: VIEW_ROW.paid_at,
+          adjusted: false,
+          payer_phone_masked: "010-****-5678",
+        },
       ],
     });
   });
@@ -185,6 +195,68 @@ describe("응답 계약", () => {
       items: [{ ...VIEW_ROW, order_item_id: "7" }],
     });
     expect(parsed.success).toBe(false);
+  });
+});
+
+// REV-01#12 결제대기 줄. 입금 전 가상계좌 주문은 매출 뷰와 따로 읽어 결제 줄과 합친다.
+describe("결제대기 줄", () => {
+  const PENDING_ROW = {
+    ...VIEW_ROW,
+    order_item_id: 9,
+    order_id: "o-wait",
+    paid_at: null,
+    listed_at: "2026-11-03T09:00:00Z",
+    status_word: "결제대기",
+    method: "가상계좌",
+  };
+
+  test("REV-01#12.8: 주문을 만든 시각이 기간 안인 줄만 읽는다", async () => {
+    const admin = setup();
+    await get();
+    const query = firstQuery(admin, "admin_revenue_pending_items");
+    expect(argsOf(query, "gte")).toEqual(["listed_at", FROM]);
+    expect(argsOf(query, "lt")).toEqual(["listed_at", TO]);
+    expect(argsOf(query, "order")).toEqual(["listed_at", { ascending: false }]);
+    expect(argsOf(query, "select")?.[0]).toContain("listed_at");
+  });
+
+  test("REV-01#12.8: 결제 일시가 빈 채로 결제 줄과 listed_at 늦은 것부터 섞여 나온다", async () => {
+    pages = () => [
+      { ...VIEW_ROW, order_item_id: 7, paid_at: "2026-11-05T03:00:00Z" },
+      { ...VIEW_ROW, order_item_id: 8, paid_at: "2026-11-02T03:00:00Z" },
+    ];
+    pendingRows = [PENDING_ROW];
+    setup();
+    const r = await get();
+    const parsed = revenueResponseSchema.parse(r.body);
+    expect(
+      parsed.items.map((item) => [
+        item.order_item_id,
+        item.paid_at,
+        item.listed_at,
+      ]),
+    ).toEqual([
+      [7, "2026-11-05T03:00:00Z", "2026-11-05T03:00:00Z"],
+      [9, null, "2026-11-03T09:00:00Z"],
+      [8, "2026-11-02T03:00:00Z", "2026-11-02T03:00:00Z"],
+    ]);
+    expect(parsed.items[1]?.payer_phone_masked).toBe("010-****-5678");
+  });
+
+  test("REV-01#12.8: 결제대기 줄 조회가 실패하면 500 이다", async () => {
+    kit.admin = createAdminFake({
+      permissions: [{ resource_key: "revenue", level: "view" }],
+      tables: {
+        admin_revenue_items: () => ({ data: [], error: null }),
+        admin_revenue_pending_items: () => ({
+          data: null,
+          error: { message: "boom" },
+        }),
+        sale_adjustments: () => ({ data: [], error: null }),
+      },
+    });
+    const r = await get();
+    expect(r.status).toBe(500);
   });
 });
 
