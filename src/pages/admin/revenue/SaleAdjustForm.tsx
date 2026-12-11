@@ -1,12 +1,15 @@
 // 매출조정 입력(REV-05#3). 매출 줄 하나의 실납부금액을 고친다.
 
-import { useState } from "react";
-import type { SaleTarget } from "#shared/sales-adjustment/contract.js";
+import { type FormEvent, useState } from "react";
+import {
+  type SaleTarget,
+  saleAdjustmentBody,
+} from "#shared/sales-adjustment/contract.js";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { formatMoney } from "@/pages/admin/revenue/format";
 import SaleTargetInfo from "@/pages/admin/revenue/SaleTargetInfo";
-import { Field, Select } from "@/pages/admin/shared/formFields";
+import { ActionButton, Field, Select } from "@/pages/admin/shared/formFields";
 
 const TYPES = ["특수사항", "기타사항", "업무실수"];
 
@@ -15,9 +18,24 @@ export default function SaleAdjustForm({ target }: { target: SaleTarget }) {
   const [after, setAfter] = useState("");
   const [processor, setProcessor] = useState("");
   const [detail, setDetail] = useState("");
+  const [error, setError] = useState("");
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const amount = after.trim().replaceAll(",", "");
+    const body = saleAdjustmentBody.safeParse({
+      orderItemId: target.order_item_id,
+      type,
+      beforeAmount: target.paid_amount,
+      afterAmount: amount === "" ? undefined : Number(amount),
+      detail,
+      processorName: processor,
+    });
+    setError(body.success ? "" : (body.error.issues[0]?.message ?? ""));
+  }
 
   return (
-    <div>
+    <form onSubmit={submit} noValidate>
       <SaleTargetInfo
         orderId={target.order_id}
         approveNo={target.approve_no}
@@ -61,6 +79,14 @@ export default function SaleAdjustForm({ target }: { target: SaleTarget }) {
           onChange={(event) => setDetail(event.target.value)}
         />
       </Field>
-    </div>
+      {error && (
+        <p role="alert" className="mt-3 text-sm font-medium text-red-600">
+          {error}
+        </p>
+      )}
+      <div className="mt-4 flex justify-end gap-2">
+        <ActionButton type="submit">완료</ActionButton>
+      </div>
+    </form>
   );
 }

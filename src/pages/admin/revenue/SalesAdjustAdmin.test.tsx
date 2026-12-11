@@ -172,6 +172,13 @@ describe("처리 내용 입력", () => {
   });
 });
 
+function type(name: string, value: string) {
+  fireEvent.change(textbox(name), { target: { value } });
+}
+
+const submit = () =>
+  fireEvent.click(processArea().getByRole("button", { name: "완료" }));
+
 describe("매출조정 입력", () => {
   test("대상 정보와 조정 칸을 보이고 조정 전 금액은 고칠 수 없다", async () => {
     targets = [TARGET];
@@ -204,4 +211,26 @@ describe("매출조정 입력", () => {
       "환불 사유가 아닌 특수사항 / 기타사항 / 업무실수 등 구체적인 조정 내용을 입력하세요",
     );
   });
+
+  test.each([
+    ["", "금액 정정"],
+    ["1,000원", "금액 정정"],
+    ["80000", "  "],
+  ])(
+    "조정 후 금액 %j, 세부 내용 %j 이면 안내하고 보내지 않는다",
+    async (after, detail) => {
+      targets = [TARGET];
+      renderScreen();
+      await pick("매출조정");
+
+      type("조정 후 금액", after);
+      type("세부 내용", detail);
+      submit();
+
+      expect(processArea().getByRole("alert")).toHaveTextContent(
+        "조정 후 금액과 세부 내용을 입력해주세요.",
+      );
+      expect(http.post).not.toHaveBeenCalled();
+    },
+  );
 });
