@@ -19,7 +19,7 @@ export type StaffList = z.output<typeof staffListSchema>;
 
 const text = z.string().nullish();
 
-export const levelSchema = z.enum(["edit", "view", "none"]);
+export const levelSchema = z.enum(["edit", "download", "view", "none"]);
 
 /** admin_members.status 의 CHECK 값. 목록 뷰(admin_member_directory)가 그대로 싣는다. */
 export const STAFF_STATUSES = ["invited", "active", "suspended"] as const;
