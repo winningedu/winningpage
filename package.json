@@ -9,7 +9,8 @@
   "type": "module",
   "imports": {
     "#shared/*": "./shared/*",
-    "#core/*": "./core/*"
+    "#core/*": "./core/*",
+    "#api/*": "./api/*"
   },
   "scripts": {
     "dev": "vite",

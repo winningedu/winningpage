@@ -1,6 +1,8 @@
 // 저장소 폴더 사이의 import 방향 가드.
 // shared/ 는 브라우저와 서버가 함께 쓰는 계약 층, core/ 는 둘이 함께 쓰는 순수 로직이다.
-// src/ 와 api/ 는 서로를 읽지 않고, 둘 다 shared/, core/ 는 #shared, #core 별칭으로 읽는다.
+// src/ 와 api/ 는 서로를 읽지 않는다. 네 폴더의 모듈 지정자에는 상대 경로가 없다.
+// shared/, core/, api/ 는 #shared, #core, #api 별칭으로, src/ 는 @/ 별칭으로 읽는다.
+// #api/ 는 api/ 안에서만, @/ 는 src/ 안에서만 쓴다.
 // 양쪽을 함께 읽어 대조하는 테스트는 tests/ 에 둔다.
 // 경로를 변수로 조립해 읽는 코드는 검사 대상이 아니다.
 
@@ -141,6 +143,8 @@ function parse(file: string): Source {
     ) {
       source.readsProcessEnv = true;
     }
+    // forEachChild 는 JSDoc 을 건너뛴다. JSDoc 의 import() 타입도 지정자다.
+    for (const doc of (node as { jsDoc?: ts.Node[] }).jsDoc ?? []) visit(doc);
     ts.forEachChild(node, visit);
   };
   visit(sourceFile);
@@ -199,12 +203,62 @@ describe("src/ 와 api/ 는 서로를 읽지 않는다", () => {
   });
 });
 
-describe("shared/, core/ 는 별칭으로 읽는다", () => {
-  test("package.json imports 는 #shared/* 와 #core/* 둘이다", () => {
+/** CSS 파일의 @import 대상. 주석은 지정자가 아니다. */
+const cssImports = (dir: string): [string, string][] =>
+  readdirSync(join(ROOT, dir), { recursive: true, encoding: "utf8" })
+    .filter((name) => name.endsWith(".css"))
+    .flatMap((name) => {
+      const file = join(dir, name);
+      const text = readFileSync(join(ROOT, file), "utf8").replace(
+        /\/\*[\s\S]*?\*\//g,
+        "",
+      );
+      return [
+        ...text.matchAll(/@import\s+(?:url\(\s*)?["']?([^"');\s]+)/g),
+      ].map((match): [string, string] => [file, match[1] as string]);
+    });
+
+describe("상대 모듈 지정자는 없다", () => {
+  test("src/, api/, shared/, core/ 의 모듈 지정자는 . 으로 시작하지 않는다", () => {
+    expect(
+      violations(
+        "src|api|shared|core",
+        ({ specifier, url }) => !url && specifier.startsWith("."),
+      ),
+    ).toEqual([]);
+  });
+
+  test("CSS @import 도 . 으로 시작하지 않는다", () => {
+    expect(
+      ["src", "api", "shared", "core"]
+        .flatMap(cssImports)
+        .filter(([, specifier]) => specifier.startsWith(".")),
+    ).toEqual([]);
+  });
+});
+
+describe("별칭", () => {
+  test("package.json imports 는 #shared/*, #core/*, #api/* 셋이다", () => {
     expect(IMPORTS).toEqual({
       "#shared/*": "./shared/*",
       "#core/*": "./core/*",
+      "#api/*": "./api/*",
     });
+  });
+
+  const outside = (prefix: string, dir: string) =>
+    violations(
+      "src|api|shared|core",
+      ({ specifier }, file) =>
+        specifier.startsWith(prefix) && !inside(file, dir),
+    );
+
+  test("#api/ 는 api/ 안에서만 쓴다", () => {
+    expect(outside("#api/", "api")).toEqual([]);
+  });
+
+  test("@/ 는 src/ 안에서만 쓴다", () => {
+    expect(outside("@/", "src")).toEqual([]);
   });
 
   test("별칭 지정자에는 . 이나 .. 경로 조각이 없다", () => {
@@ -212,7 +266,7 @@ describe("shared/, core/ 는 별칭으로 읽는다", () => {
       violations(
         "src|api|shared|core",
         ({ specifier }) =>
-          /^(@\/|#(shared|core)\/)/.test(specifier) &&
+          /^(@\/|#(shared|core|api)\/)/.test(specifier) &&
           /\/\.\.?(\/|$)/.test(specifier),
       ),
     ).toEqual([]);
@@ -227,16 +281,12 @@ describe("shared/, core/ 는 별칭으로 읽는다", () => {
     expect(violations("core", relativeTo("shared"))).toEqual([]);
   });
 
-  test("shared/, core/ 의 상대 import 와 별칭은 .js 로 끝난다", () => {
+  test("# 별칭 지정자는 .js 로 끝난다", () => {
     expect(
       violations(
         "src|api|shared|core",
-        ({ specifier, path, url }, file) =>
-          !url &&
-          (/^#(shared|core)\//.test(specifier) ||
-            (specifier.startsWith(".") && inside(file, "shared|core"))) &&
-          inside(path, "shared|core") &&
-          !/\.(js|json)$/.test(specifier),
+        ({ specifier, url }) =>
+          !url && specifier.startsWith("#") && !/\.(js|json)$/.test(specifier),
       ),
     ).toEqual([]);
   });

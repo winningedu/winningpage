@@ -286,7 +286,7 @@ describe("어드민 편집 전용 표면 CSS 격리 검증", () => {
     const modalSrc = read(EDIT_MODAL_REL);
     const importCount = (
       modalSrc.match(
-        /import AdmissionEditorSurface from ['"]\.\/AdmissionEditorSurface['"]/g,
+        /import AdmissionEditorSurface from ['"]@\/components\/admission\/editor\/AdmissionEditorSurface['"]/g,
       ) || []
     ).length;
     const renderCount = (modalSrc.match(/<AdmissionEditorSurface\s*\/>/g) || [])
