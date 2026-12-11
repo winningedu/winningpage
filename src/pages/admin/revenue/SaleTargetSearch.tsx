@@ -19,16 +19,6 @@ import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { ActionButton } from "@/pages/admin/shared/formFields";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 
-const COLUMNS = [
-  "주문번호",
-  "승인번호",
-  "수강자명",
-  "프로그램",
-  "결제일시",
-  "실납부금액",
-  "관리",
-];
-
 interface SaleTargetSearchProps {
   /** 취소하지 않은 줄의 버튼을 눌렀다. lines 는 그 주문의 줄 전부다. */
   onPick: (
@@ -39,6 +29,16 @@ interface SaleTargetSearchProps {
   /** 새로 조회하거나 고를 수 없는 건을 눌러 고른 대상을 버린다. */
   onReset: () => void;
 }
+
+const COLUMNS = [
+  "주문번호",
+  "승인번호",
+  "수강자명",
+  "프로그램",
+  "결제일시",
+  "실납부금액",
+  "관리",
+];
 
 export default function SaleTargetSearch({
   onPick,
