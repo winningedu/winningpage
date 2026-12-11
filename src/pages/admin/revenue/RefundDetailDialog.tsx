@@ -1,4 +1,4 @@
-// 환불 신청 상세(REV-02-1#1). 주문번호, 수강자명, 환불신청금액, 신청사유, 신청일시, 상태를 보이고 반려된 건은 반려사유도 보인다.
+// 환불 신청 상세(REV-02-1#1). 주문번호, 수강자명, 환불신청금액, 신청사유, 신청일시, 상태를 보이고 반려된 건은 반려사유도 보인다. 관리자 메모는 여기서 고친다(REV-02-1#2).
 
 import { useQuery } from "@tanstack/react-query";
 import { formatDateTime } from "#core/time/format.js";
@@ -9,16 +9,24 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import RefundMemoField from "./RefundMemoField";
 import { refundDetailQuery } from "./refundApi";
-import { formatWon, REFUND_STATUS_OPTIONS } from "./refundStatus";
+import {
+  formatWon,
+  isRefundClosed,
+  REFUND_STATUS_OPTIONS,
+} from "./refundStatus";
 
 interface RefundDetailDialogProps {
   refundRequestId: number;
+  /** 환불 신청 메뉴의 수정 권한. 없으면 메모를 읽기만 한다. */
+  canEdit: boolean;
   onClose: () => void;
 }
 
 export default function RefundDetailDialog({
   refundRequestId,
+  canEdit,
   onClose,
 }: RefundDetailDialogProps) {
   const { data: detail } = useQuery(refundDetailQuery(refundRequestId));
@@ -52,7 +60,7 @@ export default function RefundDetailDialog({
         <DialogHeader>
           <DialogTitle>환불 신청 상세</DialogTitle>
           <DialogDescription className="sr-only">
-            환불 신청 한 건의 내용을 봅니다.
+            환불 신청 한 건의 내용을 보고 관리자 메모를 남깁니다.
           </DialogDescription>
         </DialogHeader>
         <dl className="grid gap-2">
@@ -63,6 +71,13 @@ export default function RefundDetailDialog({
             </div>
           ))}
         </dl>
+        {detail && (
+          <RefundMemoField
+            refundRequestId={refundRequestId}
+            savedMemo={detail.admin_memo}
+            editable={canEdit && !isRefundClosed(detail)}
+          />
+        )}
       </DialogContentBox>
     </Dialog>
   );

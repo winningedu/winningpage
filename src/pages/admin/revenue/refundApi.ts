@@ -5,10 +5,12 @@ import { queryOptions } from "@tanstack/react-query";
 import { completeRefundResponse } from "#shared/payment/complete-refund.js";
 import {
   type RefundCashCompleteBody,
+  type RefundMemoBody,
   type RefundTransitionBody,
   refundBadgeSchema,
   refundCashPendingListSchema,
   refundDetailSchema,
+  refundMemoSchema,
   refundRowSchema,
 } from "#shared/refund/contract.js";
 import { ApiError, api } from "@/lib/http/client";
@@ -47,6 +49,13 @@ export const refundBadgeQuery = queryOptions({
   queryFn: async ({ signal }) =>
     (await api.get(`${BASE}/badge`, { signal }).json(refundBadgeSchema)).open,
 });
+
+/** 관리자 메모 저장(REV-02-1#2). 값을 덮어쓰므로 Idempotency-Key 없이 다시 보내도 같다. */
+export function saveRefundMemo(id: number, memo: string) {
+  return api
+    .patch(`${BASE}/${id}/memo`, { json: { memo } satisfies RefundMemoBody })
+    .json(refundMemoSchema);
+}
 
 const transitionKey = idempotencyKey();
 const cashKey = idempotencyKey();

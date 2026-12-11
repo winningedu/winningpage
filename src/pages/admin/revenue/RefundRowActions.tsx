@@ -145,6 +145,7 @@ export default function RefundRowActions({
         (kind === "request" ? (
           <RefundDetailDialog
             refundRequestId={id}
+            canEdit={canProcess}
             onClose={() => setDialog(null)}
           />
         ) : (

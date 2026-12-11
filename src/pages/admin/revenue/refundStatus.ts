@@ -76,6 +76,18 @@ export function awaitsAccountCall(row: Record<string, unknown>): boolean {
   return row.status === "approved" && row.account_parent_named === true;
 }
 
+/** 환불완료, 반려, 취소(학부모 반려)로 닫힌 신청. 관리자 메모를 고치지 않는다(REV-02-1#2, 서버가 같은 조건으로 막는다). */
+export function isRefundClosed({
+  status,
+  approval_status,
+}: Pick<RefundDetail, "status" | "approval_status">): boolean {
+  return (
+    status === "completed" ||
+    status === "rejected" ||
+    approval_status === "rejected"
+  );
+}
+
 /** 환불 처리 대장 줄의 버튼(REV-04#5). 현금처리중 줄에만 완료 처리가 있다. */
 export function ledgerActions(status: string): "complete_cash"[] {
   return status === "cash_pending" ? ["complete_cash"] : [];
