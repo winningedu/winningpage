@@ -7012,6 +7012,80 @@ export type Database = {
           },
         ];
       };
+      sale_adjustments: {
+        Row: {
+          adjust_type: string;
+          after_discount: number;
+          after_list: number;
+          after_paid: number;
+          before_discount: number;
+          before_list: number;
+          before_paid: number;
+          created_at: string;
+          created_by: string;
+          detail: string;
+          id: number;
+          order_id: string;
+          order_item_id: number;
+          processor_name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          adjust_type: string;
+          after_discount: number;
+          after_list: number;
+          after_paid: number;
+          before_discount: number;
+          before_list: number;
+          before_paid: number;
+          created_at: string;
+          created_by: string;
+          detail: string;
+          id?: never;
+          order_id: string;
+          order_item_id: number;
+          processor_name: string;
+        };
+        Update: {
+          adjust_type?: string;
+          after_discount?: number;
+          after_list?: number;
+          after_paid?: number;
+          before_discount?: number;
+          before_list?: number;
+          before_paid?: number;
+          created_at?: string;
+          created_by?: string;
+          detail?: string;
+          id?: never;
+          order_id?: string;
+          order_item_id?: number;
+          processor_name?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sale_adjustments_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sale_adjustments_order_item_id_fkey";
+            columns: ["order_item_id"];
+            isOneToOne: false;
+            referencedRelation: "admin_revenue_items";
+            referencedColumns: ["order_item_id"];
+          },
+          {
+            foreignKeyName: "sale_adjustments_order_item_id_fkey";
+            columns: ["order_item_id"];
+            isOneToOne: false;
+            referencedRelation: "order_items";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       selfeval_manual_logs: {
         Row: {
           belongs_to: string | null;
@@ -9339,6 +9413,38 @@ export type Database = {
       fn_add_months: {
         Args: { p_months: number; p_ts: string; p_tz: string };
         Returns: string;
+      };
+      fn_adjust_sale: {
+        Args: {
+          p_after_amount: number;
+          p_before_amount: number;
+          p_detail: string;
+          p_order_item_id: number;
+          p_processor?: string;
+          p_type: string;
+        };
+        Returns: {
+          adjust_type: string;
+          after_discount: number;
+          after_list: number;
+          after_paid: number;
+          before_discount: number;
+          before_list: number;
+          before_paid: number;
+          created_at: string;
+          created_by: string;
+          detail: string;
+          id: number;
+          order_id: string;
+          order_item_id: number;
+          processor_name: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "sale_adjustments";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
       fn_admin_can: {
         Args: { p_need?: string; p_resource: string };

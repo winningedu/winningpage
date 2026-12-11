@@ -1,0 +1,161 @@
+-- =====================================================================
+-- 매출조정과 매출취소 SQL 스펙: fn_adjust_sale, fn_cancel_sale, admin_revenue_items, fn_settlement_days (REV-05, REV-06#1)
+--
+-- 실행: 마이그레이션이 전부 적용된 스택에서
+--   psql "$DB_URL" -v ON_ERROR_STOP=1 -f scripts/sales-adjustment.spec.sql
+--
+-- 전체가 한 트랜잭션이고 마지막에 ROLLBACK 한다. 어떤 데이터도 남기지 않는다.
+-- =====================================================================
+begin;
+
+create function pg_temp.expect_text(t text, got text, want text) returns void
+language plpgsql as $$
+begin
+  if got is distinct from want then
+    raise exception '[FAIL] %: got %, want %', t, got, want;
+  end if;
+  raise notice '[PASS] % = %', t, want;
+end $$;
+
+-- sql 을 실행해 나는 SQLSTATE. 오류가 없으면 'ok'.
+create function pg_temp.state_of(p_sql text) returns text
+language plpgsql as $$
+begin
+  execute p_sql;
+  return 'ok';
+exception when others then
+  return sqlstate;
+end $$;
+
+create function pg_temp.as_user(p_uid uuid) returns void
+language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', p_uid::text, true);
+end $$;
+
+create function pg_temp.mk_user(p_id uuid, p_email text, p_member_type text) returns void
+language plpgsql as $$
+begin
+  insert into auth.users (
+    id, instance_id, aud, role, email, encrypted_password,
+    created_at, updated_at, raw_app_meta_data, raw_user_meta_data
+  ) values (
+    p_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+    p_email, 'x', now(), now(),
+    '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb
+  );
+  insert into public.profiles (id, name, role, member_type, email)
+  values (p_id, p_email, 'user', p_member_type, p_email)
+  on conflict (id) do update
+    set role = excluded.role, member_type = excluded.member_type, name = excluded.name;
+end $$;
+
+-- 사람: 학부모 P, 학생 S, 매출 관리 권한이 있는 관리자 A.
+select pg_temp.mk_user('00000000-0000-0000-0000-00000000e001', 'sa-parent@t.local', 'parent');
+select pg_temp.mk_user('00000000-0000-0000-0000-00000000e002', 'sa-student@t.local', 'student');
+select pg_temp.mk_user('00000000-0000-0000-0000-00000000e004', 'sa-admin@t.local', 'teacher');
+
+insert into public.parent_child_links (parent_id, student_id, status, responded_at)
+values ('00000000-0000-0000-0000-00000000e001', '00000000-0000-0000-0000-00000000e002', 'approved', now());
+
+insert into public.admin_resources (key, group_title, label)
+values ('revenue', 'sa-spec', '매출 내역')
+on conflict (key) do nothing;
+insert into public.admin_members (profile_id, status)
+values ('00000000-0000-0000-0000-00000000e004', 'active');
+insert into public.admin_member_permissions (profile_id, resource_key, level)
+values ('00000000-0000-0000-0000-00000000e004', 'revenue', 'edit');
+
+-- 학부모가 결제한 항목 한 개짜리 주문.
+create function pg_temp.mk_order(p_id text, p_list integer, p_discount integer,
+  p_paid_at timestamptz default now()) returns bigint
+language plpgsql as $$
+declare
+  v_item bigint;
+begin
+  insert into public.orders (
+    id, user_id, status, order_name, list_amount, discount_amount, amount, customer_email,
+    paid_at, student_profile_id, parent_profile_id,
+    approval_status, requested_at, responded_at, approval_method, raw
+  ) values (
+    p_id, '00000000-0000-0000-0000-00000000e001', 'paid', p_id, p_list, p_discount, p_list - p_discount,
+    'sa-spec@test.local', p_paid_at,
+    '00000000-0000-0000-0000-00000000e002', '00000000-0000-0000-0000-00000000e001',
+    'approved', now(), now(), 'parent_pays', '{"card":{"approveNo":"AP-1"}}'::jsonb
+  );
+  insert into public.order_items (order_id, service_key, name, list_price, price, quantity)
+  values (p_id, 'goal', p_id, p_list, p_list, 1)
+  returning id into v_item;
+  return v_item;
+end $$;
+
+create function pg_temp.amounts(p_item bigint) returns text
+language sql as $$
+  select format('%s/%s/%s', i.list_amount, i.discount_amount, i.paid_amount)
+    from public.admin_revenue_items i
+   where i.order_item_id = p_item
+$$;
+
+create temp table sa_items (name text primary key, id bigint);
+
+-- ---------------------------------------------------------------------
+-- 매출조정 (REV-05#3, #4)
+-- ---------------------------------------------------------------------
+insert into sa_items values ('adj', pg_temp.mk_order('sa-adj', 100000, 10000));
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e004');
+
+select pg_temp.expect_text('조정 전: 판매금액/감면액/실납부금액',
+  pg_temp.amounts((select id from sa_items where name = 'adj')), '100000/10000/90000');
+
+select public.fn_adjust_sale((select id from sa_items where name = 'adj'), '업무실수', 90000, 70000, '금액 오입력', '  ');
+select pg_temp.expect_text('판매금액보다 작게 조정하면 차액이 감면액이고 바로 반영된다(4.2, 4.5)',
+  pg_temp.amounts((select id from sa_items where name = 'adj')), '100000/30000/70000');
+select pg_temp.expect_text('처리자를 비우면 "관리자"(3.5), 처리 계정과 처리 일시를 남긴다(9.1)',
+  (select format('%s/%s/%s', a.processor_name, a.created_by, a.created_at is not null)
+     from public.sale_adjustments a where a.order_id = 'sa-adj'),
+  '관리자/00000000-0000-0000-0000-00000000e004/t');
+
+select public.fn_adjust_sale((select id from sa_items where name = 'adj'), '특수사항', 70000, 120000, '추가 결제분', '김처리');
+select pg_temp.expect_text('판매금액보다 크게 조정하면 판매금액을 바꾼다(4.2)',
+  pg_temp.amounts((select id from sa_items where name = 'adj')), '120000/0/120000');
+
+select public.fn_adjust_sale((select id from sa_items where name = 'adj'), '기타사항', 120000, 110000, '다시 정정', '김처리');
+select pg_temp.expect_text('바뀐 판매금액에서 작게 조정하면 감면액만 생긴다(4.2)',
+  pg_temp.amounts((select id from sa_items where name = 'adj')), '120000/10000/110000');
+
+select pg_temp.expect_text('조정 이력은 전후 금액과 처리자까지 모두 남는다(9.1)',
+  (select string_agg(format('%s>%s:%s', a.before_paid, a.after_paid, a.processor_name), ',' order by a.id)
+     from public.sale_adjustments a where a.order_id = 'sa-adj'),
+  '90000>70000:관리자,70000>120000:김처리,120000>110000:김처리');
+
+select pg_temp.expect_text('화면이 본 조정 전 금액이 지금과 다르면 거절한다',
+  pg_temp.state_of(format($q$select public.fn_adjust_sale(%s, '업무실수', 90000, 1000, 'x', null)$q$,
+    (select id from sa_items where name = 'adj'))), 'WC181');
+select pg_temp.expect_text('조정 유형은 셋 중 하나다',
+  pg_temp.state_of(format($q$select public.fn_adjust_sale(%s, '다른것', 110000, 1000, 'x', null)$q$,
+    (select id from sa_items where name = 'adj'))), '22023');
+select pg_temp.expect_text('세부 내용은 비울 수 없다',
+  pg_temp.state_of(format($q$select public.fn_adjust_sale(%s, '업무실수', 110000, 1000, '  ', null)$q$,
+    (select id from sa_items where name = 'adj'))), '22023');
+select pg_temp.expect_text('조정 후 금액은 0 이상이다',
+  pg_temp.state_of(format($q$select public.fn_adjust_sale(%s, '업무실수', 110000, -1, 'x', null)$q$,
+    (select id from sa_items where name = 'adj'))), '22023');
+select pg_temp.expect_text('없는 매출 줄은 거절한다',
+  pg_temp.state_of($q$select public.fn_adjust_sale(-1, '업무실수', 0, 0, 'x', null)$q$), 'WC010');
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e001');
+select pg_temp.expect_text('매출 관리 권한이 없으면 거절한다',
+  pg_temp.state_of(format($q$select public.fn_adjust_sale(%s, '업무실수', 110000, 1000, 'x', null)$q$,
+    (select id from sa_items where name = 'adj'))), '42501');
+
+select pg_temp.expect_text('조정 이력은 함수로만 쌓인다(서버 키도 직접 쓰지 못한다)',
+  format('%s/%s/%s/%s',
+    has_table_privilege('service_role', 'public.sale_adjustments', 'select'),
+    has_table_privilege('service_role', 'public.sale_adjustments', 'insert'),
+    has_table_privilege('service_role', 'public.sale_adjustments', 'update'),
+    has_table_privilege('authenticated', 'public.sale_adjustments', 'select')),
+  't/f/f/f');
+
+rollback;
