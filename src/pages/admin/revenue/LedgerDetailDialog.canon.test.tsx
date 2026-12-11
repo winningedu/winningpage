@@ -90,3 +90,46 @@ test("메모가 없는 줄에는 처리 메모 칸이 없다", () => {
 
   expect(shown().map(([label]) => label)).not.toContain("처리 메모");
 });
+
+test("REV-02#1.18 지연배상금을 보낸 줄은 금액, 송금일, 가린 계좌, 처리자를 보인다", () => {
+  render(
+    <LedgerDetailDialog
+      row={{
+        ...ROW,
+        late_compensation: {
+          amount: 411,
+          late_days: 10,
+          counted_through: "2026-12-14",
+          sent_at: "2026-12-15T01:00:00Z",
+          bank: "국민",
+          account_masked: "**********1234",
+          holder: "홍길동",
+          by_name: "정산담당",
+        },
+      }}
+      onClose={() => {}}
+    />,
+  );
+
+  expect(shown()).toEqual(
+    expect.arrayContaining([
+      ["지연배상금", "411원"],
+      ["지연배상금 송금일", formatDateTime("2026-12-15T01:00:00Z")],
+      ["지연배상금 받은 계좌", "국민 **********1234 홍길동"],
+      ["지연배상금 처리자", "정산담당"],
+    ]),
+  );
+  // 환불금액 칸은 지연배상금과 따로다.
+  expect(shown()).toContainEqual(["환불금액", "6,000원"]);
+});
+
+test("REV-02#1.18 지연배상금이 없는 줄에는 그 칸이 없다", () => {
+  render(
+    <LedgerDetailDialog
+      row={{ ...ROW, late_compensation: null }}
+      onClose={() => {}}
+    />,
+  );
+
+  expect(shown().map(([label]) => label)).not.toContain("지연배상금");
+});
