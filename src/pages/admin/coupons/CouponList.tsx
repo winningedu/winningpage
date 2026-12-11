@@ -1,4 +1,4 @@
-import { CircleStop, Edit3, History, Plus, Users } from "lucide-react";
+import { History, Plus, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { ymdIn } from "#core/time/day.js";
@@ -25,6 +25,7 @@ import {
   benefitText,
   COPY_ACTION_LABEL,
   COUPON_STATUS_LABEL,
+  EDIT_ACTION_LABEL,
   END_ACTION_LABEL,
   END_CONFIRM_DESCRIPTION,
   END_ERROR_TEXT,
@@ -302,34 +303,29 @@ export default function CouponList() {
                         }`}
                       >
                         <div className="flex justify-center gap-3">
-                          {/* 수정 아이콘은 AdminTable(:4674)의 기존 액션과
-                                  같은 아이콘, 같은 무라벨 규범을 그대로 따른다. */}
-                          {/* 종료한 쿠폰에는 수정과 종료하기를 두지 않는다(CPN-01#14). 삭제는 어느 상태에도 없다(#16). */}
-                          {canEdit && !ended && (
+                          {/* 상태마다 보이는 버튼이 다르다(CPN-01#12). 삭제는 어느 상태에도 없다(#16).
+                              임시저장 쿠폰의 종료 뜻은 정해지지 않아(CPN-Q13) 서버가 거절한 사유를 그대로 알린다. */}
+                          {canEdit && status === "draft" && (
                             <Button
-                              aria-label="수정"
                               type="button"
+                              variant="outline"
+                              size="sm"
                               onClick={() =>
                                 navigate(`${COUPONS_PATH}/${row.id}/edit`)
                               }
-                              variant="ghost"
-                              size="icon"
-                              className="text-muted-foreground"
                             >
-                              <Edit3 size={17} />
+                              {EDIT_ACTION_LABEL}
                             </Button>
                           )}
 
-                          {canEdit && !ended && status !== "draft" && (
+                          {canEdit && !ended && (
                             <Button
                               type="button"
+                              variant="outline"
+                              size="sm"
                               onClick={() => handleEnd(row)}
-                              aria-label={END_ACTION_LABEL}
-                              variant="ghost"
-                              size="icon"
-                              className="text-muted-foreground"
                             >
-                              <CircleStop size={17} />
+                              {END_ACTION_LABEL}
                             </Button>
                           )}
 

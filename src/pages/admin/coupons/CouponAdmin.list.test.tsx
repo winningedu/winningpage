@@ -41,29 +41,29 @@ beforeEach(() => {
 
 test("목록 헤더는 열 범위를 갖고 관리 칸은 고정되며 행 hover 색이 맞는다", async () => {
   renderCoupons();
-  const edit = await screen.findByRole("button", { name: "수정" });
+  const end = await screen.findByRole("button", { name: "종료하기" });
 
   const headers = screen.getAllByRole("columnheader");
   for (const header of headers) expect(header).toHaveAttribute("scope", "col");
 
-  const sticky = edit.closest("td");
+  const sticky = end.closest("td");
   expect(sticky).toHaveClass("sticky", "right-0", "group-hover:bg-muted");
-  expect(edit.closest("tr")).toHaveClass("group");
+  expect(end.closest("tr")).toHaveClass("group");
   expect(callsTo("GET", "admin/coupons")).toHaveLength(1);
 });
 
 test("목록 표는 이름 붙은 가로 스크롤 영역 안에 있고 낱말 단위로 줄바꿈한다", async () => {
   renderCoupons();
-  const edit = await screen.findByRole("button", { name: "수정" });
+  const end = await screen.findByRole("button", { name: "종료하기" });
 
   const region = screen.getByRole("region", { name: "쿠폰 목록" });
-  expect(region).toContainElement(edit);
-  expect(edit.closest("table")).toHaveClass("break-keep");
+  expect(region).toContainElement(end);
+  expect(end.closest("table")).toHaveClass("break-keep");
 });
 
 test("목록 칸은 명세의 7칸 순서다", async () => {
   renderCoupons();
-  await screen.findByRole("button", { name: "수정" });
+  await screen.findByText("선물 쿠폰");
 
   expect(
     screen.getAllByRole("columnheader").map((header) => header.textContent),
@@ -86,7 +86,6 @@ function cellOf(name: string): HTMLElement {
   return row.querySelectorAll("td")[headers.indexOf(header)] as HTMLElement;
 }
 
-// 지난 사용기간의 쿠폰은 종료라 수정 버튼이 없어(CPN-01#14.2) 쿠폰명으로 목록을 기다린다.
 test("사용기간은 시작일과 종료일을 두 줄로 보이고 기간이 없으면 - 다", async () => {
   on(
     "GET",
@@ -130,13 +129,13 @@ test("등록일자는 등록한 날을 YYYY. MM. DD 로 보인다", async () => 
     }),
   );
   renderCoupons();
-  await screen.findByRole("button", { name: "수정" });
+  await screen.findByText("선물 쿠폰");
   expect(cellOf("등록일자").textContent).toBe("2026. 09. 14");
 });
 
 test("쿠폰명/혜택 칸은 쿠폰명 아래에 혜택을 작은 회색 글씨로 보인다", async () => {
   renderCoupons();
-  await screen.findByRole("button", { name: "수정" });
+  await screen.findByText("선물 쿠폰");
   const cell = cellOf("쿠폰명/혜택");
   expect(cell.children[0]?.textContent).toBe("선물 쿠폰");
   const benefit = cell.children[1] as HTMLElement;
@@ -162,7 +161,7 @@ test("비율 할인 쿠폰의 혜택 줄은 할인 비율, 최소 주문 금액,
     }),
   );
   renderCoupons();
-  await screen.findByRole("button", { name: "수정" });
+  await screen.findByText("선물 쿠폰");
   const benefit = cellOf("쿠폰명/혜택").children[1] as HTMLElement;
   expect(benefit.textContent).toBe(
     "10% 할인 (50,000원 이상 구매시 / 최대 10,000원)",
@@ -240,7 +239,7 @@ test("창 포커스 같은 백그라운드 재조회는 행을 그대로 두고 
 
 test("제목 아래 한 줄에 쿠폰 등록 버튼이 있고 초기화 버튼은 없다", async () => {
   const { router } = renderCoupons();
-  await screen.findByRole("button", { name: "수정" });
+  await screen.findByText("선물 쿠폰");
 
   expect(screen.queryByRole("button", { name: "초기화" })).toBeNull();
   const create = screen.getByRole("button", { name: "쿠폰 등록" });
@@ -440,4 +439,23 @@ test("복제를 누르면 그 쿠폰의 값을 채운 새 쿠폰을 만든다", 
     is_active: true,
   });
   expect(callsTo("PATCH", "admin/coupons/c1")).toHaveLength(0);
+});
+
+// CPN-01#12. 상태마다 보이는 버튼이 다르다. 이력 버튼은 정본의 이 목록 밖이라 세지 않는다.
+test.each([
+  ["임시저장 중", "임시 쿠폰", ["수정", "종료하기", "복제"]],
+  ["진행 중", "진행 쿠폰", ["종료하기", "복제"]],
+  ["대기", "대기 쿠폰", ["종료하기", "복제"]],
+  ["종료", "종료 쿠폰", ["복제"]],
+])("%s 쿠폰의 관리하기 칸 글자 버튼", async (_status, title, expected) => {
+  on("GET", "admin/coupons", listBody({ items: ONE_PER_STATUS }));
+  renderCoupons();
+  const row = (await screen.findByText(title)).closest("tr") as HTMLElement;
+
+  expect(
+    within(row)
+      .getAllByRole("button")
+      .map((button) => button.textContent)
+      .filter(Boolean),
+  ).toEqual(expected);
 });

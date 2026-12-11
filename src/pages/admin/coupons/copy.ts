@@ -70,6 +70,8 @@ export const UNLIMITED_FALLBACK = "∞";
 // (2026-08-11), AdminTable 의 기존 수정/삭제 아이콘 버튼(Admin.jsx:4674-4692)
 // 은 여전히 무라벨이지만, 이 화면은 승인된 라벨을 받았으므로 붙인다.
 export const HISTORY_ACTION_LABEL = "사용 이력";
+// 임시저장 쿠폰에만 두는 수정(CPN-01#12).
+export const EDIT_ACTION_LABEL = "수정";
 // 복제(CPN-01#15). 모든 상태의 쿠폰에 둔다.
 export const COPY_ACTION_LABEL = "복제";
 export const END_ACTION_LABEL = "종료하기";
