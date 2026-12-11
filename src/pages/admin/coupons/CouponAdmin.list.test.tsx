@@ -245,7 +245,9 @@ test("제목 아래 한 줄에 쿠폰 등록 버튼이 있고 초기화 버튼�
   const create = screen.getByRole("button", { name: "쿠폰 등록" });
   expect(create.closest('[data-slot="coupon-toolbar"]')).not.toBeNull();
   fireEvent.click(create);
-  fireEvent.click(await screen.findByRole("button", { name: "자동발급 쿠폰" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "코드 발행 쿠폰" }),
+  );
   await waitFor(() =>
     expect(router.state.location.pathname).toBe("/admin/coupons/new"),
   );

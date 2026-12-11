@@ -196,6 +196,33 @@ export const SEARCH_BUTTON_TEXT = "검색버튼";
 export const TITLE = "쿠폰관리";
 // 지정 발행 쿠폰 등록과 수정 화면(CPN-02, CPN-04).
 export const DESIGNATED_TITLE = "지정 발행 쿠폰 정보";
+export const AUTO_TITLE = "자동 발급 쿠폰 정보";
+export const ISSUE_CONDITION_LABEL = "발행 대상(필수)";
+export const ISSUE_CONDITIONS = [
+  "신규 회원가입",
+  "첫 주문 완료",
+  "생일",
+  "서비스 이용 30일 이후",
+] as const;
+export const EXPIRY_LABEL = "사용 기한";
+export const EXPIRY_OPTIONS = [
+  {
+    value: "days",
+    label: "만료일 설정",
+    description: "쿠폰 발급일로부터 사용 기한을 설정해요",
+  },
+  {
+    value: "none",
+    label: "제한 없음",
+    description: "사용 기한을 지정하지 않은 무기한 쿠폰을 생성해요",
+  },
+] as const;
+export const USE_LIMIT_LABEL = "사용 횟수";
+export const USE_LIMIT_OPTIONS = [
+  { value: "limit", label: "제한" },
+  { value: "none", label: "제한 없음" },
+] as const;
+export const UNSUPPORTED_TEXT = "아직 저장할 수 없는 설정이에요.";
 export const QUANTITY_ERROR_TEXT =
   "총 발행 수량은 1 이상의 정수만 넣어 주세요.";
 export const DESIGNATED_NAME_LABEL = "쿠폰명(필수)";
