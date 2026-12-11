@@ -1,7 +1,7 @@
 // 상품등록 진입과 단일 상품 등록 화면(PRD-01#6, PRD-02).
 
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock(
@@ -9,8 +9,8 @@ vi.mock(
   async () => (await import("@/pages/admin/shared/fakeApi")).clientMock,
 );
 
-import { on, resetApi } from "@/pages/admin/shared/fakeApi";
-import { listBody, renderProducts } from "./testKit";
+import { callsTo, on, resetApi } from "@/pages/admin/shared/fakeApi";
+import { listBody, productRow, renderProducts } from "./testKit";
 
 beforeEach(() => {
   resetApi();
@@ -38,5 +38,77 @@ describe("상품등록 버튼", () => {
     renderProducts("/admin/products", false);
     await screen.findByText("성장설계 1개월");
     expect(screen.queryByRole("button", { name: "상품등록" })).toBeNull();
+  });
+});
+
+async function openForm() {
+  const view = renderProducts("/admin/products/new");
+  await screen.findByRole("heading", { name: "단일 상품" });
+  return view;
+}
+
+const input = (label: string) => screen.getByLabelText(label);
+const fill = (label: string, value: string) =>
+  fireEvent.change(input(label), { target: { value } });
+const register = () =>
+  fireEvent.click(screen.getByRole("button", { name: "등록" }));
+const sentBodies = () =>
+  callsTo("POST", "admin/products").map((call) => call.options.json);
+
+function fillRequired() {
+  fill("카테고리(필수)", "growth");
+  fill("상품명(필수)", "[이용권] 위닝 학습진단");
+  fill("정상가(원) (필수)", "18000");
+}
+
+describe("단일 상품 등록 화면", () => {
+  test("카테고리 선택지는 만들어 둔 카테고리이고 칸마다 라벨과 안내 문구가 있다", async () => {
+    await openForm();
+
+    const category = input("카테고리(필수)") as HTMLSelectElement;
+    expect([...category.options].slice(1).map((o) => o.textContent)).toEqual([
+      "성장설계",
+      "심화탐구",
+      "빈 카테고리",
+    ]);
+    expect(input("상품명(필수)")).toHaveAttribute(
+      "placeholder",
+      "상품명을 작성해주세요",
+    );
+    expect(input("상품 간단 설명")).toHaveAttribute(
+      "placeholder",
+      "설명을 작성해주세요(10% 할인 등)",
+    );
+    expect(input("정상가(원) (필수)")).toHaveAttribute(
+      "placeholder",
+      "정상가를 작성해주세요.",
+    );
+  });
+
+  test("등록하면 입력한 값을 보내고 목록으로 돌아간다", async () => {
+    on("POST", "admin/products", productRow());
+    const { router } = await openForm();
+    fillRequired();
+    fill("상품 간단 설명", "회원가입 시 1회 무료");
+
+    register();
+
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/admin/products"),
+    );
+    expect(sentBodies()).toEqual([
+      {
+        id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+        category_key: "growth",
+        name: "[이용권] 위닝 학습진단",
+        summary: "회원가입 시 1회 무료",
+        list_price: 18000,
+        price: 18000,
+        status: "selling",
+        is_recommended: false,
+        display_starts_on: null,
+        display_ends_on: null,
+      },
+    ]);
   });
 });
