@@ -264,7 +264,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
       bizRegNo: "783-81-04298",
       patentNo: "10-3038224",
       businessType: "소프트웨어 사업자",
-      supportTel: "070-7854-8910",
+      supportChannelLabel: "카카오 채널 '스쿨멘토'",
       supportEmail: "official@winningedu.com",
       address:
         "세종특별자치시 마음안1로 61, 404-B호 (고운동, 세종 리치먼드힐2 타운하우스)",
