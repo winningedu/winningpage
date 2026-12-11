@@ -445,6 +445,47 @@ select pg_temp.expect_text('fn_manual_refund_reserve: 열린 신청이 있으면
 select pg_temp.expect_text('fn_manual_refund_reserve: 처리 중인 수동처리가 있으면 WC163', pg_temp.reserve_state('rs-rv-busy'), 'WC163');
 reset role;
 
+-- 토스가 거절한 계좌의 재입력(REV-02-1#2): 거절이 남은 신청만 결제한 사람, 그 주문의 학부모, 환불 처리 권한 관리자가 다시 넣는다.
+create function pg_temp.set_account(p_order_id text, p_account text) returns text
+language sql as $$
+  select pg_temp.state_of(format('select public.fn_set_system_refund_account(%s, %L, %L, %L)',
+    (select id from public.refund_requests where order_id = p_order_id), '신한', p_account, '결제자'));
+$$;
+grant execute on function pg_temp.set_account(text, text) to authenticated;
+
+select pg_temp.mk_order('rs-ra', 'paid', 10000, '{"virtualAccount": {"bank": "신한"}}');
+select pg_temp.mk_req('rs-ra', 1000, 'approved');
+update public.refund_requests
+   set user_id = '00000000-0000-0000-0000-00000000f002', requested_by = '00000000-0000-0000-0000-00000000f002', refund_bank = '국민', refund_account = '111', refund_holder = '옛 예금주'
+ where order_id = 'rs-ra';
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f001');
+set local role authenticated;
+select pg_temp.expect_text('거절이 없는 고객 신청은 WC134', pg_temp.set_account('rs-ra', '222'), 'WC134');
+reset role;
+
+update public.refund_requests set refund_account_rejected_at = now(), refund_account_rejections = 1 where order_id = 'rs-ra';
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f002');
+set local role authenticated;
+select pg_temp.expect_text('결제자가 아닌 신청 학생은 WC027', pg_temp.set_account('rs-ra', '222'), 'WC027');
+reset role;
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f001');
+set local role authenticated;
+select pg_temp.expect_text('결제한 학부모가 다시 넣는다', pg_temp.set_account('rs-ra', '222-333'), 'ok');
+reset role;
+select pg_temp.expect_text('새 계좌가 앞 계좌를 대신한다',
+  (select refund_account || '/' || refund_holder || '/' || (refund_account_rejected_at is null)::text || '/' || refund_account_rejections::text
+     from public.refund_requests where order_id = 'rs-ra'),
+  '222333/결제자/true/1');
+
+update public.refund_requests set refund_account_rejected_at = now(), status = 'processing' where order_id = 'rs-ra';
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
+set local role authenticated;
+select pg_temp.expect_text('환불 처리 권한 관리자가 직접 받은 계좌를 넣는다', pg_temp.set_account('rs-ra', '444'), 'ok');
+reset role;
+
 do $$ begin raise notice '=== refund-status.spec: 전체 통과 ==='; end $$;
 
 rollback;

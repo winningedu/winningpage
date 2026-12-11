@@ -6732,6 +6732,8 @@ export type Database = {
           quote: Json | null;
           reason: string | null;
           refund_account: string | null;
+          refund_account_rejected_at: string | null;
+          refund_account_rejections: number;
           refund_bank: string | null;
           refund_holder: string | null;
           refund_method: string | null;
@@ -6774,6 +6776,8 @@ export type Database = {
           quote?: Json | null;
           reason?: string | null;
           refund_account?: string | null;
+          refund_account_rejected_at?: string | null;
+          refund_account_rejections?: number;
           refund_bank?: string | null;
           refund_holder?: string | null;
           refund_method?: string | null;
@@ -6815,6 +6819,8 @@ export type Database = {
           quote?: Json | null;
           reason?: string | null;
           refund_account?: string | null;
+          refund_account_rejected_at?: string | null;
+          refund_account_rejections?: number;
           refund_bank?: string | null;
           refund_holder?: string | null;
           refund_method?: string | null;
@@ -9406,6 +9412,8 @@ export type Database = {
           quote: Json | null;
           reason: string | null;
           refund_account: string | null;
+          refund_account_rejected_at: string | null;
+          refund_account_rejections: number;
           refund_bank: string | null;
           refund_holder: string | null;
           refund_method: string | null;
@@ -9464,6 +9472,8 @@ export type Database = {
           quote: Json | null;
           reason: string | null;
           refund_account: string | null;
+          refund_account_rejected_at: string | null;
+          refund_account_rejections: number;
           refund_bank: string | null;
           refund_holder: string | null;
           refund_method: string | null;
@@ -9644,6 +9654,8 @@ export type Database = {
           quote: Json | null;
           reason: string | null;
           refund_account: string | null;
+          refund_account_rejected_at: string | null;
+          refund_account_rejections: number;
           refund_bank: string | null;
           refund_holder: string | null;
           refund_method: string | null;
@@ -9694,6 +9706,8 @@ export type Database = {
           quote: Json | null;
           reason: string | null;
           refund_account: string | null;
+          refund_account_rejected_at: string | null;
+          refund_account_rejections: number;
           refund_bank: string | null;
           refund_holder: string | null;
           refund_method: string | null;
@@ -10706,6 +10720,8 @@ export type Database = {
           quote: Json | null;
           reason: string | null;
           refund_account: string | null;
+          refund_account_rejected_at: string | null;
+          refund_account_rejections: number;
           refund_bank: string | null;
           refund_holder: string | null;
           refund_method: string | null;
@@ -11005,6 +11021,8 @@ export type Database = {
           quote: Json | null;
           reason: string | null;
           refund_account: string | null;
+          refund_account_rejected_at: string | null;
+          refund_account_rejections: number;
           refund_bank: string | null;
           refund_holder: string | null;
           refund_method: string | null;
@@ -11122,6 +11140,8 @@ export type Database = {
           quote: Json | null;
           reason: string | null;
           refund_account: string | null;
+          refund_account_rejected_at: string | null;
+          refund_account_rejections: number;
           refund_bank: string | null;
           refund_holder: string | null;
           refund_method: string | null;
@@ -11198,6 +11218,8 @@ export type Database = {
           quote: Json | null;
           reason: string | null;
           refund_account: string | null;
+          refund_account_rejected_at: string | null;
+          refund_account_rejections: number;
           refund_bank: string | null;
           refund_holder: string | null;
           refund_method: string | null;
@@ -11431,6 +11453,8 @@ export type Database = {
           quote: Json | null;
           reason: string | null;
           refund_account: string | null;
+          refund_account_rejected_at: string | null;
+          refund_account_rejections: number;
           refund_bank: string | null;
           refund_holder: string | null;
           refund_method: string | null;
@@ -11502,6 +11526,8 @@ export type Database = {
           quote: Json | null;
           reason: string | null;
           refund_account: string | null;
+          refund_account_rejected_at: string | null;
+          refund_account_rejections: number;
           refund_bank: string | null;
           refund_holder: string | null;
           refund_method: string | null;
