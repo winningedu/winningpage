@@ -28,6 +28,7 @@ function specifiers(file: string): string[] {
 
 /** 상대 지정자가 가리키는 저장소 기준 경로. 상대가 아니면 null. */
 function target(file: string, specifier: string): string | null {
+  if (specifier.startsWith("#shared/")) return specifier.slice(1);
   if (!specifier.startsWith(".")) return null;
   return relative(ROOT, resolve(ROOT, dirname(file), specifier));
 }
@@ -128,5 +129,30 @@ describe("src/ 는 api/ 를 읽지 않는다", () => {
     expect(
       [...SRC_TO_API_ALLOWLIST].filter((file) => !current.includes(file)),
     ).toEqual([]);
+  });
+});
+
+// 위 SPECIFIER 가 못 보는 vi.mock, vi.importActual, new URL 의 경로까지 읽는다.
+const PATH_SPECIFIER =
+  /(?:from\s*|import\s*\(\s*|import\s+|vi\.\w+(?:<[^;"']*?>)?\(\s*|new URL\(\s*)["']([^"']+)["']/g;
+
+describe("src/, api/ 는 shared/ 를 #shared 별칭으로 읽는다", () => {
+  test("package.json imports 는 #shared/* 하나다", () => {
+    const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
+    expect(pkg.imports).toEqual({ "#shared/*": "./shared/*" });
+  });
+
+  test("shared/ 로 가는 상대 경로를 쓰지 않는다", () => {
+    const bad = ["src", "api"].flatMap(sourceFiles).flatMap((file) =>
+      [...readFileSync(join(ROOT, file), "utf8").matchAll(PATH_SPECIFIER)]
+        .map((match) => match[1] as string)
+        .filter(
+          (specifier) =>
+            specifier.startsWith(".") &&
+            /^shared(\/|$)/.test(target(file, specifier) ?? ""),
+        )
+        .map((specifier) => `${file} -> ${specifier}`),
+    );
+    expect(bad).toEqual([]);
   });
 });
