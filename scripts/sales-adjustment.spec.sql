@@ -210,4 +210,55 @@ select pg_temp.expect_text('취소 명단도 함수로만 쌓인다',
     has_table_privilege('authenticated', 'public.sale_cancellations', 'select')),
   't/f/f/f');
 
+-- ---------------------------------------------------------------------
+-- 연계 환불 신청 (REV-05#5.2, #6.2)
+-- ---------------------------------------------------------------------
+insert into sa_items values ('link', pg_temp.mk_order('sa-link', 80000, 8000));
+insert into sa_items values ('link-open', pg_temp.mk_order('sa-link-open', 40000, 0));
+insert into sa_items values ('link-done', pg_temp.mk_order('sa-link-done', 30000, 0));
+insert into sa_items values ('link-part', pg_temp.mk_order('sa-link-part', 30000, 0));
+
+create function pg_temp.mk_refund(p_order text, p_amount integer, p_status text) returns void
+language sql as $$
+  insert into public.refund_requests (
+    user_id, order_id, order_name, amount, status, student_profile_id, parent_profile_id,
+    requested_by, approval_status, approval_responded_at, terms_version
+  )
+  select o.user_id, o.id, o.order_name, p_amount, p_status, o.student_profile_id, o.parent_profile_id,
+    o.user_id, 'approved', now(), 'v10'
+    from public.orders o where o.id = p_order
+$$;
+select pg_temp.mk_refund('sa-link-open', 1000, 'requested');
+select pg_temp.mk_refund('sa-link-done', 30000, 'completed');
+select pg_temp.mk_refund('sa-link-part', 10000, 'completed');
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e004');
+
+select pg_temp.expect_text('환불이 필요하면 취소가 만든 환불 신청 번호를 돌려준다(5.2, 6.2)',
+  ((select (public.fn_cancel_sale('sa-link', '특수사항', '수강 불가', null, true)).refund_request_id) is not null)::text,
+  'true');
+select pg_temp.expect_text('연계 환불 신청은 승인 상태이고 사유 앞에 연계 표시를 붙인다(6.2)',
+  (select format('%s/%s/%s/%s/%s/%s/%s/%s', r.status, r.approval_status, r.reason, r.amount, r.gross_amount,
+            r.order_item_id is null, r.created_by_system, r.id = c.refund_request_id)
+     from public.refund_requests r join public.sale_cancellations c on c.order_id = r.order_id
+    where r.order_id = 'sa-link'),
+  'approved/approved/[매출조정/매출취소 연계] 수강 불가/72000/72000/t/f/t');
+
+select public.fn_cancel_sale('sa-link-part', '특수사항', 'x', null, true);
+select pg_temp.expect_text('이미 일부 환불한 건은 남은 금액만 신청한다',
+  (select r.amount::text from public.refund_requests r
+     join public.sale_cancellations c on c.refund_request_id = r.id
+    where c.order_id = 'sa-link-part'),
+  '20000');
+
+select pg_temp.expect_text('열려 있는 환불 신청이 있으면 연계 신청을 만들지 않고 거절한다',
+  pg_temp.state_of($q$select public.fn_cancel_sale('sa-link-open', '특수사항', 'x', null, true)$q$), 'WC183');
+select pg_temp.expect_text('거절하면 매출취소도 남지 않는다(한 트랜잭션)',
+  (select count(*)::text from public.sale_cancellations c where c.order_id = 'sa-link-open'), '0');
+
+select pg_temp.expect_text('돌려줄 금액이 없으면 환불 연계를 거절한다',
+  pg_temp.state_of($q$select public.fn_cancel_sale('sa-link-done', '특수사항', 'x', null, true)$q$), 'WC184');
+select pg_temp.expect_text('환불 연계 없이는 취소할 수 있다',
+  pg_temp.state_of($q$select public.fn_cancel_sale('sa-link-done', '특수사항', 'x', null, false)$q$), 'ok');
+
 rollback;

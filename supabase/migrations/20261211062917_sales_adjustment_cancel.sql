@@ -1,5 +1,6 @@
 -- 매출조정과 매출취소(REV-05). 조정은 매출 줄(주문 항목)의 판매금액과 감면액을 고치고, 이력은 지우지 않고 쌓는다.
--- 오류 코드: WC180 이미 취소된 매출 건, WC181 조정 전 금액이 달라짐. WC010 은 대상 매출 줄이나 주문 없음, 22023 은 입력값 오류다.
+-- 오류 코드: WC180 이미 취소된 매출 건, WC181 조정 전 금액이 달라짐,
+-- WC183 열린 환불 신청 있음, WC184 돌려줄 금액 없음. WC010 은 대상 매출 줄이나 주문 없음, 22023 은 입력값 오류다.
 
 -- 1. 매출조정 이력. 줄의 지금 금액은 가장 늦은 행(id)의 after_* 값이다.
 create table public.sale_adjustments (
@@ -264,8 +265,11 @@ create function public.fn_cancel_sale(
   set search_path to 'public', 'pg_temp'
   as $$
 declare
-  v_amount integer;
-  v_row    public.sale_cancellations;
+  v_amount     integer;
+  v_refundable integer;
+  v_refund_id  bigint;
+  v_order      public.orders;
+  v_row        public.sale_cancellations;
 begin
   if not public.fn_admin_can('revenue', 'edit') then
     raise exception 'not_authorized' using errcode = '42501';
@@ -276,7 +280,7 @@ begin
   end if;
 
   perform pg_advisory_xact_lock(hashtextextended(p_order_id, 100));
-  perform 1 from public.orders o where o.id = p_order_id for update;
+  select o.* into v_order from public.orders o where o.id = p_order_id for update;
 
   if exists (select 1 from public.sale_cancellations c where c.order_id = p_order_id) then
     raise exception 'sale_already_cancelled' using errcode = 'WC180';
@@ -290,8 +294,30 @@ begin
     raise exception 'sale_not_found' using errcode = 'WC010';
   end if;
 
-  insert into public.sale_cancellations (order_id, amount, cancel_type, detail, processor_name, created_by, created_at)
-  values (p_order_id, v_amount, p_type, btrim(p_detail), coalesce(nullif(btrim(p_processor), ''), '관리자'), auth.uid(), clock_timestamp())
+  -- 고객 환불이 필요하면 검토 없이 환불 금액 계산(REV-01-2)으로 가는 승인 상태의 신청을 같은 트랜잭션에서 만든다(REV-05#6).
+  -- 반환비율을 쓰지 않는 정정이라(REV-05#1) 아직 돌려주지 않은 금액 전부를 신청한다.
+  if p_refund_needed then
+    v_refundable := public.fn_refund_max_amount(p_order_id);
+    if v_refundable < 1 then
+      raise exception 'nothing_to_refund' using errcode = 'WC184';
+    end if;
+    begin
+      insert into public.refund_requests (
+        user_id, order_id, order_name, amount, reason, status, student_profile_id, parent_profile_id,
+        requested_by, approval_status, approval_responded_at, gross_amount, terms_version
+      ) values (
+        v_order.user_id, v_order.id, v_order.order_name, v_refundable, '[매출조정/매출취소 연계] ' || btrim(p_detail), 'approved',
+        v_order.student_profile_id, v_order.parent_profile_id, v_order.user_id, 'approved', now(), v_order.amount, 'v10'
+      )
+      returning id into v_refund_id;
+    exception when unique_violation then
+      -- 주문 전체의 열린 환불 신청은 한 건이다(refund_requests_open_order_uniq).
+      raise exception 'refund_request_open' using errcode = 'WC183';
+    end;
+  end if;
+
+  insert into public.sale_cancellations (order_id, amount, cancel_type, detail, processor_name, created_by, created_at, refund_request_id)
+  values (p_order_id, v_amount, p_type, btrim(p_detail), coalesce(nullif(btrim(p_processor), ''), '관리자'), auth.uid(), clock_timestamp(), v_refund_id)
   returning * into v_row;
 
   return v_row;
