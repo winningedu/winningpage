@@ -32,6 +32,8 @@ export const couponRow = {
   scope_category_keys: [],
   scope_product_ids: [],
   excluded_product_ids: [],
+  target_type: null,
+  target_tenant_ids: null,
   code: null,
   created_at: "2026-08-01T00:00:00Z",
 };

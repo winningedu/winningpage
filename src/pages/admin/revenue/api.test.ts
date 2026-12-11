@@ -65,6 +65,7 @@ test("order_item_id 가 bigint 라 숫자로 내려와도 매출 행을 읽는�
         status_partial: false,
         has_processing_manual_refund: false,
         processing_manual_refund_window_key: null,
+        adjusted: false,
       },
     ],
   };

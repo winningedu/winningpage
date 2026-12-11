@@ -1,4 +1,8 @@
-import type { CouponScopeType } from "#shared/coupon/contract.js";
+import type {
+  CouponScopeType,
+  FoundGroup,
+  FoundUser,
+} from "#shared/coupon/contract.js";
 
 // 신규 등록/수정 폼 로컬 상태, NULLABLE_KEYS 필드는 `${key}_mode` 3상태 컨트롤과
 // 짝을 이룬다(NullableField 참고). discount_amount 등 숫자 필드는 입력 중 빈 문자열도
@@ -44,6 +48,12 @@ export interface CouponForm {
   // 적용 제외 상품(CPN-02#8): 지정 안 함(none)과 상품 지정(pick).
   excluded_mode: "none" | "pick";
   excluded_product_ids: string[];
+  // 지정 발행의 발행 대상(CPN-02#3). 빈 문자열이면 고르지 않았거나 대상을 두지 않는 쿠폰이다.
+  target_type: "" | "all" | "group" | "customer";
+  // 특정 그룹에서 고른 소속들. 다른 대상을 골라도 남겨 두고 저장할 때만 뺀다.
+  target_groups: FoundGroup[];
+  // 특정 고객에서 고른 한 명.
+  target_customer: FoundUser | null;
   grant_type: string;
   grant_on_signup: boolean;
   // 단체 쿠폰 축(2026-08-27 org_code > 2026-09-22 tenants FK). 드롭다운이

@@ -27,12 +27,21 @@ export const SALE_ADJUST_TYPES = ["특수사항", "기타사항", "업무실수"
 
 const adjustType = z.enum(SALE_ADJUST_TYPES);
 
+/**
+ * 대상 조회 한 번에 싣는 주문 수와 검색어 길이(#708). 기획 문서에 값이 없어 학생 검색
+ * (STUDENT_SEARCH_LIMIT, STUDENT_SEARCH_MAX_LENGTH) 과 같은 값을 쓴다.
+ */
+export const SALE_TARGET_LIMIT = 20;
+
+export const SALE_TARGET_QUERY_MAX_LENGTH = 100;
+
 /** 대상 조회(REV-05#2). */
 export const saleTargetQuery = z.object({
   q: z
     .string({ error: TARGET_QUERY_MESSAGE })
     .trim()
-    .min(1, TARGET_QUERY_MESSAGE),
+    .min(1, TARGET_QUERY_MESSAGE)
+    .max(SALE_TARGET_QUERY_MAX_LENGTH, TARGET_QUERY_MESSAGE),
 });
 
 /** 대상 매출 줄 하나(REV-05#3.1). paid_amount 는 그 줄의 지금 실납부금액이다. */
@@ -47,9 +56,13 @@ export const saleTargetSchema = z.object({
   cancelled: z.boolean(),
 });
 
-/** 맞는 줄을 모두 싣는다. 한 주문의 줄은 함께 나오므로 주문의 실납부금액은 줄의 합이다. */
+/**
+ * 맞는 주문을 SALE_TARGET_LIMIT 건까지 싣는다. 한 주문의 줄은 함께 나오므로 주문의 실납부금액은 줄의 합이다.
+ * truncated 는 맞는 주문이 한도보다 더 있어 뒤를 자른 경우다.
+ */
 export const saleTargetListSchema = z.object({
   items: z.array(saleTargetSchema),
+  truncated: z.boolean(),
 });
 
 /** 비우면 DB 함수가 "관리자"로 저장한다(REV-05#2.4). */

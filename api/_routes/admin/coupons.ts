@@ -5,6 +5,7 @@
 // 예전 화면도 쿠폰에 소속 범위를 두지 않았다(RLS 는 is_admin 뿐). 그래서 id 읽기와 수정은 소속으로 거르지 않는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { maskTeacherPhone } from "#api/_lib/accessLog/describe.js";
 import {
   GRANT_ERRORS,
   REVOKE_ERRORS,
@@ -28,6 +29,7 @@ import {
   COUPON_HISTORY_LIMIT,
   COUPON_SCAN_LIMIT,
   COUPON_USER_SEARCH_LIMIT,
+  type CouponDetail,
   type CouponList,
   type CouponRow,
   type CouponScopeOptions,
@@ -35,6 +37,7 @@ import {
   couponSaveBody,
   type GrantList,
   type GrantResult,
+  type GroupSearch,
   grantBody,
   type RedemptionList,
   type RedemptionResult,
@@ -43,6 +46,53 @@ import {
   type UserSearch,
   userSearchQuery,
 } from "#shared/coupon/contract.js";
+
+/** 검색어를 or 필터의 ilike 패턴으로 바꾼다. 남는 글자가 없으면 빈 문자열이다. */
+function searchPattern(raw: string) {
+  // PostgREST 의 or 필터는 콤마, 괄호로 절을 구분한다. 검색어에 그 문자가 있으면 필터 문법이 깨지므로 걷어낸다.
+  const q = raw.replace(/[,()*"\\]/g, "").trim();
+  // ilike 의 기본 이스케이프 문자는 백슬래시다. 위에서 백슬래시를 걷었으므로 %, _ 만 이스케이프하면 된다.
+  return q && `%${q.replace(/[%_]/g, "\\$&")}%`;
+}
+
+/** 대상을 정한 쿠폰에 화면이 보일 소속(소속코드, 이름)이나 고객(이름, 가린 전화번호)을 싣는다. */
+async function withTarget(
+  db: SupabaseClient,
+  tenantsDb: SupabaseClient,
+  coupon: CouponRow,
+) {
+  if (coupon.target_type === "group") {
+    // 목록의 소속 선택지처럼 tenants RLS 가 보이는 범위를 정한다.
+    const { data, error } = await tenantsDb
+      .from("tenants")
+      .select("id, code, name")
+      .in("id", coupon.target_tenant_ids ?? []);
+    if (error) throw new Error("tenants read failed");
+    return { ...coupon, target_groups: data ?? [] };
+  }
+  if (coupon.target_type === "customer") {
+    const target = await db
+      .from("coupon_target_users")
+      .select("user_id")
+      .eq("coupon_id", coupon.id)
+      .maybeSingle();
+    if (target.error) throw new Error("coupon target read failed");
+    if (!target.data) return { ...coupon, target_customer: null };
+    const profile = await db
+      .from("profiles")
+      .select("id, name, phone")
+      .eq("id", target.data.user_id)
+      .maybeSingle();
+    if (profile.error) throw new Error("coupon target profile read failed");
+    return {
+      ...coupon,
+      target_customer: profile.data
+        ? { ...profile.data, phone: maskTeacherPhone(profile.data.phone) }
+        : null,
+    };
+  }
+  return coupon;
+}
 
 /** 없는 쿠폰이면 404 NOT_FOUND 를 던진다. */
 async function assertCouponExists(
@@ -67,6 +117,11 @@ const userSearchGuard = admin({
   permission: { key: "coupons", level: "edit" },
   unhandledMessage: "사용자를 검색하지 못했어요.",
   logLabel: "[admin/coupons/user-search]",
+});
+const groupSearchGuard = admin({
+  permission: { key: "coupons", level: "edit" },
+  unhandledMessage: "그룹을 검색하지 못했어요.",
+  logLabel: "[admin/coupons/group-search]",
 });
 const couponByIdGuard = admin({
   permission: { key: "coupons" },
@@ -181,30 +236,30 @@ export const coupons = adminFactory
     },
   )
   .all("/", methodNotAllowed("GET", "POST"))
-  // GET /user-search?q=<1..100자>: 쿠폰 발급 대상 검색. 학생만이 아니라 전체 프로필에서 이메일이나 이름으로 20건까지 찾는다.
+  // GET /user-search?q=<1..100자>: 특정 고객 검색(CPN-02-1). 학생만이 아니라 전체 프로필에서 이메일이나 이름으로 20건까지 찾는다.
+  //   전화번호는 가운데를 가려 보낸다. 조회는 admin() 가드가 접속기록으로 남긴다.
   .get(
     "/user-search",
     userSearchGuard,
     validate("query", userSearchQuery),
     async (c) => {
-      // PostgREST 의 or 필터는 콤마, 괄호로 절을 구분한다. 검색어에 그 문자가 있으면 필터 문법이 깨지므로 걷어낸다.
-      const q = c.req
-        .valid("query")
-        .q.replace(/[,()*"\\]/g, "")
-        .trim();
-      if (!q) return c.json({ items: [] } satisfies UserSearch);
-
-      // ilike 의 기본 이스케이프 문자는 백슬래시다. 위에서 백슬래시를 걷었으므로 %, _ 만 이스케이프하면 된다.
-      const pattern = q.replace(/[%_]/g, "\\$&");
+      const pattern = searchPattern(c.req.valid("query").q);
+      if (!pattern) return c.json({ items: [] } satisfies UserSearch);
 
       const { data, error } = await c.var.supabaseAdmin
         .from("profiles")
-        .select("id, name, email")
-        .or(`email.ilike.%${pattern}%,name.ilike.%${pattern}%`)
+        .select("id, name, phone")
+        .or(`email.ilike.${pattern},name.ilike.${pattern}`)
         .limit(COUPON_USER_SEARCH_LIMIT);
       if (error) throw new Error("profiles search failed");
 
-      return c.json({ items: data ?? [] } satisfies UserSearch);
+      return c.json({
+        items: (data ?? []).map(({ id, name, phone }) => ({
+          id,
+          name,
+          phone: maskTeacherPhone(phone),
+        })),
+      } satisfies UserSearch);
     },
   )
   .all("/user-search", methodNotAllowed("GET"))
@@ -246,6 +301,27 @@ export const coupons = adminFactory
     } satisfies CouponScopeOptions);
   })
   .all("/scope-options", methodNotAllowed("GET"))
+  // GET /group-search?q=<1..100자>: 특정 그룹 검색(CPN-02-1). 소속코드나 기관 이름으로 20곳까지 찾는다.
+  .get(
+    "/group-search",
+    groupSearchGuard,
+    validate("query", userSearchQuery),
+    async (c) => {
+      const pattern = searchPattern(c.req.valid("query").q);
+      if (!pattern) return c.json({ items: [] } satisfies GroupSearch);
+
+      const { data, error } = await userClient(c)
+        .from("tenants")
+        .select("id, code, name")
+        .or(`code.ilike.${pattern},name.ilike.${pattern}`)
+        .order("code")
+        .limit(COUPON_USER_SEARCH_LIMIT);
+      if (error) throw new Error("tenants search failed");
+
+      return c.json({ items: data ?? [] } satisfies GroupSearch);
+    },
+  )
+  .all("/group-search", methodNotAllowed("GET"))
   // GET /:id: 쿠폰 한 건. PATCH /:id: 같은 본문으로 전체 수정. 없는 id 는 404 NOT_FOUND, uuid 가 아니면 400.
   .get(
     "/:id",
@@ -259,7 +335,8 @@ export const coupons = adminFactory
         .maybeSingle();
       if (error) throw new Error("coupon read failed");
       if (!data) throw notFound("쿠폰");
-      return c.json(data satisfies CouponRow);
+      const detail = await withTarget(c.var.supabaseAdmin, userClient(c), data);
+      return c.json(detail satisfies CouponDetail);
     },
   )
   .patch(

@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { addDaysYmd, dayRangeUtc, dayStartUtc, ymdIn } from "#core/time/day.js";
 import { formatDateTime } from "#core/time/format.js";
 import { browserTimeZone } from "#core/time/zone.js";
@@ -18,12 +18,14 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ApiError } from "@/lib/http/client";
 import { buildOverview, countOrders } from "@/lib/revenueDashboard";
+import { sectionPath } from "@/pages/admin/engine/sectionUrl";
 import {
   type RevenueRow,
   revenuePendingQuery,
   revenueRefundsQuery,
   revenueRowsKey,
   revenueRowsQuery,
+  revenueSalesAdjustmentsQuery,
   revenueServicesQuery,
 } from "@/pages/admin/revenue/api";
 import {
@@ -56,6 +58,9 @@ import { AdminCardsSkeleton } from "@/pages/admin/shared/skeletons/AdminCardsSke
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 
 type ServiceTab = RevenueServiceTab;
+
+// 줄의 매출조정, 매출취소 버튼. 둘 다 같은 화면에서 그 주문을 찾아 시작한다.
+const SALES_ADJUST_ACTIONS = ["매출조정", "매출취소"] as const;
 
 // ---------------------------------------------------------------------------
 // 매출 및 결제(revenue), Figma 4466:7097.
@@ -153,6 +158,10 @@ export default function RevenueAdmin() {
   const refundsQuery = useQuery(
     revenueRefundsQuery(periodRange.from, periodRange.toExclusive),
   );
+  // 항목별 집계 요약의 매출조정, 매출취소 두 줄. 실패하면 두 줄만 빠지고 화면은 그대로 둔다.
+  const salesAdjustQuery = useQuery(
+    revenueSalesAdjustmentsQuery(periodRange.from, periodRange.toExclusive),
+  );
   const servicesQuery = useQuery(revenueServicesQuery);
   // QA 274 「처리 필요 항목」, 환불 원장에서 대기 건수만 센다. 목록을 통째로
   // 받지 않고 count 만 받는다(화면이 쓰는 건 숫자뿐이고, 환불 신청에는
@@ -206,6 +215,9 @@ export default function RevenueAdmin() {
 
   // REV-01#17 수동처리. 환불 신청 메뉴의 수정 권한이 있을 때만 버튼이 보이고, 서버도 같은 권한으로 막는다.
   const canProcessRefund = useCanEditMenu("refundRequests");
+  // REV-01#16.1 매출조정, 매출취소 버튼. 두 버튼은 매출조정/매출취소 화면으로 가므로 그 화면의 수정 권한이 있을 때만 보인다.
+  const canAdjustSales = useCanEditMenu("salesAdjust");
+  const navigate = useNavigate();
   const [manualOrderId, setManualOrderId] = useState<string | null>(null);
   const [detailRow, setDetailRow] = useState<RevenueRow | null>(null);
   // 처리 중 수동처리 줄의 창 키. 다시 시도와 실패로 닫기 창을 연다.
@@ -501,6 +513,7 @@ export default function RevenueAdmin() {
           <RevenueDashboard
             rows={filteredPeriod}
             refunds={filteredRefunds}
+            salesAdjust={salesAdjustQuery.data}
             pending={pending}
             openSettlementDays={settlementBadge.data}
             timeZone={timeZone}
@@ -646,6 +659,11 @@ export default function RevenueAdmin() {
                       </TableCell>
                       <TableCell className="px-4 py-3 text-right font-medium">
                         {formatMoney(Number(row.paid_amount || 0))}
+                        {row.adjusted && (
+                          <div className="text-xs font-normal text-muted-foreground">
+                            조정 반영
+                          </div>
+                        )}
                       </TableCell>
                       <TableCell className="whitespace-normal px-4 py-3">
                         {paymentMethodLabel(row)}
@@ -681,6 +699,25 @@ export default function RevenueAdmin() {
                         >
                           상세
                         </Button>
+                        {canAdjustSales &&
+                          row.status_word !== "매출취소" &&
+                          SALES_ADJUST_ACTIONS.map((label) => (
+                            <Button
+                              key={label}
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="mr-2"
+                              onClick={() =>
+                                navigate({
+                                  pathname: sectionPath("salesAdjust"),
+                                  search: `?q=${encodeURIComponent(row.order_id)}`,
+                                })
+                              }
+                            >
+                              {label}
+                            </Button>
+                          ))}
                         {canProcessRefund &&
                           row.open_refund_request_id !== null && (
                             <Button

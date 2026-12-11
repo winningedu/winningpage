@@ -676,6 +676,10 @@ const DESIGNATED_BODY = {
   scope_category_keys: [],
   scope_product_ids: [],
   excluded_product_ids: [],
+  // 발행 대상의 처음 값은 전체 고객이다(CPN-02#3.2).
+  target_type: "all",
+  target_tenant_ids: null,
+  target_customer_id: null,
 };
 
 test("등록은 지정 발행 쿠폰을 등록 상태로 만든다", async () => {
@@ -875,6 +879,8 @@ const draftRow = {
   max_redemptions: 100,
   is_active: false,
   is_draft: true,
+  // 발행 대상은 필수라서 등록하거나 임시저장하려면 저장된 대상이 있다(CPN-02#10).
+  target_type: "all",
 };
 
 async function openDesignatedEdit(row: Record<string, unknown> = draftRow) {

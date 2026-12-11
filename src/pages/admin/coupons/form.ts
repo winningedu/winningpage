@@ -1,6 +1,6 @@
 // 쿠폰 등록과 수정 폼 상태와 변환. 입력 검사는 화면에서 먼저 하고 서버 CHECK 는 마지막 방어선이다.
 
-import type { CouponSaveInput } from "#shared/coupon/contract.js";
+import type { CouponDetail, CouponSaveInput } from "#shared/coupon/contract.js";
 import {
   SCOPE_CATEGORY_MESSAGE,
   SCOPE_PRODUCT_MESSAGE,
@@ -85,6 +85,9 @@ export function emptyForm(): CouponForm {
     scope_product_ids: [],
     excluded_mode: "none",
     excluded_product_ids: [],
+    target_type: "",
+    target_groups: [],
+    target_customer: null,
     // DB DEFAULT 와 같은 값으로 시작한다(sql/55 0-e절), 신규 쿠폰은
     // 조건형이 기본이고, 발급형은 명시적으로 골라야 한다.
     grant_type: "auto",
@@ -111,6 +114,7 @@ export function designatedForm(): CouponForm {
     ...emptyForm(),
     slug: crypto.randomUUID(),
     min_amount: "",
+    target_type: "all",
     grant_type: "granted",
     max_uses_per_user_mode: "value",
     max_uses_per_user: 1,
@@ -121,6 +125,8 @@ export function designatedForm(): CouponForm {
 export function autoForm(): AutoCouponForm {
   return {
     ...designatedForm(),
+    // 자동발급은 발행 대상 대신 발행 조건을 고른다(CPN-03#3).
+    target_type: "",
     expiry: "",
     valid_days: "",
     use_limit: "",
@@ -149,8 +155,25 @@ export function designatedPayload(
       ...form,
       valid_until_mode: form.valid_until === "" ? "unlimited" : "value",
     }),
+    ...targetPayload(form),
     is_active: !isDraft,
     is_draft: isDraft,
+  };
+}
+
+// 발행 대상은 지정 발행 쿠폰만 보낸다. 서버는 대상 종류에 맞지 않는 칸을 받지 않아 나머지는 null 이다.
+function targetPayload(form: CouponForm) {
+  if (form.target_type === "") return {};
+  return {
+    target_type: form.target_type,
+    target_tenant_ids:
+      form.target_type === "group"
+        ? form.target_groups.map((group) => group.id)
+        : null,
+    target_customer_id:
+      form.target_type === "customer"
+        ? (form.target_customer?.id ?? null)
+        : null,
   };
 }
 
@@ -173,6 +196,21 @@ function isQuantity(value: number | string) {
 
 // 지정 발행 화면에서 등록과 임시저장을 막는 칸과 그 칸 아래에 알릴 글(CPN-02#10).
 export function designatedErrors(form: CouponForm): CouponFormErrors {
+  const errors = settingErrors(form);
+
+  // 발행 대상은 필수이고, 고른 대상이 있어야 한다.
+  if (form.target_type === "")
+    errors.target_type = "발행 대상 항목을 입력해주세요.";
+  if (form.target_type === "group" && form.target_groups.length === 0)
+    errors.target_groups = "특정 그룹 항목을 입력해주세요.";
+  if (form.target_type === "customer" && form.target_customer === null)
+    errors.target_customer = "특정 고객 항목을 입력해주세요.";
+
+  return errors;
+}
+
+// 지정 발행과 자동발급이 함께 쓰는 칸의 검사.
+function settingErrors(form: CouponForm): CouponFormErrors {
   const errors: CouponFormErrors = {};
   const amountKey =
     form.discount_type === "rate" ? "discount_rate" : "discount_amount";
@@ -214,7 +252,7 @@ export function designatedErrors(form: CouponForm): CouponFormErrors {
 export function autoErrors(
   form: AutoCouponForm,
 ): CouponFormErrors<AutoCouponForm> {
-  const errors: CouponFormErrors<AutoCouponForm> = designatedErrors(form);
+  const errors: CouponFormErrors<AutoCouponForm> = settingErrors(form);
 
   if (form.expiry === "") errors.expiry = "사용 기한 항목을 입력해주세요.";
   else if (form.expiry === "days") errors.expiry = UNSUPPORTED_TEXT;
@@ -230,7 +268,7 @@ export function autoErrors(
   return errors;
 }
 
-export function rowToForm(row: CouponRow): CouponForm {
+export function rowToForm(row: CouponDetail): CouponForm {
   const form = { ...emptyForm() };
 
   form.is_active = row.is_active !== false;
@@ -253,6 +291,9 @@ export function rowToForm(row: CouponRow): CouponForm {
   // "열어보기만 했는데 정책이 바뀌는" 사고가 된다.
   form.grant_type = row.grant_type ?? "auto";
   form.grant_on_signup = row.grant_on_signup === true;
+  form.target_type = (row.target_type ?? "") as CouponForm["target_type"];
+  form.target_groups = row.target_groups ?? [];
+  form.target_customer = row.target_customer ?? null;
   form.valid_from = row.valid_from ?? "";
   form.max_redemptions = row.max_redemptions ?? "";
 

@@ -491,6 +491,22 @@ test.each([
   ["한 소속의 쿠폰", { grant_type: "auto", tenant_id: "t1" }, "가나학원"],
   // 소속 이름을 못 받았을 때 "전체 고객"으로 넓혀 보이지 않는다.
   ["소속 이름이 없는 쿠폰", { grant_type: "auto", tenant_id: "t9" }, ""],
+  [
+    "발행 대상이 전체 고객인 지정 발행 쿠폰",
+    { target_type: "all" },
+    "전체 고객",
+  ],
+  ["발행 대상이 특정 고객인 쿠폰", { target_type: "customer" }, "특정 고객"],
+  [
+    "발행 대상이 특정 그룹인 쿠폰",
+    { target_type: "group", target_tenant_ids: ["t1", "t2"] },
+    "가나학원, 다라학원",
+  ],
+  [
+    "고른 그룹의 이름을 다 모르는 쿠폰",
+    { target_type: "group", target_tenant_ids: ["t1", "t9"] },
+    "",
+  ],
   // 코드 발행 쿠폰이 이 칸에 보일 값은 정해지지 않아(CPN-Q6) 전과 같이 둔다.
   ["코드 쿠폰", { grant_type: "auto", code: "WIN-AAAA-BBBB" }, "조건형"],
 ])("%s의 발행대상 칸", async (_label, over, expected) => {
@@ -499,7 +515,10 @@ test.each([
     "admin/coupons",
     listBody({
       items: [{ ...couponRow, ...over }],
-      tenants: [{ id: "t1", name: "가나학원" }],
+      tenants: [
+        { id: "t1", name: "가나학원" },
+        { id: "t2", name: "다라학원" },
+      ],
     }),
   );
   renderCoupons();

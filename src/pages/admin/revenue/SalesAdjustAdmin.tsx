@@ -13,6 +13,7 @@ import {
 import SaleTargetSearch from "@/pages/admin/revenue/SaleTargetSearch";
 import { refreshSales } from "@/pages/admin/revenue/salesAdjustApi";
 import { ActionButton } from "@/pages/admin/shared/formFields";
+import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 
 interface Selection {
   kind: "adjust" | "cancel";
@@ -25,6 +26,7 @@ export default function SalesAdjustAdmin() {
   const [notice, setNotice] = useState("");
   const [refundRequestId, setRefundRequestId] = useState<number | null>(null);
   const queryClient = useQueryClient();
+  const canEdit = useCanEditSection();
 
   function reset() {
     setSelection(null);
@@ -71,6 +73,7 @@ export default function SalesAdjustAdmin() {
         )}
         {!selection && (
           <ActionButton
+            disabled={!canEdit}
             onClick={() => setNotice("먼저 대상을 조회 후 선택해주세요.")}
           >
             완료

@@ -1700,6 +1700,44 @@ export type Database = {
           },
         ];
       };
+      coupon_target_users: {
+        Row: {
+          coupon_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          coupon_id: string;
+          user_id: string;
+        };
+        Update: {
+          coupon_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "coupon_target_users_coupon_id_fkey";
+            columns: ["coupon_id"];
+            isOneToOne: true;
+            referencedRelation: "coupon_wallet_state";
+            referencedColumns: ["coupon_id"];
+          },
+          {
+            foreignKeyName: "coupon_target_users_coupon_id_fkey";
+            columns: ["coupon_id"];
+            isOneToOne: true;
+            referencedRelation: "coupons";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "coupon_target_users_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       coupons: {
         Row: {
           code: string | null;
@@ -1724,6 +1762,9 @@ export type Database = {
           scope_type: string;
           slug: string;
           stackable: boolean;
+          target_customer_id: string | null;
+          target_tenant_ids: string[] | null;
+          target_type: string | null;
           tenant_id: string | null;
           title: string;
           valid_from: string | null;
@@ -1753,6 +1794,9 @@ export type Database = {
           scope_type?: string;
           slug: string;
           stackable?: boolean;
+          target_customer_id?: string | null;
+          target_tenant_ids?: string[] | null;
+          target_type?: string | null;
           tenant_id?: string | null;
           title: string;
           valid_from?: string | null;
@@ -1781,6 +1825,9 @@ export type Database = {
           scope_type?: string;
           slug?: string;
           stackable?: boolean;
+          target_customer_id?: string | null;
+          target_tenant_ids?: string[] | null;
+          target_type?: string | null;
           tenant_id?: string | null;
           title?: string;
           valid_from?: string | null;
