@@ -11,10 +11,8 @@ import PricingSelling from "@/pages/pricing/PricingSelling";
 //                      goCheckout, 순수 이동만 했다. 해당 파일 상단 주석 참고)
 //   'student'        → StudentEnrollmentRequest (Checkout.jsx 의 /checkout
 //                      진입과 완전히 같은 컴포넌트 — 화면을 두 벌 만들지 않는다)
-//   'parent'         → PricingSelling(viewer="parent") — 요금표는 게스트와
-//                      동일하게 열람하되, 안내 배너를 보여주고 결제 버튼은
-//                      숨긴다(팀 리드 결정, 2026-09-28 — 이전엔 페이지 자체를
-//                      차단 모달로 가렸으나 열람은 허용하는 쪽으로 바뀌었다).
+//   'parent'         → PricingSelling(viewer="parent") — 요금표를 열람하고 본인 또는
+//                      연결된 자녀 몫으로 직접 결제한다(parent-purchase).
 //   조회 실패(error)  → MemberTypeRetryNotice (재시도 버튼 — 아래 error 분기
 //                      주석 참고. NULL/mentor 차단과 원인이 다르므로 문구도 다르다)
 //   그 외('mentor'/NULL) → BlockedMemberNotice (/checkout 의 그 외 분기와 동일 처리)
@@ -48,7 +46,8 @@ export default function Pricing() {
   if (error) return <MemberTypeRetryNotice onRetry={refetch} />;
 
   if (kind === "student") return <StudentEnrollmentRequest />;
-  if (kind === "parent") return <PricingSelling viewer="parent" />;
+  if (kind === "parent")
+    return <PricingSelling viewer="parent" parentUserId={userId} />;
 
   return <BlockedMemberNotice memberType={memberType} />;
 }
