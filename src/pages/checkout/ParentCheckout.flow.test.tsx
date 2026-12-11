@@ -28,6 +28,12 @@ vi.mock("@/lib/http/client", async (importOriginal) => {
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
+vi.mock("#core/time/zone.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#core/time/zone.js")>()),
+  // tz-literal-ok: 테스트가 브라우저 시간대를 고정한다
+  browserTimeZone: () => "Asia/Seoul",
+}));
+
 vi.mock("@/hooks/useTermsDocs", () => ({
   useTermsDocs: () => ({
     docs: {
@@ -172,6 +178,11 @@ function serve({
       return { items: coupons, stackable: { c1: false } };
     }
     if (path === "checkout/payment-agreement") return { agreed };
+    if (path === "checkout/entitlement-preview") {
+      return {
+        items: [{ name: "목표관리", expiresAt: "2027-01-07T15:00:00Z" }],
+      };
+    }
     throw new Error(`unexpected GET ${path}`);
   });
 }
@@ -463,6 +474,30 @@ describe("ParentCheckout 서버 호출", () => {
       expect.objectContaining({
         amount: { currency: "KRW", value: 20000 },
         orderId: "o2",
+      }),
+    );
+  });
+});
+
+describe("ParentCheckout 결제 전 이용 기간", () => {
+  const previewParams = () =>
+    mocks.get.mock.calls
+      .filter(([path]) => path === "checkout/entitlement-preview")
+      .map(([, options]) => options.searchParams);
+
+  it("서비스마다 마지막 이용일을 보이고, 상품을 바꾸면 바꾼 상품으로 다시 읽는다", async () => {
+    serve();
+    renderCheckout();
+
+    expect(await screen.findByText("2027-01-07까지")).toBeVisible();
+    expect(previewParams()).toEqual([{ orderId: "o1" }]);
+
+    fireEvent.click(screen.getByRole("radio", { name: /상품 p2/ }));
+
+    await waitFor(() =>
+      expect(previewParams()).toContainEqual({
+        orderId: "o1",
+        productIds: "p2",
       }),
     );
   });

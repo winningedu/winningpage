@@ -45,6 +45,7 @@ import {
   SECTION_HEADING,
   TIME_ZONE_REQUIRED_TEXT,
 } from "@/pages/checkout/CheckoutShared";
+import EntitlementLastDays from "@/pages/checkout/EntitlementLastDays";
 import { useEnrollmentOrder } from "@/pages/checkout/useEnrollmentOrder";
 import { usePaymentAgreementHistory } from "@/pages/checkout/usePaymentAgreementHistory";
 
@@ -1133,6 +1134,14 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
                 productDiscount={displayDiscountAmount}
                 couponDiscount={displayCouponDiscount}
                 total={displayAmount}
+              />
+              <EntitlementLastDays
+                orderId={orderId}
+                productIds={
+                  !isResume && hasChanged
+                    ? selectedItems.map((item) => item.id)
+                    : undefined
+                }
               />
 
               {/* ⚠ 신규 카피 — 승인 필요. 약관 제33조의2 ③ 2호 — 개별 정가가
