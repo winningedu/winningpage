@@ -418,6 +418,48 @@ select pg_temp.expect_text('현금 환급을 끝낸 학부모 명의 신청은 �
 reset role;
 
 -- ---------------------------------------------------------------------
+-- 반려한 자동 취소 실패 신청은 결제한 사람이나 그 주문의 학부모가 다시 신청한다(REV-02#1 "다시 신청해 달라")
+-- ---------------------------------------------------------------------
+create temp table reapply as
+  select r.id as old_id, r.user_id as payer, o.paid_at
+    from public.refund_requests r join public.orders o on o.id = r.order_id
+   where r.id = (select id from sys where k = 'named-reject');
+grant select on reapply to authenticated;
+
+create function pg_temp.reapply_state(p_id bigint) returns text
+language sql as $$
+  select pg_temp.state_of(format('select public.fn_reapply_system_refund(%s)', p_id));
+$$;
+grant execute on function pg_temp.reapply_state(bigint) to authenticated;
+
+-- 관리자 계정은 다시 신청하는 사람이 아니다.
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
+set local role authenticated;
+select pg_temp.expect_text('다시 신청: 결제한 사람이 아니면 WC027', pg_temp.reapply_state((select old_id from reapply)), 'WC027');
+reset role;
+
+select pg_temp.as_user((select payer from reapply));
+set local role authenticated;
+select pg_temp.expect_text('다시 신청: 반려하지 않은 신청은 WC168',
+  pg_temp.reapply_state((select id from sys where k = 'named')), 'WC168');
+create temp table reapplied as select public.fn_reapply_system_refund((select old_id from reapply)) as id;
+select pg_temp.expect_text('다시 신청: 같은 신청에서 다시 눌러도 새 신청은 하나다',
+  public.fn_reapply_system_refund((select old_id from reapply))::text, (select id::text from reapplied));
+reset role;
+
+select pg_temp.expect_text('다시 신청: 승인 상태의 계좌 없는 시스템 신청이 결제 전액으로 생긴다',
+  (select r.status || '/' || r.approval_status || '/' || r.created_by_system::text || '/' || r.amount || '/' || r.reason
+          || '/' || (r.refund_account is null)::text || '/' || r.account_parent_named::text
+     from public.refund_requests r where r.id = (select id from reapplied)),
+  'approved/approved/true/40000/자동 취소 실패/true/false');
+select pg_temp.expect_text('다시 신청: 반려한 신청은 그대로 남는다',
+  (select r.status from public.refund_requests r where r.id = (select old_id from reapply)), 'rejected');
+-- 환급 기한과 지연배상금의 기산점은 주문의 결제일이다. 반려와 다시 신청이 옮기지 않는다.
+select pg_temp.expect_text('다시 신청: 주문의 결제일은 그대로다',
+  (select o.paid_at::text from public.orders o join public.refund_requests r on r.order_id = o.id where r.id = (select id from reapplied)),
+  (select paid_at::text from reapply));
+
+-- ---------------------------------------------------------------------
 -- fn_manual_refund_reserve 의 거절 코드(REV-01-2#9): 결제 전, 취소, 열린 신청, 처리 중인 수동처리를 나눈다
 -- ---------------------------------------------------------------------
 create function pg_temp.reserve_state(p_order_id text) returns text
