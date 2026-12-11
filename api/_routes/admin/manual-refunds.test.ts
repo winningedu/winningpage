@@ -94,7 +94,7 @@ const GRANT_A = "9b2c7a3e-1111-4c2d-9a10-000000000001";
 const GRANT_B = "9b2c7a3e-1111-4c2d-9a10-000000000002";
 
 const quoteRow = (refund_amount: number) => ({
-  data: [{ order_id: "ORD-1", refund_amount }],
+  data: [{ order_id: "ORD-1", refund_amount, within_withdrawal: false }],
   error: null,
 });
 
@@ -306,6 +306,7 @@ describe("GET /quote", () => {
       final: 50000,
       clamped_reason: null,
       max_refund: 90000,
+      refund_due_date: null,
     });
     expect(userRecorder.rpcCalls.at(-1)).toEqual({
       name: "fn_refund_quote",
@@ -329,6 +330,27 @@ describe("GET /quote", () => {
       p_grant_ids: [GRANT_A, GRANT_B],
     });
   });
+
+  // 2026-12-04 는 금요일, 2026-12-05 는 토요일이다.
+  test.each([
+    ["2026-12-01", "2026-12-04"],
+    ["2026-12-04", "2026-12-09"],
+    ["2026-12-05", "2026-12-09"],
+  ])(
+    "청약철회 기간 안 요청 %s 의 환급 기한은 3영업일째인 %s 다(REV-01-2#6)",
+    async (requestDate, due) => {
+      rpcs.fn_manual_refund_context = () => ({ data: CONTEXT, error: null });
+      rpcs.fn_refund_quote = () => ({
+        data: [{ refund_amount: 50000, within_withdrawal: true }],
+        error: null,
+      });
+      setup();
+
+      const r = await get({ requestDate });
+
+      expect(manualRefundQuoteSchema.parse(r.body).refund_due_date).toBe(due);
+    },
+  );
 
   test("보기 권한뿐이면 403 이고 함수를 부르지 않는다(DB 함수가 edit 를 본다)", async () => {
     setup("view");
@@ -362,6 +384,7 @@ describe("GET /quote", () => {
       final: 90000,
       clamped_reason: "max",
       max_refund: 90000,
+      refund_due_date: null,
     });
   });
 

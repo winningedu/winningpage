@@ -104,6 +104,8 @@ export const manualRefundQuoteSchema = z.object({
   final: z.number(),
   clamped_reason: z.literal("max").nullable(),
   max_refund: z.number(),
+  /** 청약철회 기간 안 요청의 환급 처리 기한이다(요청일부터 3영업일, REV-01-2#6). 그 밖의 요청은 null 이다. */
+  refund_due_date: calendarDate.nullable(),
 });
 
 export const MANUAL_REFUND_KINDS = [
