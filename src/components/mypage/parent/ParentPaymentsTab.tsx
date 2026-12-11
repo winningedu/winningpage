@@ -20,6 +20,7 @@ import {
 import ReceiptModal from "@/components/mypage/ReceiptModal";
 import RefundAccountModal from "@/components/mypage/RefundAccountModal";
 import RefundNoticeModal from "@/components/mypage/RefundNoticeModal";
+import RefundReapplyModal from "@/components/mypage/RefundReapplyModal";
 import RefundRequestModal from "@/components/mypage/RefundRequestModal";
 import { useAuth } from "@/context/AuthProvider";
 import { formatKRW } from "@/data/pricingCatalog";
@@ -124,6 +125,7 @@ type Refund = {
   account_parent_named?: boolean;
   // 닫힌 주문에 들어온 가상계좌 입금의 시스템 신청인데 환불계좌가 없다(GET /api/mypage/orders 가 판정).
   needs_refund_account?: boolean;
+  can_reapply?: boolean;
 };
 
 type ParentPaymentsTabProps = {
@@ -148,6 +150,7 @@ export default function ParentPaymentsTab({
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [approvalRequest, setApprovalRequest] = useState<Refund | null>(null);
   const [accountRequest, setAccountRequest] = useState<Refund | null>(null);
+  const [reapplyRequest, setReapplyRequest] = useState<Refund | null>(null);
   const [enrollmentRequest, setEnrollmentRequest] = useState<Order | null>(
     null,
   );
@@ -202,6 +205,12 @@ export default function ParentPaymentsTab({
     () => "refund_approval_pending",
   );
 
+  // 반려한 자동 취소 신청도 할 일이라 같은 구역에 둔다(REV-02#1).
+  const reapplyRequests = sortByStatusGroup(
+    refunds.filter((r) => r.can_reapply),
+    () => "refund_approval_pending",
+  );
+
   const historyOrders = sortByStatusGroup(
     orders.filter((o) => o.status !== "pending"),
     (o) => resolveParentOrderStatus(o, refunds),
@@ -224,6 +233,16 @@ export default function ParentPaymentsTab({
     ...accountRequests.map((r) => ({
       key: `account-${r.id}`,
       kind: "account" as const,
+      ...(r.order_id !== undefined && { idFull: r.order_id }),
+      idText: formatOrderId(r.order_id),
+      dateText: formatApprovedAt(r.created_at),
+      productText: r.order_name || "",
+      amountText: formatKRW(r.gross_amount || r.amount),
+      raw: r,
+    })),
+    ...reapplyRequests.map((r) => ({
+      key: `reapply-${r.id}`,
+      kind: "reapply" as const,
       ...(r.order_id !== undefined && { idFull: r.order_id }),
       idText: formatOrderId(r.order_id),
       dateText: formatApprovedAt(r.created_at),
@@ -294,6 +313,8 @@ export default function ParentPaymentsTab({
             rows={rows}
             onSelect={(row) => {
               if (row.kind === "account") setAccountRequest(row.raw as Refund);
+              else if (row.kind === "reapply")
+                setReapplyRequest(row.raw as Refund);
               else if (row.kind === "refund")
                 setApprovalRequest(row.raw as Refund);
               else if (row.kind === "pending")
@@ -307,6 +328,13 @@ export default function ParentPaymentsTab({
                   <PaymentStatusBadge
                     status="refund_approval_pending"
                     label="환불계좌 입력 필요"
+                  />
+                );
+              if (row.kind === "reapply")
+                return (
+                  <PaymentStatusBadge
+                    status="refund_approval_pending"
+                    label="환불 다시 신청 가능"
                   />
                 );
               if (row.kind === "refund")
@@ -394,6 +422,15 @@ export default function ParentPaymentsTab({
         onClose={() => setAccountRequest(null)}
         onSaved={() => {
           setAccountRequest(null);
+          refreshAll();
+        }}
+      />
+
+      <RefundReapplyModal
+        request={reapplyRequest}
+        onClose={() => setReapplyRequest(null)}
+        onSaved={() => {
+          setReapplyRequest(null);
           refreshAll();
         }}
       />
