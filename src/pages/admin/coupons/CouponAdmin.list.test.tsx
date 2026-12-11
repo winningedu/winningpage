@@ -284,3 +284,54 @@ test("쿠폰을 저장하면 옛 목록을 비우고 새로 받은 뒤 목록으
   const region = await screen.findByRole("region", { name: "쿠폰 목록" });
   expect(await within(region).findByText("저장한 쿠폰")).toBeVisible();
 });
+
+// 대기, 진행 중, 종료, 임시저장 중 한 건씩. 날짜는 오늘이 언제든 상태가 같다.
+const ONE_PER_STATUS = [
+  { ...couponRow, id: "c1", title: "진행 쿠폰" },
+  { ...couponRow, id: "c2", title: "대기 쿠폰", valid_from: "2999-01-01" },
+  { ...couponRow, id: "c3", title: "종료 쿠폰", valid_until: "2000-01-01" },
+  {
+    ...couponRow,
+    id: "c4",
+    title: "임시 쿠폰",
+    is_draft: true,
+    is_active: false,
+  },
+];
+
+// 목록에 보이는 행의 쿠폰명.
+function shownTitles() {
+  return screen
+    .getAllByRole("row")
+    .slice(1)
+    .map((row) => row.querySelector("td > div")?.textContent);
+}
+
+// CPN-01#2. 임시저장 중 쿠폰이 들어갈 탭은 정해지지 않아(CPN-Q1) "전체"에만 보인다.
+test("상태 탭 넷은 그 상태의 쿠폰 수를 보이고 누르면 그 상태만 남긴다", async () => {
+  on("GET", "admin/coupons", listBody({ items: ONE_PER_STATUS }));
+  renderCoupons();
+  await screen.findByText("진행 쿠폰");
+
+  expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+    "전체(4)",
+    "대기(1)",
+    "진행 중(1)",
+    "종료(1)",
+  ]);
+  expect(shownTitles()).toEqual([
+    "진행 쿠폰",
+    "대기 쿠폰",
+    "종료 쿠폰",
+    "임시 쿠폰",
+  ]);
+
+  fireEvent.click(screen.getByRole("tab", { name: "대기(1)" }));
+  expect(shownTitles()).toEqual(["대기 쿠폰"]);
+  fireEvent.click(screen.getByRole("tab", { name: "진행 중(1)" }));
+  expect(shownTitles()).toEqual(["진행 쿠폰"]);
+  fireEvent.click(screen.getByRole("tab", { name: "종료(1)" }));
+  expect(shownTitles()).toEqual(["종료 쿠폰"]);
+  fireEvent.click(screen.getByRole("tab", { name: "전체(4)" }));
+  expect(shownTitles()).toHaveLength(4);
+});

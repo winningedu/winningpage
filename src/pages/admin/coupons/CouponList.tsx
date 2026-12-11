@@ -1,5 +1,5 @@
 import { CircleStop, Edit3, History, Plus, Users } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { ymdIn } from "#core/time/day.js";
 import { browserTimeZone } from "#core/time/zone.js";
@@ -11,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   type CouponRow,
   mappedErrorText,
@@ -19,6 +20,7 @@ import {
   useLoadErrorToast,
 } from "@/pages/admin/coupons/api";
 import {
+  ALL_TAB_LABEL,
   benefitText,
   COUPON_STATUS_LABEL,
   END_ACTION_LABEL,
@@ -28,6 +30,7 @@ import {
   GRANT_TYPE_LABEL,
   GRANTS_ACTION_LABEL,
   HISTORY_ACTION_LABEL,
+  LIST_TABS,
   nullableText,
   periodLines,
   registeredDateText,
@@ -40,6 +43,8 @@ import { toastError, toastSuccess } from "@/pages/admin/shared/adminToast";
 import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
+
+type ListTab = (typeof LIST_TABS)[number];
 
 // 명세 CPN-01#5 의 칸 순서. 관리하기 칸은 고정 칸이라 따로 그린다.
 const LIST_COLUMNS = [
@@ -60,6 +65,7 @@ export default function CouponList() {
   const canEdit = useCanEditSection();
   const query = useCouponList();
   useLoadErrorToast(query.error);
+  const [tab, setTab] = useState<ListTab>("all");
   const endCoupon = useEndCoupon();
 
   // 되돌릴 수 없어 확인 창을 거친다(CPN-01#14).
@@ -100,14 +106,32 @@ export default function CouponList() {
   const loading = query.isPending;
   // 목록의 대기, 진행 중, 종료는 보는 관리자의 시간대 오늘로 가른다(CPN-01#8.6).
   const today = ymdIn(new Date(), browserTimeZone());
+  const inTab = (row: CouponRow, target: ListTab) =>
+    target === "all" || couponStatus(row, today) === target;
+  const shown = coupons.filter((row) => inTab(row, tab));
 
   return (
     <>
       <div className="mb-6 bg-white px-6 py-5 shadow-sm">
         <h1 className="text-xl font-semibold">{TITLE}</h1>
 
+        <Tabs
+          value={tab}
+          onValueChange={(value) => setTab(value as ListTab)}
+          className="mt-4"
+        >
+          <TabsList variant="line">
+            {LIST_TABS.map((target) => (
+              <TabsTrigger key={target} value={target}>
+                {target === "all" ? ALL_TAB_LABEL : COUPON_STATUS_LABEL[target]}
+                ({coupons.filter((row) => inTab(row, target)).length})
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+
         {/* 명세 CPN-01#1: 상태 탭 아래 한 줄에 검색칸, 검색 버튼, 쿠폰 등록 버튼을 둔다.
-            상태 탭(CPN-01#2)과 검색(CPN-01#3)은 이 묶음 밖이라 아직 그리지 않는다. */}
+            검색(CPN-01#3)은 아직 그리지 않는다. */}
         <div
           data-slot="coupon-toolbar"
           className="mt-4 flex items-center justify-end gap-2"
@@ -134,7 +158,7 @@ export default function CouponList() {
       ) : (
         <div className="bg-white p-6 shadow-sm">
           <div className="mb-4 text-sm font-bold text-gray-500">
-            전체 <span className="text-blue-600">{coupons.length}</span>건
+            전체 <span className="text-blue-600">{shown.length}</span>건
           </div>
 
           <AdminTableFrame label="쿠폰 목록" className="min-w-240">
@@ -161,7 +185,7 @@ export default function CouponList() {
             </TableHeader>
 
             <TableBody>
-              {coupons.length === 0 ? (
+              {shown.length === 0 ? (
                 <TableRow>
                   <TableCell
                     colSpan={LIST_COLUMN_COUNT}
@@ -171,7 +195,7 @@ export default function CouponList() {
                   </TableCell>
                 </TableRow>
               ) : (
-                coupons.map((row) => {
+                shown.map((row) => {
                   const used = redemptionStats.byCoupon[row.id] || {
                     active: 0,
                     total: 0,

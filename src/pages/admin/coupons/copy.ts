@@ -153,6 +153,10 @@ export const COUPON_STATUS_LABEL: Record<CouponStatus, string> = {
   ended: "종료",
 };
 
+// 목록의 상태 탭(CPN-01#2). 임시저장 중 쿠폰이 들어갈 탭은 정해지지 않아(CPN-Q1) "전체"에만 보인다.
+export const LIST_TABS = ["all", "scheduled", "active", "ended"] as const;
+export const ALL_TAB_LABEL = "전체";
+
 export const TITLE = "쿠폰관리";
 
 // 폼 이탈 확인. AdminForm(AdminEngine.tsx)과 같은 문구다.
