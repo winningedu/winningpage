@@ -1,0 +1,201 @@
+// /api/admin/sales-adjustments 아래 매출조정과 매출취소 라우트(REV-05). 관리자 앱(api/_routes/admin/app.ts)이 붙인다.
+// 요청 검증과 응답 모양은 shared/sales-adjustment/contract.ts 를 따른다. DB 함수는 auth.uid() 로 권한과 처리자를 보므로 관리자 본인 토큰 클라이언트로 부른다.
+// 권한: 매출내역의 부속 화면이라 메뉴 revenue 를 쓰고, 쓰기는 DB 함수와 같이 edit 를 본다.
+
+import { admin, userClient } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { idempotency } from "#api/_lib/hono/idempotency.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import {
+  type SaleAdjustment,
+  type SaleAdjustmentList,
+  type SaleCancellation,
+  type SaleCancellationList,
+  saleAdjustmentBody,
+  saleAdjustmentSchema,
+  saleCancellationBody,
+  saleCancellationSchema,
+} from "#shared/sales-adjustment/contract.js";
+
+interface ListedOrder {
+  student: { name: string | null } | null;
+}
+
+interface AdjustmentRecord
+  extends Omit<SaleAdjustmentList["items"][number], "student_name"> {
+  orders: ListedOrder;
+}
+
+interface CancellationRecord
+  extends Omit<
+    SaleCancellationList["items"][number],
+    "student_name" | "approve_no"
+  > {
+  orders: ListedOrder & { approve_no: string | null };
+}
+
+const PAGE_SIZE = 1000;
+
+const STUDENT = "student:profiles!orders_student_profile_id_fkey(name)";
+
+const readGuard = admin({
+  permission: { key: "revenue" },
+  unhandledMessage: "매출 조정 명단을 불러오지 못했어요.",
+  logLabel: "[admin/sales-adjustments]",
+});
+
+const editGuard = admin({
+  permission: { key: "revenue", level: "edit" },
+  unhandledMessage: "매출 조정을 처리하지 못했어요.",
+  logLabel: "[admin/sales-adjustments]",
+});
+
+// 함수가 던지는 SQLSTATE 와 화면에 보일 문구. 여기 없는 오류는 500 으로 둔다(내부 정보가 섞일 수 있다).
+const RPC_ERRORS: Record<
+  string,
+  { status: number; code: string; message: string }
+> = {
+  "42501": {
+    status: 403,
+    code: "FORBIDDEN",
+    message: "관리자만 처리할 수 있어요.",
+  },
+  WC010: {
+    status: 404,
+    code: "ORDER_NOT_FOUND",
+    message: "주문을 찾을 수 없습니다.",
+  },
+  WC180: {
+    status: 409,
+    code: "SALE_ALREADY_CANCELLED",
+    message: "이미 취소된 매출 건입니다.",
+  },
+  WC181: {
+    status: 409,
+    code: "SALE_AMOUNT_CHANGED",
+    message: "그 사이 결제 금액이 바뀌었습니다. 창을 다시 열어 주세요.",
+  },
+  WC183: {
+    status: 409,
+    code: "REFUND_REQUEST_OPEN",
+    message:
+      "이 주문에 진행 중인 환불 신청이 있어 연계 환불 신청을 만들 수 없습니다.",
+  },
+  WC184: {
+    status: 409,
+    code: "NOTHING_TO_REFUND",
+    message: "이미 환불해 돌려줄 금액이 없습니다.",
+  },
+};
+
+function throwRpcError(error: { code?: string }): never {
+  const mapped = error.code ? RPC_ERRORS[error.code] : undefined;
+  if (!mapped) throw new Error("sales adjustment rpc failed");
+  throw new ProblemError(mapped.status, mapped.message, mapped.code);
+}
+
+// 1000행 한도에서 명단이 조용히 잘리지 않게 짧은 페이지가 나올 때까지 읽는다.
+async function readAll<Item>(
+  page: (
+    from: number,
+    to: number,
+  ) => PromiseLike<{ data: unknown; error: unknown }>,
+): Promise<Item[]> {
+  const items: Item[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await page(from, from + PAGE_SIZE - 1);
+    if (error) throw new Error("sales adjustment list read failed");
+    const rows = (data ?? []) as Item[];
+    items.push(...rows);
+    if (rows.length < PAGE_SIZE) return items;
+  }
+}
+
+export const salesAdjustments = adminFactory
+  .createApp()
+  // GET /: 조정 등록 명단(REV-05#7).
+  .get("/", readGuard, async (c) => {
+    const records = await readAll<AdjustmentRecord>((from, to) =>
+      c.var.supabaseAdmin
+        .from("sale_adjustments")
+        .select(
+          `id, created_at, order_id, adjust_type, before_paid, after_paid, detail, processor_name, orders(${STUDENT})`,
+        )
+        .order("id", { ascending: false })
+        .range(from, to),
+    );
+    return c.json({
+      items: records.map(({ orders, ...record }) => ({
+        ...record,
+        student_name: orders.student?.name ?? null,
+      })),
+    } satisfies SaleAdjustmentList);
+  })
+  // POST /: 매출조정을 등록한다(REV-05#2.4).
+  .post(
+    "/",
+    editGuard,
+    idempotency(),
+    validate("json", saleAdjustmentBody),
+    async (c) => {
+      const body = c.req.valid("json");
+      const { data, error } = await userClient(c).rpc("fn_adjust_sale", {
+        p_order_item_id: body.orderItemId,
+        p_type: body.type,
+        p_before_amount: body.beforeAmount,
+        p_after_amount: body.afterAmount,
+        p_detail: body.detail,
+        ...(body.processorName ? { p_processor: body.processorName } : {}),
+      });
+      if (error) throwRpcError(error);
+      return c.json(
+        saleAdjustmentSchema.parse(data) satisfies SaleAdjustment,
+        201,
+      );
+    },
+  )
+  .all("/", methodNotAllowed("GET", "POST"))
+  // GET /cancellations: 매출 취소 명단(REV-05#8).
+  .get("/cancellations", readGuard, async (c) => {
+    const records = await readAll<CancellationRecord>((from, to) =>
+      c.var.supabaseAdmin
+        .from("sale_cancellations")
+        .select(
+          `order_id, created_at, cancel_type, amount, detail, processor_name, orders(approve_no:raw->card->>approveNo, ${STUDENT})`,
+        )
+        .order("created_at", { ascending: false })
+        .order("order_id", { ascending: false })
+        .range(from, to),
+    );
+    return c.json({
+      items: records.map(({ orders, ...record }) => ({
+        ...record,
+        student_name: orders.student?.name ?? null,
+        approve_no: orders.approve_no,
+      })),
+    } satisfies SaleCancellationList);
+  })
+  // POST /cancellations: 매출취소를 등록한다(REV-05#5). PG 결제취소는 부르지 않는다.
+  .post(
+    "/cancellations",
+    editGuard,
+    idempotency(),
+    validate("json", saleCancellationBody),
+    async (c) => {
+      const body = c.req.valid("json");
+      const { data, error } = await userClient(c).rpc("fn_cancel_sale", {
+        p_order_id: body.orderId,
+        p_type: body.type,
+        p_detail: body.detail,
+        p_refund_needed: body.refundNeeded,
+        ...(body.processorName ? { p_processor: body.processorName } : {}),
+      });
+      if (error) throwRpcError(error);
+      return c.json(
+        saleCancellationSchema.parse(data) satisfies SaleCancellation,
+        201,
+      );
+    },
+  )
+  .all("/cancellations", methodNotAllowed("GET", "POST"));

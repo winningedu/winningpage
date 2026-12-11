@@ -7021,6 +7021,136 @@ export type Database = {
           },
         ];
       };
+      sale_adjustments: {
+        Row: {
+          adjust_type: string;
+          after_discount: number;
+          after_list: number;
+          after_paid: number;
+          before_discount: number;
+          before_list: number;
+          before_paid: number;
+          created_at: string;
+          created_by: string;
+          detail: string;
+          id: number;
+          order_id: string;
+          order_item_id: number;
+          processor_name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          adjust_type: string;
+          after_discount: number;
+          after_list: number;
+          after_paid: number;
+          before_discount: number;
+          before_list: number;
+          before_paid: number;
+          created_at: string;
+          created_by: string;
+          detail: string;
+          id?: never;
+          order_id: string;
+          order_item_id: number;
+          processor_name: string;
+        };
+        Update: {
+          adjust_type?: string;
+          after_discount?: number;
+          after_list?: number;
+          after_paid?: number;
+          before_discount?: number;
+          before_list?: number;
+          before_paid?: number;
+          created_at?: string;
+          created_by?: string;
+          detail?: string;
+          id?: never;
+          order_id?: string;
+          order_item_id?: number;
+          processor_name?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sale_adjustments_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sale_adjustments_order_item_id_fkey";
+            columns: ["order_item_id"];
+            isOneToOne: false;
+            referencedRelation: "admin_revenue_items";
+            referencedColumns: ["order_item_id"];
+          },
+          {
+            foreignKeyName: "sale_adjustments_order_item_id_fkey";
+            columns: ["order_item_id"];
+            isOneToOne: false;
+            referencedRelation: "order_items";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sale_cancellations: {
+        Row: {
+          amount: number;
+          cancel_type: string;
+          created_at: string;
+          created_by: string;
+          detail: string;
+          order_id: string;
+          processor_name: string;
+          refund_request_id: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          cancel_type: string;
+          created_at: string;
+          created_by: string;
+          detail: string;
+          order_id: string;
+          processor_name: string;
+          refund_request_id?: number | null;
+        };
+        Update: {
+          amount?: number;
+          cancel_type?: string;
+          created_at?: string;
+          created_by?: string;
+          detail?: string;
+          order_id?: string;
+          processor_name?: string;
+          refund_request_id?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sale_cancellations_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: true;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sale_cancellations_refund_request_id_fkey";
+            columns: ["refund_request_id"];
+            isOneToOne: false;
+            referencedRelation: "admin_refund_request_entries";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sale_cancellations_refund_request_id_fkey";
+            columns: ["refund_request_id"];
+            isOneToOne: false;
+            referencedRelation: "refund_requests";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       selfeval_manual_logs: {
         Row: {
           belongs_to: string | null;
@@ -9349,6 +9479,38 @@ export type Database = {
         Args: { p_months: number; p_ts: string; p_tz: string };
         Returns: string;
       };
+      fn_adjust_sale: {
+        Args: {
+          p_after_amount: number;
+          p_before_amount: number;
+          p_detail: string;
+          p_order_item_id: number;
+          p_processor?: string;
+          p_type: string;
+        };
+        Returns: {
+          adjust_type: string;
+          after_discount: number;
+          after_list: number;
+          after_paid: number;
+          before_discount: number;
+          before_list: number;
+          before_paid: number;
+          created_at: string;
+          created_by: string;
+          detail: string;
+          id: number;
+          order_id: string;
+          order_item_id: number;
+          processor_name: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "sale_adjustments";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       fn_admin_can: {
         Args: { p_need?: string; p_resource: string };
         Returns: boolean;
@@ -9566,6 +9728,31 @@ export type Database = {
         Returns: undefined;
       };
       fn_auth_user_id_by_email: { Args: { p_email: string }; Returns: string };
+      fn_cancel_sale: {
+        Args: {
+          p_detail: string;
+          p_order_id: string;
+          p_processor?: string;
+          p_refund_needed?: boolean;
+          p_type: string;
+        };
+        Returns: {
+          amount: number;
+          cancel_type: string;
+          created_at: string;
+          created_by: string;
+          detail: string;
+          order_id: string;
+          processor_name: string;
+          refund_request_id: number | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "sale_cancellations";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       fn_catch_all_join_tenant: {
         Args: {
           p_class_name: string;
