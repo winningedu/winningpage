@@ -126,7 +126,7 @@ export const revenue = adminFactory
     for (let offset = 0; ; offset += PAGE_SIZE) {
       const { data, error } = await c.var.supabaseAdmin
         .from("admin_refund_ledger")
-        .select("order_id, service_key, status, refund_amount")
+        .select("order_id, service_key, status, refund_amount, processed_at")
         .gte("processed_at", from)
         .lt("processed_at", to)
         .order("processed_at")

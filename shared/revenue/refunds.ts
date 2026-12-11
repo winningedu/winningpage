@@ -13,6 +13,8 @@ const revenueRefundSchema = z.object({
   service_key: z.string().nullable(),
   status: z.enum(["completed", "cash_pending", "corrected"]),
   refund_amount: z.number(),
+  // 대장에 올라간 시각(ISO Z). 차트와 전체 요약이 보는 사람의 시간대로 날을 자른다(REV-01#6.8).
+  processed_at: z.string(),
 });
 
 export const revenueRefundsSchema = z.object({

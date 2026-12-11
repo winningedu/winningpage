@@ -71,15 +71,19 @@ export function countOrders(rows: Pick<RevenueRowLike, "order_id">[]): number {
   return new Set(rows.map((row) => row.order_id)).size;
 }
 
-/** 상단 KPI 5칸(REV-01#6). 카드 이름은 Figma, 금액의 뜻은 파일23을 따르고 부연 문구는 파일18 그대로다. */
 const totalRefundAmount = (refunds: RevenueRefund[]) =>
   refunds.reduce((total, refund) => total + refund.refund_amount, 0);
 
+/** 돈이 실제로 나간 환불(환불 처리 대장의 처리완료). 카드, 차트, 전체 요약, 집계 요약이 같은 기준으로 쓴다(REV-01#6.8). */
+const completedRefunds = (refunds: RevenueRefund[]) =>
+  refunds.filter((refund) => refund.status === "completed");
+
+/** 상단 KPI 6칸(REV-01#6). 카드 이름은 Figma, 금액의 뜻은 파일23을 따르고 부연 문구는 파일18 그대로다. */
 export function buildRevenueKpis(
   rows: RevenueRowLike[],
   refunds: RevenueRefund[],
 ): RevenueKpi[] {
-  const completed = refunds.filter((refund) => refund.status === "completed");
+  const completed = completedRefunds(refunds);
   const waiting = refunds.filter((refund) => refund.status === "cash_pending");
   const totalSales = sum(rows, (row) => num(row.list_amount));
   const totalDiscount = sum(rows, (row) => num(row.discount_amount));
@@ -133,22 +137,28 @@ export function buildRevenueKpis(
 }
 
 /**
- * 일별 실납부·환불 추이. 날짜는 넘겨받은 시간대(보는 사람의 브라우저 시간대)
+ * 일별 실납부·환불 추이(REV-01#7). 실납부는 결제일로, 환불은 환불 처리 대장에 올라간 날로 센다(REV-01#6.8).
+ * 날짜는 넘겨받은 시간대(보는 사람의 브라우저 시간대)
  * 기준이다 — UTC 로 자르면 한국에서는 매일 09:00 이전 결제가 전날로 밀린다.
  */
 export function buildDailyTrend(
   rows: RevenueRowLike[],
+  refunds: RevenueRefund[],
   timeZone: string,
 ): DailyTrendPoint[] {
   const byDay = new Map<string, DailyTrendPoint>();
+  const pointOf = (ymd: string) => {
+    const point = byDay.get(ymd) ?? { ymd, paid: 0, refund: 0 };
+    byDay.set(ymd, point);
+    return point;
+  };
 
   for (const row of rows) {
     if (!row.paid_at) continue;
-    const ymd = ymdIn(row.paid_at, timeZone);
-    const point = byDay.get(ymd) ?? { ymd, paid: 0, refund: 0 };
-    point.paid += num(row.paid_amount);
-    point.refund += num(row.refunded_amount);
-    byDay.set(ymd, point);
+    pointOf(ymdIn(row.paid_at, timeZone)).paid += num(row.paid_amount);
+  }
+  for (const refund of completedRefunds(refunds)) {
+    pointOf(ymdIn(refund.processed_at, timeZone)).refund += refund.refund_amount;
   }
 
   return [...byDay.values()].sort((a, b) => a.ymd.localeCompare(b.ymd));
@@ -181,10 +191,12 @@ function weekStartYmdOf(todayYmd: string): string {
 /**
  * 전체 요약(REV-01#4). 매출(실납부), 환불 완료 금액, 순매출 카드 셋에 주간(이번 주 월요일부터),
  * 월간(이번 달 1일부터), 연간(올해 1월 1일부터) 금액을 함께 낸다. 셋 다 오늘을 넣는다.
+ * 매출은 결제일로, 환불은 환불 처리 대장에 올라간 날로 세고 순매출은 그 둘의 차다(REV-01#6.8).
  * 날짜는 넘겨받은 시간대(보는 사람의 브라우저 시간대)로 자른다.
  */
 export function buildOverview(
   rows: RevenueRowLike[],
+  refunds: RevenueRefund[],
   todayYmd: string,
   timeZone: string,
 ): OverviewCard[] {
@@ -196,33 +208,44 @@ export function buildOverview(
   const days = rows.flatMap((row) =>
     row.paid_at ? [{ row, ymd: ymdIn(row.paid_at, timeZone) }] : [],
   );
-  const total = (from: string, pick: (row: RevenueRowLike) => number) =>
+  const refundDays = completedRefunds(refunds).map((refund) => ({
+    amount: refund.refund_amount,
+    ymd: ymdIn(refund.processed_at, timeZone),
+  }));
+  const inRange = (ymd: string, from: string) => ymd >= from && ymd <= todayYmd;
+  const sales = (from: string) =>
     days
-      .filter(({ ymd }) => ymd >= from && ymd <= todayYmd)
-      .reduce((sum, { row }) => sum + pick(row), 0);
+      .filter(({ ymd }) => inRange(ymd, from))
+      .reduce((total, { row }) => total + num(row.paid_amount), 0);
+  const refunded = (from: string) =>
+    refundDays
+      .filter(({ ymd }) => inRange(ymd, from))
+      .reduce((total, { amount }) => total + amount, 0);
   const card = (
     key: OverviewCard["key"],
     label: string,
-    pick: (row: RevenueRowLike) => number,
+    amountFrom: (from: string) => number,
   ): OverviewCard => ({
     key,
     label,
-    week: total(starts.week, pick),
-    month: total(starts.month, pick),
-    year: total(starts.year, pick),
+    week: amountFrom(starts.week),
+    month: amountFrom(starts.month),
+    year: amountFrom(starts.year),
   });
 
   return [
-    card("sales", "주간 / 월간 / 연간 매출", (row) => num(row.paid_amount)),
-    card("refund", "주간 / 월간 / 연간 환불 완료 금액", (row) =>
-      num(row.refunded_amount),
+    card("sales", "주간 / 월간 / 연간 매출", sales),
+    card("refund", "주간 / 월간 / 연간 환불 완료 금액", refunded),
+    card(
+      "net",
+      "주간 / 월간 / 연간 순매출",
+      (from) => sales(from) - refunded(from),
     ),
-    card("net", "주간 / 월간 / 연간 순매출", (row) => num(row.net_amount)),
   ];
 }
 
 /**
- * 항목별 집계 요약(REV-01#10). 총 매출, 감면 적용, 환불 처리는 매출 줄에서 센다.
+ * 항목별 집계 요약(REV-01#10). 총 매출, 감면 적용은 매출 줄에서, 환불 처리는 환불 처리 대장의 처리완료에서 센다(REV-01#6.8).
  * 매출조정과 매출취소는 그 기간의 조정 장부와 취소 명단(salesAdjust)이 있을 때만
  * 더한다(REV-05#6). 읽지 못했으면 두 줄을 빼고, 없는 숫자를 0으로 지어내지 않는다.
  * 매출조정 금액은 조정 후 실납부금액에서 조정 전을 뺀 차액의 합이고, 매출취소는
@@ -230,10 +253,11 @@ export function buildOverview(
  */
 export function buildSummaryRows(
   rows: RevenueRowLike[],
+  refunds: RevenueRefund[],
   salesAdjust?: RevenueSalesAdjustments,
 ): SummaryRow[] {
   const discounted = rows.filter((row) => num(row.discount_amount) > 0);
-  const refunded = rows.filter((row) => num(row.refunded_amount) > 0);
+  const refunded = completedRefunds(refunds);
 
   return [
     {
@@ -249,7 +273,7 @@ export function buildSummaryRows(
     {
       label: "환불 처리",
       count: countOrders(refunded),
-      amount: sum(refunded, (row) => num(row.refunded_amount)),
+      amount: totalRefundAmount(refunded),
     },
     ...(salesAdjust === undefined
       ? []

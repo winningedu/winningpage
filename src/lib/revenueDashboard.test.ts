@@ -31,9 +31,19 @@ const row = (over: Partial<RevenueRowLike> = {}): RevenueRowLike => ({
 });
 
 const SEOUL = "Asia/Seoul";
+const LOS_ANGELES = "America/Los_Angeles";
 
-// REV-01#4 전체 요약. 오늘은 2026-11-04(수)이고 주는 월요일 11-02 부터, 달은 11-01 부터, 해는 01-01 부터다.
-test("전체 요약은 매출, 환불 완료 금액, 순매출 카드 셋에 주간, 월간, 연간 금액을 함께 낸다", () => {
+const refund = (over: Partial<RevenueRefund> = {}): RevenueRefund => ({
+  order_id: "o-r",
+  service_key: "goal",
+  status: "completed",
+  refund_amount: 1000,
+  processed_at: "2026-08-20T05:00:00Z",
+  ...over,
+});
+
+// REV-01#4, REV-01#6.8 전체 요약. 환불은 환불 처리 대장의 처리완료이고 대장에 올라간 날로 센다. 오늘은 2026-11-04(수)이고 주는 월요일 11-02 부터, 달은 11-01 부터, 해는 01-01 부터다.
+test("REV-01#6.8: 전체 요약은 매출, 환불 완료 금액, 순매출 카드 셋에 주간, 월간, 연간 금액을 함께 낸다", () => {
   const rows = [
     // 서울 11-04 오전 1시, UTC 로는 11-03. 오늘에 든다.
     row({
@@ -71,7 +81,18 @@ test("전체 요약은 매출, 환불 완료 금액, 순매출 카드 셋에 주
     }),
   ];
 
-  expect(buildOverview(rows, "2026-11-04", SEOUL)).toEqual([
+  // 서울 11-04 오전 1시에 대장에 올라간 100원, 11-01(일) 23시 30분에 올라간 400원. 행의 refunded_amount 는 쓰지 않는다.
+  const refunds = [
+    refund({ refund_amount: 100, processed_at: "2026-11-03T16:00:00Z" }),
+    refund({ refund_amount: 400, processed_at: "2026-11-01T14:30:00Z" }),
+    refund({
+      refund_amount: 9000,
+      status: "cash_pending",
+      processed_at: "2026-11-03T16:00:00Z",
+    }),
+  ];
+
+  expect(buildOverview(rows, refunds, "2026-11-04", SEOUL)).toEqual([
     {
       key: "sales",
       label: "주간 / 월간 / 연간 매출",
@@ -102,8 +123,28 @@ test("전체 요약은 오늘 뒤의 결제와 올해 앞의 결제를 세지 �
     row({ paid_at: "2026-11-05T03:00:00Z", paid_amount: 2, net_amount: 2 }),
   ];
 
-  const [sales] = buildOverview(rows, "2026-11-04", SEOUL);
+  const [sales] = buildOverview(rows, [], "2026-11-04", SEOUL);
   expect(sales).toMatchObject({ week: 0, month: 0, year: 0 });
+});
+
+test("REV-01#6.8: 환불은 결제한 날이 아니라 대장에 올라간 날로 센다", () => {
+  // 10월 결제가 11-04 에 환불됐다. 환불은 11월 칸에 들고 순매출도 그 달에서 줄어든다.
+  const rows = [
+    row({ paid_at: "2026-10-05T03:00:00Z", paid_amount: 5000, net_amount: 0 }),
+  ];
+  const refunds = [
+    refund({ refund_amount: 5000, processed_at: "2026-11-04T03:00:00Z" }),
+  ];
+
+  const [sales, refundCard, net] = buildOverview(
+    rows,
+    refunds,
+    "2026-11-04",
+    SEOUL,
+  );
+  expect(sales).toMatchObject({ month: 0, year: 5000 });
+  expect(refundCard).toMatchObject({ week: 5000, month: 5000, year: 5000 });
+  expect(net).toMatchObject({ week: -5000, month: -5000, year: 0 });
 });
 
 test("오늘이 월요일이면 주간은 오늘 하루다", () => {
@@ -112,17 +153,8 @@ test("오늘이 월요일이면 주간은 오늘 하루다", () => {
     row({ paid_at: "2026-11-01T03:00:00Z", paid_amount: 7, net_amount: 7 }),
   ];
 
-  const [sales] = buildOverview(rows, "2026-11-02", SEOUL);
+  const [sales] = buildOverview(rows, [], "2026-11-02", SEOUL);
   expect(sales).toMatchObject({ week: 5, month: 12, year: 12 });
-});
-const LOS_ANGELES = "America/Los_Angeles";
-
-const refund = (over: Partial<RevenueRefund> = {}): RevenueRefund => ({
-  order_id: "o-r",
-  service_key: "goal",
-  status: "completed",
-  refund_amount: 1000,
-  ...over,
 });
 
 // REV-01#6.7 환불은 처리 대장의 처리완료 합이다. 현금처리중과 매출 내역의 환불액은 넣지 않는다.
@@ -214,15 +246,15 @@ test("분모가 0이면 비율은 0% — NaN·Infinity 가 새지 않는다", ()
   }
 });
 
-test("일별 추이는 넘겨받은 시간대로 자른다", () => {
+test("REV-01#6.8: 일별 추이는 넘겨받은 시간대로 자른다", () => {
   // 2026-08-20T15:30Z = 서울 08-21 00:30 = 로스앤젤레스 08-20 08:30.
   const rows = [row({ paid_at: "2026-08-20T15:30:00Z", paid_amount: 1000 })];
 
-  expect(buildDailyTrend(rows, SEOUL)[0]?.ymd).toBe("2026-08-21");
-  expect(buildDailyTrend(rows, LOS_ANGELES)[0]?.ymd).toBe("2026-08-20");
+  expect(buildDailyTrend(rows, [], SEOUL)[0]?.ymd).toBe("2026-08-21");
+  expect(buildDailyTrend(rows, [], LOS_ANGELES)[0]?.ymd).toBe("2026-08-20");
 });
 
-test("일별 추이는 날짜순이고 실납부·환불을 따로 쌓는다", () => {
+test("REV-01#6.8: 일별 추이는 날짜순이고 실납부와 환불을 따로 쌓는다", () => {
   const trend = buildDailyTrend(
     [
       row({ paid_at: "2026-08-22T05:00:00Z", paid_amount: 300 }),
@@ -230,7 +262,16 @@ test("일별 추이는 날짜순이고 실납부·환불을 따로 쌓는다", (
       row({
         paid_at: "2026-08-20T06:00:00Z",
         paid_amount: 200,
-        refunded_amount: 50,
+        refunded_amount: 999,
+      }),
+    ],
+    [
+      refund({ refund_amount: 50, processed_at: "2026-08-20T07:00:00Z" }),
+      // 현금처리중은 환불 막대에 넣지 않는다(카드의 환불과 같다).
+      refund({
+        refund_amount: 70,
+        status: "cash_pending",
+        processed_at: "2026-08-20T07:00:00Z",
       }),
     ],
     SEOUL,
@@ -240,8 +281,21 @@ test("일별 추이는 날짜순이고 실납부·환불을 따로 쌓는다", (
   expect(trend[0]).toMatchObject({ paid: 300, refund: 50 });
 });
 
-test("결제일시가 없는 행은 추이에서 제외한다", () => {
-  expect(buildDailyTrend([row({ paid_at: null })], SEOUL)).toEqual([]);
+test("REV-01#6.8: 환불 막대는 결제한 날이 아니라 대장에 올라간 날에 선다", () => {
+  const trend = buildDailyTrend(
+    [row({ paid_at: "2026-08-20T05:00:00Z", paid_amount: 300 })],
+    [refund({ refund_amount: 300, processed_at: "2026-08-25T05:00:00Z" })],
+    SEOUL,
+  );
+
+  expect(trend).toEqual([
+    { ymd: "2026-08-20", paid: 300, refund: 0 },
+    { ymd: "2026-08-25", paid: 0, refund: 300 },
+  ]);
+});
+
+test("REV-01#6.8: 결제일시가 없는 행은 추이에서 제외한다", () => {
+  expect(buildDailyTrend([row({ paid_at: null })], [], SEOUL)).toEqual([]);
 });
 
 test("프로그램별 비중은 금액 큰 순이고 합이 100%에 수렴한다", () => {
@@ -266,14 +320,17 @@ test("프로그램 이름이 비면 '(이름 없음)'으로 묶는다", () => {
   expect(share[0]?.amount).toBe(200);
 });
 
-test("집계 요약은 원장이 있는 3행만 낸다", () => {
+test("REV-01#6.8: 집계 요약은 원장이 있는 3행만 내고 환불 처리는 환불 처리 대장의 처리완료다", () => {
   const rows = [
     row({ discount_amount: 5000 }),
-    row({ refunded_amount: 1000 }),
+    row({ refunded_amount: 7777 }),
     row(),
   ];
 
-  const summary = buildSummaryRows(rows);
+  const summary = buildSummaryRows(rows, [
+    refund({ order_id: "a", refund_amount: 1000 }),
+    refund({ order_id: "b", refund_amount: 9000, status: "cash_pending" }),
+  ]);
 
   // 파일18 은 5행이지만 매출조정·매출취소는 원장 자체가 없다(수기 조정 화면은
   // 2026-08-23 삭제). 없는 숫자를 0으로 지어내지 않는다.
@@ -289,16 +346,19 @@ test("집계 요약은 원장이 있는 3행만 낸다", () => {
 // REV-01#13.7 "건수와 결제 금액은 주문마다 한 번만 센다". 한 주문의 상품 줄 둘은 한 건이다.
 test("건수는 상품 줄이 아니라 주문마다 한 번만 센다", () => {
   const rows = [
-    row({ order_id: "a", discount_amount: 1000, refunded_amount: 100 }),
-    row({ order_id: "a", discount_amount: 2000, refunded_amount: 200 }),
+    row({ order_id: "a", discount_amount: 1000 }),
+    row({ order_id: "a", discount_amount: 2000 }),
     row({ order_id: "b" }),
   ];
-
-  expect(buildSummaryRows(rows).map((entry) => entry.count)).toEqual([2, 1, 1]);
-  const kpis = buildRevenueKpis(rows, [
+  const refunds = [
     refund({ order_id: "a", refund_amount: 100 }),
     refund({ order_id: "a", refund_amount: 200 }),
+  ];
+
+  expect(buildSummaryRows(rows, refunds).map((entry) => entry.count)).toEqual([
+    2, 1, 1,
   ]);
+  const kpis = buildRevenueKpis(rows, refunds);
   expect(kpis.find((kpi) => kpi.key === "sales")?.sub).toBe("2건 결제");
   expect(kpis.find((kpi) => kpi.key === "refund")?.sub).toBe("1건 환불 처리");
 });
@@ -326,7 +386,7 @@ test("매출취소한 결제도 카드 매출에 남는다", () => {
 
 // REV-01#10.2 줄은 총 매출, 감면 적용, 환불 처리, 매출조정, 매출취소다(REV-05#6).
 test("명단 집계를 주면 매출조정과 매출취소 줄을 더한다", () => {
-  const summary = buildSummaryRows([row()], {
+  const summary = buildSummaryRows([row()], [], {
     adjustments: [
       { before_paid: 10000, after_paid: 8000 },
       { before_paid: 5000, after_paid: 5500 },
@@ -349,7 +409,10 @@ test("명단 집계를 주면 매출조정과 매출취소 줄을 더한다", ()
 });
 
 test("명단이 비어도 두 줄은 0건 0원으로 그린다", () => {
-  const summary = buildSummaryRows([], { adjustments: [], cancellations: [] });
+  const summary = buildSummaryRows([], [], {
+    adjustments: [],
+    cancellations: [],
+  });
 
   expect(summary.slice(3)).toEqual([
     { label: "매출조정", count: 0, amount: 0 },

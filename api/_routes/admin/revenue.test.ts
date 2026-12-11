@@ -46,6 +46,7 @@ const LEDGER_ROW = {
   service_key: "goal",
   status: "cash_pending",
   refund_amount: 5000,
+  processed_at: "2026-11-02T03:00:00Z",
 };
 
 function setup(level: string | null = "view") {

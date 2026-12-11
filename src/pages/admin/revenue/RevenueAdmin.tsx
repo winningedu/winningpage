@@ -144,6 +144,10 @@ export default function RevenueAdmin() {
   const yearQuery = useQuery(
     revenueRowsQuery(yearRange.from, yearRange.toExclusive),
   );
+  // 전체 요약의 환불은 매출과 같은 올해 범위에서 환불 처리 대장에 올라간 날로 센다(REV-01#6.8).
+  const yearRefundsQuery = useQuery(
+    revenueRefundsQuery(yearRange.from, yearRange.toExclusive),
+  );
   // 달력으로 고른 기간. 대시보드와 표가 같이 쓴다.
   const periodRange = dayRangeUtc(periodFrom, periodTo, timeZone);
   const periodQuery = useQuery(
@@ -166,9 +170,16 @@ export default function RevenueAdmin() {
 
   // 처음 받을 때와 기간 키가 바뀔 때만 스켈레톤이다. 배경 재조회는 행을 그대로 둔다.
   const loading =
-    yearQuery.isPending || periodQuery.isPending || refundsQuery.isPending;
+    yearQuery.isPending ||
+    yearRefundsQuery.isPending ||
+    periodQuery.isPending ||
+    refundsQuery.isPending;
   const queryClient = useQueryClient();
-  const loadError = yearQuery.error ?? periodQuery.error ?? refundsQuery.error;
+  const loadError =
+    yearQuery.error ??
+    yearRefundsQuery.error ??
+    periodQuery.error ??
+    refundsQuery.error;
   const error = loadError
     ? loadError instanceof ApiError
       ? loadError.detail
@@ -298,9 +309,13 @@ export default function RevenueAdmin() {
     [refundsQuery.data, refundsQuery.error],
   );
 
+  const yearRefunds = useMemo(
+    () => (yearRefundsQuery.error ? [] : (yearRefundsQuery.data ?? [])),
+    [yearRefundsQuery.data, yearRefundsQuery.error],
+  );
   const overview = useMemo(
-    () => buildOverview(yearRows, todayYmd, timeZone),
-    [yearRows, todayYmd, timeZone],
+    () => buildOverview(yearRows, yearRefunds, todayYmd, timeZone),
+    [yearRows, yearRefunds, todayYmd, timeZone],
   );
 
   // QA 271, 매출, 결제 다운로드. 결제자 이름, 이메일, 가린 연락처가 함께 나가므로 게이트를 탄다.
