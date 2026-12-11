@@ -20,10 +20,7 @@ import {
   useProducts,
 } from "@/lib/products";
 import AddonSection from "@/pages/checkout/AddonSection";
-import {
-  selfPurchaseQuery,
-  useRequestEnrollment,
-} from "@/pages/checkout/api";
+import { selfPurchaseQuery, useRequestEnrollment } from "@/pages/checkout/api";
 import { TIME_ZONE_REQUIRED_TEXT } from "@/pages/checkout/CheckoutShared";
 
 // 만 14세 이상 학생(decisions parent-student-payment (2)-1)에게는 같은 화면이 본인 결제 화면이다. 주문을 만들고 /checkout?order=<id> 에서
