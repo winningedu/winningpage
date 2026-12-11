@@ -31,7 +31,18 @@ export default function CodeShapeSection({
               name={name}
               className="accent-primary"
               checked={form.code_shape === option.value}
-              onChange={() => patch({ code_shape: option.value })}
+              onChange={() =>
+                patch({
+                  code_shape: option.value,
+                  // 기관 공용 코드는 처음부터 빈 줄 하나로 연다.
+                  ...(option.value === "org" &&
+                    form.org_codes.length === 0 && {
+                      org_codes: [
+                        { tenant_id: "", code: "", max_redemptions: "" },
+                      ],
+                    }),
+                })
+              }
             />
             {option.label}
           </label>

@@ -14,6 +14,8 @@ import {
   DISCOUNT_TYPES,
   FIELD_LABEL,
   GRANT_TYPES,
+  ORG_CODES_EMPTY_TEXT,
+  ORG_CODES_INVALID_TEXT,
   QUANTITY_ERROR_TEXT,
   UNSUPPORTED_TEXT,
 } from "@/pages/admin/coupons/copy";
@@ -22,6 +24,13 @@ import type {
   CouponForm,
   CouponFormErrors,
 } from "@/pages/admin/coupons/types.js";
+
+// 기관 공용 코드 한 줄 아래에 알릴 글.
+interface OrgRowErrors {
+  tenant_id?: string;
+  code?: string;
+  max_redemptions?: string;
+}
 
 // 신규 등록/수정 폼 로컬 상태, NULLABLE_KEYS 3필드는 `${key}_mode` 3상태 컨트롤과
 // 짝을 이룬다(NullableField 참고). discount_amount 등 숫자 필드는 입력 중 빈 문자열도
@@ -77,6 +86,7 @@ export function emptyForm(): CouponForm {
     slug: "",
     code: "",
     code_shape: "",
+    org_codes: [],
     tenant_id: "",
     title: "",
     // 지금까지 쿠폰은 모두 금액 할인이라 금액 할인으로 연다.
@@ -253,8 +263,14 @@ export function codeErrors(
 
   if (form.code_shape === "")
     errors.code_shape = "코드 모양 항목을 입력해주세요.";
-  // 기관 공용 코드(CPN-05#5)는 아직 저장하지 못한다.
-  else if (form.code_shape === "shared") errors.code_shape = UNSUPPORTED_TEXT;
+  // 기관 공용 코드(CPN-05#5)는 기관별 줄을 검사한다. 임시저장은 비워도 된다.
+  else if (form.code_shape === "org") {
+    if (!isDraft) {
+      if (form.org_codes.length === 0) errors.org_codes = ORG_CODES_EMPTY_TEXT;
+      else if (orgRowErrors(form).some((row) => Object.keys(row).length > 0))
+        errors.org_codes = ORG_CODES_INVALID_TEXT;
+    }
+  }
   // 등록하면 총 발행 수량만큼 코드를 만들어 수량이 있어야 한다. 임시저장은 비워도 된다.
   else if (!isDraft && !errors.max_redemptions) {
     const count = Number(form.max_redemptions);
@@ -263,6 +279,35 @@ export function codeErrors(
   }
 
   return errors;
+}
+
+// 기관 공용 코드 줄마다 그 줄 아래에 알릴 글(CPN-05#5.6). 줄 순서와 같다.
+export function orgRowErrors(form: CouponForm): OrgRowErrors[] {
+  const total =
+    form.max_redemptions === "" ? null : Number(form.max_redemptions);
+  const seenTenants = new Set<string>();
+  const seenCodes = new Set<string>();
+  return form.org_codes.map((row) => {
+    const errors: OrgRowErrors = {};
+    const code = row.code.trim().toUpperCase();
+    const limit = row.max_redemptions.trim();
+    if (row.tenant_id === "") errors.tenant_id = "기관을 골라 주세요.";
+    else if (seenTenants.has(row.tenant_id))
+      errors.tenant_id = "같은 기관을 두 번 넣을 수 없어요.";
+    if (code === "") errors.code = "코드를 넣어 주세요.";
+    else if (seenCodes.has(code))
+      errors.code = "같은 코드를 두 번 넣을 수 없어요.";
+    if (limit !== "") {
+      const count = Number(limit);
+      if (!Number.isInteger(count) || count < 1)
+        errors.max_redemptions = "기관별 한도는 1 이상의 정수로 넣어 주세요.";
+      else if (total !== null && count > total)
+        errors.max_redemptions = `기관별 한도는 총 발행 수량(${total})보다 클 수 없어요.`;
+    }
+    seenTenants.add(row.tenant_id);
+    seenCodes.add(code);
+    return errors;
+  });
 }
 
 // 지정 발행과 자동발급이 함께 쓰는 칸의 검사.
@@ -343,7 +388,15 @@ export function rowToForm(row: CouponDetail): CouponForm {
   form.is_active = row.is_active !== false;
   form.slug = row.slug ?? "";
   form.code = row.code ?? "";
-  form.code_shape = row.code_shape === "random" ? "random" : "";
+  form.code_shape =
+    row.code_shape === "random" || row.code_shape === "org"
+      ? row.code_shape
+      : "";
+  form.org_codes = (row.org_codes ?? []).map((entry) => ({
+    tenant_id: entry.tenant_id,
+    code: entry.code,
+    max_redemptions: entry.max_redemptions?.toString() ?? "",
+  }));
   form.tenant_id = row.tenant_id ?? "";
   form.title = row.title ?? "";
   form.discount_type = row.discount_type;
@@ -402,6 +455,17 @@ export function formToPayload(form: CouponForm): CouponSaveInput {
     code: String(form.code ?? "").trim() || null,
     // 무작위 코드 모양만 보낸다. 없으면 서버가 저장된 값을 그대로 둔다. 복제와 지금의 수정 폼도 모양을 잃지 않는다.
     ...(form.code_shape === "random" && { code_shape: form.code_shape }),
+    ...(form.code_shape === "org" && {
+      code_shape: form.code_shape,
+      org_codes: form.org_codes.map((entry) => ({
+        tenant_id: entry.tenant_id,
+        code: entry.code.trim(),
+        max_redemptions:
+          entry.max_redemptions.trim() === ""
+            ? null
+            : Number(entry.max_redemptions),
+      })),
+    }),
     // 드롭다운이 tenants.id(uuid) 를 직접 담으므로 정규화가 필요 없다 ,
     // org_code 시절의 upper(trim()) 대칭 처리(coupons_org_code_normalized_check)는
     // tenant_id 전환과 함께 사라진다.
