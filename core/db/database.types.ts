@@ -6880,55 +6880,6 @@ export type Database = {
           },
         ];
       };
-      refunds: {
-        Row: {
-          class_name: string | null;
-          created_at: string | null;
-          id: string;
-          memo: string | null;
-          paid_amount: number | null;
-          payer_name: string | null;
-          payment_id: string | null;
-          program_name: string | null;
-          reason: string | null;
-          refund_amount: number | null;
-          requested_at: string | null;
-          status: string | null;
-          updated_at: string | null;
-        };
-        ComputedFields: never;
-        Insert: {
-          class_name?: string | null;
-          created_at?: string | null;
-          id?: string;
-          memo?: string | null;
-          paid_amount?: number | null;
-          payer_name?: string | null;
-          payment_id?: string | null;
-          program_name?: string | null;
-          reason?: string | null;
-          refund_amount?: number | null;
-          requested_at?: string | null;
-          status?: string | null;
-          updated_at?: string | null;
-        };
-        Update: {
-          class_name?: string | null;
-          created_at?: string | null;
-          id?: string;
-          memo?: string | null;
-          paid_amount?: number | null;
-          payer_name?: string | null;
-          payment_id?: string | null;
-          program_name?: string | null;
-          reason?: string | null;
-          refund_amount?: number | null;
-          requested_at?: string | null;
-          status?: string | null;
-          updated_at?: string | null;
-        };
-        Relationships: [];
-      };
       reviews: {
         Row: {
           content: string;
@@ -8788,32 +8739,6 @@ export type Database = {
           row_count: number | null;
           target_id: string | null;
           tenant_code: string | null;
-        };
-        ComputedFields: never;
-        Relationships: [];
-      };
-      admin_enrollment_entries: {
-        Row: {
-          approval_no: string | null;
-          category_name: string | null;
-          class_name: string | null;
-          created_at: string | null;
-          discount_amount: number | null;
-          grade: string | null;
-          guardian_name: string | null;
-          id: string | null;
-          memo: string | null;
-          order_id: string | null;
-          paid_amount: number | null;
-          payment_method: string | null;
-          payment_status: string | null;
-          phone: string | null;
-          price: number | null;
-          program_name: string | null;
-          school_name: string | null;
-          source: string | null;
-          student_name: string | null;
-          term_name: string | null;
         };
         ComputedFields: never;
         Relationships: [];
