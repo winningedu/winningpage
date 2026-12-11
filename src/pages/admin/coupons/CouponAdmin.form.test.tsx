@@ -473,6 +473,30 @@ test("쿠폰 등록은 펼침 표시가 있고 누르면 세 종류를 순서대
   ).toEqual(["지정 발행 쿠폰", "자동발급 쿠폰", "코드 발행 쿠폰"]);
 });
 
+test("지정 발행 쿠폰을 고르면 등록 화면이 새 창으로 열리고 목록은 남는다", async () => {
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  const { router } = renderCoupons("/admin/coupons");
+  const list = await openTypeList();
+
+  fireEvent.click(within(list).getByRole("button", { name: "지정 발행 쿠폰" }));
+  expect(open).toHaveBeenCalledWith(
+    "/admin/coupons/new/designated",
+    "_blank",
+    "noopener,noreferrer",
+  );
+  expect(router.state.location.pathname).toBe("/admin/coupons");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+test("코드 발행 쿠폰을 고르면 지금의 등록 폼이 열린다", async () => {
+  const { router } = renderCoupons("/admin/coupons");
+  const list = await openTypeList();
+
+  fireEvent.click(within(list).getByRole("button", { name: "코드 발행 쿠폰" }));
+  expect(await screen.findByText("고객 입력 코드")).toBeVisible();
+  expect(router.state.location.pathname).toBe("/admin/coupons/new");
+});
+
 test("목록에서 등록으로 들어간 뒤 뒤로가기는 목록으로 돌아온다", async () => {
   const { router } = renderCoupons("/admin/coupons");
   const list = await openTypeList();
