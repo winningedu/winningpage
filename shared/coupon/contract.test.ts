@@ -131,6 +131,13 @@ describe("couponSaveBody", () => {
     ).toBe(false);
   });
 
+  // 모든 쿠폰은 단독으로만 사용한다(CPN-02#6).
+  test("다른 쿠폰과 함께 쓰는 값(stackable true)은 stackable 경로로 거부한다", () => {
+    const result = couponSaveBody.safeParse({ ...PAYLOAD, stackable: true });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.path).toEqual(["stackable"]);
+  });
+
   test("grant_type 은 계약의 두 값만 받는다", () => {
     expect(COUPON_GRANT_TYPES).toEqual(["auto", "granted"]);
     expect(
@@ -176,6 +183,8 @@ describe("응답 스키마", () => {
       stackable: false,
       grant_type: "auto",
       grant_on_signup: false,
+      target_type: null,
+      target_tenant_ids: null,
       is_active: true,
       is_draft: false,
       ended_at: null,
@@ -217,6 +226,8 @@ describe("응답 스키마", () => {
       stackable: false,
       grant_type: "auto",
       grant_on_signup: false,
+      target_type: null,
+      target_tenant_ids: null,
       is_active: true,
       is_draft: false,
       ended_at: null,

@@ -27,6 +27,7 @@ import {
   ALREADY_GRANTED_TEXT,
   BACK_ACTION_LABEL,
   boolText,
+  customerLine,
   dateTimeText,
   discountSizeText,
   FIELD_LABEL,
@@ -175,7 +176,8 @@ export default function CouponGrants() {
         )}
       </div>
 
-      {canEdit && (
+      {/* 발행 대상을 고른 쿠폰은 손으로 발급하지 않는다(DB 도 WC004 로 막는다). */}
+      {canEdit && coupon?.target_type === null && (
         <>
           {/* 개별 발급, 사용자를 찾아서 준다. 이메일,이름 검색은 profiles 를
             직접 조회한다(profiles_admin_select_all 정책). 발급 자체는 RPC 다. */}
@@ -234,13 +236,8 @@ export default function CouponGrants() {
                         key={profile.id}
                         className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 py-3"
                       >
-                        <div className="min-w-0">
-                          <div className="text-sm font-bold">
-                            {profile.name || "-"}
-                          </div>
-                          <div className="font-mono text-xs text-gray-500">
-                            {profile.email}
-                          </div>
+                        <div className="min-w-0 text-sm font-bold">
+                          {customerLine(profile)}
                         </div>
 
                         {already ? (

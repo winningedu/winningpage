@@ -30,5 +30,13 @@ export function throwCouponSaveError(error: {
         : COUPON_ERROR.COUPON_CHECK_FAILED,
     );
   }
+  // 고른 소속이나 고객이 저장 직전에 없어진 경우다.
+  if (error.code === "23503") {
+    throw new ProblemError(
+      422,
+      "발행 대상을 찾을 수 없어요.",
+      COUPON_ERROR.COUPON_TARGET_NOT_FOUND,
+    );
+  }
   throw new Error("coupon save failed");
 }

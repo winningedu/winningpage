@@ -177,7 +177,7 @@ function serve({
       };
     }
     if (path === "checkout/usable-coupons") {
-      return { items: coupons, stackable: { c1: false } };
+      return { items: coupons };
     }
     if (path === "checkout/payment-agreement") return { agreed };
     if (path === "checkout/entitlement-preview") {
@@ -428,6 +428,25 @@ describe("ParentCheckout 서버 호출", () => {
     ).toBeVisible();
     expect(mocks.post).not.toHaveBeenCalled();
     expect(mocks.requestPayment).not.toHaveBeenCalled();
+  });
+
+  it("쿠폰은 한 장만 골라지고 수락에는 마지막에 고른 쿠폰만 보낸다", async () => {
+    serve({
+      coupons: [COUPON, { ...COUPON, id: "c2", title: "두 번째 쿠폰" }],
+    });
+    mocks.post.mockResolvedValue(RESPONDED);
+    renderCheckout();
+    fireEvent.click(await screen.findByText("신규 쿠폰"));
+    fireEvent.click(screen.getByText("두 번째 쿠폰"));
+
+    fireEvent.click(await payButton());
+
+    await waitFor(() => expect(mocks.requestPayment).toHaveBeenCalled());
+    expect(mocks.post.mock.calls[0]?.[1]).toEqual(
+      expect.objectContaining({
+        json: { orderId: "o1", approve: true, couponIds: ["c2"] },
+      }),
+    );
   });
 
   it("서버가 쿠폰 일부를 뺐으면 금액 변경 안내를 보인다", async () => {
