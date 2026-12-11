@@ -116,4 +116,60 @@ select pg_temp.expect_text('PRD-04#6.3 학부모는 본인 소속으로 본다',
 select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
 select pg_temp.expect_text('PRD-04#6.3 로그인하지 않으면 보이지 않는다', pg_temp.visible('vis-kid-a'), 'none');
 
+-- ---------------------------------------------------------------------
+-- PRD-04#7.2 마감 일자가 지나면 새 신청을 받지 않는다. 날짜는 신청하는 사람의 시간대 기준 오늘과 비교한다
+-- 마감 일자 당일은 정본이 아직 정하지 않아(PRD-Q86) 단언하지 않는다.
+-- ---------------------------------------------------------------------
+insert into public.programs (program_key, name) values ('pa-a', 'pa-a'), ('pa-b', 'pa-b')
+on conflict (program_key) do nothing;
+insert into public.products
+  (service_key, service_name, name, slug, program_key, list_price, price, duration_months)
+values ('zp', 'spec', 'pa period', 'pa-period', 'pa-a', 10000, 10000, 1);
+
+-- 마감 일자를 p_zone 의 오늘에서 p_days 만큼 옮긴 날로 둔다.
+create function pg_temp.end_on(p_zone text, p_days int) returns void
+language sql as $$
+  update public.products
+     set display_starts_on = public.fn_local_date(now(), p_zone) - 30,
+         display_ends_on = public.fn_local_date(now(), p_zone) + p_days
+   where slug = 'pa-period'
+$$;
+
+create function pg_temp.items(p_slug text) returns jsonb
+language sql as $$
+  select jsonb_build_array(jsonb_build_object(
+    'product_id', p.id, 'product_slug', p.slug, 'service_key', p.service_key,
+    'name', p.name, 'list_price', p.list_price, 'price', p.price, 'quantity', 1))
+    from public.products p where p.slug = p_slug
+$$;
+
+create function pg_temp.request_sql(p_order text, p_student text, p_parent text) returns text
+language sql as $$
+  select format($q$select * from public.fn_request_enrollment(%L, %L, %L, 'a@b.c', 'n', pg_temp.items('pa-period'), 10000, 10000)$q$,
+                p_order, pg_temp.id(p_student), pg_temp.id(p_parent))
+$$;
+
+-- 두 시간대는 늘 하루 이상 날짜가 다르다. 학생은 앞선 쪽(Kiritimati)에 있다.
+select pg_temp.mk_user('end-parent', 'parent');
+select pg_temp.mk_user('end-kid', 'student');
+select pg_temp.link('end-parent', 'end-kid');
+update public.profiles set time_zone = 'Pacific/Kiritimati' where id = pg_temp.id('end-kid');
+select pg_temp.end_on('Pacific/Pago_Pago', 0);
+select pg_temp.expect_error('PRD-04#7.2 신청하는 사람의 오늘이 마감 일자를 지났으면 거절',
+  pg_temp.request_sql('pa-late', 'end-kid', 'end-parent'), 'WC065');
+update public.profiles set time_zone = 'Pacific/Pago_Pago' where id = pg_temp.id('end-kid');
+select pg_temp.end_on('Pacific/Pago_Pago', 1);
+do $$ begin execute pg_temp.request_sql('pa-open', 'end-kid', 'end-parent'); end $$;
+select pg_temp.expect_text('PRD-04#7.2 마감 일자 전이면 받는다',
+  (select approval_status from public.orders where id = 'pa-open'), 'requested');
+
+-- 학부모가 만드는 새 결제 요청도 같다. 학부모의 시간대로 오늘을 센다.
+select pg_temp.end_on('Pacific/Pago_Pago', 0);
+update public.profiles set time_zone = 'Pacific/Kiritimati' where id = pg_temp.id('end-parent');
+select pg_temp.as_user(pg_temp.id('end-parent'));
+select pg_temp.expect_error('PRD-04#7.2 학부모의 새 결제 요청도 마감 뒤에는 거절',
+  format($q$select * from public.fn_parent_create_enrollment('pa-open', %L::jsonb)$q$,
+    (select jsonb_build_array(jsonb_build_object('product_id', id)) from public.products where slug = 'pa-period')),
+  'WC065');
+
 rollback;
