@@ -190,4 +190,27 @@ select pg_temp.expect_text(
   '1'
 );
 
+-- 7) 상품 검증은 학생 결제 요청과 같다: 빈 목록(WC054), 판매하지 않거나 중복이거나 없는 상품(WC056), 수량(WC068), 금액(WC001).
+insert into public.products
+  (service_key, service_name, name, slug, program_key, list_price, price, duration_months, is_active, is_orderable)
+values
+  ('growth', 'spec', 'pp-inactive', 'pp-inactive', 'pp-growth', 30000, 30000, 1, false, true),
+  ('growth', 'spec', 'pp-hidden', 'pp-hidden', 'pp-growth', 30000, 30000, 1, true, false),
+  ('growth', 'spec', 'pp-free', 'pp-free', 'pp-growth', 0, 0, 1, true, true);
+
+select pg_temp.expect_text('빈 상품 목록', pg_temp.buy('parent', 'parent', array[]::text[]), 'WC054');
+select pg_temp.expect_text('판매 중이 아닌 상품', pg_temp.buy('parent', 'parent', array['pp-inactive']), 'WC056');
+select pg_temp.expect_text('주문 불가 상품', pg_temp.buy('parent', 'child', array['pp-hidden']), 'WC056');
+select pg_temp.expect_text(
+  '같은 상품 두 번',
+  (select pg_temp.state_of(format($f$select public.fn_parent_create_purchase(%L, %L::jsonb, null)$f$, (select v from fx where k = 'parent'),
+     (select jsonb_build_array(jsonb_build_object('product_id', id), jsonb_build_object('product_id', id))::text from public.products where slug = 'pp-diagnose-1m')))
+   from (select pg_temp.as_user((select v from fx where k = 'parent'))) a),
+  'WC056'
+);
+select pg_temp.expect_text('없는 상품', (select pg_temp.state_of(format($f$select public.fn_parent_create_purchase(%L, '[{"product_id":"%s"}]'::jsonb, null)$f$, (select v from fx where k = 'parent'), gen_random_uuid())) from (select pg_temp.as_user((select v from fx where k = 'parent'))) a), 'WC056');
+select pg_temp.expect_text('일반 상품 수량 2', pg_temp.buy('parent', 'parent', array['pp-diagnose-1m'], null, 2), 'WC068');
+select pg_temp.expect_text('수량 0', pg_temp.buy('parent', 'parent', array['pp-diagnose-1m'], null, 0), 'WC068');
+select pg_temp.expect_text('0원 주문', pg_temp.buy('parent', 'parent', array['pp-free']), 'WC001');
+
 rollback;
