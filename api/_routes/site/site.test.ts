@@ -267,3 +267,12 @@ describe("matched-tenant-ids", () => {
     expect(kit.calls).toEqual([]);
   });
 });
+
+describe("상품 목록의 노출 마감 일자", () => {
+  // PRD-04#7.4: 브라우저가 마감된 소속 상품을 내리려면 마감 일자를 받아야 한다.
+  test("상품 행에 노출 마감 일자를 함께 읽는다", async () => {
+    await get("/products");
+    const select = chainOf("products").find(([method]) => method === "select");
+    expect(String(select?.[1][0]).split(", ")).toContain("display_ends_on");
+  });
+});
