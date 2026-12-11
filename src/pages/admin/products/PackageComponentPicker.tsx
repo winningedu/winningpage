@@ -1,9 +1,14 @@
 import { useState } from "react";
+import type { AdminProduct } from "@/pages/admin/products/api";
 
 const PLACEHOLDER = "패키지에 추가할 상품을 추가해주세요.";
 
 // 상품구성 선택(PRD-04-1). 칸을 누르면 칸 아래에 펼쳐진다.
-export default function PackageComponentPicker() {
+export default function PackageComponentPicker({
+  products,
+}: {
+  products: AdminProduct[];
+}) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -30,6 +35,12 @@ export default function PackageComponentPicker() {
           className="rounded-lg border border-input p-2.5"
         >
           <legend className="sr-only">상품구성 선택</legend>
+          {products.map((product) => (
+            <label key={product.id} className="flex items-center gap-2 py-1">
+              <input type="checkbox" />
+              {product.name}
+            </label>
+          ))}
         </fieldset>
       )}
     </div>

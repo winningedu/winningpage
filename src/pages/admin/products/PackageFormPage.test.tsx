@@ -24,6 +24,7 @@ async function openForm() {
 }
 
 const input = (label: string) => screen.getByLabelText(label);
+const picker = () => screen.getByRole("group", { name: "상품구성 선택" });
 const components = () =>
   screen.getByRole("button", { name: /상품구성\(필수\)/ });
 
@@ -124,6 +125,16 @@ describe("패키지 상품 등록 화면", () => {
     expect(
       screen.getByRole("group", { name: "상품구성 선택" }),
     ).toBeInTheDocument();
+  });
+
+  test("선택에는 숨김까지 등록된 단일 상품이 모두 체크박스 줄로 보이고 패키지는 없다", async () => {
+    await openForm();
+    fireEvent.click(components());
+    expect(
+      within(picker())
+        .getAllByRole("checkbox")
+        .map((box) => box.closest("label")?.textContent),
+    ).toEqual(["성장설계 1개월", "성장설계 3개월", "심화탐구 단품"]);
   });
 
   test("view 권한이면 입력이 잠기고 등록 버튼이 없다", async () => {

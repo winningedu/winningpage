@@ -8,6 +8,7 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import {
+  type AdminProduct,
   type ProductCategory,
   useProductList,
 } from "@/pages/admin/products/api";
@@ -35,10 +36,21 @@ export default function PackageFormPage() {
       </p>
     );
   }
-  return <PackageForm categories={query.data.categories} />;
+  return (
+    <PackageForm
+      categories={query.data.categories}
+      singles={query.data.items.filter((item) => !item.is_bundle)}
+    />
+  );
 }
 
-function PackageForm({ categories }: { categories: ProductCategory[] }) {
+function PackageForm({
+  categories,
+  singles,
+}: {
+  categories: ProductCategory[];
+  singles: AdminProduct[];
+}) {
   const navigate = useNavigate();
   const canEdit = useCanEditSection();
   const [categoryKey, setCategoryKey] = useState("");
@@ -94,7 +106,7 @@ function PackageForm({ categories }: { categories: ProductCategory[] }) {
             onChange={(event) => setSummary(event.target.value)}
           />
         </div>
-        <PackageComponentPicker />
+        <PackageComponentPicker products={singles} />
         <DisplayPeriodFields
           startsOn={startsOn}
           endsOn={endsOn}
