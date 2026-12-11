@@ -65,6 +65,8 @@ describe("PRICE_LABELS", () => {
       productDiscount: "장기이용 할인",
       coupon: "쿠폰 할인",
       total: "총 결제 금액",
+      bundleDiscount: "묶음할인",
+      packageDiscount: "패키지 할인",
     });
   });
 });

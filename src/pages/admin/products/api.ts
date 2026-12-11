@@ -7,20 +7,28 @@ import {
   adminProductSchema,
   type categoryCreateBody,
   type categoryUpdateBody,
+  type packageCreateBody,
+  type packageUpdateBody,
   productCategorySchema,
   type productCreateBody,
   productListSchema,
   type productUpdateBody,
+  tenantOptionListSchema,
 } from "#shared/products/contract.js";
 import { api } from "@/lib/http/client";
 import { toastError } from "@/pages/admin/shared/adminToast";
 
 export type AdminProduct = z.output<typeof adminProductSchema>;
+export type TenantOption = z.output<
+  typeof tenantOptionListSchema
+>["items"][number];
 export type ProductCategory = z.output<typeof productCategorySchema>;
 type CategoryCreateInput = z.input<typeof categoryCreateBody>;
 type CategoryUpdateInput = z.input<typeof categoryUpdateBody>;
 type ProductUpdateInput = z.input<typeof productUpdateBody>;
 type ProductCreateInput = z.input<typeof productCreateBody>;
+type PackageCreateInput = z.input<typeof packageCreateBody>;
+type PackageUpdateInput = z.input<typeof packageUpdateBody>;
 
 const productKeys = {
   all: ["admin", "products"] as const,
@@ -32,6 +40,17 @@ export function useProductList() {
     queryKey: productKeys.list(),
     queryFn: ({ signal }) =>
       api.get("admin/products", { signal }).json(productListSchema),
+  });
+}
+
+/** 노출 범위에서 고르는 소속 목록. 읽기만 한다. */
+export function useTenantOptions() {
+  return useQuery({
+    queryKey: [...productKeys.all, "tenants"] as const,
+    queryFn: ({ signal }) =>
+      api
+        .get("admin/products/tenants", { signal })
+        .json(tenantOptionListSchema),
   });
 }
 
@@ -69,6 +88,34 @@ export function useCreateProduct() {
   return useMutation({
     mutationFn: (payload: ProductCreateInput) =>
       api.post("admin/products", { json: payload }).json(adminProductSchema),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: productKeys.list() }),
+  });
+}
+
+/** 패키지 상품 등록. 본문의 id 가 같으면 서버가 상품을 하나만 만든다. */
+export function useCreatePackage() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: PackageCreateInput) =>
+      api
+        .post("admin/products/packages", { json: payload })
+        .json(adminProductSchema),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: productKeys.list() }),
+  });
+}
+
+/** 패키지 상품 수정. 카테고리는 바꾸지 않는다. */
+export function useUpdatePackage(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: PackageUpdateInput) =>
+      api
+        .patch(`admin/products/packages/${encodeURIComponent(id)}`, {
+          json: payload,
+        })
+        .json(adminProductSchema),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: productKeys.list() }),
   });

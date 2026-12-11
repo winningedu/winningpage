@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 interface PriceSummaryProps {
   listTotal: number;
   productDiscount: number;
+  /** productDiscount 가운데 패키지 상품의 몫 */
+  packageDiscount?: number;
   couponDiscount?: number;
   /** 화면이 정한 최종 값(서버 값이 있으면 그 값) */
   total: number;
@@ -15,12 +17,18 @@ interface PriceSummaryProps {
 export default function PriceSummary({
   listTotal,
   productDiscount,
+  packageDiscount = 0,
   couponDiscount = 0,
   total,
   className,
 }: PriceSummaryProps) {
+  const fromPackage = Math.min(packageDiscount, productDiscount);
   const discounts = [
-    { label: PRICE_LABELS.productDiscount, amount: productDiscount },
+    { label: PRICE_LABELS.packageDiscount, amount: fromPackage },
+    {
+      label: PRICE_LABELS.productDiscount,
+      amount: productDiscount - fromPackage,
+    },
     { label: PRICE_LABELS.coupon, amount: couponDiscount },
   ].filter((row) => row.amount > 0);
 

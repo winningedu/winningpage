@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from "react-router";
+import PackageFormPage from "@/pages/admin/products/PackageFormPage";
 import ProductCreatePage from "@/pages/admin/products/ProductCreatePage";
 import ProductEditPage from "@/pages/admin/products/ProductEditPage";
 import ProductList from "@/pages/admin/products/ProductList";
@@ -11,6 +12,7 @@ export default function ProductAdmin() {
     <Routes>
       <Route index element={<ProductList />} />
       <Route path="new" element={<ProductCreatePage />} />
+      <Route path="new-package" element={<PackageFormPage />} />
       <Route path=":id/edit" element={<ProductEditPage />} />
       <Route path="*" element={<Navigate to={PRODUCTS_PATH} replace />} />
     </Routes>

@@ -164,9 +164,11 @@ function serve({
   order = ORDER,
   item = ITEM,
   couponDiscountAmount = 0,
+  bundle = [] as unknown[],
 } = {}) {
   mocks.get.mockImplementation(async (path: string) => {
     if (path === "mypage/profile") return profile;
+    if (path === "mypage/bundle-items") return { items: bundle };
     if (path === "checkout/order") {
       return {
         order,
@@ -175,7 +177,7 @@ function serve({
       };
     }
     if (path === "checkout/usable-coupons") {
-      return { items: coupons, stackable: { c1: false } };
+      return { items: coupons };
     }
     if (path === "checkout/payment-agreement") return { agreed };
     if (path === "checkout/entitlement-preview") {
@@ -428,6 +430,25 @@ describe("ParentCheckout 서버 호출", () => {
     expect(mocks.requestPayment).not.toHaveBeenCalled();
   });
 
+  it("쿠폰은 한 장만 골라지고 수락에는 마지막에 고른 쿠폰만 보낸다", async () => {
+    serve({
+      coupons: [COUPON, { ...COUPON, id: "c2", title: "두 번째 쿠폰" }],
+    });
+    mocks.post.mockResolvedValue(RESPONDED);
+    renderCheckout();
+    fireEvent.click(await screen.findByText("신규 쿠폰"));
+    fireEvent.click(screen.getByText("두 번째 쿠폰"));
+
+    fireEvent.click(await payButton());
+
+    await waitFor(() => expect(mocks.requestPayment).toHaveBeenCalled());
+    expect(mocks.post.mock.calls[0]?.[1]).toEqual(
+      expect.objectContaining({
+        json: { orderId: "o1", approve: true, couponIds: ["c2"] },
+      }),
+    );
+  });
+
   it("서버가 쿠폰 일부를 뺐으면 금액 변경 안내를 보인다", async () => {
     serve();
     mocks.post.mockResolvedValue({
@@ -500,6 +521,50 @@ describe("ParentCheckout 결제 전 이용 기간", () => {
         productIds: "p2",
       }),
     );
+  });
+});
+
+// PRD-04#5.3, 5.4
+describe("ParentCheckout 결제 전 패키지 구성", () => {
+  const part = (product_id: string, list_price: number) => ({
+    product_id,
+    program_key: "target",
+    duration_months: 1,
+    session_quota: null,
+    list_price,
+  });
+  const bundleParams = () =>
+    mocks.get.mock.calls
+      .filter(([path]) => path === "mypage/bundle-items")
+      .map(([, options]) => options.searchParams);
+
+  it("구성과 개별 정가, 묶음할인, 패키지 할인을 보이고, 상품을 바꾸면 바꾼 상품의 구성을 보인다", async () => {
+    serve({
+      order: { ...ORDER, list_amount: 12000, discount_amount: 2000 },
+      item: { ...ITEM, list_price: 12000 },
+      bundle: [part("p1", 15000), part("p2", 30000)],
+    });
+    renderCheckout();
+
+    expect(
+      (await screen.findByText("개별 정가 합계")).parentElement,
+    ).toHaveTextContent("15,000원");
+    expect(screen.getByText("묶음할인").parentElement).toHaveTextContent(
+      "-3,000원",
+    );
+    expect(screen.getByText("패키지 할인").parentElement).toHaveTextContent(
+      "-2,000원",
+    );
+    expect(bundleParams()).toEqual([{ product_ids: "p1", order_id: "o1" }]);
+
+    fireEvent.click(screen.getByRole("radio", { name: /상품 p2/ }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByText("개별 정가 합계").parentElement,
+      ).toHaveTextContent("30,000원"),
+    );
+    expect(bundleParams()).toContainEqual({ product_ids: "p2" });
   });
 });
 
