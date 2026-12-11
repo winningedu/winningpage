@@ -11,6 +11,7 @@ vi.mock(
 
 import { toast } from "@/components/ui/toast";
 import { callsTo, on, resetApi } from "@/pages/admin/coupons/fakeApi";
+import { generateGiftCode } from "@/pages/admin/coupons/form";
 import {
   couponRow,
   listBody,
@@ -168,4 +169,51 @@ test("CPN-04#3.4 최소 주문 금액 칸은 4만원 이상 3000원 할인과 10
     });
     view.unmount();
   }
+});
+
+test("CPN-01#9.4 목록의 사용/발행 칸은 사용 횟수 뒤 슬래시 다음에 총 발행 수량을 보인다", async () => {
+  on(
+    "GET",
+    "admin/coupons",
+    listBody({
+      items: [{ ...couponRow, grant_type: "auto", max_redemptions: 100 }],
+      redemptionStats: {
+        byCoupon: { c1: { active: 30, total: 35 } },
+        truncated: false,
+      },
+    }),
+  );
+  renderCoupons();
+
+  expect(await screen.findByText("30회/100")).toBeVisible();
+});
+
+test("CPN-05#2.2 선물 쿠폰 코드는 알파벳과 숫자를 섞어 무작위로 만든다", () => {
+  const codes = Array.from({ length: 200 }, generateGiftCode);
+
+  for (const code of codes)
+    expect(code).toMatch(/^WIN-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/);
+  const body = codes.join("").replaceAll("WIN-", "").replaceAll("-", "");
+  expect(body).toMatch(/[A-Z]/);
+  expect(body).toMatch(/[0-9]/);
+  expect(new Set(codes).size).toBeGreaterThan(190);
+});
+
+test("CPN-05#2.2 선물 쿠폰 코드 생성 버튼은 누를 때마다 새 무작위 코드를 코드 칸에 채우고 총 발행 수량을 1로 맞춘다", async () => {
+  renderCoupons("/admin/coupons/new");
+  await screen.findByText("쿠폰 키");
+  const codeInput = screen.getByRole("textbox", { name: "고객 입력 코드" });
+  expect(codeInput).toHaveValue("");
+
+  press("선물 쿠폰 코드 생성");
+  const first = (codeInput as HTMLInputElement).value;
+  press("선물 쿠폰 코드 생성");
+  const second = (codeInput as HTMLInputElement).value;
+
+  expect(first).toMatch(/^WIN-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/);
+  expect(second).toMatch(/^WIN-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/);
+  expect(second).not.toBe(first);
+  expect(screen.getByRole("textbox", { name: "총 발행 수량" })).toHaveValue(
+    "1",
+  );
 });
