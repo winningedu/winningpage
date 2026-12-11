@@ -72,6 +72,7 @@ describe("수동처리 환불 호출", () => {
       final: 1,
       clamped_reason: null,
       max_refund: 1,
+      refund_due_date: null,
     });
     const options = manualRefundQuoteQuery({
       orderId: "ORD-1",
