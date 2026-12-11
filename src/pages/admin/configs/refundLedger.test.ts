@@ -11,9 +11,15 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
+
+const zone = vi.hoisted(() => ({ current: "Asia/Seoul" }));
+vi.mock("#core/time/zone.js", () => ({
+  browserTimeZone: () => zone.current,
+}));
 
 import { revenueConfigs } from "@/pages/admin/configs/revenue";
+import { formatValue } from "@/pages/admin/shared/csvExport";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../../../..");
 const MIGRATIONS = path.join(REPO_ROOT, "supabase/migrations");
@@ -253,4 +259,29 @@ test("REV-02#8: 환불 신청 내역 다운로드도 대장과 같은 게이트�
   // 신청자, 사유, 환불 계좌번호가 파일로 나간다. 규칙은 REV-01#18과 같다.
   expect(requests.excel).toBe(true);
   expect(requests.sensitiveDownload).toBe(true);
+});
+
+// REV-04#2.3: 처리일 칸은 대장에 올라간 시각의 날짜를 보는 관리자의 시간대로 보인다.
+// 올라간 시각은 현금처리중으로 올린 때가 먼저라 완료 처리해도 바뀌지 않는다.
+test("REV-04#2.3: 처리일은 올라간 시각을 보는 관리자 시간대의 날짜로 보인다", () => {
+  const column = ledger.columns.find((c) => c.key === "processed_at") as {
+    type?: string;
+  };
+  // 2026-12-01T16:00:00Z 는 서울에서 12월 2일 01:00, 로스앤젤레스에서 12월 1일 08:00 이다.
+  zone.current = "Asia/Seoul";
+  expect(formatValue("2026-12-01T16:00:00Z", column.type)).toBe("2026-12-02");
+  zone.current = "America/Los_Angeles";
+  expect(formatValue("2026-12-01T16:00:00Z", column.type)).toBe("2026-12-01");
+});
+
+test("REV-04#2.3: 처리일은 현금처리중으로 올린 시각을 먼저 쓰고 완료 처리가 덮지 않는다", () => {
+  // 온라인 신청 줄과 수동처리 줄 모두 cash_pending_at 이 먼저, 없을 때만 completed_at 이다.
+  expect(
+    viewBody.match(
+      /COALESCE\("[rm]"\."cash_pending_at", "[rm]"\."completed_at"\) AS "processed_at"/g,
+    ),
+  ).toHaveLength(2);
+  expect(sql).not.toMatch(
+    /cash_pending_at\s*=\s*(now\(\)|null)[^;]*where[^;]*status\s*=\s*'cash_pending'/i,
+  );
 });
