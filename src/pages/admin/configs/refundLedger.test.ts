@@ -51,7 +51,6 @@ type LedgerConfig = {
 
 const ledger = revenueConfigs.refundLedger as unknown as LedgerConfig;
 const requests = revenueConfigs.refundRequests as unknown as LedgerConfig;
-const manual = revenueConfigs.refunds as unknown as LedgerConfig;
 
 // fn_complete_refund 원문이 지키던 가드들. 하나라도 빠지면 환불이 새거나
 // 승인 절차가 무력화된다.
@@ -254,10 +253,4 @@ test("REV-02#8: 환불 신청 내역 다운로드도 대장과 같은 게이트�
   // 신청자, 사유, 환불 계좌번호가 파일로 나간다. 규칙은 REV-01#18과 같다.
   expect(requests.excel).toBe(true);
   expect(requests.sensitiveDownload).toBe(true);
-});
-
-test("환불 수기 대장 다운로드도 같은 게이트를 탄다", () => {
-  // 수강자명과 환불 사유가 파일로 나간다. REV-03은 이 대장을 REV-04에 합쳤고 REV-04#9 규칙은 REV-01#18과 같다.
-  expect(manual.excel).toBe(true);
-  expect(manual.sensitiveDownload).toBe(true);
 });

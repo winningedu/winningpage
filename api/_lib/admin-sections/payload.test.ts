@@ -16,7 +16,7 @@ describe("buildPayload", () => {
   });
 
   test("목록 전용 컬럼은 뗀다", () => {
-    // enrollments 는 읽기 전용이라 listOnly 만 검증하려고 같은 모양의 임시 항목을 쓴다.
+    // listOnly 만 검증하려고 같은 모양의 임시 항목을 쓴다.
     const entry = {
       ...SECTIONS.faqs,
       listOnlyColumns: ["extra"],

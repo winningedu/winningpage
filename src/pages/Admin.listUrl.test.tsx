@@ -126,40 +126,49 @@ describe("서버 페이지 목록의 주소 상태", () => {
 });
 
 describe("전량 목록의 주소 상태", () => {
-  const ENROLLMENTS = {
+  const REQUESTS = {
     items: [
-      { id: 1, category_name: "목표관리", student_name: "가" },
-      { id: 2, category_name: "성장설계", student_name: "나" },
+      { id: 1, status: "requested", student_name: "가" },
+      { id: 2, status: "approved", student_name: "나" },
     ],
     total: 2,
   };
 
   it("목록 필터는 주소 filter 로 되살아나고, 선택지에 없는 값은 무시한다", async () => {
-    engine.fetchSectionList.mockResolvedValue(ENROLLMENTS);
-    renderSectionRoutes("enrollments", "/admin/enrollments?filter=성장설계");
+    engine.fetchSectionList.mockResolvedValue(REQUESTS);
+    renderSectionRoutes(
+      "refundRequests",
+      "/admin/refundRequests?filter=approved",
+    );
 
     await screen.findByText("나");
     expect(screen.queryByText("가")).not.toBeInTheDocument();
   });
 
   it("없는 filter 값은 무시해 전체를 보인다", async () => {
-    engine.fetchSectionList.mockResolvedValue(ENROLLMENTS);
-    renderSectionRoutes("enrollments", "/admin/enrollments?filter=없는값");
+    engine.fetchSectionList.mockResolvedValue(REQUESTS);
+    renderSectionRoutes(
+      "refundRequests",
+      "/admin/refundRequests?filter=없는값",
+    );
 
     expect(await screen.findByText("가")).toBeInTheDocument();
     expect(screen.getByText("나")).toBeInTheDocument();
   });
 
   it("필터를 고르면 주소 filter 가 바뀌고 쪽은 1이다", async () => {
-    engine.fetchSectionList.mockResolvedValue(ENROLLMENTS);
-    const { router } = renderSectionRoutes("enrollments", "/admin/enrollments");
+    engine.fetchSectionList.mockResolvedValue(REQUESTS);
+    const { router } = renderSectionRoutes(
+      "refundRequests",
+      "/admin/refundRequests",
+    );
     await screen.findByText("가");
 
-    fireEvent.change(screen.getByLabelText("전체 서비스"), {
-      target: { value: "목표관리" },
+    fireEvent.change(screen.getByLabelText("전체 상태"), {
+      target: { value: "requested" },
     });
 
-    expect(searchOf(router).get("filter")).toBe("목표관리");
+    expect(searchOf(router).get("filter")).toBe("requested");
   });
 });
 
