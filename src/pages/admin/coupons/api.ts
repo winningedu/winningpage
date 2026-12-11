@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import {
   type CouponSaveInput,
+  couponDetailSchema,
   couponListSchema,
   couponSchema,
   grantListSchema,
@@ -57,7 +58,7 @@ export function useCoupon(id: string | undefined) {
     queryFn: ({ signal }) =>
       api
         .get(`admin/coupons/${encodeURIComponent(id ?? "")}`, { signal })
-        .json(couponSchema),
+        .json(couponDetailSchema),
   });
 }
 
