@@ -8,6 +8,8 @@ export const couponTargetFields = {
   tenant_id: z.uuid().nullable(),
   grant_type: z.enum(COUPON_GRANT_TYPES),
   grant_on_signup: z.boolean(),
+  // 첫 주문 완료 조건(CPN-03#3). 보내지 않으면 DB 값을 그대로 둔다.
+  grant_on_first_order: z.boolean().optional(),
 };
 
 export const couponTargetRow = {
@@ -15,6 +17,7 @@ export const couponTargetRow = {
   tenant_id: z.string().nullable(),
   grant_type: z.string(),
   grant_on_signup: z.boolean(),
+  grant_on_first_order: z.boolean(),
 };
 
 /** 소속 쿠폰은 조건형(auto)에만 얹는다. 발급형은 coupon_grants 로 대상을 따로 정한다(화면 form.ts 와 같은 규칙). */

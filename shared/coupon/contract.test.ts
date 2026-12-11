@@ -157,6 +157,24 @@ describe("작은 요청 스키마", () => {
   });
 });
 
+describe("자동발급 조건과 발급분 기한(CPN-03#3, #7)", () => {
+  const auto = {
+    grant_on_first_order: true,
+    valid_days: 30,
+    no_expiry: false,
+  };
+
+  test("첫 주문 조건, N일, 제한 없음을 받아 남긴다", () => {
+    expect(couponSaveBody.parse({ ...PAYLOAD, ...auto })).toMatchObject(auto);
+  });
+
+  test("N일은 정수만 받는다", () => {
+    expect(
+      couponSaveBody.safeParse({ ...PAYLOAD, valid_days: 1.5 }).success,
+    ).toBe(false);
+  });
+});
+
 describe("응답 스키마", () => {
   test("쿠폰 행은 사용 시작일을 읽는다", () => {
     const row = {
@@ -176,6 +194,9 @@ describe("응답 스키마", () => {
       stackable: false,
       grant_type: "auto",
       grant_on_signup: false,
+      grant_on_first_order: false,
+      valid_days: null,
+      no_expiry: false,
       is_active: true,
       is_draft: false,
       ended_at: null,
@@ -217,6 +238,9 @@ describe("응답 스키마", () => {
       stackable: false,
       grant_type: "auto",
       grant_on_signup: false,
+      grant_on_first_order: false,
+      valid_days: null,
+      no_expiry: false,
       is_active: true,
       is_draft: false,
       ended_at: null,

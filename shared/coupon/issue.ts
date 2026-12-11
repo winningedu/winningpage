@@ -11,6 +11,9 @@ export const couponIssueFields = {
   valid_until: z.iso.date().nullable(),
   max_uses_per_user: z.int().nullable(),
   max_redemptions: z.int().nullable(),
+  // 자동발급 발급분 기한(CPN-03#7): 발급받은 날부터 N일, 또는 제한 없음. 보내지 않으면 DB 값을 그대로 둔다.
+  valid_days: z.int().nullable().optional(),
+  no_expiry: z.boolean().optional(),
 };
 
 export const couponIssueRow = {
@@ -22,4 +25,6 @@ export const couponIssueRow = {
   // 임시저장만 하고 아직 등록하지 않은 쿠폰이면 true, 종료하기를 누른 시각(CPN-01#8, #14).
   is_draft: z.boolean(),
   ended_at: z.string().nullable(),
+  valid_days: z.number().nullable(),
+  no_expiry: z.boolean(),
 };
