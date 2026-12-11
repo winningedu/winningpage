@@ -103,7 +103,7 @@ describe("site — schoolmentor", () => {
     expect(site.favicon.svg).toBeUndefined();
   });
 
-  it("company는 필수 필드에 푸터용 특허번호와 사업 유형만 더하고 통신판매업, 고객센터 채널, 연락처는 없고 푸터 고객센터 전화번호만 있다", async () => {
+  it("company는 필수 필드에 푸터용 특허번호와 사업 유형만 더하고 통신판매업, 연락처는 없고 푸터 고객센터 카카오 채널만 있다", async () => {
     const { site } = await loadSite("schoolmentor");
 
     expect(site.company.name).toBe("주식회사 위닝로직");
@@ -116,11 +116,11 @@ describe("site — schoolmentor", () => {
     // 푸터 시안(운영위탁 줄)에 특허등록과 사업 유형이 들어가 추가한 필드다.
     expect(site.company.patentNo).toBe("10-3038224");
     expect(site.company.businessType).toBe("소프트웨어 사업자");
-    // 푸터 고객센터 전화번호(카드사 심사 요건). tel, centerTel 은 프리미엄 전화 상담 버튼을 켜므로 쓰지 않는다.
-    expect(site.company.supportTel).toBe("070-7854-8910");
+    // 푸터 고객센터는 위닝에듀처럼 카카오 채널 온라인고객센터이고 전화번호는 없다.
+    expect(site.company.supportChannelLabel).toBe("카카오 채널 '스쿨멘토'");
+    expect(site.company.supportTel).toBeUndefined();
     expect(site.company.supportEmail).toBe("official@winningedu.com");
     expect(site.company.mailOrderNo).toBeUndefined();
-    expect(site.company.supportChannelLabel).toBeUndefined();
     expect(site.company.tel).toBeUndefined();
     expect(site.company.centerTel).toBeUndefined();
     expect(site.company.kakao).toBeUndefined();
