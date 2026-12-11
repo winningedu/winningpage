@@ -3,9 +3,9 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import SelfAssignPrompt from "./SelfAssignPrompt";
-import { renderWithQuery, stubApi } from "./testUtils";
-import { useMyEnrollment } from "./useMyEnrollment";
+import SelfAssignPrompt from "@/components/enrollment/SelfAssignPrompt";
+import { renderWithQuery, stubApi } from "@/components/enrollment/testUtils";
+import { useMyEnrollment } from "@/components/enrollment/useMyEnrollment";
 
 const state = vi.hoisted(() => ({ studentEnrollment: true }));
 

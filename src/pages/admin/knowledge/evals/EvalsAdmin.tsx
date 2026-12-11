@@ -1,16 +1,20 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  errorText,
+  evalKeys,
+  fetchRuns,
+} from "@/pages/admin/knowledge/evals/api";
+import ErrorBox from "@/pages/admin/knowledge/evals/ErrorBox";
+import type { KnowledgeType } from "@/pages/admin/knowledge/evals/form";
+import HistoryTab from "@/pages/admin/knowledge/evals/HistoryTab";
+import QueriesTab from "@/pages/admin/knowledge/evals/QueriesTab";
+import RunTab from "@/pages/admin/knowledge/evals/RunTab";
 import { Field, Select } from "@/pages/admin/shared/formFields";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
-import { errorText, evalKeys, fetchRuns } from "./api";
-import ErrorBox from "./ErrorBox";
-import type { KnowledgeType } from "./form";
-import HistoryTab from "./HistoryTab";
-import QueriesTab from "./QueriesTab";
-import RunTab from "./RunTab";
 
 type Tab = "golden" | "run" | "history";
 

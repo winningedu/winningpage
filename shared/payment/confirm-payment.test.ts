@@ -1,7 +1,7 @@
 // 결제 승인 계약: 토스가 null 로 돌려주는 결제수단 필드를 응답 스키마가 받아야 한다.
 
 import { describe, expect, test } from "vitest";
-import { confirmPaymentResponse } from "./confirm-payment.js";
+import { confirmPaymentResponse } from "#shared/payment/confirm-payment.js";
 
 const EASY_PAY_RESPONSE = {
   status: "DONE",

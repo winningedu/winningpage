@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { QNA_ALERT_RECIPIENTS_MAX } from "#shared/qna/admin.js";
-import { toastSuccess } from "@/pages/admin/shared/adminToast";
-import { ActionButton, Toggle } from "@/pages/admin/shared/formFields";
-import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import {
   useQnaAlertRecipients,
   useQnaAlertRecipientsSave,
   useQnaAssignees,
-} from "./api";
-import Section from "./Section";
-import { reportSaveError } from "./useRunAction";
+} from "@/pages/admin/qna/api";
+import Section from "@/pages/admin/qna/Section";
+import { reportSaveError } from "@/pages/admin/qna/useRunAction";
+import { toastSuccess } from "@/pages/admin/shared/adminToast";
+import { ActionButton, Toggle } from "@/pages/admin/shared/formFields";
+import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 
 const PROFILE_NOTE =
   "받으려면 직원 프로필에 휴대폰 번호와 시간대가 있어야 해요.";

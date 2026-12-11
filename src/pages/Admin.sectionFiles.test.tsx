@@ -17,8 +17,8 @@ const engine = vi.hoisted(() => ({
 }));
 const put = vi.hoisted(() => vi.fn());
 
-vi.mock("./admin/engine/api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./admin/engine/api")>()),
+vi.mock("@/pages/admin/engine/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/pages/admin/engine/api")>()),
   ...engine,
 }));
 vi.mock("@/lib/storage/signedUpload", () => ({ putSignedUpload: put }));
@@ -40,8 +40,8 @@ vi.mock("@/lib/supabase", () => ({
 
 import { Toaster } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
-import { renderSectionRoutes } from "./admin/engine/testRouter";
-import { ConfirmAdminHost } from "./admin/shared/confirmAdmin";
+import { renderSectionRoutes } from "@/pages/admin/engine/testRouter";
+import { ConfirmAdminHost } from "@/pages/admin/shared/confirmAdmin";
 
 function renderSection(section: string) {
   return renderSectionRoutes(section, `/admin/${section}`, {

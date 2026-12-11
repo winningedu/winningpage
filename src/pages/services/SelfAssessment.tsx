@@ -34,7 +34,7 @@ import ServiceTabsPanel from "@/components/services/ServiceTabsPanel";
 import ServiceTestimonials from "@/components/services/ServiceTestimonials";
 import { siteWording } from "@/config/wording";
 import { useInView } from "@/hooks/useInView";
-import SelfevalScreenPreview from "./selfevalLanding/SelfevalScreenPreview";
+import SelfevalScreenPreview from "@/pages/services/selfevalLanding/SelfevalScreenPreview";
 
 // 자기평가서 소개 랜딩(/services/self-assessment).
 // 섹션 간격은 히어로 다음만 lg:pt-20, 나머지는 lg:pt-33.5, FAQ만 하단 여백을 따로 둔다.

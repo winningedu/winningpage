@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { planRecovery, validateRecoverBody } from "./recover.js";
+import {
+  planRecovery,
+  validateRecoverBody,
+} from "#api/_lib/inquiry/ops/recover.js";
 
 const terminal = {
   reason: "시도 상한 초과",

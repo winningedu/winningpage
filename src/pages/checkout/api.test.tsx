@@ -16,7 +16,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 }));
 
 import { ApiError } from "@/lib/http/client";
-import { useParentCreateEnrollment } from "./api";
+import { useParentCreateEnrollment } from "@/pages/checkout/api";
 
 function wrapper({ children }: { children: ReactNode }) {
   return (

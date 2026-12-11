@@ -14,7 +14,10 @@
 //   >= 2 활동 선택, >= 3 분석 확인, >= 4 생성 결과, 6 이면 검증과 저장이 끝났다.
 //   5(검증 완료, 저장 전)는 검증과 저장 단계가 아직 진행 중이다.
 
-import { SELFEVAL_PATHS, type SelfevalStep } from "./selfevalPaths";
+import {
+  SELFEVAL_PATHS,
+  type SelfevalStep,
+} from "@/components/selfeval/selfevalPaths";
 
 type SelfevalStepKey =
   | "start"

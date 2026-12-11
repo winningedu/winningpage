@@ -4,31 +4,31 @@
 // is_winning_admin() 읽기만 있고 쓰기 정책이 없었다. 이 라우트는 읽기 전용이라 쓰기 호출이 0이어야 한다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { goalStudentsResponse } from "#shared/goal/admin-students.js";
-import { seedAdmin } from "../../../_lib/admin-sections/sectionTestKit.js";
-import { callRoute } from "../../../_lib/adminRoute.testkit.js";
+import { seedAdmin } from "#api/_lib/admin-sections/sectionTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   createKitState,
   type KitState,
-} from "../../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
 import {
   createGoalAdmin,
   createGoalDb,
   type GoalDb,
-} from "../../../_lib/goal/adminStudentsTestKit.js";
+} from "#api/_lib/goal/adminStudentsTestKit.js";
+import { goalStudentsResponse } from "#shared/goal/admin-students.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
   db: null as unknown as GoalDb,
 }));
 
-vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createGoalAdmin(kit.state, kit.db),
 }));
 
-import { app } from "../../app.js";
+import { app } from "#api/_routes/app.js";
 
 const handler = { app, path: "/api/goal/admin/students" };
 

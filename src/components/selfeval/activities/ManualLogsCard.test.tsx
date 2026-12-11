@@ -12,7 +12,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/selfeval/api", () => api);
 
-import ManualLogsCard from "./ManualLogsCard";
+import ManualLogsCard from "@/components/selfeval/activities/ManualLogsCard";
 
 const memo = (over: Partial<ManualMemo> = {}): ManualMemo => ({
   id: "m1",

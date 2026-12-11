@@ -1,5 +1,4 @@
 import { describe, expect, test } from "vitest";
-import type { RubricItemResult } from "@/lib/inquiry/types";
 import {
   buildChecklistSummary,
   buildCoreErrorRows,
@@ -10,7 +9,8 @@ import {
   levelTone,
   remainingReevaluations,
   summaryLine,
-} from "./evaluateLogic";
+} from "@/components/inquiry/evaluate/evaluateLogic";
+import type { RubricItemResult } from "@/lib/inquiry/types";
 
 function item(over: Partial<RubricItemResult> = {}): RubricItemResult {
   return {

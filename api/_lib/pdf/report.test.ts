@@ -25,7 +25,7 @@ import {
   sanitizeFileName,
   sanitizePrintHtml,
   shouldIsolateContext,
-} from "./report.js";
+} from "#api/_lib/pdf/report.js";
 
 describe("isHtmlTooLarge", () => {
   it("3MB 이하 html은 false다", () => {

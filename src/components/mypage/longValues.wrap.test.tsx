@@ -3,13 +3,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("./bundleComposition", () => ({
+vi.mock("@/components/mypage/bundleComposition", () => ({
   useBundleCompositionMap: () => new Map<string, string[]>(),
 }));
 
-import InfoRowList from "./modal/InfoRowList";
-import OrderAmountBreakdown from "./OrderAmountBreakdown";
-import ReceiptModal from "./ReceiptModal";
+import InfoRowList from "@/components/mypage/modal/InfoRowList";
+import OrderAmountBreakdown from "@/components/mypage/OrderAmountBreakdown";
+import ReceiptModal from "@/components/mypage/ReceiptModal";
 
 const LONG = "가나다라마바사아자차카타파하".repeat(8);
 

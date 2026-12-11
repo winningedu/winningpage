@@ -4,7 +4,10 @@ const http = vi.hoisted(() => ({ get: vi.fn() }));
 
 vi.mock("@/lib/http/client", () => ({ api: { get: http.get } }));
 
-import { type WebAnalyticsReport, webAnalyticsQueryOptions } from "./api";
+import {
+  type WebAnalyticsReport,
+  webAnalyticsQueryOptions,
+} from "@/pages/admin/web-analytics/api";
 
 const REPORT: WebAnalyticsReport = {
   range: { from: "2026-11-01", to: "2026-11-07" },

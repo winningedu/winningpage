@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import PaymentTable from "./PaymentTable";
+import PaymentTable from "@/components/mypage/PaymentTable";
 
 const HEADERS = {
   id: "주문번호",

@@ -7,7 +7,7 @@ import {
   monthWeeks,
   presetRange,
   shiftMonth,
-} from "./periodRange";
+} from "@/pages/admin/revenue/periodRange";
 
 test("오늘은 오늘 하루다", () => {
   expect(presetRange("today", "2026-09-14")).toEqual({

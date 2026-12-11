@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ sendAndLog: vi.fn() }));
-vi.mock("../messaging/alimtalkSend.js", () => ({
+vi.mock("#api/_lib/messaging/alimtalkSend.js", () => ({
   sendAndLog: mocks.sendAndLog,
 }));
 
@@ -11,14 +11,14 @@ import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "./consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
 import {
   issueAccountForExistingTeacher,
   registerResponseBody,
   registerTeacherWithAccount,
-} from "./teacherAccounts.js";
-import { reissueTeacherAccount } from "./teacherManage.js";
-import type { ConsoleActor } from "./types.js";
+} from "#api/_lib/console/teacherAccounts.js";
+import { reissueTeacherAccount } from "#api/_lib/console/teacherManage.js";
+import type { ConsoleActor } from "#api/_lib/console/types.js";
 
 const kit = { state: null as unknown as KitState };
 

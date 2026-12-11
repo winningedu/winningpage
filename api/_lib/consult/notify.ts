@@ -4,11 +4,11 @@
 // 로그에는 테이블, 문의 id, 직원 id, 사유만 적고 번호와 이름은 적지 않는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { sendAndLog } from "#api/_lib/messaging/alimtalkSend.js";
+import { formatNoticeTime } from "#api/_lib/messaging/noticeTime.js";
+import { isQaAccount } from "#api/_lib/qaAccount.js";
+import { isSchoolmentorSite } from "#api/_lib/site.js";
 import { isValidTimeZone } from "#core/time/zone.js";
-import { sendAndLog } from "../messaging/alimtalkSend.js";
-import { formatNoticeTime } from "../messaging/noticeTime.js";
-import { isQaAccount } from "../qaAccount.js";
-import { isSchoolmentorSite } from "../site.js";
 
 interface RecipientProfile {
   id: string;

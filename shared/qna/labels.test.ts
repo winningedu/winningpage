@@ -1,11 +1,15 @@
 import { describe, expect, test } from "vitest";
-import { KIND_LABEL, ORG_TYPE_LABEL, STATUS_LABEL } from "./labels.js";
+import {
+  KIND_LABEL,
+  ORG_TYPE_LABEL,
+  STATUS_LABEL,
+} from "#shared/qna/labels.js";
 import {
   QNA_ANSWER_STATUSES,
   QNA_INTRO_STATUSES,
   QNA_KINDS,
   QNA_ORG_TYPES,
-} from "./posts.js";
+} from "#shared/qna/posts.js";
 
 describe("온라인문의 표시 이름", () => {
   test("유형, 상태, 기관 유형 값마다 이름이 하나씩 있다", () => {

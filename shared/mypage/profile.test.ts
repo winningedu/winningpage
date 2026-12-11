@@ -1,7 +1,7 @@
 // updateProfileBody 의 birth_date: 실존하는 YYYY-MM-DD 만 받고, 다른 칸과 함께 보내도 된다.
 
 import { describe, expect, test } from "vitest";
-import { updateProfileBody } from "./profile.js";
+import { updateProfileBody } from "#shared/mypage/profile.js";
 
 describe("updateProfileBody.birth_date", () => {
   test("실존하는 YYYY-MM-DD 를 받는다", () => {

@@ -34,7 +34,7 @@ import { localDateTimeIn } from "#core/time/localDateTime.js";
 import { browserTimeZone } from "#core/time/zone.js";
 import { toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
-import { renderMembers, routeApi } from "./testHelpers";
+import { renderMembers, routeApi } from "@/pages/admin/members/testHelpers";
 
 const MENTOR = "7d3e4c5d-6f70-4182-8c9d-1e2f3a4b5c6d";
 const KIM = {

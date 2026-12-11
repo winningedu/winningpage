@@ -3,7 +3,9 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 async function loadConfigs(siteKey: string) {
   vi.stubEnv("VITE_SITE", siteKey);
   vi.resetModules();
-  const { adminSettingsConfigs } = await import("./adminSettings");
+  const { adminSettingsConfigs } = await import(
+    "@/pages/admin/configs/adminSettings"
+  );
   return adminSettingsConfigs as unknown as Record<
     string,
     { custom?: boolean; customComponentKey?: string }

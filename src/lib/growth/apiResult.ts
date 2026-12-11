@@ -10,9 +10,9 @@
 //
 // status 0은 서버에 닿지 못한 실패(네트워크, 세션 없음 등)에 쓴다. 호출 계층이 만든다.
 
-import type { ApiResult } from "./types";
+import type { ApiResult } from "@/lib/growth/types";
 
-export type { ApiResult } from "./types";
+export type { ApiResult } from "@/lib/growth/types";
 
 export const GENERIC_ERROR_MESSAGE =
   "요청을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.";

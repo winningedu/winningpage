@@ -19,17 +19,16 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-import { toastSuccess } from "../shared/adminToast";
-import { callConfirmNotice } from "./cashRefundNotice";
-import { completeManualCashRefund } from "./manualRefundApi";
+import { callConfirmNotice } from "@/pages/admin/revenue/cashRefundNotice";
+import { completeManualCashRefund } from "@/pages/admin/revenue/manualRefundApi";
 import {
   completeCardRefund,
   completeCashRefund,
   refundCashPendingQuery,
   refundDetailQuery,
   startCashRefund,
-} from "./refundApi";
-import { toastRefundFailure } from "./refundFailure";
+} from "@/pages/admin/revenue/refundApi";
+import { toastRefundFailure } from "@/pages/admin/revenue/refundFailure";
 import {
   approveButtonLabel,
   formatWon,
@@ -37,7 +36,8 @@ import {
   paymentLines,
   type RefundMethod,
   validateRefundSubmit,
-} from "./refundStatus";
+} from "@/pages/admin/revenue/refundStatus";
+import { toastSuccess } from "@/pages/admin/shared/adminToast";
 
 interface RefundAmountDialogProps {
   refundRequestId: number;

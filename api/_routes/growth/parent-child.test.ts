@@ -2,7 +2,6 @@
 // DB 는 호출한 필터를 기록하는 가짜(adminRoute.testkit)로 바꾸고, 성공 본문은 계약 스키마로 읽는다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { parentChildResponse } from "#shared/growth/parent-child.js";
 import {
   callRoute,
   callsOf,
@@ -10,17 +9,18 @@ import {
   firstQuery,
   problemCode,
   type Respond,
-} from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/adminRoute.testkit.js";
+import { parentChildResponse } from "#shared/growth/parent-child.js";
 
 const kit = vi.hoisted(() => ({ supabase: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.supabase,
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/growth/parent-child" };
 const PARENT = "11111111-1111-4111-8111-111111111111";

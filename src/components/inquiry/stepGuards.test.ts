@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { INQUIRY_PATHS } from "./inquiryPaths";
-import { type GuardSession, guardFor } from "./stepGuards";
+import { INQUIRY_PATHS } from "@/components/inquiry/inquiryPaths";
+import { type GuardSession, guardFor } from "@/components/inquiry/stepGuards";
 
 function session(overrides: Partial<GuardSession> = {}): GuardSession {
   return {

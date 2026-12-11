@@ -12,7 +12,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: { get: http.get },
 }));
 
-import RefundMenuBadge from "./RefundMenuBadge";
+import RefundMenuBadge from "@/pages/admin/revenue/RefundMenuBadge";
 
 afterEach(() => http.get.mockReset());
 

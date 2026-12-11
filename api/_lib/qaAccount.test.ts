@@ -2,8 +2,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { resolveAdmin, resolveWinningAdmin } from "./adminAuth.js";
-import { assertNotQaAccount, isQaAccount } from "./qaAccount.js";
+import { resolveAdmin, resolveWinningAdmin } from "#api/_lib/adminAuth.js";
+import { assertNotQaAccount, isQaAccount } from "#api/_lib/qaAccount.js";
 
 interface World {
   qa: boolean;

@@ -5,7 +5,7 @@ import {
   GrowthSettingError,
   parseSufficiencyThresholds,
   readGrowthSetting,
-} from "./appSettings.js";
+} from "#api/_lib/growth/intake/appSettings.js";
 
 describe("GROWTH_SETTING_KEYS", () => {
   test("충족도 임계값 키 이름", () => {

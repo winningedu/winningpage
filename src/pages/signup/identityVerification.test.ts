@@ -16,7 +16,7 @@ import { ApiError } from "@/lib/http/client";
 import {
   fetchIdentityMobile,
   runIdentityVerification,
-} from "./identityVerification";
+} from "@/pages/signup/identityVerification";
 
 interface FakePopup {
   closed: boolean;

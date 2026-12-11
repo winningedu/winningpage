@@ -11,12 +11,16 @@ vi.mock(
 
 import { toast } from "@/components/ui/toast";
 import {
+  categories,
+  listBody,
+  renderProducts,
+} from "@/pages/admin/products/testKit";
+import {
   callsTo,
   FakeApiError,
   on,
   resetApi,
 } from "@/pages/admin/shared/fakeApi";
-import { categories, listBody, renderProducts } from "./testKit";
 
 beforeEach(() => {
   resetApi();

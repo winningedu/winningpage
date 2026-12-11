@@ -16,20 +16,20 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
-vi.mock("./useIdleLogout", () => ({ useIdleLogout: mocks.idle }));
+vi.mock("@/pages/console/useIdleLogout", () => ({ useIdleLogout: mocks.idle }));
 
-import ConsoleGate from "./ConsoleGate";
-import ConsoleLayout from "./ConsoleLayout";
-import ConsolePlaceholder from "./ConsolePlaceholder";
-import PageHeader from "./PageHeader";
-import { useToast } from "./Toast";
+import ConsoleGate from "@/pages/console/ConsoleGate";
+import ConsoleLayout from "@/pages/console/ConsoleLayout";
+import ConsolePlaceholder from "@/pages/console/ConsolePlaceholder";
+import PageHeader from "@/pages/console/PageHeader";
+import { useToast } from "@/pages/console/Toast";
 import {
   adminMe,
   homeroomMe,
   proxyMe,
   renderRoutes,
   stubApi,
-} from "./testUtils";
+} from "@/pages/console/testUtils";
 
 function SamplePage() {
   const toast = useToast();

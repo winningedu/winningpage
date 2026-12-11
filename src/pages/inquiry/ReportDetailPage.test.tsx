@@ -56,7 +56,7 @@ import { trackEvent } from "@/lib/analytics";
 import * as buildPrintDocumentModule from "@/lib/report/buildPrintDocument";
 import * as downloadReportPdfModule from "@/lib/report/downloadReportPdf";
 import * as shouldUseServerPdfModule from "@/lib/report/shouldUseServerPdf";
-import ReportDetailPage from "./ReportDetailPage";
+import ReportDetailPage from "@/pages/inquiry/ReportDetailPage";
 
 const topic = {
   id: "t1",

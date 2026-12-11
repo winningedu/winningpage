@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
+import OnboardingProgress from "@/components/goal/onboarding/OnboardingProgress";
 import { useAuth } from "@/context/AuthProvider";
-import OnboardingProgress from "./OnboardingProgress";
 
 interface OnboardingUser {
   user_metadata?: {

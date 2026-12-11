@@ -20,7 +20,7 @@ vi.mock("@/lib/http/client", async (importOriginal) =>
 );
 
 import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
-import AdmissionBoard from "./AdmissionBoard";
+import AdmissionBoard from "@/pages/AdmissionBoard";
 
 function renderAt(entry: string) {
   render(

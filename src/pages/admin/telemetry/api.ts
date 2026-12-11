@@ -9,7 +9,7 @@ import {
   summarySchema,
 } from "#shared/ai-telemetry/contract.js";
 import { ApiError, api } from "@/lib/http/client";
-import type { PricingTableValue } from "./pricingForm";
+import type { PricingTableValue } from "@/pages/admin/telemetry/pricingForm";
 
 export type {
   CallItem,

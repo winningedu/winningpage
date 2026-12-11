@@ -1,7 +1,7 @@
 // 중요일정 계약. GET/POST/PUT/DELETE /api/goal/schedules 의 요청과 응답 스키마.
 
 import { z } from "zod";
-import { emptyResponse, withNotAllowed } from "./gate.js";
+import { emptyResponse, withNotAllowed } from "#shared/goal/gate.js";
 
 /** 브라우저가 보내는 모양. */
 export type ScheduleCreateInput = z.input<typeof scheduleCreateBody>;

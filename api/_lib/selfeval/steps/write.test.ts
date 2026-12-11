@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   hasSelfevalAccess: vi.fn(),
   readSelfevalQuota: vi.fn(),
 }));
-vi.mock("../db.js", () => ({
+vi.mock("#api/_lib/selfeval/db.js", () => ({
   claimStep: mocks.claimStep,
   finishStep: mocks.finishStep,
   terminateSession: mocks.terminateSession,
@@ -25,25 +25,17 @@ vi.mock("../db.js", () => ({
   insertReport: mocks.insertReport,
   updateSession: mocks.updateSession,
 }));
-vi.mock("../evidenceDb.js", () => ({
+vi.mock("#api/_lib/selfeval/evidenceDb.js", () => ({
   loadEvidenceRows: mocks.loadEvidenceRows,
 }));
-vi.mock("../access.js", () => ({
+vi.mock("#api/_lib/selfeval/access.js", () => ({
   hasSelfevalAccess: mocks.hasSelfevalAccess,
   readSelfevalQuota: mocks.readSelfevalQuota,
 }));
 
-import { ANALYSIS_FIELDS } from "../constants.js";
-import { buildWriteEvidence } from "../evidenceSources.js";
-import type { LinkInfo } from "../linkWrite.js";
-import type {
-  ActivityRecordLike,
-  Analysis,
-  GenerationSections,
-  ReportRow,
-  SessionRow,
-} from "../types.js";
-import type { SessionActivityWithRecord } from "../view.js";
+import { ANALYSIS_FIELDS } from "#api/_lib/selfeval/constants.js";
+import { buildWriteEvidence } from "#api/_lib/selfeval/evidenceSources.js";
+import type { LinkInfo } from "#api/_lib/selfeval/linkWrite.js";
 import {
   buildWriteInput,
   buildWriteSpec,
@@ -51,7 +43,15 @@ import {
   repickSentenceEvidence,
   runWrite,
   saveEdit,
-} from "./write.js";
+} from "#api/_lib/selfeval/steps/write.js";
+import type {
+  ActivityRecordLike,
+  Analysis,
+  GenerationSections,
+  ReportRow,
+  SessionRow,
+} from "#api/_lib/selfeval/types.js";
+import type { SessionActivityWithRecord } from "#api/_lib/selfeval/view.js";
 
 const db = {} as never;
 const callStructured = vi.fn();

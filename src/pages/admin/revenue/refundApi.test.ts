@@ -13,7 +13,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 }));
 
 import { ApiError } from "@/lib/http/client";
-import { completeCardRefund } from "./refundApi";
+import { completeCardRefund } from "@/pages/admin/revenue/refundApi";
 
 const keyOf = (call: number) => {
   const init = mocks.post.mock.calls[call]?.[1] as {

@@ -23,7 +23,7 @@ import {
   makeInput,
   scoreAreasOf,
   tableEntry,
-} from "./diagnosisScoringTestFixtures.ts";
+} from "@/lib/diagnosisScoringTestFixtures.ts";
 
 const baseAreas = scoreAreasOf(makeInput());
 

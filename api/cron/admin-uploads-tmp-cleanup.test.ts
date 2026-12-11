@@ -2,19 +2,19 @@
 
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { createFakeStorage } from "../_lib/admin-uploads/storageTestKit.js";
+import { createFakeStorage } from "#api/_lib/admin-uploads/storageTestKit.js";
 
 const kit = vi.hoisted(() => ({
   fake: null as unknown as { storage: unknown },
 }));
 
-vi.mock("../_lib/supabaseAdmin.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../_lib/supabaseAdmin.js")>()),
+vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/supabaseAdmin.js")>()),
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({ storage: kit.fake.storage }),
 }));
 
-import handler from "./admin-uploads-tmp-cleanup.js";
+import handler from "#api/cron/admin-uploads-tmp-cleanup.js";
 
 const NOW = Date.parse("2026-11-25T12:00:00.000Z");
 const HOUR = 60 * 60 * 1000;

@@ -22,6 +22,38 @@
 // extract 의 실패 응답은 던지지 않고 돌려준다. try 안에서 던지면 catch 가 업로드 행을 "내부 오류" 로 덮어쓴다.
 
 import type { z } from "zod";
+import { scheduleAfterResponse } from "#api/_lib/afterResponse.js";
+import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
+import { must, mustHave } from "#api/_lib/db/must.js";
+import { GrowthSettingError } from "#api/_lib/growth/intake/appSettings.js";
+import {
+  applyOutcome,
+  claimUpload,
+  computeSummary,
+  findOpenReportId,
+  loadUploads,
+  updateProcessing,
+} from "#api/_lib/growth/intake/collectDb.js";
+import { uploadQuotaLeft } from "#api/_lib/growth/intake/collectSummary.js";
+import {
+  ALLOWED_UPLOAD_MIME,
+  uploadObjectPath,
+  validateUploadRequest,
+} from "#api/_lib/growth/intake/extraction.js";
+import {
+  exceedsUploadLimit,
+  toActivityView,
+} from "#api/_lib/growth/intake/extractOutcome.js";
+import {
+  BUCKET,
+  EXTRACTION_FAILURES,
+  runExtraction,
+} from "#api/_lib/growth/intake/extractRunner.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import type { Db } from "#api/_lib/types.js";
 import {
   type AggregateInput,
   collectBody,
@@ -31,38 +63,6 @@ import {
   type uploadUrlResponseSchema,
 } from "#shared/growth/collect.js";
 import { GROWTH_ERROR } from "#shared/growth/contract.js";
-import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
-import { createAiTrace } from "../../_lib/ai/telemetry/trace.js";
-import { must, mustHave } from "../../_lib/db/must.js";
-import { GrowthSettingError } from "../../_lib/growth/intake/appSettings.js";
-import {
-  applyOutcome,
-  claimUpload,
-  computeSummary,
-  findOpenReportId,
-  loadUploads,
-  updateProcessing,
-} from "../../_lib/growth/intake/collectDb.js";
-import { uploadQuotaLeft } from "../../_lib/growth/intake/collectSummary.js";
-import {
-  ALLOWED_UPLOAD_MIME,
-  uploadObjectPath,
-  validateUploadRequest,
-} from "../../_lib/growth/intake/extraction.js";
-import {
-  exceedsUploadLimit,
-  toActivityView,
-} from "../../_lib/growth/intake/extractOutcome.js";
-import {
-  BUCKET,
-  EXTRACTION_FAILURES,
-  runExtraction,
-} from "../../_lib/growth/intake/extractRunner.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import type { Db } from "../../_lib/types.js";
 
 type UploadBody = Extract<
   z.output<typeof collectBody>,

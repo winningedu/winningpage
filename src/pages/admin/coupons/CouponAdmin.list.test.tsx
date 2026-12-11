@@ -6,12 +6,16 @@ import { beforeEach, expect, test, vi } from "vitest";
 
 vi.mock(
   "@/lib/http/client",
-  async () => (await import("./fakeApi")).clientMock,
+  async () => (await import("@/pages/admin/coupons/fakeApi")).clientMock,
 );
 
-import { couponKeys } from "./api";
-import { callsTo, on, resetApi } from "./fakeApi";
-import { couponRow, listBody, renderCoupons } from "./testKit";
+import { couponKeys } from "@/pages/admin/coupons/api";
+import { callsTo, on, resetApi } from "@/pages/admin/coupons/fakeApi";
+import {
+  couponRow,
+  listBody,
+  renderCoupons,
+} from "@/pages/admin/coupons/testKit";
 
 const LIST_LABEL = "쿠폰 목록을 불러오는 중입니다.";
 

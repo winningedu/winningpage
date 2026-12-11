@@ -2,7 +2,10 @@
 
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import { AdminTableSkeleton, TableSkeletonGrid } from "./AdminTableSkeleton";
+import {
+  AdminTableSkeleton,
+  TableSkeletonGrid,
+} from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 
 const BAR = '[data-slot="skeleton"]';
 

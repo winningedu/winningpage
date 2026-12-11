@@ -7,11 +7,11 @@ import {
   createKitState,
   type KitState,
   matchRows,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (...keys: string[]) => {
     for (const key of keys) if (process.env[key]) return process.env[key];
     return "";
@@ -20,8 +20,8 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { callHandler } from "../../_lib/tenantRoute.testkit.js";
-import { app } from "../app.js";
+import { callHandler } from "#api/_lib/tenantRoute.testkit.js";
+import { app } from "#api/_routes/app.js";
 
 const handler = { app, path: "/api/admin/tenants/school-admins" };
 

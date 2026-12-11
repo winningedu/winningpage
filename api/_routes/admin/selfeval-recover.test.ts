@@ -8,12 +8,12 @@ import {
   createAdminFake,
   problemCode,
   type Respond,
-} from "../../_lib/adminRoute.testkit.js";
-import { gateReads } from "../../_lib/gatedReads.testkit.js";
+} from "#api/_lib/adminRoute.testkit.js";
+import { gateReads } from "#api/_lib/gatedReads.testkit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
@@ -27,8 +27,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+import { app } from "#api/_routes/app.js";
 import { selfevalRecoverResultSchema } from "#shared/selfeval-ops/contract.js";
-import { app } from "../app.js";
 
 const route = { app, path: "/api/admin/selfeval-recover" };
 

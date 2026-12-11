@@ -21,7 +21,7 @@ vi.mock("@/lib/paidServiceAccess", () => ({
   alertServiceNotReady: alertMock,
 }));
 
-import InDepthResearch from "./InDepthResearch";
+import InDepthResearch from "@/pages/services/InDepthResearch";
 
 function renderPage() {
   render(

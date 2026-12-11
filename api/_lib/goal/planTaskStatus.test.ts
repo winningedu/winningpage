@@ -4,7 +4,10 @@
 // 매핑 함수라 DB/네트워크 없이 순수 함수처럼 테스트할 수 있다(파일 헤더
 // "이 파일에는 계산 로직이 하나도 없다" 그대로).
 import { describe, expect, test } from "vitest";
-import { buildPlanTaskPayload, normalizePlanTaskStatus } from "./repo.js";
+import {
+  buildPlanTaskPayload,
+  normalizePlanTaskStatus,
+} from "#api/_lib/goal/repo.js";
 
 describe("normalizePlanTaskStatus", () => {
   test("done/fail은 그대로 통과한다", () => {

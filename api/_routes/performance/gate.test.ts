@@ -2,21 +2,21 @@
 // 위닝 거부는 이전과 같은 모양(tenantReason 없음)이다. session 라우트로 대표 확인한다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   createFakeDb,
   createFakeSupabase,
-} from "../../_lib/fakeSupabase.testkit.js";
+} from "#api/_lib/fakeSupabase.testkit.js";
 
 const state = vi.hoisted(() => ({ db: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => state.db,
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/performance/session" };
 

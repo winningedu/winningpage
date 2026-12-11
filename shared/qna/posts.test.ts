@@ -7,7 +7,7 @@ import {
   QNA_DB_ERROR,
   QNA_ERROR,
   updatePostBody,
-} from "./posts.js";
+} from "#shared/qna/posts.js";
 
 const A = "3f2b8c1e-9d4a-4b6e-8a1c-0e5d7f9a2b3c";
 const B = "4a1c0e5d-7f9a-4b3c-9d4a-3f2b8c1e2b6e";

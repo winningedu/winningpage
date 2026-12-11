@@ -12,7 +12,7 @@ import {
   removeManualActivity,
   saveManualActivity,
   validateManualForm,
-} from "./manualActivity";
+} from "@/components/growth/collect/manualActivity";
 
 interface Parse {
   parse: (value: unknown) => unknown;

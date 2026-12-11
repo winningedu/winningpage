@@ -1,7 +1,7 @@
 // 성장설계 생성 단계 응답 검증(No.87, No.88, No.89, No.95, No.163).
 // 외부 의존은 sections 모듈의 순수 검증 함수뿐이다.
-import { validateSections } from "./sections.js";
-import type { ValidationIssue } from "./types.js";
+import { validateSections } from "#api/_lib/growth/sections.js";
+import type { ValidationIssue } from "#api/_lib/growth/types.js";
 
 /** 1~7단계 부분 산출물의 느슨한 항목 타입. 최종 항목 스키마는 sections.SectionItem 이다. */
 export interface StepSectionDraft {

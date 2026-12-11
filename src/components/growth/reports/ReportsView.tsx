@@ -1,8 +1,5 @@
 import { Link } from "react-router";
-import { buttonVariants } from "@/components/ui/button";
-import type { ReportListItem, ReportsList } from "@/lib/growth/api";
-import { cn } from "@/lib/utils";
-import { GROWTH_PATHS } from "../growthPaths";
+import { GROWTH_PATHS } from "@/components/growth/growthPaths";
 import {
   deriveOpenCard,
   formatKoreanDate,
@@ -10,7 +7,10 @@ import {
   planAvailability,
   sortReportItems,
   terminalNotice,
-} from "./reportsLogic";
+} from "@/components/growth/reports/reportsLogic";
+import { buttonVariants } from "@/components/ui/button";
+import type { ReportListItem, ReportsList } from "@/lib/growth/api";
+import { cn } from "@/lib/utils";
 
 const CARD = "rounded-xl border border-border bg-white p-6";
 

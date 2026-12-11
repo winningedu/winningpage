@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
+import AreaNotice from "@/components/landing/AreaNotice";
+import MentorCard from "@/components/landing/MentorCard";
+import { LANDING_MARQUEE_SPEED } from "@/components/landing/marqueeConfig";
 import { site } from "@/config/site";
 import { useInfiniteMarquee } from "@/hooks/useInfiniteMarquee";
-import AreaNotice from "./AreaNotice";
-import MentorCard from "./MentorCard";
-import { LANDING_MARQUEE_SPEED } from "./marqueeConfig";
 
 /**
  * 멘토 섹션 (명세 3.4, 0729 시안 2207:13029 리뉴얼)

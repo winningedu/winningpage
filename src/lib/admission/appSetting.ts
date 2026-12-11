@@ -6,7 +6,7 @@ import {
   appSettingResponse,
   type PUBLIC_SETTING_KEYS,
 } from "#shared/admission-public/settings.js";
-import { api } from "../http/client";
+import { api } from "@/lib/http/client";
 
 function toBoolOrNull(value: unknown): boolean | null {
   if (typeof value === "boolean") return value;

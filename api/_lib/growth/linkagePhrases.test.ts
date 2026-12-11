@@ -1,7 +1,10 @@
 // 성장설계 연계 표현 인식 테스트(명세 No.63, 근거 표시 No.84).
 // 순수 함수만 다루므로 DB/네트워크 없이 검증한다.
 import { describe, expect, test } from "vitest";
-import { detectLinkage, extractLinkedSentences } from "./linkagePhrases.js";
+import {
+  detectLinkage,
+  extractLinkedSentences,
+} from "#api/_lib/growth/linkagePhrases.js";
 
 describe("detectLinkage - 연계 성립(No.63)", () => {
   test("과목 뒤 '에서' + '다룬 후' + '이번에는' 이 함께 있으면 subject_link 로 본다", () => {

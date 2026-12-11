@@ -21,8 +21,8 @@ function matches(row: Row, filters: ((r: Row) => boolean)[]) {
   return filters.every((f) => f(row));
 }
 
-vi.mock("../_lib/supabaseAdmin.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../_lib/supabaseAdmin.js")>()),
+vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/supabaseAdmin.js")>()),
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
     storage: {
@@ -101,7 +101,7 @@ vi.mock("../_lib/supabaseAdmin.js", async (importOriginal) => ({
   }),
 }));
 
-import handler from "./qna-cleanup.js";
+import handler from "#api/cron/qna-cleanup.js";
 
 const NOW = "2026-12-04T20:10:00.000Z";
 const HOURS_AGO = (h: number) =>

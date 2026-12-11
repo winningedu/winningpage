@@ -20,12 +20,12 @@ import {
   verifySignupEmailCode,
 } from "@/lib/signupEmailAuth";
 import { supabase } from "@/lib/supabase";
-import { runIdentityVerification } from "../identityVerification";
-import SchoolSignup from "./SchoolSignup";
+import { runIdentityVerification } from "@/pages/signup/identityVerification";
+import SchoolSignup from "@/pages/signup/school/SchoolSignup";
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
-vi.mock("../identityVerification", () => ({
+vi.mock("@/pages/signup/identityVerification", () => ({
   runIdentityVerification: vi.fn(),
   fetchIdentityMobile: vi.fn(async () => ""),
 }));

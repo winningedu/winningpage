@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
+import { useBundleCompositionMap } from "@/components/mypage/bundleComposition";
 import {
   computeDiscountBreakdown,
   type DiscountOrderInput,
 } from "@/components/mypage/paymentRows";
 import PriceSummary from "@/components/pricing/PriceSummary";
 import { formatKRW } from "@/data/pricingCatalog";
-import { useBundleCompositionMap } from "./bundleComposition";
 
 // 영수증형 금액 구조 — Carbon Design System의 order summary 템플릿 패턴을 따른다:
 // "결제 항목" 섹션, "할인" 섹션(없으면 통째로 생략), 굵은 구분선, 금액 요약

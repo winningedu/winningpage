@@ -23,15 +23,15 @@ import {
   universityDepartmentsResponse,
   universitySearchResponse,
 } from "#shared/admission-public/university-search.js";
+import { appSettingBoolQuery } from "@/lib/admission/appSetting";
 import {
   type AdmissionResultRow,
   collectFallbackAdmissionTracks,
   RESULT_YEARS,
-} from "../admissionResults";
-import { groupByUniversity } from "../goal/universitySearch";
-import { api } from "../http/client";
-import { useQueryErrorLog } from "../site/hooks";
-import { appSettingBoolQuery } from "./appSetting";
+} from "@/lib/admissionResults";
+import { groupByUniversity } from "@/lib/goal/universitySearch";
+import { api } from "@/lib/http/client";
+import { useQueryErrorLog } from "@/lib/site/hooks";
 
 interface Gate {
   enabled?: boolean;

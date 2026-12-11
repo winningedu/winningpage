@@ -10,7 +10,7 @@ import {
   STATUS_OPTIONS,
   serviceLabel,
   statusLabel,
-} from "./format";
+} from "@/pages/admin/telemetry/format";
 
 describe("formatUsd", () => {
   test("소수 4자리로 표시하고 null 이면 빈 문자열이다", () => {

@@ -4,9 +4,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { Toaster } from "@/components/ui/toast";
+import type { AdminProduct, ProductCategory } from "@/pages/admin/products/api";
+import ProductAdmin from "@/pages/admin/products/ProductAdmin";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
-import type { AdminProduct, ProductCategory } from "./api";
-import ProductAdmin from "./ProductAdmin";
 
 export const categories: ProductCategory[] = [
   { key: "growth", name: "성장설계", description: "성장 설명" },

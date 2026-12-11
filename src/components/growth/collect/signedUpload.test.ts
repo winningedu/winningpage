@@ -4,7 +4,7 @@ const mocks = vi.hoisted(() => ({ put: vi.fn() }));
 
 vi.mock("ky", () => ({ default: { put: mocks.put } }));
 
-import { uploadToSignedUrl } from "./signedUpload";
+import { uploadToSignedUrl } from "@/components/growth/collect/signedUpload";
 
 const SIGNED =
   "https://example.supabase.co/storage/v1/object/upload/sign/growth-uploads/u1/f1.pdf?token=tok";

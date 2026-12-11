@@ -1,5 +1,3 @@
-import type { PlanItemView, ProgramHandoff } from "@/lib/growth/api";
-import { cn } from "@/lib/utils";
 import {
   axisLabel,
   canSetDeadline,
@@ -10,7 +8,9 @@ import {
   PROGRAM_LABELS,
   progressNote,
   showHandoffButton,
-} from "./planLogic";
+} from "@/components/growth/plan/planLogic";
+import type { PlanItemView, ProgramHandoff } from "@/lib/growth/api";
+import { cn } from "@/lib/utils";
 
 interface Props {
   item: PlanItemView;

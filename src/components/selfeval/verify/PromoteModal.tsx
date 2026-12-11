@@ -1,9 +1,9 @@
 import { useState } from "react";
 import AppModal from "@/components/goal/AppModal";
 import { INPUT, TEXTAREA } from "@/components/selfeval/basics/BasicsFields";
+import type { PromoteForm } from "@/components/selfeval/verify/promoteDraft";
 import { Input } from "@/components/ui/input";
 import type { MandatoryFix } from "@/lib/selfeval/types";
-import type { PromoteForm } from "./promoteDraft";
 
 interface Props {
   open: boolean;

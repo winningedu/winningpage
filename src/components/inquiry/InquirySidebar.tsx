@@ -1,5 +1,10 @@
 import { Link, useLocation } from "react-router";
 import { AppShellSidebar } from "@/components/app-shell/AppShellSidebar";
+import type {
+  InquiryStep,
+  InquiryStepStatus,
+} from "@/components/inquiry/deriveInquirySteps";
+import { INQUIRY_PATHS } from "@/components/inquiry/inquiryPaths";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   SidebarContent,
@@ -13,8 +18,6 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { siteWording } from "@/config/wording";
-import type { InquiryStep, InquiryStepStatus } from "./deriveInquirySteps";
-import { INQUIRY_PATHS } from "./inquiryPaths";
 
 interface InquirySidebarProps {
   /** 로그인 학생 이름. 없으면 이름 줄을 그리지 않는다. */

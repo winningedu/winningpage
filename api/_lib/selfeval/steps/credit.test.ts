@@ -8,29 +8,29 @@ const mocks = vi.hoisted(() => ({
   isSchoolmentorSite: vi.fn(),
   checkTenantStart: vi.fn(),
 }));
-vi.mock("../../site.js", () => ({
+vi.mock("#api/_lib/site.js", () => ({
   isSchoolmentorSite: mocks.isSchoolmentorSite,
 }));
-vi.mock("../../tenantUsage.js", () => ({
+vi.mock("#api/_lib/tenantUsage.js", () => ({
   checkTenantStart: mocks.checkTenantStart,
 }));
-vi.mock("../access.js", () => ({
+vi.mock("#api/_lib/selfeval/access.js", () => ({
   hasSelfevalAccess: mocks.hasSelfevalAccess,
   readSelfevalQuota: mocks.readSelfevalQuota,
 }));
-vi.mock("../db.js", () => ({
+vi.mock("#api/_lib/selfeval/db.js", () => ({
   consumeCredit: mocks.consumeCredit,
   reverseCredit: mocks.reverseCredit,
 }));
 
-import type { SessionRow } from "../types.js";
 import {
   chargeAfterSuccess,
   checkChargeGate,
   hasActiveCharge,
   needsCharge,
   reverseAfterFailure,
-} from "./credit.js";
+} from "#api/_lib/selfeval/steps/credit.js";
+import type { SessionRow } from "#api/_lib/selfeval/types.js";
 
 const db = {} as never;
 const row = (p: Partial<SessionRow>) =>

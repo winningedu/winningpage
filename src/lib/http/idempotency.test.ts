@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { IDEMPOTENCY_KEY_HEADER } from "#shared/http/idempotency.js";
-import { idempotencyKey } from "./idempotency";
+import { idempotencyKey } from "@/lib/http/idempotency";
 
 let n = 0;
 beforeEach(() => {

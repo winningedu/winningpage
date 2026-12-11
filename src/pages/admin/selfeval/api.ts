@@ -17,7 +17,7 @@ import { idempotencyKey } from "@/lib/http/idempotency";
 import {
   type SelfevalSessionsSearch,
   selfevalSessionsRequestParams,
-} from "./query";
+} from "@/pages/admin/selfeval/query";
 
 export const selfevalKeys = {
   all: ["admin", "selfeval-sessions"] as const,

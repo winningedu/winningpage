@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { numberCell } from "./sheet.js";
+import { numberCell } from "#core/diagnosis-v3/sheet.js";
 
 describe("numberCell", () => {
   test('an empty string cell is not a number (Number("") would read 0)', () => {

@@ -21,16 +21,16 @@
 //   404 not_found
 
 import type { z } from "zod";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   NICE_IDENTITY_RESULT_CODE,
   NICE_IDENTITY_RESULT_MESSAGE,
   niceIdentityResultRequestSchema,
   type niceIdentityResultResponseSchema,
 } from "#shared/account/nice-identity-result.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { validate } from "../../_lib/hono/validate.js";
 
 const guard = publicRoute({
   unhandledMessage: "본인확인 정보를 조회하는 중 오류가 발생했습니다.",

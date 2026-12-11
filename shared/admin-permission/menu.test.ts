@@ -1,7 +1,11 @@
 // 메뉴 키 목록과 권한 레벨. 화면 라우트, 사이드바, 서버 permission.key 가 같은 목록을 쓴다.
 
 import { describe, expect, test } from "vitest";
-import { ADMIN_LEVELS, ADMIN_MENU_KEYS, isAdminLevel } from "./menu.js";
+import {
+  ADMIN_LEVELS,
+  ADMIN_MENU_KEYS,
+  isAdminLevel,
+} from "#shared/admin-permission/menu.js";
 
 describe("ADMIN_MENU_KEYS", () => {
   test("중복이 없다", () => {

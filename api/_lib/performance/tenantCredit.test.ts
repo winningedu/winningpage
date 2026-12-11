@@ -3,7 +3,7 @@ import {
   chargedPerformanceSessionIds,
   consumePerformanceCredit,
   performanceCapDenial,
-} from "./tenantCredit.js";
+} from "#api/_lib/performance/tenantCredit.js";
 
 const row = (over: Record<string, unknown> = {}) => ({
   allowed: true,

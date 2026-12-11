@@ -5,8 +5,12 @@ import {
   buildHandoffForSession,
   decideCreate,
   validateSessionBody,
-} from "./bootstrap.js";
-import type { Area, GrowthReportRow, PlanItemRow } from "./types.js";
+} from "#api/_lib/inquiry/bootstrap.js";
+import type {
+  Area,
+  GrowthReportRow,
+  PlanItemRow,
+} from "#api/_lib/inquiry/types.js";
 
 const info = {
   gradeLabel: "고2",

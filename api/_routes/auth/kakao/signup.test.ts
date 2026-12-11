@@ -5,10 +5,10 @@ import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
-vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (...keys: string[]) => {
     for (const key of keys) if (process.env[key]) return process.env[key];
     return "";
@@ -23,23 +23,23 @@ const mocks = vi.hoisted(() => ({
   userTokens: [] as string[],
   send: vi.fn(),
 }));
-vi.mock("../../../_lib/auth/kakao/session.js", () => ({
+vi.mock("#api/_lib/auth/kakao/session.js", () => ({
   issueSession: mocks.issue,
 }));
-vi.mock("../../../_lib/supabaseUser.js", () => ({
+vi.mock("#api/_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: (token: string) => {
     mocks.userTokens.push(token);
     return { rpc: mocks.userRpc };
   },
 }));
-vi.mock("../../../_lib/messaging/alimtalkSend.js", () => ({
+vi.mock("#api/_lib/messaging/alimtalkSend.js", () => ({
   sendAndLog: mocks.send,
 }));
 
-import { seal } from "../../../_lib/auth/kakao/cookie.js";
+import { seal } from "#api/_lib/auth/kakao/cookie.js";
 
 const kakaoAudit = vi.hoisted(() => vi.fn());
-vi.mock("../../../_lib/auth/kakao/audit.js", () => ({
+vi.mock("#api/_lib/auth/kakao/audit.js", () => ({
   auditKakaoLink: kakaoAudit,
   hashKakaoId: () => "hashed",
 }));
@@ -47,8 +47,8 @@ beforeEach(() => {
   kakaoAudit.mockClear();
 });
 
-import { createRootApp } from "../../../_lib/hono/root.js";
-import { signup } from "./signup.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { signup } from "#api/_routes/auth/kakao/signup.js";
 
 const app = createRootApp().route("/api/auth/kakao/signup", signup);
 

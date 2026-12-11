@@ -21,8 +21,8 @@ const zone = vi.hoisted(() => ({ value: "Asia/Seoul" }));
 vi.mock("#core/time/zone.js", () => ({ browserTimeZone: () => zone.value }));
 
 import { ApiError } from "@/lib/http/client";
-import type { WebAnalyticsReport } from "./api";
-import WebAnalyticsAdmin from "./WebAnalyticsAdmin";
+import type { WebAnalyticsReport } from "@/pages/admin/web-analytics/api";
+import WebAnalyticsAdmin from "@/pages/admin/web-analytics/WebAnalyticsAdmin";
 
 const REPORT: WebAnalyticsReport = {
   range: { from: "2026-11-01", to: "2026-11-07" },

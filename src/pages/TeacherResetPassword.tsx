@@ -33,7 +33,7 @@ import {
   PASSWORD_RULE_ERROR,
   SAVE_FAILED_MESSAGE,
   violatesPasswordRule,
-} from "./console/passwordRule";
+} from "@/pages/console/passwordRule";
 
 type FieldStatus = "default" | "error" | "success";
 

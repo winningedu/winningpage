@@ -6,7 +6,7 @@ import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { vi } from "vitest";
 import type { ConsoleMe } from "#shared/console/me.js";
-import { ConsoleMeContext } from "./useConsoleMe";
+import { ConsoleMeContext } from "@/pages/console/useConsoleMe";
 
 interface ApiStub {
   status?: number;

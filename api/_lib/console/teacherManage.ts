@@ -2,10 +2,7 @@
 // DB 가 기준이고 Auth 는 커밋 뒤에 따라간다. Auth 호출이 실패해도 DB 는 되돌리지 않으며, 같은 요청을 다시 보내 마무리한다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { TEACHER_ERROR } from "#shared/console/contract.js";
-import { ProblemError } from "../hono/problem.js";
-import type { AlimtalkSendOutcome } from "../messaging/alimtalkSend.js";
-import { writeConsoleAuditLog } from "./audit.js";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import {
   generateTempPassword,
   hashTempPassword,
@@ -14,8 +11,11 @@ import {
   sendTeacherAccountNotice,
   TEACHERS_RESOURCE_KEY,
   teacherDbProblem,
-} from "./teacherAccounts.js";
-import type { ConsoleAuditCtx } from "./types.js";
+} from "#api/_lib/console/teacherAccounts.js";
+import type { ConsoleAuditCtx } from "#api/_lib/console/types.js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
+import type { AlimtalkSendOutcome } from "#api/_lib/messaging/alimtalkSend.js";
+import { TEACHER_ERROR } from "#shared/console/contract.js";
 
 export type ReissueResult =
   | {

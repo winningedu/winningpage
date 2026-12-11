@@ -13,8 +13,8 @@ import { beforeEach, expect, test, vi } from "vitest";
 
 const http = vi.hoisted(() => ({ post: vi.fn() }));
 
-vi.mock("./http/client", async (importActual) => ({
-  ...(await importActual<typeof import("./http/client")>()),
+vi.mock("@/lib/http/client", async (importActual) => ({
+  ...(await importActual<typeof import("@/lib/http/client")>()),
   api: { post: http.post },
 }));
 
@@ -22,8 +22,8 @@ import {
   type AdminAccessLogClient,
   verifyAdminPassword,
   writeAdminAccessLog,
-} from "./adminAccessLog";
-import { ApiError } from "./http/client";
+} from "@/lib/adminAccessLog";
+import { ApiError } from "@/lib/http/client";
 
 type Recorded = {
   signIn: { email: string; password: string }[];

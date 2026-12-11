@@ -3,7 +3,7 @@
 import ky, { isHTTPError, isNetworkError, isTimeoutError } from "ky";
 import { browserTimeZone, isValidTimeZone } from "#core/time/zone.js";
 import { type Problem, problemSchema } from "#shared/http/problem.js";
-import { supabase } from "../supabase";
+import { supabase } from "@/lib/supabase";
 
 interface ApiErrorInit {
   status: number | null;

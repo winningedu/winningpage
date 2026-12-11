@@ -8,7 +8,7 @@ import {
   exceedsUploadLimit,
   remainingBudgetMs,
   toActivityView,
-} from "./extractOutcome.js";
+} from "#api/_lib/growth/intake/extractOutcome.js";
 
 const UPLOAD_ID = "98af95da-47bf-4cee-8a2e-7d70d07fb1c9";
 

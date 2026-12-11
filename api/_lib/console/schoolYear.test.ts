@@ -1,7 +1,10 @@
 // 학년도 달력 규칙과 명단 올리기 방식(롤오버, 학기 중) 검증.
 
 import { describe, expect, test } from "vitest";
-import { calendarSchoolYear, rosterModeOf } from "./schoolYear.js";
+import {
+  calendarSchoolYear,
+  rosterModeOf,
+} from "#api/_lib/console/schoolYear.js";
 
 describe("calendarSchoolYear", () => {
   test("the school year starts in March in the tenant zone", () => {

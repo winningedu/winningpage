@@ -6,33 +6,33 @@ import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../_lib/console/consoleTestKit.js";
-import { callHandler } from "../../_lib/tenantRoute.testkit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { callHandler } from "#api/_lib/tenantRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 const audit = vi.hoisted(() => vi.fn());
 
-vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../_lib/supabaseAdmin.js")>()),
+vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/supabaseAdmin.js")>()),
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
-vi.mock("../../_lib/performance/embeddings.js", async (importOriginal) => ({
+vi.mock("#api/_lib/performance/embeddings.js", async (importOriginal) => ({
   ...(await importOriginal<
-    typeof import("../../_lib/performance/embeddings.js")
+    typeof import("#api/_lib/performance/embeddings.js")
   >()),
   getEmbeddingDimension: () => 768,
 }));
-vi.mock("../../_lib/afterResponse.js", () => ({
+vi.mock("#api/_lib/afterResponse.js", () => ({
   scheduleAfterResponse: () => {},
 }));
-vi.mock("../../_lib/accessLog/adminWrite.js", async (importOriginal) => ({
+vi.mock("#api/_lib/accessLog/adminWrite.js", async (importOriginal) => ({
   ...(await importOriginal<
-    typeof import("../../_lib/accessLog/adminWrite.js")
+    typeof import("#api/_lib/accessLog/adminWrite.js")
   >()),
   scheduleAdminAudit: audit,
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const call = (body: unknown) =>
   callHandler({ app, path: "/api/performance/admin-embed" }, body);

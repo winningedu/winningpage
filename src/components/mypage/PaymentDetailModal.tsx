@@ -1,16 +1,16 @@
 import OrderContractDetails from "@/components/checkout/OrderContractDetails";
 import { useBundleCompositionMap } from "@/components/mypage/bundleComposition";
+import DepositGuide from "@/components/mypage/DepositGuide";
+import MyPageModalShell from "@/components/mypage/MyPageModalShell";
+import InfoRowList from "@/components/mypage/modal/InfoRowList";
+import ModalFooter from "@/components/mypage/modal/ModalFooter";
 import OrderAmountBreakdown from "@/components/mypage/OrderAmountBreakdown";
+import { getCashReceipt } from "@/components/mypage/paymentRows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type {
   CashReceiptInfo,
   VirtualAccountInfo,
 } from "@/hooks/usePaymentConfirmation";
-import DepositGuide from "./DepositGuide";
-import MyPageModalShell from "./MyPageModalShell";
-import InfoRowList from "./modal/InfoRowList";
-import ModalFooter from "./modal/ModalFooter";
-import { getCashReceipt } from "./paymentRows";
 
 // 결제/신청 상세 내역 모달 (Figma 3665:6278 학부모 / 3967:3571 학생).
 //

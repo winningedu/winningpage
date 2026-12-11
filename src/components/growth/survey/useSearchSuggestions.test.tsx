@@ -8,13 +8,15 @@ const mocks = vi.hoisted(() => ({
   searchUniversities: vi.fn(),
 }));
 
-vi.mock("./surveySearch", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./surveySearch")>()),
+vi.mock("@/components/growth/survey/surveySearch", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/components/growth/survey/surveySearch")
+  >()),
   searchDepartments: mocks.searchDepartments,
   searchUniversities: mocks.searchUniversities,
 }));
 
-import { useSearchSuggestions } from "./useSearchSuggestions";
+import { useSearchSuggestions } from "@/components/growth/survey/useSearchSuggestions";
 
 function wrapper({ children }: { children: ReactNode }) {
   return (

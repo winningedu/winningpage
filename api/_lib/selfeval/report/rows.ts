@@ -1,14 +1,14 @@
 // 리포트 입력 행 변환(명세 No.140, 141, 158). DB 행에서 순수 규칙만 떼어 단위로 검증한다.
 
-import type { Tables } from "#core/db/database.types.js";
-import { recordStatusOf, submittedAtOf } from "../rows.js";
-import { academicYearWindow } from "./date.js";
+import { academicYearWindow } from "#api/_lib/selfeval/report/date.js";
 import type {
   LinkType,
   RecordStatus,
   ReportLink,
   ReportRecord,
-} from "./types.js";
+} from "#api/_lib/selfeval/report/types.js";
+import { recordStatusOf, submittedAtOf } from "#api/_lib/selfeval/rows.js";
+import type { Tables } from "#core/db/database.types.js";
 
 export type ActivityRow = Pick<
   Tables<"activity_records">,

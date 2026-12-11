@@ -1,8 +1,11 @@
 // 핵심 활동과 보조 활동 기록 사이의 수치, 기간 충돌 감지(명세 No.40, §6 12).
 // 모델 없이 결정론으로 찾고, 학생이 a 또는 b 를 골라 해소한다.
 
-import { extractKeywords, extractNumbers } from "./text.js";
-import type { ActivityRecordLike, ConflictRow } from "./types.js";
+import { extractKeywords, extractNumbers } from "#api/_lib/selfeval/text.js";
+import type {
+  ActivityRecordLike,
+  ConflictRow,
+} from "#api/_lib/selfeval/types.js";
 
 const TITLE_OVERLAP = 0.8;
 

@@ -13,7 +13,7 @@ import {
   CORE_PRINCIPLES,
   formatPreviousTopicsForPrompt,
   NO_PREVIOUS_TOPIC_TEXT,
-} from "./prompts.js";
+} from "#api/_lib/performance/prompts.js";
 
 describe("주제 추천 프롬프트의 이전 주제 반복 금지", () => {
   it("system 프롬프트에 단순 반복하지 않고 심화하는 핵심 원칙이 들어간다", () => {

@@ -2,8 +2,12 @@
 // 서버가 만든 문장을 그대로 그린다. 비어 있는 칸은 그리지 않는다.
 
 import { Button } from "@/components/ui/button";
-import Chip from "../Chip";
-import type { Coaching, ServiceCard, ServiceKey } from "./types";
+import Chip from "@/pages/console/Chip";
+import type {
+  Coaching,
+  ServiceCard,
+  ServiceKey,
+} from "@/pages/console/coaching/types";
 
 function Bullets({ title, items }: { title: string; items: string[] }) {
   if (items.length === 0) return null;

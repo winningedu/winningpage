@@ -1,4 +1,4 @@
-import type { FlowEntry } from "./types";
+import type { FlowEntry } from "@/components/goal/onboarding/types";
 
 // 목표관리 온보딩(7단계 위저드) 폼 옵션·카피 정본 — docs/figma-goal/part-01.md~part-04.md
 // 카피 기준. 과거 src/data/goalOnboardingMock.ts 에서 이관(2026-08-20, FF 응집도 —

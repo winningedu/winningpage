@@ -1,6 +1,6 @@
 import { render } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import AdmissionModalStyles from "./AdmissionModalStyles";
+import AdmissionModalStyles from "@/components/admission/modal/AdmissionModalStyles";
 
 // jsdom 은 CSS 를 계산하지 않으므로 규칙 문자열이 있는지만 본다. 긴 대학명과 제목이
 // 시트 폭을 넘지 않는지는 브라우저에서 확인한다.

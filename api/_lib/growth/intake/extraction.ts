@@ -2,8 +2,8 @@
 // 순수 함수와 변환만 다루며 네트워크와 Gemini 호출은 호출자가 맡는다.
 import mammoth from "mammoth";
 import type { z } from "zod";
+import type { ExtractionParse } from "#api/_lib/growth/types.js";
 import type { collectBody } from "#shared/growth/collect.js";
-import type { ExtractionParse } from "../types.js";
 
 export type UploadGradeLabel = (typeof GRADE_LABELS)[number];
 

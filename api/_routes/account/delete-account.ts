@@ -37,21 +37,21 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
+import { auditKakaoLink } from "#api/_lib/auth/kakao/audit.js";
+import { unlinkKakaoUserBestEffort } from "#api/_lib/auth/kakao/client.js";
+import {
+  deleteLinkByUser,
+  findKakaoIdByUser,
+} from "#api/_lib/auth/kakao/links.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import { getBearerToken } from "#api/_lib/serviceAccess.js";
 import {
   DELETE_ACCOUNT_CODE,
   type deleteAccountResponse,
 } from "#shared/account/delete-account.js";
-import { auditKakaoLink } from "../../_lib/auth/kakao/audit.js";
-import { unlinkKakaoUserBestEffort } from "../../_lib/auth/kakao/client.js";
-import {
-  deleteLinkByUser,
-  findKakaoIdByUser,
-} from "../../_lib/auth/kakao/links.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { nodeHeaders } from "../../_lib/hono/request.js";
-import { getBearerToken } from "../../_lib/serviceAccess.js";
 
 // auth 계정을 남기고 로그인만 막을 때 쓰는 사실상 영구 차단 기간(약 100년).
 // supabase-js 의 ban_duration 은 "none"(해제) 또는 "<n>h" 형태의 문자열만

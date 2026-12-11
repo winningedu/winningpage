@@ -3,6 +3,7 @@
 // 60 미만 높음, 70 미만 보통, 그 밖에 낮음. 스쿨멘토 콘솔에만 적용한다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readAll } from "#api/_lib/console/directory.js";
 import { AREAS } from "#core/diagnosis-v3/codes.js";
 import type {
   AreaScore,
@@ -11,7 +12,6 @@ import type {
 } from "#core/diagnosis-v3/index.js";
 import { sheetRows, textCell } from "#core/diagnosis-v3/sheet.js";
 import { SCHEMA_VERSION } from "#core/diagnosis-v3/version.js";
-import { readAll } from "./directory.js";
 
 export type Urgency = "very_high" | "high" | "mid" | "low";
 

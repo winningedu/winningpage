@@ -4,7 +4,7 @@
 import { expect, test } from "vitest";
 import { findBannedPhrases } from "@/lib/diagnosisCopyBinding.ts";
 import { buildReport } from "@/lib/diagnosisReport.ts";
-import { makeInput } from "./diagnosisScoringTestFixtures.ts";
+import { makeInput } from "@/lib/diagnosisScoringTestFixtures.ts";
 
 /* ================================================================== *
  * 입결 0행 · 조회 실패 — 배선이 끊기면 학생은 두 상황을 구분할 수 없다

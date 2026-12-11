@@ -48,32 +48,32 @@
 // 바뀌지 않았다. 회차 개념이 없는 서비스(goal)는 4필드가 전부 null로 나간다.
 
 import type { z } from "zod";
-import {
-  CHECK_SERVICE_ACCESS_CODE,
-  checkServiceAccessBody,
-  type checkServiceAccessResponse,
-} from "#shared/account/check-service-access.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { nodeHeaders } from "../../_lib/hono/request.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { resolveUser } from "../../_lib/httpAuth.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { resolveUser } from "#api/_lib/httpAuth.js";
 import {
   clean,
   findProgramAccessRow,
   hasPaidServiceAccess,
   readQuotaSnapshot,
   SERVICE_CONFIGS,
-} from "../../_lib/serviceAccess.js";
-import { isSchoolmentorSite } from "../../_lib/site.js";
+} from "#api/_lib/serviceAccess.js";
+import { isSchoolmentorSite } from "#api/_lib/site.js";
 import {
   PROGRAM_KEY_BY_SERVICE,
   readTenantQuota,
   readTenantUsage,
   tenantEntryAccess,
-} from "../../_lib/tenantUsage.js";
+} from "#api/_lib/tenantUsage.js";
+import {
+  CHECK_SERVICE_ACCESS_CODE,
+  checkServiceAccessBody,
+  type checkServiceAccessResponse,
+} from "#shared/account/check-service-access.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const CHECK_FAILED_MESSAGE = "이용권 확인 중 오류가 발생했습니다.";
 

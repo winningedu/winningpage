@@ -2,11 +2,11 @@
 // 브라우저는 이 이름을 만들지 않는다(서버가 정하고 돌려준다).
 
 import type { Context } from "hono";
+import { uploadRulesFor } from "#api/_lib/admin-sections/uploadRules.js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
+import { RouteParamError } from "#api/_lib/hono/routeParam.js";
+import type { UploadField } from "#api/_lib/types.js";
 import { UPLOAD_ERROR } from "#shared/uploads/preview.js";
-import { uploadRulesFor } from "../admin-sections/uploadRules.js";
-import { ProblemError } from "../hono/problem.js";
-import { RouteParamError } from "../hono/routeParam.js";
-import type { UploadField } from "../types.js";
 
 export interface ParsedTempName {
   uuid: string;

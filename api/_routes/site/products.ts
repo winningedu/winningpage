@@ -7,11 +7,11 @@
 //   주문 가능 여부(is_orderable)는 걸러내지 않고 행에 실어 보낸다.
 
 import type { z } from "zod";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import { productsQuery, type productsResponse } from "#shared/site/products.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { validate } from "../../_lib/hono/validate.js";
 
 const guard = publicRoute({
   unhandledMessage: "상품을 불러오지 못했습니다.",

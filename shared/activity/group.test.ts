@@ -4,7 +4,7 @@ import {
   activityGroupLabel,
   normalizeActivityGroup,
   SUBJECT_GROUP,
-} from "./group.js";
+} from "#shared/activity/group.js";
 
 describe("normalizeActivityGroup", () => {
   it("과목명은 교과로 두고 과목명을 subject 에 담는다", () => {

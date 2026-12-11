@@ -5,17 +5,17 @@ import {
   type ApplyDbState,
   createApplyDbState,
   createFakeApplyDb,
-} from "../../_lib/mentor-application/fakeApplyDb.testkit.js";
+} from "#api/_lib/mentor-application/fakeApplyDb.testkit.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as ApplyDbState }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeApplyDb(kit.state),
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { mentorApplyUploadUrl } from "./mentor-apply-upload-url.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { mentorApplyUploadUrl } from "#api/_routes/apply/mentor-apply-upload-url.js";
 
 const app = createRootApp().route(
   "/api/mentor-apply-upload-url",

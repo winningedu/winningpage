@@ -1,7 +1,7 @@
 // 오늘의 학습 순위 계약. GET /api/goal/ranking 의 응답 스키마(요청 본문 없음).
 
 import { z } from "zod";
-import { withNotAllowed } from "./gate.js";
+import { withNotAllowed } from "#shared/goal/gate.js";
 
 export type GoalRankingEntry = z.output<typeof entry>;
 

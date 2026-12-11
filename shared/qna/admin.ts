@@ -11,8 +11,8 @@ import {
   qnaKind,
   qnaStatus,
   titleText,
-} from "./posts.js";
-import { QNA_MIME_TYPES } from "./uploads.js";
+} from "#shared/qna/posts.js";
+import { QNA_MIME_TYPES } from "#shared/qna/uploads.js";
 
 export type QnaAdminErrorCode =
   (typeof QNA_ADMIN_ERROR)[keyof typeof QNA_ADMIN_ERROR];

@@ -16,12 +16,12 @@ import {
   type diagnosisSubmitBody,
   diagnosisSubmitResponse,
 } from "#shared/diagnosis/submit.js";
-import { NO_SUBJECT_REFLECTION_LABEL } from "./diagnosisAdmissionCascade";
+import { NO_SUBJECT_REFLECTION_LABEL } from "@/lib/diagnosisAdmissionCascade";
 import {
   fetchAdmissionDepartments,
   fetchAdmissionUniversities,
-} from "./diagnosisAdmissionMasterQueries";
-import { ApiError, api } from "./http/client";
+} from "@/lib/diagnosisAdmissionMasterQueries";
+import { ApiError, api } from "@/lib/http/client";
 
 export type DiagnosisSubmitResult =
   | {

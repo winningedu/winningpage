@@ -27,8 +27,8 @@ function chain(result: () => unknown) {
   return proxy;
 }
 
-vi.mock("../_lib/supabaseAdmin.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../_lib/supabaseAdmin.js")>()),
+vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/supabaseAdmin.js")>()),
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
     from: (table: string) => ({
@@ -44,7 +44,7 @@ vi.mock("../_lib/supabaseAdmin.js", async (importOriginal) => ({
     }),
   }),
 }));
-vi.mock("../_lib/selfeval/db.js", () => ({
+vi.mock("#api/_lib/selfeval/db.js", () => ({
   terminateSession: async (_db: unknown, _p: string, id: string) => {
     state.terminated.push(id);
     return { ok: true };
@@ -52,7 +52,7 @@ vi.mock("../_lib/selfeval/db.js", () => ({
   reverseCredit: async () => undefined,
 }));
 
-import handler from "./selfeval-archive.js";
+import handler from "#api/cron/selfeval-archive.js";
 
 async function get(): Promise<{ status: number; body: unknown }> {
   const res = await handler.fetch(

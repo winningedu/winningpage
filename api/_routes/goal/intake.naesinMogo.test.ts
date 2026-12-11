@@ -5,7 +5,7 @@ import {
   MOCK_FLOW,
   NAESIN_FLOW,
   validateIntakeBody,
-} from "./intake.js";
+} from "#api/_routes/goal/intake.js";
 
 // QA 행290・291 재설계(qa3-held-high-design.md §2・§3) — 온보딩 내신・모의고사 입력을
 // "현재 학년 고정 4회차"에서 고1~고3 전 시퀀스로 확장한 뒤의 검증・파생 로직 회귀 테스트.

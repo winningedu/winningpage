@@ -1,13 +1,23 @@
 import { useState } from "react";
+import {
+  CARD,
+  CARD_HINT,
+  CARD_TITLE,
+} from "@/components/growth/start/cardStyles";
+import ProfileForm from "@/components/growth/start/ProfileForm";
+import {
+  needsProfileForm,
+  schoolTypeLabel,
+} from "@/components/growth/start/startLogic";
+import type {
+  ProfileSavePayload,
+  ProfileValues,
+} from "@/components/growth/types";
 import { Button } from "@/components/ui/button";
 import { siteWording } from "@/config/wording";
 import { useSession } from "@/context/SessionContext";
 import { useToast } from "@/context/ToastContext";
 import { saveStudentProfile } from "@/lib/student-profile/api";
-import type { ProfileSavePayload, ProfileValues } from "../types";
-import { CARD, CARD_HINT, CARD_TITLE } from "./cardStyles";
-import ProfileForm from "./ProfileForm";
-import { needsProfileForm, schoolTypeLabel } from "./startLogic";
 
 interface Row {
   label: string;

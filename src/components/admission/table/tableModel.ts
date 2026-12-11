@@ -39,16 +39,16 @@ import {
   selectionEmptyFallback,
 } from "@/components/admission/admissionLayout";
 import { resolveCellKind } from "@/components/admission/editor/tableEditorValidation";
-import type { TableBlock } from "@/lib/admissionDoc";
 import type {
   Cell,
   CellDesc,
   CellKind,
   CellViewDesc,
   HeaderCellDesc,
-} from "../types";
+} from "@/components/admission/types";
+import type { TableBlock } from "@/lib/admissionDoc";
 
-export type { CellDesc, HeaderCellDesc } from "../types";
+export type { CellDesc, HeaderCellDesc } from "@/components/admission/types";
 
 export interface HeaderDesc {
   rows: { cells: HeaderCellDesc[] }[]; // rows.length === 1 | 2

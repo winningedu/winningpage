@@ -7,15 +7,15 @@
 // 권한: 메뉴 revenue view(admin() 가드 permission). 1000행 한도를 넘기면 매출이 조용히 줄어 보이므로 짧은 페이지가 나올 때까지 읽는다.
 // 요청 검증과 응답 모양은 shared/revenue/contract.ts 를 따른다.
 
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   type RevenueResponse,
   type RevenueRow,
   revenueQuery,
 } from "#shared/revenue/contract.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
 
 const PAGE_SIZE = 1000;
 

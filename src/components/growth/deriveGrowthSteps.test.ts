@@ -2,8 +2,8 @@ import { describe, expect, test } from "vitest";
 import {
   type DeriveGrowthStepsInput,
   deriveGrowthSteps,
-} from "./deriveGrowthSteps";
-import { GROWTH_PATHS } from "./growthPaths";
+} from "@/components/growth/deriveGrowthSteps";
+import { GROWTH_PATHS } from "@/components/growth/growthPaths";
 
 function open(
   overrides: Partial<NonNullable<DeriveGrowthStepsInput["openReport"]>> = {},

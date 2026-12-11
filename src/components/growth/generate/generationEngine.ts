@@ -1,3 +1,5 @@
+import { STEP_COUNT } from "@/components/growth/generate/stepLabels";
+import type { GenerationState } from "@/components/growth/types";
 import type {
   ApiResult,
   ReportStepRequest,
@@ -6,8 +8,6 @@ import type {
   StepProgress,
 } from "@/lib/growth/api";
 import { parseTenantReason } from "@/lib/tenantBlock";
-import type { GenerationState } from "../types";
-import { STEP_COUNT } from "./stepLabels";
 
 interface FailureExtra {
   attempts?: number;

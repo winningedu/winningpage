@@ -25,7 +25,7 @@ import {
   type verifyPhoneCodeBody,
   verifyPhoneCodeResponseSchema,
 } from "#shared/account/verify-phone-code.js";
-import { ApiError, api } from "./http/client";
+import { ApiError, api } from "@/lib/http/client";
 
 export type SendPhoneCodeResult =
   | { ok: true; expiresIn: number; cooldown: number; dryRun: boolean }

@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  createGenerationEngine,
+  firstPendingStep,
+  type GenerationEngineDeps,
+} from "@/components/growth/generate/generationEngine";
+import { STEP_COUNT } from "@/components/growth/generate/stepLabels";
+import type { GenerationState } from "@/components/growth/types";
+import {
   fetchReports,
   runReportStep,
   type StepProgress,
 } from "@/lib/growth/api";
-import type { GenerationState } from "../types";
-import {
-  createGenerationEngine,
-  firstPendingStep,
-  type GenerationEngineDeps,
-} from "./generationEngine";
-import { STEP_COUNT } from "./stepLabels";
 
 type Options = {
   reportId: string;

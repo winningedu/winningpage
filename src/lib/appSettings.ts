@@ -2,8 +2,8 @@
 // 훅이 아닌 곳(라우트 미들웨어)이 queryClient.fetchQuery 로 읽는다. 화면은 src/lib/admission/hooks.ts 의 useAppSettingBool 을 쓴다.
 
 import type { PUBLIC_SETTING_KEYS } from "#shared/admission-public/settings.js";
-import { appSettingBoolQuery } from "./admission/appSetting";
-import { queryClient } from "./queryClient";
+import { appSettingBoolQuery } from "@/lib/admission/appSetting";
+import { queryClient } from "@/lib/queryClient";
 
 /**
  * app_settings에서 boolean 값을 조회한다. 행이 없거나, 조회 자체가 실패하거나,

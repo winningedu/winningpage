@@ -5,8 +5,8 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import type { Mock } from "vitest";
 import { Toaster } from "@/components/ui/toast";
 import { ConfirmAdminHost } from "@/pages/admin/shared/confirmAdmin";
-import AdminMembersAdmin from "./AdminMembersAdmin";
-import AdminRolesAdmin from "./AdminRolesAdmin";
+import AdminMembersAdmin from "@/pages/admin/staff/AdminMembersAdmin";
+import AdminRolesAdmin from "@/pages/admin/staff/AdminRolesAdmin";
 
 type Route = unknown | (() => unknown);
 

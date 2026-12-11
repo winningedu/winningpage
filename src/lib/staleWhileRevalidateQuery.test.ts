@@ -5,7 +5,7 @@ import { expect, test, vi } from "vitest";
 import {
   resolveStaleWhileRevalidate,
   type StaleWhileRevalidateClient,
-} from "./staleWhileRevalidateQuery";
+} from "@/lib/staleWhileRevalidateQuery";
 
 const QUERY_KEY = ["entitlement", "user-1", "goal"] as const;
 

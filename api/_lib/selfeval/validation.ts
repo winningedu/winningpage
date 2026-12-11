@@ -2,15 +2,18 @@
 // 검증 사유는 hard 와 soft 로 나눈다. hard 는 재요청 뒤에도 실패면 단계 실패이고,
 // soft 는 재요청 사유로만 쓰고 두 번째에도 벗어나면 통과시킨다(분량 오차는 학생이 고칠 수 있다).
 
-import { ANALYSIS_FIELDS, TARGET_TOLERANCE } from "./constants.js";
+import {
+  ANALYSIS_FIELDS,
+  TARGET_TOLERANCE,
+} from "#api/_lib/selfeval/constants.js";
 import {
   FORBIDDEN_PHRASES,
   SCHOOL_NAME_PATTERN,
   SCORE_RUBRIC,
   SENTENCE_STYLE,
-} from "./dictionaries.js";
-import { resolveSentenceEvidence } from "./evidence.js";
-import type { LinkJudgment } from "./linkWrite.js";
+} from "#api/_lib/selfeval/dictionaries.js";
+import { resolveSentenceEvidence } from "#api/_lib/selfeval/evidence.js";
+import type { LinkJudgment } from "#api/_lib/selfeval/linkWrite.js";
 import {
   containsUniversity,
   countByMode,
@@ -20,7 +23,7 @@ import {
   findCausalLinkPhrases,
   hasMarkdown,
   normalizeNominalEndings,
-} from "./text.js";
+} from "#api/_lib/selfeval/text.js";
 import type {
   ActivityRecordLike,
   AnalysisField,
@@ -34,7 +37,7 @@ import type {
   SupportLinkState,
   TargetCharsMode,
   ValidationIssue,
-} from "./types.js";
+} from "#api/_lib/selfeval/types.js";
 export type ParseJsonResult =
   | { ok: true; value: unknown }
   | { ok: false; issue: ValidationIssue };

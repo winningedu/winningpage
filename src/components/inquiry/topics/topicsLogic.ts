@@ -1,5 +1,7 @@
 // 주제 추천 화면의 순수 로직(진입 판정, 재추천 수, 배지, 생성 결과 분기, 진행 문구).
 // 화면은 이 파일의 결과만 그린다. 계약: docs/deep-inquiry-dev-plan.md 부록 B, C.
+
+import type { CallOutcome } from "@/components/inquiry/types";
 import type { ApiResult, Reliability, TopicView } from "@/lib/inquiry/api";
 import {
   FIT_LABELS,
@@ -8,7 +10,6 @@ import {
   TOPIC_MAX_ROUNDS,
 } from "@/lib/inquiry/labels";
 import { parseTenantReason, type TenantBlockReason } from "@/lib/tenantBlock";
-import type { CallOutcome } from "../types";
 
 export interface TopicBadge {
   key: "provisional" | "kind" | "fit";

@@ -2,7 +2,7 @@
 // 브라우저(src/pages/admin/knowledge/evals/api.ts)는 응답 스키마로 검증한다.
 
 import { z } from "zod";
-import { knowledgeTypeSchema } from "../knowledge-eval/contract.js";
+import { knowledgeTypeSchema } from "#shared/knowledge-eval/contract.js";
 export type TitlesQueryInput = z.input<typeof titlesQuery>;
 export type TitlesResponse = z.output<typeof titlesResponse>;
 

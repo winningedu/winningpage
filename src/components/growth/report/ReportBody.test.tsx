@@ -1,8 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import ReportBody from "@/components/growth/report/ReportBody";
 import type { ReportDetail } from "@/lib/growth/api";
-import ReportBody from "./ReportBody";
 
 afterEach(cleanup);
 

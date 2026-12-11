@@ -5,9 +5,9 @@ import {
   backsolveTarget,
   compareWithAdmission,
   targetScheduleRows,
-} from "./targetGrade.js";
-import type { SemesterKey } from "./types.js";
-import { findForbiddenPhrases } from "./validation.js";
+} from "#api/_lib/growth/targetGrade.js";
+import type { SemesterKey } from "#api/_lib/growth/types.js";
+import { findForbiddenPhrases } from "#api/_lib/growth/validation.js";
 
 describe("compareWithAdmission", () => {
   test("입결 2개년 중 최신 연도 컷을 고르고 추정이 컷 이하면 within 이다", () => {

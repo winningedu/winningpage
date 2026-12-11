@@ -10,7 +10,7 @@ import {
   naesinBaselineRow,
   recentHistory,
   sortByExamOrder,
-} from "./goalGrades.ts";
+} from "@/lib/goalGrades.ts";
 
 // 시간순으로는 3월 < 6월 < 9월이지만, 배열 순서(append 순서)는 뒤섞여 있다 —
 // "9월을 먼저 입력하고 나중에 6월을 추가로 기록한" 상황을 재현한다.

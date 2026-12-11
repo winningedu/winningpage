@@ -6,7 +6,10 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const flags = vi.hoisted(() => ({ hqB2cView: true }));
 vi.mock("@/config/site", () => ({ site: { features: flags } }));
-vi.mock("./api", () => ({ fetchLoginStats: vi.fn(), fetchHqB2c: vi.fn() }));
+vi.mock("@/pages/admin/hq-dashboard/api", () => ({
+  fetchLoginStats: vi.fn(),
+  fetchHqB2c: vi.fn(),
+}));
 
 const zone = vi.hoisted(() => ({ current: "Asia/Seoul" }));
 vi.mock("#core/time/zone.js", async (importOriginal) => ({
@@ -14,9 +17,12 @@ vi.mock("#core/time/zone.js", async (importOriginal) => ({
   browserTimeZone: () => zone.current,
 }));
 
-import type { HqB2cResponse, LoginStatsResponse } from "./api";
-import * as api from "./api";
-import B2cSection from "./B2cSection";
+import type {
+  HqB2cResponse,
+  LoginStatsResponse,
+} from "@/pages/admin/hq-dashboard/api";
+import * as api from "@/pages/admin/hq-dashboard/api";
+import B2cSection from "@/pages/admin/hq-dashboard/B2cSection";
 
 const STATS: LoginStatsResponse = {
   from: "2026-11-01",

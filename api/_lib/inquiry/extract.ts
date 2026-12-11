@@ -1,6 +1,9 @@
 // 보고서 작성본에서 확정 저장 7항목을 뽑는다(명세 No.104, 173, 174, §6 6, 10). 순수 함수만 둔다.
-import { MAX_EXTRACTED_NUMBERS } from "./constants.js";
-import type { ActivityFields, SubmissionSections } from "./types.js";
+import { MAX_EXTRACTED_NUMBERS } from "#api/_lib/inquiry/constants.js";
+import type {
+  ActivityFields,
+  SubmissionSections,
+} from "#api/_lib/inquiry/types.js";
 
 type TextField = "topic" | "concept" | "method" | "result" | "limitation";
 

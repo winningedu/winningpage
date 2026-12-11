@@ -1,6 +1,9 @@
 import { describe, expect, test } from "vitest";
+import {
+  buildPromoteDraft,
+  toPromoted,
+} from "@/components/selfeval/verify/promoteDraft";
 import type { Analysis, SessionActivityView } from "@/lib/selfeval/types";
-import { buildPromoteDraft, toPromoted } from "./promoteDraft";
 
 const analysis = (values: Partial<Analysis["values"]>): Analysis => ({
   values: {

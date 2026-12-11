@@ -6,18 +6,18 @@ import {
   createFakeDb,
   createFakeSupabase,
   type FakeDb,
-} from "../../_lib/fakeSupabase.testkit.js";
+} from "#api/_lib/fakeSupabase.testkit.js";
 
 const state = vi.hoisted(() => ({ db: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => state.db,
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { diagnosisAccess } from "./access.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { diagnosisAccess } from "#api/_routes/diagnosis/access.js";
 
 let db: FakeDb;
 let fromTables: string[];

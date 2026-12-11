@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import CategoryChips from "./CategoryChips";
+import CategoryChips from "@/components/column/CategoryChips";
 
 describe("CategoryChips", () => {
   it("전체를 맨 앞에 두고 받은 카테고리를 순서대로 그린다", () => {

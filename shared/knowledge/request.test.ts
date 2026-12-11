@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vitest";
-import { MAX_BULK_ROWS, MAX_DEDUPE_ITEMS } from "./contract.js";
+import { MAX_BULK_ROWS, MAX_DEDUPE_ITEMS } from "#shared/knowledge/contract.js";
 import {
   knowledgeBulkBody,
   knowledgeDedupeBody,
   knowledgeSearchBody,
-} from "./request.js";
+} from "#shared/knowledge/request.js";
 
 const ROW = {
   is_active: true,

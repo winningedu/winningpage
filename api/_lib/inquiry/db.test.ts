@@ -4,7 +4,7 @@ import {
   createSession,
   updateSessionInfo,
   upsertDraftSubmission,
-} from "./db.js";
+} from "#api/_lib/inquiry/db.js";
 
 function updateDb() {
   const maybeSingle = vi.fn(async () => ({ data: { id: "s1" }, error: null }));

@@ -1,4 +1,4 @@
-import { SECTION_HEADING_CLASS } from "./serviceTokens";
+import { SECTION_HEADING_CLASS } from "@/components/services/serviceTokens";
 
 interface ServiceSectionProps {
   heading?: ReactNode;

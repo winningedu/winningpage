@@ -2,13 +2,13 @@
 // DB 계층과 모델은 가짜로 바꾼다. 성공 응답은 계약 스키마(shared/selfeval/pick.ts)로 읽어 서버와 브라우저가 같은 모양인지 본다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { callRoute, createAdminFake } from "#api/_lib/adminRoute.testkit.js";
 import {
   pickLinkResponseSchema,
   pickListResponseSchema,
   pickManualResponseSchema,
   pickSelectResponseSchema,
 } from "#shared/selfeval/pick.js";
-import { callRoute, createAdminFake } from "../../_lib/adminRoute.testkit.js";
 
 const m = vi.hoisted(() => ({
   state: { admin: null as unknown },
@@ -30,20 +30,20 @@ const m = vi.hoisted(() => ({
   reverseCredit: vi.fn(),
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => m.state.admin,
 }));
-vi.mock("../../_lib/ai/gemini.js", () => ({
+vi.mock("#api/_lib/ai/gemini.js", () => ({
   callStructured: m.callStructured,
 }));
-vi.mock("../../_lib/selfeval/access.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../_lib/selfeval/access.js")>()),
+vi.mock("#api/_lib/selfeval/access.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/selfeval/access.js")>()),
   readSelfevalAccess: m.readSelfevalAccess,
 }));
-vi.mock("../../_lib/selfeval/db.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../_lib/selfeval/db.js")>()),
+vi.mock("#api/_lib/selfeval/db.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/selfeval/db.js")>()),
   loadSession: m.loadSession,
   loadActivityRecords: m.loadActivityRecords,
   loadUsedActivityIds: m.loadUsedActivityIds,
@@ -60,7 +60,7 @@ vi.mock("../../_lib/selfeval/db.js", async (importOriginal) => ({
   reverseCredit: m.reverseCredit,
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/selfeval/pick-records" };
 

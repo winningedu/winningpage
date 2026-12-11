@@ -8,7 +8,7 @@ vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: async () => ({ data: { session: null } }) } },
 }));
 
-import { revenueRowsQuery } from "./api";
+import { revenueRowsQuery } from "@/pages/admin/revenue/api";
 
 beforeEach(() => {
   const NodeRequest = Request;

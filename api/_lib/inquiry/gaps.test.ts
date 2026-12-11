@@ -1,7 +1,7 @@
 // 회상 인터뷰 빈틈 후보 규칙 테스트(명세 No.34, 35, 초안 No.49).
 import { describe, expect, it } from "vitest";
-import { gapCandidates, validateInterview } from "./gaps.js";
-import type { InterviewAnswers } from "./types.js";
+import { gapCandidates, validateInterview } from "#api/_lib/inquiry/gaps.js";
+import type { InterviewAnswers } from "#api/_lib/inquiry/types.js";
 
 const base: InterviewAnswers = { q1: "수질 조사" };
 

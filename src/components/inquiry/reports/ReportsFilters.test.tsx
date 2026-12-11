@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import ReportsFilters from "./ReportsFilters";
+import ReportsFilters from "@/components/inquiry/reports/ReportsFilters";
 
 describe("ReportsFilters", () => {
   it("과목과 상태 select 를 label 로 찾을 수 있다", () => {

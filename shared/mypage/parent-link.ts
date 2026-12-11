@@ -2,7 +2,7 @@
 // 요청, 응답 스키마와 problem code. 코드 값은 request_parent_link, revoke_parent_link 가 raise 하는 사유 문자열 그대로다.
 
 import { z } from "zod";
-import { uuidId } from "../http/params.js";
+import { uuidId } from "#shared/http/params.js";
 
 export const PARENT_LINK_ERROR = {
   NOT_A_PARENT: "not_a_parent",

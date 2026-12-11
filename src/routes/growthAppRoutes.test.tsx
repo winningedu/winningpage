@@ -1,7 +1,7 @@
 import type { RouteObject } from "react-router";
 import { describe, expect, test } from "vitest";
 import { GROWTH_PATHS } from "@/components/growth/growthPaths";
-import growthAppRoutes from "./growthAppRoutes";
+import growthAppRoutes from "@/routes/growthAppRoutes";
 
 // 셸 라우트(/app/growth)까지 이어 붙인 실제 URL 과 index 여부를 화면 라우트마다 모은다.
 type Leaf = { url: string; index: boolean; lazy: boolean };

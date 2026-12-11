@@ -1,3 +1,6 @@
+import ColumnRoleEditor from "@/components/admission/editor/ColumnRoleEditor";
+import CellEditor from "@/components/admission/editor/cells/CellEditor";
+import ImeSafeInput from "@/components/admission/editor/ImeSafeInput";
 import type {
   TableParity,
   TableSlots,
@@ -7,9 +10,6 @@ import type {
   HeaderCellDesc,
 } from "@/components/admission/table/tableModel";
 import type { TableBlock } from "@/lib/admissionDoc";
-import ColumnRoleEditor from "./ColumnRoleEditor";
-import CellEditor from "./cells/CellEditor";
-import ImeSafeInput from "./ImeSafeInput";
 
 // 표 골격(table/AdmissionTable.jsx)의 **편집 모드 리프**. viewSlots.jsx가
 // 표시 쪽 <th>/<td> 안쪽을 소유하는 것과 정확히 대칭이며, 여기서도

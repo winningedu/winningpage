@@ -4,7 +4,7 @@ import {
   parseRange,
   parseServiceFilter,
   parseView,
-} from "./query.js";
+} from "#api/_lib/ai/telemetry/ops/query.js";
 
 // 2026-10-07 02:00 KST 는 UTC 로 10-06 17:00 이다. KST 날짜 기준 동작을 확인한다.
 const NOW = new Date("2026-10-06T17:00:00Z");

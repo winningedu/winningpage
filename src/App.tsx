@@ -8,31 +8,31 @@ import {
   RouterProvider,
   useLocation,
 } from "react-router";
-import SessionKickGuard from "./components/SessionKickGuard";
-import SiteLayout from "./components/SiteLayout";
-import { ToastProvider } from "./context/ToastContext";
-import { scrollbarsOptions } from "./lib/scrollbarOptions";
-import adminRoutes from "./routes/adminRoutes";
-import admissionRoutes from "./routes/admissionRoutes";
-import alimtalkLinkRoutes from "./routes/alimtalkLinkRoutes";
-import applyRoutes from "./routes/applyRoutes";
-import authRoutes from "./routes/authRoutes";
-import contentRoutes from "./routes/contentRoutes";
-import diagnosisRoutes from "./routes/diagnosisRoutes";
-import dynamicPageRoutes from "./routes/dynamicPageRoutes";
-import goalAppRoutes from "./routes/goalAppRoutes";
-import goalOnboardingRoutes from "./routes/goalOnboardingRoutes";
-import growthAppRoutes from "./routes/growthAppRoutes";
-import homeRoutes from "./routes/homeRoutes";
-import inquiryAppRoutes from "./routes/inquiryAppRoutes";
-import mypageRoutes from "./routes/mypageRoutes";
-import performanceAppRoutes from "./routes/performanceAppRoutes";
-import premiumRoutes from "./routes/premiumRoutes";
-import selfevalAppRoutes from "./routes/selfevalAppRoutes";
-import serviceLandingRoutes from "./routes/serviceLandingRoutes";
-import standaloneRoutes from "./routes/standaloneRoutes";
-import teacherConsoleRoutes from "./routes/teacherConsoleRoutes";
-import termsRoutes from "./routes/termsRoutes";
+import SessionKickGuard from "@/components/SessionKickGuard";
+import SiteLayout from "@/components/SiteLayout";
+import { ToastProvider } from "@/context/ToastContext";
+import { scrollbarsOptions } from "@/lib/scrollbarOptions";
+import adminRoutes from "@/routes/adminRoutes";
+import admissionRoutes from "@/routes/admissionRoutes";
+import alimtalkLinkRoutes from "@/routes/alimtalkLinkRoutes";
+import applyRoutes from "@/routes/applyRoutes";
+import authRoutes from "@/routes/authRoutes";
+import contentRoutes from "@/routes/contentRoutes";
+import diagnosisRoutes from "@/routes/diagnosisRoutes";
+import dynamicPageRoutes from "@/routes/dynamicPageRoutes";
+import goalAppRoutes from "@/routes/goalAppRoutes";
+import goalOnboardingRoutes from "@/routes/goalOnboardingRoutes";
+import growthAppRoutes from "@/routes/growthAppRoutes";
+import homeRoutes from "@/routes/homeRoutes";
+import inquiryAppRoutes from "@/routes/inquiryAppRoutes";
+import mypageRoutes from "@/routes/mypageRoutes";
+import performanceAppRoutes from "@/routes/performanceAppRoutes";
+import premiumRoutes from "@/routes/premiumRoutes";
+import selfevalAppRoutes from "@/routes/selfevalAppRoutes";
+import serviceLandingRoutes from "@/routes/serviceLandingRoutes";
+import standaloneRoutes from "@/routes/standaloneRoutes";
+import teacherConsoleRoutes from "@/routes/teacherConsoleRoutes";
+import termsRoutes from "@/routes/termsRoutes";
 
 // 라우트 이동 시 페이지 최상단으로 스크롤 (해시 앵커 이동은 예외)
 function ScrollToTop() {

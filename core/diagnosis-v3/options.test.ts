@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { OPTIONS, trackOf } from "./options.js";
+import { OPTIONS, trackOf } from "#core/diagnosis-v3/options.js";
 
 describe("option rows (14_선택지코드)", () => {
   test("grade picks the track by its TRACK code", () => {

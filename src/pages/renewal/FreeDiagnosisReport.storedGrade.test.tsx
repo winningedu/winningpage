@@ -6,7 +6,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { buildReport } from "@/lib/diagnosisReport";
 import { makeInput } from "@/lib/diagnosisScoringTestFixtures";
-import FreeDiagnosisReport from "./FreeDiagnosisReport";
+import FreeDiagnosisReport from "@/pages/renewal/FreeDiagnosisReport";
 
 const input = makeInput({
   profile: { name: null, gradeLevel: "H1", schoolType: null },

@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import {
   PREMIUM_GRADUATE_GREEN,
   PREMIUM_SECTION_PADDING_CLASS,
-} from "./premiumTokens";
+} from "@/components/premium/premiumTokens";
 
 // §10 하단 CTA 배너 — 기본(A 페이지, S 프로그램 안내): 풀폭 이미지 배경 + 어두운 오버레이 +
 // 중앙 흰 텍스트 + 텍스트 링크. 높이 493px(=30.8125rem, 시안 실측).

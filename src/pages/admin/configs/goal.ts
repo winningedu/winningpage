@@ -1,7 +1,7 @@
+import { GOAL_CUT_RANGE } from "@/pages/admin/goal/cutsBulkXlsx";
 import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
 import { GOAL_CUT_SOURCE_OPTIONS } from "@/pages/admin/shared/formFields";
 import type { FieldOption } from "@/pages/admin/types";
-import { GOAL_CUT_RANGE } from "../goal/cutsBulkXlsx";
 
 // GOAL_CUT_RANGE(sql/55 의 goal_university_cuts_avg_cut_check 미러)는 여기서
 // 선언하지 않고 goal/cutsBulkXlsx.ts 에서 import 한다 —

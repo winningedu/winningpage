@@ -2,7 +2,7 @@
 // 요청 스키마로 검증하고, 브라우저(src/pages/admin/inquiry/api.ts)는 응답 스키마로 검증한다.
 
 import { z } from "zod";
-import { uuidId } from "../http/params.js";
+import { uuidId } from "#shared/http/params.js";
 export type InquirySession = z.output<typeof inquirySession>;
 export type InquirySessionsPage = z.output<typeof inquirySessionsPage>;
 

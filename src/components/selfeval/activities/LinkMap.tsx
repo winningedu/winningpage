@@ -1,12 +1,15 @@
 import { useState } from "react";
+import LinkNoteForm from "@/components/selfeval/activities/LinkNoteForm";
+import {
+  layoutLinkMap,
+  orderPair,
+} from "@/components/selfeval/activities/linkMapLogic";
 import { Button } from "@/components/ui/button";
 import type {
   CandidateRow,
   LinkAddInput,
   RecordLink,
 } from "@/lib/selfeval/types";
-import LinkNoteForm from "./LinkNoteForm";
-import { layoutLinkMap, orderPair } from "./linkMapLogic";
 
 interface Props {
   rows: readonly CandidateRow[];

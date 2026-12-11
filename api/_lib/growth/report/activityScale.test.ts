@@ -4,21 +4,28 @@
 // 요청된 항목을 모두 분량 원칙의 최대 길이로 쓴다. 출력 토큰은 글자 수로 어림한다.
 
 import { describe, expect, it } from "vitest";
-import { expectedSectionIds, SECTION_REGISTRY } from "../sections.js";
-import type { SectionItem } from "../types.js";
-import { computeStep6 } from "./compute.js";
+import { computeStep6 } from "#api/_lib/growth/report/compute.js";
 import {
   buildStepPrompt,
   STEP_MAX_OUTPUT_TOKENS,
   stepSectionIds,
-} from "./prompts.js";
+} from "#api/_lib/growth/report/prompts.js";
 import {
   type RunStepDeps,
   readStored,
   runStep,
   type StoredOutputs,
-} from "./runStep.js";
-import type { ContextActivity, ModelStep, ReportContext } from "./types.js";
+} from "#api/_lib/growth/report/runStep.js";
+import type {
+  ContextActivity,
+  ModelStep,
+  ReportContext,
+} from "#api/_lib/growth/report/types.js";
+import {
+  expectedSectionIds,
+  SECTION_REGISTRY,
+} from "#api/_lib/growth/sections.js";
+import type { SectionItem } from "#api/_lib/growth/types.js";
 
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
 

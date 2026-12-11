@@ -1,11 +1,14 @@
 // Hono 콘솔 라우트가 쓰는 던지는 도우미. 범위 밖 대상, 교사 관리의 예상된 실패를 ProblemError 로 바꾼다(res 를 받는 옛 도우미와 같은 상태, 코드, 문구).
 
 import { describe, expect, test } from "vitest";
-import { ProblemError } from "../hono/problem.js";
-import { assertInScope } from "./scope.js";
-import { RpcError } from "./teacherAccounts.js";
-import { AuthSyncError, teacherProblem } from "./teacherManage.js";
-import type { ConsoleActor } from "./types.js";
+import { assertInScope } from "#api/_lib/console/scope.js";
+import { RpcError } from "#api/_lib/console/teacherAccounts.js";
+import {
+  AuthSyncError,
+  teacherProblem,
+} from "#api/_lib/console/teacherManage.js";
+import type { ConsoleActor } from "#api/_lib/console/types.js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
 
 const homeroom: ConsoleActor = {
   kind: "homeroom",

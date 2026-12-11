@@ -1,8 +1,11 @@
 // toStepError: 서버 problem 응답을 폼이 reason, detail, field 로 읽는 결과로 바꾼다. 응답이 없던 실패는 그대로 돌려준다.
 
 import { describe, expect, it } from "vitest";
+import {
+  SubmitStepError,
+  toStepError,
+} from "@/components/mentorApply/submitErrors";
 import { ApiError } from "@/lib/http/client";
-import { SubmitStepError, toStepError } from "./submitErrors";
 
 const problemError = (extra: Record<string, unknown>) =>
   new ApiError({

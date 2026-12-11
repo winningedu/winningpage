@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import type { MyChild } from "#shared/mypage/children.js";
-import ChildCard from "./ChildCard";
+import ChildCard from "@/components/mypage/parent/ChildCard";
 
 // 서비스 행마다 리포트 링크가 붙는지 검증한다(QA 시트 행210, 시안 3754-6765).
 // target/diagnose 는 REPORT_PATH_BY_PROGRAM 매핑이 있어 링크가 생기고,

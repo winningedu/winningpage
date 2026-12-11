@@ -1,9 +1,9 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import type { CallItem } from "./api";
-import CallsTab from "./CallsTab";
-import { formatDate } from "./format";
+import type { CallItem } from "@/pages/admin/telemetry/api";
+import CallsTab from "@/pages/admin/telemetry/CallsTab";
+import { formatDate } from "@/pages/admin/telemetry/format";
 
 const item: CallItem = {
   id: "c1",

@@ -26,7 +26,7 @@ vi.mock("@/lib/supabase", () => ({
     },
   },
 }));
-vi.mock("../engine/api", () => ({
+vi.mock("@/pages/admin/engine/api", () => ({
   issueUpload: calls.issueUpload,
   previewUpload: calls.previewUpload,
   removeUploads: calls.removeUploads,
@@ -41,7 +41,7 @@ import {
   AdminForm,
   removeSectionFiles,
   uploadSectionFiles,
-} from "./AdminEngine";
+} from "@/pages/admin/shared/AdminEngine";
 
 const png = (name: string) => new File(["x"], name, { type: "image/png" });
 

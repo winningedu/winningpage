@@ -5,7 +5,10 @@ import AdmissionCaseCard, {
   type AdmissionCaseRow,
 } from "@/components/admission/AdmissionCaseCard";
 import { useAdmissionCases } from "@/lib/board/hooks";
-import { CASE_CATEGORIES, CATEGORY_LABELS } from "./admissionCaseData";
+import {
+  CASE_CATEGORIES,
+  CATEGORY_LABELS,
+} from "@/pages/admission/admissionCaseData";
 
 // QA 시트(입시정보 카테고리) 반영 — 수시/정시 구분 탭을 숨기고 목록을 통합 노출한다.
 // 탭 UI·카테고리별 조회 코드는 지우지 않고 이 상수로만 끈다(복원 가능해야 함).

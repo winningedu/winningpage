@@ -1,8 +1,8 @@
 // 서비스이용횟수조정 대상 6개 서비스. 이름과 program_key 는 SERVICE_CONFIGS 가 정본이다.
 // goal 서비스의 program_key 는 'target' 이고 회차 없이 기간(granted_months)으로만 부여된다.
 
-import { SERVICE_CONFIGS } from "../serviceAccess.js";
-import { isSchoolmentorSite } from "../site.js";
+import { SERVICE_CONFIGS } from "#api/_lib/serviceAccess.js";
+import { isSchoolmentorSite } from "#api/_lib/site.js";
 
 export interface ServiceCreditProgram {
   programKey: string;

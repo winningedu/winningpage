@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { runFormatChecks } from "./format.js";
-import type { Sentence } from "./types.js";
+import { runFormatChecks } from "#api/_lib/selfeval/format.js";
+import type { Sentence } from "#api/_lib/selfeval/types.js";
 
 const sentence = (over: Partial<Sentence> = {}): Sentence => ({
   id: "s1",

@@ -4,7 +4,7 @@ import {
   parseSectionView,
   sectionPath,
   withListState,
-} from "./sectionUrl";
+} from "@/pages/admin/engine/sectionUrl";
 
 describe("parseSectionView", () => {
   it("경로에서 목록, 등록, 수정을 읽는다", () => {

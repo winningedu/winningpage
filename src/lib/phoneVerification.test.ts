@@ -2,13 +2,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // ky 클라이언트(@/lib/http/client)는 세션의 토큰을 supabase 에서 읽는다.
-vi.mock("./supabase", () => ({
+vi.mock("@/lib/supabase", () => ({
   supabase: {
     auth: { getSession: async () => ({ data: { session: null } }) },
   },
 }));
 
-import { sendPhoneCode, verifyPhoneCode } from "./phoneVerification";
+import { sendPhoneCode, verifyPhoneCode } from "@/lib/phoneVerification";
 
 const fetchMock = vi.fn();
 const bodies = new WeakMap<Request, string>();

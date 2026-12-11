@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { COPY_TEXT } from "#core/diagnosis-v3/source/copyText.js";
 import { SCORE_SHEETS } from "#core/diagnosis-v3/source/scoreSheets.js";
-import { PAGE_TITLES, SUBJECT_LABELS, VERDICT_LABELS } from "./labels";
+import {
+  PAGE_TITLES,
+  SUBJECT_LABELS,
+  VERDICT_LABELS,
+} from "@/components/renewal/report/v3/parts/labels";
 
 const cell = (sheet: string, r: number, c: number) =>
   String(SCORE_SHEETS[sheet]?.find((row) => row.r === r)?.c[c]);

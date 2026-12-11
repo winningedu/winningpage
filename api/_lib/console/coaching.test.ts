@@ -19,9 +19,9 @@ import {
   urgencyOf,
   urgencyOfAreas,
   type VerdictLevel,
-} from "./coaching.js";
-import { v3Payload } from "./diagnosisV3TestKit.js";
-import type { CoachingMetrics } from "./types.js";
+} from "#api/_lib/console/coaching.js";
+import { v3Payload } from "#api/_lib/console/diagnosisV3TestKit.js";
+import type { CoachingMetrics } from "#api/_lib/console/types.js";
 
 describe("executionVerdict (문구표 r2~r8, first match wins)", () => {
   const week = (setDays: number, metDays: number, achievementPct: number) => ({

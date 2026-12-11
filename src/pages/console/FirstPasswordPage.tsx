@@ -23,10 +23,10 @@ import {
   PASSWORD_RULE_ERROR,
   SAVE_FAILED_MESSAGE,
   violatesPasswordRule,
-} from "./passwordRule";
-import TextField from "./TextField";
-import { useToast } from "./Toast";
-import { useConsoleMe } from "./useConsoleMe";
+} from "@/pages/console/passwordRule";
+import TextField from "@/pages/console/TextField";
+import { useToast } from "@/pages/console/Toast";
+import { useConsoleMe } from "@/pages/console/useConsoleMe";
 
 interface Errors {
   newPassword?: string;

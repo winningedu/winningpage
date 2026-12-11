@@ -1,17 +1,17 @@
 // GET, PATCH /api/console/org-info 계약 검증(W17, 교 #230, #231). 최종확인 전에는 학교 관리자가 고치고, 이후에는 조회만 된다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import {
-  orgInfoPatchResponseSchema,
-  orgInfoResponseSchema,
-} from "#shared/console/org-info.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
-import type { KitState } from "../../_lib/console/consoleTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import type { KitState } from "#api/_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,
   createKitState,
   schoolAdminActor,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import {
+  orgInfoPatchResponseSchema,
+  orgInfoResponseSchema,
+} from "#shared/console/org-info.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
@@ -19,7 +19,7 @@ const kit = vi.hoisted(() => ({
 }));
 
 // 키트의 가짜 쿼리 빌더에는 .is() 가 없어 .eq() 와 같은 필터 기록으로 대신한다.
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => {
@@ -34,7 +34,7 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   },
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/console/org-info" };
 

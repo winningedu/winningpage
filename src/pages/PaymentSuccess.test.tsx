@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { trackEvent } from "@/lib/analytics";
-import PaymentSuccess from "./PaymentSuccess";
+import PaymentSuccess from "@/pages/PaymentSuccess";
 
 const mocks = vi.hoisted(() => ({
   confirmation: {} as Record<string, unknown>,

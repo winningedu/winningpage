@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import PremiumMappingPanel from "./PremiumMappingPanel";
+import PremiumMappingPanel from "@/components/premium/PremiumMappingPanel";
 
 const ROWS = [
   { from: "수업 프로젝트, 에세이", to: "교과 세부능력 및 특기사항" },

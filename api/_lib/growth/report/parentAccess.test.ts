@@ -3,7 +3,7 @@ import {
   assertParentOfChild,
   isApprovedLink,
   NotLinkedError,
-} from "./parentAccess.js";
+} from "#api/_lib/growth/report/parentAccess.js";
 
 describe("isApprovedLink", () => {
   it("승인된 연결 행이 있으면 true", () => {

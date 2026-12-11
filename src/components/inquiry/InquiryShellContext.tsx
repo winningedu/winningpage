@@ -8,6 +8,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import type { InquiryScreenStep } from "@/components/inquiry/deriveInquirySteps";
 import { useSession } from "@/context/SessionContext";
 import {
   InquiryApiError,
@@ -24,7 +25,6 @@ import type {
   TopicView,
 } from "@/lib/inquiry/types";
 import { studentNameQuery } from "@/lib/student-profile/api";
-import type { InquiryScreenStep } from "./deriveInquirySteps";
 
 // 심화탐구 셸 전역 상태(계약: 부록 C). 정보 입력 화면과 사이드바가 같은 부트스트랩을 읽도록
 // 셸에서 inquirySessionQuery(resume) 하나만 받는다. 값이 없으면 null 이다(가짜 기본값 없음).

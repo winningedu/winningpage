@@ -1,8 +1,8 @@
 // POST /api/console/groups/delete 계약 검증. 다른 기관의 그룹 id 는 404, 재학생이 있으면 409.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import { deleteGroupResponseSchema } from "#shared/console/groups/delete.js";
-import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 
 type Row = Record<string, unknown>;
 
@@ -18,7 +18,7 @@ const state = vi.hoisted(() => ({
   inserts: [] as { table: string; row: Row }[],
 }));
 
-vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
@@ -61,7 +61,7 @@ vi.mock("../../../_lib/supabaseAdmin.js", () => ({
   }),
 }));
 
-import { app } from "../../app.js";
+import { app } from "#api/_routes/app.js";
 
 const post = (body: unknown) =>
   callRoute(

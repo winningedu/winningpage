@@ -3,15 +3,15 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
-  surveyBootstrapResponseSchema,
-  surveySaveResponseSchema,
-} from "#shared/growth/survey.js";
-import {
   callRoute,
   createAdminFake,
   type Query,
   type Result,
-} from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/adminRoute.testkit.js";
+import {
+  surveyBootstrapResponseSchema,
+  surveySaveResponseSchema,
+} from "#shared/growth/survey.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,
@@ -26,35 +26,35 @@ const kit = vi.hoisted(() => ({
   settingMissing: false,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-vi.mock("../../_lib/growth/intake/entitlement.js", () => ({
+vi.mock("#api/_lib/growth/intake/entitlement.js", () => ({
   readEntitlement: async () => {
     kit.order.push("entitlement");
     return kit.entitlement;
   },
 }));
 
-vi.mock("../../_lib/goal/repo.js", () => ({
+vi.mock("#api/_lib/goal/repo.js", () => ({
   fetchStudentRow: async () => {
     kit.order.push("goal");
     return null;
   },
 }));
 
-vi.mock("../../_lib/growth/memberZone.js", () => ({
+vi.mock("#api/_lib/growth/memberZone.js", () => ({
   loadMemberTimeZone: async () => {
     kit.order.push("zone");
     return "Asia/Seoul";
   },
 }));
 
-import { GrowthSettingError } from "../../_lib/growth/intake/appSettings.js";
-import { app } from "../app.js";
+import { GrowthSettingError } from "#api/_lib/growth/intake/appSettings.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/growth/survey" };
 const REPORT_ID = "123e4567-e89b-12d3-a456-426614174000";
@@ -161,7 +161,7 @@ describe("GET /api/growth/survey", () => {
   test("설정이 없으면 500 SETTING_MISSING", async () => {
     kit.settingMissing = true;
     vi.spyOn(
-      await import("../../_lib/growth/intake/appSettings.js"),
+      await import("#api/_lib/growth/intake/appSettings.js"),
       "readGrowthSetting",
     ).mockRejectedValue(new GrowthSettingError("missing"));
     const r = await callRoute(route);

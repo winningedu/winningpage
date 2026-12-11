@@ -1,12 +1,12 @@
 // 성장설계 회차 세션 규칙 테스트(No.115, 138, 139). 순수 함수만 다룬다.
 import { describe, expect, test } from "vitest";
-import type { GrowthReportRow } from "../types.js";
 import {
   decideOpenReport,
   deriveResumeStep,
   markStepState,
   summarizeOpenReport,
-} from "./reportSession.js";
+} from "#api/_lib/growth/intake/reportSession.js";
+import type { GrowthReportRow } from "#api/_lib/growth/types.js";
 
 const NOW = "2026-10-06T00:00:00.000Z";
 

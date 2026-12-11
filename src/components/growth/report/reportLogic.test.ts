@@ -4,7 +4,7 @@ import {
   FORMAT_LABELS,
   groupSectionsByPart,
   normalizeSections,
-} from "./reportLogic";
+} from "@/components/growth/report/reportLogic";
 
 const raw = (over: Record<string, unknown> = {}) => ({
   id: "1-2",

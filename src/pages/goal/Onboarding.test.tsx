@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { generateGoalAdvice, submitGoalIntake } from "@/lib/goalApi";
-import Onboarding from "./Onboarding";
+import Onboarding from "@/pages/goal/Onboarding";
 
 // 로컬 E2E 후속(팀장 지시) — POST /api/goal/intake가 400을 돌려줘도 화면에 아무 안내가
 // 안 뜨는 것처럼 보였던 문제 회귀 테스트. 실제로는 handleFinish가 이미 result.detail을

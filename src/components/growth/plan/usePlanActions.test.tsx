@@ -7,8 +7,8 @@ const { patchMock } = vi.hoisted(() => ({ patchMock: vi.fn() }));
 
 vi.mock("@/lib/growth/api", () => ({ patchPlanItem: patchMock }));
 
+import { usePlanActions } from "@/components/growth/plan/usePlanActions";
 import { growthQueryKeys } from "@/lib/growth/queries";
-import { usePlanActions } from "./usePlanActions";
 
 const item = {
   id: "i1",

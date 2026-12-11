@@ -12,11 +12,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-vi.mock("../messaging/alimtalkSend.js", () => ({
+vi.mock("#api/_lib/messaging/alimtalkSend.js", () => ({
   sendAndLog: vi.fn(),
 }));
 
-import { sendAndLog } from "../messaging/alimtalkSend.js";
 import {
   buildDailyReportDedupeKey,
   buildDailyReportVariables,
@@ -30,7 +29,8 @@ import {
   sendDailyReport,
   sendMonthlyReport,
   sendWeeklyReport,
-} from "./reportSend.js";
+} from "#api/_lib/goal/reportSend.js";
+import { sendAndLog } from "#api/_lib/messaging/alimtalkSend.js";
 
 const sendAndLogMock = vi.mocked(sendAndLog);
 

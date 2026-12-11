@@ -9,14 +9,14 @@ const shell = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("./InquiryShellContext", () => ({
+vi.mock("@/components/inquiry/InquiryShellContext", () => ({
   useInquiryShell: () => shell.value,
 }));
 vi.mock("@/components/goal/GoalPageHeader", () => ({
   default: ({ title }: { title: string }) => <h1>{title}</h1>,
 }));
 
-import StepGate from "./StepGate";
+import StepGate from "@/components/inquiry/StepGate";
 
 function renderGate() {
   return render(

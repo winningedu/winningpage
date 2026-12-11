@@ -1,6 +1,6 @@
+import { TEXT_KEYS } from "@/components/inquiry/finalize/finalizeLogic";
+import type { FormState, TextKey } from "@/components/inquiry/types";
 import { cn } from "@/lib/utils";
-import type { FormState, TextKey } from "../types";
-import { TEXT_KEYS } from "./finalizeLogic";
 
 type FieldKey = keyof FormState;
 

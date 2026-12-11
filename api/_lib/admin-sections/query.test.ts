@@ -1,10 +1,17 @@
 // 섹션 목록 쿼리 빌더 검증. 화면의 buildListQuery(Admin.tsx)와 같은 필터, 검색 이스케이프, 정렬이어야 한다.
 
 import { describe, expect, test } from "vitest";
-import { createKitState } from "../console/consoleTestKit.js";
-import { buildListQuery, mapDbError, shiftSortOrder } from "./query.js";
-import { SECTIONS } from "./registry.js";
-import { createSectionAdmin, createSectionDb } from "./sectionTestKit.js";
+import {
+  buildListQuery,
+  mapDbError,
+  shiftSortOrder,
+} from "#api/_lib/admin-sections/query.js";
+import { SECTIONS } from "#api/_lib/admin-sections/registry.js";
+import {
+  createSectionAdmin,
+  createSectionDb,
+} from "#api/_lib/admin-sections/sectionTestKit.js";
+import { createKitState } from "#api/_lib/console/consoleTestKit.js";
 
 function run(
   table: string,

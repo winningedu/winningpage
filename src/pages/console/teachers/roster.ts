@@ -6,7 +6,7 @@ import type {
   TeacherSummary,
 } from "#shared/console/teachers/list.js";
 import { ApiError } from "@/lib/http/client";
-import type { GradeLabeler } from "../types";
+import type { GradeLabeler } from "@/pages/console/types";
 
 export type { AccountItem, RosterRow, TeacherSummary };
 

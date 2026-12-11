@@ -40,8 +40,8 @@ vi.mock("@/lib/http/client", async (importOriginal) => {
   };
 });
 
+import { useMemberType } from "@/hooks/useMemberType";
 import { ApiError } from "@/lib/http/client";
-import { useMemberType } from "./useMemberType";
 
 describe("useMemberType 관리자 통과", () => {
   beforeEach(() => {

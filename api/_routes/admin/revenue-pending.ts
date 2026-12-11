@@ -3,10 +3,10 @@
 // approvalWaiting 은 학부모 승인 전, processWaiting 은 관리자가 승인했거나 현금처리중이라 환불처리가 남은 건이다
 // (status 'completed' 가 실제 환불 완료라 그 전 단계를 센다). 권한: 메뉴 revenue view.
 
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import type { RevenuePending } from "#shared/revenue/pending.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
 
 const guard = admin({
   permission: { key: "revenue" },

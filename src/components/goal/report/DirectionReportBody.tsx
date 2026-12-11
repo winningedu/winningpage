@@ -1,8 +1,8 @@
 import GoalPageHeader from "@/components/goal/GoalPageHeader";
 import GoalTabs from "@/components/goal/GoalTabs";
-import DirectionSummaryBanner from "./DirectionSummaryBanner";
-import PeriodChipRow from "./PeriodChipRow";
-import SubjectDirectionCard from "./SubjectDirectionCard";
+import DirectionSummaryBanner from "@/components/goal/report/DirectionSummaryBanner";
+import PeriodChipRow from "@/components/goal/report/PeriodChipRow";
+import SubjectDirectionCard from "@/components/goal/report/SubjectDirectionCard";
 
 // 학습방향 리포트 본문(#37 내신 / #38 정시) — 같은 컴포넌트 트리에 데이터 스키마만 다르게
 // 주입한다(과목군 vs 과목, 학기 vs 모의고사 회차, 등급 vs 등급+백분위 — part-13 구현 노트).

@@ -1,6 +1,6 @@
 // 홈 칼럼 박스의 영상 재생 시간 입력(결정 24): 관리자가 직접 넣는 선택 칸이고 비우면 홈에 시간이 안 보인다.
 import { describe, expect, it } from "vitest";
-import { boardConfigs } from "./board";
+import { boardConfigs } from "@/pages/admin/configs/board";
 
 type GalleriesConfig = {
   validate: (form: Record<string, unknown>) => string | null;

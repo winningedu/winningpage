@@ -11,8 +11,8 @@ const engine = vi.hoisted(() => ({
   updateSectionRow: vi.fn(),
 }));
 
-vi.mock("./admin/engine/api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./admin/engine/api")>()),
+vi.mock("@/pages/admin/engine/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/pages/admin/engine/api")>()),
   ...engine,
 }));
 
@@ -28,15 +28,15 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
-vi.mock("./admin/shared/adminSession", () => ({
+vi.mock("@/pages/admin/shared/adminSession", () => ({
   getFreshSupabaseAccessTokenOrSignOut: async () => "token",
 }));
 
 import { Link } from "react-router";
 import { Toaster } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
-import { renderSectionRoutes } from "./admin/engine/testRouter";
-import { ConfirmAdminHost } from "./admin/shared/confirmAdmin";
+import { renderSectionRoutes } from "@/pages/admin/engine/testRouter";
+import { ConfirmAdminHost } from "@/pages/admin/shared/confirmAdmin";
 
 const POPUP = { id: 7, title: "가을 팝업", sort_order: 1, is_active: true };
 const extras = (

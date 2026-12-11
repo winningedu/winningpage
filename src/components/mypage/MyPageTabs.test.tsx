@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import MyPageTabs from "./MyPageTabs";
+import MyPageTabs from "@/components/mypage/MyPageTabs";
 
 interface MyPageTabItem {
   key: string;

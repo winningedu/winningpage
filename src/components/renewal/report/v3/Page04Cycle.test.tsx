@@ -1,9 +1,9 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import Page04Cycle from "./Page04Cycle";
-import { gridColClasses } from "./testGrids";
-import { FRONT_PAGES } from "./testPages";
+import Page04Cycle from "@/components/renewal/report/v3/Page04Cycle";
+import { gridColClasses } from "@/components/renewal/report/v3/testGrids";
+import { FRONT_PAGES } from "@/components/renewal/report/v3/testPages";
 
 const p4 = FRONT_PAGES.p4;
 

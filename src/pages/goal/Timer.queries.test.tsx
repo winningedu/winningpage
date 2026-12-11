@@ -3,7 +3,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { queryClient } from "@/lib/queryClient";
-import Timer from "./Timer";
+import Timer from "@/pages/goal/Timer";
 
 vi.mock("@/context/AuthProvider", () => ({
   useAuth: () => ({ userId: "student-1" }),

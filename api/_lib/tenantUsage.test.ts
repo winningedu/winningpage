@@ -9,7 +9,7 @@ import {
   tenantEntryAccess,
   tenantReasonExtra,
   tenantReasonOf,
-} from "./tenantUsage.js";
+} from "#api/_lib/tenantUsage.js";
 
 const row = (over: Record<string, unknown> = {}) => ({
   allowed: true,

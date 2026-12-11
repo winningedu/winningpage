@@ -4,15 +4,25 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock(
   "@/lib/http/client",
-  async () => (await import("./fakeApi")).clientMock,
+  async () => (await import("@/pages/admin/telemetry/fakeApi")).clientMock,
 );
 vi.mock("#core/time/zone.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("#core/time/zone.js")>()),
   browserTimeZone: () => "Asia/Seoul",
 }));
 
-import { callsTo, FakeApiError, on, paramsOf, resetApi } from "./fakeApi";
-import { callsBody, renderTelemetry, summaryBody } from "./testKit";
+import {
+  callsTo,
+  FakeApiError,
+  on,
+  paramsOf,
+  resetApi,
+} from "@/pages/admin/telemetry/fakeApi";
+import {
+  callsBody,
+  renderTelemetry,
+  summaryBody,
+} from "@/pages/admin/telemetry/testKit";
 
 const PATH = "admin/ai-telemetry";
 

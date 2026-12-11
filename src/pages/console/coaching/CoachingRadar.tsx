@@ -1,6 +1,6 @@
 // 6축 레이더. 점수가 없는 축은 꼭짓점을 가운데에 두고 이름과 상태를 회색으로 쓴다.
 
-import type { Axis } from "./types";
+import type { Axis } from "@/pages/console/coaching/types";
 
 const SIZE = 300;
 const CENTER = SIZE / 2;

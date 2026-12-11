@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ANALYSIS_FIELDS } from "./constants.js";
-import { FORBIDDEN_PHRASES, SCORE_RUBRIC } from "./dictionaries.js";
+import { ANALYSIS_FIELDS } from "#api/_lib/selfeval/constants.js";
+import {
+  FORBIDDEN_PHRASES,
+  SCORE_RUBRIC,
+} from "#api/_lib/selfeval/dictionaries.js";
 import {
   buildAnalyzePrompt,
   buildRetryNotes,
@@ -10,13 +13,13 @@ import {
   MAX_OUTPUT_TOKENS,
   type VerifyPromptInput,
   type WritePromptInput,
-} from "./prompts.js";
+} from "#api/_lib/selfeval/prompts.js";
 import type {
   ActivityRecordLike,
   Analysis,
   AnalysisField,
   FieldSource,
-} from "./types.js";
+} from "#api/_lib/selfeval/types.js";
 
 // 리터럴로 쓰면 포맷터가 이스케이프를 실제 문자로 바꾸므로 문자열에서 정규식을 만든다.
 const FORBIDDEN_CHARS = /[\u2013\u2014\u00b7\u318d\u2190-\u21ff]/;

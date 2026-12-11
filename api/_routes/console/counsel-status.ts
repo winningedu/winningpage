@@ -7,22 +7,22 @@
 // 이전 값 읽기와 쓰기는 fn_set_counsel_status 한 번이라 동시 요청에도 감사 기록의 from 이 맞고, 접근 로그를 남기지 못하면 500 이다.
 
 import type { z } from "zod";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
+import { loadTenant } from "#api/_lib/console/directory.js";
+import { outOfScope } from "#api/_lib/console/scope.js";
+import {
+  ADMISSION_GRADES,
+  requireScopedEnrollment,
+} from "#api/_lib/console/studentScope.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import type { Database } from "#core/db/database.types.js";
 import {
   counselStatusRequestSchema,
   type counselStatusResponseSchema,
 } from "#shared/console/counsel-status.js";
-import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
-import { loadTenant } from "../../_lib/console/directory.js";
-import { outOfScope } from "../../_lib/console/scope.js";
-import {
-  ADMISSION_GRADES,
-  requireScopedEnrollment,
-} from "../../_lib/console/studentScope.js";
-import { consoleAuth } from "../../_lib/hono/console.js";
-import { consoleFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
 
 type SetCounselStatusRow =
   Database["public"]["Functions"]["fn_set_counsel_status"]["Returns"][number];

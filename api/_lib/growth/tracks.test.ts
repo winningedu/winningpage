@@ -12,7 +12,7 @@ import {
   semesterNotice,
   sufficiency,
   sufficiencyLabel,
-} from "./tracks.js";
+} from "#api/_lib/growth/tracks.js";
 
 describe("analysisRange (No.50)", () => {
   test("고1은 current 가 없으면 고1-1, 고1-2 와 안내 문구를 돌려준다", () => {

@@ -14,10 +14,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import Chip from "../Chip";
-import { REASON_LABEL, VERDICT_LABEL } from "../teachers/excelImport";
-import type { ChipTone, GradeLabeler } from "../types";
-import { useGradeLabel, useIsAcademy } from "../useConsoleMe";
+import Chip from "@/pages/console/Chip";
+import {
+  REASON_LABEL,
+  VERDICT_LABEL,
+} from "@/pages/console/teachers/excelImport";
+import type { ChipTone, GradeLabeler } from "@/pages/console/types";
+import { useGradeLabel, useIsAcademy } from "@/pages/console/useConsoleMe";
 
 /** 형식 오류 이유 문장. 선생님 엑셀과 같은 말을 쓴다. */
 export const FORMAT_REASON_LABEL: Record<FormatReason, string> = {

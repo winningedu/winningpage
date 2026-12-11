@@ -1,5 +1,5 @@
 // 회상 인터뷰 빈틈 후보 규칙(명세 No.34, 35, 초안 No.49 표). 모델을 부르지 않는 순수 함수다.
-import type { InterviewAnswers } from "./types.js";
+import type { InterviewAnswers } from "#api/_lib/inquiry/types.js";
 
 export type InterviewValidation =
   | { ok: true }

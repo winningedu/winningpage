@@ -2,7 +2,7 @@
 // 시각과 초는 서버가 계산한다. 요청은 action 과 과목, 목표 시간만 싣는다.
 
 import { z } from "zod";
-import { withNotAllowed } from "./gate.js";
+import { withNotAllowed } from "#shared/goal/gate.js";
 
 export type TimerSubject = z.output<typeof subject>;
 

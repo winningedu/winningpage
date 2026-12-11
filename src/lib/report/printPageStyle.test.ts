@@ -2,7 +2,7 @@
 // 복사된 문서 스타일시트보다 먼저 iframe head에 심는다. 용지 여백(@page)이 이 상수 밖으로
 // 새거나 15mm가 아닌 값으로 바뀌면 성장 리포트·수행평가 리포트 인쇄 여백이 함께 깨진다.
 import { describe, expect, it } from "vitest";
-import { REPORT_PRINT_PAGE_BASE_STYLE } from "./printPageStyle";
+import { REPORT_PRINT_PAGE_BASE_STYLE } from "@/lib/report/printPageStyle";
 
 describe("REPORT_PRINT_PAGE_BASE_STYLE", () => {
   it("@page 여백을 15mm로 선언한다", () => {

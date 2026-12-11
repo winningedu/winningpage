@@ -28,7 +28,7 @@ import {
   surveyBootstrapResponseSchema,
   surveySaveResponseSchema,
 } from "#shared/growth/survey.js";
-import { requestJson } from "./request";
+import { requestJson } from "@/lib/growth/request";
 import type {
   ChildReportsList,
   CollectAggregateRequest,
@@ -48,10 +48,10 @@ import type {
   SurveyBootstrap,
   UploadRequest,
   UploadUrlResult,
-} from "./types";
+} from "@/lib/growth/types";
 
-export type { ApiResult } from "./apiResult";
-export type * from "./types";
+export type { ApiResult } from "@/lib/growth/apiResult";
+export type * from "@/lib/growth/types";
 
 // ── 설문 ──────────────────────────────────────────────────────────────
 export function fetchSurveyBootstrap(signal?: AbortSignal) {

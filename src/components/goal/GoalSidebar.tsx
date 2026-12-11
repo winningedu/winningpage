@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { ymdIn } from "#core/time/day.js";
 import { AppShellSidebar } from "@/components/app-shell/AppShellSidebar";
+import GoalSidebarContent from "@/components/goal/GoalSidebarContent";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useAuth } from "@/context/AuthProvider";
 import type { FetchTodayGoalRecordResult } from "@/lib/goal/types";
@@ -14,7 +15,6 @@ import {
   goalDailyRecordQueryOptions,
   goalStudentQueryOptions,
 } from "@/lib/queryClient";
-import GoalSidebarContent from "./GoalSidebarContent";
 
 // "진행중" 뱃지 폴링 간격 — Timer.jsx 본문 폴링(20초)보다 느슨하게 둔다. 사이드바는
 // GoalAppLayout에 상주해 어느 목표관리 화면에 있어도 계속 폴링되므로 과한 빈도는 낭비다.

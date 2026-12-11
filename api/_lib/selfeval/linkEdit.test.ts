@@ -4,8 +4,8 @@ import {
   applyConfirmLink,
   applyDeleteLink,
   mergeNewModelLinks,
-} from "./linkEdit.js";
-import type { RecordLink } from "./types.js";
+} from "#api/_lib/selfeval/linkEdit.js";
+import type { RecordLink } from "#api/_lib/selfeval/types.js";
 
 const link = (
   fromId: string,

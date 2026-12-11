@@ -1,8 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { FRONT_PAGES } from "../testPages";
-import ScoreBars from "./ScoreBars";
+import ScoreBars from "@/components/renewal/report/v3/parts/ScoreBars";
+import { FRONT_PAGES } from "@/components/renewal/report/v3/testPages";
 
 describe("ScoreBars 좁은 화면", () => {
   it("배지 칸은 내용 폭을 지키고 이름 칸과 막대 칸이 줄어들어 배지가 밖으로 나가지 않는다", () => {

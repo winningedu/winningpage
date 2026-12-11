@@ -5,8 +5,10 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("xlsx", () => ({ read: vi.fn(() => ({})) }));
-vi.mock("./xlsxDownload", () => ({ downloadXlsx: vi.fn() }));
-vi.mock("./xlsx", () => ({
+vi.mock("@/pages/admin/knowledge/bulk/xlsxDownload", () => ({
+  downloadXlsx: vi.fn(),
+}));
+vi.mock("@/pages/admin/knowledge/bulk/xlsx", () => ({
   exportKnowledgeRowsToXlsx: vi.fn(),
   parseKnowledgeRowsFromXlsx: vi.fn(async () => ({
     inserts: [{ rowNo: 2, id: null, values: { title: "새 자료" } }],
@@ -14,7 +16,7 @@ vi.mock("./xlsx", () => ({
     errors: [],
   })),
 }));
-vi.mock("./run", () => ({
+vi.mock("@/pages/admin/knowledge/bulk/run", () => ({
   // 검사는 바로 끝나고, 반영은 끝나지 않는 서버 호출로 둔다.
   runDedupe: vi.fn(async ({ dispatch }) => {
     dispatch({ type: "dedupeStarted", progress: "검사 중" });
@@ -30,9 +32,9 @@ vi.mock("./run", () => ({
   }),
 }));
 
-import { renderWithQuery } from "../testKit";
-import BulkPanel from "./BulkPanel";
-import * as run from "./run";
+import BulkPanel from "@/pages/admin/knowledge/bulk/BulkPanel";
+import * as run from "@/pages/admin/knowledge/bulk/run";
+import { renderWithQuery } from "@/pages/admin/knowledge/testKit";
 
 const config = {
   title: "위닝 수행 주제 DB",

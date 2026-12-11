@@ -3,7 +3,7 @@ import {
   type CitationRow,
   sortCitations,
   toCitationItem,
-} from "./citations.js";
+} from "#api/_lib/ai/telemetry/ops/citations.js";
 
 function row(o: Partial<CitationRow>): CitationRow {
   return {

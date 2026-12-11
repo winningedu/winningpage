@@ -6,12 +6,12 @@ import {
   QNA_TITLE_MAX,
   type QnaKind,
 } from "#shared/qna/posts.js";
-import AttachmentField from "./AttachmentField";
-import { useDiscardUpload } from "./api";
-import FaqPreview from "./FaqPreview";
-import { type FieldErrors, validate } from "./formValues";
-import { SECRET_SCOPE } from "./labels";
-import type { IntroInput, QnaFormValues } from "./types";
+import AttachmentField from "@/pages/qna/AttachmentField";
+import { useDiscardUpload } from "@/pages/qna/api";
+import FaqPreview from "@/pages/qna/FaqPreview";
+import { type FieldErrors, validate } from "@/pages/qna/formValues";
+import { SECRET_SCOPE } from "@/pages/qna/labels";
+import type { IntroInput, QnaFormValues } from "@/pages/qna/types";
 
 // 글쓰기와 수정 공용 입력(결정 12, 13, 15, 21). 모든 칸에 레이블, 오류는 칸 아래 글과 aria-invalid 로 알린다.
 // 수정에서는 유형을 바꿀 수 없다.

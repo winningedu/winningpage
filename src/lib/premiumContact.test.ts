@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 async function loadBuildPhoneSecondaryCta(siteKey: string) {
   vi.stubEnv("VITE_SITE", siteKey);
   vi.resetModules();
-  return import("./premiumContact");
+  return import("@/lib/premiumContact");
 }
 
 describe("buildPhoneSecondaryCta — winning(centerTel 있음)", () => {

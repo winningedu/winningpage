@@ -4,7 +4,7 @@
 // 오류는 problem 이다. 주문 상태는 orderStatus, 토스 상태는 tossStatus, 토스 오류 코드는 tossCode 확장 멤버로 싣는다(problem 의 status 는 HTTP 상태 자리다).
 
 import { z } from "zod";
-import { CHECKOUT_CODE } from "../checkout/codes.js";
+import { CHECKOUT_CODE } from "#shared/checkout/codes.js";
 
 export const CONFIRM_PAYMENT_CODE = {
   MISSING_PARAMS: "MISSING_PARAMS",

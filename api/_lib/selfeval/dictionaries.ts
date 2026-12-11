@@ -1,7 +1,7 @@
 // 자기평가서 사전과 채점표 상수. 고객사 의견으로 문구와 배점이 바뀔 수 있어(명세 No.89)
 // 한 곳에 모아 둔다. 나중에 설정값 테이블로 옮길 때 이 파일만 바꾸면 된다.
 
-import type { ScoreItemKey } from "./types.js";
+import type { ScoreItemKey } from "#api/_lib/selfeval/types.js";
 
 export interface ScoreRubricItem {
   key: ScoreItemKey;

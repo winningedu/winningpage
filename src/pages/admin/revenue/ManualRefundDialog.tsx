@@ -30,15 +30,15 @@ import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/http/client";
 import { BANK_OPTIONS } from "@/lib/paymentReceiptFormat";
-import { toastSuccess } from "../shared/adminToast";
-import { callConfirmNotice } from "./cashRefundNotice";
+import { callConfirmNotice } from "@/pages/admin/revenue/cashRefundNotice";
 import {
   createManualRefund,
   manualRefundContextQuery,
   manualRefundQuoteQuery,
-} from "./manualRefundApi";
-import { toastRefundFailure } from "./refundFailure";
-import { formatWon, METHOD_LABEL } from "./refundStatus";
+} from "@/pages/admin/revenue/manualRefundApi";
+import { toastRefundFailure } from "@/pages/admin/revenue/refundFailure";
+import { formatWon, METHOD_LABEL } from "@/pages/admin/revenue/refundStatus";
+import { toastSuccess } from "@/pages/admin/shared/adminToast";
 
 interface ManualRefundDialogProps {
   orderId: string;

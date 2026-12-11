@@ -34,8 +34,8 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
+import RefundApprovalModal from "@/components/mypage/parent/RefundApprovalModal";
 import { ApiError } from "@/lib/http/client";
-import RefundApprovalModal from "./RefundApprovalModal";
 
 const REQUEST = {
   id: 7,

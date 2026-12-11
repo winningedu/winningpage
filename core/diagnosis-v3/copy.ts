@@ -1,8 +1,8 @@
 // Copy lookup shared by the page builders: COPY_TEXT ids, raw copy sheet
 // cells, 22_리포트요소 cells, and strict {placeholder} filling.
 
-import { sheetRows, textCell } from "./sheet.js";
-import { COPY_SHEETS, COPY_TEXT } from "./source/copyText.js";
+import { sheetRows, textCell } from "#core/diagnosis-v3/sheet.js";
+import { COPY_SHEETS, COPY_TEXT } from "#core/diagnosis-v3/source/copyText.js";
 
 // Report copy not in the copy xlsx yet (client answer 2026-11-24 학습진단 5번).
 // Drafts awaiting client confirmation; move them into the xlsx once confirmed.

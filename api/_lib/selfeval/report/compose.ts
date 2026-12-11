@@ -3,14 +3,17 @@
 // 응답 검증(사실 대조)에 걸리면 문제 목록을 붙여 1회 재요청하고, 다시 걸리면 호출자가
 // 코드 값만으로 리포트를 만든다(No.201).
 
-import type { callStructured } from "../../ai/gemini.js";
-import type { AiTrace } from "../../types.js";
-import { MAX_MODEL_ATTEMPTS_PER_STEP } from "../constants.js";
-import { buildRetryNotes } from "../prompts.js";
-import type { PromptBundle } from "../types.js";
-import { parseModelJson } from "../validation.js";
-import { MAX_TEXT_CHARS, validateCompose } from "./factCheck.js";
-import type { ComposeNeed } from "./types.js";
+import type { callStructured } from "#api/_lib/ai/gemini.js";
+import { MAX_MODEL_ATTEMPTS_PER_STEP } from "#api/_lib/selfeval/constants.js";
+import { buildRetryNotes } from "#api/_lib/selfeval/prompts.js";
+import {
+  MAX_TEXT_CHARS,
+  validateCompose,
+} from "#api/_lib/selfeval/report/factCheck.js";
+import type { ComposeNeed } from "#api/_lib/selfeval/report/types.js";
+import type { PromptBundle } from "#api/_lib/selfeval/types.js";
+import { parseModelJson } from "#api/_lib/selfeval/validation.js";
+import type { AiTrace } from "#api/_lib/types.js";
 
 interface ComposeArgs {
   needs: ComposeNeed[];

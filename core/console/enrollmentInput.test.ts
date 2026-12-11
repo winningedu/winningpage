@@ -8,7 +8,7 @@ import {
   isEnrollmentNumber,
   isGradeFilter,
   MIXED_GRADE,
-} from "./enrollmentInput.js";
+} from "#core/console/enrollmentInput.js";
 
 describe("enrollment input", () => {
   test("grades are middle 1 to high 3 in order", () => {

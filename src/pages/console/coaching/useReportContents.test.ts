@@ -2,7 +2,10 @@
 // 목차의 현재 위치 고르기와 제목 거르기. jsdom 은 배치가 없어 위치는 숫자로 넘기고, 제목은 만든 DOM 으로 본다.
 
 import { describe, expect, it } from "vitest";
-import { pickActiveIndex, scanHeadings } from "./useReportContents";
+import {
+  pickActiveIndex,
+  scanHeadings,
+} from "@/pages/console/coaching/useReportContents";
 
 describe("pickActiveIndex", () => {
   const base = { scrollerTop: 100, scrollerBottom: 700, line: 96 };

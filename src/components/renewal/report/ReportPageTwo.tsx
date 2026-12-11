@@ -1,9 +1,11 @@
-import AdmissionSection, { type AdmissionData } from "./AdmissionSection";
-import DimensionBarChart from "./DimensionBarChart";
-import InsightColumns from "./InsightColumns";
-import ReadinessOverview from "./ReadinessOverview";
-import RecommendServices from "./RecommendServices";
-import ReportSheetA4 from "./ReportSheetA4";
+import AdmissionSection, {
+  type AdmissionData,
+} from "@/components/renewal/report/AdmissionSection";
+import DimensionBarChart from "@/components/renewal/report/DimensionBarChart";
+import InsightColumns from "@/components/renewal/report/InsightColumns";
+import ReadinessOverview from "@/components/renewal/report/ReadinessOverview";
+import RecommendServices from "@/components/renewal/report/RecommendServices";
+import ReportSheetA4 from "@/components/renewal/report/ReportSheetA4";
 
 interface ReportPageTwoProps {
   data: {

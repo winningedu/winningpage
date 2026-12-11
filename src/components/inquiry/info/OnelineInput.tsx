@@ -1,8 +1,8 @@
 import { useId, useState } from "react";
+import { validateOneline } from "@/components/inquiry/info/infoLogic";
+import { FIELD_ERROR, INPUT_CLASS } from "@/components/inquiry/info/styles";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { validateOneline } from "./infoLogic";
-import { FIELD_ERROR, INPUT_CLASS } from "./styles";
 
 interface OnelineInputProps {
   disabled: boolean;

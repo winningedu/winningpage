@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import { makeDesign } from "../design/designFixture";
-import SectionEditor from "./SectionEditor";
-import { buildSectionRows } from "./writeLogic";
+import { makeDesign } from "@/components/inquiry/design/designFixture";
+import SectionEditor from "@/components/inquiry/write/SectionEditor";
+import { buildSectionRows } from "@/components/inquiry/write/writeLogic";
 
 const EMPTY = {
   I: "",

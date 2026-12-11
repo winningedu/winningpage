@@ -7,18 +7,18 @@ const mocks = vi.hoisted(() => ({ getSession: vi.fn() }));
 vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
-vi.mock("../useIdleLogout", () => ({ useIdleLogout: vi.fn() }));
+vi.mock("@/pages/console/useIdleLogout", () => ({ useIdleLogout: vi.fn() }));
 
-import ConsoleGate from "../ConsoleGate";
-import ConsoleLayout from "../ConsoleLayout";
+import ConsoleGate from "@/pages/console/ConsoleGate";
+import ConsoleLayout from "@/pages/console/ConsoleLayout";
+import DashboardPage from "@/pages/console/dashboard/DashboardPage";
 import {
   adminMe,
   homeroomMe,
   proxyMe,
   renderRoutes,
   stubApi,
-} from "../testUtils";
-import DashboardPage from "./DashboardPage";
+} from "@/pages/console/testUtils";
 
 const routes = [
   {

@@ -2,18 +2,25 @@ import { Plus, RefreshCw } from "lucide-react";
 import { useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
+import {
+  premiumBookKeys,
+  useDeletePage,
+  usePageList,
+} from "@/pages/admin/premium-book/api";
+import { Heading } from "@/pages/admin/premium-book/Heading";
+import { PdfPanel } from "@/pages/admin/premium-book/PdfPanel";
+import { PREMIUM_BOOK_PATH } from "@/pages/admin/premium-book/paths";
+import type {
+  PremiumBookAdminConfig,
+  PremiumBookPageRow,
+} from "@/pages/admin/premium-book/types";
+import { useLoadErrorToast } from "@/pages/admin/premium-book/useLoadErrorToast";
 import { AdminTable } from "@/pages/admin/shared/AdminEngine";
 import { reportAdminError } from "@/pages/admin/shared/adminErrors";
 import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 import { useListSkeleton } from "@/pages/admin/shared/useListSkeleton";
-import { premiumBookKeys, useDeletePage, usePageList } from "./api";
-import { Heading } from "./Heading";
-import { PdfPanel } from "./PdfPanel";
-import { PREMIUM_BOOK_PATH } from "./paths";
-import type { PremiumBookAdminConfig, PremiumBookPageRow } from "./types";
-import { useLoadErrorToast } from "./useLoadErrorToast";
 
 // 목록 화면. 쪽 번호는 주소 검색값 page 에 두어 폼에서 뒤로 와도 같은 쪽이 열린다.
 export function PremiumBookList({

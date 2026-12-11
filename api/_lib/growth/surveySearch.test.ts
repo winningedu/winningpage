@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { buildSearchRows, escapeIlike } from "./surveySearch.js";
+import { buildSearchRows, escapeIlike } from "#api/_lib/growth/surveySearch.js";
 
 describe("buildSearchRows", () => {
   test("중복과 빈 값을 걷고 등장 순서를 지킨다", () => {

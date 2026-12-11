@@ -38,7 +38,7 @@ import { ToastProvider } from "@/context/ToastContext";
 import * as buildPrintDocumentModule from "@/lib/report/buildPrintDocument";
 import * as downloadReportPdfModule from "@/lib/report/downloadReportPdf";
 import * as shouldUseServerPdfModule from "@/lib/report/shouldUseServerPdf";
-import ReportPage from "./ReportPage";
+import ReportPage from "@/pages/growth/ReportPage";
 
 function ok(report: Record<string, unknown> = {}) {
   return {

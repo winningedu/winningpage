@@ -11,7 +11,7 @@ import {
   UPLOAD_LIMIT_PER_SEMESTER,
   type UploadStatus,
   uploadQuotaLeft,
-} from "./collectSummary.js";
+} from "#api/_lib/growth/intake/collectSummary.js";
 
 type Row = Parameters<typeof filterMaterialActivities>[0][number];
 

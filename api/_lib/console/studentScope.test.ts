@@ -2,8 +2,11 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, test } from "vitest";
-import { loadScopedStudents, requireScopedEnrollment } from "./studentScope.js";
-import type { ConsoleActor } from "./types.js";
+import {
+  loadScopedStudents,
+  requireScopedEnrollment,
+} from "#api/_lib/console/studentScope.js";
+import type { ConsoleActor } from "#api/_lib/console/types.js";
 
 type Row = Record<string, unknown>;
 type Tables = Record<string, Row[]>;

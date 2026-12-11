@@ -4,17 +4,17 @@ import {
   SUBJ_ACHIEVEMENT_NOTE,
   SUBJ_ALL_BELOW_NOTE,
   SUBJ_BELOW_EXCLUDED_NOTE,
-} from "./copy.js";
-import { scoreDiagnosisV3 } from "./index.js";
-import { LIKERT_LEVELS, SCALE_ITEMS } from "./likert.js";
-import { OPTIONS } from "./options.js";
-import { COPY_SHEETS, COPY_TEXT } from "./source/copyText.js";
+} from "#core/diagnosis-v3/copy.js";
+import { scoreDiagnosisV3 } from "#core/diagnosis-v3/index.js";
+import { LIKERT_LEVELS, SCALE_ITEMS } from "#core/diagnosis-v3/likert.js";
+import { OPTIONS } from "#core/diagnosis-v3/options.js";
+import { COPY_SHEETS, COPY_TEXT } from "#core/diagnosis-v3/source/copyText.js";
 import {
   CALC_EXAMPLE,
   CALC_EXAMPLE_CONTEXT,
   validAnswers,
-} from "./testFixtures.js";
-import type { DiagnosisV3Answers } from "./types.js";
+} from "#core/diagnosis-v3/testFixtures.js";
+import type { DiagnosisV3Answers } from "#core/diagnosis-v3/types.js";
 
 const run = (answers: DiagnosisV3Answers = CALC_EXAMPLE) =>
   scoreDiagnosisV3(answers, CALC_EXAMPLE_CONTEXT);

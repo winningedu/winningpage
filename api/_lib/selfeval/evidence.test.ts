@@ -3,8 +3,8 @@ import {
   normalizeEvidence,
   normalizeSections,
   resolveSentenceEvidence,
-} from "./evidence.js";
-import type { EvidenceSources } from "./types.js";
+} from "#api/_lib/selfeval/evidence.js";
+import type { EvidenceSources } from "#api/_lib/selfeval/types.js";
 
 const typeOf = (id: string) => (id === "d1" ? "D" : id === "a1" ? "A" : null);
 

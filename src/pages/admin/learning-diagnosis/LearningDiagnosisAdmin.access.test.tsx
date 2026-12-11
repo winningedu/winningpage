@@ -9,8 +9,8 @@ vi.mock(
   async () => (await import("@/pages/admin/shared/fakeApi")).clientMock,
 );
 
+import { renderAdmin, seed } from "@/pages/admin/learning-diagnosis/testKit";
 import { resetApi } from "@/pages/admin/shared/fakeApi";
-import { renderAdmin, seed } from "./testKit";
 
 const WRITE_BUTTONS = [
   "추천 프로그램 추가",

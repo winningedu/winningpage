@@ -3,24 +3,24 @@
 // 결과는 GenerationOutcome 으로 돌려준다. 응답 매핑은 generationErrorOf 와 호출 핸들러가 한다.
 // mode 별 규칙(프롬프트 조립, 검증, 저장)은 spec 으로 주입받는다.
 
-import type { callStructured } from "../ai/gemini.js";
-import { createAiTrace } from "../ai/telemetry/trace.js";
+import type { callStructured } from "#api/_lib/ai/gemini.js";
+import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
 import {
   DeadlineExceeded,
   withinBudget,
-} from "../growth/intake/extractRunner.js";
-import { loadSession } from "./db.js";
+} from "#api/_lib/growth/intake/extractRunner.js";
+import { loadSession } from "#api/_lib/inquiry/db.js";
 import {
   claimGeneration,
   finishGeneration,
   reverseCredit,
   terminateSession,
-} from "./generateDb.js";
+} from "#api/_lib/inquiry/generateDb.js";
 import {
   type GateFailure,
   parseGenerationState,
   shouldTerminate,
-} from "./session.js";
+} from "#api/_lib/inquiry/session.js";
 import type {
   Db,
   GenerationMode,
@@ -28,12 +28,12 @@ import type {
   GenerationState,
   PromptBundle,
   ValidationIssue,
-} from "./types.js";
+} from "#api/_lib/inquiry/types.js";
 import {
   buildRetryNote,
   parseJsonResponse,
   TRUNCATED_RETRY_NOTE,
-} from "./validation.js";
+} from "#api/_lib/inquiry/validation.js";
 
 export type { PromptBundle };
 

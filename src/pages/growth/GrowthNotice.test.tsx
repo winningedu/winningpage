@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import GrowthNotice, { GROWTH_NOTICE_LINES } from "./GrowthNotice";
+import GrowthNotice, { GROWTH_NOTICE_LINES } from "@/pages/growth/GrowthNotice";
 
 describe("GrowthNotice", () => {
   test("꼭 알아 두세요 제목과 고지 3줄을 그린다", () => {

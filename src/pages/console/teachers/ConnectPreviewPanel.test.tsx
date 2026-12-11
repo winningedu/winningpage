@@ -8,8 +8,8 @@ vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
 
-import { renderRoutes, stubApi } from "../testUtils";
-import ConnectPreviewPanel from "./ConnectPreviewPanel";
+import ConnectPreviewPanel from "@/pages/console/teachers/ConnectPreviewPanel";
+import { renderRoutes, stubApi } from "@/pages/console/testUtils";
 
 const BASE =
   "/api/console/teachers/connect-preview?name=%EA%B9%80%EC%84%9C%EC%97%B0&grade=%EA%B3%A02&className=3%EB%B0%98&number=12";

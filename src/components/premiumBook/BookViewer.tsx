@@ -7,16 +7,16 @@ import {
   useRef,
   useState,
 } from "react";
-import { site } from "@/config/site";
 import {
   buildViews,
   FACE_GAP,
   FACE_PAGE,
   FACE_VOID,
   type Face,
-} from "./bookPairing";
-import type { PremiumBookPage } from "./types";
-import "./book-viewer.css";
+} from "@/components/premiumBook/bookPairing";
+import type { PremiumBookPage } from "@/components/premiumBook/types";
+import { site } from "@/config/site";
+import "@/components/premiumBook/book-viewer.css";
 
 type FlipPhase = "armed" | "running";
 

@@ -27,7 +27,7 @@ const state = vi.hoisted(() => ({
   createClient: vi.fn(),
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => {
+vi.mock("#api/_lib/supabaseAdmin.js", () => {
   const table = (name: string) => {
     const chain: Record<string, unknown> = {};
     for (const method of ["select", "eq", "ilike", "is", "limit"]) {
@@ -72,8 +72,8 @@ vi.mock("@supabase/supabase-js", () => ({
   },
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { login as loginRoute } from "./login.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { login as loginRoute } from "#api/_routes/auth/login.js";
 
 const app = createRootApp().route("/api/auth/login", loginRoute);
 

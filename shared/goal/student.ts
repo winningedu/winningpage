@@ -2,7 +2,7 @@
 // 온보딩 완료 본문(studentPayload)은 POST /api/goal/intake 의 student 필드와 같은 모양이다.
 
 import { z } from "zod";
-import { withNotAllowed } from "./gate.js";
+import { withNotAllowed } from "#shared/goal/gate.js";
 
 export type GoalStudentPayload = z.output<typeof studentPayload>;
 export type GoalTargets = z.output<typeof goalTargets>;

@@ -1,8 +1,13 @@
 // 카카오 로그인 서버 설정. 값이 없으면 기본값 없이 500 INTERNAL_ERROR 이고 로그에 변수 이름을 남긴다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { ProblemError } from "../../hono/problem.js";
-import { callbackUrl, requireEnv, signingSecret, siteOrigin } from "./env.js";
+import {
+  callbackUrl,
+  requireEnv,
+  signingSecret,
+  siteOrigin,
+} from "#api/_lib/auth/kakao/env.js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
 
 let errors: ReturnType<typeof vi.spyOn>;
 

@@ -8,10 +8,15 @@ vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
 
-import ConsoleGate from "../ConsoleGate";
-import { ToastProvider } from "../Toast";
-import { problem, proxyMe, renderRoutes, stubApi } from "../testUtils";
-import ProxySelectPage from "./ProxySelectPage";
+import ConsoleGate from "@/pages/console/ConsoleGate";
+import ProxySelectPage from "@/pages/console/proxy-select/ProxySelectPage";
+import { ToastProvider } from "@/pages/console/Toast";
+import {
+  problem,
+  proxyMe,
+  renderRoutes,
+  stubApi,
+} from "@/pages/console/testUtils";
 
 const routes = [
   {

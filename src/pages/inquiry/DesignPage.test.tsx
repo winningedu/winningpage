@@ -35,7 +35,7 @@ vi.mock("@/components/goal/GoalPageHeader", () => ({
 }));
 
 import { ToastProvider } from "@/context/ToastContext";
-import DesignPage from "./DesignPage";
+import DesignPage from "@/pages/inquiry/DesignPage";
 
 const SESSION = {
   id: "s1",

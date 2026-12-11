@@ -2,7 +2,7 @@
 // 라우트 핸들러 전체(supabase 조회, auth admin 호출)는 reset-password-by-phone.choose.test.ts가 다룬다.
 
 import { describe, expect, test } from "vitest";
-import { resolveResetTarget } from "./reset-password-by-phone.js";
+import { resolveResetTarget } from "#api/_routes/account/reset-password-by-phone.js";
 
 // resolveResetTarget, guardian_phone 경로(2026-09-03)의 분기 판정. I/O 없는
 // 순수 함수라 로컬에서 바로 검증한다.

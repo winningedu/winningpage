@@ -1,11 +1,8 @@
 // PATCH /api/growth/plan/item: Hono 라우트를 루트 앱으로 부른다. DB 읽기와 쓰기는 planDb 함수를 가짜로 바꾼다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { callRoute, createAdminFake } from "#api/_lib/adminRoute.testkit.js";
 import { planItemResponseSchema } from "#shared/growth/plan-item.js";
-import {
-  callRoute,
-  createAdminFake,
-} from "../../../_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,
@@ -18,13 +15,13 @@ const kit = vi.hoisted(() => ({
   calls: [] as string[],
 }));
 
-vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-vi.mock("../../../_lib/growth/plan/planDb.js", () => ({
+vi.mock("#api/_lib/growth/plan/planDb.js", () => ({
   loadPlanItem: async () => kit.item,
   loadPlanItems: async () => kit.items,
   loadPlanReport: async (_db: unknown, _user: string, id: string | null) => {
@@ -34,14 +31,14 @@ vi.mock("../../../_lib/growth/plan/planDb.js", () => ({
   updatePlanItem: async () => kit.updated,
 }));
 
-vi.mock("../../../_lib/growth/memberZone.js", () => ({
+vi.mock("#api/_lib/growth/memberZone.js", () => ({
   loadMemberTimeZone: () => {
     kit.calls.push("zone");
     return kit.zone();
   },
 }));
 
-import { app } from "../../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/growth/plan/item" };
 const REPORT_ID = "123e4567-e89b-12d3-a456-426614174000";

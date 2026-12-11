@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
+import MyPageModalShell from "@/components/mypage/MyPageModalShell";
+import ModalFooter from "@/components/mypage/modal/ModalFooter";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ApiError } from "@/lib/http/client";
 import { useSetTenant } from "@/lib/mypage/hooks";
 import { QA_ACCOUNT_MESSAGE } from "@/lib/qaAccount";
 import { isValidTenantCodeFormat, normalizeTenantCode } from "@/lib/tenantCode";
-import MyPageModalShell from "./MyPageModalShell";
-import ModalFooter from "./modal/ModalFooter";
 
 interface OrgCodeModalProps {
   open: boolean;

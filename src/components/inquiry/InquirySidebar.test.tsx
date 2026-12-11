@@ -1,10 +1,13 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, test } from "vitest";
+import {
+  deriveInquirySteps,
+  type InquiryStep,
+} from "@/components/inquiry/deriveInquirySteps";
+import InquirySidebar from "@/components/inquiry/InquirySidebar";
+import { INQUIRY_PATHS } from "@/components/inquiry/inquiryPaths";
 import { SidebarProvider } from "@/components/ui/sidebar";
-import { deriveInquirySteps, type InquiryStep } from "./deriveInquirySteps";
-import InquirySidebar from "./InquirySidebar";
-import { INQUIRY_PATHS } from "./inquiryPaths";
 
 const STEPS = deriveInquirySteps({
   screenStep: 2,

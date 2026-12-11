@@ -1,21 +1,18 @@
 // /api/admin/qna 경로 표 검증. 글자 그대로인 경로(/assignees, /export)가 /posts/:id 계열에 가로채이지 않고, 경로마다 허용 메서드 밖은 405 Allow 다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { callRoute, createAdminFake } from "../../_lib/adminRoute.testkit.js";
-import {
-  createQnaStore,
-  qnaTables,
-} from "../../_lib/qna/adminRoute.testkit.js";
+import { callRoute, createAdminFake } from "#api/_lib/adminRoute.testkit.js";
+import { createQnaStore, qnaTables } from "#api/_lib/qna/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const ID = "40000000-0000-4000-8000-000000000000";
 

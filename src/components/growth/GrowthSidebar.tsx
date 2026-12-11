@@ -1,5 +1,11 @@
 import { Link, useLocation } from "react-router";
 import { AppShellSidebar } from "@/components/app-shell/AppShellSidebar";
+import type {
+  GrowthStep,
+  GrowthStepKey,
+  GrowthStepStatus,
+} from "@/components/growth/deriveGrowthSteps";
+import { GROWTH_PATHS } from "@/components/growth/growthPaths";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   SidebarContent,
@@ -13,12 +19,6 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { siteWording } from "@/config/wording";
-import type {
-  GrowthStep,
-  GrowthStepKey,
-  GrowthStepStatus,
-} from "./deriveGrowthSteps";
-import { GROWTH_PATHS } from "./growthPaths";
 
 interface StepGroupProps {
   headingId: string;

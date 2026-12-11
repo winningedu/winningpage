@@ -24,7 +24,7 @@ vi.mock("@/components/goal/report/DirectionReportBody", () => ({
   ),
 }));
 
-import DirectionReport from "./DirectionReport";
+import DirectionReport from "@/pages/goal/DirectionReport";
 
 function Probe() {
   const location = useLocation();

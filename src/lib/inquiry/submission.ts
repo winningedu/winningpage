@@ -1,7 +1,11 @@
 // 작성본 8절의 글자 수, 자리표시자, 평가 전 검사(명세 No.71, 72, 77, 78, 129).
 // api/_lib/inquiry/submission.ts 와 같은 입출력의 순수 함수 사본이다(src 에서 api/ 를 import 하지 않는다).
 // submission.test.ts 가 서버 파일과 같은 결과인지 대조한다. 서버를 바꾸면 이 파일도 같이 바꾼다.
-import type { SectionGroup, SectionId, SubmissionSections } from "./types";
+import type {
+  SectionGroup,
+  SectionId,
+  SubmissionSections,
+} from "@/lib/inquiry/types";
 
 export interface SectionMeta {
   id: SectionId;

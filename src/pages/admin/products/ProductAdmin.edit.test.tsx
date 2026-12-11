@@ -11,12 +11,16 @@ vi.mock(
 
 import { toast } from "@/components/ui/toast";
 import {
+  listBody,
+  productRow,
+  renderProducts,
+} from "@/pages/admin/products/testKit";
+import {
   callsTo,
   FakeApiError,
   on,
   resetApi,
 } from "@/pages/admin/shared/fakeApi";
-import { listBody, productRow, renderProducts } from "./testKit";
 
 const SINGLE = "/admin/products/00000000-0000-4000-8000-000000000001/edit";
 const SINGLE_PATCH = "admin/products/00000000-0000-4000-8000-000000000001";

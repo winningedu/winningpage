@@ -1,8 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import AddMockExamGradeModal from "./AddMockExamGradeModal";
-import AddNaesinGradeModal from "./AddNaesinGradeModal";
+import AddMockExamGradeModal from "@/components/goal/modals/AddMockExamGradeModal";
+import AddNaesinGradeModal from "@/components/goal/modals/AddNaesinGradeModal";
 
 const LONG =
   "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";

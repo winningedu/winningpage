@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractPromptKeywords } from "./promptKeywords.js";
+import { extractPromptKeywords } from "#api/_lib/selfeval/promptKeywords.js";
 
 describe("extractPromptKeywords", () => {
   it("지시어를 빼고 자주 나온 순으로 돌려준다", () => {

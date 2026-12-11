@@ -5,7 +5,7 @@ import {
   createRecordingDb,
   hasCall,
   type RecordedQuery,
-} from "../../_lib/publicRead.testkit.js";
+} from "#api/_lib/publicRead.testkit.js";
 
 const state = vi.hoisted(() => ({
   db: null as unknown,
@@ -13,21 +13,21 @@ const state = vi.hoisted(() => ({
   viewerArgs: [] as unknown[],
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => state.db,
 }));
 
-vi.mock("../../_lib/board/viewerClient.js", () => ({
+vi.mock("#api/_lib/board/viewerClient.js", () => ({
   createSupabaseViewerClient: (viewer: unknown) => {
     state.viewerArgs.push(viewer);
     return state.viewer;
   },
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { board } from "./app.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { board } from "#api/_routes/board/app.js";
 
 const app = createRootApp().route("/api/board", board);
 

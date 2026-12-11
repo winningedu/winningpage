@@ -3,14 +3,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
 import {
-  buildKnowledgeKeywordQueryFor,
-  buildKnowledgeQueryText,
-  RESOURCE_MATCH_THRESHOLD,
-  RESOURCE_MAX_ITEMS,
-  TOPIC_MATCH_THRESHOLD,
-  TOPIC_MAX_ITEMS,
-} from "../../performance/knowledge.js";
-import {
   buildEvalQueryText,
   buildEvalRpc,
   expandSweepGrid,
@@ -23,7 +15,15 @@ import {
   recallAtK,
   scoreCombos,
   summarizeRun,
-} from "./metrics.js";
+} from "#api/_lib/knowledge/eval/metrics.js";
+import {
+  buildKnowledgeKeywordQueryFor,
+  buildKnowledgeQueryText,
+  RESOURCE_MATCH_THRESHOLD,
+  RESOURCE_MAX_ITEMS,
+  TOPIC_MATCH_THRESHOLD,
+  TOPIC_MAX_ITEMS,
+} from "#api/_lib/performance/knowledge.js";
 
 describe("rankOf", () => {
   test("기대 id 마다 반환 목록 안의 1부터 순위를 주고 없으면 null 이다", () => {

@@ -13,17 +13,20 @@ import { KAKAO_COPY } from "@/lib/kakao/copy";
 import { formatPhoneInput } from "@/lib/phoneVerification";
 import { PWNED_PASSWORD_MESSAGE } from "@/lib/pwnedPassword";
 import { normalizeTenantCode } from "@/lib/tenantCode";
-import { runIdentityVerification } from "../identityVerification";
-import KakaoEmailSignupAction from "../KakaoEmailSignupAction";
-import { isValidPassword } from "../StudentForm";
-import { useKakaoPrefill } from "../useKakaoPrefill";
-import { INFO_MESSAGES } from "./copy";
-import EmailVerifyField from "./EmailVerifyField";
-import Notice from "./Notice";
-import PhoneVerifyField from "./PhoneVerifyField";
-import { ENROLLMENT_GRADES, isValidClassNumber } from "./rules";
-import StepActions from "./StepActions";
-import type { SubmitError } from "./types";
+import { runIdentityVerification } from "@/pages/signup/identityVerification";
+import KakaoEmailSignupAction from "@/pages/signup/KakaoEmailSignupAction";
+import { isValidPassword } from "@/pages/signup/StudentForm";
+import { INFO_MESSAGES } from "@/pages/signup/school/copy";
+import EmailVerifyField from "@/pages/signup/school/EmailVerifyField";
+import Notice from "@/pages/signup/school/Notice";
+import PhoneVerifyField from "@/pages/signup/school/PhoneVerifyField";
+import {
+  ENROLLMENT_GRADES,
+  isValidClassNumber,
+} from "@/pages/signup/school/rules";
+import StepActions from "@/pages/signup/school/StepActions";
+import type { SubmitError } from "@/pages/signup/school/types";
+import { useKakaoPrefill } from "@/pages/signup/useKakaoPrefill";
 
 interface StudentInfoStepProps {
   onPrev: () => void;

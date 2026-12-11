@@ -1,12 +1,6 @@
 // 심화탐구 뷰 변환(부록 A 공용 뷰 타입). DB 행을 받아 응답용 뷰로 바꾸는 순수 함수만 둔다.
 // 응답 뷰 타입은 shared/inquiry 의 zod 스키마에서 오고, 서버와 브라우저가 같은 계약을 쓴다.
 
-import type { Tables } from "#core/db/database.types.js";
-import type {
-  ArchivedItem,
-  OpenItem,
-  ReportsListItem,
-} from "#shared/inquiry/reports.js";
 import {
   CHECKLIST,
   type ChecklistItem,
@@ -17,15 +11,18 @@ import {
   RUBRIC,
   SECTIONS,
   type SectionMeta,
-} from "./constants.js";
-import { extractActivityFields } from "./extract.js";
-import { parseGenerationState, screenStepFor } from "./session.js";
+} from "#api/_lib/inquiry/constants.js";
+import { extractActivityFields } from "#api/_lib/inquiry/extract.js";
+import {
+  parseGenerationState,
+  screenStepFor,
+} from "#api/_lib/inquiry/session.js";
 import {
   countChars,
   countPlaceholders,
   normalizeSections,
   stripPlaceholders,
-} from "./submission.js";
+} from "#api/_lib/inquiry/submission.js";
 import type {
   ActivityFields,
   Area,
@@ -60,7 +57,13 @@ import type {
   TopicDetail,
   TopicRow,
   TopicView,
-} from "./types.js";
+} from "#api/_lib/inquiry/types.js";
+import type { Tables } from "#core/db/database.types.js";
+import type {
+  ArchivedItem,
+  OpenItem,
+  ReportsListItem,
+} from "#shared/inquiry/reports.js";
 
 interface ToDesignViewCtxArgs {
   topic: TopicView;

@@ -1,9 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
-import { ADMIN_SECTION_KEYS } from "../adminSectionKeys";
-import { bannerFormToPayload, loadTenantOptions } from "./bannersForm";
-import { mainConfigs } from "./main";
+import { ADMIN_SECTION_KEYS } from "@/pages/admin/adminSectionKeys";
+import {
+  bannerFormToPayload,
+  loadTenantOptions,
+} from "@/pages/admin/configs/bannersForm";
+import { mainConfigs } from "@/pages/admin/configs/main";
 
 type Field = {
   key: string;

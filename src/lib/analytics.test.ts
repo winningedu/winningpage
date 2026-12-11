@@ -1,6 +1,6 @@
 import { track } from "@vercel/analytics";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { analyticsBeforeSend, trackEvent } from "./analytics";
+import { analyticsBeforeSend, trackEvent } from "@/lib/analytics";
 
 vi.mock("@vercel/analytics", () => ({ track: vi.fn() }));
 

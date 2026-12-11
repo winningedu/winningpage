@@ -5,9 +5,12 @@ import {
   emptyAnalysis,
   mergeStudentEdits,
   recordText,
-} from "./analysisSources.js";
-import { ANALYSIS_FIELDS } from "./constants.js";
-import type { ActivityRecordLike, AnalysisField } from "./types.js";
+} from "#api/_lib/selfeval/analysisSources.js";
+import { ANALYSIS_FIELDS } from "#api/_lib/selfeval/constants.js";
+import type {
+  ActivityRecordLike,
+  AnalysisField,
+} from "#api/_lib/selfeval/types.js";
 
 const record = (o: Partial<ActivityRecordLike> = {}): ActivityRecordLike => ({
   id: "r1",

@@ -2,7 +2,7 @@
 // 연결 규칙은 목표관리 선례(api/_lib/goal/reportNotify.ts, api/_routes/request-enrollment.ts)와 같다.
 // parent_child_links 에서 status 가 approved 인 행만 연결로 본다. 새 규칙을 만들지 않는다.
 
-import type { Db } from "../../types.js";
+import type { Db } from "#api/_lib/types.js";
 
 export class NotLinkedError extends Error {
   constructor() {

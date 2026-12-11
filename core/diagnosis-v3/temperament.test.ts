@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { sheetRows } from "./sheet.js";
+import { sheetRows } from "#core/diagnosis-v3/sheet.js";
 import {
   representativeTemperament,
   scoreTemperament,
@@ -12,9 +12,9 @@ import {
   temperamentPage9,
   temperamentPage10,
   temperamentRules,
-} from "./temperament.js";
-import { CALC_EXAMPLE } from "./testFixtures.js";
-import type { Likert } from "./types.js";
+} from "#core/diagnosis-v3/temperament.js";
+import { CALC_EXAMPLE } from "#core/diagnosis-v3/testFixtures.js";
+import type { Likert } from "#core/diagnosis-v3/types.js";
 
 const dimsOf = (
   scores: readonly number[],

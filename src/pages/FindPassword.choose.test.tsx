@@ -8,7 +8,7 @@ import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/http/client";
 import { PWNED_PASSWORD_MESSAGE } from "@/lib/pwnedPassword";
-import FindPassword from "./FindPassword";
+import FindPassword from "@/pages/FindPassword";
 
 const state = vi.hoisted(() => ({
   siteKey: "schoolmentor",

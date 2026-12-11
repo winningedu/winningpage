@@ -3,9 +3,9 @@
 // 카카오에서 받은 정보는 가입 제출 전까지 DB 에 저장하지 않고 암호화한 HttpOnly 쿠키에만 둔다(개인정보 보호법 제22조의2).
 
 import { z } from "zod";
-import { completeProfileBody } from "../signup/complete-profile.js";
-import { schoolStudentBody } from "../signup/school-student.js";
-import { loginBody } from "./login.js";
+import { loginBody } from "#shared/auth/login.js";
+import { completeProfileBody } from "#shared/signup/complete-profile.js";
+import { schoolStudentBody } from "#shared/signup/school-student.js";
 
 /** 카카오로 출발한 곳. 콜백이 결과 화면 주소에 그대로 돌려준다. */
 export const KAKAO_INTENT = {

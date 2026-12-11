@@ -1,23 +1,23 @@
 // notifyGrowthReportDone: 발행일과 시간대 읽기를 학부모 조회와 함께 시작하고, 오류는 읽던 순서대로 낸다.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createRecorder } from "../../adminRoute.testkit.js";
+import { createRecorder } from "#api/_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({
   recipients: [] as unknown[],
   sent: [] as unknown[],
 }));
 
-vi.mock("../../messaging/alimtalkSend.js", () => ({
+vi.mock("#api/_lib/messaging/alimtalkSend.js", () => ({
   sendAndLog: async (arg: unknown) => {
     kit.sent.push(arg);
   },
 }));
-vi.mock("../../goal/reportNotify.js", () => ({
+vi.mock("#api/_lib/goal/reportNotify.js", () => ({
   resolveParentRecipients: async () => kit.recipients,
 }));
 
-import { notifyGrowthReportDone } from "./notify.js";
+import { notifyGrowthReportDone } from "#api/_lib/growth/report/notify.js";
 
 beforeEach(() => {
   kit.recipients = [];

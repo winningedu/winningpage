@@ -10,16 +10,16 @@
 //   200 { program_key }   400 VALIDATION_FAILED   401 UNAUTHENTICATED   403 QA_ACCOUNT_READ_ONLY   500
 
 import type { z } from "zod";
+import { assertNotQaAdminWrite } from "#api/_lib/adminAuth.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
 import {
   programEntryBody,
   type programEntryResponse,
 } from "#shared/mypage/program-entry.js";
-import { assertNotQaAdminWrite } from "../../_lib/adminAuth.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
 
 const guard = user({
   unhandledMessage: "이용 시작을 기록하지 못했습니다.",

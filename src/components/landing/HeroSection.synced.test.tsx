@@ -3,7 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import HeroSection from "./HeroSection";
+import HeroSection from "@/components/landing/HeroSection";
 
 const banners = [
   { id: "m1", image_url: "/m1.png", display_seconds: 3 },

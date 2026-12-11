@@ -7,9 +7,9 @@ import {
   PageTitle,
   Para,
   SectionTitle,
-} from "./LaterShared";
-import CopyText from "./parts/CopyText";
-import ReportSheet from "./parts/ReportSheet";
+} from "@/components/renewal/report/v3/LaterShared";
+import CopyText from "@/components/renewal/report/v3/parts/CopyText";
+import ReportSheet from "@/components/renewal/report/v3/parts/ReportSheet";
 
 export default function Page07Admission({ page }: { page: Page7 }) {
   const { result } = page;

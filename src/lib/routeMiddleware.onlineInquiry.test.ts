@@ -8,7 +8,7 @@ const siteState = vi.hoisted(() => ({
   kakaoChannelUrl: "https://pf.kakao.com/_test" as string | undefined,
 }));
 const settingState = vi.hoisted(() => ({ value: null as boolean | null }));
-vi.mock("./appSettings", () => ({
+vi.mock("@/lib/appSettings", () => ({
   getAppSettingBool: async () => settingState.value,
 }));
 vi.mock("@/config/site", () => ({
@@ -24,7 +24,7 @@ vi.mock("@/config/site", () => ({
 const {
   requireOnlineInquiryAvailableMiddleware,
   requireQnaBoardEnabledMiddleware,
-} = await import("./routeMiddleware");
+} = await import("@/lib/routeMiddleware");
 
 describe("requireOnlineInquiryAvailableMiddleware — kakaoChannelUrl 있음(winning)", () => {
   it("통과한다(redirect하지 않는다)", async () => {

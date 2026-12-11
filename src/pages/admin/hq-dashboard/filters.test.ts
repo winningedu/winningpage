@@ -5,7 +5,7 @@ import {
   readLoginFilters,
   statsSearch,
   trendSearch,
-} from "./filters";
+} from "@/pages/admin/hq-dashboard/filters";
 
 const TODAY = "2026-11-23";
 const read = (search: string) =>

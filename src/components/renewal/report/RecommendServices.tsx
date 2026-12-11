@@ -13,8 +13,9 @@
 // 내려도, 이 컴포넌트가 남는 칸을 내용 없는 빈 보더 박스로 채워 그리드 2칸을 고정한다.
 // 빈 박스는 형제 카드와 같은 fd-recommend-card 클래스(같은 보더·크기)를 그대로 쓰되 내용이
 // 없어 장식 요소다 — aria-hidden.
+
+import ReportSection from "@/components/renewal/report/ReportSection";
 import { withDedupedKeys } from "@/lib/reactKeys";
-import ReportSection from "./ReportSection";
 
 interface RecommendCard {
   rank?: string;

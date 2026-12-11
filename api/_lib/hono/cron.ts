@@ -4,15 +4,15 @@
 //   CRON_SECRET 이 없으면 무조건 401 이다(isAuthorizedCron, fail-closed). 통과하면 서비스 역할 DB 클라이언트를 둔다.
 
 import type { Handler } from "hono";
-import { isAuthorizedCron } from "../cronAuth.js";
-import { createSupabaseAdmin } from "../supabaseAdmin.js";
-import { readTimeZone } from "../timeZone.js";
-import { registered } from "./admin.js";
-import { type CronEnv, cronFactory } from "./factory.js";
-import { methodNotAllowed, ProblemError } from "./problem.js";
-import { nodeHeaders } from "./request.js";
-import { createRootApp } from "./root.js";
-import type { RouteOptions } from "./types.js";
+import { isAuthorizedCron } from "#api/_lib/cronAuth.js";
+import { registered } from "#api/_lib/hono/admin.js";
+import { type CronEnv, cronFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import type { RouteOptions } from "#api/_lib/hono/types.js";
+import { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
+import { readTimeZone } from "#api/_lib/timeZone.js";
 
 interface CronRouteOptions extends RouteOptions {
   /** 401 문구. 생략하면 기본 문구를 쓴다. */

@@ -12,7 +12,7 @@ import {
   jungsiMissingResponse,
 } from "#shared/goal/admin-cuts.js";
 import { api } from "@/lib/http/client";
-import type { parseGoalUniversityCutRowsFromXlsx } from "./cutsBulkXlsx";
+import type { parseGoalUniversityCutRowsFromXlsx } from "@/pages/admin/goal/cutsBulkXlsx";
 
 export type {
   BackfillPreview,

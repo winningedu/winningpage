@@ -2,30 +2,30 @@
 // 이 라우트는 권한, 입력 검증, 오류 매핑만 맡는다. 쓰기는 이 RPC 하나뿐이며 구 화면도 같은 서버 라우트만 썼다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { seedAdmin } from "../../../_lib/admin-sections/sectionTestKit.js";
+import { seedAdmin } from "#api/_lib/admin-sections/sectionTestKit.js";
 import {
   createKitState,
   type KitState,
-} from "../../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
 import {
   createGoalAdmin,
   createGoalDb,
   type GoalDb,
-} from "../../../_lib/goal/adminStudentsTestKit.js";
-import { callHandler } from "../../../_lib/tenantRoute.testkit.js";
+} from "#api/_lib/goal/adminStudentsTestKit.js";
+import { callHandler } from "#api/_lib/tenantRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
   db: null as unknown as GoalDb,
 }));
 
-vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createGoalAdmin(kit.state, kit.db),
 }));
 
-import { app } from "../../app.js";
+import { app } from "#api/_routes/app.js";
 
 const handler = { app, path: "/api/goal/admin/reset-student" };
 

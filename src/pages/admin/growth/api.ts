@@ -12,7 +12,7 @@ import {
 } from "#shared/growth-report/contract.js";
 import { ApiError, api } from "@/lib/http/client";
 import { idempotencyKey } from "@/lib/http/idempotency";
-import type { GrowthReportsSearch } from "./query";
+import type { GrowthReportsSearch } from "@/pages/admin/growth/query";
 
 export const growthReportKeys = {
   all: ["admin", "growthReports"] as const,

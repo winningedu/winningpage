@@ -1,4 +1,8 @@
-import { CARD, CARD_TITLE, SUB_TILE } from "./cardStyles";
+import {
+  CARD,
+  CARD_TITLE,
+  SUB_TILE,
+} from "@/components/growth/start/cardStyles";
 
 // 리포트 구성(3부 37항목)은 명세 고정값이라 서버 응답에 없다. 문항 수만 응답에서 받는다.
 export default function GuideCard({

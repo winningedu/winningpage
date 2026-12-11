@@ -21,19 +21,23 @@ import {
   postEmbedBackfill,
   postKnowledgeBulk,
   postKnowledgeDedupe,
-} from "../api";
-import ApplyProgress from "./ApplyProgress";
-import { dedupeSummary } from "./DedupeResult";
-import { bulkReducer, INITIAL_BULK_STATE, isBulkBusy } from "./flow";
-import PreviewTable from "./PreviewTable";
-import { defaultSelection } from "./plan";
-import { runApply, runDedupe } from "./run";
+} from "@/pages/admin/knowledge/api";
+import ApplyProgress from "@/pages/admin/knowledge/bulk/ApplyProgress";
+import { dedupeSummary } from "@/pages/admin/knowledge/bulk/DedupeResult";
+import {
+  bulkReducer,
+  INITIAL_BULK_STATE,
+  isBulkBusy,
+} from "@/pages/admin/knowledge/bulk/flow";
+import PreviewTable from "@/pages/admin/knowledge/bulk/PreviewTable";
+import { defaultSelection } from "@/pages/admin/knowledge/bulk/plan";
+import { runApply, runDedupe } from "@/pages/admin/knowledge/bulk/run";
 import {
   exportKnowledgeRowsToXlsx,
   type KnowledgeBulkField,
   parseKnowledgeRowsFromXlsx,
-} from "./xlsx";
-import { downloadXlsx } from "./xlsxDownload";
+} from "@/pages/admin/knowledge/bulk/xlsx";
+import { downloadXlsx } from "@/pages/admin/knowledge/bulk/xlsxDownload";
 
 interface PanelConfig {
   title: string;

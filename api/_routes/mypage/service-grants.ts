@@ -8,11 +8,11 @@
 //   200 { grants, ledger }   401 UNAUTHENTICATED   500
 
 import type { z } from "zod";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
 import type { myServiceGrantsResponse } from "#shared/mypage/service-grants.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
 
 type ServiceGrantsBody = z.output<typeof myServiceGrantsResponse>;
 

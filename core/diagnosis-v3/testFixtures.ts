@@ -7,7 +7,7 @@ import type {
   DiagnosisV3Context,
   Likert,
   TrackCode,
-} from "./types.js";
+} from "#core/diagnosis-v3/types.js";
 
 const L = (...values: Likert[]) => values;
 

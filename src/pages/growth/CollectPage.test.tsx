@@ -27,7 +27,7 @@ vi.mock("@/components/growth/GrowthShellContext", () => ({
   useGrowthShell: () => mocks.shell,
 }));
 
-import CollectPage from "./CollectPage";
+import CollectPage from "@/pages/growth/CollectPage";
 
 function renderPage() {
   return render(

@@ -4,17 +4,17 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ get: vi.fn() }));
 
-vi.mock("./supabase", () => ({ supabase: {} }));
-vi.mock("./http/client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./http/client")>()),
+vi.mock("@/lib/supabase", () => ({ supabase: {} }));
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
   api: { get: mocks.get },
 }));
 
 import {
   ADMISSION_FETCH_ERROR,
   fetchAdmissionCuts,
-} from "./diagnosisAdmissionCuts";
-import { ApiError } from "./http/client";
+} from "@/lib/diagnosisAdmissionCuts";
+import { ApiError } from "@/lib/http/client";
 
 const query = {
   universityKey: "u1",

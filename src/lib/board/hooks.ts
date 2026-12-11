@@ -20,8 +20,8 @@ import {
   boardRowsResponse,
   boardViewResponse,
 } from "#shared/board/rows.js";
-import { ApiError, api } from "../http/client";
-import { useQueryErrorLog } from "../site/hooks";
+import { ApiError, api } from "@/lib/http/client";
+import { useQueryErrorLog } from "@/lib/site/hooks";
 
 interface Gate {
   enabled?: boolean;

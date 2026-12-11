@@ -2,7 +2,7 @@
 // 반 이름 "3" 은 "3반". 그룹이 있으면 앞에 붙인다.
 
 import type { ConsoleClass } from "#shared/console/me.js";
-import type { GradeLabeler } from "./types";
+import type { GradeLabeler } from "@/pages/console/types";
 
 /** 목록 필터에서 다학년(학년 없는 학급)을 가리키는 값. API 의 grade=mixed 와 같다. */
 export const MIXED_GRADE = "mixed";

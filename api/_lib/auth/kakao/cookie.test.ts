@@ -8,7 +8,7 @@ import {
   readKakaoCookie,
   seal,
   setKakaoCookie,
-} from "./cookie.js";
+} from "#api/_lib/auth/kakao/cookie.js";
 
 const NOW = Date.UTC(2026, 11, 2, 0, 0, 0);
 const PENDING = {

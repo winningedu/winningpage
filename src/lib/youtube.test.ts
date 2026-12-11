@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { parseYoutubeVideoId } from "./youtube";
+import { parseYoutubeVideoId } from "@/lib/youtube";
 
 describe("parseYoutubeVideoId", () => {
   test.each([

@@ -2,7 +2,7 @@
 // 지표(metrics), 표(table), 상담 포인트(points)만 쓰고, 없는 자료는 그 칸을 만들지 않는다.
 
 import { z } from "zod";
-import { serviceKeySchema } from "../coaching.js";
+import { serviceKeySchema } from "#shared/console/coaching.js";
 
 export type ServiceDetail = z.output<typeof serviceDetailSchema>;
 export type DiagnosisBar = z.output<typeof diagnosisBarSchema>;

@@ -13,16 +13,6 @@ import {
 } from "@/components/ui/table";
 import { ApiError } from "@/lib/http/client";
 import { withDedupedKeys } from "@/lib/reactKeys";
-import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
-import {
-  AdminChunkError,
-  reportAdminError,
-  withChunkRows,
-} from "@/pages/admin/shared/adminErrors";
-import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
-import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
-import { AdminLineSkeleton } from "@/pages/admin/shared/skeletons/AdminLineSkeleton";
-import { pad2, triggerXlsxDownload } from "@/pages/admin/shared/xlsxDownload";
 import {
   applyBackfill,
   type BackfillPreview,
@@ -36,11 +26,21 @@ import {
   type OrphanMode,
   type PreserveMode,
   postBulkRows,
-} from "./cutsApi";
+} from "@/pages/admin/goal/cutsApi";
 import {
   exportGoalUniversityCutRowsToXlsx,
   parseGoalUniversityCutRowsFromXlsx,
-} from "./cutsBulkXlsx";
+} from "@/pages/admin/goal/cutsBulkXlsx";
+import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
+import {
+  AdminChunkError,
+  reportAdminError,
+  withChunkRows,
+} from "@/pages/admin/shared/adminErrors";
+import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
+import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
+import { AdminLineSkeleton } from "@/pages/admin/shared/skeletons/AdminLineSkeleton";
+import { pad2, triggerXlsxDownload } from "@/pages/admin/shared/xlsxDownload";
 
 // ---------------------------------------------------------------------
 // H-3 엑셀 일괄 왕복

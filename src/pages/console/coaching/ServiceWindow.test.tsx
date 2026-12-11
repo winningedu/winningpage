@@ -7,21 +7,21 @@ const mocks = vi.hoisted(() => ({ getSession: vi.fn() }));
 vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
-vi.mock("../useIdleLogout", () => ({ useIdleLogout: vi.fn() }));
+vi.mock("@/pages/console/useIdleLogout", () => ({ useIdleLogout: vi.fn() }));
 
-import ConsoleGate from "../ConsoleGate";
-import ConsoleLayout from "../ConsoleLayout";
+import ConsoleGate from "@/pages/console/ConsoleGate";
+import ConsoleLayout from "@/pages/console/ConsoleLayout";
+import CoachingPage from "@/pages/console/coaching/CoachingPage";
+import ReportViewer from "@/pages/console/coaching/ReportViewer";
+import ServiceWindow from "@/pages/console/coaching/ServiceWindow";
+import type { Coaching } from "@/pages/console/coaching/types";
 import {
   type ApiHandler,
   homeroomMe,
   problem,
   renderRoutes,
   stubApi,
-} from "../testUtils";
-import CoachingPage from "./CoachingPage";
-import ReportViewer from "./ReportViewer";
-import ServiceWindow from "./ServiceWindow";
-import type { Coaching } from "./types";
+} from "@/pages/console/testUtils";
 
 const routes = [
   {

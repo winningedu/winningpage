@@ -1,9 +1,9 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { p16 } from "./laterPagesFixture";
-import Page16Services from "./Page16Services";
-import { SERVICE_LABELS as SL } from "./parts/labels";
+import { p16 } from "@/components/renewal/report/v3/laterPagesFixture";
+import Page16Services from "@/components/renewal/report/v3/Page16Services";
+import { SERVICE_LABELS as SL } from "@/components/renewal/report/v3/parts/labels";
 
 const mockSite = vi.hoisted(() => ({
   brandName: "TEST",

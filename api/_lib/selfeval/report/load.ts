@@ -1,10 +1,7 @@
 // 리포트 입력 읽기(명세 No.133~173). service_role 로 읽으므로 모든 쿼리에 profile_id 나 세션 id 조건을 건다.
 // DB 에 묶인 얇은 계층이라 단위 테스트는 두지 않고, 변환 규칙은 rows.ts 와 stages.ts 에서 검증한다.
 
-import type { ReportStepKey } from "#core/selfeval/reportTypes.js";
-import { must, mustRead } from "../../db/must.js";
-import type { Db } from "../../types.js";
-import type { Improvement, SessionRow } from "../types.js";
+import { must, mustRead } from "#api/_lib/db/must.js";
 import {
   ACTIVITY_COLUMNS,
   type ActivityRow,
@@ -14,15 +11,22 @@ import {
   memoInWindow,
   toReportLink,
   toReportRecord,
-} from "./rows.js";
-import type { LoadedInput } from "./run.js";
-import { diagnosisSource, goalSource, growthSource } from "./stages.js";
+} from "#api/_lib/selfeval/report/rows.js";
+import type { LoadedInput } from "#api/_lib/selfeval/report/run.js";
+import {
+  diagnosisSource,
+  goalSource,
+  growthSource,
+} from "#api/_lib/selfeval/report/stages.js";
 import type {
   BuildInput,
   ReportMemo,
   StageInputs,
   StageSource,
-} from "./types.js";
+} from "#api/_lib/selfeval/report/types.js";
+import type { Improvement, SessionRow } from "#api/_lib/selfeval/types.js";
+import type { Db } from "#api/_lib/types.js";
+import type { ReportStepKey } from "#core/selfeval/reportTypes.js";
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);

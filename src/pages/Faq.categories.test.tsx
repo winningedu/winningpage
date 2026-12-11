@@ -23,7 +23,7 @@ vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 import { FAQ_CATEGORIES } from "@/data/faqCategories";
 import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 import { boardConfigs } from "@/pages/admin/configs/board";
-import Faq from "./Faq";
+import Faq from "@/pages/Faq";
 
 type FaqAdminConfig = {
   fields: Array<{ key: string; options?: unknown }>;

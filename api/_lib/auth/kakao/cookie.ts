@@ -11,12 +11,12 @@ import {
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
+import { signingSecret, siteOrigin } from "#api/_lib/auth/kakao/env.js";
 import {
   kakaoIntentSchema,
   kakaoPendingResponseSchema,
   kakaoSessionSchema,
 } from "#shared/auth/kakao.js";
-import { signingSecret, siteOrigin } from "./env.js";
 
 type CookieKind = keyof typeof KAKAO_COOKIE;
 type CookieValue<K extends CookieKind> = z.output<

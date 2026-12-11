@@ -3,24 +3,24 @@
 // view=log: 회원별 하루 1행 로그인 기록 표(쪽 나눔). 이름은 members 보기 권한이 있을 때만 보낸다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import {
-  loginLogSchema,
-  loginStatsSchema,
-} from "#shared/hq-dashboard/contract.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../_lib/console/consoleTestKit.js";
-import { gateReads } from "../../_lib/gatedReads.testkit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { gateReads } from "#api/_lib/gatedReads.testkit.js";
+import {
+  loginLogSchema,
+  loginStatsSchema,
+} from "#shared/hq-dashboard/contract.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
   wrap: null as null | ((admin: never) => unknown),
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => {
@@ -29,7 +29,7 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   },
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/admin/hq-dashboard/logins" };
 

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import PremiumSectionHeading from "./PremiumSectionHeading";
+import PremiumSectionHeading from "@/components/premium/PremiumSectionHeading";
 import {
   PREMIUM_BEIGE_BG_CLASS,
   PREMIUM_CARD_BORDER_CLASS,
@@ -9,7 +9,7 @@ import {
   PREMIUM_HEADING_GAP_CLASS,
   PREMIUM_NATURAL_TEXT_CLASS,
   PREMIUM_SECTION_PADDING_CLASS,
-} from "./premiumTokens";
+} from "@/components/premium/premiumTokens";
 
 // §6 "A 프로그램이 관리하는 5가지 영역" — 카드 5장 전부 흰 배경이 기본이고, 시안의 다크
 // 카드는 5번째 카드의 고정 스타일이 아니라 hover 상태 예시다(사용자 확인). 따라서 모든 카드에

@@ -5,7 +5,7 @@ import {
   INTERVIEW_QUESTIONS,
   selectedGaps,
   toggleSource,
-} from "./interviewLogic";
+} from "@/components/inquiry/info/interviewLogic";
 
 describe("INTERVIEW_QUESTIONS", () => {
   test("7문항 제목이 번호 순서로 있다", () => {

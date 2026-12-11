@@ -5,7 +5,7 @@ import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
@@ -14,17 +14,17 @@ const kit = vi.hoisted(() => ({
   schoolmentor: false,
 }));
 
-vi.mock("../../_lib/site.js", () => ({
+vi.mock("#api/_lib/site.js", () => ({
   isSchoolmentorSite: () => kit.schoolmentor,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.client ?? createFakeAdmin(kit.state),
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { lookupChild } from "./lookup-child.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { lookupChild } from "#api/_routes/account/lookup-child.js";
 
 const QA_MESSAGE = "QA 계정이라 이 기능은 작동하지 않아요.";
 const AUTH = { authorization: "Bearer token" };

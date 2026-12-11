@@ -16,7 +16,7 @@ import {
   postInvite,
   type RoleOption,
   staffKeys,
-} from "./api";
+} from "@/pages/admin/staff/api";
 
 interface InvitePanelProps {
   roles: RoleOption[];
