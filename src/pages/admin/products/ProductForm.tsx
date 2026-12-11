@@ -19,6 +19,16 @@ import {
   useCreateProduct,
   useUpdateProduct,
 } from "@/pages/admin/products/api";
+import {
+  DisplayPeriodFields,
+  displayPeriodErrors,
+  FieldError,
+  fieldProps,
+  type ProductStatus,
+  RecommendChoices,
+  StatusSelect,
+  storedStatus,
+} from "@/pages/admin/products/commonFields";
 import { discountRate } from "@/pages/admin/products/display";
 import { PRODUCTS_PATH } from "@/pages/admin/products/paths";
 import RadioChoices from "@/pages/admin/products/RadioChoices";
@@ -26,7 +36,6 @@ import { reportAdminError } from "@/pages/admin/shared/adminErrors";
 import { toastSuccess } from "@/pages/admin/shared/adminToast";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 
-type ProductStatus = (typeof STATUS_OPTIONS)[number]["value"];
 type ValidityUnit = (typeof VALIDITY_CHOICES)[number]["value"];
 type CountMode = (typeof COUNT_CHOICES)[number]["value"];
 type CheckedField =
@@ -54,12 +63,6 @@ interface FormValues {
   basePrice: string;
 }
 
-const STATUS_OPTIONS = [
-  { value: "selling", label: "판매 중" },
-  { value: "payment_closed", label: "제공 예정" },
-  { value: "hidden", label: "숨김" },
-] as const;
-
 const VALIDITY_CHOICES = [
   { value: "day", label: "일자 입력" },
   { value: "month", label: "월 입력" },
@@ -76,11 +79,6 @@ const POSITIVE_INTEGER = /^[1-9]\d*$/;
 const WON = /^\d+$/;
 const DISCOUNT_RATE = /^[1-9]\d?$/;
 
-const RECOMMEND_OPTIONS = [
-  { label: "ON", value: true },
-  { label: "OFF", value: false },
-] as const;
-
 const FIELD_ID: Record<CheckedField, string> = {
   category: "product-category",
   name: "product-name",
@@ -92,30 +90,6 @@ const FIELD_ID: Record<CheckedField, string> = {
   discountRate: "product-discount-rate",
   basePrice: "product-base-monthly-price",
 };
-
-// 입력 칸에 붙이는 id 와 오류 연결 속성.
-function fieldProps(field: CheckedField, errors: FieldErrors) {
-  return {
-    id: FIELD_ID[field],
-    "aria-invalid": Boolean(errors[field]),
-    "aria-describedby": errors[field] ? `${FIELD_ID[field]}-error` : undefined,
-  };
-}
-
-function FieldError({
-  field,
-  errors,
-}: {
-  field: CheckedField;
-  errors: FieldErrors;
-}) {
-  if (!errors[field]) return null;
-  return (
-    <p id={`${FIELD_ID[field]}-error`} className="text-sm text-red-600">
-      {errors[field]}
-    </p>
-  );
-}
 
 // 횟수 상품의 일자 입력은 30일로 고정한다. 사람이 넣지 않는다.
 function isFixedValidity(unit: ValidityUnit | null, countMode: CountMode) {
@@ -145,14 +119,7 @@ function fieldErrors(values: FormValues): FieldErrors {
   const errors: FieldErrors = {};
   if (categoryKey === "") errors.category = "카테고리를 선택해주세요";
   if (name.trim() === "") errors.name = "상품명을 작성해주세요";
-  if (startsOn === "" && endsOn !== "") {
-    errors.startsOn = "시작 일자를 넣어주세요";
-  }
-  if (startsOn !== "" && endsOn === "") {
-    errors.endsOn = "마감 일자를 넣어주세요";
-  } else if (startsOn !== "" && endsOn < startsOn) {
-    errors.endsOn = "마감 일자는 시작 일자와 같거나 뒤여야 해요";
-  }
+  Object.assign(errors, displayPeriodErrors(startsOn, endsOn));
   if (unit === "day" && countMode === "none") {
     errors.validity = `일자 입력은 횟수 상품(구매일부터 ${PASS_VALIDITY_DAYS}일)에만 써요. 기간제 상품은 월 입력으로 넣어주세요.`;
   } else if (
@@ -190,11 +157,6 @@ function storedUnit(product: AdminProduct): ValidityUnit | null {
   const dayBased =
     product.validity_days !== null || product.session_quota !== null;
   return dayBased ? "day" : null;
-}
-
-function storedStatus(product: AdminProduct): ProductStatus {
-  if (!product.is_active) return "hidden";
-  return product.is_orderable ? "selling" : "payment_closed";
 }
 
 // 폼이 처음 보여 주는 값. 수정은 저장된 값이고 등록은 등록 화면의 처음 값이다(PRD-03#2.2).
@@ -377,7 +339,7 @@ export default function ProductForm({
         <div className="flex flex-col gap-2">
           <Label htmlFor="product-category">카테고리(필수)</Label>
           <NativeSelect
-            {...fieldProps("category", errors)}
+            {...fieldProps(FIELD_ID.category, errors.category)}
             // 상품을 다른 카테고리로 옮길 수 있는지는 정해지지 않아(PRD-03#4) 수정에서는 바꾸지 않는다.
             disabled={product !== undefined}
             value={categoryKey}
@@ -390,18 +352,18 @@ export default function ProductForm({
               </NativeSelectOption>
             ))}
           </NativeSelect>
-          <FieldError field="category" errors={errors} />
+          <FieldError id={FIELD_ID.category} message={errors.category} />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="product-name">상품명(필수)</Label>
           <Input
-            {...fieldProps("name", errors)}
+            {...fieldProps(FIELD_ID.name, errors.name)}
             value={name}
             maxLength={100}
             placeholder="상품명을 작성해주세요"
             onChange={(event) => setName(event.target.value)}
           />
-          <FieldError field="name" errors={errors} />
+          <FieldError id={FIELD_ID.name} message={errors.name} />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="product-summary">상품 간단 설명</Label>
@@ -417,33 +379,14 @@ export default function ProductForm({
           <legend className="mb-2 text-sm font-medium">노출 범위</legend>
           <p className="text-sm">전체 노출</p>
         </fieldset>
-        <fieldset>
-          <legend className="mb-2 text-sm font-medium">
-            노출 기간 설정(달력)
-          </legend>
-          <div className="flex flex-wrap items-start gap-4">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="product-display-starts-on">시작 일자</Label>
-              <Input
-                {...fieldProps("startsOn", errors)}
-                type="date"
-                value={startsOn}
-                onChange={(event) => setStartsOn(event.target.value)}
-              />
-              <FieldError field="startsOn" errors={errors} />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="product-display-ends-on">마감 일자</Label>
-              <Input
-                {...fieldProps("endsOn", errors)}
-                type="date"
-                value={endsOn}
-                onChange={(event) => setEndsOn(event.target.value)}
-              />
-              <FieldError field="endsOn" errors={errors} />
-            </div>
-          </div>
-        </fieldset>
+        <DisplayPeriodFields
+          startsOn={startsOn}
+          endsOn={endsOn}
+          startsOnError={errors.startsOn}
+          endsOnError={errors.endsOn}
+          onStartsOnChange={setStartsOn}
+          onEndsOnChange={setEndsOn}
+        />
         <RadioChoices
           legend="유효기간 설정"
           name="product-validity-unit"
@@ -453,7 +396,7 @@ export default function ProductForm({
         >
           <div className="flex items-center gap-2">
             <Input
-              {...fieldProps("validity", errors)}
+              {...fieldProps(FIELD_ID.validity, errors.validity)}
               type="number"
               min={1}
               step={1}
@@ -470,7 +413,7 @@ export default function ProductForm({
               횟수 상품은 구매일부터 {PASS_VALIDITY_DAYS}일까지 써요.
             </p>
           )}
-          <FieldError field="validity" errors={errors} />
+          <FieldError id={FIELD_ID.validity} message={errors.validity} />
         </RadioChoices>
         <RadioChoices
           legend="횟수 설정"
@@ -482,7 +425,7 @@ export default function ProductForm({
           {countMode === "count" && (
             <div className="flex items-center gap-2">
               <Input
-                {...fieldProps("count", errors)}
+                {...fieldProps(FIELD_ID.count, errors.count)}
                 type="number"
                 min={1}
                 step={1}
@@ -494,12 +437,12 @@ export default function ProductForm({
               <span className="text-sm">회</span>
             </div>
           )}
-          <FieldError field="count" errors={errors} />
+          <FieldError id={FIELD_ID.count} message={errors.count} />
         </RadioChoices>
         <div className="flex flex-col gap-2">
           <Label htmlFor="product-list-price">정상가(원) (필수)</Label>
           <Input
-            {...fieldProps("listPrice", errors)}
+            {...fieldProps(FIELD_ID.listPrice, errors.listPrice)}
             type="number"
             min={0}
             step={1}
@@ -507,12 +450,12 @@ export default function ProductForm({
             placeholder="정상가를 작성해주세요."
             onChange={(event) => setListPrice(event.target.value)}
           />
-          <FieldError field="listPrice" errors={errors} />
+          <FieldError id={FIELD_ID.listPrice} message={errors.listPrice} />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="product-discount-rate">할인율(%)</Label>
           <Input
-            {...fieldProps("discountRate", errors)}
+            {...fieldProps(FIELD_ID.discountRate, errors.discountRate)}
             type="number"
             min={1}
             max={99}
@@ -521,20 +464,23 @@ export default function ProductForm({
             placeholder="할인율을 작성해주세요."
             onChange={(event) => setDiscountRateText(event.target.value)}
           />
-          <FieldError field="discountRate" errors={errors} />
+          <FieldError
+            id={FIELD_ID.discountRate}
+            message={errors.discountRate}
+          />
         </div>
         {longTermDiscount && (
           <div className="flex flex-col gap-2">
             <Label htmlFor="product-base-monthly-price">기준 월 정가(원)</Label>
             <Input
-              {...fieldProps("basePrice", errors)}
+              {...fieldProps(FIELD_ID.basePrice, errors.basePrice)}
               type="number"
               min={1}
               step={1}
               value={basePrice}
               onChange={(event) => setBasePrice(event.target.value)}
             />
-            <FieldError field="basePrice" errors={errors} />
+            <FieldError id={FIELD_ID.basePrice} message={errors.basePrice} />
           </div>
         )}
         <div className="flex flex-col gap-2">
@@ -546,43 +492,8 @@ export default function ProductForm({
             placeholder="자동입력"
           />
         </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="product-status">상태 (판매 중이 기본)</Label>
-          <NativeSelect
-            id="product-status"
-            value={status}
-            onChange={(event) => setStatus(event.target.value as ProductStatus)}
-          >
-            {STATUS_OPTIONS.map((option) => (
-              <NativeSelectOption key={option.value} value={option.value}>
-                {option.label}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </div>
-        <div className="flex flex-col gap-2">
-          <span id="product-recommend-label" className="text-sm font-medium">
-            추천배지
-          </span>
-          <div
-            role="radiogroup"
-            aria-labelledby="product-recommend-label"
-            className="flex gap-2"
-          >
-            {RECOMMEND_OPTIONS.map((option) => (
-              <Button
-                key={option.label}
-                type="button"
-                role="radio"
-                aria-checked={recommended === option.value}
-                variant={recommended === option.value ? "default" : "outline"}
-                onClick={() => setRecommended(option.value)}
-              >
-                {option.label}
-              </Button>
-            ))}
-          </div>
-        </div>
+        <StatusSelect value={status} onChange={setStatus} />
+        <RecommendChoices value={recommended} onChange={setRecommended} />
       </fieldset>
 
       <div className="mt-8 flex justify-end gap-2">
