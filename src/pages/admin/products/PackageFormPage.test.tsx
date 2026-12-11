@@ -1,7 +1,7 @@
 // 패키지 상품 등록과 수정 화면(PRD-04, PRD-04-1).
 
 import "@testing-library/jest-dom/vitest";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock(
@@ -23,11 +23,97 @@ async function openForm() {
   return view;
 }
 
+const input = (label: string) => screen.getByLabelText(label);
+
 describe("패키지 상품 등록 화면", () => {
   test("화면 제목은 패키지 상품이다", async () => {
     await openForm();
     expect(
       screen.getByRole("heading", { name: "패키지 상품" }),
     ).toBeInTheDocument();
+  });
+
+  test("카테고리는 단일 상품처럼 만들어 둔 카테고리를 고르고 패키지로 고정하지 않는다", async () => {
+    await openForm();
+    const category = input("카테고리(필수)");
+    expect(category).toBeEnabled();
+    expect(category).toHaveValue("");
+    expect(
+      within(category)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["선택", "성장설계", "심화탐구", "빈 카테고리"]);
+  });
+
+  test("이름과 간단 설명 칸의 라벨과 안내 문구가 있다", async () => {
+    await openForm();
+    expect(input("패키지 상품명(필수)")).toHaveAttribute(
+      "placeholder",
+      "상품명을 작성해주세요",
+    );
+    expect(input("상품 간단 설명")).toHaveAttribute(
+      "placeholder",
+      "설명을 작성해주세요(10% 할인 등)",
+    );
+  });
+
+  test("고객사 예시 이름이 그대로 들어간다", async () => {
+    await openForm();
+    const name = "부산캠퍼스 특별할인 학습관리 서비스(1개월이용권)";
+    fireEvent.change(input("패키지 상품명(필수)"), {
+      target: { value: name },
+    });
+    expect(input("패키지 상품명(필수)")).toHaveValue(name);
+  });
+
+  test("상태는 판매 중이 처음 값이고 추천배지는 ON과 OFF 중 하나를 고른다", async () => {
+    await openForm();
+    expect(input("상태 (판매 중이 기본)")).toHaveValue("selling");
+    const badge = screen.getByRole("radiogroup", { name: "추천배지" });
+    expect(
+      within(badge)
+        .getAllByRole("radio")
+        .map((radio) => radio.textContent),
+    ).toEqual(["ON", "OFF"]);
+  });
+
+  test("노출 기간은 시작 일자와 마감 일자를 달력으로 고른다", async () => {
+    await openForm();
+    const period = screen.getByRole("group", {
+      name: "노출 기간 설정(달력)",
+    });
+    expect(within(period).getByLabelText("시작 일자")).toHaveAttribute(
+      "type",
+      "date",
+    );
+    expect(within(period).getByLabelText("마감 일자")).toHaveAttribute(
+      "type",
+      "date",
+    );
+  });
+
+  test("정상가와 판매가격 칸만 있고 할인율, 유효기간, 횟수 설정 칸은 없다", async () => {
+    await openForm();
+    expect(input("정상가(원) (필수)")).toHaveAttribute("type", "number");
+    expect(input("판매가격(원) (필수)")).toHaveAttribute("type", "number");
+    expect(screen.queryByLabelText("할인율(%)")).toBeNull();
+    expect(screen.queryByRole("group", { name: "유효기간 설정" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "횟수 설정" })).toBeNull();
+  });
+
+  test("아래에 뒤로가기와 등록 버튼이 있고 뒤로가기는 목록으로 간다", async () => {
+    const { router } = await openForm();
+    expect(screen.getByRole("button", { name: "등록" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "뒤로가기" }));
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/admin/products"),
+    );
+  });
+
+  test("view 권한이면 입력이 잠기고 등록 버튼이 없다", async () => {
+    renderProducts("/admin/products/new-package", false);
+    await screen.findByRole("heading", { name: "패키지 상품" });
+    expect(input("패키지 상품명(필수)")).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "등록" })).toBeNull();
   });
 });
