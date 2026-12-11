@@ -23,6 +23,7 @@ import { renderMembers, routeApi } from "@/pages/admin/staff/testHelpers";
 
 const KIM = {
   profile_id: "p1",
+  permissions: [],
   role_id: "role-1",
   department: "운영팀",
   status: "active",
