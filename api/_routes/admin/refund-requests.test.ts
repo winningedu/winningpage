@@ -6,6 +6,7 @@ import {
   callRoute,
   createAdminFake,
   createRecorder,
+  firstQuery,
   problemCode,
   type Respond,
   type Result,
@@ -274,6 +275,7 @@ describe("읽기", () => {
         user_id: "u-payer",
         student_profile_id: "u-student",
         account_parent_named: true,
+        admin_memo: null,
       }),
       orders: ok({
         list_amount: 10000,
@@ -301,8 +303,39 @@ describe("읽기", () => {
       payer_name: "QA학부모",
       student_name: "QA학생",
       account_parent_named: true,
+      admin_memo: null,
       order: { list_amount: 10000, discount_amount: 2000, amount: 8000 },
     });
+  });
+
+  test("GET /:id 는 관리자 메모를 읽어 돌려준다(REV-02-1#2)", async () => {
+    tables = {
+      refund_requests: ok({
+        id: 7,
+        order_id: "o1",
+        order_name: "[이용권] 학습진단",
+        amount: 8000,
+        reason: "단순 변심",
+        status: "reviewing",
+        approval_status: "approved",
+        reject_reason: null,
+        created_at: "2026-12-01T00:00:00Z",
+        user_id: "u-payer",
+        student_profile_id: "u-student",
+        account_parent_named: false,
+        admin_memo: "통화 후 처리",
+      }),
+      orders: ok(null),
+      profiles: ok([]),
+    };
+    const admin = setup("view");
+
+    const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+    expect(refundDetailSchema.parse(r.body).admin_memo).toBe("통화 후 처리");
+    expect(
+      argsOf(firstQuery(admin, "refund_requests"), "select")?.[0],
+    ).toContain("admin_memo");
   });
 
   // 학부모 명의 계좌로 받는 환불은 송금 전에 결제한 학생에게 전화로 확인한다. 휴대폰은 그 경우에만 내려준다.
@@ -327,6 +360,7 @@ describe("읽기", () => {
           user_id: "u-payer",
           student_profile_id: "u-student",
           account_parent_named: parentNamed,
+          admin_memo: null,
         }),
         orders: ok({
           list_amount: 10000,
@@ -377,6 +411,7 @@ describe("읽기", () => {
         created_by_system: true,
         card_cancel_refused_at: null,
         account_parent_named: true,
+        admin_memo: null,
       },
       { virtualAccount: { bank: "신한" } },
       false,
@@ -398,6 +433,7 @@ describe("읽기", () => {
           user_id: "u-payer",
           student_profile_id: "u-student",
           account_parent_named: false,
+          admin_memo: null,
           ...flags,
         }),
         orders: ok({

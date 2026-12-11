@@ -175,7 +175,7 @@ export const refundRequests = adminFactory
     const { data: request, error } = await db
       .from("refund_requests")
       .select(
-        "id, order_id, order_name, amount, reason, status, approval_status, reject_reason, created_at, user_id, student_profile_id, account_parent_named, created_by_system, card_cancel_refused_at",
+        "id, order_id, order_name, amount, reason, status, approval_status, reject_reason, created_at, user_id, student_profile_id, account_parent_named, created_by_system, card_cancel_refused_at, admin_memo",
       )
       .eq("id", id)
       .maybeSingle();

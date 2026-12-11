@@ -84,6 +84,8 @@ export const refundDetailSchema = z.object({
   approval_status: z.string(),
   reject_reason: text,
   created_at: z.string(),
+  /** 운영팀만 보는 관리자 메모(REV-02-1#2). 관리자 서버 API 로만 읽고 저장한다. */
+  admin_memo: text,
   payer_name: text,
   student_name: text,
   /** 학생 명의 계좌가 없어 학부모 명의 계좌로 받는 신청이다. 카드 환불(토스)을 막고 현금 환급으로만 처리한다. */
