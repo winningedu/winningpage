@@ -38,6 +38,7 @@ const DETAIL = {
   card_only: false,
   adjusted: null,
   max_refund: 8000,
+  provider_balance: null,
   order: {
     list_amount: 10000,
     discount_amount: 2000,

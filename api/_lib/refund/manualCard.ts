@@ -239,6 +239,27 @@ export async function completeManualCardRefund(
   return finalizeManualRefund(user, input.windowKey, cancel as Json);
 }
 
+// 결제사에서 더 취소할 수 있는 금액이다. 결제 키가 없거나 조회가 안 되면 상한을 지어내지 않고 null 이다.
+export async function readProviderBalance(paymentKey: string | null) {
+  const key = String(paymentKey ?? "").trim();
+  if (!key) return null;
+  try {
+    const { authorization, paymentUrl } = tossTarget(key);
+    const lookup = await lookupTossPayment(
+      paymentUrl,
+      authorization,
+      "balance",
+      unknownOutcome,
+    );
+    return typeof lookup.balanceAmount === "number"
+      ? lookup.balanceAmount
+      : null;
+  } catch (error) {
+    console.error("토스 취소 가능 금액 조회 실패:", error);
+    return null;
+  }
+}
+
 // 토스 호출에 쓰는 인증 헤더와 결제 주소.
 function tossTarget(paymentKey: string) {
   const secretKey = getEnv("TOSS_SECRET_KEY");
@@ -285,7 +306,7 @@ async function lookupTossPayment(
     const lookup: TossPaymentLookup = await response.json();
     if (!response.ok) {
       console.error(
-        "토스 수동처리 결제 조회 실패:",
+        "토스 환불 결제 조회 실패:",
         windowKey,
         response.status,
         lookup?.code,

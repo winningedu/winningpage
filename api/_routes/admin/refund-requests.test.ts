@@ -11,6 +11,12 @@ import {
   type Result,
 } from "../../_lib/adminRoute.testkit.js";
 
+const toss = vi.hoisted(() => ({
+  fetch: vi.fn(),
+}));
+
+vi.mock("../../_lib/tossFetch.js", () => ({ tossFetch: toss.fetch }));
+
 const kit = vi.hoisted(() => ({
   admin: null as unknown,
   user: null as unknown,
@@ -70,6 +76,7 @@ beforeEach(() => {
   kit.tokens = [];
   tables = {};
   rpcs = {};
+  toss.fetch.mockReset();
   adminRpcs = {
     fn_refund_max_amount: () => ({ data: 8000, error: null }),
   };
@@ -442,6 +449,34 @@ describe("읽기", () => {
     expect(r.status).toBe(200);
     expect(refundDetailSchema.parse(r.body).max_refund).toBe(5000);
   });
+
+  // 카드 환불은 결제사에서 더 취소할 수 있는 금액을 넘지 못한다(REV-01-2#5). 조회가 안 되면 상한을 지어내지 않는다.
+  test.each([
+    ["pk1", { ok: true, json: { balanceAmount: 3000 } }, 3000],
+    ["pk1", { ok: false, json: { code: "NOT_FOUND_PAYMENT" } }, null],
+    [null, { ok: true, json: { balanceAmount: 3000 } }, null],
+  ])(
+    "GET /:id 의 provider_balance 는 결제 키 %s, 조회 답 %o 에서 %s 다",
+    async (paymentKey, reply, expected) => {
+      toss.fetch.mockResolvedValue({
+        ok: reply.ok,
+        status: reply.ok ? 200 : 404,
+        json: async () => reply.json,
+      });
+      tables = {
+        refund_requests: ok(DETAIL),
+        orders: ok({ ...DETAIL_ORDER, payment_key: paymentKey }),
+        profiles: ok([]),
+      };
+      setup("view");
+
+      const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+      expect(r.status).toBe(200);
+      expect(refundDetailSchema.parse(r.body).provider_balance).toBe(expected);
+      expect(JSON.stringify(r.body)).not.toContain("pk1");
+    },
+  );
 
   // 학부모 명의 계좌로 받는 환불은 송금 전에 결제한 학생에게 전화로 확인한다. 휴대폰은 그 경우에만 내려준다.
   test.each([

@@ -30,6 +30,7 @@ import {
   ALREADY_HANDLED,
   refundAmountProblem,
 } from "../../_lib/refund/amountProblem.js";
+import { readProviderBalance } from "../../_lib/refund/manualCard.js";
 
 interface RpcProblem {
   status: 400 | 403 | 404 | 409;
@@ -190,7 +191,7 @@ export const refundRequests = adminFactory
     const [order, names, maxRefund] = await Promise.all([
       db
         .from("orders")
-        .select("list_amount, discount_amount, amount, paid_at")
+        .select("list_amount, discount_amount, amount, paid_at, payment_key")
         .eq("id", request.order_id)
         .maybeSingle(),
       db
@@ -215,6 +216,7 @@ export const refundRequests = adminFactory
       adjust_reason,
       ...rest
     } = request;
+    const { payment_key = null, ...orderAmounts } = order.data ?? {};
     return c.json({
       ...rest,
       // "환불 금액" 줄은 약관 기준 금액이고 창에서 조정한 금액은 따로 싣는다(REV-01-2#5, #6).
@@ -236,7 +238,8 @@ export const refundRequests = adminFactory
         !request.account_parent_named,
       account_rejected: Boolean(refund_account_rejected_at),
       max_refund: maxRefund.data,
-      order: order.data ?? null,
+      provider_balance: await readProviderBalance(payment_key),
+      order: order.data ? (orderAmounts as RefundDetail["order"]) : null,
     } satisfies RefundDetail);
   })
   .all("/:id", methodNotAllowed("GET"))
