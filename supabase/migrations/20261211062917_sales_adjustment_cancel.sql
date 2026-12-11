@@ -56,7 +56,7 @@ create trigger trg_qa_admin_write_block before insert or delete or update on pub
 
 -- 2. 매출 상세 뷰. 직전 정의(20261211035415_revenue_view_payer_phone.sql)에서 판매금액(list_amount)과 감면액(discount_amount)을
 -- 그 줄의 가장 늦은 조정값으로 바꾼다. 실납부금액과 순매출액이 따라 바뀐다.
--- 맨 뒤에 sale_cancelled(정산상태 "매출취소")를 붙인다. 취소는 금액을 바꾸지 않는다(REV-05#6). 권한은 CREATE OR REPLACE 가 유지한다.
+-- 매출취소한 주문의 상태 말(정산상태)은 "매출취소"다. 취소는 금액을 바꾸지 않는다(REV-05#6). 권한은 CREATE OR REPLACE 가 유지한다.
 CREATE OR REPLACE VIEW "public"."admin_revenue_items" WITH ("security_invoker"='on') AS
  WITH "item_base" AS (
          SELECT "oi"."id" AS "order_item_id",
@@ -107,8 +107,15 @@ CREATE OR REPLACE VIEW "public"."admin_revenue_items" WITH ("security_invoker"='
                  LIMIT 1) "adj" ON (true))
         ), "order_words" AS MATERIALIZED (
          SELECT "d"."order_id",
-            "s"."status_word",
-            "s"."partial"
+            CASE
+                WHEN (EXISTS ( SELECT 1
+                   FROM "public"."sale_cancellations" "sc"
+                  WHERE ("sc"."order_id" = "d"."order_id"))) THEN '매출취소'::"text"
+                ELSE "s"."status_word"
+            END AS "status_word",
+            (("s"."partial") AND (NOT (EXISTS ( SELECT 1
+                   FROM "public"."sale_cancellations" "sc"
+                  WHERE ("sc"."order_id" = "d"."order_id"))))) AS "partial"
            FROM ( SELECT DISTINCT "order_id"
                    FROM "item_amounts") "d"
              CROSS JOIN LATERAL "public"."fn_order_status_words"("d"."order_id") "s"("status_word", "partial")
@@ -151,10 +158,7 @@ CREATE OR REPLACE VIEW "public"."admin_revenue_items" WITH ("security_invoker"='
     "ow"."partial" AS "status_partial",
     ("pr"."window_key" IS NOT NULL) AS "has_processing_manual_refund",
     "pr"."window_key" AS "processing_manual_refund_window_key",
-    "payer"."phone" AS "payer_phone",
-    (EXISTS ( SELECT 1
-           FROM "public"."sale_cancellations" "sc"
-          WHERE ("sc"."order_id" = "a"."order_id"))) AS "sale_cancelled"
+    "payer"."phone" AS "payer_phone"
    FROM (((((("item_amounts" "a"
      LEFT JOIN "public"."profiles" "payer" ON (("payer"."id" = "a"."payer_profile_id")))
      LEFT JOIN "public"."profiles" "student" ON (("student"."id" = "a"."student_profile_id")))

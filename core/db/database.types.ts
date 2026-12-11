@@ -9144,7 +9144,6 @@ export type Database = {
           quantity: number | null;
           refunded_amount: number | null;
           revenue_status: string | null;
-          sale_cancelled: boolean | null;
           service_key: string | null;
           status_partial: boolean | null;
           status_word: string | null;
