@@ -92,6 +92,48 @@ comment on column public.program_access_grants.period_ends_at is
 comment on column public.program_access_grants.start_deadline_at is
   '이 시각 전에 이용을 시작해야 남은 횟수를 계속 쓴다. 시작하지 않으면 이때 끝난다(PRD-04#10.7).';
 
+-- 이용을 시작한 기간과 횟수 부여는 남은 횟수를 다 쓸 때까지 끝나는 날이 없다(PRD-04#10.7).
+alter table public.program_access_grants drop constraint pag_expiry_derivation_check;
+alter table public.program_access_grants add constraint pag_expiry_derivation_check check (
+  ((granted_months is null and validity_days is null) = (expires_at is null))
+  or (expires_at is null and start_deadline_at is not null));
+
+-- 회차 원장이 바뀔 때 시작 기한이 있는 부여의 끝을 다시 정한다. 시작은 순 차감이 있는 것이다.
+create function public.fn_credit_ledger_reopen_grant() returns trigger
+    language plpgsql security definer
+    set search_path to 'public', 'pg_temp'
+    as $$
+declare
+  v_grant public.program_access_grants;
+  v_used  integer;
+begin
+  select * into v_grant from public.program_access_grants where id = new.grant_id for update;
+  if v_grant.start_deadline_at is null or v_grant.revoked_at is not null then
+    return null;
+  end if;
+  -- 이미 끝난 부여에 뒤늦게 넣은 차감은 부여를 다시 열지 않는다.
+  if new.delta < 0 and v_grant.expires_at <= new.created_at then
+    return null;
+  end if;
+
+  select -coalesce(sum(delta), 0) into v_used
+    from public.performance_credit_ledger where grant_id = v_grant.id;
+
+  update public.program_access_grants
+     set expires_at = case
+           when v_used <= 0 then start_deadline_at
+           when v_used < granted_sessions then null
+           else greatest(start_deadline_at, new.created_at)
+         end,
+         updated_at = now()
+   where id = v_grant.id;
+  perform public.fn_sync_program_access_cache(v_grant.profile_id, v_grant.program_key, null);
+  return null;
+end $$;
+create trigger performance_credit_ledger_reopen_grant
+  after insert on public.performance_credit_ledger
+  for each row execute function public.fn_credit_ledger_reopen_grant();
+
 -- 4. 부여 한 건의 시작과 끝. 단일 상품과 패키지 구성이 같은 규칙을 쓴다.
 -- p_new_order 가 아니면(스냅숏이 없는 옛 주문) 남은 기간 뒤에 시작해 개월이나 일수를 더하던 대로 둔다.
 create function public.fn_entitlement_window(

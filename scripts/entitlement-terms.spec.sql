@@ -262,4 +262,48 @@ select pg_temp.grant_order('ent-late-1', '2026-02-10 10:00');
 select pg_temp.expect_text('PRD-04#10.5 기간만 있는 구성은 달력의 이용기간 끝부터',
   pg_temp.grant_of('ent-late-1', 'ent-a'), '1/- 2026-03-01 00:00~2026-04-01 00:00');
 
+-- 회차를 쓰거나 되돌린 원장 한 줄을 p_at(서울 벽시계)에 남긴다. 되돌림이면 p_reversal_of 에 원래 줄을 준다.
+create function pg_temp.use_session(p_order_id text, p_at timestamp, p_reversal_of uuid default null) returns uuid
+language plpgsql as $$
+declare
+  v_id uuid;
+begin
+  insert into public.performance_credit_ledger
+    (profile_id, grant_id, delta, source_kind, reversal_of, created_at, reason)
+  select g.profile_id, g.id, case when p_reversal_of is null then -1 else 1 end, 'growth_report',
+         p_reversal_of, p_at at time zone 'Asia/Seoul', 'spec'
+    from public.program_access_grants g
+   where g.order_id = p_order_id and g.program_key = 'ent-a'
+  returning id into v_id;
+  return v_id;
+end $$;
+
+-- 시작 기한 안에 시작하면 남은 횟수를 다 쓸 때까지 끝나는 날이 없다.
+create temp table ent_use as select pg_temp.use_session('ent-late-0', '2026-03-02 12:00') as id;
+select pg_temp.expect_text('PRD-04#10.7 기한 안에 시작하면 끝나는 날이 없다',
+  pg_temp.grant_of('ent-late-0', 'ent-a'), '1/2 2026-01-31 00:00~none');
+
+-- 시작이 되돌려지면 시작 기한이 돌아온다.
+select pg_temp.use_session('ent-late-0', '2026-03-02 12:01', (select id from ent_use));
+select pg_temp.expect_text('PRD-04#10.7 되돌려 시작하지 않은 것이 되면 기한이 돌아온다',
+  pg_temp.grant_of('ent-late-0', 'ent-a'), '1/2 2026-01-31 00:00~2026-03-03 00:00');
+
+-- 기한 전에 다 써도 원래 끝보다 일찍 닫지 않는다. 기한 뒤에 다 쓰면 그때 끝난다.
+select pg_temp.use_session('ent-late-0', '2026-03-02 13:00');
+select pg_temp.use_session('ent-late-0', '2026-03-02 14:00');
+select pg_temp.expect_text('PRD-04#10.7 기한 전에 다 쓰면 기한에 끝난다',
+  pg_temp.grant_of('ent-late-0', 'ent-a'), '1/2 2026-01-31 00:00~2026-03-03 00:00');
+
+insert into pg_temp.ent_student values ('open', pg_temp.mk_student('open'));
+select pg_temp.mk_order('ent-open-0', (select v from ent_student where k = 'open'), array['ent-count']);
+select pg_temp.grant_order('ent-open-0', '2026-01-31 10:00');
+select pg_temp.use_session('ent-open-0', '2026-02-01 10:00');
+select pg_temp.use_session('ent-open-0', '2026-06-01 10:00');
+select pg_temp.expect_text('PRD-04#10.7 남은 횟수를 다 쓰면 끝난다',
+  pg_temp.grant_of('ent-open-0', 'ent-a'), '1/2 2026-01-31 00:00~2026-06-01 10:00');
+select pg_temp.expect_text('PRD-04#10.7 접근 캐시도 같은 끝을 가진다',
+  (select pg_temp.seoul(pa.expires_at) from public.program_access pa
+    where pa.id = (select v from ent_student where k = 'open') and pa.program_key = 'ent-a'),
+  '2026-06-01 10:00');
+
 rollback;
