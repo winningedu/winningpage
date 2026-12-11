@@ -416,6 +416,87 @@ describe("Hono 규칙이 강제하는 차이", () => {
     });
   });
 
+  // 관리자가 신청에서 연 창에서 결제한 사람에게 다시 받은 계좌를 넣는다(REV-02-1#2.8). 저장한 뒤 그 계좌로 취소를 보낸다.
+  const directAccount = {
+    ...first,
+    body: {
+      refundRequestId: 7,
+      account: { bank: "04", account: "999-888-777", holder: " 박결제 " },
+    },
+  };
+
+  test("직접 받은 계좌를 보내면 신청에 저장한 뒤 그 계좌로 토스 취소를 보낸다", async () => {
+    const kit = newKit();
+    systemVirtualAccount(kit);
+    applyEnv(kit);
+    hoisted.userRpc.mockImplementation(async (name: string) =>
+      name === "fn_set_system_refund_account"
+        ? {
+            data: {
+              refund_bank: "04",
+              refund_account: "999888777",
+              refund_holder: "박결제",
+              account_parent_named: false,
+            },
+            error: null,
+          }
+        : { data: {}, error: null },
+    );
+    hoisted.toss
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "DONE", cancels: [] })),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            cancels: [{ cancelAmount: 5000, cancelReason: "[rr:7] x" }],
+          }),
+        ),
+      );
+    const actual = await requestScenario(
+      app,
+      "/api/complete-refund",
+      directAccount,
+    );
+    expect(actual.status).toBe(200);
+    expect(kit.userClients[0]?.rpcs[0]).toEqual({
+      name: "fn_set_system_refund_account",
+      args: {
+        p_refund_request_id: 7,
+        p_refund_bank: "04",
+        p_refund_account: "999-888-777",
+        p_refund_holder: "박결제",
+      },
+    });
+    const sent = JSON.parse(String(hoisted.toss.mock.calls[1]?.[1]?.body));
+    expect(sent.refundReceiveAccount).toEqual({
+      bank: "04",
+      accountNumber: "999888777",
+      holderName: "박결제",
+    });
+  });
+
+  test("계좌를 넣을 수 없는 신청이면 409 WC134 이고 토스를 부르지 않는다", async () => {
+    const kit = newKit();
+    systemVirtualAccount(kit);
+    applyEnv(kit);
+    hoisted.userRpc.mockResolvedValue({
+      data: null,
+      error: { code: "WC134", message: "refund_account_not_settable" },
+    });
+    const actual = await requestScenario(
+      app,
+      "/api/complete-refund",
+      directAccount,
+    );
+    expect(actual.status).toBe(409);
+    expect(actual.body).toMatchObject({
+      code: "WC134",
+      detail: "이 신청에는 환불계좌를 넣을 수 없습니다. 창을 다시 열어 주세요.",
+    });
+    expect(hoisted.toss).not.toHaveBeenCalled();
+  });
+
   test("토스가 고객 신청의 환불계좌를 거절하면 거절 시각과 횟수를 남긴다", async () => {
     const kit = newKit();
     systemVirtualAccount(kit);

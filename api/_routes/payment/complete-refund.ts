@@ -299,7 +299,7 @@ export const completeRefund = createAdminApp()
     idempotency(),
     validate("json", completeRefundBody),
     async (c) => {
-      const { refundRequestId } = c.req.valid("json");
+      const { refundRequestId, account } = c.req.valid("json");
       const supabaseAdmin = c.var.supabaseAdmin;
       const respond = (body: z.output<typeof completeRefundResponse>) =>
         c.json(body);
@@ -352,6 +352,34 @@ export const completeRefund = createAdminApp()
           "학부모 명의 계좌로 받는 환불 신청입니다. 현금 환급으로 처리해 주세요.",
           COMPLETE_REFUND_CODE.REFUND_PARENT_ACCOUNT,
         );
+      }
+
+      // 관리자가 직접 받은 계좌는 토스를 부르기 전에 신청에 저장한다. 계좌를 넣을 수 있는 신청인지는 함수가 판정한다.
+      let target = refundRequest;
+      if (account) {
+        const { data: saved, error: saveError } = await userClient(c).rpc(
+          "fn_set_system_refund_account",
+          {
+            p_refund_request_id: refundRequestId as number,
+            p_refund_bank: account.bank,
+            p_refund_account: account.account,
+            p_refund_holder: account.holder,
+          },
+        );
+        if (saveError) {
+          throw saveError.code === COMPLETE_REFUND_CODE.ACCOUNT_NOT_SETTABLE
+            ? problem(
+                409,
+                "이 신청에는 환불계좌를 넣을 수 없습니다. 창을 다시 열어 주세요.",
+                COMPLETE_REFUND_CODE.ACCOUNT_NOT_SETTABLE,
+              )
+            : problem(
+                500,
+                "환불계좌를 저장하지 못했습니다.",
+                COMPLETE_REFUND_CODE.REFUND_COMPLETE_FAILED,
+              );
+        }
+        target = { ...refundRequest, ...saved };
       }
 
       const { data: order, error: orderError } = await supabaseAdmin
@@ -448,9 +476,9 @@ export const completeRefund = createAdminApp()
         if (
           isVirtualAccount &&
           !(
-            clean(refundRequest.refund_bank) &&
-            clean(refundRequest.refund_account) &&
-            clean(refundRequest.refund_holder)
+            clean(target.refund_bank) &&
+            clean(target.refund_account) &&
+            clean(target.refund_holder)
           )
         ) {
           throw problem(
@@ -465,9 +493,9 @@ export const completeRefund = createAdminApp()
           cancelAmount,
           isVirtualAccount,
           refundRequestId: refundRequest.id,
-          refundBank: refundRequest.refund_bank,
-          refundAccount: refundRequest.refund_account,
-          refundHolder: refundRequest.refund_holder,
+          refundBank: target.refund_bank,
+          refundAccount: target.refund_account,
+          refundHolder: target.refund_holder,
         });
 
         const cancelRes = await tossFetch(

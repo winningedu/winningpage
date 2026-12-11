@@ -25,12 +25,22 @@ export const COMPLETE_REFUND_CODE = {
   NOT_APPROVED: "WC035",
   /** 카드 환불을 할 수 없는 상태(DB 함수 코드). */
   STATUS_NOT_REFUNDABLE: "WC036",
+  /** 직접 받은 계좌를 넣을 수 있는 신청이 아니다(DB 함수 코드). */
+  ACCOUNT_NOT_SETTABLE: "WC134",
 } as const;
 
 export const completeRefundBody = z.object({
   refundRequestId: z.union([z.string().min(1), z.number().int().positive()], {
     error: "refundRequestId 가 필요합니다.",
   }),
+  /** 토스가 계좌를 거절한 신청에서 관리자가 결제한 사람에게 직접 받은 계좌(REV-02-1#2). 신청에 저장한 뒤 이 계좌로 취소를 보낸다. */
+  account: z
+    .object({
+      bank: z.string().trim().min(1, "은행을 선택해 주세요."),
+      account: z.string().trim().min(1, "계좌번호를 입력해 주세요."),
+      holder: z.string().trim().min(1, "예금주를 입력해 주세요."),
+    })
+    .exactOptional(),
 });
 
 export const completeRefundResponse = z.looseObject({
