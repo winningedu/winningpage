@@ -1,6 +1,6 @@
 // /api/admin/coupons 아래 쿠폰 관리 라우트. 관리자 앱(api/_routes/admin/app.ts)이 .route("/coupons", coupons) 로 붙인다.
 // 핸들러는 경로 바로 뒤에 인라인으로 쓰고, 요청 검증과 응답 모양은 shared/coupon/contract.ts 를 따른다.
-// 경로마다 메서드 뒤에 .all(path, methodNotAllowed(...)) 를 단다. 글자 그대로인 /user-search 는 /:id 보다 먼저 등록한다.
+// 경로마다 메서드 뒤에 .all(path, methodNotAllowed(...)) 를 단다. 글자 그대로인 /user-search, /scope-options 는 /:id 보다 먼저 등록한다.
 // 권한: 메뉴 coupons. GET 은 view, 쓰기는 edit. user-search 는 발급 흐름에서만 불러 edit 다.
 // 예전 화면도 쿠폰에 소속 범위를 두지 않았다(RLS 는 is_admin 뿐). 그래서 id 읽기와 수정은 소속으로 거르지 않는다.
 
@@ -30,6 +30,7 @@ import {
   COUPON_USER_SEARCH_LIMIT,
   type CouponList,
   type CouponRow,
+  type CouponScopeOptions,
   couponIdParams,
   couponSaveBody,
   type GrantList,
@@ -207,6 +208,44 @@ export const coupons = adminFactory
     },
   )
   .all("/user-search", methodNotAllowed("GET"))
+  // GET /scope-options: 적용 범위와 적용 제외 상품에서 고를 카테고리와 상품(CPN-02#7, #8).
+  //   카테고리는 상품 관리(GET /api/admin/products)와 같이 상품의 service_key 마다 하나이고, 상품이 없는 product_categories 행이 뒤에 붙는다.
+  .get("/scope-options", couponGuard, async (c) => {
+    const db = c.var.supabaseAdmin;
+    const [productRows, categoryRows] = await Promise.all([
+      db
+        .from("products")
+        .select("id, name, service_key, service_name")
+        .order("service_sort_order", { ascending: true })
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true }),
+      db
+        .from("product_categories")
+        .select("key, name")
+        .order("created_at", { ascending: true }),
+    ]);
+    if (productRows.error) throw new Error("products read failed");
+    if (categoryRows.error) throw new Error("product_categories read failed");
+
+    const categories = new Map<string, string>();
+    for (const row of productRows.data ?? []) {
+      if (!categories.has(row.service_key)) {
+        categories.set(row.service_key, row.service_name);
+      }
+    }
+    for (const row of categoryRows.data ?? []) {
+      if (!categories.has(row.key)) categories.set(row.key, row.name);
+    }
+    return c.json({
+      categories: [...categories].map(([key, name]) => ({ key, name })),
+      products: (productRows.data ?? []).map((row) => ({
+        id: row.id,
+        name: row.name,
+        categoryName: row.service_name,
+      })),
+    } satisfies CouponScopeOptions);
+  })
+  .all("/scope-options", methodNotAllowed("GET"))
   // GET /:id: 쿠폰 한 건. PATCH /:id: 같은 본문으로 전체 수정. 없는 id 는 404 NOT_FOUND, uuid 가 아니면 400.
   .get(
     "/:id",

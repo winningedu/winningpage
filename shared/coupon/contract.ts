@@ -35,6 +35,7 @@ export type CouponSaveInput = z.input<typeof couponSaveBody>;
 export type CouponSaveValues = z.output<typeof couponSaveBody>;
 export type GrantInput = z.input<typeof grantBody>;
 export type ReasonInput = z.input<typeof reasonBody>;
+export type CouponScopeOptions = z.infer<typeof couponScopeOptionsSchema>;
 export type CouponRow = z.infer<typeof couponSchema>;
 export type CouponList = z.infer<typeof couponListSchema>;
 export type RedemptionRow = z.infer<typeof redemptionSchema>;
@@ -203,6 +204,14 @@ export const grantSchema = z.looseObject({
 });
 
 export const grantListSchema = z.object({ items: z.array(grantSchema) });
+
+// 적용 범위(CPN-02#7)와 적용 제외 상품(CPN-02#8)에서 고를 대상.
+export const couponScopeOptionsSchema = z.object({
+  categories: z.array(z.object({ key: z.string(), name: z.string() })),
+  products: z.array(
+    z.object({ id: z.string(), name: z.string(), categoryName: z.string() }),
+  ),
+});
 
 export const userSearchSchema = z.object({
   items: z.array(
