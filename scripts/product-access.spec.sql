@@ -299,4 +299,30 @@ select pg_temp.expect_error('PRD-04#5.7 같은 서비스를 두 번 넣은 패�
 select pg_temp.expect_text('PRD-04#5.7 거절하면 상품도 남지 않는다',
   (select count(*)::text from public.products where id = '00000000-0000-4000-8000-00000000dbf0'), '0');
 
+-- ---------------------------------------------------------------------
+-- PRD-04#10.3 패키지 자체에는 이용기간과 횟수가 없고 구성마다 둔다
+-- PRD-04#10.4 남은 기간이 없으면 구성의 이용기간은 구매자 시간대의 결제한 날에 시작한다
+-- ---------------------------------------------------------------------
+select public.fn_admin_save_package_product(
+  '00000000-0000-4000-8000-00000000dbf1', pg_temp.pkg_values('pa 패키지', null),
+  jsonb_build_array(pg_temp.component('pa-one-month', 25000), pg_temp.component('pa-two-pass', 10000)), true);
+select pg_temp.expect_text('PRD-04#10.3 패키지 상품 행에는 이용 조건이 없다',
+  (select format('%s %s %s', coalesce(duration_months::text, '-'), coalesce(session_quota::text, '-'),
+                 coalesce(validity_days::text, '-'))
+     from public.products where id = '00000000-0000-4000-8000-00000000dbf1'), '- - -');
+select pg_temp.mk_user('pkg-kid', 'student');
+update public.profiles set time_zone = 'America/New_York' where id = pg_temp.id('pkg-kid');
+-- 뉴욕 11월 22일 22시 결제. UTC 로는 11월 23일이다.
+select pg_temp.buy('pa-pkg-1', 'pkg-kid',
+  (select slug from public.products where id = '00000000-0000-4000-8000-00000000dbf1'), '2026-11-23T03:00:00Z');
+select pg_temp.expect_text('PRD-04#10.3 구성마다 그 구성의 개월과 횟수로 준다',
+  (select string_agg(format('%s:%s/%s', program_key, coalesce(granted_months::text, '-'),
+                            coalesce(granted_sessions::text, '-')), ',' order by program_key)
+     from public.program_access_grants where order_id = 'pa-pkg-1'), 'pa-p1:1/-,pa-p2:-/1');
+-- 뉴욕 11월 22일 0시(UTC 05시)에 시작한다. UTC 날짜로 자르면 다른 시각이 된다.
+select pg_temp.expect_text('PRD-04#10.4 구매자 시간대의 결제한 날에 시작한다',
+  (select string_agg(program_key || ':' || (starts_at at time zone 'UTC')::text, ',' order by program_key)
+     from public.program_access_grants where order_id = 'pa-pkg-1'),
+  'pa-p1:2026-11-22 05:00:00,pa-p2:2026-11-22 05:00:00');
+
 rollback;
