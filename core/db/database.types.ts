@@ -10281,6 +10281,10 @@ export type Database = {
         Args: { p_no_expiry: boolean; p_today: string; p_valid_days: number };
         Returns: string;
       };
+      fn_coupon_min_paid_amount: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       fn_coupon_order_scope: {
         Args: { p_coupon_id: string; p_order_id: string };
         Returns: {

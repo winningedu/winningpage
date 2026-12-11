@@ -1,3 +1,4 @@
+import { MIN_SALE_PRICE } from "#core/product/price.js";
 import type { CouponRow } from "@/components/checkout/types";
 
 interface CouponRowInput {
@@ -20,6 +21,8 @@ export const COUPON_REASON_TEXT: Record<string, string> = {
   // 적용 범위와 적용 제외 상품(CPN-02#7, #8).
   not_applicable: "이 상품에는 쓸 수 없는 쿠폰이에요.",
   exceeds_applicable: "적용되는 상품의 금액이 할인 금액보다 커야 쓸 수 있어요.",
+  // 쿠폰을 쓴 뒤 결제 금액이 하한(MIN_SALE_PRICE)보다 적어지는 경우(CPN-02#5.7).
+  below_min_paid_amount: `쿠폰을 쓰면 결제 금액이 ${MIN_SALE_PRICE}원보다 적어져서 쓸 수 없어요.`,
   expired: "사용 기한이 지났어요.",
   already_used: "이미 사용한 쿠폰이에요.",
   inactive: "사용할 수 없는 쿠폰이에요.",
