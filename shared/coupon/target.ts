@@ -39,8 +39,12 @@ export function isTargetValid(v: TargetInput) {
     return false;
   if ((v.target_type === "customer") !== (v.target_customer_id != null))
     return false;
+  // 대상은 자동발급 조건(가입, 첫 주문)과 함께 두지 않는다.
   return (
-    v.target_type == null || (v.grant_type === "granted" && !v.grant_on_signup)
+    v.target_type == null ||
+    (v.grant_type === "granted" &&
+      !v.grant_on_signup &&
+      !v.grant_on_first_order)
   );
 }
 

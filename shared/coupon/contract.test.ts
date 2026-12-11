@@ -175,6 +175,21 @@ describe("자동발급 조건과 발급분 기한(CPN-03#3, #7)", () => {
     expect(couponSaveBody.parse({ ...PAYLOAD, ...auto })).toMatchObject(auto);
   });
 
+  test("발행 대상과 첫 주문 조건은 함께 받지 않는다", () => {
+    const targeted = {
+      ...PAYLOAD,
+      tenant_id: null,
+      grant_type: "granted",
+      grant_on_signup: false,
+      target_type: "all",
+    };
+    expect(couponSaveBody.safeParse(targeted).success).toBe(true);
+    expect(
+      couponSaveBody.safeParse({ ...targeted, grant_on_first_order: true })
+        .success,
+    ).toBe(false);
+  });
+
   test("N일은 정수만 받는다", () => {
     expect(
       couponSaveBody.safeParse({ ...PAYLOAD, valid_days: 1.5 }).success,
