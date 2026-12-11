@@ -189,7 +189,7 @@ export const refundRequests = adminFactory
     const { data: request, error } = await db
       .from("refund_requests")
       .select(
-        "id, order_id, order_name, amount, reason, status, approval_status, reject_reason, created_at, user_id, student_profile_id, account_parent_named, quoted_amount, adjust_reason, card_sent_amount, created_by_system, card_cancel_refused_at, refund_account_rejected_at, refund_bank, refund_account, refund_holder",
+        "id, order_id, order_name, amount, reason, status, approval_status, reject_reason, created_at, user_id, student_profile_id, account_parent_named, quoted_amount, adjust_reason, card_sent_amount, created_by_system, card_cancel_refused_at, refund_account_rejected_at, refund_account_rejections, refund_bank, refund_account, refund_holder",
       )
       .eq("id", id)
       .maybeSingle();
@@ -220,6 +220,7 @@ export const refundRequests = adminFactory
       created_by_system,
       card_cancel_refused_at,
       refund_account_rejected_at,
+      refund_account_rejections,
       quoted_amount,
       adjust_reason,
       card_sent_amount = null,
@@ -255,12 +256,12 @@ export const refundRequests = adminFactory
       payer_phone: request.account_parent_named
         ? (names.data?.find((profile) => profile.id === user_id)?.phone ?? null)
         : null,
-      // 시스템이 만든 늦은 승인 환불은 결제수단과 상관없이 토스가 취소 불가라고 답하기 전까지 토스 취소로만 돌려준다.
-      // 학부모 명의 계좌로 받는 건은 현금 환급만이라 아니다(fn_start_cash_refund WC132 와 같은 판정).
+      // 현금 환급은 원 결제수단으로 돌려줄 수 없을 때만이다(REV-01-2#7). fn_start_cash_refund WC132 와 같은 판정.
       card_only:
-        created_by_system === true &&
+        !request.account_parent_named &&
         card_cancel_refused_at === null &&
-        !request.account_parent_named,
+        refund_account_rejections === 0 &&
+        Boolean(payment_key),
       amount_fixed: created_by_system === true,
       account_rejected: Boolean(refund_account_rejected_at),
       max_refund: maxRefund.data,

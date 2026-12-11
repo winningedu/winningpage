@@ -552,6 +552,7 @@ reset role;
 
 -- 재견적(WC039): 사유를 적고 고친 금액은 지금 견적보다 커도 처리한다.
 select pg_temp.mk_order('rs-q', 'paid', 10000);
+update public.orders set payment_key = 'pk-rs-q' where id = 'rs-q';
 -- 오래전에 끝난 이용권이라 지금 견적은 0원이다.
 insert into public.programs (program_key, name) values ('rs-prog', 'rs-spec');
 insert into public.products (service_key, service_name, name, slug, program_key, list_price, price, duration_months)
@@ -564,6 +565,14 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
 set local role authenticated;
 select pg_temp.expect_text('현금 환급은 받는 계좌를 꼭 받는다(REV-01-2#7, WC058)',
   pg_temp.state_of('select public.fn_start_cash_refund((select id from public.refund_requests where order_id = ''rs-q''), ''88'', '' - '', ''결제자'')'), 'WC058');
+select pg_temp.expect_text('결제사가 취소할 수 있는 결제는 고객 신청도 현금 환급하지 못한다(REV-01-2#7.8, WC132)',
+  pg_temp.state_of('select public.fn_start_cash_refund((select id from public.refund_requests where order_id = ''rs-q''), ''88'', ''110-123-456789'', '' 결제자 '')'), 'WC132');
+select pg_temp.expect_text('계좌 거절 기록은 관리자도 직접 고치지 못한다(WC136)',
+  pg_temp.state_of('update public.refund_requests set refund_account_rejections = 1 where order_id = ''rs-q'''), 'WC136');
+reset role;
+update public.refund_requests set refund_account_rejections = 1 where order_id = 'rs-q';
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
+set local role authenticated;
 select pg_temp.expect_text('고치지 않은 금액은 견적보다 크면 WC039',
   pg_temp.state_of('select public.fn_start_cash_refund((select id from public.refund_requests where order_id = ''rs-q''), ''88'', ''110-123-456789'', '' 결제자 '')'), 'WC039');
 select pg_temp.expect_text('금액을 고친다', pg_temp.set_amount('rs-q', 5000, '일부 이용'), 'ok');

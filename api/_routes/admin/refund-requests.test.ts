@@ -634,7 +634,10 @@ describe("읽기", () => {
       { method: "계좌이체", transfer: { bankCode: "88" } },
       true,
     ],
-    [{ created_by_system: false, card_cancel_refused_at: null }, {}, false],
+    // 원 결제수단으로 돌려줄 수 있으면 고객 신청도 카드 환불만이다(REV-01-2#7).
+    [{ created_by_system: false, card_cancel_refused_at: null }, {}, true],
+    // 토스가 계좌를 거절한 적이 있으면 현금 환급을 고를 수 있다(REV-02-1#2).
+    [{ created_by_system: false, refund_account_rejections: 1 }, {}, false],
     // 학부모 명의 계좌로 받는 시스템 신청은 현금 환급으로만 처리한다(REV-02#1).
     [
       {
@@ -662,6 +665,8 @@ describe("읽기", () => {
           user_id: "u-payer",
           student_profile_id: "u-student",
           account_parent_named: false,
+          card_cancel_refused_at: null,
+          refund_account_rejections: 0,
           ...flags,
         }),
         orders: ok({
@@ -670,6 +675,7 @@ describe("읽기", () => {
           amount: 8000,
           paid_at: "2026-11-30T00:00:00Z",
           raw,
+          payment_key: "pk1",
         }),
         profiles: ok([]),
       };
@@ -684,6 +690,43 @@ describe("읽기", () => {
       expect(detail.order).not.toHaveProperty("raw");
     },
   );
+
+  test("결제 승인 키가 없는 주문은 결제사에 취소를 보낼 수 없어 card_only 가 아니다(REV-01-2#7)", async () => {
+    tables = {
+      refund_requests: ok({
+        id: 7,
+        order_id: "o1",
+        order_name: "[이용권] 학습진단",
+        amount: 8000,
+        reason: "환불",
+        status: "approved",
+        approval_status: "approved",
+        reject_reason: null,
+        created_at: "2026-12-01T00:00:00Z",
+        user_id: "u-payer",
+        student_profile_id: "u-student",
+        account_parent_named: false,
+        created_by_system: false,
+        card_cancel_refused_at: null,
+        refund_account_rejections: 0,
+      }),
+      orders: ok({
+        list_amount: 8000,
+        discount_amount: 0,
+        amount: 8000,
+        paid_at: "2026-11-30T00:00:00Z",
+        raw: {},
+        payment_key: null,
+      }),
+      profiles: ok([]),
+    };
+    setup("view");
+
+    const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+    expect(r.status).toBe(200);
+    expect(refundDetailSchema.parse(r.body).card_only).toBe(false);
+  });
 
   // 토스가 환불 계좌를 거절하고 아직 새 계좌를 받지 못한 신청이다. 창이 직접 받은 계좌와 현금 환급을 안내한다(REV-02#1).
   test.each([
