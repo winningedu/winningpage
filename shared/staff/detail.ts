@@ -2,6 +2,7 @@
 // 목록 경로와 공용 조각(directoryRowSchema, permissionItemSchema)은 shared/staff/contract.ts 에 있다.
 
 import { z } from "zod";
+import { changeReason } from "../access-log/contract.js";
 import {
   directoryRowSchema,
   levelSchema,
@@ -71,6 +72,7 @@ export const permissionItemsBody = z.strictObject({
         seen.add(item.resourceKey);
       });
     }),
+  reason: changeReason,
 });
 
 /** PUT 응답. 저장한 항목. */

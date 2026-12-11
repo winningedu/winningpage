@@ -175,7 +175,8 @@ export const rolesDetail = adminFactory
     async (c) => {
       const supabase = c.var.supabaseAdmin;
       const { id } = c.req.valid("param");
-      const { items } = c.req.valid("json");
+      const { items, reason } = c.req.valid("json");
+      addAuditDetail(c, { reason });
 
       // 없는 묶음에 항목 행을 만들지 않도록 쓰기 전에 확인한다.
       // 메뉴 키 확인은 묶음 확인과 함께 시작하되, 응답은 묶음 확인(404)이 먼저다.
@@ -185,11 +186,15 @@ export const rolesDetail = adminFactory
       );
       const { data: role, error } = await supabase
         .from("admin_roles")
-        .select("id")
+        .select("name, admin_role_permissions(resource_key, level)")
         .eq("id", id)
         .maybeSingle();
       if (error) throw new Error("role read failed");
       if (!role) throw roleNotFound();
+      addAuditDetail(c, {
+        target: role.name,
+        before: { items: toItems(role.admin_role_permissions ?? []) },
+      });
       const keysError = await keysChecked;
       if (keysError) throw keysError;
 
@@ -202,6 +207,7 @@ export const rolesDetail = adminFactory
         },
         items,
       );
+      addAuditDetail(c, { after: { items } });
       return c.json({ items } satisfies SavedItems);
     },
   )
