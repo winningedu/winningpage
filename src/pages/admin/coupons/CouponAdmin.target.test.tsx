@@ -217,3 +217,54 @@ test("고른 고객이 없으면 등록하지 않고 검색칸을 짚어 알린�
   ).toHaveAccessibleDescription("특정 고객 항목을 입력해주세요.");
   expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
 });
+
+// 수정 화면은 등록과 같은 칸이고 저장해 둔 값이 채워져 있다(CPN-04#1.5).
+test.each([
+  {
+    target_type: "group",
+    detail: { target_groups: [HANA, WOORI] },
+    list: "고른 그룹",
+    lines: ["HANA2026 | 하나은행", "WOORI2026 | 우리은행"],
+    sent: {
+      target_tenant_ids: [HANA.id, WOORI.id],
+      target_customer_id: null,
+    },
+  },
+  {
+    target_type: "customer",
+    detail: { target_customer: QA },
+    list: "고른 고객",
+    lines: ["QA학생 | 010-****-0000"],
+    sent: { target_tenant_ids: null, target_customer_id: "u1" },
+  },
+])(
+  "임시저장한 $target_type 대상은 수정 화면에 고른 채로 뜨고 그대로 저장된다",
+  async ({ target_type, detail, list, lines, sent }) => {
+    on("GET", "admin/coupons/c1", {
+      ...couponRow,
+      ...detail,
+      grant_type: "granted",
+      is_draft: true,
+      target_type,
+    });
+    on("PATCH", "admin/coupons/c1", couponRow);
+    vi.spyOn(window, "close").mockImplementation(() => {});
+    renderCoupons("/admin/coupons/c1/designated");
+
+    const chips = await screen.findByRole("list", { name: list });
+    expect(
+      within(chips)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(lines);
+
+    press("등록");
+
+    await waitFor(() =>
+      expect(callsTo("PATCH", "admin/coupons/c1")).toHaveLength(1),
+    );
+    expect(callsTo("PATCH", "admin/coupons/c1")[0]?.options.json).toMatchObject(
+      { target_type, ...sent },
+    );
+  },
+);

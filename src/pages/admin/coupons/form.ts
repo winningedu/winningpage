@@ -1,6 +1,6 @@
 // 쿠폰 등록과 수정 폼 상태와 변환. 입력 검사는 화면에서 먼저 하고 서버 CHECK 는 마지막 방어선이다.
 
-import type { CouponSaveInput } from "#shared/coupon/contract.js";
+import type { CouponDetail, CouponSaveInput } from "#shared/coupon/contract.js";
 import type { CouponRow } from "@/pages/admin/coupons/api";
 import {
   DISCOUNT_TYPES,
@@ -251,7 +251,7 @@ export function autoErrors(
   return errors;
 }
 
-export function rowToForm(row: CouponRow): CouponForm {
+export function rowToForm(row: CouponDetail): CouponForm {
   const form = { ...emptyForm() };
 
   form.is_active = row.is_active !== false;
@@ -270,6 +270,8 @@ export function rowToForm(row: CouponRow): CouponForm {
   form.grant_type = row.grant_type ?? "auto";
   form.grant_on_signup = row.grant_on_signup === true;
   form.target_type = (row.target_type ?? "") as CouponForm["target_type"];
+  form.target_groups = row.target_groups ?? [];
+  form.target_customer = row.target_customer ?? null;
   form.valid_from = row.valid_from ?? "";
   form.max_redemptions = row.max_redemptions ?? "";
 
