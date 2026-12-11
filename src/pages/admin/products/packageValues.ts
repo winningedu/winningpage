@@ -1,6 +1,7 @@
 import { MIN_SALE_PRICE } from "#core/product/price.js";
 import type { AdminProduct } from "@/pages/admin/products/api";
 import {
+  DISPLAY_PERIOD_IDS,
   displayPeriodErrors,
   storedStatus,
 } from "@/pages/admin/products/commonFields";
@@ -23,6 +24,12 @@ export interface PackageValues {
   status: ProductStatus;
   recommended: boolean | null;
 }
+
+// 카테고리와 상품명 칸의 id. 오류 열쇠이자 초점을 옮길 곳이다.
+export const PACKAGE_FIELD_IDS = {
+  category: "package-category",
+  name: "package-name",
+} as const;
 
 const textOrEmpty = (value: number | null) =>
   value === null ? "" : String(value);
@@ -113,10 +120,10 @@ function priceError(listPrice: string, price: string) {
 export function packageErrors(values: PackageValues): Record<string, string> {
   const errors: Record<string, string> = {};
   if (values.categoryKey === "") {
-    errors["package-category"] = "카테고리를 선택해주세요";
+    errors[PACKAGE_FIELD_IDS.category] = "카테고리를 선택해주세요";
   }
   if (values.name.trim() === "") {
-    errors["package-name"] = "상품명을 작성해주세요";
+    errors[PACKAGE_FIELD_IDS.name] = "상품명을 작성해주세요";
   }
   if (values.components.length === 0) {
     errors["package-components"] = "패키지에 추가할 상품을 추가해주세요.";
@@ -128,8 +135,8 @@ export function packageErrors(values: PackageValues): Record<string, string> {
     errors["package-tenant"] = "소속을 선택해주세요.";
   }
   const period = displayPeriodErrors(values.startsOn, values.endsOn);
-  if (period.startsOn) errors["product-display-starts-on"] = period.startsOn;
-  if (period.endsOn) errors["product-display-ends-on"] = period.endsOn;
+  if (period.startsOn) errors[DISPLAY_PERIOD_IDS.startsOn] = period.startsOn;
+  if (period.endsOn) errors[DISPLAY_PERIOD_IDS.endsOn] = period.endsOn;
   if (!WON.test(values.listPrice)) {
     errors["package-list-price"] = "정상가를 작성해주세요.";
   }

@@ -14,6 +14,7 @@ import {
   useUpdatePackage,
 } from "@/pages/admin/products/api";
 import {
+  DISPLAY_PERIOD_IDS,
   DisplayPeriodFields,
   FieldError,
   fieldProps,
@@ -23,6 +24,7 @@ import {
 import PackageComponentPicker from "@/pages/admin/products/PackageComponentPicker";
 import {
   initialValues,
+  PACKAGE_FIELD_IDS,
   packageBody,
   packageErrors,
 } from "@/pages/admin/products/packageValues";
@@ -111,9 +113,12 @@ export default function PackageForm({
         className="mt-6 flex max-w-xl flex-col gap-5"
       >
         <div className="flex flex-col gap-2">
-          <Label htmlFor="package-category">카테고리(필수)</Label>
+          <Label htmlFor={PACKAGE_FIELD_IDS.category}>카테고리(필수)</Label>
           <NativeSelect
-            {...fieldProps("package-category", errors["package-category"])}
+            {...fieldProps(
+              PACKAGE_FIELD_IDS.category,
+              errors[PACKAGE_FIELD_IDS.category],
+            )}
             value={categoryKey}
             disabled={product !== undefined}
             onChange={(event) => setCategoryKey(event.target.value)}
@@ -126,20 +131,26 @@ export default function PackageForm({
             ))}
           </NativeSelect>
           <FieldError
-            id="package-category"
-            message={errors["package-category"]}
+            id={PACKAGE_FIELD_IDS.category}
+            message={errors[PACKAGE_FIELD_IDS.category]}
           />
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="package-name">패키지 상품명(필수)</Label>
+          <Label htmlFor={PACKAGE_FIELD_IDS.name}>패키지 상품명(필수)</Label>
           <Input
-            {...fieldProps("package-name", errors["package-name"])}
+            {...fieldProps(
+              PACKAGE_FIELD_IDS.name,
+              errors[PACKAGE_FIELD_IDS.name],
+            )}
             value={name}
             maxLength={100}
             placeholder="상품명을 작성해주세요"
             onChange={(event) => setName(event.target.value)}
           />
-          <FieldError id="package-name" message={errors["package-name"]} />
+          <FieldError
+            id={PACKAGE_FIELD_IDS.name}
+            message={errors[PACKAGE_FIELD_IDS.name]}
+          />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="package-summary">상품 간단 설명</Label>
@@ -167,8 +178,8 @@ export default function PackageForm({
         <DisplayPeriodFields
           startsOn={startsOn}
           endsOn={endsOn}
-          startsOnError={errors["product-display-starts-on"]}
-          endsOnError={errors["product-display-ends-on"]}
+          startsOnError={errors[DISPLAY_PERIOD_IDS.startsOn]}
+          endsOnError={errors[DISPLAY_PERIOD_IDS.endsOn]}
           onStartsOnChange={setStartsOn}
           onEndsOnChange={setEndsOn}
         />

@@ -20,6 +20,7 @@ import {
   useUpdateProduct,
 } from "@/pages/admin/products/api";
 import {
+  DISPLAY_PERIOD_IDS,
   DisplayPeriodFields,
   displayPeriodErrors,
   FieldError,
@@ -82,8 +83,8 @@ const DISCOUNT_RATE = /^[1-9]\d?$/;
 const FIELD_ID: Record<CheckedField, string> = {
   category: "product-category",
   name: "product-name",
-  startsOn: "product-display-starts-on",
-  endsOn: "product-display-ends-on",
+  startsOn: DISPLAY_PERIOD_IDS.startsOn,
+  endsOn: DISPLAY_PERIOD_IDS.endsOn,
   validity: "product-validity",
   count: "product-session-quota",
   listPrice: "product-list-price",

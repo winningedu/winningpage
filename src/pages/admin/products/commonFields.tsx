@@ -28,6 +28,12 @@ const RECOMMEND_OPTIONS = [
   { label: "OFF", value: false },
 ] as const;
 
+// 노출 기간 두 칸의 id. 폼의 오류 열쇠와 초점 이동이 같은 값을 쓴다.
+export const DISPLAY_PERIOD_IDS = {
+  startsOn: "product-display-starts-on",
+  endsOn: "product-display-ends-on",
+} as const;
+
 // 저장된 노출 상태를 상태 칸의 값으로 읽는다.
 export function storedStatus(product: {
   is_active: boolean;
@@ -88,24 +94,27 @@ export function DisplayPeriodFields({
       <legend className="mb-2 text-sm font-medium">노출 기간 설정(달력)</legend>
       <div className="flex flex-wrap items-start gap-4">
         <div className="flex flex-col gap-2">
-          <Label htmlFor="product-display-starts-on">시작 일자</Label>
+          <Label htmlFor={DISPLAY_PERIOD_IDS.startsOn}>시작 일자</Label>
           <Input
-            {...fieldProps("product-display-starts-on", startsOnError)}
+            {...fieldProps(DISPLAY_PERIOD_IDS.startsOn, startsOnError)}
             type="date"
             value={startsOn}
             onChange={(event) => onStartsOnChange(event.target.value)}
           />
-          <FieldError id="product-display-starts-on" message={startsOnError} />
+          <FieldError
+            id={DISPLAY_PERIOD_IDS.startsOn}
+            message={startsOnError}
+          />
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="product-display-ends-on">마감 일자</Label>
+          <Label htmlFor={DISPLAY_PERIOD_IDS.endsOn}>마감 일자</Label>
           <Input
-            {...fieldProps("product-display-ends-on", endsOnError)}
+            {...fieldProps(DISPLAY_PERIOD_IDS.endsOn, endsOnError)}
             type="date"
             value={endsOn}
             onChange={(event) => onEndsOnChange(event.target.value)}
           />
-          <FieldError id="product-display-ends-on" message={endsOnError} />
+          <FieldError id={DISPLAY_PERIOD_IDS.endsOn} message={endsOnError} />
         </div>
       </div>
     </fieldset>
