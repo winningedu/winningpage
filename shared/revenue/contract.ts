@@ -69,6 +69,8 @@ export const revenueRowSchema = z.object({
   status_partial: z.boolean().nullable(),
   has_processing_manual_refund: z.boolean(),
   processing_manual_refund_window_key: z.uuid().nullable(),
+  // REV-01#16.5 매출조정 이력이 있는 줄. 실납부금액 아래에 "조정 반영"을 적는다.
+  adjusted: z.boolean(),
 });
 
 export const revenueResponseSchema = z.object({
