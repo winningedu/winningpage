@@ -1,4 +1,4 @@
-// GET /api/checkout/usable-coupons?orderId=&subtotal=&studentProfileId=
+// GET /api/checkout/usable-coupons?orderId=&subtotal=&studentProfileId= (orderId 는 주문이 아직 없으면 생략)
 // Authorization: Bearer <access_token>
 //
 // 결제 화면 쿠폰 목록. 계약은 shared/checkout/usable-coupons.ts 다.
@@ -34,7 +34,7 @@ export const usableCoupons = userFactory
     const { data, error } = await db.rpc("fn_usable_coupons", {
       p_subtotal: subtotal,
       ...(studentProfileId ? { p_student_profile_id: studentProfileId } : {}),
-      p_order_id: orderId,
+      ...(orderId ? { p_order_id: orderId } : {}),
     });
     if (error) throw error;
 
