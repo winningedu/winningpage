@@ -42,7 +42,7 @@
 // 클라이언트 생성용).
 
 import type { z } from "zod";
-import type { Json } from "#core/db/database.types.js";
+import type { Database, Json } from "#core/db/database.types.js";
 import {
   COMPLETE_REFUND_CODE,
   completeRefundBody,
@@ -256,9 +256,14 @@ export function buildTaggedCancelBody(
  * 재클릭, 네트워크 재시도가 같은 취소를 중복 실행하지 않도록 refund_request
  * id 하나로 고정한 Idempotency-Key. 토스 공식 문서 기준 키는 15일간
  * 유효하다, 그 안의 재시도는 첫 요청과 동일하게 처리된다.
+ * 그래서 토스가 환불계좌를 거절한 뒤에는 거절 횟수를 붙여 다시 받은 계좌가 새 요청이 되게 한다.
  */
-export function buildIdempotencyKey(refundRequestId: string | number): string {
-  return `refund-request-${refundRequestId}`;
+export function buildIdempotencyKey(
+  refundRequestId: string | number,
+  accountRejections = 0,
+): string {
+  const key = `refund-request-${refundRequestId}`;
+  return accountRejections > 0 ? `${key}-${accountRejections}` : key;
 }
 
 // 창에서 연 신청이 그사이 처리할 수 없는 상태가 됐을 때의 안내(REV-01-2#9).
@@ -302,7 +307,7 @@ export const completeRefund = createAdminApp()
       const { data: refundRequest, error: refundError } = await supabaseAdmin
         .from("refund_requests")
         .select(
-          "id, order_id, amount, reason, status, approval_status, refund_bank, refund_account, refund_holder, account_parent_named, created_by_system",
+          "id, order_id, amount, reason, status, approval_status, refund_bank, refund_account, refund_holder, account_parent_named, created_by_system, refund_account_rejections",
         )
         .eq("id", refundRequestId)
         .maybeSingle();
@@ -414,21 +419,27 @@ export const completeRefund = createAdminApp()
         );
       }
 
-      // 토스가 이 환불을 돌려줄 수 없다고 답한 시각. 시스템 환불은 이 값이 있어야 현금 환급한다(WC132).
-      const recordRefusal = async () => {
+      // 토스가 거절한 답을 신청에 남긴다. 저장에 실패해도 관리자에게 가는 거절 안내는 그대로 낸다.
+      const recordOnRequest = async (
+        values: Database["public"]["Tables"]["refund_requests"]["Update"],
+      ) => {
         const { error: refusedError } = await supabaseAdmin
           .from("refund_requests")
-          .update({ card_cancel_refused_at: new Date().toISOString() })
+          .update(values)
           .eq("id", refundRequestId);
         if (refusedError) {
           console.error(
-            "refund_requests.card_cancel_refused_at 저장 실패:",
+            "환불 거절 기록 저장 실패:",
             refundRequestId,
             refusedError,
           );
         }
       };
+      // 토스가 이 환불을 돌려줄 수 없다고 답한 시각. 시스템 환불은 이 값이 있어야 현금 환급한다(WC132).
+      const recordRefusal = () =>
+        recordOnRequest({ card_cancel_refused_at: new Date().toISOString() });
 
+      const rejections = Number(refundRequest.refund_account_rejections ?? 0);
       let cancelResult: TossCancelEntry | Record<string, unknown> | null =
         findMatchingCancel(queried.cancels, cancelAmount, refundRequest.id);
 
@@ -466,7 +477,10 @@ export const completeRefund = createAdminApp()
             headers: {
               Authorization: `Basic ${auth}`,
               "Content-Type": "application/json",
-              "Idempotency-Key": buildIdempotencyKey(refundRequest.id),
+              "Idempotency-Key": buildIdempotencyKey(
+                refundRequest.id,
+                rejections,
+              ),
             },
             body: JSON.stringify(cancelBody),
           },
@@ -478,8 +492,16 @@ export const completeRefund = createAdminApp()
           console.error("토스 결제취소 실패:", refundRequestId, cancelData);
           // 토스가 환불계좌의 번호나 예금주가 결제 구매자명과 다르다고 한 경우다. 우리가 이름을 따로 대조하지 않고 토스 판정을 그대로 알린다.
           if (cancelData?.code === TOSS_INVALID_REFUND_ACCOUNT) {
-            // 시스템 신청은 토스가 계좌를 거절한 답을 남겨 현금 환급(fn_start_cash_refund)으로 넘긴다.
-            if (refundRequest.created_by_system) await recordRefusal();
+            // 고객 신청과 시스템 신청 모두 거절을 남겨 결제한 사람이 계좌를 다시 넣게 한다(REV-02-1#2.8).
+            // 시스템 신청은 취소 불가 시각도 남겨 현금 환급(fn_start_cash_refund)으로 갈 수 있게 한다.
+            const rejectedAt = new Date().toISOString();
+            await recordOnRequest({
+              ...(refundRequest.created_by_system && {
+                card_cancel_refused_at: rejectedAt,
+              }),
+              refund_account_rejected_at: rejectedAt,
+              refund_account_rejections: rejections + 1,
+            });
             throw problem(
               422,
               "환불계좌의 예금주가 결제한 구매자명과 달라 토스가 환불을 거절했습니다. 학생 명의 계좌인지 확인하고, 학생 명의 계좌가 없으면 학부모 명의 계좌로 현금 환급 처리해 주세요.",

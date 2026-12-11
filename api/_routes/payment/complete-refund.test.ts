@@ -387,6 +387,69 @@ describe("Hono 규칙이 강제하는 차이", () => {
     expect(hoisted.userRpc).not.toHaveBeenCalled();
   });
 
+  // 고객이 낸 신청의 계좌 거절도 남겨야 결제한 사람이 마이페이지에서 다시 넣을 수 있다(REV-02-1#2.8). 몇 번째 거절인지도 함께 센다.
+  // 토스는 같은 Idempotency-Key 에 첫 응답을 15일간 그대로 돌려주므로, 계좌를 거절당한 뒤 다시 보내는 취소는 새 키를 써야 한다.
+  test("계좌를 거절당한 적이 있는 신청은 거절 횟수를 붙인 멱등 키로 취소를 보낸다", async () => {
+    const kit = newKit();
+    systemVirtualAccount(kit);
+    const row = kit.state.rows.refund_requests as () => Record<string, unknown>;
+    kit.state.rows.refund_requests = () => ({
+      ...row(),
+      refund_account_rejections: 1,
+    });
+    applyEnv(kit);
+    hoisted.toss
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "DONE", cancels: [] })),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            cancels: [{ cancelAmount: 5000, cancelReason: "[rr:7] x" }],
+          }),
+        ),
+      );
+    const actual = await requestScenario(app, "/api/complete-refund", first);
+    expect(actual.status).toBe(200);
+    expect(hoisted.toss.mock.calls[1]?.[1]?.headers).toMatchObject({
+      "Idempotency-Key": "refund-request-7-1",
+    });
+  });
+
+  test("토스가 고객 신청의 환불계좌를 거절하면 거절 시각과 횟수를 남긴다", async () => {
+    const kit = newKit();
+    systemVirtualAccount(kit);
+    const row = kit.state.rows.refund_requests as () => Record<string, unknown>;
+    kit.state.rows.refund_requests = () => ({
+      ...row(),
+      created_by_system: false,
+      refund_account_rejections: 1,
+    });
+    applyEnv(kit);
+    hoisted.toss
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "DONE", cancels: [] })),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ code: "INVALID_REFUND_ACCOUNT_INFO", message: "x" }),
+          { status: 400 },
+        ),
+      );
+    const actual = await requestScenario(app, "/api/complete-refund", first);
+    expect(actual.status).toBe(422);
+    expect(kit.state.updates).toEqual([
+      {
+        table: "refund_requests",
+        filters: { id: "7" },
+        values: {
+          refund_account_rejected_at: "2026-12-07T00:00:00.000Z",
+          refund_account_rejections: 2,
+        },
+      },
+    ]);
+  });
+
   test("토스가 시스템 신청의 환불계좌를 거절하면 취소 불가 시각을 남긴다", async () => {
     const kit = newKit();
     systemVirtualAccount(kit);
@@ -408,7 +471,11 @@ describe("Hono 규칙이 강제하는 차이", () => {
       {
         table: "refund_requests",
         filters: { id: "7" },
-        values: { card_cancel_refused_at: "2026-12-07T00:00:00.000Z" },
+        values: {
+          card_cancel_refused_at: "2026-12-07T00:00:00.000Z",
+          refund_account_rejected_at: "2026-12-07T00:00:00.000Z",
+          refund_account_rejections: 1,
+        },
       },
     ]);
   });
