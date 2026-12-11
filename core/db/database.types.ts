@@ -8875,6 +8875,7 @@ export type Database = {
           refund_amount: number | null;
           refund_method: string | null;
           request_date: string | null;
+          service_key: string | null;
           source: string | null;
           status: string | null;
           student_name: string | null;
