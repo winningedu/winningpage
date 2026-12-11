@@ -30,6 +30,7 @@ import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/http/client";
 import { BANK_OPTIONS } from "@/lib/paymentReceiptFormat";
+import { formatDateTime } from "@/lib/time/format";
 import { toastSuccess } from "../shared/adminToast";
 import { callConfirmNotice } from "./cashRefundNotice";
 import {
@@ -232,6 +233,7 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
         <h3 className="text-sm font-semibold">
           취소 상품 <span className="text-destructive">{chosen.length}</span>
         </h3>
+        <p className="text-sm text-muted-foreground">상품명</p>
         <ul className="grid gap-1.5">
           {context.items.map((item) => (
             <li key={item.order_item_id}>
@@ -253,6 +255,10 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
         <dl className="grid gap-1.5">
           <InfoRow label="결제자" value={context.payer_name ?? ""} />
           <InfoRow label="이용 학생" value={context.student_name ?? ""} />
+          <InfoRow
+            label="결제일시"
+            value={context.paid_at ? formatDateTime(context.paid_at) : ""}
+          />
         </dl>
         <label className="grid gap-1 text-sm" htmlFor="manual-refund-kind">
           <span className="text-muted-foreground">환불 종류</span>

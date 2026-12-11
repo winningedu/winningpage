@@ -20,6 +20,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 
 import { Toaster, toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
+import { formatDateTime } from "@/lib/time/format";
 import ManualRefundDialog from "./ManualRefundDialog";
 
 const CONTEXT = {
@@ -224,6 +225,17 @@ describe("수동처리 창 취소 상품과 승인", () => {
 
     expect(onClose).toHaveBeenCalled();
     expect(http.post).not.toHaveBeenCalled();
+  });
+});
+
+describe("수동처리 창 취소 상품 줄", () => {
+  test("상품명 줄 이름과 결제일시를 보인다", async () => {
+    renderDialog();
+
+    expect(await screen.findByText("상품명")).toBeVisible();
+    expect(screen.getByText("결제일시").parentElement).toHaveTextContent(
+      formatDateTime(CONTEXT.paid_at),
+    );
   });
 });
 
