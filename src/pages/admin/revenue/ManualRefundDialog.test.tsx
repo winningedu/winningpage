@@ -20,6 +20,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 
 import { Toaster, toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
+import { formatDateTime } from "@/lib/time/format";
 import ManualRefundDialog from "./ManualRefundDialog";
 
 const CONTEXT = {
@@ -227,6 +228,28 @@ describe("수동처리 창 취소 상품과 승인", () => {
   });
 });
 
+describe("수동처리 창 취소 상품 줄", () => {
+  test("상품명 줄 이름과 결제일시를 보인다", async () => {
+    renderDialog();
+
+    expect(await screen.findByText("상품명")).toBeVisible();
+    expect(screen.getByText("결제일시").parentElement).toHaveTextContent(
+      formatDateTime(CONTEXT.paid_at),
+    );
+  });
+});
+
+describe("수동처리 창 버튼", () => {
+  test("승인 버튼은 검정이고 뒤로가기는 회색이다", async () => {
+    renderDialog();
+
+    expect(await approveButton(/수동처리$/)).toHaveClass("bg-foreground");
+    expect(screen.getByRole("button", { name: "뒤로가기" })).toHaveClass(
+      "bg-secondary",
+    );
+  });
+});
+
 describe("수동처리 창 환불 정보와 매출조정", () => {
   test("이미 환불한 금액 때문에 줄였으면 최종 환불 금액 아래에 줄인 까닭을 보인다", async () => {
     context = { ...CONTEXT, amount: 10000, max_refund: 8000 };
@@ -265,6 +288,17 @@ describe("수동처리 창 환불 정보와 매출조정", () => {
     expect(await approveButton()).toHaveTextContent("7,000원 환불 수동처리");
     fireEvent.change(finalAmount, { target: { value: "9000" } });
     expect(await approveButton()).toHaveTextContent("8,000원 환불 수동처리");
+  });
+
+  test("매출조정을 켜면 환불 금액 줄은 라벨까지 취소선을 긋는다", async () => {
+    renderDialog();
+    await chooseItem("[이용권] 학습진단");
+    await screen.findByText("6,000원");
+    expect(screen.getByText("환불 금액")).not.toHaveClass("line-through");
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "매출조정" }));
+
+    expect(screen.getByText("환불 금액")).toHaveClass("line-through");
   });
 
   test("매출조정으로 금액을 바꾼 채 사유 없이 누르면 조정 사유를 요구하고, 사유를 적으면 adjusted 로 보낸다", async () => {

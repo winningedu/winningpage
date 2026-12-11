@@ -315,6 +315,14 @@ describe("학부모 명의 계좌 신청", () => {
       ),
     ).toBeInTheDocument();
 
+    // REV-01-2#9: 검은 승인 버튼과 회색 뒤로가기.
+    expect(
+      within(dialog).getByRole("button", { name: "8,000원 환불 승인하기" }),
+    ).toHaveClass("bg-foreground");
+    expect(
+      within(dialog).getByRole("button", { name: "뒤로가기" }),
+    ).toHaveClass("bg-secondary");
+
     fireEvent.click(
       within(dialog).getByRole("button", { name: "8,000원 환불 승인하기" }),
     );

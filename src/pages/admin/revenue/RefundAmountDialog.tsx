@@ -305,7 +305,12 @@ function ApproveForm({
         <Button type="button" variant="secondary" onClick={onClose}>
           뒤로가기
         </Button>
-        <Button type="button" disabled={approve.isPending} onClick={submit}>
+        <Button
+          type="button"
+          className="bg-foreground text-background hover:bg-foreground/80"
+          disabled={approve.isPending}
+          onClick={submit}
+        >
           {approveButtonLabel(detail.amount)}
         </Button>
       </DialogFooter>
