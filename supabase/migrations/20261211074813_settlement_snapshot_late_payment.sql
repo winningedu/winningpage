@@ -23,7 +23,8 @@ begin
 end;
 $$;
 
--- 2. 직전 정의와 같고 payments.saved_day 만 바꿨다. 결제일의 마감보다 먼저 저장된 결제는 결제일에 남는다.
+-- 2. 직전 정의에서 payments.saved_day 와 달 판정(open_months)만 바꿨다.
+-- 결제일의 마감보다 먼저 저장된 결제는 결제일에 남고, 달 판정은 CTE 하나를 조정 차이와 일자 합계가 같이 쓴다.
 create or replace function public.fn_settlement_days(p_tz text, p_from date, p_to date)
 returns table (
   settlement_date date,
@@ -78,19 +79,46 @@ as $$
            l.refund_amount::numeric
       from public.admin_refund_ledger l
      where l.processed_at is not null
-  ), money_open_months as (
-    select distinct to_char(m.natural_day, 'YYYY-MM') as m
-      from money m
-     where to_char(m.saved_day, 'YYYY-MM') = to_char(m.natural_day, 'YYYY-MM')
+  ), natural_open_months as (
+    select to_char(e.natural_day, 'YYYY-MM') as m
+      from money e
+     where to_char(e.saved_day, 'YYYY-MM') = to_char(e.natural_day, 'YYYY-MM')
        and not exists (
-         select 1 from public.settlement_closings c where c.settlement_date = m.natural_day
+         select 1 from public.settlement_closings c where c.settlement_date = e.natural_day
+       )
+  ), open_months as (
+    -- 미마감 날이 남은 달. 결제일과 조정 차이가 같은 판정을 쓴다.
+    select n.m from natural_open_months n
+    union
+    -- 결제일이 닫힌 날이라 처리한 날에 센 기록. 처리한 날의 달이 지나도 그 줄이 남아야 마감할 수 있다.
+    select to_char(m.saved_day, 'YYYY-MM')
+      from money m
+     where m.saved_day <> m.natural_day
+       and not exists (
+         select 1 from public.settlement_closings c where c.settlement_date = m.saved_day
+       )
+       and (exists (select 1 from public.settlement_closings c where c.settlement_date = m.natural_day)
+         or to_char(m.natural_day, 'YYYY-MM') not in (select n.m from natural_open_months n))
+    union
+    -- 마감 뒤에 한 매출조정은 처리한 날에 센다.
+    select to_char(public.fn_local_date(a.created_at, p_tz), 'YYYY-MM')
+      from public.sale_adjustments a
+      join payments p on p.order_item_id = a.order_item_id
+     where (a.after_list <> a.before_list or a.after_discount <> a.before_discount)
+       and exists (
+         select 1 from public.settlement_closings c
+          where c.settlement_date in (p.natural_day, p.saved_day) and c.closed_at <= a.created_at
+       )
+       and not exists (
+         select 1 from public.settlement_closings c
+          where c.settlement_date = public.fn_local_date(a.created_at, p_tz)
        )
   ), payment_days as (
     -- 그 결제가 일일 정산에 세어진 날. 아래 routed 와 같은 규칙이다.
     select p.order_item_id,
            case when (exists (select 1 from public.settlement_closings c where c.settlement_date = p.natural_day)
              or (to_char(p.natural_day, 'YYYY-MM') < to_char(t.d, 'YYYY-MM')
-                 and not exists (select 1 from money_open_months om where om.m = to_char(p.natural_day, 'YYYY-MM')))) then p.saved_day else p.natural_day end as counted_on
+                 and not exists (select 1 from open_months om where om.m = to_char(p.natural_day, 'YYYY-MM')))) then p.saved_day else p.natural_day end as counted_on
       from payments p
      cross join today t
   ), adjustments as (
@@ -111,13 +139,6 @@ as $$
     union all
     select j.day, j.day, j.sale_amount, j.discount_amount, j.paid_amount, 0::numeric
       from adjustments j
-  ), open_months as (
-    select distinct to_char(e.natural_day, 'YYYY-MM') as m
-      from events e
-     where to_char(e.saved_day, 'YYYY-MM') = to_char(e.natural_day, 'YYYY-MM')
-       and not exists (
-         select 1 from public.settlement_closings c where c.settlement_date = e.natural_day
-       )
   ), routed as (
     select case when (exists (select 1 from public.settlement_closings c where c.settlement_date = e.natural_day)
             or (to_char(e.natural_day, 'YYYY-MM') < to_char(t.d, 'YYYY-MM')

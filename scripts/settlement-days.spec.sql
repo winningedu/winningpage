@@ -164,4 +164,31 @@ select pg_temp.mk_past('sd-after', 2000, '2020-04-06 03:00:00+00');
 select pg_temp.expect_text('마감한 뒤에 저장된 결제는 닫힌 날을 바꾸지 않는다', pg_temp.day('2020-04-06'), '100000/0/100000/0/100000');
 select pg_temp.expect_text('마감한 뒤에 저장된 결제는 처리한 날에 센다', pg_temp.day(pg_temp.today()), '2000/3000/-1000/0/-1000');
 
+-- ---------------------------------------------------------------------
+-- 닫힌 날의 늦은 결제는 처리한 날의 달이 지나도 남는다 (REV-06#1.5)
+-- ---------------------------------------------------------------------
+-- 3월은 마감한 하루뿐이다. 늦은 결제는 3월 20일에 처리했다.
+select pg_temp.mk_past('sd-march', 1000, '2020-03-05 03:00:00+00', '2020-03-05 03:00:00+00');
+select pg_temp.close_day('2020-03-05');
+update public.settlement_closings set closed_at = '2020-03-06 03:00:00+00' where settlement_date = '2020-03-05';
+select pg_temp.mk_past('sd-march-late', 700, '2020-03-05 03:00:00+00', '2020-03-20 03:00:00+00');
+select pg_temp.expect_text('처리한 날의 달이 지나도 그 날의 줄이 남아 마감할 수 있다', pg_temp.day('2020-03-20'), '700/0/700/0/700');
+
+-- ---------------------------------------------------------------------
+-- 조정 차이는 그 결제가 세어진 날을 따른다 (REV-05#4.3)
+-- ---------------------------------------------------------------------
+-- 5월에는 마감한 날 하나와, 조정 차이만 있는 미마감 날(5월 10일) 하나가 있다. 그래서 5월은 아직 닫힌 달이 아니다.
+insert into sd_items values ('may-a', pg_temp.mk_past('sd-may-a', 1000, '2020-05-05 03:00:00+00', '2020-05-05 03:00:00+00'));
+select pg_temp.close_day('2020-05-05');
+update public.settlement_closings set closed_at = '2020-05-06 03:00:00+00' where settlement_date = '2020-05-05';
+select pg_temp.adjust((select id from sd_items where name = 'may-a'), 1000, 900);
+update public.sale_adjustments set created_at = '2020-05-10 03:00:00+00' where order_id = 'sd-may-a';
+-- 결제일 5월 7일, 저장은 6월 1일.
+insert into sd_items values ('may-b', pg_temp.mk_past('sd-may-b', 100000, '2020-05-07 03:00:00+00', '2020-06-01 03:00:00+00'));
+select pg_temp.expect_text('열린 달의 늦은 결제는 결제일에 센다', pg_temp.day('2020-05-07'), '100000/0/100000/0/100000');
+select pg_temp.adjust((select id from sd_items where name = 'may-b'), 100000, 70000);
+select pg_temp.expect_text('닫히지 않은 날에 세어진 결제의 조정은 그 날의 금액을 바꾼다',
+  pg_temp.day('2020-05-07'), '100000/30000/70000/0/70000');
+select pg_temp.expect_text('저장된 날에는 조정 차이가 따로 생기지 않는다', pg_temp.day('2020-06-01'), 'none');
+
 rollback;
