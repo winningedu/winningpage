@@ -16,7 +16,7 @@ import {
 import { ROLE_ERROR, roleIdParams } from "#shared/roles/detail.js";
 import { permissionItemsBody, type SavedItems } from "#shared/staff/detail.js";
 import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
-import { admin } from "../../_lib/hono/admin.js";
+import { addAuditDetail, admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
@@ -80,8 +80,21 @@ export const rolesDetail = adminFactory
     validate("json", roleBody),
     async (c) => {
       const { id } = c.req.valid("param");
-      const { name, description } = c.req.valid("json");
-      const { data, error } = await c.var.supabaseAdmin
+      const { name, description, reason } = c.req.valid("json");
+      addAuditDetail(c, { reason });
+      const supabase = c.var.supabaseAdmin;
+      const { data: current, error: readError } = await supabase
+        .from("admin_roles")
+        .select("name")
+        .eq("id", id)
+        .maybeSingle();
+      if (readError) throw new Error("role read failed");
+      if (!current) throw roleNotFound();
+      addAuditDetail(c, {
+        target: current.name,
+        before: { name: current.name },
+      });
+      const { data, error } = await supabase
         .from("admin_roles")
         .update({ name, description })
         .eq("id", id)
@@ -89,6 +102,7 @@ export const rolesDetail = adminFactory
         .maybeSingle();
       if (error) throw new Error("role update failed");
       if (!data) throw roleNotFound();
+      addAuditDetail(c, { after: { name } });
       return c.json(data satisfies Role);
     },
   )

@@ -21,6 +21,9 @@ vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
+// 감사 행을 실제로 만들어 확인한다(vitest.setup.ts 가 기본으로 꺼 둔 것을 되돌린다).
+vi.unmock("../../_lib/accessLog/adminWrite.js");
+
 import { app } from "../app.js";
 
 const route = { app, path: "/api/admin/roles/:id" };
@@ -44,7 +47,17 @@ function superAdmin(isSuper: boolean) {
 const call = (method: string, id: string = ID, body?: unknown) =>
   callRoute(route, { method: method, body: body, query: { id } });
 const writes = () =>
-  kit.state.events.filter((e) => /^(delete|insert|update|upsert):/.test(e));
+  kit.state.events.filter(
+    (e) =>
+      /^(delete|insert|update|upsert):/.test(e) &&
+      e !== "insert:admin_access_logs",
+  );
+
+const BODY_OK = { name: "새 이름", description: null, reason: "이름 정리" };
+const auditRows = () =>
+  kit.state.inserts
+    .filter((x) => x.table === "admin_access_logs")
+    .map((x) => x.row);
 
 // 지우기 쿼리(is_system 필터가 붙는다)가 돌려줄 행. 읽기는 ROLE 을 준다.
 let deleted: unknown[];
@@ -104,7 +117,7 @@ describe("GET /api/admin/roles/:id", () => {
 });
 
 describe("PATCH /api/admin/roles/:id", () => {
-  const BODY = { name: " 새 이름 ", description: "" };
+  const BODY = { name: " 새 이름 ", description: "", reason: "이름 정리" };
 
   test("최고 관리자가 아니면 403 이고 쓰지 않는다", async () => {
     superAdmin(false);
@@ -132,8 +145,9 @@ describe("PATCH /api/admin/roles/:id", () => {
   test.each([
     ["is_super", { ...BODY, is_super: true }],
     ["is_system", { ...BODY, is_system: false }],
-    ["빈 이름", { name: " ", description: null }],
-    ["description 없음", { name: "a" }],
+    ["빈 이름", { ...BODY, name: " " }],
+    ["description 없음", { name: "a", reason: "이름 정리" }],
+    ["reason 없음", { name: "a", description: null }],
     ["body 없음", undefined],
   ])("%s 는 400 이고 쓰지 않는다", async (_label, body) => {
     const r = await call("PATCH", ID, body);
@@ -155,6 +169,42 @@ describe("PATCH /api/admin/roles/:id", () => {
 
     expect(r.status).toBe(404);
     expect(r.body).toMatchObject({ code: "NOT_FOUND" });
+  });
+});
+
+describe("PATCH /api/admin/roles/:id 접근 기록", () => {
+  test("바꾸기 전 이름과 저장한 이름, 대상, 사유를 남긴다", async () => {
+    const r = await call("PATCH", ID, BODY_OK);
+
+    expect(r.status).toBe(200);
+    expect(auditRows()).toEqual([
+      expect.objectContaining({
+        profile_id: "hq-1",
+        actor_email: "hq@t.local",
+        action: "update",
+        resource_key: "adminRoles",
+        target_id: ID,
+        reason: "이름 정리",
+        meta: expect.objectContaining({
+          target: ROLE.name,
+          before: { name: ROLE.name },
+          after: { name: "새 이름" },
+        }),
+      }),
+    ]);
+  });
+
+  test("저장이 실패해도 before 는 남고 after 는 없다", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    kit.state.updateErrors.admin_roles = () => ({ code: "XX000" });
+
+    const r = await call("PATCH", ID, BODY_OK);
+
+    expect(r.status).toBe(500);
+    expect(auditRows()[0]?.meta).toMatchObject({
+      before: { name: ROLE.name },
+    });
+    expect(auditRows()[0]?.meta).not.toHaveProperty("after");
   });
 });
 
@@ -244,7 +294,7 @@ describe("계약과 메서드", () => {
   });
 
   test("PATCH 응답이 계약 스키마를 통과한다", async () => {
-    const r = await call("PATCH", ID, { name: "a", description: null });
+    const r = await call("PATCH", ID, BODY_OK);
 
     expect(roleSchema.safeParse(r.body).success).toBe(true);
   });
