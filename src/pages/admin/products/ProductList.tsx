@@ -55,6 +55,11 @@ export default function ProductList() {
   const [registerOpen, setRegisterOpen] = useState(false);
 
   const categories = query.data?.categories ?? [];
+  // PRD-01#2.2: 카테고리 옆 수는 판매 중인 상품만 세고 탭과 선택에 따르지 않는다.
+  const sellingCount = (key: string) =>
+    (query.data?.items ?? []).filter(
+      (product) => product.is_active && product.service_key === key,
+    ).length;
   const inCategory = (query.data?.items ?? []).filter(
     (product) => categoryKey === null || product.service_key === categoryKey,
   );
@@ -94,7 +99,9 @@ export default function ProductList() {
                           : "border-transparent hover:bg-muted",
                       )}
                     >
-                      {category.name}
+                      {category.key === null
+                        ? category.name
+                        : `${category.name}(${sellingCount(category.key)})`}
                     </button>
                   </li>
                 ),

@@ -35,9 +35,9 @@ test("왼쪽에 제목과 카테고리 목록을 API 순서로 그리고 처음�
   const buttons = within(nav).getAllByRole("button");
   expect(buttons.map((button) => button.textContent)).toEqual([
     "전체",
-    "성장설계",
-    "심화탐구",
-    "빈 카테고리",
+    "성장설계(1)",
+    "심화탐구(2)",
+    "빈 카테고리(0)",
   ]);
   expect(buttons[0]).toHaveAttribute("aria-pressed", "true");
   expect(buttons[1]).toHaveAttribute("aria-pressed", "false");
@@ -49,12 +49,11 @@ test("카테고리를 고르면 그 카테고리 상품만 보이고 선택 표�
   expect(await screen.findByText("성장설계 1개월")).toBeVisible();
   expect(screen.getByText("심화탐구 묶음")).toBeVisible();
 
-  fireEvent.click(within(nav).getByRole("button", { name: "심화탐구" }));
+  fireEvent.click(within(nav).getByRole("button", { name: "심화탐구(2)" }));
 
-  expect(within(nav).getByRole("button", { name: "심화탐구" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  expect(
+    within(nav).getByRole("button", { name: "심화탐구(2)" }),
+  ).toHaveAttribute("aria-pressed", "true");
   expect(screen.queryByText("성장설계 1개월")).toBeNull();
   expect(screen.getByText("심화탐구 묶음")).toBeVisible();
   expect(screen.getByText("심화탐구 단품")).toBeVisible();
@@ -77,11 +76,13 @@ test("탭은 판매 중과 숨김 개수를 보이고 처음은 판매 중이다
 test("탭 개수는 고른 카테고리 안의 상품만 센다", async () => {
   renderProducts();
   const nav = await screen.findByRole("navigation", { name: "카테고리" });
-  fireEvent.click(await within(nav).findByRole("button", { name: "성장설계" }));
+  fireEvent.click(
+    await within(nav).findByRole("button", { name: "성장설계(1)" }),
+  );
   expect(screen.getByRole("tab", { name: "판매 중(1)" })).toBeVisible();
   expect(screen.getByRole("tab", { name: "숨김(1)" })).toBeVisible();
 
-  fireEvent.click(within(nav).getByRole("button", { name: "빈 카테고리" }));
+  fireEvent.click(within(nav).getByRole("button", { name: "빈 카테고리(0)" }));
   expect(screen.getByRole("tab", { name: "판매 중(0)" })).toBeVisible();
   expect(screen.getByText("등록된 상품이 없습니다.")).toBeVisible();
 });
@@ -177,10 +178,27 @@ test("패키지 줄의 상품명은 첫 구성 상품 이름 뒤에 외 N개를 
   ]);
 });
 
-test("카테고리 이름 옆에 상품 개수를 보이지 않는다", async () => {
+// PRD-01#2.2: 카테고리 옆 수는 판매 중인 상품만 센다. 숨김 상품은 빼고 "전체"에는 수를 붙이지 않는다.
+test("PRD-01#2.2 카테고리 옆 수는 판매 중인 상품만 세고 전체에는 수가 없다", async () => {
   renderProducts();
   const nav = await screen.findByRole("navigation", { name: "카테고리" });
-  expect(nav.textContent).not.toMatch(/\d/);
+  // 성장설계는 표에 2줄이지만 숨김 1줄을 뺀 1이다.
+  expect(
+    await within(nav).findByRole("button", { name: "성장설계(1)" }),
+  ).toBeVisible();
+  expect(within(nav).getByRole("button", { name: "전체" })).toBeVisible();
+});
+
+// PRD-01#2.2: 이 수는 상태 탭과 카테고리 선택에 따라 바뀌지 않는다.
+test("PRD-01#2.2 카테고리 옆 수는 상태 탭을 바꿔도 그대로다", async () => {
+  renderProducts();
+  const nav = await screen.findByRole("navigation", { name: "카테고리" });
+  fireEvent.click(await screen.findByRole("tab", { name: "숨김(1)" }));
+  expect(
+    within(nav)
+      .getAllByRole("button")
+      .map((button) => button.textContent),
+  ).toEqual(["전체", "성장설계(1)", "심화탐구(2)", "빈 카테고리(0)"]);
 });
 
 test("조회가 실패하면 표 대신 오류 문구를 보이고 가짜 행을 그리지 않는다", async () => {
