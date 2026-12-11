@@ -270,7 +270,7 @@ describe("StudentEnrollmentRequest 학부모 미연결 모달 코드 명칭", ()
   });
 });
 
-describe("StudentEnrollmentRequest 부산 특가 학생당 1회 구매 제한", () => {
+describe("StudentEnrollmentRequest 부산 특가 재구매", () => {
   const product = (id: string, name: string) => ({
     id,
     name,
@@ -295,40 +295,19 @@ describe("StudentEnrollmentRequest 부산 특가 학생당 1회 구매 제한", 
     ];
   });
 
-  it("본인이 결제를 마친 상품에 busan-9900 이 없으면 특가 서비스가 보인다", async () => {
-    mocks.getPurchased.mockResolvedValue({
-      items: [{ product_slug: "other" }, { product_slug: null }],
-    });
-    renderPage();
-
-    expect(
-      (await screen.findAllByText("부산 9900 상품")).length,
-    ).toBeGreaterThan(0);
-    expect(mocks.getPurchased).toHaveBeenCalledWith(
-      "checkout/purchased-products",
-      expect.anything(),
-    );
-  });
-
-  it("busan-9900 을 이미 결제했으면 특가 서비스를 감춘다", async () => {
+  it("busan-9900 을 이미 결제했어도 특가 서비스가 보이고 구매 이력을 읽지 않는다", async () => {
     mocks.getPurchased.mockResolvedValue({
       items: [{ product_slug: "busan-9900" }],
     });
     renderPage();
 
-    await waitFor(() => expect(mocks.getPurchased).toHaveBeenCalled());
-    await waitFor(() =>
-      expect(screen.queryAllByText("부산 9900 상품")).toHaveLength(0),
-    );
-  });
-
-  it("구매 이력을 못 읽으면 특가를 감추지 않는다", async () => {
-    mocks.getPurchased.mockRejectedValue(new Error("boom"));
-    renderPage();
-
     expect(
       (await screen.findAllByText("부산 9900 상품")).length,
     ).toBeGreaterThan(0);
+    expect(mocks.getPurchased).not.toHaveBeenCalledWith(
+      "checkout/purchased-products",
+      expect.anything(),
+    );
   });
 });
 
