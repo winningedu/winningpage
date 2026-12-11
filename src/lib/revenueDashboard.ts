@@ -71,18 +71,19 @@ export function countOrders(rows: Pick<RevenueRowLike, "order_id">[]): number {
 }
 
 /** 상단 KPI 5칸(REV-01#6). 카드 이름은 Figma, 금액의 뜻은 파일23을 따르고 부연 문구는 파일18 그대로다. */
+const totalRefundAmount = (refunds: RevenueRefund[]) =>
+  refunds.reduce((total, refund) => total + refund.refund_amount, 0);
+
 export function buildRevenueKpis(
   rows: RevenueRowLike[],
   refunds: RevenueRefund[],
 ): RevenueKpi[] {
   const completed = refunds.filter((refund) => refund.status === "completed");
+  const waiting = refunds.filter((refund) => refund.status === "cash_pending");
   const totalSales = sum(rows, (row) => num(row.list_amount));
   const totalDiscount = sum(rows, (row) => num(row.discount_amount));
   const totalPaid = sum(rows, (row) => num(row.paid_amount));
-  const totalRefund = completed.reduce(
-    (total, refund) => total + refund.refund_amount,
-    0,
-  );
+  const totalRefund = totalRefundAmount(completed);
 
   return [
     {
@@ -112,6 +113,13 @@ export function buildRevenueKpis(
       value: totalRefund,
       sub: `${countOrders(completed).toLocaleString()}건 환불 처리`,
       tone: "danger",
+    },
+    {
+      key: "refundPending",
+      label: "선택기간 환불예정(환불 대기)",
+      value: totalRefundAmount(waiting),
+      sub: `${countOrders(waiting).toLocaleString()}건 환불 대기`,
+      tone: "warning",
     },
     {
       key: "net",

@@ -162,7 +162,7 @@ export default function RevenueDashboard({
         <p className="text-sm">출력일 {todayYmd}</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
         {kpis.map((kpi) => (
           <Card
             key={kpi.key}
