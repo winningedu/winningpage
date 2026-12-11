@@ -99,7 +99,10 @@ import { downloadCsv, downloadCsvText } from "@/pages/admin/shared/csvExport";
 const DONE = "CSV 파일이 다운로드되었습니다. (Excel에서 바로 열 수 있습니다)";
 
 function renderSection(
-  section: "admissionResults" | "refundLedger" = "admissionResults",
+  section:
+    | "admissionResults"
+    | "refundRequests"
+    | "refundLedger" = "admissionResults",
 ) {
   return render(
     <TestQueryProvider>
@@ -156,45 +159,51 @@ describe("Admin 서버 페이지네이션 내보내기 안내", () => {
   });
 
   // REV-02#8.1, REV-03#3.2, REV-04#9.1: 게이트를 거친 목록 내려받기도 성공을 알린다.
-  it("refundLedger 목록을 게이트를 거쳐 내려받으면 성공 안내를 보인다", async () => {
-    renderSection("refundLedger");
-    await waitFor(() =>
-      expect(document.querySelector(".text-blue-600")).toHaveTextContent("3"),
-    );
+  it.each(["refundRequests", "refundLedger"] as const)(
+    "%s 목록을 게이트를 거쳐 내려받으면 성공 안내를 보인다",
+    async (section) => {
+      renderSection(section);
+      await waitFor(() =>
+        expect(document.querySelector(".text-blue-600")).toHaveTextContent("3"),
+      );
 
-    fireEvent.click(
-      await screen.findByRole("button", { name: "엑셀 다운로드" }),
-    );
-    const dialog = await screen.findByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText("사유 (필수)"), {
-      target: { value: "송금 확인" },
-    });
-    fireEvent.click(within(dialog).getByRole("button", { name: "확인" }));
+      fireEvent.click(
+        await screen.findByRole("button", { name: "엑셀 다운로드" }),
+      );
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.change(within(dialog).getByLabelText("사유 (필수)"), {
+        target: { value: "송금 확인" },
+      });
+      fireEvent.click(within(dialog).getByRole("button", { name: "확인" }));
 
-    expect(await screen.findByText(DONE)).toBeInTheDocument();
-    expect(downloadCsv).toHaveBeenCalledTimes(1);
-  });
+      expect(await screen.findByText(DONE)).toBeInTheDocument();
+      expect(downloadCsv).toHaveBeenCalledTimes(1);
+    },
+  );
 
   // REV-01#18: 내려받기 권한이 없으면 서버가 기록을 거부하고 파일도 안내도 나가지 않는다.
-  it("접근 기록이 권한 거부면 파일을 만들지 않고 사유를 보인다", async () => {
-    const denied = "내려받을 권한이 없습니다.";
-    writeAdminAccessLog.mockResolvedValue({ ok: false, message: denied });
-    renderSection("refundLedger");
-    await waitFor(() =>
-      expect(document.querySelector(".text-blue-600")).toHaveTextContent("3"),
-    );
+  it.each(["refundRequests", "refundLedger"] as const)(
+    "%s 접근 기록이 권한 거부면 파일을 만들지 않고 사유를 보인다",
+    async (section) => {
+      const denied = "내려받을 권한이 없습니다.";
+      writeAdminAccessLog.mockResolvedValue({ ok: false, message: denied });
+      renderSection(section);
+      await waitFor(() =>
+        expect(document.querySelector(".text-blue-600")).toHaveTextContent("3"),
+      );
 
-    fireEvent.click(
-      await screen.findByRole("button", { name: "엑셀 다운로드" }),
-    );
-    const dialog = await screen.findByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText("사유 (필수)"), {
-      target: { value: "송금 확인" },
-    });
-    fireEvent.click(within(dialog).getByRole("button", { name: "확인" }));
+      fireEvent.click(
+        await screen.findByRole("button", { name: "엑셀 다운로드" }),
+      );
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.change(within(dialog).getByLabelText("사유 (필수)"), {
+        target: { value: "송금 확인" },
+      });
+      fireEvent.click(within(dialog).getByRole("button", { name: "확인" }));
 
-    expect(await within(dialog).findByText(denied)).toBeInTheDocument();
-    expect(downloadCsv).not.toHaveBeenCalled();
-    expect(screen.queryByText(DONE)).not.toBeInTheDocument();
-  });
+      expect(await within(dialog).findByText(denied)).toBeInTheDocument();
+      expect(downloadCsv).not.toHaveBeenCalled();
+      expect(screen.queryByText(DONE)).not.toBeInTheDocument();
+    },
+  );
 });
