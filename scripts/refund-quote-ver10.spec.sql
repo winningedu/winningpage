@@ -167,6 +167,15 @@ insert into public.products
   ('zt', 'spec', 'D',          'zt-pd',         'zt-d',       100000, 80000,  1,  null, null),
   ('zt', 'spec', 'E',          'zt-pe',         'zt-e',       100000, 80000,  1,  null, null);
 
+-- 구성 둘(zt-a 60,000 / zt-b 40,000, 합 100,000)을 가진 패키지. 판매가 80,000.
+insert into public.products
+  (service_key, service_name, name, slug, program_key, list_price, price, duration_months, session_quota, validity_days) values
+  ('zt', 'spec', 'pack', 'zt-pack', 'zt-a', 100000, 80000, 1, null, null);
+insert into public.bundle_items (product_id, program_key, duration_months, session_quota, validity_days, list_price)
+select p.id, c.k, 1, null, null, c.price
+  from public.products p, (values ('zt-a', 60000), ('zt-b', 40000)) as c(k, price)
+ where p.slug = 'zt-pack';
+
 insert into public.coupons (title, discount_amount, slug, grant_type)
 values ('spec 50k', 50000, 'zt-coupon-50k', 'auto');
 
@@ -261,6 +270,13 @@ begin
   perform pg_temp.mk_order('zt-w1', p, s,
     '[{"slug":"zt-pa","list":100000,"price":80000},{"slug":"zt-pb","list":100000,"price":100000}]',
     30000, '2026-08-31 10:00+09');
+
+  -- 패키지 줄(구성 둘) + 단일 상품 줄 + 정액 쿠폰 20,000원. 쿠폰 몫은 개별 정가 100,000 / 100,000 이라 10,000 씩이다.
+  p := pg_temp.mk_user('w2-p@t.local', 'user', 'parent');
+  s := pg_temp.mk_user('w2-s@t.local', 'user', 'student');
+  perform pg_temp.mk_order('zt-w2', p, s,
+    '[{"slug":"zt-pack","list":100000,"price":80000},{"slug":"zt-pc","list":100000,"price":100000}]',
+    40000, '2026-08-31 10:00+09');
 
   p := pg_temp.mk_user('t14-p@t.local', 'user', 'parent');
   s := pg_temp.mk_user('t14-s@t.local', 'user', 'student');
@@ -406,6 +422,18 @@ begin
   perform pg_temp.expect_int('T13a B 줄 환불', q.refund_amount, 95000);
   select * into q from public.fn_refund_quote('zt-w1', null, false, c_at);
   perform pg_temp.expect_int('T13a 전부 환불', q.refund_amount, 170000);
+
+  -- T13b — 패키지 줄의 결제액 70,000원(80,000 − 쿠폰 몫 10,000)을 구성 개별 정가 60,000 / 40,000 으로 나눈 42,000 / 28,000 이
+  --         구성(grant)마다의 안분결제액이다. 줄 전체를 구성마다 다시 쓰지 않는다(REV 462).
+  select * into q from public.fn_refund_quote('zt-w2',
+    array[pg_temp.item_id('zt-w2', 'zt-pack')], false, c_at);
+  perform pg_temp.expect_int('T13b 패키지 두 구성 환불', q.refund_amount, 70000);
+  update public.program_access_grants
+     set revoked_at = now(), revoke_reason = 'spec'
+   where order_id = 'zt-w2' and program_key = 'zt-b';
+  select * into q from public.fn_refund_quote('zt-w2',
+    array[pg_temp.item_id('zt-w2', 'zt-pack')], false, c_at);
+  perform pg_temp.expect_int('T13b 구성 하나만 남으면 그 구성의 몫만', q.refund_amount, 42000);
 
   -- T13 — 정가 0 라인: free_item 0원, 나머지가 안분 전액.
   select * into q from public.fn_refund_quote('zt-t13', null, false, c_at);

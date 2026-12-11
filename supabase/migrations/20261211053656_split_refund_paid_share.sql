@@ -1,7 +1,7 @@
 -- 환불 산정의 줄별 안분결제액을 부여 때의 줄 몫(fn_order_paid_split)과 같게 한다. 이전에는 쿠폰이 있으면
 -- 주문 결제액 전체를 줄의 개별 정가 비율로 나눠, 줄마다 자체 할인 비율이 다를 때 자체 할인이 다른 줄로 옮겨 갔다.
 -- 정본: 어드민 REV 202, 462줄, 약관 제33조의3. fn_refund_quote 의 최신 정의(20261207010616_student_payment_consent.sql)에서
--- v_line_paid 계산만 바꾼다. 소유자, 권한, 주석은 create or replace 가 그대로 둔다.
+-- v_line_paid 계산만 바꾼다. 부여(grant)마다 그 구성의 몫(order_item_id 와 program_key 의 행)을 쓴다. 소유자, 권한, 주석은 create or replace 가 그대로 둔다.
 CREATE OR REPLACE FUNCTION "public"."fn_refund_quote"("p_order_id" "text", "p_order_item_ids" bigint[] DEFAULT NULL::bigint[], "p_company_fault" boolean DEFAULT false, "p_at" timestamp with time zone DEFAULT "now"()) RETURNS TABLE("order_id" "text", "gross_amount" integer, "refund_amount" integer, "fee_amount" integer, "started" boolean, "needs_review" boolean, "policy_code" "text", "lines" "jsonb", "scope" "text", "terms_version" "text", "within_withdrawal" boolean, "company_fault" boolean, "bundle_return_amount" integer, "coupon_restore" boolean)
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO 'public', 'pg_temp'
@@ -169,13 +169,14 @@ begin
     v_line_list := coalesce(g.list_price, 0) * coalesce(g.quantity, 1);
 
     -- 1/2단계 - 안분결제액 P_i = 줄의 판매가 - 줄의 쿠폰 몫(쿠폰 할인액을 줄의 개별 정가 비율로 나눠 내린 값). 구성별
-    -- 몫은 절상(제33조의2 ⑤, ※ 절상 차액은 회사 부담). 줄 몫은 fn_order_paid_split 이 정하고 부여 때와 같은 값이다. 정가 0 라인은 무상 취득분
+    -- 몫은 절상(제33조의2 ⑤, ※ 절상 차액은 회사 부담). 줄 몫은 fn_order_paid_split 이 정하고 부여 때와 같은 값이다. 패키지 줄의 부여는 줄 전체가 아니라 그 구성의 몫이다(REV 462). 정가 0 라인은 무상 취득분
     -- (제33조의3 ⑥) - 배분 0. 정가 합계 0은 orders_amount_check 상 도달
     -- 불가지만, 그래도 오면 사람이 보게 검토 플래그만 세운다.
     if v_sum_list > 0 then
       select coalesce(sum(s.paid_amount), 0)::integer into v_line_paid
         from public.fn_order_paid_split(p_order_id) s
-       where s.order_item_id = g.order_item_id;
+       where s.order_item_id = g.order_item_id
+         and s.program_key = g.program_key;
     else
       v_line_paid := ceil(v_order.amount::numeric / v_grant_count)::integer;
       v_review := true;
