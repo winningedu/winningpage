@@ -201,3 +201,13 @@ test("필터 초기화는 검색어와 결제일 기간을 비우고 다시 조�
     get.mock.calls.filter(([path]) => path === "admin/revenue"),
   ).toHaveLength(2);
 });
+
+test("맞는 건이 없으면 조건에 맞는 매출 내역이 없다고 알린다", async () => {
+  await renderAt();
+
+  type("없는 검색어");
+
+  expect(
+    screen.getByRole("cell", { name: "조건에 맞는 매출 내역이 없습니다." }),
+  ).toBeInTheDocument();
+});

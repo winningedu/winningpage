@@ -583,7 +583,7 @@ export default function RevenueAdmin() {
                       colSpan={12}
                       className="whitespace-normal px-4 py-12 text-center text-muted-foreground"
                     >
-                      이 기간에 결제 내역이 없습니다.
+                      조건에 맞는 매출 내역이 없습니다.
                     </TableCell>
                   </TableRow>
                 ) : (

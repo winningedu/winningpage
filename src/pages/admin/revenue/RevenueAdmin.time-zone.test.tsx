@@ -67,7 +67,7 @@ afterEach(cleanup);
 test("전체 요약은 브라우저 시간대의 올해 1월 1일 0시부터 내일 0시 전까지 조회한다", async () => {
   zone.current = "Asia/Seoul";
   renderAt("/admin/revenue");
-  await screen.findByText("이 기간에 결제 내역이 없습니다.");
+  await screen.findByText("조건에 맞는 매출 내역이 없습니다.");
 
   const today = ymdIn(new Date(), "Asia/Seoul");
   expect(revenueRanges()[0]).toEqual({
@@ -78,14 +78,14 @@ test("전체 요약은 브라우저 시간대의 올해 1월 1일 0시부터 내
 
 async function search(from: string, to: string) {
   renderAt("/admin/revenue");
-  await screen.findByText("이 기간에 결제 내역이 없습니다.");
+  await screen.findByText("조건에 맞는 매출 내역이 없습니다.");
   get.mockClear();
   choosePeriod(from, to);
   fireEvent.click(screen.getByRole("button", { name: "확인" }));
   await waitFor(() =>
     expect(revenueRanges().some((range) => range.from.length > 0)).toBe(true),
   );
-  await screen.findByText("이 기간에 결제 내역이 없습니다.");
+  await screen.findByText("조건에 맞는 매출 내역이 없습니다.");
   return revenueRanges().at(-1) as { from: string; toExclusive: string };
 }
 
