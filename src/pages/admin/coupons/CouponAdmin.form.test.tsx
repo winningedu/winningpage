@@ -1178,3 +1178,30 @@ test.each([
     expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
   },
 );
+
+test("CPN-02#5.3 최소 주문 금액 줄은 비율 할인과 금액 할인 모두 상품 범위 드롭다운, 금액 칸, 단위가 있다", async () => {
+  await openDesignated();
+  const benefit = group("혜택 설정");
+
+  for (const kind of ["비율 할인", "금액 할인"]) {
+    fireEvent.click(benefit.getByRole("radio", { name: kind }));
+    const min = benefit.getByRole("spinbutton", { name: "최소 주문 금액" });
+    const row = within(min.parentElement as HTMLElement);
+    const range = row.getByRole("combobox", {
+      name: "최소 주문 금액 상품 범위",
+    });
+    expect(range).toHaveDisplayValue("모든 상품");
+    expect(row.getByText("원")).toBeVisible();
+    expect(min).toHaveAttribute("placeholder", "0");
+  }
+});
+
+test("CPN-04#3.2 수정 화면의 최소 주문 금액 줄도 상품 범위 기본값이 모든 상품이다", async () => {
+  await openDesignatedEdit();
+  const min = screen.getByRole("spinbutton", { name: "최소 주문 금액" });
+  const row = within(min.parentElement as HTMLElement);
+  const range = row.getByRole("combobox", { name: "최소 주문 금액 상품 범위" });
+  expect(range).toHaveDisplayValue("모든 상품");
+  expect(row.getByText("원")).toBeVisible();
+  expect(min).toHaveAttribute("placeholder", "0");
+});

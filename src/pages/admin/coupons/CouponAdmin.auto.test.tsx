@@ -471,3 +471,19 @@ test("CPN-03#6.3 특정 카테고리는 상품 카테고리를 골라 저장하�
     scope_category_keys: ["growth"],
   });
 });
+
+test("CPN-03#4.5 자동발급 등록의 최소 주문 금액 줄도 상품 범위 드롭다운이 있다", async () => {
+  await openAuto();
+
+  for (const kind of ["비율 할인", "금액 할인"]) {
+    fireEvent.click(screen.getByRole("radio", { name: kind }));
+    const min = screen.getByRole("spinbutton", { name: "최소 주문 금액" });
+    const row = within(min.parentElement as HTMLElement);
+    const range = row.getByRole("combobox", {
+      name: "최소 주문 금액 상품 범위",
+    });
+    expect(range).toHaveDisplayValue("모든 상품");
+    expect(row.getByText("원")).toBeVisible();
+    expect(min).toHaveAttribute("placeholder", "0");
+  }
+});
