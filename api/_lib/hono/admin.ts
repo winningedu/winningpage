@@ -14,7 +14,6 @@ import {
   isAuditableMethod,
   scheduleAdminAudit,
 } from "../accessLog/adminWrite.js";
-import type { AuditDetail } from "../accessLog/types.js";
 import {
   type AdminAuthTimings,
   adminProblemCode,
@@ -34,6 +33,7 @@ import { getBearerToken } from "../serviceAccess.js";
 import { createSupabaseAdmin } from "../supabaseAdmin.js";
 import { createSupabaseUserClient } from "../supabaseUser.js";
 import { readTimeZone } from "../timeZone.js";
+import type { AuditDetail } from "../types.js";
 import { type AdminEnv, adminFactory } from "./factory.js";
 import { ProblemError, qaBlocked } from "./problem.js";
 import { nodeHeaders, rawPath } from "./request.js";

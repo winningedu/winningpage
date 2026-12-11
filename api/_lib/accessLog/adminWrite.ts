@@ -9,7 +9,7 @@ import type { VercelRequest } from "@vercel/node";
 import type { AdminAuditAction } from "#shared/access-log/contract.js";
 import { resolvePermissionKey } from "../adminPermission.js";
 import { scheduleAfterResponse } from "../afterResponse.js";
-import type { AuditDetail } from "./types.js";
+import type { AuditDetail } from "../types.js";
 
 /** 감사 행에 쓰는 요청 값. VercelRequest 와 Hono 미들웨어(api/_lib/hono/admin.ts)가 같은 모양으로 넘긴다. */
 export type AuditRequest = Pick<VercelRequest, "method" | "url" | "headers"> & {
