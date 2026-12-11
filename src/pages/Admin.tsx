@@ -222,6 +222,8 @@ interface AdminSectionConfig {
   serverPaginate?: boolean;
   // 목록 검색이 보는 칸. 없으면 줄의 모든 값을 본다.
   searchKeys?: string[];
+  // 검색 칸 옆에 [검색] 버튼을 둔다. 목록은 입력하는 대로 걸러지고, 누르면 1쪽부터 본다.
+  searchButton?: boolean;
   homepage?: boolean;
   guideText?: string;
   listSummaryKey?: string;
@@ -1807,6 +1809,19 @@ export function AdminSectionRoute({ section }: { section: string }) {
                     aria-label={config.searchPlaceholder || "검색"}
                     className="h-9 w-80 font-medium"
                   />
+                  {config.searchButton && (
+                    <Button
+                      variant="outline"
+                      size="lg"
+                      type="button"
+                      onClick={() => {
+                        writtenQ.current = keyword.trim();
+                        patchList({ q: keyword.trim(), page: 1 }, true);
+                      }}
+                    >
+                      검색
+                    </Button>
+                  )}
                 </div>
               </div>
 

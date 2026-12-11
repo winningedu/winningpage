@@ -55,6 +55,8 @@ interface RevenueCrudConfig {
   // 목록 검색이 보는 칸. 없으면 줄의 모든 값을 본다.
   searchKeys?: string[];
   listFilter?: ListFilter;
+  // 검색 칸 옆의 [검색] 버튼(AdminSectionConfig.searchButton 과 같은 뜻).
+  searchButton?: boolean;
   columns: RevenueColumn[];
   fields?: RevenueField[];
   defaults?: Record<string, unknown>;
@@ -161,6 +163,7 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
     ],
     // REV-02#4.1 은 주문번호와 수강자명, REV-02#1.19 는 대장과 같은 프로그램 검색을 요구한다.
     searchKeys: ["order_id", "student_name", "order_name"],
+    searchButton: true,
     // 상태 필터(REV-02#4)의 선택지. 현금처리중을 넣을지는 정해지지 않았다.
     listFilter: {
       key: "status",

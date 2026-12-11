@@ -119,3 +119,23 @@ it("REV-02#4.2: 상태 필터는 전체 상태, 접수, 검토중, 승인, 반�
   expect(screen.queryByText("김수강")).toBeNull();
   expect(bodyRows()).toHaveLength(1);
 });
+
+it("REV-02#4.1, REV-02#4.3: 환불 신청 검색 칸에 수강자명이나 주문번호를 넣고 검색을 누르면 그 건만 보인다", async () => {
+  renderInLayout("refundRequests");
+  await screen.findByText("김수강");
+  const input = screen.getByRole("textbox", { name: "환불 신청 검색" });
+
+  fireEvent.change(input, { target: { value: "박승인" } });
+  fireEvent.click(screen.getByRole("button", { name: "검색" }));
+
+  expect(bodyRows()).toHaveLength(1);
+  expect(screen.getByText("박승인")).toBeInTheDocument();
+
+  fireEvent.change(input, { target: { value: "ORD-1" } });
+  fireEvent.click(screen.getByRole("button", { name: "검색" }));
+
+  expect(bodyRows()).toHaveLength(1);
+  expect(screen.getByText("김수강")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "초기화" })).toBeInTheDocument();
+  expect(document.body).toHaveTextContent("전체 1건");
+});
