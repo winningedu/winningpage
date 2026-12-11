@@ -3,6 +3,11 @@
 import { formatDate } from "#core/time/format.js";
 import type { AdminProduct } from "@/pages/admin/products/api";
 
+/** 소속 라벨. 노출 범위 입력과 목록이 같은 글자를 쓴다(PRD-01#10.1). */
+export function tenantLabel(tenant: { code: string; name: string }): string {
+  return `${tenant.code} | ${tenant.name}`;
+}
+
 /** 정상가 대비 할인율(반올림한 정수 %). 할인이 없으면 null. */
 export function discountRate(listPrice: number, price: number): number | null {
   if (listPrice <= 0 || price >= listPrice) return null;

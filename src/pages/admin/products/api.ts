@@ -44,8 +44,9 @@ export function useProductList() {
 }
 
 /** 노출 범위에서 고르는 소속 목록. 읽기만 한다. */
-export function useTenantOptions() {
+export function useTenantOptions(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: [...productKeys.all, "tenants"] as const,
     queryFn: ({ signal }) =>
       api

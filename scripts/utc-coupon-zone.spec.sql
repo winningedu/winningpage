@@ -221,28 +221,28 @@ begin
 
   -- 사모아 학생: 사모아 마지막 날 쿠폰이 유효
   perform pg_temp.as_user((select v::uuid from fx where k = 'pago'));
-  select * into r from public.fn_usable_coupons(0, null, null) u where u.id = v_c_pago;
+  select * into r from public.fn_usable_coupons(10000, null, null) u where u.id = v_c_pago;
   perform pg_temp.expect_bool('usable 사모아 학생 사모아 마지막 날 eligible', r.eligible, true);
-  select * into r from public.fn_coupon_by_code('czupago', 0, null, null);
+  select * into r from public.fn_coupon_by_code('czupago', 10000, null, null);
   perform pg_temp.expect_bool('by_code 사모아 학생 사모아 마지막 날 eligible', r.eligible, true);
 
   -- 키리바시 학생: 같은 쿠폰이 이미 만료
   perform pg_temp.as_user((select v::uuid from fx where k = 'kiri'));
-  select * into r from public.fn_usable_coupons(0, null, null) u where u.id = v_c_pago;
+  select * into r from public.fn_usable_coupons(10000, null, null) u where u.id = v_c_pago;
   perform pg_temp.expect_text('usable 키리바시 학생 expired', r.reason, 'expired');
   perform pg_temp.expect_bool('usable 키리바시 학생 not eligible', r.eligible, false);
-  select * into r from public.fn_coupon_by_code('czupago', 0, null, null);
+  select * into r from public.fn_coupon_by_code('czupago', 10000, null, null);
   perform pg_temp.expect_text('by_code 키리바시 학생 expired', r.reason, 'expired');
 
   -- 서울 학생: 기존 결과 불변
   perform pg_temp.as_user((select v::uuid from fx where k = 'seoul'));
-  select * into r from public.fn_usable_coupons(0, null, null) u where u.id = v_c_seoul;
+  select * into r from public.fn_usable_coupons(10000, null, null) u where u.id = v_c_seoul;
   perform pg_temp.expect_bool('usable 서울 학생 서울 마지막 날 eligible', r.eligible, true);
-  select * into r from public.fn_usable_coupons(0, null, null) u where u.id = v_c_seoul_old;
+  select * into r from public.fn_usable_coupons(10000, null, null) u where u.id = v_c_seoul_old;
   perform pg_temp.expect_text('usable 서울 학생 어제 기한 expired', r.reason, 'expired');
-  select * into r from public.fn_coupon_by_code('czuseoul', 0, null, null);
+  select * into r from public.fn_coupon_by_code('czuseoul', 10000, null, null);
   perform pg_temp.expect_bool('by_code 서울 학생 서울 마지막 날 eligible', r.eligible, true);
-  select * into r from public.fn_coupon_by_code('czuseoulold', 0, null, null);
+  select * into r from public.fn_coupon_by_code('czuseoulold', 10000, null, null);
   perform pg_temp.expect_text('by_code 서울 학생 어제 기한 expired', r.reason, 'expired');
 end $$;
 

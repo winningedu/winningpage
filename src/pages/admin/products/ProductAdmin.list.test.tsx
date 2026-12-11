@@ -312,3 +312,54 @@ test("왼쪽 목록은 패키지 카테고리까지 카테고리만 한 단으�
     "패키지(0)",
   ]);
 });
+
+// PRD-01#10.1: 소속을 지정한 상품은 상품명 옆에 "코드 | 기관명" 글자 라벨을 보인다. 패키지 줄도 같다.
+test("PRD-01#10.1 소속 지정 상품은 상품명 옆에 코드와 기관명 라벨을 보인다", async () => {
+  const tenantId = "00000000-0000-4000-8000-0000000000a1";
+  on("GET", "admin/products/tenants", {
+    items: [{ id: tenantId, code: "WOORI2026", name: "우리은행" }],
+  });
+  on("GET", "admin/products", {
+    categories,
+    items: [
+      productRow({ name: "단일 소속 상품", tenant_id: tenantId }),
+      productRow({
+        id: "00000000-0000-4000-8000-000000000009",
+        name: "패키지 소속 상품",
+        is_bundle: true,
+        tenant_id: tenantId,
+      }),
+    ],
+  });
+  renderProducts();
+  await screen.findByText("단일 소속 상품");
+  await waitFor(() =>
+    expect(screen.getAllByText("WOORI2026 | 우리은행")).toHaveLength(2),
+  );
+  for (const row of bodyRows()) {
+    const nameCell = within(row).getAllByRole("cell")[2] as HTMLElement;
+    expect(nameCell.textContent).toContain("WOORI2026 | 우리은행");
+  }
+});
+
+test("PRD-01#10.1 소속이 없는 상품은 라벨이 없다", async () => {
+  renderProducts();
+  await screen.findByText("성장설계 1개월");
+  expect(screen.queryByText(/ \| /)).toBeNull();
+});
+
+// PRD-01#1.2: 오른쪽 위에 탭, 그 아래 검색줄과 버튼, 그 아래 상품 표가 있다.
+test("PRD-01#1.2 오른쪽은 탭 다음 검색줄과 버튼 다음 상품 표 순서다", async () => {
+  renderProducts();
+  const table = await screen.findByRole("table");
+  const tabs = screen.getByRole("tablist");
+  const search = screen.getByRole("textbox", { name: "상품명 검색" });
+  const searchButton = screen.getByRole("button", { name: "검색" });
+  const register = screen.getByRole("button", { name: "상품등록" });
+  const follows = (a: Element, b: Element) =>
+    Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(follows(tabs, search)).toBe(true);
+  expect(follows(search, searchButton)).toBe(true);
+  expect(follows(searchButton, register)).toBe(true);
+  expect(follows(register, table)).toBe(true);
+});
