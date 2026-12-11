@@ -18,9 +18,9 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: { get: http.get, post: http.post },
 }));
 
+import { formatDateTime } from "#core/time/format.js";
 import { Toaster, toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
-import { formatDateTime } from "@/lib/time/format";
 import ManualRefundDialog from "./ManualRefundDialog";
 
 const CONTEXT = {

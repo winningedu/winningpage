@@ -1,6 +1,6 @@
 // 매출 목록과 매출 상세가 함께 쓰는 표기.
 
-import { formatDateTime } from "@/lib/time/format";
+import { formatDateTime } from "#core/time/format.js";
 
 // REV-01#13.2 "2026. 09. 14" 모양에 시각을 붙인다(#13.8).
 export function formatPaidAt(paidAt: string, timeZone: string): string {

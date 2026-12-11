@@ -4,6 +4,7 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { formatDateTime } from "#core/time/format.js";
 import {
   MANUAL_CASH_REGISTERED_MESSAGE,
   MANUAL_REFUND_CODE,
@@ -30,7 +31,6 @@ import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/http/client";
 import { BANK_OPTIONS } from "@/lib/paymentReceiptFormat";
-import { formatDateTime } from "@/lib/time/format";
 import { toastSuccess } from "../shared/adminToast";
 import { callConfirmNotice } from "./cashRefundNotice";
 import {
