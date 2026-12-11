@@ -862,6 +862,64 @@ describe("읽기", () => {
     expect(manuals && argsOf(manuals, "in")).toEqual(["id", [7]]);
   });
 
+  test("GET /cash-pending 은 받는 계좌를 끝 네 자리만 남기고 가려 싣는다(REV-01-2#8)", async () => {
+    tables = {
+      admin_refund_ledger: ok([
+        {
+          id: 7,
+          source: "request",
+          student_name: "QA학생",
+          program_name: "[이용권] 학습진단",
+          refund_amount: 8000,
+          processed_at: "2026-12-02T00:00:00Z",
+        },
+        {
+          id: 7,
+          source: "manual",
+          student_name: "QA학생",
+          program_name: "[이용권] 성장설계",
+          refund_amount: 5000,
+          processed_at: "2026-12-03T00:00:00Z",
+        },
+      ]),
+      refund_requests: ok([
+        {
+          id: 7,
+          account_parent_named: false,
+          refund_bank: "88",
+          refund_account: "110123456789",
+          refund_holder: "홍길동",
+        },
+      ]),
+      manual_refunds: ok([
+        {
+          id: 7,
+          account_parent_named: false,
+          refund_bank: "04",
+          refund_account: "0001234",
+          refund_holder: "김수기",
+        },
+      ]),
+    };
+    setup("view");
+
+    const r = await callRoute(route("/cash-pending"));
+
+    expect(r.status).toBe(200);
+    const { items } = refundCashPendingListSchema.parse(r.body);
+    expect(
+      items.map((item) => [
+        item.refund_bank,
+        item.refund_account_masked,
+        item.refund_holder,
+      ]),
+    ).toEqual([
+      ["88", "********6789", "홍길동"],
+      ["04", "***1234", "김수기"],
+    ]);
+    expect(JSON.stringify(r.body)).not.toContain("110123456789");
+  });
+
   test("GET /badge 는 접수와 검토중 건수를 센다", async () => {
     tables = { refund_requests: () => ({ count: 3, error: null }) };
     const admin = setup("view");

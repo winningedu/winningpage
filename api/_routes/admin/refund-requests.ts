@@ -4,6 +4,8 @@
 // 함수가 행을 잠그고 출발 상태를 확인하는 조건부 갱신이라 같은 요청을 두 번 보내도 두 번 바뀌지 않는다(두 번째는 409 WC036).
 // 카드 환불(토스 결제취소)은 api/_routes/complete-refund.ts 가 맡는다. 권한: 메뉴 refundRequests, GET 은 view, 쓰기는 edit.
 
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "#core/db/database.types.js";
 import {
   REFUND_BADGE_STATUSES,
   type RefundBadge,
@@ -31,6 +33,18 @@ import {
   refundAmountProblem,
 } from "../../_lib/refund/amountProblem.js";
 import { readProviderBalance } from "../../_lib/refund/manualCard.js";
+
+interface CashRow {
+  source: string;
+  id: number;
+}
+
+interface CashAccount {
+  account_parent_named: boolean;
+  refund_bank: string | null;
+  refund_account: string | null;
+  refund_holder: string | null;
+}
 
 interface RpcProblem {
   status: 400 | 403 | 404 | 409;
@@ -110,6 +124,48 @@ function throwRpcError(error: { code?: string }): never {
   throw new ProblemError(mapped.status, mapped.message, mapped.code);
 }
 
+const CASH_SOURCE_TABLES = {
+  request: "refund_requests",
+  manual: "manual_refunds",
+} as const;
+
+const cashKey = (row: CashRow) => `${row.source}:${row.id}`;
+
+// 계좌번호는 끝 네 자리만 보이고 나머지는 * 로 가린다(REV-01-2#8). 네 자리 이하는 전부 가린다.
+const maskCashAccount = (account: string | null | undefined) => {
+  if (!account) return null;
+  const shown = account.length > 4 ? account.slice(-4) : "";
+  return `${"*".repeat(account.length - shown.length)}${shown}`;
+};
+
+// 대장 뷰에는 받는 계좌와 명의가 없어 원천 테이블에서 읽는다. 두 원천의 id 는 겹칠 수 있어 따로 읽는다.
+const cashAccountsOf = async (
+  db: SupabaseClient<Database>,
+  rows: CashRow[],
+) => {
+  const accounts = new Map<string, CashAccount>();
+  await Promise.all(
+    (["request", "manual"] as const).map(async (source) => {
+      const ids = rows
+        .filter((row) => row.source === source)
+        .map((row) => row.id);
+      if (ids.length === 0) return;
+      const table = CASH_SOURCE_TABLES[source];
+      const { data, error } = await db
+        .from(table)
+        .select(
+          "id, account_parent_named, refund_bank, refund_account, refund_holder",
+        )
+        .in("id", ids);
+      if (error) throw new Error(`${table} read failed`);
+      for (const account of data ?? []) {
+        accounts.set(cashKey({ source, id: account.id }), account);
+      }
+    }),
+  );
+  return accounts;
+};
+
 const viewGuard = admin({
   permission: { key: "refundRequests" },
   unhandledMessage: "환불 신청을 불러오지 못했어요.",
@@ -145,39 +201,19 @@ export const refundRequests = adminFactory
     if (error) throw new Error("cash pending read failed");
     // source 는 gen:types 를 다시 돌리기 전까지 생성 타입의 대장 뷰에 없어 zod 로 검증해 모양을 정한다.
     const rows = (data ?? []) as { id: number; source: string }[];
-    // 대장 뷰에는 계좌 명의가 없어 원천 테이블에서 읽는다. 두 원천의 id 는 겹칠 수 있어 따로 읽는다.
-    const parentNamedIds = async (
-      table: "refund_requests" | "manual_refunds",
-      source: string,
-    ) => {
-      const ids = rows
-        .filter((row) => row.source === source)
-        .map((row) => row.id);
-      if (ids.length === 0) return new Set<number>();
-      const named = await c.var.supabaseAdmin
-        .from(table)
-        .select("id, account_parent_named")
-        .in("id", ids);
-      if (named.error) throw new Error(`${table} read failed`);
-      return new Set(
-        (named.data ?? [])
-          .filter((row) => row.account_parent_named)
-          .map((row) => row.id),
-      );
-    };
-    const [requestNamed, manualNamed] = await Promise.all([
-      parentNamedIds("refund_requests", "request"),
-      parentNamedIds("manual_refunds", "manual"),
-    ]);
+    const accounts = await cashAccountsOf(c.var.supabaseAdmin, rows);
     return c.json(
       refundCashPendingListSchema.parse({
-        items: rows.map((row) => ({
-          ...row,
-          account_parent_named: (row.source === "manual"
-            ? manualNamed
-            : requestNamed
-          ).has(row.id),
-        })),
+        items: rows.map((row) => {
+          const account = accounts.get(cashKey(row));
+          return {
+            ...row,
+            account_parent_named: account?.account_parent_named ?? false,
+            refund_bank: account?.refund_bank ?? null,
+            refund_account_masked: maskCashAccount(account?.refund_account),
+            refund_holder: account?.refund_holder ?? null,
+          };
+        }),
       }) satisfies RefundCashPendingList,
     );
   })

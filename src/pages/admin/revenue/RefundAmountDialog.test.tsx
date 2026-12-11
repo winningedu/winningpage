@@ -403,3 +403,40 @@ describe("조정 사유와 다시 보내기(REV-01-2#5)", () => {
     expect(http.post).not.toHaveBeenCalled();
   });
 });
+
+const CASH_ITEM = {
+  id: 3,
+  source: "manual",
+  student_name: "QA학생",
+  program_name: "[이용권] 학습진단",
+  refund_amount: 8000,
+  processed_at: "2026-12-02T01:00:00Z",
+  account_parent_named: false,
+  refund_bank: "88",
+  refund_account_masked: "********6789",
+  refund_holder: "홍길동",
+};
+
+function serveCashPending(items: unknown[], extra: (path: string) => unknown) {
+  detail = { ...DETAIL, status: "cash_pending" };
+  http.get.mockImplementation((path: string) => ({
+    json: async () => {
+      if (path.endsWith("/cash-pending")) return { items };
+      return extra(path) ?? detail;
+    },
+  }));
+}
+
+const cashList = () =>
+  screen.findByRole("region", { name: "현금 환불 완료 처리 대기" });
+
+describe("현금 환불 완료 처리 대기의 받는 계좌(REV-01-2#8)", () => {
+  test("은행, 끝 네 자리만 보이는 계좌번호, 예금주를 보인다", async () => {
+    serveCashPending([CASH_ITEM], () => undefined);
+    renderDialog();
+
+    const row = await within(await cashList()).findByRole("listitem");
+
+    expect(row).toHaveTextContent("신한은행 ********6789 홍길동");
+  });
+});

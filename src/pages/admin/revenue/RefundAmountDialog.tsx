@@ -22,6 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { ApiError } from "@/lib/http/client";
+import { BANK_OPTIONS } from "@/lib/paymentReceiptFormat";
 import { cn } from "@/lib/utils";
 import { toastSuccess } from "../shared/adminToast";
 import { callConfirmNotice } from "./cashRefundNotice";
@@ -206,6 +207,18 @@ function RefundInfo({
   );
 }
 
+function CashAccountLine({ item }: { item: CashPendingItem }) {
+  if (!item.refund_account_masked) return null;
+  const bank = BANK_OPTIONS.find((option) => option.value === item.refund_bank);
+
+  return (
+    <p className="text-sm">
+      {bank?.label ?? item.refund_bank} {item.refund_account_masked}{" "}
+      {item.refund_holder}
+    </p>
+  );
+}
+
 function CashPendingList({ onChanged }: { onChanged: () => void }) {
   const { data: items } = useQuery(refundCashPendingQuery);
   // 두 원천(온라인 신청, 수동처리)의 id 는 겹칠 수 있어 출처와 id 를 묶어 줄을 가른다.
@@ -268,6 +281,7 @@ function CashPendingList({ onChanged }: { onChanged: () => void }) {
                 </span>
               )}
             </p>
+            <CashAccountLine item={item} />
             <div className="flex gap-2">
               <Input
                 placeholder="송금증 번호 또는 송금 내역 입력"

@@ -145,6 +145,10 @@ export const refundCashPendingListSchema = z.object({
       processed_at: text,
       /** 학부모 명의 계좌로 받는 건이다. 원천 테이블의 account_parent_named 다. */
       account_parent_named: z.boolean(),
+      /** 받는 계좌. 계좌번호는 끝 네 자리만 남기고 * 로 가린다(REV-01-2#8). */
+      refund_bank: z.string().nullable(),
+      refund_account_masked: z.string().nullable(),
+      refund_holder: z.string().nullable(),
     }),
   ),
 });
