@@ -23,6 +23,8 @@ export interface KitState {
   >;
   /** select().eq()/in()/maybeSingle() 가 돌려줄 값. 필터는 컬럼별 값(배열 가능). */
   rows: Record<string, (filters: Record<string, unknown>) => unknown>;
+  /** 테이블별 읽기 에러. 있으면 쓰기가 아닌 요청이 실패한다. */
+  readErrors: Record<string, unknown>;
   inserts: { table: string; row: Record<string, unknown> }[];
   /** upsert() 로 쓴 행과 충돌 열. 에러는 insertErrors 를 따른다. */
   upserts: {
@@ -136,6 +138,7 @@ export function createKitState(): KitState {
     upserts: [],
     insertError: null,
     insertErrors: {},
+    readErrors: {},
     updates: [],
     updateErrors: {},
     deleteErrors: {},
@@ -218,6 +221,10 @@ export function createFakeAdmin(state: KitState) {
         }
         if (deleting && state.deleteErrors[table]) {
           return { data: null, error: state.deleteErrors[table] };
+        }
+        const writing = updating || deleting || upserting || inserting;
+        if (!writing && state.readErrors[table]) {
+          return { data: null, error: state.readErrors[table] };
         }
         let data = state.rows[table]?.(filters) ?? null;
         // select(열, { count }) 를 건 읽기는 범위를 자르기 전 행 수를 count 로 돌려준다.

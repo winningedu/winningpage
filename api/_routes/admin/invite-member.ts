@@ -37,7 +37,7 @@ import {
   inviteBody,
   type NeedsConfirmExtra,
 } from "#shared/invite-member/contract.js";
-import { admin } from "../../_lib/hono/admin.js";
+import { addAuditDetail, admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
@@ -57,8 +57,9 @@ export const inviteMember = adminFactory
     const supabaseAdmin = c.var.supabaseAdmin;
     const invitedBy = c.var.userId;
     if (!invitedBy) throw new Error("invite-member: admin context missing");
-    const { email, name, roleId, department, confirmExisting } =
+    const { email, name, roleId, department, confirmExisting, reason } =
       c.req.valid("json");
+    addAuditDetail(c, { reason });
 
     // 초대 링크가 돌아올 주소. 로컬은 5173(vite), 운영은 PUBLIC_SITE_URL.
     //
@@ -91,13 +92,14 @@ export const inviteMember = adminFactory
     const confirmedId = authUser?.user?.email_confirmed_at
       ? authUser.user.id
       : null;
-    const { data: existingProfile } = confirmedId
+    const { data: existingProfile, error: existingError } = confirmedId
       ? await supabaseAdmin
           .from("profiles")
           .select("id, member_type, name")
           .eq("id", confirmedId)
           .maybeSingle()
-      : { data: null };
+      : { data: null, error: null };
+    if (existingError) throw new Error("invite profile read failed");
 
     let profileId = existingProfile?.id as string | undefined;
     let resent = false;
@@ -106,11 +108,29 @@ export const inviteMember = adminFactory
     let emailed = false;
 
     if (profileId) {
-      const { data: member } = await supabaseAdmin
+      addAuditDetail(c, {
+        targetId: profileId,
+        target: {
+          email: authUser?.user?.email ?? null,
+          name: existingProfile?.name ?? null,
+        },
+      });
+      const { data: member, error: memberReadError } = await supabaseAdmin
         .from("admin_members")
-        .select("status")
+        .select("role_id, department, status")
         .eq("profile_id", profileId)
         .maybeSingle();
+      // 덮기 전 값을 남기지 못하면 쓰지 않는다.
+      if (memberReadError) throw new Error("invite member read failed");
+      if (member) {
+        addAuditDetail(c, {
+          before: {
+            roleId: member.role_id,
+            department: member.department,
+            status: member.status,
+          },
+        });
+      }
 
       if (member?.status === "active") {
         throw new ProblemError(
@@ -159,6 +179,10 @@ export const inviteMember = adminFactory
 
       profileId = invited.user.id;
       emailed = true;
+      addAuditDetail(c, {
+        targetId: profileId,
+        target: { email: invited.user.email ?? null, name },
+      });
     }
 
     // prod 에는 auth 에서 profiles 로 가는 트리거가 없다(파일 상단 ⚠️ 참고). 그래서 **새로
@@ -236,6 +260,13 @@ export const inviteMember = adminFactory
     //   메일로 보내려면 발송기가 따로 있어야 한다(Supabase SMTP 는 Auth 템플릿
     //   경로로만 나간다). Resend API 를 붙이는 건 별건으로 남긴다.
 
+    addAuditDetail(c, {
+      after: {
+        roleId,
+        department,
+        confirmExisting: confirmExisting ?? false,
+      },
+    });
     return c.json({ profileId, resent, emailed } satisfies InviteResult);
   })
   .all("/", methodNotAllowed("POST"));
