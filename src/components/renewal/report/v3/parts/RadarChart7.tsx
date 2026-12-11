@@ -1,8 +1,8 @@
 // Seven-axis radar for the 7-stage scores (22 r19, r50). Pure SVG like
 // RadarChart6; viewBox coordinates are SVG-internal, so px-free numbers here
 // scale with the rem-sized box.
-import { REPORT_LABELS } from "./labels";
-import { joinCopyLines } from "./lineBreak";
+import { REPORT_LABELS } from "@/components/renewal/report/v3/parts/labels";
+import { joinCopyLines } from "@/components/renewal/report/v3/parts/lineBreak";
 
 interface RadarAxis {
   readonly label: string;

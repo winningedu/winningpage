@@ -8,10 +8,10 @@
 //   401 UNAUTHENTICATED
 
 import type { z } from "zod";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
 import type { profileStatusResponseSchema } from "#shared/signup/profile-status.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
 
 const guard = user({
   unhandledMessage: "가입 정보를 확인하지 못했어요.",

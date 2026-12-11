@@ -2,8 +2,8 @@
 
 import { describe, expect, test } from "vitest";
 import { ApiError } from "@/lib/http/client";
-import { numberTakenMessage } from "./enrollmentEdit";
-import { SAVE_FAILED_MESSAGE } from "./passwordRule";
+import { numberTakenMessage } from "@/pages/console/enrollmentEdit";
+import { SAVE_FAILED_MESSAGE } from "@/pages/console/passwordRule";
 
 const gradeLabel = (grade: string | null) => grade ?? "다학년";
 

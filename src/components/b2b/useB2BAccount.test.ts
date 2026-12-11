@@ -23,13 +23,13 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 vi.mock("@/context/AuthProvider", () => ({ useAuth: mocks.useAuth }));
-vi.mock("../Header", () => ({
+vi.mock("@/components/Header", () => ({
   fetchProfile: mocks.fetchProfile,
   getCsatDay: vi.fn(),
 }));
 
+import { signOutB2B, useB2BAccount } from "@/components/b2b/useB2BAccount";
 import { adminMe, problem, stubApi } from "@/pages/console/testUtils";
-import { signOutB2B, useB2BAccount } from "./useB2BAccount";
 
 beforeEach(() => {
   localStorage.clear();

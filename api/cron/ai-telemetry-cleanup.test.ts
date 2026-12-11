@@ -8,8 +8,8 @@ const state = vi.hoisted(() => ({
   dbCreated: 0,
 }));
 
-vi.mock("../_lib/supabaseAdmin.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../_lib/supabaseAdmin.js")>()),
+vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/supabaseAdmin.js")>()),
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => {
     state.dbCreated += 1;
@@ -28,7 +28,7 @@ vi.mock("../_lib/supabaseAdmin.js", async (importOriginal) => ({
   },
 }));
 
-import handler from "./ai-telemetry-cleanup.js";
+import handler from "#api/cron/ai-telemetry-cleanup.js";
 
 async function get(init: { method?: string; authorization?: string } = {}) {
   return handler.fetch(

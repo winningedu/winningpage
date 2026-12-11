@@ -1,9 +1,9 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import Page06School from "./Page06School";
-import { gridColClasses } from "./testGrids";
-import { FRONT_PAGES } from "./testPages";
+import Page06School from "@/components/renewal/report/v3/Page06School";
+import { gridColClasses } from "@/components/renewal/report/v3/testGrids";
+import { FRONT_PAGES } from "@/components/renewal/report/v3/testPages";
 
 const p6 = FRONT_PAGES.p6;
 const TOC = "학교생활 입시 준비도";

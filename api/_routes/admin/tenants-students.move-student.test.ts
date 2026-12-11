@@ -6,18 +6,18 @@ import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
   getEnv: (name: string) => process.env[name],
 }));
 
-import { callHandler } from "../../_lib/tenantRoute.testkit.js";
-import { app } from "../app.js";
+import { callHandler } from "#api/_lib/tenantRoute.testkit.js";
+import { app } from "#api/_routes/app.js";
 
 const handler = { app, path: "/api/admin/tenants/move-student" };
 

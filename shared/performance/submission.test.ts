@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { submissionSchemaSchema } from "./submission.js";
+import { submissionSchemaSchema } from "#shared/performance/submission.js";
 
 const field = {
   key: "intro",

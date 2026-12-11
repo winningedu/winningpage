@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resumeCtaFor } from "./resumeCta";
+import { resumeCtaFor } from "@/lib/performance/resumeCta";
 
 describe("resumeCtaFor", () => {
   it("설계 리포트만 있으면 이어서 작성하기", () => {

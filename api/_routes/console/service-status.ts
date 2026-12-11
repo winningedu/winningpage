@@ -5,25 +5,25 @@
 // q 는 담임만 실명 부분 일치, 그 밖에는 성과 이름 전체 일치다(결정 61). 서비스별 열 값(detail)은 쪽에 보이는 학생만 읽는다. asOf 는 집계 기준일(보는 사람 시간대의 오늘)이다.
 
 import type { z } from "zod";
+import { loadProfileNames, loadTenant } from "#api/_lib/console/directory.js";
+import {
+  displayNamesFor,
+  nameMatchesQuery,
+} from "#api/_lib/console/maskName.js";
+import { paginate } from "#api/_lib/console/paging.js";
+import { loadServiceDetail } from "#api/_lib/console/serviceStatus.js";
+import { loadServiceUsage } from "#api/_lib/console/serviceUsage.js";
+import { loadScopedStudents } from "#api/_lib/console/studentScope.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
 import { ymdIn } from "#core/time/day.js";
 import {
   serviceStatusQuerySchema,
   type serviceStatusResponseSchema,
 } from "#shared/console/service-status.js";
-import { loadProfileNames, loadTenant } from "../../_lib/console/directory.js";
-import {
-  displayNamesFor,
-  nameMatchesQuery,
-} from "../../_lib/console/maskName.js";
-import { paginate } from "../../_lib/console/paging.js";
-import { loadServiceDetail } from "../../_lib/console/serviceStatus.js";
-import { loadServiceUsage } from "../../_lib/console/serviceUsage.js";
-import { loadScopedStudents } from "../../_lib/console/studentScope.js";
-import { consoleAuth } from "../../_lib/hono/console.js";
-import { consoleFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { TimeZoneRequiredError } from "../../_lib/timeZone.js";
 
 const guard = consoleAuth({
   unhandledMessage: "서비스별 현황표를 불러오지 못했습니다.",

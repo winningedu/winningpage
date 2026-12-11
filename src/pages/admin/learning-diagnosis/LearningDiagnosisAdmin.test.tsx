@@ -17,12 +17,16 @@ vi.mock(
 
 import { toast } from "@/components/ui/toast";
 import {
+  BASE,
+  renderAdmin,
+  seed,
+} from "@/pages/admin/learning-diagnosis/testKit";
+import {
   callsTo,
   FakeApiError,
   on,
   resetApi,
 } from "@/pages/admin/shared/fakeApi";
-import { BASE, renderAdmin, seed } from "./testKit";
 
 const toastTitle = () => document.querySelector('[data-slot="toast-title"]');
 

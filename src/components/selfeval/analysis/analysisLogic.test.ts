@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vitest";
-import type { Analysis, SessionActivityView } from "@/lib/selfeval/types";
 import {
   changedEdits,
   coreActivity,
   fieldNote,
   hasUnresolvedConflict,
   needsAnalysisRun,
-} from "./analysisLogic";
+} from "@/components/selfeval/analysis/analysisLogic";
+import type { Analysis, SessionActivityView } from "@/lib/selfeval/types";
 
 const values = (over: Partial<Analysis["values"]> = {}) =>
   ({ motive: "계기", concept: "개념", ...over }) as Analysis["values"];

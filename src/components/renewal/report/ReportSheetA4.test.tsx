@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import ReportSheetA4 from "./ReportSheetA4";
+import ReportSheetA4 from "@/components/renewal/report/ReportSheetA4";
 
 vi.mock("@/config/site", () => ({
   site: { brandName: "스쿨멘토" },

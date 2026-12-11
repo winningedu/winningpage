@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
 import { CARD, CARD_TITLE } from "@/components/growth/start/cardStyles";
+import EvidenceRepicker from "@/components/selfeval/result/EvidenceRepicker";
+import {
+  type EvidenceView,
+  paragraphSummaries,
+  repickGroups,
+} from "@/components/selfeval/result/resultLogic";
 import { Button } from "@/components/ui/button";
 import { evidenceCompletion } from "@/lib/selfeval/evidence";
 import type {
@@ -8,12 +14,6 @@ import type {
   Sentence,
   SessionActivityView,
 } from "@/lib/selfeval/types";
-import EvidenceRepicker from "./EvidenceRepicker";
-import {
-  type EvidenceView,
-  paragraphSummaries,
-  repickGroups,
-} from "./resultLogic";
 
 // 결과 화면 우측 패널 두 장(시안 37~41).
 

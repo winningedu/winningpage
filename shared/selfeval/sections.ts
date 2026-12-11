@@ -2,7 +2,7 @@
 // 모양의 서버 정본은 api/_lib/selfeval/types.ts 다. 객체 스키마는 아는 칸만 두고, 서버가 더한 모르는 칸은 읽을 때 버린다.
 
 import { z } from "zod";
-import { ANALYSIS_FIELDS } from "./contract.js";
+import { ANALYSIS_FIELDS } from "#shared/selfeval/contract.js";
 
 export const charCountSchema = z.object({
   withSpace: z.number(),

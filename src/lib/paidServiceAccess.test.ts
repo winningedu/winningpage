@@ -6,8 +6,8 @@ const { postMock, hasSessionMock } = vi.hoisted(() => ({
   hasSessionMock: vi.fn(),
 }));
 
-vi.mock("./http/client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./http/client")>()),
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
   hasSession: hasSessionMock,
   api: {
     post: (...args: unknown[]) => ({
@@ -17,8 +17,8 @@ vi.mock("./http/client", async (importOriginal) => ({
   },
 }));
 
-import { ApiError } from "./http/client";
-import { openPaidServiceOrAlert } from "./paidServiceAccess";
+import { ApiError } from "@/lib/http/client";
+import { openPaidServiceOrAlert } from "@/lib/paidServiceAccess";
 
 // 카드 컨텍스트가 어느 서비스 키로 매핑되는지는 create-service-ticket 요청 바디로만
 // 관찰된다(getPaidServiceConfig는 비공개), 공개 진입점으로 검증한다.

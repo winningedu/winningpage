@@ -20,14 +20,14 @@
 // 재사용한다. 조회는 학생 수와 무관하게 고정 횟수(배치)로 돈다 — 학생마다
 // 다시 조회하지 않는다.
 
-import { mapBounded } from "#core/concurrency/mapBounded.js";
-import { findDueStudents } from "../_lib/goal/reportNotify.js";
+import { findDueStudents } from "#api/_lib/goal/reportNotify.js";
 import {
   type DailyReportInput,
   loadDailyReportInputs,
   sendDailyReport,
-} from "../_lib/goal/reportSend.js";
-import { cronApp, cronRoute } from "../_lib/hono/cron.js";
+} from "#api/_lib/goal/reportSend.js";
+import { cronApp, cronRoute } from "#api/_lib/hono/cron.js";
+import { mapBounded } from "#core/concurrency/mapBounded.js";
 
 export const config = { runtime: "nodejs", maxDuration: 300 };
 

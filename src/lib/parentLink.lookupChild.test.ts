@@ -7,18 +7,18 @@ const mocks = vi.hoisted(() => ({
   hasSession: vi.fn(),
 }));
 
-vi.mock("../config/site", () => ({
+vi.mock("@/config/site", () => ({
   site: { key: "winning", features: { studentEnrollment: true } },
 }));
-vi.mock("./supabase", () => ({ supabase: { rpc: vi.fn() } }));
-vi.mock("./http/client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./http/client")>()),
+vi.mock("@/lib/supabase", () => ({ supabase: { rpc: vi.fn() } }));
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
   api: { post: mocks.post },
   hasSession: mocks.hasSession,
 }));
 
-import { ApiError } from "./http/client";
-import { lookupChild } from "./parentLink";
+import { ApiError } from "@/lib/http/client";
+import { lookupChild } from "@/lib/parentLink";
 
 function problemError(status: number, code: string, detail: string) {
   return new ApiError({

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, test, vi } from "vitest";
 
-vi.mock("./supabase", () => ({
+vi.mock("@/lib/supabase", () => ({
   supabase: {
     auth: {
       signOut: async () => ({ error: null }),
@@ -10,13 +10,13 @@ vi.mock("./supabase", () => ({
   },
 }));
 
-vi.mock("./http/client", () => ({
+vi.mock("@/lib/http/client", () => ({
   api: {
     post: () => ({ json: async () => ({ state: "available" }) }),
   },
 }));
 
-import { sendSignupEmailCode } from "./signupEmailAuth";
+import { sendSignupEmailCode } from "@/lib/signupEmailAuth";
 
 beforeEach(() => {
   localStorage.clear();

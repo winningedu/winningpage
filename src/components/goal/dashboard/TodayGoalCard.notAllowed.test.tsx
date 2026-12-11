@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import TodayGoalCard from "./TodayGoalCard";
+import TodayGoalCard from "@/components/goal/dashboard/TodayGoalCard";
 
 const siteState = vi.hoisted(() => ({ tenantServiceGate: false }));
 vi.mock("@/config/site", () => ({ site: { features: siteState } }));

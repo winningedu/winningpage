@@ -12,7 +12,7 @@ import { useEffect } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SignupProvider, useSignup } from "@/context/SignupContext";
-import StudentInfoStep from "./StudentInfoStep";
+import StudentInfoStep from "@/pages/signup/school/StudentInfoStep";
 
 const mockCheckPwnedPassword = vi.fn();
 

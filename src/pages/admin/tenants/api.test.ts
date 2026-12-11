@@ -17,7 +17,7 @@ import {
   issueSchoolAdmin,
   patchTenant,
   putServiceSetting,
-} from "./api";
+} from "@/pages/admin/tenants/api";
 
 // Node 의 Request 는 상대 URL 을 해석하지 못해서 브라우저처럼 문서 주소 기준으로 풀어 준다.
 function stubBrowserRequest() {

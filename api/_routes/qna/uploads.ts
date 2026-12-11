@@ -4,6 +4,17 @@
 
 import { randomUUID } from "node:crypto";
 import type { z } from "zod";
+import { baseFactory } from "#api/_lib/hono/factory.js";
+import {
+  methodNotAllowed,
+  notFound,
+  ProblemError,
+} from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { takeIpAttempt } from "#api/_lib/ipAttempt.js";
+import { qnaDbError } from "#api/_lib/qna/dbError.js";
+import { assertQnaBoardOpen } from "#api/_lib/qna/switch.js";
 import {
   checkUploadFile,
   cleanFileName,
@@ -15,17 +26,6 @@ import {
   uploadUrlBody,
   type uploadUrlResponse,
 } from "#shared/qna/uploads.js";
-import { baseFactory } from "../../_lib/hono/factory.js";
-import {
-  methodNotAllowed,
-  notFound,
-  ProblemError,
-} from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { takeIpAttempt } from "../../_lib/ipAttempt.js";
-import { qnaDbError } from "../../_lib/qna/dbError.js";
-import { assertQnaBoardOpen } from "../../_lib/qna/switch.js";
 
 const FILE_MESSAGE = {
   [QNA_UPLOAD_ERROR.FILE_TYPE]: "JPG, PNG 이미지나 PDF 파일만 올릴 수 있어요.",

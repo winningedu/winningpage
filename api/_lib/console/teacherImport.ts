@@ -4,6 +4,14 @@
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
+import {
+  type RegisterInput,
+  RpcError,
+  registerTeacherWithAccount,
+  TEACHERS_RESOURCE_KEY,
+} from "#api/_lib/console/teacherAccounts.js";
+import type { ConsoleAuditCtx } from "#api/_lib/console/types.js";
 import { startEarly } from "#core/concurrency/startEarly.js";
 import { normalizeClassName } from "#core/console/className.js";
 import type { Tables } from "#core/db/database.types.js";
@@ -16,14 +24,6 @@ import type {
   importRowSchema,
   importVerdictSchema,
 } from "#shared/console/teachers/import-preview.js";
-import { writeConsoleAuditLog } from "./audit.js";
-import {
-  type RegisterInput,
-  RpcError,
-  registerTeacherWithAccount,
-  TEACHERS_RESOURCE_KEY,
-} from "./teacherAccounts.js";
-import type { ConsoleAuditCtx } from "./types.js";
 
 type ImportRowInput = z.output<typeof importRowSchema>;
 type ImportRequest = z.output<typeof importRequestSchema>;

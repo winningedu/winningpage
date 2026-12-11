@@ -1,6 +1,6 @@
 // 확정 저장 7항목 추출과 검증 테스트(명세 No.104, 173, 174).
 import { describe, expect, it } from "vitest";
-import { MAX_EXTRACTED_NUMBERS } from "./constants.js";
+import { MAX_EXTRACTED_NUMBERS } from "#api/_lib/inquiry/constants.js";
 import {
   extractActivityFields,
   firstItem,
@@ -8,8 +8,8 @@ import {
   sentencesWithNumbers,
   sourceLines,
   validateFinalFields,
-} from "./extract.js";
-import type { SubmissionSections } from "./types.js";
+} from "#api/_lib/inquiry/extract.js";
+import type { SubmissionSections } from "#api/_lib/inquiry/types.js";
 
 const sections = (
   over: Partial<SubmissionSections> = {},

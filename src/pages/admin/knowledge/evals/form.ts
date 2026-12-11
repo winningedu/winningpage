@@ -4,7 +4,10 @@ import type {
   KnowledgeType,
   SweepResponse,
 } from "#shared/knowledge-eval/contract.js";
-import type { EvalParams, GoldenRowInput } from "./types.js";
+import type {
+  EvalParams,
+  GoldenRowInput,
+} from "@/pages/admin/knowledge/evals/types.js";
 
 /** 서버 EvalParams 와 같은 키. */
 export type EvalParamKey =

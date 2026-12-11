@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import TodayGoalCard from "./TodayGoalCard";
+import TodayGoalCard from "@/components/goal/dashboard/TodayGoalCard";
 
 const data = {
   studyHours: 2,

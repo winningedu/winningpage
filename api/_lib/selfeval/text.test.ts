@@ -12,7 +12,7 @@ import {
   normalizeNominalEndings,
   normalizeUniversity,
   splitSentences,
-} from "./text.js";
+} from "#api/_lib/selfeval/text.js";
 
 describe("splitSentences", () => {
   it("마침표, 물음표, 느낌표로 자르고 앞뒤 공백을 뗀다", () => {

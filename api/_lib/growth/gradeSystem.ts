@@ -1,6 +1,6 @@
 // 성장설계 등급 체계 판정, 평균 계산(순수 함수). 등급 체계는 앱이 정하며 생성 결과가 덮어쓰지 못한다(No.120).
 
-import type { GradeSystem, SemesterKey } from "./types.js";
+import type { GradeSystem, SemesterKey } from "#api/_lib/growth/types.js";
 
 export interface GradeBand {
   grade: number;

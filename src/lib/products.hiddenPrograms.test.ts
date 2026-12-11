@@ -28,10 +28,10 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   },
 }));
 
-vi.mock("./supabase", () => ({ supabase: {} }));
+vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
-import { useProducts } from "./products";
-import { QueryTestProvider } from "./site/siteApi.testkit";
+import { useProducts } from "@/lib/products";
+import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 
 function row(id: string, serviceKey: string) {
   return {

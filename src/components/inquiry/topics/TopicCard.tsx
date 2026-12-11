@@ -1,8 +1,11 @@
 import { useId, useState } from "react";
+import {
+  reliabilityNoteFor,
+  topicBadges,
+} from "@/components/inquiry/topics/topicsLogic";
 import { Button } from "@/components/ui/button";
 import type { Reliability, TopicView } from "@/lib/inquiry/api";
 import { LINK_KIND_LABELS } from "@/lib/inquiry/labels";
-import { reliabilityNoteFor, topicBadges } from "./topicsLogic";
 
 interface Props {
   topic: TopicView;

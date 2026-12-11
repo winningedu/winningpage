@@ -6,7 +6,7 @@ import {
   getGradeSystemLabelForGradeLevel,
   getOptionCode,
   renewalSurveyQuestions,
-} from "./renewalSurveyQuestions.ts";
+} from "@/data/renewalSurveyQuestions.ts";
 
 // 매핑: 중학생 → 중학생 평균 / 고1·고2 → 5등급제 / 고3·N수생 → 9등급제.
 test("중학생 → 중학생 평균", () => {

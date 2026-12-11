@@ -6,7 +6,7 @@ import {
   requireOnlineInquiryAvailableMiddleware,
   requireQnaBoardEnabledMiddleware,
 } from "@/lib/routeMiddleware";
-import contentRoutes from "./contentRoutes";
+import contentRoutes from "@/routes/contentRoutes";
 
 function middlewareOf(path: string) {
   return contentRoutes.find((route) => route.path === path)?.middleware;

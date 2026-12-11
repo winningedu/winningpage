@@ -7,7 +7,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/http/client";
-import TeacherResetPassword from "./TeacherResetPassword";
+import TeacherResetPassword from "@/pages/TeacherResetPassword";
 
 const mockSend = vi.fn();
 const mockVerify = vi.fn();

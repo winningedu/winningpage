@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import AppModal from "./AppModal";
+import AppModal from "@/components/goal/AppModal";
 
 describe("AppModal 긴 문구 줄바꿈", () => {
   it("children 래퍼가 min-w-0 이다", () => {

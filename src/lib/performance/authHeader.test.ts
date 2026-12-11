@@ -1,23 +1,32 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { requestDesignReport } from "./designReport";
-import { finalizeSubmission, requestEvaluation } from "./evaluation";
+import { requestDesignReport } from "@/lib/performance/designReport";
+import {
+  finalizeSubmission,
+  requestEvaluation,
+} from "@/lib/performance/evaluation";
 import {
   analyzeGuideUpload,
   submitManualGuide,
   uploadGuidePhotos,
-} from "./guideUpload";
-import { fetchSavedReportDetail, fetchSavedReportsList } from "./reports";
-import { fetchSessionDetail } from "./session";
-import { fetchSubmissionForm, saveSubmission } from "./submission";
-import { recommendTopics } from "./topics";
+} from "@/lib/performance/guideUpload";
+import {
+  fetchSavedReportDetail,
+  fetchSavedReportsList,
+} from "@/lib/performance/reports";
+import { fetchSessionDetail } from "@/lib/performance/session";
+import {
+  fetchSubmissionForm,
+  saveSubmission,
+} from "@/lib/performance/submission";
+import { recommendTopics } from "@/lib/performance/topics";
 
 // 수행평가 호출은 토큰을 인자로 받지 않는다. 공용 ky 클라이언트가 세션의 토큰을 붙이고, 세션이 없으면 헤더를 생략한다.
 const session = vi.hoisted(() => ({
   current: null as null | { user: { id: string }; access_token: string },
 }));
 
-vi.mock("../supabase", () => ({
+vi.mock("@/lib/supabase", () => ({
   supabase: {
     auth: { getSession: async () => ({ data: { session: session.current } }) },
   },

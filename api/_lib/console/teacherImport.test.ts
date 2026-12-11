@@ -3,8 +3,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, test } from "vitest";
-import { RpcError } from "./teacherAccounts.js";
-import { previewTeacherImport } from "./teacherImport.js";
+import { RpcError } from "#api/_lib/console/teacherAccounts.js";
+import { previewTeacherImport } from "#api/_lib/console/teacherImport.js";
 
 interface Settled {
   data?: unknown;

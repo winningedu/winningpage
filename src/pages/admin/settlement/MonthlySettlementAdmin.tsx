@@ -9,12 +9,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ApiError } from "@/lib/http/client";
+import { settlementMonthlyQuery } from "@/pages/admin/settlement/api";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
 import { downloadCsv, formatValue } from "@/pages/admin/shared/csvExport";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
-import { settlementMonthlyQuery } from "./api";
 
 // ---------------------------------------------------------------------------
 // 월별 정산(REV-07). 그 달에 속한 일일 정산 값의 합을 최근 달부터 보인다.

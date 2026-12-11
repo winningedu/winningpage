@@ -1,7 +1,7 @@
 // 상품 관리 API 계약. 서버(api/_routes/admin/products.ts)는 요청 스키마로 검증하고, 브라우저는 응답 스키마로 검증한다.
 
 import { z } from "zod";
-import { uuidId } from "../http/params.js";
+import { uuidId } from "#shared/http/params.js";
 
 /** 상품 관리 라우트의 도메인 problem code. 공통 코드는 shared/http/codes.ts 다. */
 export const PRODUCT_ERROR = {

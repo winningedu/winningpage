@@ -3,14 +3,17 @@ import {
   AppShellSidebarProvider,
   AppShellSidebarTrigger,
 } from "@/components/app-shell/AppShellSidebar";
+import { deriveInquirySteps } from "@/components/inquiry/deriveInquirySteps";
+import InquiryNotice from "@/components/inquiry/InquiryNotice";
+import {
+  InquiryShellProvider,
+  useInquiryShell,
+} from "@/components/inquiry/InquiryShellContext";
+import InquirySidebar from "@/components/inquiry/InquirySidebar";
 import SiteHeader from "@/components/SiteHeader";
 import RouteLoadingOverlay from "@/components/ui/RouteLoadingOverlay";
 import { SidebarInset } from "@/components/ui/sidebar";
 import { ToastProvider } from "@/context/ToastContext";
-import { deriveInquirySteps } from "./deriveInquirySteps";
-import InquiryNotice from "./InquiryNotice";
-import { InquiryShellProvider, useInquiryShell } from "./InquiryShellContext";
-import InquirySidebar from "./InquirySidebar";
 
 // 심화탐구 학생 앱 셸(/app/inquiry/*). 성장설계 셸(GrowthAppLayout)과 같은 구성이다:
 // 공통 헤더, 사이드바, 본문 SidebarInset, 소프트 내비게이션 로딩 표시, ToastProvider.

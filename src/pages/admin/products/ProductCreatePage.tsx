@@ -1,5 +1,5 @@
-import { useProductList } from "./api";
-import ProductForm from "./ProductForm";
+import { useProductList } from "@/pages/admin/products/api";
+import ProductForm from "@/pages/admin/products/ProductForm";
 
 // 단일 상품 등록(PRD-02). 카테고리 선택지는 목록 조회 결과에서 읽는다.
 export default function ProductCreatePage() {

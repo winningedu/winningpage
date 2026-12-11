@@ -21,7 +21,6 @@ import {
 } from "#shared/inquiry/reports.js";
 import { sessionResponse } from "#shared/inquiry/session.js";
 import { submissionResponse } from "#shared/inquiry/submission.js";
-import { requestJson } from "../selfeval/request";
 import type {
   AssetsBody,
   AssetsResponse,
@@ -39,10 +38,11 @@ import type {
   SessionResponse,
   SubmissionBody,
   SubmissionResponse,
-} from "./types";
+} from "@/lib/inquiry/types";
+import { requestJson } from "@/lib/selfeval/request";
 
-export type { ApiResult } from "./apiResult";
-export type * from "./types";
+export type { ApiResult } from "@/lib/inquiry/apiResult";
+export type * from "@/lib/inquiry/types";
 
 // ── 세션, 자산, 작성본 ────────────────────────────────────────────────
 /** 화면 1 부트스트랩. resume 은 열린 세션 조회, create 는 정보 입력 제출. */

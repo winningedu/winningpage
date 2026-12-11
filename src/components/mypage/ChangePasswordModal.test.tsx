@@ -1,8 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import ChangePasswordModal from "@/components/mypage/ChangePasswordModal";
 import { PWNED_PASSWORD_MESSAGE } from "@/lib/pwnedPassword";
-import ChangePasswordModal from "./ChangePasswordModal";
 
 // ChangePhoneModal.test.tsx 의 vi.mock("@/lib/supabase") 관례를 따른다.
 // 네트워크 조회(checkPwnedPassword)만 목으로 바꾸고 메시지와 에러 판별은 실제 모듈을 쓴다.

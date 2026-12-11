@@ -1,10 +1,10 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import AddMockExamGradeModal from "./AddMockExamGradeModal";
-import AddNaesinGradeModal from "./AddNaesinGradeModal";
-import AddScheduleFullModal from "./AddScheduleFullModal";
-import AddWorkbookModal from "./AddWorkbookModal";
+import AddMockExamGradeModal from "@/components/goal/modals/AddMockExamGradeModal";
+import AddNaesinGradeModal from "@/components/goal/modals/AddNaesinGradeModal";
+import AddScheduleFullModal from "@/components/goal/modals/AddScheduleFullModal";
+import AddWorkbookModal from "@/components/goal/modals/AddWorkbookModal";
 
 // 모달은 닫힌 동안에도 마운트된 채라, open이 true로 바뀔 때마다 폼을 initial 기준으로
 // 다시 채운다는 현재 동작을 고정한다(특성화 테스트).

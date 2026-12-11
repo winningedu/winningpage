@@ -1,5 +1,5 @@
-import MyPageModalShell from "./MyPageModalShell";
-import ModalFooter from "./modal/ModalFooter";
+import MyPageModalShell from "@/components/mypage/MyPageModalShell";
+import ModalFooter from "@/components/mypage/modal/ModalFooter";
 
 // 환불 신청 접수 완료 모달 (Figma 3762:19708) — 확인 버튼 1개짜리 단순 안내 모달.
 //

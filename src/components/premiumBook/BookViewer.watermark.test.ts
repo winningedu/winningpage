@@ -10,7 +10,9 @@ vi.mock("@/config/site", () => ({
 
 describe("BookViewer — WATERMARK_SRC", () => {
   it("site.logo.stacked를 그대로 쓴다", async () => {
-    const { WATERMARK_SRC } = await import("./BookViewer");
+    const { WATERMARK_SRC } = await import(
+      "@/components/premiumBook/BookViewer"
+    );
 
     expect(WATERMARK_SRC).toBe("/images/schoolmentor-logo-stacked.png");
   });

@@ -27,22 +27,22 @@
 //
 // 판단은 api/_lib/knowledge/preview.ts, 계약 검증은 knowledge-search.test.ts.
 
-import type { SearchPreviewResult } from "#shared/knowledge/contract.js";
-import { knowledgeSearchBody } from "#shared/knowledge/request.js";
-import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
-import { performanceTraceContext } from "../../_lib/ai/telemetry/performanceContext.js";
-import { createAiTrace } from "../../_lib/ai/telemetry/trace.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { knowledgePermissionKey } from "../../_lib/knowledge/permission.js";
+import { scheduleAfterResponse } from "#api/_lib/afterResponse.js";
+import { performanceTraceContext } from "#api/_lib/ai/telemetry/performanceContext.js";
+import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { knowledgePermissionKey } from "#api/_lib/knowledge/permission.js";
 import {
   buildSearchPreviewItems,
   buildSearchPreviewRpc,
-} from "../../_lib/knowledge/preview.js";
-import { embedText } from "../../_lib/performance/embeddings.js";
-import { buildKnowledgeQueryText } from "../../_lib/performance/knowledge.js";
+} from "#api/_lib/knowledge/preview.js";
+import { embedText } from "#api/_lib/performance/embeddings.js";
+import { buildKnowledgeQueryText } from "#api/_lib/performance/knowledge.js";
+import type { SearchPreviewResult } from "#shared/knowledge/contract.js";
+import { knowledgeSearchBody } from "#shared/knowledge/request.js";
 
 const guard = admin({
   permission: { key: knowledgePermissionKey, level: "view" },

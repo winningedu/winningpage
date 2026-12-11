@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import EffortSubjectCard from "./EffortSubjectCard";
+import EffortSubjectCard from "@/components/goal/plan/EffortSubjectCard";
 
 // 인라인 편집 자체(제목/페이지 blur 저장, 삭제 2단계 확인, 완독 버튼)는
 // EffortWorkbookRow.test.tsx가 담당한다 — 여기서는 카드 레이아웃과 배선만 검증한다.

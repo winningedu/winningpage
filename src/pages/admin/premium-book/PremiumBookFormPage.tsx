@@ -8,6 +8,14 @@ import {
 } from "react-router";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/http/client";
+import { usePage, useSavePage } from "@/pages/admin/premium-book/api";
+import { Heading } from "@/pages/admin/premium-book/Heading";
+import { PREMIUM_BOOK_PATH } from "@/pages/admin/premium-book/paths";
+import type {
+  PremiumBookAdminConfig,
+  PremiumBookPageRow,
+} from "@/pages/admin/premium-book/types";
+import { useLoadErrorToast } from "@/pages/admin/premium-book/useLoadErrorToast";
 import {
   AdminForm,
   removeSectionFiles,
@@ -17,11 +25,6 @@ import { reportAdminError } from "@/pages/admin/shared/adminErrors";
 import { toastSuccess } from "@/pages/admin/shared/adminToast";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
-import { usePage, useSavePage } from "./api";
-import { Heading } from "./Heading";
-import { PREMIUM_BOOK_PATH } from "./paths";
-import type { PremiumBookAdminConfig, PremiumBookPageRow } from "./types";
-import { useLoadErrorToast } from "./useLoadErrorToast";
 
 interface PremiumBookPageFormValues {
   sort_order: number | string;

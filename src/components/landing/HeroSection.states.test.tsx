@@ -3,7 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
-import HeroSection from "./HeroSection";
+import HeroSection from "@/components/landing/HeroSection";
 
 function renderHero(
   props: Partial<React.ComponentProps<typeof HeroSection>> = {},

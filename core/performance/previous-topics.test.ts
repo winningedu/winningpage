@@ -6,7 +6,7 @@ import {
   PREVIOUS_TOPIC_MAX_COUNT,
   PREVIOUS_TOPIC_MAX_LENGTH,
   splitPreviousTopics,
-} from "./previous-topics.js";
+} from "#core/performance/previous-topics.js";
 
 describe("previous-topics 상수", () => {
   it("최대 5개, 항목당 80자다", () => {

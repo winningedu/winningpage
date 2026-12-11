@@ -4,14 +4,14 @@ import {
   MAX_MODEL_ATTEMPTS_PER_MODE,
   SESSION_EXPIRY_DAYS,
   TOPIC_MAX_ROUNDS,
-} from "./constants.js";
+} from "#api/_lib/inquiry/constants.js";
 import type {
   GenerationMode,
   GenerationState,
   ModeState,
   ScreenStep,
   SessionStatus,
-} from "./types.js";
+} from "#api/_lib/inquiry/types.js";
 
 export type GateTarget = GenerationMode | "finalize" | "submission";
 

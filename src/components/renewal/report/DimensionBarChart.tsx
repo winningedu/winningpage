@@ -1,4 +1,4 @@
-import ScoreBar from "./ScoreBar";
+import ScoreBar from "@/components/renewal/report/ScoreBar";
 
 interface DimensionArea {
   name: string;

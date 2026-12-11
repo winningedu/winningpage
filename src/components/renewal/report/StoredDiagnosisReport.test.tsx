@@ -9,7 +9,7 @@ import {
   validAnswers,
 } from "#core/diagnosis-v3/testFixtures.js";
 import { SCHEMA_VERSION } from "#core/diagnosis-v3/version.js";
-import StoredDiagnosisReport from "./StoredDiagnosisReport";
+import StoredDiagnosisReport from "@/components/renewal/report/StoredDiagnosisReport";
 
 const row = (payload: unknown) => ({
   schema_version: SCHEMA_VERSION,

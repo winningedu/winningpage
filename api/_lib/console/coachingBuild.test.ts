@@ -1,18 +1,19 @@
 // 코칭 한 벌 조립(W9). 자료 읽기에서 나온 서비스 상태 사실이 문구 입력(TextFacts)까지 넘어가는지 본다.
 
 import { beforeEach, expect, test, vi } from "vitest";
-import type { TextFacts } from "./coachingText.js";
+import type { TextFacts } from "#api/_lib/console/coachingText.js";
 import {
   createFakeAdmin,
   createKitState,
   type KitState,
   matchRows,
-} from "./consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
 
 const seen = vi.hoisted(() => ({ facts: null as unknown as TextFacts }));
 
-vi.mock("./coachingText.js", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./coachingText.js")>();
+vi.mock("#api/_lib/console/coachingText.js", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("#api/_lib/console/coachingText.js")>();
   return {
     ...actual,
     buildCoachingText: (facts: TextFacts) => {
@@ -22,8 +23,8 @@ vi.mock("./coachingText.js", async (importOriginal) => {
   };
 });
 
-import { buildCoaching } from "./coachingBuild.js";
-import { v3Payload } from "./diagnosisV3TestKit.js";
+import { buildCoaching } from "#api/_lib/console/coachingBuild.js";
+import { v3Payload } from "#api/_lib/console/diagnosisV3TestKit.js";
 
 let kit: KitState;
 

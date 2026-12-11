@@ -6,25 +6,25 @@ import {
   callRoute,
   createAdminFake,
   problemCode,
-} from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown, audit: vi.fn() }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-vi.mock("../../_lib/accessLog/adminWrite.js", async (importOriginal) => ({
+vi.mock("#api/_lib/accessLog/adminWrite.js", async (importOriginal) => ({
   ...(await importOriginal<
-    typeof import("../../_lib/accessLog/adminWrite.js")
+    typeof import("#api/_lib/accessLog/adminWrite.js")
   >()),
   scheduleAdminAudit: kit.audit,
 }));
 
-import { buildAdminAuditRow } from "../../_lib/accessLog/adminWrite.js";
-import { app } from "../app.js";
+import { buildAdminAuditRow } from "#api/_lib/accessLog/adminWrite.js";
+import { app } from "#api/_routes/app.js";
 
 const ID = "7f3c2a10-5b1e-4c55-9a52-0f6d1f8f9b11";
 

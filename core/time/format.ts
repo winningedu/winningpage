@@ -4,8 +4,8 @@
  * 시간대를 생략하면 브라우저 시간대로 보여 준다.
  */
 
-import { ymdIn } from "./day.js";
-import { browserTimeZone } from "./zone.js";
+import { ymdIn } from "#core/time/day.js";
+import { browserTimeZone } from "#core/time/zone.js";
 
 /** tz 의 YYYY-MM-DD. */
 export function formatDate(instant: Date | string, tz?: string): string {

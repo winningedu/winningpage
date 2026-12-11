@@ -23,6 +23,17 @@
 // 권한: 메뉴 members. GET 은 view, 쓰기는 edit.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { admin, userClient } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import {
+  canViewTenantNames,
+  findMemberStub,
+  memberNotFound,
+  withTenantName,
+} from "#api/_lib/members/member.js";
+import { getSiteKey } from "#api/_lib/site.js";
 import { allInOrder } from "#core/concurrency/allInOrder.js";
 import type { Tables } from "#core/db/database.types.js";
 import { SITES } from "#core/sites/sites.js";
@@ -51,17 +62,6 @@ import {
   memberPatchBody,
   memberTenantBody,
 } from "#shared/members/detail.js";
-import { admin, userClient } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import {
-  canViewTenantNames,
-  findMemberStub,
-  memberNotFound,
-  withTenantName,
-} from "../../_lib/members/member.js";
-import { getSiteKey } from "../../_lib/site.js";
 
 type Counterpart = NonNullable<MemberLinks["items"][number]["profile"]>;
 

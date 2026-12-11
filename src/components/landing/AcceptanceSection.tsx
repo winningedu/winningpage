@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { LANDING_MARQUEE_SPEED } from "@/components/landing/marqueeConfig";
 import { useInfiniteMarquee } from "@/hooks/useInfiniteMarquee";
-import { LANDING_MARQUEE_SPEED } from "./marqueeConfig";
 
 type TrackKey = (typeof TRACK_TABS)[number]["key"];
 

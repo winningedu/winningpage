@@ -1,4 +1,4 @@
-import type { SERVICES } from "./services";
+import type { SERVICES } from "@/pages/console/students/services";
 
 export type {
   SpecialReason,

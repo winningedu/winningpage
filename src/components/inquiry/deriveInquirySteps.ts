@@ -6,9 +6,9 @@
 // 상태: current(지금 화면, 다른 판정보다 우선), done, upcoming(앞 단계가 done 이라 들어갈 수 있음),
 //   locked(앞 단계가 done 이 아님, to 는 null).
 
+import { INQUIRY_PATHS } from "@/components/inquiry/inquiryPaths";
 import { STEP_NAMES } from "@/lib/inquiry/labels";
 import type { ScreenStep, SessionStatus } from "@/lib/inquiry/types";
-import { INQUIRY_PATHS } from "./inquiryPaths";
 
 export type InquiryScreenStep = ScreenStep;
 

@@ -83,21 +83,21 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   },
 }));
 
-vi.mock("./admin/engine/api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./admin/engine/api")>()),
+vi.mock("@/pages/admin/engine/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/pages/admin/engine/api")>()),
   fetchSectionList: vi.fn(async () => ({ items: [], total: 0 })),
 }));
 
-vi.mock("./admin/shared/adminSession", () => ({
+vi.mock("@/pages/admin/shared/adminSession", () => ({
   getFreshSupabaseAccessTokenOrSignOut: async () => "token",
 }));
 
 import { Toaster } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
-import { AdminSectionRoute } from "./Admin";
-import { TestQueryProvider } from "./admin/engine/testQuery";
-import { ConfirmAdminHost } from "./admin/shared/confirmAdmin";
-import { SectionEditAccessProvider } from "./admin/shared/sectionEditAccess";
+import { AdminSectionRoute } from "@/pages/Admin";
+import { TestQueryProvider } from "@/pages/admin/engine/testQuery";
+import { ConfirmAdminHost } from "@/pages/admin/shared/confirmAdmin";
+import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
 
 const PREVIEW = {
   sourceRowCount: 1,

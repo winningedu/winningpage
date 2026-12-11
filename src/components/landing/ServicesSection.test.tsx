@@ -2,8 +2,8 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, test } from "vitest";
-import ServicesSection from "./ServicesSection";
-import type { Service } from "./services/ServiceCard";
+import ServicesSection from "@/components/landing/ServicesSection";
+import type { Service } from "@/components/landing/services/ServiceCard";
 
 // QA 시트 행29·60 — 핵심 서비스 9카드(3×3) 확장. 기존 6카드 + 성장설계·컨설팅
 // 프리미엄·국제·해외 프리미엄. PREMIUM 배지는 2026-09-03부터 일러스트 PNG에 이미

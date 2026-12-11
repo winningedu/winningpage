@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { decideMutation } from "./mutations.js";
-import type { PlanItemRow } from "./types.js";
+import { decideMutation } from "#api/_lib/growth/plan/mutations.js";
+import type { PlanItemRow } from "#api/_lib/growth/plan/types.js";
 
 const ID = "3f2b8c1e-9a4d-4e6b-8c2a-1d5e7f9a0b3c";
 const REF = "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d";

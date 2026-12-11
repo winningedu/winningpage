@@ -18,17 +18,17 @@ vi.mock("@/hooks/useMemberType", () => ({
     refetch: vi.fn(),
   }),
 }));
-vi.mock("./checkout/StudentCheckout", () => ({
+vi.mock("@/pages/checkout/StudentCheckout", () => ({
   default: ({ orderId }: { orderId: string }) => <p>학생 결제 {orderId}</p>,
 }));
-vi.mock("./checkout/StudentEnrollmentRequest", () => ({
+vi.mock("@/pages/checkout/StudentEnrollmentRequest", () => ({
   default: () => <p>학생 결제 요청</p>,
 }));
-vi.mock("./checkout/ParentCheckout", () => ({
+vi.mock("@/pages/checkout/ParentCheckout", () => ({
   default: () => <p>학부모 결제</p>,
 }));
 
-import Checkout from "./Checkout";
+import Checkout from "@/pages/Checkout";
 
 function renderAt(entry: string) {
   render(

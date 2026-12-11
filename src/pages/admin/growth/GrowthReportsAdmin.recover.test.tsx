@@ -6,18 +6,18 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("@/lib/http/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/http/client")>()),
-  api: (await import("./fakeApi")).fakeApi,
+  api: (await import("@/pages/admin/growth/fakeApi")).fakeApi,
 }));
 
 import { ApiError } from "@/lib/http/client";
-import { callsTo, on, resetApi } from "./fakeApi";
+import { callsTo, on, resetApi } from "@/pages/admin/growth/fakeApi";
 import {
   archivedItem,
   detailPath,
   LIST,
   listBody,
   renderGrowth,
-} from "./testKit";
+} from "@/pages/admin/growth/testKit";
 
 const RECOVER = "admin/growth-recover";
 

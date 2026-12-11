@@ -2,15 +2,15 @@
 // 요청 검증과 응답 모양은 shared/knowledge-item/contract.ts 를 따른다.
 // 권한: 메뉴 knowledgeEvals 의 view(기준 문제집 화면이 쓰는 제목 읽기만 연다). 다른 열(embedding, content 등)은 돌려주지 않는다.
 
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   TITLES_SEARCH_LIMIT,
   type TitlesResponse,
   titlesQuery,
 } from "#shared/knowledge-item/contract.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
 
 const TABLE = "winning_assessment_knowledge_items";
 

@@ -8,7 +8,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { AdminForm } from "./AdminEngine";
+import { AdminForm } from "@/pages/admin/shared/AdminEngine";
 
 const CASES = [
   { type: "image", label: "이미지 업로드", multiple: false },

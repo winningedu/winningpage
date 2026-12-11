@@ -12,11 +12,12 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { api } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
-import FormatErrorDialog, { dropSubject } from "../FormatErrorDialog";
-import PageHeader from "../PageHeader";
-import type { FormatErrorItem } from "../types";
-import ExcelPreview from "./ExcelPreview";
-import ExcelUpload from "./ExcelUpload";
+import FormatErrorDialog, {
+  dropSubject,
+} from "@/pages/console/FormatErrorDialog";
+import PageHeader from "@/pages/console/PageHeader";
+import ExcelPreview from "@/pages/console/teachers/ExcelPreview";
+import ExcelUpload from "@/pages/console/teachers/ExcelUpload";
 import {
   type ApplyMode,
   type ApplyTotals,
@@ -26,11 +27,15 @@ import {
   REASON_LABEL,
   type Reason,
   type Verdict,
-} from "./excelImport";
-import IssuedPanel from "./IssuedPanel";
-import { failureMessage } from "./roster";
-import { EMPTY_TEACHER_MESSAGE, parseTeacherLines } from "./teacherFile";
-import type { TeacherFileRow } from "./types";
+} from "@/pages/console/teachers/excelImport";
+import IssuedPanel from "@/pages/console/teachers/IssuedPanel";
+import { failureMessage } from "@/pages/console/teachers/roster";
+import {
+  EMPTY_TEACHER_MESSAGE,
+  parseTeacherLines,
+} from "@/pages/console/teachers/teacherFile";
+import type { TeacherFileRow } from "@/pages/console/teachers/types";
+import type { FormatErrorItem } from "@/pages/console/types";
 
 type Phase =
   | { step: "input" }

@@ -1,9 +1,10 @@
 // 세션 응답 조립의 판단 부분(부록 A 1번). DB 없이 입력만 보고 결정하는 순수 함수다.
 
-import { AREAS } from "#shared/inquiry/contract.js";
-import type { SessionBody } from "#shared/inquiry/session.js";
-import { buildHandoff, pickLatestCompleted } from "./growthHandoff.js";
-import { canStartNewSession } from "./session.js";
+import {
+  buildHandoff,
+  pickLatestCompleted,
+} from "#api/_lib/inquiry/growthHandoff.js";
+import { canStartNewSession } from "#api/_lib/inquiry/session.js";
 import type {
   Area,
   GradeLabel,
@@ -11,7 +12,9 @@ import type {
   HandoffView,
   PlanItemRow,
   SessionInfo,
-} from "./types.js";
+} from "#api/_lib/inquiry/types.js";
+import { AREAS } from "#shared/inquiry/contract.js";
+import type { SessionBody } from "#shared/inquiry/session.js";
 
 export type CreateDecision =
   | { kind: "create" }

@@ -2,25 +2,25 @@
 // 검사와 삭제는 fn_class_delete 한 문장이라, 그 사이에 학생이 들어와도 비어 있지 않은 반은 지워지지 않는다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { deleteResponseSchema } from "#shared/console/classes/delete.js";
-import { callRoute } from "../../../_lib/adminRoute.testkit.js";
-import type { KitState } from "../../../_lib/console/consoleTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import type { KitState } from "#api/_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,
   createKitState,
   matchRows,
   schoolAdminActor,
-} from "../../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { deleteResponseSchema } from "#shared/console/classes/delete.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { app } from "../../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/console/classes/delete" };
 const post = (body: unknown) => callRoute(route, { method: "POST", body });

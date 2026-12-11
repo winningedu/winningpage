@@ -2,8 +2,8 @@
 // 요청의 knowledgeType 으로 레지스트리의 섹션을 찾는다(키 표를 따로 두지 않는다).
 
 import type { Context } from "hono";
-import { SECTIONS } from "../admin-sections/registry.js";
-import { RouteParamError } from "../hono/routeParam.js";
+import { SECTIONS } from "#api/_lib/admin-sections/registry.js";
+import { RouteParamError } from "#api/_lib/hono/routeParam.js";
 
 const KNOWLEDGE_TABLE = "winning_assessment_knowledge_items";
 

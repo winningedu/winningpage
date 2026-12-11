@@ -1,8 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import type { CitationItem } from "./api";
-import CitationsTab from "./CitationsTab";
+import type { CitationItem } from "@/pages/admin/telemetry/api";
+import CitationsTab from "@/pages/admin/telemetry/CitationsTab";
 
 const item = (resourceId: string, citedCount: number): CitationItem => ({
   resourceId,

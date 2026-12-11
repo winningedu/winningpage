@@ -13,23 +13,23 @@ const repo = vi.hoisted(() => ({
   updateStudentGrades: vi.fn(),
   saveGoalDirectionReport: vi.fn(),
 }));
-vi.mock("../../_lib/goal/repo.js", async (importOriginal) => ({
+vi.mock("#api/_lib/goal/repo.js", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   ...repo,
 }));
-vi.mock("../../_lib/httpAuth.js", () => ({
+vi.mock("#api/_lib/httpAuth.js", () => ({
   resolveUser: async () => ({ userId: "u1", user: { id: "u1" }, token: "t" }),
 }));
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({}),
 }));
 
-import { callGoal } from "../../_lib/goal/route.testkit.js";
+import { callGoal } from "#api/_lib/goal/route.testkit.js";
 
 // 루트 앱 import 는 무거워(단독 3초대) 첫 테스트가 5초 제한을 먹는다. 수집 단계에서 미리 불러 둔다.
-await import("../../_routes/app.js");
+await import("#api/_routes/app.js");
 
 const naesinEntry = {
   term: "고2 1학기 중간",

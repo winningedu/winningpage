@@ -1,4 +1,8 @@
 import { Link, useLocation } from "react-router";
+import {
+  GOAL_NAV_FOOTER,
+  GOAL_NAV_GROUPS,
+} from "@/components/goal/goalNavItems";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   SidebarContent,
@@ -13,7 +17,6 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import type { GoalStudentPayload } from "@/lib/goalApi";
-import { GOAL_NAV_FOOTER, GOAL_NAV_GROUPS } from "./goalNavItems";
 
 interface GoalSidebarContentProps {
   profile: GoalStudentPayload["profile"] | null;

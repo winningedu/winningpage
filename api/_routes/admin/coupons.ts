@@ -5,6 +5,23 @@
 // 예전 화면도 쿠폰에 소속 범위를 두지 않았다(RLS 는 is_admin 뿐). 그래서 id 읽기와 수정은 소속으로 거르지 않는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  GRANT_ERRORS,
+  REVOKE_ERRORS,
+  throwRpcError,
+  VOID_ERRORS,
+} from "#api/_lib/coupon/rpcError.js";
+import { throwCouponSaveError } from "#api/_lib/coupon/saveError.js";
+import { attachUsers } from "#api/_lib/coupon/users.js";
+import { admin, userClient } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { idempotency } from "#api/_lib/hono/idempotency.js";
+import {
+  methodNotAllowed,
+  notFound,
+  ProblemError,
+} from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import { allInOrder } from "#core/concurrency/allInOrder.js";
 import {
   COUPON_ERROR,
@@ -25,23 +42,6 @@ import {
   type UserSearch,
   userSearchQuery,
 } from "#shared/coupon/contract.js";
-import {
-  GRANT_ERRORS,
-  REVOKE_ERRORS,
-  throwRpcError,
-  VOID_ERRORS,
-} from "../../_lib/coupon/rpcError.js";
-import { throwCouponSaveError } from "../../_lib/coupon/saveError.js";
-import { attachUsers } from "../../_lib/coupon/users.js";
-import { admin, userClient } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { idempotency } from "../../_lib/hono/idempotency.js";
-import {
-  methodNotAllowed,
-  notFound,
-  ProblemError,
-} from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
 
 /** 없는 쿠폰이면 404 NOT_FOUND 를 던진다. */
 async function assertCouponExists(

@@ -1,17 +1,17 @@
 import type { ComponentType } from "react";
-import type { FieldOption } from "@/pages/admin/types";
 import {
   BannerFormPreview,
   bannerFormToPayload,
   loadTenantOptions,
   SideBannerFormPreview,
-} from "./bannersForm";
+} from "@/pages/admin/configs/bannersForm";
 import {
   MentorCardFormPreview,
   mentorFormToPayload,
   mentorFormValidate,
   mentorRowToForm,
-} from "./mentorStrategiesForm";
+} from "@/pages/admin/configs/mentorStrategiesForm";
+import type { FieldOption } from "@/pages/admin/types";
 
 interface MainImageSpec {
   width?: number;

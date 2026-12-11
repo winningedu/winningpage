@@ -7,7 +7,7 @@ import {
   displayNamesFor,
   maskName,
   nameMatchesQuery,
-} from "./maskName.js";
+} from "#api/_lib/console/maskName.js";
 
 // 가림 여부는 사이트가 정한다. 기존 가림 검증은 스쿨멘토로 고정하고, 위닝은 따로 본다.
 beforeEach(() => {

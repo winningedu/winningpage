@@ -2,18 +2,29 @@
 // 값이 기록에서 왔는지(record), 학생이 쓴 것인지(student)는 서버가 결정론으로 가른다.
 
 import type { z } from "zod";
-import type { analyzeRunResponse } from "#shared/selfeval/analyze.js";
-import { classifyFieldSources, mergeStudentEdits } from "../analysisSources.js";
-import { detectConflicts, resolveConflict } from "../conflict.js";
+import {
+  classifyFieldSources,
+  mergeStudentEdits,
+} from "#api/_lib/selfeval/analysisSources.js";
+import {
+  detectConflicts,
+  resolveConflict,
+} from "#api/_lib/selfeval/conflict.js";
 import {
   type Db,
   loadSessionActivities,
   updateSession,
   updateSessionActivityAnalysis,
-} from "../db.js";
-import { buildAnalyzePrompt } from "../prompts.js";
-import { runModelStep } from "../runModelStep.js";
-import { guardStep } from "../session.js";
+} from "#api/_lib/selfeval/db.js";
+import { buildAnalyzePrompt } from "#api/_lib/selfeval/prompts.js";
+import { runModelStep } from "#api/_lib/selfeval/runModelStep.js";
+import { guardStep } from "#api/_lib/selfeval/session.js";
+import {
+  laterStep,
+  readAnalysis,
+  splitActivities,
+  touchSession,
+} from "#api/_lib/selfeval/steps/shared.js";
 import type {
   ActivityRecordLike,
   Analysis,
@@ -24,14 +35,9 @@ import type {
   SessionRow,
   SimpleOutcome,
   StepSpec,
-} from "../types.js";
-import { validateAnalyzeResponse } from "../validation.js";
-import {
-  laterStep,
-  readAnalysis,
-  splitActivities,
-  touchSession,
-} from "./shared.js";
+} from "#api/_lib/selfeval/types.js";
+import { validateAnalyzeResponse } from "#api/_lib/selfeval/validation.js";
+import type { analyzeRunResponse } from "#shared/selfeval/analyze.js";
 
 export type AnalyzeResult = Pick<
   z.output<typeof analyzeRunResponse>,

@@ -7,8 +7,8 @@ import {
   finalizeDesign,
   precheckDesign,
   validateDesignBody,
-} from "./designFlow.js";
-import { INQUIRY_PROMPT_VERSION } from "./generateDb.js";
+} from "#api/_lib/inquiry/designFlow.js";
+import { INQUIRY_PROMPT_VERSION } from "#api/_lib/inquiry/generateDb.js";
 import type {
   AssetView,
   DesignReport,
@@ -16,7 +16,7 @@ import type {
   SessionRow,
   TopicDetail,
   TopicView,
-} from "./types.js";
+} from "#api/_lib/inquiry/types.js";
 
 const SID = "123e4567-e89b-12d3-a456-426614174000";
 const TID = "223e4567-e89b-12d3-a456-426614174000";

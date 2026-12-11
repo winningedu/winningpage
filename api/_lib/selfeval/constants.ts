@@ -5,7 +5,7 @@ import type {
   LinkType,
   ModelStepKey,
   ParagraphRole,
-} from "./types.js";
+} from "#api/_lib/selfeval/types.js";
 
 export const AREA_LABELS: Record<Area, string> = {
   subject: "교과",

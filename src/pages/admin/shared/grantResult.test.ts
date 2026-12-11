@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { grantResultText } from "./grantResult";
+import { grantResultText } from "@/pages/admin/shared/grantResult";
 
 const BASE = {
   quotaTotal: 3,

@@ -1,7 +1,9 @@
 import { Fragment, useState } from "react";
+import {
+  CARD_DESC_MUTED_CLASS,
+  CARD_TITLE_CLASS,
+} from "@/components/services/serviceTokens";
 import { ScrollArea } from "@/components/ui/scroll-area";
-
-import { CARD_DESC_MUTED_CLASS, CARD_TITLE_CLASS } from "./serviceTokens";
 
 interface TabCard {
   title: string;

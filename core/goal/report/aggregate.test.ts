@@ -30,7 +30,7 @@ import {
   resolveWeeklyPeriod,
   sumHoursByProfile,
   summarizePlanTaskCompletion,
-} from "./aggregate.js";
+} from "#core/goal/report/aggregate.js";
 
 // ---------------------------------------------------------------------------
 // 기간 경계 — 순수 달력

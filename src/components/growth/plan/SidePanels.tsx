@@ -1,4 +1,4 @@
-import { buildChangeRows } from "./planLogic";
+import { buildChangeRows } from "@/components/growth/plan/planLogic";
 
 const CARD = "rounded-xl border border-border bg-white p-5";
 

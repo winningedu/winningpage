@@ -19,8 +19,8 @@ import {
   getCategoryLabel,
   getCoverUrl,
   normalizeImageUrls,
-} from "./columnData";
-import { getVideoId } from "./kind";
+} from "@/pages/column/columnData";
+import { getVideoId } from "@/pages/column/kind";
 
 const RELATED_PAGE_SIZE = 4;
 

@@ -27,16 +27,12 @@
 // _lib/inquiry/designFlow.ts, 러너는 _lib/inquiry/generate.ts 에서 검증한다.
 
 import { z } from "zod";
-import { allInOrder } from "#core/concurrency/allInOrder.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
-import type { PlanReportResponse } from "#shared/inquiry/plan-report.js";
-import { callStructured } from "../../_lib/ai/gemini.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { asGradeLabel } from "../../_lib/inquiry/bootstrap.js";
+import { callStructured } from "#api/_lib/ai/gemini.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { asGradeLabel } from "#api/_lib/inquiry/bootstrap.js";
 import {
   inquiryProblem,
   loadAssetViews,
@@ -44,7 +40,7 @@ import {
   loadSessionParts,
   noEntitlement,
   sessionNotFound,
-} from "../../_lib/inquiry/compose.js";
+} from "#api/_lib/inquiry/compose.js";
 import {
   loadDesignReport,
   loadLatestRoundTopics,
@@ -52,7 +48,7 @@ import {
   loadRecordsByIds,
   loadSession,
   loadTopic,
-} from "../../_lib/inquiry/db.js";
+} from "#api/_lib/inquiry/db.js";
 import {
   buildDesignInput,
   decideDesign,
@@ -60,20 +56,20 @@ import {
   designValidator,
   precheckDesign,
   validateDesignBody,
-} from "../../_lib/inquiry/designFlow.js";
+} from "#api/_lib/inquiry/designFlow.js";
 import {
   generationErrorOf,
   retryNotesFor,
   runGeneration,
-} from "../../_lib/inquiry/generate.js";
+} from "#api/_lib/inquiry/generate.js";
 import {
   consumeCredit,
   markSessionInProgress,
   saveDesign,
-} from "../../_lib/inquiry/generateDb.js";
-import { buildDesignPrompt } from "../../_lib/inquiry/prompts.js";
-import { parseGenerationState } from "../../_lib/inquiry/session.js";
-import { stageLabel, stageOf } from "../../_lib/inquiry/stage.js";
+} from "#api/_lib/inquiry/generateDb.js";
+import { buildDesignPrompt } from "#api/_lib/inquiry/prompts.js";
+import { parseGenerationState } from "#api/_lib/inquiry/session.js";
+import { stageLabel, stageOf } from "#api/_lib/inquiry/stage.js";
 import type {
   AssetView,
   Db,
@@ -82,13 +78,17 @@ import type {
   ReportRow,
   SessionRow,
   TopicView,
-} from "../../_lib/inquiry/types.js";
+} from "#api/_lib/inquiry/types.js";
 import {
   primaryAssetOf,
   primaryReliability,
   toDesignView,
   toTopicView,
-} from "../../_lib/inquiry/views.js";
+} from "#api/_lib/inquiry/views.js";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
+import type { PlanReportResponse } from "#shared/inquiry/plan-report.js";
 
 const guard = user({
   unhandledMessage: "설계 리포트 생성에 실패했습니다.",

@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
+import { useReportGeneration } from "@/components/growth/generate/useReportGeneration";
 import type { StepProgress } from "@/lib/growth/api";
-import { useReportGeneration } from "./useReportGeneration";
 
 function progressOf(done: number): StepProgress[] {
   return Array.from({ length: 8 }, (_, i) => ({

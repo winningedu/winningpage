@@ -1,7 +1,7 @@
 // 성장설계 완료 버튼(UO_3143): 사이트 www 고정 도메인에 경로 변수 학생ID, 리포트ID.
 
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { ALIMTALK_TEMPLATES } from "./alimtalkTemplates.js";
+import { ALIMTALK_TEMPLATES } from "#api/_lib/messaging/alimtalkTemplates.js";
 
 const vars = {
   학생이름: "김학생",

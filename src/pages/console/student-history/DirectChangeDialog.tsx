@@ -19,14 +19,14 @@ import {
   NUMBER_INVALID_MESSAGE,
   numberTakenMessage,
   parseNumber,
-} from "../enrollmentEdit";
-import FilterSelect from "../FilterSelect";
-import Notice from "../Notice";
-import { SAVE_FAILED_MESSAGE } from "../passwordRule";
-import TextField from "../TextField";
-import { useToast } from "../Toast";
-import { studentGradesOf, useClasses } from "../useClasses";
-import { useGradeLabel } from "../useConsoleMe";
+} from "@/pages/console/enrollmentEdit";
+import FilterSelect from "@/pages/console/FilterSelect";
+import Notice from "@/pages/console/Notice";
+import { SAVE_FAILED_MESSAGE } from "@/pages/console/passwordRule";
+import TextField from "@/pages/console/TextField";
+import { useToast } from "@/pages/console/Toast";
+import { studentGradesOf, useClasses } from "@/pages/console/useClasses";
+import { useGradeLabel } from "@/pages/console/useConsoleMe";
 
 interface DirectChangeDialogProps {
   student: StudentItem;

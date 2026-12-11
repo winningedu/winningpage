@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { salePrice } from "./price.js";
+import { salePrice } from "#core/product/price.js";
 
 describe("salePrice", () => {
   test.each([

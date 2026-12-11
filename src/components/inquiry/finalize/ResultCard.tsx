@@ -1,7 +1,7 @@
 import { Link } from "react-router";
+import { INQUIRY_PATHS } from "@/components/inquiry/inquiryPaths";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { INQUIRY_PATHS } from "../inquiryPaths";
 
 const REPLY_TEXT = {
   true: "성장설계 실행계획 과제를 완료로 알렸어요",

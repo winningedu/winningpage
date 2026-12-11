@@ -13,15 +13,15 @@ const engine = vi.hoisted(() => ({
   fetchExportChunk: vi.fn(),
 }));
 
-vi.mock("./admin/engine/api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./admin/engine/api")>()),
+vi.mock("@/pages/admin/engine/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/pages/admin/engine/api")>()),
   ...engine,
 }));
 
 // 실제 설정에는 서버 페이지네이션과 공용 내보내기를 함께 켠 비민감 섹션이 아직 없다.
-vi.mock("./admin/configs/admission", async (importOriginal) => {
+vi.mock("@/pages/admin/configs/admission", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("./admin/configs/admission")>();
+    await importOriginal<typeof import("@/pages/admin/configs/admission")>();
   return {
     ...actual,
     admissionConfigs: {
@@ -34,8 +34,8 @@ vi.mock("./admin/configs/admission", async (importOriginal) => {
   };
 });
 
-vi.mock("./admin/shared/csvExport", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./admin/shared/csvExport")>()),
+vi.mock("@/pages/admin/shared/csvExport", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/pages/admin/shared/csvExport")>()),
   downloadCsvText: vi.fn(),
 }));
 
@@ -51,15 +51,15 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
-vi.mock("./admin/shared/adminSession", () => ({
+vi.mock("@/pages/admin/shared/adminSession", () => ({
   getFreshSupabaseAccessTokenOrSignOut: async () => "token",
 }));
 
 import { Toaster } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
-import { renderSectionRoutes } from "./admin/engine/testRouter";
-import { ConfirmAdminHost } from "./admin/shared/confirmAdmin";
-import { downloadCsvText } from "./admin/shared/csvExport";
+import { renderSectionRoutes } from "@/pages/admin/engine/testRouter";
+import { ConfirmAdminHost } from "@/pages/admin/shared/confirmAdmin";
+import { downloadCsvText } from "@/pages/admin/shared/csvExport";
 
 function renderSection(section: string) {
   return renderSectionRoutes(section, `/admin/${section}`, {

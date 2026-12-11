@@ -4,9 +4,9 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const toss = vi.hoisted(() => vi.fn());
-vi.mock("../tossFetch.js", () => ({ tossFetch: toss }));
+vi.mock("#api/_lib/tossFetch.js", () => ({ tossFetch: toss }));
 
-import { cancelVirtualAccountAfterClose } from "./virtualAccountCancel.js";
+import { cancelVirtualAccountAfterClose } from "#api/_lib/payment/virtualAccountCancel.js";
 
 const ORDER_ID = "order_va";
 const json = (status: number, body: unknown) =>

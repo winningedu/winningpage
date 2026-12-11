@@ -8,20 +8,20 @@ import {
   createUserClient,
   GOOD_TOKEN,
   kit,
-} from "../../_lib/mypage/mypage.testkit.js";
+} from "#api/_lib/mypage/mypage.testkit.js";
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createAuthAdmin(),
 }));
 
-vi.mock("../../_lib/supabaseUser.js", () => ({
+vi.mock("#api/_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: (token: string) => createUserClient(token),
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { orderItems } from "./order-items.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { orderItems } from "#api/_routes/mypage/order-items.js";
 
 const app = createRootApp().route("/api/mypage/order-items", orderItems);
 

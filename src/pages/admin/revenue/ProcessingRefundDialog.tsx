@@ -10,14 +10,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { KIND_LABEL } from "./ManualRefundDialog";
+import { KIND_LABEL } from "@/pages/admin/revenue/ManualRefundDialog";
 import {
   failManualRefundAfterLookup,
   resumeManualRefund,
   storedManualRefundQuery,
-} from "./manualRefundApi";
-import { toastRefundFailure } from "./refundFailure";
-import { formatWon } from "./refundStatus";
+} from "@/pages/admin/revenue/manualRefundApi";
+import { toastRefundFailure } from "@/pages/admin/revenue/refundFailure";
+import { formatWon } from "@/pages/admin/revenue/refundStatus";
 
 interface ProcessingRefundDialogProps {
   windowKey: string;

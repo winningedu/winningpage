@@ -14,7 +14,7 @@ const db = vi.hoisted(() => ({
   fetches: [] as { tenantId: string; signal: AbortSignal | undefined }[],
 }));
 
-vi.mock("./api", () => ({
+vi.mock("@/pages/admin/tenants/api", () => ({
   fetchServiceSettings: vi.fn(
     async (tenantId: string, signal?: AbortSignal) => {
       db.fetches.push({ tenantId, signal });
@@ -32,7 +32,7 @@ vi.mock("./api", () => ({
 
 import { ApiError } from "@/lib/http/client";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
-import ServiceSettingsPanel from "./ServiceSettingsPanel";
+import ServiceSettingsPanel from "@/pages/admin/tenants/ServiceSettingsPanel";
 
 const DEFAULTS = {
   diagnose: { monthly_limit: 1 },
@@ -276,7 +276,7 @@ describe("ServiceSettingsPanel", () => {
   });
 
   test("저장 중에는 저장 버튼이 모두 잠긴다", async () => {
-    const api = await import("./api");
+    const api = await import("@/pages/admin/tenants/api");
     let finish: () => void = () => {};
     vi.mocked(api.putServiceSetting).mockImplementationOnce(
       () =>

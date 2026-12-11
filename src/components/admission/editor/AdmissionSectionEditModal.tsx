@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import AdmissionSurface from "@/components/admission/AdmissionSurface";
+import AdmissionEditorSurface from "@/components/admission/editor/AdmissionEditorSurface";
 import AdmissionModalStyles from "@/components/admission/modal/AdmissionModalStyles";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import AdmissionEditorSurface from "./AdmissionEditorSurface";
 
 // 어드민 대학모집요강 "카테고리 편집" 다이얼로그.
 //

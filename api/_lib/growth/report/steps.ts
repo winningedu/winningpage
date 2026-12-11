@@ -1,6 +1,6 @@
 // 리포트 생성 단계의 상수. 타입은 types.ts 에 있다.
 
-import type { StepNumber } from "./types.js";
+import type { StepNumber } from "#api/_lib/growth/report/types.js";
 
 export const STEP_NUMBERS: readonly StepNumber[] = [1, 2, 3, 4, 5, 6, 7, 8];
 

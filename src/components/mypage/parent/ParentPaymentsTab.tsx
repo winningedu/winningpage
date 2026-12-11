@@ -5,6 +5,9 @@ import PaymentDetailModal from "@/components/mypage/PaymentDetailModal";
 import PaymentStatusBadge from "@/components/mypage/PaymentStatusBadge";
 import PaymentsLoadError from "@/components/mypage/PaymentsLoadError";
 import PaymentTable from "@/components/mypage/PaymentTable";
+import EnrollmentRequestModal from "@/components/mypage/parent/EnrollmentRequestModal";
+import RefundAccountModal from "@/components/mypage/parent/RefundAccountModal";
+import RefundApprovalModal from "@/components/mypage/parent/RefundApprovalModal";
 import {
   formatApprovedAt,
   formatOrderId,
@@ -28,9 +31,6 @@ import type {
 } from "@/hooks/usePaymentConfirmation";
 import { api } from "@/lib/http/client";
 import { useMyChildren } from "@/lib/mypage/hooks";
-import EnrollmentRequestModal from "./EnrollmentRequestModal";
-import RefundAccountModal from "./RefundAccountModal";
-import RefundApprovalModal from "./RefundApprovalModal";
 
 // 학부모 "결제 내역" 탭 — 확정 디자인 3967:3944(내용 있음) / 3967:4412(빈 상태).
 //

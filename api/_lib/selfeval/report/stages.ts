@@ -1,9 +1,9 @@
 // 05장 단계 카드 재료 읽기(명세 No.166, 167, 197, 202). 읽기 결과를 문장으로 바꾸는 순수 함수만 둔다.
 // 값이 없으면 none, 읽기에 실패하면 error 이며 문장을 만들지 않는다.
 
-import type { GrowthSnapshot } from "../types.js";
-import { dotDate } from "./date.js";
-import type { StageSource } from "./types.js";
+import { dotDate } from "#api/_lib/selfeval/report/date.js";
+import type { StageSource } from "#api/_lib/selfeval/report/types.js";
+import type { GrowthSnapshot } from "#api/_lib/selfeval/types.js";
 
 interface GoalTargets {
   ideal_university: string | null;

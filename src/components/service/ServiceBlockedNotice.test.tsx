@@ -2,8 +2,8 @@ import "@testing-library/jest-dom/vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithQuery, stubApi } from "@/components/enrollment/testUtils";
+import ServiceBlockedNotice from "@/components/service/ServiceBlockedNotice";
 import { queryClient } from "@/lib/queryClient";
-import ServiceBlockedNotice from "./ServiceBlockedNotice";
 
 vi.mock("@/lib/supabase", () => ({
   supabase: {

@@ -68,7 +68,7 @@ vi.mock("react-router", async (orig) => ({
 }));
 
 import type { CandidateRow } from "@/lib/selfeval/types";
-import ActivitiesPage from "./ActivitiesPage";
+import ActivitiesPage from "@/pages/selfeval/ActivitiesPage";
 
 const refetchEntry = vi.fn();
 

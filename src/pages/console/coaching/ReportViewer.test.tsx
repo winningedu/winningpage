@@ -21,10 +21,10 @@ import { makeDesign } from "@/components/inquiry/design/designFixture";
 import { SAMPLE_PAYLOAD } from "@/components/selfeval/report/testFixtures";
 import { buildReport } from "@/lib/diagnosisReport";
 import { makeInput } from "@/lib/diagnosisScoringTestFixtures";
+import ReportViewer from "@/pages/console/coaching/ReportViewer";
+import type { ListedRow, ServiceKey } from "@/pages/console/coaching/types";
+import { problem, renderRoutes, stubApi } from "@/pages/console/testUtils";
 import { buildReportFileName } from "@/pages/renewal/reportFileName";
-import { problem, renderRoutes, stubApi } from "../testUtils";
-import ReportViewer from "./ReportViewer";
-import type { ListedRow, ServiceKey } from "./types";
 
 const pdf = vi.hoisted(() => ({
   download: vi.fn(),

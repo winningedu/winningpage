@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { MAX_TEXT_CHARS, validateCompose } from "./factCheck.js";
-import type { ComposeNeed } from "./types.js";
+import {
+  MAX_TEXT_CHARS,
+  validateCompose,
+} from "#api/_lib/selfeval/report/factCheck.js";
+import type { ComposeNeed } from "#api/_lib/selfeval/report/types.js";
 
 const need = (over: Partial<ComposeNeed> = {}): ComposeNeed => ({
   id: "summary:P1",

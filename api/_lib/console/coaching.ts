@@ -5,7 +5,7 @@ import {
   type Urgency,
   urgencyOfLowest,
   urgencyOfV3,
-} from "./diagnosisStatus.js";
+} from "#api/_lib/console/diagnosisStatus.js";
 import type {
   AreaCode,
   AreaScores,
@@ -18,7 +18,7 @@ import type {
   GrowthAxisState,
   ServiceKey,
   TopicFit,
-} from "./types.js";
+} from "#api/_lib/console/types.js";
 
 export type VerdictLevel = "good" | "caution" | "risk" | "no_data";
 

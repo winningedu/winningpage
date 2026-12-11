@@ -2,7 +2,7 @@
 import { Link } from "react-router";
 import { site } from "@/config/site";
 import { trackEvent } from "@/lib/analytics";
-import { NOTICE_MESSAGES } from "./copy";
+import { NOTICE_MESSAGES } from "@/pages/signup/school/copy";
 
 interface NoticeProps {
   message: string;

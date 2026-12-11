@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
-import PremiumSectionHeading from "./PremiumSectionHeading";
+import PremiumSectionHeading from "@/components/premium/PremiumSectionHeading";
 import {
   PREMIUM_CONTAINER_CLASS,
   PREMIUM_GOLD_TEXT_CLASS,
   PREMIUM_HEADING_GAP_CLASS,
   PREMIUM_NATURAL_TEXT_CLASS,
   PREMIUM_SECTION_PADDING_CLASS,
-} from "./premiumTokens";
+} from "@/components/premium/premiumTokens";
 
 // "실제 합격생들의 합격 수기" 4카드(특목고입학 시안 전용, 흰 bg). 2×2 그리드 안에 얇은
 // 구분선만 두른다(카드별 개별 보더/배경 없이 한 패널로 묶임 — 시안 실측). footnote는

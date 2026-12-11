@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
-import PremiumSectionHeading from "./PremiumSectionHeading";
+import PremiumSectionHeading from "@/components/premium/PremiumSectionHeading";
 import {
   PREMIUM_CONTAINER_CLASS,
   PREMIUM_HEADING_GAP_CLASS,
   PREMIUM_NATURAL_TEXT_CLASS,
   PREMIUM_SECTION_PADDING_CLASS,
-} from "./premiumTokens";
+} from "@/components/premium/premiumTokens";
 
 // "합격은 기본, 클래스가 다른 컨설팅" 섹션(국제・해외고 국내대 입학컨설팅 시안 전용, 흰
 // bg). 4열 좌측정렬 — 영문 타이틀(2줄) + 얇은 회색 밑줄(전체 폭) + 한글 설명. 불릿·뱃지

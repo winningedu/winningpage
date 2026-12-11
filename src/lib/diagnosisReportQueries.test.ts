@@ -4,9 +4,9 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ get: vi.fn() }));
 
-vi.mock("./supabase", () => ({ supabase: {} }));
-vi.mock("./http/client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./http/client")>()),
+vi.mock("@/lib/supabase", () => ({ supabase: {} }));
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
   api: { get: mocks.get },
 }));
 
@@ -14,8 +14,8 @@ import {
   fetchDiagnosisReport,
   fetchDiagnosisStudentName,
   listDiagnosisReports,
-} from "./diagnosisReportQueries";
-import { ApiError } from "./http/client";
+} from "@/lib/diagnosisReportQueries";
+import { ApiError } from "@/lib/http/client";
 
 const ATTEMPT = "44444444-4444-4444-8444-444444444444";
 const PROFILE = "22222222-2222-4222-8222-222222222222";

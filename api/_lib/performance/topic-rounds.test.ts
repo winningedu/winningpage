@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
-import { TOPIC_MAX_ROUNDS } from "./topic-rounds.js";
+import { TOPIC_MAX_ROUNDS } from "#api/_lib/performance/topic-rounds.js";
 
 const CURRENT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(CURRENT_DIR, "../../..");

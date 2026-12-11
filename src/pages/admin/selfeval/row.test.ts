@@ -8,7 +8,7 @@ import {
   stepLabel,
   stepStatusLabel,
   terminalLabel,
-} from "./row";
+} from "@/pages/admin/selfeval/row";
 
 describe("selfevalSessionsRow", () => {
   test("상태와 영역 라벨", () => {

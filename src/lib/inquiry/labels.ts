@@ -14,7 +14,7 @@ import type {
   SectionId,
   Stage,
   SubmissionLabel,
-} from "./types";
+} from "@/lib/inquiry/types";
 
 export const LINK_KIND_LABELS: Record<LinkKind, string> = {
   followup: "후속형",

@@ -1,6 +1,6 @@
 // 평가 흐름 순수 함수 테스트(부록 B 3번, 개발계획 §2 18~20).
 import { describe, expect, it } from "vitest";
-import { CHECKLIST, RUBRIC, SECTION_IDS } from "./constants.js";
+import { CHECKLIST, RUBRIC, SECTION_IDS } from "#api/_lib/inquiry/constants.js";
 import {
   buildAppFacts,
   buildEvaluationRow,
@@ -10,9 +10,9 @@ import {
   precheckEvaluation,
   retryNotesFor,
   validateEvaluation,
-} from "./evaluateFlow.js";
-import type { SectionId, SubmissionSections } from "./types.js";
-import { TRUNCATED_RETRY_NOTE } from "./validation.js";
+} from "#api/_lib/inquiry/evaluateFlow.js";
+import type { SectionId, SubmissionSections } from "#api/_lib/inquiry/types.js";
+import { TRUNCATED_RETRY_NOTE } from "#api/_lib/inquiry/validation.js";
 
 function sectionsOf(text: string): SubmissionSections {
   const out = {} as SubmissionSections;

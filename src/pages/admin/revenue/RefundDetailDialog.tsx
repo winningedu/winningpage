@@ -9,8 +9,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { refundDetailQuery } from "./refundApi";
-import { formatWon, REFUND_STATUS_OPTIONS } from "./refundStatus";
+import { refundDetailQuery } from "@/pages/admin/revenue/refundApi";
+import {
+  formatWon,
+  REFUND_STATUS_OPTIONS,
+} from "@/pages/admin/revenue/refundStatus";
 
 interface RefundDetailDialogProps {
   refundRequestId: number;

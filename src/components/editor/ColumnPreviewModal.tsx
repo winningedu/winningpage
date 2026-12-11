@@ -4,6 +4,7 @@ import ColumnBody, {
   type ColumnBodyPost,
   getContentBlocks,
 } from "@/components/column/ColumnBody";
+import { isEmptyDocument } from "@/components/editor/BlockEditor";
 import {
   Dialog,
   DialogOverlay,
@@ -13,7 +14,6 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { site } from "@/config/site";
 import { getCoverUrl } from "@/pages/column/columnData";
-import { isEmptyDocument } from "./BlockEditor";
 
 interface ColumnPreviewModalProps {
   open: boolean;

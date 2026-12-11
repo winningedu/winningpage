@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render as rtlRender, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import PaymentDetailModal from "./PaymentDetailModal";
+import PaymentDetailModal from "@/components/mypage/PaymentDetailModal";
 
 function render(ui: ReactElement) {
   return rtlRender(

@@ -15,7 +15,7 @@ const kit = vi.hoisted(() => ({
   errors: {} as Record<string, unknown>,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
     from: (table: string) => {
@@ -43,8 +43,8 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   }),
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { mentorApplyFaq } from "./mentor-apply-faq.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { mentorApplyFaq } from "#api/_routes/apply/mentor-apply-faq.js";
 
 const app = createRootApp().route("/api/mentor-apply/faq", mentorApplyFaq);
 

@@ -1,14 +1,17 @@
 // 03장 기 제출 보고서와의 연관성(명세 No.155~157, 183, 192). 대상은 핵심, 주요, 성찰 근거 기록이다.
 // 관계와 강도 라벨은 코드가 정하고 설명 문장만 모델이 쓴다.
 
+import {
+  RELATION_LABELS,
+  STRENGTH_LABELS,
+} from "#api/_lib/selfeval/report/copy.js";
+import { dotDate } from "#api/_lib/selfeval/report/date.js";
+import type { Ch02Built } from "#api/_lib/selfeval/report/types.js";
 import type {
   ReportCh03,
   ReportRelation,
   ReportRole,
 } from "#core/selfeval/reportTypes.js";
-import { RELATION_LABELS, STRENGTH_LABELS } from "./copy.js";
-import { dotDate } from "./date.js";
-import type { Ch02Built } from "./types.js";
 
 const IN_SCOPE: ReadonlySet<ReportRole> = new Set([
   "core",

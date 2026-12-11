@@ -1,13 +1,13 @@
 import { describe, expect, test, vi } from "vitest";
-import type { StepProgress } from "@/lib/growth/api";
-import type { GenerationState } from "../types";
 import {
   completedCount,
   describeGeneration,
   entitlementStatus,
   stepBadge,
   tenantBlockOf,
-} from "./generateView";
+} from "@/components/growth/generate/generateView";
+import type { GenerationState } from "@/components/growth/types";
+import type { StepProgress } from "@/lib/growth/api";
 
 const siteState = vi.hoisted(() => ({ tenantServiceGate: false }));
 vi.mock("@/config/site", () => ({ site: { features: siteState } }));

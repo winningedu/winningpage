@@ -12,7 +12,7 @@ import {
 import { SCHEMA_VERSION } from "#core/diagnosis-v3/version.js";
 import { buildReport } from "@/lib/diagnosisReport";
 import { makeInput } from "@/lib/diagnosisScoringTestFixtures";
-import ChildDiagnosisReport from "./ChildDiagnosisReport";
+import ChildDiagnosisReport from "@/pages/mypage/ChildDiagnosisReport";
 
 const { fetchDiagnosisReport } = vi.hoisted(() => ({
   fetchDiagnosisReport: vi.fn(),

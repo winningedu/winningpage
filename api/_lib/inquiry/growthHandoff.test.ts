@@ -10,8 +10,8 @@ import {
   parseSubthemes,
   pickLatestCompleted,
   weakAxesFrom,
-} from "./growthHandoff.js";
-import type { GrowthReportRow, PlanItemRow } from "./types.js";
+} from "#api/_lib/inquiry/growthHandoff.js";
+import type { GrowthReportRow, PlanItemRow } from "#api/_lib/inquiry/types.js";
 
 const report = (over: Partial<GrowthReportRow> = {}): GrowthReportRow => ({
   id: "r1",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildReportPdfFileName } from "./pdfFileName";
+import { buildReportPdfFileName } from "@/lib/report/pdfFileName";
 
 describe("buildReportPdfFileName", () => {
   it("기본 이름 뒤에 제목을 이어 붙인다", () => {

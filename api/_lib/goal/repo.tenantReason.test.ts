@@ -5,16 +5,16 @@ const access = vi.hoisted(() => ({
   result: { allowed: false, reason: null as string | null },
 }));
 
-vi.mock("../supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   createSupabaseAdmin: () => ({}),
 }));
-vi.mock("../serviceAccess.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../serviceAccess.js")>()),
+vi.mock("#api/_lib/serviceAccess.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/serviceAccess.js")>()),
   hasPaidServiceAccess: async () => access.result,
 }));
 
-import { openGoalSession } from "./repo.js";
+import { openGoalSession } from "#api/_lib/goal/repo.js";
 
 // user() 미들웨어를 지난 요청의 컨텍스트. openGoalSession 은 c.var 의 DB 클라이언트와 본인 id 만 읽는다.
 const req = { var: { supabaseAdmin: {}, user: { id: "u1" } } } as never;

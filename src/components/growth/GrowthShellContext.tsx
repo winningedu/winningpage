@@ -8,6 +8,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import type { GrowthScreenStep } from "@/components/growth/deriveGrowthSteps";
 import { useSession } from "@/context/SessionContext";
 import type {
   OpenReport,
@@ -20,7 +21,6 @@ import {
   growthSurveyBootstrapQuery,
 } from "@/lib/growth/queries";
 import { studentNameQuery } from "@/lib/student-profile/api";
-import type { GrowthScreenStep } from "./deriveGrowthSteps";
 
 // 성장설계 셸 전역 상태. 시작 화면과 사이드바가 같은 부트스트랩을 읽도록 셸에서 한 번만 받는다
 // (각자 조회하면 같은 화면에서 이용권 잔여와 회차 상태가 어긋난다. PerformanceShellContext 와 같은 이유).

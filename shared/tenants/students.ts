@@ -2,7 +2,7 @@
 // 서버(api/_routes/admin/tenants-students.ts)는 요청 스키마로 검증하고, 브라우저(src/pages/admin/tenants/)는 응답 스키마로 검증한다.
 
 import { z } from "zod";
-import { usageLimit } from "./detail.js";
+import { usageLimit } from "#shared/tenants/detail.js";
 
 export type StudentMoveErrorCode =
   (typeof STUDENT_MOVE_ERROR)[keyof typeof STUDENT_MOVE_ERROR];

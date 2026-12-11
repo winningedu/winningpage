@@ -19,9 +19,9 @@ vi.mock("@/config/site", async (orig) => {
   };
 });
 
-import { initialFlowState } from "./generationFlow";
-import StepFlowNotice from "./StepFlowNotice";
-import type { FlowState } from "./types";
+import { initialFlowState } from "@/components/selfeval/result/generationFlow";
+import StepFlowNotice from "@/components/selfeval/result/StepFlowNotice";
+import type { FlowState } from "@/components/selfeval/result/types";
 
 const state = (over: Partial<FlowState<unknown>>): FlowState<unknown> => ({
   ...initialFlowState(),

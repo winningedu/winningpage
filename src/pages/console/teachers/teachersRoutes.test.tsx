@@ -10,10 +10,10 @@ vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
 vi.mock("@/components/Header", () => ({ default: () => <div /> }));
-vi.mock("../useIdleLogout", () => ({ useIdleLogout: vi.fn() }));
+vi.mock("@/pages/console/useIdleLogout", () => ({ useIdleLogout: vi.fn() }));
 
+import { adminMe, stubApi } from "@/pages/console/testUtils";
 import teacherConsoleRoutes from "@/routes/teacherConsoleRoutes";
-import { adminMe, stubApi } from "../testUtils";
 
 function renderAt(path: string) {
   render(

@@ -10,20 +10,20 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
-import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
-import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
-import { useLoadErrorToast, useProductList } from "./api";
-import CategoryDialog from "./CategoryDialog";
+import { useLoadErrorToast, useProductList } from "@/pages/admin/products/api";
+import CategoryDialog from "@/pages/admin/products/CategoryDialog";
 import {
   discountText,
   moneyText,
   registeredDateText,
   salePriceText,
   statusText,
-} from "./display";
-import ExportDialog from "./ExportDialog";
-import { PRODUCTS_PATH } from "./paths";
+} from "@/pages/admin/products/display";
+import ExportDialog from "@/pages/admin/products/ExportDialog";
+import { PRODUCTS_PATH } from "@/pages/admin/products/paths";
+import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
+import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
+import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 
 type StatusTab = "selling" | "hidden";
 

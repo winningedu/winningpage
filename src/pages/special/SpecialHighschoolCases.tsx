@@ -6,7 +6,7 @@ import {
   filterByType,
   SPECIAL_HS_DESCRIPTION,
   SPECIAL_HS_TABS,
-} from "./specialHighschoolData";
+} from "@/pages/special/specialHighschoolData";
 
 // special_highschool_cases 행 — 이 화면이 실제로 읽는 필드만 좁혀서 둔다.
 // specialHighschoolData.ts의 filterByType은 { school_type? } 만 아는 더 느슨한 타입을

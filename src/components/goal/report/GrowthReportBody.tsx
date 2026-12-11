@@ -5,6 +5,22 @@ import type { ReportPeriodOption } from "#core/goal/report/aggregate.js";
 import { formatGradeLabel } from "#core/report/formatGradeLabel.js";
 import { formatDate } from "#core/time/format.js";
 import GoalTabs from "@/components/goal/GoalTabs";
+import AdmissionChanceCard from "@/components/goal/report/AdmissionChanceCard";
+import ConditionListCard from "@/components/goal/report/ConditionListCard";
+import ConditionTileCard from "@/components/goal/report/ConditionTileCard";
+import CoreItemsCard from "@/components/goal/report/CoreItemsCard";
+import DistractionCard from "@/components/goal/report/DistractionCard";
+import ExpectedEffectCard from "@/components/goal/report/ExpectedEffectCard";
+import GoalAchievementCard from "@/components/goal/report/GoalAchievementCard";
+import { buildGoalReportFileName } from "@/components/goal/report/goalReportFileName";
+import LearningTypeCard from "@/components/goal/report/LearningTypeCard";
+import MentorCommentCard from "@/components/goal/report/MentorCommentCard";
+import ReportHeroCard from "@/components/goal/report/ReportHeroCard";
+import ReportSection from "@/components/goal/report/ReportSection";
+import StrategyListCard from "@/components/goal/report/StrategyListCard";
+import StudyTimeBarChartCard from "@/components/goal/report/StudyTimeBarChartCard";
+import SubjectShareCard from "@/components/goal/report/SubjectShareCard";
+import TimeSlotEfficiencyCard from "@/components/goal/report/TimeSlotEfficiencyCard";
 import { formatCoverPeriod } from "@/components/report/formatCoverDate";
 import ReportCoverPage from "@/components/report/ReportCoverPage";
 import {
@@ -20,22 +36,6 @@ import {
 } from "@/lib/report/downloadReportPdf";
 import { REPORT_PRINT_PAGE_BASE_STYLE } from "@/lib/report/printPageStyle";
 import { shouldUseServerPdf } from "@/lib/report/shouldUseServerPdf";
-import AdmissionChanceCard from "./AdmissionChanceCard";
-import ConditionListCard from "./ConditionListCard";
-import ConditionTileCard from "./ConditionTileCard";
-import CoreItemsCard from "./CoreItemsCard";
-import DistractionCard from "./DistractionCard";
-import ExpectedEffectCard from "./ExpectedEffectCard";
-import GoalAchievementCard from "./GoalAchievementCard";
-import { buildGoalReportFileName } from "./goalReportFileName";
-import LearningTypeCard from "./LearningTypeCard";
-import MentorCommentCard from "./MentorCommentCard";
-import ReportHeroCard from "./ReportHeroCard";
-import ReportSection from "./ReportSection";
-import StrategyListCard from "./StrategyListCard";
-import StudyTimeBarChartCard from "./StudyTimeBarChartCard";
-import SubjectShareCard from "./SubjectShareCard";
-import TimeSlotEfficiencyCard from "./TimeSlotEfficiencyCard";
 
 // 자식 카드가 그대로 요구하는 shape 그대로 재사용한다(각 카드 .tsx의 Props 타입 참고) —
 // api/_routes/goal/report.js buildGrowthReport() 반환값이 이 모양과 이미 일치한다는 전제(임무 지시

@@ -1,7 +1,7 @@
 // 계약 종료 회원 삭제 메뉴 키는 기존 tenants 권한을 같이 쓴다(결정 102.8, 스쿨멘토만).
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import type { AdminPermissionMap } from "./adminPermissions";
+import type { AdminPermissionMap } from "@/lib/adminPermissions";
 
 const state = vi.hoisted(() => ({ hqTenantAdmin: true }));
 
@@ -15,7 +15,7 @@ vi.mock("@/config/site", () => ({
   },
 }));
 
-vi.mock("./supabase", () => ({
+vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { onAuthStateChange: () => ({}) } },
 }));
 
@@ -24,7 +24,7 @@ const http = vi.hoisted(() => ({
   get: vi.fn(),
 }));
 
-vi.mock("./http/client", () => ({
+vi.mock("@/lib/http/client", () => ({
   api: { get: http.get },
 }));
 
@@ -32,7 +32,7 @@ import {
   adminPermissionsQueryOptions,
   canAccessSection,
   canEditSection,
-} from "./adminPermissions";
+} from "@/lib/adminPermissions";
 
 const tenantsView: AdminPermissionMap = new Map([["tenants", "view"]]);
 

@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { finalizeBody, finalizeResponse, promotedRecord } from "./finalize.js";
+import {
+  finalizeBody,
+  finalizeResponse,
+  promotedRecord,
+} from "#shared/selfeval/finalize.js";
 
 const SID = "3f2b8c1e-9d4a-4b6e-8a1c-0e5d7f9a2b3c";
 const promoted = {

@@ -9,7 +9,7 @@ import {
   projectAxes,
   shortfalls,
   weakestAxis,
-} from "./axes.js";
+} from "#api/_lib/growth/axes.js";
 
 describe("AXIS_REQUIREMENTS (No.66~70)", () => {
   test("학년별 축별 요구 건수 15개가 명세와 같다", () => {

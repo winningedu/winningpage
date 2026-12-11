@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { submissionCopyText } from "./copyText";
-import type { SubmissionSections } from "./types";
+import { submissionCopyText } from "@/lib/inquiry/copyText";
+import type { SubmissionSections } from "@/lib/inquiry/types";
 
 const FULL: SubmissionSections = {
   I: "동기 본문",

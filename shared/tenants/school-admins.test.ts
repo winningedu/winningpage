@@ -3,7 +3,7 @@ import {
   type IssueSchoolAdminInput,
   issuedSchoolAdminSchema,
   issueSchoolAdminBody,
-} from "./school-admins.js";
+} from "#shared/tenants/school-admins.js";
 
 // 계정을 발급하면 알림톡 결과 sendStatus 가 붙고, 발급하지 않았으면 tempPassword 처럼 필드 자체가 없다(api/_lib/console/teacherAccounts.ts registerResponseBody).
 describe("issuedSchoolAdminSchema sendStatus", () => {

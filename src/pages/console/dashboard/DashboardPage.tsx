@@ -3,18 +3,20 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { MIXED_GRADE, primaryClass } from "../classLabel";
-import { dotDate } from "../date";
-import Notice from "../Notice";
-import PageHeader from "../PageHeader";
-import { useToast } from "../Toast";
-import { useClasses } from "../useClasses";
-import { useConsoleMe, useGradeLabel } from "../useConsoleMe";
-import AchievementCard from "./AchievementCard";
-import DashboardFilter, { type DashboardFilterValue } from "./DashboardFilter";
-import ServiceCard from "./ServiceCard";
-import UsageCard from "./UsageCard";
-import { useDashboard } from "./useDashboard";
+import { MIXED_GRADE, primaryClass } from "@/pages/console/classLabel";
+import AchievementCard from "@/pages/console/dashboard/AchievementCard";
+import DashboardFilter, {
+  type DashboardFilterValue,
+} from "@/pages/console/dashboard/DashboardFilter";
+import ServiceCard from "@/pages/console/dashboard/ServiceCard";
+import UsageCard from "@/pages/console/dashboard/UsageCard";
+import { useDashboard } from "@/pages/console/dashboard/useDashboard";
+import { dotDate } from "@/pages/console/date";
+import Notice from "@/pages/console/Notice";
+import PageHeader from "@/pages/console/PageHeader";
+import { useToast } from "@/pages/console/Toast";
+import { useClasses } from "@/pages/console/useClasses";
+import { useConsoleMe, useGradeLabel } from "@/pages/console/useConsoleMe";
 
 const NO_STUDENTS =
   "연결된 학생이 없습니다. 학생들이 가입하면 자동으로 표시됩니다";

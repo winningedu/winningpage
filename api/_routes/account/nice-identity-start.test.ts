@@ -7,14 +7,14 @@ import {
   createRecorder,
   type Query,
   type Respond,
-} from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,
   issueAuthUrl: vi.fn(),
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (name: string) =>
     name === "NICE_RETURN_URL"
       ? "https://example.test/api/nice-identity-callback"
@@ -23,15 +23,15 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => kit.admin,
 }));
 
-vi.mock("../../_lib/niceIdentity.js", () => ({
+vi.mock("#api/_lib/niceIdentity.js", () => ({
   REQUEST_TTL_SECONDS: 600,
   SVC_TYPE_MOBILE: "M",
   generateRequestNo: () => "WEreq1",
   issueAuthUrl: kit.issueAuthUrl,
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { niceIdentityStart } from "./nice-identity-start.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { niceIdentityStart } from "#api/_routes/account/nice-identity-start.js";
 
 const app = createRootApp().route(
   "/api/nice-identity-start",

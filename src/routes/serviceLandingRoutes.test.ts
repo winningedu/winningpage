@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import serviceLandingRoutes from "./serviceLandingRoutes";
+import serviceLandingRoutes from "@/routes/serviceLandingRoutes";
 
 const byPath = (path: string) =>
   serviceLandingRoutes.find((r) => r.path === path);

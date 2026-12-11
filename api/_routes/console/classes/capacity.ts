@@ -6,18 +6,18 @@
 // 절대값이라 같은 요청을 다시 보내 마무리한다. 접근 로그는 변경 뒤에 쓴다(결정 18).
 
 import type { z } from "zod";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
+import { loadTenant, readAll } from "#api/_lib/console/directory.js";
+import { outOfScope } from "#api/_lib/console/scope.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import type { Tables } from "#core/db/database.types.js";
 import {
   capacityRequestSchema,
   type capacityResponseSchema,
 } from "#shared/console/classes/capacity.js";
-import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
-import { loadTenant, readAll } from "../../../_lib/console/directory.js";
-import { outOfScope } from "../../../_lib/console/scope.js";
-import { consoleAuth } from "../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
 
 const guard = consoleAuth({
   consoleRole: "schoolAdmin",

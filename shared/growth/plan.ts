@@ -9,7 +9,7 @@ import {
   planProgramSchema,
   trackSchema,
   uuidText,
-} from "./contract.js";
+} from "#shared/growth/contract.js";
 
 export const planQuery = z.object({ reportId: uuidText.optional() });
 

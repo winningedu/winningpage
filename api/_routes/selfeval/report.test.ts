@@ -2,9 +2,9 @@
 // 소유자 한정, 완료 세션 조건, 멱등 재요청, 실패가 최종 저장을 건드리지 않는 응답 모양을 확인한다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import { sampleInput } from "#api/_lib/selfeval/report/sample.testkit.js";
 import { reportResponseSchema } from "#shared/selfeval/report.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
-import { sampleInput } from "../../_lib/selfeval/report/sample.testkit.js";
 
 const SESSION = "11111111-1111-4111-8111-111111111111";
 
@@ -19,7 +19,7 @@ const state = vi.hoisted(() => ({
   model: null as unknown,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
@@ -28,8 +28,8 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
     },
   }),
 }));
-vi.mock("../../_lib/selfeval/db.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../_lib/selfeval/db.js")>()),
+vi.mock("#api/_lib/selfeval/db.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/selfeval/db.js")>()),
   loadSession: async (_db: unknown, userId: string, id: string) => {
     state.loadedForUser.push(userId);
     const s = state.session as { id: string; profile_id: string } | null;
@@ -40,7 +40,7 @@ vi.mock("../../_lib/selfeval/db.js", async (importOriginal) => ({
     return state.memberZone;
   },
 }));
-vi.mock("../../_lib/selfeval/report/load.js", () => ({
+vi.mock("#api/_lib/selfeval/report/load.js", () => ({
   loadReportInput: async (
     _db: unknown,
     _userId: string,
@@ -51,7 +51,7 @@ vi.mock("../../_lib/selfeval/report/load.js", () => ({
     return state.loaded;
   },
 }));
-vi.mock("../../_lib/selfeval/report/store.js", () => ({
+vi.mock("#api/_lib/selfeval/report/store.js", () => ({
   createReportStore: () => ({
     read: async () => state.row,
     claim: async () => state.claimOk,
@@ -61,13 +61,13 @@ vi.mock("../../_lib/selfeval/report/store.js", () => ({
     },
   }),
 }));
-vi.mock("../../_lib/ai/gemini.js", () => ({
+vi.mock("#api/_lib/ai/gemini.js", () => ({
   callStructured: (...args: unknown[]) =>
     (state.model as (...a: unknown[]) => unknown)(...args),
 }));
 
-import type { StoredReport } from "../../_lib/selfeval/types.js";
-import { app } from "../app.js";
+import type { StoredReport } from "#api/_lib/selfeval/types.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/selfeval/report" };
 

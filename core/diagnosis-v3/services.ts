@@ -8,10 +8,10 @@ import {
   P2_CODES,
   SERVICE_CODES,
   TRACK_NAMES,
-} from "./codes.js";
-import { OPTIONS, trackOf } from "./options.js";
-import { roundHalfUp1 } from "./round.js";
-import { sheetRows, textCell } from "./sheet.js";
+} from "#core/diagnosis-v3/codes.js";
+import { OPTIONS, trackOf } from "#core/diagnosis-v3/options.js";
+import { roundHalfUp1 } from "#core/diagnosis-v3/round.js";
+import { sheetRows, textCell } from "#core/diagnosis-v3/sheet.js";
 import type {
   AreaCode,
   Ordinal,
@@ -19,7 +19,7 @@ import type {
   ServiceFit,
   ServicesResult,
   TrackCode,
-} from "./types.js";
+} from "#core/diagnosis-v3/types.js";
 
 export interface ServiceInput {
   /** q1 ordinal, keeps 고3 vs N수 apart */

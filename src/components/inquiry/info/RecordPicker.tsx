@@ -1,13 +1,13 @@
 import { useId, useState } from "react";
-import { sourceLabelOrNull } from "@/components/selfeval/activities/activitiesLogic";
-import type { RecordCandidate } from "@/lib/inquiry/types";
 import {
   filterRecords,
   groupRecordsByGrade,
   recordPeriod,
   subjectChips,
-} from "./infoLogic";
-import { PILL_OFF, PILL_ON } from "./styles";
+} from "@/components/inquiry/info/infoLogic";
+import { PILL_OFF, PILL_ON } from "@/components/inquiry/info/styles";
+import { sourceLabelOrNull } from "@/components/selfeval/activities/activitiesLogic";
+import type { RecordCandidate } from "@/lib/inquiry/types";
 
 interface RecordPickerProps {
   records: RecordCandidate[];

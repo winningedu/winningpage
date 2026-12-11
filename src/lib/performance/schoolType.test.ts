@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { pickKnownSchoolType } from "./schoolType";
+import { pickKnownSchoolType } from "@/lib/performance/schoolType";
 
 describe("pickKnownSchoolType", () => {
   test("SCHOOL_TYPES 화이트리스트에 있는 값은 그대로 돌려준다", () => {

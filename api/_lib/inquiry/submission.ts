@@ -4,8 +4,8 @@ import {
   MIN_SUBMISSION_CHARS,
   SECTION_IDS,
   SECTIONS,
-} from "./constants.js";
-import type { SectionId, SubmissionSections } from "./types.js";
+} from "#api/_lib/inquiry/constants.js";
+import type { SectionId, SubmissionSections } from "#api/_lib/inquiry/types.js";
 
 export type EvaluationCheck =
   | {

@@ -41,20 +41,12 @@
 // 조립 규칙은 api/_lib/growth/report/view.ts 의 순수 함수로 검증한다.
 
 import type { z } from "zod";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import { GROWTH_ERROR } from "#shared/growth/contract.js";
-import {
-  type childReportsListResponseSchema,
-  type reportDetailResponseSchema,
-  type reportsListResponseSchema,
-  reportsQuery,
-} from "#shared/growth/reports.js";
-import { must } from "../../_lib/db/must.js";
-import { loadMemberTimeZone } from "../../_lib/growth/memberZone.js";
+import { must } from "#api/_lib/db/must.js";
+import { loadMemberTimeZone } from "#api/_lib/growth/memberZone.js";
 import {
   assertParentOfChild,
   NotLinkedError,
-} from "../../_lib/growth/report/parentAccess.js";
+} from "#api/_lib/growth/report/parentAccess.js";
 import {
   detailBody,
   lastTerminalOf,
@@ -65,12 +57,20 @@ import {
   type StoredListRow,
   type StoredPlanItemRow,
   type StoredReportRow,
-} from "../../_lib/growth/report/view.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import type { Db } from "../../_lib/types.js";
+} from "#api/_lib/growth/report/view.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import type { Db } from "#api/_lib/types.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import { GROWTH_ERROR } from "#shared/growth/contract.js";
+import {
+  type childReportsListResponseSchema,
+  type reportDetailResponseSchema,
+  type reportsListResponseSchema,
+  reportsQuery,
+} from "#shared/growth/reports.js";
 
 const LIST_COLUMNS =
   "id, status, track, narrative_theme, issued_at, last_activity_at, step_state, current_step";

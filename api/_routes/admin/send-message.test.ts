@@ -1,20 +1,20 @@
 // POST /api/admin/send-message 계약 검증. members 수정 권한이 있는 관리자만 회원에게 자유 문구 문자를 보낸다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { sendMessageResultSchema } from "#shared/send-message/contract.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { sendMessageResultSchema } from "#shared/send-message/contract.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
   send: null as unknown as (args: Record<string, unknown>) => Promise<unknown>,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => {
     const base = createFakeAdmin(kit.state);
@@ -40,11 +40,11 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   getEnv: (name: string) => process.env[name],
 }));
 
-vi.mock("../../_lib/messaging/aligo.js", () => ({
+vi.mock("#api/_lib/messaging/aligo.js", () => ({
   sendPlainMessage: (args: Record<string, unknown>) => kit.send(args),
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const handler = { app, path: "/api/admin/send-message" };
 

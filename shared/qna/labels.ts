@@ -1,6 +1,6 @@
 // 온라인문의 유형, 상태, 기관 유형 값(shared/qna/posts.ts)의 화면 이름. 게시판과 관리 화면과 엑셀이 같이 쓴다.
 
-import type { QNA_ORG_TYPES, QnaKind, QnaStatus } from "./posts.js";
+import type { QNA_ORG_TYPES, QnaKind, QnaStatus } from "#shared/qna/posts.js";
 
 export const KIND_LABEL: Record<QnaKind, string> = {
   intro: "도입 문의",

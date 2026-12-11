@@ -8,7 +8,7 @@ import {
   useLookupTenant,
   useSubmitKakaoSchoolSignup,
   useSubmitSchoolSignup,
-} from "./api";
+} from "@/pages/signup/school/api";
 
 const getSession = vi.fn();
 const setSession = vi.fn();

@@ -24,6 +24,43 @@
 //    TODO 로 표시해 두었다.
 import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
+import { uploadToSignedUrl } from "@/components/growth/collect/signedUpload";
+import FormSectionApplicant, {
+  APPLICANT_FIELDS,
+  APPLICANT_REQUIRED_FIELDS,
+  APPLICANT_SECTION_ID,
+  validateApplicantSection,
+} from "@/components/mentorApply/FormSectionApplicant";
+import FormSectionCompetency, {
+  COMPETENCY_FIELD_NAMES,
+  COMPETENCY_MAX_LENGTHS,
+  COMPETENCY_MULTI_FIELD_NAMES,
+  COMPETENCY_REQUIRED_FIELD_NAMES,
+  COMPETENCY_SECTION_ID,
+} from "@/components/mentorApply/FormSectionCompetency";
+import FormSectionDocuments, {
+  DOCUMENTS_AGREEMENT_KEYS,
+  DOCUMENTS_REQUIRED_AGREEMENT_KEYS,
+  DOCUMENTS_SECTION_ID,
+} from "@/components/mentorApply/FormSectionDocuments";
+import FormSectionHighschool, {
+  HIGHSCHOOL_FIELDS,
+  HIGHSCHOOL_REQUIRED_FIELDS,
+  HIGHSCHOOL_SECTION_ID,
+  validateHighschoolSection,
+} from "@/components/mentorApply/FormSectionHighschool";
+import FormSectionUniversity, {
+  UNIVERSITY_FIELDS,
+  UNIVERSITY_REQUIRED_FIELDS,
+  UNIVERSITY_SECTION_ID,
+  validateUniversitySection,
+} from "@/components/mentorApply/FormSectionUniversity";
+import { MENTOR_FORM_ANCHOR_ID } from "@/components/mentorApply/MentorHero";
+import ProgressSidebar from "@/components/mentorApply/ProgressSidebar";
+import {
+  SubmitStepError,
+  toStepError,
+} from "@/components/mentorApply/submitErrors";
 import { MENTOR_HEADING_LG } from "@/components/services/serviceTokens";
 import { FORM_HEADER, PROGRESS_SIDEBAR } from "@/data/mentorApply";
 import {
@@ -36,40 +73,6 @@ import {
   normalizePhone,
 } from "@/lib/phoneVerification";
 import { isWithinMaxLength } from "@/lib/validators";
-import { uploadToSignedUrl } from "../growth/collect/signedUpload";
-import FormSectionApplicant, {
-  APPLICANT_FIELDS,
-  APPLICANT_REQUIRED_FIELDS,
-  APPLICANT_SECTION_ID,
-  validateApplicantSection,
-} from "./FormSectionApplicant";
-import FormSectionCompetency, {
-  COMPETENCY_FIELD_NAMES,
-  COMPETENCY_MAX_LENGTHS,
-  COMPETENCY_MULTI_FIELD_NAMES,
-  COMPETENCY_REQUIRED_FIELD_NAMES,
-  COMPETENCY_SECTION_ID,
-} from "./FormSectionCompetency";
-import FormSectionDocuments, {
-  DOCUMENTS_AGREEMENT_KEYS,
-  DOCUMENTS_REQUIRED_AGREEMENT_KEYS,
-  DOCUMENTS_SECTION_ID,
-} from "./FormSectionDocuments";
-import FormSectionHighschool, {
-  HIGHSCHOOL_FIELDS,
-  HIGHSCHOOL_REQUIRED_FIELDS,
-  HIGHSCHOOL_SECTION_ID,
-  validateHighschoolSection,
-} from "./FormSectionHighschool";
-import FormSectionUniversity, {
-  UNIVERSITY_FIELDS,
-  UNIVERSITY_REQUIRED_FIELDS,
-  UNIVERSITY_SECTION_ID,
-  validateUniversitySection,
-} from "./FormSectionUniversity";
-import { MENTOR_FORM_ANCHOR_ID } from "./MentorHero";
-import ProgressSidebar from "./ProgressSidebar";
-import { SubmitStepError, toStepError } from "./submitErrors";
 
 // ---------------------------------------------------------------------------
 // 폼 전체 상태 타입 — 5개 섹션이 공유하는 단일 정본이다(파일 상단 ① 폼 상태 단일 소유 참고).

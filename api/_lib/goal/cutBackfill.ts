@@ -3,6 +3,11 @@
 // 같은 소스 조회와 집계를 쓴다(로직을 두 곳에 복제하지 않는다).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  GOAL_CUTS_READ_CHUNK,
+  GOAL_CUTS_TABLE,
+  readChunks,
+} from "#api/_lib/goal/cuts.js";
 import { allInOrder } from "#core/concurrency/allInOrder.js";
 import type { Tables } from "#core/db/database.types.js";
 import {
@@ -15,7 +20,6 @@ import {
   goalCutConflictKey,
 } from "#core/goal/goalCutBackfill.js";
 import type { GoalBackfillYearMode } from "#shared/goal/admin-cuts.js";
-import { GOAL_CUTS_READ_CHUNK, GOAL_CUTS_TABLE, readChunks } from "./cuts.js";
 
 export type PreserveMode = "preserve" | "overwrite";
 

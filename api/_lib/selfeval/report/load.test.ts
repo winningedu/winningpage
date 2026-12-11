@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { fakeDb } from "../fakeDb.testkit.js";
-import type { SessionRow } from "../types.js";
-import { loadReportInput } from "./load.js";
+import { fakeDb } from "#api/_lib/selfeval/fakeDb.testkit.js";
+import { loadReportInput } from "#api/_lib/selfeval/report/load.js";
+import type { SessionRow } from "#api/_lib/selfeval/types.js";
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 

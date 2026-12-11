@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { mainConfigs } from "./main";
+import { mainConfigs } from "@/pages/admin/configs/main";
 
 type Field = {
   key: string;

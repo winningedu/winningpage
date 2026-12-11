@@ -4,7 +4,7 @@ import {
   overridePayloads,
   resetPayloads,
   validateOverrideEdits,
-} from "./studentUsage";
+} from "@/pages/admin/tenants/studentUsage";
 
 describe("overridePayloads", () => {
   test("고친 칸만 학생마다 만들고 빈 칸은 null 로 보낸다", () => {

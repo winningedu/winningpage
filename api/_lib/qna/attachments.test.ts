@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { ProblemError } from "#api/_lib/hono/problem.js";
+import { attachUploads } from "#api/_lib/qna/attachments.js";
+import { createQnaFake, USER_ID } from "#api/_lib/qna/route.testkit.js";
 import { QNA_UPLOAD_ERROR } from "#shared/qna/uploads.js";
-import { ProblemError } from "../hono/problem.js";
-import { attachUploads } from "./attachments.js";
-import { createQnaFake, USER_ID } from "./route.testkit.js";
 
 const JPEG = [0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0];
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0];

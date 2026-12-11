@@ -5,10 +5,10 @@ import { describe, expect, test } from "vitest";
 import {
   createFakeAdmin,
   createKitState,
-} from "../../console/consoleTestKit.js";
-import { gateReads } from "../../gatedReads.testkit.js";
-import type { SessionListRow } from "../types.js";
-import { toSessionItems } from "./sessionItems.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { gateReads } from "#api/_lib/gatedReads.testkit.js";
+import { toSessionItems } from "#api/_lib/inquiry/ops/sessionItems.js";
+import type { SessionListRow } from "#api/_lib/inquiry/types.js";
 
 const row = (id: string, topic: string | null) =>
   ({

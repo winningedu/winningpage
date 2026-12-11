@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { readBody } from "./body.js";
-import { SAMPLE_BODY, SAMPLE_MEMOS, SAMPLE_RECORDS } from "./sample.testkit.js";
+import { readBody } from "#api/_lib/selfeval/report/body.js";
+import {
+  SAMPLE_BODY,
+  SAMPLE_MEMOS,
+  SAMPLE_RECORDS,
+} from "#api/_lib/selfeval/report/sample.testkit.js";
 
 const ctx = { records: SAMPLE_RECORDS, memos: SAMPLE_MEMOS };
 

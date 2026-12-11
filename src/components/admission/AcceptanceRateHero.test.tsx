@@ -20,8 +20,8 @@ vi.mock("@/lib/http/client", async (importOriginal) =>
 
 vi.mock("@/components/CountUpNumber", () => ({ default: () => null }));
 
+import AcceptanceRateHero from "@/components/admission/AcceptanceRateHero";
 import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
-import AcceptanceRateHero from "./AcceptanceRateHero";
 
 function renderHero(props: Parameters<typeof AcceptanceRateHero>[0] = {}) {
   render(<AcceptanceRateHero {...props} />, { wrapper: QueryTestProvider });

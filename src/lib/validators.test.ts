@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isValidBirthDate } from "./validators";
+import { isValidBirthDate } from "@/lib/validators";
 
 const zone = vi.hoisted(() => ({ value: "Asia/Seoul" }));
 vi.mock("#core/time/zone.js", () => ({ browserTimeZone: () => zone.value }));

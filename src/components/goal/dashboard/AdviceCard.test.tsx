@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import AdviceCard from "./AdviceCard";
+import AdviceCard from "@/components/goal/dashboard/AdviceCard";
 
 // QA 행295·306 — AdviceCard는 GET /api/goal/advice의 오늘 섹션(sections[0])+majorTips만
 // 그린다. "내일 계획 제시" 섹션은 TomorrowPlanCard 소유다(TomorrowPlanCard.test.tsx,

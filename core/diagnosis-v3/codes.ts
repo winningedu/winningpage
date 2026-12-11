@@ -2,8 +2,12 @@
 // compiler knows every key; codes.test.ts asserts each list equals the sheet.
 // Labels, weights and option rows are read from SCORE_SHEETS at module load.
 
-import { numberCell, sheetRows, textCell } from "./sheet.js";
-import type { AreaCode, QuestionId, TrackCode } from "./types.js";
+import { numberCell, sheetRows, textCell } from "#core/diagnosis-v3/sheet.js";
+import type {
+  AreaCode,
+  QuestionId,
+  TrackCode,
+} from "#core/diagnosis-v3/types.js";
 
 export interface AreaInfo {
   readonly code: AreaCode;

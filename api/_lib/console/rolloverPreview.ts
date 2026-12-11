@@ -16,6 +16,10 @@
 // 다학년과 실제 학년으로 갈리면 그 줄 모두 확인 대상이다. 다학년 줄은 학년으로 학생을 좁히지 않고(이름으로 찾음) 학생의
 // 학년은 그대로 두거나(학기 중) 한 학년 올린다(넘기기).
 
+import {
+  consoleMaskName,
+  consoleNamesMasked,
+} from "#api/_lib/console/maskName.js";
 import { normalizeClassName } from "#core/console/className.js";
 import {
   type ApplyRow,
@@ -29,7 +33,6 @@ import {
   type PreviewSlot,
   ROLLOVER_GRADES,
 } from "#shared/console/school-year/rollover/preview.js";
-import { consoleMaskName, consoleNamesMasked } from "./maskName.js";
 
 export interface ParsedCells {
   grade: string;

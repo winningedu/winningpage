@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { SidebarMenuBadge } from "@/components/ui/sidebar";
-import { refundBadgeQuery } from "./refundApi";
+import { refundBadgeQuery } from "@/pages/admin/revenue/refundApi";
 
 export default function RefundMenuBadge() {
   const { data: open } = useQuery(refundBadgeQuery);

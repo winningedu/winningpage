@@ -6,8 +6,13 @@ import type {
   ReportRow,
   SessionListRow,
   SessionRow,
-} from "./types.js";
-import { detailBody, entryBody, latestScores, listItem } from "./view.js";
+} from "#api/_lib/selfeval/types.js";
+import {
+  detailBody,
+  entryBody,
+  latestScores,
+  listItem,
+} from "#api/_lib/selfeval/view.js";
 
 const NOW = new Date("2026-10-06T03:00:00Z");
 

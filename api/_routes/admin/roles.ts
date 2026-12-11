@@ -7,19 +7,19 @@
 // 새 묶음의 권한 항목은 PUT /api/admin/roles/:id/permissions 로 따로 채운다.
 // 요청 검증과 응답 모양은 shared/roles/contract.ts 를 따른다.
 
+import { addAuditDetail, admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { toItems } from "#api/_lib/staff/permissions.js";
+import { readResources } from "#api/_lib/staff/resources.js";
+import { ROLE_COLUMNS } from "#api/_lib/staff/roles.js";
 import {
   type Role,
   type RolesList,
   type RoleWithPermissions,
   roleBody,
 } from "#shared/roles/contract.js";
-import { addAuditDetail, admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { toItems } from "../../_lib/staff/permissions.js";
-import { readResources } from "../../_lib/staff/resources.js";
-import { ROLE_COLUMNS } from "../../_lib/staff/roles.js";
 
 const guard = admin({
   permission: { key: "adminRoles" },

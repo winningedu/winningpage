@@ -6,7 +6,7 @@
 //   pnpm test src/components/performance/deriveStepStates.test.ts
 
 import { expect, test } from "vitest";
-import { deriveStepStates } from "./deriveStepStates.ts";
+import { deriveStepStates } from "@/components/performance/deriveStepStates.ts";
 
 test("deriveStepStates - 기본값(인자 없음)은 5스텝 전부 todo", () => {
   expect(deriveStepStates()).toEqual(["todo", "todo", "todo", "todo", "todo"]);

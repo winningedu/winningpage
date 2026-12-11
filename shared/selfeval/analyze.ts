@@ -2,8 +2,11 @@
 // 응답 객체는 looseObject 라 서버가 필드를 더해도 브라우저가 거절하지 않는다.
 
 import { z } from "zod";
-import { ANALYSIS_FIELDS, sessionStepSchema } from "./contract.js";
-import { analysisSchema, stepIssueSchema } from "./session.js";
+import {
+  ANALYSIS_FIELDS,
+  sessionStepSchema,
+} from "#shared/selfeval/contract.js";
+import { analysisSchema, stepIssueSchema } from "#shared/selfeval/session.js";
 
 /** 브라우저가 보내는 모양. */
 export type AnalyzeBodyInput = z.input<typeof analyzeBody>;

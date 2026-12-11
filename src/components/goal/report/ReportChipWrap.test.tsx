@@ -3,10 +3,10 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import ConditionTileCard from "./ConditionTileCard";
-import GoalGaugeCard from "./GoalGaugeCard";
-import LearningTypeCard from "./LearningTypeCard";
-import SubjectDirectionCard from "./SubjectDirectionCard";
+import ConditionTileCard from "@/components/goal/report/ConditionTileCard";
+import GoalGaugeCard from "@/components/goal/report/GoalGaugeCard";
+import LearningTypeCard from "@/components/goal/report/LearningTypeCard";
+import SubjectDirectionCard from "@/components/goal/report/SubjectDirectionCard";
 
 afterEach(cleanup);
 

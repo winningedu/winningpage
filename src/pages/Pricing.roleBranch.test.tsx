@@ -3,8 +3,8 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
-import Pricing from "./Pricing";
-import { TITLE } from "./pricing/parentPricingCopy";
+import Pricing from "@/pages/Pricing";
+import { TITLE } from "@/pages/pricing/parentPricingCopy";
 
 // 학부모 회원의 /pricing 진입이 더 이상 차단 모달이 아니라 PricingSelling을
 // viewer="parent"로 렌더하는지 검증한다(팀 리드 결정, 2026-09-28).

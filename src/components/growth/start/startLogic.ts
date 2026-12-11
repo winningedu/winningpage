@@ -1,12 +1,15 @@
 import { formatDateTime } from "#core/time/format.js";
+import { GROWTH_PATHS } from "@/components/growth/growthPaths";
+import type {
+  ProfileSavePayload,
+  ProfileValues,
+} from "@/components/growth/types";
 import type {
   OpenReport,
   ProfileInitial,
   SurveyEntitlement,
 } from "@/lib/growth/api";
 import { formatKoreanDate } from "@/lib/growth/format";
-import { GROWTH_PATHS } from "../growthPaths";
-import type { ProfileSavePayload, ProfileValues } from "../types";
 
 export type StartMode = "start" | "resume" | "blocked";
 

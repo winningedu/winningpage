@@ -3,8 +3,8 @@
 // 일괄 반영의 행 규칙(컬럼, 허용 값, 한국어 사유)은 서버 api/_lib/admission/ 가 맡는다.
 
 import { z } from "zod";
-import { guidelineRowSchema } from "./guidelineRow.js";
-import { resultRowSchema } from "./resultRow.js";
+import { guidelineRowSchema } from "#shared/admission/guidelineRow.js";
+import { resultRowSchema } from "#shared/admission/resultRow.js";
 
 /** 일괄 반영 한 행. 칸 규칙은 서버 응답과 같은 shared/admission/*Row.ts 가 보고 통과한 입력이 그대로 온다. */
 type BulkRow = Record<string, unknown>;

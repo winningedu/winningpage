@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import type { ChipTone } from "./types";
+import type { ChipTone } from "@/pages/console/types";
 
 interface ChipProps {
   tone: ChipTone;

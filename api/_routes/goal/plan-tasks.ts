@@ -22,17 +22,7 @@
 // 걸친 반복 생성은 클라이언트가 POST를 날짜 수만큼 반복 호출해서 만든다.
 
 import type { z } from "zod";
-import {
-  PLAN_TASK_MAX_RANGE_DAYS,
-  planTaskCreateBody,
-  planTaskDeleteBody,
-  type planTaskDeleteResponse,
-  type planTaskResponse,
-  type planTasksListResponse,
-  planTasksQuery,
-  planTaskUpdateBody,
-} from "#shared/goal/plan-tasks.js";
-import { goalFail } from "../../_lib/goal/problem.js";
+import { goalFail } from "#api/_lib/goal/problem.js";
 import {
   buildPlanTaskPayload,
   computeWorkbookStatus,
@@ -48,12 +38,22 @@ import {
   SUBJECT_LABEL_TO_CODE,
   updatePlanTask,
   updateWorkbookOwned,
-} from "../../_lib/goal/repo.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
+} from "#api/_lib/goal/repo.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
+import {
+  PLAN_TASK_MAX_RANGE_DAYS,
+  planTaskCreateBody,
+  planTaskDeleteBody,
+  type planTaskDeleteResponse,
+  type planTaskResponse,
+  type planTasksListResponse,
+  planTasksQuery,
+  planTaskUpdateBody,
+} from "#shared/goal/plan-tasks.js";
 
 interface PlanTaskPatch {
   title?: string;

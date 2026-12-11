@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildKnowledgeKeywordQuery } from "./knowledgeKeywords.js";
+import { buildKnowledgeKeywordQuery } from "#api/_lib/performance/knowledgeKeywords.js";
 
 describe("buildKnowledgeKeywordQuery", () => {
   it("과목, 정규화 교과군, 진로를 따옴표로 감싼 OR 질의로 만든다", () => {

@@ -22,7 +22,7 @@ const fake = vi.hoisted(() => ({
   updateGate: null as null | Promise<void>,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
     auth: { getUser: () => fake.getUser() },
@@ -73,8 +73,11 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   }),
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { classifyAuthError, sessionCheck } from "./session-check.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import {
+  classifyAuthError,
+  sessionCheck,
+} from "#api/_routes/account/session-check.js";
 
 const SESSION_REVOKED_CODE = "SESSION_REVOKED";
 const UNAUTHENTICATED_CODE = "UNAUTHENTICATED";

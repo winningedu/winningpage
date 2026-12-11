@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import * as XLSX from "xlsx";
-import { readSheetLines } from "./sheetFile";
+import { readSheetLines } from "@/pages/console/sheetFile";
 
 const MESSAGES = {
   unreadable: "읽을 수 없어요",

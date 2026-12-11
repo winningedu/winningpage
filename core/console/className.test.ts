@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { normalizeClassName } from "./className.js";
+import { normalizeClassName } from "#core/console/className.js";
 
 describe("normalizeClassName", () => {
   test.each([

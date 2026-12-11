@@ -37,29 +37,22 @@ import {
   getCellKind,
   getKnownRolesForVariant as getKnownRolesForVariantRaw,
 } from "@/components/admission/admissionLayout";
-import AdmissionTable from "@/components/admission/table/AdmissionTable";
-import * as tableModel from "@/components/admission/table/tableModel";
-import type { Block, Cell, TableBlock } from "@/lib/admissionDoc";
-import {
-  buildSpecialCategoryDoc,
-  renderDocToHtml,
-} from "@/lib/admissionParsing";
-import GroupBlockEditor from "./blocks/GroupBlockEditor";
-import PlainListBlockEditor from "./blocks/PlainListBlockEditor";
-import ColumnRoleEditor from "./ColumnRoleEditor";
-import DocBlocksEditor from "./DocBlocksEditor";
-import * as docOps from "./docBlockOperations";
-import { ALL_BLOCK_KINDS } from "./docBlockOperations";
-import TableBlockEditor from "./TableBlockEditor";
-import TableGroupHeaderEditor from "./TableGroupHeaderEditor";
-import * as ops from "./tableBlockOperations";
+import GroupBlockEditor from "@/components/admission/editor/blocks/GroupBlockEditor";
+import PlainListBlockEditor from "@/components/admission/editor/blocks/PlainListBlockEditor";
+import ColumnRoleEditor from "@/components/admission/editor/ColumnRoleEditor";
+import DocBlocksEditor from "@/components/admission/editor/DocBlocksEditor";
+import * as docOps from "@/components/admission/editor/docBlockOperations";
+import { ALL_BLOCK_KINDS } from "@/components/admission/editor/docBlockOperations";
+import TableBlockEditor from "@/components/admission/editor/TableBlockEditor";
+import TableGroupHeaderEditor from "@/components/admission/editor/TableGroupHeaderEditor";
+import * as ops from "@/components/admission/editor/tableBlockOperations";
 import {
   emptyCellForKind,
   getColumnMutationBlockReason,
   resolveCellKind,
   validateBlocks,
   validateTableBlock,
-} from "./tableEditorValidation";
+} from "@/components/admission/editor/tableEditorValidation";
 import {
   buildTableBlockWorkbook,
   buildTableBlockWorksheet,
@@ -71,7 +64,14 @@ import {
   MAX_XLSX_CELL_LENGTH,
   serializeCellForXlsx,
   summarizeBlockChange,
-} from "./xlsx/tableBlockXlsx";
+} from "@/components/admission/editor/xlsx/tableBlockXlsx";
+import AdmissionTable from "@/components/admission/table/AdmissionTable";
+import * as tableModel from "@/components/admission/table/tableModel";
+import type { Block, Cell, TableBlock } from "@/lib/admissionDoc";
+import {
+  buildSpecialCategoryDoc,
+  renderDocToHtml,
+} from "@/lib/admissionParsing";
 
 // EDIT_ONLY_WRAP_TOKENS: scripts/verify-admission-editor-surface.mjs(surf:6,
 // 이식 후 AdmissionEditorSurface.test.tsx)가 이 상수 선언을 소스에서

@@ -2,7 +2,7 @@
 // 읽기는 본인 행의 화면용 칸만 돌려준다. 저장은 학교, 시간대, 수신 동의, 생년월일 여섯 칸만 받는다(이름, 연락처, 역할, 소속은 다른 경로가 맡는다). 생년월일은 학생이 비어 있을 때 한 번만 넣을 수 있다.
 
 import { z } from "zod";
-import { isoDate } from "../common/iso-date.js";
+import { isoDate } from "#shared/common/iso-date.js";
 
 export type UpdateProfileBody = z.input<typeof updateProfileBody>;
 

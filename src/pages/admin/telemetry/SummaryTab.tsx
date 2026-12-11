@@ -24,7 +24,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
-import type { SummaryItem, SummaryResponse } from "./api";
+import type { SummaryItem, SummaryResponse } from "@/pages/admin/telemetry/api";
 import {
   formatInt,
   formatMs,
@@ -32,8 +32,8 @@ import {
   formatUsd,
   NO_DATA,
   serviceLabel,
-} from "./format";
-import { Th } from "./TableCells";
+} from "@/pages/admin/telemetry/format";
+import { Th } from "@/pages/admin/telemetry/TableCells";
 
 type ChartRow = Record<string, string | number | null>;
 

@@ -20,18 +20,21 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Context } from "hono";
 import type { z } from "zod";
+import {
+  clean,
+  hasPaidServiceAccess,
+  SERVICE_CONFIGS,
+} from "#api/_lib/serviceAccess.js";
+import {
+  type TenantDenyReason,
+  tenantReasonOf,
+} from "#api/_lib/tenantUsage.js";
+import type { UserEnv } from "#api/_lib/types.js";
 import { allInOrder } from "#core/concurrency/allInOrder.js";
 import { addDaysYmd, dayStartUtc, ymdIn } from "#core/time/day.js";
 import type { planTaskSchema } from "#shared/goal/plan-tasks.js";
 import type { goalTargets } from "#shared/goal/student.js";
 import type { workbookSchema } from "#shared/goal/workbooks.js";
-import {
-  clean,
-  hasPaidServiceAccess,
-  SERVICE_CONFIGS,
-} from "../serviceAccess.js";
-import { type TenantDenyReason, tenantReasonOf } from "../tenantUsage.js";
-import type { UserEnv } from "../types.js";
 
 interface JungsiProbPatch {
   ideal_jungsi_cut: number;

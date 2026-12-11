@@ -7,24 +7,24 @@ import {
   GOOD_TOKEN,
   kit,
   ME,
-} from "../../_lib/mypage/mypage.testkit.js";
+} from "#api/_lib/mypage/mypage.testkit.js";
 
 const qa = vi.hoisted(() => ({ blocked: false, calls: [] as string[] }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createAuthAdmin(),
 }));
 
-vi.mock("../../_lib/supabaseUser.js", () => ({
+vi.mock("#api/_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: (token: string) => createUserClient(token),
 }));
 
-vi.mock("../../_lib/adminAuth.js", async (importOriginal) => {
+vi.mock("#api/_lib/adminAuth.js", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("../../_lib/adminAuth.js")>();
-  const { QaBlockedError } = await import("../../_lib/qaAccount.js");
+    await importOriginal<typeof import("#api/_lib/adminAuth.js")>();
+  const { QaBlockedError } = await import("#api/_lib/qaAccount.js");
   return {
     ...actual,
     assertNotQaAdminWrite: async (_admin: unknown, userId: string) => {
@@ -34,8 +34,8 @@ vi.mock("../../_lib/adminAuth.js", async (importOriginal) => {
   };
 });
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { programEntry } from "./program-entry.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { programEntry } from "#api/_routes/mypage/program-entry.js";
 
 const app = createRootApp().route("/api/mypage/program-entry", programEntry);
 

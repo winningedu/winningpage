@@ -24,20 +24,16 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
-import { SELFEVAL_ERROR } from "#shared/selfeval/contract.js";
-import type { entryResponseSchema } from "#shared/selfeval/reports.js";
-import { reportsQuery } from "#shared/selfeval/reports.js";
-import type { sessionDetailResponseSchema } from "#shared/selfeval/session.js";
-import { completePlanItemFromProgram } from "../../_lib/growth/plan/complete.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
+import { completePlanItemFromProgram } from "#api/_lib/growth/plan/complete.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   readSelfevalAccess,
   readSelfevalQuota,
   selfevalProblem,
-} from "../../_lib/selfeval/access.js";
+} from "#api/_lib/selfeval/access.js";
 import {
   countActivities,
   type Db,
@@ -50,16 +46,20 @@ import {
   loadSessionActivities,
   loadSessionsWithReplyPending,
   loadStudentProfile,
-} from "../../_lib/selfeval/db.js";
-import { loadIncludedMemos } from "../../_lib/selfeval/evidenceDb.js";
-import { resendPendingReplies } from "../../_lib/selfeval/reply.js";
+} from "#api/_lib/selfeval/db.js";
+import { loadIncludedMemos } from "#api/_lib/selfeval/evidenceDb.js";
+import { resendPendingReplies } from "#api/_lib/selfeval/reply.js";
 import {
   detailBody,
   entryBody,
   latestScores,
   listItem,
-} from "../../_lib/selfeval/view.js";
-import type { UserEnv } from "../../_lib/types.js";
+} from "#api/_lib/selfeval/view.js";
+import type { UserEnv } from "#api/_lib/types.js";
+import { SELFEVAL_ERROR } from "#shared/selfeval/contract.js";
+import type { entryResponseSchema } from "#shared/selfeval/reports.js";
+import { reportsQuery } from "#shared/selfeval/reports.js";
+import type { sessionDetailResponseSchema } from "#shared/selfeval/session.js";
 
 const guard = user({
   unhandledMessage: "자기평가서를 불러오지 못했습니다.",

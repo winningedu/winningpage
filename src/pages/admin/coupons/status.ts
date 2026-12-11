@@ -1,6 +1,6 @@
 // 쿠폰 상태 넷(CPN-01#8). 저장하는 값은 임시저장 여부와 종료 시각이고, 대기와 진행 중은 사용기간에서 구한다.
 
-import type { CouponRow } from "./api";
+import type { CouponRow } from "@/pages/admin/coupons/api";
 
 export type CouponStatus = "draft" | "scheduled" | "active" | "ended";
 

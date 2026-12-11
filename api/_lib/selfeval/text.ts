@@ -6,8 +6,8 @@ import {
   CLICHES,
   PLAN_EXPRESSIONS,
   PLAN_SENTENCE_END_EXPRESSION,
-} from "./dictionaries.js";
-import type { CharCount, TargetCharsMode } from "./types.js";
+} from "#api/_lib/selfeval/dictionaries.js";
+import type { CharCount, TargetCharsMode } from "#api/_lib/selfeval/types.js";
 
 const TERMINATORS = new Set([".", "?", "!"]);
 // 여는 부호와 닫는 부호 쌍. 같은 글자(큰따옴표, 작은따옴표)는 토글로 다룬다.

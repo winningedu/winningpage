@@ -2,7 +2,7 @@
 
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import TextField from "./TextField";
+import TextField from "@/pages/console/TextField";
 
 const LONG = "e".repeat(200);
 

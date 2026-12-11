@@ -3,22 +3,26 @@
 // 성장설계 회신을 맡는다. 요청 본문은 shared/selfeval/finalize.ts 가 검증한다.
 
 import type { z } from "zod";
-import type {
-  finalizeBody,
-  finalizeResponse,
-} from "#shared/selfeval/finalize.js";
-import type { completePlanItemFromProgram } from "../../growth/plan/complete.js";
-import { type Db, finalizeSession, updateSession } from "../db.js";
-import { guardStep } from "../session.js";
+import type { completePlanItemFromProgram } from "#api/_lib/growth/plan/complete.js";
+import {
+  type Db,
+  finalizeSession,
+  updateSession,
+} from "#api/_lib/selfeval/db.js";
+import { guardStep } from "#api/_lib/selfeval/session.js";
+import { isRecord } from "#api/_lib/selfeval/steps/shared.js";
 import type {
   PromotedRecord,
   ReportRow,
   SessionRow,
   SimpleOutcome,
   VerificationSections,
-} from "../types.js";
-import { detailBody } from "../view.js";
-import { isRecord } from "./shared.js";
+} from "#api/_lib/selfeval/types.js";
+import { detailBody } from "#api/_lib/selfeval/view.js";
+import type {
+  finalizeBody,
+  finalizeResponse,
+} from "#shared/selfeval/finalize.js";
 
 export type FinalizeBody = Omit<z.output<typeof finalizeBody>, "promoted"> & {
   promoted: PromotedRecord;

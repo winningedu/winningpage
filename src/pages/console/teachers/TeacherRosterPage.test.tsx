@@ -7,10 +7,11 @@ const mocks = vi.hoisted(() => ({ getSession: vi.fn() }));
 vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
-vi.mock("../useIdleLogout", () => ({ useIdleLogout: vi.fn() }));
+vi.mock("@/pages/console/useIdleLogout", () => ({ useIdleLogout: vi.fn() }));
 
-import ConsoleGate from "../ConsoleGate";
-import ConsoleLayout from "../ConsoleLayout";
+import ConsoleGate from "@/pages/console/ConsoleGate";
+import ConsoleLayout from "@/pages/console/ConsoleLayout";
+import TeacherRosterPage from "@/pages/console/teachers/TeacherRosterPage";
 import {
   type ApiHandler,
   adminMe,
@@ -18,8 +19,7 @@ import {
   proxyMe,
   renderRoutes,
   stubApi,
-} from "../testUtils";
-import TeacherRosterPage from "./TeacherRosterPage";
+} from "@/pages/console/testUtils";
 
 const routes = [
   {

@@ -5,6 +5,17 @@
 // 담당자 후보와 담당자 지정 검사는 같은 규칙이다: 본사 관리자 = admin_members 상태 active(기관 선생님은 teachers 표라 여기 없다).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { CONSULT_ALERT_RECIPIENTS_KEY } from "#api/_lib/consult/notify.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import {
+  methodNotAllowed,
+  notFound,
+  ProblemError,
+} from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { VALIDATION_FAILED_MESSAGE } from "#api/_lib/httpResponse.js";
+import { notifyQnaAnswered } from "#api/_lib/qna/notify.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
 import {
   type AdminQnaAlertRecipients,
@@ -37,17 +48,6 @@ import {
   QNA_BUCKET,
   QNA_SIGNED_URL_SECONDS,
 } from "#shared/qna/uploads.js";
-import { CONSULT_ALERT_RECIPIENTS_KEY } from "../../_lib/consult/notify.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import {
-  methodNotAllowed,
-  notFound,
-  ProblemError,
-} from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { VALIDATION_FAILED_MESSAGE } from "../../_lib/httpResponse.js";
-import { notifyQnaAnswered } from "../../_lib/qna/notify.js";
 
 interface DirectoryColumns {
   profile_id: string;

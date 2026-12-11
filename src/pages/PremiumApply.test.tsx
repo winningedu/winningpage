@@ -32,7 +32,7 @@ vi.mock("@/components/premiumBook/usePremiumBookPages", () => ({
   }),
 }));
 
-const { default: PremiumApply } = await import("./PremiumApply");
+const { default: PremiumApply } = await import("@/pages/PremiumApply");
 
 function renderPage() {
   return render(

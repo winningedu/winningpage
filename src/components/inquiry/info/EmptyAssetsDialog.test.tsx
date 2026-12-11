@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import EmptyAssetsDialog from "./EmptyAssetsDialog";
+import EmptyAssetsDialog from "@/components/inquiry/info/EmptyAssetsDialog";
 
 describe("EmptyAssetsDialog", () => {
   test("열리면 두 선택지를 보여 준다", () => {

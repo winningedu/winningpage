@@ -8,7 +8,7 @@ import {
   registeredDateText,
   salePriceText,
   statusText,
-} from "./display";
+} from "@/pages/admin/products/display";
 
 describe("discountRate", () => {
   test("정상가에서 판매가를 뺀 비율을 반올림한 정수로 돌려준다", () => {

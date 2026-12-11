@@ -2,8 +2,12 @@
 // 서버 레지스트리(api/_lib/growth/sections.ts)는 클라이언트 번들에 끌어오지 않고,
 // 라벨 문구만 같은 값으로 둔다. 섹션 항목이 title, format, badge 를 스스로 들고 온다.
 
+import type {
+  SectionBadge,
+  SectionFormat,
+  SectionView,
+} from "@/components/growth/types";
 import { siteWording } from "@/config/wording";
-import type { SectionBadge, SectionFormat, SectionView } from "../types";
 
 export interface SectionGroup {
   part: 1 | 2 | 3;

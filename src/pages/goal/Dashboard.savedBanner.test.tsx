@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import Dashboard from "./Dashboard";
+import Dashboard from "@/pages/goal/Dashboard";
 
 vi.mock("@/context/AuthProvider", () => ({
   useAuth: () => ({ userId: "student-1" }),

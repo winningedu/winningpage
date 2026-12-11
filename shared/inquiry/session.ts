@@ -10,7 +10,7 @@ import {
   sessionInfoSchema,
   sessionViewSchema,
   topicViewSchema,
-} from "./contract.js";
+} from "#shared/inquiry/contract.js";
 
 export type SessionBody = z.input<typeof sessionBody>;
 export type SessionResponse = z.output<typeof sessionResponse>;

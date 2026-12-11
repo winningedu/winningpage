@@ -1,9 +1,9 @@
 // 4번 grade system to 9-grade conversion (16 r5-r9, tables 09 and 12).
 // Pure TS: values come from the score sheets, never from constants here.
 
-import { OPTIONS } from "./options.js";
-import { numberCell, sheetRows } from "./sheet.js";
-import type { Ordinal } from "./types.js";
+import { OPTIONS } from "#core/diagnosis-v3/options.js";
+import { numberCell, sheetRows } from "#core/diagnosis-v3/sheet.js";
+import type { Ordinal } from "#core/diagnosis-v3/types.js";
 
 type GradeSystem = "NINE" | "FIVE" | "ACHIEVEMENT" | "UNKNOWN";
 

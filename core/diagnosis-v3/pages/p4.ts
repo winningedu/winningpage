@@ -1,10 +1,14 @@
 // 4p 7단계 사이클 (22 r48-r53).
 
-import { AREAS, P1_CODES } from "../codes.js";
-import { copy, fill, numbersIn, reportCell } from "../copy.js";
-import type { Engine, Page4 } from "../types.js";
-import { narrative, quoteList, scoreBar } from "./common.js";
-import { prescriptionTable } from "./rx.js";
+import { AREAS, P1_CODES } from "#core/diagnosis-v3/codes.js";
+import { copy, fill, numbersIn, reportCell } from "#core/diagnosis-v3/copy.js";
+import {
+  narrative,
+  quoteList,
+  scoreBar,
+} from "#core/diagnosis-v3/pages/common.js";
+import { prescriptionTable } from "#core/diagnosis-v3/pages/rx.js";
+import type { Engine, Page4 } from "#core/diagnosis-v3/types.js";
 
 // 22 r48 D: BREAK when the lowest stage is "< 45", STABLE when "모두 70 이상"
 const [BREAK_BELOW] = numbersIn(reportCell(48, 3), /최저 < (\d+)/) as [number];

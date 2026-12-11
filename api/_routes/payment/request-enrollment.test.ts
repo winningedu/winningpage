@@ -19,8 +19,8 @@ import {
   type PaymentKit,
   type Recorded,
   requestScenario,
-} from "../../_lib/payment/paymentParity.testkit.js";
-import { requestEnrollmentScenarios } from "../../_lib/payment/requestEnrollment.scenarios.testkit.js";
+} from "#api/_lib/payment/paymentParity.testkit.js";
+import { requestEnrollmentScenarios } from "#api/_lib/payment/requestEnrollment.scenarios.testkit.js";
 
 const hoisted = vi.hoisted(() => ({
   current: null as unknown as PaymentKit,
@@ -28,21 +28,21 @@ const hoisted = vi.hoisted(() => ({
   userRpc: vi.fn(),
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => {
+vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => {
   const { recordingAdmin } = await import(
-    "../../_lib/payment/paymentParity.testkit.js"
+    "#api/_lib/payment/paymentParity.testkit.js"
   );
   return {
-    ...(await importOriginal<typeof import("../../_lib/supabaseAdmin.js")>()),
+    ...(await importOriginal<typeof import("#api/_lib/supabaseAdmin.js")>()),
     createSupabaseAdmin: () => recordingAdmin(hoisted.current),
   };
 });
-vi.mock("../../_lib/outbound.js", () => ({
+vi.mock("#api/_lib/outbound.js", () => ({
   outboundFetch: (...args: unknown[]) => hoisted.toss(...args),
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { payment } from "./app.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { payment } from "#api/_routes/payment/app.js";
 
 const app = createRootApp().route("/api", payment);
 const recorded = JSON.parse(

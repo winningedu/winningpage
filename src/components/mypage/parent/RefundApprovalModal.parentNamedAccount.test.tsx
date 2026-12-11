@@ -33,7 +33,7 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
-import RefundApprovalModal from "./RefundApprovalModal";
+import RefundApprovalModal from "@/components/mypage/parent/RefundApprovalModal";
 
 const REQUEST = {
   id: 7,

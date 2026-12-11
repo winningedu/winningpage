@@ -10,10 +10,10 @@ vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
 
-import { ToastProvider } from "../Toast";
-import { homeroomMe, problem, stubApi } from "../testUtils";
-import { ConsoleMeContext } from "../useConsoleMe";
-import StudentDetailDialog from "./StudentDetailDialog";
+import StudentDetailDialog from "@/pages/console/students/StudentDetailDialog";
+import { ToastProvider } from "@/pages/console/Toast";
+import { homeroomMe, problem, stubApi } from "@/pages/console/testUtils";
+import { ConsoleMeContext } from "@/pages/console/useConsoleMe";
 
 const DETAIL_URL = "GET /api/console/students/detail?studentId=s1";
 

@@ -6,7 +6,7 @@
 // 화이트리스트는 오염값 방어용이다 — 로컬 시드 스크립트가 한때 `school_type = 'high'`를
 // 넣었던 것처럼 정상 저장 경로를 거치지 않은 값이 원시 문자열로 새는 것만 막는다.
 import { describe, expect, test } from "vitest";
-import { buildBasicInfoSummary } from "./PerformanceChatPage";
+import { buildBasicInfoSummary } from "@/pages/performance/PerformanceChatPage";
 
 describe("buildBasicInfoSummary", () => {
   test("화이트리스트에 있는 school_type('고등학교')은 그대로 표시한다", () => {

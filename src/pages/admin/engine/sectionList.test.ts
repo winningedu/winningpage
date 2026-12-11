@@ -4,8 +4,11 @@ const http = vi.hoisted(() => ({ get: vi.fn() }));
 
 vi.mock("@/lib/http/client", () => ({ api: http }));
 
-import { sectionKeys } from "./api";
-import { parseListPageAndQ, sectionListQueryOptions } from "./sectionList";
+import { sectionKeys } from "@/pages/admin/engine/api";
+import {
+  parseListPageAndQ,
+  sectionListQueryOptions,
+} from "@/pages/admin/engine/sectionList";
 
 describe("parseListPageAndQ", () => {
   it("page 는 1 이상의 정수만, q 는 없으면 빈 문자열이다", () => {

@@ -1,5 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { localDateTimeIn, localDateTimeToUtc } from "./localDateTime.js";
+import {
+  localDateTimeIn,
+  localDateTimeToUtc,
+} from "#core/time/localDateTime.js";
 
 describe("localDateTimeIn", () => {
   test("순간을 tz 의 datetime-local 값(분까지)으로 바꾼다", () => {

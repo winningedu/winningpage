@@ -5,7 +5,7 @@ import {
   CONDENSE_SCROLL_TOP_PX,
   EXPAND_SCROLL_TOP_PX,
   useCondensedByScrollTop,
-} from "./useCondensedByScrollTop";
+} from "@/components/performance/useCondensedByScrollTop";
 
 function TestComponent() {
   const { isCondensed, onScrollCapture } = useCondensedByScrollTop();

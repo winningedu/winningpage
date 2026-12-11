@@ -1,5 +1,4 @@
 import { describe, expect, test } from "vitest";
-import type { ManualMemo } from "@/lib/selfeval/api";
 import {
   canConfirm,
   checkUploadFile,
@@ -10,7 +9,8 @@ import {
   MEMO_MAX_CHARS,
   NAME_NOTICE,
   RECORD_BOOK_NOTICE,
-} from "./manualLogsLogic";
+} from "@/components/selfeval/activities/manualLogsLogic";
+import type { ManualMemo } from "@/lib/selfeval/api";
 
 const memo = (over: Partial<ManualMemo> = {}): ManualMemo => ({
   id: "m1",

@@ -55,61 +55,34 @@ import {
 import { clearAllDrafts } from "@/lib/diagnosisDraft";
 import { ApiError } from "@/lib/http/client";
 import { supabase } from "@/lib/supabase";
+import AccessLogsAdmin from "@/pages/admin/access-logs/AccessLogsAdmin";
+import { ADMIN_GROUP_ICONS } from "@/pages/admin/adminMenuIcons";
+import {
+  ADMIN_DEFAULT_SECTION_KEY,
+  ADMIN_SECTION_KEYS,
+  ADMIN_SERVER_PAGINATE_SECTION_KEYS,
+  type AdminSectionKey,
+} from "@/pages/admin/adminSectionKeys";
+import {
+  AdmissionListSummary,
+  AdmissionResultsListSummary,
+} from "@/pages/admin/admission/AdmissionPanels";
+import { adminSettingsConfigs } from "@/pages/admin/configs/adminSettings";
+import { admissionConfigs } from "@/pages/admin/configs/admission";
+import { analyticsConfigs } from "@/pages/admin/configs/analytics";
+import { boardConfigs } from "@/pages/admin/configs/board";
+import { goalConfigs } from "@/pages/admin/configs/goal";
+import { mainConfigs } from "@/pages/admin/configs/main";
+import { memberConfigs } from "@/pages/admin/configs/member";
+import { productsConfigs } from "@/pages/admin/configs/products";
+import { revenueConfigs } from "@/pages/admin/configs/revenue";
+import { winningConfigs } from "@/pages/admin/configs/winning";
 // 쿠폰관리는 제네릭 CRUD 로 표현되지 않는다(파생 사용 건수 · NULL=무제한 3상태
 // 입력 · slug 사전중복검사 · 사용이력 드릴다운 + void RPC). config.custom +
 // customComponentKey(CUSTOM_COMPONENT_REGISTRY 조회)로 붙인다 — premiumBookPages 선례와 같은 방식이다.
 // Admin.jsx 가 5,700줄이라 컴포넌트 본체는 별도 파일에 둔다(이 파일이 그 파일을
 // import 하므로 역방향 import 는 만들지 않는다 — 순환 참조 방지).
 import CouponAdmin from "@/pages/admin/coupons/CouponAdmin";
-import {
-  listNavigationStartedAt,
-  registerMountedList,
-} from "@/pages/admin/engine/listNavigation";
-import GoalStudentsAdmin from "@/pages/admin/goal/GoalStudentsAdmin";
-import LearningDiagnosisAdmin from "@/pages/admin/learning-diagnosis/LearningDiagnosisAdmin";
-import MembersAdmin from "@/pages/admin/members/MembersAdmin";
-import MentorApplicationsAdmin from "@/pages/admin/mentor/MentorApplicationsAdmin";
-import PremiumBookAdmin from "@/pages/admin/premium-book/PremiumBookAdmin";
-import ProductAdmin from "@/pages/admin/products/ProductAdmin";
-import QnaPostsAdmin from "@/pages/admin/qna/QnaPostsAdmin";
-import RevenueAdmin from "@/pages/admin/revenue/RevenueAdmin";
-import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
-import {
-  MenuEditAccessProvider,
-  SectionEditAccessProvider,
-  useCanEditMenu,
-  useCanEditSection,
-} from "@/pages/admin/shared/sectionEditAccess";
-import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
-import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
-import { useListSkeleton } from "@/pages/admin/shared/useListSkeleton";
-import AdminMembersAdmin from "@/pages/admin/staff/AdminMembersAdmin";
-import AdminRolesAdmin from "@/pages/admin/staff/AdminRolesAdmin";
-import MemberPurgeAdmin from "@/pages/admin/tenants/MemberPurgeAdmin";
-import PurgeLogsAdmin from "@/pages/admin/tenants/PurgeLogsAdmin";
-import TenantsAdmin from "@/pages/admin/tenants/TenantsAdmin";
-import AccessLogsAdmin from "./admin/access-logs/AccessLogsAdmin";
-import { ADMIN_GROUP_ICONS } from "./admin/adminMenuIcons";
-import {
-  ADMIN_DEFAULT_SECTION_KEY,
-  ADMIN_SECTION_KEYS,
-  ADMIN_SERVER_PAGINATE_SECTION_KEYS,
-  type AdminSectionKey,
-} from "./admin/adminSectionKeys";
-import {
-  AdmissionListSummary,
-  AdmissionResultsListSummary,
-} from "./admin/admission/AdmissionPanels";
-import { adminSettingsConfigs } from "./admin/configs/adminSettings";
-import { admissionConfigs } from "./admin/configs/admission";
-import { analyticsConfigs } from "./admin/configs/analytics";
-import { boardConfigs } from "./admin/configs/board";
-import { goalConfigs } from "./admin/configs/goal";
-import { mainConfigs } from "./admin/configs/main";
-import { memberConfigs } from "./admin/configs/member";
-import { productsConfigs } from "./admin/configs/products";
-import { revenueConfigs } from "./admin/configs/revenue";
-import { winningConfigs } from "./admin/configs/winning";
 import {
   createSectionRow,
   deleteSectionRow,
@@ -120,37 +93,49 @@ import {
   sectionKeys,
   updateSectionMeta,
   updateSectionRow,
-} from "./admin/engine/api";
-import { sectionListQueryOptions } from "./admin/engine/sectionList";
+} from "@/pages/admin/engine/api";
+import {
+  listNavigationStartedAt,
+  registerMountedList,
+} from "@/pages/admin/engine/listNavigation";
+import { sectionListQueryOptions } from "@/pages/admin/engine/sectionList";
 import {
   type ListUrlState,
   parseListSearch,
   parseSectionView,
   sectionPath,
   withListState,
-} from "./admin/engine/sectionUrl";
-import { GoalCutsListSummary } from "./admin/goal/GoalCutsPanels";
-import GrowthReportsAdmin from "./admin/growth/GrowthReportsAdmin";
-import HqDashboardAdmin from "./admin/hq-dashboard/HqDashboardAdmin";
-import InquirySessionsAdmin from "./admin/inquiry/InquirySessionsAdmin";
-import BulkPanel from "./admin/knowledge/bulk/BulkPanel";
-import EvalsAdmin from "./admin/knowledge/evals/EvalsAdmin";
+} from "@/pages/admin/engine/sectionUrl";
+import { GoalCutsListSummary } from "@/pages/admin/goal/GoalCutsPanels";
+import GoalStudentsAdmin from "@/pages/admin/goal/GoalStudentsAdmin";
+import GrowthReportsAdmin from "@/pages/admin/growth/GrowthReportsAdmin";
+import HqDashboardAdmin from "@/pages/admin/hq-dashboard/HqDashboardAdmin";
+import InquirySessionsAdmin from "@/pages/admin/inquiry/InquirySessionsAdmin";
+import BulkPanel from "@/pages/admin/knowledge/bulk/BulkPanel";
+import EvalsAdmin from "@/pages/admin/knowledge/evals/EvalsAdmin";
 import {
   isStaleReview,
   REVIEW_STALE_MONTH_OPTIONS,
-} from "./admin/knowledge/review/cycle";
-import SearchPreview from "./admin/knowledge/search/SearchPreview";
-import SectionCopyPanel from "./admin/landing/SectionCopyPanel";
-import RefundMenuBadge from "./admin/revenue/RefundMenuBadge";
+} from "@/pages/admin/knowledge/review/cycle";
+import SearchPreview from "@/pages/admin/knowledge/search/SearchPreview";
+import SectionCopyPanel from "@/pages/admin/landing/SectionCopyPanel";
+import LearningDiagnosisAdmin from "@/pages/admin/learning-diagnosis/LearningDiagnosisAdmin";
+import MembersAdmin from "@/pages/admin/members/MembersAdmin";
+import MentorApplicationsAdmin from "@/pages/admin/mentor/MentorApplicationsAdmin";
+import PremiumBookAdmin from "@/pages/admin/premium-book/PremiumBookAdmin";
+import ProductAdmin from "@/pages/admin/products/ProductAdmin";
+import QnaPostsAdmin from "@/pages/admin/qna/QnaPostsAdmin";
+import RefundMenuBadge from "@/pages/admin/revenue/RefundMenuBadge";
 import RefundRowActions, {
   type RefundRowKind,
-} from "./admin/revenue/RefundRowActions";
-import { refundKeys } from "./admin/revenue/refundApi";
-import SelfevalSessionsAdmin from "./admin/selfeval/SelfevalSessionsAdmin";
-import ServiceCreditAdjustEntry from "./admin/service-credit/ServiceCreditAdjustEntry";
-import DailySettlementAdmin from "./admin/settlement/DailySettlementAdmin";
-import MonthlySettlementAdmin from "./admin/settlement/MonthlySettlementAdmin";
-import SettlementMenuBadge from "./admin/settlement/SettlementMenuBadge";
+} from "@/pages/admin/revenue/RefundRowActions";
+import RevenueAdmin from "@/pages/admin/revenue/RevenueAdmin";
+import { refundKeys } from "@/pages/admin/revenue/refundApi";
+import SelfevalSessionsAdmin from "@/pages/admin/selfeval/SelfevalSessionsAdmin";
+import ServiceCreditAdjustEntry from "@/pages/admin/service-credit/ServiceCreditAdjustEntry";
+import DailySettlementAdmin from "@/pages/admin/settlement/DailySettlementAdmin";
+import MonthlySettlementAdmin from "@/pages/admin/settlement/MonthlySettlementAdmin";
+import SettlementMenuBadge from "@/pages/admin/settlement/SettlementMenuBadge";
 import {
   AdminConfigTabs,
   type AdminField,
@@ -161,26 +146,47 @@ import {
   PAGE_SIZE,
   removeSectionFiles,
   uploadSectionFiles,
-} from "./admin/shared/AdminEngine";
-import { AdminTopbar } from "./admin/shared/AdminTopbar";
-import { buildFieldLabels, reportAdminError } from "./admin/shared/adminErrors";
+} from "@/pages/admin/shared/AdminEngine";
+import { AdminTopbar } from "@/pages/admin/shared/AdminTopbar";
+import {
+  buildFieldLabels,
+  reportAdminError,
+} from "@/pages/admin/shared/adminErrors";
 import {
   toastProgress,
   toastSuccess,
   toastWarning,
-} from "./admin/shared/adminToast";
-import { ConfirmAdminHost, confirmAdmin } from "./admin/shared/confirmAdmin";
+} from "@/pages/admin/shared/adminToast";
+import {
+  ConfirmAdminHost,
+  confirmAdmin,
+} from "@/pages/admin/shared/confirmAdmin";
 import {
   csvBody,
   csvHeader,
   downloadCsv,
   downloadCsvText,
   searchable,
-} from "./admin/shared/csvExport";
-import { useUnsavedGuard } from "./admin/shared/useUnsavedGuard";
-import TelemetryAdmin from "./admin/telemetry/TelemetryAdmin";
-import type { ReviewStaleMonths } from "./admin/types";
-import WebAnalyticsAdmin from "./admin/web-analytics/WebAnalyticsAdmin";
+} from "@/pages/admin/shared/csvExport";
+import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
+import {
+  MenuEditAccessProvider,
+  SectionEditAccessProvider,
+  useCanEditMenu,
+  useCanEditSection,
+} from "@/pages/admin/shared/sectionEditAccess";
+import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
+import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
+import { useListSkeleton } from "@/pages/admin/shared/useListSkeleton";
+import { useUnsavedGuard } from "@/pages/admin/shared/useUnsavedGuard";
+import AdminMembersAdmin from "@/pages/admin/staff/AdminMembersAdmin";
+import AdminRolesAdmin from "@/pages/admin/staff/AdminRolesAdmin";
+import TelemetryAdmin from "@/pages/admin/telemetry/TelemetryAdmin";
+import MemberPurgeAdmin from "@/pages/admin/tenants/MemberPurgeAdmin";
+import PurgeLogsAdmin from "@/pages/admin/tenants/PurgeLogsAdmin";
+import TenantsAdmin from "@/pages/admin/tenants/TenantsAdmin";
+import type { ReviewStaleMonths } from "@/pages/admin/types";
+import WebAnalyticsAdmin from "@/pages/admin/web-analytics/WebAnalyticsAdmin";
 
 // 어드민 대분류 — 노션 「관리자 페이지 > 메뉴 및 기능 정리」 기획표(2026-08-22
 // 확정분)의 재편안이다. 기획표 8개 대분류 중 화면이 있는 7개만 그린다. 화면·섹션 키·라우트는 그대로 두고 묶는 방식과 라벨만 바꾼다.

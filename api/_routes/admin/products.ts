@@ -6,6 +6,14 @@
 
 import { randomUUID } from "node:crypto";
 import type { z } from "zod";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import {
+  methodNotAllowed,
+  notFound,
+  ProblemError,
+} from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   MIN_SALE_PRICE,
   needsBaseMonthlyPrice,
@@ -23,14 +31,6 @@ import {
   type productListSchema,
   productUpdateBody,
 } from "#shared/products/contract.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import {
-  methodNotAllowed,
-  notFound,
-  ProblemError,
-} from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
 
 type AdminProduct = z.output<typeof adminProductSchema>;
 type ProductCategory = z.output<typeof productCategorySchema>;

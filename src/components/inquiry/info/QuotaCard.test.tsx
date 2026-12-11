@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import QuotaCard from "./QuotaCard";
+import QuotaCard from "@/components/inquiry/info/QuotaCard";
 
 const base = {
   quotaTotal: 10,

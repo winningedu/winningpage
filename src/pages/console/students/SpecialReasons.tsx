@@ -1,7 +1,10 @@
 // 특이학생 사유 칩. 기준값은 기관 설정 값을 그대로 쓴다.
 
-import Chip from "../Chip";
-import type { SpecialReason, SpecialThresholds } from "./types";
+import Chip from "@/pages/console/Chip";
+import type {
+  SpecialReason,
+  SpecialThresholds,
+} from "@/pages/console/students/types";
 
 interface SpecialReasonsProps {
   reasons: SpecialReason[];

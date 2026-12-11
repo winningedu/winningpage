@@ -9,7 +9,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/http/client";
-import Login from "./Login";
+import Login from "@/pages/Login";
 
 const state = vi.hoisted(() => ({
   site: "schoolmentor" as "schoolmentor" | "winning",

@@ -1,25 +1,25 @@
 // POST /api/console/coaching/print-log 계약 검증(교 #234). 코칭 PDF 를 열 때 접근 로그를 남긴다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { printLogResponseSchema } from "#shared/console/coaching/print-log.js";
-import { callRoute } from "../../../_lib/adminRoute.testkit.js";
-import type { KitState } from "../../../_lib/console/consoleTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import type { KitState } from "#api/_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,
   createKitState,
   matchRows,
   schoolAdminActor,
-} from "../../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { printLogResponseSchema } from "#shared/console/coaching/print-log.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { app } from "../../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/console/coaching/print-log" };
 const post = (body: unknown) => callRoute(route, { method: "POST", body });

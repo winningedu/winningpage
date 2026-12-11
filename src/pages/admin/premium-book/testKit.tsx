@@ -9,9 +9,9 @@ import {
 } from "react-router";
 import { Toaster } from "@/components/ui/toast";
 import { mainConfigs } from "@/pages/admin/configs/main";
+import PremiumBookAdmin from "@/pages/admin/premium-book/PremiumBookAdmin";
 import { ConfirmAdminHost } from "@/pages/admin/shared/confirmAdmin";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
-import PremiumBookAdmin from "./PremiumBookAdmin";
 
 export const PAGES_PATH = "admin/premium-book/pages";
 

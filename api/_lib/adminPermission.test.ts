@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const flags = vi.hoisted(() => ({ hqTenantAdmin: true }));
 
-vi.mock("./site.js", () => ({ getSiteKey: () => "schoolmentor" }));
+vi.mock("#api/_lib/site.js", () => ({ getSiteKey: () => "schoolmentor" }));
 
 vi.mock("#core/sites/sites.js", () => ({
   SITES: {
@@ -18,7 +18,7 @@ vi.mock("#core/sites/sites.js", () => ({
   },
 }));
 
-import { resolvePermissionKey } from "./adminPermission.js";
+import { resolvePermissionKey } from "#api/_lib/adminPermission.js";
 
 beforeEach(() => {
   flags.hqTenantAdmin = true;

@@ -14,7 +14,7 @@ import {
   makeAreaScores,
   makeInput,
   tableEntry,
-} from "./diagnosisScoringTestFixtures.ts";
+} from "@/lib/diagnosisScoringTestFixtures.ts";
 
 /* ================================================================== *
  * S6. §8 CASE-03 — 긴급도 (Q-12 해소 — ALL_12 정본)

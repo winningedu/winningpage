@@ -6,15 +6,18 @@ const mocks = vi.hoisted(() => ({
   terminateSession: vi.fn(),
   reverseCredit: vi.fn(),
 }));
-vi.mock("./db.js", () => ({
+vi.mock("#api/_lib/selfeval/db.js", () => ({
   claimStep: mocks.claimStep,
   finishStep: mocks.finishStep,
   terminateSession: mocks.terminateSession,
   reverseCredit: mocks.reverseCredit,
 }));
 
-import { outcomeToHttp, runModelStep } from "./runModelStep.js";
-import type { SessionRow } from "./types.js";
+import {
+  outcomeToHttp,
+  runModelStep,
+} from "#api/_lib/selfeval/runModelStep.js";
+import type { SessionRow } from "#api/_lib/selfeval/types.js";
 
 const db = {} as never;
 const session = { id: "s1" } as SessionRow;

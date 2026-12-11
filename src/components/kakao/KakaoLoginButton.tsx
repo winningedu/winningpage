@@ -6,10 +6,10 @@
 import { useLocation } from "react-router";
 import type { z } from "zod";
 import type { kakaoIntentSchema } from "#shared/auth/kakao.js";
+import KakaoNotice from "@/components/kakao/KakaoNotice";
 import { kakaoStartFailureText, useKakaoStart } from "@/lib/kakao/api";
 import { KAKAO_COPY, KAKAO_LOGIN_LABEL } from "@/lib/kakao/copy";
 import { rememberKakaoReturn } from "@/lib/kakao/flow";
-import KakaoNotice from "./KakaoNotice";
 
 interface KakaoLoginButtonProps {
   intent: Exclude<z.output<typeof kakaoIntentSchema>, "link">;

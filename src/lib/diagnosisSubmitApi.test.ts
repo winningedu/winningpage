@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 // ky 클라이언트(@/lib/http/client)는 세션의 토큰을 supabase 에서 읽는다.
-vi.mock("./supabase", () => ({
+vi.mock("@/lib/supabase", () => ({
   supabase: {
     auth: { getSession: async () => ({ data: { session: null } }) },
   },
@@ -10,7 +10,7 @@ vi.mock("./supabase", () => ({
 
 const mockUniversities = vi.fn();
 const mockDepartments = vi.fn();
-vi.mock("./diagnosisAdmissionMasterQueries", () => ({
+vi.mock("@/lib/diagnosisAdmissionMasterQueries", () => ({
   fetchAdmissionUniversities: () => mockUniversities(),
   fetchAdmissionDepartments: (key: string) => mockDepartments(key),
 }));
@@ -20,11 +20,11 @@ import {
   CALC_EXAMPLE_CONTEXT,
   validAnswers,
 } from "#core/diagnosis-v3/testFixtures.js";
-import { NO_SUBJECT_REFLECTION_LABEL } from "./diagnosisAdmissionCascade";
+import { NO_SUBJECT_REFLECTION_LABEL } from "@/lib/diagnosisAdmissionCascade";
 import {
   resolveAdmissionTarget,
   submitDiagnosisV3,
-} from "./diagnosisSubmitApi";
+} from "@/lib/diagnosisSubmitApi";
 
 const ATTEMPT_ID = "98af95da-47bf-4cee-8a2e-7d70d07fb1c9";
 const ANSWERS = { q1: 3 };

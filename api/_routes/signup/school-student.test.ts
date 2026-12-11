@@ -8,18 +8,18 @@ import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
 }));
 
 const send = vi.hoisted(() => ({ sendAndLog: vi.fn() }));
-vi.mock("../../_lib/messaging/alimtalkSend.js", () => ({
+vi.mock("#api/_lib/messaging/alimtalkSend.js", () => ({
   sendAndLog: send.sendAndLog,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (...keys: string[]) => {
     for (const key of keys) if (process.env[key]) return process.env[key];
     return "";
@@ -28,8 +28,8 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { schoolStudent } from "./school-student.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { schoolStudent } from "#api/_routes/signup/school-student.js";
 
 const app = createRootApp().route("/api/signup/school-student", schoolStudent);
 

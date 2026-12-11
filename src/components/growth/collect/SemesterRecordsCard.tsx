@@ -1,8 +1,12 @@
+import { CollectSection } from "@/components/growth/collect/CollectSection";
+import {
+  gradeOfKey,
+  type SemesterItem,
+  semesterOfKey,
+} from "@/components/growth/collect/collectLogic";
+import { LIMIT_MESSAGE } from "@/components/growth/collect/uploadFlow";
 import { Button } from "@/components/ui/button";
 import type { CollectUpload } from "@/lib/growth/api";
-import { CollectSection } from "./CollectSection";
-import { gradeOfKey, type SemesterItem, semesterOfKey } from "./collectLogic";
-import { LIMIT_MESSAGE } from "./uploadFlow";
 
 const BADGE_CLASS: Record<"ok" | "warn" | "none", string> = {
   ok: "bg-surface-03 text-ink-strong",

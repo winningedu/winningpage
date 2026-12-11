@@ -6,7 +6,7 @@ import {
   classesResponseSchema,
 } from "#shared/console/classes.js";
 import { api } from "@/lib/http/client";
-import { MIXED_GRADE } from "./classLabel";
+import { MIXED_GRADE } from "@/pages/console/classLabel";
 
 export type { ClassOption };
 

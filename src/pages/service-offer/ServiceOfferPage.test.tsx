@@ -28,7 +28,7 @@ vi.mock("@/lib/products", async (importOriginal) => ({
   useMatchedTenantIds: () => ({ ids: mocks.matchedIds, loaded: true }),
 }));
 
-import ServiceOfferPage from "./ServiceOfferPage";
+import ServiceOfferPage from "@/pages/service-offer/ServiceOfferPage";
 
 function group(products: Partial<ServiceGroup["products"][number]>[]) {
   return {

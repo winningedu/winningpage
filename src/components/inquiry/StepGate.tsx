@@ -1,8 +1,8 @@
 import GoalPageHeader from "@/components/goal/GoalPageHeader";
+import { useInquiryShell } from "@/components/inquiry/InquiryShellContext";
+import StepGuardCard from "@/components/inquiry/StepGuardCard";
+import { type GuardedStep, guardFor } from "@/components/inquiry/stepGuards";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useInquiryShell } from "./InquiryShellContext";
-import StepGuardCard from "./StepGuardCard";
-import { type GuardedStep, guardFor } from "./stepGuards";
 
 interface StepGateProps {
   step: GuardedStep;

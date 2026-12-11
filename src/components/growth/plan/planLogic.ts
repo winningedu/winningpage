@@ -1,4 +1,5 @@
 import { browserTimeZone } from "#core/time/zone.js";
+import { formatKoreanDate } from "@/components/growth/reports/reportsLogic";
 import { siteWording } from "@/config/wording";
 import type {
   PlanBody,
@@ -9,7 +10,6 @@ import type {
   PlanProgress,
   ProgramHandoff,
 } from "@/lib/growth/api";
-import { formatKoreanDate } from "../reports/reportsLogic";
 
 // ── 오류 분기 ─────────────────────────────────────────────────────────
 export interface CheckFailure {

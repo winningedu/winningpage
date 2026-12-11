@@ -19,13 +19,13 @@
 
 import type { IncomingHttpHeaders } from "node:http";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import { isSchoolmentorSite } from "./site.js";
+import { isSchoolmentorSite } from "#api/_lib/site.js";
 import {
   PROGRAM_KEY_BY_SERVICE,
   readTenantUsage,
   tenantEntryAccess,
-} from "./tenantUsage.js";
+} from "#api/_lib/tenantUsage.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
 
 export type ServiceConfig = {
   service_key: string;

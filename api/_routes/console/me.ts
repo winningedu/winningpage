@@ -5,16 +5,16 @@
 // 권한: 로그인한 교사, 학교 관리자, 본사 대행.
 
 import type { z } from "zod";
+import { RpcError } from "#api/_lib/console/teacherAccounts.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { startEarly } from "#core/concurrency/startEarly.js";
 import type {
   ConsoleClass,
   ConsoleMe,
   meResponseSchema,
 } from "#shared/console/me.js";
-import { RpcError } from "../../_lib/console/teacherAccounts.js";
-import { consoleAuth } from "../../_lib/hono/console.js";
-import { consoleFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
 
 const guard = consoleAuth({
   allowMustChange: true,

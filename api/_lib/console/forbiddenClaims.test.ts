@@ -10,18 +10,28 @@ import {
   linkageVerdict,
   signalOf,
   summaryLine,
-} from "./coaching.js";
+} from "#api/_lib/console/coaching.js";
 import {
   buildCoachingText,
   type GoalFacts,
   type TextFacts,
-} from "./coachingText.js";
-import { diagnosisDetail } from "./diagnosisDetail.js";
-import { findForbiddenClaims, strings } from "./forbiddenClaims.js";
-import { summarizeGoalWeek } from "./goalRate.js";
-import { serviceDetail } from "./serviceDetail.js";
-import { INQUIRY_STEPS, SELFEVAL_STEPS } from "./sessionStatus.js";
-import type { AreaScores, CoachingMetrics, GoalDay } from "./types.js";
+} from "#api/_lib/console/coachingText.js";
+import { diagnosisDetail } from "#api/_lib/console/diagnosisDetail.js";
+import {
+  findForbiddenClaims,
+  strings,
+} from "#api/_lib/console/forbiddenClaims.js";
+import { summarizeGoalWeek } from "#api/_lib/console/goalRate.js";
+import { serviceDetail } from "#api/_lib/console/serviceDetail.js";
+import {
+  INQUIRY_STEPS,
+  SELFEVAL_STEPS,
+} from "#api/_lib/console/sessionStatus.js";
+import type {
+  AreaScores,
+  CoachingMetrics,
+  GoalDay,
+} from "#api/_lib/console/types.js";
 
 describe("findForbiddenClaims 문구 판정", () => {
   test.each([

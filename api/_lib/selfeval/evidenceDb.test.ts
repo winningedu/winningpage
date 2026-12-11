@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { loadEvidenceRows } from "./evidenceDb.js";
-import { fakeDb } from "./fakeDb.testkit.js";
+import { loadEvidenceRows } from "#api/_lib/selfeval/evidenceDb.js";
+import { fakeDb } from "#api/_lib/selfeval/fakeDb.testkit.js";
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 

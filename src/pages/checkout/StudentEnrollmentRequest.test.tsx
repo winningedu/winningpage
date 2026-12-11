@@ -80,7 +80,7 @@ vi.mock("@/lib/parentLink", async (importOriginal) => ({
 }));
 
 import { ApiError } from "@/lib/http/client";
-import StudentEnrollmentRequest from "./StudentEnrollmentRequest";
+import StudentEnrollmentRequest from "@/pages/checkout/StudentEnrollmentRequest";
 
 function addon(serviceKey: string, serviceName: string): AddonProduct {
   return {

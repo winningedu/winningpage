@@ -1,7 +1,7 @@
 // 쿠폰 목록 혜택 줄(CPN-01#6): 할인 크기, 최소 주문 금액, 최대 할인 금액 순서이고 최대 할인 금액은 넣었을 때만 보인다.
 
 import { expect, test } from "vitest";
-import { benefitText, discountSizeText } from "./copy";
+import { benefitText, discountSizeText } from "@/pages/admin/coupons/copy";
 
 const AMOUNT = {
   discount_type: "amount" as const,

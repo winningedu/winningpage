@@ -11,8 +11,8 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 }));
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
+import { usePremiumBookPages } from "@/components/premiumBook/usePremiumBookPages";
 import { ApiError } from "@/lib/http/client";
-import { usePremiumBookPages } from "./usePremiumBookPages";
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({

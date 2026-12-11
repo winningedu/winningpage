@@ -6,7 +6,7 @@ import {
   isGradeCell,
   type PreviewStudent,
   parseRolloverText,
-} from "./rolloverPreview.js";
+} from "#api/_lib/console/rolloverPreview.js";
 
 // 가림은 사이트가 정한다. 가린 이름 검증은 스쿨멘토로 고정한다.
 beforeEach(() => {

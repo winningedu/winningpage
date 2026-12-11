@@ -1,8 +1,8 @@
 import type { ComponentProps } from "react";
+import BadgeCellEditor from "@/components/admission/editor/cells/BadgeCellEditor";
+import ChipsCellEditor from "@/components/admission/editor/cells/ChipsCellEditor";
+import TextCellEditor from "@/components/admission/editor/cells/TextCellEditor";
 import { resolveCellKind } from "@/components/admission/editor/tableEditorValidation";
-import BadgeCellEditor from "./BadgeCellEditor";
-import ChipsCellEditor from "./ChipsCellEditor";
-import TextCellEditor from "./TextCellEditor";
 
 type CellEditorProps = {
   // 실사용 호출부(editSlots.tsx)는 항상 cellDesc.edit.kind(CellKind, 항상 값 있음)를 넘긴다.

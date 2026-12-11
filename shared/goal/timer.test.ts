@@ -1,7 +1,7 @@
 // 열공 타이머 계약: 요청 본문 검사와 응답 모양.
 
 import { describe, expect, test } from "vitest";
-import { timerBody, timerGetResponse } from "./timer.js";
+import { timerBody, timerGetResponse } from "#shared/goal/timer.js";
 
 describe("timerBody", () => {
   test("action 별로 필요한 필드만 받는다", () => {

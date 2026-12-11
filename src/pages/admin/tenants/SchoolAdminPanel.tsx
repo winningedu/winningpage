@@ -25,17 +25,17 @@ import {
 import { problemDetail } from "@/pages/admin/shared/problemDetail";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
-import { copyToClipboard } from "@/pages/admin/tenants/copyToClipboard";
 import {
   type IssuedSchoolAdmin,
   type IssueSchoolAdminInput,
   issueSchoolAdmin,
-} from "./api";
+} from "@/pages/admin/tenants/api";
+import { copyToClipboard } from "@/pages/admin/tenants/copyToClipboard";
 import {
   errorDetail,
   schoolAdminsQueryOptions,
   tenantKeys,
-} from "./tenantQueries";
+} from "@/pages/admin/tenants/tenantQueries";
 
 // ---------------------------------------------------------------------------
 // 기관 상세의 전체 관리자 탭(사 #159, 결정 102.6). 목록은 읽기만 하고(주소, 발급일, 등록취소일),

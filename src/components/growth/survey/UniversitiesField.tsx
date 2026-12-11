@@ -1,12 +1,12 @@
 import { X } from "lucide-react";
 import { useId, useState } from "react";
+import SuggestionList from "@/components/growth/survey/SuggestionList";
+import { SURVEY_COPY } from "@/components/growth/survey/surveyLabels";
+import { pushUniversity } from "@/components/growth/survey/surveySearch";
+import { UNIVERSITY_MAX } from "@/components/growth/survey/surveyState";
+import { useSearchSuggestions } from "@/components/growth/survey/useSearchSuggestions";
 import { Button } from "@/components/ui/button";
 import type { SurveyPick } from "@/lib/growth/api";
-import SuggestionList from "./SuggestionList";
-import { SURVEY_COPY } from "./surveyLabels";
-import { pushUniversity } from "./surveySearch";
-import { UNIVERSITY_MAX } from "./surveyState";
-import { useSearchSuggestions } from "./useSearchSuggestions";
 
 interface UniversitiesFieldProps {
   value: readonly SurveyPick[];

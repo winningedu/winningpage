@@ -12,7 +12,7 @@ import {
 } from "#shared/inquiry-session/contract.js";
 import { ApiError, api } from "@/lib/http/client";
 import { idempotencyKey } from "@/lib/http/idempotency";
-import type { InquirySessionsSearch } from "./query";
+import type { InquirySessionsSearch } from "@/pages/admin/inquiry/query";
 
 export const inquirySessionKeys = {
   all: ["admin", "inquirySessions"] as const,

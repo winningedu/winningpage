@@ -1,6 +1,6 @@
 import { Link } from "react-router";
+import { NAV_LEFT, PILL_GAP, PILL_W } from "@/components/b2b/navGrid";
 import type { useNavGroups } from "@/hooks/useNavGroups";
-import { NAV_LEFT, PILL_GAP, PILL_W } from "./navGrid";
 
 type NavGroup = ReturnType<typeof useNavGroups>[number];
 

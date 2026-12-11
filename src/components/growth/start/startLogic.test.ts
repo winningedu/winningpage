@@ -1,6 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { OpenReport } from "@/lib/growth/api";
-import { GROWTH_PATHS } from "../growthPaths";
+import { GROWTH_PATHS } from "@/components/growth/growthPaths";
 import {
   deriveStartMode,
   formatSavedAt,
@@ -11,7 +10,8 @@ import {
   resumeTarget,
   studentSummaryLine,
   validateProfileForm,
-} from "./startLogic";
+} from "@/components/growth/start/startLogic";
+import type { OpenReport } from "@/lib/growth/api";
 
 function open(phase: OpenReport["resume"]["phase"]): OpenReport {
   return {

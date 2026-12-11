@@ -2,7 +2,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, test, vi } from "vitest";
-import { resolveAdmin, resolveWinningAdmin } from "./adminAuth.js";
+import { resolveAdmin, resolveWinningAdmin } from "#api/_lib/adminAuth.js";
 
 const profiles = [
   { id: "admin-1", email: "boss@t.local", role: "admin" },

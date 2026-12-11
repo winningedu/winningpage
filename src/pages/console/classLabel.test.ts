@@ -5,7 +5,7 @@ import {
   gradeLabel,
   isAcademyOrg,
   sortClasses,
-} from "./classLabel";
+} from "@/pages/console/classLabel";
 
 const cls = (over: Partial<ConsoleClass>): ConsoleClass => ({
   id: "c",

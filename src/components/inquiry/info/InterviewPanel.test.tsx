@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import InterviewPanel from "./InterviewPanel";
+import InterviewPanel from "@/components/inquiry/info/InterviewPanel";
 
 function setup() {
   const onSave = vi.fn();

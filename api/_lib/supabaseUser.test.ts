@@ -10,7 +10,7 @@ async function loadUserClient() {
   const createClient = vi.fn(() => ({}));
   vi.resetModules();
   vi.doMock("@supabase/supabase-js", () => ({ createClient }));
-  const mod = await import("./supabaseUser.js");
+  const mod = await import("#api/_lib/supabaseUser.js");
   return { ...mod, createClient };
 }
 

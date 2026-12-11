@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createAiTrace } from "./trace.js";
+import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
 
 const CTX = {
   service: "growth" as const,

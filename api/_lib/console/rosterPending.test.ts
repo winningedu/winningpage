@@ -1,7 +1,10 @@
 // 가입 전 학생(미회원가입) 줄을 학생 목록에서 가리는 규칙. 읽을 때 걸러 내므로 지울 필요가 없다.
 
 import { describe, expect, test } from "vitest";
-import { hiddenPendingIds, type PendingRecord } from "./rosterPending.js";
+import {
+  hiddenPendingIds,
+  type PendingRecord,
+} from "#api/_lib/console/rosterPending.js";
 
 const pending = (over: Partial<PendingRecord> & { id: string }) => ({
   name: "홍길동",

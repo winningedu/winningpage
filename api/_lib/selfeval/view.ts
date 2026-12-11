@@ -2,25 +2,21 @@
 // 순수 모듈이다. 핸들러는 db.ts 로 읽은 행을 여기에 넘기고 결과를 그대로 응답한다.
 
 import type { z } from "zod";
+import { MAX_REGENERATIONS } from "#api/_lib/selfeval/constants.js";
 import {
-  analysisSchema,
-  generationReportViewSchema,
-  verificationReportViewSchema,
-} from "#shared/selfeval/session.js";
-import type { QuotaSnapshot } from "../serviceAccess.js";
-import { tenantReasonExtra } from "../tenantUsage.js";
-import { MAX_REGENERATIONS } from "./constants.js";
-import { normalizeSections, type SourceTypeOf } from "./evidence.js";
-import { sourceTypeOfRecord } from "./evidenceSources.js";
-import { bannerSummary } from "./growth.js";
+  normalizeSections,
+  type SourceTypeOf,
+} from "#api/_lib/selfeval/evidence.js";
+import { sourceTypeOfRecord } from "#api/_lib/selfeval/evidenceSources.js";
+import { bannerSummary } from "#api/_lib/selfeval/growth.js";
 import {
   currentAcademicYear,
   isGrowthStale,
   parseStepState,
   progress,
   routeForStep,
-} from "./session.js";
-import { careerOf } from "./steps/shared.js";
+} from "#api/_lib/selfeval/session.js";
+import { careerOf } from "#api/_lib/selfeval/steps/shared.js";
 import type {
   ActivityRecordLike,
   GrowthSnapshot,
@@ -32,7 +28,14 @@ import type {
   SessionRow,
   StepTerminal,
   StudentProfileRow,
-} from "./types.js";
+} from "#api/_lib/selfeval/types.js";
+import type { QuotaSnapshot } from "#api/_lib/serviceAccess.js";
+import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
+import {
+  analysisSchema,
+  generationReportViewSchema,
+  verificationReportViewSchema,
+} from "#shared/selfeval/session.js";
 
 // ---------------------------------------------------------------------------
 // 진입

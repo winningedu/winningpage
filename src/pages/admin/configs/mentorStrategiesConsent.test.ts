@@ -1,7 +1,10 @@
 // 선배 카드 동의 확인 칸(결정 25, 사 #155): 확인한 카드만 스쿨멘토 홈에 보인다. 새 카드는 미확인으로 시작한다.
 import { describe, expect, it } from "vitest";
-import { mainConfigs } from "./main";
-import { mentorFormToPayload, mentorRowToForm } from "./mentorStrategiesForm";
+import { mainConfigs } from "@/pages/admin/configs/main";
+import {
+  mentorFormToPayload,
+  mentorRowToForm,
+} from "@/pages/admin/configs/mentorStrategiesForm";
 
 type Config = {
   fields: { key: string; label: string; type: string }[];

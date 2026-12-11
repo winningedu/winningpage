@@ -3,8 +3,8 @@
 // 상담 상태(counselStatus)는 현재 학년도 상태 행이 없으면 unset 이고 변경 일자(counselChangedAt)는 null 이다.
 
 import { z } from "zod";
-import { counselStatusSchema } from "./counsel-status.js";
-import { pageQuerySchema, urgencySchema } from "./students.js";
+import { counselStatusSchema } from "#shared/console/counsel-status.js";
+import { pageQuerySchema, urgencySchema } from "#shared/console/students.js";
 
 export type AdmissionItem = z.output<typeof admissionItemSchema>;
 

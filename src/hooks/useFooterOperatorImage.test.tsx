@@ -5,7 +5,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   selectFooterOperatorImage,
   useFooterOperatorImage,
-} from "./useFooterOperatorImage";
+} from "@/hooks/useFooterOperatorImage";
 
 interface Row {
   title: string;

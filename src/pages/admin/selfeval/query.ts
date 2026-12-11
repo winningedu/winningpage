@@ -1,6 +1,6 @@
 // 자기평가서 세션 목록 조회 조건. 상태, 검색어, 페이지는 주소(search params)에 둬서
 // 새로고침과 뒤로가기에서 그대로 남는다. 입력 중인 검색어(draft)는 화면 state 다.
-import { SELFEVAL_STATUS_OPTIONS } from "./row";
+import { SELFEVAL_STATUS_OPTIONS } from "@/pages/admin/selfeval/row";
 
 export interface SelfevalSessionsSearch {
   status: string;

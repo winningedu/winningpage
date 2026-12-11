@@ -4,8 +4,11 @@
 // 헤더를 요청마다 달리 실어야 해서 createSupabaseAdmin 의 공유 클라이언트를 쓰지 않는다.
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import {
+  getEnv,
+  SUPABASE_CONFIG_ERROR_MESSAGE,
+} from "#api/_lib/supabaseAdmin.js";
 import type { Database } from "#core/db/database.types.js";
-import { getEnv, SUPABASE_CONFIG_ERROR_MESSAGE } from "../supabaseAdmin.js";
 
 export function createSupabaseViewerClient(viewer: {
   ip: string;

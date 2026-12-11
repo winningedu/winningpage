@@ -33,7 +33,7 @@ import {
   InquiryShellProvider,
   useInquiryScreenStep,
   useInquiryShell,
-} from "./InquiryShellContext";
+} from "@/components/inquiry/InquiryShellContext";
 
 const QUOTA = {
   quotaTotal: 10,

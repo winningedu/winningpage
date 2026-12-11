@@ -32,7 +32,7 @@ import {
   admissionCutsResponse,
 } from "#shared/diagnosis/admission-cuts.js";
 import { ADMISSION_FETCH_ERROR } from "@/data/diagnosisScoringTable.js";
-import { api } from "./http/client";
+import { api } from "@/lib/http/client";
 
 export { ADMISSION_FETCH_ERROR };
 

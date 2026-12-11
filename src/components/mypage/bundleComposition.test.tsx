@@ -15,7 +15,7 @@ vi.mock("@/lib/http/client", () => ({
   },
 }));
 
-import { useBundleCompositionMap } from "./bundleComposition";
+import { useBundleCompositionMap } from "@/components/mypage/bundleComposition";
 
 const rows = [
   ["suhaeng", 1, 2],

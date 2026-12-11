@@ -11,7 +11,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 
 import { ApiError } from "@/lib/http/client";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
-import StudentUsageAdmin from "./StudentUsageAdmin";
+import StudentUsageAdmin from "@/pages/admin/tenants/StudentUsageAdmin";
 
 const KEYS = ["diagnose", "target", "growth", "suhaeng", "inquiry", "selfeval"];
 

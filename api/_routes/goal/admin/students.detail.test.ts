@@ -2,31 +2,31 @@
 // goal_probability_logs 와 슬롯별 현재 컷을 돌려준다. 읽기 전용(구 RLS 에 쓰기 정책 없음).
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { goalStudentDetailResponse } from "#shared/goal/admin-students.js";
-import { seedAdmin } from "../../../_lib/admin-sections/sectionTestKit.js";
+import { seedAdmin } from "#api/_lib/admin-sections/sectionTestKit.js";
 import {
   createKitState,
   type KitState,
-} from "../../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
 import {
   createGoalAdmin,
   createGoalDb,
   type GoalDb,
-} from "../../../_lib/goal/adminStudentsTestKit.js";
-import { callHandler } from "../../../_lib/tenantRoute.testkit.js";
+} from "#api/_lib/goal/adminStudentsTestKit.js";
+import { callHandler } from "#api/_lib/tenantRoute.testkit.js";
+import { goalStudentDetailResponse } from "#shared/goal/admin-students.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
   db: null as unknown as GoalDb,
 }));
 
-vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createGoalAdmin(kit.state, kit.db),
 }));
 
-import { app } from "../../app.js";
+import { app } from "#api/_routes/app.js";
 
 const one = (id: string) => ({
   app,

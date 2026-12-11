@@ -20,7 +20,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: http,
 }));
 
-import { renderMembers } from "./testHelpers";
+import { renderMembers } from "@/pages/admin/members/testHelpers";
 
 const KIM = {
   id: "p-student",

@@ -1,5 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { routeForStep, SELFEVAL_PATHS } from "./selfevalPaths";
+import {
+  routeForStep,
+  SELFEVAL_PATHS,
+} from "@/components/selfeval/selfevalPaths";
 
 describe("SELFEVAL_PATHS", () => {
   test("세션 경로는 /app/selfeval/s/:id/화면 형식이다", () => {

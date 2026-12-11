@@ -4,8 +4,8 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import type { ServiceGroup } from "@/lib/products";
 import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
-import PricingSelling from "./PricingSelling";
-import { BODY, TITLE } from "./parentPricingCopy";
+import PricingSelling from "@/pages/pricing/PricingSelling";
+import { BODY, TITLE } from "@/pages/pricing/parentPricingCopy";
 
 // 학부모 열람 허용(결제 버튼만 차단) — 팀 리드 결정, 2026-09-28.
 // ParentPricingBlockedModal 이 쓰던 문구를 그대로 재사용한다(parentPricingCopy.ts).

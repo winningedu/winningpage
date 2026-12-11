@@ -8,11 +8,11 @@
 //   200 { items }   401 UNAUTHENTICATED   500
 
 import type { z } from "zod";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
 import type { purchasedProductsResponse } from "#shared/checkout/purchased-products.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
 
 // 입금 기한이 지난 가상계좌 주문은 status 가 waiting_deposit 으로 남아 있어도 입금 대기가 아니다. 상태 말은 서버 함수 fn_my_order_status 가 정한다(REV-01#12).
 const EXPIRED_WORD = "입금 기한 만료";

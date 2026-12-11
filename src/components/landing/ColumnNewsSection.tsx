@@ -1,12 +1,15 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
+import AreaNotice from "@/components/landing/AreaNotice";
+import {
+  ColumnBoxItem,
+  ColumnBoxSkeleton,
+} from "@/components/landing/ColumnBox";
+import type { HomeColumnBox } from "@/components/landing/types";
+import VideoPlayerDialog from "@/components/landing/VideoPlayerDialog";
 import { site } from "@/config/site";
 import { useColumnCategories } from "@/lib/board/hooks";
-import AreaNotice from "./AreaNotice";
-import { ColumnBoxItem, ColumnBoxSkeleton } from "./ColumnBox";
-import type { HomeColumnBox } from "./types";
-import VideoPlayerDialog from "./VideoPlayerDialog";
 
 interface ColumnNewsSectionProps {
   status: "loading" | "ready" | "error";

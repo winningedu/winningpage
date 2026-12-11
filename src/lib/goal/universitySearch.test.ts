@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupByUniversity } from "./universitySearch.ts";
+import { groupByUniversity } from "@/lib/goal/universitySearch.ts";
 
 describe("groupByUniversity", () => {
   it("같은 대학의 여러 학과 행을 하나의 옵션으로 묶는다", () => {

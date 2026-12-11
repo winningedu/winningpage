@@ -6,7 +6,7 @@ import {
   createAuthAdmin,
   GOOD_TOKEN,
   kit,
-} from "../../_lib/checkout/checkout.testkit.js";
+} from "#api/_lib/checkout/checkout.testkit.js";
 
 const admin = vi.hoisted(() => ({
   answer: { data: true, error: null } as {
@@ -16,7 +16,7 @@ const admin = vi.hoisted(() => ({
   calls: [] as { name: string; args: unknown }[],
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
@@ -28,8 +28,8 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   }),
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { selfPurchase } from "./self-purchase.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { selfPurchase } from "#api/_routes/checkout/self-purchase.js";
 
 const app = createRootApp().route("/api/checkout/self-purchase", selfPurchase);
 
