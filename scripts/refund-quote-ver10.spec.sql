@@ -249,6 +249,13 @@ begin
   perform pg_temp.mk_order('zt-t10b', p, s,
     '[{"slug":"zt-suhaeng-1","list":3500,"price":3500}]', 0, '2026-08-04 10:00+09');
 
+  -- REV-01-2#6.11 - 1회권을 쓴 뒤(t6a)와 쓰기 전(t6b, 기간 안).
+  p := pg_temp.mk_user('t6a-p@t.local', 'user', 'parent');
+  s := pg_temp.mk_user('t6a-s@t.local', 'user', 'student');
+  perform pg_temp.mk_order('zt-t6a', p, s,
+    '[{"slug":"zt-suhaeng-1","list":3500,"price":3500}]', 0, '2026-08-31 10:00+09');
+  perform pg_temp.consume('zt-t6a', 'zt-suhaeng-1', 1);
+
   p := pg_temp.mk_user('t11a-p@t.local', 'user', 'parent');
   s := pg_temp.mk_user('t11a-s@t.local', 'user', 'student');
   perform pg_temp.mk_order('zt-t11a', p, s,
@@ -406,6 +413,16 @@ begin
   select * into q from public.fn_refund_quote('zt-t10b', null, false, c_at);
   perform pg_temp.expect_int('T10 만료 전', q.refund_amount, 3500);
   perform pg_temp.expect_text('T10 만료 전 policy', q.policy_code, 'before_start');
+
+  -- T10a: 이용권 유효기간은 구매일부터 30일이다(REV-01-2#6.11, 제33조의1 ⑥, PRD-04#10). 결제한 날 2026-08-04에 30일을 더한 2026-09-03까지 쓰고 끝나는 시각은 그다음 날 0시다(구매자 시간대 Asia/Seoul).
+  perform pg_temp.expect_bool('T10a 유효기간 끝은 구매일 + 30일',
+    (select g.expires_at = '2026-09-04 00:00+09'::timestamptz
+       from public.program_access_grants g where g.order_id = 'zt-t10b'), true);
+
+  -- T10b: 1회권은 이용 개시 전까지만 철회한다. 쓰기 전 전액(T10 만료 전), 쓴 뒤 0(제33조의1 ④).
+  select * into q from public.fn_refund_quote('zt-t6a', null, false, c_at);
+  perform pg_temp.expect_int('T10b 1회권 사용 후', q.refund_amount, 0);
+  perform pg_temp.expect_text('T10b 1회권 사용 후 policy', q.policy_code, 'single_use_closed');
 
   -- T11 — suhaeng-6 2회 사용: 기간 내 ceil(13,500×4/6)=9,000 / 만료 후 0.
   select * into q from public.fn_refund_quote('zt-t11a', null, false, c_at);
