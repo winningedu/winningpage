@@ -27,6 +27,31 @@ export const saleAdjustmentBody = z.object({
   processorName,
 });
 
+const CANCEL_DETAIL_MESSAGE = "세부 내용을 입력해주세요.";
+
+export const saleCancellationBody = z.object({
+  orderId: z.string().min(1),
+  type: adjustType,
+  detail: z
+    .string({ error: CANCEL_DETAIL_MESSAGE })
+    .trim()
+    .min(1, CANCEL_DETAIL_MESSAGE),
+  processorName,
+  /** 고객 환불이 필요하면 승인 상태의 연계 환불 신청을 함께 만든다(REV-05#6). */
+  refundNeeded: z.boolean(),
+});
+
+/** 저장한 매출취소 한 건(sale_cancellations 행). */
+export const saleCancellationSchema = z.object({
+  order_id: z.string(),
+  amount: z.number(),
+  cancel_type: adjustType,
+  detail: z.string(),
+  processor_name: z.string(),
+  created_at: z.string(),
+  refund_request_id: z.number().nullable(),
+});
+
 /** 저장한 조정 한 건(sale_adjustments 행). */
 export const saleAdjustmentSchema = z.object({
   id: z.number(),

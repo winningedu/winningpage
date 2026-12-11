@@ -5,6 +5,8 @@
 import {
   saleAdjustmentBody,
   saleAdjustmentSchema,
+  saleCancellationBody,
+  saleCancellationSchema,
 } from "#shared/sales-adjustment/contract.js";
 import { admin, userClient } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
@@ -43,6 +45,17 @@ const RPC_ERRORS: Record<
     code: "SALE_AMOUNT_CHANGED",
     message: "그 사이 결제 금액이 바뀌었습니다. 창을 다시 열어 주세요.",
   },
+  WC183: {
+    status: 409,
+    code: "REFUND_REQUEST_OPEN",
+    message:
+      "이 주문에 진행 중인 환불 신청이 있어 연계 환불 신청을 만들 수 없습니다.",
+  },
+  WC184: {
+    status: 409,
+    code: "NOTHING_TO_REFUND",
+    message: "이미 환불해 돌려줄 금액이 없습니다.",
+  },
 };
 
 function throwRpcError(error: { code?: string }): never {
@@ -73,4 +86,24 @@ export const salesAdjustments = adminFactory
       return c.json(saleAdjustmentSchema.parse(data), 201);
     },
   )
-  .all("/", methodNotAllowed("POST"));
+  .all("/", methodNotAllowed("POST"))
+  // POST /cancellations: 매출취소를 등록한다(REV-05#5). PG 결제취소는 부르지 않는다.
+  .post(
+    "/cancellations",
+    editGuard,
+    idempotency(),
+    validate("json", saleCancellationBody),
+    async (c) => {
+      const body = c.req.valid("json");
+      const { data, error } = await userClient(c).rpc("fn_cancel_sale", {
+        p_order_id: body.orderId,
+        p_type: body.type,
+        p_detail: body.detail,
+        p_refund_needed: body.refundNeeded,
+        ...(body.processorName ? { p_processor: body.processorName } : {}),
+      });
+      if (error) throwRpcError(error);
+      return c.json(saleCancellationSchema.parse(data), 201);
+    },
+  )
+  .all("/cancellations", methodNotAllowed("POST"));

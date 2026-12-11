@@ -162,3 +162,111 @@ describe("POST / 매출조정", () => {
     expect(problemCode(r.body)).toBe(code);
   });
 });
+
+describe("POST /cancellations 매출취소", () => {
+  const BODY = {
+    orderId: "ORD-1",
+    type: "특수사항",
+    detail: " 결제 착오입니다. ",
+    refundNeeded: true,
+  };
+  const ROW = {
+    order_id: "ORD-1",
+    amount: 90000,
+    cancel_type: "특수사항",
+    detail: "결제 착오입니다.",
+    processor_name: "관리자",
+    created_at: "2026-12-11T03:00:00+00:00",
+    refund_request_id: 7,
+  };
+  const post = (body: unknown = BODY, headers?: Record<string, string>) =>
+    callRoute(route("/cancellations"), { method: "POST", body, headers });
+
+  test("관리자 토큰으로 취소 함수를 부르고 만든 취소를 201 로 돌려준다", async () => {
+    rpcs.fn_cancel_sale = () => ({ data: ROW, error: null });
+    setup();
+
+    const r = await post();
+
+    expect(r.status).toBe(201);
+    expect(r.body).toEqual(ROW);
+    expect(userRecorder.rpcCalls).toEqual([
+      {
+        name: "fn_cancel_sale",
+        args: {
+          p_order_id: "ORD-1",
+          p_type: "특수사항",
+          p_detail: "결제 착오입니다.",
+          p_refund_needed: true,
+        },
+      },
+    ]);
+  });
+
+  test("처리자명을 적으면 함께 보낸다", async () => {
+    rpcs.fn_cancel_sale = () => ({ data: ROW, error: null });
+    setup();
+
+    await post({ ...BODY, processorName: " 김담당 " });
+
+    expect(userRecorder.rpcCalls[0]?.args.p_processor).toBe("김담당");
+  });
+
+  test.each([
+    ["세부 내용이 비었으면", { ...BODY, detail: "  " }],
+    ["세부 내용이 없으면", { ...BODY, detail: undefined }],
+  ])("%s 400 이고 함수를 부르지 않는다", async (_name, body) => {
+    setup();
+
+    const r = await post(body);
+
+    expect(r.status).toBe(400);
+    const { errors } = r.body as { errors: { message: string }[] };
+    expect(errors.map((error) => error.message)).toContain(
+      "세부 내용을 입력해주세요.",
+    );
+    expect(userRecorder.rpcCalls).toEqual([]);
+  });
+
+  test("고객 환불 필요 여부를 고르지 않으면 400 이다", async () => {
+    setup();
+
+    const r = await post({ ...BODY, refundNeeded: undefined });
+
+    expect(r.status).toBe(400);
+    expect(userRecorder.rpcCalls).toEqual([]);
+  });
+
+  test("Idempotency-Key 가 없으면 400 이다", async () => {
+    setup();
+
+    const r = await post(BODY, { "idempotency-key": "" });
+
+    expect(problemCode(r.body)).toBe("IDEMPOTENCY_KEY_REQUIRED");
+    expect(userRecorder.rpcCalls).toEqual([]);
+  });
+
+  test("매출내역 수정 권한이 없으면 403 이다", async () => {
+    setup("view");
+
+    const r = await post();
+
+    expect(r.status).toBe(403);
+    expect(userRecorder.rpcCalls).toEqual([]);
+  });
+
+  test.each([
+    ["WC180", 409, "SALE_ALREADY_CANCELLED"],
+    ["WC183", 409, "REFUND_REQUEST_OPEN"],
+    ["WC184", 409, "NOTHING_TO_REFUND"],
+    ["WC010", 404, "ORDER_NOT_FOUND"],
+  ])("함수 오류 %s 는 %i %s 다", async (sqlstate, status, code) => {
+    rpcs.fn_cancel_sale = fails(sqlstate);
+    setup();
+
+    const r = await post();
+
+    expect(r.status).toBe(status);
+    expect(problemCode(r.body)).toBe(code);
+  });
+});
