@@ -17,11 +17,11 @@ beforeEach(() => {
   on("GET", "admin/products", listBody());
 });
 
-test("edit 권한이면 단일 상품 행에만 수정 링크가 있고 묶음 행은 비어 있다", async () => {
+test("edit 권한이면 단일 상품과 패키지 상품 행 모두 수정 링크가 있다", async () => {
   renderProducts("/admin/products", true);
   const links = await screen.findAllByRole("link", { name: "수정" });
-  // 판매 중 3행 중 묶음 1행을 뺀 2행이다.
-  expect(links).toHaveLength(2);
+  // 판매 중 3행이고 그중 1행이 패키지다.
+  expect(links).toHaveLength(3);
   expect(links[0]).toHaveAttribute(
     "href",
     "/admin/products/00000000-0000-4000-8000-000000000001/edit",

@@ -1,4 +1,4 @@
-// GET /api/checkout/usable-coupons: 주문 금액에 쓸 수 있는 쿠폰(fn_usable_coupons)과 중복 사용 여부를 호출자 토큰의 클라이언트로 읽는다.
+// GET /api/checkout/usable-coupons: 주문 금액에 쓸 수 있는 쿠폰(fn_usable_coupons)을 호출자 토큰의 클라이언트로 읽는다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
@@ -81,14 +81,13 @@ describe("GET /api/checkout/usable-coupons", () => {
     expect(kit.calls).toEqual([]);
   });
 
-  test("호출자 토큰으로 주문 금액과 학생, 주문 id 를 RPC 인자로 넘기고 쿠폰 목록과 중복 사용 여부를 돌려준다", async () => {
+  test("호출자 토큰으로 주문 금액과 학생, 주문 id 를 RPC 인자로 넘기고 쿠폰 목록을 돌려준다", async () => {
     kit.rpc.fn_usable_coupons = { data: [ROW], error: null };
-    kit.rows.coupons = { data: [{ id: "c1", stackable: true }], error: null };
 
     const r = await call("GET");
 
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ items: [COUPON_ROW], stackable: { c1: true } });
+    expect(r.body).toEqual({ items: [COUPON_ROW] });
     expect(kit.calls).toEqual([
       {
         token: GOOD_TOKEN,
@@ -101,21 +100,11 @@ describe("GET /api/checkout/usable-coupons", () => {
         },
         chain: [],
       },
-      {
-        token: GOOD_TOKEN,
-        kind: "from",
-        name: "coupons",
-        chain: [
-          ["select", ["id, stackable"]],
-          ["eq", ["is_active", true]],
-        ],
-      },
     ]);
   });
 
   test("학생 id 가 없으면 인자 키를 아예 넘기지 않는다", async () => {
     kit.rpc.fn_usable_coupons = { data: [], error: null };
-    kit.rows.coupons = { data: [], error: null };
 
     const r = await call("GET", "?orderId=o1&subtotal=10000");
 
@@ -123,23 +112,13 @@ describe("GET /api/checkout/usable-coupons", () => {
     expect(kit.calls[0]?.args).toEqual({ p_subtotal: 10000, p_order_id: "o1" });
   });
 
-  test("쿠폰 RPC 오류는 500 이고 중복 사용 여부는 읽지 않는다", async () => {
+  test("쿠폰 RPC 오류는 500 이다", async () => {
     kit.rpc.fn_usable_coupons = { data: null, error: pgError("WC030", "no") };
 
     const r = await call("GET");
 
     expect(r.status).toBe(500);
     expect(kit.calls.map((c) => c.name)).toEqual(["fn_usable_coupons"]);
-  });
-
-  test("중복 사용 여부를 못 읽어도 쿠폰 목록은 주고 중복 사용 여부는 비운다", async () => {
-    kit.rpc.fn_usable_coupons = { data: [ROW], error: null };
-    kit.rows.coupons = { data: null, error: pgError("XX000", "boom") };
-
-    const r = await call("GET");
-
-    expect(r.status).toBe(200);
-    expect(r.body).toEqual({ items: [COUPON_ROW], stackable: {} });
   });
 
   test("orderId 나 subtotal 이 없으면 400 이다", async () => {

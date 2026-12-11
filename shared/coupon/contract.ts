@@ -10,13 +10,18 @@ import { couponScopeFields, couponScopeRow } from "#shared/coupon/scope.js";
 import {
   couponTargetFields,
   couponTargetRow,
+  isTargetValid,
   isTenantAllowed,
+  TARGET_ISSUE,
   TENANT_ISSUE,
 } from "#shared/coupon/target.js";
 import { positiveIntId, uuidId } from "#shared/http/params.js";
 
 export { COUPON_DISCOUNT_TYPES } from "#shared/coupon/benefit.js";
-export { COUPON_GRANT_TYPES } from "#shared/coupon/target.js";
+export {
+  COUPON_GRANT_TYPES,
+  COUPON_TARGET_TYPES,
+} from "#shared/coupon/target.js";
 
 export type CouponErrorCode = (typeof COUPON_ERROR)[keyof typeof COUPON_ERROR];
 
@@ -27,6 +32,7 @@ export type CouponSaveValues = z.output<typeof couponSaveBody>;
 export type GrantInput = z.input<typeof grantBody>;
 export type ReasonInput = z.input<typeof reasonBody>;
 export type CouponRow = z.infer<typeof couponSchema>;
+export type CouponDetail = z.infer<typeof couponDetailSchema>;
 export type CouponList = z.infer<typeof couponListSchema>;
 export type RedemptionRow = z.infer<typeof redemptionSchema>;
 export type RedemptionList = z.infer<typeof redemptionListSchema>;
@@ -34,6 +40,8 @@ export type GrantRow = z.infer<typeof grantSchema>;
 export type GrantList = z.infer<typeof grantListSchema>;
 export type UserSearch = z.infer<typeof userSearchSchema>;
 export type FoundUser = UserSearch["items"][number];
+export type GroupSearch = z.infer<typeof groupSearchSchema>;
+export type FoundGroup = GroupSearch["items"][number];
 export type GrantResult = z.infer<typeof grantResultSchema>;
 export type RedemptionResult = z.infer<typeof redemptionResultSchema>;
 
@@ -59,6 +67,7 @@ export const COUPON_ERROR = {
   COUPON_DRAFT: "COUPON_DRAFT",
   COUPON_ENDED: "COUPON_ENDED",
   COUPON_NOT_DRAFT: "COUPON_NOT_DRAFT",
+  COUPON_TARGET_NOT_FOUND: "COUPON_TARGET_NOT_FOUND",
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -94,6 +103,7 @@ export const couponSaveBody = z
     ended_at: z.unknown().optional(),
   })
   .refine(isTenantAllowed, TENANT_ISSUE)
+  .refine(isTargetValid, TARGET_ISSUE)
   .transform(
     ({
       id: _id,
@@ -193,14 +203,30 @@ export const grantSchema = z.looseObject({
 
 export const grantListSchema = z.object({ items: z.array(grantSchema) });
 
-export const userSearchSchema = z.object({
-  items: z.array(
-    z.object({
-      id: z.string(),
-      name: z.string().nullable(),
-      email: z.string().nullable(),
-    }),
-  ),
+/** 특정 고객 검색 결과. 전화번호는 서버가 가운데를 가려 보낸다(원 번호는 나가지 않는다). */
+export const foundUserSchema = z.object({
+  id: z.string(),
+  name: z.string().nullable(),
+  phone: z.string().nullable(),
+});
+
+export const userSearchSchema = z.object({ items: z.array(foundUserSchema) });
+
+/** 특정 그룹 검색 결과 한 곳: 소속코드와 기관 이름(CPN-02-1#1.1). */
+export const foundGroupSchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  name: z.string(),
+});
+
+export const groupSearchSchema = z.object({
+  items: z.array(foundGroupSchema),
+});
+
+/** 쿠폰 한 건(GET /:id). 대상을 정한 쿠폰은 화면에 보일 소속이나 고객을 함께 싣는다. */
+export const couponDetailSchema = couponSchema.extend({
+  target_groups: z.array(foundGroupSchema).optional(),
+  target_customer: foundUserSchema.nullable().optional(),
 });
 
 /** 발급(fn_grant_coupon)과 회수(fn_revoke_coupon_grant) rpc 가 돌려주는 coupon_grants 행. 사용자 요약은 목록 조회에서만 붙는다. */

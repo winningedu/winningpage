@@ -34,8 +34,9 @@ describe("상품등록 버튼", () => {
     const single = screen.getByRole("link", { name: "단일 상품" });
     expect(single).toHaveAttribute("href", "/admin/products/new");
     expect(single).toHaveAttribute("target", "_blank");
-    // 패키지 상품 등록으로 가는 길은 정해지지 않아(PRD-Q5) 칸만 둔다.
-    expect(screen.getByRole("button", { name: "패키지 상품" })).toBeDisabled();
+    const bundle = screen.getByRole("link", { name: "패키지 상품" });
+    expect(bundle).toHaveAttribute("href", "/admin/products/new-package");
+    expect(bundle).toHaveAttribute("target", "_blank");
   });
 
   test("view 권한이면 상품등록 버튼이 없다", async () => {

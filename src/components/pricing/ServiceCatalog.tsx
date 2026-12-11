@@ -1,9 +1,9 @@
 import { ChevronRight } from "lucide-react";
 import { Fragment, type KeyboardEvent } from "react";
 import { Link } from "react-router";
-import { useBundleCompositionMap } from "@/components/mypage/bundleComposition";
 import { ListPrice, SalePrice } from "@/components/pricing/PriceText";
 import { discountPercent } from "@/components/pricing/price";
+import { useBundleCompositionMap } from "@/lib/bundleComposition";
 import type { ServiceGroup, ServiceProduct } from "@/lib/products";
 
 /** 서비스별 단일 선택: { [serviceKey]: productId } */
@@ -94,7 +94,7 @@ export default function ServiceCatalog({
 }: ServiceCatalogProps) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
   // org 한정 상품(부산캠퍼스 특가 등) 카드의 "구성: ..." 문구용 — bundle_items를
-  // 조회해 라벨·수량을 만든다(useBundleCompositionMap, mypage/bundleComposition.ts와
+  // 조회해 라벨·수량을 만든다(useBundleCompositionMap, lib/bundleComposition.ts와
   // 공유). 훅은 최상위에서만 호출해야 하므로 아래 서비스/상품 순회 루프 밖에서
   // 대상 productId를 미리 모은다(tenant_id가 없는 일반 상품은 빈 배열).
   const orgProductIds = services.flatMap((service) =>
