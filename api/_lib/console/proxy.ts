@@ -3,6 +3,7 @@
 // 리소스 키 teacherConsoleProxy 는 data SQL(admin_resources)이 만든다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { levelAllows } from "#shared/admin-permission/menu.js";
 
 export const PROXY_RESOURCE_KEY = "teacherConsoleProxy";
 
@@ -21,7 +22,7 @@ export async function hasAdminEditPermission(
   );
 }
 
-/** 읽기 권한: view 이상(view 또는 edit). none 이거나 행이 없으면 거부한다. */
+/** 읽기 권한: view 이상(view, download, edit). none 이거나 행이 없으면 거부한다. */
 export async function hasAdminViewPermission(
   admin: SupabaseClient,
   profileId: string,
@@ -32,9 +33,7 @@ export async function hasAdminViewPermission(
   });
   if (error) throw new Error("admin permission lookup failed");
   return ((data ?? []) as { resource_key?: string; level?: string }[]).some(
-    (row) =>
-      row.resource_key === resourceKey &&
-      (row.level === "view" || row.level === "edit"),
+    (row) => row.resource_key === resourceKey && levelAllows(row.level, "view"),
   );
 }
 
