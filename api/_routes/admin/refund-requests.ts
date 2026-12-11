@@ -31,6 +31,7 @@ import {
   type RefundCashExport,
   type RefundCashPendingList,
   type RefundDetail,
+  type RefundLedgerCorrection,
   type RefundMemo,
   type RefundRow,
   refundCashAccountParams,
@@ -39,6 +40,8 @@ import {
   refundCashExportSchema,
   refundCashPendingListSchema,
   refundIdParams,
+  refundLedgerCorrectBody,
+  refundLedgerCorrectionSchema,
   refundMemoBody,
   refundMemoSchema,
   refundRowSchema,
@@ -127,6 +130,11 @@ const RPC_ERRORS: Record<string, RpcProblem> = {
     status: 400,
     code: "WC058",
     message: "환불 계좌 정보를 모두 입력해주세요.",
+  },
+  "22023": {
+    status: 400,
+    code: "REFUND_CORRECTION_INVALID",
+    message: "정정 사유를 입력해주세요.",
   },
   WC130: {
     status: 400,
@@ -291,6 +299,26 @@ export const refundRequests = adminFactory
     },
   )
   .all("/cash-pending/:source/:id/account", methodNotAllowed("GET"))
+  // POST /cash-pending/:source/:id/correct { reason }: 송금하지 못한 현금처리중 줄을 음수 정정 줄로 거둔다(REV-04#8). 환불처리 권한과 사유가 필요하다.
+  .post(
+    "/cash-pending/:source/:id/correct",
+    editGuard,
+    idempotency(),
+    validate("param", refundCashAccountParams),
+    validate("json", refundLedgerCorrectBody),
+    async (c) => {
+      const { source, id } = c.req.valid("param");
+      const { data, error } = await userClient(c).rpc(
+        "fn_correct_refund_ledger_line",
+        { p_source: source, p_id: id, p_reason: c.req.valid("json").reason },
+      );
+      if (error) throwRpcError(error);
+      return c.json({
+        id: refundLedgerCorrectionSchema.shape.id.parse(data),
+      } satisfies RefundLedgerCorrection);
+    },
+  )
+  .all("/cash-pending/:source/:id/correct", methodNotAllowed("POST"))
   // GET /:id: 환불 금액 계산 창과 환불 신청 상세가 쓰는 한 건. 결제자, 이용 학생 이름과 주문의 정상가, 할인, 판매가를 붙인다.
   .get("/:id", viewGuard, validate("param", refundIdParams), async (c) => {
     const db = c.var.supabaseAdmin;

@@ -46,6 +46,7 @@ import {
   refundCashExportSchema,
   refundCashPendingListSchema,
   refundDetailSchema,
+  refundLedgerCorrectionSchema,
   refundRowSchema,
 } from "#shared/refund/contract.js";
 
@@ -1421,5 +1422,88 @@ describe("PATCH /:id/memo (REV-02-1#2)", () => {
     expect(admin.queries.map((query) => query.table)).not.toContain(
       "refund_requests",
     );
+  });
+});
+
+describe("POST /cash-pending/:source/:id/correct", () => {
+  const post = (body: unknown, source = "request", id = "7") =>
+    callRoute(route("/cash-pending/:source/:id/correct"), {
+      method: "POST",
+      query: { source, id },
+      body,
+    });
+
+  test("사유와 함께 관리자 토큰으로 정정 함수를 부르고 정정 줄 id 를 돌려준다(REV-04#8.4)", async () => {
+    rpcs.fn_correct_refund_ledger_line = () => ({ data: 31, error: null });
+    setup();
+
+    const r = await post({ reason: "  송금하지 못함  " });
+
+    expect(r.status).toBe(200);
+    expect(refundLedgerCorrectionSchema.parse(r.body)).toEqual({ id: 31 });
+    expect(userRecorder.rpcCalls).toEqual([
+      {
+        name: "fn_correct_refund_ledger_line",
+        args: { p_source: "request", p_id: 7, p_reason: "송금하지 못함" },
+      },
+    ]);
+  });
+
+  test("수동처리 줄도 같은 함수로 정정한다", async () => {
+    rpcs.fn_correct_refund_ledger_line = () => ({ data: 32, error: null });
+    setup();
+
+    const r = await post({ reason: "계좌 오류" }, "manual", "9");
+
+    expect(r.status).toBe(200);
+    expect(userRecorder.rpcCalls[0]?.args).toEqual({
+      p_source: "manual",
+      p_id: 9,
+      p_reason: "계좌 오류",
+    });
+  });
+
+  test("사유가 비면 400 이고 함수를 부르지 않는다", async () => {
+    setup();
+
+    const r = await post({ reason: "   " });
+
+    expect(r.status).toBe(400);
+    expect(JSON.stringify(r.body)).toContain("정정 사유를 입력해주세요.");
+    expect(userRecorder.rpcCalls).toHaveLength(0);
+  });
+
+  test("처리완료이거나 이미 정정한 줄은 409 WC036 이다(REV-04#8.3)", async () => {
+    rpcs.fn_correct_refund_ledger_line = () => ({
+      data: null,
+      error: { code: "WC036" },
+    });
+    setup();
+
+    const r = await post({ reason: "송금하지 못함" });
+
+    expect(r.status).toBe(409);
+    expect(problemCode(r.body)).toBe("WC036");
+  });
+
+  test("환불처리 권한이 없으면 403 이고 함수를 부르지 않는다(REV-04#8.4)", async () => {
+    setup("view");
+
+    const r = await post({ reason: "송금하지 못함" });
+
+    expect(r.status).toBe(403);
+    expect(userRecorder.rpcCalls).toHaveLength(0);
+  });
+
+  test("DB 가 권한이 없다고 답하면 403 이다", async () => {
+    rpcs.fn_correct_refund_ledger_line = () => ({
+      data: null,
+      error: { code: "42501" },
+    });
+    setup();
+
+    const r = await post({ reason: "송금하지 못함" });
+
+    expect(r.status).toBe(403);
   });
 });

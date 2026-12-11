@@ -10094,6 +10094,10 @@ export type Database = {
         };
         Returns: string;
       };
+      fn_correct_refund_ledger_line: {
+        Args: { p_id: number; p_reason: string; p_source: string };
+        Returns: number;
+      };
       fn_coupon_by_code:
         | {
             Args: {

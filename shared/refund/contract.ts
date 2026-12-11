@@ -18,6 +18,12 @@ export type RefundTransitionBody = z.input<typeof refundTransitionBody>;
 
 export type RefundCashCompleteBody = z.input<typeof refundCashCompleteBody>;
 
+export type RefundLedgerCorrectBody = z.input<typeof refundLedgerCorrectBody>;
+
+export type RefundLedgerCorrection = z.output<
+  typeof refundLedgerCorrectionSchema
+>;
+
 export type RefundCashBody = z.input<typeof refundCashBody>;
 
 /** 카드 환불과 현금 환급이 같이 보내는 조정 금액과 사유다. */
@@ -169,6 +175,20 @@ export const refundCashAccountParams = z.object({
   source: z.enum(["request", "manual"]),
   id: z.coerce.number().int().positive(),
 });
+
+/** 현금처리중 대장 줄을 거두는 정정(REV-04#8). 사유는 꼭 받는다. */
+export const REFUND_CORRECTION_REASON_MAX = 200;
+
+export const refundLedgerCorrectBody = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(1, { error: "정정 사유를 입력해주세요." })
+    .max(REFUND_CORRECTION_REASON_MAX),
+});
+
+/** 정정 줄(refund_ledger_corrections)의 id. */
+export const refundLedgerCorrectionSchema = z.object({ id: z.number() });
 
 export const refundCashAccountSchema = z.object({
   refund_account: z.string(),
