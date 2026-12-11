@@ -69,6 +69,7 @@ export default function PackageComponentPicker({
         상품구성(필수)
       </span>
       <button
+        {...fieldProps("package-components", errors["package-components"])}
         type="button"
         aria-labelledby="package-components-label package-components-value"
         aria-expanded={open}
@@ -93,6 +94,10 @@ export default function PackageComponentPicker({
         </span>
         <span aria-hidden="true">+</span>
       </button>
+      <FieldError
+        id="package-components"
+        message={errors["package-components"]}
+      />
       {open && (
         <fieldset
           id="package-components-panel"

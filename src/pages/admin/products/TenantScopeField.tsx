@@ -3,15 +3,18 @@ import {
   type TenantOption,
   useTenantOptions,
 } from "@/pages/admin/products/api";
+import { FieldError, fieldProps } from "@/pages/admin/products/commonFields";
 
 const labelOf = (tenant: TenantOption) => `${tenant.code} | ${tenant.name}`;
 
 // 목록 자동완성 콤보박스. 고른 소속은 칩 하나이고 다른 소속을 고르면 바뀐다.
 function TenantCombobox({
   tenantId,
+  error,
   onTenantChange,
 }: {
   tenantId: string | null;
+  error: string | undefined;
   onTenantChange: (tenantId: string | null) => void;
 }) {
   const tenants = useTenantOptions();
@@ -41,6 +44,7 @@ function TenantCombobox({
             </Combobox.Chip>
           ))}
           <Combobox.Input
+            {...fieldProps("package-tenant", error)}
             aria-label="소속"
             placeholder={
               selected.length === 0
@@ -81,11 +85,13 @@ function TenantCombobox({
 export default function TenantScopeField({
   custom,
   tenantId,
+  error,
   onCustomChange,
   onTenantChange,
 }: {
   custom: boolean;
   tenantId: string | null;
+  error: string | undefined;
   onCustomChange: (custom: boolean) => void;
   onTenantChange: (tenantId: string | null) => void;
 }) {
@@ -102,7 +108,14 @@ export default function TenantScopeField({
         커스텀하기
       </label>
       {custom && (
-        <TenantCombobox tenantId={tenantId} onTenantChange={onTenantChange} />
+        <>
+          <TenantCombobox
+            tenantId={tenantId}
+            error={error}
+            onTenantChange={onTenantChange}
+          />
+          <FieldError id="package-tenant" message={error} />
+        </>
       )}
     </fieldset>
   );

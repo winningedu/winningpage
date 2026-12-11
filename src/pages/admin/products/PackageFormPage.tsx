@@ -15,6 +15,8 @@ import {
 } from "@/pages/admin/products/api";
 import {
   DisplayPeriodFields,
+  FieldError,
+  fieldProps,
   type ProductStatus,
   RecommendChoices,
   StatusSelect,
@@ -79,6 +81,7 @@ function PackageForm({
   function register(event: React.FormEvent) {
     event.preventDefault();
     const values = {
+      categoryKey,
       name,
       summary,
       custom,
@@ -123,7 +126,7 @@ function PackageForm({
         <div className="flex flex-col gap-2">
           <Label htmlFor="package-category">카테고리(필수)</Label>
           <NativeSelect
-            id="package-category"
+            {...fieldProps("package-category", errors["package-category"])}
             value={categoryKey}
             onChange={(event) => setCategoryKey(event.target.value)}
           >
@@ -134,16 +137,21 @@ function PackageForm({
               </NativeSelectOption>
             ))}
           </NativeSelect>
+          <FieldError
+            id="package-category"
+            message={errors["package-category"]}
+          />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="package-name">패키지 상품명(필수)</Label>
           <Input
-            id="package-name"
+            {...fieldProps("package-name", errors["package-name"])}
             value={name}
             maxLength={100}
             placeholder="상품명을 작성해주세요"
             onChange={(event) => setName(event.target.value)}
           />
+          <FieldError id="package-name" message={errors["package-name"]} />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="package-summary">상품 간단 설명</Label>
@@ -164,19 +172,22 @@ function PackageForm({
         <TenantScopeField
           custom={custom}
           tenantId={tenantId}
+          error={errors["package-tenant"]}
           onCustomChange={setCustom}
           onTenantChange={setTenantId}
         />
         <DisplayPeriodFields
           startsOn={startsOn}
           endsOn={endsOn}
+          startsOnError={errors["product-display-starts-on"]}
+          endsOnError={errors["product-display-ends-on"]}
           onStartsOnChange={setStartsOn}
           onEndsOnChange={setEndsOn}
         />
         <div className="flex flex-col gap-2">
           <Label htmlFor="package-list-price">정상가(원) (필수)</Label>
           <Input
-            id="package-list-price"
+            {...fieldProps("package-list-price", errors["package-list-price"])}
             type="number"
             min={0}
             step={1}
@@ -184,11 +195,15 @@ function PackageForm({
             placeholder="정상가를 작성해주세요."
             onChange={(event) => setListPrice(event.target.value)}
           />
+          <FieldError
+            id="package-list-price"
+            message={errors["package-list-price"]}
+          />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="package-price">판매가격(원) (필수)</Label>
           <Input
-            id="package-price"
+            {...fieldProps("package-price", errors["package-price"])}
             type="number"
             min={0}
             step={1}
@@ -196,6 +211,7 @@ function PackageForm({
             placeholder="판매가격을 작성해주세요."
             onChange={(event) => setPrice(event.target.value)}
           />
+          <FieldError id="package-price" message={errors["package-price"]} />
         </div>
         <StatusSelect value={status} onChange={setStatus} />
         <RecommendChoices value={recommended} onChange={setRecommended} />

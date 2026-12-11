@@ -387,6 +387,65 @@ describe("패키지 상품 등록 화면", () => {
     expect(posted()).toEqual([]);
   });
 
+  test("필수 칸을 비우고 등록하면 칸마다 알리고 첫 칸으로 가며 저장하지 않는다", async () => {
+    await openForm();
+    fireEvent.click(screen.getByLabelText("커스텀하기"));
+    change("시작 일자", "2026-12-01");
+    fireEvent.click(screen.getByRole("button", { name: "등록" }));
+    for (const message of [
+      "카테고리를 선택해주세요",
+      "상품명을 작성해주세요",
+      "패키지에 추가할 상품을 추가해주세요.",
+      "소속을 선택해주세요.",
+      "마감 일자를 넣어주세요",
+      "정상가를 작성해주세요.",
+      "판매가격을 작성해주세요.",
+    ]) {
+      expect(screen.getByText(message, { selector: "p" })).toBeInTheDocument();
+    }
+    expect(input("카테고리(필수)")).toHaveFocus();
+    expect(posted()).toEqual([]);
+  });
+
+  test("판매가격은 정상가보다 클 수 없고 최소 결제 금액보다 작을 수 없다", async () => {
+    await openForm();
+    fillPackage();
+    change("판매가격(원) (필수)", "9901");
+    fireEvent.click(screen.getByRole("button", { name: "등록" }));
+    expect(
+      screen.getByText("판매가격은 정상가보다 클 수 없어요."),
+    ).toBeInTheDocument();
+    expect(input("판매가격(원) (필수)")).toHaveFocus();
+    change("판매가격(원) (필수)", "199");
+    fireEvent.click(screen.getByRole("button", { name: "등록" }));
+    expect(
+      screen.getByText("판매가격은 200원보다 적을 수 없어요."),
+    ).toBeInTheDocument();
+    expect(posted()).toEqual([]);
+  });
+
+  test("입력 순서는 카테고리, 이름, 간단 설명, 상품구성, 노출 범위, 노출 기간, 상태, 추천배지, 버튼이다", async () => {
+    await openForm();
+    const ordered = [
+      input("카테고리(필수)"),
+      input("패키지 상품명(필수)"),
+      input("상품 간단 설명"),
+      components(),
+      screen.getByRole("group", { name: "노출 범위" }),
+      screen.getByRole("group", { name: "노출 기간 설정(달력)" }),
+      input("상태 (판매 중이 기본)"),
+      screen.getByRole("radiogroup", { name: "추천배지" }),
+      screen.getByRole("button", { name: "등록" }),
+    ];
+    for (let i = 1; i < ordered.length; i++) {
+      const previous = ordered[i - 1] as Element;
+      expect(
+        previous.compareDocumentPosition(ordered[i] as Element) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+  });
+
   test("view 권한이면 입력이 잠기고 등록 버튼이 없다", async () => {
     renderProducts("/admin/products/new-package", false);
     await screen.findByRole("heading", { name: "패키지 상품" });

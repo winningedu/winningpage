@@ -1,7 +1,12 @@
-import type { ProductStatus } from "@/pages/admin/products/commonFields";
+import { MIN_SALE_PRICE } from "#core/product/price.js";
+import {
+  displayPeriodErrors,
+  type ProductStatus,
+} from "@/pages/admin/products/commonFields";
 import type { ComponentDraft } from "@/pages/admin/products/types";
 
 export interface PackageValues {
+  categoryKey: string;
   name: string;
   summary: string;
   custom: boolean;
@@ -42,11 +47,44 @@ function componentErrors(component: ComponentDraft) {
   return errors;
 }
 
+// 판매가격은 직접 넣고 정상가보다 클 수 없다(PRD-04#10).
+function priceError(listPrice: string, price: string) {
+  if (!WON.test(price)) return "판매가격을 작성해주세요.";
+  if (Number(price) < MIN_SALE_PRICE) {
+    return `판매가격은 ${MIN_SALE_PRICE}원보다 적을 수 없어요.`;
+  }
+  if (WON.test(listPrice) && Number(price) > Number(listPrice)) {
+    return "판매가격은 정상가보다 클 수 없어요.";
+  }
+  return null;
+}
+
+// 비었거나 맞지 않는 칸. 열쇠는 칸의 id 이고 화면 순서대로 담아 첫 칸에 초점을 옮긴다.
 export function packageErrors(values: PackageValues): Record<string, string> {
   const errors: Record<string, string> = {};
+  if (values.categoryKey === "") {
+    errors["package-category"] = "카테고리를 선택해주세요";
+  }
+  if (values.name.trim() === "") {
+    errors["package-name"] = "상품명을 작성해주세요";
+  }
+  if (values.components.length === 0) {
+    errors["package-components"] = "패키지에 추가할 상품을 추가해주세요.";
+  }
   for (const component of values.components) {
     Object.assign(errors, componentErrors(component));
   }
+  if (values.custom && values.tenantId === null) {
+    errors["package-tenant"] = "소속을 선택해주세요.";
+  }
+  const period = displayPeriodErrors(values.startsOn, values.endsOn);
+  if (period.startsOn) errors["product-display-starts-on"] = period.startsOn;
+  if (period.endsOn) errors["product-display-ends-on"] = period.endsOn;
+  if (!WON.test(values.listPrice)) {
+    errors["package-list-price"] = "정상가를 작성해주세요.";
+  }
+  const price = priceError(values.listPrice, values.price);
+  if (price) errors["package-price"] = price;
   return errors;
 }
 
