@@ -6,6 +6,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { maskTeacherPhone } from "#api/_lib/accessLog/describe.js";
+import { fetchAllRows } from "#api/_lib/console/paging.js";
 import {
   GRANT_ERRORS,
   REVOKE_ERRORS,
@@ -29,6 +30,8 @@ import {
   COUPON_HISTORY_LIMIT,
   COUPON_SCAN_LIMIT,
   COUPON_USER_SEARCH_LIMIT,
+  type CouponCode,
+  type CouponCodeList,
   type CouponDetail,
   type CouponList,
   type CouponRow,
@@ -144,6 +147,11 @@ const redemptionsGuard = admin({
   permission: { key: "coupons" },
   unhandledMessage: "쿠폰 사용 이력을 불러오지 못했어요.",
   logLabel: "[admin/coupons/redemptions]",
+});
+const codesGuard = admin({
+  permission: { key: "coupons" },
+  unhandledMessage: "쿠폰 코드를 불러오지 못했어요.",
+  logLabel: "[admin/coupons/codes]",
 });
 const revokeGuard = admin({
   permission: { key: "coupons" },
@@ -487,6 +495,29 @@ export const coupons = adminFactory
     },
   )
   .all("/:id/redemptions", methodNotAllowed("GET"))
+  // GET /:id/codes: 무작위 코드 쿠폰이 만든 코드 전부를 { items } 로 돌려준다. 없는 쿠폰은 404.
+  //   코드 수는 총 발행 수량(10000 이하)까지라 PostgREST 한 번의 행 한도를 넘길 수 있어 나눠 읽는다.
+  .get(
+    "/:id/codes",
+    codesGuard,
+    validate("param", couponIdParams),
+    async (c) => {
+      const couponId = c.req.valid("param").id;
+      const db = c.var.supabaseAdmin;
+      await assertCouponExists(db, couponId);
+      const items = await fetchAllRows<CouponCode>((from, to) =>
+        db
+          .from("coupon_codes")
+          .select("code")
+          .eq("coupon_id", couponId)
+          .order("code")
+          .range(from, to),
+      );
+
+      return c.json({ items } satisfies CouponCodeList);
+    },
+  )
+  .all("/:id/codes", methodNotAllowed("GET"))
   // POST /grants/:id/revoke { reason?: string }: 발급 한 건을 회수한다. 이미 회수된 발급은 409 GRANT_ALREADY_REVOKED, 없으면 404.
   //   fn_revoke_coupon_grant 가 auth.uid() 로 is_admin() 을 확인하므로 관리자 토큰 클라이언트로 부른다.
   //   회수는 revoked_at 이 비었을 때만 바뀌는 조건부 갱신이라 다시 불러도 두 번 회수되지 않는다.

@@ -55,6 +55,8 @@ export type CouponList = z.infer<typeof couponListSchema>;
 export type RedemptionRow = z.infer<typeof redemptionSchema>;
 export type RedemptionList = z.infer<typeof redemptionListSchema>;
 export type GrantRow = z.infer<typeof grantSchema>;
+export type CouponCode = z.infer<typeof couponCodeSchema>;
+export type CouponCodeList = z.infer<typeof couponCodeListSchema>;
 export type GrantList = z.infer<typeof grantListSchema>;
 export type UserSearch = z.infer<typeof userSearchSchema>;
 export type FoundUser = UserSearch["items"][number];
@@ -186,6 +188,7 @@ export const couponKeys = {
   detail: (id: string) => [...couponKeys.all, "detail", id] as const,
   redemptions: (couponId: string) =>
     [...couponKeys.all, "redemptions", couponId] as const,
+  codes: (couponId: string) => [...couponKeys.all, "codes", couponId] as const,
   grants: (couponId: string) =>
     [...couponKeys.all, "grants", couponId] as const,
   userSearch: (q: string) => [...couponKeys.all, "user-search", q] as const,
@@ -210,6 +213,12 @@ export const redemptionSchema = z.looseObject({
 
 export const redemptionListSchema = z.object({
   items: z.array(redemptionSchema),
+});
+
+export const couponCodeSchema = z.object({ code: z.string() });
+
+export const couponCodeListSchema = z.object({
+  items: z.array(couponCodeSchema),
 });
 
 export const grantSchema = z.looseObject({
