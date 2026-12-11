@@ -378,6 +378,13 @@ export const products = adminFactory
       if (stored.error) throw new Error("products read failed");
       const current = stored.data;
       if (!current) throw notFound("상품");
+      const bundle = await db
+        .from("bundle_items")
+        .select("product_id")
+        .eq("product_id", id)
+        .limit(1);
+      if (bundle.error) throw new Error("bundle_items read failed");
+      if (bundle.data?.length) throw notFound("단일 상품");
       // 결제를 새로 여는 때만 막는다. 이미 판매 중인 상품의 다른 칸은 고칠 수 있다.
       const wasSelling = current.is_active && current.is_orderable;
       if (
@@ -429,18 +436,7 @@ export const products = adminFactory
         .maybeSingle();
       if (updated.error) throw new Error("products update failed");
       if (!updated.data) throw notFound("상품");
-      const bundle = await db
-        .from("bundle_items")
-        .select("product_id")
-        .eq("product_id", id)
-        .limit(1);
-      if (bundle.error) throw new Error("bundle_items read failed");
-      return c.json(
-        toAdminProduct(
-          updated.data,
-          Boolean(bundle.data?.length),
-        ) satisfies AdminProduct,
-      );
+      return c.json(toAdminProduct(updated.data, false) satisfies AdminProduct);
     },
   )
   .all("/:id", methodNotAllowed("PATCH"));

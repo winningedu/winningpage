@@ -642,22 +642,34 @@ describe("PATCH /api/admin/products/:id", () => {
     expect(writes(admin)).toHaveLength(1);
   });
 
-  test("추천 배지를 바꾸고 묶음 여부를 붙인 상품을 돌려준다", async () => {
+  test("추천 배지를 바꾸고 고친 상품을 돌려준다", async () => {
     tables.products = ok(row({ is_recommended: true }));
-    tables.bundle_items = ok([{ product_id: PRODUCT_ID }]);
     const admin = setup("edit");
     const r = await patch();
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({
       id: PRODUCT_ID,
       is_recommended: true,
-      is_bundle: true,
+      is_bundle: false,
     });
     expect(r.body).not.toHaveProperty("service_desc");
+    expect(r.body).not.toHaveProperty("program_key");
     expect(writes(admin)[0]?.value).toMatchObject({ is_recommended: true });
     for (const query of admin.queries.filter((q) => q.table === "products")) {
       expect(argsOf(query, "eq")).toEqual(["id", PRODUCT_ID]);
     }
+  });
+
+  // 묶음 상품에 단일 상품의 이용 조건을 쓰면 패키지 구성이 깨진다.
+  test("묶음 상품은 단일 상품 수정으로 고치지 않고 404 다", async () => {
+    tables.bundle_items = ok([{ product_id: PRODUCT_ID }]);
+    const admin = setup("edit");
+    const r = await patch();
+    expect(r.status).toBe(404);
+    expect(problemCode(r.body)).toBe("NOT_FOUND");
+    expect(writes(admin)).toEqual([]);
+    const query = firstQuery(admin, "bundle_items");
+    expect(argsOf(query, "eq")).toEqual(["product_id", PRODUCT_ID]);
   });
 
   test("없는 상품이면 404 NOT_FOUND 다", async () => {
