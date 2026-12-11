@@ -1,4 +1,4 @@
-import type { FoundGroup } from "#shared/coupon/contract.js";
+import type { FoundGroup, FoundUser } from "#shared/coupon/contract.js";
 
 // 신규 등록/수정 폼 로컬 상태, NULLABLE_KEYS 필드는 `${key}_mode` 3상태 컨트롤과
 // 짝을 이룬다(NullableField 참고). discount_amount 등 숫자 필드는 입력 중 빈 문자열도
@@ -41,6 +41,8 @@ export interface CouponForm {
   target_type: "" | "all" | "group" | "customer";
   // 특정 그룹에서 고른 소속들. 다른 대상을 골라도 남겨 두고 저장할 때만 뺀다.
   target_groups: FoundGroup[];
+  // 특정 고객에서 고른 한 명.
+  target_customer: FoundUser | null;
   grant_type: string;
   grant_on_signup: boolean;
   // 단체 쿠폰 축(2026-08-27 org_code > 2026-09-22 tenants FK). 드롭다운이

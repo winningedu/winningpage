@@ -3,9 +3,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { INPUT_CLASS } from "@/pages/admin/coupons/copy";
 
-// 조회마다 접속기록이 남아서 글자마다 부르지 않고 입력이 멈춘 뒤에 부른다.
-const SEARCH_DEBOUNCE_MS = 300;
-
 interface TargetSearchProps {
   label: string;
   error: string | undefined;
@@ -16,6 +13,9 @@ interface TargetSearchProps {
   options: { id: string; line: string }[];
   onPick: (id: string) => void;
 }
+
+// 조회마다 접속기록이 남아서 글자마다 부르지 않고 입력이 멈춘 뒤에 부른다.
+const SEARCH_DEBOUNCE_MS = 300;
 
 // 발행 대상 검색(CPN-02-1). 검색칸에 글자를 넣으면 맞는 줄이 아래에 뜨고, 줄을 누르면 고른다.
 export default function TargetSearch({

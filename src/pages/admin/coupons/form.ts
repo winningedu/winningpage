@@ -78,6 +78,7 @@ export function emptyForm(): CouponForm {
     min_amount: 0,
     target_type: "",
     target_groups: [],
+    target_customer: null,
     // DB DEFAULT 와 같은 값으로 시작한다(sql/55 0-e절), 신규 쿠폰은
     // 조건형이 기본이고, 발급형은 명시적으로 골라야 한다.
     grant_type: "auto",
@@ -160,7 +161,10 @@ function targetPayload(form: CouponForm) {
       form.target_type === "group"
         ? form.target_groups.map((group) => group.id)
         : null,
-    target_customer_id: null,
+    target_customer_id:
+      form.target_type === "customer"
+        ? (form.target_customer?.id ?? null)
+        : null,
   };
 }
 
@@ -188,6 +192,8 @@ export function designatedErrors(form: CouponForm): CouponFormErrors {
   // 대상을 고르면 그 대상이 있어야 한다.
   if (form.target_type === "group" && form.target_groups.length === 0)
     errors.target_groups = "특정 그룹 항목을 입력해주세요.";
+  if (form.target_type === "customer" && form.target_customer === null)
+    errors.target_customer = "특정 고객 항목을 입력해주세요.";
 
   return errors;
 }

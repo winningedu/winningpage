@@ -170,3 +170,50 @@ test.each(["등록", "임시저장"])(
     expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
   },
 );
+
+const QA = { id: "u1", name: "QA학생", phone: "010-****-0000" };
+const QA2 = { id: "u2", name: "QA학부모", phone: "010-****-1111" };
+
+test("특정 고객은 검색칸에 글자를 넣어 이름과 전화번호 줄에서 한 명만 고른다", async () => {
+  on("GET", "admin/coupons/user-search", { items: [QA, QA2] });
+  on("POST", "admin/coupons", couponRow);
+  vi.spyOn(window, "close").mockImplementation(() => {});
+  await fillWithTarget("특정 고객");
+  const chosen = () => screen.getByRole("list", { name: "고른 고객" });
+
+  type("특정 고객", "QA");
+  await pick("QA학생 | 010-****-0000");
+  expect(within(chosen()).getByText("QA학생 | 010-****-0000")).toBeVisible();
+  expect(screen.getByRole("searchbox", { name: "특정 고객" })).toHaveValue("");
+
+  // 다른 고객을 고르면 앞서 고른 고객을 바꾼다.
+  type("특정 고객", "QA학");
+  await pick("QA학부모 | 010-****-1111");
+  expect(within(chosen()).getAllByRole("listitem")).toHaveLength(1);
+  expect(chosen()).toHaveTextContent("QA학부모 | 010-****-1111");
+  expect(screen.queryByRole("button", { name: "그룹 더 고르기" })).toBeNull();
+
+  press("등록");
+
+  expect(await sentBody()).toMatchObject({
+    target_type: "customer",
+    target_tenant_ids: null,
+    target_customer_id: "u2",
+  });
+});
+
+test("고른 고객이 없으면 등록하지 않고 검색칸을 짚어 알린다", async () => {
+  on("GET", "admin/coupons/user-search", { items: [QA] });
+  await fillWithTarget("특정 고객");
+  type("특정 고객", "QA");
+  await pick("QA학생 | 010-****-0000");
+  press("QA학생 | 010-****-0000 빼기");
+  expect(screen.queryByRole("list", { name: "고른 고객" })).toBeNull();
+
+  press("등록");
+
+  expect(
+    screen.getByRole("searchbox", { name: "특정 고객" }),
+  ).toHaveAccessibleDescription("특정 고객 항목을 입력해주세요.");
+  expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+});

@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { TARGET_LABEL, TARGET_OPTIONS } from "@/pages/admin/coupons/copy";
+import CustomerPicker from "@/pages/admin/coupons/form/CustomerPicker";
 import GroupPicker from "@/pages/admin/coupons/form/GroupPicker";
 import type { CouponSectionProps } from "@/pages/admin/coupons/types";
 
@@ -29,6 +30,7 @@ export default function TargetSection(props: CouponSectionProps) {
         ))}
       </div>
       {form.target_type === "group" && <GroupPicker {...props} />}
+      {form.target_type === "customer" && <CustomerPicker {...props} />}
     </fieldset>
   );
 }

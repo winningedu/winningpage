@@ -158,6 +158,8 @@ export const TARGET_SEARCH_TEXT = {
   group: "특정 그룹",
   picked: "고른 그룹",
   more: "그룹 더 고르기",
+  customer: "특정 고객",
+  pickedCustomer: "고른 고객",
 };
 /** 그룹 한 줄 "코드 | 기관 이름"(CPN-02-1#1.3). */
 export function groupLine(group: { code: string; name: string }) {

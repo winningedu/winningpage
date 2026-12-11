@@ -1,8 +1,8 @@
-import { XIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useGroupSearch, useLoadErrorToast } from "@/pages/admin/coupons/api";
 import { groupLine, TARGET_SEARCH_TEXT } from "@/pages/admin/coupons/copy";
+import TargetChip from "@/pages/admin/coupons/form/TargetChip";
 import TargetSearch from "@/pages/admin/coupons/form/TargetSearch";
 import type { CouponSectionProps } from "@/pages/admin/coupons/types";
 
@@ -38,25 +38,15 @@ export default function GroupPicker({
             className="flex flex-wrap gap-2"
           >
             {picked.map((group) => (
-              <li
+              <TargetChip
                 key={group.id}
-                className="flex items-center gap-1 rounded-full border py-1 pr-1 pl-3 text-sm"
-              >
-                {groupLine(group)}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label={`${groupLine(group)} 빼기`}
-                  onClick={() =>
-                    patch({
-                      target_groups: picked.filter((p) => p.id !== group.id),
-                    })
-                  }
-                >
-                  <XIcon aria-hidden="true" />
-                </Button>
-              </li>
+                line={groupLine(group)}
+                onRemove={() =>
+                  patch({
+                    target_groups: picked.filter((p) => p.id !== group.id),
+                  })
+                }
+              />
             ))}
           </ul>
           <Button
