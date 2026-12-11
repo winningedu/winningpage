@@ -140,4 +140,15 @@ begin
     (select count(*)::text from public.coupon_grants where coupon_id = v_coupon and user_id = v_parent), '0');
 end $$;
 
+-- 자동발급 쿠폰은 학부모에게만 준다. 학생이 직접 낸 첫 주문에는 발급하지 않는다.
+do $$
+declare
+  v_student uuid := pg_temp.mk_user('cic-self-s@t.local', 'user', 'student');
+  v_coupon uuid := pg_temp.mk_first_order_coupon('cic-self');
+begin
+  perform pg_temp.mk_order('cic-self-1', v_student, v_student);
+  perform pg_temp.expect_text('학생 본인 결제에는 발급하지 않는다',
+    (select count(*)::text from public.coupon_grants where coupon_id = v_coupon and user_id = v_student), '0');
+end $$;
+
 rollback;

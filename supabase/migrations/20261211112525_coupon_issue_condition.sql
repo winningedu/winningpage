@@ -75,7 +75,11 @@ declare
   v_today date;
 begin
   select public.fn_local_date(now(), p.time_zone) into v_today
-    from public.profiles p where p.id = new.user_id;
+    from public.profiles p where p.id = new.user_id and p.member_type = 'parent';
+  -- 자동발급 쿠폰은 학부모에게만 준다(CPN-03#3).
+  if not found then
+    return null;
+  end if;
 
   -- 환불, 취소로 바뀐 결제 완료 주문도 지난 주문이다(paid_at 이 남는다).
   if exists (
