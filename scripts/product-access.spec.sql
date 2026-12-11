@@ -194,4 +194,54 @@ select public.fn_grant_program_access_for_order('pa-approve', pg_temp.id('app-pa
 select pg_temp.expect_text('PRD-04#7.3 결제하면 이용권이 생긴다',
   (select count(*)::text from public.program_access_grants where order_id = 'pa-approve' and revoked_at is null), '1');
 
+-- ---------------------------------------------------------------------
+-- PRD-01#12.4, 12.5 상품을 숨기거나 판매를 멈춰도 산 이용권은 남는다. 상품의 상태와 이용권은 따로 둔다
+-- ---------------------------------------------------------------------
+insert into public.programs (program_key, name) values ('pa-keep', 'pa-keep') on conflict (program_key) do nothing;
+insert into public.products
+  (service_key, service_name, name, slug, program_key, list_price, price, duration_months)
+values ('zp', 'spec', 'pa keep', 'pa-keep', 'pa-keep', 10000, 10000, 1);
+select pg_temp.mk_user('keep-kid', 'student');
+
+-- 학생 본인 결제 주문을 결제 완료로 만들고 이용권을 준다.
+create function pg_temp.buy(p_order text, p_student text, p_slug text, p_paid timestamptz default now()) returns void
+language plpgsql as $$
+declare
+  v_p public.products;
+begin
+  select * into v_p from public.products where slug = p_slug;
+  insert into public.orders (
+    id, user_id, status, order_name, list_amount, discount_amount, amount, customer_email, paid_at, created_at,
+    student_profile_id, approval_status, approval_method, requested_at, responded_at
+  ) values (
+    p_order, pg_temp.id(p_student), 'paid', p_order, v_p.list_price, v_p.list_price - v_p.price, v_p.price,
+    'spec@test.local', now(), now(), pg_temp.id(p_student), 'approved', 'self', now(), now()
+  );
+  insert into public.order_items (order_id, product_slug, service_key, name, list_price, price, quantity, product_id)
+  values (p_order, v_p.slug, v_p.service_key, v_p.name, v_p.list_price, v_p.price, 1, v_p.id);
+  perform public.fn_grant_program_access_for_order(p_order, pg_temp.id(p_student), p_paid);
+end $$;
+
+create function pg_temp.access_of(p_student text, p_key text) returns text
+language sql as $$
+  select format('%s %s %s', allowed, reason, expires_at)
+    from public.fn_program_access_state(pg_temp.id(p_student), array[p_key])
+$$;
+
+select pg_temp.buy('pa-keep-1', 'keep-kid', 'pa-keep');
+create temp table kept as
+  select pg_temp.access_of('keep-kid', 'pa-keep') as access,
+         (select to_jsonb(g) from public.program_access_grants g where g.order_id = 'pa-keep-1') as ledger;
+select pg_temp.expect_text('PRD-01#12.4 산 직후에는 쓸 수 있다',
+  (select split_part(access, ' ', 1) from kept), 't');
+update public.products set is_orderable = false where slug = 'pa-keep';
+select pg_temp.expect_text('PRD-01#12.4 판매를 멈춰도 이용권은 그대로 쓴다',
+  pg_temp.access_of('keep-kid', 'pa-keep'), (select access from kept));
+update public.products set is_active = false where slug = 'pa-keep';
+select pg_temp.expect_text('PRD-01#12.4 숨겨도 이용권은 그대로 쓴다',
+  pg_temp.access_of('keep-kid', 'pa-keep'), (select access from kept));
+select pg_temp.expect_text('PRD-01#12.5 상품 상태를 바꿔도 이용권 장부는 바뀌지 않는다',
+  (select (to_jsonb(g) = (select ledger from kept))::text
+     from public.program_access_grants g where g.order_id = 'pa-keep-1'), 'true');
+
 rollback;
