@@ -1,5 +1,9 @@
 // 쿠폰 등록과 수정 폼 상태와 변환. 입력 검사는 화면에서 먼저 하고 서버 CHECK 는 마지막 방어선이다.
 
+import {
+  COUPON_RANDOM_CODE_MAX,
+  RANDOM_QUANTITY_MESSAGE,
+} from "#shared/coupon/code.js";
 import type { CouponDetail, CouponSaveInput } from "#shared/coupon/contract.js";
 import {
   SCOPE_CATEGORY_MESSAGE,
@@ -240,6 +244,27 @@ export function designatedErrors(form: CouponForm): CouponFormErrors {
   return errors;
 }
 
+// 코드 발행 쿠폰 화면에서 등록과 임시저장을 막는 칸과 그 칸 아래에 알릴 글(CPN-05#1).
+export function codeErrors(
+  form: CouponForm,
+  isDraft: boolean,
+): CouponFormErrors {
+  const errors = settingErrors(form);
+
+  if (form.code_shape === "")
+    errors.code_shape = "코드 모양 항목을 입력해주세요.";
+  // 기관 공용 코드(CPN-05#5)는 아직 저장하지 못한다.
+  else if (form.code_shape === "shared") errors.code_shape = UNSUPPORTED_TEXT;
+  // 등록하면 총 발행 수량만큼 코드를 만들어 수량이 있어야 한다. 임시저장은 비워도 된다.
+  else if (!isDraft && !errors.max_redemptions) {
+    const count = Number(form.max_redemptions);
+    if (form.max_redemptions === "" || count > COUPON_RANDOM_CODE_MAX)
+      errors.max_redemptions = RANDOM_QUANTITY_MESSAGE;
+  }
+
+  return errors;
+}
+
 // 지정 발행과 자동발급이 함께 쓰는 칸의 검사.
 function settingErrors(form: CouponForm): CouponFormErrors {
   const errors: CouponFormErrors = {};
@@ -318,6 +343,7 @@ export function rowToForm(row: CouponDetail): CouponForm {
   form.is_active = row.is_active !== false;
   form.slug = row.slug ?? "";
   form.code = row.code ?? "";
+  form.code_shape = row.code_shape === "random" ? "random" : "";
   form.tenant_id = row.tenant_id ?? "";
   form.title = row.title ?? "";
   form.discount_type = row.discount_type;
@@ -374,6 +400,8 @@ export function formToPayload(form: CouponForm): CouponSaveInput {
     // code 는 UNIQUE 인데 NULL 은 다중 허용이다, 빈 문자열로 저장하면 두 번째
     // 코드 없는 쿠폰이 23505 로 막힌다. 반드시 NULL 로 정규화한다.
     code: String(form.code ?? "").trim() || null,
+    // 무작위 코드 모양만 보낸다. 없으면 서버가 저장된 값을 그대로 둔다. 복제와 지금의 수정 폼도 모양을 잃지 않는다.
+    ...(form.code_shape === "random" && { code_shape: form.code_shape }),
     // 드롭다운이 tenants.id(uuid) 를 직접 담으므로 정규화가 필요 없다 ,
     // org_code 시절의 upper(trim()) 대칭 처리(coupons_org_code_normalized_check)는
     // tenant_id 전환과 함께 사라진다.

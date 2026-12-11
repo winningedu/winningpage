@@ -1,7 +1,7 @@
 import { CODE_TITLE, SETTING_GROUP_TITLES } from "@/pages/admin/coupons/copy";
 import {
+  codeErrors,
   codeForm,
-  designatedErrors,
   designatedPayload,
   rowToForm,
 } from "@/pages/admin/coupons/form";
@@ -26,7 +26,7 @@ export default function CodeCouponPage() {
           id={id}
           title={CODE_TITLE}
           initial={row ? () => rowToForm(row) : codeForm}
-          errorsOf={designatedErrors}
+          errorsOf={codeErrors}
           payloadOf={designatedPayload}
         >
           {(props) => (

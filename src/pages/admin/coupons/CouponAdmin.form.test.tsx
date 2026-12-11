@@ -1039,6 +1039,99 @@ test("CPN-05#1.3 CPN-05#1.4 CPN-05#1.5 CPN-05#2.4 코드 발행 쿠폰 등록 �
   expect(screen.getByLabelText("사용 종료일")).toBeInTheDocument();
 });
 
+async function openCodeCoupon() {
+  renderCoupons("/admin/coupons/new/code");
+  await screen.findByRole("heading", { name: "코드 발행 쿠폰 정보" });
+  setField("쿠폰명(필수)", "선물 1회권");
+  setField("할인 금액", "3000");
+}
+
+function pickRadio(name: string) {
+  fireEvent.click(screen.getByRole("radio", { name }));
+}
+
+test("CPN-05#1.2 CPN-05#2.1 CPN-05#2.3 CPN-05#2.4 CPN-01#9.9 무작위 코드 쿠폰의 등록은 총 발행 수량과 유효기간을 담아 코드 모양을 저장한다", async () => {
+  on("POST", "admin/coupons", couponRow);
+  vi.spyOn(window, "close").mockImplementation(() => {});
+  await openCodeCoupon();
+  pickRadio("무작위 코드");
+  setField("총 발행 수량", "50");
+  setField("사용 시작일", "2027-01-01");
+  setField("사용 종료일", "2027-03-31");
+
+  press("등록");
+
+  await waitFor(() => expect(callsTo("POST", "admin/coupons")).toHaveLength(1));
+  const body = callsTo("POST", "admin/coupons")[0]?.options.json;
+  expect(body).toMatchObject({
+    code_shape: "random",
+    code: null,
+    title: "선물 1회권",
+    discount_amount: 3000,
+    max_redemptions: 50,
+    valid_from: "2027-01-01",
+    valid_until: "2027-03-31",
+    grant_type: "auto",
+    grant_on_signup: false,
+    max_uses_per_user: null,
+    is_draft: false,
+    is_active: true,
+  });
+  expect(body).not.toHaveProperty("target_type");
+});
+
+test.each([
+  ["코드 모양을 고르지 않으면", null, "50", "코드 모양 항목을 입력해주세요."],
+  [
+    "기관 공용 코드는 아직",
+    "기관 공용 코드",
+    "50",
+    "아직 저장할 수 없는 설정이에요.",
+  ],
+  [
+    "총 발행 수량이 비면",
+    "무작위 코드",
+    "",
+    "총 발행 수량은 1부터 10000까지 넣어 주세요.",
+  ],
+  [
+    "총 발행 수량이 10000을 넘으면",
+    "무작위 코드",
+    "10001",
+    "총 발행 수량은 1부터 10000까지 넣어 주세요.",
+  ],
+])(
+  "CPN-05#1.3 CPN-05#1.7 코드 발행 쿠폰은 %s 등록하지 않는다",
+  async (_label, shape, quantity, message) => {
+    await openCodeCoupon();
+    if (shape) pickRadio(shape);
+    setField("총 발행 수량", quantity);
+
+    press("등록");
+
+    expect(screen.getByText(message)).toBeVisible();
+    expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+  },
+);
+
+test("CPN-05#1.7 무작위 코드 쿠폰의 임시저장은 총 발행 수량이 비어도 보낸다", async () => {
+  on("POST", "admin/coupons", couponRow);
+  vi.spyOn(window, "close").mockImplementation(() => {});
+  await openCodeCoupon();
+  pickRadio("무작위 코드");
+
+  press("임시저장");
+
+  await waitFor(() =>
+    expect(callsTo("POST", "admin/coupons")[0]?.options.json).toMatchObject({
+      code_shape: "random",
+      max_redemptions: null,
+      is_draft: true,
+      is_active: false,
+    }),
+  );
+});
+
 test("목록에서 등록으로 들어간 뒤 뒤로가기는 목록으로 돌아온다", async () => {
   const { router } = renderCoupons("/admin/coupons");
   await screen.findByRole("button", { name: "쿠폰 등록" });

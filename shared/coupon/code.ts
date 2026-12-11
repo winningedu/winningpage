@@ -51,7 +51,11 @@ export function hasRandomQuantity(v: CodeInput) {
   return count !== null && count >= 1 && count <= COUPON_RANDOM_CODE_MAX;
 }
 
+export const RANDOM_QUANTITY_MESSAGE =
+  "총 발행 수량은 1부터 10000까지 넣어 주세요.";
+
+// zod 는 refine 에 준 객체의 message 를 error 로 바꾸므로 화면은 위 문구 상수를 쓴다.
 export const RANDOM_QUANTITY_ISSUE = {
   path: ["max_redemptions"],
-  message: "총 발행 수량은 1부터 10000까지 넣어 주세요.",
+  message: RANDOM_QUANTITY_MESSAGE,
 };
