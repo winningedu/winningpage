@@ -38,7 +38,7 @@ describe("CPN-05#4.7 코드 쿠폰은 알림톡으로 보내지 않는다", () =
       "utf8",
     );
     const keys = [...templates.matchAll(/codeEnv: "(ALIGO_TPL_[A-Z_]+)"/g)].map(
-      (m) => m[1],
+      (m) => String(m[1]),
     );
     expect(keys.length).toBeGreaterThan(0);
     expect(keys.filter((key) => /COUPON/.test(key))).toEqual([

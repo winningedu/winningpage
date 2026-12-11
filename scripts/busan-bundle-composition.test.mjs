@@ -17,14 +17,19 @@ function busanRows() {
       /\('(\w+)',\s*(null::int|\d+),\s*(null::int|\d+),\s*(null::int|\d+),\s*(\d+)\)/g,
     ),
   ];
+  /** @param {string} text */
   const num = (text) => (text.startsWith("null") ? null : Number(text));
-  return rows.map((m) => ({
-    program: m[1],
-    months: num(m[2]),
-    quota: num(m[3]),
-    validityDays: num(m[4]),
-    listPrice: Number(m[5]),
-  }));
+  return rows.map((match) => {
+    const [, program = "", months = "", quota = "", validity = "", price = ""] =
+      match;
+    return {
+      program,
+      months: num(months),
+      quota: num(quota),
+      validityDays: num(validity),
+      listPrice: Number(price),
+    };
+  });
 }
 
 test("PRD-04#5.11 부산 패키지 구성 6줄의 기간 횟수 유효기간이 파일97과 같다", () => {
