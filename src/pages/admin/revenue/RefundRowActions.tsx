@@ -4,11 +4,15 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import type { RefundTransitionAction } from "#shared/refund/contract.js";
+import LedgerCorrectDialog from "@/pages/admin/revenue/LedgerCorrectDialog";
 import LedgerDetailDialog from "@/pages/admin/revenue/LedgerDetailDialog";
 import RefundAmountDialog from "@/pages/admin/revenue/RefundAmountDialog";
 import RefundDetailDialog from "@/pages/admin/revenue/RefundDetailDialog";
 import RefundRejectDialog from "@/pages/admin/revenue/RefundRejectDialog";
-import { transitionRefund } from "@/pages/admin/revenue/refundApi";
+import {
+  correctLedgerLine,
+  transitionRefund,
+} from "@/pages/admin/revenue/refundApi";
 import { toastRefundFailure } from "@/pages/admin/revenue/refundFailure";
 import {
   awaitsAccountCall,
@@ -28,7 +32,7 @@ interface RefundRowActionsProps {
   onChanged: () => void;
 }
 
-type OpenDialog = "detail" | "amount" | "reject" | null;
+type OpenDialog = "detail" | "amount" | "reject" | "correct" | null;
 
 const TRANSITION_DONE: Record<RefundTransitionAction, string> = {
   start_review: "검토를 시작했습니다.",
@@ -66,6 +70,18 @@ export default function RefundRowActions({
       onChanged();
     },
     onError: (error) => toastRefundFailure("환불 신청 처리 실패", error),
+  });
+  const correct = useMutation({
+    mutationFn: (reason: string) =>
+      correctLedgerLine(row.source === "manual" ? "manual" : "request", id, {
+        reason,
+      }),
+    onSuccess: () => {
+      toastSuccess("대장 줄을 정정했습니다.");
+      setDialog(null);
+      onChanged();
+    },
+    onError: (error) => toastRefundFailure("대장 줄 정정 실패", error),
   });
   const run = (action: RefundTransitionAction) => {
     if (!transition.isPending) transition.mutate({ action });
@@ -140,6 +156,15 @@ export default function RefundRowActions({
             완료 처리
           </button>
         ))}
+      {canProcess && kind === "ledger" && status === "cash_pending" && (
+        <button
+          type="button"
+          className={LINK}
+          onClick={() => setDialog("correct")}
+        >
+          정정
+        </button>
+      )}
 
       {dialog === "detail" &&
         (kind === "request" ? (
@@ -157,6 +182,13 @@ export default function RefundRowActions({
           source={row.source === "manual" ? "manual" : "request"}
           onClose={() => setDialog(null)}
           onChanged={onChanged}
+        />
+      )}
+      {dialog === "correct" && (
+        <LedgerCorrectDialog
+          pending={correct.isPending}
+          onSubmit={(reason) => correct.mutate(reason)}
+          onClose={() => setDialog(null)}
         />
       )}
       {dialog === "reject" && (
