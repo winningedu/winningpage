@@ -149,3 +149,15 @@ describe("hasPaidServiceAccess: 두 판정은 함께 시작한다", () => {
     expect(await settled).toBe("enrollments down");
   });
 });
+
+describe("REV-01#1.9: 오프라인 장부 enrollments 는 화면에서 없어져도 입장 판정이 읽는다", () => {
+  test("program_access 에 없는 수강생도 enrollments 의 결제 행으로 연다", async () => {
+    const t = setup();
+    const result = t.run();
+    t.access.resolve(deniedRows("not_paid"));
+    t.enrollment.resolve(paidEnrollment);
+
+    expect(await result).toEqual({ allowed: true, reason: null });
+    expect(t.started).toContain("enrollments");
+  });
+});

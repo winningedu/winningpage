@@ -45,13 +45,13 @@ beforeEach(() => {
 
 describe("GET /api/admin/sections/:key/:id", () => {
   test("table 에서 한 행을 읽는다(listTable 이 아니라)", async () => {
-    seedAdmin(kit.state, "view", "enrollments");
-    kit.db.tables.enrollments = [{ id: "7", school_name: "한빛" }];
-    kit.db.tables.admin_enrollment_entries = [];
-    const r = await call("GET", "enrollments", "7");
+    seedAdmin(kit.state, "view", "refundRequests");
+    kit.db.tables.refund_requests = [{ id: "7", reason: "단순 변심" }];
+    kit.db.tables.admin_refund_request_entries = [];
+    const r = await call("GET", "refundRequests", "7");
     expect(r.status).toBe(200);
-    expect(r.body).toMatchObject({ id: "7", school_name: "한빛" });
-    expect(kit.db.calls[0]?.table).toBe("enrollments");
+    expect(r.body).toMatchObject({ id: "7", reason: "단순 변심" });
+    expect(kit.db.calls[0]?.table).toBe("refund_requests");
   });
 
   test("없으면 404 NOT_FOUND", async () => {
@@ -161,11 +161,10 @@ describe("PATCH /api/admin/sections/:key/:id", () => {
   });
 
   test("읽기 전용 섹션은 400", async () => {
-    seedAdmin(kit.state, "edit", "refunds");
-    kit.db.tables.refunds = [{ id: "r1" }];
-    expect((await call("PATCH", "refunds", "r1", { values: {} })).status).toBe(
-      400,
-    );
+    seedAdmin(kit.state, "edit", "refundRequests");
+    kit.db.tables.refund_requests = [{ id: "r1" }];
+    const r = await call("PATCH", "refundRequests", "r1", { values: {} });
+    expect(r.status).toBe(400);
   });
 
   test("sort_order 이동은 자기 행을 구간에서 뺀다", async () => {
@@ -308,10 +307,10 @@ describe("DELETE /api/admin/sections/:key/:id", () => {
     seedAdmin(kit.state, "view", "faqs");
     kit.db.tables.faqs = [{ id: "f1" }];
     expect((await call("DELETE", "faqs", "f1")).status).toBe(403);
-    seedAdmin(kit.state, "edit", "refunds");
-    kit.db.tables.refunds = [{ id: "r1" }];
-    expect((await call("DELETE", "refunds", "r1")).status).toBe(400);
-    expect(kit.db.tables.refunds).toHaveLength(1);
+    seedAdmin(kit.state, "edit", "refundRequests");
+    kit.db.tables.refund_requests = [{ id: "r1" }];
+    expect((await call("DELETE", "refundRequests", "r1")).status).toBe(400);
+    expect(kit.db.tables.refund_requests).toHaveLength(1);
   });
 });
 

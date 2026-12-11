@@ -109,6 +109,21 @@ test("목록의 발급 이력 버튼으로 들어간다", async () => {
   expect(router.state.location.pathname).toBe("/admin/coupons/c1/grants");
 });
 
+// CPN-01#12. 임시저장 쿠폰에는 수정, 종료하기, 복제만 있고 발급으로 들어가는 길은 없다.
+test("임시저장 쿠폰에는 발급 이력 버튼이 없다", async () => {
+  on(
+    "GET",
+    "admin/coupons",
+    listBody({
+      items: [{ ...couponRow, is_draft: true, is_active: false }],
+      grantedCouponIds: ["c1"],
+    }),
+  );
+  renderCoupons("/admin/coupons");
+  await screen.findByText("선물 쿠폰");
+  expect(screen.queryByRole("button", { name: "발급 이력" })).toBeNull();
+});
+
 test("검색어는 필터 문법 문자를 걷어내고 보내며 이미 발급된 사용자는 표시만 한다", async () => {
   renderCoupons("/admin/coupons/c1/grants");
   await search(" ho,ng(*) ");

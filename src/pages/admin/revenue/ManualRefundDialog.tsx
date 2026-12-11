@@ -38,6 +38,7 @@ import {
 } from "@/pages/admin/revenue/manualRefundApi";
 import { usedText, validityText } from "@/pages/admin/revenue/passUsageText";
 import RefundAccountInputs from "@/pages/admin/revenue/RefundAccountInputs";
+import RefundComponentPicker from "@/pages/admin/revenue/RefundComponentPicker";
 import { toastRefundFailure } from "@/pages/admin/revenue/refundFailure";
 import { formatWon, METHOD_LABEL } from "@/pages/admin/revenue/refundStatus";
 import { toastSuccess } from "@/pages/admin/shared/adminToast";
@@ -123,17 +124,38 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
   const [closedMessage, setClosedMessage] = useState<string | null>(null);
   const noZone = context.time_zone_missing;
 
+  const legal = kind === "legal_guardian_cancel";
+  // 법정대리인 취소는 항목을 통째로 거두므로 구성을 고르지 않는다.
+  const [excluded, setExcluded] = useState<string[]>([]);
+  const dropped = legal ? [] : excluded;
+  const chosenItems = context.items.filter((item) =>
+    chosen.includes(item.order_item_id),
+  );
+  const chosenGrants = chosenItems.flatMap((item) =>
+    item.components.map((component) => component.grant_id),
+  );
+  // 뺀 구성이 없으면 보내지 않는다. 서버는 항목의 모든 구성으로 본다.
+  const grantIds = chosenGrants.some((id) => dropped.includes(id))
+    ? chosenGrants.filter((id) => !dropped.includes(id))
+    : undefined;
+  const emptied = chosenItems.some(
+    (item) =>
+      item.components.length > 0 &&
+      item.components.every((component) =>
+        dropped.includes(component.grant_id),
+      ),
+  );
   const needsItem = context.has_live_pass;
-  const itemsReady = !needsItem || chosen.length > 0;
+  const itemsReady = (!needsItem || chosen.length > 0) && !emptied;
   const { data: quote } = useQuery({
     ...manualRefundQuoteQuery({
       orderId,
       orderItemIds: chosen,
+      grantIds,
       requestDate,
     }),
     enabled: itemsReady && requestDate !== "" && !noZone,
   });
-  const legal = kind === "legal_guardian_cancel";
   const amount = adjusted
     ? Number(finalText || 0)
     : legal
@@ -147,6 +169,7 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
         windowKey,
         orderId,
         orderItemIds: chosen,
+        ...(grantIds && { grantIds }),
         kind,
         method,
         amount,
@@ -175,6 +198,14 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
   function toggle(id: number) {
     setChosen((now) =>
       now.includes(id) ? now.filter((value) => value !== id) : [...now, id],
+    );
+  }
+
+  function toggleComponent(grantId: string) {
+    setExcluded((now) =>
+      now.includes(grantId)
+        ? now.filter((value) => value !== grantId)
+        : [...now, grantId],
     );
   }
 
@@ -251,6 +282,15 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
                   <span className="text-muted-foreground">(이용권 회수됨)</span>
                 )}
               </label>
+              {!legal &&
+                item.components.length > 1 &&
+                chosen.includes(item.order_item_id) && (
+                  <RefundComponentPicker
+                    components={item.components}
+                    excluded={excluded}
+                    onToggle={toggleComponent}
+                  />
+                )}
               <dl className="grid gap-1 pl-6">
                 <InfoRow label="사용 횟수" value={usedText(item.pass_usage)} />
                 <InfoRow
@@ -402,6 +442,11 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
             onChange={(event) => setRequestDate(event.target.value)}
           />
         </label>
+        {quote?.refund_due_date && (
+          <dl>
+            <InfoRow label="환불 기한" value={quote.refund_due_date} />
+          </dl>
+        )}
         {noZone && (
           <p className="text-sm text-destructive">
             {TIME_ZONE_MISSING_MESSAGE}

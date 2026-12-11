@@ -7,7 +7,8 @@ interface RadioChoicesProps<T> {
   legend: string;
   name: string;
   choices: readonly Choice<T>[];
-  selected: T;
+  /** null 은 아무것도 고르지 않은 상태다. */
+  selected: T | null;
   onSelect: (value: T) => void;
   children: React.ReactNode;
 }

@@ -49,6 +49,8 @@ export function manualRefundFingerprint(body: ManualRefundCreateBody): string {
         account?.bank.trim() ?? null,
         normalizeAccountNumber(account?.accountNumber) || null,
         account?.holder.trim() ?? null,
+        // 구성을 고르지 않은 요청의 지문은 그대로 둔다.
+        ...(body.grantIds ? [[...body.grantIds].sort()] : []),
       ]),
     )
     .digest("hex");
@@ -87,6 +89,7 @@ export async function reserveManualRefund(
       orderId: body.orderId,
       orderItemIds:
         body.orderItemIds.length > 0 ? body.orderItemIds : undefined,
+      grantIds: body.grantIds,
       requestDate: body.requestDate,
     });
     if (body.amount !== quote.final) {
@@ -115,6 +118,7 @@ export async function reserveManualRefund(
       null) as string,
     p_refund_holder: (account?.holder.trim() || null) as string,
     p_fingerprint: fingerprint,
+    ...(body.grantIds ? { p_grant_ids: body.grantIds } : {}),
   });
   if (error) throwManualRpcError(error);
   const row = dbRowSchema.parse(data);

@@ -7,7 +7,7 @@ export type FieldOption = string | { value: string; label: string };
 export interface ListFilter {
   key: string;
   allLabel: string;
-  options?: { value: string; label: string }[];
+  options: { value: string; label: string }[];
 }
 
 export type ReviewStaleMonths = (typeof REVIEW_STALE_MONTH_OPTIONS)[number];

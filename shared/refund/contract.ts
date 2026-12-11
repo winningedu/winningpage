@@ -144,6 +144,8 @@ export const refundDetailSchema = z.object({
   provider_balance: z.number().nullable(),
   /** 신청한 항목의 이용권이 하나일 때만 싣는다. 구성이 여럿이면 보이는 법이 정해지지 않아 null 이다. */
   pass_usage: passUsageSchema.nullable(),
+  /** 청약철회 기간 안 신청의 환급 처리 기한이다(신청한 날부터 3영업일, REV-01-2#6). 그 밖의 신청은 null 이다. */
+  refund_due_date: z.iso.date().nullable(),
   order: z
     .object({
       list_amount: z.number().nullable(),

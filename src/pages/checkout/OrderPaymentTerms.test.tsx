@@ -23,7 +23,7 @@ const CONTRACT = {
   productNames: [],
   paidAmount: null,
   paidAt: null,
-  usagePeriod: null,
+  usagePeriods: [],
   payerName: null,
   terms: {
     version: "v1",

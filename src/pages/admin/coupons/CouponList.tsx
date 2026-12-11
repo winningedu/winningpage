@@ -1,4 +1,4 @@
-import { History, Plus, Users } from "lucide-react";
+import { History, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { ymdIn } from "#core/time/day.js";
@@ -20,6 +20,7 @@ import {
   useEndCoupon,
   useLoadErrorToast,
 } from "@/pages/admin/coupons/api";
+import CreateCouponMenu from "@/pages/admin/coupons/CreateCouponMenu";
 import {
   ALL_TAB_LABEL,
   benefitText,
@@ -42,7 +43,12 @@ import {
   TITLE,
   usageText,
 } from "@/pages/admin/coupons/copy";
-import { COPY_SOURCE_PARAM, COUPONS_PATH } from "@/pages/admin/coupons/paths";
+import {
+  COPY_SOURCE_PARAM,
+  COUPONS_PATH,
+  designatedEditPath,
+  openInNewWindow,
+} from "@/pages/admin/coupons/paths";
 import { couponStatus } from "@/pages/admin/coupons/status";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { toastError, toastSuccess } from "@/pages/admin/shared/adminToast";
@@ -76,6 +82,14 @@ export default function CouponList() {
   const [searchText, setSearchText] = useState("");
   const [keyword, setKeyword] = useState("");
   const endCoupon = useEndCoupon();
+
+  // 지정 발행 쿠폰은 새 창의 수정 화면(CPN-04#1)에서 고친다. 자동발급과 코드 발행 쿠폰의
+  // 화면은 아직 없어 지금의 폼에서 고친다.
+  function openEdit(row: CouponRow) {
+    if (row.grant_type === "granted" && !row.code)
+      openInNewWindow(designatedEditPath(row.id));
+    else navigate(`${COUPONS_PATH}/${row.id}/edit`);
+  }
 
   // 되돌릴 수 없어 확인 창을 거친다(CPN-01#14).
   async function handleEnd(row: CouponRow) {
@@ -165,17 +179,7 @@ export default function CouponList() {
               {SEARCH_BUTTON_TEXT}
             </Button>
           </form>
-          {canEdit && (
-            <Button
-              type="button"
-              onClick={() => navigate(`${COUPONS_PATH}/new`)}
-              size="lg"
-              className="font-semibold"
-            >
-              <Plus size={14} />
-              쿠폰 등록
-            </Button>
-          )}
+          {canEdit && <CreateCouponMenu />}
         </div>
       </div>
 
@@ -324,9 +328,7 @@ export default function CouponList() {
                               type="button"
                               variant="outline"
                               size="sm"
-                              onClick={() =>
-                                navigate(`${COUPONS_PATH}/${row.id}/edit`)
-                              }
+                              onClick={() => openEdit(row)}
                             >
                               {EDIT_ACTION_LABEL}
                             </Button>
@@ -378,21 +380,23 @@ export default function CouponList() {
                                   아니면 "눌렀는데 아무도 없는" 빈 화면이거나,
                                   발급 시 WC004 로만 실패하는 버튼이 된다, 아예
                                   그리지 않는다. */}
-                          {(row.grant_type === "granted" ||
-                            grantedCouponIds.has(row.id)) && (
-                            <Button
-                              type="button"
-                              onClick={() =>
-                                navigate(`${COUPONS_PATH}/${row.id}/grants`)
-                              }
-                              aria-label={GRANTS_ACTION_LABEL ?? undefined}
-                              variant="ghost"
-                              size="icon"
-                              className="text-muted-foreground"
-                            >
-                              <Users size={17} />
-                            </Button>
-                          )}
+                          {/* 임시저장 쿠폰은 발급할 수 없다(CPN-01#12). */}
+                          {status !== "draft" &&
+                            (row.grant_type === "granted" ||
+                              grantedCouponIds.has(row.id)) && (
+                              <Button
+                                type="button"
+                                onClick={() =>
+                                  navigate(`${COUPONS_PATH}/${row.id}/grants`)
+                                }
+                                aria-label={GRANTS_ACTION_LABEL ?? undefined}
+                                variant="ghost"
+                                size="icon"
+                                className="text-muted-foreground"
+                              >
+                                <Users size={17} />
+                              </Button>
+                            )}
                         </div>
                       </TableCell>
                     </TableRow>

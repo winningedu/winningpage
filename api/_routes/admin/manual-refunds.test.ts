@@ -83,12 +83,18 @@ const CONTEXT = {
       live: true,
       revoked: false,
       pass_usage: null,
+      components: [
+        { grant_id: "9b2c7a3e-1111-4c2d-9a10-000000000001", name: "성장설계" },
+      ],
     },
   ],
 };
 
+const GRANT_A = "9b2c7a3e-1111-4c2d-9a10-000000000001";
+const GRANT_B = "9b2c7a3e-1111-4c2d-9a10-000000000002";
+
 const quoteRow = (refund_amount: number) => ({
-  data: [{ order_id: "ORD-1", refund_amount }],
+  data: [{ order_id: "ORD-1", refund_amount, within_withdrawal: false }],
   error: null,
 });
 
@@ -300,6 +306,7 @@ describe("GET /quote", () => {
       final: 50000,
       clamped_reason: null,
       max_refund: 90000,
+      refund_due_date: null,
     });
     expect(userRecorder.rpcCalls.at(-1)).toEqual({
       name: "fn_refund_quote",
@@ -310,6 +317,40 @@ describe("GET /quote", () => {
       },
     });
   });
+
+  test("고른 구성(grantIds)을 환불 계산 함수에 넘긴다(REV-01-2#6)", async () => {
+    rpcs.fn_manual_refund_context = () => ({ data: CONTEXT, error: null });
+    rpcs.fn_refund_quote = () => quoteRow(28000);
+    setup();
+
+    const r = await get({ grantIds: `${GRANT_A},${GRANT_B}` });
+
+    expect(r.status).toBe(200);
+    expect(userRecorder.rpcCalls.at(-1)?.args).toMatchObject({
+      p_grant_ids: [GRANT_A, GRANT_B],
+    });
+  });
+
+  // 2026-12-04 는 금요일, 2026-12-05 는 토요일이다.
+  test.each([
+    ["2026-12-01", "2026-12-04"],
+    ["2026-12-04", "2026-12-09"],
+    ["2026-12-05", "2026-12-09"],
+  ])(
+    "청약철회 기간 안 요청 %s 의 환급 기한은 3영업일째인 %s 다(REV-01-2#6)",
+    async (requestDate, due) => {
+      rpcs.fn_manual_refund_context = () => ({ data: CONTEXT, error: null });
+      rpcs.fn_refund_quote = () => ({
+        data: [{ refund_amount: 50000, within_withdrawal: true }],
+        error: null,
+      });
+      setup();
+
+      const r = await get({ requestDate });
+
+      expect(manualRefundQuoteSchema.parse(r.body).refund_due_date).toBe(due);
+    },
+  );
 
   test("보기 권한뿐이면 403 이고 함수를 부르지 않는다(DB 함수가 edit 를 본다)", async () => {
     setup("view");
@@ -343,6 +384,7 @@ describe("GET /quote", () => {
       final: 90000,
       clamped_reason: "max",
       max_refund: 90000,
+      refund_due_date: null,
     });
   });
 
@@ -557,6 +599,30 @@ describe("POST / 현금", () => {
 
     expect(fingerprints[0]).toBe(fingerprints[1]);
     expect(fingerprints[0]).not.toBe(fingerprints[2]);
+  });
+
+  test("고른 구성은 견적과 예약에 넘기고 지문에도 담는다(REV-01-2#6)", async () => {
+    const reserved: Record<string, unknown>[] = [];
+    rpcs.fn_manual_refund_context = () => ({ data: CONTEXT, error: null });
+    rpcs.fn_refund_quote = () => quoteRow(50000);
+    rpcs.fn_manual_refund_reserve = (args) => {
+      reserved.push(args);
+      return { data: reservedRow(), error: null };
+    };
+    setup();
+
+    await post({ adjusted: false, grantIds: [GRANT_A, GRANT_B] });
+    expect(
+      userRecorder.rpcCalls.find((call) => call.name === "fn_refund_quote")
+        ?.args,
+    ).toMatchObject({ p_grant_ids: [GRANT_A, GRANT_B] });
+
+    await post({ adjusted: false, grantIds: [GRANT_B, GRANT_A] });
+    await post({ adjusted: false, grantIds: [GRANT_A] });
+
+    expect(reserved[0]?.p_grant_ids).toEqual([GRANT_A, GRANT_B]);
+    expect(reserved[0]?.p_fingerprint).toBe(reserved[1]?.p_fingerprint);
+    expect(reserved[0]?.p_fingerprint).not.toBe(reserved[2]?.p_fingerprint);
   });
 
   test("환불 계좌는 숫자만 남겨 넘긴다", async () => {

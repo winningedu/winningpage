@@ -19,9 +19,11 @@ import {
   ALREADY_HANDLED,
   refundAmountProblem,
 } from "#api/_lib/refund/amountProblem.js";
+import { withdrawalRefundDueDate } from "#api/_lib/refund/dueDate.js";
 import { readProviderBalance } from "#api/_lib/refund/manualCard.js";
 import { readRequestPassUsage } from "#api/_lib/refund/passUsage.js";
 import type { Database } from "#core/db/database.types.js";
+import { ymdIn } from "#core/time/day.js";
 import {
   REFUND_BADGE_STATUSES,
   type RefundBadge,
@@ -286,7 +288,7 @@ export const refundRequests = adminFactory
     const { data: request, error } = await db
       .from("refund_requests")
       .select(
-        "id, order_id, order_name, amount, reason, status, approval_status, reject_reason, created_at, user_id, student_profile_id, account_parent_named, quoted_amount, adjust_reason, card_sent_amount, order_item_ids, created_by_system, card_cancel_refused_at, refund_account_rejected_at, refund_account_rejections, toss_cancel, refund_bank, refund_account, refund_holder, admin_memo",
+        "id, order_id, order_name, amount, reason, status, approval_status, reject_reason, created_at, user_id, student_profile_id, account_parent_named, quoted_amount, adjust_reason, card_sent_amount, order_item_ids, created_by_system, card_cancel_refused_at, refund_account_rejected_at, refund_account_rejections, toss_cancel, refund_bank, refund_account, refund_holder, admin_memo, within_withdrawal",
       )
       .eq("id", id)
       .maybeSingle();
@@ -301,7 +303,7 @@ export const refundRequests = adminFactory
         .maybeSingle(),
       db
         .from("profiles")
-        .select("id, name, phone")
+        .select("id, name, phone, time_zone")
         .in("id", [request.user_id, request.student_profile_id]),
       db.rpc("fn_refund_max_amount", { p_order_id: request.order_id }),
     ]);
@@ -326,8 +328,13 @@ export const refundRequests = adminFactory
       refund_bank,
       refund_account,
       refund_holder,
+      within_withdrawal,
       ...rest
     } = request;
+    // 요청일은 신청한 순간을 결제한 사람의 시간대로 자른 날이다(REV-01-2#6). 시간대를 모르면 기한을 세지 않는다.
+    const payerZone = names.data?.find(
+      (profile) => profile.id === user_id,
+    )?.time_zone;
     // 전체 계좌번호는 환불을 처리하는 창의 미리 채움에만 쓰여 처리 권한(edit)이 있는 관리자에게만 싣는다(REV-01-2#7, #8).
     const payerAccount =
       CASH_STARTABLE.has(rest.status) &&
@@ -381,6 +388,10 @@ export const refundRequests = adminFactory
         request.order_id,
         order_item_ids,
       ),
+      refund_due_date:
+        within_withdrawal && payerZone
+          ? withdrawalRefundDueDate(ymdIn(rest.created_at, payerZone))
+          : null,
     } satisfies RefundDetail);
   })
   .all("/:id", methodNotAllowed("GET"))

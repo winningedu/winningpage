@@ -1,7 +1,7 @@
 // 쿠폰 등록 수정 화면. 주소로 바로 열리고, 저장과 오류 문구와 이탈 확인이 예전과 같다.
 
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 vi.mock(
@@ -47,7 +47,7 @@ function toastTexts() {
   };
 }
 
-// 조건형 쿠폰 최소 입력: 쿠폰 키, 이름, 할인 금액, 사용 기한 무제한, 총 발행 수량 무제한
+// 조건형 쿠폰 최소 입력: 쿠폰 키, 이름, 할인 금액, 사용 기한 무제한
 function fillRequired() {
   fireEvent.change(screen.getByRole("textbox", { name: "쿠폰 키" }), {
     target: { value: "new-slug" },
@@ -59,7 +59,6 @@ function fillRequired() {
     target: { value: "2000" },
   });
   fireEvent.click(screen.getByRole("radio", { name: "사용 기한 무제한" }));
-  fireEvent.click(screen.getByRole("radio", { name: "총 발행 수량 무제한" }));
 }
 
 test("이름 없던 체크박스와 입력에 한국어 이름이 있다", async () => {
@@ -196,25 +195,40 @@ test("할인 금액 입력은 숫자만 남기고 문자열로 유지한다", as
   expect(screen.getByText("1,200원")).toBeVisible();
 });
 
-test("총 발행 수량은 무제한을 고르면 값을 비우고 입력을 잠근다", async () => {
-  await openCreate();
-  const unlimited = screen.getByRole("radio", { name: "총 발행 수량 무제한" });
-  const valueMode = screen.getByRole("radio", { name: "총 발행 수량 값 지정" });
-  const input = screen.getByRole("spinbutton", { name: "총 발행 수량" });
+test("등록 폼의 총 발행 수량은 비우면 한도 없이 저장한다", async () => {
+  on("POST", "admin/coupons", couponRow);
+  const { router } = await openCreate();
+  fillRequired();
 
-  fireEvent.click(valueMode);
-  expect(input).toBeEnabled();
-  fireEvent.change(input, { target: { value: "30" } });
-  expect(input).toHaveValue(30);
+  fireEvent.click(screen.getByRole("button", { name: "저장" }));
 
-  fireEvent.click(unlimited);
-  expect(input).toBeDisabled();
-  expect(input).toHaveValue(null);
-
-  fireEvent.click(valueMode);
-  expect(input).toBeEnabled();
-  expect(input).toHaveValue(null);
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe("/admin/coupons"),
+  );
+  expect(callsTo("POST", "admin/coupons")[0]?.options.json).toMatchObject({
+    max_redemptions: null,
+  });
 });
+
+test.each(["0", "1.5"])(
+  "등록 폼의 총 발행 수량이 %s 이면 저장을 막고 그 칸을 알린다",
+  async (value) => {
+    await openCreate();
+    fillRequired();
+    fireEvent.change(screen.getByRole("textbox", { name: "총 발행 수량" }), {
+      target: { value },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+
+    await waitFor(() =>
+      expect(document.body).toHaveTextContent(
+        "총 발행 수량은 1 이상의 정수만 넣어 주세요.",
+      ),
+    );
+    expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+  },
+);
 
 test("소속 선택지는 목록 응답의 tenants 로 채운다", async () => {
   on(
@@ -453,9 +467,481 @@ test("목록의 쿠폰 키와 겹치면 저장 전에 막는다", async () => {
   expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
 });
 
+// 목록의 "쿠폰 등록"을 눌러 종류 목록을 연다.
+async function openTypeList() {
+  fireEvent.click(await screen.findByRole("button", { name: "쿠폰 등록" }));
+  return screen.findByRole("dialog");
+}
+
+test("쿠폰 등록은 펼침 표시가 있고 누르면 세 종류를 순서대로 고르게 한다", async () => {
+  renderCoupons("/admin/coupons");
+  const trigger = await screen.findByRole("button", { name: "쿠폰 등록" });
+  expect(trigger).toHaveAttribute("aria-expanded", "false");
+
+  const list = await openTypeList();
+  expect(trigger).toHaveAttribute("aria-expanded", "true");
+  expect(
+    within(list)
+      .getAllByRole("button")
+      .map((item) => item.textContent),
+  ).toEqual(["지정 발행 쿠폰", "자동발급 쿠폰", "코드 발행 쿠폰"]);
+});
+
+test("지정 발행 쿠폰을 고르면 등록 화면이 새 창으로 열리고 목록은 남는다", async () => {
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  const { router } = renderCoupons("/admin/coupons");
+  const list = await openTypeList();
+
+  fireEvent.click(within(list).getByRole("button", { name: "지정 발행 쿠폰" }));
+  expect(open).toHaveBeenCalledWith(
+    "/admin/coupons/new/designated",
+    "_blank",
+    "noopener,noreferrer",
+  );
+  expect(router.state.location.pathname).toBe("/admin/coupons");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+async function openDesignated(path = "/admin/coupons/new/designated") {
+  const view = renderCoupons(path);
+  await screen.findByRole("heading", { name: "지정 발행 쿠폰 정보" });
+  return view;
+}
+
+test("지정 발행 쿠폰 화면은 제목 아래 기본, 혜택, 운영 설정 묶음이 차례로 있다", async () => {
+  await openDesignated();
+
+  expect(
+    screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
+  ).toEqual(["기본 설정", "혜택 설정", "운영 설정"]);
+});
+
+function group(title: string) {
+  const section = screen
+    .getByRole("heading", { name: title })
+    .closest("section");
+  if (!section) throw new Error(`${title} 묶음이 없다`);
+  return within(section);
+}
+
+test("기본 설정에 필수 표시가 있는 쿠폰명 칸이 있고 안내 글자가 보인다", async () => {
+  await openDesignated();
+
+  const name = group("기본 설정").getByRole("textbox", {
+    name: "쿠폰명(필수)",
+  });
+  expect(name).toHaveAttribute("placeholder", "쿠폰명을 작성해주세요");
+  fireEvent.change(name, { target: { value: "봄맞이 쿠폰" } });
+  expect(name).toHaveValue("봄맞이 쿠폰");
+});
+
+test("혜택 종류는 고른 선택 카드만 펼쳐 아래 입력칸을 보인다", async () => {
+  await openDesignated();
+  const benefit = group("혜택 설정");
+  const field = (name: string) => benefit.queryByRole("spinbutton", { name });
+  expect(
+    benefit.getByText("설정한 비율만큼 할인하는 혜택을 제공해요"),
+  ).toBeVisible();
+
+  fireEvent.click(benefit.getByRole("radio", { name: "비율 할인" }));
+  expect(field("할인 비율")).toHaveAttribute("placeholder", "0");
+  expect(field("최대 할인 금액")).toBeVisible();
+  expect(field("할인 금액")).toBeNull();
+
+  fireEvent.click(benefit.getByRole("radio", { name: "금액 할인" }));
+  expect(field("할인 금액")).toHaveAttribute("placeholder", "0");
+  expect(field("할인 비율")).toBeNull();
+  expect(field("최대 할인 금액")).toBeNull();
+});
+
+test("혜택 설정에 단위와 자리 표시 값이 있는 최소 주문 금액 줄이 있다", async () => {
+  await openDesignated();
+  const benefit = group("혜택 설정");
+
+  for (const kind of ["비율 할인", "금액 할인"]) {
+    fireEvent.click(benefit.getByRole("radio", { name: kind }));
+    const min = benefit.getByRole("spinbutton", { name: "최소 주문 금액" });
+    expect(min).toHaveAttribute("placeholder", "0");
+    expect(min.parentElement).toHaveTextContent("원");
+  }
+});
+
+test("운영 설정은 날짜로 고르는 사용 시작일과 종료일, 비우면 무제한인 총 발행 수량이 있다", async () => {
+  await openDesignated();
+  const operation = group("운영 설정");
+
+  for (const label of ["사용 시작일", "사용 종료일"]) {
+    expect(operation.getByLabelText(label)).toHaveAttribute("type", "date");
+  }
+  expect(
+    operation.getByRole("textbox", { name: "총 발행 수량" }),
+  ).toHaveAttribute("placeholder", "무제한");
+});
+
+async function fillDesignated() {
+  const view = await openDesignated();
+  fireEvent.change(screen.getByRole("textbox", { name: "쿠폰명(필수)" }), {
+    target: { value: "봄맞이 쿠폰" },
+  });
+  fireEvent.change(screen.getByRole("spinbutton", { name: "할인 금액" }), {
+    target: { value: "2000" },
+  });
+  return view;
+}
+
+function setField(label: string, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+
+function press(name: string) {
+  fireEvent.click(screen.getByRole("button", { name }));
+}
+
+const DESIGNATED_BODY = {
+  slug: expect.stringMatching(/.+/),
+  code: null,
+  tenant_id: null,
+  title: "봄맞이 쿠폰",
+  discount_type: "amount",
+  discount_amount: 2000,
+  discount_rate: null,
+  max_discount_amount: null,
+  min_amount: 0,
+  stackable: false,
+  grant_type: "granted",
+  grant_on_signup: false,
+  valid_from: null,
+  valid_until: null,
+  max_uses_per_user: 1,
+  max_redemptions: null,
+};
+
+test("등록은 지정 발행 쿠폰을 등록 상태로 만든다", async () => {
+  on("POST", "admin/coupons", couponRow);
+  const close = vi.spyOn(window, "close").mockImplementation(() => {});
+  await fillDesignated();
+
+  press("등록");
+
+  await waitFor(() => expect(close).toHaveBeenCalled());
+  expect(callsTo("POST", "admin/coupons")[0]?.options.json).toEqual({
+    ...DESIGNATED_BODY,
+    is_active: true,
+    is_draft: false,
+  });
+  expect(toastTexts().title).toBe("저장 완료");
+});
+
+test("임시저장은 지정 발행 쿠폰을 꺼 둔 임시저장 상태로 만든다", async () => {
+  on("POST", "admin/coupons", { ...couponRow, is_draft: true });
+  const close = vi.spyOn(window, "close").mockImplementation(() => {});
+  await fillDesignated();
+
+  press("임시저장");
+
+  await waitFor(() => expect(close).toHaveBeenCalled());
+  expect(callsTo("POST", "admin/coupons")[0]?.options.json).toEqual({
+    ...DESIGNATED_BODY,
+    is_active: false,
+    is_draft: true,
+  });
+});
+
+test.each(["등록", "임시저장"])(
+  "필수 칸이 비면 %s 하지 않고 빈 칸을 짚어 글로 알린다",
+  async (button) => {
+    await openDesignated();
+
+    press(button);
+
+    expect(
+      screen.getByRole("textbox", { name: "쿠폰명(필수)" }),
+    ).toHaveAccessibleDescription("쿠폰명 항목을 입력해주세요.");
+    const amount = screen.getByRole("spinbutton", { name: "할인 금액" });
+    expect(amount).toHaveAttribute("aria-invalid", "true");
+    expect(amount).toHaveAccessibleDescription(
+      "할인 금액 항목을 입력해주세요.",
+    );
+    expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+  },
+);
+
+test("사용 시작일이 종료일보다 늦으면 종료일 칸을 짚어 알리고 등록을 막는다", async () => {
+  await fillDesignated();
+  setField("사용 시작일", "2026-12-02");
+  setField("사용 종료일", "2026-12-01");
+
+  press("등록");
+
+  expect(screen.getByLabelText("사용 종료일")).toHaveAccessibleDescription(
+    "종료일은 시작일과 같거나 뒤여야 해요",
+  );
+  expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+});
+
+test.each(["0", "1.5", "-3", "1e", "열"])(
+  "총 발행 수량이 %s 이면 그 칸을 짚어 알리고 등록을 막는다",
+  async (value) => {
+    await fillDesignated();
+    setField("총 발행 수량", value);
+
+    press("등록");
+
+    expect(screen.getByLabelText("총 발행 수량")).toHaveAccessibleDescription(
+      "총 발행 수량은 1 이상의 정수만 넣어 주세요.",
+    );
+    expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+  },
+);
+
+test("총 발행 수량에 1 이상의 정수를 넣으면 그 값을 보낸다", async () => {
+  on("POST", "admin/coupons", couponRow);
+  vi.spyOn(window, "close").mockImplementation(() => {});
+  await fillDesignated();
+  setField("총 발행 수량", "100");
+
+  press("등록");
+
+  await waitFor(() =>
+    expect(callsTo("POST", "admin/coupons")[0]?.options.json).toMatchObject({
+      max_redemptions: 100,
+    }),
+  );
+});
+
+test.each([
+  ["금액 할인", "할인 금액", "0", "할인 금액은 1원 이상이어야 해요."],
+  ["비율 할인", "할인 비율", "100", "할인 비율은 1부터 99까지 넣어 주세요."],
+  ["비율 할인", "최대 할인 금액", "0", "최대 할인 금액은 1원 이상이어야 해요."],
+])(
+  "%s의 %s 이 %s 이면 그 칸을 짚어 알리고 등록을 막는다",
+  async (kind, label, value, text) => {
+    await fillDesignated();
+    fireEvent.click(screen.getByRole("radio", { name: kind }));
+    if (label === "최대 할인 금액") setField("할인 비율", "10");
+    setField(label, value);
+
+    press("등록");
+
+    expect(
+      screen.getByRole("spinbutton", { name: label }),
+    ).toHaveAccessibleDescription(text);
+    expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+  },
+);
+
+function dialogTitle() {
+  return screen.queryByRole("alertdialog")?.textContent ?? null;
+}
+
+function mockClose() {
+  const prompts: boolean[] = [];
+  const close = vi.spyOn(window, "close").mockImplementation(() => {
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    prompts.push(event.defaultPrevented);
+  });
+  return { close, prompts };
+}
+
+test("아래에 등록, 임시저장, 뒤로가기 버튼이 차례로 있다", async () => {
+  await openDesignated();
+
+  const buttons = screen.getByRole("button", { name: "등록" }).parentElement;
+  expect(Array.from(buttons?.children ?? [], (b) => b.textContent)).toEqual([
+    "등록",
+    "임시저장",
+    "뒤로가기",
+  ]);
+});
+
+test("아무것도 넣지 않았으면 뒤로가기는 확인 창 없이 바로 닫는다", async () => {
+  const { close } = mockClose();
+  await openDesignated();
+
+  press("뒤로가기");
+
+  expect(close).toHaveBeenCalled();
+  expect(dialogTitle()).toBeNull();
+});
+
+test("입력한 값이 있으면 뒤로가기는 확인 창을 거치고, 저장하지 않고 닫는다", async () => {
+  const { close, prompts } = mockClose();
+  const { router } = await fillDesignated();
+
+  press("뒤로가기");
+  await waitFor(() =>
+    expect(dialogTitle()).toContain("저장하지 않은 변경이 있어요"),
+  );
+  press("계속 수정");
+  await waitFor(() => expect(dialogTitle()).toBeNull());
+  expect(close).not.toHaveBeenCalled();
+  expect(screen.getByLabelText("쿠폰명(필수)")).toHaveValue("봄맞이 쿠폰");
+
+  press("뒤로가기");
+  await waitFor(() => expect(dialogTitle()).not.toBeNull());
+  press("나가기");
+
+  // 브라우저가 창을 닫지 못하면 목록으로 가고, 확인 창을 한 번 더 띄우지 않는다.
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe("/admin/coupons"),
+  );
+  expect(close).toHaveBeenCalledTimes(1);
+  expect(prompts).toEqual([false]);
+  expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+});
+
+test("저장한 뒤 창을 닫을 때는 브라우저 확인 창을 띄우지 않는다", async () => {
+  on("POST", "admin/coupons", couponRow);
+  const { close, prompts } = mockClose();
+  const { router } = await fillDesignated();
+
+  press("등록");
+
+  await waitFor(() => expect(close).toHaveBeenCalled());
+  expect(prompts).toEqual([false]);
+  expect(router.state.location.pathname).toBe("/admin/coupons");
+});
+
+const draftRow = {
+  ...couponRow,
+  title: "회원가입 감사 쿠폰",
+  discount_amount: 3000,
+  min_amount: 40000,
+  valid_from: "2026-12-01",
+  valid_until: "2026-12-31",
+  max_redemptions: 100,
+  is_active: false,
+  is_draft: true,
+};
+
+async function openDesignatedEdit(row: Record<string, unknown> = draftRow) {
+  on("GET", "admin/coupons/c1", row);
+  const view = renderCoupons("/admin/coupons/c1/designated");
+  await screen.findByDisplayValue("회원가입 감사 쿠폰");
+  return view;
+}
+
+test("임시저장한 지정 발행 쿠폰의 수정 화면은 같은 묶음 셋에 저장된 값을 채워 연다", async () => {
+  await openDesignatedEdit();
+
+  expect(
+    screen.getByRole("heading", { level: 1, name: "지정 발행 쿠폰 정보" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
+  ).toEqual(["기본 설정", "혜택 설정", "운영 설정"]);
+  expect(screen.getByRole("radio", { name: "금액 할인" })).toBeChecked();
+  expect(screen.getByRole("spinbutton", { name: "할인 금액" })).toHaveValue(
+    3000,
+  );
+  expect(
+    screen.getByRole("spinbutton", { name: "최소 주문 금액" }),
+  ).toHaveValue(40000);
+  expect(screen.getByLabelText("사용 시작일")).toHaveValue("2026-12-01");
+  expect(screen.getByLabelText("사용 종료일")).toHaveValue("2026-12-31");
+  expect(screen.getByRole("textbox", { name: "총 발행 수량" })).toHaveValue(
+    "100",
+  );
+});
+
+test.each([
+  ["등록", false],
+  ["임시저장", true],
+])(
+  "수정 화면의 %s 은 그 쿠폰을 고친다(is_draft %s)",
+  async (button, isDraft) => {
+    on("PATCH", "admin/coupons/c1", couponRow);
+    vi.spyOn(window, "close").mockImplementation(() => {});
+    await openDesignatedEdit();
+
+    press(button);
+
+    await waitFor(() =>
+      expect(
+        callsTo("PATCH", "admin/coupons/c1")[0]?.options.json,
+      ).toMatchObject({
+        slug: "gift-1",
+        title: "회원가입 감사 쿠폰",
+        discount_amount: 3000,
+        min_amount: 40000,
+        valid_until: "2026-12-31",
+        max_redemptions: 100,
+        is_draft: isDraft,
+        is_active: !isDraft,
+      }),
+    );
+    expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+  },
+);
+
+test("고치지 않은 수정 화면의 뒤로가기는 묻지 않고 닫는다", async () => {
+  const { close } = mockClose();
+  await openDesignatedEdit();
+
+  press("뒤로가기");
+
+  expect(close).toHaveBeenCalled();
+  expect(dialogTitle()).toBeNull();
+});
+
+test.each([
+  ["임시저장 중이 아닌", { ...draftRow, is_draft: false, is_active: true }],
+  ["없는", undefined],
+])("%s 쿠폰의 수정 화면 주소는 목록으로 보낸다", async (_label, row) => {
+  on("GET", "admin/coupons/c1", () => {
+    if (row === undefined) throw new Error("not found");
+    return row;
+  });
+  const { router } = renderCoupons("/admin/coupons/c1/designated");
+
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe("/admin/coupons"),
+  );
+});
+
+test.each([
+  ["지정 발행", {}, true],
+  ["자동발급", { grant_type: "auto" }, false],
+  ["코드 발행", { code: "WIN-AAAA-BBBB" }, false],
+])(
+  "임시저장 중인 %s 쿠폰의 수정은 그 종류의 화면을 연다",
+  async (_kind, over, opensWindow) => {
+    on("GET", "admin/coupons", listBody({ items: [{ ...draftRow, ...over }] }));
+    on("GET", "admin/coupons/c1", { ...draftRow, ...over });
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+    const { router } = renderCoupons();
+    await screen.findByText("회원가입 감사 쿠폰");
+
+    press("수정");
+
+    if (opensWindow) {
+      expect(open).toHaveBeenCalledWith(
+        "/admin/coupons/c1/designated",
+        "_blank",
+        "noopener,noreferrer",
+      );
+      expect(router.state.location.pathname).toBe("/admin/coupons");
+    } else {
+      expect(open).not.toHaveBeenCalled();
+      expect(router.state.location.pathname).toBe("/admin/coupons/c1/edit");
+    }
+  },
+);
+
+test("코드 발행 쿠폰을 고르면 지금의 등록 폼이 열린다", async () => {
+  const { router } = renderCoupons("/admin/coupons");
+  const list = await openTypeList();
+
+  fireEvent.click(within(list).getByRole("button", { name: "코드 발행 쿠폰" }));
+  expect(await screen.findByText("고객 입력 코드")).toBeVisible();
+  expect(router.state.location.pathname).toBe("/admin/coupons/new");
+});
+
 test("목록에서 등록으로 들어간 뒤 뒤로가기는 목록으로 돌아온다", async () => {
   const { router } = renderCoupons("/admin/coupons");
-  fireEvent.click(await screen.findByRole("button", { name: "쿠폰 등록" }));
+  const list = await openTypeList();
+  fireEvent.click(within(list).getByRole("button", { name: "자동발급 쿠폰" }));
   await screen.findByText("쿠폰 키");
   expect(router.state.location.pathname).toBe("/admin/coupons/new");
 

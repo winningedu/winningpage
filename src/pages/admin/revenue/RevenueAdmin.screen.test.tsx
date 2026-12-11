@@ -56,6 +56,8 @@ vi.mock("@/lib/adminAccessLog", () => ({
 }));
 
 let revenueItems: unknown[] = [];
+// 환불 처리 대장에서 그 기간에 올라간 줄.
+let refunds: unknown[] = [];
 // 값이 있으면 매출 행 응답이 이 약속이 풀릴 때까지 늦어진다.
 let hold: Promise<void> | null = null;
 
@@ -63,6 +65,20 @@ let hold: Promise<void> | null = null;
 let contactError: Error | null = null;
 
 function mockApi() {
+  refunds = [
+    {
+      order_id: "o-9",
+      service_key: "goal",
+      status: "completed",
+      refund_amount: 700,
+    },
+    {
+      order_id: "o-2",
+      service_key: "mentor",
+      status: "cash_pending",
+      refund_amount: 300,
+    },
+  ];
   revenueItems = [
     row(1, "goal", "목표결제자"),
     row(2, "mentor", "멘토결제자"),
@@ -84,6 +100,7 @@ function mockApi() {
         if (hold) await hold;
         return { items: revenueItems };
       }
+      if (path === "admin/revenue/refunds") return { items: refunds };
       if (path === "admin/revenue/services")
         return {
           items: [
@@ -96,6 +113,7 @@ function mockApi() {
   }));
 }
 
+import { Toaster, toast } from "@/components/ui/toast";
 import { revenueConfigs } from "@/pages/admin/configs/revenue";
 import { choosePeriod } from "@/pages/admin/revenue/periodPicker.testkit";
 import RevenueAdmin from "@/pages/admin/revenue/RevenueAdmin";
@@ -114,6 +132,7 @@ function renderWith() {
     <QueryClientProvider client={client}>
       <MemoryRouter>
         <RevenueAdmin />
+        <Toaster />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -132,11 +151,22 @@ const TABLE_LABEL = "매출 및 결제 목록을 불러오는 중입니다.";
 const CARDS_LABEL = "매출 요약을 불러오는 중입니다.";
 
 afterEach(() => {
+  toast.close();
   cleanup();
   get.mockReset();
   downloadCsv.mockReset();
   hold = null;
   contactError = null;
+});
+
+// REV-01#18.1
+test("상세의 엑셀 다운로드는 아이콘 없는 검은 채움 버튼이다", async () => {
+  renderScreen();
+  const detail = await screen.findByRole("region", { name: "상세" });
+  const button = within(detail).getByRole("button", { name: "엑셀 다운로드" });
+
+  expect(button).toHaveClass("bg-foreground", "text-background");
+  expect(button.querySelector("svg")).toBeNull();
 });
 
 test("화면은 위에서부터 전체 요약, 기간별 요약, 상세 순서로 나뉜다", async () => {
@@ -320,6 +350,48 @@ test("다른 기간을 확인하면 스켈레톤을 보인 뒤 그 기간 행을
   expect(await screen.findByText("지난달결제자")).toBeInTheDocument();
 });
 
+// REV-01#13.7. 같은 주문의 상품 줄 둘은 상태 탭에서 한 건이다.
+test("상태 탭의 건수는 주문마다 한 번만 센다", async () => {
+  mockApi();
+  const line = (id: number) => ({
+    ...row(id, "goal", "묶음결제자"),
+    order_id: "o-two",
+    paid_at: new Date().toISOString(),
+    status_word: "결제완료",
+  });
+  revenueItems = [line(11), line(12)];
+  renderWith();
+
+  expect(
+    await screen.findByRole("tab", { name: "전체(1)" }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("tab", { name: "결제완료(1)" })).toBeInTheDocument();
+});
+
+// REV-01#6.7 대장에 올라간 날로 자르는 일은 서버가 하고, 화면은 보는 사람의 시간대로 자른 기간을 그대로 보낸다.
+test("환불 카드는 처리완료만 대장에 올라간 날로 센다", async () => {
+  renderScreen();
+  await screen.findByText("목표결제자");
+
+  const period = screen.getByRole("region", { name: "기간별 요약" });
+  const card = () =>
+    within(period)
+      .getByText("선택기간 환불(환불 완료)")
+      .closest('[data-slot="card"]');
+  await waitFor(() => expect(card()).toHaveTextContent("700원"));
+  expect(card()).toHaveTextContent("1건 환불 처리");
+
+  const paramsOf = (path: string) =>
+    get.mock.calls
+      .filter(([called]) => called === path)
+      .map(([, options]) => options.searchParams);
+  const [refundParams] = paramsOf("admin/revenue/refunds");
+  expect(paramsOf("admin/revenue")).toContainEqual(refundParams);
+
+  fireEvent.click(screen.getByRole("tab", { name: "콜멘토" }));
+  expect(card()).toHaveTextContent("0원");
+});
+
 // REV-01#13.1, #13.5
 test("칸은 결제 일시부터 환불처리까지 12칸이다", async () => {
   renderScreen();
@@ -385,6 +457,26 @@ test("줄은 결제 일시, 가린 연락처, 정상가, 할인가, 판매가를
   expect(second?.querySelectorAll("td")[2]).toHaveTextContent("-");
 });
 
+// REV-01#13.2. 그림의 예 "[이용권] 학습진단"처럼 이용 서비스 칸은 이용 형태 머리말과 서비스 이름이다.
+// 상품 이름에 이미 머리말이 있으면 그대로 보인다.
+test("이용 서비스 칸은 머리말 없는 상품 이름 앞에 [이용권]을 붙이고 머리말이 있으면 그대로 둔다", async () => {
+  mockApi();
+  revenueItems = [
+    { ...row(1, "goal", "머리말없음"), item_name: "학습진단" },
+    { ...row(2, "goal", "머리말있음"), item_name: "[1개월] 목표관리" },
+    { ...row(3, "goal", "이름없음"), item_name: "" },
+  ];
+  renderWith();
+
+  const detail = await screen.findByRole("region", { name: "상세" });
+  await within(detail).findByText("머리말없음");
+  const services = within(detail)
+    .getAllByRole("row")
+    .slice(1)
+    .map((line) => line.querySelectorAll("td")[3]?.textContent);
+  expect(services).toEqual(["[이용권] 학습진단", "[1개월] 목표관리", "-"]);
+});
+
 // REV-01#13.9. 내려받기는 "결제자" 다음 칸에 목록과 같은 가린 번호를 담는다.
 test("엑셀에는 결제자 다음 칸에 가린 연락처가 나가고 번호가 없으면 - 다", async () => {
   mockApi();
@@ -406,6 +498,12 @@ test("엑셀에는 결제자 다음 칸에 가린 연락처가 나가고 번호�
   });
   fireEvent.click(within(dialog).getByRole("button", { name: "확인" }));
   await waitFor(() => expect(downloadCsv).toHaveBeenCalled());
+  // REV-01#18.5
+  expect(
+    await screen.findByText(
+      "CSV 파일이 다운로드되었습니다. (Excel에서 바로 열 수 있습니다)",
+    ),
+  ).toBeInTheDocument();
 
   const [, items, columns] = downloadCsv.mock.calls[0] as [
     string,

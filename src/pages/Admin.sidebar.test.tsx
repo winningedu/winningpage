@@ -138,11 +138,11 @@ describe("AdminSidebar 접기", () => {
 });
 
 describe("AdminSidebar 하위 경로", () => {
-  it("/admin/coupons/c1/edit 에서도 쿠폰관리 항목이 현재 섹션으로 강조된다", async () => {
+  it("CPN-01#1.1: /admin/coupons/c1/edit 에서도 쿠폰 관리 항목이 현재 섹션으로 강조된다", async () => {
     state.allowed = new Set(["coupons", "banners"]);
     renderShell("/admin/coupons/c1/edit");
 
-    const current = await screen.findByRole("link", { name: "쿠폰관리" });
+    const current = await screen.findByRole("link", { name: "쿠폰 관리" });
     expect(current).toHaveAttribute("aria-current", "page");
   });
 
@@ -153,6 +153,28 @@ describe("AdminSidebar 하위 경로", () => {
     const current = await screen.findByRole("link", { name: "상품관리" });
     expect(current).toHaveAttribute("href", "/admin/products");
     expect(current).toHaveAttribute("aria-current", "page");
+  });
+});
+
+describe("결제 쪽 메뉴", () => {
+  it("REV-01#1.6: 구 메뉴 수강 신청 내역은 권한 행이 남아 있어도 보이지 않는다", async () => {
+    state.allowed = new Set(["revenue", "enrollments"]);
+    renderShell("/admin/revenue");
+
+    await screen.findByRole("link", { name: "매출/환불 관리" });
+    expect(
+      screen.queryByRole("link", { name: "수강 신청 내역" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("REV-03#1.4: 환불 수기 대장 메뉴는 권한 행이 남아 있어도 보이지 않는다", async () => {
+    state.allowed = new Set(["revenue", "refunds"]);
+    renderShell("/admin/revenue");
+
+    await screen.findByRole("link", { name: "매출/환불 관리" });
+    expect(
+      screen.queryByRole("link", { name: "환불 수기 대장" }),
+    ).not.toBeInTheDocument();
   });
 });
 

@@ -124,6 +124,24 @@ select pg_temp.expect_text('PRD-03#4.3 패키지: 산 때의 구성과 개월',
      from public.program_access_grants where order_id = 'ent-snap-2'), 'ent-a:1,ent-b:1');
 
 -- ---------------------------------------------------------------------
+-- PRD-03#4.2 팔린 상품의 가격, 횟수를 고치면 고친 값은 그 뒤에 사는 사람에게만 쓴다.
+-- ---------------------------------------------------------------------
+insert into public.products
+  (service_key, service_name, name, slug, program_key, list_price, price, duration_months, session_quota, validity_days)
+values ('zb', 'spec', 'ent edit count', 'ent-edit-count', 'ent-c', 10000, 10000, null, 5, null);
+select pg_temp.mk_order('ent-edit-old', pg_temp.mk_student('edit-old'), array['ent-edit-count']);
+update public.products set list_price = 20000, price = 18000, session_quota = 9 where slug = 'ent-edit-count';
+select pg_temp.mk_order('ent-edit-new', pg_temp.mk_student('edit-new'), array['ent-edit-count']);
+select pg_temp.grant_order('ent-edit-old', '2026-01-15 10:00');
+select pg_temp.grant_order('ent-edit-new', '2026-01-15 10:00');
+select pg_temp.expect_text('PRD-03#4.2 먼저 산 주문과 뒤에 산 주문의 가격, 횟수',
+  (select string_agg(i.order_id || ':' || i.price || '/' || g.granted_sessions, ',' order by i.order_id desc)
+     from public.order_items i
+     join public.program_access_grants g on g.order_id = i.order_id
+    where i.order_id in ('ent-edit-old', 'ent-edit-new')),
+  'ent-edit-old:10000/5,ent-edit-new:18000/9');
+
+-- ---------------------------------------------------------------------
 -- PRD-04#10.9 실제 결제액을 구성마다 개별 정가 비율로 나누고 1원 밑은 올린다. 증정은 0원이다.
 -- ---------------------------------------------------------------------
 create function pg_temp.paid_of(p_order_id text) returns text
@@ -355,5 +373,46 @@ select pg_temp.expect_text('PRD-04#10.6 구매자 시간대의 날',
   (select (g.starts_at at time zone 'UTC')::text || '~' || (g.expires_at at time zone 'UTC')::text
      from public.program_access_grants g where g.order_id = 'ent-ny'),
   '2026-11-22 05:00:00~2026-12-23 05:00:00');
+
+-- ---------------------------------------------------------------------
+-- PRD-04#5.6, 10.6 결제 전 미리보기는 부여와 같은 시작과 끝을 낸다. 같은 서비스가 한 주문에 두 번 있으면 뒤의 것이 이어진다.
+-- ---------------------------------------------------------------------
+create function pg_temp.preview_of(p_order_id text, p_paid timestamp, p_slugs text[] default null) returns text
+language sql as $$
+  select string_agg(w.program_key || ' ' || pg_temp.seoul(w.starts_at) || '~' || pg_temp.seoul(w.expires_at), ', '
+                    order by w.program_key, w.starts_at, w.expires_at)
+    from public.fn_entitlement_preview(
+           p_order_id, 'Asia/Seoul',
+           (select array_agg(p.id order by s.n)
+              from unnest(p_slugs) with ordinality as s(slug, n)
+              join public.products p on p.slug = s.slug),
+           p_paid at time zone 'Asia/Seoul') w
+$$;
+
+create function pg_temp.grants_of(p_order_id text) returns text
+language sql as $$
+  select string_agg(program_key || ' ' || pg_temp.seoul(starts_at) || '~' || pg_temp.seoul(expires_at), ', '
+                    order by program_key, starts_at, expires_at)
+    from public.program_access_grants where order_id = p_order_id and revoked_at is null
+$$;
+
+insert into pg_temp.ent_student values ('preview', pg_temp.mk_student('preview'));
+select pg_temp.mk_order('ent-prev-1', (select v from ent_student where k = 'preview'), array['ent-big', 'ent-month', 'ent-pass']);
+select pg_temp.expect_text('PRD-04#10.6 미리보기: 주문 줄의 시작과 끝',
+  pg_temp.preview_of('ent-prev-1', '2026-01-15 10:00'),
+  'ent-a 2026-01-15 00:00~2026-02-15 00:00, ent-a 2026-01-15 00:00~2026-02-16 00:00, ent-a 2026-02-16 00:00~2026-03-16 00:00, ent-b 2026-01-15 00:00~2026-02-16 00:00');
+select pg_temp.grant_order('ent-prev-1', '2026-01-15 10:00');
+select pg_temp.expect_text('PRD-04#10.6 미리보기와 부여가 같다',
+  pg_temp.grants_of('ent-prev-1'),
+  'ent-a 2026-01-15 00:00~2026-02-15 00:00, ent-a 2026-01-15 00:00~2026-02-16 00:00, ent-a 2026-02-16 00:00~2026-03-16 00:00, ent-b 2026-01-15 00:00~2026-02-16 00:00');
+
+-- 보유 중인 학생이 상품을 바꿔 고르면 고른 상품으로 낸다.
+select pg_temp.mk_order('ent-prev-2', (select v from ent_student where k = 'preview'), array['ent-pass']);
+select pg_temp.expect_text('PRD-04#10.6 미리보기: 바꿔 고른 상품은 보유 기간 뒤에 잇는다',
+  pg_temp.preview_of('ent-prev-2', '2026-01-20 10:00', array['ent-month']),
+  'ent-a 2026-03-16 00:00~2026-04-16 00:00');
+select pg_temp.expect_text('PRD-04#5.6 미리보기: 이용권은 결제한 날부터 30일 뒤 날까지',
+  pg_temp.preview_of('ent-prev-2', '2026-01-20 23:30'),
+  'ent-a 2026-01-20 00:00~2026-02-20 00:00');
 
 rollback;

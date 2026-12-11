@@ -560,3 +560,22 @@ describe("취소 상품의 사용 횟수와 유효기간(REV-01-2#2)", () => {
     expect((await row("유효기간"))?.textContent).toBe(validity);
   });
 });
+
+describe("청약철회 환급 기한(REV-01-2#6)", () => {
+  test("기한이 있는 신청은 환불 기한을 보인다", async () => {
+    detail = { ...DETAIL, refund_due_date: "2026-12-07" };
+    renderDialog();
+
+    expect(
+      (await screen.findByText("환불 기한")).parentElement,
+    ).toHaveTextContent("환불 기한2026-12-07");
+  });
+
+  test("기한이 없는 신청은 환불 기한 줄을 두지 않는다", async () => {
+    detail = { ...DETAIL, refund_due_date: null };
+    renderDialog();
+    await approveButton();
+
+    expect(screen.queryByText("환불 기한")).not.toBeInTheDocument();
+  });
+});

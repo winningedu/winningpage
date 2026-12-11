@@ -4417,6 +4417,7 @@ export type Database = {
           cash_pending_at: string | null;
           completed_at: string | null;
           created_at: string;
+          grant_ids: string[] | null;
           id: number;
           last_toss_reply: Json | null;
           order_id: string;
@@ -4444,6 +4445,7 @@ export type Database = {
           cash_pending_at?: string | null;
           completed_at?: string | null;
           created_at?: string;
+          grant_ids?: string[] | null;
           id?: never;
           last_toss_reply?: Json | null;
           order_id: string;
@@ -4470,6 +4472,7 @@ export type Database = {
           cash_pending_at?: string | null;
           completed_at?: string | null;
           created_at?: string;
+          grant_ids?: string[] | null;
           id?: never;
           last_toss_reply?: Json | null;
           order_id?: string;
@@ -6904,55 +6907,6 @@ export type Database = {
           },
         ];
       };
-      refunds: {
-        Row: {
-          class_name: string | null;
-          created_at: string | null;
-          id: string;
-          memo: string | null;
-          paid_amount: number | null;
-          payer_name: string | null;
-          payment_id: string | null;
-          program_name: string | null;
-          reason: string | null;
-          refund_amount: number | null;
-          requested_at: string | null;
-          status: string | null;
-          updated_at: string | null;
-        };
-        ComputedFields: never;
-        Insert: {
-          class_name?: string | null;
-          created_at?: string | null;
-          id?: string;
-          memo?: string | null;
-          paid_amount?: number | null;
-          payer_name?: string | null;
-          payment_id?: string | null;
-          program_name?: string | null;
-          reason?: string | null;
-          refund_amount?: number | null;
-          requested_at?: string | null;
-          status?: string | null;
-          updated_at?: string | null;
-        };
-        Update: {
-          class_name?: string | null;
-          created_at?: string | null;
-          id?: string;
-          memo?: string | null;
-          paid_amount?: number | null;
-          payer_name?: string | null;
-          payment_id?: string | null;
-          program_name?: string | null;
-          reason?: string | null;
-          refund_amount?: number | null;
-          requested_at?: string | null;
-          status?: string | null;
-          updated_at?: string | null;
-        };
-        Relationships: [];
-      };
       reviews: {
         Row: {
           content: string;
@@ -8946,32 +8900,6 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
-      admin_enrollment_entries: {
-        Row: {
-          approval_no: string | null;
-          category_name: string | null;
-          class_name: string | null;
-          created_at: string | null;
-          discount_amount: number | null;
-          grade: string | null;
-          guardian_name: string | null;
-          id: string | null;
-          memo: string | null;
-          order_id: string | null;
-          paid_amount: number | null;
-          payment_method: string | null;
-          payment_status: string | null;
-          phone: string | null;
-          price: number | null;
-          program_name: string | null;
-          school_name: string | null;
-          source: string | null;
-          student_name: string | null;
-          term_name: string | null;
-        };
-        ComputedFields: never;
-        Relationships: [];
-      };
       admin_member_directory: {
         Row: {
           activated_at: string | null;
@@ -9029,6 +8957,7 @@ export type Database = {
           refund_amount: number | null;
           refund_method: string | null;
           request_date: string | null;
+          service_key: string | null;
           source: string | null;
           status: string | null;
           student_name: string | null;
@@ -10184,12 +10113,27 @@ export type Database = {
           version: number;
         }[];
       };
+      fn_entitlement_preview: {
+        Args: {
+          p_order_id: string;
+          p_paid_at?: string;
+          p_product_ids?: string[];
+          p_tz: string;
+        };
+        Returns: {
+          expires_at: string;
+          program_key: string;
+          program_name: string;
+          starts_at: string;
+        }[];
+      };
       fn_entitlement_window: {
         Args: {
           p_addon: boolean;
           p_anchor: string;
           p_months: number;
           p_new_order: boolean;
+          p_prior_end?: string;
           p_profile: string;
           p_program_key: string;
           p_sessions: number;
@@ -10572,6 +10516,7 @@ export type Database = {
       fn_login_resolve_email: { Args: { p_username: string }; Returns: string };
       fn_manual_refund_apply_completion: {
         Args: {
+          p_grant_ids: string[];
           p_order_id: string;
           p_order_item_ids: number[];
           p_user_id: string;
@@ -10595,6 +10540,7 @@ export type Database = {
           cash_pending_at: string | null;
           completed_at: string | null;
           created_at: string;
+          grant_ids: string[] | null;
           id: number;
           last_toss_reply: Json | null;
           order_id: string;
@@ -10631,6 +10577,7 @@ export type Database = {
           cash_pending_at: string | null;
           completed_at: string | null;
           created_at: string;
+          grant_ids: string[] | null;
           id: number;
           last_toss_reply: Json | null;
           order_id: string;
@@ -10666,6 +10613,7 @@ export type Database = {
           cash_pending_at: string | null;
           completed_at: string | null;
           created_at: string;
+          grant_ids: string[] | null;
           id: number;
           last_toss_reply: Json | null;
           order_id: string;
@@ -10701,6 +10649,7 @@ export type Database = {
           cash_pending_at: string | null;
           completed_at: string | null;
           created_at: string;
+          grant_ids: string[] | null;
           id: number;
           last_toss_reply: Json | null;
           order_id: string;
@@ -10740,6 +10689,7 @@ export type Database = {
           cash_pending_at: string | null;
           completed_at: string | null;
           created_at: string;
+          grant_ids: string[] | null;
           id: number;
           last_toss_reply: Json | null;
           order_id: string;
@@ -10771,6 +10721,7 @@ export type Database = {
           p_adjusted: boolean;
           p_amount: number;
           p_fingerprint: string;
+          p_grant_ids?: string[];
           p_kind: string;
           p_method: string;
           p_order_id: string;
@@ -10789,6 +10740,7 @@ export type Database = {
           cash_pending_at: string | null;
           completed_at: string | null;
           created_at: string;
+          grant_ids: string[] | null;
           id: number;
           last_toss_reply: Json | null;
           order_id: string;
@@ -10824,6 +10776,7 @@ export type Database = {
           cash_pending_at: string | null;
           completed_at: string | null;
           created_at: string;
+          grant_ids: string[] | null;
           id: number;
           last_toss_reply: Json | null;
           order_id: string;
@@ -11287,6 +11240,7 @@ export type Database = {
         Args: {
           p_at?: string;
           p_company_fault?: boolean;
+          p_grant_ids?: string[];
           p_order_id: string;
           p_order_item_ids?: number[];
         };
@@ -11510,6 +11464,7 @@ export type Database = {
       };
       fn_revoke_program_access_for_order: {
         Args: {
+          p_grant_ids?: string[];
           p_order_id: string;
           p_order_item_ids?: number[];
           p_payment_status?: string;

@@ -245,6 +245,7 @@ test("제목 아래 한 줄에 쿠폰 등록 버튼이 있고 초기화 버튼�
   const create = screen.getByRole("button", { name: "쿠폰 등록" });
   expect(create.closest('[data-slot="coupon-toolbar"]')).not.toBeNull();
   fireEvent.click(create);
+  fireEvent.click(await screen.findByRole("button", { name: "자동발급 쿠폰" }));
   await waitFor(() =>
     expect(router.state.location.pathname).toBe("/admin/coupons/new"),
   );
@@ -269,7 +270,6 @@ test("쿠폰을 저장하면 옛 목록을 비우고 새로 받은 뒤 목록으
     target: { value: "2000" },
   });
   fireEvent.click(screen.getByRole("radio", { name: "사용 기한 무제한" }));
-  fireEvent.click(screen.getByRole("radio", { name: "총 발행 수량 무제한" }));
   fireEvent.click(screen.getByRole("button", { name: "저장" }));
 
   await waitFor(() => expect(callsTo("GET", "admin/coupons")).toHaveLength(2));
