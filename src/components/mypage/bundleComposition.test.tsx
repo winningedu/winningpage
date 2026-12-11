@@ -29,6 +29,7 @@ const rows = [
   program_key,
   duration_months,
   session_quota,
+  list_price: 1000,
 }));
 
 let client: QueryClient;
