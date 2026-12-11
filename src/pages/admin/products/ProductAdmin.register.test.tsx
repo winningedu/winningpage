@@ -115,6 +115,7 @@ describe("단일 상품 등록 화면", () => {
         display_ends_on: null,
         validity: { unit: "month", value: 1 },
         session_quota: null,
+        base_monthly_price: null,
       },
     ]);
   });
@@ -362,10 +363,14 @@ describe("단일 상품 등록 화면", () => {
     await openForm();
     fillRequired();
     fill("할인율(%)", "10");
+    fill("기준 월 정가(원)", "18000");
     register();
 
     await waitFor(() => expect(sentBodies()).toHaveLength(1));
-    expect(sentBodies()[0]).toMatchObject({ discount_rate: 10 });
+    expect(sentBodies()[0]).toMatchObject({
+      discount_rate: 10,
+      base_monthly_price: 18000,
+    });
     expect(sentBodies()[0]).not.toHaveProperty("price");
   });
 
@@ -385,6 +390,39 @@ describe("단일 상품 등록 화면", () => {
     expect(input("할인율(%)")).toHaveAccessibleDescription(message);
     expect(sentBodies()).toEqual([]);
   });
+
+  test("기준 월 정가 칸은 월 입력에 할인율이 있을 때만 열린다", async () => {
+    await openForm();
+    const base = () => screen.queryByLabelText("기준 월 정가(원)");
+    expect(base()).toBeNull();
+    fill("할인율(%)", "10");
+    expect(base()).toBeNull();
+
+    choose("월 입력");
+
+    expect(base()).toBeVisible();
+    fill("할인율(%)", "");
+    expect(base()).toBeNull();
+  });
+
+  test.each([
+    ["비면", ""],
+    ["0이면", "0"],
+  ])(
+    "장기이용 할인 상품의 기준 월 정가가 %s 알리고 보내지 않는다",
+    async (_label, value) => {
+      await openForm();
+      fillRequired();
+      fill("할인율(%)", "10");
+      fill("기준 월 정가(원)", value);
+      register();
+
+      expect(input("기준 월 정가(원)")).toHaveAccessibleDescription(
+        "기준 월 정가를 작성해주세요.",
+      );
+      expect(sentBodies()).toEqual([]);
+    },
+  );
 
   test("뒤로가기를 누르면 저장하지 않고 목록으로 돌아간다", async () => {
     const { router } = await openForm();

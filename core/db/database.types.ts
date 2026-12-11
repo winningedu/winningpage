@@ -5927,6 +5927,7 @@ export type Database = {
         Row: {
           addon_only: boolean;
           badge: string | null;
+          base_monthly_price: number | null;
           created_at: string;
           display_ends_on: string | null;
           display_starts_on: string | null;
@@ -5957,6 +5958,7 @@ export type Database = {
         Insert: {
           addon_only?: boolean;
           badge?: string | null;
+          base_monthly_price?: number | null;
           created_at?: string;
           display_ends_on?: string | null;
           display_starts_on?: string | null;
@@ -5986,6 +5988,7 @@ export type Database = {
         Update: {
           addon_only?: boolean;
           badge?: string | null;
+          base_monthly_price?: number | null;
           created_at?: string;
           display_ends_on?: string | null;
           display_starts_on?: string | null;

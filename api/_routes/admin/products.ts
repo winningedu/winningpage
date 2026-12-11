@@ -6,7 +6,11 @@
 
 import { randomUUID } from "node:crypto";
 import type { z } from "zod";
-import { MIN_SALE_PRICE, salePrice } from "#core/product/price.js";
+import {
+  MIN_SALE_PRICE,
+  needsBaseMonthlyPrice,
+  salePrice,
+} from "#core/product/price.js";
 import {
   type adminProductSchema,
   categoryCreateBody,
@@ -83,13 +87,20 @@ const productCreateGuard = admin({
   logLabel: "[admin/products]",
 });
 
-// 판매가 계산은 core 에 있어 shared 계약이 아니라 여기서 하한을 건다.
-const productCreateRequest = productCreateBody.refine(
-  ({ list_price, discount_rate }) =>
-    discount_rate === null ||
-    salePrice(list_price, discount_rate) >= MIN_SALE_PRICE,
-  { path: ["discount_rate"] },
-);
+// 판매가 계산은 core 에 있어 shared 계약이 아니라 여기서 하한과 기준 월 정가를 건다.
+const productCreateRequest = productCreateBody
+  .refine(
+    ({ list_price, discount_rate }) =>
+      discount_rate === null ||
+      salePrice(list_price, discount_rate) >= MIN_SALE_PRICE,
+    { path: ["discount_rate"] },
+  )
+  .refine(
+    ({ validity, discount_rate, base_monthly_price }) =>
+      !needsBaseMonthlyPrice(validity.unit, discount_rate) ||
+      base_monthly_price !== null,
+    { path: ["base_monthly_price"] },
+  );
 
 const duplicateCategory = () =>
   new ProblemError(
@@ -208,6 +219,12 @@ export const products = adminFactory
         session_quota: body.session_quota,
         validity_days:
           body.validity.unit === "day" ? body.validity.value : null,
+        base_monthly_price: needsBaseMonthlyPrice(
+          body.validity.unit,
+          body.discount_rate,
+        )
+          ? body.base_monthly_price
+          : null,
       };
       const { data, error } = await db
         .from("products")
@@ -228,7 +245,7 @@ export const products = adminFactory
         const made = await db
           .from("products")
           .select(
-            `${PRODUCT_COLUMNS}, badge, display_starts_on, display_ends_on, duration_months, session_quota, validity_days`,
+            `${PRODUCT_COLUMNS}, badge, display_starts_on, display_ends_on, duration_months, session_quota, validity_days, base_monthly_price`,
           )
           .eq("id", body.id)
           .maybeSingle();

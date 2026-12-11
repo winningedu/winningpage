@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { MIN_SALE_PRICE, salePrice } from "#core/product/price.js";
+import {
+  MIN_SALE_PRICE,
+  needsBaseMonthlyPrice,
+  salePrice,
+} from "#core/product/price.js";
 import { PASS_VALIDITY_DAYS } from "#shared/products/contract.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,7 +31,8 @@ type CheckedField =
   | "validity"
   | "count"
   | "listPrice"
-  | "discountRate";
+  | "discountRate"
+  | "basePrice";
 type FieldErrors = Partial<Record<CheckedField, string>>;
 interface FormValues {
   categoryKey: string;
@@ -40,6 +45,7 @@ interface FormValues {
   count: string;
   listPrice: string;
   discountRate: string;
+  basePrice: string;
 }
 
 const STATUS_OPTIONS = [
@@ -78,6 +84,7 @@ const FIELD_ID: Record<CheckedField, string> = {
   count: "product-session-quota",
   listPrice: "product-list-price",
   discountRate: "product-discount-rate",
+  basePrice: "product-base-monthly-price",
 };
 
 // 입력 칸에 붙이는 id 와 오류 연결 속성.
@@ -117,11 +124,18 @@ function previewPrice(listPrice: string, discountRate: string) {
   return salePrice(Number(listPrice), Number(discountRate));
 }
 
+// 기준 월 정가 칸을 두는 장기이용 할인 상품인지.
+function isLongTermDiscount(unit: ValidityUnit, discountRate: string) {
+  const rate = discountRate === "" ? null : Number(discountRate);
+  return needsBaseMonthlyPrice(unit, rate);
+}
+
 // 비었거나 맞지 않는 칸. 화면 순서대로 담아 첫 칸에 초점을 옮긴다.
 // 노출 기간은 비워 두거나 두 일자를 함께 넣는다.
 function fieldErrors(values: FormValues): FieldErrors {
   const { categoryKey, name, startsOn, endsOn, listPrice } = values;
-  const { unit, validityValue, countMode, count, discountRate } = values;
+  const { unit, validityValue, countMode, count, discountRate, basePrice } =
+    values;
   const errors: FieldErrors = {};
   if (categoryKey === "") errors.category = "카테고리를 선택해주세요";
   if (name.trim() === "") errors.name = "상품명을 작성해주세요";
@@ -148,6 +162,12 @@ function fieldErrors(values: FormValues): FieldErrors {
   } else if (discountRate !== "" && price !== null && price < MIN_SALE_PRICE) {
     errors.discountRate = `판매가격이 ${MIN_SALE_PRICE}원보다 적어지는 할인율은 저장할 수 없어요.`;
   }
+  if (
+    isLongTermDiscount(unit, discountRate) &&
+    !POSITIVE_INTEGER.test(basePrice)
+  ) {
+    errors.basePrice = "기준 월 정가를 작성해주세요.";
+  }
   return errors;
 }
 
@@ -173,12 +193,14 @@ export default function ProductForm({
   const [count, setCount] = useState("");
   const [listPrice, setListPrice] = useState("");
   const [discountRate, setDiscountRate] = useState("");
+  const [basePrice, setBasePrice] = useState("");
   const [status, setStatus] = useState<ProductStatus>("selling");
   // null 은 아무것도 고르지 않은 처음 상태이고 그대로 등록하면 OFF 다.
   const [recommended, setRecommended] = useState<boolean | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
 
   const fixedValidity = isFixedValidity(unit, countMode);
+  const longTermDiscount = isLongTermDiscount(unit, discountRate);
 
   function register(event: React.FormEvent) {
     event.preventDefault();
@@ -193,6 +215,7 @@ export default function ProductForm({
       count,
       listPrice,
       discountRate,
+      basePrice,
     });
     setErrors(found);
     const first = Object.keys(found)[0] as CheckedField | undefined;
@@ -208,6 +231,7 @@ export default function ProductForm({
         summary,
         list_price: Number(listPrice),
         discount_rate: discountRate === "" ? null : Number(discountRate),
+        base_monthly_price: longTermDiscount ? Number(basePrice) : null,
         status,
         is_recommended: recommended ?? false,
         display_starts_on: startsOn || null,
@@ -380,6 +404,20 @@ export default function ProductForm({
           />
           <FieldError field="discountRate" errors={errors} />
         </div>
+        {longTermDiscount && (
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="product-base-monthly-price">기준 월 정가(원)</Label>
+            <Input
+              {...fieldProps("basePrice", errors)}
+              type="number"
+              min={1}
+              step={1}
+              value={basePrice}
+              onChange={(event) => setBasePrice(event.target.value)}
+            />
+            <FieldError field="basePrice" errors={errors} />
+          </div>
+        )}
         <div className="flex flex-col gap-2">
           <Label htmlFor="product-price">판매가격 (자동 필수입력되도록)</Label>
           <Input

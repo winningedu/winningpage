@@ -71,6 +71,8 @@ export const productCreateBody = z
     list_price: won,
     // 할인율 %. null 은 할인 없음이다. 판매가는 보내지 않고 서버가 계산한다.
     discount_rate: z.number().int().min(1).max(99).nullable(),
+    // 장기이용 할인 상품의 기준 월 정가. 그 밖의 상품은 보내도 저장하지 않는다.
+    base_monthly_price: positiveInt.nullable().default(null),
     status: z.enum(["selling", "payment_closed", "hidden"]),
     is_recommended: z.boolean().default(false),
     display_starts_on: calendarDate,

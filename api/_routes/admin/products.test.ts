@@ -642,6 +642,7 @@ describe("POST /api/admin/products", () => {
     duration_months: 1,
     session_quota: null,
     validity_days: null,
+    base_monthly_price: null,
   });
 
   test("같은 id 로 같은 내용을 다시 보내면 만들어 둔 상품을 201 로 돌려준다", async () => {
@@ -673,7 +674,7 @@ describe("POST /api/admin/products", () => {
   ])("할인율이 %s 판매가로 저장한다", async (_label, patch, price) => {
     tables.products = productsTable();
     const admin = setup("edit");
-    const r = await post(body(patch));
+    const r = await post(body({ base_monthly_price: 25000, ...patch }));
     expect(r.status).toBe(201);
     expect(insertedRow(admin)).toMatchObject({ price });
   });
@@ -695,7 +696,9 @@ describe("POST /api/admin/products", () => {
   test("같은 id 로 다른 내용을 보내면 409 PRODUCT_KEY_CONFLICT 다", async () => {
     tables.products = alreadyMade(made);
     setup("edit");
-    const r = await post(body({ discount_rate: 50 }));
+    const r = await post(
+      body({ discount_rate: 50, base_monthly_price: 25000 }),
+    );
     expect(r.status).toBe(409);
     expect(problemCode(r.body)).toBe("PRODUCT_KEY_CONFLICT");
   });
@@ -791,6 +794,53 @@ describe("POST /api/admin/products", () => {
     const r = await post(body({ session_quota: 2 }));
     expect(r.status).toBe(409);
     expect(problemCode(r.body)).toBe("PRODUCT_KEY_CONFLICT");
+  });
+
+  // 장기이용 할인 상품(월 입력 + 할인율)만 기준 월 정가를 가진다(PRD-02#11.3).
+  test("월 입력 상품에 할인율이 있으면 보낸 기준 월 정가를 저장한다", async () => {
+    tables.products = productsTable();
+    const admin = setup("edit");
+    const r = await post(
+      body({
+        validity: monthly(3),
+        list_price: 75000,
+        discount_rate: 10,
+        base_monthly_price: 25000,
+      }),
+    );
+    expect(r.status).toBe(201);
+    expect(insertedRow(admin)).toMatchObject({ base_monthly_price: 25000 });
+  });
+
+  test.each([
+    ["안 보낸", undefined],
+    ["null 인", null],
+    ["0인", 0],
+  ])(
+    "장기이용 할인 상품에 기준 월 정가가 %s 요청은 400 이고 쓰지 않는다",
+    async (_label, base) => {
+      tables.products = productsTable();
+      const admin = setup("edit");
+      const r = await post(
+        body({ discount_rate: 10, base_monthly_price: base }),
+      );
+      expect(r.status).toBe(400);
+      expect(insertedRow(admin)).toBeUndefined();
+    },
+  );
+
+  test.each([
+    ["할인이 없는 월 입력 상품", {}],
+    [
+      "할인한 횟수 이용권",
+      { validity: daily(30), session_quota: 5, discount_rate: 10 },
+    ],
+  ])("%s 은 기준 월 정가를 보내도 비워 저장한다", async (_label, patch) => {
+    tables.products = productsTable();
+    const admin = setup("edit");
+    const r = await post(body({ ...patch, base_monthly_price: 25000 }));
+    expect(r.status).toBe(201);
+    expect(insertedRow(admin)).toMatchObject({ base_monthly_price: null });
   });
 
   test.each([
