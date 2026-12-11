@@ -2,7 +2,7 @@
 // 목록 경로와 공용 조각(directoryRowSchema, permissionItemSchema)은 shared/staff/contract.ts 에 있다.
 
 import { z } from "zod";
-import { changeReason } from "../access-log/contract.js";
+import { changeReason } from "#shared/access-log/contract.js";
 import {
   directoryRowSchema,
   levelSchema,

@@ -11,7 +11,7 @@ import { directoryRowSchema } from "#shared/staff/contract.js";
 import { staffDetailSchema, staffPatchBody } from "#shared/staff/detail.js";
 
 // 감사 행을 확인하려고 vitest.setup.ts 의 no-op 대체를 끈다.
-vi.unmock("../../_lib/accessLog/adminWrite.js");
+vi.unmock("#api/_lib/accessLog/adminWrite.js");
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
