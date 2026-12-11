@@ -53,7 +53,9 @@ describe("vercel.json 의 /version.json", () => {
 
   it("어떤 rewrite 에도 걸리지 않는다", () => {
     const matched = vercel.rewrites.filter(({ source }: { source: string }) =>
-      new RegExp(`^${source.replace(/:\w+/g, "[^/]+")}$`).test("/version.json"),
+      new RegExp(`^${source.replace(/\/:\w+/g, "/[^/]+")}$`).test(
+        "/version.json",
+      ),
     );
     expect(matched).toEqual([]);
   });

@@ -1,8 +1,8 @@
 // vite:preloadError 새로고침과 새 버전 새로고침이 함께 쓰는 무한 새로고침 방지 기록.
+export type ReloadClaim = "claimed" | "blocked" | "unavailable";
+
 const KEY = "vite-preload-error-reloaded";
 const PRELOAD_WINDOW_MS = 60_000;
-
-export type ReloadClaim = "claimed" | "blocked" | "unavailable";
 
 // 저장값은 { 대상: 새로고침 시각 } 이다. sessionStorage 접근이 막히면 던진다.
 function readRecords(): Record<string, number> {
