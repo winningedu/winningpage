@@ -104,6 +104,8 @@ const ORDER = {
   discount_amount: 0,
   amount: 10000,
   student_profile_id: "s1",
+  requested_at: "2026-12-11T01:00:00Z",
+  responded_at: null as string | null,
 };
 const ITEM = {
   id: 7,
@@ -749,6 +751,38 @@ describe("ParentCheckout 상품 목록과 금액 요약", () => {
 
     expect(document.querySelector("s")).toHaveTextContent("정가 12,000원");
     expect(screen.getByText("판매가")).toHaveClass("sr-only");
+  });
+});
+
+describe("재개 화면의 수락 안내", () => {
+  it("학생 요청을 수락한 주문에는 이미 수락했다고 안내한다", async () => {
+    serve({
+      order: {
+        ...ORDER,
+        approval_status: "approved",
+        responded_at: "2026-12-11T02:00:00Z",
+      },
+    });
+    renderCheckout();
+    await payButton();
+
+    expect(screen.getByText(/이미 수락한 요청이에요/)).toBeInTheDocument();
+  });
+
+  it("학부모가 직접 만든 자녀 주문에는 수락 안내를 띄우지 않는다", async () => {
+    serve({
+      order: {
+        ...ORDER,
+        approval_status: "approved",
+        responded_at: ORDER.requested_at,
+      },
+    });
+    renderCheckout();
+    await payButton();
+
+    expect(
+      screen.queryByText(/이미 수락한 요청이에요/),
+    ).not.toBeInTheDocument();
   });
 });
 

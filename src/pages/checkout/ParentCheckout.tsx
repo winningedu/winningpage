@@ -168,6 +168,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
     orderLoading,
     couponDiscountAmount,
     isResume,
+    fromStudentRequest,
     approvedOrder,
     setApprovedOrder,
   } = useEnrollmentOrder(orderId);
@@ -949,7 +950,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
               </div>
             )}
 
-            {isResume && (
+            {fromStudentRequest && (
               // ⚠ 신규 카피 — 승인 필요. 쿠폰 섹션이 사라진 이유를 설명하지 않으면
               // 학부모는 "쿠폰을 못 쓰게 됐다"로 읽는다.
               <p className="rounded-xl bg-surface-04 px-4 py-3 text-[0.875rem] leading-relaxed text-ink-sub">

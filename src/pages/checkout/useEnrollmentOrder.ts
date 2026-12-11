@@ -70,6 +70,11 @@ export function useEnrollmentOrder(orderId: string) {
   // 갈라진다 — 조회도 하지 않고 UI 도 감춘다.
   const isResume = order?.approval_status === "approved";
 
+  // 학부모가 직접 만든 자녀 주문(fn_parent_create_purchase)은 만든 트랜잭션 안에서
+  // 곧장 승인돼 요청 시각과 응답 시각이 같다. 학생 요청은 수락이 따로 일어나 둘이 다르다.
+  const fromStudentRequest =
+    isResume && order?.requested_at !== order?.responded_at;
+
   return {
     order,
     orderItems,
@@ -77,6 +82,7 @@ export function useEnrollmentOrder(orderId: string) {
     couponDiscountAmount: query.data?.coupon_discount_amount ?? 0,
     orderLoading: query.isPending,
     isResume,
+    fromStudentRequest,
     approvedOrder: respondedOrder ?? resumedOrder,
     setApprovedOrder,
   };

@@ -28,6 +28,8 @@ const ORDER = {
   discount_amount: 1000,
   amount: 9000,
   student_profile_id: "s1",
+  requested_at: "2026-12-11T01:00:00Z",
+  responded_at: null as string | null,
 };
 const ITEM = {
   id: 7,
@@ -94,6 +96,41 @@ describe("useEnrollmentOrder", () => {
       order_id: "o1",
       amount: 9000,
     });
+  });
+
+  it("수락 시각이 요청 시각과 같으면 학생 요청이 아니다", async () => {
+    mocks.get.mockResolvedValue({
+      order: {
+        ...ORDER,
+        approval_status: "approved",
+        responded_at: ORDER.requested_at,
+      },
+      items: [ITEM],
+      coupon_discount_amount: 0,
+    });
+
+    const { result } = renderHook(() => useEnrollmentOrder("o1"), { wrapper });
+
+    await waitFor(() => expect(result.current.orderLoading).toBe(false));
+    expect(result.current.isResume).toBe(true);
+    expect(result.current.fromStudentRequest).toBe(false);
+  });
+
+  it("학생 요청을 따로 수락한 주문은 학생 요청이다", async () => {
+    mocks.get.mockResolvedValue({
+      order: {
+        ...ORDER,
+        approval_status: "approved",
+        responded_at: "2026-12-11T02:00:00Z",
+      },
+      items: [ITEM],
+      coupon_discount_amount: 0,
+    });
+
+    const { result } = renderHook(() => useEnrollmentOrder("o1"), { wrapper });
+
+    await waitFor(() => expect(result.current.orderLoading).toBe(false));
+    expect(result.current.fromStudentRequest).toBe(true);
   });
 
   it("결제 전이 아니거나 요청, 수락 상태가 아니면 not_actionable 이고 주문은 남긴다", async () => {

@@ -89,6 +89,8 @@ const ORDER = {
   discount_amount: 2000,
   amount: 10000,
   student_profile_id: "s1",
+  requested_at: "2026-12-11T01:00:00Z",
+  responded_at: "2026-12-11T02:00:00Z" as string | null,
 };
 const ITEM = {
   id: 1,
@@ -399,6 +401,7 @@ describe("StudentCheckout", () => {
       ...ORDER,
       approval_status: "requested",
       approval_method: "parent_pays",
+      responded_at: null,
     });
     renderCheckout();
 
@@ -414,7 +417,11 @@ describe("StudentCheckout", () => {
 // decisions parent-student-payment (1)-2, (2)-6: 학부모 없이 만든 본인 주문(self)도 이 화면에서 결제하고, 미성년자 취소 고지를 보인다.
 describe("StudentCheckout 학생 본인 주문", () => {
   it("self 주문은 고지와 결제 버튼을 보인다", async () => {
-    serve({ ...ORDER, approval_method: "self" });
+    serve({
+      ...ORDER,
+      approval_method: "self",
+      responded_at: ORDER.requested_at,
+    });
     renderCheckout();
 
     expect(
