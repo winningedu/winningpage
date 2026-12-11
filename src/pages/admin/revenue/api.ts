@@ -4,6 +4,7 @@ import { queryOptions } from "@tanstack/react-query";
 import {
   type RevenueQueryInput,
   type RevenueRow,
+  revenueItemContactSchema,
   revenueResponseSchema,
 } from "#shared/revenue/contract.js";
 import { revenuePendingSchema } from "#shared/revenue/pending.js";
@@ -48,3 +49,16 @@ export const revenuePendingQuery = queryOptions({
   queryFn: ({ signal }) =>
     api.get("admin/revenue/pending", { signal }).json(revenuePendingSchema),
 });
+
+/** 줄 하나의 가리지 않은 연락처(REV-01#16.3). 부를 때마다 접근 기록이 남아 열 때 한 번만 받고 남겨 두지 않는다. */
+export function revenueItemContactQuery(orderItemId: number) {
+  return queryOptions({
+    queryKey: [...revenueKey, "contact", orderItemId],
+    gcTime: 0,
+    staleTime: Number.POSITIVE_INFINITY,
+    queryFn: ({ signal }) =>
+      api
+        .get(`admin/revenue/items/${orderItemId}`, { signal })
+        .json(revenueItemContactSchema),
+  });
+}

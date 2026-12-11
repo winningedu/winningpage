@@ -20,6 +20,9 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => kit.admin,
 }));
 
+// 감사 행을 실제로 적재하게 한다(vitest.setup.ts 는 기본으로 끈다).
+vi.unmock("../../_lib/accessLog/adminWrite.js");
+
 import { app } from "../app.js";
 
 const route = { app, path: "/api/admin/revenue" };
@@ -30,7 +33,8 @@ const TO = "2026-12-01T00:00:00.000Z";
 const rows = (count: number, start = 0) =>
   Array.from({ length: count }, (_, i) => ({ order_item_id: start + i }));
 
-let pages: (query: Query) => unknown[] = () => [];
+// maybeSingle 읽기는 행 하나(또는 null)를 돌려준다.
+let pages: (query: Query) => unknown = () => [];
 
 function setup(level: string | null = "view") {
   kit.admin = createAdminFake({
@@ -54,7 +58,9 @@ describe("권한", () => {
     setup("view");
     const r = await get();
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ items: rows(2) });
+    expect(r.body).toEqual({
+      items: rows(2).map((row) => ({ ...row, payer_phone_masked: null })),
+    });
   });
 
   test("권한 행이 없으면 403 FORBIDDEN 이고 뷰를 읽지 않는다", async () => {
@@ -83,6 +89,7 @@ const VIEW_ROW = {
   paid_at: "2026-11-02T03:00:00Z",
   payer_name: "결제자",
   payer_email: null,
+  payer_phone: "010-1234-5678",
   student_name: "학생",
   service_key: "goal",
   item_name: "목표 상품",
@@ -118,8 +125,32 @@ describe("응답 계약", () => {
     const r = await get();
     expect(r.status).toBe(200);
     expect(r.headers["cache-control"]).toBe("no-store");
-    expect(revenueResponseSchema.parse(r.body)).toEqual({ items: [VIEW_ROW] });
+    const { payer_phone, ...rest } = VIEW_ROW;
+    expect(revenueResponseSchema.parse(r.body)).toEqual({
+      items: [{ ...rest, payer_phone_masked: "010-****-5678" }],
+    });
   });
+
+  // REV-01#13.9 목록에는 서버가 가린 값만 보낸다.
+  test.each([
+    ["휴대폰", "01012345678", "010-****-5678"],
+    ["02 지역번호", "02-1234-5678", "02-****-5678"],
+    ["8자리보다 적음", "123-4567", null],
+    ["번호 없음", null, null],
+  ])(
+    "연락처 %s 는 가려 보내고 원본은 싣지 않는다",
+    async (_l, phone, masked) => {
+      pages = () => [{ ...VIEW_ROW, payer_phone: phone }];
+      const admin = setup();
+      const r = await get();
+      const [item] = (r.body as { items: Record<string, unknown>[] }).items;
+      expect(item?.payer_phone_masked).toBe(masked);
+      expect(item).not.toHaveProperty("payer_phone");
+      expect(
+        argsOf(firstQuery(admin, "admin_revenue_items"), "select"),
+      ).toEqual([expect.stringContaining("payer_phone")]);
+    },
+  );
 
   test("order_item_id 가 문자열이면 계약을 통과하지 못한다", () => {
     const parsed = revenueResponseSchema.safeParse({
@@ -153,7 +184,7 @@ describe("조회", () => {
     await get();
     const query = firstQuery(admin, "admin_revenue_items");
     expect(argsOf(query, "select")?.[0]).toBe(
-      "order_item_id, order_id, paid_at, payer_name, payer_email, student_name, service_key, item_name, list_amount, discount_amount, paid_amount, refunded_amount, revenue_status, net_amount, method, card_issuer_code, approve_no, easy_pay_provider, manual_refund_available, order_refunded_amount, has_open_request, open_refund_request_id, has_ledger_row, has_cash_pending, has_live_pass, all_passes_revoked, max_refund_amount, status_word, status_partial, has_processing_manual_refund, processing_manual_refund_window_key",
+      "order_item_id, order_id, paid_at, payer_name, payer_email, student_name, service_key, item_name, list_amount, discount_amount, paid_amount, refunded_amount, revenue_status, net_amount, method, card_issuer_code, approve_no, easy_pay_provider, manual_refund_available, order_refunded_amount, has_open_request, open_refund_request_id, has_ledger_row, has_cash_pending, has_live_pass, all_passes_revoked, max_refund_amount, status_word, status_partial, has_processing_manual_refund, processing_manual_refund_window_key, payer_phone",
     );
     expect(argsOf(query, "gte")).toEqual(["paid_at", FROM]);
     expect(argsOf(query, "lt")).toEqual(["paid_at", TO]);
@@ -202,5 +233,72 @@ describe("조회", () => {
     const r = await get();
     expect(r.status).toBe(500);
     expect(problemCode(r.body)).toBe("INTERNAL_ERROR");
+  });
+});
+
+// REV-01#16.3. 목록은 가린 번호만 받고, "매출 상세"를 열 때 줄 하나를 따로 받는다.
+const itemRoute = { app, path: "/api/admin/revenue/items/:id" };
+
+const getItem = (id = "7") => callRoute(itemRoute, { query: { id } });
+
+describe("줄 하나의 전체 번호", () => {
+  const contact = { order_item_id: 7, payer_phone: "010-1234-5678" };
+
+  beforeEach(() => {
+    pages = () => contact;
+  });
+
+  test("revenue view 권한이면 그 줄의 가리지 않은 번호를 준다", async () => {
+    const admin = setup("view");
+    const r = await getItem();
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual(contact);
+    const query = firstQuery(admin, "admin_revenue_items");
+    expect(argsOf(query, "select")).toEqual(["order_item_id, payer_phone"]);
+    expect(argsOf(query, "eq")).toEqual(["order_item_id", 7]);
+  });
+
+  test("열람은 마스킹 해제(unmask)로 남고 기록에 번호는 없다", async () => {
+    const admin = setup("view");
+    await getItem();
+
+    await vi.waitFor(() =>
+      expect(firstQuery(admin, "admin_access_logs")).toBeDefined(),
+    );
+    const log = argsOf(firstQuery(admin, "admin_access_logs"), "insert")?.[0];
+    expect(log).toMatchObject({
+      profile_id: "admin-1",
+      action: "unmask",
+      resource_key: "revenue",
+      meta: { targetId: "7", route: "/api/admin/revenue/items/7" },
+    });
+    expect(JSON.stringify(log)).not.toContain("5678");
+  });
+
+  test("없는 줄은 404 NOT_FOUND 다", async () => {
+    setup("view");
+    pages = () => null;
+    const r = await getItem("999");
+    expect(r.status).toBe(404);
+    expect(problemCode(r.body)).toBe("NOT_FOUND");
+  });
+
+  test("권한 행이 없으면 403 이고 번호를 읽지 않는다", async () => {
+    const admin = setup(null);
+    const r = await getItem();
+    expect(r.status).toBe(403);
+    expect(admin.queries.map((q) => q.table)).not.toContain(
+      "admin_revenue_items",
+    );
+  });
+
+  test("GET 이외는 405 다", async () => {
+    setup("edit");
+    const r = await callRoute(itemRoute, {
+      method: "PATCH",
+      query: { id: "7" },
+    });
+    expect(r.status).toBe(405);
+    expect(r.headers.allow).toBe("GET, HEAD");
   });
 });

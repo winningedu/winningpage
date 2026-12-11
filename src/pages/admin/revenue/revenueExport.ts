@@ -3,7 +3,7 @@
 import type { RevenueRow } from "./api";
 import { approvalLabel, paymentMethodLabel } from "./paymentDisplay";
 
-type ExportInput = Pick<RevenueRow, "status_word"> &
+type ExportInput = Pick<RevenueRow, "status_word" | "payer_phone_masked"> &
   Parameters<typeof paymentMethodLabel>[0];
 
 export function revenueExportRow<T extends ExportInput>(row: T) {
@@ -12,5 +12,6 @@ export function revenueExportRow<T extends ExportInput>(row: T) {
     payment_method_label: paymentMethodLabel(row),
     approval_label: approvalLabel(row),
     status_label: row.status_word ?? "",
+    payer_phone_masked: row.payer_phone_masked ?? "-",
   };
 }

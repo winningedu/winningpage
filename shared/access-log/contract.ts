@@ -2,7 +2,12 @@
 
 import { z } from "zod";
 
-export type AdminAuditAction = "create" | "update" | "delete" | "view";
+export type AdminAuditAction =
+  | "create"
+  | "update"
+  | "delete"
+  | "view"
+  | "unmask";
 
 export type AccessLogKind = (typeof ACCESS_LOG_KINDS)[number];
 

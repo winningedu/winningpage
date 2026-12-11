@@ -25,6 +25,7 @@ import {
   revenueRowsQuery,
   revenueServicesQuery,
 } from "@/pages/admin/revenue/api";
+import { formatMoney, formatPaidAt } from "@/pages/admin/revenue/format";
 import ManualRefundDialog from "@/pages/admin/revenue/ManualRefundDialog";
 import PeriodPicker from "@/pages/admin/revenue/PeriodPicker";
 import ProcessingRefundDialog from "@/pages/admin/revenue/ProcessingRefundDialog";
@@ -36,6 +37,7 @@ import RefundAmountDialog from "@/pages/admin/revenue/RefundAmountDialog";
 import RevenueDashboard from "@/pages/admin/revenue/RevenueDashboard";
 import { refundKeys } from "@/pages/admin/revenue/refundApi";
 import { revenueExportRow } from "@/pages/admin/revenue/revenueExport";
+import SalesDetailDialog from "@/pages/admin/revenue/SalesDetailDialog";
 import { settlementBadgeQuery } from "@/pages/admin/settlement/api";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { toastWarning } from "@/pages/admin/shared/adminToast";
@@ -74,6 +76,7 @@ const HEAD = "whitespace-normal px-4 py-3 font-semibold";
 const REVENUE_EXPORT_COLUMNS = [
   { key: "paid_at", label: "결제일시", type: "datetime" },
   { key: "payer_name", label: "결제자" },
+  { key: "payer_phone_masked", label: "연락처" },
   { key: "payer_email", label: "결제자 이메일" },
   { key: "item_name", label: "이용 서비스" },
   { key: "student_name", label: "이용 학생" },
@@ -91,10 +94,6 @@ const REVENUE_EXPORT_COLUMNS = [
 const STATUS_TABS = ["결제완료", "환불대기", "환불완료"] as const;
 const STATUS_TAB =
   "h-auto flex-none px-4 py-2 font-medium group-data-horizontal/tabs:after:bottom-0 data-active:text-primary data-active:after:bg-primary";
-
-function formatMoney(value: number): string {
-  return `${Math.round(value).toLocaleString("ko-KR")}원`;
-}
 
 export default function RevenueAdmin() {
   // 화면의 "오늘"과 기간은 보는 사람의 브라우저 시간대 기준이다.
@@ -176,6 +175,7 @@ export default function RevenueAdmin() {
   // REV-01#17 수동처리. 환불 신청 메뉴의 수정 권한이 있을 때만 버튼이 보이고, 서버도 같은 권한으로 막는다.
   const canProcessRefund = useCanEditMenu("refundRequests");
   const [manualOrderId, setManualOrderId] = useState<string | null>(null);
+  const [detailRow, setDetailRow] = useState<RevenueRow | null>(null);
   // 처리 중 수동처리 줄의 창 키. 다시 시도와 실패로 닫기 창을 연다.
   const [processingWindowKey, setProcessingWindowKey] = useState<string | null>(
     null,
@@ -277,7 +277,7 @@ export default function RevenueAdmin() {
 
   const tabs: ServiceTab[] = [{ key: "all", label: "전체" }, ...serviceTabs];
 
-  // QA 271, 매출, 결제 다운로드. 결제자 이름, 이메일이 함께 나가므로 게이트를 탄다.
+  // QA 271, 매출, 결제 다운로드. 결제자 이름, 이메일, 가린 연락처가 함께 나가므로 게이트를 탄다.
   function exportRevenue() {
     downloadCsv(
       `매출및결제_${periodFrom}_${periodTo}.csv`,
@@ -296,7 +296,7 @@ export default function RevenueAdmin() {
       action: "download",
       resourceKey: "revenue",
       title: "매출 및 결제 다운로드",
-      description: `${periodFrom} ~ ${periodTo} 결제 ${detailRows.length.toLocaleString()}건(결제자 이름·이메일 포함)이 CSV 파일로 저장됩니다.`,
+      description: `${periodFrom} ~ ${periodTo} 결제 ${detailRows.length.toLocaleString()}건(결제자 이름, 이메일, 가린 연락처 포함)이 CSV 파일로 저장됩니다.`,
       rowCount: detailRows.length,
       onGranted: exportRevenue,
     });
@@ -305,6 +305,13 @@ export default function RevenueAdmin() {
   return (
     <div>
       {gate}
+      {detailRow !== null && (
+        <SalesDetailDialog
+          row={detailRow}
+          timeZone={timeZone}
+          onClose={() => setDetailRow(null)}
+        />
+      )}
       {manualOrderId !== null && (
         <ManualRefundDialog
           orderId={manualOrderId}
@@ -468,7 +475,7 @@ export default function RevenueAdmin() {
         </Tabs>
         {loading ? (
           <AdminTableSkeleton
-            columns={11}
+            columns={12}
             label="매출 및 결제 목록을 불러오는 중입니다."
           />
         ) : (
@@ -480,10 +487,13 @@ export default function RevenueAdmin() {
               <TableHeader>
                 <TableRow className="bg-muted text-left hover:bg-transparent">
                   <TableHead scope="col" className={HEAD}>
-                    결제일시
+                    결제 일시
                   </TableHead>
                   <TableHead scope="col" className={HEAD}>
                     결제자
+                  </TableHead>
+                  <TableHead scope="col" className={HEAD}>
+                    연락처
                   </TableHead>
                   <TableHead scope="col" className={HEAD}>
                     이용 서비스
@@ -492,13 +502,13 @@ export default function RevenueAdmin() {
                     이용 학생
                   </TableHead>
                   <TableHead scope="col" className={`${HEAD} text-right`}>
-                    서비스 금액
+                    정상가
                   </TableHead>
                   <TableHead scope="col" className={`${HEAD} text-right`}>
-                    할인 금액
+                    할인가
                   </TableHead>
                   <TableHead scope="col" className={`${HEAD} text-right`}>
-                    최종 결제 금액
+                    판매가
                   </TableHead>
                   <TableHead scope="col" className={HEAD}>
                     결제수단
@@ -518,7 +528,7 @@ export default function RevenueAdmin() {
                 {detailRows.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={11}
+                      colSpan={12}
                       className="whitespace-normal px-4 py-12 text-center text-muted-foreground"
                     >
                       이 기간에 결제 내역이 없습니다.
@@ -529,11 +539,14 @@ export default function RevenueAdmin() {
                     <TableRow key={row.order_item_id}>
                       <TableCell className="px-4 py-3">
                         {row.paid_at
-                          ? formatDateTime(row.paid_at, timeZone)
+                          ? formatPaidAt(row.paid_at, timeZone)
                           : "-"}
                       </TableCell>
                       <TableCell className="whitespace-normal px-4 py-3 font-medium">
                         {row.payer_name || row.payer_email || "-"}
+                      </TableCell>
+                      <TableCell className="px-4 py-3 tabular-nums">
+                        {row.payer_phone_masked ?? "-"}
                       </TableCell>
                       <TableCell className="whitespace-normal px-4 py-3">
                         {row.item_name || "-"}
@@ -575,6 +588,15 @@ export default function RevenueAdmin() {
                         )}
                       </TableCell>
                       <TableCell className="px-4 py-3">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="mr-2"
+                          onClick={() => setDetailRow(row)}
+                        >
+                          상세
+                        </Button>
                         {canProcessRefund &&
                           row.open_refund_request_id !== null && (
                             <Button

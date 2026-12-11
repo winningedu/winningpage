@@ -8993,6 +8993,7 @@ export type Database = {
           paid_at: string | null;
           payer_email: string | null;
           payer_name: string | null;
+          payer_phone: string | null;
           payer_profile_id: string;
           processing_manual_refund_window_key: string | null;
           quantity: number | null;
