@@ -70,7 +70,9 @@ const won = (amount: number | null) =>
 function InfoRow({ label, value, struck = false }: InfoRowProps) {
   return (
     <div className="flex justify-between gap-4 text-sm">
-      <dt className="text-muted-foreground">{label}</dt>
+      <dt className={`text-muted-foreground ${struck ? "line-through" : ""}`}>
+        {label}
+      </dt>
       <dd className={`text-right font-medium ${struck ? "line-through" : ""}`}>
         {value}
       </dd>

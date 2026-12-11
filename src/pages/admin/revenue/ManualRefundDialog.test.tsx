@@ -278,6 +278,17 @@ describe("수동처리 창 환불 정보와 매출조정", () => {
     expect(await approveButton()).toHaveTextContent("8,000원 환불 수동처리");
   });
 
+  test("매출조정을 켜면 환불 금액 줄은 라벨까지 취소선을 긋는다", async () => {
+    renderDialog();
+    await chooseItem("[이용권] 학습진단");
+    await screen.findByText("6,000원");
+    expect(screen.getByText("환불 금액")).not.toHaveClass("line-through");
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "매출조정" }));
+
+    expect(screen.getByText("환불 금액")).toHaveClass("line-through");
+  });
+
   test("매출조정으로 금액을 바꾼 채 사유 없이 누르면 조정 사유를 요구하고, 사유를 적으면 adjusted 로 보낸다", async () => {
     renderDialog();
     await chooseItem("[이용권] 학습진단");
