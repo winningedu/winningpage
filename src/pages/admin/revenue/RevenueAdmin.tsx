@@ -25,7 +25,11 @@ import {
   revenueRowsQuery,
   revenueServicesQuery,
 } from "@/pages/admin/revenue/api";
-import { formatMoney, formatPaidAt } from "@/pages/admin/revenue/format";
+import {
+  formatMoney,
+  formatPaidAt,
+  formatServiceName,
+} from "@/pages/admin/revenue/format";
 import ManualRefundDialog from "@/pages/admin/revenue/ManualRefundDialog";
 import PeriodPicker from "@/pages/admin/revenue/PeriodPicker";
 import ProcessingRefundDialog from "@/pages/admin/revenue/ProcessingRefundDialog";
@@ -607,7 +611,7 @@ export default function RevenueAdmin() {
                         {row.payer_phone_masked ?? "-"}
                       </TableCell>
                       <TableCell className="whitespace-normal px-4 py-3">
-                        {row.item_name || "-"}
+                        {formatServiceName(row.item_name)}
                       </TableCell>
                       <TableCell className="whitespace-normal px-4 py-3">
                         {row.student_name || "-"}

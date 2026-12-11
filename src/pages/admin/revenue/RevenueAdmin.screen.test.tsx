@@ -385,6 +385,26 @@ test("줄은 결제 일시, 가린 연락처, 정상가, 할인가, 판매가를
   expect(second?.querySelectorAll("td")[2]).toHaveTextContent("-");
 });
 
+// REV-01#13.2. 그림의 예 "[이용권] 학습진단"처럼 이용 서비스 칸은 이용 형태 머리말과 서비스 이름이다.
+// 상품 이름에 이미 머리말이 있으면 그대로 보인다.
+test("이용 서비스 칸은 머리말 없는 상품 이름 앞에 [이용권]을 붙이고 머리말이 있으면 그대로 둔다", async () => {
+  mockApi();
+  revenueItems = [
+    { ...row(1, "goal", "머리말없음"), item_name: "학습진단" },
+    { ...row(2, "goal", "머리말있음"), item_name: "[1개월] 목표관리" },
+    { ...row(3, "goal", "이름없음"), item_name: "" },
+  ];
+  renderWith();
+
+  const detail = await screen.findByRole("region", { name: "상세" });
+  await within(detail).findByText("머리말없음");
+  const services = within(detail)
+    .getAllByRole("row")
+    .slice(1)
+    .map((line) => line.querySelectorAll("td")[3]?.textContent);
+  expect(services).toEqual(["[이용권] 학습진단", "[1개월] 목표관리", "-"]);
+});
+
 // REV-01#13.9. 내려받기는 "결제자" 다음 칸에 목록과 같은 가린 번호를 담는다.
 test("엑셀에는 결제자 다음 칸에 가린 연락처가 나가고 번호가 없으면 - 다", async () => {
   mockApi();
