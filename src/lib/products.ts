@@ -115,9 +115,17 @@ export function useProducts(serviceKey?: string | null) {
 // 숨김이 정책이라 결과도 같다). loaded=false 인 동안은 ids가 아직 신뢰할 수 있는
 // 값이 아니다 — 호출부가 이 시점에 필터링하면 org 상품이 일시적으로 사라졌다
 // 나타나는 깜빡임/오탐이 생길 수 있다.
-export function useMatchedTenantIds(studentProfileId?: string | null) {
+//
+// narrow=true 는 상품 노출용이다(PRD-04#6.4, PRD-02#5.4). 보는 사람 본인과 승인된 연결이
+// 있는 그 학생의 소속만 받는다(서버 구매 검사 fn_tenant_matches 와 같은 쌍). 연결된
+// 다른 상대의 소속은 받지 않는다.
+export function useMatchedTenantIds(
+  studentProfileId?: string | null,
+  { narrow = false }: { narrow?: boolean } = {},
+) {
   const { data, error, isPending } = useMatchedTenantIdList(
     studentProfileId ?? null,
+    { narrow },
   );
   useEffect(() => {
     if (error) console.warn("fn_matched_tenant_ids 조회 실패:", error.message);

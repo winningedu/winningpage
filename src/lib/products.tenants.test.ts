@@ -53,6 +53,31 @@ describe("useMatchedTenantIds", () => {
     });
   });
 
+  it("PRD-04#6.4 상품 노출용은 narrow 를 붙여 보는 학생 기준 소속만 읽는다", async () => {
+    mocks.session = { user: { id: "u1" } };
+    mocks.get.mockReturnValue({ json: async () => ({ ids: ["t1"] }) });
+    const { result } = renderHook(
+      () => useMatchedTenantIds("sp-1", { narrow: true }),
+      { wrapper: QueryTestProvider },
+    );
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    expect(result.current.ids).toEqual(["t1"]);
+    expect(mocks.get).toHaveBeenCalledWith("site/matched-tenant-ids", {
+      searchParams: { studentProfileId: "sp-1", narrow: "true" },
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  it("PRD-02#5.4 로그인하지 않은 사람은 narrow 여도 서버를 부르지 않고 빈 목록이다", async () => {
+    const { result } = renderHook(
+      () => useMatchedTenantIds(undefined, { narrow: true }),
+      { wrapper: QueryTestProvider },
+    );
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    expect(result.current.ids).toEqual([]);
+    expect(mocks.get).not.toHaveBeenCalled();
+  });
+
   it("조회가 실패하면 빈 목록으로 확정하고 경고를 남긴다", async () => {
     mocks.session = { user: { id: "u1" } };
     mocks.get.mockReturnValue({
