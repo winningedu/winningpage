@@ -1,7 +1,7 @@
 // 상품등록 진입과 단일 상품 등록 화면(PRD-01#6, PRD-02).
 
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock(
@@ -161,5 +161,20 @@ describe("단일 상품 등록 화면", () => {
 
     await waitFor(() => expect(sentBodies()).toHaveLength(1));
     expect(sentBodies()[0]).toMatchObject({ status: "payment_closed" });
+  });
+  test("추천배지는 아무것도 골라져 있지 않고 ON 을 고르면 켠 값을 보낸다", async () => {
+    on("POST", "admin/products", productRow());
+    await openForm();
+    const group = screen.getByRole("radiogroup", { name: "추천배지" });
+    const radios = within(group).getAllByRole("radio");
+    expect(radios.map((r) => r.textContent)).toEqual(["ON", "OFF"]);
+    for (const radio of radios) expect(radio).not.toBeChecked();
+
+    fillRequired();
+    fireEvent.click(within(group).getByRole("radio", { name: "ON" }));
+    register();
+
+    await waitFor(() => expect(sentBodies()).toHaveLength(1));
+    expect(sentBodies()[0]).toMatchObject({ is_recommended: true });
   });
 });

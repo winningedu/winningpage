@@ -20,6 +20,11 @@ const STATUS_OPTIONS = [
 
 type ProductStatus = (typeof STATUS_OPTIONS)[number]["value"];
 
+const RECOMMEND_OPTIONS = [
+  { label: "ON", value: true },
+  { label: "OFF", value: false },
+] as const;
+
 type RequiredField = "category" | "name" | "listPrice";
 type FieldErrors = Partial<Record<RequiredField, string>>;
 
@@ -93,6 +98,8 @@ function ProductCreateForm({ categories }: { categories: ProductCategory[] }) {
   const [summary, setSummary] = useState("");
   const [listPrice, setListPrice] = useState("");
   const [status, setStatus] = useState<ProductStatus>("selling");
+  // null 은 아무것도 고르지 않은 처음 상태이고 그대로 등록하면 OFF 다.
+  const [recommended, setRecommended] = useState<boolean | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
 
   function register(event: React.FormEvent) {
@@ -115,7 +122,7 @@ function ProductCreateForm({ categories }: { categories: ProductCategory[] }) {
         // 할인율이 아직 없어 판매가는 정상가와 같다.
         price,
         status,
-        is_recommended: false,
+        is_recommended: recommended ?? false,
         display_starts_on: null,
         display_ends_on: null,
       },
@@ -197,6 +204,29 @@ function ProductCreateForm({ categories }: { categories: ProductCategory[] }) {
               </NativeSelectOption>
             ))}
           </NativeSelect>
+        </div>
+        <div className="flex flex-col gap-2">
+          <span id="product-recommend-label" className="text-sm font-medium">
+            추천배지
+          </span>
+          <div
+            role="radiogroup"
+            aria-labelledby="product-recommend-label"
+            className="flex gap-2"
+          >
+            {RECOMMEND_OPTIONS.map((option) => (
+              <Button
+                key={option.label}
+                type="button"
+                role="radio"
+                aria-checked={recommended === option.value}
+                variant={recommended === option.value ? "default" : "outline"}
+                onClick={() => setRecommended(option.value)}
+              >
+                {option.label}
+              </Button>
+            ))}
+          </div>
         </div>
       </div>
 
