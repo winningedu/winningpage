@@ -1,6 +1,10 @@
 // 쿠폰 등록과 수정 폼 상태와 변환. 입력 검사는 화면에서 먼저 하고 서버 CHECK 는 마지막 방어선이다.
 
 import type { CouponSaveInput } from "#shared/coupon/contract.js";
+import {
+  SCOPE_CATEGORY_MESSAGE,
+  SCOPE_PRODUCT_MESSAGE,
+} from "#shared/coupon/scope.js";
 import type { CouponRow } from "@/pages/admin/coupons/api";
 import {
   DISCOUNT_TYPES,
@@ -195,6 +199,12 @@ export function designatedErrors(form: CouponForm): CouponFormErrors {
     errors.valid_until = "종료일은 시작일과 같거나 뒤여야 해요";
   if (!isQuantity(form.max_redemptions))
     errors.max_redemptions = QUANTITY_ERROR_TEXT;
+  if (form.scope_type === "category" && form.scope_category_keys.length === 0)
+    errors.scope_category_keys = SCOPE_CATEGORY_MESSAGE;
+  if (form.scope_type === "product" && form.scope_product_ids.length === 0)
+    errors.scope_product_ids = SCOPE_PRODUCT_MESSAGE;
+  if (form.excluded_mode === "pick" && form.excluded_product_ids.length === 0)
+    errors.excluded_product_ids = SCOPE_PRODUCT_MESSAGE;
 
   return errors;
 }

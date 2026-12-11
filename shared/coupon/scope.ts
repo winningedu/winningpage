@@ -13,14 +13,18 @@ interface ScopeSelection {
   scope_product_ids?: string[] | undefined;
 }
 
+// 화면은 글만 쓴다. zod 는 refine 에 넘긴 객체의 message 키를 바꾸므로 글을 객체에서 읽지 않는다.
+export const SCOPE_CATEGORY_MESSAGE = "카테고리를 하나 이상 고르세요.";
+export const SCOPE_PRODUCT_MESSAGE = "상품을 하나 이상 고르세요.";
+
 export const SCOPE_CATEGORY_ISSUE = {
   path: ["scope_category_keys"],
-  message: "카테고리를 하나 이상 고르세요.",
+  message: SCOPE_CATEGORY_MESSAGE,
 };
 
 export const SCOPE_PRODUCT_ISSUE = {
   path: ["scope_product_ids"],
-  message: "상품을 하나 이상 고르세요.",
+  message: SCOPE_PRODUCT_MESSAGE,
 };
 
 export const hasScopeCategories = (body: ScopeSelection) =>

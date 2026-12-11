@@ -1159,3 +1159,22 @@ test("CPN-02#8.1 적용 제외 상품은 지정 안 함이 골라져 있고 상�
     excluded_product_ids: ["g1"],
   });
 });
+
+test.each([
+  ["쿠폰 적용 범위", "특정 카테고리", "카테고리를 하나 이상 고르세요."],
+  ["쿠폰 적용 범위", "특정 상품", "상품을 하나 이상 고르세요."],
+  ["적용 제외 상품", "상품 지정", "상품을 하나 이상 고르세요."],
+])(
+  "CPN-02#7.1 CPN-02#8.1 %s에서 %s을 고르고 대상을 비우면 저장하지 않고 알린다",
+  async (title, radio, message) => {
+    await openScope();
+    const group = choices(title);
+    fireEvent.click(group.getByRole("radio", { name: radio }));
+
+    for (const button of ["등록", "임시저장"]) {
+      press(button);
+      expect(group.getByText(message)).toBeVisible();
+    }
+    expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+  },
+);
