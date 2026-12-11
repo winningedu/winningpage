@@ -37,6 +37,10 @@ import {
   refundDetailSchema,
   refundRowSchema,
 } from "#shared/refund/contract.js";
+
+// 감사 행을 실제로 적재하게 한다(vitest.setup.ts 는 기본으로 끈다).
+vi.unmock("../../_lib/accessLog/adminWrite.js");
+
 import { app } from "../app.js";
 
 const route = (path: string) => ({
@@ -609,6 +613,26 @@ describe("PATCH /:id/memo (REV-02-1#2)", () => {
       "(completed,rejected)",
     ]);
     expect(argsOf(update, "neq")).toEqual(["approval_status", "rejected"]);
+  });
+
+  test("REV-02-1#2.6: 저장은 접근 기록에 수정으로 남고 메모 글은 싣지 않는다", async () => {
+    tables = {
+      refund_requests: requests({ id: 7, admin_memo: "통화 후 처리" }),
+    };
+    const admin = setup("edit");
+
+    await patch("통화 후 처리");
+
+    await vi.waitFor(() => {
+      const log = firstQuery(admin, "admin_access_logs");
+      expect(argsOf(log, "insert")?.[0]).toMatchObject({
+        action: "update",
+        meta: { method: "PATCH", status: 200, targetId: "7" },
+      });
+    });
+    expect(
+      JSON.stringify(argsOf(firstQuery(admin, "admin_access_logs"), "insert")),
+    ).not.toContain("통화 후 처리");
   });
 
   test("빈 메모는 null 로 비운다", async () => {
