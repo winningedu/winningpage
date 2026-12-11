@@ -217,3 +217,26 @@ test("CPN-05#2.2 선물 쿠폰 코드 생성 버튼은 누를 때마다 새 무�
     "1",
   );
 });
+
+test("무작위 코드 모양의 총 발행 수량 칸은 무제한 자리 표시를 보이지 않는다", async () => {
+  renderCoupons("/admin/coupons/new/code");
+  await screen.findByRole("heading", { level: 1, name: "코드 발행 쿠폰 정보" });
+
+  fireEvent.click(screen.getByRole("radio", { name: "무작위 코드" }));
+
+  expect(
+    screen.getByRole("textbox", { name: "총 발행 수량" }),
+  ).not.toHaveAttribute("placeholder", "무제한");
+});
+
+test.each(SCREENS)(
+  "$name 쿠폰의 총 발행 수량 칸은 무제한 자리 표시를 보인다",
+  async ({ path, heading }) => {
+    renderCoupons(path);
+    await screen.findByRole("heading", { level: 1, name: heading });
+
+    expect(
+      screen.getByRole("textbox", { name: "총 발행 수량" }),
+    ).toHaveAttribute("placeholder", "무제한");
+  },
+);
