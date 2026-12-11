@@ -1598,6 +1598,8 @@ export type Database = {
           coupon_id: string;
           created_at: string;
           id: string;
+          max_redemptions: number | null;
+          tenant_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -1605,12 +1607,16 @@ export type Database = {
           coupon_id: string;
           created_at?: string;
           id?: string;
+          max_redemptions?: number | null;
+          tenant_id?: string | null;
         };
         Update: {
           code?: string;
           coupon_id?: string;
           created_at?: string;
           id?: string;
+          max_redemptions?: number | null;
+          tenant_id?: string | null;
         };
         Relationships: [
           {
@@ -1625,6 +1631,13 @@ export type Database = {
             columns: ["coupon_id"];
             isOneToOne: false;
             referencedRelation: "coupons";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "coupon_codes_tenant_id_fkey";
+            columns: ["tenant_id"];
+            isOneToOne: false;
+            referencedRelation: "tenants";
             referencedColumns: ["id"];
           },
         ];
@@ -1687,6 +1700,7 @@ export type Database = {
           id: number;
           order_id: string;
           order_item_ids: number[] | null;
+          org_code_id: string | null;
           user_id: string | null;
           void_reason: string | null;
           voided_at: string | null;
@@ -1700,6 +1714,7 @@ export type Database = {
           id?: never;
           order_id: string;
           order_item_ids?: number[] | null;
+          org_code_id?: string | null;
           user_id?: string | null;
           void_reason?: string | null;
           voided_at?: string | null;
@@ -1712,6 +1727,7 @@ export type Database = {
           id?: never;
           order_id?: string;
           order_item_ids?: number[] | null;
+          org_code_id?: string | null;
           user_id?: string | null;
           void_reason?: string | null;
           voided_at?: string | null;
@@ -1743,6 +1759,13 @@ export type Database = {
             columns: ["order_id"];
             isOneToOne: false;
             referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "coupon_redemptions_org_code_id_fkey";
+            columns: ["org_code_id"];
+            isOneToOne: false;
+            referencedRelation: "coupon_codes";
             referencedColumns: ["id"];
           },
         ];
@@ -1807,6 +1830,7 @@ export type Database = {
           min_amount: number;
           no_expiry: boolean;
           org_code: string | null;
+          org_codes: Json | null;
           scope_category_keys: string[];
           scope_product_ids: string[];
           scope_type: string;
@@ -1843,6 +1867,7 @@ export type Database = {
           min_amount?: number;
           no_expiry?: boolean;
           org_code?: string | null;
+          org_codes?: Json | null;
           scope_category_keys?: string[];
           scope_product_ids?: string[];
           scope_type?: string;
@@ -1878,6 +1903,7 @@ export type Database = {
           min_amount?: number;
           no_expiry?: boolean;
           org_code?: string | null;
+          org_codes?: Json | null;
           scope_category_keys?: string[];
           scope_product_ids?: string[];
           scope_type?: string;
@@ -12310,6 +12336,7 @@ export type Database = {
           id: number;
           order_id: string;
           order_item_ids: number[] | null;
+          org_code_id: string | null;
           user_id: string | null;
           void_reason: string | null;
           voided_at: string | null;
