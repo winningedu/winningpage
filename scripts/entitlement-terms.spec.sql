@@ -224,4 +224,26 @@ select pg_temp.expect_text('PRD-04#10.6 1월 15일 0시에 시작하는 1개월�
 select pg_temp.expect_text('PRD-04#10.6 1월 31일 0시에 시작하는 1개월은 2월 말일까지',
   pg_temp.month_after('ent-d31', '2026-01-31 00:00', '2026-01-10 10:00'), '1/- 2026-01-31 00:00~2026-03-01 00:00');
 
+-- ---------------------------------------------------------------------
+-- PRD-04#10.5 이용기간만 있는 구성은 같은 서비스의 남은 기간 뒤에, 이용기간과 횟수가 함께 있는 구성은 결제한 날에 시작한다.
+-- ---------------------------------------------------------------------
+insert into public.products
+  (service_key, service_name, name, slug, program_key, list_price, price, duration_months, session_quota, validity_days)
+values ('za', 'spec', 'ent count', 'ent-count', 'ent-a', 15000, 15000, 1, 2, null);
+
+insert into pg_temp.ent_student values ('count', pg_temp.mk_student('count'));
+select pg_temp.mk_order('ent-count-0', (select v from ent_student where k = 'count'), array['ent-month']);
+select pg_temp.grant_order('ent-count-0', '2026-01-15 10:00');
+select pg_temp.mk_order('ent-count-1', (select v from ent_student where k = 'count'), array['ent-count']);
+select pg_temp.grant_order('ent-count-1', '2026-01-20 10:00');
+select pg_temp.expect_text('PRD-04#10.5 기간과 횟수가 함께 있는 구성은 남은 기간과 상관없이 결제한 날에 시작한다',
+  pg_temp.grant_of('ent-count-1', 'ent-a'), '1/2 2026-01-20 00:00~2026-02-21 00:00');
+
+select pg_temp.mk_order('ent-count-2', (select v from ent_student where k = 'pass'), array['ent-month']);
+update public.program_access_grants set revoked_at = now(), revoke_reason = 'spec'
+ where order_id = 'ent-pass-0';
+select pg_temp.grant_order('ent-count-2', '2026-01-25 10:00');
+select pg_temp.expect_text('PRD-04#10.5 기간만 있는 구성은 남은 이용권 유효기간이 끝난 때부터',
+  pg_temp.grant_of('ent-count-2', 'ent-a'), '1/- 2026-02-20 00:00~2026-03-20 00:00');
+
 rollback;

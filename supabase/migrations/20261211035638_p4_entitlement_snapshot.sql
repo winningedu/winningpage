@@ -88,7 +88,7 @@ $$;
 -- p_new_order 가 아니면(스냅숏이 없는 옛 주문) 남은 기간 뒤에 시작해 개월이나 일수를 더하던 대로 둔다.
 create function public.fn_entitlement_window(
   p_profile uuid, p_program_key text, p_anchor timestamptz, p_tz text,
-  p_months integer, p_validity_days integer, p_new_order boolean, p_addon boolean,
+  p_months integer, p_sessions integer, p_validity_days integer, p_new_order boolean, p_addon boolean,
   out starts_at timestamptz, out expires_at timestamptz)
     language plpgsql stable
     set search_path to 'public', 'pg_temp'
@@ -105,7 +105,8 @@ begin
   end if;
 
   -- 추가 이용권은 기존 부여 만료 뒤로 미루지 않고 결제일에 시작한다.
-  select case when p_addon then p_anchor else greatest(p_anchor, max(g.expires_at)) end
+  -- 새 주문의 이용기간과 횟수가 함께 있는 구성도 남은 기간과 상관없이 결제한 날에 시작한다(PRD-04#10.5).
+  select case when p_addon or (p_new_order and p_months is not null and p_sessions is not null) then p_anchor else greatest(p_anchor, max(g.expires_at)) end
     into starts_at
     from public.program_access_grants g
    where g.profile_id  = p_profile
@@ -334,7 +335,7 @@ begin
         select w.starts_at, w.expires_at into v_start, v_expires
           from public.fn_entitlement_window(
                  v_order.student_profile_id, v_bundle.program_key, v_anchor, v_tz,
-                 v_bundle.duration_months, v_bundle.validity_days,
+                 v_bundle.duration_months, v_bundle.session_quota, v_bundle.validity_days,
                  v_item.is_new, false) w;
 
         insert into public.program_access_grants (
@@ -410,7 +411,7 @@ begin
     select w.starts_at, w.expires_at into v_start, v_expires
       from public.fn_entitlement_window(
              v_order.student_profile_id, v_item.program_key, v_anchor, v_tz,
-             v_item.duration_months, v_item.validity_days,
+             v_item.duration_months, v_item.session_quota, v_item.validity_days,
              v_item.is_new, v_item.addon_only) w;
 
     insert into public.program_access_grants (

@@ -9944,6 +9944,7 @@ export type Database = {
           p_new_order: boolean;
           p_profile: string;
           p_program_key: string;
+          p_sessions: number;
           p_tz: string;
           p_validity_days: number;
         };
