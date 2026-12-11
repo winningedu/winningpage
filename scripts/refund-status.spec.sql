@@ -414,6 +414,37 @@ select pg_temp.expect_text('현금 환급을 끝낸 학부모 명의 신청은 �
   pg_temp.state_of(format('select public.fn_admin_transition_refund(%s, %L)', (select id from sys where k = 'named'), 'reject')), 'WC036');
 reset role;
 
+-- ---------------------------------------------------------------------
+-- fn_manual_refund_reserve 의 거절 코드(REV-01-2#9): 결제 전, 취소, 열린 신청, 처리 중인 수동처리를 나눈다
+-- ---------------------------------------------------------------------
+create function pg_temp.reserve_state(p_order_id text) returns text
+language sql as $$
+  select pg_temp.state_of(format(
+    'select public.fn_manual_refund_reserve(%L, %L, 1000, %L, current_date, %L, %L, %L, false, null, null, null, %L)',
+    p_order_id, 'rs-rv-' || p_order_id, '사유', 'general', '계좌이체', '{}', 'fp'));
+$$;
+grant execute on function pg_temp.reserve_state(text) to authenticated;
+
+select pg_temp.mk_order('rs-rv-pending', 'pending', 10000);
+select pg_temp.mk_order('rs-rv-deposit', 'waiting_deposit', 10000);
+select pg_temp.mk_order('rs-rv-failed', 'failed', 10000);
+select pg_temp.mk_order('rs-rv-canceled', 'canceled', 10000);
+update public.orders set paid_at = now() where id = 'rs-rv-canceled';
+select pg_temp.mk_order('rs-rv-open', 'paid', 10000);
+select pg_temp.mk_req('rs-rv-open', 1000, 'requested');
+select pg_temp.mk_order('rs-rv-busy', 'paid', 10000);
+select pg_temp.mk_man('rs-rv-busy', 1000, 'processing', 'rs-w-busy');
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
+set local role authenticated;
+select pg_temp.expect_text('fn_manual_refund_reserve: 결제대기 주문은 WC164', pg_temp.reserve_state('rs-rv-pending'), 'WC164');
+select pg_temp.expect_text('fn_manual_refund_reserve: 입금 대기 주문은 WC164', pg_temp.reserve_state('rs-rv-deposit'), 'WC164');
+select pg_temp.expect_text('fn_manual_refund_reserve: 결제 실패 주문은 WC164', pg_temp.reserve_state('rs-rv-failed'), 'WC164');
+select pg_temp.expect_text('fn_manual_refund_reserve: 결제 뒤 취소한 주문은 WC142', pg_temp.reserve_state('rs-rv-canceled'), 'WC142');
+select pg_temp.expect_text('fn_manual_refund_reserve: 열린 신청이 있으면 WC143', pg_temp.reserve_state('rs-rv-open'), 'WC143');
+select pg_temp.expect_text('fn_manual_refund_reserve: 처리 중인 수동처리가 있으면 WC163', pg_temp.reserve_state('rs-rv-busy'), 'WC163');
+reset role;
+
 do $$ begin raise notice '=== refund-status.spec: 전체 통과 ==='; end $$;
 
 rollback;
