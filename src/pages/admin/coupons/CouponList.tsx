@@ -9,13 +9,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ymdIn } from "@/lib/time/day";
+import { browserTimeZone } from "@/lib/time/zone";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 import { type CouponRow, useCouponList, useLoadErrorToast } from "./api";
 import {
   benefitText,
-  boolText,
+  COUPON_STATUS_LABEL,
   FIELD_LABEL,
   GRANT_TYPE_LABEL,
   GRANTS_ACTION_LABEL,
@@ -26,6 +28,7 @@ import {
   TITLE,
 } from "./copy";
 import { COUPONS_PATH } from "./paths";
+import { couponStatus } from "./status";
 
 // 명세 CPN-01#5 의 칸 순서. 관리하기 칸은 고정 칸이라 따로 그린다.
 const LIST_COLUMNS = [
@@ -64,6 +67,8 @@ export default function CouponList() {
   );
   // 응답이 없는 동안만 스켈레톤이다. 창 포커스 재조회는 행을 그대로 둔다.
   const loading = query.isPending;
+  // 목록의 대기, 진행 중, 종료는 보는 관리자의 시간대 오늘로 가른다(CPN-01#8.6).
+  const today = ymdIn(new Date(), browserTimeZone());
 
   return (
     <>
@@ -141,11 +146,14 @@ export default function CouponList() {
                     total: 0,
                   };
 
+                  const status = couponStatus(row, today);
+                  const ended = status === "ended";
+
                   return (
                     <TableRow
                       key={row.id}
                       className={`group border-gray-100 hover:bg-muted ${
-                        row.is_active ? "" : "bg-muted text-muted-foreground"
+                        ended ? "bg-muted text-muted-foreground" : ""
                       }`}
                     >
                       {/* 쿠폰명/혜택: 쿠폰명 아래에 할인 금액과 최소 결제 금액을 붙여
@@ -180,7 +188,7 @@ export default function CouponList() {
                       </TableCell>
 
                       <TableCell className="px-3 py-3 whitespace-normal">
-                        {boolText(row.is_active)}
+                        {COUPON_STATUS_LABEL[status]}
                       </TableCell>
 
                       {/* 사용/발행: 무효화하지 않은 사용 수 / 총 발행 수량. 사용 통계가 잘렸으면 + 를 붙인다. */}
@@ -206,9 +214,9 @@ export default function CouponList() {
 
                       <TableCell
                         className={`sticky right-0 px-3 py-3 whitespace-normal ${
-                          row.is_active
-                            ? "bg-background group-hover:bg-muted"
-                            : "bg-muted"
+                          ended
+                            ? "bg-muted"
+                            : "bg-background group-hover:bg-muted"
                         }`}
                       >
                         <div className="flex justify-center gap-3">

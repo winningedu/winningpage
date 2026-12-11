@@ -8,6 +8,7 @@ import {
 } from "#shared/coupon/contract.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { formatDate, formatDateTime } from "@/lib/time/format";
+import type { CouponStatus } from "./status";
 
 // 할인 크기를 그리는 데 쓰는 쿠폰 칸.
 type DiscountSize = Pick<
@@ -135,6 +136,14 @@ export const USER_SEARCH_PLACEHOLDER = "이메일로 검색";
 // 이미 발급된 사용자를 검색 결과에서 표시하는 자리. 발급 버튼 자리에 체크
 // 아이콘을 두고(버튼 없음) 이 문구를 title/aria-label 로 붙인다.
 export const ALREADY_GRANTED_TEXT = "이미 발급된 사용자입니다.";
+
+// 명세 CPN-01#8 의 상태 이름.
+export const COUPON_STATUS_LABEL: Record<CouponStatus, string> = {
+  draft: "임시저장 중",
+  scheduled: "대기",
+  active: "진행 중",
+  ended: "종료",
+};
 
 export const TITLE = "쿠폰관리";
 

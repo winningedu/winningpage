@@ -24,6 +24,8 @@ export const couponRow = {
   grant_type: "granted",
   grant_on_signup: false,
   is_active: true,
+  is_draft: false,
+  ended_at: null,
   tenant_id: null,
   code: null,
   created_at: "2026-08-01T00:00:00Z",
