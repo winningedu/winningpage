@@ -300,6 +300,27 @@ test.each([
   },
 );
 
+test("첫 주문 완료를 고르면 첫 주문 때 발급되는 쿠폰을 만든다", async () => {
+  on("POST", "admin/coupons", couponRow);
+  vi.spyOn(window, "close").mockImplementation(() => {});
+  const { router } = await openAuto();
+  fill();
+  fireEvent.click(screen.getByRole("radio", { name: "첫 주문 완료" }));
+
+  press("등록");
+
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe("/admin/coupons"),
+  );
+  expect(callsTo("POST", "admin/coupons")[0]?.options.json).toMatchObject({
+    grant_type: "granted",
+    grant_on_signup: false,
+    grant_on_first_order: true,
+    is_draft: false,
+    is_active: true,
+  });
+});
+
 const UNSUPPORTED = "아직 저장할 수 없는 설정이에요.";
 
 test.each([

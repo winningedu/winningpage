@@ -149,15 +149,23 @@ export function designatedPayload(
   };
 }
 
-// 자동발급 쿠폰은 가입할 때 발급하고(grant_on_signup) 정해진 사용 기간을 두지 않는다(CPN-03#7).
+// 자동발급 쿠폰은 고른 조건을 채우면 발급하고 정해진 사용 기간을 두지 않는다(CPN-03#7).
 export function autoPayload(
   form: AutoCouponForm,
   isDraft: boolean,
 ): CouponSaveInput {
-  return designatedPayload(
-    { ...form, grant_on_signup: true, valid_from: "", valid_until: "" },
-    isDraft,
-  );
+  return {
+    ...designatedPayload(
+      {
+        ...form,
+        grant_on_signup: form.issue_condition === "signup",
+        valid_from: "",
+        valid_until: "",
+      },
+      isDraft,
+    ),
+    grant_on_first_order: form.issue_condition === "first_order",
+  };
 }
 
 // 총 발행 수량은 비우거나(무제한) 1 이상의 정수다(CPN-01#9).
