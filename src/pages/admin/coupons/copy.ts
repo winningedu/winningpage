@@ -241,7 +241,7 @@ export const CODE_TITLE = "코드 발행 쿠폰 정보";
 export const CODE_SHAPE_LABEL = "코드 모양(필수)";
 export const CODE_SHAPE_OPTIONS = [
   { value: "random", label: "무작위 코드" },
-  { value: "shared", label: "기관 공용 코드" },
+  { value: "org", label: "기관 공용 코드" },
 ] as const;
 // 지정 발행 쿠폰의 발행 대상(CPN-02#3).
 export const TARGET_LABEL = "발행 대상(필수)";
@@ -276,6 +276,9 @@ export const USE_LIMIT_OPTIONS = [
   { value: "limit", label: "제한" },
   { value: "none", label: "제한 없음" },
 ] as const;
+export const ORG_CODES_EMPTY_TEXT =
+  "기관과 공용 코드를 한 곳 이상 넣어 주세요.";
+export const ORG_CODES_INVALID_TEXT = "기관 공용 코드 항목을 확인해 주세요.";
 export const UNSUPPORTED_TEXT = "아직 저장할 수 없는 설정이에요.";
 export const QUANTITY_ERROR_TEXT =
   "총 발행 수량은 1 이상의 정수만 넣어 주세요.";
