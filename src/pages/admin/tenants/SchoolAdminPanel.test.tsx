@@ -9,7 +9,7 @@ import {
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-vi.mock("./api", () => ({
+vi.mock("@/pages/admin/tenants/api", () => ({
   fetchSchoolAdmins: vi.fn(),
   issueSchoolAdmin: vi.fn(),
 }));
@@ -17,8 +17,8 @@ vi.mock("./api", () => ({
 import { Toaster } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
-import * as api from "./api";
-import SchoolAdminPanel from "./SchoolAdminPanel";
+import * as api from "@/pages/admin/tenants/api";
+import SchoolAdminPanel from "@/pages/admin/tenants/SchoolAdminPanel";
 
 const ADMIN = {
   id: "t-1",

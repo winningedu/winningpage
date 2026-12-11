@@ -7,22 +7,25 @@ const mocks = vi.hoisted(() => ({
   reverseCredit: vi.fn(),
   loadSession: vi.fn(),
 }));
-vi.mock("./generateDb.js", () => ({
+vi.mock("#api/_lib/inquiry/generateDb.js", () => ({
   claimGeneration: mocks.claimGeneration,
   finishGeneration: mocks.finishGeneration,
   terminateSession: mocks.terminateSession,
   reverseCredit: mocks.reverseCredit,
 }));
-vi.mock("./db.js", () => ({ loadSession: mocks.loadSession }));
+vi.mock("#api/_lib/inquiry/db.js", () => ({ loadSession: mocks.loadSession }));
 
 import {
   type GenerationDeps,
   generationErrorOf,
   retryNotesFor,
   runGeneration,
-} from "./generate.js";
-import type { GenerationSpec, ValidationIssue } from "./types.js";
-import { TRUNCATED_RETRY_NOTE } from "./validation.js";
+} from "#api/_lib/inquiry/generate.js";
+import type {
+  GenerationSpec,
+  ValidationIssue,
+} from "#api/_lib/inquiry/types.js";
+import { TRUNCATED_RETRY_NOTE } from "#api/_lib/inquiry/validation.js";
 
 const db = {} as never;
 const bundle = (user: string) => ({

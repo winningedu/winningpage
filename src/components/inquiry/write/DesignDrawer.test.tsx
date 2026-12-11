@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { makeDesign } from "@/components/inquiry/design/designFixture";
+import DesignDrawer from "@/components/inquiry/write/DesignDrawer";
 import type { TopicView } from "@/lib/inquiry/types";
-import { makeDesign } from "../design/designFixture";
-import DesignDrawer from "./DesignDrawer";
 
 describe("DesignDrawer", () => {
   test("열리면 설계 리포트를 압축 형태로 보여 준다", () => {

@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import PremiumSectionHeading from "./PremiumSectionHeading";
+import PremiumSectionHeading from "@/components/premium/PremiumSectionHeading";
 import {
   PREMIUM_CONTAINER_CLASS,
   PREMIUM_HEADING_GAP_CLASS,
   PREMIUM_SECTION_PADDING_CLASS,
-} from "./premiumTokens";
+} from "@/components/premium/premiumTokens";
 
 // §3 대상 학생 2단 카드 — 일러스트 400×234(=25rem×14.625rem) + 캡션.
 interface PremiumAudienceItem {

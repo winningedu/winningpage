@@ -5,22 +5,22 @@ import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 const kakao = vi.hoisted(() => ({ unlink: vi.fn() }));
-vi.mock("../../_lib/auth/kakao/client.js", () => ({
+vi.mock("#api/_lib/auth/kakao/client.js", () => ({
   unlinkKakaoUserBestEffort: kakao.unlink,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
 const kakaoAudit = vi.hoisted(() => vi.fn());
-vi.mock("../../_lib/auth/kakao/audit.js", () => ({
+vi.mock("#api/_lib/auth/kakao/audit.js", () => ({
   auditKakaoLink: kakaoAudit,
   hashKakaoId: () => "hashed",
 }));
@@ -28,8 +28,11 @@ beforeEach(() => {
   kakaoAudit.mockClear();
 });
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { buildAnonymizedEmail, deleteAccount } from "./delete-account.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import {
+  buildAnonymizedEmail,
+  deleteAccount,
+} from "#api/_routes/account/delete-account.js";
 
 const app = createRootApp().route("/api/delete-account", deleteAccount);
 

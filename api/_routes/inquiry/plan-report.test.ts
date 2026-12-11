@@ -1,7 +1,7 @@
 // 설계 리포트 라우트의 성장설계 수신값 조건과 오류 응답 테스트(Hono 라우트를 루트 앱으로 부른다).
 // 세션의 growth_report_id 가 비어 있어도 완료 회차가 있으면 수신값이 프롬프트 입력에 들어가야 한다.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 
 const SID = "123e4567-e89b-12d3-a456-426614174000";
 const TID = "223e4567-e89b-12d3-a456-426614174000";
@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => ({
   loadAssetViews: vi.fn(),
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
@@ -26,14 +26,14 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
     },
   }),
 }));
-vi.mock("../../_lib/ai/gemini.js", () => ({ callStructured: vi.fn() }));
-vi.mock("../../_lib/inquiry/compose.js", async (importActual) => ({
-  ...(await importActual<typeof import("../../_lib/inquiry/compose.js")>()),
+vi.mock("#api/_lib/ai/gemini.js", () => ({ callStructured: vi.fn() }));
+vi.mock("#api/_lib/inquiry/compose.js", async (importActual) => ({
+  ...(await importActual<typeof import("#api/_lib/inquiry/compose.js")>()),
   loadAssetViews: mocks.loadAssetViews,
   loadHandoffView: mocks.loadHandoffView,
   loadSessionParts: vi.fn(),
 }));
-vi.mock("../../_lib/inquiry/db.js", () => ({
+vi.mock("#api/_lib/inquiry/db.js", () => ({
   loadDesignReport: vi.fn(),
   loadLatestRoundTopics: mocks.loadLatestRoundTopics,
   loadPlanItem: vi.fn(),
@@ -41,24 +41,24 @@ vi.mock("../../_lib/inquiry/db.js", () => ({
   loadSession: mocks.loadSession,
   loadTopic: vi.fn(),
 }));
-vi.mock("../../_lib/inquiry/generate.js", () => ({
+vi.mock("#api/_lib/inquiry/generate.js", () => ({
   generationErrorOf: mocks.generationErrorOf,
   retryNotesFor: vi.fn(),
   runGeneration: mocks.runGeneration,
 }));
-vi.mock("../../_lib/inquiry/generateDb.js", () => ({
+vi.mock("#api/_lib/inquiry/generateDb.js", () => ({
   consumeCredit: mocks.consumeCredit,
   markSessionInProgress: vi.fn(),
   saveDesign: vi.fn(),
 }));
-vi.mock("../../_lib/inquiry/views.js", async (importActual) => {
+vi.mock("#api/_lib/inquiry/views.js", async (importActual) => {
   const actual =
-    await importActual<typeof import("../../_lib/inquiry/views.js")>();
+    await importActual<typeof import("#api/_lib/inquiry/views.js")>();
   return { ...actual, toTopicView: (row: unknown) => row };
 });
-vi.mock("../../_lib/inquiry/designFlow.js", async (importActual) => {
+vi.mock("#api/_lib/inquiry/designFlow.js", async (importActual) => {
   const actual =
-    await importActual<typeof import("../../_lib/inquiry/designFlow.js")>();
+    await importActual<typeof import("#api/_lib/inquiry/designFlow.js")>();
   return {
     ...actual,
     buildDesignInput: (...a: unknown[]) => {
@@ -68,11 +68,11 @@ vi.mock("../../_lib/inquiry/designFlow.js", async (importActual) => {
     designValidator: vi.fn(),
   };
 });
-vi.mock("../../_lib/inquiry/prompts.js", () => ({
+vi.mock("#api/_lib/inquiry/prompts.js", () => ({
   buildDesignPrompt: vi.fn(() => "prompt"),
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/inquiry/plan-report" };
 

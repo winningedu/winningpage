@@ -6,10 +6,10 @@
 //   메뉴 칸만 고르고 활성 행만, menu_group_order 와 sort_order 순.
 
 import type { z } from "zod";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
 import type { pageContentsResponse } from "#shared/site/page-contents.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
 
 const guard = publicRoute({
   unhandledMessage: "메뉴를 불러오지 못했습니다.",

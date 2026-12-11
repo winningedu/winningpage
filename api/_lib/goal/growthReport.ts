@@ -3,6 +3,17 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  fetchActiveCohortProfileIds,
+  fetchDailyRecordsForProfilesInRange,
+  fetchEarliestProbabilityLog,
+  fetchMentorComment,
+  fetchPlanTasksInRange,
+  fetchProbabilityLogAtOrBefore,
+  fetchRecordsInRange,
+  fetchTimerSessionsInRange,
+} from "#api/_lib/goal/repo.js";
+import type { ReportStudent } from "#api/_lib/goal/types.js";
+import {
   bucketTimeSlots,
   buildMonthlyWeeks,
   buildWeeklyStudyTimeBars,
@@ -36,17 +47,6 @@ import {
   buildTimeSlotTip,
 } from "#core/goal/report/insights.js";
 import { addDaysYmd, dayStartUtc, ymdIn } from "#core/time/day.js";
-import {
-  fetchActiveCohortProfileIds,
-  fetchDailyRecordsForProfilesInRange,
-  fetchEarliestProbabilityLog,
-  fetchMentorComment,
-  fetchPlanTasksInRange,
-  fetchProbabilityLogAtOrBefore,
-  fetchRecordsInRange,
-  fetchTimerSessionsInRange,
-} from "./repo.js";
-import type { ReportStudent } from "./types.js";
 
 type GrowthReportType = "weekly" | "monthly";
 

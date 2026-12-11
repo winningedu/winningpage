@@ -1,7 +1,10 @@
 // W14a 등록 방식 고르기. "계정 생성하기"에서 일괄 등록(엑셀)과 개별 등록 중 고른다(교 #115).
 
 import { Button } from "@/components/ui/button";
-import TeacherDialog, { CancelButton, DialogFooter } from "./TeacherDialog";
+import TeacherDialog, {
+  CancelButton,
+  DialogFooter,
+} from "@/pages/console/teachers/TeacherDialog";
 
 interface RegisterChoiceDialogProps {
   onBulk: () => void;

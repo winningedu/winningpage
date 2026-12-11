@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createFakeDb,
   createFakeSupabase,
-} from "../../_lib/fakeSupabase.testkit.js";
+} from "#api/_lib/fakeSupabase.testkit.js";
 
 const state = vi.hoisted(() => ({
   db: null as unknown,
@@ -21,14 +21,14 @@ const state = vi.hoisted(() => ({
   insertError: null as unknown,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => state.db,
 }));
 
-vi.mock("../../_lib/phoneCode.js", async (importActual) => ({
-  ...(await importActual<typeof import("../../_lib/phoneCode.js")>()),
+vi.mock("#api/_lib/phoneCode.js", async (importActual) => ({
+  ...(await importActual<typeof import("#api/_lib/phoneCode.js")>()),
   checkSendLimits: async () => {
     state.limitCalls += 1;
     if (state.limitError) throw state.limitError;
@@ -36,7 +36,7 @@ vi.mock("../../_lib/phoneCode.js", async (importActual) => ({
   },
 }));
 
-vi.mock("../../_lib/messaging/aligo.js", () => ({
+vi.mock("#api/_lib/messaging/aligo.js", () => ({
   getChannel: () => "alimtalk",
   isDryRun: () => false,
   sendVerificationCode: async (input: { phone: string; code: string }) => {
@@ -45,8 +45,8 @@ vi.mock("../../_lib/messaging/aligo.js", () => ({
   },
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { sendPhoneCode } from "./send-phone-code.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { sendPhoneCode } from "#api/_routes/account/send-phone-code.js";
 
 const app = createRootApp().route("/api/send-phone-code", sendPhoneCode);
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { must, mustHave, mustRead } from "./must.js";
+import { must, mustHave, mustRead } from "#api/_lib/db/must.js";
 
 describe("must", () => {
   it("오류가 없으면 data 를 돌려준다", () => {

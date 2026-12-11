@@ -4,7 +4,7 @@ import {
   parseSessionsQuery,
   toSessionDetail,
   toSessionListItem,
-} from "./list.js";
+} from "#api/_lib/selfeval/ops/list.js";
 
 const SID = "123e4567-e89b-42d3-a456-426614174000";
 

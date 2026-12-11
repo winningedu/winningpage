@@ -14,9 +14,9 @@ import {
   useLocation,
 } from "react-router";
 import { describe, expect, test, vi } from "vitest";
-import * as confirmModule from "./confirmAdmin";
-import { ConfirmAdminHost } from "./confirmAdmin";
-import { useUnsavedGuard } from "./useUnsavedGuard";
+import * as confirmModule from "@/pages/admin/shared/confirmAdmin";
+import { ConfirmAdminHost } from "@/pages/admin/shared/confirmAdmin";
+import { useUnsavedGuard } from "@/pages/admin/shared/useUnsavedGuard";
 
 function Screen({
   dirty,

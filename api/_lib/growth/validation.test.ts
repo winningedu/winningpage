@@ -1,6 +1,6 @@
 // 성장설계 생성 단계 응답 검증 테스트(No.87, No.88, No.89, No.95, No.163).
 import { describe, expect, test } from "vitest";
-import { SECTION_REGISTRY } from "./sections.js";
+import { SECTION_REGISTRY } from "#api/_lib/growth/sections.js";
 import {
   buildRetryNote,
   canRetry,
@@ -9,7 +9,7 @@ import {
   MAX_MODEL_ATTEMPTS_PER_STEP,
   type ValidationContext,
   validateStep,
-} from "./validation.js";
+} from "#api/_lib/growth/validation.js";
 
 const ctx = { expectedSectionIds: ["a", "b"] };
 

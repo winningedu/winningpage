@@ -30,9 +30,9 @@ import {
   exportAdmissionRowsToXlsx,
   parseAdmissionRowsFromXlsx,
   TRUNCATION_MARKER,
-} from "./admissionBulkXlsx.ts";
-import type { AdmissionDoc } from "./admissionDoc.ts";
-import { HWP_SECTION_JSON_KEYS } from "./admissionDoc.ts";
+} from "@/lib/admissionBulkXlsx.ts";
+import type { AdmissionDoc } from "@/lib/admissionDoc.ts";
+import { HWP_SECTION_JSON_KEYS } from "@/lib/admissionDoc.ts";
 
 // admissionBulkXlsx.ts는 23컬럼 헤더 배열(ADMISSION_GUIDELINE_BULK_XLSX_COLUMNS)을
 // export하지 않는다(내부 상수) — 하드코딩으로 따로 베끼면 원본이 컬럼을

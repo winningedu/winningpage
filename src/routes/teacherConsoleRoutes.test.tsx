@@ -20,7 +20,7 @@ import {
   problem,
   stubApi,
 } from "@/pages/console/testUtils";
-import teacherConsoleRoutes from "./teacherConsoleRoutes";
+import teacherConsoleRoutes from "@/routes/teacherConsoleRoutes";
 
 function renderAt(path: string) {
   const router = createMemoryRouter(

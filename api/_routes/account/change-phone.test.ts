@@ -7,18 +7,18 @@ import {
   createFakeDb,
   createFakeSupabase,
   type FakeDb,
-} from "../../_lib/fakeSupabase.testkit.js";
+} from "#api/_lib/fakeSupabase.testkit.js";
 
 const state = vi.hoisted(() => ({ db: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => state.db,
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { changePhone } from "./change-phone.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { changePhone } from "#api/_routes/account/change-phone.js";
 
 const app = createRootApp().route("/api/change-phone", changePhone);
 

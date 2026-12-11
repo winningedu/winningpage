@@ -1,7 +1,7 @@
 // 모바일·인앱 브라우저에서 window.print()/react-to-print(iframe 인쇄)가 무동작이거나
 // 카카오톡 인앱처럼 다운로드가 서버 첨부 응답으로만 되는 환경을 판별한다.
 import { describe, expect, it } from "vitest";
-import { shouldUseServerPdf } from "./shouldUseServerPdf";
+import { shouldUseServerPdf } from "@/lib/report/shouldUseServerPdf";
 
 describe("shouldUseServerPdf", () => {
   it("카카오톡 인앱 브라우저 UA는 true다", () => {

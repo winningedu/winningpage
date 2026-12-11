@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   hasSelfevalAccess: vi.fn(),
   readSelfevalQuota: vi.fn(),
 }));
-vi.mock("../db.js", () => ({
+vi.mock("#api/_lib/selfeval/db.js", () => ({
   claimStep: mocks.claimStep,
   finishStep: mocks.finishStep,
   terminateSession: mocks.terminateSession,
@@ -21,16 +21,21 @@ vi.mock("../db.js", () => ({
   loadSessionActivities: mocks.loadSessionActivities,
   loadReports: mocks.loadReports,
 }));
-vi.mock("../evidenceDb.js", () => ({
+vi.mock("#api/_lib/selfeval/evidenceDb.js", () => ({
   loadEvidenceRows: mocks.loadEvidenceRows,
 }));
-vi.mock("../access.js", () => ({
+vi.mock("#api/_lib/selfeval/access.js", () => ({
   hasSelfevalAccess: mocks.hasSelfevalAccess,
   readSelfevalQuota: mocks.readSelfevalQuota,
 }));
 
-import { ANALYSIS_FIELDS } from "../constants.js";
-import { SCORE_RUBRIC } from "../dictionaries.js";
+import { ANALYSIS_FIELDS } from "#api/_lib/selfeval/constants.js";
+import { SCORE_RUBRIC } from "#api/_lib/selfeval/dictionaries.js";
+import {
+  buildVerifyInput,
+  buildVerifySpec,
+  runVerify,
+} from "#api/_lib/selfeval/steps/verify.js";
 import type {
   ActivityRecordLike,
   Analysis,
@@ -39,9 +44,8 @@ import type {
   SessionRow,
   SupportLinkState,
   VerificationSections,
-} from "../types.js";
-import type { SessionActivityWithRecord } from "../view.js";
-import { buildVerifyInput, buildVerifySpec, runVerify } from "./verify.js";
+} from "#api/_lib/selfeval/types.js";
+import type { SessionActivityWithRecord } from "#api/_lib/selfeval/view.js";
 
 const db = {} as never;
 const callStructured = vi.fn();

@@ -1,6 +1,6 @@
+import { PRICE_LABELS } from "@/components/pricing/price";
 import { formatKRW } from "@/data/pricingCatalog";
 import { cn } from "@/lib/utils";
-import { PRICE_LABELS } from "./price";
 
 interface PriceSummaryProps {
   listTotal: number;

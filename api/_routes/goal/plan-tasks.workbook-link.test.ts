@@ -6,7 +6,7 @@ import { expect, test } from "vitest";
 import {
   validateRepeatScheduleWithWorkbook,
   validateWorkbookLinkFields,
-} from "./plan-tasks.js";
+} from "#api/_routes/goal/plan-tasks.js";
 
 test("세 필드가 전부 없으면 손대지 않음(value undefined)", () => {
   const result = validateWorkbookLinkFields({});

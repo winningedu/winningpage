@@ -91,9 +91,9 @@ import {
   workbookResponse,
   workbooksListResponse,
 } from "#shared/goal/workbooks.js";
-import type { FetchTodayGoalRecordResult, NotAllowed } from "./goal/types";
-import { ApiError, api, hasSession } from "./http/client";
-import { parseTenantReason, type TenantBlockReason } from "./tenantBlock";
+import type { FetchTodayGoalRecordResult, NotAllowed } from "@/lib/goal/types";
+import { ApiError, api, hasSession } from "@/lib/http/client";
+import { parseTenantReason, type TenantBlockReason } from "@/lib/tenantBlock";
 
 export type {
   GoalRecordCooldown,

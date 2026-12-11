@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { LINK_TYPE_LABELS, LINK_TYPES } from "./constants.js";
-import { buildLinkGraph, linkBonus } from "./linkGraph.js";
-import { buildLinkPrompt, validateLinkResponse } from "./linkPrompt.js";
-import type { ActivityRecordLike } from "./types.js";
+import { LINK_TYPE_LABELS, LINK_TYPES } from "#api/_lib/selfeval/constants.js";
+import { buildLinkGraph, linkBonus } from "#api/_lib/selfeval/linkGraph.js";
+import {
+  buildLinkPrompt,
+  validateLinkResponse,
+} from "#api/_lib/selfeval/linkPrompt.js";
+import type { ActivityRecordLike } from "#api/_lib/selfeval/types.js";
 
 const rec = (id: string, p: Partial<ActivityRecordLike> = {}) =>
   ({

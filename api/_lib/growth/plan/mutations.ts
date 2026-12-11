@@ -1,7 +1,10 @@
 // 성장설계 실행계획 항목 상태 변경 규칙(No.161, 164). 순수 함수.
 // 학생 직접 update 가드(fn_growth_plan_items_guard_student_update)와 같은 방향의 규칙을 API 에서 먼저 판정한다.
 
-import type { PlanItemAction, PlanItemRow } from "./types.js";
+import type {
+  PlanItemAction,
+  PlanItemRow,
+} from "#api/_lib/growth/plan/types.js";
 
 export type MutationDecision =
   | { kind: "update"; patch: Partial<PlanItemRow> }

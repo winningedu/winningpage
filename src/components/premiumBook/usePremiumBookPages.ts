@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react";
+import { createDevDummyPages } from "@/components/premiumBook/devDummyPages";
+import type { PremiumBookPage } from "@/components/premiumBook/types";
 import { usePremiumBookPageRows, useQueryErrorLog } from "@/lib/site/hooks";
-import { createDevDummyPages } from "./devDummyPages";
-import type { PremiumBookPage } from "./types";
 
 // 프리미엄 안내 책자 페이지 조회 훅 — 공개 페이지(/premium-apply) 전용 데이터 소스다.
 //

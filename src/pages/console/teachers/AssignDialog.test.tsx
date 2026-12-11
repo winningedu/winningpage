@@ -9,9 +9,9 @@ vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
 
-import { problem, renderRoutes, stubApi } from "../testUtils";
-import AssignDialog from "./AssignDialog";
-import type { AccountItem } from "./roster";
+import AssignDialog from "@/pages/console/teachers/AssignDialog";
+import type { AccountItem } from "@/pages/console/teachers/roster";
+import { problem, renderRoutes, stubApi } from "@/pages/console/testUtils";
 
 const klass = (
   id: string,

@@ -20,9 +20,9 @@ import {
   reportDetailResponse,
   reportsListResponse,
 } from "#shared/performance/reports.js";
-import { api } from "../http/client";
-import { performanceRequest } from "./apiClient";
-import type { PerformanceResult } from "./types";
+import { api } from "@/lib/http/client";
+import { performanceRequest } from "@/lib/performance/apiClient";
+import type { PerformanceResult } from "@/lib/performance/types";
 
 const NETWORK_ERROR =
   "네트워크 오류가 발생했어요. 연결을 확인하고 다시 시도해 주세요.";

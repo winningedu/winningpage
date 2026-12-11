@@ -32,12 +32,15 @@ vi.mock("@/components/premiumBook/BookViewer", () => ({ default: () => null }));
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 vi.mock(
   "@/lib/http/client",
-  async () => (await import("./fakeApi")).clientMock,
+  async () => (await import("@/pages/admin/premium-book/fakeApi")).clientMock,
 );
 vi.mock("@/lib/storage/signedUpload", () => ({ putSignedUpload: vi.fn() }));
 
-import { on, resetApi } from "./fakeApi";
-import { PAGES_PATH, renderPremiumBook } from "./testKit";
+import { on, resetApi } from "@/pages/admin/premium-book/fakeApi";
+import {
+  PAGES_PATH,
+  renderPremiumBook,
+} from "@/pages/admin/premium-book/testKit";
 
 beforeEach(() => {
   resetApi();

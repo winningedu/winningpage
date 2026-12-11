@@ -15,7 +15,7 @@ import {
   SEARCH_PREVIEW_DEFAULT_LIMIT,
   SEARCH_PREVIEW_MAX_LIMIT,
   SEARCH_PREVIEW_MODES,
-} from "./contract.js";
+} from "#shared/knowledge/contract.js";
 
 // ---------------------------------------------------------------------------
 // 일괄 반영

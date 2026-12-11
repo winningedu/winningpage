@@ -7,8 +7,11 @@
 
 import { expect, test } from "vitest";
 
-import { getAchievementRateMultiplier } from "./bonus.js";
-import { CONDITION_MULTIPLIER, calculateDailyBonusV2 } from "./bonusV2.js";
+import { getAchievementRateMultiplier } from "#core/goal/calc/bonus.js";
+import {
+  CONDITION_MULTIPLIER,
+  calculateDailyBonusV2,
+} from "#core/goal/calc/bonusV2.js";
 
 // 부동소수 오차 허용 비교. round4 결과는 소수 4자리 이내라 1e-9 여유면 충분하다.
 function assertClose(actual: number, expected: number, label: string) {

@@ -7,7 +7,7 @@ import {
   adminRedactBody,
   adminStatusBody,
   adminVersionBody,
-} from "./admin.js";
+} from "#shared/qna/admin.js";
 
 const AT = "2026-12-04 01:00:00.123456+00";
 const ok = (

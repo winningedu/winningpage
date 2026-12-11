@@ -1,4 +1,4 @@
-import ComboField from "./ComboField";
+import ComboField from "@/pages/admissionResults/ComboField";
 import {
   DEPARTMENT_LABEL,
   DEPARTMENT_LOCKED_MESSAGE,
@@ -6,8 +6,8 @@ import {
   SUBMIT_LABEL,
   UNIVERSITY_LABEL,
   UNIVERSITY_PLACEHOLDER,
-} from "./constants";
-import type { ComboOption, ComboValue } from "./types";
+} from "@/pages/admissionResults/constants";
+import type { ComboOption, ComboValue } from "@/pages/admissionResults/types";
 
 /**
  * [대학교][모집단위][조회] 3분할 바 (Figma 2029:854).

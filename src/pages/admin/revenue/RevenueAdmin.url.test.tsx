@@ -25,8 +25,8 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 }));
 
 import { ApiError } from "@/lib/http/client";
-import { choosePeriod } from "./periodPicker.testkit";
-import RevenueAdmin from "./RevenueAdmin";
+import { choosePeriod } from "@/pages/admin/revenue/periodPicker.testkit";
+import RevenueAdmin from "@/pages/admin/revenue/RevenueAdmin";
 
 const item = (id: number, service: string, name: string) => ({
   order_item_id: id,

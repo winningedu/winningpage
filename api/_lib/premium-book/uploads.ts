@@ -1,4 +1,4 @@
-import type { UploadField } from "../types.js";
+import type { UploadField } from "#api/_lib/types.js";
 
 // 프리미엄 책자 화면의 업로드 규칙. 범용 섹션 레지스트리(SECTIONS)에 넣으면 /api/admin/sections 의
 // 범용 CRUD 가 열려서, 업로드 규칙만 따로 둔다. 키는 화면 폼 필드 키와 같다(image_url) 또는 PDF 적용용이다.

@@ -4,11 +4,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
-import { isAuthMiddleware, routeAuth } from "../_lib/hono/admin.js";
-import entry, { config as entryConfig } from "../app.js";
-import { config as entryConfig30 } from "../app-30.js";
-import { config as entryConfig60 } from "../app-60.js";
-import { app } from "./app.js";
+import { isAuthMiddleware, routeAuth } from "#api/_lib/hono/admin.js";
+import { app } from "#api/_routes/app.js";
+import entry, { config as entryConfig } from "#api/app.js";
+import { config as entryConfig30 } from "#api/app-30.js";
+import { config as entryConfig60 } from "#api/app-60.js";
 
 const methodRoutes = app.routes.filter((route) => route.method !== "ALL");
 const routePaths = [...new Set(methodRoutes.map((route) => route.path))];

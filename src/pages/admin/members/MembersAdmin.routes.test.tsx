@@ -40,7 +40,7 @@ vi.mock("@/pages/admin/shared/AdminEngine", () => ({
 
 import { toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
-import { renderMembers, routeApi } from "./testHelpers";
+import { renderMembers, routeApi } from "@/pages/admin/members/testHelpers";
 
 const KIM = {
   id: "p-kim",

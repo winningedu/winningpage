@@ -1,11 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { useAuth } from "@/context/AuthProvider";
-import { useMyProfile, useStudentParent } from "@/lib/mypage/hooks";
-import PaymentDetailModal from "./PaymentDetailModal";
-import PaymentStatusBadge from "./PaymentStatusBadge";
-import PaymentsLoadError from "./PaymentsLoadError";
-import PaymentTable from "./PaymentTable";
+import PaymentDetailModal from "@/components/mypage/PaymentDetailModal";
+import PaymentStatusBadge from "@/components/mypage/PaymentStatusBadge";
+import PaymentsLoadError from "@/components/mypage/PaymentsLoadError";
+import PaymentTable from "@/components/mypage/PaymentTable";
 import {
   formatOrderId,
   formatOrderListDate,
@@ -13,11 +11,13 @@ import {
   resolveOrderStatus,
   resolvePendingOrderStatus,
   sortByStatusGroup,
-} from "./paymentRows";
-import ReceiptModal from "./ReceiptModal";
-import RefundAccountModal from "./RefundAccountModal";
-import RefundNoticeModal from "./RefundNoticeModal";
-import RefundRequestModal from "./RefundRequestModal";
+} from "@/components/mypage/paymentRows";
+import ReceiptModal from "@/components/mypage/ReceiptModal";
+import RefundAccountModal from "@/components/mypage/RefundAccountModal";
+import RefundNoticeModal from "@/components/mypage/RefundNoticeModal";
+import RefundRequestModal from "@/components/mypage/RefundRequestModal";
+import { useAuth } from "@/context/AuthProvider";
+import { useMyProfile, useStudentParent } from "@/lib/mypage/hooks";
 
 // 학생 "신청 내역" 탭 — 확정 디자인 3967:3016(목록) / 3967:2757(빈 상태).
 //

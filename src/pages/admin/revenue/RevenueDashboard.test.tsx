@@ -14,7 +14,7 @@ import { afterEach, expect, test, vi } from "vitest";
 const downloadCsv = vi.hoisted(() => vi.fn());
 vi.mock("@/pages/admin/shared/csvExport", () => ({ downloadCsv }));
 
-import RevenueDashboard from "./RevenueDashboard";
+import RevenueDashboard from "@/pages/admin/revenue/RevenueDashboard";
 
 afterEach(() => {
   cleanup();

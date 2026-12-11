@@ -1,4 +1,4 @@
-import type { BackfillRound } from "../types";
+import type { BackfillRound } from "@/pages/admin/knowledge/types";
 
 // 일괄 반영 뒤 임베딩 backfill 반복 호출 루프. admin-embed backfill 은 한 번에 최대
 // 50건만 태우므로, 이번 회차에 새로 임베딩한 건수(embedded)가 0 이 될 때까지 부른다.

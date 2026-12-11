@@ -7,23 +7,23 @@ const mocks = vi.hoisted(() => ({ getSession: vi.fn() }));
 vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
-vi.mock("../useIdleLogout", () => ({ useIdleLogout: vi.fn() }));
+vi.mock("@/pages/console/useIdleLogout", () => ({ useIdleLogout: vi.fn() }));
 vi.mock("#core/time/zone.js", async (orig) => ({
   ...(await orig<typeof import("#core/time/zone.js")>()),
   browserTimeZone: () => "Asia/Seoul",
 }));
 
 import type { ConsoleMe } from "#shared/console/me.js";
+import CoachingPrintPage from "@/pages/console/coaching/CoachingPrintPage";
+import type { Coaching } from "@/pages/console/coaching/types";
 import {
   homeroomMe,
   problem,
   proxyMe,
   renderRoutes,
   stubApi,
-} from "../testUtils";
-import { ConsoleMeContext } from "../useConsoleMe";
-import CoachingPrintPage from "./CoachingPrintPage";
-import type { Coaching } from "./types";
+} from "@/pages/console/testUtils";
+import { ConsoleMeContext } from "@/pages/console/useConsoleMe";
 
 const DATA = {
   student: {

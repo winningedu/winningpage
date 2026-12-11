@@ -5,14 +5,14 @@ import {
 } from "@/lib/admissionDoc";
 import { HWP_SECTION_LABELS, HWP_SECTION_ORDER } from "@/lib/admissionParsing";
 import { blocksToPlainText } from "@/lib/blockToPlainText";
+import {
+  AdmissionParsingPreview,
+  admissionGuidelinesValidate,
+} from "@/pages/admin/configs/admissionGuidelinesForm";
 import type {
   AdminColumn,
   AdminConfig,
 } from "@/pages/admin/shared/AdminEngine";
-import {
-  AdmissionParsingPreview,
-  admissionGuidelinesValidate,
-} from "./admissionGuidelinesForm";
 
 // AdmissionGuidelines.jsx의 REGION_ORDER와 동일하게 유지한다.
 // 여기 없는 지역 문자열을 입력하면 공개 페이지의 지역별 목록/지도에 노출되지 않는다.

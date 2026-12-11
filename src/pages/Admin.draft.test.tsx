@@ -20,18 +20,18 @@ vi.mock("@/context/AuthProvider", () => ({
   useAuth: () => ({ userId: null }),
 }));
 
-vi.mock("./admin/shared/adminSession", () => ({
+vi.mock("@/pages/admin/shared/adminSession", () => ({
   getFreshSupabaseAccessTokenOrSignOut: async () => "token",
 }));
 
 const embed = vi.hoisted(() => ({ requestEmbedding: vi.fn() }));
-vi.mock("./admin/engine/api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./admin/engine/api")>()),
+vi.mock("@/pages/admin/engine/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/pages/admin/engine/api")>()),
   requestEmbedding: embed.requestEmbedding,
 }));
 
 import { ApiError } from "@/lib/http/client";
-import { AdminLayout, requestWinningEmbedding } from "./Admin";
+import { AdminLayout, requestWinningEmbedding } from "@/pages/Admin";
 
 beforeEach(() => {
   localStorage.clear();

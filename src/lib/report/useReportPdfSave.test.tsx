@@ -18,19 +18,21 @@ vi.mock("react-to-print", () => ({
   },
 }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("./downloadReportPdf", () => ({
+vi.mock("@/lib/report/downloadReportPdf", () => ({
   getReportAccessToken: tokenMock,
   downloadReportPdf: downloadMock,
 }));
-vi.mock("./shouldUseServerPdf", () => ({ shouldUseServerPdf: serverMock }));
-vi.mock("./buildPrintDocument", () => ({
+vi.mock("@/lib/report/shouldUseServerPdf", () => ({
+  shouldUseServerPdf: serverMock,
+}));
+vi.mock("@/lib/report/buildPrintDocument", () => ({
   buildPrintDocument: () => "<html/>",
 }));
 
 import { ToastProvider } from "@/context/ToastContext";
 import { trackEvent } from "@/lib/analytics";
-import { REPORT_PRINT_PAGE_BASE_STYLE } from "./printPageStyle";
-import { useReportPdfSave } from "./useReportPdfSave";
+import { REPORT_PRINT_PAGE_BASE_STYLE } from "@/lib/report/printPageStyle";
+import { useReportPdfSave } from "@/lib/report/useReportPdfSave";
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <ToastProvider>{children}</ToastProvider>

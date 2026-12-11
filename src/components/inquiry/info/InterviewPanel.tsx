@@ -1,9 +1,4 @@
 import { useId, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { gapCandidates } from "@/lib/inquiry/gaps";
-import type { InterviewAnswers } from "@/lib/inquiry/types";
-import type { LocalAsset } from "../types";
 import {
   buildInterviewAsset,
   candidateOrigin,
@@ -13,8 +8,18 @@ import {
   selectedGaps,
   TASK_OPTIONS,
   toggleSource,
-} from "./interviewLogic";
-import { FIELD_ERROR, INPUT_CLASS, PILL_OFF, PILL_ON } from "./styles";
+} from "@/components/inquiry/info/interviewLogic";
+import {
+  FIELD_ERROR,
+  INPUT_CLASS,
+  PILL_OFF,
+  PILL_ON,
+} from "@/components/inquiry/info/styles";
+import type { LocalAsset } from "@/components/inquiry/types";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { gapCandidates } from "@/lib/inquiry/gaps";
+import type { InterviewAnswers } from "@/lib/inquiry/types";
 
 interface InterviewPanelProps {
   disabled: boolean;

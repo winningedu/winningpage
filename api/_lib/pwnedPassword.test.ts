@@ -3,7 +3,7 @@ import {
   isPwnedAuthError,
   PASSWORD_PWNED_CODE,
   PWNED_PASSWORD_MESSAGE,
-} from "./pwnedPassword.js";
+} from "#api/_lib/pwnedPassword.js";
 
 describe("pwnedPassword", () => {
   test("응답 코드와 안내 문구는 화면과 같은 값이다", () => {

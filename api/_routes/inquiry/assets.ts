@@ -22,36 +22,33 @@
 // 판단은 _lib/inquiry/requests.ts, assets.ts, session.ts, views.ts 의 순수 함수로 검증한다.
 
 import { z } from "zod";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import type { AssetsResponse } from "#shared/inquiry/assets.js";
-import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   assetWarnings,
   validateAssetInputs,
-} from "../../_lib/inquiry/assets.js";
+} from "#api/_lib/inquiry/assets.js";
 import {
   inquiryProblem,
   noEntitlement,
   readInquiryAccess,
   sessionNotFound,
-} from "../../_lib/inquiry/compose.js";
+} from "#api/_lib/inquiry/compose.js";
 import {
   loadPlanItem,
   loadRecordsByIds,
   loadSession,
   replaceAssets,
   updatePlanItem,
-} from "../../_lib/inquiry/db.js";
-import {
-  toAssetRows,
-  validateAssetsBody,
-} from "../../_lib/inquiry/requests.js";
-import { gateFor } from "../../_lib/inquiry/session.js";
-import { toAssetView, toRecordCandidate } from "../../_lib/inquiry/views.js";
+} from "#api/_lib/inquiry/db.js";
+import { toAssetRows, validateAssetsBody } from "#api/_lib/inquiry/requests.js";
+import { gateFor } from "#api/_lib/inquiry/session.js";
+import { toAssetView, toRecordCandidate } from "#api/_lib/inquiry/views.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import type { AssetsResponse } from "#shared/inquiry/assets.js";
+import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
 
 const GATE_MESSAGES = {
   SESSION_NOT_OPEN: "이미 닫힌 세션이에요.",

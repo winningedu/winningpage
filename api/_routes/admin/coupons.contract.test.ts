@@ -3,36 +3,36 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
+  argsOf,
+  callRoute,
+  createAdminFake,
+  createRecorder,
+  type Respond,
+} from "#api/_lib/adminRoute.testkit.js";
+import {
   couponListSchema,
   couponSchema,
   grantListSchema,
   redemptionListSchema,
   userSearchSchema,
 } from "#shared/coupon/contract.js";
-import {
-  argsOf,
-  callRoute,
-  createAdminFake,
-  createRecorder,
-  type Respond,
-} from "../../_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,
   user: null as unknown,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-vi.mock("../../_lib/supabaseUser.js", () => ({
+vi.mock("#api/_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: () => kit.user,
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const COUPON_ID = "7f3c2a10-5b1e-4c55-9a52-0f6d1f8f9b11";
 const USER_ID = "3f2b8c1e-5a4d-4e6f-9a1b-2c3d4e5f6a7b";

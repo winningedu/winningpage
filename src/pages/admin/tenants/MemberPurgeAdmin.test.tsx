@@ -38,7 +38,7 @@ vi.mock("@/context/AuthProvider", () => ({
 
 import { ApiError } from "@/lib/http/client";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
-import MemberPurgeAdmin from "./MemberPurgeAdmin";
+import MemberPurgeAdmin from "@/pages/admin/tenants/MemberPurgeAdmin";
 
 const TENANT = {
   id: "tenant-7",

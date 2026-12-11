@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, test } from "vitest";
-import StepGuardCard from "./StepGuardCard";
+import StepGuardCard from "@/components/inquiry/StepGuardCard";
 
 function renderCard() {
   return render(

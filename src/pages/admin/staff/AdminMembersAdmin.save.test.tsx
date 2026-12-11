@@ -19,7 +19,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 
 import { toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
-import { renderMembers, routeApi } from "./testHelpers";
+import { renderMembers, routeApi } from "@/pages/admin/staff/testHelpers";
 
 const KIM = {
   profile_id: "p1",

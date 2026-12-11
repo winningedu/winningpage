@@ -1,6 +1,6 @@
 // 온보딩 원점(actual_start_date)은 학생 현지 날짜다.
 import { describe, expect, it } from "vitest";
-import { resolveActualStartDate } from "./intake.js";
+import { resolveActualStartDate } from "#api/_routes/goal/intake.js";
 
 const NOW = new Date("2026-11-22T15:30:00Z");
 

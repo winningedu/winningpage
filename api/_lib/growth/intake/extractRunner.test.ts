@@ -4,10 +4,10 @@ const gemini = vi.hoisted(() => ({
   callText: vi.fn(),
   callVision: vi.fn(),
 }));
-vi.mock("../../ai/gemini.js", () => gemini);
+vi.mock("#api/_lib/ai/gemini.js", () => gemini);
 
-import { createAiTrace } from "../../ai/telemetry/trace.js";
-import { runExtraction } from "./extractRunner.js";
+import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
+import { runExtraction } from "#api/_lib/growth/intake/extractRunner.js";
 
 const okJson = JSON.stringify({
   topic: "열 전달",

@@ -12,19 +12,16 @@
 // STUDENT_AGE_NOT_ELIGIBLE: 학생이 만 14세 미만이거나 생년월일이 없다(fn_student_can_pay_alone). 학부모는 반려하고 직접 결제한다.
 
 import type { z } from "zod";
+import { CONSENT_PROBLEMS, rpcProblem } from "#api/_lib/checkout/rpcProblem.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
 import {
   consentEnrollmentBody,
   type consentEnrollmentResponse,
 } from "#shared/checkout/consent-enrollment.js";
-import {
-  CONSENT_PROBLEMS,
-  rpcProblem,
-} from "../../_lib/checkout/rpcProblem.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
 
 const guard = user({
   unhandledMessage: "결제 동의를 처리하지 못했습니다.",

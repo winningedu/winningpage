@@ -4,14 +4,14 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const outbound = vi.hoisted(() => ({ fetch: vi.fn() }));
-vi.mock("../outbound.js", () => ({ outboundFetch: outbound.fetch }));
+vi.mock("#api/_lib/outbound.js", () => ({ outboundFetch: outbound.fetch }));
 
 import {
   buildAlimtalkMessage,
   buildSmsMessage,
   sendTemplateMessage,
-} from "./aligo.js";
-import { ALIMTALK_TEMPLATES } from "./alimtalkTemplates.js";
+} from "#api/_lib/messaging/aligo.js";
+import { ALIMTALK_TEMPLATES } from "#api/_lib/messaging/alimtalkTemplates.js";
 
 const T = ALIMTALK_TEMPLATES;
 

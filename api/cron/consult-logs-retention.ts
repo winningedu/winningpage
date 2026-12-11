@@ -6,7 +6,7 @@
 //
 // 응답: 200 { cutoff, deleted }, 실패는 problem(401 UNAUTHORIZED, 405, 500).
 
-import { cronApp, cronRoute } from "../_lib/hono/cron.js";
+import { cronApp, cronRoute } from "#api/_lib/hono/cron.js";
 
 export const config = { runtime: "nodejs" };
 

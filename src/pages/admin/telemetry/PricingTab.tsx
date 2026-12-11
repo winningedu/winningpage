@@ -11,15 +11,15 @@ import {
   type PricingResponse,
   putPricing,
   telemetryKeys,
-} from "./api";
-import { formatDate, NO_DATA } from "./format";
+} from "@/pages/admin/telemetry/api";
+import { formatDate, NO_DATA } from "@/pages/admin/telemetry/format";
 import {
   emptyPricingRow,
   fromPricing,
   MODEL_PLACEHOLDERS,
   type PricingRow,
   toPricingBody,
-} from "./pricingForm";
+} from "@/pages/admin/telemetry/pricingForm";
 
 // 첫 행만 눈에 보이는 라벨을 달고, 나머지 행은 화면 낭독용 이름만 둔다.
 function rowLabel(index: number, text: string) {

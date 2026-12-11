@@ -1,5 +1,18 @@
 import { type ReactNode, useEffect, useReducer, useRef, useState } from "react";
 import { DialogContentBox } from "@/components/DialogContentBox";
+import { uploadToSignedUrl } from "@/components/growth/collect/signedUpload";
+import {
+  ACCEPT_ATTRIBUTE,
+  IDLE,
+  isUploadBusy,
+  LIMIT_MESSAGE,
+  runUpload,
+  type UploadDeps,
+  type UploadState,
+  uploadReducer,
+  validateUploadFile,
+} from "@/components/growth/collect/uploadFlow";
+import type { UploadOutcome } from "@/components/growth/types";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,19 +26,6 @@ import {
   collectUploadUrl,
   type HighGrade,
 } from "@/lib/growth/api";
-import type { UploadOutcome } from "../types";
-import { uploadToSignedUrl } from "./signedUpload";
-import {
-  ACCEPT_ATTRIBUTE,
-  IDLE,
-  isUploadBusy,
-  LIMIT_MESSAGE,
-  runUpload,
-  type UploadDeps,
-  type UploadState,
-  uploadReducer,
-  validateUploadFile,
-} from "./uploadFlow";
 
 interface PhaseActionsProps {
   state: UploadState;

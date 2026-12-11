@@ -5,6 +5,13 @@
 // 넘기고 본문의 id 는 쓰지 않는다. 이미 학급이 있으면 DB 가 막는다(WC079).
 
 import type { z } from "zod";
+import { loadTenant } from "#api/_lib/console/directory.js";
+import { enrollmentRpcProblem } from "#api/_lib/console/enrollmentErrors.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { isSchoolmentorSite } from "#api/_lib/site.js";
 import { normalizeClassName } from "#core/console/className.js";
 import {
   isEnrollmentGrade,
@@ -14,13 +21,6 @@ import {
   selfAssignBody,
   type selfAssignResponse,
 } from "#shared/enrollment/self-assign.js";
-import { loadTenant } from "../../_lib/console/directory.js";
-import { enrollmentRpcProblem } from "../../_lib/console/enrollmentErrors.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { isSchoolmentorSite } from "../../_lib/site.js";
 
 interface SelfAssign {
   grade: string;

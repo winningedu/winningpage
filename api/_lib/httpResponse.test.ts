@@ -2,7 +2,7 @@
 
 import type { VercelResponse } from "@vercel/node";
 import { describe, expect, test } from "vitest";
-import { problemBody, sendError } from "./httpResponse.js";
+import { problemBody, sendError } from "#api/_lib/httpResponse.js";
 
 interface Captured {
   status: number;

@@ -7,16 +7,16 @@
 
 import type { z } from "zod";
 import {
+  clearKakaoCookie,
+  readKakaoCookie,
+} from "#api/_lib/auth/kakao/cookie.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import {
   KAKAO_ERROR,
   type kakaoSessionResponseSchema,
 } from "#shared/auth/kakao.js";
-import {
-  clearKakaoCookie,
-  readKakaoCookie,
-} from "../../../_lib/auth/kakao/cookie.js";
-import { publicFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
-import { publicRoute } from "../../../_lib/hono/public.js";
 
 const guard = publicRoute({
   unhandledMessage:

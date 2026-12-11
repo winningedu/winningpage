@@ -1,9 +1,14 @@
 // 표지 (22 r6-r7; judge-report R6 adds the 1p headline, radar and REPORT_BASIS).
 
-import { copy } from "../copy.js";
-import { sheetRows } from "../sheet.js";
-import type { CoverPage, Engine, Page1, Page4 } from "../types.js";
-import { gradeLabel, schoolLabel } from "./p1.js";
+import { copy } from "#core/diagnosis-v3/copy.js";
+import { gradeLabel, schoolLabel } from "#core/diagnosis-v3/pages/p1.js";
+import { sheetRows } from "#core/diagnosis-v3/sheet.js";
+import type {
+  CoverPage,
+  Engine,
+  Page1,
+  Page4,
+} from "#core/diagnosis-v3/types.js";
 
 // 22 section rows (A only): "1p 요약" .. "12~15p 주차별 플래너" .. "16p 서비스 \u00b7 안내".
 // No copy id holds page titles, so the section name is the title; a trailing

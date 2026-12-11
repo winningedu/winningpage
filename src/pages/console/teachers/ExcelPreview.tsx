@@ -10,9 +10,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import Chip from "../Chip";
-import Notice from "../Notice";
-import type { ChipTone } from "../types";
+import Chip from "@/pages/console/Chip";
+import Notice from "@/pages/console/Notice";
 import {
   type ApplyMode,
   isErrorVerdict,
@@ -20,8 +19,9 @@ import {
   type Reason,
   VERDICT_LABEL,
   type Verdict,
-} from "./excelImport";
-import type { TeacherFileRow } from "./types";
+} from "@/pages/console/teachers/excelImport";
+import type { TeacherFileRow } from "@/pages/console/teachers/types";
+import type { ChipTone } from "@/pages/console/types";
 
 interface ExcelPreviewProps {
   rows: TeacherFileRow[];

@@ -4,18 +4,18 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createSectionAdmin,
   type SectionDb,
-} from "../../_lib/admin-sections/sectionTestKit.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/admin-sections/sectionTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
 import {
   MEMBER_ID,
   OTHER_ID,
   seedMembersDb,
-} from "../../_lib/members/membersTestKit.js";
+} from "#api/_lib/members/membersTestKit.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
@@ -25,20 +25,20 @@ const kit = vi.hoisted(() => ({
   userClientTokens: [] as string[],
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   isSupabaseConfigError: () => false,
   getEnv: (name: string) => process.env[name],
   createSupabaseAdmin: () => createSectionAdmin(kit.state, kit.db),
 }));
 
-vi.mock("../../_lib/supabaseUser.js", () => ({
+vi.mock("#api/_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: (token: string) => {
     kit.userClientTokens.push(token);
     return createFakeAdmin(kit.userState);
   },
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/admin/members/:id/tenant" };
 

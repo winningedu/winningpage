@@ -12,7 +12,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 }));
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
-import Callmentor from "./Callmentor";
+import Callmentor from "@/pages/services/Callmentor";
 
 const row = {
   id: "m1",

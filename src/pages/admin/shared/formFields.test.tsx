@@ -7,7 +7,7 @@ import {
   Textarea,
   TextInput,
   Toggle,
-} from "./formFields";
+} from "@/pages/admin/shared/formFields";
 
 describe("Field", () => {
   it("label 텍스트로 안쪽 컨트롤을 찾을 수 있다", () => {

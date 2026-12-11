@@ -5,7 +5,7 @@ import {
   PREMIUM_GOLD_TEXT_CLASS,
   PREMIUM_SECTION_HEADING_DARK_CLASS,
   PREMIUM_SECTION_PADDING_CLASS,
-} from "./premiumTokens";
+} from "@/components/premium/premiumTokens";
 
 // "국제학교 학부모님의 깊어져만 가는 고민" 섹션(해외명문대 진학컨설팅 전용, 다크 네이비 bg —
 // 시안 실측 #191d23는 기존 PREMIUM_DARK_SECTION_BG_CLASS(ink-strong)와 동일해 별도 토큰을

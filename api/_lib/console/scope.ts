@@ -1,9 +1,9 @@
 // 콘솔 범위 도우미. 목록은 기관과 담당 학급으로 거르고, 범위 밖 대상 id 는 404 로 숨긴다
 // (다른 기관의 id 가 존재하는지 알려 주지 않는다).
 
+import type { ConsoleActor } from "#api/_lib/console/types.js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
-import { ProblemError } from "../hono/problem.js";
-import type { ConsoleActor } from "./types.js";
 
 export interface ScopeTarget {
   tenantId: string | null;

@@ -17,8 +17,8 @@ vi.mock("@/lib/http/client", async (importActual) => ({
 }));
 
 import { ApiError } from "@/lib/http/client";
-import AccessLogsAdmin from "./AccessLogsAdmin";
-import type { AccessLogEntry } from "./api";
+import AccessLogsAdmin from "@/pages/admin/access-logs/AccessLogsAdmin";
+import type { AccessLogEntry } from "@/pages/admin/access-logs/api";
 
 const ENTRY: AccessLogEntry = {
   id: "log-1",

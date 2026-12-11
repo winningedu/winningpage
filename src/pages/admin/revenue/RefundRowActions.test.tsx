@@ -20,8 +20,8 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 
 import { Toaster, toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
-import { callConfirmNotice } from "./cashRefundNotice";
-import RefundRowActions from "./RefundRowActions";
+import { callConfirmNotice } from "@/pages/admin/revenue/cashRefundNotice";
+import RefundRowActions from "@/pages/admin/revenue/RefundRowActions";
 
 const DETAIL = {
   id: 7,

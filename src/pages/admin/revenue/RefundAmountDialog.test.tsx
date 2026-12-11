@@ -27,7 +27,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 
 import { Toaster, toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
-import RefundAmountDialog from "./RefundAmountDialog";
+import RefundAmountDialog from "@/pages/admin/revenue/RefundAmountDialog";
 
 const DETAIL = {
   id: 7,

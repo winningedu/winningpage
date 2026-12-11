@@ -7,10 +7,10 @@ import {
   PageTitle,
   Para,
   SectionTitle,
-} from "./LaterShared";
-import CopyText from "./parts/CopyText";
-import { REPORT_LABELS as L } from "./parts/labels";
-import ReportSheet from "./parts/ReportSheet";
+} from "@/components/renewal/report/v3/LaterShared";
+import CopyText from "@/components/renewal/report/v3/parts/CopyText";
+import { REPORT_LABELS as L } from "@/components/renewal/report/v3/parts/labels";
+import ReportSheet from "@/components/renewal/report/v3/parts/ReportSheet";
 
 export default function Page10TempAdmission({ page }: { page: Page10 }) {
   const { admission } = page;

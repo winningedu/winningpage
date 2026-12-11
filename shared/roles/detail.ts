@@ -2,7 +2,7 @@
 // 목록 경로와 본문(roleBody)은 shared/roles/contract.ts, 권한 항목 본문(permissionItemsBody)은 shared/staff/detail.ts 에 있다.
 
 import { z } from "zod";
-import { changeReason } from "../access-log/contract.js";
+import { changeReason } from "#shared/access-log/contract.js";
 
 /** 경로 구간 :id. */
 export const roleIdParams = z.object({ id: z.guid() });

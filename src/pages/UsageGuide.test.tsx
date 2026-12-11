@@ -27,7 +27,7 @@ vi.mock("@/components/premiumBook/usePremiumBookPages", () => ({
     retry: () => {},
   }),
 }));
-const { default: UsageGuide } = await import("./UsageGuide");
+const { default: UsageGuide } = await import("@/pages/UsageGuide");
 
 function renderPage() {
   return render(

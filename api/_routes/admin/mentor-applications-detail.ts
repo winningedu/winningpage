@@ -2,6 +2,16 @@
 // 목록(루트 경로)은 api/_routes/admin/mentor-applications.ts 가 맡는다. 요청 검증과 응답 모양은 shared/mentor-application/detail.ts 를 따른다.
 // 권한: 메뉴 mentorApplications(GET view, PATCH edit, proof-url 은 읽기라 view).
 
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import {
+  methodNotAllowed,
+  notFound,
+  ProblemError,
+} from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { isObjectNotFound } from "#api/_lib/mentor-application/isObjectNotFound.js";
+import { BUCKET } from "#api/_lib/mentor-application/proof.js";
 import type { MentorApplication } from "#shared/mentor-application/contract.js";
 import {
   applicationIdParams,
@@ -9,16 +19,6 @@ import {
   MENTOR_APPLICATION_ERROR,
   type ProofUrl,
 } from "#shared/mentor-application/detail.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import {
-  methodNotAllowed,
-  notFound,
-  ProblemError,
-} from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { isObjectNotFound } from "../../_lib/mentor-application/isObjectNotFound.js";
-import { BUCKET } from "../../_lib/mentor-application/proof.js";
 
 // 어드민이 클릭 즉시 여는 일회성 열람이라 길게 잡을 이유가 없다.
 const SIGNED_URL_TTL_SECONDS = 60;

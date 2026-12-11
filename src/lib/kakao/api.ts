@@ -17,8 +17,8 @@ import {
   kakaoStatusResponseSchema,
 } from "#shared/auth/kakao.js";
 import { ApiError, api } from "@/lib/http/client";
+import { KAKAO_COPY } from "@/lib/kakao/copy";
 import { supabase } from "@/lib/supabase";
-import { KAKAO_COPY } from "./copy";
 
 const PENDING_KEY = ["kakao", "pending"];
 const STATUS_KEY = ["kakao", "status"];

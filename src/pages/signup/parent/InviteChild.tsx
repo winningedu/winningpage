@@ -20,7 +20,7 @@ import {
   TextField,
 } from "@/components/auth";
 import { useSignup } from "@/context/SignupContext";
-import { sendChildInvite } from "./mockApi";
+import { sendChildInvite } from "@/pages/signup/parent/mockApi";
 
 const PHONE_REGEX = /^01[0-9]-?[0-9]{3,4}-?[0-9]{4}$/;
 

@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, test, vi } from "vitest";
+import GrowthBanner from "@/components/inquiry/info/GrowthBanner";
 import type { HandoffView } from "@/lib/inquiry/types";
-import GrowthBanner from "./GrowthBanner";
 
 const HANDOFF: HandoffView = {
   reportId: "g1",

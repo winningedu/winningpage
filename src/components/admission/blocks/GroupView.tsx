@@ -1,5 +1,5 @@
+import { renderBlock } from "@/components/admission/blocks/renderBlock";
 import type { Block } from "@/lib/admissionDoc";
-import { renderBlock } from "./renderBlock";
 
 // specialBlock(admissionParsing.js:2626, `<section class="admission-special-block">
 // <div class="admission-special-title">...</div>...</section>`) 재현.

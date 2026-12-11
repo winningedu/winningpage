@@ -8,8 +8,13 @@ vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
 
-import ConsoleGate from "./ConsoleGate";
-import { homeroomMe, problem, renderRoutes, stubApi } from "./testUtils";
+import ConsoleGate from "@/pages/console/ConsoleGate";
+import {
+  homeroomMe,
+  problem,
+  renderRoutes,
+  stubApi,
+} from "@/pages/console/testUtils";
 
 const routes = [
   {

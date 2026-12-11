@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import UnlinkParentModal from "./UnlinkParentModal";
+import UnlinkParentModal from "@/components/mypage/UnlinkParentModal";
 
 const mocks = vi.hoisted(() => ({
   delete: vi.fn(),

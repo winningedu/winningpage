@@ -1,7 +1,7 @@
 // Area tie rule, 23_동점규칙 r6-r10.
 
-import { AREAS } from "./codes.js";
-import type { AreaCode, AreaScore } from "./types.js";
+import { AREAS } from "#core/diagnosis-v3/codes.js";
+import type { AreaCode, AreaScore } from "#core/diagnosis-v3/types.js";
 
 type Areas<C extends AreaCode> = Readonly<Partial<Record<C, AreaScore>>>;
 

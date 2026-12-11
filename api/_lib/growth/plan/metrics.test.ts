@@ -3,8 +3,11 @@ import {
   planMetrics,
   readProjectionCurrent,
   toProjectionItems,
-} from "./metrics.js";
-import type { PlanItemRow, PlanReportRow } from "./types.js";
+} from "#api/_lib/growth/plan/metrics.js";
+import type {
+  PlanItemRow,
+  PlanReportRow,
+} from "#api/_lib/growth/plan/types.js";
 
 function axisScores(counts: [number, number, number, number, number]) {
   return (["A", "B", "C", "D", "E"] as const).map((axis, i) => ({

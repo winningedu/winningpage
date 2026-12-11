@@ -17,14 +17,17 @@ vi.mock("#core/time/zone.js", async (importOriginal) => ({
   browserTimeZone: () => zone.current,
 }));
 
-vi.mock("./api", () => ({
+vi.mock("@/pages/admin/hq-dashboard/api", () => ({
   fetchLoginStats: vi.fn(),
   fetchLoginLog: vi.fn(),
 }));
 
-import type { LoginLogResponse, LoginStatsResponse } from "./api";
-import * as api from "./api";
-import LoginSection from "./LoginSection";
+import type {
+  LoginLogResponse,
+  LoginStatsResponse,
+} from "@/pages/admin/hq-dashboard/api";
+import * as api from "@/pages/admin/hq-dashboard/api";
+import LoginSection from "@/pages/admin/hq-dashboard/LoginSection";
 
 function stats(over: Partial<LoginStatsResponse> = {}): LoginStatsResponse {
   return {

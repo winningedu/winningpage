@@ -21,7 +21,7 @@ import {
   searchOutcome,
   searchUniversities,
   toggleOption,
-} from "./surveySearch";
+} from "@/components/growth/survey/surveySearch";
 
 describe("searchOutcome", () => {
   test("검색어가 비어 있으면 idle", () => {

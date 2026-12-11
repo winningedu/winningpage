@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { growthReport } from "./contract.js";
+import { growthReport } from "#shared/growth-report/contract.js";
 
 function report(status: string) {
   return {

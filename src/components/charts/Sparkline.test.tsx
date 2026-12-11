@@ -1,8 +1,8 @@
 import { render } from "@testing-library/react";
 import { cloneElement, type ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
-import { CHART_COLORS } from "./chartTheme";
-import Sparkline from "./Sparkline";
+import { CHART_COLORS } from "@/components/charts/chartTheme";
+import Sparkline from "@/components/charts/Sparkline";
 
 // jsdom에는 레이아웃이 없어 ResponsiveContainer가 크기 0으로 아무것도 그리지 않는다.
 // 고정 크기를 주입해 차트가 실제로 그려지게 한다.

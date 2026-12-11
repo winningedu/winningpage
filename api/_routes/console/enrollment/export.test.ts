@@ -1,24 +1,24 @@
 // POST /api/console/enrollment/export 계약 검증(W7 엑셀 출력 기록, 교 #227). 파일은 브라우저가 만들고 서버는 출력 사실만 남긴다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { exportResponseSchema } from "#shared/console/enrollment/export.js";
-import { callRoute } from "../../../_lib/adminRoute.testkit.js";
-import type { KitState } from "../../../_lib/console/consoleTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import type { KitState } from "#api/_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,
   createKitState,
   schoolAdminActor,
-} from "../../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { exportResponseSchema } from "#shared/console/enrollment/export.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { app } from "../../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/console/enrollment/export" };
 const post = (body: unknown) => callRoute(route, { method: "POST", body });

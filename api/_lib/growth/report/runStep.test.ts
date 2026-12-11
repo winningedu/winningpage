@@ -1,18 +1,24 @@
 import { describe, expect, it, vi } from "vitest";
-import { createAiTrace } from "../../ai/telemetry/trace.js";
-import type { AiTrace } from "../../types.js";
-import { expectedSectionIds, NO_DATA_TEXT } from "../sections.js";
-import type { SectionItem } from "../types.js";
-import { validateStep } from "../validation.js";
-import { buildStepPrompt, stepSectionIds } from "./prompts.js";
-import { callModelWith } from "./reportBody.js";
+import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
+import {
+  buildStepPrompt,
+  stepSectionIds,
+} from "#api/_lib/growth/report/prompts.js";
+import { callModelWith } from "#api/_lib/growth/report/reportBody.js";
 import {
   type RunStepDeps,
   readStored,
   runStep,
   type StoredOutputs,
-} from "./runStep.js";
-import type { ContextActivity, ReportContext } from "./types.js";
+} from "#api/_lib/growth/report/runStep.js";
+import type {
+  ContextActivity,
+  ReportContext,
+} from "#api/_lib/growth/report/types.js";
+import { expectedSectionIds, NO_DATA_TEXT } from "#api/_lib/growth/sections.js";
+import type { SectionItem } from "#api/_lib/growth/types.js";
+import { validateStep } from "#api/_lib/growth/validation.js";
+import type { AiTrace } from "#api/_lib/types.js";
 
 function activity(id: string, over: Partial<ContextActivity> = {}) {
   return {
@@ -505,7 +511,7 @@ describe("5단계 모델 호출", () => {
 
   it("모델이 1-9 만 보내도 통과하고 앱이 1-10 을 만들어 붙인다", async () => {
     const ctx = makeContext();
-    const { computeStep5 } = await import("./compute.js");
+    const { computeStep5 } = await import("#api/_lib/growth/report/compute.js");
     const { consistency } = computeStep5(ctx, sigs as never);
     const r = await run5(ctx, only19);
     if (!r.ok) throw new Error(JSON.stringify(r.issues));
@@ -539,7 +545,7 @@ describe("5단계 모델 호출", () => {
 
   it("모델이 1-10 을 써 보내도 무시하고 앱 값을 쓴다", async () => {
     const ctx = makeContext();
-    const { computeStep5 } = await import("./compute.js");
+    const { computeStep5 } = await import("#api/_lib/growth/report/compute.js");
     const { consistency } = computeStep5(ctx, sigs as never);
     const model = JSON.stringify({
       formula: "엉터리",
@@ -626,8 +632,8 @@ describe("6단계 축 섹션 정규화", () => {
           : {};
 
   it("근거 없는 축은 모델을 부르지 않고 앱이 no_data 로 확정해 한 번에 통과한다", async () => {
-    const { computeStep6 } = await import("./compute.js");
-    const { SECTION_REGISTRY } = await import("../sections.js");
+    const { computeStep6 } = await import("#api/_lib/growth/report/compute.js");
+    const { SECTION_REGISTRY } = await import("#api/_lib/growth/sections.js");
     const ctx = makeContext({
       activities: ["a1", "a2", "a3"].map((id) =>
         activity(id, { gradeLabel: "고2" }),
@@ -929,11 +935,11 @@ describe("활동 0건 회차", () => {
 });
 
 async function consistencyOf(ctx: ReportContext) {
-  const { computeStep5 } = await import("./compute.js");
+  const { computeStep5 } = await import("#api/_lib/growth/report/compute.js");
   return computeStep5(ctx, []).consistency;
 }
 async function axesOf(ctx: ReportContext) {
-  const { computeStep6 } = await import("./compute.js");
+  const { computeStep6 } = await import("#api/_lib/growth/report/compute.js");
   return computeStep6(ctx, []);
 }
 
@@ -995,7 +1001,7 @@ describe("활동 id 별칭 응답", () => {
     step: 6 | 7,
     over: (id: string) => Record<string, unknown> = () => ({}),
   ) => {
-    const { SECTION_REGISTRY } = await import("../sections.js");
+    const { SECTION_REGISTRY } = await import("#api/_lib/growth/sections.js");
     return stepSectionIds(step, ctx).map((id) => {
       const def = SECTION_REGISTRY.find((d) => d.id === id);
       return {
@@ -1101,7 +1107,7 @@ describe("활동 id 별칭 응답", () => {
   });
 
   it("6단계는 별칭 근거로 통과한다", async () => {
-    const { computeStep6 } = await import("./compute.js");
+    const { computeStep6 } = await import("#api/_lib/growth/report/compute.js");
     const axes = computeStep6(ctx, sigs as never);
     const label = (a: string) => axes.find((x) => x.axis === a)?.verdictLabel;
     const axisRows = (id: string) => {
@@ -1135,7 +1141,9 @@ describe("활동 id 별칭 응답", () => {
   });
 
   it("7단계는 설문 대조의 활동 id 를 별칭으로 싣고 별칭 근거로 통과한다", async () => {
-    const { computeStep5, computeStep6 } = await import("./compute.js");
+    const { computeStep5, computeStep6 } = await import(
+      "#api/_lib/growth/report/compute.js"
+    );
     const { consistency } = computeStep5(ctx, sigs as never);
     const axes = computeStep6(ctx, sigs as never);
     const stored = withSigs({

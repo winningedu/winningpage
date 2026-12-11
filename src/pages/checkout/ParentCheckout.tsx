@@ -35,7 +35,7 @@ import {
   useCouponByCode,
   useParentCreateEnrollment,
   useUsableCoupons,
-} from "./api";
+} from "@/pages/checkout/api";
 import {
   AgreementCheckRow,
   OrderNotActionable,
@@ -44,9 +44,9 @@ import {
   PAYMENT_TERM_CODES,
   SECTION_HEADING,
   TIME_ZONE_REQUIRED_TEXT,
-} from "./CheckoutShared";
-import { useEnrollmentOrder } from "./useEnrollmentOrder";
-import { usePaymentAgreementHistory } from "./usePaymentAgreementHistory";
+} from "@/pages/checkout/CheckoutShared";
+import { useEnrollmentOrder } from "@/pages/checkout/useEnrollmentOrder";
+import { usePaymentAgreementHistory } from "@/pages/checkout/usePaymentAgreementHistory";
 
 interface CouponRow {
   id: string;

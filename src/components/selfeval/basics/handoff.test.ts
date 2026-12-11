@@ -1,5 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { clearHandoff, readHandoffItemId } from "./handoff";
+import {
+  clearHandoff,
+  readHandoffItemId,
+} from "@/components/selfeval/basics/handoff";
 
 function storage(initial: Record<string, string> = {}) {
   const map = new Map(Object.entries(initial));

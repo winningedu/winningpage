@@ -1,6 +1,11 @@
+import {
+  CARD,
+  CARD_HINT,
+  CARD_TITLE,
+  SUB_TILE,
+} from "@/components/growth/start/cardStyles";
 import { siteWording } from "@/config/wording";
 import type { ActivityOverview } from "@/lib/growth/api";
-import { CARD, CARD_HINT, CARD_TITLE, SUB_TILE } from "./cardStyles";
 
 interface StatProps {
   label: string;

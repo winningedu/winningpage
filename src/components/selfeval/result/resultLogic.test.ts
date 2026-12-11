@@ -1,9 +1,4 @@
 import { describe, expect, test } from "vitest";
-import type {
-  GenerationSections,
-  Sentence,
-  SessionActivityView,
-} from "@/lib/selfeval/types";
 import {
   charChips,
   evidenceOf,
@@ -12,7 +7,12 @@ import {
   pendingFeelings,
   repickGroups,
   textsWithoutSentence,
-} from "./resultLogic";
+} from "@/components/selfeval/result/resultLogic";
+import type {
+  GenerationSections,
+  Sentence,
+  SessionActivityView,
+} from "@/lib/selfeval/types";
 
 const s = (
   id: string,

@@ -6,17 +6,17 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock(
   "@/lib/http/client",
-  async () => (await import("./fakeApi")).clientMock,
+  async () => (await import("@/pages/admin/selfeval/fakeApi")).clientMock,
 );
 
-import { on, resetApi } from "./fakeApi";
+import { on, resetApi } from "@/pages/admin/selfeval/fakeApi";
 import {
   ARCHIVED_ITEM,
   archivedDetail,
   LIST_PATH,
   listBody,
   renderSelfeval,
-} from "./testKit";
+} from "@/pages/admin/selfeval/testKit";
 
 const DETAIL_PATH = "/admin/selfevalSessions/s-1";
 

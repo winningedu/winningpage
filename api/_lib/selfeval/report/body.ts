@@ -1,8 +1,15 @@
 // 최종 본문 읽기(명세 No.145~147, 199, 200). 문장에 번호를 붙이고 근거를 정규화한다.
 // 근거는 리포트에 실린 기록(진행 중이 아닌 것)과 확인한 수기 메모만 남긴다. 옛 저장 모양도 읽는다.
 
-import { normalizeEvidence, sentenceSpan } from "../evidence.js";
-import type { BodySentences, ReportMemo, ReportRecord } from "./types.js";
+import {
+  normalizeEvidence,
+  sentenceSpan,
+} from "#api/_lib/selfeval/evidence.js";
+import type {
+  BodySentences,
+  ReportMemo,
+  ReportRecord,
+} from "#api/_lib/selfeval/report/types.js";
 
 export interface EvidenceRef {
   refId: string;

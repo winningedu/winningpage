@@ -6,7 +6,7 @@ import {
   createUserClient,
   GOOD_TOKEN,
   kit,
-} from "../../_lib/mypage/mypage.testkit.js";
+} from "#api/_lib/mypage/mypage.testkit.js";
 
 type Call = [method: string, args: unknown[]];
 interface Read {
@@ -49,18 +49,18 @@ function adminClient() {
   };
 }
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => adminClient(),
 }));
 
-vi.mock("../../_lib/supabaseUser.js", () => ({
+vi.mock("#api/_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: (token: string) => createUserClient(token),
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { site } from "./app.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { site } from "#api/_routes/site/app.js";
 
 const app = createRootApp().route("/api/site", site);
 

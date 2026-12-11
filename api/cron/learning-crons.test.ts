@@ -47,8 +47,8 @@ function chain(name: string) {
   return proxy;
 }
 
-vi.mock("../_lib/supabaseAdmin.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../_lib/supabaseAdmin.js")>()),
+vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/supabaseAdmin.js")>()),
   getEnv: (name: string) => (name === "CRON_SECRET" ? state.secret : "x"),
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => {
@@ -64,13 +64,13 @@ vi.mock("../_lib/supabaseAdmin.js", async (importOriginal) => ({
     };
   },
 }));
-vi.mock("../_lib/inquiry/evaluateDb.js", () => ({
+vi.mock("#api/_lib/inquiry/evaluateDb.js", () => ({
   archiveExpiredSessions: async () => state.archived,
 }));
 
-import growthArchive from "./growth-archive.js";
-import growthResume from "./growth-resume.js";
-import inquiryArchive from "./inquiry-archive.js";
+import growthArchive from "#api/cron/growth-archive.js";
+import growthResume from "#api/cron/growth-resume.js";
+import inquiryArchive from "#api/cron/inquiry-archive.js";
 
 const ENTRIES = {
   "/api/cron/growth-archive": growthArchive,

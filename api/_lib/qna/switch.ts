@@ -2,9 +2,9 @@
 // 행이 없거나 boolean 이 아니면 닫힘이다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
+import { qnaDbError } from "#api/_lib/qna/dbError.js";
 import { QNA_ERROR } from "#shared/qna/posts.js";
-import { ProblemError } from "../hono/problem.js";
-import { qnaDbError } from "./dbError.js";
 
 export async function readQnaBoardEnabled(
   db: SupabaseClient,

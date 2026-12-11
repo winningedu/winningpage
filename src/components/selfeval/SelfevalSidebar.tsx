@@ -1,5 +1,10 @@
 import { Link, useLocation } from "react-router";
 import { AppShellSidebar } from "@/components/app-shell/AppShellSidebar";
+import type {
+  SelfevalStepItem,
+  SelfevalStepStatus,
+} from "@/components/selfeval/deriveSelfevalSteps";
+import { SELFEVAL_PATHS } from "@/components/selfeval/selfevalPaths";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   SidebarContent,
@@ -13,11 +18,6 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { siteWording } from "@/config/wording";
-import type {
-  SelfevalStepItem,
-  SelfevalStepStatus,
-} from "./deriveSelfevalSteps";
-import { SELFEVAL_PATHS } from "./selfevalPaths";
 
 interface SelfevalSidebarProps {
   /** 로그인 학생 이름. 없으면 이름 줄을 그리지 않는다. */

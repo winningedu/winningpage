@@ -17,10 +17,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { api } from "@/lib/http/client";
-import Chip from "../Chip";
-import { CONSOLE_BASE } from "../menu";
-import Notice from "../Notice";
-import { useGradeLabel } from "../useConsoleMe";
+import Chip from "@/pages/console/Chip";
+import { CONSOLE_BASE } from "@/pages/console/menu";
+import Notice from "@/pages/console/Notice";
+import { useGradeLabel } from "@/pages/console/useConsoleMe";
 
 interface HistoryDialogProps {
   studentId: string;

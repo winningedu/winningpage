@@ -1,6 +1,6 @@
 // 심화탐구 모델 응답 검증기 테스트(No.2, 12, 15, 48, 49, 55, 64, 99, 122, 123, 125, 126).
 import { describe, expect, it } from "vitest";
-import { CHECKLIST, RUBRIC } from "./constants.js";
+import { CHECKLIST, RUBRIC } from "#api/_lib/inquiry/constants.js";
 import {
   buildRetryNote,
   CITATION_RE,
@@ -20,7 +20,7 @@ import {
   validateDesignResponse,
   validateEvaluationResponse,
   validateTopicsResponse,
-} from "./validation.js";
+} from "#api/_lib/inquiry/validation.js";
 
 describe("금지 산출 사전", () => {
   it("사전은 10개다", () => {

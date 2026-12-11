@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { formatCoverDate, formatCoverPeriod } from "./formatCoverDate";
+import {
+  formatCoverDate,
+  formatCoverPeriod,
+} from "@/components/report/formatCoverDate";
 
 describe("formatCoverDate", () => {
   it("점 뒤에 공백을 둔 날짜로 만든다", () => {

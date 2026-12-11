@@ -39,7 +39,7 @@ vi.mock("@/components/goal/report/GrowthReportBody", () => ({
   ),
 }));
 
-import GrowthReport from "./GrowthReport";
+import GrowthReport from "@/pages/goal/GrowthReport";
 
 function Probe() {
   const location = useLocation();

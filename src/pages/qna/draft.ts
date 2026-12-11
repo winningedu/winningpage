@@ -2,7 +2,7 @@
 // 제출이 401 이면 화면이 저장하고 로그인으로 보낸다. 돌아오면 같은 회원일 때만 되살리고(공용 PC 대비, 검토 13 N10),
 // 다른 회원이면 지운다. 등록이나 수정에 성공하면 지운다.
 
-import type { QnaFormValues } from "./types";
+import type { QnaFormValues } from "@/pages/qna/types";
 
 interface StoredDraft {
   userId: string;

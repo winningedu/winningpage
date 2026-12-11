@@ -37,7 +37,7 @@ vi.mock("@/pages/admin/shared/SensitiveActionGate", () => ({
 }));
 
 import { ApiError } from "@/lib/http/client";
-import MonthlySettlementAdmin from "./MonthlySettlementAdmin";
+import MonthlySettlementAdmin from "@/pages/admin/settlement/MonthlySettlementAdmin";
 
 const month = (patch: Record<string, unknown> = {}) => ({
   settlement_month: "2026-12",

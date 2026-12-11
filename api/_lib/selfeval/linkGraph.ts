@@ -6,14 +6,14 @@ import {
   DEFAULT_TARGET_CHARS,
   MAX_SELECTED_ACTIVITIES,
   MIN_SELECTED_ACTIVITIES,
-} from "./constants.js";
+} from "#api/_lib/selfeval/constants.js";
 import type {
   ActivityRecordLike,
   AnalysisField,
   LinkStrength,
   LinkType,
   RecordLink,
-} from "./types.js";
+} from "#api/_lib/selfeval/types.js";
 
 export interface LinkNode {
   /** 핵심 기록은 0, 핵심과 직접 이어지면 1. */

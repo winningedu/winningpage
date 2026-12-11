@@ -2,14 +2,14 @@
 // r38-r44 (low area bonus, levels). Spec row 86, judge-report R11: the
 // diagnosis day is Day 1.
 
-import { MIND_CODES } from "./codes.js";
-import { numberCell, sheetRows, textCell } from "./sheet.js";
+import { MIND_CODES } from "#core/diagnosis-v3/codes.js";
+import { numberCell, sheetRows, textCell } from "#core/diagnosis-v3/sheet.js";
 import type {
   AreaCode,
   DiagnosisV3Answers,
   DiagnosisV3Scores,
   IsoDate,
-} from "./types.js";
+} from "#core/diagnosis-v3/types.js";
 
 export interface UrgencyInput {
   readonly diagnosedAt: IsoDate;

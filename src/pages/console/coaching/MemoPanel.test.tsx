@@ -8,8 +8,13 @@ vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
 
-import { type ApiHandler, problem, renderRoutes, stubApi } from "../testUtils";
-import MemoPanel from "./MemoPanel";
+import MemoPanel from "@/pages/console/coaching/MemoPanel";
+import {
+  type ApiHandler,
+  problem,
+  renderRoutes,
+  stubApi,
+} from "@/pages/console/testUtils";
 
 const LIST_URL = "GET /api/console/memos?studentId=s1";
 

@@ -1,9 +1,6 @@
 // 성장설계 실행계획 조회 응답 조립(P5, No.155~164). 순수 모듈이라 DB 와 시계에 닿지 않고,
 // 오늘 날짜는 todayIso 인자로 받는다.
 
-import { ymdIn } from "#core/time/day.js";
-import { deadlineState, orderPlanPeriods } from "../tracks.js";
-import type { HighGrade, PlanPeriod, Track } from "../types.js";
 import type {
   PlanGroup,
   PlanItemRow,
@@ -11,7 +8,10 @@ import type {
   PlanProgress,
   PlanReportRow,
   ProgramHandoff,
-} from "./types.js";
+} from "#api/_lib/growth/plan/types.js";
+import { deadlineState, orderPlanPeriods } from "#api/_lib/growth/tracks.js";
+import type { HighGrade, PlanPeriod, Track } from "#api/_lib/growth/types.js";
+import { ymdIn } from "#core/time/day.js";
 
 export interface NextDeadline {
   itemId: string;

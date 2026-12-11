@@ -12,6 +12,20 @@
 // 뿐 신뢰하지 않는다.
 
 import type { z } from "zod";
+import { notifyConsultReceived } from "#api/_lib/consult/notify.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { takeIpAttempt } from "#api/_lib/ipAttempt.js";
+import {
+  getClientIp,
+  isValidMobile,
+  normalizePhone,
+} from "#api/_lib/phoneCode.js";
+import { assertNotQaRequester } from "#api/_lib/qaAccount.js";
+import { isSchoolmentorSite } from "#api/_lib/site.js";
 import { startEarly } from "#core/concurrency/startEarly.js";
 import {
   CONSULT_REQUEST_ERROR,
@@ -19,20 +33,6 @@ import {
   type createConsultRequestResponseSchema,
 } from "#shared/apply/create-consult-request.js";
 import { USAGE_GUIDE_SERVICE_OPTIONS } from "#shared/consult/usageGuideServices.js";
-import { notifyConsultReceived } from "../../_lib/consult/notify.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { nodeHeaders } from "../../_lib/hono/request.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { takeIpAttempt } from "../../_lib/ipAttempt.js";
-import {
-  getClientIp,
-  isValidMobile,
-  normalizePhone,
-} from "../../_lib/phoneCode.js";
-import { assertNotQaRequester } from "../../_lib/qaAccount.js";
-import { isSchoolmentorSite } from "../../_lib/site.js";
 
 type Response = z.output<typeof createConsultRequestResponseSchema>;
 

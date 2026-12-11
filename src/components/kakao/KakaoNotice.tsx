@@ -2,8 +2,8 @@
 // 취소와 실패는 문구로, 이메일 미인증은 안내 창으로 알린다. 카카오 버튼 화면과 회원 유형 선택이 같이 쓴다.
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import KakaoEmailDialog from "@/components/kakao/KakaoEmailDialog";
 import { KAKAO_COPY } from "@/lib/kakao/copy";
-import KakaoEmailDialog from "./KakaoEmailDialog";
 
 interface KakaoNoticeProps {
   /** 안내 창의 [이메일로 가입하기]. 없으면 창만 닫는다. */

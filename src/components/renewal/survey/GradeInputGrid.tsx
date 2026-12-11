@@ -24,7 +24,7 @@
  *   data-v-{bp} 속성 스위치로 뷰포트별 표시 여부를 토글한다.
  */
 import { useId } from "react";
-import "../../../styles/grade-input-grid-filler.css";
+import "@/styles/grade-input-grid-filler.css";
 import {
   GRADE_SYSTEM_INPUT_RULES,
   MOCK_GRADE_INPUT_RULE,

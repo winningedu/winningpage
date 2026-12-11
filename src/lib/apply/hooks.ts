@@ -16,7 +16,7 @@ import {
   type mentorApplyUploadUrlBody,
   mentorApplyUploadUrlResponseSchema,
 } from "#shared/apply/mentor-apply-upload-url.js";
-import { api } from "../http/client";
+import { api } from "@/lib/http/client";
 
 /** 상담 신청. 로그인 상태면 api 클라이언트가 토큰을 실어 서버가 QA 계정의 접수를 거른다. */
 export function useCreateConsultRequest() {

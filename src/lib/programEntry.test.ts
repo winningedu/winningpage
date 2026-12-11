@@ -7,12 +7,12 @@ const mocks = vi.hoisted(() => ({
   post: vi.fn(),
 }));
 
-vi.mock("./supabase", () => ({
+vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
-vi.mock("./http/client", () => ({ api: { post: mocks.post } }));
+vi.mock("@/lib/http/client", () => ({ api: { post: mocks.post } }));
 
-import { markProgramEntry } from "./programEntry";
+import { markProgramEntry } from "@/lib/programEntry";
 
 const signedIn = (id = "u1") =>
   mocks.getSession.mockResolvedValue({ data: { session: { user: { id } } } });

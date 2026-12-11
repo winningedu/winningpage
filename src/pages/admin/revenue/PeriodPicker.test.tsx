@@ -3,8 +3,8 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import PeriodPicker from "./PeriodPicker";
-import { dayLabel } from "./periodRange";
+import PeriodPicker from "@/pages/admin/revenue/PeriodPicker";
+import { dayLabel } from "@/pages/admin/revenue/periodRange";
 
 afterEach(cleanup);
 

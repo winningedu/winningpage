@@ -5,7 +5,7 @@ import {
   toAssetRows,
   validateAssetsBody,
   validateSubmissionBody,
-} from "./requests.js";
+} from "#api/_lib/inquiry/requests.js";
 
 const UUID = "3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b";
 

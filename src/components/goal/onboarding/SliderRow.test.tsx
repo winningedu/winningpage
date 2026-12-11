@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import SliderRow from "./SliderRow";
+import SliderRow from "@/components/goal/onboarding/SliderRow";
 
 // QA 행290 — 0.1시간 단위 조정 + 숫자 직접 입력 회귀 테스트.
 // QA 행293 — round1(소수 1자리) 반올림 회귀 테스트도 이 파일에 함께 둔다.

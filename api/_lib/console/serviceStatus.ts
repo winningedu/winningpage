@@ -1,12 +1,15 @@
 // W8 서비스별 현황표의 서비스마다 다른 열 값. 쪽에 보이는 학생만 읽는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { loadDiagnosisStatus } from "./diagnosisStatus.js";
-import { loadGoalStatus } from "./goalStatus.js";
-import { loadGrowthStatus } from "./growthStatus.js";
-import { loadPerformanceStatus } from "./performanceStatus.js";
-import { loadInquiryStatus, loadSelfevalStatus } from "./sessionStatus.js";
-import type { ServiceKey } from "./types.js";
+import { loadDiagnosisStatus } from "#api/_lib/console/diagnosisStatus.js";
+import { loadGoalStatus } from "#api/_lib/console/goalStatus.js";
+import { loadGrowthStatus } from "#api/_lib/console/growthStatus.js";
+import { loadPerformanceStatus } from "#api/_lib/console/performanceStatus.js";
+import {
+  loadInquiryStatus,
+  loadSelfevalStatus,
+} from "#api/_lib/console/sessionStatus.js";
+import type { ServiceKey } from "#api/_lib/console/types.js";
 
 type Detail = Record<string, unknown>;
 

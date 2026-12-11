@@ -2,8 +2,8 @@ import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import WithdrawModal from "@/components/mypage/WithdrawModal";
 import { KAKAO_COPY } from "@/lib/kakao/copy";
-import WithdrawModal from "./WithdrawModal";
 
 const mocks = vi.hoisted(() => ({
   post: vi.fn(),

@@ -8,7 +8,7 @@ import {
   type CouponRow,
 } from "#shared/coupon/contract.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
-import type { CouponStatus } from "./status";
+import type { CouponStatus } from "@/pages/admin/coupons/status";
 
 // 할인 크기를 그리는 데 쓰는 쿠폰 칸.
 type DiscountSize = Pick<

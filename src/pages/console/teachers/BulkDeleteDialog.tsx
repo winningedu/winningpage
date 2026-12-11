@@ -5,18 +5,24 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import FilterSelect from "../FilterSelect";
-import Notice from "../Notice";
-import type { GradeLabeler } from "../types";
-import { useGradeLabel } from "../useConsoleMe";
-import { GRADES } from "./ClassRowFields";
-import { DeleteWarning, useDeleteTeachers } from "./DeleteDialog";
-import { classText, type TeacherSummary } from "./roster";
+import FilterSelect from "@/pages/console/FilterSelect";
+import Notice from "@/pages/console/Notice";
+import { GRADES } from "@/pages/console/teachers/ClassRowFields";
+import {
+  DeleteWarning,
+  useDeleteTeachers,
+} from "@/pages/console/teachers/DeleteDialog";
+import {
+  classText,
+  type TeacherSummary,
+} from "@/pages/console/teachers/roster";
 import TeacherDialog, {
   CancelButton,
   ConfirmButton,
   DialogFooter,
-} from "./TeacherDialog";
+} from "@/pages/console/teachers/TeacherDialog";
+import type { GradeLabeler } from "@/pages/console/types";
+import { useGradeLabel } from "@/pages/console/useConsoleMe";
 
 type Mode = "select" | "condition";
 

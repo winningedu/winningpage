@@ -19,7 +19,7 @@ import {
   makeInput,
   requireEntry,
   scoreAreasOf,
-} from "./diagnosisScoringTestFixtures.ts";
+} from "@/lib/diagnosisScoringTestFixtures.ts";
 
 /* ================================================================== *
  * S10. §8 CASE-08 — 결측·배타·NaN 미발생

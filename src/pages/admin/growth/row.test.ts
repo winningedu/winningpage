@@ -7,7 +7,7 @@ import {
   stepLabel,
   stepStatusLabel,
   terminalLabel,
-} from "./row";
+} from "@/pages/admin/growth/row";
 
 const base: GrowthReportItem = {
   id: "r1",

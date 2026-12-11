@@ -1,8 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import type { SummaryItem, SummaryResponse } from "./api";
-import SummaryTab from "./SummaryTab";
+import type { SummaryItem, SummaryResponse } from "@/pages/admin/telemetry/api";
+import SummaryTab from "@/pages/admin/telemetry/SummaryTab";
 
 const base: SummaryItem = {
   day: "2026-10-07",

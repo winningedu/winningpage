@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCouponDeadline } from "./couponDeadline";
+import { formatCouponDeadline } from "@/pages/pricing/couponDeadline";
 
 describe("formatCouponDeadline", () => {
   it("날짜 문자열을 시간대 변환 없이 월 일로 표기한다", () => {

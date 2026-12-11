@@ -27,7 +27,7 @@ import {
   BOARD_SOURCES,
   type BoardRow,
   formatBoardDate,
-} from "./board/boardData";
+} from "@/pages/board/boardData";
 
 // company-intro 슬러그의 page_contents 행 — HeroSection 이 읽는 body 필드만 좁혀서 갖는다
 // (그 외 필드는 이 페이지가 쓰지 않는다, 파일 상단 HeroSection 주석 참고).

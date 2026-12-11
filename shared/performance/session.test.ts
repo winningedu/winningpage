@@ -4,7 +4,7 @@ import {
   sessionDetailResponse,
   sessionQuery,
   sessionWriteResponse,
-} from "./session.js";
+} from "#shared/performance/session.js";
 
 const SID = "3f2b8c1e-9d4a-4b6e-8a1c-0e5d7f9a2b3c";
 const BASIC = {

@@ -8,7 +8,7 @@ import {
   KNOWLEDGE_TEXT_FIELDS,
 } from "#core/knowledge/dedupe.js";
 import type { KnowledgeBulkInput } from "#shared/knowledge/request.js";
-import type { KnowledgeParseResult } from "./types";
+import type { KnowledgeParseResult } from "@/pages/admin/knowledge/bulk/types";
 
 export type BulkRequest = KnowledgeBulkInput;
 

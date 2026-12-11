@@ -15,8 +15,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { api } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
-import { dateOf } from "../date";
-import Notice from "../Notice";
+import { dateOf } from "@/pages/console/date";
+import Notice from "@/pages/console/Notice";
 
 interface DeleteDialogProps {
   busy: boolean;

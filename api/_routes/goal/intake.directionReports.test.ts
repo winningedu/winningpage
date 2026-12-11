@@ -7,9 +7,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const saveGoalDirectionReportMock = vi.fn().mockResolvedValue(undefined);
 
-vi.mock("../../_lib/goal/repo.js", async (importOriginal) => {
+vi.mock("#api/_lib/goal/repo.js", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("../../_lib/goal/repo.js")>();
+    await importOriginal<typeof import("#api/_lib/goal/repo.js")>();
   return {
     ...actual,
     saveGoalDirectionReport: (...args: unknown[]) =>
@@ -23,7 +23,9 @@ describe("regenerateDirectionReports", () => {
   });
 
   it("naesin·jungsi 두 kind 각각 source_type='intake'·source_label='내 현재 위치'로 저장한다", async () => {
-    const { regenerateDirectionReports } = await import("./intake.js");
+    const { regenerateDirectionReports } = await import(
+      "#api/_routes/goal/intake.js"
+    );
     const supabaseAdminStub = {} as never;
 
     await regenerateDirectionReports(supabaseAdminStub, "profile-1", {

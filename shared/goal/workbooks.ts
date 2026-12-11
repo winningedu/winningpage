@@ -2,7 +2,7 @@
 // 현재 페이지가 전체 페이지를 넘는지, 전체 페이지를 고치려는지는 서버가 도메인 규칙으로 막는다(문구를 지킨다).
 
 import { z } from "zod";
-import { emptyResponse, withNotAllowed } from "./gate.js";
+import { emptyResponse, withNotAllowed } from "#shared/goal/gate.js";
 
 /** 브라우저가 보내는 모양. */
 export type WorkbookCreateInput = z.input<typeof workbookCreateBody>;

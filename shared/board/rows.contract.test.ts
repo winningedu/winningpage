@@ -5,9 +5,9 @@ import {
   admissionCaseLogosResponse,
   admissionCasesResponse,
   specialHighschoolCasesResponse,
-} from "./admission-cases.js";
-import { columnsResponse } from "./columns.js";
-import { boardRowsResponse } from "./rows.js";
+} from "#shared/board/admission-cases.js";
+import { columnsResponse } from "#shared/board/columns.js";
+import { boardRowsResponse } from "#shared/board/rows.js";
 
 describe("columnsResponse", () => {
   it("published_at 이 null 이어도 받고 모르는 열은 그대로 둔다", () => {

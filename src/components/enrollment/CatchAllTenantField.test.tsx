@@ -3,8 +3,8 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import CatchAllTenantField from "./CatchAllTenantField";
-import { renderWithQuery, stubApi } from "./testUtils";
+import CatchAllTenantField from "@/components/enrollment/CatchAllTenantField";
+import { renderWithQuery, stubApi } from "@/components/enrollment/testUtils";
 
 vi.mock("@/lib/supabase", () => ({
   supabase: {

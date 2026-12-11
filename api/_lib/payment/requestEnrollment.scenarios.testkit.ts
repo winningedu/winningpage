@@ -6,7 +6,7 @@ import {
   type PaymentKit,
   problem,
   type Scenario,
-} from "./paymentParity.testkit.js";
+} from "#api/_lib/payment/paymentParity.testkit.js";
 
 const FAIL = "결제요청에 실패했습니다.";
 const QTY = "결제 수량이 올바르지 않습니다.";

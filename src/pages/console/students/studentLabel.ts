@@ -1,9 +1,9 @@
 // W6 표기. 학년그룹과 반은 "2학년 3반", 학원은 그룹을 학년 칸에 붙여 "1학년-A레벨 1반"(사이트 결정 4).
 
-import { dateOf } from "../date";
-import { slotLabel } from "../slotLabel";
-import type { GradeLabeler } from "../types";
-import type { StudentRow } from "./types";
+import { dateOf } from "@/pages/console/date";
+import { slotLabel } from "@/pages/console/slotLabel";
+import type { StudentRow } from "@/pages/console/students/types";
+import type { GradeLabeler } from "@/pages/console/types";
 
 export const gradeClassOf = (
   row: StudentRow,

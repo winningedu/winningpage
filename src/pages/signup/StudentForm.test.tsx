@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SignupProvider, useSignup } from "@/context/SignupContext";
 import { trackEvent } from "@/lib/analytics";
 import { ApiError } from "@/lib/http/client";
-import StudentForm from "./StudentForm";
+import StudentForm from "@/pages/signup/StudentForm";
 
 const mocks = vi.hoisted(() => ({
   checkPwnedPassword: vi.fn(),
@@ -35,7 +35,7 @@ vi.mock("@/lib/kakao/api", async (importOriginal) => ({
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
-vi.mock("./api", () => ({
+vi.mock("@/pages/signup/api", () => ({
   useProfileRegistered: () => async () => false,
   useCompleteSignupProfile: () => ({
     mutateAsync: mocks.completeProfile,

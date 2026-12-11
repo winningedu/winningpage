@@ -1,9 +1,12 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { p11 } from "./laterPagesFixture";
-import Page11Plan from "./Page11Plan";
-import { PLAN_LABELS, REPORT_LABELS } from "./parts/labels";
+import { p11 } from "@/components/renewal/report/v3/laterPagesFixture";
+import Page11Plan from "@/components/renewal/report/v3/Page11Plan";
+import {
+  PLAN_LABELS,
+  REPORT_LABELS,
+} from "@/components/renewal/report/v3/parts/labels";
 
 vi.mock("@/config/site", () => ({ site: { brandName: "TEST" } }));
 

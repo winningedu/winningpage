@@ -61,7 +61,7 @@ vi.mock("@/components/performance/step5/SubmissionForm", () => ({
   default: () => <div>제출폼 본문</div>,
 }));
 
-import PerformanceChatPage from "./PerformanceChatPage";
+import PerformanceChatPage from "@/pages/performance/PerformanceChatPage";
 
 const client = new QueryClient();
 

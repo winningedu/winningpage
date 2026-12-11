@@ -6,7 +6,7 @@ import { z } from "zod";
 import {
   refundAccountSchema,
   refundAmountFields,
-} from "../payment/complete-refund.js";
+} from "#shared/payment/complete-refund.js";
 
 export type RefundStatus = z.output<typeof refundStatusSchema>;
 

@@ -11,7 +11,7 @@ vi.mock("react-router", async (importOriginal) => ({
   useNavigate: () => navigateMock,
 }));
 
-import SelfAssessment from "./SelfAssessment";
+import SelfAssessment from "@/pages/services/SelfAssessment";
 
 // 금지 문자: U+2013, U+2014, U+00B7, U+318D, U+2190 부터 U+21FF. 리터럴로 쓰면 검사에 걸려 이스케이프로 만든다.
 const FORBIDDEN_CHARS = /[\u2013\u2014\u00B7\u318D\u2190-\u21FF]/;

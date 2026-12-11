@@ -8,7 +8,7 @@ import {
   kindOf,
   maskTeacherPhone,
   menuLabel,
-} from "./describe.js";
+} from "#api/_lib/accessLog/describe.js";
 
 // admin_access_logs_action_check(20261105043132_b2b_access_log_extension) 와 1:1.
 const ALL_ACTIONS = [

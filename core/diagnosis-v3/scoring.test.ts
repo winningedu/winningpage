@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { P1_CODES, P2_CODES } from "./codes.js";
+import { P1_CODES, P2_CODES } from "#core/diagnosis-v3/codes.js";
 import {
   AREA_STATE_LABELS,
   AUX_PERCENT,
@@ -9,9 +9,9 @@ import {
   SCALE_PERCENT,
   scoreAreas,
   TARGET_SCORE,
-} from "./scoring.js";
-import { CALC_EXAMPLE, validAnswers } from "./testFixtures.js";
-import type { DiagnosisV3Answers, Likert } from "./types.js";
+} from "#core/diagnosis-v3/scoring.js";
+import { CALC_EXAMPLE, validAnswers } from "#core/diagnosis-v3/testFixtures.js";
+import type { DiagnosisV3Answers, Likert } from "#core/diagnosis-v3/types.js";
 
 const withAnswers = (
   patch: Partial<DiagnosisV3Answers>,

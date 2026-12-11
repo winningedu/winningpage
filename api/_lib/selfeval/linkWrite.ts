@@ -1,8 +1,8 @@
 // 본문 생성과 검증에서 쓰는 기록 연계 규칙(명세 No.181~195). 순수 함수만 둔다.
 
-import { LINK_TYPE_LABELS, LINK_TYPES } from "./constants.js";
-import { buildLinkGraph } from "./linkGraph.js";
-import { extractKeywords, extractNumbers } from "./text.js";
+import { LINK_TYPE_LABELS, LINK_TYPES } from "#api/_lib/selfeval/constants.js";
+import { buildLinkGraph } from "#api/_lib/selfeval/linkGraph.js";
+import { extractKeywords, extractNumbers } from "#api/_lib/selfeval/text.js";
 import type {
   ActivityRecordLike,
   LinkCheck,
@@ -11,7 +11,7 @@ import type {
   RecordLink,
   Sentence,
   SupportLinkState,
-} from "./types.js";
+} from "#api/_lib/selfeval/types.js";
 
 /** selfeval_record_links 한 줄(지운 연결 포함). 유형은 DB 값 그대로라 문자열이다. */
 export interface LinkInfo {

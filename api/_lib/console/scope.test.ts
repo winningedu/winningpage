@@ -1,8 +1,8 @@
 // 콘솔 범위 도우미 계약 검증: 기관과 담당 학급으로 거르고, 범위 밖 대상은 404 로 숨긴다.
 
 import { describe, expect, test } from "vitest";
-import { isInScope, scopeQuery } from "./scope.js";
-import type { ConsoleActor } from "./types.js";
+import { isInScope, scopeQuery } from "#api/_lib/console/scope.js";
+import type { ConsoleActor } from "#api/_lib/console/types.js";
 
 const HOMEROOM: ConsoleActor = {
   kind: "homeroom",

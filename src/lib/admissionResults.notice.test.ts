@@ -7,7 +7,7 @@ async function loadLib(admissionResultsNotice: boolean) {
   vi.doMock("@/config/site", () => ({
     site: { features: { admissionResultsNotice } },
   }));
-  return import("./admissionResults");
+  return import("@/lib/admissionResults");
 }
 
 afterEach(() => {

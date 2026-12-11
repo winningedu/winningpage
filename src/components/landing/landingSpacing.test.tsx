@@ -2,10 +2,10 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, test } from "vitest";
-import AcceptanceSection from "./AcceptanceSection";
-import HeroSection from "./HeroSection";
-import PatentBadge from "./PatentBadge";
-import ServicesSection from "./ServicesSection";
+import AcceptanceSection from "@/components/landing/AcceptanceSection";
+import HeroSection from "@/components/landing/HeroSection";
+import PatentBadge from "@/components/landing/PatentBadge";
+import ServicesSection from "@/components/landing/ServicesSection";
 
 // QA3 행67, 랜딩 섹션 간격, 행간 축소. 핵심 클래스만 확인한다.
 describe("랜딩 섹션 간격", () => {

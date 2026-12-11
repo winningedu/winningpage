@@ -1,17 +1,17 @@
 // 7p admission band (spec r78-r81, score sheet 08, 16 r10-r17). Pure TS: every
 // number is read from the sheets at module load.
 
-import { toNineGrade } from "./gradeConvert.js";
-import { OPTIONS, trackOf } from "./options.js";
-import { roundHalfUpInt } from "./round.js";
-import { sheetRows, textCell } from "./sheet.js";
+import { toNineGrade } from "#core/diagnosis-v3/gradeConvert.js";
+import { OPTIONS, trackOf } from "#core/diagnosis-v3/options.js";
+import { roundHalfUpInt } from "#core/diagnosis-v3/round.js";
+import { sheetRows, textCell } from "#core/diagnosis-v3/sheet.js";
 import type {
   AdmissionBand,
   AdmissionResult,
   DiagnosisV3Answers,
   DiagnosisV3Context,
   DiagnosisV3Scores,
-} from "./types.js";
+} from "#core/diagnosis-v3/types.js";
 
 const SHEET_08 = sheetRows("08_합격가능성");
 

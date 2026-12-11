@@ -1,10 +1,13 @@
 // 저장 때 임시 업로드를 banners 로 옮기고 값 안의 임시 URL 을 공개 URL 로 바꾼다.
 
 import { beforeEach, describe, expect, test } from "vitest";
-import { SECTIONS } from "../admin-sections/registry.js";
-import { RouteParamError } from "../hono/routeParam.js";
-import { promoteTempUploads, UploadExpiredError } from "./promote.js";
-import { createFakeStorage } from "./storageTestKit.js";
+import { SECTIONS } from "#api/_lib/admin-sections/registry.js";
+import {
+  promoteTempUploads,
+  UploadExpiredError,
+} from "#api/_lib/admin-uploads/promote.js";
+import { createFakeStorage } from "#api/_lib/admin-uploads/storageTestKit.js";
+import { RouteParamError } from "#api/_lib/hono/routeParam.js";
 
 const U1 = "123e4567-e89b-12d3-a456-426614174000";
 const U2 = "223e4567-e89b-12d3-a456-426614174000";

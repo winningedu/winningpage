@@ -57,25 +57,18 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import type { Tables } from "#core/db/database.types.js";
-import { splitPreviousTopics } from "#core/performance/previous-topics.js";
-import {
-  recommendTopicsBody,
-  type recommendTopicsResponse,
-} from "#shared/performance/recommend-topics.js";
-import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
-import { generateWithRetry, PERFORMANCE_MODEL } from "../../_lib/ai/gemini.js";
+import { scheduleAfterResponse } from "#api/_lib/afterResponse.js";
+import { generateWithRetry, PERFORMANCE_MODEL } from "#api/_lib/ai/gemini.js";
 import {
   performanceTraceContext,
   retryReasonOf,
   validationOf,
-} from "../../_lib/ai/telemetry/performanceContext.js";
-import { createAiTrace } from "../../_lib/ai/telemetry/trace.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, problemResponse } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#api/_lib/ai/telemetry/performanceContext.js";
+import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, problemResponse } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   formatRelevantStudentSessionsForPrompt,
   loadDynamicAssessmentKnowledge,
@@ -83,7 +76,7 @@ import {
   STUDENT_HISTORY_PROMPT_LIMIT,
   TOPIC_MAX_CHARS,
   TOPIC_MAX_ITEMS,
-} from "../../_lib/performance/knowledge.js";
+} from "#api/_lib/performance/knowledge.js";
 import {
   buildTopicExclusionBlock,
   buildTopicRecommendationSystem,
@@ -94,21 +87,28 @@ import {
   TOPIC_MAX_OUTPUT_TOKENS_RETRY,
   TOPIC_PROMPT_VERSION,
   TOPIC_RECOMMENDATION_SCHEMA,
-} from "../../_lib/performance/prompts.js";
+} from "#api/_lib/performance/prompts.js";
 import {
   chargedPerformanceSessionIds,
   consumePerformanceCredit,
   performanceCapDenial,
-} from "../../_lib/performance/tenantCredit.js";
-import { TOPIC_MAX_ROUNDS as MAX_ROUNDS } from "../../_lib/performance/topic-rounds.js";
+} from "#api/_lib/performance/tenantCredit.js";
+import { TOPIC_MAX_ROUNDS as MAX_ROUNDS } from "#api/_lib/performance/topic-rounds.js";
 import {
   findProgramAccessRow,
   hasPaidServiceAccess,
   readQuotaSnapshot,
   SERVICE_CONFIGS,
-} from "../../_lib/serviceAccess.js";
-import { isSchoolmentorSite } from "../../_lib/site.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
+} from "#api/_lib/serviceAccess.js";
+import { isSchoolmentorSite } from "#api/_lib/site.js";
+import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import type { Tables } from "#core/db/database.types.js";
+import { splitPreviousTopics } from "#core/performance/previous-topics.js";
+import {
+  recommendTopicsBody,
+  type recommendTopicsResponse,
+} from "#shared/performance/recommend-topics.js";
 
 /** 세션 SELECT 컬럼(§ SESSION_COLUMNS)과 정확히 대응하는 최소 필드 형태. */
 type SessionRow = Pick<

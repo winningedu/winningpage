@@ -1,8 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
-import type { StoredReport } from "../types.js";
-import { type LoadedInput, type ReportStore, runReport } from "./run.js";
-import { sampleInput } from "./sample.testkit.js";
-import type { BuildInput, ReportRecord } from "./types.js";
+import {
+  type LoadedInput,
+  type ReportStore,
+  runReport,
+} from "#api/_lib/selfeval/report/run.js";
+import { sampleInput } from "#api/_lib/selfeval/report/sample.testkit.js";
+import type {
+  BuildInput,
+  ReportRecord,
+} from "#api/_lib/selfeval/report/types.js";
+import type { StoredReport } from "#api/_lib/selfeval/types.js";
 
 function memoryStore(initial: StoredReport | null = null) {
   const state = { row: initial, claims: 0, busy: false };

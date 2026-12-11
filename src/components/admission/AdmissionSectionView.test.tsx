@@ -18,8 +18,8 @@
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
+import AdmissionSectionView from "@/components/admission/AdmissionSectionView";
 import type { AdmissionDoc, Block } from "@/lib/admissionDoc";
-import AdmissionSectionView from "./AdmissionSectionView";
 
 function render(
   doc: AdmissionDoc | null,

@@ -1,8 +1,8 @@
 // POST /api/inquiry/session 의 이용 게이트와 새 세션 생성 전 한도 확인(Hono 라우트를 루트 앱으로 부른다).
 // 스쿨멘토에서 막히면 기존 코드(403 NO_ENTITLEMENT, 429 QUOTA_EXHAUSTED)에 tenantReason 이 더해진다.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import { sessionResponse } from "#shared/inquiry/session.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
 
 const mocks = vi.hoisted(() => ({
   readInquiryAccess: vi.fn(),
@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
   loadMemberTimeZone: vi.fn(),
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
@@ -25,13 +25,13 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
     },
   }),
 }));
-vi.mock("../../_lib/inquiry/compose.js", async (importActual) => ({
-  ...(await importActual<typeof import("../../_lib/inquiry/compose.js")>()),
+vi.mock("#api/_lib/inquiry/compose.js", async (importActual) => ({
+  ...(await importActual<typeof import("#api/_lib/inquiry/compose.js")>()),
   readInquiryAccess: mocks.readInquiryAccess,
   readInquiryQuota: mocks.readInquiryQuota,
   loadSessionParts: mocks.loadSessionParts,
 }));
-vi.mock("../../_lib/inquiry/db.js", () => ({
+vi.mock("#api/_lib/inquiry/db.js", () => ({
   createSession: mocks.createSession,
   loadAssets: vi.fn(async () => []),
   loadGrowthReports: mocks.loadGrowthReports,
@@ -42,14 +42,14 @@ vi.mock("../../_lib/inquiry/db.js", () => ({
   replaceAssets: vi.fn(),
   updateSessionInfo: vi.fn(),
 }));
-vi.mock("../../_lib/growth/memberZone.js", () => ({
+vi.mock("#api/_lib/growth/memberZone.js", () => ({
   loadMemberTimeZone: mocks.loadMemberTimeZone,
 }));
-vi.mock("../../_lib/inquiry/reply.js", () => ({
+vi.mock("#api/_lib/inquiry/reply.js", () => ({
   resendPendingReplies: mocks.resendPendingReplies,
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/inquiry/session" };
 

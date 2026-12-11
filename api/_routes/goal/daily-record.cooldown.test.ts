@@ -10,7 +10,7 @@ import {
   buildSummaryPayload,
   buildTomorrowTargets,
   computeCooldownState,
-} from "./daily-record.js";
+} from "#api/_routes/goal/daily-record.js";
 
 describe("computeCooldownState", () => {
   test("제출 이력이 없으면(null) 잠금 없음", () => {

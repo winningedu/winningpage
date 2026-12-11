@@ -3,7 +3,7 @@
 // 안내문 선행 조건은 도메인 규칙이라 라우트가 판정한다. 태그와 상세는 모델 산출물이라 화면이 좁혀 읽는다.
 
 import { z } from "zod";
-import { topicSchema } from "./session.js";
+import { topicSchema } from "#shared/performance/session.js";
 
 /** 브라우저가 보내는 모양. */
 export type RecommendTopicsBodyInput = z.input<typeof recommendTopicsBody>;

@@ -2,7 +2,7 @@
 // 문제집 연결 필드끼리의 조합 규칙(페이지는 문제집이 있어야 한다 등)과 문제집 소유 확인은 서버가 도메인 규칙으로 막는다.
 
 import { z } from "zod";
-import { emptyResponse, withNotAllowed } from "./gate.js";
+import { emptyResponse, withNotAllowed } from "#shared/goal/gate.js";
 
 /** 브라우저가 보내는 모양. */
 export type PlanTaskCreateInput = z.input<typeof planTaskCreateBody>;

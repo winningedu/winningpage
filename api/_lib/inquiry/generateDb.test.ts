@@ -9,7 +9,7 @@ import {
   saveDesign,
   saveTopicRound,
   terminateSession,
-} from "./generateDb.js";
+} from "#api/_lib/inquiry/generateDb.js";
 
 function rpcDb(result: unknown, error: { message: string } | null = null) {
   const rpc = vi.fn(async () => ({ data: result, error }));

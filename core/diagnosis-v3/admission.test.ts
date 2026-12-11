@@ -1,7 +1,10 @@
 import { describe, expect, test } from "vitest";
-import { computeAdmission } from "./admission.js";
-import { CALC_EXAMPLE, CALC_EXAMPLE_CONTEXT } from "./testFixtures.js";
-import type { DiagnosisV3Context } from "./types.js";
+import { computeAdmission } from "#core/diagnosis-v3/admission.js";
+import {
+  CALC_EXAMPLE,
+  CALC_EXAMPLE_CONTEXT,
+} from "#core/diagnosis-v3/testFixtures.js";
+import type { DiagnosisV3Context } from "#core/diagnosis-v3/types.js";
 
 const withCuts = (
   cut50: number | null,

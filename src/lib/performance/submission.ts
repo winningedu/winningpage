@@ -41,9 +41,9 @@ import {
   submissionFormResponse,
   submissionSaveResponse,
 } from "#shared/performance/submission.js";
-import { api } from "../http/client";
-import { performanceRequest } from "./apiClient";
-import type { PerformanceResult } from "./types";
+import { api } from "@/lib/http/client";
+import { performanceRequest } from "@/lib/performance/apiClient";
+import type { PerformanceResult } from "@/lib/performance/types";
 
 interface SaveFailureExtra {
   saved?: SavedState | null;

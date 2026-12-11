@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildReport } from "./build.js";
-import { sampleInput } from "./sample.testkit.js";
+import { buildReport } from "#api/_lib/selfeval/report/build.js";
+import { sampleInput } from "#api/_lib/selfeval/report/sample.testkit.js";
 
 describe("buildReport", () => {
   it("reproduces the v4.2 sample facts from code values alone", () => {

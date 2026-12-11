@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { OPTIONS } from "#core/diagnosis-v3/options.js";
 import type { IsoDate } from "#core/diagnosis-v3/types.js";
+import OptionGroup from "@/components/renewal/survey/OptionGroup";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -12,7 +13,6 @@ import {
   SURVEY_V3_QUESTIONS,
 } from "@/data/diagnosisSurveyV3";
 import { scheduleDateBounds, scheduleRowProblem } from "@/lib/renewalSurvey";
-import OptionGroup from "./OptionGroup";
 
 interface ScheduleInputProps {
   value: unknown;

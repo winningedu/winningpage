@@ -1,5 +1,4 @@
 import { describe, expect, test } from "vitest";
-import type { ApiResult, TopicView } from "@/lib/inquiry/api";
 import {
   classifyCall,
   MAX_RUNNING_RETRIES,
@@ -12,7 +11,8 @@ import {
   remainingRerecommends,
   shouldStartRecommend,
   topicBadges,
-} from "./topicsLogic";
+} from "@/components/inquiry/topics/topicsLogic";
+import type { ApiResult, TopicView } from "@/lib/inquiry/api";
 
 function topic(over: Partial<TopicView> = {}): TopicView {
   return {

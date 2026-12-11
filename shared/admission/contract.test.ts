@@ -7,7 +7,7 @@ import {
   RESULTS_BULK_MAX_ITEMS,
   resultsBulkBody,
   resultsRowsQuery,
-} from "./contract.js";
+} from "#shared/admission/contract.js";
 
 describe("activeYearBody", () => {
   test("2000~2100 사이 정수만 받는다", () => {

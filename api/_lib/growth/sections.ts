@@ -1,7 +1,7 @@
 // 성장설계 리포트 37항목 레지스트리와 런타임 스키마(No.5, No.52, No.56, No.87, No.90~94, No.112).
 // 순수 모듈: 외부 의존 없음.
 
-import type { HighGrade } from "./types.js";
+import type { HighGrade } from "#api/_lib/growth/types.js";
 
 /** 항목 표현 형식 6종(No.91). */
 export type SectionFormat =

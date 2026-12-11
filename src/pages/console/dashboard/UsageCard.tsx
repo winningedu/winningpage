@@ -1,7 +1,7 @@
 // 서비스 이용 학생 카드(교 #30). 네이비 면의 원형 그래프와 이용 인원.
 
 import { Skeleton } from "@/components/ui/skeleton";
-import { percent } from "./format";
+import { percent } from "@/pages/console/dashboard/format";
 
 interface UsageCardProps {
   /** null 이면 불러오는 중(뼈대). */

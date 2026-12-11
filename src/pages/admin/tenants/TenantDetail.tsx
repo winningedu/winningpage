@@ -13,8 +13,12 @@ import {
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
 import { useUnsavedGuard } from "@/pages/admin/shared/useUnsavedGuard";
-import { fetchTenantDetail, patchTenant, type TenantDetailRow } from "./api";
-import { mouLabel } from "./contract";
+import {
+  fetchTenantDetail,
+  patchTenant,
+  type TenantDetailRow,
+} from "@/pages/admin/tenants/api";
+import { mouLabel } from "@/pages/admin/tenants/contract";
 import {
   CONTRACT_ORDER_MESSAGE,
   GRACE_ORDER_MESSAGE,
@@ -23,17 +27,21 @@ import {
   tenantFormFromRow,
   tenantPayload,
   validateTenantForm,
-} from "./form";
-import { ORG_TYPE_OPTIONS, REGION_OPTIONS, TIER_OPTIONS } from "./options";
-import SchoolAdminPanel from "./SchoolAdminPanel";
-import ServiceSettingsPanel from "./ServiceSettingsPanel";
+} from "@/pages/admin/tenants/form";
+import {
+  ORG_TYPE_OPTIONS,
+  REGION_OPTIONS,
+  TIER_OPTIONS,
+} from "@/pages/admin/tenants/options";
+import SchoolAdminPanel from "@/pages/admin/tenants/SchoolAdminPanel";
+import ServiceSettingsPanel from "@/pages/admin/tenants/ServiceSettingsPanel";
 import {
   errorDetail,
   schoolAdminsQueryOptions,
   type TenantTab,
   tenantKeys,
   tenantPaths,
-} from "./tenantQueries";
+} from "@/pages/admin/tenants/tenantQueries";
 
 // ---------------------------------------------------------------------------
 // 본사 기관 상세(5번 본사 관리 화면, 사 #144, #159, 결정 r14, r15). 주소가 곧 화면이다:

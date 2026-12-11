@@ -16,7 +16,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   },
 }));
 
-import OrderPaymentTerms from "./OrderPaymentTerms";
+import OrderPaymentTerms from "@/pages/checkout/OrderPaymentTerms";
 
 const CONTRACT = {
   orderId: "o1",

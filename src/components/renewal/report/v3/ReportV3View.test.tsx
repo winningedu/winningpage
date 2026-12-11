@@ -2,11 +2,11 @@ import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import ReportV3View from "@/components/renewal/report/v3/ReportV3View";
+import { FRONT_PAGES } from "@/components/renewal/report/v3/testPages";
 import * as buildPrintDocumentModule from "@/lib/report/buildPrintDocument";
 import * as downloadReportPdfModule from "@/lib/report/downloadReportPdf";
 import * as shouldUseServerPdfModule from "@/lib/report/shouldUseServerPdf";
-import ReportV3View from "./ReportV3View";
-import { FRONT_PAGES } from "./testPages";
 
 const later = (
   <section className="fd-report-sheet" aria-label="later">

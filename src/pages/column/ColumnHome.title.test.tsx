@@ -31,7 +31,7 @@ vi.mock("@/lib/http/client", async (importOriginal) =>
 );
 
 import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
-import ColumnHome from "./ColumnHome";
+import ColumnHome from "@/pages/column/ColumnHome";
 
 function renderHome() {
   render(

@@ -13,8 +13,8 @@ import {
   type enrollmentFields,
   selfAssignResponse,
 } from "#shared/enrollment/self-assign.js";
+import { requireSession } from "@/components/enrollment/requireSession";
 import { ApiError, api } from "@/lib/http/client";
-import { requireSession } from "./requireSession";
 
 export type EnrollmentEndpoint = "self-assign" | "request-change";
 

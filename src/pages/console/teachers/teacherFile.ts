@@ -1,8 +1,8 @@
 // 교사 엑셀(W15)을 브라우저에서 읽는다. 서버 주소 없이 읽고, 결과는 한 줄에 한 학급을 탭으로 이은 글이다.
 // 붙여넣은 글과 같은 parseTeacherLines 로 행을 만든다(교 #122). 첫 시트만 읽고 머리글(첫 칸 "교사명")은 건너뛴다.
 
-import { readSheetLines } from "../sheetFile";
-import type { TeacherFileRow } from "./types";
+import { readSheetLines } from "@/pages/console/sheetFile";
+import type { TeacherFileRow } from "@/pages/console/teachers/types";
 
 export const EMPTY_TEACHER_MESSAGE =
   "엑셀 파일을 읽을 수 없어요. .xlsx, .xls, .csv 파일인지 확인하거나, 엑셀에서 복사한 명단을 붙여넣어 보세요";

@@ -8,6 +8,17 @@
 //   관리자 한 명의 개별 권한(덮어쓰기)을 통째로 바꾼다. 옛 화면처럼 지우고 다시 넣는다(두 단계라 원자적이지 않다). granted_by 는 채우지 않는다.
 // 둘 다 최고 관리자 전용이다.
 
+import { addAuditDetail, admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { VALIDATION_FAILED_MESSAGE } from "#api/_lib/httpResponse.js";
+import { readStaffTarget } from "#api/_lib/staff/auditTarget.js";
+import {
+  checkResourceKeys,
+  replacePermissions,
+  toItems,
+} from "#api/_lib/staff/permissions.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
 import type { DirectoryRow, PermissionItem } from "#shared/staff/contract.js";
 import {
@@ -18,17 +29,6 @@ import {
   staffPatchBody,
   staffProfileParams,
 } from "#shared/staff/detail.js";
-import { addAuditDetail, admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { VALIDATION_FAILED_MESSAGE } from "../../_lib/httpResponse.js";
-import { readStaffTarget } from "../../_lib/staff/auditTarget.js";
-import {
-  checkResourceKeys,
-  replacePermissions,
-  toItems,
-} from "../../_lib/staff/permissions.js";
 
 const NOT_FOUND_MESSAGE = "관리자를 찾을 수 없습니다.";
 const LAST_SUPER_MESSAGE =

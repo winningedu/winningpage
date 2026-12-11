@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import {
   PREMIUM_ADMISSION_A_PATH,
   PREMIUM_ADMISSION_S_PATH,
-} from "./premiumRoutesPaths";
+} from "@/components/premium/premiumRoutesPaths";
 
 // 대입컨설팅 A/S 프로그램 상단 탭바 — 헤더 바로 아래, 히어로 위. 시안: 검정 풀폭,
 // 세로 패딩 40px(2.5rem), 탭 2개 중앙 정렬 gap 60px(3.75rem), 탭 세로 패딩 20px(1.25rem),

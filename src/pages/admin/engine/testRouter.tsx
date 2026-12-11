@@ -9,11 +9,11 @@ import {
   RouterProvider,
 } from "react-router";
 import { AdminSectionRoute } from "@/pages/Admin";
+import { TestQueryProvider } from "@/pages/admin/engine/testQuery";
 import {
   MenuEditAccessProvider,
   SectionEditAccessProvider,
 } from "@/pages/admin/shared/sectionEditAccess";
-import { TestQueryProvider } from "./testQuery";
 
 export function renderSectionRoutes(
   section: string,

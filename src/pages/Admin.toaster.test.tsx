@@ -20,15 +20,15 @@ vi.mock("@/context/AuthProvider", () => ({
   useAuth: () => ({ userId: null }),
 }));
 
-vi.mock("./admin/shared/adminSession", () => ({
+vi.mock("@/pages/admin/shared/adminSession", () => ({
   getFreshSupabaseAccessTokenOrSignOut: async () => "token",
 }));
 
 import { toast } from "@/components/ui/toast";
-import { AdminLayout } from "./Admin";
-import { reportAdminError } from "./admin/shared/adminErrors";
-import { toastWarning } from "./admin/shared/adminToast";
-import { confirmAdmin } from "./admin/shared/confirmAdmin";
+import { AdminLayout } from "@/pages/Admin";
+import { reportAdminError } from "@/pages/admin/shared/adminErrors";
+import { toastWarning } from "@/pages/admin/shared/adminToast";
+import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
 
 afterEach(() => {
   vi.restoreAllMocks();

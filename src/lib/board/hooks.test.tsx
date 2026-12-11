@@ -10,7 +10,6 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: { get: mocks.get, post: mocks.post },
 }));
 
-import { ApiError } from "@/lib/http/client";
 import {
   useAcceptanceRates,
   useAdmissionCase,
@@ -22,7 +21,8 @@ import {
   useColumns,
   useIncrementBoardView,
   useSpecialHighschoolCases,
-} from "./hooks";
+} from "@/lib/board/hooks";
+import { ApiError } from "@/lib/http/client";
 
 function Wrapper({ children }: { children: ReactNode }) {
   const [client] = useState(

@@ -3,7 +3,7 @@
 // student_can_pay_alone 은 자녀가 만 14세 이상이라 본인 명의로 결제할 수 있는지다(DB 함수 fn_student_can_pay_alone 의 답). 거짓이면 학부모가 동의할 수 없고 반려만 할 수 있다.
 
 import { z } from "zod";
-import { couponRedemption, orderItem } from "./orders.js";
+import { couponRedemption, orderItem } from "#shared/mypage/orders.js";
 
 export type MyPendingOrder = z.output<typeof myPendingOrder>;
 

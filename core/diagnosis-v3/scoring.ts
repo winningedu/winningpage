@@ -1,11 +1,16 @@
 // Area scores (spec No 32-41; score sheets 01, 02, 03, 05, 06, 16).
 
-import { AREAS, MIND_CODES, P1_CODES, P2_CODES } from "./codes.js";
-import { SCALE_ITEMS, scaleValue } from "./likert.js";
-import { OPTIONS, trackOf } from "./options.js";
-import { roundHalfUp1, roundHalfUpInt } from "./round.js";
-import { numberCell, sheetRows, textCell } from "./sheet.js";
-import { orderHighToLow, orderLowToHigh } from "./tie.js";
+import {
+  AREAS,
+  MIND_CODES,
+  P1_CODES,
+  P2_CODES,
+} from "#core/diagnosis-v3/codes.js";
+import { SCALE_ITEMS, scaleValue } from "#core/diagnosis-v3/likert.js";
+import { OPTIONS, trackOf } from "#core/diagnosis-v3/options.js";
+import { roundHalfUp1, roundHalfUpInt } from "#core/diagnosis-v3/round.js";
+import { numberCell, sheetRows, textCell } from "#core/diagnosis-v3/sheet.js";
+import { orderHighToLow, orderLowToHigh } from "#core/diagnosis-v3/tie.js";
 import type {
   AreaCode,
   AreaScore,
@@ -16,7 +21,7 @@ import type {
   Likert,
   MindCode,
   P2Code,
-} from "./types.js";
+} from "#core/diagnosis-v3/types.js";
 
 interface Picks {
   readonly options: readonly { ordinal: number; area?: AreaCode }[];

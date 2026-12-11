@@ -1,5 +1,12 @@
 import { ChevronDown, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import {
+  type DiagnosisWrite,
+  reportDiagnosisError,
+  useDiagnosisLists,
+  useDiagnosisWrite,
+  useLoadErrorToast,
+} from "@/pages/admin/learning-diagnosis/api";
 import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
 import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
 import {
@@ -16,13 +23,6 @@ import {
 } from "@/pages/admin/shared/formFields";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
-import {
-  type DiagnosisWrite,
-  reportDiagnosisError,
-  useDiagnosisLists,
-  useDiagnosisWrite,
-  useLoadErrorToast,
-} from "./api";
 
 // DB 로우 shape을 이 파일 안에서 로컬로 정의한다(learning_diagnosis_* 테이블, 새 전역 타입 파일 없음).
 // id 컬럼은 uuid(sql/00_base_schema.sql learning_diagnosis_*) — supabase-js가 string으로 반환한다.

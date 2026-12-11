@@ -37,8 +37,8 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
+import PaymentsTab from "@/components/mypage/PaymentsTab";
 import { ApiError } from "@/lib/http/client";
-import PaymentsTab from "./PaymentsTab";
 
 const PROFILE = {
   id: "student-1",

@@ -2,8 +2,8 @@ import { describe, expect, test } from "vitest";
 import {
   type DeriveInquiryStepsInput,
   deriveInquirySteps,
-} from "./deriveInquirySteps";
-import { INQUIRY_PATHS } from "./inquiryPaths";
+} from "@/components/inquiry/deriveInquirySteps";
+import { INQUIRY_PATHS } from "@/components/inquiry/inquiryPaths";
 
 type S = NonNullable<DeriveInquiryStepsInput["session"]>;
 

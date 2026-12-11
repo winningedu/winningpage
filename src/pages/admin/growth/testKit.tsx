@@ -3,9 +3,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
+import GrowthReportsAdmin from "@/pages/admin/growth/GrowthReportsAdmin";
+import { GROWTH_REPORTS_PATH } from "@/pages/admin/growth/paths";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
-import GrowthReportsAdmin from "./GrowthReportsAdmin";
-import { GROWTH_REPORTS_PATH } from "./paths";
 
 export const LIST = "admin/growth-reports";
 export const detailPath = (id: string) => `${LIST}/${id}`;

@@ -3,7 +3,7 @@
 
 import { renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { useIsMobile } from "./use-mobile";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 describe("useIsMobile", () => {
   const desktopWidth = window.innerWidth;

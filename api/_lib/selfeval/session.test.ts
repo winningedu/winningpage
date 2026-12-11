@@ -11,7 +11,7 @@ import {
   progress,
   routeForStep,
   stepRecord,
-} from "./session.js";
+} from "#api/_lib/selfeval/session.js";
 
 describe("currentAcademicYear", () => {
   it("한국 시간 3월 1일부터 새 학년도이고 2월까지는 전년도다", () => {

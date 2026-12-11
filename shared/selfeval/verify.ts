@@ -2,9 +2,12 @@
 // 응답 객체는 looseObject 라 서버가 필드를 더해도 브라우저가 거절하지 않는다.
 
 import { z } from "zod";
-import { sessionStepSchema } from "./contract.js";
-import { mandatoryFixSchema, verificationSectionsSchema } from "./sections.js";
-import { stepIssueSchema } from "./session.js";
+import { sessionStepSchema } from "#shared/selfeval/contract.js";
+import {
+  mandatoryFixSchema,
+  verificationSectionsSchema,
+} from "#shared/selfeval/sections.js";
+import { stepIssueSchema } from "#shared/selfeval/session.js";
 
 /** 브라우저가 보내는 모양. */
 export type VerifyBodyInput = z.input<typeof verifyBody>;

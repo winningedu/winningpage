@@ -1,7 +1,7 @@
 // POST /api/inquiry/assets 의 검증, 이용권, 소유자 격리, 단계 게이트와 성공 응답 계약(Hono 라우트를 루트 앱으로 부른다).
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import { assetsResponse } from "#shared/inquiry/assets.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
 
 const SID = "123e4567-e89b-12d3-a456-426614174000";
 
@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   updatePlanItem: vi.fn(),
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
@@ -23,11 +23,11 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
     },
   }),
 }));
-vi.mock("../../_lib/inquiry/compose.js", async (importActual) => ({
-  ...(await importActual<typeof import("../../_lib/inquiry/compose.js")>()),
+vi.mock("#api/_lib/inquiry/compose.js", async (importActual) => ({
+  ...(await importActual<typeof import("#api/_lib/inquiry/compose.js")>()),
   readInquiryAccess: mocks.readInquiryAccess,
 }));
-vi.mock("../../_lib/inquiry/db.js", () => ({
+vi.mock("#api/_lib/inquiry/db.js", () => ({
   loadPlanItem: mocks.loadPlanItem,
   loadRecordsByIds: mocks.loadRecordsByIds,
   loadSession: mocks.loadSession,
@@ -35,7 +35,7 @@ vi.mock("../../_lib/inquiry/db.js", () => ({
   updatePlanItem: mocks.updatePlanItem,
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/inquiry/assets" };
 

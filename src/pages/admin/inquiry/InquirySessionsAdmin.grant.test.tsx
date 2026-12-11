@@ -7,12 +7,12 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("@/lib/http/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/http/client")>()),
-  api: (await import("./fakeApi")).fakeApi,
+  api: (await import("@/pages/admin/inquiry/fakeApi")).fakeApi,
 }));
 
 import { ApiError } from "@/lib/http/client";
-import { callsTo, on, resetApi } from "./fakeApi";
-import { LIST, listBody, renderInquiry } from "./testKit";
+import { callsTo, on, resetApi } from "@/pages/admin/inquiry/fakeApi";
+import { LIST, listBody, renderInquiry } from "@/pages/admin/inquiry/testKit";
 
 const GRANT = "admin/inquiry-grant";
 const SEARCH = "admin/students/search";

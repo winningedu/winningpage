@@ -10,23 +10,23 @@
 // 오류(problem): 기간 형식이나 순서가 틀리면 400 VALIDATION_FAILED, 시간대 헤더가 없으면 400 TIME_ZONE_REQUIRED,
 // env 가 없으면 503 NOT_CONFIGURED, Vercel 이 오류를 내면 502 UPSTREAM_ERROR, GET 이외는 405.
 
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
+import {
+  loadWebAnalyticsReport,
+  parseRange,
+  readWebAnalyticsConfig,
+  WebAnalyticsUpstreamError,
+} from "#api/_lib/web-analytics/report.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
 import {
   WEB_ANALYTICS_ERROR,
   type WebAnalyticsReport,
   webAnalyticsQuery,
 } from "#shared/web-analytics/contract.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { TimeZoneRequiredError } from "../../_lib/timeZone.js";
-import {
-  loadWebAnalyticsReport,
-  parseRange,
-  readWebAnalyticsConfig,
-  WebAnalyticsUpstreamError,
-} from "../../_lib/web-analytics/report.js";
 
 const guard = admin({
   permission: { key: "webAnalytics" },

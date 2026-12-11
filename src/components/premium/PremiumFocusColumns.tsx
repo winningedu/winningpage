@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
-import PremiumSectionHeading from "./PremiumSectionHeading";
+import PremiumSectionHeading from "@/components/premium/PremiumSectionHeading";
 import {
   PREMIUM_CONTAINER_CLASS,
   PREMIUM_GRADUATE_GREEN,
   PREMIUM_HEADING_GAP_CLASS,
   PREMIUM_NATURAL_TEXT_CLASS,
   PREMIUM_SECTION_PADDING_CLASS,
-} from "./premiumTokens";
+} from "@/components/premium/premiumTokens";
 
 // "위닝에듀는 이 2가지에만 집중합니다" 섹션 — 흰 패널 위 2컬럼, 각 컬럼은 제목(+옵션
 // 뱃지) + 밑줄 + 불릿 리스트 + 옵션 하단 문단. 패널 아래 각주 리스트를 별도로 둔다.

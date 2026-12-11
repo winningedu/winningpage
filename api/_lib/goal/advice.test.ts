@@ -16,7 +16,7 @@ import {
   pickMajorTheme,
   pickPlanMode,
   postprocessAdviceText,
-} from "./advice.js";
+} from "#api/_lib/goal/advice.js";
 
 function makeStudent(
   overrides: Partial<AdviceStudentContext> = {},

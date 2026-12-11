@@ -16,10 +16,14 @@ import {
 import { site } from "@/config/site";
 import { useToast } from "@/context/ToastContext";
 import { ApiError } from "@/lib/http/client";
-import { useAttachmentUrl, useDeletePost, useQnaPost } from "./api";
-import { LOCKED_TEXT, qnaErrorMessage, REDACTED_TEXT } from "./errors";
-import { SECRET_SCOPE } from "./labels";
-import { ownerAction } from "./ownerAction";
+import { useAttachmentUrl, useDeletePost, useQnaPost } from "@/pages/qna/api";
+import {
+  LOCKED_TEXT,
+  qnaErrorMessage,
+  REDACTED_TEXT,
+} from "@/pages/qna/errors";
+import { SECRET_SCOPE } from "@/pages/qna/labels";
+import { ownerAction } from "@/pages/qna/ownerAction";
 
 // 글 보기(/online-inquiry/:id). 본문과 답변은 일반 텍스트로만 그린다(결정 20, 줄바꿈은 whitespace-pre-wrap).
 // 작성자는 답변 전이고 상태가 답변대기(도입은 접수)일 때만 수정, 삭제한다(결정 14). 가린 글은 삭제만(결정 29).

@@ -8,7 +8,7 @@ import {
   stepLabel,
   stepStatusLabel,
   terminalLabel,
-} from "./row";
+} from "@/pages/admin/inquiry/row";
 
 const mode: InquirySessionItem["generation"]["modes"][string] = {
   status: "pending",

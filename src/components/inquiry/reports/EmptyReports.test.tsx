@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
-import EmptyReports from "./EmptyReports";
+import EmptyReports from "@/components/inquiry/reports/EmptyReports";
 
 describe("EmptyReports", () => {
   it("안내 문구와 정보 입력으로 가는 시작 버튼을 그린다", () => {

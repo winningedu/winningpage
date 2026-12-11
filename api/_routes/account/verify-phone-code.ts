@@ -14,22 +14,22 @@
 //   보고 최신 미소비 건을 대상으로 함)을 그대로 유지한다.
 
 import type { z } from "zod";
-import {
-  VERIFY_PHONE_CODE_ERROR,
-  verifyPhoneCodeBody,
-  type verifyPhoneCodeResponseSchema,
-} from "#shared/account/verify-phone-code.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { validate } from "../../_lib/hono/validate.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   hashCode,
   isValidMobile,
   MAX_VERIFY_ATTEMPTS,
   normalizePhone,
   safeCompareHash,
-} from "../../_lib/phoneCode.js";
+} from "#api/_lib/phoneCode.js";
+import {
+  VERIFY_PHONE_CODE_ERROR,
+  verifyPhoneCodeBody,
+  type verifyPhoneCodeResponseSchema,
+} from "#shared/account/verify-phone-code.js";
 
 const guard = publicRoute({
   unhandledMessage: "인증번호 확인 중 오류가 발생했습니다.",

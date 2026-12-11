@@ -1,8 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import ScheduleInput from "@/components/renewal/survey/ScheduleInput";
 import { SCHEDULE_FIELD_LABELS } from "@/data/diagnosisSurveyV3";
-import ScheduleInput from "./ScheduleInput";
 
 afterEach(cleanup);
 

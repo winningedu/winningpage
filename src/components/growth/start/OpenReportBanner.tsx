@@ -1,9 +1,9 @@
-import type { OpenReport } from "@/lib/growth/api";
 import {
   formatSavedAt,
   formatStartedDate,
   progressPercent,
-} from "./startLogic";
+} from "@/components/growth/start/startLogic";
+import type { OpenReport } from "@/lib/growth/api";
 
 export default function OpenReportBanner({
   openReport,

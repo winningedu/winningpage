@@ -1,10 +1,10 @@
 // 4-week plan (21_4주플랜, 15_4주과제 copy). Area orders come in already
 // sorted low to high by the 23 tie rule, so the plan never re-ranks areas.
 
-import { AREAS } from "./codes.js";
-import { OPTIONS } from "./options.js";
-import { sheetRows, textCell } from "./sheet.js";
-import { COPY_SHEETS, COPY_TEXT } from "./source/copyText.js";
+import { AREAS } from "#core/diagnosis-v3/codes.js";
+import { OPTIONS } from "#core/diagnosis-v3/options.js";
+import { sheetRows, textCell } from "#core/diagnosis-v3/sheet.js";
+import { COPY_SHEETS, COPY_TEXT } from "#core/diagnosis-v3/source/copyText.js";
 import type {
   DiagnosisV3Answers,
   DiagnosisV3Scores,
@@ -18,7 +18,7 @@ import type {
   PlannerPage,
   PlanTask,
   ScheduleEvent,
-} from "./types.js";
+} from "#core/diagnosis-v3/types.js";
 
 type ExamOps = DiagnosisV3Scores["examOps"];
 type Week = PlanTask["week"];

@@ -2,8 +2,8 @@ import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
+import ServiceCatalog from "@/components/pricing/ServiceCatalog";
 import type { ServiceGroup, ServiceProduct } from "@/lib/products";
-import ServiceCatalog from "./ServiceCatalog";
 
 // 번들 구성 조회는 이 테스트의 관심사가 아니다(org 한정 상품 없음).
 vi.mock("@/components/mypage/bundleComposition", () => ({

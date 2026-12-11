@@ -4,7 +4,7 @@ import {
   generationSectionsSchema,
   sentenceSchema,
   verificationSectionsSchema,
-} from "./sections.js";
+} from "#shared/selfeval/sections.js";
 
 const evidence = {
   sourceType: "P",

@@ -9,7 +9,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: { post },
 }));
 
-import { postServiceCreditAdjust } from "./api";
+import { postServiceCreditAdjust } from "@/pages/admin/service-credit/api";
 
 const keyOf = (call: number): unknown =>
   post.mock.calls[call]?.[1]?.headers?.["Idempotency-Key"];

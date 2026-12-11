@@ -1,7 +1,11 @@
 // 회원 상세 계약: 서버가 검증하는 요청 스키마.
 
 import { describe, expect, test } from "vitest";
-import { memberIdParams, memberPatchBody, memberTenantBody } from "./detail.js";
+import {
+  memberIdParams,
+  memberPatchBody,
+  memberTenantBody,
+} from "#shared/members/detail.js";
 
 const ID = "5b1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 

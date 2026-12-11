@@ -19,15 +19,15 @@ vi.mock("@/lib/pwnedPassword", async (importOriginal) => ({
   checkPwnedPassword: pwned.check,
 }));
 
-import ConsoleGate from "./ConsoleGate";
-import MyPage from "./MyPage";
+import ConsoleGate from "@/pages/console/ConsoleGate";
+import MyPage from "@/pages/console/MyPage";
 import {
   type ApiHandler,
   homeroomMe,
   problem,
   renderRoutes,
   stubApi,
-} from "./testUtils";
+} from "@/pages/console/testUtils";
 
 const routes = [
   {

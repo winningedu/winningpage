@@ -1,5 +1,5 @@
-import { isExpired } from "../session.js";
-import type { GrowthReportRow } from "../types.js";
+import { isExpired } from "#api/_lib/growth/session.js";
+import type { GrowthReportRow } from "#api/_lib/growth/types.js";
 
 export type StepStatus = "pending" | "running" | "done" | "failed";
 

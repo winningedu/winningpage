@@ -58,8 +58,8 @@ vi.mock("@/components/ui/RouteLoadingOverlay", () => ({
   default: () => null,
 }));
 
-import GrowthAppLayout from "./GrowthAppLayout";
-import { useGrowthScreenStep } from "./GrowthShellContext";
+import GrowthAppLayout from "@/components/growth/GrowthAppLayout";
+import { useGrowthScreenStep } from "@/components/growth/GrowthShellContext";
 
 // 시작 화면 대신 1단계만 올리는 더미 자식. 레이아웃 스모크는 페이지 내용에 의존하지 않는다.
 function StepOneChild() {

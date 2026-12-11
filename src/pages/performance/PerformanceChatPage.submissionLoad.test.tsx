@@ -58,7 +58,7 @@ vi.mock("@/components/performance/step5/SubmissionForm", () => ({
 }));
 
 import { queryClient } from "@/lib/queryClient";
-import PerformanceChatPage from "./PerformanceChatPage";
+import PerformanceChatPage from "@/pages/performance/PerformanceChatPage";
 
 function renderPage() {
   return render(

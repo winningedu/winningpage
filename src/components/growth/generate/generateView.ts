@@ -1,8 +1,11 @@
+import { STEP_LABELS } from "@/components/growth/generate/stepLabels";
+import type {
+  GenerationAction,
+  GenerationState,
+} from "@/components/growth/types";
 import { site } from "@/config/site";
 import type { StepProgress } from "@/lib/growth/api";
 import type { TenantBlockReason } from "@/lib/tenantBlock";
-import type { GenerationAction, GenerationState } from "../types";
-import { STEP_LABELS } from "./stepLabels";
 
 export type StepBadge = "완료" | "진행 중" | "대기" | "실패";
 

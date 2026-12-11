@@ -8,11 +8,11 @@ import {
   useMemo,
   useState,
 } from "react";
+import type { SelfevalScreenStep } from "@/components/selfeval/deriveSelfevalSteps";
 import { useSession } from "@/context/SessionContext";
 import { SelfevalApiError, selfevalEntryQuery } from "@/lib/selfeval/queries";
 import type { EntryResponse, SessionListItem } from "@/lib/selfeval/types";
 import { studentNameQuery } from "@/lib/student-profile/api";
-import type { SelfevalScreenStep } from "./deriveSelfevalSteps";
 
 // 자기평가서 셸 전역 상태. 성장설계 GrowthShellContext 와 같은 구조다.
 // 시작 화면, 기본 입력, 사이드바가 같은 진입 정보를 읽도록 셸에서 한 번만 받는다

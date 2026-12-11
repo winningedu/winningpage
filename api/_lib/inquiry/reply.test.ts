@@ -1,19 +1,21 @@
 // 성장설계 회신 재전송 테스트(부록 A 1번, 개발계획 §2 22).
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { CompleteResult } from "../types.js";
+import type { CompleteResult } from "#api/_lib/types.js";
 
 const loadReplyPendingSessions = vi.fn();
 const loadActivityRecordForSession = vi.fn();
 const clearReplyPending = vi.fn();
 
-vi.mock("./db.js", () => ({
+vi.mock("#api/_lib/inquiry/db.js", () => ({
   loadReplyPendingSessions: (...a: unknown[]) => loadReplyPendingSessions(...a),
   loadActivityRecordForSession: (...a: unknown[]) =>
     loadActivityRecordForSession(...a),
   clearReplyPending: (...a: unknown[]) => clearReplyPending(...a),
 }));
 
-const { decideReplyOutcome, resendPendingReplies } = await import("./reply.js");
+const { decideReplyOutcome, resendPendingReplies } = await import(
+  "#api/_lib/inquiry/reply.js"
+);
 
 const okResult = { ok: true, changed: true, item: {} } as CompleteResult;
 const failResult = (code: string) =>

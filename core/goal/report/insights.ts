@@ -7,7 +7,7 @@
 // 절 실측). 원본 목업(goalReportMock.js)의 "김주원 학생, ..." 서두는 이 스키마로는 만들 수
 // 없는 문장이라 이식하지 않는다(판단 지점).
 
-import { round1 } from "./aggregate.js";
+import { round1 } from "#core/goal/report/aggregate.js";
 
 interface HeroNarrativeInput {
   period: "weekly" | "monthly";

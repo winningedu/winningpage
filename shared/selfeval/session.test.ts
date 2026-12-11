@@ -1,7 +1,7 @@
 // 자기평가서 세션 계약: 서버가 검증하는 요청 스키마(생성, 수정, 파기)와 기본 입력 재검증.
 
 import { describe, expect, test } from "vitest";
-import { sessionBasicsSchema, sessionBody } from "./session.js";
+import { sessionBasicsSchema, sessionBody } from "#shared/selfeval/session.js";
 
 const valid = {
   academicYear: 2026,

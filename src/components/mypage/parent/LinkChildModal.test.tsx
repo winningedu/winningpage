@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import LinkChildModal from "./LinkChildModal";
+import LinkChildModal from "@/components/mypage/parent/LinkChildModal";
 
 // 학생 화면(ProfileTab)과 같은 스위치: 사이트로 고른다. 스쿨멘토는
 // "학생 고유코드", 위닝에듀는 "연결코드"로 부른다.

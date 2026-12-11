@@ -1,8 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { FRONT_PAGES } from "../testPages";
-import RadarChart7 from "./RadarChart7";
+import RadarChart7 from "@/components/renewal/report/v3/parts/RadarChart7";
+import { FRONT_PAGES } from "@/components/renewal/report/v3/testPages";
 
 const stages = FRONT_PAGES.p4.cycle.stages;
 

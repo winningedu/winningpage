@@ -13,7 +13,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
 import { ApiError } from "@/lib/http/client";
-import DynamicPage from "./DynamicPage";
+import DynamicPage from "@/pages/DynamicPage";
 
 const page = {
   body: "본문입니다",

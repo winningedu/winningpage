@@ -1,4 +1,4 @@
-import type { PremiumBookAdminConfig } from "./types";
+import type { PremiumBookAdminConfig } from "@/pages/admin/premium-book/types";
 
 // 모든 하위 화면 위에 같은 제목과 홈페이지 반영 안내를 둔다.
 export function Heading({ config }: { config: PremiumBookAdminConfig }) {

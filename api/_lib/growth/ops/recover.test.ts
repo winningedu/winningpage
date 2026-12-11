@@ -3,7 +3,7 @@ import {
   canRecover,
   cloneForRecovery,
   validateRecoverBody,
-} from "./recover.js";
+} from "#api/_lib/growth/ops/recover.js";
 
 const terminal = {
   reason: "3단계 시도 상한 초과",

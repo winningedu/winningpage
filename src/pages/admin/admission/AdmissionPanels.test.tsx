@@ -53,12 +53,12 @@ vi.mock("@/lib/admissionResultsBulkXlsx", () => ({
 }));
 
 import { ApiError } from "@/lib/http/client";
-import { AdminChunkError } from "@/pages/admin/shared/adminErrors";
-import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
 import {
   AdmissionListSummary,
   AdmissionResultsListSummary,
-} from "./AdmissionPanels";
+} from "@/pages/admin/admission/AdmissionPanels";
+import { AdminChunkError } from "@/pages/admin/shared/adminErrors";
+import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
 
 const YEAR_PATH = "admin/admission/active-year";
 

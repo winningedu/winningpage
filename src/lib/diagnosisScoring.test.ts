@@ -18,7 +18,7 @@ import {
   roundHalfUp,
   sortByScoreAsc,
   stateOf,
-} from "./diagnosisScoring.js";
+} from "@/lib/diagnosisScoring.js";
 
 // ── 1. sortByScoreAsc 동점 타이브레이크 ─────────────────────────────
 // 규칙(§4.2.1): 점수 오름차순, 동점이면 areas 배열의 인덱스 순으로 가른다.

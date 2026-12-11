@@ -35,7 +35,7 @@ import {
   GrowthShellProvider,
   useGrowthScreenStep,
   useGrowthShell,
-} from "./GrowthShellContext";
+} from "@/components/growth/GrowthShellContext";
 
 const OPEN = {
   id: "r1",

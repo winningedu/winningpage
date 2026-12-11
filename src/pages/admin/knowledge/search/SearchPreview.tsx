@@ -17,14 +17,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
+  postSearchPreview,
+  type SearchPreviewResult,
+} from "@/pages/admin/knowledge/api";
+import { errorMessage } from "@/pages/admin/knowledge/errorMessage";
+import SearchResultTable from "@/pages/admin/knowledge/search/SearchResultTable";
+import {
   Field,
   Select,
   Textarea,
   TextInput,
 } from "@/pages/admin/shared/formFields";
-import { postSearchPreview, type SearchPreviewResult } from "../api";
-import { errorMessage } from "../errorMessage";
-import SearchResultTable from "./SearchResultTable";
 
 interface PreviewConfig {
   title: string;

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import Step5MockExam from "@/components/goal/onboarding/steps/Step5MockExam";
 import { GoalOnboardingProvider } from "@/context/GoalOnboardingContext";
-import Step5MockExam from "./Step5MockExam";
 
 // 로컬 E2E 후속 — 백분위 칩에 선택 상태가 시각적으로만 있고 접근성 트리(aria-pressed)에는
 // 없던 문제 + 등급만 입력하고 칩을 안 누르면 아무 칩도 선택 상태로 안 보이던 문제(팀장

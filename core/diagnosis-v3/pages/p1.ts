@@ -1,6 +1,6 @@
 // 1p 요약 (22 r9-r27).
 
-import { AREAS, P1_CODES } from "../codes.js";
+import { AREAS, P1_CODES } from "#core/diagnosis-v3/codes.js";
 import {
   copy,
   copyCell,
@@ -8,18 +8,22 @@ import {
   MIDDLE_AVERAGE_LABEL,
   numbersIn,
   reportCell,
-} from "../copy.js";
-import { OPTIONS, trackOf } from "../options.js";
-import { dateOfDay, formatDue, WEEKS } from "../plan.js";
-import { TARGET_SCORE } from "../scoring.js";
+} from "#core/diagnosis-v3/copy.js";
+import { OPTIONS, trackOf } from "#core/diagnosis-v3/options.js";
+import {
+  narrative,
+  nextText,
+  scoreBar,
+} from "#core/diagnosis-v3/pages/common.js";
+import { dateOfDay, formatDue, WEEKS } from "#core/diagnosis-v3/plan.js";
+import { TARGET_SCORE } from "#core/diagnosis-v3/scoring.js";
 import type {
   AreaScore,
   DiagnosisV3Answers,
   Engine,
   Page1,
   TextBlock,
-} from "../types.js";
-import { narrative, nextText, scoreBar } from "./common.js";
+} from "#core/diagnosis-v3/types.js";
 
 /** The 「..」 word of a 22 D cell, e.g. 「미입력」 (22 r13, r15). */
 const quoted = (r: number) => {

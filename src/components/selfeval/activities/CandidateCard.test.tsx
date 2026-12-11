@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
+import CandidateCard from "@/components/selfeval/activities/CandidateCard";
 import type { CandidateRow } from "@/lib/selfeval/types";
-import CandidateCard from "./CandidateCard";
 
 function row(over: Partial<CandidateRow> = {}): CandidateRow {
   return {

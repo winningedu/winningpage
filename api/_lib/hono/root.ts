@@ -1,10 +1,10 @@
 // 서비스 루트 앱의 공통 층: 원문 경로 검사, 요청 로그, JSON charset, notFound, onError. 영역 앱은 .route() 로 붙인다(api/_routes/app.ts).
 
-import { handleError } from "./error.js";
-import { baseFactory } from "./factory.js";
-import { requestLog } from "./log.js";
-import { notFoundHandler } from "./problem.js";
-import { rawPath, rawRouteKey } from "./request.js";
+import { handleError } from "#api/_lib/hono/error.js";
+import { baseFactory } from "#api/_lib/hono/factory.js";
+import { requestLog } from "#api/_lib/hono/log.js";
+import { notFoundHandler } from "#api/_lib/hono/problem.js";
+import { rawPath, rawRouteKey } from "#api/_lib/hono/request.js";
 
 /**
  * 원문 경로 검사. 빈 구간, ".", "..", 역슬래시, "%", 대괄호가 있으면 라우트를 찾지 않고 404 다.

@@ -11,7 +11,7 @@
 
 import { expect, test } from "vitest";
 
-import type { AcademySlot, DayPattern } from "./schedule.js";
+import type { AcademySlot, DayPattern } from "#core/goal/calc/schedule.js";
 import {
   ACADEMY_COMMUTE_HOURS,
   calcAvailableHours,
@@ -20,7 +20,7 @@ import {
   getEffectiveScheduleTarget,
   getStudyMultiplier,
   sumWeeklySchedule,
-} from "./schedule.js";
+} from "#core/goal/calc/schedule.js";
 
 const EPS = 1e-9;
 const near = (a: number, b: number, label: string) =>

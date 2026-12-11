@@ -15,7 +15,7 @@ import {
   AdminChunkError,
   buildFieldLabels,
   reportAdminError,
-} from "./adminErrors";
+} from "@/pages/admin/shared/adminErrors";
 
 afterEach(() => {
   vi.restoreAllMocks();

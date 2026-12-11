@@ -25,9 +25,9 @@ vi.mock("@/context/SignupContext", () => ({
   }),
 }));
 
-import LinkChoice from "./LinkChoice";
-import LinkCode from "./LinkCode";
-import ParentHome from "./ParentHome";
+import LinkChoice from "@/pages/signup/parent/LinkChoice";
+import LinkCode from "@/pages/signup/parent/LinkCode";
+import ParentHome from "@/pages/signup/parent/ParentHome";
 
 const SCREENS = [
   ["LinkChoice", LinkChoice],

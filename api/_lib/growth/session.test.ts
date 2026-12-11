@@ -8,7 +8,7 @@ import {
   openReport,
   REPORT_EXPIRY_DAYS,
   shouldProposePromotion,
-} from "./session.js";
+} from "#api/_lib/growth/session.js";
 
 describe("REPORT_EXPIRY_DAYS (No.115 기본안)", () => {
   test("기본 만료 일수는 90일이다", () => {

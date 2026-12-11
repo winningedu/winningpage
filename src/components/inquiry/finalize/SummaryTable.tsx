@@ -1,5 +1,5 @@
+import type { SummaryRow } from "@/components/inquiry/finalize/finalizeLogic";
 import { cn } from "@/lib/utils";
-import type { SummaryRow } from "./finalizeLogic";
 
 const TH = "px-4 py-3 text-left text-app-label font-semibold";
 

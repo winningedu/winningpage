@@ -1,11 +1,15 @@
 // Temperament engine (spec rows 87-110, score sheet 18_기질설정, copy sheet 13).
 // Pure TS: sheet constants are read at module load, text lives in COPY_TEXT.
 
-import { TEMP_DIMS, TEMP_FACTORS, TRACK_NAMES } from "./codes.js";
-import { copy, fill } from "./copy.js";
-import { SCALE_ITEMS, scaleValue } from "./likert.js";
-import { roundHalfUpInt } from "./round.js";
-import { numberCell, sheetRows, textCell } from "./sheet.js";
+import {
+  TEMP_DIMS,
+  TEMP_FACTORS,
+  TRACK_NAMES,
+} from "#core/diagnosis-v3/codes.js";
+import { copy, fill } from "#core/diagnosis-v3/copy.js";
+import { SCALE_ITEMS, scaleValue } from "#core/diagnosis-v3/likert.js";
+import { roundHalfUpInt } from "#core/diagnosis-v3/round.js";
+import { numberCell, sheetRows, textCell } from "#core/diagnosis-v3/sheet.js";
 import type {
   DiagnosisV3Scores,
   Likert,
@@ -17,7 +21,7 @@ import type {
   TempFactor,
   TempRuleArea,
   TrackCode,
-} from "./types.js";
+} from "#core/diagnosis-v3/types.js";
 
 type TempLevel = "H" | "M" | "L";
 

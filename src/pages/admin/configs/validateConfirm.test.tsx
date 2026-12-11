@@ -4,9 +4,9 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import { ConfirmAdminHost } from "../shared/confirmAdmin";
-import { admissionGuidelinesValidate } from "./admissionGuidelinesForm";
-import { goalConfigs } from "./goal";
+import { admissionGuidelinesValidate } from "@/pages/admin/configs/admissionGuidelinesForm";
+import { goalConfigs } from "@/pages/admin/configs/goal";
+import { ConfirmAdminHost } from "@/pages/admin/shared/confirmAdmin";
 
 function renderHost() {
   render(<ConfirmAdminHost />);

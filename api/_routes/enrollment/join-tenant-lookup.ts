@@ -4,16 +4,16 @@
 // 기타 소속이 아니면 DB 가 WC098, 오답이 1시간에 10번을 넘으면 WC068 을 낸다. 위닝 배포에서는 404.
 
 import type { z } from "zod";
+import { enrollmentRpcProblem } from "#api/_lib/console/enrollmentErrors.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { isSchoolmentorSite } from "#api/_lib/site.js";
 import {
   joinTenantLookupBody,
   type joinTenantLookupResponse,
 } from "#shared/enrollment/join-tenant-lookup.js";
-import { enrollmentRpcProblem } from "../../_lib/console/enrollmentErrors.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { isSchoolmentorSite } from "../../_lib/site.js";
 
 const guard = user({
   unhandledMessage: "소속코드를 확인하지 못했어요.",

@@ -3,8 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { ApiError } from "@/lib/http/client";
+import SectionCopyPanel from "@/pages/admin/landing/SectionCopyPanel";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
-import SectionCopyPanel from "./SectionCopyPanel";
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),

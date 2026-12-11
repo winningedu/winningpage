@@ -10,8 +10,8 @@ import {
   TEMP_DIMS,
   TEMP_FACTORS,
   TRACK_NAMES,
-} from "./codes.js";
-import { SCORE_SHEETS } from "./source/scoreSheets.js";
+} from "#core/diagnosis-v3/codes.js";
+import { SCORE_SHEETS } from "#core/diagnosis-v3/source/scoreSheets.js";
 
 const areaRows = (SCORE_SHEETS["05_영역설정"] ?? []).filter((row) =>
   /^(P1|H12|H3|M3|MIND)_/.test(String(row.c[2])),

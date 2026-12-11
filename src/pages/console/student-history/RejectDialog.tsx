@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
-import Notice from "../Notice";
+import Notice from "@/pages/console/Notice";
 
 interface RejectDialogProps {
   /** 거절을 보낸다. null 이면 처리됨, "blank" 면 사유 없음, 그 밖의 문자열은 창에 보일 오류다. */

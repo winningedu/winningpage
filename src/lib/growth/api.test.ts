@@ -9,7 +9,7 @@ const { getSessionMock, fetchMock } = vi.hoisted(() => ({
 }));
 
 // ky 클라이언트(@/lib/http/client)는 세션의 토큰을 supabase 에서 읽는다.
-vi.mock("../supabase", () => ({
+vi.mock("@/lib/supabase", () => ({
   supabase: {
     auth: {
       getSession: () => getSessionMock(),
@@ -31,7 +31,7 @@ import {
   patchPlanItem,
   runReportStep,
   saveSurvey,
-} from "./api";
+} from "@/lib/growth/api";
 
 // Node 의 Request 는 상대 URL 을 해석하지 못해서 브라우저처럼 문서 주소 기준으로 풀어 준다.
 function stubBrowserRequest() {

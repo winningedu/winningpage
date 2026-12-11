@@ -3,7 +3,7 @@ import {
   estimateCostUsd,
   parsePricingTable,
   validatePricingBody,
-} from "./pricing.js";
+} from "#api/_lib/ai/telemetry/pricing.js";
 
 const good = {
   input_usd_per_1m: 0.3,

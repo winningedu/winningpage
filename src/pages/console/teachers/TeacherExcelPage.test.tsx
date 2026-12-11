@@ -11,22 +11,24 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
-vi.mock("../useIdleLogout", () => ({ useIdleLogout: vi.fn() }));
-vi.mock("./issuedFile", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./issuedFile")>()),
+vi.mock("@/pages/console/useIdleLogout", () => ({ useIdleLogout: vi.fn() }));
+vi.mock("@/pages/console/teachers/issuedFile", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/pages/console/teachers/issuedFile")
+  >()),
   downloadIssuedFile: mocks.download,
 }));
 
-import ConsoleGate from "../ConsoleGate";
-import ConsoleLayout from "../ConsoleLayout";
+import ConsoleGate from "@/pages/console/ConsoleGate";
+import ConsoleLayout from "@/pages/console/ConsoleLayout";
+import TeacherExcelPage from "@/pages/console/teachers/TeacherExcelPage";
 import {
   type ApiHandler,
   adminMe,
   problem,
   renderRoutes,
   stubApi,
-} from "../testUtils";
-import TeacherExcelPage from "./TeacherExcelPage";
+} from "@/pages/console/testUtils";
 
 const routes = [
   {

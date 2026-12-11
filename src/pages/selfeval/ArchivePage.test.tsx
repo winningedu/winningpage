@@ -28,7 +28,7 @@ vi.mock("react-router", async (orig) => ({
   useNavigate: () => navigateMock,
 }));
 
-import ArchivePage from "./ArchivePage";
+import ArchivePage from "@/pages/selfeval/ArchivePage";
 
 const refetchEntry = vi.fn();
 

@@ -4,15 +4,15 @@ import {
   AREA_LABELS,
   CREATIVE_SUBJECT_LINK_TYPES,
   LINK_TYPES,
-} from "./constants.js";
-import { recordStatusOf, submittedAtOf } from "./rows.js";
-import { extractKeywords } from "./text.js";
+} from "#api/_lib/selfeval/constants.js";
+import { recordStatusOf, submittedAtOf } from "#api/_lib/selfeval/rows.js";
+import { extractKeywords } from "#api/_lib/selfeval/text.js";
 import type {
   ActivityRecordLike,
   Area,
   LinkStrength,
   LinkType,
-} from "./types.js";
+} from "#api/_lib/selfeval/types.js";
 
 export interface LinkAreaContext {
   area: Area;

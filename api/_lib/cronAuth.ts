@@ -3,7 +3,7 @@
 // 같은 로직을 재사용한다.
 
 import crypto from "node:crypto";
-import { getEnv } from "./supabaseAdmin.js";
+import { getEnv } from "#api/_lib/supabaseAdmin.js";
 
 /** 길이가 달라도 예외를 던지지 않는 상수시간 비교. */
 export function safeEqual(a: unknown, b: unknown) {

@@ -10,7 +10,7 @@ import {
   problem,
   type Scenario,
   timeoutError,
-} from "./paymentParity.testkit.js";
+} from "#api/_lib/payment/paymentParity.testkit.js";
 
 const ORDER_ID = "order_1";
 const PK = "pk_1";

@@ -1,6 +1,7 @@
 // 보고서 작성 화면의 순수 로직(절 행, 더티 판정, 자동 저장 주기, 저장 문구, 제출 전 검사, 평가 호출 분기).
 // 글자 수와 평가 전 검사는 서버와 같은 규칙의 사본 src/lib/inquiry/submission.ts 를 쓴다.
 import { classifyCall } from "@/components/inquiry/topics/topicsLogic";
+import type { CallOutcome } from "@/components/inquiry/types";
 import type { ApiResult } from "@/lib/inquiry/api";
 import {
   checkSubmissionForEvaluation,
@@ -15,7 +16,6 @@ import type {
   SubmissionSections,
   SubmissionView,
 } from "@/lib/inquiry/types";
-import type { CallOutcome } from "../types";
 
 export type SectionRow = SectionMeta & {
   count: number;

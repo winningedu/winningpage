@@ -11,6 +11,11 @@
 // 권한: 관리자 + 메뉴 tenants(GET view, POST edit). 판정과 QA 계정 쓰기 차단은 admin() 이 한다.
 // 요청 검증과 응답 모양은 shared/tenants/contract.ts 를 따른다.
 
+import { admin, userClient } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { getSiteKey } from "#api/_lib/site.js";
 import { allInOrder } from "#core/concurrency/allInOrder.js";
 import { SITES } from "#core/sites/sites.js";
 import {
@@ -19,11 +24,6 @@ import {
   type TenantList,
   type TenantRow,
 } from "#shared/tenants/contract.js";
-import { admin, userClient } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { getSiteKey } from "../../_lib/site.js";
 
 const BASE_COLUMNS = "id, code, name, region, org_type, tier, created_at";
 const HQ_COLUMNS = `${BASE_COLUMNS}, contract_start_date, contract_end_date, grace_ends_on, mou_status, is_catch_all, time_zone`;

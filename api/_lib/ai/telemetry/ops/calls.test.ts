@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { type CallRow, toCallListItem } from "./calls.js";
+import {
+  type CallRow,
+  toCallListItem,
+} from "#api/_lib/ai/telemetry/ops/calls.js";
 
 const row: CallRow = {
   id: "c1",

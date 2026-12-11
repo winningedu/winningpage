@@ -14,7 +14,7 @@ vi.mock("@/config/site", () => ({
   },
 }));
 
-const { removePremiumWhenHidden } = await import("./useNavGroups");
+const { removePremiumWhenHidden } = await import("@/hooks/useNavGroups");
 
 function buildGroups() {
   return [

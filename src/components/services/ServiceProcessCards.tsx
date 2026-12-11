@@ -1,6 +1,9 @@
 import { Fragment } from "react";
 
-import { CARD_DESC_CLASS, CARD_TITLE_CLASS } from "./serviceTokens";
+import {
+  CARD_DESC_CLASS,
+  CARD_TITLE_CLASS,
+} from "@/components/services/serviceTokens";
 
 // '완성까지의 흐름' 4단계 카드 그리드.
 //

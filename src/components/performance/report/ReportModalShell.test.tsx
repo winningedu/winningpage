@@ -3,8 +3,8 @@
 // 뒤에 이어붙는지 확인한다 — 순서가 뒤집히면 padding 제거 규칙이 @page보다 먼저 와
 // 향후 다른 규칙이 끼어들 여지를 만든다.
 import { describe, expect, it } from "vitest";
+import { PRINT_PAGE_STYLE } from "@/components/performance/report/ReportModalShell";
 import { REPORT_PRINT_PAGE_BASE_STYLE } from "@/lib/report/printPageStyle";
-import { PRINT_PAGE_STYLE } from "./ReportModalShell";
 
 describe("ReportModalShell PRINT_PAGE_STYLE", () => {
   it("공용 베이스 스타일(@page 15mm)을 포함한다", () => {

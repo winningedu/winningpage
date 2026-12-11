@@ -8,9 +8,13 @@ import {
   precheckTopics,
   topicRowsOf,
   validateRecommendBody,
-} from "./recommendFlow.js";
-import type { AssetView, RecordRow, SessionRow } from "./types.js";
-import type { ModelTopic } from "./validation.js";
+} from "#api/_lib/inquiry/recommendFlow.js";
+import type {
+  AssetView,
+  RecordRow,
+  SessionRow,
+} from "#api/_lib/inquiry/types.js";
+import type { ModelTopic } from "#api/_lib/inquiry/validation.js";
 
 const SID = "123e4567-e89b-12d3-a456-426614174000";
 

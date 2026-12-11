@@ -25,7 +25,7 @@ vi.mock("@/pages/admin/shared/AdminEngine", () => ({
 }));
 
 import { toast } from "@/components/ui/toast";
-import { renderMembers, routeApi } from "./testHelpers";
+import { renderMembers, routeApi } from "@/pages/admin/members/testHelpers";
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});

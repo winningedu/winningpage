@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { formatBoardDate } from "./boardData";
+import { formatBoardDate } from "@/pages/board/boardData";
 
 describe("formatBoardDate", () => {
   test("같은 순간을 보는 사람의 시간대 날짜로 표기한다", () => {

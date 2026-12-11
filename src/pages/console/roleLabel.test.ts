@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { ADMIN_ROLE_LABEL, HOMEROOM_ROLE_LABEL } from "./roleLabel";
+import {
+  ADMIN_ROLE_LABEL,
+  HOMEROOM_ROLE_LABEL,
+} from "@/pages/console/roleLabel";
 
 describe("roleLabel", () => {
   it("역할 이름은 표준 용어를 쓴다", () => {

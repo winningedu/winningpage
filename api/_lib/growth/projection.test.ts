@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { projectCompletion } from "./projection.js";
-import type { Axis } from "./types.js";
+import { projectCompletion } from "#api/_lib/growth/projection.js";
+import type { Axis } from "#api/_lib/growth/types.js";
 
 const zero: Record<Axis, number> = { A: 0, B: 0, C: 0, D: 0, E: 0 };
 

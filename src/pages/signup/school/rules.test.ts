@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isValidClassNumber, isValidEmail } from "./rules";
+import { isValidClassNumber, isValidEmail } from "@/pages/signup/school/rules";
 
 describe("isValidClassNumber", () => {
   it("1에서 99까지 정수 문자열을 받는다", () => {

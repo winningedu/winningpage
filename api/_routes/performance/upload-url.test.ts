@@ -1,21 +1,24 @@
 import { describe, expect, it, vi } from "vitest";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   authOnlyDb,
   paidDb,
   SESSION_ID,
-} from "../../_lib/performance/route.testkit.js";
+} from "#api/_lib/performance/route.testkit.js";
 
 const state = vi.hoisted(() => ({ db: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => state.db,
 }));
 
-import { app } from "../app.js";
-import { ALLOWED_MIME_EXT, UNSUPPORTED_MIME_MESSAGE } from "./upload-url.js";
+import { app } from "#api/_routes/app.js";
+import {
+  ALLOWED_MIME_EXT,
+  UNSUPPORTED_MIME_MESSAGE,
+} from "#api/_routes/performance/upload-url.js";
 
 const route = { app, path: "/api/performance/upload-url" };
 const GOOD = { sessionId: SESSION_ID, mimeType: "image/png", byteSize: 1024 };

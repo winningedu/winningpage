@@ -12,7 +12,7 @@ import {
   replaceRecord,
   upsertRecord,
   validateEntry,
-} from "./grades.js";
+} from "#api/_routes/goal/grades.js";
 
 // QA 행290 재설계 — 내신은 4과목 flat에서 6과목군(NAESIN_SUBJECT_KEYS)으로 확장됐다.
 const naesinEntry = (overrides: Partial<Record<string, unknown>> = {}) => ({

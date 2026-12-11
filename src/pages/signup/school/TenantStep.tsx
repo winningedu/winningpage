@@ -11,10 +11,10 @@ import { DialogContentBox } from "@/components/DialogContentBox";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { useSignup } from "@/context/SignupContext";
 import { isValidTenantCodeFormat, normalizeTenantCode } from "@/lib/tenantCode";
-import { useLookupTenant } from "./api";
-import { TENANT_MESSAGES } from "./copy";
-import StepActions from "./StepActions";
-import type { SubmitError } from "./types";
+import { useLookupTenant } from "@/pages/signup/school/api";
+import { TENANT_MESSAGES } from "@/pages/signup/school/copy";
+import StepActions from "@/pages/signup/school/StepActions";
+import type { SubmitError } from "@/pages/signup/school/types";
 
 interface TenantStepProps {
   onPrev: () => void;

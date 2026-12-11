@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateOf, dateTimeOf, daysAgoText, dotDate } from "./date";
+import { dateOf, dateTimeOf, daysAgoText, dotDate } from "@/pages/console/date";
 
 describe("콘솔 날짜 표기", () => {
   it("날짜의 하이픈을 점으로 바꾼다", () => {

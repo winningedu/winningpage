@@ -1,14 +1,14 @@
 // 코칭 자료 읽기(W9). 문구와 상세 창이 쓸 서비스 상태 사실이 서비스 테이블에서 바르게 읽히는지 본다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { loadCoachingData } from "./coachingData.js";
+import { loadCoachingData } from "#api/_lib/console/coachingData.js";
 import {
   createFakeAdmin,
   createKitState,
   type KitState,
   matchRows,
-} from "./consoleTestKit.js";
-import { v3Payload } from "./diagnosisV3TestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { v3Payload } from "#api/_lib/console/diagnosisV3TestKit.js";
 
 let kit: KitState;
 

@@ -5,15 +5,15 @@ import {
   EXCLUDED_ITEMS,
   IMPROVEMENT_HINTS,
   SCORE_RUBRIC,
-} from "./dictionaries.js";
-import { runFormatChecks } from "./format.js";
+} from "#api/_lib/selfeval/dictionaries.js";
+import { runFormatChecks } from "#api/_lib/selfeval/format.js";
 import {
   clicheDensity,
   countChars,
   countSentences,
   extractNumbers,
   findPlanExpressions,
-} from "./text.js";
+} from "#api/_lib/selfeval/text.js";
 import type {
   FormatCheck,
   GrowthFit,
@@ -25,7 +25,7 @@ import type {
   Sentence,
   TargetCharsMode,
   VerificationSections,
-} from "./types.js";
+} from "#api/_lib/selfeval/types.js";
 
 interface MandatoryFixInput {
   items: ScoreItem[];

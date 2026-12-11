@@ -50,7 +50,7 @@ import {
   YAxis,
 } from "recharts";
 
-import { CHART_COLORS, CHART_FONT_SIZE } from "./chartTheme";
+import { CHART_COLORS, CHART_FONT_SIZE } from "@/components/charts/chartTheme";
 
 // buildTrackSeries()가 만드는 연도별 점 하나.
 interface SparkPoint {

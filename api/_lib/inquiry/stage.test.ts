@@ -6,7 +6,7 @@ import {
   sortTopicsByFit,
   stageLabel,
   stageOf,
-} from "./stage.js";
+} from "#api/_lib/inquiry/stage.js";
 
 describe("stageOf (No.44)", () => {
   it("학년을 씨앗, 개화, 만개로 바꾼다", () => {

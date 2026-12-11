@@ -12,8 +12,8 @@ const engine = vi.hoisted(() => ({
   deleteSectionRow: vi.fn(async () => {}),
 }));
 
-vi.mock("./admin/engine/api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./admin/engine/api")>()),
+vi.mock("@/pages/admin/engine/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/pages/admin/engine/api")>()),
   fetchSectionList: engine.fetchSectionList,
   fetchSectionRow: () => new Promise(() => {}),
   deleteSectionRow: engine.deleteSectionRow,
@@ -31,15 +31,15 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
-vi.mock("./admin/shared/adminSession", () => ({
+vi.mock("@/pages/admin/shared/adminSession", () => ({
   getFreshSupabaseAccessTokenOrSignOut: async () => "token",
 }));
 
-import { AdminSectionRoute } from "./Admin";
-import { startListNavigation } from "./admin/engine/listNavigation";
-import { sectionListQueryOptions } from "./admin/engine/sectionList";
-import { ConfirmAdminHost } from "./admin/shared/confirmAdmin";
-import { SectionEditAccessProvider } from "./admin/shared/sectionEditAccess";
+import { AdminSectionRoute } from "@/pages/Admin";
+import { startListNavigation } from "@/pages/admin/engine/listNavigation";
+import { sectionListQueryOptions } from "@/pages/admin/engine/sectionList";
+import { ConfirmAdminHost } from "@/pages/admin/shared/confirmAdmin";
+import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
 
 const LABEL = "팝업 관리 목록을 불러오는 중입니다.";
 const body = (title: string) => ({

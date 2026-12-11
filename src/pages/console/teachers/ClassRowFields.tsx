@@ -2,10 +2,10 @@
 // 없는 학급은 서버가 만든다(fn_class_ensure)라 반은 목록에서 고르지 않고 적는다.
 
 import { normalizeClassName } from "#core/console/className.js";
-import { MIXED_GRADE } from "../classLabel";
-import FilterSelect from "../FilterSelect";
-import TextField from "../TextField";
-import type { ClassInput } from "./types";
+import { MIXED_GRADE } from "@/pages/console/classLabel";
+import FilterSelect from "@/pages/console/FilterSelect";
+import TextField from "@/pages/console/TextField";
+import type { ClassInput } from "@/pages/console/teachers/types";
 
 interface ClassRowFieldsProps {
   value: ClassInput;

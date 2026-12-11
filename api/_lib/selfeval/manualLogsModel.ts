@@ -1,7 +1,7 @@
 // 수기 메모 글자 읽기용 모델 호출(명세 No.158). 업로드 한 번에 모델 호출 한 번이다.
 // 원본 바이트는 이 호출에만 쓰고 어디에도 저장하지 않는다.
 
-import { callText, callVision } from "../ai/gemini.js";
+import { callText, callVision } from "#api/_lib/ai/gemini.js";
 
 const MODEL_TIMEOUT_MS = 45_000;
 const MAX_OUTPUT_TOKENS = 4000;

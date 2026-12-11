@@ -1,8 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import CoverPage from "./CoverPage";
-import { FRONT_PAGES } from "./testPages";
+import CoverPage from "@/components/renewal/report/v3/CoverPage";
+import { FRONT_PAGES } from "@/components/renewal/report/v3/testPages";
 
 const cover = FRONT_PAGES.cover;
 

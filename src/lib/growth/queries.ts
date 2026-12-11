@@ -9,7 +9,7 @@ import {
   fetchPlan,
   fetchReports,
   fetchSurveyBootstrap,
-} from "./api";
+} from "@/lib/growth/api";
 
 /** queryFn 이 던지는 에러. 원본 ApiResult(error 또는 timeout)를 그대로 들고 있다. */
 export class GrowthApiError extends Error {

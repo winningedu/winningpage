@@ -12,7 +12,7 @@ vi.mock("@/config/site", () => ({
   site: { company: {}, features: { callmentor: true, hqTenantAdmin: true } },
 }));
 
-vi.mock("./supabase", () => ({
+vi.mock("@/lib/supabase", () => ({
   supabase: {
     auth: {
       getSession: mocks.getSession,
@@ -31,8 +31,8 @@ vi.mock("./supabase", () => ({
   },
 }));
 
-vi.mock("./http/client", async (importActual) => ({
-  ...(await importActual<typeof import("./http/client")>()),
+vi.mock("@/lib/http/client", async (importActual) => ({
+  ...(await importActual<typeof import("@/lib/http/client")>()),
   api: { get: mocks.get, post: mocks.post },
 }));
 
@@ -43,9 +43,9 @@ const { registerMountedList } = await import(
 const { sectionListQueryOptions } = await import(
   "@/pages/admin/engine/sectionList"
 );
-const { ApiError } = await import("./http/client");
-const { queryClient } = await import("./queryClient");
-const { requireAdminMiddleware } = await import("./routeMiddleware");
+const { ApiError } = await import("@/lib/http/client");
+const { queryClient } = await import("@/lib/queryClient");
+const { requireAdminMiddleware } = await import("@/lib/routeMiddleware");
 
 function apiError(status: number | null, code = "ERR") {
   return new ApiError({ status, code, detail: "x" });

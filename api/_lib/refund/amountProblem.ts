@@ -1,5 +1,5 @@
+import { ProblemError } from "#api/_lib/hono/problem.js";
 import { COMPLETE_REFUND_CODE } from "#shared/payment/complete-refund.js";
-import { ProblemError } from "../hono/problem.js";
 
 /** 창에서 연 신청이 그사이 처리할 수 없는 상태가 됐을 때의 안내(REV-01-2#9). */
 export const ALREADY_HANDLED = "이미 처리된 신청입니다. 창을 다시 열어 주세요.";

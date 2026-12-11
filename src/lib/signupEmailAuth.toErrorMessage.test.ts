@@ -12,7 +12,7 @@
 // Supabase·네트워크 없이 순수 함수만 검증한다.
 
 import { expect, test } from "vitest";
-import { toErrorMessage } from "./signupEmailAuth";
+import { toErrorMessage } from "@/lib/signupEmailAuth";
 
 const FALLBACK = "잠시 후 다시 시도해 주세요.";
 

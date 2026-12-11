@@ -8,14 +8,15 @@ const mocks = vi.hoisted(() => ({ getSession: vi.fn() }));
 vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
-vi.mock("../useIdleLogout", () => ({ useIdleLogout: vi.fn() }));
+vi.mock("@/pages/console/useIdleLogout", () => ({ useIdleLogout: vi.fn() }));
 vi.mock("#core/time/zone.js", async (orig) => ({
   ...(await orig<typeof import("#core/time/zone.js")>()),
   browserTimeZone: () => "Asia/Seoul",
 }));
 
-import ConsoleGate from "../ConsoleGate";
-import ConsoleLayout from "../ConsoleLayout";
+import AdmissionCoachingPage from "@/pages/console/admission-coaching/AdmissionCoachingPage";
+import ConsoleGate from "@/pages/console/ConsoleGate";
+import ConsoleLayout from "@/pages/console/ConsoleLayout";
 import {
   type ApiHandler,
   adminMe,
@@ -23,8 +24,7 @@ import {
   problem,
   renderRoutes,
   stubApi,
-} from "../testUtils";
-import AdmissionCoachingPage from "./AdmissionCoachingPage";
+} from "@/pages/console/testUtils";
 
 const routes = [
   {

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { cartTotals, discountPercent, PRICE_LABELS } from "./price";
+import {
+  cartTotals,
+  discountPercent,
+  PRICE_LABELS,
+} from "@/components/pricing/price";
 
 describe("discountPercent", () => {
   it("할인이 없으면 null", () => {

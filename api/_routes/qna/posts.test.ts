@@ -1,33 +1,33 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { QNA_PAGE_SIZE } from "#shared/qna/posts.js";
 import {
   callQna,
   createQnaFake,
   type QnaFakeOptions,
   USER_ID,
-} from "../../_lib/qna/route.testkit.js";
+} from "#api/_lib/qna/route.testkit.js";
+import { QNA_PAGE_SIZE } from "#shared/qna/posts.js";
 
 const state = vi.hoisted(() => ({ db: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => state.db,
 }));
 
-vi.mock("../../_lib/consult/notify.js", () => ({
+vi.mock("#api/_lib/consult/notify.js", () => ({
   notifyConsultReceived: vi.fn(async () => undefined),
 }));
 
-vi.mock("../../_lib/qna/attachments.js", () => ({
+vi.mock("#api/_lib/qna/attachments.js", () => ({
   attachUploads: vi.fn(async () => undefined),
 }));
 
-import { notifyConsultReceived } from "../../_lib/consult/notify.js";
-import { ProblemError } from "../../_lib/hono/problem.js";
-import { createRootApp } from "../../_lib/hono/root.js";
-import { attachUploads } from "../../_lib/qna/attachments.js";
-import { qna } from "./app.js";
+import { notifyConsultReceived } from "#api/_lib/consult/notify.js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { attachUploads } from "#api/_lib/qna/attachments.js";
+import { qna } from "#api/_routes/qna/app.js";
 
 const app = createRootApp().route("/api/qna", qna);
 

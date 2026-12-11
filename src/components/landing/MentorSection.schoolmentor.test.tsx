@@ -15,7 +15,9 @@ vi.mock("@/config/site", () => ({
   },
 }));
 
-const { default: MentorSection } = await import("./MentorSection");
+const { default: MentorSection } = await import(
+  "@/components/landing/MentorSection"
+);
 
 const mentors = [
   {

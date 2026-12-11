@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
-import TelemetryAdmin from "./TelemetryAdmin";
+import TelemetryAdmin from "@/pages/admin/telemetry/TelemetryAdmin";
 
 const totals = {
   calls: 1234,

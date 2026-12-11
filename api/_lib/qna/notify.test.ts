@@ -4,14 +4,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const send = vi.hoisted(() => vi.fn());
-vi.mock("../messaging/alimtalkSend.js", () => ({ sendAndLog: send }));
+vi.mock("#api/_lib/messaging/alimtalkSend.js", () => ({ sendAndLog: send }));
 
 import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../console/consoleTestKit.js";
-import { notifyQnaAnswered } from "./notify.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { notifyQnaAnswered } from "#api/_lib/qna/notify.js";
 
 const INPUT = {
   postId: "p1",

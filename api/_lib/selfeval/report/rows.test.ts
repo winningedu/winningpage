@@ -5,7 +5,7 @@ import {
   memoInWindow,
   toReportLink,
   toReportRecord,
-} from "./rows.js";
+} from "#api/_lib/selfeval/report/rows.js";
 
 const row = (over: Partial<ActivityRow> = {}): ActivityRow => ({
   id: "r1",

@@ -1,11 +1,11 @@
 // 카카오 연결 해제 모달. 비밀번호가 있으면 확인만 받고(비밀번호 재확인 없음), 없으면 해제할 수 없다고 알린다.
 import { Link } from "react-router";
 import { KAKAO_ERROR } from "#shared/auth/kakao.js";
+import MyPageModalShell from "@/components/mypage/MyPageModalShell";
 import { useToast } from "@/context/ToastContext";
 import { ApiError } from "@/lib/http/client";
 import { useKakaoUnlink } from "@/lib/kakao/api";
 import { KAKAO_COPY } from "@/lib/kakao/copy";
-import MyPageModalShell from "./MyPageModalShell";
 
 interface KakaoUnlinkModalProps {
   hasPassword: boolean;

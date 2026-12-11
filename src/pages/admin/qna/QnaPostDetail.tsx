@@ -1,17 +1,17 @@
 import { Paperclip } from "lucide-react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { ApiError } from "@/lib/http/client";
+import AnswerSection from "@/pages/admin/qna/AnswerSection";
+import { useQnaAttachmentUrl, useQnaDetail } from "@/pages/admin/qna/api";
+import MemoSection from "@/pages/admin/qna/MemoSection";
+import PostInfo from "@/pages/admin/qna/PostInfo";
+import PublicControls from "@/pages/admin/qna/PublicControls";
+import { QNA_POSTS_PATH } from "@/pages/admin/qna/paths";
+import Section from "@/pages/admin/qna/Section";
 import { toastError } from "@/pages/admin/shared/adminToast";
 import { ActionButton } from "@/pages/admin/shared/formFields";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
-import AnswerSection from "./AnswerSection";
-import { useQnaAttachmentUrl, useQnaDetail } from "./api";
-import MemoSection from "./MemoSection";
-import PostInfo from "./PostInfo";
-import PublicControls from "./PublicControls";
-import { QNA_POSTS_PATH } from "./paths";
-import Section from "./Section";
 
 function fileSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))}KB`;

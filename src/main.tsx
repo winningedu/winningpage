@@ -2,13 +2,13 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Analytics } from "@vercel/analytics/react";
 import { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
-import App from "./App";
-import { AuthProvider } from "./context/AuthProvider";
-import { analyticsBeforeSend } from "./lib/analytics";
-import { queryClient } from "./lib/queryClient";
-import "./styles/pretendard.css"; // 벤더 원본(92 @font-face). 본문 서체 — 등록만 한다
-import "./styles/fonts.css"; // 우리 선언(GraceSerif 1블록)
-import "./index.css"; // 사용 — 등록 → 사용 순서
+import App from "@/App";
+import { AuthProvider } from "@/context/AuthProvider";
+import { analyticsBeforeSend } from "@/lib/analytics";
+import { queryClient } from "@/lib/queryClient";
+import "@/styles/pretendard.css"; // 벤더 원본(92 @font-face). 본문 서체 — 등록만 한다
+import "@/styles/fonts.css"; // 우리 선언(GraceSerif 1블록)
+import "@/index.css"; // 사용 — 등록 → 사용 순서
 
 // 정적 import(`import { ReactQueryDevtools } from "@tanstack/react-query-devtools"`)는
 // import.meta.env.DEV로 렌더를 막아도 모듈 자체는 메인 번들에 함께 실린다 —

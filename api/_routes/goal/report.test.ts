@@ -6,10 +6,10 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-vi.mock("../../_lib/httpAuth.js", () => ({
+vi.mock("#api/_lib/httpAuth.js", () => ({
   resolveUser: async () => ({ userId: "u1", user: { id: "u1" }, token: "t" }),
 }));
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({}),
@@ -29,7 +29,7 @@ const repo = vi.hoisted(() => ({
   directionRows: [] as Record<string, unknown>[],
 }));
 
-vi.mock("../../_lib/goal/repo.js", () => ({
+vi.mock("#api/_lib/goal/repo.js", () => ({
   openGoalSession: async () => ({
     supabaseAdmin: {},
     profileId: "student-1",
@@ -69,9 +69,9 @@ vi.mock("../../_lib/goal/repo.js", () => ({
   },
 }));
 
+import { snapshotBounds } from "#api/_lib/goal/growthReport.js";
+import { callGoal } from "#api/_lib/goal/route.testkit.js";
 import { reportResponse } from "#shared/goal/report.js";
-import { snapshotBounds } from "../../_lib/goal/growthReport.js";
-import { callGoal } from "../../_lib/goal/route.testkit.js";
 
 async function getReport(query: Record<string, string>) {
   const { status, body } = await callGoal("report", { query });

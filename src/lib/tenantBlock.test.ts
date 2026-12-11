@@ -3,7 +3,7 @@ import {
   parseTenantReason,
   TENANT_JOIN_LABEL,
   tenantBlockMessage,
-} from "./tenantBlock";
+} from "@/lib/tenantBlock";
 
 describe("tenantBlockMessage", () => {
   it.each([

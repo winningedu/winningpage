@@ -3,11 +3,11 @@ import { beforeEach, expect, test, vi } from "vitest";
 
 const updateUser = vi.hoisted(() => vi.fn(async () => ({ error: null })));
 
-vi.mock("./supabase", () => ({
+vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { updateUser } },
 }));
 
-import { applySignupPassword } from "./signupEmailAuth";
+import { applySignupPassword } from "@/lib/signupEmailAuth";
 
 beforeEach(() => {
   updateUser.mockClear();

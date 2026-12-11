@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import FindPassword from "./FindPassword";
+import FindPassword from "@/pages/FindPassword";
 
 const state = vi.hoisted(() => ({ siteKey: "schoolmentor" }));
 

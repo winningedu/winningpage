@@ -24,9 +24,14 @@ vi.mock("@/config/site", async (importOriginal) => {
   };
 });
 
-import ConsoleGate from "./ConsoleGate";
-import MyPage from "./MyPage";
-import { adminMe, homeroomMe, renderRoutes, stubApi } from "./testUtils";
+import ConsoleGate from "@/pages/console/ConsoleGate";
+import MyPage from "@/pages/console/MyPage";
+import {
+  adminMe,
+  homeroomMe,
+  renderRoutes,
+  stubApi,
+} from "@/pages/console/testUtils";
 
 const routes = [
   {

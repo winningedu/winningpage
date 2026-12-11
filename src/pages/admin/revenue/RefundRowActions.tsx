@@ -4,19 +4,19 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import type { RefundTransitionAction } from "#shared/refund/contract.js";
-import { toastSuccess } from "../shared/adminToast";
-import LedgerDetailDialog from "./LedgerDetailDialog";
-import RefundAmountDialog from "./RefundAmountDialog";
-import RefundDetailDialog from "./RefundDetailDialog";
-import RefundRejectDialog from "./RefundRejectDialog";
-import { transitionRefund } from "./refundApi";
-import { toastRefundFailure } from "./refundFailure";
+import LedgerDetailDialog from "@/pages/admin/revenue/LedgerDetailDialog";
+import RefundAmountDialog from "@/pages/admin/revenue/RefundAmountDialog";
+import RefundDetailDialog from "@/pages/admin/revenue/RefundDetailDialog";
+import RefundRejectDialog from "@/pages/admin/revenue/RefundRejectDialog";
+import { transitionRefund } from "@/pages/admin/revenue/refundApi";
+import { toastRefundFailure } from "@/pages/admin/revenue/refundFailure";
 import {
   awaitsAccountCall,
   awaitsParentApproval,
   ledgerActions,
   refundActions,
-} from "./refundStatus";
+} from "@/pages/admin/revenue/refundStatus";
+import { toastSuccess } from "@/pages/admin/shared/adminToast";
 
 export type RefundRowKind = "request" | "ledger";
 

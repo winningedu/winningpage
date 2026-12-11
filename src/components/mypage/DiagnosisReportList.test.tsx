@@ -2,8 +2,8 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
+import DiagnosisReportList from "@/components/mypage/DiagnosisReportList";
 import type { DiagnosisReportListItem } from "@/lib/diagnosisReportQueries";
-import DiagnosisReportList from "./DiagnosisReportList";
 
 afterEach(cleanup);
 

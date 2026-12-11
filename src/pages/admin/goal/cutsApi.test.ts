@@ -11,7 +11,7 @@ import {
   fetchCutsSummary,
   fetchJungsiMissing,
   postBulkRows,
-} from "./cutsApi";
+} from "@/pages/admin/goal/cutsApi";
 
 const reply = (body: unknown) => ({ json: async () => body });
 

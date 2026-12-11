@@ -7,7 +7,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/http/client";
-import FindAccount from "./FindAccount";
+import FindAccount from "@/pages/FindAccount";
 
 const state = vi.hoisted(() => ({ siteKey: "schoolmentor" }));
 const mockPost = vi.fn();

@@ -5,7 +5,7 @@ import "@testing-library/jest-dom/vitest";
 import { act, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import HeroSection from "./HeroSection";
+import HeroSection from "@/components/landing/HeroSection";
 
 function mockReducedMotion() {
   vi.stubGlobal(

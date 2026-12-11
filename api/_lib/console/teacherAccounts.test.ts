@@ -9,7 +9,7 @@ import {
   issueTeacherAccount,
   parseClassRows,
   verifyTempPassword,
-} from "./teacherAccounts.js";
+} from "#api/_lib/console/teacherAccounts.js";
 
 describe("parseClassRows", () => {
   test("a null grade is a mixed-grade class and keeps the name and group", () => {

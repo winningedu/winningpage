@@ -1,9 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
+import { ADMIN_SECTION_KEYS } from "@/pages/admin/adminSectionKeys";
+import { boardConfigs } from "@/pages/admin/configs/board";
 import { fetchColumnCategories } from "@/pages/column/columnData";
-import { ADMIN_SECTION_KEYS } from "../adminSectionKeys";
-import { boardConfigs } from "./board";
 
 type Field = {
   key: string;

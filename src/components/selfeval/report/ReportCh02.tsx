@@ -4,7 +4,7 @@ import type {
   ReportCh02Subject,
   ReportRecordKind,
 } from "#core/selfeval/reportTypes.js";
-import { circledList } from "./reportFormat";
+import { circledList } from "@/components/selfeval/report/reportFormat";
 
 const KIND_LABEL: Record<ReportRecordKind, string> = {
   performance: "수행",

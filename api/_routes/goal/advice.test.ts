@@ -8,15 +8,15 @@
 import { describe, expect, test, vi } from "vitest";
 
 const gemini = vi.hoisted(() => ({ callText: vi.fn() }));
-vi.mock("../../_lib/ai/gemini.js", () => gemini);
+vi.mock("#api/_lib/ai/gemini.js", () => gemini);
 
-import { createAiTrace } from "../../_lib/ai/telemetry/trace.js";
+import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
 import {
   buildRecentUsedText,
   buildTomorrowPlanItems,
   generateAdviceModelResult,
   resolveDayNameKr,
-} from "./advice.js";
+} from "#api/_routes/goal/advice.js";
 
 describe("buildTomorrowPlanItems — 내일 계획 과목 배분", () => {
   test("idealHours가 0 이하면 빈 배열(억지 산출 금지)", () => {

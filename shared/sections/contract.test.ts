@@ -1,7 +1,7 @@
 // 섹션 엔진 계약: 서버가 검증하는 요청 스키마와 브라우저가 검증하는 응답 스키마.
 
 import { describe, expect, test } from "vitest";
-import { zodIssuesToErrors } from "../http/problem.js";
+import { zodIssuesToErrors } from "#shared/http/problem.js";
 import {
   SECTION_EXPORT_FROM_MAX,
   SECTION_SEARCH_MAX_LENGTH,
@@ -11,7 +11,7 @@ import {
   sectionListSchema,
   sectionRowSchema,
   sectionValuesBody,
-} from "./contract.js";
+} from "#shared/sections/contract.js";
 
 describe("sectionListQuery", () => {
   test("쿼리스트링 숫자를 받고 page 기본값은 1 이다", () => {

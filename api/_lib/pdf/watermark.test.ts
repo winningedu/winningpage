@@ -1,7 +1,7 @@
 // PDF 워터마크 주입: 열람자 이름, 로그인 아이디, 날짜가 모든 쪽에 반복해서 찍힌다.
 
 import { describe, expect, test } from "vitest";
-import { injectWatermark } from "./watermark.js";
+import { injectWatermark } from "#api/_lib/pdf/watermark.js";
 
 const DOC =
   "<!DOCTYPE html><html><head></head><body><main>리포트</main></body></html>";

@@ -17,7 +17,7 @@ vi.mock("@/lib/http/client", () => ({
   },
 }));
 
-import { useMyPageOrders } from "./useMyPageOrders";
+import { useMyPageOrders } from "@/pages/mypage/useMyPageOrders";
 
 const USER = { id: "u1", email: "a@example.com" };
 

@@ -24,13 +24,10 @@ import { Separator } from "@/components/ui/separator";
 import { ApiError } from "@/lib/http/client";
 import { BANK_OPTIONS } from "@/lib/paymentReceiptFormat";
 import { cn } from "@/lib/utils";
-import { toastSuccess, toastWarning } from "../shared/adminToast";
-import { downloadCsv } from "../shared/csvExport";
-import { useSensitiveActionGate } from "../shared/SensitiveActionGate";
-import { callConfirmNotice } from "./cashRefundNotice";
-import { completeManualCashRefund } from "./manualRefundApi";
-import { usedText, validityText } from "./passUsageText";
-import RefundAccountInputs from "./RefundAccountInputs";
+import { callConfirmNotice } from "@/pages/admin/revenue/cashRefundNotice";
+import { completeManualCashRefund } from "@/pages/admin/revenue/manualRefundApi";
+import { usedText, validityText } from "@/pages/admin/revenue/passUsageText";
+import RefundAccountInputs from "@/pages/admin/revenue/RefundAccountInputs";
 import {
   completeCardRefund,
   completeCashRefund,
@@ -40,8 +37,8 @@ import {
   refundDetailQuery,
   refundKeys,
   startCashRefund,
-} from "./refundApi";
-import { toastRefundFailure } from "./refundFailure";
+} from "@/pages/admin/revenue/refundApi";
+import { toastRefundFailure } from "@/pages/admin/revenue/refundFailure";
 import {
   approveButtonLabel,
   formatWon,
@@ -51,7 +48,10 @@ import {
   refundLimit,
   refundLimitNotice,
   validateRefundSubmit,
-} from "./refundStatus";
+} from "@/pages/admin/revenue/refundStatus";
+import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
+import { downloadCsv } from "@/pages/admin/shared/csvExport";
+import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 
 interface RefundAmountDialogProps {
   refundRequestId: number;

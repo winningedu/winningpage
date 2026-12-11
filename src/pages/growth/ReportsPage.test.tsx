@@ -24,7 +24,7 @@ vi.mock("@/components/growth/GrowthShellContext", () => ({
   useGrowthScreenStep: vi.fn(),
 }));
 
-import ReportsPage from "./ReportsPage";
+import ReportsPage from "@/pages/growth/ReportsPage";
 
 function base(partial: Record<string, unknown> = {}) {
   return {

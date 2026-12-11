@@ -9,16 +9,16 @@ import {
   problemCode,
   type Respond,
   type Result,
-} from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/adminRoute.testkit.js";
 
 const toss = vi.hoisted(() => ({
   fetch: vi.fn(),
 }));
 
-vi.mock("../../_lib/tossFetch.js", () => ({ tossFetch: toss.fetch }));
+vi.mock("#api/_lib/tossFetch.js", () => ({ tossFetch: toss.fetch }));
 
 // setup 파일이 감사 적재를 막아 두므로, 마스킹 해제 기록을 보는 이 파일은 실제 모듈을 쓴다.
-vi.unmock("../../_lib/accessLog/adminWrite.js");
+vi.unmock("#api/_lib/accessLog/adminWrite.js");
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,
@@ -26,19 +26,20 @@ const kit = vi.hoisted(() => ({
   tokens: [] as string[],
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-vi.mock("../../_lib/supabaseUser.js", () => ({
+vi.mock("#api/_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: (token: string) => {
     kit.tokens.push(token);
     return kit.user;
   },
 }));
 
+import { app } from "#api/_routes/app.js";
 import {
   refundBadgeSchema,
   refundCashExportSchema,
@@ -46,7 +47,6 @@ import {
   refundDetailSchema,
   refundRowSchema,
 } from "#shared/refund/contract.js";
-import { app } from "../app.js";
 
 const route = (path: string) => ({
   app,

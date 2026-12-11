@@ -2,7 +2,7 @@
 
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useInfiniteMarquee } from "./useInfiniteMarquee";
+import { useInfiniteMarquee } from "@/hooks/useInfiniteMarquee";
 
 const ITEM_WIDTH = 100;
 const ITEM_COUNT = 2;

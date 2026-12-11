@@ -6,11 +6,11 @@
 // 시각: 04:00 KST = 19:00 UTC (vercel.json crons "0 19 * * *").
 // 응답: 200 { archived, ids, uploadsSwept }, 실패는 problem(401 UNAUTHORIZED, 500).
 
+import { ALLOWED_UPLOAD_MIME } from "#api/_lib/growth/intake/extraction.js";
+import { REPORT_EXPIRY_DAYS } from "#api/_lib/growth/session.js";
+import { cronApp, cronRoute } from "#api/_lib/hono/cron.js";
 import { allInOrder } from "#core/concurrency/allInOrder.js";
 import type { Tables } from "#core/db/database.types.js";
-import { ALLOWED_UPLOAD_MIME } from "../_lib/growth/intake/extraction.js";
-import { REPORT_EXPIRY_DAYS } from "../_lib/growth/session.js";
-import { cronApp, cronRoute } from "../_lib/hono/cron.js";
 
 type StaleUpload = Pick<
   Tables<"growth_uploads">,
