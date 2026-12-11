@@ -55,6 +55,7 @@ export const COUPON_ERROR = {
   REDEMPTION_ALREADY_VOIDED: "REDEMPTION_ALREADY_VOIDED",
   COUPON_DRAFT: "COUPON_DRAFT",
   COUPON_ENDED: "COUPON_ENDED",
+  COUPON_NOT_DRAFT: "COUPON_NOT_DRAFT",
 } as const;
 
 // ---------------------------------------------------------------------------

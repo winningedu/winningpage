@@ -65,27 +65,27 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("PATCH /api/admin/coupons/:id 종료한 쿠폰", () => {
-  const BODY = {
-    slug: "welcome",
-    code: null,
-    tenant_id: null,
-    title: "가입 환영",
-    discount_type: "amount",
-    discount_amount: 1000,
-    discount_rate: null,
-    max_discount_amount: null,
-    min_amount: 0,
-    is_active: true,
-    stackable: false,
-    grant_type: "granted",
-    grant_on_signup: false,
-    valid_from: null,
-    valid_until: null,
-    max_uses_per_user: 1,
-    max_redemptions: null,
-  };
+const BODY = {
+  slug: "welcome",
+  code: null,
+  tenant_id: null,
+  title: "가입 환영",
+  discount_type: "amount",
+  discount_amount: 1000,
+  discount_rate: null,
+  max_discount_amount: null,
+  min_amount: 0,
+  is_active: true,
+  stackable: false,
+  grant_type: "granted",
+  grant_on_signup: false,
+  valid_from: null,
+  valid_until: null,
+  max_uses_per_user: 1,
+  max_redemptions: null,
+};
 
+describe("PATCH /api/admin/coupons/:id 종료한 쿠폰", () => {
   // 종료한 쿠폰에는 복제만 남는다(CPN-01#14). 고치거나 다시 켤 수 없다.
   test("종료 시각이 없는 행만 고치고, 종료한 쿠폰은 409 COUPON_ENDED 다", async () => {
     coupons = (query) => ({
@@ -104,6 +104,43 @@ describe("PATCH /api/admin/coupons/:id 종료한 쿠폰", () => {
     );
     expect(update?.calls).toEqual(
       expect.arrayContaining([{ method: "is", args: ["ended_at", null] }]),
+    );
+  });
+});
+
+describe("PATCH /api/admin/coupons/:id 임시저장", () => {
+  const patch = (body: object) =>
+    callRoute(
+      { app, path: "/api/admin/coupons/:id" },
+      { method: "PATCH", query: { id: ID }, body },
+    );
+
+  test("임시저장 요청은 임시저장 중인 행만 고치고, 등록한 쿠폰은 409 COUPON_NOT_DRAFT 다", async () => {
+    coupons = (query) => ({
+      data: isUpdate(query) ? null : OPEN,
+      error: null,
+    });
+    const admin = setup();
+    const r = await patch({ ...BODY, is_active: false, is_draft: true });
+    expect(r.status).toBe(409);
+    expect(problemCode(r.body)).toBe("COUPON_NOT_DRAFT");
+    const update = admin.queries.find(
+      (q) => q.table === "coupons" && isUpdate(q),
+    );
+    expect(update?.calls).toEqual(
+      expect.arrayContaining([{ method: "eq", args: ["is_draft", true] }]),
+    );
+  });
+
+  test("등록 요청은 is_draft 조건 없이 고친다", async () => {
+    coupons = () => ({ data: OPEN, error: null });
+    const admin = setup();
+    await patch({ ...BODY, is_draft: false });
+    const update = admin.queries.find(
+      (q) => q.table === "coupons" && isUpdate(q),
+    );
+    expect(update?.calls).not.toEqual(
+      expect.arrayContaining([{ method: "eq", args: ["is_draft", true] }]),
     );
   });
 });

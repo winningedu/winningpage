@@ -112,6 +112,7 @@ export const REVOKE_ERROR_TEXT: Record<string, string> = {
 // 쿠폰 등록과 수정 실패 문구. 금액 CHECK(COUPON_CHECK_FAILED)와 파생 CHECK(COUPON_CAP_MISMATCH)를 가른다.
 export const COUPON_SAVE_ERROR_TEXT: Record<string, string> = {
   [COUPON_ERROR.COUPON_ENDED]: "종료한 쿠폰은 수정할 수 없습니다.",
+  [COUPON_ERROR.COUPON_NOT_DRAFT]: "임시저장 중인 쿠폰이 아닙니다.",
   [COUPON_ERROR.COUPON_CHECK_FAILED]:
     "할인 비율, 할인 금액, 최대 할인 금액, 최소 주문 금액을 확인해 주세요. 할인 비율은 1부터 99까지, 할인 금액과 최대 할인 금액은 1원 이상, 최소 주문 금액은 0원 이상이어야 합니다.",
   [COUPON_ERROR.COUPON_CAP_MISMATCH]:
