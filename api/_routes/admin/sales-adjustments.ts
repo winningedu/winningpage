@@ -64,6 +64,12 @@ const editGuard = admin({
   logLabel: "[admin/sales-adjustments]",
 });
 
+const cancellationEditGuard = admin({
+  permission: { key: "salesAdjust", level: "edit" },
+  unhandledMessage: "매출 취소를 처리하지 못했어요.",
+  logLabel: "[admin/sales-adjustments]",
+});
+
 // 함수가 던지는 SQLSTATE 와 화면에 보일 문구. 여기 없는 오류는 500 으로 둔다(내부 정보가 섞일 수 있다).
 const RPC_ERRORS: Record<
   string,
@@ -226,7 +232,7 @@ export const salesAdjustments = adminFactory
   // POST /cancellations: 매출취소를 등록한다(REV-05#5). PG 결제취소는 부르지 않는다.
   .post(
     "/cancellations",
-    editGuard,
+    cancellationEditGuard,
     idempotency(),
     validate("json", saleCancellationBody),
     async (c) => {

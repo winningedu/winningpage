@@ -265,6 +265,16 @@ describe("POST /cancellations 매출취소", () => {
     expect(userRecorder.rpcCalls).toEqual([]);
   });
 
+  test("알 수 없는 함수 오류는 매출 취소를 처리하지 못했다고 알린다", async () => {
+    rpcs.fn_cancel_sale = fails("XX000");
+    setup();
+
+    const r = await post();
+
+    expect(r.status).toBe(500);
+    expect(r.body).toMatchObject({ detail: "매출 취소를 처리하지 못했어요." });
+  });
+
   test.each([
     ["WC180", 409, "SALE_ALREADY_CANCELLED"],
     ["WC183", 409, "REFUND_REQUEST_OPEN"],
