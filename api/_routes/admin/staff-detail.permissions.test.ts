@@ -9,6 +9,9 @@ import {
   type KitState,
 } from "../../_lib/console/consoleTestKit.js";
 
+// 감사 행을 확인하려고 vitest.setup.ts 의 no-op 대체를 끈다.
+vi.unmock("../../_lib/accessLog/adminWrite.js");
+
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
@@ -23,6 +26,7 @@ import { app } from "../app.js";
 const route = { app, path: "/api/admin/staff/:profileId/permissions" };
 
 const P = "7f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
+const REASON = "권한 조정";
 const ITEMS = [
   { resourceKey: "members", level: "view" },
   { resourceKey: "tenants", level: "edit" },
@@ -36,7 +40,17 @@ const put = (body: unknown, id: string = P) =>
   callRoute(route, { method: "PUT", body: body, query: { profileId: id } });
 
 const writes = () =>
-  kit.state.events.filter((e) => /^(delete|insert|update|upsert):/.test(e));
+  kit.state.events.filter(
+    (e) =>
+      /^(delete|insert|update|upsert):/.test(e) &&
+      e !== "insert:admin_access_logs",
+  );
+const permissionInserts = () =>
+  kit.state.inserts.filter((i) => i.table !== "admin_access_logs");
+const auditRows = () =>
+  kit.state.inserts
+    .filter((i) => i.table === "admin_access_logs")
+    .map((i) => i.row as Record<string, unknown>);
 
 beforeEach(() => {
   kit.state = createKitState();
@@ -51,6 +65,10 @@ beforeEach(() => {
           .filter((key) => ["members", "tenants"].includes(key))
           .map((key) => ({ key }))
       : [];
+  kit.state.auth.getUserById.mockResolvedValue({
+    data: { user: { id: P, email: "kim@t.local" } },
+    error: null,
+  });
   superAdmin(true);
 });
 
@@ -62,7 +80,7 @@ describe("PUT /api/admin/staff/:profileId/permissions", () => {
   test("최고 관리자가 아니면 403 이고 쓰지 않는다", async () => {
     superAdmin(false);
 
-    const r = await put({ items: ITEMS });
+    const r = await put({ reason: REASON, items: ITEMS });
 
     expect(r.status).toBe(403);
     expect(writes()).toEqual([]);
@@ -71,7 +89,7 @@ describe("PUT /api/admin/staff/:profileId/permissions", () => {
   test("QA 관리자는 쓰기가 막힌다", async () => {
     kit.state.rows.qa_accounts = () => ({ profile_id: "hq-1" });
 
-    const r = await put({ items: ITEMS });
+    const r = await put({ reason: REASON, items: ITEMS });
 
     expect(r.status).toBe(403);
     expect(r.body).toMatchObject({ code: "QA_ACCOUNT_READ_ONLY" });
@@ -79,7 +97,7 @@ describe("PUT /api/admin/staff/:profileId/permissions", () => {
   });
 
   test("지운 뒤 profile_id, resource_key, level 만 넣고 저장한 목록을 돌려준다", async () => {
-    const r = await put({ items: ITEMS });
+    const r = await put({ reason: REASON, items: ITEMS });
 
     expect(r.status).toBe(200);
     expect(r.body).toEqual({ items: ITEMS });
@@ -91,7 +109,7 @@ describe("PUT /api/admin/staff/:profileId/permissions", () => {
     expect(kit.state.deletes).toEqual([
       { table: "admin_member_permissions", filters: { profile_id: P } },
     ]);
-    expect(kit.state.inserts).toEqual([
+    expect(permissionInserts()).toEqual([
       {
         table: "admin_member_permissions",
         row: [
@@ -103,7 +121,7 @@ describe("PUT /api/admin/staff/:profileId/permissions", () => {
   });
 
   test("빈 목록이면 지우기만 한다", async () => {
-    const r = await put({ items: [] });
+    const r = await put({ reason: REASON, items: [] });
 
     expect(r.status).toBe(200);
     expect(r.body).toEqual({ items: [] });
@@ -112,7 +130,7 @@ describe("PUT /api/admin/staff/:profileId/permissions", () => {
 
   test("없는 관리자는 404 이고 쓰지 않는다", async () => {
     const r = await put(
-      { items: ITEMS },
+      { reason: REASON, items: ITEMS },
       "8a2d3b4c-5e6f-4071-9b8c-0d1e2f3a4b5c",
     );
 
@@ -123,6 +141,7 @@ describe("PUT /api/admin/staff/:profileId/permissions", () => {
 
   test("모르는 메뉴 키는 400 이고 쓰지 않는다", async () => {
     const r = await put({
+      reason: REASON,
       items: [...ITEMS, { resourceKey: "nope", level: "view" }],
     });
 
@@ -136,15 +155,25 @@ describe("PUT /api/admin/staff/:profileId/permissions", () => {
 
   test.each([
     ["body 없음", undefined],
-    ["items 없음", {}],
-    ["모르는 키", { items: ITEMS, profileId: "x" }],
-    ["항목의 모르는 키", { items: [{ ...ITEMS[0], granted_by: "x" }] }],
-    ["잘못된 level", { items: [{ resourceKey: "members", level: "admin" }] }],
-    ["빈 resourceKey", { items: [{ resourceKey: "", level: "view" }] }],
-    ["중복 resourceKey", { items: [ITEMS[0], ITEMS[0]] }],
+    ["items 없음", { reason: REASON }],
+    ["모르는 키", { reason: REASON, items: ITEMS, profileId: "x" }],
+    [
+      "항목의 모르는 키",
+      { reason: REASON, items: [{ ...ITEMS[0], granted_by: "x" }] },
+    ],
+    [
+      "잘못된 level",
+      { reason: REASON, items: [{ resourceKey: "members", level: "admin" }] },
+    ],
+    [
+      "빈 resourceKey",
+      { reason: REASON, items: [{ resourceKey: "", level: "view" }] },
+    ],
+    ["중복 resourceKey", { reason: REASON, items: [ITEMS[0], ITEMS[0]] }],
     [
       "201개",
       {
+        reason: REASON,
         items: Array.from({ length: 201 }, (_, i) => ({
           resourceKey: `k${i}`,
           level: "view",
@@ -160,7 +189,7 @@ describe("PUT /api/admin/staff/:profileId/permissions", () => {
   });
 
   test("uuid 가 아닌 경로 id 는 400", async () => {
-    const r = await put({ items: ITEMS }, "nope");
+    const r = await put({ reason: REASON, items: ITEMS }, "nope");
 
     expect(r.status).toBe(400);
     expect(writes()).toEqual([]);
@@ -175,7 +204,7 @@ describe("PUT /api/admin/staff/:profileId/permissions", () => {
       vi.spyOn(console, "error").mockImplementation(() => {});
       kit.state[bag].admin_member_permissions = { message: "secret 홍길동" };
 
-      const r = await put({ items: ITEMS });
+      const r = await put({ reason: REASON, items: ITEMS });
 
       expect(r.status).toBe(500);
       expect(JSON.stringify(r.body)).not.toContain("홍길동");
@@ -183,9 +212,88 @@ describe("PUT /api/admin/staff/:profileId/permissions", () => {
   );
 });
 
+describe("PUT /api/admin/staff/:profileId/permissions 접근 기록", () => {
+  beforeEach(() => {
+    kit.state.rows.profiles = (f) =>
+      f.id === P ? { name: "김관리" } : { role: "admin" };
+    kit.state.rows.admin_members = (f) =>
+      f.profile_id === P
+        ? {
+            profile_id: P,
+            admin_member_permissions: [
+              { resource_key: "members", level: "edit" },
+            ],
+          }
+        : null;
+    kit.state.auth.getUserById.mockResolvedValue({
+      data: { user: { id: P, email: "kim@t.local" } },
+      error: null,
+    });
+  });
+
+  test.each([
+    ["reason 없음", { items: ITEMS }],
+    ["reason 공백", { items: ITEMS, reason: " " }],
+  ])("%s 는 400 이고 쓰지 않는다", async (_label, body) => {
+    const r = await put(body);
+
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ errors: [{ path: "reason" }] });
+    expect(writes()).toEqual([]);
+  });
+
+  test("대상의 그때 이메일과 이름, 바꾸기 전 항목, 저장한 항목, 사유를 남긴다", async () => {
+    await put({ reason: REASON, items: ITEMS });
+
+    expect(kit.state.auth.getUserById).toHaveBeenCalledExactlyOnceWith(P);
+    expect(auditRows()).toEqual([
+      expect.objectContaining({
+        profile_id: "hq-1",
+        actor_email: "hq@t.local",
+        action: "update",
+        resource_key: "adminMembers",
+        target_id: P,
+        reason: REASON,
+        meta: expect.objectContaining({
+          target: { email: "kim@t.local", name: "김관리" },
+          before: { items: [{ resourceKey: "members", level: "edit" }] },
+          after: { items: ITEMS },
+        }),
+      }),
+    ]);
+  });
+
+  test.each([
+    ["조회 오류", { data: { user: null }, error: { message: "secret" } }],
+    ["계정 없음", { data: { user: null }, error: null }],
+  ])("대상 %s 면 500 이고 쓰지 않는다", async (_label, result) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    kit.state.auth.getUserById.mockResolvedValue(result);
+
+    const r = await put({ reason: REASON, items: ITEMS });
+
+    expect(r.status).toBe(500);
+    expect(writes()).toEqual([]);
+  });
+
+  test("저장이 실패하면 before 는 남고 after 는 없다", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    kit.state.insertErrors.admin_member_permissions = { message: "boom" };
+
+    await put({ reason: REASON, items: ITEMS });
+
+    const meta = auditRows()[0]?.meta;
+    expect(meta).toMatchObject({
+      status: 500,
+      before: { items: [{ resourceKey: "members", level: "edit" }] },
+    });
+    expect(meta).not.toHaveProperty("after");
+  });
+});
+
 describe("계약과 메서드", () => {
   test("PUT 응답이 계약 스키마를 통과하고 no-store 다", async () => {
-    const r = await put({ items: ITEMS });
+    const r = await put({ reason: REASON, items: ITEMS });
 
     expect(savedItemsSchema.safeParse(r.body).success).toBe(true);
     expect(r.headers["cache-control"]).toBe("no-store");

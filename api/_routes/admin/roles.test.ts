@@ -17,6 +17,9 @@ vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
+// 감사 행을 실제로 만들어 확인한다(vitest.setup.ts 가 기본으로 꺼 둔 것을 되돌린다).
+vi.unmock("../../_lib/accessLog/adminWrite.js");
+
 import { app } from "../app.js";
 
 const route = { app, path: "/api/admin/roles" };
@@ -49,6 +52,10 @@ const get = () => callRoute(route);
 const post = (body: unknown) => callRoute(route, { method: "POST", body });
 const inserts = () =>
   kit.state.inserts.filter((x) => x.table === "admin_roles");
+const auditRows = () =>
+  kit.state.inserts
+    .filter((x) => x.table === "admin_access_logs")
+    .map((x) => x.row);
 
 beforeEach(() => {
   kit.state = createKitState();
@@ -115,6 +122,8 @@ describe("GET, POST 가 아닌 메서드", () => {
 });
 
 describe("POST /api/admin/roles", () => {
+  const BODY = { name: "추가", description: null, reason: "신설" };
+
   beforeEach(() => {
     kit.state.rows.admin_roles = () => ROLE_B;
   });
@@ -122,14 +131,18 @@ describe("POST /api/admin/roles", () => {
   test("최고 관리자가 아니면 403 이고 쓰지 않는다", async () => {
     superAdmin(false);
 
-    const r = await post({ name: "추가", description: null });
+    const r = await post({ name: "추가", description: null, reason: "신설" });
 
     expect(r.status).toBe(403);
     expect(inserts()).toEqual([]);
   });
 
   test("name 과 description 만 넣고 201 로 만든 행을 돌려준다", async () => {
-    const r = await post({ name: "  추가 ", description: " 설명 " });
+    const r = await post({
+      name: "  추가 ",
+      description: " 설명 ",
+      reason: "신설",
+    });
 
     expect(r.status).toBe(201);
     expect(r.body).toEqual(ROLE_B);
@@ -142,16 +155,19 @@ describe("POST /api/admin/roles", () => {
   });
 
   test("빈 설명은 null 로 넣는다", async () => {
-    await post({ name: "추가", description: "  " });
+    await post({ name: "추가", description: "  ", reason: "신설" });
 
     expect(inserts()[0]?.row).toEqual({ name: "추가", description: null });
   });
 
   test.each([
-    ["is_super", { name: "추가", description: null, is_super: true }],
-    ["is_system", { name: "추가", description: null, is_system: true }],
-    ["모르는 키", { name: "추가", description: null, id: "x" }],
-    ["description 없음", { name: "추가" }],
+    ["is_super", { ...BODY, is_super: true }],
+    ["is_system", { ...BODY, is_system: true }],
+    ["모르는 키", { ...BODY, id: "x" }],
+    ["description 없음", { name: "추가", reason: "신설" }],
+    ["reason 없음", { name: "추가", description: null }],
+    ["reason 공백", { ...BODY, reason: "   " }],
+    ["reason 201자", { ...BODY, reason: "가".repeat(201) }],
     ["body 없음", undefined],
   ])("%s 는 400 이고 쓰지 않는다", async (_label, body) => {
     const r = await post(body);
@@ -162,7 +178,7 @@ describe("POST /api/admin/roles", () => {
   });
 
   test("공백뿐인 이름은 400 이고 옛 문구를 쓴다", async () => {
-    const r = await post({ name: "   ", description: null });
+    const r = await post({ ...BODY, name: "   " });
 
     expect(r.status).toBe(400);
     expect(r.body).toMatchObject({
@@ -176,9 +192,52 @@ describe("POST /api/admin/roles", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     kit.state.insertErrors.admin_roles = { message: "secret 홍길동" };
 
-    const r = await post({ name: "추가", description: null });
+    const r = await post(BODY);
 
     expect(r.status).toBe(500);
     expect(JSON.stringify(r.body)).not.toContain("홍길동");
+  });
+});
+
+describe("POST /api/admin/roles 접근 기록", () => {
+  beforeEach(() => {
+    kit.state.rows.admin_roles = () => ROLE_B;
+  });
+
+  test("만든 묶음 id, 사유, 대상 이름, 저장한 이름을 남기고 행위자는 그대로다", async () => {
+    const r = await callRoute(route, {
+      method: "POST",
+      body: { name: " 추가 ", description: "설명", reason: "  신설 " },
+      query: { id: ROLE_A.id },
+    });
+
+    expect(r.status).toBe(201);
+    expect(auditRows()).toEqual([
+      expect.objectContaining({
+        profile_id: "hq-1",
+        actor_email: "hq@t.local",
+        action: "create",
+        resource_key: "adminRoles",
+        target_id: ROLE_B.id,
+        reason: "신설",
+        meta: expect.objectContaining({
+          status: 201,
+          target: "추가",
+          after: { name: "추가" },
+        }),
+      }),
+    ]);
+    expect(auditRows()[0]?.meta).not.toHaveProperty("before");
+  });
+
+  test("저장이 실패하면 after 를 남기지 않는다", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    kit.state.insertErrors.admin_roles = { code: "XX000" };
+
+    const r = await post({ name: "추가", description: null, reason: "신설" });
+
+    expect(r.status).toBe(500);
+    expect(auditRows()[0]).toMatchObject({ reason: "신설" });
+    expect(auditRows()[0]?.meta).not.toHaveProperty("after");
   });
 });

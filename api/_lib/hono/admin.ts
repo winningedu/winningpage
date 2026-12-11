@@ -33,6 +33,7 @@ import { getBearerToken } from "../serviceAccess.js";
 import { createSupabaseAdmin } from "../supabaseAdmin.js";
 import { createSupabaseUserClient } from "../supabaseUser.js";
 import { readTimeZone } from "../timeZone.js";
+import type { AuditDetail } from "../types.js";
 import { type AdminEnv, adminFactory } from "./factory.js";
 import { ProblemError, qaBlocked } from "./problem.js";
 import { nodeHeaders, rawPath } from "./request.js";
@@ -70,20 +71,31 @@ const adminAudit = adminFactory.createMiddleware(async (c, next) => {
   await next();
   const audit = c.get("audit");
   if (!audit || !isAuditableMethod(c.req.method)) return;
+  const { params, ...detail } = audit;
   scheduleAdminAudit(() => c.get("supabaseAdmin"), {
+    ...detail,
     req: {
       method: c.req.method,
       url: rawPath(c),
       headers: nodeHeaders(c),
-      query: audit.params,
+      query: params,
     },
     statusCode: c.res.status,
-    actor: audit.actor,
-    requestedKey: audit.requestedKey,
-    ...(audit.action ? { action: audit.action } : {}),
     ...(c.get("idempotentReplay") ? { replay: true } : {}),
   });
 });
+
+/**
+ * 핸들러가 감사 행에 값을 더한다. 가드가 넣은 행위자와 메뉴 키는 그대로 둔다.
+ * 쓰기 전에 읽은 값과 사유는 읽는 즉시 넣어, 뒤에서 실패해도 행에 남는다.
+ */
+export function addAuditDetail(
+  c: Context<AdminEnv>,
+  detail: AuditDetail,
+): void {
+  const audit = c.get("audit");
+  if (audit) c.set("audit", { ...audit, ...detail });
+}
 
 /** 관리자 영역 앱. 도메인 하위 앱을 .route() 로 붙인다(api/_routes/admin/app.ts). */
 export const createAdminApp = () => adminFactory.createApp().use(adminAudit);

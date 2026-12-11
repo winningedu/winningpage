@@ -55,10 +55,11 @@ export const patchStaff = (profileId: string, body: StaffPatchInput) =>
 export const putStaffPermissions = (
   profileId: string,
   items: PermissionItem[],
+  reason: string,
 ) =>
   api
     .put(`admin/staff/${encodeURIComponent(profileId)}/permissions`, {
-      json: { items },
+      json: { items, reason },
     })
     .json(savedItemsSchema);
 
@@ -81,7 +82,8 @@ const roleUrl = (id: string) => `admin/roles/${encodeURIComponent(id)}`;
 export const fetchRoles = (signal?: AbortSignal) =>
   api.get("admin/roles", opts(signal)).json(rolesListSchema);
 
-export const deleteRole = (id: string) => api.delete(roleUrl(id));
+export const deleteRole = (id: string, reason: string) =>
+  api.delete(roleUrl(id), { json: { reason } });
 
 export const fetchRole = (id: string, signal?: AbortSignal) =>
   api.get(roleUrl(id), opts(signal)).json(roleWithPermissionsSchema);
@@ -92,7 +94,11 @@ export const postRole = (body: RoleBodyInput) =>
 export const patchRole = (id: string, body: RoleBodyInput) =>
   api.patch(roleUrl(id), { json: body }).json(roleSchema);
 
-export const putRolePermissions = (id: string, items: PermissionItem[]) =>
+export const putRolePermissions = (
+  id: string,
+  items: PermissionItem[],
+  reason: string,
+) =>
   api
-    .put(`${roleUrl(id)}/permissions`, { json: { items } })
+    .put(`${roleUrl(id)}/permissions`, { json: { items, reason } })
     .json(savedItemsSchema);

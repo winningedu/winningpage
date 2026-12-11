@@ -76,6 +76,19 @@ export const accessLogWriteBody = z.object({
   targetId: z.string().optional(),
 });
 
+/** 권한 변경 사유의 상한. */
+export const CHANGE_REASON_MAX = 200;
+
+/** 권한 변경 요청의 사유. 접근 기록의 reason 칸에 들어간다. */
+export const changeReason = z
+  .string({ error: "변경 사유를 입력해 주세요." })
+  .trim()
+  .min(1, "변경 사유를 입력해 주세요.")
+  .max(
+    CHANGE_REASON_MAX,
+    `변경 사유는 ${CHANGE_REASON_MAX}자까지 입력할 수 있습니다.`,
+  );
+
 // ---------------------------------------------------------------------------
 // 응답
 // ---------------------------------------------------------------------------

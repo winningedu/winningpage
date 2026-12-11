@@ -18,11 +18,12 @@ import {
   staffPatchBody,
   staffProfileParams,
 } from "#shared/staff/detail.js";
-import { admin } from "../../_lib/hono/admin.js";
+import { addAuditDetail, admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
 import { VALIDATION_FAILED_MESSAGE } from "../../_lib/httpResponse.js";
+import { readStaffTarget } from "../../_lib/staff/auditTarget.js";
 import {
   checkResourceKeys,
   replacePermissions,
@@ -94,7 +95,26 @@ export const staffDetail = adminFactory
     async (c) => {
       const supabase = c.var.supabaseAdmin;
       const { profileId } = c.req.valid("param");
-      const { roleId, department, status } = c.req.valid("json");
+      const { roleId, department, status, reason } = c.req.valid("json");
+      addAuditDetail(c, { reason });
+
+      const { data: current, error: readError } = await supabase
+        .from("admin_members")
+        .select("role_id, department, status")
+        .eq("profile_id", profileId)
+        .maybeSingle();
+      if (readError) throw new Error("staff read failed");
+      if (!current) throw staffNotFound();
+      addAuditDetail(c, {
+        before: {
+          roleId: current.role_id,
+          department: current.department,
+          status: current.status,
+        },
+      });
+      addAuditDetail(c, {
+        target: await readStaffTarget(supabase, profileId),
+      });
 
       const { data: saved, error: updateError } = await supabase
         .from("admin_members")
@@ -123,6 +143,7 @@ export const staffDetail = adminFactory
       }
       if (updateError) throw new Error("staff update failed");
       if (!saved || saved.length === 0) throw staffNotFound();
+      addAuditDetail(c, { after: { roleId, department, status } });
 
       // 저장한 뒤의 뷰 행을 돌려줘 화면이 목록을 다시 받지 않아도 된다.
       const { data: member, error } = await supabase
@@ -144,7 +165,8 @@ export const staffDetail = adminFactory
     async (c) => {
       const supabase = c.var.supabaseAdmin;
       const { profileId } = c.req.valid("param");
-      const { items } = c.req.valid("json");
+      const { items, reason } = c.req.valid("json");
+      addAuditDetail(c, { reason });
 
       // 없는 관리자에게 권한 행을 만들지 않도록 쓰기 전에 확인한다.
       // 메뉴 키 확인은 관리자 확인과 함께 시작하되, 응답은 관리자 확인(404)이 먼저다.
@@ -154,11 +176,17 @@ export const staffDetail = adminFactory
       );
       const { data: member, error } = await supabase
         .from("admin_members")
-        .select("profile_id")
+        .select("profile_id, admin_member_permissions(resource_key, level)")
         .eq("profile_id", profileId)
         .maybeSingle();
       if (error) throw new Error("staff read failed");
       if (!member) throw staffNotFound();
+      addAuditDetail(c, {
+        before: { items: toItems(member.admin_member_permissions ?? []) },
+      });
+      addAuditDetail(c, {
+        target: await readStaffTarget(supabase, profileId),
+      });
       const keysError = await keysChecked;
       if (keysError) throw keysError;
 
@@ -171,6 +199,7 @@ export const staffDetail = adminFactory
         },
         items,
       );
+      addAuditDetail(c, { after: { items } });
       return c.json({ items } satisfies SavedItems);
     },
   )

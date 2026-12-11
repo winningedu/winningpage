@@ -14,9 +14,13 @@ import {
   type RoleWithPermissions,
   roleBody,
 } from "#shared/roles/contract.js";
-import { ROLE_ERROR, roleIdParams } from "#shared/roles/detail.js";
+import {
+  ROLE_ERROR,
+  roleDeleteBody,
+  roleIdParams,
+} from "#shared/roles/detail.js";
 import { permissionItemsBody, type SavedItems } from "#shared/staff/detail.js";
-import { admin } from "../../_lib/hono/admin.js";
+import { addAuditDetail, admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
@@ -80,8 +84,21 @@ export const rolesDetail = adminFactory
     validate("json", roleBody),
     async (c) => {
       const { id } = c.req.valid("param");
-      const { name, description } = c.req.valid("json");
-      const { data, error } = await c.var.supabaseAdmin
+      const { name, description, reason } = c.req.valid("json");
+      addAuditDetail(c, { reason });
+      const supabase = c.var.supabaseAdmin;
+      const { data: current, error: readError } = await supabase
+        .from("admin_roles")
+        .select("name")
+        .eq("id", id)
+        .maybeSingle();
+      if (readError) throw new Error("role read failed");
+      if (!current) throw roleNotFound();
+      addAuditDetail(c, {
+        target: current.name,
+        before: { name: current.name },
+      });
+      const { data, error } = await supabase
         .from("admin_roles")
         .update({ name, description })
         .eq("id", id)
@@ -89,47 +106,66 @@ export const rolesDetail = adminFactory
         .maybeSingle();
       if (error) throw new Error("role update failed");
       if (!data) throw roleNotFound();
+      addAuditDetail(c, { after: { name } });
       return c.json(data satisfies Role);
     },
   )
-  .delete("/:id", guard, validate("param", roleIdParams), async (c) => {
-    const { id } = c.req.valid("param");
-    const supabase = c.var.supabaseAdmin;
+  .delete(
+    "/:id",
+    guard,
+    validate("param", roleIdParams),
+    validate("json", roleDeleteBody),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const { reason } = c.req.valid("json");
+      addAuditDetail(c, { reason });
+      const supabase = c.var.supabaseAdmin;
 
-    // 옛 화면은 브라우저에서 기본 묶음을 막았다. 서비스 롤은 그 막이 없어 서버가 막는다.
-    const { data: role, error: readError } = await supabase
-      .from("admin_roles")
-      .select("id, is_system")
-      .eq("id", id)
-      .maybeSingle();
-    if (readError) throw new Error("role read failed");
-    if (!role) throw roleNotFound();
-    if (role.is_system) {
-      throw new ProblemError(
-        409,
-        "기본 권한 묶음은 삭제할 수 없습니다.",
-        ROLE_ERROR.SYSTEM_ROLE,
-      );
-    }
+      // 옛 화면은 브라우저에서 기본 묶음을 막았다. 서비스 롤은 그 막이 없어 서버가 막는다.
+      const { data: role, error: readError } = await supabase
+        .from("admin_roles")
+        .select(
+          "id, is_system, name, admin_role_permissions(resource_key, level)",
+        )
+        .eq("id", id)
+        .maybeSingle();
+      if (readError) throw new Error("role read failed");
+      if (!role) throw roleNotFound();
+      // 항목은 묶음과 함께 cascade 로 사라지므로 지우기 전에 남긴다.
+      addAuditDetail(c, {
+        target: role.name,
+        before: {
+          name: role.name,
+          items: toItems(role.admin_role_permissions ?? []),
+        },
+      });
+      if (role.is_system) {
+        throw new ProblemError(
+          409,
+          "기본 권한 묶음은 삭제할 수 없습니다.",
+          ROLE_ERROR.SYSTEM_ROLE,
+        );
+      }
 
-    const { data: deleted, error } = await supabase
-      .from("admin_roles")
-      .delete()
-      .eq("id", id)
-      .eq("is_system", false)
-      .select("id");
-    // admin_members.role_id 가 ON DELETE RESTRICT 라 쓰는 관리자가 있으면 FK 오류가 난다.
-    if (error?.code === "23503") {
-      throw new ProblemError(
-        409,
-        "이 권한 묶음을 쓰는 관리자가 있어 삭제할 수 없습니다.",
-        ROLE_ERROR.ROLE_IN_USE,
-      );
-    }
-    if (error) throw new Error("role delete failed");
-    if (!deleted || deleted.length === 0) throw roleNotFound();
-    return c.body(null, 204);
-  })
+      const { data: deleted, error } = await supabase
+        .from("admin_roles")
+        .delete()
+        .eq("id", id)
+        .eq("is_system", false)
+        .select("id");
+      // admin_members.role_id 가 ON DELETE RESTRICT 라 쓰는 관리자가 있으면 FK 오류가 난다.
+      if (error?.code === "23503") {
+        throw new ProblemError(
+          409,
+          "이 권한 묶음을 쓰는 관리자가 있어 삭제할 수 없습니다.",
+          ROLE_ERROR.ROLE_IN_USE,
+        );
+      }
+      if (error) throw new Error("role delete failed");
+      if (!deleted || deleted.length === 0) throw roleNotFound();
+      return c.body(null, 204);
+    },
+  )
   .all("/:id", methodNotAllowed("GET", "PATCH", "DELETE"))
   .put(
     "/:id/permissions",
@@ -139,7 +175,8 @@ export const rolesDetail = adminFactory
     async (c) => {
       const supabase = c.var.supabaseAdmin;
       const { id } = c.req.valid("param");
-      const { items } = c.req.valid("json");
+      const { items, reason } = c.req.valid("json");
+      addAuditDetail(c, { reason });
 
       // 없는 묶음에 항목 행을 만들지 않도록 쓰기 전에 확인한다.
       // 메뉴 키 확인은 묶음 확인과 함께 시작하되, 응답은 묶음 확인(404)이 먼저다.
@@ -149,11 +186,15 @@ export const rolesDetail = adminFactory
       );
       const { data: role, error } = await supabase
         .from("admin_roles")
-        .select("id")
+        .select("name, admin_role_permissions(resource_key, level)")
         .eq("id", id)
         .maybeSingle();
       if (error) throw new Error("role read failed");
       if (!role) throw roleNotFound();
+      addAuditDetail(c, {
+        target: role.name,
+        before: { items: toItems(role.admin_role_permissions ?? []) },
+      });
       const keysError = await keysChecked;
       if (keysError) throw keysError;
 
@@ -166,6 +207,7 @@ export const rolesDetail = adminFactory
         },
         items,
       );
+      addAuditDetail(c, { after: { items } });
       return c.json({ items } satisfies SavedItems);
     },
   )

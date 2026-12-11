@@ -119,6 +119,9 @@ test("저장하고 목록으로 갈 때는 묻지 않는다", async () => {
   fireEvent.change(await screen.findByLabelText("권한 묶음 이름"), {
     target: { value: "운영본부" },
   });
+  fireEvent.change(screen.getByLabelText("변경 사유"), {
+    target: { value: "이름 정리" },
+  });
 
   fireEvent.click(screen.getByRole("button", { name: "저장" }));
 
