@@ -229,15 +229,25 @@ export const coupons = adminFactory
     validate("param", couponIdParams),
     validate("json", couponSaveBody),
     async (c) => {
-      const { data, error } = await c.var.supabaseAdmin
+      const { id } = c.req.valid("param");
+      const db = c.var.supabaseAdmin;
+      const { data, error } = await db
         .from("coupons")
         .update(c.req.valid("json"))
-        .eq("id", c.req.valid("param").id)
+        .eq("id", id)
+        .is("ended_at", null)
         .select("*")
         .maybeSingle();
       if (error) throwCouponSaveError(error);
-      if (!data) throw notFound("쿠폰");
-      return c.json(data satisfies CouponRow);
+      if (data) return c.json(data satisfies CouponRow);
+
+      // 바뀐 행이 없으면 없는 쿠폰이거나 종료한 쿠폰이다.
+      await assertCouponExists(db, id);
+      throw new ProblemError(
+        409,
+        "종료한 쿠폰은 수정할 수 없습니다.",
+        COUPON_ERROR.COUPON_ENDED,
+      );
     },
   )
   .all("/:id", methodNotAllowed("GET", "PATCH"))
