@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HOMEPAGE_PREFIX, withoutBareScheme } from "./homepage";
+import { HOMEPAGE_PREFIX, withoutBareScheme } from "@/lib/homepage";
 
 describe("withoutBareScheme", () => {
   it("스킴만 남은 값은 빈 문자열로 본다", () => {

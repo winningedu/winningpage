@@ -20,7 +20,7 @@ vi.mock("@/pages/admin/shared/csvExport", async (importOriginal) => ({
 }));
 
 import { ApiError } from "@/lib/http/client";
-import PurgeLogsAdmin from "./PurgeLogsAdmin";
+import PurgeLogsAdmin from "@/pages/admin/tenants/PurgeLogsAdmin";
 
 const LOG = {
   id: "log-1",

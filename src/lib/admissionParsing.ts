@@ -21,7 +21,7 @@ import type {
   SectionKey,
   TableBlock,
   Warning,
-} from "./admissionDoc.js";
+} from "@/lib/admissionDoc.js";
 
 interface HeaderColumns {
   series?: number;
@@ -3933,8 +3933,8 @@ function renderInnerHtmlForDoc(doc: AdmissionDoc, sectionKey: string) {
 /**
  * 문서 → HTML 미러 렌더러. buildRawSectionHtml/buildHwpCategoryHtml과
  * 바이트 단위로 동일한 출력을 목표로 한다(Gate A2). React 비의존.
- * @param {import('./admissionDoc.js').AdmissionDoc} doc
- * @param {import('./admissionDoc.js').SectionKey} sectionKey
+ * @param {import('@/lib/admissionDoc.js').AdmissionDoc} doc
+ * @param {import('@/lib/admissionDoc.js').SectionKey} sectionKey
  * @returns {string}
  */
 // DB에서 읽은 임의 값이 와도 던지지 않도록 blocks 배열을 가진 객체인지 먼저 본다.

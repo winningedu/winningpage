@@ -20,22 +20,22 @@
 //
 // 판정과 복제는 api/_lib/inquiry/ops/recover.ts.
 
-import {
-  INQUIRY_OPS_ERROR,
-  type InquiryRecoverResult,
-  inquiryRecoverBody,
-} from "#shared/inquiry-ops/contract.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { idempotency } from "../../_lib/hono/idempotency.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { idempotency } from "#api/_lib/hono/idempotency.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   planRecovery,
   type RecoverAssetRow,
   type RecoverSourceRow,
   validateRecoverBody,
-} from "../../_lib/inquiry/ops/recover.js";
+} from "#api/_lib/inquiry/ops/recover.js";
+import {
+  INQUIRY_OPS_ERROR,
+  type InquiryRecoverResult,
+  inquiryRecoverBody,
+} from "#shared/inquiry-ops/contract.js";
 
 const PG_UNIQUE_VIOLATION = "23505";
 

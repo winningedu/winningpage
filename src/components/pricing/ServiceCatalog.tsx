@@ -2,9 +2,9 @@ import { ChevronRight } from "lucide-react";
 import { Fragment, type KeyboardEvent } from "react";
 import { Link } from "react-router";
 import { useBundleCompositionMap } from "@/components/mypage/bundleComposition";
+import { ListPrice, SalePrice } from "@/components/pricing/PriceText";
+import { discountPercent } from "@/components/pricing/price";
 import type { ServiceGroup, ServiceProduct } from "@/lib/products";
-import { ListPrice, SalePrice } from "./PriceText";
-import { discountPercent } from "./price";
 
 /** 서비스별 단일 선택: { [serviceKey]: productId } */
 type ServiceCatalogSelection = Record<string, string>;

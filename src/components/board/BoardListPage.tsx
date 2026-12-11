@@ -1,6 +1,9 @@
 import { type ComponentProps, useMemo, useRef, useState } from "react";
 import type { BoardTable as BoardTableName } from "#shared/board/rows.js";
 import BoardBannerImage from "@/components/BoardBannerImage";
+import BoardPagination from "@/components/board/BoardPagination";
+import BoardSearchBar from "@/components/board/BoardSearchBar";
+import BoardTable from "@/components/board/BoardTable";
 import { useBoardRows } from "@/lib/board/hooks";
 import { useQueryErrorLog } from "@/lib/site/hooks";
 import {
@@ -12,9 +15,6 @@ import {
   getViewCount,
   paginate,
 } from "@/pages/board/boardData";
-import BoardPagination from "./BoardPagination";
-import BoardSearchBar from "./BoardSearchBar";
-import BoardTable from "./BoardTable";
 
 interface BoardListPageProps {
   /** 페이지 제목이자 `<h1>` 텍스트. 예: '회사소식' */

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { IMPROVEMENT_HINTS, SCORE_RUBRIC } from "./dictionaries.js";
+import {
+  IMPROVEMENT_HINTS,
+  SCORE_RUBRIC,
+} from "#api/_lib/selfeval/dictionaries.js";
 import {
   assembleVerification,
   improvements,
@@ -7,8 +10,12 @@ import {
   mandatoryFixes,
   scoreItems,
   totalScore,
-} from "./scoring.js";
-import type { FormatCheck, ScoreCheck, ScoreItemKey } from "./types.js";
+} from "#api/_lib/selfeval/scoring.js";
+import type {
+  FormatCheck,
+  ScoreCheck,
+  ScoreItemKey,
+} from "#api/_lib/selfeval/types.js";
 
 const KEYS = SCORE_RUBRIC.map((r) => r.key);
 

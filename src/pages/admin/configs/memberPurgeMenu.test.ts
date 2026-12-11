@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "vitest";
 import { ADMIN_SECTION_KEYS } from "@/pages/admin/adminSectionKeys";
-import { memberConfigs } from "./member";
+import { memberConfigs } from "@/pages/admin/configs/member";
 
 describe("계약 종료 회원 삭제 메뉴 등록", () => {
   test.each([

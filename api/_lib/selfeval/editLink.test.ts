@@ -5,12 +5,12 @@ import {
   plainText,
   relinkEdited,
   repickEvidence,
-} from "./editLink.js";
+} from "#api/_lib/selfeval/editLink.js";
 import type {
   EvidenceSources,
   GenerationSections,
   SentenceEvidence,
-} from "./types.js";
+} from "#api/_lib/selfeval/types.js";
 
 const evOf = (item: SentenceEvidence["item"]): SentenceEvidence[] => [
   { sourceType: "P", refId: "a1", item, weight: "main" },

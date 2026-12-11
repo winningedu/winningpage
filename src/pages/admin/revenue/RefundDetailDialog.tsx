@@ -9,13 +9,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import RefundMemoField from "./RefundMemoField";
-import { refundDetailQuery } from "./refundApi";
+import RefundMemoField from "@/pages/admin/revenue/RefundMemoField";
+import { refundDetailQuery } from "@/pages/admin/revenue/refundApi";
 import {
   formatWon,
   isRefundClosed,
   REFUND_STATUS_OPTIONS,
-} from "./refundStatus";
+} from "@/pages/admin/revenue/refundStatus";
 
 interface RefundDetailDialogProps {
   refundRequestId: number;

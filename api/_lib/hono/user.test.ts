@@ -1,21 +1,21 @@
 // user() 미들웨어: 로그인 사용자 라우트의 동작.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { createAdminFake } from "../adminRoute.testkit.js";
+import { createAdminFake } from "#api/_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
-vi.mock("../supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-import { isAuthMiddleware } from "./admin.js";
-import { userFactory } from "./factory.js";
-import { methodNotAllowed } from "./problem.js";
-import { createRootApp } from "./root.js";
-import { user } from "./user.js";
+import { isAuthMiddleware } from "#api/_lib/hono/admin.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { user } from "#api/_lib/hono/user.js";
 
 const AUTH = { authorization: "Bearer user-token" };
 const OPTIONS = {

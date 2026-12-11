@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { surveyPostBody } from "./survey.js";
+import { surveyPostBody } from "#shared/growth/survey.js";
 
 const ID = "0b6f3c2e-5d1a-4c3b-8a9e-1f2d3c4b5a69";
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import GoalProgressBar from "@/components/goal/GoalProgressBar";
-import type { SaveState } from "../types";
-import { saveStatusLabel } from "./surveySave";
+import { saveStatusLabel } from "@/components/growth/survey/surveySave";
+import type { SaveState } from "@/components/growth/types";
 
 interface SurveyProgressCardProps {
   answered: number;

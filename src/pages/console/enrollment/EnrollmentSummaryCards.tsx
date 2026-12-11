@@ -1,6 +1,10 @@
 // W7 요약. 왼쪽 도넛(서비스를 하나라도 쓴 학생)과 오른쪽 서비스별 이용현황 막대.
 
-import { percent, SERVICES, type Totals } from "./format";
+import {
+  percent,
+  SERVICES,
+  type Totals,
+} from "@/pages/console/enrollment/format";
 
 interface Props {
   totals: Totals;

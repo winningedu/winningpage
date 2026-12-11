@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
 import { ADMIN_SECTION_KEYS } from "@/pages/admin/adminSectionKeys";
-import { revenueConfigs } from "./revenue";
+import { revenueConfigs } from "@/pages/admin/configs/revenue";
 
 const ADMIN_SRC = fs.readFileSync(
   path.resolve(import.meta.dirname, "../../Admin.tsx"),

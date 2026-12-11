@@ -42,7 +42,7 @@ import {
   useKakaoStart,
   useKakaoStatus,
   useKakaoUnlink,
-} from "./api";
+} from "@/lib/kakao/api";
 
 const SESSION = { access_token: "at", refresh_token: "rt", expires_at: 99 };
 

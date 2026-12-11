@@ -8,24 +8,24 @@
 
 import { GoogleGenAI } from "@google/genai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ADVICE_RESPONSE_SCHEMA } from "../goal/advice.js";
-import { EXTRACTION_RESPONSE_SCHEMA } from "../growth/intake/extraction.js";
-import { STEP_RESPONSE_SCHEMAS } from "../growth/report/prompts.js";
-import { RESPONSE_SCHEMAS } from "../inquiry/prompts.js";
+import { generateWithRetry } from "#api/_lib/ai/gemini.js";
+import { ADVICE_RESPONSE_SCHEMA } from "#api/_lib/goal/advice.js";
+import { EXTRACTION_RESPONSE_SCHEMA } from "#api/_lib/growth/intake/extraction.js";
+import { STEP_RESPONSE_SCHEMAS } from "#api/_lib/growth/report/prompts.js";
+import { RESPONSE_SCHEMAS } from "#api/_lib/inquiry/prompts.js";
 import {
   DESIGN_GENERATION_DEFAULTS,
   DESIGN_REPORT_SCHEMA,
   EVALUATION_REPORT_SCHEMA,
   TOPIC_GENERATION_DEFAULTS,
   TOPIC_RECOMMENDATION_SCHEMA,
-} from "../performance/prompts.js";
-import { ANALYSIS_FIELDS } from "../selfeval/constants.js";
+} from "#api/_lib/performance/prompts.js";
+import { ANALYSIS_FIELDS } from "#api/_lib/selfeval/constants.js";
 import {
   buildAnalyzePrompt,
   buildVerifyPrompt,
   buildWritePrompt,
-} from "../selfeval/prompts.js";
-import { generateWithRetry } from "./gemini.js";
+} from "#api/_lib/selfeval/prompts.js";
 
 type Body = Record<string, unknown> & {
   contents?: Array<{ role?: string; parts: unknown[] }>;

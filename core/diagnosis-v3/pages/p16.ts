@@ -6,13 +6,14 @@ import {
   P1_CODES,
   P2_CODES,
   TRACK_NAMES,
-} from "../codes.js";
-import { copy, fill, reportCell } from "../copy.js";
-import { OPTIONS } from "../options.js";
-import { formatDue } from "../plan.js";
-import { sheetRows, textCell } from "../sheet.js";
-import { COPY_SHEETS, COPY_TEXT } from "../source/copyText.js";
-import { orderLowToHigh } from "../tie.js";
+} from "#core/diagnosis-v3/codes.js";
+import { copy, fill, reportCell } from "#core/diagnosis-v3/copy.js";
+import { OPTIONS } from "#core/diagnosis-v3/options.js";
+import { nextText } from "#core/diagnosis-v3/pages/common.js";
+import { formatDue } from "#core/diagnosis-v3/plan.js";
+import { sheetRows, textCell } from "#core/diagnosis-v3/sheet.js";
+import { COPY_SHEETS, COPY_TEXT } from "#core/diagnosis-v3/source/copyText.js";
+import { orderLowToHigh } from "#core/diagnosis-v3/tie.js";
 import type {
   AreaCode,
   AreaScore,
@@ -21,8 +22,7 @@ import type {
   ServiceCard,
   ServiceCode,
   ServiceFit,
-} from "../types.js";
-import { nextText } from "./common.js";
+} from "#core/diagnosis-v3/types.js";
 
 // 08 and 09 copy rows keyed 고3\u00b7N수 win over 기본 for H3 (08 A2, 09 A2, 22 r117)
 const TRACK_COPY = "고3\u00b7N수";

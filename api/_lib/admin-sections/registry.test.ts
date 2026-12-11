@@ -8,7 +8,7 @@ import {
   SECTION_PAGE_SIZE,
   SECTIONS,
   type SectionKey,
-} from "./registry.js";
+} from "#api/_lib/admin-sections/registry.js";
 
 const TYPES = readFileSync(
   new URL("../../../core/db/database.types.ts", import.meta.url),

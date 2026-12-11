@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import Warnings from "./Warnings";
+import Warnings from "@/components/inquiry/info/Warnings";
 
 describe("Warnings", () => {
   test("경고 문장을 목록으로 그린다", () => {

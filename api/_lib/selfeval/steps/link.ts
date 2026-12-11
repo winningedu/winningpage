@@ -2,21 +2,25 @@
 // 코드가 인정 조건을 확인해 selfeval_record_links 에 저장한다. 이용 횟수는 차감하지 않는다.
 
 import type { z } from "zod";
-import type { pickListResponseSchema } from "#shared/selfeval/pick.js";
-import { type Db, insertModelLinks, loadRecordLinks } from "../db.js";
-import { mergeNewModelLinks } from "../linkEdit.js";
+import {
+  type Db,
+  insertModelLinks,
+  loadRecordLinks,
+} from "#api/_lib/selfeval/db.js";
+import { mergeNewModelLinks } from "#api/_lib/selfeval/linkEdit.js";
 import {
   buildLinkPrompt,
   type LinkPromptInput,
   validateLinkResponse,
-} from "../linkPrompt.js";
-import { runModelStep } from "../runModelStep.js";
+} from "#api/_lib/selfeval/linkPrompt.js";
+import { runModelStep } from "#api/_lib/selfeval/runModelStep.js";
 import type {
   CandidateRow,
   ModelStepDeps,
   Outcome,
   SessionRow,
-} from "../types.js";
+} from "#api/_lib/selfeval/types.js";
+import type { pickListResponseSchema } from "#shared/selfeval/pick.js";
 
 export type LinkStepResult = Pick<
   z.output<typeof pickListResponseSchema>,

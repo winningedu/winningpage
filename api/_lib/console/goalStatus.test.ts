@@ -6,8 +6,8 @@ import {
   createKitState,
   type KitState,
   matchRows,
-} from "./consoleTestKit.js";
-import { loadGoalStatus } from "./goalStatus.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { loadGoalStatus } from "#api/_lib/console/goalStatus.js";
 
 // 서울은 11-11 05:00, 로스앤젤레스는 11-10 12:00 이다.
 const NOW = new Date("2026-11-10T20:00:00Z");

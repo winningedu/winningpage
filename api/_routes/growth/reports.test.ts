@@ -3,17 +3,17 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
-  childReportsListResponseSchema,
-  reportDetailResponseSchema,
-  reportsListResponseSchema,
-} from "#shared/growth/reports.js";
-import {
   argsOf,
   callRoute,
   createAdminFake,
   type Query,
   type Result,
-} from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/adminRoute.testkit.js";
+import {
+  childReportsListResponseSchema,
+  reportDetailResponseSchema,
+  reportsListResponseSchema,
+} from "#shared/growth/reports.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,
@@ -21,13 +21,13 @@ const kit = vi.hoisted(() => ({
   calls: [] as string[],
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-vi.mock("../../_lib/growth/report/parentAccess.js", () => {
+vi.mock("#api/_lib/growth/report/parentAccess.js", () => {
   class NotLinkedError extends Error {}
   return {
     NotLinkedError,
@@ -37,7 +37,7 @@ vi.mock("../../_lib/growth/report/parentAccess.js", () => {
   };
 });
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/growth/reports" };
 const REPORT_ID = "123e4567-e89b-12d3-a456-426614174000";

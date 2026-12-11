@@ -10,7 +10,7 @@ import {
   productIdParams,
   productListSchema,
   productUpdateBody,
-} from "./contract.js";
+} from "#shared/products/contract.js";
 
 const PRODUCT = {
   id: "7f3c2a10-5b1e-4c55-9a52-0f6d1f8f9b11",

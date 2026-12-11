@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMyMenu, toMyMenuRole } from "./myMenuItems";
+import { buildMyMenu, toMyMenuRole } from "@/components/myMenuItems";
 
 describe("buildMyMenu admin", () => {
   it("관리자 메뉴에 나의 서비스와 관리자 메뉴가 함께 있다", () => {

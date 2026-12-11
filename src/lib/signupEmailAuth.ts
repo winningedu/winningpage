@@ -43,9 +43,9 @@ import {
   EMAIL_STATE_RATE_LIMITED_MESSAGE,
   emailStateResponseSchema,
 } from "#shared/signup/email-state.js";
-import { clearAllDrafts } from "./diagnosisDraft";
-import { ApiError, api } from "./http/client";
-import { supabase } from "./supabase";
+import { clearAllDrafts } from "@/lib/diagnosisDraft";
+import { ApiError, api } from "@/lib/http/client";
+import { supabase } from "@/lib/supabase";
 
 interface SendSignupEmailCodeInput {
   /** 정규화된(소문자, trim) 이메일 */

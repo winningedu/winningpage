@@ -12,7 +12,7 @@ import type {
   TEMP_DIMS,
   TEMP_FACTORS,
   TRACK_CODES,
-} from "./codes.js";
+} from "#core/diagnosis-v3/codes.js";
 import type {
   admissionBandSchema,
   areaScoreSchema,
@@ -55,7 +55,7 @@ import type {
   subjectVerdictSchema,
   tempRuleAreaSchema,
   textBlockSchema,
-} from "./document.js";
+} from "#core/diagnosis-v3/document.js";
 
 export type Likert = z.output<typeof likertSchema>;
 export type SubjectCode = z.output<typeof subjectCodeSchema>;

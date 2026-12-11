@@ -13,7 +13,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
 import { ApiError } from "@/lib/http/client";
-import Events from "./Events";
+import Events from "@/pages/Events";
 
 const notice = {
   attachments: null,

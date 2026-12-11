@@ -8,7 +8,7 @@ import {
   accessLogPageSchema,
 } from "#shared/access-log/contract.js";
 import { api } from "@/lib/http/client";
-import type { AccessLogFilter } from "./types";
+import type { AccessLogFilter } from "@/pages/admin/access-logs/types";
 
 export type { AccessLogEntry } from "#shared/access-log/contract.js";
 

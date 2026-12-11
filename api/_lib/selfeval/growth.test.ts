@@ -8,8 +8,11 @@ import {
   type PlanItemRowLike,
   pickPlanItem,
   stageLabel,
-} from "./growth.js";
-import type { GrowthPlanItemRef, GrowthSnapshot } from "./types.js";
+} from "#api/_lib/selfeval/growth.js";
+import type {
+  GrowthPlanItemRef,
+  GrowthSnapshot,
+} from "#api/_lib/selfeval/types.js";
 
 const report = (o: Partial<GrowthReportRowLike> = {}): GrowthReportRowLike => ({
   id: "rep1",

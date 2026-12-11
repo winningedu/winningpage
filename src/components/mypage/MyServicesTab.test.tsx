@@ -9,7 +9,7 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import MyServicesTab from "./MyServicesTab";
+import MyServicesTab from "@/components/mypage/MyServicesTab";
 
 // 무료 진단(회원가입 1회, grant 미적재) 전용 합성 카드 — 파일 상단 주석
 // "무료 진단 전용 합성 카드(2026-09-02)" 참고. diagnosis_reports 행 유무 ×
@@ -285,7 +285,7 @@ describe("MyServicesTab - 스쿨멘토 서비스 이름", () => {
     }));
     state.grants = [DIAGNOSE_GRANT];
     mockListDiagnosisReports.mockResolvedValue([]);
-    const { default: Tab } = await import("./MyServicesTab");
+    const { default: Tab } = await import("@/components/mypage/MyServicesTab");
 
     render(
       <QueryClientProvider client={queryClient()}>

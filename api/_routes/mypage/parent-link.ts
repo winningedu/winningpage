@@ -11,6 +11,19 @@
 //   DELETE 200 { link_id, status }   400 VALIDATION_FAILED   401   404 link_not_found   409 link_not_active   500
 
 import { z } from "zod";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import {
+  methodNotAllowed,
+  ProblemError,
+  qaBlocked,
+} from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import {
+  QA_ACCOUNT_MESSAGE,
+  QA_ACCOUNT_RESTRICTED_CODE,
+} from "#api/_lib/qaAccount.js";
+import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
 import {
   PARENT_LINK_ERROR,
   requestParentLinkBody,
@@ -18,19 +31,6 @@ import {
   revokeParentLinkParams,
   type revokeParentLinkResponse,
 } from "#shared/mypage/parent-link.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import {
-  methodNotAllowed,
-  ProblemError,
-  qaBlocked,
-} from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import {
-  QA_ACCOUNT_MESSAGE,
-  QA_ACCOUNT_RESTRICTED_CODE,
-} from "../../_lib/qaAccount.js";
-import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
 
 const guard = user({
   unhandledMessage: "학부모 연결을 처리하지 못했습니다.",

@@ -1,11 +1,11 @@
 // 마이페이지 카카오 연결 행. 상태는 ProfileTab 이 읽어 넘기고, 읽지 못하면 이 행을 그리지 않는다.
 
 import { useState } from "react";
+import KakaoUnlinkModal from "@/components/mypage/KakaoUnlinkModal";
+import ProfileField from "@/components/mypage/ProfileField";
 import { kakaoStartFailureText, useKakaoStart } from "@/lib/kakao/api";
 import { KAKAO_COPY } from "@/lib/kakao/copy";
 import { rememberKakaoReturn } from "@/lib/kakao/flow";
-import KakaoUnlinkModal from "./KakaoUnlinkModal";
-import ProfileField from "./ProfileField";
 
 interface KakaoRowProps {
   linked: boolean;

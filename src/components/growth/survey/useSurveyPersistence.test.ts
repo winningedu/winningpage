@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 const { saveSurveyMock } = vi.hoisted(() => ({ saveSurveyMock: vi.fn() }));
 vi.mock("@/lib/growth/api", () => ({ saveSurvey: saveSurveyMock }));
 
-import { useSurveyPersistence } from "./useSurveyPersistence";
+import { useSurveyPersistence } from "@/components/growth/survey/useSurveyPersistence";
 
 const ok = (reportId: string) => ({
   kind: "ok" as const,

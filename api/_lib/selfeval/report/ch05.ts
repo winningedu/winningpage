@@ -1,6 +1,17 @@
 // 05장 성장 흐름과 다음 단계(명세 No.165~170, 197, 202). 집계, 단계 카드, 다음 단계 후보는 코드가 정하고
 // 후보마다 모델 문장 하나만 붙는다. 개발 참고 박스는 그리지 않는다.
 
+import {
+  completionText,
+  NEXT_STEP_MAX,
+} from "#api/_lib/selfeval/report/copy.js";
+import type {
+  BodySentences,
+  BuildInput,
+  Ch02Built,
+  RecordInfo,
+  StageSource,
+} from "#api/_lib/selfeval/report/types.js";
 import type {
   ReportCh04,
   ReportCh05,
@@ -8,14 +19,6 @@ import type {
   ReportNextStepKey,
   ReportTextCard,
 } from "#core/selfeval/reportTypes.js";
-import { completionText, NEXT_STEP_MAX } from "./copy.js";
-import type {
-  BodySentences,
-  BuildInput,
-  Ch02Built,
-  RecordInfo,
-  StageSource,
-} from "./types.js";
 
 export interface NextStepCandidate {
   key: ReportNextStepKey;

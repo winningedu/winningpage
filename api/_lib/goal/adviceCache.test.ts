@@ -2,7 +2,7 @@
 // supabase 쿼리 빌더 대신 같은 체인(eq/lte/order/limit/maybeSingle)을 구현한 인메모리 가짜를 쓴다.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, test } from "vitest";
-import { fetchLatestAdviceCache } from "./repo.js";
+import { fetchLatestAdviceCache } from "#api/_lib/goal/repo.js";
 
 type CacheRow = {
   profile_id: string;

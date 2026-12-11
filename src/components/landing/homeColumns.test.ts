@@ -16,7 +16,7 @@ import {
   formatDuration,
   pickHomeColumns,
   toHomeColumnBox,
-} from "./homeColumns";
+} from "@/components/landing/homeColumns";
 
 const row = (id: string, extra: Record<string, unknown> = {}) => ({
   id,

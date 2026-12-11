@@ -2,7 +2,7 @@
 // "처음 숨긴 사람 유지", "처음 원문 유지" 같은 동작을 볼 수 없다. 여기는 표 몇 개를 메모리에 두고 eq, is, not, in, order, range, update 를 실제로 적용한다.
 // 수정하면 updated_at 을 새 값으로 바꾼다(DB 트리거 fn_qna_posts_touch_updated_at 와 같다).
 
-import type { Query, Respond, Result } from "../adminRoute.testkit.js";
+import type { Query, Respond, Result } from "#api/_lib/adminRoute.testkit.js";
 
 export type Row = Record<string, unknown>;
 

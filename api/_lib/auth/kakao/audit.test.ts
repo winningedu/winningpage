@@ -1,7 +1,7 @@
 // 로그용 카카오 회원번호 HMAC. 원래 번호가 로그에 남지 않게 하고, 같은 번호는 같은 값으로 묶어 볼 수 있게 한다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { auditKakaoLink, hashKakaoId } from "./audit.js";
+import { auditKakaoLink, hashKakaoId } from "#api/_lib/auth/kakao/audit.js";
 
 beforeEach(() => {
   vi.stubEnv("KAKAO_SIGNING_SECRET", "s".repeat(44));

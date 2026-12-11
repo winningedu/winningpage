@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { startEarly } from "./startEarly.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
 
 describe("startEarly", () => {
   test("같은 프라미스를 돌려주고, 나중에 await 하면 그때 값이나 오류가 나온다", async () => {

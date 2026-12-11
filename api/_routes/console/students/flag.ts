@@ -6,17 +6,17 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
+import { requireScopedEnrollment } from "#api/_lib/console/studentScope.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { type ConsoleEnv, consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   flagBodySchema,
   flagQuerySchema,
   type flagResponseSchema,
 } from "#shared/console/students/flag.js";
-import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
-import { requireScopedEnrollment } from "../../../_lib/console/studentScope.js";
-import { consoleAuth } from "../../../_lib/hono/console.js";
-import { type ConsoleEnv, consoleFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
 
 const guard = consoleAuth({
   unhandledMessage: "특이학생 지정을 처리하지 못했습니다.",

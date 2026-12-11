@@ -12,8 +12,8 @@ import {
   TEMP_DIMS,
   TEMP_FACTORS,
   TRACK_CODES,
-} from "./codes.js";
-import { SCHEMA_VERSION } from "./version.js";
+} from "#core/diagnosis-v3/codes.js";
+import { SCHEMA_VERSION } from "#core/diagnosis-v3/version.js";
 
 const obj = <S extends z.ZodRawShape>(shape: S) => z.object(shape).readonly();
 const list = <T extends z.ZodType>(item: T) => z.array(item).readonly();

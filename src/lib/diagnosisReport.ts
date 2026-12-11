@@ -49,7 +49,7 @@ import {
   narrativeCopy,
   serviceCopy,
   templateCopy,
-} from "./diagnosisCopyBinding.js";
+} from "@/lib/diagnosisCopyBinding.js";
 // 확장자 .js 명시 — verify 스크립트가 plain node ESM 으로 직접 import 한다(확장자 생략 해석 불가).
 import {
   admissionBand,
@@ -71,7 +71,7 @@ import {
   // 함수명과 출력 키(admission.probabilityRangeLabel = 라벨 문자열)가 헷갈리지 않게 별칭을 준다.
   probabilityRangeLabel as toProbabilityRange,
   urgencyOf,
-} from "./diagnosisScoring.js";
+} from "@/lib/diagnosisScoring.js";
 
 /* ================================================================== *
  * -1. 로컬 타입 — diagnosisScoring.js(미변환 JS, hard 버킷)가 낳는 값의 정확한

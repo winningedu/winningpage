@@ -3,7 +3,7 @@ import {
   formatDeadline,
   normalizeParentPlan,
   planSummary,
-} from "./parentPlanLogic";
+} from "@/components/growth/parent/parentPlanLogic";
 
 const row = (over: Record<string, unknown> = {}) => ({
   id: "p1",

@@ -5,7 +5,11 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { ReportView } from "#core/selfeval/reportTypes.js";
 import { SAMPLE_PAYLOAD } from "@/components/selfeval/report/testFixtures";
-import { makeDetail, makeReport, makeSections } from "./testFixtures";
+import {
+  makeDetail,
+  makeReport,
+  makeSections,
+} from "@/pages/selfeval/testFixtures";
 
 const {
   stepMock,
@@ -55,7 +59,7 @@ vi.mock("@/lib/report/useReportPdfSave", () => ({
   },
 }));
 
-import ReportPage from "./ReportPage";
+import ReportPage from "@/pages/selfeval/ReportPage";
 
 const view = (over: Partial<ReportView> = {}): ReportView => ({
   sessionId: "s1",

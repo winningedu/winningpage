@@ -29,12 +29,16 @@ vi.mock("pdfjs-dist", () => ({
 vi.mock("@/components/premiumBook/BookViewer", () => ({ default: () => null }));
 vi.mock(
   "@/lib/http/client",
-  async () => (await import("./fakeApi")).clientMock,
+  async () => (await import("@/pages/admin/premium-book/fakeApi")).clientMock,
 );
 
 import { toast } from "@/components/ui/toast";
-import { callsTo, on, resetApi } from "./fakeApi";
-import { PAGES_PATH, pageRow, renderPremiumBook } from "./testKit";
+import { callsTo, on, resetApi } from "@/pages/admin/premium-book/fakeApi";
+import {
+  PAGES_PATH,
+  pageRow,
+  renderPremiumBook,
+} from "@/pages/admin/premium-book/testKit";
 
 const rows = (n: number) =>
   Array.from({ length: n }, (_, i) => pageRow(i + 1, i + 1));

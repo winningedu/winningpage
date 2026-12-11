@@ -9,14 +9,14 @@ const siteState = vi.hoisted(() => ({
 vi.mock("@/config/site", () => ({
   site: siteState,
 }));
-vi.mock("./ServiceCreditAdjustAdmin", () => ({
+vi.mock("@/pages/admin/service-credit/ServiceCreditAdjustAdmin", () => ({
   default: () => <div>위닝 이용권 조정</div>,
 }));
 vi.mock("@/pages/admin/tenants/StudentUsageAdmin", () => ({
   default: () => <div>기관 이용 한도 조정</div>,
 }));
 
-import ServiceCreditAdjustEntry from "./ServiceCreditAdjustEntry";
+import ServiceCreditAdjustEntry from "@/pages/admin/service-credit/ServiceCreditAdjustEntry";
 
 beforeEach(() => {
   siteState.key = "winning";

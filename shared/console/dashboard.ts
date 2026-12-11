@@ -2,8 +2,8 @@
 // 쿼리 grade 는 학년 또는 다학년(mixed), groupId 와 classId 로 좁힌다. 응답에는 학생 이름이 없다.
 
 import { z } from "zod";
-import { enrollmentGradeSchema } from "./students/enrollment.js";
-import { serviceKeySchema } from "./students.js";
+import { enrollmentGradeSchema } from "#shared/console/students/enrollment.js";
+import { serviceKeySchema } from "#shared/console/students.js";
 
 export type DashboardStats = z.output<typeof dashboardResponseSchema>;
 

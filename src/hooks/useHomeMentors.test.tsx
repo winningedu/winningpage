@@ -23,8 +23,8 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 }));
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
+import { useHomeMentors } from "@/hooks/useHomeMentors";
 import { ApiError } from "@/lib/http/client";
-import { useHomeMentors } from "./useHomeMentors";
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({

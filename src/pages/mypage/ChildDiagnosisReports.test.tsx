@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import ChildDiagnosisReports from "./ChildDiagnosisReports";
+import ChildDiagnosisReports from "@/pages/mypage/ChildDiagnosisReports";
 
 const { listDiagnosisReports } = vi.hoisted(() => ({
   listDiagnosisReports: vi.fn(),

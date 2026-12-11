@@ -1,13 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { evaluateAxes } from "../axes.js";
-import { computeConsistency } from "../consistency.js";
-import {
-  NO_DATA_TEXT,
-  SECTION_REGISTRY,
-  validateSectionItem,
-} from "../sections.js";
-import { ADMISSION_DISCLAIMER } from "../targetGrade.js";
-import type { Narrative } from "../types.js";
+import { evaluateAxes } from "#api/_lib/growth/axes.js";
+import { computeConsistency } from "#api/_lib/growth/consistency.js";
 import {
   appSections,
   axisEvidence,
@@ -16,13 +9,20 @@ import {
   computeStep6,
   consistencyActivities,
   representativeAxes,
-} from "./compute.js";
+} from "#api/_lib/growth/report/compute.js";
 import type {
   ActivitySignal,
   ContextActivity,
   ContextUniversity,
   ReportContext,
-} from "./types.js";
+} from "#api/_lib/growth/report/types.js";
+import {
+  NO_DATA_TEXT,
+  SECTION_REGISTRY,
+  validateSectionItem,
+} from "#api/_lib/growth/sections.js";
+import { ADMISSION_DISCLAIMER } from "#api/_lib/growth/targetGrade.js";
+import type { Narrative } from "#api/_lib/growth/types.js";
 
 const act = (
   id: string,

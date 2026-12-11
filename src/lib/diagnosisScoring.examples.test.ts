@@ -18,7 +18,7 @@ import {
   scoreAreas,
   targetGap,
 } from "@/lib/diagnosisScoring.ts";
-import { getCase, makeInput } from "./diagnosisScoringTestFixtures.ts";
+import { getCase, makeInput } from "@/lib/diagnosisScoringTestFixtures.ts";
 
 /* ================================================================== *
  * S4. §8 CASE-01 — 계획 설계 단일 영역 (배점표 05_예시)

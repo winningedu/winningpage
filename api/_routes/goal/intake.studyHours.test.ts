@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isValidHours, STUDY_HOURS_MAX } from "./intake.js";
+import { isValidHours, STUDY_HOURS_MAX } from "#api/_routes/goal/intake.js";
 
 // QA 행290 — 온보딩 자습 시간을 0.1시간 단위(SliderRow.tsx round2)로 입력할 수 있어야
 // 한다. intake.ts의 요일별 자습 시간 검증기(isValidHours)가 정수만 허용하지 않는지

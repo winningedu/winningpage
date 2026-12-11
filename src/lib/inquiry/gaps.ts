@@ -1,7 +1,7 @@
 // 회상 인터뷰 빈틈 후보 규칙(명세 No.34, 35). 서버 api/_lib/inquiry/gaps.ts 의 복사본이다.
 // src 에서 api/ 를 import 하지 않으므로 규칙을 복사해 두고, gaps.test.ts 가 같은 입력에서
 // 서버와 같은 출력인지 대조한다. 규칙을 바꾸면 서버 파일도 같이 바꾼다.
-import type { GapCandidate, InterviewAnswers } from "./types";
+import type { GapCandidate, InterviewAnswers } from "@/lib/inquiry/types";
 
 export type InterviewValidation =
   | { ok: true }

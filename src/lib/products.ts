@@ -11,7 +11,7 @@ import type {
   serviceProduct,
 } from "#shared/site/products.js";
 import { site } from "@/config/site";
-import { useMatchedTenantIdList, useProductRows } from "./site/hooks";
+import { useMatchedTenantIdList, useProductRows } from "@/lib/site/hooks";
 
 // 화면 모델 타입. 결제 화면까지 여러 곳이 이 경로에서 가져다 쓴다.
 export type ServiceProduct = z.output<typeof serviceProduct>;

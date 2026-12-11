@@ -17,7 +17,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: http,
 }));
 
-import { renderMembers, routeApi } from "./testHelpers";
+import { renderMembers, routeApi } from "@/pages/admin/staff/testHelpers";
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});

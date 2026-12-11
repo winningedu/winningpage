@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
+import LinkMap from "@/components/selfeval/activities/LinkMap";
 import type { CandidateRow, RecordLink } from "@/lib/selfeval/types";
-import LinkMap from "./LinkMap";
 
 function row(id: string, topic: string, course: string, date: string) {
   return {

@@ -6,7 +6,7 @@ import {
   PAGE_SIZE_MAX,
   paginate,
   parsePageQuery,
-} from "./paging.js";
+} from "#api/_lib/console/paging.js";
 
 describe("parsePageQuery", () => {
   test("defaults to page 1 and 50 rows", () => {

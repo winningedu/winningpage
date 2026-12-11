@@ -16,7 +16,7 @@ import {
   submissionLabelSchema,
   submissionViewSchema,
   topicViewSchema,
-} from "./contract.js";
+} from "#shared/inquiry/contract.js";
 
 export type ReportsListItem = z.output<typeof reportsListItemSchema>;
 export type OpenItem = z.output<typeof openItemSchema>;

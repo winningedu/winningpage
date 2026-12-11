@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
-import PremiumCtaBanner from "./PremiumCtaBanner";
+import PremiumCtaBanner from "@/components/premium/PremiumCtaBanner";
 
 function renderBanner(props: React.ComponentProps<typeof PremiumCtaBanner>) {
   return render(

@@ -17,7 +17,7 @@ import {
   useRevokeGrant,
   useSaveCoupon,
   useVoidRedemption,
-} from "./api";
+} from "@/pages/admin/coupons/api";
 
 const keyOf = (call: number): unknown =>
   post.mock.calls[call]?.[1]?.headers?.["Idempotency-Key"];

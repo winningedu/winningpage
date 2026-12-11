@@ -7,17 +7,17 @@ import {
   callRoute,
   createRecorder,
   type Respond,
-} from "../_lib/adminRoute.testkit.js";
+} from "#api/_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ supabase: null as unknown }));
 
-vi.mock("../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.supabase,
 }));
 
-import { app } from "./app.js";
+import { app } from "#api/_routes/app.js";
 
 const ME = "11111111-1111-4111-8111-111111111111";
 const WRITE_TABLES = ["student_profiles", "activity_records"];

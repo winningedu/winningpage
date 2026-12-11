@@ -2,12 +2,12 @@
 // fn_activate_admin_member 는 auth.uid() 를 읽으므로 사용자 토큰 클라이언트로 불러야 한다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
@@ -15,17 +15,17 @@ const kit = vi.hoisted(() => ({
   createUserClient: vi.fn(),
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-vi.mock("../../_lib/supabaseUser.js", () => ({
+vi.mock("#api/_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: kit.createUserClient,
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const handler = { app, path: "/api/admin/me/activate" };
 

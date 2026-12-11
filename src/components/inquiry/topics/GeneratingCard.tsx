@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { nextLineIndex } from "./topicsLogic";
+import { nextLineIndex } from "@/components/inquiry/topics/topicsLogic";
 
 interface Props {
   title: string;

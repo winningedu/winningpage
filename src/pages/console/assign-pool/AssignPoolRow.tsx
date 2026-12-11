@@ -22,25 +22,25 @@ import { Input } from "@/components/ui/input";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { ApiError, api } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
-import Chip from "../Chip";
+import Chip from "@/pages/console/Chip";
 import {
   CONFLICT_MESSAGE,
   NUMBER_INVALID_MESSAGE,
   numberTakenMessage,
   parseNumber,
-} from "../enrollmentEdit";
-import NameCell from "../NameCell";
-import { SAVE_FAILED_MESSAGE } from "../passwordRule";
-import { slotLabel } from "../slotLabel";
-import { useToast } from "../Toast";
+} from "@/pages/console/enrollmentEdit";
+import NameCell from "@/pages/console/NameCell";
+import { SAVE_FAILED_MESSAGE } from "@/pages/console/passwordRule";
+import { slotLabel } from "@/pages/console/slotLabel";
+import { useToast } from "@/pages/console/Toast";
 import {
   type ClassOption,
   studentClassesOf,
   studentGradesOf,
   studentGroupsOf,
-} from "../useClasses";
-import { useGradeLabel } from "../useConsoleMe";
-import { CONSOLE_LIST_KEY } from "../usePagedList";
+} from "@/pages/console/useClasses";
+import { useGradeLabel } from "@/pages/console/useConsoleMe";
+import { CONSOLE_LIST_KEY } from "@/pages/console/usePagedList";
 
 interface CellSelectProps {
   label: string;

@@ -10,7 +10,7 @@ vi.mock("@supabase/supabase-js", () => ({
   },
 }));
 
-import { createSupabaseViewerClient } from "./viewerClient.js";
+import { createSupabaseViewerClient } from "#api/_lib/board/viewerClient.js";
 
 afterEach(() => {
   calls.length = 0;

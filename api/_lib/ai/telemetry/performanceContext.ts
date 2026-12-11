@@ -1,6 +1,6 @@
 // 수행평가 라우트용 계기판 컨텍스트 조립 헬퍼. 순수 함수만 둔다.
 
-import type { AiTraceContext } from "./trace.js";
+import type { AiTraceContext } from "#api/_lib/ai/telemetry/trace.js";
 
 export type PerformanceFeature =
   | "recommend_topics"

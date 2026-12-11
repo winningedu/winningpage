@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from "vitest";
-import type { PlanBody, PlanItemView, ProgramHandoff } from "@/lib/growth/api";
 import {
   applyItemPatch,
   applyOptimisticCheck,
@@ -22,7 +21,8 @@ import {
   showHandoffButton,
   storeHandoff,
   toDeadlinePayload,
-} from "./planLogic";
+} from "@/components/growth/plan/planLogic";
+import type { PlanBody, PlanItemView, ProgramHandoff } from "@/lib/growth/api";
 
 function item(over: Partial<PlanItemView> = {}): PlanItemView {
   return {

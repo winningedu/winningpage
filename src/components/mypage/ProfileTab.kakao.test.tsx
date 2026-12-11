@@ -53,7 +53,7 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
-import ProfileTab from "./ProfileTab";
+import ProfileTab from "@/components/mypage/ProfileTab";
 
 const PROFILE = {
   id: "u1",

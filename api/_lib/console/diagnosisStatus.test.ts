@@ -1,16 +1,16 @@
 // W8 학습진단 현황. v3 payload 는 엔진이 저장한 scores 를 코드 키로 읽는다(judge-report 3-4).
 
 import { describe, expect, test } from "vitest";
-import { AREAS } from "#core/diagnosis-v3/codes.js";
-import { sheetRows } from "#core/diagnosis-v3/sheet.js";
-import { COPY_SHEETS } from "#core/diagnosis-v3/source/copyText.js";
 import {
   stateLabel,
   summarizeReport,
   URGENCY_LABEL,
   urgencyOfV3,
-} from "./diagnosisStatus.js";
-import { v3Payload } from "./diagnosisV3TestKit.js";
+} from "#api/_lib/console/diagnosisStatus.js";
+import { v3Payload } from "#api/_lib/console/diagnosisV3TestKit.js";
+import { AREAS } from "#core/diagnosis-v3/codes.js";
+import { sheetRows } from "#core/diagnosis-v3/sheet.js";
+import { COPY_SHEETS } from "#core/diagnosis-v3/source/copyText.js";
 
 const DIAGNOSED_AT = "2026-11-09T01:00:00Z";
 

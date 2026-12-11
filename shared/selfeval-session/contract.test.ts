@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { selfevalSessionDetail } from "./contract.js";
+import { selfevalSessionDetail } from "#shared/selfeval-session/contract.js";
 
 const detail = {
   session: {

@@ -9,7 +9,7 @@ import {
   planCounts,
   type StoredPlanItemRow,
   type StoredReportRow,
-} from "./view.js";
+} from "#api/_lib/growth/report/view.js";
 
 function row(over: Partial<StoredReportRow> = {}): StoredReportRow {
   return {

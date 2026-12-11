@@ -10,7 +10,6 @@ import puppeteer, {
   type BrowserContext,
   type Page,
 } from "puppeteer-core";
-import { allInOrder } from "#core/concurrency/allInOrder.js";
 import {
   acquireWithTimeout,
   createSemaphore,
@@ -22,7 +21,8 @@ import {
   resolveLocalExecutablePath,
   runWithCleanup,
   shouldIsolateContext,
-} from "./report.js";
+} from "#api/_lib/pdf/report.js";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
 
 export interface RenderReportPdfInput {
   html: string;

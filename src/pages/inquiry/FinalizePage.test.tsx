@@ -59,7 +59,7 @@ vi.mock("@/components/goal/GoalPageHeader", () => ({
 }));
 
 import { trackEvent } from "@/lib/analytics";
-import FinalizePage from "./FinalizePage";
+import FinalizePage from "@/pages/inquiry/FinalizePage";
 
 function session(over: Record<string, unknown> = {}) {
   return {

@@ -1,11 +1,11 @@
 import { describe, expect, test, vi } from "vitest";
 
-vi.mock("./supabase", () => ({
+vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { onAuthStateChange: vi.fn() } },
 }));
 
-import { ApiError } from "./http/client";
-import { queryClient } from "./queryClient";
+import { ApiError } from "@/lib/http/client";
+import { queryClient } from "@/lib/queryClient";
 
 function shouldRetry(failureCount: number, error: unknown): boolean {
   const retry = queryClient.getDefaultOptions().queries?.retry;

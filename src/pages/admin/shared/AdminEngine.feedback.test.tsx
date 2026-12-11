@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const storage = vi.hoisted(() => ({ uploads: [] as string[] }));
 
-vi.mock("../engine/api", () => ({
+vi.mock("@/pages/admin/engine/api", () => ({
   issueUpload: async (_section: string, file: { fileName: string }) => ({
     path: `tmp-${file.fileName}`,
     uploadUrl: `https://up/${file.fileName}`,
@@ -30,8 +30,14 @@ vi.mock("@/lib/storage/signedUpload", () => ({
 }));
 
 import { Toaster, toast } from "@/components/ui/toast";
-import { AdminForm, uploadSectionFiles } from "./AdminEngine";
-import { ConfirmAdminHost, confirmAdmin } from "./confirmAdmin";
+import {
+  AdminForm,
+  uploadSectionFiles,
+} from "@/pages/admin/shared/AdminEngine";
+import {
+  ConfirmAdminHost,
+  confirmAdmin,
+} from "@/pages/admin/shared/confirmAdmin";
 
 function renderForm(
   validate?: (form: unknown) => unknown,

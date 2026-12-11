@@ -1,10 +1,10 @@
+import { GROWTH_PATHS } from "@/components/growth/growthPaths";
 import type {
   LastTerminal,
   OpenReportSummary,
   ReportListItem,
 } from "@/lib/growth/api";
 import { formatKoreanDate as formatKoreanDateIn } from "@/lib/growth/format";
-import { GROWTH_PATHS } from "../growthPaths";
 
 export interface OpenCardView {
   statusLabel: "작성 중" | "생성 중";

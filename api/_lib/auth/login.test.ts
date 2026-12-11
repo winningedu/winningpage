@@ -4,7 +4,11 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, test } from "vitest";
-import { attemptLogin, hashParam, pairHashParam } from "./login.js";
+import {
+  attemptLogin,
+  hashParam,
+  pairHashParam,
+} from "#api/_lib/auth/login.js";
 
 describe("잠금 열쇠 해시", () => {
   test("계정 해시는 SQL 스펙의 상수와 같다", () => {

@@ -1,5 +1,4 @@
 import { describe, expect, test } from "vitest";
-import type { SessionListItem } from "@/lib/selfeval/types";
 import {
   archivedSessions,
   archiveName,
@@ -10,7 +9,8 @@ import {
   rowMeta,
   STATE_LABELS,
   sessionState,
-} from "./archiveLogic";
+} from "@/components/selfeval/archive/archiveLogic";
+import type { SessionListItem } from "@/lib/selfeval/types";
 
 const item = (over: Partial<SessionListItem> = {}): SessionListItem => ({
   id: "s1",

@@ -12,9 +12,13 @@ import {
   P2_CODES,
   TRACK_CODES,
   TRACK_NAMES,
-} from "./codes.js";
-import { numberCell, sheetRows, textCell } from "./sheet.js";
-import type { AreaCode, OptionRow, TrackCode } from "./types.js";
+} from "#core/diagnosis-v3/codes.js";
+import { numberCell, sheetRows, textCell } from "#core/diagnosis-v3/sheet.js";
+import type {
+  AreaCode,
+  OptionRow,
+  TrackCode,
+} from "#core/diagnosis-v3/types.js";
 
 const choiceRows = sheetRows("14_선택지코드").filter(
   (row) => typeof row.c[1] === "number",

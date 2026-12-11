@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { readBody } from "./body.js";
-import { buildCh02 } from "./ch02.js";
-import { buildCh03 } from "./ch03.js";
-import { sampleInput } from "./sample.testkit.js";
-import type { ReportLink } from "./types.js";
+import { readBody } from "#api/_lib/selfeval/report/body.js";
+import { buildCh02 } from "#api/_lib/selfeval/report/ch02.js";
+import { buildCh03 } from "#api/_lib/selfeval/report/ch03.js";
+import { sampleInput } from "#api/_lib/selfeval/report/sample.testkit.js";
+import type { ReportLink } from "#api/_lib/selfeval/report/types.js";
 
 function run(
   over: Parameters<typeof sampleInput>[0] = {},

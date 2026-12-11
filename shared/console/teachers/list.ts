@@ -1,7 +1,7 @@
 // GET /api/console/teachers/list 요청, 응답 계약(W14 교사 정보 입력관리). 한 줄이 학급 하나이고 같은 선생님은 여러 줄에 나온다(교 #222).
 
 import { z } from "zod";
-import { accountsQuerySchema } from "./accounts.js";
+import { accountsQuerySchema } from "#shared/console/teachers/accounts.js";
 
 export type RosterRow = z.output<typeof rosterRowSchema>;
 export type TeacherSummary = z.output<typeof teacherSummarySchema>;

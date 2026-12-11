@@ -18,6 +18,16 @@ import {
 import CatchAllTenantField from "@/components/enrollment/CatchAllTenantField";
 import ChangeRequestSection from "@/components/enrollment/ChangeRequestSection";
 import type { MyEnrollmentState } from "@/components/enrollment/useMyEnrollment";
+import ChangeEmailModal from "@/components/mypage/ChangeEmailModal";
+import ChangePasswordModal from "@/components/mypage/ChangePasswordModal";
+import ChangePhoneModal from "@/components/mypage/ChangePhoneModal";
+import KakaoRow from "@/components/mypage/KakaoRow";
+import LinkCodeRow from "@/components/mypage/LinkCodeRow";
+import OrgCodeModal from "@/components/mypage/OrgCodeModal";
+import ProfileField from "@/components/mypage/ProfileField";
+import ToggleRow from "@/components/mypage/ToggleRow";
+import UnlinkParentModal from "@/components/mypage/UnlinkParentModal";
+import WithdrawModal from "@/components/mypage/WithdrawModal";
 import { site } from "@/config/site";
 import { ApiError } from "@/lib/http/client";
 import { useKakaoStatus } from "@/lib/kakao/api";
@@ -32,16 +42,6 @@ import {
   useUpdateProfile,
 } from "@/lib/mypage/hooks";
 import { linkCodeLabel } from "@/lib/parentLink";
-import ChangeEmailModal from "./ChangeEmailModal";
-import ChangePasswordModal from "./ChangePasswordModal";
-import ChangePhoneModal from "./ChangePhoneModal";
-import KakaoRow from "./KakaoRow";
-import LinkCodeRow from "./LinkCodeRow";
-import OrgCodeModal from "./OrgCodeModal";
-import ProfileField from "./ProfileField";
-import ToggleRow from "./ToggleRow";
-import UnlinkParentModal from "./UnlinkParentModal";
-import WithdrawModal from "./WithdrawModal";
 
 interface ProfileUser {
   id: string;

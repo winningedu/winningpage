@@ -8,14 +8,14 @@ vi.mock(
   "@/lib/http/client",
   async () => (await import("@/pages/admin/shared/fakeApi")).clientMock,
 );
-vi.mock("./exportRows", async (importActual) => ({
-  ...(await importActual<typeof import("./exportRows")>()),
+vi.mock("@/pages/admin/products/exportRows", async (importActual) => ({
+  ...(await importActual<typeof import("@/pages/admin/products/exportRows")>()),
   downloadProductsXlsx: vi.fn(),
 }));
 
+import { downloadProductsXlsx } from "@/pages/admin/products/exportRows";
+import { listBody, renderProducts } from "@/pages/admin/products/testKit";
 import { on, resetApi } from "@/pages/admin/shared/fakeApi";
-import { downloadProductsXlsx } from "./exportRows";
-import { listBody, renderProducts } from "./testKit";
 
 const COLUMN_LABELS = [
   "추천배지",

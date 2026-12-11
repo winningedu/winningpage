@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
+import RecordPicker from "@/components/inquiry/info/RecordPicker";
 import type { RecordCandidate } from "@/lib/inquiry/types";
-import RecordPicker from "./RecordPicker";
 
 function record(overrides: Partial<RecordCandidate> = {}): RecordCandidate {
   return {

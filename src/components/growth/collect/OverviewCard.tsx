@@ -1,7 +1,11 @@
+import {
+  CollectSection,
+  CountRow,
+  NoticeBox,
+} from "@/components/growth/collect/CollectSection";
+import { buildOverview } from "@/components/growth/collect/collectLogic";
 import { siteWording } from "@/config/wording";
 import type { SourceCounts } from "@/lib/growth/api";
-import { CollectSection, CountRow, NoticeBox } from "./CollectSection";
-import { buildOverview } from "./collectLogic";
 
 /** 분석 대상 요약 카드(No.47). 안내 문구는 서버 warnings 를 그대로 보여 준다. */
 export function OverviewCard({

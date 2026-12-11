@@ -11,7 +11,7 @@ import {
   type ColumnRow,
   getCategoryLabel,
   pickFeaturedColumns,
-} from "./columnData";
+} from "@/pages/column/columnData";
 
 const SECTION_TITLE =
   "break-keep text-2xl sm:text-[2.25rem] font-semibold leading-[1.3] tracking-[-0.02em] text-ink";

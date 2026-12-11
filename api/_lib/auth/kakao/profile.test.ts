@@ -6,7 +6,7 @@ import {
   solarBirthDate,
   toPrefill,
   verifiedEmail,
-} from "./profile.js";
+} from "#api/_lib/auth/kakao/profile.js";
 
 describe("mobileDigits", () => {
   test.each([

@@ -9,6 +9,11 @@
 // 권한: 메뉴 revenue view(admin() 가드 permission). 1000행 한도를 넘기면 매출이 조용히 줄어 보이므로 짧은 페이지가 나올 때까지 읽는다.
 // 요청 검증과 응답 모양은 shared/revenue/contract.ts 를 따른다.
 
+import { maskTeacherPhone } from "#api/_lib/accessLog/describe.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, notFound } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   type RevenueItemContact,
   type RevenueResponse,
@@ -16,11 +21,6 @@ import {
   revenueItemParams,
   revenueQuery,
 } from "#shared/revenue/contract.js";
-import { maskTeacherPhone } from "../../_lib/accessLog/describe.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, notFound } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
 
 // 뷰가 돌려주는 행. 결제자 번호 원본은 여기까지만 있고 응답에는 가린 값을 싣는다.
 interface RevenueRecord extends Omit<RevenueRow, "payer_phone_masked"> {

@@ -4,7 +4,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { AdminConfigTabs, AdminTable } from "./AdminEngine";
+import { AdminConfigTabs, AdminTable } from "@/pages/admin/shared/AdminEngine";
 
 type Row = { id: string; title: string };
 

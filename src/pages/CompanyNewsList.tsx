@@ -1,6 +1,6 @@
 import BoardListPage from "@/components/board/BoardListPage";
 import { site } from "@/config/site";
-import { BOARD_SOURCES } from "./board/boardData";
+import { BOARD_SOURCES } from "@/pages/board/boardData";
 
 /**
  * 회사소식 목록 페이지 (`/company-news/list`).

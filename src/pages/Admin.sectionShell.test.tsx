@@ -39,8 +39,8 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
-vi.mock("./admin/engine/api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./admin/engine/api")>()),
+vi.mock("@/pages/admin/engine/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/pages/admin/engine/api")>()),
   fetchSectionList: vi.fn(() =>
     state.hang
       ? new Promise<never>(() => {})
@@ -48,17 +48,25 @@ vi.mock("./admin/engine/api", async (importOriginal) => ({
   ),
 }));
 
-vi.mock("./admin/shared/adminSession", () => ({
+vi.mock("@/pages/admin/shared/adminSession", () => ({
   getFreshSupabaseAccessTokenOrSignOut: async () => "token",
 }));
 
 // 대시보드 내용(서버 조회)은 hq-dashboard 테스트가 본다. 여기서는 섹션 셸만 본다.
-vi.mock("./admin/hq-dashboard/TenantOverview", () => ({ default: () => null }));
-vi.mock("./admin/hq-dashboard/LoginSection", () => ({ default: () => null }));
-vi.mock("./admin/hq-dashboard/TrendSection", () => ({ default: () => null }));
-vi.mock("./admin/hq-dashboard/B2cSection", () => ({ default: () => null }));
+vi.mock("@/pages/admin/hq-dashboard/TenantOverview", () => ({
+  default: () => null,
+}));
+vi.mock("@/pages/admin/hq-dashboard/LoginSection", () => ({
+  default: () => null,
+}));
+vi.mock("@/pages/admin/hq-dashboard/TrendSection", () => ({
+  default: () => null,
+}));
+vi.mock("@/pages/admin/hq-dashboard/B2cSection", () => ({
+  default: () => null,
+}));
 
-import { AdminSectionRoute } from "./Admin";
+import { AdminSectionRoute } from "@/pages/Admin";
 
 function renderSection(section: string) {
   // 방문 분석 화면이 react-query 로 읽어서 provider 가 필요하다.

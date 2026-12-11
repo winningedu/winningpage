@@ -21,13 +21,13 @@ const state = vi.hoisted(() => ({
   gates: {} as Record<string, Deferred>,
 }));
 
-vi.mock("../_lib/supabaseAdmin.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../_lib/supabaseAdmin.js")>()),
+vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/supabaseAdmin.js")>()),
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({}),
 }));
 
-vi.mock("../_lib/goal/reportNotify.js", () => ({
+vi.mock("#api/_lib/goal/reportNotify.js", () => ({
   findDueStudents: async () =>
     new Map([
       ["A", ["a1"]],
@@ -35,7 +35,7 @@ vi.mock("../_lib/goal/reportNotify.js", () => ({
     ]),
 }));
 
-vi.mock("../_lib/goal/reportSend.js", () => {
+vi.mock("#api/_lib/goal/reportSend.js", () => {
   const load = async (_db: unknown, _ids: unknown, key: string) => {
     state.started.push(key);
     const gate = state.gates[key];
@@ -56,9 +56,9 @@ vi.mock("../_lib/goal/reportSend.js", () => {
   };
 });
 
-import dailyApp from "./daily-report.js";
-import monthlyApp from "./monthly-report.js";
-import weeklyApp from "./weekly-report.js";
+import dailyApp from "#api/cron/daily-report.js";
+import monthlyApp from "#api/cron/monthly-report.js";
+import weeklyApp from "#api/cron/weekly-report.js";
 
 const CASES = [
   ["daily", "/api/cron/daily-report", dailyApp],

@@ -2,7 +2,7 @@
 // 오류: INVALID_BODY 400(extra.missing), NO_ENTITLEMENT 403, SESSION_NOT_FOUND 404, STEP_ORDER 409, SESSION_NOT_OPEN 409.
 
 import { z } from "zod";
-import { activityFieldsSchema } from "./contract.js";
+import { activityFieldsSchema } from "#shared/inquiry/contract.js";
 
 export type FinalizeBody = z.input<typeof finalizeBody>;
 export type FinalizeResponse = z.output<typeof finalizeResponse>;

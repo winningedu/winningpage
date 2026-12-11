@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isValidBirthDate } from "./fields.js";
+import { isValidBirthDate } from "#api/_lib/mentor-application/fields.js";
 
 const ZONES = ["Asia/Seoul", "America/Los_Angeles", "UTC"];
 

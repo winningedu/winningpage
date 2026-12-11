@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import PreviewTable from "./PreviewTable";
-import type { KnowledgeParseResult } from "./types";
+import PreviewTable from "@/pages/admin/knowledge/bulk/PreviewTable";
+import type { KnowledgeParseResult } from "@/pages/admin/knowledge/bulk/types";
 
 const parse = {
   inserts: [{ rowNo: 2, id: null, values: { title: "새 자료" } }],

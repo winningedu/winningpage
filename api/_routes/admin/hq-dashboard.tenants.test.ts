@@ -2,19 +2,19 @@
 // 목표 실행률 평균(goalRate.ts 계산, 달성율이 없는 학생은 뺌, 결정 62).
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { hqTenantsSchema } from "#shared/hq-dashboard/contract.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,
   createKitState,
   type KitState,
   matchRows,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { hqTenantsSchema } from "#shared/hq-dashboard/contract.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 // fn_hq_tenant_students 는 1000행씩 이어 읽으므로 rpc 결과에 order, range 를 흉내 낸다.
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => {
@@ -41,7 +41,7 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   },
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/admin/hq-dashboard/tenants" };
 

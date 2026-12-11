@@ -24,23 +24,16 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import {
-  SEND_PHONE_CODE_ERROR,
-  sendPhoneCodeBody,
-  sendPhoneCodePurposeSchema,
-  type sendPhoneCodeResponseSchema,
-} from "#shared/account/send-phone-code.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { nodeHeaders } from "../../_lib/hono/request.js";
-import { validate } from "../../_lib/hono/validate.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   getChannel,
   isDryRun,
   sendVerificationCode,
-} from "../../_lib/messaging/aligo.js";
+} from "#api/_lib/messaging/aligo.js";
 import {
   CODE_TTL_SECONDS,
   COOLDOWN_SECONDS,
@@ -51,9 +44,16 @@ import {
   isValidMobile,
   maskPhone,
   normalizePhone,
-} from "../../_lib/phoneCode.js";
-import { lookupSignupTenant } from "../../_lib/signup/tenant.js";
-import { isSchoolmentorSite } from "../../_lib/site.js";
+} from "#api/_lib/phoneCode.js";
+import { lookupSignupTenant } from "#api/_lib/signup/tenant.js";
+import { isSchoolmentorSite } from "#api/_lib/site.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import {
+  SEND_PHONE_CODE_ERROR,
+  sendPhoneCodeBody,
+  sendPhoneCodePurposeSchema,
+  type sendPhoneCodeResponseSchema,
+} from "#shared/account/send-phone-code.js";
 
 type TenantScope =
   | { kind: "global" }

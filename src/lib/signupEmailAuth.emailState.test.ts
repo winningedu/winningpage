@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   signOut: vi.fn(async () => ({ error: null })),
 }));
 
-vi.mock("./supabase", () => ({
+vi.mock("@/lib/supabase", () => ({
   supabase: {
     auth: {
       signOut: mocks.signOut,
@@ -19,8 +19,9 @@ vi.mock("./supabase", () => ({
   },
 }));
 
-vi.mock("./http/client", async (importOriginal) => ({
-  ApiError: (await importOriginal<typeof import("./http/client")>()).ApiError,
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ApiError: (await importOriginal<typeof import("@/lib/http/client")>())
+    .ApiError,
   api: {
     post: (...args: unknown[]) => {
       mocks.post(...args);
@@ -33,8 +34,8 @@ import {
   EMAIL_STATE_ERROR,
   EMAIL_STATE_RATE_LIMITED_MESSAGE,
 } from "#shared/signup/email-state.js";
-import { ApiError } from "./http/client";
-import { MESSAGES, sendSignupEmailCode } from "./signupEmailAuth";
+import { ApiError } from "@/lib/http/client";
+import { MESSAGES, sendSignupEmailCode } from "@/lib/signupEmailAuth";
 
 const send = () =>
   sendSignupEmailCode({

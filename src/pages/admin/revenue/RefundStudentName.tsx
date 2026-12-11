@@ -1,8 +1,8 @@
 // 환불 신청 내역의 수강자명 칸(REV-02#7). 환불처리할 수 있는 건은 누르면 [환불처리]와 같은 환불 금액 계산이 열린다.
 
 import { useState } from "react";
-import RefundAmountDialog from "./RefundAmountDialog";
-import { refundActions } from "./refundStatus";
+import RefundAmountDialog from "@/pages/admin/revenue/RefundAmountDialog";
+import { refundActions } from "@/pages/admin/revenue/refundStatus";
 
 interface RefundStudentNameProps {
   row: Record<string, unknown>;

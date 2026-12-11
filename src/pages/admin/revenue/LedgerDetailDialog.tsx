@@ -8,7 +8,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatWon, LEDGER_STATUS_OPTIONS } from "./refundStatus";
+import {
+  formatWon,
+  LEDGER_STATUS_OPTIONS,
+} from "@/pages/admin/revenue/refundStatus";
 
 interface LedgerDetailDialogProps {
   row: Record<string, unknown>;

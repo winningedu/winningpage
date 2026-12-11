@@ -1,6 +1,6 @@
+import { CARD, CARD_TITLE } from "@/components/inquiry/info/styles";
 import { LINK_KIND_DEFINITIONS, LINK_KIND_LABELS } from "@/lib/inquiry/labels";
 import type { LinkKind } from "@/lib/inquiry/types";
-import { CARD, CARD_TITLE } from "./styles";
 
 const KINDS: LinkKind[] = ["followup", "transfer", "critique", "extension"];
 

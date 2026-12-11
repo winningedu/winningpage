@@ -1,7 +1,10 @@
 import { useMemo } from "react";
+import {
+  pickHomeColumns,
+  toHomeColumnBox,
+} from "@/components/landing/homeColumns";
 import { useColumns } from "@/lib/board/hooks";
 import { useQueryErrorLog } from "@/lib/site/hooks";
-import { pickHomeColumns, toHomeColumnBox } from "./homeColumns";
 
 /**
  * 홈 칼럼 박스 조회. 칼럼 페이지는 실패를 빈 목록으로 그려 '글 없음'과 구분되지 않으므로,

@@ -5,12 +5,10 @@ import {
   MANUAL_ACTIVITY_ERROR,
   MANUAL_ACTIVITY_LIMIT_MESSAGE,
 } from "#shared/growth/manual-activity.js";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { siteWording } from "@/config/wording";
-import type { ActivityView } from "@/lib/growth/api";
-import { ApiError } from "@/lib/http/client";
-import { CollectSection, NoticeBox } from "./CollectSection";
+import {
+  CollectSection,
+  NoticeBox,
+} from "@/components/growth/collect/CollectSection";
 import {
   DELETE_FAILED_MESSAGE,
   EMPTY_MANUAL_FORM,
@@ -23,7 +21,12 @@ import {
   SEMESTER_OPTIONS,
   saveManualActivity,
   validateManualForm,
-} from "./manualActivity";
+} from "@/components/growth/collect/manualActivity";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { siteWording } from "@/config/wording";
+import type { ActivityView } from "@/lib/growth/api";
+import { ApiError } from "@/lib/http/client";
 
 const SELECT_CLASS =
   "h-10 w-full rounded-lg border border-input bg-white px-2.5 text-app-body text-ink-strong focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 outline-none";

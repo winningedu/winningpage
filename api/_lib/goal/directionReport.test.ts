@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { GRADE_PERCENTILE } from "#core/goal/calc/jeongsi.js";
 import {
   buildGoalDirectionReport,
   decideStudentType,
   getBand,
   resolveJungsiSubjectAverage,
   resolveNaesinSubjectAverage,
-} from "./directionReport.js";
-import type { SubjectGradeItem } from "./directionReportSchema.js";
+} from "#api/_lib/goal/directionReport.js";
+import type { SubjectGradeItem } from "#api/_lib/goal/directionReportSchema.js";
+import { GRADE_PERCENTILE } from "#core/goal/calc/jeongsi.js";
 
 const subj = (key: string, grade: number | null): SubjectGradeItem => ({
   key,

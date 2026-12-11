@@ -16,7 +16,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 }));
 
 import { ApiError } from "@/lib/http/client";
-import { usePaymentAgreementHistory } from "./usePaymentAgreementHistory";
+import { usePaymentAgreementHistory } from "@/pages/checkout/usePaymentAgreementHistory";
 
 function wrapper({ children }: { children: ReactNode }) {
   return (

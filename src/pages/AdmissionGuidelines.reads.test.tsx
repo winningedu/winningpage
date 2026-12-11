@@ -38,7 +38,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => {
 });
 
 import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
-import AdmissionGuidelines from "./AdmissionGuidelines";
+import AdmissionGuidelines from "@/pages/AdmissionGuidelines";
 
 const indexYears = () =>
   state.calls

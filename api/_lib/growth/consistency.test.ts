@@ -8,7 +8,7 @@ import {
   countLinked,
   linkedBreakdown,
   projectConsistency,
-} from "./consistency.js";
+} from "#api/_lib/growth/consistency.js";
 
 /** 연결 신호 유무만 다른 활동 목록을 만든다. */
 function makeActivities(linked: number, total: number): ConsistencyActivity[] {

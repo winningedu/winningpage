@@ -32,8 +32,8 @@ import {
   UNDISCLOSED_CELL,
 } from "@/lib/admissionResults";
 import { withDedupedKeys } from "@/lib/reactKeys";
-import { CONTAINER } from "./constants";
-import { ErrorBlock, LoadingBlock } from "./StateBlocks";
+import { CONTAINER } from "@/pages/admissionResults/constants";
+import { ErrorBlock, LoadingBlock } from "@/pages/admissionResults/StateBlocks";
 
 // src/lib/admissionResults.js·admissionResultsQueries.js(둘 다 수정 범위 밖의
 // JSDoc 없는 .js)가 실제로 돌려주는 모양을 이 화면이 쓰는 필드만 좁혀서 적는다.

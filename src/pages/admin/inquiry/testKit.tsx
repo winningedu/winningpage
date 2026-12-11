@@ -3,9 +3,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
+import InquirySessionsAdmin from "@/pages/admin/inquiry/InquirySessionsAdmin";
+import { INQUIRY_SESSIONS_PATH } from "@/pages/admin/inquiry/paths";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
-import InquirySessionsAdmin from "./InquirySessionsAdmin";
-import { INQUIRY_SESSIONS_PATH } from "./paths";
 
 export const LIST = "admin/inquiry-sessions";
 export const detailPath = (id: string) => `${LIST}/${id}`;

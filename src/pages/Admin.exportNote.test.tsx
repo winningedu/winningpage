@@ -42,8 +42,8 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
-vi.mock("./admin/engine/api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./admin/engine/api")>()),
+vi.mock("@/pages/admin/engine/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/pages/admin/engine/api")>()),
   fetchSectionList: vi.fn(async () => ({
     items: state.rows,
     total: state.rows.length,
@@ -51,20 +51,20 @@ vi.mock("./admin/engine/api", async (importOriginal) => ({
   fetchExportChunk: vi.fn(async () => ({ items: state.rows, next: null })),
 }));
 
-vi.mock("./admin/shared/adminSession", () => ({
+vi.mock("@/pages/admin/shared/adminSession", () => ({
   getFreshSupabaseAccessTokenOrSignOut: async () => "token",
 }));
 
-vi.mock("./admin/shared/csvExport", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./admin/shared/csvExport")>()),
+vi.mock("@/pages/admin/shared/csvExport", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/pages/admin/shared/csvExport")>()),
   downloadCsvText: vi.fn(),
 }));
 
 // 실제 설정에는 서버 페이지네이션과 공용 내보내기를 함께 켠 비민감 섹션이 아직 없다.
 // 입결정보에 공용 내보내기만 켜서 그 경로를 연다.
-vi.mock("./admin/configs/admission", async (importOriginal) => {
+vi.mock("@/pages/admin/configs/admission", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("./admin/configs/admission")>();
+    await importOriginal<typeof import("@/pages/admin/configs/admission")>();
   return {
     ...actual,
     admissionConfigs: {
@@ -78,9 +78,9 @@ vi.mock("./admin/configs/admission", async (importOriginal) => {
 });
 
 import { Toaster, toast } from "@/components/ui/toast";
-import { AdminSectionRoute } from "./Admin";
-import { TestQueryProvider } from "./admin/engine/testQuery";
-import { downloadCsvText } from "./admin/shared/csvExport";
+import { AdminSectionRoute } from "@/pages/Admin";
+import { TestQueryProvider } from "@/pages/admin/engine/testQuery";
+import { downloadCsvText } from "@/pages/admin/shared/csvExport";
 
 function renderSection() {
   return render(

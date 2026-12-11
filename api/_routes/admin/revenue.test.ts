@@ -1,7 +1,6 @@
 // GET /api/admin/revenue 계약 검증. 매출 뷰를 1000행씩 끝까지 읽어 { items } 로 돌려준다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { revenueResponseSchema } from "#shared/revenue/contract.js";
 import {
   argsOf,
   callRoute,
@@ -10,20 +9,21 @@ import {
   firstQuery,
   problemCode,
   type Query,
-} from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/adminRoute.testkit.js";
+import { revenueResponseSchema } from "#shared/revenue/contract.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
 // 감사 행을 실제로 적재하게 한다(vitest.setup.ts 는 기본으로 끈다).
-vi.unmock("../../_lib/accessLog/adminWrite.js");
+vi.unmock("#api/_lib/accessLog/adminWrite.js");
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/admin/revenue" };
 

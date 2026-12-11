@@ -3,6 +3,33 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
+import { notifyConsultReceived } from "#api/_lib/consult/notify.js";
+import { escapeIlike } from "#api/_lib/growth/ops/list.js";
+import { baseFactory } from "#api/_lib/hono/factory.js";
+import {
+  methodNotAllowed,
+  notFound,
+  ProblemError,
+} from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { resolveUser } from "#api/_lib/httpAuth.js";
+import {
+  AUTH_REQUIRED_MESSAGE,
+  VALIDATION_FAILED_MESSAGE,
+} from "#api/_lib/httpResponse.js";
+import { attachUploads } from "#api/_lib/qna/attachments.js";
+import { qnaDbError } from "#api/_lib/qna/dbError.js";
+import { readViewablePost } from "#api/_lib/qna/readPost.js";
+import { assertQnaBoardOpen } from "#api/_lib/qna/switch.js";
+import type { QnaAttachment, QnaPost } from "#api/_lib/qna/types.js";
+import {
+  QNA_POST_COLUMNS,
+  toDetail,
+  toListItem,
+} from "#api/_lib/qna/visibility.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
 import {
   type authorPreviewSchema,
@@ -17,33 +44,6 @@ import {
   QNA_PAGE_SIZE,
   updatePostBody,
 } from "#shared/qna/posts.js";
-import { notifyConsultReceived } from "../../_lib/consult/notify.js";
-import { escapeIlike } from "../../_lib/growth/ops/list.js";
-import { baseFactory } from "../../_lib/hono/factory.js";
-import {
-  methodNotAllowed,
-  notFound,
-  ProblemError,
-} from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { nodeHeaders } from "../../_lib/hono/request.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { resolveUser } from "../../_lib/httpAuth.js";
-import {
-  AUTH_REQUIRED_MESSAGE,
-  VALIDATION_FAILED_MESSAGE,
-} from "../../_lib/httpResponse.js";
-import { attachUploads } from "../../_lib/qna/attachments.js";
-import { qnaDbError } from "../../_lib/qna/dbError.js";
-import { readViewablePost } from "../../_lib/qna/readPost.js";
-import { assertQnaBoardOpen } from "../../_lib/qna/switch.js";
-import type { QnaAttachment, QnaPost } from "../../_lib/qna/types.js";
-import {
-  QNA_POST_COLUMNS,
-  toDetail,
-  toListItem,
-} from "../../_lib/qna/visibility.js";
 
 interface AuthorProfile {
   name: string | null;

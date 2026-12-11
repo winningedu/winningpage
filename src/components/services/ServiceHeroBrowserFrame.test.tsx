@@ -11,7 +11,7 @@ vi.mock("@/config/site", () => ({
   },
 }));
 
-import ServiceHeroBrowserFrame from "./ServiceHeroBrowserFrame";
+import ServiceHeroBrowserFrame from "@/components/services/ServiceHeroBrowserFrame";
 
 describe("ServiceHeroBrowserFrame 주소창", () => {
   beforeEach(() => {

@@ -5,19 +5,19 @@ import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import { app } from "#api/_routes/app.js";
 import { activeYearSchema } from "#shared/admission/contract.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
-import { app } from "../app.js";
 
 const handler = { app, path: "/api/admin/admission/active-year" };
 

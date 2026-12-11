@@ -13,7 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "vitest";
 
-import { revenueConfigs } from "./revenue";
+import { revenueConfigs } from "@/pages/admin/configs/revenue";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../../../..");
 const MIGRATIONS = path.join(REPO_ROOT, "supabase/migrations");

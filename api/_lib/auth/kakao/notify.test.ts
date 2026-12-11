@@ -4,14 +4,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const send = vi.hoisted(() => vi.fn());
-vi.mock("../../messaging/alimtalkSend.js", () => ({ sendAndLog: send }));
+vi.mock("#api/_lib/messaging/alimtalkSend.js", () => ({ sendAndLog: send }));
 
+import { notifyKakaoLink } from "#api/_lib/auth/kakao/notify.js";
 import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../console/consoleTestKit.js";
-import { notifyKakaoLink } from "./notify.js";
+} from "#api/_lib/console/consoleTestKit.js";
 
 const AT = new Date("2026-12-01T06:05:00Z");
 let kit: KitState;

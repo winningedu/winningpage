@@ -2,30 +2,40 @@
 // 2단계 분류, 5단계 일관성 입력과 계산, 6단계 5축 평가, 8단계 데이터 섹션, 한눈에 카드 입력.
 // 순수 함수만 담는다. DB 와 시계에 의존하지 않는다.
 
-import { activityGroupLabel } from "../../activityGroup.js";
-import { AXES, type AxisEvidence, evaluateAxes } from "../axes.js";
+import { activityGroupLabel } from "#api/_lib/activityGroup.js";
+import {
+  AXES,
+  type AxisEvidence,
+  evaluateAxes,
+} from "#api/_lib/growth/axes.js";
 import {
   type ConsistencyActivity,
   computeConsistency,
   type LinkSignal,
-} from "../consistency.js";
+} from "#api/_lib/growth/consistency.js";
 import {
   type CurveSummary,
   type CurveVerdict,
   curveSummary,
-} from "../gradeCurve.js";
+} from "#api/_lib/growth/gradeCurve.js";
+import type {
+  ActivitySignal,
+  Classification,
+  ContextActivity,
+  ReportContext,
+} from "#api/_lib/growth/report/types.js";
 import {
   NARRATIVE_STAGE_LABELS,
   NO_DATA_TEXT,
   SECTION_REGISTRY,
   type SectionDef,
-} from "../sections.js";
+} from "#api/_lib/growth/sections.js";
 import {
   ADMISSION_DISCLAIMER,
   backsolveTarget,
   compareWithAdmission,
   targetScheduleRows,
-} from "../targetGrade.js";
+} from "#api/_lib/growth/targetGrade.js";
 import type {
   Axis,
   AxisEvaluation,
@@ -34,13 +44,7 @@ import type {
   Narrative,
   SectionItem,
   SemesterKey,
-} from "../types.js";
-import type {
-  ActivitySignal,
-  Classification,
-  ContextActivity,
-  ReportContext,
-} from "./types.js";
+} from "#api/_lib/growth/types.js";
 
 // ---------------------------------------------------------------------------
 // 8단계 데이터 섹션

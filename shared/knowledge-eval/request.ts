@@ -3,7 +3,10 @@
 // 실패 사유는 400 VALIDATION_FAILED 의 errors[0].message 로 나간다.
 
 import { z } from "zod";
-import { EVAL_MODES, KNOWLEDGE_TYPES } from "./contract.js";
+import {
+  EVAL_MODES,
+  KNOWLEDGE_TYPES,
+} from "#shared/knowledge-eval/contract.js";
 export type EvalOverrides = z.output<typeof evalOverrides>;
 export type SweepGrid = z.output<typeof sweepGrid>;
 export type EvalRequestBody = z.output<typeof evalRequestBody>;

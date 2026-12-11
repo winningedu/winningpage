@@ -5,10 +5,10 @@ import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
-vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (...keys: string[]) => {
     for (const key of keys) if (process.env[key]) return process.env[key];
     return "";
@@ -17,9 +17,9 @@ vi.mock("../../../_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { open } from "../../../_lib/auth/kakao/cookie.js";
-import { createRootApp } from "../../../_lib/hono/root.js";
-import { start } from "./start.js";
+import { open } from "#api/_lib/auth/kakao/cookie.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { start } from "#api/_routes/auth/kakao/start.js";
 
 const app = createRootApp().route("/api/auth/kakao/start", start);
 

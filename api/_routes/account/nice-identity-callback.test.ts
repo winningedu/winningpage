@@ -2,7 +2,7 @@
 // NICE 표준창이 사용자를 돌려보내는 지점이라 응답 모양(상태, Content-Type, Cache-Control, HTML 본문)이 바뀌면 안 된다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { createRecorder, type Query } from "../../_lib/adminRoute.testkit.js";
+import { createRecorder, type Query } from "#api/_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({
   env: {} as Record<string, string>,
@@ -13,7 +13,7 @@ const kit = vi.hoisted(() => ({
   recorder: undefined as ReturnType<typeof createRecorder> | undefined,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (...keys: string[]) => {
     for (const key of keys) if (kit.env[key]) return kit.env[key];
     return "";
@@ -22,13 +22,13 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => kit.recorder,
 }));
 
-vi.mock("../../_lib/niceIdentity.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../_lib/niceIdentity.js")>()),
+vi.mock("#api/_lib/niceIdentity.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/niceIdentity.js")>()),
   fetchAuthResult: kit.fetchAuthResult,
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { niceIdentityCallback } from "./nice-identity-callback.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { niceIdentityCallback } from "#api/_routes/account/nice-identity-callback.js";
 
 const app = createRootApp().route(
   "/api/nice-identity-callback",

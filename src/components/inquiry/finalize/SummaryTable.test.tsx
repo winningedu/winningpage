@@ -1,6 +1,6 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
-import SummaryTable from "./SummaryTable";
+import SummaryTable from "@/components/inquiry/finalize/SummaryTable";
 
 afterEach(cleanup);
 

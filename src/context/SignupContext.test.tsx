@@ -1,7 +1,11 @@
 import { act, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { computeIsUnder14, SignupProvider, useSignup } from "./SignupContext";
+import {
+  computeIsUnder14,
+  SignupProvider,
+  useSignup,
+} from "@/context/SignupContext";
 
 const zone = vi.hoisted(() => ({ value: "Asia/Seoul" }));
 vi.mock("#core/time/zone.js", () => ({ browserTimeZone: () => zone.value }));

@@ -11,7 +11,11 @@
 //   / 6 axis_scores, sections(2-1~2-10) / 7 sections(3-2~3-7, 3-11~3-13), step_state.planDraft
 //   / 8 sections 전체 확정, status completed, growth_plan_items insert.
 
-import type { TenantDenyReason } from "../../tenantUsage.js";
+import type {
+  PlanItemInsert,
+  ProfileSurveyCopy,
+} from "#api/_lib/growth/report/assemble.js";
+import type { ResponseSchema } from "#api/_lib/growth/report/prompts.js";
 import type {
   Axis,
   AxisEvaluation,
@@ -24,9 +28,8 @@ import type {
   SemesterKey,
   Track,
   ValidationIssue,
-} from "../types.js";
-import type { PlanItemInsert, ProfileSurveyCopy } from "./assemble.js";
-import type { ResponseSchema } from "./prompts.js";
+} from "#api/_lib/growth/types.js";
+import type { TenantDenyReason } from "#api/_lib/tenantUsage.js";
 
 export type StepNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 

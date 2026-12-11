@@ -1,20 +1,23 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { buttonVariants } from "@/components/ui/button";
-import type { PlanBody, ProgramHandoff } from "@/lib/growth/api";
-import { cn } from "@/lib/utils";
-import { GROWTH_PATHS } from "../growthPaths";
-import HandoffModal from "./HandoffModal";
-import PlanItemCard from "./PlanItemCard";
+import { GROWTH_PATHS } from "@/components/growth/growthPaths";
+import HandoffModal from "@/components/growth/plan/HandoffModal";
+import PlanItemCard from "@/components/growth/plan/PlanItemCard";
 import {
   carriedSection,
   groupPeriodLabel,
   handoffDestination,
   parseAvoidRepeats,
   storeHandoff,
-} from "./planLogic";
-import { AvoidRepeatsCard, ChangeCard } from "./SidePanels";
-import { usePlanActions } from "./usePlanActions";
+} from "@/components/growth/plan/planLogic";
+import {
+  AvoidRepeatsCard,
+  ChangeCard,
+} from "@/components/growth/plan/SidePanels";
+import { usePlanActions } from "@/components/growth/plan/usePlanActions";
+import { buttonVariants } from "@/components/ui/button";
+import type { PlanBody, ProgramHandoff } from "@/lib/growth/api";
+import { cn } from "@/lib/utils";
 
 const CARD = "rounded-xl border border-border bg-white";
 

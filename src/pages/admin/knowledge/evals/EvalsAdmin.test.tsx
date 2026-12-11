@@ -4,12 +4,22 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock(
   "@/lib/http/client",
-  async () => (await import("./fakeApi")).clientMock,
+  async () =>
+    (await import("@/pages/admin/knowledge/evals/fakeApi")).clientMock,
 );
 
-import EvalsAdmin from "./EvalsAdmin";
-import { callsTo, FakeApiError, on, resetApi } from "./fakeApi";
-import { goldenRow, prod, renderInRouter } from "./testKit";
+import EvalsAdmin from "@/pages/admin/knowledge/evals/EvalsAdmin";
+import {
+  callsTo,
+  FakeApiError,
+  on,
+  resetApi,
+} from "@/pages/admin/knowledge/evals/fakeApi";
+import {
+  goldenRow,
+  prod,
+  renderInRouter,
+} from "@/pages/admin/knowledge/evals/testKit";
 
 const RUNS = "admin/knowledge-eval";
 const QUERIES = "admin/knowledge-eval/queries";

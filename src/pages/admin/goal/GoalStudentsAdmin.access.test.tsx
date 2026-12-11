@@ -15,8 +15,8 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 }));
 
 import { TestQueryProvider } from "@/pages/admin/engine/testQuery";
+import { GoalStudentDetail } from "@/pages/admin/goal/GoalStudentsAdmin";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
-import { GoalStudentDetail } from "./GoalStudentsAdmin";
 
 const reply = (body?: unknown) =>
   Object.assign(Promise.resolve(undefined), { json: async () => body });

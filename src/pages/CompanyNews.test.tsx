@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, test, vi } from "vitest";
 import { PREMIUM_GLOBAL_UNIVERSITY_PATH } from "@/components/premium/premiumRoutesPaths";
 import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
-import CompanyNews from "./CompanyNews";
+import CompanyNews from "@/pages/CompanyNews";
 
 // 사이트별 게시판 문구와 Location 노출은 테스트마다 state 로 바꾼다. 기본값은 위닝이다.
 const siteState = vi.hoisted(() => ({

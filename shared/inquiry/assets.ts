@@ -3,7 +3,7 @@
 //       SESSION_NOT_FOUND 404, SESSION_NOT_OPEN 409, SESSION_LOCKED 409.
 
 import { z } from "zod";
-import { assetInputSchema, assetViewSchema } from "./contract.js";
+import { assetInputSchema, assetViewSchema } from "#shared/inquiry/contract.js";
 
 export type AssetsBody = z.input<typeof assetsBody>;
 export type AssetsResponse = z.output<typeof assetsResponse>;

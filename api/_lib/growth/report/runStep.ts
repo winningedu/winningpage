@@ -1,25 +1,23 @@
 // 단계 하나를 실행해 growth_reports 에 반영할 patch 를 만드는 오케스트레이터. 순수 로직이다.
 // 모델 호출과 시각은 deps 로 받고, DB 접근은 핸들러가 한다.
 
-import { DeadlineExceeded, withinBudget } from "../intake/extractRunner.js";
-import { detectLinkage } from "../linkagePhrases.js";
-import { NO_DATA_TEXT, SECTION_REGISTRY } from "../sections.js";
-import type {
-  AxisEvaluation,
-  ConsistencyOutcome,
-  Narrative,
-  SectionItem,
-  ValidationIssue,
-} from "../types.js";
-import { buildRetryNote } from "../validation.js";
-import { assembleFinal, completionPayload, mergeSections } from "./assemble.js";
+import {
+  DeadlineExceeded,
+  withinBudget,
+} from "#api/_lib/growth/intake/extractRunner.js";
+import { detectLinkage } from "#api/_lib/growth/linkagePhrases.js";
+import {
+  assembleFinal,
+  completionPayload,
+  mergeSections,
+} from "#api/_lib/growth/report/assemble.js";
 import {
   appSections,
   classify,
   computeStep5,
   computeStep6,
   consistencyActivities,
-} from "./compute.js";
+} from "#api/_lib/growth/report/compute.js";
 import {
   buildStepPrompt,
   normalizeAxisSections,
@@ -30,7 +28,7 @@ import {
   stepCalls,
   stepSectionIds,
   validateStepOutput,
-} from "./prompts.js";
+} from "#api/_lib/growth/report/prompts.js";
 import type {
   ActivitySignal,
   CarriedItem,
@@ -43,7 +41,16 @@ import type {
   ReportContext,
   StepNumber,
   StepOutput,
-} from "./types.js";
+} from "#api/_lib/growth/report/types.js";
+import { NO_DATA_TEXT, SECTION_REGISTRY } from "#api/_lib/growth/sections.js";
+import type {
+  AxisEvaluation,
+  ConsistencyOutcome,
+  Narrative,
+  SectionItem,
+  ValidationIssue,
+} from "#api/_lib/growth/types.js";
+import { buildRetryNote } from "#api/_lib/growth/validation.js";
 
 export interface StoredOutputs {
   /** growth_reports.signals: { byActivity?, classification?, match? } */

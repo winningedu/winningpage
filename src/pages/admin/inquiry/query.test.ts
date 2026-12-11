@@ -3,7 +3,7 @@ import {
   INQUIRY_SESSIONS_PAGE_SIZE,
   parseInquirySessionsParams,
   patchInquirySessionsParams,
-} from "./query";
+} from "@/pages/admin/inquiry/query";
 
 const parse = (search: string) =>
   parseInquirySessionsParams(new URLSearchParams(search));

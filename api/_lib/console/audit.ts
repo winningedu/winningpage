@@ -8,7 +8,7 @@ import type {
   ConsoleActor,
   ConsoleActorKind,
   ConsoleAuditCtx,
-} from "./types.js";
+} from "#api/_lib/console/types.js";
 
 export type ConsoleAuditAction =
   | "view"

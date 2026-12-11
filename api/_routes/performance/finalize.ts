@@ -73,23 +73,23 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, problemResponse } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { resolveSessionSubmissionSchema } from "#api/_lib/performance/submission-schema.js";
+import { chargedPerformanceSessionIds } from "#api/_lib/performance/tenantCredit.js";
+import {
+  hasPaidServiceAccess,
+  SERVICE_CONFIGS,
+} from "#api/_lib/serviceAccess.js";
+import type { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
+import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
 import type { Tables } from "#core/db/database.types.js";
 import {
   finalizeBody,
   type finalizeResponse,
 } from "#shared/performance/finalize.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, problemResponse } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { resolveSessionSubmissionSchema } from "../../_lib/performance/submission-schema.js";
-import { chargedPerformanceSessionIds } from "../../_lib/performance/tenantCredit.js";
-import {
-  hasPaidServiceAccess,
-  SERVICE_CONFIGS,
-} from "../../_lib/serviceAccess.js";
-import type { createSupabaseAdmin } from "../../_lib/supabaseAdmin.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
 type SessionRow = Pick<
   Tables<"performance_sessions">,

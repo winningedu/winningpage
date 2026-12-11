@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { readFileSync } from "node:fs";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import SpecialHighschoolCaseCard from "./SpecialHighschoolCaseCard";
+import SpecialHighschoolCaseCard from "@/components/special/SpecialHighschoolCaseCard";
 
 const row = {
   year: 2025,

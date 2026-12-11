@@ -3,13 +3,13 @@
 // 비어 있을 때 intake 조언을 즉석 생성해 캐시하는지 고정한다. Gemini(callText)는 실패시켜
 // 규칙 기반 폴백 경로로 돌린다.
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { callGoal } from "#api/_lib/goal/route.testkit.js";
 import { adviceGetResponse } from "#shared/goal/advice.js";
-import { callGoal } from "../../_lib/goal/route.testkit.js";
 
-vi.mock("../../_lib/httpAuth.js", () => ({
+vi.mock("#api/_lib/httpAuth.js", () => ({
   resolveUser: async () => ({ userId: "u1", user: { id: "u1" }, token: "t" }),
 }));
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({}),
@@ -24,9 +24,9 @@ const fetchStudentStateRowMock = vi.fn();
 const fetchSubjectTargetsMock = vi.fn();
 const fetchRecordsInRangeMock = vi.fn();
 
-vi.mock("../../_lib/goal/repo.js", async (importOriginal) => {
+vi.mock("#api/_lib/goal/repo.js", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("../../_lib/goal/repo.js")>();
+    await importOriginal<typeof import("#api/_lib/goal/repo.js")>();
   return {
     ...actual,
     openGoalSession: async () => ({
@@ -51,11 +51,11 @@ vi.mock("../../_lib/goal/repo.js", async (importOriginal) => {
   };
 });
 
-vi.mock("../../_lib/ai/gemini.js", () => ({
+vi.mock("#api/_lib/ai/gemini.js", () => ({
   callText: (...args: unknown[]) => callTextMock(...args),
 }));
 
-vi.mock("../../_lib/ai/telemetry/trace.js", () => ({
+vi.mock("#api/_lib/ai/telemetry/trace.js", () => ({
   createAiTrace: () => ({
     flush: async () => undefined,
     annotateLastCall: () => undefined,
@@ -63,7 +63,7 @@ vi.mock("../../_lib/ai/telemetry/trace.js", () => ({
 }));
 
 // 루트 앱 import 는 무거워(단독 3초대) 첫 테스트가 5초 제한을 먹는다. 수집 단계에서 미리 불러 둔다.
-await import("../../_routes/app.js");
+await import("#api/_routes/app.js");
 
 async function callGet() {
   const { body } = await callGoal("advice");

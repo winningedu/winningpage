@@ -4,18 +4,18 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createFakeDb,
   createFakeSupabase,
-} from "../../_lib/fakeSupabase.testkit.js";
+} from "#api/_lib/fakeSupabase.testkit.js";
 
 const state = vi.hoisted(() => ({ db: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => state.db,
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { profileStatus } from "./profile-status.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { profileStatus } from "#api/_routes/signup/profile-status.js";
 
 const app = createRootApp().route("/api/signup/profile-status", profileStatus);
 

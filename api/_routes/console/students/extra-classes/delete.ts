@@ -4,16 +4,16 @@
 // 이미 없는 줄이면 200 { changed: false } 이라 같은 요청을 다시 보내도 된다. 접근 로그는 실제로 지웠을 때만 쓴다.
 
 import type { z } from "zod";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
+import { enrollmentRpcProblem } from "#api/_lib/console/enrollmentErrors.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   extraClassRequestSchema,
   type extraClassResponseSchema,
 } from "#shared/console/students/extra-classes.js";
-import { writeConsoleAuditLog } from "../../../../_lib/console/audit.js";
-import { enrollmentRpcProblem } from "../../../../_lib/console/enrollmentErrors.js";
-import { consoleAuth } from "../../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../../../_lib/hono/problem.js";
-import { validate } from "../../../../_lib/hono/validate.js";
 
 const guard = consoleAuth({
   consoleRole: "schoolAdmin",

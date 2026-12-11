@@ -5,9 +5,9 @@ import { useId, useState } from "react";
 import { REFUND_MEMO_MAX } from "#shared/refund/contract.js";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { toastSuccess } from "../shared/adminToast";
-import { refundKeys, saveRefundMemo } from "./refundApi";
-import { toastRefundFailure } from "./refundFailure";
+import { refundKeys, saveRefundMemo } from "@/pages/admin/revenue/refundApi";
+import { toastRefundFailure } from "@/pages/admin/revenue/refundFailure";
+import { toastSuccess } from "@/pages/admin/shared/adminToast";
 
 interface RefundMemoFieldProps {
   refundRequestId: number;

@@ -37,12 +37,18 @@ vi.mock("@/pages/admin/shared/AdminEngine", () => ({
 
 import { toast } from "@/components/ui/toast";
 import {
+  app1,
+  BASE,
+  ID1,
+  PATH,
+  renderMentor,
+} from "@/pages/admin/mentor/testKit";
+import {
   callsTo,
   FakeApiError,
   on,
   resetApi,
 } from "@/pages/admin/shared/fakeApi";
-import { app1, BASE, ID1, PATH, renderMentor } from "./testKit";
 
 const toastTitle = () => document.querySelector('[data-slot="toast-title"]');
 const toastDescription = () =>

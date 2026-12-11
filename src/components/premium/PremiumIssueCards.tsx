@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import PremiumSectionHeading from "./PremiumSectionHeading";
+import PremiumSectionHeading from "@/components/premium/PremiumSectionHeading";
 import {
   PREMIUM_CARD_BORDER_CLASS,
   PREMIUM_CARD_SHADOW_STYLE,
@@ -8,7 +8,7 @@ import {
   PREMIUM_HEADING_GAP_CLASS,
   PREMIUM_NATURAL_TEXT_CLASS,
   PREMIUM_SECTION_PADDING_CLASS,
-} from "./premiumTokens";
+} from "@/components/premium/premiumTokens";
 
 // §4 이슈 카드 — 기본(A) 3장 333×220(=20.8125rem×13.75rem), 흰 배경 + border-line + 시안 그림자.
 // variant="dark" + columns=2 (S 페이지) — bg-ink-strong 배경, 카드 2×2, 카드 배경

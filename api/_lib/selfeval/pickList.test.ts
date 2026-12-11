@@ -4,8 +4,12 @@ import {
   linkStatusOf,
   unlinkedIds,
   visibleLinks,
-} from "./pickList.js";
-import type { ActivityRecordLike, CandidateRow, RecordLink } from "./types.js";
+} from "#api/_lib/selfeval/pickList.js";
+import type {
+  ActivityRecordLike,
+  CandidateRow,
+  RecordLink,
+} from "#api/_lib/selfeval/types.js";
 
 const row = (
   id: string,

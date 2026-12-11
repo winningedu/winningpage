@@ -1,4 +1,4 @@
-import { CARD } from "./cardStyles";
+import { CARD } from "@/components/growth/start/cardStyles";
 
 interface StudentCardProps {
   studentName: string | null;

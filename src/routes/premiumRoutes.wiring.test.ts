@@ -6,8 +6,8 @@ import {
   requirePremiumAvailableMiddleware,
   requireUsageGuideAvailableMiddleware,
 } from "@/lib/routeMiddleware";
-import applyRoutes from "./applyRoutes";
-import premiumRoutes from "./premiumRoutes";
+import applyRoutes from "@/routes/applyRoutes";
+import premiumRoutes from "@/routes/premiumRoutes";
 
 describe("프리미엄 라우트 게이트 배선", () => {
   it("/page/premium/* 6종 이상 라우트 모두 게이트를 가진다", () => {

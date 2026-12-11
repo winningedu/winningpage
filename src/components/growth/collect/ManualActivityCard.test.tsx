@@ -23,7 +23,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: { post: mocks.post, delete: mocks.delete },
 }));
 
-import { ManualActivityCard } from "./ManualActivityCard";
+import { ManualActivityCard } from "@/components/growth/collect/ManualActivityCard";
 
 interface Parse {
   parse: (value: unknown) => unknown;

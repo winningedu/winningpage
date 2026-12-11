@@ -13,7 +13,7 @@ import {
   findTaggedCancel,
   isVirtualAccountPayment,
   normalizeAccountNumber,
-} from "./complete-refund.js";
+} from "#api/_routes/payment/complete-refund.js";
 
 describe("isVirtualAccountPayment", () => {
   test("raw.virtualAccount가 있으면 true", () => {

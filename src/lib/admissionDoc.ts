@@ -21,7 +21,7 @@ import type {
   SectionKey,
   TableBlock,
   Warning,
-} from "./admission/types.js";
+} from "@/lib/admission/types.js";
 
 export type {
   AdmissionDoc,
@@ -31,7 +31,7 @@ export type {
   SectionKey,
   TableBlock,
   Warning,
-} from "./admission/types.js";
+} from "@/lib/admission/types.js";
 
 interface LintFindings {
   totalCells: number;

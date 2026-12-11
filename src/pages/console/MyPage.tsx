@@ -4,11 +4,14 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { site } from "@/config/site";
-import ChangePasswordDialog from "./ChangePasswordDialog";
-import { classLabel, sortClasses } from "./classLabel";
-import PageHeader from "./PageHeader";
-import { ADMIN_ROLE_LABEL, HOMEROOM_ROLE_LABEL } from "./roleLabel";
-import { useConsoleMe, useGradeLabel } from "./useConsoleMe";
+import ChangePasswordDialog from "@/pages/console/ChangePasswordDialog";
+import { classLabel, sortClasses } from "@/pages/console/classLabel";
+import PageHeader from "@/pages/console/PageHeader";
+import {
+  ADMIN_ROLE_LABEL,
+  HOMEROOM_ROLE_LABEL,
+} from "@/pages/console/roleLabel";
+import { useConsoleMe, useGradeLabel } from "@/pages/console/useConsoleMe";
 
 const ROLE_LABEL: Record<string, string> = {
   homeroom: HOMEROOM_ROLE_LABEL,

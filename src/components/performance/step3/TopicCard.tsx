@@ -1,6 +1,6 @@
+import MetaTag from "@/components/performance/step3/MetaTag";
 import type { Topic } from "@/lib/performance/types";
 import { withDedupedKeys } from "@/lib/reactKeys";
-import MetaTag from "./MetaTag";
 
 // STEP3 추천 주제 카드 1장 — docs/수행평가-상세-명세.md §5.10(`3754:3629`/`3754:3746` 실측).
 //

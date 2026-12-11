@@ -8,16 +8,20 @@ const mocks = vi.hoisted(() => ({
   post: vi.fn(),
 }));
 
-vi.mock("../config/site", () => ({ site: mocks.site }));
-vi.mock("./supabase", () => ({ supabase: {} }));
-vi.mock("./http/client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./http/client")>()),
+vi.mock("@/config/site", () => ({ site: mocks.site }));
+vi.mock("@/lib/supabase", () => ({ supabase: {} }));
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
   api: { post: mocks.post },
   hasSession: async () => true,
 }));
 
-import { ApiError } from "./http/client";
-import { linkCodeLabel, lookupChild, requestParentLink } from "./parentLink";
+import { ApiError } from "@/lib/http/client";
+import {
+  linkCodeLabel,
+  lookupChild,
+  requestParentLink,
+} from "@/lib/parentLink";
 
 // 서버 문구(detail)는 사이트 이름을 이미 담고 있다. 여기서는 detail 이 비었을 때 클라이언트가 고르는 문구를 본다.
 function serverSays(reason: string) {

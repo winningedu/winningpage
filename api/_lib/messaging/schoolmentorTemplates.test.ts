@@ -1,8 +1,11 @@
 // 스쿨멘토 배포(SITE=schoolmentor)의 브랜드와 도메인. 원부 4절: 위닝 승인본에서 브랜드와 도메인만 바꾼다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { buildAlimtalkMessage, buildSmsMessage } from "./aligo.js";
-import { ALIMTALK_TEMPLATES } from "./alimtalkTemplates.js";
+import {
+  buildAlimtalkMessage,
+  buildSmsMessage,
+} from "#api/_lib/messaging/aligo.js";
+import { ALIMTALK_TEMPLATES } from "#api/_lib/messaging/alimtalkTemplates.js";
 
 const T = ALIMTALK_TEMPLATES;
 

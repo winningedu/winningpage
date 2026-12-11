@@ -1,9 +1,13 @@
 // 확정한 분석을 활동 기록 7항목으로 승격한다(명세 No.43). 모델 호출 없이 결정론으로만
 // 뽑고, 학생이 확인한 뒤 저장한다. 원문에 없는 값을 지어내지 않으려는 규칙이다.
 
-import { SOURCE_SUFFIXES } from "./dictionaries.js";
-import { extractNumbers, splitSentences, stripParticle } from "./text.js";
-import type { Analysis, PromotedRecord } from "./types.js";
+import { SOURCE_SUFFIXES } from "#api/_lib/selfeval/dictionaries.js";
+import {
+  extractNumbers,
+  splitSentences,
+  stripParticle,
+} from "#api/_lib/selfeval/text.js";
+import type { Analysis, PromotedRecord } from "#api/_lib/selfeval/types.js";
 
 // "표" 로 끝나지만 자료가 아닌 흔한 낱말. 접미 규칙이 근사치라서 오탐을 따로 거른다.
 const NOT_SOURCE_WORDS = new Set([

@@ -1,41 +1,41 @@
 // POST /api/admin/knowledge-search 계약 검증. 읽기 POST 라 view 권한이면 된다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { searchPreviewResultSchema } from "#shared/knowledge/contract.js";
 import {
   callRoute,
   createAdminFake,
   problemCode,
   type Result,
-} from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/adminRoute.testkit.js";
+import { searchPreviewResultSchema } from "#shared/knowledge/contract.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,
   embedded: [] as string[],
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
-vi.mock("../../_lib/supabaseUser.js", () => ({
+vi.mock("#api/_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: () => null,
 }));
-vi.mock("../../_lib/afterResponse.js", () => ({
+vi.mock("#api/_lib/afterResponse.js", () => ({
   scheduleAfterResponse: () => {},
 }));
-vi.mock("../../_lib/ai/telemetry/trace.js", () => ({
+vi.mock("#api/_lib/ai/telemetry/trace.js", () => ({
   createAiTrace: () => ({ flush: async () => ({ ok: true }) }),
 }));
-vi.mock("../../_lib/performance/embeddings.js", () => ({
+vi.mock("#api/_lib/performance/embeddings.js", () => ({
   embedText: vi.fn(async (text: string) => {
     kit.embedded.push(text);
     return [0.1, 0.2];
   }),
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/admin/knowledge-search" };
 

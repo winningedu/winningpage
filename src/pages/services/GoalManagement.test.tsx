@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
-import GoalManagement from "./GoalManagement";
+import GoalManagement from "@/pages/services/GoalManagement";
 
 describe("GoalManagement 소개 랜딩", () => {
   it("하단 목표관리 이용권 안내 섹션이 없다", () => {

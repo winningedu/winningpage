@@ -6,7 +6,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { stubApi } from "@/components/enrollment/testUtils";
-import MyPage from "./MyPage";
+import MyPage from "@/pages/MyPage";
 
 vi.mock("@/config/site", () => ({
   site: { features: { studentEnrollment: true }, company: {} },
@@ -17,17 +17,17 @@ let mockProfile: Record<string, unknown> = {
   name: "학생",
   member_type: "student",
 };
-vi.mock("./mypage/useMyPageProfile", () => ({
+vi.mock("@/pages/mypage/useMyPageProfile", () => ({
   useMyPageProfile: () => ({
     user: { id: "student-1", email: "s@example.com" },
     profile: mockProfile,
     loading: false,
   }),
 }));
-vi.mock("./mypage/useMyPageOrders", () => ({
+vi.mock("@/pages/mypage/useMyPageOrders", () => ({
   useMyPageOrders: () => ({ orders: [], refunds: [], reload: () => {} }),
 }));
-vi.mock("./mypage/usePendingOrderCount", () => ({
+vi.mock("@/pages/mypage/usePendingOrderCount", () => ({
   usePendingOrderCount: () => ({ pendingOrderCount: 0, reload: () => {} }),
 }));
 

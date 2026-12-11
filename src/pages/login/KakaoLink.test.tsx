@@ -45,7 +45,7 @@ vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { setSession: mocks.setSession } },
 }));
 
-import KakaoLink from "./KakaoLink";
+import KakaoLink from "@/pages/login/KakaoLink";
 
 const pendingLink = {
   mode: "link",

@@ -98,6 +98,35 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
+import { scheduleAfterResponse } from "#api/_lib/afterResponse.js";
+import { callVision, PERFORMANCE_MODEL } from "#api/_lib/ai/gemini.js";
+import {
+  performanceTraceContext,
+  validationOf,
+} from "#api/_lib/ai/telemetry/performanceContext.js";
+import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, problemResponse } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import {
+  buildGuideExtractionUserPrompt,
+  GUIDE_EXTRACTION_SYSTEM,
+  GUIDE_PROMPT_VERSION,
+} from "#api/_lib/performance/prompts.js";
+import {
+  hasPaidServiceAccess,
+  SERVICE_CONFIGS,
+} from "#api/_lib/serviceAccess.js";
+import type { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
+import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
+import {
+  ALLOWED_MIME_EXT,
+  BUCKET,
+  MAX_FILE_BYTES,
+  MAX_TOTAL_BYTES,
+  UNSUPPORTED_MIME_MESSAGE,
+} from "#api/_routes/performance/upload-url.js";
 import type { Tables } from "#core/db/database.types.js";
 import {
   GUIDE_FREETEXT_MAX_LENGTH,
@@ -107,35 +136,6 @@ import {
   analyzeGuideBody,
   type analyzeGuideResponse,
 } from "#shared/performance/analyze-guide.js";
-import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
-import { callVision, PERFORMANCE_MODEL } from "../../_lib/ai/gemini.js";
-import {
-  performanceTraceContext,
-  validationOf,
-} from "../../_lib/ai/telemetry/performanceContext.js";
-import { createAiTrace } from "../../_lib/ai/telemetry/trace.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, problemResponse } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import {
-  buildGuideExtractionUserPrompt,
-  GUIDE_EXTRACTION_SYSTEM,
-  GUIDE_PROMPT_VERSION,
-} from "../../_lib/performance/prompts.js";
-import {
-  hasPaidServiceAccess,
-  SERVICE_CONFIGS,
-} from "../../_lib/serviceAccess.js";
-import type { createSupabaseAdmin } from "../../_lib/supabaseAdmin.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
-import {
-  ALLOWED_MIME_EXT,
-  BUCKET,
-  MAX_FILE_BYTES,
-  MAX_TOTAL_BYTES,
-  UNSUPPORTED_MIME_MESSAGE,
-} from "./upload-url.js";
 
 type SupabaseAdmin = ReturnType<typeof createSupabaseAdmin>;
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { normalizeSections } from "./reportLogic";
-import { normalizeBody } from "./sectionBody";
+import { normalizeSections } from "@/components/growth/report/reportLogic";
+import { normalizeBody } from "@/components/growth/report/sectionBody";
 
 function view(id: string, format: string, body: unknown, over = {}) {
   const [s] = normalizeSections([

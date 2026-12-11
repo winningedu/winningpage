@@ -4,11 +4,22 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock(
   "@/lib/http/client",
-  async () => (await import("./fakeApi")).clientMock,
+  async () => (await import("@/pages/admin/service-credit/fakeApi")).clientMock,
 );
 
-import { callsTo, FakeApiError, on, resetApi } from "./fakeApi";
-import { ROWS, renderCredit, STUDENT_ID, SUMMARY, searchBody } from "./testKit";
+import {
+  callsTo,
+  FakeApiError,
+  on,
+  resetApi,
+} from "@/pages/admin/service-credit/fakeApi";
+import {
+  ROWS,
+  renderCredit,
+  STUDENT_ID,
+  SUMMARY,
+  searchBody,
+} from "@/pages/admin/service-credit/testKit";
 
 const SUMMARY_PATH = "admin/service-credit-summary";
 const ADJUST_PATH = "admin/service-credit-adjust";

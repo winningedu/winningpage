@@ -44,7 +44,7 @@ vi.mock("@/lib/growth/api", () => ({
   fetchChildReportDetail: fetchDetailMock,
 }));
 
-import ChildGrowthReport from "./ChildGrowthReport";
+import ChildGrowthReport from "@/pages/mypage/ChildGrowthReport";
 
 const CHILD = "c1";
 

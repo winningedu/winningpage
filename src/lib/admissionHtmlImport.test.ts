@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { importCell } from "./admissionHtmlImport.js";
-import * as parsing from "./admissionParsing.js";
+import { importCell } from "@/lib/admissionHtmlImport.js";
+import * as parsing from "@/lib/admissionParsing.js";
 
-vi.mock("./admissionParsing.js", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./admissionParsing.js")>();
+vi.mock("@/lib/admissionParsing.js", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/admissionParsing.js")>();
   return {
     ...actual,
     importChangeDocFromHtml: vi.fn(actual.importChangeDocFromHtml),

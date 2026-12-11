@@ -14,14 +14,14 @@ import {
   requestRefundResponse,
 } from "#shared/mypage/refund.js";
 import { useBundleCompositionMap } from "@/components/mypage/bundleComposition";
+import MyPageModalShell from "@/components/mypage/MyPageModalShell";
+import ModalFooter from "@/components/mypage/modal/ModalFooter";
+import RefundAmountSummary from "@/components/mypage/modal/RefundAmountSummary";
+import RefundAccountFields from "@/components/mypage/RefundAccountFields";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { formatKRW } from "@/data/pricingCatalog";
 import type { VirtualAccountInfo } from "@/hooks/usePaymentConfirmation";
 import { ApiError, api } from "@/lib/http/client";
-import MyPageModalShell from "./MyPageModalShell";
-import ModalFooter from "./modal/ModalFooter";
-import RefundAmountSummary from "./modal/RefundAmountSummary";
-import RefundAccountFields from "./RefundAccountFields";
 
 // 환불 신청 모달 (Figma 3665:6635).
 //

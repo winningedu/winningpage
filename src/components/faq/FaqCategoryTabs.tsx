@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from "react";
 import { useRef } from "react";
-import { FAQ_TABPANEL_ID, getFaqTabId } from "./faqTabId";
+import { FAQ_TABPANEL_ID, getFaqTabId } from "@/components/faq/faqTabId";
 
 interface FaqCategoryTabsProps {
   tabs: string[];

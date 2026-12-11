@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { AddonProduct } from "@/lib/products";
-import AddonSection from "./AddonSection";
+import AddonSection from "@/pages/checkout/AddonSection";
 
 function addon(serviceKey: string, serviceName: string): AddonProduct {
   return {

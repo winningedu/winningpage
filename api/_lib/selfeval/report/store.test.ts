@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import type { StoredReport } from "../types.js";
-import { buildReport } from "./build.js";
-import { sampleInput } from "./sample.testkit.js";
-import { createReportStore, toStored } from "./store.js";
+import { buildReport } from "#api/_lib/selfeval/report/build.js";
+import { sampleInput } from "#api/_lib/selfeval/report/sample.testkit.js";
+import {
+  createReportStore,
+  toStored,
+} from "#api/_lib/selfeval/report/store.js";
+import type { StoredReport } from "#api/_lib/selfeval/types.js";
 
 type Call = { op: string; args: unknown[] };
 

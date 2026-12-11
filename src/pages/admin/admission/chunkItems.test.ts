@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { chunkItemsBySize } from "./chunkItems";
+import { chunkItemsBySize } from "@/pages/admin/admission/chunkItems";
 
 const bodyBytes = (items: unknown[]) =>
   new TextEncoder().encode(JSON.stringify({ items })).length;

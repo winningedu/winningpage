@@ -10,7 +10,7 @@ import {
   programListSchema,
   questionBody,
   questionListSchema,
-} from "./contract.js";
+} from "#shared/learning-diagnosis/contract.js";
 
 const ID = "7f3c2a10-5b1e-4c55-9a52-0f6d1f8f9b11";
 

@@ -16,7 +16,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 }));
 
 import { ApiError } from "@/lib/http/client";
-import { useEnrollmentOrder } from "./useEnrollmentOrder";
+import { useEnrollmentOrder } from "@/pages/checkout/useEnrollmentOrder";
 
 const ORDER = {
   id: "o1",

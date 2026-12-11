@@ -1,10 +1,10 @@
 import { X } from "lucide-react";
 import { useId, useState } from "react";
+import SuggestionList from "@/components/growth/survey/SuggestionList";
+import { SURVEY_COPY } from "@/components/growth/survey/surveyLabels";
+import { useSearchSuggestions } from "@/components/growth/survey/useSearchSuggestions";
 import { Button } from "@/components/ui/button";
 import type { SurveyPick } from "@/lib/growth/api";
-import SuggestionList from "./SuggestionList";
-import { SURVEY_COPY } from "./surveyLabels";
-import { useSearchSuggestions } from "./useSearchSuggestions";
 
 interface DepartmentFieldProps {
   value: SurveyPick | null;

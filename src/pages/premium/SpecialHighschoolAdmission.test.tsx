@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { trackEvent } from "@/lib/analytics";
-import SpecialHighschoolAdmission from "./SpecialHighschoolAdmission";
+import SpecialHighschoolAdmission from "@/pages/premium/SpecialHighschoolAdmission";
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 

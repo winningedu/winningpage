@@ -1,7 +1,6 @@
 // Page 16: services (22_리포트요소 r115-r121).
 
 import type { Page16 } from "#core/diagnosis-v3/types.js";
-import { site } from "@/config/site";
 import {
   Bullets,
   Note,
@@ -9,10 +8,11 @@ import {
   PageTitle,
   Para,
   SectionTitle,
-} from "./LaterShared";
-import CopyText from "./parts/CopyText";
-import { SERVICE_LABELS as SL } from "./parts/labels";
-import ReportSheet from "./parts/ReportSheet";
+} from "@/components/renewal/report/v3/LaterShared";
+import CopyText from "@/components/renewal/report/v3/parts/CopyText";
+import { SERVICE_LABELS as SL } from "@/components/renewal/report/v3/parts/labels";
+import ReportSheet from "@/components/renewal/report/v3/parts/ReportSheet";
+import { site } from "@/config/site";
 
 /**
  * Sites with callmentor closed (site.features.callmentor false) hide the

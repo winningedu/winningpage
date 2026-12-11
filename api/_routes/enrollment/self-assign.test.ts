@@ -2,8 +2,8 @@
 // fn_enrollment_join 은 service_role 전용이라 서버가 학생 id(토큰)와 기관(프로필)을 직접 정해 넘긴다. 본문의 id 는 쓰지 않는다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import { selfAssignResponse } from "#shared/enrollment/self-assign.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
 
 const state = vi.hoisted(() => ({
   profileTenant: "tenant-1" as string | null,
@@ -16,7 +16,7 @@ const state = vi.hoisted(() => ({
   catchAll: false,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
@@ -57,7 +57,7 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   }),
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/enrollment/self-assign" };
 

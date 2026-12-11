@@ -2,7 +2,7 @@
 // 요청 스키마로 검증하고, 브라우저(src/pages/admin/selfeval/api.ts)는 응답 스키마로 검증한다.
 
 import { z } from "zod";
-import { uuidId } from "../http/params.js";
+import { uuidId } from "#shared/http/params.js";
 export type SelfevalSessionItem = z.output<typeof selfevalSessionItem>;
 export type SelfevalSessionsPage = z.output<typeof selfevalSessionsPage>;
 export type SelfevalSessionDetail = z.output<typeof selfevalSessionDetail>;

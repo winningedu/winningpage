@@ -1,8 +1,12 @@
 import { describe, expect, test } from "vitest";
-import { REQUIRED_QUESTIONS } from "./codes.js";
-import { CALC_EXAMPLE, validAnswers } from "./testFixtures.js";
-import type { DiagnosisV3Answers } from "./types.js";
-import { gradeBoundsOf, MAX_TEXT_LENGTH, validateAnswers } from "./validate.js";
+import { REQUIRED_QUESTIONS } from "#core/diagnosis-v3/codes.js";
+import { CALC_EXAMPLE, validAnswers } from "#core/diagnosis-v3/testFixtures.js";
+import type { DiagnosisV3Answers } from "#core/diagnosis-v3/types.js";
+import {
+  gradeBoundsOf,
+  MAX_TEXT_LENGTH,
+  validateAnswers,
+} from "#core/diagnosis-v3/validate.js";
 
 const DAY1 = "2026-11-09";
 

@@ -11,11 +11,11 @@ const mocks = vi.hoisted(() => ({
   submit: vi.fn(),
 }));
 
-vi.mock("./diagnosisAccess", () => ({
+vi.mock("@/lib/diagnosisAccess", () => ({
   checkDiagnosisAccess: mocks.check,
   consumeDiagnosisAttempt: mocks.consume,
 }));
-vi.mock("./diagnosisSubmitApi", () => ({
+vi.mock("@/lib/diagnosisSubmitApi", () => ({
   submitDiagnosisV3: mocks.submit,
 }));
 
@@ -23,7 +23,7 @@ import {
   useCheckDiagnosisAccess,
   useConsumeDiagnosisAttempt,
   useSubmitDiagnosisV3,
-} from "./diagnosisHooks";
+} from "@/lib/diagnosisHooks";
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({

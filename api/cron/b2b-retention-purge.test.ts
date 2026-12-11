@@ -7,13 +7,13 @@ const state = vi.hoisted(() => ({
   rpc: vi.fn(),
 }));
 
-vi.mock("../_lib/supabaseAdmin.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../_lib/supabaseAdmin.js")>()),
+vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/supabaseAdmin.js")>()),
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({ rpc: state.rpc }),
 }));
 
-import handler from "./b2b-retention-purge.js";
+import handler from "#api/cron/b2b-retention-purge.js";
 
 interface Captured {
   status: number;

@@ -3,13 +3,13 @@
 // activity_records 의 새 컬럼(record_status, entry_kind, summary, reflection)은 ActivityRecordLike 에
 // 아직 없어서 RecordExtras 로 따로 받는다.
 
-import { BODY_EVIDENCE_FIELDS } from "./constants.js";
+import { BODY_EVIDENCE_FIELDS } from "#api/_lib/selfeval/constants.js";
 import {
   type LinkInfo,
   neverLinkedIds,
   supportLinkStates,
-} from "./linkWrite.js";
-import { recordStatusOf } from "./rows.js";
+} from "#api/_lib/selfeval/linkWrite.js";
+import { recordStatusOf } from "#api/_lib/selfeval/rows.js";
 import type {
   ActivityRecordLike,
   Analysis,
@@ -19,8 +19,8 @@ import type {
   RecordEvidenceSource,
   RecordStatus,
   SupportLinkState,
-} from "./types.js";
-import type { SessionActivityWithRecord } from "./view.js";
+} from "#api/_lib/selfeval/types.js";
+import type { SessionActivityWithRecord } from "#api/_lib/selfeval/view.js";
 
 export interface RecordExtras {
   recordStatus: RecordStatus | null;

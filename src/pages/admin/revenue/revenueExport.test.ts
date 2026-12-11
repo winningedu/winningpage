@@ -1,7 +1,7 @@
 // 매출 상세 CSV 줄(REV-01#18). 상태 칸은 화면과 같은 상태 말이다.
 
 import { describe, expect, test } from "vitest";
-import { revenueExportRow } from "./revenueExport";
+import { revenueExportRow } from "@/pages/admin/revenue/revenueExport";
 
 const base = {
   method: "카드",

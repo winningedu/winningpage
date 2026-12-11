@@ -1,7 +1,7 @@
 // 주제 추천 라우트의 성장설계 수신값 조건, 이용 게이트와 오류 응답 테스트(Hono 라우트를 루트 앱으로 부른다).
 // 세션의 growth_report_id 가 비어 있어도 완료 회차가 있으면 수신값이 프롬프트 입력에 들어가야 한다.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 
 const SID = "123e4567-e89b-12d3-a456-426614174000";
 
@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
   loadAllTopics: vi.fn(),
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
@@ -25,33 +25,33 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
     },
   }),
 }));
-vi.mock("../../_lib/ai/gemini.js", () => ({ callStructured: vi.fn() }));
-vi.mock("../../_lib/inquiry/compose.js", async (importActual) => ({
-  ...(await importActual<typeof import("../../_lib/inquiry/compose.js")>()),
+vi.mock("#api/_lib/ai/gemini.js", () => ({ callStructured: vi.fn() }));
+vi.mock("#api/_lib/inquiry/compose.js", async (importActual) => ({
+  ...(await importActual<typeof import("#api/_lib/inquiry/compose.js")>()),
   readInquiryAccess: mocks.readInquiryAccess,
   loadAssetViews: mocks.loadAssetViews,
   loadHandoffView: mocks.loadHandoffView,
   loadSessionParts: vi.fn(),
   readInquiryQuota: vi.fn(),
 }));
-vi.mock("../../_lib/inquiry/db.js", () => ({
+vi.mock("#api/_lib/inquiry/db.js", () => ({
   loadRecordsByIds: vi.fn(async () => []),
   loadSession: mocks.loadSession,
 }));
-vi.mock("../../_lib/inquiry/generate.js", () => ({
+vi.mock("#api/_lib/inquiry/generate.js", () => ({
   generationErrorOf: mocks.generationErrorOf,
   retryNotesFor: vi.fn(),
   runGeneration: mocks.runGeneration,
 }));
-vi.mock("../../_lib/inquiry/generateDb.js", () => ({
+vi.mock("#api/_lib/inquiry/generateDb.js", () => ({
   consumeCredit: vi.fn(),
   loadAllTopics: mocks.loadAllTopics,
   markSessionInProgress: vi.fn(),
   saveTopicRound: vi.fn(),
 }));
-vi.mock("../../_lib/inquiry/recommendFlow.js", async (importActual) => {
+vi.mock("#api/_lib/inquiry/recommendFlow.js", async (importActual) => {
   const actual =
-    await importActual<typeof import("../../_lib/inquiry/recommendFlow.js")>();
+    await importActual<typeof import("#api/_lib/inquiry/recommendFlow.js")>();
   return {
     ...actual,
     buildTopicsInput: (...a: unknown[]) => {
@@ -60,11 +60,11 @@ vi.mock("../../_lib/inquiry/recommendFlow.js", async (importActual) => {
     },
   };
 });
-vi.mock("../../_lib/inquiry/prompts.js", () => ({
+vi.mock("#api/_lib/inquiry/prompts.js", () => ({
   buildTopicsPrompt: vi.fn(() => "prompt"),
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/inquiry/recommend-topics" };
 

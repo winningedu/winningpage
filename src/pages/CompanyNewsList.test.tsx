@@ -27,7 +27,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
 import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
-import CompanyNewsList from "./CompanyNewsList";
+import CompanyNewsList from "@/pages/CompanyNewsList";
 
 function renderList() {
   render(

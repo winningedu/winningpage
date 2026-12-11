@@ -3,7 +3,7 @@ import {
   classifyMember,
   getMemberLabel,
   resolvePublicMemberType,
-} from "./memberAccess";
+} from "@/lib/memberAccess";
 
 describe("resolvePublicMemberType", () => {
   it("관리자는 member_type 과 상관없이 학생 경로로 통과한다", () => {

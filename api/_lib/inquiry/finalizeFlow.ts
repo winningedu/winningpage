@@ -1,10 +1,11 @@
 // 확정 요청의 순수 판단(부록 B 4번, 개발계획 §2 21, 22). DB 와 RPC 호출은 핸들러와 evaluateDb 가 한다.
-import type { CompleteInput, CompleteResult } from "../types.js";
-import { type FlowError, isUuid } from "./evaluateFlow.js";
-import { validateFinalFields } from "./extract.js";
-import { decideReplyOutcome } from "./reply.js";
-import { gateFor } from "./session.js";
-import type { ActivityFields, SessionStatus } from "./types.js";
+
+import { type FlowError, isUuid } from "#api/_lib/inquiry/evaluateFlow.js";
+import { validateFinalFields } from "#api/_lib/inquiry/extract.js";
+import { decideReplyOutcome } from "#api/_lib/inquiry/reply.js";
+import { gateFor } from "#api/_lib/inquiry/session.js";
+import type { ActivityFields, SessionStatus } from "#api/_lib/inquiry/types.js";
+import type { CompleteInput, CompleteResult } from "#api/_lib/types.js";
 
 export type FinalizeBodyResult =
   | { ok: true; sessionId: string; fields: ActivityFields }

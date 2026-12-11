@@ -23,6 +23,34 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  fetchGrowthReport,
+  fetchGrowthReports,
+  growthErrorText,
+  growthReportKeys,
+  postGrowthGrant,
+  postGrowthRecover,
+} from "@/pages/admin/growth/api";
+import {
+  buildGrantBody,
+  type GrantFormValues,
+  validateGrantForm,
+} from "@/pages/admin/growth/grantForm";
+import { GROWTH_REPORTS_PATH } from "@/pages/admin/growth/paths";
+import {
+  parseGrowthReportsParams,
+  patchGrowthReportsParams,
+} from "@/pages/admin/growth/query";
+import {
+  canRecover,
+  GROWTH_STATUS_OPTIONS,
+  type GrowthReportItem,
+  ledgerLabel,
+  statusLabel,
+  stepLabel,
+  stepStatusLabel,
+  terminalLabel,
+} from "@/pages/admin/growth/row";
 import AdminPagination from "@/pages/admin/shared/AdminPagination";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import {
@@ -39,31 +67,6 @@ import {
   type StudentSearchItem,
   studentSearchQueryOptions,
 } from "@/pages/admin/shared/studentSearch";
-import {
-  fetchGrowthReport,
-  fetchGrowthReports,
-  growthErrorText,
-  growthReportKeys,
-  postGrowthGrant,
-  postGrowthRecover,
-} from "./api";
-import {
-  buildGrantBody,
-  type GrantFormValues,
-  validateGrantForm,
-} from "./grantForm";
-import { GROWTH_REPORTS_PATH } from "./paths";
-import { parseGrowthReportsParams, patchGrowthReportsParams } from "./query";
-import {
-  canRecover,
-  GROWTH_STATUS_OPTIONS,
-  type GrowthReportItem,
-  ledgerLabel,
-  statusLabel,
-  stepLabel,
-  stepStatusLabel,
-  terminalLabel,
-} from "./row";
 
 interface ReportDetailDialogProps {
   open: boolean;

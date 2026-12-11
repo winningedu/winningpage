@@ -7,14 +7,14 @@
 //   함수가 인자 없이 auth.uid() 를 읽으므로 service_role 이 아니라 호출자 토큰 클라이언트로 부른다.
 //   같은 요청을 다시 보내도 같은 행을 돌려준다(함수가 invited 만 active 로 옮긴다).
 
+import { admin, user } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
 import type {
   AdminActivation,
   AdminPermissions,
 } from "#shared/admin-me/contract.js";
-import { admin, user } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
 
 const permissionsGuard = admin({
   permission: "none",

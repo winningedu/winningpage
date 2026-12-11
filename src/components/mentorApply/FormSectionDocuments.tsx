@@ -22,17 +22,20 @@
 //    구조라 이 패턴이 필요 없다.
 import type { ReactNode } from "react";
 import PrimaryButton from "@/components/auth/PrimaryButton";
+import FileDropzone from "@/components/mentorApply/FileDropzone";
+import FormSectionCard from "@/components/mentorApply/FormSectionCard";
+import MentorAgreementBlock from "@/components/mentorApply/MentorAgreementBlock";
+import {
+  getMentorFieldLabelId,
+  MentorFieldShell,
+} from "@/components/mentorApply/MentorTextField";
+import PhoneVerifyField from "@/components/mentorApply/PhoneVerifyField";
 import {
   CANCELLATION_NOTICE,
   FORM_SECTIONS,
   MENTOR_AGREEMENTS,
   SUBMIT_BUTTON_LABEL,
 } from "@/data/mentorApply";
-import FileDropzone from "./FileDropzone";
-import FormSectionCard from "./FormSectionCard";
-import MentorAgreementBlock from "./MentorAgreementBlock";
-import { getMentorFieldLabelId, MentorFieldShell } from "./MentorTextField";
-import PhoneVerifyField from "./PhoneVerifyField";
 
 interface DocumentsValues {
   /** 이 섹션은 'phone'(5-2 본인인증 번호)만 읽는다 — 섹션 1과 공유하는 키다. */

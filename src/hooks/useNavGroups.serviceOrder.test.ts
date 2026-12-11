@@ -15,7 +15,7 @@ vi.mock("@/config/site", () => ({
 }));
 
 const { injectGrowthAndArrangeServiceItems, composeFinalNavGroups } =
-  await import("./useNavGroups");
+  await import("@/hooks/useNavGroups");
 
 const CANONICAL = [
   "학습진단",

@@ -40,27 +40,27 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
+import { createLoginAuthClient } from "#api/_lib/auth/login.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import {
+  getClientIp,
+  isValidMobile,
+  normalizePhone,
+} from "#api/_lib/phoneCode.js";
+import {
+  isPwnedAuthError,
+  PWNED_PASSWORD_MESSAGE,
+} from "#api/_lib/pwnedPassword.js";
+import { isValidPassword } from "#api/_lib/signup/schoolStudent.js";
 import {
   RESET_PASSWORD_ERROR,
   resetPasswordByPhoneBody,
   type resetPasswordResponseSchema,
 } from "#shared/account/reset-password-by-phone.js";
-import { createLoginAuthClient } from "../../_lib/auth/login.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { nodeHeaders } from "../../_lib/hono/request.js";
-import { validate } from "../../_lib/hono/validate.js";
-import {
-  getClientIp,
-  isValidMobile,
-  normalizePhone,
-} from "../../_lib/phoneCode.js";
-import {
-  isPwnedAuthError,
-  PWNED_PASSWORD_MESSAGE,
-} from "../../_lib/pwnedPassword.js";
-import { isValidPassword } from "../../_lib/signup/schoolStudent.js";
 
 type Response = z.output<typeof resetPasswordResponseSchema>;
 

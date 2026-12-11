@@ -1,7 +1,7 @@
 // 응답을 보낸 뒤 텔레메트리 flush 가 waitUntil 로 넘어가는지 확인한다.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { callRoute, createAdminFake } from "../../_lib/adminRoute.testkit.js";
+import { callRoute, createAdminFake } from "#api/_lib/adminRoute.testkit.js";
 
 const mocks = vi.hoisted(() => ({
   flush: vi.fn(async () => ({ ok: true, calls: 0, searches: 0 })),
@@ -10,28 +10,28 @@ const mocks = vi.hoisted(() => ({
   admin: null as unknown,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => mocks.admin,
 }));
-vi.mock("../../_lib/supabaseUser.js", () => ({
+vi.mock("#api/_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: () => null,
 }));
-vi.mock("../../_lib/afterResponse.js", () => ({
+vi.mock("#api/_lib/afterResponse.js", () => ({
   scheduleAfterResponse: (work: () => Promise<unknown>) => {
     mocks.order.push("schedule");
     mocks.scheduleAfterResponse(work);
   },
 }));
-vi.mock("../../_lib/ai/telemetry/trace.js", () => ({
+vi.mock("#api/_lib/ai/telemetry/trace.js", () => ({
   createAiTrace: () => ({ flush: mocks.flush }),
 }));
-vi.mock("../../_lib/performance/embeddings.js", () => ({
+vi.mock("#api/_lib/performance/embeddings.js", () => ({
   embedText: vi.fn(async () => [0.1, 0.2]),
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/admin/knowledge-search" };
 

@@ -12,8 +12,8 @@
 // ---------------------------------------------------------------------------
 
 import type { AccessLogWriteInput } from "#shared/access-log/contract.js";
-import { ApiError, api } from "./http/client";
-import { supabase } from "./supabase";
+import { ApiError, api } from "@/lib/http/client";
+import { supabase } from "@/lib/supabase";
 
 export type AdminAccessAction = "download" | "unmask";
 

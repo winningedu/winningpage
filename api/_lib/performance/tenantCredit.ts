@@ -3,14 +3,14 @@
 // 스쿨멘토는 기관 한도에서 (performance_session, sessionId) 당 한 번만 센다(원장 없음).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isSchoolmentorSite } from "../site.js";
+import { isSchoolmentorSite } from "#api/_lib/site.js";
 import {
   checkTenantStart,
   consumeTenantUsage,
   readTenantQuota,
   readTenantUsage,
   type TenantDenyReason,
-} from "../tenantUsage.js";
+} from "#api/_lib/tenantUsage.js";
 
 const PROGRAM_KEY = "suhaeng";
 

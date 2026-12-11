@@ -16,7 +16,7 @@ import {
   makeReport,
   makeSections,
   makeVerification,
-} from "./testFixtures";
+} from "@/pages/selfeval/testFixtures";
 
 const {
   stepMock,
@@ -74,7 +74,7 @@ vi.mock("react-router", async (orig) => ({
 }));
 
 import { trackEvent } from "@/lib/analytics";
-import DonePage from "./DonePage";
+import DonePage from "@/pages/selfeval/DonePage";
 
 function renderPage(state?: unknown) {
   return render(

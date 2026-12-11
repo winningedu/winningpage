@@ -5,13 +5,13 @@
 import { useState } from "react";
 import { site } from "@/config/site";
 import { useIsMobile } from "@/hooks/use-mobile";
-import PageHeader from "../PageHeader";
-import { useToast } from "../Toast";
-import Dropzone from "./Dropzone";
-import GroupManager from "./GroupManager";
-import RolloverSection from "./RolloverSection";
-import { readRosterLines } from "./rosterFile";
-import TemplateLink from "./TemplateLink";
+import Dropzone from "@/pages/console/import-setup/Dropzone";
+import GroupManager from "@/pages/console/import-setup/GroupManager";
+import RolloverSection from "@/pages/console/import-setup/RolloverSection";
+import { readRosterLines } from "@/pages/console/import-setup/rosterFile";
+import TemplateLink from "@/pages/console/import-setup/TemplateLink";
+import PageHeader from "@/pages/console/PageHeader";
+import { useToast } from "@/pages/console/Toast";
 
 export default function ImportSetupPage() {
   const toast = useToast();

@@ -1,6 +1,6 @@
 // 학교 학생 가입 화면 문구. 출처: 사 #98 ~ #108, 결정 r4, r7, r8, 개발 결정 70 ~ 81.
 // 명세 문구의 가운뎃점은 쉼표로 쓴다(결정 6, 81).
-import type { SubmitError } from "./types";
+import type { SubmitError } from "@/pages/signup/school/types";
 
 export const TENANT_MESSAGES = {
   notFound: "소속코드를 다시 확인해 주세요.",

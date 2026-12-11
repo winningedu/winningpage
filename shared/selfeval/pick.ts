@@ -3,8 +3,11 @@
 // 직접 입력의 활동 이름, 과목 필수는 도메인 규칙이라 스키마가 아니라 서버 핸들러가 본다(ACTIVITY_NAME_REQUIRED, SUBJECT_REQUIRED).
 
 import { z } from "zod";
-import { highGradeSchema, semesterSchema } from "./contract.js";
-import { activityRecordSchema, growthPlanItemRefSchema } from "./session.js";
+import { highGradeSchema, semesterSchema } from "#shared/selfeval/contract.js";
+import {
+  activityRecordSchema,
+  growthPlanItemRefSchema,
+} from "#shared/selfeval/session.js";
 
 export type PickBody = z.output<typeof pickBody>;
 /** 브라우저가 보내는 직접 입력의 모양. */

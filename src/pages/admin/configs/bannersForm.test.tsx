@@ -1,7 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, test } from "vitest";
-import { BannerFormPreview, SideBannerFormPreview } from "./bannersForm";
+import {
+  BannerFormPreview,
+  SideBannerFormPreview,
+} from "@/pages/admin/configs/bannersForm";
 
 function renderPreview(ui: React.ReactElement) {
   return render(<MemoryRouter>{ui}</MemoryRouter>);

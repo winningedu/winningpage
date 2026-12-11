@@ -1,5 +1,5 @@
+import { tagKind } from "@/components/selfeval/report/reportFormat";
 import { cn } from "@/lib/utils";
-import { tagKind } from "./reportFormat";
 
 // 꼬리표 색: P 파랑, D 주황, H 초록, A 보라. 종류마다 구분되는 색이면 되고 표지 팔레트와 맞췄다.
 const KIND_STYLE: Record<string, string> = {

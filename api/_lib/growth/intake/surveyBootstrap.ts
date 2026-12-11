@@ -1,26 +1,33 @@
 // 성장설계 설문 엔드포인트의 순수 조립 함수(명세 No.118). DB 호출 없이 조회 결과만 받는다.
 
 import type { z } from "zod";
-import type {
-  openReportSchema,
-  surveyBootstrapResponseSchema,
-} from "#shared/growth/survey.js";
-import {
-  autoFilledFromActivities,
-  initialStudentProfileFromGoal,
-  prefillSurveyFromDiagnosis,
-} from "../prefill.js";
-import { shouldProposePromotion } from "../session.js";
-import type { ActivityRow, GrowthReportRow, SurveyAnswers } from "../types.js";
-import { buildActivityOverview } from "./activityOverview.js";
-import { filterMaterialActivities } from "./collectSummary.js";
-import type { SurveyEntitlement } from "./entitlement.js";
+import { buildActivityOverview } from "#api/_lib/growth/intake/activityOverview.js";
+import { filterMaterialActivities } from "#api/_lib/growth/intake/collectSummary.js";
+import type { SurveyEntitlement } from "#api/_lib/growth/intake/entitlement.js";
 import {
   decideOpenReport,
   deriveResumeStep,
   summarizeOpenReport,
-} from "./reportSession.js";
-import { countAnswered, SURVEY_QUESTIONS } from "./survey.js";
+} from "#api/_lib/growth/intake/reportSession.js";
+import {
+  countAnswered,
+  SURVEY_QUESTIONS,
+} from "#api/_lib/growth/intake/survey.js";
+import {
+  autoFilledFromActivities,
+  initialStudentProfileFromGoal,
+  prefillSurveyFromDiagnosis,
+} from "#api/_lib/growth/prefill.js";
+import { shouldProposePromotion } from "#api/_lib/growth/session.js";
+import type {
+  ActivityRow,
+  GrowthReportRow,
+  SurveyAnswers,
+} from "#api/_lib/growth/types.js";
+import type {
+  openReportSchema,
+  surveyBootstrapResponseSchema,
+} from "#shared/growth/survey.js";
 
 /** growth_reports 조회 행. 회차 시작 시각(created_at)까지 담는다. */
 export type SurveyReportRow = Omit<GrowthReportRow, "issued_at"> & {

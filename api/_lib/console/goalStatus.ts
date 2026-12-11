@@ -2,12 +2,16 @@
 // (오늘을 뺀 최근 7일, 결정 59).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readAll } from "#api/_lib/console/directory.js";
+import {
+  buildGoalDays,
+  summarizeGoalWeek,
+  weekWindows,
+} from "#api/_lib/console/goalRate.js";
+import { loadStudentZones } from "#api/_lib/console/studentZone.js";
+import type { GoalRecord, GoalSchedule } from "#api/_lib/console/types.js";
 import type { Tables } from "#core/db/database.types.js";
 import { addDaysYmd, ymdIn } from "#core/time/day.js";
-import { readAll } from "./directory.js";
-import { buildGoalDays, summarizeGoalWeek, weekWindows } from "./goalRate.js";
-import { loadStudentZones } from "./studentZone.js";
-import type { GoalRecord, GoalSchedule } from "./types.js";
 
 export interface Target {
   university: string;

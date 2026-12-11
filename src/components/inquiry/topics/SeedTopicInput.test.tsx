@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import SeedTopicInput from "./SeedTopicInput";
+import SeedTopicInput from "@/components/inquiry/topics/SeedTopicInput";
 
 describe("SeedTopicInput", () => {
   test("주제 한 줄을 적고 제출하면 trim 한 값으로 onSubmit 이 불린다", () => {

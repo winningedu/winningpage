@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   AI_TELEMETRY_RETENTION_DAYS,
   retentionCutoffIso,
-} from "./retention.js";
+} from "#api/_lib/ai/telemetry/retention.js";
 
 describe("retentionCutoffIso", () => {
   it("기본 보존 기간(365일) 전 시각을 ISO 문자열로 돌려준다", () => {

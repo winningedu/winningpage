@@ -3,11 +3,13 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import GrowthReportBody, {
+  type GrowthReport,
+} from "@/components/goal/report/GrowthReportBody";
 import { trackEvent } from "@/lib/analytics";
 import * as buildPrintDocumentModule from "@/lib/report/buildPrintDocument";
 import * as downloadReportPdfModule from "@/lib/report/downloadReportPdf";
 import * as shouldUseServerPdfModule from "@/lib/report/shouldUseServerPdf";
-import GrowthReportBody, { type GrowthReport } from "./GrowthReportBody";
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 

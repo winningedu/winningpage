@@ -4,7 +4,7 @@ import {
   PREMIUM_SECTION_HEADING_DARK_CLASS,
   PREMIUM_SECTION_SUB_CLASS,
   PREMIUM_SECTION_SUB_DARK_CLASS,
-} from "./premiumTokens";
+} from "@/components/premium/premiumTokens";
 
 // 프리미엄 섹션 2~10 공용 헤딩+서브 블록. ServiceSection 의 heading 슬롯과 달리
 // 프리미엄 시안은 헤딩이 항상 중앙정렬 + 서브 카피를 동반하므로(서비스 랜딩은 children

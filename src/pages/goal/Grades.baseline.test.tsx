@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import Grades from "./Grades";
+import Grades from "@/pages/goal/Grades";
 
 vi.mock("@/context/AuthProvider", () => ({
   useAuth: () => ({ userId: "student-1" }),

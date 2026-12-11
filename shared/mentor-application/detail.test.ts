@@ -5,8 +5,8 @@ import {
   applicationIdParams,
   applicationStatusBody,
   proofUrlSchema,
-} from "./detail.js";
-import { MENTOR_APPLICATION_STATUS_OPTIONS } from "./status.js";
+} from "#shared/mentor-application/detail.js";
+import { MENTOR_APPLICATION_STATUS_OPTIONS } from "#shared/mentor-application/status.js";
 
 const ID = "7f3c2a10-5b1e-4c55-9a52-0f6d1f8f9b11";
 

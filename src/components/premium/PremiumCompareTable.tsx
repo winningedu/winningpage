@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   PREMIUM_BEIGE_BG_CLASS,
   PREMIUM_GRADUATE_GREEN,
   PREMIUM_NATURAL_TEXT_CLASS,
-} from "./premiumTokens";
+} from "@/components/premium/premiumTokens";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 // 3개 대학 비교표 — 진초록(PREMIUM_GRADUATE_GREEN, 시안 실측) 헤더 행 + 첫 열은 행 라벨
 // (서류명/평가내용/추천서 등), 셀은 본문+보조 텍스트 2줄. 모바일은 페이지 자체가 가로

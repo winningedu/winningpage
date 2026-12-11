@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import SessionKickGuard from "./SessionKickGuard";
+import SessionKickGuard from "@/components/SessionKickGuard";
 
 vi.mock("@/context/AuthProvider", () => ({
   useAuth: () => ({ userId: "u1" }),

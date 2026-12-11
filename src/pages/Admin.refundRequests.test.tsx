@@ -41,19 +41,19 @@ vi.mock("@/lib/http/client", async (importActual) => ({
   },
 }));
 
-vi.mock("./admin/engine/api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./admin/engine/api")>()),
+vi.mock("@/pages/admin/engine/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/pages/admin/engine/api")>()),
   fetchSectionList: vi.fn(async () => ({
     items: state.rows,
     total: state.rows.length,
   })),
 }));
 
-vi.mock("./admin/shared/adminSession", () => ({
+vi.mock("@/pages/admin/shared/adminSession", () => ({
   getFreshSupabaseAccessTokenOrSignOut: async () => "token",
 }));
 
-import { AdminLayout, AdminSectionRoute } from "./Admin";
+import { AdminLayout, AdminSectionRoute } from "@/pages/Admin";
 
 function renderInLayout(section: string) {
   const router = createMemoryRouter(

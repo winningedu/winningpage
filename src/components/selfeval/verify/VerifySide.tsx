@@ -1,8 +1,11 @@
 import { CARD, CARD_TITLE } from "@/components/growth/start/cardStyles";
+import {
+  saveBadge,
+  type VerificationSummary,
+} from "@/components/selfeval/verify/verifyLogic";
 import { Button } from "@/components/ui/button";
 import { siteWording } from "@/config/wording";
 import type { SessionActivityView } from "@/lib/selfeval/types";
-import { saveBadge, type VerificationSummary } from "./verifyLogic";
 
 interface WorkProps {
   charged: boolean | null;

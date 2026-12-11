@@ -1,5 +1,4 @@
 import { describe, expect, test } from "vitest";
-import type { FinalizePreview } from "@/lib/inquiry/types";
 import {
   blankTextKeys,
   buildSummaryRows,
@@ -7,7 +6,8 @@ import {
   initFormState,
   missingLabels,
   toRequestFields,
-} from "./finalizeLogic";
+} from "@/components/inquiry/finalize/finalizeLogic";
+import type { FinalizePreview } from "@/lib/inquiry/types";
 
 function preview(over: Partial<FinalizePreview> = {}): FinalizePreview {
   return {

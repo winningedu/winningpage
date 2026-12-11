@@ -1,4 +1,4 @@
-import type { ConsistencyOutcome } from "./types.js";
+import type { ConsistencyOutcome } from "#api/_lib/growth/types.js";
 /** 연결 신호: 과목 간 연계, 학년 간 연계, 축 일치(No.62). */
 export type LinkSignal = "subject_link" | "grade_link" | "axis_match";
 

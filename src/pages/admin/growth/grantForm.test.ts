@@ -1,5 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { buildGrantBody, validateGrantForm } from "./grantForm";
+import {
+  buildGrantBody,
+  validateGrantForm,
+} from "@/pages/admin/growth/grantForm";
 
 const ok = { profileId: "p1", sessionQuota: "3", months: "6" };
 

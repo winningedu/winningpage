@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import GoalCard from "@/components/goal/GoalCard";
 import InsightBox from "@/components/goal/InsightBox";
-import StatProgressRow from "./StatProgressRow";
+import StatProgressRow from "@/components/goal/report/StatProgressRow";
 
 interface StatRow {
   label: string;

@@ -4,10 +4,14 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import FilterSelect from "../FilterSelect";
-import { type ClassOption, classesOf, gradesOf } from "../useClasses";
-import { useGradeLabel } from "../useConsoleMe";
-import { useGroupOptions } from "../useGroups";
+import FilterSelect from "@/pages/console/FilterSelect";
+import {
+  type ClassOption,
+  classesOf,
+  gradesOf,
+} from "@/pages/console/useClasses";
+import { useGradeLabel } from "@/pages/console/useConsoleMe";
+import { useGroupOptions } from "@/pages/console/useGroups";
 
 export interface StudentFilterValues {
   grade: string;

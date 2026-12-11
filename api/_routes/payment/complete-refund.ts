@@ -42,18 +42,18 @@
 // 클라이언트 생성용).
 
 import type { z } from "zod";
+import { admin, createAdminApp, userClient } from "#api/_lib/hono/admin.js";
+import { idempotency } from "#api/_lib/hono/idempotency.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { getEnv } from "#api/_lib/supabaseAdmin.js";
+import { tossFetch } from "#api/_lib/tossFetch.js";
 import type { Json } from "#core/db/database.types.js";
 import {
   COMPLETE_REFUND_CODE,
   completeRefundBody,
   type completeRefundResponse,
 } from "#shared/payment/complete-refund.js";
-import { admin, createAdminApp, userClient } from "../../_lib/hono/admin.js";
-import { idempotency } from "../../_lib/hono/idempotency.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { getEnv } from "../../_lib/supabaseAdmin.js";
-import { tossFetch } from "../../_lib/tossFetch.js";
 
 export interface TossCancelEntry {
   cancelAmount?: number;

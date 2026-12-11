@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import GoalAppLayout from "./GoalAppLayout";
+import GoalAppLayout from "@/components/goal/GoalAppLayout";
 
 const siteState = vi.hoisted(() => ({ b2bMenu: false }));
 vi.mock("@/config/site", async (importOriginal) => {
@@ -45,7 +45,7 @@ vi.mock("@/components/ui/sidebar", () => ({
     <div>{children}</div>
   ),
 }));
-vi.mock("./GoalSidebar", () => ({ default: () => null }));
+vi.mock("@/components/goal/GoalSidebar", () => ({ default: () => null }));
 
 afterEach(() => {
   siteState.b2bMenu = false;

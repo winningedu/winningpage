@@ -7,8 +7,8 @@ import {
   type respondEnrollmentBody,
   respondEnrollmentResponse,
 } from "#shared/checkout/respond-enrollment.js";
-import { ApiError, api } from "../http/client";
-import { idempotencyKey } from "../http/idempotency";
+import { ApiError, api } from "@/lib/http/client";
+import { idempotencyKey } from "@/lib/http/idempotency";
 
 const respondKey = idempotencyKey();
 

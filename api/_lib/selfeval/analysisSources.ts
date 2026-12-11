@@ -1,14 +1,14 @@
 // 11항목 분석 값의 출처 분류(명세 No.38, 42, 115, 116, §6 11).
 // 모델 호출 없이 결정론으로 "기록에서 온 값인가, 학생이 쓴 값인가"를 가른다.
 
-import { ANALYSIS_FIELDS } from "./constants.js";
-import { extractKeywords } from "./text.js";
+import { ANALYSIS_FIELDS } from "#api/_lib/selfeval/constants.js";
+import { extractKeywords } from "#api/_lib/selfeval/text.js";
 import type {
   ActivityRecordLike,
   Analysis,
   AnalysisField,
   FieldSource,
-} from "./types.js";
+} from "#api/_lib/selfeval/types.js";
 
 const toText = (v: unknown): string => {
   if (v == null) return "";

@@ -3,30 +3,30 @@
 // 가린 학생 이름을 붙여 한 줄씩 돌려준다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import {
-  accessLogCreatedSchema,
-  accessLogPageSchema,
-} from "#shared/access-log/contract.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,
   createKitState,
   type KitState,
   matchRows,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import {
+  accessLogCreatedSchema,
+  accessLogPageSchema,
+} from "#shared/access-log/contract.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
   role: "admin",
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => fakeAdminWithInsertReturning(),
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 // 공용 가짜의 insert 는 await 만 되므로, insert().select().single() 체인을 얹는다.
 function fakeAdminWithInsertReturning() {

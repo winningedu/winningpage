@@ -78,9 +78,9 @@ import {
   useCompleteSignupProfile,
   useKakaoCompleteProfile,
   useProfileRegistered,
-} from "./api";
-import KakaoEmailSignupAction from "./KakaoEmailSignupAction";
-import { useKakaoPrefill } from "./useKakaoPrefill";
+} from "@/pages/signup/api";
+import KakaoEmailSignupAction from "@/pages/signup/KakaoEmailSignupAction";
+import { useKakaoPrefill } from "@/pages/signup/useKakaoPrefill";
 
 type FieldStatus = "default" | "error" | "success";
 

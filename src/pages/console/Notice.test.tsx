@@ -2,7 +2,7 @@
 
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import Notice from "./Notice";
+import Notice from "@/pages/console/Notice";
 
 const LONG = "x".repeat(200);
 

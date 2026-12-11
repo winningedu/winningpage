@@ -17,7 +17,7 @@ import {
   IDLE_ACTIVITY_KEY,
   IDLE_LOGOUT_MS,
   useIdleLogout,
-} from "./useIdleLogout";
+} from "@/pages/console/useIdleLogout";
 
 beforeEach(() => {
   localStorage.clear();

@@ -6,10 +6,10 @@
 //   옛 화면이 건 필터(id, title, valid_until 열, 활성 행 조건, 정렬)를 그대로 건다. 어떤 열도 더 넓히지 않는다.
 
 import type { z } from "zod";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
 import type { couponsResponse } from "#shared/site/coupons.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
 
 const guard = publicRoute({
   unhandledMessage: "쿠폰 안내를 불러오지 못했습니다.",

@@ -20,7 +20,7 @@ vi.mock("#core/time/zone.js", async (importOriginal) => ({
   browserTimeZone: () => "Asia/Seoul", // tz-literal-ok: 테스트가 브라우저 시간대를 고정한다
 }));
 
-import OrderContractDetails from "./OrderContractDetails";
+import OrderContractDetails from "@/components/checkout/OrderContractDetails";
 
 const CONTRACT = {
   orderId: "o1",

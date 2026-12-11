@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import PriceSummary from "./PriceSummary";
+import PriceSummary from "@/components/pricing/PriceSummary";
 
 const rows = (container: HTMLElement) =>
   Array.from(container.querySelectorAll("dl > div"), (row) => [

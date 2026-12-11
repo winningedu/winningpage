@@ -1,5 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { designReportBody, designReportResponse } from "./design-report.js";
+import {
+  designReportBody,
+  designReportResponse,
+} from "#shared/performance/design-report.js";
 
 const ID = "3f2b8c1e-9d4a-4b6e-8a1c-0e5d7f9a2b3c";
 

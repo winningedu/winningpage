@@ -3,21 +3,45 @@
 // 검증 실패는 차감을 되돌린다(명세 No.16, No.81). 되돌린 뒤 재검증이 성공하면 다시 차감한다.
 
 import type { z } from "zod";
-import type { verifyResponse } from "#shared/selfeval/verify.js";
-import { type Db, loadReports, loadSessionActivities } from "../db.js";
-import { plainText } from "../editLink.js";
-import { loadEvidenceRows } from "../evidenceDb.js";
-import { buildWriteEvidence } from "../evidenceSources.js";
-import { bannerSummary } from "../growth.js";
-import { buildLinkChecks, judgedTargets, linkTargets } from "../linkWrite.js";
-import { linkStatusOf } from "../pickList.js";
-import { promoteToRecord } from "../promote.js";
-import { extractPromptKeywords } from "../promptKeywords.js";
-import { buildVerifyPrompt, type VerifyPromptInput } from "../prompts.js";
-import { runModelStep } from "../runModelStep.js";
-import { assembleVerification } from "../scoring.js";
-import { guardStep } from "../session.js";
-import { extractKeywords } from "../text.js";
+import {
+  type Db,
+  loadReports,
+  loadSessionActivities,
+} from "#api/_lib/selfeval/db.js";
+import { plainText } from "#api/_lib/selfeval/editLink.js";
+import { loadEvidenceRows } from "#api/_lib/selfeval/evidenceDb.js";
+import { buildWriteEvidence } from "#api/_lib/selfeval/evidenceSources.js";
+import { bannerSummary } from "#api/_lib/selfeval/growth.js";
+import {
+  buildLinkChecks,
+  judgedTargets,
+  linkTargets,
+} from "#api/_lib/selfeval/linkWrite.js";
+import { linkStatusOf } from "#api/_lib/selfeval/pickList.js";
+import { promoteToRecord } from "#api/_lib/selfeval/promote.js";
+import { extractPromptKeywords } from "#api/_lib/selfeval/promptKeywords.js";
+import {
+  buildVerifyPrompt,
+  type VerifyPromptInput,
+} from "#api/_lib/selfeval/prompts.js";
+import { runModelStep } from "#api/_lib/selfeval/runModelStep.js";
+import { assembleVerification } from "#api/_lib/selfeval/scoring.js";
+import { guardStep } from "#api/_lib/selfeval/session.js";
+import {
+  chargeAfterSuccess,
+  checkChargeGate,
+  needsCharge,
+  reverseAfterFailure,
+} from "#api/_lib/selfeval/steps/credit.js";
+import {
+  activeGrowth,
+  activityNameOf,
+  careerOf,
+  laterStep,
+  readAnalysis,
+  splitActivities,
+} from "#api/_lib/selfeval/steps/shared.js";
+import { extractKeywords } from "#api/_lib/selfeval/text.js";
 import type {
   ActivityRecordLike,
   Analysis,
@@ -30,28 +54,15 @@ import type {
   StepSpec,
   SupportLinkState,
   VerificationSections,
-} from "../types.js";
-import { validateVerifyResponse } from "../validation.js";
+} from "#api/_lib/selfeval/types.js";
+import { validateVerifyResponse } from "#api/_lib/selfeval/validation.js";
 import {
   applyDeterministicChecks,
   growthSignalChecks,
   recordTerms,
-} from "../verifyChecks.js";
-import { detailBody, type VerificationView } from "../view.js";
-import {
-  chargeAfterSuccess,
-  checkChargeGate,
-  needsCharge,
-  reverseAfterFailure,
-} from "./credit.js";
-import {
-  activeGrowth,
-  activityNameOf,
-  careerOf,
-  laterStep,
-  readAnalysis,
-  splitActivities,
-} from "./shared.js";
+} from "#api/_lib/selfeval/verifyChecks.js";
+import { detailBody, type VerificationView } from "#api/_lib/selfeval/view.js";
+import type { verifyResponse } from "#shared/selfeval/verify.js";
 
 export type VerifyResult = Pick<
   z.output<typeof verifyResponse>,

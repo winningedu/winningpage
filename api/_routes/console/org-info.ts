@@ -9,18 +9,18 @@
 // 권한: 조회와 저장 모두 학교 관리자와 본사 대행(담임은 guard 가 막는다). 기관은 항상 세션의 actor 에서 온다.
 
 import type { z } from "zod";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
+import { RpcError } from "#api/_lib/console/teacherAccounts.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import { CONSOLE_ERROR } from "#shared/console/contract.js";
 import {
   orgInfoPatchRequestSchema,
   type orgInfoPatchResponseSchema,
   type orgInfoResponseSchema,
 } from "#shared/console/org-info.js";
-import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
-import { RpcError } from "../../_lib/console/teacherAccounts.js";
-import { consoleAuth } from "../../_lib/hono/console.js";
-import { consoleFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
 
 const ORG_INFO_RESOURCE_KEY = "console.org-info";
 

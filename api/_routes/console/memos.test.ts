@@ -1,28 +1,28 @@
 // /api/console/memos 계약 검증(W9 교사 메모). 열람 범위, 저장의 멱등, 범위 밖, 감사 로그.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import {
-  memoSaveResponseSchema,
-  memosResponseSchema,
-} from "#shared/console/memos.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
-import type { KitState } from "../../_lib/console/consoleTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import type { KitState } from "#api/_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,
   createKitState,
   matchRows,
   schoolAdminActor,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import {
+  memoSaveResponseSchema,
+  memosResponseSchema,
+} from "#shared/console/memos.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const REQUEST_ID = "0b4c2a54-6d1e-4a8c-9a3a-1f2e3d4c5b6a";
 

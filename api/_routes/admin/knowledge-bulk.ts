@@ -21,14 +21,14 @@
 // update 라 중간에 실패하면 앞의 행은 반영된 채로 남는다(입결정보 청크 반영과 같은 성질).
 // 판단과 변환은 shared/knowledge/request.ts, 계약 검증은 knowledge-bulk.test.ts.
 
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { knowledgePermissionKey } from "#api/_lib/knowledge/permission.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
 import type { KnowledgeBulkResult } from "#shared/knowledge/contract.js";
 import { knowledgeBulkBody } from "#shared/knowledge/request.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { knowledgePermissionKey } from "../../_lib/knowledge/permission.js";
 
 const KNOWLEDGE_TABLE = "winning_assessment_knowledge_items";
 

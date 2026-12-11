@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { type AdminQnaDetail, QNA_MEMO_MAX } from "#shared/qna/admin.js";
 import { Textarea } from "@/components/ui/textarea";
+import Section from "@/pages/admin/qna/Section";
+import { useRunAction } from "@/pages/admin/qna/useRunAction";
 import { ActionButton } from "@/pages/admin/shared/formFields";
-import Section from "./Section";
-import { useRunAction } from "./useRunAction";
 
 interface MemoSectionProps {
   post: AdminQnaDetail;

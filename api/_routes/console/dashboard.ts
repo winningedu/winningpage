@@ -6,6 +6,19 @@
 // 주간 목표시간 달성율은 goalRate.ts 한 곳의 계산을 쓴다(교 #5, 결정 59).
 
 import type { z } from "zod";
+import { loadTenant, readAll } from "#api/_lib/console/directory.js";
+import { rateBucket } from "#api/_lib/console/goalRate.js";
+import { loadGoalStatus } from "#api/_lib/console/goalStatus.js";
+import { outOfScope, scopeQuery } from "#api/_lib/console/scope.js";
+import {
+  loadServiceUsage,
+  SERVICE_KEYS,
+} from "#api/_lib/console/serviceUsage.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
 import {
   gradeFilterMatches,
   MIXED_GRADE,
@@ -16,19 +29,6 @@ import {
   dashboardQuerySchema,
   type dashboardResponseSchema,
 } from "#shared/console/dashboard.js";
-import { loadTenant, readAll } from "../../_lib/console/directory.js";
-import { rateBucket } from "../../_lib/console/goalRate.js";
-import { loadGoalStatus } from "../../_lib/console/goalStatus.js";
-import { outOfScope, scopeQuery } from "../../_lib/console/scope.js";
-import {
-  loadServiceUsage,
-  SERVICE_KEYS,
-} from "../../_lib/console/serviceUsage.js";
-import { consoleAuth } from "../../_lib/hono/console.js";
-import { consoleFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { TimeZoneRequiredError } from "../../_lib/timeZone.js";
 
 type ClassRow = Pick<Tables<"classes">, "id" | "grade" | "group_id">;
 

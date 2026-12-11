@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useState } from "react";
+import MyPageModalShell from "@/components/mypage/MyPageModalShell";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { usePwnedPasswordCheck } from "@/hooks/usePwnedPasswordCheck";
 import {
@@ -6,7 +7,6 @@ import {
   PWNED_PASSWORD_MESSAGE,
 } from "@/lib/pwnedPassword";
 import { supabase } from "@/lib/supabase";
-import MyPageModalShell from "./MyPageModalShell";
 
 interface ChangePasswordModalProps {
   open: boolean;

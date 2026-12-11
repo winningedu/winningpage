@@ -6,6 +6,16 @@
 // 권한: 학교 관리자 또는 본사 대행. 선생님 이름은 가리지 않는다(교사 정보 관리 화면).
 
 import type { z } from "zod";
+import {
+  PAGE_SIZE_DEFAULT,
+  PAGE_SIZE_MAX,
+  paginate,
+} from "#api/_lib/console/paging.js";
+import { loadTeacherDirectory } from "#api/_lib/console/teacherDirectory.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import { gradeFilterMatches } from "#core/console/enrollmentInput.js";
 import {
   type accountStatusSchema,
@@ -13,16 +23,6 @@ import {
   type listResponseSchema,
   type RosterRow,
 } from "#shared/console/teachers/list.js";
-import {
-  PAGE_SIZE_DEFAULT,
-  PAGE_SIZE_MAX,
-  paginate,
-} from "../../../_lib/console/paging.js";
-import { loadTeacherDirectory } from "../../../_lib/console/teacherDirectory.js";
-import { consoleAuth } from "../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
 
 type AccountStatus = z.output<typeof accountStatusSchema>;
 

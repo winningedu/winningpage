@@ -2,7 +2,10 @@
 // nextWorkbookPageAfterTaskDone(진도 전진 계산)은 api/_lib/goal/repo.ts의 계산 없는 순수
 // 함수라 DB/네트워크 없이 테스트할 수 있다(goalWorkbookShelve.test.ts와 동일 관례).
 import { describe, expect, test } from "vitest";
-import { buildPlanTaskPayload, nextWorkbookPageAfterTaskDone } from "./repo.js";
+import {
+  buildPlanTaskPayload,
+  nextWorkbookPageAfterTaskDone,
+} from "#api/_lib/goal/repo.js";
 
 describe("buildPlanTaskPayload — workbook 연결 필드", () => {
   const baseRow = {

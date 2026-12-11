@@ -1,5 +1,6 @@
 // 심화탐구 화면 컴포넌트가 함께 쓰는 타입. 계약 타입은 src/lib/inquiry/types.ts(shared/inquiry 의 zod 스키마)에서 온다.
 
+import type { TEXT_KEYS } from "@/components/inquiry/finalize/finalizeLogic";
 import type {
   Area,
   AssetInput,
@@ -8,7 +9,6 @@ import type {
   Semester,
 } from "@/lib/inquiry/types";
 import type { TenantBlockReason } from "@/lib/tenantBlock";
-import type { TEXT_KEYS } from "./finalize/finalizeLogic";
 
 /** 확정 폼의 글 칸 키. */
 export type TextKey = (typeof TEXT_KEYS)[number];

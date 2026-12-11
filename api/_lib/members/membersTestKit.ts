@@ -5,8 +5,8 @@ import {
   createSectionDb,
   type SectionDb,
   seedAdmin,
-} from "../admin-sections/sectionTestKit.js";
-import type { KitState } from "../console/consoleTestKit.js";
+} from "#api/_lib/admin-sections/sectionTestKit.js";
+import type { KitState } from "#api/_lib/console/consoleTestKit.js";
 
 type Row = Record<string, unknown>;
 

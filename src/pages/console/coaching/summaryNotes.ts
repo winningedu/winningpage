@@ -6,7 +6,7 @@ import type { GrowthReport as GoalMonthlyReport } from "@/components/goal/report
 import { normalizeNarrative } from "@/components/growth/report/reportLogic";
 import { normalizeScore } from "@/components/performance/step5/EvaluationReportModal";
 import { SUBMISSION_LABELS } from "@/lib/inquiry/labels";
-import type { SummaryNote } from "./types";
+import type { SummaryNote } from "@/pages/console/coaching/types";
 
 function headlineNotes(data: ReportView): SummaryNote[] {
   if (data.service === "performance" && data.evaluation) {

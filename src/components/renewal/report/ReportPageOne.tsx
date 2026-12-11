@@ -1,10 +1,10 @@
-import PriorityTable from "./PriorityTable";
-import RadarChart6 from "./RadarChart6";
-import ReportSection from "./ReportSection";
-import ReportSheetA4 from "./ReportSheetA4";
-import StudentInfoBlock from "./StudentInfoBlock";
-import SummaryCards from "./SummaryCards";
-import TraitNarratives from "./TraitNarratives";
+import PriorityTable from "@/components/renewal/report/PriorityTable";
+import RadarChart6 from "@/components/renewal/report/RadarChart6";
+import ReportSection from "@/components/renewal/report/ReportSection";
+import ReportSheetA4 from "@/components/renewal/report/ReportSheetA4";
+import StudentInfoBlock from "@/components/renewal/report/StudentInfoBlock";
+import SummaryCards from "@/components/renewal/report/SummaryCards";
+import TraitNarratives from "@/components/renewal/report/TraitNarratives";
 
 interface LearningAxis {
   name: string;

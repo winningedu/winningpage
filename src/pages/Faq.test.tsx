@@ -13,7 +13,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
 import { ApiError } from "@/lib/http/client";
-import Faq from "./Faq";
+import Faq from "@/pages/Faq";
 
 const respond = (value: unknown) =>
   mocks.get.mockReturnValue({ json: async () => value });

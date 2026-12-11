@@ -9,15 +9,15 @@
 //   POST 200 { code }   401   403 not_a_student   500
 
 import { z } from "zod";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
 import {
   LINK_CODE_ERROR,
   type linkCodeResponse,
   type reissueLinkCodeResponse,
 } from "#shared/mypage/link-code.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
 
 const guard = user({
   unhandledMessage: "연결코드를 처리하지 못했습니다.",

@@ -3,23 +3,23 @@ import { useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { MENTOR_APPLICATION_STATUS_OPTIONS } from "#shared/mentor-application/status.js";
 import { ApiError } from "@/lib/http/client";
-import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
-import { normalizeArray } from "@/pages/admin/shared/csvExport";
-import { ActionButton, Field, Select } from "@/pages/admin/shared/formFields";
-import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
-import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
 import {
   reportMentorError,
   useLoadErrorToast,
   useMentorApplication,
   useMentorProofUrl,
   useSaveMentorStatus,
-} from "./api";
-import { MENTOR_APPLICATIONS_PATH } from "./paths";
+} from "@/pages/admin/mentor/api";
+import { MENTOR_APPLICATIONS_PATH } from "@/pages/admin/mentor/paths";
 import type {
   MentorApplicationRow,
   MentorApplicationsAdminProps,
-} from "./types";
+} from "@/pages/admin/mentor/types";
+import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
+import { normalizeArray } from "@/pages/admin/shared/csvExport";
+import { ActionButton, Field, Select } from "@/pages/admin/shared/formFields";
+import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
+import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
 
 // 섹션 구분은 sql/52_mentor_applications.sql 컬럼 주석의 1~5절 순서를 그대로 따른다.
 //   array: true: text[] 컬럼(normalizeArray로 콤마 나열)

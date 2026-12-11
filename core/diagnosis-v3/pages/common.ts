@@ -1,11 +1,16 @@
 // Helpers shared by the page builders: score bars and the area copy ids of
 // 03, 04 and 05.
 
-import { AREAS } from "../codes.js";
-import { copy, copyCell } from "../copy.js";
-import { AREA_STATE_LABELS, TARGET_SCORE } from "../scoring.js";
-import { COPY_SHEETS } from "../source/copyText.js";
-import type { AreaCode, AreaScore, AreaState, ScoreBar } from "../types.js";
+import { AREAS } from "#core/diagnosis-v3/codes.js";
+import { copy, copyCell } from "#core/diagnosis-v3/copy.js";
+import { AREA_STATE_LABELS, TARGET_SCORE } from "#core/diagnosis-v3/scoring.js";
+import { COPY_SHEETS } from "#core/diagnosis-v3/source/copyText.js";
+import type {
+  AreaCode,
+  AreaScore,
+  AreaState,
+  ScoreBar,
+} from "#core/diagnosis-v3/types.js";
 
 /** 06 r20-r23 labels: PAGE1 labels for PAGE1 and MIND, PAGE2 labels for PAGE2. */
 export function scoreBar(

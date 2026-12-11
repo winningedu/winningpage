@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAccessInfoBody } from "./paymentSuccessCopy";
+import { buildAccessInfoBody } from "@/pages/paymentSuccessCopy";
 
 // PaymentSuccess.tsx의 "이용 안내" 박스 본문 — grantPermanent/grantFailed/
 // noEntryProduct 3개 상태는 "아래 연락처로 …" 문장으로 끝나는데, 이는 바로 아래

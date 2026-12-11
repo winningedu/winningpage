@@ -1,12 +1,12 @@
 import { describe, expect, test, vi } from "vitest";
+import { createGenerationEngine } from "@/components/growth/generate/generationEngine";
+import type { GenerationState } from "@/components/growth/types";
 import type {
   ApiResult,
   ReportStepResponse,
   ReportsList,
   StepProgress,
 } from "@/lib/growth/api";
-import type { GenerationState } from "../types";
-import { createGenerationEngine } from "./generationEngine";
 
 const REPORT_ID = "r1";
 

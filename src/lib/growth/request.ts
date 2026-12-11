@@ -3,9 +3,9 @@
 //   problem 의 type, title, status, detail, instance, code 를 뺀 확장 멤버(attempts, issues, progress, terminal, open 등)가 extra 다.
 import { SchemaValidationError } from "ky";
 import type { z } from "zod";
-import { ApiError, api, hasSession } from "../http/client";
-import { AI_CALL_TIMEOUT_MS } from "../performance/apiClient";
-import { type ApiResult, GENERIC_ERROR_MESSAGE } from "./apiResult";
+import { type ApiResult, GENERIC_ERROR_MESSAGE } from "@/lib/growth/apiResult";
+import { ApiError, api, hasSession } from "@/lib/http/client";
+import { AI_CALL_TIMEOUT_MS } from "@/lib/performance/apiClient";
 
 interface JsonRequestOptions {
   method: "GET" | "POST" | "PATCH";

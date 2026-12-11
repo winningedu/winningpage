@@ -3,7 +3,7 @@ import {
   bannerTodayYmd,
   isBannerInPeriod,
   selectVisibleBanners,
-} from "./bannerVisibility";
+} from "@/components/landing/bannerVisibility";
 
 describe("isBannerInPeriod", () => {
   const today = "2026-11-04";

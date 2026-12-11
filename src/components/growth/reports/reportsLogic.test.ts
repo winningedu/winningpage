@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
-import type {
-  LastTerminal,
-  OpenReportSummary,
-  ReportListItem,
-  StepProgress,
-} from "@/lib/growth/api";
-import { GROWTH_PATHS } from "../growthPaths";
+import { GROWTH_PATHS } from "@/components/growth/growthPaths";
 import {
   deriveOpenCard,
   openTarget,
   planAvailability,
   sortReportItems,
   terminalNotice,
-} from "./reportsLogic";
+} from "@/components/growth/reports/reportsLogic";
+import type {
+  LastTerminal,
+  OpenReportSummary,
+  ReportListItem,
+  StepProgress,
+} from "@/lib/growth/api";
 
 function progress(doneCount: number): StepProgress[] {
   return Array.from({ length: 8 }, (_, i) => ({

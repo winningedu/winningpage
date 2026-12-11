@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { adminEmbedBody } from "./admin-embed.js";
+import { adminEmbedBody } from "#shared/performance/admin-embed.js";
 
 describe("adminEmbedBody", () => {
   test("action 을 생략하면 embed-one 이다", () => {

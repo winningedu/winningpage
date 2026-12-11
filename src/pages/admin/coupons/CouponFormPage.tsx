@@ -9,20 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import {
-  toastError,
-  toastSuccess,
-  toastWarning,
-} from "@/pages/admin/shared/adminToast";
-import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
-import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
-import {
   type CouponRow,
   mappedErrorText,
   useCoupon,
   useCouponList,
   useLoadErrorToast,
   useSaveCoupon,
-} from "./api";
+} from "@/pages/admin/coupons/api";
 import {
   boolText,
   COUPON_SAVE_ERROR_TEXT,
@@ -42,7 +35,7 @@ import {
   TITLE,
   UNSAVED_CONFIRM_TEXT,
   VALID_PERIOD_ORDER_TEXT,
-} from "./copy";
+} from "@/pages/admin/coupons/copy";
 import {
   emptyForm,
   FORM_KEYS,
@@ -52,10 +45,17 @@ import {
   NULLABLE_KEYS,
   rowToForm,
   validateForm,
-} from "./form";
-import { NullableField } from "./NullableField";
-import { COUPONS_PATH } from "./paths";
-import type { CouponForm } from "./types";
+} from "@/pages/admin/coupons/form";
+import { NullableField } from "@/pages/admin/coupons/NullableField";
+import { COUPONS_PATH } from "@/pages/admin/coupons/paths";
+import type { CouponForm } from "@/pages/admin/coupons/types";
+import {
+  toastError,
+  toastSuccess,
+  toastWarning,
+} from "@/pages/admin/shared/adminToast";
+import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
+import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
 
 type NullableFormKey = "valid_until" | "max_uses_per_user" | "max_redemptions";
 

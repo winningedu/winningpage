@@ -1,4 +1,4 @@
-import type { CellKind } from "./types";
+import type { CellKind } from "@/components/admission/types";
 
 // 대입모집요강 구조화 문서(AdmissionDoc) React 렌더러의 클래스/레이아웃 정본.
 // variant → (스크롤 래퍼 className / table className / 컬럼별 셀 클래스 / 빈값 표기)

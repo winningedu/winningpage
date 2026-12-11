@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { webAnalyticsReportSchema } from "./contract.js";
-import { WEB_ANALYTICS_EVENTS } from "./events.js";
+import { webAnalyticsReportSchema } from "#shared/web-analytics/contract.js";
+import { WEB_ANALYTICS_EVENTS } from "#shared/web-analytics/events.js";
 
 const report = (events: unknown[]) => ({
   range: { from: "2026-11-01", to: "2026-11-07" },

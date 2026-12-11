@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { recommendTopics } from "./topics";
+import { recommendTopics } from "@/lib/performance/topics";
 
 // ky 클라이언트(@/lib/http/client)는 세션의 토큰을 supabase 에서 읽는다. 진짜 ky 와 계약 스키마를 쓰고 fetch 만 가짜로 바꾼다.
-vi.mock("../supabase", () => ({
+vi.mock("@/lib/supabase", () => ({
   supabase: {
     auth: {
       getSession: async () => ({

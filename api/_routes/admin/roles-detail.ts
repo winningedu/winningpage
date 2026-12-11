@@ -7,6 +7,16 @@
 //   권한 묶음의 권한 항목을 통째로 바꾼다. 옛 화면처럼 지우고 다시 넣는다(두 단계라 원자적이지 않다).
 // 둘 다 최고 관리자 전용이다.
 
+import { addAuditDetail, admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import {
+  checkResourceKeys,
+  replacePermissions,
+  toItems,
+} from "#api/_lib/staff/permissions.js";
+import { ROLE_COLUMNS } from "#api/_lib/staff/roles.js";
 import { allInOrder } from "#core/concurrency/allInOrder.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
 import {
@@ -20,16 +30,6 @@ import {
   roleIdParams,
 } from "#shared/roles/detail.js";
 import { permissionItemsBody, type SavedItems } from "#shared/staff/detail.js";
-import { addAuditDetail, admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import {
-  checkResourceKeys,
-  replacePermissions,
-  toItems,
-} from "../../_lib/staff/permissions.js";
-import { ROLE_COLUMNS } from "../../_lib/staff/roles.js";
 
 const NOT_FOUND_MESSAGE = "권한 묶음을 찾을 수 없습니다.";
 

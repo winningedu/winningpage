@@ -6,22 +6,22 @@
 // 여는 일은 접근 로그에 남기고(결정 66) 남기지 못하면 500 이다.
 
 import type { z } from "zod";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
+import { buildCoaching } from "#api/_lib/console/coachingBuild.js";
+import { loadReportRows } from "#api/_lib/console/reportList.js";
+import { serviceDetail } from "#api/_lib/console/serviceDetail.js";
+import { loadServiceUsage } from "#api/_lib/console/serviceUsage.js";
+import { requireScopedEnrollment } from "#api/_lib/console/studentScope.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
 import {
   coachingServiceQuerySchema,
   type coachingServiceResponseSchema,
 } from "#shared/console/coaching/service.js";
 import { COACHING_ERROR } from "#shared/console/contract.js";
-import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
-import { buildCoaching } from "../../../_lib/console/coachingBuild.js";
-import { loadReportRows } from "../../../_lib/console/reportList.js";
-import { serviceDetail } from "../../../_lib/console/serviceDetail.js";
-import { loadServiceUsage } from "../../../_lib/console/serviceUsage.js";
-import { requireScopedEnrollment } from "../../../_lib/console/studentScope.js";
-import { consoleAuth } from "../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
-import { TimeZoneRequiredError } from "../../../_lib/timeZone.js";
 
 const guard = consoleAuth({
   unhandledMessage: "서비스 상세를 불러오지 못했습니다.",

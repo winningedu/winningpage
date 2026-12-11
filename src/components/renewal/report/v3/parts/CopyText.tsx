@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { LINE_BREAK } from "./lineBreak";
+import { LINE_BREAK } from "@/components/renewal/report/v3/parts/lineBreak";
 
 /** Renders a copy string with its <br> markup as line breaks, never as HTML. */
 export default function CopyText({ text }: { text: string }) {

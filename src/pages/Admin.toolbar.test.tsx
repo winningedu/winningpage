@@ -48,15 +48,15 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
-vi.mock("./admin/engine/api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./admin/engine/api")>()),
+vi.mock("@/pages/admin/engine/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/pages/admin/engine/api")>()),
   fetchSectionList: vi.fn(async () => ({
     items: state.rows,
     total: state.rows.length,
   })),
 }));
 
-vi.mock("./admin/shared/adminSession", () => ({
+vi.mock("@/pages/admin/shared/adminSession", () => ({
   getFreshSupabaseAccessTokenOrSignOut: async () => "token",
 }));
 
@@ -72,8 +72,8 @@ vi.mock("@/lib/adminAccessLog", () => ({
   }),
 }));
 
-vi.mock("./admin/shared/csvExport", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./admin/shared/csvExport")>()),
+vi.mock("@/pages/admin/shared/csvExport", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/pages/admin/shared/csvExport")>()),
   downloadCsv: vi.fn(() => {
     gateApi.order.push("download");
   }),
@@ -81,9 +81,9 @@ vi.mock("./admin/shared/csvExport", async (importOriginal) => ({
 
 import { Toaster, toast } from "@/components/ui/toast";
 import { writeAdminAccessLog } from "@/lib/adminAccessLog";
-import { AdminSectionRoute } from "./Admin";
-import { TestQueryProvider } from "./admin/engine/testQuery";
-import { downloadCsv } from "./admin/shared/csvExport";
+import { AdminSectionRoute } from "@/pages/Admin";
+import { TestQueryProvider } from "@/pages/admin/engine/testQuery";
+import { downloadCsv } from "@/pages/admin/shared/csvExport";
 
 function consult(id: number, name = `신청자${id}`) {
   return {

@@ -9,11 +9,11 @@
 //   200 { agreed: true }   401 UNAUTHENTICATED   405 METHOD_NOT_ALLOWED   500
 
 import type { z } from "zod";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
 import type { agreePaymentTermsResponse } from "#shared/checkout/agree-payment-terms.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
 
 const guard = user({
   unhandledMessage: "결제 약관 동의를 기록하지 못했습니다.",

@@ -4,12 +4,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { z } from "zod";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { idempotency } from "#api/_lib/hono/idempotency.js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
-import { userFactory } from "./factory.js";
-import { idempotency } from "./idempotency.js";
-import { ProblemError } from "./problem.js";
-import { createRootApp } from "./root.js";
-import { validate } from "./validate.js";
 
 interface StoredKey {
   hash: string;

@@ -21,9 +21,9 @@ import {
   submitGoalIntake,
   submitGoalIntakeUpdate,
   updateGoalGrade,
-} from "./goalApi";
+} from "@/lib/goalApi";
 
-vi.mock("./supabase", () => ({
+vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: async () => ({ data: { session: null } }) } },
 }));
 

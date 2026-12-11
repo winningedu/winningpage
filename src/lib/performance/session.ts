@@ -10,9 +10,9 @@
 
 import type { z } from "zod";
 import { sessionDetailResponse } from "#shared/performance/session.js";
-import { api } from "../http/client";
-import { performanceRequest } from "./apiClient";
-import type { PerformanceResult } from "./types";
+import { api } from "@/lib/http/client";
+import { performanceRequest } from "@/lib/performance/apiClient";
+import type { PerformanceResult } from "@/lib/performance/types";
 
 type SessionDetail = z.output<typeof sessionDetailResponse>;
 

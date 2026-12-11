@@ -15,7 +15,7 @@ import {
   makeReport,
   makeSections,
   makeVerification,
-} from "./testFixtures";
+} from "@/pages/selfeval/testFixtures";
 
 const {
   stepMock,
@@ -56,7 +56,7 @@ vi.mock("react-router", async (orig) => ({
 }));
 
 import { trackEvent } from "@/lib/analytics";
-import VerifyPage from "./VerifyPage";
+import VerifyPage from "@/pages/selfeval/VerifyPage";
 
 const refetchEntry = vi.fn();
 

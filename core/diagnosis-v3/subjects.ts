@@ -1,16 +1,16 @@
 // Page 3 subject verdicts (22 r44, r45; spec row 75): 내신 (q6s) and mock
 // (q6m) are judged inside their own scale, then combined per subject.
 
-import { middleToNine } from "./gradeConvert.js";
-import { OPTIONS, trackOf } from "./options.js";
-import { COPY_TEXT } from "./source/copyText.js";
+import { middleToNine } from "#core/diagnosis-v3/gradeConvert.js";
+import { OPTIONS, trackOf } from "#core/diagnosis-v3/options.js";
+import { COPY_TEXT } from "#core/diagnosis-v3/source/copyText.js";
 import type {
   DiagnosisV3Answers,
   DiagnosisV3Scores,
   MiddleSubjectCode,
   SubjectCode,
   SubjectVerdict,
-} from "./types.js";
+} from "#core/diagnosis-v3/types.js";
 
 type Grades = Readonly<Partial<Record<MiddleSubjectCode, number>>>;
 
