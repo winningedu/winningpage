@@ -86,8 +86,21 @@ export const ADMIN_MENU_KEYS = [
   "adminAccessLogs",
 ] as const;
 
-export const ADMIN_LEVELS = ["view", "edit"] as const;
+// 뒤 단계가 앞 단계를 포함한다. 조회만(view)이면 내려받지 못한다(REV-01#18). DB 함수 fn_admin_can 과 같은 순서다.
+export const ADMIN_LEVELS = ["view", "download", "edit"] as const;
 
 export function isAdminLevel(value: string): value is AdminLevel {
   return (ADMIN_LEVELS as readonly string[]).includes(value);
+}
+
+/** 가진 권한이 필요한 단계를 채우는지. none 과 모르는 값은 어느 것도 못 채운다. */
+export function levelAllows(
+  have: string | undefined,
+  need: AdminLevel,
+): boolean {
+  return (
+    have !== undefined &&
+    isAdminLevel(have) &&
+    ADMIN_LEVELS.indexOf(have) >= ADMIN_LEVELS.indexOf(need)
+  );
 }
