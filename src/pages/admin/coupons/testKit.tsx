@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { Toaster } from "@/components/ui/toast";
+import { ConfirmAdminHost } from "@/pages/admin/shared/confirmAdmin";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
 import CouponAdmin from "./CouponAdmin";
 
@@ -57,6 +58,7 @@ export function renderCoupons(initialPath = "/admin/coupons", canEdit = true) {
       <SectionEditAccessProvider value={canEdit}>
         <RouterProvider router={router} />
       </SectionEditAccessProvider>
+      <ConfirmAdminHost />
       <Toaster />
     </QueryClientProvider>,
   );
