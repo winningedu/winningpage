@@ -516,8 +516,9 @@ language sql as $$
 $$;
 grant execute on function pg_temp.set_amount(text, integer, text, boolean, integer) to authenticated;
 
+-- 이 칸들은 호출자 토큰으로 읽는 곳이 없어 authenticated 에 SELECT 권한이 없다. 저장된 값을 확인하는 도우미라 만든 역할의 권한으로 읽는다.
 create function pg_temp.amounts(p_order_id text) returns text
-language sql as $$
+language sql security definer as $$
   select concat_ws('/', amount, coalesce(quoted_amount::text, '-'), coalesce(adjust_reason, '-'), coalesce(card_sent_amount::text, '-'))
     from public.refund_requests where order_id = p_order_id and status <> 'completed'
 $$;
@@ -574,6 +575,15 @@ insert into public.order_items (order_id, product_slug, service_key, name, list_
 select 'rs-q', p.slug, p.service_key, p.name, 10000, 10000, 1, p.id from public.products p where p.slug = 'rs-item';
 select public.fn_grant_program_access_for_order('rs-q', '00000000-0000-0000-0000-00000000f001', '2020-01-01 00:00:00+00');
 select pg_temp.mk_req('rs-q', 6000, 'approved');
+-- 브라우저의 직접 UPDATE 는 권한부터 없다(20261211060735_refund_request_memo.sql).
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
+set local role authenticated;
+select pg_temp.expect_text('환불 처리 권한 관리자도 환불 신청을 직접 고칠 권한이 없다',
+  pg_temp.state_of('update public.refund_requests set refund_account_rejections = 1 where order_id = ''rs-q'''), '42501');
+reset role;
+-- 아래 WC136 단언은 두 번째 방어선인 트리거를 본다. 권한과 정책을 이 트랜잭션에서 그 단언들이 끝날 때까지만 연다.
+grant update on table public.refund_requests to authenticated;
+create policy rs_spec_update on public.refund_requests for update to authenticated using (true) with check (true);
 select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
 set local role authenticated;
 select pg_temp.expect_text('현금 환급은 받는 계좌를 꼭 받는다(REV-01-2#7, WC058)',
@@ -622,6 +632,8 @@ select pg_temp.expect_text('보낸 금액은 관리자도 직접 비우지 못�
 select pg_temp.expect_text('취소 응답은 관리자도 직접 비우지 못한다(WC136)',
   pg_temp.state_of('update public.refund_requests set toss_cancel = null where order_id = ''rs-done'''), 'WC136');
 reset role;
+drop policy rs_spec_update on public.refund_requests;
+revoke update on table public.refund_requests from authenticated;
 update public.refund_requests set card_sent_amount = null where order_id = 'rs-unk';
 select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
 set local role authenticated;
