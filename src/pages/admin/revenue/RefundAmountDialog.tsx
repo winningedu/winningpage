@@ -31,6 +31,7 @@ import RefundAccountInputs from "./RefundAccountInputs";
 import {
   completeCardRefund,
   completeCashRefund,
+  fetchCashAccount,
   refundCashPendingQuery,
   refundDetailQuery,
   refundKeys,
@@ -208,14 +209,32 @@ function RefundInfo({
 }
 
 function CashAccountLine({ item }: { item: CashPendingItem }) {
+  const reveal = useMutation({
+    mutationFn: fetchCashAccount,
+    onError: (error) => toastRefundFailure("계좌번호 조회 실패", error),
+  });
   if (!item.refund_account_masked) return null;
   const bank = BANK_OPTIONS.find((option) => option.value === item.refund_bank);
 
   return (
-    <p className="text-sm">
-      {bank?.label ?? item.refund_bank} {item.refund_account_masked}{" "}
-      {item.refund_holder}
-    </p>
+    <div className="flex flex-wrap items-center gap-2">
+      <p className="text-sm">
+        {bank?.label ?? item.refund_bank}{" "}
+        {reveal.data?.refund_account ?? item.refund_account_masked}{" "}
+        {item.refund_holder}
+      </p>
+      {!reveal.data && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={reveal.isPending}
+          onClick={() => reveal.mutate({ source: item.source, id: item.id })}
+        >
+          계좌번호 전체 보기
+        </Button>
+      )}
+    </div>
   );
 }
 

@@ -439,4 +439,21 @@ describe("현금 환불 완료 처리 대기의 받는 계좌(REV-01-2#8)", () =
 
     expect(row).toHaveTextContent("신한은행 ********6789 홍길동");
   });
+
+  test("전체 번호는 줄 하나를 주는 API 로 받아 그 줄에 보인다", async () => {
+    serveCashPending([CASH_ITEM], (path) =>
+      path.endsWith("/cash-pending/manual/3/account")
+        ? { refund_account: "110123456789" }
+        : undefined,
+    );
+    renderDialog();
+    const list = await cashList();
+
+    expect(within(list).queryByText(/110123456789/)).not.toBeInTheDocument();
+    fireEvent.click(
+      await within(list).findByRole("button", { name: "계좌번호 전체 보기" }),
+    );
+
+    expect(await within(list).findByText(/110123456789/)).toBeInTheDocument();
+  });
 });

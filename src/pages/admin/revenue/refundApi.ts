@@ -13,6 +13,7 @@ import {
   type RefundCashCompleteBody,
   type RefundTransitionBody,
   refundBadgeSchema,
+  refundCashAccountSchema,
   refundCashPendingListSchema,
   refundDetailSchema,
   refundRowSchema,
@@ -49,6 +50,18 @@ export const refundCashPendingQuery = queryOptions({
         .json(refundCashPendingListSchema)
     ).items,
 });
+
+// 전체 번호는 누를 때마다 새로 받는다. 서버가 열람을 접근 기록에 남기므로 캐시하지 않는다(REV-01#16.3).
+export const fetchCashAccount = ({
+  source,
+  id,
+}: {
+  source: "request" | "manual";
+  id: number;
+}) =>
+  api
+    .get(`${BASE}/cash-pending/${source}/${id}/account`)
+    .json(refundCashAccountSchema);
 
 export const refundBadgeQuery = queryOptions({
   queryKey: refundKeys.badge(),
