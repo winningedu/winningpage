@@ -241,13 +241,13 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
     // REV-04#6: 상세는 줄 버튼의 "상세 정보" 창이 맡는다. 현금처리중 줄의 완료 처리도 줄 버튼이다(REV-04#5).
     hideRowEdit: true,
     // REV-04#2 의 칸 순서. 관리 칸은 줄 버튼이 그린다. 소속코드 칸에 8자 코드와 소속명 중 무엇을 보일지는
-    // 정하는 중이라(REV 정하는 중 "소속코드 형식") 지금처럼 소속명을 보인다.
+    // 정하는 중이라(REV-Q76) 지금처럼 소속명을 보인다.
     columns: [
       { key: "id", label: "번호" },
       { key: "processed_at", label: "처리일", type: "date" },
       { key: "student_name", label: "수강자명" },
       { key: "program_name", label: "프로그램" },
-      { key: "tenant_name", label: "소속" },
+      { key: "tenant_name", label: "소속코드" },
       { key: "paid_amount", label: "납부금액", type: "money" },
       { key: "refund_amount", label: "환불금액", type: "money" },
       { key: "refund_method", label: "환불방법" },
@@ -265,7 +265,7 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
       { key: "completed_at", label: "처리일", type: "text", readOnly: true },
       { key: "order_id", label: "주문번호", type: "text", readOnly: true },
       { key: "student_name", label: "수강자명", type: "text", readOnly: true },
-      { key: "tenant_name", label: "소속", type: "text", readOnly: true },
+      { key: "tenant_name", label: "소속코드", type: "text", readOnly: true },
       { key: "program_name", label: "프로그램", type: "text", readOnly: true },
       { key: "paid_amount", label: "납부금액", type: "text", readOnly: true },
       { key: "refund_amount", label: "환불금액", type: "text", readOnly: true },
