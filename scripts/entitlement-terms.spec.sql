@@ -1,0 +1,123 @@
+-- =====================================================================
+-- 판매 시점 스냅숏과 이용권 기간 SQL 스펙
+-- 정본: 어드민 PRD-03#4.3, PRD-04#5.6, 10.5, 10.6, 10.7, 10.9, PRD-02#8.6
+--
+-- 실행: 마이그레이션이 전부 적용된 스택에서
+--   psql "$DB_URL" -v ON_ERROR_STOP=1 -f scripts/entitlement-terms.spec.sql
+--
+-- 전체가 한 트랜잭션이고 마지막에 ROLLBACK 한다. 단언 실패는 예외로 터져 psql 이 비정상 종료한다.
+-- 시각은 구매자 시간대(Asia/Seoul)의 벽시계로 적어 비교한다.
+-- =====================================================================
+begin;
+
+create function pg_temp.expect_text(t text, got text, want text) returns void
+language plpgsql as $$
+begin
+  if got is distinct from want then
+    raise exception '[FAIL] %: got %, want %', t, got, want;
+  end if;
+  raise notice '[PASS] % = %', t, want;
+end $$;
+
+-- 학생 본인 결제 주문의 구매자 겸 학생.
+create function pg_temp.mk_student(p_tag text) returns uuid
+language plpgsql as $$
+declare
+  v_id uuid := gen_random_uuid();
+begin
+  insert into auth.users (
+    id, instance_id, aud, role, email, encrypted_password,
+    created_at, updated_at, raw_app_meta_data, raw_user_meta_data
+  ) values (
+    v_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+    p_tag || '@entitlement-spec.test', 'x', now(), now(),
+    '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb
+  );
+  insert into public.profiles (id, name, role, member_type, email, time_zone)
+  values (v_id, p_tag, 'user', 'student', p_tag || '@entitlement-spec.test', 'Asia/Seoul')
+  on conflict (id) do update set member_type = 'student', time_zone = 'Asia/Seoul';
+  update public.profiles set birth_date = '2000-01-01' where id = v_id;
+  return v_id;
+end $$;
+
+-- 결제 완료 주문과 상품 줄. p_slugs 의 상품을 한 줄씩 넣는다. p_amount 는 실제 결제액(null 이면 판매가 합).
+create function pg_temp.mk_order(p_order_id text, p_user uuid, p_slugs text[], p_amount int default null) returns void
+language plpgsql as $$
+declare
+  v_sum int;
+begin
+  select sum(price) into v_sum from public.products where slug = any(p_slugs);
+  insert into public.orders (
+    id, user_id, status, order_name, list_amount, discount_amount, amount,
+    customer_email, paid_at, created_at, student_profile_id,
+    approval_status, approval_method, requested_at, responded_at
+  ) values (
+    p_order_id, p_user, 'paid', p_order_id, v_sum, v_sum - coalesce(p_amount, v_sum), coalesce(p_amount, v_sum),
+    'spec@test.local', now(), now(), p_user, 'approved', 'self', now(), now()
+  );
+  insert into public.order_items (order_id, product_slug, service_key, name, list_price, price, quantity, product_id)
+  select p_order_id, p.slug, p.service_key, p.name, p.list_price, p.price, 1, p.id
+    from unnest(p_slugs) with ordinality as s(slug, n)
+    join public.products p on p.slug = s.slug
+   order by s.n;
+end $$;
+
+-- p_paid 는 서울 벽시계.
+create function pg_temp.grant_order(p_order_id text, p_paid timestamp) returns jsonb
+language sql as $$
+  select public.fn_grant_program_access_for_order(o.id, o.user_id, p_paid at time zone 'Asia/Seoul')
+    from public.orders o where o.id = p_order_id
+$$;
+
+create function pg_temp.seoul(p_at timestamptz) returns text
+language sql as $$
+  select coalesce(to_char(p_at at time zone 'Asia/Seoul', 'YYYY-MM-DD HH24:MI'), 'none')
+$$;
+
+-- 주문의 한 서비스 부여를 "개월/회차 시작~끝" 으로 적는다.
+create function pg_temp.grant_of(p_order_id text, p_key text) returns text
+language sql as $$
+  select coalesce((
+    select format('%s/%s %s~%s', coalesce(g.granted_months::text, '-'), coalesce(g.granted_sessions::text, '-'),
+                  pg_temp.seoul(g.starts_at), pg_temp.seoul(g.expires_at))
+      from public.program_access_grants g
+     where g.order_id = p_order_id and g.program_key = p_key and g.revoked_at is null), 'no grant')
+$$;
+
+-- ---------------------------------------------------------------------
+-- 픽스처
+-- ---------------------------------------------------------------------
+insert into public.programs (program_key, name)
+select k, k from unnest(array['ent-a', 'ent-b', 'ent-c']) k
+on conflict (program_key) do nothing;
+
+insert into public.products
+  (service_key, service_name, name, slug, program_key, list_price, price, duration_months, session_quota, validity_days)
+values
+  ('zb', 'spec', 'ent month',   'ent-month',   'ent-a', 25000, 25000, 1,    null, null),
+  ('zb', 'spec', 'ent pack',    'ent-pack',    'ent-a', 60000, 60000, 1,    null, null);
+insert into public.bundle_items (product_id, program_key, duration_months, session_quota, validity_days, list_price)
+select p.id, c.k, 1, null, null, c.price
+  from public.products p, (values ('ent-a', 50000), ('ent-b', 30000)) as c(k, price)
+ where p.slug = 'ent-pack';
+
+-- ---------------------------------------------------------------------
+-- PRD-03#4.3 이미 산 사람은 산 때의 기간, 횟수, 구성을 그대로 쓴다
+-- ---------------------------------------------------------------------
+select pg_temp.mk_order('ent-snap-1', pg_temp.mk_student('snap1'), array['ent-month']);
+select pg_temp.mk_order('ent-snap-2', pg_temp.mk_student('snap2'), array['ent-pack']);
+-- 주문 뒤에 상품과 패키지 구성을 고친다.
+update public.products set duration_months = 3 where slug = 'ent-month';
+delete from public.bundle_items
+ where program_key = 'ent-b' and product_id = (select id from public.products where slug = 'ent-pack');
+update public.bundle_items set duration_months = 6
+ where product_id = (select id from public.products where slug = 'ent-pack');
+select pg_temp.grant_order('ent-snap-1', '2026-01-15 10:00');
+select pg_temp.grant_order('ent-snap-2', '2026-01-15 10:00');
+select pg_temp.expect_text('PRD-03#4.3 단일 상품: 산 때의 개월', 
+  (select granted_months::text from public.program_access_grants where order_id = 'ent-snap-1'), '1');
+select pg_temp.expect_text('PRD-03#4.3 패키지: 산 때의 구성과 개월',
+  (select string_agg(program_key || ':' || granted_months, ',' order by program_key)
+     from public.program_access_grants where order_id = 'ent-snap-2'), 'ent-a:1,ent-b:1');
+
+rollback;

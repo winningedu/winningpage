@@ -4825,6 +4825,7 @@ export type Database = {
       order_items: {
         Row: {
           created_at: string;
+          entitlement_snapshot: Json | null;
           id: number;
           list_price: number;
           name: string;
@@ -4838,6 +4839,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           created_at?: string;
+          entitlement_snapshot?: Json | null;
           id?: never;
           list_price?: number;
           name: string;
@@ -4850,6 +4852,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
+          entitlement_snapshot?: Json | null;
           id?: never;
           list_price?: number;
           name?: string;
@@ -10767,6 +10770,10 @@ export type Database = {
           discount_amount: number;
           order_id: string;
         }[];
+      };
+      fn_product_entitlement_terms: {
+        Args: { p_product_id: string };
+        Returns: Json;
       };
       fn_product_org_matches: {
         Args: { p_org_code: string; p_parent: string; p_student: string };
