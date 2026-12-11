@@ -191,6 +191,49 @@ test("개별 권한을 저장하면 고른 항목만 PUT 으로 보낸다", asyn
   });
 });
 
+// REV-01#18: 다운로드는 조회와 따로 권한으로 막을 수 있다.
+test("개별 권한에서 다운로드 가능을 고르면 download 단계로 저장하고 최종 권한에 보인다", async () => {
+  routeApi(http.get, {
+    "admin/staff": {
+      items: [KIM],
+      roles: [],
+      resources: [
+        {
+          key: "popups",
+          group_title: "메인 관리",
+          label: "팝업",
+          sort_order: 1,
+        },
+      ],
+    },
+    "admin/staff/p1": {
+      member: KIM,
+      overrides: [],
+      effective: [{ resourceKey: "popups", level: "download" }],
+    },
+  });
+  http.put.mockReturnValue({ json: async () => ({ items: [] }) });
+  renderMembers("/admin/adminMembers/p1/perm");
+
+  const radio = await screen.findByRole("radio", {
+    name: "팝업 다운로드 가능",
+  });
+  expect(
+    screen.getByText("다운로드 가능", { selector: "div.text-xs" }),
+  ).toBeInTheDocument();
+  fireEvent.click(radio);
+  typeReason();
+  fireEvent.click(screen.getByRole("button", { name: "개별 권한 저장" }));
+
+  await waitFor(() => expect(http.put).toHaveBeenCalled());
+  expect(http.put).toHaveBeenCalledWith("admin/staff/p1/permissions", {
+    json: {
+      items: [{ resourceKey: "popups", level: "download" }],
+      reason: "조직 개편",
+    },
+  });
+});
+
 test("개별 권한 저장이 실패하면 저장 실패 토스트를 보인다", async () => {
   http.put.mockReturnValue({
     json: async () => {

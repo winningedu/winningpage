@@ -109,6 +109,25 @@ test("등록하면 POST 로 묶음을 만들고 PUT 으로 권한을 넣은 뒤 
   expect(router.state.location.pathname).toBe("/admin/adminRoles");
 });
 
+// REV-01#18: 다운로드는 조회와 따로 권한으로 막을 수 있다.
+test("다운로드 가능을 고르면 download 단계로 저장한다", async () => {
+  http.patch.mockReturnValue({ json: async () => SAVED });
+  renderRoles("/admin/adminRoles/r1");
+  await screen.findByLabelText("권한 묶음 이름");
+  fireEvent.click(screen.getByRole("radio", { name: "팝업 다운로드 가능" }));
+  typeReason();
+
+  fireEvent.click(screen.getByRole("button", { name: "저장" }));
+
+  await waitFor(() => expect(http.put).toHaveBeenCalled());
+  expect(http.put).toHaveBeenCalledWith("admin/roles/r1/permissions", {
+    json: {
+      items: [{ resourceKey: "popups", level: "download" }],
+      reason: "조직 개편",
+    },
+  });
+});
+
 test("설명을 비우면 null 로 보낸다", async () => {
   http.post.mockReturnValue({ json: async () => ({ ...SAVED, id: "r-new" }) });
   renderRoles("/admin/adminRoles/new");

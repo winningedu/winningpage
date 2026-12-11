@@ -241,7 +241,7 @@ function RoleEditor({ role, resources }: EditorProps) {
       )}
 
       <div className="bg-white shadow-sm">
-        <div className="grid grid-cols-[1fr_repeat(4,6.875rem)] border-b bg-muted px-5 py-3 text-sm font-semibold">
+        <div className="grid grid-cols-[1fr_repeat(5,6.875rem)] border-b bg-muted px-5 py-3 text-sm font-semibold">
           <div>메뉴</div>
           {LEVEL_CHOICES.map((choice) => (
             <div key={choice.value} className="text-center">
@@ -252,7 +252,7 @@ function RoleEditor({ role, resources }: EditorProps) {
 
         {[...grouped.entries()].map(([groupTitle, items]) => (
           <div key={groupTitle}>
-            <div className="grid grid-cols-[1fr_repeat(4,6.875rem)] items-center border-b bg-muted/50 px-5 py-2">
+            <div className="grid grid-cols-[1fr_repeat(5,6.875rem)] items-center border-b bg-muted/50 px-5 py-2">
               <div className="text-sm font-semibold">{groupTitle}</div>
               {LEVEL_CHOICES.map((choice) => (
                 <div key={choice.value} className="text-center">
@@ -271,7 +271,7 @@ function RoleEditor({ role, resources }: EditorProps) {
             {items.map((resource) => (
               <div
                 key={resource.key}
-                className="grid grid-cols-[1fr_repeat(4,6.875rem)] items-center border-b px-5 py-2 last:border-b-0"
+                className="grid grid-cols-[1fr_repeat(5,6.875rem)] items-center border-b px-5 py-2 last:border-b-0"
               >
                 <div className="text-sm">
                   {resource.label}
