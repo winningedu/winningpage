@@ -609,7 +609,11 @@ describe("StudentEnrollmentRequest 카테고리별 하나 선택", () => {
     mocks.services = [category("a", 1, ["a1", "a2"]), category("b", 2, ["b1"])];
     mocks.addons = [];
     mocks.post.mockRejectedValue(
-      new ApiError({ status: 409, code: "DUPLICATE_OPEN_REQUEST" }),
+      new ApiError({
+        status: 409,
+        code: "DUPLICATE_OPEN_REQUEST",
+        detail: "이미 요청이 있어요.",
+      }),
     );
     renderPage();
     const radio = (id: string) =>
