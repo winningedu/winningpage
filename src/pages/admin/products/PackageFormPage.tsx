@@ -231,7 +231,11 @@ export function PackageForm({
         >
           뒤로가기
         </Button>
-        {canEdit && <Button type="submit">등록</Button>}
+        {canEdit && (
+          <Button type="submit" disabled={saving}>
+            등록
+          </Button>
+        )}
       </div>
     </form>
   );

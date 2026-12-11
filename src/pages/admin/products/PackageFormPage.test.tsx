@@ -460,6 +460,29 @@ describe("패키지 상품 등록 화면", () => {
     );
   });
 
+  test("저장하는 동안 등록을 다시 누를 수 없고 실패 뒤 다시 보내면 같은 상품 id 다", async () => {
+    let fail: (error: Error) => void = () => {};
+    on(
+      "POST",
+      "admin/products/packages",
+      () =>
+        new Promise((_resolve, reject) => {
+          fail = reject;
+        }),
+    );
+    await openForm();
+    fillPackage();
+    const submit = () => screen.getByRole("button", { name: "등록" });
+    fireEvent.click(submit());
+    await waitFor(() => expect(submit()).toBeDisabled());
+    fail(new Error("시간 초과"));
+    await waitFor(() => expect(submit()).toBeEnabled());
+    fireEvent.click(submit());
+    await waitFor(() => expect(posted()).toHaveLength(2));
+    const [first, second] = posted();
+    expect(second).toEqual(first);
+  });
+
   test("view 권한이면 입력이 잠기고 등록 버튼이 없다", async () => {
     renderProducts("/admin/products/new-package", false);
     await screen.findByRole("heading", { name: "패키지 상품" });
