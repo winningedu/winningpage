@@ -13,6 +13,8 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 }));
 
 import { formatDateTime } from "#core/time/format.js";
+import { Toaster } from "@/components/ui/toast";
+import { ApiError } from "@/lib/http/client";
 import SalesAdjustAdmin from "@/pages/admin/revenue/SalesAdjustAdmin";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
 
@@ -56,6 +58,7 @@ function renderScreen({ canEdit = true } = {}) {
     <QueryClientProvider client={client}>
       <SectionEditAccessProvider value={canEdit}>
         <SalesAdjustAdmin />
+        <Toaster />
       </SectionEditAccessProvider>
     </QueryClientProvider>,
   );
@@ -233,4 +236,69 @@ describe("매출조정 입력", () => {
       expect(http.post).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("매출조정 등록", () => {
+  async function fillAdjust() {
+    targets = [TARGET];
+    renderScreen();
+    await pick("매출조정");
+    fireEvent.change(
+      processArea().getByRole("combobox", { name: "조정 유형" }),
+      { target: { value: "업무실수" } },
+    );
+    type("조정 후 금액", "80,000");
+    type("처리자", "박담당");
+    type("세부 내용", " 금액 정정 ");
+  }
+
+  test("고친 내용을 멱등 키와 함께 보내고 반영 안내 뒤 칸을 비운다", async () => {
+    http.post.mockReturnValue({ json: async () => ({}) });
+    await fillAdjust();
+
+    submit();
+
+    expect(
+      await screen.findByText(
+        "매출 조정이 등록되어 매출 내역과 조정 등록 명단에 반영되었습니다.",
+      ),
+    ).toBeInTheDocument();
+    expect(http.post).toHaveBeenCalledExactlyOnceWith(
+      "admin/sales-adjustments",
+      {
+        json: {
+          orderItemId: 11,
+          type: "업무실수",
+          beforeAmount: 90000,
+          afterAmount: 80000,
+          detail: "금액 정정",
+          processorName: "박담당",
+        },
+        headers: { "Idempotency-Key": expect.any(String) },
+      },
+    );
+    expect(
+      processArea().queryByRole("textbox", { name: "세부 내용" }),
+    ).toBeNull();
+  });
+
+  test("서버가 거절하면 그 사유를 보이고 적은 내용을 둔다", async () => {
+    http.post.mockReturnValue({
+      json: async () => {
+        throw new ApiError({
+          status: 409,
+          code: "x",
+          detail: "그 사이 결제 금액이 바뀌었습니다. 창을 다시 열어 주세요.",
+        });
+      },
+    });
+    await fillAdjust();
+
+    submit();
+
+    expect(await processArea().findByRole("alert")).toHaveTextContent(
+      "그 사이 결제 금액이 바뀌었습니다. 창을 다시 열어 주세요.",
+    );
+    expect(textbox("조정 후 금액")).toHaveValue("80,000");
+  });
 });

@@ -47,6 +47,7 @@ export default function SalesAdjustAdmin() {
           <SaleAdjustForm
             key={selection.target.order_item_id}
             target={selection.target}
+            onClose={reset}
           />
         ) : (
           <ActionButton

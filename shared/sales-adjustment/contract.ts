@@ -2,6 +2,8 @@
 
 import { z } from "zod";
 
+export type SaleAdjustmentBody = z.output<typeof saleAdjustmentBody>;
+
 export type SaleTarget = z.output<typeof saleTargetSchema>;
 
 export type SaleTargetList = z.output<typeof saleTargetListSchema>;

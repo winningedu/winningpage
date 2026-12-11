@@ -1,8 +1,15 @@
 // 매출조정과 매출취소(REV-05)의 HTTP 호출. 계약은 shared/sales-adjustment/contract.ts, 서버는 /api/admin/sales-adjustments 다.
 
-import { queryOptions } from "@tanstack/react-query";
-import { saleTargetListSchema } from "#shared/sales-adjustment/contract.js";
+import { type QueryClient, queryOptions } from "@tanstack/react-query";
+import {
+  type SaleAdjustmentBody,
+  saleAdjustmentSchema,
+  saleTargetListSchema,
+} from "#shared/sales-adjustment/contract.js";
 import { api } from "@/lib/http/client";
+import { idempotencyKey } from "@/lib/http/idempotency";
+import { revenueKey } from "@/pages/admin/revenue/api";
+import { refundKeys } from "@/pages/admin/revenue/refundApi";
 
 const BASE = "admin/sales-adjustments";
 
@@ -24,3 +31,22 @@ export const saleTargetsQuery = (q: string) =>
           .json(saleTargetListSchema)
       ).items,
   });
+
+/** 저장한 뒤 대상, 명단, 매출, 환불 신청 목록을 다시 읽는다. */
+export const refreshSales = (client: QueryClient) =>
+  Promise.all(
+    [saleAdjustKeys.all, revenueKey, refundKeys.all].map((queryKey) =>
+      client.invalidateQueries({ queryKey }),
+    ),
+  );
+
+const adjustKey = idempotencyKey();
+
+export async function createSaleAdjustment(body: SaleAdjustmentBody) {
+  const call = adjustKey.start(BASE, body);
+  const row = await api
+    .post(BASE, { json: body, headers: call.headers })
+    .json(saleAdjustmentSchema);
+  call.done();
+  return row;
+}

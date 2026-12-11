@@ -1,5 +1,6 @@
 // 매출조정 입력(REV-05#3). 매출 줄 하나의 실납부금액을 고친다.
 
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import {
   type SaleTarget,
@@ -7,18 +8,49 @@ import {
 } from "#shared/sales-adjustment/contract.js";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { ApiError } from "@/lib/http/client";
 import { formatMoney } from "@/pages/admin/revenue/format";
 import SaleTargetInfo from "@/pages/admin/revenue/SaleTargetInfo";
+import {
+  createSaleAdjustment,
+  refreshSales,
+} from "@/pages/admin/revenue/salesAdjustApi";
+import { toastSuccess } from "@/pages/admin/shared/adminToast";
 import { ActionButton, Field, Select } from "@/pages/admin/shared/formFields";
 
 const TYPES = ["특수사항", "기타사항", "업무실수"];
 
-export default function SaleAdjustForm({ target }: { target: SaleTarget }) {
+interface SaleAdjustFormProps {
+  target: SaleTarget;
+  onClose: () => void;
+}
+
+export default function SaleAdjustForm({
+  target,
+  onClose,
+}: SaleAdjustFormProps) {
+  const queryClient = useQueryClient();
   const [type, setType] = useState("특수사항");
   const [after, setAfter] = useState("");
   const [processor, setProcessor] = useState("");
   const [detail, setDetail] = useState("");
   const [error, setError] = useState("");
+  const mutation = useMutation({
+    mutationFn: createSaleAdjustment,
+    onSuccess: async () => {
+      toastSuccess(
+        "매출 조정이 등록되어 매출 내역과 조정 등록 명단에 반영되었습니다.",
+      );
+      onClose();
+      await refreshSales(queryClient);
+    },
+    onError: (cause) =>
+      setError(
+        cause instanceof ApiError
+          ? cause.detail
+          : "매출 조정을 처리하지 못했어요.",
+      ),
+  });
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -32,6 +64,7 @@ export default function SaleAdjustForm({ target }: { target: SaleTarget }) {
       processorName: processor,
     });
     setError(body.success ? "" : (body.error.issues[0]?.message ?? ""));
+    if (body.success) mutation.mutate(body.data);
   }
 
   return (
@@ -85,7 +118,9 @@ export default function SaleAdjustForm({ target }: { target: SaleTarget }) {
         </p>
       )}
       <div className="mt-4 flex justify-end gap-2">
-        <ActionButton type="submit">완료</ActionButton>
+        <ActionButton type="submit" disabled={mutation.isPending}>
+          완료
+        </ActionButton>
       </div>
     </form>
   );
