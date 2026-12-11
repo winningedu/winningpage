@@ -70,6 +70,7 @@ export const ADMIN_MENU_KEYS = [
   "memberPurgeLogs",
   // 매출, 결제관리
   "revenue",
+  "salesAdjust",
   "refundRequests",
   "refundLedger",
   "dailySettlement",

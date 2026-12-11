@@ -1,6 +1,6 @@
 // /api/admin/sales-adjustments 아래 매출조정과 매출취소 라우트(REV-05). 관리자 앱(api/_routes/admin/app.ts)이 붙인다.
 // 요청 검증과 응답 모양은 shared/sales-adjustment/contract.ts 를 따른다. DB 함수는 auth.uid() 로 권한과 처리자를 보므로 관리자 본인 토큰 클라이언트로 부른다.
-// 권한: 매출내역의 부속 화면이라 메뉴 revenue 를 쓰고, 쓰기는 DB 함수와 같이 edit 를 본다.
+// 권한: 매출조정/매출취소 화면의 메뉴 salesAdjust 를 쓰고, 쓰기는 DB 함수와 같이 edit 를 본다.
 
 import { admin, userClient } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
@@ -12,10 +12,13 @@ import {
   type SaleAdjustmentList,
   type SaleCancellation,
   type SaleCancellationList,
+  type SaleTarget,
+  type SaleTargetList,
   saleAdjustmentBody,
   saleAdjustmentSchema,
   saleCancellationBody,
   saleCancellationSchema,
+  saleTargetQuery,
 } from "#shared/sales-adjustment/contract.js";
 
 interface ListedOrder {
@@ -35,19 +38,35 @@ interface CancellationRecord
   orders: ListedOrder & { approve_no: string | null };
 }
 
+interface TargetRecord extends Omit<SaleTarget, "cancelled"> {
+  status_word: string | null;
+}
+
 const PAGE_SIZE = 1000;
 
 const STUDENT = "student:profiles!orders_student_profile_id_fkey(name)";
 
 const readGuard = admin({
-  permission: { key: "revenue" },
+  permission: { key: "salesAdjust" },
   unhandledMessage: "매출 조정 명단을 불러오지 못했어요.",
   logLabel: "[admin/sales-adjustments]",
 });
 
+const cancellationReadGuard = admin({
+  permission: { key: "salesAdjust" },
+  unhandledMessage: "매출 취소 명단을 불러오지 못했어요.",
+  logLabel: "[admin/sales-adjustments]",
+});
+
 const editGuard = admin({
-  permission: { key: "revenue", level: "edit" },
+  permission: { key: "salesAdjust", level: "edit" },
   unhandledMessage: "매출 조정을 처리하지 못했어요.",
+  logLabel: "[admin/sales-adjustments]",
+});
+
+const cancellationEditGuard = admin({
+  permission: { key: "salesAdjust", level: "edit" },
+  unhandledMessage: "매출 취소를 처리하지 못했어요.",
   logLabel: "[admin/sales-adjustments]",
 });
 
@@ -114,6 +133,40 @@ async function readAll<Item>(
 
 export const salesAdjustments = adminFactory
   .createApp()
+  // GET /targets?q=: 조정, 취소할 매출 줄을 수강자명, 주문번호, 승인번호로 찾는다(REV-05#2).
+  .get("/targets", readGuard, validate("query", saleTargetQuery), async (c) => {
+    // PostgREST 의 or 필터는 콤마, 괄호로 절을 구분한다. 검색어에 그 문자가 있으면 필터 문법이 깨지므로 걷어낸다.
+    const q = c.req
+      .valid("query")
+      .q.replace(/[,()*"\\]/g, "")
+      .trim();
+    if (!q) return c.json({ items: [] } satisfies SaleTargetList);
+    // ilike 의 기본 이스케이프 문자는 백슬래시다. 위에서 백슬래시를 걷었으므로 %, _ 만 이스케이프하면 된다.
+    const pattern = q.replace(/[%_]/g, "\\$&");
+    const records = await readAll<TargetRecord>((from, to) =>
+      c.var.supabaseAdmin
+        .from("admin_revenue_items")
+        .select(
+          "order_item_id, order_id, approve_no, student_name, item_name, paid_at, paid_amount, status_word",
+        )
+        // 조정, 취소 함수가 받는 주문 상태와 같다.
+        .in("order_status", ["paid", "refunded"])
+        .or(
+          `student_name.ilike.%${pattern}%,order_id.ilike.%${pattern}%,approve_no.ilike.%${pattern}%`,
+        )
+        .order("paid_at", { ascending: false })
+        .order("order_item_id", { ascending: false })
+        .range(from, to),
+    );
+    return c.json({
+      items: records.map(({ status_word, ...record }) => ({
+        ...record,
+        // 매출 상세 뷰는 매출취소한 주문의 상태 말을 "매출취소"로 준다.
+        cancelled: status_word === "매출취소",
+      })),
+    } satisfies SaleTargetList);
+  })
+  .all("/targets", methodNotAllowed("GET"))
   // GET /: 조정 등록 명단(REV-05#7).
   .get("/", readGuard, async (c) => {
     const records = await readAll<AdjustmentRecord>((from, to) =>
@@ -157,7 +210,7 @@ export const salesAdjustments = adminFactory
   )
   .all("/", methodNotAllowed("GET", "POST"))
   // GET /cancellations: 매출 취소 명단(REV-05#8).
-  .get("/cancellations", readGuard, async (c) => {
+  .get("/cancellations", cancellationReadGuard, async (c) => {
     const records = await readAll<CancellationRecord>((from, to) =>
       c.var.supabaseAdmin
         .from("sale_cancellations")
@@ -179,7 +232,7 @@ export const salesAdjustments = adminFactory
   // POST /cancellations: 매출취소를 등록한다(REV-05#5). PG 결제취소는 부르지 않는다.
   .post(
     "/cancellations",
-    editGuard,
+    cancellationEditGuard,
     idempotency(),
     validate("json", saleCancellationBody),
     async (c) => {

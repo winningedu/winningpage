@@ -14,7 +14,7 @@ import { api } from "@/lib/http/client";
 
 export type { RevenueRow };
 
-const revenueKey = ["admin", "revenue"] as const;
+export const revenueKey = ["admin", "revenue"] as const;
 export const revenueRowsKey = [...revenueKey, "rows"] as const;
 
 /** from 포함, to 미포함인 UTC 순간(ISO Z)으로 기간 안의 행을 받는다. */

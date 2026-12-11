@@ -10,7 +10,6 @@ import { checkoutOrder } from "#api/_routes/checkout/order.js";
 import { orderContract } from "#api/_routes/checkout/order-contract.js";
 import { parentCreateEnrollment } from "#api/_routes/checkout/parent-create-enrollment.js";
 import { paymentAgreement } from "#api/_routes/checkout/payment-agreement.js";
-import { purchasedProducts } from "#api/_routes/checkout/purchased-products.js";
 import { respondEnrollment } from "#api/_routes/checkout/respond-enrollment.js";
 import { selfPurchase } from "#api/_routes/checkout/self-purchase.js";
 import { usableCoupons } from "#api/_routes/checkout/usable-coupons.js";
@@ -25,7 +24,6 @@ export const checkout = userFactory
   .route("/order-contract", orderContract)
   .route("/parent-create-enrollment", parentCreateEnrollment)
   .route("/payment-agreement", paymentAgreement)
-  .route("/purchased-products", purchasedProducts)
   .route("/respond-enrollment", respondEnrollment)
   .route("/self-purchase", selfPurchase)
   .route("/usable-coupons", usableCoupons);

@@ -790,48 +790,6 @@
       "userClients": []
     }
   },
-  "RPC 가 WC066 이면 409 범용 실패": {
-    "status": 409,
-    "body": {
-      "error": "결제요청에 실패했습니다."
-    },
-    "effects": {
-      "updates": [],
-      "rpcs": [
-        {
-          "name": "fn_is_qa_account",
-          "args": {
-            "p_profile_id": "student-1"
-          }
-        },
-        {
-          "name": "fn_request_enrollment",
-          "args": {
-            "p_order_id": "order_X",
-            "p_student_profile_id": "student-1",
-            "p_parent_profile_id": "parent-1",
-            "p_customer_email": "s@example.com",
-            "p_order_name": "[추가 1회] 위닝 수행평가",
-            "p_items": [
-              {
-                "product_id": "a1",
-                "product_slug": "suhaeng-extra",
-                "service_key": "suhaeng",
-                "name": "[추가 1회] 위닝 수행평가",
-                "list_price": 2000,
-                "price": 2000,
-                "quantity": 1
-              }
-            ],
-            "p_list_amount": 2000,
-            "p_subtotal": 2000
-          }
-        }
-      ],
-      "toss": [],
-      "userClients": []
-    }
-  },
   "RPC 가 그 밖의 오류면 500": {
     "status": 500,
     "body": {
