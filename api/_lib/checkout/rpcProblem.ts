@@ -94,7 +94,8 @@ const INVALID_PURCHASE: RpcProblem = {
   code: PROBLEM_CODE.VALIDATION_FAILED,
 };
 
-/** fn_parent_create_purchase: 학부모 회원 아님, 연결된 자녀 아님, 본인 구매에 허용되지 않은 상품과 쿠폰, 살 수 없는 상품(WC056 WC064 WC065 WC067), 잘못된 목록, 수량, 금액, id 형식(22P02). */
+/** fn_parent_create_purchase: 학부모 회원 아님, 연결된 자녀 아님, 본인 구매에 허용되지 않은 상품과 쿠폰, 살 수 없는 상품(WC056 WC064 WC065 WC067), 잘못된 목록, 수량, 금액, id 형식(22P02).
+ * 자녀용은 안에서 fn_respond_enrollment 를 부르지만 방금 만든 주문이라 WC021 WC022 WC023 WC040 WC060 은 나올 수 없다. 거기서 나올 수 있는 것은 쿠폰 소진 직전 재검증(WC031)이고, 금액 오류(WC001)는 위와 같다. */
 export const PARENT_PURCHASE_PROBLEMS: RpcProblemTable = {
   WC185: {
     status: 403,
@@ -114,6 +115,11 @@ export const PARENT_PURCHASE_PROBLEMS: RpcProblemTable = {
   WC188: {
     status: 409,
     message: "본인 구매에는 쿠폰을 쓸 수 없어요.",
+    code: CHECKOUT_CODE.PURCHASE_COUPON_NOT_ALLOWED,
+  },
+  WC031: {
+    status: 409,
+    message: "방금 다른 곳에서 쓴 쿠폰이 있어요. 쿠폰을 다시 골라 주세요.",
     code: CHECKOUT_CODE.PURCHASE_COUPON_NOT_ALLOWED,
   },
   WC056: NOT_PURCHASABLE,
