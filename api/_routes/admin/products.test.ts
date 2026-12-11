@@ -497,6 +497,50 @@ describe("PATCH /api/admin/products/:id", () => {
     expect(admin.queries.map((q) => q.table)).not.toContain("products");
   });
 
+  test.each([
+    [
+      "할인한 기간제",
+      {
+        pricing: { list_price: 75000, discount_rate: 10 },
+        terms: { validity: { unit: "month", value: 3 }, session_quota: null },
+        base_monthly_price: 25000,
+      },
+      {
+        list_price: 75000,
+        price: 67500,
+        duration_months: 3,
+        session_quota: null,
+        validity_days: null,
+        base_monthly_price: 25000,
+      },
+    ],
+    [
+      "할인 없는 횟수 이용권",
+      {
+        pricing: { list_price: 18000, discount_rate: null },
+        terms: { validity: { unit: "day", value: 30 }, session_quota: 5 },
+      },
+      {
+        list_price: 18000,
+        price: 18000,
+        duration_months: null,
+        session_quota: 5,
+        validity_days: 30,
+        base_monthly_price: null,
+      },
+    ],
+  ])(
+    "%s 로 가격과 이용 조건을 고치면 판매가를 서버가 계산해 저장한다",
+    async (_label, change, saved) => {
+      tables.products = ok(row());
+      const admin = setup("edit");
+      const r = await patch(edited(change));
+      expect(r.status).toBe(200);
+      expect(writes(admin)).toHaveLength(1);
+      expect(writes(admin)[0]?.value).toMatchObject(saved);
+    },
+  );
+
   test("추천 배지를 바꾸고 묶음 여부를 붙인 상품을 돌려준다", async () => {
     tables.products = ok(row({ is_recommended: true }));
     tables.bundle_items = ok([{ product_id: PRODUCT_ID }]);

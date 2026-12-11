@@ -36,6 +36,7 @@ type AdminProduct = z.output<typeof adminProductSchema>;
 type ProductCategory = z.output<typeof productCategorySchema>;
 type ProductList = z.output<typeof productListSchema>;
 type ProductRow = Omit<AdminProduct, "is_bundle">;
+type ProductTerms = NonNullable<z.output<typeof productUpdateBody>["terms"]>;
 
 const listGuard = admin({
   permission: { key: "products" },
@@ -93,6 +94,18 @@ const productCreateGuard = admin({
   unhandledMessage: "상품을 등록하지 못했어요.",
   logLabel: "[admin/products]",
 });
+
+// 부여 함수가 읽는 칸. 월 입력은 개월, 일자 입력은 유효 일수다.
+function termColumns(
+  validity: ProductTerms["validity"],
+  sessionQuota: number | null,
+) {
+  return {
+    duration_months: validity.unit === "month" ? validity.value : null,
+    session_quota: sessionQuota,
+    validity_days: validity.unit === "day" ? validity.value : null,
+  };
+}
 
 // 판매가 계산은 core 에 있어 shared 계약이 아니라 여기서 하한과 기준 월 정가를 건다.
 const productCreateRequest = productCreateBody
@@ -221,11 +234,7 @@ export const products = adminFactory
         is_recommended: body.is_recommended,
         display_starts_on: body.display_starts_on,
         display_ends_on: body.display_ends_on,
-        duration_months:
-          body.validity.unit === "month" ? body.validity.value : null,
-        session_quota: body.session_quota,
-        validity_days:
-          body.validity.unit === "day" ? body.validity.value : null,
+        ...termColumns(body.validity, body.session_quota),
         base_monthly_price: needsBaseMonthlyPrice(
           body.validity.unit,
           body.discount_rate,
@@ -359,9 +368,15 @@ export const products = adminFactory
       const { id } = c.req.valid("param");
       const body = c.req.valid("json");
       const db = c.var.supabaseAdmin;
+      const { pricing, terms } = body;
       const updated = await db
         .from("products")
         .update({
+          ...(pricing && {
+            list_price: pricing.list_price,
+            price: salePrice(pricing.list_price, pricing.discount_rate),
+          }),
+          ...(terms && termColumns(terms.validity, terms.session_quota)),
           name: body.name,
           badge: body.summary,
           is_active: body.status !== "hidden",

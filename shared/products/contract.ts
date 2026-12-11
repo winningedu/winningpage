@@ -49,16 +49,19 @@ const positiveInt = z.number().int().min(1).max(2_147_483_647);
 /** 이용권(회차) 상품의 유효 일수. 약관을 고치기 전에는 30일뿐이다(PRD-02#8.4, #8.6). */
 export const PASS_VALIDITY_DAYS = 30;
 
+const productName = z.string().trim().min(1).max(100);
+
+// 할인율 %. null 은 할인 없음이다. 판매가는 보내지 않고 서버가 계산한다.
+const discountRatePercent = z.number().int().min(1).max(99).nullable();
+
+// 판매 중, 결제를 막고 보이기만 하는 값, 숨김.
+const productStatus = z.enum(["selling", "payment_closed", "hidden"]);
+
 /** 유효기간 설정. day 는 일자 입력, month 는 월 입력이다. 비운 칸은 null 이다. */
 const productValidity = z.object({
   unit: z.enum(["day", "month"]),
   value: positiveInt.nullable(),
 });
-
-const productName = z.string().trim().min(1).max(100);
-
-// 판매 중, 결제를 막고 보이기만 하는 값, 숨김.
-const productStatus = z.enum(["selling", "payment_closed", "hidden"]);
 
 /**
  * 단일 상품 등록 본문. id 는 화면이 만드는 uuid 이고 다시 보내도 같은 상품이 되는 자원 키다.
@@ -74,8 +77,7 @@ export const productCreateBody = z
     name: productName,
     summary: optionalText,
     list_price: won,
-    // 할인율 %. null 은 할인 없음이다. 판매가는 보내지 않고 서버가 계산한다.
-    discount_rate: z.number().int().min(1).max(99).nullable(),
+    discount_rate: discountRatePercent,
     // 장기이용 할인 상품의 기준 월 정가. 그 밖의 상품은 보내도 저장하지 않는다.
     base_monthly_price: positiveInt.nullable().default(null),
     status: productStatus,
@@ -118,8 +120,15 @@ export const productUpdateBody = z.object({
   display_ends_on: z.iso.date().nullable(),
   // 장기이용 할인 상품의 기준 월 정가. 그 밖의 상품은 보내도 저장하지 않는다.
   base_monthly_price: positiveInt.nullable(),
-  pricing: z.null(),
-  terms: z.null(),
+  pricing: z
+    .object({ list_price: won, discount_rate: discountRatePercent })
+    .nullable(),
+  terms: z
+    .object({
+      validity: productValidity,
+      session_quota: positiveInt.nullable(),
+    })
+    .nullable(),
 });
 
 // ---------------------------------------------------------------------------
