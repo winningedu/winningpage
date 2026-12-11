@@ -59,6 +59,18 @@ describe("fn_parent_create_purchase 마이그레이션", () => {
     expect(sql).toContain(`errcode = '${code}'`);
   });
 
+  test("노출 마감 일자가 신청자 시간대의 오늘보다 지난 상품은 WC065 로 막는다", () => {
+    const loop = sql.slice(sql.indexOf("for v_prod in"));
+    expect(loop).toContain("p.display_ends_on");
+    expect(loop).toContain("or p.display_ends_on is not null");
+    expect(loop).toContain(
+      "public.fn_local_date(now(), (select pr.time_zone from public.profiles pr where pr.id = v_caller))",
+    );
+    expect(loop).toMatch(
+      /> v_prod\.display_ends_on then\s+raise exception 'product_sale_ended' using errcode = 'WC065';/,
+    );
+  });
+
   test("자녀용 주문의 쿠폰은 fn_respond_enrollment 가 적용한다", () => {
     expect(sql).toContain(
       "perform public.fn_respond_enrollment(v_order_id, true, null, p_coupon_ids);",

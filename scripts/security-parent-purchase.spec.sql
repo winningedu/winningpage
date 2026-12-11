@@ -284,6 +284,16 @@ set local session_replication_role = origin;
 select pg_temp.expect_text('학부모만 기관에 속함', pg_temp.buy('parent', 'child', array['pp-org']), 'ok');
 select pg_temp.expect_text('판매 종료 상품', pg_temp.buy('parent', 'child', array['pp-ended']), 'WC065');
 
+-- 노출 마감 일자는 신청하는 학부모의 시간대 오늘과 비교한다: 어제까지면 WC065, 오늘까지면 당일이라 막지 않는다.
+insert into public.products
+  (service_key, service_name, name, slug, program_key, list_price, price, duration_months, display_ends_on)
+select 'growth', 'spec', v.slug, v.slug, 'growth', 30000, 30000, 1,
+       public.fn_local_date(now(), (select pr.time_zone from public.profiles pr where pr.id = (select f.v from fx f where f.k = 'parent'))) + v.days
+  from (values ('pp-display-past', -1), ('pp-display-today', 0)) as v(slug, days);
+select pg_temp.expect_text('노출 마감 일자가 지난 상품', pg_temp.buy('parent', 'child', array['pp-display-past']), 'WC065');
+select pg_temp.expect_text('노출 마감 일자가 지난 상품 본인 구매', pg_temp.buy('parent', 'parent', array['pp-display-past']), 'WC065');
+select pg_temp.expect_text('노출 마감 일자 당일은 막지 않음', pg_temp.buy('parent', 'child', array['pp-display-today']), 'ok');
+
 -- 9) 결제 claim, 부여, 환불은 기존 경로 그대로다. 본인 구매는 학부모가 결제자이자 이용자이고, 자녀용은 학부모가 결제자다.
 select pg_temp.expect_text('본인 주문 생성', pg_temp.make('pay_self', 'parent', 'parent', array['pp-diagnose-1m']), 'ok');
 select pg_temp.expect_text('본인 주문을 자녀가 claim', public.fn_claim_order_payment((select order_id from made where n = 'pay_self'), (select v from fx where k = 'child')) ->> 'reason', 'payer_mismatch');
