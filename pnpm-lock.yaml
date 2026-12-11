@@ -209,8 +209,23 @@ importers:
       '@sparticuz/chromium-min':
         specifier: ^153.0.0
         version: 153.0.0
+      '@supabase/auth-js':
+        specifier: 2.119.2
+        version: 2.119.2
+      '@supabase/functions-js':
+        specifier: 2.119.2
+        version: 2.119.2
+      '@supabase/postgrest-js':
+        specifier: 2.119.2
+        version: 2.119.2
+      '@supabase/realtime-js':
+        specifier: 2.119.2
+        version: 2.119.2
+      '@supabase/storage-js':
+        specifier: 2.119.2
+        version: 2.119.2
       '@supabase/supabase-js':
-        specifier: ^2.119.1
+        specifier: 2.119.2
         version: 2.119.2
       '@tanstack/react-query':
         specifier: ^5.108.0
