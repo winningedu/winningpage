@@ -343,6 +343,35 @@ select pg_temp.expect_text('fn_manual_refund_resume: 읽기 전용 함수(stable
   (select p.provolatile::text from pg_proc p
     where p.oid = 'public.fn_manual_refund_resume(text)'::regprocedure), 's');
 
+-- ---------------------------------------------------------------------
+-- 자동 취소 실패 시스템 신청(REV-02#1)
+-- ---------------------------------------------------------------------
+-- 닫힌(반려) 주문에 늦게 온 결제의 시스템 신청을 열고 신청 id 를 돌려준다.
+create function pg_temp.mk_system(p_order_id text, p_kind text, p_student_pays boolean) returns bigint
+language plpgsql as $$
+declare v_id bigint;
+begin
+  perform pg_temp.mk_order(p_order_id, 'canceled', 40000, null, p_student_pays);
+  update public.orders set approval_status = 'rejected', reject_reason = '거절' where id = p_order_id;
+  select r.id into v_id from public.fn_open_auto_cancel_refund(
+    p_order_id, p_kind, now(), '가상계좌', 'pk-' || p_order_id, '{}'::jsonb) r;
+  return v_id;
+end $$;
+
+create temp table sys (k text, id bigint);
+grant select on sys to authenticated;
+insert into sys values
+  ('card', pg_temp.mk_system('rs-sys-card', 'card_cancel_failed', false)),
+  ('va', pg_temp.mk_system('rs-sys-va', 'virtual_account_deposit', false));
+
+select pg_temp.expect_text('자동 취소 실패 신청: 카드 취소 실패의 신청사유(REV-02#1)',
+  (select r.reason from public.refund_requests r where r.id = (select id from sys where k = 'card')), '자동 취소 실패');
+select pg_temp.expect_text('자동 취소 실패 신청: 가상계좌 입금의 신청사유(REV-02#1)',
+  (select r.reason from public.refund_requests r where r.id = (select id from sys where k = 'va')), '자동 취소 실패');
+select pg_temp.expect_text('자동 취소 실패 신청: 승인 상태, 결제 전액',
+  (select r.status || '/' || r.approval_status || '/' || r.amount from public.refund_requests r
+    where r.id = (select id from sys where k = 'card')), 'approved/approved/40000');
+
 do $$ begin raise notice '=== refund-status.spec: 전체 통과 ==='; end $$;
 
 rollback;
