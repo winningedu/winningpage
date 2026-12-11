@@ -712,6 +712,36 @@ begin
   end;
 end $$;
 
+-- ---------------------------------------------------------------------
+-- Ver11 [별표 1], REV-01-2#6.17: 경과일수는 이용 개시 시점(first_accessed_at)부터 센다. 7일 청약철회는 공급일부터다.
+-- ---------------------------------------------------------------------
+create function pg_temp.access_at(p_order_id text, p_slug text, p_at timestamptz) returns void
+language sql as $$
+  update public.program_access_grants pg
+     set first_accessed_at = p_at
+    from public.order_items oi
+   where oi.id = pg.order_item_id
+     and pg.order_id = p_order_id and oi.product_slug = p_slug;
+$$;
+
+do $$
+declare
+  p uuid; s uuid;
+  q record;
+begin
+  p := pg_temp.mk_user('u1-p@t.local', 'user', 'parent');
+  s := pg_temp.mk_user('u1-s@t.local', 'user', 'student');
+  perform pg_temp.mk_order('zt-u1', p, s,
+    '[{"slug":"zt-goal-1m","list":25000,"price":25000}]', 0, '2026-08-01 10:00+09');
+  perform pg_temp.access_at('zt-u1', 'zt-goal-1m', '2026-08-20 10:00+09');
+  perform pg_temp.as_user((select id from public.profiles where email = 'admin@t.local'));
+
+  -- 공급 27일 뒤지만 개시 8일 뒤라 1/3 경과 전: 25,000 x 2/3 올림 = 16,667.
+  select * into q from public.fn_refund_quote('zt-u1', null, false, '2026-08-28 10:00+09');
+  perform pg_temp.expect_int('U1 개시 시점 기준 경과율', q.refund_amount, 16667);
+  perform pg_temp.expect_bool('U1 7일 청약철회는 공급일부터', q.within_withdrawal, false);
+end $$;
+
 do $$ begin raise notice '=== refund-quote-ver10.spec: 전체 통과 ==='; end $$;
 
 rollback;
