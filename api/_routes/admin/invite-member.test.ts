@@ -474,7 +474,7 @@ describe("admin/invite-member 접근 기록", () => {
   ])("%s 을 읽지 못하면 500 이고 쓰지 않는다", async (_label, target) => {
     invitedMember();
     if (target === "admin_members") {
-      kit.state.readErrors.admin_members = { message: "boom" };
+      kit.state.selectErrors.admin_members = { message: "boom" };
     } else {
       kit.state.auth.getUserById.mockResolvedValue({
         data: { user: null },
