@@ -189,4 +189,27 @@ select pg_temp.expect_check_unique('CPN-05#3.1 코드 하나의 살아 있는 �
   format($q$insert into public.coupon_redemptions (coupon_id, user_id, order_id, discount_amount, code_id)
             select coupon_id, user_id, 'code-order-2', 1000, code_id from public.coupon_redemptions where order_id = 'code-order-1'$q$));
 
+-- 공개 읽기: 코드 발행 쿠폰은 코드를 받은 사람의 것이라 목록으로 드러내지 않는다.
+select pg_temp.mk_user('code-other@t.local', 'parent');
+insert into fx select 'other', id from auth.users where email = 'code-other@t.local';
+grant select on fx to anon, authenticated;
+create temp table seen (k text primary key, v text) on commit drop;
+grant insert on seen to anon, authenticated;
+
+set local role anon;
+insert into seen select 'anon', coalesce(string_agg(slug, ','), '-') from public.coupons where slug in ('cd-draft', 'cd-new');
+reset role;
+select pg_temp.as_user((select v from fx where k = 'parent'));
+set local role authenticated;
+insert into seen select 'redeemer', coalesce(string_agg(slug, ','), '-') from public.coupons where slug in ('cd-draft', 'cd-new');
+reset role;
+select pg_temp.as_user((select v from fx where k = 'other'));
+set local role authenticated;
+insert into seen select 'other', coalesce(string_agg(slug, ','), '-') from public.coupons where slug in ('cd-draft', 'cd-new');
+reset role;
+
+select pg_temp.expect_text('CPN-05#3.1 비로그인은 무작위 코드 쿠폰을 읽지 못한다', (select v from seen where k = 'anon'), '-');
+select pg_temp.expect_text('CPN-05#3.1 쓴 적 없는 고객은 읽지 못한다', (select v from seen where k = 'other'), '-');
+select pg_temp.expect_text('CPN-05#3.1 코드를 쓴 고객은 자기가 쓴 쿠폰만 읽는다', (select v from seen where k = 'redeemer'), 'cd-draft');
+
 rollback;

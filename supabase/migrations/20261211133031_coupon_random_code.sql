@@ -778,3 +778,16 @@ begin
            v_applied_ids, v_skipped_ids;
 end;
 $$;
+
+-- 코드 발행 쿠폰은 코드를 받은 사람의 것이라 공개 읽기에서 뺀다. 쓴 고객은 대상 쿠폰처럼 자기가 쓴 것만 읽는다(주문 내역의 쿠폰 이름).
+drop policy "coupons public read" on public.coupons;
+create policy "coupons public read" on public.coupons for select
+  using (is_active and target_type is null and code_shape is null);
+
+drop policy "coupons redeemer read" on public.coupons;
+create policy "coupons redeemer read" on public.coupons for select to authenticated
+  using (
+    is_active
+    and (target_type is not null or code_shape is not null)
+    and exists (select 1 from public.coupon_redemptions r where r.coupon_id = coupons.id)
+  );
