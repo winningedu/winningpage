@@ -643,6 +643,25 @@ describe("조정 등록 명단", () => {
 });
 
 describe("매출 취소 명단", () => {
+  test("서버 사유 없이 읽기에 실패하면 명단마다 제 이름으로 알린다", async () => {
+    http.get.mockImplementation(() => ({
+      json: async () => {
+        throw new Error("network");
+      },
+    }));
+    renderScreen();
+
+    const alertOf = (name: string) =>
+      within(screen.getByRole("region", { name })).findByRole("alert");
+
+    expect(await alertOf("매출 취소 명단")).toHaveTextContent(
+      "매출 취소 명단을 불러오지 못했어요.",
+    );
+    expect(await alertOf("조정 등록 명단")).toHaveTextContent(
+      "매출 조정 명단을 불러오지 못했어요.",
+    );
+  });
+
   test("취소 건을 칸마다 보인다", async () => {
     cancellations = [
       {

@@ -25,6 +25,7 @@ interface SaleListProps {
   columns: string[];
   rows: ReactNode[][] | undefined;
   error: Error | null;
+  fallbackError: string;
 }
 
 const ADJUSTMENT_COLUMNS = [
@@ -61,6 +62,7 @@ export function SaleCancellationList() {
       title="매출 취소 명단"
       columns={CANCELLATION_COLUMNS}
       error={query.error}
+      fallbackError="매출 취소 명단을 불러오지 못했어요."
       rows={query.data?.map((item, index) => [
         index + 1,
         formatDate(item.created_at),
@@ -84,6 +86,7 @@ export function SaleAdjustmentList() {
       title="조정 등록 명단"
       columns={ADJUSTMENT_COLUMNS}
       error={query.error}
+      fallbackError="매출 조정 명단을 불러오지 못했어요."
       rows={query.data?.map((item, index) => [
         index + 1,
         formatDate(item.created_at),
@@ -116,7 +119,13 @@ function Difference({ amount }: { amount: number }) {
   );
 }
 
-function SaleList({ title, columns, rows, error }: SaleListProps) {
+function SaleList({
+  title,
+  columns,
+  rows,
+  error,
+  fallbackError,
+}: SaleListProps) {
   const headingId = useId();
   return (
     <section
@@ -128,9 +137,7 @@ function SaleList({ title, columns, rows, error }: SaleListProps) {
       </h2>
       {error ? (
         <p role="alert" className="text-sm font-medium text-red-600">
-          {error instanceof ApiError
-            ? error.detail
-            : "매출 조정 명단을 불러오지 못했어요."}
+          {error instanceof ApiError ? error.detail : fallbackError}
         </p>
       ) : !rows ? (
         <AdminTableSkeleton
