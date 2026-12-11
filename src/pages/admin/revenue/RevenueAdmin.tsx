@@ -504,6 +504,10 @@ export default function RevenueAdmin() {
           onSearch={({ paidFrom, paidTo }) =>
             setFilterParams({ paidFrom, paidTo })
           }
+          onReset={() => {
+            setFilterParams({ q: "", paidFrom: "", paidTo: "" });
+            refresh();
+          }}
         />
         <Tabs value={activeStatus} onValueChange={selectStatus}>
           <TabsList

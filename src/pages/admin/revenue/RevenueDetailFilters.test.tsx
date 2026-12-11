@@ -2,7 +2,13 @@
 
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -168,4 +174,30 @@ test("내려받기에는 상태 탭, 검색어, 결제일 기간이 모두 함�
   expect(downloadCsv.mock.lastCall?.[1]).toEqual([
     expect.objectContaining({ payer_name: "결제자3" }),
   ]);
+});
+
+test("필터 초기화는 검색어와 결제일 기간을 비우고 다시 조회한다", async () => {
+  await renderAt(
+    "/admin/revenue?from=2026-11-01&to=2026-11-30&q=7788&paidFrom=2026-11-02",
+  );
+  expect(payers()).toEqual(["결제자3"]);
+  const reset = screen.getByRole("button", { name: "필터 초기화" });
+  expect(reset.className).not.toBe(
+    screen.getByRole("button", { name: "조회" }).className,
+  );
+  date("결제일 종료일", "2026-11-30");
+  get.mockClear();
+
+  fireEvent.click(reset);
+
+  await waitFor(() => expect(payers()).toHaveLength(4));
+  expect(screen.getByRole("searchbox", { name: "상세 검색" })).toHaveValue("");
+  expect(screen.getByLabelText("결제일 시작일")).toHaveValue("");
+  expect(screen.getByLabelText("결제일 종료일")).toHaveValue("");
+  expect(screen.getByTestId("where").textContent).toBe(
+    "?from=2026-11-01&to=2026-11-30",
+  );
+  expect(
+    get.mock.calls.filter(([path]) => path === "admin/revenue"),
+  ).toHaveLength(2);
 });

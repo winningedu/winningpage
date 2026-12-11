@@ -13,6 +13,7 @@ interface RevenueDetailFiltersProps {
   onKeywordChange: (keyword: string) => void;
   paidRange: PaidRange;
   onSearch: (paidRange: PaidRange) => void;
+  onReset: () => void;
 }
 
 // REV-01#15 상세 목록의 검색과 필터.
@@ -21,6 +22,7 @@ export default function RevenueDetailFilters({
   onKeywordChange,
   paidRange,
   onSearch,
+  onReset,
 }: RevenueDetailFiltersProps) {
   // 날짜는 "조회"를 눌러야 걸린다(REV-01#15).
   const [draft, setDraft] = useState(paidRange);
@@ -53,6 +55,16 @@ export default function RevenueDetailFilters({
       />
       <Button type="button" onClick={() => onSearch(draft)}>
         조회
+      </Button>
+      <Button
+        type="button"
+        variant="secondary"
+        onClick={() => {
+          setDraft({ paidFrom: "", paidTo: "" });
+          onReset();
+        }}
+      >
+        필터 초기화
       </Button>
     </div>
   );
