@@ -140,6 +140,8 @@ export const products = adminFactory
     } satisfies ProductList);
   })
   // POST / { id, category_key, name, ... }: 단일 상품을 만든다. 서비스 이름, 설명, 정렬값은 카테고리에서 서버가 붙인다.
+  //   멱등: 자원 키는 화면이 만든 id 다(products 기본 키). 같은 내용을 다시 보내면 만들어 둔 상품을 돌려주고, 다른 내용이면 409 PRODUCT_KEY_CONFLICT 다.
+  //   돈, 이용횟수, 쿠폰을 바꾸지 않아 Idempotency-Key 헤더는 쓰지 않는다.
   .post(
     "/",
     productCreateGuard,
@@ -166,27 +168,51 @@ export const products = adminFactory
       const serviceName = existing?.service_name ?? fresh?.name;
       if (serviceName === undefined) throw notFound("카테고리");
 
+      // 다시 보낸 요청이 만들어 둔 행과 같은지 비교하는 값이다.
+      const content = {
+        service_key: body.category_key,
+        name: body.name,
+        badge: body.summary ?? null,
+        list_price: body.list_price,
+        price: body.price,
+        is_active: body.status !== "hidden",
+        is_orderable: body.status === "selling",
+        is_recommended: body.is_recommended,
+      };
       const { data, error } = await db
         .from("products")
         .insert({
+          ...content,
           id: body.id,
           slug: body.id,
-          service_key: body.category_key,
           service_name: serviceName,
           service_desc: existing
             ? existing.service_desc
             : (fresh?.description ?? null),
           service_sort_order: existing?.service_sort_order,
-          name: body.name,
-          badge: body.summary ?? null,
-          list_price: body.list_price,
-          price: body.price,
-          is_active: body.status !== "hidden",
-          is_orderable: body.status === "selling",
-          is_recommended: body.is_recommended,
         })
         .select(PRODUCT_COLUMNS)
         .single();
+      if (error?.code === "23505") {
+        const made = await db
+          .from("products")
+          .select(`${PRODUCT_COLUMNS}, badge`)
+          .eq("id", body.id)
+          .maybeSingle();
+        if (made.error || !made.data) throw new Error("products read failed");
+        const row = made.data;
+        const same = Object.entries(content).every(
+          ([key, value]) => row[key as keyof typeof content] === value,
+        );
+        if (!same) {
+          throw new ProblemError(
+            409,
+            "이미 다른 내용으로 등록한 상품이에요. 목록에서 확인해 주세요.",
+            PRODUCT_ERROR.PRODUCT_KEY_CONFLICT,
+          );
+        }
+        return c.json(toAdminProduct(row, false) satisfies AdminProduct, 201);
+      }
       if (error) throw new Error("products insert failed");
       return c.json(toAdminProduct(data, false) satisfies AdminProduct, 201);
     },

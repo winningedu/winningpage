@@ -576,4 +576,40 @@ describe("POST /api/admin/products", () => {
       expect(insertedRow(admin)).toBeUndefined();
     },
   );
+
+  // 같은 id 의 행이 이미 있는 상태. insert 는 UNIQUE 위반이고 id 로 읽으면 그 행이 나온다.
+  const alreadyMade =
+    (made: Record<string, unknown>): Respond =>
+    (query) => {
+      if (argsOf(query, "insert")) {
+        return { data: null, error: { code: "23505" } };
+      }
+      if (argsOf(query, "eq")?.[0] === "id") {
+        return { data: made, error: null };
+      }
+      return { data: [sibling], error: null };
+    };
+  const made = row({
+    id: NEW_ID,
+    name: "[이용권] 위닝 학습진단",
+    list_price: 18000,
+    price: 18000,
+    badge: null,
+  });
+
+  test("같은 id 로 같은 내용을 다시 보내면 만들어 둔 상품을 201 로 돌려준다", async () => {
+    tables.products = alreadyMade(made);
+    setup("edit");
+    const r = await post(body());
+    expect(r.status).toBe(201);
+    expect(r.body).toMatchObject({ id: NEW_ID, price: 18000 });
+  });
+
+  test("같은 id 로 다른 내용을 보내면 409 PRODUCT_KEY_CONFLICT 다", async () => {
+    tables.products = alreadyMade(made);
+    setup("edit");
+    const r = await post(body({ price: 9000 }));
+    expect(r.status).toBe(409);
+    expect(problemCode(r.body)).toBe("PRODUCT_KEY_CONFLICT");
+  });
 });

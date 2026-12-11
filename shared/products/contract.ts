@@ -6,6 +6,7 @@ import { uuidId } from "../http/params.js";
 /** 상품 관리 라우트의 도메인 problem code. 공통 코드는 shared/http/codes.ts 다. */
 export const PRODUCT_ERROR = {
   PRODUCT_CATEGORY_DUPLICATE: "PRODUCT_CATEGORY_DUPLICATE",
+  PRODUCT_KEY_CONFLICT: "PRODUCT_KEY_CONFLICT",
 } as const;
 
 // ---------------------------------------------------------------------------
