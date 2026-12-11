@@ -1,7 +1,7 @@
 // 쿠폰 등록 수정 화면. 주소로 바로 열리고, 저장과 오류 문구와 이탈 확인이 예전과 같다.
 
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 vi.mock(
@@ -453,9 +453,30 @@ test("목록의 쿠폰 키와 겹치면 저장 전에 막는다", async () => {
   expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
 });
 
+// 목록의 "쿠폰 등록"을 눌러 종류 목록을 연다.
+async function openTypeList() {
+  fireEvent.click(await screen.findByRole("button", { name: "쿠폰 등록" }));
+  return screen.findByRole("dialog");
+}
+
+test("쿠폰 등록은 펼침 표시가 있고 누르면 세 종류를 순서대로 고르게 한다", async () => {
+  renderCoupons("/admin/coupons");
+  const trigger = await screen.findByRole("button", { name: "쿠폰 등록" });
+  expect(trigger).toHaveAttribute("aria-expanded", "false");
+
+  const list = await openTypeList();
+  expect(trigger).toHaveAttribute("aria-expanded", "true");
+  expect(
+    within(list)
+      .getAllByRole("button")
+      .map((item) => item.textContent),
+  ).toEqual(["지정 발행 쿠폰", "자동발급 쿠폰", "코드 발행 쿠폰"]);
+});
+
 test("목록에서 등록으로 들어간 뒤 뒤로가기는 목록으로 돌아온다", async () => {
   const { router } = renderCoupons("/admin/coupons");
-  fireEvent.click(await screen.findByRole("button", { name: "쿠폰 등록" }));
+  const list = await openTypeList();
+  fireEvent.click(within(list).getByRole("button", { name: "자동발급 쿠폰" }));
   await screen.findByText("쿠폰 키");
   expect(router.state.location.pathname).toBe("/admin/coupons/new");
 

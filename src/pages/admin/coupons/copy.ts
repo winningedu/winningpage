@@ -194,6 +194,12 @@ export const SEARCH_INPUT_TEXT = "검색기능";
 export const SEARCH_BUTTON_TEXT = "검색버튼";
 
 export const TITLE = "쿠폰관리";
+// 쿠폰 종류. "쿠폰 등록"의 목록 순서다(CPN-01#4.2).
+export const COUPON_KINDS = [
+  "지정 발행 쿠폰",
+  "자동발급 쿠폰",
+  "코드 발행 쿠폰",
+] as const;
 
 // 폼 이탈 확인. AdminForm(AdminEngine.tsx)과 같은 문구다.
 export const UNSAVED_CONFIRM_TEXT =

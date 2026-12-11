@@ -1,4 +1,4 @@
-import { History, Plus, Users } from "lucide-react";
+import { History, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { ymdIn } from "#core/time/day.js";
@@ -20,6 +20,7 @@ import {
   useEndCoupon,
   useLoadErrorToast,
 } from "@/pages/admin/coupons/api";
+import CreateCouponMenu from "@/pages/admin/coupons/CreateCouponMenu";
 import {
   ALL_TAB_LABEL,
   benefitText,
@@ -165,17 +166,7 @@ export default function CouponList() {
               {SEARCH_BUTTON_TEXT}
             </Button>
           </form>
-          {canEdit && (
-            <Button
-              type="button"
-              onClick={() => navigate(`${COUPONS_PATH}/new`)}
-              size="lg"
-              className="font-semibold"
-            >
-              <Plus size={14} />
-              쿠폰 등록
-            </Button>
-          )}
+          {canEdit && <CreateCouponMenu />}
         </div>
       </div>
 
