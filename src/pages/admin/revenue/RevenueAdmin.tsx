@@ -35,6 +35,7 @@ import {
 } from "@/pages/admin/revenue/paymentDisplay";
 import RefundAmountDialog from "@/pages/admin/revenue/RefundAmountDialog";
 import RevenueDashboard from "@/pages/admin/revenue/RevenueDashboard";
+import RevenueDetailFilters from "@/pages/admin/revenue/RevenueDetailFilters";
 import { refundKeys } from "@/pages/admin/revenue/refundApi";
 import { revenueExportRow } from "@/pages/admin/revenue/revenueExport";
 import SalesDetailDialog from "@/pages/admin/revenue/SalesDetailDialog";
@@ -108,6 +109,7 @@ export default function RevenueAdmin() {
   const periodFrom = searchParams.get("from") ?? monthStartYmd;
   const periodTo = searchParams.get("to") ?? todayYmd;
   const activeStatus = searchParams.get("status") ?? "all";
+  const keyword = searchParams.get("q") ?? "";
 
   // 올해 1월 1일~오늘. 전체 요약(REV-01#4)의 주간, 월간, 연간 금액을 이 한 번의 조회로
   // 다 계산한다(올해가 나머지 둘을 포함한다). 기간 선택과 상관없이 같다.
@@ -227,6 +229,20 @@ export default function RevenueAdmin() {
     );
   }
 
+  function setFilterParams(patch: Record<string, string>) {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [key, value] of Object.entries(patch)) {
+          if (value) next.set(key, value);
+          else next.delete(key);
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  }
+
   function refresh() {
     void queryClient.resetQueries({ queryKey: revenueRowsKey });
   }
@@ -262,13 +278,17 @@ export default function RevenueAdmin() {
     }
     return counts;
   }, [filteredPeriod]);
-  const detailRows = useMemo(
-    () =>
-      activeStatus === "all"
-        ? filteredPeriod
-        : filteredPeriod.filter((row) => row.status_word === activeStatus),
-    [filteredPeriod, activeStatus],
-  );
+  const detailRows = useMemo(() => {
+    const term = keyword.trim().toLowerCase();
+    return filteredPeriod.filter(
+      (row) =>
+        (activeStatus === "all" || row.status_word === activeStatus) &&
+        (term === "" ||
+          [row.student_name, row.order_id, row.approve_no, row.item_name].some(
+            (value) => value?.toLowerCase().includes(term),
+          )),
+    );
+  }, [filteredPeriod, activeStatus, keyword]);
 
   const overview = useMemo(
     () => buildOverview(filteredYear, todayYmd, timeZone),
@@ -457,6 +477,10 @@ export default function RevenueAdmin() {
             엑셀 다운로드
           </Button>
         </div>
+        <RevenueDetailFilters
+          keyword={keyword}
+          onKeywordChange={(q) => setFilterParams({ q })}
+        />
         <Tabs value={activeStatus} onValueChange={selectStatus}>
           <TabsList
             variant="line"
