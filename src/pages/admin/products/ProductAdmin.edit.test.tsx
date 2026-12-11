@@ -297,3 +297,28 @@ test("추천배지는 지금 고른 칸만 색칠해 보인다", async () => {
   expect(on).toHaveClass("bg-primary");
   expect(off).not.toHaveClass("bg-primary");
 });
+
+// PRD-02#5.3: 저장된 전용 소속을 채워 열고, 커스텀하기를 끄면 전체 노출로 되돌린다.
+test("저장된 소속을 채워 열고 커스텀하기를 끄면 전체 노출로 되돌려 보낸다", async () => {
+  const tenant = {
+    id: "00000000-0000-4000-8000-0000000000a1",
+    code: "HANA2026",
+    name: "하나은행",
+  };
+  on("GET", "admin/products/tenants", { items: [tenant] });
+  on("PATCH", SINGLE_PATCH, productRow());
+  openEdit({ tenant_id: tenant.id, base_monthly_price: 30000 });
+  const custom = await screen.findByRole("checkbox", { name: "커스텀하기" });
+  expect(custom).toBeChecked();
+  expect(
+    await screen.findByRole("button", { name: "HANA2026 | 하나은행 지우기" }),
+  ).toBeVisible();
+
+  fireEvent.click(custom);
+  fireEvent.click(screen.getByRole("button", { name: "등록" }));
+
+  await waitFor(() => expect(callsTo("PATCH", SINGLE_PATCH)).toHaveLength(1));
+  expect(callsTo("PATCH", SINGLE_PATCH)[0]?.options.json).toMatchObject({
+    tenant_id: null,
+  });
+});

@@ -6,6 +6,7 @@ import {
 import { FieldError, fieldProps } from "@/pages/admin/products/commonFields";
 
 interface TenantScopeFieldProps {
+  id: string;
   custom: boolean;
   tenantId: string | null;
   error: string | undefined;
@@ -17,10 +18,12 @@ const labelOf = (tenant: TenantOption) => `${tenant.code} | ${tenant.name}`;
 
 // 목록 자동완성 콤보박스. 고른 소속은 칩 하나이고 다른 소속을 고르면 바뀐다.
 function TenantCombobox({
+  id,
   tenantId,
   error,
   onTenantChange,
 }: {
+  id: string;
   tenantId: string | null;
   error: string | undefined;
   onTenantChange: (tenantId: string | null) => void;
@@ -52,7 +55,7 @@ function TenantCombobox({
             </Combobox.Chip>
           ))}
           <Combobox.Input
-            {...fieldProps("package-tenant", error)}
+            {...fieldProps(id, error)}
             aria-label="소속"
             placeholder={
               selected.length === 0
@@ -91,6 +94,7 @@ function TenantCombobox({
 
 // 노출 범위(PRD-02#5, PRD-02#6). 기본은 전체 노출이고 커스텀하기로 소속 하나를 고른다.
 export default function TenantScopeField({
+  id,
   custom,
   tenantId,
   error,
@@ -112,11 +116,12 @@ export default function TenantScopeField({
       {custom && (
         <>
           <TenantCombobox
+            id={id}
             tenantId={tenantId}
             error={error}
             onTenantChange={onTenantChange}
           />
-          <FieldError id="package-tenant" message={error} />
+          <FieldError id={id} message={error} />
         </>
       )}
     </fieldset>
