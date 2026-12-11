@@ -62,12 +62,15 @@ insert into public.parent_child_links (parent_id, student_id, status, responded_
 values ('00000000-0000-0000-0000-00000000d001', '00000000-0000-0000-0000-00000000d002', 'approved', now());
 
 insert into public.admin_resources (key, group_title, label)
-values ('revenue', 'sd-spec', '매출 내역')
+values ('revenue', 'sd-spec', '매출 내역'),
+       ('salesAdjust', 'sd-spec', '매출조정/매출취소')
 on conflict (key) do nothing;
 insert into public.admin_members (profile_id, status)
 values ('00000000-0000-0000-0000-00000000d004', 'active');
 insert into public.admin_member_permissions (profile_id, resource_key, level)
-values ('00000000-0000-0000-0000-00000000d004', 'revenue', 'edit');
+values ('00000000-0000-0000-0000-00000000d004', 'revenue', 'edit'),
+       -- 매출조정과 매출취소 함수는 salesAdjust 수정 권한을 본다.
+       ('00000000-0000-0000-0000-00000000d004', 'salesAdjust', 'edit');
 
 -- 학부모가 결제한 항목 한 개짜리 주문.
 create function pg_temp.mk_order(p_id text, p_list integer, p_discount integer,

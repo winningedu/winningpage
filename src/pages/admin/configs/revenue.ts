@@ -85,6 +85,14 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
     searchPlaceholder: "",
   },
 
+  // REV-05. 서버 /api/admin/sales-adjustments 를 쓰는 custom 화면이다(src/pages/admin/revenue/SalesAdjustAdmin.tsx).
+  salesAdjust: {
+    title: "매출조정/매출취소",
+    custom: true,
+    customComponentKey: "salesAdjust",
+    searchPlaceholder: "",
+  },
+
   // 「매출 조정」(payments) · 「매출 정산」(payments 읽기전용) · 「일일정산」
   // (daily_settlements) 은 2026-08-23 에 없앴다.
   //
