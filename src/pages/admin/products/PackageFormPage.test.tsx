@@ -446,6 +446,20 @@ describe("패키지 상품 등록 화면", () => {
     }
   });
 
+  test("부산캠퍼스 소속 회원 전용으로 등록하면 그 소속 id 를 저장하고 커스텀하기를 끄면 전체 노출이다", async () => {
+    on("POST", "admin/products/packages", productRow({ is_bundle: true }));
+    await openScope();
+    fillPackage();
+    search("WOOR");
+    fireEvent.click(await screen.findByRole("option", { name: /WOORI2026/ }));
+    fireEvent.click(screen.getByRole("button", { name: "등록" }));
+    await waitFor(() => expect(posted()).toHaveLength(1));
+    expect(posted()[0]).toHaveProperty(
+      "tenant_id",
+      "00000000-0000-4000-8000-0000000000a2",
+    );
+  });
+
   test("view 권한이면 입력이 잠기고 등록 버튼이 없다", async () => {
     renderProducts("/admin/products/new-package", false);
     await screen.findByRole("heading", { name: "패키지 상품" });
