@@ -20,6 +20,11 @@ import {
   refundAmountProblem,
 } from "#api/_lib/refund/amountProblem.js";
 import { withdrawalRefundDueDate } from "#api/_lib/refund/dueDate.js";
+import {
+  lateCompensationAt,
+  lateCompensationRecordSchema,
+  maskAccount,
+} from "#api/_lib/refund/lateCompensation.js";
 import { readProviderBalance } from "#api/_lib/refund/manualCard.js";
 import { readRequestPassUsage } from "#api/_lib/refund/passUsage.js";
 import type { Database } from "#core/db/database.types.js";
@@ -326,7 +331,7 @@ export const refundRequests = adminFactory
     const { data: request, error } = await db
       .from("refund_requests")
       .select(
-        "id, order_id, order_name, amount, reason, status, approval_status, reject_reason, created_at, user_id, requested_by, student_profile_id, account_parent_named, quoted_amount, adjust_reason, card_sent_amount, order_item_ids, created_by_system, card_cancel_refused_at, refund_account_rejected_at, refund_account_rejections, toss_cancel, refund_bank, refund_account, refund_holder, admin_memo, within_withdrawal",
+        "id, order_id, order_name, amount, reason, status, approval_status, reject_reason, created_at, user_id, requested_by, student_profile_id, account_parent_named, quoted_amount, adjust_reason, card_sent_amount, order_item_ids, created_by_system, card_cancel_refused_at, refund_account_rejected_at, refund_account_rejections, toss_cancel, refund_bank, refund_account, refund_holder, admin_memo, within_withdrawal, completed_at, card_bill_paid_on, late_compensation",
       )
       .eq("id", id)
       .maybeSingle();
@@ -334,10 +339,13 @@ export const refundRequests = adminFactory
     if (!request) throw notFound("환불 신청");
 
     // 결제한 사람은 주문의 user_id 라 신청자와 다를 수 있어 주문을 먼저 읽고 이름을 읽는다(REV-02-1#1).
+    const sentRecord = lateCompensationRecordSchema.safeParse(
+      request.late_compensation,
+    );
     const orderRead = await db
       .from("orders")
       .select(
-        "user_id, list_amount, discount_amount, amount, paid_at, payment_key",
+        "user_id, list_amount, discount_amount, amount, paid_at, payment_key, method",
       )
       .eq("id", request.order_id)
       .maybeSingle();
@@ -351,6 +359,7 @@ export const refundRequests = adminFactory
             request.user_id,
             request.student_profile_id,
             orderRead.data?.user_id,
+            sentRecord.data?.by,
           ].filter((profileId): profileId is string => Boolean(profileId)),
         ),
       db.rpc("fn_refund_max_amount", { p_order_id: request.order_id }),
@@ -379,6 +388,9 @@ export const refundRequests = adminFactory
       refund_account,
       refund_holder,
       within_withdrawal,
+      completed_at,
+      card_bill_paid_on,
+      late_compensation: _lateRecord,
       ...rest
     } = request;
     // 요청일은 신청한 순간을 결제한 사람의 시간대로 자른 날이다(REV-01-2#6). 시간대를 모르면 기한을 세지 않는다.
@@ -407,8 +419,24 @@ export const refundRequests = adminFactory
     const {
       payment_key = null,
       user_id: orderPayerId,
+      method: orderMethod = null,
       ...orderAmounts
     } = order.data ?? {};
+    // 지연배상금은 시스템이 만든 신청에서만 세고, 시간대나 결제수단을 모르면 세지 않는다(REV-02#1.17, #1.18).
+    const late =
+      created_by_system && payerZone && order.data?.paid_at
+        ? lateCompensationAt(
+            {
+              method: orderMethod,
+              paidAt: order.data.paid_at,
+              completedAt: completed_at ?? null,
+              cardPaidOn: card_bill_paid_on ?? null,
+              zone: payerZone,
+              now: new Date(),
+            },
+            request.amount,
+          )
+        : null;
     return c.json({
       ...rest,
       // "환불 금액" 줄은 약관 기준 금액이고 창에서 조정한 금액은 따로 싣는다(REV-01-2#5, #6).
@@ -449,6 +477,29 @@ export const refundRequests = adminFactory
         within_withdrawal && payerZone
           ? withdrawalRefundDueDate(ymdIn(rest.created_at, payerZone))
           : null,
+      late_compensation: late
+        ? {
+            route: late.route,
+            due_date: late.dueOn,
+            card_paid_on: late.cardPaidOn,
+            late_days: sentRecord.data?.late_days ?? late.lateDays,
+            amount: sentRecord.data?.amount ?? late.amount,
+            counted_through:
+              sentRecord.data?.counted_through ?? late.countedThrough,
+            sent: sentRecord.data
+              ? {
+                  amount: sentRecord.data.amount,
+                  late_days: sentRecord.data.late_days,
+                  counted_through: sentRecord.data.counted_through,
+                  sent_at: sentRecord.data.sent_at,
+                  bank: sentRecord.data.bank,
+                  account_masked: maskAccount(sentRecord.data.account),
+                  holder: sentRecord.data.holder,
+                  by_name: nameOf(sentRecord.data.by),
+                }
+              : null,
+          }
+        : null,
     } satisfies RefundDetail);
   })
   .all("/:id", methodNotAllowed("GET"))

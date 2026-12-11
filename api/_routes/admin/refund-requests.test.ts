@@ -1,6 +1,6 @@
 // /api/admin/refund-requests 계약 검증. 상태 전이와 현금 환급은 관리자 본인 토큰으로 RPC 를 부르고, WC 오류는 정해진 problem 코드로 바꾼다.
 
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   argsOf,
   callRoute,
@@ -1505,5 +1505,249 @@ describe("POST /cash-pending/:source/:id/correct", () => {
     const r = await post({ reason: "송금하지 못함" });
 
     expect(r.status).toBe(403);
+  });
+});
+
+// 자동 취소 실패 신청의 지연배상금(REV-02#1.17, REV-02#1.18). 결제한 날은 2026-12-01(화), 기한은 3영업일째인 12-04(금)다.
+describe("GET /:id 의 지연배상금", () => {
+  const SYSTEM = {
+    ...DETAIL,
+    amount: 100000,
+    created_by_system: true,
+    status: "approved",
+  };
+  const ORDER = {
+    ...DETAIL_ORDER,
+    amount: 100000,
+    list_amount: 100000,
+    discount_amount: 0,
+    method: "계좌이체",
+    paid_at: "2026-12-01T00:00:00Z",
+  };
+  const PAYER = { id: "u-payer", name: "QA학부모", time_zone: "Asia/Seoul" };
+
+  const lateOf = async () => {
+    const r = await callRoute(route("/:id"), { query: { id: "7" } });
+    return refundDetailSchema.parse(r.body);
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-14T03:00:00Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test("REV-02#1.17 계좌이체는 기한 다음 날부터 오늘까지 세어 15% 연이율로 올림한다", async () => {
+    tables = {
+      refund_requests: ok(SYSTEM),
+      orders: ok(ORDER),
+      profiles: ok([PAYER]),
+    };
+    setup("view");
+
+    const detail = await lateOf();
+
+    expect(detail.late_compensation).toEqual({
+      route: "account",
+      due_date: "2026-12-04",
+      card_paid_on: null,
+      late_days: 10,
+      amount: 411,
+      counted_through: "2026-12-14",
+      sent: null,
+    });
+  });
+
+  test("REV-02#1.17 가상계좌도 계좌이체와 같은 방식으로 센다", async () => {
+    tables = {
+      refund_requests: ok(SYSTEM),
+      orders: ok({ ...ORDER, method: "가상계좌" }),
+      profiles: ok([PAYER]),
+    };
+    setup("view");
+
+    expect((await lateOf()).late_compensation).toMatchObject({
+      route: "account",
+      late_days: 10,
+      amount: 411,
+    });
+  });
+
+  test("REV-02#1.17 기한 안이면 일수와 금액이 0이다", async () => {
+    vi.setSystemTime(new Date("2026-12-04T03:00:00Z"));
+    tables = {
+      refund_requests: ok(SYSTEM),
+      orders: ok(ORDER),
+      profiles: ok([PAYER]),
+    };
+    setup("view");
+
+    expect((await lateOf()).late_compensation).toMatchObject({
+      late_days: 0,
+      amount: 0,
+    });
+  });
+
+  test("REV-02#1.18 카드는 관리자가 넣은 대금 낸 날부터 센다", async () => {
+    tables = {
+      refund_requests: ok({ ...SYSTEM, card_bill_paid_on: "2026-12-10" }),
+      orders: ok({ ...ORDER, method: "카드" }),
+      profiles: ok([PAYER]),
+    };
+    setup("view");
+
+    expect((await lateOf()).late_compensation).toMatchObject({
+      route: "card",
+      card_paid_on: "2026-12-10",
+      late_days: 5,
+      amount: 206,
+    });
+  });
+
+  test("REV-02#1.18 카드는 대금 낸 날을 받기 전까지 일수가 0이다", async () => {
+    tables = {
+      refund_requests: ok(SYSTEM),
+      orders: ok({ ...ORDER, method: "간편결제" }),
+      profiles: ok([PAYER]),
+    };
+    setup("view");
+
+    expect((await lateOf()).late_compensation).toMatchObject({
+      route: "card",
+      card_paid_on: null,
+      late_days: 0,
+      amount: 0,
+    });
+  });
+
+  test("REV-02#1.13 반려한 신청도 기한과 지연배상금 셈이 멈추지 않는다", async () => {
+    tables = {
+      refund_requests: ok({
+        ...SYSTEM,
+        status: "rejected",
+        reject_reason: "계좌 확인이 안 되었어요.",
+      }),
+      orders: ok(ORDER),
+      profiles: ok([PAYER]),
+    };
+    setup("view");
+
+    const first = await lateOf();
+    vi.setSystemTime(new Date("2026-12-15T03:00:00Z"));
+    const next = await lateOf();
+
+    expect(first.status).toBe("rejected");
+    expect(first.late_compensation).toMatchObject({
+      due_date: "2026-12-04",
+      late_days: 10,
+      amount: 411,
+    });
+    expect(next.late_compensation).toMatchObject({
+      due_date: "2026-12-04",
+      late_days: 11,
+      amount: 453,
+    });
+  });
+
+  test("REV-02#1.17 환급을 마친 신청은 환급한 날에서 셈을 멈춘다", async () => {
+    tables = {
+      refund_requests: ok({
+        ...SYSTEM,
+        status: "completed",
+        completed_at: "2026-12-08T03:00:00Z",
+      }),
+      orders: ok(ORDER),
+      profiles: ok([PAYER]),
+    };
+    setup("view");
+
+    expect((await lateOf()).late_compensation).toMatchObject({
+      late_days: 4,
+      counted_through: "2026-12-08",
+    });
+  });
+
+  test("REV-02#1.17 지연배상금은 환불 금액과 최대 환불 금액에 넣지 않는다", async () => {
+    tables = {
+      refund_requests: ok(SYSTEM),
+      orders: ok(ORDER),
+      profiles: ok([PAYER]),
+    };
+    setup("view");
+
+    const detail = await lateOf();
+
+    expect(detail.amount).toBe(100000);
+    expect(detail.max_refund).toBe(8000);
+    expect(detail.adjusted).toBeNull();
+  });
+
+  test("REV-02#1.17 시스템이 만들지 않은 신청에는 지연배상금이 없다", async () => {
+    tables = {
+      refund_requests: ok({ ...SYSTEM, created_by_system: false }),
+      orders: ok(ORDER),
+      profiles: ok([PAYER]),
+    };
+    setup("view");
+
+    expect((await lateOf()).late_compensation).toBeNull();
+  });
+
+  test("REV-02#1.17 시간대나 결제수단을 모르면 세지 않는다", async () => {
+    tables = {
+      refund_requests: ok(SYSTEM),
+      orders: ok({ ...ORDER, method: "휴대폰" }),
+      profiles: ok([PAYER]),
+    };
+    setup("view");
+    expect((await lateOf()).late_compensation).toBeNull();
+
+    tables = {
+      refund_requests: ok(SYSTEM),
+      orders: ok(ORDER),
+      profiles: ok([]),
+    };
+    setup("view");
+    expect((await lateOf()).late_compensation).toBeNull();
+  });
+
+  test("REV-02#1.18 보낸 기록은 계좌번호를 가리고 처리자는 이름으로 싣는다", async () => {
+    tables = {
+      refund_requests: ok({
+        ...SYSTEM,
+        status: "completed",
+        completed_at: "2026-12-08T03:00:00Z",
+        late_compensation: {
+          amount: 164,
+          late_days: 4,
+          counted_through: "2026-12-08",
+          sent_at: "2026-12-09T01:00:00Z",
+          bank: "국민",
+          account: "12345678901234",
+          holder: "홍길동",
+          by: "u-admin",
+        },
+      }),
+      orders: ok(ORDER),
+      profiles: ok([PAYER, { id: "u-admin", name: "처리자" }]),
+    };
+    setup("view");
+
+    const detail = await lateOf();
+
+    expect(detail.late_compensation?.sent).toEqual({
+      amount: 164,
+      late_days: 4,
+      counted_through: "2026-12-08",
+      sent_at: "2026-12-09T01:00:00Z",
+      bank: "국민",
+      account_masked: "**********1234",
+      holder: "홍길동",
+      by_name: "처리자",
+    });
+    expect(JSON.stringify(detail)).not.toContain("12345678901234");
   });
 });

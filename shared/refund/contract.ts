@@ -47,6 +47,18 @@ export type RefundCashExport = z.output<typeof refundCashExportSchema>;
 
 export type RefundBadge = z.output<typeof refundBadgeSchema>;
 
+export type RefundCardPaidOnBody = z.input<typeof refundCardPaidOnBody>;
+
+export type RefundLateCompensationBody = z.input<
+  typeof refundLateCompensationBody
+>;
+
+export type RefundLateCompensation = z.output<
+  typeof refundLateCompensationSchema
+>;
+
+export type RefundCardPaidOn = z.output<typeof refundCardPaidOnSchema>;
+
 /** processing 은 이전 화면이 쓰던 값이다. 새 흐름은 만들지 않는다. */
 export const refundStatusSchema = z.enum([
   "requested",
@@ -117,6 +129,48 @@ export const passUsageSchema = z.object({
   days: z.number().nullable(),
 });
 
+/** 카드와 간편결제 건에서 결제한 사람이 카드 대금을 낸 날(REV-02#1.18). 달력 날짜로 저장한다. */
+export const refundCardPaidOnBody = z.object({ date: z.iso.date() });
+
+export const refundCardPaidOnSchema = z.object({
+  id: z.number(),
+  card_bill_paid_on: z.iso.date().nullable(),
+});
+
+/** 지연배상금을 회사 계좌에서 보냈다고 남기는 기록의 받는 계좌(REV-02#1.18). 금액과 일수는 서버가 다시 센다. */
+export const refundLateCompensationBody = z.object({
+  bank: z.string().trim().min(1, { error: "은행을 입력해주세요." }).max(50),
+  account: z.string().trim().min(1, { error: "계좌번호를 입력해주세요." }).max(50),
+  holder: z.string().trim().min(1, { error: "예금주를 입력해주세요." }).max(50),
+});
+
+/** 보낸 기록이다. 계좌번호는 끝 네 자리만 싣는다. */
+export const lateCompensationSentSchema = z.object({
+  amount: z.number().int(),
+  late_days: z.number().int(),
+  counted_through: z.iso.date(),
+  sent_at: z.iso.datetime(),
+  bank: z.string(),
+  account_masked: z.string(),
+  holder: z.string(),
+  by_name: z.string().nullable(),
+});
+
+/**
+ * 자동 취소 실패 신청의 지연배상금(REV-02#1.17, REV-02#1.18). 환불 금액, 최대 환불 금액, 일일 정산에 넣지 않는다.
+ * 카드와 간편결제는 대금을 낸 날을 받기 전까지 일수가 0이다.
+ */
+export const refundLateCompensationSchema = z.object({
+  route: z.enum(["account", "card"]),
+  due_date: z.iso.date(),
+  card_paid_on: z.iso.date().nullable(),
+  late_days: z.number().int(),
+  amount: z.number().int(),
+  /** 일수를 센 마지막 날이다. 환급을 마쳤으면 환급한 날, 아니면 오늘이다. */
+  counted_through: z.iso.date(),
+  sent: lateCompensationSentSchema.nullable(),
+});
+
 export const refundDetailSchema = z.object({
   id: z.number(),
   order_id: z.string(),
@@ -160,6 +214,8 @@ export const refundDetailSchema = z.object({
   pass_usage: passUsageSchema.nullable(),
   /** 청약철회 기간 안 신청의 환급 처리 기한이다(신청한 날부터 3영업일, REV-01-2#6). 그 밖의 신청은 null 이다. */
   refund_due_date: z.iso.date().nullable(),
+  /** 시스템이 만든 신청에서 결제수단과 시간대를 알 때만 싣는다. 그 밖에는 null 이다. */
+  late_compensation: refundLateCompensationSchema.nullable(),
   order: z
     .object({
       list_amount: z.number().nullable(),

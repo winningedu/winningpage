@@ -107,7 +107,7 @@ describe("lateCompensationFor", () => {
     });
 
     // 36500 * 0.15 * 10 / 365 = 150 이다.
-    expect(r.amount).toBe(150);
+    expect(r?.amount).toBe(150);
   });
 
   test("REV-02#1.17 모르는 결제수단은 셈하지 않는다", () => {

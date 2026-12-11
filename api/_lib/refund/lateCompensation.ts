@@ -2,7 +2,9 @@
 // 날짜는 모두 달력 날짜(YYYY-MM-DD)다. 결제한 날과 환급한 날은 호출자가 결제한 사람의 시간대로 잘라 넘긴다.
 // 지연배상금은 환불이 아니라 회사가 따로 보내는 돈이라 환불 금액, 최대 환불 금액, 일일 정산에 넣지 않는다.
 
+import { z } from "zod";
 import { withdrawalRefundDueDate } from "#api/_lib/refund/dueDate.js";
+import { ymdIn } from "#core/time/day.js";
 
 export type LateCompensationRoute = "account" | "card";
 
@@ -64,4 +66,54 @@ export function lateCompensationFor(
     (input.amount * RATE_PERCENT * lateDays + unit - 1) / unit,
   );
   return { route, dueOn, cardPaidOn, lateDays, amount };
+}
+
+interface LateCompensationAtInput {
+  method: string | null;
+  paidAt: string;
+  completedAt: string | null;
+  cardPaidOn: string | null;
+  /** 결제한 사람의 시간대다. 날을 자를 때만 쓴다. */
+  zone: string;
+  now: Date;
+}
+
+export interface LateCompensationAt extends LateCompensation {
+  /** 일수를 센 마지막 날이다. 환급을 마쳤으면 환급한 날, 아니면 오늘이다. */
+  countedThrough: string;
+}
+
+/** 자동 취소 실패 신청의 지금 지연배상금. 신청이 반려돼도 상태를 보지 않고 센다(REV-02#1.13). */
+export function lateCompensationAt(
+  input: LateCompensationAtInput,
+  amount: number,
+): LateCompensationAt | null {
+  const countedThrough = ymdIn(
+    input.completedAt ?? input.now.toISOString(),
+    input.zone,
+  );
+  const late = lateCompensationFor({
+    method: input.method,
+    paidOn: ymdIn(input.paidAt, input.zone),
+    cardPaidOn: input.cardPaidOn,
+    endOn: countedThrough,
+    amount,
+  });
+  return late && { ...late, countedThrough };
+}
+
+/** refund_requests.late_compensation 에 저장하는 송금 기록이다. 계좌번호 전체가 들어 있어 응답에는 가려서 싣는다. */
+export const lateCompensationRecordSchema = z.object({
+  amount: z.number().int(),
+  late_days: z.number().int(),
+  counted_through: z.string(),
+  sent_at: z.string(),
+  bank: z.string(),
+  account: z.string(),
+  holder: z.string(),
+  by: z.string(),
+});
+
+export function maskAccount(account: string): string {
+  return `${"*".repeat(Math.max(account.length - 4, 0))}${account.slice(-4)}`;
 }
