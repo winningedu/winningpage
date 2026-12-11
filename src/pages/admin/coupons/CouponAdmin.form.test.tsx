@@ -718,6 +718,79 @@ test.each([
   },
 );
 
+function dialogTitle() {
+  return screen.queryByRole("alertdialog")?.textContent ?? null;
+}
+
+function mockClose() {
+  const prompts: boolean[] = [];
+  const close = vi.spyOn(window, "close").mockImplementation(() => {
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    prompts.push(event.defaultPrevented);
+  });
+  return { close, prompts };
+}
+
+test("아래에 등록, 임시저장, 뒤로가기 버튼이 차례로 있다", async () => {
+  await openDesignated();
+
+  const buttons = screen.getByRole("button", { name: "등록" }).parentElement;
+  expect(Array.from(buttons?.children ?? [], (b) => b.textContent)).toEqual([
+    "등록",
+    "임시저장",
+    "뒤로가기",
+  ]);
+});
+
+test("아무것도 넣지 않았으면 뒤로가기는 확인 창 없이 바로 닫는다", async () => {
+  const { close } = mockClose();
+  await openDesignated();
+
+  press("뒤로가기");
+
+  expect(close).toHaveBeenCalled();
+  expect(dialogTitle()).toBeNull();
+});
+
+test("입력한 값이 있으면 뒤로가기는 확인 창을 거치고, 저장하지 않고 닫는다", async () => {
+  const { close, prompts } = mockClose();
+  const { router } = await fillDesignated();
+
+  press("뒤로가기");
+  await waitFor(() =>
+    expect(dialogTitle()).toContain("저장하지 않은 변경이 있어요"),
+  );
+  press("계속 수정");
+  await waitFor(() => expect(dialogTitle()).toBeNull());
+  expect(close).not.toHaveBeenCalled();
+  expect(screen.getByLabelText("쿠폰명(필수)")).toHaveValue("봄맞이 쿠폰");
+
+  press("뒤로가기");
+  await waitFor(() => expect(dialogTitle()).not.toBeNull());
+  press("나가기");
+
+  // 브라우저가 창을 닫지 못하면 목록으로 가고, 확인 창을 한 번 더 띄우지 않는다.
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe("/admin/coupons"),
+  );
+  expect(close).toHaveBeenCalledTimes(1);
+  expect(prompts).toEqual([false]);
+  expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+});
+
+test("저장한 뒤 창을 닫을 때는 브라우저 확인 창을 띄우지 않는다", async () => {
+  on("POST", "admin/coupons", couponRow);
+  const { close, prompts } = mockClose();
+  const { router } = await fillDesignated();
+
+  press("등록");
+
+  await waitFor(() => expect(close).toHaveBeenCalled());
+  expect(prompts).toEqual([false]);
+  expect(router.state.location.pathname).toBe("/admin/coupons");
+});
+
 test("코드 발행 쿠폰을 고르면 지금의 등록 폼이 열린다", async () => {
   const { router } = renderCoupons("/admin/coupons");
   const list = await openTypeList();
