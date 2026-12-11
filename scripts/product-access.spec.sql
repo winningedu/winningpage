@@ -325,4 +325,39 @@ select pg_temp.expect_text('PRD-04#10.4 구매자 시간대의 결제한 날에 
      from public.program_access_grants where order_id = 'pa-pkg-1'),
   'pa-p1:2026-11-22 05:00:00,pa-p2:2026-11-22 05:00:00');
 
+-- ---------------------------------------------------------------------
+-- PRD-04#10.11 소속 지정 패키지가 든 주문 전체에 쿠폰을 쓰지 못한다
+-- ---------------------------------------------------------------------
+select public.fn_admin_save_package_product(
+  '00000000-0000-4000-8000-00000000dbf2', pg_temp.pkg_values('pa 소속 패키지', pg_temp.id('ta')),
+  jsonb_build_array(pg_temp.component('pa-one-month', 25000)), true);
+insert into public.coupons (id, title, slug, discount_amount, grant_type)
+values ('00000000-0000-4000-8000-00000000dcc1', 'pa coupon', 'pa-coupon', 1000, 'auto');
+select pg_temp.mk_user('cp-parent', 'parent');
+select pg_temp.mk_user('cp-kid', 'student', pg_temp.id('ta'));
+select pg_temp.link('cp-parent', 'cp-kid');
+
+-- 소속 패키지와 소속 없는 상품을 한 주문에 담는다.
+select pg_temp.end_on('Pacific/Pago_Pago', 30);
+update public.products set sale_ends_at = null where slug = 'pa-period';
+select * from public.fn_request_enrollment('pa-coupon', pg_temp.id('cp-kid'), pg_temp.id('cp-parent'), 'a@b.c', 'n',
+  pg_temp.items('pa-period')
+    || (select pg_temp.items(slug) from public.products where id = '00000000-0000-4000-8000-00000000dbf2'),
+  19900, 19900);
+select pg_temp.as_user(pg_temp.id('cp-parent'));
+
+create function pg_temp.coupon_of(p_order text) returns text
+language sql as $$
+  select format('%s %s', eligible, coalesce(reason, '-'))
+    from public.fn_usable_coupons(19900, pg_temp.id('cp-kid'), p_order) where title = 'pa coupon'
+$$;
+-- 대조: 주문을 넘기지 않으면(소속 상품이 없으면) 이 쿠폰은 쓸 수 있다.
+select pg_temp.expect_text('PRD-04#10.11 대조: 이 쿠폰은 평소에는 쓸 수 있다', pg_temp.coupon_of(null), 't -');
+select pg_temp.expect_text('PRD-04#10.11 소속 패키지가 든 주문에는 쓸 수 없다',
+  pg_temp.coupon_of('pa-coupon'), 'f org_product_excluded');
+select pg_temp.expect_text('PRD-04#10.11 승인에서 쿠폰을 넣어도 한 원도 깎지 않는다',
+  (select format('%s %s %s', amount, discount_amount, cardinality(coalesce(applied_coupon_ids, '{}')))
+     from public.fn_respond_enrollment('pa-coupon', true, null, array['00000000-0000-4000-8000-00000000dcc1'::uuid])),
+  '19900 0 0');
+
 rollback;
