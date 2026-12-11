@@ -1092,6 +1092,117 @@ begin
   perform pg_temp.expect_int('6.25 금액 환불은 계산에서 빼지 않는다', q.refund_amount, 16667);
 end $$;
 
+-- ---------------------------------------------------------------------
+-- REV-01-2#10.6: 패키지 전체 환불은 증정 구성을 포함해 모든 구성의 이용권을 거둔다
+-- ---------------------------------------------------------------------
+create function pg_temp.live_grants(p_order_id text) returns bigint
+language sql as $$
+  select count(*) from public.program_access_grants g
+   where g.order_id = p_order_id and g.revoked_at is null;
+$$;
+
+do $$
+declare
+  u record;
+  r public.refund_requests;
+  v_admin uuid := (select id from public.profiles where email = 'admin@t.local');
+begin
+  -- 온라인 신청
+  u := pg_temp.pair('r13');
+  perform pg_temp.mk_order('zt-r13', u.parent, u.student,
+    '[{"slug":"zt-gift-pack","list":100000,"price":80000}]', 20000, now() - interval '1 hour');
+  perform pg_temp.expect_int('10.6 증정 포함 부여 3개', pg_temp.live_grants('zt-r13'), 3);
+  perform pg_temp.as_user(u.parent);
+  r := public.fn_request_refund('zt-r13', 'spec 신청 사유', null, null, null, null);
+  perform pg_temp.as_user(v_admin);
+  perform pg_temp.approve(r.id);
+  r := public.fn_complete_refund(r.id);
+  perform pg_temp.expect_int('10.6 온라인 패키지 전체 환불은 모두 거둔다', pg_temp.live_grants('zt-r13'), 0);
+
+  -- 수동처리. 구성을 빼지 않으면 화면은 구성 id 를 보내지 않는다.
+  u := pg_temp.pair('r14');
+  perform pg_temp.mk_order('zt-r14', u.parent, u.student,
+    '[{"slug":"zt-gift-pack","list":100000,"price":80000}]', 20000, now() - interval '1 hour');
+  perform public.fn_manual_refund_reserve('zt-r14', 'r14', 80000, 'spec', current_date, 'general', '카드취소',
+    array[pg_temp.item_id('zt-r14', 'zt-gift-pack')], false, null, null, null, 'fp-r14');
+  perform public.fn_manual_refund_finalize('r14', '{}'::jsonb);
+  perform pg_temp.expect_int('10.6 수동 패키지 전체 환불은 모두 거둔다', pg_temp.live_grants('zt-r14'), 0);
+end $$;
+
+-- ---------------------------------------------------------------------
+-- REV-01-2#5.10: 환불 금액 조정은 보고되는 매출 숫자를 바꾸지 않는다
+-- ---------------------------------------------------------------------
+create function pg_temp.sales(p_order_id text) returns text
+language sql as $$
+  select concat_ws('/', o.list_amount, o.discount_amount, o.amount,
+                   v.list_amount, v.discount_amount, v.paid_amount,
+                   (select count(*) from public.sale_adjustments a where a.order_item_id = v.order_item_id))
+    from public.orders o
+    join public.admin_revenue_items v on v.order_id = o.id
+   where o.id = p_order_id;
+$$;
+
+do $$
+declare
+  u record;
+begin
+  u := pg_temp.pair('r15');
+  perform pg_temp.mk_order('zt-r15', u.parent, u.student,
+    '[{"slug":"zt-goal-1m","list":25000,"price":25000}]', 5000, now() - interval '1 hour');
+  perform pg_temp.as_user((select id from public.profiles where email = 'admin@t.local'));
+  perform pg_temp.expect_text('5.10 환불 전 매출', pg_temp.sales('zt-r15'), '25000/5000/20000/25000/5000/20000/0');
+
+  perform public.fn_manual_refund_reserve('zt-r15', 'r15', 7000, 'spec 조정 사유', current_date, 'general', '카드취소',
+    array[pg_temp.item_id('zt-r15', 'zt-goal-1m')], true, null, null, null, 'fp-r15');
+  perform public.fn_manual_refund_finalize('r15', '{}'::jsonb);
+  perform pg_temp.expect_int('5.10 조정한 환불 금액이 대장에 오른다',
+    (select l.refund_amount from public.admin_refund_ledger l where l.order_id = 'zt-r15'), 7000);
+  perform pg_temp.expect_text('5.10 환불 뒤 매출 숫자는 그대로', pg_temp.sales('zt-r15'), '25000/5000/20000/25000/5000/20000/0');
+end $$;
+
+-- ---------------------------------------------------------------------
+-- REV-01-2#5.8: 처리 사유는 환불 기록과 함께 남고, 기록을 지우는 길이 없다(5년 이상 보존)
+-- ---------------------------------------------------------------------
+do $$
+declare
+  v_id bigint;
+begin
+  perform pg_temp.expect_text('5.8 수동처리 사유 보존',
+    (select reason from public.manual_refunds where window_key = 'r15'), 'spec 조정 사유');
+  select id into v_id from public.refund_requests where order_id = 'zt-r13';
+  perform pg_temp.expect_text('5.8 신청 사유는 완료 뒤에도 남는다',
+    (select concat_ws('/', status, reason) from public.refund_requests where id = v_id), 'completed/spec 신청 사유');
+
+  -- 주문이나 회원을 지워도 환불 기록이 따라 지워지지 않는다.
+  perform pg_temp.expect_int('5.8 환불 기록을 함께 지우는 외래 키 없음',
+    (select count(*) from pg_constraint c
+      where c.contype = 'f' and c.confdeltype = 'c'
+        and c.conrelid in ('public.manual_refunds'::regclass, 'public.refund_requests'::regclass)), 0);
+  perform pg_temp.expect_int('5.8 환불 기록이 남은 주문은 지우지 못한다',
+    (select count(*) from pg_constraint c
+      where c.contype = 'f' and c.confdeltype in ('a', 'r') and c.confrelid = 'public.orders'::regclass
+        and c.conrelid in ('public.manual_refunds'::regclass, 'public.refund_requests'::regclass)), 2);
+  perform pg_temp.expect_int('5.8 환불 기록을 지우는 DB 함수 없음',
+    (select count(*) from pg_proc p
+      where p.pronamespace = 'public'::regnamespace
+        and p.prosrc ~* 'delete\s+from\s+(public\.)?"?(manual_refunds|refund_requests)'), 0);
+
+  -- 관리자 계정으로도 직접 지우지 못한다.
+  set local role authenticated;
+  begin
+    delete from public.manual_refunds where window_key = 'r15';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.refund_requests where id = v_id;
+  exception when insufficient_privilege then null;
+  end;
+  reset role;
+  perform pg_temp.expect_int('5.8 관리자 삭제 뒤에도 남는다',
+    (select count(*) from public.manual_refunds where window_key = 'r15')
+    + (select count(*) from public.refund_requests where id = v_id), 2);
+end $$;
+
 do $$ begin raise notice '=== refund-quote-ver10.spec: 전체 통과 ==='; end $$;
 
 rollback;
