@@ -20,6 +20,9 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => kit.admin,
 }));
 
+// 감사 행을 실제로 적재하게 한다(vitest.setup.ts 는 기본으로 끈다).
+vi.unmock("../../_lib/accessLog/adminWrite.js");
+
 import { app } from "../app.js";
 
 const route = { app, path: "/api/admin/revenue" };
@@ -30,7 +33,8 @@ const TO = "2026-12-01T00:00:00.000Z";
 const rows = (count: number, start = 0) =>
   Array.from({ length: count }, (_, i) => ({ order_item_id: start + i }));
 
-let pages: (query: Query) => unknown[] = () => [];
+// maybeSingle 읽기는 행 하나(또는 null)를 돌려준다.
+let pages: (query: Query) => unknown = () => [];
 
 function setup(level: string | null = "view") {
   kit.admin = createAdminFake({
@@ -229,5 +233,72 @@ describe("조회", () => {
     const r = await get();
     expect(r.status).toBe(500);
     expect(problemCode(r.body)).toBe("INTERNAL_ERROR");
+  });
+});
+
+// REV-01#16.3. 목록은 가린 번호만 받고, "매출 상세"를 열 때 줄 하나를 따로 받는다.
+const itemRoute = { app, path: "/api/admin/revenue/items/:id" };
+
+const getItem = (id = "7") => callRoute(itemRoute, { query: { id } });
+
+describe("줄 하나의 전체 번호", () => {
+  const contact = { order_item_id: 7, payer_phone: "010-1234-5678" };
+
+  beforeEach(() => {
+    pages = () => contact;
+  });
+
+  test("revenue view 권한이면 그 줄의 가리지 않은 번호를 준다", async () => {
+    const admin = setup("view");
+    const r = await getItem();
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual(contact);
+    const query = firstQuery(admin, "admin_revenue_items");
+    expect(argsOf(query, "select")).toEqual(["order_item_id, payer_phone"]);
+    expect(argsOf(query, "eq")).toEqual(["order_item_id", 7]);
+  });
+
+  test("열람은 마스킹 해제(unmask)로 남고 기록에 번호는 없다", async () => {
+    const admin = setup("view");
+    await getItem();
+
+    await vi.waitFor(() =>
+      expect(firstQuery(admin, "admin_access_logs")).toBeDefined(),
+    );
+    const log = argsOf(firstQuery(admin, "admin_access_logs"), "insert")?.[0];
+    expect(log).toMatchObject({
+      profile_id: "admin-1",
+      action: "unmask",
+      resource_key: "revenue",
+      meta: { targetId: "7", route: "/api/admin/revenue/items/7" },
+    });
+    expect(JSON.stringify(log)).not.toContain("5678");
+  });
+
+  test("없는 줄은 404 NOT_FOUND 다", async () => {
+    setup("view");
+    pages = () => null;
+    const r = await getItem("999");
+    expect(r.status).toBe(404);
+    expect(problemCode(r.body)).toBe("NOT_FOUND");
+  });
+
+  test("권한 행이 없으면 403 이고 번호를 읽지 않는다", async () => {
+    const admin = setup(null);
+    const r = await getItem();
+    expect(r.status).toBe(403);
+    expect(admin.queries.map((q) => q.table)).not.toContain(
+      "admin_revenue_items",
+    );
+  });
+
+  test("GET 이외는 405 다", async () => {
+    setup("edit");
+    const r = await callRoute(itemRoute, {
+      method: "PATCH",
+      query: { id: "7" },
+    });
+    expect(r.status).toBe(405);
+    expect(r.headers.allow).toBe("GET, HEAD");
   });
 });

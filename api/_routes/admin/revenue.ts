@@ -3,19 +3,23 @@
 //
 // GET /api/admin/revenue?from=<ISO instant Z>&to=<ISO instant Z>
 //
+// GET /api/admin/revenue/items/:id 는 줄 하나의 가리지 않은 결제자 번호를 돌려준다.
+//
 // 어드민 매출 화면이 쓰는 매출 항목을 기간(to 는 제외)으로 읽어 { items } 로 돌려준다.
 // 권한: 메뉴 revenue view(admin() 가드 permission). 1000행 한도를 넘기면 매출이 조용히 줄어 보이므로 짧은 페이지가 나올 때까지 읽는다.
 // 요청 검증과 응답 모양은 shared/revenue/contract.ts 를 따른다.
 
 import {
+  type RevenueItemContact,
   type RevenueResponse,
   type RevenueRow,
+  revenueItemParams,
   revenueQuery,
 } from "#shared/revenue/contract.js";
 import { maskTeacherPhone } from "../../_lib/accessLog/describe.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
+import { methodNotAllowed, notFound } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
 
 // 뷰가 돌려주는 행. 결제자 번호 원본은 여기까지만 있고 응답에는 가린 값을 싣는다.
@@ -32,6 +36,14 @@ const guard = admin({
   permission: { key: "revenue" },
   unhandledMessage: "매출을 불러오지 못했어요.",
   logLabel: "[admin/revenue]",
+});
+
+// 가리지 않은 번호를 여는 길이라 접근 기록에 조회가 아니라 마스킹 해제로 남긴다(REV-01#16.3).
+const contactGuard = admin({
+  permission: { key: "revenue" },
+  audit: { action: "unmask" },
+  unhandledMessage: "매출 상세를 불러오지 못했어요.",
+  logLabel: "[admin/revenue/items/id]",
 });
 
 export const revenue = adminFactory
@@ -62,4 +74,24 @@ export const revenue = adminFactory
 
     return c.json({ items } satisfies RevenueResponse);
   })
-  .all("/", methodNotAllowed("GET"));
+  .all("/", methodNotAllowed("GET"))
+  // REV-01#16.3: 줄 하나의 가리지 않은 번호.
+  .get(
+    "/items/:id",
+    contactGuard,
+    validate("param", revenueItemParams),
+    async (c) => {
+      const { data, error } = await c.var.supabaseAdmin
+        .from("admin_revenue_items")
+        .select("order_item_id, payer_phone")
+        .eq("order_item_id", c.req.valid("param").id)
+        .maybeSingle();
+      if (error) throw new Error("revenue item read failed");
+      if (!data) throw notFound("매출 항목");
+      return c.json({
+        order_item_id: Number(data.order_item_id),
+        payer_phone: data.payer_phone,
+      } satisfies RevenueItemContact);
+    },
+  )
+  .all("/items/:id", methodNotAllowed("GET"));
