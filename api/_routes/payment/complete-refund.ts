@@ -52,6 +52,11 @@ import { admin, createAdminApp, userClient } from "../../_lib/hono/admin.js";
 import { idempotency } from "../../_lib/hono/idempotency.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
+import {
+  ALREADY_HANDLED,
+  REFUND_AMOUNT_ERROR_MESSAGE,
+  refundAmountProblem,
+} from "../../_lib/refund/amountProblem.js";
 import { getEnv } from "../../_lib/supabaseAdmin.js";
 import { tossFetch } from "../../_lib/tossFetch.js";
 
@@ -271,26 +276,11 @@ export function buildIdempotencyKey(
   return key.join("-");
 }
 
-// 창에서 연 신청이 그사이 처리할 수 없는 상태가 됐을 때의 안내(REV-01-2#9).
-const ALREADY_HANDLED = "이미 처리된 신청입니다. 창을 다시 열어 주세요.";
-
 // fn_complete_refund 가 영문 사유로 던지는 코드의 안내문. 서버가 토스를 부르기 전에 막는 경우의 경쟁 상태에서만 닿는다.
 const OWN_ERROR_MESSAGE: Record<string, string> = {
   WC036: ALREADY_HANDLED,
   WC156:
     "학부모 명의 계좌로 받는 환불 신청입니다. 현금 환급으로 처리해 주세요.",
-};
-
-/** 금액 조정 함수(fn_set_refund_amount)가 던지는 코드의 안내. 창의 금액과 서버 상태가 어긋난 경우다. */
-export const REFUND_AMOUNT_ERROR_MESSAGE: Record<string, string> = {
-  WC036: ALREADY_HANDLED,
-  WC135:
-    "늦은 결제를 돌려주는 시스템 환불은 결제 금액 전액으로만 처리할 수 있습니다.",
-  WC144:
-    "다른 환불이 먼저 처리되어 최대 환불 금액이 바뀌었습니다. 창을 다시 열어 주세요.",
-  WC165: "기준 환불액과 다르게 조정하는 경우 조정 사유를 입력해주세요.",
-  WC166:
-    "이미 결제사에 보낸 금액이 있어 다른 금액으로 바꿀 수 없습니다. 창을 다시 열어 주세요.",
 };
 
 const guard = admin({
@@ -306,25 +296,6 @@ const problem = (
   code: string,
   extra?: Record<string, unknown>,
 ) => new ProblemError(status, message, code, extra);
-
-/** fn_set_refund_amount 의 오류를 problem 으로 바꾼다. */
-export function refundAmountProblem(error: { code?: string; message: string }) {
-  const code = error.code ?? "";
-  const message = REFUND_AMOUNT_ERROR_MESSAGE[code];
-  if (message) {
-    return problem(
-      409,
-      message,
-      code === "WC135" ? COMPLETE_REFUND_CODE.SYSTEM_REFUND_AMOUNT_FIXED : code,
-    );
-  }
-  console.error("환불 금액 저장 실패:", error);
-  return problem(
-    500,
-    "환불 금액을 저장하지 못했습니다.",
-    COMPLETE_REFUND_CODE.REFUND_COMPLETE_FAILED,
-  );
-}
 
 // 이 파일이 하나의 POST 라우트다. 루트 앱(api/_routes/app.ts)이 payment 앱을 .route("/api", payment) 로 붙인다.
 // 멱등 키(소유자 결정 S3)는 둘째 줄이다. 첫째 줄은 환불 건 고정 토스 Idempotency-Key 와 기취소 조회다.

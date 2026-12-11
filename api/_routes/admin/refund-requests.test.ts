@@ -215,6 +215,58 @@ describe("현금 환급", () => {
     });
   });
 
+  // 창에서 고친 금액과 사유를 먼저 남기고 현금 환급으로 넘긴다(REV-01-2#5). 현금 환급은 결제사에 보내는 금액이 아니다.
+  test("금액을 보내면 금액 함수를 부른 뒤 현금 환급으로 넘긴다", async () => {
+    rpcs.fn_set_refund_amount = () => ({ data: { id: 7 }, error: null });
+    rpcs.fn_start_cash_refund = () => ({
+      data: { id: 7, status: "cash_pending" },
+      error: null,
+    });
+    setup();
+
+    const r = await callRoute(route("/:id/cash"), {
+      method: "POST",
+      query: { id: "7" },
+      body: { amount: 4000, adjustReason: " 일부 이용 " },
+    });
+
+    expect(r.status).toBe(200);
+    expect(userRecorder.rpcCalls).toEqual([
+      {
+        name: "fn_set_refund_amount",
+        args: {
+          p_refund_request_id: 7,
+          p_amount: 4000,
+          p_reason: "일부 이용",
+          p_card: false,
+        },
+      },
+      { name: "fn_start_cash_refund", args: { p_refund_request_id: 7 } },
+    ]);
+  });
+
+  test("금액 함수가 거절하면 현금 환급으로 넘기지 않는다", async () => {
+    rpcs.fn_set_refund_amount = () => ({
+      data: null,
+      error: { code: "WC144" },
+    });
+    setup();
+
+    const r = await callRoute(route("/:id/cash"), {
+      method: "POST",
+      query: { id: "7" },
+      body: { amount: 9000, adjustReason: "x" },
+    });
+
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({
+      code: "WC144",
+      detail:
+        "다른 환불이 먼저 처리되어 최대 환불 금액이 바뀌었습니다. 창을 다시 열어 주세요.",
+    });
+    expect(userRecorder.rpcCalls).toHaveLength(1);
+  });
+
   test("완료는 송금 증빙을 다듬어 넘긴다", async () => {
     rpcs.fn_complete_cash_refund = () => ({
       data: { id: 7, status: "completed" },

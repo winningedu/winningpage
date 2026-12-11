@@ -10,6 +10,7 @@ import {
   type RefundCashPendingList,
   type RefundDetail,
   type RefundRow,
+  refundCashBody,
   refundCashCompleteBody,
   refundCashPendingListSchema,
   refundIdParams,
@@ -25,6 +26,10 @@ import {
   ProblemError,
 } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
+import {
+  ALREADY_HANDLED,
+  refundAmountProblem,
+} from "../../_lib/refund/amountProblem.js";
 
 interface RpcProblem {
   status: 400 | 403 | 404 | 409;
@@ -254,18 +259,29 @@ export const refundRequests = adminFactory
     editGuard,
     idempotency(),
     validate("param", refundIdParams),
+    validate("json", refundCashBody),
     async (c) => {
       const { id } = c.req.valid("param");
+      const { amount, adjustReason } = c.req.valid("json");
+      // 창에서 정한 금액을 먼저 남긴다. 현금 환급은 결제사에 보내는 금액이 아니라 p_card 가 false 다.
+      if (amount !== undefined) {
+        const { error: amountError } = await userClient(c).rpc(
+          "fn_set_refund_amount",
+          {
+            p_refund_request_id: id,
+            p_amount: amount,
+            ...(adjustReason && { p_reason: adjustReason }),
+            p_card: false,
+          },
+        );
+        if (amountError) throw refundAmountProblem(amountError);
+      }
       const { data, error } = await userClient(c).rpc("fn_start_cash_refund", {
         p_refund_request_id: id,
       });
       // 창에서 연 신청이 그사이 처리할 수 없는 상태가 됐다(REV-01-2#9). 목록의 상태 바꾸기와 문구가 다르다.
       if (error?.code === "WC036")
-        throw new ProblemError(
-          409,
-          "이미 처리된 신청입니다. 창을 다시 열어 주세요.",
-          "WC036",
-        );
+        throw new ProblemError(409, ALREADY_HANDLED, "WC036");
       if (error) throwRpcError(error);
       return c.json(refundRowSchema.parse(data) satisfies RefundRow);
     },

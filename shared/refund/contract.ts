@@ -3,6 +3,7 @@
 // 상태 값은 refund_requests.status CHECK(supabase/migrations/20261204100139_refund_admin_states.sql)와 같다.
 
 import { z } from "zod";
+import { refundAmountFields } from "../payment/complete-refund.js";
 
 export type RefundStatus = z.output<typeof refundStatusSchema>;
 
@@ -64,6 +65,9 @@ export const refundCashCompleteBody = z.object({
     .min(1, { error: "송금증 또는 송금 내역을 입력해주세요." })
     .max(TRANSFER_PROOF_MAX),
 });
+
+/** 현금 환급으로 넘길 때 창에서 정한 환불 금액과 조정 사유(REV-01-2#5). */
+export const refundCashBody = z.object(refundAmountFields);
 
 /** 상태를 바꾼 뒤의 신청 행. 함수가 행 전체를 돌려주므로 쓰는 필드만 적고 나머지는 열어 둔다. */
 export const refundRowSchema = z.looseObject({
