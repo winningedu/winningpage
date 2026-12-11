@@ -25,6 +25,7 @@ export default function BenefitSection({
   patch,
 }: CouponSectionProps) {
   const name = useId();
+  const stacking = useId();
 
   return (
     <>
@@ -81,6 +82,23 @@ export default function BenefitSection({
         }
       />
       <ScopeSection />
+      {/* 모든 쿠폰은 단독 사용이다. 함께 사용은 보이기만 하고 고를 수 없다(CPN-02#6). */}
+      <div className="flex items-center gap-6">
+        <label className="inline-flex items-center gap-2 text-sm">
+          <input
+            type="radio"
+            name={stacking}
+            className="accent-primary"
+            checked
+            readOnly
+          />
+          단독으로만 사용 가능
+        </label>
+        <label className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+          <input type="radio" name={stacking} disabled />
+          다른 쿠폰과 함께 사용 가능
+        </label>
+      </div>
     </>
   );
 }

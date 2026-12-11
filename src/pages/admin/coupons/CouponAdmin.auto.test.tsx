@@ -378,3 +378,15 @@ test.each([
     expect(router.state.location.pathname).toBe("/admin/coupons"),
   );
 });
+
+// 자동발급 쿠폰도 지정 발행 쿠폰과 같다(CPN-03#5).
+test("자동발급 등록도 단독 사용이 골라져 있고 함께 사용은 고를 수 없다", async () => {
+  await openAuto();
+
+  expect(
+    screen.getByRole("radio", { name: "단독으로만 사용 가능" }),
+  ).toBeChecked();
+  expect(
+    screen.getByRole("radio", { name: "다른 쿠폰과 함께 사용 가능" }),
+  ).toBeDisabled();
+});

@@ -554,6 +554,22 @@ test("혜택 종류는 고른 선택 카드만 펼쳐 아래 입력칸을 보인
   expect(field("최대 할인 금액")).toBeNull();
 });
 
+// 쿠폰은 다른 쿠폰과 함께 쓰지 못한다(CPN-02#6).
+test("지정 발행 등록은 단독 사용이 골라져 있고 함께 사용은 고를 수 없다", async () => {
+  await openDesignated();
+  const benefit = group("혜택 설정");
+  const alone = benefit.getByRole("radio", { name: "단독으로만 사용 가능" });
+  const together = benefit.getByRole("radio", {
+    name: "다른 쿠폰과 함께 사용 가능",
+  });
+
+  expect(alone).toBeChecked();
+  expect(together).toBeDisabled();
+  fireEvent.click(together);
+  expect(alone).toBeChecked();
+  expect(together).not.toBeChecked();
+});
+
 test("혜택 설정에 단위와 자리 표시 값이 있는 최소 주문 금액 줄이 있다", async () => {
   await openDesignated();
   const benefit = group("혜택 설정");
