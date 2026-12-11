@@ -2,6 +2,14 @@
 
 import { z } from "zod";
 
+export type SaleAdjustmentBody = z.output<typeof saleAdjustmentBody>;
+
+export type SaleCancellationBody = z.output<typeof saleCancellationBody>;
+
+export type SaleTarget = z.output<typeof saleTargetSchema>;
+
+export type SaleTargetList = z.output<typeof saleTargetListSchema>;
+
 export type SaleAdjustment = z.output<typeof saleAdjustmentSchema>;
 
 export type SaleAdjustmentList = z.output<typeof saleAdjustmentListSchema>;
@@ -10,9 +18,39 @@ export type SaleCancellation = z.output<typeof saleCancellationSchema>;
 
 export type SaleCancellationList = z.output<typeof saleCancellationListSchema>;
 
+const TARGET_QUERY_MESSAGE = "이름, 주문번호 또는 승인번호를 입력해주세요.";
+
 const ADJUST_INPUT_MESSAGE = "조정 후 금액과 세부 내용을 입력해주세요.";
 
-const adjustType = z.enum(["특수사항", "기타사항", "업무실수"]);
+/** 조정 유형과 취소 유형이 같은 목록을 쓴다(REV-05#3.2, #5.2). */
+export const SALE_ADJUST_TYPES = ["특수사항", "기타사항", "업무실수"] as const;
+
+const adjustType = z.enum(SALE_ADJUST_TYPES);
+
+/** 대상 조회(REV-05#2). */
+export const saleTargetQuery = z.object({
+  q: z
+    .string({ error: TARGET_QUERY_MESSAGE })
+    .trim()
+    .min(1, TARGET_QUERY_MESSAGE),
+});
+
+/** 대상 매출 줄 하나(REV-05#3.1). paid_amount 는 그 줄의 지금 실납부금액이다. */
+export const saleTargetSchema = z.object({
+  order_item_id: z.number(),
+  order_id: z.string(),
+  approve_no: z.string().nullable(),
+  student_name: z.string().nullable(),
+  item_name: z.string(),
+  paid_at: z.string().nullable(),
+  paid_amount: z.number(),
+  cancelled: z.boolean(),
+});
+
+/** 맞는 줄을 모두 싣는다. 한 주문의 줄은 함께 나오므로 주문의 실납부금액은 줄의 합이다. */
+export const saleTargetListSchema = z.object({
+  items: z.array(saleTargetSchema),
+});
 
 /** 비우면 DB 함수가 "관리자"로 저장한다(REV-05#2.4). */
 const processorName = z.string().trim().optional();

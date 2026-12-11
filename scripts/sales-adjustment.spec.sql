@@ -52,21 +52,23 @@ begin
     set role = excluded.role, member_type = excluded.member_type, name = excluded.name;
 end $$;
 
--- 사람: 학부모 P, 학생 S, 매출 관리 권한이 있는 관리자 A.
+-- 사람: 학부모 P, 학생 S, 매출조정/매출취소 권한이 있는 관리자 A, 매출/환불 관리 권한만 있는 관리자 B.
 select pg_temp.mk_user('00000000-0000-0000-0000-00000000e001', 'sa-parent@t.local', 'parent');
 select pg_temp.mk_user('00000000-0000-0000-0000-00000000e002', 'sa-student@t.local', 'student');
 select pg_temp.mk_user('00000000-0000-0000-0000-00000000e004', 'sa-admin@t.local', 'teacher');
+select pg_temp.mk_user('00000000-0000-0000-0000-00000000e005', 'sa-revenue@t.local', 'teacher');
 
 insert into public.parent_child_links (parent_id, student_id, status, responded_at)
 values ('00000000-0000-0000-0000-00000000e001', '00000000-0000-0000-0000-00000000e002', 'approved', now());
 
 insert into public.admin_resources (key, group_title, label)
-values ('revenue', 'sa-spec', '매출 내역')
+values ('revenue', 'sa-spec', '매출 내역'), ('salesAdjust', 'sa-spec', '매출조정/매출취소')
 on conflict (key) do nothing;
 insert into public.admin_members (profile_id, status)
-values ('00000000-0000-0000-0000-00000000e004', 'active');
+values ('00000000-0000-0000-0000-00000000e004', 'active'), ('00000000-0000-0000-0000-00000000e005', 'active');
 insert into public.admin_member_permissions (profile_id, resource_key, level)
-values ('00000000-0000-0000-0000-00000000e004', 'revenue', 'edit');
+values ('00000000-0000-0000-0000-00000000e004', 'salesAdjust', 'edit'),
+  ('00000000-0000-0000-0000-00000000e005', 'revenue', 'edit');
 
 -- 학부모가 결제한 항목 한 개짜리 주문.
 create function pg_temp.mk_order(p_id text, p_list integer, p_discount integer,
@@ -149,6 +151,10 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000e001');
 select pg_temp.expect_text('매출 관리 권한이 없으면 거절한다',
   pg_temp.state_of(format($q$select public.fn_adjust_sale(%s, '업무실수', 110000, 1000, 'x', null)$q$,
     (select id from sa_items where name = 'adj'))), '42501');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e005');
+select pg_temp.expect_text('매출/환불 관리 수정 권한만으로는 조정하지 못한다',
+  pg_temp.state_of(format($q$select public.fn_adjust_sale(%s, '업무실수', 110000, 1000, 'x', null)$q$,
+    (select id from sa_items where name = 'adj'))), '42501');
 
 select pg_temp.expect_text('조정 이력은 함수로만 쌓인다(서버 키도 직접 쓰지 못한다)',
   format('%s/%s/%s/%s',
@@ -200,6 +206,9 @@ select pg_temp.expect_text('없는 주문은 거절한다',
 insert into sa_items values ('cancel-deny', pg_temp.mk_order('sa-cancel-deny', 1000, 0));
 select pg_temp.as_user('00000000-0000-0000-0000-00000000e001');
 select pg_temp.expect_text('매출 관리 권한이 없으면 취소하지 못한다',
+  pg_temp.state_of($q$select public.fn_cancel_sale('sa-cancel-deny', '업무실수', 'x', null, false)$q$), '42501');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e005');
+select pg_temp.expect_text('매출/환불 관리 수정 권한만으로는 취소하지 못한다',
   pg_temp.state_of($q$select public.fn_cancel_sale('sa-cancel-deny', '업무실수', 'x', null, false)$q$), '42501');
 
 select pg_temp.expect_text('취소 명단도 함수로만 쌓인다',
