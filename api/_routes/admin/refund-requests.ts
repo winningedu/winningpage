@@ -187,7 +187,7 @@ export const refundRequests = adminFactory
     if (error) throw new Error("refund_requests read failed");
     if (!request) throw notFound("환불 신청");
 
-    const [order, names] = await Promise.all([
+    const [order, names, maxRefund] = await Promise.all([
       db
         .from("orders")
         .select("list_amount, discount_amount, amount, paid_at")
@@ -197,9 +197,11 @@ export const refundRequests = adminFactory
         .from("profiles")
         .select("id, name, phone")
         .in("id", [request.user_id, request.student_profile_id]),
+      db.rpc("fn_refund_max_amount", { p_order_id: request.order_id }),
     ]);
     if (order.error) throw new Error("orders read failed");
     if (names.error) throw new Error("profiles read failed");
+    if (maxRefund.error) throw new Error("fn_refund_max_amount failed");
     const nameOf = (profileId: string) =>
       names.data?.find((profile) => profile.id === profileId)?.name ?? null;
 
@@ -233,6 +235,7 @@ export const refundRequests = adminFactory
         card_cancel_refused_at === null &&
         !request.account_parent_named,
       account_rejected: Boolean(refund_account_rejected_at),
+      max_refund: maxRefund.data,
       order: order.data ?? null,
     } satisfies RefundDetail);
   })

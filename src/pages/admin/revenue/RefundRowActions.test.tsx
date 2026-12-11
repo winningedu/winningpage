@@ -36,6 +36,8 @@ const DETAIL = {
   payer_name: "QA학부모",
   student_name: "QA학생",
   card_only: false,
+  adjusted: null,
+  max_refund: 8000,
   order: {
     list_amount: 10000,
     discount_amount: 2000,

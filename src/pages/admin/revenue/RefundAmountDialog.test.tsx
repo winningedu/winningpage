@@ -38,6 +38,7 @@ const DETAIL = {
   payer_phone: null,
   card_only: false,
   adjusted: null,
+  max_refund: 8000,
   account_rejected: false,
   order: {
     list_amount: 10000,

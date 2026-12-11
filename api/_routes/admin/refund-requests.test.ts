@@ -47,10 +47,13 @@ let tables: Record<string, Respond> = {};
 let rpcs: Record<string, (args: Record<string, unknown>) => Result> = {};
 let userRecorder: ReturnType<typeof createRecorder>;
 
+let adminRpcs: Record<string, (args: Record<string, unknown>) => Result> = {};
+
 function setup(level: string | null = "edit") {
   kit.admin = createAdminFake({
     permissions: level ? [{ resource_key: "refundRequests", level }] : [],
     tables,
+    rpcs: adminRpcs,
   });
   userRecorder = createRecorder({}, rpcs);
   kit.user = { rpc: userRecorder.rpc };
@@ -67,6 +70,9 @@ beforeEach(() => {
   kit.tokens = [];
   tables = {};
   rpcs = {};
+  adminRpcs = {
+    fn_refund_max_amount: () => ({ data: 8000, error: null }),
+  };
 });
 
 describe("POST /:id/transition", () => {
@@ -417,6 +423,24 @@ describe("읽기", () => {
 
     expect(r.status).toBe(200);
     expect(refundDetailSchema.parse(r.body)).toMatchObject(expected);
+  });
+
+  test("GET /:id 는 그 주문의 최대 환불 금액을 싣는다", async () => {
+    tables = {
+      refund_requests: ok(DETAIL),
+      orders: ok(DETAIL_ORDER),
+      profiles: ok([]),
+    };
+    adminRpcs.fn_refund_max_amount = (args) => ({
+      data: args.p_order_id === "o1" ? 5000 : 0,
+      error: null,
+    });
+    setup("view");
+
+    const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+    expect(r.status).toBe(200);
+    expect(refundDetailSchema.parse(r.body).max_refund).toBe(5000);
   });
 
   // 학부모 명의 계좌로 받는 환불은 송금 전에 결제한 학생에게 전화로 확인한다. 휴대폰은 그 경우에만 내려준다.

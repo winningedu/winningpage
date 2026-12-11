@@ -101,6 +101,8 @@ export const refundDetailSchema = z.object({
   card_only: z.boolean(),
   /** 토스가 환불 계좌를 거절했고 아직 새 계좌를 받지 못했다. 카드 환불을 다시 보내려면 계좌를 받아야 한다. */
   account_rejected: z.boolean(),
+  /** 최대 환불 금액이다. 낸 금액에서 대장에 올라간 환불을 뺀 값이다(REV-01-2#5). */
+  max_refund: z.number(),
   order: z
     .object({
       list_amount: z.number().nullable(),
