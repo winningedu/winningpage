@@ -32,7 +32,6 @@ export const FIELD_LABEL: Record<string, string> = {
   is_active: "판매 상태",
   max_uses_per_user: "1인당 사용 횟수",
   max_redemptions: "총 발행 수량",
-  stackable: "중복 사용",
   grant_type: "배포 방식",
   grant_on_signup: "가입 시 자동 발급",
   tenant_id: "소속(단체 쿠폰)",
@@ -145,6 +144,28 @@ export const GIFT_CODE_PRESET_HINT_TEXT =
 export const GRANTS_ACTION_LABEL = "발급 이력";
 export const REVOKE_ACTION_LABEL = "회수";
 export const REVOKE_REASON_PLACEHOLDER = "회수 사유를 입력하세요";
+/** 고객 검색 결과 한 줄 "이름 | 전화번호"(CPN-02-1#2.2). 번호가 없는 고객은 이름만 보인다. */
+export function customerLine(customer: {
+  name: string | null;
+  phone: string | null;
+}) {
+  const name = customer.name || "-";
+  return customer.phone ? `${name} | ${customer.phone}` : name;
+}
+
+/** 발행 대상 검색(CPN-02-1)의 이름들. */
+export const TARGET_SEARCH_TEXT = {
+  group: "특정 그룹",
+  picked: "고른 그룹",
+  more: "그룹 더 고르기",
+  customer: "특정 고객",
+  pickedCustomer: "고른 고객",
+};
+/** 그룹 한 줄 "코드 | 기관 이름"(CPN-02-1#1.3). */
+export function groupLine(group: { code: string; name: string }) {
+  return `${group.code} | ${group.name}`;
+}
+
 export const USER_SEARCH_PLACEHOLDER = "이메일로 검색";
 // 이미 발급된 사용자를 검색 결과에서 표시하는 자리. 발급 버튼 자리에 체크
 // 아이콘을 두고(버튼 없음) 이 문구를 title/aria-label 로 붙인다.
@@ -164,12 +185,27 @@ const ALL_RECIPIENT_TEXT = "전체 고객";
 const SPECIFIC_RECIPIENT_TEXT = "특정 고객";
 
 // 자동으로 들어가는 조건이 있으면 그 조건을, 아니면 대상 범위를 보인다.
-// 소속 제한 쿠폰의 소속 이름을 모르면 아무것도 보이지 않는다.
+// 특정 그룹이나 소속 제한 쿠폰의 소속 이름을 모르면 아무것도 보이지 않는다.
 export function recipientText(
-  row: Pick<CouponRow, "grant_on_signup" | "grant_type" | "tenant_id">,
+  row: Pick<
+    CouponRow,
+    | "grant_on_signup"
+    | "grant_type"
+    | "tenant_id"
+    | "target_type"
+    | "target_tenant_ids"
+  >,
   tenantNames: ReadonlyMap<string, string>,
 ): string | undefined {
   if (row.grant_on_signup) return SIGNUP_RECIPIENT_TEXT;
+  if (row.target_type === "all") return ALL_RECIPIENT_TEXT;
+  if (row.target_type === "customer") return SPECIFIC_RECIPIENT_TEXT;
+  if (row.target_type === "group") {
+    const names = (row.target_tenant_ids ?? []).map((id) =>
+      tenantNames.get(id),
+    );
+    return names.every(Boolean) ? names.join(", ") : undefined;
+  }
   if (row.tenant_id) return tenantNames.get(row.tenant_id);
   return row.grant_type === "granted"
     ? SPECIFIC_RECIPIENT_TEXT
@@ -197,6 +233,14 @@ export const TITLE = "쿠폰관리";
 // 지정 발행 쿠폰 등록과 수정 화면(CPN-02, CPN-04).
 export const DESIGNATED_TITLE = "지정 발행 쿠폰 정보";
 export const AUTO_TITLE = "자동 발급 쿠폰 정보";
+// 지정 발행 쿠폰의 발행 대상(CPN-02#3).
+export const TARGET_LABEL = "발행 대상(필수)";
+export const TARGET_OPTIONS = [
+  { value: "all", label: "전체 고객" },
+  { value: "group", label: "특정 그룹" },
+  { value: "customer", label: "특정 고객" },
+] as const;
+
 export const ISSUE_CONDITION_LABEL = "발행 대상(필수)";
 export const ISSUE_CONDITIONS = [
   "신규 회원가입",

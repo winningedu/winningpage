@@ -12,7 +12,8 @@ export const couponBenefitFields = {
   discount_rate: z.int().nullable(),
   max_discount_amount: z.int().nullable(),
   min_amount: z.int(),
-  stackable: z.boolean(),
+  // 모든 쿠폰은 단독으로만 사용한다(CPN-02#6). 응답 행은 저장돼 있던 값을 그대로 읽는다.
+  stackable: z.literal(false),
 };
 
 export const couponBenefitRow = {

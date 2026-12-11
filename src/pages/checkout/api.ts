@@ -91,7 +91,7 @@ export function selfPurchaseQuery() {
   });
 }
 
-/** 쓸 수 있는 쿠폰과 중복 사용 여부. 주문이 없거나 enabled 가 false 면 읽지 않는다. 학생 id 가 없으면 인자를 싣지 않는다. */
+/** 쓸 수 있는 쿠폰. 주문이 없거나 enabled 가 false 면 읽지 않는다. 학생 id 가 없으면 인자를 싣지 않는다. */
 export function useUsableCoupons(
   order: {
     id: string;

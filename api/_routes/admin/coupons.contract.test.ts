@@ -54,6 +54,8 @@ const COUPON = {
   stackable: false,
   grant_type: "auto",
   grant_on_signup: false,
+  target_type: null,
+  target_tenant_ids: null,
   valid_from: "2026-12-01",
   valid_until: "2026-12-31",
   max_uses_per_user: null,

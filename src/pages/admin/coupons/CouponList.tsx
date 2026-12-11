@@ -384,7 +384,8 @@ export default function CouponList() {
                                   그리지 않는다. */}
                           {/* 임시저장 쿠폰은 발급할 수 없다(CPN-01#12). */}
                           {status !== "draft" &&
-                            (row.grant_type === "granted" ||
+                            ((row.grant_type === "granted" &&
+                              row.target_type === null) ||
                               grantedCouponIds.has(row.id)) && (
                               <Button
                                 type="button"
