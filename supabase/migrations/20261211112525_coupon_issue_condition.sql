@@ -81,12 +81,17 @@ begin
     return null;
   end if;
 
+  if public.fn_test_payment_held(new.is_test_payment) then
+    return null;
+  end if;
+
   -- 환불, 취소로 바뀐 결제 완료 주문도 지난 주문이다(paid_at 이 남는다).
   if exists (
     select 1 from public.orders o
      where o.user_id = new.user_id
        and o.id <> new.id
        and (o.status in ('paid', 'refunded') or o.paid_at is not null)
+       and not public.fn_test_payment_held(o.is_test_payment)
   ) then
     return null;
   end if;

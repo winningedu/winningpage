@@ -151,4 +151,24 @@ begin
     (select count(*)::text from public.coupon_grants where coupon_id = v_coupon and user_id = v_student), '0');
 end $$;
 
+-- 테스트 결제를 격리하는 곳에서는 테스트 주문이 첫 주문이 아니다.
+insert into public.app_settings (key, value) values ('test_payments_sandbox', 'true'::jsonb)
+on conflict (key) do update set value = excluded.value;
+
+do $$
+declare
+  v_parent uuid := pg_temp.mk_user('cic-test-p@t.local', 'user', 'parent');
+  v_student uuid := pg_temp.mk_user('cic-test-s@t.local', 'user', 'student');
+  v_coupon uuid := pg_temp.mk_first_order_coupon('cic-test');
+begin
+  perform pg_temp.mk_order('cic-test-1', v_parent, v_student, true);
+  perform pg_temp.expect_text('보류한 테스트 결제에는 발급하지 않는다',
+    (select count(*)::text from public.coupon_grants where coupon_id = v_coupon and user_id = v_parent), '0');
+  perform pg_temp.mk_order('cic-test-2', v_parent, v_student);
+  perform pg_temp.expect_text('보류한 테스트 결제 뒤의 첫 실결제에는 발급한다',
+    (select count(*)::text from public.coupon_grants where coupon_id = v_coupon and user_id = v_parent), '1');
+end $$;
+
+update public.app_settings set value = 'false'::jsonb where key = 'test_payments_sandbox';
+
 rollback;
