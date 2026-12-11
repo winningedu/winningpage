@@ -7,7 +7,7 @@
 // 반드시 유한 시간 안에 실패로 정리되도록 한다 — 그래야 호출부가 재시도 UI로
 // 넘어갈 수 있다.
 
-import { browserTimeZone, isValidTimeZone } from "./time/zone";
+import { browserTimeZone, isValidTimeZone } from "#core/time/zone.js";
 
 export interface ApiFetchOptions {
   /** 기본 15000ms. AI 호출처럼 서버 처리 시간이 긴 엔드포인트는 넉넉히 늘려 넘긴다. */

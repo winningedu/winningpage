@@ -7,6 +7,7 @@
 //   권한 묶음의 권한 항목을 통째로 바꾼다. 옛 화면처럼 지우고 다시 넣는다(두 단계라 원자적이지 않다).
 // 둘 다 최고 관리자 전용이다.
 
+import { allInOrder } from "#core/concurrency/allInOrder.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
 import {
   type Role,
@@ -15,7 +16,6 @@ import {
 } from "#shared/roles/contract.js";
 import { ROLE_ERROR, roleIdParams } from "#shared/roles/detail.js";
 import { permissionItemsBody, type SavedItems } from "#shared/staff/detail.js";
-import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";

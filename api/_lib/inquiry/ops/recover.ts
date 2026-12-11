@@ -1,4 +1,4 @@
-import type { Tables } from "../../../../src/types/database.types.js";
+import type { Tables } from "#core/db/database.types.js";
 // 관리자 실패 세션 복구(POST /api/admin/inquiry-recover)의 순수 규칙.
 //
 // 복구는 새 세션을 만든다. 종결된 원본(archived + generation_state.terminal)은 건드리지 않고

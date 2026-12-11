@@ -1,5 +1,5 @@
 // 성장 리포트(주간/월간) 조립. GET /api/goal/report 와 콘솔 코칭 리포트(월간)가 같은 본문을 쓴다.
-// 집계 산술은 src/lib/goal/report/aggregate.ts, 자연어 슬롯은 insights.ts 에 있고 여기는 조회와 조립만 한다.
+// 집계 산술은 core/goal/report/aggregate.ts, 자연어 슬롯은 insights.ts 에 있고 여기는 조회와 조립만 한다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -23,7 +23,7 @@ import {
   sumHoursByProfile,
   summarizePlanTaskCompletion,
   toNum,
-} from "../../../src/lib/goal/report/aggregate.js";
+} from "#core/goal/report/aggregate.js";
 import {
   buildConditionTip,
   buildCoreItemsTip,
@@ -34,8 +34,8 @@ import {
   buildMonthlyStrategy,
   buildSubjectShareTip,
   buildTimeSlotTip,
-} from "../../../src/lib/goal/report/insights.js";
-import { addDaysYmd, dayStartUtc, ymdIn } from "../../../src/lib/time/day.js";
+} from "#core/goal/report/insights.js";
+import { addDaysYmd, dayStartUtc, ymdIn } from "#core/time/day.js";
 import {
   fetchActiveCohortProfileIds,
   fetchDailyRecordsForProfilesInRange,

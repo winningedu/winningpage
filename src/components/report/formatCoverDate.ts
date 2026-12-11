@@ -1,4 +1,4 @@
-import { ymdIn } from "@/lib/time/day";
+import { ymdIn } from "#core/time/day.js";
 
 /** 표지 날짜 표기 `2026. 10. 16` (회원 시간대 기준). 값이 없거나 날짜가 아니면 null. */
 export function formatCoverDate(

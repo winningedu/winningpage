@@ -1,9 +1,9 @@
 // 브라우저 전용 HTTP 클라이언트. 재시도는 react-query가 맡으므로 ky retry 는 끈다.
 
 import ky, { isHTTPError, isNetworkError, isTimeoutError } from "ky";
+import { browserTimeZone, isValidTimeZone } from "#core/time/zone.js";
 import { type Problem, problemSchema } from "#shared/http/problem.js";
 import { supabase } from "../supabase";
-import { browserTimeZone, isValidTimeZone } from "../time/zone";
 
 interface ApiErrorInit {
   status: number | null;

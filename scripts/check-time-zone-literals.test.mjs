@@ -130,7 +130,7 @@ describe("check-time-zone-literals", () => {
 
   test("시간 모듈, 테스트 파일, 검사 스크립트 자신은 건너뛴다", () => {
     const line = 'const tz = "Asia/Seoul";\n';
-    put("src/lib/time/zone.ts", line);
+    put("core/time/zone.ts", line);
     put("src/lib/a.test.ts", line);
     put("src/a.test.tsx", line);
     put("api/a.spec.ts", line);

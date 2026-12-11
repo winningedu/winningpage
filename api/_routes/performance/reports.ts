@@ -48,12 +48,12 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
+import type { Json, Tables } from "#core/db/database.types.js";
 import {
   type reportDetailResponse,
   type reportsListResponse,
   reportsQuery,
 } from "#shared/performance/reports.js";
-import type { Json, Tables } from "../../../src/types/database.types.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, problemResponse } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

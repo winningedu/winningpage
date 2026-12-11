@@ -8,6 +8,7 @@
 // (routeMiddlewareCache.ts의 모듈 레벨 Map과 동일한 이유).
 import { QueryClient, queryOptions } from "@tanstack/react-query";
 import type { z } from "zod";
+import { ymdIn } from "#core/time/day.js";
 import {
   SESSION_CHECK_CODE,
   sessionCheckResponse,
@@ -26,7 +27,6 @@ import { ApiError, api, hasSession } from "./http/client";
 import { performanceRequest } from "./performance/apiClient";
 import { fetchSubmissionForm } from "./performance/submission";
 import { supabase } from "./supabase";
-import { ymdIn } from "./time/day";
 
 type PerformanceBootstrapPayload = z.output<typeof bootstrapResponse>;
 

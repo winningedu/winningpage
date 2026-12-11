@@ -24,13 +24,13 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
+import { startEarly } from "#core/concurrency/startEarly.js";
 import {
   SEND_PHONE_CODE_ERROR,
   sendPhoneCodeBody,
   sendPhoneCodePurposeSchema,
   type sendPhoneCodeResponseSchema,
 } from "#shared/account/send-phone-code.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

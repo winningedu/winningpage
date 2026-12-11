@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
+import { formatGradeLabel } from "#core/report/formatGradeLabel.js";
 import DesignBody from "@/components/inquiry/design/DesignBody";
 import {
   useInquiryScreenStep,
@@ -8,7 +9,6 @@ import {
 import { INQUIRY_PATHS } from "@/components/inquiry/inquiryPaths";
 import StepGate from "@/components/inquiry/StepGate";
 import StepGuardCard from "@/components/inquiry/StepGuardCard";
-import { formatGradeLabel } from "@/components/report/formatGradeLabel";
 import PdfSaveButton from "@/components/report/PdfSaveButton";
 import ReportCoverPage from "@/components/report/ReportCoverPage";
 import { buttonVariants } from "@/components/ui/button";

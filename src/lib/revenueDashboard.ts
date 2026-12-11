@@ -10,7 +10,7 @@
 // ⚠️ 매출은 net_amount 합이다(사용자 확정 2026-08-23). 환불은 "승인"이 아니라
 //    실제 환불 완료 기준이고, 그 판정도 뷰가 마쳤다.
 
-import { addDaysYmd, ymdIn } from "./time/day";
+import { addDaysYmd, ymdIn } from "#core/time/day.js";
 
 export interface RevenueRowLike {
   paid_at: string | null;

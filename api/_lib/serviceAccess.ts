@@ -19,7 +19,7 @@
 
 import type { IncomingHttpHeaders } from "node:http";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { startEarly } from "../../src/lib/concurrency/startEarly.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
 import { isSchoolmentorSite } from "./site.js";
 import {
   PROGRAM_KEY_BY_SERVICE,

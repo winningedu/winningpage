@@ -8,10 +8,10 @@ import {
 } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { LIKERT_LEVELS } from "#core/diagnosis-v3/likert.js";
+import { OPTIONS } from "#core/diagnosis-v3/options.js";
+import type { QuestionId } from "#core/diagnosis-v3/types.js";
 import { statementsFor } from "@/data/diagnosisSurveyV3";
-import { LIKERT_LEVELS } from "@/lib/diagnosis-v3/likert";
-import { OPTIONS } from "@/lib/diagnosis-v3/options";
-import type { QuestionId } from "@/lib/diagnosis-v3/types";
 import { q23Order } from "@/lib/renewalSurvey";
 import SurveyQuestionList from "./SurveyQuestionList";
 import type { CascadeLevel } from "./types";

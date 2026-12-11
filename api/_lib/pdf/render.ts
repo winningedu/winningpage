@@ -10,7 +10,7 @@ import puppeteer, {
   type BrowserContext,
   type Page,
 } from "puppeteer-core";
-import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
 import {
   acquireWithTimeout,
   createSemaphore,

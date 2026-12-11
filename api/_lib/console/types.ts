@@ -1,7 +1,7 @@
 // 코칭 판정 엔진과 그 입력(자료 읽기, 문구, 학습진단 상세)이 함께 쓰는 서버 타입. HTTP 를 넘는 모양은 shared/console 의 zod 계약에 둔다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { DiagnosisV3Scores } from "../../../src/lib/diagnosis-v3/index.js";
+import type { DiagnosisV3Scores } from "#core/diagnosis-v3/index.js";
 import type { EXECUTION_AREAS, READINESS_AREAS } from "./coaching.js";
 import type { SERVICE_KEYS } from "./serviceUsage.js";
 

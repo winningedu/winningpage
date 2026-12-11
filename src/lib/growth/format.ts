@@ -1,6 +1,6 @@
 // 성장설계 화면 공용 날짜 포맷. 서버 시각은 ISO 문자열이고 화면은 회원 시간대 날짜로 보여 준다.
 
-import { browserTimeZone } from "@/lib/time/zone";
+import { browserTimeZone } from "#core/time/zone.js";
 
 /**
  * `2026년 11월 14일`. timeZone 은 회원 시간대(리포트 응답의 timeZone).

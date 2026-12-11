@@ -4,7 +4,7 @@ import type {
   ReportCover,
   ReportStepKey,
   ReportTag,
-} from "@/lib/selfeval/reportTypes";
+} from "#core/selfeval/reportTypes.js";
 
 const CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳";
 

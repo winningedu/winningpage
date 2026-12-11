@@ -49,7 +49,7 @@
 //   행별로 try/catch를 감싸 실패를 격리한다. 실패 기록(`embedding_status='error'`)
 //   자체가 또 실패해도 로그만 남기고 원래 루프는 계속 돈다.
 
-import type { Tables } from "../../src/types/database.types.js";
+import type { Tables } from "#core/db/database.types.js";
 import { performanceTraceContext } from "../_lib/ai/telemetry/performanceContext.js";
 import { createAiTrace } from "../_lib/ai/telemetry/trace.js";
 import { cronApp, cronRoute } from "../_lib/hono/cron.js";

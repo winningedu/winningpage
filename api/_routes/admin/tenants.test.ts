@@ -34,7 +34,7 @@ vi.mock("../../_lib/supabaseUser.js", () => ({
   },
 }));
 
-vi.mock("../../../src/config/sites.js", () => ({
+vi.mock("#core/sites/sites.js", () => ({
   SITES: {
     schoolmentor: {
       features: {

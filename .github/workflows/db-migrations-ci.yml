@@ -161,7 +161,7 @@ jobs:
         if: steps.changes.outputs.supabase == 'true'
         run: supabase db lint --fail-on error
 
-      # src/types/database.types.ts는 supabase gen types의 생성물(pnpm gen:types)이다.
+      # core/db/database.types.ts는 supabase gen types의 생성물(pnpm gen:types)이다.
       # 마이그레이션 PR이 이 재생성을 빼먹으면 타입과 DB가 어긋난 채로 머지된다 —
       # 방금 재생한 로컬 DB에서 타입을 다시 뽑아 커밋본과 비교해 잡는다.
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -183,7 +183,7 @@ jobs:
 
       - name: Check committed database.types.ts matches schema
         if: steps.changes.outputs.supabase == 'true'
-        run: node scripts/check-database-types-drift.mjs src/types/database.types.ts /tmp/database.types.generated.ts
+        run: node scripts/check-database-types-drift.mjs core/db/database.types.ts /tmp/database.types.generated.ts
 
   # 위 잡이 전부 성공했을 때만 이 트리의 통과 기록을 남긴다. 건너뛴 실행은 기록하지 않는다.
   record-tree:

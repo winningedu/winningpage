@@ -6,7 +6,7 @@
 // 쓰지 않는다.
 //
 // 날짜 조각은 `api/_routes/goal/report.js`의 `resolveWeeklyPeriod`/`resolveMonthlyPeriod`
-// (`src/lib/goal/report/aggregate.ts`)가 만드는 `periodLabel = "${start} ~ ${end}"`에서
+// (`core/goal/report/aggregate.ts`)가 만드는 `periodLabel = "${start} ~ ${end}"`에서
 // 뽑는다 — 서버 응답은 `periodKey`(주간은 그 주 월요일 YMD, 월간은 YYYY-MM)를 그대로
 // 클라이언트에 내려주지 않으므로, 화면에 이미 있는 `periodLabel`의 시작일 토큰을
 // 재사용한다(새 서버 필드를 만들지 않는다). 형식이 예상과 다르면(로딩 중이라

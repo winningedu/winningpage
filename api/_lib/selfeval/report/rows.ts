@@ -1,6 +1,6 @@
 // 리포트 입력 행 변환(명세 No.140, 141, 158). DB 행에서 순수 규칙만 떼어 단위로 검증한다.
 
-import type { Tables } from "../../../../src/types/database.types.js";
+import type { Tables } from "#core/db/database.types.js";
 import { recordStatusOf, submittedAtOf } from "../rows.js";
 import { academicYearWindow } from "./date.js";
 import type {

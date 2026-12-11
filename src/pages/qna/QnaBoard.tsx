@@ -1,6 +1,7 @@
 import { Lock } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
+import { formatDate } from "#core/time/format.js";
 import { KIND_LABEL, STATUS_LABEL } from "#shared/qna/labels.js";
 import {
   QNA_KINDS,
@@ -23,7 +24,6 @@ import {
 import { site } from "@/config/site";
 import { useAuth } from "@/context/AuthProvider";
 import { useToast } from "@/context/ToastContext";
-import { formatDate } from "@/lib/time/format";
 import { useQnaPosts } from "./api";
 import { qnaErrorMessage } from "./errors";
 

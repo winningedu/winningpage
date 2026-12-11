@@ -67,7 +67,7 @@ const MAX_DIFF_SAMPLES = 30;
 /** @typedef {import("../src/lib/admissionDoc.ts").SectionKey} SectionKey */
 /** @typedef {Exclude<`${SectionKey}_html`, "recruitment_quota_html"> | "recruitment_result_html"} HtmlColumn */
 /** @typedef {`${SectionKey}_json`} JsonColumn */
-/** @typedef {import("../src/types/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
+/** @typedef {import("../core/db/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
 /** @typedef {Pick<ResourceTableRow, "university_name" | HtmlColumn | JsonColumn>} ResourceRow */
 
 // CLI 인자는 직접 실행(isMainModule) 분기 안에서만 파싱해 함수 인자로

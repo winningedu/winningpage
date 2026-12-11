@@ -24,12 +24,12 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
+import { startEarly } from "#core/concurrency/startEarly.js";
 import {
   LOOKUP_CHILD_CODE,
   lookupChildBody,
   type lookupChildResponse,
 } from "#shared/account/lookup-child.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import {
   methodNotAllowed,

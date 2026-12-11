@@ -1,6 +1,6 @@
 // 성장설계 자료 수집 요약(순수 함수). 시안 활동 선택 화면과 명세 No.37~51, No.121 을 따른다.
 
-import type { Tables } from "../../../../src/types/database.types.js";
+import type { Tables } from "#core/db/database.types.js";
 import { EXTRACURRICULAR_GROUPS } from "../../activityGroup.js";
 import { deriveGradeSystem, semesterAverages } from "../gradeSystem.js";
 import { semesterSubjectsFromNaesin } from "../prefill.js";

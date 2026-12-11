@@ -1,6 +1,13 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
+import {
+  durationLabelToMinutes,
+  formatWeekRangeLabel,
+  getTodayShortKeyInWeek,
+  getWeekDates,
+  WEEKDAY_LABELS,
+} from "#core/goal/planUtils.js";
 import GoalCard from "@/components/goal/GoalCard";
 import GoalPageHeader from "@/components/goal/GoalPageHeader";
 import {
@@ -11,13 +18,6 @@ import AddTaskModal from "@/components/goal/modals/AddTaskModal";
 import WeekdayPlanBoard from "@/components/goal/plan/WeekdayPlanBoard";
 import { useStudentTimeZone } from "@/hooks/useStudentTimeZone";
 import { createGoalPlanTask, deleteGoalPlanTask } from "@/lib/goalApi";
-import {
-  durationLabelToMinutes,
-  formatWeekRangeLabel,
-  getTodayShortKeyInWeek,
-  getWeekDates,
-  WEEKDAY_LABELS,
-} from "@/lib/goalPlanUtils";
 import { goalWeekTasksQueryOptions } from "@/lib/queryClient";
 
 interface WeeklyTaskDraft {

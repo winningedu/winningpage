@@ -3,7 +3,7 @@
 // api/_routes/goal/grades.js 의 회차 레코드({term, value, subjects, ...})를 화면이 쓰는 두 모양으로
 // 바꾼다: GoalTable 행(과목별 값 + 평균), KPI/이력 카드용 "최신값·직전 대비 증감".
 //
-// ⚠ 여기 있는 산술은 전부 단순 뺄셈·평균이다. src/lib/goal/calc/ 의 확률 파이프라인과는
+// ⚠ 여기 있는 산술은 전부 단순 뺄셈·평균이다. core/goal/calc/ 의 확률 파이프라인과는
 // 무관하다 — 성적 기록 UoW 스코프(팀장 확정)가 "확률 재계산 없음"이라 calc 모듈을 아예
 // import 하지 않는다.
 

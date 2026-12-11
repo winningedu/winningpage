@@ -3,8 +3,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useRef } from "react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import type { ReportView } from "#core/selfeval/reportTypes.js";
 import { SAMPLE_PAYLOAD } from "@/components/selfeval/report/testFixtures";
-import type { ReportView } from "@/lib/selfeval/reportTypes";
 import { makeDetail, makeReport, makeSections } from "./testFixtures";
 
 const {

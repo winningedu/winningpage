@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { Link, useLocation } from "react-router";
+import type { Tables } from "#core/db/database.types.js";
 import { headerProfileResponse } from "#shared/mypage/header-profile.js";
 import chevronIcon from "@/assets/header/chevron.svg";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,6 @@ import { classifyMember, getMemberLabel } from "@/lib/memberAccess";
 import { queryClient } from "@/lib/queryClient";
 import { supabase } from "@/lib/supabase";
 import { CONSOLE_BASE } from "@/pages/console/menu";
-import type { Tables } from "@/types/database.types";
 import MobileNavDrawer from "./MobileNavDrawer";
 import { buildMyMenu, toMyMenuRole } from "./myMenuItems";
 

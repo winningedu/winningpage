@@ -2,7 +2,7 @@
 // 기관과 학년도로 항상 거르고, 학년도가 다른 추가 반은 읽지 않는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Tables } from "../../../src/types/database.types.js";
+import type { Tables } from "#core/db/database.types.js";
 import { readQuery } from "./directory.js";
 import { fetchAllRows } from "./paging.js";
 

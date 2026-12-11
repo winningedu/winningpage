@@ -7,13 +7,14 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
+import { gradeFilterMatches } from "#core/console/enrollmentInput.js";
+import type { Tables } from "#core/db/database.types.js";
+import { diffDaysYMD } from "#core/goal/calc/index.js";
+import { ymdIn } from "#core/time/day.js";
 import {
   type studentListResponseSchema,
   studentsQuerySchema,
 } from "#shared/console/students.js";
-import { diffDaysYMD } from "../../../src/lib/goal/calc/index.js";
-import { ymdIn } from "../../../src/lib/time/day.js";
-import type { Tables } from "../../../src/types/database.types.js";
 import { loadDiagnosisStatus } from "../../_lib/console/diagnosisStatus.js";
 import {
   compareClassName,
@@ -22,7 +23,6 @@ import {
   loadTenant,
   readAll,
 } from "../../_lib/console/directory.js";
-import { gradeFilterMatches } from "../../_lib/console/enrollmentInput.js";
 import {
   loadExtraClasses,
   loadStudentIdsWithExtraIn,

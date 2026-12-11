@@ -29,7 +29,7 @@ vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
   createSupabaseAdmin: () => kit.gate?.admin ?? createFakeAdmin(kit.state),
 }));
 
-import { ymdIn } from "../../../src/lib/time/day.js";
+import { ymdIn } from "#core/time/day.js";
 import { weekWindows } from "../../_lib/console/goalRate.js";
 import { SERVICE_KEYS } from "../../_lib/console/serviceUsage.js";
 import { app } from "../app.js";

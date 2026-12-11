@@ -6,13 +6,13 @@
 // 리포트 스냅샷 + 완료 항목으로 계산).
 
 import type { z } from "zod";
+import type { Tables } from "#core/db/database.types.js";
 import type {
   planGroupSchema,
   planItemViewSchema,
   planProgressSchema,
   programHandoffSchema,
 } from "#shared/growth/plan.js";
-import type { Tables } from "../../../../src/types/database.types.js";
 
 import type { Axis, PlanPeriod, PlanPriority, Track } from "../types.js";
 

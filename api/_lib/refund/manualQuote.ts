@@ -2,11 +2,11 @@
 // 요청일의 하루 첫 순간(결제한 회원의 시간대)을 기준 시각으로 fn_refund_quote 를 부르고, 최대 환불 금액(fn_manual_refund_context)으로 맞춘다.
 
 import { z } from "zod";
+import { dayStartUtc } from "#core/time/day.js";
 import {
   type ManualRefundQuote,
   manualRefundContextSchema,
 } from "#shared/refund/manual.js";
-import { dayStartUtc } from "../../../src/lib/time/day.js";
 import { throwManualRpcError } from "./manualRpc.js";
 import type { UserDb } from "./types.js";
 

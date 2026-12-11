@@ -1,7 +1,7 @@
 // 리포트 입력 읽기(명세 No.133~173). service_role 로 읽으므로 모든 쿼리에 profile_id 나 세션 id 조건을 건다.
 // DB 에 묶인 얇은 계층이라 단위 테스트는 두지 않고, 변환 규칙은 rows.ts 와 stages.ts 에서 검증한다.
 
-import type { ReportStepKey } from "../../../../src/lib/selfeval/reportTypes.js";
+import type { ReportStepKey } from "#core/selfeval/reportTypes.js";
 import { must, mustRead } from "../../db/must.js";
 import type { Db } from "../../types.js";
 import type { Improvement, SessionRow } from "../types.js";

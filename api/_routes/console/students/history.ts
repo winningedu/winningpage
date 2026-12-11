@@ -5,11 +5,12 @@
 // q 는 실명 부분 일치다. 이력은 지난 학년도의 학급까지 최신순이고, 이용 서비스 수는 쪽에 보이는 학생만 센다.
 
 import type { z } from "zod";
+import { gradeFilterMatches } from "#core/console/enrollmentInput.js";
+import type { Tables } from "#core/db/database.types.js";
 import {
   studentHistoryQuerySchema,
   type studentHistoryResponseSchema,
 } from "#shared/console/students/history.js";
-import type { Tables } from "../../../../src/types/database.types.js";
 import {
   compareClassName,
   gradeRank,
@@ -18,7 +19,6 @@ import {
   loadTenant,
   readAll,
 } from "../../../_lib/console/directory.js";
-import { gradeFilterMatches } from "../../../_lib/console/enrollmentInput.js";
 import { displayNamesFor } from "../../../_lib/console/maskName.js";
 import { paginate } from "../../../_lib/console/paging.js";
 import { scopeQuery } from "../../../_lib/console/scope.js";

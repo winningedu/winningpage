@@ -15,8 +15,8 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   },
 }));
 // 표시 시간대는 브라우저 시간대다. 테스트는 한 곳으로 고정한다.
-vi.mock("@/lib/time/zone", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/time/zone")>()),
+vi.mock("#core/time/zone.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#core/time/zone.js")>()),
   browserTimeZone: () => "Asia/Seoul", // tz-literal-ok: 테스트가 브라우저 시간대를 고정한다
 }));
 

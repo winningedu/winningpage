@@ -1,7 +1,7 @@
 // 04장 수기 수행보고 연관성(명세 No.162~164, 198). 확인한 수기 메모가 1건 이상일 때만 그린다.
 // 날짜, 원문, 문장 번호, 반영률, 요약 틀은 코드가 만들고 연결 설명과 요약 끝 한 문장만 모델이 쓴다.
 
-import type { ReportCh04 } from "../../../../src/lib/selfeval/reportTypes.js";
+import type { ReportCh04 } from "#core/selfeval/reportTypes.js";
 import { memoRateTemplate, REASON_LABELS } from "./copy.js";
 import { dashToDot } from "./date.js";
 import type { BodySentences, BuildInput, Ch02Built } from "./types.js";

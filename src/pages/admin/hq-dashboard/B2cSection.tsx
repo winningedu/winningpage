@@ -6,9 +6,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId } from "react";
 import { useSearchParams } from "react-router";
+import { ymdIn } from "#core/time/day.js";
+import { browserTimeZone } from "#core/time/zone.js";
 import { site } from "@/config/site";
-import { ymdIn } from "@/lib/time/day";
-import { browserTimeZone } from "@/lib/time/zone";
 import { AdminCardsSkeleton } from "@/pages/admin/shared/skeletons/AdminCardsSkeleton";
 import { fetchHqB2c, fetchLoginStats } from "./api";
 import ErrorBox from "./ErrorBox";

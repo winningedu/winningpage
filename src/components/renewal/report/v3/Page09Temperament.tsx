@@ -1,5 +1,5 @@
 // Page 9: temperament profile (22_리포트요소 r86-r94).
-import type { Page9 } from "@/lib/diagnosis-v3/types";
+import type { Page9 } from "#core/diagnosis-v3/types.js";
 import {
   Bullets,
   Note,

@@ -1,6 +1,7 @@
 // Page 16: services (22_리포트요소 r115-r121).
+
+import type { Page16 } from "#core/diagnosis-v3/types.js";
 import { site } from "@/config/site";
-import type { Page16 } from "@/lib/diagnosis-v3/types";
 import {
   Bullets,
   Note,

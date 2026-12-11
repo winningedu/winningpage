@@ -3,6 +3,7 @@
 
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import type { z } from "zod";
+import { normalizeClassName } from "#core/console/className.js";
 import {
   SCHOOL_SIGNUP_ERROR,
   type schoolStudentBody,
@@ -10,7 +11,6 @@ import {
 } from "#shared/signup/school-student.js";
 import { SIGNUP_ERROR } from "#shared/signup/tenant-lookup.js";
 import { SYNTHETIC_DOMAIN } from "../auth/login.js";
-import { normalizeClassName } from "../console/className.js";
 import { ProblemError } from "../hono/problem.js";
 import { sendAndLog } from "../messaging/alimtalkSend.js";
 import { mapSignupRpcError } from "./errors.js";

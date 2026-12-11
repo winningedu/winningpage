@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import type { ReportPayload } from "@/lib/selfeval/reportTypes";
+import type { ReportPayload } from "#core/selfeval/reportTypes.js";
 import SelfevalReportDocument from "./SelfevalReportDocument";
 import { SAMPLE_PAYLOAD } from "./testFixtures";
 

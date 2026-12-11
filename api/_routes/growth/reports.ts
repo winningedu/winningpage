@@ -41,6 +41,7 @@
 // 조립 규칙은 api/_lib/growth/report/view.ts 의 순수 함수로 검증한다.
 
 import type { z } from "zod";
+import { startEarly } from "#core/concurrency/startEarly.js";
 import { GROWTH_ERROR } from "#shared/growth/contract.js";
 import {
   type childReportsListResponseSchema,
@@ -48,7 +49,6 @@ import {
   type reportsListResponseSchema,
   reportsQuery,
 } from "#shared/growth/reports.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { must } from "../../_lib/db/must.js";
 import { loadMemberTimeZone } from "../../_lib/growth/memberZone.js";
 import {

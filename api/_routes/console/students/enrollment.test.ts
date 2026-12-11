@@ -2,12 +2,12 @@
 // 관리자 클라이언트는 createSupabaseAdmin 모킹으로 바꿔 끼우고, 조회는 eq/in 필터를 실제로 적용하는 메모리 표로 흉내 낸다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { ENROLLMENT_GRADES } from "#core/console/enrollmentInput.js";
 import {
   enrollmentGradeSchema,
   enrollmentResponseSchema,
 } from "#shared/console/students/enrollment.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
-import { ENROLLMENT_GRADES } from "../../../_lib/console/enrollmentInput.js";
 
 type Row = Record<string, unknown>;
 

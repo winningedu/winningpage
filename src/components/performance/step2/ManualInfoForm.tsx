@@ -1,8 +1,8 @@
 import type { FormEvent } from "react";
 import { useState } from "react";
+import { GUIDE_FREETEXT_MAX_LENGTH } from "#core/performance/guide-freetext.js";
 import PrimaryButton from "@/components/auth/PrimaryButton";
 import InlineCard from "@/components/performance/chat/InlineCard";
-import { GUIDE_FREETEXT_MAX_LENGTH } from "../../../../api/_lib/performance/guide-freetext.js";
 
 interface ManualInfoFormProps {
   /** 검증 통과 후 호출. 앞뒤 공백은 제거된 값이다. */

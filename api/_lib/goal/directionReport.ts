@@ -1,4 +1,4 @@
-import { GRADE_PERCENTILE } from "../../../src/lib/goal/calc/jeongsi.js";
+import { GRADE_PERCENTILE } from "#core/goal/calc/jeongsi.js";
 import type {
   DirectionReportDocument,
   DirectionSourceType,

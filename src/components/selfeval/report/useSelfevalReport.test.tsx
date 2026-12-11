@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import type { ReportView } from "@/lib/selfeval/reportTypes";
+import type { ReportView } from "#core/selfeval/reportTypes.js";
 import { SAMPLE_PAYLOAD } from "./testFixtures";
 
 const { fetchReportMock, buildReportMock } = vi.hoisted(() => ({

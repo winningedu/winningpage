@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
+import { GUIDE_FREETEXT_MAX_LENGTH } from "#core/performance/guide-freetext.js";
 import { analyzeGuideResponse } from "#shared/performance/analyze-guide.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
-import { GUIDE_FREETEXT_MAX_LENGTH } from "../../_lib/performance/guide-freetext.js";
 import {
   authOnlyDb,
   paidDb,

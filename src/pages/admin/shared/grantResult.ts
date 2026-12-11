@@ -1,5 +1,5 @@
+import { formatDate } from "#core/time/format.js";
 import type { QuotaSnapshot } from "#shared/program-quota/contract.js";
-import { formatDate } from "@/lib/time/format";
 
 // 이용권 부여 직후 회차 현황을 한 문장으로 만든다. growth, inquiry, selfeval 부여 다이얼로그가 쓴다.
 // 부여 행이 있는 상태에서 quotaTotal 이 null 이면 회차 무제한, planEndsAt 이 null 이면 기간 무제한이다.

@@ -5,11 +5,11 @@
 // 범위 밖과 다른 기관의 학생은 404 로 숨긴다. 코칭은 학교 관리자와 담당 학급 학생에게만 열린다.
 
 import type { z } from "zod";
+import type { Tables } from "#core/db/database.types.js";
 import {
   enrollmentHistoryQuerySchema,
   type enrollmentHistoryResponseSchema,
 } from "#shared/console/students/enrollment-history.js";
-import type { Tables } from "../../../../src/types/database.types.js";
 import {
   loadClassIndex,
   loadProfileNames,

@@ -13,6 +13,16 @@
 //   (오류는 problem 바디, 계약은 shared/diagnosis/submit.ts. 200 에는 ok 필드가 없다.)
 
 import type { z } from "zod";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import {
+  type DiagnosisV3Context,
+  SCHEMA_VERSION,
+  scoreDiagnosisV3,
+  validateAnswers,
+} from "#core/diagnosis-v3/index.js";
+import { SITES } from "#core/sites/sites.js";
+import { ymdIn } from "#core/time/day.js";
+import { isValidTimeZone } from "#core/time/zone.js";
 import {
   DIAGNOSIS_MAX_ANSWERS_BYTES,
   DIAGNOSIS_SUBMIT_CODE,
@@ -20,16 +30,6 @@ import {
   type diagnosisSubmitResponse,
 } from "#shared/diagnosis/submit.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
-import { SITES } from "../../../src/config/sites.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
-import {
-  type DiagnosisV3Context,
-  SCHEMA_VERSION,
-  scoreDiagnosisV3,
-  validateAnswers,
-} from "../../../src/lib/diagnosis-v3/index.js";
-import { ymdIn } from "../../../src/lib/time/day.js";
-import { isValidTimeZone } from "../../../src/lib/time/zone.js";
 import { fetchAdmissionInputs } from "../../_lib/diagnosis/admissionInputs.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";

@@ -54,7 +54,7 @@ const DAY_KEY: Record<string, WeekdayKey> = {
 };
 
 // todayKey(선택) — 현재 표시 중인 주에 오늘이 포함될 때만 그 요일의 short key를
-// 넘긴다(src/lib/goalPlanUtils.js getTodayShortKeyInWeek). 확정 사항: 오늘 요일은
+// 넘긴다(core/goal/planUtils.js getTodayShortKeyInWeek). 확정 사항: 오늘 요일은
 // 헤더 pill에 링 강조 + 굵기를 한 단계 더 올려 표시한다(원래 확정 pill 디자인은
 // 그대로 두고 얹기만 한다).
 export default function WeekdayPlanBoard({

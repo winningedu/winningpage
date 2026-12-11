@@ -6,6 +6,7 @@
 // 휴대폰에서는 화면 전체를 쓴다.
 
 import { useEffect, useRef, useState } from "react";
+import { browserTimeZone } from "#core/time/zone.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import GoalMonthlyReportBody, {
   type GrowthReport as GoalMonthlyReport,
@@ -30,7 +31,6 @@ import {
   downloadReportPdf,
   getReportAccessToken,
 } from "@/lib/report/downloadReportPdf";
-import { browserTimeZone } from "@/lib/time/zone";
 import { buildReportFileName } from "@/pages/renewal/reportFileName";
 import { useConsoleMe } from "../useConsoleMe";
 import { ContentsMenu, ContentsRail } from "./ReportContents";

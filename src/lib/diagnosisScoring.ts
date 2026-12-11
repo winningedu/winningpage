@@ -21,7 +21,7 @@ import {
   isUsableNumber,
   middleAvgToNine,
   roundHalfUp,
-} from "@/data/diagnosisGradeScale.js";
+} from "#core/diagnosis/gradeScale.js";
 import {
   // §11 자체 결정 상수 — 값은 전부 표에 있고 이 모듈은 읽기만 한다.
   ADMISSION_BAND_BASE_PROBABILITY,

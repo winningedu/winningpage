@@ -1,9 +1,9 @@
 // 콘솔 화면이 함께 쓰는 날짜 표기. 서버는 UTC 시각을 내리고, 화면이 브라우저 시간대로 바꿔 보여 준다.
 
-import { diffDaysYMD } from "@/lib/goal/calc/index.js";
-import { ymdIn } from "@/lib/time/day.js";
-import { formatDate, formatDateTime } from "@/lib/time/format.js";
-import { browserTimeZone } from "@/lib/time/zone.js";
+import { diffDaysYMD } from "#core/goal/calc/index.js";
+import { ymdIn } from "#core/time/day.js";
+import { formatDate, formatDateTime } from "#core/time/format.js";
+import { browserTimeZone } from "#core/time/zone.js";
 
 /** 2026-11-05 를 2026.11.05 로. */
 export const dotDate = (ymd: string) => ymd.replaceAll("-", ".");

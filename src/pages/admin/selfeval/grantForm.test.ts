@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from "vitest";
 import { buildGrantBody, validateGrantForm } from "./grantForm";
 
 const zone = vi.hoisted(() => ({ tz: "Asia/Seoul" }));
-vi.mock("@/lib/time/zone", () => ({ browserTimeZone: () => zone.tz }));
+vi.mock("#core/time/zone.js", () => ({ browserTimeZone: () => zone.tz }));
 
 const ok = { profileId: "p1", sessionQuota: "3", months: "6", endsAt: "" };
 

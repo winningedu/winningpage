@@ -1,6 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
+import {
+  formatCooldownUnlockLabel,
+  formatTodayDateMeta,
+} from "#core/goal/planUtils.js";
 import RecordCooldownSummary from "@/components/goal/dashboard/RecordCooldownSummary";
 import GoalPageHeader from "@/components/goal/GoalPageHeader";
 import ChipSelectSection from "@/components/goal/study/ChipSelectSection";
@@ -28,10 +32,6 @@ import {
   generateGoalAdvice,
   submitDailyRecord,
 } from "@/lib/goalApi";
-import {
-  formatCooldownUnlockLabel,
-  formatTodayDateMeta,
-} from "@/lib/goalPlanUtils";
 import { goalDailyRecordQueryOptions } from "@/lib/queryClient";
 import { goalNotAllowedMessage } from "@/lib/tenantBlock";
 

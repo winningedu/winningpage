@@ -2,7 +2,7 @@
 // 회원 하나에 카카오 하나, 카카오 하나에 회원 하나는 표의 키(user_id primary key, kakao_id unique)가 지킨다. 동시 연결은 insert 의 23505 가 가른다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { allInOrder } from "../../../../src/lib/concurrency/allInOrder.js";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
 
 const TABLE = "kakao_links";
 const KAKAO_ID_UNIQUE = "kakao_links_kakao_id_key";

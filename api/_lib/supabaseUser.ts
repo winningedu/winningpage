@@ -2,7 +2,7 @@
 // RLS 와 auth.uid() 가 그 사용자로 적용된다. secret 키 클라이언트(supabaseAdmin.ts)와 달리 권한을 우회하지 않는다.
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "../../src/types/database.types.js";
+import type { Database } from "#core/db/database.types.js";
 import { getEnv } from "./supabaseAdmin.js";
 
 export function createSupabaseUserClient(

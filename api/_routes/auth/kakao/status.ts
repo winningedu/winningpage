@@ -7,8 +7,8 @@
 //   401 UNAUTHENTICATED
 
 import type { z } from "zod";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
 import type { kakaoStatusResponseSchema } from "#shared/auth/kakao.js";
-import { allInOrder } from "../../../../src/lib/concurrency/allInOrder.js";
 import {
   findKakaoIdByUser,
   hasPassword,

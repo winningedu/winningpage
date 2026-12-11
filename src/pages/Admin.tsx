@@ -22,6 +22,8 @@ import {
   useNavigate,
   useSearchParams,
 } from "react-router";
+import { ymdIn } from "#core/time/day.js";
+import { browserTimeZone } from "#core/time/zone.js";
 import AdmissionMetaEditModal from "@/components/admission/editor/AdmissionMetaEditModal";
 import { Button } from "@/components/ui/button";
 import {
@@ -53,8 +55,6 @@ import {
 import { clearAllDrafts } from "@/lib/diagnosisDraft";
 import { ApiError } from "@/lib/http/client";
 import { supabase } from "@/lib/supabase";
-import { ymdIn } from "@/lib/time/day";
-import { browserTimeZone } from "@/lib/time/zone";
 // 쿠폰관리는 제네릭 CRUD 로 표현되지 않는다(파생 사용 건수 · NULL=무제한 3상태
 // 입력 · slug 사전중복검사 · 사용이력 드릴다운 + void RPC). config.custom +
 // customComponentKey(CUSTOM_COMPONENT_REGISTRY 조회)로 붙인다 — premiumBookPages 선례와 같은 방식이다.

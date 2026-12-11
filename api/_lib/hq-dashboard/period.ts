@@ -1,7 +1,7 @@
 // 본사 대시보드 통계 라우트의 기간 읽기(쿼리 스키마는 shared/hq-dashboard/contract.ts). 날짜는 보는 사람 시간대의 달력 날짜(YYYY-MM-DD)이고 양 끝을 포함한다.
 // 기본 기간은 이번 달 1일부터 오늘(보는 사람 시간대). 종료일은 오늘을 넘을 수 없고 기간은 최대 731일(로그인 기록 보관 2년).
 
-import { ymdIn } from "../../../src/lib/time/day.js";
+import { ymdIn } from "#core/time/day.js";
 
 const MAX_SPAN_DAYS = 731;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;

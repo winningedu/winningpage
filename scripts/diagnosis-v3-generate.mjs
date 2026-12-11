@@ -1,6 +1,6 @@
 // 학습진단 v3.0 원본 xlsx를 TS 모듈로 옮긴다.
-//   src/lib/diagnosis-v3/source/score-v3.0.xlsx -> scoreSheets.ts
-//   src/lib/diagnosis-v3/source/copy-v3.0.xlsx  -> copyText.ts
+//   core/diagnosis-v3/source/score-v3.0.xlsx -> scoreSheets.ts
+//   core/diagnosis-v3/source/copy-v3.0.xlsx  -> copyText.ts
 // 사용: pnpm gen:diagnosis-v3
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -12,8 +12,7 @@ import { buildCopyText, extractSheets } from "./lib/diagnosisV3Extract.mjs";
 const sourceDir = join(
   dirname(fileURLToPath(import.meta.url)),
   "..",
-  "src",
-  "lib",
+  "core",
   "diagnosis-v3",
   "source",
 );

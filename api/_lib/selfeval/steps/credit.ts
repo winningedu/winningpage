@@ -2,7 +2,7 @@
 // 정본 차감과 되돌림은 DB RPC 가 하고, 여기서는 선점 전 확인과 호출 결과 해석만 한다.
 // 성장설계 api/_lib/growth/report/advance.ts 의 차감 처리와 같은 방침이다.
 
-import { startEarly } from "../../../../src/lib/concurrency/startEarly.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
 import { isSchoolmentorSite } from "../../site.js";
 import type { TenantDenyReason } from "../../tenantUsage.js";
 import { hasSelfevalAccess, readSelfevalQuota } from "../access.js";

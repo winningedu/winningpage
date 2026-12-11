@@ -7,11 +7,11 @@
 // 이전 값 읽기와 쓰기는 fn_set_counsel_status 한 번이라 동시 요청에도 감사 기록의 from 이 맞고, 접근 로그를 남기지 못하면 500 이다.
 
 import type { z } from "zod";
+import type { Database } from "#core/db/database.types.js";
 import {
   counselStatusRequestSchema,
   type counselStatusResponseSchema,
 } from "#shared/console/counsel-status.js";
-import type { Database } from "../../../src/types/database.types.js";
 import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
 import { loadTenant } from "../../_lib/console/directory.js";
 import { outOfScope } from "../../_lib/console/scope.js";

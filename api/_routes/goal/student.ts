@@ -23,11 +23,11 @@
 // 카멜 케이스로 옮기기만 한다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
-import { getSchoolCutType } from "../../../src/lib/goal/calc/index.js";
-import { addDaysYMD } from "../../../src/lib/goal/calc/virtualDate.js";
-import { computeAvgStudyHours } from "../../../src/lib/goal/report/aggregate.js";
-import { ymdIn } from "../../../src/lib/time/day.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import { getSchoolCutType } from "#core/goal/calc/index.js";
+import { addDaysYMD } from "#core/goal/calc/virtualDate.js";
+import { computeAvgStudyHours } from "#core/goal/report/aggregate.js";
+import { ymdIn } from "#core/time/day.js";
 import {
   computeJungsiRecalc,
   needsJungsiRecalcAttempt,

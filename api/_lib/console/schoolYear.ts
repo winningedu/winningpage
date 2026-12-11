@@ -2,7 +2,7 @@
 //   rollover 기관의 학년도가 달력보다 뒤라 한 해 올린다(학년 +1, 졸업). toYear 는 기관의 다음 학년도.
 //   midyear  기관이 이미 올해 학년도라 학년은 두고 그룹, 반, 번호만 바꾼다. toYear 는 기관의 학년도.
 
-import { schoolYearOf } from "../../../src/lib/time/day.js";
+import { schoolYearOf } from "#core/time/day.js";
 
 export type RosterMode = "rollover" | "midyear";
 

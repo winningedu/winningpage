@@ -11,6 +11,8 @@
 //                          화면의 "더보기"가 limit 을 늘려 앞에서부터 다시 받는다.
 
 import type { z } from "zod";
+import { getSchoolCutType } from "#core/goal/calc/index.js";
+import { ymdIn } from "#core/time/day.js";
 import {
   goalRecordsQuery,
   type goalRecordsResponse,
@@ -19,8 +21,6 @@ import {
   type goalStudentsResponse,
 } from "#shared/goal/admin-students.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
-import { getSchoolCutType } from "../../../../src/lib/goal/calc/index.js";
-import { ymdIn } from "../../../../src/lib/time/day.js";
 import { SECTION_PAGE_SIZE } from "../../../_lib/admin-sections/registry.js";
 import { admin } from "../../../_lib/hono/admin.js";
 import { adminFactory } from "../../../_lib/hono/factory.js";

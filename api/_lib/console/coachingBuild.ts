@@ -1,7 +1,7 @@
 // 학생 한 명의 코칭 계산 한 벌(자료 읽기, 판정, 6축, 5대 역량, 문구). 코칭 조회와 서비스 상세가 같이 쓴다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ymdIn } from "../../../src/lib/time/day.js";
+import { ymdIn } from "#core/time/day.js";
 import {
   coachingTypeOf,
   computeAxes,

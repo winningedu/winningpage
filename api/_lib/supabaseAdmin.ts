@@ -8,7 +8,7 @@
 // 무엇을 할 수 있는지"를 스스로 검사해야 한다.
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "../../src/types/database.types.js";
+import type { Database } from "#core/db/database.types.js";
 
 // createSupabaseAdmin이 env 미설정 시 던지는 메시지. Hono onError(_lib/hono/error.ts)의
 // 최상위 catch가 이 메시지로 "설정 오류"를 식별해 라우트별 unhandledMessage 대신

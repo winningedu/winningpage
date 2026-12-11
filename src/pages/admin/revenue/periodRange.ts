@@ -1,7 +1,7 @@
 // 기간 선택 팝업(REV-01-1)의 날짜 계산. 모두 달력 날짜(YYYY-MM-DD) 계산이다.
 // "오늘"은 화면이 보는 사람의 브라우저 시간대로 정해 넘기고, 여기는 시간대를 모른다.
 
-import { addDaysYmd } from "@/lib/time/day";
+import { addDaysYmd } from "#core/time/day.js";
 
 export type PeriodPreset = "today" | "last7";
 

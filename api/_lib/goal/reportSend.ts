@@ -22,7 +22,8 @@
 //   중복 발송된다. goalReportSend.test.ts 가 이 포맷을 리터럴 문자열로 고정한다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { addDaysYmd } from "../../../src/lib/time/day.js";
+import { MAX_RESEND_DAYS_AGO } from "#core/goal/reportResendPolicy.js";
+import { addDaysYmd } from "#core/time/day.js";
 import {
   CONDITION_LABELS,
   TASK_LABELS,
@@ -35,7 +36,6 @@ import {
   resolveParentRecipients,
   weekOfMonth,
 } from "./reportNotify.js";
-import { MAX_RESEND_DAYS_AGO } from "./reportResendPolicy.js";
 
 interface DailyReportVariablesInput {
   studentName: string;

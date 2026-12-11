@@ -1,5 +1,5 @@
 // =====================================================================
-// src/types/database.types.ts drift 검사 — CI(rehearse-migrations)에서
+// core/db/database.types.ts drift 검사 — CI(rehearse-migrations)에서
 // supabase/ 변경이 있는 PR마다 마이그레이션을 전부 재생한 로컬 DB로부터
 // 타입을 새로 뽑아, 커밋된 database.types.ts와 스키마가 실제로 같은지
 // 확인한다. 마이그레이션 PR이 `pnpm gen:types` 재생성을 빼먹으면

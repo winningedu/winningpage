@@ -1,5 +1,6 @@
 import { Download } from "lucide-react";
 import { Link, useLocation, useSearchParams } from "react-router";
+import { formatDate, formatDateTime } from "#core/time/format.js";
 import type { AdminListQuery, AdminQnaExport } from "#shared/qna/admin.js";
 import {
   KIND_LABEL,
@@ -21,7 +22,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDate, formatDateTime } from "@/lib/time/format";
 import AdminPagination from "@/pages/admin/shared/AdminPagination";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { toastError, toastWarning } from "@/pages/admin/shared/adminToast";

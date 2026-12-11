@@ -1,7 +1,7 @@
 // 리포트 생성 8단계가 공통으로 쓰는 ReportContext 를 DB 조회 행에서 조립한다(순수 함수).
 // DB, fetch, 현재 시각 조회는 하지 않는다. 시각은 인자(nowIso)로 받는다.
 
-import type { Tables } from "../../../../src/types/database.types.js";
+import type { Tables } from "#core/db/database.types.js";
 import {
   countByGroup,
   filterMaterialActivities,

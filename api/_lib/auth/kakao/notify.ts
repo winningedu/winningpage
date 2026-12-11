@@ -3,7 +3,7 @@
 // 요청을 실패시키지 않는다(템플릿 승인 전에는 코드 환경변수가 없어 실패 로그만 남는다). 로그에는 회원 id 만 적는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isValidTimeZone } from "../../../../src/lib/time/zone.js";
+import { isValidTimeZone } from "#core/time/zone.js";
 import { sendAndLog } from "../../messaging/alimtalkSend.js";
 import { formatNoticeTime } from "../../messaging/noticeTime.js";
 

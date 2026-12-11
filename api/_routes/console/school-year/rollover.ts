@@ -9,11 +9,11 @@
 // 감사 기록에는 이름을 남기지 않고 수만 남긴다.
 
 import type { z } from "zod";
+import type { Database } from "#core/db/database.types.js";
 import {
   rolloverRequestSchema,
   type rolloverResponseSchema,
 } from "#shared/console/school-year/rollover.js";
-import type { Database } from "../../../../src/types/database.types.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import { loadTenant } from "../../../_lib/console/directory.js";
 import { enrollmentRpcProblem } from "../../../_lib/console/enrollmentErrors.js";

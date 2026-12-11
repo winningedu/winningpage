@@ -1,8 +1,8 @@
 import type { ChangeEvent } from "react";
 import { useId, useState } from "react";
+import { ymdIn } from "#core/time/day.js";
 import AppModal from "@/components/goal/AppModal";
 import ModalField from "@/components/goal/ModalField";
-import { ymdIn } from "@/lib/time/day";
 
 // 등급 입력 행 — ModalField의 라벨-위/컨트롤-아래 레이아웃과 달리 시안(#36)은 "국어 [입력] 등급"
 // 한 줄 구성이라 AddMockExamGradeModal의 PercentileField와 같은 이유로 로컬 서브컴포넌트로 둔다.

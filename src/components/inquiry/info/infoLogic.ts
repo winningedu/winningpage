@@ -2,6 +2,7 @@
 // 계약: docs/deep-inquiry-dev-plan.md 부록 A(session, assets), 부록 C, §0-3.
 
 import type { z } from "zod";
+import { SUBJECT_GROUP } from "#shared/activity/group.js";
 import { gradeLabelSchema, semesterSchema } from "#shared/inquiry/contract.js";
 import { type ApiResult, GENERIC_ERROR_MESSAGE } from "@/lib/inquiry/apiResult";
 import { STAGE_LABELS } from "@/lib/inquiry/labels";
@@ -19,7 +20,6 @@ import type {
   SessionView,
 } from "@/lib/inquiry/types";
 import { parseTenantReason, type TenantBlockReason } from "@/lib/tenantBlock";
-import { SUBJECT_GROUP } from "../../../../api/_lib/activityGroup.js";
 import type {
   InfoForm,
   InfoFormErrors,

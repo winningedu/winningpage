@@ -14,6 +14,7 @@
 //   제외(유료 전환) 건수, 직접 제외 건수(skipped_count, 예전 로그는 0), 삭제한 회원번호 목록을 돌려주고 이름과 연락처는 담지 않는다. 1년이 지난 로그는
 //   fn_purge_b2b_retention 이 지운다. 파일 내려받기는 화면이 이 목록으로 만든다. 권한: 메뉴 memberPurgeLogs(tenants 별칭) view 이상.
 
+import type { Database, Tables } from "#core/db/database.types.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
 import {
   memberPurgeBody,
@@ -26,7 +27,6 @@ import {
   type PurgeResult,
   purgeLogsQuery,
 } from "#shared/tenants/purge.js";
-import type { Database, Tables } from "../../../src/types/database.types.js";
 import { maskName } from "../../_lib/console/maskName.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";

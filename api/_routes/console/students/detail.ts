@@ -4,11 +4,11 @@
 // 범위 밖과 다른 기관의 학생은 404 로 숨긴다. 여는 일은 접근 로그에 남긴다(교 #36).
 
 import type { z } from "zod";
+import type { Database, Tables } from "#core/db/database.types.js";
 import {
   studentDetailQuerySchema,
   type studentDetailResponseSchema,
 } from "#shared/console/students/detail.js";
-import type { Database, Tables } from "../../../../src/types/database.types.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import {
   loadClassIndex,

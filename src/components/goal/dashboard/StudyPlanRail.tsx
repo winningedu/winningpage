@@ -1,5 +1,13 @@
 import { Plus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import {
+  durationLabelToMinutes,
+  getTodayWeekdayLabel,
+  getWeekDates,
+  nextPlanTaskStatus,
+  type PlanTaskStatus,
+} from "#core/goal/planUtils.js";
+import { ymdIn } from "#core/time/day.js";
 import GoalCard from "@/components/goal/GoalCard";
 import GoalChecklistRow from "@/components/goal/GoalChecklistRow";
 import GoalEmptyState from "@/components/goal/GoalEmptyState";
@@ -13,14 +21,6 @@ import {
   fetchGoalPlanTasks,
   updateGoalPlanTask,
 } from "@/lib/goalApi";
-import {
-  durationLabelToMinutes,
-  getTodayWeekdayLabel,
-  getWeekDates,
-  nextPlanTaskStatus,
-  type PlanTaskStatus,
-} from "@/lib/goalPlanUtils";
-import { ymdIn } from "@/lib/time/day";
 
 interface PlanTaskDraft {
   subject: string;

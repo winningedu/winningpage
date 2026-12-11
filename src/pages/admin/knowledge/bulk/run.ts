@@ -1,12 +1,12 @@
 // 엑셀 일괄 등록의 서버 호출 순서. 중복 검사와 반영(뒤이은 임베딩 backfill)을 차례로 부르고
 // 진행과 결과를 bulkFlow 액션으로 알린다. 화면에 보이는 진행 문구와 오류 문구는 여기서 만든다.
 
-import { MAX_BULK_ROWS } from "../../../../../api/_lib/knowledge/bulk.js";
 import type {
   BulkKnowledgeType,
   DedupeItem,
   DedupeResult,
-} from "../../../../../api/_lib/knowledge/dedupe.js";
+} from "#core/knowledge/dedupe.js";
+import { MAX_BULK_ROWS } from "#shared/knowledge/contract.js";
 import { errorMessage } from "../errorMessage";
 import type { BackfillRound } from "../types";
 import { runBackfillUntilDone } from "./backfillLoop";

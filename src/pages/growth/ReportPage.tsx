@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate, useParams } from "react-router";
+import { formatGradeLabel } from "#core/report/formatGradeLabel.js";
 import GoalPageHeader from "@/components/goal/GoalPageHeader";
 import {
   useGrowthScreenStep,
@@ -11,7 +12,6 @@ import { normalizeNarrative } from "@/components/growth/report/reportLogic";
 import { growthReportDetailQuery } from "@/components/growth/report/reportQuery";
 import { formatKoreanDate } from "@/components/growth/reports/reportsLogic";
 import { formatCoverDate } from "@/components/report/formatCoverDate";
-import { formatGradeLabel } from "@/components/report/formatGradeLabel";
 import PdfSaveButton from "@/components/report/PdfSaveButton";
 import ReportCoverPage from "@/components/report/ReportCoverPage";
 import { Button, buttonVariants } from "@/components/ui/button";

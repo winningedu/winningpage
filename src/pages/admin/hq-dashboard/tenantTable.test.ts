@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { formatDate } from "@/lib/time/format";
+import { formatDate } from "#core/time/format.js";
 import type { HqTenantRow, HqUsageRow } from "./api";
 import {
   applyTenantTable,

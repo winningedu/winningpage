@@ -12,12 +12,12 @@
 // 나머지는 fn_admin_effective_permissions(shared/admin-permission/sections.ts 규칙 공유).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { SITES } from "#core/sites/sites.js";
 import type { AdminLevel } from "#shared/admin-permission/menu.js";
 import {
   isSuperOnlySection,
   permissionKeyFor,
 } from "#shared/admin-permission/sections.js";
-import { SITES } from "../../src/config/sites.js";
 import { getSiteKey } from "./site.js";
 
 export type { AdminLevel };
