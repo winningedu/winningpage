@@ -122,11 +122,13 @@ export const manualRefunds = adminFactory
     editGuard,
     validate("query", manualRefundQuoteQuery),
     async (c) => {
-      const { orderId, orderItemIds, requestDate } = c.req.valid("query");
+      const { orderId, orderItemIds, grantIds, requestDate } =
+        c.req.valid("query");
       return c.json(
         (await manualRefundQuote(userClient(c), {
           orderId,
           orderItemIds,
+          grantIds,
           requestDate,
         })) satisfies ManualRefundQuote,
       );

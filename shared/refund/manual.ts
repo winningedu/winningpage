@@ -36,9 +36,16 @@ const itemIdsQuery = z
   .regex(/^\d+(,\d+)*$/)
   .transform((value) => value.split(",").map(Number));
 
+/** grantIds 는 쉼표로 이은 구성(부여) id 다. 항목의 구성 일부만 환불할 때만 보낸다(REV-01-2#6). */
+const grantIdsQuery = z
+  .string()
+  .transform((value) => value.split(","))
+  .pipe(z.array(z.uuid()));
+
 export const manualRefundQuoteQuery = z.object({
   orderId: z.string().min(1),
   orderItemIds: itemIdsQuery.optional(),
+  grantIds: grantIdsQuery.optional(),
   requestDate: calendarDate,
 });
 
@@ -50,6 +57,8 @@ const contextItemSchema = z.object({
   revoked: z.boolean(),
   /** 사용 횟수와 유효기간(REV-01-2#2). DB 함수가 아니라 API 가 붙인다. 이용권이 여럿이거나 없으면 null 이다. */
   pass_usage: passUsageSchema.nullable(),
+  /** 따로 환불할 수 있는 구성이다(REV-01-2#6). 거둔 구성과 덤은 빠진다. */
+  components: z.array(z.object({ grant_id: z.uuid(), name: z.string() })),
 });
 
 const refundAccountHintSchema = z.object({
@@ -139,6 +148,8 @@ export const manualRefundCreateBody = z.object({
   windowKey: z.uuid(),
   orderId: z.string().min(1),
   orderItemIds: z.array(z.number().int().positive()),
+  /** 항목의 구성 일부만 환불할 때 고른 부여 id(REV-01-2#6). 모두 고르면 보내지 않는다. */
+  grantIds: z.array(z.uuid()).min(1).optional(),
   kind: z.enum(MANUAL_REFUND_KINDS),
   method: z.enum(MANUAL_REFUND_METHODS),
   amount: z.number().int(),

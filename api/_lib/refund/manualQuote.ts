@@ -13,6 +13,8 @@ import {
 export interface ManualRefundQuoteInput {
   orderId: string;
   orderItemIds: number[] | undefined;
+  /** 구성 일부만 환불할 때의 부여 id. 없으면 항목의 모든 구성이다. */
+  grantIds?: string[] | undefined;
   requestDate: string;
 }
 
@@ -37,6 +39,7 @@ export async function manualRefundQuote(
   const quote = await client.rpc("fn_refund_quote", {
     p_order_id: input.orderId,
     ...(input.orderItemIds ? { p_order_item_ids: input.orderItemIds } : {}),
+    ...(input.grantIds ? { p_grant_ids: input.grantIds } : {}),
     p_at: dayStartUtc(input.requestDate, payer_time_zone),
   });
   let calculated = 0;
