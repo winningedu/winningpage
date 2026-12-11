@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { Navigate, useNavigate, useParams } from "react-router";
 import { Button } from "@/components/ui/button";
-import { mappedErrorText, useSaveCoupon } from "@/pages/admin/coupons/api";
+import {
+  mappedErrorText,
+  useCoupon,
+  useLoadErrorToast,
+  useSaveCoupon,
+} from "@/pages/admin/coupons/api";
 import {
   COUPON_SAVE_ERROR_TEXT,
   DESIGNATED_TITLE,
@@ -11,6 +16,8 @@ import {
   designatedErrors,
   designatedForm,
   designatedPayload,
+  FORM_KEYS,
+  rowToForm,
 } from "@/pages/admin/coupons/form";
 import BasicSection from "@/pages/admin/coupons/form/BasicSection";
 import BenefitSection from "@/pages/admin/coupons/form/BenefitSection";
@@ -21,17 +28,48 @@ import type { CouponForm } from "@/pages/admin/coupons/types";
 import { toastError, toastSuccess } from "@/pages/admin/shared/adminToast";
 import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
+import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
 import { useUnsavedGuard } from "@/pages/admin/shared/useUnsavedGuard";
 
-// 지정 발행 쿠폰 등록(CPN-02)과 수정(CPN-04). 목록에서 새 창으로 연다.
+// 지정 발행 쿠폰 등록(new/designated)과 수정(:id/designated). 목록에서 새 창으로 연다.
+// 수정은 임시저장 중인 쿠폰만 연다(CPN-01#13, CPN-04#1).
 export default function DesignatedCouponPage() {
+  const { id } = useParams();
+  const coupon = useCoupon(id);
+  useLoadErrorToast(coupon.error);
+
+  if (id === undefined)
+    return <DesignatedCouponView initial={designatedForm} />;
+  if (!coupon.data) {
+    if (coupon.error) return <Navigate to={COUPONS_PATH} replace />;
+    return (
+      <AdminDetailSkeleton
+        rows={FORM_KEYS.length}
+        label="쿠폰 정보를 불러오는 중입니다."
+      />
+    );
+  }
+  if (!coupon.data.is_draft) return <Navigate to={COUPONS_PATH} replace />;
+
+  const row = coupon.data;
+  return (
+    <DesignatedCouponView key={id} id={id} initial={() => rowToForm(row)} />
+  );
+}
+
+interface DesignatedCouponViewProps {
+  id?: string;
+  initial: () => CouponForm;
+}
+
+function DesignatedCouponView({ id, initial }: DesignatedCouponViewProps) {
   const navigate = useNavigate();
   // view 권한이면 등록 버튼을 그리지 않는다.
   const canEdit = useCanEditSection();
-  const save = useSaveCoupon(undefined);
-  const [form, setForm] = useState<CouponForm>(designatedForm);
-  const [initial] = useState(form);
-  const entered = JSON.stringify(form) !== JSON.stringify(initial);
+  const save = useSaveCoupon(id);
+  const [form, setForm] = useState<CouponForm>(initial);
+  const [opened] = useState(form);
+  const entered = JSON.stringify(form) !== JSON.stringify(opened);
   // 저장했거나 버리기로 했다. 이때부터 화면을 나갈 때 묻지 않는다.
   const [leaving, setLeaving] = useState(false);
   useUnsavedGuard(entered && !leaving);
