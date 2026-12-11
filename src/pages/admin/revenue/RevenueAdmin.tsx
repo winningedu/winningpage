@@ -99,20 +99,20 @@ const REVENUE_EXPORT_COLUMNS = [
   { key: "status_label", label: "상태" },
 ];
 
-// 상세 상태 탭(REV-01#12). 결제대기는 뜻이 정해지지 않아 만들지 않는다.
-const STATUS_TABS = ["결제완료", "환불대기", "환불완료"] as const;
+// 상세 상태 탭(REV-01#12). 결제대기는 입금 전 가상계좌 주문이고 상세에만 나온다. 카드, 차트, 비중, 집계, 전체 요약에는 세지 않는다(REV-01#12.9).
+const PENDING_WORD = "결제대기";
+const STATUS_TABS = [PENDING_WORD, "결제완료", "환불대기", "환불완료"] as const;
 const STATUS_TAB =
   "h-auto flex-none px-4 py-2 font-medium group-data-horizontal/tabs:after:bottom-0 data-active:text-primary data-active:after:bg-primary";
 
-// 결제일 기간(REV-01#15)은 보는 사람의 시간대 하루로 자른다. 결제 일시가 없는 줄은 기간을 걸면 빠진다.
+// 결제일 기간(REV-01#15)은 보는 사람의 시간대 하루로 자른다. 결제 일시가 빈 결제대기 줄은 주문을 만든 시각(listed_at)으로 자른다.
 function isPaidWithin(
-  paidAt: string | null,
+  listedAt: string,
   { paidFrom, paidTo }: PaidRange,
   timeZone: string,
 ): boolean {
   if (!paidFrom && !paidTo) return true;
-  if (!paidAt) return false;
-  const at = Date.parse(paidAt);
+  const at = Date.parse(listedAt);
   return (
     (!paidFrom || at >= Date.parse(dayStartUtc(paidFrom, timeZone))) &&
     (!paidTo || at < Date.parse(dayStartUtc(addDaysYmd(paidTo, 1), timeZone)))
@@ -144,6 +144,10 @@ export default function RevenueAdmin() {
   const yearQuery = useQuery(
     revenueRowsQuery(yearRange.from, yearRange.toExclusive),
   );
+  // 전체 요약의 환불은 매출과 같은 올해 범위에서 환불 처리 대장에 올라간 날로 센다(REV-01#6.8).
+  const yearRefundsQuery = useQuery(
+    revenueRefundsQuery(yearRange.from, yearRange.toExclusive),
+  );
   // 달력으로 고른 기간. 대시보드와 표가 같이 쓴다.
   const periodRange = dayRangeUtc(periodFrom, periodTo, timeZone);
   const periodQuery = useQuery(
@@ -166,9 +170,16 @@ export default function RevenueAdmin() {
 
   // 처음 받을 때와 기간 키가 바뀔 때만 스켈레톤이다. 배경 재조회는 행을 그대로 둔다.
   const loading =
-    yearQuery.isPending || periodQuery.isPending || refundsQuery.isPending;
+    yearQuery.isPending ||
+    yearRefundsQuery.isPending ||
+    periodQuery.isPending ||
+    refundsQuery.isPending;
   const queryClient = useQueryClient();
-  const loadError = yearQuery.error ?? periodQuery.error ?? refundsQuery.error;
+  const loadError =
+    yearQuery.error ??
+    yearRefundsQuery.error ??
+    periodQuery.error ??
+    refundsQuery.error;
   const error = loadError
     ? loadError instanceof ApiError
       ? loadError.detail
@@ -182,6 +193,16 @@ export default function RevenueAdmin() {
   const periodRows = useMemo<RevenueRow[]>(
     () => (periodQuery.error ? [] : (periodQuery.data ?? [])),
     [periodQuery.data, periodQuery.error],
+  );
+
+  // 결제대기 줄은 상세 표와 상태 탭에만 둔다. 카드, 차트, 비중, 집계, 전체 요약은 이 두 목록으로 센다(REV-01#12.9).
+  const yearSalesRows = useMemo(
+    () => yearRows.filter((row) => row.status_word !== PENDING_WORD),
+    [yearRows],
+  );
+  const periodSalesRows = useMemo(
+    () => periodRows.filter((row) => row.status_word !== PENDING_WORD),
+    [periodRows],
   );
 
   // 대시보드 보조 지표라 실패해도 화면 전체를 막지 않는다, 0으로 두고 넘어간다.
@@ -284,7 +305,7 @@ export default function RevenueAdmin() {
     return periodRows.filter(
       (row) =>
         (activeStatus === "all" || row.status_word === activeStatus) &&
-        isPaidWithin(row.paid_at, { paidFrom, paidTo }, timeZone) &&
+        isPaidWithin(row.listed_at, { paidFrom, paidTo }, timeZone) &&
         (term === "" ||
           [row.student_name, row.order_id, row.approve_no, row.item_name].some(
             (value) => value?.toLowerCase().includes(term),
@@ -298,9 +319,13 @@ export default function RevenueAdmin() {
     [refundsQuery.data, refundsQuery.error],
   );
 
+  const yearRefunds = useMemo(
+    () => (yearRefundsQuery.error ? [] : (yearRefundsQuery.data ?? [])),
+    [yearRefundsQuery.data, yearRefundsQuery.error],
+  );
   const overview = useMemo(
-    () => buildOverview(yearRows, todayYmd, timeZone),
-    [yearRows, todayYmd, timeZone],
+    () => buildOverview(yearSalesRows, yearRefunds, todayYmd, timeZone),
+    [yearSalesRows, yearRefunds, todayYmd, timeZone],
   );
 
   // QA 271, 매출, 결제 다운로드. 결제자 이름, 이메일, 가린 연락처가 함께 나가므로 게이트를 탄다.
@@ -441,7 +466,7 @@ export default function RevenueAdmin() {
         {/* QA 274 총괄 대시보드, 파일18 「정산관리」의 정산 총괄표. 선택 기간의 행(periodRows)을 그대로 본다. */}
         {!loading && filteredRefunds && (
           <RevenueDashboard
-            rows={periodRows}
+            rows={periodSalesRows}
             refunds={filteredRefunds}
             salesAdjust={salesAdjustQuery.data}
             pending={pending}
@@ -620,17 +645,20 @@ export default function RevenueAdmin() {
                         )}
                       </TableCell>
                       <TableCell className="px-4 py-3">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="mr-2"
-                          onClick={() => setDetailRow(row)}
-                        >
-                          상세
-                        </Button>
+                        {row.status_word !== PENDING_WORD && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="mr-2"
+                            onClick={() => setDetailRow(row)}
+                          >
+                            상세
+                          </Button>
+                        )}
                         {canAdjustSales &&
                           row.status_word !== "매출취소" &&
+                          row.status_word !== PENDING_WORD &&
                           SALES_ADJUST_ACTIONS.map((label) => (
                             <Button
                               key={label}

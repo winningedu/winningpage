@@ -8,13 +8,17 @@ import {
   completeRefundResponse,
 } from "#shared/payment/complete-refund.js";
 import {
+  lateCompensationSentSchema,
   type RefundAmountInput,
+  type RefundCardPaidOnBody,
   type RefundCashBody,
   type RefundCashCompleteBody,
+  type RefundLateCompensationBody,
   type RefundLedgerCorrectBody,
   type RefundMemoBody,
   type RefundTransitionBody,
   refundBadgeSchema,
+  refundCardPaidOnSchema,
   refundCashAccountSchema,
   refundCashExportSchema,
   refundCashPendingListSchema,
@@ -96,6 +100,31 @@ export function saveRefundMemo(id: number, memo: string) {
   return api
     .patch(`${BASE}/${id}/memo`, { json: { memo } satisfies RefundMemoBody })
     .json(refundMemoSchema);
+}
+
+/** 카드 대금 낸 날 저장(REV-02#1.18). 값을 덮어쓰므로 Idempotency-Key 없이 다시 보내도 같다. */
+export function saveCardPaidOn(id: number, date: string) {
+  return api
+    .patch(`${BASE}/${id}/card-paid-on`, {
+      json: { date } satisfies RefundCardPaidOnBody,
+    })
+    .json(refundCardPaidOnSchema);
+}
+
+const lateCompensationKey = idempotencyKey();
+
+/** 지연배상금 송금 기록(REV-02#1.18). 신청 하나에 한 번만 남는다. */
+export async function sendLateCompensation(
+  id: number,
+  body: RefundLateCompensationBody,
+) {
+  const path = `${BASE}/${id}/late-compensation`;
+  const call = lateCompensationKey.start(path, body);
+  const result = await api
+    .post(path, { json: body, headers: call.headers })
+    .json(lateCompensationSentSchema);
+  call.done();
+  return result;
 }
 
 const transitionKey = idempotencyKey();

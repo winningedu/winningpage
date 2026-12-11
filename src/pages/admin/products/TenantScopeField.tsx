@@ -4,6 +4,7 @@ import {
   useTenantOptions,
 } from "@/pages/admin/products/api";
 import { FieldError, fieldProps } from "@/pages/admin/products/commonFields";
+import { tenantLabel } from "@/pages/admin/products/display";
 
 interface TenantScopeFieldProps {
   id: string;
@@ -14,7 +15,7 @@ interface TenantScopeFieldProps {
   onTenantChange: (tenantId: string | null) => void;
 }
 
-const labelOf = (tenant: TenantOption) => `${tenant.code} | ${tenant.name}`;
+const labelOf = tenantLabel;
 
 // 목록 자동완성 콤보박스. 고른 소속은 칩 하나이고 다른 소속을 고르면 바뀐다.
 function TenantCombobox({

@@ -11,7 +11,12 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import { useLoadErrorToast, useProductList } from "@/pages/admin/products/api";
+import {
+  type TenantOption,
+  useLoadErrorToast,
+  useProductList,
+  useTenantOptions,
+} from "@/pages/admin/products/api";
 import CategoryDialog from "@/pages/admin/products/CategoryDialog";
 import {
   discountText,
@@ -20,6 +25,7 @@ import {
   registeredDateText,
   salePriceText,
   statusText,
+  tenantLabel,
 } from "@/pages/admin/products/display";
 import ExportDialog from "@/pages/admin/products/ExportDialog";
 import { PRODUCTS_PATH } from "@/pages/admin/products/paths";
@@ -48,6 +54,13 @@ export default function ProductList() {
   const canEdit = useCanEditSection();
   const query = useProductList();
   useLoadErrorToast(query.error);
+  // 소속을 지정한 상품이 있을 때만 소속 목록을 읽어 라벨을 만든다(PRD-01#10.1).
+  const tenants = useTenantOptions(
+    (query.data?.items ?? []).some((product) => product.tenant_id !== null),
+  );
+  const tenantById = new Map(
+    (tenants.data?.items ?? []).map((tenant) => [tenant.id, tenant]),
+  );
   // null 이 전체다.
   const [categoryKey, setCategoryKey] = useState<string | null>(null);
   // 입력 중인 글자와 검색버튼이나 Enter 로 적용한 글자(PRD-01#5.2)를 나눈다.
@@ -258,6 +271,16 @@ export default function ProductList() {
                       </TableCell>
                       <TableCell className="px-3 py-3 whitespace-normal">
                         {listName(product, query.data?.items ?? [])}
+                        {product.tenant_id !== null &&
+                          tenantById.has(product.tenant_id) && (
+                            <span className="ml-2 rounded bg-gray-100 px-2 py-0.5 text-xs">
+                              {tenantLabel(
+                                tenantById.get(
+                                  product.tenant_id,
+                                ) as TenantOption,
+                              )}
+                            </span>
+                          )}
                       </TableCell>
                       <TableCell className="px-3 py-3 whitespace-nowrap tabular-nums">
                         {moneyText(product.list_price)}

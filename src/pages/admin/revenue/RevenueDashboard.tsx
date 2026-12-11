@@ -97,13 +97,13 @@ export default function RevenueDashboard({
   const periodLabel = `${periodFrom} ~ ${periodTo}`;
   const kpis = useMemo(() => buildRevenueKpis(rows, refunds), [rows, refunds]);
   const trend = useMemo(
-    () => buildDailyTrend(rows, timeZone),
-    [rows, timeZone],
+    () => buildDailyTrend(rows, refunds, timeZone),
+    [rows, refunds, timeZone],
   );
   const share = useMemo(() => buildProgramShare(rows), [rows]);
   const summary = useMemo(
-    () => buildSummaryRows(rows, salesAdjust),
-    [rows, salesAdjust],
+    () => buildSummaryRows(rows, refunds, salesAdjust),
+    [rows, refunds, salesAdjust],
   );
 
   // 막대 높이의 기준. 0으로 나누지 않도록 최소 1을 깐다.
