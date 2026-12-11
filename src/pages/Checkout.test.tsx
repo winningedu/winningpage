@@ -65,6 +65,11 @@ function orderOf(approvalMethod: string, studentProfileId: string) {
       discount_amount: 0,
       amount: 30000,
       student_profile_id: studentProfileId,
+      requested_at: "2026-12-11T01:00:00Z",
+      responded_at:
+        approvalMethod === "self"
+          ? "2026-12-11T01:00:00Z"
+          : "2026-12-11T02:00:00Z",
     },
     items: [],
     coupon_discount_amount: 0,
