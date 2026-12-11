@@ -441,7 +441,7 @@ describe("PATCH /api/admin/products/:id", () => {
     is_recommended: true,
     display_starts_on: null,
     display_ends_on: null,
-    base_monthly_price: null,
+    base_monthly_price: 10000,
     pricing: null,
     terms: null,
     ...change,
@@ -483,7 +483,7 @@ describe("PATCH /api/admin/products/:id", () => {
           is_recommended: false,
           display_starts_on: "2026-12-01",
           display_ends_on: "2026-12-31",
-          base_monthly_price: null,
+          base_monthly_price: 10000,
         },
       },
     ]);
@@ -517,6 +517,7 @@ describe("PATCH /api/admin/products/:id", () => {
     [
       "할인 없는 횟수 이용권",
       {
+        base_monthly_price: null,
         pricing: { list_price: 18000, discount_rate: null },
         terms: { validity: { unit: "day", value: 30 }, session_quota: 5 },
       },
@@ -541,6 +542,67 @@ describe("PATCH /api/admin/products/:id", () => {
     },
   );
 
+  const monthlyTerms = {
+    validity: { unit: "month", value: 3 },
+    session_quota: null,
+  };
+  const discounted = { list_price: 75000, discount_rate: 10 };
+
+  // PRD-02#11.3: 장기이용 할인 상품(월 입력 + 할인)은 기준 월 정가를 반드시 가진다.
+  test.each([
+    [
+      "새로 보낸 값이 장기이용 할인이면",
+      row(),
+      { pricing: discounted, terms: monthlyTerms },
+    ],
+    ["저장된 값이 장기이용 할인이면", row(), {}],
+    [
+      "저장된 월 입력 상품에 할인을 걸면",
+      row({ price: 10000 }),
+      { pricing: discounted },
+    ],
+    [
+      "저장된 할인 상품을 월 입력으로 바꾸면",
+      row({ duration_months: null, session_quota: 5, validity_days: 30 }),
+      { terms: monthlyTerms },
+    ],
+  ])(
+    "%s 기준 월 정가 없이는 400 이고 쓰지 않는다",
+    async (_l, stored, change) => {
+      tables.products = ok(stored);
+      const admin = setup("edit");
+      const r = await patch(edited({ base_monthly_price: null, ...change }));
+      expect(r.status).toBe(400);
+      expect(problemCode(r.body)).toBe("VALIDATION_FAILED");
+      expect(r.body).toMatchObject({
+        errors: [expect.objectContaining({ path: "base_monthly_price" })],
+      });
+      expect(writes(admin)).toEqual([]);
+    },
+  );
+
+  test.each([
+    ["할인이 없는 저장 값", row({ price: 10000 }), {}],
+    [
+      "횟수 이용권으로 바꾸는 요청",
+      row(),
+      {
+        terms: { validity: { unit: "day", value: 30 }, session_quota: 5 },
+      },
+    ],
+  ])(
+    "%s 은 기준 월 정가를 보내도 비워 저장한다",
+    async (_l, stored, change) => {
+      tables.products = ok(stored);
+      const admin = setup("edit");
+      const r = await patch(edited({ ...change, base_monthly_price: 25000 }));
+      expect(r.status).toBe(200);
+      expect(writes(admin)[0]?.value).toMatchObject({
+        base_monthly_price: null,
+      });
+    },
+  );
+
   test("추천 배지를 바꾸고 묶음 여부를 붙인 상품을 돌려준다", async () => {
     tables.products = ok(row({ is_recommended: true }));
     tables.bundle_items = ok([{ product_id: PRODUCT_ID }]);
@@ -553,11 +615,10 @@ describe("PATCH /api/admin/products/:id", () => {
       is_bundle: true,
     });
     expect(r.body).not.toHaveProperty("service_desc");
-    const query = firstQuery(admin, "products");
-    expect(argsOf(query, "update")?.[0]).toMatchObject({
-      is_recommended: true,
-    });
-    expect(argsOf(query, "eq")).toEqual(["id", PRODUCT_ID]);
+    expect(writes(admin)[0]?.value).toMatchObject({ is_recommended: true });
+    for (const query of admin.queries.filter((q) => q.table === "products")) {
+      expect(argsOf(query, "eq")).toEqual(["id", PRODUCT_ID]);
+    }
   });
 
   test("없는 상품이면 404 NOT_FOUND 다", async () => {

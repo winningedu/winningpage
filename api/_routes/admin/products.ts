@@ -12,6 +12,7 @@ import {
   methodNotAllowed,
   notFound,
   ProblemError,
+  validationFailed,
 } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import {
@@ -369,6 +370,30 @@ export const products = adminFactory
       const body = c.req.valid("json");
       const db = c.var.supabaseAdmin;
       const { pricing, terms } = body;
+      const stored = await db
+        .from("products")
+        .select(PRODUCT_COLUMNS)
+        .eq("id", id)
+        .maybeSingle();
+      if (stored.error) throw new Error("products read failed");
+      const current = stored.data;
+      if (!current) throw notFound("상품");
+      // 고친 뒤의 값이 장기이용 할인(월 입력 + 할인)인지 본다. 저장 값을 두는 가격은 판매가와 정상가 차이로 할인 여부를 안다.
+      const unit =
+        terms?.validity.unit ??
+        (current.duration_months === null ? "day" : "month");
+      const discount = pricing
+        ? pricing.discount_rate
+        : current.list_price - current.price || null;
+      const longTerm = needsBaseMonthlyPrice(unit, discount);
+      if (longTerm && body.base_monthly_price === null) {
+        return validationFailed(c, [
+          {
+            path: "base_monthly_price",
+            message: "기준 월 정가를 입력해 주세요.",
+          },
+        ]);
+      }
       const updated = await db
         .from("products")
         .update({
@@ -384,7 +409,7 @@ export const products = adminFactory
           is_recommended: body.is_recommended,
           display_starts_on: body.display_starts_on,
           display_ends_on: body.display_ends_on,
-          base_monthly_price: body.base_monthly_price,
+          base_monthly_price: longTerm ? body.base_monthly_price : null,
         })
         .eq("id", id)
         .select(PRODUCT_COLUMNS)
