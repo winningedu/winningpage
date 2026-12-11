@@ -25,6 +25,7 @@ const manualRefundKeys = {
   quote: (params: {
     orderId: string;
     orderItemIds: number[];
+    grantIds?: string[] | undefined;
     requestDate: string;
   }) => [...manualRefundKeys.all, "quote", params] as const,
 };
@@ -44,6 +45,7 @@ export const manualRefundContextQuery = (orderId: string) =>
 export const manualRefundQuoteQuery = (params: {
   orderId: string;
   orderItemIds: number[];
+  grantIds?: string[] | undefined;
   requestDate: string;
 }) =>
   queryOptions({
@@ -57,6 +59,7 @@ export const manualRefundQuoteQuery = (params: {
             ...(params.orderItemIds.length > 0 && {
               orderItemIds: params.orderItemIds.join(","),
             }),
+            ...(params.grantIds && { grantIds: params.grantIds.join(",") }),
             requestDate: params.requestDate,
           },
           signal,

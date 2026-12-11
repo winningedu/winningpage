@@ -48,18 +48,21 @@ const CONTEXT = {
       name: "[이용권] 학습진단",
       live: true,
       revoked: false,
+      components: [],
     },
     {
       order_item_id: 12,
       name: "[이용권] 성장설계",
       live: true,
       revoked: false,
+      components: [],
     },
     {
       order_item_id: 13,
       name: "[이용권] 이미 거둠",
       live: false,
       revoked: true,
+      components: [],
     },
   ],
 };
@@ -682,5 +685,96 @@ describe("수동처리 창 법정대리인 취소 선택", () => {
       name: "법정대리인 취소",
     });
     expect(option).toBeEnabled();
+  });
+});
+
+describe("수동처리 창 구성 선택", () => {
+  const PACK = "[패키지] 성장 묶음";
+  const GROWTH = "9b2c7a3e-1111-4c2d-9a10-000000000001";
+  const INQUIRY = "9b2c7a3e-1111-4c2d-9a10-000000000002";
+  const PACK_CONTEXT = {
+    ...CONTEXT,
+    items: [
+      {
+        order_item_id: 21,
+        name: PACK,
+        live: true,
+        revoked: false,
+        components: [
+          { grant_id: GROWTH, name: "성장설계" },
+          { grant_id: INQUIRY, name: "심화탐구" },
+        ],
+      },
+    ],
+  };
+
+  test("구성이 둘 이상인 항목은 구성마다 고르고, 일부를 빼면 남은 구성만 견적과 승인에 보낸다(REV-01-2#6)", async () => {
+    context = PACK_CONTEXT;
+    renderDialog();
+    await chooseItem(PACK);
+    await writeReason();
+    const inquiry = screen.getByRole("checkbox", { name: "심화탐구" });
+    expect(inquiry).toBeChecked();
+
+    fireEvent.click(inquiry);
+
+    await waitFor(() =>
+      expect(http.get).toHaveBeenCalledWith(
+        "admin/manual-refunds/quote",
+        expect.objectContaining({
+          searchParams: {
+            orderId: "ORD-1",
+            orderItemIds: "21",
+            grantIds: GROWTH,
+            requestDate: "2026-12-08",
+          },
+        }),
+      ),
+    );
+    await waitFor(async () =>
+      expect(await approveButton()).toHaveTextContent("6,000원"),
+    );
+    fireEvent.click(await approveButton());
+
+    await waitFor(() => expect(http.post).toHaveBeenCalled());
+    expect(http.post).toHaveBeenCalledWith(
+      "admin/manual-refunds",
+      expect.objectContaining({
+        json: expect.objectContaining({
+          orderItemIds: [21],
+          grantIds: [GROWTH],
+        }),
+      }),
+    );
+  });
+
+  test("고른 항목의 구성을 모두 빼면 승인 버튼이 막힌다", async () => {
+    context = PACK_CONTEXT;
+    renderDialog();
+    await chooseItem(PACK);
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "성장설계" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "심화탐구" }));
+
+    expect(await approveButton(/수동처리$/)).toBeDisabled();
+  });
+
+  test("법정대리인 취소는 구성을 고르지 않고 항목을 통째로 보낸다", async () => {
+    context = PACK_CONTEXT;
+    renderDialog();
+    await chooseItem(PACK);
+    fireEvent.click(screen.getByRole("checkbox", { name: "심화탐구" }));
+    await writeReason();
+
+    fireEvent.change(screen.getByLabelText("환불 종류"), {
+      target: { value: "legal_guardian_cancel" },
+    });
+
+    expect(
+      screen.queryByRole("checkbox", { name: "심화탐구" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(await approveButton());
+    await waitFor(() => expect(http.post).toHaveBeenCalled());
+    expect(http.post.mock.calls[0]?.[1].json).not.toHaveProperty("grantIds");
   });
 });
