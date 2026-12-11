@@ -43,7 +43,16 @@ function errorMessage(err: unknown) {
   return err instanceof Error ? err.message : err;
 }
 
-export default function StudentCheckout({ orderId }: { orderId: string }) {
+interface StudentCheckoutProps {
+  orderId: string;
+  /** 학부모가 본인 몫 주문을 직접 결제하는 경우. 미성년자 취소 고지는 학생 결제자에게만 보인다. */
+  payerIsParent?: boolean;
+}
+
+export default function StudentCheckout({
+  orderId,
+  payerIsParent = false,
+}: StudentCheckoutProps) {
   const query = useQuery(checkoutOrderQuery(orderId));
   const [paymentAgreed, setPaymentAgreed] = usePaymentAgreementHistory();
   const agreeTerms = useAgreePaymentTerms();
@@ -257,9 +266,11 @@ export default function StudentCheckout({ orderId }: { orderId: string }) {
           />
           <EntitlementLastDays orderId={orderId} />
 
-          <p className="mt-3 text-[0.75rem] font-normal leading-[1.4] text-ink-sub">
-            {MINOR_NOTICE_TEXT}
-          </p>
+          {!payerIsParent && (
+            <p className="mt-3 text-[0.75rem] font-normal leading-[1.4] text-ink-sub">
+              {MINOR_NOTICE_TEXT}
+            </p>
+          )}
 
           {payError && (
             <p

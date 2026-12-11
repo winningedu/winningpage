@@ -1,5 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import { useMemberType } from "@/hooks/useMemberType";
+import { checkoutOrderQuery } from "@/pages/checkout/api";
 import BlockedMemberNotice from "@/pages/checkout/BlockedMemberNotice";
 import MemberTypeRetryNotice from "@/pages/checkout/MemberTypeRetryNotice";
 import ParentCheckout from "@/pages/checkout/ParentCheckout";
@@ -41,6 +43,35 @@ import StudentEnrollmentRequest from "@/pages/checkout/StudentEnrollmentRequest"
 // ※ App.jsx 소유자와 조정되면, /checkout을 없애고 각 화면을 전용 라우트로
 //   분리하는 편이 장기적으로 더 명확하다 — 이 디스패처는 그 전환 전까지의
 //   임시 배선이다(BLOCK 원문 "a·c 간 조정 필요" 참고).
+// 학부모가 만든 주문 진입. 학부모 본인 몫 주문(approval_method self, 대상이 본인)은 학부모가 결제자라
+// 학생 결제 화면 본문을 쓰고, 그 밖의 주문(자녀 몫 pair 주문, 자녀가 만든 주문)은 학부모 결제 화면이 맡는다.
+function ParentOrderEntry({
+  orderId,
+  userId,
+}: {
+  orderId: string;
+  userId: string;
+}) {
+  const query = useQuery(checkoutOrderQuery(orderId));
+  if (query.isPending) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-white pt-16">
+        <p className="text-[0.875rem] font-medium text-ink-sub">
+          결제 요청 정보를 불러오는 중입니다.
+        </p>
+      </main>
+    );
+  }
+  const order = query.data?.order;
+  if (
+    order?.approval_method === "self" &&
+    order.student_profile_id === userId
+  ) {
+    return <StudentCheckout orderId={orderId} payerIsParent />;
+  }
+  return <ParentCheckout />;
+}
+
 export default function Checkout() {
   const { loading, userId, memberType, kind, error, refetch } = useMemberType();
   // 학생이 ?order= 로 오면 학부모가 동의한 주문을 결제하는 화면이다(신청 내역의 "학부모 동의 완료, 결제하기").
@@ -70,7 +101,13 @@ export default function Checkout() {
       <StudentEnrollmentRequest />
     );
   }
-  if (kind === "parent") return <ParentCheckout />;
+  if (kind === "parent") {
+    return orderId ? (
+      <ParentOrderEntry orderId={orderId} userId={userId} />
+    ) : (
+      <ParentCheckout />
+    );
+  }
 
   return <BlockedMemberNotice memberType={memberType} />;
 }

@@ -6,6 +6,17 @@ import { describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   kind: "student" as "student" | "parent",
+  get: vi.fn(),
+}));
+
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: {
+    get: (...args: unknown[]) => ({
+      json: async (schema: { parse: (value: unknown) => unknown }) =>
+        schema.parse(await mocks.get(...args)),
+    }),
+  },
 }));
 
 vi.mock("@/hooks/useMemberType", () => ({
@@ -19,7 +30,18 @@ vi.mock("@/hooks/useMemberType", () => ({
   }),
 }));
 vi.mock("@/pages/checkout/StudentCheckout", () => ({
-  default: ({ orderId }: { orderId: string }) => <p>학생 결제 {orderId}</p>,
+  default: ({
+    orderId,
+    payerIsParent,
+  }: {
+    orderId: string;
+    payerIsParent?: boolean;
+  }) => (
+    <p>
+      학생 결제 {orderId}
+      {payerIsParent ? " 학부모 결제자" : ""}
+    </p>
+  ),
 }));
 vi.mock("@/pages/checkout/StudentEnrollmentRequest", () => ({
   default: () => <p>학생 결제 요청</p>,
@@ -28,13 +50,34 @@ vi.mock("@/pages/checkout/ParentCheckout", () => ({
   default: () => <p>학부모 결제</p>,
 }));
 
+import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 import Checkout from "@/pages/Checkout";
+
+function orderOf(approvalMethod: string, studentProfileId: string) {
+  return {
+    order: {
+      id: "o1",
+      status: "pending",
+      approval_status: "approved",
+      approval_method: approvalMethod,
+      order_name: "진단 1회",
+      list_amount: 30000,
+      discount_amount: 0,
+      amount: 30000,
+      student_profile_id: studentProfileId,
+    },
+    items: [],
+    coupon_discount_amount: 0,
+  };
+}
 
 function renderAt(entry: string) {
   render(
-    <MemoryRouter initialEntries={[entry]}>
-      <Checkout />
-    </MemoryRouter>,
+    <QueryTestProvider>
+      <MemoryRouter initialEntries={[entry]}>
+        <Checkout />
+      </MemoryRouter>
+    </QueryTestProvider>,
   );
 }
 
@@ -53,10 +96,29 @@ describe("Checkout 디스패처", () => {
     expect(screen.getByText("학생 결제 요청")).toBeInTheDocument();
   });
 
-  it("학부모는 ?order= 가 있어도 학부모 결제 화면이다", () => {
+  it("학부모는 ?order= 가 있어도 학부모 결제 화면이다", async () => {
     mocks.kind = "parent";
+    mocks.get.mockResolvedValue(orderOf("parent_pays", "child-1"));
     renderAt("/checkout?order=o1");
 
-    expect(screen.getByText("학부모 결제")).toBeInTheDocument();
+    expect(await screen.findByText("학부모 결제")).toBeInTheDocument();
+  });
+
+  it("학부모 본인 몫 주문(self)은 학부모를 결제자로 한 결제 화면이다", async () => {
+    mocks.kind = "parent";
+    mocks.get.mockResolvedValue(orderOf("self", "u1"));
+    renderAt("/checkout?order=o1");
+
+    expect(
+      await screen.findByText("학생 결제 o1 학부모 결제자"),
+    ).toBeInTheDocument();
+  });
+
+  it("자녀가 만든 본인 주문(self)은 학부모 결제 화면에 맡긴다", async () => {
+    mocks.kind = "parent";
+    mocks.get.mockResolvedValue(orderOf("self", "child-1"));
+    renderAt("/checkout?order=o1");
+
+    expect(await screen.findByText("학부모 결제")).toBeInTheDocument();
   });
 });
