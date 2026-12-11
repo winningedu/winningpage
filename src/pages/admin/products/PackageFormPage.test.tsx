@@ -210,6 +210,22 @@ describe("패키지 상품 등록 화면", () => {
     expect(checkbox("서비스 없는 상품")).toBeDisabled();
   });
 
+  test("노출 범위는 처음에 전체 노출이고 커스텀하기를 켜면 소속 입력칸을 쓴다", async () => {
+    await openForm();
+    const scope = screen.getByRole("group", { name: "노출 범위" });
+    expect(scope).toHaveTextContent("전체 노출");
+    const custom = within(scope).getByRole("checkbox", { name: "커스텀하기" });
+    expect(custom).not.toBeChecked();
+    expect(screen.queryByRole("combobox", { name: "소속" })).toBeNull();
+    fireEvent.click(custom);
+    expect(
+      await screen.findByRole("combobox", { name: "소속" }),
+    ).toHaveAttribute(
+      "placeholder",
+      "등록된 소속 기업명이나 코드를 입력하세요",
+    );
+  });
+
   test("view 권한이면 입력이 잠기고 등록 버튼이 없다", async () => {
     renderProducts("/admin/products/new-package", false);
     await screen.findByRole("heading", { name: "패키지 상품" });

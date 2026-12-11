@@ -20,6 +20,7 @@ import {
 } from "@/pages/admin/products/commonFields";
 import PackageComponentPicker from "@/pages/admin/products/PackageComponentPicker";
 import { PRODUCTS_PATH } from "@/pages/admin/products/paths";
+import TenantScopeField from "@/pages/admin/products/TenantScopeField";
 import type { ComponentDraft } from "@/pages/admin/products/types";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 
@@ -58,6 +59,7 @@ function PackageForm({
   const [name, setName] = useState("");
   const [summary, setSummary] = useState("");
   const [components, setComponents] = useState<ComponentDraft[]>([]);
+  const [custom, setCustom] = useState(false);
   const [startsOn, setStartsOn] = useState("");
   const [endsOn, setEndsOn] = useState("");
   const [listPrice, setListPrice] = useState("");
@@ -113,6 +115,7 @@ function PackageForm({
           picked={components}
           onChange={setComponents}
         />
+        <TenantScopeField custom={custom} onCustomChange={setCustom} />
         <DisplayPeriodFields
           startsOn={startsOn}
           endsOn={endsOn}

@@ -11,6 +11,7 @@ import {
   type productCreateBody,
   productListSchema,
   type productUpdateBody,
+  tenantOptionListSchema,
 } from "#shared/products/contract.js";
 import { api } from "@/lib/http/client";
 import { toastError } from "@/pages/admin/shared/adminToast";
@@ -32,6 +33,17 @@ export function useProductList() {
     queryKey: productKeys.list(),
     queryFn: ({ signal }) =>
       api.get("admin/products", { signal }).json(productListSchema),
+  });
+}
+
+/** 노출 범위에서 고르는 소속 목록. 읽기만 한다. */
+export function useTenantOptions() {
+  return useQuery({
+    queryKey: [...productKeys.all, "tenants"] as const,
+    queryFn: ({ signal }) =>
+      api
+        .get("admin/products/tenants", { signal })
+        .json(tenantOptionListSchema),
   });
 }
 
