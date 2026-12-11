@@ -598,7 +598,7 @@ declare
   q record;
   c_paid constant timestamptz := '2026-11-23T03:00:00Z';
 begin
-  -- U1 뉴욕 1개월권: 현지 11-22 22:00 결제 => 현지 11-22 00:00(=05:00Z) 시작, 현지 12-22 00:00(=05:00Z) 만료.
+  -- U1 뉴욕 1개월권: 현지 11-22 22:00 결제 => 현지 11-22 00:00(=05:00Z) 시작, 12-22 까지 써서 현지 12-23 00:00(=05:00Z) 만료(PRD-04#10.6).
   p := pg_temp.mk_user('ny1-p@t.local', 'user', 'parent');
   s := pg_temp.mk_user('ny1-s@t.local', 'user', 'student');
   update public.profiles set time_zone = 'America/New_York' where id = p;
@@ -607,7 +607,7 @@ begin
   select pg.starts_at, pg.expires_at into g
     from public.program_access_grants pg where pg.order_id = 'zt-ny1';
   perform pg_temp.expect_text('NY1 starts_at', (g.starts_at at time zone 'UTC')::text, '2026-11-22 05:00:00');
-  perform pg_temp.expect_text('NY1 expires_at', (g.expires_at at time zone 'UTC')::text, '2026-12-22 05:00:00');
+  perform pg_temp.expect_text('NY1 expires_at', (g.expires_at at time zone 'UTC')::text, '2026-12-23 05:00:00');
 
   -- U2 뉴욕 12개월권 환불: 월 단계는 뉴욕 현지 달력. 1개월째 경계(현지 03-28 00:00 EDT = 04:00Z) 1시간 전.
   p := pg_temp.mk_user('ny2-p@t.local', 'user', 'parent');

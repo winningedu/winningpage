@@ -323,4 +323,16 @@ select pg_temp.expect_refused('PRD-02#8.6 상품의 이용권 유효기간',
 select pg_temp.expect_refused('PRD-02#8.6 패키지 구성의 이용권 유효기간',
   $q$update public.bundle_items set validity_days = 60 where program_key = 'ent-b'$q$);
 
+-- 결제한 날은 구매자 시간대의 날이다. 뉴욕 11월 22일 22시 결제 1개월은 그곳의 12월 22일까지 쓴다.
+insert into pg_temp.ent_student values ('ny', pg_temp.mk_student('ny'));
+update public.profiles set time_zone = 'America/New_York'
+ where id = (select v from ent_student where k = 'ny');
+select pg_temp.mk_order('ent-ny', (select v from ent_student where k = 'ny'), array['ent-month']);
+select public.fn_grant_program_access_for_order(
+  'ent-ny', (select v from ent_student where k = 'ny'), '2026-11-23T03:00:00Z');
+select pg_temp.expect_text('PRD-04#10.6 구매자 시간대의 날',
+  (select (g.starts_at at time zone 'UTC')::text || '~' || (g.expires_at at time zone 'UTC')::text
+     from public.program_access_grants g where g.order_id = 'ent-ny'),
+  '2026-11-22 05:00:00~2026-12-23 05:00:00');
+
 rollback;
