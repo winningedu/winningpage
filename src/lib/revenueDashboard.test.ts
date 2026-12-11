@@ -302,3 +302,24 @@ test("건수는 상품 줄이 아니라 주문마다 한 번만 센다", () => {
   expect(kpis.find((kpi) => kpi.key === "sales")?.sub).toBe("2건 결제");
   expect(kpis.find((kpi) => kpi.key === "refund")?.sub).toBe("1건 환불 처리");
 });
+
+// REV-05#6.7 "매출취소는 정상가, 할인금액, 매출 합계의 금액을 바꾸지 않는다".
+test("매출취소한 결제도 카드 매출에 남는다", () => {
+  const rows = [
+    row({ discount_amount: 5000, paid_amount: 95000, net_amount: 95000 }),
+    {
+      ...row({ discount_amount: 3000, paid_amount: 97000, net_amount: 97000 }),
+      status_word: "매출취소",
+    },
+  ];
+
+  const values = Object.fromEntries(
+    buildRevenueKpis(rows, []).map((kpi) => [kpi.key, kpi.value]),
+  );
+
+  expect(values).toMatchObject({
+    sales: 200000,
+    discount: 8000,
+    paid: 192000,
+  });
+});
