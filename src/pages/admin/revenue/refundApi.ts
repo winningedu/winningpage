@@ -33,6 +33,7 @@ export const refundKeys = {
   detail: (id: number) => [...refundKeys.all, "detail", id] as const,
   cashPending: () => [...refundKeys.all, "cash-pending"] as const,
   badge: () => [...refundKeys.all, "badge"] as const,
+  ledgerBadge: () => [...refundKeys.all, "ledger-badge"] as const,
 };
 
 export const refundDetailQuery = (id: number) =>
@@ -75,6 +76,17 @@ export const refundBadgeQuery = queryOptions({
   queryKey: refundKeys.badge(),
   queryFn: async ({ signal }) =>
     (await api.get(`${BASE}/badge`, { signal }).json(refundBadgeSchema)).open,
+});
+
+/** 「환불 처리 대장」 메뉴 배지. 대장의 현금처리중 건수(REV-01#2). */
+export const refundLedgerBadgeQuery = queryOptions({
+  queryKey: refundKeys.ledgerBadge(),
+  queryFn: async ({ signal }) =>
+    (
+      await api
+        .get(`${BASE}/cash-pending/badge`, { signal })
+        .json(refundBadgeSchema)
+    ).open,
 });
 
 /** 관리자 메모 저장(REV-02-1#2). 값을 덮어쓰므로 Idempotency-Key 없이 다시 보내도 같다. */

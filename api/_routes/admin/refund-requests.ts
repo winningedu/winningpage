@@ -229,7 +229,7 @@ const accountGuard = admin({
 
 export const refundRequests = adminFactory
   .createApp()
-  // GET /badge: 메뉴 배지 건수(REV-01#2, 접수 또는 검토중).
+  // GET /badge: 메뉴 배지 건수(REV-01#2, 접수, 검토중, 승인).
   .get("/badge", viewGuard, async (c) => {
     const { count, error } = await c.var.supabaseAdmin
       .from("refund_requests")
@@ -239,6 +239,16 @@ export const refundRequests = adminFactory
     return c.json({ open: count ?? 0 } satisfies RefundBadge);
   })
   .all("/badge", methodNotAllowed("GET"))
+  // GET /cash-pending/badge: 「환불 처리 대장」 메뉴 배지 건수(REV-01#2, 대장 뷰의 현금처리중).
+  .get("/cash-pending/badge", viewGuard, async (c) => {
+    const { count, error } = await c.var.supabaseAdmin
+      .from("admin_refund_ledger")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "cash_pending");
+    if (error) throw new Error("refund ledger badge count failed");
+    return c.json({ open: count ?? 0 } satisfies RefundBadge);
+  })
+  .all("/cash-pending/badge", methodNotAllowed("GET"))
   // GET /cash-pending: 현금 환불 완료 처리 대기 목록(REV-01-2#8). 대장 뷰의 현금처리중 건, 처리일이 이른 것부터.
   .get("/cash-pending", viewGuard, async (c) => {
     const rows = await readCashPending(c.var.supabaseAdmin);
