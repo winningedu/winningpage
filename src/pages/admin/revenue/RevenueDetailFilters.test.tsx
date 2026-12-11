@@ -7,6 +7,13 @@ import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 const get = vi.hoisted(() => vi.fn());
+const requestAccess = vi.hoisted(() => vi.fn());
+const downloadCsv = vi.hoisted(() => vi.fn());
+
+vi.mock("@/pages/admin/shared/SensitiveActionGate", () => ({
+  useSensitiveActionGate: () => ({ gate: null, requestAccess }),
+}));
+vi.mock("@/pages/admin/shared/csvExport", () => ({ downloadCsv }));
 
 vi.mock("#core/time/zone.js", () => ({
   browserTimeZone: () => "Asia/Seoul",
@@ -140,4 +147,25 @@ test.each([
   search();
 
   expect(payers()).toEqual(expected);
+});
+
+const download = () =>
+  fireEvent.click(screen.getByRole("button", { name: "엑셀 다운로드" }));
+
+test("내려받기에는 상태 탭, 검색어, 결제일 기간이 모두 함께 걸린다", async () => {
+  await renderAt("/admin/revenue?from=2026-11-01&to=2026-11-30");
+
+  date("결제일 시작일", "2026-11-02");
+  search();
+  type("77881234");
+  fireEvent.click(screen.getByRole("tab", { name: /^결제완료/ }));
+  download();
+
+  expect(requestAccess).toHaveBeenCalledWith(
+    expect.objectContaining({ rowCount: 1 }),
+  );
+  requestAccess.mock.lastCall?.[0].onGranted();
+  expect(downloadCsv.mock.lastCall?.[1]).toEqual([
+    expect.objectContaining({ payer_name: "결제자3" }),
+  ]);
 });
