@@ -17,7 +17,7 @@ import { refundKeys } from "@/pages/admin/revenue/refundApi";
 
 const BASE = "admin/sales-adjustments";
 
-export const saleAdjustKeys = {
+const saleAdjustKeys = {
   all: ["admin", "sales-adjustments"] as const,
   targets: (q: string) => [...saleAdjustKeys.all, "targets", q] as const,
 };
