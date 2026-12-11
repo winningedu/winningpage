@@ -1,9 +1,10 @@
 // 환불 금액 계산 창(REV-01-2). 환불 신청 내역의 "환불처리"와 환불 처리 대장의 "완료 처리"에서 그 건을 실은 채로 연다.
 // 위에서부터 취소 상품, 결제 정보, 환불 정보, 환불 방법과 버튼이다. 현금처리중 건은 환불 정보, 환불 방법, 승인 버튼 없이 현금 환불 완료 처리 대기 목록만 보인다(REV-01-2#1).
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { formatDateTime } from "#core/time/format.js";
+import { COMPLETE_REFUND_CODE } from "#shared/payment/complete-refund.js";
 import type {
   RefundCashPendingList,
   RefundDetail,
@@ -23,11 +24,13 @@ import { ApiError } from "@/lib/http/client";
 import { toastSuccess } from "../shared/adminToast";
 import { callConfirmNotice } from "./cashRefundNotice";
 import { completeManualCashRefund } from "./manualRefundApi";
+import RefundAccountInputs from "./RefundAccountInputs";
 import {
   completeCardRefund,
   completeCashRefund,
   refundCashPendingQuery,
   refundDetailQuery,
+  refundKeys,
   startCashRefund,
 } from "./refundApi";
 import { toastRefundFailure } from "./refundFailure";
@@ -250,10 +253,20 @@ function ApproveForm({
   );
   const [error, setError] = useState<string | null>(null);
   const [closedMessage, setClosedMessage] = useState<string | null>(null);
+  // 토스가 거절한 계좌는 다시 보내지 않는다. 결제한 사람에게 직접 받은 계좌를 넣어야 카드 환불을 보낸다.
+  const [bank, setBank] = useState("");
+  const [account, setAccount] = useState("");
+  const [holder, setHolder] = useState("");
+  const needsAccount = detail.account_rejected && method === "card";
+  const queryClient = useQueryClient();
   const approve = useMutation({
     mutationFn: async (chosen: RefundMethod) => {
-      if (chosen === "card") await completeCardRefund(detail.id);
-      else await startCashRefund(detail.id);
+      if (chosen === "card") {
+        await completeCardRefund(
+          detail.id,
+          needsAccount ? { bank, account, holder } : undefined,
+        );
+      } else await startCashRefund(detail.id);
     },
     onSuccess: (_result, chosen) => {
       toastSuccess(
@@ -269,11 +282,23 @@ function ApproveForm({
       if (failure instanceof ApiError && CLOSING_CODES.has(failure.code)) {
         setClosedMessage(failure.detail);
       }
+      if (
+        failure instanceof ApiError &&
+        failure.code === COMPLETE_REFUND_CODE.REFUND_ACCOUNT_MISMATCH
+      ) {
+        void queryClient.invalidateQueries({
+          queryKey: refundKeys.detail(detail.id),
+        });
+      }
     },
   });
 
   function submit() {
-    const invalid = validateRefundSubmit({ method, amount: detail.amount });
+    const invalid =
+      validateRefundSubmit({ method, amount: detail.amount }) ??
+      (needsAccount && !(bank && account && holder.trim())
+        ? "환불 계좌 정보를 모두 입력해주세요."
+        : null);
     setError(invalid);
     if (invalid || !method || approve.isPending) return;
     approve.mutate(method);
@@ -303,6 +328,22 @@ function ApproveForm({
               </label>
             ))}
         </div>
+        {detail.account_rejected && (
+          <p className="text-sm text-muted-foreground">
+            토스에서 환불 계좌를 거절했습니다. 결제한 사람에게 다시 받은 계좌를
+            넣거나 현금 환급으로 처리해 주세요.
+          </p>
+        )}
+        {needsAccount && (
+          <RefundAccountInputs
+            bank={bank}
+            account={account}
+            holder={holder}
+            onBankChange={setBank}
+            onAccountChange={setAccount}
+            onHolderChange={setHolder}
+          />
+        )}
         {cashOnly && (
           <p className="text-sm text-muted-foreground">
             학부모 명의 계좌로 받는 환불이라 토스 자동 환불이 되지 않습니다.{" "}

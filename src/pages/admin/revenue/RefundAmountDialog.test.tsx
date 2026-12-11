@@ -37,6 +37,7 @@ const DETAIL = {
   account_parent_named: false,
   payer_phone: null,
   card_only: false,
+  account_rejected: false,
   order: {
     list_amount: 10000,
     discount_amount: 2000,
@@ -113,5 +114,62 @@ describe("승인이 거절된 창(REV-01-2#9)", () => {
     expect(
       within(screen.getByRole("dialog")).queryByRole("alert"),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("토스가 환불 계좌를 거절한 신청(REV-02#1)", () => {
+  test("직접 받은 계좌를 넣어 카드 환불을 다시 보낸다", async () => {
+    detail = { ...DETAIL, account_rejected: true };
+    renderDialog();
+
+    await screen.findByRole("combobox", { name: "환불 은행" });
+    fireEvent.click(await approveButton());
+    expect(
+      screen.getByText("환불 계좌 정보를 모두 입력해주세요."),
+    ).toBeInTheDocument();
+    expect(http.post).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByRole("combobox", { name: "환불 은행" }), {
+      target: { value: "88" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: "환불 계좌번호" }), {
+      target: { value: "110-123-456" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: "예금주" }), {
+      target: { value: "QA학부모" },
+    });
+    fireEvent.click(await approveButton());
+
+    await waitFor(() => expect(http.post).toHaveBeenCalledTimes(1));
+    expect(http.post.mock.calls[0]?.[1]?.json).toEqual({
+      refundRequestId: 7,
+      account: { bank: "88", account: "110123456", holder: "QA학부모" },
+    });
+  });
+
+  test("창에서 계좌가 거절되면 다시 읽어 계좌 입력과 현금 환급을 보인다", async () => {
+    detail = { ...DETAIL, card_only: true };
+    http.post.mockImplementation(() => ({
+      json: async () => {
+        detail = { ...DETAIL, account_rejected: true };
+        throw new ApiError({
+          status: 400,
+          code: "REFUND_ACCOUNT_MISMATCH",
+          detail: "환불 계좌가 거절되었습니다.",
+        });
+      },
+    }));
+    renderDialog();
+    await approveButton();
+    expect(screen.queryByRole("radio", { name: /현금 환급/ })).toBeNull();
+
+    fireEvent.click(await approveButton());
+
+    expect(
+      await screen.findByRole("combobox", { name: "환불 은행" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("radio", { name: /현금 환급/ }),
+    ).toBeInTheDocument();
   });
 });

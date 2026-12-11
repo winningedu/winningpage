@@ -30,7 +30,6 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/http/client";
-import { BANK_OPTIONS } from "@/lib/paymentReceiptFormat";
 import { toastSuccess } from "../shared/adminToast";
 import { callConfirmNotice } from "./cashRefundNotice";
 import {
@@ -38,6 +37,7 @@ import {
   manualRefundContextQuery,
   manualRefundQuoteQuery,
 } from "./manualRefundApi";
+import RefundAccountInputs from "./RefundAccountInputs";
 import { toastRefundFailure } from "./refundFailure";
 import { formatWon, METHOD_LABEL } from "./refundStatus";
 
@@ -369,30 +369,14 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
           </p>
         )}
         {needsAccount && (
-          <div className="grid gap-2">
-            <NativeSelect
-              aria-label="환불 은행"
-              value={bank}
-              onChange={(event) => setBank(event.target.value)}
-            >
-              <NativeSelectOption value="">은행 선택</NativeSelectOption>
-              {BANK_OPTIONS.map((option) => (
-                <NativeSelectOption key={option.value} value={option.value}>
-                  {option.label}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-            <Input
-              aria-label="환불 계좌번호"
-              value={accountNumber}
-              onChange={(event) => setAccountNumber(event.target.value)}
-            />
-            <Input
-              aria-label="예금주"
-              value={holder}
-              onChange={(event) => setHolder(event.target.value)}
-            />
-          </div>
+          <RefundAccountInputs
+            bank={bank}
+            account={accountNumber}
+            holder={holder}
+            onBankChange={setBank}
+            onAccountChange={setAccountNumber}
+            onHolderChange={setHolder}
+          />
         )}
       </section>
       <section className="grid gap-2">
