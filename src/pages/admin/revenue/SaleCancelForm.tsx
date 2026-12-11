@@ -18,20 +18,26 @@ import {
 } from "@/pages/admin/revenue/salesAdjustApi";
 import { toastSuccess } from "@/pages/admin/shared/adminToast";
 import { ActionButton, Field, Select } from "@/pages/admin/shared/formFields";
+import { useCanEditMenu } from "@/pages/admin/shared/sectionEditAccess";
 
 interface SaleCancelFormProps {
   target: SaleTarget;
   /** 같은 주문의 매출 줄 전부. */
   lines: SaleTarget[];
   onClose: () => void;
+  /** 환불이 필요한 취소가 만든 환불 신청(REV-05#6.2). */
+  onRefund: (refundRequestId: number) => void;
 }
 
 export default function SaleCancelForm({
   target,
   lines,
   onClose,
+  onRefund,
 }: SaleCancelFormProps) {
   const queryClient = useQueryClient();
+  // 환불 금액 계산 창은 환불 신청 내역의 수정 권한으로만 처리할 수 있다.
+  const canProcessRefund = useCanEditMenu("refundRequests");
   const [type, setType] = useState("특수사항");
   const [processor, setProcessor] = useState("");
   const [detail, setDetail] = useState("");
@@ -41,11 +47,23 @@ export default function SaleCancelForm({
   const [error, setError] = useState("");
   const mutation = useMutation({
     mutationFn: createSaleCancellation,
-    onSuccess: async () => {
-      toastSuccess(
-        "매출 취소가 등록되어 매출 내역과 매출 취소 명단에 반영되었습니다.",
-        '결제사에는 취소를 보내지 않습니다. 고객에게 돈을 돌려주려면 매출 상세의 "수동처리"로 진행해 주세요.',
-      );
+    onSuccess: async ({ refund_request_id }) => {
+      if (refund_request_id === null) {
+        toastSuccess(
+          "매출 취소가 등록되어 매출 내역과 매출 취소 명단에 반영되었습니다.",
+          '결제사에는 취소를 보내지 않습니다. 고객에게 돈을 돌려주려면 매출 상세의 "수동처리"로 진행해 주세요.',
+        );
+      } else if (canProcessRefund) {
+        toastSuccess(
+          "매출 취소가 등록되었습니다. 고객 환불이 필요해 환불처리 화면으로 이동합니다.",
+        );
+        onRefund(refund_request_id);
+      } else {
+        // 환불 신청은 승인 상태로 환불 신청 내역에 남아 권한이 있는 관리자가 처리한다.
+        toastSuccess(
+          "매출 취소가 등록되어 매출 내역과 매출 취소 명단에 반영되었습니다.",
+        );
+      }
       onClose();
       await refreshSales(queryClient);
     },

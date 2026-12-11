@@ -2,7 +2,13 @@
 
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
@@ -13,10 +19,13 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 }));
 
 import { formatDateTime } from "#core/time/format.js";
-import { Toaster } from "@/components/ui/toast";
+import { Toaster, toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
 import SalesAdjustAdmin from "@/pages/admin/revenue/SalesAdjustAdmin";
-import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
+import {
+  MenuEditAccessProvider,
+  SectionEditAccessProvider,
+} from "@/pages/admin/shared/sectionEditAccess";
 
 const TARGET = {
   order_item_id: 11,
@@ -29,6 +38,36 @@ const TARGET = {
   cancelled: false,
 };
 
+const REFUND_DETAIL = {
+  id: 7,
+  order_id: "ORD-1",
+  order_name: "학습진단",
+  amount: 90000,
+  reason: "중복 결제",
+  status: "approved",
+  approval_status: "approved",
+  reject_reason: null,
+  created_at: "2026-12-11T01:00:00Z",
+  payer_name: "김학부모",
+  student_name: "김학생",
+  account_parent_named: false,
+  payer_phone: null,
+  card_only: false,
+  adjusted: null,
+  max_refund: 90000,
+  provider_balance: null,
+  sent_amount: null,
+  amount_fixed: false,
+  account_rejected: false,
+  payer_account: null,
+  order: {
+    list_amount: 90000,
+    discount_amount: 0,
+    amount: 90000,
+    paid_at: "2026-12-11T01:00:00Z",
+  },
+};
+
 let adjustments: unknown[] = [];
 let cancellations: unknown[] = [];
 let targets: unknown[] = [];
@@ -39,6 +78,7 @@ beforeEach(() => {
   targets = [];
   http.get.mockImplementation((path: string) => ({
     json: async () => {
+      if (path.includes("refund-requests")) return REFUND_DETAIL;
       if (path.endsWith("/targets")) return { items: targets };
       if (path.endsWith("/cancellations")) return { items: cancellations };
       return { items: adjustments };
@@ -47,19 +87,24 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  toast.close();
   vi.clearAllMocks();
 });
 
-function renderScreen({ canEdit = true } = {}) {
+function renderScreen({ canEdit = true, canRefund = true } = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return render(
     <QueryClientProvider client={client}>
-      <SectionEditAccessProvider value={canEdit}>
-        <SalesAdjustAdmin />
-        <Toaster />
-      </SectionEditAccessProvider>
+      <MenuEditAccessProvider
+        value={(key) => canRefund && key === "refundRequests"}
+      >
+        <SectionEditAccessProvider value={canEdit}>
+          <SalesAdjustAdmin />
+          <Toaster />
+        </SectionEditAccessProvider>
+      </MenuEditAccessProvider>
     </QueryClientProvider>,
   );
 }
@@ -438,5 +483,57 @@ describe("매출취소 등록", () => {
       processArea().queryByRole("textbox", { name: "세부 내용" }),
     ).toBeNull();
     expect(http.post).not.toHaveBeenCalled();
+  });
+});
+
+describe("환불이 필요한 매출취소", () => {
+  const MOVE_MESSAGE =
+    "매출 취소가 등록되었습니다. 고객 환불이 필요해 환불처리 화면으로 이동합니다.";
+
+  async function cancelWithRefund(canRefund: boolean) {
+    targets = [TARGET];
+    http.post.mockReturnValue({
+      json: async () => ({ refund_request_id: 7 }),
+    });
+    renderScreen({ canRefund });
+    await pick("매출취소");
+    type("세부 내용", "중복 결제");
+    fireEvent.click(
+      processArea().getByRole("checkbox", {
+        name: "고객에게 환불이 필요한가요?",
+      }),
+    );
+    submit();
+  }
+
+  const refundDetailCalls = () =>
+    http.get.mock.calls.filter(([path]) =>
+      String(path).endsWith("refund-requests/7"),
+    );
+
+  test("안내 뒤 만든 환불 신청의 환불 금액 계산 창을 바로 연다", async () => {
+    await cancelWithRefund(true);
+
+    expect(await screen.findByText(MOVE_MESSAGE)).toBeInTheDocument();
+    expect(
+      await screen.findByRole("dialog", { name: "환불 금액 계산" }),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(refundDetailCalls()).not.toEqual([]));
+    expect(http.post.mock.calls[0]?.[1]).toMatchObject({
+      json: { refundNeeded: true },
+    });
+  });
+
+  test("환불 신청 수정 권한이 없으면 창을 열지 않고 등록만 알린다", async () => {
+    await cancelWithRefund(false);
+
+    expect(
+      await screen.findByText(
+        "매출 취소가 등록되어 매출 내역과 매출 취소 명단에 반영되었습니다.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(MOVE_MESSAGE)).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "환불 금액 계산" })).toBeNull();
+    expect(screen.queryByText(/수동처리/)).toBeNull();
   });
 });

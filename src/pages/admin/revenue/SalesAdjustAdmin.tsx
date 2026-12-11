@@ -1,10 +1,13 @@
 // 매출조정과 매출취소 화면(REV-05). 매입이 확정되기 전의 오류, 중복결제를 바로잡는다. 돈을 돌려주는 일은 환불(REV-01-2)로만 한다.
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { SaleTarget } from "#shared/sales-adjustment/contract.js";
+import RefundAmountDialog from "@/pages/admin/revenue/RefundAmountDialog";
 import SaleAdjustForm from "@/pages/admin/revenue/SaleAdjustForm";
 import SaleCancelForm from "@/pages/admin/revenue/SaleCancelForm";
 import SaleTargetSearch from "@/pages/admin/revenue/SaleTargetSearch";
+import { refreshSales } from "@/pages/admin/revenue/salesAdjustApi";
 import { ActionButton } from "@/pages/admin/shared/formFields";
 
 interface Selection {
@@ -16,6 +19,8 @@ interface Selection {
 export default function SalesAdjustAdmin() {
   const [selection, setSelection] = useState<Selection | null>(null);
   const [notice, setNotice] = useState("");
+  const [refundRequestId, setRefundRequestId] = useState<number | null>(null);
+  const queryClient = useQueryClient();
 
   function reset() {
     setSelection(null);
@@ -56,6 +61,7 @@ export default function SalesAdjustAdmin() {
             target={selection.target}
             lines={selection.lines}
             onClose={reset}
+            onRefund={setRefundRequestId}
           />
         ) : (
           <ActionButton
@@ -70,6 +76,13 @@ export default function SalesAdjustAdmin() {
           </p>
         )}
       </section>
+      {refundRequestId !== null && (
+        <RefundAmountDialog
+          refundRequestId={refundRequestId}
+          onClose={() => setRefundRequestId(null)}
+          onChanged={() => void refreshSales(queryClient)}
+        />
+      )}
     </div>
   );
 }
