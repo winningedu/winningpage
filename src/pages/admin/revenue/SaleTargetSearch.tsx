@@ -4,7 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useSearchParams } from "react-router";
 import { formatDateTime } from "#core/time/format.js";
-import type { SaleTarget } from "#shared/sales-adjustment/contract.js";
+import {
+  SALE_TARGET_LIMIT,
+  type SaleTarget,
+} from "#shared/sales-adjustment/contract.js";
 import { Input } from "@/components/ui/input";
 import {
   TableBody,
@@ -62,7 +65,7 @@ export default function SaleTargetSearch({
     setNotice(target.cancelled ? "이미 취소된 매출 건입니다." : "");
     if (target.cancelled) onReset();
     else {
-      const lines = (query.data ?? []).filter(
+      const lines = (query.data?.items ?? []).filter(
         (line) => line.order_id === target.order_id,
       );
       onPick(kind, target, lines);
@@ -106,7 +109,13 @@ export default function SaleTargetSearch({
           label="대상을 조회하는 중입니다."
         />
       )}
-      {query.data && <TargetTable targets={query.data} onPick={pick} />}
+      {query.data?.truncated && (
+        <p role="status" className="mt-3 text-sm text-muted-foreground">
+          조건에 맞는 주문이 많아 {SALE_TARGET_LIMIT}건까지만 보입니다. 이름이나
+          주문번호를 더 자세히 입력해주세요.
+        </p>
+      )}
+      {query.data && <TargetTable targets={query.data.items} onPick={pick} />}
     </section>
   );
 }
