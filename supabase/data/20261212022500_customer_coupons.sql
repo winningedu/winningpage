@@ -42,3 +42,8 @@ end
 $$;
 
 commit;
+
+-- 실행 기록
+-- 2026-12-12 dev(gjowqdiopinhixfivnkx): 3회 실행, 모두 exit 0. 전후 대상 3행, 값 같음(바뀐 행 0).
+-- 2026-12-12 Winning prod(ykrpjcsubmbenfcnwlzd): 1회 실행, exit 0. 전후 대상 3행, 값 같음(바뀐 행 0).
+-- 2026-12-12 Schoolmentor prod(aalujumpwlnwlemnqrus): 1회 실행, exit 0. 전후 대상 3행, 값 같음(바뀐 행 0).
