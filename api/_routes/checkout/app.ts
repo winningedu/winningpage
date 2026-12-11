@@ -5,6 +5,7 @@ import { userFactory } from "#api/_lib/hono/factory.js";
 import { agreePaymentTerms } from "#api/_routes/checkout/agree-payment-terms.js";
 import { consentEnrollment } from "#api/_routes/checkout/consent-enrollment.js";
 import { couponByCode } from "#api/_routes/checkout/coupon-by-code.js";
+import { entitlementPreview } from "#api/_routes/checkout/entitlement-preview.js";
 import { checkoutOrder } from "#api/_routes/checkout/order.js";
 import { orderContract } from "#api/_routes/checkout/order-contract.js";
 import { parentCreateEnrollment } from "#api/_routes/checkout/parent-create-enrollment.js";
@@ -19,6 +20,7 @@ export const checkout = userFactory
   .route("/agree-payment-terms", agreePaymentTerms)
   .route("/consent-enrollment", consentEnrollment)
   .route("/coupon-by-code", couponByCode)
+  .route("/entitlement-preview", entitlementPreview)
   .route("/order", checkoutOrder)
   .route("/order-contract", orderContract)
   .route("/parent-create-enrollment", parentCreateEnrollment)

@@ -13,6 +13,7 @@ import {
   type couponByCodeBody,
   couponByCodeResponse,
 } from "#shared/checkout/coupon-by-code.js";
+import { entitlementPreviewResponse } from "#shared/checkout/entitlement-preview.js";
 import { checkoutOrderResponse } from "#shared/checkout/order.js";
 import {
   type parentCreateEnrollmentBody,
@@ -37,6 +38,31 @@ export function checkoutOrderQuery(orderId: string) {
       api
         .get("checkout/order", { searchParams: { orderId }, signal })
         .json(checkoutOrderResponse),
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** 지금 결제하면 받는 서비스별 만료 시각. productIds 는 주문의 상품을 바꿔 고른 때만 넘기고, 비어 있으면 읽지 않는다. */
+export function entitlementPreviewQuery(
+  orderId: string,
+  productIds?: string[],
+) {
+  return queryOptions({
+    queryKey: ["checkout", "entitlement-preview", orderId, productIds],
+    queryFn:
+      productIds?.length === 0
+        ? skipToken
+        : ({ signal }) =>
+            api
+              .get("checkout/entitlement-preview", {
+                searchParams: {
+                  orderId,
+                  ...(productIds && { productIds: productIds.join(",") }),
+                },
+                signal,
+              })
+              .json(entitlementPreviewResponse),
     gcTime: 0,
     refetchOnWindowFocus: false,
   });
