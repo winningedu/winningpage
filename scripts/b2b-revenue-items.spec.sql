@@ -77,4 +77,25 @@ select pg_temp.mk_item('rvi-package', 'one', 25000, 20000);
 select pg_temp.expect_text('패키지 줄은 구성 개별 정가 합으로 나눈다',
   pg_temp.lines('rvi-package'), 'pkg:40000/5647/34353 one:25000/7352/17648');
 
+-- 환불 처리 대장 줄의 서비스. 매출 화면의 환불 카드를 서비스 탭으로 거르는 값이다(REV-01#6.7).
+-- 온라인 신청은 그 신청의 상품 줄, 수동처리는 매출 상세처럼 주문의 첫 줄을 따른다.
+select pg_temp.mk_order('rvi-ledger', 30000, 30000);
+select pg_temp.mk_item('rvi-ledger', 'first', 10000, 10000);
+select pg_temp.mk_item('rvi-ledger', 'second', 20000, 20000);
+update public.order_items set service_key = 'mentor' where order_id = 'rvi-ledger' and name = 'second';
+set local session_replication_role = replica;
+insert into public.refund_requests (user_id, order_id, order_item_id, amount, status, student_profile_id, parent_profile_id,
+  requested_by, approval_status, approval_responded_at, completed_at, refund_method)
+select p.v, 'rvi-ledger', (select id from public.order_items where order_id = 'rvi-ledger' and name = 'second'), 5000, 'completed',
+  s.v, p.v, p.v, 'approved', now(), now(), '카드취소'
+  from pg_temp.fx s, pg_temp.fx p where s.k = 's' and p.k = 'p';
+insert into public.manual_refunds (order_id, payer_user_id, amount, reason, request_date, refund_kind, refund_method,
+  status, window_key, request_fingerprint, cash_pending_at)
+select 'rvi-ledger', v, 3000, 'rvi-spec', current_date, 'general', '카드취소', 'cash_pending', gen_random_uuid(), 'fp-rvi', now()
+  from pg_temp.fx where k = 'p';
+set local session_replication_role = origin;
+select pg_temp.expect_text('대장 줄은 상품 줄의 서비스를 싣는다',
+  (select string_agg(source || ':' || service_key, ' ' order by source) from public.admin_refund_ledger where order_id = 'rvi-ledger'),
+  'manual:goal request:mentor');
+
 rollback;
