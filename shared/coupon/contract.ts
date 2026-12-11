@@ -19,7 +19,7 @@ export type CouponErrorCode = (typeof COUPON_ERROR)[keyof typeof COUPON_ERROR];
 
 /** 브라우저가 보내는 모양. */
 export type CouponSaveInput = z.input<typeof couponSaveBody>;
-/** 서버가 저장하는 모양(17개 컬럼). */
+/** 서버가 저장하는 모양(컬럼 값만). */
 export type CouponSaveValues = z.output<typeof couponSaveBody>;
 export type GrantInput = z.input<typeof grantBody>;
 export type ReasonInput = z.input<typeof reasonBody>;
@@ -78,7 +78,7 @@ const couponFields = {
 
 /**
  * 등록(POST)과 수정(PATCH) 본문. 범위 규칙은 두지 않는다: DB CHECK 가 업무 규칙이고 위반은 서버가 422 로 바꾼다.
- * coupons 의 나머지 컬럼(id, created_at, org_code, is_draft, ended_at)은 행 스냅샷을 그대로 보내도 조용히 버린다. 그 밖의 키는 strict 가 400 으로 막는다.
+ * coupons 의 나머지 컬럼(id, created_at, org_code, ended_at)은 행 스냅샷을 그대로 보내도 조용히 버린다. 그 밖의 키는 strict 가 400 으로 막는다.
  * 종료 시각은 POST /:id/end 만 쓴다.
  */
 export const couponSaveBody = z
@@ -87,7 +87,6 @@ export const couponSaveBody = z
     id: z.unknown().optional(),
     created_at: z.unknown().optional(),
     org_code: z.unknown().optional(),
-    is_draft: z.unknown().optional(),
     ended_at: z.unknown().optional(),
   })
   .refine(isTenantAllowed, TENANT_ISSUE)
@@ -96,7 +95,6 @@ export const couponSaveBody = z
       id: _id,
       created_at: _createdAt,
       org_code: _orgCode,
-      is_draft: _isDraft,
       ended_at: _endedAt,
       ...rest
     }) => rest,

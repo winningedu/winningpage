@@ -4,6 +4,8 @@ import { z } from "zod";
 
 export const couponIssueFields = {
   is_active: z.boolean(),
+  // 임시저장(true)과 등록(false). 보내지 않으면 DB 값을 그대로 둔다.
+  is_draft: z.boolean().optional(),
   // 두 컬럼 모두 date 라 날짜만 받는다. 시작일이 종료일보다 늦으면 DB CHECK 가 막는다.
   valid_from: z.iso.date().nullable(),
   valid_until: z.iso.date().nullable(),
