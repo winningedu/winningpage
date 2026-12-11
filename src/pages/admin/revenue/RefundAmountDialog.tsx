@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
+import { ApiError } from "@/lib/http/client";
 import { toastSuccess } from "../shared/adminToast";
 import { callConfirmNotice } from "./cashRefundNotice";
 import { completeManualCashRefund } from "./manualRefundApi";
@@ -53,6 +54,9 @@ interface InfoRowProps {
   label: string;
   value: string;
 }
+
+// 서버가 처리 전 검사(처리할 수 있는 상태, 최대 환불 금액, 바뀐 내용)에서 거절한 코드다. 그 창은 다시 쓰지 않는다(REV-01-2#9).
+const CLOSING_CODES = new Set(["WC036", "WC037", "WC141", "WC144"]);
 
 const cashRowKey = (item: CashPendingItem) => `${item.source}:${item.id}`;
 
@@ -245,6 +249,7 @@ function ApproveForm({
     cashOnly ? "cash" : "card",
   );
   const [error, setError] = useState<string | null>(null);
+  const [closedMessage, setClosedMessage] = useState<string | null>(null);
   const approve = useMutation({
     mutationFn: async (chosen: RefundMethod) => {
       if (chosen === "card") await completeCardRefund(detail.id);
@@ -259,7 +264,12 @@ function ApproveForm({
       onChanged();
       onClose();
     },
-    onError: (failure) => toastRefundFailure("환불 처리 실패", failure),
+    onError: (failure) => {
+      toastRefundFailure("환불 처리 실패", failure);
+      if (failure instanceof ApiError && CLOSING_CODES.has(failure.code)) {
+        setClosedMessage(failure.detail);
+      }
+    },
   });
 
   function submit() {
@@ -300,6 +310,11 @@ function ApproveForm({
           </p>
         )}
         {error && <p className="text-sm text-destructive">{error}</p>}
+        {closedMessage && (
+          <p role="alert" className="text-sm text-destructive">
+            {closedMessage}
+          </p>
+        )}
       </section>
       <DialogFooter>
         <Button type="button" variant="secondary" onClick={onClose}>
@@ -308,7 +323,7 @@ function ApproveForm({
         <Button
           type="button"
           className="bg-foreground text-background hover:bg-foreground/80"
-          disabled={approve.isPending}
+          disabled={closedMessage !== null || approve.isPending}
           onClick={submit}
         >
           {approveButtonLabel(detail.amount)}
