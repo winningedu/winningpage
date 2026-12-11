@@ -15,6 +15,7 @@ import {
 import ReceiptModal from "@/components/mypage/ReceiptModal";
 import RefundAccountModal from "@/components/mypage/RefundAccountModal";
 import RefundNoticeModal from "@/components/mypage/RefundNoticeModal";
+import RefundReapplyModal from "@/components/mypage/RefundReapplyModal";
 import RefundRequestModal from "@/components/mypage/RefundRequestModal";
 import { useAuth } from "@/context/AuthProvider";
 import { useMyProfile, useStudentParent } from "@/lib/mypage/hooks";
@@ -81,6 +82,7 @@ type Refund = {
   // 이 보는 사람이 환불계좌를 넣어야 한다(GET /api/mypage/orders 가 판정).
   needs_refund_account?: boolean;
   account_rejected?: boolean;
+  can_reapply?: boolean;
 };
 
 // 학생이 학부모 연결 없이 직접 만든 주문.
@@ -117,6 +119,7 @@ export default function PaymentsTab({
   const [noticeAsStudent, setNoticeAsStudent] = useState(true);
   const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
   const [accountRequest, setAccountRequest] = useState<Refund | null>(null);
+  const [reapplyRequest, setReapplyRequest] = useState<Refund | null>(null);
   const navigate = useNavigate();
   // 세션은 AuthProvider(전역 단일 구독)에서 읽는다(명세 B-3 §4).
   const { userId: uid } = useAuth();
@@ -138,6 +141,10 @@ export default function PaymentsTab({
   // 환불계좌를 넣어야 하는 주문은 배지로 알리고 행을 누르면 입력 창을 연다(할 일이라 상세보다 먼저다).
   const accountRequestOf = (order: Order) =>
     refunds.find((r) => r.needs_refund_account && r.order_id === order.id);
+
+  // 반려한 자동 취소 신청은 같은 방식으로 다시 신청 창을 연다(REV-02#1).
+  const reapplyRequestOf = (order: Order) =>
+    refunds.find((r) => r.can_reapply && r.order_id === order.id);
 
   const detailOrderStatus = detailOrder
     ? resolveStudentStatus(detailOrder, refunds)
@@ -176,6 +183,11 @@ export default function PaymentsTab({
               setAccountRequest(account);
               return;
             }
+            const rejected = reapplyRequestOf(order);
+            if (rejected) {
+              setReapplyRequest(rejected);
+              return;
+            }
             // 학생이 결제할 주문(본인 주문, 학부모가 동의한 주문)은 학생 결제 화면으로 간다.
             if (
               order.status === "pending" &&
@@ -188,18 +200,24 @@ export default function PaymentsTab({
             }
             setDetailOrder(order);
           }}
-          renderStatus={(row) =>
-            accountRequestOf(row.raw as Order) ? (
+          renderStatus={(row) => {
+            const order = row.raw as Order;
+            const todoLabel = accountRequestOf(order)
+              ? "환불계좌 입력 필요"
+              : reapplyRequestOf(order)
+                ? "환불 다시 신청 가능"
+                : undefined;
+            return todoLabel ? (
               <PaymentStatusBadge
                 status="refund_approval_pending"
-                label="환불계좌 입력 필요"
+                label={todoLabel}
               />
             ) : (
               <PaymentStatusBadge
-                status={resolveStudentStatus(row.raw as Order, refunds)}
+                status={resolveStudentStatus(order, refunds)}
               />
-            )
-          }
+            );
+          }}
         />
       )}
 
@@ -261,6 +279,15 @@ export default function PaymentsTab({
         onClose={() => setAccountRequest(null)}
         onSaved={() => {
           setAccountRequest(null);
+          onRefundSubmitted?.();
+        }}
+      />
+
+      <RefundReapplyModal
+        request={reapplyRequest}
+        onClose={() => setReapplyRequest(null)}
+        onSaved={() => {
+          setReapplyRequest(null);
           onRefundSubmitted?.();
         }}
       />

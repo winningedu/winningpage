@@ -16,6 +16,7 @@ import { profile } from "#api/_routes/mypage/profile.js";
 import { programEntry } from "#api/_routes/mypage/program-entry.js";
 import { refundAccount } from "#api/_routes/mypage/refund-account.js";
 import { refundQuote } from "#api/_routes/mypage/refund-quote.js";
+import { refundReapply } from "#api/_routes/mypage/refund-reapply.js";
 import { refundRequest } from "#api/_routes/mypage/refund-request.js";
 import { refundResponse } from "#api/_routes/mypage/refund-response.js";
 import { serviceGrants } from "#api/_routes/mypage/service-grants.js";
@@ -40,6 +41,7 @@ export const mypage = userFactory
   .route("/refund-request", refundRequest)
   .route("/refund-response", refundResponse)
   .route("/refund-account", refundAccount)
+  .route("/refund-reapply", refundReapply)
   .route("/service-grants", serviceGrants)
   .route("/student-parent", studentParent)
   .route("/tenant", tenant);
