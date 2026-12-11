@@ -50,7 +50,11 @@ export default function StudentCheckout({ orderId }: { orderId: string }) {
   const [paymentAgreed, setPaymentAgreed] = usePaymentAgreementHistory();
   const agreeTerms = useAgreePaymentTerms();
   const profile = useMyProfile();
-  const { packages, packageDiscount } = usePackageAmounts(
+  const {
+    packages,
+    packageDiscount,
+    isError: packagesFailed,
+  } = usePackageAmounts(
     (query.data?.items ?? []).map((item) => ({
       productId: item.product_id,
       name: item.name,
@@ -262,7 +266,7 @@ export default function StudentCheckout({ orderId }: { orderId: string }) {
 
         <section>
           <h2 className={`mb-4 ${SECTION_HEADING}`}>결제 금액</h2>
-          <PackageBreakdown packages={packages} />
+          <PackageBreakdown packages={packages} isError={packagesFailed} />
           <PriceSummary
             listTotal={order.list_amount}
             productDiscount={order.discount_amount}

@@ -4,10 +4,24 @@ import { formatKRW } from "@/data/pricingCatalog";
 
 interface PackageBreakdownProps {
   packages: PackageGroup[];
+  isError?: boolean;
 }
 
 /** 결제 전 패키지 구성 표시(PRD-04#5, 이용약관 제33조의2 ③) */
-export default function PackageBreakdown({ packages }: PackageBreakdownProps) {
+export default function PackageBreakdown({
+  packages,
+  isError = false,
+}: PackageBreakdownProps) {
+  if (isError) {
+    return (
+      <p
+        aria-live="polite"
+        className="mb-3 text-[0.75rem] font-medium leading-[1.4] text-error"
+      >
+        패키지 구성을 불러오지 못했어요.
+      </p>
+    );
+  }
   return packages.map((group) => (
     <div
       key={group.productId}

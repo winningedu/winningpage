@@ -282,6 +282,23 @@ describe("StudentCheckout", () => {
     expect(screen.queryByText("장기이용 할인")).not.toBeInTheDocument();
   });
 
+  it("패키지 구성을 못 읽으면 알리고 결제는 막지 않는다", async () => {
+    serve();
+    const rest = mocks.get.getMockImplementation();
+    mocks.get.mockImplementation(async (path: string, ...args: unknown[]) => {
+      if (path === "mypage/bundle-items") throw new Error("down");
+      return rest?.(path, ...args);
+    });
+    renderCheckout();
+
+    expect(
+      await screen.findByText("패키지 구성을 불러오지 못했어요."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /결제하기/ }),
+    ).toBeInTheDocument();
+  });
+
   it("결제하기는 주문 금액 그대로 토스 결제창을 연다", async () => {
     renderCheckout();
 
