@@ -137,6 +137,14 @@ begin
      and pg.order_id = p_order_id and oi.product_slug = p_slug;
 end $$;
 
+-- 관리자 승인 절차(접수, 검토중, 승인). 완료 RPC 는 승인된 신청만 받는다. 부른 쪽은 관리자 컨텍스트여야 한다.
+create function pg_temp.approve(p_id bigint) returns void
+language plpgsql as $$
+begin
+  perform public.fn_admin_transition_refund(p_id, 'start_review');
+  perform public.fn_admin_transition_refund(p_id, 'approve');
+end $$;
+
 create function pg_temp.item_id(p_order_id text, p_slug text) returns bigint
 language sql as $$
   select oi.id from public.order_items oi
@@ -509,6 +517,7 @@ begin
   perform pg_temp.expect_int('T15 부분 신청 금액', r.amount, 4919);
 
   perform pg_temp.as_user(v_admin);
+  perform pg_temp.approve(r.id);
   r := public.fn_complete_refund(r.id, 'spec 부분 완료');
   perform pg_temp.expect_text('T15 부분 완료 status', r.status, 'completed');
 
@@ -547,6 +556,7 @@ begin
 
   -- T17 — 전부 완료: orders refunded, 모든 grant 회수.
   perform pg_temp.as_user(v_admin);
+  perform pg_temp.approve(r.id);
   r := public.fn_complete_refund(r.id, 'spec 전부 완료');
   perform pg_temp.expect_text('T17 orders.status',
     (select status from public.orders where id = 'zt-t15'), 'refunded');
@@ -561,6 +571,7 @@ begin
   perform pg_temp.expect_int('T3 전부 신청 금액', r.amount, 350000);
 
   perform pg_temp.as_user(v_admin);
+  perform pg_temp.approve(r.id);
   r := public.fn_complete_refund(r.id, 'spec 철회 완료');
   perform pg_temp.expect_text('T3 완료 status', r.status, 'completed');
   perform pg_temp.expect_bool('T3 coupon_restored_at 기록', r.coupon_restored_at is not null, true);
@@ -603,6 +614,7 @@ begin
   perform pg_temp.consume('zt-t18', 'zt-suhaeng-6', 2);
 
   perform pg_temp.as_user(v_admin);
+  perform pg_temp.approve(v_id);
   r := public.fn_complete_refund(v_id, 'spec v9 완료');
   perform pg_temp.expect_text('T18 v9 완료(WC039 우회)', r.status, 'completed');
   perform pg_temp.expect_text('T18 orders.status',
@@ -623,9 +635,10 @@ begin
   r := public.fn_request_refund('zt-t19', 'spec', null, null, null, null);
   perform pg_temp.expect_int('T19 신청 금액', r.amount, 13500);
 
+  perform pg_temp.as_user(v_admin);
+  perform pg_temp.approve(r.id);
   perform pg_temp.consume('zt-t19', 'zt-suhaeng-6', 1);
 
-  perform pg_temp.as_user(v_admin);
   begin
     perform public.fn_complete_refund(r.id, 'spec');
     raise exception '[FAIL] T19 재견적 감소가 거부되지 않았다';
