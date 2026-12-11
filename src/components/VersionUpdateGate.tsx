@@ -1,15 +1,13 @@
-import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
 import type { QueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { useLocation } from "react-router";
+import { AlertDialogContentBox } from "@/components/DialogContentBox";
 import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
-  AlertDialogOverlay,
-  AlertDialogPortal,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
@@ -69,26 +67,20 @@ export default function VersionUpdateGate({
   return (
     <>
       {reloadId === null && children}
-      {/* 닫는 길이 없으므로 onOpenChange 를 비운다. 홈 공지 팝업(z-9999)보다 위에 둔다. */}
+      {/* 닫는 길이 없으므로 onOpenChange 를 비운다. 새 버전 대기 중에는 홈 공지 팝업이 닫혀 있어 겹치지 않는다. */}
       <AlertDialog open={pendingId !== null}>
-        <AlertDialogPortal>
-          <AlertDialogOverlay className="z-10000 print:hidden" />
-          <AlertDialogPrimitive.Popup
-            data-slot="alert-dialog-content"
-            className="fixed top-1/2 left-1/2 z-10000 grid w-full max-w-xs -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-popover-foreground ring-1 ring-foreground/10 outline-none sm:max-w-sm print:hidden [&>*]:min-w-0"
-          >
-            <AlertDialogHeader>
-              <AlertDialogTitle>새 버전이 있어요</AlertDialogTitle>
-              <AlertDialogDescription>
-                새로고침하면 최신 화면으로 바뀌어요.
-                {isReloadUnsafePath(pathname) && " 작성 중인 내용은 사라져요."}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogAction onClick={reload}>확인</AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogPrimitive.Popup>
-        </AlertDialogPortal>
+        <AlertDialogContentBox className="print:hidden">
+          <AlertDialogHeader>
+            <AlertDialogTitle>새 버전이 있어요</AlertDialogTitle>
+            <AlertDialogDescription>
+              새로고침하면 최신 화면으로 바뀌어요.
+              {isReloadUnsafePath(pathname) && " 작성 중인 내용은 사라져요."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={reload}>확인</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContentBox>
       </AlertDialog>
     </>
   );

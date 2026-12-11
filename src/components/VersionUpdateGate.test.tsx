@@ -106,12 +106,13 @@ test("새 버전이 감지되면 제목과 설명이 있는 확인 버튼 하나
   expect(screen.queryByRole("button", { name: "나중에" })).toBeNull();
 });
 
-test("안내창은 홈 공지 팝업(z-9999)보다 위에 뜬다", async () => {
+test("안내창은 shadcn 기본 층(z-50)을 그대로 쓴다", async () => {
   setup();
   const dialog = await screen.findByRole("alertdialog");
-  expect(dialog.className).toContain("z-10000");
+  expect(dialog.className).toContain("z-50");
+  expect(dialog.className).not.toContain("z-10000");
   const overlay = document.querySelector("[data-slot=alert-dialog-overlay]");
-  expect(overlay?.className).toContain("z-10000");
+  expect(overlay?.className).toContain("z-50");
 });
 
 test("입력이 있는 화면의 안내창은 작성 중인 내용이 사라진다고 알린다", async () => {
