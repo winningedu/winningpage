@@ -144,6 +144,18 @@ export function designatedErrors(form: CouponForm): CouponFormErrors {
   if (form.title.trim() === "") errors.title = "쿠폰명 항목을 입력해주세요.";
   if (form[amountKey] === "")
     errors[amountKey] = `${FIELD_LABEL[amountKey]} 항목을 입력해주세요.`;
+  // 범위는 DB CHECK(coupons_discount_size_check)와 같다(CPN-02#5).
+  else if (amountKey === "discount_rate") {
+    if (Number(form.discount_rate) < 1 || Number(form.discount_rate) > 99)
+      errors.discount_rate = "할인 비율은 1부터 99까지 넣어 주세요.";
+  } else if (Number(form.discount_amount) < 1)
+    errors.discount_amount = "할인 금액은 1원 이상이어야 해요.";
+  if (
+    amountKey === "discount_rate" &&
+    form.max_discount_amount !== "" &&
+    Number(form.max_discount_amount) < 1
+  )
+    errors.max_discount_amount = "최대 할인 금액은 1원 이상이어야 해요.";
   // 두 날짜 모두 YYYY-MM-DD 라 글자 비교가 날짜 비교다.
   if (form.valid_until !== "" && form.valid_from > form.valid_until)
     errors.valid_until = "종료일은 시작일과 같거나 뒤여야 해요";

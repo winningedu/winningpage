@@ -697,6 +697,27 @@ test("총 발행 수량에 1 이상의 정수를 넣으면 그 값을 보낸다"
   );
 });
 
+test.each([
+  ["금액 할인", "할인 금액", "0", "할인 금액은 1원 이상이어야 해요."],
+  ["비율 할인", "할인 비율", "100", "할인 비율은 1부터 99까지 넣어 주세요."],
+  ["비율 할인", "최대 할인 금액", "0", "최대 할인 금액은 1원 이상이어야 해요."],
+])(
+  "%s의 %s 이 %s 이면 그 칸을 짚어 알리고 등록을 막는다",
+  async (kind, label, value, text) => {
+    await fillDesignated();
+    fireEvent.click(screen.getByRole("radio", { name: kind }));
+    if (label === "최대 할인 금액") setField("할인 비율", "10");
+    setField(label, value);
+
+    press("등록");
+
+    expect(
+      screen.getByRole("spinbutton", { name: label }),
+    ).toHaveAccessibleDescription(text);
+    expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+  },
+);
+
 test("코드 발행 쿠폰을 고르면 지금의 등록 폼이 열린다", async () => {
   const { router } = renderCoupons("/admin/coupons");
   const list = await openTypeList();
