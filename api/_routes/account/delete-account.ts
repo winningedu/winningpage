@@ -3,6 +3,7 @@
 // 응답(problem, 계약은 shared/account/delete-account.ts)
 //   200 { mode }                    deleted 또는 anonymized
 //   401 not_authenticated           토큰 없음(로그인이 필요합니다) 또는 무효(로그인이 만료되었습니다)
+//   409 admin_account               admin_members 상태가 active 나 invited 인 관리자(정지 뒤에 탈퇴한다)
 //   500 unknown                     fn_delete_account, 학적 정리, auth 처리 실패
 //
 // 마이페이지 "회원탈퇴"(WithdrawModal 2단계 재확인 이후) 최종 처리(QA #2).
@@ -122,6 +123,20 @@ export const deleteAccount = publicFactory
         401,
         "로그인이 만료되었습니다. 다시 로그인해 주세요.",
         DELETE_ACCOUNT_CODE.NOT_AUTHENTICATED,
+      );
+    }
+
+    // 탈퇴하면 admin_members 가 기록 없이 지워지거나 로그인이 막힌다. 정지는 직원 화면에서 기록이 남는다.
+    const { data: adminMember } = await supabaseAdmin
+      .from("admin_members")
+      .select("status")
+      .eq("profile_id", userId)
+      .maybeSingle();
+    if (adminMember?.status === "active" || adminMember?.status === "invited") {
+      throw new ProblemError(
+        409,
+        "관리자 계정은 탈퇴 전에 최고 관리자에게 정지를 요청해 주세요.",
+        DELETE_ACCOUNT_CODE.ADMIN_ACCOUNT,
       );
     }
 
