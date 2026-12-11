@@ -34,21 +34,21 @@ const indentOf = (line) => line.length - line.trimStart().length;
  */
 function stepLines(lines, at) {
   let start = at;
-  while (start > 0 && !lines[start].trimStart().startsWith("- ")) start--;
-  let end = start + 1;
-  while (
-    end < lines.length &&
-    (lines[end].trim() === "" || indentOf(lines[end]) > indentOf(lines[start]))
-  ) {
-    end++;
-  }
-  return lines.slice(start, end);
+  while (start > 0 && !lines[start]?.trimStart().startsWith("- ")) start--;
+  const indent = indentOf(lines[start] ?? "");
+  const rest = lines.slice(start + 1);
+  const end = rest.findIndex(
+    (line) => line.trim() !== "" && indentOf(line) <= indent,
+  );
+  return lines.slice(start, end < 0 ? lines.length : start + 1 + end);
 }
 
 const errors = [];
 let count = 0;
 
-for (const file of readdirSync(workflowsDir).filter((f) => /\.ya?ml$/.test(f))) {
+for (const file of readdirSync(workflowsDir).filter((f) =>
+  /\.ya?ml$/.test(f),
+)) {
   const lines = readFileSync(join(workflowsDir, file), "utf8").split("\n");
   for (const [at, line] of lines.entries()) {
     if (!/^\s*(- )?uses:\s*supabase\/setup-cli@/.test(line)) continue;
@@ -66,7 +66,9 @@ for (const file of readdirSync(workflowsDir).filter((f) => /\.ya?ml$/.test(f))) 
 
 if (errors.length > 0) {
   console.error(errors.join("\n"));
-  console.error(`version 없음 또는 불일치: with.version 을 "${expected}" 로 맞춘다.`);
+  console.error(
+    `version 없음 또는 불일치: with.version 을 "${expected}" 로 맞춘다.`,
+  );
   process.exit(1);
 }
 
