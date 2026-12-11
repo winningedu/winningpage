@@ -8,9 +8,9 @@ export const COUPON_SCOPE_TYPES = ["all", "category", "product"] as const;
 export type CouponScopeType = (typeof COUPON_SCOPE_TYPES)[number];
 
 interface ScopeSelection {
-  scope_type?: CouponScopeType;
-  scope_category_keys?: string[];
-  scope_product_ids?: string[];
+  scope_type?: CouponScopeType | undefined;
+  scope_category_keys?: string[] | undefined;
+  scope_product_ids?: string[] | undefined;
 }
 
 export const SCOPE_CATEGORY_ISSUE = {
