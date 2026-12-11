@@ -1,4 +1,5 @@
 // 자동 생성 — 손으로 고치지 말 것. 재생성: pnpm gen:types
+
 export type Json =
   | string
   | number
@@ -1747,6 +1748,7 @@ export type Database = {
           discount_type: string;
           ended_at: string | null;
           excluded_product_ids: string[];
+          grant_on_first_order: boolean;
           grant_on_signup: boolean;
           grant_type: string;
           id: string;
@@ -1756,6 +1758,7 @@ export type Database = {
           max_redemptions: number | null;
           max_uses_per_user: number | null;
           min_amount: number;
+          no_expiry: boolean;
           org_code: string | null;
           scope_category_keys: string[];
           scope_product_ids: string[];
@@ -1767,6 +1770,7 @@ export type Database = {
           target_type: string | null;
           tenant_id: string | null;
           title: string;
+          valid_days: number | null;
           valid_from: string | null;
           valid_until: string | null;
         };
@@ -1779,6 +1783,7 @@ export type Database = {
           discount_type?: string;
           ended_at?: string | null;
           excluded_product_ids?: string[];
+          grant_on_first_order?: boolean;
           grant_on_signup?: boolean;
           grant_type?: string;
           id?: string;
@@ -1788,6 +1793,7 @@ export type Database = {
           max_redemptions?: number | null;
           max_uses_per_user?: number | null;
           min_amount?: number;
+          no_expiry?: boolean;
           org_code?: string | null;
           scope_category_keys?: string[];
           scope_product_ids?: string[];
@@ -1799,6 +1805,7 @@ export type Database = {
           target_type?: string | null;
           tenant_id?: string | null;
           title: string;
+          valid_days?: number | null;
           valid_from?: string | null;
           valid_until?: string | null;
         };
@@ -1810,6 +1817,7 @@ export type Database = {
           discount_type?: string;
           ended_at?: string | null;
           excluded_product_ids?: string[];
+          grant_on_first_order?: boolean;
           grant_on_signup?: boolean;
           grant_type?: string;
           id?: string;
@@ -1819,6 +1827,7 @@ export type Database = {
           max_redemptions?: number | null;
           max_uses_per_user?: number | null;
           min_amount?: number;
+          no_expiry?: boolean;
           org_code?: string | null;
           scope_category_keys?: string[];
           scope_product_ids?: string[];
@@ -1830,6 +1839,7 @@ export type Database = {
           target_type?: string | null;
           tenant_id?: string | null;
           title?: string;
+          valid_days?: number | null;
           valid_from?: string | null;
           valid_until?: string | null;
         };
@@ -10075,6 +10085,10 @@ export type Database = {
           p_user_id: string;
         };
         Returns: boolean;
+      };
+      fn_coupon_issue_valid_until: {
+        Args: { p_no_expiry: boolean; p_today: string; p_valid_days: number };
+        Returns: string;
       };
       fn_coupon_order_scope: {
         Args: { p_coupon_id: string; p_order_id: string };

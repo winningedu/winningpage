@@ -162,12 +162,13 @@ describe("로그인 없이 읽는 목록", () => {
     }
   });
 
-  test("쿠폰 안내는 가입 지급 쿠폰과 지정 발행 쿠폰을 빼고 id, title, valid_until 만 읽는다", async () => {
+  test("쿠폰 안내는 자동발급(가입, 첫 주문) 쿠폰과 지정 발행 쿠폰을 빼고 id, title, valid_until 만 읽는다", async () => {
     await get("/coupons");
     expect(chainOf("coupons")).toEqual([
       ["select", ["id, title, valid_until"]],
       ["eq", ["is_active", true]],
       ["eq", ["grant_on_signup", false]],
+      ["eq", ["grant_on_first_order", false]],
       ["is", ["target_type", null]],
       ["order", ["min_amount", { ascending: true }]],
     ]);

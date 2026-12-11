@@ -113,11 +113,44 @@ test("발행 대상(필수)은 늘 하나가 골라져 있고 처음에는 신�
     target.getAllByRole("radio").map((r) => r.closest("label")?.textContent),
   ).toEqual(["신규 회원가입", "첫 주문 완료", "생일", "서비스 이용 30일 이후"]);
   expect(target.getByRole("radio", { name: "신규 회원가입" })).toBeChecked();
-  // 나머지 조건은 저장할 칸이 아직 없어 고를 수 없다(CPN-03#3.3).
-  for (const name of ["첫 주문 완료", "생일", "서비스 이용 30일 이후"]) {
-    expect(target.getByRole("radio", { name })).toBeDisabled();
-  }
 });
+
+test.each(["첫 주문 완료", "생일", "서비스 이용 30일 이후"])(
+  "발행 대상은 %s 를 고를 수 있고 한 가지만 골라진다",
+  async (name) => {
+    await openAuto();
+    const target = within(
+      screen.getByRole("group", { name: "발행 대상(필수)" }),
+    );
+
+    fireEvent.click(target.getByRole("radio", { name }));
+
+    expect(target.getByRole("radio", { name })).toBeChecked();
+    expect(
+      target.getByRole("radio", { name: "신규 회원가입" }),
+    ).not.toBeChecked();
+    // 30일의 30은 이름에 있고 바꾸는 칸이 없다(CPN-03#3.4).
+    expect(target.queryByRole("textbox")).toBeNull();
+  },
+);
+
+// 누구의 생일인지, 어느 서비스의 30일인지 정해지지 않아 자동 발급이 아직 없다. 발급되지 않는 쿠폰을 만들지 않는다.
+test.each(["생일", "서비스 이용 30일 이후"])(
+  "발행 대상 %s 는 등록과 임시저장을 막는다",
+  async (name) => {
+    await openAuto();
+    fill();
+    fireEvent.click(screen.getByRole("radio", { name }));
+
+    for (const button of ["등록", "임시저장"]) {
+      press(button);
+      expect(
+        screen.getByRole("group", { name: "발행 대상(필수)" }),
+      ).toHaveAccessibleDescription(UNSUPPORTED);
+    }
+    expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+  },
+);
 
 function group(title: string) {
   const section = screen
@@ -257,6 +290,9 @@ test.each([
       discount_amount: 3000,
       grant_type: "granted",
       grant_on_signup: true,
+      grant_on_first_order: false,
+      valid_days: null,
+      no_expiry: true,
       valid_from: null,
       valid_until: null,
       max_uses_per_user: 1,
@@ -267,6 +303,70 @@ test.each([
   },
 );
 
+test("첫 주문 완료를 고르면 첫 주문 때 발급되는 쿠폰을 만든다", async () => {
+  on("POST", "admin/coupons", couponRow);
+  vi.spyOn(window, "close").mockImplementation(() => {});
+  const { router } = await openAuto();
+  fill();
+  fireEvent.click(screen.getByRole("radio", { name: "첫 주문 완료" }));
+
+  press("등록");
+
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe("/admin/coupons"),
+  );
+  expect(callsTo("POST", "admin/coupons")[0]?.options.json).toMatchObject({
+    grant_type: "granted",
+    grant_on_signup: false,
+    grant_on_first_order: true,
+    is_draft: false,
+    is_active: true,
+  });
+});
+
+function chooseDays(value: string) {
+  fireEvent.change(screen.getByRole("textbox", { name: "사용 기한 일수" }), {
+    target: { value },
+  });
+}
+
+test("만료일 설정의 일수를 발급일부터 세는 기한으로 저장한다", async () => {
+  on("POST", "admin/coupons", couponRow);
+  vi.spyOn(window, "close").mockImplementation(() => {});
+  const { router } = await openAuto();
+  fill("만료일 설정");
+  chooseDays("30");
+
+  press("등록");
+
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe("/admin/coupons"),
+  );
+  expect(callsTo("POST", "admin/coupons")[0]?.options.json).toMatchObject({
+    valid_days: 30,
+    no_expiry: false,
+    valid_until: null,
+  });
+});
+
+test.each([
+  ["", "사용 기한 항목을 입력해주세요."],
+  ["0", "사용 기한은 1일부터 36500일까지 넣어 주세요."],
+  ["36501", "사용 기한은 1일부터 36500일까지 넣어 주세요."],
+])("만료일 설정의 일수가 '%s' 이면 저장하지 않는다", async (value, message) => {
+  await openAuto();
+  fill("만료일 설정");
+  chooseDays(value);
+
+  for (const button of ["등록", "임시저장"]) {
+    press(button);
+    expect(
+      screen.getByRole("group", { name: "사용 기한" }),
+    ).toHaveAccessibleDescription(message);
+  }
+  expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+});
+
 const UNSUPPORTED = "아직 저장할 수 없는 설정이에요.";
 
 test.each([
@@ -274,7 +374,6 @@ test.each([
   ["제한 없음", null, "1", "사용 횟수", "사용 횟수 항목을 입력해주세요."],
   ["제한 없음", "제한", "", "사용 횟수", "사용 횟수 항목을 입력해주세요."],
   // 아래는 저장할 칸이 없거나 DB 제약에 어긋나 조용히 다른 값으로 만들지 않는다.
-  ["만료일 설정", "제한", "1", "사용 기한", UNSUPPORTED],
   ["제한 없음", "제한", "2", "사용 횟수", UNSUPPORTED],
   ["제한 없음", "제한 없음", "", "사용 횟수", UNSUPPORTED],
 ])(
@@ -298,8 +397,17 @@ const autoDraft = {
   title: "가입 축하 쿠폰",
   discount_amount: 3000,
   grant_on_signup: true,
+  no_expiry: true,
   is_active: false,
   is_draft: true,
+};
+
+const firstOrderDraft = {
+  ...autoDraft,
+  grant_on_signup: false,
+  grant_on_first_order: true,
+  no_expiry: false,
+  valid_days: 14,
 };
 
 async function openAutoEdit() {
@@ -365,6 +473,43 @@ test("자동발급 쿠폰 수정 화면의 등록은 같은 쿠폰을 고쳐 저
     is_draft: false,
     is_active: true,
   });
+});
+
+test("첫 주문 완료 임시저장 쿠폰의 수정도 전용 화면을 새 창으로 연다", async () => {
+  on("GET", "admin/coupons", listBody({ items: [firstOrderDraft] }));
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  renderCoupons();
+
+  fireEvent.click(await screen.findByRole("button", { name: "수정" }));
+
+  expect(open).toHaveBeenCalledWith(
+    "/admin/coupons/c1/auto",
+    "_blank",
+    "noopener,noreferrer",
+  );
+});
+
+test("첫 주문 완료 쿠폰의 수정 화면은 저장된 조건과 일수를 채워 연다", async () => {
+  on("GET", "admin/coupons/c1", firstOrderDraft);
+  await openAuto("/admin/coupons/c1/auto");
+  await screen.findByDisplayValue("가입 축하 쿠폰");
+
+  expect(screen.getByRole("radio", { name: "첫 주문 완료" })).toBeChecked();
+  expect(screen.getByRole("radio", { name: "만료일 설정" })).toBeChecked();
+  expect(screen.getByRole("textbox", { name: "사용 기한 일수" })).toHaveValue(
+    "14",
+  );
+});
+
+test("기한을 저장한 적 없는 임시저장 쿠폰은 사용 기한을 다시 고르게 한다", async () => {
+  on("GET", "admin/coupons/c1", { ...autoDraft, no_expiry: false });
+  await openAuto("/admin/coupons/c1/auto");
+  await screen.findByDisplayValue("가입 축하 쿠폰");
+
+  const expiry = within(screen.getByRole("group", { name: "사용 기한" }));
+  for (const radio of expiry.getAllByRole("radio")) {
+    expect(radio).not.toBeChecked();
+  }
 });
 
 test.each([

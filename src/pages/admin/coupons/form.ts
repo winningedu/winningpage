@@ -125,6 +125,7 @@ export function designatedForm(): CouponForm {
 export function autoForm(): AutoCouponForm {
   return {
     ...designatedForm(),
+    issue_condition: "signup",
     // 자동발급은 발행 대상 대신 발행 조건을 고른다(CPN-03#3).
     target_type: "",
     expiry: "",
@@ -134,12 +135,19 @@ export function autoForm(): AutoCouponForm {
   };
 }
 
-// 임시저장한 자동발급 쿠폰은 지금 저장할 수 있는 조합(기한 없음, 횟수 제한)으로만 만들어졌다.
+/** 조건을 채우면 저절로 들어가는 자동발급 쿠폰이면 true. */
+export function isAutoIssued(row: CouponRow) {
+  return row.grant_on_signup || row.grant_on_first_order;
+}
+
+// 일수와 제한 없음이 모두 없는 행은 사용 기한을 고른 적이 없어 다시 고르게 한다. 횟수는 제한만 저장된다.
 export function rowToAutoForm(row: CouponRow): AutoCouponForm {
+  const unchosen = row.no_expiry ? "none" : "";
   return {
     ...rowToForm(row),
-    expiry: "none",
-    valid_days: "",
+    issue_condition: row.grant_on_first_order ? "first_order" : "signup",
+    expiry: row.valid_days === null ? unchosen : "days",
+    valid_days: row.valid_days === null ? "" : String(row.valid_days),
     use_limit: "limit",
     use_count: String(row.max_uses_per_user),
   };
@@ -177,15 +185,25 @@ function targetPayload(form: CouponForm) {
   };
 }
 
-// 자동발급 쿠폰은 가입할 때 발급하고(grant_on_signup) 정해진 사용 기간을 두지 않는다(CPN-03#7).
+// 자동발급 쿠폰은 고른 조건을 채우면 발급하고 정해진 사용 기간을 두지 않는다(CPN-03#7).
 export function autoPayload(
   form: AutoCouponForm,
   isDraft: boolean,
 ): CouponSaveInput {
-  return designatedPayload(
-    { ...form, grant_on_signup: true, valid_from: "", valid_until: "" },
-    isDraft,
-  );
+  return {
+    ...designatedPayload(
+      {
+        ...form,
+        grant_on_signup: form.issue_condition === "signup",
+        valid_from: "",
+        valid_until: "",
+      },
+      isDraft,
+    ),
+    grant_on_first_order: form.issue_condition === "first_order",
+    valid_days: form.expiry === "days" ? Number(form.valid_days) : null,
+    no_expiry: form.expiry === "none",
+  };
 }
 
 // 총 발행 수량은 비우거나(무제한) 1 이상의 정수다(CPN-01#9).
@@ -254,8 +272,21 @@ export function autoErrors(
 ): CouponFormErrors<AutoCouponForm> {
   const errors: CouponFormErrors<AutoCouponForm> = settingErrors(form);
 
+  if (
+    form.issue_condition === "birthday" ||
+    form.issue_condition === "after_30_days"
+  )
+    errors.issue_condition = UNSUPPORTED_TEXT;
+
   if (form.expiry === "") errors.expiry = "사용 기한 항목을 입력해주세요.";
-  else if (form.expiry === "days") errors.expiry = UNSUPPORTED_TEXT;
+  else if (form.expiry === "days") {
+    // 범위는 DB CHECK(coupons_valid_days_check)와 같다.
+    const days = Number(form.valid_days);
+    if (form.valid_days === "")
+      errors.expiry = "사용 기한 항목을 입력해주세요.";
+    else if (days < 1 || days > 36500)
+      errors.expiry = "사용 기한은 1일부터 36500일까지 넣어 주세요.";
+  }
 
   if (
     form.use_limit === "" ||
