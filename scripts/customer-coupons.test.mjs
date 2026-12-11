@@ -18,16 +18,19 @@ function insertedRows() {
   );
   return [
     ...block.matchAll(
-      /\('([\w-]+)',\s*'([^']+)',\s*'(\w+)',\s*(\d+),\s*(\d+),\s*'(\w+)',\s*(\w+)\)/g,
+      /\('([\w-]+)',\s*'([^']+)',\s*'(\w+)',\s*(\d+),\s*(\d+),\s*'(\w+)',\s*(\w+),\s*(\w+)\)/g,
     ),
-  ].map(([, slug, title, discountType, amount, minAmount, grantType]) => ({
-    slug,
-    title,
-    discountType,
-    amount: Number(amount),
-    minAmount: Number(minAmount),
-    grantType,
-  }));
+  ].map(
+    ([, slug, title, discountType, amount, minAmount, grantType, maxUses]) => ({
+      slug,
+      title,
+      discountType,
+      amount: Number(amount),
+      minAmount: Number(minAmount),
+      grantType,
+      maxUsesPerUser: maxUses === "null" ? null : Number(maxUses),
+    }),
+  );
 }
 
 test("CPN-01#6.5 고객사 쿠폰 3종의 할인액과 최소 결제액이 정본과 같다", () => {
@@ -39,6 +42,7 @@ test("CPN-01#6.5 고객사 쿠폰 3종의 할인액과 최소 결제액이 정�
       amount: 2000,
       minAmount: 0,
       grantType: "granted",
+      maxUsesPerUser: 1,
     },
     {
       slug: "over40k-3000",
@@ -47,6 +51,7 @@ test("CPN-01#6.5 고객사 쿠폰 3종의 할인액과 최소 결제액이 정�
       amount: 3000,
       minAmount: 40000,
       grantType: "auto",
+      maxUsesPerUser: null,
     },
     {
       slug: "over100k-5000",
@@ -55,6 +60,7 @@ test("CPN-01#6.5 고객사 쿠폰 3종의 할인액과 최소 결제액이 정�
       amount: 5000,
       minAmount: 100000,
       grantType: "auto",
+      maxUsesPerUser: null,
     },
   ]);
 });
@@ -78,4 +84,14 @@ test("CPN-01#6.5 가드가 정본과 다른 행을 raise 하고 같은 트랜잭
     expect(guard).toContain(condition);
   }
   expect(sql.match(/^begin;$/gm)).toHaveLength(1);
+});
+
+test("CPN-01#6.5 회원가입 쿠폰의 9월 30일을 종료일로 넣지 않고 uuid를 박지 않는다", () => {
+  const insert = sql.slice(
+    sql.indexOf("insert into public.coupons"),
+    sql.indexOf("on conflict (slug) do nothing"),
+  );
+  expect(insert).not.toMatch(/valid_until|ended_at|valid_days|stackable/);
+  expect(sql).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-/);
+  expect(sql).not.toMatch(/\bupdate\s+public\.coupons|\bdelete\s+from/i);
 });

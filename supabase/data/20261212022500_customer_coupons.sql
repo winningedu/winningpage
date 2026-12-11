@@ -8,12 +8,12 @@
 begin;
 
 insert into public.coupons (
-  slug, title, discount_type, discount_amount, min_amount, grant_type, grant_on_signup
+  slug, title, discount_type, discount_amount, min_amount, grant_type, max_uses_per_user, grant_on_signup
 )
 values
-  ('signup-2000', '회원가입 축하 쿠폰', 'amount', 2000, 0, 'granted', true),
-  ('over40k-3000', '4만원 이상 결제 시 3,000원 할인', 'amount', 3000, 40000, 'auto', false),
-  ('over100k-5000', '10만원 이상 결제 시 5,000원 할인', 'amount', 5000, 100000, 'auto', false)
+  ('signup-2000', '회원가입 축하 쿠폰', 'amount', 2000, 0, 'granted', 1, true),
+  ('over40k-3000', '4만원 이상 결제 시 3,000원 할인', 'amount', 3000, 40000, 'auto', null, false),
+  ('over100k-5000', '10만원 이상 결제 시 5,000원 할인', 'amount', 5000, 100000, 'auto', null, false)
 on conflict (slug) do nothing;
 
 -- 안전 가드: 세 행 중 하나라도 정본 값과 다르면 raise 하고 전부 롤백한다. 값은 고치지 않는다.
