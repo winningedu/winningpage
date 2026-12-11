@@ -618,6 +618,21 @@ test("등록은 지정 발행 쿠폰을 등록 상태로 만든다", async () =>
   expect(toastTexts().title).toBe("저장 완료");
 });
 
+test("임시저장은 지정 발행 쿠폰을 꺼 둔 임시저장 상태로 만든다", async () => {
+  on("POST", "admin/coupons", { ...couponRow, is_draft: true });
+  const close = vi.spyOn(window, "close").mockImplementation(() => {});
+  await fillDesignated();
+
+  press("임시저장");
+
+  await waitFor(() => expect(close).toHaveBeenCalled());
+  expect(callsTo("POST", "admin/coupons")[0]?.options.json).toEqual({
+    ...DESIGNATED_BODY,
+    is_active: false,
+    is_draft: true,
+  });
+});
+
 test("코드 발행 쿠폰을 고르면 지금의 등록 폼이 열린다", async () => {
   const { router } = renderCoupons("/admin/coupons");
   const list = await openTypeList();

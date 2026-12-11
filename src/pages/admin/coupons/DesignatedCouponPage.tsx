@@ -68,6 +68,15 @@ export default function DesignatedCouponPage() {
           >
             등록
           </Button>
+          <Button
+            type="button"
+            size="lg"
+            variant="outline"
+            disabled={save.isPending}
+            onClick={() => submit(true)}
+          >
+            임시저장
+          </Button>
         </div>
       )}
     </>
