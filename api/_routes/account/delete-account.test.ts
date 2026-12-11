@@ -149,6 +149,55 @@ describe("POST /api/delete-account: 탈퇴", () => {
   });
 });
 
+// 감사 설계 v9 D(AUD-D): 권한이 살아 있는 관리자 계정은 탈퇴하면 admin_members 가 기록 없이 지워지므로 정지 뒤에 탈퇴한다.
+describe("POST /api/delete-account: 관리자 계정", () => {
+  function adminStatus(status: string) {
+    kit.state.rows.admin_members = (f) =>
+      f.profile_id === "student-1" ? { status } : null;
+  }
+
+  test.each(["active", "invited"])(
+    "%s 관리자는 409 이고 아무것도 지우지 않는다",
+    async (status) => {
+      adminStatus(status);
+
+      const res = await withdraw();
+
+      expect(res.status).toBe(409);
+      expect(await res.json()).toMatchObject({
+        detail: "관리자 계정은 탈퇴 전에 최고 관리자에게 정지를 요청해 주세요.",
+        code: "admin_account",
+      });
+      expect(kit.state.events).not.toContain("rpc:fn_delete_account");
+      expect(kit.state.auth.deleteUser).not.toHaveBeenCalled();
+      expect(kit.state.auth.updateUserById).not.toHaveBeenCalled();
+    },
+  );
+
+  test("관리자 조회가 실패하면 500 unknown 이고 아무것도 지우지 않는다", async () => {
+    kit.state.selectErrors.admin_members = { message: "boom" };
+
+    const res = await withdraw();
+
+    expect(res.status).toBe(500);
+    expect(await res.json()).toMatchObject({ code: "unknown" });
+    expect(kit.state.events).not.toContain("rpc:fn_delete_account");
+    expect(kit.state.auth.deleteUser).not.toHaveBeenCalled();
+  });
+
+  test.each(["suspended", null])(
+    "관리자 상태가 %s 이면 탈퇴한다",
+    async (status) => {
+      if (status) adminStatus(status);
+
+      const res = await withdraw();
+
+      expect(res.status).toBe(200);
+      expect(kit.state.events).toContain("rpc:fn_delete_account");
+    },
+  );
+});
+
 // 사 #112: 탈퇴한 학생은 교사 화면 통계에서 빠져야 한다. 교사 화면은 student_enrollments 를 읽는다.
 // 프로필을 지우는 탈퇴는 외래키 cascade 로 학적이 같이 사라지고, 익명화로 남는 탈퇴는 학적을 직접 지운다.
 describe("POST /api/delete-account: 학적 정리(사 #112)", () => {
