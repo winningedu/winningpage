@@ -262,4 +262,41 @@ update public.products set service_name = '바뀐 이름' where service_key = 'z
 select pg_temp.expect_text('PRD-01-1#2.6 지난 주문의 서비스 이름이 함께 바뀐다',
   pg_temp.history_service('pa-keep-1'), '바뀐 이름');
 
+-- ---------------------------------------------------------------------
+-- PRD-04#5.7 한 패키지에 같은 서비스는 한 번만 넣는다
+-- ---------------------------------------------------------------------
+insert into public.programs (program_key, name) values ('pa-p1', 'pa-p1'), ('pa-p2', 'pa-p2')
+on conflict (program_key) do nothing;
+insert into public.products
+  (id, service_key, service_name, name, slug, program_key, list_price, price, duration_months, session_quota, validity_days)
+values
+  ('00000000-0000-4000-8000-00000000da01', 'zp', 'spec', 'pa one month', 'pa-one-month', 'pa-p1', 25000, 25000, 1, null, null),
+  ('00000000-0000-4000-8000-00000000da02', 'zp', 'spec', 'pa one pack', 'pa-one-pack', 'pa-p1', 5000, 5000, 1, 2, null),
+  ('00000000-0000-4000-8000-00000000da03', 'zp', 'spec', 'pa two pass', 'pa-two-pass', 'pa-p2', 10000, 10000, null, 1, 30);
+
+create function pg_temp.pkg_values(p_name text, p_tenant uuid) returns jsonb
+language sql as $$
+  select jsonb_build_object(
+    'service_key', 'zp', 'service_name', 'spec', 'service_desc', null, 'service_sort_order', 3,
+    'name', p_name, 'badge', null, 'list_price', 9900, 'price', 9900,
+    'is_active', true, 'is_orderable', true, 'is_recommended', false,
+    'display_starts_on', null, 'display_ends_on', null, 'tenant_id', p_tenant)
+$$;
+
+create function pg_temp.component(p_product text, p_list int) returns jsonb
+language sql as $$
+  select jsonb_build_object(
+    'program_key', program_key, 'component_product_id', id, 'duration_months', duration_months,
+    'session_quota', session_quota, 'validity_days', validity_days, 'list_price', p_list)
+    from public.products where slug = p_product
+$$;
+
+select pg_temp.expect_error('PRD-04#5.7 같은 서비스를 두 번 넣은 패키지는 저장하지 않는다',
+  $q$select public.fn_admin_save_package_product(
+       '00000000-0000-4000-8000-00000000dbf0', pg_temp.pkg_values('pa 중복', null),
+       jsonb_build_array(pg_temp.component('pa-one-month', 25000), pg_temp.component('pa-one-pack', 5000)), true)$q$,
+  '23505');
+select pg_temp.expect_text('PRD-04#5.7 거절하면 상품도 남지 않는다',
+  (select count(*)::text from public.products where id = '00000000-0000-4000-8000-00000000dbf0'), '0');
+
 rollback;
