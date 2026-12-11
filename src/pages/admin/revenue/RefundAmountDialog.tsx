@@ -29,6 +29,7 @@ import { downloadCsv } from "../shared/csvExport";
 import { useSensitiveActionGate } from "../shared/SensitiveActionGate";
 import { callConfirmNotice } from "./cashRefundNotice";
 import { completeManualCashRefund } from "./manualRefundApi";
+import { usedText, validityText } from "./passUsageText";
 import RefundAccountInputs from "./RefundAccountInputs";
 import {
   completeCardRefund,
@@ -122,6 +123,8 @@ function CancelledProduct({ detail }: { detail: RefundDetail }) {
             detail.order?.paid_at ? formatDateTime(detail.order.paid_at) : ""
           }
         />
+        <InfoRow label="사용 횟수" value={usedText(detail.pass_usage)} />
+        <InfoRow label="유효기간" value={validityText(detail.pass_usage)} />
         <InfoRow label="환불 사유" value={detail.reason ?? ""} />
       </dl>
     </section>

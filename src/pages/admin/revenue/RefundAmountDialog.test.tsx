@@ -543,3 +543,20 @@ describe("현금 환불 대기 목록 내려받기(REV-01-2#8, REV-01#18)", () =
     ).toBeInTheDocument();
   });
 });
+
+describe("취소 상품의 사용 횟수와 유효기간(REV-01-2#2)", () => {
+  const row = async (label: string) =>
+    (await screen.findByText(label, { selector: "dt" })).nextElementSibling;
+
+  test.each([
+    [{ used: 3, total: 20, months: 1, days: null }, "3회/20회", "1개월"],
+    [{ used: null, total: null, months: null, days: 30 }, "", "30일"],
+    [null, "", ""],
+  ])("%o 이면 %s, %s 를 보인다", async (usage, used, validity) => {
+    detail = { ...DETAIL, pass_usage: usage };
+    renderDialog();
+
+    expect((await row("사용 횟수"))?.textContent).toBe(used);
+    expect((await row("유효기간"))?.textContent).toBe(validity);
+  });
+});

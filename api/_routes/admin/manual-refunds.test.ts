@@ -76,7 +76,15 @@ const CONTEXT = {
   has_live_pass: true,
   payer_phone: null,
   cash_allowed: false,
-  items: [{ order_item_id: 11, name: "성장설계", live: true, revoked: false }],
+  items: [
+    {
+      order_item_id: 11,
+      name: "성장설계",
+      live: true,
+      revoked: false,
+      pass_usage: null,
+    },
+  ],
 };
 
 const quoteRow = (refund_amount: number) => ({
@@ -95,6 +103,32 @@ beforeEach(() => {
 describe("GET /context", () => {
   const get = (orderId = "ORD-1") =>
     callRoute(route("/context"), { query: { orderId } });
+
+  test("항목마다 이용권의 사용 횟수와 유효기간을 붙인다(REV-01-2#2)", async () => {
+    rpcs.fn_manual_refund_context = () => ({ data: CONTEXT, error: null });
+    tables.program_access_grants = () => ({
+      data: [
+        {
+          order_item_id: 11,
+          granted_sessions: 20,
+          granted_months: 1,
+          validity_days: null,
+          paid_amount: 90000,
+          revoked_at: null,
+          order_items: { list_price: 100000 },
+          performance_credit_ledger: [{ delta: -3 }],
+        },
+      ],
+      error: null,
+    });
+    setup();
+
+    const r = await get();
+
+    expect(
+      manualRefundContextSchema.parse(r.body).items[0]?.pass_usage,
+    ).toEqual({ used: 3, total: 20, months: 1, days: null });
+  });
 
   test("관리자 토큰으로 컨텍스트 함수를 부르고 결과를 그대로 돌려준다", async () => {
     rpcs.fn_manual_refund_context = () => ({ data: CONTEXT, error: null });

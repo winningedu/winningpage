@@ -2,6 +2,7 @@
 // 컨텍스트 모양은 fn_manual_refund_context(supabase/migrations/20261208065858_manual_refund_context.sql)가 돌려주는 jsonb 와 같다.
 
 import { z } from "zod";
+import { passUsageSchema } from "#shared/refund/contract.js";
 
 export type ManualRefundContext = z.output<typeof manualRefundContextSchema>;
 
@@ -47,6 +48,8 @@ const contextItemSchema = z.object({
   name: text,
   live: z.boolean(),
   revoked: z.boolean(),
+  /** 사용 횟수와 유효기간(REV-01-2#2). DB 함수가 아니라 API 가 붙인다. 이용권이 여럿이거나 없으면 null 이다. */
+  pass_usage: passUsageSchema.nullable(),
 });
 
 const refundAccountHintSchema = z.object({

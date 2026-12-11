@@ -474,6 +474,56 @@ describe("읽기", () => {
     expect(refundDetailSchema.parse(r.body).max_refund).toBe(5000);
   });
 
+  // "취소 상품"의 사용 횟수와 유효기간(REV-01-2#2). 구성이 여럿인 줄을 어떻게 보일지는 정해지지 않아 싣지 않는다.
+  const grant = (over: object) => ({
+    order_item_id: 11,
+    granted_sessions: 20,
+    granted_months: 1,
+    validity_days: null,
+    paid_amount: 8000,
+    revoked_at: null,
+    order_items: { list_price: 10000 },
+    performance_credit_ledger: [{ delta: -2 }, { delta: -1 }],
+    ...over,
+  });
+  test.each([
+    [[grant({})], null, { used: 3, total: 20, months: 1, days: null }],
+    [
+      [
+        grant({
+          granted_sessions: null,
+          granted_months: null,
+          validity_days: 30,
+          performance_credit_ledger: [],
+        }),
+      ],
+      [11],
+      { used: null, total: null, months: null, days: 30 },
+    ],
+    [
+      [grant({}), grant({ order_item_id: 12 })],
+      [12],
+      { used: 3, total: 20, months: 1, days: null },
+    ],
+    [[grant({}), grant({})], null, null],
+  ])(
+    "GET /:id 는 부여 %o, 신청 항목 %o 의 사용 횟수와 유효기간을 %o 로 싣는다",
+    async (grants, itemIds, expected) => {
+      tables = {
+        refund_requests: ok({ ...DETAIL, order_item_ids: itemIds }),
+        orders: ok(DETAIL_ORDER),
+        profiles: ok([]),
+        program_access_grants: ok(grants),
+      };
+      setup("view");
+
+      const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+      expect(r.status).toBe(200);
+      expect(refundDetailSchema.parse(r.body).pass_usage).toEqual(expected);
+    },
+  );
+
   // 카드 환불은 결제사에서 더 취소할 수 있는 금액을 넘지 못한다(REV-01-2#5). 조회가 안 되면 상한을 지어내지 않는다.
   test.each([
     ["pk1", { ok: true, json: { balanceAmount: 3000 } }, 3000],

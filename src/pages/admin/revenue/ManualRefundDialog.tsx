@@ -37,6 +37,7 @@ import {
   manualRefundContextQuery,
   manualRefundQuoteQuery,
 } from "./manualRefundApi";
+import { usedText, validityText } from "./passUsageText";
 import RefundAccountInputs from "./RefundAccountInputs";
 import { toastRefundFailure } from "./refundFailure";
 import { formatWon, METHOD_LABEL } from "./refundStatus";
@@ -250,6 +251,13 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
                   <span className="text-muted-foreground">(이용권 회수됨)</span>
                 )}
               </label>
+              <dl className="grid gap-1 pl-6">
+                <InfoRow label="사용 횟수" value={usedText(item.pass_usage)} />
+                <InfoRow
+                  label="유효기간"
+                  value={validityText(item.pass_usage)}
+                />
+              </dl>
             </li>
           ))}
         </ul>

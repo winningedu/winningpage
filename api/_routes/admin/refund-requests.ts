@@ -37,6 +37,7 @@ import {
   refundAmountProblem,
 } from "../../_lib/refund/amountProblem.js";
 import { readProviderBalance } from "../../_lib/refund/manualCard.js";
+import { readRequestPassUsage } from "../../_lib/refund/passUsage.js";
 
 interface CashRow {
   source: string;
@@ -275,7 +276,7 @@ export const refundRequests = adminFactory
     const { data: request, error } = await db
       .from("refund_requests")
       .select(
-        "id, order_id, order_name, amount, reason, status, approval_status, reject_reason, created_at, user_id, student_profile_id, account_parent_named, quoted_amount, adjust_reason, card_sent_amount, created_by_system, card_cancel_refused_at, refund_account_rejected_at, refund_account_rejections, refund_bank, refund_account, refund_holder",
+        "id, order_id, order_name, amount, reason, status, approval_status, reject_reason, created_at, user_id, student_profile_id, account_parent_named, quoted_amount, adjust_reason, card_sent_amount, order_item_ids, created_by_system, card_cancel_refused_at, refund_account_rejected_at, refund_account_rejections, refund_bank, refund_account, refund_holder",
       )
       .eq("id", id)
       .maybeSingle();
@@ -310,6 +311,7 @@ export const refundRequests = adminFactory
       quoted_amount,
       adjust_reason,
       card_sent_amount = null,
+      order_item_ids = null,
       refund_bank,
       refund_account,
       refund_holder,
@@ -353,6 +355,11 @@ export const refundRequests = adminFactory
       max_refund: maxRefund.data,
       provider_balance: await readProviderBalance(payment_key),
       order: order.data ? (orderAmounts as RefundDetail["order"]) : null,
+      pass_usage: await readRequestPassUsage(
+        db,
+        request.order_id,
+        order_item_ids,
+      ),
     } satisfies RefundDetail);
   })
   .all("/:id", methodNotAllowed("GET"))

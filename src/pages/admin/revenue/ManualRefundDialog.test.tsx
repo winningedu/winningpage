@@ -230,6 +230,26 @@ describe("수동처리 창 취소 상품과 승인", () => {
 });
 
 describe("수동처리 창 취소 상품 줄", () => {
+  test("상품마다 사용 횟수와 유효기간을 보인다(REV-01-2#2)", async () => {
+    const usage = { used: 3, total: 20, months: 1, days: null };
+    http.get.mockImplementation((path: string) => ({
+      json: async () =>
+        path.endsWith("/context")
+          ? {
+              ...CONTEXT,
+              items: [{ ...CONTEXT.items[0], pass_usage: usage }],
+            }
+          : QUOTE,
+    }));
+    renderDialog();
+
+    const box = await screen.findByRole("checkbox", {
+      name: "[이용권] 학습진단",
+    });
+    expect(box.closest("li")).toHaveTextContent("사용 횟수3회/20회");
+    expect(box.closest("li")).toHaveTextContent("유효기간1개월");
+  });
+
   test("상품명 줄 이름과 결제일시를 보인다", async () => {
     renderDialog();
 

@@ -89,6 +89,14 @@ export const refundRowSchema = z.looseObject({
 const text = z.string().nullable();
 
 /** 환불 신청 한 건과 그 주문의 결제 금액(환불 금액 계산 창, 환불 신청 상세). */
+/** "취소 상품"의 "사용 횟수"와 "유효기간"(REV-01-2#2). 회차가 없는 이용권은 used 와 total 이 null 이다. */
+export const passUsageSchema = z.object({
+  used: z.number().nullable(),
+  total: z.number().nullable(),
+  months: z.number().nullable(),
+  days: z.number().nullable(),
+});
+
 export const refundDetailSchema = z.object({
   id: z.number(),
   order_id: z.string(),
@@ -122,6 +130,8 @@ export const refundDetailSchema = z.object({
   sent_amount: z.number().nullable(),
   /** 결제사에서 더 취소할 수 있는 금액(balanceAmount)이다. 결제 키가 없거나 조회가 안 되면 null 이다. */
   provider_balance: z.number().nullable(),
+  /** 신청한 항목의 이용권이 하나일 때만 싣는다. 구성이 여럿이면 보이는 법이 정해지지 않아 null 이다. */
+  pass_usage: passUsageSchema.nullable(),
   order: z
     .object({
       list_amount: z.number().nullable(),
