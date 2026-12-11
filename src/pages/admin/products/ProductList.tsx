@@ -132,7 +132,7 @@ export default function ProductList() {
                 variant="outline"
                 onClick={() => setExportDialogOpen(true)}
               >
-                엑셀 다운로드
+                엑셀 다운로드 &gt; 항목 선택
               </Button>
               {canEdit && (
                 <div className="flex flex-col items-stretch gap-1">
