@@ -103,6 +103,7 @@ function mockApi() {
       if (path === "admin/revenue/refunds") return { items: refunds };
       if (path === "admin/revenue/sales-adjustments")
         return { adjustments: [], cancellations: [] };
+      if (path === "admin/settlements/badge") return { open: 4 };
       if (path === "admin/revenue/services")
         return {
           items: [
@@ -389,6 +390,21 @@ test("환불 카드는 처리완료만 대장에 올라간 날로 센다", async
 });
 
 // REV-01#13.1, #13.5
+// REV-01#8.5. 처리 필요 항목의 일일정산 미마감 건은 "일일 정산" 메뉴 배지와 같은 조회의 값이다.
+test("일일정산 미마감 건은 일일 정산 배지와 같은 미마감 일수를 보인다", async () => {
+  renderScreen();
+  await screen.findByText("목표결제자");
+
+  const item = (await screen.findByText("일일정산 미마감 건")).closest(
+    "div",
+  ) as HTMLElement;
+  expect(item).toHaveTextContent("4건 대기");
+  expect(get).toHaveBeenCalledWith(
+    "admin/settlements/badge",
+    expect.anything(),
+  );
+});
+
 test("칸은 결제 일시부터 환불처리까지 12칸이다", async () => {
   renderScreen();
   await screen.findByText("목표결제자");
