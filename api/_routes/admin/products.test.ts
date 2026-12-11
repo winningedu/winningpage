@@ -706,6 +706,37 @@ describe("PATCH /api/admin/products/:id", () => {
     expect(admin.queries.map((q) => q.table)).not.toContain("products");
   });
 
+  // PRD-03#2.1: 칸이 등록 화면과 같으므로 같은 규칙으로 거른다.
+  test.each([
+    [
+      "월 값이 빈 유효기간",
+      { terms: { validity: { unit: "month", value: null }, session_quota: 5 } },
+    ],
+    [
+      "횟수 없는 일자 유효기간",
+      { terms: { validity: { unit: "day", value: 30 }, session_quota: null } },
+    ],
+    [
+      "일수가 30이 아닌 횟수 상품",
+      { terms: { validity: { unit: "day", value: 45 }, session_quota: 5 } },
+    ],
+    ["시작 일자만 있는 노출 기간", { display_starts_on: "2026-12-01" }],
+    [
+      "마감이 시작보다 이른 노출 기간",
+      { display_starts_on: "2026-12-31", display_ends_on: "2026-12-01" },
+    ],
+    [
+      "판매가가 199원이 되는 할인율",
+      { pricing: { list_price: 19999, discount_rate: 99 } },
+    ],
+  ])("%s 는 400 이고 쓰지 않는다", async (_label, change) => {
+    const admin = setup("edit");
+    const r = await patch(edited(change));
+    expect(r.status).toBe(400);
+    expect(problemCode(r.body)).toBe("VALIDATION_FAILED");
+    expect(writes(admin)).toEqual([]);
+  });
+
   test("uuid 가 아닌 id 는 400 VALIDATION_FAILED 이다", async () => {
     setup("edit");
     const r = await patch(edited(), "x");

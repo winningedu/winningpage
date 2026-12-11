@@ -123,6 +123,14 @@ const productCreateRequest = productCreateBody
     { path: ["base_monthly_price"] },
   );
 
+const productUpdateRequest = productUpdateBody.refine(
+  ({ pricing }) =>
+    pricing === null ||
+    pricing.discount_rate === null ||
+    salePrice(pricing.list_price, pricing.discount_rate) >= MIN_SALE_PRICE,
+  { path: ["pricing", "discount_rate"] },
+);
+
 const duplicateCategory = () =>
   new ProblemError(
     409,
@@ -364,7 +372,7 @@ export const products = adminFactory
     "/:id",
     productUpdateGuard,
     validate("param", productIdParams),
-    validate("json", productUpdateBody),
+    validate("json", productUpdateRequest),
     async (c) => {
       const { id } = c.req.valid("param");
       const body = c.req.valid("json");

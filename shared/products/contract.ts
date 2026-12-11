@@ -63,6 +63,27 @@ const productValidity = z.object({
   value: positiveInt.nullable(),
 });
 
+// 부여 함수가 읽는 이용 조건. 등록 본문에는 펼쳐 담고 수정 본문에는 terms 로 담는다.
+const productTerms = z.object({
+  validity: productValidity,
+  session_quota: positiveInt.nullable(),
+});
+
+// 월 입력은 값이 있어야 하고, 일자 입력은 횟수 상품(30일)이어야 한다.
+const validityFits = ({
+  validity,
+  session_quota,
+}: z.output<typeof productTerms>) =>
+  validity.unit === "month"
+    ? validity.value !== null
+    : session_quota !== null && validity.value === PASS_VALIDITY_DAYS;
+
+// 노출 기간은 비워 두거나 두 일자를 함께 넣고, 마감이 시작보다 이르지 않다.
+const displayPeriodFits = (startsOn: string | null, endsOn: string | null) =>
+  startsOn === null || endsOn === null
+    ? startsOn === endsOn
+    : startsOn <= endsOn;
+
 /**
  * 단일 상품 등록 본문. id 는 화면이 만드는 uuid 이고 다시 보내도 같은 상품이 되는 자원 키다.
  * 상태는 판매 중, 결제를 막고 보이기만 하는 값, 숨김 셋이다.
@@ -87,23 +108,9 @@ export const productCreateBody = z
     validity: productValidity,
     session_quota: positiveInt.nullable(),
   })
+  .refine(validityFits, { path: ["validity"] })
   .refine(
-    ({ validity, session_quota }) =>
-      validity.unit === "month"
-        ? validity.value !== null
-        : session_quota !== null && validity.value === PASS_VALIDITY_DAYS,
-    { path: ["validity"] },
-  )
-  .refine(
-    (body) =>
-      (body.display_starts_on === null) === (body.display_ends_on === null),
-    { path: ["display_ends_on"] },
-  )
-  .refine(
-    (body) =>
-      body.display_starts_on === null ||
-      body.display_ends_on === null ||
-      body.display_starts_on <= body.display_ends_on,
+    (body) => displayPeriodFits(body.display_starts_on, body.display_ends_on),
     { path: ["display_ends_on"] },
   );
 
@@ -111,25 +118,25 @@ export const productCreateBody = z
  * 단일 상품 수정 본문(PRD-03#2). 화면의 칸을 모두 보낸다.
  * pricing, terms 가 null 이면 저장된 정상가와 판매가, 유효기간과 횟수를 그대로 둔다.
  */
-export const productUpdateBody = z.object({
-  name: productName,
-  summary: optionalText.unwrap(),
-  status: productStatus,
-  is_recommended: z.boolean(),
-  display_starts_on: z.iso.date().nullable(),
-  display_ends_on: z.iso.date().nullable(),
-  // 장기이용 할인 상품의 기준 월 정가. 그 밖의 상품은 보내도 저장하지 않는다.
-  base_monthly_price: positiveInt.nullable(),
-  pricing: z
-    .object({ list_price: won, discount_rate: discountRatePercent })
-    .nullable(),
-  terms: z
-    .object({
-      validity: productValidity,
-      session_quota: positiveInt.nullable(),
-    })
-    .nullable(),
-});
+export const productUpdateBody = z
+  .object({
+    name: productName,
+    summary: optionalText.unwrap(),
+    status: productStatus,
+    is_recommended: z.boolean(),
+    display_starts_on: z.iso.date().nullable(),
+    display_ends_on: z.iso.date().nullable(),
+    // 장기이용 할인 상품의 기준 월 정가. 그 밖의 상품은 보내도 저장하지 않는다.
+    base_monthly_price: positiveInt.nullable(),
+    pricing: z
+      .object({ list_price: won, discount_rate: discountRatePercent })
+      .nullable(),
+    terms: productTerms.refine(validityFits, { path: ["validity"] }).nullable(),
+  })
+  .refine(
+    (body) => displayPeriodFits(body.display_starts_on, body.display_ends_on),
+    { path: ["display_ends_on"] },
+  );
 
 // ---------------------------------------------------------------------------
 // 응답
