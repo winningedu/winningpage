@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
+import CouponList from "@/components/checkout/CouponList";
+import {
+  mapCouponRow,
+  mergeStackable,
+  toggleCouponSelection,
+} from "@/components/checkout/couponRows";
 import PriceSummary from "@/components/pricing/PriceSummary";
 import { cartTotals, PRICE_LABELS } from "@/components/pricing/price";
 import ServiceCatalog from "@/components/pricing/ServiceCatalog";
@@ -18,7 +24,7 @@ import {
 } from "@/lib/products";
 import { useCoupons } from "@/lib/site/hooks";
 import { supabase } from "@/lib/supabase";
-import { useParentPurchase } from "@/pages/checkout/api";
+import { useParentPurchase, usePurchaseCoupons } from "@/pages/checkout/api";
 import { formatCouponDeadline } from "@/pages/pricing/couponDeadline";
 import ParentBuyerPicker from "@/pages/pricing/ParentBuyerPicker";
 import {
@@ -195,6 +201,32 @@ export default function PricingSelling({
   const purchase = useParentPurchase();
   const [payError, setPayError] = useState<string | null>(null);
 
+  // 자녀 몫 결제만 쿠폰을 쓴다(학부모 본인 몫은 쿠폰이 없다). 주문 전이라 장바구니 소계와 자녀로 조회한다.
+  const [selectedCouponIds, setSelectedCouponIds] = useState<
+    ReadonlySet<string>
+  >(new Set());
+  const purchaseCoupons = usePurchaseCoupons(
+    { subtotal: saleTotal, studentProfileId: buyerChild?.student_profile_id },
+    buyerChild !== null && saleTotal > 0,
+  );
+  const stackableById = purchaseCoupons.data?.stackable ?? {};
+  const couponRows = useMemo(
+    () =>
+      mergeStackable(
+        (purchaseCoupons.data?.items ?? []).map(mapCouponRow),
+        purchaseCoupons.data?.stackable ?? {},
+      ),
+    [purchaseCoupons.data],
+  );
+  // 선택한 쿠폰 중 적용 가능한 것의 할인액 합. 서버가 최종 재계산한다.
+  const couponDiscount = Math.min(
+    saleTotal,
+    couponRows
+      .filter((row) => row.eligible && selectedCouponIds.has(row.id))
+      .reduce((sum, row) => sum + row.discount, 0),
+  );
+  const payTotal = saleTotal - couponDiscount;
+
   // 학부모는 장바구니를 저장하지 않고 서버에 주문을 만든 뒤 결제 화면으로 간다.
   async function startParentPurchase() {
     if (!buyerUserId || selectedItems.length === 0) return;
@@ -203,6 +235,9 @@ export default function PricingSelling({
       const created = await purchase.mutateAsync({
         userId: buyerUserId,
         items: selectedItems.map((item) => ({ id: item.id })),
+        ...(selectedCouponIds.size > 0 && {
+          couponIds: [...selectedCouponIds],
+        }),
       });
       navigate(`/checkout?order=${created.orderId}`);
     } catch (error) {
@@ -311,7 +346,10 @@ export default function PricingSelling({
                 })),
               ]}
               selectedId={buyerChild?.student_profile_id ?? null}
-              onSelect={setBuyerChildId}
+              onSelect={(id) => {
+                setBuyerChildId(id);
+                setSelectedCouponIds(new Set());
+              }}
             />
           )}
 
@@ -341,7 +379,34 @@ export default function PricingSelling({
           {/* MyPage 수준 통일, 사용자 확정 2026-08-19(7f072f45) — 이전 라운드에 반응형
               확대(lg 24px 제목 등)를 넣었던 건 7f072f45로 폐기된 구 규약을 되살린
               실수였다. 페이지 전역과 같은 고정 크기로 정정한다. */}
-          {coupons.length > 0 && (
+          {viewer === "parent" && buyerChild && (
+            <section className="mt-8">
+              <p className="text-[1rem] font-semibold text-ink">쿠폰 선택</p>
+              {purchaseCoupons.isError ? (
+                <p className="mt-3 text-[0.875rem] text-ink-sub">
+                  쿠폰을 불러오지 못했어요.
+                </p>
+              ) : couponRows.length === 0 ? (
+                <p className="mt-3 text-[0.875rem] text-ink-sub">
+                  보유한 쿠폰이 없어요.
+                </p>
+              ) : (
+                <CouponList
+                  coupons={couponRows}
+                  selectedIds={selectedCouponIds}
+                  disabled={purchase.isPending}
+                  onToggle={(id) =>
+                    setSelectedCouponIds((prev) =>
+                      toggleCouponSelection(prev, id, stackableById),
+                    )
+                  }
+                  onClear={() => setSelectedCouponIds(new Set())}
+                />
+              )}
+            </section>
+          )}
+
+          {viewer === "guest" && coupons.length > 0 && (
             <div className="mt-8 rounded-2xl border border-line bg-surface-footer p-6 text-left sm:mt-10 sm:p-8">
               <p className="text-[1rem] font-semibold text-ink">쿠폰 안내</p>
               <ul className="mt-3 space-y-1.5">
@@ -377,7 +442,8 @@ export default function PricingSelling({
             <PriceSummary
               listTotal={listTotal}
               productDiscount={productDiscount}
-              total={saleTotal}
+              couponDiscount={couponDiscount}
+              total={payTotal}
             />
             <button
               type="button"
@@ -385,7 +451,7 @@ export default function PricingSelling({
               disabled={purchase.isPending}
               className="mt-5 w-full rounded-lg bg-accent py-3.5 text-[0.9375rem] font-bold text-white transition hover:brightness-95"
             >
-              {formatKRW(saleTotal)} 결제하기
+              {formatKRW(payTotal)} 결제하기
             </button>
           </div>
         )}
@@ -434,6 +500,16 @@ export default function PricingSelling({
                   </p>
                 </div>
               )}
+              {couponDiscount > 0 && (
+                <div className="text-center">
+                  <p className="text-[1rem] font-medium leading-5.5 text-ink">
+                    {PRICE_LABELS.coupon}
+                  </p>
+                  <p className="mt-1 text-[1rem] font-semibold leading-[1.4] text-primary">
+                    -{formatKRW(couponDiscount)}
+                  </p>
+                </div>
+              )}
             </div>
             {/* CTA 는 모바일 밴드와 동일하게 accent. 그림자 틴트도 accent(#0B84FD) rgb 로 맞춘다.
                 크기는 MyPage 수준 통일(사용자 확정 2026-08-19), 7f072f45의 결제 버튼과 동일
@@ -444,7 +520,7 @@ export default function PricingSelling({
               disabled={purchase.isPending}
               className="shrink-0 rounded-lg bg-accent px-8 py-3.5 text-[0.875rem] font-semibold leading-[1.25rem] tracking-[-0.02em] text-white shadow-[0_0.625rem_1.625rem_rgba(11,132,253,0.28)] transition hover:brightness-95"
             >
-              {formatKRW(saleTotal)} 결제하기
+              {formatKRW(payTotal)} 결제하기
             </button>
           </div>
         </div>
