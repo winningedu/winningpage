@@ -8,6 +8,8 @@ export const NEW_DESIGNATED_PATH = `${COUPONS_PATH}/new/designated`;
 export function designatedEditPath(id: string) {
   return `${COUPONS_PATH}/${id}/designated`;
 }
+// 자동발급 쿠폰 등록(CPN-03) 화면. 새 창으로 연다.
+export const NEW_AUTO_PATH = `${COUPONS_PATH}/new/auto`;
 export function openInNewWindow(path: string) {
   window.open(path, "_blank", "noopener,noreferrer");
 }

@@ -10,6 +10,7 @@ import {
 import { COUPON_KINDS } from "@/pages/admin/coupons/copy";
 import {
   COUPONS_PATH,
+  NEW_AUTO_PATH,
   NEW_DESIGNATED_PATH,
   openInNewWindow,
 } from "@/pages/admin/coupons/paths";
@@ -19,10 +20,11 @@ export default function CreateCouponMenu() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
-  // 자동발급 쿠폰과 코드 발행 쿠폰 등록 화면이 아직 없어 지금의 등록 폼으로 보낸다.
+  // 코드 발행 쿠폰 등록 화면이 아직 없어 지금의 등록 폼으로 보낸다.
   function choose(kind: (typeof COUPON_KINDS)[number]) {
     setOpen(false);
     if (kind === "지정 발행 쿠폰") openInNewWindow(NEW_DESIGNATED_PATH);
+    else if (kind === "자동발급 쿠폰") openInNewWindow(NEW_AUTO_PATH);
     else navigate(`${COUPONS_PATH}/new`);
   }
 

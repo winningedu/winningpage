@@ -941,7 +941,7 @@ test("코드 발행 쿠폰을 고르면 지금의 등록 폼이 열린다", asyn
 test("목록에서 등록으로 들어간 뒤 뒤로가기는 목록으로 돌아온다", async () => {
   const { router } = renderCoupons("/admin/coupons");
   const list = await openTypeList();
-  fireEvent.click(within(list).getByRole("button", { name: "자동발급 쿠폰" }));
+  fireEvent.click(within(list).getByRole("button", { name: "코드 발행 쿠폰" }));
   await screen.findByText("쿠폰 키");
   expect(router.state.location.pathname).toBe("/admin/coupons/new");
 
