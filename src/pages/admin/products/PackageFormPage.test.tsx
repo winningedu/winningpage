@@ -30,6 +30,9 @@ const components = () =>
 const checkbox = (name: string) =>
   within(picker()).getByRole("checkbox", { name });
 const pick = (name: string) => fireEvent.click(checkbox(name));
+const component = (name: string) => screen.getByRole("group", { name });
+const type = (row: HTMLElement, label: string, value: string) =>
+  fireEvent.change(within(row).getByLabelText(label), { target: { value } });
 const chips = () =>
   Array.from(
     components().querySelectorAll("[data-chip]"),
@@ -158,6 +161,25 @@ describe("패키지 상품 등록 화면", () => {
     );
     pick("성장설계 1개월");
     expect(chips()).toEqual(["심화탐구 단품"]);
+  });
+
+  test("고른 구성마다 서비스와 이용기간(개월), 횟수, 개별 정가 칸이 비어 있고 입력한 값을 지닌다", async () => {
+    await openForm();
+    fireEvent.click(components());
+    pick("성장설계 1개월");
+    pick("심화탐구 단품");
+    const row = component("심화탐구 단품");
+    expect(row).toHaveTextContent("서비스: 심화탐구서비스");
+    for (const label of ["이용기간(개월)", "횟수", "개별 정가(원) (필수)"]) {
+      expect(within(row).getByLabelText(label)).toHaveValue(null);
+    }
+    type(row, "이용기간(개월)", "1");
+    type(row, "횟수", "2");
+    type(row, "개별 정가(원) (필수)", "5000");
+    expect(within(row).getByLabelText("횟수")).toHaveValue(2);
+    expect(
+      within(component("성장설계 1개월")).getByLabelText("횟수"),
+    ).toHaveValue(null);
   });
 
   test("view 권한이면 입력이 잠기고 등록 버튼이 없다", async () => {

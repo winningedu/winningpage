@@ -1,8 +1,20 @@
 import { useState } from "react";
+import { PROGRAM_KEY_LABELS } from "@/components/mypage/bundleComposition";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import type { AdminProduct } from "@/pages/admin/products/api";
 import type { ComponentDraft } from "@/pages/admin/products/types";
 
+type DraftField = (typeof FIELDS)[number]["key"];
+
 const PLACEHOLDER = "패키지에 추가할 상품을 추가해주세요.";
+
+// 구성마다 넣는 칸. 값은 고른 상품에서 가져오지 않고 관리자가 넣는다.
+const FIELDS = [
+  { key: "months", label: "이용기간(개월)", min: 1 },
+  { key: "quota", label: "횟수", min: 1 },
+  { key: "listPrice", label: "개별 정가(원) (필수)", min: 0 },
+] as const;
 
 // 상품구성 선택(PRD-04-1). 칸을 누르면 칸 아래에 펼쳐지고 고른 상품은 칸에 칩으로 들어간다.
 export default function PackageComponentPicker({
@@ -34,6 +46,19 @@ export default function PackageComponentPicker({
     ]);
   }
 
+  const nameOf = (item: ComponentDraft) =>
+    products.find((product) => product.id === item.productId)?.name ??
+    PROGRAM_KEY_LABELS[item.programKey] ??
+    item.programKey;
+
+  function edit(programKey: string, key: DraftField, value: string) {
+    onChange(
+      picked.map((item) =>
+        item.programKey === programKey ? { ...item, [key]: value } : item,
+      ),
+    );
+  }
+
   return (
     <div className="flex flex-col gap-2">
       <span id="package-components-label" className="text-sm font-medium">
@@ -57,8 +82,7 @@ export default function PackageComponentPicker({
                 data-chip=""
                 className="rounded bg-gray-100 px-2 py-0.5"
               >
-                {products.find((product) => product.id === item.productId)
-                  ?.name ?? item.programKey}
+                {nameOf(item)}
               </span>
             ))
           )}
@@ -87,6 +111,38 @@ export default function PackageComponentPicker({
           })}
         </fieldset>
       )}
+      {picked.map((item) => (
+        <fieldset
+          key={item.programKey}
+          className="flex flex-col gap-2 rounded-lg border border-input p-2.5"
+        >
+          <legend className="px-1 text-sm font-medium">{nameOf(item)}</legend>
+          <p className="text-sm text-gray-500">
+            서비스: {PROGRAM_KEY_LABELS[item.programKey] ?? item.programKey}
+          </p>
+          {FIELDS.map(({ key, label, min }) => {
+            const id = `package-component-${item.programKey}-${key}`;
+            return (
+              <div key={key} className="flex items-center gap-2">
+                <Label htmlFor={id} className="w-36">
+                  {label}
+                </Label>
+                <Input
+                  id={id}
+                  type="number"
+                  min={min}
+                  step={1}
+                  className="w-32"
+                  value={item[key]}
+                  onChange={(event) =>
+                    edit(item.programKey, key, event.target.value)
+                  }
+                />
+              </div>
+            );
+          })}
+        </fieldset>
+      ))}
     </div>
   );
 }

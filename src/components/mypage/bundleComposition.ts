@@ -13,7 +13,7 @@ import { api } from "@/lib/http/client";
 // serviceAccess.ts·카탈로그 어디에도 없음, 확인 완료) 이 용도 전용 소형
 // 매핑을 둔다. 매핑에 없는 program_key는 원문 그대로 노출한다(지어내지
 // 않는다). 라벨은 사용자 확정 카피(2026-09-01)로 "서비스"를 붙인다.
-const PROGRAM_KEY_LABELS: Record<string, string> = {
+export const PROGRAM_KEY_LABELS: Record<string, string> = {
   diagnose: "학습진단서비스",
   target: "목표관리서비스",
   growth: "성장설계서비스",
