@@ -1,6 +1,6 @@
 import { Link, useParams } from "react-router";
 import { useProductList } from "@/pages/admin/products/api";
-import { PackageForm } from "@/pages/admin/products/PackageFormPage";
+import PackageForm from "@/pages/admin/products/PackageForm";
 import ProductForm from "@/pages/admin/products/ProductForm";
 import { PRODUCTS_PATH } from "@/pages/admin/products/paths";
 
