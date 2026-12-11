@@ -6,6 +6,7 @@ import { queryOptions } from "@tanstack/react-query";
 import type { RefundCashCompleteBody } from "#shared/refund/contract.js";
 import {
   type ManualRefundCreateBody,
+  type ManualRefundQuoteParams,
   manualRefundContextSchema,
   manualRefundQuoteSchema,
   manualRefundRowSchema,
@@ -22,12 +23,8 @@ const manualRefundKeys = {
     [...manualRefundKeys.all, "context", orderId] as const,
   stored: (windowKey: string) =>
     [...manualRefundKeys.all, "stored", windowKey] as const,
-  quote: (params: {
-    orderId: string;
-    orderItemIds: number[];
-    grantIds?: string[] | undefined;
-    requestDate: string;
-  }) => [...manualRefundKeys.all, "quote", params] as const,
+  quote: (params: ManualRefundQuoteParams) =>
+    [...manualRefundKeys.all, "quote", params] as const,
 };
 
 /** 창이 열리는 순간 읽는 값. 열 때마다 새로 읽으므로 캐시를 두지 않는다. */
@@ -42,12 +39,7 @@ export const manualRefundContextQuery = (orderId: string) =>
   });
 
 /** 고른 항목과 요청일 기준의 기본 환불 금액. 항목이 없으면 orderItemIds 를 보내지 않는다. */
-export const manualRefundQuoteQuery = (params: {
-  orderId: string;
-  orderItemIds: number[];
-  grantIds?: string[] | undefined;
-  requestDate: string;
-}) =>
+export const manualRefundQuoteQuery = (params: ManualRefundQuoteParams) =>
   queryOptions({
     queryKey: manualRefundKeys.quote(params),
     gcTime: 0,
@@ -56,7 +48,7 @@ export const manualRefundQuoteQuery = (params: {
         .get(`${BASE}/quote`, {
           searchParams: {
             orderId: params.orderId,
-            ...(params.orderItemIds.length > 0 && {
+            ...(!!params.orderItemIds?.length && {
               orderItemIds: params.orderItemIds.join(","),
             }),
             ...(params.grantIds && { grantIds: params.grantIds.join(",") }),

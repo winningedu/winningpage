@@ -8,6 +8,8 @@ export type ManualRefundContext = z.output<typeof manualRefundContextSchema>;
 
 export type ManualRefundQuote = z.output<typeof manualRefundQuoteSchema>;
 
+export type ManualRefundQuoteParams = z.output<typeof manualRefundQuoteQuery>;
+
 export type ManualRefundCreateBody = z.input<typeof manualRefundCreateBody>;
 
 export type ManualRefundRow = z.output<typeof manualRefundRowSchema>;
