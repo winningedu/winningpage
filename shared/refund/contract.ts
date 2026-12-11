@@ -57,6 +57,10 @@ export type RefundLateCompensation = z.output<
   typeof refundLateCompensationSchema
 >;
 
+export type RefundLateCompensationSent = z.output<
+  typeof lateCompensationSentSchema
+>;
+
 export type RefundCardPaidOn = z.output<typeof refundCardPaidOnSchema>;
 
 /** processing 은 이전 화면이 쓰던 값이다. 새 흐름은 만들지 않는다. */
@@ -140,7 +144,11 @@ export const refundCardPaidOnSchema = z.object({
 /** 지연배상금을 회사 계좌에서 보냈다고 남기는 기록의 받는 계좌(REV-02#1.18). 금액과 일수는 서버가 다시 센다. */
 export const refundLateCompensationBody = z.object({
   bank: z.string().trim().min(1, { error: "은행을 입력해주세요." }).max(50),
-  account: z.string().trim().min(1, { error: "계좌번호를 입력해주세요." }).max(50),
+  account: z
+    .string()
+    .trim()
+    .min(1, { error: "계좌번호를 입력해주세요." })
+    .max(50),
   holder: z.string().trim().min(1, { error: "예금주를 입력해주세요." }).max(50),
 });
 

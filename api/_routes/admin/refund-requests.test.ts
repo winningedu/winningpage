@@ -42,6 +42,7 @@ vi.mock("#api/_lib/supabaseUser.js", () => ({
 
 import { app } from "#api/_routes/app.js";
 import {
+  lateCompensationSentSchema,
   refundBadgeSchema,
   refundCashExportSchema,
   refundCashPendingListSchema,
@@ -1749,5 +1750,320 @@ describe("GET /:id 의 지연배상금", () => {
       by_name: "처리자",
     });
     expect(JSON.stringify(detail)).not.toContain("12345678901234");
+  });
+});
+
+// 지연배상금 기록(REV-02#1.18). 회사 계좌에서 따로 보내는 돈이라 환불 요청, 토스 취소, 대장 줄을 만들지 않고 신청 행에만 남긴다.
+describe("지연배상금 쓰기", () => {
+  const SYSTEM = {
+    id: 7,
+    created_by_system: true,
+    status: "completed",
+    order_id: "o1",
+    user_id: "u-payer",
+    amount: 100000,
+    completed_at: "2026-12-08T03:00:00Z",
+    card_bill_paid_on: null,
+    late_compensation: null,
+  };
+  const ORDER = { method: "계좌이체", paid_at: "2026-12-01T00:00:00Z" };
+  const PEOPLE = [
+    { id: "u-payer", name: "QA학부모", time_zone: "Asia/Seoul" },
+    { id: "admin-1", name: "처리자" },
+  ];
+  const BODY = { bank: "국민", account: "12345678901234", holder: "홍길동" };
+
+  const updateQuery = (admin: ReturnType<typeof setup>) => {
+    const query = admin.queries.find(
+      (q) => q.table === "refund_requests" && argsOf(q, "update"),
+    );
+    if (!query) throw new Error("refund_requests 갱신이 없습니다");
+    return query;
+  };
+
+  // update 가 붙은 쿼리는 조건부 갱신, 아니면 신청을 읽는 쿼리다.
+  const requests =
+    (read: unknown, updated: unknown = { id: 7 }): Respond =>
+    (query) => ({
+      data: argsOf(query, "update") ? updated : read,
+      error: null,
+    });
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-09T01:00:00Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  describe("PATCH /:id/card-paid-on", () => {
+    const patch = (body: unknown) =>
+      callRoute(route("/:id/card-paid-on"), {
+        method: "PATCH",
+        query: { id: "7" },
+        body,
+      });
+
+    test("REV-02#1.18 카드 건의 대금 낸 날을 날짜로 저장한다", async () => {
+      tables = {
+        refund_requests: requests(SYSTEM, {
+          id: 7,
+          card_bill_paid_on: "2026-12-05",
+        }),
+        orders: ok({ ...ORDER, method: "카드" }),
+      };
+      const admin = setup("edit");
+
+      const r = await patch({ date: "2026-12-05" });
+
+      expect(r.status).toBe(200);
+      expect(r.body).toEqual({ id: 7, card_bill_paid_on: "2026-12-05" });
+      const update = updateQuery(admin);
+      expect(argsOf(update, "update")?.[0]).toEqual({
+        card_bill_paid_on: "2026-12-05",
+      });
+      expect(argsOf(update, "eq")).toEqual(["id", 7]);
+      expect(argsOf(update, "is")).toEqual(["late_compensation", null]);
+    });
+
+    test("REV-02#1.18 계좌이체 건은 대금 낸 날을 받지 않는다", async () => {
+      tables = { refund_requests: requests(SYSTEM), orders: ok(ORDER) };
+      const admin = setup("edit");
+
+      const r = await patch({ date: "2026-12-05" });
+
+      expect(r.status).toBe(409);
+      expect(problemCode(r.body)).toBe("LATE_COMPENSATION_NOT_APPLICABLE");
+      expect(
+        admin.queries.some(
+          (q) => q.table === "refund_requests" && argsOf(q, "update"),
+        ),
+      ).toBe(false);
+    });
+
+    test("REV-02#1.18 시스템이 만들지 않은 신청은 409 다", async () => {
+      tables = {
+        refund_requests: requests({ ...SYSTEM, created_by_system: false }),
+        orders: ok({ ...ORDER, method: "카드" }),
+      };
+      setup("edit");
+
+      const r = await patch({ date: "2026-12-05" });
+
+      expect(r.status).toBe(409);
+      expect(problemCode(r.body)).toBe("LATE_COMPENSATION_NOT_APPLICABLE");
+    });
+
+    test("REV-02#1.18 이미 보낸 기록이 있으면 날짜를 못 고친다", async () => {
+      tables = {
+        refund_requests: requests(SYSTEM, null),
+        orders: ok({ ...ORDER, method: "카드" }),
+      };
+      setup("edit");
+
+      const r = await patch({ date: "2026-12-05" });
+
+      expect(r.status).toBe(409);
+      expect(problemCode(r.body)).toBe("LATE_COMPENSATION_SENT");
+    });
+
+    test("없는 신청은 404, 날짜 형식이 틀리면 400, 보기 권한뿐이면 403 이다", async () => {
+      tables = { refund_requests: requests(null) };
+      setup("edit");
+      expect((await patch({ date: "2026-12-05" })).status).toBe(404);
+      expect((await patch({ date: "12/05" })).status).toBe(400);
+
+      setup("view");
+      expect((await patch({ date: "2026-12-05" })).status).toBe(403);
+    });
+  });
+
+  describe("POST /:id/late-compensation", () => {
+    const post = (body: unknown = BODY) =>
+      callRoute(route("/:id/late-compensation"), {
+        method: "POST",
+        query: { id: "7" },
+        body,
+      });
+
+    const updateOf = (admin: ReturnType<typeof setup>) =>
+      admin.queries.find(
+        (q) => q.table === "refund_requests" && argsOf(q, "update"),
+      );
+
+    test("REV-02#1.18 보낸 금액과 일수는 서버가 다시 세고 계좌, 처리자, 보낸 때를 함께 남긴다", async () => {
+      tables = {
+        refund_requests: requests(SYSTEM),
+        orders: ok(ORDER),
+        profiles: ok(PEOPLE),
+      };
+      const admin = setup("edit");
+
+      const r = await post();
+
+      expect(r.status).toBe(200);
+      expect(lateCompensationSentSchema.parse(r.body)).toEqual({
+        amount: 165,
+        late_days: 4,
+        counted_through: "2026-12-08",
+        sent_at: "2026-12-09T01:00:00.000Z",
+        bank: "국민",
+        account_masked: "**********1234",
+        holder: "홍길동",
+        by_name: "처리자",
+      });
+      const update = updateQuery(admin);
+      expect(argsOf(update, "update")?.[0]).toEqual({
+        late_compensation: {
+          amount: 165,
+          late_days: 4,
+          counted_through: "2026-12-08",
+          sent_at: "2026-12-09T01:00:00.000Z",
+          ...BODY,
+          by: "admin-1",
+        },
+      });
+      expect(JSON.stringify(r.body)).not.toContain("12345678901234");
+    });
+
+    test("REV-02#1.18 기록은 환불 요청, 토스 취소, 대장 줄을 만들지 않는다", async () => {
+      tables = {
+        refund_requests: requests(SYSTEM),
+        orders: ok(ORDER),
+        profiles: ok(PEOPLE),
+      };
+      const admin = setup("edit");
+
+      await post();
+
+      expect(userRecorder.rpcCalls).toEqual([]);
+      expect(toss.fetch).not.toHaveBeenCalled();
+      const written = admin.queries
+        .filter((q) =>
+          q.calls.some((c) => c.method === "update" || c.method === "insert"),
+        )
+        .map((q) => q.table);
+      expect(written).not.toContain("refund_manual_entries");
+      expect(written.filter((table) => table !== "admin_access_logs")).toEqual([
+        "refund_requests",
+      ]);
+    });
+
+    test("REV-02#1.18 한 번만 남기고, 한 문장짜리 조건부 갱신이다", async () => {
+      tables = {
+        refund_requests: requests(SYSTEM),
+        orders: ok(ORDER),
+        profiles: ok(PEOPLE),
+      };
+      const admin = setup("edit");
+
+      await post();
+
+      const update = updateQuery(admin);
+      expect(argsOf(update, "eq")).toEqual(["id", 7]);
+      expect(
+        update?.calls.filter((c) => c.method === "eq").map((c) => c.args),
+      ).toEqual([
+        ["id", 7],
+        ["status", "completed"],
+        ["created_by_system", true],
+      ]);
+      expect(argsOf(update, "is")).toEqual(["late_compensation", null]);
+    });
+
+    test("REV-02#1.18 같은 신청에 두 번째 기록은 409 LATE_COMPENSATION_SENT 다", async () => {
+      tables = {
+        refund_requests: requests(
+          { ...SYSTEM, late_compensation: { amount: 165 } },
+          null,
+        ),
+        orders: ok(ORDER),
+        profiles: ok(PEOPLE),
+      };
+      const admin = setup("edit");
+
+      const r = await post();
+
+      expect(r.status).toBe(409);
+      expect(problemCode(r.body)).toBe("LATE_COMPENSATION_SENT");
+      expect(updateOf(admin)).toBeUndefined();
+    });
+
+    test("REV-02#1.18 읽은 뒤 다른 요청이 먼저 남기면 갱신이 비어 409 다", async () => {
+      tables = {
+        refund_requests: requests(SYSTEM, null),
+        orders: ok(ORDER),
+        profiles: ok(PEOPLE),
+      };
+      setup("edit");
+
+      const r = await post();
+
+      expect(r.status).toBe(409);
+      expect(problemCode(r.body)).toBe("LATE_COMPENSATION_SENT");
+    });
+
+    test("REV-02#1.18 환급을 마치지 않은 신청은 409 REFUND_NOT_COMPLETED 다", async () => {
+      tables = {
+        refund_requests: requests({ ...SYSTEM, status: "rejected" }),
+        orders: ok(ORDER),
+        profiles: ok(PEOPLE),
+      };
+      const admin = setup("edit");
+
+      const r = await post();
+
+      expect(r.status).toBe(409);
+      expect(problemCode(r.body)).toBe("REFUND_NOT_COMPLETED");
+      expect(updateOf(admin)).toBeUndefined();
+    });
+
+    test("REV-02#1.17 기한 안에 환급해 보낼 돈이 0이면 409 LATE_COMPENSATION_NONE 이다", async () => {
+      tables = {
+        refund_requests: requests({
+          ...SYSTEM,
+          completed_at: "2026-12-04T03:00:00Z",
+        }),
+        orders: ok(ORDER),
+        profiles: ok(PEOPLE),
+      };
+      const admin = setup("edit");
+
+      const r = await post();
+
+      expect(r.status).toBe(409);
+      expect(problemCode(r.body)).toBe("LATE_COMPENSATION_NONE");
+      expect(updateOf(admin)).toBeUndefined();
+    });
+
+    test("REV-02#1.17 시스템이 만들지 않은 신청은 409 LATE_COMPENSATION_NOT_APPLICABLE 이다", async () => {
+      tables = {
+        refund_requests: requests({ ...SYSTEM, created_by_system: false }),
+        orders: ok(ORDER),
+        profiles: ok(PEOPLE),
+      };
+      setup("edit");
+
+      const r = await post();
+
+      expect(r.status).toBe(409);
+      expect(problemCode(r.body)).toBe("LATE_COMPENSATION_NOT_APPLICABLE");
+    });
+
+    test("계좌가 비면 400, 보기 권한뿐이면 403, 없는 신청은 404 다", async () => {
+      tables = {
+        refund_requests: requests(null),
+        orders: ok(ORDER),
+        profiles: ok(PEOPLE),
+      };
+      setup("edit");
+      expect((await post({ ...BODY, account: " " })).status).toBe(400);
+      expect((await post()).status).toBe(404);
+
+      setup("view");
+      expect((await post()).status).toBe(403);
+    });
   });
 });
