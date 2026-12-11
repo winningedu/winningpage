@@ -1120,6 +1120,51 @@ describe("읽기", () => {
     const r = await callRoute(route("/badge"));
     expect(r.status).toBe(403);
   });
+
+  test("GET /cash-pending/badge 는 대장의 현금처리중 건수를 센다", async () => {
+    tables = { admin_refund_ledger: () => ({ count: 2, error: null }) };
+    const admin = setup("view");
+
+    const r = await callRoute(route("/cash-pending/badge"));
+
+    expect(r.status).toBe(200);
+    expect(refundBadgeSchema.parse(r.body)).toEqual({ open: 2 });
+    const query = admin.queries.find((q) => q.table === "admin_refund_ledger");
+    expect(query && argsOf(query, "eq")).toEqual(["status", "cash_pending"]);
+  });
+
+  test("승인 건이 현금처리중 대장 줄도 있어도 각 배지가 한 번씩만 센다", async () => {
+    // 같은 신청이 refund_requests(승인)와 대장 뷰(현금처리중) 양쪽에 있는 경우.
+    tables = {
+      refund_requests: () => ({ count: 1, error: null }),
+      admin_refund_ledger: () => ({ count: 1, error: null }),
+    };
+    const admin = setup("view");
+
+    const requests = await callRoute(route("/badge"));
+    const ledger = await callRoute(route("/cash-pending/badge"));
+
+    expect(requests.body).toEqual({ open: 1 });
+    expect(ledger.body).toEqual({ open: 1 });
+    // 신청 내역 배지는 상태 하나당 한 번만 나열한 집합을 센다(중복 상태로 같은 건을 두 번 세지 않는다).
+    const statuses = admin.queries
+      .filter((q) => q.table === "refund_requests")
+      .map((q) => argsOf(q, "in")?.[1] as string[]);
+    expect(statuses).toHaveLength(1);
+    expect(new Set(statuses[0]).size).toBe(statuses[0].length);
+    // 대장 배지는 신청 내역 상태와 겹치지 않는 대장 쪽 현금처리중만 센다.
+    expect(
+      admin.queries
+        .filter((q) => q.table === "admin_refund_ledger")
+        .map((q) => argsOf(q, "eq")),
+    ).toEqual([["status", "cash_pending"]]);
+  });
+
+  test("권한이 없으면 현금처리중 배지도 403 이다", async () => {
+    setup(null);
+    const r = await callRoute(route("/cash-pending/badge"));
+    expect(r.status).toBe(403);
+  });
 });
 
 describe("현금 환불 대기 줄의 가리지 않은 계좌번호(REV-01-2#8, REV-01#16.3)", () => {
