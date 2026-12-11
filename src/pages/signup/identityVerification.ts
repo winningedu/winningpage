@@ -14,7 +14,7 @@
 // ⚠️ 로컬 개발에서는 환경변수 두 개가 더 필요하다
 //   콜백은 postMessage의 targetOrigin으로 PUBLIC_SITE_URL(없으면 NICE_RETURN_URL)의
 //   오리진을 쓴다. 운영값 그대로면 localhost 창으로는 메시지가 도착하지 않는다.
-//   `.env`에 아래를 넣고 `npm run dev:api`(vercel dev)로 띄워야 한다.
+//   `.env`에 아래를 넣고 `pnpm dev:api`(vercel dev)로 띄워야 한다.
 //     NICE_RETURN_URL=http://localhost:3000/api/nice-identity-callback
 //     PUBLIC_SITE_URL=http://localhost:3000
 //   NICE는 return_url을 사전 등록 없이 받으므로 localhost도 그대로 통과한다(확인 완료).

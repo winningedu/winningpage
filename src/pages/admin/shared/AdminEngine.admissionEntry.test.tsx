@@ -54,7 +54,7 @@
 // groupFields.map 배선)을 각각 슬라이스해 조합해야 원본과 같은 계약
 // ("raw/html은 렌더 안 됨, admissionDoc만 렌더됨")을 검증할 수 있다.
 //
-// 실행: npx vitest run src/pages/admin/shared/AdminEngine.admissionEntry.test.tsx
+// 실행: pnpm exec vitest run src/pages/admin/shared/AdminEngine.admissionEntry.test.tsx
 
 import fs from "node:fs";
 import path from "node:path";

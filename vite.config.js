@@ -79,8 +79,8 @@ export default defineConfig({
   // 그래서 앞뒤를 뒤집는다: 브라우저는 vite(5173)에 직접 붙어 HMR 속도를 그대로
   // 쓰고, /api/* 만 vercel 로 넘긴다. 그 비용은 실제로 API 를 부를 때만 낸다.
   //
-  //   터미널 1) npm run dev:api    (vercel dev — /api 담당, 3000)
-  //   터미널 2) npm run dev        (vite — 브라우저는 여기, 5173)
+  //   터미널 1) pnpm dev:api    (vercel dev — /api 담당, 3000)
+  //   터미널 2) pnpm dev        (vite — 브라우저는 여기, 5173)
   //
   // API 를 안 건드리는 작업(어드민 화면 대부분은 supabase-js 로 브라우저에서
   // 직접 조회한다)이라면 터미널 1 은 아예 안 띄워도 된다. 그때 /api 요청은

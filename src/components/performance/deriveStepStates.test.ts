@@ -3,7 +3,7 @@
 // 책임이라 여기서 다루지 않는다(파일 상단 주석 참고).
 //
 // Vitest로 실행한다:
-//   npm test -- src/components/performance/deriveStepStates.test.ts
+//   pnpm test src/components/performance/deriveStepStates.test.ts
 
 import { expect, test } from "vitest";
 import { deriveStepStates } from "./deriveStepStates.ts";

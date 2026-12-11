@@ -8,7 +8,7 @@
 //      자동 단언이 없었다.
 //   3. 경계값(45/60/70/80·±0.30)과 부동소수점 정규화 — 코드 3곳에 흩어져 있어 회귀 무방비였다.
 //
-// 실행: cd <repo> && npm test -- src/lib/diagnosisScoring.test.ts
+// 실행: cd <repo> && pnpm test src/lib/diagnosisScoring.test.ts
 
 import { expect, test } from "vitest";
 import { PAGE1_AREAS } from "@/data/diagnosisScoringTable.ts";

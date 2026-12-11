@@ -17,7 +17,7 @@
 // 끝난다.
 //
 // db-migrations-ci.yml의 "Check new migration timestamps" 바로 뒤,
-// npm ci보다 먼저 실행되므로 node 내장 모듈만 쓴다(의존성 없이 동작해야 함).
+// pnpm install보다 먼저 실행되므로 node 내장 모듈만 쓴다(의존성 없이 동작해야 함).
 //
 // 사용:
 //   node scripts/check-migration-data-inserts.mjs

@@ -6,7 +6,7 @@
 //   - .env.local 이 가리키는 로컬 Supabase 스택(127.0.0.1:54321)만 대상으로
 //     한다 — 다른 host 면 즉시 abort(원격 오조작 방지).
 //   - 검증 서버는 5303 고정 포트의 vite 를 그대로 쓴다(재기동하지 않는다):
-//     없으면 npm run dev -- --port 5303 --strictPort
+//     없으면 pnpm dev --port 5303 --strictPort
 //   - Playwright 세션별 격리 — 흐름마다 새 컨텍스트, storageState 공유 금지.
 //     세션은 admin generate_link(magiclink) → verify 로 매번 새로 발급해
 //     localStorage 에 주입한다. 로컬 스택 storageKey 는
@@ -328,7 +328,7 @@ try {
   }
   if (!serverUp) {
     console.error(
-      `[ABORT] ${APP_ORIGIN} 응답 없음 — 검증 서버(포트 5303)를 먼저 띄울 것: npm run dev -- --port 5303 --strictPort`,
+      `[ABORT] ${APP_ORIGIN} 응답 없음 — 검증 서버(포트 5303)를 먼저 띄울 것: pnpm dev --port 5303 --strictPort`,
     );
     process.exit(1);
   }

@@ -63,7 +63,7 @@ import { parseTenantReason, type TenantBlockReason } from "./tenantBlock";
 // 세션으로는 애초에 클라이언트에서 서버 규칙을 재현할 수 없었다. 그래서 조회를 서버로
 // 옮겼다 — 아래 함수는 그 엔드포인트를 부르기만 한다.
 //
-// 로컬 개발(npm run dev, Vite 단독) 주의: api/ 는 Vercel 서버리스 함수라 Vite 개발 서버만
+// 로컬 개발(pnpm dev, Vite 단독) 주의: api/ 는 Vercel 서버리스 함수라 Vite 개발 서버만
 // 띄우면 /api/check-service-access가 존재하지 않는다(404 등) → 아래에서 항상 null(판정
 // 불가)로 떨어진다. 이 상황을 우회하려고 있는 게 FAKE_ENTITLEMENT_ENABLED(위 플래그)다 —
 // .env.local에 VITE_FAKE_ENTITLEMENT=true를 켜면 네트워크 호출 없이 즉시 true를 반환한다.

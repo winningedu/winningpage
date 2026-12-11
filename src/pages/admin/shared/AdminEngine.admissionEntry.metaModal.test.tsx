@@ -25,7 +25,7 @@
 // 이미 있는 이 프로세스에서 바로 함 — jsdom이 이미 파일 시작 시점부터 켜져
 // 있으므로 "번들링 후 jsdom 설치" 순서 문제는 이 파일엔 없다).
 //
-// 실행: npx vitest run src/pages/admin/shared/AdminEngine.admissionEntry.metaModal.test.tsx
+// 실행: pnpm exec vitest run src/pages/admin/shared/AdminEngine.admissionEntry.metaModal.test.tsx
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
