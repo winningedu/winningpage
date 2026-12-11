@@ -17,15 +17,20 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ApiError } from "@/lib/http/client";
-import { buildOverview } from "@/lib/revenueDashboard";
+import { buildOverview, countOrders } from "@/lib/revenueDashboard";
 import {
   type RevenueRow,
   revenuePendingQuery,
+  revenueRefundsQuery,
   revenueRowsKey,
   revenueRowsQuery,
   revenueServicesQuery,
 } from "@/pages/admin/revenue/api";
-import { formatMoney, formatPaidAt } from "@/pages/admin/revenue/format";
+import {
+  formatMoney,
+  formatPaidAt,
+  formatServiceName,
+} from "@/pages/admin/revenue/format";
 import ManualRefundDialog from "@/pages/admin/revenue/ManualRefundDialog";
 import PeriodPicker from "@/pages/admin/revenue/PeriodPicker";
 import ProcessingRefundDialog from "@/pages/admin/revenue/ProcessingRefundDialog";
@@ -145,6 +150,9 @@ export default function RevenueAdmin() {
     revenueRowsQuery(periodRange.from, periodRange.toExclusive),
   );
 
+  const refundsQuery = useQuery(
+    revenueRefundsQuery(periodRange.from, periodRange.toExclusive),
+  );
   const servicesQuery = useQuery(revenueServicesQuery);
   // QA 274 「처리 필요 항목」, 환불 원장에서 대기 건수만 센다. 목록을 통째로
   // 받지 않고 count 만 받는다(화면이 쓰는 건 숫자뿐이고, 환불 신청에는
@@ -154,9 +162,10 @@ export default function RevenueAdmin() {
   const settlementBadge = useQuery(settlementBadgeQuery);
 
   // 처음 받을 때와 기간 키가 바뀔 때만 스켈레톤이다. 배경 재조회는 행을 그대로 둔다.
-  const loading = yearQuery.isPending || periodQuery.isPending;
+  const loading =
+    yearQuery.isPending || periodQuery.isPending || refundsQuery.isPending;
   const queryClient = useQueryClient();
-  const loadError = yearQuery.error ?? periodQuery.error;
+  const loadError = yearQuery.error ?? periodQuery.error ?? refundsQuery.error;
   const error = loadError
     ? loadError instanceof ApiError
       ? loadError.detail
@@ -293,8 +302,10 @@ export default function RevenueAdmin() {
   // 상세 표와 내려받기는 고른 상태 탭의 줄만 본다(REV-01#12, #18). 탭 괄호 안은 서비스 탭을 건 줄의 건수다.
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = {};
+    const counted = new Set<string>();
     for (const row of filteredPeriod) {
-      if (row.status_word === null) continue;
+      if (row.status_word === null || counted.has(row.order_id)) continue;
+      counted.add(row.order_id);
       counts[row.status_word] = (counts[row.status_word] ?? 0) + 1;
     }
     return counts;
@@ -311,6 +322,18 @@ export default function RevenueAdmin() {
           )),
     );
   }, [filteredPeriod, activeStatus, keyword, paidFrom, paidTo, timeZone]);
+
+  // 환불 대장을 못 읽으면 환불 0원 카드를 지어내지 않고 기간별 대시보드를 그리지 않는다.
+  const filteredRefunds = useMemo(
+    () =>
+      refundsQuery.error
+        ? undefined
+        : refundsQuery.data?.filter(
+            (refund) =>
+              activeService === "all" || refund.service_key === activeService,
+          ),
+    [refundsQuery.data, refundsQuery.error, activeService],
+  );
 
   const overview = useMemo(
     () => buildOverview(filteredYear, todayYmd, timeZone),
@@ -474,9 +497,10 @@ export default function RevenueAdmin() {
 
         {/* QA 274 총괄 대시보드, 파일18 「정산관리」의 정산 총괄표. 선택 기간과
           서비스 탭이 적용된 행(filteredPeriod)을 그대로 본다. */}
-        {!loading && (
+        {!loading && filteredRefunds && (
           <RevenueDashboard
             rows={filteredPeriod}
+            refunds={filteredRefunds}
             pending={pending}
             openSettlementDays={settlementBadge.data}
             timeZone={timeZone}
@@ -524,7 +548,7 @@ export default function RevenueAdmin() {
             className="group-data-horizontal/tabs:h-auto w-full flex-wrap justify-start border-b border-border bg-white px-6 shadow-sm"
           >
             <TabsTrigger value="all" className={STATUS_TAB}>
-              전체({filteredPeriod.length})
+              전체({countOrders(filteredPeriod)})
             </TabsTrigger>
             {STATUS_TABS.map((label) => (
               <TabsTrigger key={label} value={label} className={STATUS_TAB}>
@@ -609,7 +633,7 @@ export default function RevenueAdmin() {
                         {row.payer_phone_masked ?? "-"}
                       </TableCell>
                       <TableCell className="whitespace-normal px-4 py-3">
-                        {row.item_name || "-"}
+                        {formatServiceName(row.item_name)}
                       </TableCell>
                       <TableCell className="whitespace-normal px-4 py-3">
                         {row.student_name || "-"}

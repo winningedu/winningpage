@@ -32,6 +32,7 @@ beforeEach(() => {
   get.mockImplementation((path: string) => ({
     json: async () => {
       if (path === "admin/revenue") return { items: [] };
+      if (path === "admin/revenue/refunds") return { items: [] };
       if (path === "admin/revenue/services") return { items: [] };
       return { approvalWaiting: 0, processWaiting: 0 };
     },

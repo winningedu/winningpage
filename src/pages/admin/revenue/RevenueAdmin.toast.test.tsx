@@ -19,7 +19,7 @@ import RevenueAdmin from "@/pages/admin/revenue/RevenueAdmin";
 beforeEach(() => {
   get.mockImplementation((path: string) => ({
     json: async () => {
-      if (path === "admin/revenue" || path === "admin/revenue/services")
+      if (path.startsWith("admin/revenue") && !path.endsWith("/pending"))
         return { items: [] };
       return { approvalWaiting: 0, processWaiting: 0 };
     },

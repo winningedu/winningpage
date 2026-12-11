@@ -23,6 +23,7 @@ afterEach(() => {
 });
 
 const row = {
+  order_id: "o-1",
   paid_at: "2026-11-02T03:00:00Z",
   item_name: "목표관리",
   list_amount: 10000,
@@ -41,6 +42,7 @@ function renderDashboard(rows = [row], openSettlementDays?: number) {
     <MemoryRouter initialEntries={["/admin/revenue"]}>
       <RevenueDashboard
         rows={rows}
+        refunds={[]}
         openSettlementDays={openSettlementDays}
         pending={{ approvalWaiting: 2, processWaiting: 0 }}
         timeZone="UTC"

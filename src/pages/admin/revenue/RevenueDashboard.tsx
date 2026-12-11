@@ -1,6 +1,7 @@
 import { Download, Printer } from "lucide-react";
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
+import type { RevenueRefund } from "#shared/revenue/refunds.js";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -31,6 +32,8 @@ interface RevenuePending {
 
 interface Props {
   rows: RevenueRowLike[];
+  /** 기간 안에 환불 처리 대장에 올라간 줄. */
+  refunds: RevenueRefund[];
   pending: RevenuePending;
   /** 일일정산 미마감 건(REV-01#8, 메뉴 배지와 같은 수). 일일 정산 권한이 없거나 조회에 실패하면 undefined 이고 그 줄을 그리지 않는다. */
   openSettlementDays?: number | undefined;
@@ -78,6 +81,7 @@ function formatMoney(value: number): string {
 
 export default function RevenueDashboard({
   rows,
+  refunds,
   pending,
   openSettlementDays,
   timeZone,
@@ -87,15 +91,7 @@ export default function RevenueDashboard({
 }: Props) {
   const navigate = useNavigate();
   const periodLabel = `${periodFrom} ~ ${periodTo}`;
-  const refundedCount = useMemo(
-    () => rows.filter((row) => Number(row.refunded_amount ?? 0) > 0).length,
-    [rows],
-  );
-
-  const kpis = useMemo(
-    () => buildRevenueKpis(rows, refundedCount),
-    [rows, refundedCount],
-  );
+  const kpis = useMemo(() => buildRevenueKpis(rows, refunds), [rows, refunds]);
   const trend = useMemo(
     () => buildDailyTrend(rows, timeZone),
     [rows, timeZone],
@@ -166,7 +162,7 @@ export default function RevenueDashboard({
         <p className="text-sm">출력일 {todayYmd}</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
         {kpis.map((kpi) => (
           <Card
             key={kpi.key}

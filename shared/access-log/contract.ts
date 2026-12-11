@@ -25,6 +25,7 @@ export type AccessLogCreated = z.output<typeof accessLogCreatedSchema>;
 /** 접근 로그 한 줄의 구분. 화면 필터와 응답의 kind 가 같은 목록이다. */
 export const ACCESS_LOG_KINDS = [
   "view",
+  "unmask",
   "edit",
   "create",
   "delete",
