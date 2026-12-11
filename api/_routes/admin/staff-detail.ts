@@ -95,7 +95,26 @@ export const staffDetail = adminFactory
     async (c) => {
       const supabase = c.var.supabaseAdmin;
       const { profileId } = c.req.valid("param");
-      const { roleId, department, status } = c.req.valid("json");
+      const { roleId, department, status, reason } = c.req.valid("json");
+      addAuditDetail(c, { reason });
+
+      const { data: current, error: readError } = await supabase
+        .from("admin_members")
+        .select("role_id, department, status")
+        .eq("profile_id", profileId)
+        .maybeSingle();
+      if (readError) throw new Error("staff read failed");
+      if (!current) throw staffNotFound();
+      addAuditDetail(c, {
+        before: {
+          roleId: current.role_id,
+          department: current.department,
+          status: current.status,
+        },
+      });
+      addAuditDetail(c, {
+        target: await readStaffTarget(supabase, profileId),
+      });
 
       const { data: saved, error: updateError } = await supabase
         .from("admin_members")
@@ -124,6 +143,7 @@ export const staffDetail = adminFactory
       }
       if (updateError) throw new Error("staff update failed");
       if (!saved || saved.length === 0) throw staffNotFound();
+      addAuditDetail(c, { after: { roleId, department, status } });
 
       // 저장한 뒤의 뷰 행을 돌려줘 화면이 목록을 다시 받지 않아도 된다.
       const { data: member, error } = await supabase

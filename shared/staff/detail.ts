@@ -37,6 +37,7 @@ export const staffPatchBody = z.strictObject({
     .nullable()
     .transform((value) => value || null),
   status: staffStatusSchema,
+  reason: changeReason,
 });
 
 /** GET 응답. 목록 뷰의 행, 개별 권한(덮어쓰기), 묶음과 합친 실효 권한. PATCH 는 member 행만 돌려준다(directoryRowSchema). */
