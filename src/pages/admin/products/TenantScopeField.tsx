@@ -22,12 +22,10 @@ function TenantCombobox({
   tenantId,
   error,
   onTenantChange,
-}: {
-  id: string;
-  tenantId: string | null;
-  error: string | undefined;
-  onTenantChange: (tenantId: string | null) => void;
-}) {
+}: Pick<
+  TenantScopeFieldProps,
+  "id" | "tenantId" | "error" | "onTenantChange"
+>) {
   const tenants = useTenantOptions();
   const items = tenants.data?.items ?? [];
   const selected = items.filter((tenant) => tenant.id === tenantId);
