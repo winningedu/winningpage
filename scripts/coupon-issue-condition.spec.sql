@@ -1,0 +1,59 @@
+-- =====================================================================
+-- 자동발급 쿠폰의 발급 조건과 발급분 기한 (CPN-03#3.3, #7.4, #7.5)
+--
+-- 실행: 마이그레이션이 전부 적용된 스택에서
+--   psql "$DB_URL" -v ON_ERROR_STOP=1 -f scripts/coupon-issue-condition.spec.sql
+--
+-- 전체가 한 트랜잭션이고 마지막에 ROLLBACK 한다. 단언 실패는 예외로 터져 psql 이 비정상 종료한다.
+-- =====================================================================
+begin;
+
+create function pg_temp.expect_text(t text, got text, want text) returns void
+language plpgsql as $$
+begin
+  if got is distinct from want then
+    raise exception '[FAIL] %: got %, want %', t, got, want;
+  end if;
+  raise notice '[PASS] % = %', t, want;
+end $$;
+
+create function pg_temp.mk_user(p_email text, p_role text, p_member_type text)
+returns uuid
+language plpgsql as $$
+declare
+  v_id uuid := gen_random_uuid();
+begin
+  insert into auth.users (
+    id, instance_id, aud, role, email, encrypted_password,
+    created_at, updated_at, raw_app_meta_data, raw_user_meta_data
+  ) values (
+    v_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+    p_email, 'x', now(), now(),
+    '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb
+  );
+  insert into public.profiles (id, name, role, member_type, email, time_zone)
+  values (v_id, p_email, p_role, p_member_type, p_email, 'Pacific/Kiritimati')
+  on conflict (id) do update
+    set role = excluded.role, member_type = excluded.member_type,
+        name = excluded.name, time_zone = excluded.time_zone;
+  return v_id;
+end $$;
+
+
+-- 가입 쿠폰의 "발급받은 날부터 N일"은 받은 고객의 시간대로 발급일을 정해 date 로 저장한다(CPN-03#7.5).
+do $$
+declare
+  v_user uuid := pg_temp.mk_user('cic-days@t.local', 'user', 'parent');
+  v_coupon uuid;
+begin
+  insert into public.coupons (title, discount_amount, slug, grant_type, grant_on_signup, max_uses_per_user, valid_days)
+  values ('cic-days', 1000, 'cic-days', 'granted', true, 1, 30)
+  returning id into v_coupon;
+
+  perform public.fn_grant_signup_coupons_for_user(v_user);
+  perform pg_temp.expect_text('N일 쿠폰의 발급분 기한은 고객의 오늘 + N일',
+    (select valid_until::text from public.coupon_grants where coupon_id = v_coupon and user_id = v_user),
+    (public.fn_local_date(now(), 'Pacific/Kiritimati') + 30)::text);
+end $$;
+
+rollback;
