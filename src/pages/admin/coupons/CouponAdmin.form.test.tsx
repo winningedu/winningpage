@@ -502,6 +502,25 @@ test("지정 발행 쿠폰 화면은 제목 아래 기본, 혜택, 운영 설정
   ).toEqual(["기본 설정", "혜택 설정", "운영 설정"]);
 });
 
+function group(title: string) {
+  const section = screen
+    .getByRole("heading", { name: title })
+    .closest("section");
+  if (!section) throw new Error(`${title} 묶음이 없다`);
+  return within(section);
+}
+
+test("기본 설정에 필수 표시가 있는 쿠폰명 칸이 있고 안내 글자가 보인다", async () => {
+  await openDesignated();
+
+  const name = group("기본 설정").getByRole("textbox", {
+    name: "쿠폰명(필수)",
+  });
+  expect(name).toHaveAttribute("placeholder", "쿠폰명을 작성해주세요");
+  fireEvent.change(name, { target: { value: "봄맞이 쿠폰" } });
+  expect(name).toHaveValue("봄맞이 쿠폰");
+});
+
 test("코드 발행 쿠폰을 고르면 지금의 등록 폼이 열린다", async () => {
   const { router } = renderCoupons("/admin/coupons");
   const list = await openTypeList();

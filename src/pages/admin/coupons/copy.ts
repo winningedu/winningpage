@@ -196,6 +196,8 @@ export const SEARCH_BUTTON_TEXT = "검색버튼";
 export const TITLE = "쿠폰관리";
 // 지정 발행 쿠폰 등록과 수정 화면(CPN-02, CPN-04).
 export const DESIGNATED_TITLE = "지정 발행 쿠폰 정보";
+export const DESIGNATED_NAME_LABEL = "쿠폰명(필수)";
+export const DESIGNATED_NAME_PLACEHOLDER = "쿠폰명을 작성해주세요";
 export const SETTING_GROUP_TITLES = {
   basic: "기본 설정",
   benefit: "혜택 설정",
