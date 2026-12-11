@@ -37,7 +37,10 @@ import {
   useUniversityAcceptances,
 } from "@/lib/site/hooks";
 import { versionChecker } from "@/lib/version/runningVersion";
-import { usePendingVersionId } from "@/lib/version/usePendingVersionId";
+import {
+  useFirstCheckDone,
+  usePendingVersionId,
+} from "@/lib/version/usePendingVersionId";
 
 interface Banner {
   // banners.id는 실제로 bigint PK지만(uuid가 아니다) HeroSection.MainBanner의
@@ -257,8 +260,12 @@ export default function Home() {
     useMatchedTenantIds();
   const bannersQuery = useBanners({ enabled: !LANDING_PREVIEW });
   const servicesQuery = useProgramCategories({ enabled: !LANDING_PREVIEW });
-  const popupsQuery = usePopups(today);
+  // 새 버전 확인이 먼저다. 첫 확인이 끝나고 새 버전이 없을 때만 공지 팝업을 요청한다.
   const versionPending = usePendingVersionId(versionChecker) !== null;
+  const versionChecked = useFirstCheckDone(versionChecker);
+  const popupsQuery = usePopups(today, {
+    enabled: versionChecked && !versionPending,
+  });
   const sideBannersQuery = useHomeSideBanners(today, {
     enabled: !LANDING_PREVIEW,
   });
