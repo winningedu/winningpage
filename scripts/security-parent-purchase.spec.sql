@@ -1,0 +1,134 @@
+-- =====================================================================
+-- 학부모 직접 결제 SQL 스펙: fn_parent_create_purchase (본인 구매 주문, 자녀용 쌍 주문, 상품과 쿠폰 범위, 연결 확인)
+-- 근거: decisions.md parent-student-payment (1)-1, (1)-2, (1)-3, (3)-1
+--
+-- 실행: 마이그레이션이 전부 적용된 스택에서
+--   psql "$DB_URL" -v ON_ERROR_STOP=1 -f scripts/security-parent-purchase.spec.sql
+--
+-- 전체가 한 트랜잭션이고 마지막에 ROLLBACK 한다. 단언 실패는 예외로 터져 psql 이 비정상 종료한다.
+-- =====================================================================
+begin;
+
+create function pg_temp.expect_text(t text, got text, want text) returns void
+language plpgsql as $$
+begin
+  if got is distinct from want then
+    raise exception '[FAIL] %: got %, want %', t, got, want;
+  end if;
+  raise notice '[PASS] % = %', t, want;
+end $$;
+
+-- sql 을 실행해 나는 SQLSTATE. 오류가 없으면 'ok'.
+create function pg_temp.state_of(p_sql text) returns text
+language plpgsql as $$
+begin
+  execute p_sql;
+  return 'ok';
+exception when others then
+  return sqlstate;
+end $$;
+
+create function pg_temp.as_user(p_uid uuid) returns void
+language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', p_uid::text, true);
+end $$;
+
+create function pg_temp.mk_user(p_email text, p_member_type text, p_tz text) returns uuid
+language plpgsql as $$
+declare
+  v_id uuid := gen_random_uuid();
+begin
+  insert into auth.users (
+    id, instance_id, aud, role, email, encrypted_password,
+    created_at, updated_at, raw_app_meta_data, raw_user_meta_data
+  ) values (
+    v_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+    p_email, 'x', now(), now(),
+    '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb
+  );
+  insert into public.profiles (id, name, role, member_type, email, time_zone)
+  values (v_id, p_email, 'user', p_member_type, p_email, p_tz)
+  on conflict (id) do update
+    set role = excluded.role, member_type = excluded.member_type, name = excluded.name, time_zone = excluded.time_zone;
+  return v_id;
+end $$;
+
+create temp table fx (k text primary key, v uuid);
+insert into fx values ('parent', pg_temp.mk_user('parent@pp-spec.test', 'parent', 'Europe/Paris'));
+insert into fx values ('other_parent', pg_temp.mk_user('other-parent@pp-spec.test', 'parent', 'Europe/Paris'));
+insert into fx values ('child', pg_temp.mk_user('child@pp-spec.test', 'student', 'Asia/Seoul'));
+insert into fx values ('pending_child', pg_temp.mk_user('pending-child@pp-spec.test', 'student', 'Asia/Seoul'));
+insert into fx values ('stranger', pg_temp.mk_user('stranger@pp-spec.test', 'student', 'Asia/Seoul'));
+
+insert into public.parent_child_links (parent_id, student_id, status, responded_at)
+values ((select v from fx where k = 'parent'), (select v from fx where k = 'child'), 'approved', now());
+insert into public.parent_child_links (parent_id, student_id, status)
+values ((select v from fx where k = 'parent'), (select v from fx where k = 'pending_child'), 'pending');
+
+insert into public.programs (program_key, name) values ('pp-diagnose', 'pp-diagnose'), ('pp-growth', 'pp-growth'), ('pp-zf', 'pp-zf') on conflict (program_key) do nothing;
+insert into public.products
+  (service_key, service_name, name, slug, program_key, list_price, price, duration_months, service_sort_order, sort_order)
+values
+  ('diagnose', 'spec', 'pp-diagnose-1m', 'pp-diagnose-1m', 'pp-diagnose', 15000, 10000, 1, 1, 1),
+  ('growth', 'spec', 'pp-growth-1m', 'pp-growth-1m', 'pp-growth', 30000, 30000, 1, 2, 1),
+  ('zf', 'spec', 'pp-goal-1m', 'pp-goal-1m', 'pp-zf', 25000, 25000, 1, 3, 1);
+insert into public.program_access (id, program_key)
+select v, 'pp-diagnose' from fx where k in ('parent', 'child') on conflict do nothing;
+
+-- 서버 RPC 와 같은 호출: 상품 slug 와 수량 목록을 items 로 바꿔 부른다. 오류면 SQLSTATE, 아니면 'ok'.
+create function pg_temp.items(p_slugs text[], p_quantity integer default 1) returns jsonb
+language sql as $$
+  select coalesce(jsonb_agg(jsonb_build_object('product_id', p.id, 'quantity', p_quantity) order by p.slug), '[]'::jsonb)
+    from public.products p where p.slug = any (p_slugs)
+$$;
+
+create function pg_temp.buy(p_who text, p_target text, p_slugs text[], p_coupons uuid[] default null, p_quantity integer default 1) returns text
+language plpgsql as $$
+begin
+  perform pg_temp.as_user((select v from fx where k = p_who));
+  perform * from public.fn_parent_create_purchase((select v from fx where k = p_target), pg_temp.items(p_slugs, p_quantity), p_coupons);
+  return 'ok';
+exception when others then
+  return sqlstate;
+end $$;
+
+-- 마지막으로 만든 주문 id 를 fx 가 아니라 order_name 으로 찾지 않고, 호출 결과의 order_id 를 받아 둔다.
+create temp table made (n text primary key, order_id text, order_name text, list_amount integer, discount_amount integer, amount integer);
+create function pg_temp.make(p_n text, p_who text, p_target text, p_slugs text[], p_coupons uuid[] default null) returns text
+language plpgsql as $$
+begin
+  perform pg_temp.as_user((select v from fx where k = p_who));
+  insert into made
+  select p_n, r.order_id, r.order_name, r.list_amount, r.discount_amount, r.amount
+    from public.fn_parent_create_purchase((select v from fx where k = p_target), pg_temp.items(p_slugs), p_coupons) r;
+  return 'ok';
+exception when others then
+  return sqlstate;
+end $$;
+
+-- 1) 본인 구매 주문: 학습진단은 본인 이름으로 사고, 만들자마자 승인된다. 학부모 칸은 비고 결제자와 이용자는 같다.
+select pg_temp.expect_text('본인 주문 생성', pg_temp.make('self', 'parent', 'parent', array['pp-diagnose-1m']), 'ok');
+select pg_temp.expect_text(
+  '본인 주문의 모양',
+  (select o.approval_method || '/' || o.approval_status || '/' || o.status || '/' || (o.parent_profile_id is null)::text
+          || '/' || (o.user_id = o.student_profile_id)::text || '/' || (o.user_id = (select v from fx where k = 'parent'))::text
+          || '/' || (o.responded_at is not null)::text
+     from public.orders o join made m on m.order_id = o.id where m.n = 'self'),
+  'self/approved/pending/true/true/true/true'
+);
+select pg_temp.expect_text(
+  '금액은 서버가 상품에서 구한다',
+  (select m.list_amount || '/' || m.discount_amount || '/' || m.amount || '/' || (select o.amount from public.orders o where o.id = m.order_id) from made m where m.n = 'self'),
+  '15000/5000/10000/10000'
+);
+select pg_temp.expect_text(
+  '주문 항목은 상품 가격으로 저장한다',
+  (select oi.service_key || '/' || oi.list_price || '/' || oi.price || '/' || oi.quantity
+     from public.order_items oi join made m on m.order_id = oi.order_id where m.n = 'self'),
+  'diagnose/15000/10000/1'
+);
+
+rollback;
