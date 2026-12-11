@@ -1,15 +1,23 @@
-import { type ComponentProps, useId } from "react";
+import { type ComponentProps, type ReactNode, useId } from "react";
 import { Input } from "@/components/ui/input";
 import { INPUT_CLASS } from "@/pages/admin/coupons/copy";
 
 interface FieldProps extends ComponentProps<"input"> {
   label: string;
   unit?: string;
+  // 칸 왼쪽에 함께 두는 고르는 칸.
+  lead?: ReactNode;
   error?: string | undefined;
 }
 
 // 이름표가 붙은 입력칸. 단위는 칸 오른쪽에 적는다.
-export default function Field({ label, unit, error, ...input }: FieldProps) {
+export default function Field({
+  label,
+  unit,
+  lead,
+  error,
+  ...input
+}: FieldProps) {
   const id = useId();
   const errorId = `${id}-error`;
 
@@ -19,6 +27,7 @@ export default function Field({ label, unit, error, ...input }: FieldProps) {
         {label}
       </label>
       <div className="flex items-center gap-2">
+        {lead}
         <Input
           id={id}
           className={`${INPUT_CLASS} bg-white`}

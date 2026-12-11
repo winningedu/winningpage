@@ -32,6 +32,7 @@ import {
 import { discountRate } from "@/pages/admin/products/display";
 import { PRODUCTS_PATH } from "@/pages/admin/products/paths";
 import RadioChoices from "@/pages/admin/products/RadioChoices";
+import TenantScopeField from "@/pages/admin/products/TenantScopeField";
 import type { ProductStatus } from "@/pages/admin/products/types";
 import { reportAdminError } from "@/pages/admin/shared/adminErrors";
 import { toastSuccess } from "@/pages/admin/shared/adminToast";
@@ -42,6 +43,7 @@ type CountMode = (typeof COUNT_CHOICES)[number]["value"];
 type CheckedField =
   | "category"
   | "name"
+  | "tenant"
   | "startsOn"
   | "endsOn"
   | "validity"
@@ -53,6 +55,8 @@ type FieldErrors = Partial<Record<CheckedField, string>>;
 interface FormValues {
   categoryKey: string;
   name: string;
+  custom: boolean;
+  tenantId: string | null;
   startsOn: string;
   endsOn: string;
   unit: ValidityUnit | null;
@@ -83,6 +87,7 @@ const DISCOUNT_RATE = /^[1-9]\d?$/;
 const FIELD_ID: Record<CheckedField, string> = {
   category: "product-category",
   name: "product-name",
+  tenant: "product-tenant",
   startsOn: DISPLAY_PERIOD_IDS.startsOn,
   endsOn: DISPLAY_PERIOD_IDS.endsOn,
   validity: "product-validity",
@@ -115,11 +120,13 @@ function isLongTermDiscount(unit: ValidityUnit | null, discountRate: string) {
 // 노출 기간은 비워 두거나 두 일자를 함께 넣는다.
 function fieldErrors(values: FormValues): FieldErrors {
   const { categoryKey, name, startsOn, endsOn, listPrice } = values;
+  const { custom, tenantId } = values;
   const { unit, validityValue, countMode, count, discountRate, basePrice } =
     values;
   const errors: FieldErrors = {};
   if (categoryKey === "") errors.category = "카테고리를 선택해주세요";
   if (name.trim() === "") errors.name = "상품명을 작성해주세요";
+  if (custom && tenantId === null) errors.tenant = "소속을 선택해주세요.";
   Object.assign(errors, displayPeriodErrors(startsOn, endsOn));
   if (unit === "day" && countMode === "none") {
     errors.validity = `일자 입력은 횟수 상품(구매일부터 ${PASS_VALIDITY_DAYS}일)에만 써요. 기간제 상품은 월 입력으로 넣어주세요.`;
@@ -167,6 +174,8 @@ function initialValues(product: AdminProduct | undefined) {
       categoryKey: "",
       name: "",
       summary: "",
+      custom: false,
+      tenantId: null as string | null,
       startsOn: "",
       endsOn: "",
       unit: "day" as ValidityUnit | null,
@@ -185,6 +194,8 @@ function initialValues(product: AdminProduct | undefined) {
     categoryKey: product.service_key,
     name: product.name,
     summary: product.badge ?? "",
+    custom: product.tenant_id !== null,
+    tenantId: product.tenant_id,
     startsOn: product.display_starts_on ?? "",
     endsOn: product.display_ends_on ?? "",
     unit: storedUnit(product),
@@ -217,6 +228,8 @@ export default function ProductForm({
   const [categoryKey, setCategoryKey] = useState(initial.categoryKey);
   const [name, setName] = useState(initial.name);
   const [summary, setSummary] = useState(initial.summary);
+  const [custom, setCustom] = useState(initial.custom);
+  const [tenantId, setTenantId] = useState(initial.tenantId);
   const [startsOn, setStartsOn] = useState(initial.startsOn);
   const [endsOn, setEndsOn] = useState(initial.endsOn);
   const [unit, setUnit] = useState(initial.unit);
@@ -255,6 +268,8 @@ export default function ProductForm({
     const found = fieldErrors({
       categoryKey,
       name,
+      custom,
+      tenantId,
       startsOn,
       endsOn,
       unit,
@@ -305,6 +320,8 @@ export default function ProductForm({
             },
             session_quota: countMode === "count" ? Number(count) : null,
           };
+    // 노출 범위를 좁힌 소속. 전체 노출이면 null 이다.
+    const scope = custom ? tenantId : null;
     const result = {
       onSuccess: () => {
         toastSuccess("저장 완료");
@@ -316,6 +333,7 @@ export default function ProductForm({
       update.mutate(
         {
           ...shared,
+          ...(scope !== product.tenant_id && { tenant_id: scope }),
           pricing: keepsPricing ? null : pricing,
           terms: keepsTerms ? null : terms,
         },
@@ -323,7 +341,14 @@ export default function ProductForm({
       );
     } else if (terms) {
       create.mutate(
-        { ...shared, ...pricing, ...terms, id, category_key: categoryKey },
+        {
+          ...shared,
+          ...pricing,
+          ...terms,
+          ...(scope !== null && { tenant_id: scope }),
+          id,
+          category_key: categoryKey,
+        },
         result,
       );
     }
@@ -376,10 +401,14 @@ export default function ProductForm({
             onChange={(event) => setSummary(event.target.value)}
           />
         </div>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-sm font-medium">노출 범위</legend>
-          <p className="text-sm">전체 노출</p>
-        </fieldset>
+        <TenantScopeField
+          id={FIELD_ID.tenant}
+          custom={custom}
+          tenantId={tenantId}
+          error={errors.tenant}
+          onCustomChange={setCustom}
+          onTenantChange={setTenantId}
+        />
         <DisplayPeriodFields
           startsOn={startsOn}
           endsOn={endsOn}

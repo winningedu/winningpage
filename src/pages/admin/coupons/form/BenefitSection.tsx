@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { NativeSelect } from "@/components/ui/native-select";
 import { DISCOUNT_TYPE_OPTIONS } from "@/pages/admin/coupons/copy";
 import Field from "@/pages/admin/coupons/form/Field";
 import ScopeSection from "@/pages/admin/coupons/form/ScopeSection";
@@ -85,6 +86,16 @@ export default function BenefitSection({
       })}
       <Field
         label="최소 주문 금액"
+        // 상품 범위의 다른 선택지는 정해지지 않아 저장할 값도 없다(CPN-04#3).
+        lead={
+          <NativeSelect
+            aria-label="최소 주문 금액 상품 범위"
+            className="shrink-0"
+            defaultValue="all"
+          >
+            <option value="all">모든 상품</option>
+          </NativeSelect>
+        }
         unit="원"
         type="number"
         placeholder="0"
@@ -93,7 +104,7 @@ export default function BenefitSection({
           patch({ min_amount: e.target.value.replace(/[^0-9]/g, "") })
         }
       />
-      <ScopeSection />
+      <ScopeSection errors={errors} form={form} patch={patch} />
       {/* 모든 쿠폰은 단독 사용이다. 함께 사용은 보이기만 하고 고를 수 없다(CPN-02#6). */}
       <div className="flex items-center gap-6">
         <label className="inline-flex items-center gap-2 text-sm">

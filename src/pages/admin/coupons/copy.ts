@@ -190,6 +190,7 @@ export function recipientText(
   row: Pick<
     CouponRow,
     | "grant_on_signup"
+    | "grant_on_first_order"
     | "grant_type"
     | "tenant_id"
     | "target_type"
@@ -198,6 +199,8 @@ export function recipientText(
   tenantNames: ReadonlyMap<string, string>,
 ): string | undefined {
   if (row.grant_on_signup) return SIGNUP_RECIPIENT_TEXT;
+  // 첫 주문 조건의 대상 글은 기획에 없어 조건 이름(CPN-03#3)을 그대로 보인다.
+  if (row.grant_on_first_order) return ISSUE_CONDITIONS[1].label;
   if (row.target_type === "all") return ALL_RECIPIENT_TEXT;
   if (row.target_type === "customer") return SPECIFIC_RECIPIENT_TEXT;
   if (row.target_type === "group") {
@@ -243,10 +246,10 @@ export const TARGET_OPTIONS = [
 
 export const ISSUE_CONDITION_LABEL = "발행 대상(필수)";
 export const ISSUE_CONDITIONS = [
-  "신규 회원가입",
-  "첫 주문 완료",
-  "생일",
-  "서비스 이용 30일 이후",
+  { value: "signup", label: "신규 회원가입" },
+  { value: "first_order", label: "첫 주문 완료" },
+  { value: "birthday", label: "생일" },
+  { value: "after_30_days", label: "서비스 이용 30일 이후" },
 ] as const;
 export const EXPIRY_LABEL = "사용 기한";
 export const EXPIRY_OPTIONS = [

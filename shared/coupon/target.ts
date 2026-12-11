@@ -13,6 +13,8 @@ export const couponTargetFields = {
   tenant_id: z.uuid().nullable(),
   grant_type: z.enum(COUPON_GRANT_TYPES),
   grant_on_signup: z.boolean(),
+  // 첫 주문 완료 조건(CPN-03#3). 보내지 않으면 DB 값을 그대로 둔다.
+  grant_on_first_order: z.boolean().optional(),
   target_type: z.enum(COUPON_TARGET_TYPES).nullable().optional(),
   target_tenant_ids: z.array(z.uuid()).nullable().optional(),
   // 저장 요청에만 있다. DB 는 service_role 만 읽는 별도 표에 둔다.
@@ -24,6 +26,7 @@ export const couponTargetRow = {
   tenant_id: z.string().nullable(),
   grant_type: z.string(),
   grant_on_signup: z.boolean(),
+  grant_on_first_order: z.boolean(),
   target_type: z.string().nullable(),
   target_tenant_ids: z.array(z.string()).nullable(),
 };
@@ -36,8 +39,12 @@ export function isTargetValid(v: TargetInput) {
     return false;
   if ((v.target_type === "customer") !== (v.target_customer_id != null))
     return false;
+  // 대상은 자동발급 조건(가입, 첫 주문)과 함께 두지 않는다.
   return (
-    v.target_type == null || (v.grant_type === "granted" && !v.grant_on_signup)
+    v.target_type == null ||
+    (v.grant_type === "granted" &&
+      !v.grant_on_signup &&
+      !v.grant_on_first_order)
   );
 }
 

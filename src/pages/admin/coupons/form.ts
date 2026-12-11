@@ -1,6 +1,10 @@
 // 쿠폰 등록과 수정 폼 상태와 변환. 입력 검사는 화면에서 먼저 하고 서버 CHECK 는 마지막 방어선이다.
 
 import type { CouponDetail, CouponSaveInput } from "#shared/coupon/contract.js";
+import {
+  SCOPE_CATEGORY_MESSAGE,
+  SCOPE_PRODUCT_MESSAGE,
+} from "#shared/coupon/scope.js";
 import type { CouponRow } from "@/pages/admin/coupons/api";
 import {
   DISCOUNT_TYPES,
@@ -76,6 +80,11 @@ export function emptyForm(): CouponForm {
     discount_rate: "",
     max_discount_amount: "",
     min_amount: 0,
+    scope_type: "all",
+    scope_category_keys: [],
+    scope_product_ids: [],
+    excluded_mode: "none",
+    excluded_product_ids: [],
     target_type: "",
     target_groups: [],
     target_customer: null,
@@ -116,6 +125,7 @@ export function designatedForm(): CouponForm {
 export function autoForm(): AutoCouponForm {
   return {
     ...designatedForm(),
+    issue_condition: "signup",
     // 자동발급은 발행 대상 대신 발행 조건을 고른다(CPN-03#3).
     target_type: "",
     expiry: "",
@@ -125,12 +135,19 @@ export function autoForm(): AutoCouponForm {
   };
 }
 
-// 임시저장한 자동발급 쿠폰은 지금 저장할 수 있는 조합(기한 없음, 횟수 제한)으로만 만들어졌다.
+/** 조건을 채우면 저절로 들어가는 자동발급 쿠폰이면 true. */
+export function isAutoIssued(row: CouponRow) {
+  return row.grant_on_signup || row.grant_on_first_order;
+}
+
+// 일수와 제한 없음이 모두 없는 행은 사용 기한을 고른 적이 없어 다시 고르게 한다. 횟수는 제한만 저장된다.
 export function rowToAutoForm(row: CouponRow): AutoCouponForm {
+  const unchosen = row.no_expiry ? "none" : "";
   return {
     ...rowToForm(row),
-    expiry: "none",
-    valid_days: "",
+    issue_condition: row.grant_on_first_order ? "first_order" : "signup",
+    expiry: row.valid_days === null ? unchosen : "days",
+    valid_days: row.valid_days === null ? "" : String(row.valid_days),
     use_limit: "limit",
     use_count: String(row.max_uses_per_user),
   };
@@ -168,15 +185,25 @@ function targetPayload(form: CouponForm) {
   };
 }
 
-// 자동발급 쿠폰은 가입할 때 발급하고(grant_on_signup) 정해진 사용 기간을 두지 않는다(CPN-03#7).
+// 자동발급 쿠폰은 고른 조건을 채우면 발급하고 정해진 사용 기간을 두지 않는다(CPN-03#7).
 export function autoPayload(
   form: AutoCouponForm,
   isDraft: boolean,
 ): CouponSaveInput {
-  return designatedPayload(
-    { ...form, grant_on_signup: true, valid_from: "", valid_until: "" },
-    isDraft,
-  );
+  return {
+    ...designatedPayload(
+      {
+        ...form,
+        grant_on_signup: form.issue_condition === "signup",
+        valid_from: "",
+        valid_until: "",
+      },
+      isDraft,
+    ),
+    grant_on_first_order: form.issue_condition === "first_order",
+    valid_days: form.expiry === "days" ? Number(form.valid_days) : null,
+    no_expiry: form.expiry === "none",
+  };
 }
 
 // 총 발행 수량은 비우거나(무제한) 1 이상의 정수다(CPN-01#9).
@@ -228,6 +255,12 @@ function settingErrors(form: CouponForm): CouponFormErrors {
     errors.valid_until = "종료일은 시작일과 같거나 뒤여야 해요";
   if (!isQuantity(form.max_redemptions))
     errors.max_redemptions = QUANTITY_ERROR_TEXT;
+  if (form.scope_type === "category" && form.scope_category_keys.length === 0)
+    errors.scope_category_keys = SCOPE_CATEGORY_MESSAGE;
+  if (form.scope_type === "product" && form.scope_product_ids.length === 0)
+    errors.scope_product_ids = SCOPE_PRODUCT_MESSAGE;
+  if (form.excluded_mode === "pick" && form.excluded_product_ids.length === 0)
+    errors.excluded_product_ids = SCOPE_PRODUCT_MESSAGE;
 
   return errors;
 }
@@ -239,8 +272,21 @@ export function autoErrors(
 ): CouponFormErrors<AutoCouponForm> {
   const errors: CouponFormErrors<AutoCouponForm> = settingErrors(form);
 
+  if (
+    form.issue_condition === "birthday" ||
+    form.issue_condition === "after_30_days"
+  )
+    errors.issue_condition = UNSUPPORTED_TEXT;
+
   if (form.expiry === "") errors.expiry = "사용 기한 항목을 입력해주세요.";
-  else if (form.expiry === "days") errors.expiry = UNSUPPORTED_TEXT;
+  else if (form.expiry === "days") {
+    // 범위는 DB CHECK(coupons_valid_days_check)와 같다.
+    const days = Number(form.valid_days);
+    if (form.valid_days === "")
+      errors.expiry = "사용 기한 항목을 입력해주세요.";
+    else if (days < 1 || days > 36500)
+      errors.expiry = "사용 기한은 1일부터 36500일까지 넣어 주세요.";
+  }
 
   if (
     form.use_limit === "" ||
@@ -266,6 +312,11 @@ export function rowToForm(row: CouponDetail): CouponForm {
   form.discount_rate = row.discount_rate ?? "";
   form.max_discount_amount = row.max_discount_amount ?? "";
   form.min_amount = row.min_amount ?? 0;
+  form.scope_type = row.scope_type;
+  form.scope_category_keys = row.scope_category_keys;
+  form.scope_product_ids = row.scope_product_ids;
+  form.excluded_mode = row.excluded_product_ids.length > 0 ? "pick" : "none";
+  form.excluded_product_ids = row.excluded_product_ids;
   // 알 수 없는 값이 오면 조건형으로 떨어뜨리지 않고 원본을 그대로 들고 있다가
   // 저장 시 validateForm 이 막는다, 화면이 조용히 값을 바꿔 저장하면
   // "열어보기만 했는데 정책이 바뀌는" 사고가 된다.
@@ -324,6 +375,13 @@ export function formToPayload(form: CouponForm): CouponSaveInput {
         ? Number(form.max_discount_amount)
         : null,
     min_amount: Number(form.min_amount),
+    scope_type: form.scope_type,
+    scope_category_keys:
+      form.scope_type === "category" ? form.scope_category_keys : [],
+    scope_product_ids:
+      form.scope_type === "product" ? form.scope_product_ids : [],
+    excluded_product_ids:
+      form.excluded_mode === "pick" ? form.excluded_product_ids : [],
     is_active: form.is_active === true,
     stackable: false,
     grant_type: form.grant_type,

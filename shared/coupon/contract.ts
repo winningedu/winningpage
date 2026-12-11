@@ -6,7 +6,14 @@ import {
   couponBenefitRow,
 } from "#shared/coupon/benefit.js";
 import { couponIssueFields, couponIssueRow } from "#shared/coupon/issue.js";
-import { couponScopeFields, couponScopeRow } from "#shared/coupon/scope.js";
+import {
+  couponScopeFields,
+  couponScopeRow,
+  hasScopeCategories,
+  hasScopeProducts,
+  SCOPE_CATEGORY_ISSUE,
+  SCOPE_PRODUCT_ISSUE,
+} from "#shared/coupon/scope.js";
 import {
   couponTargetFields,
   couponTargetRow,
@@ -18,6 +25,8 @@ import {
 import { positiveIntId, uuidId } from "#shared/http/params.js";
 
 export { COUPON_DISCOUNT_TYPES } from "#shared/coupon/benefit.js";
+export type { CouponScopeType } from "#shared/coupon/scope.js";
+export { COUPON_SCOPE_TYPES } from "#shared/coupon/scope.js";
 export {
   COUPON_GRANT_TYPES,
   COUPON_TARGET_TYPES,
@@ -31,6 +40,7 @@ export type CouponSaveInput = z.input<typeof couponSaveBody>;
 export type CouponSaveValues = z.output<typeof couponSaveBody>;
 export type GrantInput = z.input<typeof grantBody>;
 export type ReasonInput = z.input<typeof reasonBody>;
+export type CouponScopeOptions = z.infer<typeof couponScopeOptionsSchema>;
 export type CouponRow = z.infer<typeof couponSchema>;
 export type CouponDetail = z.infer<typeof couponDetailSchema>;
 export type CouponList = z.infer<typeof couponListSchema>;
@@ -103,6 +113,8 @@ export const couponSaveBody = z
     ended_at: z.unknown().optional(),
   })
   .refine(isTenantAllowed, TENANT_ISSUE)
+  .refine(hasScopeCategories, SCOPE_CATEGORY_ISSUE)
+  .refine(hasScopeProducts, SCOPE_PRODUCT_ISSUE)
   .refine(isTargetValid, TARGET_ISSUE)
   .transform(
     ({
@@ -202,6 +214,14 @@ export const grantSchema = z.looseObject({
 });
 
 export const grantListSchema = z.object({ items: z.array(grantSchema) });
+
+// 적용 범위(CPN-02#7)와 적용 제외 상품(CPN-02#8)에서 고를 대상.
+export const couponScopeOptionsSchema = z.object({
+  categories: z.array(z.object({ key: z.string(), name: z.string() })),
+  products: z.array(
+    z.object({ id: z.string(), name: z.string(), categoryName: z.string() }),
+  ),
+});
 
 /** 특정 고객 검색 결과. 전화번호는 서버가 가운데를 가려 보낸다(원 번호는 나가지 않는다). */
 export const foundUserSchema = z.object({

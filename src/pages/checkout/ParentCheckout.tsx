@@ -90,39 +90,42 @@ interface SelectedItem {
 // 재사용한다 — 같은 fn_usable_coupons/fn_coupon_by_code 반환 형태를 쓰는 화면이라
 // 사유 코드 7종·안내 문구가 동일하다(코퍼스 재사용, 신규 문구 아님).
 const COUPON_REASON_TEXT: Record<string, string> = {
-  below_min_amount: "최소 결제 금액에 미치지 않습니다.",
-  expired: "사용 기한이 지났습니다.",
-  already_used: "이미 사용한 쿠폰입니다.",
-  inactive: "사용할 수 없는 쿠폰입니다.",
-  login_required: "로그인 후 사용할 수 있습니다.",
-  sold_out: "발급 수량이 모두 소진되었습니다.",
-  not_granted: "발급받지 않은 쿠폰입니다.",
+  below_min_amount: "최소 결제 금액에 미치지 않아요.",
+  // 적용 범위와 적용 제외 상품(CPN-02#7, #8).
+  not_applicable: "이 상품에는 쓸 수 없는 쿠폰이에요.",
+  exceeds_applicable: "적용되는 상품의 금액이 할인 금액보다 커야 쓸 수 있어요.",
+  expired: "사용 기한이 지났어요.",
+  already_used: "이미 사용한 쿠폰이에요.",
+  inactive: "사용할 수 없는 쿠폰이에요.",
+  login_required: "로그인 후 사용할 수 있어요.",
+  sold_out: "발급 수량이 모두 소진됐어요.",
+  not_granted: "발급받지 않은 쿠폰이에요.",
   // 단체 쿠폰(coupons.tenant_id, 20260827010205, 2026-09-22 tenant 전환) —
   // 학생·학부모 둘 다 소속이 일치하지 않을 때.
-  org_mismatch: "소속 코드가 일치하는 회원만 사용할 수 있는 단체 쿠폰입니다.",
+  org_mismatch: "소속 코드가 일치하는 회원만 사용할 수 있는 단체 쿠폰이에요.",
   // org 한정 상품(products.tenant_id, 2026-09-01) 포함 주문 — fn_usable_coupons/
   // fn_coupon_by_code 에 p_order_id 를 넘기면 이 사유로 전부 배제된다. 아래
   // hasOrgProductInOrder 가 이미 쿠폰 섹션 자체를 안내문으로 대체해 이 문구가
   // 화면에 실제로 노출될 일은 없지만(방어적 매핑), 다른 경로에서 이 reason이
   // 새어 나와도 원문 코드가 아니라 한국어 문구로 보이게 해 둔다.
-  org_product_excluded: "쿠폰 적용 대상이 아닙니다.",
+  org_product_excluded: "쿠폰 적용 대상이 아니에요.",
 };
-const CODE_NOT_FOUND_TEXT = "유효하지 않은 쿠폰 코드입니다.";
+const CODE_NOT_FOUND_TEXT = "유효하지 않은 쿠폰 코드예요.";
 // Checkout.jsx:184 와 동일 문구(표시가/서버 청구가 불일치 안내) — fn_respond_enrollment 가
 // skipped_coupon_ids 를 돌려줄 때도 같은 상황(서버가 쿠폰 일부를 조용히 스킵)이라
 // 그대로 재사용한다.
 const AMOUNT_MISMATCH_TEXT =
-  "결제 금액이 변경되었습니다. 쿠폰 적용 내용을 다시 확인해 주세요.";
+  "결제 금액이 변경됐어요. 쿠폰 적용 내용을 다시 확인해 주세요.";
 
 // 신규 문구(이 화면 전용, 사용자 승인 대기) — new_copy 배열 참고.
-const LOAD_FAILED_TEXT = "결제 요청 정보를 불러오지 못했습니다.";
+const LOAD_FAILED_TEXT = "결제 요청 정보를 불러오지 못했어요.";
 // missingOrderItem 이 뜨는 모든 경우(상품 삭제 on delete set null·비활성·주문불가)는
 // 새로고침으로 풀리지 않는 영구 상태다 — 일시 오류는 LOAD_FAILED_TEXT(주문 조회)와
 // productsLoading/hasNoServices(카탈로그 조회) 가드가 이미 따로 처리한다. 그래서
 // 재시도 안내 대신 재신청 안내로 쓴다(사용자 승인 문구, 2026-08-24).
 const MISSING_ORDER_ITEM_TEXT =
   "신청 상품이 변경되어 결제를 진행할 수 없어요. 자녀에게 다시 신청을 요청해 주세요.";
-const ALREADY_PROCESSED_TEXT = "이미 처리된 결제 요청입니다.";
+const ALREADY_PROCESSED_TEXT = "이미 처리된 결제 요청이에요.";
 const NOT_PARENT_TEXT = "학부모 본인만 진행할 수 있는 결제 요청이에요.";
 // 상품 변경 시 쿠폰 안내 — 2026-09-02 승인(QA 시트 338행). 상품을 바꾼 경로
 // (hasChanged)는 새 주문이 쿠폰을 받지 않는다(fn_parent_create_enrollment
@@ -134,9 +137,9 @@ const NOT_PARENT_TEXT = "학부모 본인만 진행할 수 있는 결제 요청�
 const PRODUCT_CHANGED_NO_COUPON_TEXT =
   "신청한 상품을 변경하면 쿠폰을 적용할 수 없어요. 쿠폰을 사용하려면 처음 신청한 상품 그대로 결제해 주세요.";
 // 고정 계약 상수 목록의 승인된 재사용 문구 — 신규 아님.
-const GENERIC_FAIL_TEXT = "결제요청에 실패했습니다.";
+const GENERIC_FAIL_TEXT = "결제요청에 실패했어요.";
 const PAYMENT_IN_PROGRESS_TEXT =
-  "학생이 지금 결제하고 있어 상품을 바꿀 수 없습니다.";
+  "학생이 지금 결제하고 있어 상품을 바꿀 수 없어요.";
 
 // fn_usable_coupons/fn_coupon_by_code 공통 반환 형태(owner_profile_id/owner_is_student
 // 포함 — dev pg_proc 실측). code 는 P1-1 하드닝 이후 반환되지 않는다(Checkout.jsx:149 주석과 동일).
@@ -744,7 +747,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-white pt-16">
         <p className="text-[0.875rem] font-medium text-ink-sub">
-          결제 요청 정보를 불러오는 중입니다.
+          결제 요청 정보를 불러오는 중이에요.
         </p>
       </main>
     );
@@ -829,15 +832,14 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
 
                 {productsLoading && (
                   <div className="rounded-2xl border border-line bg-white p-10 text-center text-sm font-bold text-ink-sub">
-                    요금 정보를 불러오는 중입니다.
+                    요금 정보를 불러오는 중이에요.
                   </div>
                 )}
 
                 {!productsLoading && hasNoServices && (
                   <div className="rounded-2xl border border-error/30 bg-white p-10 text-center">
                     <p className="text-sm font-bold text-error">
-                      요금 정보를 불러오지 못했습니다. 잠시 후 다시 시도해
-                      주세요.
+                      요금 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.
                     </p>
                   </div>
                 )}
@@ -921,7 +923,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
                 쪽이 정본이다(팀 리드 지시). */}
             {!isResume && !hasChanged && hasOrgProductInOrder && (
               <p className="rounded-xl bg-surface-04 px-4 py-3 text-[0.875rem] leading-relaxed text-ink-sub">
-                쿠폰 적용 대상이 아닙니다.
+                쿠폰 적용 대상이 아니에요.
               </p>
             )}
 
@@ -967,7 +969,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
 
                 {couponError && (
                   <p className="mt-3 text-[0.75rem] font-medium leading-[1.4] text-error">
-                    쿠폰을 불러오지 못했습니다.
+                    쿠폰을 불러오지 못했어요.
                   </p>
                 )}
 
@@ -984,7 +986,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
 
                 {hasNoVisibleCoupons && (
                   <p className="mt-5 text-[0.875rem] font-normal leading-5 text-ink-sub">
-                    보유한 쿠폰이 없습니다.
+                    보유한 쿠폰이 없어요.
                   </p>
                 )}
 
@@ -1088,7 +1090,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
               // 학부모는 "쿠폰을 못 쓰게 됐다"로 읽는다.
               <p className="rounded-xl bg-surface-04 px-4 py-3 text-[0.875rem] leading-relaxed text-ink-sub">
                 이미 수락한 요청이에요. 적용한 쿠폰과 결제 금액은 그대로이고,
-                결제만 진행하면 됩니다.
+                결제만 진행하면 돼요.
               </p>
             )}
 
@@ -1115,7 +1117,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
                   부분해지 환불 산정 기준임을 결제 이전 화면에 고지. */}
               <p className="mt-3 text-[0.75rem] font-normal leading-[1.4] text-ink-sub">
                 각 구성 서비스의 개별 정가는 부분해지 시 환불액 산정의 기준이
-                됩니다.
+                돼요.
               </p>
 
               {missingOrderItem && (
@@ -1160,7 +1162,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
                   : `${formatKRW(displayAmount)} 결제하기`}
               </button>
               <p className="mt-3 text-center text-[0.75rem] font-normal leading-[1.4] text-ink-sub">
-                결제는 토스페이먼츠를 통해 안전하게 처리됩니다.
+                결제는 토스페이먼츠를 통해 안전하게 처리돼요.
               </p>
             </div>
           </aside>
