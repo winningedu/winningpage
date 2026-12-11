@@ -145,16 +145,20 @@ $$;
 select pg_temp.mk_order('rs-partial', 'paid', 100000);
 select pg_temp.mk_req('rs-partial', 30000, 'completed');
 select pg_temp.mk_man('rs-partial', 20000, 'completed', 'rs-w-partial');
-select pg_temp.mk_req('rs-partial', 5000, 'cash_pending');
 select pg_temp.expect_text('fn_order_status_words: 일부 환불(처리완료 신청과 수동처리의 합)',
   pg_temp.words('rs-partial'), '결제완료/일부');
+select pg_temp.mk_order('rs-partial-cash', 'paid', 100000);
+select pg_temp.mk_req('rs-partial-cash', 30000, 'completed');
+select pg_temp.mk_req('rs-partial-cash', 5000, 'cash_pending');
+select pg_temp.expect_text('fn_order_status_words: 일부 환불한 주문도 현금처리중 신청이 있으면 환불대기',
+  pg_temp.words('rs-partial-cash'), '환불대기');
 select pg_temp.expect_text('fn_order_completed_refund_amount: 처리완료 신청과 처리완료 수동처리만 더한다',
   public.fn_order_completed_refund_amount('rs-partial')::text, '50000');
 
 select pg_temp.mk_order('rs-cash-paid', 'paid', 100000);
 select pg_temp.mk_req('rs-cash-paid', 100000, 'cash_pending');
-select pg_temp.expect_text('fn_order_status_words: 결제 뒤 주문의 현금처리중만 있으면 결제완료',
-  pg_temp.words('rs-cash-paid'), '결제완료');
+select pg_temp.expect_text('fn_order_status_words: 결제 뒤 주문의 현금처리중 온라인 신청은 열린 신청이라 환불대기',
+  pg_temp.words('rs-cash-paid'), '환불대기');
 
 select pg_temp.mk_order('rs-cash-canceled', 'canceled', 100000);
 select pg_temp.mk_req('rs-cash-canceled', 100000, 'cash_pending');
@@ -383,12 +387,15 @@ set local role authenticated;
 select pg_temp.expect_text('학부모 명의 시스템 신청: 카드 완료는 WC156',
   pg_temp.state_of(format('select public.fn_complete_refund(%s)', (select id from sys where k = 'named'))), 'WC156');
 select pg_temp.expect_text('학부모 명의 시스템 신청: 토스 거절 없이 현금 환급 등록',
-  pg_temp.state_of(format('select public.fn_start_cash_refund(%s)', (select id from sys where k = 'named'))), 'ok');
+  pg_temp.state_of(format('select public.fn_start_cash_refund(%s, ''88'', ''110123456789'', ''결제자'')', (select id from sys where k = 'named'))), 'ok');
 select pg_temp.expect_text('학부모 명의 시스템 신청: 증빙으로 현금 환급 완료',
   pg_temp.state_of(format('select public.fn_complete_cash_refund(%s, %L)', (select id from sys where k = 'named'), '이체 확인')), 'ok');
 select pg_temp.expect_text('결제자 명의 시스템 신청: 토스 거절 전 현금 환급은 WC132',
-  pg_temp.state_of(format('select public.fn_start_cash_refund(%s)', (select id from sys where k = 'va'))), 'WC132');
+  pg_temp.state_of(format('select public.fn_start_cash_refund(%s, ''88'', ''110123456789'', ''결제자'')', (select id from sys where k = 'va'))), 'WC132');
 reset role;
+
+select pg_temp.expect_text('학부모 명의 표시는 현금 환급 등록 뒤에도 남는다',
+  (select r.account_parent_named::text from public.refund_requests r where r.id = (select id from sys where k = 'named')), 'true');
 
 -- 계좌 확인 통화가 안 되면 승인 상태의 학부모 명의 신청을 송금 전에 반려한다(REV-02#1, REV-02#6).
 insert into sys values ('named-reject', pg_temp.mk_system('rs-sys-named-reject', 'virtual_account_deposit', true));
@@ -405,9 +412,232 @@ select pg_temp.expect_text('학부모 명의 승인 신청은 송금 전에 반�
 select pg_temp.expect_text('학부모 명의 승인 신청 반려: 상태와 사유',
   (select r.status || '/' || r.reject_reason from public.refund_requests r where r.id = (select id from sys where k = 'named-reject')), 'rejected/계좌 확인 안 됨');
 select pg_temp.expect_text('반려한 신청은 현금 환급하지 못한다(WC036)',
-  pg_temp.state_of(format('select public.fn_start_cash_refund(%s)', (select id from sys where k = 'named-reject'))), 'WC036');
+  pg_temp.state_of(format('select public.fn_start_cash_refund(%s, ''88'', ''110123456789'', ''결제자'')', (select id from sys where k = 'named-reject'))), 'WC036');
 select pg_temp.expect_text('현금 환급을 끝낸 학부모 명의 신청은 반려하지 못한다(WC036)',
   pg_temp.state_of(format('select public.fn_admin_transition_refund(%s, %L)', (select id from sys where k = 'named'), 'reject')), 'WC036');
+reset role;
+
+-- ---------------------------------------------------------------------
+-- fn_manual_refund_reserve 의 거절 코드(REV-01-2#9): 결제 전, 취소, 열린 신청, 처리 중인 수동처리를 나눈다
+-- ---------------------------------------------------------------------
+create function pg_temp.reserve_state(p_order_id text) returns text
+language sql as $$
+  select pg_temp.state_of(format(
+    'select public.fn_manual_refund_reserve(%L, %L, 1000, %L, current_date, %L, %L, %L, false, null, null, null, %L)',
+    p_order_id, 'rs-rv-' || p_order_id, '사유', 'general', '계좌이체', '{}', 'fp'));
+$$;
+grant execute on function pg_temp.reserve_state(text) to authenticated;
+
+select pg_temp.mk_order('rs-rv-pending', 'pending', 10000);
+select pg_temp.mk_order('rs-rv-deposit', 'waiting_deposit', 10000);
+select pg_temp.mk_order('rs-rv-failed', 'failed', 10000);
+select pg_temp.mk_order('rs-rv-canceled', 'canceled', 10000);
+update public.orders set paid_at = now() where id = 'rs-rv-canceled';
+select pg_temp.mk_order('rs-rv-open', 'paid', 10000);
+select pg_temp.mk_req('rs-rv-open', 1000, 'requested');
+select pg_temp.mk_order('rs-rv-busy', 'paid', 10000);
+select pg_temp.mk_man('rs-rv-busy', 1000, 'processing', 'rs-w-busy');
+select pg_temp.mk_order('rs-rv-cash', 'paid', 10000);
+update public.orders set payment_key = 'pk-rs-rv-cash' where id = 'rs-rv-cash';
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
+set local role authenticated;
+select pg_temp.expect_text('fn_manual_refund_reserve: 결제대기 주문은 WC164', pg_temp.reserve_state('rs-rv-pending'), 'WC164');
+select pg_temp.expect_text('fn_manual_refund_reserve: 입금 대기 주문은 WC164', pg_temp.reserve_state('rs-rv-deposit'), 'WC164');
+select pg_temp.expect_text('fn_manual_refund_reserve: 결제 실패 주문은 WC164', pg_temp.reserve_state('rs-rv-failed'), 'WC164');
+select pg_temp.expect_text('fn_manual_refund_reserve: 결제 뒤 취소한 주문은 WC142', pg_temp.reserve_state('rs-rv-canceled'), 'WC142');
+select pg_temp.expect_text('fn_manual_refund_reserve: 열린 신청이 있으면 WC143', pg_temp.reserve_state('rs-rv-open'), 'WC143');
+select pg_temp.expect_text('fn_manual_refund_reserve: 처리 중인 수동처리가 있으면 WC163', pg_temp.reserve_state('rs-rv-busy'), 'WC163');
+select pg_temp.expect_text('fn_manual_refund_reserve: 받는 계좌가 없는 현금 환급은 WC058(REV-01-2#7)', pg_temp.reserve_state('rs-rv-cash'), 'WC058');
+create function pg_temp.reserve_cash() returns text
+language sql as $$
+  select pg_temp.state_of(format(
+    'select public.fn_manual_refund_reserve(%L, %L, 1000, %L, current_date, %L, %L, %L, false, %L, %L, %L, %L)',
+    'rs-rv-cash', 'rs-rv-cash-ok', '사유', 'general', '계좌이체', '{}', '88', '110123456789', '결제자', 'fp'));
+$$;
+grant execute on function pg_temp.reserve_cash() to authenticated;
+select pg_temp.expect_text('fn_manual_refund_reserve: 결제사가 취소할 수 있는 결제의 현금 환급은 WC132(REV-01-2#7)', pg_temp.reserve_cash(), 'WC132');
+reset role;
+
+-- 결제사가 취소할 수 없다고 답해 실패로 닫힌 수동처리가 있으면 현금 환급할 수 있다.
+select pg_temp.mk_man('rs-rv-cash', 1000, 'failed', 'rs-w-refused');
+update public.manual_refunds set last_toss_reply = '{"status": 403, "code": "NOT_CANCELABLE_PAYMENT"}' where window_key = 'rs-w-refused';
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
+set local role authenticated;
+select pg_temp.expect_text('fn_manual_refund_reserve: 계좌를 넣은 현금 환급은 예약한다', pg_temp.reserve_cash(), 'ok');
+reset role;
+
+-- 토스가 거절한 계좌의 재입력(REV-02-1#2): 거절이 남은 신청만 결제한 사람, 그 주문의 학부모, 환불 처리 권한 관리자가 다시 넣는다.
+create function pg_temp.set_account(p_order_id text, p_account text) returns text
+language sql as $$
+  select pg_temp.state_of(format('select public.fn_set_system_refund_account(%s, %L, %L, %L)',
+    (select id from public.refund_requests where order_id = p_order_id), '신한', p_account, '결제자'));
+$$;
+grant execute on function pg_temp.set_account(text, text) to authenticated;
+
+select pg_temp.mk_order('rs-ra', 'paid', 10000, '{"virtualAccount": {"bank": "신한"}}');
+select pg_temp.mk_req('rs-ra', 1000, 'approved');
+update public.refund_requests
+   set user_id = '00000000-0000-0000-0000-00000000f002', requested_by = '00000000-0000-0000-0000-00000000f002', refund_bank = '국민', refund_account = '111', refund_holder = '옛 예금주'
+ where order_id = 'rs-ra';
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f001');
+set local role authenticated;
+select pg_temp.expect_text('거절이 없는 고객 신청은 WC134', pg_temp.set_account('rs-ra', '222'), 'WC134');
+reset role;
+
+update public.refund_requests set refund_account_rejected_at = now(), refund_account_rejections = 1 where order_id = 'rs-ra';
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f002');
+set local role authenticated;
+select pg_temp.expect_text('결제자가 아닌 신청 학생은 WC027', pg_temp.set_account('rs-ra', '222'), 'WC027');
+reset role;
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f001');
+set local role authenticated;
+select pg_temp.expect_text('결제한 학부모가 다시 넣는다', pg_temp.set_account('rs-ra', '222-333'), 'ok');
+reset role;
+select pg_temp.expect_text('새 계좌가 앞 계좌를 대신한다',
+  (select refund_account || '/' || refund_holder || '/' || (refund_account_rejected_at is null)::text || '/' || refund_account_rejections::text
+     from public.refund_requests where order_id = 'rs-ra'),
+  '222333/결제자/true/1');
+
+update public.refund_requests set refund_account_rejected_at = now(), status = 'processing' where order_id = 'rs-ra';
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
+set local role authenticated;
+select pg_temp.expect_text('환불 처리 권한 관리자가 직접 받은 계좌를 넣는다', pg_temp.set_account('rs-ra', '444'), 'ok');
+reset role;
+
+-- 환불 신청의 금액 조정(REV-01-2#5): 처리 권한 관리자만, 기준액과 다르면 사유와 함께, 최대 환불 금액 안에서 고친다.
+create function pg_temp.set_amount(p_order_id text, p_amount integer, p_reason text default null, p_card boolean default false, p_cap integer default null) returns text
+language sql as $$
+  select pg_temp.state_of(format('select public.fn_set_refund_amount(%s, %s, %L, %L, %L)',
+    (select max(id) from public.refund_requests where order_id = p_order_id and status <> 'completed'), p_amount, p_reason, p_card, p_cap));
+$$;
+grant execute on function pg_temp.set_amount(text, integer, text, boolean, integer) to authenticated;
+
+-- 이 칸들은 호출자 토큰으로 읽는 곳이 없어 authenticated 에 SELECT 권한이 없다. 저장된 값을 확인하는 도우미라 만든 역할의 권한으로 읽는다.
+create function pg_temp.amounts(p_order_id text) returns text
+language sql security definer as $$
+  select concat_ws('/', amount, coalesce(quoted_amount::text, '-'), coalesce(adjust_reason, '-'), coalesce(card_sent_amount::text, '-'))
+    from public.refund_requests where order_id = p_order_id and status <> 'completed'
+$$;
+grant execute on function pg_temp.amounts(text) to authenticated;
+
+select pg_temp.mk_order('rs-adj', 'paid', 10000);
+select pg_temp.mk_req('rs-adj', 3000, 'completed');
+select pg_temp.mk_req('rs-adj', 6000, 'approved');
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f001');
+set local role authenticated;
+select pg_temp.expect_text('권한 없는 회원은 금액을 못 고친다', pg_temp.set_amount('rs-adj', 5000, '사유'), '42501');
+reset role;
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
+set local role authenticated;
+select pg_temp.expect_text('기준액과 다른데 사유가 없으면 WC165', pg_temp.set_amount('rs-adj', 5000, '  '), 'WC165');
+select pg_temp.expect_text('낸 금액에서 이미 환불한 금액을 뺀 값을 넘으면 WC144', pg_temp.set_amount('rs-adj', 7001, '사유'), 'WC144');
+select pg_temp.expect_text('사유와 함께 고친다', pg_temp.set_amount('rs-adj', 7000, '위약금 면제'), 'ok');
+select pg_temp.expect_text('처음 신청 금액과 조정 사유를 남긴다', pg_temp.amounts('rs-adj'), '7000/6000/위약금 면제/-');
+select pg_temp.expect_text('기준액으로 되돌리면 사유가 필요 없다', pg_temp.set_amount('rs-adj', 6000), 'ok');
+select pg_temp.expect_text('기준액이면 조정 사유를 지운다', pg_temp.amounts('rs-adj'), '6000/6000/-/-');
+select pg_temp.expect_text('카드 환불로 보내는 금액을 적는다', pg_temp.set_amount('rs-adj', 5000, '일부 이용', true), 'ok');
+select pg_temp.expect_text('보낸 금액', pg_temp.amounts('rs-adj'), '5000/6000/일부 이용/5000');
+select pg_temp.expect_text('결제사에 보낸 뒤 다른 금액은 WC166', pg_temp.set_amount('rs-adj', 6000, null, true), 'WC166');
+select pg_temp.expect_text('같은 금액은 다시 누를 수 있다', pg_temp.set_amount('rs-adj', 5000, '일부 이용', true), 'ok');
+reset role;
+
+-- 최대 환불 금액이나 결제사에서 취소할 수 있는 금액까지 줄인 값은 관리자가 넣은 조정이 아니라 사유가 필요 없다(REV-01-2#4).
+select pg_temp.mk_order('rs-cap', 'paid', 10000);
+select pg_temp.mk_req('rs-cap', 3000, 'completed');
+select pg_temp.mk_req('rs-cap', 9000, 'approved');
+select pg_temp.mk_order('rs-bal', 'paid', 10000);
+select pg_temp.mk_req('rs-bal', 6000, 'approved');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
+set local role authenticated;
+select pg_temp.expect_text('최대 환불 금액보다 더 줄이면 사유가 있어야 한다', pg_temp.set_amount('rs-cap', 6999), 'WC165');
+select pg_temp.expect_text('최대 환불 금액까지 줄이는 것은 사유가 없다', pg_temp.set_amount('rs-cap', 7000), 'ok');
+select pg_temp.expect_text('기준 환불액은 그대로 남는다', pg_temp.amounts('rs-cap'), '7000/9000/-/-');
+select pg_temp.expect_text('결제사 상한 없이 줄이면 WC165', pg_temp.set_amount('rs-bal', 4000, null, true), 'WC165');
+select pg_temp.expect_text('결제사 상한까지 줄이는 것은 사유가 없다', pg_temp.set_amount('rs-bal', 4000, null, true, 4000), 'ok');
+select pg_temp.expect_text('보낸 금액을 다시 보내면 상한 없이도 받는다', pg_temp.set_amount('rs-bal', 4000, null, true), 'ok');
+select pg_temp.expect_text('결제사 상한 처리의 금액', pg_temp.amounts('rs-bal'), '4000/6000/-/4000');
+reset role;
+
+-- 재견적(WC039): 사유를 적고 고친 금액은 지금 견적보다 커도 처리한다.
+select pg_temp.mk_order('rs-q', 'paid', 10000);
+update public.orders set payment_key = 'pk-rs-q' where id = 'rs-q';
+-- 오래전에 끝난 이용권이라 지금 견적은 0원이다.
+insert into public.programs (program_key, name) values ('rs-prog', 'rs-spec');
+insert into public.products (service_key, service_name, name, slug, program_key, list_price, price, duration_months)
+values ('rs', 'rs-spec', 'rs-item', 'rs-item', 'rs-prog', 10000, 10000, 1);
+insert into public.order_items (order_id, product_slug, service_key, name, list_price, price, quantity, product_id)
+select 'rs-q', p.slug, p.service_key, p.name, 10000, 10000, 1, p.id from public.products p where p.slug = 'rs-item';
+select public.fn_grant_program_access_for_order('rs-q', '00000000-0000-0000-0000-00000000f001', '2020-01-01 00:00:00+00');
+select pg_temp.mk_req('rs-q', 6000, 'approved');
+-- 브라우저의 직접 UPDATE 는 권한부터 없다(20261211060735_refund_request_memo.sql).
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
+set local role authenticated;
+select pg_temp.expect_text('환불 처리 권한 관리자도 환불 신청을 직접 고칠 권한이 없다',
+  pg_temp.state_of('update public.refund_requests set refund_account_rejections = 1 where order_id = ''rs-q'''), '42501');
+reset role;
+-- 아래 WC136 단언은 두 번째 방어선인 트리거를 본다. 권한과 정책을 이 트랜잭션에서 그 단언들이 끝날 때까지만 연다.
+grant update on table public.refund_requests to authenticated;
+create policy rs_spec_update on public.refund_requests for update to authenticated using (true) with check (true);
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
+set local role authenticated;
+select pg_temp.expect_text('현금 환급은 받는 계좌를 꼭 받는다(REV-01-2#7, WC058)',
+  pg_temp.state_of('select public.fn_start_cash_refund((select id from public.refund_requests where order_id = ''rs-q''), ''88'', '' - '', ''결제자'')'), 'WC058');
+select pg_temp.expect_text('결제사가 취소할 수 있는 결제는 고객 신청도 현금 환급하지 못한다(REV-01-2#7.8, WC132)',
+  pg_temp.state_of('select public.fn_start_cash_refund((select id from public.refund_requests where order_id = ''rs-q''), ''88'', ''110-123-456789'', '' 결제자 '')'), 'WC132');
+select pg_temp.expect_text('계좌 거절 기록은 관리자도 직접 고치지 못한다(WC136)',
+  pg_temp.state_of('update public.refund_requests set refund_account_rejections = 1 where order_id = ''rs-q'''), 'WC136');
+reset role;
+update public.refund_requests set refund_account_rejections = 1 where order_id = 'rs-q';
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
+set local role authenticated;
+select pg_temp.expect_text('고치지 않은 금액은 견적보다 크면 WC039',
+  pg_temp.state_of('select public.fn_start_cash_refund((select id from public.refund_requests where order_id = ''rs-q''), ''88'', ''110-123-456789'', '' 결제자 '')'), 'WC039');
+select pg_temp.expect_text('금액을 고친다', pg_temp.set_amount('rs-q', 5000, '일부 이용'), 'ok');
+select pg_temp.expect_text('고친 금액은 현금 환급으로 넘긴다',
+  pg_temp.state_of('select public.fn_start_cash_refund((select id from public.refund_requests where order_id = ''rs-q''), ''88'', ''110-123-456789'', '' 결제자 '')'), 'ok');
+select pg_temp.expect_text('받은 계좌는 대장 줄에 숫자만 남는다',
+  (select r.refund_bank || '/' || r.refund_account || '/' || r.refund_holder from public.refund_requests r where r.order_id = 'rs-q'), '88/110123456789/결제자');
+select pg_temp.expect_text('처리할 수 없는 상태는 WC036', pg_temp.set_amount('rs-q', 4000, '사유'), 'WC036');
+reset role;
+
+-- 카드 취소를 보냈는데 결과를 모르면(보낸 금액이나 취소 응답이 남음) 현금 환급을 열지 않는다(REV-01-2#7, 이중 지급 방지).
+create function pg_temp.cash_state(p_order_id text) returns text
+language sql as $$
+  select pg_temp.state_of(format('select public.fn_start_cash_refund(%s, %L, %L, %L)',
+    (select id from public.refund_requests where order_id = p_order_id), '88', '110123456789', '결제자'));
+$$;
+grant execute on function pg_temp.cash_state(text) to authenticated;
+
+select pg_temp.mk_order('rs-unk', 'paid', 10000);
+update public.orders set payment_key = 'pk-rs-unk' where id = 'rs-unk';
+select pg_temp.mk_req('rs-unk', 1000, 'approved');
+update public.refund_requests set refund_account_rejections = 1, card_cancel_refused_at = now(), account_parent_named = true, card_sent_amount = 1000 where order_id = 'rs-unk';
+select pg_temp.mk_order('rs-done', 'paid', 10000);
+update public.orders set payment_key = 'pk-rs-done' where id = 'rs-done';
+select pg_temp.mk_req('rs-done', 1000, 'approved');
+update public.refund_requests set refund_account_rejections = 1, toss_cancel = '{"cancelAmount": 1000}' where order_id = 'rs-done';
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
+set local role authenticated;
+select pg_temp.expect_text('보낸 금액이 남은 신청은 현금 환급하지 못한다(WC167)', pg_temp.cash_state('rs-unk'), 'WC167');
+select pg_temp.expect_text('취소 응답이 남은 신청은 현금 환급하지 못한다(WC167)', pg_temp.cash_state('rs-done'), 'WC167');
+select pg_temp.expect_text('보낸 금액은 관리자도 직접 비우지 못한다(WC136)',
+  pg_temp.state_of('update public.refund_requests set card_sent_amount = null where order_id = ''rs-unk'''), 'WC136');
+select pg_temp.expect_text('취소 응답은 관리자도 직접 비우지 못한다(WC136)',
+  pg_temp.state_of('update public.refund_requests set toss_cancel = null where order_id = ''rs-done'''), 'WC136');
+reset role;
+drop policy rs_spec_update on public.refund_requests;
+revoke update on table public.refund_requests from authenticated;
+update public.refund_requests set card_sent_amount = null where order_id = 'rs-unk';
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
+set local role authenticated;
+select pg_temp.expect_text('확정 거절로 보낸 금액을 비우면 현금 환급한다', pg_temp.cash_state('rs-unk'), 'ok');
 reset role;
 
 do $$ begin raise notice '=== refund-status.spec: 전체 통과 ==='; end $$;

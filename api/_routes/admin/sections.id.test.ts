@@ -220,26 +220,15 @@ describe("PATCH /api/admin/sections/:key/:id", () => {
 });
 
 describe("PATCH 는 폼이 만들 수 있는 컬럼만 쓴다", () => {
-  test("refundRequests 는 승인 여부, 상태, 처리 결과를 바꿀 수 없다(조용히 버린다, 상태는 전이 함수 전용)", async () => {
+  test("refundRequests 는 일반 수정이 없다: 메모는 전용 API 만 쓴다(REV-02-1#2.2)", async () => {
     seedAdmin(kit.state, "edit", "refundRequests");
-    kit.db.tables.refund_requests = [
-      { id: "q1", status: "requested", approval_status: "pending" },
-    ];
+    const row = { id: "q1", status: "requested", amount: 1000 };
+    kit.db.tables.refund_requests = [{ ...row }];
     const r = await call("PATCH", "refundRequests", "q1", {
-      values: {
-        status: "rejected",
-        admin_memo: "메모",
-        approval_status: "approved",
-        completed_at: "2026-11-24T00:00:00Z",
-      },
+      values: { admin_memo: "메모", amount: 1, order_id: "other" },
     });
-    expect(r.status).toBe(200);
-    expect(kit.db.tables.refund_requests?.[0]).toEqual({
-      id: "q1",
-      status: "requested",
-      admin_memo: "메모",
-      approval_status: "pending",
-    });
+    expect(r.status).toBe(400);
+    expect(kit.db.tables.refund_requests?.[0]).toEqual(row);
   });
 
   test("지식 DB 는 embedding, search_text 를 바꿀 수 없다", async () => {
@@ -263,11 +252,11 @@ describe("PATCH 는 폼이 만들 수 있는 컬럼만 쓴다", () => {
   });
 
   test("테이블에 없는 키는 여전히 400", async () => {
-    seedAdmin(kit.state, "edit", "refundRequests");
-    kit.db.tables.refund_requests = [{ id: "q1" }];
+    seedAdmin(kit.state, "edit", "faqs");
+    kit.db.tables.faqs = [{ id: "f1" }];
     expect(
       (
-        await call("PATCH", "refundRequests", "q1", {
+        await call("PATCH", "faqs", "f1", {
           values: { not_a_column: 1 },
         })
       ).status,

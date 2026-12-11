@@ -1,9 +1,10 @@
-import { CircleStop, Edit3, History, Plus, Users } from "lucide-react";
-import { useMemo } from "react";
+import { History, Plus, Users } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { ymdIn } from "#core/time/day.js";
 import { browserTimeZone } from "#core/time/zone.js";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   TableBody,
   TableCell,
@@ -11,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   type CouponRow,
   mappedErrorText,
@@ -19,8 +21,11 @@ import {
   useLoadErrorToast,
 } from "@/pages/admin/coupons/api";
 import {
+  ALL_TAB_LABEL,
   benefitText,
+  COPY_ACTION_LABEL,
   COUPON_STATUS_LABEL,
+  EDIT_ACTION_LABEL,
   END_ACTION_LABEL,
   END_CONFIRM_DESCRIPTION,
   END_ERROR_TEXT,
@@ -28,18 +33,24 @@ import {
   GRANT_TYPE_LABEL,
   GRANTS_ACTION_LABEL,
   HISTORY_ACTION_LABEL,
-  nullableText,
+  LIST_TABS,
   periodLines,
+  recipientText,
   registeredDateText,
+  SEARCH_BUTTON_TEXT,
+  SEARCH_INPUT_TEXT,
   TITLE,
+  usageText,
 } from "@/pages/admin/coupons/copy";
-import { COUPONS_PATH } from "@/pages/admin/coupons/paths";
+import { COPY_SOURCE_PARAM, COUPONS_PATH } from "@/pages/admin/coupons/paths";
 import { couponStatus } from "@/pages/admin/coupons/status";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { toastError, toastSuccess } from "@/pages/admin/shared/adminToast";
 import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
+
+type ListTab = (typeof LIST_TABS)[number];
 
 // 명세 CPN-01#5 의 칸 순서. 관리하기 칸은 고정 칸이라 따로 그린다.
 const LIST_COLUMNS = [
@@ -60,6 +71,10 @@ export default function CouponList() {
   const canEdit = useCanEditSection();
   const query = useCouponList();
   useLoadErrorToast(query.error);
+  const [tab, setTab] = useState<ListTab>("all");
+  // 입력 중인 말과 검색 버튼을 눌러 적용한 말을 나눈다(CPN-01#3.2).
+  const [searchText, setSearchText] = useState("");
+  const [keyword, setKeyword] = useState("");
   const endCoupon = useEndCoupon();
 
   // 되돌릴 수 없어 확인 창을 거친다(CPN-01#14).
@@ -100,18 +115,56 @@ export default function CouponList() {
   const loading = query.isPending;
   // 목록의 대기, 진행 중, 종료는 보는 관리자의 시간대 오늘로 가른다(CPN-01#8.6).
   const today = ymdIn(new Date(), browserTimeZone());
+  const inTab = (row: CouponRow, target: ListTab) =>
+    target === "all" || couponStatus(row, today) === target;
+  const shown = coupons.filter(
+    (row) => inTab(row, tab) && row.title.includes(keyword),
+  );
 
   return (
     <>
       <div className="mb-6 bg-white px-6 py-5 shadow-sm">
         <h1 className="text-xl font-semibold">{TITLE}</h1>
 
-        {/* 명세 CPN-01#1: 상태 탭 아래 한 줄에 검색칸, 검색 버튼, 쿠폰 등록 버튼을 둔다.
-            상태 탭(CPN-01#2)과 검색(CPN-01#3)은 이 묶음 밖이라 아직 그리지 않는다. */}
+        <Tabs
+          value={tab}
+          onValueChange={(value) => setTab(value as ListTab)}
+          className="mt-4"
+        >
+          <TabsList variant="line">
+            {LIST_TABS.map((target) => (
+              <TabsTrigger key={target} value={target}>
+                {target === "all" ? ALL_TAB_LABEL : COUPON_STATUS_LABEL[target]}
+                ({coupons.filter((row) => inTab(row, target)).length})
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+
+        {/* 명세 CPN-01#1: 상태 탭 아래 한 줄에 검색칸, 검색 버튼, 쿠폰 등록 버튼을 둔다. */}
         <div
           data-slot="coupon-toolbar"
           className="mt-4 flex items-center justify-end gap-2"
         >
+          <form
+            className="flex items-center gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setKeyword(searchText.trim());
+            }}
+          >
+            <Input
+              type="search"
+              aria-label={SEARCH_INPUT_TEXT}
+              placeholder={SEARCH_INPUT_TEXT}
+              value={searchText}
+              onChange={(event) => setSearchText(event.target.value)}
+              className="w-60"
+            />
+            <Button type="submit" variant="outline" size="lg">
+              {SEARCH_BUTTON_TEXT}
+            </Button>
+          </form>
           {canEdit && (
             <Button
               type="button"
@@ -134,7 +187,7 @@ export default function CouponList() {
       ) : (
         <div className="bg-white p-6 shadow-sm">
           <div className="mb-4 text-sm font-bold text-gray-500">
-            전체 <span className="text-blue-600">{coupons.length}</span>건
+            전체 <span className="text-blue-600">{shown.length}</span>건
           </div>
 
           <AdminTableFrame label="쿠폰 목록" className="min-w-240">
@@ -161,7 +214,7 @@ export default function CouponList() {
             </TableHeader>
 
             <TableBody>
-              {coupons.length === 0 ? (
+              {shown.length === 0 ? (
                 <TableRow>
                   <TableCell
                     colSpan={LIST_COLUMN_COUNT}
@@ -171,7 +224,7 @@ export default function CouponList() {
                   </TableCell>
                 </TableRow>
               ) : (
-                coupons.map((row) => {
+                shown.map((row) => {
                   const used = redemptionStats.byCoupon[row.id] || {
                     active: 0,
                     total: 0,
@@ -201,20 +254,28 @@ export default function CouponList() {
                         )}
                       </TableCell>
 
-                      {/* 발행대상: 배포 방식(GRANT_TYPE_LABEL)과 소속, 가입 시 자동 발급 여부. */}
+                      {/* 발행대상(CPN-01#7): 받는 고객. 코드 발행 쿠폰이 보일 값은 정해지지 않아(CPN-Q6)
+                          발급 방식, 소속, 가입 시 자동 발급을 전과 같이 보인다. */}
                       <TableCell className="px-3 py-3 whitespace-normal">
-                        <div>
-                          {GRANT_TYPE_LABEL[row.grant_type] ?? row.grant_type}
-                        </div>
-                        {row.tenant_id && (
-                          <div className="text-xs text-muted-foreground">
-                            {tenantNames.get(row.tenant_id)}
-                          </div>
-                        )}
-                        {row.grant_on_signup && (
-                          <div className="text-xs text-muted-foreground">
-                            {FIELD_LABEL.grant_on_signup}
-                          </div>
+                        {row.code ? (
+                          <>
+                            <div>
+                              {GRANT_TYPE_LABEL[row.grant_type] ??
+                                row.grant_type}
+                            </div>
+                            {row.tenant_id && (
+                              <div className="text-xs text-muted-foreground">
+                                {tenantNames.get(row.tenant_id)}
+                              </div>
+                            )}
+                            {row.grant_on_signup && (
+                              <div className="text-xs text-muted-foreground">
+                                {FIELD_LABEL.grant_on_signup}
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          recipientText(row, tenantNames)
                         )}
                       </TableCell>
 
@@ -222,11 +283,16 @@ export default function CouponList() {
                         {COUPON_STATUS_LABEL[status]}
                       </TableCell>
 
-                      {/* 사용/발행: 무효화하지 않은 사용 수 / 총 발행 수량. 사용 통계가 잘렸으면 + 를 붙인다. */}
+                      {/* 사용/발행(CPN-01#9): 무효화하지 않은 사용 수 / 총 발행 수량. 임시저장 쿠폰은 발행 전이라 0회다.
+                          사용 통계가 잘렸으면 + 를 붙인다. */}
                       <TableCell className="px-3 py-3 whitespace-nowrap tabular-nums">
-                        {used.active}
-                        {redemptionStats.truncated && "+"} /{" "}
-                        {nullableText(row.max_redemptions)}
+                        {status === "draft"
+                          ? usageText(0, row.max_redemptions)
+                          : usageText(
+                              used.active,
+                              row.max_redemptions,
+                              redemptionStats.truncated,
+                            )}
                       </TableCell>
 
                       <TableCell className="px-3 py-3 whitespace-nowrap tabular-nums">
@@ -251,34 +317,44 @@ export default function CouponList() {
                         }`}
                       >
                         <div className="flex justify-center gap-3">
-                          {/* 수정 아이콘은 AdminTable(:4674)의 기존 액션과
-                                  같은 아이콘, 같은 무라벨 규범을 그대로 따른다. */}
-                          {/* 종료한 쿠폰에는 수정과 종료하기를 두지 않는다(CPN-01#14). 삭제는 어느 상태에도 없다(#16). */}
-                          {canEdit && !ended && (
+                          {/* 상태마다 보이는 버튼이 다르다(CPN-01#12). 삭제는 어느 상태에도 없다(#16).
+                              임시저장 쿠폰의 종료 뜻은 정해지지 않아(CPN-Q13) 서버가 거절한 사유를 그대로 알린다. */}
+                          {canEdit && status === "draft" && (
                             <Button
-                              aria-label="수정"
                               type="button"
+                              variant="outline"
+                              size="sm"
                               onClick={() =>
                                 navigate(`${COUPONS_PATH}/${row.id}/edit`)
                               }
-                              variant="ghost"
-                              size="icon"
-                              className="text-muted-foreground"
                             >
-                              <Edit3 size={17} />
+                              {EDIT_ACTION_LABEL}
                             </Button>
                           )}
 
-                          {canEdit && !ended && status !== "draft" && (
+                          {canEdit && !ended && (
                             <Button
                               type="button"
+                              variant="outline"
+                              size="sm"
                               onClick={() => handleEnd(row)}
-                              aria-label={END_ACTION_LABEL}
-                              variant="ghost"
-                              size="icon"
-                              className="text-muted-foreground"
                             >
-                              <CircleStop size={17} />
+                              {END_ACTION_LABEL}
+                            </Button>
+                          )}
+
+                          {canEdit && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                navigate(
+                                  `${COUPONS_PATH}/new?${COPY_SOURCE_PARAM}=${row.id}`,
+                                )
+                              }
+                            >
+                              {COPY_ACTION_LABEL}
                             </Button>
                           )}
 

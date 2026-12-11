@@ -30,13 +30,14 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/http/client";
-import { BANK_OPTIONS } from "@/lib/paymentReceiptFormat";
 import { callConfirmNotice } from "@/pages/admin/revenue/cashRefundNotice";
 import {
   createManualRefund,
   manualRefundContextQuery,
   manualRefundQuoteQuery,
 } from "@/pages/admin/revenue/manualRefundApi";
+import { usedText, validityText } from "@/pages/admin/revenue/passUsageText";
+import RefundAccountInputs from "@/pages/admin/revenue/RefundAccountInputs";
 import { toastRefundFailure } from "@/pages/admin/revenue/refundFailure";
 import { formatWon, METHOD_LABEL } from "@/pages/admin/revenue/refundStatus";
 import { toastSuccess } from "@/pages/admin/shared/adminToast";
@@ -111,7 +112,8 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
   const [bank, setBank] = useState(hint?.bank ?? "");
   const [accountNumber, setAccountNumber] = useState(hint?.account ?? "");
   const [holder, setHolder] = useState(hint?.holder ?? "");
-  const needsAccount = method === "card" && context.is_virtual_account;
+  // 현금 환급은 송금할 계좌를 꼭 받고(REV-01-2#7), 카드 환불은 가상계좌 결제에서만 받는다.
+  const needsAccount = method === "cash" || context.is_virtual_account;
   const [adjusted, setAdjusted] = useState(false);
   const [finalText, setFinalText] = useState("");
   const [requestDate, setRequestDate] = useState(
@@ -249,6 +251,13 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
                   <span className="text-muted-foreground">(이용권 회수됨)</span>
                 )}
               </label>
+              <dl className="grid gap-1 pl-6">
+                <InfoRow label="사용 횟수" value={usedText(item.pass_usage)} />
+                <InfoRow
+                  label="유효기간"
+                  value={validityText(item.pass_usage)}
+                />
+              </dl>
             </li>
           ))}
         </ul>
@@ -348,7 +357,9 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
         <h3 className="text-sm font-semibold">환불 방법</h3>
         <div role="radiogroup" aria-label="환불 방법" className="grid gap-1.5">
           {MANUAL_REFUND_METHODS.filter(
-            (value) => !(cashOnly && value === "card"),
+            (value) =>
+              !(cashOnly && value === "card") &&
+              !(value === "cash" && !context.cash_allowed),
           ).map((value) => (
             <label key={value} className="flex items-center gap-2 text-sm">
               <input
@@ -369,30 +380,14 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
           </p>
         )}
         {needsAccount && (
-          <div className="grid gap-2">
-            <NativeSelect
-              aria-label="환불 은행"
-              value={bank}
-              onChange={(event) => setBank(event.target.value)}
-            >
-              <NativeSelectOption value="">은행 선택</NativeSelectOption>
-              {BANK_OPTIONS.map((option) => (
-                <NativeSelectOption key={option.value} value={option.value}>
-                  {option.label}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-            <Input
-              aria-label="환불 계좌번호"
-              value={accountNumber}
-              onChange={(event) => setAccountNumber(event.target.value)}
-            />
-            <Input
-              aria-label="예금주"
-              value={holder}
-              onChange={(event) => setHolder(event.target.value)}
-            />
-          </div>
+          <RefundAccountInputs
+            bank={bank}
+            account={accountNumber}
+            holder={holder}
+            onBankChange={setBank}
+            onAccountChange={setAccountNumber}
+            onHolderChange={setHolder}
+          />
         )}
       </section>
       <section className="grid gap-2">

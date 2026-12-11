@@ -35,6 +35,11 @@ const GATED_SCREENS = [
     actions: ["download"],
   },
   {
+    rel: "src/pages/admin/revenue/RefundAmountDialog.tsx",
+    resourceKey: "refundRequests",
+    actions: ["download"],
+  },
+  {
     rel: "src/pages/admin/revenue/RevenueAdmin.tsx",
     resourceKey: "revenue",
     actions: ["download"],

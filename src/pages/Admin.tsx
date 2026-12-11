@@ -129,6 +129,7 @@ import RefundMenuBadge from "@/pages/admin/revenue/RefundMenuBadge";
 import RefundRowActions, {
   type RefundRowKind,
 } from "@/pages/admin/revenue/RefundRowActions";
+import RefundStudentName from "@/pages/admin/revenue/RefundStudentName";
 import RevenueAdmin from "@/pages/admin/revenue/RevenueAdmin";
 import { refundKeys } from "@/pages/admin/revenue/refundApi";
 import SelfevalSessionsAdmin from "@/pages/admin/selfeval/SelfevalSessionsAdmin";
@@ -185,7 +186,7 @@ import TelemetryAdmin from "@/pages/admin/telemetry/TelemetryAdmin";
 import MemberPurgeAdmin from "@/pages/admin/tenants/MemberPurgeAdmin";
 import PurgeLogsAdmin from "@/pages/admin/tenants/PurgeLogsAdmin";
 import TenantsAdmin from "@/pages/admin/tenants/TenantsAdmin";
-import type { ReviewStaleMonths } from "@/pages/admin/types";
+import type { ListFilter, ReviewStaleMonths } from "@/pages/admin/types";
 import WebAnalyticsAdmin from "@/pages/admin/web-analytics/WebAnalyticsAdmin";
 
 // 어드민 대분류 — 노션 「관리자 페이지 > 메뉴 및 기능 정리」 기획표(2026-08-22
@@ -222,12 +223,14 @@ interface AdminSectionConfig {
   table?: string;
   listTable?: string;
   listOnlyColumns?: string[];
-  listFilter?: { key: string; allLabel: string };
+  listFilter?: ListFilter;
   tabs?: { key: string; label: string }[];
   searchPlaceholder?: string;
   serverPaginate?: boolean;
   // 목록 검색이 보는 칸. 없으면 줄의 모든 값을 본다.
   searchKeys?: string[];
+  // 검색 칸 옆에 [검색] 버튼을 둔다. 목록은 입력하는 대로 걸러지고, 누르면 1쪽부터 본다.
+  searchButton?: boolean;
   homepage?: boolean;
   guideText?: string;
   listSummaryKey?: string;
@@ -1185,19 +1188,25 @@ export function AdminSectionRoute({ section }: { section: string }) {
   const listFilterOptions = useMemo(() => {
     const key = config.listFilter?.key;
     if (!key) return [];
+    // 선택지를 정해 둔 목록은 불러온 행과 관계없이 그대로 쓴다.
+    if (config.listFilter?.options) return config.listFilter.options;
     const seen = new Set<string>();
     for (const row of rows) {
       const value = String(row[key] ?? "").trim();
       if (value) seen.add(value);
     }
-    return [...seen].sort((a, b) => a.localeCompare(b, "ko"));
-  }, [rows, config.listFilter?.key]);
+    return [...seen]
+      .sort((a, b) => a.localeCompare(b, "ko"))
+      .map((value) => ({ value, label: value }));
+  }, [rows, config.listFilter]);
 
   // 실제로 적용할 필터값. 지금 선택지에 없는 값은 무시한다(QA 227) — 메뉴를 옮기면
   // 선택지가 통째로 달라지는데 이전 선택이 살아 있으면 새 목록이 0건으로 보인다.
   // 상태를 effect 로 비우는 대신 "유효하지 않으면 없는 것으로 친다"로 두면 값이
   // 잠깐 남아 있는 렌더도 생기지 않는다.
-  const activeListFilter = listFilterOptions.includes(listFilterValue)
+  const activeListFilter = listFilterOptions.some(
+    (option) => option.value === listFilterValue,
+  )
     ? listFilterValue
     : "";
 
@@ -1760,8 +1769,8 @@ export function AdminSectionRoute({ section }: { section: string }) {
                     >
                       <option value="">{config.listFilter.allLabel}</option>
                       {listFilterOptions.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
+                        <option key={option.value} value={option.value}>
+                          {option.label}
                         </option>
                       ))}
                     </NativeSelect>
@@ -1807,6 +1816,19 @@ export function AdminSectionRoute({ section }: { section: string }) {
                     aria-label={config.searchPlaceholder || "검색"}
                     className="h-9 w-80 font-medium"
                   />
+                  {config.searchButton && (
+                    <Button
+                      variant="outline"
+                      size="lg"
+                      type="button"
+                      onClick={() => {
+                        writtenQ.current = keyword.trim();
+                        patchList({ q: keyword.trim(), page: 1 }, true);
+                      }}
+                    >
+                      검색
+                    </Button>
+                  )}
                 </div>
               </div>
 
@@ -1901,7 +1923,26 @@ export function AdminSectionRoute({ section }: { section: string }) {
               />
             ) : (
               <AdminTable
-                config={config}
+                config={
+                  refundRowKind === "request" && canProcessRefund
+                    ? {
+                        ...config,
+                        columns: config.columns?.map((column) =>
+                          column.key === "student_name"
+                            ? {
+                                ...column,
+                                render: (row: AdminRow) => (
+                                  <RefundStudentName
+                                    row={row}
+                                    onChanged={refreshRefunds}
+                                  />
+                                ),
+                              }
+                            : column,
+                        ),
+                      }
+                    : config
+                }
                 rows={filteredRows}
                 page={page}
                 setPage={setPage}

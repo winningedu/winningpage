@@ -64,6 +64,7 @@ const REFUND = {
   account_parent_named: false,
   created_by_system: false,
   needs_refund_account: false,
+  account_rejected: false,
 };
 
 let client: QueryClient;

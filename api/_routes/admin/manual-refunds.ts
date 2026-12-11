@@ -3,6 +3,7 @@
 // 권한: 메뉴 refundRequests, 환불 창이 쓰는 DB 함수가 edit 를 보므로 모든 라우트가 edit 다(REV-01#19).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
 import { admin, userClient } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { idempotency } from "#api/_lib/hono/idempotency.js";
@@ -15,6 +16,7 @@ import {
 import { manualRefundQuote } from "#api/_lib/refund/manualQuote.js";
 import { reserveManualRefund } from "#api/_lib/refund/manualRefund.js";
 import { throwManualRpcError } from "#api/_lib/refund/manualRpc.js";
+import { readPassUsage } from "#api/_lib/refund/passUsage.js";
 import type { Database } from "#core/db/database.types.js";
 import {
   refundCashCompleteBody,
@@ -83,13 +85,30 @@ export const manualRefunds = adminFactory
       );
       if (error) throwManualRpcError(error);
       const context = manualRefundContextSchema
-        .omit({ payer_phone: true })
+        .omit({ payer_phone: true, cash_allowed: true, items: true })
+        .extend({
+          items: z.array(
+            manualRefundContextSchema.shape.items.element.omit({
+              pass_usage: true,
+            }),
+          ),
+        })
         .parse(data);
+      const usage = await readPassUsage(c.var.supabaseAdmin, orderId);
+      const cash = await userClient(c).rpc("fn_manual_refund_cash_allowed", {
+        p_order_id: orderId,
+      });
+      if (cash.error) throwManualRpcError(cash.error);
       // 학생이 결제하고 학부모 명의 계좌로 받는 현금 전용 건만 송금 전에 결제한 학생에게 전화로 확인하므로 그때만 휴대폰을 읽는다.
       const cashOnly =
         context.student_paid && context.refund_account_hint?.parent_named;
       return c.json({
         ...context,
+        items: context.items.map((item) => ({
+          ...item,
+          pass_usage: usage.get(item.order_item_id) ?? null,
+        })),
+        cash_allowed: cash.data === true,
         payer_phone: cashOnly
           ? await payerPhoneOf(c.var.supabaseAdmin, orderId)
           : null,

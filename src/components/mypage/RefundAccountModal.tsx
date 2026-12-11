@@ -14,6 +14,7 @@ import { ApiError, api } from "@/lib/http/client";
 interface AccountRefund {
   id: number;
   order_name?: string | null;
+  account_rejected?: boolean;
 }
 
 interface RefundAccountModalProps {
@@ -25,8 +26,9 @@ interface RefundAccountModalProps {
   onSaved: () => void;
 }
 
-// 학부모 환불계좌 입력 모달. 닫힌(반려, 대체) 주문에 가상계좌 입금이 들어오면 시스템이 학부모 명의 환불 신청을 계좌 없이 만든다
-// (fn_open_auto_cancel_refund, 사용자 결정 2026-12-07). 학부모가 여기서 계좌를 넣어야 관리자가 환불처리를 한다.
+// 환불계좌 입력 모달(학부모, 학생 마이페이지). 두 경우에 연다.
+// 닫힌(반려, 대체) 주문에 가상계좌 입금이 들어오면 시스템이 환불 신청을 계좌 없이 만든다(fn_open_auto_cancel_refund, 사용자 결정 2026-12-07).
+// 토스가 신청의 계좌를 거절하면 결제한 사람이 다시 넣는다(REV-02-1#2). 어느 쪽이든 계좌가 있어야 관리자가 환불처리를 한다.
 // 시안 없음. 노출 문구는 신규 카피라 위닝 확인이 필요하다.
 
 const SAVE_ERROR_TEXT: Record<string, string> = {
@@ -69,8 +71,16 @@ export default function RefundAccountModal({
       open={open}
       onClose={onClose}
       size="sm"
-      title="환불받을 계좌를 입력해 주세요"
-      subtitle="입금된 금액을 돌려드리려면 환불계좌가 필요해요."
+      title={
+        request.account_rejected
+          ? "환불받을 계좌를 다시 입력해 주세요"
+          : "환불받을 계좌를 입력해 주세요"
+      }
+      subtitle={
+        request.account_rejected
+          ? "입력하신 계좌로는 환불할 수 없었어요. 계좌번호와 예금주를 확인해 주세요."
+          : "입금된 금액을 돌려드리려면 환불계좌가 필요해요."
+      }
       footer={
         <ModalFooter
           buttons={[

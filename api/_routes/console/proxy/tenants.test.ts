@@ -81,6 +81,17 @@ describe("GET /api/console/proxy/tenants", () => {
     expect(r.status).toBe(200);
   });
 
+  // REV-01#18: 다운로드 권한은 조회를 포함한다.
+  test("a download-level admin gets the list too", async () => {
+    state.permissions = [
+      { resource_key: "teacherConsoleProxy", level: "download" },
+    ];
+
+    const r = await get();
+
+    expect(r.status).toBe(200);
+  });
+
   test("an admin without teacherConsoleProxy view gets 403 and no list", async () => {
     state.permissions = [
       { resource_key: "teacherConsoleProxy", level: "none" },

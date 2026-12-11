@@ -474,3 +474,388 @@ describe("PATCH /api/admin/products/:id", () => {
     expect(r.headers.allow).toContain("PATCH");
   });
 });
+
+describe("POST /api/admin/products", () => {
+  const NEW_ID = "3a7b0e52-9d1f-4c3a-8b6e-2f4d9c1a7e55";
+  const body = (patch: Record<string, unknown> = {}) => ({
+    id: NEW_ID,
+    category_key: "goal",
+    name: "[이용권] 위닝 학습진단",
+    list_price: 18000,
+    discount_rate: null,
+    status: "selling",
+    validity: { unit: "month", value: 1 },
+    session_quota: null,
+    ...patch,
+  });
+  const post = (payload: unknown) =>
+    callRoute(handler, { method: "POST", body: payload });
+  const sibling = {
+    service_name: "목표관리",
+    service_desc: "목표를 관리해요",
+    service_sort_order: 3,
+    program_key: "target",
+  };
+  // 카테고리 읽기와 insert 가 같은 표를 쓰므로 호출에 insert 가 있는지로 답을 가른다.
+  const productsTable =
+    (existing: unknown[] = [sibling], inserted?: Respond): Respond =>
+    (query) => {
+      const insert = argsOf(query, "insert")?.[0] as object | undefined;
+      if (!insert) return { data: existing, error: null };
+      if (inserted) return inserted(query);
+      return {
+        data: { ...insert, created_at: "2026-12-11T00:00:00Z" },
+        error: null,
+      };
+    };
+  const insertedRow = (admin: ReturnType<typeof setup>) =>
+    admin.queries
+      .map((q) => argsOf(q, "insert")?.[0] as Record<string, unknown>)
+      .find(Boolean);
+
+  test("view 권한으로는 403 FORBIDDEN 이고 쓰지 않는다", async () => {
+    tables.products = productsTable();
+    const admin = setup("view");
+    const r = await post(body());
+    expect(r.status).toBe(403);
+    expect(insertedRow(admin)).toBeUndefined();
+  });
+
+  test("edit 권한이면 카테고리의 서비스 값을 붙여 판매 중 상품을 만들고 201 이다", async () => {
+    tables.products = productsTable();
+    const admin = setup("edit");
+    const r = await post(body());
+    expect(r.status).toBe(201);
+    expect(insertedRow(admin)).toMatchObject({
+      id: NEW_ID,
+      slug: NEW_ID,
+      service_key: "goal",
+      service_name: "목표관리",
+      service_desc: "목표를 관리해요",
+      service_sort_order: 3,
+      program_key: "target",
+      name: "[이용권] 위닝 학습진단",
+      list_price: 18000,
+      price: 18000,
+      is_active: true,
+      is_orderable: true,
+    });
+    expect(r.body).toMatchObject({
+      id: NEW_ID,
+      name: "[이용권] 위닝 학습진단",
+      is_bundle: false,
+    });
+  });
+
+  test.each([
+    ["상품이 아직 없는 카테고리", []],
+    [
+      "상품에 program_key 가 없는 카테고리",
+      [{ ...sibling, program_key: null }],
+    ],
+    [
+      "program_key 가 둘로 갈리는 카테고리",
+      [sibling, { ...sibling, program_key: "inquiry" }],
+    ],
+  ])(
+    "%s 는 판매 중으로 등록하면 결제해도 이용권이 나가지 않으므로 409 이고 쓰지 않는다",
+    async (_label, existing) => {
+      tables.products = productsTable(existing);
+      tables.product_categories = ok([
+        { name: "새 카테고리", description: null },
+      ]);
+      const admin = setup("edit");
+      const r = await post(body());
+      expect(r.status).toBe(409);
+      expect(problemCode(r.body)).toBe("PRODUCT_PROGRAM_UNKNOWN");
+      expect(insertedRow(admin)).toBeUndefined();
+    },
+  );
+
+  test("같은 카테고리의 program_key 없는 상품(묶음)은 건너뛰고 있는 값을 쓴다", async () => {
+    tables.products = productsTable([
+      { ...sibling, program_key: null },
+      sibling,
+    ]);
+    const admin = setup("edit");
+    const r = await post(body());
+    expect(r.status).toBe(201);
+    expect(insertedRow(admin)).toMatchObject({ program_key: "target" });
+  });
+
+  test("상품이 아직 없는 새 카테고리는 product_categories 의 이름과 설명을 쓴다", async () => {
+    tables.products = productsTable([]);
+    tables.product_categories = ok([
+      { name: "새 카테고리", description: null },
+    ]);
+    const admin = setup("edit");
+    const r = await post(
+      body({ category_key: "k1", status: "payment_closed" }),
+    );
+    expect(r.status).toBe(201);
+    expect(insertedRow(admin)).toMatchObject({
+      service_key: "k1",
+      service_name: "새 카테고리",
+      service_desc: null,
+    });
+  });
+
+  test("없는 카테고리면 404 이고 쓰지 않는다", async () => {
+    tables.products = productsTable([]);
+    const admin = setup("edit");
+    const r = await post(body({ category_key: "none" }));
+    expect(r.status).toBe(404);
+    expect(insertedRow(admin)).toBeUndefined();
+  });
+
+  test.each(["category_key", "name", "list_price"])(
+    "필수값 %s 가 없으면 400 이고 쓰지 않는다",
+    async (field) => {
+      tables.products = productsTable();
+      const admin = setup("edit");
+      const r = await post(body({ [field]: undefined }));
+      expect(r.status).toBe(400);
+      expect(insertedRow(admin)).toBeUndefined();
+    },
+  );
+
+  // 같은 id 의 행이 이미 있는 상태. insert 는 UNIQUE 위반이고 id 로 읽으면 그 행이 나온다.
+  const alreadyMade =
+    (made: Record<string, unknown>): Respond =>
+    (query) => {
+      if (argsOf(query, "insert")) {
+        return { data: null, error: { code: "23505" } };
+      }
+      if (argsOf(query, "eq")?.[0] === "id") {
+        return { data: made, error: null };
+      }
+      return { data: [sibling], error: null };
+    };
+  const made = row({
+    id: NEW_ID,
+    name: "[이용권] 위닝 학습진단",
+    list_price: 18000,
+    price: 18000,
+    badge: null,
+    display_starts_on: null,
+    display_ends_on: null,
+    duration_months: 1,
+    session_quota: null,
+    validity_days: null,
+    base_monthly_price: null,
+  });
+
+  test("같은 id 로 같은 내용을 다시 보내면 만들어 둔 상품을 201 로 돌려준다", async () => {
+    tables.products = alreadyMade(made);
+    setup("edit");
+    const r = await post(body());
+    expect(r.status).toBe(201);
+    expect(r.body).toMatchObject({ id: NEW_ID, price: 18000 });
+  });
+
+  test.each([
+    ["없으면 정상가를", { list_price: 75000, discount_rate: null }, 75000],
+    ["10% 면 계산한 값을", { list_price: 75000, discount_rate: 10 }, 67500],
+    [
+      "원 단위 미만이 나오면 내린 값을",
+      { list_price: 29995, discount_rate: 10 },
+      26995,
+    ],
+    [
+      "함께 보낸 price 는 버리고 계산한 값을",
+      { list_price: 75000, discount_rate: 10, price: 100 },
+      67500,
+    ],
+    [
+      "200원이 되는 할인율이면 그 값을",
+      { list_price: 20000, discount_rate: 99 },
+      200,
+    ],
+  ])("할인율이 %s 판매가로 저장한다", async (_label, patch, price) => {
+    tables.products = productsTable();
+    const admin = setup("edit");
+    const r = await post(body({ base_monthly_price: 25000, ...patch }));
+    expect(r.status).toBe(201);
+    expect(insertedRow(admin)).toMatchObject({ price });
+  });
+
+  test.each([
+    ["할인율 0", { discount_rate: 0 }],
+    ["할인율 100", { discount_rate: 100 }],
+    ["정수가 아닌 할인율", { discount_rate: 10.5 }],
+    ["할인율을 안 보낸 요청", { discount_rate: undefined }],
+    ["판매가가 199원이 되는 할인율", { list_price: 19999, discount_rate: 99 }],
+  ])("%s 은 400 이고 쓰지 않는다", async (_label, patch) => {
+    tables.products = productsTable();
+    const admin = setup("edit");
+    const r = await post(body(patch));
+    expect(r.status).toBe(400);
+    expect(insertedRow(admin)).toBeUndefined();
+  });
+
+  test("같은 id 로 다른 내용을 보내면 409 PRODUCT_KEY_CONFLICT 다", async () => {
+    tables.products = alreadyMade(made);
+    setup("edit");
+    const r = await post(
+      body({ discount_rate: 50, base_monthly_price: 25000 }),
+    );
+    expect(r.status).toBe(409);
+    expect(problemCode(r.body)).toBe("PRODUCT_KEY_CONFLICT");
+  });
+
+  test("시작 일자와 마감 일자를 함께 보내면 날짜 그대로 저장한다", async () => {
+    tables.products = productsTable();
+    const admin = setup("edit");
+    const r = await post(
+      body({
+        display_starts_on: "2026-12-01",
+        display_ends_on: "2026-12-31",
+      }),
+    );
+    expect(r.status).toBe(201);
+    expect(insertedRow(admin)).toMatchObject({
+      display_starts_on: "2026-12-01",
+      display_ends_on: "2026-12-31",
+    });
+  });
+
+  test("노출 기간을 비우면 두 일자를 null 로 저장한다", async () => {
+    tables.products = productsTable();
+    const admin = setup("edit");
+    await post(body());
+    expect(insertedRow(admin)).toMatchObject({
+      display_starts_on: null,
+      display_ends_on: null,
+    });
+  });
+
+  test.each([
+    ["시작 일자만", { display_starts_on: "2026-12-01" }],
+    ["마감 일자만", { display_ends_on: "2026-12-31" }],
+    [
+      "마감이 시작보다 이른 기간",
+      { display_starts_on: "2026-12-31", display_ends_on: "2026-12-01" },
+    ],
+  ])("%s 은 400 이고 쓰지 않는다", async (_label, patch) => {
+    tables.products = productsTable();
+    const admin = setup("edit");
+    const r = await post(body(patch));
+    expect(r.status).toBe(400);
+    expect(insertedRow(admin)).toBeUndefined();
+  });
+  const monthly = (value: number | null) => ({ unit: "month", value });
+  const daily = (value: number | null) => ({ unit: "day", value });
+
+  test.each([
+    ["기간제", monthly(3), null, [3, null, null]],
+    ["횟수(이용권 30일)", daily(30), 5, [null, 5, 30]],
+    ["유효기간 + 횟수", monthly(3), 12, [3, 12, null]],
+  ])(
+    "%s 상품은 부여 함수가 읽는 개월, 횟수, 유효 일수로 저장한다",
+    async (_label, validity, count, [months, quota, days]) => {
+      tables.products = productsTable();
+      const admin = setup("edit");
+      const r = await post(body({ validity, session_quota: count }));
+      expect(r.status).toBe(201);
+      expect(insertedRow(admin)).toMatchObject({
+        duration_months: months,
+        session_quota: quota,
+        validity_days: days,
+      });
+    },
+  );
+
+  test.each([
+    ["유효기간을 안 보내면", { validity: undefined }],
+    ["월 값이 비면", { validity: monthly(null) }],
+    [
+      "월 값이 비고 횟수만 있으면",
+      { validity: monthly(null), session_quota: 5 },
+    ],
+    ["월 값이 0이면", { validity: monthly(0) }],
+    ["횟수가 0이면", { session_quota: 0 }],
+    ["횟수 없이 일자로 넣으면(부여할 수 없다)", { validity: daily(30) }],
+    [
+      "횟수 상품의 일수가 30이 아니면",
+      { validity: daily(45), session_quota: 5 },
+    ],
+    ["횟수 상품의 일수가 비면", { validity: daily(null), session_quota: 5 }],
+  ])("%s 400 이고 쓰지 않는다", async (_label, patch) => {
+    tables.products = productsTable();
+    const admin = setup("edit");
+    const r = await post(body(patch));
+    expect(r.status).toBe(400);
+    expect(insertedRow(admin)).toBeUndefined();
+  });
+
+  test("같은 id 로 횟수만 다르게 다시 보내면 409 PRODUCT_KEY_CONFLICT 다", async () => {
+    tables.products = alreadyMade(made);
+    setup("edit");
+    const r = await post(body({ session_quota: 2 }));
+    expect(r.status).toBe(409);
+    expect(problemCode(r.body)).toBe("PRODUCT_KEY_CONFLICT");
+  });
+
+  // 장기이용 할인 상품(월 입력 + 할인율)만 기준 월 정가를 가진다(PRD-02#11.3).
+  test("월 입력 상품에 할인율이 있으면 보낸 기준 월 정가를 저장한다", async () => {
+    tables.products = productsTable();
+    const admin = setup("edit");
+    const r = await post(
+      body({
+        validity: monthly(3),
+        list_price: 75000,
+        discount_rate: 10,
+        base_monthly_price: 25000,
+      }),
+    );
+    expect(r.status).toBe(201);
+    expect(insertedRow(admin)).toMatchObject({ base_monthly_price: 25000 });
+  });
+
+  test.each([
+    ["안 보낸", undefined],
+    ["null 인", null],
+    ["0인", 0],
+  ])(
+    "장기이용 할인 상품에 기준 월 정가가 %s 요청은 400 이고 쓰지 않는다",
+    async (_label, base) => {
+      tables.products = productsTable();
+      const admin = setup("edit");
+      const r = await post(
+        body({ discount_rate: 10, base_monthly_price: base }),
+      );
+      expect(r.status).toBe(400);
+      expect(insertedRow(admin)).toBeUndefined();
+    },
+  );
+
+  test.each([
+    ["할인이 없는 월 입력 상품", {}],
+    [
+      "할인한 횟수 이용권",
+      { validity: daily(30), session_quota: 5, discount_rate: 10 },
+    ],
+  ])("%s 은 기준 월 정가를 보내도 비워 저장한다", async (_label, patch) => {
+    tables.products = productsTable();
+    const admin = setup("edit");
+    const r = await post(body({ ...patch, base_monthly_price: 25000 }));
+    expect(r.status).toBe(201);
+    expect(insertedRow(admin)).toMatchObject({ base_monthly_price: null });
+  });
+
+  test.each([
+    ["payment_closed", true, false],
+    ["hidden", false, false],
+  ])(
+    "상태 %s 는 is_active %s, is_orderable %s 로 저장한다",
+    async (status, isActive, isOrderable) => {
+      tables.products = productsTable();
+      const admin = setup("edit");
+      await post(body({ status }));
+      expect(insertedRow(admin)).toMatchObject({
+        is_active: isActive,
+        is_orderable: isOrderable,
+      });
+    },
+  );
+});

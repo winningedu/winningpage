@@ -6,6 +6,8 @@ import { uuidId } from "#shared/http/params.js";
 /** 상품 관리 라우트의 도메인 problem code. 공통 코드는 shared/http/codes.ts 다. */
 export const PRODUCT_ERROR = {
   PRODUCT_CATEGORY_DUPLICATE: "PRODUCT_CATEGORY_DUPLICATE",
+  PRODUCT_KEY_CONFLICT: "PRODUCT_KEY_CONFLICT",
+  PRODUCT_PROGRAM_UNKNOWN: "PRODUCT_PROGRAM_UNKNOWN",
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -35,6 +37,68 @@ export const categoryKeyParams = z.object({ key: z.string().min(1) });
 
 /** 경로 :id 가 상품 uuid 인 라우트. */
 export const productIdParams = z.object({ id: uuidId });
+
+// products.list_price, price 가 담기는 int4 상한이다.
+const won = z.number().int().min(0).max(2_147_483_647);
+
+const calendarDate = z.iso.date().nullable().default(null);
+
+// products.duration_months, session_quota 의 int4 양수.
+const positiveInt = z.number().int().min(1).max(2_147_483_647);
+
+/** 이용권(회차) 상품의 유효 일수. 약관을 고치기 전에는 30일뿐이다(PRD-02#8.4, #8.6). */
+export const PASS_VALIDITY_DAYS = 30;
+
+/** 유효기간 설정. day 는 일자 입력, month 는 월 입력이다. 비운 칸은 null 이다. */
+const productValidity = z.object({
+  unit: z.enum(["day", "month"]),
+  value: positiveInt.nullable(),
+});
+
+/**
+ * 단일 상품 등록 본문. id 는 화면이 만드는 uuid 이고 다시 보내도 같은 상품이 되는 자원 키다.
+ * 상태는 판매 중, 결제를 막고 보이기만 하는 값, 숨김 셋이다.
+ * 노출 기간은 비워 두거나 시작 일자와 마감 일자를 함께 넣는다.
+ * session_quota 가 null 이면 횟수를 두지 않는다.
+ * 일자 입력은 횟수 상품(30일)에만 쓴다. 횟수 없는 일자는 결제 부여가 받지 않는다.
+ */
+export const productCreateBody = z
+  .object({
+    id: uuidId,
+    category_key: z.string().min(1),
+    name: z.string().trim().min(1).max(100),
+    summary: optionalText,
+    list_price: won,
+    // 할인율 %. null 은 할인 없음이다. 판매가는 보내지 않고 서버가 계산한다.
+    discount_rate: z.number().int().min(1).max(99).nullable(),
+    // 장기이용 할인 상품의 기준 월 정가. 그 밖의 상품은 보내도 저장하지 않는다.
+    base_monthly_price: positiveInt.nullable().default(null),
+    status: z.enum(["selling", "payment_closed", "hidden"]),
+    is_recommended: z.boolean().default(false),
+    display_starts_on: calendarDate,
+    display_ends_on: calendarDate,
+    validity: productValidity,
+    session_quota: positiveInt.nullable(),
+  })
+  .refine(
+    ({ validity, session_quota }) =>
+      validity.unit === "month"
+        ? validity.value !== null
+        : session_quota !== null && validity.value === PASS_VALIDITY_DAYS,
+    { path: ["validity"] },
+  )
+  .refine(
+    (body) =>
+      (body.display_starts_on === null) === (body.display_ends_on === null),
+    { path: ["display_ends_on"] },
+  )
+  .refine(
+    (body) =>
+      body.display_starts_on === null ||
+      body.display_ends_on === null ||
+      body.display_starts_on <= body.display_ends_on,
+    { path: ["display_ends_on"] },
+  );
 
 /** 상품 하나 수정 본문. 지금은 추천 배지만 바꾼다. */
 export const productUpdateBody = z.object({ is_recommended: z.boolean() });

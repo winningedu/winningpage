@@ -65,7 +65,15 @@ test("목록은 view 권한에서 등록과 수정을 감추고 이력 버튼은
   expect(screen.queryByRole("button", { name: "수정" })).toBeNull();
 });
 
+// 수정은 임시저장 쿠폰에만 있다(CPN-01#12).
 test("목록은 edit 권한에서 등록과 수정을 보인다", async () => {
+  on(
+    "GET",
+    "admin/coupons",
+    listBody({
+      items: [{ ...couponRow, is_draft: true, is_active: false }],
+    }),
+  );
   renderCoupons("/admin/coupons", true);
   expect(await screen.findByRole("button", { name: "수정" })).toBeVisible();
   expect(screen.getByRole("button", { name: "쿠폰 등록" })).toBeVisible();

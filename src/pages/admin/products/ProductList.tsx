@@ -51,6 +51,7 @@ export default function ProductList() {
   const [tab, setTab] = useState<StatusTab>("selling");
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [registerOpen, setRegisterOpen] = useState(false);
 
   const categories = query.data?.categories ?? [];
   const inCategory = (query.data?.items ?? []).filter(
@@ -125,7 +126,7 @@ export default function ProductList() {
               </TabsList>
             </Tabs>
 
-            <div className="mt-4 flex justify-end">
+            <div className="mt-4 flex items-start justify-end gap-2">
               <Button
                 type="button"
                 variant="outline"
@@ -133,6 +134,32 @@ export default function ProductList() {
               >
                 엑셀 다운로드
               </Button>
+              {canEdit && (
+                <div className="flex flex-col items-stretch gap-1">
+                  <Button
+                    type="button"
+                    aria-expanded={registerOpen}
+                    onClick={() => setRegisterOpen((open) => !open)}
+                  >
+                    상품등록
+                  </Button>
+                  {registerOpen && (
+                    <>
+                      <Button
+                        variant="outline"
+                        render={
+                          <Link to={`${PRODUCTS_PATH}/new`} target="_blank" />
+                        }
+                      >
+                        단일 상품
+                      </Button>
+                      <Button type="button" variant="outline" disabled>
+                        패키지 상품
+                      </Button>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
 
             <AdminTableFrame label="상품 목록" className="mt-2 min-w-240">
@@ -190,7 +217,7 @@ export default function ProductList() {
                         {salePriceText(product.list_price, product.price)}
                       </TableCell>
                       <TableCell className="px-3 py-3 whitespace-nowrap">
-                        {statusText(product.is_active)}
+                        {statusText(product.is_active, product.is_orderable)}
                       </TableCell>
                       <TableCell className="px-3 py-3 whitespace-nowrap tabular-nums">
                         {registeredDateText(product.created_at)}
