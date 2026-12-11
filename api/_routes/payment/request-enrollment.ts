@@ -325,12 +325,8 @@ export const requestEnrollment = userFactory
             CODE.INVALID_QUANTITY,
           );
         }
-        // WC064~066 은 org 한정 상품(부산캠퍼스 특가 등) 검증 게이트다. 정본은 DB 함수이고 UI 단에서 이미 막혀 있어 개별 문구 없이 범용 오류로 표면화한다.
-        if (
-          rpcError.code === "WC064" ||
-          rpcError.code === "WC065" ||
-          rpcError.code === "WC066"
-        ) {
+        // WC064, WC065 는 org 한정 상품(부산캠퍼스 특가 등) 검증 게이트다. 정본은 DB 함수이고 UI 단에서 이미 막혀 있어 개별 문구 없이 범용 오류로 표면화한다.
+        if (rpcError.code === "WC064" || rpcError.code === "WC065") {
           throw failed(409);
         }
         console.error("fn_request_enrollment 오류:", rpcError);

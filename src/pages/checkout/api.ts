@@ -20,7 +20,6 @@ import {
   parentCreateEnrollmentResponse,
 } from "#shared/checkout/parent-create-enrollment.js";
 import { paymentAgreementResponse } from "#shared/checkout/payment-agreement.js";
-import { purchasedProductsResponse } from "#shared/checkout/purchased-products.js";
 import { selfPurchaseResponse } from "#shared/checkout/self-purchase.js";
 import { usableCouponsResponse } from "#shared/checkout/usable-coupons.js";
 import {
@@ -76,19 +75,6 @@ export function paymentAgreementQuery() {
       api
         .get("checkout/payment-agreement", { signal })
         .json(paymentAgreementResponse),
-    gcTime: 0,
-    refetchOnWindowFocus: false,
-  });
-}
-
-/** 본인이 결제를 마쳤거나 입금 대기 중인 주문의 상품 slug. */
-export function purchasedProductsQuery() {
-  return queryOptions({
-    queryKey: ["checkout", "purchased-products"],
-    queryFn: ({ signal }) =>
-      api
-        .get("checkout/purchased-products", { signal })
-        .json(purchasedProductsResponse),
     gcTime: 0,
     refetchOnWindowFocus: false,
   });

@@ -20,19 +20,8 @@ import {
   useProducts,
 } from "@/lib/products";
 import AddonSection from "@/pages/checkout/AddonSection";
-import {
-  purchasedProductsQuery,
-  selfPurchaseQuery,
-  useRequestEnrollment,
-} from "@/pages/checkout/api";
+import { selfPurchaseQuery, useRequestEnrollment } from "@/pages/checkout/api";
 import { TIME_ZONE_REQUIRED_TEXT } from "@/pages/checkout/CheckoutShared";
-
-// 부산캠퍼스 특가(2026-09-01, supabase/migrations/20260901050445) 학생당 1회
-// 구매 제한 — 서버는 WC066 으로 이미 막지만(fn_request_enrollment), UX상
-// 미노출이 정본이라(팀 리드 지시) 이미 구매(paid/waiting_deposit)한 학생에게는
-// 애초에 카드 자체를 보여주지 않는다. 이 상품은 service_key='special' 로
-// 유일해 그 값으로 그룹을 식별한다(다른 서비스와 충돌 없음).
-const BUSAN_9900_SERVICE_KEY = "special";
 
 // 만 14세 이상 학생(decisions parent-student-payment (2)-1)에게는 같은 화면이 본인 결제 화면이다. 주문을 만들고 /checkout?order=<id> 에서
 // 토스를 연다(학부모 연결, 동의 없음). 그 밖의 학생은 아래의 결제 요청 흐름 그대로다. 어느 쪽인지는 서버(GET /api/checkout/self-purchase)가 정하고,
@@ -169,9 +158,6 @@ export default function StudentEnrollmentRequest() {
   // 세션은 AuthProvider(전역 단일 구독)에서 읽는다(명세 B-3 §4).
   const { user } = useAuth();
 
-  // 부산캠퍼스 특가 학생당 1회 구매 제한(위 상단 주석), 본인 orders 는 서버가 호출자
-  // 토큰으로 읽어 RLS 가 그대로 적용된다. 서버(fn_request_enrollment WC066)가 정본이고
-  // 이건 UX 전용이라 읽기가 실패하면 감추지 않는다.
   const requestEnrollment = useRequestEnrollment();
   const selfPurchase = useQuery({
     ...selfPurchaseQuery(),
@@ -182,24 +168,6 @@ export default function StudentEnrollmentRequest() {
   const profile = useMyProfile(Boolean(user));
   const missingBirthDate =
     profile.data !== undefined && profile.data.birth_date === null;
-  const purchased = useQuery({
-    ...purchasedProductsQuery(),
-    enabled: Boolean(user),
-  });
-  if (purchased.error) {
-    console.warn("구매 이력 조회 실패:", purchased.error.message);
-  }
-  const hasPurchasedBusan9900 = (purchased.data?.items ?? []).some(
-    (it) => it.product_slug === "busan-9900",
-  );
-
-  const visibleServices = useMemo(
-    () =>
-      hasPurchasedBusan9900
-        ? orgFilteredServices.filter((s) => s.key !== BUSAN_9900_SERVICE_KEY)
-        : orgFilteredServices,
-    [orgFilteredServices, hasPurchasedBusan9900],
-  );
 
   // 이용권을 보유한 서비스의 addon 만 노출한다. 판정 불가(null)와 실패는 비노출.
   const [liveServiceKeys, setLiveServiceKeys] = useState<string[]>([]);
@@ -270,7 +238,7 @@ export default function StudentEnrollmentRequest() {
 
   const selectedItems = useMemo(() => {
     const items: SelectedItem[] = [];
-    visibleServices.forEach((service) => {
+    orgFilteredServices.forEach((service) => {
       const pid = selected[service.key];
       if (!pid) return;
       const product = service.products.find((p) => p.id === pid);
@@ -288,7 +256,7 @@ export default function StudentEnrollmentRequest() {
       });
     });
     return items;
-  }, [visibleServices, selected]);
+  }, [orgFilteredServices, selected]);
 
   const { saleTotal, productDiscount } = cartTotals([
     ...selectedItems.map((item) => ({ ...item, quantity: 1 })),
@@ -535,7 +503,7 @@ export default function StudentEnrollmentRequest() {
 
           {!loading && !error && (
             <ServiceCatalog
-              services={visibleServices}
+              services={orgFilteredServices}
               selected={selected}
               onToggle={toggle}
               planNotice={SINGLE_PLAN_NOTICE}
