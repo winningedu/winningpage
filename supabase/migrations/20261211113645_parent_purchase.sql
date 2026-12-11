@@ -76,6 +76,23 @@ begin
     end if;
   end if;
 
+  -- 기관 한정 상품은 자녀와 학부모 중 한쪽이 그 기관에 속하면 살 수 있고, 판매가 끝난 상품은 막는다.
+  for v_prod in
+    select p.tenant_id, p.sale_ends_at
+      from public.products p
+     where p.id = any (v_product_ids)
+       and (p.tenant_id is not null or p.sale_ends_at is not null)
+  loop
+    if v_prod.tenant_id is not null
+       and not public.fn_tenant_matches(v_prod.tenant_id, p_user_id, case when v_self then null else v_caller end) then
+      raise exception 'product_org_mismatch' using errcode = 'WC064';
+    end if;
+
+    if v_prod.sale_ends_at is not null and now() >= v_prod.sale_ends_at then
+      raise exception 'product_sale_ended' using errcode = 'WC065';
+    end if;
+  end loop;
+
   -- 추가 이용권(addon_only)은 같은 program_key 의 살아있는 부여가 있는 이용자만 주문하고 수량 1~10, 그 외 상품은 수량 1 만 허용한다.
   for v_addon in
     select p.addon_only, p.program_key,

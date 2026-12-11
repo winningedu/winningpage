@@ -213,4 +213,30 @@ select pg_temp.expect_text('일반 상품 수량 2', pg_temp.buy('parent', 'pare
 select pg_temp.expect_text('수량 0', pg_temp.buy('parent', 'parent', array['pp-diagnose-1m'], null, 0), 'WC068');
 select pg_temp.expect_text('0원 주문', pg_temp.buy('parent', 'parent', array['pp-free']), 'WC001');
 
+-- 8) 기관 한정 상품(WC064)은 자녀와 학부모 둘 중 한쪽만 기관에 속해도 살 수 있다. 판매 종료 상품은 WC065.
+insert into public.tenants (code, name, region, org_type, tier) values ('T8PPAAAA', 'pp-tenant', '서울', '학교', 'B');
+insert into public.products
+  (service_key, service_name, name, slug, program_key, list_price, price, duration_months, tenant_id)
+values
+  ('growth', 'spec', 'pp-org', 'pp-org', 'pp-growth', 30000, 30000, 1, (select id from public.tenants where code = 'T8PPAAAA'));
+insert into public.products
+  (service_key, service_name, name, slug, program_key, list_price, price, duration_months, sale_ends_at)
+values
+  ('growth', 'spec', 'pp-ended', 'pp-ended', 'pp-growth', 30000, 30000, 1, now() - interval '1 day');
+
+select pg_temp.expect_text('기관 밖 학부모와 자녀', pg_temp.buy('parent', 'child', array['pp-org']), 'WC064');
+select pg_temp.expect_text('기관 밖 학부모 본인 구매', pg_temp.buy('parent', 'parent', array['pp-org']), 'WC064');
+set local session_replication_role = replica;
+update public.profiles set tenant_id = (select id from public.tenants where code = 'T8PPAAAA') where id = (select v from fx where k = 'child');
+set local session_replication_role = origin;
+select pg_temp.expect_text('자녀만 기관에 속함', pg_temp.buy('parent', 'child', array['pp-org']), 'ok');
+set local session_replication_role = replica;
+update public.profiles set tenant_id = null where id = (select v from fx where k = 'child');
+set local session_replication_role = origin;
+set local session_replication_role = replica;
+update public.profiles set tenant_id = (select id from public.tenants where code = 'T8PPAAAA') where id = (select v from fx where k = 'parent');
+set local session_replication_role = origin;
+select pg_temp.expect_text('학부모만 기관에 속함', pg_temp.buy('parent', 'child', array['pp-org']), 'ok');
+select pg_temp.expect_text('판매 종료 상품', pg_temp.buy('parent', 'child', array['pp-ended']), 'WC065');
+
 rollback;
