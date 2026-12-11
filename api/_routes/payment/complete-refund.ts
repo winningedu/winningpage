@@ -496,6 +496,23 @@ export const completeRefund = createAdminApp()
         );
       }
 
+      // 보낼 계좌가 없으면 토스를 부르지 않는다. 보낸 금액을 남기기 전에 막는다.
+      if (
+        !cancelResult &&
+        isVirtualAccount &&
+        !(
+          clean(target.refund_bank) &&
+          clean(target.refund_account) &&
+          clean(target.refund_holder)
+        )
+      ) {
+        throw problem(
+          422,
+          "가상계좌 환불에는 환불계좌(은행/계좌번호/예금주) 정보가 필요합니다.",
+          COMPLETE_REFUND_CODE.REFUND_ACCOUNT_REQUIRED,
+        );
+      }
+
       // 토스로 보내기 전에 금액을 신청에 남긴다. 함수가 최대 환불 금액, 조정 사유, 이미 보낸 금액과의 일치를 판정한다.
       if (amount !== undefined) {
         const { error: amountError } = await userClient(c).rpc(
@@ -515,20 +532,30 @@ export const completeRefund = createAdminApp()
       }
 
       if (!cancelResult) {
-        // 새 취소 요청.
-        if (
-          isVirtualAccount &&
-          !(
-            clean(target.refund_bank) &&
-            clean(target.refund_account) &&
-            clean(target.refund_holder)
-          )
-        ) {
-          throw problem(
-            422,
-            "가상계좌 환불에는 환불계좌(은행/계좌번호/예금주) 정보가 필요합니다.",
-            COMPLETE_REFUND_CODE.REFUND_ACCOUNT_REQUIRED,
-          );
+        // 결과를 모르는 취소가 남아 있는 동안은 현금 환급이 열리지 않는다(fn_start_cash_refund WC167).
+        // 금액을 보낸 요청은 위 fn_set_refund_amount 가 남겼고, 금액 없는 요청은 여기서 상태를 조건으로 남긴다.
+        if (amount === undefined) {
+          const { data: marked, error: markError } = await supabaseAdmin
+            .from("refund_requests")
+            .update({ card_sent_amount: cancelAmount })
+            .eq("id", refundRequestId)
+            .in("status", ["approved", "processing"])
+            .select("id")
+            .maybeSingle();
+          if (markError) {
+            throw problem(
+              500,
+              "환불 완료 처리에 실패했습니다. 잠시 뒤 다시 눌러 주세요.",
+              COMPLETE_REFUND_CODE.REFUND_COMPLETE_FAILED,
+            );
+          }
+          if (!marked) {
+            throw problem(
+              409,
+              ALREADY_HANDLED,
+              COMPLETE_REFUND_CODE.STATUS_NOT_REFUNDABLE,
+            );
+          }
         }
 
         const cancelBody = buildCancelRequestBody({
@@ -562,19 +589,21 @@ export const completeRefund = createAdminApp()
         if (!cancelRes.ok) {
           // 돈이 안 움직였다. DB 를 건드리지 않고 토스 에러를 그대로 올린다.
           console.error("토스 결제취소 실패:", refundRequestId, cancelData);
-          // 확정 거절(409 처리 중을 뺀 4xx)은 돈이 안 움직였으므로 금액을 다시 고칠 수 있게 보낸 금액을 비운다.
-          if (
-            amount !== undefined &&
-            cancelRes.status < 500 &&
-            cancelRes.status !== 409
-          ) {
-            await recordOnRequest({ card_sent_amount: null });
-          }
+          // 확정 거절(409 처리 중, 429 요청 제한을 뺀 4xx)은 돈이 안 움직였으므로 보낸 금액을 비워 금액을 다시 고치거나 현금 환급할 수 있게 한다.
+          const clearSentAmount = async () => {
+            if (
+              cancelRes.status < 500 &&
+              ![409, 429].includes(cancelRes.status)
+            ) {
+              await recordOnRequest({ card_sent_amount: null });
+            }
+          };
           // 토스가 환불계좌의 번호나 예금주가 결제 구매자명과 다르다고 한 경우다. 우리가 이름을 따로 대조하지 않고 토스 판정을 그대로 알린다.
           if (cancelData?.code === TOSS_INVALID_REFUND_ACCOUNT) {
             // 고객 신청과 시스템 신청 모두 거절을 남겨 결제한 사람이 계좌를 다시 넣게 한다(REV-02-1#2.8).
             // 시스템 신청은 취소 불가 시각도 남겨 현금 환급(fn_start_cash_refund)으로 갈 수 있게 한다.
             const rejectedAt = new Date().toISOString();
+            await clearSentAmount();
             await recordOnRequest({
               ...(refundRequest.created_by_system && {
                 card_cancel_refused_at: rejectedAt,
@@ -593,6 +622,7 @@ export const completeRefund = createAdminApp()
           // 다시 조회한 결제에 이 환불 건의 취소가 있으면 기취소 경로처럼 그 취소로 완료 처리한다.
           // 취소되지 않은 결제일 때만 그 시각을 남겨 시스템 환불도 현금 환급(fn_start_cash_refund)으로 갈 수 있게 한다.
           if (!TOSS_CANCEL_UNAVAILABLE.has(String(cancelData?.code))) {
+            await clearSentAmount();
             throw problem(
               cancelRes.status,
               cancelData?.message || "토스 결제취소에 실패했습니다.",
@@ -613,6 +643,7 @@ export const completeRefund = createAdminApp()
             freshRes.ok &&
             !TOSS_CANCELED_STATUS.has(String(fresh.status))
           ) {
+            await clearSentAmount();
             await recordRefusal();
             throw problem(
               409,

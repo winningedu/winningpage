@@ -14,6 +14,7 @@ import {
   type PaymentKit,
   type Recorded,
   requestScenario,
+  timeoutError,
 } from "#api/_lib/payment/paymentParity.testkit.js";
 
 const hoisted = vi.hoisted(() => ({
@@ -291,7 +292,7 @@ describe("Hono 규칙이 강제하는 차이", () => {
         code: "CARD_CANCEL_UNAVAILABLE",
         tossCode,
       });
-      expect(kit.state.updates).toEqual([
+      expect(otherUpdates(kit)).toEqual([
         {
           table: "refund_requests",
           // 기준 시나리오는 문자열 id 를 보낸다(toss_cancel 저장과 같은 값을 쓴다).
@@ -304,6 +305,10 @@ describe("Hono 규칙이 강제하는 차이", () => {
   );
 
   // 자동 취소 실패 시스템 신청의 가상계좌 환불(REV-02#1). 계좌가 결제자 명의면 토스에 보내고, 토스가 계좌를 거절하면 그 답을 남겨 현금 환급으로 넘긴다.
+  // 보낸 금액(card_sent_amount) 기록을 뺀 쓰기. 보낸 금액은 아래 따로 본다.
+  const otherUpdates = (kit: PaymentKit) =>
+    kit.state.updates.filter((u) => !("card_sent_amount" in u.values));
+
   const systemVirtualAccount = (kit: PaymentKit) => {
     first.setup(kit);
     kit.state.rows.refund_requests = () => ({
@@ -519,7 +524,7 @@ describe("Hono 규칙이 강제하는 차이", () => {
       );
     const actual = await requestScenario(app, "/api/complete-refund", first);
     expect(actual.status).toBe(422);
-    expect(kit.state.updates).toEqual([
+    expect(otherUpdates(kit)).toEqual([
       {
         table: "refund_requests",
         filters: { id: "7" },
@@ -548,7 +553,7 @@ describe("Hono 규칙이 강제하는 차이", () => {
     const actual = await requestScenario(app, "/api/complete-refund", first);
     expect(actual.status).toBe(422);
     expect(actual.body).toMatchObject({ code: "REFUND_ACCOUNT_MISMATCH" });
-    expect(kit.state.updates).toEqual([
+    expect(otherUpdates(kit)).toEqual([
       {
         table: "refund_requests",
         filters: { id: "7" },
@@ -583,7 +588,7 @@ describe("Hono 규칙이 강제하는 차이", () => {
     expect(actual.body).toMatchObject({ code: "CARD_CANCEL_UNAVAILABLE" });
     expect(hoisted.toss).toHaveBeenCalledTimes(3);
     expect(hoisted.toss.mock.calls[2]?.[1]).not.toHaveProperty("method");
-    expect(kit.state.updates).toEqual([
+    expect(otherUpdates(kit)).toEqual([
       {
         table: "refund_requests",
         filters: { id: "7" },
@@ -612,7 +617,7 @@ describe("Hono 규칙이 강제하는 차이", () => {
       );
     const actual = await requestScenario(app, "/api/complete-refund", first);
     expect(actual.status).toBe(200);
-    expect(kit.state.updates).toEqual([
+    expect(otherUpdates(kit)).toEqual([
       {
         table: "refund_requests",
         filters: { id: "7" },
@@ -651,7 +656,7 @@ describe("Hono 규칙이 강제하는 차이", () => {
         );
       const actual = await requestScenario(app, "/api/complete-refund", first);
       expect(actual.body).toMatchObject({ code: "TOSS_CANCEL_FAILED" });
-      expect(kit.state.updates).toEqual([]);
+      expect(otherUpdates(kit)).toEqual([]);
     },
   );
 
@@ -804,6 +809,7 @@ describe("Hono 규칙이 강제하는 차이", () => {
     [400, [{ card_sent_amount: null }]],
     [403, [{ card_sent_amount: null }]],
     [409, []],
+    [429, []],
     [500, []],
   ])(
     "토스 취소가 %i 로 실패하면 보낸 금액 기록은 %j 이다",
@@ -844,6 +850,164 @@ describe("Hono 규칙이 강제하는 차이", () => {
     expect(actual.status).toBe(409);
     expect(actual.body).toMatchObject({ code: "WC166" });
     expect(hoisted.userRpc).not.toHaveBeenCalled();
+  });
+
+  // 결과를 모르는 취소가 남아 있는 동안 현금 환급이 열리지 않도록(WC167) 금액 없이 보내는 취소도 토스를 부르기 전에 보낸 금액을 남긴다.
+  const noAmount = { ...first, body: { refundRequestId: 7 } };
+  const lookupEmpty = () =>
+    new Response(JSON.stringify({ status: "DONE", cancels: [] }));
+  const tossError = (status: number, code: string) =>
+    new Response(JSON.stringify({ code, message: "x" }), { status });
+  const sentValues = (kit: PaymentKit) =>
+    kit.state.updates
+      .map((u) => u.values)
+      .filter((values) => "card_sent_amount" in values);
+
+  test("금액 없이 보내는 카드 취소도 토스 취소 전에 보낸 금액을 남긴다", async () => {
+    const kit = newKit();
+    approvedCard(kit);
+    applyEnv(kit);
+    let beforePost: unknown[] = [];
+    hoisted.toss
+      .mockResolvedValueOnce(lookupEmpty())
+      .mockImplementationOnce(async () => {
+        beforePost = sentValues(kit);
+        return new Response(
+          JSON.stringify({
+            cancels: [{ cancelAmount: 5000, cancelReason: "[rr:7] x" }],
+          }),
+        );
+      });
+
+    const actual = await requestScenario(app, "/api/complete-refund", noAmount);
+
+    expect(actual.status).toBe(200);
+    expect(beforePost).toEqual([{ card_sent_amount: 5000 }]);
+  });
+
+  test.each([
+    ["500", () => tossError(500, "COMMON_ERROR"), [{ card_sent_amount: 5000 }]],
+    ["409", () => tossError(409, "X"), [{ card_sent_amount: 5000 }]],
+    ["429", () => tossError(429, "X"), [{ card_sent_amount: 5000 }]],
+    [
+      "400",
+      () => tossError(400, "X"),
+      [{ card_sent_amount: 5000 }, { card_sent_amount: null }],
+    ],
+    [
+      "계좌 거절",
+      () => tossError(400, "INVALID_REFUND_ACCOUNT_INFO"),
+      [{ card_sent_amount: 5000 }, { card_sent_amount: null }],
+    ],
+  ])(
+    "금액 없이 보낸 취소가 %s 로 끝날 때 보낸 금액 기록",
+    async (_name, reply, values) => {
+      const kit = newKit();
+      approvedCard(kit);
+      applyEnv(kit);
+      hoisted.toss
+        .mockResolvedValueOnce(lookupEmpty())
+        .mockResolvedValueOnce(reply());
+
+      await requestScenario(app, "/api/complete-refund", noAmount);
+
+      expect(sentValues(kit)).toEqual(values);
+    },
+  );
+
+  test("취소 불가 답 뒤의 재조회가 실패하면 결과를 모르므로 보낸 금액을 남긴다", async () => {
+    const kit = newKit();
+    approvedCard(kit);
+    applyEnv(kit);
+    hoisted.toss
+      .mockResolvedValueOnce(lookupEmpty())
+      .mockResolvedValueOnce(tossError(403, "NOT_CANCELABLE_PAYMENT"))
+      .mockResolvedValueOnce(tossError(500, "COMMON_ERROR"));
+
+    await requestScenario(app, "/api/complete-refund", noAmount);
+
+    expect(sentValues(kit)).toEqual([{ card_sent_amount: 5000 }]);
+  });
+
+  test("보낸 금액을 남길 때 신청이 이미 처리됐으면 409 이고 토스 취소를 보내지 않는다", async () => {
+    const kit = newKit();
+    approvedCard(kit);
+    const row = kit.state.rows.refund_requests as () => unknown;
+    kit.state.rows.refund_requests = (filters) =>
+      filters?.status ? null : row();
+    applyEnv(kit);
+    hoisted.toss.mockResolvedValueOnce(lookupEmpty());
+
+    const actual = await requestScenario(app, "/api/complete-refund", noAmount);
+
+    expect(actual.status).toBe(409);
+    expect(hoisted.toss).toHaveBeenCalledTimes(1);
+  });
+
+  test("보낼 계좌가 없어 토스를 부르지 않는 가상계좌 환불은 보낸 금액을 남기지 않는다", async () => {
+    const kit = newKit();
+    approvedCard(kit);
+    kit.state.rows.orders = () => ({
+      id: "o1",
+      payment_key: "pk1",
+      amount: 5000,
+      raw: { virtualAccount: { bank: "88" } },
+    });
+    applyEnv(kit);
+    hoisted.toss.mockResolvedValueOnce(lookupEmpty());
+
+    const actual = await requestScenario(app, "/api/complete-refund", adjusted);
+
+    expect(actual.status).toBe(422);
+    expect(hoisted.userRpc).not.toHaveBeenCalled();
+    expect(kit.state.updates).toEqual([]);
+  });
+
+  // 결과를 모르는 취소의 복구 경로: 카드 환불을 다시 누르면 결제 조회가 기취소를 찾거나, 같은 멱등 키로 다시 보내 확정 결과를 받는다.
+  test.each([
+    [
+      "타임아웃 뒤 취소가 이미 나가 있으면 그 취소로 완료한다",
+      [{ cancelAmount: 5000, cancelReason: "[rr:7] 단순 변심" }],
+      1,
+    ],
+    ["타임아웃 뒤 취소가 없으면 같은 멱등 키로 다시 보내 완료한다", [], 2],
+  ])("%s", async (_name, cancels, expectedPosts) => {
+    const kit = newKit();
+    approvedCard(kit);
+    applyEnv(kit);
+    hoisted.toss
+      .mockResolvedValueOnce(lookupEmpty())
+      .mockRejectedValueOnce(timeoutError());
+    const lost = await requestScenario(app, "/api/complete-refund", noAmount);
+    expect(lost.status).toBeGreaterThanOrEqual(500);
+
+    hoisted.toss.mockResolvedValueOnce(
+      new Response(JSON.stringify({ status: "DONE", cancels })),
+    );
+    hoisted.toss.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          cancels: [{ cancelAmount: 5000, cancelReason: "[rr:7] x" }],
+        }),
+      ),
+    );
+    const retried = await requestScenario(
+      app,
+      "/api/complete-refund",
+      noAmount,
+    );
+
+    expect(retried.status).toBe(200);
+    const posts = hoisted.toss.mock.calls.filter(
+      ([, init]) => init?.method === "POST",
+    );
+    expect(posts).toHaveLength(expectedPosts);
+    for (const [, init] of posts) {
+      expect(init.headers["Idempotency-Key"]).toBe("refund-request-7");
+    }
+    expect(kit.userClients.at(-1)?.rpcs.at(-1)?.name).toBe(
+      "fn_complete_refund",
+    );
   });
 
   test("POST 가 아니면 405 와 Allow", async () => {
