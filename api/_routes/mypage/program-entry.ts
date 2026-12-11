@@ -13,7 +13,7 @@ import type { z } from "zod";
 import {
   programEntryBody,
   type programEntryResponse,
-} from "../../../shared/mypage/program-entry.js";
+} from "#shared/mypage/program-entry.js";
 import { assertNotQaAdminWrite } from "../../_lib/adminAuth.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";

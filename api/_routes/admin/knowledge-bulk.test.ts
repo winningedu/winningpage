@@ -1,7 +1,7 @@
 // POST /api/admin/knowledge-bulk 계약 검증. 권한, 본문 검증, 쓰기 컬럼 경계, 404.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { knowledgeBulkResultSchema } from "../../../shared/knowledge/contract.js";
+import { knowledgeBulkResultSchema } from "#shared/knowledge/contract.js";
 import {
   argsOf,
   callRoute,

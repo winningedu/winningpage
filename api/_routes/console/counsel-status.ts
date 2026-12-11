@@ -10,7 +10,7 @@ import type { z } from "zod";
 import {
   counselStatusRequestSchema,
   type counselStatusResponseSchema,
-} from "../../../shared/console/counsel-status.js";
+} from "#shared/console/counsel-status.js";
 import type { Database } from "../../../src/types/database.types.js";
 import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
 import { loadTenant } from "../../_lib/console/directory.js";

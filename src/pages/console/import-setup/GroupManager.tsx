@@ -4,19 +4,19 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useState } from "react";
 import type { z } from "zod";
-import { DialogContentBox } from "@/components/DialogContentBox";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogTitle } from "@/components/ui/dialog";
-import { ApiError, api } from "@/lib/http/client";
 import {
   type deleteGroupRequestSchema,
   deleteGroupResponseSchema,
-} from "../../../../shared/console/groups/delete.js";
+} from "#shared/console/groups/delete.js";
 import {
   type ConsoleGroup,
   type createGroupRequestSchema,
   createGroupResponseSchema,
-} from "../../../../shared/console/groups.js";
+} from "#shared/console/groups.js";
+import { DialogContentBox } from "@/components/DialogContentBox";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogTitle } from "@/components/ui/dialog";
+import { ApiError, api } from "@/lib/http/client";
 import Chip from "../Chip";
 import Notice from "../Notice";
 import { SAVE_FAILED_MESSAGE } from "../passwordRule";

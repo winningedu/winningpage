@@ -27,7 +27,7 @@ import {
   type scheduleResponse,
   type schedulesListResponse,
   scheduleUpdateBody,
-} from "../../../shared/goal/schedules.js";
+} from "#shared/goal/schedules.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { goalFail } from "../../_lib/goal/problem.js";
 import {

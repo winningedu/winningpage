@@ -7,8 +7,8 @@ import type { z } from "zod";
 import {
   memoHideRequestSchema,
   type memoHideResponseSchema,
-} from "../../../../shared/console/memos/hide.js";
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
+} from "#shared/console/memos/hide.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import {
   isMemoAuthor,

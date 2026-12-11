@@ -2,12 +2,9 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { createContext, useContext } from "react";
+import { CONSOLE_ERROR } from "#shared/console/contract.js";
+import { type ConsoleMe, meResponseSchema } from "#shared/console/me.js";
 import { ApiError, api } from "@/lib/http/client";
-import { CONSOLE_ERROR } from "../../../shared/console/contract.js";
-import {
-  type ConsoleMe,
-  meResponseSchema,
-} from "../../../shared/console/me.js";
 import { gradeLabel, isAcademyOrg } from "./classLabel";
 import type { GradeLabeler } from "./types";
 

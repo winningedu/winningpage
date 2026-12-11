@@ -2,7 +2,7 @@
 // 업로드 주소 발급(mentor-apply-upload-url)과 제출(mentor-apply)이 같은 상수를 쓴다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { MENTOR_APPLY_ERROR } from "../../../shared/apply/mentor-apply.js";
+import { MENTOR_APPLY_ERROR } from "#shared/apply/mentor-apply.js";
 import { ProblemError } from "../hono/problem.js";
 
 export const BUCKET = "mentor-applications";

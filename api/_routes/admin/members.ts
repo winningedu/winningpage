@@ -8,7 +8,7 @@
 // 목록 화면이 회원 수만큼 쿼리하지 않도록 program_access 와 tenants 는 한 번씩만 읽는다.
 // 응답 모양은 shared/members/contract.ts 를 따른다.
 
-import type { MembersList } from "../../../shared/members/contract.js";
+import type { MembersList } from "#shared/members/contract.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";

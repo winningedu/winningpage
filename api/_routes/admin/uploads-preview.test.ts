@@ -1,7 +1,7 @@
 // POST /api/admin/uploads/preview 계약 검증: 임시 객체의 읽기 URL.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { uploadPreviewSchema } from "../../../shared/uploads/preview.js";
+import { uploadPreviewSchema } from "#shared/uploads/preview.js";
 import {
   createSectionAdmin,
   createSectionDb,

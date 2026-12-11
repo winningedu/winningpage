@@ -24,8 +24,8 @@ import {
   cutsRowsQuery,
   type cutsRowsResponse,
   type jungsiMissingResponse,
-} from "../../../../shared/goal/admin-cuts.js";
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
+} from "#shared/goal/admin-cuts.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { allInOrder } from "../../../../src/lib/concurrency/allInOrder.js";
 import {
   mapDbError,

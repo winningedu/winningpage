@@ -1,11 +1,11 @@
 // W9 자료. 학생 목록과 학생 한 명의 코칭 결과를 따로 읽는다(목록이 먼저 와야 처음 열 학생이 정해진다).
 
 import { skipToken, useQuery } from "@tanstack/react-query";
+import { coachingReportResponseSchema } from "#shared/console/coaching/report.js";
+import { coachingServiceResponseSchema } from "#shared/console/coaching/service.js";
+import { coachingStudentsResponseSchema } from "#shared/console/coaching/students.js";
+import { coachingResponseSchema } from "#shared/console/coaching.js";
 import { ApiError, api } from "@/lib/http/client";
-import { coachingReportResponseSchema } from "../../../../shared/console/coaching/report.js";
-import { coachingServiceResponseSchema } from "../../../../shared/console/coaching/service.js";
-import { coachingStudentsResponseSchema } from "../../../../shared/console/coaching/students.js";
-import { coachingResponseSchema } from "../../../../shared/console/coaching.js";
 import type { ServiceKey } from "./types";
 
 /** q 가 있으면 서버가 실명으로 거른 목록이다(학교 관리자 이름 검색, 성과 이름 전체 일치). */

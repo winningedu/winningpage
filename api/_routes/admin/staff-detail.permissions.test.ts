@@ -1,7 +1,7 @@
 // PUT /api/admin/staff/:profileId/permissions 계약 검증. 개별 권한을 지우고 다시 넣는다(옛 화면과 같다).
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { savedItemsSchema } from "../../../shared/staff/detail.js";
+import { savedItemsSchema } from "#shared/staff/detail.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,

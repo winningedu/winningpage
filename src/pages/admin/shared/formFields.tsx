@@ -5,7 +5,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea as UiTextarea } from "@/components/ui/textarea";
 
 // 상태 값 정본은 shared/mentor-application/status.ts 다. 서버(PATCH 검증)와 같은 목록을 쓴다.
-export { MENTOR_APPLICATION_STATUS_OPTIONS } from "../../../../shared/mentor-application/status.js";
+export { MENTOR_APPLICATION_STATUS_OPTIONS } from "#shared/mentor-application/status.js";
 
 interface TextInputProps {
   value?: string | null;

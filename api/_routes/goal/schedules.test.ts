@@ -5,7 +5,7 @@ import {
   scheduleDeleteResponse,
   scheduleResponse,
   schedulesListResponse,
-} from "../../../shared/goal/schedules.js";
+} from "#shared/goal/schedules.js";
 
 const repo = vi.hoisted(() => ({
   openGoalSession: vi.fn(),

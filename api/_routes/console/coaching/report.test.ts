@@ -1,7 +1,7 @@
 // GET /api/console/coaching/report 계약 검증(W9b 리포트 보기 전용). 글만 돌려주고 열람마다 report_view 를 남긴다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { coachingReportResponseSchema } from "../../../../shared/console/coaching/report.js";
+import { coachingReportResponseSchema } from "#shared/console/coaching/report.js";
 import { scoreDiagnosisV3 } from "../../../../src/lib/diagnosis-v3/index.js";
 import {
   CALC_EXAMPLE_CONTEXT,

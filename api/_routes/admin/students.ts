@@ -10,7 +10,7 @@ import {
   STUDENT_SEARCH_SECTIONS,
   type StudentSearchList,
   studentSearchQuery,
-} from "../../../shared/student/contract.js";
+} from "#shared/student/contract.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";

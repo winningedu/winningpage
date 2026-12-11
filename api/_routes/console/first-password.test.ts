@@ -1,7 +1,7 @@
 // POST /api/console/first-password 계약 검증(W2). 임시 비밀번호 상태의 계정만 쓸 수 있다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { firstPasswordResponseSchema } from "../../../shared/console/first-password.js";
+import { firstPasswordResponseSchema } from "#shared/console/first-password.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../_lib/console/consoleTestKit.js";
 import {

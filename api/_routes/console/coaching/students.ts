@@ -9,7 +9,7 @@ import type { z } from "zod";
 import {
   coachingStudentsQuerySchema,
   type coachingStudentsResponseSchema,
-} from "../../../../shared/console/coaching/students.js";
+} from "#shared/console/coaching/students.js";
 import { loadProfileNames } from "../../../_lib/console/directory.js";
 import {
   displayNamesFor,

@@ -14,8 +14,8 @@ import {
   KAKAO_INTENT,
   kakaoStartBody,
   type kakaoStartResponseSchema,
-} from "../../../../shared/auth/kakao.js";
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
+} from "#shared/auth/kakao.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { authorizeUrl } from "../../../_lib/auth/kakao/client.js";
 import { setKakaoCookie } from "../../../_lib/auth/kakao/cookie.js";
 import { isKakaoExcluded } from "../../../_lib/auth/kakao/links.js";

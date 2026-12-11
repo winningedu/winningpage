@@ -1,7 +1,7 @@
 // 업로드 추출 결과 조립과 시간, 상한 판단(순수 함수). DB, Storage, 모델 호출은 핸들러가 맡는다.
 
 import type { z } from "zod";
-import type { extractResponseSchema } from "../../../../shared/growth/collect.js";
+import type { extractResponseSchema } from "#shared/growth/collect.js";
 import type { ActivityRow, ExtractionParse } from "../types.js";
 import {
   filterMaterialActivities,

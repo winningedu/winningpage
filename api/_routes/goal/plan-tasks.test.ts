@@ -6,7 +6,7 @@ import {
   planTaskDeleteResponse,
   planTaskResponse,
   planTasksListResponse,
-} from "../../../shared/goal/plan-tasks.js";
+} from "#shared/goal/plan-tasks.js";
 import { SUBJECT_LABEL_TO_CODE } from "../../_lib/goal/repo.js";
 
 const repo = vi.hoisted(() => ({

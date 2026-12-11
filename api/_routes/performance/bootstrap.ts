@@ -45,7 +45,7 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
-import type { bootstrapResponse } from "../../../shared/performance/bootstrap.js";
+import type { bootstrapResponse } from "#shared/performance/bootstrap.js";
 import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import { userFactory } from "../../_lib/hono/factory.js";

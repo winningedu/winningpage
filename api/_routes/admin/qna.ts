@@ -5,7 +5,7 @@
 // 담당자 후보와 담당자 지정 검사는 같은 규칙이다: 본사 관리자 = admin_members 상태 active(기관 선생님은 teachers 표라 여기 없다).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import {
   type AdminQnaAlertRecipients,
   type AdminQnaAnswerSaved,
@@ -26,17 +26,17 @@ import {
   adminVersionBody,
   QNA_ADMIN_ERROR,
   type QnaAnswerNotice,
-} from "../../../shared/qna/admin.js";
+} from "#shared/qna/admin.js";
 import {
   postIdParams,
   QNA_PAGE_SIZE,
   type QnaIntro,
-} from "../../../shared/qna/posts.js";
+} from "#shared/qna/posts.js";
 import {
   type AttachmentUrl,
   QNA_BUCKET,
   QNA_SIGNED_URL_SECONDS,
-} from "../../../shared/qna/uploads.js";
+} from "#shared/qna/uploads.js";
 import { CONSULT_ALERT_RECIPIENTS_KEY } from "../../_lib/consult/notify.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";

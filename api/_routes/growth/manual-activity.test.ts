@@ -7,7 +7,7 @@ import {
   MANUAL_ACTIVITY_LIMIT_MESSAGE,
   manualActivityDeleteResponse,
   manualActivityResponse,
-} from "../../../shared/growth/manual-activity.js";
+} from "#shared/growth/manual-activity.js";
 import {
   argsOf,
   callRoute,

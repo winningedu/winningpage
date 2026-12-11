@@ -20,8 +20,8 @@ import {
   KAKAO_RESULT,
   type kakaoIntentSchema,
   type kakaoResultSchema,
-} from "../../../../shared/auth/kakao.js";
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
+} from "#shared/auth/kakao.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { auditKakaoLink } from "../../../_lib/auth/kakao/audit.js";
 import {
   exchangeCode,

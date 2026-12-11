@@ -3,11 +3,11 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { api } from "@/lib/http/client";
 import {
   type NameRequest,
   nameResponseSchema,
-} from "../../../../shared/console/teachers/name.js";
+} from "#shared/console/teachers/name.js";
+import { api } from "@/lib/http/client";
 import Notice from "../Notice";
 import TextField from "../TextField";
 import { failureMessage } from "./roster";

@@ -9,12 +9,12 @@
 // 권한: 로그인한 교사(임시 비밀번호 상태 허용, allowMustChange).
 
 import type { z } from "zod";
-import { CONSOLE_ERROR } from "../../../shared/console/contract.js";
+import { CONSOLE_ERROR } from "#shared/console/contract.js";
 import {
   firstPasswordRequestSchema,
   type firstPasswordResponseSchema,
-} from "../../../shared/console/first-password.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+} from "#shared/console/first-password.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { createLoginAuthClient } from "../../_lib/auth/login.js";
 import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
 import {

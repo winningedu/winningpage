@@ -1,7 +1,7 @@
 // POST /api/console/teachers/import-preview 계약 검증(W15 미리보기). 행 판정만 하고 아무것도 쓰지 않는다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { importPreviewResponseSchema } from "../../../../shared/console/teachers/import-preview.js";
+import { importPreviewResponseSchema } from "#shared/console/teachers/import-preview.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { QNA_UPLOAD_ERROR } from "../../../shared/qna/uploads.js";
+import { QNA_UPLOAD_ERROR } from "#shared/qna/uploads.js";
 import { ProblemError } from "../hono/problem.js";
 import { attachUploads } from "./attachments.js";
 import { createQnaFake, USER_ID } from "./route.testkit.js";

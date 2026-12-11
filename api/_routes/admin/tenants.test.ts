@@ -2,10 +2,7 @@
 // POST 는 edit 로 fn_create_tenant 를 관리자 본인 토큰 클라이언트로 불러 새 기관을 만든다(최고 관리자 게이트와 created_by 가 auth.uid() 를 쓴다).
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import {
-  tenantListSchema,
-  tenantRowSchema,
-} from "../../../shared/tenants/contract.js";
+import { tenantListSchema, tenantRowSchema } from "#shared/tenants/contract.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,

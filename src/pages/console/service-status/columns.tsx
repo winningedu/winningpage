@@ -1,7 +1,7 @@
 // W8 서비스 탭마다의 열. 이름 열도 하나의 열이라 탭마다 위치가 다르다(학습진단은 긴급도 뒤).
 // 읽을 값이 없으면 칸을 비운다(기본값을 만들어 내지 않는다). 휴대폰 카드는 이름을 제목으로 쓰고 나머지 열을 줄로 쓴다.
 
-import type { StatusItem } from "../../../../shared/console/service-status.js";
+import type { StatusItem } from "#shared/console/service-status.js";
 import Chip from "../Chip";
 import { dateOf } from "../date";
 import NameCell from "../NameCell";

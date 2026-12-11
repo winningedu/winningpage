@@ -8,7 +8,7 @@ import type { z } from "zod";
 import {
   joinTenantBody,
   type joinTenantResponse,
-} from "../../../shared/enrollment/join-tenant.js";
+} from "#shared/enrollment/join-tenant.js";
 import { normalizeClassName } from "../../_lib/console/className.js";
 import { enrollmentRpcProblem } from "../../_lib/console/enrollmentErrors.js";
 import {

@@ -14,7 +14,7 @@ import {
   uploadIdParams,
   uploadUrlBody,
   type uploadUrlResponse,
-} from "../../../shared/qna/uploads.js";
+} from "#shared/qna/uploads.js";
 import { baseFactory } from "../../_lib/hono/factory.js";
 import {
   methodNotAllowed,

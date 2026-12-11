@@ -4,7 +4,7 @@
 // is_winning_admin() 읽기만 있고 쓰기 정책이 없었다. 이 라우트는 읽기 전용이라 쓰기 호출이 0이어야 한다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { goalStudentsResponse } from "../../../../shared/goal/admin-students.js";
+import { goalStudentsResponse } from "#shared/goal/admin-students.js";
 import { seedAdmin } from "../../../_lib/admin-sections/sectionTestKit.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import {

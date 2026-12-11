@@ -1,7 +1,6 @@
 // 본사 대시보드 서버 호출(api/admin/hq-dashboard/*). api 클라이언트가 인증과 X-Time-Zone 을 싣고, 실패는 ApiError 로 던져 useQuery 가 오류로 받는다.
 // 응답 스키마와 타입은 서버와 같은 계약(shared/hq-dashboard/contract.ts)을 쓴다. 스키마와 어긋나면 클라이언트와 서버 계약이 다른 것이라 SchemaValidationError 가 난다.
 
-import { api } from "@/lib/http/client";
 import {
   hqB2cSchema,
   hqSummarySchema,
@@ -10,7 +9,8 @@ import {
   hqUsageSchema,
   loginLogSchema,
   loginStatsSchema,
-} from "../../../../shared/hq-dashboard/contract.js";
+} from "#shared/hq-dashboard/contract.js";
+import { api } from "@/lib/http/client";
 
 export type {
   ContractStatus,
@@ -24,13 +24,13 @@ export type {
   LoginLogResponse,
   LoginSource,
   LoginStatsResponse,
-} from "../../../../shared/hq-dashboard/contract.js";
+} from "#shared/hq-dashboard/contract.js";
 
 import type {
   HqSummary,
   HqTenants,
   HqUsage,
-} from "../../../../shared/hq-dashboard/contract.js";
+} from "#shared/hq-dashboard/contract.js";
 
 // includeInternal 만 받는 세 라우트는 1(포함), 0(제외)을 그대로 보낸다.
 function internalParams(includeInternal: boolean) {

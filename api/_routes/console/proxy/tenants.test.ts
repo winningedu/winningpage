@@ -40,7 +40,7 @@ vi.mock("../../../_lib/supabaseAdmin.js", () => ({
   }),
 }));
 
-import { proxyTenantsResponseSchema } from "../../../../shared/console/proxy/tenants.js";
+import { proxyTenantsResponseSchema } from "#shared/console/proxy/tenants.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import { app } from "../../app.js";
 

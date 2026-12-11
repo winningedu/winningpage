@@ -168,7 +168,7 @@ import type { z } from "zod";
 import {
   designReportBody,
   type designReportResponse,
-} from "../../../shared/performance/design-report.js";
+} from "#shared/performance/design-report.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import { scheduleAfterResponse } from "../../_lib/afterResponse.js";

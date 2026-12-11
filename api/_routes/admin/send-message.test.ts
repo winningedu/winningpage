@@ -1,7 +1,7 @@
 // POST /api/admin/send-message 계약 검증. members 수정 권한이 있는 관리자만 회원에게 자유 문구 문자를 보낸다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { sendMessageResultSchema } from "../../../shared/send-message/contract.js";
+import { sendMessageResultSchema } from "#shared/send-message/contract.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,

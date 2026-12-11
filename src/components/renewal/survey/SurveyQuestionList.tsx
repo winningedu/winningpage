@@ -1,3 +1,4 @@
+import type { SurveyDraft } from "#shared/renewal-survey/types.js";
 import {
   type ChoiceQuestion,
   choicesFor,
@@ -14,7 +15,6 @@ import type {
   TrackCode,
 } from "@/lib/diagnosis-v3/types";
 import { draftTrack, q23Order, showsQ3Target } from "@/lib/renewalSurvey";
-import type { SurveyDraft } from "../../../../shared/renewal-survey/types.js";
 import CascadingSelect from "./CascadingSelect";
 import ConditionalTextInput from "./ConditionalTextInput";
 import {

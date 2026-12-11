@@ -7,7 +7,7 @@ import type { z } from "zod";
 import {
   classesQuerySchema,
   type classesResponseSchema,
-} from "../../../shared/console/classes.js";
+} from "#shared/console/classes.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import {
   compareClassName,

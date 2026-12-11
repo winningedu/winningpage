@@ -8,7 +8,7 @@
 import {
   STUDENT_PROFILE_CODE,
   studentPromoteBody,
-} from "../../../shared/student-profile/contract.js";
+} from "#shared/student-profile/contract.js";
 import { assertNotQaAdminWrite } from "../../_lib/adminAuth.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";

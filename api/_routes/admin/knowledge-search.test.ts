@@ -1,7 +1,7 @@
 // POST /api/admin/knowledge-search 계약 검증. 읽기 POST 라 view 권한이면 된다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { searchPreviewResultSchema } from "../../../shared/knowledge/contract.js";
+import { searchPreviewResultSchema } from "#shared/knowledge/contract.js";
 import {
   callRoute,
   createAdminFake,

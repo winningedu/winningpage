@@ -33,7 +33,7 @@ vi.mock("../../_lib/accessLog/adminWrite.js", async (importOriginal) => ({
 import {
   adminAlertRecipientsSchema,
   QNA_ADMIN_ERROR,
-} from "../../../shared/qna/admin.js";
+} from "#shared/qna/admin.js";
 import { app } from "../app.js";
 
 const route = { app, path: "/api/admin/qna/alert-recipients" };

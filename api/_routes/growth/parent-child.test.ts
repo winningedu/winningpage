@@ -2,7 +2,7 @@
 // DB 는 호출한 필터를 기록하는 가짜(adminRoute.testkit)로 바꾸고, 성공 본문은 계약 스키마로 읽는다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { parentChildResponse } from "../../../shared/growth/parent-child.js";
+import { parentChildResponse } from "#shared/growth/parent-child.js";
 import {
   callRoute,
   callsOf,

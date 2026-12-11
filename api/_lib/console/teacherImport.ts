@@ -7,12 +7,12 @@ import type { z } from "zod";
 import type {
   importRequestSchema,
   importResponseSchema,
-} from "../../../shared/console/teachers/import.js";
+} from "#shared/console/teachers/import.js";
 import type {
   importReasonSchema,
   importRowSchema,
   importVerdictSchema,
-} from "../../../shared/console/teachers/import-preview.js";
+} from "#shared/console/teachers/import-preview.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import { writeConsoleAuditLog } from "./audit.js";

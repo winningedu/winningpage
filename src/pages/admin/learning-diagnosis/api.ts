@@ -3,8 +3,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { z } from "zod";
-import { api } from "@/lib/http/client";
-import { toastError } from "@/pages/admin/shared/adminToast";
 import {
   type OptionCreateInput,
   type OptionPatchInput,
@@ -13,7 +11,9 @@ import {
   programSchema,
   type QuestionInput,
   questionSchema,
-} from "../../../../shared/learning-diagnosis/contract.js";
+} from "#shared/learning-diagnosis/contract.js";
+import { api } from "@/lib/http/client";
+import { toastError } from "@/pages/admin/shared/adminToast";
 
 export type DiagnosisWrite =
   | { method: "post"; path: "questions"; json: QuestionInput }

@@ -5,7 +5,7 @@ import type { z } from "zod";
 import {
   appSettingQuery,
   type appSettingResponse,
-} from "../../../shared/admission-public/settings.js";
+} from "#shared/admission-public/settings.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

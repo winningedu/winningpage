@@ -8,7 +8,7 @@ import {
   studentNameResponse,
   type studentProfileBody,
   type studentPromoteBody,
-} from "../../../shared/student-profile/contract.js";
+} from "#shared/student-profile/contract.js";
 import { ApiError, api } from "../http/client";
 
 type StudentProfileInput = z.input<typeof studentProfileBody>;

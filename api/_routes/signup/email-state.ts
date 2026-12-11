@@ -15,7 +15,7 @@ import {
   EMAIL_STATE_RATE_LIMITED_MESSAGE,
   emailStateBody,
   type emailStateResponseSchema,
-} from "../../../shared/signup/email-state.js";
+} from "#shared/signup/email-state.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

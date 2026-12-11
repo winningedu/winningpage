@@ -2,13 +2,13 @@
 // section 은 서버가 권한을 확인하는 메뉴 키다. 호출 화면의 메뉴 키를 그대로 넘긴다.
 
 import { queryOptions } from "@tanstack/react-query";
-import { api } from "@/lib/http/client";
 import {
   STUDENT_SEARCH_SECTIONS,
   type StudentSearchItem,
   type StudentSearchSection,
   studentSearchSchema,
-} from "../../../../shared/student/contract.js";
+} from "#shared/student/contract.js";
+import { api } from "@/lib/http/client";
 
 export type { StudentSearchItem, StudentSearchSection };
 export { STUDENT_SEARCH_SECTIONS };

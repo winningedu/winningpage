@@ -1,7 +1,7 @@
 // GET /api/console/me 계약 검증. 콘솔 셸이 역할, 기관, 대행 배너, 임시 비밀번호 상태를 한 번에 읽는다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { meResponseSchema } from "../../../shared/console/me.js";
+import { meResponseSchema } from "#shared/console/me.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../_lib/console/consoleTestKit.js";
 import {

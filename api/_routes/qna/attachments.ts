@@ -7,7 +7,7 @@ import {
   QNA_BUCKET,
   QNA_SIGNED_URL_SECONDS,
   uploadIdParams,
-} from "../../../shared/qna/uploads.js";
+} from "#shared/qna/uploads.js";
 import { baseFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, notFound } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

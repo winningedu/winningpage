@@ -26,7 +26,7 @@ import {
   NICE_IDENTITY_RESULT_MESSAGE,
   niceIdentityResultRequestSchema,
   type niceIdentityResultResponseSchema,
-} from "../../../shared/account/nice-identity-result.js";
+} from "#shared/account/nice-identity-result.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

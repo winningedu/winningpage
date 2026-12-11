@@ -18,12 +18,12 @@ import type {
   SubmissionLabel,
   TopicDetail,
   ValidationIssue,
-} from "../../../shared/inquiry/contract.js";
+} from "#shared/inquiry/contract.js";
 import type {
   ArchivedItem,
   OpenItem,
   ReportsListItem,
-} from "../../../shared/inquiry/reports.js";
+} from "#shared/inquiry/reports.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import type { callText } from "../ai/gemini.js";
 
@@ -80,7 +80,7 @@ export type {
   TopicDetail,
   TopicView,
   ValidationIssue,
-} from "../../../shared/inquiry/contract.js";
+} from "#shared/inquiry/contract.js";
 export type { ArchivedItem, OpenItem, ReportsListItem };
 
 /** 서비스 롤 DB 클라이언트. */

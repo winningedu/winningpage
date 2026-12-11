@@ -8,7 +8,7 @@ import type { z } from "zod";
 import {
   selfAssignBody,
   type selfAssignResponse,
-} from "../../../shared/enrollment/self-assign.js";
+} from "#shared/enrollment/self-assign.js";
 import { normalizeClassName } from "../../_lib/console/className.js";
 import { loadTenant } from "../../_lib/console/directory.js";
 import { enrollmentRpcProblem } from "../../_lib/console/enrollmentErrors.js";

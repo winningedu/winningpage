@@ -1,10 +1,7 @@
 // 쿠폰 rpc 가 던지는 SQLSTATE 를 problem 오류로 바꾼다. 매핑에 없는 오류는 일반 예외라 500 이 된다.
 
-import {
-  COUPON_ERROR,
-  type CouponErrorCode,
-} from "../../../shared/coupon/contract.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+import { COUPON_ERROR, type CouponErrorCode } from "#shared/coupon/contract.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { ProblemError } from "../hono/problem.js";
 
 export type RpcErrorMap = Record<

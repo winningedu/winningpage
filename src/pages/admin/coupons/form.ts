@@ -1,6 +1,6 @@
 // 쿠폰 등록과 수정 폼 상태와 변환. 입력 검사는 화면에서 먼저 하고 서버 CHECK 는 마지막 방어선이다.
 
-import type { CouponSaveInput } from "../../../../shared/coupon/contract.js";
+import type { CouponSaveInput } from "#shared/coupon/contract.js";
 import type { CouponRow } from "./api";
 import { DISCOUNT_TYPES, GRANT_TYPES } from "./copy";
 import type { CouponForm } from "./types.js";

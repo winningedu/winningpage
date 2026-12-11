@@ -1,7 +1,7 @@
+import { tenantOptionsSchema } from "#shared/tenant-options/contract.js";
 import HeroSection from "@/components/landing/HeroSection";
 import { ApiError, api } from "@/lib/http/client";
 import type { FieldOption } from "@/pages/admin/types";
-import { tenantOptionsSchema } from "../../../../shared/tenant-options/contract.js";
 
 // ── 폼 사이드 미리보기: 공개 홈과 같은 HeroSection 으로 입력값 한 장을 그린다 ──
 

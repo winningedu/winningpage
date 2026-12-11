@@ -4,14 +4,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { z } from "zod";
+import {
+  enrollmentRequestSchema,
+  enrollmentResponseSchema,
+} from "#shared/console/students/enrollment.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { ApiError, api } from "@/lib/http/client";
-import {
-  enrollmentRequestSchema,
-  enrollmentResponseSchema,
-} from "../../../../shared/console/students/enrollment.js";
 import {
   CONFLICT_MESSAGE,
   NUMBER_INVALID_MESSAGE,

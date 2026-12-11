@@ -29,7 +29,7 @@ import {
   CHANGE_PHONE_ERROR,
   changePhoneBody,
   type changePhoneResponseSchema,
-} from "../../../shared/account/change-phone.js";
+} from "#shared/account/change-phone.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";

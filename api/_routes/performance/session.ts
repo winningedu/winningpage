@@ -50,7 +50,7 @@ import {
   type sessionDetailResponse,
   sessionQuery,
   type sessionWriteResponse,
-} from "../../../shared/performance/session.js";
+} from "#shared/performance/session.js";
 import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import { userFactory } from "../../_lib/hono/factory.js";

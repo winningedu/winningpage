@@ -9,7 +9,7 @@
 //   200 { profile }   401 UNAUTHENTICATED
 
 import type { z } from "zod";
-import type { headerProfileResponse } from "../../../shared/mypage/header-profile.js";
+import type { headerProfileResponse } from "#shared/mypage/header-profile.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

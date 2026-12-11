@@ -48,7 +48,7 @@ export function getMockPaidOrders(): MockPaidOrder[] {
   ];
 }
 
-import { checkServiceAccessResponse } from "../../shared/account/check-service-access.js";
+import { checkServiceAccessResponse } from "#shared/account/check-service-access.js";
 import { api, hasSession } from "./http/client";
 import { parseTenantReason, type TenantBlockReason } from "./tenantBlock";
 

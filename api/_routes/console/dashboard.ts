@@ -9,7 +9,7 @@ import type { z } from "zod";
 import {
   dashboardQuerySchema,
   type dashboardResponseSchema,
-} from "../../../shared/console/dashboard.js";
+} from "#shared/console/dashboard.js";
 import { ymdIn } from "../../../src/lib/time/day.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import { loadTenant, readAll } from "../../_lib/console/directory.js";

@@ -26,8 +26,8 @@
 import {
   type ResendReportResult,
   resendReportBody,
-} from "../../../../shared/goal/admin-students.js";
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
+} from "#shared/goal/admin-students.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import {
   diffDaysYMD,
   getMondayYMD,

@@ -22,19 +22,19 @@
 //   롤백 자체가 실패해도 사용자에게 다시 알리지 않는다 — 이미 보여줄 실패가 있고,
 //   최후 수단으로 24시간 고아 스윕이 같은 자리를 치운다.
 
-import { uploadToSignedUrl } from "@/components/growth/collect/signedUpload";
 import {
   type AnalyzeGuideBodyInput,
   analyzeGuideResponse,
-} from "../../../shared/performance/analyze-guide.js";
+} from "#shared/performance/analyze-guide.js";
 import {
   type DiscardAttachmentBodyInput,
   discardAttachmentResponse,
-} from "../../../shared/performance/discard-attachment.js";
+} from "#shared/performance/discard-attachment.js";
 import {
   type UploadUrlBodyInput,
   uploadUrlResponse,
-} from "../../../shared/performance/upload-url.js";
+} from "#shared/performance/upload-url.js";
+import { uploadToSignedUrl } from "@/components/growth/collect/signedUpload";
 import { api } from "../http/client";
 import {
   AI_CALL_TIMEOUT_MS,

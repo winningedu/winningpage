@@ -9,7 +9,7 @@
 //   200 { agreed: true }   401 UNAUTHENTICATED   405 METHOD_NOT_ALLOWED   500
 
 import type { z } from "zod";
-import type { agreePaymentTermsResponse } from "../../../shared/checkout/agree-payment-terms.js";
+import type { agreePaymentTermsResponse } from "#shared/checkout/agree-payment-terms.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

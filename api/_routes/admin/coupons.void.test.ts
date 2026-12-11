@@ -29,7 +29,7 @@ vi.mock("../../_lib/supabaseUser.js", () => ({
   },
 }));
 
-import { redemptionResultSchema } from "../../../shared/coupon/contract.js";
+import { redemptionResultSchema } from "#shared/coupon/contract.js";
 import { app } from "../app.js";
 
 const handler = { app, path: "/api/admin/coupons/redemptions/:id/void" };

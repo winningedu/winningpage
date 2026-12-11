@@ -5,7 +5,7 @@ import type { z } from "zod";
 import {
   guidelineResourceIndexQuery,
   type guidelineResourceIndexResponse,
-} from "../../../shared/admission-public/guidelines.js";
+} from "#shared/admission-public/guidelines.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

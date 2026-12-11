@@ -1,6 +1,6 @@
 // analyze, write, verify, finalize 가 함께 쓰는 순수 보조.
 
-import { writtenReportSchema } from "../../../../shared/selfeval/write.js";
+import { writtenReportSchema } from "#shared/selfeval/write.js";
 import { type Db, updateSession } from "../db.js";
 import type {
   ActivityRecordLike,

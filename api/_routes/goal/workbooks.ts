@@ -19,7 +19,7 @@ import {
   workbookPutBody,
   type workbookResponse,
   type workbooksListResponse,
-} from "../../../shared/goal/workbooks.js";
+} from "#shared/goal/workbooks.js";
 import { goalFail } from "../../_lib/goal/problem.js";
 import {
   buildWorkbookPayload,

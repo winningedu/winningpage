@@ -6,7 +6,7 @@ import {
   childReportsListResponseSchema,
   reportDetailResponseSchema,
   reportsListResponseSchema,
-} from "../../../shared/growth/reports.js";
+} from "#shared/growth/reports.js";
 import {
   argsOf,
   callRoute,

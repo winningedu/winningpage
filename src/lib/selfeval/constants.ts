@@ -1,4 +1,4 @@
-import { ANALYSIS_FIELDS } from "../../../shared/selfeval/contract.js";
+import { ANALYSIS_FIELDS } from "#shared/selfeval/contract.js";
 import type { AnalysisField, Area, GrowthStage, LinkType } from "./types.js";
 
 export const AREA_LABELS: Record<Area, string> = {

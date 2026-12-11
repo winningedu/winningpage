@@ -1,7 +1,7 @@
 // POST /api/console/teachers/reissue 계약 검증. 비밀번호 설정 전이고 마지막 발송이 실패했거나 발송 기록이 없는 계정에만 새 임시 비밀번호를 준다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { reissueResponseSchema } from "../../../../shared/console/teachers/reissue.js";
+import { reissueResponseSchema } from "#shared/console/teachers/reissue.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {

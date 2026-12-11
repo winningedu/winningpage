@@ -3,7 +3,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import {
   type authorPreviewSchema,
   createPostBody,
@@ -16,7 +16,7 @@ import {
   QNA_ERROR,
   QNA_PAGE_SIZE,
   updatePostBody,
-} from "../../../shared/qna/posts.js";
+} from "#shared/qna/posts.js";
 import { notifyConsultReceived } from "../../_lib/consult/notify.js";
 import { escapeIlike } from "../../_lib/growth/ops/list.js";
 import { baseFactory } from "../../_lib/hono/factory.js";

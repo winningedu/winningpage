@@ -11,7 +11,7 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
-import type { ConsoleMe } from "../../../shared/console/me.js";
+import type { ConsoleMe } from "#shared/console/me.js";
 import ConsoleNav from "./ConsoleNav";
 import { ToastProvider } from "./Toast";
 import { adminMe, homeroomMe, proxyMe } from "./testUtils";

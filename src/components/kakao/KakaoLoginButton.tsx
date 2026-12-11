@@ -5,10 +5,10 @@
 // 이 화면에 돌려보내면(라우터 state.kakaoNotice) KakaoNotice 가 버튼 아래 문구나 안내 창으로 알린다.
 import { useLocation } from "react-router";
 import type { z } from "zod";
+import type { kakaoIntentSchema } from "#shared/auth/kakao.js";
 import { kakaoStartFailureText, useKakaoStart } from "@/lib/kakao/api";
 import { KAKAO_COPY, KAKAO_LOGIN_LABEL } from "@/lib/kakao/copy";
 import { rememberKakaoReturn } from "@/lib/kakao/flow";
-import type { kakaoIntentSchema } from "../../../shared/auth/kakao.js";
 import KakaoNotice from "./KakaoNotice";
 
 interface KakaoLoginButtonProps {

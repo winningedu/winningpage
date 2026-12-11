@@ -1,7 +1,7 @@
 // POST /api/console/org-info/confirm 계약 검증(W17, 교 #230, #231). 최종확인은 한 번만 되고 이후 기관 정보는 조회 전용이다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { orgInfoConfirmResponseSchema } from "../../../../shared/console/org-info/confirm.js";
+import { orgInfoConfirmResponseSchema } from "#shared/console/org-info/confirm.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {

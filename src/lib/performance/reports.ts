@@ -19,7 +19,7 @@ import {
   type ReportsQueryInput,
   reportDetailResponse,
   reportsListResponse,
-} from "../../../shared/performance/reports.js";
+} from "#shared/performance/reports.js";
 import { api } from "../http/client";
 import { performanceRequest } from "./apiClient";
 import type { PerformanceResult } from "./types";

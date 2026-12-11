@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
+import { SURVEY_LABELS } from "#shared/growth-report/surveyLabels.js";
 import { SURVEY_QUESTIONS } from "../../../../api/_lib/growth/intake/survey.js";
-import { SURVEY_LABELS } from "../../../../shared/growth-report/surveyLabels.js";
 
 describe("SURVEY_LABELS", () => {
   test("서버 문항 key 24개와 1:1 이다", () => {

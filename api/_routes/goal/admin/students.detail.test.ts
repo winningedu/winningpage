@@ -2,7 +2,7 @@
 // goal_probability_logs 와 슬롯별 현재 컷을 돌려준다. 읽기 전용(구 RLS 에 쓰기 정책 없음).
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { goalStudentDetailResponse } from "../../../../shared/goal/admin-students.js";
+import { goalStudentDetailResponse } from "#shared/goal/admin-students.js";
 import { seedAdmin } from "../../../_lib/admin-sections/sectionTestKit.js";
 import {
   createKitState,

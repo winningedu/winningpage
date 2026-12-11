@@ -32,7 +32,7 @@
 // 오버라이드 규칙을 이 파일에 베껴 쓰면 두 벌이 갈린다(buildWeeklySchedule 주석 참고).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { intakeBody } from "../../../shared/goal/intake.js";
+import { intakeBody } from "#shared/goal/intake.js";
 import {
   fiveScaleToNine,
   middleAvgToNine,

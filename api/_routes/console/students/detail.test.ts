@@ -1,7 +1,7 @@
 // GET /api/console/students/detail 계약 검증(W6a 학생 상세). 실명으로 보이고 여는 일은 접근 로그에 남는다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { studentDetailResponseSchema } from "../../../../shared/console/students/detail.js";
+import { studentDetailResponseSchema } from "#shared/console/students/detail.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {

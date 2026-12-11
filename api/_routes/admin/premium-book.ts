@@ -9,7 +9,7 @@ import {
   type PremiumBookPageList,
   pageBody,
   pageIdParams,
-} from "../../../shared/premium-book/contract.js";
+} from "#shared/premium-book/contract.js";
 import { mapBounded } from "../../../src/lib/concurrency/mapBounded.js";
 import {
   PUBLIC_BUCKET,

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import type { SurveySearchKind } from "../../../../shared/growth/survey-search.js";
+import type { SurveySearchKind } from "#shared/growth/survey-search.js";
 import {
   SEARCH_DEBOUNCE_MS,
   type SearchOutcome,

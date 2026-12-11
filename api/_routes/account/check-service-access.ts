@@ -52,8 +52,8 @@ import {
   CHECK_SERVICE_ACCESS_CODE,
   checkServiceAccessBody,
   type checkServiceAccessResponse,
-} from "../../../shared/account/check-service-access.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+} from "#shared/account/check-service-access.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   enrollmentGradeSchema,
   enrollmentResponseSchema,
-} from "../../../../shared/console/students/enrollment.js";
+} from "#shared/console/students/enrollment.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import { ENROLLMENT_GRADES } from "../../../_lib/console/enrollmentInput.js";
 

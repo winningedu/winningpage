@@ -22,8 +22,8 @@
 // 판단은 _lib/inquiry/requests.ts, assets.ts, session.ts, views.ts 의 순수 함수로 검증한다.
 
 import { z } from "zod";
-import type { AssetsResponse } from "../../../shared/inquiry/assets.js";
-import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
+import type { AssetsResponse } from "#shared/inquiry/assets.js";
+import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";

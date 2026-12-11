@@ -4,14 +4,14 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useRef, useState } from "react";
+import {
+  type ImportPreviewRequest,
+  importPreviewResponseSchema,
+} from "#shared/console/teachers/import-preview.js";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { api } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
-import {
-  type ImportPreviewRequest,
-  importPreviewResponseSchema,
-} from "../../../../shared/console/teachers/import-preview.js";
 import FormatErrorDialog, { dropSubject } from "../FormatErrorDialog";
 import PageHeader from "../PageHeader";
 import type { FormatErrorItem } from "../types";

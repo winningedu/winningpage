@@ -14,7 +14,7 @@ import {
   type IssuedUpload,
   issueUploadBody,
   removeUploadsBody,
-} from "../../../shared/uploads/contract.js";
+} from "#shared/uploads/contract.js";
 import { uploadRulesFor } from "../../_lib/admin-sections/uploadRules.js";
 import {
   buildTempName,

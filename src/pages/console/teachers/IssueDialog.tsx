@@ -3,12 +3,12 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { api } from "@/lib/http/client";
 import {
   type IssueRequest,
   issueResponseSchema,
-} from "../../../../shared/console/teachers/issue.js";
-import { unissuedResponseSchema } from "../../../../shared/console/teachers/unissued.js";
+} from "#shared/console/teachers/issue.js";
+import { unissuedResponseSchema } from "#shared/console/teachers/unissued.js";
+import { api } from "@/lib/http/client";
 import FilterSelect from "../FilterSelect";
 import Notice from "../Notice";
 import { ADMIN_ROLE_LABEL, HOMEROOM_ROLE_LABEL } from "../roleLabel";

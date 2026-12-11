@@ -9,6 +9,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import type { z } from "zod";
+import { findAccountByPhoneResponseSchema } from "#shared/account/find-account-by-phone.js";
 import {
   AuthLayout,
   AuthTitle,
@@ -28,7 +29,6 @@ import {
   sendPhoneCode,
   verifyPhoneCode,
 } from "@/lib/phoneVerification";
-import { findAccountByPhoneResponseSchema } from "../../shared/account/find-account-by-phone.js";
 
 type FieldStatus = "default" | "error" | "success";
 interface FieldMessage {

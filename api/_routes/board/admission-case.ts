@@ -5,7 +5,7 @@ import type { z } from "zod";
 import {
   admissionCaseQuery,
   type admissionCaseResponse,
-} from "../../../shared/board/admission-cases.js";
+} from "#shared/board/admission-cases.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, notFound } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

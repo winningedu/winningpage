@@ -30,8 +30,8 @@
 // 월간 period='YYYY-MM'. 생략하면 오늘(학생 현지) 기준 이번 주/이번 달로 기본값 처리한다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { GOAL_ERROR } from "../../../shared/goal/contract.js";
-import { reportQuery } from "../../../shared/goal/report.js";
+import { GOAL_ERROR } from "#shared/goal/contract.js";
+import { reportQuery } from "#shared/goal/report.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { toNum } from "../../../src/lib/goal/report/aggregate.js";
 import { ymdIn } from "../../../src/lib/time/day.js";

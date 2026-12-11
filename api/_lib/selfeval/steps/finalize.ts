@@ -6,7 +6,7 @@ import type { z } from "zod";
 import type {
   finalizeBody,
   finalizeResponse,
-} from "../../../../shared/selfeval/finalize.js";
+} from "#shared/selfeval/finalize.js";
 import type { completePlanItemFromProgram } from "../../growth/plan/complete.js";
 import { type Db, finalizeSession, updateSession } from "../db.js";
 import { guardStep } from "../session.js";

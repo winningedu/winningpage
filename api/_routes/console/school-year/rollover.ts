@@ -12,7 +12,7 @@ import type { z } from "zod";
 import {
   rolloverRequestSchema,
   type rolloverResponseSchema,
-} from "../../../../shared/console/school-year/rollover.js";
+} from "#shared/console/school-year/rollover.js";
 import type { Database } from "../../../../src/types/database.types.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import { loadTenant } from "../../../_lib/console/directory.js";

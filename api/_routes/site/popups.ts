@@ -6,10 +6,7 @@
 //   옛 화면이 건 필터(id, title, url, image_url, mobile_image_url, open_new_window, start_date, end_date, sort_order, is_active 열, 활성 행 조건, 정렬)를 그대로 건다. 어떤 열도 더 넓히지 않는다.
 
 import type { z } from "zod";
-import {
-  popupsQuery,
-  type popupsResponse,
-} from "../../../shared/site/popups.js";
+import { popupsQuery, type popupsResponse } from "#shared/site/popups.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

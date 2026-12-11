@@ -11,44 +11,44 @@ import type {
   analyzeBody,
   analyzeEditResponse,
   analyzeRunResponse,
-} from "../../../shared/selfeval/analyze.js";
-import type { HIGH_GRADES } from "../../../shared/selfeval/contract.js";
+} from "#shared/selfeval/analyze.js";
+import type { HIGH_GRADES } from "#shared/selfeval/contract.js";
 import {
   ANALYSIS_FIELDS,
   type areaSchema,
   type GROWTH_STAGES,
   type sessionStepSchema,
   type targetCharsModeSchema,
-} from "../../../shared/selfeval/contract.js";
+} from "#shared/selfeval/contract.js";
 import type {
   finalizeResponse,
   promotedRecord,
-} from "../../../shared/selfeval/finalize.js";
+} from "#shared/selfeval/finalize.js";
 import type {
   manualInputSchema,
   pickLinkResponseSchema,
   pickListResponseSchema,
   pickManualResponseSchema,
   pickSelectResponseSchema,
-} from "../../../shared/selfeval/pick.js";
-import type { entryResponseSchema } from "../../../shared/selfeval/reports.js";
+} from "#shared/selfeval/pick.js";
+import type { entryResponseSchema } from "#shared/selfeval/reports.js";
 import type {
   generationSectionsSchema,
   mandatoryFixSchema,
   sentenceSchema,
   verificationSectionsSchema,
-} from "../../../shared/selfeval/sections.js";
+} from "#shared/selfeval/sections.js";
 import type {
   analysisSchema,
   SessionBasicsInput,
   sessionDetailResponseSchema,
   sessionResponseSchema,
-} from "../../../shared/selfeval/session.js";
-import type { verifyResponse } from "../../../shared/selfeval/verify.js";
+} from "#shared/selfeval/session.js";
+import type { verifyResponse } from "#shared/selfeval/verify.js";
 import type {
   writeEditResponse,
   writeGenerateResponse,
-} from "../../../shared/selfeval/write.js";
+} from "#shared/selfeval/write.js";
 
 export type BasicsErrors = Partial<
   Record<
@@ -90,7 +90,7 @@ export interface CandidateFilter {
   source?: "performance" | "deep" | "manual" | undefined;
 }
 
-export { LINK_TYPES } from "../../../shared/selfeval/pick.js";
+export { LINK_TYPES } from "#shared/selfeval/pick.js";
 /** 고등학교 학년 라벨. 값은 shared/selfeval/contract.ts 의 HIGH_GRADES 다. */
 export type HighGrade = (typeof HIGH_GRADES)[number];
 export { ANALYSIS_FIELDS };

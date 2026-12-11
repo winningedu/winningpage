@@ -4,12 +4,12 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { ApiError, api } from "@/lib/http/client";
 import {
   type RegisterRequest,
   registerResponseSchema,
-} from "../../../../shared/console/teachers/register.js";
+} from "#shared/console/teachers/register.js";
+import { Button } from "@/components/ui/button";
+import { ApiError, api } from "@/lib/http/client";
 import Notice from "../Notice";
 import TextField from "../TextField";
 import { useGradeLabel, useIsAcademy } from "../useConsoleMe";

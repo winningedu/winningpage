@@ -1,10 +1,10 @@
 import { useEffect } from "react";
 import type { RouteObject } from "react-router";
 import { Link, Navigate, useLocation, useParams } from "react-router";
+import type { MyChild } from "#shared/mypage/children.js";
 import { useAuthOptional } from "@/context/AuthProvider";
 import { useMemberType } from "@/hooks/useMemberType";
 import { useMyChildren } from "@/lib/mypage/hooks";
-import type { MyChild } from "../../shared/mypage/children.js";
 
 // ---------------------------------------------------------------------------
 // 알림톡 승인 링크 → 실제 라우트 리다이렉트.

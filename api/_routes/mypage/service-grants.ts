@@ -8,7 +8,7 @@
 //   200 { grants, ledger }   401 UNAUTHENTICATED   500
 
 import type { z } from "zod";
-import type { myServiceGrantsResponse } from "../../../shared/mypage/service-grants.js";
+import type { myServiceGrantsResponse } from "#shared/mypage/service-grants.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

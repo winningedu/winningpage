@@ -11,7 +11,7 @@ import {
   type RevenueResponse,
   type RevenueRow,
   revenueQuery,
-} from "../../../shared/revenue/contract.js";
+} from "#shared/revenue/contract.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";

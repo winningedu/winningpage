@@ -18,8 +18,8 @@ import {
   DIAGNOSIS_SUBMIT_CODE,
   diagnosisSubmitBody,
   type diagnosisSubmitResponse,
-} from "../../../shared/diagnosis/submit.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+} from "#shared/diagnosis/submit.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { SITES } from "../../../src/config/sites.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import {

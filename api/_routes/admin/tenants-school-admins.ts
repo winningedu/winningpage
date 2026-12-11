@@ -13,7 +13,7 @@ import {
   SCHOOL_ADMIN_LIMIT,
   type SchoolAdminList,
   schoolAdminsQuery,
-} from "../../../shared/tenants/school-admins.js";
+} from "#shared/tenants/school-admins.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import {
   registerResponseBody,

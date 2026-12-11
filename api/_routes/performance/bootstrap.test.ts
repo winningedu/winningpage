@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { bootstrapResponse } from "../../../shared/performance/bootstrap.js";
+import { bootstrapResponse } from "#shared/performance/bootstrap.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
   createFakeDb,

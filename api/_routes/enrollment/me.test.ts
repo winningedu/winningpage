@@ -2,7 +2,7 @@
 // 학생 본인은 student_enrollments 를 읽을 수 있지만 학급 이름(classes)은 읽을 수 없어 서버가 이름까지 풀어 준다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { meResponse } from "../../../shared/enrollment/me.js";
+import { meResponse } from "#shared/enrollment/me.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,

@@ -27,8 +27,8 @@
 // _lib/inquiry/designFlow.ts, 러너는 _lib/inquiry/generate.ts 에서 검증한다.
 
 import { z } from "zod";
-import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
-import type { PlanReportResponse } from "../../../shared/inquiry/plan-report.js";
+import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
+import type { PlanReportResponse } from "#shared/inquiry/plan-report.js";
 import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { callStructured } from "../../_lib/ai/gemini.js";

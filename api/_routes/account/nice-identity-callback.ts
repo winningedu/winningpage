@@ -30,8 +30,8 @@ import {
   NICE_IDENTITY_STORAGE_KEY,
   niceCallbackInputSchema,
   type niceCallbackPayloadSchema,
-} from "../../../shared/account/nice-identity-callback.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+} from "#shared/account/nice-identity-callback.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { errorMessage, readErrorProp } from "../../_lib/account/niceError.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { problemResponse } from "../../_lib/hono/problem.js";

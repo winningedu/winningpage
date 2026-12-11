@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   serviceKeySchema,
   studentListResponseSchema,
-} from "../../../shared/console/students.js";
+} from "#shared/console/students.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../_lib/console/consoleTestKit.js";
 import {

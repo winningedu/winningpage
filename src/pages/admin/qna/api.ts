@@ -2,7 +2,6 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { z } from "zod";
-import { api } from "@/lib/http/client";
 import {
   type AdminExportQuery,
   type AdminListQuery,
@@ -19,8 +18,9 @@ import {
   adminSavedSchema,
   type adminStatusBody,
   type adminVersionBody,
-} from "../../../../shared/qna/admin.js";
-import { attachmentUrlSchema } from "../../../../shared/qna/uploads.js";
+} from "#shared/qna/admin.js";
+import { attachmentUrlSchema } from "#shared/qna/uploads.js";
+import { api } from "@/lib/http/client";
 
 /** 답변 외 동작. 하위 경로마다 감사 행이 따로 남는다. */
 export type QnaAction =

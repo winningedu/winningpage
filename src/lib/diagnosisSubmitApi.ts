@@ -3,6 +3,12 @@
 // scores or saves a report itself.
 
 import { z } from "zod";
+import {
+  DIAGNOSIS_SUBMIT_CODE,
+  diagnosisAnswerReason,
+  type diagnosisSubmitBody,
+  diagnosisSubmitResponse,
+} from "#shared/diagnosis/submit.js";
 import type {
   AdmissionTarget,
   DiagnosisV3Document,
@@ -10,12 +16,6 @@ import type {
 } from "@/lib/diagnosis-v3";
 import { QUESTION_IDS } from "@/lib/diagnosis-v3/codes";
 import { diagnosisV3DocumentSchema } from "@/lib/diagnosis-v3/document";
-import {
-  DIAGNOSIS_SUBMIT_CODE,
-  diagnosisAnswerReason,
-  type diagnosisSubmitBody,
-  diagnosisSubmitResponse,
-} from "../../shared/diagnosis/submit.js";
 import { NO_SUBJECT_REFLECTION_LABEL } from "./diagnosisAdmissionCascade";
 import {
   fetchAdmissionDepartments,

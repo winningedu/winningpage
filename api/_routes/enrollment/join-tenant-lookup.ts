@@ -7,7 +7,7 @@ import type { z } from "zod";
 import {
   joinTenantLookupBody,
   type joinTenantLookupResponse,
-} from "../../../shared/enrollment/join-tenant-lookup.js";
+} from "#shared/enrollment/join-tenant-lookup.js";
 import { enrollmentRpcProblem } from "../../_lib/console/enrollmentErrors.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";

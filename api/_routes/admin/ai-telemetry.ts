@@ -28,7 +28,7 @@ import {
   type PricingResponse,
   type SummaryResponse,
   telemetryQuery,
-} from "../../../shared/ai-telemetry/contract.js";
+} from "#shared/ai-telemetry/contract.js";
 import { toCallListItem } from "../../_lib/ai/telemetry/ops/calls.js";
 import {
   sortCitations,

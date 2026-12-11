@@ -39,7 +39,7 @@ import {
   type pickListResponseSchema,
   type pickManualResponseSchema,
   type pickSelectResponseSchema,
-} from "../../../shared/selfeval/pick.js";
+} from "#shared/selfeval/pick.js";
 import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
 import { callStructured } from "../../_lib/ai/gemini.js";
 import { userFactory } from "../../_lib/hono/factory.js";

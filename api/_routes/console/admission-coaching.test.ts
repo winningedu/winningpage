@@ -2,7 +2,7 @@
 // 상담 상태와 변경 일자는 counsel_statuses 에서 읽는다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { admissionResponseSchema } from "../../../shared/console/admission-coaching.js";
+import { admissionResponseSchema } from "#shared/console/admission-coaching.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../_lib/console/consoleTestKit.js";
 import {

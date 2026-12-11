@@ -7,7 +7,7 @@ import type { z } from "zod";
 import {
   admissionDepartmentsQuery,
   type admissionDepartmentsResponse,
-} from "../../../shared/diagnosis/admission-departments.js";
+} from "#shared/diagnosis/admission-departments.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   QNA_UPLOAD_HOURLY_LIMIT,
   QNA_UPLOAD_RATE_SCOPE,
-} from "../../../shared/qna/uploads.js";
+} from "#shared/qna/uploads.js";
 import {
   callQna,
   createQnaFake,

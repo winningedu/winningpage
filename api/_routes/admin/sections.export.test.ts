@@ -1,7 +1,7 @@
 // GET /api/admin/sections/:key/export 계약 검증. 한 번에 1000행씩, 호출마다 범위 쿼리 하나.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { sectionExportSchema } from "../../../shared/sections/contract.js";
+import { sectionExportSchema } from "#shared/sections/contract.js";
 import {
   createSectionAdmin,
   createSectionDb,

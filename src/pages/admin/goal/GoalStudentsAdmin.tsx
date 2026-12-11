@@ -8,6 +8,15 @@ import {
   useParams,
   useSearchParams,
 } from "react-router";
+import type {
+  GoalDailyRecordRow,
+  GoalListRow,
+  GoalProbabilityLogRow,
+  GoalStateRow,
+  GoalStudentRow,
+  GoalUniversityCutRow,
+  ResendReportResult,
+} from "#shared/goal/admin-students.js";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -45,15 +54,6 @@ import {
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
-import type {
-  GoalDailyRecordRow,
-  GoalListRow,
-  GoalProbabilityLogRow,
-  GoalStateRow,
-  GoalStudentRow,
-  GoalUniversityCutRow,
-  ResendReportResult,
-} from "../../../../shared/goal/admin-students.js";
 import { listResendCandidates, type ResendKind } from "./reportResendOptions";
 import {
   fetchGoalStudentDetail,

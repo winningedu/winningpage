@@ -13,7 +13,7 @@ import type { z } from "zod";
 import {
   parentCreateEnrollmentBody,
   type parentCreateEnrollmentResponse,
-} from "../../../shared/checkout/parent-create-enrollment.js";
+} from "#shared/checkout/parent-create-enrollment.js";
 import { CREATE_PROBLEMS, rpcProblem } from "../../_lib/checkout/rpcProblem.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { idempotency } from "../../_lib/hono/idempotency.js";

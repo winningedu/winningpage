@@ -11,7 +11,7 @@ import {
   listQuerySchema,
   type listResponseSchema,
   type RosterRow,
-} from "../../../../shared/console/teachers/list.js";
+} from "#shared/console/teachers/list.js";
 import { gradeFilterMatches } from "../../../_lib/console/enrollmentInput.js";
 import {
   PAGE_SIZE_DEFAULT,

@@ -5,6 +5,7 @@ import {
   useOutletContext,
   useParams,
 } from "react-router";
+import type { SurveyDraft } from "#shared/renewal-survey/types.js";
 import SurveyProgress from "@/components/renewal/survey/SurveyProgress";
 import SurveyQuestionList from "@/components/renewal/survey/SurveyQuestionList";
 import type { CascadeLevel } from "@/components/renewal/survey/types";
@@ -18,7 +19,6 @@ import {
   screenProblems,
   visibleQuestionIds,
 } from "@/lib/renewalSurvey";
-import type { SurveyDraft } from "../../../shared/renewal-survey/types.js";
 
 interface SurveyOutletContext {
   answers: SurveyDraft;

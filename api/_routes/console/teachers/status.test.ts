@@ -1,7 +1,7 @@
 // POST /api/console/teachers/status 계약 검증(활성, 비활성). Auth 정지는 DB 커밋 뒤에 한다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { statusResponseSchema } from "../../../../shared/console/teachers/status.js";
+import { statusResponseSchema } from "#shared/console/teachers/status.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {

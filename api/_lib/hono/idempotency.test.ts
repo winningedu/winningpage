@@ -4,7 +4,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { z } from "zod";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { userFactory } from "./factory.js";
 import { idempotency } from "./idempotency.js";
 import { ProblemError } from "./problem.js";

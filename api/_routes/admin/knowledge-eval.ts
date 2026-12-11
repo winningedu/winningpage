@@ -27,8 +27,8 @@ import {
   type RunsResponse,
   runsQuery,
   type SweepResponse,
-} from "../../../shared/knowledge-eval/contract.js";
-import { evalRequestBody } from "../../../shared/knowledge-eval/request.js";
+} from "#shared/knowledge-eval/contract.js";
+import { evalRequestBody } from "#shared/knowledge-eval/request.js";
 import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
 import { performanceTraceContext } from "../../_lib/ai/telemetry/performanceContext.js";
 import { createAiTrace } from "../../_lib/ai/telemetry/trace.js";

@@ -11,7 +11,7 @@ import type {
   planItemViewSchema,
   planProgressSchema,
   programHandoffSchema,
-} from "../../../../shared/growth/plan.js";
+} from "#shared/growth/plan.js";
 import type { Tables } from "../../../../src/types/database.types.js";
 
 import type { Axis, PlanPeriod, PlanPriority, Track } from "../types.js";

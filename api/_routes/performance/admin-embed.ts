@@ -30,7 +30,7 @@
 //   401, 403, 405                      토큰 없음/무효, 관리자 아님 또는 그 메뉴의 edit 권한 없음, POST 아님.
 //   500 EMBED_FAILED                   임베딩 실패(detail 은 원인 문구).
 
-import { adminEmbedBody } from "../../../shared/performance/admin-embed.js";
+import { adminEmbedBody } from "#shared/performance/admin-embed.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
 import { performanceTraceContext } from "../../_lib/ai/telemetry/performanceContext.js";

@@ -5,7 +5,7 @@ import type {
   ArchivedItem,
   OpenItem,
   ReportsListItem,
-} from "../../../shared/inquiry/reports.js";
+} from "#shared/inquiry/reports.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import {
   CHECKLIST,

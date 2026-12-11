@@ -19,10 +19,7 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
-import {
-  adviceBody,
-  type adviceGetResponse,
-} from "../../../shared/goal/advice.js";
+import { adviceBody, type adviceGetResponse } from "#shared/goal/advice.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import {
   addDaysYMD,

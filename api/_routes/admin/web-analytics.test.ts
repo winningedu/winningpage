@@ -2,7 +2,7 @@
 // 방문 합계, 많이 본 페이지, 이벤트 10개 횟수와 속성별 나눔을 돌려준다. fetch 는 가짜로 바꾼다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { webAnalyticsReportSchema } from "../../../shared/web-analytics/contract.js";
+import { webAnalyticsReportSchema } from "#shared/web-analytics/contract.js";
 import {
   callRoute,
   createAdminFake,

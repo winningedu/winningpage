@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { finalizeResponse } from "../../../shared/performance/finalize.js";
+import { finalizeResponse } from "#shared/performance/finalize.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
   authOnlyDb,

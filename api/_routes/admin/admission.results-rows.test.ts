@@ -16,7 +16,7 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { resultsRowsSchema } from "../../../shared/admission/contract.js";
+import { resultsRowsSchema } from "#shared/admission/contract.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import { app } from "../app.js";
 

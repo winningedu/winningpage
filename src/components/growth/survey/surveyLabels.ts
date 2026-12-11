@@ -1,6 +1,6 @@
 // 학생 조사 화면의 안내 문구. 문항 제목과 선택지는 서버도 읽으므로 shared/growth-report/surveyLabels.ts 에 있다.
 
-import { SURVEY_LABELS } from "../../../../shared/growth-report/surveyLabels.js";
+import { SURVEY_LABELS } from "#shared/growth-report/surveyLabels.js";
 
 export const SURVEY_QUESTION_COUNT = Object.keys(SURVEY_LABELS).length;
 

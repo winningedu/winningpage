@@ -35,7 +35,7 @@ import {
   FIND_ACCOUNT_ERROR,
   findAccountByPhoneBody,
   type findAccountByPhoneResponseSchema,
-} from "../../../shared/account/find-account-by-phone.js";
+} from "#shared/account/find-account-by-phone.js";
 import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";

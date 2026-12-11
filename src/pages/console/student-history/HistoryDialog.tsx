@@ -4,6 +4,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
+import { enrollmentHistoryResponseSchema } from "#shared/console/students/enrollment-history.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
@@ -16,7 +17,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { api } from "@/lib/http/client";
-import { enrollmentHistoryResponseSchema } from "../../../../shared/console/students/enrollment-history.js";
 import Chip from "../Chip";
 import { CONSOLE_BASE } from "../menu";
 import Notice from "../Notice";

@@ -21,8 +21,8 @@
 // 임베딩 호출이 행당 1회라 60초 상한 안에 끝나도록 화면은 작은 묶음으로 나눠 부른다.
 // 판단은 api/_lib/knowledge/dedupe.ts, 계약 검증은 knowledge-dedupe.test.ts.
 
-import type { KnowledgeDedupeResult } from "../../../shared/knowledge/contract.js";
-import { knowledgeDedupeBody } from "../../../shared/knowledge/request.js";
+import type { KnowledgeDedupeResult } from "#shared/knowledge/contract.js";
+import { knowledgeDedupeBody } from "#shared/knowledge/request.js";
 import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
 import { performanceTraceContext } from "../../_lib/ai/telemetry/performanceContext.js";
 import { createAiTrace } from "../../_lib/ai/telemetry/trace.js";

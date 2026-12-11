@@ -1,7 +1,7 @@
 // GET /api/admin/hq-dashboard/summary 계약 검증(계획 4번 A1, A2). 전체 기관, 학생, 선생님 수와 계약 상태별 기관 수.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { hqSummarySchema } from "../../../shared/hq-dashboard/contract.js";
+import { hqSummarySchema } from "#shared/hq-dashboard/contract.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,

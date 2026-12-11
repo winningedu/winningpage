@@ -16,7 +16,7 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => kit.admin,
 }));
 
-import { revenuePendingSchema } from "../../../shared/revenue/pending.js";
+import { revenuePendingSchema } from "#shared/revenue/pending.js";
 import { app } from "../app.js";
 
 const handler = { app, path: "/api/admin/revenue/pending" };

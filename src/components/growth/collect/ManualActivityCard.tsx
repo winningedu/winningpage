@@ -1,15 +1,15 @@
 import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, useId, useState } from "react";
+import { activityGroupLabel } from "#shared/activity/group.js";
+import {
+  MANUAL_ACTIVITY_ERROR,
+  MANUAL_ACTIVITY_LIMIT_MESSAGE,
+} from "#shared/growth/manual-activity.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { siteWording } from "@/config/wording";
 import type { ActivityView } from "@/lib/growth/api";
 import { ApiError } from "@/lib/http/client";
-import { activityGroupLabel } from "../../../../shared/activity/group.js";
-import {
-  MANUAL_ACTIVITY_ERROR,
-  MANUAL_ACTIVITY_LIMIT_MESSAGE,
-} from "../../../../shared/growth/manual-activity.js";
 import { CollectSection, NoticeBox } from "./CollectSection";
 import {
   DELETE_FAILED_MESSAGE,

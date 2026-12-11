@@ -6,7 +6,7 @@ import type {
   surveyPickSchema,
   surveyQuestionSchema,
   surveyValueSchema,
-} from "../../../shared/growth/survey.js";
+} from "#shared/growth/survey.js";
 import type { Tables } from "../../../src/types/database.types.js";
 import type { AxisVerdict } from "./axes.js";
 import type { ConsistencyVerdict } from "./consistency.js";

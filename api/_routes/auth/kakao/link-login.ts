@@ -16,11 +16,11 @@ import {
   KAKAO_PENDING_MODE,
   kakaoLinkLoginBody,
   type kakaoLinkLoginResponseSchema,
-} from "../../../../shared/auth/kakao.js";
+} from "#shared/auth/kakao.js";
 import {
   LOGIN_CLIENT_IP_MISSING_MESSAGE,
   LOGIN_ERROR,
-} from "../../../../shared/auth/login.js";
+} from "#shared/auth/login.js";
 import { auditKakaoLink } from "../../../_lib/auth/kakao/audit.js";
 import {
   clearKakaoCookie,

@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { STUDENT_PROFILE_TEXT_MAX } from "#shared/student-profile/contract.js";
 import GradeLockNote from "@/components/enrollment/GradeLockNote";
 import { useGradeLock } from "@/components/enrollment/useGradeLock";
 import { Input } from "@/components/ui/input";
@@ -8,7 +9,6 @@ import type {
   EntryResponse,
   TargetCharsMode,
 } from "@/lib/selfeval/types";
-import { STUDENT_PROFILE_TEXT_MAX } from "../../../../shared/student-profile/contract.js";
 import type {
   BasicsErrors,
   BasicsForm as BasicsFormState,

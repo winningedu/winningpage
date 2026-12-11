@@ -4,6 +4,11 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { CONSOLE_ERROR } from "#shared/console/contract.js";
+import {
+  type FirstPasswordRequest,
+  firstPasswordResponseSchema,
+} from "#shared/console/first-password.js";
 import { Button } from "@/components/ui/button";
 import { usePwnedPasswordCheck } from "@/hooks/usePwnedPasswordCheck";
 import { ApiError, api } from "@/lib/http/client";
@@ -12,11 +17,6 @@ import {
   PWNED_PASSWORD_MESSAGE,
 } from "@/lib/pwnedPassword";
 import { supabase } from "@/lib/supabase";
-import { CONSOLE_ERROR } from "../../../shared/console/contract.js";
-import {
-  type FirstPasswordRequest,
-  firstPasswordResponseSchema,
-} from "../../../shared/console/first-password.js";
 import {
   isPasswordRuleCode,
   PASSWORD_MISMATCH_ERROR,

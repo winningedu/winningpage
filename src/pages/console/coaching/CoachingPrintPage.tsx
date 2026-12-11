@@ -5,11 +5,11 @@
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import { api } from "@/lib/http/client";
 import {
   type PrintLogRequest,
   printLogResponseSchema,
-} from "../../../../shared/console/coaching/print-log.js";
+} from "#shared/console/coaching/print-log.js";
+import { api } from "@/lib/http/client";
 import { dateTimeOf } from "../date";
 import EmptyMessage from "../EmptyMessage";
 import { useConsoleMe, useGradeLabel } from "../useConsoleMe";

@@ -10,9 +10,9 @@ import type { z } from "zod";
 import {
   changePasswordRequestSchema,
   type changePasswordResponseSchema,
-} from "../../../shared/console/change-password.js";
-import { CONSOLE_ERROR } from "../../../shared/console/contract.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+} from "#shared/console/change-password.js";
+import { CONSOLE_ERROR } from "#shared/console/contract.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { attemptLogin, createLoginAuthClient } from "../../_lib/auth/login.js";
 import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
 import {

@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import type { BoardTable as BoardTableName } from "#shared/board/rows.js";
 import BoardBannerImage from "@/components/BoardBannerImage";
 import type { BoardBanner } from "@/config/types";
 import { useBoardRows } from "@/lib/board/hooks";
@@ -12,7 +13,6 @@ import {
   getViewCount,
   paginate,
 } from "@/pages/board/boardData";
-import type { BoardTable as BoardTableName } from "../../../shared/board/rows.js";
 import BoardPagination from "./BoardPagination";
 import BoardSearchBar from "./BoardSearchBar";
 import BoardTable from "./BoardTable";

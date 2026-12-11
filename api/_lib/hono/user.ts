@@ -3,7 +3,7 @@
 // 순서: 오류 문구, 응답 헤더, X-Time-Zone(잘못된 값은 인증보다 먼저 400), Bearer 토큰 인증(401 UNAUTHENTICATED).
 //   라우트 파일마다 const guard = user({...}) 를 하나 만들어 메서드 라우트의 첫 미들웨어로 쓴다. QA 차단, 임시 비밀번호 확인, 읽기 전용 대행은 없다(auth:"user" 에 없다).
 
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { resolveUser } from "../httpAuth.js";
 import { AUTH_REQUIRED_MESSAGE } from "../httpResponse.js";
 import { createSupabaseAdmin } from "../supabaseAdmin.js";

@@ -32,7 +32,7 @@ import type { z } from "zod";
 import {
   type DesignReportBodyInput,
   designReportResponse,
-} from "../../../shared/performance/design-report.js";
+} from "#shared/performance/design-report.js";
 import { api } from "../http/client";
 import { entitlementDeniedMessage } from "../tenantBlock";
 import { AI_CALL_TIMEOUT_MS, performanceRequest } from "./apiClient";

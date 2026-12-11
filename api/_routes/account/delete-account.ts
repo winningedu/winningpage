@@ -40,7 +40,7 @@ import type { z } from "zod";
 import {
   DELETE_ACCOUNT_CODE,
   type deleteAccountResponse,
-} from "../../../shared/account/delete-account.js";
+} from "#shared/account/delete-account.js";
 import { auditKakaoLink } from "../../_lib/auth/kakao/audit.js";
 import { unlinkKakaoUserBestEffort } from "../../_lib/auth/kakao/client.js";
 import {

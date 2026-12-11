@@ -8,7 +8,7 @@ import {
   QNA_BUCKET,
   QNA_UPLOAD_ERROR,
   type QnaMime,
-} from "../../../shared/qna/uploads.js";
+} from "#shared/qna/uploads.js";
 import { ProblemError } from "../hono/problem.js";
 import { qnaDbError } from "./dbError.js";
 

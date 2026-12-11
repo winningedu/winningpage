@@ -12,7 +12,7 @@ import {
   type RolesList,
   type RoleWithPermissions,
   roleBody,
-} from "../../../shared/roles/contract.js";
+} from "#shared/roles/contract.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";

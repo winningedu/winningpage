@@ -5,7 +5,7 @@ import type { z } from "zod";
 import type {
   reportPayloadSchema,
   reportResponseSchema,
-} from "../../../shared/selfeval/report.js";
+} from "#shared/selfeval/report.js";
 
 /** 꼬리표 문자열. 예: P1, D2, A1, H3. */
 export type ReportTag = string;

@@ -3,6 +3,10 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import type {
+  RefundCashPendingList,
+  RefundDetail,
+} from "#shared/refund/contract.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,10 +19,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { formatDateTime } from "@/lib/time/format";
-import type {
-  RefundCashPendingList,
-  RefundDetail,
-} from "../../../../shared/refund/contract.js";
 import { toastSuccess } from "../shared/adminToast";
 import { callConfirmNotice } from "./cashRefundNotice";
 import { completeManualCashRefund } from "./manualRefundApi";

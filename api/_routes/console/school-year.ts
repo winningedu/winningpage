@@ -9,7 +9,7 @@
 //   lastRollover 이번 학년도로 넘긴 마지막 기록(시각, 졸업과 진급 수). 아직이면 null.
 
 import type { z } from "zod";
-import type { schoolYearResponseSchema } from "../../../shared/console/school-year.js";
+import type { schoolYearResponseSchema } from "#shared/console/school-year.js";
 import {
   gradeRank,
   loadTenant,

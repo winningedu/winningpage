@@ -36,7 +36,7 @@ import {
   type InviteResult,
   inviteBody,
   type NeedsConfirmExtra,
-} from "../../../shared/invite-member/contract.js";
+} from "#shared/invite-member/contract.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";

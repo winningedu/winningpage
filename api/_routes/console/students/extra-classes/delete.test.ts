@@ -2,7 +2,7 @@
 // 이미 없는 줄을 빼는 요청은 200 { changed: false } 이고 접근 로그는 실제로 지웠을 때만 쓴다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { extraClassResponseSchema } from "../../../../../shared/console/students/extra-classes.js";
+import { extraClassResponseSchema } from "#shared/console/students/extra-classes.js";
 import { callRoute } from "../../../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../../../_lib/console/consoleTestKit.js";
 import {

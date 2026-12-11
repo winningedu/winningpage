@@ -23,7 +23,7 @@
 // 권한: 메뉴 members. GET 은 view, 쓰기는 edit.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import {
   CONSULT_GONE_NAME,
   CONSULT_TEAM_NAME,
@@ -34,8 +34,8 @@ import {
   consultCreateBody,
   counselorLabel,
   type MemberConsults,
-} from "../../../shared/members/consult.js";
-import type { MemberRow } from "../../../shared/members/contract.js";
+} from "#shared/members/consult.js";
+import type { MemberRow } from "#shared/members/contract.js";
 import {
   MEMBER_ERROR,
   MEMBER_MESSAGES_LIMIT,
@@ -47,7 +47,7 @@ import {
   memberIdParams,
   memberPatchBody,
   memberTenantBody,
-} from "../../../shared/members/detail.js";
+} from "#shared/members/detail.js";
 import { SITES } from "../../../src/config/sites.js";
 import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
 import type { Tables } from "../../../src/types/database.types.js";

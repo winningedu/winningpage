@@ -18,6 +18,7 @@ import {
   useState,
 } from "react";
 import { useNavigate } from "react-router";
+import type { CompleteProfileBody } from "#shared/signup/complete-profile.js";
 import {
   AgreementList,
   AuthLayout,
@@ -48,7 +49,6 @@ import {
 } from "@/lib/signupEmailAuth";
 import { supabase } from "@/lib/supabase";
 import { isValidTenantCodeFormat, normalizeTenantCode } from "@/lib/tenantCode";
-import type { CompleteProfileBody } from "../../../shared/signup/complete-profile.js";
 import {
   useCompleteSignupProfile,
   useKakaoCompleteProfile,

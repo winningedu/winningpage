@@ -4,6 +4,10 @@
 
 import { useState } from "react";
 import { useSearchParams } from "react-router";
+import {
+  assignPoolResponseSchema,
+  type PoolStudent,
+} from "#shared/console/assign-pool.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -14,10 +18,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useIsMobile } from "@/hooks/use-mobile";
-import {
-  assignPoolResponseSchema,
-  type PoolStudent,
-} from "../../../../shared/console/assign-pool.js";
 import EmptyMessage from "../EmptyMessage";
 import FilterSelect from "../FilterSelect";
 import LoadMore from "../LoadMore";

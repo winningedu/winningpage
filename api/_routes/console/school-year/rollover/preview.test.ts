@@ -1,7 +1,7 @@
 // POST /api/console/school-year/rollover/preview 계약 검증(W11 ③ 미리보기). 읽기만 하고 아무것도 쓰지 않는다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { previewResponseSchema } from "../../../../../shared/console/school-year/rollover/preview.js";
+import { previewResponseSchema } from "#shared/console/school-year/rollover/preview.js";
 import { callRoute } from "../../../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../../../_lib/console/consoleTestKit.js";
 import {

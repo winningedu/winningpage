@@ -1,5 +1,18 @@
 import { Download } from "lucide-react";
 import { Link, useLocation, useSearchParams } from "react-router";
+import type { AdminListQuery, AdminQnaExport } from "#shared/qna/admin.js";
+import {
+  KIND_LABEL,
+  ORG_TYPE_LABEL,
+  STATUS_LABEL,
+} from "#shared/qna/labels.js";
+import {
+  QNA_KINDS,
+  type QnaKind,
+  type QnaStatus,
+  qnaKind,
+  qnaStatus,
+} from "#shared/qna/posts.js";
 import { Button } from "@/components/ui/button";
 import {
   TableBody,
@@ -16,22 +29,6 @@ import { downloadCsv } from "@/pages/admin/shared/csvExport";
 import { Field, Select } from "@/pages/admin/shared/formFields";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
-import type {
-  AdminListQuery,
-  AdminQnaExport,
-} from "../../../../shared/qna/admin.js";
-import {
-  KIND_LABEL,
-  ORG_TYPE_LABEL,
-  STATUS_LABEL,
-} from "../../../../shared/qna/labels.js";
-import {
-  QNA_KINDS,
-  type QnaKind,
-  type QnaStatus,
-  qnaKind,
-  qnaStatus,
-} from "../../../../shared/qna/posts.js";
 import AlertRecipients from "./AlertRecipients";
 import { fetchQnaExport, useQnaList } from "./api";
 import { introSummary } from "./labels";

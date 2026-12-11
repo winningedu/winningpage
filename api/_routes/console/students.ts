@@ -10,7 +10,7 @@ import type { z } from "zod";
 import {
   type studentListResponseSchema,
   studentsQuerySchema,
-} from "../../../shared/console/students.js";
+} from "#shared/console/students.js";
 import { diffDaysYMD } from "../../../src/lib/goal/calc/index.js";
 import { ymdIn } from "../../../src/lib/time/day.js";
 import type { Tables } from "../../../src/types/database.types.js";

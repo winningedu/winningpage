@@ -11,7 +11,7 @@ import {
   sectionExportQuery,
   sectionListQuery,
   sectionValuesBody,
-} from "../../../shared/sections/contract.js";
+} from "#shared/sections/contract.js";
 import {
   buildListQuery,
   buildPayload,

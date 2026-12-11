@@ -1,7 +1,7 @@
 // POST /api/goal/advice: 요청 형식은 zod 계약(shared/goal/advice.ts)이 막고, 캐시와 생성 경로는 repo 를 가짜로 바꿔 본다. Gemini 는 실패시켜 규칙 폴백으로 돌린다.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { advicePostResponse } from "../../../shared/goal/advice.js";
+import { advicePostResponse } from "#shared/goal/advice.js";
 import { callGoal } from "../../_lib/goal/route.testkit.js";
 
 vi.mock("../../_lib/httpAuth.js", () => ({

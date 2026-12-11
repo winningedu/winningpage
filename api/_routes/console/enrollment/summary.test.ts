@@ -1,7 +1,7 @@
 // GET /api/console/enrollment/summary 계약 검증(W7 이용현황). 학교 관리자 전용, 반별 총원과 서비스별 이용 인원.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { summaryResponseSchema } from "../../../../shared/console/enrollment/summary.js";
+import { summaryResponseSchema } from "#shared/console/enrollment/summary.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {

@@ -1,7 +1,7 @@
 // 프리미엄 책자 페이지 라우트 공통: 임시 업로드 승격, 공개 URL 에서 파일 경로 뽑기. 본문과 id 규칙은 shared/premium-book/contract.ts 다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { PageBody } from "../../../shared/premium-book/contract.js";
+import type { PageBody } from "#shared/premium-book/contract.js";
 import { promoteForSave } from "../admin-uploads/promote.js";
 import { isDeletablePath } from "../admin-uploads/tmp.js";
 import { PREMIUM_BOOK_FOLDER, PREMIUM_BOOK_IMAGE } from "./uploads.js";

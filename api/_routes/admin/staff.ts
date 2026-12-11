@@ -7,7 +7,7 @@
 // 최고 관리자 전용 메뉴라 읽기도 최고 관리자만 된다(판정은 admin() 가드의 permission).
 // 응답 모양은 shared/staff/contract.ts 를 따른다.
 
-import type { StaffList } from "../../../shared/staff/contract.js";
+import type { StaffList } from "#shared/staff/contract.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";

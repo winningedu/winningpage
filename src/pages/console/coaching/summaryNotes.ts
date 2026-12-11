@@ -1,11 +1,11 @@
 // 리포트 보기 왼쪽 요약 칸의 내용. 이미 있는 값만 담고, 없는 값은 짝을 만들지 않는다.
 // 머리 숫자는 학생 본문이 머리에 보이는 값과 같은 값만 쓴다.
 
+import type { ReportView } from "#shared/console/coaching/report.js";
 import type { GrowthReport as GoalMonthlyReport } from "@/components/goal/report/GrowthReportBody";
 import { normalizeNarrative } from "@/components/growth/report/reportLogic";
 import { normalizeScore } from "@/components/performance/step5/EvaluationReportModal";
 import { SUBMISSION_LABELS } from "@/lib/inquiry/labels";
-import type { ReportView } from "../../../../shared/console/coaching/report.js";
 import type { SummaryNote } from "./types";
 
 function headlineNotes(data: ReportView): SummaryNote[] {

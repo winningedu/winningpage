@@ -3,7 +3,7 @@
 // 최종등록자 평균은 정본 입결에 없어 finalAvg 는 항상 null 이다(src/lib/diagnosisAdmissionCuts.ts 헤더 주석의 실측 근거).
 
 import type { z } from "zod";
-import type { admissionCut } from "../../../shared/diagnosis/admission-cuts.js";
+import type { admissionCut } from "#shared/diagnosis/admission-cuts.js";
 
 export interface CutCandidate {
   result_year: number;

@@ -1,7 +1,7 @@
 // PATCH /api/console/classes/capacity 계약 검증(W7 정원 입력, 사 #150). 학교 관리자 전용, 값은 절대값이라 다시 보내도 같다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { capacityResponseSchema } from "../../../../shared/console/classes/capacity.js";
+import { capacityResponseSchema } from "#shared/console/classes/capacity.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {

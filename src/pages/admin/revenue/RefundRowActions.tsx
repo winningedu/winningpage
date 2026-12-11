@@ -3,7 +3,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import type { RefundTransitionAction } from "../../../../shared/refund/contract.js";
+import type { RefundTransitionAction } from "#shared/refund/contract.js";
 import { toastSuccess } from "../shared/adminToast";
 import LedgerDetailDialog from "./LedgerDetailDialog";
 import RefundAmountDialog from "./RefundAmountDialog";

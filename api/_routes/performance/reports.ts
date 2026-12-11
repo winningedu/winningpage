@@ -52,7 +52,7 @@ import {
   type reportDetailResponse,
   type reportsListResponse,
   reportsQuery,
-} from "../../../shared/performance/reports.js";
+} from "#shared/performance/reports.js";
 import type { Json, Tables } from "../../../src/types/database.types.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, problemResponse } from "../../_lib/hono/problem.js";

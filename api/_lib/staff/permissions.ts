@@ -1,8 +1,8 @@
 // 관리자 권한 항목(메뉴 키별 level) 저장 규칙. 관리자 개별 권한과 권한 묶음 두 라우트가 같이 쓴다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
-import type { PermissionItemsInput } from "../../../shared/staff/detail.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
+import type { PermissionItemsInput } from "#shared/staff/detail.js";
 import { ProblemError } from "../hono/problem.js";
 import { VALIDATION_FAILED_MESSAGE } from "../httpResponse.js";
 

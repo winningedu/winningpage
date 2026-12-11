@@ -14,7 +14,7 @@ import type { z } from "zod";
 import {
   myOrderStatusRow,
   type myOrdersResponse,
-} from "../../../shared/mypage/orders.js";
+} from "#shared/mypage/orders.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

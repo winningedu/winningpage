@@ -1,8 +1,8 @@
 // 사이드바(1024 이상)와 드로어(1023 이하)가 함께 쓰는 교사 카드 + 메뉴 목록.
 
 import { Link } from "react-router";
+import type { ConsoleMe } from "#shared/console/me.js";
 import { cn } from "@/lib/utils";
-import type { ConsoleMe } from "../../../shared/console/me.js";
 import Chip from "./Chip";
 import {
   classLabel,

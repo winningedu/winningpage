@@ -1,18 +1,17 @@
 // 관리자 계정, 권한 묶음 화면의 HTTP 호출(/api/admin/staff, /api/admin/roles). 계약은 B10 계약서.
 
-import { api } from "@/lib/http/client";
 import {
   type InviteInput,
   type InviteResult,
   inviteResultSchema,
-} from "../../../../shared/invite-member/contract.js";
+} from "#shared/invite-member/contract.js";
 import {
   type RoleBodyInput,
   type RoleWithPermissions,
   roleSchema,
   rolesListSchema,
   roleWithPermissionsSchema,
-} from "../../../../shared/roles/contract.js";
+} from "#shared/roles/contract.js";
 import {
   type DirectoryRow,
   directoryRowSchema,
@@ -20,14 +19,15 @@ import {
   type RoleOption,
   staffListSchema,
   staffStatusSchema,
-} from "../../../../shared/staff/contract.js";
+} from "#shared/staff/contract.js";
 import {
   type StaffPatchInput,
   savedItemsSchema,
   staffDetailSchema,
-} from "../../../../shared/staff/detail.js";
+} from "#shared/staff/detail.js";
+import { api } from "@/lib/http/client";
 
-export type { Level, Resource } from "../../../../shared/staff/contract.js";
+export type { Level, Resource } from "#shared/staff/contract.js";
 export type { DirectoryRow, InviteResult, PermissionItem, RoleOption };
 export { staffStatusSchema };
 

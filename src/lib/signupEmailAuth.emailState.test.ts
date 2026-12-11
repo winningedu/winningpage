@@ -32,7 +32,7 @@ vi.mock("./http/client", async (importOriginal) => ({
 import {
   EMAIL_STATE_ERROR,
   EMAIL_STATE_RATE_LIMITED_MESSAGE,
-} from "../../shared/signup/email-state";
+} from "#shared/signup/email-state.js";
 import { ApiError } from "./http/client";
 import { MESSAGES, sendSignupEmailCode } from "./signupEmailAuth";
 

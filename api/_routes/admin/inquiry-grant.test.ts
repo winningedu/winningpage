@@ -30,7 +30,7 @@ vi.mock("../../_lib/serviceAccess.js", async (importOriginal) => ({
   readQuotaSnapshot: vi.fn(async () => QUOTA),
 }));
 
-import { inquiryGrantResultSchema } from "../../../shared/inquiry-ops/contract.js";
+import { inquiryGrantResultSchema } from "#shared/inquiry-ops/contract.js";
 import { app } from "../app.js";
 
 const route = { app, path: "/api/admin/inquiry-grant" };

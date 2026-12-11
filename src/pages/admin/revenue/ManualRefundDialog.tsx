@@ -4,6 +4,14 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import {
+  MANUAL_CASH_REGISTERED_MESSAGE,
+  MANUAL_REFUND_CODE,
+  MANUAL_REFUND_KINDS,
+  MANUAL_REFUND_METHODS,
+  MANUAL_REFUND_REASON_MAX,
+  type ManualRefundContext,
+} from "#shared/refund/manual.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,14 +30,6 @@ import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/http/client";
 import { BANK_OPTIONS } from "@/lib/paymentReceiptFormat";
-import {
-  MANUAL_CASH_REGISTERED_MESSAGE,
-  MANUAL_REFUND_CODE,
-  MANUAL_REFUND_KINDS,
-  MANUAL_REFUND_METHODS,
-  MANUAL_REFUND_REASON_MAX,
-  type ManualRefundContext,
-} from "../../../../shared/refund/manual.js";
 import { toastSuccess } from "../shared/adminToast";
 import { callConfirmNotice } from "./cashRefundNotice";
 import {

@@ -1,7 +1,7 @@
 // GET /api/admin/staff 계약 검증. 최고 관리자 전용 메뉴(adminMembers)라 일반 관리자는 읽기도 403 이다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { staffListSchema } from "../../../shared/staff/contract.js";
+import { staffListSchema } from "#shared/staff/contract.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,

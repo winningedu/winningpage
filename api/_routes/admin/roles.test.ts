@@ -1,7 +1,7 @@
 // GET, POST /api/admin/roles 계약 검증. 최고 관리자 전용 메뉴(adminRoles)다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { roleSchema, rolesListSchema } from "../../../shared/roles/contract.js";
+import { roleSchema, rolesListSchema } from "#shared/roles/contract.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,

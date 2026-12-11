@@ -1,6 +1,6 @@
 // GET /api/inquiry/reports 의 쿼리 검증, 이용권, 소유자 격리와 목록 응답 계약(Hono 라우트를 루트 앱으로 부른다).
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { reportsListResponse } from "../../../shared/inquiry/reports.js";
+import { reportsListResponse } from "#shared/inquiry/reports.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 
 const SID = "123e4567-e89b-12d3-a456-426614174000";

@@ -2,7 +2,7 @@
 // 승인자 판정(도착 학급 담임, 없으면 학교 관리자나 대행)은 fn_decide_enrollment_change 가 한다. 여기서는 위임과 매핑, 로그를 본다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { decideResponseSchema } from "../../../../shared/console/enrollment-requests/decide.js";
+import { decideResponseSchema } from "#shared/console/enrollment-requests/decide.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 
 type Row = Record<string, unknown>;

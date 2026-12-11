@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   orgInfoPatchResponseSchema,
   orgInfoResponseSchema,
-} from "../../../shared/console/org-info.js";
+} from "#shared/console/org-info.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../_lib/console/consoleTestKit.js";
 import {

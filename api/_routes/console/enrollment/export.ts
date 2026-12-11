@@ -7,7 +7,7 @@ import type { z } from "zod";
 import {
   exportRequestSchema,
   type exportResponseSchema,
-} from "../../../../shared/console/enrollment/export.js";
+} from "#shared/console/enrollment/export.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import { consoleAuth } from "../../../_lib/hono/console.js";
 import { consoleFactory } from "../../../_lib/hono/factory.js";

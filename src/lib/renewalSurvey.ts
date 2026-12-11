@@ -8,6 +8,7 @@
 // 확장자 .js 명시 — verify 스크립트가 이 모듈(진행 판정 술어)을 plain node ESM 으로 직접 import 한다.
 // node 는 Vite 와 달리 확장자 생략을 해석하지 못해 ERR_MODULE_NOT_FOUND 로 죽는다.
 
+import type { SurveyDraft } from "#shared/renewal-survey/types.js";
 import {
   SURVEY_V3_PAGES,
   SURVEY_V3_QUESTIONS,
@@ -31,7 +32,6 @@ import {
   type ValidationError,
   validateAnswers,
 } from "@/lib/diagnosis-v3/validate";
-import type { SurveyDraft } from "../../shared/renewal-survey/types.js";
 
 // ---------------------------------------------------------------------------
 // v3 survey (score source 13_문항메타, 16_문항규칙)

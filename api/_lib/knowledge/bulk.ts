@@ -5,7 +5,7 @@ import {
   BULK_REQUIRED_FIELDS,
   BULK_WRITABLE_FIELDS,
   MAX_BULK_ROWS,
-} from "../../../shared/knowledge/contract.js";
+} from "#shared/knowledge/contract.js";
 
 // 한도와 필드 목록은 shared/knowledge/contract.ts 가 정하고 여기서 다시 내보낸다(src 가 이 파일에서 읽는다).
 export { BULK_REQUIRED_FIELDS, BULK_WRITABLE_FIELDS, MAX_BULK_ROWS };

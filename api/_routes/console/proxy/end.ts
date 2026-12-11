@@ -4,8 +4,8 @@
 // 권한: 로그인 + HQ 권한 teacherConsoleProxy view 이상(읽기 전용 대행은 view 로 열린다).
 
 import type { z } from "zod";
-import type { proxyEndResponseSchema } from "../../../../shared/console/proxy/end.js";
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
+import type { proxyEndResponseSchema } from "#shared/console/proxy/end.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import {
   hasProxyViewPermission,

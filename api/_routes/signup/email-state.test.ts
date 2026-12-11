@@ -18,7 +18,7 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
 import {
   EMAIL_STATE_ERROR,
   EMAIL_STATE_RATE_LIMITED_MESSAGE,
-} from "../../../shared/signup/email-state.js";
+} from "#shared/signup/email-state.js";
 import { createRootApp } from "../../_lib/hono/root.js";
 import { emailState } from "./email-state.js";
 

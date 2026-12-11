@@ -9,7 +9,7 @@ import type { z } from "zod";
 import {
   capacityRequestSchema,
   type capacityResponseSchema,
-} from "../../../../shared/console/classes/capacity.js";
+} from "#shared/console/classes/capacity.js";
 import type { Tables } from "../../../../src/types/database.types.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import { loadTenant, readAll } from "../../../_lib/console/directory.js";

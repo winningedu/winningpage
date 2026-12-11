@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
+import type { RevenueServiceTab } from "#shared/revenue/services.js";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -43,7 +44,6 @@ import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate
 import { useCanEditMenu } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminCardsSkeleton } from "@/pages/admin/shared/skeletons/AdminCardsSkeleton";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
-import type { RevenueServiceTab } from "../../../../shared/revenue/services";
 
 type ServiceTab = RevenueServiceTab;
 

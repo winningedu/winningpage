@@ -2,7 +2,7 @@
 // 기간 결제 요약(admin_revenue_items 합). B2C DAU, MAU 는 logins?scope=b2c 가 준다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { hqB2cSchema } from "../../../shared/hq-dashboard/contract.js";
+import { hqB2cSchema } from "#shared/hq-dashboard/contract.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,

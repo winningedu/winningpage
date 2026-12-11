@@ -3,16 +3,16 @@
 // 다시 시도가 새 키를 쓴다. 창 키(windowKey)는 본문에 그대로 남아 서버가 토스에 이미 있는 취소를 이어받는다. 응답을 못 받은 재전송만 같은 키다.
 
 import { queryOptions } from "@tanstack/react-query";
-import { ApiError, api } from "@/lib/http/client";
-import { idempotencyKey } from "@/lib/http/idempotency";
-import type { RefundCashCompleteBody } from "../../../../shared/refund/contract.js";
+import type { RefundCashCompleteBody } from "#shared/refund/contract.js";
 import {
   type ManualRefundCreateBody,
   manualRefundContextSchema,
   manualRefundQuoteSchema,
   manualRefundRowSchema,
   manualRefundStoredRowSchema,
-} from "../../../../shared/refund/manual.js";
+} from "#shared/refund/manual.js";
+import { ApiError, api } from "@/lib/http/client";
+import { idempotencyKey } from "@/lib/http/idempotency";
 
 const BASE = "admin/manual-refunds";
 

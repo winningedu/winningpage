@@ -9,7 +9,7 @@ import type { z } from "zod";
 import {
   enrollmentRequestSchema,
   type enrollmentResponseSchema,
-} from "../../../../shared/console/students/enrollment.js";
+} from "#shared/console/students/enrollment.js";
 import type { Database, Tables } from "../../../../src/types/database.types.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import { loadTenant } from "../../../_lib/console/directory.js";

@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { advicePayload } from "../../../shared/goal/advice.js";
+import type { advicePayload } from "#shared/goal/advice.js";
 // 목표관리 AI 조언(QA 행295·306) — 프롬프트 조립 · 컴플라이언스 후처리 · 규칙 기반
 // 폴백을 담은 순수 함수 모음. DB I/O·Gemini 호출은 전혀 하지 않는다(api/_routes/goal/advice.ts
 // 가 이 모듈의 결과를 캐시·응답에 배선한다) — 그래서 전부 결정적으로 단위 테스트할 수

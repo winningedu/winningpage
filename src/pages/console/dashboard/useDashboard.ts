@@ -1,11 +1,11 @@
 // GET /api/console/dashboard. 조회 조건이 바뀌면 다시 읽는다.
 
 import { useQuery } from "@tanstack/react-query";
+import { dashboardResponseSchema } from "#shared/console/dashboard.js";
 import { api } from "@/lib/http/client";
-import { dashboardResponseSchema } from "../../../../shared/console/dashboard.js";
 
-export type { DashboardStats } from "../../../../shared/console/dashboard.js";
-export type { ServiceKey } from "../../../../shared/console/students.js";
+export type { DashboardStats } from "#shared/console/dashboard.js";
+export type { ServiceKey } from "#shared/console/students.js";
 
 export function useDashboard(filter: {
   grade: string;

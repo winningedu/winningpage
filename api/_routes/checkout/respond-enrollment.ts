@@ -14,7 +14,7 @@ import type { z } from "zod";
 import {
   respondEnrollmentBody,
   type respondEnrollmentResponse,
-} from "../../../shared/checkout/respond-enrollment.js";
+} from "#shared/checkout/respond-enrollment.js";
 import {
   RESPOND_PROBLEMS,
   rpcProblem,

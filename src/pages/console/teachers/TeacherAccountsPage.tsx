@@ -5,6 +5,16 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { TEACHER_ERROR } from "#shared/console/contract.js";
+import { accountsResponseSchema } from "#shared/console/teachers/accounts.js";
+import {
+  type ReissueRequest,
+  reissueResponseSchema,
+} from "#shared/console/teachers/reissue.js";
+import {
+  type StatusRequest,
+  statusResponseSchema,
+} from "#shared/console/teachers/status.js";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -16,16 +26,6 @@ import {
 } from "@/components/ui/table";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ApiError, api } from "@/lib/http/client";
-import { TEACHER_ERROR } from "../../../../shared/console/contract.js";
-import { accountsResponseSchema } from "../../../../shared/console/teachers/accounts.js";
-import {
-  type ReissueRequest,
-  reissueResponseSchema,
-} from "../../../../shared/console/teachers/reissue.js";
-import {
-  type StatusRequest,
-  statusResponseSchema,
-} from "../../../../shared/console/teachers/status.js";
 import Chip from "../Chip";
 import EmptyMessage from "../EmptyMessage";
 import LoadMore from "../LoadMore";

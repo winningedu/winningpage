@@ -20,7 +20,7 @@ vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { CONSULT_REQUEST_ERROR } from "../../../shared/apply/create-consult-request.js";
+import { CONSULT_REQUEST_ERROR } from "#shared/apply/create-consult-request.js";
 import { createRootApp } from "../../_lib/hono/root.js";
 import { createConsultRequest } from "./create-consult-request.js";
 

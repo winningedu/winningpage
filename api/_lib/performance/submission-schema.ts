@@ -102,7 +102,7 @@
 //        오탐 방향이 "분량형으로 잡힌다"라 피해가 작고, 고치면 판정이 갈리므로 둔다.
 
 import type { z } from "zod";
-import type { submissionSchemaSchema } from "../../../shared/performance/submission.js";
+import type { submissionSchemaSchema } from "#shared/performance/submission.js";
 import {
   extractAnswerQuestions,
   guideTextFromSession,

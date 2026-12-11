@@ -35,7 +35,7 @@ import {
   manualRefundContextSchema,
   manualRefundQuoteSchema,
   manualRefundRowSchema,
-} from "../../../shared/refund/manual.js";
+} from "#shared/refund/manual.js";
 import { app } from "../app.js";
 
 const route = (path: string) => ({

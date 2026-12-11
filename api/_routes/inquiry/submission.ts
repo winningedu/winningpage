@@ -17,8 +17,8 @@
 // 판단은 _lib/inquiry/requests.ts, submission.ts, session.ts, views.ts 의 순수 함수로 검증한다.
 
 import { z } from "zod";
-import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
-import type { SubmissionResponse } from "../../../shared/inquiry/submission.js";
+import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
+import type { SubmissionResponse } from "#shared/inquiry/submission.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

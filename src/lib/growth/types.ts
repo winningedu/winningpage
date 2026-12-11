@@ -16,13 +16,13 @@ import type {
   extractResponseSchema,
   semesterSummarySchema,
   uploadUrlResponseSchema,
-} from "../../../shared/growth/collect.js";
+} from "#shared/growth/collect.js";
 import type {
   highGradeSchema,
   semesterKeySchema,
   stepProgressSchema,
   trackSchema,
-} from "../../../shared/growth/contract.js";
+} from "#shared/growth/contract.js";
 import type {
   planBodySchema,
   planGroupSchema,
@@ -30,15 +30,15 @@ import type {
   planProgressSchema,
   planResponseSchema,
   programHandoffSchema,
-} from "../../../shared/growth/plan.js";
+} from "#shared/growth/plan.js";
 import type {
   planItemBody,
   planItemResponseSchema,
-} from "../../../shared/growth/plan-item.js";
+} from "#shared/growth/plan-item.js";
 import type {
   reportStepBody,
   stepResponseSchema,
-} from "../../../shared/growth/report.js";
+} from "#shared/growth/report.js";
 import type {
   childReportsListResponseSchema,
   lastTerminalSchema,
@@ -47,7 +47,7 @@ import type {
   reportListItemSchema,
   reportPlanItemSchema,
   reportsListResponseSchema,
-} from "../../../shared/growth/reports.js";
+} from "#shared/growth/reports.js";
 import type {
   activityOverviewSchema,
   openReportSchema,
@@ -61,7 +61,7 @@ import type {
   surveyQuestionSchema,
   surveySaveResponseSchema,
   surveyValueSchema,
-} from "../../../shared/growth/survey.js";
+} from "#shared/growth/survey.js";
 
 // ── 결과 ──────────────────────────────────────────────────────────────
 export type ApiResult<T> =

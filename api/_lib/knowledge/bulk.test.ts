@@ -1,5 +1,5 @@
 import { describe, expectTypeOf, it } from "vitest";
-import type { KNOWLEDGE_COLUMNS } from "../../../shared/knowledge/request.js";
+import type { KNOWLEDGE_COLUMNS } from "#shared/knowledge/request.js";
 import type { Database } from "../../../src/types/database.types.js";
 
 type KnowledgeColumn =

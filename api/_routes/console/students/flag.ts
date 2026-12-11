@@ -10,7 +10,7 @@ import {
   flagBodySchema,
   flagQuerySchema,
   type flagResponseSchema,
-} from "../../../../shared/console/students/flag.js";
+} from "#shared/console/students/flag.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import { requireScopedEnrollment } from "../../../_lib/console/studentScope.js";
 import { consoleAuth } from "../../../_lib/hono/console.js";

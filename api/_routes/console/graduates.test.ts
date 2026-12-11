@@ -1,7 +1,7 @@
 // GET /api/console/graduates 계약 검증(W13 졸업생 탭). 졸업 후 2년 안만 보이고(결정 9) 이름은 가린다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { graduatesResponseSchema } from "../../../shared/console/graduates.js";
+import { graduatesResponseSchema } from "#shared/console/graduates.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../_lib/console/consoleTestKit.js";
 import {
