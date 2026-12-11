@@ -482,7 +482,7 @@ describe("POST /api/admin/products", () => {
     category_key: "goal",
     name: "[이용권] 위닝 학습진단",
     list_price: 18000,
-    price: 18000,
+    discount_rate: null,
     status: "selling",
     validity: { unit: "month", value: 1 },
     session_quota: null,
@@ -652,10 +652,50 @@ describe("POST /api/admin/products", () => {
     expect(r.body).toMatchObject({ id: NEW_ID, price: 18000 });
   });
 
+  test.each([
+    ["없으면 정상가를", { list_price: 75000, discount_rate: null }, 75000],
+    ["10% 면 계산한 값을", { list_price: 75000, discount_rate: 10 }, 67500],
+    [
+      "원 단위 미만이 나오면 내린 값을",
+      { list_price: 29995, discount_rate: 10 },
+      26995,
+    ],
+    [
+      "함께 보낸 price 는 버리고 계산한 값을",
+      { list_price: 75000, discount_rate: 10, price: 100 },
+      67500,
+    ],
+    [
+      "200원이 되는 할인율이면 그 값을",
+      { list_price: 20000, discount_rate: 99 },
+      200,
+    ],
+  ])("할인율이 %s 판매가로 저장한다", async (_label, patch, price) => {
+    tables.products = productsTable();
+    const admin = setup("edit");
+    const r = await post(body(patch));
+    expect(r.status).toBe(201);
+    expect(insertedRow(admin)).toMatchObject({ price });
+  });
+
+  test.each([
+    ["할인율 0", { discount_rate: 0 }],
+    ["할인율 100", { discount_rate: 100 }],
+    ["정수가 아닌 할인율", { discount_rate: 10.5 }],
+    ["할인율을 안 보낸 요청", { discount_rate: undefined }],
+    ["판매가가 199원이 되는 할인율", { list_price: 19999, discount_rate: 99 }],
+  ])("%s 은 400 이고 쓰지 않는다", async (_label, patch) => {
+    tables.products = productsTable();
+    const admin = setup("edit");
+    const r = await post(body(patch));
+    expect(r.status).toBe(400);
+    expect(insertedRow(admin)).toBeUndefined();
+  });
+
   test("같은 id 로 다른 내용을 보내면 409 PRODUCT_KEY_CONFLICT 다", async () => {
     tables.products = alreadyMade(made);
     setup("edit");
-    const r = await post(body({ price: 9000 }));
+    const r = await post(body({ discount_rate: 50 }));
     expect(r.status).toBe(409);
     expect(problemCode(r.body)).toBe("PRODUCT_KEY_CONFLICT");
   });
@@ -693,7 +733,6 @@ describe("POST /api/admin/products", () => {
       "마감이 시작보다 이른 기간",
       { display_starts_on: "2026-12-31", display_ends_on: "2026-12-01" },
     ],
-    ["정상가보다 큰 판매가", { price: 20000 }],
   ])("%s 은 400 이고 쓰지 않는다", async (_label, patch) => {
     tables.products = productsTable();
     const admin = setup("edit");

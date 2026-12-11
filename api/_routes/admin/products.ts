@@ -6,6 +6,7 @@
 
 import { randomUUID } from "node:crypto";
 import type { z } from "zod";
+import { MIN_SALE_PRICE, salePrice } from "#core/product/price.js";
 import {
   type adminProductSchema,
   categoryCreateBody,
@@ -82,6 +83,14 @@ const productCreateGuard = admin({
   logLabel: "[admin/products]",
 });
 
+// 판매가 계산은 core 에 있어 shared 계약이 아니라 여기서 하한을 건다.
+const productCreateRequest = productCreateBody.refine(
+  ({ list_price, discount_rate }) =>
+    discount_rate === null ||
+    salePrice(list_price, discount_rate) >= MIN_SALE_PRICE,
+  { path: ["discount_rate"] },
+);
+
 const duplicateCategory = () =>
   new ProblemError(
     409,
@@ -145,7 +154,7 @@ export const products = adminFactory
   .post(
     "/",
     productCreateGuard,
-    validate("json", productCreateBody),
+    validate("json", productCreateRequest),
     async (c) => {
       const body = c.req.valid("json");
       const db = c.var.supabaseAdmin;
@@ -188,7 +197,7 @@ export const products = adminFactory
         name: body.name,
         badge: body.summary ?? null,
         list_price: body.list_price,
-        price: body.price,
+        price: salePrice(body.list_price, body.discount_rate),
         is_active: body.status !== "hidden",
         is_orderable: body.status === "selling",
         is_recommended: body.is_recommended,

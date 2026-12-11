@@ -108,7 +108,7 @@ describe("단일 상품 등록 화면", () => {
         name: "[이용권] 위닝 학습진단",
         summary: "회원가입 시 1회 무료",
         list_price: 18000,
-        price: 18000,
+        discount_rate: null,
         status: "selling",
         is_recommended: false,
         display_starts_on: null,
@@ -335,6 +335,54 @@ describe("단일 상품 등록 화면", () => {
     expect(input("사용 가능 횟수 숫자")).toHaveAccessibleDescription(
       "사용 가능 횟수를 작성해주세요.",
     );
+    expect(sentBodies()).toEqual([]);
+  });
+
+  const salePriceField = () => input("판매가격 (자동 필수입력되도록)");
+
+  test("판매가격은 넣는 칸이 아니고 정상가와 할인율로 채워진다", async () => {
+    await openForm();
+    expect(input("할인율(%)")).toHaveAttribute(
+      "placeholder",
+      "할인율을 작성해주세요.",
+    );
+    expect(salePriceField()).toHaveAttribute("readonly");
+    expect(salePriceField()).toHaveAttribute("placeholder", "자동입력");
+    expect(salePriceField()).toHaveValue("");
+
+    fill("정상가(원) (필수)", "29995");
+    expect(salePriceField()).toHaveValue("29995");
+
+    fill("할인율(%)", "10");
+    expect(salePriceField()).toHaveValue("26995");
+  });
+
+  test("넣은 할인율을 보내고 판매가격은 보내지 않는다", async () => {
+    on("POST", "admin/products", productRow());
+    await openForm();
+    fillRequired();
+    fill("할인율(%)", "10");
+    register();
+
+    await waitFor(() => expect(sentBodies()).toHaveLength(1));
+    expect(sentBodies()[0]).toMatchObject({ discount_rate: 10 });
+    expect(sentBodies()[0]).not.toHaveProperty("price");
+  });
+
+  const RATE_RANGE = "할인율은 1부터 99까지의 정수로 넣어주세요.";
+
+  test.each([
+    ["0", RATE_RANGE],
+    ["100", RATE_RANGE],
+    ["10.5", RATE_RANGE],
+    ["99", "판매가격이 200원보다 적어지는 할인율은 저장할 수 없어요."],
+  ])("할인율 %s 은 알리고 보내지 않는다", async (rate, message) => {
+    await openForm();
+    fillRequired();
+    fill("할인율(%)", rate);
+    register();
+
+    expect(input("할인율(%)")).toHaveAccessibleDescription(message);
     expect(sentBodies()).toEqual([]);
   });
 

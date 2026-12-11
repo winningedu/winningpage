@@ -69,7 +69,8 @@ export const productCreateBody = z
     name: z.string().trim().min(1).max(100),
     summary: optionalText,
     list_price: won,
-    price: won,
+    // 할인율 %. null 은 할인 없음이다. 판매가는 보내지 않고 서버가 계산한다.
+    discount_rate: z.number().int().min(1).max(99).nullable(),
     status: z.enum(["selling", "payment_closed", "hidden"]),
     is_recommended: z.boolean().default(false),
     display_starts_on: calendarDate,
@@ -84,7 +85,6 @@ export const productCreateBody = z
         : session_quota !== null && validity.value === PASS_VALIDITY_DAYS,
     { path: ["validity"] },
   )
-  .refine((body) => body.price <= body.list_price, { path: ["price"] })
   .refine(
     (body) =>
       (body.display_starts_on === null) === (body.display_ends_on === null),
