@@ -484,13 +484,17 @@ describe("StudentEnrollmentRequest 학생 본인 결제", () => {
     mocks.parentLink = null;
   });
 
-  async function pay() {
+  async function selectAddon() {
     renderPage();
     fireEvent.click(
       await screen.findByRole("button", {
         name: "위닝 수행평가 추가 수량 늘리기",
       }),
     );
+  }
+
+  async function pay() {
+    await selectAddon();
     fireEvent.click(await screen.findByRole("button", { name: "결제하기" }));
   }
 
@@ -555,6 +559,53 @@ describe("StudentEnrollmentRequest 학생 본인 결제", () => {
       screen.getByText(
         "시간대를 확인할 수 없어요. 페이지를 새로 고친 뒤 다시 시도해 주세요.",
       ),
+    ).toBeTruthy();
+    expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+
+  it("만 14세 이상 학생은 결제하기와 학부모에게 결제 요청 버튼을 함께 본다", async () => {
+    await selectAddon();
+
+    expect(
+      await screen.findByRole("button", { name: "결제하기" }),
+    ).toBeTruthy();
+    expect(
+      await screen.findByRole("button", { name: "학부모에게 결제 요청" }),
+    ).toBeTruthy();
+  });
+
+  it("학부모에게 결제 요청을 누르면 본인 결제가 아니라 요청 주문을 만든다", async () => {
+    mocks.parentLink = { parentId: "parent-1" };
+    mocks.post.mockResolvedValue({ ...ORDER, parentName: "김부모" });
+    await selectAddon();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "학부모에게 결제 요청" }),
+    );
+
+    expect(await screen.findByText("결제 요청이 완료 되었어요!")).toBeTruthy();
+    expect(screen.getByText("김부모")).toBeTruthy();
+    expect(mocks.post).toHaveBeenCalledTimes(1);
+    expect(mocks.post.mock.calls[0]?.[1]).toMatchObject({
+      json: { items: [{ id: "suhaeng-extra", quantity: 1 }] },
+    });
+    expect(mocks.post.mock.calls[0]?.[1]).not.toMatchObject({
+      json: { selfPurchase: true },
+    });
+    expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+
+  it("학부모에게 결제 요청이 연결된 학부모 없음으로 실패하면 같은 미연결 모달을 보인다", async () => {
+    mocks.parentLink = { parentId: "parent-1" };
+    mocks.post.mockRejectedValue(
+      new ApiError({ status: 409, code: "NO_LINKED_PARENT", detail: "x" }),
+    );
+    await selectAddon();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "학부모에게 결제 요청" }),
+    );
+
+    expect(
+      await screen.findByText(/아직 연결된 학부모 계정이 없어요/),
     ).toBeTruthy();
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
