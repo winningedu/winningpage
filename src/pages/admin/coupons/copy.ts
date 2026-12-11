@@ -166,10 +166,15 @@ const SPECIFIC_RECIPIENT_TEXT = "특정 고객";
 // 자동으로 들어가는 조건이 있으면 그 조건을, 아니면 대상 범위를 보인다.
 // 소속 제한 쿠폰의 소속 이름을 모르면 아무것도 보이지 않는다.
 export function recipientText(
-  row: Pick<CouponRow, "grant_on_signup" | "grant_type" | "tenant_id">,
+  row: Pick<
+    CouponRow,
+    "grant_on_signup" | "grant_on_first_order" | "grant_type" | "tenant_id"
+  >,
   tenantNames: ReadonlyMap<string, string>,
 ): string | undefined {
   if (row.grant_on_signup) return SIGNUP_RECIPIENT_TEXT;
+  // 첫 주문 조건의 대상 글은 기획에 없어 조건 이름(CPN-03#3)을 그대로 보인다.
+  if (row.grant_on_first_order) return ISSUE_CONDITIONS[1].label;
   if (row.tenant_id) return tenantNames.get(row.tenant_id);
   return row.grant_type === "granted"
     ? SPECIFIC_RECIPIENT_TEXT

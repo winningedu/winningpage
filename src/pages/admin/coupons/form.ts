@@ -122,13 +122,19 @@ export function autoForm(): AutoCouponForm {
   };
 }
 
-// 임시저장한 자동발급 쿠폰은 지금 저장할 수 있는 조합(기한 없음, 횟수 제한)으로만 만들어졌다.
+/** 조건을 채우면 저절로 들어가는 자동발급 쿠폰이면 true. */
+export function isAutoIssued(row: CouponRow) {
+  return row.grant_on_signup || row.grant_on_first_order;
+}
+
+// 일수와 제한 없음이 모두 없는 행은 사용 기한을 고른 적이 없어 다시 고르게 한다. 횟수는 제한만 저장된다.
 export function rowToAutoForm(row: CouponRow): AutoCouponForm {
+  const unchosen = row.no_expiry ? "none" : "";
   return {
     ...rowToForm(row),
-    issue_condition: "signup",
-    expiry: "none",
-    valid_days: "",
+    issue_condition: row.grant_on_first_order ? "first_order" : "signup",
+    expiry: row.valid_days === null ? unchosen : "days",
+    valid_days: row.valid_days === null ? "" : String(row.valid_days),
     use_limit: "limit",
     use_count: String(row.max_uses_per_user),
   };

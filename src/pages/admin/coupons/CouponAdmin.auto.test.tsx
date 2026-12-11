@@ -397,8 +397,17 @@ const autoDraft = {
   title: "가입 축하 쿠폰",
   discount_amount: 3000,
   grant_on_signup: true,
+  no_expiry: true,
   is_active: false,
   is_draft: true,
+};
+
+const firstOrderDraft = {
+  ...autoDraft,
+  grant_on_signup: false,
+  grant_on_first_order: true,
+  no_expiry: false,
+  valid_days: 14,
 };
 
 async function openAutoEdit() {
@@ -464,6 +473,43 @@ test("자동발급 쿠폰 수정 화면의 등록은 같은 쿠폰을 고쳐 저
     is_draft: false,
     is_active: true,
   });
+});
+
+test("첫 주문 완료 임시저장 쿠폰의 수정도 전용 화면을 새 창으로 연다", async () => {
+  on("GET", "admin/coupons", listBody({ items: [firstOrderDraft] }));
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  renderCoupons();
+
+  fireEvent.click(await screen.findByRole("button", { name: "수정" }));
+
+  expect(open).toHaveBeenCalledWith(
+    "/admin/coupons/c1/auto",
+    "_blank",
+    "noopener,noreferrer",
+  );
+});
+
+test("첫 주문 완료 쿠폰의 수정 화면은 저장된 조건과 일수를 채워 연다", async () => {
+  on("GET", "admin/coupons/c1", firstOrderDraft);
+  await openAuto("/admin/coupons/c1/auto");
+  await screen.findByDisplayValue("가입 축하 쿠폰");
+
+  expect(screen.getByRole("radio", { name: "첫 주문 완료" })).toBeChecked();
+  expect(screen.getByRole("radio", { name: "만료일 설정" })).toBeChecked();
+  expect(screen.getByRole("textbox", { name: "사용 기한 일수" })).toHaveValue(
+    "14",
+  );
+});
+
+test("기한을 저장한 적 없는 임시저장 쿠폰은 사용 기한을 다시 고르게 한다", async () => {
+  on("GET", "admin/coupons/c1", { ...autoDraft, no_expiry: false });
+  await openAuto("/admin/coupons/c1/auto");
+  await screen.findByDisplayValue("가입 축하 쿠폰");
+
+  const expiry = within(screen.getByRole("group", { name: "사용 기한" }));
+  for (const radio of expiry.getAllByRole("radio")) {
+    expect(radio).not.toBeChecked();
+  }
 });
 
 test.each([
