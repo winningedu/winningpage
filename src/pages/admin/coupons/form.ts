@@ -189,7 +189,9 @@ function isQuantity(value: number | string) {
 export function designatedErrors(form: CouponForm): CouponFormErrors {
   const errors = settingErrors(form);
 
-  // 대상을 고르면 그 대상이 있어야 한다.
+  // 발행 대상은 필수이고, 고른 대상이 있어야 한다.
+  if (form.target_type === "")
+    errors.target_type = "발행 대상 항목을 입력해주세요.";
   if (form.target_type === "group" && form.target_groups.length === 0)
     errors.target_groups = "특정 그룹 항목을 입력해주세요.";
   if (form.target_type === "customer" && form.target_customer === null)

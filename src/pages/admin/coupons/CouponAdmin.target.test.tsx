@@ -268,3 +268,24 @@ test.each([
     );
   },
 );
+
+// 대상을 고르기 전에 만든 임시저장 쿠폰은 대상이 없어 등록할 때 골라야 한다(CPN-02#10).
+test.each(["등록", "임시저장"])(
+  "발행 대상이 없는 임시저장 쿠폰은 %s 하지 않고 발행 대상을 짚어 알린다",
+  async (button) => {
+    on("GET", "admin/coupons/c1", {
+      ...couponRow,
+      grant_type: "granted",
+      is_draft: true,
+    });
+    renderCoupons("/admin/coupons/c1/designated");
+    await screen.findByRole("heading", { name: "지정 발행 쿠폰 정보" });
+
+    press(button);
+
+    expect(
+      screen.getByRole("group", { name: "발행 대상(필수)" }),
+    ).toHaveAccessibleDescription("발행 대상 항목을 입력해주세요.");
+    expect(callsTo("PATCH", "admin/coupons/c1")).toHaveLength(0);
+  },
+);

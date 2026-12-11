@@ -6,11 +6,15 @@ import type { CouponSectionProps } from "@/pages/admin/coupons/types";
 
 // 지정 발행 쿠폰의 발행 대상(CPN-02#3).
 export default function TargetSection(props: CouponSectionProps) {
-  const { form, patch } = props;
+  const { errors, form, patch } = props;
   const name = useId();
+  const errorId = useId();
 
   return (
-    <fieldset className="flex flex-col gap-2">
+    <fieldset
+      className="flex flex-col gap-2"
+      aria-describedby={errors.target_type ? errorId : undefined}
+    >
       <legend className="mb-2 text-sm font-semibold">{TARGET_LABEL}</legend>
       <div className="flex gap-4">
         {TARGET_OPTIONS.map((option) => (
@@ -29,6 +33,11 @@ export default function TargetSection(props: CouponSectionProps) {
           </label>
         ))}
       </div>
+      {errors.target_type && (
+        <p id={errorId} className="text-xs text-destructive">
+          {errors.target_type}
+        </p>
+      )}
       {form.target_type === "group" && <GroupPicker {...props} />}
       {form.target_type === "customer" && <CustomerPicker {...props} />}
     </fieldset>

@@ -871,6 +871,8 @@ const draftRow = {
   max_redemptions: 100,
   is_active: false,
   is_draft: true,
+  // 발행 대상은 필수라서 등록하거나 임시저장하려면 저장된 대상이 있다(CPN-02#10).
+  target_type: "all",
 };
 
 async function openDesignatedEdit(row: Record<string, unknown> = draftRow) {
