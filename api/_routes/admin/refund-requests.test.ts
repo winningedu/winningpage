@@ -590,7 +590,7 @@ describe("읽기", () => {
       orders: ok(DETAIL_ORDER),
       profiles: ok([]),
     };
-    setup("view");
+    setup("edit");
 
     const r = await callRoute(route("/:id"), { query: { id: "7" } });
 
@@ -599,6 +599,22 @@ describe("읽기", () => {
   });
 
   // 결제사에 이미 보낸 금액이 있으면 창은 그 금액으로만 다시 보낸다(취소 뒤에는 balanceAmount 가 줄어 있다).
+  // 전체 계좌번호는 환불을 처리하는 창의 미리 채움에만 쓴다(REV-01-2#7). 조회 권한만으로는 접근 기록 없이 내리지 않는다.
+  test("GET /:id 는 조회 권한만 있으면 payer_account 를 싣지 않는다", async () => {
+    tables = {
+      refund_requests: ok({ ...DETAIL, ...stored }),
+      orders: ok(DETAIL_ORDER),
+      profiles: ok([]),
+    };
+    setup("view");
+
+    const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+    expect(r.status).toBe(200);
+    expect(refundDetailSchema.parse(r.body).payer_account).toBeNull();
+    expect(JSON.stringify(r.body)).not.toContain(stored.refund_account);
+  });
+
   test.each([
     [4000, 4000],
     [null, null],

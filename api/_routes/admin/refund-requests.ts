@@ -5,6 +5,7 @@
 // 카드 환불(토스 결제취소)은 api/_routes/complete-refund.ts 가 맡는다. 권한: 메뉴 refundRequests, GET 은 view, 쓰기는 edit.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { hasSectionPermission } from "#api/_lib/adminPermission.js";
 import { admin, userClient } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { idempotency } from "#api/_lib/hono/idempotency.js";
@@ -324,11 +325,19 @@ export const refundRequests = adminFactory
       refund_holder,
       ...rest
     } = request;
+    // 전체 계좌번호는 환불을 처리하는 창의 미리 채움에만 쓰여 처리 권한(edit)이 있는 관리자에게만 싣는다(REV-01-2#7, #8).
     const payerAccount =
       CASH_STARTABLE.has(rest.status) &&
       refund_bank &&
       refund_account &&
-      refund_holder
+      refund_holder &&
+      (await hasSectionPermission(
+        db,
+        c.var.userId,
+        "refundRequests",
+        "edit",
+        c.var.effectivePermissions,
+      ))
         ? {
             bank: refund_bank,
             account: refund_account,
