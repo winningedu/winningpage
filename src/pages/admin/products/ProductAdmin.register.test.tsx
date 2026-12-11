@@ -118,6 +118,7 @@ describe("단일 상품 등록 화면", () => {
         is_recommended: false,
         display_starts_on: null,
         display_ends_on: null,
+        tenant_id: null,
         validity: { unit: "month", value: 1 },
         session_quota: null,
         base_monthly_price: null,
