@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { dayRangeUtc, ymdIn } from "#core/time/day.js";
+import { addDaysYmd, dayRangeUtc, dayStartUtc, ymdIn } from "#core/time/day.js";
 import { formatDateTime } from "#core/time/format.js";
 import { browserTimeZone } from "#core/time/zone.js";
 import type { RevenueServiceTab } from "#shared/revenue/services.js";
@@ -35,7 +35,9 @@ import {
 } from "@/pages/admin/revenue/paymentDisplay";
 import RefundAmountDialog from "@/pages/admin/revenue/RefundAmountDialog";
 import RevenueDashboard from "@/pages/admin/revenue/RevenueDashboard";
-import RevenueDetailFilters from "@/pages/admin/revenue/RevenueDetailFilters";
+import RevenueDetailFilters, {
+  type PaidRange,
+} from "@/pages/admin/revenue/RevenueDetailFilters";
 import { refundKeys } from "@/pages/admin/revenue/refundApi";
 import { revenueExportRow } from "@/pages/admin/revenue/revenueExport";
 import SalesDetailDialog from "@/pages/admin/revenue/SalesDetailDialog";
@@ -96,6 +98,21 @@ const STATUS_TABS = ["결제완료", "환불대기", "환불완료"] as const;
 const STATUS_TAB =
   "h-auto flex-none px-4 py-2 font-medium group-data-horizontal/tabs:after:bottom-0 data-active:text-primary data-active:after:bg-primary";
 
+// 결제일 기간(REV-01#15)은 보는 사람의 시간대 하루로 자른다. 결제 일시가 없는 줄은 기간을 걸면 빠진다.
+function isPaidWithin(
+  paidAt: string | null,
+  { paidFrom, paidTo }: PaidRange,
+  timeZone: string,
+): boolean {
+  if (!paidFrom && !paidTo) return true;
+  if (!paidAt) return false;
+  const at = Date.parse(paidAt);
+  return (
+    (!paidFrom || at >= Date.parse(dayStartUtc(paidFrom, timeZone))) &&
+    (!paidTo || at < Date.parse(dayStartUtc(addDaysYmd(paidTo, 1), timeZone)))
+  );
+}
+
 export default function RevenueAdmin() {
   // 화면의 "오늘"과 기간은 보는 사람의 브라우저 시간대 기준이다.
   const timeZone = useMemo(() => browserTimeZone(), []);
@@ -110,6 +127,8 @@ export default function RevenueAdmin() {
   const periodTo = searchParams.get("to") ?? todayYmd;
   const activeStatus = searchParams.get("status") ?? "all";
   const keyword = searchParams.get("q") ?? "";
+  const paidFrom = searchParams.get("paidFrom") ?? "";
+  const paidTo = searchParams.get("paidTo") ?? "";
 
   // 올해 1월 1일~오늘. 전체 요약(REV-01#4)의 주간, 월간, 연간 금액을 이 한 번의 조회로
   // 다 계산한다(올해가 나머지 둘을 포함한다). 기간 선택과 상관없이 같다.
@@ -283,12 +302,13 @@ export default function RevenueAdmin() {
     return filteredPeriod.filter(
       (row) =>
         (activeStatus === "all" || row.status_word === activeStatus) &&
+        isPaidWithin(row.paid_at, { paidFrom, paidTo }, timeZone) &&
         (term === "" ||
           [row.student_name, row.order_id, row.approve_no, row.item_name].some(
             (value) => value?.toLowerCase().includes(term),
           )),
     );
-  }, [filteredPeriod, activeStatus, keyword]);
+  }, [filteredPeriod, activeStatus, keyword, paidFrom, paidTo, timeZone]);
 
   const overview = useMemo(
     () => buildOverview(filteredYear, todayYmd, timeZone),
@@ -480,6 +500,10 @@ export default function RevenueAdmin() {
         <RevenueDetailFilters
           keyword={keyword}
           onKeywordChange={(q) => setFilterParams({ q })}
+          paidRange={{ paidFrom, paidTo }}
+          onSearch={({ paidFrom, paidTo }) =>
+            setFilterParams({ paidFrom, paidTo })
+          }
         />
         <Tabs value={activeStatus} onValueChange={selectStatus}>
           <TabsList

@@ -40,9 +40,11 @@ const item = (id: number, overrides: Record<string, unknown>) => ({
 });
 
 const rows = [
-  item(1, { student_name: "김하늘" }),
+  // 서울 11-01 23:59
+  item(1, { student_name: "김하늘", paid_at: "2026-11-01T14:59:59Z" }),
   item(2, { order_id: "ORD-20261102-XYZ" }),
-  item(3, { approve_no: "77881234" }),
+  // 서울 11-03 00:30. UTC 날짜로는 11-02 다.
+  item(3, { approve_no: "77881234", paid_at: "2026-11-02T15:30:00+00:00" }),
   item(4, { item_name: "수행평가 패키지" }),
 ];
 
@@ -106,4 +108,36 @@ test.each([
 
   expect(payers()).toEqual([payer]);
   expect(screen.getByTestId("where").textContent).toContain(`q=${term}`);
+});
+
+const date = (name: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(name), { target: { value } });
+const search = () =>
+  fireEvent.click(screen.getByRole("button", { name: "조회" }));
+
+test("결제일 기간은 조회를 눌러야 걸리고 보는 사람의 시간대 하루로 자른다", async () => {
+  await renderAt();
+
+  date("결제일 시작일", "2026-11-02");
+  date("결제일 종료일", "2026-11-02");
+  expect(payers()).toHaveLength(4);
+
+  search();
+
+  expect(payers()).toEqual(["결제자2", "결제자4"]);
+  expect(screen.getByTestId("where").textContent).toContain(
+    "paidFrom=2026-11-02&paidTo=2026-11-02",
+  );
+});
+
+test.each([
+  ["결제일 시작일", ["결제자3"]],
+  ["결제일 종료일", ["결제자1", "결제자2", "결제자3", "결제자4"]],
+])("%s 만 넣으면 한쪽만 건다", async (label, expected) => {
+  await renderAt();
+
+  date(label, "2026-11-03");
+  search();
+
+  expect(payers()).toEqual(expected);
 });
