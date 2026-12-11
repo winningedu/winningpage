@@ -533,4 +533,17 @@ describe("단일 상품의 소속 고르기", () => {
       tenant_id: TENANTS.items[1]?.id,
     });
   });
+
+  // PRD-02#6.7
+  test("친 글자가 코드나 기관명에 든 소속만 보이고 입력칸에 안내 문구가 있다", async () => {
+    await openScope();
+    expect(scopeInput()).toHaveAttribute(
+      "placeholder",
+      "등록된 소속 기업명이나 코드를 입력하세요",
+    );
+    search("WOORI20");
+    await waitFor(() => expect(options()).toEqual(["WOORI2026 | 우리은행"]));
+    search("하나");
+    await waitFor(() => expect(options()).toEqual(["HANA2026 | 하나은행"]));
+  });
 });
