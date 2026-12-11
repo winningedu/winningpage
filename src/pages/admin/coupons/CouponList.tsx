@@ -35,6 +35,7 @@ import {
   HISTORY_ACTION_LABEL,
   LIST_TABS,
   periodLines,
+  recipientText,
   registeredDateText,
   SEARCH_BUTTON_TEXT,
   SEARCH_INPUT_TEXT,
@@ -253,20 +254,28 @@ export default function CouponList() {
                         )}
                       </TableCell>
 
-                      {/* 발행대상: 배포 방식(GRANT_TYPE_LABEL)과 소속, 가입 시 자동 발급 여부. */}
+                      {/* 발행대상(CPN-01#7): 받는 고객. 코드 발행 쿠폰이 보일 값은 정해지지 않아(CPN-Q6)
+                          발급 방식, 소속, 가입 시 자동 발급을 전과 같이 보인다. */}
                       <TableCell className="px-3 py-3 whitespace-normal">
-                        <div>
-                          {GRANT_TYPE_LABEL[row.grant_type] ?? row.grant_type}
-                        </div>
-                        {row.tenant_id && (
-                          <div className="text-xs text-muted-foreground">
-                            {tenantNames.get(row.tenant_id)}
-                          </div>
-                        )}
-                        {row.grant_on_signup && (
-                          <div className="text-xs text-muted-foreground">
-                            {FIELD_LABEL.grant_on_signup}
-                          </div>
+                        {row.code ? (
+                          <>
+                            <div>
+                              {GRANT_TYPE_LABEL[row.grant_type] ??
+                                row.grant_type}
+                            </div>
+                            {row.tenant_id && (
+                              <div className="text-xs text-muted-foreground">
+                                {tenantNames.get(row.tenant_id)}
+                              </div>
+                            )}
+                            {row.grant_on_signup && (
+                              <div className="text-xs text-muted-foreground">
+                                {FIELD_LABEL.grant_on_signup}
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          recipientText(row, tenantNames)
                         )}
                       </TableCell>
 

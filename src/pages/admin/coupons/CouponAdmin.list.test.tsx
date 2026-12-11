@@ -480,3 +480,27 @@ test.each([
   await screen.findByText("선물 쿠폰");
   expect(cellOf("사용/발행").textContent).toBe(expected);
 });
+
+// CPN-01#7. 받는 고객을 보인다. 자동으로 들어가는 조건이 있으면 그 조건을, 아니면 대상 범위를 보인다.
+test.each([
+  ["가입하면 들어가는 쿠폰", { grant_on_signup: true }, "신규 회원 가입 고객"],
+  ["누구나 쓰는 쿠폰", { grant_type: "auto" }, "전체 고객"],
+  ["골라서 주는 쿠폰", {}, "특정 고객"],
+  ["한 소속의 쿠폰", { grant_type: "auto", tenant_id: "t1" }, "가나학원"],
+  // 소속 이름을 못 받았을 때 "전체 고객"으로 넓혀 보이지 않는다.
+  ["소속 이름이 없는 쿠폰", { grant_type: "auto", tenant_id: "t9" }, ""],
+  // 코드 발행 쿠폰이 이 칸에 보일 값은 정해지지 않아(CPN-Q6) 전과 같이 둔다.
+  ["코드 쿠폰", { grant_type: "auto", code: "WIN-AAAA-BBBB" }, "조건형"],
+])("%s의 발행대상 칸", async (_label, over, expected) => {
+  on(
+    "GET",
+    "admin/coupons",
+    listBody({
+      items: [{ ...couponRow, ...over }],
+      tenants: [{ id: "t1", name: "가나학원" }],
+    }),
+  );
+  renderCoupons();
+  await screen.findByText("선물 쿠폰");
+  expect(cellOf("발행대상").textContent).toBe(expected);
+});

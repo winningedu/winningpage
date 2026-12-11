@@ -157,6 +157,24 @@ export const COUPON_STATUS_LABEL: Record<CouponStatus, string> = {
   ended: "종료",
 };
 
+// 발행대상 칸(CPN-01#7)의 대상 글.
+export const SIGNUP_RECIPIENT_TEXT = "신규 회원 가입 고객";
+export const ALL_RECIPIENT_TEXT = "전체 고객";
+export const SPECIFIC_RECIPIENT_TEXT = "특정 고객";
+
+// 자동으로 들어가는 조건이 있으면 그 조건을, 아니면 대상 범위를 보인다.
+// 소속 제한 쿠폰의 소속 이름을 모르면 아무것도 보이지 않는다.
+export function recipientText(
+  row: Pick<CouponRow, "grant_on_signup" | "grant_type" | "tenant_id">,
+  tenantNames: ReadonlyMap<string, string>,
+): string | undefined {
+  if (row.grant_on_signup) return SIGNUP_RECIPIENT_TEXT;
+  if (row.tenant_id) return tenantNames.get(row.tenant_id);
+  return row.grant_type === "granted"
+    ? SPECIFIC_RECIPIENT_TEXT
+    : ALL_RECIPIENT_TEXT;
+}
+
 // 사용/발행 칸(CPN-01#9.1). 총 발행 수량의 모양("100회"인지 "100"인지)은 정해지지 않아 숫자 그대로 둔다.
 export function usageText(
   count: number,
