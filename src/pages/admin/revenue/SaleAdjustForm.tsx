@@ -118,6 +118,9 @@ export default function SaleAdjustForm({
         </p>
       )}
       <div className="mt-4 flex justify-end gap-2">
+        <ActionButton variant="light" onClick={onClose}>
+          취소
+        </ActionButton>
         <ActionButton type="submit" disabled={mutation.isPending}>
           완료
         </ActionButton>

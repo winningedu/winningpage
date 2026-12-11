@@ -302,3 +302,21 @@ describe("매출조정 등록", () => {
     expect(textbox("조정 후 금액")).toHaveValue("80,000");
   });
 });
+
+describe("처리 칸 취소", () => {
+  test("취소를 누르면 적은 내용을 버리고 칸을 닫는다", async () => {
+    targets = [TARGET];
+    renderScreen();
+    await pick("매출조정");
+    type("세부 내용", "금액 정정");
+
+    fireEvent.click(processArea().getByRole("button", { name: "취소" }));
+
+    expect(
+      processArea().queryByRole("textbox", { name: "세부 내용" }),
+    ).toBeNull();
+    await pick("매출조정");
+    expect(textbox("세부 내용")).toHaveValue("");
+    expect(http.post).not.toHaveBeenCalled();
+  });
+});
