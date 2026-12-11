@@ -18,6 +18,7 @@ import {
   useRedemptions,
   useVoidRedemption,
 } from "@/pages/admin/coupons/api";
+import CouponCodes from "@/pages/admin/coupons/CouponCodes";
 import {
   BACK_ACTION_LABEL,
   boolText,
@@ -111,6 +112,8 @@ export default function CouponHistory() {
           </div>
         )}
       </div>
+
+      {coupon?.code_shape === "random" && <CouponCodes couponId={id} />}
 
       {historyLoading ? (
         <AdminTableSkeleton

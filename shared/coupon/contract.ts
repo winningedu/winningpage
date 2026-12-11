@@ -188,7 +188,6 @@ export const couponKeys = {
   detail: (id: string) => [...couponKeys.all, "detail", id] as const,
   redemptions: (couponId: string) =>
     [...couponKeys.all, "redemptions", couponId] as const,
-  codes: (couponId: string) => [...couponKeys.all, "codes", couponId] as const,
   grants: (couponId: string) =>
     [...couponKeys.all, "grants", couponId] as const,
   userSearch: (q: string) => [...couponKeys.all, "user-search", q] as const,
