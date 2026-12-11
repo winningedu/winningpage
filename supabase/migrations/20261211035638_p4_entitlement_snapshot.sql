@@ -43,9 +43,11 @@ create trigger order_items_snapshot_terms
   for each row execute function public.fn_order_items_snapshot_terms();
 
 -- 3. 실제 결제액(쿠폰 할인 뒤)의 구성별 몫(PRD-04#10.9). 1원 밑은 올리고, 증정(개별 정가 0원)은 0원이다.
--- 쿠폰이 있으면(주문 결제액이 상품 줄 합보다 작으면) 주문 전체를 개별 정가 비율로 나눈다. 단일 상품의 개별 정가는
--- 상품 자체 할인 전 가격(order_items.list_price)이다. 이 읽기는 아직 닫히지 않은 CPN-Q22 를 따른다.
--- 쿠폰이 없으면 줄마다 그 줄의 결제액을 그 줄의 구성끼리 나눈다.
+-- 줄 자체의 상품 할인(정가와 판매가의 차이)은 그 줄에 남는다. 쿠폰 할인액(줄 판매가 합에서 주문 결제액을 뺀 값)만
+-- 줄의 개별 정가 비율로 나누고, 줄의 쿠폰 몫은 원 단위로 내린다. 줄 결제액은 줄 판매가에서 줄의 쿠폰 몫을 뺀 값이라
+-- 몫의 합이 쿠폰 할인액보다 줄마다 1원 밑으로 모자랄 수 있고 그 차이는 회사가 부담한다(약관 제33조의3, 어드민 REV 202줄).
+-- 패키지 줄의 개별 정가는 구성 개별 정가의 합이고, 단일 상품 줄은 상품 자체 할인 전 가격(order_items.list_price)이다.
+-- 줄 결제액은 그 줄의 구성끼리 개별 정가 비율로 나눈다. 쿠폰이 걸린 서비스를 정하는 컬럼은 아직 없어 쿠폰은 모든 줄에 걸린다.
 create function public.fn_order_paid_split(p_order_id text)
     returns table (order_item_id bigint, program_key text, paid_amount integer)
     language sql stable
@@ -62,23 +64,29 @@ create function public.fn_order_paid_split(p_order_id text)
   ), part as (
     select l.id, l.line_paid, c.program_key is not null as in_package,
            coalesce(c.program_key, l.program_key) as program_key,
-           coalesce(c.list_price::bigint, l.list_price::bigint * l.quantity) as list_weight
+           coalesce(c.list_price::bigint, l.list_price::bigint) * l.quantity as list_weight
       from line l
       left join lateral jsonb_to_recordset(
         case when jsonb_typeof(l.components) = 'array' then l.components else '[]'::jsonb end
       ) as c(program_key text, list_price int) on true
-  ), money as (
-    select o.amount::bigint as amount, o.amount < (select sum(line_paid) from line) as has_coupon
-      from public.orders o
-     where o.id = p_order_id
+  ), line_list as (
+    select id, line_paid, sum(list_weight) as list_weight
+      from part
+     group by id, line_paid
+  ), coupon as (
+    select greatest(sum(ll.line_paid) - o.amount, 0)::bigint as discount
+      from line_list ll
+      join public.orders o on o.id = p_order_id
+     group by o.amount
+  ), net as (
+    select ll.id,
+           ll.line_paid - coalesce(div(c.discount * ll.list_weight, nullif(sum(ll.list_weight) over (), 0)), 0)::bigint as pool
+      from line_list ll cross join coupon c
   ), share as (
-    select part.id, part.program_key,
-           case when m.has_coupon then m.amount else part.line_paid end as pool,
-           case when m.has_coupon or part.in_package then part.list_weight else 1 end as weight,
-           case when m.has_coupon then sum(part.list_weight) over ()
-                when part.in_package then sum(part.list_weight) over (partition by part.id)
-                else 1 end::bigint as total
-      from part cross join money m
+    select part.id, part.program_key, net.pool,
+           case when part.in_package then part.list_weight else 1 end as weight,
+           case when part.in_package then sum(part.list_weight) over (partition by part.id) else 1 end::bigint as total
+      from part join net on net.id = part.id
   )
   select s.id, s.program_key, coalesce(div(s.pool * s.weight + s.total - 1, nullif(s.total, 0)), 0)::int
     from share s

@@ -150,11 +150,32 @@ select pg_temp.grant_order('ent-split-1', '2026-01-15 10:00');
 select pg_temp.expect_text('PRD-04#10.9 패키지: 개별 정가 비율, 1원 올림, 증정 0원',
   pg_temp.paid_of('ent-split-1'), 'ent-a:31251,ent-b:18751,ent-c:0');
 
--- 쿠폰 주문: 실제 결제액 78,500원을 개별 정가 50,000 / 30,000 / 3,500 으로 나눈다(상품 자체 할인 뒤 값이 아니다).
+-- 쿠폰 주문: 판매가 합 81,000원에 결제액 78,500원이면 쿠폰 할인액은 2,500원이다. 패키지 줄의 개별 정가는 구성의 합 80,000원,
+-- 단일 상품 줄은 3,500원이라 쿠폰 몫은 내림해 2,395원 / 104원이다. 줄 결제액은 75,605원 / 2,896원(합 78,501원, 1원은 회사 부담)이다.
 select pg_temp.mk_order('ent-split-2', pg_temp.mk_student('split2'), array['ent-big', 'ent-single'], 78500);
 select pg_temp.grant_order('ent-split-2', '2026-01-15 10:00');
-select pg_temp.expect_text('PRD-04#10.9 쿠폰 주문: 결제액을 줄 전체의 개별 정가로 나눈다',
-  pg_temp.paid_of('ent-split-2'), 'ent-a:47006,ent-b:28204,ent-c:3291');
+select pg_temp.expect_text('PRD-04#10.9 쿠폰 주문: 쿠폰 할인액만 줄의 개별 정가로 나눠 줄 몫을 내리고, 줄 결제액을 구성으로 나눈다',
+  pg_temp.paid_of('ent-split-2'), 'ent-a:47254,ent-b:28352,ent-c:2896');
+
+-- 패키지 줄 하나에 쿠폰이 붙으면 쿠폰 할인액 전부가 그 줄의 몫이라 결제액 78,500원을 구성의 개별 정가로 나눈다.
+insert into public.products
+  (service_key, service_name, name, slug, program_key, list_price, price, duration_months, session_quota, validity_days)
+values
+  ('zb', 'spec', 'ent trio', 'ent-trio', 'ent-a', 83500, 80000, 1, null, null);
+insert into public.bundle_items (product_id, program_key, duration_months, session_quota, validity_days, list_price)
+select p.id, c.k, 1, null, null, c.price
+  from public.products p, (values ('ent-a', 50000), ('ent-b', 30000), ('ent-c', 3500)) as c(k, price)
+ where p.slug = 'ent-trio';
+select pg_temp.mk_order('ent-split-5', pg_temp.mk_student('split5'), array['ent-trio'], 78500);
+select pg_temp.grant_order('ent-split-5', '2026-01-15 10:00');
+select pg_temp.expect_text('PRD-04#10.9 패키지 한 줄에 쿠폰: 결제액을 구성의 개별 정가로 나눈다',
+  pg_temp.paid_of('ent-split-5'), 'ent-a:47006,ent-b:28204,ent-c:3291');
+
+-- 증정 구성(개별 정가 0원)은 쿠폰이 붙어도 0원이다.
+select pg_temp.mk_order('ent-split-6', pg_temp.mk_student('split6'), array['ent-gift'], 50000);
+select pg_temp.grant_order('ent-split-6', '2026-01-15 10:00');
+select pg_temp.expect_text('PRD-04#10.9 쿠폰이 붙은 패키지: 증정은 0원',
+  pg_temp.paid_of('ent-split-6'), 'ent-a:31250,ent-b:18750,ent-c:0');
 
 -- 쿠폰이 없으면 줄마다 그 줄의 결제액을 나눈다.
 select pg_temp.mk_order('ent-split-3', pg_temp.mk_student('split3'), array['ent-big', 'ent-single']);
