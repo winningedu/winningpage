@@ -615,3 +615,53 @@ describe("조정 등록 명단", () => {
     expect(within(down).getByText("-10,000원")).toHaveClass("text-red-600");
   });
 });
+
+describe("매출 취소 명단", () => {
+  test("취소 건을 칸마다 보인다", async () => {
+    cancellations = [
+      {
+        order_id: "ORD-1",
+        approve_no: "30123456",
+        student_name: "김학생",
+        cancel_type: "기타사항",
+        amount: 108000,
+        detail: "중복 결제",
+        processor_name: "관리자",
+        created_at: "2026-12-11T02:00:00+00:00",
+      },
+    ];
+    renderScreen();
+
+    expect(
+      screen.getByRole("heading", { name: "매출 취소 명단" }),
+    ).toBeInTheDocument();
+    const [head, row] = (await listRows("매출 취소 명단", 1)) as [
+      HTMLElement,
+      HTMLElement,
+    ];
+    expect(headers(head)).toEqual([
+      "번호",
+      "취소일",
+      "주문번호",
+      "승인번호",
+      "수강자명",
+      "유형",
+      "취소금액",
+      "세부 내용",
+      "처리자",
+      "상태",
+    ]);
+    expect(cells(row)).toEqual([
+      "1",
+      formatDate("2026-12-11T02:00:00+00:00"),
+      "ORD-1",
+      "30123456",
+      "김학생",
+      "기타사항",
+      "108,000원",
+      "중복 결제",
+      "관리자",
+      "취소완료",
+    ]);
+  });
+});

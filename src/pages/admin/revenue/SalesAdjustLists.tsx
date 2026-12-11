@@ -13,7 +13,10 @@ import {
 import { ApiError } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
 import { formatMoney } from "@/pages/admin/revenue/format";
-import { saleAdjustmentsQuery } from "@/pages/admin/revenue/salesAdjustApi";
+import {
+  saleAdjustmentsQuery,
+  saleCancellationsQuery,
+} from "@/pages/admin/revenue/salesAdjustApi";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 
@@ -37,6 +40,42 @@ const ADJUSTMENT_COLUMNS = [
   "처리자",
   "상태",
 ];
+
+const CANCELLATION_COLUMNS = [
+  "번호",
+  "취소일",
+  "주문번호",
+  "승인번호",
+  "수강자명",
+  "유형",
+  "취소금액",
+  "세부 내용",
+  "처리자",
+  "상태",
+];
+
+export function SaleCancellationList() {
+  const query = useQuery(saleCancellationsQuery);
+  return (
+    <SaleList
+      title="매출 취소 명단"
+      columns={CANCELLATION_COLUMNS}
+      error={query.error}
+      rows={query.data?.map((item, index) => [
+        index + 1,
+        formatDate(item.created_at),
+        item.order_id,
+        item.approve_no ?? "-",
+        item.student_name ?? "-",
+        item.cancel_type,
+        formatMoney(item.amount),
+        item.detail,
+        item.processor_name,
+        "취소완료",
+      ])}
+    />
+  );
+}
 
 export function SaleAdjustmentList() {
   const query = useQuery(saleAdjustmentsQuery);

@@ -6,6 +6,7 @@ import {
   type SaleCancellationBody,
   saleAdjustmentListSchema,
   saleAdjustmentSchema,
+  saleCancellationListSchema,
   saleCancellationSchema,
   saleTargetListSchema,
 } from "#shared/sales-adjustment/contract.js";
@@ -48,6 +49,17 @@ export const saleAdjustmentsQuery = queryOptions({
   queryKey: [...saleAdjustKeys.all, "adjustments"],
   queryFn: async ({ signal }) =>
     (await api.get(BASE, { signal }).json(saleAdjustmentListSchema)).items,
+});
+
+/** 매출 취소 명단(REV-05#8). */
+export const saleCancellationsQuery = queryOptions({
+  queryKey: [...saleAdjustKeys.all, "cancellations"],
+  queryFn: async ({ signal }) =>
+    (
+      await api
+        .get(`${BASE}/cancellations`, { signal })
+        .json(saleCancellationListSchema)
+    ).items,
 });
 
 const adjustKey = idempotencyKey();
