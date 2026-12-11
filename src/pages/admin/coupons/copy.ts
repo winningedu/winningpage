@@ -259,10 +259,7 @@ export function dateTimeText(value: string | null | undefined) {
 }
 
 // NULL = 무기한,무제한 규약을 목록에서 표기. 값이 있으면 그대로, NULL 이면 ∞.
-function nullableText(
-  value: number | string | null | undefined,
-  suffix = "",
-) {
+function nullableText(value: number | string | null | undefined, suffix = "") {
   if (value === null || value === undefined)
     return UNLIMITED_LABEL ?? UNLIMITED_FALLBACK;
   return `${Number(value).toLocaleString()}${suffix}`;
