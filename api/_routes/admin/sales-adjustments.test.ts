@@ -385,7 +385,12 @@ describe("GET /cancellations 매출 취소 명단", () => {
     tables.sale_cancellations = () => ({ data: null, error: { message: "x" } });
     setup("view");
 
-    expect((await get()).status).toBe(500);
+    const r = await get();
+
+    expect(r.status).toBe(500);
+    expect(r.body).toMatchObject({
+      detail: "매출 취소 명단을 불러오지 못했어요.",
+    });
   });
 });
 

@@ -52,6 +52,12 @@ const readGuard = admin({
   logLabel: "[admin/sales-adjustments]",
 });
 
+const cancellationReadGuard = admin({
+  permission: { key: "salesAdjust" },
+  unhandledMessage: "매출 취소 명단을 불러오지 못했어요.",
+  logLabel: "[admin/sales-adjustments]",
+});
+
 const editGuard = admin({
   permission: { key: "salesAdjust", level: "edit" },
   unhandledMessage: "매출 조정을 처리하지 못했어요.",
@@ -198,7 +204,7 @@ export const salesAdjustments = adminFactory
   )
   .all("/", methodNotAllowed("GET", "POST"))
   // GET /cancellations: 매출 취소 명단(REV-05#8).
-  .get("/cancellations", readGuard, async (c) => {
+  .get("/cancellations", cancellationReadGuard, async (c) => {
     const records = await readAll<CancellationRecord>((from, to) =>
       c.var.supabaseAdmin
         .from("sale_cancellations")
