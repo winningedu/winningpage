@@ -542,7 +542,8 @@ export const confirmPayment = userFactory
           }
           // 결제자와 승인 방식 맞추기. 근거 callmentor-notes/decisions.md "2026-12-04 위닝 3차 답변 반영" 1-1 (마):
           // "\"동의만 함\" 주문은 학생만 결제한다. 학부모가 직접 내려면 반려한 뒤 학생이 다시 요청하게 한다. 서버는 결제 승인 때 결제자를 승인 방식과 맞춰 본다."
-          // 동의만 함 주문과 학생 본인 주문(학부모 없음)은 학생만, 그 밖의 주문(학부모 결제)은 학생이 아닌 사람만 결제한다.
+          // 동의만 함 주문과 본인 주문(self, 학부모 연결 없음)은 student_profile_id 인 사람만, 그 밖의 주문(학부모 결제)은 학생이 아닌 사람만 결제한다.
+          // 본인 주문의 student_profile_id 는 학생 본인이거나, 학부모가 본인 몫으로 산 주문(학부모 직접 결제)이면 그 학부모다.
           const consentOnly =
             order.approval_method === APPROVAL_METHOD_CONSENT_ONLY;
           const studentPays =
@@ -607,6 +608,7 @@ export const confirmPayment = userFactory
 
           if (studentPays && !payerIsParent) {
             // 학생이 본인 명의로 결제하려면 만 14세 이상이어야 한다(생일 당일부터, 학생 시간대의 오늘). 나이 계산은 DB 함수가 한다.
+            // 결제자가 학부모 회원인 본인 몫 주문은 위에서 payerIsParent 로 걸러져 이 확인을 건너뛴다.
             // 동의 때 막았더라도 그 뒤 생년월일, 시간대가 바뀌었을 수 있어 결제 승인 때 한 번 더 본다. 토스 호출 전이다.
             const { data: canPayAlone, error: ageError } =
               await supabaseAdmin.rpc("fn_student_can_pay_alone", {
