@@ -111,7 +111,13 @@ export function designatedForm(): CouponForm {
 
 // 자동발급 쿠폰 등록(CPN-03)의 처음 값. 사용 기한의 처음 값은 정해지지 않아 고르지 않은 채로 연다.
 export function autoForm(): AutoCouponForm {
-  return { ...designatedForm(), expiry: "", valid_days: "" };
+  return {
+    ...designatedForm(),
+    expiry: "",
+    valid_days: "",
+    use_limit: "",
+    use_count: "",
+  };
 }
 
 // 지정 발행 화면은 종료일을 비우면 없는 것이다. 임시저장한 쿠폰은 쓸 수 없게 꺼 둔다.

@@ -18,6 +18,9 @@ export interface AutoCouponForm extends CouponForm {
   // 사용 기한: 발급일부터 N일(days)과 제한 없음(none).
   expiry: "" | "days" | "none";
   valid_days: string;
+  // 사용 횟수: 제한(limit)과 제한 없음(none).
+  use_limit: "" | "limit" | "none";
+  use_count: string;
 }
 
 export interface CouponForm {

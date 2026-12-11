@@ -165,3 +165,40 @@ test("만료일 설정을 고르면 발급일부터 며칠인지 넣는 문장�
   fireEvent.click(expiry.getByRole("radio", { name: "제한 없음" }));
   expect(days()).toBeNull();
 });
+
+test("사용 횟수는 제한과 제한 없음 가운데 고르고, 제한을 고르면 횟수 문장이 보인다", async () => {
+  await openAuto();
+  const uses = within(screen.getByRole("group", { name: "사용 횟수" }));
+  const count = () => uses.queryByRole("textbox", { name: "최대 사용 횟수" });
+  expect(uses.getAllByRole("radio")).toHaveLength(2);
+  expect(count()).toBeNull();
+
+  fireEvent.click(uses.getByRole("radio", { name: "제한" }));
+  expect(count()).toHaveAttribute("placeholder", "1");
+  expect(count()?.parentElement).toHaveTextContent(
+    /동일한 쿠폰을 최대.*회 까지 사용 가능/,
+  );
+
+  fireEvent.click(uses.getByRole("radio", { name: "제한 없음" }));
+  expect(count()).toBeNull();
+});
+
+test.each([
+  ["비율 할인", "만료일 설정", "제한"],
+  ["금액 할인", "제한 없음", "제한 없음"],
+])(
+  "%s, 사용 기한 %s, 사용 횟수 %s 상태를 함께 고를 수 있다",
+  async (benefit, expiryName, usesName) => {
+    await openAuto();
+    const expiry = within(screen.getByRole("group", { name: "사용 기한" }));
+    const uses = within(screen.getByRole("group", { name: "사용 횟수" }));
+
+    fireEvent.click(screen.getByRole("radio", { name: benefit }));
+    fireEvent.click(expiry.getByRole("radio", { name: expiryName }));
+    fireEvent.click(uses.getByRole("radio", { name: usesName }));
+
+    expect(screen.getByRole("radio", { name: benefit })).toBeChecked();
+    expect(expiry.getByRole("radio", { name: expiryName })).toBeChecked();
+    expect(uses.getByRole("radio", { name: usesName })).toBeChecked();
+  },
+);
