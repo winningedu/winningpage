@@ -489,6 +489,55 @@ describe("학생 결제는 승인 방식과 결제자를 맞춰 본다", () => {
     expect(hoisted.toss).not.toHaveBeenCalled();
   });
 
+  // 학부모 직접 결제: 학부모가 본인 명의로 사는 본인 주문(학생 자리에 학부모)은 만 14세 확인을 걸지 않는다.
+  const parentSelfOrder = {
+    approval_method: "self",
+    parent_profile_id: null,
+    user_id: "parent-1",
+    student_profile_id: "parent-1",
+  };
+
+  test("학부모 본인 구매 주문은 나이를 확인하지 않고 학부모 결제를 승인한다", async () => {
+    const kit = newKit();
+    setupOrder(kit, "parent-1", parentSelfOrder);
+    kit.state.rows.profiles = () => ({ member_type: "parent" });
+    kit.state.rpc.fn_student_can_pay_alone = () => ({
+      data: false,
+      error: null,
+    });
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/confirm-payment", first);
+    expect(actual.status).toBe(200);
+    expect(finalized(kit)).toBe(true);
+    expect(
+      kit.rpcCalls.some((call) => call.name === "fn_student_can_pay_alone"),
+    ).toBe(false);
+  });
+
+  test("본인 결제 주문의 결제자가 학생이면 member_type 이 학생이라 나이 확인에 걸린다", async () => {
+    const kit = newKit();
+    setupOrder(kit, "student-1", selfOrder);
+    kit.state.rows.profiles = () => ({ member_type: "student" });
+    kit.state.rpc.fn_student_can_pay_alone = () => ({
+      data: false,
+      error: null,
+    });
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/confirm-payment", first);
+    expect(actual.status).toBe(403);
+    expect(actual.body).toMatchObject({ code: "STUDENT_AGE_NOT_ELIGIBLE" });
+  });
+
+  test("결제자의 member_type 을 읽지 못하면 결제를 막고 토스를 부르지 않는다", async () => {
+    const kit = newKit();
+    setupOrder(kit, "parent-1", parentSelfOrder);
+    kit.selectErrors.profiles = { message: "db" };
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/confirm-payment", first);
+    expect(actual.status).toBe(500);
+    expect(hoisted.toss).not.toHaveBeenCalled();
+  });
+
   test("본인 결제 주문을 다른 사람이 결제하려 하면 403 PAYER_MISMATCH 이고 토스를 부르지 않는다", async () => {
     const kit = newKit();
     setupOrder(kit, "parent-1", selfOrder);

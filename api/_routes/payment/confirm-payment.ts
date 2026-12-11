@@ -589,7 +589,23 @@ export const confirmPayment = userFactory
             }
           }
 
-          if (studentPays) {
+          // 학부모 직접 결제: 본인 주문의 학생 자리에 학부모가 있으면(결제자가 학부모 회원) 나이 확인 대상이 아니다.
+          let payerIsParent = false;
+          if (order.approval_method === APPROVAL_METHOD_SELF) {
+            const { data: payerProfile, error: payerError } =
+              await supabaseAdmin
+                .from("profiles")
+                .select("member_type")
+                .eq("id", userId)
+                .maybeSingle();
+            if (payerError) {
+              console.error("결제자 회원 유형 조회 실패:", payerError);
+              throw new ProblemError(500, MESSAGE, CODE.PAYMENT_CHECK_FAILED);
+            }
+            payerIsParent = payerProfile?.member_type === "parent";
+          }
+
+          if (studentPays && !payerIsParent) {
             // 학생이 본인 명의로 결제하려면 만 14세 이상이어야 한다(생일 당일부터, 학생 시간대의 오늘). 나이 계산은 DB 함수가 한다.
             // 동의 때 막았더라도 그 뒤 생년월일, 시간대가 바뀌었을 수 있어 결제 승인 때 한 번 더 본다. 토스 호출 전이다.
             const { data: canPayAlone, error: ageError } =
