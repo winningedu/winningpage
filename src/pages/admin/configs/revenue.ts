@@ -145,48 +145,27 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
     defaults: { status: "취소요청", paid_amount: 0, refund_amount: 0 },
   },
 
-  // fn_request_refund(sql/59_refund_request_hardening.sql)로 고객이 신청한 환불
-  // 원장. 이전에는 이 화면의 '환불 요청 내역' 탭이 위 refunds(관리자 수기
-  // 대장)를 읽어 아무도 고객 신청을 보지 못했다 — 이 config 가 그 간극을
-  // 메운다(팀 리드 지시, 2026-08-11). RLS 는 어드민 select/update 만 열려
-  // 있다(refund_requests_admin_select_all / _admin_update_all, sql/59) — insert
-  // 정책이 없어(RPC 전용) noCreate: true 로 등록 버튼을 감춘다. delete 정책도
-  // 없다(처리 상태는 status UPDATE 로 남기고 원장 행을 지우지 않는다는 원칙,
-  // sql/55 coupon_redemptions 와 같은 설계) — 다만 AdminTable 은 config 로
-  // 삭제 버튼만 따로 끄는 수단이 없어(readOnly 는 편집 자체를 막아버려 status
-  // 처리가 안 된다) 버튼 자체는 남는다. 눌러도 RLS 가 막아 실패 alert 만 뜬다.
-  //
-  // status 는 DB CHECK(requested|processing|completed|rejected)라 한국어
-  // 리터럴을 쓰면 안 된다(이 저장소가 이미 겪은 반복 결함 — 어드민 폼이 한글
-  // '납부'를 영문 CHECK 컬럼에 써 payments 등록이 늘 실패하는 것과 같은 유형).
-  // select 옵션을 {value, label} 로 나눠 저장은 영문, 표시는 한글로 분리한다.
-  // 라벨 4종은 MyPage.jsx REFUND_STATUS 를 그대로 재사용한다(팀 리드 승인
-  // 재사용 범위, 2026-08-11).
-  //
-  // 그 외 컬럼(order_id/order_name/amount/reason/user_id/refund_bank/
-  // refund_account/refund_holder/admin_memo/created_at) 라벨은 팀 리드가
-  // 승인한 코퍼스 규범 문자열이다(2026-08-11).
+  // 고객이 fn_request_refund 로 낸 환불 신청이다(위 refunds 는 관리자 수기 대장).
+  // 등록, 일반 수정, 삭제는 없다. 상태는 처리 버튼(RefundRowActions)이, 관리자 메모는 신청 상세가 서버 API 로 바꾼다.
+  // status 는 DB CHECK 의 영문 값이라 옵션을 {value, label} 로 둔다.
   refundRequests: {
     title: "환불 신청 내역", // MyPage.jsx:642 재사용(같은 데이터의 고객 쪽 헤딩)
     table: "refund_requests",
     listTable: "admin_refund_request_entries",
-    listOnlyColumns: ["student_paid"],
+    listOnlyColumns: ["student_paid", "student_name"],
     searchPlaceholder: "환불 신청 검색",
     excel: true,
     // REV-02#8: 다운로드 규칙은 REV-01#18과 같다. 환불 계좌번호가 함께 나가므로 게이트를 탄다.
     sensitiveDownload: true,
     noCreate: true,
+    // readOnly 는 삭제 버튼도 끈다. 고객 신청 기록은 지우지 않는다(REV-02#5).
+    readOnly: true,
+    hideRowEdit: true,
     columns: [
       { key: "order_id", label: "주문번호" },
       { key: "amount", label: "환불 신청 금액", type: "money" },
       { key: "reason", label: "신청 사유" },
-      // 환불계좌 3필드(2026-08-22 추가) — 가상계좌 결제 건 환불에 실제로
-      // 쓰이는 계좌다(api/_routes/complete-refund.ts 가 토스 결제취소 API의
-      // refundReceiveAccount로 그대로 넘긴다). columns 배열은 목록 전용이라
-      // 이 저장소의 AdminEngine 렌더 구조상 애초에 인라인 편집이 없다 —
-      // 편집은 아래 fields(상세/수정 폼)로만 가능하므로 별도 readOnly 플래그가
-      // 필요 없다. refund_bank 는 코드로 저장되어(paymentReceiptFormat.ts
-      // BANKS와 같은 코드 체계) select 타입으로 은행명을 사람이 읽게 푼다.
+      // 가상계좌 환불에 쓰는 계좌다. refund_bank 는 은행 코드라 select 타입으로 은행명을 보인다.
       {
         key: "refund_bank",
         label: "환불 은행",
@@ -209,17 +188,6 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
       // 그 컬럼이 생기기 전에 처리된 건은 빈 칸이다 — 실제 시각을 알 수 없어
       // 소급하지 않았다.
       { key: "completed_at", label: "환불 처리일", type: "date" },
-    ],
-    fields: [
-      { key: "user_id", label: "신청자", type: "text" },
-      { key: "order_id", label: "주문번호", type: "text" },
-      { key: "order_name", label: "주문명", type: "text" },
-      { key: "amount", label: "환불 신청 금액", type: "number" },
-      { key: "reason", label: "신청 사유", type: "textarea" },
-      { key: "refund_bank", label: "은행", type: "text" },
-      { key: "refund_account", label: "계좌번호", type: "text" },
-      { key: "refund_holder", label: "예금주", type: "text" },
-      { key: "admin_memo", label: "관리자 메모", type: "textarea" },
     ],
   },
 

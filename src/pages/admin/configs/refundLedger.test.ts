@@ -193,8 +193,12 @@ test("REV-02#3: 환불 신청 목록은 여섯 상태 라벨을 쓰고 승인 �
   ]);
 });
 
-test("REV-02#5: 상태는 처리 버튼으로만 바꾸고 수정 폼에서 고르지 않는다", () => {
-  expect(requests.fields?.map((field) => field.key)).not.toContain("status");
+test("REV-02-1#2, REV-02#5: 환불 신청에는 구 수정 양식, 줄 수정, 등록, 삭제가 없다", () => {
+  // 메모는 상세 모달에서, 상태는 처리 버튼으로만 바꾼다. readOnly 가 범용 표의 삭제 버튼을 끄고 고객 신청 기록을 지우지 않는다.
+  expect(requests.fields).toBeUndefined();
+  expect(requests.readOnly).toBe(true);
+  expect(requests.noCreate).toBe(true);
+  expect(requests.hideRowEdit).toBe(true);
 });
 
 test("대장은 읽기 전용이고 상세 필드도 편집 불가다", () => {

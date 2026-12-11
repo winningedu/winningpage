@@ -8920,6 +8920,7 @@ export type Database = {
           reject_reason: string | null;
           requested_by: string;
           status: string;
+          student_name: string | null;
           student_paid: boolean | null;
           student_profile_id: string;
           terms_version: string;
