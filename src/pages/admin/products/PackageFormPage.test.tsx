@@ -24,6 +24,8 @@ async function openForm() {
 }
 
 const input = (label: string) => screen.getByLabelText(label);
+const components = () =>
+  screen.getByRole("button", { name: /상품구성\(필수\)/ });
 
 describe("패키지 상품 등록 화면", () => {
   test("화면 제목은 패키지 상품이다", async () => {
@@ -108,6 +110,20 @@ describe("패키지 상품 등록 화면", () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/admin/products"),
     );
+  });
+
+  test("상품구성(필수) 칸에 안내 문구와 +가 있고 누르면 칸 아래에 상품구성 선택이 펼쳐진다", async () => {
+    await openForm();
+    const box = components();
+    expect(box).toHaveTextContent("패키지에 추가할 상품을 추가해주세요.");
+    expect(box).toHaveTextContent("+");
+    expect(box).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("group", { name: "상품구성 선택" })).toBeNull();
+    fireEvent.click(box);
+    expect(box).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen.getByRole("group", { name: "상품구성 선택" }),
+    ).toBeInTheDocument();
   });
 
   test("view 권한이면 입력이 잠기고 등록 버튼이 없다", async () => {

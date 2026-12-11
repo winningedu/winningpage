@@ -17,6 +17,7 @@ import {
   RecommendChoices,
   StatusSelect,
 } from "@/pages/admin/products/commonFields";
+import PackageComponentPicker from "@/pages/admin/products/PackageComponentPicker";
 import { PRODUCTS_PATH } from "@/pages/admin/products/paths";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 
@@ -93,6 +94,7 @@ function PackageForm({ categories }: { categories: ProductCategory[] }) {
             onChange={(event) => setSummary(event.target.value)}
           />
         </div>
+        <PackageComponentPicker />
         <DisplayPeriodFields
           startsOn={startsOn}
           endsOn={endsOn}
