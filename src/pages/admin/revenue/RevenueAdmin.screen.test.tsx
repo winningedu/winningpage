@@ -453,6 +453,45 @@ test("줄은 결제 일시, 가린 연락처, 정상가, 할인가, 판매가를
   expect(second?.querySelectorAll("td")[2]).toHaveTextContent("-");
 });
 
+// REV-01#13.7. 한 결제의 상품 줄마다 정상가, 할인금액, 판매가가 따로 보이고 주문 단위 칸은 같은 값이다.
+test("상품 둘인 결제는 줄마다 금액이 다르고 주문 단위 칸은 같은 값을 보인다", async () => {
+  mockApi();
+  const paidAt = "2026-09-14T12:00:00Z";
+  const line = (id: number, name: string, list: number, discount: number) => ({
+    ...row(id, "goal", "묶음결제자"),
+    order_id: "o-two",
+    paid_at: paidAt,
+    item_name: name,
+    list_amount: list,
+    discount_amount: discount,
+    paid_amount: list - discount,
+    method: "카드",
+    approve_no: "30001234",
+    status_word: "결제완료",
+  });
+  revenueItems = [
+    line(21, "[이용권] 학습진단", 100000, 26666),
+    line(22, "[이용권] 목표관리", 50000, 3333),
+  ];
+  renderWith();
+
+  const detail = await screen.findByRole("region", { name: "상세" });
+  await within(detail).findAllByText("묶음결제자");
+  const lines = within(detail)
+    .getAllByRole("row")
+    .slice(1)
+    .map((tr) => [...tr.querySelectorAll("td")].map((td) => td.textContent));
+  expect(lines.map((cells) => cells.slice(5, 8))).toEqual([
+    ["100,000원", "26,666원", "73,334원"],
+    ["50,000원", "3,333원", "46,667원"],
+  ]);
+  const orderCells = (cells: (string | null)[]) => [
+    ...cells.slice(0, 3),
+    ...cells.slice(8, 11),
+  ];
+  expect(orderCells(lines[0] ?? [])).toEqual(orderCells(lines[1] ?? []));
+});
+
 // REV-01#13.2. 그림의 예 "[이용권] 학습진단"처럼 이용 서비스 칸은 이용 형태 머리말과 서비스 이름이다.
 // 상품 이름에 이미 머리말이 있으면 그대로 보인다.
 test("이용 서비스 칸은 머리말 없는 상품 이름 앞에 [이용권]을 붙이고 머리말이 있으면 그대로 둔다", async () => {
