@@ -887,6 +887,9 @@ begin
 
   v_ctx := public.fn_manual_refund_context('zt-u4');
   perform pg_temp.expect_int('U6 거둔 구성은 목록에서 빠진다', jsonb_array_length(v_ctx -> 'items' -> 0 -> 'components'), 1);
+  -- 항목을 다시 환불하면 남은 구성(zt-a, 안분 42,000 의 2/3)만 산정한다.
+  perform pg_temp.expect_int('U6 남은 구성의 산정액',
+    (select refund_amount from public.fn_refund_quote('zt-u4', array[v_item], false, '2026-06-09 10:00+09')), 28000);
 end $$;
 
 do $$ begin raise notice '=== refund-quote-ver10.spec: 전체 통과 ==='; end $$;
