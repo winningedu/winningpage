@@ -2,13 +2,15 @@
 // 짝을 이룬다(NullableField 참고). discount_amount 등 숫자 필드는 입력 중 빈 문자열도
 // 거쳐가므로 number|string 유니온으로 원본 동작을 그대로 반영한다.
 // 칸 이름별로, 그 칸 아래에 알릴 글이다.
-export type CouponFormErrors = Partial<Record<keyof CouponForm, string>>;
+export type CouponFormErrors<F extends CouponForm = CouponForm> = Partial<
+  Record<keyof F, string>
+>;
 
 // 등록 화면의 설정 묶음 한 칸들이 받는 것.
-export interface CouponSectionProps {
-  errors: CouponFormErrors;
-  form: CouponForm;
-  patch: (values: Partial<CouponForm>) => void;
+export interface CouponSectionProps<F extends CouponForm = CouponForm> {
+  errors: CouponFormErrors<F>;
+  form: F;
+  patch: (values: Partial<F>) => void;
 }
 
 export interface CouponForm {
