@@ -521,6 +521,25 @@ test("기본 설정에 필수 표시가 있는 쿠폰명 칸이 있고 안내 �
   expect(name).toHaveValue("봄맞이 쿠폰");
 });
 
+test("혜택 종류는 고른 선택 카드만 펼쳐 아래 입력칸을 보인다", async () => {
+  await openDesignated();
+  const benefit = group("혜택 설정");
+  const field = (name: string) => benefit.queryByRole("spinbutton", { name });
+  expect(
+    benefit.getByText("설정한 비율만큼 할인하는 혜택을 제공해요"),
+  ).toBeVisible();
+
+  fireEvent.click(benefit.getByRole("radio", { name: "비율 할인" }));
+  expect(field("할인 비율")).toHaveAttribute("placeholder", "0");
+  expect(field("최대 할인 금액")).toBeVisible();
+  expect(field("할인 금액")).toBeNull();
+
+  fireEvent.click(benefit.getByRole("radio", { name: "금액 할인" }));
+  expect(field("할인 금액")).toHaveAttribute("placeholder", "0");
+  expect(field("할인 비율")).toBeNull();
+  expect(field("최대 할인 금액")).toBeNull();
+});
+
 test("코드 발행 쿠폰을 고르면 지금의 등록 폼이 열린다", async () => {
   const { router } = renderCoupons("/admin/coupons");
   const list = await openTypeList();

@@ -1,0 +1,71 @@
+import { useId } from "react";
+import { DISCOUNT_TYPE_OPTIONS } from "@/pages/admin/coupons/copy";
+import Field from "@/pages/admin/coupons/form/Field";
+import ScopeSection from "@/pages/admin/coupons/form/ScopeSection";
+import type { CouponSectionProps } from "@/pages/admin/coupons/types";
+
+type NumberKey = "discount_rate" | "discount_amount" | "max_discount_amount";
+
+// 혜택 종류별로 고른 카드 안에 펼치는 칸(CPN-02#5).
+const CARD_FIELDS: Record<
+  (typeof DISCOUNT_TYPE_OPTIONS)[number]["value"],
+  { key: NumberKey; label: string; unit: string }[]
+> = {
+  rate: [
+    { key: "discount_rate", label: "할인 비율", unit: "%" },
+    { key: "max_discount_amount", label: "최대 할인 금액", unit: "원" },
+  ],
+  amount: [{ key: "discount_amount", label: "할인 금액", unit: "원" }],
+};
+
+// 혜택 설정: 혜택 종류와 할인 크기(CPN-02#4, #5).
+export default function BenefitSection({ form, patch }: CouponSectionProps) {
+  const name = useId();
+
+  return (
+    <>
+      {DISCOUNT_TYPE_OPTIONS.map((option) => {
+        const selected = form.discount_type === option.value;
+        return (
+          <div
+            key={option.value}
+            className={`flex flex-col gap-4 rounded-lg border bg-white p-4 ${
+              selected ? "border-primary" : "border-border"
+            }`}
+          >
+            <div className="flex flex-col gap-1">
+              <label className="inline-flex items-center gap-2 text-sm font-bold">
+                <input
+                  type="radio"
+                  name={name}
+                  className="accent-primary"
+                  checked={selected}
+                  onChange={() => patch({ discount_type: option.value })}
+                />
+                {option.label}
+              </label>
+              <p className="text-xs text-muted-foreground">
+                {option.description}
+              </p>
+            </div>
+            {selected &&
+              CARD_FIELDS[option.value].map(({ key, label, unit }) => (
+                <Field
+                  key={key}
+                  label={label}
+                  unit={unit}
+                  type="number"
+                  placeholder="0"
+                  value={form[key]}
+                  onChange={(e) =>
+                    patch({ [key]: e.target.value.replace(/[^0-9]/g, "") })
+                  }
+                />
+              ))}
+          </div>
+        );
+      })}
+      <ScopeSection />
+    </>
+  );
+}

@@ -5,6 +5,7 @@ import {
 } from "@/pages/admin/coupons/copy";
 import { emptyForm } from "@/pages/admin/coupons/form";
 import BasicSection from "@/pages/admin/coupons/form/BasicSection";
+import BenefitSection from "@/pages/admin/coupons/form/BenefitSection";
 import SettingGroup from "@/pages/admin/coupons/form/SettingGroup";
 import type { CouponForm } from "@/pages/admin/coupons/types";
 
@@ -20,7 +21,9 @@ export default function DesignatedCouponPage() {
       <SettingGroup title={SETTING_GROUP_TITLES.basic}>
         <BasicSection form={form} patch={patch} />
       </SettingGroup>
-      <SettingGroup title={SETTING_GROUP_TITLES.benefit} />
+      <SettingGroup title={SETTING_GROUP_TITLES.benefit}>
+        <BenefitSection form={form} patch={patch} />
+      </SettingGroup>
       <SettingGroup title={SETTING_GROUP_TITLES.operation} />
     </>
   );
