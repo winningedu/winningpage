@@ -221,3 +221,69 @@ test("장기이용 할인 상품에 기준 월 정가가 없으면 적으라고 
   ).toBeInTheDocument();
   expect(callsTo("PATCH", SINGLE_PATCH)).toHaveLength(0);
 });
+
+const save = () =>
+  fireEvent.click(screen.getByRole("button", { name: "등록" }));
+const type = (label: string, value: string) =>
+  fireEvent.change(field(label), { target: { value } });
+
+async function patchedBody() {
+  await waitFor(() => expect(callsTo("PATCH", SINGLE_PATCH)).toHaveLength(1));
+  return callsTo("PATCH", SINGLE_PATCH)[0]?.options.json;
+}
+
+// PRD-01#12.6: 판매를 멈출 때는 상태를 숨김으로 바꾼다.
+test("상태를 숨김으로 바꿔 등록하면 숨김 상태를 보낸다", async () => {
+  openEdit({ base_monthly_price: 30000 });
+  await screen.findByRole("heading", { name: "단일 상품" });
+  type("상태 (판매 중이 기본)", "hidden");
+  save();
+
+  expect(await patchedBody()).toMatchObject({ status: "hidden" });
+});
+
+// 저장된 판매가가 정수 할인율로 나오지 않아도, 가격을 고치지 않으면 바꾸지 않는다.
+test("가격과 이용 조건을 고치지 않으면 저장된 판매가를 보이고 그대로 둔다", async () => {
+  openEdit({
+    duration_months: null,
+    validity_days: 90,
+    list_price: 3500,
+    price: 3000,
+  });
+  await screen.findByRole("heading", { name: "단일 상품" });
+  expect(field("판매가격 (자동 필수입력되도록)")).toHaveValue("3000");
+  expect(field("유효기간 숫자")).toHaveValue(90);
+  type("상품명(필수)", "이름만 바꿈");
+  save();
+
+  expect(await patchedBody()).toMatchObject({
+    name: "이름만 바꿈",
+    pricing: null,
+    terms: null,
+  });
+});
+
+test("정상가를 고치면 판매가를 다시 계산해 보이고 가격을 보낸다", async () => {
+  openEdit({ base_monthly_price: 30000 });
+  await screen.findByRole("heading", { name: "단일 상품" });
+  type("정상가(원) (필수)", "80000");
+  expect(field("판매가격 (자동 필수입력되도록)")).toHaveValue("72000");
+  save();
+
+  expect(await patchedBody()).toMatchObject({
+    pricing: { list_price: 80000, discount_rate: 10 },
+    terms: null,
+  });
+});
+
+test("횟수를 고치면 유효기간과 횟수를 함께 보낸다", async () => {
+  openEdit({ base_monthly_price: 30000, session_quota: 6 });
+  await screen.findByRole("heading", { name: "단일 상품" });
+  type("사용 가능 횟수 숫자", "8");
+  save();
+
+  expect(await patchedBody()).toMatchObject({
+    pricing: null,
+    terms: { validity: { unit: "month", value: 3 }, session_quota: 8 },
+  });
+});
