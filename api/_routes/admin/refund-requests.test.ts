@@ -199,6 +199,22 @@ describe("현금 환급", () => {
     expect(problemCode(r.body)).toBe(code);
   });
 
+  test("처리할 수 없는 상태의 현금 환급 등록은 이미 처리된 신청이라고 알린다", async () => {
+    rpcs.fn_start_cash_refund = () => ({
+      data: null,
+      error: { code: "WC036" },
+    });
+    setup();
+    const r = await callRoute(route("/:id/cash"), {
+      method: "POST",
+      query: { id: "7" },
+      body: {},
+    });
+    expect(r.body).toMatchObject({
+      detail: "이미 처리된 신청입니다. 창을 다시 열어 주세요.",
+    });
+  });
+
   test("완료는 송금 증빙을 다듬어 넘긴다", async () => {
     rpcs.fn_complete_cash_refund = () => ({
       data: { id: 7, status: "completed" },

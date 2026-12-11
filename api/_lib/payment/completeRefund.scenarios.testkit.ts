@@ -1,9 +1,10 @@
 // complete-refund 시나리오 표. 이전 핸들러(api/_routes/complete-refund.ts, 삭제됨)가 낸 결과는 recorded/complete-refund.json 에 있다.
-// 이전 바디가 이미 problem 이라 매핑 없이 그대로 같아야 한다(next 없음).
+// 이전 바디가 이미 problem 이라 문구를 바꾼 시나리오(next)만 빼고 그대로 같아야 한다.
 
 import {
   json,
   type PaymentKit,
+  problem,
   type Scenario,
   timeoutError,
 } from "./paymentParity.testkit.js";
@@ -57,6 +58,18 @@ const call = (
   body: unknown = { refundRequestId: 7 },
 ): Scenario => ({ name, body, setup });
 
+// 처리할 수 없는 상태의 안내는 "이미 처리된 신청입니다"다(REV-01-2#9). 이전 핸들러의 문구에서 바뀌었다.
+const notProcessable = (name: string, status: string): Scenario => ({
+  ...call(name, (kit) => base(kit, { status })),
+  next: {
+    body: problem(
+      409,
+      "WC036",
+      "이미 처리된 신청입니다. 창을 다시 열어 주세요.",
+    ),
+  },
+});
+
 export const completeRefundScenarios: Scenario[] = [
   call("보기 권한뿐이면 403", (kit) => {
     base(kit);
@@ -81,12 +94,10 @@ export const completeRefundScenarios: Scenario[] = [
   call("승인 전 신청은 409 WC035", (kit) =>
     base(kit, { approval_status: "pending" }),
   ),
-  call("거절 상태는 409 WC036", (kit) => base(kit, { status: "rejected" })),
-  call("접수 상태는 409 WC036", (kit) => base(kit, { status: "requested" })),
-  call("검토중 상태는 409 WC036", (kit) => base(kit, { status: "reviewing" })),
-  call("현금처리중 상태는 409 WC036", (kit) =>
-    base(kit, { status: "cash_pending" }),
-  ),
+  notProcessable("거절 상태는 409 WC036", "rejected"),
+  notProcessable("접수 상태는 409 WC036", "requested"),
+  notProcessable("검토중 상태는 409 WC036", "reviewing"),
+  notProcessable("현금처리중 상태는 409 WC036", "cash_pending"),
   call("이전 처리중 건은 카드 환불을 진행한다", (kit) => {
     base(kit, { status: "processing" });
     kit.toss.mockResolvedValueOnce(json(200, CANCELLED));

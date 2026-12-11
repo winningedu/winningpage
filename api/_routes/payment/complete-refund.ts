@@ -261,8 +261,12 @@ export function buildIdempotencyKey(refundRequestId: string | number): string {
   return `refund-request-${refundRequestId}`;
 }
 
+// 창에서 연 신청이 그사이 처리할 수 없는 상태가 됐을 때의 안내(REV-01-2#9).
+const ALREADY_HANDLED = "이미 처리된 신청입니다. 창을 다시 열어 주세요.";
+
 // fn_complete_refund 가 영문 사유로 던지는 코드의 안내문. 서버가 토스를 부르기 전에 막는 경우의 경쟁 상태에서만 닿는다.
 const OWN_ERROR_MESSAGE: Record<string, string> = {
+  WC036: ALREADY_HANDLED,
   WC156:
     "학부모 명의 계좌로 받는 환불 신청입니다. 현금 환급으로 처리해 주세요.",
 };
@@ -330,7 +334,7 @@ export const completeRefund = createAdminApp()
       if (!["approved", "processing"].includes(refundRequest.status)) {
         throw problem(
           409,
-          "지금 상태에서는 환불 완료 처리를 할 수 없습니다.",
+          ALREADY_HANDLED,
           COMPLETE_REFUND_CODE.STATUS_NOT_REFUNDABLE,
         );
       }

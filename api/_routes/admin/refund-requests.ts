@@ -257,6 +257,13 @@ export const refundRequests = adminFactory
       const { data, error } = await userClient(c).rpc("fn_start_cash_refund", {
         p_refund_request_id: id,
       });
+      // 창에서 연 신청이 그사이 처리할 수 없는 상태가 됐다(REV-01-2#9). 목록의 상태 바꾸기와 문구가 다르다.
+      if (error?.code === "WC036")
+        throw new ProblemError(
+          409,
+          "이미 처리된 신청입니다. 창을 다시 열어 주세요.",
+          "WC036",
+        );
       if (error) throwRpcError(error);
       return c.json(refundRowSchema.parse(data) satisfies RefundRow);
     },
