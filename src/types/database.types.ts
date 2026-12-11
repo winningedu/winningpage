@@ -9936,6 +9936,19 @@ export type Database = {
           version: number;
         }[];
       };
+      fn_entitlement_window: {
+        Args: {
+          p_addon: boolean;
+          p_anchor: string;
+          p_months: number;
+          p_new_order: boolean;
+          p_profile: string;
+          p_program_key: string;
+          p_tz: string;
+          p_validity_days: number;
+        };
+        Returns: Record<string, unknown>;
+      };
       fn_extra_class_add: {
         Args: {
           p_actor: string;

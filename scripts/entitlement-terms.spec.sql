@@ -87,6 +87,8 @@ $$;
 -- ---------------------------------------------------------------------
 -- 픽스처
 -- ---------------------------------------------------------------------
+create temp table ent_student (k text primary key, v uuid);
+
 insert into public.programs (program_key, name)
 select k, k from unnest(array['ent-a', 'ent-b', 'ent-c']) k
 on conflict (program_key) do nothing;
@@ -114,6 +116,7 @@ update public.bundle_items set duration_months = 6
  where product_id = (select id from public.products where slug = 'ent-pack');
 select pg_temp.grant_order('ent-snap-1', '2026-01-15 10:00');
 select pg_temp.grant_order('ent-snap-2', '2026-01-15 10:00');
+update public.products set duration_months = 1 where slug = 'ent-month';
 select pg_temp.expect_text('PRD-03#4.3 단일 상품: 산 때의 개월', 
   (select granted_months::text from public.program_access_grants where order_id = 'ent-snap-1'), '1');
 select pg_temp.expect_text('PRD-03#4.3 패키지: 산 때의 구성과 개월',
@@ -158,5 +161,30 @@ select pg_temp.mk_order('ent-split-3', pg_temp.mk_student('split3'), array['ent-
 select pg_temp.grant_order('ent-split-3', '2026-01-15 10:00');
 select pg_temp.expect_text('PRD-04#10.9 쿠폰 없음: 줄 결제액을 나눈다',
   pg_temp.paid_of('ent-split-3'), 'ent-a:48750,ent-b:29250,ent-c:3000');
+
+-- ---------------------------------------------------------------------
+-- PRD-04#5.6 이용권은 남은 기간과 상관없이 결제한 날에 시작해, 결제한 날에 30일을 더한 날까지 쓴다.
+-- ---------------------------------------------------------------------
+insert into public.products
+  (service_key, service_name, name, slug, program_key, list_price, price, duration_months, session_quota, validity_days)
+values ('zb', 'spec', 'ent pass', 'ent-pass', 'ent-a', 3500, 3500, null, 1, 30);
+
+insert into pg_temp.ent_student values ('pass', pg_temp.mk_student('pass'));
+select pg_temp.mk_order('ent-pass-0', (select v from ent_student where k = 'pass'), array['ent-month']);
+select pg_temp.grant_order('ent-pass-0', '2026-01-15 10:00');
+select pg_temp.mk_order('ent-pass-1', (select v from ent_student where k = 'pass'), array['ent-pass']);
+select pg_temp.grant_order('ent-pass-1', '2026-01-20 23:30');
+select pg_temp.expect_text('PRD-04#5.6 이용권: 결제한 날 시작, 30일 뒤 날까지',
+  pg_temp.grant_of('ent-pass-1', 'ent-a'), '-/1 2026-01-20 00:00~2026-02-20 00:00');
+
+-- 새 규칙은 새 주문부터다. 스냅숏이 없는 옛 주문은 남은 기간 뒤에 시작하던 대로 둔다.
+insert into pg_temp.ent_student values ('old', pg_temp.mk_student('old'));
+select pg_temp.mk_order('ent-old-0', (select v from ent_student where k = 'old'), array['ent-month']);
+select pg_temp.mk_order('ent-old-1', (select v from ent_student where k = 'old'), array['ent-pass']);
+update public.order_items set entitlement_snapshot = null where order_id in ('ent-old-0', 'ent-old-1');
+select pg_temp.grant_order('ent-old-0', '2026-01-15 10:00');
+select pg_temp.grant_order('ent-old-1', '2026-01-20 10:00');
+select pg_temp.expect_text('옛 주문: 남은 기간 뒤에 시작하고 시작일에 일수를 더한다',
+  pg_temp.grant_of('ent-old-1', 'ent-a'), '-/1 2026-02-15 00:00~2026-03-17 00:00');
 
 rollback;

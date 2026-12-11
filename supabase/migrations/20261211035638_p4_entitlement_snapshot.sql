@@ -84,7 +84,39 @@ create function public.fn_order_paid_split(p_order_id text)
     from share s
 $$;
 
--- 4. 이용권 부여. 직전 정의(20261210212500_test_payment_sandbox.sql)에서 판매 조건, 결제액 나누기, 기간 계산만 바꿨다.
+-- 4. 부여 한 건의 시작과 끝. 단일 상품과 패키지 구성이 같은 규칙을 쓴다.
+-- p_new_order 가 아니면(스냅숏이 없는 옛 주문) 남은 기간 뒤에 시작해 개월이나 일수를 더하던 대로 둔다.
+create function public.fn_entitlement_window(
+  p_profile uuid, p_program_key text, p_anchor timestamptz, p_tz text,
+  p_months integer, p_validity_days integer, p_new_order boolean, p_addon boolean,
+  out starts_at timestamptz, out expires_at timestamptz)
+    language plpgsql stable
+    set search_path to 'public', 'pg_temp'
+    as $$
+begin
+  -- 이용권(이용기간 없는 구성): 결제한 날에 시작하고, 결제한 날에 유효기간 일수를 더한 날까지 쓴다(PRD-04#5.6).
+  if p_new_order and p_months is null and p_validity_days is not null then
+    starts_at  := p_anchor;
+    expires_at := public.fn_day_start(public.fn_local_date(p_anchor, p_tz) + p_validity_days + 1, p_tz);
+    return;
+  end if;
+
+  -- 추가 이용권은 기존 부여 만료 뒤로 미루지 않고 결제일에 시작한다.
+  select case when p_addon then p_anchor else greatest(p_anchor, max(g.expires_at)) end
+    into starts_at
+    from public.program_access_grants g
+   where g.profile_id  = p_profile
+     and g.program_key = p_program_key
+     and g.revoked_at is null;
+
+  expires_at := coalesce(
+    public.fn_add_months(starts_at, p_months, p_tz),
+    case when p_validity_days is not null
+         then starts_at + make_interval(days => p_validity_days)
+    end);
+end $$;
+
+-- 5. 이용권 부여. 직전 정의(20261210212500_test_payment_sandbox.sql)에서 판매 조건, 결제액 나누기, 기간 계산만 바꿨다.
 create or replace function "public"."fn_grant_program_access_for_order"("p_order_id" "text", "p_user_id" "uuid", "p_paid_at" timestamp with time zone DEFAULT NULL::timestamp with time zone, "p_restore_revoked" boolean DEFAULT false) RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public', 'pg_temp'
@@ -177,6 +209,7 @@ begin
     select oi.id as order_item_id, oi.quantity, oi.price,
            oi.product_slug, oi.service_key,
            p.id as product_id, p.program_key, p.addon_only,
+           oi.entitlement_snapshot is not null as is_new,
            (t.terms ->> 'duration_months')::int as duration_months,
            (t.terms ->> 'session_quota')::int as session_quota,
            (t.terms ->> 'validity_days')::int as validity_days,
@@ -280,18 +313,11 @@ begin
           continue;
         end if;
 
-        select greatest(v_anchor, max(g.expires_at)) into v_start
-          from public.program_access_grants g
-         where g.profile_id  = v_order.student_profile_id
-           and g.program_key = v_bundle.program_key
-           and g.revoked_at is null;
-        v_start := coalesce(v_start, v_anchor);
-
-        v_expires := coalesce(
-          public.fn_add_months(v_start, v_bundle.duration_months, v_tz),
-          case when v_bundle.validity_days is not null
-               then v_start + make_interval(days => v_bundle.validity_days)
-          end);
+        select w.starts_at, w.expires_at into v_start, v_expires
+          from public.fn_entitlement_window(
+                 v_order.student_profile_id, v_bundle.program_key, v_anchor, v_tz,
+                 v_bundle.duration_months, v_bundle.validity_days,
+                 v_item.is_new, false) w;
 
         insert into public.program_access_grants (
           profile_id, program_key, order_id, order_item_id,
@@ -363,27 +389,11 @@ begin
       continue;
     end if;
 
-    select greatest(v_anchor, max(g.expires_at)) into v_start
-      from public.program_access_grants g
-     where g.profile_id  = v_order.student_profile_id
-       and g.program_key = v_item.program_key
-       and g.revoked_at is null;
-    v_start   := coalesce(v_start, v_anchor);
-
-    -- 추가 이용권은 기존 부여 만료 뒤로 미루지 않고 결제일에 시작한다.
-    if v_item.addon_only then
-      v_start := v_anchor;
-    end if;
-
-    -- 만료 파생(20260901 Ver10, §2-7), 기간(개월)이 있으면 구매자 시간대 달력 개월
-    -- 덧셈, 없고 유효기간(일)이 있으면 시작 + 일수, 둘 다 없으면 무기한.
-    -- fn_add_months 는 p_months NULL 이면 NULL 을 돌려주는 규약이라
-    -- coalesce 로 두 축이 자연스럽게 이어진다.
-    v_expires := coalesce(
-      public.fn_add_months(v_start, v_item.duration_months, v_tz),
-      case when v_item.validity_days is not null
-           then v_start + make_interval(days => v_item.validity_days)
-      end);
+    select w.starts_at, w.expires_at into v_start, v_expires
+      from public.fn_entitlement_window(
+             v_order.student_profile_id, v_item.program_key, v_anchor, v_tz,
+             v_item.duration_months, v_item.validity_days,
+             v_item.is_new, v_item.addon_only) w;
 
     insert into public.program_access_grants (
       profile_id, program_key, order_id, order_item_id,
