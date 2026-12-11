@@ -1,32 +1,77 @@
 // 매출취소 입력(REV-05#5). 주문 전체를 취소한다. 결제사에는 취소를 보내지 않는다.
 
-import { useId, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { type FormEvent, useId, useState } from "react";
 import {
   SALE_ADJUST_TYPES,
   type SaleTarget,
+  saleCancellationBody,
 } from "#shared/sales-adjustment/contract.js";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { ApiError } from "@/lib/http/client";
 import { formatMoney } from "@/pages/admin/revenue/format";
 import SaleTargetInfo from "@/pages/admin/revenue/SaleTargetInfo";
-import { Field, Select } from "@/pages/admin/shared/formFields";
+import {
+  createSaleCancellation,
+  refreshSales,
+} from "@/pages/admin/revenue/salesAdjustApi";
+import { toastSuccess } from "@/pages/admin/shared/adminToast";
+import { ActionButton, Field, Select } from "@/pages/admin/shared/formFields";
 
 interface SaleCancelFormProps {
   target: SaleTarget;
   /** 같은 주문의 매출 줄 전부. */
   lines: SaleTarget[];
+  onClose: () => void;
 }
 
-export default function SaleCancelForm({ target, lines }: SaleCancelFormProps) {
+export default function SaleCancelForm({
+  target,
+  lines,
+  onClose,
+}: SaleCancelFormProps) {
+  const queryClient = useQueryClient();
   const [type, setType] = useState("특수사항");
   const [processor, setProcessor] = useState("");
   const [detail, setDetail] = useState("");
   const [refundNeeded, setRefundNeeded] = useState(false);
   const refundHelpId = useId();
   const amount = lines.reduce((sum, line) => sum + line.paid_amount, 0);
+  const [error, setError] = useState("");
+  const mutation = useMutation({
+    mutationFn: createSaleCancellation,
+    onSuccess: async () => {
+      toastSuccess(
+        "매출 취소가 등록되어 매출 내역과 매출 취소 명단에 반영되었습니다.",
+        '결제사에는 취소를 보내지 않습니다. 고객에게 돈을 돌려주려면 매출 상세의 "수동처리"로 진행해 주세요.',
+      );
+      onClose();
+      await refreshSales(queryClient);
+    },
+    onError: (cause) =>
+      setError(
+        cause instanceof ApiError
+          ? cause.detail
+          : "매출 조정을 처리하지 못했어요.",
+      ),
+  });
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const body = saleCancellationBody.safeParse({
+      orderId: target.order_id,
+      type,
+      detail,
+      processorName: processor,
+      refundNeeded,
+    });
+    setError(body.success ? "" : (body.error.issues[0]?.message ?? ""));
+    if (body.success) mutation.mutate(body.data);
+  }
 
   return (
-    <div>
+    <form onSubmit={submit} noValidate>
       <SaleTargetInfo
         orderId={target.order_id}
         approveNo={target.approve_no}
@@ -76,6 +121,19 @@ export default function SaleCancelForm({ target, lines }: SaleCancelFormProps) {
         체크하면 완료 후 자동으로 환불처리 화면으로 이동해 이어서 처리할 수
         있습니다.
       </p>
-    </div>
+      {error && (
+        <p role="alert" className="mt-3 text-sm font-medium text-red-600">
+          {error}
+        </p>
+      )}
+      <div className="mt-4 flex justify-end gap-2">
+        <ActionButton variant="light" onClick={onClose}>
+          취소
+        </ActionButton>
+        <ActionButton type="submit" disabled={mutation.isPending}>
+          완료
+        </ActionButton>
+      </div>
+    </form>
   );
 }

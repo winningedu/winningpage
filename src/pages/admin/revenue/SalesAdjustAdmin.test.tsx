@@ -367,3 +367,76 @@ describe("매출취소 입력", () => {
     );
   });
 });
+
+describe("매출취소 등록", () => {
+  async function fillCancel() {
+    targets = LINES;
+    renderScreen();
+    await pick("매출취소");
+  }
+
+  test("세부 내용이 비면 안내하고 보내지 않는다", async () => {
+    await fillCancel();
+
+    submit();
+
+    expect(processArea().getByRole("alert")).toHaveTextContent(
+      "세부 내용을 입력해주세요.",
+    );
+    expect(http.post).not.toHaveBeenCalled();
+  });
+
+  test("환불이 필요 없으면 주문을 취소하고 명단 반영과 결제사 안내를 띄운다", async () => {
+    http.post.mockReturnValue({
+      json: async () => ({ refund_request_id: null }),
+    });
+    await fillCancel();
+    fireEvent.change(
+      processArea().getByRole("combobox", { name: "취소 유형" }),
+      { target: { value: "기타사항" } },
+    );
+    type("처리자", "박담당");
+    type("세부 내용", " 중복 결제 ");
+
+    submit();
+
+    expect(
+      await screen.findByText(
+        "매출 취소가 등록되어 매출 내역과 매출 취소 명단에 반영되었습니다.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        '결제사에는 취소를 보내지 않습니다. 고객에게 돈을 돌려주려면 매출 상세의 "수동처리"로 진행해 주세요.',
+      ),
+    ).toBeInTheDocument();
+    expect(http.post).toHaveBeenCalledExactlyOnceWith(
+      "admin/sales-adjustments/cancellations",
+      {
+        json: {
+          orderId: "ORD-1",
+          type: "기타사항",
+          detail: "중복 결제",
+          processorName: "박담당",
+          refundNeeded: false,
+        },
+        headers: { "Idempotency-Key": expect.any(String) },
+      },
+    );
+    expect(
+      processArea().queryByRole("textbox", { name: "세부 내용" }),
+    ).toBeNull();
+  });
+
+  test("취소를 누르면 적은 내용을 버리고 칸을 닫는다", async () => {
+    await fillCancel();
+    type("세부 내용", "중복 결제");
+
+    fireEvent.click(processArea().getByRole("button", { name: "취소" }));
+
+    expect(
+      processArea().queryByRole("textbox", { name: "세부 내용" }),
+    ).toBeNull();
+    expect(http.post).not.toHaveBeenCalled();
+  });
+});

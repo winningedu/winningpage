@@ -55,6 +55,7 @@ export default function SalesAdjustAdmin() {
             key={selection.target.order_id}
             target={selection.target}
             lines={selection.lines}
+            onClose={reset}
           />
         ) : (
           <ActionButton

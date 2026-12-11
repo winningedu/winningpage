@@ -3,7 +3,9 @@
 import { type QueryClient, queryOptions } from "@tanstack/react-query";
 import {
   type SaleAdjustmentBody,
+  type SaleCancellationBody,
   saleAdjustmentSchema,
+  saleCancellationSchema,
   saleTargetListSchema,
 } from "#shared/sales-adjustment/contract.js";
 import { api } from "@/lib/http/client";
@@ -47,6 +49,18 @@ export async function createSaleAdjustment(body: SaleAdjustmentBody) {
   const row = await api
     .post(BASE, { json: body, headers: call.headers })
     .json(saleAdjustmentSchema);
+  call.done();
+  return row;
+}
+
+const cancelKey = idempotencyKey();
+
+export async function createSaleCancellation(body: SaleCancellationBody) {
+  const path = `${BASE}/cancellations`;
+  const call = cancelKey.start(path, body);
+  const row = await api
+    .post(path, { json: body, headers: call.headers })
+    .json(saleCancellationSchema);
   call.done();
   return row;
 }
