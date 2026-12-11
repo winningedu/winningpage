@@ -92,9 +92,7 @@ export default function PricingSelling({
   // RPC 응답 전에도 org 상품이 먼저 보였다 사라지는 깜빡임이 없다 — 로그인
   // 사용자가 이 화면을 보는 경로가 있다면 응답 도착 후 매칭된 상품만
   // 나타난다(StudentEnrollmentRequest.tsx 와 동일 패턴).
-  const { ids: matchedTenantIds } = useMatchedTenantIds(undefined, {
-    narrow: true,
-  });
+  const { ids: matchedTenantIds } = useMatchedTenantIds();
   const visibleServices = useMemo(
     () => filterOrgProducts(services, matchedTenantIds),
     [services, matchedTenantIds],

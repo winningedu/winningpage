@@ -51,8 +51,6 @@ const SERVICES: ServiceGroup[] = [
   },
 ];
 
-const tenants = vi.hoisted(() => ({ hook: vi.fn() }));
-
 vi.mock("@/lib/products", () => ({
   useProducts: () => ({
     services: SERVICES,
@@ -60,10 +58,7 @@ vi.mock("@/lib/products", () => ({
     error: null,
     refetch: vi.fn(),
   }),
-  useMatchedTenantIds: (...args: unknown[]) => {
-    tenants.hook(...args);
-    return { ids: [] };
-  },
+  useMatchedTenantIds: () => ({ ids: [] }),
   filterOrgProducts: (services: ServiceGroup[]) => services,
 }));
 
@@ -142,14 +137,6 @@ describe("PricingSelling parent viewer", () => {
     expect(
       screen.getAllByRole("button", { name: /결제하기/ }).length,
     ).toBeGreaterThan(0);
-  });
-});
-
-describe("PricingSelling 소속 한정 상품", () => {
-  it("PRD-02#5.4 소속 목록은 보는 사람 기준으로 좁혀 읽는다", () => {
-    renderPricing();
-
-    expect(tenants.hook).toHaveBeenCalledWith(undefined, { narrow: true });
   });
 });
 

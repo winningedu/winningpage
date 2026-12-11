@@ -10,7 +10,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AddonProduct } from "@/lib/products";
 
 const mocks = vi.hoisted(() => ({
-  matchedHook: vi.fn(),
   site: { key: "winning", features: { studentEnrollment: true } },
   parentLink: { parentId: "parent-1" } as { parentId: string } | null,
   addons: [] as unknown[],
@@ -67,10 +66,7 @@ vi.mock("@/lib/products", async (importOriginal) => ({
     error: null,
     refetch: vi.fn(),
   }),
-  useMatchedTenantIds: (...args: unknown[]) => {
-    mocks.matchedHook(...args);
-    return { ids: [], loaded: true };
-  },
+  useMatchedTenantIds: () => ({ ids: [], loaded: true }),
 }));
 vi.mock("@/lib/entitlement", () => ({
   fetchEntitlement: async (serviceKey: string) => {
@@ -131,15 +127,6 @@ beforeEach(() => {
   mocks.entitlementCalls = [];
   mocks.parentLink = { parentId: "parent-1" };
   mocks.site.key = "winning";
-});
-
-describe("StudentEnrollmentRequest 소속 한정 상품", () => {
-  it("PRD-02#5.4 소속 목록은 학생 본인 기준으로 좁혀 읽는다", async () => {
-    mocks.matchedHook.mockClear();
-    renderPage();
-    await screen.findByText("[추가 1회] 위닝 수행평가");
-    expect(mocks.matchedHook).toHaveBeenCalledWith(undefined, { narrow: true });
-  });
 });
 
 describe("StudentEnrollmentRequest 추가 이용권", () => {

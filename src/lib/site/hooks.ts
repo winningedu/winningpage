@@ -255,23 +255,16 @@ export function useProductRows(serviceKey: string | null | undefined) {
  */
 export function useMatchedTenantIdList(
   studentProfileId: string | null,
-  {
-    enabled = true,
-    scope = null,
-    narrow = false,
-  }: Gate & { scope?: string | null; narrow?: boolean } = {},
+  { enabled = true, scope = null }: Gate & { scope?: string | null } = {},
 ) {
   return useQuery({
-    queryKey: ["site", "matched-tenant-ids", studentProfileId, scope, narrow],
+    queryKey: ["site", "matched-tenant-ids", studentProfileId, scope],
     queryFn: async ({ signal }) => {
       const { data } = await supabase.auth.getSession();
       if (!data?.session) return [];
       const res = await api
         .get("site/matched-tenant-ids", {
-          searchParams: {
-            ...(studentProfileId ? { studentProfileId } : {}),
-            ...(narrow ? { narrow: "true" } : {}),
-          },
+          searchParams: studentProfileId ? { studentProfileId } : {},
           signal,
         })
         .json(matchedTenantIdsResponse);

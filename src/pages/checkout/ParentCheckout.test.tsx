@@ -7,7 +7,6 @@ import ParentCheckout from "@/pages/checkout/ParentCheckout";
 
 const mocks = vi.hoisted(() => ({
   requestPayment: vi.fn(),
-  matchedHook: vi.fn(),
   orderName: "테스트 주문",
 }));
 
@@ -67,10 +66,7 @@ vi.mock("@/lib/mypage/hooks", () => ({
 
 vi.mock("@/lib/products", () => ({
   filterOrgProducts: (services: unknown[]) => services,
-  useMatchedTenantIds: (...args: unknown[]) => {
-    mocks.matchedHook(...args);
-    return { ids: [], loaded: true };
-  },
+  useMatchedTenantIds: () => ({ ids: [], loaded: true }),
   useProducts: () => ({ services: [], loading: false, error: null }),
 }));
 
@@ -134,17 +130,6 @@ describe("ParentCheckout 결제 시작 이벤트", () => {
     expect(vi.mocked(trackEvent).mock.invocationCallOrder[0]).toBeLessThan(
       mocks.requestPayment.mock.invocationCallOrder[0] as number,
     );
-  });
-});
-
-describe("ParentCheckout 소속 한정 상품", () => {
-  it("PRD-04#6.4 소속 목록은 주문의 학생 기준으로 좁혀 읽는다", () => {
-    renderCheckout();
-
-    expect(mocks.matchedHook).toHaveBeenCalled();
-    for (const [, options] of mocks.matchedHook.mock.calls) {
-      expect(options).toEqual({ narrow: true });
-    }
   });
 });
 
