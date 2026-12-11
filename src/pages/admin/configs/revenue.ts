@@ -2,7 +2,7 @@ import {
   LEDGER_STATUS_OPTIONS,
   REFUND_STATUS_OPTIONS,
 } from "@/pages/admin/revenue/refundStatus";
-import type { FieldOption } from "@/pages/admin/types";
+import type { FieldOption, ListFilter } from "@/pages/admin/types";
 
 // payments.status DB CHECK 값(pending|paid|failed|refunded|cancelled)과 화면
 // 라벨을 분리한다 — 저장은 영문, 표시는 한글. 한국어를 값으로 넣어 CHECK
@@ -54,6 +54,7 @@ interface RevenueCrudConfig {
   hideRowEdit?: boolean;
   // 목록 검색이 보는 칸. 없으면 줄의 모든 값을 본다.
   searchKeys?: string[];
+  listFilter?: ListFilter;
   columns: RevenueColumn[];
   fields?: RevenueField[];
   defaults?: Record<string, unknown>;
@@ -160,6 +161,20 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
     ],
     // REV-02#4.1 은 주문번호와 수강자명, REV-02#1.19 는 대장과 같은 프로그램 검색을 요구한다.
     searchKeys: ["order_id", "student_name", "order_name"],
+    // 상태 필터(REV-02#4)의 선택지. 현금처리중을 넣을지는 정해지지 않았다.
+    listFilter: {
+      key: "status",
+      allLabel: "전체 상태",
+      options: REFUND_STATUS_OPTIONS.filter((option) =>
+        [
+          "requested",
+          "reviewing",
+          "approved",
+          "rejected",
+          "completed",
+        ].includes(option.value),
+      ),
+    },
     searchPlaceholder: "환불 신청 검색",
     excel: true,
     // REV-02#8: 다운로드 규칙은 REV-01#18과 같다. 환불 계좌번호가 함께 나가므로 게이트를 탄다.

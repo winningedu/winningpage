@@ -179,7 +179,7 @@ import {
 } from "./admin/shared/csvExport";
 import { useUnsavedGuard } from "./admin/shared/useUnsavedGuard";
 import TelemetryAdmin from "./admin/telemetry/TelemetryAdmin";
-import type { ReviewStaleMonths } from "./admin/types";
+import type { ListFilter, ReviewStaleMonths } from "./admin/types";
 import WebAnalyticsAdmin from "./admin/web-analytics/WebAnalyticsAdmin";
 
 // 어드민 대분류 — 노션 「관리자 페이지 > 메뉴 및 기능 정리」 기획표(2026-08-22
@@ -216,7 +216,7 @@ interface AdminSectionConfig {
   table?: string;
   listTable?: string;
   listOnlyColumns?: string[];
-  listFilter?: { key: string; allLabel: string };
+  listFilter?: ListFilter;
   tabs?: { key: string; label: string }[];
   searchPlaceholder?: string;
   serverPaginate?: boolean;
@@ -1179,19 +1179,25 @@ export function AdminSectionRoute({ section }: { section: string }) {
   const listFilterOptions = useMemo(() => {
     const key = config.listFilter?.key;
     if (!key) return [];
+    // 선택지를 정해 둔 목록은 불러온 행과 관계없이 그대로 쓴다.
+    if (config.listFilter?.options) return config.listFilter.options;
     const seen = new Set<string>();
     for (const row of rows) {
       const value = String(row[key] ?? "").trim();
       if (value) seen.add(value);
     }
-    return [...seen].sort((a, b) => a.localeCompare(b, "ko"));
-  }, [rows, config.listFilter?.key]);
+    return [...seen]
+      .sort((a, b) => a.localeCompare(b, "ko"))
+      .map((value) => ({ value, label: value }));
+  }, [rows, config.listFilter]);
 
   // 실제로 적용할 필터값. 지금 선택지에 없는 값은 무시한다(QA 227) — 메뉴를 옮기면
   // 선택지가 통째로 달라지는데 이전 선택이 살아 있으면 새 목록이 0건으로 보인다.
   // 상태를 effect 로 비우는 대신 "유효하지 않으면 없는 것으로 친다"로 두면 값이
   // 잠깐 남아 있는 렌더도 생기지 않는다.
-  const activeListFilter = listFilterOptions.includes(listFilterValue)
+  const activeListFilter = listFilterOptions.some(
+    (option) => option.value === listFilterValue,
+  )
     ? listFilterValue
     : "";
 
@@ -1754,8 +1760,8 @@ export function AdminSectionRoute({ section }: { section: string }) {
                     >
                       <option value="">{config.listFilter.allLabel}</option>
                       {listFilterOptions.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
+                        <option key={option.value} value={option.value}>
+                          {option.label}
                         </option>
                       ))}
                     </NativeSelect>

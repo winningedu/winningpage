@@ -38,7 +38,7 @@ import { plainTextToBlocks } from "@/lib/plainTextToBlocks";
 import { withDedupedKeys } from "@/lib/reactKeys";
 import { putSignedUpload } from "@/lib/storage/signedUpload";
 import { issueUpload, previewUpload, removeUploads } from "../engine/api";
-import type { FieldOption } from "../types";
+import type { FieldOption, ListFilter } from "../types";
 import AdminPagination from "./AdminPagination";
 import { AdminTableFrame } from "./AdminTableFrame";
 import { reportAdminError } from "./adminErrors";
@@ -237,7 +237,7 @@ export interface AdminConfig<T extends AdminRow = AdminRow> {
   // 실제 값**에서 뽑는다 — 종목·프로그램이 늘어도 화면만 옛 목록으로 남지 않는다
   // (QA 227). 전량 로드 탭 전용이다(서버 페이지네이션 탭은 현재 페이지만 들고 있어
   // 거기서 값을 뽑으면 선택지가 페이지마다 달라진다).
-  listFilter?: { key: string; allLabel: string };
+  listFilter?: ListFilter;
   tabs?: { key: string; label: string }[];
   searchPlaceholder?: string;
   order?: string;
