@@ -1,6 +1,7 @@
 -- 환불 산정을 약관 Ver11 로 맞춘다(REV-01-2#6). fn_refund_quote 의 최신 정의(20261211053656_split_refund_paid_share.sql)에서 바꾼다.
 -- 1) 기간제의 경과일은 부여 시작이 아니라 이용 개시 시점(first_accessed_at, 별표 1)부터 센다. 7일 청약철회는 지금처럼 공급일부터다.
 -- 2) p_grant_ids 로 패키지의 구성(부여)을 골라 환불한다. 인자가 늘어 옛 시그니처를 지우고 권한을 다시 준다.
+-- 3) 수동처리 예약, 완료, 이용권 회수, 환불 창 맥락에 구성 선택을 더한다.
 
 drop function if exists public.fn_refund_quote(text, bigint[], boolean, timestamptz);
 
@@ -451,3 +452,538 @@ comment on function public.fn_refund_quote(text, bigint[], boolean, timestamptz,
 
 revoke all on function public.fn_refund_quote(text, bigint[], boolean, timestamptz, uuid[]) from public, anon;
 grant execute on function public.fn_refund_quote(text, bigint[], boolean, timestamptz, uuid[]) to authenticated, service_role;
+
+-- 3) 수동처리가 고른 구성(부여)을 남기고, 그 구성의 이용권만 거둔다(REV-01-2#10). 해지하지 않은 구성은 남는다.
+alter table public.manual_refunds add column grant_ids uuid[];
+
+comment on column public.manual_refunds.grant_ids is '환불로 고른 구성(program_access_grants.id). 고른 항목의 구성을 모두 환불하면 비어 있다.';
+
+drop function if exists public.fn_revoke_program_access_for_order(text, uuid, text, text, bigint[]);
+
+create or replace function "public"."fn_revoke_program_access_for_order"("p_order_id" "text", "p_user_id" "uuid", "p_payment_status" "text" DEFAULT 'refunded'::"text", "p_reason" "text" DEFAULT 'order_revoked'::"text", "p_order_item_ids" bigint[] DEFAULT NULL::bigint[], "p_grant_ids" uuid[] DEFAULT NULL::uuid[]) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public', 'pg_temp'
+    AS $$
+declare
+  v_order   public.orders;
+  v_status  text;
+  v_reason  text;
+  v_keys    text[] := '{}';
+  v_key     text;
+  v_closed  int    := 0;
+  v_sync    jsonb  := '[]'::jsonb;
+begin
+  select * into v_order from public.orders where id = p_order_id for update;
+  if not found then
+    raise exception 'order_not_found' using errcode = 'WC010';
+  end if;
+
+  -- 결제자(학부모 또는 동의만 한 주문의 학생) 확인. 부여 함수와 같은 근거의 가드다.
+  if v_order.user_id is distinct from p_user_id then
+    raise exception 'order_user_mismatch' using errcode = 'WC011';
+  end if;
+
+  -- student_profile_id 는 NOT NULL 이 보장돼 도달 불가에 가깝다(원문 유지).
+  if v_order.student_profile_id is null then
+    return jsonb_build_object(
+      'ok', true, 'revoked', '[]'::jsonb, 'recalculated', '[]'::jsonb,
+      'skipped', jsonb_build_array(jsonb_build_object('reason', 'order_has_no_user')),
+      'ledger_closed', 0, 'synced', '[]'::jsonb);
+  end if;
+
+  -- 5-e절과 같은 락 순서(주문 행 다음 advisory, 대상은 student_profile_id).
+  perform pg_advisory_xact_lock(hashtextextended(v_order.student_profile_id::text, 101));
+
+  v_status := case when p_payment_status in ('refunded', 'cancelled')
+                   then p_payment_status else 'refunded' end;
+  v_reason := coalesce(nullif(btrim(p_reason), ''), 'order_revoked');
+
+  -- 부분해지(20260901 Ver10), p_order_item_ids 가 있으면 그 라인만 닫는다.
+  -- 잔여 구성서비스는 존속한다(제33조의2 ⑧).
+  with closed as (
+    update public.program_access_grants g
+       set revoked_at    = now(),
+           revoke_reason = v_reason,
+           updated_at    = now()
+     where g.order_id = p_order_id
+       and g.revoked_at is null
+       and (p_order_item_ids is null or g.order_item_id = any(p_order_item_ids))
+       and (p_grant_ids is null or g.id = any(p_grant_ids))
+    returning g.program_key
+  )
+  select coalesce(array_agg(distinct program_key), '{}'), count(*)
+    into v_keys, v_closed
+    from closed;
+
+  if array_length(v_keys, 1) is null then
+    select coalesce(array_agg(distinct g.program_key), '{}')
+      into v_keys
+      from public.program_access_grants g
+     where g.order_id = p_order_id
+       and (p_order_item_ids is null or g.order_item_id = any(p_order_item_ids));
+  end if;
+
+  -- 캐시 재계산, fn_sync_program_access_cache 는 살아있는 부여에서 다시
+  -- 계산하므로, 같은 program_key 의 다른 부여가 남아 있으면 활성이 유지되고
+  -- 전부 닫혔을 때만 v_status 로 종결된다(부분해지에 그대로 안전).
+  foreach v_key in array v_keys loop
+    v_sync := v_sync || public.fn_sync_program_access_cache(v_order.student_profile_id, v_key, v_status);
+  end loop;
+
+  return jsonb_build_object(
+    'ok',            true,
+    'revoked',       to_jsonb(v_keys),
+    'recalculated',  to_jsonb(v_keys),
+    'skipped',       '[]'::jsonb,
+    'ledger_closed', v_closed,
+    'synced',        v_sync
+  );
+end;
+$$;
+
+comment on function public.fn_revoke_program_access_for_order(text, uuid, text, text, bigint[], uuid[]) is '주문의 이용 권한을 회수한다. p_order_item_ids 가 있으면 그 항목만, p_grant_ids 가 있으면 그 구성(부여)만 닫는다(제33조의2 ②). 회수 대상은 orders.student_profile_id(학생), p_user_id 는 WC011 가드 전용. 원장 행은 지우지 않고 revoked_at/revoke_reason 으로 닫는다. 캐시는 fn_sync_program_access_cache 가 살아있는 부여에서 다시 계산한다.';
+
+revoke all on function public.fn_revoke_program_access_for_order(text, uuid, text, text, bigint[], uuid[]) from public, anon, authenticated;
+grant execute on function public.fn_revoke_program_access_for_order(text, uuid, text, text, bigint[], uuid[]) to service_role;
+
+drop function if exists public.fn_manual_refund_apply_completion(text, uuid, bigint[]);
+
+create or replace function public.fn_manual_refund_apply_completion(p_order_id text, p_user_id uuid, p_order_item_ids bigint[], p_grant_ids uuid[]) returns void
+  language plpgsql security definer
+  set search_path to 'public', 'pg_temp'
+  as $$
+begin
+  if p_order_item_ids is not null and cardinality(p_order_item_ids) > 0 then
+    perform public.fn_revoke_program_access_for_order(
+      p_order_id, p_user_id, 'refunded', 'refund_completed', p_order_item_ids, p_grant_ids);
+  end if;
+
+  if not exists (
+    select 1
+      from public.program_access_grants g
+     where g.order_id = p_order_id
+       and g.revoked_at is null
+  ) then
+    update public.orders
+       set status = 'refunded'
+     where id = p_order_id;
+  end if;
+end;
+$$;
+
+comment on function public.fn_manual_refund_apply_completion(text, uuid, bigint[], uuid[]) is '수동처리 환불 완료 뒷일. 고른 항목(구성을 골랐으면 그 구성)의 이용권을 거두고 살아 있는 부여가 없으면 주문을 환불로 닫는다. 서버 함수 안에서만 부른다.';
+
+revoke all on function public.fn_manual_refund_apply_completion(text, uuid, bigint[], uuid[]) from public, anon, authenticated;
+
+create or replace function public.fn_manual_refund_finalize(p_window_key text, p_toss_cancel jsonb) returns public.manual_refunds
+  language plpgsql security definer
+  set search_path to 'public', 'pg_temp'
+  as $$
+declare
+  v_order_id text;
+  v_row      public.manual_refunds;
+  v_order    public.orders;
+begin
+  if not public.is_admin() then
+    raise exception 'not_authorized' using errcode = '42501';
+  end if;
+
+  select m.order_id into v_order_id
+    from public.manual_refunds m
+   where m.window_key = p_window_key;
+  if v_order_id is null then
+    raise exception 'manual_refund_not_found' using errcode = 'WC153';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(v_order_id, 100));
+
+  select * into v_row from public.manual_refunds where window_key = p_window_key for update;
+  select * into v_order from public.orders where id = v_row.order_id for update;
+
+  if v_row.status = 'completed' then
+    return v_row;
+  end if;
+
+  if v_row.status <> 'processing' then
+    raise exception 'manual_refund_not_processable'
+      using errcode = 'WC154',
+            detail  = format('window_key=%s status=%s', p_window_key, v_row.status);
+  end if;
+
+  update public.manual_refunds
+     set status = 'completed',
+         completed_at = now(),
+         toss_cancel = p_toss_cancel
+   where id = v_row.id
+  returning * into v_row;
+
+  perform public.fn_manual_refund_apply_completion(v_row.order_id, v_order.user_id, v_row.order_item_ids, v_row.grant_ids);
+
+  return v_row;
+end;
+$$;
+
+create or replace function public.fn_manual_refund_complete_cash(p_manual_refund_id bigint, p_transfer_proof text) returns public.manual_refunds
+  language plpgsql security definer
+  set search_path to 'public', 'pg_temp'
+  as $$
+declare
+  v_order_id text;
+  v_row      public.manual_refunds;
+  v_order    public.orders;
+  v_proof    text := nullif(btrim(p_transfer_proof), '');
+begin
+  if not public.is_admin() then
+    raise exception 'not_authorized' using errcode = '42501';
+  end if;
+
+  if v_proof is null then
+    raise exception 'transfer_proof_required' using errcode = 'WC130';
+  end if;
+
+  select m.order_id into v_order_id
+    from public.manual_refunds m
+   where m.id = p_manual_refund_id;
+  if v_order_id is null then
+    raise exception 'manual_refund_not_found' using errcode = 'WC153';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(v_order_id, 100));
+
+  select * into v_row from public.manual_refunds where id = p_manual_refund_id for update;
+  select * into v_order from public.orders where id = v_row.order_id for update;
+
+  if v_row.status <> 'cash_pending' then
+    raise exception 'manual_refund_not_processable'
+      using errcode = 'WC154',
+            detail  = format('manual_refund_id=%s status=%s', p_manual_refund_id, v_row.status);
+  end if;
+
+  update public.manual_refunds
+     set status = 'completed',
+         completed_at = now(),
+         transfer_proof = v_proof
+   where id = p_manual_refund_id
+  returning * into v_row;
+
+  perform public.fn_manual_refund_apply_completion(v_row.order_id, v_order.user_id, v_row.order_item_ids, v_row.grant_ids);
+
+  return v_row;
+end;
+$$;
+
+drop function if exists public.fn_manual_refund_reserve(text, text, integer, text, date, text, text, bigint[], boolean, text, text, text, text);
+
+create or replace function public.fn_manual_refund_reserve(
+  p_order_id text,
+  p_window_key text,
+  p_amount integer,
+  p_reason text,
+  p_request_date date,
+  p_kind text,
+  p_method text,
+  p_order_item_ids bigint[],
+  p_adjusted boolean,
+  p_refund_bank text,
+  p_refund_account text,
+  p_refund_holder text,
+  p_fingerprint text,
+  p_grant_ids uuid[] default null
+) returns public.manual_refunds
+  language plpgsql security definer
+  set search_path to 'public', 'pg_temp'
+  as $$
+declare
+  v_order        public.orders;
+  v_existing     public.manual_refunds;
+  v_tz           text;
+  v_reason       text := btrim(p_reason);
+  v_bank         text := nullif(btrim(p_refund_bank), '');
+  v_account      text := nullif(btrim(p_refund_account), '');
+  v_holder       text := nullif(btrim(p_refund_holder), '');
+  v_ids          bigint[];
+  v_live         bigint[];
+  v_grants       uuid[];
+  v_virtual      boolean;
+  v_parent_named boolean := false;
+begin
+  if not public.fn_admin_can('refundRequests', 'edit') then
+    raise exception 'not_authorized' using errcode = '42501';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(p_order_id, 100));
+
+  select * into v_order from public.orders where id = p_order_id for update;
+  if not found then
+    raise exception 'order_not_found' using errcode = 'WC010';
+  end if;
+
+  select * into v_existing from public.manual_refunds where window_key = p_window_key;
+  if found then
+    if v_existing.order_id = p_order_id and v_existing.request_fingerprint = p_fingerprint then
+      return v_existing;
+    end if;
+    raise exception '창을 다시 열어 주세요.' using errcode = 'WC141';
+  end if;
+
+  if v_order.status in ('pending', 'waiting_deposit', 'failed')
+     or (v_order.status not in ('paid', 'refunded') and v_order.paid_at is null) then
+    raise exception '결제가 끝나지 않은 주문입니다. 창을 다시 열어 주세요.' using errcode = 'WC164';
+  end if;
+  if v_order.status not in ('paid', 'refunded') then
+    raise exception '매출취소된 주문입니다. 창을 다시 열어 주세요.' using errcode = 'WC142';
+  end if;
+
+  if exists (
+       select 1
+         from public.refund_requests r
+        where r.order_id = p_order_id
+          and r.status in ('requested', 'reviewing', 'approved', 'processing', 'cash_pending')
+          and r.approval_status <> 'rejected') then
+    raise exception '이 주문에 처리 중인 환불 신청이 있습니다. 환불 신청 내역에서 처리해 주세요.' using errcode = 'WC143';
+  end if;
+  if exists (
+       select 1
+         from public.manual_refunds m
+        where m.order_id = p_order_id
+          and m.status = 'processing') then
+    raise exception '이 주문에 처리 중인 수동처리가 있습니다. "처리 중"에서 마무리해 주세요.' using errcode = 'WC163';
+  end if;
+
+  select nullif(btrim(p.time_zone), '') into v_tz
+    from public.profiles p
+   where p.id = v_order.user_id;
+  if v_tz is null then
+    raise exception '결제한 회원의 시간대가 없어 수동처리할 수 없습니다.' using errcode = 'WC146';
+  end if;
+
+  if p_request_date is null
+     or p_request_date > public.fn_local_date(now(), v_tz)
+     or (v_order.paid_at is not null and p_request_date < public.fn_local_date(v_order.paid_at, v_tz)) then
+    raise exception '오늘보다 뒤의 날이거나 결제일보다 앞선 날은 요청일로 받을 수 없습니다.' using errcode = 'WC147';
+  end if;
+
+  if v_reason is null or char_length(v_reason) not between 1 and 200 then
+    raise exception '환불 사유는 1자 이상 200자 이하로 적어 주세요.' using errcode = 'WC148';
+  end if;
+
+  if p_kind not in ('general', 'legal_guardian_cancel') then
+    raise exception '환불 종류를 알 수 없습니다.' using errcode = 'WC149';
+  end if;
+  if p_method not in ('카드취소', '계좌이체') then
+    raise exception '환불 방법을 알 수 없습니다.' using errcode = 'WC149';
+  end if;
+
+  if p_amount < 1 then
+    raise exception '환불 금액은 1원 이상이어야 합니다.' using errcode = 'WC145';
+  end if;
+
+  if p_amount > public.fn_refund_max_amount(p_order_id) then
+    raise exception '다른 환불이 먼저 처리되어 최대 환불 금액이 바뀌었습니다. 창을 다시 열어 주세요.' using errcode = 'WC144';
+  end if;
+
+  -- 이용권이 남은 항목의 정의는 fn_manual_refund_context 하나만 쓴다.
+  v_live := array(
+    select (e ->> 'order_item_id')::bigint
+      from jsonb_array_elements(public.fn_manual_refund_context(p_order_id) -> 'items') e
+     where (e ->> 'live')::boolean
+     order by 1);
+
+  if p_kind = 'legal_guardian_cancel' and cardinality(v_live) = 0 then
+    raise exception '이용권이 남은 항목이 없어 법정대리인 취소를 할 수 없습니다.' using errcode = 'WC157';
+  end if;
+
+  v_ids := array(select distinct i from unnest(coalesce(p_order_item_ids, '{}'::bigint[])) i order by 1);
+
+  if (cardinality(v_live) > 0 and cardinality(v_ids) = 0)
+     or exists (
+       select 1
+         from unnest(v_ids) i
+        where not exists (
+          select 1
+            from public.order_items oi
+           where oi.id = i
+             and oi.order_id = p_order_id)) then
+    raise exception '환불할 항목을 하나 이상 골라 주세요.' using errcode = 'WC150';
+  end if;
+
+  if p_kind = 'legal_guardian_cancel' and v_ids is distinct from v_live then
+    raise exception '법정대리인 취소는 이용권이 남은 항목을 모두 골라야 합니다.' using errcode = 'WC149';
+  end if;
+
+  -- 구성 선택(REV-01-2#6): 고른 항목의 살아있는 부여만 받고, 부여가 남은 항목마다 하나 이상 골라야 한다. 법정대리인 취소는 전부라 받지 않는다.
+  if p_grant_ids is not null then
+    if p_kind = 'legal_guardian_cancel' then
+      raise exception '법정대리인 취소는 이용권이 남은 항목을 모두 골라야 합니다.' using errcode = 'WC149';
+    end if;
+    v_grants := array(select distinct x from unnest(p_grant_ids) x order by 1);
+    if cardinality(v_grants) = 0
+       or exists (
+         select 1 from unnest(v_grants) x
+          where not exists (
+            select 1 from public.program_access_grants g
+             where g.id = x and g.order_id = p_order_id and g.revoked_at is null
+               and g.order_item_id = any(v_ids)))
+       or exists (
+         select 1 from unnest(v_ids) i
+          where exists (
+                  select 1 from public.program_access_grants g
+                   where g.order_item_id = i and g.revoked_at is null)
+            and not exists (
+                  select 1 from public.program_access_grants g
+                   where g.order_item_id = i and g.id = any(v_grants))) then
+      raise exception '환불할 항목을 하나 이상 골라 주세요.' using errcode = 'WC150';
+    end if;
+  end if;
+
+  v_virtual := (v_order.raw -> 'virtualAccount') is not null
+    and (v_order.raw -> 'virtualAccount') <> 'null'::jsonb;
+
+  v_parent_named := public.fn_manual_refund_parent_named(p_order_id);
+
+  if p_method = '카드취소' then
+    if v_parent_named then
+      raise exception '학부모 명의 계좌는 결제사 취소로 처리할 수 없습니다. 현금 환급으로 처리해 주세요.' using errcode = 'WC152';
+    end if;
+    if v_virtual and (v_bank is null or v_account is null or v_holder is null) then
+      raise exception '가상계좌 결제의 카드취소는 환불 계좌의 은행, 계좌번호, 예금주가 모두 필요합니다.' using errcode = 'WC151';
+    end if;
+  end if;
+
+  -- 현금 환급은 송금할 계좌를 꼭 받는다(REV-01-2#7).
+  if p_method = '계좌이체' and (v_bank is null or v_account is null or v_holder is null) then
+    raise exception '환불 계좌 정보를 모두 입력해주세요.' using errcode = 'WC058';
+  end if;
+  -- 현금 환급은 원 결제수단으로 돌려줄 수 없을 때만이다(REV-01-2#7).
+  if p_method = '계좌이체' and not public.fn_manual_refund_cash_allowed(p_order_id) then
+    raise exception 'card_cancel_still_possible' using errcode = 'WC132';
+  end if;
+
+  insert into public.manual_refunds (
+    order_id, payer_user_id, amount, reason, request_date, refund_kind, refund_method, status,
+    order_item_ids, grant_ids, adjusted, refund_bank, refund_account, refund_holder, account_parent_named,
+    window_key, request_fingerprint, processed_by, cash_pending_at
+  ) values (
+    p_order_id, v_order.user_id, p_amount, v_reason, p_request_date, p_kind, p_method,
+    case when p_method = '카드취소' then 'processing' else 'cash_pending' end,
+    nullif(v_ids, '{}'::bigint[]), v_grants, coalesce(p_adjusted, false), v_bank, v_account, v_holder, v_parent_named,
+    p_window_key, p_fingerprint, auth.uid(),
+    case when p_method = '카드취소' then null else now() end
+  )
+  returning * into v_existing;
+
+  return v_existing;
+end;
+$$;
+
+comment on function public.fn_manual_refund_reserve(text, text, integer, text, date, text, text, bigint[], boolean, text, text, text, text, uuid[]) is '수동처리 환불 예약. 주문 잠금 아래에서 한도, 열린 신청, 요청일, 항목, 구성, 계좌를 다시 확인하고 카드는 processing, 현금은 cash_pending 줄을 만든다. 같은 창 키와 같은 지문의 재시도는 그 줄을 돌려준다.';
+
+revoke all on function public.fn_manual_refund_reserve(text, text, integer, text, date, text, text, bigint[], boolean, text, text, text, text, uuid[]) from public, anon;
+grant execute on function public.fn_manual_refund_reserve(text, text, integer, text, date, text, text, bigint[], boolean, text, text, text, text, uuid[]) to authenticated;
+
+create or replace function public.fn_manual_refund_context(p_order_id text) returns jsonb
+  language plpgsql stable security definer
+  set search_path to 'public', 'pg_temp'
+  as $$
+declare
+  v_order        public.orders;
+  v_payer_name   text;
+  v_student_name text;
+  v_tz           text;
+  v_student_paid boolean;
+  v_virtual      boolean;
+  v_hint         jsonb;
+  v_items        jsonb;
+begin
+  if not public.fn_admin_can('refundRequests', 'edit') then
+    raise exception 'not_authorized' using errcode = '42501';
+  end if;
+
+  select * into v_order from public.orders where id = p_order_id;
+  if not found then
+    raise exception 'order_not_found' using errcode = 'WC010';
+  end if;
+
+  select nullif(btrim(p.time_zone), '') into v_tz
+    from public.profiles p
+   where p.id = v_order.user_id;
+
+  select p.name into v_student_name
+    from public.profiles p
+   where p.id = v_order.student_profile_id;
+
+  v_student_paid := v_order.approval_method in ('consent_only', 'self');
+  v_virtual := (v_order.raw -> 'virtualAccount') is not null
+    and (v_order.raw -> 'virtualAccount') <> 'null'::jsonb;
+
+  -- 결제자(REV-01#13)는 승인된 결제나 발급된 가상계좌가 있는 주문에서만 orders.user_id 다. 동의 전에는 user_id 가 아직 학부모라 결제할 사람이 정해지지 않은 주문은 비워 둔다.
+  if v_order.paid_at is not null or v_virtual then
+    select p.name into v_payer_name
+      from public.profiles p
+     where p.id = v_order.user_id;
+  end if;
+
+  if v_student_paid then
+    select jsonb_build_object(
+             'bank', r.refund_bank,
+             'account', r.refund_account,
+             'holder', r.refund_holder,
+             'parent_named', r.account_parent_named)
+      into v_hint
+      from public.refund_requests r
+     where r.order_id = p_order_id
+       and coalesce(btrim(r.refund_account), '') <> ''
+     order by r.account_parent_named, r.id desc
+     limit 1;
+  end if;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'order_item_id', oi.id,
+           'name', oi.name,
+           'live', public.fn_order_item_live(oi.id),
+           'revoked', exists (
+                        select 1 from public.program_access_grants g where g.order_item_id = oi.id)
+                      and not exists (
+                        select 1 from public.program_access_grants g
+                         where g.order_item_id = oi.id and g.revoked_at is null),
+           -- 따로 환불할 수 있는 구성(REV-01-2#6). 거둔 부여와 정가 있는 항목의 증정 부여는 뺀다.
+           'components', (
+             select coalesce(jsonb_agg(jsonb_build_object(
+                      'grant_id', g.id,
+                      'name', coalesce(pr.name, g.program_key)
+                    ) order by g.created_at, g.program_key), '[]'::jsonb)
+               from public.program_access_grants g
+               left join public.programs pr on pr.program_key = g.program_key
+              where g.order_item_id = oi.id
+                and g.revoked_at is null
+                and not (coalesce(g.paid_amount, 0) = 0 and coalesce(oi.list_price, 0) > 0))
+         ) order by oi.id), '[]'::jsonb)
+    into v_items
+    from public.order_items oi
+   where oi.order_id = p_order_id;
+
+  return jsonb_build_object(
+    'available', public.fn_manual_refund_available(p_order_id),
+    'max_refund', public.fn_refund_max_amount(p_order_id),
+    'order_status', v_order.status,
+    'paid_at', v_order.paid_at,
+    'list_amount', v_order.list_amount,
+    'discount_amount', v_order.discount_amount,
+    'amount', v_order.amount,
+    'payer_name', v_payer_name,
+    'student_name', v_student_name,
+    'payer_time_zone', v_tz,
+    'time_zone_missing', v_tz is null,
+    'today_in_payer_zone', case when v_tz is null then null
+                                else to_char(public.fn_local_date(now(), v_tz), 'YYYY-MM-DD') end,
+    'paid_date_in_payer_zone', case when v_tz is null or v_order.paid_at is null then null
+                                    else to_char(public.fn_local_date(v_order.paid_at, v_tz), 'YYYY-MM-DD') end,
+    'is_virtual_account', v_virtual,
+    'student_paid', v_student_paid,
+    'refund_account_hint', v_hint,
+    'has_live_pass', exists (
+      select 1 from jsonb_array_elements(v_items) e where (e ->> 'live')::boolean),
+    'items', v_items
+  );
+end;
+$$;

@@ -851,6 +851,44 @@ begin
   end;
 end $$;
 
+-- 수동처리 예약과 확정이 고른 구성의 이용권만 거둔다. 해지하지 않은 구성은 남는다(REV-01-2#10).
+do $$
+declare
+  v_item bigint := pg_temp.item_id('zt-u4', 'zt-pack');
+  v_a uuid := pg_temp.grant_of('zt-u4', 'zt-a');
+  v_b uuid := pg_temp.grant_of('zt-u4', 'zt-b');
+  v_row public.manual_refunds;
+  v_ctx jsonb;
+begin
+  perform pg_temp.as_user((select id from public.profiles where email = 'admin@t.local'));
+
+  v_ctx := public.fn_manual_refund_context('zt-u4');
+  perform pg_temp.expect_int('U6 구성 둘', jsonb_array_length(v_ctx -> 'items' -> 0 -> 'components'), 2);
+
+  begin
+    perform public.fn_manual_refund_reserve('zt-u4', 'u6-other', 28000, 'spec', '2026-06-09', 'general', '카드취소',
+      array[v_item], false, null, null, null, 'fp-u6-other', array[pg_temp.grant_of('zt-u2', 'zt-target')]);
+    raise exception '[FAIL] U6 다른 주문의 구성 예약이 거부되지 않았다';
+  exception when sqlstate 'WC150' then
+    raise notice '[PASS] U6 다른 주문의 구성 예약 WC150';
+  end;
+
+  v_row := public.fn_manual_refund_reserve('zt-u4', 'u6', 28000, 'spec', '2026-06-09', 'general', '카드취소',
+    array[v_item], false, null, null, null, 'fp-u6', array[v_b]);
+  perform pg_temp.expect_text('U6 예약한 구성', v_row.grant_ids::text, array[v_b]::text);
+
+  v_row := public.fn_manual_refund_finalize('u6', '{}'::jsonb);
+  perform pg_temp.expect_text('U6 완료', v_row.status, 'completed');
+  perform pg_temp.expect_bool('U6 고른 구성 회수',
+    (select revoked_at is not null from public.program_access_grants where id = v_b), true);
+  perform pg_temp.expect_bool('U6 남은 구성 유지',
+    (select revoked_at is null from public.program_access_grants where id = v_a), true);
+  perform pg_temp.expect_text('U6 주문은 결제 상태', (select status from public.orders where id = 'zt-u4'), 'paid');
+
+  v_ctx := public.fn_manual_refund_context('zt-u4');
+  perform pg_temp.expect_int('U6 거둔 구성은 목록에서 빠진다', jsonb_array_length(v_ctx -> 'items' -> 0 -> 'components'), 1);
+end $$;
+
 do $$ begin raise notice '=== refund-quote-ver10.spec: 전체 통과 ==='; end $$;
 
 rollback;
