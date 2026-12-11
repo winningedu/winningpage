@@ -69,6 +69,8 @@ const AUDIT_EXPECTATIONS: Record<string, string> = {
   "admin/knowledge-dedupe.ts": 'audit: { action: "view" }',
   "admin/uploads-preview.ts": 'audit: { action: "view" }',
   "admin/mentor-applications-detail.ts": 'audit: { action: "view" }',
+  // 매출 상세의 가리지 않은 번호 열람(GET /items/:id)은 마스킹 해제로 남긴다(REV-01#16.3).
+  "admin/revenue.ts": 'audit: { action: "unmask" }',
 };
 
 describe("checkAdminRouteSource", () => {

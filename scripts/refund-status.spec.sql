@@ -343,6 +343,73 @@ select pg_temp.expect_text('fn_manual_refund_resume: 읽기 전용 함수(stable
   (select p.provolatile::text from pg_proc p
     where p.oid = 'public.fn_manual_refund_resume(text)'::regprocedure), 's');
 
+-- ---------------------------------------------------------------------
+-- 자동 취소 실패 시스템 신청(REV-02#1)
+-- ---------------------------------------------------------------------
+-- 닫힌(반려) 주문에 늦게 온 결제의 시스템 신청을 열고 신청 id 를 돌려준다.
+create function pg_temp.mk_system(p_order_id text, p_kind text, p_student_pays boolean) returns bigint
+language plpgsql as $$
+declare v_id bigint;
+begin
+  perform pg_temp.mk_order(p_order_id, 'canceled', 40000, null, p_student_pays);
+  update public.orders set approval_status = 'rejected', reject_reason = '거절' where id = p_order_id;
+  select r.id into v_id from public.fn_open_auto_cancel_refund(
+    p_order_id, p_kind, now(), '가상계좌', 'pk-' || p_order_id, '{}'::jsonb) r;
+  return v_id;
+end $$;
+
+create temp table sys (k text, id bigint);
+grant select on sys to authenticated;
+insert into sys values
+  ('card', pg_temp.mk_system('rs-sys-card', 'card_cancel_failed', false)),
+  ('va', pg_temp.mk_system('rs-sys-va', 'virtual_account_deposit', false));
+
+select pg_temp.expect_text('자동 취소 실패 신청: 카드 취소 실패의 신청사유(REV-02#1)',
+  (select r.reason from public.refund_requests r where r.id = (select id from sys where k = 'card')), '자동 취소 실패');
+select pg_temp.expect_text('자동 취소 실패 신청: 가상계좌 입금의 신청사유(REV-02#1)',
+  (select r.reason from public.refund_requests r where r.id = (select id from sys where k = 'va')), '자동 취소 실패');
+select pg_temp.expect_text('자동 취소 실패 신청: 승인 상태, 결제 전액',
+  (select r.status || '/' || r.approval_status || '/' || r.amount from public.refund_requests r
+    where r.id = (select id from sys where k = 'card')), 'approved/approved/40000');
+
+-- 학생 결제 가상계좌 주문의 시스템 신청에 학부모 명의 계좌가 적힌 건(REV-02#1, REV-01-2#8).
+insert into sys values ('named', pg_temp.mk_system('rs-sys-named', 'virtual_account_deposit', true));
+update public.refund_requests
+   set refund_bank = '88', refund_account = '110123456789', refund_holder = '김학부모', account_parent_named = true
+ where id = (select id from sys where k = 'named');
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
+set local role authenticated;
+select pg_temp.expect_text('학부모 명의 시스템 신청: 카드 완료는 WC156',
+  pg_temp.state_of(format('select public.fn_complete_refund(%s)', (select id from sys where k = 'named'))), 'WC156');
+select pg_temp.expect_text('학부모 명의 시스템 신청: 토스 거절 없이 현금 환급 등록',
+  pg_temp.state_of(format('select public.fn_start_cash_refund(%s)', (select id from sys where k = 'named'))), 'ok');
+select pg_temp.expect_text('학부모 명의 시스템 신청: 증빙으로 현금 환급 완료',
+  pg_temp.state_of(format('select public.fn_complete_cash_refund(%s, %L)', (select id from sys where k = 'named'), '이체 확인')), 'ok');
+select pg_temp.expect_text('결제자 명의 시스템 신청: 토스 거절 전 현금 환급은 WC132',
+  pg_temp.state_of(format('select public.fn_start_cash_refund(%s)', (select id from sys where k = 'va'))), 'WC132');
+reset role;
+
+-- 계좌 확인 통화가 안 되면 승인 상태의 학부모 명의 신청을 송금 전에 반려한다(REV-02#1, REV-02#6).
+insert into sys values ('named-reject', pg_temp.mk_system('rs-sys-named-reject', 'virtual_account_deposit', true));
+update public.refund_requests
+   set refund_bank = '88', refund_account = '110123456789', refund_holder = '김학부모', account_parent_named = true
+ where id = (select id from sys where k = 'named-reject');
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
+set local role authenticated;
+select pg_temp.expect_text('학부모 명의가 아닌 승인 신청은 반려하지 못한다(WC036)',
+  pg_temp.state_of(format('select public.fn_admin_transition_refund(%s, %L)', (select id from sys where k = 'card'), 'reject')), 'WC036');
+select pg_temp.expect_text('학부모 명의 승인 신청은 송금 전에 반려한다',
+  pg_temp.state_of(format('select public.fn_admin_transition_refund(%s, %L, %L)', (select id from sys where k = 'named-reject'), 'reject', '계좌 확인 안 됨')), 'ok');
+select pg_temp.expect_text('학부모 명의 승인 신청 반려: 상태와 사유',
+  (select r.status || '/' || r.reject_reason from public.refund_requests r where r.id = (select id from sys where k = 'named-reject')), 'rejected/계좌 확인 안 됨');
+select pg_temp.expect_text('반려한 신청은 현금 환급하지 못한다(WC036)',
+  pg_temp.state_of(format('select public.fn_start_cash_refund(%s)', (select id from sys where k = 'named-reject'))), 'WC036');
+select pg_temp.expect_text('현금 환급을 끝낸 학부모 명의 신청은 반려하지 못한다(WC036)',
+  pg_temp.state_of(format('select public.fn_admin_transition_refund(%s, %L)', (select id from sys where k = 'named'), 'reject')), 'WC036');
+reset role;
+
 do $$ begin raise notice '=== refund-status.spec: 전체 통과 ==='; end $$;
 
 rollback;

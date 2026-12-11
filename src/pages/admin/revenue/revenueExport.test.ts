@@ -18,6 +18,7 @@ const base = {
   max_refund_amount: 8000,
   status_word: "결제완료",
   status_partial: false,
+  payer_phone_masked: null as string | null,
   has_processing_manual_refund: false,
   processing_manual_refund_window_key: null,
 };

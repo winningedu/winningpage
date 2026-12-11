@@ -114,6 +114,7 @@ function RoleEditor({ role, resources }: EditorProps) {
   const [permDraft, setPermDraft] = useState<LevelDraft>(() =>
     toDraft(role?.permissions ?? []),
   );
+  const [reason, setReason] = useState("");
 
   const dirty =
     nameDraft.trim() !== (role?.name ?? "") ||
@@ -140,6 +141,7 @@ function RoleEditor({ role, resources }: EditorProps) {
       const body = {
         name: nameDraft.trim(),
         description: descDraft.trim() || null,
+        reason: reason.trim(),
       };
       stageRef.current = "role";
       if (roleIdRef.current) {
@@ -148,7 +150,11 @@ function RoleEditor({ role, resources }: EditorProps) {
         roleIdRef.current = (await postRole(body)).id;
       }
       stageRef.current = "permissions";
-      await putRolePermissions(roleIdRef.current, toItems(permDraft));
+      await putRolePermissions(
+        roleIdRef.current,
+        toItems(permDraft),
+        reason.trim(),
+      );
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: roleKeys.all });
@@ -205,7 +211,10 @@ function RoleEditor({ role, resources }: EditorProps) {
           <ActionButton variant="light" onClick={() => navigate(ROLES_PATH)}>
             취소
           </ActionButton>
-          <ActionButton onClick={submit} disabled={save.isPending}>
+          <ActionButton
+            onClick={submit}
+            disabled={save.isPending || !reason.trim()}
+          >
             {save.isPending ? "저장 중..." : "저장"}
           </ActionButton>
         </div>
@@ -217,6 +226,9 @@ function RoleEditor({ role, resources }: EditorProps) {
         </Field>
         <Field label="설명">
           <TextInput value={descDraft} onChange={setDescDraft} />
+        </Field>
+        <Field label="변경 사유">
+          <TextInput value={reason} onChange={setReason} />
         </Field>
       </div>
 

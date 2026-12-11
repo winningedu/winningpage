@@ -8,6 +8,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
 
 const downloadCsv = vi.hoisted(() => vi.fn());
@@ -31,17 +32,24 @@ const row = {
   net_amount: 8000,
 };
 
+function CurrentPath() {
+  return <output aria-label="현재 주소">{useLocation().pathname}</output>;
+}
+
 function renderDashboard(rows = [row], openSettlementDays?: number) {
   render(
-    <RevenueDashboard
-      rows={rows}
-      openSettlementDays={openSettlementDays}
-      pending={{ approvalWaiting: 2, processWaiting: 0 }}
-      timeZone="UTC"
-      periodFrom="2026-11-01"
-      periodTo="2026-11-20"
-      todayYmd="2026-12-04"
-    />,
+    <MemoryRouter initialEntries={["/admin/revenue"]}>
+      <RevenueDashboard
+        rows={rows}
+        openSettlementDays={openSettlementDays}
+        pending={{ approvalWaiting: 2, processWaiting: 0 }}
+        timeZone="UTC"
+        periodFrom="2026-11-01"
+        periodTo="2026-11-20"
+        todayYmd="2026-12-04"
+      />
+      <CurrentPath />
+    </MemoryRouter>,
   );
 }
 
@@ -119,8 +127,57 @@ test("처리 필요 항목 맨 위에 일일정산 미마감 건수를 보이고
   renderDashboard([row], 3);
   const item = screen.getByText("일일정산 미마감 건").closest("div");
   expect(item).toHaveTextContent("3건");
+  expect(item).toHaveTextContent("대기");
   cleanup();
 
   renderDashboard([row]);
   expect(screen.queryByText("일일정산 미마감 건")).toBeNull();
+});
+
+// REV-01#7.2. 범례는 파랑 "매출(원)", 빨강 "환불(원)"이다.
+test("차트 범례는 파랑 매출(원)과 빨강 환불(원)이다", () => {
+  renderDashboard();
+
+  expect(screen.getByText("매출(원)").firstElementChild).toHaveClass(
+    "bg-primary",
+  );
+  expect(screen.getByText("환불(원)").firstElementChild).toHaveClass(
+    "bg-[#e5484d]",
+  );
+});
+
+// REV-01#8.1. 매출조정/매출취소 검토중 줄은 그 원장(REV-05)이 생기기 전까지 그리지 않는다.
+test("처리 필요 항목의 환불 두 줄은 정본의 이름으로 보인다", () => {
+  renderDashboard();
+
+  expect(screen.getByText("환불 승인/검토 대기")).toBeInTheDocument();
+  expect(screen.getByText("환불처리 대기 (승인/현금)")).toBeInTheDocument();
+});
+
+// REV-01#8.3. 0건이면 완료, 1건 이상이면 대기다.
+test("처리 필요 항목은 0건이면 완료, 1건 이상이면 대기로 보인다", () => {
+  renderDashboard();
+
+  const waiting = screen.getByText("환불 승인/검토 대기").closest("div");
+  expect(waiting).toHaveTextContent("2건");
+  expect(waiting).toHaveTextContent("대기");
+  const done = screen.getByText("환불처리 대기 (승인/현금)").closest("div");
+  expect(done).toHaveTextContent("완료");
+  expect(done).not.toHaveTextContent("없음");
+});
+
+// REV-01#8.5. 환불처리 대기 건의 "환불처리" 버튼은 환불 신청 내역에 있다(REV-02#6).
+test.each([
+  ["일일정산 미마감 건", "/admin/dailySettlement"],
+  ["환불 승인/검토 대기", "/admin/refundRequests"],
+  ["환불처리 대기 (승인/현금)", "/admin/refundRequests"],
+])("%s 항목의 이동 버튼을 누르면 %s 화면으로 간다", (title, path) => {
+  renderDashboard([row], 3);
+
+  const item = screen.getByText(title).closest("div") as HTMLElement;
+  const move = within(item).getByRole("button", { name: "이동" });
+  expect(move).toHaveClass("print:hidden");
+  fireEvent.click(move);
+
+  expect(screen.getByLabelText("현재 주소")).toHaveTextContent(path);
 });

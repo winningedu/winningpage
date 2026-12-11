@@ -147,6 +147,9 @@ function MemberDetail({
   const [overrides, setOverrides] = useState<LevelDraft>(() =>
     toDraft(loadedOverrides),
   );
+  // 저장마다 따로 받는다. 한 탭에 쓴 사유가 다른 저장에 따라가지 않게 한다.
+  const [infoReason, setInfoReason] = useState("");
+  const [permReason, setPermReason] = useState("");
   const effective = useMemo(() => toDraft(loadedEffective), [loadedEffective]);
 
   const grouped = useMemo(() => {
@@ -170,8 +173,10 @@ function MemberDetail({
         roleId: roleDraft || null,
         department: deptDraft.trim() || null,
         status: statusDraft,
+        reason: infoReason.trim(),
       }),
     onSuccess: async () => {
+      setInfoReason("");
       await refresh();
       toastSuccess("저장했습니다.");
     },
@@ -188,8 +193,10 @@ function MemberDetail({
           resourceKey,
           level,
         })),
+        permReason.trim(),
       ),
     onSuccess: async () => {
+      setPermReason("");
       await refresh();
       toastSuccess("개별 권한을 저장했습니다.");
     },
@@ -292,7 +299,13 @@ function MemberDetail({
                 })}
               </Select>
             </Field>
-            <ActionButton onClick={() => saveInfo.mutate()} disabled={saving}>
+            <Field label="변경 사유">
+              <TextInput value={infoReason} onChange={setInfoReason} />
+            </Field>
+            <ActionButton
+              onClick={() => saveInfo.mutate()}
+              disabled={saving || !infoReason.trim()}
+            >
               {saveInfo.isPending ? "저장 중..." : "저장"}
             </ActionButton>
           </div>
@@ -305,10 +318,13 @@ function MemberDetail({
             않는 것이라 묶음이 준 권한이 그대로 남습니다.
           </div>
 
-          <div className="mb-4 flex justify-end">
+          <div className="mb-4 flex items-end justify-end gap-3">
+            <Field label="변경 사유">
+              <TextInput value={permReason} onChange={setPermReason} />
+            </Field>
             <ActionButton
               onClick={() => savePermissions.mutate()}
-              disabled={saving}
+              disabled={saving || !permReason.trim()}
             >
               {savePermissions.isPending ? "저장 중..." : "개별 권한 저장"}
             </ActionButton>

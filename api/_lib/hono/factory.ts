@@ -5,7 +5,7 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { createFactory } from "hono/factory";
 import type { readEffectivePermissions } from "#api/_lib/adminPermission.js";
 import type { ResolvedConsoleActor } from "#api/_lib/console/actor.js";
-import type { UserEnv } from "#api/_lib/types.js";
+import type { AuditDetail, UserEnv } from "#api/_lib/types.js";
 import type { AdminAuditAction } from "#shared/access-log/contract.js";
 
 /** 루트 앱 미들웨어(요청 로그, 오류 처리)가 읽는 값. 라우트 미들웨어가 채운다. */
@@ -23,7 +23,7 @@ export interface BaseEnv {
   Variables: BaseVariables;
 }
 
-export interface AuditTarget {
+export interface AuditTarget extends AuditDetail {
   actor: { userId: string; email: string | null };
   /** 권한 판정에 요청한 메뉴 키(별칭 해석 전). */
   requestedKey: string;

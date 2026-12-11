@@ -1,7 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, RefreshCw, Trash2 } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, Route, Routes, useNavigate } from "react-router";
+import { AlertDialogContentBox } from "@/components/DialogContentBox";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,8 +25,11 @@ import {
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { reportAdminError } from "@/pages/admin/shared/adminErrors";
 import { toastWarning } from "@/pages/admin/shared/adminToast";
-import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
-import { ActionButton } from "@/pages/admin/shared/formFields";
+import {
+  ActionButton,
+  Field,
+  TextInput,
+} from "@/pages/admin/shared/formFields";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 import { useKeywordParam } from "@/pages/admin/shared/useKeywordParam";
 import {
@@ -29,6 +42,12 @@ import { RoleEditorRoute } from "@/pages/admin/staff/RoleEditor";
 
 interface AdminRolesAdminProps {
   config: { title: string; searchPlaceholder: string; [key: string]: unknown };
+}
+
+interface RoleDeleteDialogProps {
+  name: string;
+  onCancel: () => void;
+  onConfirm: (reason: string) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -59,6 +78,7 @@ function RoleList({ config }: AdminRolesAdminProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [keyword, setKeyword] = useKeywordParam();
+  const [deleting, setDeleting] = useState<RoleWithPermissions | null>(null);
 
   const list = useQuery({
     queryKey: roleKeys.list,
@@ -80,12 +100,13 @@ function RoleList({ config }: AdminRolesAdminProps) {
   }, [roles, keyword]);
 
   const remove = useMutation({
-    mutationFn: (role: RoleWithPermissions) => deleteRole(role.id),
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      deleteRole(id, reason),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: roleKeys.all }),
     onError: (error) => reportAdminError("삭제 실패", error),
   });
 
-  async function removeRole(role: RoleWithPermissions) {
+  function removeRole(role: RoleWithPermissions) {
     if (role.is_system) {
       toastWarning(
         "기본 권한 묶음은 삭제할 수 없습니다.",
@@ -93,18 +114,7 @@ function RoleList({ config }: AdminRolesAdminProps) {
       );
       return;
     }
-    if (
-      !(await confirmAdmin({
-        title: `'${role.name}' 묶음을 삭제합니다.`,
-        description:
-          "이 묶음을 쓰던 관리자는 권한이 사라져 아무 메뉴도 보이지 않게 됩니다. 계속하시겠습니까?",
-        confirmLabel: "삭제",
-        destructive: true,
-      }))
-    ) {
-      return;
-    }
-    remove.mutate(role);
+    setDeleting(role);
   }
 
   return (
@@ -250,6 +260,62 @@ function RoleList({ config }: AdminRolesAdminProps) {
           </AdminTableFrame>
         </div>
       )}
+
+      {deleting && (
+        <RoleDeleteDialog
+          key={deleting.id}
+          name={deleting.name}
+          onCancel={() => setDeleting(null)}
+          onConfirm={(reason) => {
+            setDeleting(null);
+            remove.mutate({ id: deleting.id, reason });
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+// 삭제는 변경 사유를 받아야 해서 공용 확인창(confirmAdmin) 대신 자기 창을 띄운다.
+function RoleDeleteDialog({
+  name,
+  onCancel,
+  onConfirm,
+}: RoleDeleteDialogProps) {
+  const [reason, setReason] = useState("");
+  const cancelRef = useRef<HTMLButtonElement>(null);
+
+  return (
+    <AlertDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onCancel();
+      }}
+    >
+      <AlertDialogContentBox initialFocus={cancelRef}>
+        <AlertDialogHeader>
+          <AlertDialogTitle className="break-words">
+            {`'${name}' 묶음을 삭제합니다.`}
+          </AlertDialogTitle>
+          <AlertDialogDescription className="break-words">
+            이 묶음을 쓰던 관리자는 권한이 사라져 아무 메뉴도 보이지 않게
+            됩니다. 계속하시겠습니까?
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <Field label="변경 사유">
+          <TextInput value={reason} onChange={setReason} />
+        </Field>
+        <AlertDialogFooter>
+          <AlertDialogCancel ref={cancelRef}>취소</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            disabled={!reason.trim()}
+            onClick={() => onConfirm(reason.trim())}
+          >
+            삭제
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContentBox>
+    </AlertDialog>
   );
 }

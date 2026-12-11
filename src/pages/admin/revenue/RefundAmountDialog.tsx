@@ -239,8 +239,8 @@ function ApproveForm({
   onChanged: () => void;
 }) {
   // 학부모 명의 계좌로 받는 신청은 토스가 예금주와 구매자명을 대조해 거절하므로 현금 환급만 있다.
-  // 시스템 신청(card_only)은 학부모 명의 계좌도 먼저 토스 취소로 보낸다. 토스가 거절하면 card_only 가 풀려 현금 환급만 남는다.
-  const cashOnly = detail.account_parent_named && !detail.card_only;
+  // 자동 취소 실패 시스템 신청도 같고, 서버는 이 신청에 card_only 를 내리지 않는다(REV-02#1).
+  const cashOnly = detail.account_parent_named;
   const [method, setMethod] = useState<RefundMethod | null>(
     cashOnly ? "cash" : "card",
   );
@@ -305,7 +305,12 @@ function ApproveForm({
         <Button type="button" variant="secondary" onClick={onClose}>
           뒤로가기
         </Button>
-        <Button type="button" disabled={approve.isPending} onClick={submit}>
+        <Button
+          type="button"
+          className="bg-foreground text-background hover:bg-foreground/80"
+          disabled={approve.isPending}
+          onClick={submit}
+        >
           {approveButtonLabel(detail.amount)}
         </Button>
       </DialogFooter>

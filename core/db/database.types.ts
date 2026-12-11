@@ -1691,10 +1691,12 @@ export type Database = {
           discount_amount: number | null;
           discount_rate: number | null;
           discount_type: string;
+          ended_at: string | null;
           grant_on_signup: boolean;
           grant_type: string;
           id: string;
           is_active: boolean;
+          is_draft: boolean;
           max_discount_amount: number | null;
           max_redemptions: number | null;
           max_uses_per_user: number | null;
@@ -1714,10 +1716,12 @@ export type Database = {
           discount_amount?: number | null;
           discount_rate?: number | null;
           discount_type?: string;
+          ended_at?: string | null;
           grant_on_signup?: boolean;
           grant_type?: string;
           id?: string;
           is_active?: boolean;
+          is_draft?: boolean;
           max_discount_amount?: number | null;
           max_redemptions?: number | null;
           max_uses_per_user?: number | null;
@@ -1736,10 +1740,12 @@ export type Database = {
           discount_amount?: number | null;
           discount_rate?: number | null;
           discount_type?: string;
+          ended_at?: string | null;
           grant_on_signup?: boolean;
           grant_type?: string;
           id?: string;
           is_active?: boolean;
+          is_draft?: boolean;
           max_discount_amount?: number | null;
           max_redemptions?: number | null;
           max_uses_per_user?: number | null;
@@ -4825,6 +4831,7 @@ export type Database = {
       order_items: {
         Row: {
           created_at: string;
+          entitlement_snapshot: Json | null;
           id: number;
           list_price: number;
           name: string;
@@ -4838,6 +4845,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           created_at?: string;
+          entitlement_snapshot?: Json | null;
           id?: never;
           list_price?: number;
           name: string;
@@ -4850,6 +4858,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
+          entitlement_snapshot?: Json | null;
           id?: never;
           list_price?: number;
           name?: string;
@@ -6251,12 +6260,14 @@ export type Database = {
           order_id: string | null;
           order_item_id: number | null;
           paid_amount: number;
+          period_ends_at: string | null;
           product_id: string | null;
           product_slug: string | null;
           profile_id: string;
           program_key: string;
           revoke_reason: string | null;
           revoked_at: string | null;
+          start_deadline_at: string | null;
           starts_at: string;
           updated_at: string;
           validity_days: number | null;
@@ -6275,12 +6286,14 @@ export type Database = {
           order_id?: string | null;
           order_item_id?: number | null;
           paid_amount?: number;
+          period_ends_at?: string | null;
           product_id?: string | null;
           product_slug?: string | null;
           profile_id: string;
           program_key: string;
           revoke_reason?: string | null;
           revoked_at?: string | null;
+          start_deadline_at?: string | null;
           starts_at: string;
           updated_at?: string;
           validity_days?: number | null;
@@ -6298,12 +6311,14 @@ export type Database = {
           order_id?: string | null;
           order_item_id?: number | null;
           paid_amount?: number;
+          period_ends_at?: string | null;
           product_id?: string | null;
           product_slug?: string | null;
           profile_id?: string;
           program_key?: string;
           revoke_reason?: string | null;
           revoked_at?: string | null;
+          start_deadline_at?: string | null;
           starts_at?: string;
           updated_at?: string;
           validity_days?: number | null;
@@ -8993,6 +9008,7 @@ export type Database = {
           paid_at: string | null;
           payer_email: string | null;
           payer_name: string | null;
+          payer_phone: string | null;
           payer_profile_id: string;
           processing_manual_refund_window_key: string | null;
           quantity: number | null;
@@ -9933,6 +9949,20 @@ export type Database = {
           version: number;
         }[];
       };
+      fn_entitlement_window: {
+        Args: {
+          p_addon: boolean;
+          p_anchor: string;
+          p_months: number;
+          p_new_order: boolean;
+          p_profile: string;
+          p_program_key: string;
+          p_sessions: number;
+          p_tz: string;
+          p_validity_days: number;
+        };
+        Returns: Record<string, unknown>;
+      };
       fn_extra_class_add: {
         Args: {
           p_actor: string;
@@ -10724,6 +10754,14 @@ export type Database = {
         Args: { p_order_item_id: number };
         Returns: boolean;
       };
+      fn_order_paid_split: {
+        Args: { p_order_id: string };
+        Returns: {
+          order_item_id: number;
+          paid_amount: number;
+          program_key: string;
+        }[];
+      };
       fn_order_payment_hold_interval: {
         Args: Record<PropertyKey, never>;
         Returns: string;
@@ -10767,6 +10805,10 @@ export type Database = {
           discount_amount: number;
           order_id: string;
         }[];
+      };
+      fn_product_entitlement_terms: {
+        Args: { p_product_id: string };
+        Returns: Json;
       };
       fn_product_org_matches: {
         Args: { p_org_code: string; p_parent: string; p_student: string };

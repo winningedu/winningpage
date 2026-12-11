@@ -213,8 +213,12 @@ export const refundRequests = adminFactory
       payer_phone: request.account_parent_named
         ? (names.data?.find((profile) => profile.id === user_id)?.phone ?? null)
         : null,
-      // 시스템이 만든 늦은 승인 환불은 결제수단과 상관없이 토스가 취소 불가라고 답하기 전까지 토스 취소로만 돌려준다(fn_start_cash_refund WC132 와 같은 판정).
-      card_only: created_by_system === true && card_cancel_refused_at === null,
+      // 시스템이 만든 늦은 승인 환불은 결제수단과 상관없이 토스가 취소 불가라고 답하기 전까지 토스 취소로만 돌려준다.
+      // 학부모 명의 계좌로 받는 건은 현금 환급만이라 아니다(fn_start_cash_refund WC132 와 같은 판정).
+      card_only:
+        created_by_system === true &&
+        card_cancel_refused_at === null &&
+        !request.account_parent_named,
       order: order.data ?? null,
     } satisfies RefundDetail);
   })

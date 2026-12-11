@@ -38,6 +38,7 @@ test("order_item_id 가 bigint 라 숫자로 내려와도 매출 행을 읽는�
         paid_at: "2026-11-02T03:00:00Z",
         payer_name: "결제자",
         payer_email: "payer@example.com",
+        payer_phone_masked: "010-****-5678",
         student_name: "학생",
         service_key: "goal",
         item_name: "목표관리",

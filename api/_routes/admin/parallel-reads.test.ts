@@ -121,7 +121,10 @@ describe("roles/:id", () => {
         {
           method: "PUT",
           query: { id: ID },
-          body: { items: [{ resourceKey: "members", level: "view" }] },
+          body: {
+            reason: "권한 조정",
+            items: [{ resourceKey: "members", level: "view" }],
+          },
         },
       ),
       ["from:admin_roles", "from:admin_resources"],
@@ -141,7 +144,10 @@ describe("roles/:id", () => {
       {
         method: "PUT",
         query: { id: ID },
-        body: { items: [{ resourceKey: "unknown", level: "view" }] },
+        body: {
+          reason: "권한 조정",
+          items: [{ resourceKey: "unknown", level: "view" }],
+        },
       },
     );
 
@@ -218,6 +224,11 @@ describe("staff/:profileId", () => {
 
   test("PUT permissions 는 관리자 확인과 메뉴 키 확인을 함께 읽는다", async () => {
     kit.shouldGate = only("from:admin_members", "from:admin_resources");
+    // 저장 전에 접근 기록에 남길 대상 계정을 읽는다.
+    kit.state.auth.getUserById.mockResolvedValue({
+      data: { user: { id: ID, email: "kim@t.local" } },
+      error: null,
+    });
 
     const { started, expected, response } = await run(
       callRoute(
@@ -225,7 +236,10 @@ describe("staff/:profileId", () => {
         {
           method: "PUT",
           query: { profileId: ID },
-          body: { items: [{ resourceKey: "members", level: "view" }] },
+          body: {
+            reason: "권한 조정",
+            items: [{ resourceKey: "members", level: "view" }],
+          },
         },
       ),
       ["from:admin_members", "from:admin_resources"],
@@ -245,7 +259,10 @@ describe("staff/:profileId", () => {
       {
         method: "PUT",
         query: { profileId: ID },
-        body: { items: [{ resourceKey: "unknown", level: "view" }] },
+        body: {
+          reason: "권한 조정",
+          items: [{ resourceKey: "unknown", level: "view" }],
+        },
       },
     );
 

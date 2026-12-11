@@ -45,6 +45,9 @@ const title = () => document.querySelector('[data-slot="toast-title"]');
 const description = () =>
   document.querySelector('[data-slot="toast-description"]');
 
+const typeReason = (value = " 조직 개편 ") =>
+  fireEvent.change(screen.getByLabelText("변경 사유"), { target: { value } });
+
 async function openInvite() {
   renderMembers();
   fireEvent.click(await screen.findByText("관리자 초대"));
@@ -54,6 +57,7 @@ async function openInvite() {
   fireEvent.change(screen.getByLabelText("이메일"), {
     target: { value: "kim@example.com" },
   });
+  typeReason();
 }
 
 const send = () => fireEvent.click(screen.getByText("초대 메일 보내기"));
@@ -82,6 +86,7 @@ const needsConfirm = () =>
 test("비어 있는 항목이 있으면 요청 없이 경고만 보인다", async () => {
   renderMembers();
   fireEvent.click(await screen.findByText("관리자 초대"));
+  typeReason();
 
   send();
 
@@ -91,6 +96,15 @@ test("비어 있는 항목이 있으면 요청 없이 경고만 보인다", asyn
     ),
   );
   expect(http.post).not.toHaveBeenCalled();
+});
+
+test("변경 사유가 비면 초대 메일 보내기를 누를 수 없다", async () => {
+  await openInvite();
+  typeReason("  ");
+
+  expect(
+    screen.getByRole("button", { name: "초대 메일 보내기" }),
+  ).toBeDisabled();
 });
 
 test("초대하면 계약 본문으로 POST 하고 메일을 보냈다는 토스트를 보인다", async () => {
@@ -111,6 +125,7 @@ test("초대하면 계약 본문으로 POST 하고 메일을 보냈다는 토스
       name: "김관리",
       roleId: "role-1",
       confirmExisting: false,
+      reason: "조직 개편",
     },
   });
   await waitFor(() =>

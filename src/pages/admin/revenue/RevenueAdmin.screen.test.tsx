@@ -20,6 +20,7 @@ const row = (id: number, service: string, name: string) => ({
   paid_at: "2020-11-02T03:00:00Z",
   payer_name: name,
   payer_email: null,
+  payer_phone_masked: "010-****-1234",
   student_name: "학생",
   service_key: service,
   item_name: `${service} 상품`,
@@ -42,9 +43,24 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: { get },
 }));
 
+const downloadCsv = vi.hoisted(() => vi.fn());
+
+vi.mock("@/pages/admin/shared/csvExport", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/pages/admin/shared/csvExport")>()),
+  downloadCsv,
+}));
+
+vi.mock("@/lib/adminAccessLog", () => ({
+  verifyAdminPassword: async () => ({ ok: true }),
+  writeAdminAccessLog: async () => ({ ok: true }),
+}));
+
 let revenueItems: unknown[] = [];
 // 값이 있으면 매출 행 응답이 이 약속이 풀릴 때까지 늦어진다.
 let hold: Promise<void> | null = null;
+
+// 값이 있으면 줄 하나의 번호 응답이 이 오류로 실패한다.
+let contactError: Error | null = null;
 
 function mockApi() {
   revenueItems = [
@@ -60,6 +76,10 @@ function mockApi() {
   ];
   get.mockImplementation((path: string) => ({
     json: async () => {
+      if (path.startsWith("admin/revenue/items/")) {
+        if (contactError) throw contactError;
+        return { order_item_id: 1, payer_phone: "010-1234-5678" };
+      }
       if (path === "admin/revenue") {
         if (hold) await hold;
         return { items: revenueItems };
@@ -82,6 +102,11 @@ import RevenueAdmin from "@/pages/admin/revenue/RevenueAdmin";
 
 function renderScreen() {
   mockApi();
+  return renderWith();
+}
+
+// mockApi 로 채운 행을 바꾼 뒤 그리는 화면.
+function renderWith() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -109,7 +134,9 @@ const CARDS_LABEL = "매출 요약을 불러오는 중입니다.";
 afterEach(() => {
   cleanup();
   get.mockReset();
+  downloadCsv.mockReset();
   hold = null;
+  contactError = null;
 });
 
 test("화면은 위에서부터 전체 요약, 기간별 요약, 상세 순서로 나뉜다", async () => {
@@ -124,7 +151,7 @@ test("화면은 위에서부터 전체 요약, 기간별 요약, 상세 순서�
     within(detail).getByRole("button", { name: "엑셀 다운로드" }),
   ).toBeInTheDocument();
   expect(
-    within(detail).getByRole("columnheader", { name: "결제일시" }),
+    within(detail).getByRole("columnheader", { name: "결제 일시" }),
   ).toBeInTheDocument();
   const period = screen.getByRole("region", { name: "기간별 요약" });
   expect(
@@ -165,7 +192,7 @@ test("표 머리글은 열 머리글이고 데이터가 없으면 안내를 보�
   renderScreen();
   await screen.findByText("목표결제자");
 
-  const heads = screen.getAllByRole("columnheader", { name: "결제일시" });
+  const heads = screen.getAllByRole("columnheader", { name: "결제 일시" });
   expect(heads[0]).toHaveAttribute("scope", "col");
 });
 
@@ -214,9 +241,9 @@ test("불러오는 동안 표와 요약 카드 자리에 스켈레톤이 role=st
   renderScreen();
 
   const table = screen.getByRole("status", { name: TABLE_LABEL });
-  // 번호 없이 머리글 11칸(환불처리 칸 포함)과 같은 열 수다.
+  // 번호 없이 머리글 12칸(환불처리 칸 포함)과 같은 열 수다.
   expect(table.querySelector('[data-part="header"]')?.children).toHaveLength(
-    11,
+    12,
   );
   const cards = screen.getByRole("status", { name: CARDS_LABEL });
   expect(cards.querySelectorAll('[data-part="card"]')).toHaveLength(3);
@@ -291,4 +318,153 @@ test("다른 기간을 확인하면 스켈레톤을 보인 뒤 그 기간 행을
 
   release();
   expect(await screen.findByText("지난달결제자")).toBeInTheDocument();
+});
+
+// REV-01#13.1, #13.5
+test("칸은 결제 일시부터 환불처리까지 12칸이다", async () => {
+  renderScreen();
+  await screen.findByText("목표결제자");
+
+  const detail = screen.getByRole("region", { name: "상세" });
+  expect(
+    within(detail)
+      .getAllByRole("columnheader")
+      .map((head) => head.textContent),
+  ).toEqual([
+    "결제 일시",
+    "결제자",
+    "연락처",
+    "이용 서비스",
+    "이용 학생",
+    "정상가",
+    "할인가",
+    "판매가",
+    "결제수단",
+    "승인번호",
+    "상태",
+    "환불처리",
+  ]);
+});
+
+// REV-01#13.2, #13.7, #13.9. 판매가는 정상가에서 할인가를 뺀, 실제로 낸 금액이다.
+test("줄은 결제 일시, 가린 연락처, 정상가, 할인가, 판매가를 그림의 예 모양으로 보인다", async () => {
+  mockApi();
+  revenueItems = [
+    {
+      ...row(1, "goal", "QA학부모"),
+      paid_at: "2026-09-14T12:00:00Z",
+      student_name: "QA학생",
+      item_name: "[이용권] 학습진단",
+      list_amount: 10000,
+      discount_amount: 2000,
+      paid_amount: 8000,
+    },
+    {
+      ...row(2, "goal", "번호없는결제자"),
+      payer_phone_masked: null,
+    },
+  ];
+  renderWith();
+
+  const detail = await screen.findByRole("region", { name: "상세" });
+  await within(detail).findByText("QA학부모");
+  const [first, second] = within(detail).getAllByRole("row").slice(1);
+  const cells = [...(first?.querySelectorAll("td") ?? [])].map(
+    (cell) => cell.textContent,
+  );
+  expect(cells[0]).toMatch(/^2026\. 09\. 1[45] \d{2}:\d{2}$/);
+  expect(cells.slice(1, 8)).toEqual([
+    "QA학부모",
+    "010-****-1234",
+    "[이용권] 학습진단",
+    "QA학생",
+    "10,000원",
+    "2,000원",
+    "8,000원",
+  ]);
+  expect(second?.querySelectorAll("td")[2]).toHaveTextContent("-");
+});
+
+// REV-01#13.9. 내려받기는 "결제자" 다음 칸에 목록과 같은 가린 번호를 담는다.
+test("엑셀에는 결제자 다음 칸에 가린 연락처가 나가고 번호가 없으면 - 다", async () => {
+  mockApi();
+  revenueItems = [
+    { ...row(1, "goal", "가"), paid_at: new Date().toISOString() },
+    {
+      ...row(2, "goal", "나"),
+      paid_at: new Date().toISOString(),
+      payer_phone_masked: null,
+    },
+  ];
+  renderWith();
+  await screen.findByText("가");
+
+  fireEvent.click(screen.getByRole("button", { name: "엑셀 다운로드" }));
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.change(within(dialog).getByLabelText("사유 (필수)"), {
+    target: { value: "정산 확인" },
+  });
+  fireEvent.click(within(dialog).getByRole("button", { name: "확인" }));
+  await waitFor(() => expect(downloadCsv).toHaveBeenCalled());
+
+  const [, items, columns] = downloadCsv.mock.calls[0] as [
+    string,
+    Record<string, unknown>[],
+    { key: string; label: string }[],
+  ];
+  const labels = columns.map((column) => column.label);
+  expect(labels[labels.indexOf("결제자") + 1]).toBe("연락처");
+  const phone = columns.find((column) => column.label === "연락처")?.key ?? "";
+  expect(items.map((item) => item[phone])).toEqual(["010-****-1234", "-"]);
+});
+
+// REV-01#16.2, #16.3
+test("상세를 열면 그 건의 항목과 가리지 않은 연락처가 매출 상세에 보인다", async () => {
+  renderScreen();
+  const detail = await screen.findByRole("region", { name: "상세" });
+  await within(detail).findByText("목표결제자");
+  const contactCalls = () =>
+    get.mock.calls.filter(([path]) =>
+      String(path).startsWith("admin/revenue/items/"),
+    );
+  expect(contactCalls()).toHaveLength(0);
+
+  const [first] = within(detail).getAllByRole("button", { name: "상세" });
+  fireEvent.click(first as HTMLElement);
+
+  const dialog = await screen.findByRole("dialog", { name: "매출 상세" });
+  expect(await within(dialog).findByText("010-1234-5678")).toBeInTheDocument();
+  expect(contactCalls().map(([path]) => path)).toEqual([
+    "admin/revenue/items/1",
+  ]);
+  const terms = [...dialog.querySelectorAll("dt")].map((dt) => dt.textContent);
+  expect(terms).toEqual([
+    "결제 일시",
+    "결제자",
+    "연락처",
+    "이용 서비스",
+    "이용 학생",
+    "정상가",
+    "할인가",
+    "판매가",
+    "결제수단",
+    "승인번호",
+    "상태",
+  ]);
+  expect(within(dialog).getByText("goal 상품")).toBeInTheDocument();
+  expect(within(dialog).getByText("A1")).toBeInTheDocument();
+});
+
+test("번호를 불러오지 못하면 매출 상세에 알린다", async () => {
+  contactError = new Error("boom");
+  renderScreen();
+  const detail = await screen.findByRole("region", { name: "상세" });
+  await within(detail).findByText("목표결제자");
+  const [first] = within(detail).getAllByRole("button", { name: "상세" });
+  fireEvent.click(first as HTMLElement);
+
+  const dialog = await screen.findByRole("dialog", { name: "매출 상세" });
+  expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+    "연락처를 불러오지 못했습니다.",
+  );
 });

@@ -138,7 +138,10 @@ export default function RefundApprovalModal({
   const orderItemProductIds: Record<number, string | null> = {};
   for (const row of orderItems.data?.items ?? [])
     orderItemProductIds[row.id] = row.product_id ?? null;
-  const bundleMap = useBundleCompositionMap(Object.values(orderItemProductIds));
+  const bundleMap = useBundleCompositionMap(
+    Object.values(orderItemProductIds),
+    orderId,
+  );
 
   const isVirtualAccountOrder = Boolean(virtualAccount);
   // 학생이 결제한 가상계좌 주문만 학생 명의 계좌가 없다는 선택이 있다(토스는 예금주가 결제한 구매자명과 같아야 환불한다).

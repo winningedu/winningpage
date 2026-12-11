@@ -209,6 +209,18 @@ export function useSaveCoupon(id: string | undefined) {
   });
 }
 
+/** 종료하기(CPN-01#14). 쿠폰 id 와 종료 상태가 멱등 키라 Idempotency-Key 는 보내지 않는다. 목록을 다시 받는다. */
+export function useEndCoupon() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      api
+        .post(`admin/coupons/${encodeURIComponent(id)}/end`)
+        .json(couponSchema),
+    onSuccess: () => queryClient.resetQueries({ queryKey: couponKeys.list() }),
+  });
+}
+
 /** 서버 problem code 를 화면 문구로 바꾼다. 매핑에 없으면 공통 문구다. */
 export function mappedErrorText(
   error: unknown,

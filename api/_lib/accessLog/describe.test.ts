@@ -201,3 +201,156 @@ describe("contentSummary", () => {
     expect(contentSummary(writeRow("inactive"))).toBe("기관 계약 정보");
   });
 });
+
+// 감사 설계 v9 G(AUD-G). adminRoles, adminMembers 행은 대상, 역할 이름, 권한 항목, 상태 변화를 읽을 수 있게 보인다.
+describe("contentSummary 관리자 계정과 권한 행", () => {
+  const names = {
+    roles: new Map([
+      ["role-1", "편집자"],
+      ["role-2", "운영팀"],
+    ]),
+    menus: new Map([
+      ["members", "학생, 학부모 정보"],
+      ["revenue", "매출 및 결제"],
+    ]),
+    profiles: new Map([["p-1", "이관리"]]),
+  };
+  const staffTarget = { email: "kim@example.com", name: "김관리" };
+  const summary = (
+    resourceKey: string,
+    action: string,
+    meta: Record<string, unknown>,
+  ) => contentSummary({ action, resourceKey, rowCount: null, meta }, names);
+
+  test("관리자 수정은 대상과 바뀐 역할, 부서, 상태를 보인다", () => {
+    expect(
+      summary("adminMembers", "update", {
+        status: 200,
+        target: staffTarget,
+        before: { roleId: "role-1", department: "기획", status: "active" },
+        after: { roleId: "role-2", department: "기획", status: "suspended" },
+      }),
+    ).toBe(
+      "관리자 관리 (대상 김관리(kim@example.com), 역할 편집자에서 운영팀으로, 상태 활성에서 정지로)",
+    );
+  });
+
+  test("초대는 이전 값이 없으면 새 값만 보이고 confirmExisting 은 보이지 않는다", () => {
+    expect(
+      summary("adminMembers", "create", {
+        status: 201,
+        target: { email: "new@example.com", name: null },
+        before: {},
+        after: {
+          roleId: "role-1",
+          department: "운영",
+          confirmExisting: false,
+        },
+      }),
+    ).toBe("관리자 관리 (대상 new@example.com, 역할 편집자, 부서 운영)");
+  });
+
+  test("개별 권한 저장은 메뉴별 전후를 보이고 없는 항목은 미지정이다", () => {
+    expect(
+      summary("adminMembers", "update", {
+        status: 200,
+        target: staffTarget,
+        before: {
+          items: [
+            { resourceKey: "members", level: "view" },
+            { resourceKey: "revenue", level: "edit" },
+          ],
+        },
+        after: {
+          items: [
+            { resourceKey: "members", level: "edit" },
+            { resourceKey: "unknownKey", level: "none" },
+          ],
+        },
+      }),
+    ).toBe(
+      "관리자 관리 (대상 김관리(kim@example.com), 학생, 학부모 정보 읽기 전용에서 수정 가능으로, 매출 및 결제 수정 가능에서 미지정으로, unknownKey 미지정에서 접근 불가로)",
+    );
+  });
+
+  test("권한 묶음 삭제는 지운 이름과 항목을 이전 값으로 보인다", () => {
+    expect(
+      summary("adminRoles", "delete", {
+        status: 204,
+        target: "편집자",
+        before: {
+          name: "편집자",
+          items: [{ resourceKey: "members", level: "edit" }],
+        },
+      }),
+    ).toBe(
+      "관리자 권한 관리 (대상 편집자, 이전 이름 편집자, 이전 학생, 학부모 정보 수정 가능)",
+    );
+  });
+
+  test("실패한 저장은 이전 값과 실패 상태를 보인다", () => {
+    expect(
+      summary("adminRoles", "update", {
+        status: 500,
+        target: "편집자",
+        before: { name: "편집자" },
+      }),
+    ).toBe("관리자 권한 관리 (대상 편집자, 이전 이름 편집자) 실패(500)");
+  });
+
+  test("메뉴 삭제 데이터 SQL 행은 meta.menu.label 과 지운 권한 행을 보인다", () => {
+    expect(
+      summary("adminRoles", "settings_change", {
+        menu: { key: "enrollments", label: "수강 신청 내역" },
+        before: [
+          { role_id: "role-1", resource_key: "enrollments", level: "edit" },
+          { profile_id: "p-1", resource_key: "enrollments", level: "view" },
+          { key: "enrollments", label: "수강 신청 내역" },
+        ],
+      }),
+    ).toBe(
+      "관리자 권한 관리 (메뉴 수강 신청 내역, 이전 편집자 수강 신청 내역 수정 가능, 이전 이관리 수강 신청 내역 읽기 전용)",
+    );
+  });
+
+  test("관리자 데이터 SQL 행은 DB 열 이름의 전후 행을 사람별로 보인다", () => {
+    expect(
+      summary("adminMembers", "settings_change", {
+        before: [{ profile_id: "p-1", role_id: "role-1", status: "active" }],
+        after: [{ profile_id: "p-1", role_id: "role-1", status: "suspended" }],
+      }),
+    ).toBe("관리자 관리 (이관리 상태 활성에서 정지로)");
+  });
+
+  test("초대 수락 행은 대상과 상태 변화를 보인다", () => {
+    expect(
+      summary("adminMembers", "update", {
+        route: "fn_activate_admin_member",
+        target: staffTarget,
+        before: { status: "invited" },
+        after: { status: "active" },
+      }),
+    ).toBe(
+      "관리자 관리 (대상 김관리(kim@example.com), 상태 초대됨에서 활성으로)",
+    );
+  });
+
+  test("이름을 모르는 역할과 사람은 id 를 그대로 보인다", () => {
+    expect(
+      summary("adminMembers", "settings_change", {
+        after: { profile_id: "p-9", role_id: "role-9" },
+      }),
+    ).toBe("관리자 관리 (p-9 역할 role-9)");
+  });
+
+  test("조회 행은 메뉴 이름만 보인다", () => {
+    expect(
+      contentSummary({
+        action: "view",
+        resourceKey: "adminMembers",
+        rowCount: null,
+        meta: null,
+      }),
+    ).toBe("관리자 관리");
+  });
+});

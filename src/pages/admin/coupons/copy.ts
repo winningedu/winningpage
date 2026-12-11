@@ -8,6 +8,7 @@ import {
   type CouponRow,
 } from "#shared/coupon/contract.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
+import type { CouponStatus } from "@/pages/admin/coupons/status";
 
 // 할인 크기를 그리는 데 쓰는 쿠폰 칸.
 type DiscountSize = Pick<
@@ -69,6 +70,9 @@ export const UNLIMITED_FALLBACK = "∞";
 // (2026-08-11), AdminTable 의 기존 수정/삭제 아이콘 버튼(Admin.jsx:4674-4692)
 // 은 여전히 무라벨이지만, 이 화면은 승인된 라벨을 받았으므로 붙인다.
 export const HISTORY_ACTION_LABEL = "사용 이력";
+export const END_ACTION_LABEL = "종료하기";
+// 종료 확인 창(CPN-01#14.4). 설명은 명세의 결과 예시를 어드민 말투로 옮겼다.
+export const END_CONFIRM_DESCRIPTION = "종료하면 더 이상 쓸 수 없습니다.";
 export const VOID_ACTION_LABEL = "무효화";
 export const BACK_ACTION_LABEL = "목록으로";
 export const VOID_REASON_PLACEHOLDER = "무효화 사유를 입력하세요";
@@ -91,6 +95,10 @@ export const GRANT_ERROR_TEXT: Record<string, string> = {
   [PROBLEM_CODE.FORBIDDEN]: FORBIDDEN_TEXT,
   [COUPON_ERROR.COUPON_NOT_GRANTABLE]: "발급할 수 없는 쿠폰입니다.",
 };
+export const END_ERROR_TEXT: Record<string, string> = {
+  [PROBLEM_CODE.FORBIDDEN]: FORBIDDEN_TEXT,
+  [COUPON_ERROR.COUPON_DRAFT]: "임시저장한 쿠폰은 종료할 수 없습니다.",
+};
 export const REVOKE_ERROR_TEXT: Record<string, string> = {
   [PROBLEM_CODE.FORBIDDEN]: FORBIDDEN_TEXT,
   [COUPON_ERROR.GRANT_ALREADY_REVOKED]:
@@ -99,6 +107,7 @@ export const REVOKE_ERROR_TEXT: Record<string, string> = {
 
 // 쿠폰 등록과 수정 실패 문구. 금액 CHECK(COUPON_CHECK_FAILED)와 파생 CHECK(COUPON_CAP_MISMATCH)를 가른다.
 export const COUPON_SAVE_ERROR_TEXT: Record<string, string> = {
+  [COUPON_ERROR.COUPON_ENDED]: "종료한 쿠폰은 수정할 수 없습니다.",
   [COUPON_ERROR.COUPON_CHECK_FAILED]:
     "할인 비율, 할인 금액, 최대 할인 금액, 최소 주문 금액을 확인해 주세요. 할인 비율은 1부터 99까지, 할인 금액과 최대 할인 금액은 1원 이상, 최소 주문 금액은 0원 이상이어야 합니다.",
   [COUPON_ERROR.COUPON_CAP_MISMATCH]:
@@ -135,6 +144,14 @@ export const USER_SEARCH_PLACEHOLDER = "이메일로 검색";
 // 이미 발급된 사용자를 검색 결과에서 표시하는 자리. 발급 버튼 자리에 체크
 // 아이콘을 두고(버튼 없음) 이 문구를 title/aria-label 로 붙인다.
 export const ALREADY_GRANTED_TEXT = "이미 발급된 사용자입니다.";
+
+// 명세 CPN-01#8 의 상태 이름.
+export const COUPON_STATUS_LABEL: Record<CouponStatus, string> = {
+  draft: "임시저장 중",
+  scheduled: "대기",
+  active: "진행 중",
+  ended: "종료",
+};
 
 export const TITLE = "쿠폰관리";
 

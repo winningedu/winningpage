@@ -127,9 +127,15 @@ test("순매출액은 net_amount 합이다 (paid − refund 재계산이 아니�
   expect(net?.value).not.toBe(70000);
 });
 
-test("KPI 5칸의 라벨과 값이 파일18 사양과 같다", () => {
+// REV-01#6.2~6.4, 6.7, 6.9~6.12. 매출은 환불을 빼지 않은 결제금액, 순매출은 환불을 뺀 값이다.
+test("선택기간 카드는 정상가, 할인금액, 매출, 환불, 순매출을 그 이름으로 낸다", () => {
   const rows = [
-    row({ list_amount: 100000, discount_amount: 20000, paid_amount: 80000 }),
+    row({
+      list_amount: 100000,
+      discount_amount: 20000,
+      paid_amount: 80000,
+      net_amount: 80000,
+    }),
     row({
       list_amount: 100000,
       discount_amount: 0,
@@ -141,17 +147,13 @@ test("KPI 5칸의 라벨과 값이 파일18 사양과 같다", () => {
 
   const kpis = buildRevenueKpis(rows, 1);
 
-  expect(kpis.map((kpi) => kpi.label)).toEqual([
-    "총 판매금액",
-    "감면액 합계",
-    "실 납부금액",
-    "환불금액 합계",
-    "순매출액",
+  expect(kpis.map((kpi) => [kpi.label, kpi.value])).toEqual([
+    ["선택기간 정상가", 200000],
+    ["선택기간 할인금액", 20000],
+    ["선택기간 매출", 180000],
+    ["선택기간 환불(환불 완료)", 100000],
+    ["선택기간 순매출", 80000],
   ]);
-  expect(kpis[0]?.value).toBe(200000);
-  expect(kpis[1]?.value).toBe(20000);
-  expect(kpis[2]?.value).toBe(180000);
-  expect(kpis[3]?.value).toBe(100000);
   expect(kpis[0]?.sub).toBe("2건 결제");
   expect(kpis[3]?.sub).toBe("1건 환불 처리");
 });

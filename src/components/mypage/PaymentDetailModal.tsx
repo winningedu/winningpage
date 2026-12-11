@@ -156,7 +156,7 @@ export default function PaymentDetailModal({
   // 번들 구성 내역 훅은 order가 null이어도(모달 닫힘) 항상 같은 순서로
   // 불러야 한다(React hooks 규칙) — 아래 조기 반환보다 먼저 온다.
   const productIds = (order?.order_items ?? []).map((item) => item.product_id);
-  const bundleMap = useBundleCompositionMap(productIds);
+  const bundleMap = useBundleCompositionMap(productIds, order?.id);
 
   if (!open || !order) return null;
 

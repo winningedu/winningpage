@@ -303,20 +303,20 @@ describe("Hono 규칙이 강제하는 차이", () => {
     },
   );
 
-  // 시스템 환불 신청은 학부모 이름으로 만들어 학부모 명의 계좌도 막지 않고 토스에 보낸다. 토스가 계좌를 거절하면 그 답을 남겨 현금 환급으로 넘긴다(가상계좌 신청이 막다른 길이 되지 않게).
+  // 자동 취소 실패 시스템 신청의 가상계좌 환불(REV-02#1). 계좌가 결제자 명의면 토스에 보내고, 토스가 계좌를 거절하면 그 답을 남겨 현금 환급으로 넘긴다.
   const systemVirtualAccount = (kit: PaymentKit) => {
     first.setup(kit);
     kit.state.rows.refund_requests = () => ({
       id: 7,
       order_id: "o1",
       amount: 5000,
-      reason: "[입금 후 환불]",
+      reason: "자동 취소 실패",
       status: "approved",
       approval_status: "approved",
       refund_bank: "88",
       refund_account: "110123456789",
       refund_holder: "김학부모",
-      account_parent_named: true,
+      account_parent_named: false,
       created_by_system: true,
     });
     kit.state.rows.orders = () => ({
@@ -327,7 +327,24 @@ describe("Hono 규칙이 강제하는 차이", () => {
     });
   };
 
-  test("학부모 명의 계좌의 시스템 신청은 막지 않고 환불계좌를 실어 토스 취소를 보낸다", async () => {
+  // 학부모 명의 계좌로 받는 건은 자동 취소 실패 신청도 결제사 취소가 아니라 현금 환급으로만 처리한다(REV-02#1, REV-01-2#7, #8).
+  test("학부모 명의 계좌의 시스템 신청도 토스를 부르기 전에 409 REFUND_PARENT_ACCOUNT 로 막는다", async () => {
+    const kit = newKit();
+    systemVirtualAccount(kit);
+    const row = kit.state.rows.refund_requests as () => Record<string, unknown>;
+    kit.state.rows.refund_requests = () => ({
+      ...row(),
+      account_parent_named: true,
+    });
+    applyEnv(kit);
+    const actual = await requestScenario(app, "/api/complete-refund", first);
+    expect(actual.status).toBe(409);
+    expect(actual.body).toMatchObject({ code: "REFUND_PARENT_ACCOUNT" });
+    expect(hoisted.toss).not.toHaveBeenCalled();
+    expect(hoisted.userRpc).not.toHaveBeenCalled();
+  });
+
+  test("시스템 신청은 환불계좌를 실어 토스 취소를 보낸다", async () => {
     const kit = newKit();
     systemVirtualAccount(kit);
     applyEnv(kit);

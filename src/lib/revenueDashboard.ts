@@ -66,7 +66,7 @@ export function percent(part: number, whole: number): number {
   return Math.round((part / whole) * 1000) / 10;
 }
 
-/** 파일18 상단 KPI 5칸. 라벨·부연 문구까지 원본을 따른다. */
+/** 상단 KPI 5칸(REV-01#6). 카드 이름은 Figma, 금액의 뜻은 파일23을 따르고 부연 문구는 파일18 그대로다. */
 export function buildRevenueKpis(
   rows: RevenueRowLike[],
   refundedCount: number,
@@ -79,35 +79,35 @@ export function buildRevenueKpis(
   return [
     {
       key: "sales",
-      label: "총 판매금액",
+      label: "선택기간 정상가",
       value: totalSales,
       sub: `${rows.length.toLocaleString()}건 결제`,
       tone: "primary",
     },
     {
       key: "discount",
-      label: "감면액 합계",
+      label: "선택기간 할인금액",
       value: totalDiscount,
       sub: `판매금액 대비 ${percent(totalDiscount, totalSales)}%`,
       tone: "warning",
     },
     {
       key: "paid",
-      label: "실 납부금액",
+      label: "선택기간 매출",
       value: totalPaid,
       sub: "감면 반영 후 금액",
       tone: "info",
     },
     {
       key: "refund",
-      label: "환불금액 합계",
+      label: "선택기간 환불(환불 완료)",
       value: totalRefund,
       sub: `${refundedCount.toLocaleString()}건 환불 처리`,
       tone: "danger",
     },
     {
       key: "net",
-      label: "순매출액",
+      label: "선택기간 순매출",
       // 뷰가 이미 차감을 마친 net_amount 를 더한다 — totalPaid - totalRefund 로
       // 다시 계산하지 않는다. 두 경로가 갈라지면 어느 쪽이 정본인지 알 수 없다.
       value: sum(rows, (row) => num(row.net_amount)),

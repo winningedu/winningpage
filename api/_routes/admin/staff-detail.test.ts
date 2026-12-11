@@ -10,6 +10,9 @@ import {
 import { directoryRowSchema } from "#shared/staff/contract.js";
 import { staffDetailSchema, staffPatchBody } from "#shared/staff/detail.js";
 
+// 감사 행을 확인하려고 vitest.setup.ts 의 no-op 대체를 끈다.
+vi.unmock("#api/_lib/accessLog/adminWrite.js");
+
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
 vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
@@ -119,7 +122,28 @@ describe("GET /api/admin/staff/:profileId", () => {
   });
 });
 const ROLE = "22222222-2222-4222-8222-222222222222";
-const FORM = { roleId: ROLE, department: "  개발팀 ", status: "suspended" };
+const FORM = {
+  roleId: ROLE,
+  department: "  개발팀 ",
+  status: "suspended",
+  reason: "부서 이동",
+};
+const BEFORE = { role_id: null, department: "운영팀", status: "active" };
+const auditRows = () =>
+  kit.state.inserts
+    .filter((i) => i.table === "admin_access_logs")
+    .map((i) => i.row as Record<string, unknown>);
+
+/** 대상 관리자의 저장 전 행과 계정. 대상 조회의 profiles 이름도 여기서 답한다. */
+function existingTarget() {
+  kit.state.rows.admin_members = (f) => (f.profile_id === P ? BEFORE : null);
+  kit.state.rows.profiles = (f) =>
+    f.id === P ? { name: "김관리" } : { role: "admin" };
+  kit.state.auth.getUserById.mockResolvedValue({
+    data: { user: { id: P, email: "kim@t.local" } },
+    error: null,
+  });
+}
 const patch = (body: unknown, id: string = P) =>
   callRoute(route, { method: "PATCH", body: body, query: { profileId: id } });
 
@@ -127,10 +151,7 @@ const updates = () =>
   kit.state.updates.filter((u) => u.table === "admin_members");
 
 describe("PATCH /api/admin/staff/:profileId", () => {
-  beforeEach(() => {
-    kit.state.rows.admin_members = (f) =>
-      f.profile_id === P ? [{ profile_id: P }] : [];
-  });
+  beforeEach(existingTarget);
 
   test("최고 관리자가 아니면 403 이고 쓰지 않는다", async () => {
     superAdmin(false);
@@ -158,7 +179,12 @@ describe("PATCH /api/admin/staff/:profileId", () => {
   });
 
   test("빈 부서는 null, roleId null 은 묶음 해제", async () => {
-    await patch({ roleId: null, department: "   ", status: "invited" });
+    await patch({
+      ...FORM,
+      roleId: null,
+      department: "   ",
+      status: "invited",
+    });
 
     expect(updates()[0]?.values).toEqual({
       role_id: null,
@@ -172,7 +198,7 @@ describe("PATCH /api/admin/staff/:profileId", () => {
     ["is_super 같은 컬럼", { ...FORM, is_super: true }],
     ["잘못된 status", { ...FORM, status: "deleted" }],
     ["uuid 가 아닌 roleId", { ...FORM, roleId: "role-1" }],
-    ["status 없음", { roleId: ROLE, department: null }],
+    ["status 없음", { roleId: ROLE, department: null, reason: "부서 이동" }],
     ["body 없음", undefined],
   ])("%s 는 400 이고 쓰지 않는다", async (_label, body) => {
     const r = await patch(body);
@@ -241,6 +267,69 @@ describe("PATCH /api/admin/staff/:profileId", () => {
   });
 });
 
+describe("PATCH /api/admin/staff/:profileId 접근 기록", () => {
+  beforeEach(existingTarget);
+
+  const SAVED = { roleId: ROLE, department: "개발팀", status: "suspended" };
+  const PREVIOUS = { roleId: null, department: "운영팀", status: "active" };
+
+  test.each([
+    ["reason 없음", undefined],
+    ["reason 공백", " "],
+    ["reason 201자", "가".repeat(201)],
+  ])("%s 는 400 이고 쓰지 않는다", async (_label, reason) => {
+    const r = await patch({ ...FORM, reason });
+
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ errors: [{ path: "reason" }] });
+    expect(updates()).toEqual([]);
+  });
+
+  test("대상의 그때 이메일과 이름, 저장 전 값, 저장한 값, 사유를 남긴다", async () => {
+    await patch(FORM);
+
+    expect(kit.state.auth.getUserById).toHaveBeenCalledExactlyOnceWith(P);
+    expect(auditRows()).toEqual([
+      expect.objectContaining({
+        profile_id: "hq-1",
+        actor_email: "hq@t.local",
+        action: "update",
+        resource_key: "adminMembers",
+        target_id: P,
+        reason: "부서 이동",
+        meta: expect.objectContaining({
+          target: { email: "kim@t.local", name: "김관리" },
+          before: PREVIOUS,
+          after: SAVED,
+        }),
+      }),
+    ]);
+  });
+
+  test("대상 계정을 읽지 못하면 500 이고 쓰지 않는다", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    kit.state.auth.getUserById.mockResolvedValue({
+      data: { user: null },
+      error: { message: "secret" },
+    });
+
+    const r = await patch(FORM);
+
+    expect(r.status).toBe(500);
+    expect(updates()).toEqual([]);
+  });
+
+  test("저장이 거절되면 before 는 남고 after 는 없다", async () => {
+    kit.state.updateErrors.admin_members = () => ({ code: "WC059" });
+
+    await patch(FORM);
+
+    const meta = auditRows()[0]?.meta;
+    expect(meta).toMatchObject({ status: 409, before: PREVIOUS });
+    expect(meta).not.toHaveProperty("after");
+  });
+});
+
 describe("계약과 메서드", () => {
   test("GET 응답이 계약 스키마를 통과하고 no-store 다", async () => {
     const r = await get();
@@ -250,7 +339,7 @@ describe("계약과 메서드", () => {
   });
 
   test("PATCH 응답이 계약 스키마를 통과한다", async () => {
-    kit.state.rows.admin_members = () => [{ profile_id: P }];
+    existingTarget();
 
     const r = await patch(FORM);
 

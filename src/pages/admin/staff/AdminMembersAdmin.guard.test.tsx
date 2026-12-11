@@ -142,6 +142,9 @@ test("저장한 뒤에는 막지 않는다", async () => {
     },
   }));
   const { router } = await editDepartment();
+  fireEvent.change(screen.getByLabelText("변경 사유"), {
+    target: { value: "부서 이동" },
+  });
   fireEvent.click(screen.getByRole("button", { name: "저장" }));
   await screen.findByText("저장했습니다.");
 

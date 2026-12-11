@@ -97,7 +97,7 @@ export default function OrderAmountBreakdown({
   // product_id를 짝지을 수 있다. 번들 아닌 주문은 bundleMap이 빈 채로
   // 남아 sublines가 항상 undefined라 화면이 그대로다.
   const productIds = (order.order_items ?? []).map((item) => item.product_id);
-  const bundleMap = useBundleCompositionMap(productIds);
+  const bundleMap = useBundleCompositionMap(productIds, order.id);
 
   return (
     <div>

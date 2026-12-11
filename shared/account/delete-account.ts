@@ -6,6 +6,7 @@ import { z } from "zod";
 
 export const DELETE_ACCOUNT_CODE = {
   NOT_AUTHENTICATED: "not_authenticated",
+  ADMIN_ACCOUNT: "admin_account",
   UNKNOWN: "unknown",
 } as const;
 

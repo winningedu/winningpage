@@ -84,6 +84,39 @@ describe("GET /api/mypage/bundle-items", () => {
     ]);
   });
 
+  test("order_id 가 있으면 지금 구성이 아니라 산 때 저장한 구성을 준다", async () => {
+    // PRD-04#5.10 팔린 패키지는 산 때의 구성을 보인다.
+    const sold = {
+      program_key: "target",
+      duration_months: 1,
+      session_quota: null,
+    };
+    kit.rows.order_items = {
+      data: [
+        { product_id: "p1", entitlement_snapshot: { components: [sold] } },
+      ],
+      error: null,
+    };
+    kit.rows.bundle_items = { data: [ROW], error: null };
+
+    const r = await call("GET", "?product_ids=p1&order_id=o1");
+
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ items: [{ product_id: "p1", ...sold }] });
+  });
+
+  test("저장본이 없는 옛 주문 줄은 지금 구성을 읽는다", async () => {
+    kit.rows.order_items = {
+      data: [{ product_id: "p1", entitlement_snapshot: null }],
+      error: null,
+    };
+    kit.rows.bundle_items = { data: [ROW], error: null };
+
+    const r = await call("GET", "?product_ids=p1&order_id=o1");
+
+    expect(r.body).toEqual({ items: [ROW] });
+  });
+
   test("번들이 아닌 상품이면 빈 목록이다", async () => {
     kit.rows.bundle_items = { data: [], error: null };
 

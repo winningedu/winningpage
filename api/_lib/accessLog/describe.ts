@@ -10,6 +10,20 @@ export interface AccessLogContentInput {
   meta: Record<string, unknown> | null;
 }
 
+/** 관리자 계정, 권한 행의 id 를 읽을 수 있는 이름으로 바꾸는 표. 없는 id 는 원문을 낸다. */
+export interface AccessLogNames {
+  roles: ReadonlyMap<string, string>;
+  menus: ReadonlyMap<string, string>;
+  profiles: ReadonlyMap<string, string>;
+}
+
+// before, after 의 값 하나. scalar 는 열 값, permission 은 메뉴 권한 항목이라 한쪽에 없으면 "미지정"이다.
+interface AdminField {
+  label: string;
+  value: string;
+  kind: "scalar" | "permission";
+}
+
 const KIND_LABELS: Record<AccessLogKind, string> = {
   view: "조회",
   edit: "수정",
@@ -104,6 +118,8 @@ const MENU_LABELS: Record<string, string> = {
   premiumConsults: "프리미엄 상담 신청 내역",
   qnaPosts: "온라인문의",
   revenue: "매출 및 결제",
+  adminRoles: "관리자 권한 관리",
+  adminMembers: "관리자 관리",
 };
 
 export function menuLabel(resourceKey: string): string {
@@ -166,11 +182,167 @@ function settingsDetail(meta: Record<string, unknown>): string {
     .join(", ");
 }
 
-/** 화면 '내용' 칸. 메뉴 이름 뒤에 설정 변경의 전후 값이나 출력 학급 수를 괄호로 붙인다. */
-export function contentSummary(entry: AccessLogContentInput): string {
+const ADMIN_RESOURCE_KEYS = ["adminRoles", "adminMembers"];
+
+const STATUS_LABELS: Record<string, string> = {
+  invited: "초대됨",
+  active: "활성",
+  suspended: "정지",
+};
+
+const LEVEL_LABELS: Record<string, string> = {
+  edit: "수정 가능",
+  view: "읽기 전용",
+  none: "접근 불가",
+};
+
+/** 관리자 계정, 권한을 바꾼 행인지. 이름 표는 이 행이 있을 때만 읽는다. */
+export function isAdminPermissionChange(
+  entry: Pick<AccessLogContentInput, "action" | "resourceKey">,
+): boolean {
+  return (
+    ADMIN_RESOURCE_KEYS.includes(entry.resourceKey) && entry.action !== "view"
+  );
+}
+
+// 라우트 행의 before, after 는 객체 하나, 데이터 SQL 행은 바뀐 DB 행(하나 또는 배열)이다.
+function toRows(side: unknown): Record<string, unknown>[] {
+  const rows = Array.isArray(side) ? side : [side];
+  return rows.filter(
+    (row): row is Record<string, unknown> =>
+      typeof row === "object" && row !== null,
+  );
+}
+
+function adminFields(
+  side: unknown,
+  names: AccessLogNames | undefined,
+  deletedMenu: { key?: string; label?: string },
+): Map<string, AdminField> {
+  const fields = new Map<string, AdminField>();
+  const roleName = (id: string) => names?.roles.get(id) ?? id;
+  const menuName = (key: string) =>
+    names?.menus.get(key) ??
+    (key === deletedMenu.key ? deletedMenu.label : undefined) ??
+    menuLabel(key);
+
+  for (const row of toRows(side)) {
+    // 데이터 SQL 행에는 대상(meta.target)이 없어 행의 주인 이름을 값 앞에 붙인다.
+    const profileId = row.profile_id;
+    const person =
+      typeof profileId === "string"
+        ? (names?.profiles.get(profileId) ?? profileId)
+        : null;
+    const permission = (
+      owner: string | null,
+      resourceKey: string,
+      level: unknown,
+    ) =>
+      fields.set(`permission:${owner}:${resourceKey}`, {
+        label: [owner, menuName(resourceKey)].filter(Boolean).join(" "),
+        value: LEVEL_LABELS[String(level)] ?? String(level),
+        kind: "permission",
+      });
+    const scalar = (column: string, label: string, value: unknown) => {
+      if (typeof value !== "string") return;
+      fields.set(`${column}:${person}`, {
+        label: [person, label].filter(Boolean).join(" "),
+        value,
+        kind: "scalar",
+      });
+    };
+
+    if (typeof row.resource_key === "string") {
+      const owner =
+        typeof row.role_id === "string" ? roleName(row.role_id) : person;
+      permission(owner, row.resource_key, row.level);
+      continue;
+    }
+    // admin_resources 행. 지운 메뉴는 meta.menu 로 이미 보인다.
+    if (typeof row.key === "string" && row.key !== deletedMenu.key) {
+      fields.set(`menu:${row.key}`, {
+        label: "메뉴",
+        value: String(row.label ?? row.key),
+        kind: "scalar",
+      });
+    }
+    const roleId = row.roleId ?? row.role_id;
+    scalar("name", "이름", row.name);
+    scalar(
+      "role",
+      "역할",
+      typeof roleId === "string" ? roleName(roleId) : undefined,
+    );
+    scalar("department", "부서", row.department);
+    scalar(
+      "status",
+      "상태",
+      typeof row.status === "string"
+        ? (STATUS_LABELS[row.status] ?? row.status)
+        : undefined,
+    );
+    if (Array.isArray(row.items)) {
+      for (const item of toRows(row.items)) {
+        permission(null, String(item.resourceKey), item.level);
+      }
+    }
+  }
+  return fields;
+}
+
+// 관리자 계정, 권한 행(감사 설계 v9 G). 사유는 화면의 '사유' 칸이 따로 보인다.
+function adminDetail(
+  meta: Record<string, unknown>,
+  names: AccessLogNames | undefined,
+): string {
+  const parts: string[] = [];
+  const { target } = meta;
+  if (typeof target === "string") {
+    parts.push(`대상 ${target}`);
+  } else if (target) {
+    const { email, name } = target as { email: string; name?: string | null };
+    parts.push(name ? `대상 ${name}(${email})` : `대상 ${email}`);
+  }
+
+  const menu = (meta.menu ?? {}) as { key?: string; label?: string };
+  if (menu.label) parts.push(`메뉴 ${menu.label}`);
+
+  const before = adminFields(meta.before, names, menu);
+  const after = adminFields(meta.after, names, menu);
+  // after 가 아예 없으면 삭제했거나 실패한 요청이라 "이전 값"만 말할 수 있다.
+  const hasAfter = meta.after !== undefined;
+  for (const [id, field] of new Map([...before, ...after])) {
+    const unset = field.kind === "permission" ? "미지정" : undefined;
+    const from = before.get(id)?.value;
+    const to = after.get(id)?.value;
+    if (to === undefined) {
+      parts.push(
+        hasAfter && unset
+          ? `${field.label} ${from}에서 ${unset}${toParticle(unset)}`
+          : `이전 ${field.label} ${from}`,
+      );
+      continue;
+    }
+    const previous = from ?? (meta.before === undefined ? undefined : unset);
+    if (previous === undefined) {
+      parts.push(`${field.label} ${to}`);
+    } else if (previous !== to) {
+      parts.push(`${field.label} ${previous}에서 ${to}${toParticle(to)}`);
+    }
+  }
+  return parts.join(", ");
+}
+
+/** 화면 '내용' 칸. 메뉴 이름 뒤에 설정 변경의 전후 값, 관리자 권한 변경 내용, 출력 학급 수를 괄호로 붙인다. */
+export function contentSummary(
+  entry: AccessLogContentInput,
+  names?: AccessLogNames,
+): string {
   const label = menuLabel(entry.resourceKey);
   let detail = "";
-  if (entry.action === "settings_change" && entry.meta) {
+  if (isAdminPermissionChange(entry)) {
+    detail = adminDetail(entry.meta ?? {}, names);
+  } else if (entry.action === "settings_change" && entry.meta) {
     detail = settingsDetail(entry.meta);
   } else if (entry.action === "export" && entry.rowCount !== null) {
     detail = `반 ${entry.rowCount}`;
