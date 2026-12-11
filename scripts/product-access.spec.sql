@@ -244,4 +244,22 @@ select pg_temp.expect_text('PRD-01#12.5 상품 상태를 바꿔도 이용권 장
   (select (to_jsonb(g) = (select ledger from kept))::text
      from public.program_access_grants g where g.order_id = 'pa-keep-1'), 'true');
 
+-- ---------------------------------------------------------------------
+-- PRD-01-1#2.6 주문에 카테고리 이름을 따로 저장하지 않는다. 이름을 바꾸면 지난 수강 내역의 서비스 이름도 바뀐다
+-- ---------------------------------------------------------------------
+-- 지난 수강 내역이 서비스 이름을 얻는 길: 주문 줄의 상품에서 읽는다.
+create function pg_temp.history_service(p_order text) returns text
+language sql as $$
+  select p.service_name from public.order_items i join public.products p on p.id = i.product_id
+   where i.order_id = p_order
+$$;
+select pg_temp.expect_text('PRD-01-1#2.6 주문 줄에 카테고리 이름 칸이 없다',
+  (select coalesce(string_agg(column_name, ',' order by column_name), 'none')
+     from information_schema.columns
+    where table_schema = 'public' and table_name in ('orders', 'order_items')
+      and column_name in ('service_name', 'category_name')), 'none');
+update public.products set service_name = '바뀐 이름' where service_key = 'zp';
+select pg_temp.expect_text('PRD-01-1#2.6 지난 주문의 서비스 이름이 함께 바뀐다',
+  pg_temp.history_service('pa-keep-1'), '바뀐 이름');
+
 rollback;
