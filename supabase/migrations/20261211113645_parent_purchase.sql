@@ -34,6 +34,20 @@ begin
     into v_product_ids
     from jsonb_array_elements(coalesce(p_items, '[]'::jsonb)) as i;
 
+  -- 학부모가 본인용으로 살 수 있는 상품은 학습진단과 성장설계뿐이고 쿠폰은 받지 않는다((1)-2).
+  if v_self then
+    if exists (
+      select 1 from public.products p
+       where p.id = any (v_product_ids)
+         and p.service_key not in ('diagnose', 'growth')
+    ) then
+      raise exception 'purchase_product_not_allowed' using errcode = 'WC187';
+    end if;
+    if coalesce(array_length(p_coupon_ids, 1), 0) > 0 then
+      raise exception 'purchase_coupon_not_allowed' using errcode = 'WC188';
+    end if;
+  end if;
+
   select count(*), sum(coalesce(p.list_price, p.price, 0)), sum(coalesce(p.price, 0))
     into v_product_count, v_list_amount, v_subtotal
     from public.products p

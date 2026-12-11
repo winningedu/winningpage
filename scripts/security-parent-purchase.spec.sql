@@ -131,4 +131,19 @@ select pg_temp.expect_text(
   'diagnose/15000/10000/1'
 );
 
+-- 2) 호출자는 학부모 회원이다: 학생 회원과 로그인하지 않은 호출은 WC185.
+select pg_temp.expect_text('학생이 부름', pg_temp.buy('child', 'child', array['pp-diagnose-1m']), 'WC185');
+select pg_temp.expect_text(
+  '로그인하지 않고 부름',
+  (select pg_temp.state_of(format($f$select public.fn_parent_create_purchase(%L, pg_temp.items(array['pp-diagnose-1m']), null)$f$, (select v from fx where k = 'parent'))) from (select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true)) c),
+  'WC185'
+);
+
+-- 3) 본인 구매는 학습진단과 성장설계만 산다(WC187). 쿠폰은 받지 않는다(WC188).
+select pg_temp.expect_text('성장설계 본인 구매', pg_temp.buy('parent', 'parent', array['pp-growth-1m']), 'ok');
+select pg_temp.expect_text('그 밖의 상품은 본인 구매 불가', pg_temp.buy('parent', 'parent', array['pp-goal-1m']), 'WC187');
+select pg_temp.expect_text('허용 상품에 섞인 그 밖의 상품', pg_temp.buy('parent', 'parent', array['pp-diagnose-1m', 'pp-goal-1m']), 'WC187');
+select pg_temp.expect_text('쿠폰은 본인 구매에 못 붙인다', pg_temp.buy('parent', 'parent', array['pp-diagnose-1m'], array[gen_random_uuid()]), 'WC188');
+select pg_temp.expect_text('빈 쿠폰 목록은 쿠폰 없음과 같다', pg_temp.buy('parent', 'parent', array['pp-diagnose-1m'], array[]::uuid[]), 'ok');
+
 rollback;
