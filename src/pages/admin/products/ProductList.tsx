@@ -14,6 +14,7 @@ import { useLoadErrorToast, useProductList } from "@/pages/admin/products/api";
 import CategoryDialog from "@/pages/admin/products/CategoryDialog";
 import {
   discountText,
+  listName,
   moneyText,
   registeredDateText,
   salePriceText,
@@ -213,7 +214,7 @@ export default function ProductList() {
                         {product.service_name}
                       </TableCell>
                       <TableCell className="px-3 py-3 whitespace-normal">
-                        {product.name}
+                        {listName(product, query.data?.items ?? [])}
                       </TableCell>
                       <TableCell className="px-3 py-3 whitespace-nowrap tabular-nums">
                         {moneyText(product.list_price)}
