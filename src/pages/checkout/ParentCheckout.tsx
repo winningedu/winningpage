@@ -14,6 +14,7 @@ import CouponList from "@/components/checkout/CouponList";
 import {
   COUPON_REASON_TEXT,
   mapCouponRow,
+  toggleCouponSelection,
 } from "@/components/checkout/couponRows";
 import type { CouponRow } from "@/components/checkout/types";
 import PackageBreakdown from "@/components/pricing/PackageBreakdown";
@@ -458,8 +459,7 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
   function toggleCoupon(id: string) {
     if (approvedOrder) return;
     setAmountMismatch(false);
-    // 쿠폰은 다른 쿠폰과 함께 쓰지 못한다(CPN-02#6). 새로 고르면 앞의 선택은 풀린다.
-    setSelectedCouponIds((prev) => new Set(prev.has(id) ? [] : [id]));
+    setSelectedCouponIds((prev) => toggleCouponSelection(prev, id));
   }
 
   async function applyCouponCode() {

@@ -99,7 +99,7 @@ const api = vi.hoisted(() => ({
   services: null as ServiceGroup[] | null,
   coupons: [] as unknown[],
   children: [] as unknown[],
-  usable: { items: [] as unknown[], stackable: {} as Record<string, boolean> },
+  usable: { items: [] as unknown[] },
 }));
 
 vi.mock("@/lib/http/client", async (importOriginal) => ({
@@ -181,7 +181,7 @@ beforeEach(() => {
   api.coupons = [];
   api.children = [];
   api.services = null;
-  api.usable = { items: [], stackable: {} };
+  api.usable = { items: [] };
 });
 
 describe("PricingSelling parent viewer", () => {
@@ -268,7 +268,6 @@ describe("PricingSelling parent viewer", () => {
           owner_is_student: false,
         },
       ],
-      stackable: { k1: true },
     };
     api.post.mockResolvedValue(CREATED);
     renderPricing("parent");
@@ -298,6 +297,51 @@ describe("PricingSelling parent viewer", () => {
       userId: "c1",
       items: [{ id: "product-1" }],
       couponIds: ["k1"],
+    });
+  });
+
+  it("자녀 몫 쿠폰은 한 장만 골라지고 새로 고르면 앞의 쿠폰이 풀린다", async () => {
+    api.children = [CHILD("c1", "민수", "approved")];
+    const coupon = (id: string, title: string, discount: number) => ({
+      id,
+      title,
+      discount_amount: discount,
+      min_amount: null,
+      valid_until: null,
+      is_active: true,
+      eligible: true,
+      reason: null,
+      owner_is_student: false,
+    });
+    api.usable = {
+      items: [
+        coupon("k1", "신규 가입 쿠폰", 3000),
+        coupon("k2", "친구 쿠폰", 2000),
+      ],
+    };
+    api.post.mockResolvedValue(CREATED);
+    renderPricing("parent");
+
+    fireEvent.click(await screen.findByRole("radio", { name: "민수" }));
+    fireEvent.click(
+      await screen.findByRole("radio", { name: /12개월 이용권/ }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: /신규 가입 쿠폰/ }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /친구 쿠폰/ }));
+
+    fireEvent.click(
+      screen.getAllByRole("button", {
+        name: /78,000원 결제하기/,
+      })[0] as HTMLElement,
+    );
+
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    expect(api.post.mock.calls[0]?.[1].json).toEqual({
+      userId: "c1",
+      items: [{ id: "product-1" }],
+      couponIds: ["k2"],
     });
   });
 
@@ -331,7 +375,6 @@ describe("PricingSelling parent viewer", () => {
           owner_is_student: false,
         },
       ],
-      stackable: { k1: true },
     };
     api.post.mockResolvedValue(CREATED);
     renderPricing("parent");

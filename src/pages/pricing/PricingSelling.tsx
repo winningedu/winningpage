@@ -3,7 +3,6 @@ import { useNavigate } from "react-router";
 import CouponList from "@/components/checkout/CouponList";
 import {
   mapCouponRow,
-  mergeStackable,
   toggleCouponSelection,
 } from "@/components/checkout/couponRows";
 import PriceSummary from "@/components/pricing/PriceSummary";
@@ -36,7 +35,7 @@ import {
 type SelectedMap = Record<string, string>;
 
 // 쿠폰 안내 블록 전용 로컬 타입 — coupons 테이블 전체 스키마(discount_amount,
-// stackable, grant_type 등, CouponAdmin.tsx CouponRow 참고) 중 이 화면이 실제로
+// grant_type 등, CouponAdmin.tsx CouponRow 참고) 중 이 화면이 실제로
 // 쓰는 열만 좁혀 받는다. 여기는 결제 로직이 아니라 목록 안내라 discount_amount 조차
 // 쓰지 않는다 — 문구(title)에 금액이 이미 포함돼 있다("4만원 이상 결제 시 3,000원
 // 할인" 등, CouponAdmin.tsx 운영 데이터 확정).
@@ -134,9 +133,8 @@ export default function PricingSelling({
   const [selected, setSelected] = useState<SelectedMap>({});
 
   // 쿠폰 안내 — 이 화면은 주문(subtotal) 이전 단계라 ParentCheckout.jsx가 쓰는
-  // fn_usable_coupons RPC(주문 컨텍스트 필요)를 쓸 수 없다. 대신 그 파일이 stackable
-  // 플래그를 읽을 때 쓰는 것과 같은 공개 조회 패턴(`coupons public read` RLS,
-  // is_active=true)으로 직접 읽는다 — 특정 주문에 적용 가능한지가 아니라 "현재 어떤
+  // fn_usable_coupons RPC(주문 컨텍스트 필요)를 쓸 수 없다. 대신
+  // 공개 조회(`coupons public read` RLS, is_active=true)로 직접 읽는다 — 특정 주문에 적용 가능한지가 아니라 "현재 어떤
   // 쿠폰이 있는지"를 안내하는 목적이라 이 조회로 충분하다.
   const couponsQuery = useCoupons();
   const couponsError = couponsQuery.error;
@@ -221,13 +219,8 @@ export default function PricingSelling({
         }
       : null,
   );
-  const stackableById = purchaseCoupons.data?.stackable ?? {};
   const couponRows = useMemo(
-    () =>
-      mergeStackable(
-        (purchaseCoupons.data?.items ?? []).map(mapCouponRow),
-        purchaseCoupons.data?.stackable ?? {},
-      ),
+    () => (purchaseCoupons.data?.items ?? []).map(mapCouponRow),
     [purchaseCoupons.data],
   );
   // 선택한 쿠폰 중 적용 가능한 것의 할인액 합. 서버가 최종 재계산한다.
@@ -410,7 +403,7 @@ export default function PricingSelling({
                   disabled={purchase.isPending}
                   onToggle={(id) =>
                     setSelectedCouponIds((prev) =>
-                      toggleCouponSelection(prev, id, stackableById),
+                      toggleCouponSelection(prev, id),
                     )
                   }
                   onClear={() => setSelectedCouponIds(new Set())}

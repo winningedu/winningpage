@@ -46,50 +46,10 @@ export function mapCouponRow(c: CouponRowInput): CouponRow {
     eligible: c.eligible,
     reason: c.reason,
     ownerIsStudent: c.owner_is_student,
-    // fn_usable_coupons / fn_coupon_by_code 는 stackable 을 돌려주지 않는다 ,
-    // coupons 테이블에서 따로 읽어 아래 mergeStackable 로 채운다. 값을 모르는
-    // 동안은 false(비중복)로 둔다. 보수적인 쪽이 맞다, 중복 가능하다고
-    // 잘못 보이면 화면 할인액이 서버보다 커져 사용자가 틀린 금액을 본다.
-    stackable: false,
   };
 }
 
-// 서버(fn_respond_enrollment, sql/71)의 쿠폰 적용 규칙
-//  , stackable = false 끼리는 최고액 **1장만** 적용(v_best_nonstack_idx)
-//  , stackable = true 는 전부 합산
-// 화면이 이 규칙을 모르면 여러 장 체크한 합계를 보여주고, 서버는 1장만
-// 적용해 결제 직전에 금액이 바뀐다(skipped_coupon_ids to amountMismatch 는
-// 이미 결제 버튼을 누른 뒤의 사후 경고다). 그래서 선택 단계에서부터 같은
-// 규칙을 적용한다.
-//
-// stackable 은 coupons 테이블에서 직접 읽는다, `coupons public read`
-// (is_active = true, sql/10)로 열려 있어 마이그레이션이 필요 없다.
-export function mergeStackable(
-  rows: CouponRow[],
-  stackableById: Record<string, boolean>,
-): CouponRow[] {
-  return rows.map((row) => ({
-    ...row,
-    stackable: stackableById[row.id] === true,
-  }));
-}
-
-// 비중복 쿠폰을 새로 고르면 기존에 골라둔 비중복 쿠폰을 해제한다(서버가 최고액 1장만 적용한다). 중복 가능 쿠폰은 건드리지 않는다.
-export function toggleCouponSelection(
-  prev: ReadonlySet<string>,
-  id: string,
-  stackableById: Record<string, boolean>,
-) {
-  const next = new Set(prev);
-  if (next.has(id)) {
-    next.delete(id);
-    return next;
-  }
-  if (stackableById[id] !== true) {
-    for (const selectedId of prev) {
-      if (stackableById[selectedId] !== true) next.delete(selectedId);
-    }
-  }
-  next.add(id);
-  return next;
+// 쿠폰은 다른 쿠폰과 함께 쓰지 못한다(CPN-02#6). 새로 고르면 앞의 선택은 풀리고, 고른 쿠폰을 다시 누르면 풀린다.
+export function toggleCouponSelection(prev: ReadonlySet<string>, id: string) {
+  return new Set(prev.has(id) ? [] : [id]);
 }

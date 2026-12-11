@@ -8,5 +8,4 @@ export interface CouponRow {
   eligible: boolean;
   reason: string | null;
   ownerIsStudent: boolean | null;
-  stackable: boolean;
 }

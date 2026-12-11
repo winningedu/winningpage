@@ -1,34 +1,31 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import CouponList from "@/components/checkout/CouponList";
-import { mapCouponRow, mergeStackable } from "@/components/checkout/couponRows";
+import { mapCouponRow } from "@/components/checkout/couponRows";
 
-const rows = mergeStackable(
-  [
-    mapCouponRow({
-      id: "c1",
-      title: "신규 가입 쿠폰",
-      discount_amount: 3000,
-      valid_until: "2027-01-31",
-      is_active: true,
-      eligible: true,
-      reason: null,
-      owner_is_student: false,
-    }),
-    mapCouponRow({
-      id: "c2",
-      title: "최소 금액 쿠폰",
-      discount_amount: 1000,
-      min_amount: 100000,
-      valid_until: null,
-      is_active: true,
-      eligible: false,
-      reason: "below_min_amount",
-      owner_is_student: null,
-    }),
-  ],
-  { c1: true },
-);
+const rows = [
+  mapCouponRow({
+    id: "c1",
+    title: "신규 가입 쿠폰",
+    discount_amount: 3000,
+    valid_until: "2027-01-31",
+    is_active: true,
+    eligible: true,
+    reason: null,
+    owner_is_student: false,
+  }),
+  mapCouponRow({
+    id: "c2",
+    title: "최소 금액 쿠폰",
+    discount_amount: 1000,
+    min_amount: 100000,
+    valid_until: null,
+    is_active: true,
+    eligible: false,
+    reason: "below_min_amount",
+    owner_is_student: null,
+  }),
+];
 
 describe("CouponList", () => {
   it("보유 쿠폰 수, 소유자, 사용할 수 없는 이유를 보여준다", () => {

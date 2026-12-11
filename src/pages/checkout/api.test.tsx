@@ -127,7 +127,7 @@ describe("useParentPurchase", () => {
 
 describe("usePurchaseCoupons", () => {
   it("주문 없이 합계와 자녀 id 로 쓸 수 있는 쿠폰을 읽는다", async () => {
-    mocks.get.mockResolvedValue({ items: [], stackable: {} });
+    mocks.get.mockResolvedValue({ items: [] });
     const { result } = renderHook(
       () => usePurchaseCoupons({ subtotal: 5000, studentProfileId: "c1" }),
       { wrapper },
