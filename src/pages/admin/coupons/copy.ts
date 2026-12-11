@@ -185,12 +185,27 @@ const ALL_RECIPIENT_TEXT = "전체 고객";
 const SPECIFIC_RECIPIENT_TEXT = "특정 고객";
 
 // 자동으로 들어가는 조건이 있으면 그 조건을, 아니면 대상 범위를 보인다.
-// 소속 제한 쿠폰의 소속 이름을 모르면 아무것도 보이지 않는다.
+// 특정 그룹이나 소속 제한 쿠폰의 소속 이름을 모르면 아무것도 보이지 않는다.
 export function recipientText(
-  row: Pick<CouponRow, "grant_on_signup" | "grant_type" | "tenant_id">,
+  row: Pick<
+    CouponRow,
+    | "grant_on_signup"
+    | "grant_type"
+    | "tenant_id"
+    | "target_type"
+    | "target_tenant_ids"
+  >,
   tenantNames: ReadonlyMap<string, string>,
 ): string | undefined {
   if (row.grant_on_signup) return SIGNUP_RECIPIENT_TEXT;
+  if (row.target_type === "all") return ALL_RECIPIENT_TEXT;
+  if (row.target_type === "customer") return SPECIFIC_RECIPIENT_TEXT;
+  if (row.target_type === "group") {
+    const names = (row.target_tenant_ids ?? []).map((id) =>
+      tenantNames.get(id),
+    );
+    return names.every(Boolean) ? names.join(", ") : undefined;
+  }
   if (row.tenant_id) return tenantNames.get(row.tenant_id);
   return row.grant_type === "granted"
     ? SPECIFIC_RECIPIENT_TEXT
