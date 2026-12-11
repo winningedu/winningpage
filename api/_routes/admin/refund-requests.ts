@@ -181,7 +181,7 @@ export const refundRequests = adminFactory
     const { data: request, error } = await db
       .from("refund_requests")
       .select(
-        "id, order_id, order_name, amount, reason, status, approval_status, reject_reason, created_at, user_id, student_profile_id, account_parent_named, quoted_amount, adjust_reason, created_by_system, card_cancel_refused_at, refund_account_rejected_at",
+        "id, order_id, order_name, amount, reason, status, approval_status, reject_reason, created_at, user_id, student_profile_id, account_parent_named, quoted_amount, adjust_reason, card_sent_amount, created_by_system, card_cancel_refused_at, refund_account_rejected_at",
       )
       .eq("id", id)
       .maybeSingle();
@@ -214,6 +214,7 @@ export const refundRequests = adminFactory
       refund_account_rejected_at,
       quoted_amount,
       adjust_reason,
+      card_sent_amount = null,
       ...rest
     } = request;
     const { payment_key = null, ...orderAmounts } = order.data ?? {};
@@ -224,6 +225,7 @@ export const refundRequests = adminFactory
       adjusted: adjust_reason
         ? { amount: request.amount, reason: adjust_reason }
         : null,
+      sent_amount: card_sent_amount,
       payer_name: nameOf(user_id),
       student_name: nameOf(student_profile_id),
       // 결제한 학생에게 전화로 계좌를 확인하는 학부모 명의 신청에만 휴대폰을 내려준다.

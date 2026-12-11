@@ -40,6 +40,7 @@ const DETAIL = {
   adjusted: null,
   max_refund: 8000,
   provider_balance: null,
+  sent_amount: null,
   account_rejected: false,
   order: {
     list_amount: 10000,

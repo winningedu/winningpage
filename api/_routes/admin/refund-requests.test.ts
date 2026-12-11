@@ -478,6 +478,27 @@ describe("읽기", () => {
     },
   );
 
+  // 결제사에 이미 보낸 금액이 있으면 창은 그 금액으로만 다시 보낸다(취소 뒤에는 balanceAmount 가 줄어 있다).
+  test.each([
+    [4000, 4000],
+    [null, null],
+  ])(
+    "GET /:id 의 sent_amount 는 보낸 금액 %s 에서 %s 다",
+    async (cardSent, expected) => {
+      tables = {
+        refund_requests: ok({ ...DETAIL, card_sent_amount: cardSent }),
+        orders: ok(DETAIL_ORDER),
+        profiles: ok([]),
+      };
+      setup("view");
+
+      const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+      expect(refundDetailSchema.parse(r.body).sent_amount).toBe(expected);
+      expect(r.body).not.toHaveProperty("card_sent_amount");
+    },
+  );
+
   // 학부모 명의 계좌로 받는 환불은 송금 전에 결제한 학생에게 전화로 확인한다. 휴대폰은 그 경우에만 내려준다.
   test.each([
     [true, "010-1234-5678", "010-1234-5678"],

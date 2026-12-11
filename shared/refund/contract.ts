@@ -103,6 +103,8 @@ export const refundDetailSchema = z.object({
   account_rejected: z.boolean(),
   /** 최대 환불 금액이다. 낸 금액에서 대장에 올라간 환불을 뺀 값이다(REV-01-2#5). */
   max_refund: z.number(),
+  /** 결제사에 이미 보낸 환불 금액이다. 있으면 창은 이 금액으로만 다시 보낸다. 보낸 적이 없으면 null 이다. */
+  sent_amount: z.number().nullable(),
   /** 결제사에서 더 취소할 수 있는 금액(balanceAmount)이다. 결제 키가 없거나 조회가 안 되면 null 이다. */
   provider_balance: z.number().nullable(),
   order: z
