@@ -196,6 +196,14 @@ export const TITLE = "쿠폰관리";
 // 지정 발행 쿠폰 등록과 수정 화면(CPN-02, CPN-04).
 export const DESIGNATED_TITLE = "지정 발행 쿠폰 정보";
 export const AUTO_TITLE = "자동 발급 쿠폰 정보";
+// 지정 발행 쿠폰의 발행 대상(CPN-02#3).
+export const TARGET_LABEL = "발행 대상(필수)";
+export const TARGET_OPTIONS = [
+  { value: "all", label: "전체 고객" },
+  { value: "group", label: "특정 그룹" },
+  { value: "customer", label: "특정 고객" },
+] as const;
+
 export const ISSUE_CONDITION_LABEL = "발행 대상(필수)";
 export const ISSUE_CONDITIONS = [
   "신규 회원가입",

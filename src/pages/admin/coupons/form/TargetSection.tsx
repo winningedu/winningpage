@@ -1,4 +1,31 @@
-// 발행 대상(CPN-02#3)을 두는 칸. 지금 지정 발행 쿠폰 화면에는 고를 것이 없다.
-export default function TargetSection() {
-  return null;
+import { useId } from "react";
+import { TARGET_LABEL, TARGET_OPTIONS } from "@/pages/admin/coupons/copy";
+import type { CouponSectionProps } from "@/pages/admin/coupons/types";
+
+// 지정 발행 쿠폰의 발행 대상(CPN-02#3).
+export default function TargetSection({ form, patch }: CouponSectionProps) {
+  const name = useId();
+
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-2 text-sm font-semibold">{TARGET_LABEL}</legend>
+      <div className="flex gap-4">
+        {TARGET_OPTIONS.map((option) => (
+          <label
+            key={option.value}
+            className="inline-flex items-center gap-2 text-sm"
+          >
+            <input
+              type="radio"
+              name={name}
+              className="accent-primary"
+              checked={form.target_type === option.value}
+              onChange={() => patch({ target_type: option.value })}
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
 }

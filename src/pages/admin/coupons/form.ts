@@ -76,6 +76,7 @@ export function emptyForm(): CouponForm {
     discount_rate: "",
     max_discount_amount: "",
     min_amount: 0,
+    target_type: "",
     // DB DEFAULT 와 같은 값으로 시작한다(sql/55 0-e절), 신규 쿠폰은
     // 조건형이 기본이고, 발급형은 명시적으로 골라야 한다.
     grant_type: "auto",
@@ -102,6 +103,7 @@ export function designatedForm(): CouponForm {
     ...emptyForm(),
     slug: crypto.randomUUID(),
     min_amount: "",
+    target_type: "all",
     grant_type: "granted",
     max_uses_per_user_mode: "value",
     max_uses_per_user: 1,
@@ -112,6 +114,8 @@ export function designatedForm(): CouponForm {
 export function autoForm(): AutoCouponForm {
   return {
     ...designatedForm(),
+    // 자동발급은 발행 대상 대신 발행 조건을 고른다(CPN-03#3).
+    target_type: "",
     expiry: "",
     valid_days: "",
     use_limit: "",
