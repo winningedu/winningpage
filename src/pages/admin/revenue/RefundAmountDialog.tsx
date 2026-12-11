@@ -6,6 +6,7 @@ import { useState } from "react";
 import { formatDateTime } from "#core/time/format.js";
 import { COMPLETE_REFUND_CODE } from "#shared/payment/complete-refund.js";
 import type {
+  RefundCashBody,
   RefundCashPendingList,
   RefundDetail,
 } from "#shared/refund/contract.js";
@@ -21,6 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { ApiError } from "@/lib/http/client";
+import { cn } from "@/lib/utils";
 import { toastSuccess } from "../shared/adminToast";
 import { callConfirmNotice } from "./cashRefundNotice";
 import { completeManualCashRefund } from "./manualRefundApi";
@@ -40,6 +42,8 @@ import {
   METHOD_LABEL,
   paymentLines,
   type RefundMethod,
+  refundLimit,
+  refundLimitNotice,
   validateRefundSubmit,
 } from "./refundStatus";
 
@@ -53,24 +57,46 @@ interface RefundAmountDialogProps {
 
 type CashPendingItem = RefundCashPendingList["items"][number];
 
+type RefundAccount = RefundCashBody["account"];
+
 interface InfoRowProps {
   label: string;
   value: string;
+  className?: string | undefined;
+}
+
+interface RefundInfoProps {
+  /** "환불 금액" 줄의 약관 기준 환불액이다. */
+  base: number;
+  limit: number;
+  adjusting: boolean;
+  /** "최종 환불 금액" 칸에 보이는 글자다. */
+  entered: string;
+  reason: string;
+  onAdjustingChange: (adjusting: boolean) => void;
+  onEnteredChange: (digits: string) => void;
+  onReasonChange: (reason: string) => void;
+  /** 금액을 바꾸지 못하는 신청이라 조정 체크를 막는다. */
+  locked: boolean;
+  /** 상한까지 줄였다는 안내다. */
+  notice: string | null;
 }
 
 // 서버가 처리 전 검사(처리할 수 있는 상태, 최대 환불 금액, 바뀐 내용)에서 거절한 코드다. 그 창은 다시 쓰지 않는다(REV-01-2#9).
-const CLOSING_CODES = new Set(["WC036", "WC037", "WC141", "WC144"]);
+const CLOSING_CODES = new Set(["WC036", "WC037", "WC141", "WC144", "WC166"]);
+
+const EMPTY_ACCOUNT: RefundAccount = { bank: "", account: "", holder: "" };
 
 const cashRowKey = (item: CashPendingItem) => `${item.source}:${item.id}`;
 
 const won = (amount: number | null) =>
   amount === null ? "" : formatWon(amount);
 
-function InfoRow({ label, value }: InfoRowProps) {
+function InfoRow({ label, value, className }: InfoRowProps) {
   return (
     <div className="flex justify-between gap-4 text-sm">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-right font-medium">{value}</dd>
+      <dd className={cn("text-right font-medium", className)}>{value}</dd>
     </div>
   );
 }
@@ -113,13 +139,24 @@ function PaymentInfo({ detail }: { detail: RefundDetail }) {
   );
 }
 
-// 매출조정 체크를 켜고 금액을 고치는 일(REV-01-2#5)은 이 묶음에 들지 않아 체크는 꺼진 채 막아 둔다.
-function RefundInfo({ amount }: { amount: number }) {
+function RefundInfo({
+  base,
+  limit,
+  adjusting,
+  entered,
+  reason,
+  onAdjustingChange,
+  onEnteredChange,
+  onReasonChange,
+  locked,
+  notice,
+}: RefundInfoProps) {
+  const struck = adjusting ? "line-through" : undefined;
   return (
     <section className="grid gap-2">
       <h3 className="text-sm font-semibold">환불 정보</h3>
       <dl className="grid gap-1.5">
-        <InfoRow label="환불 금액" value={formatWon(amount)} />
+        <InfoRow label="환불 금액" value={formatWon(base)} className={struck} />
       </dl>
       <div className="flex items-center gap-3">
         <label
@@ -130,15 +167,41 @@ function RefundInfo({ amount }: { amount: number }) {
         </label>
         <Input
           id="refund-final-amount"
-          disabled
-          value={amount.toLocaleString("ko-KR")}
+          inputMode="numeric"
+          disabled={!adjusting}
+          value={entered}
+          onChange={(event) =>
+            onEnteredChange(event.target.value.replace(/\D/g, ""))
+          }
           className="text-right"
         />
         <label className="flex shrink-0 items-center gap-1.5 text-sm">
-          <input type="checkbox" disabled checked={false} readOnly />
-          매출조정
+          <input
+            type="checkbox"
+            checked={adjusting}
+            disabled={locked}
+            onChange={(event) => onAdjustingChange(event.target.checked)}
+          />
+          환불 금액 조정
         </label>
       </div>
+      {notice && <p className="text-sm text-muted-foreground">{notice}</p>}
+      {adjusting && (
+        <>
+          <p className="text-sm text-muted-foreground">
+            최대 환불 금액: {formatWon(limit)}
+          </p>
+          <label className="grid gap-1 text-sm" htmlFor="refund-adjust-reason">
+            사유입력 :
+            <Input
+              id="refund-adjust-reason"
+              maxLength={200}
+              value={reason}
+              onChange={(event) => onReasonChange(event.target.value)}
+            />
+          </label>
+        </>
+      )}
     </section>
   );
 }
@@ -254,19 +317,54 @@ function ApproveForm({
   const [error, setError] = useState<string | null>(null);
   const [closedMessage, setClosedMessage] = useState<string | null>(null);
   // 토스가 거절한 계좌는 다시 보내지 않는다. 결제한 사람에게 직접 받은 계좌를 넣어야 카드 환불을 보낸다.
-  const [bank, setBank] = useState("");
-  const [account, setAccount] = useState("");
-  const [holder, setHolder] = useState("");
-  const needsAccount = detail.account_rejected && method === "card";
+  const [reentry, setReentry] = useState(EMPTY_ACCOUNT);
+  // 현금 환급의 받는 계좌는 결제한 사람이 넣어 둔 계좌를 미리 채운다(REV-01-2#7).
+  const [cashAccount, setCashAccount] = useState(
+    detail.payer_account ?? EMPTY_ACCOUNT,
+  );
+  const [adjusting, setAdjusting] = useState(detail.adjusted !== null);
+  const fixed = detail.amount_fixed;
+  const [typed, setTyped] = useState(
+    String(detail.adjusted?.amount ?? detail.amount),
+  );
+  const [adjustReason, setAdjustReason] = useState(
+    detail.adjusted?.reason ?? "",
+  );
+  // 결제사에 이미 보낸 금액이 있으면 그 금액으로만 다시 보낸다.
+  const sent = detail.sent_amount;
+  const locked = fixed || sent !== null;
+  const limit = refundLimit(detail, method);
+  const entered = Math.min(
+    adjusting ? Number(typed) : detail.amount,
+    limit.amount,
+  );
+  const amount = sent ?? (fixed ? detail.amount : entered);
+  const needsAccount =
+    method === "cash" || (detail.account_rejected && method === "card");
+  const typedAccount = method === "cash" ? cashAccount : reentry;
+  const setTypedAccount = method === "cash" ? setCashAccount : setReentry;
+  const changeAccount = (field: keyof RefundAccount) => (value: string) =>
+    setTypedAccount((current) => ({ ...current, [field]: value }));
   const queryClient = useQueryClient();
   const approve = useMutation({
     mutationFn: async (chosen: RefundMethod) => {
+      const reason = adjustReason.trim();
+      const adjustment = {
+        amount,
+        ...(adjusting && reason && { adjustReason: reason }),
+      };
       if (chosen === "card") {
         await completeCardRefund(
           detail.id,
-          needsAccount ? { bank, account, holder } : undefined,
+          needsAccount ? reentry : undefined,
+          adjustment,
         );
-      } else await startCashRefund(detail.id);
+      } else {
+        await startCashRefund(detail.id, {
+          ...adjustment,
+          account: cashAccount,
+        });
+      }
     },
     onSuccess: (_result, chosen) => {
       toastSuccess(
@@ -294,9 +392,22 @@ function ApproveForm({
   });
 
   function submit() {
+    // 상한까지 줄인 값은 조정이 아니다. 그보다 다르게 넣으면 사유를 꼭 받는다(서버도 WC165 로 본다).
+    const reasonMissing =
+      !locked &&
+      amount !== Math.min(detail.amount, limit.amount) &&
+      !adjustReason.trim();
+    // 0원은 결제사에 보낼 수 없는 금액이다.
     const invalid =
-      validateRefundSubmit({ method, amount: detail.amount }) ??
-      (needsAccount && !(bank && account && holder.trim())
+      validateRefundSubmit({
+        method,
+        amount: amount > 0 ? amount : Number.NaN,
+      }) ??
+      (reasonMissing
+        ? "기준 환불액과 다르게 조정하는 경우 조정 사유를 입력해주세요."
+        : null) ??
+      (needsAccount &&
+      !(typedAccount.bank && typedAccount.account && typedAccount.holder.trim())
         ? "환불 계좌 정보를 모두 입력해주세요."
         : null);
     setError(invalid);
@@ -306,6 +417,20 @@ function ApproveForm({
 
   return (
     <>
+      <RefundInfo
+        base={detail.amount}
+        limit={limit.amount}
+        notice={locked ? null : refundLimitNotice(detail, limit)}
+        adjusting={adjusting}
+        entered={
+          adjusting && typed === "" ? "" : amount.toLocaleString("ko-KR")
+        }
+        onAdjustingChange={setAdjusting}
+        onEnteredChange={setTyped}
+        reason={adjustReason}
+        onReasonChange={setAdjustReason}
+        locked={locked}
+      />
       <section className="grid gap-2">
         <h3 className="text-sm font-semibold">환불 방법</h3>
         <div role="radiogroup" aria-label="환불 방법" className="grid gap-1.5">
@@ -336,12 +461,12 @@ function ApproveForm({
         )}
         {needsAccount && (
           <RefundAccountInputs
-            bank={bank}
-            account={account}
-            holder={holder}
-            onBankChange={setBank}
-            onAccountChange={setAccount}
-            onHolderChange={setHolder}
+            bank={typedAccount.bank}
+            account={typedAccount.account}
+            holder={typedAccount.holder}
+            onBankChange={changeAccount("bank")}
+            onAccountChange={changeAccount("account")}
+            onHolderChange={changeAccount("holder")}
           />
         )}
         {cashOnly && (
@@ -367,7 +492,7 @@ function ApproveForm({
           disabled={closedMessage !== null || approve.isPending}
           onClick={submit}
         >
-          {approveButtonLabel(detail.amount)}
+          {approveButtonLabel(amount)}
         </Button>
       </DialogFooter>
     </>
@@ -414,14 +539,11 @@ export default function RefundAmountDialog({
                 }}
               />
             ) : (
-              <>
-                <RefundInfo amount={detail.amount} />
-                <ApproveForm
-                  detail={detail}
-                  onClose={onClose}
-                  onChanged={onChanged}
-                />
-              </>
+              <ApproveForm
+                detail={detail}
+                onClose={onClose}
+                onChanged={onChanged}
+              />
             )}
           </div>
         )}

@@ -35,6 +35,13 @@ export const COMPLETE_REFUND_CODE = {
   AMOUNT_ALREADY_SENT: "WC166",
 } as const;
 
+/** 관리자가 환불 금액 계산 창에서 넣는 받는 계좌다. */
+export const refundAccountSchema = z.object({
+  bank: z.string().trim().min(1, "은행을 선택해 주세요."),
+  account: z.string().trim().min(1, "계좌번호를 입력해 주세요."),
+  holder: z.string().trim().min(1, "예금주를 입력해 주세요."),
+});
+
 /** 환불 신청 창에서 정한 환불 금액과 조정 사유(REV-01-2#5). 카드 환불과 현금 환급이 같이 쓴다. */
 export const refundAmountFields = {
   amount: z.number().int().positive().exactOptional(),
@@ -47,13 +54,7 @@ export const completeRefundBody = z.object({
     error: "refundRequestId 가 필요합니다.",
   }),
   /** 토스가 계좌를 거절한 신청에서 관리자가 결제한 사람에게 직접 받은 계좌(REV-02-1#2). 신청에 저장한 뒤 이 계좌로 취소를 보낸다. */
-  account: z
-    .object({
-      bank: z.string().trim().min(1, "은행을 선택해 주세요."),
-      account: z.string().trim().min(1, "계좌번호를 입력해 주세요."),
-      holder: z.string().trim().min(1, "예금주를 입력해 주세요."),
-    })
-    .exactOptional(),
+  account: refundAccountSchema.exactOptional(),
 });
 
 export const completeRefundResponse = z.looseObject({

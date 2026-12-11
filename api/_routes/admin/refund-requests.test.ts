@@ -174,6 +174,26 @@ describe("POST /:id/transition", () => {
 });
 
 describe("현금 환급", () => {
+  const account = { bank: "88", account: "110123456789", holder: "결제자" };
+  const cashArgs = {
+    p_refund_request_id: 7,
+    p_refund_bank: "88",
+    p_refund_account: "110123456789",
+    p_refund_holder: "결제자",
+  };
+
+  // 현금 환급은 받는 계좌를 꼭 받는다(REV-01-2#7).
+  test("계좌가 없으면 400 이고 아무 함수도 부르지 않는다", async () => {
+    setup();
+    const r = await callRoute(route("/:id/cash"), {
+      method: "POST",
+      query: { id: "7" },
+      body: {},
+    });
+    expect(r.status).toBe(400);
+    expect(userRecorder.rpcCalls).toEqual([]);
+  });
+
   test("POST /:id/cash 는 현금 환급 등록 함수를 부른다", async () => {
     rpcs.fn_start_cash_refund = () => ({
       data: { id: 7, status: "cash_pending" },
@@ -184,13 +204,13 @@ describe("현금 환급", () => {
     const r = await callRoute(route("/:id/cash"), {
       method: "POST",
       query: { id: "7" },
-      body: {},
+      body: { account },
     });
 
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ id: 7, status: "cash_pending" });
     expect(userRecorder.rpcCalls).toEqual([
-      { name: "fn_start_cash_refund", args: { p_refund_request_id: 7 } },
+      { name: "fn_start_cash_refund", args: cashArgs },
     ]);
   });
 
@@ -206,7 +226,7 @@ describe("현금 환급", () => {
     const r = await callRoute(route("/:id/cash"), {
       method: "POST",
       query: { id: "7" },
-      body: {},
+      body: { account },
     });
     expect(r.status).toBe(status);
     expect(problemCode(r.body)).toBe(code);
@@ -221,7 +241,7 @@ describe("현금 환급", () => {
     const r = await callRoute(route("/:id/cash"), {
       method: "POST",
       query: { id: "7" },
-      body: {},
+      body: { account },
     });
     expect(r.body).toMatchObject({
       detail: "이미 처리된 신청입니다. 창을 다시 열어 주세요.",
@@ -240,7 +260,7 @@ describe("현금 환급", () => {
     const r = await callRoute(route("/:id/cash"), {
       method: "POST",
       query: { id: "7" },
-      body: { amount: 4000, adjustReason: " 일부 이용 " },
+      body: { amount: 4000, adjustReason: " 일부 이용 ", account },
     });
 
     expect(r.status).toBe(200);
@@ -254,7 +274,7 @@ describe("현금 환급", () => {
           p_card: false,
         },
       },
-      { name: "fn_start_cash_refund", args: { p_refund_request_id: 7 } },
+      { name: "fn_start_cash_refund", args: cashArgs },
     ]);
   });
 
@@ -268,7 +288,7 @@ describe("현금 환급", () => {
     const r = await callRoute(route("/:id/cash"), {
       method: "POST",
       query: { id: "7" },
-      body: { amount: 9000, adjustReason: "x" },
+      body: { amount: 9000, adjustReason: "x", account },
     });
 
     expect(r.status).toBe(409);
@@ -478,6 +498,33 @@ describe("읽기", () => {
     },
   );
 
+  // 현금 환급을 시작할 수 있는 신청에만 저장된 계좌를 내려 창이 미리 채운다(REV-01-2#7).
+  const stored = {
+    refund_bank: "88",
+    refund_account: "110123456789",
+    refund_holder: "결제자",
+  };
+  test.each([
+    [
+      { ...stored, status: "approved" },
+      { bank: "88", account: "110123456789", holder: "결제자" },
+    ],
+    [{ ...stored, status: "completed" }, null],
+    [{ status: "approved", refund_bank: null, refund_account: null }, null],
+  ])("GET /:id 의 payer_account 는 %o 에서 %o 다", async (row, expected) => {
+    tables = {
+      refund_requests: ok({ ...DETAIL, ...row }),
+      orders: ok(DETAIL_ORDER),
+      profiles: ok([]),
+    };
+    setup("view");
+
+    const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+    expect(refundDetailSchema.parse(r.body).payer_account).toEqual(expected);
+    expect(r.body).not.toHaveProperty("refund_account");
+  });
+
   // 결제사에 이미 보낸 금액이 있으면 창은 그 금액으로만 다시 보낸다(취소 뒤에는 balanceAmount 가 줄어 있다).
   test.each([
     [4000, 4000],
@@ -496,6 +543,29 @@ describe("읽기", () => {
 
       expect(refundDetailSchema.parse(r.body).sent_amount).toBe(expected);
       expect(r.body).not.toHaveProperty("card_sent_amount");
+    },
+  );
+
+  // 시스템이 만든 늦은 승인 환불은 결제 전액만 돌려준다(WC135). 창은 금액 조정을 막는다.
+  test.each([
+    [true, true],
+    [false, false],
+  ])(
+    "GET /:id 의 amount_fixed 는 시스템 생성 %s 에서 %s 다",
+    async (createdBySystem, expected) => {
+      tables = {
+        refund_requests: ok({
+          ...DETAIL,
+          created_by_system: createdBySystem,
+        }),
+        orders: ok(DETAIL_ORDER),
+        profiles: ok([]),
+      };
+      setup("view");
+
+      const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+      expect(refundDetailSchema.parse(r.body).amount_fixed).toBe(expected);
     },
   );
 

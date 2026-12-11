@@ -8,6 +8,8 @@ import {
   completeRefundResponse,
 } from "#shared/payment/complete-refund.js";
 import {
+  type RefundAmountInput,
+  type RefundCashBody,
   type RefundCashCompleteBody,
   type RefundTransitionBody,
   refundBadgeSchema,
@@ -75,8 +77,8 @@ export function transitionRefund(id: number, body: RefundTransitionBody) {
   return post(transitionKey, `${BASE}/${id}/transition`, body);
 }
 
-export function startCashRefund(id: number) {
-  return post(cashKey, `${BASE}/${id}/cash`, {});
+export function startCashRefund(id: number, body: RefundCashBody) {
+  return post(cashKey, `${BASE}/${id}/cash`, body);
 }
 
 export function completeCashRefund(id: number, body: RefundCashCompleteBody) {
@@ -92,9 +94,10 @@ const cardRefundKey = idempotencyKey();
 export async function completeCardRefund(
   refundRequestId: number,
   account?: CardRefundAccount,
+  adjustment: RefundAmountInput = {},
 ) {
   const path = "complete-refund";
-  const json = { refundRequestId, ...(account && { account }) };
+  const json = { refundRequestId, ...adjustment, ...(account && { account }) };
   const call = cardRefundKey.start(path, json);
   try {
     const result = await api

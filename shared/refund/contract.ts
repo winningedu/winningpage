@@ -3,7 +3,10 @@
 // 상태 값은 refund_requests.status CHECK(supabase/migrations/20261204100139_refund_admin_states.sql)와 같다.
 
 import { z } from "zod";
-import { refundAmountFields } from "../payment/complete-refund.js";
+import {
+  refundAccountSchema,
+  refundAmountFields,
+} from "../payment/complete-refund.js";
 
 export type RefundStatus = z.output<typeof refundStatusSchema>;
 
@@ -14,6 +17,11 @@ export type RefundTransitionAction = z.output<
 export type RefundTransitionBody = z.input<typeof refundTransitionBody>;
 
 export type RefundCashCompleteBody = z.input<typeof refundCashCompleteBody>;
+
+export type RefundCashBody = z.input<typeof refundCashBody>;
+
+/** 카드 환불과 현금 환급이 같이 보내는 조정 금액과 사유다. */
+export type RefundAmountInput = Pick<RefundCashBody, "amount" | "adjustReason">;
 
 export type RefundDetail = z.output<typeof refundDetailSchema>;
 
@@ -66,8 +74,11 @@ export const refundCashCompleteBody = z.object({
     .max(TRANSFER_PROOF_MAX),
 });
 
-/** 현금 환급으로 넘길 때 창에서 정한 환불 금액과 조정 사유(REV-01-2#5). */
-export const refundCashBody = z.object(refundAmountFields);
+/** 현금 환급으로 넘길 때 받는 계좌(REV-01-2#7, 꼭 받는다)와 창에서 정한 환불 금액, 조정 사유(REV-01-2#5). */
+export const refundCashBody = z.object({
+  ...refundAmountFields,
+  account: refundAccountSchema,
+});
 
 /** 상태를 바꾼 뒤의 신청 행. 함수가 행 전체를 돌려주므로 쓰는 필드만 적고 나머지는 열어 둔다. */
 export const refundRowSchema = z.looseObject({
@@ -99,8 +110,12 @@ export const refundDetailSchema = z.object({
   payer_phone: text,
   /** 시스템이 만든 늦은 승인 환불이라 결제수단과 상관없이 토스 취소로만 돌려준다. 토스가 취소 불가라고 답하기 전까지 현금 환급을 보이지 않는다(서버도 WC132 로 막는다). */
   card_only: z.boolean(),
+  /** 시스템이 만든 늦은 승인 환불이다. 결제 전액만 돌려줘 금액을 조정하지 못한다(서버도 WC135 로 막는다). */
+  amount_fixed: z.boolean(),
   /** 토스가 환불 계좌를 거절했고 아직 새 계좌를 받지 못했다. 카드 환불을 다시 보내려면 계좌를 받아야 한다. */
   account_rejected: z.boolean(),
+  /** 결제한 사람이 마이페이지에서 넣은 환불 계좌다. 현금 환급을 시작할 수 있는 신청에만 싣고 창이 미리 채운다(REV-01-2#7). */
+  payer_account: refundAccountSchema.nullable(),
   /** 최대 환불 금액이다. 낸 금액에서 대장에 올라간 환불을 뺀 값이다(REV-01-2#5). */
   max_refund: z.number(),
   /** 결제사에 이미 보낸 환불 금액이다. 있으면 창은 이 금액으로만 다시 보낸다. 보낸 적이 없으면 null 이다. */

@@ -41,7 +41,9 @@ const DETAIL = {
   max_refund: 8000,
   provider_balance: null,
   sent_amount: null,
+  amount_fixed: false,
   account_rejected: false,
+  payer_account: null,
   order: {
     list_amount: 10000,
     discount_amount: 2000,
@@ -147,6 +149,7 @@ describe("토스가 환불 계좌를 거절한 신청(REV-02#1)", () => {
     await waitFor(() => expect(http.post).toHaveBeenCalledTimes(1));
     expect(http.post.mock.calls[0]?.[1]?.json).toEqual({
       refundRequestId: 7,
+      amount: 5000,
       account: { bank: "88", account: "110123456", holder: "QA학부모" },
     });
   });
@@ -175,5 +178,228 @@ describe("토스가 환불 계좌를 거절한 신청(REV-02#1)", () => {
     expect(
       screen.getByRole("radio", { name: /현금 환급/ }),
     ).toBeInTheDocument();
+  });
+});
+
+const finalAmount = () => screen.getByLabelText("최종 환불 금액");
+const adjustCheck = () =>
+  screen.findByRole("checkbox", { name: "환불 금액 조정" });
+const typeAmount = (value: string) =>
+  fireEvent.change(finalAmount(), { target: { value } });
+const reasonInput = () => screen.getByRole("textbox", { name: "사유입력 :" });
+const typeReason = (value: string) =>
+  fireEvent.change(reasonInput(), { target: { value } });
+const sentJson = () => http.post.mock.calls[0]?.[1]?.json;
+
+describe("환불 금액 조정(REV-01-2#5)", () => {
+  test("체크를 켜면 금액과 사유를 넣고 버튼과 전송이 넣은 금액을 따른다", async () => {
+    renderDialog();
+
+    const check = await adjustCheck();
+    expect(check).not.toBeChecked();
+    expect(finalAmount()).toBeDisabled();
+    expect(
+      screen.queryByText("최대 환불 금액: 8,000원"),
+    ).not.toBeInTheDocument();
+    fireEvent.click(check);
+
+    expect(finalAmount()).toBeEnabled();
+    expect(finalAmount()).toHaveValue("5,000");
+    expect(screen.getByText("5,000원", { selector: "dd" })).toHaveClass(
+      "line-through",
+    );
+    expect(screen.getByText("최대 환불 금액: 8,000원")).toBeInTheDocument();
+    typeAmount("4000");
+    typeReason(" 일부 이용 ");
+    fireEvent.click(
+      screen.getByRole("button", { name: "4,000원 환불 승인하기" }),
+    );
+
+    await waitFor(() => expect(http.post).toHaveBeenCalled());
+    expect(sentJson()).toEqual({
+      refundRequestId: 7,
+      amount: 4000,
+      adjustReason: "일부 이용",
+    });
+  });
+});
+
+describe("현금 환급의 받는 계좌(REV-01-2#7)", () => {
+  const cashRadio = () => screen.findByRole("radio", { name: /현금 환급/ });
+
+  test("계좌를 넣지 않으면 보내지 않고, 넣은 계좌를 함께 보낸다", async () => {
+    renderDialog();
+    fireEvent.click(await cashRadio());
+    fireEvent.click(await approveButton());
+    expect(
+      screen.getByText("환불 계좌 정보를 모두 입력해주세요."),
+    ).toBeInTheDocument();
+    expect(http.post).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByRole("combobox", { name: "환불 은행" }), {
+      target: { value: "88" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: "환불 계좌번호" }), {
+      target: { value: "110-123-456" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: "예금주" }), {
+      target: { value: "QA학부모" },
+    });
+    fireEvent.click(await approveButton());
+
+    await waitFor(() => expect(http.post).toHaveBeenCalledTimes(1));
+    expect(sentJson()).toEqual({
+      amount: 5000,
+      account: { bank: "88", account: "110123456", holder: "QA학부모" },
+    });
+  });
+
+  test("결제한 사람이 마이페이지에서 넣은 계좌를 미리 채운다", async () => {
+    detail = {
+      ...DETAIL,
+      payer_account: { bank: "88", account: "110555", holder: "QA학부모" },
+    };
+    renderDialog();
+    fireEvent.click(await cashRadio());
+
+    expect(screen.getByRole("combobox", { name: "환불 은행" })).toHaveValue(
+      "88",
+    );
+    expect(screen.getByRole("textbox", { name: "환불 계좌번호" })).toHaveValue(
+      "110555",
+    );
+    fireEvent.click(await approveButton());
+
+    await waitFor(() => expect(http.post).toHaveBeenCalledTimes(1));
+    expect(sentJson()).toEqual({
+      amount: 5000,
+      account: { bank: "88", account: "110555", holder: "QA학부모" },
+    });
+  });
+
+  test("카드 환불에는 저장된 계좌를 보이지 않는다", async () => {
+    detail = {
+      ...DETAIL,
+      payer_account: { bank: "88", account: "110555", holder: "QA학부모" },
+    };
+    renderDialog();
+    await approveButton();
+
+    expect(
+      screen.queryByRole("textbox", { name: "환불 계좌번호" }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("환불 금액의 상한(REV-01-2#4, #5)", () => {
+  const PAID =
+    "환불 금액이 최대 환불 금액 3,000원(낸 금액에서 이미 환불한 5,000원을 뺀 값)을 넘어 3,000원으로 맞췄습니다.";
+  const PROVIDER = "결제사에서 취소할 수 있는 금액 2,000원으로 맞췄습니다.";
+
+  test("이미 환불한 금액 때문에 줄이면 안내하고 줄인 금액을 사유 없이 보낸다", async () => {
+    detail = { ...DETAIL, max_refund: 3000 };
+    renderDialog();
+
+    expect(await screen.findByText(PAID)).toBeInTheDocument();
+    expect(finalAmount()).toHaveValue("3,000");
+    fireEvent.click(
+      screen.getByRole("button", { name: "3,000원 환불 승인하기" }),
+    );
+
+    await waitFor(() => expect(http.post).toHaveBeenCalled());
+    expect(sentJson()).toEqual({ refundRequestId: 7, amount: 3000 });
+  });
+
+  test("카드 환불은 결제사 상한으로 줄이고 현금 환급은 그 상한을 쓰지 않는다", async () => {
+    detail = { ...DETAIL, provider_balance: 2000 };
+    renderDialog();
+
+    expect(await screen.findByText(PROVIDER)).toBeInTheDocument();
+    expect(finalAmount()).toHaveValue("2,000");
+    fireEvent.click(screen.getByLabelText("현금 환급 (수기 송금)"));
+
+    expect(screen.queryByText(PROVIDER)).not.toBeInTheDocument();
+    expect(finalAmount()).toHaveValue("5,000");
+  });
+
+  test("조정할 때 상한보다 큰 금액은 넣지 못한다", async () => {
+    renderDialog();
+
+    fireEvent.click(await adjustCheck());
+    typeAmount("9000");
+
+    expect(finalAmount()).toHaveValue("8,000");
+    expect(
+      screen.getByRole("button", { name: "8,000원 환불 승인하기" }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("조정 사유와 다시 보내기(REV-01-2#5)", () => {
+  const REASON_REQUIRED =
+    "기준 환불액과 다르게 조정하는 경우 조정 사유를 입력해주세요.";
+
+  test("기준 환불액과 다르게 조정하고 사유를 비우면 보내지 않는다", async () => {
+    renderDialog();
+
+    fireEvent.click(await adjustCheck());
+    typeAmount("4000");
+    fireEvent.click(await approveButton());
+
+    expect(screen.getByText(REASON_REQUIRED)).toBeInTheDocument();
+    expect(http.post).not.toHaveBeenCalled();
+  });
+
+  test("조정한 신청은 넣었던 금액과 사유를 채워 연다", async () => {
+    detail = { ...DETAIL, adjusted: { amount: 4000, reason: "일부 이용" } };
+    renderDialog();
+
+    expect(await adjustCheck()).toBeChecked();
+    expect(finalAmount()).toHaveValue("4,000");
+    expect(reasonInput()).toHaveValue("일부 이용");
+  });
+
+  test("결제사에 이미 보낸 금액은 바꾸지 못하고 그 금액으로 다시 보낸다", async () => {
+    // 취소가 나간 뒤에는 balanceAmount 가 줄어 있다.
+    detail = {
+      ...DETAIL,
+      sent_amount: 5000,
+      provider_balance: 3000,
+      max_refund: 8000,
+    };
+    renderDialog();
+
+    expect(await adjustCheck()).toBeDisabled();
+    expect(finalAmount()).toHaveValue("5,000");
+    fireEvent.click(
+      screen.getByRole("button", { name: "5,000원 환불 승인하기" }),
+    );
+
+    await waitFor(() => expect(http.post).toHaveBeenCalled());
+    expect(sentJson()).toEqual({ refundRequestId: 7, amount: 5000 });
+  });
+
+  test("이미 보낸 금액과 다르다는 거절은 창을 다시 열게 하고 다시 누르지 못한다", async () => {
+    failApproval(409, "WC166", "창을 다시 열어 주세요.");
+    renderDialog();
+
+    fireEvent.click(await approveButton());
+
+    expect(
+      await within(screen.getByRole("dialog")).findByRole("alert"),
+    ).toHaveTextContent("창을 다시 열어 주세요.");
+    expect(await approveButton()).toBeDisabled();
+  });
+
+  test("최종 환불 금액을 비우면 보내지 않는다", async () => {
+    renderDialog();
+
+    fireEvent.click(await adjustCheck());
+    typeAmount("");
+    typeReason("일부 이용");
+    fireEvent.click(await approveButton());
+
+    expect(screen.getByText("환불 금액을 확인해주세요.")).toBeInTheDocument();
+    expect(http.post).not.toHaveBeenCalled();
   });
 });

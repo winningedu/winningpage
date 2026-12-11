@@ -387,12 +387,15 @@ set local role authenticated;
 select pg_temp.expect_text('학부모 명의 시스템 신청: 카드 완료는 WC156',
   pg_temp.state_of(format('select public.fn_complete_refund(%s)', (select id from sys where k = 'named'))), 'WC156');
 select pg_temp.expect_text('학부모 명의 시스템 신청: 토스 거절 없이 현금 환급 등록',
-  pg_temp.state_of(format('select public.fn_start_cash_refund(%s)', (select id from sys where k = 'named'))), 'ok');
+  pg_temp.state_of(format('select public.fn_start_cash_refund(%s, ''88'', ''110123456789'', ''결제자'')', (select id from sys where k = 'named'))), 'ok');
 select pg_temp.expect_text('학부모 명의 시스템 신청: 증빙으로 현금 환급 완료',
   pg_temp.state_of(format('select public.fn_complete_cash_refund(%s, %L)', (select id from sys where k = 'named'), '이체 확인')), 'ok');
 select pg_temp.expect_text('결제자 명의 시스템 신청: 토스 거절 전 현금 환급은 WC132',
-  pg_temp.state_of(format('select public.fn_start_cash_refund(%s)', (select id from sys where k = 'va'))), 'WC132');
+  pg_temp.state_of(format('select public.fn_start_cash_refund(%s, ''88'', ''110123456789'', ''결제자'')', (select id from sys where k = 'va'))), 'WC132');
 reset role;
+
+select pg_temp.expect_text('학부모 명의 표시는 현금 환급 등록 뒤에도 남는다',
+  (select r.account_parent_named::text from public.refund_requests r where r.id = (select id from sys where k = 'named')), 'true');
 
 -- 계좌 확인 통화가 안 되면 승인 상태의 학부모 명의 신청을 송금 전에 반려한다(REV-02#1, REV-02#6).
 insert into sys values ('named-reject', pg_temp.mk_system('rs-sys-named-reject', 'virtual_account_deposit', true));
@@ -409,7 +412,7 @@ select pg_temp.expect_text('학부모 명의 승인 신청은 송금 전에 반�
 select pg_temp.expect_text('학부모 명의 승인 신청 반려: 상태와 사유',
   (select r.status || '/' || r.reject_reason from public.refund_requests r where r.id = (select id from sys where k = 'named-reject')), 'rejected/계좌 확인 안 됨');
 select pg_temp.expect_text('반려한 신청은 현금 환급하지 못한다(WC036)',
-  pg_temp.state_of(format('select public.fn_start_cash_refund(%s)', (select id from sys where k = 'named-reject'))), 'WC036');
+  pg_temp.state_of(format('select public.fn_start_cash_refund(%s, ''88'', ''110123456789'', ''결제자'')', (select id from sys where k = 'named-reject'))), 'WC036');
 select pg_temp.expect_text('현금 환급을 끝낸 학부모 명의 신청은 반려하지 못한다(WC036)',
   pg_temp.state_of(format('select public.fn_admin_transition_refund(%s, %L)', (select id from sys where k = 'named'), 'reject')), 'WC036');
 reset role;
@@ -553,11 +556,15 @@ select public.fn_grant_program_access_for_order('rs-q', '00000000-0000-0000-0000
 select pg_temp.mk_req('rs-q', 6000, 'approved');
 select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
 set local role authenticated;
+select pg_temp.expect_text('현금 환급은 받는 계좌를 꼭 받는다(REV-01-2#7, WC058)',
+  pg_temp.state_of('select public.fn_start_cash_refund((select id from public.refund_requests where order_id = ''rs-q''), ''88'', '' - '', ''결제자'')'), 'WC058');
 select pg_temp.expect_text('고치지 않은 금액은 견적보다 크면 WC039',
-  pg_temp.state_of('select public.fn_start_cash_refund((select id from public.refund_requests where order_id = ''rs-q''))'), 'WC039');
+  pg_temp.state_of('select public.fn_start_cash_refund((select id from public.refund_requests where order_id = ''rs-q''), ''88'', ''110-123-456789'', '' 결제자 '')'), 'WC039');
 select pg_temp.expect_text('금액을 고친다', pg_temp.set_amount('rs-q', 5000, '일부 이용'), 'ok');
 select pg_temp.expect_text('고친 금액은 현금 환급으로 넘긴다',
-  pg_temp.state_of('select public.fn_start_cash_refund((select id from public.refund_requests where order_id = ''rs-q''))'), 'ok');
+  pg_temp.state_of('select public.fn_start_cash_refund((select id from public.refund_requests where order_id = ''rs-q''), ''88'', ''110-123-456789'', '' 결제자 '')'), 'ok');
+select pg_temp.expect_text('받은 계좌는 대장 줄에 숫자만 남는다',
+  (select r.refund_bank || '/' || r.refund_account || '/' || r.refund_holder from public.refund_requests r where r.order_id = 'rs-q'), '88/110123456789/결제자');
 select pg_temp.expect_text('처리할 수 없는 상태는 WC036', pg_temp.set_amount('rs-q', 4000, '사유'), 'WC036');
 reset role;
 

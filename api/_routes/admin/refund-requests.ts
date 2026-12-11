@@ -38,6 +38,9 @@ interface RpcProblem {
   message: string;
 }
 
+/** 현금 환급을 시작할 수 있는 상태다(fn_start_cash_refund 의 WC036 판정과 같다). */
+const CASH_STARTABLE = new Set(["approved", "processing"]);
+
 // 함수가 던지는 SQLSTATE 와 화면에 보일 문구. 여기 없는 오류는 500 으로 둔다(내부 정보가 섞일 수 있다).
 const RPC_ERRORS: Record<string, RpcProblem> = {
   "42501": {
@@ -88,6 +91,11 @@ const RPC_ERRORS: Record<string, RpcProblem> = {
     code: "WC135",
     message:
       "늦은 결제를 돌려주는 시스템 환불은 결제 금액 전액으로만 처리할 수 있습니다.",
+  },
+  WC058: {
+    status: 400,
+    code: "WC058",
+    message: "환불 계좌 정보를 모두 입력해주세요.",
   },
   WC130: {
     status: 400,
@@ -181,7 +189,7 @@ export const refundRequests = adminFactory
     const { data: request, error } = await db
       .from("refund_requests")
       .select(
-        "id, order_id, order_name, amount, reason, status, approval_status, reject_reason, created_at, user_id, student_profile_id, account_parent_named, quoted_amount, adjust_reason, card_sent_amount, created_by_system, card_cancel_refused_at, refund_account_rejected_at",
+        "id, order_id, order_name, amount, reason, status, approval_status, reject_reason, created_at, user_id, student_profile_id, account_parent_named, quoted_amount, adjust_reason, card_sent_amount, created_by_system, card_cancel_refused_at, refund_account_rejected_at, refund_bank, refund_account, refund_holder",
       )
       .eq("id", id)
       .maybeSingle();
@@ -215,8 +223,22 @@ export const refundRequests = adminFactory
       quoted_amount,
       adjust_reason,
       card_sent_amount = null,
+      refund_bank,
+      refund_account,
+      refund_holder,
       ...rest
     } = request;
+    const payerAccount =
+      CASH_STARTABLE.has(rest.status) &&
+      refund_bank &&
+      refund_account &&
+      refund_holder
+        ? {
+            bank: refund_bank,
+            account: refund_account,
+            holder: refund_holder,
+          }
+        : null;
     const { payment_key = null, ...orderAmounts } = order.data ?? {};
     return c.json({
       ...rest,
@@ -226,6 +248,7 @@ export const refundRequests = adminFactory
         ? { amount: request.amount, reason: adjust_reason }
         : null,
       sent_amount: card_sent_amount,
+      payer_account: payerAccount,
       payer_name: nameOf(user_id),
       student_name: nameOf(student_profile_id),
       // 결제한 학생에게 전화로 계좌를 확인하는 학부모 명의 신청에만 휴대폰을 내려준다.
@@ -238,6 +261,7 @@ export const refundRequests = adminFactory
         created_by_system === true &&
         card_cancel_refused_at === null &&
         !request.account_parent_named,
+      amount_fixed: created_by_system === true,
       account_rejected: Boolean(refund_account_rejected_at),
       max_refund: maxRefund.data,
       provider_balance: await readProviderBalance(payment_key),
@@ -277,7 +301,7 @@ export const refundRequests = adminFactory
     validate("json", refundCashBody),
     async (c) => {
       const { id } = c.req.valid("param");
-      const { amount, adjustReason } = c.req.valid("json");
+      const { amount, adjustReason, account } = c.req.valid("json");
       // 창에서 정한 금액을 먼저 남긴다. 현금 환급은 결제사에 보내는 금액이 아니라 p_card 가 false 다.
       if (amount !== undefined) {
         const { error: amountError } = await userClient(c).rpc(
@@ -293,6 +317,9 @@ export const refundRequests = adminFactory
       }
       const { data, error } = await userClient(c).rpc("fn_start_cash_refund", {
         p_refund_request_id: id,
+        p_refund_bank: account.bank,
+        p_refund_account: account.account,
+        p_refund_holder: account.holder,
       });
       // 창에서 연 신청이 그사이 처리할 수 없는 상태가 됐다(REV-01-2#9). 목록의 상태 바꾸기와 문구가 다르다.
       if (error?.code === "WC036")

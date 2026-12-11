@@ -11594,7 +11594,12 @@ export type Database = {
       };
       fn_signup_time_zone: { Args: { p_user_id: string }; Returns: string };
       fn_start_cash_refund: {
-        Args: { p_refund_request_id: number };
+        Args: {
+          p_refund_account: string;
+          p_refund_bank: string;
+          p_refund_holder: string;
+          p_refund_request_id: number;
+        };
         Returns: {
           account_parent_named: boolean;
           adjust_reason: string | null;
