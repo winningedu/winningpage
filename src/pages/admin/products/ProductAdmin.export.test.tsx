@@ -79,7 +79,9 @@ test("모두 해제하면 내려받기가 비활성이다", async () => {
 test("내려받기는 지금 보이는 카테고리와 탭의 행을 고른 칸만 표 순서로 만들고 닫는다", async () => {
   renderProducts();
   const nav = await screen.findByRole("navigation", { name: "카테고리" });
-  fireEvent.click(await within(nav).findByRole("button", { name: "심화탐구" }));
+  fireEvent.click(
+    await within(nav).findByRole("button", { name: "심화탐구(2)" }),
+  );
   const dialog = await openDialog();
   fireEvent.click(within(dialog).getByRole("checkbox", { name: "추천배지" }));
   fireEvent.click(within(dialog).getByRole("checkbox", { name: "카테고리" }));
@@ -115,6 +117,22 @@ test("숨김 탭에서는 숨김 행만 내려받는다", async () => {
   const rows = vi.mocked(downloadProductsXlsx).mock.calls[0]?.[0];
   expect(rows).toHaveLength(2);
   expect(rows?.[1]?.[2]).toBe("성장설계 3개월");
+});
+
+// PRD-01#5.2: 엑셀 내려받기는 검색 결과를 따른다.
+test("PRD-01#5.2 내려받기는 검색 결과의 행만 만든다", async () => {
+  renderProducts();
+  await screen.findByRole("tab", { name: "판매 중(3)" });
+  fireEvent.change(screen.getByRole("textbox", { name: "상품명 검색" }), {
+    target: { value: "묶음" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "검색" }));
+  const dialog = await openDialog();
+  fireEvent.click(within(dialog).getByRole("button", { name: "내려받기" }));
+
+  const rows = vi.mocked(downloadProductsXlsx).mock.calls[0]?.[0];
+  expect(rows).toHaveLength(2);
+  expect(rows?.[1]?.[2]).toBe("심화탐구 묶음");
 });
 
 test("닫기는 내려받지 않고 닫는다", async () => {

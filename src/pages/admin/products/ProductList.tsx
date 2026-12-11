@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   TableBody,
   TableCell,
@@ -49,15 +50,34 @@ export default function ProductList() {
   useLoadErrorToast(query.error);
   // null 이 전체다.
   const [categoryKey, setCategoryKey] = useState<string | null>(null);
+  // 입력 중인 글자와 검색버튼이나 Enter 로 적용한 글자(PRD-01#5.2)를 나눈다.
+  const [searchInput, setSearchInput] = useState("");
+  const [searchText, setSearchText] = useState("");
   const [tab, setTab] = useState<StatusTab>("selling");
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [registerOpen, setRegisterOpen] = useState(false);
 
   const categories = query.data?.categories ?? [];
+  // PRD-01#2.2: 카테고리 옆 수는 판매 중인 상품만 세고 탭과 선택에 따르지 않는다.
+  const sellingCount = (key: string) =>
+    (query.data?.items ?? []).filter(
+      (product) => product.is_active && product.service_key === key,
+    ).length;
+  const needle = searchText.trim().toLowerCase();
   const inCategory = (query.data?.items ?? []).filter(
-    (product) => categoryKey === null || product.service_key === categoryKey,
+    (product) =>
+      (categoryKey === null || product.service_key === categoryKey) &&
+      (needle === "" ||
+        listName(product, query.data?.items ?? [])
+          .toLowerCase()
+          .includes(needle) ||
+        product.name.toLowerCase().includes(needle)),
   );
+  const applySearch = (event: FormEvent) => {
+    event.preventDefault();
+    setSearchText(searchInput);
+  };
   const selling = inCategory.filter((product) => product.is_active);
   const hidden = inCategory.filter((product) => !product.is_active);
   const shown = tab === "selling" ? selling : hidden;
@@ -94,7 +114,9 @@ export default function ProductList() {
                           : "border-transparent hover:bg-muted",
                       )}
                     >
-                      {category.name}
+                      {category.key === null
+                        ? category.name
+                        : `${category.name}(${sellingCount(category.key)})`}
                     </button>
                   </li>
                 ),
@@ -127,49 +149,68 @@ export default function ProductList() {
               </TabsList>
             </Tabs>
 
-            <div className="mt-4 flex items-start justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setExportDialogOpen(true)}
-              >
-                엑셀 다운로드 &gt; 항목 선택
-              </Button>
-              {canEdit && (
-                <div className="flex flex-col items-stretch gap-1">
-                  <Button
-                    type="button"
-                    aria-expanded={registerOpen}
-                    onClick={() => setRegisterOpen((open) => !open)}
-                  >
-                    상품등록
-                  </Button>
-                  {registerOpen && (
-                    <>
-                      <Button
-                        variant="outline"
-                        render={
-                          <Link to={`${PRODUCTS_PATH}/new`} target="_blank" />
-                        }
-                      >
-                        단일 상품
-                      </Button>
-                      <Button
-                        variant="outline"
-                        render={
-                          <Link
-                            to={`${PRODUCTS_PATH}/new-package`}
-                            target="_blank"
-                          />
-                        }
-                      >
-                        패키지 상품
-                      </Button>
-                    </>
-                  )}
-                </div>
-              )}
+            <div className="mt-4 flex items-start justify-between gap-2">
+              <form onSubmit={applySearch} className="flex items-center gap-2">
+                <Input
+                  aria-label="상품명 검색"
+                  placeholder="상품명으로 검색해 보세요."
+                  value={searchInput}
+                  onChange={(event) => setSearchInput(event.target.value)}
+                  className="w-64"
+                />
+                <Button type="submit" variant="outline">
+                  검색
+                </Button>
+              </form>
+              <div className="flex items-start gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setExportDialogOpen(true)}
+                >
+                  엑셀 다운로드 &gt; 항목 선택
+                </Button>
+                {canEdit && (
+                  <div className="flex flex-col items-stretch gap-1">
+                    <Button
+                      type="button"
+                      aria-expanded={registerOpen}
+                      onClick={() => setRegisterOpen((open) => !open)}
+                    >
+                      상품등록
+                    </Button>
+                    {registerOpen && (
+                      <>
+                        <Button
+                          variant="outline"
+                          render={
+                            <Link to={`${PRODUCTS_PATH}/new`} target="_blank" />
+                          }
+                        >
+                          단일 상품
+                        </Button>
+                        <Button
+                          variant="outline"
+                          render={
+                            <Link
+                              to={`${PRODUCTS_PATH}/new-package`}
+                              target="_blank"
+                            />
+                          }
+                        >
+                          패키지 상품
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
+            {needle !== "" && (
+              <p role="status" className="sr-only">
+                검색 결과 {inCategory.length}개
+              </p>
+            )}
 
             <AdminTableFrame label="상품 목록" className="mt-2 min-w-240">
               <TableHeader>
@@ -198,7 +239,9 @@ export default function ProductList() {
                       colSpan={LIST_COLUMN_COUNT}
                       className="py-12 text-center text-muted-foreground whitespace-normal"
                     >
-                      등록된 상품이 없습니다.
+                      {needle === ""
+                        ? "등록된 상품이 없습니다."
+                        : "검색 결과가 없습니다."}
                     </TableCell>
                   </TableRow>
                 ) : (
