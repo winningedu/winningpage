@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
         schema.parse(await fn(...args)),
     }),
   get: vi.fn(),
+  post: vi.fn(),
 }));
 
 vi.mock("@/config/site", () => ({
@@ -24,7 +25,10 @@ vi.mock("@/context/AuthProvider", () => ({
 }));
 vi.mock("@/lib/http/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/http/client")>()),
-  api: { get: mocks.json((...args) => mocks.get(...args)) },
+  api: {
+    get: mocks.json((...args) => mocks.get(...args)),
+    post: mocks.json((...args) => mocks.post(...args)),
+  },
 }));
 vi.mock("@/lib/supabase", () => ({
   supabase: {
@@ -308,5 +312,35 @@ describe("PaymentsTab 거절된 환불 계좌", () => {
         "입력하신 계좌로는 환불할 수 없었어요. 계좌번호와 예금주를 확인해 주세요.",
       ),
     ).toBeInTheDocument();
+  });
+});
+
+// 반려한 자동 취소 실패 신청은 결제한 사람이 다시 신청한다(REV-02#1).
+describe("PaymentsTab 반려한 환불 다시 신청", () => {
+  const PAID = { ...PARENT_PAID_ORDER, approval_method: "consent_only" };
+  const REFUND = {
+    id: 7,
+    order_id: "order_1_abc",
+    order_name: "위닝 목표관리",
+    status: "rejected",
+    approval_status: "approved",
+    can_reapply: true,
+  };
+
+  it("REV-02#1: 행을 눌러 다시 신청하면 그 신청 id 를 보낸다", async () => {
+    mocks.post.mockResolvedValue({ id: 8 });
+    renderTab([PAID], false, [REFUND]);
+
+    expect(screen.getByText("환불 다시 신청 가능")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("위닝 목표관리"));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "다시 신청하기" }),
+    );
+
+    await vi.waitFor(() =>
+      expect(mocks.post).toHaveBeenCalledWith("mypage/refund-reapply", {
+        json: { refund_request_id: 7 },
+      }),
+    );
   });
 });

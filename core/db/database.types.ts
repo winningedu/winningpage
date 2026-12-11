@@ -11192,6 +11192,10 @@ export type Database = {
         Args: { p_class: string; p_number: number };
         Returns: undefined;
       };
+      fn_reapply_system_refund: {
+        Args: { p_refund_request_id: number };
+        Returns: number;
+      };
       fn_record_auto_cancel: {
         Args: {
           p_auto_cancel: Json;

@@ -37,7 +37,7 @@ const ORDER_COLUMNS =
   "id, order_name, amount, paid_at, status, approval_status, approval_method, reject_reason, method, created_at, vat:raw->>vat, card:raw->card, virtual_account:raw->virtualAccount, easy_pay:raw->easyPay, cash_receipt:raw->cashReceipt, approved_at:raw->>approvedAt, order_items(name, list_price, price, quantity, product_id), list_amount, discount_amount, coupon_redemptions(discount_amount, voided_at, coupons(title)), user_id";
 
 const REFUND_COLUMNS =
-  "id, order_id, order_name, amount, gross_amount, reason, status, approval_status, student_profile_id, created_at, quote, order_item_ids, terms_version, account_parent_named, created_by_system, refund_bank, refund_account_rejected_at";
+  "id, order_id, order_name, amount, gross_amount, reason, status, approval_status, student_profile_id, created_at, quote, order_item_ids, terms_version, account_parent_named, created_by_system, refund_bank, refund_account_rejected_at, user_id, parent_profile_id";
 
 export const orders = userFactory
   .createApp()
@@ -101,8 +101,21 @@ export const orders = userFactory
         .filter((order) => order.virtual_account !== null)
         .map((order) => [order.id, order.user_id]),
     );
+    // 주문마다 가장 새 시스템 신청이 반려 상태일 때만 다시 신청할 수 있다(REV-02#1). 목록은 새것부터다.
+    const latestSystemByOrder = new Map<string, number>();
+    for (const row of refundRows.data) {
+      if (row.created_by_system && !latestSystemByOrder.has(row.order_id)) {
+        latestSystemByOrder.set(row.order_id, row.id);
+      }
+    }
     const refunds = refundRows.data.map(
-      ({ refund_bank, refund_account_rejected_at, ...refund }) => {
+      ({
+        refund_bank,
+        refund_account_rejected_at,
+        user_id,
+        parent_profile_id,
+        ...refund
+      }) => {
         const payer = virtualAccountOrders.get(refund.order_id);
         const isPayer = payer === me;
         const accountRejected =
@@ -119,6 +132,10 @@ export const orders = userFactory
           ...refund,
           needs_refund_account: accountRejected || systemWithoutAccount,
           account_rejected: accountRejected,
+          can_reapply:
+            refund.status === "rejected" &&
+            latestSystemByOrder.get(refund.order_id) === refund.id &&
+            (user_id === me || parent_profile_id === me),
         };
       },
     );
