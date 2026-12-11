@@ -178,6 +178,28 @@ begin
   -- 자녀용 주문은 같은 트랜잭션 안에서 바로 승인한다. 쿠폰 판정과 확정은 학부모 수락과 같은 함수 하나가 맡는다.
   if not v_self then
     perform public.fn_respond_enrollment(v_order_id, true, null, p_coupon_ids);
+
+    -- 같은 이용자의 다른 열린 요청 중 이번에 산 서비스와 겹치는 것은 대체한다(fn_parent_create_enrollment 와 같은 규칙).
+    -- 그대로 두면 그 요청이 나중에 따로 승인되어 같은 서비스가 두 번 결제된다.
+    update public.orders o
+       set approval_status        = 'superseded',
+           superseded_by_order_id = v_order_id,
+           status                 = 'canceled',
+           responded_at           = now()
+     where o.student_profile_id = p_user_id
+       and o.status = 'pending'
+       and o.approval_status = 'requested'
+       and o.id <> v_order_id
+       and exists (
+         select 1 from public.order_items oi
+          where oi.order_id = o.id
+            and oi.service_key in (
+              select distinct p.service_key
+                from public.products p
+               where p.id = any (v_product_ids)
+            )
+       );
+
     select o.discount_amount, o.amount into v_discount_amount, v_subtotal
       from public.orders o where o.id = v_order_id;
   end if;

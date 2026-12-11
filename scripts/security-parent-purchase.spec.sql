@@ -192,6 +192,30 @@ select pg_temp.expect_text(
   '0'
 );
 
+-- 5-1) 자녀용 주문은 같은 자녀의 겹치는 서비스 열린 요청을 대체하고, 겹치지 않는 요청은 그대로 둔다(서비스 하나가 두 번 결제되지 않게).
+insert into public.orders (id, user_id, student_profile_id, parent_profile_id, status, order_name, list_amount, discount_amount, amount, customer_email, approval_method, approval_status)
+select o.id, (select v from fx where k = 'parent'), (select v from fx where k = 'child'), (select v from fx where k = 'parent'), 'pending', o.id, 10000, 0, 10000, 'child@pp-spec.test', 'parent_pays', 'requested'
+  from (values ('pp-open-diagnose'), ('pp-open-zf')) o(id);
+insert into public.order_items (order_id, product_id, product_slug, service_key, name, list_price, price, quantity)
+select v.oid, p.id, p.slug, p.service_key, p.name, 10000, 10000, 1
+  from (values ('pp-open-diagnose', 'pp-diagnose-1m'), ('pp-open-zf', 'pp-goal-1m')) v(oid, slug) join public.products p on p.slug = v.slug;
+select pg_temp.expect_text('겹치는 열린 요청이 있는 자녀용 주문', pg_temp.make('supersede', 'parent', 'child', array['pp-diagnose-1m']), 'ok');
+select pg_temp.expect_text(
+  '겹치는 서비스의 열린 요청은 새 주문으로 대체된다',
+  (select o.approval_status || '/' || o.status || '/' || (o.superseded_by_order_id = (select order_id from made where n = 'supersede'))::text from public.orders o where o.id = 'pp-open-diagnose'),
+  'superseded/canceled/true'
+);
+select pg_temp.expect_text(
+  '겹치지 않는 서비스의 열린 요청은 그대로다',
+  (select o.approval_status || '/' || o.status from public.orders o where o.id = 'pp-open-zf'),
+  'requested/pending'
+);
+select pg_temp.expect_text(
+  '새 주문은 대체되지 않고 승인된다',
+  (select o.approval_status || '/' || o.status from public.orders o join made m on m.order_id = o.id where m.n = 'supersede'),
+  'approved/pending'
+);
+
 -- 6) 자녀용 주문의 쿠폰은 fn_respond_enrollment 가 적용한다: 할인이 주문 금액에 반영되고 사용 기록이 남는다.
 insert into public.coupons (title, slug, discount_amount, grant_type) values ('pp-auto-3000', 'pp-auto-3000', 3000, 'auto');
 select pg_temp.expect_text(

@@ -92,7 +92,14 @@ describe("fn_parent_create_purchase 마이그레이션", () => {
     expect(sql).toContain("bi.program_key not in ('diagnose', 'growth')");
   });
 
+  test("자녀용 주문은 같은 이용자의 겹치는 서비스 열린 요청을 대체한다", () => {
+    expect(sql).toContain("superseded_by_order_id = v_order_id");
+    expect(sql).toContain("o.student_profile_id = p_user_id");
+    expect(sql).toContain("o.id <> v_order_id");
+  });
+
   test("데이터 문장이 없다(마이그레이션은 스키마만)", () => {
-    expect(sql).not.toMatch(/^\s*(?:update|delete)\s/im);
+    const outsideBody = sql.replace(/as \$\$[\s\S]*?\$\$;/, "");
+    expect(outsideBody).not.toMatch(/^\s*(?:update|delete|insert)\s/im);
   });
 });
