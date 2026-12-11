@@ -11454,6 +11454,7 @@ export type Database = {
         Args: {
           p_amount: number;
           p_card?: boolean;
+          p_provider_cap?: number;
           p_reason?: string;
           p_refund_request_id: number;
         };

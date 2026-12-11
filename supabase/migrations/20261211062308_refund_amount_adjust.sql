@@ -7,7 +7,7 @@ comment on column public.refund_requests.quoted_amount is '관리자가 금액�
 comment on column public.refund_requests.adjust_reason is '기준 환불액과 다른 금액으로 처리하는 사유. 값이 있으면 재견적(WC039)을 건너뛴다.';
 comment on column public.refund_requests.card_sent_amount is '카드 환불로 결제사에 보낸 금액. 결제사가 확정 거절하면 비운다. 값이 있는 동안 다른 금액으로 바꾸지 못한다(WC166).';
 
-create function public.fn_set_refund_amount(p_refund_request_id bigint, p_amount integer, p_reason text default null, p_card boolean default false)
+create function public.fn_set_refund_amount(p_refund_request_id bigint, p_amount integer, p_reason text default null, p_card boolean default false, p_provider_cap integer default null)
   returns public.refund_requests
   language plpgsql security definer
   set search_path to 'public', 'pg_temp'
@@ -17,6 +17,8 @@ declare
   v_row      public.refund_requests;
   v_order    public.orders;
   v_base     integer;
+  v_max      integer;
+  v_reason_needed boolean;
 begin
   if not public.fn_admin_can('refundRequests', 'edit') then
     raise exception 'not_authorized' using errcode = '42501';
@@ -50,19 +52,25 @@ begin
   if v_row.card_sent_amount is not null and v_row.card_sent_amount <> p_amount then
     raise exception 'refund_content_changed' using errcode = 'WC166';
   end if;
-  if p_amount > public.fn_refund_max_amount(v_row.order_id) then
+  v_max := public.fn_refund_max_amount(v_row.order_id);
+  if p_amount > v_max then
     raise exception 'refund_amount_exceeds_max' using errcode = 'WC144';
   end if;
 
   v_base := coalesce(v_row.quoted_amount, v_row.amount);
-  if p_amount <> v_base and coalesce(btrim(p_reason), '') = '' then
+  -- 최대 환불 금액이나 결제사 상한(p_provider_cap)까지 줄인 값은 관리자가 넣은 조정이 아니다(REV-01-2#4).
+  -- 이미 결제사에 보낸 금액을 다시 보낼 때도 처음에 통과한 값이다.
+  v_reason_needed := p_amount <> v_base
+    and p_amount <> least(v_base, v_max, p_provider_cap)
+    and p_amount is distinct from v_row.card_sent_amount;
+  if v_reason_needed and coalesce(btrim(p_reason), '') = '' then
     raise exception 'adjust_reason_required' using errcode = 'WC165';
   end if;
 
   update public.refund_requests
      set quoted_amount    = v_base,
          amount           = p_amount,
-         adjust_reason    = case when p_amount <> v_base then btrim(p_reason) end,
+         adjust_reason    = case when p_amount <> v_base then nullif(btrim(p_reason), '') end,
          card_sent_amount = case when p_card then p_amount else card_sent_amount end
    where id = p_refund_request_id
   returning * into v_row;
@@ -71,9 +79,9 @@ begin
 end;
 $$;
 
-revoke all on function public.fn_set_refund_amount(bigint, integer, text, boolean) from public, anon;
-grant execute on function public.fn_set_refund_amount(bigint, integer, text, boolean) to authenticated;
-grant execute on function public.fn_set_refund_amount(bigint, integer, text, boolean) to service_role;
+revoke all on function public.fn_set_refund_amount(bigint, integer, text, boolean, integer) from public, anon;
+grant execute on function public.fn_set_refund_amount(bigint, integer, text, boolean, integer) to authenticated;
+grant execute on function public.fn_set_refund_amount(bigint, integer, text, boolean, integer) to service_role;
 
 create or replace function public.fn_complete_refund("p_refund_request_id" bigint, "p_admin_memo" "text" DEFAULT NULL::"text") RETURNS "public"."refund_requests"
     LANGUAGE "plpgsql" SECURITY DEFINER

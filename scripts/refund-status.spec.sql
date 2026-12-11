@@ -487,12 +487,12 @@ select pg_temp.expect_text('환불 처리 권한 관리자가 직접 받은 계�
 reset role;
 
 -- 환불 신청의 금액 조정(REV-01-2#5): 처리 권한 관리자만, 기준액과 다르면 사유와 함께, 최대 환불 금액 안에서 고친다.
-create function pg_temp.set_amount(p_order_id text, p_amount integer, p_reason text default null, p_card boolean default false) returns text
+create function pg_temp.set_amount(p_order_id text, p_amount integer, p_reason text default null, p_card boolean default false, p_cap integer default null) returns text
 language sql as $$
-  select pg_temp.state_of(format('select public.fn_set_refund_amount(%s, %s, %L, %L)',
-    (select max(id) from public.refund_requests where order_id = p_order_id and status <> 'completed'), p_amount, p_reason, p_card));
+  select pg_temp.state_of(format('select public.fn_set_refund_amount(%s, %s, %L, %L, %L)',
+    (select max(id) from public.refund_requests where order_id = p_order_id and status <> 'completed'), p_amount, p_reason, p_card, p_cap));
 $$;
-grant execute on function pg_temp.set_amount(text, integer, text, boolean) to authenticated;
+grant execute on function pg_temp.set_amount(text, integer, text, boolean, integer) to authenticated;
 
 create function pg_temp.amounts(p_order_id text) returns text
 language sql as $$
@@ -522,6 +522,23 @@ select pg_temp.expect_text('카드 환불로 보내는 금액을 적는다', pg_
 select pg_temp.expect_text('보낸 금액', pg_temp.amounts('rs-adj'), '5000/6000/일부 이용/5000');
 select pg_temp.expect_text('결제사에 보낸 뒤 다른 금액은 WC166', pg_temp.set_amount('rs-adj', 6000, null, true), 'WC166');
 select pg_temp.expect_text('같은 금액은 다시 누를 수 있다', pg_temp.set_amount('rs-adj', 5000, '일부 이용', true), 'ok');
+reset role;
+
+-- 최대 환불 금액이나 결제사에서 취소할 수 있는 금액까지 줄인 값은 관리자가 넣은 조정이 아니라 사유가 필요 없다(REV-01-2#4).
+select pg_temp.mk_order('rs-cap', 'paid', 10000);
+select pg_temp.mk_req('rs-cap', 3000, 'completed');
+select pg_temp.mk_req('rs-cap', 9000, 'approved');
+select pg_temp.mk_order('rs-bal', 'paid', 10000);
+select pg_temp.mk_req('rs-bal', 6000, 'approved');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
+set local role authenticated;
+select pg_temp.expect_text('최대 환불 금액보다 더 줄이면 사유가 있어야 한다', pg_temp.set_amount('rs-cap', 6999), 'WC165');
+select pg_temp.expect_text('최대 환불 금액까지 줄이는 것은 사유가 없다', pg_temp.set_amount('rs-cap', 7000), 'ok');
+select pg_temp.expect_text('기준 환불액은 그대로 남는다', pg_temp.amounts('rs-cap'), '7000/9000/-/-');
+select pg_temp.expect_text('결제사 상한 없이 줄이면 WC165', pg_temp.set_amount('rs-bal', 4000, null, true), 'WC165');
+select pg_temp.expect_text('결제사 상한까지 줄이는 것은 사유가 없다', pg_temp.set_amount('rs-bal', 4000, null, true, 4000), 'ok');
+select pg_temp.expect_text('보낸 금액을 다시 보내면 상한 없이도 받는다', pg_temp.set_amount('rs-bal', 4000, null, true), 'ok');
+select pg_temp.expect_text('결제사 상한 처리의 금액', pg_temp.amounts('rs-bal'), '4000/6000/-/4000');
 reset role;
 
 -- 재견적(WC039): 사유를 적고 고친 금액은 지금 견적보다 커도 처리한다.

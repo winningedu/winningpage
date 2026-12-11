@@ -734,6 +734,39 @@ describe("Hono 규칙이 강제하는 차이", () => {
     });
   });
 
+  // 결제사에서 취소할 수 있는 금액까지 줄인 값은 사유가 없어도 받도록 그 상한을 함수에 알려 준다(REV-01-2#4).
+  test("새 취소 앞에서는 결제사의 취소 가능 금액을 금액 함수에 넘긴다", async () => {
+    const kit = newKit();
+    approvedCard(kit);
+    applyEnv(kit);
+    hoisted.toss
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ status: "DONE", cancels: [], balanceAmount: 4000 }),
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            cancels: [{ cancelAmount: 4000, cancelReason: "[rr:7] x" }],
+          }),
+        ),
+      );
+
+    const actual = await requestScenario(app, "/api/complete-refund", {
+      ...first,
+      body: { refundRequestId: 7, amount: 4000 },
+    });
+
+    expect(actual.status).toBe(200);
+    expect(kit.userClients[0]?.rpcs[0]?.args).toEqual({
+      p_refund_request_id: 7,
+      p_amount: 4000,
+      p_card: true,
+      p_provider_cap: 4000,
+    });
+  });
+
   test.each([
     ["WC165", "기준 환불액과 다르게 조정하는 경우 조정 사유를 입력해주세요."],
     [

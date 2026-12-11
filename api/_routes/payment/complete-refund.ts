@@ -505,6 +505,10 @@ export const completeRefund = createAdminApp()
             p_amount: amount,
             ...(adjustReason && { p_reason: adjustReason }),
             p_card: true,
+            ...(!cancelResult &&
+              typeof queried.balanceAmount === "number" && {
+                p_provider_cap: queried.balanceAmount,
+              }),
           },
         );
         if (amountError) throw refundAmountProblem(amountError);
