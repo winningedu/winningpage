@@ -163,12 +163,13 @@ describe("로그인 없이 읽는 목록", () => {
     }
   });
 
-  test("쿠폰 안내는 가입 지급 쿠폰과 지정 발행 쿠폰을 빼고 id, title, valid_until 만 읽는다", async () => {
+  test("쿠폰 안내는 자동발급(가입, 첫 주문) 쿠폰과 지정 발행 쿠폰을 빼고 id, title, valid_until 만 읽는다", async () => {
     await get("/coupons");
     expect(chainOf("coupons")).toEqual([
       ["select", ["id, title, valid_until"]],
       ["eq", ["is_active", true]],
       ["eq", ["grant_on_signup", false]],
+      ["eq", ["grant_on_first_order", false]],
       ["is", ["target_type", null]],
       ["order", ["min_amount", { ascending: true }]],
     ]);
@@ -322,5 +323,14 @@ describe("matched-tenant-ids", () => {
       expect(res.body).toEqual({ ids: ["t-parent"] });
       expect(chainOf("profiles")).toContainEqual(["in", ["id", [ME]]]);
     });
+  });
+});
+
+describe("상품 목록의 노출 마감 일자", () => {
+  // PRD-04#7.4: 브라우저가 마감된 소속 상품을 내리려면 마감 일자를 받아야 한다.
+  test("상품 행에 노출 마감 일자를 함께 읽는다", async () => {
+    await get("/products");
+    const select = chainOf("products").find(([method]) => method === "select");
+    expect(String(select?.[1][0]).split(", ")).toContain("display_ends_on");
   });
 });

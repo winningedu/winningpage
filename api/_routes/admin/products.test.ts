@@ -1541,3 +1541,76 @@ describe("PATCH /api/admin/products/packages/:id", () => {
     expect(r.status).toBe(404);
   });
 });
+
+describe("단일 상품의 소속 전용 노출", () => {
+  const tenantId = "44444444-4444-4444-8444-444444444444";
+  const newId = "5c1d7a30-2b4e-4f19-9c6a-8e0b3d5f7a91";
+
+  // PRD-02#5.3
+  test("등록할 때 고른 소속을 상품에 저장한다", async () => {
+    tables.products = (query) => {
+      const insert = argsOf(query, "insert")?.[0] as object | undefined;
+      return insert
+        ? {
+            data: { ...insert, created_at: "2026-12-11T00:00:00Z" },
+            error: null,
+          }
+        : { data: [{ ...row(), program_key: "target" }], error: null };
+    };
+    const admin = setup("edit");
+    const r = await callRoute(handler, {
+      method: "POST",
+      body: {
+        id: newId,
+        category_key: "goal",
+        name: "소속 전용 단일 상품",
+        list_price: 18000,
+        discount_rate: null,
+        status: "selling",
+        validity: { unit: "month", value: 1 },
+        session_quota: null,
+        tenant_id: tenantId,
+      },
+    });
+
+    expect(r.status).toBe(201);
+    const inserted = admin.queries
+      .map((q) => argsOf(q, "insert")?.[0])
+      .find(Boolean);
+    expect(inserted).toMatchObject({ tenant_id: tenantId });
+    expect(r.body).toMatchObject({ tenant_id: tenantId });
+  });
+
+  test.each([
+    ["다른 소속으로 바꾸면", tenantId],
+    ["전체 노출로 되돌리면", null],
+  ])("수정에서 %s 그 값을 저장한다", async (_label, sent) => {
+    tables.products = ok(row());
+    const admin = setup("edit");
+    const r = await callRoute(
+      { app, path: "/api/admin/products/:id" },
+      {
+        method: "PATCH",
+        query: { id: PRODUCT_ID },
+        body: {
+          name: "목표관리 1개월",
+          summary: "",
+          status: "selling",
+          is_recommended: false,
+          display_starts_on: null,
+          display_ends_on: null,
+          base_monthly_price: 10000,
+          pricing: null,
+          terms: null,
+          tenant_id: sent,
+        },
+      },
+    );
+
+    expect(r.status).toBe(200);
+    const updated = admin.queries
+      .map((q) => argsOf(q, "update")?.[0])
+      .find(Boolean);
+    expect(updated).toMatchObject({ tenant_id: sent });
+  });
+});

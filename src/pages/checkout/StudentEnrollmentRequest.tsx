@@ -214,6 +214,8 @@ export default function StudentEnrollmentRequest() {
     }));
 
   const [submitting, setSubmitting] = useState(false);
+  // 제출 중인 버튼이 본인 결제인지(true) 학부모 결제 요청인지(false). 두 버튼이 함께 보일 때 문구를 구분한다.
+  const [submittingSelf, setSubmittingSelf] = useState(false);
   const [showFailModal, setShowFailModal] = useState(false);
   // { title, body } | null — 학부모 미연결 이외의 서버 제출 실패(일반 오류/중복 요청).
   const [submitError, setSubmitError] = useState<SubmitError | null>(null);
@@ -268,9 +270,10 @@ export default function StudentEnrollmentRequest() {
   const hasSelection = selectedItems.length > 0 || addonItems.length > 0;
   const canSubmit = hasSelection && !submitting;
 
-  async function handleSubmit() {
+  async function handleSubmit(self: boolean) {
     if (!canSubmit || !user) return;
     setSubmitting(true);
+    setSubmittingSelf(self);
     // id 만 보낸다, parentProfileId, 금액류는 서버가 신뢰하지 않고 무시한다
     // (api/_routes/payment/request-enrollment.ts 신뢰 경계 주석 참고).
     const items = [
@@ -278,7 +281,7 @@ export default function StudentEnrollmentRequest() {
       ...addonItems.map((i) => ({ id: i.id, quantity: i.quantity })),
     ];
     try {
-      if (paysSelf) {
+      if (self) {
         await startSelfPayment(items);
         return;
       }
@@ -562,26 +565,38 @@ export default function StudentEnrollmentRequest() {
               </p>
             )}
             {selfPurchase.data && (
-              <button
-                type="button"
-                onClick={handleSubmit}
-                disabled={!canSubmit}
-                className={`w-full shrink-0 rounded-xl py-3.5 text-[0.875rem] font-semibold leading-5 transition sm:w-auto sm:px-8 ${
-                  paysSelf ? "sm:ml-auto " : ""
-                }${
-                  canSubmit
-                    ? "bg-primary text-white hover:brightness-125"
-                    : "cursor-not-allowed border border-line bg-surface-card text-ink"
-                }`}
-              >
-                {paysSelf
-                  ? submitting
-                    ? "결제 준비 중…"
-                    : "결제하기"
-                  : submitting
-                    ? "요청하는 중…"
-                    : "결제 요청"}
-              </button>
+              <>
+                {paysSelf && (
+                  <button
+                    type="button"
+                    onClick={() => void handleSubmit(false)}
+                    disabled={!canSubmit}
+                    className="w-full shrink-0 rounded-xl border border-line bg-white py-3.5 text-[0.875rem] font-semibold leading-5 text-ink transition hover:bg-surface-card disabled:cursor-not-allowed sm:ml-auto sm:w-auto sm:px-8"
+                  >
+                    {submitting && !submittingSelf
+                      ? "요청하는 중…"
+                      : "학부모에게 결제 요청"}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void handleSubmit(paysSelf)}
+                  disabled={!canSubmit}
+                  className={`w-full shrink-0 rounded-xl py-3.5 text-[0.875rem] font-semibold leading-5 transition sm:w-auto sm:px-8 ${
+                    canSubmit
+                      ? "bg-primary text-white hover:brightness-125"
+                      : "cursor-not-allowed border border-line bg-surface-card text-ink"
+                  }`}
+                >
+                  {paysSelf
+                    ? submitting && submittingSelf
+                      ? "결제 준비 중…"
+                      : "결제하기"
+                    : submitting
+                      ? "요청하는 중…"
+                      : "결제 요청"}
+                </button>
+              </>
             )}
           </div>
         </div>

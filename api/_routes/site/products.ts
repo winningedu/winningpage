@@ -19,7 +19,7 @@ const guard = publicRoute({
 });
 
 const COLUMNS =
-  "id, service_key, service_name, service_desc, service_sort_order, sort_order, name, list_price, price, badge, is_recommended, is_active, is_orderable, tenant_id, sale_ends_at, addon_only";
+  "id, service_key, service_name, service_desc, service_sort_order, sort_order, name, list_price, price, badge, is_recommended, is_active, is_orderable, tenant_id, sale_ends_at, display_ends_on, addon_only";
 
 export const products = publicFactory
   .createApp()

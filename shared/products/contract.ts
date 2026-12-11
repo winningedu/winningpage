@@ -107,7 +107,7 @@ export const productCreateBody = z
     is_recommended: z.boolean().default(false),
     display_starts_on: calendarDate,
     display_ends_on: calendarDate,
-    // 노출 범위를 좁힐 소속. null 은 전체 노출이다(PRD-02#6.3).
+    // 노출 범위를 한 소속으로 좁히면 그 소속, 전체 노출이면 null 이다(PRD-02#5).
     tenant_id: uuidId.nullable().default(null),
     validity: productValidity,
     session_quota: positiveInt.nullable(),
@@ -132,8 +132,8 @@ export const productUpdateBody = z
     display_ends_on: z.iso.date().nullable(),
     // 장기이용 할인 상품의 기준 월 정가. 그 밖의 상품은 보내도 저장하지 않는다.
     base_monthly_price: positiveInt.nullable(),
-    // 노출 범위를 좁힐 소속. null 은 전체 노출이다(PRD-02#6.3).
-    tenant_id: uuidId.nullable(),
+    // 보내지 않으면 저장된 노출 범위를 그대로 둔다. null 은 전체 노출이다.
+    tenant_id: uuidId.nullable().optional(),
     pricing: z
       .object({ list_price: won, discount_rate: discountRatePercent })
       .nullable(),

@@ -87,7 +87,7 @@ const DISCOUNT_RATE = /^[1-9]\d?$/;
 const FIELD_ID: Record<CheckedField, string> = {
   category: "product-category",
   name: "product-name",
-  tenant: "package-tenant",
+  tenant: "product-tenant",
   startsOn: DISPLAY_PERIOD_IDS.startsOn,
   endsOn: DISPLAY_PERIOD_IDS.endsOn,
   validity: "product-validity",
@@ -299,7 +299,6 @@ export default function ProductForm({
       summary,
       status,
       is_recommended: recommended ?? false,
-      tenant_id: custom ? tenantId : null,
       display_starts_on: startsOn || null,
       display_ends_on: endsOn || null,
       base_monthly_price: longTermDiscount ? Number(basePrice) : null,
@@ -321,6 +320,8 @@ export default function ProductForm({
             },
             session_quota: countMode === "count" ? Number(count) : null,
           };
+    // 노출 범위를 좁힌 소속. 전체 노출이면 null 이다.
+    const scope = custom ? tenantId : null;
     const result = {
       onSuccess: () => {
         toastSuccess("저장 완료");
@@ -332,6 +333,7 @@ export default function ProductForm({
       update.mutate(
         {
           ...shared,
+          ...(scope !== product.tenant_id && { tenant_id: scope }),
           pricing: keepsPricing ? null : pricing,
           terms: keepsTerms ? null : terms,
         },
@@ -339,7 +341,14 @@ export default function ProductForm({
       );
     } else if (terms) {
       create.mutate(
-        { ...shared, ...pricing, ...terms, id, category_key: categoryKey },
+        {
+          ...shared,
+          ...pricing,
+          ...terms,
+          ...(scope !== null && { tenant_id: scope }),
+          id,
+          category_key: categoryKey,
+        },
         result,
       );
     }
@@ -393,6 +402,7 @@ export default function ProductForm({
           />
         </div>
         <TenantScopeField
+          id={FIELD_ID.tenant}
           custom={custom}
           tenantId={tenantId}
           error={errors.tenant}

@@ -122,7 +122,7 @@ const COUPON = {
   valid_until: null,
   is_active: true,
   eligible: true,
-  reason: null,
+  reason: null as string | null,
   owner_is_student: true,
 };
 const RESPONDED = {
@@ -252,9 +252,7 @@ describe("ParentCheckout 서버 호출", () => {
     });
     renderCheckout();
 
-    expect(
-      await screen.findByText("쿠폰을 불러오지 못했습니다."),
-    ).toBeVisible();
+    expect(await screen.findByText("쿠폰을 불러오지 못했어요.")).toBeVisible();
   });
 
   it("없는 쿠폰 코드는 안내하고, 있는 코드는 목록에 더해 고른다", async () => {
@@ -266,7 +264,7 @@ describe("ParentCheckout 서버 호출", () => {
     fireEvent.change(input, { target: { value: "NOPE" } });
     fireEvent.click(screen.getByRole("button", { name: "적용" }));
     expect(
-      await screen.findByText("유효하지 않은 쿠폰 코드입니다."),
+      await screen.findByText("유효하지 않은 쿠폰 코드예요."),
     ).toBeVisible();
     expect(mocks.post).toHaveBeenCalledWith(
       "checkout/coupon-by-code",
@@ -347,7 +345,7 @@ describe("ParentCheckout 서버 호출", () => {
 
     fireEvent.click(await payButton());
 
-    expect(await screen.findByText("결제요청에 실패했습니다.")).toBeVisible();
+    expect(await screen.findByText("결제요청에 실패했어요.")).toBeVisible();
     expect(mocks.post.mock.calls.map((c) => c[0])).toEqual([
       "checkout/agree-payment-terms",
     ]);
@@ -356,13 +354,13 @@ describe("ParentCheckout 서버 호출", () => {
 
   it.each([
     ["NOT_ORDER_PARENT", "학부모 본인만 진행할 수 있는 결제 요청이에요."],
-    ["ORDER_NOT_PENDING", "이미 처리된 결제 요청입니다."],
-    ["ORDER_NOT_FOUND", "결제 요청 정보를 불러오지 못했습니다."],
+    ["ORDER_NOT_PENDING", "이미 처리된 결제 요청이에요."],
+    ["ORDER_NOT_FOUND", "결제 요청 정보를 불러오지 못했어요."],
     [
       "TIME_ZONE_REQUIRED",
       "시간대를 확인할 수 없어요. 페이지를 새로 고친 뒤 다시 시도해 주세요.",
     ],
-    ["INTERNAL_ERROR", "결제요청에 실패했습니다."],
+    ["INTERNAL_ERROR", "결제요청에 실패했어요."],
   ])(
     "수락이 %s 로 실패하면 안내 문구를 보이고 결제창을 열지 않는다",
     async (code, text) => {
@@ -396,7 +394,7 @@ describe("ParentCheckout 서버 호출", () => {
 
     expect(
       await screen.findByText(
-        "학생이 지금 결제하고 있어 상품을 바꿀 수 없습니다.",
+        "학생이 지금 결제하고 있어 상품을 바꿀 수 없어요.",
       ),
     ).toBeVisible();
     expect(mocks.requestPayment).not.toHaveBeenCalled();
@@ -467,7 +465,7 @@ describe("ParentCheckout 서버 호출", () => {
 
     expect(
       await screen.findByText(
-        "결제 금액이 변경되었습니다. 쿠폰 적용 내용을 다시 확인해 주세요.",
+        "결제 금액이 변경됐어요. 쿠폰 적용 내용을 다시 확인해 주세요.",
       ),
     ).toBeVisible();
   });
@@ -702,7 +700,7 @@ describe("ParentCheckout 상품 목록과 금액 요약", () => {
     fireEvent.click(await screen.findByText("신규 쿠폰"));
     fireEvent.click(await payButton());
     const notice =
-      "결제 금액이 변경되었습니다. 쿠폰 적용 내용을 다시 확인해 주세요.";
+      "결제 금액이 변경됐어요. 쿠폰 적용 내용을 다시 확인해 주세요.";
     expect(await screen.findByText(notice)).toBeVisible();
 
     fireEvent.click(screen.getByText("추가 쿠폰"));
@@ -751,5 +749,22 @@ describe("ParentCheckout 상품 목록과 금액 요약", () => {
 
     expect(document.querySelector("s")).toHaveTextContent("정가 12,000원");
     expect(screen.getByText("판매가")).toHaveClass("sr-only");
+  });
+});
+
+describe("CPN-02#7.2 CPN-02#8.1 적용할 수 없는 쿠폰의 사유", () => {
+  it.each([
+    ["not_applicable", "이 상품에는 쓸 수 없는 쿠폰이에요."],
+    [
+      "exceeds_applicable",
+      "적용되는 상품의 금액이 할인 금액보다 커야 쓸 수 있어요.",
+    ],
+  ])("%s 는 안내하고 고를 수 없다", async (reason, text) => {
+    serve({ coupons: [{ ...COUPON, eligible: false, reason }] });
+    renderCheckout();
+
+    const coupon = await screen.findByRole("button", { name: /신규 쿠폰/ });
+    expect(coupon).toHaveTextContent(text);
+    expect(coupon).toBeDisabled();
   });
 });

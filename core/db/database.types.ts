@@ -1648,6 +1648,7 @@ export type Database = {
           discount_amount: number;
           id: number;
           order_id: string;
+          order_item_ids: number[] | null;
           user_id: string | null;
           void_reason: string | null;
           voided_at: string | null;
@@ -1659,6 +1660,7 @@ export type Database = {
           discount_amount: number;
           id?: never;
           order_id: string;
+          order_item_ids?: number[] | null;
           user_id?: string | null;
           void_reason?: string | null;
           voided_at?: string | null;
@@ -1669,6 +1671,7 @@ export type Database = {
           discount_amount?: number;
           id?: never;
           order_id?: string;
+          order_item_ids?: number[] | null;
           user_id?: string | null;
           void_reason?: string | null;
           voided_at?: string | null;
@@ -1743,6 +1746,8 @@ export type Database = {
           discount_rate: number | null;
           discount_type: string;
           ended_at: string | null;
+          excluded_product_ids: string[];
+          grant_on_first_order: boolean;
           grant_on_signup: boolean;
           grant_type: string;
           id: string;
@@ -1752,7 +1757,11 @@ export type Database = {
           max_redemptions: number | null;
           max_uses_per_user: number | null;
           min_amount: number;
+          no_expiry: boolean;
           org_code: string | null;
+          scope_category_keys: string[];
+          scope_product_ids: string[];
+          scope_type: string;
           slug: string;
           stackable: boolean;
           target_customer_id: string | null;
@@ -1760,6 +1769,7 @@ export type Database = {
           target_type: string | null;
           tenant_id: string | null;
           title: string;
+          valid_days: number | null;
           valid_from: string | null;
           valid_until: string | null;
         };
@@ -1771,6 +1781,8 @@ export type Database = {
           discount_rate?: number | null;
           discount_type?: string;
           ended_at?: string | null;
+          excluded_product_ids?: string[];
+          grant_on_first_order?: boolean;
           grant_on_signup?: boolean;
           grant_type?: string;
           id?: string;
@@ -1780,7 +1792,11 @@ export type Database = {
           max_redemptions?: number | null;
           max_uses_per_user?: number | null;
           min_amount?: number;
+          no_expiry?: boolean;
           org_code?: string | null;
+          scope_category_keys?: string[];
+          scope_product_ids?: string[];
+          scope_type?: string;
           slug: string;
           stackable?: boolean;
           target_customer_id?: string | null;
@@ -1788,6 +1804,7 @@ export type Database = {
           target_type?: string | null;
           tenant_id?: string | null;
           title: string;
+          valid_days?: number | null;
           valid_from?: string | null;
           valid_until?: string | null;
         };
@@ -1798,6 +1815,8 @@ export type Database = {
           discount_rate?: number | null;
           discount_type?: string;
           ended_at?: string | null;
+          excluded_product_ids?: string[];
+          grant_on_first_order?: boolean;
           grant_on_signup?: boolean;
           grant_type?: string;
           id?: string;
@@ -1807,7 +1826,11 @@ export type Database = {
           max_redemptions?: number | null;
           max_uses_per_user?: number | null;
           min_amount?: number;
+          no_expiry?: boolean;
           org_code?: string | null;
+          scope_category_keys?: string[];
+          scope_product_ids?: string[];
+          scope_type?: string;
           slug?: string;
           stackable?: boolean;
           target_customer_id?: string | null;
@@ -1815,6 +1838,7 @@ export type Database = {
           target_type?: string | null;
           tenant_id?: string | null;
           title?: string;
+          valid_days?: number | null;
           valid_from?: string | null;
           valid_until?: string | null;
         };
@@ -10061,6 +10085,18 @@ export type Database = {
         };
         Returns: boolean;
       };
+      fn_coupon_issue_valid_until: {
+        Args: { p_no_expiry: boolean; p_today: string; p_valid_days: number };
+        Returns: string;
+      };
+      fn_coupon_order_scope: {
+        Args: { p_coupon_id: string; p_order_id: string };
+        Returns: {
+          amount: number;
+          order_item_ids: number[];
+          restricted: boolean;
+        }[];
+      };
       fn_coupon_org_matches: {
         Args: {
           p_coupon_org_code: string;
@@ -12096,6 +12132,7 @@ export type Database = {
           discount_amount: number;
           id: number;
           order_id: string;
+          order_item_ids: number[] | null;
           user_id: string | null;
           void_reason: string | null;
           voided_at: string | null;

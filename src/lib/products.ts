@@ -4,6 +4,8 @@
 // 호출부가 loading/error 상태를 그대로 사용자에게 안내해야 한다.
 import { useCallback, useEffect, useMemo } from "react";
 import type { z } from "zod";
+import { ymdIn } from "#core/time/day.js";
+import { browserTimeZone } from "#core/time/zone.js";
 import type {
   addonProduct,
   productsItem,
@@ -21,6 +23,7 @@ export type ServiceGroup = z.output<typeof serviceGroup>;
 // 행 모양은 서버 응답 계약(shared/site/products.ts)이다. 쓰는 칸의 뜻은 아래와 같다.
 //   is_orderable  false 여도 카탈로그에는 보이되 셀프서브 결제는 불가(supabase/migrations/20260825000000_products_is_orderable.sql).
 //   tenant_id, sale_ends_at  소속 한정 상품 축(supabase/migrations/20260901050440). filterOrgProducts 가 쓴다.
+//   display_ends_on  노출 마감 일자(달력 날짜). 소속 한정 상품은 이 날짜가 지나면 내린다.
 //   addon_only  true 면 이용 중인 서비스에만 붙는 추가 이용권(row23). 서비스 카탈로그에는 넣지 않고 addons 로 따로 돌려준다.
 type ProductRow = z.output<typeof productsItem>;
 
@@ -48,6 +51,7 @@ function groupProducts(rows: ProductRow[] | null | undefined): {
       isOrderable: r.is_orderable === true,
       tenantId: r.tenant_id,
       saleEndsAt: r.sale_ends_at,
+      displayEndsOn: r.display_ends_on,
     };
     if (r.addon_only === true) {
       addons.push({
@@ -138,13 +142,15 @@ export function useMatchedTenantIds(
 // 한 번 더 적용한다(정본은 여전히 DB — fn_request_enrollment/fn_parent_create_
 // enrollment 가 서버에서 재검증한다, 이 필터는 표시 전용). 규칙: tenant_id 가
 // 없으면 노출, 있으면 matchedTenantIds 에 포함되고 sale_ends_at 이 없거나 아직
-// 지나지 않았을 때만 노출한다. 필터 후 상품이 하나도 남지 않은 서비스 그룹은
+// 지나지 않았고 display_ends_on 이 없거나 보는 사람 시간대의 오늘 이후일 때만
+// 노출한다(마감 일자 당일 포함 여부는 정해지지 않아 당일은 내리지 않는다). 필터 후 상품이 하나도 남지 않은 서비스 그룹은
 // 통째로 뺀다(카탈로그에 빈 섹션을 보여주지 않는다).
 export function filterOrgProducts(
   services: ServiceGroup[],
   matchedTenantIds: string[],
 ): ServiceGroup[] {
   const matched = new Set(matchedTenantIds);
+  const today = ymdIn(new Date(), browserTimeZone());
   return services
     .map((service) => ({
       ...service,
@@ -154,6 +160,7 @@ export function filterOrgProducts(
         if (p.saleEndsAt && new Date(p.saleEndsAt).getTime() <= Date.now()) {
           return false;
         }
+        if (p.displayEndsOn && p.displayEndsOn < today) return false;
         return true;
       }),
     }))

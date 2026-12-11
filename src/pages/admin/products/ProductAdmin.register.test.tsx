@@ -474,3 +474,104 @@ describe("단일 상품 등록 화면", () => {
     expect(screen.getByRole("button", { name: "뒤로가기" })).toBeEnabled();
   });
 });
+
+const TENANTS = {
+  items: [
+    {
+      id: "00000000-0000-4000-8000-0000000000a1",
+      code: "HANA2026",
+      name: "하나은행",
+    },
+    {
+      id: "00000000-0000-4000-8000-0000000000a2",
+      code: "WOORI2026",
+      name: "우리은행",
+    },
+  ],
+};
+
+// 단일 상품의 노출 범위에서 커스텀하기를 켠다.
+async function openScope() {
+  on("GET", "admin/products/tenants", TENANTS);
+  await openForm();
+  fireEvent.click(screen.getByRole("checkbox", { name: "커스텀하기" }));
+  await waitFor(() =>
+    expect(callsTo("GET", "admin/products/tenants")).toHaveLength(1),
+  );
+}
+const scopeInput = () => screen.getByRole("combobox", { name: "소속" });
+// Base UI 는 inputType 이 없는 입력을 자동 채움으로 본다.
+const search = (value: string) => {
+  fireEvent.focus(scopeInput());
+  fireEvent.input(scopeInput(), {
+    target: { value },
+    inputType: "insertText",
+  });
+};
+
+describe("단일 상품의 노출 범위", () => {
+  // PRD-02#5.3
+  test("커스텀하기로 고른 소속 하나를 그 상품의 전용 소속으로 보낸다", async () => {
+    on("POST", "admin/products", productRow());
+    await openScope();
+    fillRequired();
+    search("HANA");
+    fireEvent.click(await screen.findByRole("option", { name: /HANA2026/ }));
+    register();
+
+    await waitFor(() => expect(sentBodies()).toHaveLength(1));
+    expect(sentBodies()[0]).toMatchObject({
+      tenant_id: TENANTS.items[0]?.id,
+    });
+  });
+
+  test("커스텀하기를 켜고 소속을 고르지 않으면 보내지 않는다", async () => {
+    await openScope();
+    fillRequired();
+    register();
+
+    expect(scopeInput()).toHaveAccessibleDescription("소속을 선택해주세요.");
+    expect(sentBodies()).toEqual([]);
+  });
+});
+
+describe("단일 상품의 소속 고르기", () => {
+  const options = () =>
+    screen.queryAllByRole("option").map((option) => option.textContent);
+  const chips = () =>
+    Array.from(
+      document.querySelectorAll("[data-tenant-chip]"),
+      (chip) => chip.textContent,
+    );
+
+  // PRD-02#6.5
+  test("고른 소속은 칩 하나이고 다른 소속을 고르면 바뀐 소속만 보낸다", async () => {
+    on("POST", "admin/products", productRow());
+    await openScope();
+    fillRequired();
+    search("HANA");
+    fireEvent.click(await screen.findByRole("option", { name: /HANA2026/ }));
+    search("WOOR");
+    fireEvent.click(await screen.findByRole("option", { name: /WOORI2026/ }));
+    await waitFor(() => expect(chips()).toEqual(["WOORI2026 | 우리은행"]));
+    register();
+
+    await waitFor(() => expect(sentBodies()).toHaveLength(1));
+    expect(sentBodies()[0]).toMatchObject({
+      tenant_id: TENANTS.items[1]?.id,
+    });
+  });
+
+  // PRD-02#6.7
+  test("친 글자가 코드나 기관명에 든 소속만 보이고 입력칸에 안내 문구가 있다", async () => {
+    await openScope();
+    expect(scopeInput()).toHaveAttribute(
+      "placeholder",
+      "등록된 소속 기업명이나 코드를 입력하세요",
+    );
+    search("WOORI20");
+    await waitFor(() => expect(options()).toEqual(["WOORI2026 | 우리은행"]));
+    search("하나");
+    await waitFor(() => expect(options()).toEqual(["HANA2026 | 하나은행"]));
+  });
+});

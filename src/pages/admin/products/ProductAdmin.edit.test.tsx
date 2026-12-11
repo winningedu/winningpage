@@ -284,3 +284,42 @@ test("횟수를 고치면 유효기간과 횟수를 함께 보낸다", async () 
     terms: { validity: { unit: "month", value: 3 }, session_quota: 8 },
   });
 });
+
+// PRD-03#3.1: 지금 고른 값은 색칠한 칸으로 보인다.
+test("추천배지는 지금 고른 칸만 색칠해 보인다", async () => {
+  openEdit({ is_recommended: false });
+  const off = await screen.findByRole("radio", { name: "OFF" });
+  const on = screen.getByRole("radio", { name: "ON" });
+  expect(off).toHaveClass("bg-primary");
+  expect(on).not.toHaveClass("bg-primary");
+
+  fireEvent.click(on);
+
+  expect(on).toHaveClass("bg-primary");
+  expect(off).not.toHaveClass("bg-primary");
+});
+
+// PRD-02#5.3: 저장된 전용 소속을 채워 열고, 커스텀하기를 끄면 전체 노출로 되돌린다.
+test("저장된 소속을 채워 열고 커스텀하기를 끄면 전체 노출로 되돌려 보낸다", async () => {
+  const tenant = {
+    id: "00000000-0000-4000-8000-0000000000a1",
+    code: "HANA2026",
+    name: "하나은행",
+  };
+  on("GET", "admin/products/tenants", { items: [tenant] });
+  on("PATCH", SINGLE_PATCH, productRow());
+  openEdit({ tenant_id: tenant.id, base_monthly_price: 30000 });
+  const custom = await screen.findByRole("checkbox", { name: "커스텀하기" });
+  expect(custom).toBeChecked();
+  expect(
+    await screen.findByRole("button", { name: "HANA2026 | 하나은행 지우기" }),
+  ).toBeVisible();
+
+  fireEvent.click(custom);
+  fireEvent.click(screen.getByRole("button", { name: "등록" }));
+
+  await waitFor(() => expect(callsTo("PATCH", SINGLE_PATCH)).toHaveLength(1));
+  expect(callsTo("PATCH", SINGLE_PATCH)[0]?.options.json).toMatchObject({
+    tenant_id: null,
+  });
+});
