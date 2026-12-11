@@ -1,5 +1,7 @@
 // 매출조정과 매출취소 화면(REV-05). 매입이 확정되기 전의 오류, 중복결제를 바로잡는다. 돈을 돌려주는 일은 환불(REV-01-2)로만 한다.
 
+import SaleTargetSearch from "@/pages/admin/revenue/SaleTargetSearch";
+
 export default function SalesAdjustAdmin() {
   return (
     <div>
@@ -11,6 +13,7 @@ export default function SalesAdjustAdmin() {
           정정 용도입니다.
         </p>
       </div>
+      <SaleTargetSearch />
     </div>
   );
 }

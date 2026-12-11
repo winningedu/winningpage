@@ -2,7 +2,12 @@
 
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
@@ -12,8 +17,20 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: { get: http.get, post: http.post },
 }));
 
+import { formatDateTime } from "#core/time/format.js";
 import SalesAdjustAdmin from "@/pages/admin/revenue/SalesAdjustAdmin";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
+
+const TARGET = {
+  order_item_id: 11,
+  order_id: "ORD-1",
+  approve_no: "30123456",
+  student_name: "김학생",
+  item_name: "[이용권] 학습진단",
+  paid_at: "2026-12-11T01:00:00+00:00",
+  paid_amount: 90000,
+  cancelled: false,
+};
 
 let adjustments: unknown[] = [];
 let cancellations: unknown[] = [];
@@ -56,5 +73,62 @@ describe("매출조정/매출취소 화면", () => {
     expect(screen.getByRole("note")).toHaveTextContent(
       "이미 결제 매입이 확정된 건은 여기서 취소하지 말고 환불관리(환불처리)로 진행해주세요. 매출조정/매출취소는 매입 확정 전 오류, 중복결제 등 내부 정정 용도입니다.",
     );
+  });
+});
+
+const targetCalls = () =>
+  http.get.mock.calls.filter(([path]) => String(path).endsWith("/targets"));
+
+function search(keyword: string) {
+  fireEvent.change(
+    screen.getByPlaceholderText("이름 / 주문번호 / 승인번호 입력"),
+    { target: { value: keyword } },
+  );
+  fireEvent.click(screen.getByRole("button", { name: "조회" }));
+}
+
+const resultTable = () =>
+  screen.findByRole("region", { name: "대상 조회 결과" });
+
+describe("대상 조회", () => {
+  test("칸이 비면 안내를 보이고 찾지 않는다", () => {
+    renderScreen();
+
+    search("   ");
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "이름, 주문번호 또는 승인번호를 입력해주세요.",
+    );
+    expect(targetCalls()).toEqual([]);
+  });
+
+  test("찾은 건마다 대상 정보와 매출조정, 매출취소 버튼을 보인다", async () => {
+    targets = [TARGET];
+    renderScreen();
+
+    search(" 김학생 ");
+
+    const table = await resultTable();
+    expect(targetCalls()[0]).toEqual([
+      "admin/sales-adjustments/targets",
+      expect.objectContaining({ searchParams: { q: "김학생" } }),
+    ]);
+    const row = within(table).getAllByRole("row")[1] as HTMLElement;
+    for (const text of [
+      "ORD-1",
+      "30123456",
+      "김학생",
+      "[이용권] 학습진단",
+      formatDateTime(TARGET.paid_at),
+      "90,000원",
+    ]) {
+      expect(row).toHaveTextContent(text);
+    }
+    expect(
+      within(row).getByRole("button", { name: "매출조정" }),
+    ).toBeInTheDocument();
+    expect(
+      within(row).getByRole("button", { name: "매출취소" }),
+    ).toBeInTheDocument();
   });
 });
