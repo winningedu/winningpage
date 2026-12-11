@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import mypageRoutes from "./mypageRoutes";
+import mypageRoutes from "@/routes/mypageRoutes";
 
 const byPath = (path: string) => mypageRoutes.find((r) => r.path === path);
 

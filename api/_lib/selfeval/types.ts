@@ -7,6 +7,13 @@
 // 4 생성 성공 / 5 검증 완료 / 6 최종 저장. 모델 호출 단계는 analyze, write, verify 셋이다.
 
 import type { z } from "zod";
+import type { callStructured } from "#api/_lib/ai/gemini.js";
+import type {
+  ANALYSIS_FIELDS,
+  LINK_TYPES,
+} from "#api/_lib/selfeval/constants.js";
+import type { StepFailureKind } from "#api/_lib/selfeval/runModelStep.js";
+import type { TenantDenyReason } from "#api/_lib/tenantUsage.js";
 import type { Tables } from "#core/db/database.types.js";
 import type {
   ReportPayload,
@@ -34,10 +41,6 @@ import type {
   replyPendingSchema,
   stepTerminalSchema,
 } from "#shared/selfeval/session.js";
-import type { callStructured } from "../ai/gemini.js";
-import type { TenantDenyReason } from "../tenantUsage.js";
-import type { ANALYSIS_FIELDS, LINK_TYPES } from "./constants.js";
-import type { StepFailureKind } from "./runModelStep.js";
 
 // ---------------------------------------------------------------------------
 // 모델이 제안한 근거를 서버가 거른다(명세 No.145, 48, 199, 80, 200, 5, 161)

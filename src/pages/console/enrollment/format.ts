@@ -1,9 +1,9 @@
 // W7 이용현황이 쓰는 서비스 이름, 비율 계산, 표기 규칙.
 
 import type { ClassRow } from "#shared/console/enrollment/summary.js";
-import { MIXED_GRADE } from "../classLabel";
-import { CONSOLE_BASE } from "../menu";
-import type { GradeLabeler } from "../types";
+import { MIXED_GRADE } from "@/pages/console/classLabel";
+import { CONSOLE_BASE } from "@/pages/console/menu";
+import type { GradeLabeler } from "@/pages/console/types";
 
 type ServiceKey = (typeof SERVICES)[number]["key"];
 

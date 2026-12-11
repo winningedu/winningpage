@@ -12,9 +12,12 @@
 // 그 사이 재평가로 search_text 가 바뀌었거나 크론이 먼저 처리했으면 0행이 갱신되고
 // superseded 로 건너뛴다.
 
-import type { createSupabaseAdmin } from "../supabaseAdmin.js";
-import type { AiTrace } from "../types.js";
-import { embedText, getEmbeddingModel } from "./embeddings.js";
+import {
+  embedText,
+  getEmbeddingModel,
+} from "#api/_lib/performance/embeddings.js";
+import type { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
+import type { AiTrace } from "#api/_lib/types.js";
 
 export interface InstantEmbedOutcome {
   status: "embedded" | "skipped" | "failed";

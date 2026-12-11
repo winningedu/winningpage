@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { SCORE_RUBRIC } from "./dictionaries.js";
-import type { ScoreCheck, ScoreItemKey } from "./types.js";
+import { SCORE_RUBRIC } from "#api/_lib/selfeval/dictionaries.js";
+import type { ScoreCheck, ScoreItemKey } from "#api/_lib/selfeval/types.js";
 import {
   applyDeterministicChecks,
   growthSignalChecks,
-} from "./verifyChecks.js";
+} from "#api/_lib/selfeval/verifyChecks.js";
 
 function modelChecks(pass: boolean) {
   const out = {} as Record<ScoreItemKey, ScoreCheck[]>;

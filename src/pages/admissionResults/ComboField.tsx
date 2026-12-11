@@ -7,8 +7,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { PopoverStatus } from "./StateBlocks";
-import type { ComboOption, ComboValue } from "./types";
+import { PopoverStatus } from "@/pages/admissionResults/StateBlocks";
+import type { ComboOption, ComboValue } from "@/pages/admissionResults/types";
 
 /**
  * 셀렉터 바의 입력형 combobox 1개. 대학교/모집단위 두 필드가 이 컴포넌트를 공유하고

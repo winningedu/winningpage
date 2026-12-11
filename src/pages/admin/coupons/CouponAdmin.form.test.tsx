@@ -6,12 +6,21 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 vi.mock(
   "@/lib/http/client",
-  async () => (await import("./fakeApi")).clientMock,
+  async () => (await import("@/pages/admin/coupons/fakeApi")).clientMock,
 );
 
 import { toast } from "@/components/ui/toast";
-import { callsTo, FakeApiError, on, resetApi } from "./fakeApi";
-import { couponRow, listBody, renderCoupons } from "./testKit";
+import {
+  callsTo,
+  FakeApiError,
+  on,
+  resetApi,
+} from "@/pages/admin/coupons/fakeApi";
+import {
+  couponRow,
+  listBody,
+  renderCoupons,
+} from "@/pages/admin/coupons/testKit";
 
 beforeEach(() => {
   resetApi();

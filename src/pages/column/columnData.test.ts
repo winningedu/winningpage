@@ -20,7 +20,7 @@ import {
   ALL_CATEGORY,
   fetchColumnCategories,
   getCategoryLabel,
-} from "./columnData";
+} from "@/pages/column/columnData";
 
 describe("getCategoryLabel", () => {
   it("목록에 있는 category 는 그대로 돌려준다", () => {

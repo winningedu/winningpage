@@ -4,15 +4,15 @@
 import { randomBytes, randomInt, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { MAX_PASSWORD_LENGTH, SYNTHETIC_DOMAIN } from "../auth/login.js";
-import { ProblemError } from "../hono/problem.js";
+import { MAX_PASSWORD_LENGTH, SYNTHETIC_DOMAIN } from "#api/_lib/auth/login.js";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
+import { loadTenant } from "#api/_lib/console/directory.js";
+import type { ConsoleAuditCtx } from "#api/_lib/console/types.js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
 import {
   type AlimtalkSendOutcome,
   sendAndLog,
-} from "../messaging/alimtalkSend.js";
-import { writeConsoleAuditLog } from "./audit.js";
-import { loadTenant } from "./directory.js";
-import type { ConsoleAuditCtx } from "./types.js";
+} from "#api/_lib/messaging/alimtalkSend.js";
 
 interface ScryptOptions {
   N: number;

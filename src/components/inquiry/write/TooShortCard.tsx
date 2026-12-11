@@ -1,4 +1,4 @@
-import { tooShortMessage } from "./writeLogic";
+import { tooShortMessage } from "@/components/inquiry/write/writeLogic";
 
 // 300자 미만 제출(No.77). 평가를 실행하지 않았고 이용 횟수는 차감되지 않는다.
 export default function TooShortCard({ total }: { total: number | null }) {

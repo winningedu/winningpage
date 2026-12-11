@@ -1,32 +1,29 @@
 // GET /api/console/students/detail 계약 검증(W6a 학생 상세). 실명으로 보이고 여는 일은 접근 로그에 남는다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { studentDetailResponseSchema } from "#shared/console/students/detail.js";
-import { callRoute } from "../../../_lib/adminRoute.testkit.js";
-import type { KitState } from "../../../_lib/console/consoleTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import type { KitState } from "#api/_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,
   createKitState,
   matchRows,
   schoolAdminActor,
-} from "../../../_lib/console/consoleTestKit.js";
-import {
-  gateReads,
-  type ReadGate,
-} from "../../../_lib/console/readGateTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { gateReads, type ReadGate } from "#api/_lib/console/readGateTestKit.js";
+import { studentDetailResponseSchema } from "#shared/console/students/detail.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
   gate: null as ReadGate | null,
 }));
 
-vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.gate?.admin ?? createFakeAdmin(kit.state),
 }));
 
-import { app } from "../../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/console/students/detail" };
 const get = (query: Record<string, string> = { studentId: "s1" }) =>

@@ -24,8 +24,8 @@ import {
   fetchRoles,
   type RoleWithPermissions,
   roleKeys,
-} from "./api";
-import { RoleEditorRoute } from "./RoleEditor";
+} from "@/pages/admin/staff/api";
+import { RoleEditorRoute } from "@/pages/admin/staff/RoleEditor";
 
 interface AdminRolesAdminProps {
   config: { title: string; searchPlaceholder: string; [key: string]: unknown };

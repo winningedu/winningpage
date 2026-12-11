@@ -15,7 +15,7 @@ import {
   buildSummaryRows,
   percent,
   type RevenueRowLike,
-} from "./revenueDashboard";
+} from "@/lib/revenueDashboard";
 
 const row = (over: Partial<RevenueRowLike> = {}): RevenueRowLike => ({
   paid_at: "2026-08-20T05:00:00Z",

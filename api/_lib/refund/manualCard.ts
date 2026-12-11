@@ -2,6 +2,18 @@
 // 토스를 부르기 전에 결제 조회로 이 창 키 꼬리표([mr:<창 키>])가 붙은 취소가 이미 있는지 본다. 있으면 취소를 다시 보내지 않고 그 취소로 확정한다(이어받기).
 // 결제사가 분명히 거절하면(재시도로 바뀌지 않는 4xx) 줄을 실패로 닫고, 결과를 알 수 없으면(5xx, 시간 초과, 네트워크) 줄을 처리 중으로 두고 다시 보내라고 알린다.
 
+import { ProblemError } from "#api/_lib/hono/problem.js";
+import { throwManualRpcError } from "#api/_lib/refund/manualRpc.js";
+import type { UserDb } from "#api/_lib/refund/types.js";
+import { getEnv } from "#api/_lib/supabaseAdmin.js";
+import { tossFetch } from "#api/_lib/tossFetch.js";
+import {
+  buildTaggedCancelBody,
+  findTaggedCancel,
+  isVirtualAccountPayment,
+  TOSS_PAYMENT_QUERY_URL,
+  type TossPaymentLookup,
+} from "#api/_routes/payment/complete-refund.js";
 import type { Json } from "#core/db/database.types.js";
 import { COMPLETE_REFUND_CODE } from "#shared/payment/complete-refund.js";
 import {
@@ -9,18 +21,6 @@ import {
   manualRefundRowSchema,
   manualRefundStoredRowSchema,
 } from "#shared/refund/manual.js";
-import {
-  buildTaggedCancelBody,
-  findTaggedCancel,
-  isVirtualAccountPayment,
-  TOSS_PAYMENT_QUERY_URL,
-  type TossPaymentLookup,
-} from "../../_routes/payment/complete-refund.js";
-import { ProblemError } from "../hono/problem.js";
-import { getEnv } from "../supabaseAdmin.js";
-import { tossFetch } from "../tossFetch.js";
-import { throwManualRpcError } from "./manualRpc.js";
-import type { UserDb } from "./types.js";
 
 export interface ManualCardInput {
   orderId: string;

@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   discardAttachmentBody,
   discardAttachmentResponse,
-} from "./discard-attachment.js";
+} from "#shared/performance/discard-attachment.js";
 
 const ID = "3f2b8c1e-9d4a-4b6e-8a1c-0e5d7f9a2b3c";
 

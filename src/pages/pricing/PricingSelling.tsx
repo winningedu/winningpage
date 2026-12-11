@@ -16,11 +16,11 @@ import {
 } from "@/lib/products";
 import { useCoupons } from "@/lib/site/hooks";
 import { supabase } from "@/lib/supabase";
-import { formatCouponDeadline } from "./couponDeadline";
+import { formatCouponDeadline } from "@/pages/pricing/couponDeadline";
 import {
   BODY as PARENT_BODY,
   TITLE as PARENT_TITLE,
-} from "./parentPricingCopy";
+} from "@/pages/pricing/parentPricingCopy";
 
 // 서비스별 단일 선택 맵: { [serviceKey]: productId }
 type SelectedMap = Record<string, string>;

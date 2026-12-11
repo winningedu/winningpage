@@ -1,10 +1,10 @@
 // 7p 입결, hidden for M3 (22 r70-r77).
 
-import { copy, fill, reportCell } from "../copy.js";
-import { OPTIONS } from "../options.js";
-import { sheetRows, textCell } from "../sheet.js";
-import type { Engine, Page7 } from "../types.js";
-import { gradeLabel } from "./p1.js";
+import { copy, fill, reportCell } from "#core/diagnosis-v3/copy.js";
+import { OPTIONS } from "#core/diagnosis-v3/options.js";
+import { gradeLabel } from "#core/diagnosis-v3/pages/p1.js";
+import { sheetRows, textCell } from "#core/diagnosis-v3/sheet.js";
+import type { Engine, Page7 } from "#core/diagnosis-v3/types.js";
 
 // 08 r14 C: "70 이상 안정 / 50 이상 적정 / 30 이상 소신 / 그 외 위험"
 const sheet08 = sheetRows("08_합격가능성");

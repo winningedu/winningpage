@@ -3,8 +3,8 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
-import QuotaExhaustedBanner from "./QuotaExhaustedBanner";
-import QuotaExhaustedCard from "./QuotaExhaustedCard";
+import QuotaExhaustedBanner from "@/components/performance/quota/QuotaExhaustedBanner";
+import QuotaExhaustedCard from "@/components/performance/quota/QuotaExhaustedCard";
 
 vi.mock("@/config/site", () => ({
   site: { features: { tenantServiceGate: true } },

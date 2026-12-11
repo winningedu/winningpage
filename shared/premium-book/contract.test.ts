@@ -6,7 +6,7 @@ import {
   PREMIUM_BOOK_MAX_PAGES,
   pageBody,
   pageIdParams,
-} from "./contract.js";
+} from "#shared/premium-book/contract.js";
 
 describe("pageBody", () => {
   test("sort_order 정수와 image_url 두 컬럼만 받는다", () => {

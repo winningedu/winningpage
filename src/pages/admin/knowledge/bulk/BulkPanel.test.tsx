@@ -1,11 +1,13 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-vi.mock("./xlsxDownload", () => ({ downloadXlsx: vi.fn() }));
+vi.mock("@/pages/admin/knowledge/bulk/xlsxDownload", () => ({
+  downloadXlsx: vi.fn(),
+}));
 
-import { renderWithQuery } from "../testKit";
-import BulkPanel from "./BulkPanel";
-import { downloadXlsx } from "./xlsxDownload";
+import BulkPanel from "@/pages/admin/knowledge/bulk/BulkPanel";
+import { downloadXlsx } from "@/pages/admin/knowledge/bulk/xlsxDownload";
+import { renderWithQuery } from "@/pages/admin/knowledge/testKit";
 
 const config = {
   title: "위닝 수행 주제 DB",

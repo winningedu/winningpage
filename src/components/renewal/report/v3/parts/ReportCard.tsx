@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
+import CopyText from "@/components/renewal/report/v3/parts/CopyText";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import CopyText from "./CopyText";
 
 interface ReportCardProps {
   title: string;

@@ -2,7 +2,7 @@
 // 스크롤로 들어온 제목은 현재 위치로 표시하고, 항목을 누르면 본문 스크롤 칸을 그 제목으로 옮기고 초점을 준다.
 
 import { type RefObject, useCallback, useEffect, useState } from "react";
-import type { ReportHeading } from "./types";
+import type { ReportHeading } from "@/pages/console/coaching/types";
 
 interface ActiveInput {
   /** 제목마다 화면 위에서 잰 위쪽 위치. */

@@ -10,16 +10,22 @@ const mocks = vi.hoisted(() => ({ getSession: vi.fn() }));
 vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
-vi.mock("./useIdleLogout", () => ({ useIdleLogout: vi.fn() }));
+vi.mock("@/pages/console/useIdleLogout", () => ({ useIdleLogout: vi.fn() }));
 
 import { z } from "zod";
 import { api } from "@/lib/http/client";
-import ConsoleGate from "./ConsoleGate";
-import ConsoleLayout from "./ConsoleLayout";
-import ProxySelectPage from "./proxy-select/ProxySelectPage";
-import TenantSwitcher from "./TenantSwitcher";
-import { ToastProvider } from "./Toast";
-import { adminMe, problem, proxyMe, renderRoutes, stubApi } from "./testUtils";
+import ConsoleGate from "@/pages/console/ConsoleGate";
+import ConsoleLayout from "@/pages/console/ConsoleLayout";
+import ProxySelectPage from "@/pages/console/proxy-select/ProxySelectPage";
+import TenantSwitcher from "@/pages/console/TenantSwitcher";
+import { ToastProvider } from "@/pages/console/Toast";
+import {
+  adminMe,
+  problem,
+  proxyMe,
+  renderRoutes,
+  stubApi,
+} from "@/pages/console/testUtils";
 
 const schoolSchema = z.object({ name: z.string() });
 

@@ -2,8 +2,8 @@ import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, test, vi } from "vitest";
-import CascadingSelect from "./CascadingSelect";
-import type { CascadeLevel } from "./types";
+import CascadingSelect from "@/components/renewal/survey/CascadingSelect";
+import type { CascadeLevel } from "@/components/renewal/survey/types";
 
 // QA 시트 행342(2026-09-02) — 대학/학과 후보가 길어 검색형 콤보박스로 전환한 동작을 검증한다.
 // admissionType/detailType 은 후보가 적어 기존 버튼 드롭다운을 유지하므로 별도로 확인한다.

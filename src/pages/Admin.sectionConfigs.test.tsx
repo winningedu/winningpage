@@ -15,7 +15,7 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
-import { sectionConfigProblems } from "./Admin";
+import { sectionConfigProblems } from "@/pages/Admin";
 
 describe("섹션 config", () => {
   it("모든 섹션이 자기 화면이 읽는 필드를 갖는다", () => {

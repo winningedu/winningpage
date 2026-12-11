@@ -5,7 +5,7 @@
 // 위닝 DB 에서는 qa_accounts 가 비어 있어 isQaAccount 가 항상 false 이고 동작은 달라지지 않는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getBearerToken } from "./serviceAccess.js";
+import { getBearerToken } from "#api/_lib/serviceAccess.js";
 
 export const QA_ACCOUNT_MESSAGE = "QA 계정이라 이 기능은 작동하지 않아요.";
 /** QA 본사 관리자의 쓰기 요청. */

@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import PremiumSectionHeading from "./PremiumSectionHeading";
+import PremiumSectionHeading from "@/components/premium/PremiumSectionHeading";
 import {
   PREMIUM_CONTAINER_CLASS,
   PREMIUM_DARK_SECTION_BG_CLASS,
   PREMIUM_SECTION_PADDING_CLASS,
-} from "./premiumTokens";
+} from "@/components/premium/premiumTokens";
 
 // §2 실적 pill 목록 — 데이터는 페이지가 premiumStaticData.ts의 PREMIUM_ACHIEVEMENTS를 그대로
 // items로 내려준다(premium-db-decouple 이전엔 premium_achievements 테이블 조회였으나 테이블

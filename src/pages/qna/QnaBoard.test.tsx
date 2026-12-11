@@ -40,7 +40,7 @@ vi.mock("@/context/AuthProvider", () => ({
 import { QNA_TITLE_MAX } from "#shared/qna/posts.js";
 import { ToastProvider } from "@/context/ToastContext";
 import { ApiError } from "@/lib/http/client";
-import QnaBoard from "./QnaBoard";
+import QnaBoard from "@/pages/qna/QnaBoard";
 
 const ROWS = [
   {

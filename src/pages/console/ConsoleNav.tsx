@@ -3,16 +3,19 @@
 import { Link } from "react-router";
 import type { ConsoleMe } from "#shared/console/me.js";
 import { cn } from "@/lib/utils";
-import Chip from "./Chip";
+import Chip from "@/pages/console/Chip";
 import {
   classLabel,
   gradeLabel,
   isAcademyOrg,
   primaryClass,
-} from "./classLabel";
-import { findMenuItem, menuFor, menuLabel } from "./menu";
-import { ADMIN_ROLE_LABEL, HOMEROOM_ROLE_LABEL } from "./roleLabel";
-import TenantSwitcher from "./TenantSwitcher";
+} from "@/pages/console/classLabel";
+import { findMenuItem, menuFor, menuLabel } from "@/pages/console/menu";
+import {
+  ADMIN_ROLE_LABEL,
+  HOMEROOM_ROLE_LABEL,
+} from "@/pages/console/roleLabel";
+import TenantSwitcher from "@/pages/console/TenantSwitcher";
 
 interface ConsoleNavProps {
   me: ConsoleMe;

@@ -10,7 +10,7 @@ vi.mock("@/config/site", () => ({
   },
 }));
 
-import { COLUMN_KINDS, getColumnKind, getVideoId } from "./kind";
+import { COLUMN_KINDS, getColumnKind, getVideoId } from "@/pages/column/kind";
 
 beforeEach(() => {
   state.video = true;

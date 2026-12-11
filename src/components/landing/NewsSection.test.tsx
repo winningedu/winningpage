@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, test, vi } from "vitest";
-import NewsSection from "./NewsSection";
+import NewsSection from "@/components/landing/NewsSection";
 
 vi.mock("@/config/site", () => ({
   site: {

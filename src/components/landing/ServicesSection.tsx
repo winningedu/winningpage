@@ -1,8 +1,10 @@
 import { useMemo } from "react";
+import ServiceCard, {
+  type Service,
+} from "@/components/landing/services/ServiceCard";
 import { isPremiumLink } from "@/components/premium/premiumRoutesPaths";
 import { isHiddenProgramLink } from "@/config/programs";
 import { site } from "@/config/site";
-import ServiceCard, { type Service } from "./services/ServiceCard";
 
 interface ServicesSectionProps {
   services?: Service[];

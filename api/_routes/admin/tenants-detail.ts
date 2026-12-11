@@ -12,6 +12,15 @@
 //   쓰기는 관리자 본인 토큰 클라이언트로 한다. 변경 이력 트리거(fn_log_settings_change)가 auth.uid() 를 변경자로 남기고 RLS 가 메뉴 권한이다.
 // 권한: 관리자 + 메뉴 tenants(GET view, 쓰기 edit).
 
+import { admin, userClient } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import {
+  methodNotAllowed,
+  notFound,
+  ProblemError,
+} from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { SERVICE_CREDIT_PROGRAMS } from "#api/_lib/service-credit/programs.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
 import {
   patchTenantBody,
@@ -24,15 +33,6 @@ import {
   tenantIdParams,
   usageDefaultsSchema,
 } from "#shared/tenants/detail.js";
-import { admin, userClient } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import {
-  methodNotAllowed,
-  notFound,
-  ProblemError,
-} from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { SERVICE_CREDIT_PROGRAMS } from "../../_lib/service-credit/programs.js";
 
 const TENANT_COLUMNS =
   "id, code, name, region, org_type, tier, contract_start_date, contract_end_date, term_months, mou_status, grace_ends_on, trial_start_date, trial_end_date, contact_name, contact_phone, contact_mobile, contact_email, address, main_phone, homepage, is_catch_all, updated_at";

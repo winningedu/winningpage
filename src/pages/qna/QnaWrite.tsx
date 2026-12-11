@@ -2,16 +2,20 @@ import { useNavigate } from "react-router";
 import { useAuth } from "@/context/AuthProvider";
 import { useToast } from "@/context/ToastContext";
 import { ApiError } from "@/lib/http/client";
-import { useCreatePost, useQnaAuthor } from "./api";
-import { clearDraft, readDraft, saveDraft } from "./draft";
+import { useCreatePost, useQnaAuthor } from "@/pages/qna/api";
+import { clearDraft, readDraft, saveDraft } from "@/pages/qna/draft";
 import {
   qnaErrorMessage,
   rejectedUploadId,
   submitErrorMessage,
-} from "./errors";
-import { authorLabelOf, emptyValues, toCreateBody } from "./formValues";
-import QnaPostForm from "./QnaPostForm";
-import type { QnaFormValues } from "./types";
+} from "@/pages/qna/errors";
+import {
+  authorLabelOf,
+  emptyValues,
+  toCreateBody,
+} from "@/pages/qna/formValues";
+import QnaPostForm from "@/pages/qna/QnaPostForm";
+import type { QnaFormValues } from "@/pages/qna/types";
 
 // 글쓰기(/online-inquiry/write). 이름과 소속은 서버가 프로필에서 채우고(결정 11), 화면은 미리 보여 준다.
 // 소속은 서버가 정한 값을 그대로 쓴다(기관 이름, 기본 소속이거나 없으면 학교 이름, 둘 다 없으면 이름만).

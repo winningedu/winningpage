@@ -1,6 +1,6 @@
 // 작성본 글자 수, 자리표시자, 평가 전 검사 테스트(명세 No.71, 72, 77, 78, 129).
 import { describe, expect, it } from "vitest";
-import { MIN_SUBMISSION_CHARS } from "./constants.js";
+import { MIN_SUBMISSION_CHARS } from "#api/_lib/inquiry/constants.js";
 import {
   checkSubmissionForEvaluation,
   countChars,
@@ -11,8 +11,8 @@ import {
   shortageOf,
   stripPlaceholders,
   totalForMinimum,
-} from "./submission.js";
-import type { SubmissionSections } from "./types.js";
+} from "#api/_lib/inquiry/submission.js";
+import type { SubmissionSections } from "#api/_lib/inquiry/types.js";
 
 const empty: SubmissionSections = {
   I: "",

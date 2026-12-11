@@ -2,22 +2,22 @@
 // 스쿨멘토는 기관 상태로 막고 tenantReason 을 싣는다. 위닝 응답에는 tenantReason 이 없다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   createFakeDb,
   createFakeSupabase,
   type FakeDb,
-} from "../../_lib/fakeSupabase.testkit.js";
+} from "#api/_lib/fakeSupabase.testkit.js";
 
 const state = vi.hoisted(() => ({ db: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => state.db,
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/selfeval/session" };
 

@@ -13,9 +13,12 @@ vi.mock("@/config/site", async (importOriginal) => {
   };
 });
 
-import { gradeLabel } from "../classLabel";
-import { buildEnrollmentGrid, enrollmentFileName } from "./exportGrid";
-import type { ClassRow } from "./format";
+import { gradeLabel } from "@/pages/console/classLabel";
+import {
+  buildEnrollmentGrid,
+  enrollmentFileName,
+} from "@/pages/console/enrollment/exportGrid";
+import type { ClassRow } from "@/pages/console/enrollment/format";
 
 const row = (over: Partial<ClassRow> = {}): ClassRow => ({
   classId: "c1",

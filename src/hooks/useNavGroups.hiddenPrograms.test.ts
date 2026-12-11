@@ -15,7 +15,7 @@ vi.mock("@/config/site", () => ({
   },
 }));
 
-const { removeHiddenProgramsFromNav } = await import("./useNavGroups");
+const { removeHiddenProgramsFromNav } = await import("@/hooks/useNavGroups");
 
 function buildGroups() {
   return [

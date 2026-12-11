@@ -1,7 +1,7 @@
 // 발급 계정 안내 파일(교 #125). 임시 비밀번호는 화면에 보이지 않고 이 파일로만 한 번 내려받는다.
 // 저장하거나 서버로 보내지 않는다. 엑셀 라이브러리는 내려받을 때만 불러온다.
 
-import type { IssuedRow } from "./types";
+import type { IssuedRow } from "@/pages/console/teachers/types";
 
 const HEADER = [
   "이름",

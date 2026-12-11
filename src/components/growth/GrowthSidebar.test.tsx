@@ -1,10 +1,13 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, test } from "vitest";
+import {
+  deriveGrowthSteps,
+  type GrowthStep,
+} from "@/components/growth/deriveGrowthSteps";
+import GrowthSidebar from "@/components/growth/GrowthSidebar";
+import { GROWTH_PATHS } from "@/components/growth/growthPaths";
 import { SidebarProvider } from "@/components/ui/sidebar";
-import { deriveGrowthSteps, type GrowthStep } from "./deriveGrowthSteps";
-import GrowthSidebar from "./GrowthSidebar";
-import { GROWTH_PATHS } from "./growthPaths";
 
 const STEPS = deriveGrowthSteps({
   screenStep: 2,

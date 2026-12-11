@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { nextReplyState } from "./reply.js";
-import type { ReplyPending } from "./types.js";
+import { nextReplyState } from "#api/_lib/selfeval/reply.js";
+import type { ReplyPending } from "#api/_lib/selfeval/types.js";
 
 const prev: ReplyPending = {
   itemId: "i1",

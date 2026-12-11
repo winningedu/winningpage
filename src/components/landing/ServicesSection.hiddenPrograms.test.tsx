@@ -4,7 +4,7 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, test, vi } from "vitest";
-import type { Service } from "./services/ServiceCard";
+import type { Service } from "@/components/landing/services/ServiceCard";
 
 const siteState = vi.hoisted(() => ({ hidden: [] as string[] }));
 vi.mock("@/config/site", () => ({
@@ -19,7 +19,9 @@ vi.mock("@/config/site", () => ({
   },
 }));
 
-const { default: ServicesSection } = await import("./ServicesSection");
+const { default: ServicesSection } = await import(
+  "@/components/landing/ServicesSection"
+);
 
 const services: Service[] = [
   { id: "a", name: "목표관리", link: "/services/goal", sort_order: 1 },

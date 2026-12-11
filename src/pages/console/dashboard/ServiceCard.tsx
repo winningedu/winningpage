@@ -9,8 +9,11 @@ import {
   UserCheck,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { percent } from "./format";
-import type { DashboardStats, ServiceKey } from "./useDashboard";
+import { percent } from "@/pages/console/dashboard/format";
+import type {
+  DashboardStats,
+  ServiceKey,
+} from "@/pages/console/dashboard/useDashboard";
 
 interface ServiceBar {
   key: ServiceKey;

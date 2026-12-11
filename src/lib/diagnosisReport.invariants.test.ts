@@ -29,7 +29,7 @@ import {
   sourceOf,
   tableEntry,
   unfilledTokens,
-} from "./diagnosisScoringTestFixtures.ts";
+} from "@/lib/diagnosisScoringTestFixtures.ts";
 
 /* ================================================================== *
  * S13. §7.4.3 리포트 불변식

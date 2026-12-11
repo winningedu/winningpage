@@ -2,7 +2,7 @@
 // (requireAdminMiddleware, AdminLayout) 아래에서 열려야 섹션 권한 확인이 그대로 걸린다.
 import { describe, expect, it } from "vitest";
 import { requireAdminMiddleware } from "@/lib/routeMiddleware";
-import adminRoutes from "./adminRoutes";
+import adminRoutes from "@/routes/adminRoutes";
 
 describe("어드민 라우트 goalStudents 상세", () => {
   const parent = adminRoutes[0];

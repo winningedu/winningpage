@@ -94,10 +94,10 @@
 //     backoff가 아니라 상한을 쓰는 이유: cron이 하루 1회라 실행 간격 자체가 이미 24시간
 //     backoff다. 여기에 시간 조건을 더 얹으면 재시도가 며칠씩 늦어지기만 한다.
 
+import { cronApp, cronRoute } from "#api/_lib/hono/cron.js";
+import type { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
+import { BUCKET } from "#api/_routes/performance/upload-url.js";
 import type { Tables } from "#core/db/database.types.js";
-import { cronApp, cronRoute } from "../_lib/hono/cron.js";
-import type { createSupabaseAdmin } from "../_lib/supabaseAdmin.js";
-import { BUCKET } from "../_routes/performance/upload-url.js";
 
 type AttachmentTarget = Pick<
   Tables<"performance_attachments">,

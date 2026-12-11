@@ -18,7 +18,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 }));
 
 import { toast } from "@/components/ui/toast";
-import { renderRoles, routeApi } from "./testHelpers";
+import { renderRoles, routeApi } from "@/pages/admin/staff/testHelpers";
 
 const OPS = {
   id: "r1",

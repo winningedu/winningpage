@@ -6,8 +6,12 @@ import {
   buildCandidates,
   type PickContext,
   sourceCounts,
-} from "./pick.js";
-import type { ActivityRecordLike, CandidateRow, FitResult } from "./types.js";
+} from "#api/_lib/selfeval/pick.js";
+import type {
+  ActivityRecordLike,
+  CandidateRow,
+  FitResult,
+} from "#api/_lib/selfeval/types.js";
 
 const rec = (
   id: string,

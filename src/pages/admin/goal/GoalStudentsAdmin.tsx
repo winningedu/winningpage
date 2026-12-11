@@ -37,6 +37,19 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ApiError } from "@/lib/http/client";
+import {
+  listResendCandidates,
+  type ResendKind,
+} from "@/pages/admin/goal/reportResendOptions";
+import {
+  fetchGoalStudentDetail,
+  fetchGoalStudentRecords,
+  fetchGoalStudents,
+  type GoalStudentFilter,
+  goalStudentKeys,
+  resendGoalReport,
+  resetGoalStudent,
+} from "@/pages/admin/goal/studentsApi";
 import { PAGE_SIZE } from "@/pages/admin/shared/AdminEngine";
 import AdminPagination from "@/pages/admin/shared/AdminPagination";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
@@ -54,16 +67,6 @@ import {
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
-import { listResendCandidates, type ResendKind } from "./reportResendOptions";
-import {
-  fetchGoalStudentDetail,
-  fetchGoalStudentRecords,
-  fetchGoalStudents,
-  type GoalStudentFilter,
-  goalStudentKeys,
-  resendGoalReport,
-  resetGoalStudent,
-} from "./studentsApi";
 
 interface GoalCutSlot {
   key: string;

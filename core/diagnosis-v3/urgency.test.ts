@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { scoreUrgency, type UrgencyInput } from "./urgency.js";
+import { scoreUrgency, type UrgencyInput } from "#core/diagnosis-v3/urgency.js";
 
 const DIAGNOSED = "2026-11-10";
 

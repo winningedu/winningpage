@@ -9,7 +9,7 @@ import {
   problemCode,
   type Respond,
   type Result,
-} from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,
@@ -17,26 +17,26 @@ const kit = vi.hoisted(() => ({
   tokens: [] as string[],
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-vi.mock("../../_lib/supabaseUser.js", () => ({
+vi.mock("#api/_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: (token: string) => {
     kit.tokens.push(token);
     return kit.user;
   },
 }));
 
+import { app } from "#api/_routes/app.js";
 import {
   refundBadgeSchema,
   refundCashPendingListSchema,
   refundDetailSchema,
   refundRowSchema,
 } from "#shared/refund/contract.js";
-import { app } from "../app.js";
 
 const route = (path: string) => ({
   app,

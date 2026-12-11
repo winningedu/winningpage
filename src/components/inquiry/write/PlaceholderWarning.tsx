@@ -1,5 +1,5 @@
+import { placeholderSummary } from "@/components/inquiry/write/writeLogic";
 import type { SectionId } from "@/lib/inquiry/types";
-import { placeholderSummary } from "./writeLogic";
 
 // 대괄호 자리표시자가 남은 절별 개수 안내(No.78). 제출은 막지 않고 경고만 한다.
 export default function PlaceholderWarning({

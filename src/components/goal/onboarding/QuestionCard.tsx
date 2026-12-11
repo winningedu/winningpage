@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import StepBadge from "./StepBadge";
+import StepBadge from "@/components/goal/onboarding/StepBadge";
 
 interface QuestionCardProps {
   step: ReactNode;

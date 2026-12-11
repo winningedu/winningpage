@@ -8,8 +8,8 @@ import {
   semesterSchema,
   sessionStatusSchema,
   sessionStepSchema,
-} from "./contract.js";
-import { growthPlanItemRefSchema } from "./session.js";
+} from "#shared/selfeval/contract.js";
+import { growthPlanItemRefSchema } from "#shared/selfeval/session.js";
 
 /** sessionId 가 없으면 진입과 목록, 있으면 그 세션의 상세. 값은 DB uuid 컬럼에 가므로 형식만 본다(버전 숫자는 보지 않는다). */
 export const reportsQuery = z.object({ sessionId: z.guid().optional() });

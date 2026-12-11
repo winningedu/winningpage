@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { allInOrder } from "./allInOrder.js";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
 
 const deferred = <T>() => {
   let resolve!: (value: T) => void;

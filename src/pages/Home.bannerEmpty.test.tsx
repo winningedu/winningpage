@@ -59,7 +59,7 @@ vi.mock("@/hooks/useHomeMentors", () => ({
   useHomeMentors: () => ({ mentors: [] }),
 }));
 
-const { default: Home } = await import("./Home");
+const { default: Home } = await import("@/pages/Home");
 
 function renderHome() {
   render(

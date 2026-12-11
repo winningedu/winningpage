@@ -4,7 +4,7 @@
 // 계약은 두 방향이다. 객체 부재는 true(PROOF_NOT_FOUND 로 흡수), 그 외 실패(권한, 네트워크)는 false(원문을 살려 원인을 좁힌다).
 
 import { expect, test } from "vitest";
-import { isObjectNotFound } from "./isObjectNotFound.js";
+import { isObjectNotFound } from "#api/_lib/mentor-application/isObjectNotFound.js";
 
 test("dev 실측 응답 형태를 객체 부재로 판정한다(2026-08-31 확인)", () => {
   // HTTP 는 400 인데 statusCode 는 문자열 "404" 다. 이 불일치가 이 함수가 있는 이유다.

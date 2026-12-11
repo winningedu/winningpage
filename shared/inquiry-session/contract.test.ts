@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { inquirySession } from "./contract.js";
+import { inquirySession } from "#shared/inquiry-session/contract.js";
 
 function session(status: string) {
   return {

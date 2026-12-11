@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import GoalTabs from "./GoalTabs";
+import GoalTabs from "@/components/goal/GoalTabs";
 
 const TABS = [
   { value: "weekly", label: "주간" },

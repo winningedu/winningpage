@@ -1,12 +1,12 @@
 // 목표관리 라우트의 이용 거부 응답이 스쿨멘토에서만 tenantReason 을 싣는지 고정한다.
 // 조회형은 200 { allowed:false }, 쓰기형은 403 { detail } 이고 위닝 본문은 그대로다.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { callGoal } from "../../_lib/goal/route.testkit.js";
+import { callGoal } from "#api/_lib/goal/route.testkit.js";
 
-vi.mock("../../_lib/httpAuth.js", () => ({
+vi.mock("#api/_lib/httpAuth.js", () => ({
   resolveUser: async () => ({ userId: "u1", user: { id: "u1" }, token: "t" }),
 }));
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({}),
@@ -16,26 +16,26 @@ const session = vi.hoisted(() => ({
   value: { allowed: false, tenantReason: null } as Record<string, unknown>,
 }));
 
-vi.mock("../../_lib/goal/repo.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../_lib/goal/repo.js")>()),
+vi.mock("#api/_lib/goal/repo.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/goal/repo.js")>()),
   openGoalSession: async () => session.value,
 }));
 
 type Captured = { status: number; body: Record<string, unknown> };
 
 const LOADERS = {
-  advice: () => import("./advice.js"),
-  "daily-record": () => import("./daily-record.js"),
-  grades: () => import("./grades.js"),
-  "intake-update": () => import("./intake-update.js"),
-  intake: () => import("./intake.js"),
-  "plan-tasks": () => import("./plan-tasks.js"),
-  ranking: () => import("./ranking.js"),
-  report: () => import("./report.js"),
-  schedules: () => import("./schedules.js"),
-  student: () => import("./student.js"),
-  timer: () => import("./timer.js"),
-  workbooks: () => import("./workbooks.js"),
+  advice: () => import("#api/_routes/goal/advice.js"),
+  "daily-record": () => import("#api/_routes/goal/daily-record.js"),
+  grades: () => import("#api/_routes/goal/grades.js"),
+  "intake-update": () => import("#api/_routes/goal/intake-update.js"),
+  intake: () => import("#api/_routes/goal/intake.js"),
+  "plan-tasks": () => import("#api/_routes/goal/plan-tasks.js"),
+  ranking: () => import("#api/_routes/goal/ranking.js"),
+  report: () => import("#api/_routes/goal/report.js"),
+  schedules: () => import("#api/_routes/goal/schedules.js"),
+  student: () => import("#api/_routes/goal/student.js"),
+  timer: () => import("#api/_routes/goal/timer.js"),
+  workbooks: () => import("#api/_routes/goal/workbooks.js"),
 } as const;
 type Route = keyof typeof LOADERS;
 

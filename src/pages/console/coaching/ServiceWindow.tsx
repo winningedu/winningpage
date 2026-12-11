@@ -5,9 +5,13 @@ import { useState } from "react";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
-import ReportViewer from "./ReportViewer";
-import type { ListedRow, ServiceDetail, ServiceKey } from "./types";
-import { useServiceDetail } from "./useCoaching";
+import ReportViewer from "@/pages/console/coaching/ReportViewer";
+import type {
+  ListedRow,
+  ServiceDetail,
+  ServiceKey,
+} from "@/pages/console/coaching/types";
+import { useServiceDetail } from "@/pages/console/coaching/useCoaching";
 
 type DetailTable = NonNullable<ServiceDetail["table"]>;
 

@@ -67,7 +67,7 @@ vi.mock("react-router", async (orig) => ({
   useNavigate: () => navigateMock,
 }));
 
-import NewSessionPage from "./NewSessionPage";
+import NewSessionPage from "@/pages/selfeval/NewSessionPage";
 
 const refetchEntry = vi.fn();
 

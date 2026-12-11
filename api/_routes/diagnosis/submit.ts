@@ -13,6 +13,12 @@
 //   (오류는 problem 바디, 계약은 shared/diagnosis/submit.ts. 200 에는 ok 필드가 없다.)
 
 import type { z } from "zod";
+import { fetchAdmissionInputs } from "#api/_lib/diagnosis/admissionInputs.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { isSchoolmentorSite } from "#api/_lib/site.js";
 import { startEarly } from "#core/concurrency/startEarly.js";
 import {
   type DiagnosisV3Context,
@@ -30,12 +36,6 @@ import {
   type diagnosisSubmitResponse,
 } from "#shared/diagnosis/submit.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
-import { fetchAdmissionInputs } from "../../_lib/diagnosis/admissionInputs.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { isSchoolmentorSite } from "../../_lib/site.js";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

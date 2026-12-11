@@ -4,8 +4,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { Toaster } from "@/components/ui/toast";
+import CouponAdmin from "@/pages/admin/coupons/CouponAdmin";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
-import CouponAdmin from "./CouponAdmin";
 
 export const couponRow = {
   id: "c1",

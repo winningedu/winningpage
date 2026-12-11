@@ -3,9 +3,9 @@ import {
   buildWriteEvidence,
   type RecordExtras,
   sourceTypeOfRecord,
-} from "./evidenceSources.js";
-import { recordStatusOf } from "./rows.js";
-import type { SessionActivityWithRecord } from "./view.js";
+} from "#api/_lib/selfeval/evidenceSources.js";
+import { recordStatusOf } from "#api/_lib/selfeval/rows.js";
+import type { SessionActivityWithRecord } from "#api/_lib/selfeval/view.js";
 
 describe("sourceTypeOfRecord", () => {
   const base = {

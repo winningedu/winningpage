@@ -2,9 +2,9 @@
 // 작성자는 교사 또는 본사 대행 세션 중 하나다(결정 63). 대행 메모의 작성자 이름은 PROXY_AUTHOR_NAME 이다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readAll } from "#api/_lib/console/directory.js";
+import type { ConsoleActor } from "#api/_lib/console/types.js";
 import type { Tables } from "#core/db/database.types.js";
-import { readAll } from "./directory.js";
-import type { ConsoleActor } from "./types.js";
 
 type MemoRow = Pick<
   Tables<"teacher_memos">,

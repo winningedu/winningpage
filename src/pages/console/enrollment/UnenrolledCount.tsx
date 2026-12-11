@@ -3,7 +3,11 @@
 
 import { Link } from "react-router";
 import { cn } from "@/lib/utils";
-import { type ClassRow, studentListPath, unenrolledOf } from "./format";
+import {
+  type ClassRow,
+  studentListPath,
+  unenrolledOf,
+} from "@/pages/console/enrollment/format";
 
 export default function UnenrolledCount({
   row,

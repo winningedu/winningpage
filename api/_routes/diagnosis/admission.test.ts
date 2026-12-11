@@ -5,21 +5,21 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createFakeDb,
   createFakeSupabase,
-} from "../../_lib/fakeSupabase.testkit.js";
+} from "#api/_lib/fakeSupabase.testkit.js";
 
 const state = vi.hoisted(() => ({ db: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => state.db,
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { admissionCuts } from "./admission-cuts.js";
-import { admissionDepartments } from "./admission-departments.js";
-import { admissionTracks } from "./admission-tracks.js";
-import { admissionUniversities } from "./admission-universities.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { admissionCuts } from "#api/_routes/diagnosis/admission-cuts.js";
+import { admissionDepartments } from "#api/_routes/diagnosis/admission-departments.js";
+import { admissionTracks } from "#api/_routes/diagnosis/admission-tracks.js";
+import { admissionUniversities } from "#api/_routes/diagnosis/admission-universities.js";
 
 const base = {
   university_key: "u1",

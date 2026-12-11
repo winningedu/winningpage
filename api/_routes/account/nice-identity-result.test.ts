@@ -7,18 +7,18 @@ import {
   createRecorder,
   firstQuery,
   type Respond,
-} from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { niceIdentityResult } from "./nice-identity-result.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { niceIdentityResult } from "#api/_routes/account/nice-identity-result.js";
 
 const app = createRootApp().route(
   "/api/nice-identity-result",

@@ -3,7 +3,7 @@ import {
   buildManualInput,
   initialManualForm,
   validateManualForm,
-} from "./manualForm";
+} from "@/components/selfeval/activities/manualForm";
 
 const session = {
   area: "subject" as const,

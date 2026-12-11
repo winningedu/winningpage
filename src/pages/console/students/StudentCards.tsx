@@ -1,16 +1,26 @@
 // W6 휴대폰 카드 목록. 이름은 줄여 쓰지 않고 줄바꿈한다.
 
-import Chip from "../Chip";
-import NameCell from "../NameCell";
-import { useGradeLabel } from "../useConsoleMe";
-import EditIconButton from "./EditIconButton";
-import { BaseClassMark, ExtraClassLines } from "./ExtraClasses";
-import RateCell from "./RateCell";
-import ServiceIcons from "./ServiceIcons";
-import SpecialReasons from "./SpecialReasons";
-import { gradeClassOf, joinedLabel, numberOf } from "./studentLabel";
-import type { SpecialThresholds, StudentRow } from "./types";
-import UrgencyChip from "./UrgencyChip";
+import Chip from "@/pages/console/Chip";
+import NameCell from "@/pages/console/NameCell";
+import EditIconButton from "@/pages/console/students/EditIconButton";
+import {
+  BaseClassMark,
+  ExtraClassLines,
+} from "@/pages/console/students/ExtraClasses";
+import RateCell from "@/pages/console/students/RateCell";
+import ServiceIcons from "@/pages/console/students/ServiceIcons";
+import SpecialReasons from "@/pages/console/students/SpecialReasons";
+import {
+  gradeClassOf,
+  joinedLabel,
+  numberOf,
+} from "@/pages/console/students/studentLabel";
+import type {
+  SpecialThresholds,
+  StudentRow,
+} from "@/pages/console/students/types";
+import UrgencyChip from "@/pages/console/students/UrgencyChip";
+import { useGradeLabel } from "@/pages/console/useConsoleMe";
 
 interface StudentCardsProps {
   rows: StudentRow[];

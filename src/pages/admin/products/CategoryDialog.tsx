@@ -16,13 +16,13 @@ import {
 } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/http/client";
-import { reportAdminError } from "@/pages/admin/shared/adminErrors";
-import { toastSuccess } from "@/pages/admin/shared/adminToast";
 import {
   type ProductCategory,
   useCreateCategory,
   useUpdateCategory,
-} from "./api";
+} from "@/pages/admin/products/api";
+import { reportAdminError } from "@/pages/admin/shared/adminErrors";
+import { toastSuccess } from "@/pages/admin/shared/adminToast";
 
 interface CategoryDialogProps {
   categories: readonly ProductCategory[];

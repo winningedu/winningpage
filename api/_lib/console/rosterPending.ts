@@ -3,10 +3,10 @@
 // 읽을 때 걸러 내므로 줄을 지우지 않는다(다음에 명단을 올리면 통째로 바뀐다).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readAll } from "#api/_lib/console/directory.js";
+import { scopeQuery } from "#api/_lib/console/scope.js";
+import type { ConsoleActor } from "#api/_lib/console/types.js";
 import type { Tables } from "#core/db/database.types.js";
-import { readAll } from "./directory.js";
-import { scopeQuery } from "./scope.js";
-import type { ConsoleActor } from "./types.js";
 
 type PendingStudent = Pick<
   Tables<"roster_pending_students">,

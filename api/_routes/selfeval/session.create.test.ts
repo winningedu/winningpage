@@ -1,7 +1,7 @@
 // POST /api/selfeval/session create: 한도, 미완 세션, 성장 스냅샷 읽기는 함께 시작하되 응답 우선순위는 그대로다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { callRoute, createAdminFake } from "../../_lib/adminRoute.testkit.js";
+import { callRoute, createAdminFake } from "#api/_lib/adminRoute.testkit.js";
 
 const m = vi.hoisted(() => ({
   state: { admin: null as unknown },
@@ -12,24 +12,24 @@ const m = vi.hoisted(() => ({
   insertSession: vi.fn(),
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => m.state.admin,
 }));
-vi.mock("../../_lib/selfeval/access.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../_lib/selfeval/access.js")>()),
+vi.mock("#api/_lib/selfeval/access.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/selfeval/access.js")>()),
   readSelfevalAccess: m.readSelfevalAccess,
   readSelfevalQuota: m.readSelfevalQuota,
 }));
-vi.mock("../../_lib/selfeval/db.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../_lib/selfeval/db.js")>()),
+vi.mock("#api/_lib/selfeval/db.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/selfeval/db.js")>()),
   loadOpenSession: m.loadOpenSession,
   loadGrowthSnapshot: m.loadGrowthSnapshot,
   insertSession: m.insertSession,
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/selfeval/session" };
 

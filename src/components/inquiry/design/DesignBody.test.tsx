@@ -1,8 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
+import DesignBody from "@/components/inquiry/design/DesignBody";
+import { makeDesign } from "@/components/inquiry/design/designFixture";
 import type { TopicView } from "@/lib/inquiry/types";
-import DesignBody from "./DesignBody";
-import { makeDesign } from "./designFixture";
 
 const TOPIC = { id: "t1" } as TopicView;
 

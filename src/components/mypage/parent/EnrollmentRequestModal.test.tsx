@@ -16,8 +16,8 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   },
 }));
 
+import EnrollmentRequestModal from "@/components/mypage/parent/EnrollmentRequestModal";
 import { ApiError } from "@/lib/http/client";
-import EnrollmentRequestModal from "./EnrollmentRequestModal";
 
 const ORDER = { id: "o1", order_name: "테스트 주문", amount: 10000 };
 const RESPONDED = {

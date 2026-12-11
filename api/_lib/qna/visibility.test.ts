@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vitest";
-import type { QnaPost } from "./types.js";
+import type { QnaPost } from "#api/_lib/qna/types.js";
 import {
   isLocked,
   isMine,
   maskQnaName,
   toDetail,
   toListItem,
-} from "./visibility.js";
+} from "#api/_lib/qna/visibility.js";
 
 const ROW: QnaPost = {
   id: "p1",

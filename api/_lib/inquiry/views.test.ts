@@ -6,7 +6,7 @@ import {
   RELIABILITY_CHECK_NOTICE,
   RUBRIC,
   SECTIONS,
-} from "./constants.js";
+} from "#api/_lib/inquiry/constants.js";
 import type {
   AssetRow,
   Reliability,
@@ -15,7 +15,7 @@ import type {
   SubmissionRow,
   TopicDetail,
   TopicRow,
-} from "./types.js";
+} from "#api/_lib/inquiry/types.js";
 import {
   buildFinalizePreview,
   primaryAssetOf,
@@ -30,7 +30,7 @@ import {
   toSessionView,
   toSubmissionView,
   toTopicView,
-} from "./views.js";
+} from "#api/_lib/inquiry/views.js";
 
 const detailOf = (over: Partial<TopicDetail> = {}): TopicDetail => ({
   title: "",

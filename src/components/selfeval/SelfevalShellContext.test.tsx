@@ -33,7 +33,7 @@ import {
   SelfevalShellProvider,
   useSelfevalScreenStep,
   useSelfevalShell,
-} from "./SelfevalShellContext";
+} from "@/components/selfeval/SelfevalShellContext";
 
 const OPEN = {
   id: "s1",

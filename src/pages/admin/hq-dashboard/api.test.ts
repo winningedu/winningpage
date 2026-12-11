@@ -15,7 +15,7 @@ import {
   fetchHqUsage,
   fetchLoginLog,
   fetchLoginStats,
-} from "./api";
+} from "@/pages/admin/hq-dashboard/api";
 
 const ROW = {
   tenantId: "t-a",

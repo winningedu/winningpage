@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { pickGradeLabel } from "./profile";
+import { pickGradeLabel } from "@/lib/growth/profile";
 
 describe("pickGradeLabel", () => {
   test("알려진 학년 라벨만 돌려준다", () => {

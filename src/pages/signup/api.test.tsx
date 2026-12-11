@@ -9,7 +9,7 @@ import {
   useKakaoCompleteProfile,
   useProfileRegistered,
   useSignupWelcome,
-} from "./api";
+} from "@/pages/signup/api";
 
 const getSession = vi.fn();
 const setSession = vi.fn();

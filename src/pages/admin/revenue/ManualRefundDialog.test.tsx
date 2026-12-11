@@ -20,7 +20,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 
 import { Toaster, toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
-import ManualRefundDialog from "./ManualRefundDialog";
+import ManualRefundDialog from "@/pages/admin/revenue/ManualRefundDialog";
 
 const CONTEXT = {
   available: true,

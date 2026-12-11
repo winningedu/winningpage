@@ -16,9 +16,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Toaster, toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
 import { TestQueryProvider as BaseQueryProvider } from "@/pages/admin/engine/testQuery";
+import GoalStudentsAdmin, {
+  GoalStudentDetail,
+} from "@/pages/admin/goal/GoalStudentsAdmin";
 import { ConfirmAdminHost } from "@/pages/admin/shared/confirmAdmin";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
-import GoalStudentsAdmin, { GoalStudentDetail } from "./GoalStudentsAdmin";
 
 const http = vi.hoisted(() => ({
   get: vi.fn(),

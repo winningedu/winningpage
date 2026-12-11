@@ -9,16 +9,12 @@
 //   lastRollover 이번 학년도로 넘긴 마지막 기록(시각, 졸업과 진급 수). 아직이면 null.
 
 import type { z } from "zod";
+import { gradeRank, loadTenant, readAll } from "#api/_lib/console/directory.js";
+import { rosterModeOf } from "#api/_lib/console/schoolYear.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import type { schoolYearResponseSchema } from "#shared/console/school-year.js";
-import {
-  gradeRank,
-  loadTenant,
-  readAll,
-} from "../../_lib/console/directory.js";
-import { rosterModeOf } from "../../_lib/console/schoolYear.js";
-import { consoleAuth } from "../../_lib/hono/console.js";
-import { consoleFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
 
 const guard = consoleAuth({
   consoleRole: "schoolAdmin",

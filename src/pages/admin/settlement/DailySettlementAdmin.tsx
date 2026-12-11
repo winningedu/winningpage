@@ -15,6 +15,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ApiError } from "@/lib/http/client";
+import {
+  closeSettlement,
+  settlementDailyQuery,
+  settlementKeys,
+} from "@/pages/admin/settlement/api";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import {
   toastError,
@@ -26,7 +31,6 @@ import { ActionButton, Field, Select } from "@/pages/admin/shared/formFields";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
-import { closeSettlement, settlementDailyQuery, settlementKeys } from "./api";
 
 // ---------------------------------------------------------------------------
 // 일일 정산(REV-06). 날짜마다 매출과 환불 합계를 보이고, 지난 미마감 날을 마감한다.

@@ -8,8 +8,8 @@ import {
 } from "@testing-library/react";
 import { createMemoryRouter, Outlet, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import VersionUpdateGate from "@/components/VersionUpdateGate";
 import type { VersionChecker } from "@/lib/version/versionChecker";
-import VersionUpdateGate from "./VersionUpdateGate";
 
 const reload = vi.fn();
 const targetMounted = vi.fn();

@@ -17,7 +17,7 @@ import {
   StudentAvatar,
   TeacherAvatar,
   UsageGuideQr,
-} from "./illustrations";
+} from "@/pages/service-offer/illustrations";
 
 // 이용신청 > 서비스제공 (스쿨멘토). 고객사가 준 정적 화면(HTML 시안)의 main 을 옮겼다.
 // 시안은 900px 아래에서 한 열로 접는다. 가까운 기존 구간이 없어 lg(64rem)에서 접는다.

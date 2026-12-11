@@ -7,10 +7,10 @@ import {
   PageTitle,
   Para,
   SectionTitle,
-} from "./LaterShared";
-import CopyText from "./parts/CopyText";
-import { TEMPERAMENT_LABELS as TL } from "./parts/labels";
-import ReportSheet from "./parts/ReportSheet";
+} from "@/components/renewal/report/v3/LaterShared";
+import CopyText from "@/components/renewal/report/v3/parts/CopyText";
+import { TEMPERAMENT_LABELS as TL } from "@/components/renewal/report/v3/parts/labels";
+import ReportSheet from "@/components/renewal/report/v3/parts/ReportSheet";
 
 export default function Page09Temperament({ page }: { page: Page9 }) {
   return (

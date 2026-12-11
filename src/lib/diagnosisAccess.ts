@@ -22,8 +22,8 @@ import {
 } from "#shared/diagnosis/consume.js";
 import { IDEMPOTENCY_KEY_HEADER } from "#shared/http/idempotency.js";
 import { site } from "@/config/site";
-import { ApiError, api } from "./http/client";
-import { parseTenantReason, type TenantBlockReason } from "./tenantBlock";
+import { ApiError, api } from "@/lib/http/client";
+import { parseTenantReason, type TenantBlockReason } from "@/lib/tenantBlock";
 
 export interface DiagnosisAccessResult {
   allowed: boolean;

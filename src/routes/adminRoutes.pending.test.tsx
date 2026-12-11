@@ -12,7 +12,7 @@ vi.mock("@/pages/Admin", () => ({
   AdminSectionRoute: () => null,
 }));
 
-import adminRoutes from "./adminRoutes";
+import adminRoutes from "@/routes/adminRoutes";
 
 describe("adminRoutes 가드 대기", () => {
   test("가드가 끝나지 않는 동안 셸 스켈레톤을 보인다", async () => {

@@ -3,7 +3,7 @@
 // 내 정보 수정(intake-update.ts)이 같은 구간 스키마를 가져다 쓴다.
 
 import { z } from "zod";
-import { studentPayload } from "./student.js";
+import { studentPayload } from "#shared/goal/student.js";
 
 /** 브라우저가 보내는 모양. */
 export type IntakeInput = z.input<typeof intakeBody>;

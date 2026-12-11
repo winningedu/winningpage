@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import RecordCooldownSummary from "./RecordCooldownSummary";
+import RecordCooldownSummary from "@/components/goal/dashboard/RecordCooldownSummary";
 
 describe("RecordCooldownSummary 해제 시각", () => {
   const cooldown = {

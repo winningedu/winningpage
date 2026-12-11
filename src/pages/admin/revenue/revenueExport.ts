@@ -1,7 +1,10 @@
 // 매출 상세 CSV 줄(REV-01#18). 상태 칸은 화면과 같은 상태 말이다.
 
-import type { RevenueRow } from "./api";
-import { approvalLabel, paymentMethodLabel } from "./paymentDisplay";
+import type { RevenueRow } from "@/pages/admin/revenue/api";
+import {
+  approvalLabel,
+  paymentMethodLabel,
+} from "@/pages/admin/revenue/paymentDisplay";
 
 type ExportInput = Pick<RevenueRow, "status_word"> &
   Parameters<typeof paymentMethodLabel>[0];

@@ -8,8 +8,8 @@ vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
 
-import { problem, renderRoutes, stubApi } from "../testUtils";
-import EditNameDialog from "./EditNameDialog";
+import EditNameDialog from "@/pages/console/teachers/EditNameDialog";
+import { problem, renderRoutes, stubApi } from "@/pages/console/testUtils";
 
 function open() {
   const onSaved = vi.fn();

@@ -21,34 +21,31 @@
 // 핸들러 본문은 DB 와 모델에 묶여 단위 테스트하지 않는다. 판단은 _lib/inquiry/evaluateFlow.ts 에서 검증한다.
 
 import { z } from "zod";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
-import type { EvaluateResponse } from "#shared/inquiry/evaluate-report.js";
-import { callStructured, PERFORMANCE_MODEL } from "../../_lib/ai/gemini.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { asGradeLabel } from "../../_lib/inquiry/bootstrap.js";
+import { callStructured, PERFORMANCE_MODEL } from "#api/_lib/ai/gemini.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { asGradeLabel } from "#api/_lib/inquiry/bootstrap.js";
 import {
   inquiryProblem,
   loadSessionParts,
   noEntitlement,
   readInquiryAccess,
   sessionNotFound,
-} from "../../_lib/inquiry/compose.js";
+} from "#api/_lib/inquiry/compose.js";
 import {
   loadDesignReport,
   loadDraftSubmission,
   loadSession,
   loadTopic,
   mustHave,
-} from "../../_lib/inquiry/db.js";
+} from "#api/_lib/inquiry/db.js";
 import {
   finalizeDraftSubmission,
   insertEvaluationReport,
   recordEvaluationOnSession,
-} from "../../_lib/inquiry/evaluateDb.js";
+} from "#api/_lib/inquiry/evaluateDb.js";
 import {
   buildAppFacts,
   buildEvaluationRow,
@@ -58,18 +55,18 @@ import {
   precheckEvaluation,
   retryNotesFor,
   validateEvaluation,
-} from "../../_lib/inquiry/evaluateFlow.js";
+} from "#api/_lib/inquiry/evaluateFlow.js";
 import {
   generationErrorOf,
   runGeneration,
-} from "../../_lib/inquiry/generate.js";
-import { buildEvaluationPrompt } from "../../_lib/inquiry/prompts.js";
-import { normalizeSections } from "../../_lib/inquiry/submission.js";
-import type { DesignReport } from "../../_lib/inquiry/types.js";
-import {
-  toEvaluationView,
-  toSubmissionView,
-} from "../../_lib/inquiry/views.js";
+} from "#api/_lib/inquiry/generate.js";
+import { buildEvaluationPrompt } from "#api/_lib/inquiry/prompts.js";
+import { normalizeSections } from "#api/_lib/inquiry/submission.js";
+import type { DesignReport } from "#api/_lib/inquiry/types.js";
+import { toEvaluationView, toSubmissionView } from "#api/_lib/inquiry/views.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
+import type { EvaluateResponse } from "#shared/inquiry/evaluate-report.js";
 
 const guard = user({
   unhandledMessage: "평가 리포트를 만들지 못했습니다.",

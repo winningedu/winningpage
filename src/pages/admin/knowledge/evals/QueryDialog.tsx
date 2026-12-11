@@ -9,26 +9,32 @@ import {
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
-  ActionButton,
-  Field,
-  Textarea,
-  TextInput,
-} from "@/pages/admin/shared/formFields";
-import {
   createGoldenQuery,
   failureText,
   type GoldenQuery,
   patchGoldenQuery,
   searchKnowledgeResources,
-} from "./api";
+} from "@/pages/admin/knowledge/evals/api";
 import {
   EMPTY_GOLDEN_DRAFT,
   type GoldenDraft,
   type KnowledgeType,
   toGoldenRow,
-} from "./form";
-import ResourceTitle, { TITLES_ERROR } from "./ResourceTitle";
-import type { ExpectedResource, GoldenRowInput, ResourceTitles } from "./types";
+} from "@/pages/admin/knowledge/evals/form";
+import ResourceTitle, {
+  TITLES_ERROR,
+} from "@/pages/admin/knowledge/evals/ResourceTitle";
+import type {
+  ExpectedResource,
+  GoldenRowInput,
+  ResourceTitles,
+} from "@/pages/admin/knowledge/evals/types";
+import {
+  ActionButton,
+  Field,
+  Textarea,
+  TextInput,
+} from "@/pages/admin/shared/formFields";
 
 interface QueryDialogProps {
   knowledgeType: KnowledgeType;

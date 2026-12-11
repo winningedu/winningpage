@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { createVersionChecker } from "./versionChecker";
+import { createVersionChecker } from "@/lib/version/versionChecker";
 
 let visibility: DocumentVisibilityState = "visible";
 const fetchMock = vi.fn<typeof fetch>();

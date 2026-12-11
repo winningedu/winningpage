@@ -5,14 +5,14 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn() }));
 
-vi.mock("./supabase", () => ({ supabase: {} }));
-vi.mock("./http/client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./http/client")>()),
+vi.mock("@/lib/supabase", () => ({ supabase: {} }));
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
   api: { post: mocks.post, get: mocks.get },
 }));
 
-import { ApiError } from "./http/client";
-import { getApprovedParentLink, requestParentLink } from "./parentLink";
+import { ApiError } from "@/lib/http/client";
+import { getApprovedParentLink, requestParentLink } from "@/lib/parentLink";
 
 function serverAnswers(mock: typeof mocks.post, body: unknown) {
   mock.mockReturnValue({ json: async () => body });

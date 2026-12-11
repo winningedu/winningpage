@@ -8,20 +8,20 @@ import {
   GOOD_TOKEN,
   kit,
   pgError,
-} from "../../_lib/checkout/checkout.testkit.js";
+} from "#api/_lib/checkout/checkout.testkit.js";
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createAuthAdmin(),
 }));
 
-vi.mock("../../_lib/supabaseUser.js", () => ({
+vi.mock("#api/_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: (token: string) => createUserClient(token),
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { agreePaymentTerms } from "./agree-payment-terms.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { agreePaymentTerms } from "#api/_routes/checkout/agree-payment-terms.js";
 
 const app = createRootApp().route(
   "/api/checkout/agree-payment-terms",

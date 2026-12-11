@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { copyTextWithToast, elementPlainText } from "./clipboard";
+import { copyTextWithToast, elementPlainText } from "@/lib/clipboard";
 
 function makeToast() {
   return { success: vi.fn(), error: vi.fn() };

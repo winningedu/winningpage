@@ -9,23 +9,25 @@ import {
   test,
   vi,
 } from "vitest";
-import { createAdminFake } from "../adminRoute.testkit.js";
+import { createAdminFake } from "#api/_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
-vi.mock("../supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-vi.mock("../accessLog/adminWrite.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../accessLog/adminWrite.js")>()),
+vi.mock("#api/_lib/accessLog/adminWrite.js", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("#api/_lib/accessLog/adminWrite.js")
+  >()),
   scheduleAdminAudit: vi.fn(),
 }));
 
-import { admin, createAdminApp } from "./admin.js";
-import { createRootApp } from "./root.js";
+import { admin, createAdminApp } from "#api/_lib/hono/admin.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
 
 const AUTH = { authorization: "Bearer secret-token" };
 const guard = admin({

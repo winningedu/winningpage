@@ -9,7 +9,7 @@ import {
   type studentProfileBody,
   type studentPromoteBody,
 } from "#shared/student-profile/contract.js";
-import { ApiError, api } from "../http/client";
+import { ApiError, api } from "@/lib/http/client";
 
 type StudentProfileInput = z.input<typeof studentProfileBody>;
 type PromoteInput = z.input<typeof studentPromoteBody>;

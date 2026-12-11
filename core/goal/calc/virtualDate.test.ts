@@ -24,7 +24,7 @@ import {
   isMiniStartDay,
   kstYMD,
   toYMD,
-} from "./virtualDate.js";
+} from "#core/goal/calc/virtualDate.js";
 
 interface OutExpectation {
   value?: unknown;

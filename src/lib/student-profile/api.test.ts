@@ -17,7 +17,7 @@ import {
   promoteGrade,
   saveStudentProfile,
   studentNameQuery,
-} from "./api";
+} from "@/lib/student-profile/api";
 
 const httpError = (status: number, code: string) =>
   new ApiError({ status, code, detail: "x" });

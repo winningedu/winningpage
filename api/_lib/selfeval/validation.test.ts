@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { ANALYSIS_FIELDS } from "./constants.js";
-import { SCORE_RUBRIC } from "./dictionaries.js";
-import { countSentences } from "./text.js";
-import type { ActivityRecordLike, GenerationSections } from "./types.js";
+import { ANALYSIS_FIELDS } from "#api/_lib/selfeval/constants.js";
+import { SCORE_RUBRIC } from "#api/_lib/selfeval/dictionaries.js";
+import { countSentences } from "#api/_lib/selfeval/text.js";
+import type {
+  ActivityRecordLike,
+  GenerationSections,
+} from "#api/_lib/selfeval/types.js";
 import {
   canRetry,
   findForbidden,
@@ -12,7 +15,7 @@ import {
   validateVerifyResponse,
   validateWriteResponse,
   type WriteValidationContext,
-} from "./validation.js";
+} from "#api/_lib/selfeval/validation.js";
 
 describe("parseModelJson", () => {
   it("정상 JSON 을 파싱한다", () => {

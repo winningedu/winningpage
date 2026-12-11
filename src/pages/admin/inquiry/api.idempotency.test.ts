@@ -9,7 +9,10 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: { post },
 }));
 
-import { postInquiryGrant, postInquiryRecover } from "./api";
+import {
+  postInquiryGrant,
+  postInquiryRecover,
+} from "@/pages/admin/inquiry/api";
 
 const keyOf = (call: number): unknown =>
   post.mock.calls[call]?.[1]?.headers?.["Idempotency-Key"];

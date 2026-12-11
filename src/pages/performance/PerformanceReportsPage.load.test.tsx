@@ -16,7 +16,7 @@ vi.mock("@/context/SessionContext", () => ({
 }));
 
 import { ToastProvider } from "@/context/ToastContext";
-import PerformanceReportsPage from "./PerformanceReportsPage";
+import PerformanceReportsPage from "@/pages/performance/PerformanceReportsPage";
 
 function renderAt(path: string) {
   const queryClient = new QueryClient();

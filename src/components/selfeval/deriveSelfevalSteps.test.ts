@@ -2,8 +2,8 @@ import { describe, expect, test } from "vitest";
 import {
   type DeriveSelfevalStepsInput,
   deriveSelfevalSteps,
-} from "./deriveSelfevalSteps";
-import { SELFEVAL_PATHS } from "./selfevalPaths";
+} from "@/components/selfeval/deriveSelfevalSteps";
+import { SELFEVAL_PATHS } from "@/components/selfeval/selfevalPaths";
 
 const SID = "s1";
 

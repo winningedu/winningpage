@@ -1,5 +1,5 @@
+import { CARD, CARD_TITLE } from "@/components/inquiry/info/styles";
 import type { QuotaView } from "@/lib/inquiry/types";
-import { CARD, CARD_TITLE } from "./styles";
 
 // 이용 횟수 카드. 잔여 회차를 n / m 으로, 값이 없으면(무제한 또는 회차 개념 없음) "무제한"으로 보여 준다.
 export default function QuotaCard({ quota }: { quota: QuotaView }) {

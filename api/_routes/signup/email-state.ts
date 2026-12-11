@@ -10,19 +10,19 @@
 //   429 RATE_LIMITED
 
 import type { z } from "zod";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { takeIpAttempt } from "#api/_lib/ipAttempt.js";
+import { getClientIp } from "#api/_lib/phoneCode.js";
 import {
   EMAIL_STATE_ERROR,
   EMAIL_STATE_RATE_LIMITED_MESSAGE,
   emailStateBody,
   type emailStateResponseSchema,
 } from "#shared/signup/email-state.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { nodeHeaders } from "../../_lib/hono/request.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { takeIpAttempt } from "../../_lib/ipAttempt.js";
-import { getClientIp } from "../../_lib/phoneCode.js";
 
 const EMAIL_STATE_IP_LIMIT = {
   scope: "signup_email_state",

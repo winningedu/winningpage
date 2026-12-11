@@ -17,7 +17,7 @@ import type {
   KnowledgeSearchInput,
 } from "#shared/knowledge/request.js";
 import { api } from "@/lib/http/client";
-import type { BackfillRound } from "./types";
+import type { BackfillRound } from "@/pages/admin/knowledge/types";
 
 // 서버 maxDuration(dedupe, admin-embed 60초, search 30초)보다 조금 길게 잡아 서버 응답을 기다린다.
 const DEDUPE_TIMEOUT_MS = 65_000;

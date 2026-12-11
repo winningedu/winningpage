@@ -3,7 +3,7 @@ import {
   buildGrantRow,
   SELFEVAL_PROGRAM_KEY,
   validateGrantBody,
-} from "./grant.js";
+} from "#api/_lib/selfeval/ops/grant.js";
 
 const PID = "123e4567-e89b-42d3-a456-426614174000";
 const now = "2026-10-06T00:00:00.000Z";

@@ -76,9 +76,9 @@ function mockApi() {
   }));
 }
 
-import { revenueConfigs } from "../configs/revenue";
-import { choosePeriod } from "./periodPicker.testkit";
-import RevenueAdmin from "./RevenueAdmin";
+import { revenueConfigs } from "@/pages/admin/configs/revenue";
+import { choosePeriod } from "@/pages/admin/revenue/periodPicker.testkit";
+import RevenueAdmin from "@/pages/admin/revenue/RevenueAdmin";
 
 function renderScreen() {
   mockApi();

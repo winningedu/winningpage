@@ -7,7 +7,7 @@ vi.mock("@/lib/pwnedPassword", () => ({
   checkPwnedPassword: checkMock,
 }));
 
-const { usePwnedPasswordCheck } = await import("./usePwnedPasswordCheck");
+const { usePwnedPasswordCheck } = await import("@/hooks/usePwnedPasswordCheck");
 
 function deferred<T>() {
   let resolve!: (value: T) => void;

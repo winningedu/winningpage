@@ -1,5 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { uploadUrlBody, uploadUrlResponse } from "./upload-url.js";
+import {
+  uploadUrlBody,
+  uploadUrlResponse,
+} from "#shared/performance/upload-url.js";
 
 const SID = "3f2b8c1e-9d4a-4b6e-8a1c-0e5d7f9a2b3c";
 

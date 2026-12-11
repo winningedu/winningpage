@@ -5,6 +5,11 @@
 //   권한: section 에 적은 메뉴의 view. 모르는 section 은 권한 조회 전에 400 이다(RouteParamError).
 //   응답 200 { items: [{ id, name, email, isAdmin }] }. role 은 돌려주지 않는다.
 
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { RouteParamError } from "#api/_lib/hono/routeParam.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import type { Tables } from "#core/db/database.types.js";
 import {
   STUDENT_SEARCH_LIMIT,
@@ -12,11 +17,6 @@ import {
   type StudentSearchList,
   studentSearchQuery,
 } from "#shared/student/contract.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { RouteParamError } from "../../_lib/hono/routeParam.js";
-import { validate } from "../../_lib/hono/validate.js";
 
 const searchGuard = admin({
   permission: {

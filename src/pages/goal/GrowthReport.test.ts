@@ -8,7 +8,7 @@ import type { FetchGoalStudentResult } from "@/lib/goalApi";
 import {
   deriveGrowthReportStudentGrade,
   deriveGrowthReportStudentName,
-} from "./GrowthReport";
+} from "@/pages/goal/GrowthReport";
 
 describe("deriveGrowthReportStudentName", () => {
   it("kind:'onboarded'면 profile.name을 반환한다", () => {

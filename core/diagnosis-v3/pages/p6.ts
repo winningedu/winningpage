@@ -1,12 +1,17 @@
 // 6p 학교생활 \u00b7 입시 준비도 (22 r63-r69).
 
-import { AREAS } from "../codes.js";
-import { copy, fill, numbersIn, reportCell } from "../copy.js";
-import { OPTIONS } from "../options.js";
-import { orderHighToLow } from "../tie.js";
-import type { AreaScore, Engine, P2Code, Page6 } from "../types.js";
-import { quoteList, scoreBar } from "./common.js";
-import { prescriptionTable } from "./rx.js";
+import { AREAS } from "#core/diagnosis-v3/codes.js";
+import { copy, fill, numbersIn, reportCell } from "#core/diagnosis-v3/copy.js";
+import { OPTIONS } from "#core/diagnosis-v3/options.js";
+import { quoteList, scoreBar } from "#core/diagnosis-v3/pages/common.js";
+import { prescriptionTable } from "#core/diagnosis-v3/pages/rx.js";
+import { orderHighToLow } from "#core/diagnosis-v3/tie.js";
+import type {
+  AreaScore,
+  Engine,
+  P2Code,
+  Page6,
+} from "#core/diagnosis-v3/types.js";
 
 // 22 r63 D: "PAGE2 하위 2개 영역"
 const [BOTTOM] = numbersIn(reportCell(63, 3), /하위 (\d+)개/) as [number];

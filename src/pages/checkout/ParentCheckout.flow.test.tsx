@@ -86,7 +86,7 @@ vi.mock("@/lib/toss", () => ({
 }));
 
 import { ApiError } from "@/lib/http/client";
-import ParentCheckout from "./ParentCheckout";
+import ParentCheckout from "@/pages/checkout/ParentCheckout";
 
 const ORDER = {
   id: "o1",

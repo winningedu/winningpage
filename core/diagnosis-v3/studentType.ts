@@ -3,9 +3,12 @@
 // (judge-report R7 (a)); studentType.test.ts pins the 06 C condition text so a
 // sheet change fails the tests.
 
-import type { AreaScores } from "./scoring.js";
-import { sheetRows, textCell } from "./sheet.js";
-import type { DiagnosisV3Scores, StudentType } from "./types.js";
+import type { AreaScores } from "#core/diagnosis-v3/scoring.js";
+import { sheetRows, textCell } from "#core/diagnosis-v3/sheet.js";
+import type {
+  DiagnosisV3Scores,
+  StudentType,
+} from "#core/diagnosis-v3/types.js";
 
 type Rule = (scores: AreaScores) => boolean;
 

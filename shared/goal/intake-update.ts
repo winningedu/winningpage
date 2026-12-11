@@ -7,7 +7,7 @@ import {
   mockExamInput,
   naesinInput,
   targetUniversity,
-} from "./intake.js";
+} from "#shared/goal/intake.js";
 
 /** 브라우저가 보내는 모양. */
 export type IntakeUpdateInput = z.input<typeof intakeUpdateBody>;

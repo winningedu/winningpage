@@ -17,7 +17,7 @@ import {
   useKakaoPending,
 } from "@/lib/kakao/api";
 import { findPasswordLabel, KAKAO_COPY, kakaoLinkBody } from "@/lib/kakao/copy";
-import { loginFailureMessage } from "./failureMessage";
+import { loginFailureMessage } from "@/pages/login/failureMessage";
 
 // 서버 maskEmail(api/_routes/account/find-account-by-phone.ts)과 같은 모양이다. src/ 는 api/ 를 가져오지 못해 복사한다.
 function maskEmail(email: string): string {

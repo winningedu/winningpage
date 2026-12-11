@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { inferMemoBelongsTo } from "./memoBelongs.js";
-import type { ActivityRecordLike } from "./types.js";
+import { inferMemoBelongsTo } from "#api/_lib/selfeval/memoBelongs.js";
+import type { ActivityRecordLike } from "#api/_lib/selfeval/types.js";
 
 const rec = (
   id: string,

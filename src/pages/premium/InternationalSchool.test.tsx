@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
-import InternationalSchool from "./InternationalSchool";
+import InternationalSchool from "@/pages/premium/InternationalSchool";
 
 function renderPage() {
   return render(

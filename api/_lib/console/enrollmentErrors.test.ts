@@ -1,7 +1,7 @@
 // 학적 RPC 에러 코드를 코드가 붙은 HTTP 에러로 바꾸는 규칙 검증.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { enrollmentRpcProblem } from "./enrollmentErrors.js";
+import { enrollmentRpcProblem } from "#api/_lib/console/enrollmentErrors.js";
 
 const SLOT = { grade: "고2", className: "3", number: 7 };
 

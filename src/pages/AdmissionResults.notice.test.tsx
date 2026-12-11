@@ -17,7 +17,7 @@ vi.mock("@/config/site", () => ({
   },
 }));
 
-vi.mock("./admissionResults/useSusiIndexes", () => ({
+vi.mock("@/pages/admissionResults/useSusiIndexes", () => ({
   useSusiUniversities: () => ({
     universities: [],
     loading: false,
@@ -34,11 +34,11 @@ vi.mock("./admissionResults/useSusiIndexes", () => ({
   useTrendingDepartments: () => ({ trending: [] }),
 }));
 
-vi.mock("./admissionResults/DetailView", () => ({
+vi.mock("@/pages/admissionResults/DetailView", () => ({
   default: () => <div data-testid="detail-view" />,
 }));
 
-const { default: AdmissionResults } = await import("./AdmissionResults");
+const { default: AdmissionResults } = await import("@/pages/AdmissionResults");
 
 function renderPage(search = "") {
   return render(

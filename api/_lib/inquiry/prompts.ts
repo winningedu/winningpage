@@ -13,7 +13,7 @@ import {
   RUBRIC,
   SECTION_IDS,
   SECTIONS,
-} from "./constants.js";
+} from "#api/_lib/inquiry/constants.js";
 import type {
   Area,
   AssetKind,
@@ -27,14 +27,14 @@ import type {
   SectionId,
   Semester,
   TopicDetail,
-} from "./types.js";
+} from "#api/_lib/inquiry/types.js";
 import {
   AVOID_RANGE,
   DESIGN_ITEM_TARGET_CHARS,
   DESIGN_TIP_TARGET_CHARS,
   FORBIDDEN_OUTPUT_PHRASES,
   MUST_RANGE,
-} from "./validation.js";
+} from "#api/_lib/inquiry/validation.js";
 
 // ── 빌더 공통 ───────────────────────────────────────────────────────────────
 

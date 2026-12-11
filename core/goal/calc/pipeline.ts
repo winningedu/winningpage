@@ -61,25 +61,34 @@
 //      그대로 등급으로 쓴다. student.mjs:646-651 참고. 이 경로는 주입 없이도 동작한다.)
 // 이 두 데이터가 확보되기 전까지 파이프라인은 (고3이 아닌 학년에 한해) 주입 없이 동작하지 않는다.
 
-import type { DailyBonusResult, StudentBonusRates } from "./bonus.js";
-import { calcStudentBonusRates, calculateDailyBonus } from "./bonus.js";
+import type {
+  DailyBonusResult,
+  StudentBonusRates,
+} from "#core/goal/calc/bonus.js";
+import {
+  calcStudentBonusRates,
+  calculateDailyBonus,
+} from "#core/goal/calc/bonus.js";
 
-import type { JeongsiMogoRound } from "./jeongsi.js";
-import { calcJeongsiCompositeFE, calcJeongsiProb } from "./jeongsi.js";
+import type { JeongsiMogoRound } from "#core/goal/calc/jeongsi.js";
+import {
+  calcJeongsiCompositeFE,
+  calcJeongsiProb,
+} from "#core/goal/calc/jeongsi.js";
 import {
   applyPreHighGradePenalty,
   calcNaesinProb,
   getRemainingMogo,
   getRemainingNaesin,
   getSchoolCutType,
-} from "./primitives.js";
+} from "#core/goal/calc/primitives.js";
 
-import type { WeekScheduleForm } from "./schedule.js";
+import type { WeekScheduleForm } from "#core/goal/calc/schedule.js";
 import {
   calculateWeekSchedule,
   sumWeeklySchedule,
   VIRTUAL_DAY_NAMES,
-} from "./schedule.js";
+} from "#core/goal/calc/schedule.js";
 
 // 목표 대학 컷 4종. universities 테이블이 없으므로 호출자가 반드시 주입해야 한다
 // (아래서 런타임에 !cuts 로 가드한다 — 그래서 여기선 optional 로 둔다).

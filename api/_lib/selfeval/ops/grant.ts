@@ -6,12 +6,12 @@
 import {
   buildGrantRow as buildGrowthGrantRow,
   type GrantRow,
-} from "../../growth/ops/grant.js";
+} from "#api/_lib/growth/ops/grant.js";
 
 export {
   type GrantInput as GrantBody,
   validateGrantBody,
-} from "../../growth/ops/grant.js";
+} from "#api/_lib/growth/ops/grant.js";
 
 // programs.program_key 와 consume_selfeval_credit 의 c_program_key 와 같은 값.
 export const SELFEVAL_PROGRAM_KEY = "selfeval";

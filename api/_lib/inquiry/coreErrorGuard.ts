@@ -1,5 +1,5 @@
 // 핵심 오류 가드. 모델이 인과 부정 문장을 correlation_as_cause 로 오판한 것을 앱이 걸러낸다.
-import type { CoreErrorId } from "./types.js";
+import type { CoreErrorId } from "#api/_lib/inquiry/types.js";
 
 const stripSpaces = (v: string): string => v.replace(/\s+/g, "");
 

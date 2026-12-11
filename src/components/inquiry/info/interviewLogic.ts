@@ -1,5 +1,7 @@
 // 기억으로 되살리기(7문항) 패널의 순수 로직(No.33~35). 빈틈 후보 규칙은 src/lib/inquiry/gaps.ts 에 있다.
 
+import { interviewAsset } from "@/components/inquiry/info/infoLogic";
+import type { LocalAsset } from "@/components/inquiry/types";
 import { validateInterview } from "@/lib/inquiry/gaps";
 import type {
   GapCandidate,
@@ -8,8 +10,6 @@ import type {
   InterviewSourceType,
   InterviewTaskType,
 } from "@/lib/inquiry/types";
-import type { LocalAsset } from "../types";
-import { interviewAsset } from "./infoLogic";
 
 export type InterviewBuild =
   | { ok: true; asset: LocalAsset }

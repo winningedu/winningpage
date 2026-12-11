@@ -2,7 +2,7 @@
 // 응답: 쪽 정보(total, page, pageCount)와 items.
 
 import { z } from "zod";
-import { pageQuerySchema } from "../students.js";
+import { pageQuerySchema } from "#shared/console/students.js";
 
 export type StudentItem = z.output<typeof studentItemSchema>;
 

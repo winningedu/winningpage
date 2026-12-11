@@ -22,8 +22,8 @@
 // 특히 calculateDailyBonus 는 원본에서 "클라이언트가 계산해 서버로 전송"하는 구조라(확률 조작 가능)
 // 추후 서버로 그대로 옮길 수 있어야 한다. 브라우저 API를 절대 끌어들이지 말 것.
 
-import { ymdIn } from "../../time/day.js";
-import { browserTimeZone } from "../../time/zone.js";
+import { ymdIn } from "#core/time/day.js";
+import { browserTimeZone } from "#core/time/zone.js";
 
 // calcStudentBonusRates 반환 4종.
 export interface StudentBonusRates {

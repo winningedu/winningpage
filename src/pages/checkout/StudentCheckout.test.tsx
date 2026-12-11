@@ -35,7 +35,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   },
 }));
 
-vi.mock("./usePaymentAgreementHistory", () => ({
+vi.mock("@/pages/checkout/usePaymentAgreementHistory", () => ({
   usePaymentAgreementHistory: () => [mocks.agreed, vi.fn()],
 }));
 
@@ -71,7 +71,7 @@ vi.mock("@/lib/toss", () => ({
   }),
 }));
 
-import StudentCheckout from "./StudentCheckout";
+import StudentCheckout from "@/pages/checkout/StudentCheckout";
 
 const ORDER = {
   id: "o1",

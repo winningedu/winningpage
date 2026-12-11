@@ -10,7 +10,7 @@ vi.mock("@/config/site", () => ({
 }));
 
 const { injectGrowthAndArrangeServiceItems, ensureLearningDiagnosisInService } =
-  await import("./useNavGroups");
+  await import("@/hooks/useNavGroups");
 
 function group(title: string, items: Array<[string, string]>) {
   return {
@@ -80,7 +80,7 @@ describe("getFallbackNavGroups", () => {
         features: { premium: false, hiddenPrograms: [], b2bMenu: true },
       },
     }));
-    const { getFallbackNavGroups } = await import("./useNavGroups");
+    const { getFallbackNavGroups } = await import("@/hooks/useNavGroups");
 
     const groups = getFallbackNavGroups();
     const labels = (title: string) =>
@@ -131,7 +131,7 @@ describe("getFallbackNavGroups", () => {
         features: { premium: true, hiddenPrograms: [] },
       },
     }));
-    const { getFallbackNavGroups } = await import("./useNavGroups");
+    const { getFallbackNavGroups } = await import("@/hooks/useNavGroups");
     const { FALLBACK_NAV_GROUPS } = await import("@/data/navigation");
 
     expect(getFallbackNavGroups()).toBe(FALLBACK_NAV_GROUPS);
@@ -154,7 +154,7 @@ describe("removeCallmentorWhenHidden", () => {
         features: { premium: true, hiddenPrograms: [], callmentor },
       },
     }));
-    return import("./useNavGroups");
+    return import("@/hooks/useNavGroups");
   }
 
   it("콜멘토를 닫는 사이트는 최종 메뉴에서 콜멘토 항목을 뺀다", async () => {
@@ -194,7 +194,7 @@ describe("composeFinalNavGroups - 스쿨멘토 이용신청", () => {
       },
     }));
     const { composeFinalNavGroups, getFallbackNavGroups } = await import(
-      "./useNavGroups"
+      "@/hooks/useNavGroups"
     );
 
     const groups = composeFinalNavGroups(getFallbackNavGroups());

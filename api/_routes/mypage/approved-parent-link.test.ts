@@ -1,7 +1,7 @@
 // GET /api/mypage/approved-parent-link: 학생의 승인된 학부모 연결 한 건. 호출자 토큰의 클라이언트로 읽어 parent_child_links RLS("parent_child_links party read")가 판정한다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { GOOD_TOKEN } from "../../_lib/mypage/mypage.testkit.js";
+import { GOOD_TOKEN } from "#api/_lib/mypage/mypage.testkit.js";
 
 interface Query {
   token: string;
@@ -17,7 +17,7 @@ const state = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
@@ -30,7 +30,7 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   }),
 }));
 
-vi.mock("../../_lib/supabaseUser.js", () => ({
+vi.mock("#api/_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: (token: string) => ({
     from: (table: string) => {
       const query: Query = { token, table, chain: [] };
@@ -58,8 +58,8 @@ vi.mock("../../_lib/supabaseUser.js", () => ({
   }),
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { approvedParentLink } from "./approved-parent-link.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { approvedParentLink } from "#api/_routes/mypage/approved-parent-link.js";
 
 const app = createRootApp().route(
   "/api/mypage/approved-parent-link",

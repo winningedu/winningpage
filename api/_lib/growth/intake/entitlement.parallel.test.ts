@@ -9,7 +9,7 @@ const kit = vi.hoisted(() => ({
   quotaFails: false,
 }));
 
-vi.mock("../../serviceAccess.js", () => ({
+vi.mock("#api/_lib/serviceAccess.js", () => ({
   SERVICE_CONFIGS: { growth: { service_key: "growth", program_keys: ["g"] } },
   hasPaidServiceAccess: async () => {
     kit.order.push("access:start");
@@ -30,7 +30,7 @@ vi.mock("../../serviceAccess.js", () => ({
   }),
 }));
 
-import { readEntitlement } from "./entitlement.js";
+import { readEntitlement } from "#api/_lib/growth/intake/entitlement.js";
 
 afterEach(() => {
   kit.order = [];

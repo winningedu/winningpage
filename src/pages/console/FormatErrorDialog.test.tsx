@@ -2,7 +2,9 @@
 
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import FormatErrorDialog, { josaEunNeun } from "./FormatErrorDialog";
+import FormatErrorDialog, {
+  josaEunNeun,
+} from "@/pages/console/FormatErrorDialog";
 
 const GRADE_ITEM = {
   row: 3,

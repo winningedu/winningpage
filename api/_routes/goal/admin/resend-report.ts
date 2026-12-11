@@ -23,6 +23,20 @@
 // [studentProfileId] 하나로 넘기면 그 학생 한 명분만 조회한다(기록이 없어도
 // 항목은 만들어진다 — "기록이 없어도 재발송 허용" 요구사항).
 
+import type { ReportSendSummary } from "#api/_lib/goal/reportSend.js";
+import {
+  loadDailyReportInputs,
+  loadMonthlyReportInputs,
+  loadWeeklyReportInputs,
+  sendDailyReport,
+  sendMonthlyReport,
+  sendWeeklyReport,
+} from "#api/_lib/goal/reportSend.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { maskPhone } from "#api/_lib/phoneCode.js";
 import { diffDaysYMD, getMondayYMD, toYMD } from "#core/goal/calc/index.js";
 import {
   dailyReportDispatchYmd,
@@ -37,20 +51,6 @@ import {
   resendReportBody,
 } from "#shared/goal/admin-students.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
-import type { ReportSendSummary } from "../../../_lib/goal/reportSend.js";
-import {
-  loadDailyReportInputs,
-  loadMonthlyReportInputs,
-  loadWeeklyReportInputs,
-  sendDailyReport,
-  sendMonthlyReport,
-  sendWeeklyReport,
-} from "../../../_lib/goal/reportSend.js";
-import { admin } from "../../../_lib/hono/admin.js";
-import { adminFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
-import { maskPhone } from "../../../_lib/phoneCode.js";
 
 export type ResendKind = "daily" | "weekly" | "monthly";
 export type ResendPeriodValidation =

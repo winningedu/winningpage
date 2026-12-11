@@ -1,14 +1,21 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
+import { COPY_SHEETS, COPY_TEXT } from "#core/diagnosis-v3/source/copyText.js";
+import { SCORE_SHEETS } from "#core/diagnosis-v3/source/scoreSheets.js";
 import {
   buildCopyText,
   extractSheets,
-} from "../../../scripts/lib/diagnosisV3Extract.mjs";
-import { COPY_SHEETS, COPY_TEXT } from "./copyText.js";
-import { SCORE_SHEETS } from "./scoreSheets.js";
+} from "../../../../scripts/lib/diagnosisV3Extract.mjs";
 
 const load = (name: string) =>
-  extractSheets(readFileSync(new URL(`./${name}-v3.0.xlsx`, import.meta.url)));
+  extractSheets(
+    readFileSync(
+      new URL(
+        `../../../../core/diagnosis-v3/source/${name}-v3.0.xlsx`,
+        import.meta.url,
+      ),
+    ),
+  );
 
 const sheetRows = (sheets: typeof SCORE_SHEETS, name: string) => {
   const rows = sheets[name];

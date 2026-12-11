@@ -8,7 +8,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
-import { AdminTableFrame } from "./AdminTableFrame";
+import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 
 afterEach(cleanup);
 

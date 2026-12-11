@@ -5,18 +5,18 @@ import {
   createRecordingDb,
   hasCall,
   type RecordedQuery,
-} from "../../_lib/publicRead.testkit.js";
+} from "#api/_lib/publicRead.testkit.js";
 
 const state = vi.hoisted(() => ({ db: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => state.db,
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { admission } from "./app.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { admission } from "#api/_routes/admission/app.js";
 
 const app = createRootApp().route("/api/admission", admission);
 

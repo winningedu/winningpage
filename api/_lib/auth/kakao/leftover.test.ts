@@ -2,12 +2,12 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, test } from "vitest";
+import { checkSignupLeftover } from "#api/_lib/auth/kakao/leftover.js";
 import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../console/consoleTestKit.js";
-import { checkSignupLeftover } from "./leftover.js";
+} from "#api/_lib/console/consoleTestKit.js";
 
 let kit: KitState;
 let db: SupabaseClient;

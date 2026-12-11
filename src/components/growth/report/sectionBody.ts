@@ -2,9 +2,13 @@
 // 느슨한 타입 가드만 쓴다. 모양이 맞지 않으면 { kind: "empty" } 로 두고 값을 지어내지 않는다.
 // 모양의 출처: api/_lib/growth/report/compute.ts(앱 섹션), prompts.ts(모델 섹션).
 
+import {
+  isRecord,
+  NO_DATA_TEXT,
+  STAGE_LABELS,
+} from "@/components/growth/report/reportLogic";
+import type { SectionView } from "@/components/growth/types";
 import { siteWording } from "@/config/wording";
-import type { SectionView } from "../types";
-import { isRecord, NO_DATA_TEXT, STAGE_LABELS } from "./reportLogic";
 
 interface TableBodyView {
   kind: "table";

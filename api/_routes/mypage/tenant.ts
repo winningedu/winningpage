@@ -13,22 +13,22 @@
 //        409 tenant_already_set   409 tenant_other_enrollment   429 too_many_tenant_attempts   500
 
 import type { z } from "zod";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import {
+  methodNotAllowed,
+  ProblemError,
+  qaBlocked,
+} from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { QA_ACCOUNT_RESTRICTED_CODE } from "#api/_lib/qaAccount.js";
+import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
 import {
   type myTenantResponse,
   setTenantBody,
   type setTenantResponse,
   TENANT_ERROR,
 } from "#shared/mypage/tenant.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import {
-  methodNotAllowed,
-  ProblemError,
-  qaBlocked,
-} from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { QA_ACCOUNT_RESTRICTED_CODE } from "../../_lib/qaAccount.js";
-import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
 
 const guard = user({
   unhandledMessage: "소속을 처리하지 못했습니다.",

@@ -1,15 +1,15 @@
 // GET /api/console/school-year 계약 검증(W11, 결정 32). 학년도 넘기기를 이미 했는지 화면이 알 수 있어야 한다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { schoolYearResponseSchema } from "#shared/console/school-year.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
-import type { KitState } from "../../_lib/console/consoleTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import type { KitState } from "#api/_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,
   createKitState,
   matchRows,
   schoolAdminActor,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { schoolYearResponseSchema } from "#shared/console/school-year.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
@@ -20,13 +20,13 @@ const kit = vi.hoisted(() => ({
   } as Record<string, unknown>,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/console/school-year" };
 const get = () => callRoute(route, { method: "GET" });

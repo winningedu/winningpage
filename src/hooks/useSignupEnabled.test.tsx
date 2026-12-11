@@ -10,7 +10,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: { get: mocks.get },
 }));
 
-import { useSignupEnabled } from "./useSignupEnabled";
+import { useSignupEnabled } from "@/hooks/useSignupEnabled";
 
 function Wrapper({ children }: { children: ReactNode }) {
   const [client] = useState(

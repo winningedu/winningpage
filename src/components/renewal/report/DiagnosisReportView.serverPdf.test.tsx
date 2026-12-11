@@ -4,15 +4,15 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import DiagnosisReportView, {
+  type DiagnosisReportData,
+} from "@/components/renewal/report/DiagnosisReportView";
 import { trackEvent } from "@/lib/analytics";
 import { buildReport } from "@/lib/diagnosisReport";
 import { makeInput } from "@/lib/diagnosisScoringTestFixtures";
 import * as buildPrintDocumentModule from "@/lib/report/buildPrintDocument";
 import * as downloadReportPdfModule from "@/lib/report/downloadReportPdf";
 import * as shouldUseServerPdfModule from "@/lib/report/shouldUseServerPdf";
-import DiagnosisReportView, {
-  type DiagnosisReportData,
-} from "./DiagnosisReportView";
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 

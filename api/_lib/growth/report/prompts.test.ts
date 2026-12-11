@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { NO_DATA_TEXT } from "../sections.js";
-import type { Narrative } from "../types.js";
 import {
   buildStepPrompt,
   MATCH_CALL_MAX_OUTPUT_TOKENS,
@@ -15,12 +13,14 @@ import {
   stepSectionIds,
   TABLE_SECTION_CALL_MAX_OUTPUT_TOKENS,
   validateStepOutput,
-} from "./prompts.js";
+} from "#api/_lib/growth/report/prompts.js";
 import type {
   ActivitySignal,
   ContextActivity,
   ReportContext,
-} from "./types.js";
+} from "#api/_lib/growth/report/types.js";
+import { NO_DATA_TEXT } from "#api/_lib/growth/sections.js";
+import type { Narrative } from "#api/_lib/growth/types.js";
 
 function activity(id: string, over: Partial<ContextActivity> = {}) {
   return {

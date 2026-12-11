@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import SelfevalScreenPreview from "./SelfevalScreenPreview";
+import SelfevalScreenPreview from "@/pages/services/selfevalLanding/SelfevalScreenPreview";
 
 const siteState = vi.hoisted(() => ({
   homeUrl: "https://www.winningedu.com",

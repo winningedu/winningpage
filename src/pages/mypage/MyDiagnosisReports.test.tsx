@@ -13,7 +13,7 @@ vi.mock("@/lib/diagnosisReportQueries", () => ({
   listDiagnosisReports: listMock,
 }));
 
-import MyDiagnosisReports from "./MyDiagnosisReports";
+import MyDiagnosisReports from "@/pages/mypage/MyDiagnosisReports";
 
 function renderPage() {
   return render(

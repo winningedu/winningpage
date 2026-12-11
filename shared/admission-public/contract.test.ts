@@ -1,11 +1,11 @@
 // 입결, 모집요강, 대학 검색 읽기 응답 스키마 테스트. 브라우저가 .json(schema) 로 행 모양을 확인한다.
 import { describe, expect, it } from "vitest";
-import { guidelineUniversitiesResponse } from "./guidelines.js";
+import { guidelineUniversitiesResponse } from "#shared/admission-public/guidelines.js";
 import {
   resultTrendingResponse,
   resultUniversitiesResponse,
-} from "./results.js";
-import { universitySearchResponse } from "./university-search.js";
+} from "#shared/admission-public/results.js";
+import { universitySearchResponse } from "#shared/admission-public/university-search.js";
 
 describe("resultUniversitiesResponse", () => {
   it("집계 뷰의 널 가능한 열을 받고 학과 수가 문자열이면 거부한다", () => {

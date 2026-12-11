@@ -1,6 +1,6 @@
 // 리포트 보기 왼쪽 요약 칸. 이름은 작게, 값은 크게, 짝 사이는 가는 선으로 나눈다.
 
-import type { SummaryNote } from "./types";
+import type { SummaryNote } from "@/pages/console/coaching/types";
 
 interface ReportNotesProps {
   notes: SummaryNote[];

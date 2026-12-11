@@ -4,13 +4,13 @@
 // 찾지 못한 id 는 여기서 거르지 않는다. DB 함수가 연결 수가 다르면 WC112 로 거절한다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
+import { qnaDbError } from "#api/_lib/qna/dbError.js";
 import {
   QNA_BUCKET,
   QNA_UPLOAD_ERROR,
   type QnaMime,
 } from "#shared/qna/uploads.js";
-import { ProblemError } from "../hono/problem.js";
-import { qnaDbError } from "./dbError.js";
 
 interface PendingUpload {
   id: string;

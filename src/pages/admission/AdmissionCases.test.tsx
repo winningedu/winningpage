@@ -31,8 +31,8 @@ vi.mock("@/components/admission/AdmissionCaseCard", () => ({
 }));
 
 import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
-import AdmissionCaseDetail from "./AdmissionCaseDetail";
-import AdmissionCases from "./AdmissionCases";
+import AdmissionCaseDetail from "@/pages/admission/AdmissionCaseDetail";
+import AdmissionCases from "@/pages/admission/AdmissionCases";
 
 beforeEach(() => {
   api.cases = [];

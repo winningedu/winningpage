@@ -10,6 +10,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ApiError } from "@/lib/http/client";
+import { accessLogsQueryOptions } from "@/pages/admin/access-logs/api";
+import type { AccessLogFilter } from "@/pages/admin/access-logs/types";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { formatValue } from "@/pages/admin/shared/csvExport";
 import {
@@ -20,8 +22,6 @@ import {
 } from "@/pages/admin/shared/formFields";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 import { useListSkeleton } from "@/pages/admin/shared/useListSkeleton";
-import { accessLogsQueryOptions } from "./api";
-import type { AccessLogFilter } from "./types";
 
 // ---------------------------------------------------------------------------
 // 스쿨멘토 본사 개인정보 접근 로그(사 #170, 교 #66, 결정 102.5). 위닝은 제네릭 목록을 그대로 쓰고,

@@ -8,8 +8,8 @@
 // 시각: 04:50 KST = 19:50 UTC (vercel.json crons "50 19 * * *").
 // 응답: 200 { scanned, removed, failed, hasMore }, 실패는 problem(401 UNAUTHORIZED, 500).
 
-import { TMP_BUCKET } from "../_lib/admin-uploads/tmp.js";
-import { cronApp, cronRoute } from "../_lib/hono/cron.js";
+import { TMP_BUCKET } from "#api/_lib/admin-uploads/tmp.js";
+import { cronApp, cronRoute } from "#api/_lib/hono/cron.js";
 
 export const config = { runtime: "nodejs" };
 

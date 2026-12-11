@@ -16,18 +16,12 @@
 // 진입 함수 api/report-pdf.ts 가 이 앱을 루트 앱에 붙인다. 파일을 따로 두는 것은 Chromium 메모리를 다른 핸들러와 나누지 않기 위해서다.
 
 import type { Context } from "hono";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
-import {
-  REPORT_PDF_ERROR,
-  reportPdfBody,
-} from "#shared/report-pdf/contract.js";
-import { publicFactory } from "../hono/factory.js";
-import { methodNotAllowed, problemResponse } from "../hono/problem.js";
-import { publicRoute } from "../hono/public.js";
-import { nodeHeaders } from "../hono/request.js";
-import { takeIpAttempt } from "../ipAttempt.js";
-import { getClientIp } from "../phoneCode.js";
-import { renderReportPdf } from "./render.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, problemResponse } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import { takeIpAttempt } from "#api/_lib/ipAttempt.js";
+import { renderReportPdf } from "#api/_lib/pdf/render.js";
 import {
   buildContentDispositionHeader,
   createSlidingWindowRateLimiter,
@@ -39,7 +33,13 @@ import {
   renderErrorPage,
   sanitizeFileName,
   sanitizePrintHtml,
-} from "./report.js";
+} from "#api/_lib/pdf/report.js";
+import { getClientIp } from "#api/_lib/phoneCode.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
+import {
+  REPORT_PDF_ERROR,
+  reportPdfBody,
+} from "#shared/report-pdf/contract.js";
 
 const guard = publicRoute({
   unhandledMessage: "PDF 생성 중 오류가 발생했습니다.",

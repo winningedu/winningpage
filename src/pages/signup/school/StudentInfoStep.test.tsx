@@ -9,7 +9,7 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import StudentInfoStep from "./StudentInfoStep";
+import StudentInfoStep from "@/pages/signup/school/StudentInfoStep";
 
 const mockCheckPwnedPassword = vi.fn();
 
@@ -25,10 +25,10 @@ vi.mock("@/lib/kakao/api", async (importOriginal) => ({
 
 // 인증 칸은 이 테스트의 관심사가 아니다. 인증을 마친 상태만 준다.
 // 라벨만 확인하려고 받은 라벨 글자를 그대로 그린다.
-vi.mock("./EmailVerifyField", () => ({
+vi.mock("@/pages/signup/school/EmailVerifyField", () => ({
   default: ({ label }: { label: string }) => <span>{label}</span>,
 }));
-vi.mock("./PhoneVerifyField", () => ({
+vi.mock("@/pages/signup/school/PhoneVerifyField", () => ({
   default: ({ label }: { label: string }) => <span>{label}</span>,
 }));
 

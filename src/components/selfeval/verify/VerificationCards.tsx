@@ -1,8 +1,11 @@
 import { Check, TriangleAlert } from "lucide-react";
 import { CARD, CARD_TITLE } from "@/components/growth/start/cardStyles";
+import {
+  discriminationLabel,
+  linkWarningLines,
+} from "@/components/selfeval/verify/verifyLogic";
 import { Button } from "@/components/ui/button";
 import type { VerificationSections } from "@/lib/selfeval/types";
-import { discriminationLabel, linkWarningLines } from "./verifyLogic";
 
 // 검증 결과 본문 카드들(시안 43~50). 점수 근거를 항목별로 그대로 보여 준다.
 

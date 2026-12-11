@@ -3,7 +3,7 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import AdminPagination from "./AdminPagination";
+import AdminPagination from "@/pages/admin/shared/AdminPagination";
 
 afterEach(cleanup);
 

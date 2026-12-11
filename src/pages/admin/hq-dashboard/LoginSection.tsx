@@ -13,18 +13,18 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
-import { AdminCardsSkeleton } from "@/pages/admin/shared/skeletons/AdminCardsSkeleton";
-import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
-import { fetchLoginLog, fetchLoginStats } from "./api";
-import ErrorBox from "./ErrorBox";
+import { fetchLoginLog, fetchLoginStats } from "@/pages/admin/hq-dashboard/api";
+import ErrorBox from "@/pages/admin/hq-dashboard/ErrorBox";
 import {
   LOGIN_PARAM,
   logSearch,
   readLoginFilters,
   statsSearch,
-} from "./filters";
-import LoginLogTable from "./LoginLogTable";
-import LoginStats from "./LoginStats";
+} from "@/pages/admin/hq-dashboard/filters";
+import LoginLogTable from "@/pages/admin/hq-dashboard/LoginLogTable";
+import LoginStats from "@/pages/admin/hq-dashboard/LoginStats";
+import { AdminCardsSkeleton } from "@/pages/admin/shared/skeletons/AdminCardsSkeleton";
+import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 

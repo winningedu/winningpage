@@ -4,7 +4,7 @@
 // upload/manual 모드에 따라 어느 컬럼을 판정에 넘기는지, 영속화된
 // `submission_schema`가 있으면 재판정하지 않는지를 고정한다.
 import { describe, expect, test } from "vitest";
-import * as ported from "./submission-schema.js";
+import * as ported from "#api/_lib/performance/submission-schema.js";
 
 describe("세션 어댑터", () => {
   test("upload 모드 → guide_json.text로 판정 + inferred:true", () => {

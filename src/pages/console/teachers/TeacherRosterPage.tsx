@@ -17,33 +17,33 @@ import {
 } from "@/components/ui/table";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
-import Chip from "../Chip";
-import EmptyMessage from "../EmptyMessage";
-import FilterSelect from "../FilterSelect";
-import LoadMore from "../LoadMore";
-import { CONSOLE_BASE } from "../menu";
-import Notice from "../Notice";
-import PageHeader from "../PageHeader";
-import Pagination from "../Pagination";
-import { gradesOf, useClasses } from "../useClasses";
-import { useConsoleMe, useGradeLabel } from "../useConsoleMe";
-import { useGroupOptions } from "../useGroups";
-import { CONSOLE_LIST_KEY, usePagedList } from "../usePagedList";
-import { usePageParam } from "../usePageParam";
-import BulkDeleteDialog from "./BulkDeleteDialog";
-import ConnectPreviewPanel from "./ConnectPreviewPanel";
-import DeleteClassDialog from "./DeleteClassDialog";
-import DeleteDialog from "./DeleteDialog";
-import EditNameDialog from "./EditNameDialog";
-import IssueDialog from "./IssueDialog";
-import RegisterChoiceDialog from "./RegisterChoiceDialog";
-import RegisterDialog from "./RegisterDialog";
+import Chip from "@/pages/console/Chip";
+import EmptyMessage from "@/pages/console/EmptyMessage";
+import FilterSelect from "@/pages/console/FilterSelect";
+import LoadMore from "@/pages/console/LoadMore";
+import { CONSOLE_BASE } from "@/pages/console/menu";
+import Notice from "@/pages/console/Notice";
+import PageHeader from "@/pages/console/PageHeader";
+import Pagination from "@/pages/console/Pagination";
+import BulkDeleteDialog from "@/pages/console/teachers/BulkDeleteDialog";
+import ConnectPreviewPanel from "@/pages/console/teachers/ConnectPreviewPanel";
+import DeleteClassDialog from "@/pages/console/teachers/DeleteClassDialog";
+import DeleteDialog from "@/pages/console/teachers/DeleteDialog";
+import EditNameDialog from "@/pages/console/teachers/EditNameDialog";
+import IssueDialog from "@/pages/console/teachers/IssueDialog";
+import RegisterChoiceDialog from "@/pages/console/teachers/RegisterChoiceDialog";
+import RegisterDialog from "@/pages/console/teachers/RegisterDialog";
 import {
   classText,
   gradeGroupLabel,
   type RosterRow,
   type TeacherSummary,
-} from "./roster";
+} from "@/pages/console/teachers/roster";
+import { gradesOf, useClasses } from "@/pages/console/useClasses";
+import { useConsoleMe, useGradeLabel } from "@/pages/console/useConsoleMe";
+import { useGroupOptions } from "@/pages/console/useGroups";
+import { CONSOLE_LIST_KEY, usePagedList } from "@/pages/console/usePagedList";
+import { usePageParam } from "@/pages/console/usePageParam";
 
 type DialogState =
   | { kind: "choice" }

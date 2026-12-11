@@ -12,13 +12,15 @@ vi.mock("@/config/site", () => ({
     },
   },
 }));
-vi.mock("./BlockEditor", () => ({ isEmptyDocument: () => true }));
+vi.mock("@/components/editor/BlockEditor", () => ({
+  isEmptyDocument: () => true,
+}));
 vi.mock("@/components/column/ColumnBody", () => ({
   default: () => <div />,
   getContentBlocks: () => [],
 }));
 
-import ColumnPreviewModal from "./ColumnPreviewModal";
+import ColumnPreviewModal from "@/components/editor/ColumnPreviewModal";
 
 describe("ColumnPreviewModal 기본 라벨", () => {
   it.each([["교육칼럼"], ["칼럼-교육청소식"]])(

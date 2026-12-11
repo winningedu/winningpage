@@ -4,8 +4,13 @@ import {
   STAGE_BY_GRADE,
   STAGE_LABELS,
   STAGE_LINK_RULES,
-} from "./constants.js";
-import type { Fit, GradeLabel, LinkKind, Stage } from "./types.js";
+} from "#api/_lib/inquiry/constants.js";
+import type {
+  Fit,
+  GradeLabel,
+  LinkKind,
+  Stage,
+} from "#api/_lib/inquiry/types.js";
 
 export function stageOf(grade: GradeLabel): Stage {
   return STAGE_BY_GRADE[grade];

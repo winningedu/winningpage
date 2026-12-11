@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { MAX_MODEL_ATTEMPTS_PER_STEP } from "../validation.js";
 import {
   emptyStepRecord,
   interpretClaim,
@@ -9,9 +8,10 @@ import {
   progress,
   stepRecord,
   terminalReasonFor,
-} from "./stepState.js";
-import { STEP_LABELS } from "./steps.js";
-import type { StepNumber, StepState } from "./types.js";
+} from "#api/_lib/growth/report/stepState.js";
+import { STEP_LABELS } from "#api/_lib/growth/report/steps.js";
+import type { StepNumber, StepState } from "#api/_lib/growth/report/types.js";
+import { MAX_MODEL_ATTEMPTS_PER_STEP } from "#api/_lib/growth/validation.js";
 
 function okThrough(...steps: number[]): StepState {
   const state: StepState = { steps: {} };

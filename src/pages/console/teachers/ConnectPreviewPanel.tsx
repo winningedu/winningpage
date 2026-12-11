@@ -9,10 +9,10 @@ import {
 } from "#shared/console/teachers/connect-preview.js";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/http/client";
-import FilterSelect from "../FilterSelect";
-import TextField from "../TextField";
-import { useGroups } from "../useGroups";
-import { GRADES } from "./ClassRowFields";
+import FilterSelect from "@/pages/console/FilterSelect";
+import TextField from "@/pages/console/TextField";
+import { GRADES } from "@/pages/console/teachers/ClassRowFields";
+import { useGroups } from "@/pages/console/useGroups";
 
 const FAILED_MESSAGE =
   "연결 결과를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요";

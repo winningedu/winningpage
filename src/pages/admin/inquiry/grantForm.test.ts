@@ -7,7 +7,7 @@ import {
   buildGrantBody,
   type InquiryGrantFormValues,
   validateGrantForm,
-} from "./grantForm";
+} from "@/pages/admin/inquiry/grantForm";
 
 const ok: InquiryGrantFormValues = {
   profileId: "p1",

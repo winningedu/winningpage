@@ -24,28 +24,28 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import {
+  methodNotAllowed,
+  ProblemError,
+  qaBlocked,
+} from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { getClientIp } from "#api/_lib/phoneCode.js";
+import {
+  isQaAccount,
+  QA_ACCOUNT_RESTRICTED_CODE,
+} from "#api/_lib/qaAccount.js";
+import { getBearerToken } from "#api/_lib/serviceAccess.js";
+import { isSchoolmentorSite } from "#api/_lib/site.js";
 import { startEarly } from "#core/concurrency/startEarly.js";
 import {
   LOOKUP_CHILD_CODE,
   lookupChildBody,
   type lookupChildResponse,
 } from "#shared/account/lookup-child.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import {
-  methodNotAllowed,
-  ProblemError,
-  qaBlocked,
-} from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { nodeHeaders } from "../../_lib/hono/request.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { getClientIp } from "../../_lib/phoneCode.js";
-import {
-  isQaAccount,
-  QA_ACCOUNT_RESTRICTED_CODE,
-} from "../../_lib/qaAccount.js";
-import { getBearerToken } from "../../_lib/serviceAccess.js";
-import { isSchoolmentorSite } from "../../_lib/site.js";
 
 // 스쿨멘토는 학생 화면에서 이 코드를 "학생 고유코드"라 부른다. 화면에 그대로 나가는 문구라
 // 요청 시점에 사이트를 보고 정한다.

@@ -4,8 +4,8 @@
 import { useRef, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import Notice from "../Notice";
-import { readTeacherFile } from "./teacherFile";
+import Notice from "@/pages/console/Notice";
+import { readTeacherFile } from "@/pages/console/teachers/teacherFile";
 
 interface ExcelUploadProps {
   text: string;

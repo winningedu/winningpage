@@ -22,7 +22,11 @@
 import { Link } from "react-router";
 import { lastUsableDay } from "#core/time/format.js";
 import type { MyChild } from "#shared/mypage/children.js";
-import { Popover, PopoverContent, PopoverTrigger } from "../../ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 type ChildService = MyChild["services"][number];
 

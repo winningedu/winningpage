@@ -47,7 +47,7 @@ type Landing = {
 const LANDINGS: Landing[] = [
   {
     name: "수행평가",
-    load: () => import("./PerformanceAssessment"),
+    load: () => import("@/pages/services/PerformanceAssessment"),
     to: "/app/performance",
     resultNotice: true,
     winningGuestTo: "/app/performance",
@@ -55,7 +55,7 @@ const LANDINGS: Landing[] = [
   },
   {
     name: "심화탐구",
-    load: () => import("./InDepthResearch"),
+    load: () => import("@/pages/services/InDepthResearch"),
     to: "/app/inquiry",
     resultNotice: true,
     winningGuestTo: "/login?redirect=%2Fapp%2Finquiry",
@@ -63,7 +63,7 @@ const LANDINGS: Landing[] = [
   },
   {
     name: "자기평가",
-    load: () => import("./SelfAssessment"),
+    load: () => import("@/pages/services/SelfAssessment"),
     to: "/app/selfeval",
     resultNotice: true,
     winningGuestTo: "/app/selfeval",
@@ -71,7 +71,7 @@ const LANDINGS: Landing[] = [
   },
   {
     name: "목표관리",
-    load: () => import("./GoalManagement"),
+    load: () => import("@/pages/services/GoalManagement"),
     to: "/app/goal",
     resultNotice: false,
     winningGuestTo: "/app/goal",
@@ -79,7 +79,7 @@ const LANDINGS: Landing[] = [
   },
   {
     name: "성장설계",
-    load: () => import("./GrowthDesign"),
+    load: () => import("@/pages/services/GrowthDesign"),
     to: "/app/growth",
     resultNotice: false,
     winningGuestTo: "/login?redirect=%2Fapp%2Fgrowth",
@@ -87,7 +87,7 @@ const LANDINGS: Landing[] = [
   },
   {
     name: "학습진단",
-    load: () => import("../renewal/LearningDiagnosisLanding"),
+    load: () => import("@/pages/renewal/LearningDiagnosisLanding"),
     to: "/app/learning-diagnosis/survey",
     resultNotice: false,
     winningGuestTo: "/app/learning-diagnosis/survey",

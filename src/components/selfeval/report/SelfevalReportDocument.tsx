@@ -5,20 +5,20 @@
 import type { ReportPayload } from "#core/selfeval/reportTypes.js";
 import { REPORT_COVER_PRESETS } from "@/components/report/coverPresets";
 import ReportCoverPage from "@/components/report/ReportCoverPage";
-import { Button } from "@/components/ui/button";
-import { site } from "@/config/site";
-import ReportCh01 from "./ReportCh01";
-import ReportCh02 from "./ReportCh02";
-import ReportCh03 from "./ReportCh03";
-import ReportCh04 from "./ReportCh04";
-import ReportCh05 from "./ReportCh05";
-import ReportChapterFrame from "./ReportChapterFrame";
+import ReportCh01 from "@/components/selfeval/report/ReportCh01";
+import ReportCh02 from "@/components/selfeval/report/ReportCh02";
+import ReportCh03 from "@/components/selfeval/report/ReportCh03";
+import ReportCh04 from "@/components/selfeval/report/ReportCh04";
+import ReportCh05 from "@/components/selfeval/report/ReportCh05";
+import ReportChapterFrame from "@/components/selfeval/report/ReportChapterFrame";
 import {
   ch01Intro,
   ch01SummaryLine,
   coverInfoItems,
   filledSteps,
-} from "./reportFormat";
+} from "@/components/selfeval/report/reportFormat";
+import { Button } from "@/components/ui/button";
+import { site } from "@/config/site";
 
 interface Props {
   payload: ReportPayload;

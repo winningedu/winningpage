@@ -1,7 +1,7 @@
 // 위닝 수행 주제 DB, 위닝 수행 자료 DB 편집 폼 위의 접이식 작성 안내.
 // 검색 품질이 카드 문장에 좌우되므로 저장 전에 지킬 규칙을 짧게 보여 준다.
 
-import { RECOMMENDED_CONTENT_CHARS } from "./contentLength";
+import { RECOMMENDED_CONTENT_CHARS } from "@/pages/admin/knowledge/guide/contentLength";
 
 const GUIDE_ITEMS = [
   "카드 하나는 다른 카드 없이 읽혀도 뜻이 통하게 씁니다.",

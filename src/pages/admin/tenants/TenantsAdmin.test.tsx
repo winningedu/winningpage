@@ -32,7 +32,7 @@ vi.mock("@/config/site", () => ({
   },
 }));
 
-vi.mock("./api", () => ({
+vi.mock("@/pages/admin/tenants/api", () => ({
   fetchTenants: vi.fn(async (signal?: AbortSignal) => {
     state.fetches.push(signal);
     if (state.listError) throw state.listError;
@@ -56,8 +56,8 @@ import { Toaster } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
 import { ConfirmAdminHost } from "@/pages/admin/shared/confirmAdmin";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
-import TenantsAdmin from "./TenantsAdmin";
-import { tenantKeys } from "./tenantQueries";
+import TenantsAdmin from "@/pages/admin/tenants/TenantsAdmin";
+import { tenantKeys } from "@/pages/admin/tenants/tenantQueries";
 
 const BASE = {
   region: "서울",
@@ -137,7 +137,7 @@ function renderAdmin(path = "/admin/tenants") {
 
 // 다음 목록 요청을 resolve 를 부를 때까지 붙잡아 둔다.
 async function holdNextFetch() {
-  const api = await import("./api");
+  const api = await import("@/pages/admin/tenants/api");
   let resolve: () => void = () => {};
   const gate = new Promise<void>((r) => {
     resolve = r;
@@ -539,7 +539,7 @@ describe("TenantsAdmin 등록", () => {
   });
 
   test("등록 중에는 등록 버튼이 잠긴다", async () => {
-    const api = await import("./api");
+    const api = await import("@/pages/admin/tenants/api");
     let finish: () => void = () => {};
     vi.mocked(api.createTenant).mockImplementationOnce(
       () =>

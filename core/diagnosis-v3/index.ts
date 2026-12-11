@@ -1,20 +1,20 @@
 // Entry of the v3 diagnosis engine. Pure TS shared by api/ and src/: no
 // React, clock, site config or Supabase; inputs arrive as arguments.
 
-import { buildPages, scoreEngine } from "./report.js";
+import { buildPages, scoreEngine } from "#core/diagnosis-v3/report.js";
 import type {
   DiagnosisV3Answers,
   DiagnosisV3Context,
   DiagnosisV3Document,
-} from "./types.js";
-import { SCHEMA_VERSION } from "./version.js";
+} from "#core/diagnosis-v3/types.js";
+import { SCHEMA_VERSION } from "#core/diagnosis-v3/version.js";
 
-export * from "./types.js";
+export * from "#core/diagnosis-v3/types.js";
 export {
   type ValidationError,
   validateAnswers,
-} from "./validate.js";
-export { SCHEMA_VERSION } from "./version.js";
+} from "#core/diagnosis-v3/validate.js";
+export { SCHEMA_VERSION } from "#core/diagnosis-v3/version.js";
 
 export function scoreDiagnosisV3(
   answers: DiagnosisV3Answers,

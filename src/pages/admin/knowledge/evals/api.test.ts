@@ -2,11 +2,15 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock(
   "@/lib/http/client",
-  async () => (await import("./fakeApi")).clientMock,
+  async () =>
+    (await import("@/pages/admin/knowledge/evals/fakeApi")).clientMock,
 );
 
-import { fetchResourceTitles, searchKnowledgeResources } from "./api";
-import { callsTo, on, resetApi } from "./fakeApi";
+import {
+  fetchResourceTitles,
+  searchKnowledgeResources,
+} from "@/pages/admin/knowledge/evals/api";
+import { callsTo, on, resetApi } from "@/pages/admin/knowledge/evals/fakeApi";
 
 const TITLES = "admin/knowledge-items/titles";
 

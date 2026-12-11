@@ -9,7 +9,10 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: { post },
 }));
 
-import { postSelfevalGrant, postSelfevalRecover } from "./api";
+import {
+  postSelfevalGrant,
+  postSelfevalRecover,
+} from "@/pages/admin/selfeval/api";
 
 const keyOf = (call: number): unknown =>
   post.mock.calls[call]?.[1]?.headers?.["Idempotency-Key"];

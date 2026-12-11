@@ -7,9 +7,9 @@
 // 시각: 19:20 UTC (vercel.json crons "20 19 * * *").
 // 응답: 200 { archived, ids }, 실패는 problem(401 UNAUTHORIZED, 500).
 
-import { cronApp, cronRoute } from "../_lib/hono/cron.js";
-import { archiveExpiredSessions } from "../_lib/inquiry/evaluateDb.js";
-import { expiryCutoffIso } from "../_lib/inquiry/session.js";
+import { cronApp, cronRoute } from "#api/_lib/hono/cron.js";
+import { archiveExpiredSessions } from "#api/_lib/inquiry/evaluateDb.js";
+import { expiryCutoffIso } from "#api/_lib/inquiry/session.js";
 
 export const config = { runtime: "nodejs" };
 

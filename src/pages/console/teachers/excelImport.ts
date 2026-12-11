@@ -10,8 +10,8 @@ import type {
   ImportVerdict,
 } from "#shared/console/teachers/import-preview.js";
 import { api } from "@/lib/http/client";
-import { failureMessage } from "./roster";
-import type { IssuedRow, TeacherFileRow } from "./types";
+import { failureMessage } from "@/pages/console/teachers/roster";
+import type { IssuedRow, TeacherFileRow } from "@/pages/console/teachers/types";
 
 export type {
   ImportMode as ApplyMode,

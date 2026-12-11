@@ -13,39 +13,39 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
+import { auditKakaoLink } from "#api/_lib/auth/kakao/audit.js";
+import {
+  clearKakaoCookie,
+  readKakaoCookie,
+} from "#api/_lib/auth/kakao/cookie.js";
+import { checkSignupLeftover } from "#api/_lib/auth/kakao/leftover.js";
+import {
+  clearGeneratedPassword,
+  findUserByKakaoId,
+  insertLink,
+} from "#api/_lib/auth/kakao/links.js";
+import { issueSession } from "#api/_lib/auth/kakao/session.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { KAKAO_PROOF_CODE_HASH } from "#api/_lib/phoneCode.js";
+import { completeSignupProfile } from "#api/_lib/signup/completeProfile.js";
+import {
+  assertSchoolmentorSite,
+  requireClientIp,
+} from "#api/_lib/signup/gate.js";
+import {
+  assertStudentEmail,
+  signUpSchoolStudent,
+} from "#api/_lib/signup/schoolStudent.js";
+import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
 import {
   KAKAO_ERROR,
   KAKAO_PENDING_MODE,
   kakaoSignupBody,
   type kakaoSignupResponseSchema,
 } from "#shared/auth/kakao.js";
-import { auditKakaoLink } from "../../../_lib/auth/kakao/audit.js";
-import {
-  clearKakaoCookie,
-  readKakaoCookie,
-} from "../../../_lib/auth/kakao/cookie.js";
-import { checkSignupLeftover } from "../../../_lib/auth/kakao/leftover.js";
-import {
-  clearGeneratedPassword,
-  findUserByKakaoId,
-  insertLink,
-} from "../../../_lib/auth/kakao/links.js";
-import { issueSession } from "../../../_lib/auth/kakao/session.js";
-import { publicFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
-import { publicRoute } from "../../../_lib/hono/public.js";
-import { validate } from "../../../_lib/hono/validate.js";
-import { KAKAO_PROOF_CODE_HASH } from "../../../_lib/phoneCode.js";
-import { completeSignupProfile } from "../../../_lib/signup/completeProfile.js";
-import {
-  assertSchoolmentorSite,
-  requireClientIp,
-} from "../../../_lib/signup/gate.js";
-import {
-  assertStudentEmail,
-  signUpSchoolStudent,
-} from "../../../_lib/signup/schoolStudent.js";
-import { TimeZoneRequiredError } from "../../../_lib/timeZone.js";
 
 type SignupBody = z.output<typeof kakaoSignupBody>;
 type PendingSignup = NonNullable<ReturnType<typeof readKakaoCookie<"pending">>>;

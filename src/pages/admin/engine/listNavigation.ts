@@ -6,7 +6,7 @@ import {
   type QueryClient,
   type QueryKey,
 } from "@tanstack/react-query";
-import type { sectionListQueryOptions } from "./sectionList";
+import type { sectionListQueryOptions } from "@/pages/admin/engine/sectionList";
 
 const startedAt = new Map<string, number>();
 let mountedHash: string | null = null;

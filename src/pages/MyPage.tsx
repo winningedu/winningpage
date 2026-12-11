@@ -10,10 +10,10 @@ import ProfileTab from "@/components/mypage/ProfileTab";
 import ChildrenTab from "@/components/mypage/parent/ChildrenTab";
 import ParentPaymentsTab from "@/components/mypage/parent/ParentPaymentsTab";
 import { classifyMember } from "@/lib/memberAccess";
-import { useMyPageOrders } from "./mypage/useMyPageOrders";
-import { useMyPageProfile } from "./mypage/useMyPageProfile";
-import { useMyPageTab } from "./mypage/useMyPageTab";
-import { usePendingOrderCount } from "./mypage/usePendingOrderCount";
+import { useMyPageOrders } from "@/pages/mypage/useMyPageOrders";
+import { useMyPageProfile } from "@/pages/mypage/useMyPageProfile";
+import { useMyPageTab } from "@/pages/mypage/useMyPageTab";
+import { usePendingOrderCount } from "@/pages/mypage/usePendingOrderCount";
 
 function cleanText(value: unknown) {
   return String(value || "").trim();

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import Step7DailySchedule from "@/components/goal/onboarding/steps/Step7DailySchedule";
 import { GoalOnboardingProvider } from "@/context/GoalOnboardingContext";
-import Step7DailySchedule from "./Step7DailySchedule";
 
 // QA 행293 — 요일별 하루 일정(탭 전환·요일 복사·실시간 계산) 회귀 테스트.
 // 실시간 계산은 schedule.ts calcAvailableHours를 그대로 재사용하므로(Step7DailySchedule.tsx

@@ -1,6 +1,6 @@
 // 대행 사유 고르기. 학교 고르기(W5a)와 콘솔의 학교 바꾸기 창이 같은 목록과 모양을 쓴다.
 
-import type { Reason } from "../types";
+import type { Reason } from "@/pages/console/types";
 
 export const REASONS = [
   { value: "admin_absent", label: "전체 관리자 부재" },

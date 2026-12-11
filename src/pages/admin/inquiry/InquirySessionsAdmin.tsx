@@ -24,6 +24,35 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  fetchInquirySession,
+  fetchInquirySessions,
+  inquiryErrorText,
+  inquirySessionKeys,
+  postInquiryGrant,
+  postInquiryRecover,
+} from "@/pages/admin/inquiry/api";
+import {
+  buildGrantBody,
+  type InquiryGrantFormValues,
+  validateGrantForm,
+} from "@/pages/admin/inquiry/grantForm";
+import { INQUIRY_SESSIONS_PATH } from "@/pages/admin/inquiry/paths";
+import {
+  parseInquirySessionsParams,
+  patchInquirySessionsParams,
+} from "@/pages/admin/inquiry/query";
+import {
+  canRecover,
+  INQUIRY_STATUS_OPTIONS,
+  type InquirySessionItem,
+  ledgerLabel,
+  modeRows,
+  statusLabel,
+  stepLabel,
+  stepStatusLabel,
+  terminalLabel,
+} from "@/pages/admin/inquiry/row";
 import AdminPagination from "@/pages/admin/shared/AdminPagination";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import {
@@ -40,35 +69,6 @@ import {
   type StudentSearchItem,
   studentSearchQueryOptions,
 } from "@/pages/admin/shared/studentSearch";
-import {
-  fetchInquirySession,
-  fetchInquirySessions,
-  inquiryErrorText,
-  inquirySessionKeys,
-  postInquiryGrant,
-  postInquiryRecover,
-} from "./api";
-import {
-  buildGrantBody,
-  type InquiryGrantFormValues,
-  validateGrantForm,
-} from "./grantForm";
-import { INQUIRY_SESSIONS_PATH } from "./paths";
-import {
-  parseInquirySessionsParams,
-  patchInquirySessionsParams,
-} from "./query";
-import {
-  canRecover,
-  INQUIRY_STATUS_OPTIONS,
-  type InquirySessionItem,
-  ledgerLabel,
-  modeRows,
-  statusLabel,
-  stepLabel,
-  stepStatusLabel,
-  terminalLabel,
-} from "./row";
 
 interface SessionDetailDialogProps {
   open: boolean;

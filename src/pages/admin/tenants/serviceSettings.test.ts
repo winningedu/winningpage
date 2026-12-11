@@ -8,7 +8,7 @@ import {
   settingPayload,
   type UsageDefaults,
   validateServiceRow,
-} from "./serviceSettings";
+} from "@/pages/admin/tenants/serviceSettings";
 
 const DEFAULTS: UsageDefaults = {
   diagnose: { monthly_limit: 1 },

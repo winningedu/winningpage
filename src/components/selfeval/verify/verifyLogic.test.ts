@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
-import type { VerificationSections } from "@/lib/selfeval/types";
 import {
   discriminationLabel,
   linkWarningLines,
   saveBadge,
   summarizeVerification,
-} from "./verifyLogic";
+} from "@/components/selfeval/verify/verifyLogic";
+import type { VerificationSections } from "@/lib/selfeval/types";
 
 const sections = (over: Partial<VerificationSections> = {}) =>
   ({

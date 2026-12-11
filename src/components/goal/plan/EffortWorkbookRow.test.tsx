@@ -7,7 +7,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import EffortWorkbookRow from "./EffortWorkbookRow";
+import EffortWorkbookRow from "@/components/goal/plan/EffortWorkbookRow";
 
 const BOOK = {
   id: 1,

@@ -1,6 +1,10 @@
+import {
+  CollectSection,
+  CountRow,
+  NoticeBox,
+} from "@/components/growth/collect/CollectSection";
 import { siteWording } from "@/config/wording";
 import type { SourceCounts } from "@/lib/growth/api";
-import { CollectSection, CountRow, NoticeBox } from "./CollectSection";
 
 /** 저장된 활동 카드(No.38, 39). 0건이면 시안 646:3001 의 안내를 위에 얹는다. */
 export function SavedActivitiesCard({ bySource }: { bySource: SourceCounts }) {

@@ -16,7 +16,7 @@ vi.mock("@/config/site", () => ({
 }));
 
 const { requireUsageGuideAvailableMiddleware } = await import(
-  "./routeMiddleware"
+  "@/lib/routeMiddleware"
 );
 
 describe("requireUsageGuideAvailableMiddleware", () => {

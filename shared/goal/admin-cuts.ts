@@ -2,7 +2,7 @@
 // 서버(api/_routes/goal/admin/cuts.ts)와 화면(src/pages/admin/goal/cutsApi.ts)이 같은 스키마를 쓴다.
 
 import { z } from "zod";
-import { GOAL_CUT_RANGE } from "./cutRange.js";
+import { GOAL_CUT_RANGE } from "#shared/goal/cutRange.js";
 
 export type GoalBackfillYearMode = z.output<typeof backfillYearModeSchema>;
 

@@ -12,13 +12,13 @@ import {
   PARAGRAPH_ROLE_LABELS,
   SHORT_TARGET_MAX,
   TARGET_TOLERANCE,
-} from "./constants.js";
+} from "#api/_lib/selfeval/constants.js";
 import {
   CAUSAL_LINK_PHRASES,
   FORBIDDEN_PHRASES,
   SCORE_RUBRIC,
   SENTENCE_STYLE,
-} from "./dictionaries.js";
+} from "#api/_lib/selfeval/dictionaries.js";
 import type {
   ActivityRecordLike,
   Analysis,
@@ -29,8 +29,8 @@ import type {
   PromptBundle,
   TargetCharsMode,
   ValidationIssue,
-} from "./types.js";
-import { STAGE_CHECK_TEXTS } from "./validation.js";
+} from "#api/_lib/selfeval/types.js";
+import { STAGE_CHECK_TEXTS } from "#api/_lib/selfeval/validation.js";
 
 export interface AnalyzePromptInput {
   record: ActivityRecordLike;

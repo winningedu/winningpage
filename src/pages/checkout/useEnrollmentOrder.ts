@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { checkoutOrderQuery } from "./api";
+import { checkoutOrderQuery } from "@/pages/checkout/api";
 
 export interface ApprovedOrder {
   order_id: string;

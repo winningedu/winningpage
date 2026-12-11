@@ -9,19 +9,22 @@ import {
 } from "#shared/console/teachers/issue.js";
 import { unissuedResponseSchema } from "#shared/console/teachers/unissued.js";
 import { api } from "@/lib/http/client";
-import FilterSelect from "../FilterSelect";
-import Notice from "../Notice";
-import { ADMIN_ROLE_LABEL, HOMEROOM_ROLE_LABEL } from "../roleLabel";
-import TextField from "../TextField";
-import { useGradeLabel } from "../useConsoleMe";
-import IssuedPanel from "./IssuedPanel";
-import { classText, failureMessage } from "./roster";
+import FilterSelect from "@/pages/console/FilterSelect";
+import Notice from "@/pages/console/Notice";
+import {
+  ADMIN_ROLE_LABEL,
+  HOMEROOM_ROLE_LABEL,
+} from "@/pages/console/roleLabel";
+import TextField from "@/pages/console/TextField";
+import IssuedPanel from "@/pages/console/teachers/IssuedPanel";
+import { classText, failureMessage } from "@/pages/console/teachers/roster";
 import TeacherDialog, {
   CancelButton,
   ConfirmButton,
   DialogFooter,
-} from "./TeacherDialog";
-import type { IssuedRow } from "./types";
+} from "@/pages/console/teachers/TeacherDialog";
+import type { IssuedRow } from "@/pages/console/teachers/types";
+import { useGradeLabel } from "@/pages/console/useConsoleMe";
 
 interface IssueDialogProps {
   /** W14 행의 발급 버튼에서 열면 그 선생님을 미리 고른다. */

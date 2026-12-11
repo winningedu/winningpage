@@ -26,20 +26,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import AdminPagination from "@/pages/admin/shared/AdminPagination";
-import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
-import { toastWarning } from "@/pages/admin/shared/adminToast";
-import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
-import { AdminLineSkeleton } from "@/pages/admin/shared/skeletons/AdminLineSkeleton";
-import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
-import { triggerXlsxDownload } from "@/pages/admin/shared/xlsxDownload";
 import {
   type ContractStatus,
   fetchHqSummary,
   fetchHqTenants,
   fetchHqUsage,
   type HqUsageRow,
-} from "./api";
+} from "@/pages/admin/hq-dashboard/api";
 import {
   applyTenantTable,
   CONTRACT_LABELS,
@@ -52,7 +45,14 @@ import {
   USAGE_PROGRAMS,
   usageExportColumns,
   usageLimitLabel,
-} from "./tenantTable";
+} from "@/pages/admin/hq-dashboard/tenantTable";
+import AdminPagination from "@/pages/admin/shared/AdminPagination";
+import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
+import { toastWarning } from "@/pages/admin/shared/adminToast";
+import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
+import { AdminLineSkeleton } from "@/pages/admin/shared/skeletons/AdminLineSkeleton";
+import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
+import { triggerXlsxDownload } from "@/pages/admin/shared/xlsxDownload";
 
 const INCLUDE_PARAM = "includeInternal";
 const RESOURCE_KEY = "hqDashboard";

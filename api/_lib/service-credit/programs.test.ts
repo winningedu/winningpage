@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 async function loadPrograms() {
   vi.resetModules();
-  return (await import("./programs.js")).SERVICE_CREDIT_PROGRAMS;
+  return (await import("#api/_lib/service-credit/programs.js"))
+    .SERVICE_CREDIT_PROGRAMS;
 }
 
 afterEach(() => {
@@ -28,7 +29,7 @@ describe("SERVICE_CREDIT_PROGRAMS 라벨", () => {
   it("위닝은 SERVICE_CONFIGS 이름 그대로다", async () => {
     vi.stubEnv("SITE", "winning");
     const programs = await loadPrograms();
-    const { SERVICE_CONFIGS } = await import("../serviceAccess.js");
+    const { SERVICE_CONFIGS } = await import("#api/_lib/serviceAccess.js");
 
     const order = [
       "diagnose",

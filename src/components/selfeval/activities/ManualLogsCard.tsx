@@ -1,6 +1,17 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { CARD } from "@/components/growth/start/cardStyles";
+import {
+  canConfirm,
+  checkUploadFile,
+  draftOf,
+  fileToBase64,
+  isDirty,
+  MEMO_MAX_CHARS,
+  NAME_NOTICE,
+  PASTE_MAX_CHARS,
+  RECORD_BOOK_NOTICE,
+} from "@/components/selfeval/activities/manualLogsLogic";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GENERIC_ERROR_MESSAGE } from "@/lib/growth/apiResult";
@@ -13,17 +24,6 @@ import {
   manualLogsUpdate,
   manualLogsUpload,
 } from "@/lib/selfeval/api";
-import {
-  canConfirm,
-  checkUploadFile,
-  draftOf,
-  fileToBase64,
-  isDirty,
-  MEMO_MAX_CHARS,
-  NAME_NOTICE,
-  PASTE_MAX_CHARS,
-  RECORD_BOOK_NOTICE,
-} from "./manualLogsLogic";
 
 interface Props {
   sessionId: string;

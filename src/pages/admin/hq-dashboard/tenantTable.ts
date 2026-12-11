@@ -2,7 +2,11 @@
 // 대시보드의 다른 표와 겹치지 않게 키에 tenant 를 붙인다.
 
 import { formatDate } from "#core/time/format.js";
-import type { ContractStatus, HqTenantRow, HqUsageRow } from "./api";
+import type {
+  ContractStatus,
+  HqTenantRow,
+  HqUsageRow,
+} from "@/pages/admin/hq-dashboard/api";
 
 interface TenantTableView {
   filtered: HqTenantRow[];

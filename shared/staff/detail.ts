@@ -7,7 +7,7 @@ import {
   levelSchema,
   permissionItemSchema,
   staffStatusSchema,
-} from "./contract.js";
+} from "#shared/staff/contract.js";
 
 /** 브라우저가 보내는 모양. */
 export type StaffPatchInput = z.input<typeof staffPatchBody>;

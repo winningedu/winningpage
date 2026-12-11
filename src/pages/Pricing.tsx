@@ -1,8 +1,8 @@
 import { useMemberType } from "@/hooks/useMemberType";
-import BlockedMemberNotice from "./checkout/BlockedMemberNotice";
-import MemberTypeRetryNotice from "./checkout/MemberTypeRetryNotice";
-import StudentEnrollmentRequest from "./checkout/StudentEnrollmentRequest";
-import PricingSelling from "./pricing/PricingSelling";
+import BlockedMemberNotice from "@/pages/checkout/BlockedMemberNotice";
+import MemberTypeRetryNotice from "@/pages/checkout/MemberTypeRetryNotice";
+import StudentEnrollmentRequest from "@/pages/checkout/StudentEnrollmentRequest";
+import PricingSelling from "@/pages/pricing/PricingSelling";
 
 // /pricing("이용신청 > 서비스요금")도 회원 유형에 따라 갈린다(2026-08-12b
 // 팀 리드 지시 — Figma 3921-8299 가 3921-7066 과 시각적으로 동일해 별도

@@ -7,7 +7,7 @@ import {
   MAX_DEDUPE_ITEMS,
   matchExactDuplicates,
   normalizeForHash,
-} from "./dedupe.js";
+} from "#core/knowledge/dedupe.js";
 
 describe("normalizeForHash", () => {
   it("공백 차이, 대소문자, 전각 문자가 달라도 같은 문자열이 된다", () => {

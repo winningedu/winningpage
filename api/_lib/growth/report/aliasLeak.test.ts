@@ -7,8 +7,11 @@ import {
   parseStepResponse,
   stepSectionIds,
   validateStepOutput,
-} from "./prompts.js";
-import type { ContextActivity, ReportContext } from "./types.js";
+} from "#api/_lib/growth/report/prompts.js";
+import type {
+  ContextActivity,
+  ReportContext,
+} from "#api/_lib/growth/report/types.js";
 
 const uuidOf = (i: number): string => {
   const h = (i + 1).toString(16).padStart(8, "0");

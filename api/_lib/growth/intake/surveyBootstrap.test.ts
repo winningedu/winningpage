@@ -1,6 +1,6 @@
 // 성장설계 설문 엔드포인트의 순수 조립 함수 테스트. 핸들러 본문은 DB 에 묶여 있어 다루지 않는다.
 import { describe, expect, test } from "vitest";
-import { SURVEY_QUESTIONS } from "./survey.js";
+import { SURVEY_QUESTIONS } from "#api/_lib/growth/intake/survey.js";
 import {
   assertReportWritable,
   buildSurveyBootstrap,
@@ -9,7 +9,7 @@ import {
   type SurveyBootstrapInput,
   type SurveyReportRow,
   stripNullKeys,
-} from "./surveyBootstrap.js";
+} from "#api/_lib/growth/intake/surveyBootstrap.js";
 
 const REPORT_ID = "0b6f3c2e-5d1a-4c3b-8a9e-1f2d3c4b5a69";
 

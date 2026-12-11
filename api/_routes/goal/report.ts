@@ -30,22 +30,17 @@
 // 월간 period='YYYY-MM'. 생략하면 오늘(학생 현지) 기준 이번 주/이번 달로 기본값 처리한다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import { toNum } from "#core/goal/report/aggregate.js";
-import { ymdIn } from "#core/time/day.js";
-import { GOAL_ERROR } from "#shared/goal/contract.js";
-import { reportQuery } from "#shared/goal/report.js";
 import {
   buildGoalDirectionReport,
   formatSubjectBadge,
-} from "../../_lib/goal/directionReport.js";
+} from "#api/_lib/goal/directionReport.js";
 import {
   type DirectionReportDocument,
   directionReportDocumentSchema,
   type ReportKind,
-} from "../../_lib/goal/directionReportSchema.js";
-import { buildGrowthReport } from "../../_lib/goal/growthReport.js";
-import { goalFail } from "../../_lib/goal/problem.js";
+} from "#api/_lib/goal/directionReportSchema.js";
+import { buildGrowthReport } from "#api/_lib/goal/growthReport.js";
+import { goalFail } from "#api/_lib/goal/problem.js";
 import {
   checkLinkedPair,
   fetchStudentRow,
@@ -55,13 +50,18 @@ import {
   narrowGoalSession,
   openGoalSession,
   saveGoalDirectionReport,
-} from "../../_lib/goal/repo.js";
-import type { ReportStudent } from "../../_lib/goal/types.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, problemResponse } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
+} from "#api/_lib/goal/repo.js";
+import type { ReportStudent } from "#api/_lib/goal/types.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, problemResponse } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import { toNum } from "#core/goal/report/aggregate.js";
+import { ymdIn } from "#core/time/day.js";
+import { GOAL_ERROR } from "#shared/goal/contract.js";
+import { reportQuery } from "#shared/goal/report.js";
 
 type ReportTrack = "naesin" | "jeongsi";
 

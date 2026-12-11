@@ -2,7 +2,10 @@
 // sectionTestKit 은 upsert, is, lte, head 카운트를 몰라서 이 도메인에 필요한 만큼만 따로 흉내 낸다.
 // 인증과 권한(rpc)은 consoleTestKit 가짜에 맡긴다.
 
-import { createFakeAdmin, type KitState } from "../console/consoleTestKit.js";
+import {
+  createFakeAdmin,
+  type KitState,
+} from "#api/_lib/console/consoleTestKit.js";
 
 export type Row = Record<string, unknown>;
 type Op = "select" | "insert" | "upsert" | "update";

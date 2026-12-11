@@ -2,8 +2,8 @@
 
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import { AdminSkeletonStatus } from "./AdminSkeletonStatus";
-import { SkeletonBar } from "./SkeletonBar";
+import { AdminSkeletonStatus } from "@/pages/admin/shared/skeletons/AdminSkeletonStatus";
+import { SkeletonBar } from "@/pages/admin/shared/skeletons/SkeletonBar";
 
 describe("AdminSkeletonStatus", () => {
   test("기본 이름으로 status 영역을 그린다", () => {

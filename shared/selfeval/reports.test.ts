@@ -1,7 +1,7 @@
 // 자기평가서 조회 계약: 쿼리 스키마와 응답 스키마.
 
 import { describe, expect, test } from "vitest";
-import { entryResponseSchema, reportsQuery } from "./reports.js";
+import { entryResponseSchema, reportsQuery } from "#shared/selfeval/reports.js";
 
 const ID = "123e4567-e89b-12d3-a456-426614174000";
 

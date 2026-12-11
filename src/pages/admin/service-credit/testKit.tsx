@@ -3,8 +3,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { SectionEditAccessProvider } from "../shared/sectionEditAccess";
-import ServiceCreditAdjustAdmin from "./ServiceCreditAdjustAdmin";
+import ServiceCreditAdjustAdmin from "@/pages/admin/service-credit/ServiceCreditAdjustAdmin";
+import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
 
 interface SearchItem {
   id: string;

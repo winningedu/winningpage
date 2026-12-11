@@ -4,11 +4,21 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock(
   "@/lib/http/client",
-  async () => (await import("./fakeApi")).clientMock,
+  async () => (await import("@/pages/admin/selfeval/fakeApi")).clientMock,
 );
 
-import { callsTo, FakeApiError, on, resetApi } from "./fakeApi";
-import { detailBody, LIST_PATH, listBody, renderSelfeval } from "./testKit";
+import {
+  callsTo,
+  FakeApiError,
+  on,
+  resetApi,
+} from "@/pages/admin/selfeval/fakeApi";
+import {
+  detailBody,
+  LIST_PATH,
+  listBody,
+  renderSelfeval,
+} from "@/pages/admin/selfeval/testKit";
 
 const DETAIL_PATH = `${LIST_PATH}/s-1`;
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { mbtiLinks, mbtiPage8, scoreMbti } from "./mbti.js";
-import { sheetRows } from "./sheet.js";
+import { mbtiLinks, mbtiPage8, scoreMbti } from "#core/diagnosis-v3/mbti.js";
+import { sheetRows } from "#core/diagnosis-v3/sheet.js";
 
 describe("MBTI scores (19_MBTI데이터, spec row 111)", () => {
   test("PDF p8 ESTJ: 93 people, 4.6%, top factor 수업태도 (2)", () => {

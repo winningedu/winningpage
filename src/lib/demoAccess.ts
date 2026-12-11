@@ -1,7 +1,7 @@
-import { ApiError } from "./http/client";
-import { myProfileQuery } from "./mypage/hooks";
-import { queryClient } from "./queryClient";
-import { supabase } from "./supabase";
+import { ApiError } from "@/lib/http/client";
+import { myProfileQuery } from "@/lib/mypage/hooks";
+import { queryClient } from "@/lib/queryClient";
+import { supabase } from "@/lib/supabase";
 
 // CTA를 로그인 유도 / 그 밖으로 분기하기 위한 헬퍼. 실제 접근
 // 통제는 라우트의 ProtectedAdmin이 최종 방어선이므로, 여기서는 ProtectedAdmin.jsx와 동일한

@@ -2,6 +2,7 @@
 // 명세 v7.1 번호를 주석에 적는다(docs/deep-inquiry-dev-plan.md 와 같은 번호).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { callText } from "#api/_lib/ai/gemini.js";
 import type { Tables } from "#core/db/database.types.js";
 import type {
   Area,
@@ -25,7 +26,6 @@ import type {
   OpenItem,
   ReportsListItem,
 } from "#shared/inquiry/reports.js";
-import type { callText } from "../ai/gemini.js";
 
 export type {
   ActivityFields,

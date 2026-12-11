@@ -15,8 +15,12 @@ import {
 } from "#shared/coupon/contract.js";
 import { ApiError, api } from "@/lib/http/client";
 import { idempotencyKey } from "@/lib/http/idempotency";
+import {
+  ADMIN_LOAD_ERROR_TEXT,
+  ADMIN_UNKNOWN_ERROR_TEXT,
+  TITLE,
+} from "@/pages/admin/coupons/copy";
 import { toastError } from "@/pages/admin/shared/adminToast";
-import { ADMIN_LOAD_ERROR_TEXT, ADMIN_UNKNOWN_ERROR_TEXT, TITLE } from "./copy";
 
 export type {
   CouponRow,

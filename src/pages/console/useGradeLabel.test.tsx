@@ -2,8 +2,8 @@ import { renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import type { ConsoleMe } from "#shared/console/me.js";
-import { adminMe } from "./testUtils";
-import { ConsoleMeContext, useGradeLabel } from "./useConsoleMe";
+import { adminMe } from "@/pages/console/testUtils";
+import { ConsoleMeContext, useGradeLabel } from "@/pages/console/useConsoleMe";
 
 const withOrg =
   (orgType: string) =>

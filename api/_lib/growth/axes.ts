@@ -1,7 +1,11 @@
 // 성장설계 5축 판정 모듈(위닝 A~E, 명세 No.64~72, 103, 152).
 // 활동이 어느 축의 근거인지 분류는 생성 6단계(모델)가 하고, 이 모듈은 결과를 세고 판정한다.
 
-import type { Axis, AxisEvaluation, HighGrade } from "./types.js";
+import type {
+  Axis,
+  AxisEvaluation,
+  HighGrade,
+} from "#api/_lib/growth/types.js";
 
 export type Grade = HighGrade;
 export type AxisVerdict = "confirmed" | "caution" | "none";

@@ -2,16 +2,16 @@ import { describe, expect, test } from "vitest";
 import {
   ADMIN_ENGINE_SECTION_KEYS,
   ADMIN_SERVER_PAGINATE_SECTION_KEYS,
-} from "./adminSectionKeys";
-import { adminSettingsConfigs } from "./configs/adminSettings";
-import { admissionConfigs } from "./configs/admission";
-import { analyticsConfigs } from "./configs/analytics";
-import { boardConfigs } from "./configs/board";
-import { goalConfigs } from "./configs/goal";
-import { mainConfigs } from "./configs/main";
-import { memberConfigs } from "./configs/member";
-import { revenueConfigs } from "./configs/revenue";
-import { winningConfigs } from "./configs/winning";
+} from "@/pages/admin/adminSectionKeys";
+import { adminSettingsConfigs } from "@/pages/admin/configs/adminSettings";
+import { admissionConfigs } from "@/pages/admin/configs/admission";
+import { analyticsConfigs } from "@/pages/admin/configs/analytics";
+import { boardConfigs } from "@/pages/admin/configs/board";
+import { goalConfigs } from "@/pages/admin/configs/goal";
+import { mainConfigs } from "@/pages/admin/configs/main";
+import { memberConfigs } from "@/pages/admin/configs/member";
+import { revenueConfigs } from "@/pages/admin/configs/revenue";
+import { winningConfigs } from "@/pages/admin/configs/winning";
 
 type Flags = {
   custom?: boolean;

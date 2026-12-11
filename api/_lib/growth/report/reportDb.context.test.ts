@@ -1,8 +1,11 @@
 // loadContextInputs: 활동, 프로필, 직전 완료 회차 읽기를 함께 시작하고, 오류는 읽던 순서대로 낸다.
 
 import { describe, expect, test } from "vitest";
-import { createRecorder } from "../../adminRoute.testkit.js";
-import { loadContextInputs, type ReportDbRow } from "./reportDb.js";
+import { createRecorder } from "#api/_lib/adminRoute.testkit.js";
+import {
+  loadContextInputs,
+  type ReportDbRow,
+} from "#api/_lib/growth/report/reportDb.js";
 
 const row = {
   id: "r1",

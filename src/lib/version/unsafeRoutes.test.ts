@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { isReloadUnsafePath } from "./unsafeRoutes";
+import { isReloadUnsafePath } from "@/lib/version/unsafeRoutes";
 
 test.each([
   "/checkout",

@@ -4,7 +4,7 @@ import {
   isAllowedImageFile,
   isPdfFile,
   prepareGuideImage,
-} from "./guideImage";
+} from "@/lib/performance/guideImage";
 
 const pdf = () =>
   new File(["%PDF-1.4"], "guide.pdf", { type: "application/pdf" });

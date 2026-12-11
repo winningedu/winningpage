@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { normalizeApiResult } from "./apiResult";
+import { normalizeApiResult } from "@/lib/growth/apiResult";
 
 describe("normalizeApiResult", () => {
   test("2xx이고 ok가 true면 본문을 data로 돌려준다", () => {

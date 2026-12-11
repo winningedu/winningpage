@@ -3,14 +3,17 @@ import {
   AppShellSidebarProvider,
   AppShellSidebarTrigger,
 } from "@/components/app-shell/AppShellSidebar";
+import { deriveGrowthSteps } from "@/components/growth/deriveGrowthSteps";
+import {
+  GrowthShellProvider,
+  useGrowthShell,
+} from "@/components/growth/GrowthShellContext";
+import GrowthSidebar from "@/components/growth/GrowthSidebar";
 import SiteHeader from "@/components/SiteHeader";
 import RouteLoadingOverlay from "@/components/ui/RouteLoadingOverlay";
 import { SidebarInset } from "@/components/ui/sidebar";
 import { ToastProvider } from "@/context/ToastContext";
 import GrowthNotice from "@/pages/growth/GrowthNotice";
-import { deriveGrowthSteps } from "./deriveGrowthSteps";
-import { GrowthShellProvider, useGrowthShell } from "./GrowthShellContext";
-import GrowthSidebar from "./GrowthSidebar";
 
 // 성장설계 학생 앱 셸(/app/growth/*). 구성은 수행평가 셸(PerformanceAppLayout)과 같다:
 // 공통 헤더, 사이드바, 본문 SidebarInset, 소프트 내비게이션 로딩 표시, ToastProvider.

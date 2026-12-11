@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildHeroNarrative } from "./insights.js";
+import { buildHeroNarrative } from "#core/goal/report/insights.js";
 
 describe("buildHeroNarrative — 기록 없음(QA 2차 시트 행60)", () => {
   it("지난주 기간이고 기록이 없으면 고객사 요청 문구를 지난주 기간으로 안내한다", () => {

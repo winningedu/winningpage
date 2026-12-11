@@ -1,6 +1,6 @@
+import { CARD_HINT } from "@/components/inquiry/info/styles";
+import type { LocalAsset } from "@/components/inquiry/types";
 import { RELIABILITY_NOTES } from "@/lib/inquiry/labels";
-import type { LocalAsset } from "../types";
-import { CARD_HINT } from "./styles";
 
 interface SelectedAssetsProps {
   items: LocalAsset[];

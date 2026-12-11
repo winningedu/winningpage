@@ -1,15 +1,15 @@
 import type { Key } from "react";
+import EmptyBoxView from "@/components/admission/blocks/EmptyBoxView";
+import FootnoteView from "@/components/admission/blocks/FootnoteView";
+import GroupView from "@/components/admission/blocks/GroupView";
+import HeadingView from "@/components/admission/blocks/HeadingView";
+import KeyValueView from "@/components/admission/blocks/KeyValueView";
+import NoteView from "@/components/admission/blocks/NoteView";
+import PlainListView from "@/components/admission/blocks/PlainListView";
+import PreTextView from "@/components/admission/blocks/PreTextView";
+import RawHtmlView from "@/components/admission/blocks/RawHtmlView";
+import TableBlockView from "@/components/admission/blocks/TableBlockView";
 import type { Block } from "@/lib/admissionDoc";
-import EmptyBoxView from "./EmptyBoxView";
-import FootnoteView from "./FootnoteView";
-import GroupView from "./GroupView";
-import HeadingView from "./HeadingView";
-import KeyValueView from "./KeyValueView";
-import NoteView from "./NoteView";
-import PlainListView from "./PlainListView";
-import PreTextView from "./PreTextView";
-import RawHtmlView from "./RawHtmlView";
-import TableBlockView from "./TableBlockView";
 
 // Block.kind 디스패처. AdmissionSectionView(최상위)와 GroupView(중첩
 // children)가 공유한다 — GroupView가 이 함수를 다시 import하는 순환 참조가

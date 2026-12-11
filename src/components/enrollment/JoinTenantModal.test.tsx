@@ -3,9 +3,13 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import JoinTenantModal from "@/components/enrollment/JoinTenantModal";
+import {
+  problem,
+  renderWithQuery,
+  stubApi,
+} from "@/components/enrollment/testUtils";
 import { queryClient } from "@/lib/queryClient";
-import JoinTenantModal from "./JoinTenantModal";
-import { problem, renderWithQuery, stubApi } from "./testUtils";
 
 const auth = vi.hoisted(() => ({ session: null as unknown }));
 

@@ -8,7 +8,7 @@ import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
 
 export interface RpcCall {
   name: string;

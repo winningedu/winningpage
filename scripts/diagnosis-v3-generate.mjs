@@ -37,7 +37,7 @@ const sheetsLiteral = (/** @type {Record<string, SheetRow[]>} */ sheets) =>
     )
     .join("\n")}\n}`;
 
-const SHEET_TYPES = `import type { SheetRow } from "../types.js";
+const SHEET_TYPES = `import type { SheetRow } from "#core/diagnosis-v3/types.js";
 
 `;
 
@@ -54,7 +54,7 @@ const copy = read("copy-v3.0.xlsx");
 const copyText = buildCopyText(copy);
 writeFileSync(
   join(sourceDir, "copyText.ts"),
-  `${HEADER}\nimport type { SheetRow } from "../types.js";\n\nexport const COPY_TEXT: Readonly<Record<string, string>> = ${literal(copyText)};\n\nexport const COPY_SHEETS: Readonly<Record<string, readonly SheetRow[]>> = ${sheetsLiteral(copy)};\n`,
+  `${HEADER}\nimport type { SheetRow } from "#core/diagnosis-v3/types.js";\n\nexport const COPY_TEXT: Readonly<Record<string, string>> = ${literal(copyText)};\n\nexport const COPY_SHEETS: Readonly<Record<string, readonly SheetRow[]>> = ${sheetsLiteral(copy)};\n`,
 );
 
 console.log(

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Db } from "../types.js";
-import { loadMemberTimeZone } from "./memberZone.js";
+import { loadMemberTimeZone } from "#api/_lib/growth/memberZone.js";
+import type { Db } from "#api/_lib/types.js";
 
 function fakeDb(result: { data: unknown; error: { message: string } | null }) {
   const calls: unknown[][] = [];

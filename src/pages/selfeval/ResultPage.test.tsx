@@ -13,7 +13,7 @@ import {
   makeDetail,
   makeReport,
   makeSections,
-} from "./testFixtures";
+} from "@/pages/selfeval/testFixtures";
 
 const gateState = vi.hoisted(() => ({ on: false }));
 
@@ -77,7 +77,7 @@ vi.mock("react-router", async (orig) => ({
 }));
 
 import { trackEvent } from "@/lib/analytics";
-import ResultPage from "./ResultPage";
+import ResultPage from "@/pages/selfeval/ResultPage";
 
 const refetchEntry = vi.fn();
 

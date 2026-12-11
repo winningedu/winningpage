@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vitest";
-import { P1_CODES } from "./codes.js";
-import { scoreReliability } from "./reliability.js";
-import { scoreAreas } from "./scoring.js";
-import { COPY_SHEETS } from "./source/copyText.js";
-import { SCORE_SHEETS } from "./source/scoreSheets.js";
-import { studentType } from "./studentType.js";
-import { CALC_EXAMPLE } from "./testFixtures.js";
-import type { AreaScore } from "./types.js";
+import { P1_CODES } from "#core/diagnosis-v3/codes.js";
+import { scoreReliability } from "#core/diagnosis-v3/reliability.js";
+import { scoreAreas } from "#core/diagnosis-v3/scoring.js";
+import { COPY_SHEETS } from "#core/diagnosis-v3/source/copyText.js";
+import { SCORE_SHEETS } from "#core/diagnosis-v3/source/scoreSheets.js";
+import { studentType } from "#core/diagnosis-v3/studentType.js";
+import { CALC_EXAMPLE } from "#core/diagnosis-v3/testFixtures.js";
+import type { AreaScore } from "#core/diagnosis-v3/types.js";
 
 const GOOD = scoreReliability(CALC_EXAMPLE);
 const area = (score: number) => ({ score }) as AreaScore;

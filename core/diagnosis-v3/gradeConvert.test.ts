@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { defaultQ4, middleToNine, toNineGrade } from "./gradeConvert.js";
+import {
+  defaultQ4,
+  middleToNine,
+  toNineGrade,
+} from "#core/diagnosis-v3/gradeConvert.js";
 
 // q4 ordinals: 16 r6-r9 (1 9등급제, 2 5등급제, 3 성취평가제 중심, 4 잘 모르겠어요)
 describe("toNineGrade", () => {

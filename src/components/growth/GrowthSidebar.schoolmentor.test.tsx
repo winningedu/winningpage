@@ -8,9 +8,13 @@ vi.mock("@/config/site", () => ({
 }));
 
 const { SidebarProvider } = await import("@/components/ui/sidebar");
-const { deriveGrowthSteps } = await import("./deriveGrowthSteps");
-const { default: GrowthSidebar } = await import("./GrowthSidebar");
-const { GROWTH_PATHS } = await import("./growthPaths");
+const { deriveGrowthSteps } = await import(
+  "@/components/growth/deriveGrowthSteps"
+);
+const { default: GrowthSidebar } = await import(
+  "@/components/growth/GrowthSidebar"
+);
+const { GROWTH_PATHS } = await import("@/components/growth/growthPaths");
 
 test("성장설계 사이드바 제목은 '진행 단계'다", () => {
   const html = renderToStaticMarkup(

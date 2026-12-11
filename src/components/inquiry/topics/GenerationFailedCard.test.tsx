@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import GenerationFailedCard from "./GenerationFailedCard";
+import GenerationFailedCard from "@/components/inquiry/topics/GenerationFailedCard";
 
 describe("GenerationFailedCard", () => {
   test("추천 단계 실패는 차감되지 않았다고 안내하고 두 버튼을 낸다", () => {

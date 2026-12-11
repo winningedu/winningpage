@@ -2,7 +2,9 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, test } from "vitest";
-import ServiceCard, { type Service } from "./ServiceCard";
+import ServiceCard, {
+  type Service,
+} from "@/components/landing/services/ServiceCard";
 
 function renderCard(service: Service) {
   return render(

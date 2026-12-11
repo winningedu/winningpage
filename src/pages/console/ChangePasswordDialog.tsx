@@ -19,15 +19,15 @@ import {
   PWNED_PASSWORD_MESSAGE,
 } from "@/lib/pwnedPassword";
 import { supabase } from "@/lib/supabase";
-import Notice from "./Notice";
+import Notice from "@/pages/console/Notice";
 import {
   isPasswordRuleCode,
   PASSWORD_MISMATCH_ERROR,
   SAVE_FAILED_MESSAGE,
   violatesPasswordRule,
-} from "./passwordRule";
-import TextField from "./TextField";
-import { useToast } from "./Toast";
+} from "@/pages/console/passwordRule";
+import TextField from "@/pages/console/TextField";
+import { useToast } from "@/pages/console/Toast";
 
 interface ChangePasswordDialogProps {
   open: boolean;

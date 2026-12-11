@@ -7,37 +7,37 @@
 
 import type { Context, MiddlewareHandler } from "hono";
 import { routePath } from "hono/route";
-import type { AdminAuditAction } from "#shared/access-log/contract.js";
-import type { AdminMenuKey } from "#shared/admin-permission/menu.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
 import {
   isAuditableMethod,
   scheduleAdminAudit,
-} from "../accessLog/adminWrite.js";
+} from "#api/_lib/accessLog/adminWrite.js";
 import {
   type AdminAuthTimings,
   adminProblemCode,
   resolveAdmin,
-} from "../adminAuth.js";
+} from "#api/_lib/adminAuth.js";
 import {
   type AdminLevel,
   assertSectionPermission,
   readEffectivePermissions,
   SectionPermissionDeniedError,
   startMenuCheck,
-} from "../adminPermission.js";
-import { resolveUser } from "../httpAuth.js";
-import { AUTH_REQUIRED_MESSAGE } from "../httpResponse.js";
-import { isReadMethod } from "../qaAccount.js";
-import { getBearerToken } from "../serviceAccess.js";
-import { createSupabaseAdmin } from "../supabaseAdmin.js";
-import { createSupabaseUserClient } from "../supabaseUser.js";
-import { readTimeZone } from "../timeZone.js";
-import { type AdminEnv, adminFactory } from "./factory.js";
-import { ProblemError, qaBlocked } from "./problem.js";
-import { nodeHeaders, rawPath } from "./request.js";
-import { RouteParamError } from "./routeParam.js";
-import type { RouteOptions } from "./types.js";
+} from "#api/_lib/adminPermission.js";
+import { type AdminEnv, adminFactory } from "#api/_lib/hono/factory.js";
+import { ProblemError, qaBlocked } from "#api/_lib/hono/problem.js";
+import { nodeHeaders, rawPath } from "#api/_lib/hono/request.js";
+import { RouteParamError } from "#api/_lib/hono/routeParam.js";
+import type { RouteOptions } from "#api/_lib/hono/types.js";
+import { resolveUser } from "#api/_lib/httpAuth.js";
+import { AUTH_REQUIRED_MESSAGE } from "#api/_lib/httpResponse.js";
+import { isReadMethod } from "#api/_lib/qaAccount.js";
+import { getBearerToken } from "#api/_lib/serviceAccess.js";
+import { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
+import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
+import { readTimeZone } from "#api/_lib/timeZone.js";
+import type { AdminAuditAction } from "#shared/access-log/contract.js";
+import type { AdminMenuKey } from "#shared/admin-permission/menu.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 export interface AdminRouteOptions extends RouteOptions {
   /**

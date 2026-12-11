@@ -3,9 +3,9 @@
 // 카카오 토큰과 응답 원문은 로그에 남기지 않는다(단계와 상태 코드만).
 
 import { z } from "zod";
-import { hashKakaoId } from "./audit.js";
-import { callbackUrl, requireEnv } from "./env.js";
-import { kakaoAccountSchema } from "./profile.js";
+import { hashKakaoId } from "#api/_lib/auth/kakao/audit.js";
+import { callbackUrl, requireEnv } from "#api/_lib/auth/kakao/env.js";
+import { kakaoAccountSchema } from "#api/_lib/auth/kakao/profile.js";
 
 type KakaoAccount = z.output<typeof kakaoAccountSchema>;
 

@@ -9,17 +9,17 @@ import {
 } from "@/data/diagnosisScoringTable.ts";
 import { buildReport } from "@/lib/diagnosisReport.ts";
 import {
-  isAnswered,
-  isQuestionAnswered,
-  isStepComplete,
-} from "@/lib/renewalSurvey.ts";
-import {
   labelOf,
   normalizeAnswersOf,
   questionById,
   requireEntry,
   scoreAreasOf,
-} from "./diagnosisScoringTestFixtures.ts";
+} from "@/lib/diagnosisScoringTestFixtures.ts";
+import {
+  isAnswered,
+  isQuestionAnswered,
+  isStepComplete,
+} from "@/lib/renewalSurvey.ts";
 
 /* ================================================================== *
  * S1b. §3 정규화 관통 — 원시 answers → DiagnosisInput → 영역 점수

@@ -1,6 +1,9 @@
 // QA 행71, 활성 학생이 RANKING_MIN_STUDENTS(200) 미만이면 순위 카드를 숨긴다.
 import { describe, expect, test } from "vitest";
-import { isRankingVisible, RANKING_MIN_STUDENTS } from "./rankingVisibility.js";
+import {
+  isRankingVisible,
+  RANKING_MIN_STUDENTS,
+} from "#api/_lib/goal/rankingVisibility.js";
 
 describe("isRankingVisible", () => {
   test("기준은 200명이다", () => {

@@ -21,7 +21,7 @@ import {
   type PeriodPreset,
   presetRange,
   shiftMonth,
-} from "./periodRange";
+} from "@/pages/admin/revenue/periodRange";
 
 type PickerTab = PeriodPreset | "last30" | "custom";
 

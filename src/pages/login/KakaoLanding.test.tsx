@@ -39,7 +39,7 @@ vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { setSession: mocks.setSession } },
 }));
 
-import KakaoLanding from "./KakaoLanding";
+import KakaoLanding from "@/pages/login/KakaoLanding";
 
 const session = {
   session: { access_token: "a", refresh_token: "r", expires_at: 1 },

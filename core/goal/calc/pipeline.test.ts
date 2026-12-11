@@ -6,7 +6,7 @@ process.env.TZ = "Asia/Seoul";
 
 import { expect, test } from "vitest";
 
-import type { StudentState } from "./pipeline.js";
+import type { StudentState } from "#core/goal/calc/pipeline.js";
 import {
   applyDailyRecord,
   buildInitialStudentState,
@@ -14,9 +14,12 @@ import {
   isElementaryStudent,
   isMiddleStudent,
   isPreHighStudent,
-} from "./pipeline.js";
-import { applyPreHighGradePenalty, calcNaesinProb } from "./primitives.js";
-import { VIRTUAL_DAY_NAMES } from "./schedule.js";
+} from "#core/goal/calc/pipeline.js";
+import {
+  applyPreHighGradePenalty,
+  calcNaesinProb,
+} from "#core/goal/calc/primitives.js";
+import { VIRTUAL_DAY_NAMES } from "#core/goal/calc/schedule.js";
 
 type ProbKey = "idealSusi" | "idealJungsi" | "minSusi" | "minJungsi";
 

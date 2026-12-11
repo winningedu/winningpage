@@ -17,7 +17,7 @@ import {
   RESULT_YEAR_OPTIONS,
   SCREENING_CATEGORY_OPTIONS,
   TRUNCATION_MARKER,
-} from "./admissionResultsBulkXlsx.ts";
+} from "@/lib/admissionResultsBulkXlsx.ts";
 
 // DB에서 읽어온 행 모양의 최소 픽스처. 겹치는 값을 명시하지 않은
 // 컬럼은 전부 비어 있다고 가정한다.

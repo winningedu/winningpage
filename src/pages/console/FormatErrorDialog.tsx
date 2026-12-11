@@ -3,7 +3,7 @@
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
-import type { FormatErrorItem } from "./types";
+import type { FormatErrorItem } from "@/pages/console/types";
 
 interface FormatErrorDialogProps {
   open: boolean;

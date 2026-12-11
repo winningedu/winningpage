@@ -1,16 +1,20 @@
 // 2p 목표 (22 r29-r36).
 
-import { copy, numbersIn, reportCell } from "../copy.js";
-import { LIKERT_LEVELS, SCALE_ITEMS, scaleValue } from "../likert.js";
-import { OPTIONS } from "../options.js";
+import { copy, numbersIn, reportCell } from "#core/diagnosis-v3/copy.js";
+import {
+  LIKERT_LEVELS,
+  SCALE_ITEMS,
+  scaleValue,
+} from "#core/diagnosis-v3/likert.js";
+import { OPTIONS } from "#core/diagnosis-v3/options.js";
+import { targetText } from "#core/diagnosis-v3/pages/p1.js";
 import type {
   DiagnosisV3Answers,
   DiagnosisV3Scores,
   Engine,
   GoalCell,
   Page2,
-} from "../types.js";
-import { targetText } from "./p1.js";
+} from "#core/diagnosis-v3/types.js";
 
 // 22 r29 D: "목표 명확(C) = 3번 1~3번 선택"
 const [CLEAR_FROM, CLEAR_TO] = numbersIn(

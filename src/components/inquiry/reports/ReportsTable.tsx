@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import type { ReportRow } from "@/components/inquiry/reports/reportsLogic";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Table,
@@ -10,7 +11,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import type { ReportRow } from "./reportsLogic";
 
 const HEADS = ["일자", "과목", "주제", "연계 방식", "점수", "상태", "동작"];
 

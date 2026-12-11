@@ -6,7 +6,7 @@ import {
   createRecorder,
   type Respond,
   type Result,
-} from "../adminRoute.testkit.js";
+} from "#api/_lib/adminRoute.testkit.js";
 
 export interface QnaFakeOptions {
   tables?: Record<string, Respond>;

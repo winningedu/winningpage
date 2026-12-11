@@ -2,7 +2,7 @@
 
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import { AdminLineSkeleton } from "./AdminLineSkeleton";
+import { AdminLineSkeleton } from "@/pages/admin/shared/skeletons/AdminLineSkeleton";
 
 describe("AdminLineSkeleton", () => {
   test("기본 이름의 status와 막대 하나를 그린다", () => {

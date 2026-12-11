@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import AddWorkbookModal from "./AddWorkbookModal";
+import AddWorkbookModal from "@/components/goal/modals/AddWorkbookModal";
 
 // 편집/삭제 UI는 EffortWorkbookRow.test.tsx로 이동했다 — 이 모달은 이제 신규 등록
 // 전용이다(팀장 지시, Figma 4026:6046 재구현).

@@ -33,33 +33,33 @@
 // RLS 거울: 이 쓰기는 원래도 service_role 이었다(브라우저에서 mentor_applications 로 직접 쓰지 않는다).
 
 import type { z } from "zod";
-import {
-  MENTOR_APPLY_ERROR,
-  mentorApplyBody,
-  type mentorApplyResponseSchema,
-} from "#shared/apply/mentor-apply.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { nodeHeaders } from "../../_lib/hono/request.js";
-import { validate } from "../../_lib/hono/validate.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   isRecord,
   validateFields,
-} from "../../_lib/mentor-application/fields.js";
-import { assertSubmitAllowed } from "../../_lib/mentor-application/limits.js";
+} from "#api/_lib/mentor-application/fields.js";
+import { assertSubmitAllowed } from "#api/_lib/mentor-application/limits.js";
 import {
   BUCKET,
   verifyUploadedProof,
-} from "../../_lib/mentor-application/proof.js";
-import { requireJson } from "../../_lib/mentor-application/requireJson.js";
-import { consumePhoneVerification } from "../../_lib/mentor-application/verification.js";
+} from "#api/_lib/mentor-application/proof.js";
+import { requireJson } from "#api/_lib/mentor-application/requireJson.js";
+import { consumePhoneVerification } from "#api/_lib/mentor-application/verification.js";
 import {
   getClientIp,
   isValidMobile,
   maskPhone,
   normalizePhone,
-} from "../../_lib/phoneCode.js";
+} from "#api/_lib/phoneCode.js";
+import {
+  MENTOR_APPLY_ERROR,
+  mentorApplyBody,
+  type mentorApplyResponseSchema,
+} from "#shared/apply/mentor-apply.js";
 
 type Response = z.output<typeof mentorApplyResponseSchema>;
 

@@ -1,10 +1,10 @@
 // 성장설계 회신 재전송(명세 No.75). 완료 때 회신이 실패하면 세션에 reply_pending 을 남기고,
 // 다음 진입 때 서버가 다시 보낸다. 판정은 순수 함수, 호출과 저장은 resendPendingReplies 가 한다.
 
-import type { completePlanItemFromProgram } from "../growth/plan/complete.js";
-import type { Db } from "../types.js";
-import { updateSession } from "./db.js";
-import type { ReplyPending, SessionRow } from "./types.js";
+import type { completePlanItemFromProgram } from "#api/_lib/growth/plan/complete.js";
+import { updateSession } from "#api/_lib/selfeval/db.js";
+import type { ReplyPending, SessionRow } from "#api/_lib/selfeval/types.js";
+import type { Db } from "#api/_lib/types.js";
 
 type CompleteResult = Awaited<ReturnType<typeof completePlanItemFromProgram>>;
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildGoalReportFileName } from "./goalReportFileName";
+import { buildGoalReportFileName } from "@/components/goal/report/goalReportFileName";
 
 describe("buildGoalReportFileName", () => {
   it("주간 리포트는 periodLabel의 시작일(YYYY-MM-DD)까지 그대로 붙인다", () => {

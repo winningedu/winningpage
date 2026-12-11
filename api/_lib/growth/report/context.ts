@@ -1,26 +1,26 @@
 // 리포트 생성 8단계가 공통으로 쓰는 ReportContext 를 DB 조회 행에서 조립한다(순수 함수).
 // DB, fetch, 현재 시각 조회는 하지 않는다. 시각은 인자(nowIso)로 받는다.
 
-import type { Tables } from "#core/db/database.types.js";
 import {
   countByGroup,
   filterMaterialActivities,
-} from "../intake/collectSummary.js";
-import { expectedSectionIds } from "../sections.js";
-import { careerChanged } from "../session.js";
-import { analysisRange, omittedSections } from "../tracks.js";
-import type { ActivityRow, HighGrade, Track } from "../types.js";
+} from "#api/_lib/growth/intake/collectSummary.js";
 import {
   admissionCutValue,
   normalizeDepartmentKey,
   normalizeUniversityKey,
-} from "./admissionCut.js";
+} from "#api/_lib/growth/report/admissionCut.js";
 import type {
   ContextActivity,
   ContextGradeSemester,
   ContextUniversity,
   ReportContext,
-} from "./types.js";
+} from "#api/_lib/growth/report/types.js";
+import { expectedSectionIds } from "#api/_lib/growth/sections.js";
+import { careerChanged } from "#api/_lib/growth/session.js";
+import { analysisRange, omittedSections } from "#api/_lib/growth/tracks.js";
+import type { ActivityRow, HighGrade, Track } from "#api/_lib/growth/types.js";
+import type { Tables } from "#core/db/database.types.js";
 
 /** activity_records 행 중 컨텍스트에 필요한 열(activity_records 마이그레이션 컬럼명 그대로). */
 export type ActivityRecordRow = ActivityRow & {

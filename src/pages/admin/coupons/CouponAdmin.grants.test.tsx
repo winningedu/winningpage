@@ -6,13 +6,22 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 vi.mock(
   "@/lib/http/client",
-  async () => (await import("./fakeApi")).clientMock,
+  async () => (await import("@/pages/admin/coupons/fakeApi")).clientMock,
 );
 
 import { toast } from "@/components/ui/toast";
-import { couponKeys } from "./api";
-import { callsTo, FakeApiError, on, resetApi } from "./fakeApi";
-import { couponRow, listBody, renderCoupons } from "./testKit";
+import { couponKeys } from "@/pages/admin/coupons/api";
+import {
+  callsTo,
+  FakeApiError,
+  on,
+  resetApi,
+} from "@/pages/admin/coupons/fakeApi";
+import {
+  couponRow,
+  listBody,
+  renderCoupons,
+} from "@/pages/admin/coupons/testKit";
 
 // 발급, 회수 rpc 가 돌려주는 행. 목록 조회는 여기에 사용자 요약을 붙인다.
 const grantRow = {

@@ -4,7 +4,7 @@ import {
   claimAutoReload,
   handlePreloadError,
   hasAutoReloaded,
-} from "./reloadGuard";
+} from "@/lib/version/reloadGuard";
 
 const KEY = "vite-preload-error-reloaded";
 

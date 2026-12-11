@@ -13,7 +13,7 @@ import type {
   SectionId,
   Stage,
   SubmissionLabel,
-} from "./types.js";
+} from "#api/_lib/inquiry/types.js";
 
 // ── 8절(No.6, 60) ───────────────────────────────────────────────────────────
 

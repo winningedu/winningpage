@@ -1,6 +1,6 @@
 import type { VercelRequest } from "@vercel/node";
 import { describe, expect, test } from "vitest";
-import { InvalidTimeZoneError, readTimeZone } from "./timeZone.js";
+import { InvalidTimeZoneError, readTimeZone } from "#api/_lib/timeZone.js";
 
 const reqWith = (headers: Record<string, string | string[] | undefined>) =>
   ({ headers }) as unknown as VercelRequest;

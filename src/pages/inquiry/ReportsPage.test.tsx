@@ -32,7 +32,7 @@ vi.mock("@/components/goal/GoalPageHeader", () => ({
   ),
 }));
 
-import ReportsPage from "./ReportsPage";
+import ReportsPage from "@/pages/inquiry/ReportsPage";
 
 const item = (id: string, subject: string) => ({
   sessionId: id,

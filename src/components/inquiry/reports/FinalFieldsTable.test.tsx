@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import FinalFieldsTable from "@/components/inquiry/reports/FinalFieldsTable";
 import type { ActivityFields } from "@/lib/inquiry/types";
-import FinalFieldsTable from "./FinalFieldsTable";
 
 const fields: ActivityFields = {
   topic: "효소 활성",

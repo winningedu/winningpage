@@ -1,5 +1,4 @@
 import { describe, expect, test, vi } from "vitest";
-import type { ApiResult } from "@/lib/growth/api";
 import {
   IDLE,
   isUploadBusy,
@@ -8,7 +7,8 @@ import {
   type UploadState,
   uploadReducer,
   validateUploadFile,
-} from "./uploadFlow";
+} from "@/components/growth/collect/uploadFlow";
+import type { ApiResult } from "@/lib/growth/api";
 
 const file = (name = "a.pdf", type = "application/pdf", size = 1000) =>
   ({ name, type, size }) as File;

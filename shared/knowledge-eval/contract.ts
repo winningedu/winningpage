@@ -3,7 +3,7 @@
 // 평가 실행 본문(run, sweep)의 값 규칙과 한국어 사유는 request.ts 가 맡는다.
 
 import { z } from "zod";
-import { uuidId } from "../http/params.js";
+import { uuidId } from "#shared/http/params.js";
 export type KnowledgeType = z.output<typeof knowledgeTypeSchema>;
 export type GoldenCreateInput = z.input<typeof goldenCreateBody>;
 export type GoldenPatchInput = z.input<typeof goldenPatchBody>;

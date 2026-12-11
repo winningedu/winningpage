@@ -6,8 +6,8 @@
 // 시각: 04:30 KST = 19:30 UTC (vercel.json crons "30 19 * * *").
 // 응답: 200 { cutoff, deletedCalls, deletedSearches }, 실패는 problem(401 UNAUTHORIZED, 500).
 
-import { retentionCutoffIso } from "../_lib/ai/telemetry/retention.js";
-import { cronApp, cronRoute } from "../_lib/hono/cron.js";
+import { retentionCutoffIso } from "#api/_lib/ai/telemetry/retention.js";
+import { cronApp, cronRoute } from "#api/_lib/hono/cron.js";
 
 export const config = { runtime: "nodejs" };
 

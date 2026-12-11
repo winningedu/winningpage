@@ -5,7 +5,7 @@ async function loadWording(stripWinningPrefix: boolean) {
   vi.doMock("@/config/site", () => ({
     site: { brandName: "스쿨멘토", features: { stripWinningPrefix } },
   }));
-  return import("./wording");
+  return import("@/config/wording");
 }
 
 describe("siteWording - 접두어를 빼는 사이트(schoolmentor)", () => {

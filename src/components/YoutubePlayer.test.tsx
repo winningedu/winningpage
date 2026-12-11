@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import YoutubePlayer from "./YoutubePlayer";
+import YoutubePlayer from "@/components/YoutubePlayer";
 
 type PlayerEvents = { onError?: (event: { data: number }) => void };
 const created: PlayerEvents[] = [];
@@ -105,7 +105,7 @@ describe("YoutubePlayer", () => {
     (
       window as unknown as { onYouTubeIframeAPIReady?: () => void }
     ).onYouTubeIframeAPIReady = previous;
-    const { default: Fresh } = await import("./YoutubePlayer");
+    const { default: Fresh } = await import("@/components/YoutubePlayer");
     render(<Fresh videoId="abcDEF12345" title="영상 제목" />);
     installFakeYt();
     act(() =>
@@ -120,7 +120,7 @@ describe("YoutubePlayer", () => {
   test("API 스크립트를 못 불러와도 iframe이 그대로 남는다", async () => {
     vi.resetModules();
     (window as unknown as { YT?: unknown }).YT = undefined;
-    const { default: Fresh } = await import("./YoutubePlayer");
+    const { default: Fresh } = await import("@/components/YoutubePlayer");
     render(<Fresh videoId="abcDEF12345" title="영상 제목" />);
     const script = document.querySelector("script") as HTMLScriptElement;
     act(() => script.onerror?.(new Event("error")));

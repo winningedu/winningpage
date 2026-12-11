@@ -3,22 +3,22 @@
 // 임시 버킷은 비공개라 폼 미리보기와 BlockNote 삽입에 쓸 읽기용 서명 URL 을 따로 준다(2시간).
 // 저장 때 섹션 라우트가 이 URL 을 banners 공개 URL 로 바꾼다(promote.ts). 스토리지만 읽고 DB 는 건드리지 않는다.
 
-import {
-  type UploadPreview,
-  uploadPreviewBody,
-} from "#shared/uploads/preview.js";
-import { uploadRulesFor } from "../../_lib/admin-sections/uploadRules.js";
+import { uploadRulesFor } from "#api/_lib/admin-sections/uploadRules.js";
 import {
   parseTempName,
   SIGNED_URL_TTL_SECONDS,
   TMP_BUCKET,
   uploadExpired,
   uploadSectionKey,
-} from "../../_lib/admin-uploads/tmp.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, validationFailed } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#api/_lib/admin-uploads/tmp.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, validationFailed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import {
+  type UploadPreview,
+  uploadPreviewBody,
+} from "#shared/uploads/preview.js";
 
 const guard = admin({
   permission: { key: uploadSectionKey },

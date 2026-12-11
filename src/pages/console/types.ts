@@ -1,6 +1,6 @@
 // 콘솔 화면 여러 곳이 함께 쓰는 타입.
 
-import type { REASONS } from "./proxy-select/ProxyReasonField";
+import type { REASONS } from "@/pages/console/proxy-select/ProxyReasonField";
 
 export type ChipTone =
   | "Info"
