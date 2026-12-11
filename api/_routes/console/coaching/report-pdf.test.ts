@@ -2,12 +2,12 @@
 // 브라우저 렌더는 mock 이다(실제 렌더는 scripts/dev/report-pdf-smoke.mts).
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { scoreDiagnosisV3 } from "../../../../src/lib/diagnosis-v3/index.js";
+import { scoreDiagnosisV3 } from "#core/diagnosis-v3/index.js";
 import {
   CALC_EXAMPLE_CONTEXT,
   validAnswers,
-} from "../../../../src/lib/diagnosis-v3/testFixtures.js";
-import { SCHEMA_VERSION } from "../../../../src/lib/diagnosis-v3/version.js";
+} from "#core/diagnosis-v3/testFixtures.js";
+import { SCHEMA_VERSION } from "#core/diagnosis-v3/version.js";
 import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,

@@ -11,6 +11,7 @@
 //   POST /backfill        반영. 입결 약 43,000행과 컷 약 6,600행을 읽어 vercel.json 이 /api/app-60 으로 보낸다.
 
 import type { z } from "zod";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
 import {
   BACKFILL_APPLY_FAILED,
   BACKFILL_PREVIEW_STALE,
@@ -24,9 +25,8 @@ import {
   cutsRowsQuery,
   type cutsRowsResponse,
   type jungsiMissingResponse,
-} from "../../../../shared/goal/admin-cuts.js";
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
-import { allInOrder } from "../../../../src/lib/concurrency/allInOrder.js";
+} from "#shared/goal/admin-cuts.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import {
   mapDbError,
   writeFailure,

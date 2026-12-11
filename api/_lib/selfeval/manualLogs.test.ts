@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { ManualLogsInput } from "../../../shared/selfeval/manual-logs.js";
+import type { ManualLogsInput } from "#shared/selfeval/manual-logs.js";
 import {
   academicYearWindow,
   checkConfirmable,

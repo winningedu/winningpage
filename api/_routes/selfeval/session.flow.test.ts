@@ -13,7 +13,7 @@ import {
 import {
   sessionDiscardResponseSchema,
   sessionResponseSchema,
-} from "../../../shared/selfeval/session.js";
+} from "#shared/selfeval/session.js";
 import { callRoute, createAdminFake } from "../../_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({

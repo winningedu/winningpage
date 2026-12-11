@@ -1,4 +1,6 @@
 import { useId } from "react";
+import { OPTIONS } from "#core/diagnosis-v3/options.js";
+import type { IsoDate } from "#core/diagnosis-v3/types.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -9,8 +11,6 @@ import {
   SCHEDULE_FIELD_LABELS,
   SURVEY_V3_QUESTIONS,
 } from "@/data/diagnosisSurveyV3";
-import { OPTIONS } from "@/lib/diagnosis-v3/options";
-import type { IsoDate } from "@/lib/diagnosis-v3/types";
 import { scheduleDateBounds, scheduleRowProblem } from "@/lib/renewalSurvey";
 import OptionGroup from "./OptionGroup";
 

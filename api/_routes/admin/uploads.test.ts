@@ -1,7 +1,7 @@
 // POST, DELETE /api/admin/uploads 계약 검증: 임시 업로드 URL 발급과 banners 파일 삭제.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { issuedUploadSchema } from "../../../shared/uploads/contract.js";
+import { issuedUploadSchema } from "#shared/uploads/contract.js";
 import {
   createSectionAdmin,
   createSectionDb,

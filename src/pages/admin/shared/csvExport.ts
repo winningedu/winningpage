@@ -1,5 +1,5 @@
-import { formatDate } from "@/lib/time/format";
-import { browserTimeZone } from "@/lib/time/zone";
+import { formatDate } from "#core/time/format.js";
+import { browserTimeZone } from "#core/time/zone.js";
 import type { FieldOption } from "@/pages/admin/types";
 
 // CONFIGS 필드/컬럼이 공유하는 select 옵션 형태 — 문자열 그대로거나 {value,label}.

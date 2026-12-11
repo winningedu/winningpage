@@ -7,11 +7,11 @@
 // 그 번호를 쓰는 학생(occupant)을 싣는다.
 
 import type { z } from "zod";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
 import {
   decideRequestSchema,
   type decideResponseSchema,
-} from "../../../../shared/console/enrollment-requests/decide.js";
-import { allInOrder } from "../../../../src/lib/concurrency/allInOrder.js";
+} from "#shared/console/enrollment-requests/decide.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import { loadSlotLabel } from "../../../_lib/console/directory.js";
 import {

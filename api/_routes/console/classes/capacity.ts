@@ -6,11 +6,11 @@
 // 절대값이라 같은 요청을 다시 보내 마무리한다. 접근 로그는 변경 뒤에 쓴다(결정 18).
 
 import type { z } from "zod";
+import type { Tables } from "#core/db/database.types.js";
 import {
   capacityRequestSchema,
   type capacityResponseSchema,
-} from "../../../../shared/console/classes/capacity.js";
-import type { Tables } from "../../../../src/types/database.types.js";
+} from "#shared/console/classes/capacity.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import { loadTenant, readAll } from "../../../_lib/console/directory.js";
 import { outOfScope } from "../../../_lib/console/scope.js";

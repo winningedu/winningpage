@@ -27,8 +27,8 @@
 //
 // 판단은 api/_lib/knowledge/preview.ts, 계약 검증은 knowledge-search.test.ts.
 
-import type { SearchPreviewResult } from "../../../shared/knowledge/contract.js";
-import { knowledgeSearchBody } from "../../../shared/knowledge/request.js";
+import type { SearchPreviewResult } from "#shared/knowledge/contract.js";
+import { knowledgeSearchBody } from "#shared/knowledge/request.js";
 import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
 import { performanceTraceContext } from "../../_lib/ai/telemetry/performanceContext.js";
 import { createAiTrace } from "../../_lib/ai/telemetry/trace.js";

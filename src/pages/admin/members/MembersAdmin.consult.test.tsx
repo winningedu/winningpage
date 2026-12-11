@@ -29,11 +29,11 @@ vi.mock("@/pages/admin/shared/AdminEngine", () => ({
   AdminTable: () => null,
 }));
 
+import { formatDateTime } from "#core/time/format.js";
+import { localDateTimeIn } from "#core/time/localDateTime.js";
+import { browserTimeZone } from "#core/time/zone.js";
 import { toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
-import { formatDateTime } from "@/lib/time/format";
-import { localDateTimeIn } from "@/lib/time/localDateTime";
-import { browserTimeZone } from "@/lib/time/zone";
 import { renderMembers, routeApi } from "./testHelpers";
 
 const MENTOR = "7d3e4c5d-6f70-4182-8c9d-1e2f3a4b5c6d";

@@ -7,10 +7,7 @@
 //   주문 가능 여부(is_orderable)는 걸러내지 않고 행에 실어 보낸다.
 
 import type { z } from "zod";
-import {
-  productsQuery,
-  type productsResponse,
-} from "../../../shared/site/products.js";
+import { productsQuery, type productsResponse } from "#shared/site/products.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

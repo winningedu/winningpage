@@ -1,6 +1,11 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { z } from "zod";
+import type { homeSideBannersItem } from "#shared/site/home-side-banners.js";
+import type { noticePreviewsItem } from "#shared/site/notice-previews.js";
+import type { popupsItem } from "#shared/site/popups.js";
+import type { programCategoriesItem } from "#shared/site/program-categories.js";
+import type { universityAcceptancesItem } from "#shared/site/university-acceptances.js";
 import AcceptanceSection from "@/components/landing/AcceptanceSection";
 import {
   bannerTodayYmd,
@@ -31,11 +36,6 @@ import {
   useQueryErrorLog,
   useUniversityAcceptances,
 } from "@/lib/site/hooks";
-import type { homeSideBannersItem } from "../../shared/site/home-side-banners.js";
-import type { noticePreviewsItem } from "../../shared/site/notice-previews.js";
-import type { popupsItem } from "../../shared/site/popups.js";
-import type { programCategoriesItem } from "../../shared/site/program-categories.js";
-import type { universityAcceptancesItem } from "../../shared/site/university-acceptances.js";
 
 interface Banner {
   // banners.id는 실제로 bigint PK지만(uuid가 아니다) HeroSection.MainBanner의

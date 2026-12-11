@@ -3,6 +3,12 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import {
+  type ChangePasswordRequest,
+  changePasswordResponseSchema,
+  lockedProblemSchema,
+} from "#shared/console/change-password.js";
+import { CONSOLE_ERROR } from "#shared/console/contract.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
@@ -13,12 +19,6 @@ import {
   PWNED_PASSWORD_MESSAGE,
 } from "@/lib/pwnedPassword";
 import { supabase } from "@/lib/supabase";
-import {
-  type ChangePasswordRequest,
-  changePasswordResponseSchema,
-  lockedProblemSchema,
-} from "../../../shared/console/change-password.js";
-import { CONSOLE_ERROR } from "../../../shared/console/contract.js";
 import Notice from "./Notice";
 import {
   isPasswordRuleCode,

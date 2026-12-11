@@ -2,7 +2,7 @@
 // 단계 이름은 위닝에듀 운영 구조(6단계)를 따른다(결정 14). 진행률은 끝낸 단계 수 / 6 이고 완료한 세션은 100 이다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Tables } from "../../../src/types/database.types.js";
+import type { Tables } from "#core/db/database.types.js";
 import { readAll } from "./directory.js";
 
 export interface SelfevalStatus {

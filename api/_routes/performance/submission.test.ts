@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from "vitest";
 import {
   submissionFormResponse,
   submissionSaveResponse,
-} from "../../../shared/performance/submission.js";
+} from "#shared/performance/submission.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
   authOnlyDb,

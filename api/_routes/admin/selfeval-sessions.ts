@@ -12,7 +12,7 @@ import {
   type SelfevalSessionsPage,
   sessionIdParams,
   sessionListQuery,
-} from "../../../shared/selfeval-session/contract.js";
+} from "#shared/selfeval-session/contract.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";

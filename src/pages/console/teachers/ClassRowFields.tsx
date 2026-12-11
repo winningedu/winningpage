@@ -1,7 +1,7 @@
 // W14b 개별 등록과 W16a 담당 추가가 함께 쓰는 학급 입력 한 줄. 학년그룹, (그룹이 있으면) 그룹, 반.
 // 없는 학급은 서버가 만든다(fn_class_ensure)라 반은 목록에서 고르지 않고 적는다.
 
-import { normalizeClassName } from "../../../../api/_lib/console/className";
+import { normalizeClassName } from "#core/console/className.js";
 import { MIXED_GRADE } from "../classLabel";
 import FilterSelect from "../FilterSelect";
 import TextField from "../TextField";

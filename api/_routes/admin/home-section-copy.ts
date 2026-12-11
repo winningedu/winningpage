@@ -3,12 +3,12 @@
 // 홈 섹션 제목(라벨, 큰제목, 중제목) 한 행을 읽고 쓴다. 권한은 섹션마다 다른 메뉴 키를 키 함수로 판정한다(GET view, PUT edit).
 
 import type { Context } from "hono";
-import type { AdminMenuKey } from "../../../shared/admin-permission/menu.js";
+import type { AdminMenuKey } from "#shared/admin-permission/menu.js";
 import {
   type SectionCopy,
   type SectionKey,
   sectionCopyBody,
-} from "../../../shared/home-section-copy/contract.js";
+} from "#shared/home-section-copy/contract.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, notFound } from "../../_lib/hono/problem.js";

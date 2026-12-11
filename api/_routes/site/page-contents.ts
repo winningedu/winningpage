@@ -6,7 +6,7 @@
 //   메뉴 칸만 고르고 활성 행만, menu_group_order 와 sort_order 순.
 
 import type { z } from "zod";
-import type { pageContentsResponse } from "../../../shared/site/page-contents.js";
+import type { pageContentsResponse } from "#shared/site/page-contents.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

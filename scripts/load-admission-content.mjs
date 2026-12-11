@@ -113,7 +113,7 @@ import { runDocEquivalenceVerification } from "./verify-admission-doc-equivalenc
  * 정본에 맞춰 좁혔다 — 이 파일에서는 dbRow.region을 그대로 읽어 옮길 뿐이라
  * 문제 없다.
  */
-/** @typedef {import("../src/types/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
+/** @typedef {import("../core/db/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
 /** @typedef {import("../src/lib/admissionDoc.ts").SectionKey} SectionKey */
 /** @typedef {Exclude<`${SectionKey}_html`, "recruitment_quota_html"> | "recruitment_result_html"} HtmlColumn */
 /** @typedef {`${SectionKey}_json`} JsonColumn */

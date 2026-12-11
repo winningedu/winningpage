@@ -6,11 +6,11 @@
 // 졸업 학년도는 졸업 학적 행의 학년도다. 이름은 서버에서 가리고 q 는 실명 부분 일치다.
 
 import type { z } from "zod";
+import type { Tables } from "#core/db/database.types.js";
 import {
   graduatesQuerySchema,
   type graduatesResponseSchema,
-} from "../../../shared/console/graduates.js";
-import type { Tables } from "../../../src/types/database.types.js";
+} from "#shared/console/graduates.js";
 import {
   loadClassIndex,
   loadProfileNames,

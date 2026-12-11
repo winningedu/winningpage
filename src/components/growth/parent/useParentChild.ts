@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { parentChildResponse } from "#shared/growth/parent-child.js";
 import { api } from "@/lib/http/client";
-import { parentChildResponse } from "../../../../shared/growth/parent-child.js";
 
 export type ParentChildGate =
   | { status: "loading" }

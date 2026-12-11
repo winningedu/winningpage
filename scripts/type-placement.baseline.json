@@ -368,7 +368,7 @@
   "src/pages/renewal/SurveyStepPage.tsx": {
     "crossDomainTypesImport": 1
   },
-  "src/types/database.types.ts": {
+  "core/db/database.types.ts": {
     "objectTypeAlias": 1
   }
 }

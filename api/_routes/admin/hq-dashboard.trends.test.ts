@@ -2,7 +2,7 @@
 // 새 가입 회원 수(유형별)와 결제 주문 수.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { hqTrendsSchema } from "../../../shared/hq-dashboard/contract.js";
+import { hqTrendsSchema } from "#shared/hq-dashboard/contract.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,

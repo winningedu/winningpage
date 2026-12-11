@@ -1,7 +1,7 @@
 // GET /api/goal/admin/cuts/summary 계약 검증.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { cutsSummaryResponse } from "../../../../shared/goal/admin-cuts.js";
+import { cutsSummaryResponse } from "#shared/goal/admin-cuts.js";
 import { seedAdmin } from "../../../_lib/admin-sections/sectionTestKit.js";
 import {
   createKitState,

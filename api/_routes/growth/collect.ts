@@ -29,8 +29,8 @@ import {
   type collectSummaryResponseSchema,
   type extractResponseSchema,
   type uploadUrlResponseSchema,
-} from "../../../shared/growth/collect.js";
-import { GROWTH_ERROR } from "../../../shared/growth/contract.js";
+} from "#shared/growth/collect.js";
+import { GROWTH_ERROR } from "#shared/growth/contract.js";
 import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
 import { createAiTrace } from "../../_lib/ai/telemetry/trace.js";
 import { must, mustHave } from "../../_lib/db/must.js";

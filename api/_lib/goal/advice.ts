@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { advicePayload } from "../../../shared/goal/advice.js";
+import type { advicePayload } from "#shared/goal/advice.js";
 // 목표관리 AI 조언(QA 행295·306) — 프롬프트 조립 · 컴플라이언스 후처리 · 규칙 기반
 // 폴백을 담은 순수 함수 모음. DB I/O·Gemini 호출은 전혀 하지 않는다(api/_routes/goal/advice.ts
 // 가 이 모듈의 결과를 캐시·응답에 배선한다) — 그래서 전부 결정적으로 단위 테스트할 수
@@ -9,7 +9,7 @@ import type { advicePayload } from "../../../shared/goal/advice.js";
 // docs/figma-goal/target-app-analysis.md §7.1 실측과 대조 완료.
 //
 // 학생명은 어느 문맥에도 넣지 않는다 — goal_students 스키마에 표시 이름 컬럼이 없고
-// (src/lib/goal/report/insights.ts 파일 헤더와 동일 판단), 사이드바가 이미 이름을
+// (core/goal/report/insights.ts 파일 헤더와 동일 판단), 사이드바가 이미 이름을
 // 표기한다(팀장 지시 "학생명 제외").
 
 // ---------------------------------------------------------------------------

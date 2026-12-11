@@ -2,7 +2,7 @@
 // code 는 함수가 raise 한 SQLSTATE 그대로이고 화면이 code 로 문구를 고른다. 모르는 오류의 원문(내부 사정)은 응답에 싣지 않는다.
 // 던져진 값은 onError 가 로그만 남기고 500 으로 바꾼다.
 
-import { REFUND_ERROR } from "../../../shared/mypage/refund.js";
+import { REFUND_ERROR } from "#shared/mypage/refund.js";
 import { ProblemError } from "../hono/problem.js";
 
 const STATUS_BY_CODE: Record<string, number> = {

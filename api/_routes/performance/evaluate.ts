@@ -86,12 +86,12 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import type { Tables } from "#core/db/database.types.js";
 import {
   evaluateBody,
   type evaluateResponse,
-} from "../../../shared/performance/evaluate.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
-import type { Tables } from "../../../src/types/database.types.js";
+} from "#shared/performance/evaluate.js";
 import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
 import { generateWithRetry, PERFORMANCE_MODEL } from "../../_lib/ai/gemini.js";
 import {

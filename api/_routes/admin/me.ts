@@ -10,7 +10,7 @@
 import type {
   AdminActivation,
   AdminPermissions,
-} from "../../../shared/admin-me/contract.js";
+} from "#shared/admin-me/contract.js";
 import { admin, user } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";

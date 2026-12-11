@@ -4,19 +4,19 @@
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import { normalizeClassName } from "#core/console/className.js";
+import type { Tables } from "#core/db/database.types.js";
 import type {
   importRequestSchema,
   importResponseSchema,
-} from "../../../shared/console/teachers/import.js";
+} from "#shared/console/teachers/import.js";
 import type {
   importReasonSchema,
   importRowSchema,
   importVerdictSchema,
-} from "../../../shared/console/teachers/import-preview.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
-import type { Tables } from "../../../src/types/database.types.js";
+} from "#shared/console/teachers/import-preview.js";
 import { writeConsoleAuditLog } from "./audit.js";
-import { normalizeClassName } from "./className.js";
 import {
   type RegisterInput,
   RpcError,

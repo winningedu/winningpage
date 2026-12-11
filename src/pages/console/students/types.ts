@@ -3,7 +3,7 @@ import type { SERVICES } from "./services";
 export type {
   SpecialReason,
   StudentRow,
-} from "../../../../shared/console/students.js";
+} from "#shared/console/students.js";
 
 export interface SpecialThresholds {
   execRatePct: number;

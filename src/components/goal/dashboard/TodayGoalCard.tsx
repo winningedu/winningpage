@@ -1,5 +1,6 @@
 import type { ChangeEvent } from "react";
 import { useState } from "react";
+import { formatCooldownUnlockLabel } from "#core/goal/planUtils.js";
 import RecordCooldownSummary from "@/components/goal/dashboard/RecordCooldownSummary";
 import GoalCard from "@/components/goal/GoalCard";
 import GoalProgressBar from "@/components/goal/GoalProgressBar";
@@ -9,7 +10,6 @@ import {
   type GoalTomorrowTargets,
   submitDailyRecord,
 } from "@/lib/goalApi";
-import { formatCooldownUnlockLabel } from "@/lib/goalPlanUtils";
 import { goalNotAllowedMessage } from "@/lib/tenantBlock";
 
 // 대시보드 "오늘의 목표" 카드 — part-07 #20(카드 배경 정본, 1076×409 = 67.25rem×25.5625rem).

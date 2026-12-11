@@ -1,10 +1,7 @@
 // 모델이 써야 하는 문장 목록(명세 No.137, 153). 항목마다 근거 원문(sources), 쓸 수 있는 꼬리표와
 // 문장 번호, 직접 인용 상한을 함께 둬서 사실 대조가 같은 목록을 쓴다.
 
-import type {
-  ReportCh03,
-  ReportCh04,
-} from "../../../../src/lib/selfeval/reportTypes.js";
+import type { ReportCh03, ReportCh04 } from "#core/selfeval/reportTypes.js";
 import type { NextStepCandidate } from "./ch05.js";
 import { circled } from "./copy.js";
 import type {

@@ -2,13 +2,13 @@
 // 토스를 부르기 전에 결제 조회로 이 창 키 꼬리표([mr:<창 키>])가 붙은 취소가 이미 있는지 본다. 있으면 취소를 다시 보내지 않고 그 취소로 확정한다(이어받기).
 // 결제사가 분명히 거절하면(재시도로 바뀌지 않는 4xx) 줄을 실패로 닫고, 결과를 알 수 없으면(5xx, 시간 초과, 네트워크) 줄을 처리 중으로 두고 다시 보내라고 알린다.
 
-import { COMPLETE_REFUND_CODE } from "../../../shared/payment/complete-refund.js";
+import type { Json } from "#core/db/database.types.js";
+import { COMPLETE_REFUND_CODE } from "#shared/payment/complete-refund.js";
 import {
   MANUAL_REFUND_CODE,
   manualRefundRowSchema,
   manualRefundStoredRowSchema,
-} from "../../../shared/refund/manual.js";
-import type { Json } from "../../../src/types/database.types.js";
+} from "#shared/refund/manual.js";
 import {
   buildTaggedCancelBody,
   findTaggedCancel,

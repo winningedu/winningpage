@@ -5,7 +5,7 @@
 
 import crypto from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { startEarly } from "../../src/lib/concurrency/startEarly.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
 import { getEnv } from "./supabaseAdmin.js";
 
 export const CODE_LENGTH = 6;

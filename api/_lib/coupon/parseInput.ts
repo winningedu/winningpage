@@ -3,7 +3,7 @@
 
 import type { VercelResponse } from "@vercel/node";
 import type { z } from "zod";
-import { zodIssuesToErrors } from "../../../shared/http/problem.js";
+import { zodIssuesToErrors } from "#shared/http/problem.js";
 import { sendError } from "../httpResponse.js";
 
 /** 통과하면 파싱된 값, 실패하면 400 을 보내고 null. */

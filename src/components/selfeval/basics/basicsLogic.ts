@@ -1,3 +1,4 @@
+import type { SessionBasics } from "#shared/selfeval/session.js";
 import type { ApiResult } from "@/lib/growth/apiResult";
 import { DEFAULT_TARGET_CHARS } from "@/lib/selfeval/constants";
 import type {
@@ -9,7 +10,6 @@ import type {
   SessionView,
 } from "@/lib/selfeval/types";
 import { parseTenantReason, type TenantBlockReason } from "@/lib/tenantBlock";
-import type { SessionBasics } from "../../../../shared/selfeval/session.js";
 
 // 기본 입력 화면 순수 로직(명세 No.20~25, 68, 72, 74). 폼 상태는 입력 칸 그대로의 문자열이고,
 // 검증을 통과한 뒤에만 buildCreateInput 으로 서버 바디 모양으로 바꾼다.

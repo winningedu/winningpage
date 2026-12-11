@@ -8,6 +8,23 @@ import {
   useParams,
   useSearchParams,
 } from "react-router";
+import {
+  addDaysYMD,
+  CONDITION_MULTIPLIER,
+  getSchoolCutType,
+  VIRTUAL_DAY_NAMES,
+} from "#core/goal/calc/index.js";
+import { ymdIn } from "#core/time/day.js";
+import { browserTimeZone } from "#core/time/zone.js";
+import type {
+  GoalDailyRecordRow,
+  GoalListRow,
+  GoalProbabilityLogRow,
+  GoalStateRow,
+  GoalStudentRow,
+  GoalUniversityCutRow,
+  ResendReportResult,
+} from "#shared/goal/admin-students.js";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -19,15 +36,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  addDaysYMD,
-  CONDITION_MULTIPLIER,
-  getSchoolCutType,
-  VIRTUAL_DAY_NAMES,
-} from "@/lib/goal/calc/index.js";
 import { ApiError } from "@/lib/http/client";
-import { ymdIn } from "@/lib/time/day";
-import { browserTimeZone } from "@/lib/time/zone";
 import { PAGE_SIZE } from "@/pages/admin/shared/AdminEngine";
 import AdminPagination from "@/pages/admin/shared/AdminPagination";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
@@ -45,15 +54,6 @@ import {
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
-import type {
-  GoalDailyRecordRow,
-  GoalListRow,
-  GoalProbabilityLogRow,
-  GoalStateRow,
-  GoalStudentRow,
-  GoalUniversityCutRow,
-  ResendReportResult,
-} from "../../../../shared/goal/admin-students.js";
 import { listResendCandidates, type ResendKind } from "./reportResendOptions";
 import {
   fetchGoalStudentDetail,
@@ -152,7 +152,7 @@ const GOAL_STUDENT_STATUS_OPTIONS: { value: string; label: string }[] = [
 //    goal_daily_records / goal_probability_logs 의 어드민 정책이 for select 로
 //    좁혀져 있어(sql/83_goal_admin_options_rls.sql) 시도해도 통과하지 않는다.
 // 🔴 CSV/엑셀 내보내기 경로를 만들지 않는다(§3-D6). downloadCsv 계열을 호출하지 말 것.
-// 🔴 계산 엔진(src/lib/goal/calc/**)은 import 만 한다 — 한 글자도 고치지 않는다.
+// 🔴 계산 엔진(core/goal/calc/**)은 import 만 한다 — 한 글자도 고치지 않는다.
 // ===========================================================================
 
 // 목록 필터 버튼. key 가 'all' 이 아니면 전부 **서버 술어**로 나간다 —

@@ -15,7 +15,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 const get = vi.hoisted(() => vi.fn());
 
-vi.mock("@/lib/time/zone", () => ({
+vi.mock("#core/time/zone.js", () => ({
   browserTimeZone: () => "Asia/Seoul",
 }));
 

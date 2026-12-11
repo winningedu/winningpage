@@ -1,6 +1,6 @@
 // 쿠폰 저장 중 DB 제약 위반을 problem 오류로 바꾼다.
 
-import { COUPON_ERROR } from "../../../shared/coupon/contract.js";
+import { COUPON_ERROR } from "#shared/coupon/contract.js";
 import { ProblemError } from "../hono/problem.js";
 
 // 상한 열이 grant_type 에서 파생되는 제약. 다른 CHECK 와 안내 문구가 달라 따로 구분한다.

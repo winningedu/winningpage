@@ -10,7 +10,7 @@ import type { z } from "zod";
 import {
   matchedTenantIdsQuery,
   type matchedTenantIdsResponse,
-} from "../../../shared/site/matched-tenant-ids.js";
+} from "#shared/site/matched-tenant-ids.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

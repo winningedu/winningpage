@@ -8,6 +8,7 @@ import {
   useParams,
   useSearchParams,
 } from "react-router";
+import { lastUsableDay } from "#core/time/format.js";
 import {
   TableBody,
   TableCell,
@@ -16,7 +17,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ApiError } from "@/lib/http/client";
-import { lastUsableDay } from "@/lib/time/format";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import {
   ActionButton,

@@ -6,13 +6,13 @@
 // 권한: 학교 관리자 또는 본사 대행. 선생님 이름은 가리지 않는다(교사 정보 관리 화면).
 
 import type { z } from "zod";
+import { gradeFilterMatches } from "#core/console/enrollmentInput.js";
 import {
   type accountStatusSchema,
   listQuerySchema,
   type listResponseSchema,
   type RosterRow,
-} from "../../../../shared/console/teachers/list.js";
-import { gradeFilterMatches } from "../../../_lib/console/enrollmentInput.js";
+} from "#shared/console/teachers/list.js";
 import {
   PAGE_SIZE_DEFAULT,
   PAGE_SIZE_MAX,

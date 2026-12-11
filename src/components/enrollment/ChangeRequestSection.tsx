@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { z } from "zod";
-import type { enrollmentClass } from "../../../shared/enrollment/me.js";
+import type { enrollmentClass } from "#shared/enrollment/me.js";
 import EnrollmentForm from "./EnrollmentForm";
 import type { MyEnrollmentState } from "./types";
 

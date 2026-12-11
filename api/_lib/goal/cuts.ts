@@ -1,8 +1,8 @@
 // 목표관리 컷(goal_university_cuts) 서버 공용 읽기. 화면(GoalCutsPanels)이 브라우저에서 하던 조회를 옮겼다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { mapBounded } from "../../../src/lib/concurrency/mapBounded.js";
-import type { Tables } from "../../../src/types/database.types.js";
+import { mapBounded } from "#core/concurrency/mapBounded.js";
+import type { Tables } from "#core/db/database.types.js";
 
 export type GoalCutOptionRow = Pick<
   Tables<"goal_university_options">,

@@ -1,5 +1,5 @@
 // Report v3 pages 7 to 16, one A4 sheet per page. Page 7 is absent for M3 (22_리포트요소 r70).
-import type { DiagnosisV3Pages } from "@/lib/diagnosis-v3/types";
+import type { DiagnosisV3Pages } from "#core/diagnosis-v3/types.js";
 import Page07Admission from "./Page07Admission";
 import Page08Mbti from "./Page08Mbti";
 import Page09Temperament from "./Page09Temperament";

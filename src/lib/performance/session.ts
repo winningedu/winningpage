@@ -9,7 +9,7 @@
 //         NOT_SESSION_OWNER · 500 INTERNAL
 
 import type { z } from "zod";
-import { sessionDetailResponse } from "../../../shared/performance/session.js";
+import { sessionDetailResponse } from "#shared/performance/session.js";
 import { api } from "../http/client";
 import { performanceRequest } from "./apiClient";
 import type { PerformanceResult } from "./types";

@@ -20,6 +20,7 @@
 // 달리 status==='active'까지는 요구하지 않는다(중요일정은 확률 계산과 무관하다).
 
 import type { z } from "zod";
+import { startEarly } from "#core/concurrency/startEarly.js";
 import {
   scheduleCreateBody,
   scheduleDeleteBody,
@@ -27,8 +28,7 @@ import {
   type scheduleResponse,
   type schedulesListResponse,
   scheduleUpdateBody,
-} from "../../../shared/goal/schedules.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
+} from "#shared/goal/schedules.js";
 import { goalFail } from "../../_lib/goal/problem.js";
 import {
   buildSchedulePayload,

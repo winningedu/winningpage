@@ -4,19 +4,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { z } from "zod";
-import { Button } from "@/components/ui/button";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { api } from "@/lib/http/client";
 import {
   type capacityRequestSchema,
   capacityResponseSchema,
   MAX_CAPACITY,
-} from "../../../../shared/console/classes/capacity.js";
+} from "#shared/console/classes/capacity.js";
 import {
   type exportRequestSchema,
   exportResponseSchema,
-} from "../../../../shared/console/enrollment/export.js";
-import { summaryResponseSchema } from "../../../../shared/console/enrollment/summary.js";
+} from "#shared/console/enrollment/export.js";
+import { summaryResponseSchema } from "#shared/console/enrollment/summary.js";
+import { Button } from "@/components/ui/button";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { api } from "@/lib/http/client";
 import { MIXED_GRADE } from "../classLabel";
 import { dotDate } from "../date";
 import EmptyMessage from "../EmptyMessage";

@@ -1,5 +1,11 @@
 // W11 ③ 미리보기 표. 줄마다 기존 값, 새 값, 결과 칩을 보여준다. 이름은 서버가 가려서 준다.
 
+import type {
+  FormatReason,
+  PreviewResult,
+  PreviewRow,
+  PreviewSlot,
+} from "#shared/console/school-year/rollover/preview.js";
 import {
   Table,
   TableBody,
@@ -8,12 +14,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type {
-  FormatReason,
-  PreviewResult,
-  PreviewRow,
-  PreviewSlot,
-} from "../../../../shared/console/school-year/rollover/preview.js";
 import Chip from "../Chip";
 import { REASON_LABEL, VERDICT_LABEL } from "../teachers/excelImport";
 import type { ChipTone, GradeLabeler } from "../types";

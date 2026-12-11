@@ -2,9 +2,6 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { ApiError, api } from "@/lib/http/client";
-import { idempotencyKey } from "@/lib/http/idempotency";
-import { toastError } from "@/pages/admin/shared/adminToast";
 import {
   type CouponSaveInput,
   couponListSchema,
@@ -15,7 +12,10 @@ import {
   redemptionListSchema,
   redemptionResultSchema,
   userSearchSchema,
-} from "../../../../shared/coupon/contract.js";
+} from "#shared/coupon/contract.js";
+import { ApiError, api } from "@/lib/http/client";
+import { idempotencyKey } from "@/lib/http/idempotency";
+import { toastError } from "@/pages/admin/shared/adminToast";
 import { ADMIN_LOAD_ERROR_TEXT, ADMIN_UNKNOWN_ERROR_TEXT, TITLE } from "./copy";
 
 export type {
@@ -23,7 +23,7 @@ export type {
   FoundUser,
   GrantRow,
   RedemptionRow,
-} from "../../../../shared/coupon/contract.js";
+} from "#shared/coupon/contract.js";
 
 export const couponKeys = {
   all: ["admin", "coupons"] as const,

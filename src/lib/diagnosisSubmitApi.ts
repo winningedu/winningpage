@@ -3,19 +3,19 @@
 // scores or saves a report itself.
 
 import { z } from "zod";
+import { QUESTION_IDS } from "#core/diagnosis-v3/codes.js";
+import { diagnosisV3DocumentSchema } from "#core/diagnosis-v3/document.js";
 import type {
   AdmissionTarget,
   DiagnosisV3Document,
   ValidationError,
-} from "@/lib/diagnosis-v3";
-import { QUESTION_IDS } from "@/lib/diagnosis-v3/codes";
-import { diagnosisV3DocumentSchema } from "@/lib/diagnosis-v3/document";
+} from "#core/diagnosis-v3/index.js";
 import {
   DIAGNOSIS_SUBMIT_CODE,
   diagnosisAnswerReason,
   type diagnosisSubmitBody,
   diagnosisSubmitResponse,
-} from "../../shared/diagnosis/submit.js";
+} from "#shared/diagnosis/submit.js";
 import { NO_SUBJECT_REFLECTION_LABEL } from "./diagnosisAdmissionCascade";
 import {
   fetchAdmissionDepartments,

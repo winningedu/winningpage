@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { recommendTopicsResponse } from "../../../shared/performance/recommend-topics.js";
+import { recommendTopicsResponse } from "#shared/performance/recommend-topics.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
   createFakeDb,

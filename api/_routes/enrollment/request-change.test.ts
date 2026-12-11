@@ -2,7 +2,7 @@
 // 학생 본인 토큰으로 만든 클라이언트로 fn_request_enrollment_change 를 불러 auth.uid() 가 학생이 되게 한다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { requestChangeResponse } from "../../../shared/enrollment/request-change.js";
+import { requestChangeResponse } from "#shared/enrollment/request-change.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 
 const state = vi.hoisted(() => ({

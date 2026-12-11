@@ -1,5 +1,5 @@
 // Page 10: temperament based admission design (22_리포트요소 r96-r99).
-import type { Page10 } from "@/lib/diagnosis-v3/types";
+import type { Page10 } from "#core/diagnosis-v3/types.js";
 import {
   Bullets,
   Note,

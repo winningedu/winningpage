@@ -9,12 +9,12 @@
 // 권한: 조회와 저장 모두 학교 관리자와 본사 대행(담임은 guard 가 막는다). 기관은 항상 세션의 actor 에서 온다.
 
 import type { z } from "zod";
-import { CONSOLE_ERROR } from "../../../shared/console/contract.js";
+import { CONSOLE_ERROR } from "#shared/console/contract.js";
 import {
   orgInfoPatchRequestSchema,
   type orgInfoPatchResponseSchema,
   type orgInfoResponseSchema,
-} from "../../../shared/console/org-info.js";
+} from "#shared/console/org-info.js";
 import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
 import { RpcError } from "../../_lib/console/teacherAccounts.js";
 import { consoleAuth } from "../../_lib/hono/console.js";

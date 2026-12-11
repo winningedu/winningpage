@@ -9,7 +9,7 @@ import type { z } from "zod";
 import {
   assignmentsRequestSchema,
   type assignmentsResponseSchema,
-} from "../../../../shared/console/teachers/assignments.js";
+} from "#shared/console/teachers/assignments.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import { outOfScope } from "../../../_lib/console/scope.js";
 import {

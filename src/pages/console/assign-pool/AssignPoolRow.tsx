@@ -7,21 +7,21 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import type { z } from "zod";
+import {
+  type AssignPoolConfirmRequest,
+  assignPoolConfirmResponseSchema,
+  type PoolStudent,
+} from "#shared/console/assign-pool.js";
+import {
+  enrollmentRequestSchema,
+  enrollmentResponseSchema,
+} from "#shared/console/students/enrollment.js";
+import { problemSchema } from "#shared/http/problem.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { ApiError, api } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
-import {
-  type AssignPoolConfirmRequest,
-  assignPoolConfirmResponseSchema,
-  type PoolStudent,
-} from "../../../../shared/console/assign-pool.js";
-import {
-  enrollmentRequestSchema,
-  enrollmentResponseSchema,
-} from "../../../../shared/console/students/enrollment.js";
-import { problemSchema } from "../../../../shared/http/problem.js";
 import Chip from "../Chip";
 import {
   CONFLICT_MESSAGE,

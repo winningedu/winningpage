@@ -2,7 +2,7 @@
 // DB 가 기준이고 Auth 는 커밋 뒤에 따라간다. Auth 호출이 실패해도 DB 는 되돌리지 않으며, 같은 요청을 다시 보내 마무리한다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { TEACHER_ERROR } from "../../../shared/console/contract.js";
+import { TEACHER_ERROR } from "#shared/console/contract.js";
 import { ProblemError } from "../hono/problem.js";
 import type { AlimtalkSendOutcome } from "../messaging/alimtalkSend.js";
 import { writeConsoleAuditLog } from "./audit.js";

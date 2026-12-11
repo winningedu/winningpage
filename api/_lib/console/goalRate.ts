@@ -3,8 +3,8 @@
 // 목표가 있는데 기록이 없는 날은 학습시간 0 이다. 달성율 = (목표 설정일의 실제 합 + 일요일 실제) ÷ 목표 설정일의
 // 이상 목표 합 x 100 이고 반올림도 상한도 두지 않는다(화면에서 반올림). 충족일은 목표 설정일 중 실제 >= 최소인 날이다.
 
-import { VIRTUAL_DAY_NAMES } from "../../../src/lib/goal/calc/index.js";
-import { addDaysYmd } from "../../../src/lib/time/day.js";
+import { VIRTUAL_DAY_NAMES } from "#core/goal/calc/index.js";
+import { addDaysYmd } from "#core/time/day.js";
 import type { GoalDay, GoalRecord, GoalSchedule, GoalWeek } from "./types.js";
 
 type Weekday = GoalDay["weekday"];

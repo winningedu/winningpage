@@ -7,7 +7,7 @@
 //   204
 //   401 UNAUTHENTICATED, 404 KAKAO_NOT_LINKED, 409 KAKAO_UNLINK_NEEDS_PASSWORD
 
-import { KAKAO_ERROR } from "../../../../shared/auth/kakao.js";
+import { KAKAO_ERROR } from "#shared/auth/kakao.js";
 import { auditKakaoLink } from "../../../_lib/auth/kakao/audit.js";
 import { unlinkKakaoUserBestEffort } from "../../../_lib/auth/kakao/client.js";
 import {

@@ -5,6 +5,10 @@ import { useMutation } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import {
+  TEACHER_RESET_ERROR,
+  teacherResetPasswordResponseSchema,
+} from "#shared/auth/teacher-reset-password.js";
+import {
   AuthTitle,
   PrimaryButton,
   TextField,
@@ -24,10 +28,6 @@ import {
   PASSWORD_PWNED_CODE,
   PWNED_PASSWORD_MESSAGE,
 } from "@/lib/pwnedPassword";
-import {
-  TEACHER_RESET_ERROR,
-  teacherResetPasswordResponseSchema,
-} from "../../shared/auth/teacher-reset-password.js";
 import {
   PASSWORD_MISMATCH_ERROR,
   PASSWORD_RULE_ERROR,

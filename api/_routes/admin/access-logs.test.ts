@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   accessLogCreatedSchema,
   accessLogPageSchema,
-} from "../../../shared/access-log/contract.js";
+} from "#shared/access-log/contract.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,

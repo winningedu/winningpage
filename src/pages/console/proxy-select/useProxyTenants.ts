@@ -2,11 +2,11 @@
 // 서버가 응답을 거절하면(대행 권한이 없는 계정) null 이다(입구 가드와 W5a 가 같은 결과를 쓴다). 응답 자체가 없으면 오류다.
 
 import { useQuery } from "@tanstack/react-query";
-import { ApiError, api } from "@/lib/http/client";
 import {
   type ProxyTenant,
   proxyTenantsResponseSchema,
-} from "../../../../shared/console/proxy/tenants.js";
+} from "#shared/console/proxy/tenants.js";
+import { ApiError, api } from "@/lib/http/client";
 
 const PROXY_TENANTS_KEY = ["console", "proxy-tenants"] as const;
 

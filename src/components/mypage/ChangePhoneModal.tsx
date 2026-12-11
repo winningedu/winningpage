@@ -1,6 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
 import { useCallback, useEffect, useId, useState } from "react";
 import type { z } from "zod";
+import {
+  type changePhoneBody,
+  changePhoneResponseSchema,
+} from "#shared/account/change-phone.js";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useCooldown } from "@/hooks/useCooldown";
 import { ApiError, api } from "@/lib/http/client";
@@ -11,10 +15,6 @@ import {
   verifyPhoneCode,
 } from "@/lib/phoneVerification";
 import { supabase } from "@/lib/supabase";
-import {
-  type changePhoneBody,
-  changePhoneResponseSchema,
-} from "../../../shared/account/change-phone.js";
 import MyPageModalShell from "./MyPageModalShell";
 
 interface ChangePhoneModalProps {

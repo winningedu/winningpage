@@ -15,7 +15,7 @@ import {
   kakaoIntentSchema,
   kakaoPendingResponseSchema,
   kakaoSessionSchema,
-} from "../../../../shared/auth/kakao.js";
+} from "#shared/auth/kakao.js";
 import { signingSecret, siteOrigin } from "./env.js";
 
 type CookieKind = keyof typeof KAKAO_COOKIE;

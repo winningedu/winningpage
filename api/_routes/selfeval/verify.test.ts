@@ -3,7 +3,7 @@
 // 응답은 계약 스키마(shared/selfeval/verify.ts)로 읽어 서버와 브라우저가 같은 모양인지 본다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { verifyResponse } from "../../../shared/selfeval/verify.js";
+import { verifyResponse } from "#shared/selfeval/verify.js";
 import { callRoute, createAdminFake } from "../../_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({

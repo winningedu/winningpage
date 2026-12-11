@@ -28,10 +28,10 @@
 // _lib/inquiry/recommendFlow.ts, 러너는 _lib/inquiry/generate.ts 에서 검증한다.
 
 import { z } from "zod";
-import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
-import type { RecommendResponse } from "../../../shared/inquiry/recommend-topics.js";
-import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
+import type { RecommendResponse } from "#shared/inquiry/recommend-topics.js";
 import { callStructured } from "../../_lib/ai/gemini.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";

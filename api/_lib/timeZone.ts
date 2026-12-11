@@ -1,7 +1,7 @@
 // 요청 헤더 X-Time-Zone 읽기. 화면을 보는 사람의 시간대(IANA 이름)를 브라우저가 실어 보낸다.
 
 import type { VercelRequest } from "@vercel/node";
-import { isValidTimeZone } from "../../src/lib/time/zone.js";
+import { isValidTimeZone } from "#core/time/zone.js";
 
 /** 헤더가 있는데 유효한 시간대 이름이 아닐 때. Hono 미들웨어가 400 INVALID_TIME_ZONE 으로 바꾼다. */
 export class InvalidTimeZoneError extends Error {

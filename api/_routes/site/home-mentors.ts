@@ -9,7 +9,7 @@ import type { z } from "zod";
 import {
   homeMentorsQuery,
   type homeMentorsResponse,
-} from "../../../shared/site/home-mentors.js";
+} from "#shared/site/home-mentors.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

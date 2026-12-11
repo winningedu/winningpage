@@ -8,8 +8,8 @@ import { useMutation } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { useReducer, useRef } from "react";
 import * as XLSX from "xlsx";
+import { bulkKnowledgeTypeSchema } from "#shared/knowledge/contract.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
-
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,7 +17,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { bulkKnowledgeTypeSchema } from "../../../../../shared/knowledge/contract.js";
 import {
   postEmbedBackfill,
   postKnowledgeBulk,

@@ -1,4 +1,4 @@
-import { ymdIn } from "@/lib/time/day";
+import { ymdIn } from "#core/time/day.js";
 
 interface DdayInput {
   contractEnd: string | null;

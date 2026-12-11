@@ -4,8 +4,8 @@
 //
 // 버튼 주소는 템플릿이 사이트 www 와 경로 변수(학생ID, 리포트ID)로 만든다(승인본 UO_3143).
 
-import { startEarly } from "../../../../src/lib/concurrency/startEarly.js";
-import { ymdIn } from "../../../../src/lib/time/day.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import { ymdIn } from "#core/time/day.js";
 import { must } from "../../db/must.js";
 import { resolveParentRecipients } from "../../goal/reportNotify.js";
 import { sendAndLog } from "../../messaging/alimtalkSend.js";

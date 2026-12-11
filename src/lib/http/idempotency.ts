@@ -3,7 +3,7 @@
 // 성공한 뒤(done)나 주소, 본문이 바뀌면 새 행동이라 새 키를 만든다. 요청 함수마다 하나씩 모듈에 둔다.
 // 4xx 는 서버가 키를 풀고 5xx 는 서버가 저장하므로 실패에는 done() 을 부르지 않는다. 같은 요청의 재전송은 같은 키다.
 
-import { IDEMPOTENCY_KEY_HEADER } from "../../../shared/http/idempotency.js";
+import { IDEMPOTENCY_KEY_HEADER } from "#shared/http/idempotency.js";
 
 export function idempotencyKey() {
   let current: { request: string; key: string } | undefined;

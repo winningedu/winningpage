@@ -18,7 +18,7 @@ import {
   VERIFY_PHONE_CODE_ERROR,
   verifyPhoneCodeBody,
   type verifyPhoneCodeResponseSchema,
-} from "../../../shared/account/verify-phone-code.js";
+} from "#shared/account/verify-phone-code.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

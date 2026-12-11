@@ -3,7 +3,7 @@
 // 단계 이름은 위닝에듀 운영 구조(5단계)를 따른다(결정 14).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Tables } from "../../../src/types/database.types.js";
+import type { Tables } from "#core/db/database.types.js";
 import { readAll } from "./directory.js";
 
 export interface PerformanceStatus {

@@ -18,13 +18,10 @@
 // 핸들러 본문은 DB 에 묶여 단위 테스트는 단계 함수를 가짜로 바꾼다. 규칙은 api/_lib/selfeval/steps/finalize.ts 에서 검증한다.
 
 import type { z } from "zod";
-import { SELFEVAL_ERROR } from "../../../shared/selfeval/contract.js";
-import type { finalizeResponse } from "../../../shared/selfeval/finalize.js";
-import {
-  finalizeBody,
-  promotedRecord,
-} from "../../../shared/selfeval/finalize.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import { SELFEVAL_ERROR } from "#shared/selfeval/contract.js";
+import type { finalizeResponse } from "#shared/selfeval/finalize.js";
+import { finalizeBody, promotedRecord } from "#shared/selfeval/finalize.js";
 import { completePlanItemFromProgram } from "../../_lib/growth/plan/complete.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";

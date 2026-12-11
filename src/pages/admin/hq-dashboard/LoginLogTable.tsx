@@ -1,3 +1,4 @@
+import { formatDateTime } from "#core/time/format.js";
 import {
   TableBody,
   TableCell,
@@ -5,7 +6,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDateTime } from "@/lib/time/format";
 import AdminPagination from "@/pages/admin/shared/AdminPagination";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import type { LoginLogResponse } from "./api";

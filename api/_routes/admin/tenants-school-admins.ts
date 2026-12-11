@@ -7,14 +7,14 @@
 //   주소(기관 주소), 발급일, 등록취소일은 읽기 전용 값이다. 취소와 재발급은 본사 대행으로 하므로 쓰기 길은 없다.
 //   teachers 는 authenticated 에 막혀 있어 service_role 로 읽는다. 권한: 메뉴 tenants view 이상.
 
+import type { Tables } from "#core/db/database.types.js";
 import {
   type IssuedSchoolAdmin,
   issueSchoolAdminBody,
   SCHOOL_ADMIN_LIMIT,
   type SchoolAdminList,
   schoolAdminsQuery,
-} from "../../../shared/tenants/school-admins.js";
-import type { Tables } from "../../../src/types/database.types.js";
+} from "#shared/tenants/school-admins.js";
 import {
   registerResponseBody,
   registerTeacherWithAccount,

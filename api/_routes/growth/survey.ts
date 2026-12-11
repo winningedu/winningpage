@@ -16,14 +16,14 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
-import { GROWTH_ERROR } from "../../../shared/growth/contract.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import { GROWTH_ERROR } from "#shared/growth/contract.js";
 import {
   type surveyBootstrapResponseSchema,
   surveyPostBody,
   type surveySaveResponseSchema,
-} from "../../../shared/growth/survey.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
+} from "#shared/growth/survey.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { fetchStudentRow } from "../../_lib/goal/repo.js";
 import {
   GROWTH_SETTING_KEYS,

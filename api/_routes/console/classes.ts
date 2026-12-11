@@ -4,11 +4,11 @@
 // 담임은 담당 학급만, 학교 관리자와 본사 대행은 기관 전체를 본다. 이름이 없는 목록이라 가리지 않는다.
 
 import type { z } from "zod";
+import type { Tables } from "#core/db/database.types.js";
 import {
   classesQuerySchema,
   type classesResponseSchema,
-} from "../../../shared/console/classes.js";
-import type { Tables } from "../../../src/types/database.types.js";
+} from "#shared/console/classes.js";
 import {
   compareClassName,
   gradeRank,

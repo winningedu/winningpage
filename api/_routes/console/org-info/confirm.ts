@@ -9,12 +9,12 @@
 // 권한: 학교 관리자만(본사 대행은 본사 화면에서 고친다).
 
 import type { z } from "zod";
-import { CONSOLE_ERROR } from "../../../../shared/console/contract.js";
+import { CONSOLE_ERROR } from "#shared/console/contract.js";
 import {
   orgInfoConfirmRequestSchema,
   type orgInfoConfirmResponseSchema,
-} from "../../../../shared/console/org-info/confirm.js";
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
+} from "#shared/console/org-info/confirm.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import { RpcError } from "../../../_lib/console/teacherAccounts.js";
 import { consoleAuth } from "../../../_lib/hono/console.js";

@@ -2,6 +2,7 @@
 // 명세 v7.1 번호를 주석에 적는다(docs/deep-inquiry-dev-plan.md 와 같은 번호).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Tables } from "#core/db/database.types.js";
 import type {
   Area,
   AssetKind,
@@ -18,13 +19,12 @@ import type {
   SubmissionLabel,
   TopicDetail,
   ValidationIssue,
-} from "../../../shared/inquiry/contract.js";
+} from "#shared/inquiry/contract.js";
 import type {
   ArchivedItem,
   OpenItem,
   ReportsListItem,
-} from "../../../shared/inquiry/reports.js";
-import type { Tables } from "../../../src/types/database.types.js";
+} from "#shared/inquiry/reports.js";
 import type { callText } from "../ai/gemini.js";
 
 export type {
@@ -80,7 +80,7 @@ export type {
   TopicDetail,
   TopicView,
   ValidationIssue,
-} from "../../../shared/inquiry/contract.js";
+} from "#shared/inquiry/contract.js";
 export type { ArchivedItem, OpenItem, ReportsListItem };
 
 /** 서비스 롤 DB 클라이언트. */

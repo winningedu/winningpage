@@ -10,7 +10,7 @@ import type { z } from "zod";
 import {
   KAKAO_ERROR,
   type kakaoPendingResponseSchema,
-} from "../../../../shared/auth/kakao.js";
+} from "#shared/auth/kakao.js";
 import {
   clearKakaoCookie,
   readKakaoCookie,

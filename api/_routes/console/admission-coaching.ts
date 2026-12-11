@@ -6,12 +6,12 @@
 // 상담 상태(counselStatus)는 현재 학년도 counsel_statuses 행이 없으면 unset 이고 변경 일자(counselChangedAt)는 null 이다.
 
 import type { z } from "zod";
+import type { Tables } from "#core/db/database.types.js";
 import {
   admissionQuerySchema,
   type admissionResponseSchema,
-} from "../../../shared/console/admission-coaching.js";
-import type { CounselStatus } from "../../../shared/console/counsel-status.js";
-import type { Tables } from "../../../src/types/database.types.js";
+} from "#shared/console/admission-coaching.js";
+import type { CounselStatus } from "#shared/console/counsel-status.js";
 import { loadDiagnosisStatus } from "../../_lib/console/diagnosisStatus.js";
 import {
   loadProfileNames,

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { meResponseSchema } from "#shared/console/me.js";
 import { useAuth } from "@/context/AuthProvider";
 import { cleanText } from "@/hooks/useNavGroups";
 import { clearAllDrafts } from "@/lib/diagnosisDraft";
@@ -11,7 +12,6 @@ import {
   ADMIN_ROLE_LABEL,
   HOMEROOM_ROLE_LABEL,
 } from "@/pages/console/roleLabel";
-import { meResponseSchema } from "../../../shared/console/me.js";
 import { fetchProfile, getCsatDay } from "../Header";
 
 export type B2BAccount =

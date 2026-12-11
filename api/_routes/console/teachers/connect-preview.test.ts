@@ -2,7 +2,7 @@
 // 학생 한 명의 이름, 학년, 그룹, 반, 번호로 가입 결과를 시험한다. 아무것도 쓰지 않는다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { connectPreviewResponseSchema } from "../../../../shared/console/teachers/connect-preview.js";
+import { connectPreviewResponseSchema } from "#shared/console/teachers/connect-preview.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {

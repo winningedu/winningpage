@@ -1,7 +1,7 @@
 // 특이학생 감지 규칙(W6, 사 #147, 결정 106 6번). 기준값은 기관 열이 null 이면 기본값을 쓴다.
 // 입력을 다 받아 사유 목록만 정하는 순수 함수라 읽기와 쓰기는 여기에 없다.
 
-import type { Tables } from "../../../src/types/database.types.js";
+import type { Tables } from "#core/db/database.types.js";
 
 export interface SpecialThresholds {
   execRatePct: number;

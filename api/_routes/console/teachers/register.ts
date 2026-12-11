@@ -5,12 +5,12 @@
 // 권한: 학교 관리자 또는 본사 대행.
 
 import type { z } from "zod";
-import { TEACHER_ERROR } from "../../../../shared/console/contract.js";
+import type { Tables } from "#core/db/database.types.js";
+import { TEACHER_ERROR } from "#shared/console/contract.js";
 import {
   registerRequestSchema,
   type registerResponseSchema,
-} from "../../../../shared/console/teachers/register.js";
-import type { Tables } from "../../../../src/types/database.types.js";
+} from "#shared/console/teachers/register.js";
 import {
   hasMixedClassForSchool,
   parseRegisterBody,

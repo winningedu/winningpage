@@ -2,8 +2,8 @@
 // 수행평가는 기존 목록 줄에 붙일 리포트 유무만 읽는다. 목록 줄 자체는 serviceDetail 이 만든다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ymdIn } from "../../../src/lib/time/day.js";
-import type { Tables } from "../../../src/types/database.types.js";
+import type { Tables } from "#core/db/database.types.js";
+import { ymdIn } from "#core/time/day.js";
 import {
   listCompletedSessions,
   loadReportsByIds,

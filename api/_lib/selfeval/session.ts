@@ -2,7 +2,7 @@
 // 정본 전이는 DB RPC 가 하고, 핸들러 응답 조립과 RPC 결과 해석에 같은 규칙을 쓴다.
 // 성장설계 api/_lib/growth/report/stepState.ts 와 같은 방식이다.
 
-import { schoolYearOf, ymdIn } from "../../../src/lib/time/day.js";
+import { schoolYearOf, ymdIn } from "#core/time/day.js";
 import {
   GROWTH_STALE_DAYS,
   MAX_MODEL_ATTEMPTS_PER_STEP,

@@ -2,7 +2,7 @@
 // 학생 id 는 토큰에서만 정한다. 반은 필수, 번호는 선택(1~99)이다(98.10). 이동은 DB 함수 한 번의 트랜잭션이다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { joinTenantResponse } from "../../../shared/enrollment/join-tenant.js";
+import { joinTenantResponse } from "#shared/enrollment/join-tenant.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,

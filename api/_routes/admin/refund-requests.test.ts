@@ -35,7 +35,7 @@ import {
   refundCashPendingListSchema,
   refundDetailSchema,
   refundRowSchema,
-} from "../../../shared/refund/contract.js";
+} from "#shared/refund/contract.js";
 import { app } from "../app.js";
 
 const route = (path: string) => ({

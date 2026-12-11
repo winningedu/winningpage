@@ -3,11 +3,11 @@
 
 import { useMutation } from "@tanstack/react-query";
 import type { z } from "zod";
-import { ApiError, api } from "@/lib/http/client";
 import {
   type deleteRequestSchema,
   deleteResponseSchema,
-} from "../../../../shared/console/classes/delete.js";
+} from "#shared/console/classes/delete.js";
+import { ApiError, api } from "@/lib/http/client";
 import Notice from "../Notice";
 import TeacherDialog, {
   CancelButton,

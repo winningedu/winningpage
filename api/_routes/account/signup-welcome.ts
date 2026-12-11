@@ -47,7 +47,7 @@ import type { z } from "zod";
 import {
   SIGNUP_WELCOME_ERROR,
   type signupWelcomeResponseSchema,
-} from "../../../shared/account/signup-welcome.js";
+} from "#shared/account/signup-welcome.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

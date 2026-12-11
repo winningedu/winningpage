@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from "vitest";
 import {
   reportDetailResponse,
   reportsListResponse,
-} from "../../../shared/performance/reports.js";
+} from "#shared/performance/reports.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import {
   authOnlyDb,

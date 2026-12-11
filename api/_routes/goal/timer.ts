@@ -22,10 +22,7 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
-import {
-  timerBody,
-  type timerGetResponse,
-} from "../../../shared/goal/timer.js";
+import { timerBody, type timerGetResponse } from "#shared/goal/timer.js";
 import { goalFail } from "../../_lib/goal/problem.js";
 import {
   addTimerSubject,

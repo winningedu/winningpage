@@ -13,7 +13,7 @@ import {
   type GrowthReportsPage,
   reportIdParams,
   reportListQuery,
-} from "../../../shared/growth-report/contract.js";
+} from "#shared/growth-report/contract.js";
 import { escapeIlike, parseListQuery } from "../../_lib/growth/ops/list.js";
 import {
   REPORT_COLUMNS,

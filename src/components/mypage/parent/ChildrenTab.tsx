@@ -1,7 +1,7 @@
 import { useState } from "react";
+import type { MyChild } from "#shared/mypage/children.js";
 import { useMyChildren } from "@/lib/mypage/hooks";
 import { linkCodeLabel } from "@/lib/parentLink";
-import type { MyChild } from "../../../../shared/mypage/children.js";
 import ChildCard from "./ChildCard";
 import LinkChildModal from "./LinkChildModal";
 import RemoveChildModal from "./RemoveChildModal";

@@ -6,7 +6,7 @@
 //   code in (...) 과 is_active = true 를 그대로 걸고, 옛 화면이 읽던 다섯 칸만 고른다.
 
 import type { z } from "zod";
-import { termsQuery, type termsResponse } from "../../../shared/site/terms.js";
+import { termsQuery, type termsResponse } from "#shared/site/terms.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

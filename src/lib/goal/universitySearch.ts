@@ -16,7 +16,7 @@
 // limit에 걸려 뒤쪽 알파벳 순 대학이 누락될 수 있다 — 실사용은 대학명 일부(2글자 이상)를
 // 입력하는 게 보통이라 실무상 안전하다고 판단했다(남은 리스크로 보고).
 
-import type { UniversityCutRow } from "../../../shared/admission-public/university-search.js";
+import type { UniversityCutRow } from "#shared/admission-public/university-search.js";
 
 export interface UniversityOption {
   name: string;

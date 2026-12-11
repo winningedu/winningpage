@@ -7,7 +7,7 @@ import {
   timerRunningResponse,
   timerSubjectsResponse,
   timerTargetResponse,
-} from "../../../shared/goal/timer.js";
+} from "#shared/goal/timer.js";
 import { TIMER_SUBJECTS as SERVER_SUBJECTS } from "../../_lib/goal/repo.js";
 
 const repo = vi.hoisted(() => ({

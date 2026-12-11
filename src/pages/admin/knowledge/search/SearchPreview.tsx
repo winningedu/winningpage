@@ -6,8 +6,9 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
+import type { SearchPreviewMode } from "#shared/knowledge/contract.js";
+import { bulkKnowledgeTypeSchema } from "#shared/knowledge/contract.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
-
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,8 +22,6 @@ import {
   Textarea,
   TextInput,
 } from "@/pages/admin/shared/formFields";
-import type { SearchPreviewMode } from "../../../../../api/_lib/knowledge/preview.js";
-import { bulkKnowledgeTypeSchema } from "../../../../../shared/knowledge/contract.js";
 import { postSearchPreview, type SearchPreviewResult } from "../api";
 import { errorMessage } from "../errorMessage";
 import SearchResultTable from "./SearchResultTable";

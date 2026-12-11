@@ -1,11 +1,12 @@
 // 자기평가서 리포트 문서(표지 + 01~05장, 명세 No.133, 171). 값은 전부 payload 에서 읽고 학생명만 계정에서 받는다
 // (No.90, 134, payload 에는 이름이 없다). 화면과 인쇄(A4 PDF)가 같은 문서를 쓴다.
 // 04장은 확인한 수기 메모가 없으면 그리지 않고 목차에 해당 없음을 적는다(No.162, 198).
+
+import type { ReportPayload } from "#core/selfeval/reportTypes.js";
 import { REPORT_COVER_PRESETS } from "@/components/report/coverPresets";
 import ReportCoverPage from "@/components/report/ReportCoverPage";
 import { Button } from "@/components/ui/button";
 import { site } from "@/config/site";
-import type { ReportPayload } from "@/lib/selfeval/reportTypes";
 import ReportCh01 from "./ReportCh01";
 import ReportCh02 from "./ReportCh02";
 import ReportCh03 from "./ReportCh03";

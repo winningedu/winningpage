@@ -6,7 +6,7 @@ import {
   MANUAL_REFUND_METHOD_LABEL,
   type ManualRefundCreateBody,
   manualRefundRowSchema,
-} from "../../../shared/refund/manual.js";
+} from "#shared/refund/manual.js";
 import { normalizeAccountNumber } from "../../_routes/payment/complete-refund.js";
 import { ProblemError } from "../hono/problem.js";
 import { completeManualCardRefund } from "./manualCard.js";

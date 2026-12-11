@@ -3,27 +3,24 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { z } from "zod";
-import {
-  tenantListSchema,
-  tenantRowSchema,
-} from "../../../shared/tenants/contract.js";
+import { tenantListSchema, tenantRowSchema } from "#shared/tenants/contract.js";
 import {
   serviceSettingsSchema,
   settingRowSchema,
   tenantDetailSchema,
   tenantSavedSchema,
-} from "../../../shared/tenants/detail.js";
+} from "#shared/tenants/detail.js";
 import {
   purgeLogsSchema,
   purgePreviewSchema,
   purgeResultSchema,
-} from "../../../shared/tenants/purge.js";
-import { schoolAdminListSchema } from "../../../shared/tenants/school-admins.js";
+} from "#shared/tenants/purge.js";
+import { schoolAdminListSchema } from "#shared/tenants/school-admins.js";
 import {
   movedStudentSchema,
   studentUsageSavedSchema,
   studentUsageSchema,
-} from "../../../shared/tenants/students.js";
+} from "#shared/tenants/students.js";
 import {
   callRoute,
   createAdminFake,

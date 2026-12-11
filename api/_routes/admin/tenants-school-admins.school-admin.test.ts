@@ -18,7 +18,7 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { issuedSchoolAdminSchema } from "../../../shared/tenants/school-admins.js";
+import { issuedSchoolAdminSchema } from "#shared/tenants/school-admins.js";
 import { callHandler } from "../../_lib/tenantRoute.testkit.js";
 import { app } from "../app.js";
 

@@ -1,5 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  getDayIndexFromYMDServer,
+  VIRTUAL_DAY_NAMES,
+} from "#core/goal/calc/index.js";
+import { ymdIn } from "#core/time/day.js";
 import GoalPageHeader from "@/components/goal/GoalPageHeader";
 import AddSubjectButton from "@/components/goal/study/AddSubjectButton";
 import AddSubjectModal from "@/components/goal/study/AddSubjectModal";
@@ -13,10 +18,6 @@ import {
 import { getSubjectLabel } from "@/components/goal/subjectTokens";
 import { useAuth } from "@/context/AuthProvider";
 import {
-  getDayIndexFromYMDServer,
-  VIRTUAL_DAY_NAMES,
-} from "@/lib/goal/calc/index.js";
-import {
   addGoalTimerSubject,
   type fetchGoalStudent,
   setGoalTimerTarget,
@@ -27,7 +28,6 @@ import {
   goalStudentQueryOptions,
   goalTimerQueryOptions,
 } from "@/lib/queryClient";
-import { ymdIn } from "@/lib/time/day";
 
 // 열공 타이머(#25) 기본 4과목 스톱워치 2×2(420×241) + 전체 합계 바(860×100) + 오늘 세션
 // 기록 패널(420×382). part-09 §45~144. QA B9(2026-08-27)로 "+ 과목 추가"가 생겨 카드

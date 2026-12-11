@@ -1,7 +1,7 @@
 // 정시 지연 재계산(lazy recalc) 회귀 테스트(행296·332, QA3 §9-5 결정3).
 // 순수 함수만 담은 모듈이라 DB/네트워크 없이 테스트한다.
 import { describe, expect, test } from "vitest";
-import { calcJeongsiProb } from "../../../src/lib/goal/calc/jeongsi.js";
+import { calcJeongsiProb } from "#core/goal/calc/jeongsi.js";
 import {
   computeJungsiRecalc,
   needsJungsiRecalcAttempt,

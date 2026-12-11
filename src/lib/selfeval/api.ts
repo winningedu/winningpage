@@ -1,13 +1,14 @@
 import type { z } from "zod";
+import type { ReportResponse } from "#core/selfeval/reportTypes.js";
 import {
   type AnalyzeBodyInput,
   analyzeEditResponse,
   analyzeRunResponse,
-} from "../../../shared/selfeval/analyze.js";
+} from "#shared/selfeval/analyze.js";
 import {
   type FinalizeBodyInput,
   finalizeResponse,
-} from "../../../shared/selfeval/finalize.js";
+} from "#shared/selfeval/finalize.js";
 import {
   type ManualLogsListResponse,
   type ManualLogsMemoResponse,
@@ -17,30 +18,29 @@ import {
   manualLogsListResponseSchema,
   manualLogsMemoResponseSchema,
   manualLogsUploadResponseSchema,
-} from "../../../shared/selfeval/manual-logs.js";
+} from "#shared/selfeval/manual-logs.js";
 import {
   pickLinkResponseSchema,
   pickListResponseSchema,
   pickManualResponseSchema,
   pickSelectResponseSchema,
-} from "../../../shared/selfeval/pick.js";
-import { reportResponseSchema } from "../../../shared/selfeval/report.js";
-import { entryResponseSchema } from "../../../shared/selfeval/reports.js";
+} from "#shared/selfeval/pick.js";
+import { reportResponseSchema } from "#shared/selfeval/report.js";
+import { entryResponseSchema } from "#shared/selfeval/reports.js";
 import {
   sessionDetailResponseSchema,
   sessionDiscardResponseSchema,
   sessionResponseSchema,
-} from "../../../shared/selfeval/session.js";
+} from "#shared/selfeval/session.js";
 import {
   type VerifyBodyInput,
   verifyResponse,
-} from "../../../shared/selfeval/verify.js";
+} from "#shared/selfeval/verify.js";
 import {
   type WriteBodyInput,
   writeEditResponse,
   writeGenerateResponse,
-} from "../../../shared/selfeval/write.js";
-import type { ReportResponse } from "./reportTypes";
+} from "#shared/selfeval/write.js";
 import { requestJson } from "./request";
 import type {
   AnalysisField,
@@ -223,7 +223,7 @@ export type {
   ManualLogsMemoResponse,
   ManualLogsUploadResponse,
   ManualMemo,
-} from "../../../shared/selfeval/manual-logs.js";
+} from "#shared/selfeval/manual-logs.js";
 
 const MANUAL_LOGS = "selfeval/manual-logs";
 

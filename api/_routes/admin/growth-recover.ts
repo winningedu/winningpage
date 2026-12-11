@@ -23,7 +23,7 @@ import {
   GROWTH_OPS_ERROR,
   type GrowthRecoverResult,
   growthRecoverBody,
-} from "../../../shared/growth-ops/contract.js";
+} from "#shared/growth-ops/contract.js";
 import {
   canRecover,
   cloneForRecovery,

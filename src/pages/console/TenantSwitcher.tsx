@@ -5,16 +5,16 @@
 import { type Query, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { proxyEndResponseSchema } from "#shared/console/proxy/end.js";
+import {
+  type ProxyStartRequest,
+  proxyStartResponseSchema,
+} from "#shared/console/proxy/start.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ApiError, api } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
-import { proxyEndResponseSchema } from "../../../shared/console/proxy/end.js";
-import {
-  type ProxyStartRequest,
-  proxyStartResponseSchema,
-} from "../../../shared/console/proxy/start.js";
 import { PROXY_SELECT_PATH } from "./ConsoleGate";
 import { CONSOLE_BASE, findMenuItem } from "./menu";
 import ProxyReasonField from "./proxy-select/ProxyReasonField";

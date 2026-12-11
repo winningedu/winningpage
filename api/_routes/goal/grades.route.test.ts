@@ -5,7 +5,7 @@ import {
   gradeDeleteResponse,
   gradesListResponse,
   gradeWriteResponse,
-} from "../../../shared/goal/grades.js";
+} from "#shared/goal/grades.js";
 
 const repo = vi.hoisted(() => ({
   openGoalSession: vi.fn(),

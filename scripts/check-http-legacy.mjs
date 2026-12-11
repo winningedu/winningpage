@@ -430,7 +430,7 @@ export function scan(root) {
     encoding: "utf8",
   })
     .split("\n")
-    .filter((f) => /^(src|api)\//.test(f))
+    .filter((f) => /^(src|api|core)\//.test(f))
     .filter((f) => /\.(ts|tsx|js|mjs)$/.test(f))
     .filter((f) => !EXEMPT.some((re) => re.test(f)));
   const endpoints = new Set([

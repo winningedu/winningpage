@@ -1,7 +1,7 @@
 // 멘토 지원서의 휴대폰 인증 확인. 업로드 주소 발급은 확인만 하고, 제출만 인증을 소비한다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { MENTOR_APPLY_ERROR } from "../../../shared/apply/mentor-apply.js";
+import { MENTOR_APPLY_ERROR } from "#shared/apply/mentor-apply.js";
 import { ProblemError } from "../hono/problem.js";
 
 // 인증 목적. send-phone-code.js:36 ALLOWED_PURPOSES 와 같은 값이어야 한다.

@@ -3,12 +3,12 @@
 // https://vercel.com/docs/rest-api/web-analytics/aggregates-custom-events (2026-11-23 확인).
 // 사이트마다 Vercel 프로젝트가 달라 env 도 프로젝트별로 등록한다. 토큰은 응답과 로그에 싣지 않는다.
 
+import { dayRangeUtc } from "#core/time/day.js";
 import type {
   WebAnalyticsRange,
   WebAnalyticsReport,
-} from "../../../shared/web-analytics/contract.js";
-import { WEB_ANALYTICS_EVENTS } from "../../../shared/web-analytics/events.js";
-import { dayRangeUtc } from "../../../src/lib/time/day.js";
+} from "#shared/web-analytics/contract.js";
+import { WEB_ANALYTICS_EVENTS } from "#shared/web-analytics/events.js";
 import { outboundFetch } from "../outbound.js";
 import { getEnv } from "../supabaseAdmin.js";
 

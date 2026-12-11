@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   writeEditResponse,
   writeGenerateResponse,
-} from "../../../shared/selfeval/write.js";
+} from "#shared/selfeval/write.js";
 import { callRoute, createAdminFake } from "../../_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({

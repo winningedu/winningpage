@@ -22,8 +22,8 @@
 // 원본 파일은 메모리에서만 다루고 저장하지 않는다. 메모 글은 로그에 남기지 않는다.
 // 업로드 호출 횟수는 DB 함수(fn_selfeval_claim_upload)가 세션당 10번까지 센다.
 
-import { SELFEVAL_ERROR } from "../../../shared/selfeval/contract.js";
-import { manualLogsBody } from "../../../shared/selfeval/manual-logs.js";
+import { SELFEVAL_ERROR } from "#shared/selfeval/contract.js";
+import { manualLogsBody } from "#shared/selfeval/manual-logs.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

@@ -1,8 +1,8 @@
 // 그룹(레벨) 목록. 그룹 관리(GET /api/console/groups)와 같은 읽기를 여러 화면이 함께 쓴다.
 
 import { useQuery } from "@tanstack/react-query";
+import { groupsResponseSchema } from "#shared/console/groups.js";
 import { api } from "@/lib/http/client";
-import { groupsResponseSchema } from "../../../shared/console/groups.js";
 import { type ClassOption, groupsOf } from "./useClasses";
 import { useConsoleMe } from "./useConsoleMe";
 

@@ -3,7 +3,7 @@
 // 비어 있을 때 intake 조언을 즉석 생성해 캐시하는지 고정한다. Gemini(callText)는 실패시켜
 // 규칙 기반 폴백 경로로 돌린다.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { adviceGetResponse } from "../../../shared/goal/advice.js";
+import { adviceGetResponse } from "#shared/goal/advice.js";
 import { callGoal } from "../../_lib/goal/route.testkit.js";
 
 vi.mock("../../_lib/httpAuth.js", () => ({

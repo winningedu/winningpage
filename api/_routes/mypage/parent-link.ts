@@ -17,7 +17,7 @@ import {
   type requestParentLinkResponse,
   revokeParentLinkParams,
   type revokeParentLinkResponse,
-} from "../../../shared/mypage/parent-link.js";
+} from "#shared/mypage/parent-link.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import {
   methodNotAllowed,

@@ -6,7 +6,7 @@
 //   옛 화면이 건 필터(select *, 활성 행 조건, 정렬)를 그대로 건다. 어떤 열도 더 넓히지 않는다.
 
 import type { z } from "zod";
-import type { faqsResponse } from "../../../shared/site/faqs.js";
+import type { faqsResponse } from "#shared/site/faqs.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

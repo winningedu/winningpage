@@ -1,8 +1,8 @@
 // 멘토 지원서 제출 한도. 번호와 IP 기준으로 직전 제출, 일일, 시간당 횟수를 센다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { MENTOR_APPLY_ERROR } from "../../../shared/apply/mentor-apply.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import { MENTOR_APPLY_ERROR } from "#shared/apply/mentor-apply.js";
 import { ProblemError } from "../hono/problem.js";
 import { PHONE_PURPOSE } from "./verification.js";
 

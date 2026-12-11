@@ -1,7 +1,7 @@
 // /api/goal/intake: Hono 라우트를 루트 앱으로 부른다. 요청 모양은 zod 계약(shared/goal/intake.ts)이 막고, 점수 범위, 시각 순서, 컷 조회, 온보딩 상태는 핸들러가 지킨다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { intakeResponse } from "../../../shared/goal/intake.js";
+import { intakeResponse } from "#shared/goal/intake.js";
 
 const repo = vi.hoisted(() => ({
   openGoalSession: vi.fn(),

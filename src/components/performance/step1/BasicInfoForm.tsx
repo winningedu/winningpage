@@ -1,5 +1,11 @@
 import type { FormEvent, ReactNode } from "react";
 import { useMemo, useState } from "react";
+import {
+  joinPreviousTopics,
+  PREVIOUS_TOPIC_MAX_COUNT,
+  PREVIOUS_TOPIC_MAX_LENGTH,
+  splitPreviousTopics,
+} from "#core/performance/previous-topics.js";
 import PrimaryButton from "@/components/auth/PrimaryButton";
 import SelectField from "@/components/auth/SelectField";
 import TextField from "@/components/auth/TextField";
@@ -7,12 +13,6 @@ import {
   getSubjectOptions,
   SUBJECT_GROUPS,
 } from "@/data/performanceCurriculum";
-import {
-  joinPreviousTopics,
-  PREVIOUS_TOPIC_MAX_COUNT,
-  PREVIOUS_TOPIC_MAX_LENGTH,
-  splitPreviousTopics,
-} from "../../../../api/_lib/performance/previous-topics.js";
 
 interface BasicInfoFormValues {
   gradeLabel: string;

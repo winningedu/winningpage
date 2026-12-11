@@ -3,19 +3,19 @@
 // 요청 타입과 응답 스키마는 서버와 같은 계약(shared/service-credit/contract.ts)을 쓴다.
 
 import { queryOptions } from "@tanstack/react-query";
-import { api } from "@/lib/http/client";
-import { idempotencyKey } from "@/lib/http/idempotency";
 import {
   type AdjustInput,
   adjustResultSchema,
   serviceCreditSummarySchema,
-} from "../../../../shared/service-credit/contract.js";
+} from "#shared/service-credit/contract.js";
+import { api } from "@/lib/http/client";
+import { idempotencyKey } from "@/lib/http/idempotency";
 
 export type {
   AdjustInput,
   ServiceCreditRow,
   ServiceCreditSummary,
-} from "../../../../shared/service-credit/contract.js";
+} from "#shared/service-credit/contract.js";
 
 export const serviceCreditKeys = {
   all: ["admin", "service-credit"] as const,

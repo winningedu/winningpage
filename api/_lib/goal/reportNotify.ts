@@ -11,8 +11,8 @@
 //   없는 학생은 건너뛴다(누락은 로그로 남는다).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { addDaysYmd, ymdIn } from "../../../src/lib/time/day.js";
-import { localHourIn, type ReportKind } from "./reportResendPolicy.js";
+import { localHourIn, type ReportKind } from "#core/goal/reportResendPolicy.js";
+import { addDaysYmd, ymdIn } from "#core/time/day.js";
 
 export interface ReportRecipient {
   studentProfileId: string;

@@ -1,8 +1,8 @@
 // 심화탐구 라우트가 같이 쓰는 DB 묶음 조회와 problem 보조. 라우트와 같은 이유로 단위 테스트하지 않고,
 // 판단은 bootstrap, views, assets 의 순수 함수에 둔다.
 
-import { INQUIRY_ERROR } from "../../../shared/inquiry/contract.js";
-import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
+import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
 import { loadMemberTimeZone } from "../growth/memberZone.js";
 import { ProblemError } from "../hono/problem.js";
 import {

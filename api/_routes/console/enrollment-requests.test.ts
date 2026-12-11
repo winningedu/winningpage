@@ -1,7 +1,7 @@
 // GET /api/console/enrollment-requests 계약 검증(W13 승인 대기 목록). 범위는 count 와 같고, 이름은 담임만 그대로 본다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { requestsResponseSchema } from "../../../shared/console/enrollment-requests.js";
+import { requestsResponseSchema } from "#shared/console/enrollment-requests.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../_lib/console/consoleTestKit.js";
 import {

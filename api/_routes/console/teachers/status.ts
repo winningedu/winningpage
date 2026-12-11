@@ -8,7 +8,7 @@ import type { z } from "zod";
 import {
   statusRequestSchema,
   type statusResponseSchema,
-} from "../../../../shared/console/teachers/status.js";
+} from "#shared/console/teachers/status.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import { outOfScope } from "../../../_lib/console/scope.js";
 import {

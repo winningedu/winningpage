@@ -7,7 +7,7 @@ import type { z } from "zod";
 import {
   extraClassRequestSchema,
   type extraClassResponseSchema,
-} from "../../../../shared/console/students/extra-classes.js";
+} from "#shared/console/students/extra-classes.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import { enrollmentRpcProblem } from "../../../_lib/console/enrollmentErrors.js";
 import { consoleAuth } from "../../../_lib/hono/console.js";

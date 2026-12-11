@@ -24,7 +24,7 @@
 //     (`api/_routes/performance/analyze-guide.js`). `performance_attachments`에는 버전 컬럼이
 //     없다(sql/54_performance_app.sql 1-3) — 세션 쪽 봉투가 그 역할을 겸한다.
 
-import { splitPreviousTopics } from "./previous-topics.js";
+import { splitPreviousTopics } from "#core/performance/previous-topics.js";
 
 interface TopicRecommendationInput {
   gradeLabel?: string;

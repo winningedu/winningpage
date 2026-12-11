@@ -25,8 +25,8 @@
 //    이 라우트는 그 계약을 흔들지 않고 그냥 실패를 그대로 던진다.
 
 import type { z } from "zod";
-import type { diagnosisAccessResponse } from "../../../shared/diagnosis/access.js";
-import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
+import type { diagnosisAccessResponse } from "#shared/diagnosis/access.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

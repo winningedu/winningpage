@@ -19,7 +19,7 @@ import {
   GROWTH_OPS_ERROR,
   type GrowthGrantResult,
   growthGrantBody,
-} from "../../../shared/growth-ops/contract.js";
+} from "#shared/growth-ops/contract.js";
 import {
   buildGrantRow,
   GROWTH_PROGRAM_KEY,

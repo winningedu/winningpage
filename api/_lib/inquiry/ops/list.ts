@@ -1,8 +1,8 @@
 // 관리자 심화탐구 세션 목록(GET /api/admin/inquiry-sessions)의 순수 규칙.
 // 쿼리 파싱, ilike 이스케이프, 행 변환만 둔다. DB 호출은 핸들러가 한다.
 
-import { AREA_LABELS } from "../../../../shared/inquiry/contract.js";
-import type { Tables } from "../../../../src/types/database.types.js";
+import type { Tables } from "#core/db/database.types.js";
+import { AREA_LABELS } from "#shared/inquiry/contract.js";
 import { parseGenerationState } from "../session.js";
 import type { Area, GenerationState, SessionListRow } from "../types.js";
 

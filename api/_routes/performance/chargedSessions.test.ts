@@ -2,7 +2,7 @@
 // 수행평가 라우트가 "이미 센 세션"을 이 기록으로 판단하는지 session 라우트의 이어받기로 확인한다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { sessionWriteResponse } from "../../../shared/performance/session.js";
+import { sessionWriteResponse } from "#shared/performance/session.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 
 type Row = Record<string, unknown>;

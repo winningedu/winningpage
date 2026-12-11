@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
+import { pendingOrdersResponse } from "#shared/mypage/pending-orders.js";
 import PaymentDetailModal from "@/components/mypage/PaymentDetailModal";
 import PaymentStatusBadge from "@/components/mypage/PaymentStatusBadge";
 import PaymentsLoadError from "@/components/mypage/PaymentsLoadError";
@@ -27,7 +28,6 @@ import type {
 } from "@/hooks/usePaymentConfirmation";
 import { api } from "@/lib/http/client";
 import { useMyChildren } from "@/lib/mypage/hooks";
-import { pendingOrdersResponse } from "../../../../shared/mypage/pending-orders.js";
 import EnrollmentRequestModal from "./EnrollmentRequestModal";
 import RefundAccountModal from "./RefundAccountModal";
 import RefundApprovalModal from "./RefundApprovalModal";

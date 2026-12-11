@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { GoalSchedule } from "#shared/goal/schedules.js";
 import AppModal from "@/components/goal/AppModal";
 import ModalField from "@/components/goal/ModalField";
 import SegmentedChipGroup from "@/components/goal/SegmentedChipGroup";
@@ -9,7 +10,6 @@ import {
   updateGoalSchedule,
 } from "@/lib/goalApi";
 import { goalNotAllowedMessage } from "@/lib/tenantBlock";
-import type { GoalSchedule } from "../../../../shared/goal/schedules.js";
 
 interface ScheduleForm {
   scheduleType: string | null;

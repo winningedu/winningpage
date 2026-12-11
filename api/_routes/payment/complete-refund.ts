@@ -42,12 +42,12 @@
 // 클라이언트 생성용).
 
 import type { z } from "zod";
+import type { Json } from "#core/db/database.types.js";
 import {
   COMPLETE_REFUND_CODE,
   completeRefundBody,
   type completeRefundResponse,
-} from "../../../shared/payment/complete-refund.js";
-import type { Json } from "../../../src/types/database.types.js";
+} from "#shared/payment/complete-refund.js";
 import { admin, createAdminApp, userClient } from "../../_lib/hono/admin.js";
 import { idempotency } from "../../_lib/hono/idempotency.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";

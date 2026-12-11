@@ -5,11 +5,6 @@ import {
 } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import type { z } from "zod";
-import { useBundleCompositionMap } from "@/components/mypage/bundleComposition";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { formatKRW } from "@/data/pricingCatalog";
-import type { VirtualAccountInfo } from "@/hooks/usePaymentConfirmation";
-import { ApiError, api } from "@/lib/http/client";
 import {
   orderItemsResponse,
   type RefundQuote,
@@ -17,7 +12,12 @@ import {
   refundQuoteResponse,
   type requestRefundBody,
   requestRefundResponse,
-} from "../../../shared/mypage/refund.js";
+} from "#shared/mypage/refund.js";
+import { useBundleCompositionMap } from "@/components/mypage/bundleComposition";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { formatKRW } from "@/data/pricingCatalog";
+import type { VirtualAccountInfo } from "@/hooks/usePaymentConfirmation";
+import { ApiError, api } from "@/lib/http/client";
 import MyPageModalShell from "./MyPageModalShell";
 import ModalFooter from "./modal/ModalFooter";
 import RefundAmountSummary from "./modal/RefundAmountSummary";

@@ -1,11 +1,7 @@
 // 온라인문의 서버 도우미와 라우트가 함께 쓰는 DB 열 모양. 타입만 둔다.
 
-import type {
-  QnaIntro,
-  QnaKind,
-  QnaStatus,
-} from "../../../shared/qna/posts.js";
-import type { QnaMime } from "../../../shared/qna/uploads.js";
+import type { QnaIntro, QnaKind, QnaStatus } from "#shared/qna/posts.js";
+import type { QnaMime } from "#shared/qna/uploads.js";
 
 /** 보기 규칙이 읽는 글 열. visibility.ts 의 QNA_POST_COLUMNS 와 같은 열이다. */
 export interface QnaPost {

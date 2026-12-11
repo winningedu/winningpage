@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { REQUIRED_QUESTIONS, TRACK_NAMES } from "@/lib/diagnosis-v3/codes";
-import { sheetRows } from "@/lib/diagnosis-v3/sheet";
+import { REQUIRED_QUESTIONS, TRACK_NAMES } from "#core/diagnosis-v3/codes.js";
+import { sheetRows } from "#core/diagnosis-v3/sheet.js";
 import {
   choicesFor,
   mockFields,

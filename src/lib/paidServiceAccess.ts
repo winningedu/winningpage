@@ -1,4 +1,4 @@
-import { createServiceTicketResponse } from "../../shared/account/create-service-ticket.js";
+import { createServiceTicketResponse } from "#shared/account/create-service-ticket.js";
 import { ApiError, api, hasSession } from "./http/client";
 
 // 로컬 QA 전용 결제 게이트 우회 플래그.

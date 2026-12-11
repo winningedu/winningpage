@@ -5,6 +5,7 @@
 // 예전 화면도 쿠폰에 소속 범위를 두지 않았다(RLS 는 is_admin 뿐). 그래서 id 읽기와 수정은 소속으로 거르지 않는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
 import {
   COUPON_HISTORY_LIMIT,
   COUPON_SCAN_LIMIT,
@@ -22,8 +23,7 @@ import {
   rowIdParams,
   type UserSearch,
   userSearchQuery,
-} from "../../../shared/coupon/contract.js";
-import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
+} from "#shared/coupon/contract.js";
 import {
   GRANT_ERRORS,
   REVOKE_ERRORS,

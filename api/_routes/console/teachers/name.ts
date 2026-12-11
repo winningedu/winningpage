@@ -8,7 +8,7 @@ import type { z } from "zod";
 import {
   nameRequestSchema,
   type nameResponseSchema,
-} from "../../../../shared/console/teachers/name.js";
+} from "#shared/console/teachers/name.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import { outOfScope } from "../../../_lib/console/scope.js";
 import {

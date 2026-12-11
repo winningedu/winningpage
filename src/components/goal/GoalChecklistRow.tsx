@@ -19,7 +19,7 @@ interface GoalChecklistRowProps {
 // ✓/✕는 실 데이터 배선 액션이다 — ✓는 done↔pending 토글, ✕는 fail↔pending 토글이다
 // (goal_plan_tasks.status 3상태, QA 행305). 둘 다 PUT(status 전환)이고 DELETE가 아니다 —
 // "미달성 표시"는 삭제가 아니라 상태 전환이라는 게 이번 수정의 핵심이다. 다음 status
-// 계산은 src/lib/goalPlanUtils.ts의 nextPlanTaskStatus(순수 함수, 테스트됨)가 하고, 이
+// 계산은 core/goal/planUtils.ts의 nextPlanTaskStatus(순수 함수, 테스트됨)가 하고, 이
 // 컴포넌트는 그 결과로 이미 갱신된 status를 그대로 렌더만 한다. onCheck/onFail이 없으면
 // (prop 미지정) 버튼은 조용히 no-op이다.
 //

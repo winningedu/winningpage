@@ -2,6 +2,7 @@
 // 실패해도 최종 저장은 그대로이고, 다시 만들기만 사람이 누른다(자동 재시도 없음).
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import type { ReportPayload, ReportView } from "#core/selfeval/reportTypes.js";
 import { useSession } from "@/context/SessionContext";
 import { buildReport } from "@/lib/selfeval/api";
 import {
@@ -9,7 +10,6 @@ import {
   selfevalQueryKeys,
   selfevalReportQuery,
 } from "@/lib/selfeval/queries";
-import type { ReportPayload, ReportView } from "@/lib/selfeval/reportTypes";
 
 type ReportPhase = "loading" | "building" | "ready" | "failed";
 

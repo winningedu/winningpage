@@ -1,7 +1,7 @@
 // 홈 배너(banners, home_side_banners) 노출 판정. 두 테이블이 같은 규칙을 쓴다(각각 따로 판정).
 
-import { ymdIn } from "@/lib/time/day";
-import { browserTimeZone } from "@/lib/time/zone";
+import { ymdIn } from "#core/time/day.js";
+import { browserTimeZone } from "#core/time/zone.js";
 
 interface BannerPeriod {
   start_date?: string | null;

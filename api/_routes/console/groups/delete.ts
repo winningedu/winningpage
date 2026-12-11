@@ -8,7 +8,7 @@ import type { z } from "zod";
 import {
   deleteGroupRequestSchema,
   type deleteGroupResponseSchema,
-} from "../../../../shared/console/groups/delete.js";
+} from "#shared/console/groups/delete.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import { enrollmentRpcProblem } from "../../../_lib/console/enrollmentErrors.js";
 import { consoleAuth } from "../../../_lib/hono/console.js";

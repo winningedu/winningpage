@@ -1,7 +1,7 @@
 // GET /api/admin/revenue 계약 검증. 매출 뷰를 1000행씩 끝까지 읽어 { items } 로 돌려준다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { revenueResponseSchema } from "../../../shared/revenue/contract.js";
+import { revenueResponseSchema } from "#shared/revenue/contract.js";
 import {
   argsOf,
   callRoute,

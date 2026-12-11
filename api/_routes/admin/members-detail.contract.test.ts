@@ -6,14 +6,14 @@ import {
   consultCounselorsSchema,
   consultItemSchema,
   memberConsultsSchema,
-} from "../../../shared/members/consult.js";
-import { memberRowSchema } from "../../../shared/members/contract.js";
+} from "#shared/members/consult.js";
+import { memberRowSchema } from "#shared/members/contract.js";
 import {
   memberLinksSchema,
   memberMessagesSchema,
   memberOrdersSchema,
   memberServicesSchema,
-} from "../../../shared/members/detail.js";
+} from "#shared/members/detail.js";
 import {
   createSectionAdmin,
   type SectionDb,

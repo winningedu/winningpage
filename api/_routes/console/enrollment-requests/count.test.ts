@@ -1,7 +1,7 @@
 // GET /api/console/enrollment-requests/count 계약 검증. W13 배지는 범위 안의 열린 신청 수다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { countResponseSchema } from "../../../../shared/console/enrollment-requests/count.js";
+import { countResponseSchema } from "#shared/console/enrollment-requests/count.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 
 type Row = Record<string, unknown>;

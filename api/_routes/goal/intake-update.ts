@@ -22,7 +22,7 @@
 // 범위 밖이라(자습 시간·하루 일과 편집 화면 없음) 건드리지 않는다 — 기존 저장값을
 // buildInitialStudentState의 weeklySchedule 오버라이드로 그대로 재사용한다.
 
-import { intakeUpdateBody } from "../../../shared/goal/intake-update.js";
+import { intakeUpdateBody } from "#shared/goal/intake-update.js";
 import { goalFail } from "../../_lib/goal/problem.js";
 import {
   appendProbabilityLog,

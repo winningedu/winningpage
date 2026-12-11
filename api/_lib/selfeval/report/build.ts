@@ -4,7 +4,7 @@
 import type {
   ReportPayload,
   ReportTagMap,
-} from "../../../../src/lib/selfeval/reportTypes.js";
+} from "#core/selfeval/reportTypes.js";
 import { readBody } from "./body.js";
 import { buildCh01, buildCover } from "./ch01.js";
 import { buildCh02 } from "./ch02.js";

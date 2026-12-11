@@ -16,7 +16,7 @@ import {
   productIdParams,
   type productListSchema,
   productUpdateBody,
-} from "../../../shared/products/contract.js";
+} from "#shared/products/contract.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import {

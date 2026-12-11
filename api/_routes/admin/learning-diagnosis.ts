@@ -15,7 +15,7 @@ import {
   type QuestionList,
   type QuestionRow,
   questionBody,
-} from "../../../shared/learning-diagnosis/contract.js";
+} from "#shared/learning-diagnosis/contract.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";

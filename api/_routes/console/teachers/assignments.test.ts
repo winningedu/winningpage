@@ -1,7 +1,7 @@
 // POST /api/console/teachers/assignments 계약 검증(W16a). 담당 학급을 더하고, 지우고, 주담당을 정한다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { assignmentsResponseSchema } from "../../../../shared/console/teachers/assignments.js";
+import { assignmentsResponseSchema } from "#shared/console/teachers/assignments.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {

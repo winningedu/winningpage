@@ -8,12 +8,12 @@ vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
 vi.mock("../useIdleLogout", () => ({ useIdleLogout: vi.fn() }));
-vi.mock("@/lib/time/zone", async (orig) => ({
-  ...(await orig<typeof import("@/lib/time/zone")>()),
+vi.mock("#core/time/zone.js", async (orig) => ({
+  ...(await orig<typeof import("#core/time/zone.js")>()),
   browserTimeZone: () => "Asia/Seoul",
 }));
 
-import type { ConsoleMe } from "../../../../shared/console/me.js";
+import type { ConsoleMe } from "#shared/console/me.js";
 import {
   homeroomMe,
   problem,

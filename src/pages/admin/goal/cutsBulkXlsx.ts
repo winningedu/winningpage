@@ -33,12 +33,9 @@
 
 import * as XLSX from "xlsx";
 import type { z } from "zod";
+import type { cutsBulkBody } from "#shared/goal/admin-cuts.js";
+import { type CutType, GOAL_CUT_RANGE } from "#shared/goal/cutRange.js";
 import { clean } from "@/lib/admissionParsing.js";
-import type { cutsBulkBody } from "../../../../shared/goal/admin-cuts.js";
-import {
-  type CutType,
-  GOAL_CUT_RANGE,
-} from "../../../../shared/goal/cutRange.js";
 
 interface CutRowsParsed {
   rows: CutPayload[];

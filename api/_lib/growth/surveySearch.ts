@@ -3,7 +3,7 @@
 // 서로 다른 대학의 같은 학과명이 겹칠 수 있어 buildSearchRows 로 한 번 더 걷는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { SurveySearchKind } from "../../../shared/growth/survey-search.js";
+import type { SurveySearchKind } from "#shared/growth/survey-search.js";
 import { normalizeUniversityKey } from "./report/admissionCut.js";
 
 interface SearchSource {

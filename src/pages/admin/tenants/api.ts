@@ -1,13 +1,12 @@
 // 본사 기관 화면의 서버 호출. 기관, 서비스 설정, 전체 관리자는 api(ky)로 부르고 응답을 shared/tenants/ 의 계약 스키마로 검사한다.
 
-import { api } from "@/lib/http/client";
 import {
   type CreateTenantInput,
   type TenantList,
   type TenantRow,
   tenantListSchema,
   tenantRowSchema,
-} from "../../../../shared/tenants/contract.js";
+} from "#shared/tenants/contract.js";
 import {
   type PatchTenantInput,
   type PutServiceSettingInput,
@@ -18,14 +17,15 @@ import {
   type TenantSaved,
   tenantDetailSchema,
   tenantSavedSchema,
-} from "../../../../shared/tenants/detail.js";
+} from "#shared/tenants/detail.js";
 import {
   type IssuedSchoolAdmin as IssuedSchoolAdminResponse,
   type IssueSchoolAdminInput,
   issuedSchoolAdminSchema,
   type SchoolAdminList,
   schoolAdminListSchema,
-} from "../../../../shared/tenants/school-admins.js";
+} from "#shared/tenants/school-admins.js";
+import { api } from "@/lib/http/client";
 
 /** 화면은 발급한 계정의 로그인 아이디와 임시 비밀번호만 쓴다. */
 export type IssuedSchoolAdmin = Pick<

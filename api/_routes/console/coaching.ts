@@ -9,7 +9,7 @@ import type { z } from "zod";
 import {
   coachingQuerySchema,
   type coachingResponseSchema,
-} from "../../../shared/console/coaching.js";
+} from "#shared/console/coaching.js";
 import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
 import { summaryLine, urgencyOfAreas } from "../../_lib/console/coaching.js";
 import { buildCoaching } from "../../_lib/console/coachingBuild.js";

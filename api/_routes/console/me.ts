@@ -5,12 +5,12 @@
 // 권한: 로그인한 교사, 학교 관리자, 본사 대행.
 
 import type { z } from "zod";
+import { startEarly } from "#core/concurrency/startEarly.js";
 import type {
   ConsoleClass,
   ConsoleMe,
   meResponseSchema,
-} from "../../../shared/console/me.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
+} from "#shared/console/me.js";
 import { RpcError } from "../../_lib/console/teacherAccounts.js";
 import { consoleAuth } from "../../_lib/hono/console.js";
 import { consoleFactory } from "../../_lib/hono/factory.js";

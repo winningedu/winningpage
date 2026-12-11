@@ -19,7 +19,7 @@ import {
   INQUIRY_OPS_ERROR,
   type InquiryGrantResult,
   inquiryGrantBody,
-} from "../../../shared/inquiry-ops/contract.js";
+} from "#shared/inquiry-ops/contract.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { idempotency } from "../../_lib/hono/idempotency.js";

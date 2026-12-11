@@ -30,14 +30,14 @@
 //   500 server_misconfigured | vendor_rejected | vendor_unavailable
 
 import type { z } from "zod";
+import { startEarly } from "#core/concurrency/startEarly.js";
 import {
   MAX_STARTS_PER_HOUR_PER_IP,
   NICE_IDENTITY_START_CODE,
   NICE_IDENTITY_START_MESSAGE,
   niceIdentityStartRequestSchema,
   type niceIdentityStartResponseSchema,
-} from "../../../shared/account/nice-identity-start.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
+} from "#shared/account/nice-identity-start.js";
 import { errorMessage, readErrorProp } from "../../_lib/account/niceError.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";

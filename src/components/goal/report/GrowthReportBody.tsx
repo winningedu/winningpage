@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import { useReactToPrint } from "react-to-print";
+import type { ReportPeriodOption } from "#core/goal/report/aggregate.js";
+import { formatGradeLabel } from "#core/report/formatGradeLabel.js";
+import { formatDate } from "#core/time/format.js";
 import GoalTabs from "@/components/goal/GoalTabs";
 import { formatCoverPeriod } from "@/components/report/formatCoverDate";
-import { formatGradeLabel } from "@/components/report/formatGradeLabel";
 import ReportCoverPage from "@/components/report/ReportCoverPage";
 import {
   NativeSelect,
@@ -11,7 +13,6 @@ import {
 } from "@/components/ui/native-select";
 import { site } from "@/config/site";
 import { trackEvent } from "@/lib/analytics";
-import type { ReportPeriodOption } from "@/lib/goal/report/aggregate";
 import { buildPrintDocument } from "@/lib/report/buildPrintDocument";
 import {
   downloadReportPdf,
@@ -19,7 +20,6 @@ import {
 } from "@/lib/report/downloadReportPdf";
 import { REPORT_PRINT_PAGE_BASE_STYLE } from "@/lib/report/printPageStyle";
 import { shouldUseServerPdf } from "@/lib/report/shouldUseServerPdf";
-import { formatDate } from "@/lib/time/format";
 import AdmissionChanceCard from "./AdmissionChanceCard";
 import ConditionListCard from "./ConditionListCard";
 import ConditionTileCard from "./ConditionTileCard";

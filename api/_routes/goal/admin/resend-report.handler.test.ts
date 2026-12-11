@@ -3,7 +3,7 @@
 // 쓰기는 알림톡 발송(sendXReport)뿐이라 발송 모듈은 가짜로 바꾼다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { resendReportResponse } from "../../../../shared/goal/admin-students.js";
+import { resendReportResponse } from "#shared/goal/admin-students.js";
 import { seedAdmin } from "../../../_lib/admin-sections/sectionTestKit.js";
 import {
   createKitState,

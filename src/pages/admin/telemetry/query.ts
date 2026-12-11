@@ -1,6 +1,6 @@
 // AI 호출 계기판 조회 상태. 입력 중인 필터(draft)와 조회에 적용된 필터(applied)를 나눈다.
-import { addDaysYmd, ymdIn } from "@/lib/time/day";
-import { browserTimeZone } from "@/lib/time/zone";
+import { addDaysYmd, ymdIn } from "#core/time/day.js";
+import { browserTimeZone } from "#core/time/zone.js";
 import type { AiTelemetryTab } from "@/pages/admin/telemetry/types";
 
 export interface AiTelemetryFilters {

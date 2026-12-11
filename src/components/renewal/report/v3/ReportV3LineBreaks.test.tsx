@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { DiagnosisV3Pages } from "@/lib/diagnosis-v3/types";
+import type { DiagnosisV3Pages } from "#core/diagnosis-v3/types.js";
 import LaterPages from "./LaterPages";
 import { laterPages } from "./laterPagesFixture";
 import ReportV3View from "./ReportV3View";

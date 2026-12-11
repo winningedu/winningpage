@@ -8,9 +8,9 @@
 // 정렬은 공지가 먼저, 그다음 sort_order 오름차순, 같으면 최근 것이 먼저다.
 
 import type { z } from "zod";
-import type { mentorApplyFaqResponseSchema } from "../../../shared/apply/mentor-apply-faq.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
-import type { Tables } from "../../../src/types/database.types.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import type { Tables } from "#core/db/database.types.js";
+import type { mentorApplyFaqResponseSchema } from "#shared/apply/mentor-apply-faq.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

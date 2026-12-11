@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   changePasswordResponseSchema,
   lockedProblemSchema,
-} from "../../../shared/console/change-password.js";
+} from "#shared/console/change-password.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../_lib/console/consoleTestKit.js";
 import {

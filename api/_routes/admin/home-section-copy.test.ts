@@ -18,7 +18,7 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => kit.admin,
 }));
 
-import { sectionCopy } from "../../../shared/home-section-copy/contract.js";
+import { sectionCopy } from "#shared/home-section-copy/contract.js";
 import { app } from "../app.js";
 
 const handler = { app, path: "/api/admin/home-section-copy/:sectionKey" };

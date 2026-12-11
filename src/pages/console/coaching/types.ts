@@ -1,7 +1,7 @@
 // 코칭 화면이 쓰는 응답 타입. 서버 응답 계약(shared/console/coaching 아래 스키마)에서 온다.
 
-export type { ServiceDetail } from "../../../../shared/console/coaching/service.js";
-export type { PickerStudent } from "../../../../shared/console/coaching/students.js";
+export type { ServiceDetail } from "#shared/console/coaching/service.js";
+export type { PickerStudent } from "#shared/console/coaching/students.js";
 export type {
   Axis,
   Coaching,
@@ -9,7 +9,7 @@ export type {
   ServiceKey,
   Signal,
   Target,
-} from "../../../../shared/console/coaching.js";
+} from "#shared/console/coaching.js";
 
 /** 목록 줄 하나에서 리포트 보기를 열 때 넘기는 줄 정보. 제목은 머리글 제목이고 facts 는 제목을 뺀 칸이다. */
 export interface ListedRow {

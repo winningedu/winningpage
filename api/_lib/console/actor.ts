@@ -1,7 +1,7 @@
 // 콘솔 요청의 행위자. fn_console_actor 가 돌려준 값을 핸들러가 쓰기 좋은 모양으로 담는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "../../../src/types/database.types.js";
+import type { Database } from "#core/db/database.types.js";
 import type { ConsoleActor, ConsoleActorKind } from "./types.js";
 
 /** fn_console_actor 가 돌려준 행위자. 본사 직접(hq)은 감사 로그에만 쓰고 여기 오지 않는다. */

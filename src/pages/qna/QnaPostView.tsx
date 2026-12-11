@@ -1,6 +1,9 @@
 import { ChevronLeft, Lock, Paperclip } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { formatDate } from "#core/time/format.js";
+import { KIND_LABEL, STATUS_LABEL } from "#shared/qna/labels.js";
+import type { QnaPostDetail } from "#shared/qna/posts.js";
 import { AlertDialogContentBox } from "@/components/DialogContentBox";
 import {
   AlertDialog,
@@ -13,9 +16,6 @@ import {
 import { site } from "@/config/site";
 import { useToast } from "@/context/ToastContext";
 import { ApiError } from "@/lib/http/client";
-import { formatDate } from "@/lib/time/format";
-import { KIND_LABEL, STATUS_LABEL } from "../../../shared/qna/labels.js";
-import type { QnaPostDetail } from "../../../shared/qna/posts.js";
 import { useAttachmentUrl, useDeletePost, useQnaPost } from "./api";
 import { LOCKED_TEXT, qnaErrorMessage, REDACTED_TEXT } from "./errors";
 import { SECRET_SCOPE } from "./labels";

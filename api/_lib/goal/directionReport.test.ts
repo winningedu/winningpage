@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GRADE_PERCENTILE } from "../../../src/lib/goal/calc/jeongsi.js";
+import { GRADE_PERCENTILE } from "#core/goal/calc/jeongsi.js";
 import {
   buildGoalDirectionReport,
   decideStudentType,

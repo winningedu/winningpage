@@ -1,3 +1,11 @@
+import { LIKERT_LEVELS } from "#core/diagnosis-v3/likert.js";
+import type {
+  IsoDate,
+  OptionRow,
+  QuestionId,
+  TrackCode,
+} from "#core/diagnosis-v3/types.js";
+import type { SurveyDraft } from "#shared/renewal-survey/types.js";
 import {
   type ChoiceQuestion,
   choicesFor,
@@ -6,15 +14,7 @@ import {
   SURVEY_V3_QUESTIONS,
   statementsFor,
 } from "@/data/diagnosisSurveyV3";
-import { LIKERT_LEVELS } from "@/lib/diagnosis-v3/likert";
-import type {
-  IsoDate,
-  OptionRow,
-  QuestionId,
-  TrackCode,
-} from "@/lib/diagnosis-v3/types";
 import { draftTrack, q23Order, showsQ3Target } from "@/lib/renewalSurvey";
-import type { SurveyDraft } from "../../../../shared/renewal-survey/types.js";
 import CascadingSelect from "./CascadingSelect";
 import ConditionalTextInput from "./ConditionalTextInput";
 import {

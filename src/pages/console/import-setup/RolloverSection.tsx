@@ -3,25 +3,25 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { z } from "zod";
-import { Button } from "@/components/ui/button";
-import { site } from "@/config/site";
-import { ApiError, api } from "@/lib/http/client";
-import { cn } from "@/lib/utils";
 import {
   type FormatReason,
   type PreviewResponse,
   type PreviewRow,
   type previewRequestSchema,
   previewResponseSchema,
-} from "../../../../shared/console/school-year/rollover/preview.js";
+} from "#shared/console/school-year/rollover/preview.js";
 import {
   type rolloverRequestSchema,
   rolloverResponseSchema,
-} from "../../../../shared/console/school-year/rollover.js";
+} from "#shared/console/school-year/rollover.js";
 import {
   type SchoolYear,
   schoolYearResponseSchema,
-} from "../../../../shared/console/school-year.js";
+} from "#shared/console/school-year.js";
+import { Button } from "@/components/ui/button";
+import { site } from "@/config/site";
+import { ApiError, api } from "@/lib/http/client";
+import { cn } from "@/lib/utils";
 import FormatErrorDialog, { dropSubject } from "../FormatErrorDialog";
 import Notice from "../Notice";
 import { SAVE_FAILED_MESSAGE } from "../passwordRule";

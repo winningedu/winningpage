@@ -8,7 +8,7 @@ import type { z } from "zod";
 import {
   printLogRequestSchema,
   type printLogResponseSchema,
-} from "../../../../shared/console/coaching/print-log.js";
+} from "#shared/console/coaching/print-log.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import { requireScopedEnrollment } from "../../../_lib/console/studentScope.js";
 import { consoleAuth } from "../../../_lib/hono/console.js";

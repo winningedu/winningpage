@@ -1,7 +1,7 @@
 // GET /api/console/classes 계약 검증(W13 필터, W13b 선택지, 담임 없는 반 안내). 담임은 담당 학급만 본다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { classesResponseSchema } from "../../../shared/console/classes.js";
+import { classesResponseSchema } from "#shared/console/classes.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../_lib/console/consoleTestKit.js";
 import {

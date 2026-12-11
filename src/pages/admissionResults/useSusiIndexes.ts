@@ -1,14 +1,14 @@
 import { useCallback } from "react";
+import type {
+  DepartmentIndexRow,
+  TrendingDepartmentRow,
+  UniversityIndexRow,
+} from "#shared/admission-public/results.js";
 import {
   useResultDepartments,
   useResultTrending,
   useResultUniversities,
 } from "@/lib/admission/hooks";
-import type {
-  DepartmentIndexRow,
-  TrendingDepartmentRow,
-  UniversityIndexRow,
-} from "../../../shared/admission-public/results.js";
 
 // 페칭 규율은 AdmissionGuidelines.jsx와 같다. 리소스별 xxx/xxxLoading/xxxError 3-state,
 // 실패 시 빈 배열 + 재시도. 조회는 src/lib/admission/hooks.ts 의 react-query 훅이 맡는다.

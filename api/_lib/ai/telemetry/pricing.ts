@@ -8,7 +8,7 @@ import {
   type PricingTable,
   toModelPricing,
   validatePricingBody,
-} from "../../../../shared/ai-telemetry/contract.js";
+} from "#shared/ai-telemetry/contract.js";
 
 export interface TokenUsage {
   promptTokens: number | null;

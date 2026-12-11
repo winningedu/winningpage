@@ -2,7 +2,7 @@
 // "위닝에 저장된 활동 N건, 교과 M건, 창체 K건, 1학년 자료 충분도" 를 한 번에 만든다.
 
 import type { z } from "zod";
-import type { activityOverviewSchema } from "../../../../shared/growth/survey.js";
+import type { activityOverviewSchema } from "#shared/growth/survey.js";
 import { firstYearSufficiency } from "../tracks.js";
 import type { ActivityRow } from "../types.js";
 import {

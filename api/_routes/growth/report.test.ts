@@ -1,7 +1,7 @@
 // POST /api/growth/report: Hono 라우트를 루트 앱으로 부른다. 회차 읽기와 단계 진행(advanceStep)은 가짜로 바꿔 결과별 응답 매핑을 본다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { stepResponseSchema } from "../../../shared/growth/report.js";
+import { stepResponseSchema } from "#shared/growth/report.js";
 import { callRoute, createAdminFake } from "../../_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({

@@ -7,6 +7,8 @@ import {
   useState,
 } from "react";
 import { useNavigate, useSearchParams } from "react-router";
+import { CHECKOUT_CODE } from "#shared/checkout/codes.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import ConfirmModal from "@/components/checkout/ConfirmModal";
 import PriceSummary from "@/components/pricing/PriceSummary";
 import { ListPrice, SalePrice } from "@/components/pricing/PriceText";
@@ -28,8 +30,6 @@ import {
 } from "@/lib/products";
 import { supabase } from "@/lib/supabase";
 import { ANONYMOUS, getTossPayments } from "@/lib/toss";
-import { CHECKOUT_CODE } from "../../../shared/checkout/codes.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
 import {
   useAgreePaymentTerms,
   useCouponByCode,

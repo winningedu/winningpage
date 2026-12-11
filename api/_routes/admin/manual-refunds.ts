@@ -3,10 +3,11 @@
 // 권한: 메뉴 refundRequests, 환불 창이 쓰는 DB 함수가 edit 를 보므로 모든 라우트가 edit 다(REV-01#19).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "#core/db/database.types.js";
 import {
   refundCashCompleteBody,
   refundIdParams,
-} from "../../../shared/refund/contract.js";
+} from "#shared/refund/contract.js";
 import {
   type ManualRefundContext,
   type ManualRefundQuote,
@@ -19,8 +20,7 @@ import {
   manualRefundRowSchema,
   manualRefundStoredRowSchema,
   manualRefundWindowParams,
-} from "../../../shared/refund/manual.js";
-import type { Database } from "../../../src/types/database.types.js";
+} from "#shared/refund/manual.js";
 import { admin, userClient } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { idempotency } from "../../_lib/hono/idempotency.js";

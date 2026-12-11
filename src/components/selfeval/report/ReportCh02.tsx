@@ -3,7 +3,7 @@ import type {
   ReportCh02Row,
   ReportCh02Subject,
   ReportRecordKind,
-} from "@/lib/selfeval/reportTypes";
+} from "#core/selfeval/reportTypes.js";
 import { circledList } from "./reportFormat";
 
 const KIND_LABEL: Record<ReportRecordKind, string> = {

@@ -4,11 +4,11 @@
 import {
   type ProblemFieldError,
   zodIssuesToErrors,
-} from "../../../shared/http/problem.js";
+} from "#shared/http/problem.js";
 import {
   type SessionBasics,
   sessionBasicsSchema,
-} from "../../../shared/selfeval/session.js";
+} from "#shared/selfeval/session.js";
 import type { CareerInfo, GrowthSnapshot, SessionRow } from "./types.js";
 
 export type SessionInput = SessionBasics;

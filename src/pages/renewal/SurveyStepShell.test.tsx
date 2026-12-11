@@ -67,8 +67,8 @@ vi.mock("@/hooks/useAdmissionCascade", () => ({
 }));
 vi.mock("@/lib/programEntry", () => ({ markProgramEntry: () => undefined }));
 
-import type { LikertBlock } from "@/lib/diagnosis-v3";
-import { CALC_EXAMPLE } from "@/lib/diagnosis-v3/testFixtures";
+import type { LikertBlock } from "#core/diagnosis-v3/index.js";
+import { CALC_EXAMPLE } from "#core/diagnosis-v3/testFixtures.js";
 import SurveyStepShell from "./SurveyStepShell";
 
 const likertMap = (block: LikertBlock) => ({

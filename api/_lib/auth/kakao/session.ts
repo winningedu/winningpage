@@ -7,7 +7,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
-import type { kakaoSessionSchema } from "../../../../shared/auth/kakao.js";
+import type { kakaoSessionSchema } from "#shared/auth/kakao.js";
 import { createLoginAuthClient } from "../login.js";
 import { isKakaoExcluded } from "./links.js";
 

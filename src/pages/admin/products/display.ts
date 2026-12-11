@@ -1,6 +1,6 @@
 // 상품 목록 칸 표시 함수. 화면과 엑셀 내려받기가 같은 계산을 쓴다.
 
-import { formatDate } from "@/lib/time/format";
+import { formatDate } from "#core/time/format.js";
 
 /** 정상가 대비 할인율(반올림한 정수 %). 할인이 없으면 null. */
 export function discountRate(listPrice: number, price: number): number | null {

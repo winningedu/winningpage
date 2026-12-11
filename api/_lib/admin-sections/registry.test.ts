@@ -11,7 +11,7 @@ import {
 } from "./registry.js";
 
 const TYPES = readFileSync(
-  new URL("../../../src/types/database.types.ts", import.meta.url),
+  new URL("../../../core/db/database.types.ts", import.meta.url),
   "utf8",
 );
 

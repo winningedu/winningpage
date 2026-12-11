@@ -10,7 +10,7 @@ import type { z } from "zod";
 import {
   deleteRequestSchema,
   type deleteResponseSchema,
-} from "../../../../shared/console/teachers/delete.js";
+} from "#shared/console/teachers/delete.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import { outOfScope } from "../../../_lib/console/scope.js";
 import {

@@ -31,12 +31,12 @@
 //   번호를 실제로 가진 사람에게만 의미 있는 정보다.
 
 import type { z } from "zod";
+import { startEarly } from "#core/concurrency/startEarly.js";
 import {
   FIND_ACCOUNT_ERROR,
   findAccountByPhoneBody,
   type findAccountByPhoneResponseSchema,
-} from "../../../shared/account/find-account-by-phone.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
+} from "#shared/account/find-account-by-phone.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

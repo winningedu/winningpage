@@ -4,7 +4,7 @@
 import { zValidator } from "@hono/zod-validator";
 import type { ValidationTargets } from "hono";
 import type { z } from "zod";
-import { zodIssuesToErrors } from "../../../shared/http/problem.js";
+import { zodIssuesToErrors } from "#shared/http/problem.js";
 import { validationFailed } from "./problem.js";
 
 export const validate = <

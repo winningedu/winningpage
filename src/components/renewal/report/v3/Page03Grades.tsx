@@ -1,4 +1,4 @@
-import type { Page3 } from "@/lib/diagnosis-v3/types";
+import type { Page3 } from "#core/diagnosis-v3/types.js";
 import CopyText from "./parts/CopyText";
 import {
   REPORT_LABELS as L,

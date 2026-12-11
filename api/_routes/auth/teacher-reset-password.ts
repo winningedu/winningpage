@@ -9,7 +9,7 @@ import {
   TEACHER_RESET_ERROR,
   teacherResetPasswordBody,
   type teacherResetPasswordResponseSchema,
-} from "../../../shared/auth/teacher-reset-password.js";
+} from "#shared/auth/teacher-reset-password.js";
 import { createLoginAuthClient } from "../../_lib/auth/login.js";
 import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
 import {

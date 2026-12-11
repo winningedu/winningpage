@@ -1,11 +1,11 @@
 import { useState } from "react";
+import type { AdminQnaDetail } from "#shared/qna/admin.js";
+import { QNA_BODY_MAX, QNA_TITLE_MAX } from "#shared/qna/posts.js";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toastWarning } from "@/pages/admin/shared/adminToast";
 import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
 import { ActionButton } from "@/pages/admin/shared/formFields";
-import type { AdminQnaDetail } from "../../../../shared/qna/admin.js";
-import { QNA_BODY_MAX, QNA_TITLE_MAX } from "../../../../shared/qna/posts.js";
 import Section from "./Section";
 import { useRunAction } from "./useRunAction";
 

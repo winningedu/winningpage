@@ -8,26 +8,26 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 import type { z } from "zod";
-import { ApiError, api } from "@/lib/http/client";
-import { idempotencyKey } from "@/lib/http/idempotency";
-import { agreePaymentTermsResponse } from "../../../shared/checkout/agree-payment-terms.js";
+import { agreePaymentTermsResponse } from "#shared/checkout/agree-payment-terms.js";
 import {
   type couponByCodeBody,
   couponByCodeResponse,
-} from "../../../shared/checkout/coupon-by-code.js";
-import { checkoutOrderResponse } from "../../../shared/checkout/order.js";
+} from "#shared/checkout/coupon-by-code.js";
+import { checkoutOrderResponse } from "#shared/checkout/order.js";
 import {
   type parentCreateEnrollmentBody,
   parentCreateEnrollmentResponse,
-} from "../../../shared/checkout/parent-create-enrollment.js";
-import { paymentAgreementResponse } from "../../../shared/checkout/payment-agreement.js";
-import { purchasedProductsResponse } from "../../../shared/checkout/purchased-products.js";
-import { selfPurchaseResponse } from "../../../shared/checkout/self-purchase.js";
-import { usableCouponsResponse } from "../../../shared/checkout/usable-coupons.js";
+} from "#shared/checkout/parent-create-enrollment.js";
+import { paymentAgreementResponse } from "#shared/checkout/payment-agreement.js";
+import { purchasedProductsResponse } from "#shared/checkout/purchased-products.js";
+import { selfPurchaseResponse } from "#shared/checkout/self-purchase.js";
+import { usableCouponsResponse } from "#shared/checkout/usable-coupons.js";
 import {
   type requestEnrollmentBody,
   requestEnrollmentResponse,
-} from "../../../shared/payment/request-enrollment.js";
+} from "#shared/payment/request-enrollment.js";
+import { ApiError, api } from "@/lib/http/client";
+import { idempotencyKey } from "@/lib/http/idempotency";
 
 /** 결제 요청 주문과 상품. 화면을 열 때마다 새로 읽는다. */
 export function checkoutOrderQuery(orderId: string) {

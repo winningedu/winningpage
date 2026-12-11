@@ -7,9 +7,6 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { ApiError, api } from "@/lib/http/client";
-import { putSignedUpload } from "@/lib/storage/signedUpload";
-import { supabase } from "@/lib/supabase";
 import {
   authorPreviewSchema,
   type CreatePostInput,
@@ -18,13 +15,16 @@ import {
   postSavedSchema,
   type QnaListQuery,
   type UpdatePostInput,
-} from "../../../shared/qna/posts.js";
+} from "#shared/qna/posts.js";
 import {
   attachmentUrlSchema,
   QNA_SIGNED_URL_SECONDS,
   type QnaMime,
   uploadUrlResponse,
-} from "../../../shared/qna/uploads.js";
+} from "#shared/qna/uploads.js";
+import { ApiError, api } from "@/lib/http/client";
+import { putSignedUpload } from "@/lib/storage/signedUpload";
+import { supabase } from "@/lib/supabase";
 
 const KEYS = {
   all: ["qna"],

@@ -10,7 +10,7 @@ import type { z } from "zod";
 import {
   accountsQuerySchema,
   type accountsResponseSchema,
-} from "../../../../shared/console/teachers/accounts.js";
+} from "#shared/console/teachers/accounts.js";
 import {
   PAGE_SIZE_DEFAULT,
   PAGE_SIZE_MAX,

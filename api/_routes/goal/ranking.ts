@@ -26,8 +26,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
-import type { rankingPayload } from "../../../shared/goal/ranking.js";
-import { ymdIn } from "../../../src/lib/time/day.js";
+import { ymdIn } from "#core/time/day.js";
+import type { rankingPayload } from "#shared/goal/ranking.js";
 import { goalFail } from "../../_lib/goal/problem.js";
 import { isRankingVisible } from "../../_lib/goal/rankingVisibility.js";
 import {

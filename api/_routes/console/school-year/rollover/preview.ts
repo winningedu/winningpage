@@ -6,11 +6,11 @@
 // 방식은 서버가 기관의 학년도와 달력으로 정한다(rosterModeOf). 넘기기 방식이면 toYear 는 기관의 다음 학년도
 // (롤오버 RPC 가 한 해씩만 올린다), 학기 중 방식이면 기관의 학년도이고 몇 번이든 부를 수 있다.
 
+import type { Tables } from "#core/db/database.types.js";
 import {
   MAX_ROWS,
   previewRequestSchema,
-} from "../../../../../shared/console/school-year/rollover/preview.js";
-import type { Tables } from "../../../../../src/types/database.types.js";
+} from "#shared/console/school-year/rollover/preview.js";
 import {
   loadClassIndex,
   loadHomeroomClassIds,

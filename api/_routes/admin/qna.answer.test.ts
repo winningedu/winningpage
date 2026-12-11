@@ -30,7 +30,7 @@ vi.mock("../../_lib/qna/notify.js", () => ({
   notifyQnaAnswered: notify.answered,
 }));
 
-import { adminAnswerSavedSchema } from "../../../shared/qna/admin.js";
+import { adminAnswerSavedSchema } from "#shared/qna/admin.js";
 import { app } from "../app.js";
 
 const route = { app, path: "/api/admin/qna/posts/:id/answer" };

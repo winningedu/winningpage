@@ -1,7 +1,7 @@
 // GET /api/console/assign-pool 계약 검증(W12 미배정 목록). 학교 관리자, 본사 대행, 담임이 같은 풀을 실명으로 보고 동명 재학생을 함께 받는다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { assignPoolResponseSchema } from "../../../shared/console/assign-pool.js";
+import { assignPoolResponseSchema } from "#shared/console/assign-pool.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../_lib/console/consoleTestKit.js";
 import {

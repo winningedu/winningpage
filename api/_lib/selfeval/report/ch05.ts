@@ -7,7 +7,7 @@ import type {
   ReportNextStep,
   ReportNextStepKey,
   ReportTextCard,
-} from "../../../../src/lib/selfeval/reportTypes.js";
+} from "#core/selfeval/reportTypes.js";
 import { completionText, NEXT_STEP_MAX } from "./copy.js";
 import type {
   BodySentences,

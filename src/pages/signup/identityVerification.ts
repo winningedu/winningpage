@@ -20,22 +20,22 @@
 //   NICE는 return_url을 사전 등록 없이 받으므로 localhost도 그대로 통과한다(확인 완료).
 
 import type { z } from "zod";
-import { ApiError, api } from "@/lib/http/client";
 import {
   NICE_IDENTITY_MESSAGE_TYPE,
   NICE_IDENTITY_STORAGE_KEY,
   niceCallbackPayloadSchema,
   niceCallbackStoredSchema,
-} from "../../../shared/account/nice-identity-callback.js";
+} from "#shared/account/nice-identity-callback.js";
 import {
   type niceIdentityResultRequestSchema,
   niceIdentityResultResponseSchema,
-} from "../../../shared/account/nice-identity-result.js";
+} from "#shared/account/nice-identity-result.js";
 import {
   type NiceIdentityPurpose,
   type niceIdentityStartRequestSchema,
   niceIdentityStartResponseSchema,
-} from "../../../shared/account/nice-identity-start.js";
+} from "#shared/account/nice-identity-start.js";
+import { ApiError, api } from "@/lib/http/client";
 
 // 콜백이 실어 보내는 결과. 법정대리인(학부모) 휴대폰 번호 프리필용 mobile 도 여기 든다
 // (api/_routes/account/nice-identity-callback.ts 참고). 없으면 빈 문자열.

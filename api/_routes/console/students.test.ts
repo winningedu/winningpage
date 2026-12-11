@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   serviceKeySchema,
   studentListResponseSchema,
-} from "../../../shared/console/students.js";
+} from "#shared/console/students.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../_lib/console/consoleTestKit.js";
 import {
@@ -29,7 +29,7 @@ vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
   createSupabaseAdmin: () => kit.gate?.admin ?? createFakeAdmin(kit.state),
 }));
 
-import { ymdIn } from "../../../src/lib/time/day.js";
+import { ymdIn } from "#core/time/day.js";
 import { weekWindows } from "../../_lib/console/goalRate.js";
 import { SERVICE_KEYS } from "../../_lib/console/serviceUsage.js";
 import { app } from "../app.js";

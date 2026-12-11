@@ -9,7 +9,7 @@
 //   200 { items }   401 UNAUTHENTICATED   500
 
 import type { z } from "zod";
-import type { pendingOrdersResponse } from "../../../shared/mypage/pending-orders.js";
+import type { pendingOrdersResponse } from "#shared/mypage/pending-orders.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

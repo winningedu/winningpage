@@ -16,7 +16,7 @@ import {
   PARENT_CHILD_ERROR,
   parentChildQuery,
   type parentChildResponse,
-} from "../../../shared/growth/parent-child.js";
+} from "#shared/growth/parent-child.js";
 import {
   assertParentOfChild,
   NotLinkedError,

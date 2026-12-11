@@ -1,6 +1,6 @@
+import type { AdminQnaDetail } from "#shared/qna/admin.js";
 import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
 import { ActionButton } from "@/pages/admin/shared/formFields";
-import type { AdminQnaDetail } from "../../../../shared/qna/admin.js";
 import { useRunAction } from "./useRunAction";
 
 // 미게시와 다시 게시(결정 34). 공개 게시판에서만 빠지고 작성자는 계속 본다. 약관 임시조치와 잘못 내린 글 되돌리기에도 쓴다. 수정 권한일 때만 그린다.

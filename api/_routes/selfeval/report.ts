@@ -17,16 +17,16 @@
 //   SESSION_NOT_COMPLETED 409, FINAL_REPORT_MISSING 409, REPORT_BUSY 409, REPORT_NOT_FOUND 404,
 //   REPORT_FAILED 500, INTERNAL 500.
 //
-// 요청, 응답 계약은 shared/selfeval/report.ts 다. payload 의 장별 모양은 src/lib/selfeval/reportTypes.ts 다. 조립 규칙은 api/_lib/selfeval/report/ 의 순수 함수에서 검증한다.
+// 요청, 응답 계약은 shared/selfeval/report.ts 다. payload 의 장별 모양은 core/selfeval/reportTypes.ts 다. 조립 규칙은 api/_lib/selfeval/report/ 의 순수 함수에서 검증한다.
 
 import type { Context } from "hono";
 import type { z } from "zod";
-import type { reportResponseSchema } from "../../../shared/selfeval/report.js";
+import type { reportResponseSchema } from "#shared/selfeval/report.js";
 import {
   type ReportViewShape,
   reportBody,
   reportQuery,
-} from "../../../shared/selfeval/report.js";
+} from "#shared/selfeval/report.js";
 import { callStructured } from "../../_lib/ai/gemini.js";
 import { createAiTrace } from "../../_lib/ai/telemetry/trace.js";
 import { userFactory } from "../../_lib/hono/factory.js";

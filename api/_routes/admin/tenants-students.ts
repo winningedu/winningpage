@@ -12,7 +12,12 @@
 //   권한: 메뉴 serviceCreditAdjust(GET view, PUT edit)와 GET 은 tenants view 이상(기관 설정은 RLS 가 tenants view 로 제한한다). 스쿨멘토 전용(위닝은 404).
 
 import { zValidator } from "@hono/zod-validator";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+import {
+  isEnrollmentGrade,
+  isEnrollmentNumber,
+} from "#core/console/enrollmentInput.js";
+import type { Database, Tables } from "#core/db/database.types.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import {
   type MovedStudent,
   moveStudentBody,
@@ -21,15 +26,10 @@ import {
   type StudentUsage,
   type StudentUsageSaved,
   studentUsageQuery,
-} from "../../../shared/tenants/students.js";
-import type { Database, Tables } from "../../../src/types/database.types.js";
+} from "#shared/tenants/students.js";
 import { assertSectionPermission } from "../../_lib/adminPermission.js";
 import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
 import { enrollmentRpcProblem } from "../../_lib/console/enrollmentErrors.js";
-import {
-  isEnrollmentGrade,
-  isEnrollmentNumber,
-} from "../../_lib/console/enrollmentInput.js";
 import { admin, userClient } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import {

@@ -1,7 +1,7 @@
 // GET /api/goal/admin/cuts/rows 계약 검증.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { cutsRowsResponse } from "../../../../shared/goal/admin-cuts.js";
+import { cutsRowsResponse } from "#shared/goal/admin-cuts.js";
 import { seedAdmin } from "../../../_lib/admin-sections/sectionTestKit.js";
 import {
   createKitState,

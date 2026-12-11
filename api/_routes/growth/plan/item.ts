@@ -29,12 +29,12 @@
 // 소유자 격리: service_role 로 쓰므로 모든 쿼리에 profile_id 조건을 건다.
 
 import type { z } from "zod";
-import { GROWTH_ERROR } from "../../../../shared/growth/contract.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import { GROWTH_ERROR } from "#shared/growth/contract.js";
 import {
   planItemBody,
   type planItemResponseSchema,
-} from "../../../../shared/growth/plan-item.js";
-import { startEarly } from "../../../../src/lib/concurrency/startEarly.js";
+} from "#shared/growth/plan-item.js";
 import { loadMemberTimeZone } from "../../../_lib/growth/memberZone.js";
 import { planMetrics } from "../../../_lib/growth/plan/metrics.js";
 import { decideMutation } from "../../../_lib/growth/plan/mutations.js";

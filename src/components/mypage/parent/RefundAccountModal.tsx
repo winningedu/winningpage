@@ -1,15 +1,15 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import type { z } from "zod";
+import {
+  type setRefundAccountBody,
+  setRefundAccountResponse,
+} from "#shared/mypage/refund.js";
 import MyPageModalShell from "@/components/mypage/MyPageModalShell";
 import ModalFooter from "@/components/mypage/modal/ModalFooter";
 import RefundAccountFields from "@/components/mypage/RefundAccountFields";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ApiError, api } from "@/lib/http/client";
-import {
-  type setRefundAccountBody,
-  setRefundAccountResponse,
-} from "../../../../shared/mypage/refund.js";
 
 interface AccountRefund {
   id: number;

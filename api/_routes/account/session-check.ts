@@ -32,12 +32,12 @@ import {
   type SupabaseClient,
 } from "@supabase/supabase-js";
 import type { z } from "zod";
+import { startEarly } from "#core/concurrency/startEarly.js";
 import {
   SESSION_CHECK_CODE,
   type sessionCheckResponse,
-} from "../../../shared/account/session-check.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
+} from "#shared/account/session-check.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

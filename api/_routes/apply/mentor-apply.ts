@@ -37,7 +37,7 @@ import {
   MENTOR_APPLY_ERROR,
   mentorApplyBody,
   type mentorApplyResponseSchema,
-} from "../../../shared/apply/mentor-apply.js";
+} from "#shared/apply/mentor-apply.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

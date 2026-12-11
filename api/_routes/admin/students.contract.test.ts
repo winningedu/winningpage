@@ -1,7 +1,7 @@
 // 학생 검색 응답이 브라우저가 검증하는 계약 스키마(shared/student/contract.ts)를 통과하는지 본다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { studentSearchSchema } from "../../../shared/student/contract.js";
+import { studentSearchSchema } from "#shared/student/contract.js";
 import { callRoute, createAdminFake } from "../../_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));

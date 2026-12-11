@@ -5,11 +5,11 @@
 // 권한: 학교 관리자 또는 본사 대행.
 
 import type { z } from "zod";
-import { TEACHER_ERROR } from "../../../../shared/console/contract.js";
+import { TEACHER_ERROR } from "#shared/console/contract.js";
 import {
   importRequestSchema,
   type importResponseSchema,
-} from "../../../../shared/console/teachers/import.js";
+} from "#shared/console/teachers/import.js";
 import { teacherDbProblem } from "../../../_lib/console/teacherAccounts.js";
 import { runTeacherImport } from "../../../_lib/console/teacherImport.js";
 import { consoleAuth } from "../../../_lib/hono/console.js";

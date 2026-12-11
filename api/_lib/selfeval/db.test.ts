@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   MANUAL_ACTIVITY_ERROR,
   MANUAL_ACTIVITY_LIMIT_MESSAGE,
-} from "../../../shared/growth/manual-activity.js";
+} from "#shared/growth/manual-activity.js";
 import { ProblemError } from "../hono/problem.js";
 import {
   type ActivityRecordRow,

@@ -2,7 +2,7 @@
 // fn_enrollment_join 은 service_role 전용이라 서버가 학생 id(토큰)와 기관(프로필)을 직접 정해 넘긴다. 본문의 id 는 쓰지 않는다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { selfAssignResponse } from "../../../shared/enrollment/self-assign.js";
+import { selfAssignResponse } from "#shared/enrollment/self-assign.js";
 import { callRoute } from "../../_lib/adminRoute.testkit.js";
 
 const state = vi.hoisted(() => ({

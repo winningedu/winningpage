@@ -1,7 +1,7 @@
 // PATCH /api/console/teachers/name 계약 검증. 이름만 바꾸고 로그인 아이디는 건드리지 않는다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { nameResponseSchema } from "../../../../shared/console/teachers/name.js";
+import { nameResponseSchema } from "#shared/console/teachers/name.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {

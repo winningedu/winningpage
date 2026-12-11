@@ -69,7 +69,7 @@ import { HWP_SECTION_HTML_KEYS } from "../src/lib/admissionParsing.js";
  * 선언하고, 카테고리별 html/json 컬럼은 전부 동적 키(row[key])로만
  * 접근하므로 별도 선언 없이 unknown 인덱스로 둔다.
  */
-/** @typedef {import("../src/types/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
+/** @typedef {import("../core/db/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
 /** @typedef {Pick<ResourceTableRow, "id" | "university_name" | "detail_status" | "updated_at"> & Record<string, unknown>} ResourceRow */
 
 /**

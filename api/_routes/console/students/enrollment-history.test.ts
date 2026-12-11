@@ -1,7 +1,7 @@
 // GET /api/console/students/enrollment-history 계약 검증(W13a 학년도별 이력 창). 이름은 창 제목에 실명으로 쓴다(결정 35).
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { enrollmentHistoryResponseSchema } from "../../../../shared/console/students/enrollment-history.js";
+import { enrollmentHistoryResponseSchema } from "#shared/console/students/enrollment-history.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {

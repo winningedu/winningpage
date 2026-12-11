@@ -4,10 +4,10 @@
 // 목표 기록의 주간 창은 학생의 시간대(profiles.time_zone) 하루로 묶는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { diffDaysYMD } from "../../../src/lib/goal/calc/index.js";
-import { deriveGradeSystem } from "../../../src/lib/goal/report/aggregate.js";
-import { ymdIn } from "../../../src/lib/time/day.js";
-import type { Tables } from "../../../src/types/database.types.js";
+import type { Tables } from "#core/db/database.types.js";
+import { diffDaysYMD } from "#core/goal/calc/index.js";
+import { deriveGradeSystem } from "#core/goal/report/aggregate.js";
+import { ymdIn } from "#core/time/day.js";
 import { mockChangeScore, naesinChangeScore } from "./coaching.js";
 import { reportAreas, v3ScoresOf } from "./diagnosisStatus.js";
 import { diagnosisViewOf } from "./diagnosisView.js";

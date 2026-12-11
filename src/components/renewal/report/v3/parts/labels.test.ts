@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { COPY_TEXT } from "@/lib/diagnosis-v3/source/copyText";
-import { SCORE_SHEETS } from "@/lib/diagnosis-v3/source/scoreSheets";
+import { COPY_TEXT } from "#core/diagnosis-v3/source/copyText.js";
+import { SCORE_SHEETS } from "#core/diagnosis-v3/source/scoreSheets.js";
 import { PAGE_TITLES, SUBJECT_LABELS, VERDICT_LABELS } from "./labels";
 
 const cell = (sheet: string, r: number, c: number) =>

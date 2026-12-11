@@ -5,11 +5,11 @@
 // 학년, 반 조회는 화면이 이 행들을 거른다(요약 합계도 행에서 낸다).
 
 import type { z } from "zod";
-import type { summaryResponseSchema } from "../../../../shared/console/enrollment/summary.js";
-import { allInOrder } from "../../../../src/lib/concurrency/allInOrder.js";
-import { startEarly } from "../../../../src/lib/concurrency/startEarly.js";
-import { ymdIn } from "../../../../src/lib/time/day.js";
-import type { Tables } from "../../../../src/types/database.types.js";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import type { Tables } from "#core/db/database.types.js";
+import { ymdIn } from "#core/time/day.js";
+import type { summaryResponseSchema } from "#shared/console/enrollment/summary.js";
 import {
   compareClassName,
   gradeRank,

@@ -1,5 +1,5 @@
 // Page 7: admission comparison (22_리포트요소 r71-r77). Absent for M3 (r70), handled by LaterPages.
-import type { Page7 } from "@/lib/diagnosis-v3/types";
+import type { Page7 } from "#core/diagnosis-v3/types.js";
 import {
   Bullets,
   Note,

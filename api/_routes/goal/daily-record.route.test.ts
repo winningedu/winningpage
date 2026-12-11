@@ -6,7 +6,7 @@ import {
   dailyRecordPostResponse,
   REASON_CODES,
   TASK_CODES,
-} from "../../../shared/goal/daily-record.js";
+} from "#shared/goal/daily-record.js";
 
 const repo = vi.hoisted(() => ({
   openGoalSession: vi.fn(),

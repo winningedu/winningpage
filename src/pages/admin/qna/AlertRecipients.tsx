@@ -1,8 +1,8 @@
 import { useState } from "react";
+import { QNA_ALERT_RECIPIENTS_MAX } from "#shared/qna/admin.js";
 import { toastSuccess } from "@/pages/admin/shared/adminToast";
 import { ActionButton, Toggle } from "@/pages/admin/shared/formFields";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
-import { QNA_ALERT_RECIPIENTS_MAX } from "../../../../shared/qna/admin.js";
 import {
   useQnaAlertRecipients,
   useQnaAlertRecipientsSave,

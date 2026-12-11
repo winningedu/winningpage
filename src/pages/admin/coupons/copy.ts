@@ -1,13 +1,13 @@
 // 쿠폰 화면 문구와 표시 함수. 문구는 승인된 규범이라 값을 바꾸지 않는다.
 
-import { formatDate, formatDateTime } from "@/lib/time/format";
+import { formatDate, formatDateTime } from "#core/time/format.js";
 import {
   COUPON_DISCOUNT_TYPES,
   COUPON_ERROR,
   COUPON_GRANT_TYPES,
   type CouponRow,
-} from "../../../../shared/coupon/contract.js";
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
+} from "#shared/coupon/contract.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 // 할인 크기를 그리는 데 쓰는 쿠폰 칸.
 type DiscountSize = Pick<

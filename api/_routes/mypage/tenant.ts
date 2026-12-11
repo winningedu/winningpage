@@ -18,7 +18,7 @@ import {
   setTenantBody,
   type setTenantResponse,
   TENANT_ERROR,
-} from "../../../shared/mypage/tenant.js";
+} from "#shared/mypage/tenant.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import {
   methodNotAllowed,

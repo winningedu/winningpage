@@ -12,8 +12,8 @@
 //   (api/_lib/phoneCode.js)와 규칙이 짝을 이룬다. 여기에 사본을 두면 두 규칙이 조용히 갈라진다.
 //   import { normalizePhone, isValidMobile } from './phoneVerification';
 
-import { ymdIn } from "@/lib/time/day";
-import { browserTimeZone } from "@/lib/time/zone";
+import { ymdIn } from "#core/time/day.js";
+import { browserTimeZone } from "#core/time/zone.js";
 
 // 기존 5곳이 쓰던 정규식 그대로. 의도적으로 느슨하다(TLD·길이 제한 없음) —
 // 최종 판정은 어차피 발송 성공 여부이고, 과한 정규식은 정상 주소를 막는 쪽이 더 흔하다.

@@ -2,7 +2,7 @@
 // 쿼리 파싱, 검색 필터 조립, 행 변환만 둔다. DB 호출은 핸들러가 한다.
 // 페이지 파싱과 ilike 이스케이프는 성장설계 운영 목록과 같은 규칙이라 그대로 가져다 쓴다.
 
-import type { Tables } from "../../../../src/types/database.types.js";
+import type { Tables } from "#core/db/database.types.js";
 import { escapeIlike, parseListQuery } from "../../growth/ops/list.js";
 import { parseStepState, progress } from "../session.js";
 import type { ReportType, StepTerminal } from "../types.js";

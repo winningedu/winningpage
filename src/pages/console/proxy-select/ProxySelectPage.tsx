@@ -5,13 +5,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import { Button } from "@/components/ui/button";
-import { api } from "@/lib/http/client";
-import { cn } from "@/lib/utils";
 import {
   type ProxyStartRequest,
   proxyStartResponseSchema,
-} from "../../../../shared/console/proxy/start.js";
+} from "#shared/console/proxy/start.js";
+import { Button } from "@/components/ui/button";
+import { api } from "@/lib/http/client";
+import { cn } from "@/lib/utils";
 import EmptyMessage from "../EmptyMessage";
 import Notice from "../Notice";
 import TextField from "../TextField";

@@ -67,14 +67,14 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
+import type { Tables } from "#core/db/database.types.js";
 import {
   type clientSubmissionSchema,
   submissionBody,
   type submissionFormResponse,
   submissionQuery,
   type submissionSaveResponse,
-} from "../../../shared/performance/submission.js";
-import type { Tables } from "../../../src/types/database.types.js";
+} from "#shared/performance/submission.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, problemResponse } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

@@ -6,20 +6,20 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import type { z } from "zod";
-import { Button } from "@/components/ui/button";
-import { HOMEPAGE_PREFIX, withoutBareScheme } from "@/lib/homepage";
-import { ApiError, api } from "@/lib/http/client";
-import { cn } from "@/lib/utils";
-import { CONSOLE_ERROR } from "../../../shared/console/contract.js";
+import { CONSOLE_ERROR } from "#shared/console/contract.js";
 import {
   type OrgInfoConfirmRequest,
   orgInfoConfirmResponseSchema,
-} from "../../../shared/console/org-info/confirm.js";
+} from "#shared/console/org-info/confirm.js";
 import {
   type OrgInfoPatchRequest,
   orgInfoPatchResponseSchema,
   orgInfoResponseSchema,
-} from "../../../shared/console/org-info.js";
+} from "#shared/console/org-info.js";
+import { Button } from "@/components/ui/button";
+import { HOMEPAGE_PREFIX, withoutBareScheme } from "@/lib/homepage";
+import { ApiError, api } from "@/lib/http/client";
+import { cn } from "@/lib/utils";
 import { CONSOLE_BASE, findMenuItem, menuLabel } from "./menu";
 import Notice from "./Notice";
 import PageHeader from "./PageHeader";

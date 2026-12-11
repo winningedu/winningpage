@@ -1,13 +1,13 @@
 // GET /api/console/coaching/report 계약 검증(W9b 리포트 보기 전용). 글만 돌려주고 열람마다 report_view 를 남긴다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { coachingReportResponseSchema } from "../../../../shared/console/coaching/report.js";
-import { scoreDiagnosisV3 } from "../../../../src/lib/diagnosis-v3/index.js";
+import { scoreDiagnosisV3 } from "#core/diagnosis-v3/index.js";
 import {
   CALC_EXAMPLE_CONTEXT,
   validAnswers,
-} from "../../../../src/lib/diagnosis-v3/testFixtures.js";
-import { SCHEMA_VERSION } from "../../../../src/lib/diagnosis-v3/version.js";
+} from "#core/diagnosis-v3/testFixtures.js";
+import { SCHEMA_VERSION } from "#core/diagnosis-v3/version.js";
+import { coachingReportResponseSchema } from "#shared/console/coaching/report.js";
 import { callRoute } from "../../../_lib/adminRoute.testkit.js";
 import type { KitState } from "../../../_lib/console/consoleTestKit.js";
 import {

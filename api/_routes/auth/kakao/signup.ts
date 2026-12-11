@@ -18,7 +18,7 @@ import {
   KAKAO_PENDING_MODE,
   kakaoSignupBody,
   type kakaoSignupResponseSchema,
-} from "../../../../shared/auth/kakao.js";
+} from "#shared/auth/kakao.js";
 import { auditKakaoLink } from "../../../_lib/auth/kakao/audit.js";
 import {
   clearKakaoCookie,

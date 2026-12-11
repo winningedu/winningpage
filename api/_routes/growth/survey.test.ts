@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   surveyBootstrapResponseSchema,
   surveySaveResponseSchema,
-} from "../../../shared/growth/survey.js";
+} from "#shared/growth/survey.js";
 import {
   callRoute,
   createAdminFake,

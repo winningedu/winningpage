@@ -1,13 +1,13 @@
 // 성장설계 공용 타입. 여러 모듈이 같은 유니온을 각자 정의하지 않도록 한곳에 둔다.
 
 import type { z } from "zod";
+import type { Tables } from "#core/db/database.types.js";
 import type {
   surveyAnswersSchema,
   surveyPickSchema,
   surveyQuestionSchema,
   surveyValueSchema,
-} from "../../../shared/growth/survey.js";
-import type { Tables } from "../../../src/types/database.types.js";
+} from "#shared/growth/survey.js";
 import type { AxisVerdict } from "./axes.js";
 import type { ConsistencyVerdict } from "./consistency.js";
 import type { ActivitySource } from "./intake/collectSummary.js";

@@ -14,8 +14,8 @@ import {
   useState,
 } from "react";
 import type { z } from "zod";
+import type { kakaoPendingResponseSchema } from "#shared/auth/kakao.js";
 import { birthYmdOf, todayYmd } from "@/lib/validators";
-import type { kakaoPendingResponseSchema } from "../../shared/auth/kakao.js";
 
 type MemberType = "student" | "parent" | null;
 

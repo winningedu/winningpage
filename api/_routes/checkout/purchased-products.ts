@@ -8,7 +8,7 @@
 //   200 { items }   401 UNAUTHENTICATED   500
 
 import type { z } from "zod";
-import type { purchasedProductsResponse } from "../../../shared/checkout/purchased-products.js";
+import type { purchasedProductsResponse } from "#shared/checkout/purchased-products.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

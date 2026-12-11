@@ -6,7 +6,7 @@ import {
   UNIVERSITY_DEPARTMENTS_LIMIT,
   universityDepartmentsQuery,
   type universityDepartmentsResponse,
-} from "../../../shared/admission-public/university-search.js";
+} from "#shared/admission-public/university-search.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

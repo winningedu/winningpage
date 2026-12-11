@@ -8,7 +8,7 @@ import type {
   ReportRole,
   ReportTagMap,
   ReportUnreflectedReason,
-} from "../../../../src/lib/selfeval/reportTypes.js";
+} from "#core/selfeval/reportTypes.js";
 import { REASON_LABELS, ROLE_LABELS, recommendText } from "./copy.js";
 import { dotDate } from "./date.js";
 import type {

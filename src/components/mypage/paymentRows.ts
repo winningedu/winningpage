@@ -2,10 +2,10 @@
 // 학부모 결제 내역(parent/ParentPaymentsTab)이 같은 규칙을 써야 한다.
 // 두 화면이 각자 구현하면 같은 주문이 서로 다른 배지·다른 주문번호로 보인다.
 
+import { formatDate } from "#core/time/format.js";
 import { PRICE_LABELS } from "@/components/pricing/price";
 import { formatKRW } from "@/data/pricingCatalog";
 import type { CashReceiptInfo } from "@/hooks/usePaymentConfirmation";
-import { formatDate } from "@/lib/time/format";
 
 type OrderStatusInput = {
   id?: string;

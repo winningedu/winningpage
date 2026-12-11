@@ -1,19 +1,19 @@
 // 목표관리 학생 현황의 HTTP 호출(/api/goal/admin/...). 요청, 응답 스키마는 서버와 같은 계약(shared/goal/admin-students.ts)을 쓴다.
 // 행은 컬럼이 많은 뷰라 계약이 화면이 읽는 필드만 적고 나머지는 열어 둔다.
 
-import { api } from "@/lib/http/client";
 import {
   type GoalListParams,
   goalRecordsResponse,
   goalStudentDetailResponse,
   goalStudentsResponse,
   resendReportResponse,
-} from "../../../../shared/goal/admin-students.js";
+} from "#shared/goal/admin-students.js";
+import { api } from "@/lib/http/client";
 
 export type {
   GoalListParams,
   GoalStudentFilter,
-} from "../../../../shared/goal/admin-students.js";
+} from "#shared/goal/admin-students.js";
 
 export const goalStudentKeys = {
   all: ["admin", "goalStudents"] as const,

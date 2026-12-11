@@ -1,7 +1,7 @@
 // app_settings(key text, value jsonb) 공용 리더. 서버 라우트(GET /api/admission/app-setting)가 허용한 키만 읽는다.
 // 훅이 아닌 곳(라우트 미들웨어)이 queryClient.fetchQuery 로 읽는다. 화면은 src/lib/admission/hooks.ts 의 useAppSettingBool 을 쓴다.
 
-import type { PUBLIC_SETTING_KEYS } from "../../shared/admission-public/settings.js";
+import type { PUBLIC_SETTING_KEYS } from "#shared/admission-public/settings.js";
 import { appSettingBoolQuery } from "./admission/appSetting";
 import { queryClient } from "./queryClient";
 

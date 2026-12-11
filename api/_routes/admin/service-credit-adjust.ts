@@ -22,7 +22,7 @@ import {
   type AdjustResult,
   adjustBody,
   SERVICE_CREDIT_ERROR,
-} from "../../../shared/service-credit/contract.js";
+} from "#shared/service-credit/contract.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { idempotency } from "../../_lib/hono/idempotency.js";

@@ -18,7 +18,7 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => kit.admin,
 }));
 
-import { mentorApplicationSchema } from "../../../shared/mentor-application/contract.js";
+import { mentorApplicationSchema } from "#shared/mentor-application/contract.js";
 import { app } from "../app.js";
 
 const handler = { app, path: "/api/admin/mentor-applications/:id" };

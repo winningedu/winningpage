@@ -23,24 +23,20 @@
 // [studentProfileId] 하나로 넘기면 그 학생 한 명분만 조회한다(기록이 없어도
 // 항목은 만들어진다 — "기록이 없어도 재발송 허용" 요구사항).
 
-import {
-  type ResendReportResult,
-  resendReportBody,
-} from "../../../../shared/goal/admin-students.js";
-import { PROBLEM_CODE } from "../../../../shared/http/codes.js";
-import {
-  diffDaysYMD,
-  getMondayYMD,
-  toYMD,
-} from "../../../../src/lib/goal/calc/index.js";
-import { ymdIn } from "../../../../src/lib/time/day.js";
+import { diffDaysYMD, getMondayYMD, toYMD } from "#core/goal/calc/index.js";
 import {
   dailyReportDispatchYmd,
   dispatchAt,
   MAX_RESEND_DAYS_AGO,
   monthlyReportDispatchYmd,
   weeklyReportDispatchYmd,
-} from "../../../_lib/goal/reportResendPolicy.js";
+} from "#core/goal/reportResendPolicy.js";
+import { ymdIn } from "#core/time/day.js";
+import {
+  type ResendReportResult,
+  resendReportBody,
+} from "#shared/goal/admin-students.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import type { ReportSendSummary } from "../../../_lib/goal/reportSend.js";
 import {
   loadDailyReportInputs,

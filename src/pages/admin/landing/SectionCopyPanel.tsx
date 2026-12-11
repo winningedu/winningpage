@@ -1,16 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
+import {
+  type SectionCopy,
+  type SectionCopyInput,
+  sectionCopy,
+} from "#shared/home-section-copy/contract.js";
 import type { SectionKey } from "@/components/landing/useHomeSectionCopy";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiError, api } from "@/lib/http/client";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
-import {
-  type SectionCopy,
-  type SectionCopyInput,
-  sectionCopy,
-} from "../../../../shared/home-section-copy/contract.js";
 
 type Status = { kind: "ok" | "error"; message: string } | null;
 

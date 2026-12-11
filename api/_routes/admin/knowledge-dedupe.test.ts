@@ -1,7 +1,7 @@
 // POST /api/admin/knowledge-dedupe 계약 검증. 권한, 본문 검증, 응답 모양.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { knowledgeDedupeResultSchema } from "../../../shared/knowledge/contract.js";
+import { knowledgeDedupeResultSchema } from "#shared/knowledge/contract.js";
 import {
   argsOf,
   callRoute,

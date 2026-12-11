@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { SITES } from "./src/config/sites";
+import { SITES } from "./core/sites/sites";
 import { transformSiteHtml } from "./vite.siteHtml.mjs";
 
 const REAL_INDEX_HTML = readFileSync(

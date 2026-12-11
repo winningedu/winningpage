@@ -1,4 +1,4 @@
-import { USAGE_GUIDE_SERVICE_OPTIONS } from "../../api/_lib/consult/usageGuideServices.js";
+import { USAGE_GUIDE_SERVICE_OPTIONS } from "#shared/consult/usageGuideServices.js";
 import { type ConsultApplyCopy, ConsultApplyPage } from "./PremiumApply";
 
 // 이용신청 > 이용안내 (스쿨멘토). 프리미엄 이용 화면과 같은 틀(안내서 뷰어 + 문의 폼)에

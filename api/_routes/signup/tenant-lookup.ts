@@ -13,7 +13,7 @@ import {
   SIGNUP_ERROR,
   tenantLookupBody,
   type tenantLookupResponseSchema,
-} from "../../../shared/signup/tenant-lookup.js";
+} from "#shared/signup/tenant-lookup.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

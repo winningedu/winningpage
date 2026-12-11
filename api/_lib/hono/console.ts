@@ -5,8 +5,8 @@
 //   라우트 파일마다 const guard = consoleAuth({...}) 를 하나 만들어 메서드 라우트의 첫 미들웨어로 쓴다.
 //   감사 행은 라우트가 writeConsoleAuditLog 로 직접 남긴다(콘솔 라우트에는 자동 감사 행이 없다).
 
-import { CONSOLE_ERROR } from "../../../shared/console/contract.js";
-import { PROBLEM_CODE } from "../../../shared/http/codes.js";
+import { CONSOLE_ERROR } from "#shared/console/contract.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import { resolveConsoleActor } from "../console/actor.js";
 import { resolveUser } from "../httpAuth.js";
 import { AUTH_REQUIRED_MESSAGE } from "../httpResponse.js";

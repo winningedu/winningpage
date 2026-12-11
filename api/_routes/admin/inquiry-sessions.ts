@@ -13,7 +13,7 @@ import {
   type InquirySessionsPage,
   sessionIdParams,
   sessionListQuery,
-} from "../../../shared/inquiry-session/contract.js";
+} from "#shared/inquiry-session/contract.js";
 import { admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import {
