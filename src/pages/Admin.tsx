@@ -133,6 +133,7 @@ import RefundRowActions, {
 import RefundStudentName from "@/pages/admin/revenue/RefundStudentName";
 import RevenueAdmin from "@/pages/admin/revenue/RevenueAdmin";
 import { refundKeys } from "@/pages/admin/revenue/refundApi";
+import SalesAdjustAdmin from "@/pages/admin/revenue/SalesAdjustAdmin";
 import SelfevalSessionsAdmin from "@/pages/admin/selfeval/SelfevalSessionsAdmin";
 import ServiceCreditAdjustEntry from "@/pages/admin/service-credit/ServiceCreditAdjustEntry";
 import DailySettlementAdmin from "@/pages/admin/settlement/DailySettlementAdmin";
@@ -458,6 +459,7 @@ const MENU_GROUPS: { title: string; items: AdminMenuItem[] }[] = [
     title: "매출·결제관리",
     items: [
       { key: "revenue", label: "매출/환불 관리" },
+      { key: "salesAdjust", label: "매출조정/매출취소" },
       // 「매출 조정」·「매출 정산」·「일일정산」은 2026-08-23 에 없앴다.
       // 셋 다 운영자가 손으로 적는 수기 장부였고, 앞의 둘은 화면이 그리던 컬럼이
       // 실제 payments 스키마에 아예 없어 빈 화면으로 떠 있었다. 실제 결제
@@ -570,6 +572,7 @@ const CUSTOM_COMPONENT_REGISTRY: Record<
   goalStudents: GoalStudentsAdmin,
   adminAccessLogs: AccessLogsAdmin,
   revenue: RevenueAdmin,
+  salesAdjust: SalesAdjustAdmin,
   dailySettlement: DailySettlementAdmin,
   monthlySettlement: MonthlySettlementAdmin,
   memberPurge: MemberPurgeAdmin,
