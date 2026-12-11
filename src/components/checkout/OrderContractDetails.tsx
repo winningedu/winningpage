@@ -1,6 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { formatDate, formatDateTime } from "#core/time/format.js";
+import {
+  formatDate,
+  formatDateTime,
+  lastUsableDay,
+} from "#core/time/format.js";
 import { orderContractQuery } from "@/components/checkout/api";
 
 interface Row {
@@ -20,7 +24,7 @@ const WITHDRAWAL_NOTICE =
 function usageText(period: { startsAt: string; expiresAt: string | null }) {
   const start = formatDate(period.startsAt);
   return period.expiresAt
-    ? `${start} ~ ${formatDate(period.expiresAt)}`
+    ? `${start} ~ ${lastUsableDay(period.expiresAt)}`
     : `${start}부터`;
 }
 

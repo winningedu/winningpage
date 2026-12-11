@@ -59,7 +59,8 @@ describe("OrderContractDetails", () => {
     expect(screen.getByText("25,000원")).toBeVisible();
     // 브라우저 시간대로 바꿔 보인다.
     expect(screen.getByText("2026-12-07 10:00")).toBeVisible();
-    expect(screen.getByText("2026-12-07 ~ 2027-01-08")).toBeVisible();
+    // 만료 시각(2027-01-08 0시)은 배타 상한이라 마지막 이용일은 그 전날이다(PRD-04#10.6).
+    expect(screen.getByText("2026-12-07 ~ 2027-01-07")).toBeVisible();
     expect(screen.getByText("김학부모")).toBeVisible();
     expect(mocks.get).toHaveBeenCalledWith(
       "checkout/order-contract",
