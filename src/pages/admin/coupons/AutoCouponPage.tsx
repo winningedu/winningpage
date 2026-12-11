@@ -1,9 +1,5 @@
 import { AUTO_TITLE, SETTING_GROUP_TITLES } from "@/pages/admin/coupons/copy";
-import {
-  autoForm,
-  designatedErrors,
-  designatedPayload,
-} from "@/pages/admin/coupons/form";
+import { autoErrors, autoForm, autoPayload } from "@/pages/admin/coupons/form";
 import BasicSection from "@/pages/admin/coupons/form/BasicSection";
 import BenefitSection from "@/pages/admin/coupons/form/BenefitSection";
 import CouponSettingScreen from "@/pages/admin/coupons/form/CouponSettingScreen";
@@ -19,8 +15,8 @@ export default function AutoCouponPage() {
     <CouponSettingScreen
       title={AUTO_TITLE}
       initial={autoForm}
-      errorsOf={designatedErrors}
-      payloadOf={designatedPayload}
+      errorsOf={autoErrors}
+      payloadOf={autoPayload}
     >
       {(props) => (
         <>

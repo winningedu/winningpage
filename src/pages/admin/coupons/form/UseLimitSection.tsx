@@ -12,13 +12,17 @@ import type {
 
 // 사용 횟수(CPN-03#8).
 export default function UseLimitSection({
+  errors,
   form,
   patch,
 }: CouponSectionProps<AutoCouponForm>) {
   const name = useId();
 
   return (
-    <fieldset className="flex flex-col gap-2">
+    <fieldset
+      className="flex flex-col gap-2"
+      aria-describedby={errors.use_limit ? `${name}-error` : undefined}
+    >
       <legend className="mb-2 text-sm font-semibold">{USE_LIMIT_LABEL}</legend>
       <div className="flex gap-4">
         {USE_LIMIT_OPTIONS.map((option) => (
@@ -52,6 +56,11 @@ export default function UseLimitSection({
           />
           회 까지 사용 가능
         </div>
+      )}
+      {errors.use_limit && (
+        <p id={`${name}-error`} className="text-xs text-destructive">
+          {errors.use_limit}
+        </p>
       )}
     </fieldset>
   );

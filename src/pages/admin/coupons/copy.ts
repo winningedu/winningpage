@@ -222,6 +222,7 @@ export const USE_LIMIT_OPTIONS = [
   { value: "limit", label: "제한" },
   { value: "none", label: "제한 없음" },
 ] as const;
+export const UNSUPPORTED_TEXT = "아직 저장할 수 없는 설정이에요.";
 export const QUANTITY_ERROR_TEXT =
   "총 발행 수량은 1 이상의 정수만 넣어 주세요.";
 export const DESIGNATED_NAME_LABEL = "쿠폰명(필수)";

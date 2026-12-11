@@ -11,7 +11,11 @@ vi.mock(
 
 import { toast } from "@/components/ui/toast";
 import { callsTo, on, resetApi } from "@/pages/admin/coupons/fakeApi";
-import { listBody, renderCoupons } from "@/pages/admin/coupons/testKit";
+import {
+  couponRow,
+  listBody,
+  renderCoupons,
+} from "@/pages/admin/coupons/testKit";
 
 beforeEach(() => {
   resetApi();
@@ -200,5 +204,91 @@ test.each([
     expect(screen.getByRole("radio", { name: benefit })).toBeChecked();
     expect(expiry.getByRole("radio", { name: expiryName })).toBeChecked();
     expect(uses.getByRole("radio", { name: usesName })).toBeChecked();
+  },
+);
+
+// 지금 저장할 수 있는 조합(신규 회원가입, 제한 없음, 1회)을 채운다.
+function fill(
+  expiryName: string | null = "제한 없음",
+  usesName: string | null = "제한",
+  count = "1",
+) {
+  setName("가입 축하");
+  fireEvent.change(screen.getByRole("spinbutton", { name: "할인 금액" }), {
+    target: { value: "3000" },
+  });
+  if (expiryName)
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "사용 기한" })).getByRole(
+        "radio",
+        { name: expiryName },
+      ),
+    );
+  if (usesName) {
+    const uses = within(screen.getByRole("group", { name: "사용 횟수" }));
+    fireEvent.click(uses.getByRole("radio", { name: usesName }));
+    if (usesName === "제한")
+      fireEvent.change(uses.getByRole("textbox"), {
+        target: { value: count },
+      });
+  }
+}
+
+test.each([
+  ["등록", false],
+  ["임시저장", true],
+])(
+  "%s 버튼은 신규 가입 때 발급되는 기한 없는 쿠폰을 만든다",
+  async (button, isDraft) => {
+    on("POST", "admin/coupons", couponRow);
+    // jsdom 의 close 는 문서를 없앤다. 스크립트가 열지 않은 창처럼 두면 목록으로 간다.
+    vi.spyOn(window, "close").mockImplementation(() => {});
+    const { router } = await openAuto();
+    fill();
+
+    press(button);
+
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/admin/coupons"),
+    );
+    expect(callsTo("POST", "admin/coupons")).toHaveLength(1);
+    expect(callsTo("POST", "admin/coupons")[0]?.options.json).toMatchObject({
+      title: "가입 축하",
+      discount_amount: 3000,
+      grant_type: "granted",
+      grant_on_signup: true,
+      valid_from: null,
+      valid_until: null,
+      max_uses_per_user: 1,
+      max_redemptions: null,
+      is_draft: isDraft,
+      is_active: !isDraft,
+    });
+  },
+);
+
+const UNSUPPORTED = "아직 저장할 수 없는 설정이에요.";
+
+test.each([
+  [null, "제한", "1", "사용 기한", "사용 기한 항목을 입력해주세요."],
+  ["제한 없음", null, "1", "사용 횟수", "사용 횟수 항목을 입력해주세요."],
+  ["제한 없음", "제한", "", "사용 횟수", "사용 횟수 항목을 입력해주세요."],
+  // 아래는 저장할 칸이 없거나 DB 제약에 어긋나 조용히 다른 값으로 만들지 않는다.
+  ["만료일 설정", "제한", "1", "사용 기한", UNSUPPORTED],
+  ["제한 없음", "제한", "2", "사용 횟수", UNSUPPORTED],
+  ["제한 없음", "제한 없음", "", "사용 횟수", UNSUPPORTED],
+])(
+  "사용 기한 %s, 사용 횟수 %s %s 는 %s 칸에서 막는다",
+  async (expiryName, usesName, count, groupName, message) => {
+    await openAuto();
+    fill(expiryName, usesName, count);
+
+    for (const button of ["등록", "임시저장"]) {
+      press(button);
+      expect(
+        screen.getByRole("group", { name: groupName }),
+      ).toHaveAccessibleDescription(message);
+    }
+    expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
   },
 );

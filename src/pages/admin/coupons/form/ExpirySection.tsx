@@ -12,13 +12,17 @@ import type {
 
 // 사용 기한(CPN-03#7). 정해진 날짜가 아니라 받은 고객마다 발급일부터 센다.
 export default function ExpirySection({
+  errors,
   form,
   patch,
 }: CouponSectionProps<AutoCouponForm>) {
   const id = useId();
 
   return (
-    <fieldset className="flex flex-col gap-2">
+    <fieldset
+      className="flex flex-col gap-2"
+      aria-describedby={errors.expiry ? `${id}-error` : undefined}
+    >
       <legend className="mb-2 text-sm font-semibold">{EXPIRY_LABEL}</legend>
       {EXPIRY_OPTIONS.map((option) => {
         const selected = form.expiry === option.value;
@@ -65,6 +69,11 @@ export default function ExpirySection({
           </div>
         );
       })}
+      {errors.expiry && (
+        <p id={`${id}-error`} className="text-xs text-destructive">
+          {errors.expiry}
+        </p>
+      )}
     </fieldset>
   );
 }

@@ -7,6 +7,7 @@ import {
   FIELD_LABEL,
   GRANT_TYPES,
   QUANTITY_ERROR_TEXT,
+  UNSUPPORTED_TEXT,
 } from "@/pages/admin/coupons/copy";
 import type {
   AutoCouponForm,
@@ -135,6 +136,17 @@ export function designatedPayload(
   };
 }
 
+// 자동발급 쿠폰은 가입할 때 발급하고(grant_on_signup) 정해진 사용 기간을 두지 않는다(CPN-03#7).
+export function autoPayload(
+  form: AutoCouponForm,
+  isDraft: boolean,
+): CouponSaveInput {
+  return designatedPayload(
+    { ...form, grant_on_signup: true, valid_from: "", valid_until: "" },
+    isDraft,
+  );
+}
+
 // 총 발행 수량은 비우거나(무제한) 1 이상의 정수다(CPN-01#9).
 function isQuantity(value: number | string) {
   const count = Number(value);
@@ -167,6 +179,27 @@ export function designatedErrors(form: CouponForm): CouponFormErrors {
     errors.valid_until = "종료일은 시작일과 같거나 뒤여야 해요";
   if (!isQuantity(form.max_redemptions))
     errors.max_redemptions = QUANTITY_ERROR_TEXT;
+
+  return errors;
+}
+
+// 지금 저장할 수 있는 것은 사용 기한 "제한 없음"과 1회 사용뿐이다. N일 기한은 칸이 없고,
+// 발급 쿠폰의 사용 횟수는 DB CHECK(coupons_cap_derived_from_grant_type_check)가 1로 정한다.
+export function autoErrors(
+  form: AutoCouponForm,
+): CouponFormErrors<AutoCouponForm> {
+  const errors: CouponFormErrors<AutoCouponForm> = designatedErrors(form);
+
+  if (form.expiry === "") errors.expiry = "사용 기한 항목을 입력해주세요.";
+  else if (form.expiry === "days") errors.expiry = UNSUPPORTED_TEXT;
+
+  if (
+    form.use_limit === "" ||
+    (form.use_limit === "limit" && form.use_count === "")
+  )
+    errors.use_limit = "사용 횟수 항목을 입력해주세요.";
+  else if (form.use_limit === "none" || Number(form.use_count) !== 1)
+    errors.use_limit = UNSUPPORTED_TEXT;
 
   return errors;
 }
