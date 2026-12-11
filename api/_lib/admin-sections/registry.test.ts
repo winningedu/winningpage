@@ -105,6 +105,9 @@ describe("섹션 레지스트리", () => {
     expect(SECTIONS.refundRequests.listOnlyColumns).toEqual([
       "student_paid",
       "student_name",
+      "tenant_name",
+      "paid_amount",
+      "processed_by_name",
     ]);
   });
 

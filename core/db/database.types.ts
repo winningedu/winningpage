@@ -8908,9 +8908,11 @@ export type Database = {
           order_item_id: number | null;
           order_item_ids: number[] | null;
           order_name: string | null;
+          paid_amount: number | null;
           parent_profile_id: string | null;
           policy_code: string | null;
           processed_by: string | null;
+          processed_by_name: string | null;
           quote: Json | null;
           reason: string | null;
           refund_account: string | null;
@@ -8923,6 +8925,7 @@ export type Database = {
           student_name: string | null;
           student_paid: boolean | null;
           student_profile_id: string;
+          tenant_name: string | null;
           terms_version: string;
           toss_cancel: Json | null;
           transfer_proof: string | null;

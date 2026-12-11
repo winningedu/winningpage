@@ -1,4 +1,3 @@
-import { BANK_OPTIONS } from "@/lib/paymentReceiptFormat";
 import {
   LEDGER_STATUS_OPTIONS,
   REFUND_STATUS_OPTIONS,
@@ -23,7 +22,7 @@ import type { FieldOption } from "@/pages/admin/types";
 interface RevenueColumn {
   key: string;
   label: string;
-  type?: "money" | "date" | "select" | "yesNo";
+  type?: "money" | "date" | "datetime" | "select";
   options?: FieldOption[];
 }
 
@@ -152,7 +151,15 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
     title: "환불 신청 내역", // MyPage.jsx:642 재사용(같은 데이터의 고객 쪽 헤딩)
     table: "refund_requests",
     listTable: "admin_refund_request_entries",
-    listOnlyColumns: ["student_paid", "student_name"],
+    listOnlyColumns: [
+      "student_paid",
+      "student_name",
+      "tenant_name",
+      "paid_amount",
+      "processed_by_name",
+    ],
+    // REV-02#4.1 은 주문번호와 수강자명, REV-02#1.19 는 대장과 같은 프로그램 검색을 요구한다.
+    searchKeys: ["order_id", "student_name", "order_name"],
     searchPlaceholder: "환불 신청 검색",
     excel: true,
     // REV-02#8: 다운로드 규칙은 REV-01#18과 같다. 환불 계좌번호가 함께 나가므로 게이트를 탄다.
@@ -163,31 +170,23 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
     hideRowEdit: true,
     columns: [
       { key: "order_id", label: "주문번호" },
-      { key: "amount", label: "환불 신청 금액", type: "money" },
-      { key: "reason", label: "신청 사유" },
-      // 가상계좌 환불에 쓰는 계좌다. refund_bank 는 은행 코드라 select 타입으로 은행명을 보인다.
-      {
-        key: "refund_bank",
-        label: "환불 은행",
-        type: "select",
-        options: BANK_OPTIONS,
-      },
-      { key: "refund_account", label: "환불 계좌번호" },
-      { key: "refund_holder", label: "환불 예금주" },
-      // 학생이 결제한 가상계좌 주문에서 학생 명의 계좌가 없어 학부모 명의 계좌로 받는 신청이다. 토스 자동 환불이 아니라 현금 환급으로 처리한다.
-      { key: "account_parent_named", label: "학부모 명의 계좌", type: "yesNo" },
+      { key: "student_name", label: "수강자명" },
+      { key: "order_name", label: "프로그램" },
+      { key: "tenant_name", label: "소속코드" },
+      { key: "paid_amount", label: "납부금액", type: "money" },
+      { key: "amount", label: "환불신청금액", type: "money" },
+      { key: "refund_method", label: "환불방법" },
+      { key: "processed_by_name", label: "처리자" },
+      { key: "reason", label: "신청사유" },
+      { key: "created_at", label: "신청일시", type: "datetime" },
+      // fn_complete_refund 가 완료 시점에 찍는다. 그 칸이 생기기 전에 처리된 건은 빈 칸이다(QA 273).
+      { key: "completed_at", label: "환불 처리일", type: "date" },
       {
         key: "status",
         label: "상태",
         type: "select",
         options: REFUND_STATUS_OPTIONS,
       },
-      { key: "created_at", label: "환불 신청일", type: "date" },
-      // QA 273 — 신청일만 있고 처리일이 없어 일자별 환불 집계도 정산 대사도 할 수
-      // 없었다. fn_complete_refund 가 완료 시점에 찍는다(20260831081100).
-      // 그 컬럼이 생기기 전에 처리된 건은 빈 칸이다 — 실제 시각을 알 수 없어
-      // 소급하지 않았다.
-      { key: "completed_at", label: "환불 처리일", type: "date" },
     ],
   },
 

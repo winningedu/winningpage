@@ -959,7 +959,13 @@ export const SECTIONS = {
     table: "refund_requests",
     // 목록은 학생이 결제한 주문인지(student_paid)를 더한 뷰에서 읽는다. 줄 버튼(반려)의 판정에 쓴다(REV-02#5).
     listTable: "admin_refund_request_entries",
-    listOnlyColumns: ["student_paid", "student_name"],
+    listOnlyColumns: [
+      "student_paid",
+      "student_name",
+      "tenant_name",
+      "paid_amount",
+      "processed_by_name",
+    ],
     // 일반 수정은 없다. 관리자 메모는 전용 API(PATCH /api/admin/refund-requests/:id/memo)만 쓴다(REV-02-1#2.2).
     allowCreate: false,
     allowUpdate: false,

@@ -205,7 +205,8 @@ begin
 end;
 $$;
 
--- 목록 뷰에 수강자명을 더한다. r.* 뒤에 칸이 붙는 순서를 지키려고 다시 만든다.
+-- 목록 뷰에 환불 처리 대장과 같은 항목(수강자명, 소속, 납부금액, 처리자)을 더한다(REV-02#1.19). 계산은 admin_refund_ledger 와 같다.
+-- r.* 뒤에 칸이 붙는 순서를 지키려고 다시 만든다.
 drop view public.admin_refund_request_entries;
 
 create view public.admin_refund_request_entries
@@ -213,12 +214,21 @@ create view public.admin_refund_request_entries
   select r.*,
          o.user_id = o.student_profile_id
            as student_paid,
-         p.name as student_name
+         coalesce(student.name, payer.name) as student_name,
+         tenant.name as tenant_name,
+         o.amount as paid_amount,
+         case
+           when r.created_by_system and r.processed_by is null then '시스템'
+           else handler.name
+         end as processed_by_name
     from public.refund_requests r
     left join public.orders o on o.id = r.order_id
-    left join public.profiles p on p.id = r.student_profile_id;
+    left join public.profiles student on student.id = r.student_profile_id
+    left join public.profiles payer on payer.id = r.user_id
+    left join public.profiles handler on handler.id = r.processed_by
+    left join public.tenants tenant on tenant.id = coalesce(student.tenant_id, payer.tenant_id);
 
-comment on view public.admin_refund_request_entries is '「환불 신청 내역」 화면의 원천(REV-02#5). refund_requests 행 전체와 student_paid(그 주문을 결제한 사람이 이용 학생 본인인지), student_name(수강자명)을 싣는다. 읽기 전용이고 관리자 서버(service_role)가 읽는다. security_invoker=on 이라 원 표의 RLS 가 그대로 적용된다.';
+comment on view public.admin_refund_request_entries is '「환불 신청 내역」 화면의 원천(REV-02#5). refund_requests 행 전체, student_paid(그 주문을 결제한 사람이 이용 학생 본인인지), 수강자명, 소속명, 납부금액, 처리자 이름을 싣는다. 읽기 전용이고 관리자 서버(service_role)가 읽는다. security_invoker=on 이라 원 표의 RLS 가 그대로 적용된다.';
 
 revoke all on public.admin_refund_request_entries from public;
 revoke all on public.admin_refund_request_entries from anon;

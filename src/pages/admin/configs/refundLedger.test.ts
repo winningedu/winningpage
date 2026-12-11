@@ -131,6 +131,38 @@ test("QA 273 — 환불 신청 내역에 신청일과 처리일이 함께 있다
   expect(keys).toContain("completed_at");
 });
 
+test("REV-02#2.1, REV-02#1.19: 환불 신청 목록은 파일23 칸에 환불 처리 대장의 항목을 더해 보인다", () => {
+  // 번호 칸과 관리 칸은 범용 표가 그린다. 환불 처리일은 QA 행 272다.
+  expect(requests.columns.map((column) => [column.key, column.label])).toEqual([
+    ["order_id", "주문번호"],
+    ["student_name", "수강자명"],
+    ["order_name", "프로그램"],
+    ["tenant_name", "소속코드"],
+    ["paid_amount", "납부금액"],
+    ["amount", "환불신청금액"],
+    ["refund_method", "환불방법"],
+    ["processed_by_name", "처리자"],
+    ["reason", "신청사유"],
+    ["created_at", "신청일시"],
+    ["completed_at", "환불 처리일"],
+    ["status", "상태"],
+  ]);
+});
+
+test("REV-02#2.3: 목록 칸에 환불 신청자가 없다", () => {
+  expect(requests.columns.map((column) => column.label)).not.toContain(
+    "환불 신청자",
+  );
+});
+
+test("REV-02#4.1: 검색창 하나로 주문번호, 수강자명, 프로그램을 찾는다", () => {
+  expect(requests.searchKeys).toEqual([
+    "order_id",
+    "student_name",
+    "order_name",
+  ]);
+});
+
 test("REV-04#2: 대장 칸이 번호부터 상태까지 차례로 있다", () => {
   // 관리 칸은 줄 버튼(RefundRowActions)이 그린다. 소속코드 칸은 무엇을 보일지 정하는 중이라 지금처럼 소속명을 보인다.
   expect(ledger.columns.map((column) => column.label)).toEqual([

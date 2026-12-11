@@ -190,6 +190,15 @@ select pg_temp.expect_text('service_role: 저장한 메모를 읽는다',
   (select length(r.admin_memo)::text from public.refund_requests r where r.id = (select id from ids where k = 'pending')), '2000');
 select pg_temp.expect_text('환불 신청 목록 뷰: 수강자명',
   (select v.student_name from public.admin_refund_request_entries v where v.id = (select id from ids where k = 'pending')), 'rm-student@t.local');
+-- 환불 처리 대장과 같은 항목(REV-02#1.19): 소속, 납부금액, 처리자.
+select pg_temp.expect_text('환불 신청 목록 뷰: 납부금액',
+  (select v.paid_amount::text from public.admin_refund_request_entries v where v.id = (select id from ids where k = 'pending')), '40000');
+select pg_temp.expect_text('환불 신청 목록 뷰: 처리 전에는 처리자가 비어 있거나 시스템이다',
+  (select coalesce(v.processed_by_name, '-') from public.admin_refund_request_entries v where v.id = (select id from ids where k = 'pending')), '-');
+select pg_temp.expect_text('환불 신청 목록 뷰: 처리한 관리자 이름',
+  (select v.processed_by_name from public.admin_refund_request_entries v where v.id = (select id from ids where k = 'complete')), 'rm-admin@t.local');
+select pg_temp.expect_text('환불 신청 목록 뷰: 소속 칸',
+  pg_temp.state_of('select tenant_name from public.admin_refund_request_entries'), 'ok');
 reset role;
 
 rollback;
