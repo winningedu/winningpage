@@ -112,6 +112,7 @@ export const REVOKE_ERROR_TEXT: Record<string, string> = {
 // 쿠폰 등록과 수정 실패 문구. 금액 CHECK(COUPON_CHECK_FAILED)와 파생 CHECK(COUPON_CAP_MISMATCH)를 가른다.
 export const COUPON_SAVE_ERROR_TEXT: Record<string, string> = {
   [COUPON_ERROR.COUPON_ENDED]: "종료한 쿠폰은 수정할 수 없습니다.",
+  [COUPON_ERROR.COUPON_NOT_DRAFT]: "임시저장 중인 쿠폰이 아닙니다.",
   [COUPON_ERROR.COUPON_CHECK_FAILED]:
     "할인 비율, 할인 금액, 최대 할인 금액, 최소 주문 금액을 확인해 주세요. 할인 비율은 1부터 99까지, 할인 금액과 최대 할인 금액은 1원 이상, 최소 주문 금액은 0원 이상이어야 합니다.",
   [COUPON_ERROR.COUPON_CAP_MISMATCH]:
@@ -193,6 +194,24 @@ export const SEARCH_INPUT_TEXT = "검색기능";
 export const SEARCH_BUTTON_TEXT = "검색버튼";
 
 export const TITLE = "쿠폰관리";
+// 지정 발행 쿠폰 등록과 수정 화면(CPN-02, CPN-04).
+export const DESIGNATED_TITLE = "지정 발행 쿠폰 정보";
+export const QUANTITY_ERROR_TEXT =
+  "총 발행 수량은 1 이상의 정수만 넣어 주세요.";
+export const DESIGNATED_NAME_LABEL = "쿠폰명(필수)";
+export const DESIGNATED_NAME_PLACEHOLDER = "쿠폰명을 작성해주세요";
+export const SETTING_GROUP_TITLES = {
+  basic: "기본 설정",
+  benefit: "혜택 설정",
+  operation: "운영 설정",
+} as const;
+
+// 쿠폰 종류. "쿠폰 등록"의 목록 순서다(CPN-01#4.2).
+export const COUPON_KINDS = [
+  "지정 발행 쿠폰",
+  "자동발급 쿠폰",
+  "코드 발행 쿠폰",
+] as const;
 
 // 폼 이탈 확인. AdminForm(AdminEngine.tsx)과 같은 문구다.
 export const UNSAVED_CONFIRM_TEXT =

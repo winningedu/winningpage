@@ -231,18 +231,33 @@ export const coupons = adminFactory
     async (c) => {
       const { id } = c.req.valid("param");
       const db = c.var.supabaseAdmin;
-      const { data, error } = await db
+      const body = c.req.valid("json");
+      let update = db
         .from("coupons")
-        .update(c.req.valid("json"))
+        .update(body)
         .eq("id", id)
-        .is("ended_at", null)
-        .select("*")
-        .maybeSingle();
+        .is("ended_at", null);
+      // 임시저장은 임시저장 중인 행만 고친다. 등록한 쿠폰이 임시저장으로 되돌아가지 않는다.
+      if (body.is_draft) update = update.eq("is_draft", true);
+      const { data, error } = await update.select("*").maybeSingle();
       if (error) throwCouponSaveError(error);
       if (data) return c.json(data satisfies CouponRow);
 
-      // 바뀐 행이 없으면 없는 쿠폰이거나 종료한 쿠폰이다.
-      await assertCouponExists(db, id);
+      // 바뀐 행이 없으면 없는 쿠폰, 종료한 쿠폰, 이미 등록한 쿠폰 가운데 하나다.
+      const current = await db
+        .from("coupons")
+        .select("ended_at")
+        .eq("id", id)
+        .maybeSingle();
+      if (current.error) throw new Error("coupon read failed");
+      if (!current.data) throw notFound("쿠폰");
+      if (body.is_draft && !current.data.ended_at) {
+        throw new ProblemError(
+          409,
+          "임시저장 중인 쿠폰이 아닙니다.",
+          COUPON_ERROR.COUPON_NOT_DRAFT,
+        );
+      }
       throw new ProblemError(
         409,
         "종료한 쿠폰은 수정할 수 없습니다.",

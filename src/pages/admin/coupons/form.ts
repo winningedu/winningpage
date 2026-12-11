@@ -2,8 +2,16 @@
 
 import type { CouponSaveInput } from "#shared/coupon/contract.js";
 import type { CouponRow } from "@/pages/admin/coupons/api";
-import { DISCOUNT_TYPES, GRANT_TYPES } from "@/pages/admin/coupons/copy";
-import type { CouponForm } from "@/pages/admin/coupons/types.js";
+import {
+  DISCOUNT_TYPES,
+  FIELD_LABEL,
+  GRANT_TYPES,
+  QUANTITY_ERROR_TEXT,
+} from "@/pages/admin/coupons/copy";
+import type {
+  CouponForm,
+  CouponFormErrors,
+} from "@/pages/admin/coupons/types.js";
 
 // 신규 등록/수정 폼 로컬 상태, NULLABLE_KEYS 3필드는 `${key}_mode` 3상태 컨트롤과
 // 짝을 이룬다(NullableField 참고). discount_amount 등 숫자 필드는 입력 중 빈 문자열도
@@ -28,18 +36,16 @@ export const FORM_KEYS: (keyof CouponForm)[] = [
   "grant_on_signup",
 ];
 
-// NULL 을 고를 수 있는 3개 필드. 3상태다:
+// 무제한을 라디오로 고르는 2개 필드. 3상태다:
 //   '' = 미선택(신규 등록의 기본값, 저장이 막힌다)
 //   'unlimited' = NULL 을 명시적으로 선택
 //   'value' = 값 입력
 // max_uses_per_user 를 비운 채 저장되면 다시 무제한 쿠폰이 되므로(이 화면이
-// 없애려는 결함 ①) "무제한" 을 고르려면 반드시 골라야 한다. valid_until /
-// max_redemptions 도 같은 NULL 규약이라 같은 컨트롤,같은 규칙을 쓴다, 필드마다
-// 다른 규칙을 두면 운영자가 어느 것이 강제인지 외워야 한다.
+// 없애려는 결함 ①) "무제한" 을 고르려면 반드시 골라야 한다. valid_until 도 같은 컨트롤을 쓴다.
+// 총 발행 수량은 비우면 한도가 없는 칸 하나다(CPN-01#9).
 export const NULLABLE_KEYS: (keyof CouponForm)[] = [
   "valid_until",
   "max_uses_per_user",
-  "max_redemptions",
 ];
 
 const GIFT_CODE_CHARSET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -86,8 +92,71 @@ export function emptyForm(): CouponForm {
     // (2026-08-12, 리뷰 BLOCK 수정).
     max_uses_per_user_mode: "unlimited",
     max_redemptions: "",
-    max_redemptions_mode: "",
   };
+}
+
+// 지정 발행 쿠폰 등록(CPN-02)의 처음 값. 고객 한 사람이 한 번 쓰는 발급형이다.
+// 쿠폰 키는 화면에 칸이 없어 만들 때 한 번 정한다. 같은 폼을 다시 보내면 키 중복으로 막혀 두 장이 생기지 않는다.
+export function designatedForm(): CouponForm {
+  return {
+    ...emptyForm(),
+    slug: crypto.randomUUID(),
+    min_amount: "",
+    grant_type: "granted",
+    max_uses_per_user_mode: "value",
+    max_uses_per_user: 1,
+  };
+}
+
+// 지정 발행 화면은 종료일을 비우면 없는 것이다. 임시저장한 쿠폰은 쓸 수 없게 꺼 둔다.
+export function designatedPayload(
+  form: CouponForm,
+  isDraft: boolean,
+): CouponSaveInput {
+  return {
+    ...formToPayload({
+      ...form,
+      valid_until_mode: form.valid_until === "" ? "unlimited" : "value",
+    }),
+    is_active: !isDraft,
+    is_draft: isDraft,
+  };
+}
+
+// 총 발행 수량은 비우거나(무제한) 1 이상의 정수다(CPN-01#9).
+function isQuantity(value: number | string) {
+  const count = Number(value);
+  return value === "" || (Number.isInteger(count) && count >= 1);
+}
+
+// 지정 발행 화면에서 등록과 임시저장을 막는 칸과 그 칸 아래에 알릴 글(CPN-02#10).
+export function designatedErrors(form: CouponForm): CouponFormErrors {
+  const errors: CouponFormErrors = {};
+  const amountKey =
+    form.discount_type === "rate" ? "discount_rate" : "discount_amount";
+
+  if (form.title.trim() === "") errors.title = "쿠폰명 항목을 입력해주세요.";
+  if (form[amountKey] === "")
+    errors[amountKey] = `${FIELD_LABEL[amountKey]} 항목을 입력해주세요.`;
+  // 범위는 DB CHECK(coupons_discount_size_check)와 같다(CPN-02#5).
+  else if (amountKey === "discount_rate") {
+    if (Number(form.discount_rate) < 1 || Number(form.discount_rate) > 99)
+      errors.discount_rate = "할인 비율은 1부터 99까지 넣어 주세요.";
+  } else if (Number(form.discount_amount) < 1)
+    errors.discount_amount = "할인 금액은 1원 이상이어야 해요.";
+  if (
+    amountKey === "discount_rate" &&
+    form.max_discount_amount !== "" &&
+    Number(form.max_discount_amount) < 1
+  )
+    errors.max_discount_amount = "최대 할인 금액은 1원 이상이어야 해요.";
+  // 두 날짜 모두 YYYY-MM-DD 라 글자 비교가 날짜 비교다.
+  if (form.valid_until !== "" && form.valid_from > form.valid_until)
+    errors.valid_until = "종료일은 시작일과 같거나 뒤여야 해요";
+  if (!isQuantity(form.max_redemptions))
+    errors.max_redemptions = QUANTITY_ERROR_TEXT;
+
+  return errors;
 }
 
 export function rowToForm(row: CouponRow): CouponForm {
@@ -110,8 +179,9 @@ export function rowToForm(row: CouponRow): CouponForm {
   form.grant_type = row.grant_type ?? "auto";
   form.grant_on_signup = row.grant_on_signup === true;
   form.valid_from = row.valid_from ?? "";
+  form.max_redemptions = row.max_redemptions ?? "";
 
-  // NULLABLE_KEYS 3필드는 `${key}_mode` 라는 별도 필드명으로 확장 접근한다 ,
+  // NULLABLE_KEYS 필드는 `${key}_mode` 라는 별도 필드명으로 확장 접근한다 ,
   // CouponForm에 이름이 정적으로 존재하지만 여기선 동적으로 조합하므로 로컬
   // Record 캐스트로 인덱싱한다(진짜 동적 키 접근 지점).
   const dynamicForm = form as unknown as Record<string, unknown>;
@@ -134,7 +204,7 @@ export function rowToCopyForm(row: CouponRow): CouponForm {
 }
 
 export function formToPayload(form: CouponForm): CouponSaveInput {
-  // NULLABLE_KEYS(3개)를 동적 키로 채우기 전까지는 내부적으로 Record로
+  // NULLABLE_KEYS 를 동적 키로 채우기 전까지는 내부적으로 Record로
   // 조립한다, 루프가 끝나면 slug/title/discount_amount 등 필수 필드까지
   // 전부 채워진 CouponInsert(=CouponUpdate와 키가 같다) 형태가 되므로 반환
   // 직전에 한 번만 좁힌다(동적 키 조립이라 정적으로 좁힐 수 없다).
@@ -168,6 +238,8 @@ export function formToPayload(form: CouponForm): CouponSaveInput {
       form.grant_type === "granted" && form.grant_on_signup === true,
     // 사용 시작일은 고르지 않으면 시작일 없음(NULL)이다.
     valid_from: form.valid_from || null,
+    max_redemptions:
+      form.max_redemptions === "" ? null : Number(form.max_redemptions),
   };
 
   const dynamicForm = form as unknown as Record<string, unknown>;
@@ -243,10 +315,11 @@ export function validateForm(form: CouponForm): keyof CouponForm | null {
     }
 
     const num = Number(form[key]);
-    // coupons_max_uses_per_user_check / coupons_max_redemptions_check 가
-    // `is null or > 0` 이다, 여기서 막지 않으면 23514 원문이 노출된다.
+    // coupons_max_uses_per_user_check 가 `is null or > 0` 이다, 여기서 막지 않으면 23514 원문이 노출된다.
     if (!Number.isInteger(num) || num <= 0) return key;
   }
+
+  if (!isQuantity(form.max_redemptions)) return "max_redemptions";
 
   // coupons_valid_period_check 를 화면에서 먼저 건다. 두 날짜 모두 YYYY-MM-DD 라 글자 비교가 날짜 비교다.
   if (
