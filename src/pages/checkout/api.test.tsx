@@ -16,7 +16,10 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 }));
 
 import { ApiError } from "@/lib/http/client";
-import { useParentCreateEnrollment } from "@/pages/checkout/api";
+import {
+  useParentCreateEnrollment,
+  useParentPurchase,
+} from "@/pages/checkout/api";
 
 function wrapper({ children }: { children: ReactNode }) {
   return (
@@ -73,5 +76,45 @@ describe("useParentCreateEnrollment Idempotency-Key", () => {
     await send({ originalOrderId: "o1", productIds: ["p1"] });
 
     expect(keyOf(1)).not.toBe(keyOf(0));
+  });
+});
+
+describe("useParentPurchase", () => {
+  const body = { userId: "u1", items: [{ id: "p1" }] };
+  const created = {
+    orderId: "o1",
+    orderName: "진단",
+    listAmount: 1000,
+    discountAmount: 0,
+    amount: 1000,
+  };
+
+  async function purchase() {
+    const { result } = renderHook(() => useParentPurchase(), { wrapper });
+    return result.current.mutateAsync(body).catch((error) => error);
+  }
+
+  it("checkout/parent-purchase 로 보내고 응답을 계약대로 읽는다", async () => {
+    mocks.post.mockResolvedValue(created);
+
+    expect(await purchase()).toEqual(created);
+    expect(mocks.post.mock.calls[0]?.[0]).toBe("checkout/parent-purchase");
+    expect(keyOf(0)).toBeTruthy();
+  });
+
+  it("응답을 못 받은 재전송은 같은 키, 서버 응답을 받은 뒤에는 새 키를 쓴다", async () => {
+    mocks.post.mockRejectedValue(
+      new ApiError({ status: null, code: "TIMEOUT", detail: "시간 초과" }),
+    );
+    await purchase();
+    await purchase();
+    expect(keyOf(1)).toBe(keyOf(0));
+
+    mocks.post.mockRejectedValue(
+      new ApiError({ status: 409, code: "CHILD_NOT_LINKED", detail: "x" }),
+    );
+    await purchase();
+    await purchase();
+    expect(keyOf(3)).not.toBe(keyOf(2));
   });
 });
