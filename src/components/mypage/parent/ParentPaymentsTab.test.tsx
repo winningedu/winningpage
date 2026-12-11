@@ -2,7 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -75,6 +75,14 @@ const CHILDREN = {
   ],
 };
 
+function LocationProbe() {
+  return (
+    <p data-testid="location">
+      {useLocation().pathname + useLocation().search}
+    </p>
+  );
+}
+
 function renderTab(orders: Record<string, unknown>[] = [], loadError = false) {
   return render(
     <QueryClientProvider
@@ -84,6 +92,7 @@ function renderTab(orders: Record<string, unknown>[] = [], loadError = false) {
     >
       <MemoryRouter>
         <ParentPaymentsTab orders={orders as never} loadError={loadError} />
+        <LocationProbe />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -198,6 +207,73 @@ describe("ParentPaymentsTab 동의만 한 주문", () => {
     ]);
 
     expect(await screen.findByText("학생 결제 완료")).toBeInTheDocument();
+  });
+});
+
+// 학부모가 본인 몫을 직접 결제한 주문(self, 대상이 학부모 본인)은 자녀 요청이 아니라 학부모 본인 결제다.
+describe("ParentPaymentsTab 학부모 본인 몫 주문", () => {
+  const OWN = {
+    ...PENDING,
+    approval_status: "approved",
+    approval_method: "self",
+    student_profile_id: "parent-1",
+  };
+
+  it("결제 전 본인 주문은 자녀 요청 모달 없이 바로 결제 화면으로 간다", async () => {
+    mocks.get.mockImplementation(async (path: string) => {
+      if (path === "mypage/pending-orders") return { items: [OWN] };
+      if (path === "mypage/children") return CHILDREN;
+      throw new Error(`unexpected ${path}`);
+    });
+    renderTab();
+
+    fireEvent.click(await screen.findByText(/위닝 목표관리/));
+
+    expect(screen.getByTestId("location")).toHaveTextContent(
+      "/checkout?order=order_1_abc",
+    );
+    expect(
+      screen.queryByText("결제 요청을 확인해주세요"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("결제한 본인 가상계좌 주문의 환불은 학생 명의 계좌 선택 없이 학부모가 계좌를 넣는다", async () => {
+    mocks.get.mockImplementation(async (path: string) => {
+      if (path === "mypage/pending-orders") return { items: [] };
+      if (path === "mypage/children") return CHILDREN;
+      if (path === "mypage/refund-quote")
+        return {
+          refund_amount: 900,
+          fee_amount: 100,
+          gross_amount: 1000,
+          policy_code: "before_start",
+          scope: "order",
+          coupon_restore: false,
+          lines: [],
+        };
+      if (path === "mypage/order-items")
+        return { items: [{ id: 1, product_id: null }] };
+      if (path === "mypage/bundle-items") return { items: [] };
+      throw new Error(`unexpected ${path}`);
+    });
+    renderTab([
+      {
+        ...OWN,
+        status: "paid",
+        status_word: "결제 완료",
+        paid_at: "2026-12-07T01:00:00Z",
+        max_refund_amount: 1000,
+        virtual_account: { bank: "신한", accountNumber: "110000" },
+      },
+    ]);
+
+    fireEvent.click(await screen.findByText(/위닝 목표관리/));
+    fireEvent.click(await screen.findByRole("button", { name: "환불 신청" }));
+
+    expect(await screen.findByPlaceholderText("예금주명")).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("학생 명의 계좌가 없어요"),
+    ).not.toBeInTheDocument();
   });
 });
 

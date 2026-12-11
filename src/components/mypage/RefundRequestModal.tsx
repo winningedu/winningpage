@@ -125,6 +125,8 @@ type RefundRequestModalProps = {
   open: boolean;
   order: RefundOrder | null;
   asStudent?: boolean;
+  /** 결제자가 학부모 본인인 주문(학부모가 본인 몫을 직접 결제한 self). 학생 명의 계좌 선택이 없다. */
+  payerIsParent?: boolean;
   parentName?: string;
   onClose: () => void;
   onSubmitted?: () => void;
@@ -161,6 +163,7 @@ export default function RefundRequestModal({
   open,
   order,
   asStudent = false,
+  payerIsParent = false,
   parentName = "",
   onClose,
   onSubmitted,
@@ -219,6 +222,7 @@ export default function RefundRequestModal({
     isVirtualAccountOrder && (!asStudent || order?.approval_method === "self");
   const canChooseParentNamed =
     isVirtualAccountOrder &&
+    !payerIsParent &&
     (order?.approval_method === "consent_only" ||
       order?.approval_method === "self");
   const parentNamed = canChooseParentNamed && accountParentNamed;
