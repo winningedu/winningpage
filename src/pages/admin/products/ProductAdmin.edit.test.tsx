@@ -152,7 +152,6 @@ test("등록은 고른 값을 PATCH 로 보내고 알림, 목록 재조회 뒤 �
     display_starts_on: null,
     display_ends_on: null,
     base_monthly_price: 30000,
-    tenant_id: null,
     pricing: null,
     terms: null,
   });

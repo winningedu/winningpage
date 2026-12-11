@@ -100,7 +100,6 @@ describe("params 와 상품 본문", () => {
       display_starts_on: null,
       display_ends_on: null,
       base_monthly_price: null,
-      tenant_id: null,
       pricing: null,
       terms: null,
     };

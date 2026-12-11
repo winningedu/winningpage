@@ -297,12 +297,12 @@ test("왼쪽 목록은 패키지 카테고리까지 카테고리만 한 단으�
   );
   renderProducts();
   const nav = await screen.findByRole("navigation", { name: "카테고리" });
-  await within(nav).findByRole("button", { name: "패키지" });
+  await within(nav).findByRole("button", { name: "패키지(0)" });
 
   expect(within(nav).getAllByRole("list")).toHaveLength(1);
   expect(
     within(nav)
       .getAllByRole("listitem")
       .map((item) => item.textContent),
-  ).toEqual(["전체", "성장설계", "심화탐구", "빈 카테고리", "패키지"]);
+  ).toEqual(["전체", "성장설계(1)", "심화탐구(2)", "빈 카테고리(0)", "패키지(0)"]);
 });

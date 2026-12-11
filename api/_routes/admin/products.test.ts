@@ -472,7 +472,6 @@ describe("PATCH /api/admin/products/:id", () => {
     display_starts_on: null,
     display_ends_on: null,
     base_monthly_price: 10000,
-    tenant_id: null,
     pricing: null,
     terms: null,
     ...change,
@@ -515,22 +514,9 @@ describe("PATCH /api/admin/products/:id", () => {
           display_starts_on: "2026-12-01",
           display_ends_on: "2026-12-31",
           base_monthly_price: 10000,
-          tenant_id: null,
         },
       },
     ]);
-  });
-
-  // PRD-02#6.3: 단일 상품도 노출 범위를 소속 하나로 좁힐 수 있다.
-  test("PRD-02#6.3 소속을 고른 단일 상품 수정은 tenant_id 를 products 에 쓰고 비우면 null 로 되돌린다", async () => {
-    tables.products = ok(row());
-    const admin = setup("edit");
-    const TENANT = "33333333-3333-4333-8333-333333333333";
-    expect((await patch(edited({ tenant_id: TENANT }))).status).toBe(200);
-    expect((await patch(edited({ tenant_id: null }))).status).toBe(200);
-    expect(
-      writes(admin).map((w) => (w.value as { tenant_id: unknown }).tenant_id),
-    ).toEqual([TENANT, null]);
   });
 
   test("view 권한으로는 403 FORBIDDEN 이고 쓰지 않는다", async () => {
@@ -1040,18 +1026,6 @@ describe("POST /api/admin/products", () => {
       display_starts_on: "2026-12-01",
       display_ends_on: "2026-12-31",
     });
-  });
-
-  // PRD-02#6.3: 노출 범위를 소속 하나로 좁힌 단일 상품.
-  test("PRD-02#6.3 소속을 고르면 tenant_id 를 저장하고 고르지 않으면 null 로 저장한다", async () => {
-    const TENANT = "33333333-3333-4333-8333-333333333333";
-    tables.products = productsTable();
-    const admin = setup("edit");
-    expect((await post(body({ tenant_id: TENANT }))).status).toBe(201);
-    expect(insertedRow(admin)).toMatchObject({ tenant_id: TENANT });
-    const plain = setup("edit");
-    await post(body());
-    expect(insertedRow(plain)).toMatchObject({ tenant_id: null });
   });
 
   test("노출 기간을 비우면 두 일자를 null 로 저장한다", async () => {
