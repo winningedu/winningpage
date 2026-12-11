@@ -45,6 +45,7 @@ const row = (patch: Record<string, unknown> = {}) => ({
   session_quota: null,
   validity_days: null,
   base_monthly_price: null,
+  program_key: "target",
   ...patch,
 });
 
@@ -602,6 +603,44 @@ describe("PATCH /api/admin/products/:id", () => {
       });
     },
   );
+
+  // program_key 가 없는 상품을 팔면 결제해도 이용권이 나가지 않는다(등록과 같은 규칙).
+  test("서비스가 정해지지 않은 상품을 판매 중으로 바꾸면 409 이고 쓰지 않는다", async () => {
+    tables.products = ok(row({ program_key: null, is_orderable: false }));
+    const admin = setup("edit");
+    const r = await patch();
+    expect(r.status).toBe(409);
+    expect(problemCode(r.body)).toBe("PRODUCT_PROGRAM_UNKNOWN");
+    expect(writes(admin)).toEqual([]);
+    const columns = String(
+      argsOf(firstQuery(admin, "products"), "select")?.[0],
+    );
+    expect(columns).toContain("program_key");
+  });
+
+  test.each([
+    [
+      "이미 판매 중이던 상품은 서비스 값이 없어도",
+      { program_key: null },
+      "selling",
+    ],
+    [
+      "서비스 값이 없어도 결제 마감으로 두면",
+      { program_key: null, is_orderable: false },
+      "payment_closed",
+    ],
+    [
+      "서비스 값이 있는 상품은 판매 중으로 바꿔도",
+      { is_active: false },
+      "selling",
+    ],
+  ])("%s 저장한다", async (_label, stored, status) => {
+    tables.products = ok(row(stored));
+    const admin = setup("edit");
+    const r = await patch(edited({ status }));
+    expect(r.status).toBe(200);
+    expect(writes(admin)).toHaveLength(1);
+  });
 
   test("추천 배지를 바꾸고 묶음 여부를 붙인 상품을 돌려준다", async () => {
     tables.products = ok(row({ is_recommended: true }));

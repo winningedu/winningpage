@@ -372,12 +372,25 @@ export const products = adminFactory
       const { pricing, terms } = body;
       const stored = await db
         .from("products")
-        .select(PRODUCT_COLUMNS)
+        .select(`${PRODUCT_COLUMNS}, program_key`)
         .eq("id", id)
         .maybeSingle();
       if (stored.error) throw new Error("products read failed");
       const current = stored.data;
       if (!current) throw notFound("상품");
+      // 결제를 새로 여는 때만 막는다. 이미 판매 중인 상품의 다른 칸은 고칠 수 있다.
+      const wasSelling = current.is_active && current.is_orderable;
+      if (
+        current.program_key === null &&
+        body.status === "selling" &&
+        !wasSelling
+      ) {
+        throw new ProblemError(
+          409,
+          "이 상품은 어느 서비스의 이용권인지 정해지지 않아 판매 중으로 바꿀 수 없어요. 결제 마감이나 숨김으로 저장해 주세요.",
+          PRODUCT_ERROR.PRODUCT_PROGRAM_UNKNOWN,
+        );
+      }
       // 고친 뒤의 값이 장기이용 할인(월 입력 + 할인)인지 본다. 저장 값을 두는 가격은 판매가와 정상가 차이로 할인 여부를 안다.
       const unit =
         terms?.validity.unit ??
