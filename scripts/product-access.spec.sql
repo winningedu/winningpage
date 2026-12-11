@@ -172,4 +172,26 @@ select pg_temp.expect_error('PRD-04#7.2 학부모의 새 결제 요청도 마감
     (select jsonb_build_array(jsonb_build_object('product_id', id)) from public.products where slug = 'pa-period')),
   'WC065');
 
+-- ---------------------------------------------------------------------
+-- PRD-04#7.3 마감은 신청할 때만 본다. 마감 전에 한 신청은 마감 뒤에도 승인하고 결제할 수 있다
+-- ---------------------------------------------------------------------
+select pg_temp.end_on('Pacific/Pago_Pago', 1);
+update public.products set sale_ends_at = now() + interval '1 day' where slug = 'pa-period';
+select pg_temp.mk_user('app-parent', 'parent');
+select pg_temp.mk_user('app-kid', 'student');
+select pg_temp.link('app-parent', 'app-kid');
+do $$ begin execute pg_temp.request_sql('pa-approve', 'app-kid', 'app-parent'); end $$;
+-- 신청한 뒤 마감이 지난다.
+select pg_temp.end_on('Pacific/Pago_Pago', -5);
+update public.products set sale_ends_at = now() - interval '1 day' where slug = 'pa-period';
+select pg_temp.as_user(pg_temp.id('app-parent'));
+select pg_temp.expect_text('PRD-04#7.3 마감 뒤에도 승인한다',
+  (select approval_status from public.fn_respond_enrollment('pa-approve', true)), 'approved');
+select pg_temp.expect_text('PRD-04#7.3 마감 뒤에도 결제를 잡는다',
+  (select public.fn_claim_order_payment('pa-approve', pg_temp.id('app-parent')) ->> 'ok'), 'true');
+update public.orders set status = 'paid', paid_at = now() where id = 'pa-approve';
+select public.fn_grant_program_access_for_order('pa-approve', pg_temp.id('app-parent'), now());
+select pg_temp.expect_text('PRD-04#7.3 결제하면 이용권이 생긴다',
+  (select count(*)::text from public.program_access_grants where order_id = 'pa-approve' and revoked_at is null), '1');
+
 rollback;
