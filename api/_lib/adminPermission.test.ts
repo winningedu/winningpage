@@ -18,7 +18,10 @@ vi.mock("#core/sites/sites.js", () => ({
   },
 }));
 
-import { resolvePermissionKey } from "#api/_lib/adminPermission.js";
+import {
+  hasSectionPermission,
+  resolvePermissionKey,
+} from "#api/_lib/adminPermission.js";
 
 beforeEach(() => {
   flags.hqTenantAdmin = true;
@@ -41,4 +44,27 @@ describe("resolvePermissionKey", () => {
     flags.hqTenantAdmin = false;
     expect(resolvePermissionKey("memberPurge")).toBeNull();
   });
+});
+
+// REV-01#18: 다운로드는 조회와 따로 권한으로 막는다. 다운로드 권한은 조회를 포함하고 수정은 둘 다 포함한다.
+describe("hasSectionPermission 의 권한 단계", () => {
+  test.each([
+    ["view", [true, false, false]],
+    ["download", [true, true, false]],
+    ["edit", [true, true, true]],
+    ["none", [false, false, false]],
+  ])(
+    "%s 권한이 view, download, edit 요구를 채우는가",
+    async (level, expected) => {
+      const read = async () => [{ resource_key: "members", level }];
+
+      const answers = await Promise.all(
+        (["view", "download", "edit"] as const).map((need) =>
+          hasSectionPermission({} as never, "p-1", "members", need, read),
+        ),
+      );
+
+      expect(answers).toEqual(expected);
+    },
+  );
 });
