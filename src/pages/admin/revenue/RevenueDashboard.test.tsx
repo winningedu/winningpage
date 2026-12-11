@@ -119,6 +119,7 @@ test("처리 필요 항목 맨 위에 일일정산 미마감 건수를 보이고
   renderDashboard([row], 3);
   const item = screen.getByText("일일정산 미마감 건").closest("div");
   expect(item).toHaveTextContent("3건");
+  expect(item).toHaveTextContent("대기");
   cleanup();
 
   renderDashboard([row]);
@@ -143,4 +144,16 @@ test("처리 필요 항목의 환불 두 줄은 정본의 이름으로 보인다
 
   expect(screen.getByText("환불 승인/검토 대기")).toBeInTheDocument();
   expect(screen.getByText("환불처리 대기 (승인/현금)")).toBeInTheDocument();
+});
+
+// REV-01#8.3. 0건이면 완료, 1건 이상이면 대기다.
+test("처리 필요 항목은 0건이면 완료, 1건 이상이면 대기로 보인다", () => {
+  renderDashboard();
+
+  const waiting = screen.getByText("환불 승인/검토 대기").closest("div");
+  expect(waiting).toHaveTextContent("2건");
+  expect(waiting).toHaveTextContent("대기");
+  const done = screen.getByText("환불처리 대기 (승인/현금)").closest("div");
+  expect(done).toHaveTextContent("완료");
+  expect(done).not.toHaveTextContent("없음");
 });

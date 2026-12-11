@@ -246,7 +246,7 @@ export default function RevenueDashboard({
                     {todo.title}
                   </span>
                   <span className="text-sm font-semibold tabular-nums">
-                    {todo.count > 0 ? `${todo.count}건` : "없음"}
+                    {todo.count > 0 ? `${todo.count}건 대기` : "완료"}
                   </span>
                 </div>
               ))}
