@@ -688,6 +688,27 @@ describe("수동처리 창 법정대리인 취소 선택", () => {
   });
 });
 
+describe("수동처리 창 청약철회 환급 기한(REV-01-2#6)", () => {
+  test("견적에 기한이 있으면 요청일 아래에 환불 기한을 보인다", async () => {
+    quote = { ...QUOTE, refund_due_date: "2026-12-11" };
+    renderDialog();
+    await chooseItem("[이용권] 학습진단");
+
+    expect(
+      (await screen.findByText("환불 기한")).parentElement,
+    ).toHaveTextContent("환불 기한2026-12-11");
+  });
+
+  test("견적에 기한이 없으면 환불 기한 줄을 두지 않는다", async () => {
+    quote = { ...QUOTE, refund_due_date: null };
+    renderDialog();
+    await chooseItem("[이용권] 학습진단");
+    await screen.findByText("6,000원");
+
+    expect(screen.queryByText("환불 기한")).not.toBeInTheDocument();
+  });
+});
+
 describe("수동처리 창 구성 선택", () => {
   const PACK = "[패키지] 성장 묶음";
   const GROWTH = "9b2c7a3e-1111-4c2d-9a10-000000000001";

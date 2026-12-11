@@ -126,6 +126,9 @@ function CancelledProduct({ detail }: { detail: RefundDetail }) {
         <InfoRow label="사용 횟수" value={usedText(detail.pass_usage)} />
         <InfoRow label="유효기간" value={validityText(detail.pass_usage)} />
         <InfoRow label="환불 사유" value={detail.reason ?? ""} />
+        {detail.refund_due_date && (
+          <InfoRow label="환불 기한" value={detail.refund_due_date} />
+        )}
       </dl>
     </section>
   );

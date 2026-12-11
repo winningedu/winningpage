@@ -442,6 +442,11 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
             onChange={(event) => setRequestDate(event.target.value)}
           />
         </label>
+        {quote?.refund_due_date && (
+          <dl>
+            <InfoRow label="환불 기한" value={quote.refund_due_date} />
+          </dl>
+        )}
         {noZone && (
           <p className="text-sm text-destructive">
             {TIME_ZONE_MISSING_MESSAGE}
