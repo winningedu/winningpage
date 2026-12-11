@@ -1,4 +1,4 @@
-// 수동처리 환불 창(REV-01-2 수동 모드: #2 취소 상품, #4 환불 정보, #5 매출조정, #7 환불 방법, #9 요청일과 승인).
+// 수동처리 환불 창(REV-01-2 수동 모드: #2 취소 상품, #4 환불 정보, #5 환불 금액 조정, #7 환불 방법, #9 요청일과 승인).
 
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -274,7 +274,7 @@ describe("수동처리 창 버튼", () => {
   });
 });
 
-describe("수동처리 창 환불 정보와 매출조정", () => {
+describe("수동처리 창 환불 정보와 환불 금액 조정", () => {
   test("이미 환불한 금액 때문에 줄였으면 최종 환불 금액 아래에 줄인 까닭을 보인다", async () => {
     context = { ...CONTEXT, amount: 10000, max_refund: 8000 };
     quote = {
@@ -294,7 +294,7 @@ describe("수동처리 창 환불 정보와 매출조정", () => {
     expect(screen.getByLabelText("최종 환불 금액")).toHaveValue("8,000");
   });
 
-  test("매출조정을 켜면 환불 금액에 취소선이 서고 최종 환불 금액을 직접 넣으며 최대 환불 금액보다 큰 값은 최대로 맞춘다", async () => {
+  test("REV-01-2#4.3 환불 금액 조정을 켜면 환불 금액에 취소선이 서고 최종 환불 금액을 직접 넣으며 최대 환불 금액보다 큰 값은 최대로 맞춘다", async () => {
     renderDialog();
     await chooseItem("[이용권] 학습진단");
     await waitFor(async () =>
@@ -303,7 +303,7 @@ describe("수동처리 창 환불 정보와 매출조정", () => {
     const finalAmount = screen.getByLabelText("최종 환불 금액");
     expect(finalAmount).toBeDisabled();
 
-    fireEvent.click(screen.getByRole("checkbox", { name: "매출조정" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "환불 금액 조정" }));
 
     expect(finalAmount).toBeEnabled();
     expect(screen.getByText("최대 환불 금액: 8,000원")).toBeVisible();
@@ -314,24 +314,24 @@ describe("수동처리 창 환불 정보와 매출조정", () => {
     expect(await approveButton()).toHaveTextContent("8,000원 환불 수동처리");
   });
 
-  test("매출조정을 켜면 환불 금액 줄은 라벨까지 취소선을 긋는다", async () => {
+  test("REV-01-2#4.3 환불 금액 조정은 처음에 꺼져 있고 켜면 환불 금액 줄은 라벨까지 취소선을 긋는다", async () => {
     renderDialog();
     await chooseItem("[이용권] 학습진단");
     await screen.findByText("6,000원");
     expect(screen.getByText("환불 금액")).not.toHaveClass("line-through");
 
-    fireEvent.click(screen.getByRole("checkbox", { name: "매출조정" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "환불 금액 조정" }));
 
     expect(screen.getByText("환불 금액")).toHaveClass("line-through");
   });
 
-  test("매출조정으로 금액을 바꾼 채 사유 없이 누르면 조정 사유를 요구하고, 사유를 적으면 adjusted 로 보낸다", async () => {
+  test("REV-01-2#10.8 환불 금액 조정으로 금액을 바꾼 채 사유 없이 누르면 조정 사유를 요구하고, 사유를 적으면 adjusted 로 보낸다", async () => {
     renderDialog();
     await chooseItem("[이용권] 학습진단");
     await waitFor(async () =>
       expect(await approveButton()).toHaveTextContent("6,000원"),
     );
-    fireEvent.click(screen.getByRole("checkbox", { name: "매출조정" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "환불 금액 조정" }));
     fireEvent.change(screen.getByLabelText("최종 환불 금액"), {
       target: { value: "7000" },
     });

@@ -32,6 +32,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 
 import RevenueAdmin from "@/pages/admin/revenue/RevenueAdmin";
 
+// 결제 줄의 listed_at 은 결제 일시다. 덮어쓴 paid_at 을 따라간다.
 const item = (id: number, overrides: Record<string, unknown>) => ({
   order_item_id: id,
   order_id: `order-${id}`,
@@ -50,6 +51,7 @@ const item = (id: number, overrides: Record<string, unknown>) => ({
   net_amount: 1000,
   status_word: "결제완료",
   ...overrides,
+  listed_at: overrides.paid_at ?? "2026-11-02T03:00:00Z",
 });
 
 const rows = [

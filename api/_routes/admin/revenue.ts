@@ -28,14 +28,22 @@ import type { RevenueSalesAdjustments } from "#shared/revenue/sales-adjustments.
 
 // 뷰가 돌려주는 행. 결제자 번호 원본은 여기까지만 있고 응답에는 가린 값을 싣는다.
 interface RevenueRecord
-  extends Omit<RevenueRow, "payer_phone_masked" | "adjusted"> {
+  extends Omit<RevenueRow, "payer_phone_masked" | "adjusted" | "listed_at"> {
   payer_phone: string | null;
+}
+
+// 결제대기 뷰의 줄. 결제 일시는 비고 listed_at 이 주문을 만든 시각이다.
+interface PendingRecord extends RevenueRecord {
+  listed_at: string;
 }
 
 const PAGE_SIZE = 1000;
 
 const VIEW_COLUMNS =
   "order_item_id, order_id, paid_at, payer_name, payer_email, student_name, service_key, item_name, list_amount, discount_amount, paid_amount, refunded_amount, revenue_status, net_amount, method, card_issuer_code, approve_no, easy_pay_provider, manual_refund_available, order_refunded_amount, has_open_request, open_refund_request_id, has_ledger_row, has_cash_pending, has_live_pass, all_passes_revoked, max_refund_amount, status_word, status_partial, has_processing_manual_refund, processing_manual_refund_window_key, payer_phone";
+
+// 결제대기 뷰도 같은 열에 listed_at 을 더해 읽는다(REV-01#12).
+const PENDING_COLUMNS = `${VIEW_COLUMNS}, listed_at`;
 
 // 한 페이지씩 짧은 페이지가 나올 때까지 읽는다(1000행 한도에서 조용히 잘리지 않게).
 async function readAll<Item>(
@@ -74,6 +82,10 @@ export const revenue = adminFactory
   .get("/", guard, validate("query", revenueQuery), async (c) => {
     const { from, to } = c.req.valid("query");
     const items: Omit<RevenueRow, "adjusted">[] = [];
+    const mask = ({ payer_phone, ...row }: RevenueRecord) => ({
+      ...row,
+      payer_phone_masked: maskTeacherPhone(payer_phone ?? null),
+    });
 
     for (let offset = 0; ; offset += PAGE_SIZE) {
       const { data, error } = await c.var.supabaseAdmin
@@ -87,13 +99,34 @@ export const revenue = adminFactory
 
       const page = (data ?? []) as unknown as RevenueRecord[];
       items.push(
-        ...page.map(({ payer_phone, ...row }) => ({
-          ...row,
-          payer_phone_masked: maskTeacherPhone(payer_phone ?? null),
+        ...page.map((record) => ({
+          ...mask(record),
+          // 기간 조건(paid_at gte/lt)을 통과한 줄이라 결제 일시가 비지 않는다.
+          listed_at: record.paid_at as string,
         })),
       );
       if (page.length < PAGE_SIZE) break;
     }
+
+    // REV-01#12 입금 전 가상계좌 주문. 결제 일시는 비어 있고 주문을 만든 시각으로 기간을 자른다.
+    const pending = await readAll<PendingRecord>(
+      (offset, end) =>
+        c.var.supabaseAdmin
+          .from("admin_revenue_pending_items")
+          .select(PENDING_COLUMNS)
+          .gte("listed_at", from)
+          .lt("listed_at", to)
+          .order("listed_at", { ascending: false })
+          .range(offset, end),
+      "revenue pending items read failed",
+    );
+    items.push(
+      ...pending.map((record) => ({
+        ...mask(record),
+        listed_at: record.listed_at,
+      })),
+    );
+    items.sort((a, b) => Date.parse(b.listed_at) - Date.parse(a.listed_at));
 
     // REV-01#16.5 매출조정 이력이 있는 줄. 이력은 드물어 한 번에 다 읽는다.
     const adjusted = new Set(
@@ -126,7 +159,7 @@ export const revenue = adminFactory
     for (let offset = 0; ; offset += PAGE_SIZE) {
       const { data, error } = await c.var.supabaseAdmin
         .from("admin_refund_ledger")
-        .select("order_id, service_key, status, refund_amount")
+        .select("order_id, service_key, status, refund_amount, processed_at")
         .gte("processed_at", from)
         .lt("processed_at", to)
         .order("processed_at")

@@ -39,12 +39,23 @@ const ROWS = [
   },
 ];
 
+// REV-01#6.8 환불은 대장에 올라간 날로 센다.
+const REFUNDS = [
+  {
+    order_id: "o-2",
+    service_key: "goal",
+    status: "completed" as const,
+    refund_amount: 3000,
+    processed_at: "2026-11-04T04:00:00Z",
+  },
+];
+
 function renderDashboard(rows = ROWS) {
   render(
     <MemoryRouter>
       <RevenueDashboard
         rows={rows}
-        refunds={[]}
+        refunds={REFUNDS}
         pending={{ approvalWaiting: 0, processWaiting: 0 }}
         timeZone="UTC"
         periodFrom="2026-11-01"

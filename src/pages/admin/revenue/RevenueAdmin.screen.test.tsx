@@ -71,12 +71,14 @@ function mockApi() {
       service_key: "goal",
       status: "completed",
       refund_amount: 700,
+      processed_at: new Date().toISOString(),
     },
     {
       order_id: "o-2",
       service_key: "mentor",
       status: "cash_pending",
       refund_amount: 300,
+      processed_at: new Date().toISOString(),
     },
   ];
   revenueItems = [
@@ -255,13 +257,13 @@ test("전체 요약은 매출, 환불 완료 금액, 순매출 작은 카드 셋
     "주간 / 월간 / 연간 환불 완료 금액",
     "주간 / 월간 / 연간 순매출",
   ]);
-  // 방금 결제한 행은 이번 주, 이번 달, 올해에 모두 든다(3000원 결제, 1000원 환불).
+  // 방금 결제한 행은 이번 주, 이번 달, 올해에 모두 든다(3000원 결제). 환불은 대장의 처리완료 700원이고 처리예정 300원은 세지 않는다(REV-01#6.8).
   const [sales, refund, net] = [...cards].map((card) => card.textContent);
   expect(sales).toContain("주간3,000원");
   expect(sales).toContain("월간3,000원");
   expect(sales).toContain("연간3,000원");
-  expect(refund).toContain("연간1,000원");
-  expect(net).toContain("연간2,000원");
+  expect(refund).toContain("연간700원");
+  expect(net).toContain("연간2,300원");
   expect(screen.queryByText(/^\d{4}-\d{2}-\d{2} 매출$/)).toBeNull();
   expect(screen.queryByText("선택 기간 매출")).toBeNull();
 });
