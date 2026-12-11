@@ -194,6 +194,11 @@ export const products = adminFactory
         is_recommended: body.is_recommended,
         display_starts_on: body.display_starts_on,
         display_ends_on: body.display_ends_on,
+        duration_months:
+          body.validity.unit === "month" ? body.validity.value : null,
+        session_quota: body.session_quota,
+        validity_days:
+          body.validity.unit === "day" ? body.validity.value : null,
       };
       const { data, error } = await db
         .from("products")
@@ -214,7 +219,7 @@ export const products = adminFactory
         const made = await db
           .from("products")
           .select(
-            `${PRODUCT_COLUMNS}, badge, display_starts_on, display_ends_on`,
+            `${PRODUCT_COLUMNS}, badge, display_starts_on, display_ends_on, duration_months, session_quota, validity_days`,
           )
           .eq("id", body.id)
           .maybeSingle();

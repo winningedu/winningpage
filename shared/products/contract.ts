@@ -43,10 +43,24 @@ const won = z.number().int().min(0).max(2_147_483_647);
 
 const calendarDate = z.iso.date().nullable().default(null);
 
+// products.duration_months, session_quota 의 int4 양수.
+const positiveInt = z.number().int().min(1).max(2_147_483_647);
+
+/** 이용권(회차) 상품의 유효 일수. 약관을 고치기 전에는 30일뿐이다(PRD-02#8.4, #8.6). */
+export const PASS_VALIDITY_DAYS = 30;
+
+/** 유효기간 설정. day 는 일자 입력, month 는 월 입력이다. 비운 칸은 null 이다. */
+const productValidity = z.object({
+  unit: z.enum(["day", "month"]),
+  value: positiveInt.nullable(),
+});
+
 /**
  * 단일 상품 등록 본문. id 는 화면이 만드는 uuid 이고 다시 보내도 같은 상품이 되는 자원 키다.
  * 상태는 판매 중, 결제를 막고 보이기만 하는 값, 숨김 셋이다.
  * 노출 기간은 비워 두거나 시작 일자와 마감 일자를 함께 넣는다.
+ * session_quota 가 null 이면 횟수를 두지 않는다.
+ * 일자 입력은 횟수 상품(30일)에만 쓴다. 횟수 없는 일자는 결제 부여가 받지 않는다.
  */
 export const productCreateBody = z
   .object({
@@ -60,7 +74,16 @@ export const productCreateBody = z
     is_recommended: z.boolean().default(false),
     display_starts_on: calendarDate,
     display_ends_on: calendarDate,
+    validity: productValidity,
+    session_quota: positiveInt.nullable(),
   })
+  .refine(
+    ({ validity, session_quota }) =>
+      validity.unit === "month"
+        ? validity.value !== null
+        : session_quota !== null && validity.value === PASS_VALIDITY_DAYS,
+    { path: ["validity"] },
+  )
   .refine((body) => body.price <= body.list_price, { path: ["price"] })
   .refine(
     (body) =>

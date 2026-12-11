@@ -484,6 +484,8 @@ describe("POST /api/admin/products", () => {
     list_price: 18000,
     price: 18000,
     status: "selling",
+    validity: { unit: "month", value: 1 },
+    session_quota: null,
     ...patch,
   });
   const post = (payload: unknown) =>
@@ -637,6 +639,9 @@ describe("POST /api/admin/products", () => {
     badge: null,
     display_starts_on: null,
     display_ends_on: null,
+    duration_months: 1,
+    session_quota: null,
+    validity_days: null,
   });
 
   test("같은 id 로 같은 내용을 다시 보내면 만들어 둔 상품을 201 로 돌려준다", async () => {
@@ -696,6 +701,59 @@ describe("POST /api/admin/products", () => {
     expect(r.status).toBe(400);
     expect(insertedRow(admin)).toBeUndefined();
   });
+  const monthly = (value: number | null) => ({ unit: "month", value });
+  const daily = (value: number | null) => ({ unit: "day", value });
+
+  test.each([
+    ["기간제", monthly(3), null, [3, null, null]],
+    ["횟수(이용권 30일)", daily(30), 5, [null, 5, 30]],
+    ["유효기간 + 횟수", monthly(3), 12, [3, 12, null]],
+  ])(
+    "%s 상품은 부여 함수가 읽는 개월, 횟수, 유효 일수로 저장한다",
+    async (_label, validity, count, [months, quota, days]) => {
+      tables.products = productsTable();
+      const admin = setup("edit");
+      const r = await post(body({ validity, session_quota: count }));
+      expect(r.status).toBe(201);
+      expect(insertedRow(admin)).toMatchObject({
+        duration_months: months,
+        session_quota: quota,
+        validity_days: days,
+      });
+    },
+  );
+
+  test.each([
+    ["유효기간을 안 보내면", { validity: undefined }],
+    ["월 값이 비면", { validity: monthly(null) }],
+    [
+      "월 값이 비고 횟수만 있으면",
+      { validity: monthly(null), session_quota: 5 },
+    ],
+    ["월 값이 0이면", { validity: monthly(0) }],
+    ["횟수가 0이면", { session_quota: 0 }],
+    ["횟수 없이 일자로 넣으면(부여할 수 없다)", { validity: daily(30) }],
+    [
+      "횟수 상품의 일수가 30이 아니면",
+      { validity: daily(45), session_quota: 5 },
+    ],
+    ["횟수 상품의 일수가 비면", { validity: daily(null), session_quota: 5 }],
+  ])("%s 400 이고 쓰지 않는다", async (_label, patch) => {
+    tables.products = productsTable();
+    const admin = setup("edit");
+    const r = await post(body(patch));
+    expect(r.status).toBe(400);
+    expect(insertedRow(admin)).toBeUndefined();
+  });
+
+  test("같은 id 로 횟수만 다르게 다시 보내면 409 PRODUCT_KEY_CONFLICT 다", async () => {
+    tables.products = alreadyMade(made);
+    setup("edit");
+    const r = await post(body({ session_quota: 2 }));
+    expect(r.status).toBe(409);
+    expect(problemCode(r.body)).toBe("PRODUCT_KEY_CONFLICT");
+  });
+
   test.each([
     ["payment_closed", true, false],
     ["hidden", false, false],

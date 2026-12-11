@@ -58,8 +58,13 @@ const sentBodies = () =>
 function fillRequired() {
   fill("카테고리(필수)", "growth");
   fill("상품명(필수)", "[이용권] 위닝 학습진단");
+  choose("월 입력");
+  fill("유효기간 숫자", "1");
   fill("정상가(원) (필수)", "18000");
 }
+
+const radio = (name: string) => screen.getByRole("radio", { name });
+const choose = (name: string) => fireEvent.click(radio(name));
 
 describe("단일 상품 등록 화면", () => {
   test("카테고리 선택지는 만들어 둔 카테고리이고 칸마다 라벨과 안내 문구가 있다", async () => {
@@ -108,6 +113,8 @@ describe("단일 상품 등록 화면", () => {
         is_recommended: false,
         display_starts_on: null,
         display_ends_on: null,
+        validity: { unit: "month", value: 1 },
+        session_quota: null,
       },
     ]);
   });
@@ -123,6 +130,7 @@ describe("단일 상품 등록 화면", () => {
     expect(input("상품명(필수)")).toHaveAccessibleDescription(
       "상품명을 작성해주세요",
     );
+    expect(input("유효기간 숫자")).toBeInvalid();
     expect(input("정상가(원) (필수)")).toHaveAccessibleDescription(
       "정상가를 작성해주세요.",
     );
@@ -229,6 +237,107 @@ describe("단일 상품 등록 화면", () => {
       expect(sentBodies()).toEqual([]);
     },
   );
+  test("유효기간 설정은 일자 입력과 월 입력 라디오이고 처음은 일자 입력이다", async () => {
+    await openForm();
+    const group = screen.getByRole("group", { name: "유효기간 설정" });
+    expect(group).toContainElement(radio("일자 입력"));
+    expect(radio("일자 입력")).toBeChecked();
+    expect(radio("월 입력")).not.toBeChecked();
+    expect(input("유효기간 숫자")).toHaveAttribute("type", "number");
+    expect(within(group).getByText("일")).toBeVisible();
+
+    choose("월 입력");
+
+    expect(within(group).getByText("월")).toBeVisible();
+    expect(within(group).queryByText("일")).toBeNull();
+  });
+
+  test("횟수 설정은 설정 안 함이 처음 값이고 사용 가능 횟수 입력을 고르면 회 입력칸이 열린다", async () => {
+    await openForm();
+    const group = screen.getByRole("group", { name: "횟수 설정" });
+    expect(radio("설정 안 함")).toBeChecked();
+    expect(screen.queryByLabelText("사용 가능 횟수 숫자")).toBeNull();
+
+    choose("사용 가능 횟수 입력");
+
+    expect(group).toContainElement(input("사용 가능 횟수 숫자"));
+    expect(within(group).getByText("회")).toBeVisible();
+  });
+
+  test("횟수 상품의 일자 입력은 30일로 고정이고 그 값을 보낸다", async () => {
+    on("POST", "admin/products", productRow());
+    await openForm();
+    fill("카테고리(필수)", "growth");
+    fill("상품명(필수)", "첨삭 5회");
+    fill("정상가(원) (필수)", "18000");
+    choose("사용 가능 횟수 입력");
+    fill("사용 가능 횟수 숫자", "5");
+
+    expect(input("유효기간 숫자")).toHaveValue(30);
+    expect(input("유효기간 숫자")).toHaveAttribute("readonly");
+    register();
+
+    await waitFor(() => expect(sentBodies()).toHaveLength(1));
+    expect(sentBodies()[0]).toMatchObject({
+      validity: { unit: "day", value: 30 },
+      session_quota: 5,
+    });
+  });
+
+  test("월 입력과 횟수를 함께 넣으면 둘 다 보낸다", async () => {
+    on("POST", "admin/products", productRow());
+    await openForm();
+    fillRequired();
+    fill("유효기간 숫자", "3");
+    choose("사용 가능 횟수 입력");
+    fill("사용 가능 횟수 숫자", "12");
+    register();
+
+    await waitFor(() => expect(sentBodies()).toHaveLength(1));
+    expect(sentBodies()[0]).toMatchObject({
+      validity: { unit: "month", value: 3 },
+      session_quota: 12,
+    });
+  });
+
+  test("횟수 없이 일자 입력이면 월 입력을 쓰라고 알리고 보내지 않는다", async () => {
+    await openForm();
+    fillRequired();
+    choose("일자 입력");
+    fill("유효기간 숫자", "90");
+    register();
+
+    expect(input("유효기간 숫자")).toHaveAccessibleDescription(
+      "일자 입력은 횟수 상품(구매일부터 30일)에만 써요. 기간제 상품은 월 입력으로 넣어주세요.",
+    );
+    expect(sentBodies()).toEqual([]);
+  });
+
+  test.each([
+    ["월 값이 비면", "", "유효기간 숫자", "유효기간을 작성해주세요."],
+    ["월 값이 0이면", "0", "유효기간 숫자", "유효기간을 작성해주세요."],
+  ])("%s 알리고 보내지 않는다", async (_label, value, field, message) => {
+    await openForm();
+    fillRequired();
+    fill(field, value);
+    register();
+
+    expect(input(field)).toHaveAccessibleDescription(message);
+    expect(sentBodies()).toEqual([]);
+  });
+
+  test("횟수 입력을 골랐는데 비면 알리고 보내지 않는다", async () => {
+    await openForm();
+    fillRequired();
+    choose("사용 가능 횟수 입력");
+    register();
+
+    expect(input("사용 가능 횟수 숫자")).toHaveAccessibleDescription(
+      "사용 가능 횟수를 작성해주세요.",
+    );
+    expect(sentBodies()).toEqual([]);
+  });
+
   test("뒤로가기를 누르면 저장하지 않고 목록으로 돌아간다", async () => {
     const { router } = await openForm();
 

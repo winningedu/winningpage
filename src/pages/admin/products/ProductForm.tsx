@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { PASS_VALIDITY_DAYS } from "#shared/products/contract.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,15 +13,29 @@ import { toastSuccess } from "@/pages/admin/shared/adminToast";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { type ProductCategory, useCreateProduct } from "./api";
 import { PRODUCTS_PATH } from "./paths";
+import RadioChoices from "./RadioChoices";
 
 type ProductStatus = (typeof STATUS_OPTIONS)[number]["value"];
-type CheckedField = "category" | "name" | "startsOn" | "endsOn" | "listPrice";
+type ValidityUnit = (typeof VALIDITY_CHOICES)[number]["value"];
+type CountMode = (typeof COUNT_CHOICES)[number]["value"];
+type CheckedField =
+  | "category"
+  | "name"
+  | "startsOn"
+  | "endsOn"
+  | "validity"
+  | "count"
+  | "listPrice";
 type FieldErrors = Partial<Record<CheckedField, string>>;
 interface FormValues {
   categoryKey: string;
   name: string;
   startsOn: string;
   endsOn: string;
+  unit: ValidityUnit;
+  validityValue: string;
+  countMode: CountMode;
+  count: string;
   listPrice: string;
 }
 
@@ -29,6 +44,18 @@ const STATUS_OPTIONS = [
   { value: "payment_closed", label: "제공 예정" },
   { value: "hidden", label: "숨김" },
 ] as const;
+
+const VALIDITY_CHOICES = [
+  { value: "day", label: "일자 입력" },
+  { value: "month", label: "월 입력" },
+] as const;
+
+const COUNT_CHOICES = [
+  { value: "none", label: "설정 안 함" },
+  { value: "count", label: "사용 가능 횟수 입력" },
+] as const;
+
+const POSITIVE_INTEGER = /^[1-9]\d*$/;
 
 const RECOMMEND_OPTIONS = [
   { label: "ON", value: true },
@@ -40,6 +67,8 @@ const FIELD_ID: Record<CheckedField, string> = {
   name: "product-name",
   startsOn: "product-display-starts-on",
   endsOn: "product-display-ends-on",
+  validity: "product-validity",
+  count: "product-session-quota",
   listPrice: "product-list-price",
 };
 
@@ -67,10 +96,16 @@ function FieldError({
   );
 }
 
+// 횟수 상품의 일자 입력은 30일로 고정한다. 사람이 넣지 않는다.
+function isFixedValidity(unit: ValidityUnit, countMode: CountMode) {
+  return unit === "day" && countMode === "count";
+}
+
 // 비었거나 맞지 않는 칸. 화면 순서대로 담아 첫 칸에 초점을 옮긴다.
 // 노출 기간은 비워 두거나 두 일자를 함께 넣는다.
 function fieldErrors(values: FormValues): FieldErrors {
   const { categoryKey, name, startsOn, endsOn, listPrice } = values;
+  const { unit, validityValue, countMode, count } = values;
   const errors: FieldErrors = {};
   if (categoryKey === "") errors.category = "카테고리를 선택해주세요";
   if (name.trim() === "") errors.name = "상품명을 작성해주세요";
@@ -81,6 +116,14 @@ function fieldErrors(values: FormValues): FieldErrors {
     errors.endsOn = "마감 일자를 넣어주세요";
   } else if (startsOn !== "" && endsOn < startsOn) {
     errors.endsOn = "마감 일자는 시작 일자와 같거나 뒤여야 해요";
+  }
+  if (unit === "day" && countMode === "none") {
+    errors.validity = `일자 입력은 횟수 상품(구매일부터 ${PASS_VALIDITY_DAYS}일)에만 써요. 기간제 상품은 월 입력으로 넣어주세요.`;
+  } else if (unit === "month" && !POSITIVE_INTEGER.test(validityValue)) {
+    errors.validity = "유효기간을 작성해주세요.";
+  }
+  if (countMode === "count" && !POSITIVE_INTEGER.test(count)) {
+    errors.count = "사용 가능 횟수를 작성해주세요.";
   }
   if (!/^\d+$/.test(listPrice)) errors.listPrice = "정상가를 작성해주세요.";
   return errors;
@@ -102,11 +145,17 @@ export default function ProductForm({
   const [summary, setSummary] = useState("");
   const [startsOn, setStartsOn] = useState("");
   const [endsOn, setEndsOn] = useState("");
+  const [unit, setUnit] = useState<ValidityUnit>("day");
+  const [validityValue, setValidityValue] = useState("");
+  const [countMode, setCountMode] = useState<CountMode>("none");
+  const [count, setCount] = useState("");
   const [listPrice, setListPrice] = useState("");
   const [status, setStatus] = useState<ProductStatus>("selling");
   // null 은 아무것도 고르지 않은 처음 상태이고 그대로 등록하면 OFF 다.
   const [recommended, setRecommended] = useState<boolean | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
+
+  const fixedValidity = isFixedValidity(unit, countMode);
 
   function register(event: React.FormEvent) {
     event.preventDefault();
@@ -115,6 +164,10 @@ export default function ProductForm({
       name,
       startsOn,
       endsOn,
+      unit,
+      validityValue,
+      countMode,
+      count,
       listPrice,
     });
     setErrors(found);
@@ -137,6 +190,11 @@ export default function ProductForm({
         is_recommended: recommended ?? false,
         display_starts_on: startsOn || null,
         display_ends_on: endsOn || null,
+        validity: {
+          unit,
+          value: fixedValidity ? PASS_VALIDITY_DAYS : Number(validityValue),
+        },
+        session_quota: countMode === "count" ? Number(count) : null,
       },
       {
         onSuccess: () => {
@@ -221,6 +279,58 @@ export default function ProductForm({
             </div>
           </div>
         </fieldset>
+        <RadioChoices
+          legend="유효기간 설정"
+          name="product-validity-unit"
+          choices={VALIDITY_CHOICES}
+          selected={unit}
+          onSelect={setUnit}
+        >
+          <div className="flex items-center gap-2">
+            <Input
+              {...fieldProps("validity", errors)}
+              type="number"
+              min={1}
+              step={1}
+              aria-label="유효기간 숫자"
+              className="w-32"
+              readOnly={fixedValidity}
+              value={fixedValidity ? PASS_VALIDITY_DAYS : validityValue}
+              onChange={(event) => setValidityValue(event.target.value)}
+            />
+            <span className="text-sm">{unit === "day" ? "일" : "월"}</span>
+          </div>
+          {fixedValidity && (
+            <p className="text-sm text-gray-500">
+              횟수 상품은 구매일부터 {PASS_VALIDITY_DAYS}일까지 써요.
+            </p>
+          )}
+          <FieldError field="validity" errors={errors} />
+        </RadioChoices>
+        <RadioChoices
+          legend="횟수 설정"
+          name="product-count-mode"
+          choices={COUNT_CHOICES}
+          selected={countMode}
+          onSelect={setCountMode}
+        >
+          {countMode === "count" && (
+            <div className="flex items-center gap-2">
+              <Input
+                {...fieldProps("count", errors)}
+                type="number"
+                min={1}
+                step={1}
+                aria-label="사용 가능 횟수 숫자"
+                className="w-32"
+                value={count}
+                onChange={(event) => setCount(event.target.value)}
+              />
+              <span className="text-sm">회</span>
+            </div>
+          )}
+          <FieldError field="count" errors={errors} />
+        </RadioChoices>
         <div className="flex flex-col gap-2">
           <Label htmlFor="product-list-price">정상가(원) (필수)</Label>
           <Input
