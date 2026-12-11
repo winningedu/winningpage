@@ -35,16 +35,23 @@ const ALL_ACTIONS = [
 describe("kindOf", () => {
   test("CHECK 에 있는 모든 동작이 구분을 가진다", () => {
     for (const action of ALL_ACTIONS) {
-      expect(["view", "edit", "create", "delete", "export", "proxy"]).toContain(
-        kindOf(action),
-      );
+      expect([
+        "view",
+        "unmask",
+        "edit",
+        "create",
+        "delete",
+        "export",
+        "proxy",
+      ]).toContain(kindOf(action));
     }
   });
 
   test.each([
     ["view", "조회"],
     ["report_view", "조회"],
-    ["unmask", "조회"],
+    // REV-01#16.3. 마스킹 해제는 조회와 다른 기록 종류라 접근 기록 화면에서 따로 찾는다.
+    ["unmask", "마스킹 해제"],
     ["update", "수정"],
     ["create", "등록"],
     ["delete", "삭제"],
@@ -63,6 +70,11 @@ describe("kindOf", () => {
 });
 
 describe("actionsOfKind", () => {
+  test("마스킹 해제 구분은 unmask 만 돌려주고 조회 구분에서는 뺀다", () => {
+    expect(actionsOfKind("unmask")).toEqual(["unmask"]);
+    expect(actionsOfKind("view")).not.toContain("unmask");
+  });
+
   test("등록과 삭제 구분은 각자의 동작만 돌려준다", () => {
     expect(actionsOfKind("create")).toEqual(["create"]);
     expect(actionsOfKind("delete")).toEqual(["delete"]);
