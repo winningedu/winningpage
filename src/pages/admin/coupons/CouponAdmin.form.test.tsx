@@ -540,6 +540,18 @@ test("혜택 종류는 고른 선택 카드만 펼쳐 아래 입력칸을 보인
   expect(field("최대 할인 금액")).toBeNull();
 });
 
+test("혜택 설정에 단위와 자리 표시 값이 있는 최소 주문 금액 줄이 있다", async () => {
+  await openDesignated();
+  const benefit = group("혜택 설정");
+
+  for (const kind of ["비율 할인", "금액 할인"]) {
+    fireEvent.click(benefit.getByRole("radio", { name: kind }));
+    const min = benefit.getByRole("spinbutton", { name: "최소 주문 금액" });
+    expect(min).toHaveAttribute("placeholder", "0");
+    expect(min.parentElement).toHaveTextContent("원");
+  }
+});
+
 test("코드 발행 쿠폰을 고르면 지금의 등록 폼이 열린다", async () => {
   const { router } = renderCoupons("/admin/coupons");
   const list = await openTypeList();

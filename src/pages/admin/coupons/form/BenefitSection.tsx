@@ -65,6 +65,16 @@ export default function BenefitSection({ form, patch }: CouponSectionProps) {
           </div>
         );
       })}
+      <Field
+        label="최소 주문 금액"
+        unit="원"
+        type="number"
+        placeholder="0"
+        value={form.min_amount}
+        onChange={(e) =>
+          patch({ min_amount: e.target.value.replace(/[^0-9]/g, "") })
+        }
+      />
       <ScopeSection />
     </>
   );
