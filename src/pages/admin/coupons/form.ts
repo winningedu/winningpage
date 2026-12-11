@@ -6,6 +6,7 @@ import {
   DISCOUNT_TYPES,
   FIELD_LABEL,
   GRANT_TYPES,
+  QUANTITY_ERROR_TEXT,
 } from "@/pages/admin/coupons/copy";
 import type {
   CouponForm,
@@ -128,6 +129,12 @@ export function designatedPayload(
   };
 }
 
+// 총 발행 수량은 비우거나(무제한) 1 이상의 정수다(CPN-01#9).
+function isQuantity(value: number | string) {
+  const count = Number(value);
+  return value === "" || (Number.isInteger(count) && count >= 1);
+}
+
 // 지정 발행 화면에서 등록과 임시저장을 막는 칸과 그 칸 아래에 알릴 글(CPN-02#10).
 export function designatedErrors(form: CouponForm): CouponFormErrors {
   const errors: CouponFormErrors = {};
@@ -140,6 +147,8 @@ export function designatedErrors(form: CouponForm): CouponFormErrors {
   // 두 날짜 모두 YYYY-MM-DD 라 글자 비교가 날짜 비교다.
   if (form.valid_until !== "" && form.valid_from > form.valid_until)
     errors.valid_until = "종료일은 시작일과 같거나 뒤여야 해요";
+  if (!isQuantity(form.max_redemptions))
+    errors.max_redemptions = QUANTITY_ERROR_TEXT;
 
   return errors;
 }

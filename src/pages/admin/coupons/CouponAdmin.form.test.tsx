@@ -665,6 +665,38 @@ test("사용 시작일이 종료일보다 늦으면 종료일 칸을 짚어 알�
   expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
 });
 
+test.each(["0", "1.5", "-3"])(
+  "총 발행 수량이 %s 이면 그 칸을 짚어 알리고 등록을 막는다",
+  async (value) => {
+    await fillDesignated();
+    setField("총 발행 수량", value);
+
+    press("등록");
+
+    expect(
+      screen.getByRole("spinbutton", { name: "총 발행 수량" }),
+    ).toHaveAccessibleDescription(
+      "총 발행 수량은 1 이상의 정수만 넣어 주세요.",
+    );
+    expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+  },
+);
+
+test("총 발행 수량에 1 이상의 정수를 넣으면 그 값을 보낸다", async () => {
+  on("POST", "admin/coupons", couponRow);
+  vi.spyOn(window, "close").mockImplementation(() => {});
+  await fillDesignated();
+  setField("총 발행 수량", "100");
+
+  press("등록");
+
+  await waitFor(() =>
+    expect(callsTo("POST", "admin/coupons")[0]?.options.json).toMatchObject({
+      max_redemptions: 100,
+    }),
+  );
+});
+
 test("코드 발행 쿠폰을 고르면 지금의 등록 폼이 열린다", async () => {
   const { router } = renderCoupons("/admin/coupons");
   const list = await openTypeList();
