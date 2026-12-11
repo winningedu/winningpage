@@ -56,6 +56,8 @@ vi.mock("@/lib/adminAccessLog", () => ({
 }));
 
 let revenueItems: unknown[] = [];
+// 환불 처리 대장에서 그 기간에 올라간 줄.
+let refunds: unknown[] = [];
 // 값이 있으면 매출 행 응답이 이 약속이 풀릴 때까지 늦어진다.
 let hold: Promise<void> | null = null;
 
@@ -63,6 +65,20 @@ let hold: Promise<void> | null = null;
 let contactError: Error | null = null;
 
 function mockApi() {
+  refunds = [
+    {
+      order_id: "o-9",
+      service_key: "goal",
+      status: "completed",
+      refund_amount: 700,
+    },
+    {
+      order_id: "o-2",
+      service_key: "mentor",
+      status: "cash_pending",
+      refund_amount: 300,
+    },
+  ];
   revenueItems = [
     row(1, "goal", "목표결제자"),
     row(2, "mentor", "멘토결제자"),
@@ -84,6 +100,7 @@ function mockApi() {
         if (hold) await hold;
         return { items: revenueItems };
       }
+      if (path === "admin/revenue/refunds") return { items: refunds };
       if (path === "admin/revenue/services")
         return {
           items: [
@@ -336,6 +353,30 @@ test("상태 탭의 건수는 주문마다 한 번만 센다", async () => {
     await screen.findByRole("tab", { name: "전체(1)" }),
   ).toBeInTheDocument();
   expect(screen.getByRole("tab", { name: "결제완료(1)" })).toBeInTheDocument();
+});
+
+// REV-01#6.7 대장에 올라간 날로 자르는 일은 서버가 하고, 화면은 보는 사람의 시간대로 자른 기간을 그대로 보낸다.
+test("환불 카드는 처리완료만 대장에 올라간 날로 센다", async () => {
+  renderScreen();
+  await screen.findByText("목표결제자");
+
+  const period = screen.getByRole("region", { name: "기간별 요약" });
+  const card = () =>
+    within(period)
+      .getByText("선택기간 환불(환불 완료)")
+      .closest('[data-slot="card"]');
+  await waitFor(() => expect(card()).toHaveTextContent("700원"));
+  expect(card()).toHaveTextContent("1건 환불 처리");
+
+  const paramsOf = (path: string) =>
+    get.mock.calls
+      .filter(([called]) => called === path)
+      .map(([, options]) => options.searchParams);
+  const [refundParams] = paramsOf("admin/revenue/refunds");
+  expect(paramsOf("admin/revenue")).toContainEqual(refundParams);
+
+  fireEvent.click(screen.getByRole("tab", { name: "콜멘토" }));
+  expect(card()).toHaveTextContent("0원");
 });
 
 // REV-01#13.1, #13.5

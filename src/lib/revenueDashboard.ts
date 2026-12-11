@@ -4,13 +4,11 @@
 // 모른다.** 합계·비율은 그럴듯한 숫자가 나오므로 눈으로는 검증이 안 되고,
 // 브라우저를 띄워야만 확인할 수 있으면 아무도 확인하지 않는다.
 //
-// 원천은 admin_revenue_items 뷰 한 개다. 주문 단위 할인 안분과 환불 차감은 그
-// 뷰가 이미 끝냈으므로(20260823000011) 여기서는 더하기만 한다.
-//
-// ⚠️ 매출은 net_amount 합이다(사용자 확정 2026-08-23). 환불은 "승인"이 아니라
-//    실제 환불 완료 기준이고, 그 판정도 뷰가 마쳤다.
+// 원천은 admin_revenue_items 뷰(할인 안분은 뷰가 끝낸다)와 환불 처리 대장이다.
+// 기간별 요약 카드의 환불은 대장에 올라간 날로 센 금액이다(REV-01#6.7).
 
 import { addDaysYmd, ymdIn } from "#core/time/day.js";
+import type { RevenueRefund } from "#shared/revenue/refunds.js";
 
 export interface RevenueRowLike {
   order_id: string;
@@ -68,19 +66,23 @@ export function percent(part: number, whole: number): number {
 }
 
 /** 건수는 상품 줄이 아니라 주문마다 한 번만 센다(REV-01#13.7). */
-export function countOrders(rows: RevenueRowLike[]): number {
+export function countOrders(rows: Pick<RevenueRowLike, "order_id">[]): number {
   return new Set(rows.map((row) => row.order_id)).size;
 }
 
 /** 상단 KPI 5칸(REV-01#6). 카드 이름은 Figma, 금액의 뜻은 파일23을 따르고 부연 문구는 파일18 그대로다. */
-export function buildRevenueKpis(rows: RevenueRowLike[]): RevenueKpi[] {
-  const refundedCount = countOrders(
-    rows.filter((row) => num(row.refunded_amount) > 0),
-  );
+export function buildRevenueKpis(
+  rows: RevenueRowLike[],
+  refunds: RevenueRefund[],
+): RevenueKpi[] {
+  const completed = refunds.filter((refund) => refund.status === "completed");
   const totalSales = sum(rows, (row) => num(row.list_amount));
   const totalDiscount = sum(rows, (row) => num(row.discount_amount));
   const totalPaid = sum(rows, (row) => num(row.paid_amount));
-  const totalRefund = sum(rows, (row) => num(row.refunded_amount));
+  const totalRefund = completed.reduce(
+    (total, refund) => total + refund.refund_amount,
+    0,
+  );
 
   return [
     {
@@ -108,15 +110,13 @@ export function buildRevenueKpis(rows: RevenueRowLike[]): RevenueKpi[] {
       key: "refund",
       label: "선택기간 환불(환불 완료)",
       value: totalRefund,
-      sub: `${refundedCount.toLocaleString()}건 환불 처리`,
+      sub: `${countOrders(completed).toLocaleString()}건 환불 처리`,
       tone: "danger",
     },
     {
       key: "net",
       label: "선택기간 순매출",
-      // 뷰가 이미 차감을 마친 net_amount 를 더한다 — totalPaid - totalRefund 로
-      // 다시 계산하지 않는다. 두 경로가 갈라지면 어느 쪽이 정본인지 알 수 없다.
-      value: sum(rows, (row) => num(row.net_amount)),
+      value: totalPaid - totalRefund,
       sub: `환불율 ${percent(totalRefund, totalPaid)}%`,
       tone: "success",
     },

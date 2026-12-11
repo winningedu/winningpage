@@ -21,6 +21,7 @@ import { buildOverview, countOrders } from "@/lib/revenueDashboard";
 import {
   type RevenueRow,
   revenuePendingQuery,
+  revenueRefundsQuery,
   revenueRowsKey,
   revenueRowsQuery,
   revenueServicesQuery,
@@ -149,6 +150,9 @@ export default function RevenueAdmin() {
     revenueRowsQuery(periodRange.from, periodRange.toExclusive),
   );
 
+  const refundsQuery = useQuery(
+    revenueRefundsQuery(periodRange.from, periodRange.toExclusive),
+  );
   const servicesQuery = useQuery(revenueServicesQuery);
   // QA 274 「처리 필요 항목」, 환불 원장에서 대기 건수만 센다. 목록을 통째로
   // 받지 않고 count 만 받는다(화면이 쓰는 건 숫자뿐이고, 환불 신청에는
@@ -158,9 +162,10 @@ export default function RevenueAdmin() {
   const settlementBadge = useQuery(settlementBadgeQuery);
 
   // 처음 받을 때와 기간 키가 바뀔 때만 스켈레톤이다. 배경 재조회는 행을 그대로 둔다.
-  const loading = yearQuery.isPending || periodQuery.isPending;
+  const loading =
+    yearQuery.isPending || periodQuery.isPending || refundsQuery.isPending;
   const queryClient = useQueryClient();
-  const loadError = yearQuery.error ?? periodQuery.error;
+  const loadError = yearQuery.error ?? periodQuery.error ?? refundsQuery.error;
   const error = loadError
     ? loadError instanceof ApiError
       ? loadError.detail
@@ -317,6 +322,18 @@ export default function RevenueAdmin() {
           )),
     );
   }, [filteredPeriod, activeStatus, keyword, paidFrom, paidTo, timeZone]);
+
+  // 환불 대장을 못 읽으면 환불 0원 카드를 지어내지 않고 기간별 대시보드를 그리지 않는다.
+  const filteredRefunds = useMemo(
+    () =>
+      refundsQuery.error
+        ? undefined
+        : refundsQuery.data?.filter(
+            (refund) =>
+              activeService === "all" || refund.service_key === activeService,
+          ),
+    [refundsQuery.data, refundsQuery.error, activeService],
+  );
 
   const overview = useMemo(
     () => buildOverview(filteredYear, todayYmd, timeZone),
@@ -477,9 +494,10 @@ export default function RevenueAdmin() {
 
         {/* QA 274 총괄 대시보드, 파일18 「정산관리」의 정산 총괄표. 선택 기간과
           서비스 탭이 적용된 행(filteredPeriod)을 그대로 본다. */}
-        {!loading && (
+        {!loading && filteredRefunds && (
           <RevenueDashboard
             rows={filteredPeriod}
+            refunds={filteredRefunds}
             pending={pending}
             openSettlementDays={settlementBadge.data}
             timeZone={timeZone}

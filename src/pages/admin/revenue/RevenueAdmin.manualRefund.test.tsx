@@ -79,6 +79,7 @@ beforeEach(() => {
   get.mockImplementation((path: string) => ({
     json: async () => {
       if (path === "admin/revenue") return { items: ITEMS };
+      if (path === "admin/revenue/refunds") return { items: [] };
       if (path === "admin/revenue/services") return { items: [] };
       if (path === "admin/manual-refunds/context") {
         return {

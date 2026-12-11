@@ -42,6 +42,7 @@ function renderDashboard(rows = [row], openSettlementDays?: number) {
     <MemoryRouter initialEntries={["/admin/revenue"]}>
       <RevenueDashboard
         rows={rows}
+        refunds={[]}
         openSettlementDays={openSettlementDays}
         pending={{ approvalWaiting: 2, processWaiting: 0 }}
         timeZone="UTC"

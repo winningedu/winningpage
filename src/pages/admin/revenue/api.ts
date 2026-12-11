@@ -8,6 +8,7 @@ import {
   revenueResponseSchema,
 } from "#shared/revenue/contract.js";
 import { revenuePendingSchema } from "#shared/revenue/pending.js";
+import { revenueRefundsSchema } from "#shared/revenue/refunds.js";
 import { revenueServicesSchema } from "#shared/revenue/services.js";
 import { api } from "@/lib/http/client";
 
@@ -30,6 +31,23 @@ export function revenueRowsQuery(from: string, to: string) {
             signal,
           })
           .json(revenueResponseSchema)
+      ).items,
+  });
+}
+
+/** 같은 기간에 환불 처리 대장에 올라간 줄. 행과 함께 다시 읽도록 그 기간의 행 키 아래에 둔다. */
+export function revenueRefundsQuery(from: string, to: string) {
+  return queryOptions({
+    queryKey: [...revenueRowsKey, from, to, "refunds"],
+    gcTime: 0,
+    queryFn: async ({ signal }) =>
+      (
+        await api
+          .get("admin/revenue/refunds", {
+            searchParams: { from, to } satisfies RevenueQueryInput,
+            signal,
+          })
+          .json(revenueRefundsSchema)
       ).items,
   });
 }

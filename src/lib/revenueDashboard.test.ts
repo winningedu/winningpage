@@ -1,12 +1,12 @@
 // 매출 총괄 대시보드 집계 회귀 테스트 (QA 274).
 //
 // 합계·비율은 틀려도 그럴듯한 숫자가 나와 눈으로 검증되지 않는다. 특히 셋을 잠근다:
-//   1. 순매출액은 net_amount 합이다 — paid − refund 로 다시 계산하면 뷰의 안분·
-//      환불 판정과 갈라져 어느 쪽이 정본인지 알 수 없게 된다.
+//   1. 환불 카드는 환불 처리 대장의 처리완료 합이고, 순매출은 매출에서 그 금액을 뺀 값이다(REV-01#6).
 //   2. 분모가 0일 때 비율은 0%다(NaN·Infinity 가 화면에 새면 안 된다).
 //   3. 일별 추이는 넘겨받은 시간대 기준이다 — UTC 로 자르면 한국은 매일 09:00 이전 결제가 전날로 밀린다.
 
 import { expect, test } from "vitest";
+import type { RevenueRefund } from "#shared/revenue/refunds.js";
 import {
   buildDailyTrend,
   buildOverview,
@@ -117,16 +117,40 @@ test("오늘이 월요일이면 주간은 오늘 하루다", () => {
 });
 const LOS_ANGELES = "America/Los_Angeles";
 
-test("순매출액은 net_amount 합이다 (paid − refund 재계산이 아니다)", () => {
-  // 뷰가 안분·환불 판정을 마친 값과 단순 차감이 어긋나는 행을 일부러 만든다.
-  const rows = [
-    row({ paid_amount: 100000, refunded_amount: 30000, net_amount: 55000 }),
+const refund = (over: Partial<RevenueRefund> = {}): RevenueRefund => ({
+  order_id: "o-r",
+  service_key: "goal",
+  status: "completed",
+  refund_amount: 1000,
+  ...over,
+});
+
+// REV-01#6.7 환불은 처리 대장의 처리완료 합이다. 현금처리중과 매출 내역의 환불액은 넣지 않는다.
+test("환불 카드는 환불 처리 대장의 처리완료만 합한다", () => {
+  const refunds = [
+    refund({ order_id: "a", refund_amount: 3000 }),
+    refund({ order_id: "a", refund_amount: 2000 }),
+    refund({ order_id: "b", refund_amount: 9000, status: "cash_pending" }),
   ];
 
-  const net = buildRevenueKpis(rows).find((kpi) => kpi.key === "net");
+  const card = buildRevenueKpis([row({ refunded_amount: 700 })], refunds).find(
+    (kpi) => kpi.key === "refund",
+  );
 
-  expect(net?.value).toBe(55000);
-  expect(net?.value).not.toBe(70000);
+  expect(card).toMatchObject({ value: 5000, sub: "1건 환불 처리" });
+});
+
+// REV-01#6.9 순매출은 매출에서 환불 카드의 금액을 뺀 값이다.
+test("순매출은 선택기간 매출에서 환불 카드 금액을 뺀 값이다", () => {
+  const rows = [
+    row({ paid_amount: 100000, refunded_amount: 30000, net_amount: 70000 }),
+  ];
+
+  const net = buildRevenueKpis(rows, [refund({ refund_amount: 45000 })]).find(
+    (kpi) => kpi.key === "net",
+  );
+
+  expect(net).toMatchObject({ value: 55000, sub: "환불율 45%" });
 });
 
 // REV-01#6.2~6.4, 6.7, 6.9~6.12. 매출은 환불을 빼지 않은 결제금액, 순매출은 환불을 뺀 값이다.
@@ -147,7 +171,7 @@ test("선택기간 카드는 정상가, 할인금액, 매출, 환불, 순매출�
     }),
   ];
 
-  const kpis = buildRevenueKpis(rows);
+  const kpis = buildRevenueKpis(rows, [refund({ refund_amount: 100000 })]);
 
   expect(kpis.map((kpi) => [kpi.label, kpi.value])).toEqual([
     ["선택기간 정상가", 200000],
@@ -164,7 +188,7 @@ test("분모가 0이면 비율은 0% — NaN·Infinity 가 새지 않는다", ()
   expect(percent(0, 0)).toBe(0);
   expect(percent(5, 0)).toBe(0);
 
-  const kpis = buildRevenueKpis([]);
+  const kpis = buildRevenueKpis([], []);
   for (const kpi of kpis) {
     expect(kpi.sub).not.toMatch(/NaN|Infinity/);
     expect(kpi.value).toBe(0);
@@ -252,7 +276,10 @@ test("건수는 상품 줄이 아니라 주문마다 한 번만 센다", () => {
   ];
 
   expect(buildSummaryRows(rows).map((entry) => entry.count)).toEqual([2, 1, 1]);
-  const kpis = buildRevenueKpis(rows);
+  const kpis = buildRevenueKpis(rows, [
+    refund({ order_id: "a", refund_amount: 100 }),
+    refund({ order_id: "a", refund_amount: 200 }),
+  ]);
   expect(kpis.find((kpi) => kpi.key === "sales")?.sub).toBe("2건 결제");
   expect(kpis.find((kpi) => kpi.key === "refund")?.sub).toBe("1건 환불 처리");
 });
