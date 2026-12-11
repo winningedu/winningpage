@@ -259,6 +259,19 @@ describe("GET /quote", () => {
     expect(userRecorder.rpcCalls).toHaveLength(0);
   });
 
+  // fn_manual_refund_context 는 API 가 붙이는 칸(payer_phone)을 돌려주지 않는다.
+  test("API 가 붙이는 칸이 없는 DB 컨텍스트로도 금액을 계산한다", async () => {
+    const { payer_phone: _omit, ...fromDb } = CONTEXT;
+    rpcs.fn_manual_refund_context = () => ({ data: fromDb, error: null });
+    rpcs.fn_refund_quote = () => quoteRow(50000);
+    setup();
+
+    const r = await get();
+
+    expect(r.status).toBe(200);
+    expect(manualRefundQuoteSchema.parse(r.body).final).toBe(50000);
+  });
+
   test("계산값이 최대 환불 금액을 넘으면 최대 금액으로 맞추고 이유를 max 로 돌려준다", async () => {
     rpcs.fn_manual_refund_context = () => ({ data: CONTEXT, error: null });
     rpcs.fn_refund_quote = () => quoteRow(120000);
