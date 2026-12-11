@@ -255,6 +255,13 @@ begin
     '[{"slug":"zt-goal-1m","list":25000,"price":25000},
       {"slug":"zt-free","list":0,"price":0}]', 0, '2026-08-31 10:00+09');
 
+  -- 줄마다 자체 할인 비율이 다르고 정액 쿠폰 30,000원이 붙은 주문(A 정가 100,000 판매 80,000 / B 정가 100,000 판매 100,000).
+  p := pg_temp.mk_user('w1-p@t.local', 'user', 'parent');
+  s := pg_temp.mk_user('w1-s@t.local', 'user', 'student');
+  perform pg_temp.mk_order('zt-w1', p, s,
+    '[{"slug":"zt-pa","list":100000,"price":80000},{"slug":"zt-pb","list":100000,"price":100000}]',
+    30000, '2026-08-31 10:00+09');
+
   p := pg_temp.mk_user('t14-p@t.local', 'user', 'parent');
   s := pg_temp.mk_user('t14-s@t.local', 'user', 'student');
   perform pg_temp.mk_order('zt-t14', p, s, y_items, 125000, now() - interval '1 hour');
@@ -324,42 +331,43 @@ begin
   perform pg_temp.expect_bool('T3 coupon_restore', q.coupon_restore, true);
   perform pg_temp.expect_text('T3 scope', q.scope, 'order');
 
-  -- T4 — 주문 Y 안분: goal 177,050 / suhaeng 2,951, 합 180,001 → 클램프 180,000.
+  -- T4 — 주문 Y 안분: 쿠폰 할인액 5,000원을 개별 정가 300,000 / 5,000 으로 나눠 줄 몫 4,918 / 81 (내림).
+  --      줄 결제액 goal 175,082 / suhaeng 4,919, 합 180,001 → 클램프 180,000.
   select * into q from public.fn_refund_quote('zt-y4', null, false, c_at);
   perform pg_temp.expect_int('T4 refund(클램프)', q.refund_amount, 180000);
   select x into ln from jsonb_array_elements(q.lines) x
    where x->>'product_slug' = 'zt-goal-12m';
-  perform pg_temp.expect_int('T4 goal 안분', (ln->>'paid_allocated')::bigint, 177050);
+  perform pg_temp.expect_int('T4 goal 안분', (ln->>'paid_allocated')::bigint, 175082);
   select x into ln from jsonb_array_elements(q.lines) x
    where x->>'product_slug' = 'zt-suhaeng-2';
-  perform pg_temp.expect_int('T4 suhaeng 안분', (ln->>'paid_allocated')::bigint, 2951);
+  perform pg_temp.expect_int('T4 suhaeng 안분', (ln->>'paid_allocated')::bigint, 4919);
 
-  -- T5 — Y1: suhaeng-2만, 미개시 → 2,951.
+  -- T5 — Y1: suhaeng-2만, 미개시 → 4,919.
   select * into q from public.fn_refund_quote('zt-y4',
     array[pg_temp.item_id('zt-y4', 'zt-suhaeng-2')], false, c_at);
-  perform pg_temp.expect_int('T5 refund', q.refund_amount, 2951);
+  perform pg_temp.expect_int('T5 refund', q.refund_amount, 4919);
 
   -- T6 — Y2: goal만, 개시 후 2개월+α(해당 월 1/3 전), 7일 경과
-  --      → 177,050 − 25,000×(2+1/3) = 118,717 (period_monthly_tier).
+  --      → 175,082 − 25,000×(2+1/3) = 116,749 (period_monthly_tier).
   select * into q from public.fn_refund_quote('zt-y6',
     array[pg_temp.item_id('zt-y6', 'zt-goal-12m')], false, c_at);
-  perform pg_temp.expect_int('T6 refund', q.refund_amount, 118717);
+  perform pg_temp.expect_int('T6 refund', q.refund_amount, 116749);
   perform pg_temp.expect_text('T6 policy', q.policy_code, 'period_monthly_tier');
   select x into ln from jsonb_array_elements(q.lines) x;
   perform pg_temp.expect_int('T6 charge_months', (ln->>'charge_months')::bigint, 2);
 
   -- T7 — Y3: goal만, 개시 후 5일 미만, 7일 내(⑪-2 예외, L=M)
-  --      → 177,050 − (177,050/12)×(1/3) = 172,132.
+  --      → 175,082 − (175,082/12)×(1/3) = 170,219.
   select * into q from public.fn_refund_quote('zt-y7',
     array[pg_temp.item_id('zt-y7', 'zt-goal-12m')], false, c_at);
-  perform pg_temp.expect_int('T7 refund', q.refund_amount, 172132);
+  perform pg_temp.expect_int('T7 refund', q.refund_amount, 170219);
   perform pg_temp.expect_text('T7 policy', q.policy_code, 'period_monthly_tier_noreprice');
 
   -- T8 — T6 + 회사 귀책(⑪-1 예외, L=M)
-  --      → 177,050 − (177,050/12)×(7/3) = 142,624.
+  --      → 175,082 − (175,082/12)×(7/3) = 141,039.
   select * into q from public.fn_refund_quote('zt-y6',
     array[pg_temp.item_id('zt-y6', 'zt-goal-12m')], true, c_at);
-  perform pg_temp.expect_int('T8 refund', q.refund_amount, 142624);
+  perform pg_temp.expect_int('T8 refund', q.refund_amount, 141039);
   perform pg_temp.expect_text('T8 policy', q.policy_code, 'period_monthly_tier_noreprice');
 
   -- T9 — goal-1m, 개시 후 5/31 경과 → ②-2 계단 2/3 절상 = 16,667.
@@ -388,6 +396,17 @@ begin
   perform pg_temp.expect_int('T12 refund', q.refund_amount, 50000);
   perform pg_temp.expect_text('T12 policy', q.policy_code, 'before_start');
 
+  -- T13a — 쿠폰 할인액 10,000원만 개별 정가 비율로 나눈다: A 80,000 − 5,000 = 75,000, B 100,000 − 5,000 = 95,000.
+  --         환불 산정의 줄 안분결제액이 부여 때의 줄 몫(fn_order_paid_split)과 같다.
+  select * into q from public.fn_refund_quote('zt-w1',
+    array[pg_temp.item_id('zt-w1', 'zt-pa')], false, c_at);
+  perform pg_temp.expect_int('T13a A 줄 환불', q.refund_amount, 75000);
+  select * into q from public.fn_refund_quote('zt-w1',
+    array[pg_temp.item_id('zt-w1', 'zt-pb')], false, c_at);
+  perform pg_temp.expect_int('T13a B 줄 환불', q.refund_amount, 95000);
+  select * into q from public.fn_refund_quote('zt-w1', null, false, c_at);
+  perform pg_temp.expect_int('T13a 전부 환불', q.refund_amount, 170000);
+
   -- T13 — 정가 0 라인: free_item 0원, 나머지가 안분 전액.
   select * into q from public.fn_refund_quote('zt-t13', null, false, c_at);
   perform pg_temp.expect_int('T13 refund', q.refund_amount, 25000);
@@ -411,7 +430,7 @@ begin
   perform pg_temp.as_user(v_parent);
 
   r := public.fn_request_refund('zt-t14', 'spec', null, null, null, array[v_suh]);
-  perform pg_temp.expect_int('T14 부분 신청 금액', r.amount, 2951);
+  perform pg_temp.expect_int('T14 부분 신청 금액', r.amount, 4919);
   perform pg_temp.expect_text('T14 terms_version', r.terms_version, 'v10');
 
   -- 같은 항목 재신청 → WC061.
@@ -432,7 +451,7 @@ begin
 
   -- 겹치지 않는 항목 신청은 허용된다(부분 신청 공존, §2-10).
   r := public.fn_request_refund('zt-t14', 'spec', null, null, null, array[v_goal]);
-  perform pg_temp.expect_int('T14 비겹침 신청 금액', r.amount, 177050);
+  perform pg_temp.expect_int('T14 비겹침 신청 금액', r.amount, 175082);
 
   -- goal 신청과 다시 겹치면 → WC061.
   begin
@@ -459,7 +478,7 @@ begin
   select parent_profile_id into v_parent from public.orders where id = 'zt-t15';
   perform pg_temp.as_user(v_parent);
   r := public.fn_request_refund('zt-t15', 'spec', null, null, null, array[v_suh]);
-  perform pg_temp.expect_int('T15 부분 신청 금액', r.amount, 2951);
+  perform pg_temp.expect_int('T15 부분 신청 금액', r.amount, 4919);
 
   perform pg_temp.as_user(v_admin);
   r := public.fn_complete_refund(r.id, 'spec 부분 완료');
@@ -483,7 +502,7 @@ begin
         and pa.program_key = 'zt-target'), 'active');
 
   -- T15 2단계 — 회수된 라인 재신청은 WC060, 잔여 전체 신청은 클램프
-  -- (amount − 완료 누적 = 180,000 − 2,951 = 177,049).
+  -- (amount − 완료 누적 = 180,000 − 4,919 = 175,081).
   perform pg_temp.as_user(v_parent);
   begin
     perform public.fn_request_refund('zt-t15', 'spec', null, null, null, array[v_suh]);
@@ -493,10 +512,10 @@ begin
   end;
 
   select * into q from public.fn_refund_quote('zt-t15', null, false, now());
-  perform pg_temp.expect_int('T15 잔여 견적(클램프)', q.refund_amount, 177049);
+  perform pg_temp.expect_int('T15 잔여 견적(클램프)', q.refund_amount, 175081);
 
   r := public.fn_request_refund('zt-t15', 'spec', null, null, null, null);
-  perform pg_temp.expect_int('T15 잔여 신청 금액', r.amount, 177049);
+  perform pg_temp.expect_int('T15 잔여 신청 금액', r.amount, 175081);
 
   -- T17 — 전부 완료: orders refunded, 모든 grant 회수.
   perform pg_temp.as_user(v_admin);
