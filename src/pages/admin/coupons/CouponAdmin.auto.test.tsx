@@ -290,6 +290,9 @@ test.each([
       discount_amount: 3000,
       grant_type: "granted",
       grant_on_signup: true,
+      grant_on_first_order: false,
+      valid_days: null,
+      no_expiry: true,
       valid_from: null,
       valid_until: null,
       max_uses_per_user: 1,
@@ -321,6 +324,49 @@ test("첫 주문 완료를 고르면 첫 주문 때 발급되는 쿠폰을 만�
   });
 });
 
+function chooseDays(value: string) {
+  fireEvent.change(screen.getByRole("textbox", { name: "사용 기한 일수" }), {
+    target: { value },
+  });
+}
+
+test("만료일 설정의 일수를 발급일부터 세는 기한으로 저장한다", async () => {
+  on("POST", "admin/coupons", couponRow);
+  vi.spyOn(window, "close").mockImplementation(() => {});
+  const { router } = await openAuto();
+  fill("만료일 설정");
+  chooseDays("30");
+
+  press("등록");
+
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe("/admin/coupons"),
+  );
+  expect(callsTo("POST", "admin/coupons")[0]?.options.json).toMatchObject({
+    valid_days: 30,
+    no_expiry: false,
+    valid_until: null,
+  });
+});
+
+test.each([
+  ["", "사용 기한 항목을 입력해주세요."],
+  ["0", "사용 기한은 1일부터 36500일까지 넣어 주세요."],
+  ["36501", "사용 기한은 1일부터 36500일까지 넣어 주세요."],
+])("만료일 설정의 일수가 '%s' 이면 저장하지 않는다", async (value, message) => {
+  await openAuto();
+  fill("만료일 설정");
+  chooseDays(value);
+
+  for (const button of ["등록", "임시저장"]) {
+    press(button);
+    expect(
+      screen.getByRole("group", { name: "사용 기한" }),
+    ).toHaveAccessibleDescription(message);
+  }
+  expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+});
+
 const UNSUPPORTED = "아직 저장할 수 없는 설정이에요.";
 
 test.each([
@@ -328,7 +374,6 @@ test.each([
   ["제한 없음", null, "1", "사용 횟수", "사용 횟수 항목을 입력해주세요."],
   ["제한 없음", "제한", "", "사용 횟수", "사용 횟수 항목을 입력해주세요."],
   // 아래는 저장할 칸이 없거나 DB 제약에 어긋나 조용히 다른 값으로 만들지 않는다.
-  ["만료일 설정", "제한", "1", "사용 기한", UNSUPPORTED],
   ["제한 없음", "제한", "2", "사용 횟수", UNSUPPORTED],
   ["제한 없음", "제한 없음", "", "사용 횟수", UNSUPPORTED],
 ])(

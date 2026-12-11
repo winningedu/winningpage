@@ -165,6 +165,8 @@ export function autoPayload(
       isDraft,
     ),
     grant_on_first_order: form.issue_condition === "first_order",
+    valid_days: form.expiry === "days" ? Number(form.valid_days) : null,
+    no_expiry: form.expiry === "none",
   };
 }
 
@@ -218,7 +220,14 @@ export function autoErrors(
     errors.issue_condition = UNSUPPORTED_TEXT;
 
   if (form.expiry === "") errors.expiry = "사용 기한 항목을 입력해주세요.";
-  else if (form.expiry === "days") errors.expiry = UNSUPPORTED_TEXT;
+  else if (form.expiry === "days") {
+    // 범위는 DB CHECK(coupons_valid_days_check)와 같다.
+    const days = Number(form.valid_days);
+    if (form.valid_days === "")
+      errors.expiry = "사용 기한 항목을 입력해주세요.";
+    else if (days < 1 || days > 36500)
+      errors.expiry = "사용 기한은 1일부터 36500일까지 넣어 주세요.";
+  }
 
   if (
     form.use_limit === "" ||
