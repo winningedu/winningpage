@@ -9949,12 +9949,27 @@ export type Database = {
           version: number;
         }[];
       };
+      fn_entitlement_preview: {
+        Args: {
+          p_order_id: string;
+          p_paid_at?: string;
+          p_product_ids?: string[];
+          p_tz: string;
+        };
+        Returns: {
+          expires_at: string;
+          program_key: string;
+          program_name: string;
+          starts_at: string;
+        }[];
+      };
       fn_entitlement_window: {
         Args: {
           p_addon: boolean;
           p_anchor: string;
           p_months: number;
           p_new_order: boolean;
+          p_prior_end?: string;
           p_profile: string;
           p_program_key: string;
           p_sessions: number;
