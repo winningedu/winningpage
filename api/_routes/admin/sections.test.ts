@@ -301,9 +301,9 @@ describe("POST /api/admin/sections/:key", () => {
     seedAdmin(kit.state, "edit", "premiumConsults");
     kit.db.tables.premium_consult_requests = [];
     expect((await post("premiumConsults", { values: {} })).status).toBe(400);
-    seedAdmin(kit.state, "edit", "refunds");
-    kit.db.tables.refunds = [];
-    expect((await post("refunds", { values: {} })).status).toBe(400);
+    seedAdmin(kit.state, "edit", "refundRequests");
+    kit.db.tables.refund_requests = [];
+    expect((await post("refundRequests", { values: {} })).status).toBe(400);
     expect(kit.db.calls).toHaveLength(0);
   });
 

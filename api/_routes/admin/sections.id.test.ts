@@ -161,11 +161,10 @@ describe("PATCH /api/admin/sections/:key/:id", () => {
   });
 
   test("읽기 전용 섹션은 400", async () => {
-    seedAdmin(kit.state, "edit", "refunds");
-    kit.db.tables.refunds = [{ id: "r1" }];
-    expect((await call("PATCH", "refunds", "r1", { values: {} })).status).toBe(
-      400,
-    );
+    seedAdmin(kit.state, "edit", "refundRequests");
+    kit.db.tables.refund_requests = [{ id: "r1" }];
+    const r = await call("PATCH", "refundRequests", "r1", { values: {} });
+    expect(r.status).toBe(400);
   });
 
   test("sort_order 이동은 자기 행을 구간에서 뺀다", async () => {
@@ -308,10 +307,10 @@ describe("DELETE /api/admin/sections/:key/:id", () => {
     seedAdmin(kit.state, "view", "faqs");
     kit.db.tables.faqs = [{ id: "f1" }];
     expect((await call("DELETE", "faqs", "f1")).status).toBe(403);
-    seedAdmin(kit.state, "edit", "refunds");
-    kit.db.tables.refunds = [{ id: "r1" }];
-    expect((await call("DELETE", "refunds", "r1")).status).toBe(400);
-    expect(kit.db.tables.refunds).toHaveLength(1);
+    seedAdmin(kit.state, "edit", "refundRequests");
+    kit.db.tables.refund_requests = [{ id: "r1" }];
+    expect((await call("DELETE", "refundRequests", "r1")).status).toBe(400);
+    expect(kit.db.tables.refund_requests).toHaveLength(1);
   });
 });
 

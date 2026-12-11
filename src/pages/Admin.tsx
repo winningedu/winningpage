@@ -461,11 +461,7 @@ const MENU_GROUPS: { title: string; items: AdminMenuItem[] }[] = [
       // 셋 다 운영자가 손으로 적는 수기 장부였고, 앞의 둘은 화면이 그리던 컬럼이
       // 실제 payments 스키마에 아예 없어 빈 화면으로 떠 있었다. 실제 결제
       // (orders/order_items)를 보는 「매출 및 결제」가 이 자리를 대신한다.
-      // CONFIGS.refunds 라벨과 동일하게 유지할 것 — '환불 신청 내역'(아래)과
-      // 혼동돼 있던 라벨을 2026-08-12 정정했다.
-      { key: "refunds", label: "환불 수기 대장" },
-      // fn_request_refund(고객 신청) 원장 — 위 refunds(관리자 수기 대장)와는
-      // 다른 테이블이다. CONFIGS.refundRequests 참고.
+      // fn_request_refund(고객 신청) 원장. CONFIGS.refundRequests 참고.
       { key: "refundRequests", label: "환불 신청 내역" },
       // QA 275 — 완료된 환불의 결과 원장(파일18 「환불 처리 대장」).
       { key: "refundLedger", label: "환불 처리 대장" },
@@ -915,60 +911,6 @@ function AcceptanceRateSummary({ rows }: { rows: AdminRow[] }) {
         <div className="font-semibold">홈페이지 표시값</div>
         <div className="mt-2 font-bold text-blue-600">
           {active.length}개년 평균 {average.toFixed(1)}%
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function MoneySummary({
-  activeKey,
-  rows,
-}: {
-  activeKey: string;
-  rows: AdminRow[];
-}) {
-  if (!["refunds"].includes(activeKey)) return null;
-
-  const sale = rows.reduce(
-    (sum, row) => sum + Number(row.sale_amount || row.total_sale_amount || 0),
-    0,
-  );
-  const discount = rows.reduce(
-    (sum, row) =>
-      sum + Number(row.discount_amount || row.total_discount_amount || 0),
-    0,
-  );
-  const paid = rows.reduce(
-    (sum, row) => sum + Number(row.paid_amount || row.total_paid_amount || 0),
-    0,
-  );
-  const refund = rows.reduce(
-    (sum, row) =>
-      sum + Number(row.refund_amount || row.total_refund_amount || 0),
-    0,
-  );
-
-  return (
-    <div className="mb-6 grid grid-cols-4 bg-white text-center text-sm shadow-sm">
-      <div className="border p-4">
-        <div className="font-semibold">판매금액 합계</div>
-        <div className="mt-2 font-bold">{sale.toLocaleString()}원</div>
-      </div>
-      <div className="border p-4">
-        <div className="font-semibold">감면액 합계</div>
-        <div className="mt-2 font-bold">{discount.toLocaleString()}원</div>
-      </div>
-      <div className="border p-4">
-        <div className="font-semibold">실 납부금액 합계</div>
-        <div className="mt-2 font-bold text-blue-600">
-          {paid.toLocaleString()}원
-        </div>
-      </div>
-      <div className="border p-4">
-        <div className="font-semibold">환불금액 합계</div>
-        <div className="mt-2 font-bold text-red-500">
-          {refund.toLocaleString()}원
         </div>
       </div>
     </div>
@@ -1719,8 +1661,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
                     초기화
                   </Button>
 
-                  {(config.excel ||
-                    ["members", "refunds"].includes(activeKey)) && (
+                  {(config.excel || activeKey === "members") && (
                     <Button
                       type="button"
                       variant="outline"
@@ -1868,7 +1809,6 @@ export function AdminSectionRoute({ section }: { section: string }) {
               )}
             </div>
 
-            <MoneySummary activeKey={activeKey} rows={filteredRows} />
             {/* mutationSeq: 목록 CRUD 성공 시에만 올라가는 카운터. 자기 집계를
                     따로 던지는 ListSummary(현재 GoalCutsListSummary 하나)가 이 값을
                     보고 다시 읽는다. 이 prop을 받지 않는 기존 3개

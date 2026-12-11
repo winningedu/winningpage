@@ -936,14 +936,6 @@ export const SECTIONS = {
       "status",
     ],
   }),
-  refunds: section({
-    table: "refunds",
-    ...OPS_ALL,
-    order: "requested_at",
-    readOnly: true,
-    columns: [],
-    writable: [],
-  }),
   refundRequests: section({
     table: "refund_requests",
     // 목록은 학생이 결제한 주문인지(student_paid)를 더한 뷰에서 읽는다. 줄 버튼(반려)의 판정에 쓴다(REV-02#5).

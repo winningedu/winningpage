@@ -166,6 +166,16 @@ describe("결제 쪽 메뉴", () => {
       screen.queryByRole("link", { name: "수강 신청 내역" }),
     ).not.toBeInTheDocument();
   });
+
+  it("REV-03#1.4: 환불 수기 대장 메뉴는 권한 행이 남아 있어도 보이지 않는다", async () => {
+    state.allowed = new Set(["revenue", "refunds"]);
+    renderShell("/admin/revenue");
+
+    await screen.findByRole("link", { name: "매출/환불 관리" });
+    expect(
+      screen.queryByRole("link", { name: "환불 수기 대장" }),
+    ).not.toBeInTheDocument();
+  });
 });
 
 describe("AdminSidebar 메뉴", () => {

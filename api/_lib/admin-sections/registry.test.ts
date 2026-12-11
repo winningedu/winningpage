@@ -31,13 +31,18 @@ function updateKeys(table: string): string[] {
 const PROTECTED = ["id", "created_at", "updated_at"];
 
 describe("섹션 레지스트리", () => {
-  test("범용 엔진 섹션은 34개다", () => {
-    expect(Object.keys(SECTIONS)).toHaveLength(34);
+  test("범용 엔진 섹션은 33개다", () => {
+    expect(Object.keys(SECTIONS)).toHaveLength(33);
   });
 
   test("REV-01#1.9: 오프라인 장부 enrollments 를 읽고 쓰는 섹션이 없다", () => {
     const tables = Object.values(SECTIONS).map((entry) => entry.table);
     expect(tables).not.toContain("enrollments");
+  });
+
+  test("REV-03#1.4: 환불 수기 대장 테이블 refunds 를 읽고 쓰는 섹션이 없다", () => {
+    const tables = Object.values(SECTIONS).map((entry) => entry.table);
+    expect(tables).not.toContain("refunds");
   });
 
   test("목록 크기와 내보내기 청크 상수", () => {

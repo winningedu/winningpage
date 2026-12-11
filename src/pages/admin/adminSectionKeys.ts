@@ -47,7 +47,6 @@ export const ADMIN_ENGINE_SECTION_KEYS: readonly AdminSectionKey[] = [
   "winningDbInputs",
   "winningSuhaengTopicDb",
   "winningSuhaengResourceDb",
-  "refunds",
   "refundRequests",
   "refundLedger",
 ];

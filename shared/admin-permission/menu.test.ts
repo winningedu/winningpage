@@ -20,6 +20,10 @@ describe("ADMIN_MENU_KEYS", () => {
     expect(ADMIN_MENU_KEYS as readonly string[]).not.toContain("enrollments");
   });
 
+  test("REV-03#1.4: 환불 수기 대장의 키 refunds 가 없다", () => {
+    expect(ADMIN_MENU_KEYS as readonly string[]).not.toContain("refunds");
+  });
+
   test("별칭 메뉴와 대상 메뉴가 함께 있다", () => {
     expect(ADMIN_MENU_KEYS).toEqual(
       expect.arrayContaining(["memberPurge", "memberPurgeLogs", "tenants"]),

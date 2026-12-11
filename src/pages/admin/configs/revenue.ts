@@ -17,8 +17,7 @@ import type { FieldOption, ListFilter } from "@/pages/admin/types";
 // 그건 "취소 신청됨"(진행 중)이라는 별개 상태라 여기 cancelled(완료 상태)와
 // 맞지 않는다. 대신 이미 쓰이는 '-완료' 접미(납부완료/환불완료)와 같은
 // 형태로 맞춰 취소완료로 쓴다. failed 도 같은 이유로 '납부' 접두를 살려
-// 납부실패로 쓴다 — refunds 탭(2188행)의 '취소요청'/'환불완료'/'반려' 축과는
-// 다른 테이블·다른 상태 축이라 혼동하지 않는다.
+// 납부실패로 쓴다.
 interface RevenueColumn {
   key: string;
   label: string;
@@ -102,52 +101,7 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
   //   ⚠️ payments·daily_settlements **테이블은 지우지 않았다.** 화면만 없앤다 —
   //      운영 DB 에 손으로 적어둔 기록이 남아 있을 수 있어 확인 전에는 못 지운다.
 
-  // 관리자 수기 대장(admin_refunds/refunds, sql/00_base_schema.sql:882) — 고객이
-  // fn_request_refund 로 신청한 게 아니라 운영자가 직접 기록하는 별도 원장이다.
-  // dev 실측 0행이지만 운영 DB엔 있을 수 있어 없애지 않는다(팀 리드 지시,
-  // 2026-08-11). 아래 refundRequests(고객 신청 원장, refund_requests 테이블)와
-  // 라벨이 '환불 요청 내역' vs '환불 신청 내역'으로 거의 같아 혼동을 일으켰다
-  // (2026-08-12 재정정) — 이 탭 라벨을 '환불 수기 대장'으로 바꿔 관리자 직접
-  // 기록용임을 드러낸다. 같은 이유로 이 탭의 상태 변경은 읽기 전용으로
-  // 막는다(readOnly) — fn_complete_refund 를 거치지 않는 제네릭 PATCH 로
-  // '환불완료'를 찍을 수 있던 경로를 여기서도 차단한다(①과 동일 원칙).
-  refunds: {
-    title: "환불 수기 대장",
-    table: "refunds",
-    searchPlaceholder: "환불 요청 검색",
-    order: "requested_at",
-    readOnly: true,
-    excel: true,
-    // 수강자명과 환불 사유가 함께 나가므로 다운로드는 REV-01#18 게이트를 탄다.
-    sensitiveDownload: true,
-    columns: [
-      { key: "payer_name", label: "수강자명" },
-      { key: "program_name", label: "프로그램" },
-      { key: "class_name", label: "클래스" },
-      { key: "paid_amount", label: "납부금액", type: "money" },
-      { key: "refund_amount", label: "환불금액", type: "money" },
-      { key: "reason", label: "사유" },
-      { key: "status", label: "상태" },
-    ],
-    fields: [
-      { key: "payer_name", label: "수강자명", type: "text" },
-      { key: "program_name", label: "프로그램", type: "text" },
-      { key: "class_name", label: "클래스", type: "text" },
-      { key: "paid_amount", label: "납부금액", type: "number" },
-      { key: "refund_amount", label: "환불금액", type: "number" },
-      { key: "reason", label: "사유", type: "text" },
-      {
-        key: "status",
-        label: "상태",
-        type: "select",
-        options: ["취소요청", "환불완료", "반려"],
-      },
-      { key: "memo", label: "비고", type: "textarea" },
-    ],
-    defaults: { status: "취소요청", paid_amount: 0, refund_amount: 0 },
-  },
-
-  // 고객이 fn_request_refund 로 낸 환불 신청이다(위 refunds 는 관리자 수기 대장).
+  // 고객이 fn_request_refund 로 낸 환불 신청이다.
   // 등록, 일반 수정, 삭제는 없다. 상태는 처리 버튼(RefundRowActions)이, 관리자 메모는 신청 상세가 서버 API 로 바꾼다.
   // status 는 DB CHECK 의 영문 값이라 옵션을 {value, label} 로 둔다.
   refundRequests: {

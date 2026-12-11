@@ -81,8 +81,8 @@ describe("buildListQuery", () => {
     expect(run("popups", SECTIONS.popups)?.orders).toEqual([
       ["sort_order", true],
     ]);
-    expect(run("refunds", SECTIONS.refunds)?.orders).toEqual([
-      ["requested_at", false],
+    expect(run("admin_refund_ledger", SECTIONS.refundLedger)?.orders).toEqual([
+      ["processed_at", false],
     ]);
     // order 가 없으면 created_at 내림차순
     expect(
