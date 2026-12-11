@@ -2,8 +2,8 @@
 // service_role 로 읽고 쓰므로 모든 쿼리에 profile_id = userId 를 건다(소유자 격리).
 // 판단과 변환은 전부 순수 함수(views, bootstrap, assets, submission)에 있고 여기엔 두지 않는다.
 
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
-import type { Tables } from "../../../src/types/database.types.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import type { Tables } from "#core/db/database.types.js";
 import type {
   AssetKind,
   AssetRow,

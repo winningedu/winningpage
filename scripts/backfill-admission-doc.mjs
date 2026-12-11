@@ -157,7 +157,7 @@ async function assertBackupFileDoesNotExist(/** @type {string} */ path) {
  * raw/html/json 컬럼은 전부 동적 키(row[key] 형태)로만 접근하므로 인덱스
  * 시그니처(unknown)로 둔다.
  */
-/** @typedef {import("../src/types/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
+/** @typedef {import("../core/db/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
 /**
  * @typedef {Pick<ResourceTableRow, "id" | "university_name" | "university_key" | "campus" | "detail_status" | "updated_at"> & Record<string, unknown>} ResourceRow
  */

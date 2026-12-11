@@ -14,8 +14,8 @@ vi.mock("./supabase", () => ({
     },
   },
 }));
-vi.mock("./time/zone", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./time/zone")>()),
+vi.mock("#core/time/zone.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#core/time/zone.js")>()),
   browserTimeZone: () => mocks.zone.value,
 }));
 

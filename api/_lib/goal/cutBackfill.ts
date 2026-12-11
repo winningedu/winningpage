@@ -1,10 +1,10 @@
 // goal_university_cuts 백필 서버 쪽. 소스 조회, 기존 행 대조, 반영 대상 확정, 반영을 맡는다.
-// 순수 집계(computeGoalCutBackfill)는 src/lib/goal/goalCutBackfill.ts 를 그대로 쓴다. scripts/run-goal-cuts-backfill.mjs 도
+// 순수 집계(computeGoalCutBackfill)는 core/goal/goalCutBackfill.ts 를 그대로 쓴다. scripts/run-goal-cuts-backfill.mjs 도
 // 같은 소스 조회와 집계를 쓴다(로직을 두 곳에 복제하지 않는다).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { GoalBackfillYearMode } from "#shared/goal/admin-cuts.js";
-import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
+import type { Tables } from "#core/db/database.types.js";
 import {
   computeGoalCutBackfill,
   GOAL_BACKFILL_SCREENING_CATEGORIES,
@@ -13,8 +13,8 @@ import {
   type GoalCutBackfillStats,
   type GoalJungsiBackfillSourceRow,
   goalCutConflictKey,
-} from "../../../src/lib/goal/goalCutBackfill.js";
-import type { Tables } from "../../../src/types/database.types.js";
+} from "#core/goal/goalCutBackfill.js";
+import type { GoalBackfillYearMode } from "#shared/goal/admin-cuts.js";
 import { GOAL_CUTS_READ_CHUNK, GOAL_CUTS_TABLE, readChunks } from "./cuts.js";
 
 export type PreserveMode = "preserve" | "overwrite";

@@ -2,7 +2,7 @@
 // 쿼리 빌더 타입을 그대로 넘기면 타입 깊이 한계를 넘으므로 쓰는 메서드만 좁힌다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ENROLLMENT_GRADES } from "./enrollmentInput.js";
+import { ENROLLMENT_GRADES } from "#core/console/enrollmentInput.js";
 import { fetchAllRows } from "./paging.js";
 
 export interface TenantInfo {

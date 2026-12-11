@@ -1,6 +1,6 @@
 // api/growth/report 가 쓰는 얇은 DB 계층. 판단 로직은 reportBody, stepState, context 에 있다.
 
-import { startEarly } from "../../../../src/lib/concurrency/startEarly.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
 import { must, mustHave } from "../../db/must.js";
 import { isSchoolmentorSite } from "../../site.js";
 import {

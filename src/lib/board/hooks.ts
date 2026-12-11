@@ -2,6 +2,7 @@
 // 옛 화면은 마운트할 때 한 번만 읽고 실패해도 다시 시도하지 않았다. 같은 동작을 지키려고 포커스 재조회와 재시도를 끈다.
 
 import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
+import { browserTimeZone, isValidTimeZone } from "#core/time/zone.js";
 import {
   acceptanceRatesResponse,
   admissionCaseLogosResponse,
@@ -21,7 +22,6 @@ import {
 } from "#shared/board/rows.js";
 import { ApiError, api } from "../http/client";
 import { useQueryErrorLog } from "../site/hooks";
-import { browserTimeZone, isValidTimeZone } from "../time/zone";
 
 interface Gate {
   enabled?: boolean;

@@ -2,7 +2,7 @@
 // call). Values follow the improved report PDF sample (H12 track) where the
 // PDF shows them; hidden-element variants are built from it in the tests.
 
-import type { DiagnosisV3Pages, ScoreBar } from "@/lib/diagnosis-v3/types";
+import type { DiagnosisV3Pages, ScoreBar } from "#core/diagnosis-v3/types.js";
 
 /** Pages 1 to 6 plus the cover; later pages are another view's concern. */
 export type FrontPages = Pick<

@@ -1,6 +1,6 @@
 // 리포트 날짜 표기. 모든 날짜는 회원 시간대(profiles.time_zone 또는 보는 사람의 X-Time-Zone) 기준이다.
 
-import { dayStartUtc, ymdIn } from "../../../../src/lib/time/day.js";
+import { dayStartUtc, ymdIn } from "#core/time/day.js";
 
 function localParts(
   iso: string,

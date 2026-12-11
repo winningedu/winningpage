@@ -49,7 +49,7 @@ interface AddTaskModalProps {
 // 실 저장은 호출부의 onSubmit이 담당한다(이 컴포넌트는 폼 상태·검증만 소유) — 호출부마다
 // "일정(오늘만/이번 주만/매주 반복)"을 몇 개의 plan_date로 펼칠지가 다르기 때문이다
 // (StudyPlanRail은 항상 오늘 기준, WeeklyPlan은 화살표로 이동한 임의의 주 기준 —
-// src/lib/goalPlanUtils.js). onSubmit 미지정 시 콘솔 로그로 물러난다(단계 E 이전 호출부 보호).
+// core/goal/planUtils.js). onSubmit 미지정 시 콘솔 로그로 물러난다(단계 E 이전 호출부 보호).
 const SUBJECT_OPTIONS = TASK_SUBJECTS.map((label) => ({
   value: label,
   label,

@@ -3,7 +3,8 @@
 // 한 명 열기(W9 코칭, 메모, 서비스 상세): 현재 학년도 재학생만 열린다. 졸업생과 지난 담임의 옛 학급은 범위 밖이라 404 다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Tables } from "../../../src/types/database.types.js";
+import { gradeFilterMatches } from "#core/console/enrollmentInput.js";
+import type { Tables } from "#core/db/database.types.js";
 import {
   compareClassName,
   gradeRank,
@@ -11,7 +12,6 @@ import {
   loadTenant,
   readAll,
 } from "./directory.js";
-import { gradeFilterMatches } from "./enrollmentInput.js";
 import {
   loadExtraClasses,
   loadStudentIdsWithExtraIn,

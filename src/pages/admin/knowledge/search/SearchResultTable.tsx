@@ -2,6 +2,7 @@
 // 벡터 결과만 유사도 내림차순이라 threshold 경계선이 한 줄로 그어진다.
 
 import { Fragment } from "react";
+import type { SearchPreviewItem } from "#shared/knowledge/contract.js";
 import {
   TableBody,
   TableCell,
@@ -9,8 +10,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-
-import type { SearchPreviewItem } from "../../../../../api/_lib/knowledge/preview.js";
 import type { SearchPreviewResult } from "../api";
 import { type SearchColumnKey, searchColumnsFor } from "./columns";
 

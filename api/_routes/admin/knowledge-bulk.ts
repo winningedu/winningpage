@@ -19,7 +19,7 @@
 //
 // 단일 트랜잭션이 아니다. 신규 insert 는 한 요청이라 원자적이지만, 수정은 행마다
 // update 라 중간에 실패하면 앞의 행은 반영된 채로 남는다(입결정보 청크 반영과 같은 성질).
-// 판단과 변환은 api/_lib/knowledge/bulk.ts, 계약 검증은 knowledge-bulk.test.ts.
+// 판단과 변환은 shared/knowledge/request.ts, 계약 검증은 knowledge-bulk.test.ts.
 
 import { PROBLEM_CODE } from "#shared/http/codes.js";
 import type { KnowledgeBulkResult } from "#shared/knowledge/contract.js";

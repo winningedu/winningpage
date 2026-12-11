@@ -48,8 +48,8 @@ vi.mock("@/pages/admin/shared/csvExport", () => ({
   ) => downloads.push({ filename, rows, columns }),
 }));
 
+import { formatDate, formatDateTime } from "#core/time/format.js";
 import { toast } from "@/components/ui/toast";
-import { formatDate, formatDateTime } from "@/lib/time/format";
 import { callsTo, on, resetApi } from "@/pages/admin/shared/fakeApi";
 import {
   ID1,

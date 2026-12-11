@@ -1,4 +1,8 @@
 import { useEffect, useId, useState } from "react";
+import {
+  CLASS_NAME_INVALID_MESSAGE,
+  normalizeClassName,
+} from "#core/console/className.js";
 import MyPageModalShell from "@/components/mypage/MyPageModalShell";
 import ModalFooter from "@/components/mypage/modal/ModalFooter";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -9,10 +13,6 @@ import {
   ENROLLMENT_GRADES,
   isValidClassNumber,
 } from "@/pages/signup/school/rules";
-import {
-  CLASS_NAME_INVALID_MESSAGE,
-  normalizeClassName,
-} from "../../../api/_lib/console/className";
 import {
   enrollmentErrorMessage,
   useJoinTenant,

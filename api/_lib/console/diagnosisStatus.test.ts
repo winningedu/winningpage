@@ -1,9 +1,9 @@
 // W8 학습진단 현황. v3 payload 는 엔진이 저장한 scores 를 코드 키로 읽는다(judge-report 3-4).
 
 import { describe, expect, test } from "vitest";
-import { AREAS } from "../../../src/lib/diagnosis-v3/codes.js";
-import { sheetRows } from "../../../src/lib/diagnosis-v3/sheet.js";
-import { COPY_SHEETS } from "../../../src/lib/diagnosis-v3/source/copyText.js";
+import { AREAS } from "#core/diagnosis-v3/codes.js";
+import { sheetRows } from "#core/diagnosis-v3/sheet.js";
+import { COPY_SHEETS } from "#core/diagnosis-v3/source/copyText.js";
 import {
   stateLabel,
   summarizeReport,

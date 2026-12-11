@@ -1,4 +1,4 @@
-import type { ScoreBar } from "@/lib/diagnosis-v3/types";
+import type { ScoreBar } from "#core/diagnosis-v3/types.js";
 import CopyText from "./CopyText";
 import { joinCopyLines } from "./lineBreak";
 import StatusBadge, { STATE_FILL_CLASS } from "./StatusBadge";

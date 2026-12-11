@@ -5,11 +5,11 @@
 // browser client, so the lookup is repeated here with the admin client.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Tables } from "#core/db/database.types.js";
 import type {
   AdmissionTarget,
   DiagnosisV3Context,
-} from "../../../src/lib/diagnosis-v3/index.js";
-import type { Tables } from "../../../src/types/database.types.js";
+} from "#core/diagnosis-v3/index.js";
 
 type CutRow = Pick<
   Tables<"admission_results">,

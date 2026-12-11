@@ -6,12 +6,12 @@
 // 권한: 학교 관리자 또는 본사 대행. 다른 학생 이름은 스쿨멘토에서는 가려서, 위닝에서는 실명으로 보낸다(결정 8, 30).
 
 import type { z } from "zod";
+import { normalizeClassName } from "#core/console/className.js";
+import type { Tables } from "#core/db/database.types.js";
 import {
   connectPreviewQuerySchema,
   type connectPreviewResponseSchema,
 } from "#shared/console/teachers/connect-preview.js";
-import type { Tables } from "../../../../src/types/database.types.js";
-import { normalizeClassName } from "../../../_lib/console/className.js";
 import {
   loadHomeroomName,
   loadProfileNames,

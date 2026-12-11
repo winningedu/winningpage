@@ -18,7 +18,7 @@ vi.mock("@/lib/http/client", async (importActual) => ({
 }));
 
 const zone = vi.hoisted(() => ({ value: "Asia/Seoul" }));
-vi.mock("@/lib/time/zone", () => ({ browserTimeZone: () => zone.value }));
+vi.mock("#core/time/zone.js", () => ({ browserTimeZone: () => zone.value }));
 
 import { ApiError } from "@/lib/http/client";
 import type { WebAnalyticsReport } from "./api";

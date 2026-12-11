@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import { ymdIn } from "#core/time/day.js";
 import { AppShellSidebar } from "@/components/app-shell/AppShellSidebar";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useAuth } from "@/context/AuthProvider";
@@ -13,7 +14,6 @@ import {
   goalDailyRecordQueryOptions,
   goalStudentQueryOptions,
 } from "@/lib/queryClient";
-import { ymdIn } from "@/lib/time/day";
 import GoalSidebarContent from "./GoalSidebarContent";
 
 // "진행중" 뱃지 폴링 간격 — Timer.jsx 본문 폴링(20초)보다 느슨하게 둔다. 사이드바는

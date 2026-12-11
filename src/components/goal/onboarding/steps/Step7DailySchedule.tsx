@@ -1,5 +1,9 @@
 import { Plus, X } from "lucide-react";
 import { useMemo, useState } from "react";
+import {
+  ACADEMY_COMMUTE_HOURS,
+  calcAvailableHours,
+} from "#core/goal/calc/index.js";
 import GoalTabs from "@/components/goal/GoalTabs";
 import {
   WEEK_SCHEDULE_ACADEMY_TIME_MAX,
@@ -15,10 +19,6 @@ import TimeNumberField from "@/components/goal/onboarding/TimeNumberField";
 import WizardActions from "@/components/goal/onboarding/WizardActions";
 import ToggleRow from "@/components/mypage/ToggleRow";
 import { useGoalOnboarding } from "@/context/GoalOnboardingContext";
-import {
-  ACADEMY_COMMUTE_HOURS,
-  calcAvailableHours,
-} from "@/lib/goal/calc/index.js";
 
 // 7단계(마지막) — QA 행293(2026-09-02 개편). 원본 계약(target/components/IntakeForm.tsx:
 // 1814-1920) 그대로 요일별 {기상, 취침, 등교 여부, 등하교 시각, 학원 N건}을 받는다.

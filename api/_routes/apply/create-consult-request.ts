@@ -12,14 +12,14 @@
 // 뿐 신뢰하지 않는다.
 
 import type { z } from "zod";
+import { startEarly } from "#core/concurrency/startEarly.js";
 import {
   CONSULT_REQUEST_ERROR,
   createConsultRequestBody,
   type createConsultRequestResponseSchema,
 } from "#shared/apply/create-consult-request.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
+import { USAGE_GUIDE_SERVICE_OPTIONS } from "#shared/consult/usageGuideServices.js";
 import { notifyConsultReceived } from "../../_lib/consult/notify.js";
-import { USAGE_GUIDE_SERVICE_OPTIONS } from "../../_lib/consult/usageGuideServices.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

@@ -1,6 +1,7 @@
 // 환불 신청 상세(REV-02-1#1). 주문번호, 수강자명, 환불신청금액, 신청사유, 신청일시, 상태를 보이고 반려된 건은 반려사유도 보인다.
 
 import { useQuery } from "@tanstack/react-query";
+import { formatDateTime } from "#core/time/format.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import {
   Dialog,
@@ -8,7 +9,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatDateTime } from "@/lib/time/format";
 import { refundDetailQuery } from "./refundApi";
 import { formatWon, REFUND_STATUS_OPTIONS } from "./refundStatus";
 

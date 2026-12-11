@@ -1,4 +1,4 @@
-import type { PrescriptionTable as PrescriptionTableData } from "@/lib/diagnosis-v3/types";
+import type { PrescriptionTable as PrescriptionTableData } from "#core/diagnosis-v3/types.js";
 import CopyText from "./CopyText";
 import { REPORT_LABELS } from "./labels";
 import ReportCard from "./ReportCard";

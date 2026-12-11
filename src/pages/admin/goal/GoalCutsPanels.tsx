@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { type ChangeEvent, useRef, useState } from "react";
 import * as XLSX from "xlsx";
+import { GOAL_BACKFILL_YEAR_MODES } from "#core/goal/goalCutBackfill.js";
 import type { GoalBackfillYearMode } from "#shared/goal/admin-cuts.js";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,7 +11,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { GOAL_BACKFILL_YEAR_MODES } from "@/lib/goal/goalCutBackfill";
 import { ApiError } from "@/lib/http/client";
 import { withDedupedKeys } from "@/lib/reactKeys";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";

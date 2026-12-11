@@ -1,10 +1,10 @@
-import { REPORT_COVER_STEPS } from "@/components/report/ReportCoverPage";
 import type {
   ReportCh05,
   ReportNextStepKey,
   ReportTagCard,
   ReportTextCard,
-} from "@/lib/selfeval/reportTypes";
+} from "#core/selfeval/reportTypes.js";
+import { REPORT_COVER_STEPS } from "@/components/report/ReportCoverPage";
 import TagChip from "./TagChip";
 
 // 값이 없거나 읽지 못한 카드는 문장을 만들지 않고 이 문구만 쓴다(명세 No.166, 167, 197, 202).

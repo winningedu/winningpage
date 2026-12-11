@@ -1,6 +1,6 @@
 // api/growth/report 의 순수 보조: 바디 검증, 응답과 오류 조립, 종결 판정, 모델 어댑터.
 
-import type { Tables } from "../../../../src/types/database.types.js";
+import type { Tables } from "#core/db/database.types.js";
 import type { AiTrace } from "../../types.js";
 import type { ValidationIssue } from "../types.js";
 

@@ -5,17 +5,17 @@
 // 넘기고 본문의 id 는 쓰지 않는다. 이미 학급이 있으면 DB 가 막는다(WC079).
 
 import type { z } from "zod";
+import { normalizeClassName } from "#core/console/className.js";
+import {
+  isEnrollmentGrade,
+  isEnrollmentNumber,
+} from "#core/console/enrollmentInput.js";
 import {
   selfAssignBody,
   type selfAssignResponse,
 } from "#shared/enrollment/self-assign.js";
-import { normalizeClassName } from "../../_lib/console/className.js";
 import { loadTenant } from "../../_lib/console/directory.js";
 import { enrollmentRpcProblem } from "../../_lib/console/enrollmentErrors.js";
-import {
-  isEnrollmentGrade,
-  isEnrollmentNumber,
-} from "../../_lib/console/enrollmentInput.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

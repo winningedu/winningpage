@@ -102,12 +102,15 @@
 //        오탐 방향이 "분량형으로 잡힌다"라 피해가 작고, 고치면 판정이 갈리므로 둔다.
 
 import type { z } from "zod";
+import {
+  checkFieldsMinLength,
+  countFieldsChars,
+} from "#core/performance/submission-chars.js";
 import type { submissionSchemaSchema } from "#shared/performance/submission.js";
 import {
   extractAnswerQuestions,
   guideTextFromSession,
 } from "./guide-structure.js";
-import { checkFieldsMinLength, countFieldsChars } from "./submission-chars.js";
 
 // 재수출 — 제출폼 쪽 호출부가 판정 함수를 쓰려고 `guide-structure.js`를 따로 import 하면
 // 사본을 만들고 싶은 유혹이 생긴다. 진입점을 하나로 모아 그 유혹을 없앤다(파일 상단 ③).
@@ -757,7 +760,10 @@ export function resolveSessionSubmissionSchema(
 //    사본을 만들지 마라 — 두 벌이 되는 순간 "카운터는 통과인데 서버가 거절"이 생긴다.
 
 // 잎 모듈 재수출 — 기존 import 경로(`submission-schema.js`)를 그대로 유지하기 위함이다.
-export { countFieldChars, SUBMISSION_MIN_CHARS } from "./submission-chars.js";
+export {
+  countFieldChars,
+  SUBMISSION_MIN_CHARS,
+} from "#core/performance/submission-chars.js";
 
 /**
  * 스키마 선언 필드만 골라 필드별·합계 글자 수를 낸다.

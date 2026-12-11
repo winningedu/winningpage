@@ -1,11 +1,11 @@
 import { useState } from "react";
+import { formatDateTime } from "#core/time/format.js";
 import {
   TableBody,
   TableCell,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDateTime } from "@/lib/time/format";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import type { EvalRun } from "./api";
 import { diffMetrics } from "./form";

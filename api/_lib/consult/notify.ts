@@ -4,7 +4,7 @@
 // 로그에는 테이블, 문의 id, 직원 id, 사유만 적고 번호와 이름은 적지 않는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isValidTimeZone } from "../../../src/lib/time/zone.js";
+import { isValidTimeZone } from "#core/time/zone.js";
 import { sendAndLog } from "../messaging/alimtalkSend.js";
 import { formatNoticeTime } from "../messaging/noticeTime.js";
 import { isQaAccount } from "../qaAccount.js";

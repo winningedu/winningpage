@@ -23,10 +23,10 @@
 // 판단은 _lib/inquiry/bootstrap.ts, views.ts, reply.ts 의 순수 함수로 검증한다.
 
 import { z } from "zod";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
 import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
 import type { SessionResponse } from "#shared/inquiry/session.js";
-import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { loadMemberTimeZone } from "../../_lib/growth/memberZone.js";
 import { completePlanItemFromProgram } from "../../_lib/growth/plan/complete.js";
 import { userFactory } from "../../_lib/hono/factory.js";

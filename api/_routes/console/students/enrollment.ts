@@ -6,11 +6,11 @@
 // 이력과 version 검사는 fn_enrollment_update 가 한 트랜잭션으로 처리한다.
 
 import type { z } from "zod";
+import type { Database, Tables } from "#core/db/database.types.js";
 import {
   enrollmentRequestSchema,
   type enrollmentResponseSchema,
 } from "#shared/console/students/enrollment.js";
-import type { Database, Tables } from "../../../../src/types/database.types.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import { loadTenant } from "../../../_lib/console/directory.js";
 import {

@@ -62,7 +62,7 @@ import {
 /** @typedef {Exclude<`${SectionKey}_html`, "recruitment_quota_html"> | "recruitment_result_html"} HtmlColumn */
 // 번들 JSON은 대학마다 없는 컬럼이 있다.
 /** @typedef {Partial<Record<SectionKey | HtmlColumn | "detail_status" | "hwp_source_name", string>>} HwpRow */
-/** @typedef {import("../src/types/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
+/** @typedef {import("../core/db/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
 /** @typedef {Pick<ResourceTableRow, "id" | "university_name" | "university_key" | "detail_status" | SectionKey | HtmlColumn>} ResourceRow */
 /**
  * @typedef {{

@@ -16,7 +16,7 @@ type SignupSnapshot = Pick<
   | "verification"
 >;
 
-export { ENROLLMENT_GRADES } from "../../../../api/_lib/console/enrollmentInput";
+export { ENROLLMENT_GRADES } from "#core/console/enrollmentInput.js";
 
 const CLASS_NUMBER_PATTERN = /^[1-9][0-9]?$/;
 

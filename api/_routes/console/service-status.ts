@@ -5,11 +5,11 @@
 // q 는 담임만 실명 부분 일치, 그 밖에는 성과 이름 전체 일치다(결정 61). 서비스별 열 값(detail)은 쪽에 보이는 학생만 읽는다. asOf 는 집계 기준일(보는 사람 시간대의 오늘)이다.
 
 import type { z } from "zod";
+import { ymdIn } from "#core/time/day.js";
 import {
   serviceStatusQuerySchema,
   type serviceStatusResponseSchema,
 } from "#shared/console/service-status.js";
-import { ymdIn } from "../../../src/lib/time/day.js";
 import { loadProfileNames, loadTenant } from "../../_lib/console/directory.js";
 import {
   displayNamesFor,

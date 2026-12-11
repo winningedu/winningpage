@@ -33,6 +33,7 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
 import {
   type PickBody,
   pickBody,
@@ -40,7 +41,6 @@ import {
   type pickManualResponseSchema,
   type pickSelectResponseSchema,
 } from "#shared/selfeval/pick.js";
-import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
 import { callStructured } from "../../_lib/ai/gemini.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";

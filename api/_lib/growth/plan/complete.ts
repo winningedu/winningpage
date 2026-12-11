@@ -8,7 +8,7 @@
 //     변경 없이 성공(reason already_done).
 //   - 낙관적 잠금에서 경쟁에 지면 CONFLICT 를 돌려 호출측이 다시 부르게 한다.
 
-import { startEarly } from "../../../../src/lib/concurrency/startEarly.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
 import type {
   CompleteFailureCode,
   CompleteInput,

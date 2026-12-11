@@ -1,8 +1,8 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import "@/styles/report-print.css";
+import type { DiagnosisV3Pages } from "#core/diagnosis-v3/types.js";
 import ReportCoverPage from "@/components/report/ReportCoverPage";
 import { site } from "@/config/site";
-import type { DiagnosisV3Pages } from "@/lib/diagnosis-v3/types";
 import { buildPrintDocument } from "@/lib/report/buildPrintDocument";
 import {
   downloadReportPdf,

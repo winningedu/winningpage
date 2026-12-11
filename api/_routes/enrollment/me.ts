@@ -5,8 +5,8 @@
 // 학생 id 는 토큰에서만 정한다.
 
 import type { z } from "zod";
+import { startEarly } from "#core/concurrency/startEarly.js";
 import type { meResponse } from "#shared/enrollment/me.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import {
   type ClassInfo,
   loadClassIndex,

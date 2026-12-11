@@ -1,6 +1,6 @@
 // HTTP 를 넘지 않고 api 도메인 둘 이상이 쓰는 서버 타입. 한 도메인만 쓰는 타입은 그 도메인에, HTTP 를 넘는 타입은 shared/ 의 zod 스키마에 둔다.
 import type { SupabaseClient, User } from "@supabase/supabase-js";
-import type { Database, Tables } from "../../src/types/database.types.js";
+import type { Database, Tables } from "#core/db/database.types.js";
 import type { ModelCallRow, RetrievalRow } from "./ai/telemetry/trace.js";
 import type { PlanItemRow } from "./growth/plan/types.js";
 import type { BaseVariables } from "./hono/factory.js";

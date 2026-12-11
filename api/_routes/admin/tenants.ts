@@ -11,14 +11,14 @@
 // 권한: 관리자 + 메뉴 tenants(GET view, POST edit). 판정과 QA 계정 쓰기 차단은 admin() 이 한다.
 // 요청 검증과 응답 모양은 shared/tenants/contract.ts 를 따른다.
 
+import { allInOrder } from "#core/concurrency/allInOrder.js";
+import { SITES } from "#core/sites/sites.js";
 import {
   createTenantBody,
   TENANT_PROBLEM_CODE,
   type TenantList,
   type TenantRow,
 } from "#shared/tenants/contract.js";
-import { SITES } from "../../../src/config/sites.js";
-import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
 import { admin, userClient } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";

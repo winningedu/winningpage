@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { Link } from "react-router";
+import { lastUsableDay } from "#core/time/format.js";
 import {
   type MyServiceGrant,
   myServiceGrantsResponse,
@@ -21,7 +22,6 @@ import {
   SURVEY_FIRST_STEP_PATH,
   SURVEY_REPORT_PATH,
 } from "@/lib/renewalSurvey";
-import { lastUsableDay } from "@/lib/time/format";
 import MyPageModalShell from "./MyPageModalShell";
 import ModalFooter from "./modal/ModalFooter";
 import ServiceCard from "./ServiceCard";

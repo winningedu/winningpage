@@ -3,7 +3,7 @@
 // 읽을 때 걸러 내므로 줄을 지우지 않는다(다음에 명단을 올리면 통째로 바뀐다).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Tables } from "../../../src/types/database.types.js";
+import type { Tables } from "#core/db/database.types.js";
 import { readAll } from "./directory.js";
 import { scopeQuery } from "./scope.js";
 import type { ConsoleActor } from "./types.js";

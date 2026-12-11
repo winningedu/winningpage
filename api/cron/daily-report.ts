@@ -20,7 +20,7 @@
 // 재사용한다. 조회는 학생 수와 무관하게 고정 횟수(배치)로 돈다 — 학생마다
 // 다시 조회하지 않는다.
 
-import { mapBounded } from "../../src/lib/concurrency/mapBounded.js";
+import { mapBounded } from "#core/concurrency/mapBounded.js";
 import { findDueStudents } from "../_lib/goal/reportNotify.js";
 import {
   type DailyReportInput,

@@ -2,8 +2,9 @@ import type { ComponentProps } from "react";
 import { useRef, useState } from "react";
 import "@/styles/report-print.css";
 import "@/styles/report-responsive.css";
+import { formatGradeLabel } from "#core/report/formatGradeLabel.js";
+import { browserTimeZone } from "#core/time/zone.js";
 import { formatCoverDate } from "@/components/report/formatCoverDate";
-import { formatGradeLabel } from "@/components/report/formatGradeLabel";
 import ReportCoverPage from "@/components/report/ReportCoverPage";
 import { site } from "@/config/site";
 import { trackEvent } from "@/lib/analytics";
@@ -13,7 +14,6 @@ import {
   getReportAccessToken,
 } from "@/lib/report/downloadReportPdf";
 import { shouldUseServerPdf } from "@/lib/report/shouldUseServerPdf";
-import { browserTimeZone } from "@/lib/time/zone";
 import { buildReportFileName } from "@/pages/renewal/reportFileName";
 import ReportPageOne from "./ReportPageOne";
 import ReportPageTwo from "./ReportPageTwo";

@@ -1,5 +1,5 @@
 // Page 8: MBTI (22_리포트요소 r79-r84).
-import type { Page8 } from "@/lib/diagnosis-v3/types";
+import type { Page8 } from "#core/diagnosis-v3/types.js";
 import { Bullets, Note, PageEyebrow, Para, SectionTitle } from "./LaterShared";
 import CopyText from "./parts/CopyText";
 import { REPORT_LABELS as L } from "./parts/labels";

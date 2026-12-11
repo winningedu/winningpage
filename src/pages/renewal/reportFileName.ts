@@ -1,6 +1,6 @@
+import { ymdIn } from "#core/time/day.js";
+import { browserTimeZone } from "#core/time/zone.js";
 import { site } from "@/config/site";
-import { ymdIn } from "@/lib/time/day";
-import { browserTimeZone } from "@/lib/time/zone";
 
 // 학습진단 리포트 PDF 파일명(QA 시트 2026-08-22).
 //

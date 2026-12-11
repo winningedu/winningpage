@@ -28,12 +28,12 @@
 //
 // 조립 규칙은 _lib/inquiry/views.ts 의 순수 함수로 검증한다.
 
+import { startEarly } from "#core/concurrency/startEarly.js";
 import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
 import type {
   ReportsDetailResponse,
   ReportsListResponse,
 } from "#shared/inquiry/reports.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { loadMemberTimeZone } from "../../_lib/growth/memberZone.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";

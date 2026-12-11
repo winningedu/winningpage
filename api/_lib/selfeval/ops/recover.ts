@@ -1,4 +1,4 @@
-import type { Tables } from "../../../../src/types/database.types.js";
+import type { Tables } from "#core/db/database.types.js";
 // 관리자 실패 세션 복구(POST /api/admin/selfeval-recover)의 순수 규칙.
 //
 // 복구는 새 draft 세션을 만든다. 종결된 원본(archived + step_state.terminal, 학생 파기

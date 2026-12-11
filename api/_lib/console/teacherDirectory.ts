@@ -2,7 +2,7 @@
 // 학급별 재학생 수를 한 번에 모은다. 필터와 정렬은 라우트가 한다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Tables } from "../../../src/types/database.types.js";
+import type { Tables } from "#core/db/database.types.js";
 import {
   compareClassName,
   gradeRank,

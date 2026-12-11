@@ -2,6 +2,7 @@
 // 요청 검증과 응답 모양은 shared/premium-book/contract.ts 를 따른다. 권한: 메뉴 premiumBookPages(GET view, 나머지 edit).
 // POST /apply 는 maxDuration 60초라 vercel.json 이 그 경로만 /api/app-60 으로 보낸다.
 
+import { mapBounded } from "#core/concurrency/mapBounded.js";
 import {
   applyBody,
   PREMIUM_BOOK_ERROR,
@@ -10,7 +11,6 @@ import {
   pageBody,
   pageIdParams,
 } from "#shared/premium-book/contract.js";
-import { mapBounded } from "../../../src/lib/concurrency/mapBounded.js";
 import {
   PUBLIC_BUCKET,
   parseTempName,

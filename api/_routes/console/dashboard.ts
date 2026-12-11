@@ -7,16 +7,16 @@
 
 import type { z } from "zod";
 import {
+  gradeFilterMatches,
+  MIXED_GRADE,
+} from "#core/console/enrollmentInput.js";
+import type { Tables } from "#core/db/database.types.js";
+import { ymdIn } from "#core/time/day.js";
+import {
   dashboardQuerySchema,
   type dashboardResponseSchema,
 } from "#shared/console/dashboard.js";
-import { ymdIn } from "../../../src/lib/time/day.js";
-import type { Tables } from "../../../src/types/database.types.js";
 import { loadTenant, readAll } from "../../_lib/console/directory.js";
-import {
-  gradeFilterMatches,
-  MIXED_GRADE,
-} from "../../_lib/console/enrollmentInput.js";
 import { rateBucket } from "../../_lib/console/goalRate.js";
 import { loadGoalStatus } from "../../_lib/console/goalStatus.js";
 import { outOfScope, scopeQuery } from "../../_lib/console/scope.js";

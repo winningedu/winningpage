@@ -9,12 +9,12 @@
 // 같은 이름(대소문자 무시, 삭제된 그룹 제외)은 유일 인덱스가 막아 409 로 답한다.
 
 import type { z } from "zod";
+import type { Tables } from "#core/db/database.types.js";
 import {
   createGroupRequestSchema,
   type createGroupResponseSchema,
   type groupsResponseSchema,
 } from "#shared/console/groups.js";
-import type { Tables } from "../../../src/types/database.types.js";
 import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
 import {
   loadTenant,

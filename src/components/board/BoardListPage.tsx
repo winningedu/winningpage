@@ -1,7 +1,6 @@
-import { useMemo, useRef, useState } from "react";
+import { type ComponentProps, useMemo, useRef, useState } from "react";
 import type { BoardTable as BoardTableName } from "#shared/board/rows.js";
 import BoardBannerImage from "@/components/BoardBannerImage";
-import type { BoardBanner } from "@/config/types";
 import { useBoardRows } from "@/lib/board/hooks";
 import { useQueryErrorLog } from "@/lib/site/hooks";
 import {
@@ -33,7 +32,7 @@ interface BoardListPageProps {
   /** 검색 결과 0건 문구. 함수면 trim 된 검색어를 인자로 받는다. */
   noResultMessage?: string | ((keyword: string) => string);
   /** 제목 위에 보일 배너. 생략하면 배너 없이 기존 간격 그대로다. */
-  banner?: BoardBanner;
+  banner?: ComponentProps<typeof BoardBannerImage>["banner"];
 }
 
 /**

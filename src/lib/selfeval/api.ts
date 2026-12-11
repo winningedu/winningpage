@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { ReportResponse } from "#core/selfeval/reportTypes.js";
 import {
   type AnalyzeBodyInput,
   analyzeEditResponse,
@@ -40,7 +41,6 @@ import {
   writeEditResponse,
   writeGenerateResponse,
 } from "#shared/selfeval/write.js";
-import type { ReportResponse } from "./reportTypes";
 import { requestJson } from "./request";
 import type {
   AnalysisField,

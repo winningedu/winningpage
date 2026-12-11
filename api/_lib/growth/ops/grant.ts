@@ -1,9 +1,5 @@
-import {
-  addMonthsIn,
-  dayStartUtc,
-  ymdIn,
-} from "../../../../src/lib/time/day.js";
-import type { Tables } from "../../../../src/types/database.types.js";
+import type { Tables } from "#core/db/database.types.js";
+import { addMonthsIn, dayStartUtc, ymdIn } from "#core/time/day.js";
 export interface GrantInput {
   profileId: string;
   sessionQuota: number;

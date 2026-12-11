@@ -4,13 +4,13 @@
 // 기관 전체를 오래된 순으로 본다. 이름은 담임만 그대로 보고 그 밖에는 서버에서 가려 준다(교 #22).
 
 import type { z } from "zod";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import type { Tables } from "#core/db/database.types.js";
 import {
   requestsQuerySchema,
   type requestsResponseSchema,
 } from "#shared/console/enrollment-requests.js";
-import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
-import type { Tables } from "../../../src/types/database.types.js";
 import {
   loadClassIndex,
   loadProfileNames,

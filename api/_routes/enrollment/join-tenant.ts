@@ -5,16 +5,16 @@
 // 프로필, 학적, 열린 변경 신청 정리는 DB 함수 한 번의 트랜잭션이라 실패하면 소속이 그대로다. 위닝 배포에서는 404.
 
 import type { z } from "zod";
+import { normalizeClassName } from "#core/console/className.js";
+import {
+  isEnrollmentGrade,
+  isEnrollmentNumber,
+} from "#core/console/enrollmentInput.js";
 import {
   joinTenantBody,
   type joinTenantResponse,
 } from "#shared/enrollment/join-tenant.js";
-import { normalizeClassName } from "../../_lib/console/className.js";
 import { enrollmentRpcProblem } from "../../_lib/console/enrollmentErrors.js";
-import {
-  isEnrollmentGrade,
-  isEnrollmentNumber,
-} from "../../_lib/console/enrollmentInput.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

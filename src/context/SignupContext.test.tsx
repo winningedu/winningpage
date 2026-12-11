@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { computeIsUnder14, SignupProvider, useSignup } from "./SignupContext";
 
 const zone = vi.hoisted(() => ({ value: "Asia/Seoul" }));
-vi.mock("@/lib/time/zone", () => ({ browserTimeZone: () => zone.value }));
+vi.mock("#core/time/zone.js", () => ({ browserTimeZone: () => zone.value }));
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <SignupProvider>{children}</SignupProvider>

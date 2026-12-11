@@ -98,11 +98,15 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
+import type { Tables } from "#core/db/database.types.js";
+import {
+  GUIDE_FREETEXT_MAX_LENGTH,
+  isGuideFreetextTooLong,
+} from "#core/performance/guide-freetext.js";
 import {
   analyzeGuideBody,
   type analyzeGuideResponse,
 } from "#shared/performance/analyze-guide.js";
-import type { Tables } from "../../../src/types/database.types.js";
 import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
 import { callVision, PERFORMANCE_MODEL } from "../../_lib/ai/gemini.js";
 import {
@@ -114,10 +118,6 @@ import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, problemResponse } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";
 import { validate } from "../../_lib/hono/validate.js";
-import {
-  GUIDE_FREETEXT_MAX_LENGTH,
-  isGuideFreetextTooLong,
-} from "../../_lib/performance/guide-freetext.js";
 import {
   buildGuideExtractionUserPrompt,
   GUIDE_EXTRACTION_SYSTEM,

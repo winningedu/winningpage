@@ -5,7 +5,7 @@ import type {
   ReportCh03,
   ReportRelation,
   ReportRole,
-} from "../../../../src/lib/selfeval/reportTypes.js";
+} from "#core/selfeval/reportTypes.js";
 import { RELATION_LABELS, STRENGTH_LABELS } from "./copy.js";
 import { dotDate } from "./date.js";
 import type { Ch02Built } from "./types.js";

@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import * as XLSX from "xlsx";
+import { mapBounded } from "#core/concurrency/mapBounded.js";
 import {
   type ActiveYearInput,
   activeYearSchema,
@@ -30,7 +31,6 @@ import {
   exportAdmissionResultRowsToXlsx,
   parseAdmissionResultRowsFromXlsx,
 } from "@/lib/admissionResultsBulkXlsx";
-import { mapBounded } from "@/lib/concurrency/mapBounded";
 import { ApiError, api } from "@/lib/http/client";
 import { withDedupedKeys } from "@/lib/reactKeys";
 import {

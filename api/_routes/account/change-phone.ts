@@ -25,12 +25,12 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
+import { startEarly } from "#core/concurrency/startEarly.js";
 import {
   CHANGE_PHONE_ERROR,
   changePhoneBody,
   type changePhoneResponseSchema,
 } from "#shared/account/change-phone.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

@@ -5,9 +5,9 @@ import {
   AREAS as AREA_INFO,
   P1_CODES,
   P2_CODES,
-} from "../../../src/lib/diagnosis-v3/codes.js";
-import { sheetRows } from "../../../src/lib/diagnosis-v3/sheet.js";
-import { COPY_TEXT } from "../../../src/lib/diagnosis-v3/source/copyText.js";
+} from "#core/diagnosis-v3/codes.js";
+import { sheetRows } from "#core/diagnosis-v3/sheet.js";
+import { COPY_TEXT } from "#core/diagnosis-v3/source/copyText.js";
 import type { DiagnosisMeta } from "./coachingData.js";
 import { copyOf, diagnosisDetail, requireRow } from "./diagnosisDetail.js";
 import { v3Scores } from "./diagnosisV3TestKit.js";

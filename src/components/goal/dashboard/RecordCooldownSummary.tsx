@@ -1,10 +1,10 @@
+import { formatCooldownUnlockLabel } from "#core/goal/planUtils.js";
 import GoalProgressBar from "@/components/goal/GoalProgressBar";
 import type {
   GoalRecordCooldown,
   GoalRecordSummary,
   GoalTomorrowTargets,
 } from "@/lib/goalApi";
-import { formatCooldownUnlockLabel } from "@/lib/goalPlanUtils";
 
 interface RecordCooldownSummaryProps {
   cooldown: GoalRecordCooldown;

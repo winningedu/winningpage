@@ -1,5 +1,5 @@
+import type { GoalCell, Page2 } from "#core/diagnosis-v3/types.js";
 import { site } from "@/config/site";
-import type { GoalCell, Page2 } from "@/lib/diagnosis-v3/types";
 import CopyText from "./parts/CopyText";
 import { REPORT_LABELS as L } from "./parts/labels";
 import ReportCard from "./parts/ReportCard";

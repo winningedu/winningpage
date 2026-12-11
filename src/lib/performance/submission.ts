@@ -63,7 +63,7 @@ export {
   checkFieldsMinLength,
   countFieldChars,
   SUBMISSION_MIN_CHARS,
-} from "../../../api/_lib/performance/submission-chars.js";
+} from "#core/performance/submission-chars.js";
 
 /** 제출 게이트 실패에 실리는 초안 잔여 상태(`pickSaved`가 만든다). 성공 응답의 제출본과 같은 모양이다. */
 type SavedState = z.output<typeof clientSubmissionSchema>;

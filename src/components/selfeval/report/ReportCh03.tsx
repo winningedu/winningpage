@@ -1,4 +1,4 @@
-import type { ReportCh03 } from "@/lib/selfeval/reportTypes";
+import type { ReportCh03 } from "#core/selfeval/reportTypes.js";
 import TagChip from "./TagChip";
 
 const KIND_LABEL = {

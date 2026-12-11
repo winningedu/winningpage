@@ -3,8 +3,8 @@
 // 이용 횟수는 쓰지 않는다. 모델 호출 횟수만 세션당 10번으로 막고, 센 값은 DB 에 남긴다.
 
 import type { z } from "zod";
+import type { Tables } from "#core/db/database.types.js";
 import type { manualMemoSchema } from "#shared/selfeval/manual-logs.js";
-import type { Tables } from "../../../src/types/database.types.js";
 import {
   checkConfirmable,
   detectRecordBook,

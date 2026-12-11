@@ -18,13 +18,13 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
+import { startEarly } from "#core/concurrency/startEarly.js";
 import { SELFEVAL_ERROR } from "#shared/selfeval/contract.js";
 import {
   sessionBody,
   type sessionDiscardResponseSchema,
   type sessionResponseSchema,
 } from "#shared/selfeval/session.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, validationFailed } from "../../_lib/hono/problem.js";
 import { user } from "../../_lib/hono/user.js";

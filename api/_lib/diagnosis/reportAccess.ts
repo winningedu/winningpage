@@ -3,7 +3,7 @@
 // 라우트는 service role 로 읽으므로 RLS 가 막아 주지 않는다. 이 함수가 그 자리를 대신한다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
 import { checkLinkedPair } from "../goal/repo.js";
 
 // is_winning_admin() 이 허용하는 역할 4종(supabase/migrations 의 같은 이름 함수).

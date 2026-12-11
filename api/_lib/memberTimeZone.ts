@@ -1,7 +1,7 @@
 // 개월 경계를 자를 때 쓰는 회원 시간대(profiles.time_zone) 검사. growth, selfeval, service-credit 라우트가 함께 쓴다.
 
+import { isValidTimeZone } from "#core/time/zone.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
-import { isValidTimeZone } from "../../src/lib/time/zone.js";
 import { ProblemError } from "./hono/problem.js";
 
 /** 올바른 IANA 이름이 아니면 대체값 없이 409 로 막는다. */

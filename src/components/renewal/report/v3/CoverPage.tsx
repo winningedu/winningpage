@@ -1,4 +1,4 @@
-import type { CoverPage as CoverPageData } from "@/lib/diagnosis-v3/types";
+import type { CoverPage as CoverPageData } from "#core/diagnosis-v3/types.js";
 import CopyText from "./parts/CopyText";
 import { pageTitle, REPORT_LABELS, twoDigitPage } from "./parts/labels";
 import ReportSheet from "./parts/ReportSheet";

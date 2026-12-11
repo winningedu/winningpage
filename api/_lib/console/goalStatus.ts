@@ -2,8 +2,8 @@
 // (오늘을 뺀 최근 7일, 결정 59).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { addDaysYmd, ymdIn } from "../../../src/lib/time/day.js";
-import type { Tables } from "../../../src/types/database.types.js";
+import type { Tables } from "#core/db/database.types.js";
+import { addDaysYmd, ymdIn } from "#core/time/day.js";
 import { readAll } from "./directory.js";
 import { buildGoalDays, summarizeGoalWeek, weekWindows } from "./goalRate.js";
 import { loadStudentZones } from "./studentZone.js";

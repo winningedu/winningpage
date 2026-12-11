@@ -35,12 +35,12 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
+import type { Json } from "#core/db/database.types.js";
 import {
   TOSS_WEBHOOK_CODE,
   tossWebhookBody,
   type tossWebhookResponse,
 } from "#shared/payment/toss-webhook.js";
-import type { Json } from "../../../src/types/database.types.js";
 import { publicFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
 import { publicRoute } from "../../_lib/hono/public.js";

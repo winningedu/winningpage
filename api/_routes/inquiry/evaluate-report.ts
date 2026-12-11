@@ -21,9 +21,9 @@
 // 핸들러 본문은 DB 와 모델에 묶여 단위 테스트하지 않는다. 판단은 _lib/inquiry/evaluateFlow.ts 에서 검증한다.
 
 import { z } from "zod";
+import { startEarly } from "#core/concurrency/startEarly.js";
 import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
 import type { EvaluateResponse } from "#shared/inquiry/evaluate-report.js";
-import { startEarly } from "../../../src/lib/concurrency/startEarly.js";
 import { callStructured, PERFORMANCE_MODEL } from "../../_lib/ai/gemini.js";
 import { userFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";

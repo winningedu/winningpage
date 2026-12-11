@@ -1,7 +1,7 @@
 // 엑셀 내려받기. 화면에 보이는 행을 고른 칸만, 표 순서대로 만든다.
 
 import * as XLSX from "xlsx";
-import { formatDate } from "@/lib/time/format";
+import { formatDate } from "#core/time/format.js";
 import { triggerXlsxDownload } from "@/pages/admin/shared/xlsxDownload";
 import type { AdminProduct } from "./api";
 import { discountRate, registeredDateText, statusText } from "./display";

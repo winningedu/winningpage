@@ -23,6 +23,9 @@
 // 권한: 메뉴 members. GET 은 view, 쓰기는 edit.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
+import type { Tables } from "#core/db/database.types.js";
+import { SITES } from "#core/sites/sites.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
 import {
   CONSULT_GONE_NAME,
@@ -48,9 +51,6 @@ import {
   memberPatchBody,
   memberTenantBody,
 } from "#shared/members/detail.js";
-import { SITES } from "../../../src/config/sites.js";
-import { allInOrder } from "../../../src/lib/concurrency/allInOrder.js";
-import type { Tables } from "../../../src/types/database.types.js";
 import { admin, userClient } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";

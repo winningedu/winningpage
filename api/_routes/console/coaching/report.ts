@@ -6,6 +6,10 @@
 // 범위는 코칭 조회와 같다. 목표관리는 저장본이 아니라 학생 화면과 같은 월별 성장 리포트를 달(period, YYYY-MM)마다 조립해 보여 주고(기본은 학생 시간대의 이번 달), 주간 리포트는 싣지 않는다.
 
 import { z } from "zod";
+import type { Tables } from "#core/db/database.types.js";
+import { diagnosisV3DocumentSchema } from "#core/diagnosis-v3/document.js";
+import { SCHEMA_VERSION } from "#core/diagnosis-v3/version.js";
+import { ymdIn } from "#core/time/day.js";
 import {
   coachingReportQuerySchema,
   growthReportSchema,
@@ -16,10 +20,6 @@ import {
 import type { ServiceKey } from "#shared/console/coaching.js";
 import { COACHING_ERROR } from "#shared/console/contract.js";
 import { reportPayloadSchema } from "#shared/selfeval/report.js";
-import { diagnosisV3DocumentSchema } from "../../../../src/lib/diagnosis-v3/document.js";
-import { SCHEMA_VERSION } from "../../../../src/lib/diagnosis-v3/version.js";
-import { ymdIn } from "../../../../src/lib/time/day.js";
-import type { Tables } from "../../../../src/types/database.types.js";
 import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
 import {
   readAll,

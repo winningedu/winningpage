@@ -10,6 +10,7 @@
 // 권한: 메뉴 권한 adminAccessLogs view(admin() 가드 permission) + fn_is_super_admin. 뒤쪽은 admin_access_logs 의 RLS 와 같은 데이터 술어다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Tables } from "#core/db/database.types.js";
 import {
   ACCESS_LOG_PAGE_SIZE,
   type AccessLogCreated,
@@ -18,7 +19,6 @@ import {
   accessLogWriteBody,
 } from "#shared/access-log/contract.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
-import type { Tables } from "../../../src/types/database.types.js";
 import {
   actionsOfKind,
   contentSummary,

@@ -1,15 +1,8 @@
 // 학습진단 버전 공통 값(DiagnosisOverview)을 만든다. 코칭 문구와 지표가 v2 와 v3 를 가리지 않고 이 값을 읽는다.
 
-import {
-  AREAS,
-  P1_CODES,
-  P2_CODES,
-} from "../../../src/lib/diagnosis-v3/codes.js";
-import type {
-  AreaScore,
-  DiagnosisV3Scores,
-} from "../../../src/lib/diagnosis-v3/index.js";
-import { COPY_TEXT } from "../../../src/lib/diagnosis-v3/source/copyText.js";
+import { AREAS, P1_CODES, P2_CODES } from "#core/diagnosis-v3/codes.js";
+import type { AreaScore, DiagnosisV3Scores } from "#core/diagnosis-v3/index.js";
+import { COPY_TEXT } from "#core/diagnosis-v3/source/copyText.js";
 import { urgencyOfAreas } from "./coaching.js";
 import { v2View } from "./coachingText.js";
 import { stateLabel } from "./diagnosisStatus.js";

@@ -36,6 +36,7 @@
 //   호출해야 한다**. 호출하지 않으면 계정에 임시 비밀번호가 남아 로그인이
 //   불가능해진다.
 
+import { browserTimeZone, isValidTimeZone } from "#core/time/zone.js";
 import {
   EMAIL_SIGNUP_STATE,
   EMAIL_STATE_ERROR,
@@ -45,7 +46,6 @@ import {
 import { clearAllDrafts } from "./diagnosisDraft";
 import { ApiError, api } from "./http/client";
 import { supabase } from "./supabase";
-import { browserTimeZone, isValidTimeZone } from "./time/zone";
 
 interface SendSignupEmailCodeInput {
   /** 정규화된(소문자, trim) 이메일 */
