@@ -20,7 +20,7 @@ import {
   StatusSelect,
 } from "@/pages/admin/products/commonFields";
 import PackageComponentPicker from "@/pages/admin/products/PackageComponentPicker";
-import { packageBody } from "@/pages/admin/products/packageForm";
+import { packageBody, packageErrors } from "@/pages/admin/products/packageForm";
 import { PRODUCTS_PATH } from "@/pages/admin/products/paths";
 import TenantScopeField from "@/pages/admin/products/TenantScopeField";
 import type { ComponentDraft } from "@/pages/admin/products/types";
@@ -72,12 +72,13 @@ function PackageForm({
   const [status, setStatus] = useState<ProductStatus>("selling");
   const [recommended, setRecommended] = useState<boolean | null>(null);
   const create = useCreatePackage();
+  const [errors, setErrors] = useState<Record<string, string>>({});
   // 화면을 연 동안 같은 id 라 다시 눌러도 상품이 두 개 생기지 않는다.
   const [id] = useState(() => crypto.randomUUID());
 
   function register(event: React.FormEvent) {
     event.preventDefault();
-    const body = packageBody({
+    const values = {
       name,
       summary,
       custom,
@@ -89,7 +90,16 @@ function PackageForm({
       price,
       status,
       recommended,
-    });
+    };
+    const found = packageErrors(values);
+    // 오류 칸에 초점을 옮길 수 있게 먼저 그린다.
+    setErrors(found);
+    const first = Object.keys(found)[0];
+    if (first) {
+      document.getElementById(first)?.focus();
+      return;
+    }
+    const body = packageBody(values);
     create.mutate(
       { ...body, id, category_key: categoryKey },
       {
@@ -148,6 +158,7 @@ function PackageForm({
         <PackageComponentPicker
           products={singles}
           picked={components}
+          errors={errors}
           onChange={setComponents}
         />
         <TenantScopeField

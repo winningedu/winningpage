@@ -373,6 +373,20 @@ describe("패키지 상품 등록 화면", () => {
     ]);
   });
 
+  test("구성마다 이용기간과 횟수 중 하나는 있어야 하고 개별 정가를 넣어야 등록한다", async () => {
+    await openForm();
+    fillPackage();
+    const growth = component("성장설계 1개월");
+    type(growth, "횟수", "");
+    type(growth, "개별 정가(원) (필수)", "");
+    fireEvent.click(screen.getByRole("button", { name: "등록" }));
+    expect(growth).toHaveTextContent("이용기간이나 횟수를 넣어주세요.");
+    expect(growth).toHaveTextContent("개별 정가를 작성해주세요.");
+    expect(component("심화탐구 단품")).not.toHaveTextContent("넣어주세요.");
+    expect(within(growth).getByLabelText("이용기간(개월)")).toHaveFocus();
+    expect(posted()).toEqual([]);
+  });
+
   test("view 권한이면 입력이 잠기고 등록 버튼이 없다", async () => {
     renderProducts("/admin/products/new-package", false);
     await screen.findByRole("heading", { name: "패키지 상품" });

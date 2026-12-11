@@ -3,6 +3,8 @@ import { PROGRAM_KEY_LABELS } from "@/components/mypage/bundleComposition";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { AdminProduct } from "@/pages/admin/products/api";
+import { FieldError, fieldProps } from "@/pages/admin/products/commonFields";
+import { componentFieldId } from "@/pages/admin/products/packageForm";
 import type { ComponentDraft } from "@/pages/admin/products/types";
 
 type DraftField = (typeof FIELDS)[number]["key"];
@@ -20,10 +22,12 @@ const FIELDS = [
 export default function PackageComponentPicker({
   products,
   picked,
+  errors,
   onChange,
 }: {
   products: AdminProduct[];
   picked: ComponentDraft[];
+  errors: Record<string, string>;
   onChange: (next: ComponentDraft[]) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -126,14 +130,14 @@ export default function PackageComponentPicker({
             서비스: {PROGRAM_KEY_LABELS[item.programKey] ?? item.programKey}
           </p>
           {FIELDS.map(({ key, label, min }) => {
-            const id = `package-component-${item.programKey}-${key}`;
+            const id = componentFieldId(item.programKey, key);
             return (
-              <div key={key} className="flex items-center gap-2">
+              <div key={key} className="flex flex-wrap items-center gap-2">
                 <Label htmlFor={id} className="w-36">
                   {label}
                 </Label>
                 <Input
-                  id={id}
+                  {...fieldProps(id, errors[id])}
                   type="number"
                   min={min}
                   step={1}
@@ -143,6 +147,7 @@ export default function PackageComponentPicker({
                     edit(item.programKey, key, event.target.value)
                   }
                 />
+                <FieldError id={id} message={errors[id]} />
               </div>
             );
           })}
