@@ -174,6 +174,17 @@ describe("POST /api/delete-account: 관리자 계정", () => {
     },
   );
 
+  test("관리자 조회가 실패하면 500 unknown 이고 아무것도 지우지 않는다", async () => {
+    kit.state.selectErrors.admin_members = { message: "boom" };
+
+    const res = await withdraw();
+
+    expect(res.status).toBe(500);
+    expect(await res.json()).toMatchObject({ code: "unknown" });
+    expect(kit.state.events).not.toContain("rpc:fn_delete_account");
+    expect(kit.state.auth.deleteUser).not.toHaveBeenCalled();
+  });
+
   test.each(["suspended", null])(
     "관리자 상태가 %s 이면 탈퇴한다",
     async (status) => {

@@ -21,6 +21,8 @@ export interface KitState {
     string,
     (args: Record<string, unknown>) => { data?: unknown; error?: unknown }
   >;
+  /** 테이블별 읽기 에러. 있으면 그 테이블의 select 가 실패한다. */
+  selectErrors: Record<string, unknown>;
   /** select().eq()/in()/maybeSingle() 가 돌려줄 값. 필터는 컬럼별 값(배열 가능). */
   rows: Record<string, (filters: Record<string, unknown>) => unknown>;
   inserts: { table: string; row: Record<string, unknown> }[];
@@ -132,6 +134,7 @@ export function createKitState(): KitState {
     rpc: {},
     // 대행 행위자는 공통 처리부가 세션 사유를 읽는다. 기본은 쓰기가 되는 사유다.
     rows: { proxy_sessions: () => ({ reason: "roster_proxy" }) },
+    selectErrors: {},
     inserts: [],
     upserts: [],
     insertError: null,
@@ -218,6 +221,10 @@ export function createFakeAdmin(state: KitState) {
         }
         if (deleting && state.deleteErrors[table]) {
           return { data: null, error: state.deleteErrors[table] };
+        }
+        const writing = updating || deleting || upserting || inserting;
+        if (!writing && state.selectErrors[table]) {
+          return { data: null, error: state.selectErrors[table] };
         }
         let data = state.rows[table]?.(filters) ?? null;
         // select(열, { count }) 를 건 읽기는 범위를 자르기 전 행 수를 count 로 돌려준다.

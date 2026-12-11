@@ -127,11 +127,19 @@ export const deleteAccount = publicFactory
     }
 
     // 탈퇴하면 admin_members 가 기록 없이 지워지거나 로그인이 막힌다. 정지는 직원 화면에서 기록이 남는다.
-    const { data: adminMember } = await supabaseAdmin
+    const { data: adminMember, error: adminError } = await supabaseAdmin
       .from("admin_members")
       .select("status")
       .eq("profile_id", userId)
       .maybeSingle();
+    if (adminError) {
+      console.error("[delete-account] admin_members 조회 실패:", adminError);
+      throw new ProblemError(
+        500,
+        "탈퇴 처리 중 오류가 발생했습니다.",
+        DELETE_ACCOUNT_CODE.UNKNOWN,
+      );
+    }
     if (adminMember?.status === "active" || adminMember?.status === "invited") {
       throw new ProblemError(
         409,
