@@ -175,8 +175,8 @@ test("환불 대기 건수를 대시보드에 보인다", async () => {
     "admin/revenue/pending",
     expect.objectContaining({ signal: expect.anything() }),
   );
-  expect(await screen.findByText("3건")).toBeInTheDocument();
-  expect(screen.getByText("5건")).toBeInTheDocument();
+  expect(await screen.findByText("3건 대기")).toBeInTheDocument();
+  expect(screen.getByText("5건 대기")).toBeInTheDocument();
 });
 
 test("환불 대기 조회가 실패하면 0 으로 두고 화면은 그대로다", async () => {
