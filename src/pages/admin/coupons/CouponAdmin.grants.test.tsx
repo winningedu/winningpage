@@ -127,6 +127,38 @@ test("임시저장 쿠폰에는 발급 이력 버튼이 없다", async () => {
   expect(screen.queryByRole("button", { name: "발급 이력" })).toBeNull();
 });
 
+// 발행 대상을 고른 쿠폰은 등록할 때 정한 대상에게만 가므로 손으로 더 발급하지 않는다(CPN-02#3, CPN-02-1#2.4).
+test.each(["all", "group", "customer"])(
+  "발행 대상이 %s 인 쿠폰의 발급 화면에는 고객 검색과 발급이 없다",
+  async (target_type) => {
+    on("GET", "admin/coupons/c1", {
+      ...couponRow,
+      grant_type: "granted",
+      target_type,
+    });
+    renderCoupons("/admin/coupons/c1/grants");
+
+    expect(await screen.findByText("선물 쿠폰")).toBeVisible();
+    expect(await screen.findByText("홍길동")).toBeVisible();
+    expect(screen.queryByPlaceholderText("이메일로 검색")).toBeNull();
+    expect(screen.queryByRole("button", { name: "조회" })).toBeNull();
+  },
+);
+
+test("발행 대상이 있는 쿠폰은 발급 이력이 없으면 목록에 발급 이력 버튼이 없다", async () => {
+  on(
+    "GET",
+    "admin/coupons",
+    listBody({
+      items: [{ ...couponRow, grant_type: "granted", target_type: "all" }],
+      grantedCouponIds: [],
+    }),
+  );
+  renderCoupons("/admin/coupons");
+  await screen.findByText("선물 쿠폰");
+  expect(screen.queryByRole("button", { name: "발급 이력" })).toBeNull();
+});
+
 test("검색어는 필터 문법 문자를 걷어내고 보내며 이미 발급된 사용자는 표시만 한다", async () => {
   renderCoupons("/admin/coupons/c1/grants");
   await search(" ho,ng(*) ");
