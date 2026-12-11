@@ -3,6 +3,8 @@
 //
 // GET /api/admin/revenue?from=<ISO instant Z>&to=<ISO instant Z>
 //
+// GET /api/admin/revenue/refunds?from=&to= 는 환불 처리 대장에서 그 기간에 올라간 줄을 돌려준다.
+//
 // GET /api/admin/revenue/items/:id 는 줄 하나의 가리지 않은 결제자 번호를 돌려준다.
 //
 // 어드민 매출 화면이 쓰는 매출 항목을 기간(to 는 제외)으로 읽어 { items } 로 돌려준다.
@@ -21,6 +23,7 @@ import {
   revenueItemParams,
   revenueQuery,
 } from "#shared/revenue/contract.js";
+import type { RevenueRefundsResponse } from "#shared/revenue/refunds.js";
 
 // 뷰가 돌려주는 행. 결제자 번호 원본은 여기까지만 있고 응답에는 가린 값을 싣는다.
 interface RevenueRecord extends Omit<RevenueRow, "payer_phone_masked"> {
@@ -75,6 +78,31 @@ export const revenue = adminFactory
     return c.json({ items } satisfies RevenueResponse);
   })
   .all("/", methodNotAllowed("GET"))
+  // REV-01#6.7: 환불, 환불예정 카드의 원천. 환불 처리 대장에 올라간 시각이 기간 안인 줄을 돌려준다.
+  .get("/refunds", guard, validate("query", revenueQuery), async (c) => {
+    const { from, to } = c.req.valid("query");
+
+    const items: RevenueRefundsResponse["items"] = [];
+    for (let offset = 0; ; offset += PAGE_SIZE) {
+      const { data, error } = await c.var.supabaseAdmin
+        .from("admin_refund_ledger")
+        .select("order_id, service_key, status, refund_amount")
+        .gte("processed_at", from)
+        .lt("processed_at", to)
+        .order("processed_at")
+        .order("source")
+        .order("id")
+        .range(offset, offset + PAGE_SIZE - 1);
+      if (error) throw new Error("revenue refunds read failed");
+
+      const page = (data ?? []) as unknown as RevenueRefundsResponse["items"];
+      items.push(...page);
+      if (page.length < PAGE_SIZE) break;
+    }
+
+    return c.json({ items } satisfies RevenueRefundsResponse);
+  })
+  .all("/refunds", methodNotAllowed("GET"))
   // REV-01#16.3: 줄 하나의 가리지 않은 번호.
   .get(
     "/items/:id",
