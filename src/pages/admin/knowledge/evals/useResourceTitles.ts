@@ -1,6 +1,12 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { evalKeys, fetchResourceTitles } from "./api";
-import type { ResourceTitles, TitlesStatus } from "./types";
+import {
+  evalKeys,
+  fetchResourceTitles,
+} from "@/pages/admin/knowledge/evals/api";
+import type {
+  ResourceTitles,
+  TitlesStatus,
+} from "@/pages/admin/knowledge/evals/types";
 
 const NO_TITLES: Record<string, string> = {};
 

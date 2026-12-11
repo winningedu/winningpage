@@ -1,5 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { evalRequestBody, SWEEP_MAX_COMBOS } from "./request.js";
+import {
+  evalRequestBody,
+  SWEEP_MAX_COMBOS,
+} from "#shared/knowledge-eval/request.js";
 
 const message = (raw: unknown) =>
   evalRequestBody.safeParse(raw).error?.issues[0]?.message;

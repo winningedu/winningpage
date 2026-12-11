@@ -1,5 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { bootstrapResponse, sessionSummarySchema } from "./bootstrap.js";
+import {
+  bootstrapResponse,
+  sessionSummarySchema,
+} from "#shared/performance/bootstrap.js";
 
 const SUMMARY = {
   sessionId: "s1",

@@ -24,6 +24,34 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ApiError } from "@/lib/http/client";
+import {
+  postSelfevalGrant,
+  postSelfevalRecover,
+  selfevalDetailQueryOptions,
+  selfevalKeys,
+  selfevalListQueryOptions,
+} from "@/pages/admin/selfeval/api";
+import {
+  buildGrantBody,
+  type GrantFormValues,
+  validateGrantForm,
+} from "@/pages/admin/selfeval/grantForm";
+import { SELFEVAL_PATH } from "@/pages/admin/selfeval/paths";
+import {
+  parseSelfevalSessionsQuery,
+  patchSelfevalSessionsParams,
+} from "@/pages/admin/selfeval/query";
+import {
+  areaLabel,
+  canRecover,
+  ledgerLabel,
+  reportTypeLabel,
+  SELFEVAL_STATUS_OPTIONS,
+  statusLabel,
+  stepLabel,
+  stepStatusLabel,
+  terminalLabel,
+} from "@/pages/admin/selfeval/row";
 import AdminPagination from "@/pages/admin/shared/AdminPagination";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import {
@@ -40,34 +68,6 @@ import {
   type StudentSearchItem,
   studentSearchQueryOptions,
 } from "@/pages/admin/shared/studentSearch";
-import {
-  postSelfevalGrant,
-  postSelfevalRecover,
-  selfevalDetailQueryOptions,
-  selfevalKeys,
-  selfevalListQueryOptions,
-} from "./api";
-import {
-  buildGrantBody,
-  type GrantFormValues,
-  validateGrantForm,
-} from "./grantForm";
-import { SELFEVAL_PATH } from "./paths";
-import {
-  parseSelfevalSessionsQuery,
-  patchSelfevalSessionsParams,
-} from "./query";
-import {
-  areaLabel,
-  canRecover,
-  ledgerLabel,
-  reportTypeLabel,
-  SELFEVAL_STATUS_OPTIONS,
-  statusLabel,
-  stepLabel,
-  stepStatusLabel,
-  terminalLabel,
-} from "./row";
 
 interface Props {
   config: { title: string; [key: string]: unknown };

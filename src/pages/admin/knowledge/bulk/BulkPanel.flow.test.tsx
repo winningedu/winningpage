@@ -5,8 +5,10 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("xlsx", () => ({ read: vi.fn(() => ({})) }));
-vi.mock("./xlsxDownload", () => ({ downloadXlsx: vi.fn() }));
-vi.mock("./xlsx", () => ({
+vi.mock("@/pages/admin/knowledge/bulk/xlsxDownload", () => ({
+  downloadXlsx: vi.fn(),
+}));
+vi.mock("@/pages/admin/knowledge/bulk/xlsx", () => ({
   exportKnowledgeRowsToXlsx: vi.fn(),
   parseKnowledgeRowsFromXlsx: vi.fn(async () => ({
     inserts: [
@@ -16,15 +18,15 @@ vi.mock("./xlsx", () => ({
     errors: [],
   })),
 }));
-vi.mock("../api", () => ({
+vi.mock("@/pages/admin/knowledge/api", () => ({
   postKnowledgeDedupe: vi.fn(),
   postKnowledgeBulk: vi.fn(),
   postEmbedBackfill: vi.fn(),
 }));
 
-import * as api from "../api";
-import { renderWithQuery } from "../testKit";
-import BulkPanel from "./BulkPanel";
+import * as api from "@/pages/admin/knowledge/api";
+import BulkPanel from "@/pages/admin/knowledge/bulk/BulkPanel";
+import { renderWithQuery } from "@/pages/admin/knowledge/testKit";
 
 const config = {
   title: "위닝 수행 주제 DB",

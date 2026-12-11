@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { LIKERT_LEVELS, SCALE_ITEMS, scaleValue } from "./likert.js";
+import {
+  LIKERT_LEVELS,
+  SCALE_ITEMS,
+  scaleValue,
+} from "#core/diagnosis-v3/likert.js";
 
 describe("likert levels (01_척도문항 A2)", () => {
   test("answer index 0..4 maps to the sheet scores, low to high", () => {

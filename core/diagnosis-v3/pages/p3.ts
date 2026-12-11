@@ -6,29 +6,29 @@ import {
   SUBJ_ACHIEVEMENT_NOTE,
   SUBJ_ALL_BELOW_NOTE,
   SUBJ_BELOW_EXCLUDED_NOTE,
-} from "../copy.js";
+} from "#core/diagnosis-v3/copy.js";
 import {
   EXAM_ITEM,
   EXAM_ITEM_LABEL,
   EXAM_OPS_WORDS,
   EXAM_OPTION,
-} from "../examOps.js";
-import { LIKERT_LEVELS } from "../likert.js";
-import { OPTIONS, trackOf } from "../options.js";
+} from "#core/diagnosis-v3/examOps.js";
+import { LIKERT_LEVELS } from "#core/diagnosis-v3/likert.js";
+import { OPTIONS, trackOf } from "#core/diagnosis-v3/options.js";
+import { gpaText, trendText } from "#core/diagnosis-v3/pages/p1.js";
 import {
   ACHIEVEMENT_Q4,
   belowTableSubjects,
   MIDDLE_SUBJECT_CODES,
   SUBJECT_CODES,
   subjectTextId,
-} from "../subjects.js";
+} from "#core/diagnosis-v3/subjects.js";
 import type {
   Engine,
   MiddleSubjectCode,
   MockSubjectCode,
   Page3,
-} from "../types.js";
-import { gpaText, trendText } from "./p1.js";
+} from "#core/diagnosis-v3/types.js";
 
 // 13 F12 subjects plus 한국사 (types MockSubjectCode, judge-report R3)
 const MOCK_CODES: readonly MockSubjectCode[] = [...SUBJECT_CODES, "HIST"];

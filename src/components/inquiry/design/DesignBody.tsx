@@ -1,5 +1,12 @@
 import type { ReactNode } from "react";
 import {
+  buildChecklistRows,
+  buildOverviewRows,
+  groupSectionCards,
+  SCORE_FORMULA,
+  SOURCE_TABLE_NOTE,
+} from "@/components/inquiry/design/designLogic";
+import {
   Table,
   TableBody,
   TableCell,
@@ -8,13 +15,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { DesignView, TopicView } from "@/lib/inquiry/types";
-import {
-  buildChecklistRows,
-  buildOverviewRows,
-  groupSectionCards,
-  SCORE_FORMULA,
-  SOURCE_TABLE_NOTE,
-} from "./designLogic";
 
 // 설계 리포트 본문 렌더러. 설계 리포트 화면(3)과 보관함 상세가 같은 컴포넌트를 쓴다(계획서 §2 37).
 // 마크다운은 렌더하지 않고 문자열 그대로 보여 준다. 계약: 부록 A DesignView.

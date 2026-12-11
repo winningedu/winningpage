@@ -1,12 +1,12 @@
+import EmptyBoxBlockEditor from "@/components/admission/editor/blocks/EmptyBoxBlockEditor";
+import FootnoteBlockEditor from "@/components/admission/editor/blocks/FootnoteBlockEditor";
+import GroupBlockEditor from "@/components/admission/editor/blocks/GroupBlockEditor";
+import HeadingBlockEditor from "@/components/admission/editor/blocks/HeadingBlockEditor";
+import NoteBlockEditor from "@/components/admission/editor/blocks/NoteBlockEditor";
+import PlainListBlockEditor from "@/components/admission/editor/blocks/PlainListBlockEditor";
+import PreTextBlockEditor from "@/components/admission/editor/blocks/PreTextBlockEditor";
+import TableBlockEditor from "@/components/admission/editor/TableBlockEditor";
 import type { TableBlock } from "@/lib/admissionDoc";
-import EmptyBoxBlockEditor from "./blocks/EmptyBoxBlockEditor";
-import FootnoteBlockEditor from "./blocks/FootnoteBlockEditor";
-import GroupBlockEditor from "./blocks/GroupBlockEditor";
-import HeadingBlockEditor from "./blocks/HeadingBlockEditor";
-import NoteBlockEditor from "./blocks/NoteBlockEditor";
-import PlainListBlockEditor from "./blocks/PlainListBlockEditor";
-import PreTextBlockEditor from "./blocks/PreTextBlockEditor";
-import TableBlockEditor from "./TableBlockEditor";
 
 // Block.kind 디스패처(편집판). AdmissionSectionView/blocks/renderBlock.jsx
 // (표시판)와 나란한 구조지만 재사용하지 않는다 — 표시판은 Gate B 바이트

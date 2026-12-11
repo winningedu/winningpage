@@ -1,5 +1,8 @@
+import {
+  PRIORITY_LABELS,
+  PROGRAM_LABELS,
+} from "@/components/growth/plan/planLogic";
 import type { ReportPlanItem } from "@/lib/growth/api";
-import { PRIORITY_LABELS, PROGRAM_LABELS } from "../plan/planLogic";
 
 // 학부모 열람 화면의 실행계획 읽기 전용 행. 서버 planItems 는 DB 컬럼 그대로(snake_case)라
 // 화면이 쓰는 값만 골라 안전하게 읽는다. 형식이 맞지 않는 행은 버린다.

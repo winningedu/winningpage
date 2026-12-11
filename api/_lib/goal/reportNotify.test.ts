@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { dueReportPeriod } from "./reportNotify.js";
+import { dueReportPeriod } from "#api/_lib/goal/reportNotify.js";
 
 const SEOUL = "Asia/Seoul";
 const LA = "America/Los_Angeles";

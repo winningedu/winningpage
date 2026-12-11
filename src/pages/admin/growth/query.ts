@@ -1,5 +1,5 @@
 // 성장설계 회차 목록 조회 조건. 상태, 검색어, 페이지는 주소 검색 파라미터에 둬서 새로고침과 뒤로가기가 유지된다.
-import { GROWTH_STATUS_OPTIONS } from "./row";
+import { GROWTH_STATUS_OPTIONS } from "@/pages/admin/growth/row";
 
 export interface GrowthReportsSearch {
   status: string;

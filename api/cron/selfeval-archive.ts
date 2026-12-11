@@ -9,10 +9,10 @@
 // 시각: 19:10 UTC (vercel.json crons "10 19 * * *").
 // 응답: 200 { archived, reversed }, 실패는 problem(401 UNAUTHORIZED, 500).
 
-import { cronApp, cronRoute } from "../_lib/hono/cron.js";
-import { reverseCredit, terminateSession } from "../_lib/selfeval/db.js";
-import { isSessionExpired } from "../_lib/selfeval/session.js";
-import { SESSION_EXPIRY_DAYS } from "../_lib/selfeval/types.js";
+import { cronApp, cronRoute } from "#api/_lib/hono/cron.js";
+import { reverseCredit, terminateSession } from "#api/_lib/selfeval/db.js";
+import { isSessionExpired } from "#api/_lib/selfeval/session.js";
+import { SESSION_EXPIRY_DAYS } from "#api/_lib/selfeval/types.js";
 
 export const config = { runtime: "nodejs" };
 

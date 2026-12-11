@@ -1,7 +1,7 @@
 // 세션 목록과 상세가 같이 쓰는 프로필 이름, 이메일 조회.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { ProfileSummary } from "./list.js";
+import type { ProfileSummary } from "#api/_lib/selfeval/ops/list.js";
 
 export async function loadProfiles(
   db: SupabaseClient,

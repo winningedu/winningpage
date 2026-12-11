@@ -5,12 +5,12 @@ const mocks = vi.hoisted(() => ({
   loadMemberTimeZone: vi.fn(),
 }));
 
-vi.mock("./db.js", async (importActual) => ({
-  ...(await importActual<typeof import("./db.js")>()),
+vi.mock("#api/_lib/inquiry/db.js", async (importActual) => ({
+  ...(await importActual<typeof import("#api/_lib/inquiry/db.js")>()),
   loadGrowthReports: mocks.loadGrowthReports,
   loadPendingDeepPlanItems: vi.fn(async () => []),
 }));
-vi.mock("../growth/memberZone.js", () => ({
+vi.mock("#api/_lib/growth/memberZone.js", () => ({
   loadMemberTimeZone: mocks.loadMemberTimeZone,
 }));
 
@@ -18,7 +18,7 @@ import {
   loadHandoffView,
   readInquiryAccess,
   readInquiryQuota,
-} from "./compose.js";
+} from "#api/_lib/inquiry/compose.js";
 
 const row = (over: Record<string, unknown> = {}) => ({
   allowed: true,

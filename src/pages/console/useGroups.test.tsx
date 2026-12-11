@@ -10,10 +10,10 @@ vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
 
-import { adminMe, stubApi } from "./testUtils";
-import type { ClassOption } from "./useClasses";
-import { ConsoleMeContext } from "./useConsoleMe";
-import { useGroupOptions } from "./useGroups";
+import { adminMe, stubApi } from "@/pages/console/testUtils";
+import type { ClassOption } from "@/pages/console/useClasses";
+import { ConsoleMeContext } from "@/pages/console/useConsoleMe";
+import { useGroupOptions } from "@/pages/console/useGroups";
 
 const cls = (
   id: string,

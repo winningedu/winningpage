@@ -9,23 +9,19 @@
 // 같은 이름(대소문자 무시, 삭제된 그룹 제외)은 유일 인덱스가 막아 409 로 답한다.
 
 import type { z } from "zod";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
+import { loadTenant, readAll, readQuery } from "#api/_lib/console/directory.js";
+import { fetchAllRows } from "#api/_lib/console/paging.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import type { Tables } from "#core/db/database.types.js";
 import {
   createGroupRequestSchema,
   type createGroupResponseSchema,
   type groupsResponseSchema,
 } from "#shared/console/groups.js";
-import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
-import {
-  loadTenant,
-  readAll,
-  readQuery,
-} from "../../_lib/console/directory.js";
-import { fetchAllRows } from "../../_lib/console/paging.js";
-import { consoleAuth } from "../../_lib/hono/console.js";
-import { consoleFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
 
 const guard = consoleAuth({
   consoleRole: "schoolAdmin",

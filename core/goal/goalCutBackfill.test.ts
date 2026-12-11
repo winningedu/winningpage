@@ -5,7 +5,7 @@ import { describe, expect, test } from "vitest";
 import {
   computeGoalJungsiCutBackfill,
   type GoalJungsiBackfillSourceRow,
-} from "./goalCutBackfill.js";
+} from "#core/goal/goalCutBackfill.js";
 
 function row(
   overrides: Partial<GoalJungsiBackfillSourceRow>,

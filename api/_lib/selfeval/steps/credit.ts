@@ -2,12 +2,19 @@
 // 정본 차감과 되돌림은 DB RPC 가 하고, 여기서는 선점 전 확인과 호출 결과 해석만 한다.
 // 성장설계 api/_lib/growth/report/advance.ts 의 차감 처리와 같은 방침이다.
 
+import {
+  hasSelfevalAccess,
+  readSelfevalQuota,
+} from "#api/_lib/selfeval/access.js";
+import {
+  consumeCredit,
+  type Db,
+  reverseCredit,
+} from "#api/_lib/selfeval/db.js";
+import type { Outcome, SessionRow } from "#api/_lib/selfeval/types.js";
+import { isSchoolmentorSite } from "#api/_lib/site.js";
+import type { TenantDenyReason } from "#api/_lib/tenantUsage.js";
 import { startEarly } from "#core/concurrency/startEarly.js";
-import { isSchoolmentorSite } from "../../site.js";
-import type { TenantDenyReason } from "../../tenantUsage.js";
-import { hasSelfevalAccess, readSelfevalQuota } from "../access.js";
-import { consumeCredit, type Db, reverseCredit } from "../db.js";
-import type { Outcome, SessionRow } from "../types.js";
 
 type ChargeRow = Pick<SessionRow, "id" | "ledger_id" | "ledger_reversed_at">;
 

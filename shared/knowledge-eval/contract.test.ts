@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { runsQuery } from "./contract.js";
+import { runsQuery } from "#shared/knowledge-eval/contract.js";
 
 describe("runsQuery", () => {
   test("view=runs 만 있으면 지식 유형 없이 통과한다", () => {

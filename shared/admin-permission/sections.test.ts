@@ -1,7 +1,10 @@
 // 메뉴 권한 규칙(최고 관리자 전용, 별칭)은 화면과 서버가 같은 모듈을 쓴다.
 
 import { describe, expect, test } from "vitest";
-import { isSuperOnlySection, permissionKeyFor } from "./sections.js";
+import {
+  isSuperOnlySection,
+  permissionKeyFor,
+} from "#shared/admin-permission/sections.js";
 
 describe("isSuperOnlySection", () => {
   test.each(["adminMembers", "adminRoles"])(

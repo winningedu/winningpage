@@ -3,6 +3,11 @@
 
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import type { z } from "zod";
+import { SYNTHETIC_DOMAIN } from "#api/_lib/auth/login.js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
+import { sendAndLog } from "#api/_lib/messaging/alimtalkSend.js";
+import { mapSignupRpcError } from "#api/_lib/signup/errors.js";
+import { lookupSignupTenant } from "#api/_lib/signup/tenant.js";
 import { normalizeClassName } from "#core/console/className.js";
 import {
   SCHOOL_SIGNUP_ERROR,
@@ -10,11 +15,6 @@ import {
   type schoolStudentResponseSchema,
 } from "#shared/signup/school-student.js";
 import { SIGNUP_ERROR } from "#shared/signup/tenant-lookup.js";
-import { SYNTHETIC_DOMAIN } from "../auth/login.js";
-import { ProblemError } from "../hono/problem.js";
-import { sendAndLog } from "../messaging/alimtalkSend.js";
-import { mapSignupRpcError } from "./errors.js";
-import { lookupSignupTenant } from "./tenant.js";
 
 export const MAX_PASSWORD_LENGTH = 256;
 

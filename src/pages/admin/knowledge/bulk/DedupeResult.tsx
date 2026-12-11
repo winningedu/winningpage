@@ -1,7 +1,7 @@
 // 미리보기 표의 중복 검사 결과 칸과 반영 체크박스. 정확 일치는 기본 제외, 근사 일치는 경고다.
 
 import type { DedupeResult } from "#core/knowledge/dedupe.js";
-import type { DedupeMap } from "./types";
+import type { DedupeMap } from "@/pages/admin/knowledge/bulk/types";
 
 interface RowCheckboxProps {
   rowNo: number;

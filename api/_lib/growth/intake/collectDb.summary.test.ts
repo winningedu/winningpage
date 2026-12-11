@@ -1,9 +1,9 @@
 // computeSummary: 다섯 읽기를 함께 시작하고, 설정이 없으면 GrowthSettingError 가 다른 읽기 오류보다 먼저 나온다.
 
 import { describe, expect, test, vi } from "vitest";
-import { createRecorder } from "../../../_lib/adminRoute.testkit.js";
-import { GrowthSettingError } from "./appSettings.js";
-import { computeSummary } from "./collectDb.js";
+import { createRecorder } from "#api/_lib/adminRoute.testkit.js";
+import { GrowthSettingError } from "#api/_lib/growth/intake/appSettings.js";
+import { computeSummary } from "#api/_lib/growth/intake/collectDb.js";
 
 const body = { action: "summary", track: "고2", directGrades: null } as const;
 

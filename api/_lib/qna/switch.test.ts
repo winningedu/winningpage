@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { createQnaFake } from "./route.testkit.js";
-import { readQnaBoardEnabled } from "./switch.js";
+import { createQnaFake } from "#api/_lib/qna/route.testkit.js";
+import { readQnaBoardEnabled } from "#api/_lib/qna/switch.js";
 
 const fake = (data: unknown, error?: unknown) =>
   createQnaFake({ tables: { app_settings: () => ({ data, error }) } });

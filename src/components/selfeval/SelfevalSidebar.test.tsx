@@ -1,13 +1,13 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, test } from "vitest";
-import { SidebarProvider } from "@/components/ui/sidebar";
 import {
   deriveSelfevalSteps,
   type SelfevalStepItem,
-} from "./deriveSelfevalSteps";
-import SelfevalSidebar from "./SelfevalSidebar";
-import { SELFEVAL_PATHS } from "./selfevalPaths";
+} from "@/components/selfeval/deriveSelfevalSteps";
+import SelfevalSidebar from "@/components/selfeval/SelfevalSidebar";
+import { SELFEVAL_PATHS } from "@/components/selfeval/selfevalPaths";
+import { SidebarProvider } from "@/components/ui/sidebar";
 
 const STEPS = deriveSelfevalSteps({
   screenStep: 3,

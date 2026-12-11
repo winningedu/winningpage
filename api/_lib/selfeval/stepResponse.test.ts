@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { ProblemError } from "../hono/problem.js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
 import {
   assertSessionOpen,
   checkSessionOpen,
   outcomeBody,
-} from "./stepResponse.js";
-import type { SessionRow } from "./types.js";
+} from "#api/_lib/selfeval/stepResponse.js";
+import type { SessionRow } from "#api/_lib/selfeval/types.js";
 
 describe("checkSessionOpen", () => {
   const row = (status: SessionRow["status"]) => ({ status }) as SessionRow;

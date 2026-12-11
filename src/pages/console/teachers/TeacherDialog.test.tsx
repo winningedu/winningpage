@@ -2,7 +2,7 @@
 
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import TeacherDialog from "./TeacherDialog";
+import TeacherDialog from "@/pages/console/teachers/TeacherDialog";
 
 const LONG = "k".repeat(200);
 

@@ -2,8 +2,8 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import type { ReportPayload } from "#core/selfeval/reportTypes.js";
-import SelfevalReportDocument from "./SelfevalReportDocument";
-import { SAMPLE_PAYLOAD } from "./testFixtures";
+import SelfevalReportDocument from "@/components/selfeval/report/SelfevalReportDocument";
+import { SAMPLE_PAYLOAD } from "@/components/selfeval/report/testFixtures";
 
 function renderDoc(payload: ReportPayload = SAMPLE_PAYLOAD, name = "QA학생") {
   return render(

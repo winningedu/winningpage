@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shouldShowRankingRail } from "./Dashboard";
+import { shouldShowRankingRail } from "@/pages/goal/Dashboard";
 
 // QA 행71, 서버가 visible:false(활성 학생 200명 미만)를 주면 RankingRail을 렌더하지 않는다.
 describe("shouldShowRankingRail", () => {

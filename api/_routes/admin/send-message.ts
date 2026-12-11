@@ -25,16 +25,16 @@
 //   405 problem  POST 아님
 //   500 problem  발송 실패(SEND_FAILED)와 설정 누락
 
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { sendPlainMessage } from "#api/_lib/messaging/aligo.js";
 import {
   SEND_MESSAGE_ERROR,
   type SendMessageResult,
   sendMessageBody,
 } from "#shared/send-message/contract.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { sendPlainMessage } from "../../_lib/messaging/aligo.js";
 
 const guard = admin({
   permission: { key: "members" },

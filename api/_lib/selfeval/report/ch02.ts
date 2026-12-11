@@ -1,6 +1,20 @@
 // 02장 과목별 수행, 심화 활동(명세 No.146, 149~154, 183). 꼬리표 번호, 반영 문장, 역할 라벨,
 // 반영도 점, 미반영 이유를 모두 코드가 정한다. 모델 문장은 text(id)로만 들어온다.
 
+import {
+  REASON_LABELS,
+  ROLE_LABELS,
+  recommendText,
+} from "#api/_lib/selfeval/report/copy.js";
+import { dotDate } from "#api/_lib/selfeval/report/date.js";
+import type {
+  BodySentences,
+  BuildInput,
+  Ch02Built,
+  LinkType,
+  RecordInfo,
+  ReportRecord,
+} from "#api/_lib/selfeval/report/types.js";
 import type {
   ReportCh02Row,
   ReportCh02Subject,
@@ -9,16 +23,6 @@ import type {
   ReportTagMap,
   ReportUnreflectedReason,
 } from "#core/selfeval/reportTypes.js";
-import { REASON_LABELS, ROLE_LABELS, recommendText } from "./copy.js";
-import { dotDate } from "./date.js";
-import type {
-  BodySentences,
-  BuildInput,
-  Ch02Built,
-  LinkType,
-  RecordInfo,
-  ReportRecord,
-} from "./types.js";
 
 const KIND_LETTER: Record<ReportRecordKind, string> = {
   performance: "P",

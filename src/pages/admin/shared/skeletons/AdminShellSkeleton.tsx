@@ -1,6 +1,6 @@
-import { AdminSkeletonStatus } from "./AdminSkeletonStatus";
-import { TableSkeletonGrid } from "./AdminTableSkeleton";
-import { SkeletonBar } from "./SkeletonBar";
+import { AdminSkeletonStatus } from "@/pages/admin/shared/skeletons/AdminSkeletonStatus";
+import { TableSkeletonGrid } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
+import { SkeletonBar } from "@/pages/admin/shared/skeletons/SkeletonBar";
 
 const MENU_ITEMS = Array.from({ length: 8 }, (_, i) => `menu-${i}`);
 

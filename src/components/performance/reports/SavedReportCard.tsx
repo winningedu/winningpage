@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import ArtifactChip from "./ArtifactChip";
+import ArtifactChip from "@/components/performance/reports/ArtifactChip";
 
 type ArtifactType = "design" | "evaluation" | "final";
 

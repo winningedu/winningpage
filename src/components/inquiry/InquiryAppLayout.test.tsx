@@ -55,8 +55,8 @@ vi.mock("@/components/ui/RouteLoadingOverlay", () => ({
   default: () => null,
 }));
 
-import InquiryAppLayout from "./InquiryAppLayout";
-import { useInquiryScreenStep } from "./InquiryShellContext";
+import InquiryAppLayout from "@/components/inquiry/InquiryAppLayout";
+import { useInquiryScreenStep } from "@/components/inquiry/InquiryShellContext";
 
 function StepOneChild() {
   useInquiryScreenStep(1);

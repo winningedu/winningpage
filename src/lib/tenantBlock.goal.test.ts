@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { entitlementDeniedMessage, goalNotAllowedMessage } from "./tenantBlock";
+import {
+  entitlementDeniedMessage,
+  goalNotAllowedMessage,
+} from "@/lib/tenantBlock";
 
 const siteState = vi.hoisted(() => ({ tenantServiceGate: false }));
 vi.mock("@/config/site", () => ({ site: { features: siteState } }));

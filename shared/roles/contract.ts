@@ -1,8 +1,11 @@
 // 권한 묶음 API 계약(루트 경로 GET, POST /api/admin/roles). 서버(api/_routes/admin/roles.ts)가 요청 스키마로 검증하고, 브라우저(권한 묶음 화면)가 응답 스키마로 검증한다.
 
 import { z } from "zod";
-import { changeReason } from "../access-log/contract.js";
-import { permissionItemSchema, resourceSchema } from "../staff/contract.js";
+import { changeReason } from "#shared/access-log/contract.js";
+import {
+  permissionItemSchema,
+  resourceSchema,
+} from "#shared/staff/contract.js";
 
 /** 브라우저가 보내는 모양. */
 export type RoleBodyInput = z.input<typeof roleBody>;

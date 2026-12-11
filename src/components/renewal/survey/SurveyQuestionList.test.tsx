@@ -11,10 +11,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { LIKERT_LEVELS } from "#core/diagnosis-v3/likert.js";
 import { OPTIONS } from "#core/diagnosis-v3/options.js";
 import type { QuestionId } from "#core/diagnosis-v3/types.js";
+import SurveyQuestionList from "@/components/renewal/survey/SurveyQuestionList";
+import type { CascadeLevel } from "@/components/renewal/survey/types";
 import { statementsFor } from "@/data/diagnosisSurveyV3";
 import { q23Order } from "@/lib/renewalSurvey";
-import SurveyQuestionList from "./SurveyQuestionList";
-import type { CascadeLevel } from "./types";
 
 afterEach(cleanup);
 

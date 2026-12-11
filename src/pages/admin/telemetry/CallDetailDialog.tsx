@@ -5,8 +5,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { CallItem } from "./api";
-import { formatDate, formatNullableInt, serviceLabel } from "./format";
+import type { CallItem } from "@/pages/admin/telemetry/api";
+import {
+  formatDate,
+  formatNullableInt,
+  serviceLabel,
+} from "@/pages/admin/telemetry/format";
 
 export default function CallDetailDialog({
   row,

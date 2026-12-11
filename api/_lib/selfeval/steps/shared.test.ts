@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { ZodError } from "zod";
-import type { SessionRow } from "../types.js";
-import type { SessionActivityWithRecord } from "../view.js";
 import {
   activeGrowth,
   activityNameOf,
@@ -12,7 +10,9 @@ import {
   reportOut,
   reportRowOut,
   splitActivities,
-} from "./shared.js";
+} from "#api/_lib/selfeval/steps/shared.js";
+import type { SessionRow } from "#api/_lib/selfeval/types.js";
+import type { SessionActivityWithRecord } from "#api/_lib/selfeval/view.js";
 
 const record = (id: string, topic: string | null) =>
   ({ id, topic }) as SessionActivityWithRecord["record"];

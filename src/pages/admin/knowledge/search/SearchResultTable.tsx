@@ -10,8 +10,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { SearchPreviewResult } from "../api";
-import { type SearchColumnKey, searchColumnsFor } from "./columns";
+import type { SearchPreviewResult } from "@/pages/admin/knowledge/api";
+import {
+  type SearchColumnKey,
+  searchColumnsFor,
+} from "@/pages/admin/knowledge/search/columns";
 
 function formatRank(rank: number | null | undefined): string {
   return typeof rank === "number" ? String(rank) : "없음";

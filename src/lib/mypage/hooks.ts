@@ -24,7 +24,7 @@ import {
 } from "#shared/mypage/profile.js";
 import { studentParentResponse } from "#shared/mypage/student-parent.js";
 import { myTenantResponse, setTenantResponse } from "#shared/mypage/tenant.js";
-import { api } from "../http/client";
+import { api } from "@/lib/http/client";
 
 const KEYS = {
   profile: ["mypage", "profile"],

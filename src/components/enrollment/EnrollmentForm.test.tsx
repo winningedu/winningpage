@@ -3,8 +3,12 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import EnrollmentForm from "./EnrollmentForm";
-import { problem, renderWithQuery, stubApi } from "./testUtils";
+import EnrollmentForm from "@/components/enrollment/EnrollmentForm";
+import {
+  problem,
+  renderWithQuery,
+  stubApi,
+} from "@/components/enrollment/testUtils";
 
 const auth = vi.hoisted(() => ({ session: null as unknown }));
 

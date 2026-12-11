@@ -23,7 +23,7 @@ import {
   type WebAnalyticsRange,
   type WebAnalyticsReport,
   webAnalyticsQueryOptions,
-} from "./api";
+} from "@/pages/admin/web-analytics/api";
 
 // 이벤트 이름과 속성 키는 shared/web-analytics/events.ts 의 목록이 정본이고, 속성 값 타입은 수집 쪽 src/lib/analytics.ts 가 정한다(서버 report.test.ts 가 맞춰 잠근다).
 type EventProperties = {

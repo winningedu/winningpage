@@ -1,6 +1,6 @@
 import { programEntryResponse } from "#shared/mypage/program-entry.js";
-import { api } from "./http/client";
-import { supabase } from "./supabase";
+import { api } from "@/lib/http/client";
+import { supabase } from "@/lib/supabase";
 
 // 이용개시 시작 로그 기록, POST /api/mypage/program-entry(fn_mark_program_entry 호출)를 부른다.
 //

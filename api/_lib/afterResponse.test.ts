@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { scheduleAfterResponse } from "./afterResponse.js";
+import { scheduleAfterResponse } from "#api/_lib/afterResponse.js";
 
 const CONTEXT_SYMBOL = Symbol.for("@vercel/request-context");
 

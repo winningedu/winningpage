@@ -1,7 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { TEMP_DIMS } from "./codes.js";
-import { SCALE_ITEMS, type ScaleItem, scaleValue } from "./likert.js";
-import { CALC_EXAMPLE } from "./testFixtures.js";
+import { TEMP_DIMS } from "#core/diagnosis-v3/codes.js";
+import {
+  SCALE_ITEMS,
+  type ScaleItem,
+  scaleValue,
+} from "#core/diagnosis-v3/likert.js";
+import { CALC_EXAMPLE } from "#core/diagnosis-v3/testFixtures.js";
 
 const means = <A extends string>(
   items: readonly ScaleItem<A>[],

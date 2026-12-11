@@ -18,7 +18,7 @@ vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
 import { ToastProvider } from "@/context/ToastContext";
 import { ApiError } from "@/lib/http/client";
-import QnaPostView from "./QnaPostView";
+import QnaPostView from "@/pages/qna/QnaPostView";
 
 const PUBLIC_POST = {
   id: "p8",

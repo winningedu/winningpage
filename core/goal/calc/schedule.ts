@@ -14,7 +14,7 @@
 //
 // 예외: `calcAvailableHoursApprox` 는 원본에 없는 우리 앱 전용 근사 어댑터다(맨 아래).
 
-import { ymdIn } from "../../time/day.js";
+import { ymdIn } from "#core/time/day.js";
 
 // ---------------------------------------------------------------------------
 // 1) 주간 목표 합계 — student.mjs:444-458

@@ -37,7 +37,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
-import SafeHtml from "./SafeHtml";
+import SafeHtml from "@/components/admission/SafeHtml";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../../..");
 const GOLDEN_CACHE_PATH = path.join(

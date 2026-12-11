@@ -1,13 +1,13 @@
 // /api/goal/plan-tasks: Hono 라우트를 루트 앱으로 부른다. 요청 형식은 zod 계약(shared/goal/plan-tasks.ts)이 막고, 기간 한도와 문제집 소유 확인은 핸들러가 지킨다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { SUBJECT_LABEL_TO_CODE } from "#api/_lib/goal/repo.js";
 import {
   PLAN_TASK_SUBJECT_LABELS,
   planTaskDeleteResponse,
   planTaskResponse,
   planTasksListResponse,
 } from "#shared/goal/plan-tasks.js";
-import { SUBJECT_LABEL_TO_CODE } from "../../_lib/goal/repo.js";
 
 const repo = vi.hoisted(() => ({
   openGoalSession: vi.fn(),
@@ -18,20 +18,20 @@ const repo = vi.hoisted(() => ({
   fetchWorkbookOwned: vi.fn(),
   updateWorkbookOwned: vi.fn(),
 }));
-vi.mock("../../_lib/goal/repo.js", async (importOriginal) => ({
+vi.mock("#api/_lib/goal/repo.js", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   ...repo,
 }));
-vi.mock("../../_lib/httpAuth.js", () => ({
+vi.mock("#api/_lib/httpAuth.js", () => ({
   resolveUser: async () => ({ userId: "u1", user: { id: "u1" }, token: "t" }),
 }));
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({}),
 }));
 
-import { callGoal } from "../../_lib/goal/route.testkit.js";
+import { callGoal } from "#api/_lib/goal/route.testkit.js";
 
 const row = {
   id: 5,

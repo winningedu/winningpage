@@ -4,13 +4,6 @@
 // 운영 검색 상수와 학생 요청 경로는 바꾸지 않는다. 평가 실행만 파라미터를 덮어쓴다.
 
 import type { z } from "zod";
-import type { Tables } from "#core/db/database.types.js";
-import type { BulkKnowledgeType } from "#core/knowledge/dedupe.js";
-import type { evalParams } from "#shared/knowledge-eval/contract.js";
-import type {
-  EvalOverrides,
-  SweepGrid,
-} from "#shared/knowledge-eval/request.js";
 import {
   buildKnowledgeKeywordQueryFor,
   buildKnowledgeQueryText,
@@ -19,7 +12,14 @@ import {
   RESOURCE_MAX_ITEMS,
   resolveFilterSubject,
   TOPIC_MAX_ITEMS,
-} from "../../performance/knowledge.js";
+} from "#api/_lib/performance/knowledge.js";
+import type { Tables } from "#core/db/database.types.js";
+import type { BulkKnowledgeType } from "#core/knowledge/dedupe.js";
+import type { evalParams } from "#shared/knowledge-eval/contract.js";
+import type {
+  EvalOverrides,
+  SweepGrid,
+} from "#shared/knowledge-eval/request.js";
 
 interface ScoreCombosInput {
   queries: readonly GoldenQuery[];

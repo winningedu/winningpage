@@ -2,16 +2,16 @@
 // 서비스마다 학생 화면의 리포트 컴포넌트가 읽는 리포트를 그대로 돌려준다. 그 컴포넌트가 그리지 않는 칸은 싣지 않는다.
 
 import { z } from "zod";
-import { reportResponse as diagnosisReportResponse } from "../../diagnosis/report.js";
-import { reportPayload as goalReportPayload } from "../../goal/report.js";
-import { uuidText } from "../../growth/contract.js";
-import { reportDetailResponseSchema } from "../../growth/reports.js";
+import { serviceKeySchema } from "#shared/console/coaching.js";
+import { reportResponse as diagnosisReportResponse } from "#shared/diagnosis/report.js";
+import { reportPayload as goalReportPayload } from "#shared/goal/report.js";
+import { uuidText } from "#shared/growth/contract.js";
+import { reportDetailResponseSchema } from "#shared/growth/reports.js";
 import {
   designViewSchema,
   evaluationViewSchema,
-} from "../../inquiry/contract.js";
-import { reportPayloadSchema } from "../../selfeval/report.js";
-import { serviceKeySchema } from "../coaching.js";
+} from "#shared/inquiry/contract.js";
+import { reportPayloadSchema } from "#shared/selfeval/report.js";
 
 export type ReportView = z.output<typeof coachingReportResponseSchema>;
 

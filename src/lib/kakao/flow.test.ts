@@ -18,7 +18,7 @@ import {
   kakaoSignupPath,
   rememberKakaoReturn,
   takeKakaoReturn,
-} from "./flow";
+} from "@/lib/kakao/flow";
 
 beforeEach(() => {
   siteMock.schoolSignup = false;

@@ -2,7 +2,7 @@
 
 import { expect, test } from "vitest";
 
-import { normalizeUniversityName } from "./universityNameNormalize.js";
+import { normalizeUniversityName } from "#core/goal/universityNameNormalize.js";
 
 test("…대 규칙: 대 → 대학교", () => {
   expect(normalizeUniversityName("서울대")).toBe("서울대학교");

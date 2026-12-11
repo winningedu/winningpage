@@ -22,7 +22,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 vi.mock("@/lib/goalApi", () => ({ fetchGoalReport: fetchReportMock }));
 
 import { ApiError } from "@/lib/http/client";
-import ChildReport from "./ChildReport";
+import ChildReport from "@/pages/mypage/ChildReport";
 
 const row = (status: string, id = "c1") => ({
   link_id: "l1",

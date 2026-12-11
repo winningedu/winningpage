@@ -16,26 +16,26 @@
 // 판단과 조립은 api/_lib/growth/ops/grant.ts.
 
 import {
-  GROWTH_OPS_ERROR,
-  type GrowthGrantResult,
-  growthGrantBody,
-} from "#shared/growth-ops/contract.js";
-import {
   buildGrantRow,
   GROWTH_PROGRAM_KEY,
   validateGrantBody,
-} from "../../_lib/growth/ops/grant.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { idempotency } from "../../_lib/hono/idempotency.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { requireMemberTimeZone } from "../../_lib/memberTimeZone.js";
+} from "#api/_lib/growth/ops/grant.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { idempotency } from "#api/_lib/hono/idempotency.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { requireMemberTimeZone } from "#api/_lib/memberTimeZone.js";
 import {
   findProgramAccessRow,
   readQuotaSnapshot,
   SERVICE_CONFIGS,
-} from "../../_lib/serviceAccess.js";
+} from "#api/_lib/serviceAccess.js";
+import {
+  GROWTH_OPS_ERROR,
+  type GrowthGrantResult,
+  growthGrantBody,
+} from "#shared/growth-ops/contract.js";
 
 const guard = admin({
   permission: { key: "growthReports" },

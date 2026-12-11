@@ -7,7 +7,7 @@ import * as XLSX from "xlsx";
 import {
   exportKnowledgeRowsToXlsx,
   parseKnowledgeRowsFromXlsx,
-} from "./xlsx.ts";
+} from "@/pages/admin/knowledge/bulk/xlsx.ts";
 
 const FIELDS = [
   {

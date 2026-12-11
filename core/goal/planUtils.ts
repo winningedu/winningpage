@@ -6,9 +6,9 @@
 // — goal_daily_records의 "가상 날짜"(actual_start_date + record_index)와 무관한
 // 별개 개념이라 그 모듈은 쓰지 않는다.
 
-import { ymdIn } from "../time/day.js";
-import { browserTimeZone } from "../time/zone.js";
-import { addDaysYMD, getMondayYMD } from "./calc/index.js";
+import { addDaysYMD, getMondayYMD } from "#core/goal/calc/index.js";
+import { ymdIn } from "#core/time/day.js";
+import { browserTimeZone } from "#core/time/zone.js";
 
 export type PlanTaskStatus = "pending" | "done" | "fail";
 

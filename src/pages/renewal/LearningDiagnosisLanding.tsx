@@ -14,8 +14,8 @@ import { useServiceStart } from "@/components/service-start/useServiceStart";
 import ServiceProcessCards from "@/components/services/ServiceProcessCards";
 import { site } from "@/config/site";
 import { useInView } from "@/hooks/useInView";
-import DiagnosisReportFan from "./DiagnosisReportFan";
-import { DIAGNOSIS_REPORT_CONTENTS } from "./diagnosisReportContents";
+import DiagnosisReportFan from "@/pages/renewal/DiagnosisReportFan";
+import { DIAGNOSIS_REPORT_CONTENTS } from "@/pages/renewal/diagnosisReportContents";
 
 type StartClickHandler = (event: MouseEvent<HTMLAnchorElement>) => void;
 

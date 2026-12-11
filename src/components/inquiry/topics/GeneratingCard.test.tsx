@@ -1,6 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import GeneratingCard from "./GeneratingCard";
+import GeneratingCard from "@/components/inquiry/topics/GeneratingCard";
 
 describe("GeneratingCard", () => {
   beforeEach(() => vi.useFakeTimers());

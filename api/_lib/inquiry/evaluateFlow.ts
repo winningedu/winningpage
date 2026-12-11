@@ -1,20 +1,24 @@
 // 평가 요청의 순수 판단(부록 B 3번, 개발계획 §2 18~20). DB 와 모델 호출은 핸들러와 evaluateDb 가 한다.
-import { CHECKLIST, MIN_SUBMISSION_CHARS, SECTIONS } from "./constants.js";
-import { dropDeniedCausalErrors } from "./coreErrorGuard.js";
-import { sourceLines } from "./extract.js";
-import type { buildEvaluationPrompt } from "./prompts.js";
+import {
+  CHECKLIST,
+  MIN_SUBMISSION_CHARS,
+  SECTIONS,
+} from "#api/_lib/inquiry/constants.js";
+import { dropDeniedCausalErrors } from "#api/_lib/inquiry/coreErrorGuard.js";
+import { sourceLines } from "#api/_lib/inquiry/extract.js";
+import type { buildEvaluationPrompt } from "#api/_lib/inquiry/prompts.js";
 import {
   type AppFacts,
   buildEvaluation,
   type ModelEvaluation,
   validateModelEvaluationShape,
-} from "./scoring.js";
-import { canEvaluate, gateFor } from "./session.js";
+} from "#api/_lib/inquiry/scoring.js";
+import { canEvaluate, gateFor } from "#api/_lib/inquiry/session.js";
 import {
   checkSubmissionForEvaluation,
   type EvaluationCheck,
   stripPlaceholders,
-} from "./submission.js";
+} from "#api/_lib/inquiry/submission.js";
 import type {
   Area,
   EvaluationReport,
@@ -24,12 +28,12 @@ import type {
   SessionStatus,
   SubmissionSections,
   ValidationIssue,
-} from "./types.js";
+} from "#api/_lib/inquiry/types.js";
 import {
   buildRetryNote,
   TRUNCATED_RETRY_NOTE,
   validateEvaluationResponse,
-} from "./validation.js";
+} from "#api/_lib/inquiry/validation.js";
 
 export interface FlowError {
   ok: false;

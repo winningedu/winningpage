@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   computeAchievementRate,
   sortShelvedBooksNewestFirst,
-} from "./workbookProgress";
+} from "@/lib/goal/workbookProgress";
 
 describe("computeAchievementRate", () => {
   test("현재/전체 페이지로 정수 백분율을 계산한다", () => {

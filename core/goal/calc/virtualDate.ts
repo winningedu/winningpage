@@ -21,7 +21,7 @@
 
 // diffDaysYMD 전용. addDaysYMD/getDayIndexFromYMDServer 는 Date.UTC 만 쓰고
 // 밀리초 나눗셈이 필요 없어 이 상수를 쓰지 않는다.
-import { ymdIn } from "../../time/day.js";
+import { ymdIn } from "#core/time/day.js";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 

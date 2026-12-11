@@ -5,12 +5,13 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock(
   "@/lib/http/client",
-  async () => (await import("./fakeApi")).clientMock,
+  async () =>
+    (await import("@/pages/admin/knowledge/evals/fakeApi")).clientMock,
 );
 
 import { ApiError } from "@/lib/http/client";
-import { on, resetApi } from "./fakeApi";
-import useResourceTitles from "./useResourceTitles";
+import { on, resetApi } from "@/pages/admin/knowledge/evals/fakeApi";
+import useResourceTitles from "@/pages/admin/knowledge/evals/useResourceTitles";
 
 const R1 = "3f1c2d4e-0000-4000-8000-000000000001";
 

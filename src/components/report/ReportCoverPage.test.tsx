@@ -3,7 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import ReportCoverPage from "./ReportCoverPage";
+import ReportCoverPage from "@/components/report/ReportCoverPage";
 
 function getStyleText(container: HTMLElement) {
   return container.querySelector("style")?.textContent ?? "";

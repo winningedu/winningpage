@@ -5,8 +5,11 @@ import {
   linkBonus,
   maxSelectFor,
   newKeys,
-} from "./linkGraph.js";
-import type { ActivityRecordLike, RecordLink } from "./types.js";
+} from "#api/_lib/selfeval/linkGraph.js";
+import type {
+  ActivityRecordLike,
+  RecordLink,
+} from "#api/_lib/selfeval/types.js";
 
 const link = (
   fromId: string,

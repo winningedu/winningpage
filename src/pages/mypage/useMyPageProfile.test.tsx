@@ -19,7 +19,7 @@ vi.mock("@/lib/supabase", () => ({
 }));
 
 import { ApiError } from "@/lib/http/client";
-import { useMyPageProfile } from "./useMyPageProfile";
+import { useMyPageProfile } from "@/pages/mypage/useMyPageProfile";
 
 const PROFILE = {
   id: "u1",

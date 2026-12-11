@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import ChangeEmailModal from "./ChangeEmailModal";
+import ChangeEmailModal from "@/components/mypage/ChangeEmailModal";
 
 const authEmail = vi.hoisted(() => ({ current: "old@example.com" }));
 const from = vi.hoisted(() => vi.fn());

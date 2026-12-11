@@ -1,9 +1,9 @@
 // 자기평가서 브라우저 요청 도우미. api.ts 의 엔드포인트 함수가 쓴다.
 import { SchemaValidationError } from "ky";
 import type { z } from "zod";
-import { type ApiResult, GENERIC_ERROR_MESSAGE } from "../growth/apiResult";
-import { ApiError, api, hasSession } from "../http/client";
-import { AI_CALL_TIMEOUT_MS } from "../performance/apiClient";
+import { type ApiResult, GENERIC_ERROR_MESSAGE } from "@/lib/growth/apiResult";
+import { ApiError, api, hasSession } from "@/lib/http/client";
+import { AI_CALL_TIMEOUT_MS } from "@/lib/performance/apiClient";
 
 interface JsonRequestOptions {
   method: "GET" | "POST";

@@ -27,7 +27,7 @@ const db = vi.hoisted(() => ({
   nextUpdatedAt: "2026-11-06T01:00:00Z",
 }));
 
-vi.mock("./api", () => ({
+vi.mock("@/pages/admin/tenants/api", () => ({
   fetchTenantDetail: vi.fn(async (id: string, signal?: AbortSignal) => {
     db.fetches.push({ id, signal });
     await db.hold;
@@ -52,7 +52,7 @@ vi.mock("./api", () => ({
   ),
 }));
 
-vi.mock("./SchoolAdminPanel", () => ({
+vi.mock("@/pages/admin/tenants/SchoolAdminPanel", () => ({
   default: ({
     tenantId,
     tenantName,
@@ -62,7 +62,7 @@ vi.mock("./SchoolAdminPanel", () => ({
   }) => <div>전체 관리자 패널 {`${tenantId}/${tenantName}`}</div>,
 }));
 
-vi.mock("./ServiceSettingsPanel", () => ({
+vi.mock("@/pages/admin/tenants/ServiceSettingsPanel", () => ({
   default: ({
     tenantId,
     termMonths,
@@ -81,8 +81,8 @@ vi.mock("./ServiceSettingsPanel", () => ({
 import { ApiError } from "@/lib/http/client";
 import { ConfirmAdminHost } from "@/pages/admin/shared/confirmAdmin";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
-import TenantDetail from "./TenantDetail";
-import { tenantKeys } from "./tenantQueries";
+import TenantDetail from "@/pages/admin/tenants/TenantDetail";
+import { tenantKeys } from "@/pages/admin/tenants/tenantQueries";
 
 const ROW = {
   id: "tenant-7",
@@ -262,7 +262,7 @@ describe("TenantDetail 기관 정보 탭", () => {
   });
 
   test("저장 중에는 저장 버튼이 잠긴다", async () => {
-    const api = await import("./api");
+    const api = await import("@/pages/admin/tenants/api");
     let finish: () => void = () => {};
     vi.mocked(api.patchTenant).mockImplementationOnce(
       () =>

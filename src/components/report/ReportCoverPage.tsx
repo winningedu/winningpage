@@ -15,10 +15,14 @@
 // variant="flow"(기본) - react-to-print 문서 흐름 리포트 전용. 화면에서는 숨기고 인쇄에서만
 // 첫 페이지 여백을 없애 A4 전체(210mm x 297mm) 한 장으로 나온다. 실측으로 표지가
 // 정확히 1페이지이고 이어지는 내용이 2페이지에서 시작함을 확인했다.
+
+import {
+  REPORT_COVER_PRESETS,
+  type ReportCoverKind,
+} from "@/components/report/coverPresets";
+import { coverTitleFontSize } from "@/components/report/coverTitleSize";
 import { site } from "@/config/site";
 import { cn } from "@/lib/utils";
-import { REPORT_COVER_PRESETS, type ReportCoverKind } from "./coverPresets";
-import { coverTitleFontSize } from "./coverTitleSize";
 
 // "screen" - 자기평가서 v4.2 리포트 전용. 화면에도 보이고 인쇄에서 flow 와 같이 A4 한 장으로 나온다.
 type ReportCoverPageVariant = "a4" | "flow" | "screen";

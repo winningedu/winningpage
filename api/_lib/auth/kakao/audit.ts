@@ -2,7 +2,7 @@
 // 키는 KAKAO_SIGNING_SECRET 에서 HKDF 로 따로 만든다(쿠키 암호화 키와 섞이지 않게).
 
 import { createHmac, hkdfSync } from "node:crypto";
-import { signingSecret } from "./env.js";
+import { signingSecret } from "#api/_lib/auth/kakao/env.js";
 
 /** 연결, 해제 한 번의 감사 항목. 출처는 일어난 곳(가입, 비밀번호 연결 로그인, 마이페이지, 카카오 웹훅, 탈퇴)이다. */
 interface KakaoAuditEntry {

@@ -41,7 +41,7 @@ import {
   writeEditResponse,
   writeGenerateResponse,
 } from "#shared/selfeval/write.js";
-import { requestJson } from "./request";
+import { requestJson } from "@/lib/selfeval/request";
 import type {
   AnalysisField,
   AnalyzeEditResponse,
@@ -62,10 +62,10 @@ import type {
   VerifyResponse,
   WriteEditResponse,
   WriteGenerateResponse,
-} from "./types";
+} from "@/lib/selfeval/types";
 
-export type { ApiResult } from "../growth/apiResult";
-export type * from "./types";
+export type { ApiResult } from "@/lib/growth/apiResult";
+export type * from "@/lib/selfeval/types";
 
 export type ManualUploadInput =
   | { text: string }

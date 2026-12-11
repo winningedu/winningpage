@@ -1,6 +1,6 @@
 // 수동처리 환불 DB 함수 호출의 오류 매핑. rpc 는 생성 타입(core/db/database.types.ts)이 붙은 클라이언트로 바로 부르고, jsonb 로 돌려받는 값은 호출하는 쪽이 zod 로 검증한다.
 
-import { ProblemError } from "../hono/problem.js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
 
 interface RpcProblem {
   status: 400 | 403 | 404 | 409;

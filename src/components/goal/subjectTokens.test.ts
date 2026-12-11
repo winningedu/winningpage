@@ -9,7 +9,7 @@ import {
   getSubjectStrongClass,
   resolveSubjectId,
   WORKBOOK_SUBJECT_IDS,
-} from "./subjectTokens";
+} from "@/components/goal/subjectTokens";
 
 const KNOWN_IDS = [
   "korean",

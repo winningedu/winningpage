@@ -1,7 +1,7 @@
 // GET /api/console/students/detail?studentId= 계약(W6a 학생 상세). 이름은 실명이다(목록에서만 가린다).
 
 import { z } from "zod";
-import { serviceKeySchema } from "../students.js";
+import { serviceKeySchema } from "#shared/console/students.js";
 
 const slotSchema = z.object({
   grade: z.string().nullable(),

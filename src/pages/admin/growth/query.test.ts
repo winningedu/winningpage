@@ -3,7 +3,7 @@ import {
   GROWTH_REPORTS_PAGE_SIZE,
   parseGrowthReportsParams,
   patchGrowthReportsParams,
-} from "./query";
+} from "@/pages/admin/growth/query";
 
 const parse = (search: string) =>
   parseGrowthReportsParams(new URLSearchParams(search));

@@ -5,7 +5,7 @@ import {
   clearDraft,
   loadDraft,
   saveDraft,
-} from "./diagnosisDraft";
+} from "@/lib/diagnosisDraft";
 
 beforeEach(() => {
   localStorage.clear();

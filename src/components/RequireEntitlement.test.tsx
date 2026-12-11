@@ -3,8 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import RequireEntitlement from "@/components/RequireEntitlement";
 import { queryClient } from "@/lib/queryClient";
-import RequireEntitlement from "./RequireEntitlement";
 
 const siteState = vi.hoisted(() => ({ tenantServiceGate: false }));
 const fetchEntitlementMock = vi.hoisted(() => vi.fn());

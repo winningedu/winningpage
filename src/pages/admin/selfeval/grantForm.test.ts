@@ -1,5 +1,8 @@
 import { describe, expect, test, vi } from "vitest";
-import { buildGrantBody, validateGrantForm } from "./grantForm";
+import {
+  buildGrantBody,
+  validateGrantForm,
+} from "@/pages/admin/selfeval/grantForm";
 
 const zone = vi.hoisted(() => ({ tz: "Asia/Seoul" }));
 vi.mock("#core/time/zone.js", () => ({ browserTimeZone: () => zone.tz }));

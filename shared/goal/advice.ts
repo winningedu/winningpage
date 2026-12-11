@@ -2,7 +2,7 @@
 // source 는 조언을 만든 시점이다. intake 는 온보딩 직후, daily 는 오늘의 공부 기록 직후다.
 
 import { z } from "zod";
-import { withNotAllowed } from "./gate.js";
+import { withNotAllowed } from "#shared/goal/gate.js";
 
 /** 브라우저가 보내는 모양. */
 export type AdviceBodyInput = z.input<typeof adviceBody>;

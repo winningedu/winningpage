@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
-import PremiumSectionHeading from "./PremiumSectionHeading";
+import PremiumSectionHeading from "@/components/premium/PremiumSectionHeading";
 import {
   PREMIUM_CONTAINER_CLASS,
   PREMIUM_GOLD_TEXT_CLASS,
   PREMIUM_HEADING_GAP_CLASS,
   PREMIUM_SECTION_PADDING_CLASS,
-} from "./premiumTokens";
+} from "@/components/premium/premiumTokens";
 
 // "같은 길을 먼저 걸어간 멘토가 이끕니다" 섹션(해외명문대 진학컨설팅 전용, 흰 bg). 좌측
 // 원형 사진(13rem=208px)+이름, 우측 후기 문단+인용 라벨+태그 pill. 데이터는 페이지가

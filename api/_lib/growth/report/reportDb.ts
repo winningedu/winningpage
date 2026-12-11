@@ -1,19 +1,10 @@
 // api/growth/report 가 쓰는 얇은 DB 계층. 판단 로직은 reportBody, stepState, context 에 있다.
 
-import { startEarly } from "#core/concurrency/startEarly.js";
-import { must, mustHave } from "../../db/must.js";
-import { isSchoolmentorSite } from "../../site.js";
-import {
-  consumeTenantUsage,
-  type TenantDenyReason,
-} from "../../tenantUsage.js";
-import type { Db } from "../../types.js";
-import type { ValidationIssue } from "../types.js";
+import { must, mustHave } from "#api/_lib/db/must.js";
 import {
   CUT_SCREENING_CATEGORIES,
   normalizeUniversityKey,
-} from "./admissionCut.js";
-
+} from "#api/_lib/growth/report/admissionCut.js";
 import {
   type ActivityRecordRow,
   type AdmissionRow,
@@ -23,20 +14,28 @@ import {
   type StudentProfileRow,
   UNIVERSITY_TARGET_MAX,
   universityTargets,
-} from "./context.js";
+} from "#api/_lib/growth/report/context.js";
 import {
   interpretTerminate,
   type StoredRow,
   type TerminateOutcome,
-} from "./reportBody.js";
-import { interpretClaim } from "./stepState.js";
+} from "#api/_lib/growth/report/reportBody.js";
+import { interpretClaim } from "#api/_lib/growth/report/stepState.js";
 import type {
   CarriedItem,
   ClaimResult,
   Completion,
   ReportContext,
   StepNumber,
-} from "./types.js";
+} from "#api/_lib/growth/report/types.js";
+import type { ValidationIssue } from "#api/_lib/growth/types.js";
+import { isSchoolmentorSite } from "#api/_lib/site.js";
+import {
+  consumeTenantUsage,
+  type TenantDenyReason,
+} from "#api/_lib/tenantUsage.js";
+import type { Db } from "#api/_lib/types.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
 
 export type ReportDbRow = ReportRow &
   StoredRow & {

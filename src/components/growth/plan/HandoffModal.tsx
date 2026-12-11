@@ -1,7 +1,10 @@
 import AppModal from "@/components/goal/AppModal";
+import {
+  buildHandoffRows,
+  handoffSubtitle,
+} from "@/components/growth/plan/planLogic";
 import { siteWording } from "@/config/wording";
 import type { ProgramHandoff } from "@/lib/growth/api";
-import { buildHandoffRows, handoffSubtitle } from "./planLogic";
 
 interface Props {
   handoff: ProgramHandoff | null;

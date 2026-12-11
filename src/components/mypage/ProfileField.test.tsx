@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import ProfileField from "./ProfileField";
+import ProfileField from "@/components/mypage/ProfileField";
 
 describe("ProfileField stackBelowSm", () => {
   it("sm 이상에서 입력과 버튼을 위쪽 기준으로 맞춘다", () => {

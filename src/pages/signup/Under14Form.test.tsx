@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SignupProvider, useSignup } from "@/context/SignupContext";
 import { trackEvent } from "@/lib/analytics";
 import { ApiError } from "@/lib/http/client";
-import Under14Form from "./Under14Form";
+import Under14Form from "@/pages/signup/Under14Form";
 
 const mocks = vi.hoisted(() => {
   import.meta.env.VITE_UNDER14_SIGNUP_ENABLED = "true";
@@ -32,7 +32,7 @@ vi.mock("@/lib/kakao/api", async (importOriginal) => ({
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
-vi.mock("./api", () => ({
+vi.mock("@/pages/signup/api", () => ({
   useProfileRegistered: () => async () => false,
   useCompleteSignupProfile: () => ({
     mutateAsync: mocks.completeProfile,

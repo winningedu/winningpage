@@ -5,7 +5,7 @@ import {
   getStudentTimeZone,
   reconcileTimerState,
   startTimerSession,
-} from "./repo.js";
+} from "#api/_lib/goal/repo.js";
 
 type Row = Record<string, unknown>;
 

@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { MIXED_GRADE } from "../classLabel";
-import FilterSelect from "../FilterSelect";
-import { type ClassOption, classesOf } from "../useClasses";
-import { useGroupOptions } from "../useGroups";
+import { MIXED_GRADE } from "@/pages/console/classLabel";
+import FilterSelect from "@/pages/console/FilterSelect";
+import { type ClassOption, classesOf } from "@/pages/console/useClasses";
+import { useGroupOptions } from "@/pages/console/useGroups";
 
 export interface AdmissionFilterValues {
   grade: string;

@@ -2,8 +2,11 @@
 // intake.naesinMogo.test.ts와 같은 규약 — handler I/O(supabase 조회·upsert)는
 // 로컬 스택 QA로, 분리 가능한 순수 함수만 여기서 검증한다.
 import { describe, expect, it } from "vitest";
-import { isStoredNaesinAllNone } from "./intake.js";
-import { ensureOwnProfile, validateIntakeUpdateBody } from "./intake-update.js";
+import { isStoredNaesinAllNone } from "#api/_routes/goal/intake.js";
+import {
+  ensureOwnProfile,
+  validateIntakeUpdateBody,
+} from "#api/_routes/goal/intake-update.js";
 
 describe("isStoredNaesinAllNone", () => {
   it("last_naesin_exam이 빈 문자열이면 전 시험 없음으로 판정한다", () => {

@@ -6,7 +6,7 @@ import {
   createKitState,
   type KitState,
   matchRows,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
@@ -14,7 +14,7 @@ const kit = vi.hoisted(() => ({
   signOut: vi.fn(),
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (...names: string[]) =>
     process.env[names[0] as string] ?? "env-value",
   isSupabaseConfigError: () => false,
@@ -25,8 +25,8 @@ vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({ auth: { signInWithPassword: kit.signIn } }),
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { teacherResetPassword } from "./teacher-reset-password.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { teacherResetPassword } from "#api/_routes/auth/teacher-reset-password.js";
 
 const app = createRootApp().route(
   "/api/auth/teacher-reset-password",

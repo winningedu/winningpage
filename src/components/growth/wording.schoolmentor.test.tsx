@@ -26,7 +26,9 @@ describe.each([
 ])("성장설계 앱 문구 (stripWinningPrefix=%s)", (strip, brand) => {
   it("OverviewCard 행 이름", async () => {
     await setSite(strip);
-    const { OverviewCard } = await import("./collect/OverviewCard");
+    const { OverviewCard } = await import(
+      "@/components/growth/collect/OverviewCard"
+    );
     render(
       <OverviewCard
         bySource={{
@@ -46,7 +48,9 @@ describe.each([
 
   it("PreCheckCard 활동 라벨", async () => {
     await setSite(strip);
-    const { default: PreCheckCard } = await import("./start/PreCheckCard");
+    const { default: PreCheckCard } = await import(
+      "@/components/growth/start/PreCheckCard"
+    );
     render(
       <PreCheckCard
         overview={
@@ -66,7 +70,9 @@ describe.each([
 
   it("ProfileCard 안내 문구", async () => {
     await setSite(strip);
-    const { default: ProfileCard } = await import("./start/ProfileCard");
+    const { default: ProfileCard } = await import(
+      "@/components/growth/start/ProfileCard"
+    );
     // resetModules 뒤라 쿼리 모듈도 같은 그래프에서 불러야 컨텍스트가 이어진다.
     const { QueryWrapper } = await import("@/components/enrollment/testUtils");
     render(
@@ -95,7 +101,9 @@ describe.each([
 
   it("ManualActivityCard 설명", async () => {
     await setSite(strip);
-    const { ManualActivityCard } = await import("./collect/ManualActivityCard");
+    const { ManualActivityCard } = await import(
+      "@/components/growth/collect/ManualActivityCard"
+    );
     // resetModules 로 모듈을 다시 불러오므로 react-query 도 같은 복사본에서 가져온다.
     const { QueryClient, QueryClientProvider } = await import(
       "@tanstack/react-query"
@@ -115,7 +123,9 @@ describe.each([
 
   it("HandoffModal 제목", async () => {
     await setSite(strip);
-    const { default: HandoffModal } = await import("./plan/HandoffModal");
+    const { default: HandoffModal } = await import(
+      "@/components/growth/plan/HandoffModal"
+    );
     render(
       <HandoffModal
         handoff={
@@ -145,9 +155,13 @@ describe.each([
 
   it("단계 이름, 리포트 파트 제목, 진행 메모", async () => {
     await setSite(strip);
-    const { STEP_LABELS } = await import("./generate/stepLabels");
-    const { PART_TITLES } = await import("./report/reportLogic");
-    const { progressNote } = await import("./plan/planLogic");
+    const { STEP_LABELS } = await import(
+      "@/components/growth/generate/stepLabels"
+    );
+    const { PART_TITLES } = await import(
+      "@/components/growth/report/reportLogic"
+    );
+    const { progressNote } = await import("@/components/growth/plan/planLogic");
 
     expect(STEP_LABELS[6]).toBe(
       strip ? "A부터 E 5축 진단" : "위닝 A부터 E 5축 진단",
@@ -162,7 +176,9 @@ describe.each([
 
   it("표 섹션의 서버 메모", async () => {
     await setSite(strip);
-    const { normalizeBody } = await import("./report/sectionBody");
+    const { normalizeBody } = await import(
+      "@/components/growth/report/sectionBody"
+    );
     const view = normalizeBody({
       id: "2-1",
       part: 2,

@@ -3,8 +3,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
+import SelfevalSessionsAdmin from "@/pages/admin/selfeval/SelfevalSessionsAdmin";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
-import SelfevalSessionsAdmin from "./SelfevalSessionsAdmin";
 
 export const LIST_PATH = "admin/selfeval-sessions";
 

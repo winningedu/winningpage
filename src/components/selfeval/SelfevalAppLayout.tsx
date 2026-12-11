@@ -4,16 +4,16 @@ import {
   AppShellSidebarTrigger,
 } from "@/components/app-shell/AppShellSidebar";
 import SiteHeader from "@/components/SiteHeader";
-import RouteLoadingOverlay from "@/components/ui/RouteLoadingOverlay";
-import { SidebarInset } from "@/components/ui/sidebar";
-import { ToastProvider } from "@/context/ToastContext";
-import { deriveSelfevalSteps } from "./deriveSelfevalSteps";
-import SelfevalNotice from "./SelfevalNotice";
+import { deriveSelfevalSteps } from "@/components/selfeval/deriveSelfevalSteps";
+import SelfevalNotice from "@/components/selfeval/SelfevalNotice";
 import {
   SelfevalShellProvider,
   useSelfevalShell,
-} from "./SelfevalShellContext";
-import SelfevalSidebar from "./SelfevalSidebar";
+} from "@/components/selfeval/SelfevalShellContext";
+import SelfevalSidebar from "@/components/selfeval/SelfevalSidebar";
+import RouteLoadingOverlay from "@/components/ui/RouteLoadingOverlay";
+import { SidebarInset } from "@/components/ui/sidebar";
+import { ToastProvider } from "@/context/ToastContext";
 
 // 자기평가서 학생 앱 셸(/app/selfeval/*). 구성은 성장설계 셸(GrowthAppLayout)과 같다:
 // 공통 헤더, 사이드바, 본문 SidebarInset, 소프트 내비게이션 로딩 표시, ToastProvider.

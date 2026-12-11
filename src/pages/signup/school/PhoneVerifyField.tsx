@@ -10,8 +10,8 @@ import {
   sendPhoneCode,
   verifyPhoneCode,
 } from "@/lib/phoneVerification";
-import { PHONE_MESSAGES } from "./copy";
-import Notice from "./Notice";
+import { PHONE_MESSAGES } from "@/pages/signup/school/copy";
+import Notice from "@/pages/signup/school/Notice";
 
 interface PhoneVerifyState {
   requested: boolean;

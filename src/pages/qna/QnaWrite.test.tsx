@@ -27,7 +27,7 @@ vi.mock("@/context/AuthProvider", () => ({
 
 import { ToastProvider } from "@/context/ToastContext";
 import { ApiError } from "@/lib/http/client";
-import QnaWrite from "./QnaWrite";
+import QnaWrite from "@/pages/qna/QnaWrite";
 
 const FAQS = ["질문 하나", "질문 둘", "질문 셋", "질문 넷"].map(
   (question, index) => ({

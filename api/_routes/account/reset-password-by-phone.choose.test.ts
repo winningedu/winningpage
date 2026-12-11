@@ -6,14 +6,14 @@ import {
   createFakeDb,
   createFakeSupabase,
   type FakeDb,
-} from "../../_lib/fakeSupabase.testkit.js";
+} from "#api/_lib/fakeSupabase.testkit.js";
 
 const state = vi.hoisted(() => ({
   db: null as unknown,
   signIn: vi.fn(),
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (...names: string[]) =>
     process.env[names[0] as string] ?? "env-value",
   isSupabaseConfigError: () => false,
@@ -24,10 +24,10 @@ vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({ auth: { signInWithPassword: state.signIn } }),
 }));
 
-import { hashParam } from "../../_lib/auth/login.js";
-import { createRootApp } from "../../_lib/hono/root.js";
-import { PWNED_PASSWORD_MESSAGE } from "../../_lib/pwnedPassword.js";
-import { resetPasswordByPhone } from "./reset-password-by-phone.js";
+import { hashParam } from "#api/_lib/auth/login.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { PWNED_PASSWORD_MESSAGE } from "#api/_lib/pwnedPassword.js";
+import { resetPasswordByPhone } from "#api/_routes/account/reset-password-by-phone.js";
 
 const app = createRootApp().route(
   "/api/reset-password-by-phone",

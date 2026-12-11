@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
-import ServiceCard from "./ServiceCard";
+import ServiceCard from "@/components/mypage/ServiceCard";
 
 afterEach(cleanup);
 

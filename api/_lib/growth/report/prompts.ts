@@ -1,40 +1,18 @@
 // 성장설계 리포트 모델 단계(1, 3, 4, 5, 6, 7)의 프롬프트 조립, 응답 파싱, 앱 검증.
 // 순수 함수만 둔다. 모델 호출과 저장은 호출자가 맡는다.
 
-import { SURVEY_LABELS } from "#shared/growth-report/surveyLabels.js";
-import type { callText } from "../../ai/gemini.js";
-import { AXIS_NAMES, AXIS_TO_UNIVERSITY_FACTORS } from "../axes.js";
-
+import type { callText } from "#api/_lib/ai/gemini.js";
 import {
-  NARRATIVE_STAGE_LABELS,
-  NO_DATA_TEXT,
-  SECTION_REGISTRY,
-  validateNarrative,
-} from "../sections.js";
-import { capPlanItems } from "../tracks.js";
-import type {
-  Axis,
-  AxisEvaluation,
-  ConsistencyOutcome,
-  Narrative,
-  SectionItem,
-  ValidationIssue,
-} from "../types.js";
-import {
-  APP_AXIS_ROW_LABELS,
-  AXIS_SECTION_IDS,
-  EVIDENCE_EXEMPT_SECTION_IDS,
-  FORBIDDEN_PHRASES,
-  type StepCheck,
-  validateStep,
-} from "../validation.js";
+  AXIS_NAMES,
+  AXIS_TO_UNIVERSITY_FACTORS,
+} from "#api/_lib/growth/axes.js";
 import {
   type AliasTable,
   buildAliasTable,
   restoreEvidenceIds,
   scrubAliasText,
   toAlias,
-} from "./evidenceAlias.js";
+} from "#api/_lib/growth/report/evidenceAlias.js";
 import type {
   ActivitySignal,
   CallInfo,
@@ -46,7 +24,31 @@ import type {
   PromptBundle,
   ReportContext,
   StepOutput,
-} from "./types.js";
+} from "#api/_lib/growth/report/types.js";
+import {
+  NARRATIVE_STAGE_LABELS,
+  NO_DATA_TEXT,
+  SECTION_REGISTRY,
+  validateNarrative,
+} from "#api/_lib/growth/sections.js";
+import { capPlanItems } from "#api/_lib/growth/tracks.js";
+import type {
+  Axis,
+  AxisEvaluation,
+  ConsistencyOutcome,
+  Narrative,
+  SectionItem,
+  ValidationIssue,
+} from "#api/_lib/growth/types.js";
+import {
+  APP_AXIS_ROW_LABELS,
+  AXIS_SECTION_IDS,
+  EVIDENCE_EXEMPT_SECTION_IDS,
+  FORBIDDEN_PHRASES,
+  type StepCheck,
+  validateStep,
+} from "#api/_lib/growth/validation.js";
+import { SURVEY_LABELS } from "#shared/growth-report/surveyLabels.js";
 
 export type ResponseSchema = NonNullable<
   NonNullable<Parameters<typeof callText>[2]>["responseSchema"]

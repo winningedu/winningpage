@@ -3,10 +3,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { Toaster } from "@/components/ui/toast";
+import LearningDiagnosisAdmin from "@/pages/admin/learning-diagnosis/LearningDiagnosisAdmin";
 import { ConfirmAdminHost } from "@/pages/admin/shared/confirmAdmin";
 import { on } from "@/pages/admin/shared/fakeApi";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
-import LearningDiagnosisAdmin from "./LearningDiagnosisAdmin";
 
 export const BASE = "admin/learning-diagnosis";
 

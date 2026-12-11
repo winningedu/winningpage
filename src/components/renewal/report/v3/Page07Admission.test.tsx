@@ -1,8 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { p7 } from "./laterPagesFixture";
-import Page07Admission from "./Page07Admission";
+import { p7 } from "@/components/renewal/report/v3/laterPagesFixture";
+import Page07Admission from "@/components/renewal/report/v3/Page07Admission";
 
 vi.mock("@/config/site", () => ({ site: { brandName: "TEST" } }));
 

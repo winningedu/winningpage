@@ -1,7 +1,7 @@
+import ReportSection from "@/components/renewal/report/ReportSection";
+import ReportSheetA4 from "@/components/renewal/report/ReportSheetA4";
 import { SCREEN_EXTRAS } from "@/data/diagnosisScreenCopy";
 import { templateCopy } from "@/lib/diagnosisCopyBinding";
-import ReportSection from "./ReportSection";
-import ReportSheetA4 from "./ReportSheetA4";
 
 interface AreaDetailRow {
   code: string;

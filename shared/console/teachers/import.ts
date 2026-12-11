@@ -1,7 +1,10 @@
 // POST /api/console/teachers/import 요청, 응답 계약. 교사 엑셀 일괄 등록(W15)이 쓴다. 클라이언트가 20행씩 나눠 보낸다.
 
 import { z } from "zod";
-import { importRowSchema, importVerdictSchema } from "./import-preview.js";
+import {
+  importRowSchema,
+  importVerdictSchema,
+} from "#shared/console/teachers/import-preview.js";
 
 export type ImportMode = z.output<typeof importRequestSchema>["mode"];
 export type ImportRequest = z.input<typeof importRequestSchema>;

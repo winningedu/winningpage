@@ -1,9 +1,9 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { p9 } from "./laterPagesFixture";
-import Page09Temperament from "./Page09Temperament";
-import { TEMPERAMENT_LABELS as TL } from "./parts/labels";
+import { p9 } from "@/components/renewal/report/v3/laterPagesFixture";
+import Page09Temperament from "@/components/renewal/report/v3/Page09Temperament";
+import { TEMPERAMENT_LABELS as TL } from "@/components/renewal/report/v3/parts/labels";
 
 vi.mock("@/config/site", () => ({ site: { brandName: "TEST" } }));
 

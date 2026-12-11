@@ -28,7 +28,7 @@ import {
   existsInSrc,
   sourceOf,
   stripComments,
-} from "./diagnosisScoringTestFixtures.ts";
+} from "@/lib/diagnosisScoringTestFixtures.ts";
 
 // process.cwd() 기준 경로 — 이유는 diagnosisScoringTestFixtures.ts 의 SRC_ROOT 주석 참고.
 const SRC_ROOT = join(process.cwd(), "src") + "/";

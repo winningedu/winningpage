@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatGradeLabel } from "./formatGradeLabel.js";
+import { formatGradeLabel } from "#core/report/formatGradeLabel.js";
 
 describe("formatGradeLabel", () => {
   it.each([

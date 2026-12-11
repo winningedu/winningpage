@@ -2,7 +2,7 @@
 // detail 은 서비스마다 다른 열 값이라(학습진단 긴급도, 목표관리 달성율 등) 화면이 열마다 읽는다. 서비스 기록이 있어도 읽을 값이 없으면 null 이다.
 
 import { z } from "zod";
-import { pageQuerySchema, serviceKeySchema } from "./students.js";
+import { pageQuerySchema, serviceKeySchema } from "#shared/console/students.js";
 
 export type StatusItem = z.output<typeof statusItemSchema>;
 

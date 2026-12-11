@@ -7,18 +7,18 @@ import type {
   DedupeResult,
 } from "#core/knowledge/dedupe.js";
 import { MAX_BULK_ROWS } from "#shared/knowledge/contract.js";
-import { errorMessage } from "../errorMessage";
-import type { BackfillRound } from "../types";
-import { runBackfillUntilDone } from "./backfillLoop";
-import type { BulkAction } from "./flow";
+import { runBackfillUntilDone } from "@/pages/admin/knowledge/bulk/backfillLoop";
+import type { BulkAction } from "@/pages/admin/knowledge/bulk/flow";
 import {
   type BulkRequest,
   buildBulkRequests,
   buildDedupeItems,
   chunk,
   defaultSelection,
-} from "./plan";
-import type { KnowledgeParseResult } from "./types";
+} from "@/pages/admin/knowledge/bulk/plan";
+import type { KnowledgeParseResult } from "@/pages/admin/knowledge/bulk/types";
+import { errorMessage } from "@/pages/admin/knowledge/errorMessage";
+import type { BackfillRound } from "@/pages/admin/knowledge/types";
 
 interface RunDedupeInput {
   knowledgeType: BulkKnowledgeType;

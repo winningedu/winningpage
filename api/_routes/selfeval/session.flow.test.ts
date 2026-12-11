@@ -10,11 +10,11 @@ import {
   test,
   vi,
 } from "vitest";
+import { callRoute, createAdminFake } from "#api/_lib/adminRoute.testkit.js";
 import {
   sessionDiscardResponseSchema,
   sessionResponseSchema,
 } from "#shared/selfeval/session.js";
-import { callRoute, createAdminFake } from "../../_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,
@@ -23,14 +23,14 @@ const kit = vi.hoisted(() => ({
   quota: { quotaRemaining: null as number | null },
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-vi.mock("../../_lib/selfeval/db.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../_lib/selfeval/db.js")>()),
+vi.mock("#api/_lib/selfeval/db.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/selfeval/db.js")>()),
   insertSession: (...args: unknown[]) => kit.db.insertSession?.(...args),
   loadGrowthSnapshot: (...args: unknown[]) =>
     kit.db.loadGrowthSnapshot?.(...args),
@@ -40,8 +40,8 @@ vi.mock("../../_lib/selfeval/db.js", async (importOriginal) => ({
   updateSession: (...args: unknown[]) => kit.db.updateSession?.(...args),
 }));
 
-vi.mock("../../_lib/selfeval/access.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../_lib/selfeval/access.js")>()),
+vi.mock("#api/_lib/selfeval/access.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/selfeval/access.js")>()),
   readSelfevalAccess: async () => kit.access,
   readSelfevalQuota: async () => ({
     quotaTotal: null,
@@ -52,8 +52,8 @@ vi.mock("../../_lib/selfeval/access.js", async (importOriginal) => ({
   }),
 }));
 
-import type { SessionRow } from "../../_lib/selfeval/types.js";
-import { app } from "../app.js";
+import type { SessionRow } from "#api/_lib/selfeval/types.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/selfeval/session" };
 const post = (body: unknown) => callRoute(route, { method: "POST", body });

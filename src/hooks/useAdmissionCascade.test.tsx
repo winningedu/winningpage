@@ -26,7 +26,10 @@ vi.mock("@/lib/diagnosisAdmissionCuts", async () => {
 });
 
 import { ADMISSION_FETCH_ERROR } from "@/data/diagnosisScoringTable.js";
-import { type CascadeValue, useAdmissionCascade } from "./useAdmissionCascade";
+import {
+  type CascadeValue,
+  useAdmissionCascade,
+} from "@/hooks/useAdmissionCascade";
 
 const FULL: CascadeValue = {
   university: "가대학",

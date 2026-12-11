@@ -1,8 +1,5 @@
 import { useId } from "react";
 import { AREA_LABELS, AREAS } from "#shared/inquiry/contract.js";
-import { Input } from "@/components/ui/input";
-import type { GradeLabel, Semester } from "@/lib/inquiry/types";
-import type { InfoForm, InfoFormErrors } from "../types";
 import {
   CARD,
   CARD_HINT,
@@ -13,7 +10,10 @@ import {
   PILL_OFF,
   PILL_ON,
   REQUIRED_BADGE,
-} from "./styles";
+} from "@/components/inquiry/info/styles";
+import type { InfoForm, InfoFormErrors } from "@/components/inquiry/types";
+import { Input } from "@/components/ui/input";
+import type { GradeLabel, Semester } from "@/lib/inquiry/types";
 
 interface BasicInfoCardProps {
   form: InfoForm;

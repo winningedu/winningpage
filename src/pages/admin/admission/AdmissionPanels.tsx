@@ -33,6 +33,7 @@ import {
 } from "@/lib/admissionResultsBulkXlsx";
 import { ApiError, api } from "@/lib/http/client";
 import { withDedupedKeys } from "@/lib/reactKeys";
+import { chunkItemsBySize } from "@/pages/admin/admission/chunkItems";
 import {
   AdminChunkError,
   reportAdminError,
@@ -43,7 +44,6 @@ import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminLineSkeleton } from "@/pages/admin/shared/skeletons/AdminLineSkeleton";
 import { pad2, triggerXlsxDownload } from "@/pages/admin/shared/xlsxDownload";
-import { chunkItemsBySize } from "./chunkItems";
 
 interface AdmissionListSummaryProps {
   rows: Record<string, unknown>[];

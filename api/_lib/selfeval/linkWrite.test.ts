@@ -5,12 +5,12 @@ import {
   type LinkInfo,
   linkTargets,
   supportLinkStates,
-} from "./linkWrite.js";
+} from "#api/_lib/selfeval/linkWrite.js";
 import type {
   ActivityRecordLike,
   Sentence,
   SupportLinkState,
-} from "./types.js";
+} from "#api/_lib/selfeval/types.js";
 
 const rec = (over: Partial<ActivityRecordLike> = {}): ActivityRecordLike => ({
   id: "r1",

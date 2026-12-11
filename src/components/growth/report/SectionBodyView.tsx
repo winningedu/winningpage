@@ -1,4 +1,10 @@
 import {
+  NO_DATA_TEXT,
+  SMALL_SAMPLE_TEXT,
+  UNREACHABLE_TEXT,
+} from "@/components/growth/report/reportLogic";
+import type { BodyView } from "@/components/growth/report/sectionBody";
+import {
   Table,
   TableCell,
   TableHead,
@@ -6,12 +12,6 @@ import {
   TableRow,
   TableBody as UiTableBody,
 } from "@/components/ui/table";
-import {
-  NO_DATA_TEXT,
-  SMALL_SAMPLE_TEXT,
-  UNREACHABLE_TEXT,
-} from "./reportLogic";
-import type { BodyView } from "./sectionBody";
 
 const NOTE = "mt-3 text-app-label text-ink-sub";
 

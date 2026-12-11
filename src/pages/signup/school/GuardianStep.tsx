@@ -10,12 +10,12 @@ import {
 import AgreementRow from "@/components/auth/AgreementRow";
 import { useSignup } from "@/context/SignupContext";
 import { formatPhoneInput } from "@/lib/phoneVerification";
-import { fetchIdentityMobile } from "../identityVerification";
-import { GUARDIAN_MESSAGES } from "./copy";
-import Notice from "./Notice";
-import PhoneVerifyField from "./PhoneVerifyField";
-import StepActions from "./StepActions";
-import type { SubmitError } from "./types";
+import { fetchIdentityMobile } from "@/pages/signup/identityVerification";
+import { GUARDIAN_MESSAGES } from "@/pages/signup/school/copy";
+import Notice from "@/pages/signup/school/Notice";
+import PhoneVerifyField from "@/pages/signup/school/PhoneVerifyField";
+import StepActions from "@/pages/signup/school/StepActions";
+import type { SubmitError } from "@/pages/signup/school/types";
 
 interface GuardianStepProps {
   onPrev: () => void;

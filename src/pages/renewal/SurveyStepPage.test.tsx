@@ -10,7 +10,7 @@ import { useState } from "react";
 import { MemoryRouter, Outlet, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SURVEY_V3_QUESTIONS } from "@/data/diagnosisSurveyV3";
-import SurveyStepPage from "./SurveyStepPage";
+import SurveyStepPage from "@/pages/renewal/SurveyStepPage";
 
 afterEach(cleanup);
 beforeEach(() => {

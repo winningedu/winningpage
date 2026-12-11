@@ -1,15 +1,15 @@
 // W7 반별 카드(768 미만). 제목은 담임, 오른쪽은 학년그룹과 반, 서비스 6칸은 "25명 (83%)" 형식이다.
 
 import { Link } from "react-router";
-import { useGradeLabel } from "../useConsoleMe";
 import {
   type ClassRow,
   gradeGroupLabel,
   percent,
   SERVICES,
   studentListPath,
-} from "./format";
-import UnenrolledCount from "./UnenrolledCount";
+} from "@/pages/console/enrollment/format";
+import UnenrolledCount from "@/pages/console/enrollment/UnenrolledCount";
+import { useGradeLabel } from "@/pages/console/useConsoleMe";
 
 interface Props {
   rows: ClassRow[];

@@ -2,7 +2,10 @@ import { Link, useParams } from "react-router";
 import ColumnBody, { hasBlockContent } from "@/components/column/ColumnBody";
 import { useAdmissionCase } from "@/lib/board/hooks";
 import { withDedupedKeys } from "@/lib/reactKeys";
-import { CATEGORY_LABELS, normalizeImageUrls } from "./admissionCaseData";
+import {
+  CATEGORY_LABELS,
+  normalizeImageUrls,
+} from "@/pages/admission/admissionCaseData";
 
 interface AdmissionCasePost {
   category?: string;

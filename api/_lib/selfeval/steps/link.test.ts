@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   loadRecordLinks: vi.fn(),
   insertModelLinks: vi.fn(),
 }));
-vi.mock("../db.js", () => ({
+vi.mock("#api/_lib/selfeval/db.js", () => ({
   claimStep: mocks.claimStep,
   finishStep: mocks.finishStep,
   terminateSession: mocks.terminateSession,
@@ -17,13 +17,13 @@ vi.mock("../db.js", () => ({
   insertModelLinks: mocks.insertModelLinks,
 }));
 
+import { runLinkStep } from "#api/_lib/selfeval/steps/link.js";
 import type {
   ActivityRecordLike,
   CandidateRow,
   RecordLink,
   SessionRow,
-} from "../types.js";
-import { runLinkStep } from "./link.js";
+} from "#api/_lib/selfeval/types.js";
 
 const db = {} as never;
 const callStructured = vi.fn();

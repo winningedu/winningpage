@@ -1,7 +1,7 @@
 // 결제 내역 계약: 토스가 null 로 돌려주는 하위 객체를 응답 스키마가 받아야 한다.
 
 import { describe, expect, test } from "vitest";
-import { myOrdersResponse } from "./orders.js";
+import { myOrdersResponse } from "#shared/mypage/orders.js";
 
 const WAITING_DEPOSIT_ORDER = {
   id: "order_1_abc",

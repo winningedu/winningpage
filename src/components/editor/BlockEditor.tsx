@@ -12,15 +12,15 @@ import {
   useCreateBlockNote,
 } from "@blocknote/react";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { columnSchema } from "@/components/editor/columnSchema";
 import { blocksToPlainText } from "@/lib/blockToPlainText";
-import { columnSchema } from "./columnSchema";
 // @blocknote/ariakit/style.css 하나가 core+react+ariakit 스타일을 전부 포함하는 자체완결 번들이다
 // (실측 확인). 각 패키지는 JS 엔트리에서 CSS를 자동 import하지 않으므로 명시적으로 붙여야 한다 —
 // 안 하면 슬래시 메뉴·툴바가 배경/보더 없이 무너진 채로 렌더된다. inter.css 폰트만 의도적으로 생략한다.
 // 이 CSS들은 반드시 이 lazy 모듈 안에서 import한다 — 상위 정적 모듈로 올리면 초기 번들에 남는다.
 import "@blocknote/ariakit/style.css";
-import "./blockNoteContent.css"; // 공용 본문 스타일(.bn-doc) — 크롬보다 먼저
-import "./blockEditor.css"; // 에디터 크롬 전용
+import "@/components/editor/blockNoteContent.css"; // 공용 본문 스타일(.bn-doc) — 크롬보다 먼저
+import "@/components/editor/blockEditor.css"; // 에디터 크롬 전용
 
 type ColumnEditor = ReturnType<
   typeof useCreateBlockNote<{ schema: typeof columnSchema }>

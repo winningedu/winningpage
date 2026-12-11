@@ -11,12 +11,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
-import { toastError, toastSuccess } from "@/pages/admin/shared/adminToast";
-import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
-import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
-import { AdminLineSkeleton } from "@/pages/admin/shared/skeletons/AdminLineSkeleton";
-import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 import {
   couponKeys,
   type FoundUser,
@@ -28,7 +22,7 @@ import {
   useLoadErrorToast,
   useRevokeGrant,
   useUserSearch,
-} from "./api";
+} from "@/pages/admin/coupons/api";
 import {
   ALREADY_GRANTED_TEXT,
   BACK_ACTION_LABEL,
@@ -46,8 +40,14 @@ import {
   UNLIMITED_FALLBACK,
   UNLIMITED_LABEL,
   USER_SEARCH_PLACEHOLDER,
-} from "./copy";
-import { COUPONS_PATH } from "./paths";
+} from "@/pages/admin/coupons/copy";
+import { COUPONS_PATH } from "@/pages/admin/coupons/paths";
+import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
+import { toastError, toastSuccess } from "@/pages/admin/shared/adminToast";
+import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
+import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
+import { AdminLineSkeleton } from "@/pages/admin/shared/skeletons/AdminLineSkeleton";
+import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 
 // 번호, 데이터 6열, 관리. 스켈레톤 열 수가 된다.
 const GRANT_COLUMN_COUNT = 8;

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
+import TopicCard from "@/components/inquiry/topics/TopicCard";
 import type { TopicView } from "@/lib/inquiry/api";
-import TopicCard from "./TopicCard";
 
 function topic(over: Partial<TopicView> = {}): TopicView {
   return {

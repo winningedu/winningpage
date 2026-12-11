@@ -6,9 +6,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { type RevenueRow, revenueItemContactQuery } from "./api";
-import { formatMoney, formatPaidAt } from "./format";
-import { approvalLabel, paymentMethodLabel } from "./paymentDisplay";
+import {
+  type RevenueRow,
+  revenueItemContactQuery,
+} from "@/pages/admin/revenue/api";
+import { formatMoney, formatPaidAt } from "@/pages/admin/revenue/format";
+import {
+  approvalLabel,
+  paymentMethodLabel,
+} from "@/pages/admin/revenue/paymentDisplay";
 
 interface SalesDetailDialogProps {
   row: RevenueRow;

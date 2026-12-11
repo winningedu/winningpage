@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { isVerificationStale } from "./verification";
+import { isVerificationStale } from "@/lib/selfeval/verification";
 
 const report = (createdAt: string) => ({
   id: "r",

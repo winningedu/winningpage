@@ -1,4 +1,4 @@
-import { TRENDING_HEADING } from "./constants";
+import { TRENDING_HEADING } from "@/pages/admissionResults/constants";
 
 /**
  * "지금 뜨고 있는 학과" pill 그리드 (Figma 2029:781).

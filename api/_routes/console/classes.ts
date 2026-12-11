@@ -4,11 +4,6 @@
 // 담임은 담당 학급만, 학교 관리자와 본사 대행은 기관 전체를 본다. 이름이 없는 목록이라 가리지 않는다.
 
 import type { z } from "zod";
-import type { Tables } from "#core/db/database.types.js";
-import {
-  classesQuerySchema,
-  type classesResponseSchema,
-} from "#shared/console/classes.js";
 import {
   compareClassName,
   gradeRank,
@@ -16,12 +11,17 @@ import {
   loadHomeroomClassIds,
   loadTenant,
   readAll,
-} from "../../_lib/console/directory.js";
-import { scopeQuery } from "../../_lib/console/scope.js";
-import { consoleAuth } from "../../_lib/hono/console.js";
-import { consoleFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#api/_lib/console/directory.js";
+import { scopeQuery } from "#api/_lib/console/scope.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import type { Tables } from "#core/db/database.types.js";
+import {
+  classesQuerySchema,
+  type classesResponseSchema,
+} from "#shared/console/classes.js";
 
 const guard = consoleAuth({
   unhandledMessage: "반 목록을 불러오지 못했습니다.",

@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { columnSchema } from "@/components/editor/columnSchema";
 // CSS는 반드시 이 파일 안에서 import — 상위에서 import하면 49KB CSS가 초기 번들에 남는다.
 import "@blocknote/ariakit/style.css";
-import "../editor/blockNoteContent.css";
+import "@/components/editor/blockNoteContent.css";
 
 /**
  * 공개 페이지·미리보기 공용 읽기 전용 렌더러.

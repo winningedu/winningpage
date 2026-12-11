@@ -4,7 +4,7 @@
 //   4칸 명단(이름, 학년, 반, 번호, 그룹 없는 예전 양식): 같게 그룹 칸을 비워 넣는다.
 //   9칸 ③ 양식: 그대로 쓴다.
 
-import { readSheetLines } from "../sheetFile";
+import { readSheetLines } from "@/pages/console/sheetFile";
 
 export const EMPTY_ROSTER_MESSAGE = "엑셀에서 읽을 줄이 없어요";
 export const TOO_LARGE_ROSTER_MESSAGE =

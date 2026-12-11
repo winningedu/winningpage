@@ -9,8 +9,12 @@ vi.mock(
   async () => (await import("@/pages/admin/shared/fakeApi")).clientMock,
 );
 
+import {
+  program,
+  renderAdmin,
+  seed,
+} from "@/pages/admin/learning-diagnosis/testKit";
 import { resetApi } from "@/pages/admin/shared/fakeApi";
-import { program, renderAdmin, seed } from "./testKit";
 
 beforeEach(() => {
   resetApi();

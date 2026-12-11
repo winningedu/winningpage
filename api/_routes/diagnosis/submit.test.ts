@@ -9,7 +9,7 @@ type Row = Record<string, unknown>;
 const state = vi.hoisted(() => ({ db: null as unknown }));
 const engine = vi.hoisted(() => ({ score: vi.fn() }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => state.db,
@@ -20,8 +20,8 @@ vi.mock("#core/diagnosis-v3/index.js", async (importOriginal) => ({
   scoreDiagnosisV3: engine.score,
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { diagnosisSubmit } from "./submit.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { diagnosisSubmit } from "#api/_routes/diagnosis/submit.js";
 
 const ATTEMPT = "98af95da-47bf-4cee-8a2e-7d70d07fb1c9";
 

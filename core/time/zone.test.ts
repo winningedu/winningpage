@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { browserTimeZone, isValidTimeZone } from "./zone.js";
+import { browserTimeZone, isValidTimeZone } from "#core/time/zone.js";
 
 describe("isValidTimeZone", () => {
   it.each(["Asia/Seoul", "America/New_York", "UTC"])("%s 는 유효하다", (tz) => {

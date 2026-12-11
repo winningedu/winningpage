@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { ANALYSIS_FIELDS } from "./constants.js";
-import { promoteToRecord } from "./promote.js";
-import type { Analysis, AnalysisField } from "./types.js";
+import { ANALYSIS_FIELDS } from "#api/_lib/selfeval/constants.js";
+import { promoteToRecord } from "#api/_lib/selfeval/promote.js";
+import type { Analysis, AnalysisField } from "#api/_lib/selfeval/types.js";
 
 function analysis(over: Partial<Record<AnalysisField, string>> = {}): Analysis {
   const values = {} as Record<AnalysisField, string>;

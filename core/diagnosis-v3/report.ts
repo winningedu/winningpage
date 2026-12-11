@@ -1,31 +1,31 @@
 // Engine assembly: every scoring module runs once here (scores layer), then
 // the page builders turn the same results into 22_리포트요소 display text.
 
-import { computeAdmission } from "./admission.js";
-import { judgeExamOps } from "./examOps.js";
-import { mbtiPage8, scoreMbti } from "./mbti.js";
-import { buildCover } from "./pages/cover.js";
-import { buildPage1 } from "./pages/p1.js";
-import { buildPage2, goalOf } from "./pages/p2.js";
-import { buildPage3 } from "./pages/p3.js";
-import { buildPage4 } from "./pages/p4.js";
-import { buildPage5 } from "./pages/p5.js";
-import { buildPage6 } from "./pages/p6.js";
-import { buildPage7 } from "./pages/p7.js";
-import { buildPage11 } from "./pages/p11.js";
-import { buildPage16 } from "./pages/p16.js";
-import { buildPlan, buildPlannerPages } from "./plan.js";
-import { buildPrescriptions } from "./prescription.js";
-import { scoreReliability } from "./reliability.js";
-import { scoreAreas } from "./scoring.js";
-import { recommendServices } from "./services.js";
-import { studentType } from "./studentType.js";
-import { judgeSubjects } from "./subjects.js";
+import { computeAdmission } from "#core/diagnosis-v3/admission.js";
+import { judgeExamOps } from "#core/diagnosis-v3/examOps.js";
+import { mbtiPage8, scoreMbti } from "#core/diagnosis-v3/mbti.js";
+import { buildCover } from "#core/diagnosis-v3/pages/cover.js";
+import { buildPage1 } from "#core/diagnosis-v3/pages/p1.js";
+import { buildPage2, goalOf } from "#core/diagnosis-v3/pages/p2.js";
+import { buildPage3 } from "#core/diagnosis-v3/pages/p3.js";
+import { buildPage4 } from "#core/diagnosis-v3/pages/p4.js";
+import { buildPage5 } from "#core/diagnosis-v3/pages/p5.js";
+import { buildPage6 } from "#core/diagnosis-v3/pages/p6.js";
+import { buildPage7 } from "#core/diagnosis-v3/pages/p7.js";
+import { buildPage11 } from "#core/diagnosis-v3/pages/p11.js";
+import { buildPage16 } from "#core/diagnosis-v3/pages/p16.js";
+import { buildPlan, buildPlannerPages } from "#core/diagnosis-v3/plan.js";
+import { buildPrescriptions } from "#core/diagnosis-v3/prescription.js";
+import { scoreReliability } from "#core/diagnosis-v3/reliability.js";
+import { scoreAreas } from "#core/diagnosis-v3/scoring.js";
+import { recommendServices } from "#core/diagnosis-v3/services.js";
+import { studentType } from "#core/diagnosis-v3/studentType.js";
+import { judgeSubjects } from "#core/diagnosis-v3/subjects.js";
 import {
   scoreTemperament,
   temperamentPage9,
   temperamentPage10,
-} from "./temperament.js";
+} from "#core/diagnosis-v3/temperament.js";
 import type {
   AdmissionResult,
   AreaCode,
@@ -37,8 +37,8 @@ import type {
   Engine,
   ServicesResult,
   TemperamentResult,
-} from "./types.js";
-import { scoreUrgency } from "./urgency.js";
+} from "#core/diagnosis-v3/types.js";
+import { scoreUrgency } from "#core/diagnosis-v3/urgency.js";
 
 export function scoreEngine(
   answers: DiagnosisV3Answers,

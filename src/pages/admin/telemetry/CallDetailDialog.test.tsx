@@ -3,8 +3,8 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import type { CallItem } from "./api";
-import CallDetailDialog from "./CallDetailDialog";
+import type { CallItem } from "@/pages/admin/telemetry/api";
+import CallDetailDialog from "@/pages/admin/telemetry/CallDetailDialog";
 
 const LONG = "f".repeat(200);
 

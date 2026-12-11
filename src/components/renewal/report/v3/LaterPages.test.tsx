@@ -1,9 +1,9 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import LaterPages from "./LaterPages";
-import { laterPages } from "./laterPagesFixture";
-import { PAGE_TITLES } from "./parts/labels";
+import LaterPages from "@/components/renewal/report/v3/LaterPages";
+import { laterPages } from "@/components/renewal/report/v3/laterPagesFixture";
+import { PAGE_TITLES } from "@/components/renewal/report/v3/parts/labels";
 
 vi.mock("@/config/site", () => ({
   site: { brandName: "TEST", features: { callmentor: true } },

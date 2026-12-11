@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { embedSessionVectorNow } from "./instantEmbed.js";
+import { embedSessionVectorNow } from "#api/_lib/performance/instantEmbed.js";
 
 type Row = { search_text: string | null; embedding_status: string } | null;
 

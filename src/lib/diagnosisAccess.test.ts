@@ -20,7 +20,7 @@ vi.mock("@/config/site", async (orig) => {
 });
 
 // ky 클라이언트(@/lib/http/client)는 세션의 토큰을 supabase 에서 읽는다.
-vi.mock("./supabase", () => ({
+vi.mock("@/lib/supabase", () => ({
   supabase: {
     auth: { getSession: async () => ({ data: { session: null } }) },
   },
@@ -29,7 +29,7 @@ vi.mock("./supabase", () => ({
 import {
   checkDiagnosisAccess,
   consumeDiagnosisAttempt,
-} from "./diagnosisAccess";
+} from "@/lib/diagnosisAccess";
 
 const fetchMock = vi.fn();
 const bodies = new WeakMap<Request, string>();

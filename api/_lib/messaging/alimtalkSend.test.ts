@@ -4,9 +4,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const outbound = vi.hoisted(() => ({ fetch: vi.fn() }));
-vi.mock("../outbound.js", () => ({ outboundFetch: outbound.fetch }));
-vi.mock("./alimtalkTemplates.js", async (orig) => {
-  const real = await orig<typeof import("./alimtalkTemplates.js")>();
+vi.mock("#api/_lib/outbound.js", () => ({ outboundFetch: outbound.fetch }));
+vi.mock("#api/_lib/messaging/alimtalkTemplates.js", async (orig) => {
+  const real =
+    await orig<typeof import("#api/_lib/messaging/alimtalkTemplates.js")>();
   return {
     ...real,
     ALIMTALK_TEMPLATES: {
@@ -22,7 +23,7 @@ vi.mock("./alimtalkTemplates.js", async (orig) => {
   };
 });
 
-import { sendAndLog } from "./alimtalkSend.js";
+import { sendAndLog } from "#api/_lib/messaging/alimtalkSend.js";
 
 const SECRET = "Xy7!pQ2mZk";
 

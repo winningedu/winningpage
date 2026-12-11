@@ -14,7 +14,7 @@ vi.mock("@/components/goal/report/DirectionReportBody", () => ({
   ),
 }));
 
-import DirectionReport from "./DirectionReport";
+import DirectionReport from "@/pages/goal/DirectionReport";
 
 function renderAt(url: string) {
   return render(

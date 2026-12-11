@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { GOAL_CUTS_READ_CHUNK, readChunks } from "./cuts.js";
+import { GOAL_CUTS_READ_CHUNK, readChunks } from "#api/_lib/goal/cuts.js";
 
 describe("readChunks", () => {
   test("쪽 시작 위치를 한꺼번에 시작하고 행은 시작 위치 순서로 돌려준다", async () => {

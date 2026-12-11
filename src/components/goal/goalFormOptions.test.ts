@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { pickWeekdayDates } from "./goalFormOptions";
+import { pickWeekdayDates } from "@/components/goal/goalFormOptions";
 
 const WEEK = [
   "2026-10-26",

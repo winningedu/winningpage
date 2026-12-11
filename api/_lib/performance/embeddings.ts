@@ -33,7 +33,7 @@ import {
   type GoogleGenerativeAIProvider,
 } from "@ai-sdk/google";
 import { embed } from "ai";
-import type { AiTrace } from "../types.js";
+import type { AiTrace } from "#api/_lib/types.js";
 
 /**
  * 지식 항목 1건 → 임베딩 대상 텍스트.

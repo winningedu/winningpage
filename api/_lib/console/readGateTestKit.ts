@@ -2,7 +2,7 @@
 // 고른 테이블의 읽기를 release() 가 불릴 때까지 붙잡아 두므로, 그 읽기가 끝나기 전에 다른 읽기가 시작됐는지(Promise.all 로 함께 시작했는지) 볼 수 있다.
 // 이름은 "테이블" 이면 그 테이블의 모든 읽기, "테이블#2" 이면 그 테이블의 두 번째 읽기만 붙잡는다.
 
-import type { createFakeAdmin } from "./consoleTestKit.js";
+import type { createFakeAdmin } from "#api/_lib/console/consoleTestKit.js";
 
 type FakeAdmin = ReturnType<typeof createFakeAdmin>;
 type FakeChain = ReturnType<FakeAdmin["from"]>;

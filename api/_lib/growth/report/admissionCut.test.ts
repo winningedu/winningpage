@@ -3,7 +3,7 @@ import {
   admissionCutValue,
   normalizeDepartmentKey,
   normalizeUniversityKey,
-} from "./admissionCut.js";
+} from "#api/_lib/growth/report/admissionCut.js";
 
 describe("admissionCutValue", () => {
   test("일반 전형은 grade_50 을 쓴다", () => {

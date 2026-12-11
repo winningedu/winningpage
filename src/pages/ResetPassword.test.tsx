@@ -11,7 +11,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PWNED_PASSWORD_MESSAGE } from "@/lib/pwnedPassword";
-import ResetPassword from "./ResetPassword";
+import ResetPassword from "@/pages/ResetPassword";
 
 const mockGetSession = vi.fn();
 const mockOnAuthStateChange = vi.fn();

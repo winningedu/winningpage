@@ -1,7 +1,7 @@
 // 경로 구간 id 스키마. 경로 값은 늘 문자열로 온다.
 
 import { describe, expect, test } from "vitest";
-import { positiveIntId, uuidId } from "./params.js";
+import { positiveIntId, uuidId } from "#shared/http/params.js";
 
 describe("positiveIntId", () => {
   test("양의 정수 글자를 숫자로 바꾼다", () => {

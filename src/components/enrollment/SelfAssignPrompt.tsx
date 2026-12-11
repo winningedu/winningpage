@@ -1,5 +1,5 @@
-import EnrollmentForm from "./EnrollmentForm";
-import type { MyEnrollmentState } from "./types";
+import EnrollmentForm from "@/components/enrollment/EnrollmentForm";
+import type { MyEnrollmentState } from "@/components/enrollment/types";
 
 // 학년도 전환 뒤 반과 번호가 비워진 학생이 스스로 입력하게 하는 안내(사 #109). 마이페이지 위쪽에 둔다.
 export default function SelfAssignPrompt({ data, reload }: MyEnrollmentState) {

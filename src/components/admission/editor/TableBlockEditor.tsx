@@ -1,20 +1,22 @@
 import { useMemo, useRef, useState } from "react";
 import * as XLSX from "xlsx";
+import createEditSlots, {
+  EDIT_PARITY_FROZEN,
+} from "@/components/admission/editor/editSlots";
+import TableGroupHeaderEditor from "@/components/admission/editor/TableGroupHeaderEditor";
+import * as ops from "@/components/admission/editor/tableBlockOperations";
+import {
+  getColumnMutationBlockReason,
+  validateTableBlock,
+} from "@/components/admission/editor/tableEditorValidation";
+import {
+  exportTableBlockToXlsx,
+  importTableBlockFromXlsx,
+} from "@/components/admission/editor/xlsx/tableBlockXlsx";
 import AdmissionTable from "@/components/admission/table/AdmissionTable";
 import { describeCell } from "@/components/admission/table/tableModel";
 import type { TableBlock } from "@/lib/admissionDoc";
 import { withDedupedKeys } from "@/lib/reactKeys";
-import createEditSlots, { EDIT_PARITY_FROZEN } from "./editSlots";
-import TableGroupHeaderEditor from "./TableGroupHeaderEditor";
-import * as ops from "./tableBlockOperations";
-import {
-  getColumnMutationBlockReason,
-  validateTableBlock,
-} from "./tableEditorValidation";
-import {
-  exportTableBlockToXlsx,
-  importTableBlockFromXlsx,
-} from "./xlsx/tableBlockXlsx";
 
 // TableBlock(AdmissionDoc) 편집 코어. 표 골격(<div>/<table>/<thead>/<tr>/
 // <th>/<td>)은 자체 구현하지 않고 table/AdmissionTable.jsx **한 벌**에

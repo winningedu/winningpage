@@ -17,7 +17,7 @@ import { ApiError, api } from "@/lib/http/client";
 import { KAKAO_COPY } from "@/lib/kakao/copy";
 import { safeRedirect } from "@/lib/safeRedirect";
 import { supabase } from "@/lib/supabase";
-import { loginFailureMessage } from "./login/failureMessage";
+import { loginFailureMessage } from "@/pages/login/failureMessage";
 
 const LOGIN_TIMEOUT_MS = 12000;
 

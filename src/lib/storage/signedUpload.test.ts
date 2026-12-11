@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-vi.mock("../supabase", () => ({
+vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: vi.fn() } },
 }));
 
-import { ApiError } from "../http/client";
-import { putSignedUpload } from "./signedUpload";
-import source from "./signedUpload.ts?raw";
+import { ApiError } from "@/lib/http/client";
+import { putSignedUpload } from "@/lib/storage/signedUpload";
+import source from "@/lib/storage/signedUpload.ts?raw";
 
 const URL_WITH_TOKEN =
   "https://x.supabase.co/storage/v1/object/upload/sign/admin-uploads-tmp/a.b.png?token=tok";

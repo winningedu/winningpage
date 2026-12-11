@@ -6,9 +6,16 @@ import {
   sortRecordCandidates,
   subjectCounts,
   validateAssetInputs,
-} from "./assets.js";
-import { MAX_RECORD_CANDIDATES, ONELINE_MAX_CHARS } from "./constants.js";
-import type { Area, AssetInput, RecordCandidate } from "./types.js";
+} from "#api/_lib/inquiry/assets.js";
+import {
+  MAX_RECORD_CANDIDATES,
+  ONELINE_MAX_CHARS,
+} from "#api/_lib/inquiry/constants.js";
+import type {
+  Area,
+  AssetInput,
+  RecordCandidate,
+} from "#api/_lib/inquiry/types.js";
 
 function rec(over: Partial<RecordCandidate> & { id: string }): RecordCandidate {
   return {

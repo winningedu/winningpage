@@ -6,6 +6,12 @@
 // 리포트 스냅샷 + 완료 항목으로 계산).
 
 import type { z } from "zod";
+import type {
+  Axis,
+  PlanPeriod,
+  PlanPriority,
+  Track,
+} from "#api/_lib/growth/types.js";
 import type { Tables } from "#core/db/database.types.js";
 import type {
   planGroupSchema,
@@ -13,8 +19,6 @@ import type {
   planProgressSchema,
   programHandoffSchema,
 } from "#shared/growth/plan.js";
-
-import type { Axis, PlanPeriod, PlanPriority, Track } from "../types.js";
 
 /** 응답용 항목. 마감 상태와 이월 여부를 붙인 모양이다. */
 export type PlanItemView = z.output<typeof planItemViewSchema>;

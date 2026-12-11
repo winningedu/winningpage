@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { P1_CODES } from "./codes.js";
-import { scoreAreas } from "./scoring.js";
-import { CALC_EXAMPLE } from "./testFixtures.js";
-import { orderHighToLow, orderLowToHigh } from "./tie.js";
-import type { AreaScore } from "./types.js";
+import { P1_CODES } from "#core/diagnosis-v3/codes.js";
+import { scoreAreas } from "#core/diagnosis-v3/scoring.js";
+import { CALC_EXAMPLE } from "#core/diagnosis-v3/testFixtures.js";
+import { orderHighToLow, orderLowToHigh } from "#core/diagnosis-v3/tie.js";
+import type { AreaScore } from "#core/diagnosis-v3/types.js";
 
 const area = (score: number, checks = 0, minItem = 50): AreaScore => ({
   score,

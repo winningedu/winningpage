@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import ChangePhoneModal from "./ChangePhoneModal";
+import ChangePhoneModal from "@/components/mypage/ChangePhoneModal";
 
 // 번호 변경 요청은 useMutation 이라 QueryClientProvider 안에서 그린다.
 function render(ui: ReactElement) {

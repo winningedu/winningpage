@@ -7,7 +7,7 @@ import {
   type EnrollmentEndpoint,
   enrollmentErrorMessage,
   useSubmitEnrollment,
-} from "./useEnrollmentMutations";
+} from "@/components/enrollment/useEnrollmentMutations";
 
 interface EnrollmentFormProps {
   endpoint: EnrollmentEndpoint;

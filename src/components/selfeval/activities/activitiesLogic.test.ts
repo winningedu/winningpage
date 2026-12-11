@@ -1,10 +1,4 @@
 import { describe, expect, test } from "vitest";
-import type {
-  CandidateLinkState,
-  CandidateRow,
-  GrowthSnapshot,
-  PickListResponse,
-} from "@/lib/selfeval/types";
 import {
   academicYearOf,
   bannerFromSnapshot,
@@ -18,7 +12,13 @@ import {
   sourceLabelOrNull,
   summarizeResult,
   toggleSelection,
-} from "./activitiesLogic";
+} from "@/components/selfeval/activities/activitiesLogic";
+import type {
+  CandidateLinkState,
+  CandidateRow,
+  GrowthSnapshot,
+  PickListResponse,
+} from "@/lib/selfeval/types";
 
 function row(
   id: string,

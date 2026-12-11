@@ -3,7 +3,7 @@ import {
   classifySaveFailure,
   prefillBanners,
   saveStatusLabel,
-} from "./surveySave";
+} from "@/components/growth/survey/surveySave";
 
 const NOW = Date.parse("2026-10-06T10:00:00Z");
 

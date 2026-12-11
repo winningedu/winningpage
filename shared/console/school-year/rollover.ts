@@ -8,7 +8,7 @@ import {
   MAX_NAME_LENGTH,
   MAX_ROWS,
   ROLLOVER_GRADES,
-} from "./rollover/preview.js";
+} from "#shared/console/school-year/rollover/preview.js";
 
 const classNumber = z.number().int().min(1).max(99);
 

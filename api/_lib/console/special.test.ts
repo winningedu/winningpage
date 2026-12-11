@@ -1,7 +1,10 @@
 // 특이학생 감지 규칙(사 #147, 결정 106 6번). 기준값은 기관 값이 없으면 기본값 40%, 7일, 14일이다.
 
 import { describe, expect, test } from "vitest";
-import { resolveThresholds, specialReasonsOf } from "./special.js";
+import {
+  resolveThresholds,
+  specialReasonsOf,
+} from "#api/_lib/console/special.js";
 
 const T = { execRatePct: 40, inactiveDays: 7, feedbackWaitDays: 14 };
 const none = {

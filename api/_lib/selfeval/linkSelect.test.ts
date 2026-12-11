@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { annotateRows, evaluateSelection } from "./linkSelect.js";
-import type { ActivityRecordLike, CandidateRow, RecordLink } from "./types.js";
+import {
+  annotateRows,
+  evaluateSelection,
+} from "#api/_lib/selfeval/linkSelect.js";
+import type {
+  ActivityRecordLike,
+  CandidateRow,
+  RecordLink,
+} from "#api/_lib/selfeval/types.js";
 
 const rec = (id: string, p: Partial<ActivityRecordLike> = {}) =>
   ({

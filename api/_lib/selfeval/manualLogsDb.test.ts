@@ -1,5 +1,8 @@
 import { describe, expect, test, vi } from "vitest";
-import { claimUploadAttempt, SessionNotOpenError } from "./manualLogsDb.js";
+import {
+  claimUploadAttempt,
+  SessionNotOpenError,
+} from "#api/_lib/selfeval/manualLogsDb.js";
 
 const rpc = (data: unknown) => vi.fn(async () => ({ data, error: null }));
 

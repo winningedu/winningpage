@@ -3,7 +3,10 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { hasPaidServiceAccess, SERVICE_CONFIGS } from "./serviceAccess.js";
+import {
+  hasPaidServiceAccess,
+  SERVICE_CONFIGS,
+} from "#api/_lib/serviceAccess.js";
 
 type Deferred<T> = {
   promise: Promise<T>;

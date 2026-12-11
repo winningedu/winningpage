@@ -24,8 +24,8 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 }));
 
 import { addDaysYmd, dayStartUtc, ymdIn } from "#core/time/day.js";
-import { choosePeriod } from "./periodPicker.testkit";
-import RevenueAdmin from "./RevenueAdmin";
+import { choosePeriod } from "@/pages/admin/revenue/periodPicker.testkit";
+import RevenueAdmin from "@/pages/admin/revenue/RevenueAdmin";
 
 beforeEach(() => {
   get.mockReset();

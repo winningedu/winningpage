@@ -12,20 +12,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
-import {
-  ActionButton,
-  Field,
-  Select,
-  TextInput,
-} from "@/pages/admin/shared/formFields";
 import {
   errorText,
   type PerQueryResult,
   postRun,
   type RunResponse,
-} from "./api";
-import ErrorBox from "./ErrorBox";
+} from "@/pages/admin/knowledge/evals/api";
+import ErrorBox from "@/pages/admin/knowledge/evals/ErrorBox";
 import {
   EMPTY_PARAM_DRAFT,
   type KnowledgeType,
@@ -33,13 +26,26 @@ import {
   type ParamDraft,
   type RunMetrics,
   toParamOverrides,
-} from "./form";
-import { formatMetric, formatParams, RECALL_KS } from "./format";
-import ResourceTitle, { TITLES_ERROR } from "./ResourceTitle";
-import SweepSection from "./SweepSection";
-import { Td, Th } from "./TableCells";
-import type { EvalParams } from "./types";
-import useResourceTitles from "./useResourceTitles";
+} from "@/pages/admin/knowledge/evals/form";
+import {
+  formatMetric,
+  formatParams,
+  RECALL_KS,
+} from "@/pages/admin/knowledge/evals/format";
+import ResourceTitle, {
+  TITLES_ERROR,
+} from "@/pages/admin/knowledge/evals/ResourceTitle";
+import SweepSection from "@/pages/admin/knowledge/evals/SweepSection";
+import { Td, Th } from "@/pages/admin/knowledge/evals/TableCells";
+import type { EvalParams } from "@/pages/admin/knowledge/evals/types";
+import useResourceTitles from "@/pages/admin/knowledge/evals/useResourceTitles";
+import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
+import {
+  ActionButton,
+  Field,
+  Select,
+  TextInput,
+} from "@/pages/admin/shared/formFields";
 
 function StatCard({ label, value }: { label: string; value: string }) {
   return (

@@ -8,11 +8,11 @@
 //   200 { items }   401 UNAUTHENTICATED   500
 
 import type { z } from "zod";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
 import type { studentParentResponse } from "#shared/mypage/student-parent.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { createSupabaseUserClient } from "../../_lib/supabaseUser.js";
 
 const guard = user({
   unhandledMessage: "학부모 연결을 불러오지 못했습니다.",

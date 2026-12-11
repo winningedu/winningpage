@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { buildReportFileName } from "./reportFileName";
+import { buildReportFileName } from "@/pages/renewal/reportFileName";
 
 describe("buildReportFileName — 학습진단 리포트 PDF 파일명", () => {
   test("이름·진단일이 있으면 요구 형식 그대로", () => {
@@ -78,7 +78,9 @@ describe("buildReportFileName - 스쿨멘토", () => {
   test("접두어는 사이트 이름이다", async () => {
     vi.resetModules();
     vi.doMock("@/config/site", () => ({ site: { brandName: "스쿨멘토" } }));
-    const { buildReportFileName: build } = await import("./reportFileName");
+    const { buildReportFileName: build } = await import(
+      "@/pages/renewal/reportFileName"
+    );
 
     expect(
       build({

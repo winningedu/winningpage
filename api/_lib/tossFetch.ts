@@ -8,7 +8,7 @@
 // 60초: 토스 용어집 "타임아웃" 문서가 결제 처리 API 의 Read Timeout 을 60초로
 // 설정하라고 안내한다(https://docs.tosspayments.com/resources/glossary/timeout).
 
-import { outboundFetch } from "./outbound.js";
+import { outboundFetch } from "#api/_lib/outbound.js";
 
 const TOSS_TIMEOUT_MS = 60_000;
 

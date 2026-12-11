@@ -6,23 +6,26 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
-import { ActionButton } from "@/pages/admin/shared/formFields";
-import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
-import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 import {
   evalKeys,
   failureText,
   type GoldenQuery,
   listGoldenQueries,
   patchGoldenQuery,
-} from "./api";
-import ErrorBox from "./ErrorBox";
-import type { KnowledgeType } from "./form";
-import QueryDialog from "./QueryDialog";
-import { resourceLabelText, TITLES_ERROR } from "./ResourceTitle";
-import { Td, Th } from "./TableCells";
-import useResourceTitles from "./useResourceTitles";
+} from "@/pages/admin/knowledge/evals/api";
+import ErrorBox from "@/pages/admin/knowledge/evals/ErrorBox";
+import type { KnowledgeType } from "@/pages/admin/knowledge/evals/form";
+import QueryDialog from "@/pages/admin/knowledge/evals/QueryDialog";
+import {
+  resourceLabelText,
+  TITLES_ERROR,
+} from "@/pages/admin/knowledge/evals/ResourceTitle";
+import { Td, Th } from "@/pages/admin/knowledge/evals/TableCells";
+import useResourceTitles from "@/pages/admin/knowledge/evals/useResourceTitles";
+import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
+import { ActionButton } from "@/pages/admin/shared/formFields";
+import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
+import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 
 export default function QueriesTab({
   knowledgeType,

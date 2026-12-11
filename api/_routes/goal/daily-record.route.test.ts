@@ -19,21 +19,21 @@ const repo = vi.hoisted(() => ({
   upsertDailyRecord: vi.fn(),
   appendProbabilityLog: vi.fn(),
 }));
-vi.mock("../../_lib/goal/repo.js", async (importOriginal) => ({
+vi.mock("#api/_lib/goal/repo.js", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   ...repo,
 }));
-vi.mock("../../_lib/httpAuth.js", () => ({
+vi.mock("#api/_lib/httpAuth.js", () => ({
   resolveUser: async () => ({ userId: "u1", user: { id: "u1" }, token: "t" }),
 }));
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({}),
 }));
 
-import { callGoal } from "../../_lib/goal/route.testkit.js";
-import { REASON_LABELS, TASK_LABELS } from "./daily-record.js";
+import { callGoal } from "#api/_lib/goal/route.testkit.js";
+import { REASON_LABELS, TASK_LABELS } from "#api/_routes/goal/daily-record.js";
 
 const student = {
   onboarded_at: "2026-01-01T00:00:00Z",

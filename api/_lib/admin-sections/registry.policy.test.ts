@@ -3,7 +3,7 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { SECTIONS } from "./registry.js";
+import { SECTIONS } from "#api/_lib/admin-sections/registry.js";
 
 const MIGRATIONS = new URL("../../../supabase/migrations/", import.meta.url);
 

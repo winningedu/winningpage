@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { site } from "@/config/site";
-import { COMPANY } from "./company";
+import { COMPANY } from "@/data/company";
 
 // data/company.ts는 결제/랜딩 페이지들이 여전히 쓰는 기존 진입점이다 — 정본은
 // src/config/site.ts의 site.company로 옮겼고, 이 파일은 그 값을 그대로

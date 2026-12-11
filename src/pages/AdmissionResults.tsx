@@ -13,15 +13,15 @@ import {
   CONTAINER,
   formatDeptCount,
   formatTrackTags,
-} from "./admissionResults/constants";
-import SearchView, { TrendingBlock } from "./admissionResults/SearchView";
-import { LoadingBlock } from "./admissionResults/StateBlocks";
-import type { ComboOption } from "./admissionResults/types";
+} from "@/pages/admissionResults/constants";
+import SearchView, { TrendingBlock } from "@/pages/admissionResults/SearchView";
+import { LoadingBlock } from "@/pages/admissionResults/StateBlocks";
+import type { ComboOption } from "@/pages/admissionResults/types";
 import {
   useSusiDepartments,
   useSusiUniversities,
   useTrendingDepartments,
-} from "./admissionResults/useSusiIndexes";
+} from "@/pages/admissionResults/useSusiIndexes";
 
 // SearchView.tsx(수정 범위 밖)의 로컬(비export) TrendingItem과 구조가 같은
 // 이 셸 전용 사본이다 — export되지 않은 타입이라 import할 수 없다.
@@ -38,7 +38,7 @@ interface TrendingItem {
 // 상세 뷰는 검색 화면에서 즉시 필요하지 않고 표·스파크라인까지 들고 있어 무겁다.
 // 이 저장소에서 lazy는 Admin(App.jsx:35)만 쓰지만, 여기는 같은 라우트 안의 두 번째 화면이라
 // 검색 진입 비용을 늘리지 않기 위해 코드 스플릿한다.
-const DetailView = lazy(() => import("./admissionResults/DetailView"));
+const DetailView = lazy(() => import("@/pages/admissionResults/DetailView"));
 
 // 쿼리스트링에서 읽은 키 1개를 DB 키 표기(NFC · 앞뒤 공백 없음)로 맞춘다.
 function normalizeParamKey(raw: unknown): string {

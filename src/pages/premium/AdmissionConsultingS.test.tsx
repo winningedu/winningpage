@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
-import AdmissionConsultingS from "./AdmissionConsultingS";
+import AdmissionConsultingS from "@/pages/premium/AdmissionConsultingS";
 
 describe("AdmissionConsultingS", () => {
   it("단계 라벨에서 미술 접두어 없이 활동보고서 구성을 안내한다", () => {

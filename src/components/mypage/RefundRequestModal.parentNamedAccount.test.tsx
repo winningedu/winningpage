@@ -33,8 +33,8 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
+import RefundRequestModal from "@/components/mypage/RefundRequestModal";
 import { ApiError } from "@/lib/http/client";
-import RefundRequestModal from "./RefundRequestModal";
 
 const VIRTUAL = { bank: "신한", accountNumber: "110000" };
 const STUDENT_PAID = {

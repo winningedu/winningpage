@@ -2,7 +2,7 @@
 
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import SpecialReasons from "./SpecialReasons";
+import SpecialReasons from "@/pages/console/students/SpecialReasons";
 
 describe("SpecialReasons", () => {
   it("다섯 사유를 응답의 기준값을 넣은 문구로 보여 준다", () => {

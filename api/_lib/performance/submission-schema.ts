@@ -103,14 +103,14 @@
 
 import type { z } from "zod";
 import {
+  extractAnswerQuestions,
+  guideTextFromSession,
+} from "#api/_lib/performance/guide-structure.js";
+import {
   checkFieldsMinLength,
   countFieldsChars,
 } from "#core/performance/submission-chars.js";
 import type { submissionSchemaSchema } from "#shared/performance/submission.js";
-import {
-  extractAnswerQuestions,
-  guideTextFromSession,
-} from "./guide-structure.js";
 
 // 재수출 — 제출폼 쪽 호출부가 판정 함수를 쓰려고 `guide-structure.js`를 따로 import 하면
 // 사본을 만들고 싶은 유혹이 생긴다. 진입점을 하나로 모아 그 유혹을 없앤다(파일 상단 ③).
@@ -118,7 +118,7 @@ export {
   extractAnswerQuestions,
   guideTextFromSession,
   isRubricLikeQuestion,
-} from "./guide-structure.js";
+} from "#api/_lib/performance/guide-structure.js";
 
 // ─────────────────────────────────────────────────────────────────────
 // 이하 원문 이식 구간 — 정규식/어휘/문구/순서 변경 금지

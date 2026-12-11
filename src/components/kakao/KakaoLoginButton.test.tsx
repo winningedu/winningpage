@@ -24,7 +24,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   },
 }));
 
-import KakaoLoginButton from "./KakaoLoginButton";
+import KakaoLoginButton from "@/components/kakao/KakaoLoginButton";
 
 function renderButton(
   entry: string | { pathname: string; search?: string; state: unknown },

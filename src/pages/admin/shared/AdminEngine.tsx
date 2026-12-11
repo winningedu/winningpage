@@ -37,20 +37,24 @@ import { blocksToPlainText } from "@/lib/blockToPlainText";
 import { plainTextToBlocks } from "@/lib/plainTextToBlocks";
 import { withDedupedKeys } from "@/lib/reactKeys";
 import { putSignedUpload } from "@/lib/storage/signedUpload";
-import { issueUpload, previewUpload, removeUploads } from "../engine/api";
-import type { FieldOption } from "../types";
-import AdminPagination from "./AdminPagination";
-import { AdminTableFrame } from "./AdminTableFrame";
-import { reportAdminError } from "./adminErrors";
-import { toastSuccess, toastWarning } from "./adminToast";
-import { confirmAdmin } from "./confirmAdmin";
+import {
+  issueUpload,
+  previewUpload,
+  removeUploads,
+} from "@/pages/admin/engine/api";
+import AdminPagination from "@/pages/admin/shared/AdminPagination";
+import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
+import { reportAdminError } from "@/pages/admin/shared/adminErrors";
+import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
+import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
 import {
   formatListValue,
   formatValue,
   getFileNameFromUrl,
   normalizeArray,
   truncateText,
-} from "./csvExport";
+} from "@/pages/admin/shared/csvExport";
+import type { FieldOption } from "@/pages/admin/types";
 
 interface AdminInputProps<T extends AdminRow = AdminRow> {
   field: AdminField<T>;

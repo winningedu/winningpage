@@ -1,7 +1,9 @@
 import type { ScoreBar } from "#core/diagnosis-v3/types.js";
-import CopyText from "./CopyText";
-import { joinCopyLines } from "./lineBreak";
-import StatusBadge, { STATE_FILL_CLASS } from "./StatusBadge";
+import CopyText from "@/components/renewal/report/v3/parts/CopyText";
+import { joinCopyLines } from "@/components/renewal/report/v3/parts/lineBreak";
+import StatusBadge, {
+  STATE_FILL_CLASS,
+} from "@/components/renewal/report/v3/parts/StatusBadge";
 
 interface ScoreBarsProps {
   /** in display order as the payload gives it (22 r58, r65) */

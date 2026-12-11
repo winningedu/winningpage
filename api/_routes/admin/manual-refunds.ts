@@ -3,6 +3,18 @@
 // 권한: 메뉴 refundRequests, 환불 창이 쓰는 DB 함수가 edit 를 보므로 모든 라우트가 edit 다(REV-01#19).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { admin, userClient } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { idempotency } from "#api/_lib/hono/idempotency.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import {
+  failManualCardRefundAfterLookup,
+  resumeManualCardRefund,
+} from "#api/_lib/refund/manualCard.js";
+import { manualRefundQuote } from "#api/_lib/refund/manualQuote.js";
+import { reserveManualRefund } from "#api/_lib/refund/manualRefund.js";
+import { throwManualRpcError } from "#api/_lib/refund/manualRpc.js";
 import type { Database } from "#core/db/database.types.js";
 import {
   refundCashCompleteBody,
@@ -21,18 +33,6 @@ import {
   manualRefundStoredRowSchema,
   manualRefundWindowParams,
 } from "#shared/refund/manual.js";
-import { admin, userClient } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { idempotency } from "../../_lib/hono/idempotency.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import {
-  failManualCardRefundAfterLookup,
-  resumeManualCardRefund,
-} from "../../_lib/refund/manualCard.js";
-import { manualRefundQuote } from "../../_lib/refund/manualQuote.js";
-import { reserveManualRefund } from "../../_lib/refund/manualRefund.js";
-import { throwManualRpcError } from "../../_lib/refund/manualRpc.js";
 
 const editGuard = admin({
   permission: { key: "refundRequests", level: "edit" },

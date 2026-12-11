@@ -1,6 +1,8 @@
 // 파일 추가 모달의 업로드 상태 머신과 실행 흐름(시안 646:2436, 646:2730, 명세 No.42, 43, 122, 145).
 // 흐름: collectUploadUrl, Storage 서명 URL 직접 업로드, collectExtract. 바이트는 서버리스를
 // 거치지 않는다(performance/guideUpload.ts 와 같은 선례). 끝나면 호출자가 summary 를 다시 부른다.
+
+import type { UploadOutcome } from "@/components/growth/types";
 import type {
   ApiResult,
   ExtractResult,
@@ -8,7 +10,6 @@ import type {
   UploadRequest,
   UploadUrlResult,
 } from "@/lib/growth/api";
-import type { UploadOutcome } from "../types";
 
 export type UploadState =
   | { phase: "idle" }

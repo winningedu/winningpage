@@ -2,7 +2,7 @@
 // 필수 칸 하나가 이용약관(service)과 개인정보(privacyRequired) 동의를 함께 켠다.
 import { AgreementList, AuthTitle } from "@/components/auth";
 import { useSignup } from "@/context/SignupContext";
-import StepActions from "./StepActions";
+import StepActions from "@/pages/signup/school/StepActions";
 
 interface TermsStepProps {
   onPrev: () => void;

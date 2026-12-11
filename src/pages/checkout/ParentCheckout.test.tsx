@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { trackEvent } from "@/lib/analytics";
-import ParentCheckout from "./ParentCheckout";
+import ParentCheckout from "@/pages/checkout/ParentCheckout";
 
 const mocks = vi.hoisted(() => ({
   requestPayment: vi.fn(),
@@ -18,7 +18,7 @@ vi.mock("@/config/site", async (importOriginal) => {
 });
 
 // 재개 모드(수락 완료, 결제만 남음)로 고정해 쿠폰과 카탈로그 조회를 건너뛴다.
-vi.mock("./useEnrollmentOrder", () => {
+vi.mock("@/pages/checkout/useEnrollmentOrder", () => {
   const value = {
     order: {
       id: "o1",
@@ -52,7 +52,7 @@ vi.mock("./useEnrollmentOrder", () => {
   return { useEnrollmentOrder: () => value };
 });
 
-vi.mock("./usePaymentAgreementHistory", () => ({
+vi.mock("@/pages/checkout/usePaymentAgreementHistory", () => ({
   usePaymentAgreementHistory: () => [true, vi.fn()],
 }));
 

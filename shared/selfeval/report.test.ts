@@ -7,7 +7,7 @@ import {
   reportQuery,
   reportResponseSchema,
   reportViewSchema,
-} from "./report.js";
+} from "#shared/selfeval/report.js";
 
 const ID = "123e4567-e89b-12d3-a456-426614174000";
 

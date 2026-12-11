@@ -1,7 +1,7 @@
 // api/report-pdf.ts 진입 함수: 학생과 학부모 PDF 경로와 교사 콘솔 학습진단 PDF 경로를 한 함수가 받는다.
 
 import { describe, expect, test } from "vitest";
-import entry, { config } from "./report-pdf.js";
+import entry, { config } from "#api/report-pdf.js";
 
 const call = (path: string, method: string) =>
   entry.fetch(new Request(`https://winningpage.vercel.app${path}`, { method }));

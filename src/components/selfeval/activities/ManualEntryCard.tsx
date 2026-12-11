@@ -1,15 +1,15 @@
 import { useId, useState } from "react";
 import { CARD } from "@/components/growth/start/cardStyles";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import type { ManualInput } from "@/lib/selfeval/types";
 import {
   buildManualInput,
   MANUAL_TEXT_FIELDS,
   type ManualErrors,
   type ManualForm,
   validateManualForm,
-} from "./manualForm";
+} from "@/components/selfeval/activities/manualForm";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import type { ManualInput } from "@/lib/selfeval/types";
 
 interface Props {
   initial: ManualForm;

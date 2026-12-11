@@ -1,8 +1,8 @@
 // 지식 DB 라우트의 권한 키가 요청의 knowledgeType 에서 레지스트리 섹션으로 정해지는지 확인한다.
 
 import { describe, expect, it } from "vitest";
-import { RouteParamError } from "../hono/routeParam.js";
-import { knowledgeSectionKey } from "./permission.js";
+import { RouteParamError } from "#api/_lib/hono/routeParam.js";
+import { knowledgeSectionKey } from "#api/_lib/knowledge/permission.js";
 
 describe("knowledgeSectionKey", () => {
   it("topic_pattern 은 주제 DB 섹션 키다", () => {

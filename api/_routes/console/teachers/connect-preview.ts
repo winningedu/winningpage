@@ -6,27 +6,27 @@
 // 권한: 학교 관리자 또는 본사 대행. 다른 학생 이름은 스쿨멘토에서는 가려서, 위닝에서는 실명으로 보낸다(결정 8, 30).
 
 import type { z } from "zod";
+import {
+  loadHomeroomName,
+  loadProfileNames,
+  loadTenant,
+  readAll,
+} from "#api/_lib/console/directory.js";
+import {
+  consoleMaskName,
+  consoleNamesMasked,
+} from "#api/_lib/console/maskName.js";
+import { badRequest } from "#api/_lib/console/teacherManage.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import { normalizeClassName } from "#core/console/className.js";
 import type { Tables } from "#core/db/database.types.js";
 import {
   connectPreviewQuerySchema,
   type connectPreviewResponseSchema,
 } from "#shared/console/teachers/connect-preview.js";
-import {
-  loadHomeroomName,
-  loadProfileNames,
-  loadTenant,
-  readAll,
-} from "../../../_lib/console/directory.js";
-import {
-  consoleMaskName,
-  consoleNamesMasked,
-} from "../../../_lib/console/maskName.js";
-import { badRequest } from "../../../_lib/console/teacherManage.js";
-import { consoleAuth } from "../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
 
 type PreviewClass = Pick<
   Tables<"classes">,

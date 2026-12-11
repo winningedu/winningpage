@@ -16,11 +16,15 @@
 //   집계만 하면 된다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getChannel, isDryRun, sendTemplateMessage } from "./aligo.js";
+import {
+  getChannel,
+  isDryRun,
+  sendTemplateMessage,
+} from "#api/_lib/messaging/aligo.js";
 import {
   ALIMTALK_TEMPLATES,
   type AlimtalkTemplateKey,
-} from "./alimtalkTemplates.js";
+} from "#api/_lib/messaging/alimtalkTemplates.js";
 
 const HIDDEN = "(비공개)";
 

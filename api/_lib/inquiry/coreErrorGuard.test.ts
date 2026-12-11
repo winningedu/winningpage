@@ -1,6 +1,9 @@
 // 핵심 오류 가드 테스트: 인과 부정 문장을 인과 단정으로 읽은 오판을 걸러낸다.
 import { describe, expect, it } from "vitest";
-import { dropDeniedCausalErrors, isCausalDenial } from "./coreErrorGuard.js";
+import {
+  dropDeniedCausalErrors,
+  isCausalDenial,
+} from "#api/_lib/inquiry/coreErrorGuard.js";
 
 describe("isCausalDenial", () => {
   it("실측 문장: 상관이지 인과를 보인 것은 아니다", () => {

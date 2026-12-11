@@ -34,7 +34,7 @@ vi.mock("@/context/AuthProvider", () => ({
 }));
 
 import { ToastProvider } from "@/context/ToastContext";
-import OnlineInquiry from "./OnlineInquiry";
+import OnlineInquiry from "@/pages/OnlineInquiry";
 
 const BOARD_LINE =
   "게시판에 남긴 문의는 답변이 등록되면 알림톡으로 알려 드려요.";

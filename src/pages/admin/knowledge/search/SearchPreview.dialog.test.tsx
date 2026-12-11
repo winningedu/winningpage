@@ -4,11 +4,11 @@ import "@testing-library/jest-dom/vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-vi.mock("../api", () => ({ postSearchPreview: vi.fn() }));
+vi.mock("@/pages/admin/knowledge/api", () => ({ postSearchPreview: vi.fn() }));
 
-import * as api from "../api";
-import { renderWithQuery } from "../testKit";
-import SearchPreview from "./SearchPreview";
+import * as api from "@/pages/admin/knowledge/api";
+import SearchPreview from "@/pages/admin/knowledge/search/SearchPreview";
+import { renderWithQuery } from "@/pages/admin/knowledge/testKit";
 
 const config = {
   title: "위닝 수행 주제 DB",

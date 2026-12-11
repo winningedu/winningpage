@@ -17,11 +17,11 @@ const mocks = vi.hoisted(() => ({
   isSchoolmentorSite: vi.fn(),
   checkTenantStart: vi.fn(),
 }));
-vi.mock("./notify.js", () => ({
+vi.mock("#api/_lib/growth/report/notify.js", () => ({
   notifyGrowthReportDone: mocks.notifyGrowthReportDone,
 }));
 
-vi.mock("./reportDb.js", () => ({
+vi.mock("#api/_lib/growth/report/reportDb.js", () => ({
   claimStep: mocks.claimStep,
   completeReport: mocks.completeReport,
   consumeCredit: mocks.consumeCredit,
@@ -33,25 +33,27 @@ vi.mock("./reportDb.js", () => ({
   reverseCredit: mocks.reverseCredit,
   terminateReportRpc: mocks.terminateReportRpc,
 }));
-vi.mock("./runStep.js", () => ({ runStep: mocks.runStep }));
-vi.mock("../../serviceAccess.js", () => ({
+vi.mock("#api/_lib/growth/report/runStep.js", () => ({
+  runStep: mocks.runStep,
+}));
+vi.mock("#api/_lib/serviceAccess.js", () => ({
   SERVICE_CONFIGS: { growth: { service_key: "growth" } },
   hasPaidServiceAccess: mocks.hasPaidServiceAccess,
 }));
 
-vi.mock("../../site.js", () => ({
+vi.mock("#api/_lib/site.js", () => ({
   isSchoolmentorSite: mocks.isSchoolmentorSite,
 }));
-vi.mock("../../tenantUsage.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../tenantUsage.js")>()),
+vi.mock("#api/_lib/tenantUsage.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/tenantUsage.js")>()),
   checkTenantStart: mocks.checkTenantStart,
 }));
 
-import { advanceStep } from "./advance.js";
-import type { ReportDbRow } from "./reportDb.js";
-import type { RunStepDeps } from "./runStep.js";
-import { emptyStepRecord } from "./stepState.js";
-import type { StepNumber } from "./types.js";
+import { advanceStep } from "#api/_lib/growth/report/advance.js";
+import type { ReportDbRow } from "#api/_lib/growth/report/reportDb.js";
+import type { RunStepDeps } from "#api/_lib/growth/report/runStep.js";
+import { emptyStepRecord } from "#api/_lib/growth/report/stepState.js";
+import type { StepNumber } from "#api/_lib/growth/report/types.js";
 
 const db = {} as never;
 const deps = {

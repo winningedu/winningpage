@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { ListPrice, SalePrice } from "./PriceText";
+import { ListPrice, SalePrice } from "@/components/pricing/PriceText";
 
 describe("PriceText", () => {
   it("ListPrice 는 숨은 정가 라벨을 가진 취소선이다", () => {

@@ -7,7 +7,7 @@ const { fetchSurveyBootstrapMock, fetchReportsMock, fetchPlanMock } =
     fetchPlanMock: vi.fn(),
   }));
 
-vi.mock("./api", () => ({
+vi.mock("@/lib/growth/api", () => ({
   fetchSurveyBootstrap: fetchSurveyBootstrapMock,
   fetchReports: fetchReportsMock,
   fetchPlan: fetchPlanMock,
@@ -19,7 +19,7 @@ import {
   growthQueryKeys,
   growthReportsQuery,
   growthSurveyBootstrapQuery,
-} from "./queries";
+} from "@/lib/growth/queries";
 
 // queryFn 은 TanStack 컨텍스트의 signal 을 api 호출로 넘긴다.
 const signal = new AbortController().signal;

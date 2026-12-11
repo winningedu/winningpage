@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { pickBody } from "./pick.js";
+import { pickBody } from "#shared/selfeval/pick.js";
 
 const manual = {
   activityName: " 로봇 제작 ",

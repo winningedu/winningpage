@@ -1,11 +1,15 @@
 import { SURVEY_LABELS } from "#shared/growth-report/surveyLabels.js";
+import DepartmentField from "@/components/growth/survey/DepartmentField";
+import { SURVEY_COPY } from "@/components/growth/survey/surveyLabels";
+import { toggleOption } from "@/components/growth/survey/surveySearch";
+import {
+  isShortAnswer,
+  PREFILL_BADGE,
+  TEXT_MAX,
+} from "@/components/growth/survey/surveyState";
+import UniversitiesField from "@/components/growth/survey/UniversitiesField";
+import type { AnswerOrigin } from "@/components/growth/types";
 import type { SurveyPick, SurveyQuestion, SurveyValue } from "@/lib/growth/api";
-import type { AnswerOrigin } from "../types";
-import DepartmentField from "./DepartmentField";
-import { SURVEY_COPY } from "./surveyLabels";
-import { toggleOption } from "./surveySearch";
-import { isShortAnswer, PREFILL_BADGE, TEXT_MAX } from "./surveyState";
-import UniversitiesField from "./UniversitiesField";
 
 interface ChipGroupProps {
   mode: "single" | "multi";

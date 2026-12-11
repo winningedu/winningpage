@@ -1,8 +1,8 @@
 // rawRouteKey 와 RouteParamError 의 새 자리(hono/request.ts, hono/routeParam.ts)를 고정한다.
 
 import { describe, expect, test } from "vitest";
-import { rawRouteKey } from "./request.js";
-import { RouteParamError } from "./routeParam.js";
+import { rawRouteKey } from "#api/_lib/hono/request.js";
+import { RouteParamError } from "#api/_lib/hono/routeParam.js";
 
 describe("rawRouteKey", () => {
   test.each([

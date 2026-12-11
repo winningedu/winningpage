@@ -1,7 +1,12 @@
 // 학생 조사 자동 저장의 표시 로직(순수). 저장 상태 문구, 실패 분류, 프리필 안내 배너.
+
+import type {
+  AnswerOrigin,
+  SaveFailure,
+  SaveState,
+} from "@/components/growth/types";
 import { siteWording } from "@/config/wording";
 import type { ApiResult } from "@/lib/growth/api";
-import type { AnswerOrigin, SaveFailure, SaveState } from "../types";
 
 interface PrefillBannerInput {
   resumed: boolean;

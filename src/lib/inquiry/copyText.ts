@@ -1,5 +1,5 @@
-import { SECTIONS } from "./submission";
-import type { SubmissionSections } from "./types";
+import { SECTIONS } from "@/lib/inquiry/submission";
+import type { SubmissionSections } from "@/lib/inquiry/types";
 
 export interface BodyEntry {
   id: string;

@@ -18,7 +18,7 @@ import {
   questionById,
   requireEntry,
   statementsOf,
-} from "./diagnosisScoringTestFixtures.ts";
+} from "@/lib/diagnosisScoringTestFixtures.ts";
 
 /* ================================================================== *
  * S1. §3.5 적재 검증식 — 선택지 서수 계약

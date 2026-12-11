@@ -5,7 +5,7 @@ import {
   cloneSessionForRecovery,
   type RecoverSourceRow,
   validateRecoverBody,
-} from "./recover.js";
+} from "#api/_lib/selfeval/ops/recover.js";
 
 const terminal = {
   reason: "discarded",

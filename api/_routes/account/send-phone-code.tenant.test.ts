@@ -8,18 +8,18 @@ import {
   createFakeDb,
   createFakeSupabase,
   type FakeDb,
-} from "../../_lib/fakeSupabase.testkit.js";
+} from "#api/_lib/fakeSupabase.testkit.js";
 
 const state = vi.hoisted(() => ({ db: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => state.db,
 }));
 
-vi.mock("../../_lib/phoneCode.js", async (importActual) => ({
-  ...(await importActual<typeof import("../../_lib/phoneCode.js")>()),
+vi.mock("#api/_lib/phoneCode.js", async (importActual) => ({
+  ...(await importActual<typeof import("#api/_lib/phoneCode.js")>()),
   checkSendLimits: async () => ({
     allowed: false,
     reason: "cooldown",
@@ -27,8 +27,8 @@ vi.mock("../../_lib/phoneCode.js", async (importActual) => ({
   }),
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { sendPhoneCode } from "./send-phone-code.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { sendPhoneCode } from "#api/_routes/account/send-phone-code.js";
 
 const app = createRootApp().route("/api/send-phone-code", sendPhoneCode);
 

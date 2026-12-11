@@ -56,7 +56,7 @@ vi.mock("react-router", async (importOriginal) => ({
   useNavigate: () => h.navigate,
 }));
 
-import InfoPage from "./InfoPage";
+import InfoPage from "@/pages/inquiry/InfoPage";
 
 const QUOTA = {
   quotaTotal: 10,

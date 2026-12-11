@@ -12,11 +12,11 @@ import {
   fetchPricing,
   fetchSummary,
   telemetryKeys,
-} from "./api";
-import CallsTab from "./CallsTab";
-import CitationsTab from "./CitationsTab";
-import FilterForm from "./FilterForm";
-import PricingTab from "./PricingTab";
+} from "@/pages/admin/telemetry/api";
+import CallsTab from "@/pages/admin/telemetry/CallsTab";
+import CitationsTab from "@/pages/admin/telemetry/CitationsTab";
+import FilterForm from "@/pages/admin/telemetry/FilterForm";
+import PricingTab from "@/pages/admin/telemetry/PricingTab";
 import {
   buildCallsSearch,
   buildCitationsSearch,
@@ -25,9 +25,9 @@ import {
   withFilters,
   withPage,
   withTab,
-} from "./query";
-import SummaryTab from "./SummaryTab";
-import type { AiTelemetryTab } from "./types";
+} from "@/pages/admin/telemetry/query";
+import SummaryTab from "@/pages/admin/telemetry/SummaryTab";
+import type { AiTelemetryTab } from "@/pages/admin/telemetry/types";
 
 interface Props {
   config: { title: string; [key: string]: unknown };

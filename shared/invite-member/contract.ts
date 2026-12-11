@@ -1,7 +1,7 @@
 // 관리자 초대 API 계약. 서버(api/_routes/admin/invite-member.ts)가 요청 스키마로 검증하고, 브라우저(직원 화면 초대 패널)가 응답 스키마로 검증한다.
 
 import { z } from "zod";
-import { changeReason } from "../access-log/contract.js";
+import { changeReason } from "#shared/access-log/contract.js";
 
 export type InviteMemberErrorCode =
   (typeof INVITE_MEMBER_ERROR)[keyof typeof INVITE_MEMBER_ERROR];

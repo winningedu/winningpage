@@ -1,23 +1,23 @@
 // normalizeBasicInfo의 이전 주제 검증과 저장 형식, 세션 라우트의 요청 형식 검증.
 
 import { describe, expect, test, vi } from "vitest";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   authOnlyDb,
   paidDb,
   validationFailedFor,
-} from "../../_lib/performance/route.testkit.js";
+} from "#api/_lib/performance/route.testkit.js";
 
 const state = vi.hoisted(() => ({ db: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => state.db,
 }));
 
-import { app } from "../app.js";
-import { normalizeBasicInfo } from "./session.js";
+import { app } from "#api/_routes/app.js";
+import { normalizeBasicInfo } from "#api/_routes/performance/session.js";
 
 const route = { app, path: "/api/performance/session" };
 const BASIC = {

@@ -10,7 +10,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 }));
 
 import { ApiError } from "@/lib/http/client";
-import MoveStudentForm from "./MoveStudentForm";
+import MoveStudentForm from "@/pages/admin/tenants/MoveStudentForm";
 
 const SCHOOL = {
   id: "t-school",

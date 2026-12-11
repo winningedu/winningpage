@@ -6,18 +6,21 @@
 // 그 호출의 행에 남는지를 본다.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { callStructured } from "../../ai/gemini.js";
-import { geminiSchemaToJsonSchema } from "../../ai/sdkAdapter.js";
-import { createAiTrace } from "../../ai/telemetry/trace.js";
-import { computeStep5, computeStep6 } from "./compute.js";
-import { buildStepPrompt } from "./prompts.js";
-import { callModelWith, REPORT_MODEL_TEMPERATURE } from "./reportBody.js";
+import { callStructured } from "#api/_lib/ai/gemini.js";
+import { geminiSchemaToJsonSchema } from "#api/_lib/ai/sdkAdapter.js";
+import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
+import { computeStep5, computeStep6 } from "#api/_lib/growth/report/compute.js";
+import { buildStepPrompt } from "#api/_lib/growth/report/prompts.js";
+import {
+  callModelWith,
+  REPORT_MODEL_TEMPERATURE,
+} from "#api/_lib/growth/report/reportBody.js";
 import type {
   ActivitySignal,
   ContextActivity,
   PromptBundle,
   ReportContext,
-} from "./types.js";
+} from "#api/_lib/growth/report/types.js";
 
 type Body = {
   contents?: Array<{ role?: string; parts: Array<{ text?: string }> }>;

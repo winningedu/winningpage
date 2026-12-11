@@ -1,17 +1,20 @@
 // 추출 요청의 다운로드, 원문 해석, 모델 호출을 하나의 시간 예산 안에서 수행한다.
 
-import { callText, callVision } from "../../ai/gemini.js";
-import type { AiTrace, Db } from "../../types.js";
-import type { ExtractionParse } from "../types.js";
-import type { UploadClaim } from "./collectDb.js";
+import { callText, callVision } from "#api/_lib/ai/gemini.js";
+import type { UploadClaim } from "#api/_lib/growth/intake/collectDb.js";
 import {
   buildExtractionPrompt,
   EXTRACTION_MAX_OUTPUT_TOKENS,
   EXTRACTION_RESPONSE_SCHEMA,
   parseExtractionResponse,
   textFromUpload,
-} from "./extraction.js";
-import { decideExtractionMode, remainingBudgetMs } from "./extractOutcome.js";
+} from "#api/_lib/growth/intake/extraction.js";
+import {
+  decideExtractionMode,
+  remainingBudgetMs,
+} from "#api/_lib/growth/intake/extractOutcome.js";
+import type { ExtractionParse } from "#api/_lib/growth/types.js";
+import type { AiTrace, Db } from "#api/_lib/types.js";
 
 export type Extraction =
   | { kind: "parsed"; parse: ExtractionParse }

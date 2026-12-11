@@ -1,5 +1,5 @@
-import { SCORE_SHEETS } from "./source/scoreSheets.js";
-import type { SheetRow } from "./types.js";
+import { SCORE_SHEETS } from "#core/diagnosis-v3/source/scoreSheets.js";
+import type { SheetRow } from "#core/diagnosis-v3/types.js";
 
 export type { SheetRow };
 

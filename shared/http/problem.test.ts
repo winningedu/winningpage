@@ -2,12 +2,12 @@
 
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
-import { PROBLEM_CODE } from "./codes.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 import {
   PROBLEM_CONTENT_TYPE,
   problemSchema,
   zodIssuesToErrors,
-} from "./problem.js";
+} from "#shared/http/problem.js";
 
 describe("problemSchema", () => {
   test("콘텐츠 타입 상수는 application/problem+json 이다", () => {

@@ -7,7 +7,7 @@ const { postSessionMock, fetchReportsMock, fetchSessionDetailMock } =
     fetchSessionDetailMock: vi.fn(),
   }));
 
-vi.mock("./api", () => ({
+vi.mock("@/lib/inquiry/api", () => ({
   postSession: postSessionMock,
   fetchReports: fetchReportsMock,
   fetchSessionDetail: fetchSessionDetailMock,
@@ -19,7 +19,7 @@ import {
   inquiryReportsQuery,
   inquirySessionDetailQuery,
   inquirySessionQuery,
-} from "./queries";
+} from "@/lib/inquiry/queries";
 
 // queryFn 은 TanStack 컨텍스트의 취소 신호를 api 호출에 넘긴다.
 const signal = new AbortController().signal;

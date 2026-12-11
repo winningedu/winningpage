@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getWeekDates } from "#core/goal/planUtils.js";
 import { fetchGoalPlanTasks } from "@/lib/goalApi";
 import { queryClient } from "@/lib/queryClient";
-import WeeklyPlan from "./WeeklyPlan";
+import WeeklyPlan from "@/pages/goal/WeeklyPlan";
 
 vi.mock("@/hooks/useStudentTimeZone", () => ({
   useStudentTimeZone: () => "Asia/Seoul",

@@ -20,18 +20,18 @@ vi.mock("xlsx", () => ({
   },
   writeFile: mocks.writeFile,
 }));
-vi.mock("../useIdleLogout", () => ({ useIdleLogout: vi.fn() }));
+vi.mock("@/pages/console/useIdleLogout", () => ({ useIdleLogout: vi.fn() }));
 
-import ConsoleGate from "../ConsoleGate";
-import ConsoleLayout from "../ConsoleLayout";
+import ConsoleGate from "@/pages/console/ConsoleGate";
+import ConsoleLayout from "@/pages/console/ConsoleLayout";
+import EnrollmentPage from "@/pages/console/enrollment/EnrollmentPage";
 import {
   type ApiHandler,
   adminMe,
   homeroomMe,
   renderRoutes,
   stubApi,
-} from "../testUtils";
-import EnrollmentPage from "./EnrollmentPage";
+} from "@/pages/console/testUtils";
 
 const routes = [
   {

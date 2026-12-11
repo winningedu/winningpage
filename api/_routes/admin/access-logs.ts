@@ -10,6 +10,20 @@
 // 권한: 메뉴 권한 adminAccessLogs view(admin() 가드 permission) + fn_is_super_admin. 뒤쪽은 admin_access_logs 의 RLS 와 같은 데이터 술어다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  type AccessLogNames,
+  actionsOfKind,
+  contentSummary,
+  isAdminPermissionChange,
+  kindLabel,
+  kindOf,
+  maskTeacherPhone,
+} from "#api/_lib/accessLog/describe.js";
+import { maskName } from "#api/_lib/console/maskName.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import type { Tables } from "#core/db/database.types.js";
 import {
   ACCESS_LOG_PAGE_SIZE,
@@ -19,20 +33,6 @@ import {
   accessLogWriteBody,
 } from "#shared/access-log/contract.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
-import {
-  type AccessLogNames,
-  actionsOfKind,
-  contentSummary,
-  isAdminPermissionChange,
-  kindLabel,
-  kindOf,
-  maskTeacherPhone,
-} from "../../_lib/accessLog/describe.js";
-import { maskName } from "../../_lib/console/maskName.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
 
 type LogRow = Pick<
   Tables<"admin_access_logs">,

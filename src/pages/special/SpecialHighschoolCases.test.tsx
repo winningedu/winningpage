@@ -2,8 +2,8 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
-import SpecialHighschoolCases from "./SpecialHighschoolCases";
-import { SPECIAL_HS_TABS } from "./specialHighschoolData";
+import SpecialHighschoolCases from "@/pages/special/SpecialHighschoolCases";
+import { SPECIAL_HS_TABS } from "@/pages/special/specialHighschoolData";
 
 vi.mock("@/components/admission/AcceptanceRateHero", () => ({
   default: () => null,

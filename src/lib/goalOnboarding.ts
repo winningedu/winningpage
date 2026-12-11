@@ -11,8 +11,8 @@
 // 전혀 읽지 않는다 — localStorage 플래그를 세우거나 지워도 서버 판정 결과는 바뀌지
 // 않는다. Onboarding.jsx의 handleFinish()도 더 이상 markOnboardingDone()을 호출하지
 // 않는다(서버가 진실이므로 클라이언트 완료 플래그를 세울 이유가 없다).
-import { goalStudentQueryOptions, queryClient } from "./queryClient";
-import { resolveStaleWhileRevalidate } from "./staleWhileRevalidateQuery";
+import { goalStudentQueryOptions, queryClient } from "@/lib/queryClient";
+import { resolveStaleWhileRevalidate } from "@/lib/staleWhileRevalidateQuery";
 
 const ONBOARDING_DONE_KEY = "winning-goal-onboarding-done-v1";
 

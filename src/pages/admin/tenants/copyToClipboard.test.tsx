@@ -3,7 +3,7 @@
 
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { toast } from "@/components/ui/toast";
-import { copyToClipboard } from "./copyToClipboard";
+import { copyToClipboard } from "@/pages/admin/tenants/copyToClipboard";
 
 const SECRET = "ABCD2345XY7Z9K";
 

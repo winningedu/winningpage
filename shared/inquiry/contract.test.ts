@@ -9,7 +9,7 @@ import {
   sessionViewSchema,
   submissionSectionsSchema,
   topicViewSchema,
-} from "./contract.js";
+} from "#shared/inquiry/contract.js";
 
 const SECTIONS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"] as const;
 

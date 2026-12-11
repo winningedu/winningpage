@@ -9,8 +9,8 @@ import {
   validateNarrative,
   validateSectionItem,
   validateSections,
-} from "./sections.js";
-import type { Narrative, SectionItem } from "./types.js";
+} from "#api/_lib/growth/sections.js";
+import type { Narrative, SectionItem } from "#api/_lib/growth/types.js";
 
 describe("SECTION_REGISTRY", () => {
   test("37항목이고 부별 14/10/13 이다(No.90, No.92~94)", () => {

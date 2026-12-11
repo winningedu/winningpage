@@ -12,11 +12,11 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("@/lib/http/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/http/client")>()),
-  api: (await import("./fakeApi")).fakeApi,
+  api: (await import("@/pages/admin/inquiry/fakeApi")).fakeApi,
 }));
 
 import { ApiError } from "@/lib/http/client";
-import { callsTo, on, resetApi } from "./fakeApi";
+import { callsTo, on, resetApi } from "@/pages/admin/inquiry/fakeApi";
 import {
   archivedItem,
   detailPath,
@@ -24,7 +24,7 @@ import {
   listBody,
   renderInquiry,
   sessionItem,
-} from "./testKit";
+} from "@/pages/admin/inquiry/testKit";
 
 beforeEach(() => {
   resetApi();

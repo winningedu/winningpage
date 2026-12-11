@@ -9,9 +9,9 @@
 
 import { QueryClient } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { deriveDailyRecordDone } from "@/components/goal/GoalSidebar";
 import { fetchTodayGoalRecord } from "@/lib/goalApi";
 import { goalDailyRecordQueryOptions } from "@/lib/queryClient";
-import { deriveDailyRecordDone } from "./GoalSidebar";
 
 vi.mock("@/lib/goalApi", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/goalApi")>();

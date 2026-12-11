@@ -6,11 +6,11 @@ import {
   firstQuery,
   problemCode,
   type Respond,
-} from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
@@ -24,14 +24,14 @@ const QUOTA = {
   planLabel: "수동 부여",
 };
 
-vi.mock("../../_lib/serviceAccess.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../_lib/serviceAccess.js")>()),
+vi.mock("#api/_lib/serviceAccess.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/serviceAccess.js")>()),
   findProgramAccessRow: vi.fn(async () => null),
   readQuotaSnapshot: vi.fn(async () => QUOTA),
 }));
 
+import { app } from "#api/_routes/app.js";
 import { inquiryGrantResultSchema } from "#shared/inquiry-ops/contract.js";
-import { app } from "../app.js";
 
 const route = { app, path: "/api/admin/inquiry-grant" };
 

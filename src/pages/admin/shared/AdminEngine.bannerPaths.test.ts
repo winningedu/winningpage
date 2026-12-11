@@ -3,7 +3,10 @@
 // Supabase·React 없이 URL→경로 추출과 필드 값 diff 계산만 검증한다.
 
 import { expect, test } from "vitest";
-import { bannerPathFromUrl, collectBannerPaths } from "./AdminEngine";
+import {
+  bannerPathFromUrl,
+  collectBannerPaths,
+} from "@/pages/admin/shared/AdminEngine";
 
 test("banners 공개 URL에서 스토리지 경로를 추출한다", () => {
   expect(

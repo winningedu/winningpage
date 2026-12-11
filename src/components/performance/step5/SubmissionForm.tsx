@@ -3,13 +3,13 @@ import type { ChangeEvent, FormEvent } from "react";
 import { memo, useCallback, useEffect, useId, useMemo, useRef } from "react";
 import type { z } from "zod";
 import type { submissionSchemaSchema } from "#shared/performance/submission.js";
+import CharCounter from "@/components/performance/step5/CharCounter";
+import { useDebouncedAutosave } from "@/components/performance/step5/useDebouncedAutosave";
 import {
   checkFieldsMinLength,
   countFieldChars,
   SUBMISSION_MIN_CHARS,
 } from "@/lib/performance/submission";
-import CharCounter from "./CharCounter";
-import { useDebouncedAutosave } from "./useDebouncedAutosave";
 
 interface SubmissionFieldProps {
   field: SubmissionField;

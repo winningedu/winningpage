@@ -1,9 +1,9 @@
 import { useCallback, useRef, useState } from "react";
+import { classifySaveFailure } from "@/components/growth/survey/surveySave";
+import { diffAnswers } from "@/components/growth/survey/surveyState";
+import type { SaveFailure, SaveState } from "@/components/growth/types";
 import { useDebouncedAutosave } from "@/components/performance/step5/useDebouncedAutosave";
 import { type SurveyAnswers, saveSurvey } from "@/lib/growth/api";
-import type { SaveFailure, SaveState } from "../types";
-import { classifySaveFailure } from "./surveySave";
-import { diffAnswers } from "./surveyState";
 
 interface Options {
   /** 지금 화면의 답. 바뀌면 1.5초 디바운스 뒤 자동 저장한다. */

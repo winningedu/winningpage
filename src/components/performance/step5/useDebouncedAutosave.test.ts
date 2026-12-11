@@ -18,7 +18,7 @@
 
 import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { useDebouncedAutosave } from "./useDebouncedAutosave";
+import { useDebouncedAutosave } from "@/components/performance/step5/useDebouncedAutosave";
 
 const DELAY = 1500;
 

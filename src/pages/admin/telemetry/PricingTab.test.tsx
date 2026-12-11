@@ -5,11 +5,11 @@ import { describe, expect, test, vi } from "vitest";
 
 vi.mock(
   "@/lib/http/client",
-  async () => (await import("./fakeApi")).clientMock,
+  async () => (await import("@/pages/admin/telemetry/fakeApi")).clientMock,
 );
 
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
-import PricingTab from "./PricingTab";
+import PricingTab from "@/pages/admin/telemetry/PricingTab";
 
 const renderTab = (ui: ReactNode, canEdit = true) =>
   render(

@@ -6,17 +6,17 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("@/lib/http/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/http/client")>()),
-  api: (await import("./fakeApi")).fakeApi,
+  api: (await import("@/pages/admin/inquiry/fakeApi")).fakeApi,
 }));
 
-import { on, resetApi } from "./fakeApi";
+import { on, resetApi } from "@/pages/admin/inquiry/fakeApi";
 import {
   archivedItem,
   detailPath,
   LIST,
   listBody,
   renderInquiry,
-} from "./testKit";
+} from "@/pages/admin/inquiry/testKit";
 
 const DETAIL_PATH = "/admin/inquirySessions/s-1?status=archived";
 

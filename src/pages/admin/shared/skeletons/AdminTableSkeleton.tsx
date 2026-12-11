@@ -1,5 +1,5 @@
-import { AdminSkeletonStatus } from "./AdminSkeletonStatus";
-import { SkeletonBar } from "./SkeletonBar";
+import { AdminSkeletonStatus } from "@/pages/admin/shared/skeletons/AdminSkeletonStatus";
+import { SkeletonBar } from "@/pages/admin/shared/skeletons/SkeletonBar";
 
 interface TableSkeletonGridProps {
   columns: number;

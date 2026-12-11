@@ -54,7 +54,7 @@ vi.mock("@/components/goal/GoalPageHeader", () => ({
   ),
 }));
 
-import WritePage from "./WritePage";
+import WritePage from "@/pages/inquiry/WritePage";
 
 const SESSION = {
   id: "s1",

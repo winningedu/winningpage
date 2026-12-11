@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { GrowthSnapshot } from "../types.js";
-import { diagnosisSource, goalSource, growthSource } from "./stages.js";
+import {
+  diagnosisSource,
+  goalSource,
+  growthSource,
+} from "#api/_lib/selfeval/report/stages.js";
+import type { GrowthSnapshot } from "#api/_lib/selfeval/types.js";
 
 describe("diagnosisSource", () => {
   it("reads the first student headline line and the KST diagnosis date", () => {

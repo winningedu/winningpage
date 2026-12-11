@@ -2,15 +2,15 @@
 // (13_문항메타 G), option ranges, visibility (13 H, 16), max picks, exclusive
 // options (16 r22-r26) and the q13 date window (06 r55, judge-report R11).
 
-import { QUESTION_IDS, REQUIRED_QUESTIONS } from "./codes.js";
-import { SCALE_ITEMS } from "./likert.js";
-import { OPTIONS, trackOf } from "./options.js";
-import { numberCell, sheetRows, textCell } from "./sheet.js";
+import { QUESTION_IDS, REQUIRED_QUESTIONS } from "#core/diagnosis-v3/codes.js";
+import { SCALE_ITEMS } from "#core/diagnosis-v3/likert.js";
+import { OPTIONS, trackOf } from "#core/diagnosis-v3/options.js";
+import { numberCell, sheetRows, textCell } from "#core/diagnosis-v3/sheet.js";
 import {
   ACHIEVEMENT_Q4,
   MIDDLE_SUBJECT_CODES,
   middleAverage,
-} from "./subjects.js";
+} from "#core/diagnosis-v3/subjects.js";
 import type {
   DiagnosisV3Answers,
   IsoDate,
@@ -19,7 +19,7 @@ import type {
   OptionRow,
   QuestionId,
   TrackCode,
-} from "./types.js";
+} from "#core/diagnosis-v3/types.js";
 
 type MultiChoice = keyof typeof MULTI_CHOICES;
 

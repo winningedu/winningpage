@@ -28,12 +28,12 @@ import ServiceSection from "@/components/services/ServiceSection";
 import { siteWording } from "@/config/wording";
 import { useInView } from "@/hooks/useInView";
 import { getDemoAccessState } from "@/lib/demoAccess";
-import GrowthFeatureCards from "./growthLanding/GrowthFeatureCards";
-import GrowthOutcomesPanel from "./growthLanding/GrowthOutcomesPanel";
-import GrowthPrincipleCards from "./growthLanding/GrowthPrincipleCards";
+import GrowthFeatureCards from "@/pages/services/growthLanding/GrowthFeatureCards";
+import GrowthOutcomesPanel from "@/pages/services/growthLanding/GrowthOutcomesPanel";
+import GrowthPrincipleCards from "@/pages/services/growthLanding/GrowthPrincipleCards";
 import GrowthStepTabs, {
   type GrowthTabCard,
-} from "./growthLanding/GrowthStepTabs";
+} from "@/pages/services/growthLanding/GrowthStepTabs";
 
 // 성장설계 서비스 랜딩 /services/growth
 // Figma 시안 754:71623(기본 프레임), 변형 754:71642~71646(StepTabs 탭 2~5, FAQ 펼침).

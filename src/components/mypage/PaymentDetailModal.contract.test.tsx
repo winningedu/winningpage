@@ -12,7 +12,7 @@ vi.mock("@/components/checkout/OrderContractDetails", () => ({
   ),
 }));
 
-import PaymentDetailModal from "./PaymentDetailModal";
+import PaymentDetailModal from "@/components/mypage/PaymentDetailModal";
 
 function render(ui: ReactElement) {
   return rtlRender(

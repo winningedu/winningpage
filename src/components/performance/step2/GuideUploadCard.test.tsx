@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import GuideUploadCard from "./GuideUploadCard";
+import GuideUploadCard from "@/components/performance/step2/GuideUploadCard";
 
 beforeEach(() => {
   URL.createObjectURL = vi.fn(() => "blob:mock");

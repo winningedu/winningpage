@@ -11,12 +11,6 @@ vi.mock(
 
 import { toast } from "@/components/ui/toast";
 import {
-  callsTo,
-  FakeApiError,
-  on,
-  resetApi,
-} from "@/pages/admin/shared/fakeApi";
-import {
   ADMIN1,
   ATT1,
   ID1,
@@ -25,7 +19,13 @@ import {
   PATH,
   renderQna,
   usageDetail,
-} from "./testKit";
+} from "@/pages/admin/qna/testKit";
+import {
+  callsTo,
+  FakeApiError,
+  on,
+  resetApi,
+} from "@/pages/admin/shared/fakeApi";
 
 const POST1 = `admin/qna/posts/${ID1}`;
 const POST2 = `admin/qna/posts/${ID2}`;

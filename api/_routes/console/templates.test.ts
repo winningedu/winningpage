@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import * as XLSX from "xlsx";
-import { parseRolloverText } from "../../_lib/console/rolloverPreview.js";
+import { parseRolloverText } from "#api/_lib/console/rolloverPreview.js";
 
 function readSheet(name: string): string[][] {
   const path = join(process.cwd(), "public", "templates", name);

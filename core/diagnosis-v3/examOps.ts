@@ -1,9 +1,12 @@
 // Exam operation verdict (21 C35, spec row 76) from the q9 exam item and
 // the q10 exam-room option. Item, option and cut-offs are read from 21 C35.
 
-import { LIKERT_LEVELS } from "./likert.js";
-import { sheetRows, textCell } from "./sheet.js";
-import type { DiagnosisV3Answers, DiagnosisV3Scores } from "./types.js";
+import { LIKERT_LEVELS } from "#core/diagnosis-v3/likert.js";
+import { sheetRows, textCell } from "#core/diagnosis-v3/sheet.js";
+import type {
+  DiagnosisV3Answers,
+  DiagnosisV3Scores,
+} from "#core/diagnosis-v3/types.js";
 
 export type ExamOpsVerdict = DiagnosisV3Scores["examOps"];
 

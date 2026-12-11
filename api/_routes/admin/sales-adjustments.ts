@@ -2,6 +2,11 @@
 // 요청 검증과 응답 모양은 shared/sales-adjustment/contract.ts 를 따른다. DB 함수는 auth.uid() 로 권한과 처리자를 보므로 관리자 본인 토큰 클라이언트로 부른다.
 // 권한: 매출내역의 부속 화면이라 메뉴 revenue 를 쓰고, 쓰기는 DB 함수와 같이 edit 를 본다.
 
+import { admin, userClient } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { idempotency } from "#api/_lib/hono/idempotency.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   type SaleAdjustment,
   type SaleAdjustmentList,
@@ -12,11 +17,6 @@ import {
   saleCancellationBody,
   saleCancellationSchema,
 } from "#shared/sales-adjustment/contract.js";
-import { admin, userClient } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { idempotency } from "../../_lib/hono/idempotency.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
 
 interface ListedOrder {
   student: { name: string | null } | null;

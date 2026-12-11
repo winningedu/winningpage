@@ -9,9 +9,15 @@ import {
   P2_CODES,
   TEMP_DIMS,
   TRACK_NAMES,
-} from "./codes.js";
-import { numberCell, sheetRows, textCell } from "./sheet.js";
-import type { Likert, MindCode, P1Code, P2Code, TempDim } from "./types.js";
+} from "#core/diagnosis-v3/codes.js";
+import { numberCell, sheetRows, textCell } from "#core/diagnosis-v3/sheet.js";
+import type {
+  Likert,
+  MindCode,
+  P1Code,
+  P2Code,
+  TempDim,
+} from "#core/diagnosis-v3/types.js";
 
 export interface ScaleItem<A> {
   /** 01 C: item number, also the answer array index + 1 */

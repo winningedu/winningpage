@@ -21,9 +21,14 @@ import {
   type Resource,
   type RoleWithPermissions,
   roleKeys,
-} from "./api";
-import { LEVEL_CHOICES, sameDraft, toDraft, toItems } from "./levels";
-import type { LevelDraft } from "./types";
+} from "@/pages/admin/staff/api";
+import {
+  LEVEL_CHOICES,
+  sameDraft,
+  toDraft,
+  toItems,
+} from "@/pages/admin/staff/levels";
+import type { LevelDraft } from "@/pages/admin/staff/types";
 
 // 접근 수준은 라디오 3종이다. "선택 안 함"은 별도 상태가 아니라 **행이 없는 것**이고,
 // 그때 최종 권한은 접근 불가다(규칙 3: default deny). 그래서 UI 에서도 4번째 칸

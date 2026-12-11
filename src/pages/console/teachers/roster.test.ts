@@ -1,6 +1,10 @@
 import { describe, expect, test } from "vitest";
-import { gradeLabel } from "../classLabel";
-import { classText, gradeGroupLabel, registeredDateText } from "./roster";
+import { gradeLabel } from "@/pages/console/classLabel";
+import {
+  classText,
+  gradeGroupLabel,
+  registeredDateText,
+} from "@/pages/console/teachers/roster";
 
 const school = (g: string | null) => gradeLabel(g, false);
 const academy = (g: string | null) => gradeLabel(g, true);

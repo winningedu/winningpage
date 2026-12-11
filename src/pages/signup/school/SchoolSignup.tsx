@@ -8,16 +8,23 @@ import { trackEvent } from "@/lib/analytics";
 import { isPwnedPasswordError } from "@/lib/pwnedPassword";
 import { applySignupPassword } from "@/lib/signupEmailAuth";
 import { supabase } from "@/lib/supabase";
-import { useKakaoPrefill } from "../useKakaoPrefill";
-import { useSubmitKakaoSchoolSignup, useSubmitSchoolSignup } from "./api";
-import CompleteStep from "./CompleteStep";
-import { GENERIC_SUBMIT_ERROR, SUBMIT_ERRORS, validationError } from "./copy";
-import GuardianStep from "./GuardianStep";
-import { buildSignupBody } from "./rules";
-import StudentInfoStep from "./StudentInfoStep";
-import TenantStep from "./TenantStep";
-import TermsStep from "./TermsStep";
-import type { SubmitError } from "./types";
+import {
+  useSubmitKakaoSchoolSignup,
+  useSubmitSchoolSignup,
+} from "@/pages/signup/school/api";
+import CompleteStep from "@/pages/signup/school/CompleteStep";
+import {
+  GENERIC_SUBMIT_ERROR,
+  SUBMIT_ERRORS,
+  validationError,
+} from "@/pages/signup/school/copy";
+import GuardianStep from "@/pages/signup/school/GuardianStep";
+import { buildSignupBody } from "@/pages/signup/school/rules";
+import StudentInfoStep from "@/pages/signup/school/StudentInfoStep";
+import TenantStep from "@/pages/signup/school/TenantStep";
+import TermsStep from "@/pages/signup/school/TermsStep";
+import type { SubmitError } from "@/pages/signup/school/types";
+import { useKakaoPrefill } from "@/pages/signup/useKakaoPrefill";
 
 const STEP_TITLES = [
   "약관 동의",

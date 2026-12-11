@@ -4,7 +4,10 @@ import {
   NAESIN_EXAM_FLOW,
 } from "@/components/goal/onboarding/onboardingOptions";
 import type { MockRoundState, NaesinExamState } from "@/lib/goal/types";
-import { buildMockRoundsPayload, buildNaesinExamsPayload } from "./Onboarding";
+import {
+  buildMockRoundsPayload,
+  buildNaesinExamsPayload,
+} from "@/pages/goal/Onboarding";
 
 // 로컬 E2E 버그(팀장 지시) — 서버 방어(api/_routes/goal/intake.ts 표시 창 검증)와 별개로
 // 클라이언트도 화면에 보이지 않는 빈/스테일 회차・시험을 굳이 payload에 실어 보내지

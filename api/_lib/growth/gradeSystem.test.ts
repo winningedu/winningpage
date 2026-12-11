@@ -8,7 +8,7 @@ import {
   gradeFromPercentile,
   isExcludedFromAverage,
   semesterAverages,
-} from "./gradeSystem.js";
+} from "#api/_lib/growth/gradeSystem.js";
 
 describe("deriveGradeSystem", () => {
   test("2025년 입학은 5등급제", () => {

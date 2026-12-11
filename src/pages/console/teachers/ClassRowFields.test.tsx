@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import ClassRowFields, { EMPTY_CLASS, toClassBody } from "./ClassRowFields";
+import ClassRowFields, {
+  EMPTY_CLASS,
+  toClassBody,
+} from "@/pages/console/teachers/ClassRowFields";
 
 const HELPER = "학년이 섞여 있으면 다학년을 선택하여 주세요";
 

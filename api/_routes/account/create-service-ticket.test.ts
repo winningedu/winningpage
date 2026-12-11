@@ -9,7 +9,7 @@ const state = vi.hoisted(() => {
   return { db: null as unknown };
 });
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => state.db,
@@ -18,9 +18,9 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
 import {
   createFakeDb,
   createFakeSupabase,
-} from "../../_lib/fakeSupabase.testkit.js";
-import { createRootApp } from "../../_lib/hono/root.js";
-import { createServiceTicket } from "./create-service-ticket.js";
+} from "#api/_lib/fakeSupabase.testkit.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { createServiceTicket } from "#api/_routes/account/create-service-ticket.js";
 
 function setup(
   options: {

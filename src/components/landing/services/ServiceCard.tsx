@@ -1,8 +1,8 @@
 import { Link } from "react-router";
+import ServiceCardText from "@/components/landing/services/ServiceCardText";
+import ServiceIllustration from "@/components/landing/services/ServiceIllustration";
 import { SERVICE_NAME_ROUTES } from "@/data/navigation";
 import { resolvePromotedSlugLink } from "@/hooks/useNavGroups";
-import ServiceCardText from "./ServiceCardText";
-import ServiceIllustration from "./ServiceIllustration";
 
 // program_categories 활성 row(sort_order asc).
 export interface Service {

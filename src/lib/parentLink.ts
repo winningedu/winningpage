@@ -17,8 +17,8 @@
 import { lookupChildResponse } from "#shared/account/lookup-child.js";
 import { approvedParentLinkResponse } from "#shared/mypage/approved-parent-link.js";
 import { requestParentLinkResponse } from "#shared/mypage/parent-link.js";
-import { site } from "../config/site";
-import { ApiError, api, hasSession } from "./http/client";
+import { site } from "@/config/site";
+import { ApiError, api, hasSession } from "@/lib/http/client";
 
 interface ParentLinkFail {
   ok: false;

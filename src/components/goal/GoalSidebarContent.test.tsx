@@ -2,8 +2,8 @@ import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, test, vi } from "vitest";
+import GoalSidebarContent from "@/components/goal/GoalSidebarContent";
 import { SidebarProvider } from "@/components/ui/sidebar";
-import GoalSidebarContent from "./GoalSidebarContent";
 
 // 모바일 셸 대응(2026-09-02) — GoalSidebar에서 내용부를 분리한 GoalSidebarContent가
 // 데스크톱 고정 사이드바·모바일 Sheet 드로어 양쪽에서 재사용된다. 이 파일은 그 분리된

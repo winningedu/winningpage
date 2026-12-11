@@ -3,9 +3,9 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SITES, type SiteConfig, type SiteKey } from "#core/sites/sites.js";
+import SiteFooter from "@/components/SiteFooter";
 import type { FooterOperatorImage } from "@/hooks/useFooterOperatorImage";
 import { trackEvent } from "@/lib/analytics";
-import SiteFooter from "./SiteFooter";
 
 // 두 사이트가 같은 푸터를 쓴다. 사이트 값은 sites.ts 정본을 그대로 읽는다.
 const siteState = vi.hoisted(() => ({ key: "schoolmentor" as SiteKey }));

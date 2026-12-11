@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { formatDate, formatDateTime, lastUsableDay } from "./format.js";
-import * as zone from "./zone.js";
+import {
+  formatDate,
+  formatDateTime,
+  lastUsableDay,
+} from "#core/time/format.js";
+import * as zone from "#core/time/zone.js";
 
 afterEach(() => {
   vi.restoreAllMocks();

@@ -9,15 +9,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useGradeLabel } from "../useConsoleMe";
 import {
   type ClassRow,
   gradeGroupLabel,
   percent,
   SERVICES,
   studentListPath,
-} from "./format";
-import UnenrolledCount from "./UnenrolledCount";
+} from "@/pages/console/enrollment/format";
+import UnenrolledCount from "@/pages/console/enrollment/UnenrolledCount";
+import { useGradeLabel } from "@/pages/console/useConsoleMe";
 
 interface Props {
   rows: ClassRow[];

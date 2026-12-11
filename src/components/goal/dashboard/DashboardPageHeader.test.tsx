@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import DashboardPageHeader from "./DashboardPageHeader";
+import DashboardPageHeader from "@/components/goal/dashboard/DashboardPageHeader";
 
 // QA 행295·306 — "입시분석 조언" 뱃지는 origin==='ai'일 때만 뜬다(Dashboard.tsx가
 // displayedAdvice.origin === 'ai' ? 'ai' : 'daily'로 adviceType을 결정해 넘긴다).

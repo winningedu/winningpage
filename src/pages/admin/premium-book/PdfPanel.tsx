@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/http/client";
 import { putSignedUpload } from "@/lib/storage/signedUpload";
 import { issueUpload } from "@/pages/admin/engine/api";
+import { useApplyBook } from "@/pages/admin/premium-book/api";
 import { toastWarning } from "@/pages/admin/shared/adminToast";
-import { useApplyBook } from "./api";
 
 // 서버 업로드 규칙과 메뉴 권한이 쓰는 키(api/_lib/premium-book/uploads.ts)와 같다.
 const SECTION_KEY = "premiumBookPages";

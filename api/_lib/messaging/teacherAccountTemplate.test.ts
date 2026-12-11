@@ -1,7 +1,7 @@
 // 선생님 계정 안내(원부 5절). 위닝 본문은 승인 제출본(UO_3127)과 글자 단위로 같아야 한다.
 
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { ALIMTALK_TEMPLATES } from "./alimtalkTemplates.js";
+import { ALIMTALK_TEMPLATES } from "#api/_lib/messaging/alimtalkTemplates.js";
 
 const T = ALIMTALK_TEMPLATES.teacherAccount;
 const vars = {

@@ -8,12 +8,12 @@ import {
   deleteResponseSchema,
 } from "#shared/console/classes/delete.js";
 import { ApiError, api } from "@/lib/http/client";
-import Notice from "../Notice";
+import Notice from "@/pages/console/Notice";
 import TeacherDialog, {
   CancelButton,
   ConfirmButton,
   DialogFooter,
-} from "./TeacherDialog";
+} from "@/pages/console/teachers/TeacherDialog";
 
 interface DeleteClassDialogProps {
   classId: string;

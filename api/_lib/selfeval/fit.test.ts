@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { computeFit, FIT_WEIGHTS, type FitContext } from "./fit.js";
-import type { ActivityRecordLike, GrowthSnapshot } from "./types.js";
+import {
+  computeFit,
+  FIT_WEIGHTS,
+  type FitContext,
+} from "#api/_lib/selfeval/fit.js";
+import type {
+  ActivityRecordLike,
+  GrowthSnapshot,
+} from "#api/_lib/selfeval/types.js";
 
 const rec = (o: Partial<ActivityRecordLike> = {}): ActivityRecordLike => ({
   id: "a1",

@@ -13,7 +13,7 @@ vi.mock("@/config/site", () => ({
   },
 }));
 
-import ColumnCard from "./ColumnCard";
+import ColumnCard from "@/components/column/ColumnCard";
 
 const VARIANTS = ["grid", "heroLarge", "heroSmall"] as const;
 

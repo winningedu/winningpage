@@ -13,7 +13,7 @@ import {
   getTodayWeekdayLabel,
   getWeekDates,
   nextPlanTaskStatus,
-} from "./planUtils.js";
+} from "#core/goal/planUtils.js";
 
 // 2026-11-22T15:30Z = 서울 11/23(월) 00:30, 로스앤젤레스 11/22(일) 07:30.
 const INSTANT = new Date("2026-11-22T15:30:00Z");

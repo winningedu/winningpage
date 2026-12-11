@@ -6,7 +6,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
-import { AdminForm } from "./AdminEngine";
+import { AdminForm } from "@/pages/admin/shared/AdminEngine";
 
 const CONFIG = {
   title: "테스트",

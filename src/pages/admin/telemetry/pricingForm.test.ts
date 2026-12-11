@@ -5,7 +5,7 @@ import {
   MODEL_PLACEHOLDERS,
   type PricingRow,
   toPricingBody,
-} from "./pricingForm";
+} from "@/pages/admin/telemetry/pricingForm";
 
 const row = (over: Partial<PricingRow>): PricingRow => ({
   ...emptyPricingRow(),

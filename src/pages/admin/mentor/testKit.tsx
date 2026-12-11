@@ -4,8 +4,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { Toaster } from "@/components/ui/toast";
+import MentorApplicationsAdmin from "@/pages/admin/mentor/MentorApplicationsAdmin";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
-import MentorApplicationsAdmin from "./MentorApplicationsAdmin";
 
 export const BASE = "admin/mentor-applications";
 export const PATH = "/admin/mentorApplications";

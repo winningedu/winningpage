@@ -1,9 +1,9 @@
 import { useId } from "react";
 import { Link } from "react-router";
 import { GROWTH_PATHS } from "@/components/growth/growthPaths";
+import { growthBannerView } from "@/components/inquiry/info/infoLogic";
 import { siteWording } from "@/config/wording";
 import type { HandoffView } from "@/lib/inquiry/types";
-import { growthBannerView } from "./infoLogic";
 
 interface GrowthBannerProps {
   handoff: HandoffView | null;

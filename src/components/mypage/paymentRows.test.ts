@@ -12,7 +12,7 @@ import {
   resolveParentOrderStatus,
   resolvePendingOrderStatus,
   sortByStatusGroup,
-} from "./paymentRows";
+} from "@/components/mypage/paymentRows";
 
 describe("getCashReceipt", () => {
   it("receiptUrl이 있으면 링크 정보를 돌려준다", () => {

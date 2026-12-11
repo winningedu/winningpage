@@ -11,7 +11,10 @@
 //                      2행의 lg:max-w-181 이 '카드 2장' 기준 실측값이라
 //                      columns=3 + items 5개 조합에서만 지원한다.
 //
-import { CARD_DESC_MUTED_CLASS, CARD_TITLE_CLASS } from "./serviceTokens";
+import {
+  CARD_DESC_MUTED_CLASS,
+  CARD_TITLE_CLASS,
+} from "@/components/services/serviceTokens";
 
 interface StepItem {
   title: string;

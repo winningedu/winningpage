@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { SignupProvider, useSignup } from "@/context/SignupContext";
-import Under14Verify from "./Under14Verify";
+import Under14Verify from "@/pages/signup/Under14Verify";
 
 const mocks = vi.hoisted(() => {
   import.meta.env.VITE_UNDER14_SIGNUP_ENABLED = "true";
@@ -29,7 +29,7 @@ vi.mock("@/lib/kakao/api", async (importOriginal) => ({
   useKakaoPending: () => mocks.pending,
 }));
 
-vi.mock("./identityVerification", () => ({
+vi.mock("@/pages/signup/identityVerification", () => ({
   runIdentityVerification: mocks.runIdentityVerification,
 }));
 

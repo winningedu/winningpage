@@ -10,8 +10,8 @@ vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { onAuthStateChange: () => undefined } },
 }));
 
-import { getAppSettingBool } from "./appSettings";
-import { queryClient } from "./queryClient";
+import { getAppSettingBool } from "@/lib/appSettings";
+import { queryClient } from "@/lib/queryClient";
 
 const respond = (value: unknown) =>
   mocks.get.mockReturnValue({

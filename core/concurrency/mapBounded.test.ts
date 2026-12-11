@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { mapBounded } from "./mapBounded.js";
+import { mapBounded } from "#core/concurrency/mapBounded.js";
 
 describe("mapBounded", () => {
   test("한도만큼 함께 시작하고 결과는 입력 순서로 돌려준다", async () => {

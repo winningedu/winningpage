@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import DailyRecord from "./DailyRecord";
+import DailyRecord from "@/pages/goal/DailyRecord";
 
 vi.mock("@/hooks/useStudentTimeZone", () => ({
   useStudentTimeZone: () => "Asia/Seoul",

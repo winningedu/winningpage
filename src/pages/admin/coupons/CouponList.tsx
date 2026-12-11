@@ -11,18 +11,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
-import { toastError, toastSuccess } from "@/pages/admin/shared/adminToast";
-import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
-import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
-import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 import {
   type CouponRow,
   mappedErrorText,
   useCouponList,
   useEndCoupon,
   useLoadErrorToast,
-} from "./api";
+} from "@/pages/admin/coupons/api";
 import {
   benefitText,
   COUPON_STATUS_LABEL,
@@ -37,9 +32,14 @@ import {
   periodLines,
   registeredDateText,
   TITLE,
-} from "./copy";
-import { COUPONS_PATH } from "./paths";
-import { couponStatus } from "./status";
+} from "@/pages/admin/coupons/copy";
+import { COUPONS_PATH } from "@/pages/admin/coupons/paths";
+import { couponStatus } from "@/pages/admin/coupons/status";
+import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
+import { toastError, toastSuccess } from "@/pages/admin/shared/adminToast";
+import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
+import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
+import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 
 // 명세 CPN-01#5 의 칸 순서. 관리하기 칸은 고정 칸이라 따로 그린다.
 const LIST_COLUMNS = [

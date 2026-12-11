@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
-
+import {
+  buildSearchPreviewItems,
+  buildSearchPreviewRpc,
+} from "#api/_lib/knowledge/preview.js";
 import {
   RESOURCE_MATCH_THRESHOLD,
   TOPIC_MATCH_THRESHOLD,
   TOPIC_MAX_CHARS,
-} from "../performance/knowledge.js";
-import { buildSearchPreviewItems, buildSearchPreviewRpc } from "./preview.js";
+} from "#api/_lib/performance/knowledge.js";
 
 function row(id: string, similarity: number, content = "내용") {
   return {

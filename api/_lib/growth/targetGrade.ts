@@ -1,7 +1,7 @@
 // 목표 등급 역산과 입결 대비(명세 No.7, 78, 80, 81, 156, 157, 시안 1-14, 3-10).
 // 합격 가능성을 계산하지 않는다. 모든 출력은 위닝 내부 기준 참고 자료다.
 
-import type { SemesterKey } from "./types.js";
+import type { SemesterKey } from "#api/_lib/growth/types.js";
 
 interface BacksolveInput {
   completed: { key: SemesterKey; average: number; units?: number }[];

@@ -4,9 +4,9 @@ import {
   HERO_DESCRIPTION,
   HERO_EYEBROW,
   HERO_TITLE,
-} from "./constants";
-import SelectorBar from "./SelectorBar";
-import TrendingChips from "./TrendingChips";
+} from "@/pages/admissionResults/constants";
+import SelectorBar from "@/pages/admissionResults/SelectorBar";
+import TrendingChips from "@/pages/admissionResults/TrendingChips";
 
 interface TrendingItem {
   key: string;

@@ -3,7 +3,7 @@ import {
   buildGrantRow,
   INQUIRY_PROGRAM_KEY,
   validateGrantBody,
-} from "./grant.js";
+} from "#api/_lib/inquiry/ops/grant.js";
 
 const PID = "123e4567-e89b-42d3-a456-426614174000";
 const NOW = "2026-10-06T00:00:00.000Z";

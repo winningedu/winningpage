@@ -33,7 +33,7 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
-import RefundRequestModal from "./RefundRequestModal";
+import RefundRequestModal from "@/components/mypage/RefundRequestModal";
 
 const VIRTUAL = { bank: "신한", accountNumber: "110000" };
 const SELF_ORDER = {

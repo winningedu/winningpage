@@ -3,7 +3,7 @@ import {
   coverTitleFontSize,
   coverTitleLineCount,
   coverTitleMaxLines,
-} from "./coverTitleSize";
+} from "@/components/report/coverTitleSize";
 
 describe("coverTitleFontSize", () => {
   it("짧은 두 줄 제목은 기본 크기 7cqw 를 쓴다", () => {

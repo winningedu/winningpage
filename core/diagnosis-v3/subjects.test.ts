@@ -1,15 +1,15 @@
 import { describe, expect, test } from "vitest";
-import { OPTIONS } from "./options.js";
-import { COPY_TEXT } from "./source/copyText.js";
+import { OPTIONS } from "#core/diagnosis-v3/options.js";
+import { COPY_TEXT } from "#core/diagnosis-v3/source/copyText.js";
 import {
   judgeSubjects,
   MIDDLE_SUBJECT_CODES,
   middleAverage,
   SUBJECT_CODES,
   subjectTextId,
-} from "./subjects.js";
-import { CALC_EXAMPLE } from "./testFixtures.js";
-import type { DiagnosisV3Answers } from "./types.js";
+} from "#core/diagnosis-v3/subjects.js";
+import { CALC_EXAMPLE } from "#core/diagnosis-v3/testFixtures.js";
+import type { DiagnosisV3Answers } from "#core/diagnosis-v3/types.js";
 
 // PDF p3 (고2): 내신 국어 1.0, 수학 1.5, 영어 1.5, 사회 1.25, no mock,
 // 7번 과목마다 오르내림 (5), 7-1 수학 (2), 7-2 내려갔어요 (2).

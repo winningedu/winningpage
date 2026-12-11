@@ -22,7 +22,7 @@ async function loadStudentSignupRoute(schoolSignup: boolean) {
   vi.doMock("@/config/site", () => ({
     site: { features: { schoolSignup } },
   }));
-  const { default: authRoutes } = await import("./authRoutes");
+  const { default: authRoutes } = await import("@/routes/authRoutes");
   const route = findRoute(authRoutes, "/signup/student")?.route;
   return {
     Component: route?.Component,
@@ -61,7 +61,7 @@ describe("authRoutes 위닝식 학생 가입 경로", () => {
     vi.doMock("@/config/site", () => ({
       site: { features: { schoolSignup } },
     }));
-    const { default: authRoutes } = await import("./authRoutes");
+    const { default: authRoutes } = await import("@/routes/authRoutes");
     return findRoute(authRoutes, path)?.route;
   }
 
@@ -94,7 +94,7 @@ describe("authRoutes 카카오 가입 방법 선택", () => {
     vi.doMock("@/config/site", () => ({
       site: { features: { schoolSignup: false } },
     }));
-    const { default: authRoutes } = await import("./authRoutes");
+    const { default: authRoutes } = await import("@/routes/authRoutes");
     const found = findRoute(authRoutes, "/signup/method");
 
     expect(found?.route.Component).toBe(
@@ -110,7 +110,7 @@ describe("authRoutes 카카오 결과 화면", () => {
     vi.doMock("@/config/site", () => ({
       site: { features: { schoolSignup: false } },
     }));
-    const { default: authRoutes } = await import("./authRoutes");
+    const { default: authRoutes } = await import("@/routes/authRoutes");
     const found = findRoute(authRoutes, "/login/kakao");
     const method = findRoute(authRoutes, "/signup/method");
 
@@ -128,7 +128,7 @@ describe("authRoutes 카카오 연결 화면", () => {
     vi.doMock("@/config/site", () => ({
       site: { features: { schoolSignup: false } },
     }));
-    const { default: authRoutes } = await import("./authRoutes");
+    const { default: authRoutes } = await import("@/routes/authRoutes");
     const found = findRoute(authRoutes, "/login/kakao/link");
 
     expect(found?.route.Component).toBe(

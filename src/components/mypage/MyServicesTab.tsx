@@ -6,6 +6,9 @@ import {
   type MyServiceGrant,
   myServiceGrantsResponse,
 } from "#shared/mypage/service-grants.js";
+import MyPageModalShell from "@/components/mypage/MyPageModalShell";
+import ModalFooter from "@/components/mypage/modal/ModalFooter";
+import ServiceCard from "@/components/mypage/ServiceCard";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { siteWording } from "@/config/wording";
 import { useAuth } from "@/context/AuthProvider";
@@ -22,9 +25,6 @@ import {
   SURVEY_FIRST_STEP_PATH,
   SURVEY_REPORT_PATH,
 } from "@/lib/renewalSurvey";
-import MyPageModalShell from "./MyPageModalShell";
-import ModalFooter from "./modal/ModalFooter";
-import ServiceCard from "./ServiceCard";
 
 /**
  * 마이페이지 "나의 서비스" 탭 — Figma hsokTD6OilcNEXyCR24sn4

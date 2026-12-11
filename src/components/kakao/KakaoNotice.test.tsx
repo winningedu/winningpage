@@ -3,7 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { describe, expect, it } from "vitest";
-import KakaoNotice from "./KakaoNotice";
+import KakaoNotice from "@/components/kakao/KakaoNotice";
 
 function StateProbe() {
   return <p data-testid="state">{JSON.stringify(useLocation().state)}</p>;

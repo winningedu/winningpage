@@ -6,7 +6,7 @@ import {
   QNA_FILE_NAME_MAX,
   QNA_UPLOAD_ERROR,
   uploadUrlBody,
-} from "./uploads.js";
+} from "#shared/qna/uploads.js";
 
 describe("checkUploadFile", () => {
   const file = (fileName: string, mimeType: string, byteSize = 10) =>

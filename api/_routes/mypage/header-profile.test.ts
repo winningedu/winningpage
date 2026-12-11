@@ -2,7 +2,7 @@
 // 이메일이나 사용자명으로 다른 행을 찾지 않는다. 관리자는 RLS 로 남의 행도 보여서, 그렇게 찾으면 다른 사람 이름이 헤더에 뜬다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { GOOD_TOKEN, ME } from "../../_lib/mypage/mypage.testkit.js";
+import { GOOD_TOKEN, ME } from "#api/_lib/mypage/mypage.testkit.js";
 
 interface Query {
   token: string;
@@ -18,7 +18,7 @@ const state = vi.hoisted(() => ({
   >,
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
@@ -34,7 +34,7 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
   }),
 }));
 
-vi.mock("../../_lib/supabaseUser.js", () => ({
+vi.mock("#api/_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: (token: string) => ({
     from: (table: string) => {
       expect(table).toBe("profiles");
@@ -57,8 +57,8 @@ vi.mock("../../_lib/supabaseUser.js", () => ({
   }),
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { headerProfile } from "./header-profile.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { headerProfile } from "#api/_routes/mypage/header-profile.js";
 
 const app = createRootApp().route("/api/mypage/header-profile", headerProfile);
 

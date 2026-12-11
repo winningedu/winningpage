@@ -15,7 +15,9 @@ vi.mock("@/config/site", () => ({
   },
 }));
 
-const { requirePremiumAvailableMiddleware } = await import("./routeMiddleware");
+const { requirePremiumAvailableMiddleware } = await import(
+  "@/lib/routeMiddleware"
+);
 
 describe("requirePremiumAvailableMiddleware - 프리미엄 노출(winning)", () => {
   it("통과한다(redirect하지 않는다)", async () => {

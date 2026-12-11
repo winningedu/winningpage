@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import TrendingChips from "./TrendingChips";
+import TrendingChips from "@/pages/admissionResults/TrendingChips";
 
 const items = [
   { key: "a", label: "활성칩", universityKey: "u", departmentKey: "d" },

@@ -6,10 +6,10 @@
 // 계약은 shared/diagnosis/student-name.ts.
 
 import type { z } from "zod";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
 import type { studentNameResponse } from "#shared/diagnosis/student-name.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
 
 const guard = user({
   unhandledMessage: "이름을 불러오지 못했습니다.",

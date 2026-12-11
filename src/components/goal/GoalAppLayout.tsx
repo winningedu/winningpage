@@ -3,10 +3,10 @@ import {
   AppShellSidebarProvider,
   AppShellSidebarTrigger,
 } from "@/components/app-shell/AppShellSidebar";
+import GoalSidebar from "@/components/goal/GoalSidebar";
 import SiteHeader from "@/components/SiteHeader";
 import RouteLoadingOverlay from "@/components/ui/RouteLoadingOverlay";
 import { SidebarInset } from "@/components/ui/sidebar";
-import GoalSidebar from "./GoalSidebar";
 
 // 접근 가드(로그인 → 이용권 → 온보딩 완료) 확정(2026-08-10) — App.jsx에서 이 레이아웃의
 // 라우트 그룹에 middleware(src/lib/routeMiddleware.ts)를 건다(2026-08-15 컴포넌트 가드 →

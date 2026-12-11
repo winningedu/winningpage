@@ -4,7 +4,7 @@ import {
   type Captured,
   callRoute,
   type HonoRoute,
-} from "./adminRoute.testkit.js";
+} from "#api/_lib/adminRoute.testkit.js";
 
 export function callHandler(
   route: HonoRoute,

@@ -5,7 +5,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import TargetUniversity from "./TargetUniversity";
+import TargetUniversity from "@/pages/goal/TargetUniversity";
 
 const mockFetchGoalStudent = vi.fn();
 const mockSubmitGoalIntakeUpdate = vi.fn();

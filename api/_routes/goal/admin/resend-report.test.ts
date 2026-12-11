@@ -9,7 +9,10 @@
 // 절대 재발송 후보가 될 수 없다(자동 발송 자체가 아직 안 일어났다).
 
 import { describe, expect, test } from "vitest";
-import { buildResendResponse, validateResendPeriod } from "./resend-report.js";
+import {
+  buildResendResponse,
+  validateResendPeriod,
+} from "#api/_routes/goal/admin/resend-report.js";
 
 // validateResendPeriod의 네 번째 인자는 "오늘 날짜"가 아니라 실제 "지금 시각"이다
 // (QA — 당일 발송 시각(daily 22:00·weekly 08:00·monthly 23:00, 전부 KST) 전에도

@@ -2,8 +2,8 @@
 
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { describe, expect, test, vi } from "vitest";
-import { writeConsoleAuditLog } from "./audit.js";
-import type { ConsoleActor } from "./types.js";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
+import type { ConsoleActor } from "#api/_lib/console/types.js";
 
 const TEACHER: ConsoleActor = {
   kind: "homeroom",

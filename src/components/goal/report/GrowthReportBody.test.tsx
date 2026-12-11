@@ -5,8 +5,10 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import GrowthReportBody, {
+  type GrowthReport,
+} from "@/components/goal/report/GrowthReportBody";
 import { site } from "@/config/site";
-import GrowthReportBody, { type GrowthReport } from "./GrowthReportBody";
 
 /** heading을 아예 생략한(=undefined 아님, 키 자체가 없는) 리포트. exactOptionalPropertyTypes
  * 때문에 `makeReport({ heading: undefined })`는 쓸 수 없다 — 키를 지워서 만든다. */

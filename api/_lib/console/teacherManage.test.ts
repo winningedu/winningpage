@@ -5,9 +5,9 @@ import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "./consoleTestKit.js";
-import { reissueTeacherAccount } from "./teacherManage.js";
-import type { ConsoleActor } from "./types.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { reissueTeacherAccount } from "#api/_lib/console/teacherManage.js";
+import type { ConsoleActor } from "#api/_lib/console/types.js";
 
 const kit = { state: null as unknown as KitState };
 

@@ -12,15 +12,7 @@
 // src/components/goal/subjectTokens.js가 프론트에서 담당한다.
 
 import type { z } from "zod";
-import {
-  workbookCreateBody,
-  workbookDeleteBody,
-  type workbookDeleteResponse,
-  workbookPutBody,
-  type workbookResponse,
-  type workbooksListResponse,
-} from "#shared/goal/workbooks.js";
-import { goalFail } from "../../_lib/goal/problem.js";
+import { goalFail } from "#api/_lib/goal/problem.js";
 import {
   buildWorkbookPayload,
   canShelveWorkbook,
@@ -33,12 +25,20 @@ import {
   openGoalSession,
   PAID_MESSAGE,
   updateWorkbookOwned,
-} from "../../_lib/goal/repo.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
+} from "#api/_lib/goal/repo.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
+import {
+  workbookCreateBody,
+  workbookDeleteBody,
+  type workbookDeleteResponse,
+  workbookPutBody,
+  type workbookResponse,
+  type workbooksListResponse,
+} from "#shared/goal/workbooks.js";
 
 const NOT_FOUND = { detail: "문제집을 찾을 수 없습니다." };
 const UNHANDLED = { detail: "처리 중 오류가 발생했습니다." };

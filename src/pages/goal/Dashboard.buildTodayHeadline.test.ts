@@ -4,7 +4,7 @@ import {
   mapNearestSchedules,
   pickWelcomeHeadline,
   resolveDaySchedule,
-} from "./Dashboard";
+} from "@/pages/goal/Dashboard";
 
 // QA 행304 — "오늘의 조언"에 "오늘 달성률 N% (목표 대비)"가 없었다. 규칙 기반 문구
 // 확장 회귀 테스트(LLM 아님).

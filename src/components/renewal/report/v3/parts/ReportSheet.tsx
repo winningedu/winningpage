@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
+import CopyText from "@/components/renewal/report/v3/parts/CopyText";
+import {
+  REPORT_LABELS,
+  TOTAL_PAGES,
+} from "@/components/renewal/report/v3/parts/labels";
 import { site } from "@/config/site";
-import CopyText from "./CopyText";
-import { REPORT_LABELS, TOTAL_PAGES } from "./labels";
 
 interface ReportSheetProps {
   /** Fixed page number 1..16; the cover has none. */

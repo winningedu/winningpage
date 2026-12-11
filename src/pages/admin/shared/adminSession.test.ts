@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/supabase", () => ({ supabase: { auth: mocks } }));
 
-import { getFreshSupabaseAccessTokenOrSignOut } from "./adminSession";
+import { getFreshSupabaseAccessTokenOrSignOut } from "@/pages/admin/shared/adminSession";
 
 beforeEach(() => {
   localStorage.clear();

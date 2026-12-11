@@ -12,7 +12,7 @@ import {
   reasonBody,
   redemptionResultSchema,
   userSearchQuery,
-} from "./contract.js";
+} from "#shared/coupon/contract.js";
 
 const PAYLOAD = {
   slug: "welcome",

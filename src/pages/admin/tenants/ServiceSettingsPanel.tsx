@@ -4,7 +4,10 @@ import { Input } from "@/components/ui/input";
 import { ActionButton } from "@/pages/admin/shared/formFields";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
-import { fetchServiceSettings, putServiceSetting } from "./api";
+import {
+  fetchServiceSettings,
+  putServiceSetting,
+} from "@/pages/admin/tenants/api";
 import {
   buildServiceRows,
   enableRow,
@@ -13,8 +16,8 @@ import {
   settingPayload,
   type UsageDefaults,
   validateServiceRow,
-} from "./serviceSettings";
-import { tenantKeys } from "./tenantQueries";
+} from "@/pages/admin/tenants/serviceSettings";
+import { tenantKeys } from "@/pages/admin/tenants/tenantQueries";
 
 interface ServiceSettingsPanelProps {
   tenantId: string;

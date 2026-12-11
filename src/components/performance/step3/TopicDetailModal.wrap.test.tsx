@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import TopicDetailModal from "./TopicDetailModal";
+import TopicDetailModal from "@/components/performance/step3/TopicDetailModal";
 
 describe("TopicDetailModal 푸터 버튼", () => {
   it("좁은 폭에서 줄어들 수 있다", () => {
