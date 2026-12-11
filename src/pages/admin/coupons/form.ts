@@ -121,6 +121,17 @@ export function autoForm(): AutoCouponForm {
   };
 }
 
+// 임시저장한 자동발급 쿠폰은 지금 저장할 수 있는 조합(기한 없음, 횟수 제한)으로만 만들어졌다.
+export function rowToAutoForm(row: CouponRow): AutoCouponForm {
+  return {
+    ...rowToForm(row),
+    expiry: "none",
+    valid_days: "",
+    use_limit: "limit",
+    use_count: String(row.max_uses_per_user),
+  };
+}
+
 // 지정 발행 화면은 종료일을 비우면 없는 것이다. 임시저장한 쿠폰은 쓸 수 없게 꺼 둔다.
 export function designatedPayload(
   form: CouponForm,

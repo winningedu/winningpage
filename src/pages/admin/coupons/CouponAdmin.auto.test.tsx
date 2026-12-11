@@ -292,3 +292,89 @@ test.each([
     expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
   },
 );
+
+const autoDraft = {
+  ...couponRow,
+  title: "가입 축하 쿠폰",
+  discount_amount: 3000,
+  grant_on_signup: true,
+  is_active: false,
+  is_draft: true,
+};
+
+async function openAutoEdit() {
+  on("GET", "admin/coupons/c1", autoDraft);
+  const view = renderCoupons("/admin/coupons/c1/auto");
+  await screen.findByDisplayValue("가입 축하 쿠폰");
+  return view;
+}
+
+test("임시저장한 자동발급 쿠폰의 수정은 목록에서 전용 화면을 새 창으로 연다", async () => {
+  on("GET", "admin/coupons", listBody({ items: [autoDraft] }));
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  const { router } = renderCoupons();
+
+  fireEvent.click(await screen.findByRole("button", { name: "수정" }));
+
+  expect(open).toHaveBeenCalledWith(
+    "/admin/coupons/c1/auto",
+    "_blank",
+    "noopener,noreferrer",
+  );
+  expect(router.state.location.pathname).toBe("/admin/coupons");
+});
+
+test("자동발급 쿠폰 수정 화면은 등록과 같은 칸에 저장된 값을 채워 연다", async () => {
+  await openAutoEdit();
+
+  expect(
+    screen.getByRole("heading", { level: 1, name: "자동 발급 쿠폰 정보" }),
+  ).toBeVisible();
+  expect(screen.getByRole("radio", { name: "신규 회원가입" })).toBeChecked();
+  expect(screen.getByRole("radio", { name: "금액 할인" })).toBeChecked();
+  expect(screen.getByRole("spinbutton", { name: "할인 금액" })).toHaveValue(
+    3000,
+  );
+  const expiry = within(screen.getByRole("group", { name: "사용 기한" }));
+  expect(expiry.getByRole("radio", { name: "제한 없음" })).toBeChecked();
+  const uses = within(screen.getByRole("group", { name: "사용 횟수" }));
+  expect(uses.getByRole("radio", { name: "제한" })).toBeChecked();
+  expect(uses.getByRole("textbox", { name: "최대 사용 횟수" })).toHaveValue(
+    "1",
+  );
+  expect(screen.getByRole("textbox", { name: "총 발행 수량" })).toHaveValue("");
+});
+
+test("자동발급 쿠폰 수정 화면의 등록은 같은 쿠폰을 고쳐 저장한다", async () => {
+  on("PATCH", "admin/coupons/c1", couponRow);
+  vi.spyOn(window, "close").mockImplementation(() => {});
+  const { router } = await openAutoEdit();
+  setName("가입 환영 쿠폰");
+
+  press("등록");
+
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe("/admin/coupons"),
+  );
+  expect(callsTo("PATCH", "admin/coupons/c1")[0]?.options.json).toMatchObject({
+    title: "가입 환영 쿠폰",
+    grant_type: "granted",
+    grant_on_signup: true,
+    valid_until: null,
+    max_uses_per_user: 1,
+    is_draft: false,
+    is_active: true,
+  });
+});
+
+test.each([
+  ["임시저장이 아닌 쿠폰", { is_draft: false, is_active: true }],
+  ["지정 발행 임시저장 쿠폰", { grant_on_signup: false }],
+])("%s 은 자동발급 수정 화면으로 열지 않는다", async (_name, over) => {
+  on("GET", "admin/coupons/c1", { ...autoDraft, ...over });
+  const { router } = renderCoupons("/admin/coupons/c1/auto");
+
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe("/admin/coupons"),
+  );
+});

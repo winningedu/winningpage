@@ -16,6 +16,7 @@ export default function CouponAdmin() {
       <Route path="new" element={<CouponFormPage />} />
       <Route path="new/designated" element={<DesignatedCouponPage />} />
       <Route path="new/auto" element={<AutoCouponPage />} />
+      <Route path=":id/auto" element={<AutoCouponPage />} />
       <Route path=":id/edit" element={<CouponFormPage />} />
       <Route path=":id/designated" element={<DesignatedCouponPage />} />
       <Route path=":id/history" element={<CouponHistory />} />
