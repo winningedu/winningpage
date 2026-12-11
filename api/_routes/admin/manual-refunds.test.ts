@@ -75,23 +75,66 @@ const CONTEXT = {
   refund_account_hint: null,
   has_live_pass: true,
   payer_phone: null,
-  items: [{ order_item_id: 11, name: "성장설계", live: true, revoked: false }],
+  cash_allowed: false,
+  items: [
+    {
+      order_item_id: 11,
+      name: "성장설계",
+      live: true,
+      revoked: false,
+      pass_usage: null,
+      components: [
+        { grant_id: "9b2c7a3e-1111-4c2d-9a10-000000000001", name: "성장설계" },
+      ],
+    },
+  ],
 };
 
+const GRANT_A = "9b2c7a3e-1111-4c2d-9a10-000000000001";
+const GRANT_B = "9b2c7a3e-1111-4c2d-9a10-000000000002";
+
 const quoteRow = (refund_amount: number) => ({
-  data: [{ order_id: "ORD-1", refund_amount }],
+  data: [{ order_id: "ORD-1", refund_amount, within_withdrawal: false }],
   error: null,
 });
 
 beforeEach(() => {
   tables = {};
-  rpcs = {};
+  rpcs = {
+    fn_manual_refund_cash_allowed: () => ({ data: false, error: null }),
+  };
   kit.toss.mockReset();
 });
 
 describe("GET /context", () => {
   const get = (orderId = "ORD-1") =>
     callRoute(route("/context"), { query: { orderId } });
+
+  test("항목마다 이용권의 사용 횟수와 유효기간을 붙인다(REV-01-2#2)", async () => {
+    rpcs.fn_manual_refund_context = () => ({ data: CONTEXT, error: null });
+    tables.program_access_grants = () => ({
+      data: [
+        {
+          order_item_id: 11,
+          granted_sessions: 20,
+          granted_months: 1,
+          validity_days: null,
+          paid_amount: 90000,
+          revoked_at: null,
+          order_items: { list_price: 100000 },
+          performance_credit_ledger: [{ delta: -3 }],
+        },
+      ],
+      error: null,
+    });
+    setup();
+
+    const r = await get();
+
+    expect(
+      manualRefundContextSchema.parse(r.body).items[0]?.pass_usage,
+    ).toEqual({ used: 3, total: 20, months: 1, days: null });
+  });
 
   test("관리자 토큰으로 컨텍스트 함수를 부르고 결과를 그대로 돌려준다", async () => {
     rpcs.fn_manual_refund_context = () => ({ data: CONTEXT, error: null });
@@ -103,8 +146,30 @@ describe("GET /context", () => {
     expect(manualRefundContextSchema.parse(r.body)).toEqual(CONTEXT);
     expect(userRecorder.rpcCalls).toEqual([
       { name: "fn_manual_refund_context", args: { p_order_id: "ORD-1" } },
+      {
+        name: "fn_manual_refund_cash_allowed",
+        args: { p_order_id: "ORD-1" },
+      },
     ]);
   });
+
+  test.each([true, false])(
+    "현금 환급을 고를 수 있는지는 DB 판정 %s 를 그대로 싣는다(REV-01-2#7)",
+    async (allowed) => {
+      rpcs.fn_manual_refund_context = () => ({ data: CONTEXT, error: null });
+      rpcs.fn_manual_refund_cash_allowed = () => ({
+        data: allowed,
+        error: null,
+      });
+      setup();
+
+      const r = await get();
+
+      expect(manualRefundContextSchema.parse(r.body).cash_allowed).toBe(
+        allowed,
+      );
+    },
+  );
 
   // 학생이 결제한 주문을 학부모 명의 계좌로 환불받는 현금 전용 건은 송금 전에 결제한 학생에게 전화로 확인한다. 그때만 휴대폰을 내려준다.
   test.each([
@@ -119,7 +184,7 @@ describe("GET /context", () => {
   ])(
     "payer_phone 은 %o, 결제자 휴대폰 %s 에서 %s 다",
     async (flags, phone, expected) => {
-      const { payer_phone: _omit, ...fromDb } = CONTEXT;
+      const { payer_phone: _omit, cash_allowed: _flag, ...fromDb } = CONTEXT;
       rpcs.fn_manual_refund_context = () => ({
         data: {
           ...fromDb,
@@ -161,7 +226,7 @@ describe("GET /context", () => {
   ])(
     "휴대폰을 읽는 %s 조회가 실패하면 500 이고 휴대폰 칸을 비워 내리지 않는다",
     async (_table, failing) => {
-      const { payer_phone: _omit, ...fromDb } = CONTEXT;
+      const { payer_phone: _omit, cash_allowed: _flag, ...fromDb } = CONTEXT;
       rpcs.fn_manual_refund_context = () => ({
         data: {
           ...fromDb,
@@ -241,6 +306,7 @@ describe("GET /quote", () => {
       final: 50000,
       clamped_reason: null,
       max_refund: 90000,
+      refund_due_date: null,
     });
     expect(userRecorder.rpcCalls.at(-1)).toEqual({
       name: "fn_refund_quote",
@@ -252,11 +318,58 @@ describe("GET /quote", () => {
     });
   });
 
+  test("고른 구성(grantIds)을 환불 계산 함수에 넘긴다(REV-01-2#6)", async () => {
+    rpcs.fn_manual_refund_context = () => ({ data: CONTEXT, error: null });
+    rpcs.fn_refund_quote = () => quoteRow(28000);
+    setup();
+
+    const r = await get({ grantIds: `${GRANT_A},${GRANT_B}` });
+
+    expect(r.status).toBe(200);
+    expect(userRecorder.rpcCalls.at(-1)?.args).toMatchObject({
+      p_grant_ids: [GRANT_A, GRANT_B],
+    });
+  });
+
+  // 2026-12-04 는 금요일, 2026-12-05 는 토요일이다.
+  test.each([
+    ["2026-12-01", "2026-12-04"],
+    ["2026-12-04", "2026-12-09"],
+    ["2026-12-05", "2026-12-09"],
+  ])(
+    "청약철회 기간 안 요청 %s 의 환급 기한은 3영업일째인 %s 다(REV-01-2#6)",
+    async (requestDate, due) => {
+      rpcs.fn_manual_refund_context = () => ({ data: CONTEXT, error: null });
+      rpcs.fn_refund_quote = () => ({
+        data: [{ refund_amount: 50000, within_withdrawal: true }],
+        error: null,
+      });
+      setup();
+
+      const r = await get({ requestDate });
+
+      expect(manualRefundQuoteSchema.parse(r.body).refund_due_date).toBe(due);
+    },
+  );
+
   test("보기 권한뿐이면 403 이고 함수를 부르지 않는다(DB 함수가 edit 를 본다)", async () => {
     setup("view");
     const r = await get();
     expect(r.status).toBe(403);
     expect(userRecorder.rpcCalls).toHaveLength(0);
+  });
+
+  // fn_manual_refund_context 는 API 가 붙이는 칸(payer_phone)을 돌려주지 않는다.
+  test("API 가 붙이는 칸이 없는 DB 컨텍스트로도 금액을 계산한다", async () => {
+    const { payer_phone: _omit, ...fromDb } = CONTEXT;
+    rpcs.fn_manual_refund_context = () => ({ data: fromDb, error: null });
+    rpcs.fn_refund_quote = () => quoteRow(50000);
+    setup();
+
+    const r = await get();
+
+    expect(r.status).toBe(200);
+    expect(manualRefundQuoteSchema.parse(r.body).final).toBe(50000);
   });
 
   test("계산값이 최대 환불 금액을 넘으면 최대 금액으로 맞추고 이유를 max 로 돌려준다", async () => {
@@ -271,6 +384,7 @@ describe("GET /quote", () => {
       final: 90000,
       clamped_reason: "max",
       max_refund: 90000,
+      refund_due_date: null,
     });
   });
 
@@ -487,6 +601,30 @@ describe("POST / 현금", () => {
     expect(fingerprints[0]).not.toBe(fingerprints[2]);
   });
 
+  test("고른 구성은 견적과 예약에 넘기고 지문에도 담는다(REV-01-2#6)", async () => {
+    const reserved: Record<string, unknown>[] = [];
+    rpcs.fn_manual_refund_context = () => ({ data: CONTEXT, error: null });
+    rpcs.fn_refund_quote = () => quoteRow(50000);
+    rpcs.fn_manual_refund_reserve = (args) => {
+      reserved.push(args);
+      return { data: reservedRow(), error: null };
+    };
+    setup();
+
+    await post({ adjusted: false, grantIds: [GRANT_A, GRANT_B] });
+    expect(
+      userRecorder.rpcCalls.find((call) => call.name === "fn_refund_quote")
+        ?.args,
+    ).toMatchObject({ p_grant_ids: [GRANT_A, GRANT_B] });
+
+    await post({ adjusted: false, grantIds: [GRANT_B, GRANT_A] });
+    await post({ adjusted: false, grantIds: [GRANT_A] });
+
+    expect(reserved[0]?.p_grant_ids).toEqual([GRANT_A, GRANT_B]);
+    expect(reserved[0]?.p_fingerprint).toBe(reserved[1]?.p_fingerprint);
+    expect(reserved[0]?.p_fingerprint).not.toBe(reserved[2]?.p_fingerprint);
+  });
+
   test("환불 계좌는 숫자만 남겨 넘긴다", async () => {
     rpcs.fn_manual_refund_reserve = () => ({
       data: reservedRow(),
@@ -515,8 +653,14 @@ describe("POST / 현금", () => {
     [
       "WC143",
       409,
+      "이 주문에 처리 중인 환불 신청이 있습니다. 환불 신청 내역에서 처리해 주세요.",
+    ],
+    [
+      "WC163",
+      409,
       '이 주문에 처리 중인 수동처리가 있습니다. "처리 중"에서 마무리해 주세요.',
     ],
+    ["WC164", 409, "결제가 끝나지 않은 주문입니다. 창을 다시 열어 주세요."],
     [
       "WC144",
       409,
@@ -532,6 +676,12 @@ describe("POST / 현금", () => {
     ["WC148", 400, "환불 사유는 1자 이상 200자 이하로 적어 주세요."],
     ["WC149", 400, "환불 종류, 방법, 고른 항목이 맞지 않습니다."],
     ["WC150", 400, "환불할 항목을 하나 이상 골라 주세요."],
+    ["WC058", 400, "환불 계좌 정보를 모두 입력해주세요."],
+    [
+      "WC132",
+      409,
+      "토스 결제 취소로 돌려줄 수 있는 결제입니다. 토스가 취소할 수 없다고 답한 뒤에만 현금 환급할 수 있습니다.",
+    ],
     [
       "WC151",
       400,

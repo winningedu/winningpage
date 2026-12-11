@@ -25,6 +25,11 @@ const RPC_ERRORS: Record<string, RpcProblem> = {
     code: "WC130",
     message: "송금증 또는 송금 내역을 입력해주세요.",
   },
+  WC058: {
+    status: 400,
+    code: "WC058",
+    message: "환불 계좌 정보를 모두 입력해주세요.",
+  },
   WC141: {
     status: 409,
     code: "WC141",
@@ -39,13 +44,30 @@ const RPC_ERRORS: Record<string, RpcProblem> = {
     status: 409,
     code: "WC143",
     message:
-      '이 주문에 처리 중인 수동처리가 있습니다. "처리 중"에서 마무리해 주세요.',
+      "이 주문에 처리 중인 환불 신청이 있습니다. 환불 신청 내역에서 처리해 주세요.",
   },
   WC144: {
     status: 409,
     code: "WC144",
     message:
       "다른 환불이 먼저 처리되어 최대 환불 금액이 바뀌었습니다. 창을 다시 열어 주세요.",
+  },
+  WC163: {
+    status: 409,
+    code: "WC163",
+    message:
+      '이 주문에 처리 중인 수동처리가 있습니다. "처리 중"에서 마무리해 주세요.',
+  },
+  WC132: {
+    status: 409,
+    code: "WC132",
+    message:
+      "토스 결제 취소로 돌려줄 수 있는 결제입니다. 토스가 취소할 수 없다고 답한 뒤에만 현금 환급할 수 있습니다.",
+  },
+  WC164: {
+    status: 409,
+    code: "WC164",
+    message: "결제가 끝나지 않은 주문입니다. 창을 다시 열어 주세요.",
   },
   WC153: {
     status: 404,

@@ -23,6 +23,13 @@ const PRODUCT = {
   is_active: true,
   is_orderable: true,
   created_at: "2026-12-01T00:00:00Z",
+  badge: null,
+  display_starts_on: null,
+  display_ends_on: null,
+  duration_months: 1,
+  session_quota: null,
+  validity_days: null,
+  base_monthly_price: null,
   is_bundle: false,
 };
 
@@ -80,14 +87,26 @@ describe("params 와 상품 본문", () => {
     expect(productIdParams.safeParse({ id: PRODUCT.id }).success).toBe(true);
   });
 
-  test("추천 배지는 불리언만 받는다", () => {
-    expect(productUpdateBody.parse({ is_recommended: true })).toEqual({
+  // PRD-03#2.1: 수정 화면의 칸은 등록 화면과 같다. pricing, terms 가 null 이면 저장된 값을 그대로 둔다.
+  test("상품 수정 본문은 화면의 칸을 모두 받는다", () => {
+    const body = {
+      name: "성장설계 1개월",
+      summary: null,
+      status: "hidden",
       is_recommended: true,
-    });
+      display_starts_on: null,
+      display_ends_on: null,
+      base_monthly_price: null,
+      pricing: null,
+      terms: null,
+    };
+    expect(productUpdateBody.parse(body)).toEqual(body);
     expect(
-      productUpdateBody.safeParse({ is_recommended: "true" }).success,
+      productUpdateBody.safeParse({ ...body, is_recommended: "true" }).success,
     ).toBe(false);
-    expect(productUpdateBody.safeParse({}).success).toBe(false);
+    expect(productUpdateBody.safeParse({ is_recommended: true }).success).toBe(
+      false,
+    );
   });
 });
 

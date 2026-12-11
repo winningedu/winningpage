@@ -4,6 +4,7 @@ import {
   useBlocker,
   useNavigate,
   useParams,
+  useSearchParams,
 } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,6 +32,7 @@ import {
   moneyText,
   ORG_CODE_GRANTED_CONFLICT_TEXT,
   ORG_CODE_HELPER_TEXT,
+  QUANTITY_ERROR_TEXT,
   SLUG_DUPLICATE_TEXT,
   TITLE,
   UNSAVED_CONFIRM_TEXT,
@@ -43,11 +45,12 @@ import {
   generateGiftCode,
   isFieldShown,
   NULLABLE_KEYS,
+  rowToCopyForm,
   rowToForm,
   validateForm,
 } from "@/pages/admin/coupons/form";
 import { NullableField } from "@/pages/admin/coupons/NullableField";
-import { COUPONS_PATH } from "@/pages/admin/coupons/paths";
+import { COPY_SOURCE_PARAM, COUPONS_PATH } from "@/pages/admin/coupons/paths";
 import type { CouponForm } from "@/pages/admin/coupons/types";
 import {
   toastError,
@@ -57,9 +60,9 @@ import {
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
 
-type NullableFormKey = "valid_until" | "max_uses_per_user" | "max_redemptions";
+type NullableFormKey = "valid_until" | "max_uses_per_user";
 
-// NULLABLE_KEYS 의 세 필드만 `${key}_mode` 짝이 있다.
+// NULLABLE_KEYS 의 두 필드만 `${key}_mode` 짝이 있다.
 function isNullableFormKey(key: keyof CouponForm): key is NullableFormKey {
   return NULLABLE_KEYS.includes(key);
 }
@@ -68,7 +71,13 @@ function isNullableFormKey(key: keyof CouponForm): key is NullableFormKey {
 export default function CouponFormPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const detail = useCoupon(id);
+  const [searchParams] = useSearchParams();
+  // 복제는 등록 화면에 원본 id 를 붙여 연다(CPN-01#15).
+  const sourceId =
+    id === undefined
+      ? (searchParams.get(COPY_SOURCE_PARAM) ?? undefined)
+      : undefined;
+  const detail = useCoupon(id ?? sourceId);
   useLoadErrorToast(detail.error);
 
   // 없는 쿠폰이나 잘못된 id 면 빈 폼을 두지 않고 목록으로 보낸다.
@@ -76,20 +85,29 @@ export default function CouponFormPage() {
     if (detail.error) navigate(COUPONS_PATH, { replace: true });
   }, [detail.error, navigate]);
 
-  if (id === undefined)
+  if (id === undefined && sourceId === undefined)
     return <CouponFormView key="new" initial={emptyForm()} />;
 
   if (!detail.data) {
     return (
       <div>
         <h1 className="mb-5 text-2xl font-semibold text-foreground">
-          {TITLE} 수정
+          {TITLE} {id === undefined ? "등록" : "수정"}
         </h1>
         <AdminDetailSkeleton
           rows={FORM_KEYS.length + 1}
           label="쿠폰 정보를 불러오는 중입니다."
         />
       </div>
+    );
+  }
+
+  if (sourceId !== undefined) {
+    return (
+      <CouponFormView
+        key={`copy-${sourceId}`}
+        initial={rowToCopyForm(detail.data)}
+      />
     );
   }
 
@@ -172,7 +190,6 @@ function CouponFormView({
   function applyGiftCodePreset() {
     patch({
       code: generateGiftCode(),
-      max_redemptions_mode: "value",
       max_redemptions: 1,
     });
   }
@@ -187,6 +204,10 @@ function CouponFormView({
       }
       if (invalidKey === "valid_from") {
         toastWarning(VALID_PERIOD_ORDER_TEXT);
+        return;
+      }
+      if (invalidKey === "max_redemptions") {
+        toastWarning(QUANTITY_ERROR_TEXT);
         return;
       }
       toastWarning(
@@ -255,7 +276,8 @@ function CouponFormView({
                 key !== "valid_from" &&
                 key !== "stackable" &&
                 key !== "grant_on_signup" &&
-                key !== "max_discount_amount" && (
+                key !== "max_discount_amount" &&
+                key !== "max_redemptions" && (
                   <span className="ml-1 text-red-500">*</span>
                 )}
             </div>
@@ -537,12 +559,27 @@ function CouponFormView({
                 </div>
               )}
 
+              {key === "max_redemptions" && (
+                <span className="block w-40">
+                  <Input
+                    // number 칸은 틀린 글자를 빈 값으로 넘겨 한도 없음으로 저장된다.
+                    type="text"
+                    inputMode="numeric"
+                    aria-label={FIELD_LABEL.max_redemptions}
+                    placeholder="무제한"
+                    value={form.max_redemptions}
+                    onChange={(e) => patch({ max_redemptions: e.target.value })}
+                    className={INPUT_CLASS}
+                  />
+                </span>
+              )}
+
               {isNullableFormKey(key) && (
                 <NullableField
                   fieldKey={key}
                   type={key === "valid_until" ? "date" : "number"}
                   mode={form[`${key}_mode`]}
-                  // NULLABLE_KEYS(valid_until/max_uses_per_user/max_redemptions)는
+                  // NULLABLE_KEYS(valid_until/max_uses_per_user)는
                   // 항상 string|number 필드다, boolean 필드는 이 목록에 없다.
                   value={form[key] as string | number}
                   onChange={patch}

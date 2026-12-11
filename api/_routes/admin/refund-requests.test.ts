@@ -6,10 +6,20 @@ import {
   callRoute,
   createAdminFake,
   createRecorder,
+  firstQuery,
   problemCode,
   type Respond,
   type Result,
 } from "#api/_lib/adminRoute.testkit.js";
+
+const toss = vi.hoisted(() => ({
+  fetch: vi.fn(),
+}));
+
+vi.mock("#api/_lib/tossFetch.js", () => ({ tossFetch: toss.fetch }));
+
+// setup 파일이 감사 적재를 막아 두므로, 마스킹 해제 기록을 보는 이 파일은 실제 모듈을 쓴다.
+vi.unmock("#api/_lib/accessLog/adminWrite.js");
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,
@@ -33,10 +43,14 @@ vi.mock("#api/_lib/supabaseUser.js", () => ({
 import { app } from "#api/_routes/app.js";
 import {
   refundBadgeSchema,
+  refundCashExportSchema,
   refundCashPendingListSchema,
   refundDetailSchema,
   refundRowSchema,
 } from "#shared/refund/contract.js";
+
+// 감사 행을 실제로 적재하게 한다(vitest.setup.ts 는 기본으로 끈다).
+vi.unmock("#api/_lib/accessLog/adminWrite.js");
 
 const route = (path: string) => ({
   app,
@@ -47,10 +61,13 @@ let tables: Record<string, Respond> = {};
 let rpcs: Record<string, (args: Record<string, unknown>) => Result> = {};
 let userRecorder: ReturnType<typeof createRecorder>;
 
+let adminRpcs: Record<string, (args: Record<string, unknown>) => Result> = {};
+
 function setup(level: string | null = "edit") {
   kit.admin = createAdminFake({
     permissions: level ? [{ resource_key: "refundRequests", level }] : [],
     tables,
+    rpcs: adminRpcs,
   });
   userRecorder = createRecorder({}, rpcs);
   kit.user = { rpc: userRecorder.rpc };
@@ -67,6 +84,10 @@ beforeEach(() => {
   kit.tokens = [];
   tables = {};
   rpcs = {};
+  toss.fetch.mockReset();
+  adminRpcs = {
+    fn_refund_max_amount: () => ({ data: 8000, error: null }),
+  };
 });
 
 describe("POST /:id/transition", () => {
@@ -161,6 +182,26 @@ describe("POST /:id/transition", () => {
 });
 
 describe("현금 환급", () => {
+  const account = { bank: "88", account: "110123456789", holder: "결제자" };
+  const cashArgs = {
+    p_refund_request_id: 7,
+    p_refund_bank: "88",
+    p_refund_account: "110123456789",
+    p_refund_holder: "결제자",
+  };
+
+  // 현금 환급은 받는 계좌를 꼭 받는다(REV-01-2#7).
+  test("계좌가 없으면 400 이고 아무 함수도 부르지 않는다", async () => {
+    setup();
+    const r = await callRoute(route("/:id/cash"), {
+      method: "POST",
+      query: { id: "7" },
+      body: {},
+    });
+    expect(r.status).toBe(400);
+    expect(userRecorder.rpcCalls).toEqual([]);
+  });
+
   test("POST /:id/cash 는 현금 환급 등록 함수를 부른다", async () => {
     rpcs.fn_start_cash_refund = () => ({
       data: { id: 7, status: "cash_pending" },
@@ -171,13 +212,13 @@ describe("현금 환급", () => {
     const r = await callRoute(route("/:id/cash"), {
       method: "POST",
       query: { id: "7" },
-      body: {},
+      body: { account },
     });
 
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ id: 7, status: "cash_pending" });
     expect(userRecorder.rpcCalls).toEqual([
-      { name: "fn_start_cash_refund", args: { p_refund_request_id: 7 } },
+      { name: "fn_start_cash_refund", args: cashArgs },
     ]);
   });
 
@@ -193,10 +234,97 @@ describe("현금 환급", () => {
     const r = await callRoute(route("/:id/cash"), {
       method: "POST",
       query: { id: "7" },
-      body: {},
+      body: { account },
     });
     expect(r.status).toBe(status);
     expect(problemCode(r.body)).toBe(code);
+  });
+
+  test("카드 취소 결과를 모르는 신청의 현금 환급(WC167)은 카드 환불을 다시 누르라고 알린다", async () => {
+    rpcs.fn_start_cash_refund = () => ({
+      data: null,
+      error: { code: "WC167" },
+    });
+    setup();
+    const r = await callRoute(route("/:id/cash"), {
+      method: "POST",
+      query: { id: "7" },
+      body: { account },
+    });
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({
+      code: "WC167",
+      detail:
+        "카드 환불 결과를 확인하지 못했어요. 카드 환불을 다시 눌러 확인해 주세요.",
+    });
+  });
+
+  test("처리할 수 없는 상태의 현금 환급 등록은 이미 처리된 신청이라고 알린다", async () => {
+    rpcs.fn_start_cash_refund = () => ({
+      data: null,
+      error: { code: "WC036" },
+    });
+    setup();
+    const r = await callRoute(route("/:id/cash"), {
+      method: "POST",
+      query: { id: "7" },
+      body: { account },
+    });
+    expect(r.body).toMatchObject({
+      detail: "이미 처리된 신청입니다. 창을 다시 열어 주세요.",
+    });
+  });
+
+  // 창에서 고친 금액과 사유를 먼저 남기고 현금 환급으로 넘긴다(REV-01-2#5). 현금 환급은 결제사에 보내는 금액이 아니다.
+  test("금액을 보내면 금액 함수를 부른 뒤 현금 환급으로 넘긴다", async () => {
+    rpcs.fn_set_refund_amount = () => ({ data: { id: 7 }, error: null });
+    rpcs.fn_start_cash_refund = () => ({
+      data: { id: 7, status: "cash_pending" },
+      error: null,
+    });
+    setup();
+
+    const r = await callRoute(route("/:id/cash"), {
+      method: "POST",
+      query: { id: "7" },
+      body: { amount: 4000, adjustReason: " 일부 이용 ", account },
+    });
+
+    expect(r.status).toBe(200);
+    expect(userRecorder.rpcCalls).toEqual([
+      {
+        name: "fn_set_refund_amount",
+        args: {
+          p_refund_request_id: 7,
+          p_amount: 4000,
+          p_reason: "일부 이용",
+          p_card: false,
+        },
+      },
+      { name: "fn_start_cash_refund", args: cashArgs },
+    ]);
+  });
+
+  test("금액 함수가 거절하면 현금 환급으로 넘기지 않는다", async () => {
+    rpcs.fn_set_refund_amount = () => ({
+      data: null,
+      error: { code: "WC144" },
+    });
+    setup();
+
+    const r = await callRoute(route("/:id/cash"), {
+      method: "POST",
+      query: { id: "7" },
+      body: { amount: 9000, adjustReason: "x", account },
+    });
+
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({
+      code: "WC144",
+      detail:
+        "다른 환불이 먼저 처리되어 최대 환불 금액이 바뀌었습니다. 창을 다시 열어 주세요.",
+    });
+    expect(userRecorder.rpcCalls).toHaveLength(1);
   });
 
   test("완료는 송금 증빙을 다듬어 넘긴다", async () => {
@@ -258,6 +386,29 @@ describe("현금 환급", () => {
   });
 });
 
+const DETAIL = {
+  id: 7,
+  order_id: "o1",
+  order_name: "[이용권] 학습진단",
+  amount: 8000,
+  reason: "단순 변심",
+  status: "approved",
+  approval_status: "approved",
+  reject_reason: null,
+  created_at: "2026-12-01T00:00:00Z",
+  user_id: "u-payer",
+  student_profile_id: "u-student",
+  account_parent_named: false,
+  admin_memo: null,
+};
+
+const DETAIL_ORDER = {
+  list_amount: 10000,
+  discount_amount: 2000,
+  amount: 8000,
+  paid_at: "2026-11-30T00:00:00Z",
+};
+
 describe("읽기", () => {
   test("GET /:id 는 신청, 이름, 주문 금액을 돌려준다", async () => {
     tables = {
@@ -274,6 +425,7 @@ describe("읽기", () => {
         user_id: "u-payer",
         student_profile_id: "u-student",
         account_parent_named: true,
+        admin_memo: null,
       }),
       orders: ok({
         list_amount: 10000,
@@ -301,8 +453,271 @@ describe("읽기", () => {
       payer_name: "QA학부모",
       student_name: "QA학생",
       account_parent_named: true,
+      admin_memo: null,
       order: { list_amount: 10000, discount_amount: 2000, amount: 8000 },
     });
+  });
+
+  // 2026-12-03T15:30:00Z 는 서울에서 12월 4일(금) 00:30 이다.
+  test.each([
+    [true, "Asia/Seoul", "2026-12-09"],
+    [true, "UTC", "2026-12-08"],
+    [false, "Asia/Seoul", null],
+  ])(
+    "GET /:id 의 환급 기한은 청약철회 %s, 결제자 시간대 %s 면 %s 다(REV-01-2#6)",
+    async (within, zone, due) => {
+      tables = {
+        refund_requests: ok({
+          ...DETAIL,
+          created_at: "2026-12-03T15:30:00Z",
+          within_withdrawal: within,
+        }),
+        orders: ok(DETAIL_ORDER),
+        profiles: ok([{ id: "u-payer", name: "QA학부모", time_zone: zone }]),
+      };
+      setup("view");
+
+      const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+      expect(refundDetailSchema.parse(r.body).refund_due_date).toBe(due);
+    },
+  );
+
+  // 창을 다시 열면 "환불 금액" 줄은 약관 기준 금액이고, 조정한 금액과 사유는 따로 온다(REV-01-2#5, #6).
+  test.each([
+    [
+      { amount: 4000, quoted_amount: 8000, adjust_reason: "일부 이용" },
+      { amount: 8000, adjusted: { amount: 4000, reason: "일부 이용" } },
+    ],
+    [
+      { amount: 8000, quoted_amount: null, adjust_reason: null },
+      { amount: 8000, adjusted: null },
+    ],
+  ])("GET /:id 는 %o 를 %o 로 돌려준다", async (stored, expected) => {
+    tables = {
+      refund_requests: ok({ ...DETAIL, ...stored }),
+      orders: ok(DETAIL_ORDER),
+      profiles: ok([]),
+    };
+    setup("view");
+
+    const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+    expect(r.status).toBe(200);
+    expect(refundDetailSchema.parse(r.body)).toMatchObject(expected);
+  });
+
+  test("GET /:id 는 그 주문의 최대 환불 금액을 싣는다", async () => {
+    tables = {
+      refund_requests: ok(DETAIL),
+      orders: ok(DETAIL_ORDER),
+      profiles: ok([]),
+    };
+    adminRpcs.fn_refund_max_amount = (args) => ({
+      data: args.p_order_id === "o1" ? 5000 : 0,
+      error: null,
+    });
+    setup("view");
+
+    const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+    expect(r.status).toBe(200);
+    expect(refundDetailSchema.parse(r.body).max_refund).toBe(5000);
+  });
+
+  // "취소 상품"의 사용 횟수와 유효기간(REV-01-2#2). 구성이 여럿인 줄을 어떻게 보일지는 정해지지 않아 싣지 않는다.
+  const grant = (over: object) => ({
+    order_item_id: 11,
+    granted_sessions: 20,
+    granted_months: 1,
+    validity_days: null,
+    paid_amount: 8000,
+    revoked_at: null,
+    order_items: { list_price: 10000 },
+    performance_credit_ledger: [{ delta: -2 }, { delta: -1 }],
+    ...over,
+  });
+  test.each([
+    [[grant({})], null, { used: 3, total: 20, months: 1, days: null }],
+    [
+      [
+        grant({
+          granted_sessions: null,
+          granted_months: null,
+          validity_days: 30,
+          performance_credit_ledger: [],
+        }),
+      ],
+      [11],
+      { used: null, total: null, months: null, days: 30 },
+    ],
+    [
+      [grant({}), grant({ order_item_id: 12 })],
+      [12],
+      { used: 3, total: 20, months: 1, days: null },
+    ],
+    [[grant({}), grant({})], null, null],
+  ])(
+    "GET /:id 는 부여 %o, 신청 항목 %o 의 사용 횟수와 유효기간을 %o 로 싣는다",
+    async (grants, itemIds, expected) => {
+      tables = {
+        refund_requests: ok({ ...DETAIL, order_item_ids: itemIds }),
+        orders: ok(DETAIL_ORDER),
+        profiles: ok([]),
+        program_access_grants: ok(grants),
+      };
+      setup("view");
+
+      const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+      expect(r.status).toBe(200);
+      expect(refundDetailSchema.parse(r.body).pass_usage).toEqual(expected);
+    },
+  );
+
+  // 카드 환불은 결제사에서 더 취소할 수 있는 금액을 넘지 못한다(REV-01-2#5). 조회가 안 되면 상한을 지어내지 않는다.
+  test.each([
+    ["pk1", { ok: true, json: { balanceAmount: 3000 } }, 3000],
+    ["pk1", { ok: false, json: { code: "NOT_FOUND_PAYMENT" } }, null],
+    [null, { ok: true, json: { balanceAmount: 3000 } }, null],
+  ])(
+    "GET /:id 의 provider_balance 는 결제 키 %s, 조회 답 %o 에서 %s 다",
+    async (paymentKey, reply, expected) => {
+      toss.fetch.mockResolvedValue({
+        ok: reply.ok,
+        status: reply.ok ? 200 : 404,
+        json: async () => reply.json,
+      });
+      tables = {
+        refund_requests: ok(DETAIL),
+        orders: ok({ ...DETAIL_ORDER, payment_key: paymentKey }),
+        profiles: ok([]),
+      };
+      setup("view");
+
+      const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+      expect(r.status).toBe(200);
+      expect(refundDetailSchema.parse(r.body).provider_balance).toBe(expected);
+      expect(JSON.stringify(r.body)).not.toContain("pk1");
+    },
+  );
+
+  // 현금 환급을 시작할 수 있는 신청에만 저장된 계좌를 내려 창이 미리 채운다(REV-01-2#7).
+  const stored = {
+    refund_bank: "88",
+    refund_account: "110123456789",
+    refund_holder: "결제자",
+  };
+  test.each([
+    [
+      { ...stored, status: "approved" },
+      { bank: "88", account: "110123456789", holder: "결제자" },
+    ],
+    [{ ...stored, status: "completed" }, null],
+    [{ status: "approved", refund_bank: null, refund_account: null }, null],
+  ])("GET /:id 의 payer_account 는 %o 에서 %o 다", async (row, expected) => {
+    tables = {
+      refund_requests: ok({ ...DETAIL, ...row }),
+      orders: ok(DETAIL_ORDER),
+      profiles: ok([]),
+    };
+    setup("edit");
+
+    const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+    expect(refundDetailSchema.parse(r.body).payer_account).toEqual(expected);
+    expect(r.body).not.toHaveProperty("refund_account");
+  });
+
+  // 결제사에 이미 보낸 금액이 있으면 창은 그 금액으로만 다시 보낸다(취소 뒤에는 balanceAmount 가 줄어 있다).
+  // 전체 계좌번호는 환불을 처리하는 창의 미리 채움에만 쓴다(REV-01-2#7). 조회 권한만으로는 접근 기록 없이 내리지 않는다.
+  test("GET /:id 는 조회 권한만 있으면 payer_account 를 싣지 않는다", async () => {
+    tables = {
+      refund_requests: ok({ ...DETAIL, ...stored }),
+      orders: ok(DETAIL_ORDER),
+      profiles: ok([]),
+    };
+    setup("view");
+
+    const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+    expect(r.status).toBe(200);
+    expect(refundDetailSchema.parse(r.body).payer_account).toBeNull();
+    expect(JSON.stringify(r.body)).not.toContain(stored.refund_account);
+  });
+
+  test.each([
+    [4000, 4000],
+    [null, null],
+  ])(
+    "GET /:id 의 sent_amount 는 보낸 금액 %s 에서 %s 다",
+    async (cardSent, expected) => {
+      tables = {
+        refund_requests: ok({ ...DETAIL, card_sent_amount: cardSent }),
+        orders: ok(DETAIL_ORDER),
+        profiles: ok([]),
+      };
+      setup("view");
+
+      const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+      expect(refundDetailSchema.parse(r.body).sent_amount).toBe(expected);
+      expect(r.body).not.toHaveProperty("card_sent_amount");
+    },
+  );
+
+  // 시스템이 만든 늦은 승인 환불은 결제 전액만 돌려준다(WC135). 창은 금액 조정을 막는다.
+  test.each([
+    [true, true],
+    [false, false],
+  ])(
+    "GET /:id 의 amount_fixed 는 시스템 생성 %s 에서 %s 다",
+    async (createdBySystem, expected) => {
+      tables = {
+        refund_requests: ok({
+          ...DETAIL,
+          created_by_system: createdBySystem,
+        }),
+        orders: ok(DETAIL_ORDER),
+        profiles: ok([]),
+      };
+      setup("view");
+
+      const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+      expect(refundDetailSchema.parse(r.body).amount_fixed).toBe(expected);
+    },
+  );
+
+  test("GET /:id 는 관리자 메모를 읽어 돌려준다(REV-02-1#2)", async () => {
+    tables = {
+      refund_requests: ok({
+        id: 7,
+        order_id: "o1",
+        order_name: "[이용권] 학습진단",
+        amount: 8000,
+        reason: "단순 변심",
+        status: "reviewing",
+        approval_status: "approved",
+        reject_reason: null,
+        created_at: "2026-12-01T00:00:00Z",
+        user_id: "u-payer",
+        student_profile_id: "u-student",
+        account_parent_named: false,
+        admin_memo: "통화 후 처리",
+      }),
+      orders: ok(null),
+      profiles: ok([]),
+    };
+    const admin = setup("view");
+
+    const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+    expect(refundDetailSchema.parse(r.body).admin_memo).toBe("통화 후 처리");
+    expect(
+      argsOf(firstQuery(admin, "refund_requests"), "select")?.[0],
+    ).toContain("admin_memo");
   });
 
   // 학부모 명의 계좌로 받는 환불은 송금 전에 결제한 학생에게 전화로 확인한다. 휴대폰은 그 경우에만 내려준다.
@@ -327,6 +742,7 @@ describe("읽기", () => {
           user_id: "u-payer",
           student_profile_id: "u-student",
           account_parent_named: parentNamed,
+          admin_memo: null,
         }),
         orders: ok({
           list_amount: 10000,
@@ -370,13 +786,17 @@ describe("읽기", () => {
       { method: "계좌이체", transfer: { bankCode: "88" } },
       true,
     ],
-    [{ created_by_system: false, card_cancel_refused_at: null }, {}, false],
+    // 원 결제수단으로 돌려줄 수 있으면 고객 신청도 카드 환불만이다(REV-01-2#7).
+    [{ created_by_system: false, card_cancel_refused_at: null }, {}, true],
+    // 토스가 계좌를 거절한 적이 있으면 현금 환급을 고를 수 있다(REV-02-1#2).
+    [{ created_by_system: false, refund_account_rejections: 1 }, {}, false],
     // 학부모 명의 계좌로 받는 시스템 신청은 현금 환급으로만 처리한다(REV-02#1).
     [
       {
         created_by_system: true,
         card_cancel_refused_at: null,
         account_parent_named: true,
+        admin_memo: null,
       },
       { virtualAccount: { bank: "신한" } },
       false,
@@ -398,6 +818,9 @@ describe("읽기", () => {
           user_id: "u-payer",
           student_profile_id: "u-student",
           account_parent_named: false,
+          card_cancel_refused_at: null,
+          refund_account_rejections: 0,
+          admin_memo: null,
           ...flags,
         }),
         orders: ok({
@@ -406,6 +829,7 @@ describe("읽기", () => {
           amount: 8000,
           paid_at: "2026-11-30T00:00:00Z",
           raw,
+          payment_key: "pk1",
         }),
         profiles: ok([]),
       };
@@ -418,6 +842,110 @@ describe("읽기", () => {
       expect(detail.card_only).toBe(cardOnly);
       // 주문 raw 는 응답에 싣지 않는다.
       expect(detail.order).not.toHaveProperty("raw");
+    },
+  );
+
+  // 보낸 금액이나 취소 응답이 남으면 돈이 이미 나갔을 수 있어, 계좌 거절이나 학부모 명의가 있어도 현금 환급을 내지 않는다(fn_start_cash_refund WC167).
+  test.each([
+    { card_sent_amount: 8000 },
+    { toss_cancel: { cancelAmount: 8000 } },
+  ])("GET /:id 는 %o 가 남은 신청을 card_only 로 낸다", async (stored) => {
+    tables = {
+      refund_requests: ok({
+        ...DETAIL,
+        account_parent_named: true,
+        card_cancel_refused_at: "2026-12-11T00:00:00Z",
+        refund_account_rejections: 1,
+        ...stored,
+      }),
+      orders: ok({ ...DETAIL_ORDER, payment_key: "pk1" }),
+      profiles: ok([]),
+    };
+    setup("view");
+
+    const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+    expect(refundDetailSchema.parse(r.body).card_only).toBe(true);
+    expect(r.body).not.toHaveProperty("toss_cancel");
+  });
+
+  test("결제 승인 키가 없는 주문은 결제사에 취소를 보낼 수 없어 card_only 가 아니다(REV-01-2#7)", async () => {
+    tables = {
+      refund_requests: ok({
+        id: 7,
+        order_id: "o1",
+        order_name: "[이용권] 학습진단",
+        amount: 8000,
+        reason: "환불",
+        status: "approved",
+        approval_status: "approved",
+        reject_reason: null,
+        created_at: "2026-12-01T00:00:00Z",
+        user_id: "u-payer",
+        student_profile_id: "u-student",
+        account_parent_named: false,
+        created_by_system: false,
+        card_cancel_refused_at: null,
+        refund_account_rejections: 0,
+        admin_memo: null,
+      }),
+      orders: ok({
+        list_amount: 8000,
+        discount_amount: 0,
+        amount: 8000,
+        paid_at: "2026-11-30T00:00:00Z",
+        raw: {},
+        payment_key: null,
+      }),
+      profiles: ok([]),
+    };
+    setup("view");
+
+    const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+    expect(r.status).toBe(200);
+    expect(refundDetailSchema.parse(r.body).card_only).toBe(false);
+  });
+
+  // 토스가 환불 계좌를 거절하고 아직 새 계좌를 받지 못한 신청이다. 창이 직접 받은 계좌와 현금 환급을 안내한다(REV-02#1).
+  test.each([
+    ["2026-12-11T00:00:00Z", true],
+    [null, false],
+  ])(
+    "GET /:id 의 account_rejected 는 계좌 거절 시각 %s 에서 %s 다",
+    async (rejectedAt, expected) => {
+      tables = {
+        refund_requests: ok({
+          id: 7,
+          order_id: "o1",
+          order_name: "[이용권] 학습진단",
+          amount: 8000,
+          reason: "단순 변심",
+          status: "approved",
+          approval_status: "approved",
+          reject_reason: null,
+          created_at: "2026-12-01T00:00:00Z",
+          user_id: "u-payer",
+          student_profile_id: "u-student",
+          account_parent_named: false,
+          refund_account_rejected_at: rejectedAt,
+          admin_memo: null,
+        }),
+        orders: ok({
+          list_amount: 10000,
+          discount_amount: 2000,
+          amount: 8000,
+          paid_at: "2026-11-30T00:00:00Z",
+        }),
+        profiles: ok([]),
+      };
+      setup("view");
+
+      const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+      expect(r.status).toBe(200);
+      expect(refundDetailSchema.parse(r.body).account_rejected).toBe(expected);
+      expect(r.body).not.toHaveProperty("refund_account_rejected_at");
     },
   );
 
@@ -514,7 +1042,65 @@ describe("읽기", () => {
     expect(manuals && argsOf(manuals, "in")).toEqual(["id", [7]]);
   });
 
-  test("GET /badge 는 접수와 검토중 건수를 센다", async () => {
+  test("GET /cash-pending 은 받는 계좌를 끝 네 자리만 남기고 가려 싣는다(REV-01-2#8)", async () => {
+    tables = {
+      admin_refund_ledger: ok([
+        {
+          id: 7,
+          source: "request",
+          student_name: "QA학생",
+          program_name: "[이용권] 학습진단",
+          refund_amount: 8000,
+          processed_at: "2026-12-02T00:00:00Z",
+        },
+        {
+          id: 7,
+          source: "manual",
+          student_name: "QA학생",
+          program_name: "[이용권] 성장설계",
+          refund_amount: 5000,
+          processed_at: "2026-12-03T00:00:00Z",
+        },
+      ]),
+      refund_requests: ok([
+        {
+          id: 7,
+          account_parent_named: false,
+          refund_bank: "88",
+          refund_account: "110123456789",
+          refund_holder: "홍길동",
+        },
+      ]),
+      manual_refunds: ok([
+        {
+          id: 7,
+          account_parent_named: false,
+          refund_bank: "04",
+          refund_account: "0001234",
+          refund_holder: "김수기",
+        },
+      ]),
+    };
+    setup("view");
+
+    const r = await callRoute(route("/cash-pending"));
+
+    expect(r.status).toBe(200);
+    const { items } = refundCashPendingListSchema.parse(r.body);
+    expect(
+      items.map((item) => [
+        item.refund_bank,
+        item.refund_account_masked,
+        item.refund_holder,
+      ]),
+    ).toEqual([
+      ["88", "********6789", "홍길동"],
+      ["04", "***1234", "김수기"],
+    ]);
+    expect(JSON.stringify(r.body)).not.toContain("110123456789");
+  });
+
+  test("GET /badge 는 접수, 검토중, 승인 건수를 센다", async () => {
     tables = { refund_requests: () => ({ count: 3, error: null }) };
     const admin = setup("view");
 
@@ -525,7 +1111,7 @@ describe("읽기", () => {
     const query = admin.queries.find((q) => q.table === "refund_requests");
     expect(query && argsOf(query, "in")).toEqual([
       "status",
-      ["requested", "reviewing"],
+      ["requested", "reviewing", "approved"],
     ]);
   });
 
@@ -533,5 +1119,249 @@ describe("읽기", () => {
     setup(null);
     const r = await callRoute(route("/badge"));
     expect(r.status).toBe(403);
+  });
+
+  test("GET /cash-pending/badge 는 대장의 현금처리중 건수를 센다", async () => {
+    tables = { admin_refund_ledger: () => ({ count: 2, error: null }) };
+    const admin = setup("view");
+
+    const r = await callRoute(route("/cash-pending/badge"));
+
+    expect(r.status).toBe(200);
+    expect(refundBadgeSchema.parse(r.body)).toEqual({ open: 2 });
+    const query = admin.queries.find((q) => q.table === "admin_refund_ledger");
+    expect(query && argsOf(query, "eq")).toEqual(["status", "cash_pending"]);
+  });
+
+  test("승인 건이 현금처리중 대장 줄도 있어도 각 배지가 한 번씩만 센다", async () => {
+    // 같은 신청이 refund_requests(승인)와 대장 뷰(현금처리중) 양쪽에 있는 경우.
+    tables = {
+      refund_requests: () => ({ count: 1, error: null }),
+      admin_refund_ledger: () => ({ count: 1, error: null }),
+    };
+    const admin = setup("view");
+
+    const requests = await callRoute(route("/badge"));
+    const ledger = await callRoute(route("/cash-pending/badge"));
+
+    expect(requests.body).toEqual({ open: 1 });
+    expect(ledger.body).toEqual({ open: 1 });
+    // 신청 내역 배지는 상태 하나당 한 번만 나열한 집합을 센다(중복 상태로 같은 건을 두 번 세지 않는다).
+    const statuses = admin.queries
+      .filter((q) => q.table === "refund_requests")
+      .map((q) => argsOf(q, "in")?.[1] as string[]);
+    expect(statuses).toHaveLength(1);
+    const listed = statuses[0] ?? [];
+    expect(new Set(listed).size).toBe(listed.length);
+    // 대장 배지는 신청 내역 상태와 겹치지 않는 대장 쪽 현금처리중만 센다.
+    expect(
+      admin.queries
+        .filter((q) => q.table === "admin_refund_ledger")
+        .map((q) => argsOf(q, "eq")),
+    ).toEqual([["status", "cash_pending"]]);
+  });
+
+  test("권한이 없으면 현금처리중 배지도 403 이다", async () => {
+    setup(null);
+    const r = await callRoute(route("/cash-pending/badge"));
+    expect(r.status).toBe(403);
+  });
+});
+
+describe("현금 환불 대기 줄의 가리지 않은 계좌번호(REV-01-2#8, REV-01#16.3)", () => {
+  const get = () => callRoute(route("/cash-pending/manual/3/account"));
+  const seed = () => {
+    tables = {
+      manual_refunds: ok({ refund_account: "110123456789" }),
+      admin_access_logs: ok(null),
+    };
+    return setup("view");
+  };
+
+  test("현금 환불 대기 줄의 계좌번호를 준다", async () => {
+    const admin = seed();
+
+    const r = await get();
+
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ refund_account: "110123456789" });
+    const query = admin.queries.find((q) => q.table === "manual_refunds");
+    expect(query?.calls.filter((c) => c.method === "eq")).toHaveLength(2);
+  });
+
+  test("열람은 마스킹 해제(unmask)로 남고 기록에 번호는 없다", async () => {
+    const admin = seed();
+
+    await get();
+
+    const logged = () =>
+      admin.queries.find((q) => q.table === "admin_access_logs");
+    await vi.waitFor(() => expect(logged()).toBeDefined());
+    const row = logged()?.calls.find((c) => c.method === "insert")?.args[0];
+    expect(row).toMatchObject({
+      action: "unmask",
+      resource_key: "refundRequests",
+      meta: {
+        targetId: "3",
+        route: "/api/admin/refund-requests/cash-pending/manual/3/account",
+      },
+    });
+    expect(JSON.stringify(row)).not.toContain("6789");
+  });
+});
+
+describe("현금 환불 대기 목록 내려받기 줄(REV-01-2#8, REV-01#18)", () => {
+  test("전체 계좌번호를 주고 마스킹 해제로 남긴다", async () => {
+    tables = {
+      admin_refund_ledger: ok([
+        {
+          id: 3,
+          source: "manual",
+          student_name: "QA학생",
+          program_name: "[이용권] 성장설계",
+          refund_amount: 5000,
+          processed_at: "2026-12-03T00:00:00Z",
+        },
+      ]),
+      manual_refunds: ok([
+        {
+          id: 3,
+          account_parent_named: false,
+          refund_bank: "04",
+          refund_account: "0001234",
+          refund_holder: "홍길동",
+        },
+      ]),
+      admin_access_logs: ok(null),
+    };
+    const admin = setup("view");
+
+    const r = await callRoute(route("/cash-pending/export"));
+
+    expect(r.status).toBe(200);
+    expect(refundCashExportSchema.parse(r.body).items).toMatchObject([
+      { id: 3, source: "manual", refund_account: "0001234" },
+    ]);
+    const logged = () =>
+      admin.queries.find((q) => q.table === "admin_access_logs");
+    await vi.waitFor(() => expect(logged()).toBeDefined());
+    const row = logged()?.calls.find((c) => c.method === "insert")?.args[0];
+    expect(row).toMatchObject({
+      action: "unmask",
+      resource_key: "refundRequests",
+    });
+  });
+});
+
+describe("PATCH /:id/memo (REV-02-1#2)", () => {
+  const patch = (memo: unknown) =>
+    callRoute(route("/:id/memo"), {
+      method: "PATCH",
+      query: { id: "7" },
+      body: { memo },
+    });
+
+  // update 가 붙은 쿼리는 조건부 갱신, 아니면 그 신청이 있는지 보는 읽기다.
+  const requests =
+    (updated: unknown, existing: unknown = { id: 7 }): Respond =>
+    (query) => ({
+      data: argsOf(query, "update") ? updated : existing,
+      error: null,
+    });
+
+  test("메모를 덮어쓰고, 닫히지 않은 신청만 고르는 조건부 갱신이다", async () => {
+    tables = {
+      refund_requests: requests({ id: 7, admin_memo: "통화 후 처리" }),
+    };
+    const admin = setup("edit");
+
+    const r = await patch("통화 후 처리");
+
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ id: 7, admin_memo: "통화 후 처리" });
+    const update = firstQuery(admin, "refund_requests");
+    expect(argsOf(update, "update")?.[0]).toEqual({
+      admin_memo: "통화 후 처리",
+    });
+    expect(argsOf(update, "eq")).toEqual(["id", 7]);
+    expect(argsOf(update, "not")).toEqual([
+      "status",
+      "in",
+      "(completed,rejected)",
+    ]);
+    expect(argsOf(update, "neq")).toEqual(["approval_status", "rejected"]);
+  });
+
+  test("REV-02-1#2.6: 저장은 접근 기록에 수정으로 남고 메모 글은 싣지 않는다", async () => {
+    tables = {
+      refund_requests: requests({ id: 7, admin_memo: "통화 후 처리" }),
+    };
+    const admin = setup("edit");
+
+    await patch("통화 후 처리");
+
+    await vi.waitFor(() => {
+      const log = firstQuery(admin, "admin_access_logs");
+      expect(argsOf(log, "insert")?.[0]).toMatchObject({
+        action: "update",
+        meta: { method: "PATCH", status: 200, targetId: "7" },
+      });
+    });
+    expect(
+      JSON.stringify(argsOf(firstQuery(admin, "admin_access_logs"), "insert")),
+    ).not.toContain("통화 후 처리");
+  });
+
+  test("빈 메모는 null 로 비운다", async () => {
+    tables = { refund_requests: requests({ id: 7, admin_memo: null }) };
+    const admin = setup("edit");
+
+    const r = await patch("  ");
+
+    expect(r.status).toBe(200);
+    expect(argsOf(firstQuery(admin, "refund_requests"), "update")?.[0]).toEqual(
+      { admin_memo: null },
+    );
+  });
+
+  test("환불완료, 반려, 취소로 닫힌 신청은 409 REFUND_CLOSED 다", async () => {
+    tables = { refund_requests: requests(null) };
+    setup("edit");
+
+    const r = await patch("뒤늦은 메모");
+
+    expect(r.status).toBe(409);
+    expect(problemCode(r.body)).toBe("REFUND_CLOSED");
+  });
+
+  test("없는 신청은 404 다", async () => {
+    tables = { refund_requests: requests(null, null) };
+    setup("edit");
+
+    const r = await patch("메모");
+
+    expect(r.status).toBe(404);
+  });
+
+  test("조회 권한만 있으면 403 이고 쓰지 않는다", async () => {
+    const admin = setup("view");
+
+    const r = await patch("메모");
+
+    expect(r.status).toBe(403);
+    expect(admin.queries.map((query) => query.table)).not.toContain(
+      "refund_requests",
+    );
+  });
+
+  test("2000자를 넘으면 400 이고 쓰지 않는다", async () => {
+    const admin = setup("edit");
+
+    const r = await patch("가".repeat(2001));
+
+    expect(r.status).toBe(400);
+    expect(admin.queries.map((query) => query.table)).not.toContain(
+      "refund_requests",
+    );
   });
 });

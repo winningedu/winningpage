@@ -27,10 +27,13 @@ const CONTRACT = {
   productNames: ["목표관리 1개월", "수행평가 1개월"],
   paidAmount: 25000,
   paidAt: "2026-12-07T01:00:00Z",
-  usagePeriod: {
-    startsAt: "2026-12-06T15:00:00Z",
-    expiresAt: "2027-01-07T15:00:00Z",
-  },
+  usagePeriods: [
+    {
+      name: "목표관리",
+      startsAt: "2026-12-06T15:00:00Z",
+      expiresAt: "2027-01-07T15:00:00Z",
+    },
+  ],
   payerName: "김학부모",
   terms: { version: "Ver11", title: "결제 약관", content: "제1조 Ver11 본문" },
 };
@@ -59,7 +62,8 @@ describe("OrderContractDetails", () => {
     expect(screen.getByText("25,000원")).toBeVisible();
     // 브라우저 시간대로 바꿔 보인다.
     expect(screen.getByText("2026-12-07 10:00")).toBeVisible();
-    expect(screen.getByText("2026-12-07 ~ 2027-01-08")).toBeVisible();
+    // 만료 시각(2027-01-08 0시)은 배타 상한이라 마지막 이용일은 그 전날이다(PRD-04#10.6).
+    expect(screen.getByText("2026-12-07 ~ 2027-01-07")).toBeVisible();
     expect(screen.getByText("김학부모")).toBeVisible();
     expect(mocks.get).toHaveBeenCalledWith(
       "checkout/order-contract",
@@ -89,7 +93,7 @@ describe("OrderContractDetails", () => {
       productNames: [],
       paidAmount: null,
       paidAt: null,
-      usagePeriod: null,
+      usagePeriods: [],
       payerName: null,
       terms: null,
     });
@@ -112,12 +116,43 @@ describe("OrderContractDetails", () => {
   it("끝이 없는 이용 권한은 시작일만 보인다", async () => {
     mocks.get.mockResolvedValue({
       ...CONTRACT,
-      usagePeriod: { startsAt: "2026-12-06T15:00:00Z", expiresAt: null },
+      usagePeriods: [
+        {
+          name: "목표관리",
+          startsAt: "2026-12-06T15:00:00Z",
+          expiresAt: null,
+        },
+      ],
     });
 
     renderBlock();
 
     expect(await screen.findByText("2026-12-07부터")).toBeVisible();
+  });
+
+  it("서비스가 여럿이면 서비스마다 마지막 이용일을 보인다", async () => {
+    mocks.get.mockResolvedValue({
+      ...CONTRACT,
+      usagePeriods: [
+        {
+          name: "목표관리",
+          startsAt: "2026-12-06T15:00:00Z",
+          expiresAt: "2027-01-07T15:00:00Z",
+        },
+        {
+          name: "수행평가",
+          startsAt: "2026-12-06T15:00:00Z",
+          expiresAt: "2027-01-06T15:00:00Z",
+        },
+      ],
+    });
+
+    renderBlock();
+
+    expect(
+      await screen.findByText("목표관리 2026-12-07 ~ 2027-01-07"),
+    ).toBeVisible();
+    expect(screen.getByText("수행평가 2026-12-07 ~ 2027-01-06")).toBeVisible();
   });
 
   it("동의한 판의 본문이 저장되지 않았으면 링크 없이 버전만 보인다(최신 판으로 대신하지 않는다)", async () => {

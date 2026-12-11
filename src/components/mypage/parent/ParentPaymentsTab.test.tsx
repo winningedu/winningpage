@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
         schema.parse(await fn(...args)),
     }),
   get: vi.fn(),
+  post: vi.fn(),
 }));
 
 vi.mock("@/config/site", () => ({
@@ -24,7 +25,10 @@ vi.mock("@/context/AuthProvider", () => ({
 }));
 vi.mock("@/lib/http/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/http/client")>()),
-  api: { get: mocks.json((...args) => mocks.get(...args)) },
+  api: {
+    get: mocks.json((...args) => mocks.get(...args)),
+    post: mocks.json((...args) => mocks.post(...args)),
+  },
 }));
 vi.mock("@/lib/supabase", () => ({
   supabase: {
@@ -258,6 +262,30 @@ describe("ParentPaymentsTab 환불 요청 목록", () => {
     expect(
       await screen.findByText("환불받을 계좌를 입력해 주세요"),
     ).toBeInTheDocument();
+  });
+
+  it("REV-02#1: 반려한 자동 취소 신청은 행을 눌러 다시 신청한다", async () => {
+    mocks.post.mockResolvedValue({ id: 8 });
+    renderRefunds([
+      {
+        ...REFUND,
+        status: "rejected",
+        approval_status: "approved",
+        created_by_system: true,
+        can_reapply: true,
+      },
+    ]);
+
+    fireEvent.click(await screen.findByText("환불 다시 신청 가능"));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "다시 신청하기" }),
+    );
+
+    await vi.waitFor(() =>
+      expect(mocks.post).toHaveBeenCalledWith("mypage/refund-reapply", {
+        json: { refund_request_id: 7 },
+      }),
+    );
   });
 
   it("표시하지 않은 요청에는 라벨이 없다", async () => {

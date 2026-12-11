@@ -1,8 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { dayRangeUtc, ymdIn } from "#core/time/day.js";
+import { addDaysYmd, dayRangeUtc, dayStartUtc, ymdIn } from "#core/time/day.js";
 import { formatDateTime } from "#core/time/format.js";
 import { browserTimeZone } from "#core/time/zone.js";
 import type { RevenueServiceTab } from "#shared/revenue/services.js";
@@ -17,15 +17,20 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ApiError } from "@/lib/http/client";
-import { buildOverview } from "@/lib/revenueDashboard";
+import { buildOverview, countOrders } from "@/lib/revenueDashboard";
 import {
   type RevenueRow,
   revenuePendingQuery,
+  revenueRefundsQuery,
   revenueRowsKey,
   revenueRowsQuery,
   revenueServicesQuery,
 } from "@/pages/admin/revenue/api";
-import { formatMoney, formatPaidAt } from "@/pages/admin/revenue/format";
+import {
+  formatMoney,
+  formatPaidAt,
+  formatServiceName,
+} from "@/pages/admin/revenue/format";
 import ManualRefundDialog from "@/pages/admin/revenue/ManualRefundDialog";
 import PeriodPicker from "@/pages/admin/revenue/PeriodPicker";
 import ProcessingRefundDialog from "@/pages/admin/revenue/ProcessingRefundDialog";
@@ -35,12 +40,15 @@ import {
 } from "@/pages/admin/revenue/paymentDisplay";
 import RefundAmountDialog from "@/pages/admin/revenue/RefundAmountDialog";
 import RevenueDashboard from "@/pages/admin/revenue/RevenueDashboard";
+import RevenueDetailFilters, {
+  type PaidRange,
+} from "@/pages/admin/revenue/RevenueDetailFilters";
 import { refundKeys } from "@/pages/admin/revenue/refundApi";
 import { revenueExportRow } from "@/pages/admin/revenue/revenueExport";
 import SalesDetailDialog from "@/pages/admin/revenue/SalesDetailDialog";
 import { settlementBadgeQuery } from "@/pages/admin/settlement/api";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
-import { toastWarning } from "@/pages/admin/shared/adminToast";
+import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
 import { downloadCsv } from "@/pages/admin/shared/csvExport";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { useCanEditMenu } from "@/pages/admin/shared/sectionEditAccess";
@@ -95,6 +103,21 @@ const STATUS_TABS = ["결제완료", "환불대기", "환불완료"] as const;
 const STATUS_TAB =
   "h-auto flex-none px-4 py-2 font-medium group-data-horizontal/tabs:after:bottom-0 data-active:text-primary data-active:after:bg-primary";
 
+// 결제일 기간(REV-01#15)은 보는 사람의 시간대 하루로 자른다. 결제 일시가 없는 줄은 기간을 걸면 빠진다.
+function isPaidWithin(
+  paidAt: string | null,
+  { paidFrom, paidTo }: PaidRange,
+  timeZone: string,
+): boolean {
+  if (!paidFrom && !paidTo) return true;
+  if (!paidAt) return false;
+  const at = Date.parse(paidAt);
+  return (
+    (!paidFrom || at >= Date.parse(dayStartUtc(paidFrom, timeZone))) &&
+    (!paidTo || at < Date.parse(dayStartUtc(addDaysYmd(paidTo, 1), timeZone)))
+  );
+}
+
 export default function RevenueAdmin() {
   // 화면의 "오늘"과 기간은 보는 사람의 브라우저 시간대 기준이다.
   const timeZone = useMemo(() => browserTimeZone(), []);
@@ -108,6 +131,11 @@ export default function RevenueAdmin() {
   const periodFrom = searchParams.get("from") ?? monthStartYmd;
   const periodTo = searchParams.get("to") ?? todayYmd;
   const activeStatus = searchParams.get("status") ?? "all";
+  // 입력칸 값은 상태로 쥔다. 데이터 라우터의 주소 갱신은 전환(transition)이라
+  // 주소를 그대로 value 로 쓰면 한글 조합이 끊긴다.
+  const [keyword, setKeyword] = useState(searchParams.get("q") ?? "");
+  const paidFrom = searchParams.get("paidFrom") ?? "";
+  const paidTo = searchParams.get("paidTo") ?? "";
 
   // 올해 1월 1일~오늘. 전체 요약(REV-01#4)의 주간, 월간, 연간 금액을 이 한 번의 조회로
   // 다 계산한다(올해가 나머지 둘을 포함한다). 기간 선택과 상관없이 같다.
@@ -122,6 +150,9 @@ export default function RevenueAdmin() {
     revenueRowsQuery(periodRange.from, periodRange.toExclusive),
   );
 
+  const refundsQuery = useQuery(
+    revenueRefundsQuery(periodRange.from, periodRange.toExclusive),
+  );
   const servicesQuery = useQuery(revenueServicesQuery);
   // QA 274 「처리 필요 항목」, 환불 원장에서 대기 건수만 센다. 목록을 통째로
   // 받지 않고 count 만 받는다(화면이 쓰는 건 숫자뿐이고, 환불 신청에는
@@ -131,9 +162,10 @@ export default function RevenueAdmin() {
   const settlementBadge = useQuery(settlementBadgeQuery);
 
   // 처음 받을 때와 기간 키가 바뀔 때만 스켈레톤이다. 배경 재조회는 행을 그대로 둔다.
-  const loading = yearQuery.isPending || periodQuery.isPending;
+  const loading =
+    yearQuery.isPending || periodQuery.isPending || refundsQuery.isPending;
   const queryClient = useQueryClient();
-  const loadError = yearQuery.error ?? periodQuery.error;
+  const loadError = yearQuery.error ?? periodQuery.error ?? refundsQuery.error;
   const error = loadError
     ? loadError instanceof ApiError
       ? loadError.detail
@@ -227,6 +259,20 @@ export default function RevenueAdmin() {
     );
   }
 
+  function setFilterParams(patch: Record<string, string>) {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [key, value] of Object.entries(patch)) {
+          if (value) next.set(key, value);
+          else next.delete(key);
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  }
+
   function refresh() {
     void queryClient.resetQueries({ queryKey: revenueRowsKey });
   }
@@ -256,18 +302,37 @@ export default function RevenueAdmin() {
   // 상세 표와 내려받기는 고른 상태 탭의 줄만 본다(REV-01#12, #18). 탭 괄호 안은 서비스 탭을 건 줄의 건수다.
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = {};
+    const counted = new Set<string>();
     for (const row of filteredPeriod) {
-      if (row.status_word === null) continue;
+      if (row.status_word === null || counted.has(row.order_id)) continue;
+      counted.add(row.order_id);
       counts[row.status_word] = (counts[row.status_word] ?? 0) + 1;
     }
     return counts;
   }, [filteredPeriod]);
-  const detailRows = useMemo(
+  const detailRows = useMemo(() => {
+    const term = keyword.trim().toLowerCase();
+    return filteredPeriod.filter(
+      (row) =>
+        (activeStatus === "all" || row.status_word === activeStatus) &&
+        isPaidWithin(row.paid_at, { paidFrom, paidTo }, timeZone) &&
+        (term === "" ||
+          [row.student_name, row.order_id, row.approve_no, row.item_name].some(
+            (value) => value?.toLowerCase().includes(term),
+          )),
+    );
+  }, [filteredPeriod, activeStatus, keyword, paidFrom, paidTo, timeZone]);
+
+  // 환불 대장을 못 읽으면 환불 0원 카드를 지어내지 않고 기간별 대시보드를 그리지 않는다.
+  const filteredRefunds = useMemo(
     () =>
-      activeStatus === "all"
-        ? filteredPeriod
-        : filteredPeriod.filter((row) => row.status_word === activeStatus),
-    [filteredPeriod, activeStatus],
+      refundsQuery.error
+        ? undefined
+        : refundsQuery.data?.filter(
+            (refund) =>
+              activeService === "all" || refund.service_key === activeService,
+          ),
+    [refundsQuery.data, refundsQuery.error, activeService],
   );
 
   const overview = useMemo(
@@ -283,6 +348,9 @@ export default function RevenueAdmin() {
       `매출및결제_${periodFrom}_${periodTo}.csv`,
       detailRows.map(revenueExportRow),
       REVENUE_EXPORT_COLUMNS,
+    );
+    toastSuccess(
+      "CSV 파일이 다운로드되었습니다. (Excel에서 바로 열 수 있습니다)",
     );
   }
 
@@ -429,9 +497,10 @@ export default function RevenueAdmin() {
 
         {/* QA 274 총괄 대시보드, 파일18 「정산관리」의 정산 총괄표. 선택 기간과
           서비스 탭이 적용된 행(filteredPeriod)을 그대로 본다. */}
-        {!loading && (
+        {!loading && filteredRefunds && (
           <RevenueDashboard
             rows={filteredPeriod}
+            refunds={filteredRefunds}
             pending={pending}
             openSettlementDays={settlementBadge.data}
             timeZone={timeZone}
@@ -449,14 +518,29 @@ export default function RevenueAdmin() {
           </h2>
           <Button
             type="button"
-            variant="outline"
             size="lg"
+            className="bg-foreground text-background hover:bg-foreground/80"
             onClick={requestExport}
           >
-            <Download aria-hidden="true" />
             엑셀 다운로드
           </Button>
         </div>
+        <RevenueDetailFilters
+          keyword={keyword}
+          onKeywordChange={(q) => {
+            setKeyword(q);
+            setFilterParams({ q });
+          }}
+          paidRange={{ paidFrom, paidTo }}
+          onSearch={({ paidFrom, paidTo }) =>
+            setFilterParams({ paidFrom, paidTo })
+          }
+          onReset={() => {
+            setKeyword("");
+            setFilterParams({ q: "", paidFrom: "", paidTo: "" });
+            refresh();
+          }}
+        />
         <Tabs value={activeStatus} onValueChange={selectStatus}>
           <TabsList
             variant="line"
@@ -464,7 +548,7 @@ export default function RevenueAdmin() {
             className="group-data-horizontal/tabs:h-auto w-full flex-wrap justify-start border-b border-border bg-white px-6 shadow-sm"
           >
             <TabsTrigger value="all" className={STATUS_TAB}>
-              전체({filteredPeriod.length})
+              전체({countOrders(filteredPeriod)})
             </TabsTrigger>
             {STATUS_TABS.map((label) => (
               <TabsTrigger key={label} value={label} className={STATUS_TAB}>
@@ -531,7 +615,7 @@ export default function RevenueAdmin() {
                       colSpan={12}
                       className="whitespace-normal px-4 py-12 text-center text-muted-foreground"
                     >
-                      이 기간에 결제 내역이 없습니다.
+                      조건에 맞는 매출 내역이 없습니다.
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -549,7 +633,7 @@ export default function RevenueAdmin() {
                         {row.payer_phone_masked ?? "-"}
                       </TableCell>
                       <TableCell className="whitespace-normal px-4 py-3">
-                        {row.item_name || "-"}
+                        {formatServiceName(row.item_name)}
                       </TableCell>
                       <TableCell className="whitespace-normal px-4 py-3">
                         {row.student_name || "-"}

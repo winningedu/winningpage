@@ -2,10 +2,13 @@
 // 컨텍스트 모양은 fn_manual_refund_context(supabase/migrations/20261208065858_manual_refund_context.sql)가 돌려주는 jsonb 와 같다.
 
 import { z } from "zod";
+import { passUsageSchema } from "#shared/refund/contract.js";
 
 export type ManualRefundContext = z.output<typeof manualRefundContextSchema>;
 
 export type ManualRefundQuote = z.output<typeof manualRefundQuoteSchema>;
+
+export type ManualRefundQuoteParams = z.output<typeof manualRefundQuoteQuery>;
 
 export type ManualRefundCreateBody = z.input<typeof manualRefundCreateBody>;
 
@@ -35,9 +38,16 @@ const itemIdsQuery = z
   .regex(/^\d+(,\d+)*$/)
   .transform((value) => value.split(",").map(Number));
 
+/** grantIds 는 쉼표로 이은 구성(부여) id 다. 항목의 구성 일부만 환불할 때만 보낸다(REV-01-2#6). */
+const grantIdsQuery = z
+  .string()
+  .transform((value) => value.split(","))
+  .pipe(z.array(z.uuid()));
+
 export const manualRefundQuoteQuery = z.object({
   orderId: z.string().min(1),
   orderItemIds: itemIdsQuery.optional(),
+  grantIds: grantIdsQuery.optional(),
   requestDate: calendarDate,
 });
 
@@ -47,6 +57,10 @@ const contextItemSchema = z.object({
   name: text,
   live: z.boolean(),
   revoked: z.boolean(),
+  /** 사용 횟수와 유효기간(REV-01-2#2). DB 함수가 아니라 API 가 붙인다. 이용권이 여럿이거나 없으면 null 이다. */
+  pass_usage: passUsageSchema.nullable(),
+  /** 따로 환불할 수 있는 구성이다(REV-01-2#6). 거둔 구성과 덤은 빠진다. */
+  components: z.array(z.object({ grant_id: z.uuid(), name: z.string() })),
 });
 
 const refundAccountHintSchema = z.object({
@@ -75,6 +89,8 @@ export const manualRefundContextSchema = z.object({
   student_paid: z.boolean(),
   refund_account_hint: refundAccountHintSchema.nullable(),
   has_live_pass: z.boolean(),
+  /** 원 결제수단으로 돌려줄 수 없어 현금 환급을 고를 수 있다(REV-01-2#7). fn_manual_refund_cash_allowed 가 판정하고 API 가 붙인다. */
+  cash_allowed: z.boolean(),
   /** 결제한 회원의 회원 정보 휴대폰이다. 학생이 결제하고 학부모 명의 계좌로 받는 현금 전용 건에서만 채운다(DB 함수가 아니라 API 가 profiles 에서 읽어 붙인다). */
   payer_phone: text,
   items: z.array(contextItemSchema),
@@ -90,6 +106,8 @@ export const manualRefundQuoteSchema = z.object({
   final: z.number(),
   clamped_reason: z.literal("max").nullable(),
   max_refund: z.number(),
+  /** 청약철회 기간 안 요청의 환급 처리 기한이다(요청일부터 3영업일, REV-01-2#6). 그 밖의 요청은 null 이다. */
+  refund_due_date: calendarDate.nullable(),
 });
 
 export const MANUAL_REFUND_KINDS = [
@@ -134,6 +152,8 @@ export const manualRefundCreateBody = z.object({
   windowKey: z.uuid(),
   orderId: z.string().min(1),
   orderItemIds: z.array(z.number().int().positive()),
+  /** 항목의 구성 일부만 환불할 때 고른 부여 id(REV-01-2#6). 모두 고르면 보내지 않는다. */
+  grantIds: z.array(z.uuid()).min(1).optional(),
   kind: z.enum(MANUAL_REFUND_KINDS),
   method: z.enum(MANUAL_REFUND_METHODS),
   amount: z.number().int(),

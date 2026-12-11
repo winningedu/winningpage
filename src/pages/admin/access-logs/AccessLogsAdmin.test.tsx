@@ -122,6 +122,26 @@ describe("AccessLogsAdmin", () => {
     expect(Object.fromEntries(lastParams())).toEqual({ page: "1" });
   });
 
+  test("구분에서 마스킹 해제를 골라 조회하면 kind=unmask 로 묻고 주소에 남는다", async () => {
+    renderScreen();
+    await screen.findByText("박교사");
+
+    fireEvent.change(screen.getByRole("combobox", { name: "구분" }), {
+      target: { value: "unmask" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "조회" }));
+
+    await waitFor(() => expect(lastParams().get("kind")).toBe("unmask"));
+    expect(screen.getByTestId("search")).toHaveTextContent("kind=unmask");
+  });
+
+  test("주소의 kind=unmask 는 새로고침 뒤에도 마스킹 해제 조건으로 묻는다", async () => {
+    renderScreen("/admin/adminAccessLogs?kind=unmask");
+
+    await waitFor(() => expect(http.get).toHaveBeenCalled());
+    expect(lastParams().get("kind")).toBe("unmask");
+  });
+
   test("로그 표는 이름 붙은 가로 스크롤 영역 안에 있고 낱말 단위로 줄바꿈한다", async () => {
     renderScreen();
 

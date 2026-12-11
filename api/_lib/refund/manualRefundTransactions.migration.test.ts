@@ -58,10 +58,18 @@ describe("fn_manual_refund_reserve 의 뼈대", () => {
     expect(body).toContain("errcode = 'WC141'");
   });
 
-  test("결제가 끝나지 않은 주문은 매출취소 문구로 막는다", () => {
-    expect(body).toContain("v_order.status not in ('paid', 'refunded')");
-    expect(body).toContain("매출취소된 주문입니다. 창을 다시 열어 주세요.");
-    expect(body).toContain("errcode = 'WC142'");
+  const latest = functionBody(
+    migration("_manual_refund_reserve_codes.sql"),
+    "fn_manual_refund_reserve",
+  );
+
+  test("결제가 끝나지 않은 주문과 결제 뒤 취소한 주문을 따로 막는다", () => {
+    expect(latest).toContain(
+      "결제가 끝나지 않은 주문입니다. 창을 다시 열어 주세요.",
+    );
+    expect(latest).toContain("errcode = 'WC164'");
+    expect(latest).toContain("매출취소된 주문입니다. 창을 다시 열어 주세요.");
+    expect(latest).toContain("errcode = 'WC142'");
   });
 
   test("열린 환불 신청과 처리 중인 수동처리 예약이 있으면 막는다", () => {
@@ -74,6 +82,7 @@ describe("fn_manual_refund_reserve 의 뼈대", () => {
       "이 주문에 처리 중인 환불 신청이 있습니다. 환불 신청 내역에서 처리해 주세요.",
     );
     expect(body).toContain("errcode = 'WC143'");
+    expect(latest).toContain("errcode = 'WC163'");
   });
 
   test("금액은 1원 이상이고 최대 환불 금액을 넘지 못한다", () => {

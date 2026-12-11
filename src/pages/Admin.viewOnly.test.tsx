@@ -145,8 +145,9 @@ describe("엔진 섹션의 쓰기 동작", () => {
     state.rows = [{ id: 1, order_id: "o1", amount: 1000, status: "requested" }];
     renderInLayout("refundRequests");
 
-    await screen.findByRole("button", { name: "상세 보기" });
-    expect(screen.getByRole("button", { name: "상세" })).toBeInTheDocument();
+    // 구 수정 양식 진입점은 없고 상세 창만 연다(REV-02-1#2).
+    await screen.findByRole("button", { name: "상세" });
+    expect(screen.queryByRole("button", { name: "상세 보기" })).toBeNull();
     expect(screen.queryByRole("button", { name: "검토 시작" })).toBeNull();
   });
 
@@ -155,11 +156,13 @@ describe("엔진 섹션의 쓰기 동작", () => {
     state.rows = [{ id: 1, order_id: "o1", amount: 1000, status: "requested" }];
     renderInLayout("refundRequests");
 
-    await screen.findByRole("button", { name: "수정" });
     expect(
-      screen.getByRole("button", { name: "검토 시작" }),
+      await screen.findByRole("button", { name: "검토 시작" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /환불완료/ })).toBeNull();
+    // 수정 양식과 삭제는 수정 권한이 있어도 없다(REV-02-1#2, REV-02#5).
+    expect(screen.queryByRole("button", { name: "수정" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "삭제" })).toBeNull();
   });
 
   it("view 권한이면 대장의 현금처리중 줄에 완료 처리가 없다", async () => {

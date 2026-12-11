@@ -392,14 +392,14 @@ describe("어드민 대학모집요강 편집 진입 경로 검증", () => {
     ).toBe(true);
   });
 
-  test("entry:5. `hideRowEdit: true` 는 admissionGuidelines 와 환불 처리 대장(refundLedger, 상세 정보 창이 대신함)에만 있다(35개 메뉴 감염 방지)", () => {
+  test("entry:5. `hideRowEdit: true` 는 admissionGuidelines 와 환불 신청, 환불 처리 대장(상세 창이 대신함)에만 있다(35개 메뉴 감염 방지)", () => {
     const { count, owners } = scanConfigFlag(/\bhideRowEdit:\s*true\b/g);
     const pass =
-      count === 2 &&
+      count === 3 &&
       owners
         .map((entry) => entry.owner)
         .sort()
-        .join() === "admissionGuidelines,refundLedger";
+        .join() === "admissionGuidelines,refundLedger,refundRequests";
     expect(pass, JSON.stringify({ count, owners })).toBe(true);
   });
 

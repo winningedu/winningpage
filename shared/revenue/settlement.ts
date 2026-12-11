@@ -54,12 +54,15 @@ export const settlementDaySchema = z.object({
   refund_amount: amount,
   net_amount: amount,
   closed_at: z.string().nullable(),
-  /** in_progress 는 플랫폼 시간대의 오늘이다. 아직 마감할 수 없다. */
-  status: z.enum(["closed", "open", "in_progress"]),
+  /** 상태는 마감완료(closed)와 미마감(open) 둘이다(REV-06#4). */
+  status: z.enum(["closed", "open"]),
+  /** 마감 처리할 수 있는 줄. 플랫폼 시간대의 오늘은 하루가 끝나지 않아 미마감이어도 false 다. */
+  closable: z.boolean(),
 });
 
 export const settlementDayTotalsSchema = settlementDaySchema.omit({
   status: true,
+  closable: true,
 });
 
 export const settlementDailyResponseSchema = z.object({

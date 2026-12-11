@@ -49,6 +49,19 @@ describe("couponSaveBody", () => {
     expect(Object.keys(parsed).sort()).toEqual(Object.keys(PAYLOAD).sort());
   });
 
+  test("임시저장 여부 is_draft 는 boolean 으로 받아 남기고 ended_at 은 버린다", () => {
+    const parsed = couponSaveBody.parse({
+      ...PAYLOAD,
+      is_draft: true,
+      ended_at: "2026-01-01T00:00:00Z",
+    });
+    expect(parsed.is_draft).toBe(true);
+    expect(parsed).not.toHaveProperty("ended_at");
+    expect(
+      couponSaveBody.safeParse({ ...PAYLOAD, is_draft: "yes" }).success,
+    ).toBe(false);
+  });
+
   test("coupons 컬럼이 아닌 키는 거부한다", () => {
     expect(couponSaveBody.safeParse({ ...PAYLOAD, extra: 1 }).success).toBe(
       false,

@@ -54,7 +54,7 @@ export const EXPORT_COLUMNS: readonly ExportColumn[] = [
   {
     key: "status",
     label: "상태",
-    cell: (p) => guardCell(statusText(p.is_active)),
+    cell: (p) => guardCell(statusText(p.is_active, p.is_orderable)),
   },
   {
     key: "createdAt",

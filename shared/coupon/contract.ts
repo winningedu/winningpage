@@ -1,13 +1,28 @@
 // 쿠폰 관리 API 계약. 서버(api/_routes/admin/coupons.ts)는 요청 스키마로 검증하고, 브라우저(src/pages/admin/coupons/api.ts)는 응답 스키마로 검증한다.
 
 import { z } from "zod";
+import {
+  couponBenefitFields,
+  couponBenefitRow,
+} from "#shared/coupon/benefit.js";
+import { couponIssueFields, couponIssueRow } from "#shared/coupon/issue.js";
+import { couponScopeFields, couponScopeRow } from "#shared/coupon/scope.js";
+import {
+  couponTargetFields,
+  couponTargetRow,
+  isTenantAllowed,
+  TENANT_ISSUE,
+} from "#shared/coupon/target.js";
 import { positiveIntId, uuidId } from "#shared/http/params.js";
+
+export { COUPON_DISCOUNT_TYPES } from "#shared/coupon/benefit.js";
+export { COUPON_GRANT_TYPES } from "#shared/coupon/target.js";
 
 export type CouponErrorCode = (typeof COUPON_ERROR)[keyof typeof COUPON_ERROR];
 
 /** 브라우저가 보내는 모양. */
 export type CouponSaveInput = z.input<typeof couponSaveBody>;
-/** 서버가 저장하는 모양(17개 컬럼). */
+/** 서버가 저장하는 모양(컬럼 값만). */
 export type CouponSaveValues = z.output<typeof couponSaveBody>;
 export type GrantInput = z.input<typeof grantBody>;
 export type ReasonInput = z.input<typeof reasonBody>;
@@ -31,11 +46,6 @@ export const COUPON_HISTORY_LIMIT = 200;
 export const COUPON_USER_SEARCH_LIMIT = 20;
 export const COUPON_USER_SEARCH_MAX_LENGTH = 100;
 
-export const COUPON_GRANT_TYPES = ["auto", "granted"] as const;
-
-/** 혜택 종류. amount = 금액 할인(discount_amount), rate = 비율 할인(discount_rate, max_discount_amount). */
-export const COUPON_DISCOUNT_TYPES = ["amount", "rate"] as const;
-
 /** 쿠폰 라우트의 도메인 problem code. 공통 코드는 shared/http/codes.ts 다. */
 export const COUPON_ERROR = {
   COUPON_DUPLICATE: "COUPON_DUPLICATE",
@@ -48,6 +58,7 @@ export const COUPON_ERROR = {
   REDEMPTION_ALREADY_VOIDED: "REDEMPTION_ALREADY_VOIDED",
   COUPON_DRAFT: "COUPON_DRAFT",
   COUPON_ENDED: "COUPON_ENDED",
+  COUPON_NOT_DRAFT: "COUPON_NOT_DRAFT",
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -62,28 +73,16 @@ export const rowIdParams = z.object({ id: positiveIntId });
 const couponFields = {
   slug: z.string().trim().min(1),
   code: z.string().trim().min(1).nullable(),
-  tenant_id: z.uuid().nullable(),
   title: z.string().trim().min(1),
-  // 종류별로 쓰지 않는 칸은 null 이다. 범위와 짝은 DB CHECK(coupons_discount_size_check)가 정한다.
-  discount_type: z.enum(COUPON_DISCOUNT_TYPES),
-  discount_amount: z.int().nullable(),
-  discount_rate: z.int().nullable(),
-  max_discount_amount: z.int().nullable(),
-  min_amount: z.int(),
-  is_active: z.boolean(),
-  stackable: z.boolean(),
-  grant_type: z.enum(COUPON_GRANT_TYPES),
-  grant_on_signup: z.boolean(),
-  // 두 컬럼 모두 date 라 날짜만 받는다. 시작일이 종료일보다 늦으면 DB CHECK 가 막는다.
-  valid_from: z.iso.date().nullable(),
-  valid_until: z.iso.date().nullable(),
-  max_uses_per_user: z.int().nullable(),
-  max_redemptions: z.int().nullable(),
+  ...couponBenefitFields,
+  ...couponTargetFields,
+  ...couponScopeFields,
+  ...couponIssueFields,
 };
 
 /**
  * 등록(POST)과 수정(PATCH) 본문. 범위 규칙은 두지 않는다: DB CHECK 가 업무 규칙이고 위반은 서버가 422 로 바꾼다.
- * coupons 의 나머지 컬럼(id, created_at, org_code, is_draft, ended_at)은 행 스냅샷을 그대로 보내도 조용히 버린다. 그 밖의 키는 strict 가 400 으로 막는다.
+ * coupons 의 나머지 컬럼(id, created_at, org_code, ended_at)은 행 스냅샷을 그대로 보내도 조용히 버린다. 그 밖의 키는 strict 가 400 으로 막는다.
  * 종료 시각은 POST /:id/end 만 쓴다.
  */
 export const couponSaveBody = z
@@ -92,20 +91,14 @@ export const couponSaveBody = z
     id: z.unknown().optional(),
     created_at: z.unknown().optional(),
     org_code: z.unknown().optional(),
-    is_draft: z.unknown().optional(),
     ended_at: z.unknown().optional(),
   })
-  // 소속 쿠폰은 조건형(auto)에만 얹는다. 발급형은 coupon_grants 로 대상을 따로 정한다(화면 form.ts 와 같은 규칙).
-  .refine((v) => !(v.tenant_id !== null && v.grant_type === "granted"), {
-    path: ["tenant_id"],
-    message: "소속 쿠폰은 조건형만 쓸 수 있어요.",
-  })
+  .refine(isTenantAllowed, TENANT_ISSUE)
   .transform(
     ({
       id: _id,
       created_at: _createdAt,
       org_code: _orgCode,
-      is_draft: _isDraft,
       ended_at: _endedAt,
       ...rest
     }) => rest,
@@ -130,24 +123,10 @@ export const couponSchema = z.looseObject({
   slug: z.string(),
   code: z.string().nullable(),
   title: z.string(),
-  discount_type: z.enum(COUPON_DISCOUNT_TYPES),
-  discount_amount: z.number().nullable(),
-  discount_rate: z.number().nullable(),
-  max_discount_amount: z.number().nullable(),
-  min_amount: z.number(),
-  valid_from: z.string().nullable(),
-  valid_until: z.string().nullable(),
-  max_uses_per_user: z.number().nullable(),
-  max_redemptions: z.number().nullable(),
-  stackable: z.boolean(),
-  grant_type: z.string(),
-  grant_on_signup: z.boolean(),
-  is_active: z.boolean(),
-  // 임시저장만 하고 아직 등록하지 않은 쿠폰이면 true, 종료하기를 누른 시각(CPN-01#8, #14).
-  is_draft: z.boolean(),
-  ended_at: z.string().nullable(),
-  // 단체 쿠폰 축. NULL 이면 소속 제한 없음.
-  tenant_id: z.string().nullable(),
+  ...couponBenefitRow,
+  ...couponTargetRow,
+  ...couponScopeRow,
+  ...couponIssueRow,
   created_at: z.string().optional(),
 });
 

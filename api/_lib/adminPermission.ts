@@ -14,7 +14,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSiteKey } from "#api/_lib/site.js";
 import { SITES } from "#core/sites/sites.js";
-import type { AdminLevel } from "#shared/admin-permission/menu.js";
+import { type AdminLevel, levelAllows } from "#shared/admin-permission/menu.js";
 import {
   isSuperOnlySection,
   permissionKeyFor,
@@ -121,9 +121,7 @@ export async function hasSectionPermission(
   if (!key) return false;
 
   return (await effective()).some(
-    (row) =>
-      row.resource_key === key &&
-      (row.level === "edit" || (level === "view" && row.level === "view")),
+    (row) => row.resource_key === key && levelAllows(row.level, level),
   );
 }
 

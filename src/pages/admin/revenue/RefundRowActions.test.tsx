@@ -11,11 +11,15 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+const http = vi.hoisted(() => ({
+  get: vi.fn(),
+  post: vi.fn(),
+  patch: vi.fn(),
+}));
 
 vi.mock("@/lib/http/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/http/client")>()),
-  api: { get: http.get, post: http.post },
+  api: { get: http.get, post: http.post, patch: http.patch },
 }));
 
 import { Toaster, toast } from "@/components/ui/toast";
@@ -36,6 +40,12 @@ const DETAIL = {
   payer_name: "QA학부모",
   student_name: "QA학생",
   card_only: false,
+  adjusted: null,
+  max_refund: 8000,
+  provider_balance: null,
+  sent_amount: null,
+  amount_fixed: false,
+  payer_account: null,
   order: {
     list_amount: 10000,
     discount_amount: 2000,
@@ -71,6 +81,7 @@ afterEach(() => {
   toast.close();
   http.get.mockReset();
   http.post.mockReset();
+  http.patch.mockReset();
 });
 
 function renderActions(
@@ -252,6 +263,22 @@ describe("학부모 명의 계좌 신청", () => {
     );
   });
 
+  test("REV-02#1: 계좌 확인이 안 된 신청의 반려 창은 연락이나 재신청을 청하는 사유로 채운다", async () => {
+    renderActions("request", {
+      id: 7,
+      status: "approved",
+      account_parent_named: true,
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "반려" }));
+
+    expect(
+      within(await screen.findByRole("dialog")).getByRole("textbox"),
+    ).toHaveValue(
+      "계좌 확인이 안 되었어요. 연락을 받으시거나 다시 신청해 주세요.",
+    );
+  });
+
   test.each([
     ["학부모 명의가 아닌 승인 줄", "approved", false],
     ["현금처리중 학부모 명의 줄", "cash_pending", true],
@@ -336,6 +363,7 @@ describe("학부모 명의 계좌 신청", () => {
       ...DETAIL,
       account_parent_named: true,
       payer_phone: "010-1234-5678",
+      payer_account: { bank: "88", account: "110555", holder: "QA학부모" },
     };
     renderActions("request", { id: 7, status: "approved" });
 
@@ -370,7 +398,12 @@ describe("학부모 명의 계좌 신청", () => {
     await waitFor(() =>
       expect(http.post).toHaveBeenCalledWith(
         "admin/refund-requests/7/cash",
-        expect.objectContaining({ json: {} }),
+        expect.objectContaining({
+          json: {
+            amount: 8000,
+            account: { bank: "88", account: "110555", holder: "QA학부모" },
+          },
+        }),
       ),
     );
   });
@@ -404,7 +437,7 @@ describe("환불 금액 계산 창", () => {
     expect(within(dialog).getByLabelText("최종 환불 금액")).toHaveValue(
       "8,000",
     );
-    expect(within(dialog).getByLabelText("매출조정")).not.toBeChecked();
+    expect(within(dialog).getByLabelText("환불 금액 조정")).not.toBeChecked();
   });
 
   test("카드 환불이 기본이고 승인하면 토스 결제취소를 요청한다", async () => {
@@ -422,7 +455,7 @@ describe("환불 금액 계산 창", () => {
     );
     expect(http.post).toHaveBeenCalledWith(
       "complete-refund",
-      expect.objectContaining({ json: { refundRequestId: 7 } }),
+      expect.objectContaining({ json: { refundRequestId: 7, amount: 8000 } }),
     );
   });
 
@@ -456,6 +489,10 @@ describe("환불 금액 계산 창", () => {
   });
 
   test("현금 환급을 고르면 현금처리중으로 등록한다", async () => {
+    detail = {
+      ...DETAIL,
+      payer_account: { bank: "88", account: "110555", holder: "QA학부모" },
+    };
     const dialog = await openWindow();
 
     fireEvent.click(
@@ -470,7 +507,12 @@ describe("환불 금액 계산 창", () => {
     );
     expect(http.post).toHaveBeenCalledWith(
       "admin/refund-requests/7/cash",
-      expect.objectContaining({ json: {} }),
+      expect.objectContaining({
+        json: {
+          amount: 8000,
+          account: { bank: "88", account: "110555", holder: "QA학부모" },
+        },
+      }),
     );
   });
 
@@ -819,9 +861,14 @@ describe("수동처리 건의 대장 줄", () => {
 
 // 시스템이 만든 늦은 승인 환불은 결제수단(카드, 간편결제, 계좌이체, 가상계좌)과 상관없이 토스 취소로만 돌려준다(사용자 결정 2026-12-07, 카드가맹점 표준약관 제5조 ⑦, REV-01-2#7).
 describe("토스 취소로만 돌려주는 시스템 환불 신청", () => {
-  // 시스템 신청은 늘 결제 전액을 돌려준다(캐논 결정 2026-12-07). 최종 환불 금액과 매출조정은 고칠 수 없다(서버도 WC135 로 막는다).
-  test("최종 환불 금액과 매출조정 체크는 고칠 수 없다", async () => {
-    detail = { ...DETAIL, account_parent_named: false, card_only: true };
+  // 시스템 신청은 늘 결제 전액을 돌려준다(캐논 결정 2026-12-07). 최종 환불 금액은 고칠 수 없다(서버도 WC135 로 막는다).
+  test("최종 환불 금액과 환불 금액 조정 체크는 고칠 수 없다", async () => {
+    detail = {
+      ...DETAIL,
+      account_parent_named: false,
+      card_only: true,
+      amount_fixed: true,
+    };
     renderActions("request", { id: 7, status: "approved" });
 
     fireEvent.click(screen.getByRole("button", { name: "환불처리" }));
@@ -832,7 +879,7 @@ describe("토스 취소로만 돌려주는 시스템 환불 신청", () => {
     expect(
       await within(dialog).findByLabelText("최종 환불 금액"),
     ).toBeDisabled();
-    expect(within(dialog).getByLabelText("매출조정")).toBeDisabled();
+    expect(within(dialog).getByLabelText("환불 금액 조정")).toBeDisabled();
   });
 
   // 학부모 명의 계좌로 받는 건은 시스템 신청도 현금 환급만 있다(REV-02#1). 서버는 이 신청에 card_only 를 내리지 않는다.
@@ -913,4 +960,61 @@ describe("토스 취소로만 돌려주는 시스템 환불 신청", () => {
       ),
     ).toBeInTheDocument();
   });
+});
+
+describe("신청 상세의 관리자 메모", () => {
+  async function openDetail(canProcess = true) {
+    renderActions("request", { id: 7, status: "approved" }, canProcess);
+    fireEvent.click(screen.getByRole("button", { name: "상세" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "환불 신청 상세",
+    });
+    return within(dialog);
+  }
+
+  test("REV-02-1#2.3: 메모를 고쳐 저장하면 메모만 서버 API 로 보낸다", async () => {
+    detail = { ...DETAIL, admin_memo: "통화 예정" };
+    http.patch.mockImplementation(() => ({
+      json: async () => ({ id: 7, admin_memo: "통화 완료" }),
+    }));
+    const dialog = await openDetail();
+    const memo = await dialog.findByRole("textbox", { name: "관리자 메모" });
+    expect(memo).toHaveValue("통화 예정");
+    expect(memo).toHaveAttribute("maxlength", "2000");
+
+    fireEvent.change(memo, { target: { value: "통화 완료" } });
+    fireEvent.click(dialog.getByRole("button", { name: "저장" }));
+
+    expect(await toastTitle()).toHaveTextContent("관리자 메모를 저장했습니다.");
+    expect(http.patch).toHaveBeenCalledWith("admin/refund-requests/7/memo", {
+      json: { memo: "통화 완료" },
+    });
+  });
+
+  test("REV-02-1#2.5: 수정 권한이 없으면 메모를 읽기만 한다", async () => {
+    detail = { ...DETAIL, admin_memo: "통화 예정" };
+    const dialog = await openDetail(false);
+
+    expect(
+      await dialog.findByRole("textbox", { name: "관리자 메모" }),
+    ).toHaveAttribute("readonly");
+    expect(dialog.queryByRole("button", { name: "저장" })).toBeNull();
+  });
+
+  test.each([
+    ["환불완료", { status: "completed" }],
+    ["반려", { status: "rejected" }],
+    ["취소(학부모 반려)", { approval_status: "rejected" }],
+  ])(
+    "REV-02-1#2.6: %s 로 닫힌 신청의 메모는 고치지 않는다",
+    async (_name, patch) => {
+      detail = { ...DETAIL, admin_memo: "통화 예정", ...patch };
+      const dialog = await openDetail();
+
+      expect(
+        await dialog.findByRole("textbox", { name: "관리자 메모" }),
+      ).toHaveAttribute("readonly");
+      expect(dialog.queryByRole("button", { name: "저장" })).toBeNull();
+    },
+  );
 });

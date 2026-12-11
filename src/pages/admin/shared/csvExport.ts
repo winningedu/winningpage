@@ -82,9 +82,19 @@ export function searchable(
 function csvEscape(value: unknown): string {
   const raw = String(value ?? "");
   // CSV formula injection 방어 — Excel/Sheets는 따옴표로 감싼 필드여도
-  // 선두 = + - @ 및 탭/CR을 수식으로 해석한다. 선행 작은따옴표로 무력화한다.
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  // 선두 = + - @(전각 포함) 및 탭/CR/LF를 수식으로 해석한다. 선행 작은따옴표로 무력화한다.
+  const safe = /^[=+\-@\t\r\n\uFF1D\uFF0B\uFF0D\uFF20]/.test(raw)
+    ? `'${raw}`
+    : raw;
   return `"${safe.replace(/"/g, '""')}"`;
+}
+
+// 계좌번호처럼 숫자로만 된 글자는 Excel 이 숫자로 읽어 앞자리 0 을 지운다. 따옴표 안에서 앞에 탭을 붙여 글자로 읽힌다(REV-01#18).
+function csvCell(value: unknown, type?: CellType): string {
+  const text = formatValue(value, type);
+  return type === "digits" && /^\d+$/.test(text)
+    ? `"\t${text}"`
+    : csvEscape(text);
 }
 
 export function csvHeader(columns: Pick<CsvColumn, "label">[]): string {
@@ -102,9 +112,7 @@ export function csvBody(
   // 라벨(수시/정시)로 내보내면 Supabase 재업로드 시 category CHECK 제약을 위반한다.
   return rows
     .map((row) =>
-      columns
-        .map((column) => csvEscape(formatValue(row[column.key], column.type)))
-        .join(","),
+      columns.map((column) => csvCell(row[column.key], column.type)).join(","),
     )
     .join("\n");
 }

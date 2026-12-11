@@ -31,8 +31,18 @@ function updateKeys(table: string): string[] {
 const PROTECTED = ["id", "created_at", "updated_at"];
 
 describe("섹션 레지스트리", () => {
-  test("범용 엔진 섹션은 35개다", () => {
-    expect(Object.keys(SECTIONS)).toHaveLength(35);
+  test("범용 엔진 섹션은 33개다", () => {
+    expect(Object.keys(SECTIONS)).toHaveLength(33);
+  });
+
+  test("REV-01#1.9: 오프라인 장부 enrollments 를 읽고 쓰는 섹션이 없다", () => {
+    const tables = Object.values(SECTIONS).map((entry) => entry.table);
+    expect(tables).not.toContain("enrollments");
+  });
+
+  test("REV-03#1.4: 환불 수기 대장 테이블 refunds 를 읽고 쓰는 섹션이 없다", () => {
+    const tables = Object.values(SECTIONS).map((entry) => entry.table);
+    expect(tables).not.toContain("refunds");
   });
 
   test("목록 크기와 내보내기 청크 상수", () => {
@@ -93,7 +103,8 @@ describe("섹션 레지스트리", () => {
     ]) {
       expect(writable).not.toContain(column);
     }
-    expect(writable).toContain("admin_memo");
+    // 일반 수정은 없다. 관리자 메모도 전용 API 만 쓴다(REV-02-1#2.2).
+    expect(writable).toEqual([]);
   });
 
   test("refundRequests 목록은 학생 결제 표시(student_paid)를 더한 뷰에서 읽고 그 칸은 쓰기에서 뗀다", () => {
@@ -101,7 +112,13 @@ describe("섹션 레지스트리", () => {
     expect(SECTIONS.refundRequests.listTable).toBe(
       "admin_refund_request_entries",
     );
-    expect(SECTIONS.refundRequests.listOnlyColumns).toEqual(["student_paid"]);
+    expect(SECTIONS.refundRequests.listOnlyColumns).toEqual([
+      "student_paid",
+      "student_name",
+      "tenant_name",
+      "paid_amount",
+      "processed_by_name",
+    ]);
   });
 
   test("지식 DB 두 섹션은 embedding, search_text 를 쓸 수 없다", () => {
@@ -124,12 +141,9 @@ describe("섹션 레지스트리", () => {
       knowledge_type: "topic_pattern",
     });
     expect(SECTIONS.admissionResults.serverPaginate).toBe(true);
-    expect(SECTIONS.enrollments.listTable).toBe("admin_enrollment_entries");
-    expect(SECTIONS.enrollments.listOnlyColumns).toEqual([
-      "payment_method",
-      "approval_no",
-      "source",
-    ]);
+    expect(SECTIONS.refundRequests.listTable).toBe(
+      "admin_refund_request_entries",
+    );
     const metaKeys = Object.entries(SECTIONS)
       .filter(([, entry]) => entry.meta)
       .map(([key]) => key);

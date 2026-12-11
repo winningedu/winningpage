@@ -74,8 +74,16 @@ describe("GET /api/admin/settlements/daily", () => {
     expect(r.status).toBe(200);
     expect(r.body).toEqual({
       items: [
-        { ...day({ closed_at: "2026-12-02T01:00:00Z" }), status: "closed" },
-        { ...day({ settlement_date: "2026-11-30" }), status: "open" },
+        {
+          ...day({ closed_at: "2026-12-02T01:00:00Z" }),
+          status: "closed",
+          closable: false,
+        },
+        {
+          ...day({ settlement_date: "2026-11-30" }),
+          status: "open",
+          closable: true,
+        },
       ],
     });
     expect(admin.rpcCalls).toEqual([
@@ -110,7 +118,11 @@ describe("GET /api/admin/settlements/daily", () => {
     expect(r.status).toBe(200);
     expect(r.body).toEqual({
       items: [
-        { ...day({ closed_at: "2026-12-02T01:00:00Z" }), status: "closed" },
+        {
+          ...day({ closed_at: "2026-12-02T01:00:00Z" }),
+          status: "closed",
+          closable: false,
+        },
       ],
     });
     expect(admin.rpcCalls[0]?.args).toEqual({
@@ -128,7 +140,7 @@ describe("GET /api/admin/settlements/daily", () => {
     expect(s.status).toBe(400);
   });
 
-  test("플랫폼 시간대의 오늘 줄은 진행중으로 돌려주고 미마감 필터에는 들어간다", async () => {
+  test("플랫폼 시간대의 오늘 줄은 미마감이되 마감 처리할 수 없고 지난 줄만 마감할 수 있다", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     // UTC 로는 12월 2일 11시지만 테스트 시간대(UTC+13)로는 12월 3일이다.
     vi.setSystemTime(new Date("2026-12-02T11:00:00Z"));
@@ -145,8 +157,16 @@ describe("GET /api/admin/settlements/daily", () => {
     expect(r.status).toBe(200);
     expect(r.body).toEqual({
       items: [
-        { ...day({ settlement_date: "2026-12-03" }), status: "in_progress" },
-        { ...day({ settlement_date: "2026-12-02" }), status: "open" },
+        {
+          ...day({ settlement_date: "2026-12-03" }),
+          status: "open",
+          closable: false,
+        },
+        {
+          ...day({ settlement_date: "2026-12-02" }),
+          status: "open",
+          closable: true,
+        },
       ],
     });
   });
@@ -164,7 +184,7 @@ describe("POST /api/admin/settlements/daily/:date/close", () => {
       query: { date: "2026-12-01" },
     });
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ ...closed, status: "closed" });
+    expect(r.body).toEqual({ ...closed, status: "closed", closable: false });
     expect(admin.rpcCalls).toEqual([
       {
         name: "fn_close_settlement",
@@ -367,6 +387,27 @@ describe("GET /api/admin/settlements/monthly", () => {
       ["2026-11", MONTH_PENDING],
       ["2026-10", MONTH_DONE],
     ]);
+  });
+
+  test("이번 달은 UTC 가 아니라 저장된 시간대로 자른다", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // UTC 로는 11월 30일, 테스트 시간대(UTC+13)로는 12월 1일이다.
+    vi.setSystemTime(new Date("2026-11-30T12:00:00Z"));
+    rpcs.fn_settlement_days = () => ({
+      data: [
+        day({
+          settlement_date: "2026-11-05",
+          closed_at: "2026-11-06T01:00:00Z",
+        }),
+      ],
+      error: null,
+    });
+    setup(view("monthlySettlement"));
+    const r = await callRoute(monthly);
+    vi.useRealTimers();
+    expect(r.body).toMatchObject({
+      items: [{ settlement_month: "2026-11", note: MONTH_DONE }],
+    });
   });
 
   test("줄이 없는 달은 목록에 줄이 없다", async () => {

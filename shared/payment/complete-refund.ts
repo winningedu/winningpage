@@ -25,12 +25,36 @@ export const COMPLETE_REFUND_CODE = {
   NOT_APPROVED: "WC035",
   /** 카드 환불을 할 수 없는 상태(DB 함수 코드). */
   STATUS_NOT_REFUNDABLE: "WC036",
+  /** 직접 받은 계좌를 넣을 수 있는 신청이 아니다(DB 함수 코드). */
+  ACCOUNT_NOT_SETTABLE: "WC134",
+  /** 기준 환불액과 다른 금액인데 조정 사유가 없다(DB 함수 코드). */
+  ADJUST_REASON_REQUIRED: "WC165",
+  /** 그사이 최대 환불 금액이 줄어 요청 금액이 넘는다(DB 함수 코드). */
+  AMOUNT_OVER_MAX: "WC144",
+  /** 이미 결제사에 보낸 금액과 다른 금액이다(DB 함수 코드). */
+  AMOUNT_ALREADY_SENT: "WC166",
 } as const;
 
+/** 관리자가 환불 금액 계산 창에서 넣는 받는 계좌다. */
+export const refundAccountSchema = z.object({
+  bank: z.string().trim().min(1, "은행을 선택해 주세요."),
+  account: z.string().trim().min(1, "계좌번호를 입력해 주세요."),
+  holder: z.string().trim().min(1, "예금주를 입력해 주세요."),
+});
+
+/** 환불 신청 창에서 정한 환불 금액과 조정 사유(REV-01-2#5). 카드 환불과 현금 환급이 같이 쓴다. */
+export const refundAmountFields = {
+  amount: z.number().int().positive().exactOptional(),
+  adjustReason: z.string().trim().max(200).exactOptional(),
+};
+
 export const completeRefundBody = z.object({
+  ...refundAmountFields,
   refundRequestId: z.union([z.string().min(1), z.number().int().positive()], {
     error: "refundRequestId 가 필요합니다.",
   }),
+  /** 토스가 계좌를 거절한 신청에서 관리자가 결제한 사람에게 직접 받은 계좌(REV-02-1#2). 신청에 저장한 뒤 이 계좌로 취소를 보낸다. */
+  account: refundAccountSchema.exactOptional(),
 });
 
 export const completeRefundResponse = z.looseObject({

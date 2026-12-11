@@ -54,6 +54,7 @@ function resetRoutes() {
   routes["admin/revenue"] = () => ({
     items: [item(1, "goal", "목표결제자"), item(2, "mentor", "멘토결제자")],
   });
+  routes["admin/revenue/refunds"] = () => ({ items: [] });
   routes["admin/revenue/services"] = () => ({
     items: [
       { key: "goal", label: "목표관리" },
@@ -192,6 +193,18 @@ test("환불 대기 조회가 실패하면 0 으로 두고 화면은 그대로�
       expect.anything(),
     ),
   );
+});
+
+test("환불 대장 조회가 실패하면 환불 0원 카드를 지어내지 않는다", async () => {
+  routes["admin/revenue/refunds"] = () => {
+    throw failure();
+  };
+  renderAt("/admin/revenue");
+
+  expect(await screen.findByText("목표결제자")).toBeInTheDocument();
+  expect(
+    screen.queryByText("선택기간 환불(환불 완료)"),
+  ).not.toBeInTheDocument();
 });
 
 test("서비스 목록 조회가 실패하면 전체 탭만 남는다", async () => {

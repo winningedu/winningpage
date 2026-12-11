@@ -1,0 +1,72 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+
+// 결제일 기간(YYYY-MM-DD). 빈 문자열은 그쪽 끝을 걸지 않는다.
+export interface PaidRange {
+  paidFrom: string;
+  paidTo: string;
+}
+
+interface RevenueDetailFiltersProps {
+  keyword: string;
+  onKeywordChange: (keyword: string) => void;
+  paidRange: PaidRange;
+  onSearch: (paidRange: PaidRange) => void;
+  onReset: () => void;
+}
+
+// REV-01#15 상세 목록의 검색과 필터.
+export default function RevenueDetailFilters({
+  keyword,
+  onKeywordChange,
+  paidRange,
+  onSearch,
+  onReset,
+}: RevenueDetailFiltersProps) {
+  // 날짜는 "조회"를 눌러야 걸린다(REV-01#15).
+  const [draft, setDraft] = useState(paidRange);
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 bg-white px-6 py-3 shadow-sm">
+      <Input
+        type="search"
+        aria-label="상세 검색"
+        placeholder="수강자명, 주문번호, 승인번호, 프로그램명"
+        className="w-80 max-w-full"
+        value={keyword}
+        onChange={(event) => onKeywordChange(event.target.value)}
+      />
+      <span className="text-sm text-muted-foreground">결제일</span>
+      <Input
+        type="date"
+        aria-label="결제일 시작일"
+        className="w-40"
+        value={draft.paidFrom}
+        onChange={(event) =>
+          setDraft({ ...draft, paidFrom: event.target.value })
+        }
+      />
+      <Input
+        type="date"
+        aria-label="결제일 종료일"
+        className="w-40"
+        value={draft.paidTo}
+        onChange={(event) => setDraft({ ...draft, paidTo: event.target.value })}
+      />
+      <Button type="button" onClick={() => onSearch(draft)}>
+        조회
+      </Button>
+      <Button
+        type="button"
+        variant="secondary"
+        onClick={() => {
+          setDraft({ paidFrom: "", paidTo: "" });
+          onReset();
+        }}
+      >
+        필터 초기화
+      </Button>
+    </div>
+  );
+}

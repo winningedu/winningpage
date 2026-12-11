@@ -30,13 +30,15 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/http/client";
-import { BANK_OPTIONS } from "@/lib/paymentReceiptFormat";
 import { callConfirmNotice } from "@/pages/admin/revenue/cashRefundNotice";
 import {
   createManualRefund,
   manualRefundContextQuery,
   manualRefundQuoteQuery,
 } from "@/pages/admin/revenue/manualRefundApi";
+import { usedText, validityText } from "@/pages/admin/revenue/passUsageText";
+import RefundAccountInputs from "@/pages/admin/revenue/RefundAccountInputs";
+import RefundComponentPicker from "@/pages/admin/revenue/RefundComponentPicker";
 import { toastRefundFailure } from "@/pages/admin/revenue/refundFailure";
 import { formatWon, METHOD_LABEL } from "@/pages/admin/revenue/refundStatus";
 import { toastSuccess } from "@/pages/admin/shared/adminToast";
@@ -111,7 +113,8 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
   const [bank, setBank] = useState(hint?.bank ?? "");
   const [accountNumber, setAccountNumber] = useState(hint?.account ?? "");
   const [holder, setHolder] = useState(hint?.holder ?? "");
-  const needsAccount = method === "card" && context.is_virtual_account;
+  // 현금 환급은 송금할 계좌를 꼭 받고(REV-01-2#7), 카드 환불은 가상계좌 결제에서만 받는다.
+  const needsAccount = method === "cash" || context.is_virtual_account;
   const [adjusted, setAdjusted] = useState(false);
   const [finalText, setFinalText] = useState("");
   const [requestDate, setRequestDate] = useState(
@@ -121,17 +124,38 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
   const [closedMessage, setClosedMessage] = useState<string | null>(null);
   const noZone = context.time_zone_missing;
 
+  const legal = kind === "legal_guardian_cancel";
+  // 법정대리인 취소는 항목을 통째로 거두므로 구성을 고르지 않는다.
+  const [excluded, setExcluded] = useState<string[]>([]);
+  const dropped = legal ? [] : excluded;
+  const chosenItems = context.items.filter((item) =>
+    chosen.includes(item.order_item_id),
+  );
+  const chosenGrants = chosenItems.flatMap((item) =>
+    item.components.map((component) => component.grant_id),
+  );
+  // 뺀 구성이 없으면 보내지 않는다. 서버는 항목의 모든 구성으로 본다.
+  const grantIds = chosenGrants.some((id) => dropped.includes(id))
+    ? chosenGrants.filter((id) => !dropped.includes(id))
+    : undefined;
+  const emptied = chosenItems.some(
+    (item) =>
+      item.components.length > 0 &&
+      item.components.every((component) =>
+        dropped.includes(component.grant_id),
+      ),
+  );
   const needsItem = context.has_live_pass;
-  const itemsReady = !needsItem || chosen.length > 0;
+  const itemsReady = (!needsItem || chosen.length > 0) && !emptied;
   const { data: quote } = useQuery({
     ...manualRefundQuoteQuery({
       orderId,
       orderItemIds: chosen,
+      grantIds,
       requestDate,
     }),
     enabled: itemsReady && requestDate !== "" && !noZone,
   });
-  const legal = kind === "legal_guardian_cancel";
   const amount = adjusted
     ? Number(finalText || 0)
     : legal
@@ -145,6 +169,7 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
         windowKey,
         orderId,
         orderItemIds: chosen,
+        ...(grantIds && { grantIds }),
         kind,
         method,
         amount,
@@ -173,6 +198,14 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
   function toggle(id: number) {
     setChosen((now) =>
       now.includes(id) ? now.filter((value) => value !== id) : [...now, id],
+    );
+  }
+
+  function toggleComponent(grantId: string) {
+    setExcluded((now) =>
+      now.includes(grantId)
+        ? now.filter((value) => value !== grantId)
+        : [...now, grantId],
     );
   }
 
@@ -249,6 +282,22 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
                   <span className="text-muted-foreground">(이용권 회수됨)</span>
                 )}
               </label>
+              {!legal &&
+                item.components.length > 1 &&
+                chosen.includes(item.order_item_id) && (
+                  <RefundComponentPicker
+                    components={item.components}
+                    excluded={excluded}
+                    onToggle={toggleComponent}
+                  />
+                )}
+              <dl className="grid gap-1 pl-6">
+                <InfoRow label="사용 횟수" value={usedText(item.pass_usage)} />
+                <InfoRow
+                  label="유효기간"
+                  value={validityText(item.pass_usage)}
+                />
+              </dl>
             </li>
           ))}
         </ul>
@@ -348,7 +397,9 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
         <h3 className="text-sm font-semibold">환불 방법</h3>
         <div role="radiogroup" aria-label="환불 방법" className="grid gap-1.5">
           {MANUAL_REFUND_METHODS.filter(
-            (value) => !(cashOnly && value === "card"),
+            (value) =>
+              !(cashOnly && value === "card") &&
+              !(value === "cash" && !context.cash_allowed),
           ).map((value) => (
             <label key={value} className="flex items-center gap-2 text-sm">
               <input
@@ -369,30 +420,14 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
           </p>
         )}
         {needsAccount && (
-          <div className="grid gap-2">
-            <NativeSelect
-              aria-label="환불 은행"
-              value={bank}
-              onChange={(event) => setBank(event.target.value)}
-            >
-              <NativeSelectOption value="">은행 선택</NativeSelectOption>
-              {BANK_OPTIONS.map((option) => (
-                <NativeSelectOption key={option.value} value={option.value}>
-                  {option.label}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-            <Input
-              aria-label="환불 계좌번호"
-              value={accountNumber}
-              onChange={(event) => setAccountNumber(event.target.value)}
-            />
-            <Input
-              aria-label="예금주"
-              value={holder}
-              onChange={(event) => setHolder(event.target.value)}
-            />
-          </div>
+          <RefundAccountInputs
+            bank={bank}
+            account={accountNumber}
+            holder={holder}
+            onBankChange={setBank}
+            onAccountChange={setAccountNumber}
+            onHolderChange={setHolder}
+          />
         )}
       </section>
       <section className="grid gap-2">
@@ -407,6 +442,11 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
             onChange={(event) => setRequestDate(event.target.value)}
           />
         </label>
+        {quote?.refund_due_date && (
+          <dl>
+            <InfoRow label="환불 기한" value={quote.refund_due_date} />
+          </dl>
+        )}
         {noZone && (
           <p className="text-sm text-destructive">
             {TIME_ZONE_MISSING_MESSAGE}

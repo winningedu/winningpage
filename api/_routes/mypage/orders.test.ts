@@ -40,10 +40,10 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 const ORDER_COLUMNS =
-  "id, order_name, amount, paid_at, status, approval_status, approval_method, reject_reason, method, created_at, vat:raw->>vat, card:raw->card, virtual_account:raw->virtualAccount, easy_pay:raw->easyPay, cash_receipt:raw->cashReceipt, approved_at:raw->>approvedAt, order_items(name, list_price, price, quantity, product_id), list_amount, discount_amount, coupon_redemptions(discount_amount, voided_at, coupons(title))";
+  "id, order_name, amount, paid_at, status, approval_status, approval_method, reject_reason, method, created_at, vat:raw->>vat, card:raw->card, virtual_account:raw->virtualAccount, easy_pay:raw->easyPay, cash_receipt:raw->cashReceipt, approved_at:raw->>approvedAt, order_items(name, list_price, price, quantity, product_id), list_amount, discount_amount, coupon_redemptions(discount_amount, voided_at, coupons(title)), user_id";
 
 const REFUND_COLUMNS =
-  "id, order_id, order_name, amount, gross_amount, reason, status, approval_status, student_profile_id, created_at, quote, order_item_ids, terms_version, account_parent_named, created_by_system, refund_bank";
+  "id, order_id, order_name, amount, gross_amount, reason, status, approval_status, student_profile_id, created_at, quote, order_item_ids, terms_version, account_parent_named, created_by_system, refund_bank, refund_account_rejected_at, user_id, parent_profile_id";
 
 const ORDER = {
   id: "order_1_abc",
@@ -118,7 +118,9 @@ describe("GET /api/mypage/orders", () => {
     kit.rows.orders = { data: [ORDER], error: null };
     kit.rpc.fn_my_order_status = { data: [STATUS_ROW], error: null };
     kit.rows.refund_requests = {
-      data: [{ ...REFUND, refund_bank: null }],
+      data: [
+        { ...REFUND, refund_bank: null, refund_account_rejected_at: null },
+      ],
       error: null,
     };
 
@@ -128,7 +130,14 @@ describe("GET /api/mypage/orders", () => {
     // 은행 이름은 계좌 입력 여부 판정에만 쓰고 응답에 싣지 않는다.
     expect(r.body).toEqual({
       orders: [{ ...ORDER, ...STATUS_FIELDS }],
-      refunds: [{ ...REFUND, needs_refund_account: false }],
+      refunds: [
+        {
+          ...REFUND,
+          needs_refund_account: false,
+          account_rejected: false,
+          can_reapply: false,
+        },
+      ],
     });
     expect(kit.calls).toEqual([
       {
@@ -280,6 +289,76 @@ describe("GET /api/mypage/orders", () => {
     },
   );
 
+  // 토스가 계좌를 거절하면 결제한 사람의 마이페이지에서만 계좌를 다시 받는다(REV-02-1#2.8). ME 가 보는 사람, s1 이 학생이다.
+  const REJECTED = {
+    refund_account_rejected_at: "2026-11-04T00:00:00Z",
+    refund_bank: "신한",
+    status: "approved",
+  };
+  const OPEN_SYSTEM = {
+    created_by_system: true,
+    status: "approved",
+    refund_bank: null,
+  };
+  test.each([
+    ["결제한 학부모", ME, "s1", REJECTED, true, true],
+    ["결제한 학생", ME, ME, REJECTED, true, true],
+    [
+      "결제한 학부모(처리중)",
+      ME,
+      "s1",
+      { ...REJECTED, status: "processing" },
+      true,
+      true,
+    ],
+    ["학생 결제 주문의 학부모", "s1", "s1", REJECTED, false, false],
+    ["학부모 결제 주문의 학생", "p1", ME, REJECTED, false, false],
+    [
+      "완료된 신청의 결제자",
+      ME,
+      "s1",
+      { ...REJECTED, status: "completed" },
+      false,
+      false,
+    ],
+    ["학부모 결제 시스템 신청의 학생", "p1", ME, OPEN_SYSTEM, false, false],
+    ["학생 결제 시스템 신청의 학생", ME, ME, OPEN_SYSTEM, true, false],
+  ])(
+    "%s 화면은 계좌 입력과 거절 여부를 따로 받는다",
+    async (_, payer, student, refund, needs, rejected) => {
+      kit.rows.orders = {
+        data: [
+          { ...ORDER, user_id: payer, virtual_account: { accountNumber: "X" } },
+        ],
+        error: null,
+      };
+      kit.rpc.fn_my_order_status = { data: [STATUS_ROW], error: null };
+      kit.rows.refund_requests = {
+        data: [
+          {
+            ...REFUND,
+            student_profile_id: student,
+            refund_account_rejected_at: null,
+            ...refund,
+          },
+        ],
+        error: null,
+      };
+
+      const r = await call("GET");
+
+      expect(r.status).toBe(200);
+      expect(r.body.refunds[0]).toMatchObject({
+        needs_refund_account: needs,
+        account_rejected: rejected,
+      });
+      expect(r.body.refunds[0]).not.toHaveProperty(
+        "refund_account_rejected_at",
+      );
+      expect(r.body.orders[0]).not.toHaveProperty("user_id");
+    },
+  );
+
   test("내역이 없으면 빈 목록 둘이다", async () => {
     kit.rows.orders = { data: [], error: null };
     kit.rows.refund_requests = { data: [], error: null };
@@ -313,5 +392,56 @@ describe("GET /api/mypage/orders", () => {
 
     expect(r.status).toBe(405);
     expect(r.res.headers.get("allow")).toBe("GET, HEAD");
+  });
+
+  test.each([
+    ["결제한 사람의 반려한 시스템 신청", { user_id: ME }, [], true],
+    ["학부모의 반려한 시스템 신청", { parent_profile_id: ME }, [], true],
+    ["결제하지 않은 신청 학생", {}, [], false],
+    [
+      "고객이 낸 반려 신청",
+      { user_id: ME, created_by_system: false },
+      [],
+      false,
+    ],
+    ["반려가 아닌 신청", { user_id: ME, status: "completed" }, [], false],
+    [
+      "같은 주문에 새 시스템 신청이 있는 경우",
+      { user_id: ME },
+      [{ id: 8, status: "approved" }],
+      false,
+    ],
+    [
+      "같은 주문의 더 새 반려 신청이 있는 경우",
+      { user_id: ME },
+      [{ id: 8, status: "rejected" }],
+      false,
+    ],
+  ])("REV-02#1: %s 의 can_reapply", async (_label, patch, newer, expected) => {
+    const base = {
+      ...REFUND,
+      created_by_system: true,
+      status: "rejected",
+      user_id: "payer",
+      parent_profile_id: "parent",
+      refund_bank: null,
+      refund_account_rejected_at: null,
+    };
+    kit.rows.orders = { data: [], error: null };
+    kit.rows.refund_requests = {
+      data: [
+        ...newer.map((row) => ({ ...base, ...patch, ...row })),
+        { ...base, ...patch },
+      ],
+      error: null,
+    };
+
+    const r = await call("GET");
+
+    expect(r.status).toBe(200);
+    const mine = r.body.refunds.find((row: { id: number }) => row.id === 7);
+    expect(mine.can_reapply).toBe(expected);
+    expect(mine).not.toHaveProperty("user_id");
+    expect(mine).not.toHaveProperty("parent_profile_id");
   });
 });

@@ -64,10 +64,10 @@ function adminOperations(policies: Map<string, string> | undefined) {
 describe("레지스트리 쓰기 허용 플래그와 관리자 RLS 정책", () => {
   const policies = policiesByTable();
 
-  test("refund_requests 는 관리자 수정 정책만 있다(등록, 삭제 정책 없음)", () => {
+  test("refund_requests 는 관리자 쓰기 정책이 없다(메모는 서버 API 만 쓴다, REV-02-1#2.2)", () => {
     expect(adminOperations(policies.get("refund_requests"))).toEqual({
       allowCreate: false,
-      allowUpdate: true,
+      allowUpdate: false,
       allowDelete: false,
     });
   });

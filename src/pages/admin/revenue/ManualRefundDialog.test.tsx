@@ -41,24 +41,28 @@ const CONTEXT = {
   student_paid: false,
   refund_account_hint: null,
   has_live_pass: true,
+  cash_allowed: true,
   items: [
     {
       order_item_id: 11,
       name: "[이용권] 학습진단",
       live: true,
       revoked: false,
+      components: [],
     },
     {
       order_item_id: 12,
       name: "[이용권] 성장설계",
       live: true,
       revoked: false,
+      components: [],
     },
     {
       order_item_id: 13,
       name: "[이용권] 이미 거둠",
       live: false,
       revoked: true,
+      components: [],
     },
   ],
 };
@@ -229,6 +233,26 @@ describe("수동처리 창 취소 상품과 승인", () => {
 });
 
 describe("수동처리 창 취소 상품 줄", () => {
+  test("상품마다 사용 횟수와 유효기간을 보인다(REV-01-2#2)", async () => {
+    const usage = { used: 3, total: 20, months: 1, days: null };
+    http.get.mockImplementation((path: string) => ({
+      json: async () =>
+        path.endsWith("/context")
+          ? {
+              ...CONTEXT,
+              items: [{ ...CONTEXT.items[0], pass_usage: usage }],
+            }
+          : QUOTE,
+    }));
+    renderDialog();
+
+    const box = await screen.findByRole("checkbox", {
+      name: "[이용권] 학습진단",
+    });
+    expect(box.closest("li")).toHaveTextContent("사용 횟수3회/20회");
+    expect(box.closest("li")).toHaveTextContent("유효기간1개월");
+  });
+
   test("상품명 줄 이름과 결제일시를 보인다", async () => {
     renderDialog();
 
@@ -377,6 +401,20 @@ describe("수동처리 창 환불 방법", () => {
     );
   }
 
+  test("원 결제수단으로 돌려줄 수 있는 결제는 현금 환급을 고를 수 없다(REV-01-2#7)", async () => {
+    context = { ...CONTEXT, cash_allowed: false };
+    renderDialog();
+
+    expect(
+      await screen.findByRole("radio", {
+        name: "카드 환불 (토스페이먼츠 연동)",
+      }),
+    ).toBeChecked();
+    expect(
+      screen.queryByRole("radio", { name: "현금 환급 (수기 송금)" }),
+    ).not.toBeInTheDocument();
+  });
+
   test("처음에는 카드 환불이 골라져 있고 현금 환급을 고르면 현금처리중 등록 문구를 띄운다", async () => {
     renderDialog();
     expect(
@@ -390,12 +428,34 @@ describe("수동처리 창 환불 방법", () => {
       screen.getByRole("radio", { name: "현금 환급 (수기 송금)" }),
     );
     fireEvent.click(await approveButton());
+    expect(
+      await screen.findByText("환불 계좌 정보를 모두 입력해주세요."),
+    ).toBeVisible();
+    expect(http.post).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("환불 은행"), {
+      target: { value: "88" },
+    });
+    fireEvent.change(screen.getByLabelText("환불 계좌번호"), {
+      target: { value: "110-123-456" },
+    });
+    fireEvent.change(screen.getByLabelText("예금주"), {
+      target: { value: "홍길동" },
+    });
+    fireEvent.click(await approveButton());
 
     await waitFor(() => expect(http.post).toHaveBeenCalled());
     expect(http.post).toHaveBeenCalledWith(
       "admin/manual-refunds",
       expect.objectContaining({
-        json: expect.objectContaining({ method: "cash" }),
+        json: expect.objectContaining({
+          method: "cash",
+          refundAccount: {
+            bank: "88",
+            accountNumber: "110123456",
+            holder: "홍길동",
+          },
+        }),
       }),
     );
     expect(await toastTitle()).toHaveTextContent(
@@ -625,5 +685,117 @@ describe("수동처리 창 법정대리인 취소 선택", () => {
       name: "법정대리인 취소",
     });
     expect(option).toBeEnabled();
+  });
+});
+
+describe("수동처리 창 청약철회 환급 기한(REV-01-2#6)", () => {
+  test("견적에 기한이 있으면 요청일 아래에 환불 기한을 보인다", async () => {
+    quote = { ...QUOTE, refund_due_date: "2026-12-11" };
+    renderDialog();
+    await chooseItem("[이용권] 학습진단");
+
+    expect(
+      (await screen.findByText("환불 기한")).parentElement,
+    ).toHaveTextContent("환불 기한2026-12-11");
+  });
+
+  test("견적에 기한이 없으면 환불 기한 줄을 두지 않는다", async () => {
+    quote = { ...QUOTE, refund_due_date: null };
+    renderDialog();
+    await chooseItem("[이용권] 학습진단");
+    await screen.findByText("6,000원");
+
+    expect(screen.queryByText("환불 기한")).not.toBeInTheDocument();
+  });
+});
+
+describe("수동처리 창 구성 선택", () => {
+  const PACK = "[패키지] 성장 묶음";
+  const GROWTH = "9b2c7a3e-1111-4c2d-9a10-000000000001";
+  const INQUIRY = "9b2c7a3e-1111-4c2d-9a10-000000000002";
+  const PACK_CONTEXT = {
+    ...CONTEXT,
+    items: [
+      {
+        order_item_id: 21,
+        name: PACK,
+        live: true,
+        revoked: false,
+        components: [
+          { grant_id: GROWTH, name: "성장설계" },
+          { grant_id: INQUIRY, name: "심화탐구" },
+        ],
+      },
+    ],
+  };
+
+  test("구성이 둘 이상인 항목은 구성마다 고르고, 일부를 빼면 남은 구성만 견적과 승인에 보낸다(REV-01-2#6)", async () => {
+    context = PACK_CONTEXT;
+    renderDialog();
+    await chooseItem(PACK);
+    await writeReason();
+    const inquiry = screen.getByRole("checkbox", { name: "심화탐구" });
+    expect(inquiry).toBeChecked();
+
+    fireEvent.click(inquiry);
+
+    await waitFor(() =>
+      expect(http.get).toHaveBeenCalledWith(
+        "admin/manual-refunds/quote",
+        expect.objectContaining({
+          searchParams: {
+            orderId: "ORD-1",
+            orderItemIds: "21",
+            grantIds: GROWTH,
+            requestDate: "2026-12-08",
+          },
+        }),
+      ),
+    );
+    await waitFor(async () =>
+      expect(await approveButton()).toHaveTextContent("6,000원"),
+    );
+    fireEvent.click(await approveButton());
+
+    await waitFor(() => expect(http.post).toHaveBeenCalled());
+    expect(http.post).toHaveBeenCalledWith(
+      "admin/manual-refunds",
+      expect.objectContaining({
+        json: expect.objectContaining({
+          orderItemIds: [21],
+          grantIds: [GROWTH],
+        }),
+      }),
+    );
+  });
+
+  test("고른 항목의 구성을 모두 빼면 승인 버튼이 막힌다", async () => {
+    context = PACK_CONTEXT;
+    renderDialog();
+    await chooseItem(PACK);
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "성장설계" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "심화탐구" }));
+
+    expect(await approveButton(/수동처리$/)).toBeDisabled();
+  });
+
+  test("법정대리인 취소는 구성을 고르지 않고 항목을 통째로 보낸다", async () => {
+    context = PACK_CONTEXT;
+    renderDialog();
+    await chooseItem(PACK);
+    fireEvent.click(screen.getByRole("checkbox", { name: "심화탐구" }));
+    await writeReason();
+
+    fireEvent.change(screen.getByLabelText("환불 종류"), {
+      target: { value: "legal_guardian_cancel" },
+    });
+
+    expect(
+      screen.queryByRole("checkbox", { name: "심화탐구" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(await approveButton());
+    await waitFor(() => expect(http.post).toHaveBeenCalled());
+    expect(http.post.mock.calls[0]?.[1].json).not.toHaveProperty("grantIds");
   });
 });

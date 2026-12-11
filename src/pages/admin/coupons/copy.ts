@@ -70,6 +70,10 @@ export const UNLIMITED_FALLBACK = "∞";
 // (2026-08-11), AdminTable 의 기존 수정/삭제 아이콘 버튼(Admin.jsx:4674-4692)
 // 은 여전히 무라벨이지만, 이 화면은 승인된 라벨을 받았으므로 붙인다.
 export const HISTORY_ACTION_LABEL = "사용 이력";
+// 임시저장 쿠폰에만 두는 수정(CPN-01#12).
+export const EDIT_ACTION_LABEL = "수정";
+// 복제(CPN-01#15). 모든 상태의 쿠폰에 둔다.
+export const COPY_ACTION_LABEL = "복제";
 export const END_ACTION_LABEL = "종료하기";
 // 종료 확인 창(CPN-01#14.4). 설명은 명세의 결과 예시를 어드민 말투로 옮겼다.
 export const END_CONFIRM_DESCRIPTION = "종료하면 더 이상 쓸 수 없습니다.";
@@ -108,6 +112,7 @@ export const REVOKE_ERROR_TEXT: Record<string, string> = {
 // 쿠폰 등록과 수정 실패 문구. 금액 CHECK(COUPON_CHECK_FAILED)와 파생 CHECK(COUPON_CAP_MISMATCH)를 가른다.
 export const COUPON_SAVE_ERROR_TEXT: Record<string, string> = {
   [COUPON_ERROR.COUPON_ENDED]: "종료한 쿠폰은 수정할 수 없습니다.",
+  [COUPON_ERROR.COUPON_NOT_DRAFT]: "임시저장 중인 쿠폰이 아닙니다.",
   [COUPON_ERROR.COUPON_CHECK_FAILED]:
     "할인 비율, 할인 금액, 최대 할인 금액, 최소 주문 금액을 확인해 주세요. 할인 비율은 1부터 99까지, 할인 금액과 최대 할인 금액은 1원 이상, 최소 주문 금액은 0원 이상이어야 합니다.",
   [COUPON_ERROR.COUPON_CAP_MISMATCH]:
@@ -153,7 +158,60 @@ export const COUPON_STATUS_LABEL: Record<CouponStatus, string> = {
   ended: "종료",
 };
 
+// 발행대상 칸(CPN-01#7)의 대상 글.
+const SIGNUP_RECIPIENT_TEXT = "신규 회원 가입 고객";
+const ALL_RECIPIENT_TEXT = "전체 고객";
+const SPECIFIC_RECIPIENT_TEXT = "특정 고객";
+
+// 자동으로 들어가는 조건이 있으면 그 조건을, 아니면 대상 범위를 보인다.
+// 소속 제한 쿠폰의 소속 이름을 모르면 아무것도 보이지 않는다.
+export function recipientText(
+  row: Pick<CouponRow, "grant_on_signup" | "grant_type" | "tenant_id">,
+  tenantNames: ReadonlyMap<string, string>,
+): string | undefined {
+  if (row.grant_on_signup) return SIGNUP_RECIPIENT_TEXT;
+  if (row.tenant_id) return tenantNames.get(row.tenant_id);
+  return row.grant_type === "granted"
+    ? SPECIFIC_RECIPIENT_TEXT
+    : ALL_RECIPIENT_TEXT;
+}
+
+// 사용/발행 칸(CPN-01#9.1). 총 발행 수량의 모양("100회"인지 "100"인지)은 정해지지 않아 숫자 그대로 둔다.
+export function usageText(
+  count: number,
+  max: number | null,
+  truncated = false,
+): string {
+  return `${count}${truncated ? "+" : ""}회/${nullableText(max)}`;
+}
+
+// 목록의 상태 탭(CPN-01#2). 임시저장 중 쿠폰이 들어갈 탭은 정해지지 않아(CPN-Q1) "전체"에만 보인다.
+export const LIST_TABS = ["all", "scheduled", "active", "ended"] as const;
+export const ALL_TAB_LABEL = "전체";
+
+// 검색칸과 검색 버튼 글(CPN-01#3.1). 실제 안내 문구가 정해지지 않아(CPN-Q3) 그림의 자리 표시 글을 둔다.
+export const SEARCH_INPUT_TEXT = "검색기능";
+export const SEARCH_BUTTON_TEXT = "검색버튼";
+
 export const TITLE = "쿠폰관리";
+// 지정 발행 쿠폰 등록과 수정 화면(CPN-02, CPN-04).
+export const DESIGNATED_TITLE = "지정 발행 쿠폰 정보";
+export const QUANTITY_ERROR_TEXT =
+  "총 발행 수량은 1 이상의 정수만 넣어 주세요.";
+export const DESIGNATED_NAME_LABEL = "쿠폰명(필수)";
+export const DESIGNATED_NAME_PLACEHOLDER = "쿠폰명을 작성해주세요";
+export const SETTING_GROUP_TITLES = {
+  basic: "기본 설정",
+  benefit: "혜택 설정",
+  operation: "운영 설정",
+} as const;
+
+// 쿠폰 종류. "쿠폰 등록"의 목록 순서다(CPN-01#4.2).
+export const COUPON_KINDS = [
+  "지정 발행 쿠폰",
+  "자동발급 쿠폰",
+  "코드 발행 쿠폰",
+] as const;
 
 // 폼 이탈 확인. AdminForm(AdminEngine.tsx)과 같은 문구다.
 export const UNSAVED_CONFIRM_TEXT =
@@ -220,10 +278,7 @@ export function dateTimeText(value: string | null | undefined) {
 }
 
 // NULL = 무기한,무제한 규약을 목록에서 표기. 값이 있으면 그대로, NULL 이면 ∞.
-export function nullableText(
-  value: number | string | null | undefined,
-  suffix = "",
-) {
+function nullableText(value: number | string | null | undefined, suffix = "") {
   if (value === null || value === undefined)
     return UNLIMITED_LABEL ?? UNLIMITED_FALLBACK;
   return `${Number(value).toLocaleString()}${suffix}`;

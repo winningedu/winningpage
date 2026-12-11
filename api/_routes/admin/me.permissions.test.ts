@@ -83,6 +83,25 @@ describe("GET /api/admin/me/permissions", () => {
     });
   });
 
+  // REV-01#18: 다운로드 단계는 화면이 다운로드 가능 여부를 알 수 있게 그대로 내려준다.
+  test("download 권한은 그대로 싣는다", async () => {
+    kit.state.rpc.fn_admin_effective_permissions = () => ({
+      data: [
+        { resource_key: "revenue", level: "download" },
+        { resource_key: "members", level: "view" },
+        { resource_key: "popups", level: "other" },
+      ],
+      error: null,
+    });
+
+    const out = await get();
+
+    expect((out.body as { permissions: unknown }).permissions).toEqual({
+      revenue: "download",
+      members: "view",
+    });
+  });
+
   test("관리자가 아니면 403 FORBIDDEN 이다", async () => {
     kit.state.rows.profiles = () => ({ role: "user" });
 

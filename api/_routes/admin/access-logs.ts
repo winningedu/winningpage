@@ -7,6 +7,7 @@
 // 본사 개인정보 접근 로그 화면의 목록(사 #170, 교 #66, 결정 102.5). 소속코드, 교사 이름과 로그인 아이디,
 // 가린 교사 전화번호, 구분, 가린 학생 이름, 내용을 한 줄씩 돌려준다. teachers 는 authenticated 에 막혀 있어
 // 뷰로는 붙일 수 없으므로 service_role 로 읽는다.
+// 적재 권한: 본문 메뉴의 view, action 이 download 면 그 메뉴의 download.
 // 권한: 메뉴 권한 adminAccessLogs view(admin() 가드 permission) + fn_is_super_admin. 뒤쪽은 admin_access_logs 의 RLS 와 같은 데이터 술어다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -19,6 +20,7 @@ import {
   kindOf,
   maskTeacherPhone,
 } from "#api/_lib/accessLog/describe.js";
+import { hasSectionPermission } from "#api/_lib/adminPermission.js";
 import { maskName } from "#api/_lib/console/maskName.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
@@ -120,7 +122,7 @@ const getGuard = admin({
 // 개인정보 반출 게이트의 접근 기록 적재. 감사 로그라 멱등 키 없이 제출마다 한 줄이다(추가만 되고,
 // 클라이언트는 재시도하지 않으며 게이트가 이중 제출을 막는다).
 const postGuard = admin({
-  // 기록은 그 메뉴를 읽은 일(내려받기, 마스킹 해제)이므로 그 메뉴의 view 면 된다. edit 를 요구하면 조회 권한자는 내려받지 못한다.
+  // 마스킹 해제는 그 메뉴를 읽은 일이라 view 면 된다. 내려받기(download)는 핸들러에서 download 권한을 더 본다.
   // 키는 본문의 resourceKey 다. 본문을 못 읽거나 문자열이 아니면 빈 키라 권한 판정에서 403 이다(검증보다 먼저 판정한다).
   permission: {
     key: async (c) => {
@@ -277,6 +279,24 @@ export const accessLogs = adminFactory
     // 실행자 이메일은 관리자 판정에서 이미 읽었다.
     const email = c.var.userEmail;
     if (!email) throw new Error("auth user lookup failed");
+
+    // 내려받기는 조회와 따로 막는다(REV-01#18). 기록이 거부되면 클라이언트 게이트가 파일을 만들지 않는다.
+    if (
+      body.action === "download" &&
+      !(await hasSectionPermission(
+        c.var.supabaseAdmin,
+        profileId,
+        body.resourceKey,
+        "download",
+        c.var.effectivePermissions,
+      ))
+    ) {
+      throw new ProblemError(
+        403,
+        "내려받을 권한이 없습니다.",
+        PROBLEM_CODE.FORBIDDEN,
+      );
+    }
 
     const { data, error } = await c.var.supabaseAdmin
       .from("admin_access_logs")

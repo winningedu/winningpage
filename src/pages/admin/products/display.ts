@@ -22,8 +22,10 @@ export function salePriceText(listPrice: number, price: number): string {
   return discountRate(listPrice, price) === null ? "-" : moneyText(price);
 }
 
-export function statusText(isActive: boolean): string {
-  return isActive ? "판매 중" : "숨김";
+/** 상태 칸. 보이지만 결제를 막은 상품(is_orderable=false)은 "제공 예정"이다. */
+export function statusText(isActive: boolean, isOrderable: boolean): string {
+  if (!isActive) return "숨김";
+  return isOrderable ? "판매 중" : "제공 예정";
 }
 
 /** 등록 시각을 보는 사람의 브라우저 시간대 날짜 'YYYY. MM. DD' 로 보인다. tz 는 테스트용이다. */

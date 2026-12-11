@@ -196,6 +196,28 @@ test("401 이면 다시 로그인하라고 안내한다", async () => {
   });
 });
 
+// REV-01#18: 다운로드 권한이 없으면 서버가 403 으로 막고, 화면은 다시 시도하라는 말 대신 그 사유를 보인다.
+test("403 이면 서버가 준 사유를 그대로 보인다", async () => {
+  http.post.mockRejectedValue(
+    new ApiError({
+      status: 403,
+      code: "FORBIDDEN",
+      detail: "내려받을 권한이 없습니다.",
+    }),
+  );
+
+  const result = await writeAdminAccessLog({
+    action: "download",
+    resourceKey: "revenue",
+    reason: "정산 대사",
+  });
+
+  expect(result).toEqual({
+    ok: false,
+    message: "내려받을 권한이 없습니다.",
+  });
+});
+
 test("세션이 없으면 비밀번호 확인을 하지 않는다", async () => {
   const { client, recorded } = fakeClient({ user: null });
 

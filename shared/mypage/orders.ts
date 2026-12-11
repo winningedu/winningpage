@@ -112,8 +112,12 @@ export const myRefund = z.object({
   account_parent_named: z.boolean(),
   /** 토스 웹훅이 닫힌 주문의 늦은 결제를 돌려주려고 만든 신청이다. */
   created_by_system: z.boolean(),
-  /** 닫힌 주문에 들어온 가상계좌 입금의 시스템 신청인데 환불계좌가 아직 없다. 학부모가 마이페이지에서 넣는다. */
+  /** 보는 사람이 마이페이지에서 환불계좌를 넣어야 한다(계좌 없는 시스템 신청, 토스가 계좌를 거절한 신청). */
   needs_refund_account: z.boolean(),
+  /** 토스가 넣은 계좌를 거절해 결제한 사람이 다시 넣어야 한다. */
+  account_rejected: z.boolean(),
+  /** 반려한 자동 취소 실패 신청을 보는 사람(결제한 사람, 학부모)이 다시 신청할 수 있다. */
+  can_reapply: z.boolean(),
 });
 
 export const myOrdersResponse = z.looseObject({

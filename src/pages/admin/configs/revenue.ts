@@ -1,9 +1,8 @@
-import { BANK_OPTIONS } from "@/lib/paymentReceiptFormat";
 import {
   LEDGER_STATUS_OPTIONS,
   REFUND_STATUS_OPTIONS,
 } from "@/pages/admin/revenue/refundStatus";
-import type { FieldOption } from "@/pages/admin/types";
+import type { FieldOption, ListFilter } from "@/pages/admin/types";
 
 // payments.status DB CHECK 값(pending|paid|failed|refunded|cancelled)과 화면
 // 라벨을 분리한다 — 저장은 영문, 표시는 한글. 한국어를 값으로 넣어 CHECK
@@ -18,12 +17,11 @@ import type { FieldOption } from "@/pages/admin/types";
 // 그건 "취소 신청됨"(진행 중)이라는 별개 상태라 여기 cancelled(완료 상태)와
 // 맞지 않는다. 대신 이미 쓰이는 '-완료' 접미(납부완료/환불완료)와 같은
 // 형태로 맞춰 취소완료로 쓴다. failed 도 같은 이유로 '납부' 접두를 살려
-// 납부실패로 쓴다 — refunds 탭(2188행)의 '취소요청'/'환불완료'/'반려' 축과는
-// 다른 테이블·다른 상태 축이라 혼동하지 않는다.
+// 납부실패로 쓴다.
 interface RevenueColumn {
   key: string;
   label: string;
-  type?: "money" | "date" | "select" | "yesNo";
+  type?: "money" | "date" | "datetime" | "select";
   options?: FieldOption[];
 }
 
@@ -55,6 +53,9 @@ interface RevenueCrudConfig {
   hideRowEdit?: boolean;
   // 목록 검색이 보는 칸. 없으면 줄의 모든 값을 본다.
   searchKeys?: string[];
+  listFilter?: ListFilter;
+  // 검색 칸 옆의 [검색] 버튼(AdminSectionConfig.searchButton 과 같은 뜻).
+  searchButton?: boolean;
   columns: RevenueColumn[];
   fields?: RevenueField[];
   defaults?: Record<string, unknown>;
@@ -100,126 +101,64 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
   //   ⚠️ payments·daily_settlements **테이블은 지우지 않았다.** 화면만 없앤다 —
   //      운영 DB 에 손으로 적어둔 기록이 남아 있을 수 있어 확인 전에는 못 지운다.
 
-  // 관리자 수기 대장(admin_refunds/refunds, sql/00_base_schema.sql:882) — 고객이
-  // fn_request_refund 로 신청한 게 아니라 운영자가 직접 기록하는 별도 원장이다.
-  // dev 실측 0행이지만 운영 DB엔 있을 수 있어 없애지 않는다(팀 리드 지시,
-  // 2026-08-11). 아래 refundRequests(고객 신청 원장, refund_requests 테이블)와
-  // 라벨이 '환불 요청 내역' vs '환불 신청 내역'으로 거의 같아 혼동을 일으켰다
-  // (2026-08-12 재정정) — 이 탭 라벨을 '환불 수기 대장'으로 바꿔 관리자 직접
-  // 기록용임을 드러낸다. 같은 이유로 이 탭의 상태 변경은 읽기 전용으로
-  // 막는다(readOnly) — fn_complete_refund 를 거치지 않는 제네릭 PATCH 로
-  // '환불완료'를 찍을 수 있던 경로를 여기서도 차단한다(①과 동일 원칙).
-  refunds: {
-    title: "환불 수기 대장",
-    table: "refunds",
-    searchPlaceholder: "환불 요청 검색",
-    order: "requested_at",
-    readOnly: true,
-    excel: true,
-    // 수강자명과 환불 사유가 함께 나가므로 다운로드는 REV-01#18 게이트를 탄다.
-    sensitiveDownload: true,
-    columns: [
-      { key: "payer_name", label: "수강자명" },
-      { key: "program_name", label: "프로그램" },
-      { key: "class_name", label: "클래스" },
-      { key: "paid_amount", label: "납부금액", type: "money" },
-      { key: "refund_amount", label: "환불금액", type: "money" },
-      { key: "reason", label: "사유" },
-      { key: "status", label: "상태" },
-    ],
-    fields: [
-      { key: "payer_name", label: "수강자명", type: "text" },
-      { key: "program_name", label: "프로그램", type: "text" },
-      { key: "class_name", label: "클래스", type: "text" },
-      { key: "paid_amount", label: "납부금액", type: "number" },
-      { key: "refund_amount", label: "환불금액", type: "number" },
-      { key: "reason", label: "사유", type: "text" },
-      {
-        key: "status",
-        label: "상태",
-        type: "select",
-        options: ["취소요청", "환불완료", "반려"],
-      },
-      { key: "memo", label: "비고", type: "textarea" },
-    ],
-    defaults: { status: "취소요청", paid_amount: 0, refund_amount: 0 },
-  },
-
-  // fn_request_refund(sql/59_refund_request_hardening.sql)로 고객이 신청한 환불
-  // 원장. 이전에는 이 화면의 '환불 요청 내역' 탭이 위 refunds(관리자 수기
-  // 대장)를 읽어 아무도 고객 신청을 보지 못했다 — 이 config 가 그 간극을
-  // 메운다(팀 리드 지시, 2026-08-11). RLS 는 어드민 select/update 만 열려
-  // 있다(refund_requests_admin_select_all / _admin_update_all, sql/59) — insert
-  // 정책이 없어(RPC 전용) noCreate: true 로 등록 버튼을 감춘다. delete 정책도
-  // 없다(처리 상태는 status UPDATE 로 남기고 원장 행을 지우지 않는다는 원칙,
-  // sql/55 coupon_redemptions 와 같은 설계) — 다만 AdminTable 은 config 로
-  // 삭제 버튼만 따로 끄는 수단이 없어(readOnly 는 편집 자체를 막아버려 status
-  // 처리가 안 된다) 버튼 자체는 남는다. 눌러도 RLS 가 막아 실패 alert 만 뜬다.
-  //
-  // status 는 DB CHECK(requested|processing|completed|rejected)라 한국어
-  // 리터럴을 쓰면 안 된다(이 저장소가 이미 겪은 반복 결함 — 어드민 폼이 한글
-  // '납부'를 영문 CHECK 컬럼에 써 payments 등록이 늘 실패하는 것과 같은 유형).
-  // select 옵션을 {value, label} 로 나눠 저장은 영문, 표시는 한글로 분리한다.
-  // 라벨 4종은 MyPage.jsx REFUND_STATUS 를 그대로 재사용한다(팀 리드 승인
-  // 재사용 범위, 2026-08-11).
-  //
-  // 그 외 컬럼(order_id/order_name/amount/reason/user_id/refund_bank/
-  // refund_account/refund_holder/admin_memo/created_at) 라벨은 팀 리드가
-  // 승인한 코퍼스 규범 문자열이다(2026-08-11).
+  // 고객이 fn_request_refund 로 낸 환불 신청이다.
+  // 등록, 일반 수정, 삭제는 없다. 상태는 처리 버튼(RefundRowActions)이, 관리자 메모는 신청 상세가 서버 API 로 바꾼다.
+  // status 는 DB CHECK 의 영문 값이라 옵션을 {value, label} 로 둔다.
   refundRequests: {
     title: "환불 신청 내역", // MyPage.jsx:642 재사용(같은 데이터의 고객 쪽 헤딩)
     table: "refund_requests",
     listTable: "admin_refund_request_entries",
-    listOnlyColumns: ["student_paid"],
+    listOnlyColumns: [
+      "student_paid",
+      "student_name",
+      "tenant_name",
+      "paid_amount",
+      "processed_by_name",
+    ],
+    // REV-02#4.1 은 주문번호와 수강자명, REV-02#1.19 는 대장과 같은 프로그램 검색을 요구한다.
+    searchKeys: ["order_id", "student_name", "order_name"],
+    searchButton: true,
+    // 상태 필터(REV-02#4)의 선택지. 현금처리중을 넣을지는 정해지지 않았다.
+    listFilter: {
+      key: "status",
+      allLabel: "전체 상태",
+      options: REFUND_STATUS_OPTIONS.filter((option) =>
+        [
+          "requested",
+          "reviewing",
+          "approved",
+          "rejected",
+          "completed",
+        ].includes(option.value),
+      ),
+    },
     searchPlaceholder: "환불 신청 검색",
     excel: true,
     // REV-02#8: 다운로드 규칙은 REV-01#18과 같다. 환불 계좌번호가 함께 나가므로 게이트를 탄다.
     sensitiveDownload: true,
     noCreate: true,
+    // readOnly 는 삭제 버튼도 끈다. 고객 신청 기록은 지우지 않는다(REV-02#5).
+    readOnly: true,
+    hideRowEdit: true,
     columns: [
       { key: "order_id", label: "주문번호" },
-      { key: "amount", label: "환불 신청 금액", type: "money" },
-      { key: "reason", label: "신청 사유" },
-      // 환불계좌 3필드(2026-08-22 추가) — 가상계좌 결제 건 환불에 실제로
-      // 쓰이는 계좌다(api/_routes/complete-refund.ts 가 토스 결제취소 API의
-      // refundReceiveAccount로 그대로 넘긴다). columns 배열은 목록 전용이라
-      // 이 저장소의 AdminEngine 렌더 구조상 애초에 인라인 편집이 없다 —
-      // 편집은 아래 fields(상세/수정 폼)로만 가능하므로 별도 readOnly 플래그가
-      // 필요 없다. refund_bank 는 코드로 저장되어(paymentReceiptFormat.ts
-      // BANKS와 같은 코드 체계) select 타입으로 은행명을 사람이 읽게 푼다.
-      {
-        key: "refund_bank",
-        label: "환불 은행",
-        type: "select",
-        options: BANK_OPTIONS,
-      },
-      { key: "refund_account", label: "환불 계좌번호" },
-      { key: "refund_holder", label: "환불 예금주" },
-      // 학생이 결제한 가상계좌 주문에서 학생 명의 계좌가 없어 학부모 명의 계좌로 받는 신청이다. 토스 자동 환불이 아니라 현금 환급으로 처리한다.
-      { key: "account_parent_named", label: "학부모 명의 계좌", type: "yesNo" },
+      { key: "student_name", label: "수강자명" },
+      { key: "order_name", label: "프로그램" },
+      { key: "tenant_name", label: "소속코드" },
+      { key: "paid_amount", label: "납부금액", type: "money" },
+      { key: "amount", label: "환불신청금액", type: "money" },
+      { key: "refund_method", label: "환불방법" },
+      { key: "processed_by_name", label: "처리자" },
+      { key: "reason", label: "신청사유" },
+      { key: "created_at", label: "신청일시", type: "datetime" },
+      // fn_complete_refund 가 완료 시점에 찍는다. 그 칸이 생기기 전에 처리된 건은 빈 칸이다(QA 273).
+      { key: "completed_at", label: "환불 처리일", type: "date" },
       {
         key: "status",
         label: "상태",
         type: "select",
         options: REFUND_STATUS_OPTIONS,
       },
-      { key: "created_at", label: "환불 신청일", type: "date" },
-      // QA 273 — 신청일만 있고 처리일이 없어 일자별 환불 집계도 정산 대사도 할 수
-      // 없었다. fn_complete_refund 가 완료 시점에 찍는다(20260831081100).
-      // 그 컬럼이 생기기 전에 처리된 건은 빈 칸이다 — 실제 시각을 알 수 없어
-      // 소급하지 않았다.
-      { key: "completed_at", label: "환불 처리일", type: "date" },
-    ],
-    fields: [
-      { key: "user_id", label: "신청자", type: "text" },
-      { key: "order_id", label: "주문번호", type: "text" },
-      { key: "order_name", label: "주문명", type: "text" },
-      { key: "amount", label: "환불 신청 금액", type: "number" },
-      { key: "reason", label: "신청 사유", type: "textarea" },
-      { key: "refund_bank", label: "은행", type: "text" },
-      { key: "refund_account", label: "계좌번호", type: "text" },
-      { key: "refund_holder", label: "예금주", type: "text" },
-      { key: "admin_memo", label: "관리자 메모", type: "textarea" },
     ],
   },
 
@@ -256,13 +195,13 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
     // REV-04#6: 상세는 줄 버튼의 "상세 정보" 창이 맡는다. 현금처리중 줄의 완료 처리도 줄 버튼이다(REV-04#5).
     hideRowEdit: true,
     // REV-04#2 의 칸 순서. 관리 칸은 줄 버튼이 그린다. 소속코드 칸에 8자 코드와 소속명 중 무엇을 보일지는
-    // 정하는 중이라(REV 정하는 중 "소속코드 형식") 지금처럼 소속명을 보인다.
+    // 정하는 중이라(REV-Q76) 지금처럼 소속명을 보인다.
     columns: [
       { key: "id", label: "번호" },
       { key: "processed_at", label: "처리일", type: "date" },
       { key: "student_name", label: "수강자명" },
       { key: "program_name", label: "프로그램" },
-      { key: "tenant_name", label: "소속" },
+      { key: "tenant_name", label: "소속코드" },
       { key: "paid_amount", label: "납부금액", type: "money" },
       { key: "refund_amount", label: "환불금액", type: "money" },
       { key: "refund_method", label: "환불방법" },
@@ -280,7 +219,7 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
       { key: "completed_at", label: "처리일", type: "text", readOnly: true },
       { key: "order_id", label: "주문번호", type: "text", readOnly: true },
       { key: "student_name", label: "수강자명", type: "text", readOnly: true },
-      { key: "tenant_name", label: "소속", type: "text", readOnly: true },
+      { key: "tenant_name", label: "소속코드", type: "text", readOnly: true },
       { key: "program_name", label: "프로그램", type: "text", readOnly: true },
       { key: "paid_amount", label: "납부금액", type: "text", readOnly: true },
       { key: "refund_amount", label: "환불금액", type: "text", readOnly: true },

@@ -125,10 +125,12 @@ import MentorApplicationsAdmin from "@/pages/admin/mentor/MentorApplicationsAdmi
 import PremiumBookAdmin from "@/pages/admin/premium-book/PremiumBookAdmin";
 import ProductAdmin from "@/pages/admin/products/ProductAdmin";
 import QnaPostsAdmin from "@/pages/admin/qna/QnaPostsAdmin";
+import RefundLedgerMenuBadge from "@/pages/admin/revenue/RefundLedgerMenuBadge";
 import RefundMenuBadge from "@/pages/admin/revenue/RefundMenuBadge";
 import RefundRowActions, {
   type RefundRowKind,
 } from "@/pages/admin/revenue/RefundRowActions";
+import RefundStudentName from "@/pages/admin/revenue/RefundStudentName";
 import RevenueAdmin from "@/pages/admin/revenue/RevenueAdmin";
 import { refundKeys } from "@/pages/admin/revenue/refundApi";
 import SelfevalSessionsAdmin from "@/pages/admin/selfeval/SelfevalSessionsAdmin";
@@ -185,7 +187,7 @@ import TelemetryAdmin from "@/pages/admin/telemetry/TelemetryAdmin";
 import MemberPurgeAdmin from "@/pages/admin/tenants/MemberPurgeAdmin";
 import PurgeLogsAdmin from "@/pages/admin/tenants/PurgeLogsAdmin";
 import TenantsAdmin from "@/pages/admin/tenants/TenantsAdmin";
-import type { ReviewStaleMonths } from "@/pages/admin/types";
+import type { ListFilter, ReviewStaleMonths } from "@/pages/admin/types";
 import WebAnalyticsAdmin from "@/pages/admin/web-analytics/WebAnalyticsAdmin";
 
 // 어드민 대분류 — 노션 「관리자 페이지 > 메뉴 및 기능 정리」 기획표(2026-08-22
@@ -222,12 +224,14 @@ interface AdminSectionConfig {
   table?: string;
   listTable?: string;
   listOnlyColumns?: string[];
-  listFilter?: { key: string; allLabel: string };
+  listFilter?: ListFilter;
   tabs?: { key: string; label: string }[];
   searchPlaceholder?: string;
   serverPaginate?: boolean;
   // 목록 검색이 보는 칸. 없으면 줄의 모든 값을 본다.
   searchKeys?: string[];
+  // 검색 칸 옆에 [검색] 버튼을 둔다. 목록은 입력하는 대로 걸러지고, 누르면 1쪽부터 본다.
+  searchButton?: boolean;
   homepage?: boolean;
   guideText?: string;
   listSummaryKey?: string;
@@ -235,7 +239,6 @@ interface AdminSectionConfig {
   knowledgeBulk?: boolean;
   knowledgeSearchPreview?: boolean;
   excel?: boolean;
-  hideReset?: boolean;
   sensitiveDownload?: boolean;
   confirmBeforeSave?: string;
   noCreate?: boolean;
@@ -439,7 +442,6 @@ const MENU_GROUPS: { title: string; items: AdminMenuItem[] }[] = [
     ],
   },
   // 회원관리 — 상세(6탭)가 QA 182의 「고객조회상담」을 통째로 흡수했다.
-  // 수강 신청 내역은 결제 원장이라 매출·결제관리로 옮겼다.
   {
     title: "회원관리",
     items: [
@@ -455,19 +457,12 @@ const MENU_GROUPS: { title: string; items: AdminMenuItem[] }[] = [
   {
     title: "매출·결제관리",
     items: [
-      // 납부상태·수강료·감면액·납부액 컬럼을 가진 사실상 결제 원장이라 회원관리가
-      // 아니라 여기 둔다 — 회원 상세의 결제내역 탭과 역할이 겹치는 것도 피한다.
       { key: "revenue", label: "매출/환불 관리" },
-      { key: "enrollments", label: "수강 신청 내역" },
       // 「매출 조정」·「매출 정산」·「일일정산」은 2026-08-23 에 없앴다.
       // 셋 다 운영자가 손으로 적는 수기 장부였고, 앞의 둘은 화면이 그리던 컬럼이
       // 실제 payments 스키마에 아예 없어 빈 화면으로 떠 있었다. 실제 결제
       // (orders/order_items)를 보는 「매출 및 결제」가 이 자리를 대신한다.
-      // CONFIGS.refunds 라벨과 동일하게 유지할 것 — '환불 신청 내역'(아래)과
-      // 혼동돼 있던 라벨을 2026-08-12 정정했다.
-      { key: "refunds", label: "환불 수기 대장" },
-      // fn_request_refund(고객 신청) 원장 — 위 refunds(관리자 수기 대장)와는
-      // 다른 테이블이다. CONFIGS.refundRequests 참고.
+      // fn_request_refund(고객 신청) 원장. CONFIGS.refundRequests 참고.
       { key: "refundRequests", label: "환불 신청 내역" },
       // QA 275 — 완료된 환불의 결과 원장(파일18 「환불 처리 대장」).
       { key: "refundLedger", label: "환불 처리 대장" },
@@ -475,7 +470,7 @@ const MENU_GROUPS: { title: string; items: AdminMenuItem[] }[] = [
       { key: "dailySettlement", label: "일일 정산" },
       { key: "monthlySettlement", label: "월별 정산" },
       { key: "products", label: "상품관리" },
-      { key: "coupons", label: "쿠폰관리" },
+      { key: "coupons", label: "쿠폰 관리" },
     ],
   },
   // 직원관리(구 「관리자 설정」) — 실무 관리자 묶음에는 이 그룹 권한 항목이
@@ -865,6 +860,9 @@ function AdminSidebar({ activeKey }: { activeKey: string }) {
                                   {item.key === "refundRequests" && (
                                     <RefundMenuBadge />
                                   )}
+                                  {item.key === "refundLedger" && (
+                                    <RefundLedgerMenuBadge />
+                                  )}
                                   {item.key === "dailySettlement" && (
                                     <SettlementMenuBadge />
                                   )}
@@ -917,60 +915,6 @@ function AcceptanceRateSummary({ rows }: { rows: AdminRow[] }) {
         <div className="font-semibold">홈페이지 표시값</div>
         <div className="mt-2 font-bold text-blue-600">
           {active.length}개년 평균 {average.toFixed(1)}%
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function MoneySummary({
-  activeKey,
-  rows,
-}: {
-  activeKey: string;
-  rows: AdminRow[];
-}) {
-  if (!["refunds"].includes(activeKey)) return null;
-
-  const sale = rows.reduce(
-    (sum, row) => sum + Number(row.sale_amount || row.total_sale_amount || 0),
-    0,
-  );
-  const discount = rows.reduce(
-    (sum, row) =>
-      sum + Number(row.discount_amount || row.total_discount_amount || 0),
-    0,
-  );
-  const paid = rows.reduce(
-    (sum, row) => sum + Number(row.paid_amount || row.total_paid_amount || 0),
-    0,
-  );
-  const refund = rows.reduce(
-    (sum, row) =>
-      sum + Number(row.refund_amount || row.total_refund_amount || 0),
-    0,
-  );
-
-  return (
-    <div className="mb-6 grid grid-cols-4 bg-white text-center text-sm shadow-sm">
-      <div className="border p-4">
-        <div className="font-semibold">판매금액 합계</div>
-        <div className="mt-2 font-bold">{sale.toLocaleString()}원</div>
-      </div>
-      <div className="border p-4">
-        <div className="font-semibold">감면액 합계</div>
-        <div className="mt-2 font-bold">{discount.toLocaleString()}원</div>
-      </div>
-      <div className="border p-4">
-        <div className="font-semibold">실 납부금액 합계</div>
-        <div className="mt-2 font-bold text-blue-600">
-          {paid.toLocaleString()}원
-        </div>
-      </div>
-      <div className="border p-4">
-        <div className="font-semibold">환불금액 합계</div>
-        <div className="mt-2 font-bold text-red-500">
-          {refund.toLocaleString()}원
         </div>
       </div>
     </div>
@@ -1180,24 +1124,16 @@ export function AdminSectionRoute({ section }: { section: string }) {
     ? LIST_SUMMARY_REGISTRY[config.listSummaryKey]
     : null;
 
-  // 목록 상단 드롭다운(config.listFilter)의 선택지 — 불러온 행의 실제 값에서
-  // 중복을 걷어내 만든다(QA 227). 빈 값은 선택지가 될 수 없어 뺀다.
-  const listFilterOptions = useMemo(() => {
-    const key = config.listFilter?.key;
-    if (!key) return [];
-    const seen = new Set<string>();
-    for (const row of rows) {
-      const value = String(row[key] ?? "").trim();
-      if (value) seen.add(value);
-    }
-    return [...seen].sort((a, b) => a.localeCompare(b, "ko"));
-  }, [rows, config.listFilter?.key]);
+  // 목록 상단 드롭다운(config.listFilter)의 선택지.
+  const listFilterOptions = config.listFilter?.options ?? [];
 
   // 실제로 적용할 필터값. 지금 선택지에 없는 값은 무시한다(QA 227) — 메뉴를 옮기면
   // 선택지가 통째로 달라지는데 이전 선택이 살아 있으면 새 목록이 0건으로 보인다.
   // 상태를 effect 로 비우는 대신 "유효하지 않으면 없는 것으로 친다"로 두면 값이
   // 잠깐 남아 있는 렌더도 생기지 않는다.
-  const activeListFilter = listFilterOptions.includes(listFilterValue)
+  const activeListFilter = listFilterOptions.some(
+    (option) => option.value === listFilterValue,
+  )
     ? listFilterValue
     : "";
 
@@ -1580,12 +1516,20 @@ export function AdminSectionRoute({ section }: { section: string }) {
     });
   }
 
+  // REV-01#18: 파일을 내려받은 뒤 알린다.
+  function toastDownloaded() {
+    toastSuccess(
+      "CSV 파일이 다운로드되었습니다. (Excel에서 바로 열 수 있습니다)",
+    );
+  }
+
   async function downloadExcel() {
     const filename = `${config.title}_${ymdIn(new Date(), browserTimeZone())}.csv`;
 
     // 전량 로드 탭은 화면 rows가 곧 전체다 — 기존 경로 그대로.
     if (!config.serverPaginate) {
       downloadCsv(filename, filteredRows, columnsOf(config));
+      toastDownloaded();
       return;
     }
 
@@ -1638,6 +1582,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
     closeNote();
     setExporting(null);
     downloadCsvText(filename, csvHeader(columnsOf(config)), parts.join("\n"));
+    toastDownloaded();
   }
 
   // 사이드바/탑바는 AdminLayout(부모 라우트, <Outlet/> 을 감싸는 영속 셸)이 그린다 —
@@ -1719,20 +1664,17 @@ export function AdminSectionRoute({ section }: { section: string }) {
             <div className="mb-6 bg-white px-6 py-5 shadow-sm">
               <div className="flex items-center justify-between gap-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  {!config.hideReset && (
-                    <Button
-                      variant="outline"
-                      size="lg"
-                      type="button"
-                      onClick={loadRows}
-                    >
-                      <RefreshCw size={14} />
-                      초기화
-                    </Button>
-                  )}
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    type="button"
+                    onClick={loadRows}
+                  >
+                    <RefreshCw size={14} />
+                    초기화
+                  </Button>
 
-                  {(config.excel ||
-                    ["members", "refunds"].includes(activeKey)) && (
+                  {(config.excel || activeKey === "members") && (
                     <Button
                       type="button"
                       variant="outline"
@@ -1760,8 +1702,8 @@ export function AdminSectionRoute({ section }: { section: string }) {
                     >
                       <option value="">{config.listFilter.allLabel}</option>
                       {listFilterOptions.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
+                        <option key={option.value} value={option.value}>
+                          {option.label}
                         </option>
                       ))}
                     </NativeSelect>
@@ -1807,6 +1749,19 @@ export function AdminSectionRoute({ section }: { section: string }) {
                     aria-label={config.searchPlaceholder || "검색"}
                     className="h-9 w-80 font-medium"
                   />
+                  {config.searchButton && (
+                    <Button
+                      variant="outline"
+                      size="lg"
+                      type="button"
+                      onClick={() => {
+                        writtenQ.current = keyword.trim();
+                        patchList({ q: keyword.trim(), page: 1 }, true);
+                      }}
+                    >
+                      검색
+                    </Button>
+                  )}
                 </div>
               </div>
 
@@ -1867,7 +1822,6 @@ export function AdminSectionRoute({ section }: { section: string }) {
               )}
             </div>
 
-            <MoneySummary activeKey={activeKey} rows={filteredRows} />
             {/* mutationSeq: 목록 CRUD 성공 시에만 올라가는 카운터. 자기 집계를
                     따로 던지는 ListSummary(현재 GoalCutsListSummary 하나)가 이 값을
                     보고 다시 읽는다. 이 prop을 받지 않는 기존 3개
@@ -1901,7 +1855,26 @@ export function AdminSectionRoute({ section }: { section: string }) {
               />
             ) : (
               <AdminTable
-                config={config}
+                config={
+                  refundRowKind === "request" && canProcessRefund
+                    ? {
+                        ...config,
+                        columns: config.columns?.map((column) =>
+                          column.key === "student_name"
+                            ? {
+                                ...column,
+                                render: (row: AdminRow) => (
+                                  <RefundStudentName
+                                    row={row}
+                                    onChanged={refreshRefunds}
+                                  />
+                                ),
+                              }
+                            : column,
+                        ),
+                      }
+                    : config
+                }
                 rows={filteredRows}
                 page={page}
                 setPage={setPage}

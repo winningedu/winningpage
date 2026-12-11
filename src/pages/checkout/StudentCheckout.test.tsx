@@ -16,6 +16,12 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
+vi.mock("#core/time/zone.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#core/time/zone.js")>()),
+  // tz-literal-ok: 테스트가 브라우저 시간대를 고정한다
+  browserTimeZone: () => "Asia/Seoul",
+}));
+
 vi.mock("@/config/site", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/config/site")>();
   return { ...original, site: { ...original.site, brandName: "스쿨멘토" } };
@@ -112,12 +118,17 @@ const PROFILE = {
   ads_agreed: null,
 };
 
+const PREVIEW = {
+  items: [{ name: "목표관리", expiresAt: "2027-01-07T15:00:00Z" }],
+};
+
 function serve(
   order: Record<string, unknown> = ORDER,
   profile: Record<string, unknown> = PROFILE,
 ) {
   mocks.get.mockImplementation(async (path: string) => {
     if (path === "mypage/profile") return profile;
+    if (path === "checkout/entitlement-preview") return PREVIEW;
     return { order, items: [ITEM], coupon_discount_amount: 0 };
   });
 }
@@ -155,6 +166,34 @@ describe("StudentCheckout", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText("쿠폰 선택")).not.toBeInTheDocument();
+  });
+
+  // 만료 시각(2027-01-08 0시)은 배타 상한이라 마지막 이용일은 그 전날이다(PRD-04#10.6).
+  it("결제 전에 서비스마다 마지막 이용일을 보인다", async () => {
+    renderCheckout();
+
+    expect(await screen.findByText("2027-01-07까지")).toBeInTheDocument();
+    expect(screen.getByText("목표관리")).toBeInTheDocument();
+    expect(mocks.get).toHaveBeenCalledWith(
+      "checkout/entitlement-preview",
+      expect.objectContaining({ searchParams: { orderId: "o1" } }),
+    );
+  });
+
+  it("이용 기간을 못 읽으면 알리고 결제는 막지 않는다", async () => {
+    mocks.get.mockImplementation(async (path: string) => {
+      if (path === "mypage/profile") return PROFILE;
+      if (path === "checkout/entitlement-preview") throw new Error("down");
+      return { order: ORDER, items: [ITEM], coupon_discount_amount: 0 };
+    });
+    renderCheckout();
+
+    expect(
+      await screen.findByText("이용 기간을 불러오지 못했어요."),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: /결제하기$/ }),
+    ).toBeEnabled();
   });
 
   it("금액 요약은 정가 합계, 장기이용 할인, 총 결제 금액을 보인다", async () => {

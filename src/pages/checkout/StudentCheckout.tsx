@@ -17,6 +17,7 @@ import {
   PAYMENT_TERM_CODES,
   SECTION_HEADING,
 } from "@/pages/checkout/CheckoutShared";
+import EntitlementLastDays from "@/pages/checkout/EntitlementLastDays";
 import { usePaymentAgreementHistory } from "@/pages/checkout/usePaymentAgreementHistory";
 
 // 학생 결제 화면(/checkout?order=<id>, 학생 로그인). 본인 주문(approval_method='self')과 학부모가 동의만 한 주문('consent_only')을 학생이 결제한다.
@@ -254,6 +255,7 @@ export default function StudentCheckout({ orderId }: { orderId: string }) {
             productDiscount={order.discount_amount}
             total={order.amount}
           />
+          <EntitlementLastDays orderId={orderId} />
 
           <p className="mt-3 text-[0.75rem] font-normal leading-[1.4] text-ink-sub">
             {MINOR_NOTICE_TEXT}

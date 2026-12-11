@@ -99,8 +99,16 @@ function seed() {
   hoisted.adminRows.profiles = { data: { name: "김학부모" }, error: null };
   hoisted.adminRows.program_access_grants = {
     data: [
-      { starts_at: "2026-12-06T15:00:00Z", expires_at: "2027-01-06T15:00:00Z" },
-      { starts_at: "2026-12-07T15:00:00Z", expires_at: "2027-01-07T15:00:00Z" },
+      {
+        starts_at: "2026-12-06T15:00:00Z",
+        expires_at: "2027-01-06T15:00:00Z",
+        programs: { name: "목표관리" },
+      },
+      {
+        starts_at: "2026-12-07T15:00:00Z",
+        expires_at: "2027-01-07T15:00:00Z",
+        programs: { name: "수행평가" },
+      },
     ],
     error: null,
   };
@@ -158,10 +166,19 @@ describe("GET /api/checkout/order-contract", () => {
       productNames: ["목표관리 1개월", "수행평가 1개월"],
       paidAmount: 25000,
       paidAt: "2026-12-07T01:00:00Z",
-      usagePeriod: {
-        startsAt: "2026-12-06T15:00:00Z",
-        expiresAt: "2027-01-07T15:00:00Z",
-      },
+      // 패키지 구성은 서로 다른 날에 끝날 수 있어 서비스마다 싣는다(PRD-04#10.8).
+      usagePeriods: [
+        {
+          name: "목표관리",
+          startsAt: "2026-12-06T15:00:00Z",
+          expiresAt: "2027-01-06T15:00:00Z",
+        },
+        {
+          name: "수행평가",
+          startsAt: "2026-12-07T15:00:00Z",
+          expiresAt: "2027-01-07T15:00:00Z",
+        },
+      ],
       payerName: "김학부모",
       // 링크는 최신 약관이 아니라 결제자가 동의한 판의 본문을 보여야 한다(사용자 결정 2026-12-07).
       terms: {
@@ -273,29 +290,9 @@ describe("GET /api/checkout/order-contract", () => {
       productNames: [],
       paidAmount: null,
       paidAt: null,
-      usagePeriod: null,
+      usagePeriods: [],
       payerName: null,
       terms: null,
-    });
-  });
-
-  test("끝이 없는 이용 권한이 섞이면 끝은 null 이다", async () => {
-    seed();
-    hoisted.adminRows.program_access_grants = {
-      data: [
-        {
-          starts_at: "2026-12-06T15:00:00Z",
-          expires_at: "2027-01-06T15:00:00Z",
-        },
-        { starts_at: "2026-12-07T15:00:00Z", expires_at: null },
-      ],
-      error: null,
-    };
-
-    const r = await call("GET");
-
-    expect(r.body).toMatchObject({
-      usagePeriod: { startsAt: "2026-12-06T15:00:00Z", expiresAt: null },
     });
   });
 

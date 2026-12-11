@@ -65,7 +65,6 @@ const RUNTIME_TABLES = [
   "link_code_lookups",
   "phone_verifications",
   "premium_consult_requests", // 상담 신청자 이름/연락처
-  "refunds", // 결제자 이름/금액
   "sso_tickets",
   "tenant_code_attempts",
 ];

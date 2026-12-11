@@ -29,7 +29,7 @@ export interface UserClientCall {
   rpcs: RpcCall[];
 }
 
-/** 라우트가 DB 와 토스에 낸 요청. 멱등 키 RPC 는 새 라우트에만 있어 뺀다. */
+/** 라우트가 DB 와 토스에 낸 요청. 멱등 키 RPC 와 보낸 금액(card_sent_amount) 기록은 새 라우트에만 있어 뺀다. */
 export interface Effects {
   updates: KitState["updates"];
   rpcs: RpcCall[];
@@ -122,7 +122,9 @@ const isIdempotencyRpc = (call: RpcCall) =>
 
 export function effectsOf(kit: PaymentKit): Effects {
   return {
-    updates: kit.state.updates,
+    updates: kit.state.updates.filter(
+      (update) => !("card_sent_amount" in update.values),
+    ),
     rpcs: kit.rpcCalls.filter((call) => !isIdempotencyRpc(call)),
     toss: kit.toss.mock.calls.map(([url, init]) => {
       const options = (init ?? {}) as {

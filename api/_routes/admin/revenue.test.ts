@@ -11,6 +11,7 @@ import {
   type Query,
 } from "#api/_lib/adminRoute.testkit.js";
 import { revenueResponseSchema } from "#shared/revenue/contract.js";
+import { revenueRefundsSchema } from "#shared/revenue/refunds.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
@@ -36,11 +37,19 @@ const rows = (count: number, start = 0) =>
 // maybeSingle 읽기는 행 하나(또는 null)를 돌려준다.
 let pages: (query: Query) => unknown = () => [];
 
+const LEDGER_ROW = {
+  order_id: "o-1",
+  service_key: "goal",
+  status: "cash_pending",
+  refund_amount: 5000,
+};
+
 function setup(level: string | null = "view") {
   kit.admin = createAdminFake({
     permissions: level ? [{ resource_key: "revenue", level }] : [],
     tables: {
       admin_revenue_items: (query) => ({ data: pages(query), error: null }),
+      admin_refund_ledger: () => ({ data: [LEDGER_ROW], error: null }),
     },
   });
   return kit.admin as ReturnType<typeof createAdminFake>;
@@ -300,5 +309,33 @@ describe("줄 하나의 전체 번호", () => {
     });
     expect(r.status).toBe(405);
     expect(r.headers.allow).toBe("GET, HEAD");
+  });
+});
+
+// REV-01#6.7 환불, 환불예정 카드의 원천. 대장에 올라간 시각(processed_at)으로 기간을 자른다.
+describe("환불 대장 합계 줄", () => {
+  const getRefunds = () =>
+    callRoute(
+      { app, path: "/api/admin/revenue/refunds" },
+      { query: { from: FROM, to: TO } },
+    );
+
+  test("대장에 올라간 시각이 기간 안인 줄을 상태와 함께 돌려준다", async () => {
+    const admin = setup();
+    const r = await getRefunds();
+    expect(r.status).toBe(200);
+    expect(revenueRefundsSchema.parse(r.body)).toEqual({ items: [LEDGER_ROW] });
+    const query = firstQuery(admin, "admin_refund_ledger");
+    expect(argsOf(query, "gte")).toEqual(["processed_at", FROM]);
+    expect(argsOf(query, "lt")).toEqual(["processed_at", TO]);
+  });
+
+  test("권한 행이 없으면 403 이고 대장을 읽지 않는다", async () => {
+    const admin = setup(null);
+    const r = await getRefunds();
+    expect(r.status).toBe(403);
+    expect(admin.queries.map((q) => q.table)).not.toContain(
+      "admin_refund_ledger",
+    );
   });
 });

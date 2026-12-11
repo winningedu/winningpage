@@ -449,14 +449,31 @@ const post = (body: unknown, withToken = true) =>
   call("POST", body, {}, withToken);
 
 describe("POST /api/admin/access-logs", () => {
-  beforeEach(() => {
+  const grant = (level: string) => {
     kit.state.rpc.fn_admin_effective_permissions = () => ({
-      data: [{ resource_key: "members", level: "view" }],
+      data: [{ resource_key: "members", level }],
       error: null,
     });
+  };
+  beforeEach(() => grant("download"));
+
+  // REV-01#18: 다운로드는 조회와 따로 권한으로 막는다. 내려받기는 접근 기록이 남아야 나간다.
+  test("조회 권한만으로는 download 기록이 403 이고 적재하지 않는다", async () => {
+    grant("view");
+
+    const r = await post(VALID_POST);
+
+    expectProblem(r, 403, "FORBIDDEN");
+    expect(kit.state.inserts).toHaveLength(0);
   });
 
-  test("본문 메뉴의 view 권한이면 토큰 사용자와 인증 이메일로 적재하고 201 로 id 를 돌려준다", async () => {
+  test("수정 권한은 다운로드를 포함한다", async () => {
+    grant("edit");
+
+    expect((await post(VALID_POST)).status).toBe(201);
+  });
+
+  test("본문 메뉴의 download 권한이면 토큰 사용자와 인증 이메일로 적재하고 201 로 id 를 돌려준다", async () => {
     const r = await post(VALID_POST);
 
     expect(r.status).toBe(201);
@@ -485,7 +502,9 @@ describe("POST /api/admin/access-logs", () => {
     ]);
   });
 
-  test("마스킹 해제는 대상 id 를 남기고 건수는 비운다", async () => {
+  test("마스킹 해제는 조회 권한이면 되고 대상 id 를 남기며 건수는 비운다", async () => {
+    grant("view");
+
     await post({
       action: "unmask",
       resourceKey: "members",

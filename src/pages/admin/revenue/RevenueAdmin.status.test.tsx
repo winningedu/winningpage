@@ -48,6 +48,7 @@ const row = (id: number, patch: Record<string, unknown>) => ({
   has_ledger_row: false,
   has_cash_pending: false,
   has_live_pass: true,
+  cash_allowed: true,
   all_passes_revoked: false,
   max_refund_amount: 8000,
   status_word: "결제완료",
@@ -73,6 +74,7 @@ beforeEach(() => {
   get.mockImplementation((path: string) => ({
     json: async () => {
       if (path === "admin/revenue") return { items: ITEMS };
+      if (path === "admin/revenue/refunds") return { items: [] };
       if (path === "admin/revenue/services") return { items: [] };
       if (path === "admin/manual-refunds/context") {
         return {

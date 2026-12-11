@@ -24,6 +24,7 @@ let saved = { department: "운영팀" };
 
 const member = () => ({
   profile_id: "p1",
+  permissions: [],
   role_id: "role-1",
   department: saved.department,
   status: "active",

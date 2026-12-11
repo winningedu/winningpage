@@ -6,6 +6,8 @@ import { uuidId } from "#shared/http/params.js";
 /** 상품 관리 라우트의 도메인 problem code. 공통 코드는 shared/http/codes.ts 다. */
 export const PRODUCT_ERROR = {
   PRODUCT_CATEGORY_DUPLICATE: "PRODUCT_CATEGORY_DUPLICATE",
+  PRODUCT_KEY_CONFLICT: "PRODUCT_KEY_CONFLICT",
+  PRODUCT_PROGRAM_UNKNOWN: "PRODUCT_PROGRAM_UNKNOWN",
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -36,8 +38,105 @@ export const categoryKeyParams = z.object({ key: z.string().min(1) });
 /** 경로 :id 가 상품 uuid 인 라우트. */
 export const productIdParams = z.object({ id: uuidId });
 
-/** 상품 하나 수정 본문. 지금은 추천 배지만 바꾼다. */
-export const productUpdateBody = z.object({ is_recommended: z.boolean() });
+// products.list_price, price 가 담기는 int4 상한이다.
+const won = z.number().int().min(0).max(2_147_483_647);
+
+const calendarDate = z.iso.date().nullable().default(null);
+
+// products.duration_months, session_quota 의 int4 양수.
+const positiveInt = z.number().int().min(1).max(2_147_483_647);
+
+/** 이용권(회차) 상품의 유효 일수. 약관을 고치기 전에는 30일뿐이다(PRD-02#8.4, #8.6). */
+export const PASS_VALIDITY_DAYS = 30;
+
+const productName = z.string().trim().min(1).max(100);
+
+// 할인율 %. null 은 할인 없음이다. 판매가는 보내지 않고 서버가 계산한다.
+const discountRatePercent = z.number().int().min(1).max(99).nullable();
+
+// 판매 중, 결제를 막고 보이기만 하는 값, 숨김.
+const productStatus = z.enum(["selling", "payment_closed", "hidden"]);
+
+/** 유효기간 설정. day 는 일자 입력, month 는 월 입력이다. 비운 칸은 null 이다. */
+const productValidity = z.object({
+  unit: z.enum(["day", "month"]),
+  value: positiveInt.nullable(),
+});
+
+// 부여 함수가 읽는 이용 조건. 등록 본문에는 펼쳐 담고 수정 본문에는 terms 로 담는다.
+const productTerms = z.object({
+  validity: productValidity,
+  session_quota: positiveInt.nullable(),
+});
+
+// 월 입력은 값이 있어야 하고, 일자 입력은 횟수 상품(30일)이어야 한다.
+const validityFits = ({
+  validity,
+  session_quota,
+}: z.output<typeof productTerms>) =>
+  validity.unit === "month"
+    ? validity.value !== null
+    : session_quota !== null && validity.value === PASS_VALIDITY_DAYS;
+
+// 노출 기간은 비워 두거나 두 일자를 함께 넣고, 마감이 시작보다 이르지 않다.
+const displayPeriodFits = (startsOn: string | null, endsOn: string | null) =>
+  startsOn === null || endsOn === null
+    ? startsOn === endsOn
+    : startsOn <= endsOn;
+
+/**
+ * 단일 상품 등록 본문. id 는 화면이 만드는 uuid 이고 다시 보내도 같은 상품이 되는 자원 키다.
+ * 상태는 판매 중, 결제를 막고 보이기만 하는 값, 숨김 셋이다.
+ * 노출 기간은 비워 두거나 시작 일자와 마감 일자를 함께 넣는다.
+ * session_quota 가 null 이면 횟수를 두지 않는다.
+ * 일자 입력은 횟수 상품(30일)에만 쓴다. 횟수 없는 일자는 결제 부여가 받지 않는다.
+ */
+export const productCreateBody = z
+  .object({
+    id: uuidId,
+    category_key: z.string().min(1),
+    name: productName,
+    summary: optionalText,
+    list_price: won,
+    discount_rate: discountRatePercent,
+    // 장기이용 할인 상품의 기준 월 정가. 그 밖의 상품은 보내도 저장하지 않는다.
+    base_monthly_price: positiveInt.nullable().default(null),
+    status: productStatus,
+    is_recommended: z.boolean().default(false),
+    display_starts_on: calendarDate,
+    display_ends_on: calendarDate,
+    validity: productValidity,
+    session_quota: positiveInt.nullable(),
+  })
+  .refine(validityFits, { path: ["validity"] })
+  .refine(
+    (body) => displayPeriodFits(body.display_starts_on, body.display_ends_on),
+    { path: ["display_ends_on"] },
+  );
+
+/**
+ * 단일 상품 수정 본문(PRD-03#2). 화면의 칸을 모두 보낸다.
+ * pricing, terms 가 null 이면 저장된 정상가와 판매가, 유효기간과 횟수를 그대로 둔다.
+ */
+export const productUpdateBody = z
+  .object({
+    name: productName,
+    summary: optionalText.unwrap(),
+    status: productStatus,
+    is_recommended: z.boolean(),
+    display_starts_on: z.iso.date().nullable(),
+    display_ends_on: z.iso.date().nullable(),
+    // 장기이용 할인 상품의 기준 월 정가. 그 밖의 상품은 보내도 저장하지 않는다.
+    base_monthly_price: positiveInt.nullable(),
+    pricing: z
+      .object({ list_price: won, discount_rate: discountRatePercent })
+      .nullable(),
+    terms: productTerms.refine(validityFits, { path: ["validity"] }).nullable(),
+  })
+  .refine(
+    (body) => displayPeriodFits(body.display_starts_on, body.display_ends_on),
+    { path: ["display_ends_on"] },
+  );
 
 // ---------------------------------------------------------------------------
 // 응답
@@ -60,6 +159,14 @@ export const adminProductSchema = z.object({
   is_active: z.boolean(),
   is_orderable: z.boolean(),
   created_at: z.string(),
+  // 수정 화면이 채워 여는 저장 값(PRD-03#2.2). 상품 간단 설명은 badge 다.
+  badge: z.string().nullable(),
+  display_starts_on: z.string().nullable(),
+  display_ends_on: z.string().nullable(),
+  duration_months: z.number().int().nullable(),
+  session_quota: z.number().int().nullable(),
+  validity_days: z.number().int().nullable(),
+  base_monthly_price: z.number().int().nullable(),
   // 묶음 상품(bundle_items 행이 있는 상품)이면 true.
   is_bundle: z.boolean(),
 });

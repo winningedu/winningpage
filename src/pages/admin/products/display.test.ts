@@ -40,9 +40,12 @@ describe("칸 문구", () => {
     expect(salePriceText(75000, 67500)).toBe("67,500원");
   });
 
-  test("상태는 판매 중과 숨김이다", () => {
-    expect(statusText(true)).toBe("판매 중");
-    expect(statusText(false)).toBe("숨김");
+  test("상태는 판매 중, 제공 예정, 숨김 셋이다", () => {
+    expect(statusText(true, true)).toBe("판매 중");
+    // 이용신청 페이지에 보이지만 결제를 막는 값(PRD-02#13).
+    expect(statusText(true, false)).toBe("제공 예정");
+    expect(statusText(false, true)).toBe("숨김");
+    expect(statusText(false, false)).toBe("숨김");
   });
 
   test("등록일자는 지정한 시간대의 날짜를 'YYYY. MM. DD' 로 보인다", () => {

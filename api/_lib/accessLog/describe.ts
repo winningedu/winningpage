@@ -26,6 +26,7 @@ interface AdminField {
 
 const KIND_LABELS: Record<AccessLogKind, string> = {
   view: "조회",
+  unmask: "마스킹 해제",
   edit: "수정",
   create: "등록",
   delete: "삭제",
@@ -61,6 +62,7 @@ const ACCESS_LOG_ACTIONS = [
 
 /** admin_access_logs.action 을 구분으로 묶는다. 모르는 동작은 조회로 본다. */
 export function kindOf(action: string): AccessLogKind {
+  if (action === "unmask") return "unmask";
   if (action === "export" || action === "download") return "export";
   if (action.startsWith("proxy_")) return "proxy";
   if (action === "create") return "create";
@@ -192,6 +194,7 @@ const STATUS_LABELS: Record<string, string> = {
 
 const LEVEL_LABELS: Record<string, string> = {
   edit: "수정 가능",
+  download: "다운로드 가능",
   view: "읽기 전용",
   none: "접근 불가",
 };
