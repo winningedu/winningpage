@@ -469,7 +469,7 @@ const MENU_GROUPS: { title: string; items: AdminMenuItem[] }[] = [
       { key: "dailySettlement", label: "일일 정산" },
       { key: "monthlySettlement", label: "월별 정산" },
       { key: "products", label: "상품관리" },
-      { key: "coupons", label: "쿠폰관리" },
+      { key: "coupons", label: "쿠폰 관리" },
     ],
   },
   // 직원관리(구 「관리자 설정」) — 실무 관리자 묶음에는 이 그룹 권한 항목이

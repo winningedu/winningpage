@@ -138,11 +138,11 @@ describe("AdminSidebar 접기", () => {
 });
 
 describe("AdminSidebar 하위 경로", () => {
-  it("/admin/coupons/c1/edit 에서도 쿠폰관리 항목이 현재 섹션으로 강조된다", async () => {
+  it("CPN-01#1.1: /admin/coupons/c1/edit 에서도 쿠폰 관리 항목이 현재 섹션으로 강조된다", async () => {
     state.allowed = new Set(["coupons", "banners"]);
     renderShell("/admin/coupons/c1/edit");
 
-    const current = await screen.findByRole("link", { name: "쿠폰관리" });
+    const current = await screen.findByRole("link", { name: "쿠폰 관리" });
     expect(current).toHaveAttribute("aria-current", "page");
   });
 
