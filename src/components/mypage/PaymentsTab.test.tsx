@@ -88,6 +88,7 @@ function LocationProbe() {
 function renderTab(
   orders: Record<string, unknown>[] = [ORDER],
   loadError = false,
+  refunds: Record<string, unknown>[] = [],
 ) {
   return render(
     <QueryClientProvider
@@ -96,7 +97,11 @@ function renderTab(
       }
     >
       <MemoryRouter>
-        <PaymentsTab orders={orders as never} loadError={loadError} />
+        <PaymentsTab
+          orders={orders as never}
+          refunds={refunds as never}
+          loadError={loadError}
+        />
         <LocationProbe />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -270,5 +275,38 @@ describe("PaymentsTab 정렬", () => {
     expect(position("todo-new")).toBeLessThan(position("todo-old"));
     expect(position("todo-old")).toBeLessThan(position("done"));
     expect(position("done")).toBeLessThan(position("ended-newest"));
+  });
+});
+
+// 토스가 환불 계좌를 거절하면 결제한 사람의 마이페이지에서 다시 받는다(REV-02-1#2.8). 학생이 결제한 주문은 학생이 결제한 사람이다.
+describe("PaymentsTab 거절된 환불 계좌", () => {
+  const PAID = {
+    ...PARENT_PAID_ORDER,
+    approval_method: "consent_only",
+  };
+  const REFUND = {
+    id: 7,
+    order_id: "order_1_abc",
+    order_name: "위닝 목표관리",
+    status: "approved",
+    approval_status: "approved",
+    needs_refund_account: true,
+    account_rejected: true,
+  };
+
+  it("배지는 환불계좌 입력 필요이고 행을 누르면 다시 입력하는 창이 열린다", async () => {
+    renderTab([PAID], false, [REFUND]);
+
+    expect(screen.getByText("환불계좌 입력 필요")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("위닝 목표관리"));
+
+    expect(
+      await screen.findByText("환불받을 계좌를 다시 입력해 주세요"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "입력하신 계좌로는 환불할 수 없었어요. 계좌번호와 예금주를 확인해 주세요.",
+      ),
+    ).toBeInTheDocument();
   });
 });
