@@ -35,6 +35,8 @@ export const revenueRowSchema = z.object({
   order_item_id: z.number(),
   order_id: z.string(),
   paid_at: z.string().nullable(),
+  // 결제 일시가 비는 결제대기 줄(REV-01#12.8)의 기준 시각. 결제 줄은 paid_at, 결제대기 줄은 주문을 만든 시각이다. 결제일 기간과 늦은 것부터의 정렬이 이 값을 쓴다.
+  listed_at: z.string(),
   payer_name: z.string().nullable(),
   payer_email: z.string().nullable(),
   // REV-01#13 "연락처". 서버가 가운데를 가린 값이다. 전체 번호는 상세 GET 만 준다.
