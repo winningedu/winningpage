@@ -1095,6 +1095,14 @@ end $$;
 -- ---------------------------------------------------------------------
 -- REV-01-2#10.6: 패키지 전체 환불은 증정 구성을 포함해 모든 구성의 이용권을 거둔다
 -- ---------------------------------------------------------------------
+-- 수동처리 요청일은 결제자 시간대의 오늘이다. current_date(UTC)는 날이 갈리는 시각에 결제일보다 앞설 수 있다.
+create function pg_temp.payer_today(p_order_id text) returns date
+language sql as $$
+  select public.fn_local_date(now(), p.time_zone)
+    from public.orders o join public.profiles p on p.id = o.user_id
+   where o.id = p_order_id;
+$$;
+
 create function pg_temp.live_grants(p_order_id text) returns bigint
 language sql as $$
   select count(*) from public.program_access_grants g
@@ -1123,7 +1131,7 @@ begin
   u := pg_temp.pair('r14');
   perform pg_temp.mk_order('zt-r14', u.parent, u.student,
     '[{"slug":"zt-gift-pack","list":100000,"price":80000}]', 20000, now() - interval '1 hour');
-  perform public.fn_manual_refund_reserve('zt-r14', 'r14', 80000, 'spec', current_date, 'general', '카드취소',
+  perform public.fn_manual_refund_reserve('zt-r14', 'r14', 80000, 'spec', pg_temp.payer_today('zt-r14'), 'general', '카드취소',
     array[pg_temp.item_id('zt-r14', 'zt-gift-pack')], false, null, null, null, 'fp-r14');
   perform public.fn_manual_refund_finalize('r14', '{}'::jsonb);
   perform pg_temp.expect_int('10.6 수동 패키지 전체 환불은 모두 거둔다', pg_temp.live_grants('zt-r14'), 0);
@@ -1152,7 +1160,7 @@ begin
   perform pg_temp.as_user((select id from public.profiles where email = 'admin@t.local'));
   perform pg_temp.expect_text('5.10 환불 전 매출', pg_temp.sales('zt-r15'), '25000/5000/20000/25000/5000/20000/0');
 
-  perform public.fn_manual_refund_reserve('zt-r15', 'r15', 7000, 'spec 조정 사유', current_date, 'general', '카드취소',
+  perform public.fn_manual_refund_reserve('zt-r15', 'r15', 7000, 'spec 조정 사유', pg_temp.payer_today('zt-r15'), 'general', '카드취소',
     array[pg_temp.item_id('zt-r15', 'zt-goal-1m')], true, null, null, null, 'fp-r15');
   perform public.fn_manual_refund_finalize('r15', '{}'::jsonb);
   perform pg_temp.expect_int('5.10 조정한 환불 금액이 대장에 오른다',
