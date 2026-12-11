@@ -132,3 +132,36 @@ test("운영 설정에 총 발행 수량 칸이 있고, 정해진 사용 시작�
   expect(screen.queryByLabelText("사용 시작일")).toBeNull();
   expect(screen.queryByLabelText("사용 종료일")).toBeNull();
 });
+
+test("사용 기한은 만료일 설정과 제한 없음 가운데 고르고 각 설명이 보인다", async () => {
+  await openAuto();
+  const expiry = within(screen.getByRole("group", { name: "사용 기한" }));
+
+  expect(expiry.getAllByRole("radio")).toHaveLength(2);
+  expect(
+    expiry.getByRole("radio", { name: "만료일 설정" }),
+  ).toHaveAccessibleDescription("쿠폰 발급일로부터 사용 기한을 설정해요");
+  expect(
+    expiry.getByRole("radio", { name: "제한 없음" }),
+  ).toHaveAccessibleDescription(
+    "사용 기한을 지정하지 않은 무기한 쿠폰을 생성해요",
+  );
+});
+
+test("만료일 설정을 고르면 발급일부터 며칠인지 넣는 문장이 보인다", async () => {
+  await openAuto();
+  const expiry = within(screen.getByRole("group", { name: "사용 기한" }));
+  const days = () => expiry.queryByRole("textbox", { name: "사용 기한 일수" });
+  expect(days()).toBeNull();
+
+  fireEvent.click(expiry.getByRole("radio", { name: "만료일 설정" }));
+  expect(days()).toHaveAttribute("placeholder", "30");
+  expect(days()?.parentElement).toHaveTextContent(
+    /고객이 쿠폰을 발급받은 날부터.*일 후까지 사용 가능/,
+  );
+  fireEvent.change(days() as HTMLElement, { target: { value: "4a5" } });
+  expect(days()).toHaveValue("45");
+
+  fireEvent.click(expiry.getByRole("radio", { name: "제한 없음" }));
+  expect(days()).toBeNull();
+});

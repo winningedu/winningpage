@@ -204,6 +204,19 @@ export const ISSUE_CONDITIONS = [
   "생일",
   "서비스 이용 30일 이후",
 ] as const;
+export const EXPIRY_LABEL = "사용 기한";
+export const EXPIRY_OPTIONS = [
+  {
+    value: "days",
+    label: "만료일 설정",
+    description: "쿠폰 발급일로부터 사용 기한을 설정해요",
+  },
+  {
+    value: "none",
+    label: "제한 없음",
+    description: "사용 기한을 지정하지 않은 무기한 쿠폰을 생성해요",
+  },
+] as const;
 export const QUANTITY_ERROR_TEXT =
   "총 발행 수량은 1 이상의 정수만 넣어 주세요.";
 export const DESIGNATED_NAME_LABEL = "쿠폰명(필수)";

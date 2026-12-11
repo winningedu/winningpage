@@ -13,6 +13,13 @@ export interface CouponSectionProps<F extends CouponForm = CouponForm> {
   patch: (values: Partial<F>) => void;
 }
 
+// 자동발급 쿠폰 화면(CPN-03)의 폼. 빈 문자열은 아직 고르거나 넣지 않은 것이다.
+export interface AutoCouponForm extends CouponForm {
+  // 사용 기한: 발급일부터 N일(days)과 제한 없음(none).
+  expiry: "" | "days" | "none";
+  valid_days: string;
+}
+
 export interface CouponForm {
   is_active: boolean;
   slug: string;

@@ -1,12 +1,13 @@
 import { AUTO_TITLE, SETTING_GROUP_TITLES } from "@/pages/admin/coupons/copy";
 import {
+  autoForm,
   designatedErrors,
-  designatedForm,
   designatedPayload,
 } from "@/pages/admin/coupons/form";
 import BasicSection from "@/pages/admin/coupons/form/BasicSection";
 import BenefitSection from "@/pages/admin/coupons/form/BenefitSection";
 import CouponSettingScreen from "@/pages/admin/coupons/form/CouponSettingScreen";
+import ExpirySection from "@/pages/admin/coupons/form/ExpirySection";
 import IssueConditionSection from "@/pages/admin/coupons/form/IssueConditionSection";
 import QuantityField from "@/pages/admin/coupons/form/QuantityField";
 import SettingGroup from "@/pages/admin/coupons/form/SettingGroup";
@@ -16,7 +17,7 @@ export default function AutoCouponPage() {
   return (
     <CouponSettingScreen
       title={AUTO_TITLE}
-      initial={designatedForm}
+      initial={autoForm}
       errorsOf={designatedErrors}
       payloadOf={designatedPayload}
     >
@@ -29,6 +30,7 @@ export default function AutoCouponPage() {
             <BenefitSection {...props} />
           </SettingGroup>
           <SettingGroup title={SETTING_GROUP_TITLES.operation}>
+            <ExpirySection {...props} />
             <QuantityField {...props} />
           </SettingGroup>
         </>
