@@ -24,7 +24,9 @@ import { Separator } from "@/components/ui/separator";
 import { ApiError } from "@/lib/http/client";
 import { BANK_OPTIONS } from "@/lib/paymentReceiptFormat";
 import { cn } from "@/lib/utils";
-import { toastSuccess } from "../shared/adminToast";
+import { toastSuccess, toastWarning } from "../shared/adminToast";
+import { downloadCsv } from "../shared/csvExport";
+import { useSensitiveActionGate } from "../shared/SensitiveActionGate";
 import { callConfirmNotice } from "./cashRefundNotice";
 import { completeManualCashRefund } from "./manualRefundApi";
 import RefundAccountInputs from "./RefundAccountInputs";
@@ -32,6 +34,7 @@ import {
   completeCardRefund,
   completeCashRefund,
   fetchCashAccount,
+  fetchCashExport,
   refundCashPendingQuery,
   refundDetailQuery,
   refundKeys,
@@ -208,18 +211,47 @@ function RefundInfo({
   );
 }
 
+const CASH_EXPORT_COLUMNS = [
+  { key: "student_name", label: "수강자명" },
+  { key: "program_name", label: "프로그램" },
+  { key: "refund_amount", label: "환불 금액", type: "money" },
+  { key: "processed_at", label: "처리일시", type: "datetime" },
+  { key: "bank", label: "은행" },
+  { key: "refund_account", label: "계좌번호", type: "digits" },
+  { key: "refund_holder", label: "예금주" },
+  { key: "account_parent_named", label: "학부모 명의 계좌", type: "yesNo" },
+];
+
+const bankLabel = (code: string | null) =>
+  BANK_OPTIONS.find((option) => option.value === code)?.label ?? code;
+
+async function downloadCashPending() {
+  try {
+    const items = await fetchCashExport();
+    downloadCsv(
+      "현금 환불 완료 처리 대기.csv",
+      items.map((item) => ({ ...item, bank: bankLabel(item.refund_bank) })),
+      CASH_EXPORT_COLUMNS,
+    );
+    toastSuccess(
+      "CSV 파일이 다운로드되었습니다. (Excel에서 바로 열 수 있습니다)",
+    );
+  } catch (error) {
+    toastRefundFailure("CSV 파일 다운로드 실패", error);
+  }
+}
+
 function CashAccountLine({ item }: { item: CashPendingItem }) {
   const reveal = useMutation({
     mutationFn: fetchCashAccount,
     onError: (error) => toastRefundFailure("계좌번호 조회 실패", error),
   });
   if (!item.refund_account_masked) return null;
-  const bank = BANK_OPTIONS.find((option) => option.value === item.refund_bank);
 
   return (
     <div className="flex flex-wrap items-center gap-2">
       <p className="text-sm">
-        {bank?.label ?? item.refund_bank}{" "}
+        {bankLabel(item.refund_bank)}{" "}
         {reveal.data?.refund_account ?? item.refund_account_masked}{" "}
         {item.refund_holder}
       </p>
@@ -243,6 +275,7 @@ function CashPendingList({ onChanged }: { onChanged: () => void }) {
   // 두 원천(온라인 신청, 수동처리)의 id 는 겹칠 수 있어 출처와 id 를 묶어 줄을 가른다.
   const [proofs, setProofs] = useState<Record<string, string>>({});
   const [missing, setMissing] = useState<string | null>(null);
+  const { requestAccess, gate } = useSensitiveActionGate();
   const complete = useMutation({
     mutationFn: async ({
       id,
@@ -277,9 +310,35 @@ function CashPendingList({ onChanged }: { onChanged: () => void }) {
     complete.mutate({ id: item.id, source: item.source, transferProof });
   }
 
+  function requestDownload() {
+    const count = items?.length ?? 0;
+    if (count === 0) {
+      toastWarning("내보낼 표 데이터가 없습니다.");
+      return;
+    }
+    requestAccess({
+      action: "download",
+      resourceKey: "refundRequests",
+      title: "현금 환불 대기 목록 다운로드",
+      description: `현금 환불 완료 처리 대기 ${count}건의 전체 계좌번호가 CSV로 저장됩니다.`,
+      rowCount: count,
+      onGranted: downloadCashPending,
+    });
+  }
+
   return (
     <section aria-label="현금 환불 완료 처리 대기" className="grid gap-2">
-      <h3 className="text-sm font-semibold">현금 환불 완료 처리 대기</h3>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">현금 환불 완료 처리 대기</h3>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={requestDownload}
+        >
+          엑셀 다운로드
+        </Button>
+      </div>
       <p className="text-sm text-muted-foreground">
         현금 환불 완료 처리 대기 목록에서 송금 증빙을 적고 완료 처리해 주세요.{" "}
         학부모 명의 계좌로 보내는 건은 송금 전에 결제한 학생과 통화해 계좌를
@@ -328,6 +387,7 @@ function CashPendingList({ onChanged }: { onChanged: () => void }) {
           </li>
         ))}
       </ul>
+      {gate}
     </section>
   );
 }

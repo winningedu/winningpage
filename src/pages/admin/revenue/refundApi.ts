@@ -14,6 +14,7 @@ import {
   type RefundTransitionBody,
   refundBadgeSchema,
   refundCashAccountSchema,
+  refundCashExportSchema,
   refundCashPendingListSchema,
   refundDetailSchema,
   refundRowSchema,
@@ -62,6 +63,11 @@ export const fetchCashAccount = ({
   api
     .get(`${BASE}/cash-pending/${source}/${id}/account`)
     .json(refundCashAccountSchema);
+
+// 전체 계좌번호가 실린 내려받기 줄이다. 서버가 마스킹 해제로 남긴다.
+export const fetchCashExport = async () =>
+  (await api.get(`${BASE}/cash-pending/export`).json(refundCashExportSchema))
+    .items;
 
 export const refundBadgeQuery = queryOptions({
   queryKey: refundKeys.badge(),

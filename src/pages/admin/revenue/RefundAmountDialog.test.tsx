@@ -13,6 +13,13 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 
+const accessLog = vi.hoisted(() => ({ verify: vi.fn(), write: vi.fn() }));
+
+vi.mock("@/lib/adminAccessLog", () => ({
+  verifyAdminPassword: accessLog.verify,
+  writeAdminAccessLog: accessLog.write,
+}));
+
 vi.mock("@/lib/http/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/http/client")>()),
   api: { get: http.get, post: http.post },
@@ -455,5 +462,84 @@ describe("현금 환불 완료 처리 대기의 받는 계좌(REV-01-2#8)", () =
     );
 
     expect(await within(list).findByText(/110123456789/)).toBeInTheDocument();
+  });
+});
+
+function captureDownload() {
+  const blobs: Blob[] = [];
+  URL.createObjectURL = vi.fn((blob: Blob) => {
+    blobs.push(blob);
+    return "blob:csv";
+  });
+  URL.revokeObjectURL = vi.fn();
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  return blobs;
+}
+
+const readText = (blob: Blob) =>
+  new Promise<string>((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.readAsText(blob);
+  });
+
+describe("현금 환불 대기 목록 내려받기(REV-01-2#8, REV-01#18)", () => {
+  const items = [{ ...CASH_ITEM, refund_account_masked: "***1234" }];
+  const exportItem = {
+    id: 3,
+    source: "manual",
+    student_name: "QA학생",
+    program_name: "[이용권] 학습진단",
+    refund_amount: 8000,
+    processed_at: "2026-12-02T01:00:00Z",
+    account_parent_named: false,
+    refund_bank: "88",
+    refund_account: "0001234",
+    refund_holder: "홍길동",
+  };
+
+  test("사유와 비밀번호 확인 뒤 앞자리 0 까지 살린 전체 계좌번호를 파일로 받는다", async () => {
+    const blobs = captureDownload();
+    accessLog.verify.mockResolvedValue({ ok: true });
+    accessLog.write.mockResolvedValue({ ok: true });
+    serveCashPending(items, (path) =>
+      path.endsWith("/cash-pending/export")
+        ? { items: [exportItem] }
+        : undefined,
+    );
+    renderDialog();
+    const list = await cashList();
+    await within(list).findByRole("listitem");
+
+    fireEvent.click(
+      within(list).getByRole("button", { name: "엑셀 다운로드" }),
+    );
+    expect(http.get).not.toHaveBeenCalledWith(
+      "admin/refund-requests/cash-pending/export",
+    );
+    fireEvent.change(await screen.findByLabelText("관리자 비밀번호"), {
+      target: { value: "pw" },
+    });
+    fireEvent.change(screen.getByLabelText("사유 (필수)"), {
+      target: { value: "송금 처리" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "확인" }));
+
+    await waitFor(() => expect(blobs).toHaveLength(1));
+    const csv = await readText(blobs[0] as Blob);
+    expect(csv.split("\n")[0]).toBe(
+      '"수강자명","프로그램","환불 금액","처리일시","은행","계좌번호","예금주","학부모 명의 계좌"',
+    );
+    expect(csv).toContain('"신한은행","\t0001234","홍길동","아니오"');
+    expect(accessLog.write).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "download",
+        resourceKey: "refundRequests",
+        rowCount: 1,
+      }),
+    );
+    expect(
+      await screen.findByText(/CSV 파일이 다운로드되었습니다/),
+    ).toBeInTheDocument();
   });
 });
