@@ -27,7 +27,10 @@ const product = (over: Partial<AdminProduct> = {}): AdminProduct => ({
   session_quota: null,
   validity_days: null,
   base_monthly_price: null,
+  program_key: "target",
+  tenant_id: null,
   is_bundle: false,
+  components: [],
   ...over,
 });
 

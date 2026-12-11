@@ -15,7 +15,7 @@ vi.mock("@/lib/http/client", () => ({
   },
 }));
 
-import { useBundleCompositionMap } from "@/components/mypage/bundleComposition";
+import { useBundleCompositionMap } from "@/lib/bundleComposition";
 
 const rows = [
   ["suhaeng", 1, 2],
@@ -29,6 +29,7 @@ const rows = [
   program_key,
   duration_months,
   session_quota,
+  list_price: 1000,
 }));
 
 let client: QueryClient;

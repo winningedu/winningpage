@@ -1,4 +1,3 @@
-import { useBundleCompositionMap } from "@/components/mypage/bundleComposition";
 import MyPageModalShell from "@/components/mypage/MyPageModalShell";
 import ModalFooter from "@/components/mypage/modal/ModalFooter";
 import {
@@ -14,6 +13,7 @@ import type {
   EasyPayInfo,
   VirtualAccountInfo,
 } from "@/hooks/usePaymentConfirmation";
+import { useBundleCompositionMap } from "@/lib/bundleComposition";
 import {
   accountLabel,
   formatCardNumber,
