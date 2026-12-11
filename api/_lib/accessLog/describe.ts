@@ -192,6 +192,7 @@ const STATUS_LABELS: Record<string, string> = {
 
 const LEVEL_LABELS: Record<string, string> = {
   edit: "수정 가능",
+  download: "다운로드 가능",
   view: "읽기 전용",
   none: "접근 불가",
 };
