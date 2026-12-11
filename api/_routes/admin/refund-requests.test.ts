@@ -1100,7 +1100,7 @@ describe("읽기", () => {
     expect(JSON.stringify(r.body)).not.toContain("110123456789");
   });
 
-  test("GET /badge 는 접수와 검토중 건수를 센다", async () => {
+  test("GET /badge 는 접수, 검토중, 승인 건수를 센다", async () => {
     tables = { refund_requests: () => ({ count: 3, error: null }) };
     const admin = setup("view");
 
@@ -1111,7 +1111,7 @@ describe("읽기", () => {
     const query = admin.queries.find((q) => q.table === "refund_requests");
     expect(query && argsOf(query, "in")).toEqual([
       "status",
-      ["requested", "reviewing"],
+      ["requested", "reviewing", "approved"],
     ]);
   });
 

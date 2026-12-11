@@ -52,8 +52,12 @@ export const refundStatusSchema = z.enum([
   "processing",
 ]);
 
-/** 메뉴 배지가 세는 상태(REV-01#2: 접수 또는 검토중). */
-export const REFUND_BADGE_STATUSES = ["requested", "reviewing"] as const;
+/** 메뉴 배지가 세는 상태(REV-01#2: 접수, 검토중, 승인). */
+export const REFUND_BADGE_STATUSES = [
+  "requested",
+  "reviewing",
+  "approved",
+] as const;
 
 export const REJECT_REASON_MAX = 200;
 export const TRANSFER_PROOF_MAX = 500;

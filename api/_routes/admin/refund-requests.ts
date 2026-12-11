@@ -229,7 +229,7 @@ const accountGuard = admin({
 
 export const refundRequests = adminFactory
   .createApp()
-  // GET /badge: 메뉴 배지 건수(REV-01#2, 접수 또는 검토중).
+  // GET /badge: 메뉴 배지 건수(REV-01#2, 접수, 검토중, 승인).
   .get("/badge", viewGuard, async (c) => {
     const { count, error } = await c.var.supabaseAdmin
       .from("refund_requests")
