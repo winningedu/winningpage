@@ -32,7 +32,6 @@ export const FIELD_LABEL: Record<string, string> = {
   is_active: "판매 상태",
   max_uses_per_user: "1인당 사용 횟수",
   max_redemptions: "총 발행 수량",
-  stackable: "중복 사용",
   grant_type: "배포 방식",
   grant_on_signup: "가입 시 자동 발급",
   tenant_id: "소속(단체 쿠폰)",

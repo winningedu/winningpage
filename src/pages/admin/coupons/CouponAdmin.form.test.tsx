@@ -64,7 +64,6 @@ function fillRequired() {
 test("이름 없던 체크박스와 입력에 한국어 이름이 있다", async () => {
   await openCreate();
 
-  expect(screen.getByRole("checkbox", { name: "중복 사용" })).toBeVisible();
   expect(
     screen.getByRole("checkbox", { name: "가입 시 자동 발급" }),
   ).toBeVisible();
@@ -388,6 +387,24 @@ test("수정 쿠폰을 기다리는 동안 폼 스켈레톤을 보이고 오면 
   expect(
     screen.queryByRole("status", { name: "쿠폰 정보를 불러오는 중입니다." }),
   ).toBeNull();
+});
+
+// 쿠폰은 다른 쿠폰과 함께 쓰지 못한다(CPN-02#6).
+test("함께 사용으로 저장돼 있던 쿠폰의 수정 화면도 고를 칸이 없고 단독 사용으로 저장한다", async () => {
+  on("GET", "admin/coupons/c1", { ...couponRow, stackable: true });
+  on("PATCH", "admin/coupons/c1", couponRow);
+  renderCoupons("/admin/coupons/c1/edit");
+  await screen.findByLabelText("사용 시작일");
+  expect(screen.queryByRole("checkbox", { name: "중복 사용" })).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "저장" }));
+
+  await waitFor(() =>
+    expect(callsTo("PATCH", "admin/coupons/c1")).toHaveLength(1),
+  );
+  expect(callsTo("PATCH", "admin/coupons/c1")[0]?.options.json).toMatchObject({
+    stackable: false,
+  });
 });
 
 test("수정 저장은 id 를 경로로 PATCH 한다", async () => {

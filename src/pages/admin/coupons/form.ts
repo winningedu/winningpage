@@ -33,7 +33,6 @@ export const FORM_KEYS: (keyof CouponForm)[] = [
   "valid_until",
   "max_uses_per_user",
   "max_redemptions",
-  "stackable",
   "grant_type",
   "grant_on_signup",
 ];
@@ -77,7 +76,6 @@ export function emptyForm(): CouponForm {
     discount_rate: "",
     max_discount_amount: "",
     min_amount: 0,
-    stackable: false,
     // DB DEFAULT 와 같은 값으로 시작한다(sql/55 0-e절), 신규 쿠폰은
     // 조건형이 기본이고, 발급형은 명시적으로 골라야 한다.
     grant_type: "auto",
@@ -228,7 +226,6 @@ export function rowToForm(row: CouponRow): CouponForm {
   form.discount_rate = row.discount_rate ?? "";
   form.max_discount_amount = row.max_discount_amount ?? "";
   form.min_amount = row.min_amount ?? 0;
-  form.stackable = row.stackable === true;
   // 알 수 없는 값이 오면 조건형으로 떨어뜨리지 않고 원본을 그대로 들고 있다가
   // 저장 시 validateForm 이 막는다, 화면이 조용히 값을 바꿔 저장하면
   // "열어보기만 했는데 정책이 바뀌는" 사고가 된다.
@@ -285,7 +282,7 @@ export function formToPayload(form: CouponForm): CouponSaveInput {
         : null,
     min_amount: Number(form.min_amount),
     is_active: form.is_active === true,
-    stackable: form.stackable === true,
+    stackable: false,
     grant_type: form.grant_type,
     // coupons_grant_on_signup_check 가 "granted 가 아니면 켤 수 없다" 를
     // 강제한다, 폼이 이미 비활성화하지만, 라디오를 되돌린 직후의 잔여값이

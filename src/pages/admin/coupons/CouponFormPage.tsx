@@ -267,14 +267,12 @@ function CouponFormView({
               <FieldName k={key} />
               {/* 필수 표시는 AdminForm 과 같은 규범(빨간 별표). NULL 을 고를 수
                   있는 3필드도 "선택 자체" 가 필수다, 비워둘 수 없다. code 는
-                  비워도 되고(코드 없는 쿠폰), stackable 은 불리언이라 항상 값이
-                  있다(기본 false), tenant_id 는 비우면(소속 없음) 소속 제한
+                  비워도 되고(코드 없는 쿠폰), tenant_id 는 비우면(소속 없음) 소속 제한
                   없음(2026-08-27 org_code 기준 결정, 2026-09-22 축 전환)
-                 , 셋만 별표가 없다. */}
+                 , 둘 다 별표가 없다. */}
               {key !== "code" &&
                 key !== "tenant_id" &&
                 key !== "valid_from" &&
-                key !== "stackable" &&
                 key !== "grant_on_signup" &&
                 key !== "max_discount_amount" &&
                 key !== "max_redemptions" && (
@@ -306,19 +304,6 @@ function CouponFormView({
                     미사용
                   </label>
                 </div>
-              )}
-
-              {key === "stackable" && (
-                // 불리언이지만 '사용/미사용' 의미가 아니라(결합 가능 여부) 그
-                // 문구를 재사용하면 거짓말이 된다, 라벨 없는 체크박스로 둔다.
-                // 기본은 배타(false)다: sql/55 0-c절.
-                <input
-                  type="checkbox"
-                  aria-label={FIELD_LABEL.stackable}
-                  className="accent-primary"
-                  checked={form.stackable === true}
-                  onChange={(e) => patch({ stackable: e.target.checked })}
-                />
               )}
 
               {key === "grant_type" && (
@@ -365,7 +350,7 @@ function CouponFormView({
               )}
 
               {key === "grant_on_signup" && (
-                // stackable 과 같은 라벨 없는 체크박스. 발급형이 아니면 켤 수
+                // 라벨 없는 체크박스. 발급형이 아니면 켤 수
                 // 없으므로(DB CHECK) 비활성화한다, "켰는데 저장이 23514 로
                 // 실패하는" 화면을 만들지 않는다.
                 <input

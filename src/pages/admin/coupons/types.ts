@@ -35,7 +35,6 @@ export interface CouponForm {
   // 비율 할인의 최대 할인 금액. 빈 문자열이면 넣지 않은 것(위 끝 없음)이다.
   max_discount_amount: number | string;
   min_amount: number | string;
-  stackable: boolean;
   grant_type: string;
   grant_on_signup: boolean;
   // 단체 쿠폰 축(2026-08-27 org_code > 2026-09-22 tenants FK). 드롭다운이
