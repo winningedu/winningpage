@@ -187,4 +187,41 @@ select pg_temp.grant_order('ent-old-1', '2026-01-20 10:00');
 select pg_temp.expect_text('옛 주문: 남은 기간 뒤에 시작하고 시작일에 일수를 더한다',
   pg_temp.grant_of('ent-old-1', 'ent-a'), '-/1 2026-02-15 00:00~2026-03-17 00:00');
 
+-- ---------------------------------------------------------------------
+-- PRD-04#10.6 개월은 달력의 달로 센다. 결제한 날에 시작하면 그다음 날부터, 기다렸다 0시에 시작하면 그날부터 센다.
+-- ---------------------------------------------------------------------
+-- 한 달 상품 하나를 p_paid 에 산 새 학생의 부여.
+create function pg_temp.month_bought(p_tag text, p_paid timestamp) returns text
+language plpgsql as $$
+begin
+  perform pg_temp.mk_order(p_tag, pg_temp.mk_student(p_tag), array['ent-month']);
+  perform pg_temp.grant_order(p_tag, p_paid);
+  return pg_temp.grant_of(p_tag, 'ent-a');
+end $$;
+
+select pg_temp.expect_text('PRD-04#10.6 1월 15일 결제 1개월은 2월 15일까지',
+  pg_temp.month_bought('ent-m15', '2026-01-15 23:30'), '1/- 2026-01-15 00:00~2026-02-16 00:00');
+select pg_temp.expect_text('PRD-04#10.6 끝 달에 같은 날이 없으면 말일까지',
+  pg_temp.month_bought('ent-m30', '2026-01-30 10:00'), '1/- 2026-01-30 00:00~2026-03-01 00:00');
+
+-- p_until(0시)까지 남은 이용기간이 있는 학생이 p_paid 에 한 달 상품을 산 부여.
+create function pg_temp.month_after(p_tag text, p_until timestamp, p_paid timestamp) returns text
+language plpgsql as $$
+declare
+  v_user uuid := pg_temp.mk_student(p_tag);
+begin
+  insert into public.program_access_grants
+    (profile_id, program_key, granted_by, granted_by_actor, granted_months, paid_amount, starts_at, expires_at)
+  values (v_user, 'ent-a', 'admin', v_user, 1, 0,
+          (p_until - interval '1 month') at time zone 'Asia/Seoul', p_until at time zone 'Asia/Seoul');
+  perform pg_temp.mk_order(p_tag, v_user, array['ent-month']);
+  perform pg_temp.grant_order(p_tag, p_paid);
+  return pg_temp.grant_of(p_tag, 'ent-a');
+end $$;
+
+select pg_temp.expect_text('PRD-04#10.6 1월 15일 0시에 시작하는 1개월은 2월 14일까지',
+  pg_temp.month_after('ent-d15', '2026-01-15 00:00', '2026-01-10 10:00'), '1/- 2026-01-15 00:00~2026-02-15 00:00');
+select pg_temp.expect_text('PRD-04#10.6 1월 31일 0시에 시작하는 1개월은 2월 말일까지',
+  pg_temp.month_after('ent-d31', '2026-01-31 00:00', '2026-01-10 10:00'), '1/- 2026-01-31 00:00~2026-03-01 00:00');
+
 rollback;

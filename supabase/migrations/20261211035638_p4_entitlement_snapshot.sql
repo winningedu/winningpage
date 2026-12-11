@@ -93,6 +93,9 @@ create function public.fn_entitlement_window(
     language plpgsql stable
     set search_path to 'public', 'pg_temp'
     as $$
+declare
+  v_first_day date;
+  v_same_day  date;
 begin
   -- 이용권(이용기간 없는 구성): 결제한 날에 시작하고, 결제한 날에 유효기간 일수를 더한 날까지 쓴다(PRD-04#5.6).
   if p_new_order and p_months is null and p_validity_days is not null then
@@ -108,6 +111,21 @@ begin
    where g.profile_id  = p_profile
      and g.program_key = p_program_key
      and g.revoked_at is null;
+
+  if p_new_order and p_months is not null then
+    -- 개월은 달력의 달로 센다(PRD-04#10.6). 기다렸다가 0시에 시작하면 그날부터, 그 밖에는 시작한 날의 다음 날부터 센다.
+    v_first_day := public.fn_local_date(starts_at, p_tz);
+    if not (starts_at > p_anchor and starts_at = public.fn_day_start(v_first_day, p_tz)) then
+      v_first_day := v_first_day + 1;
+    end if;
+    -- 끝 달에 같은 날이 없으면(더하기가 말일로 당겨지면) 그 말일까지 쓴다.
+    v_same_day := (v_first_day + make_interval(months => p_months))::date;
+    if extract(day from v_same_day) < extract(day from v_first_day) then
+      v_same_day := v_same_day + 1;
+    end if;
+    expires_at := public.fn_day_start(v_same_day, p_tz);
+    return;
+  end if;
 
   expires_at := coalesce(
     public.fn_add_months(starts_at, p_months, p_tz),
