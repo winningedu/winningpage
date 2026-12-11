@@ -155,6 +155,38 @@ test.each([
   expect(payers()).toEqual(expected);
 });
 
+// REV-01#15.4. 상태 탭, 검색어, 결제일 기간은 모두 함께 걸린다.
+test("상태 탭, 검색어, 결제일 기간은 모두 함께 걸린다(AND)", async () => {
+  const mixed = [
+    item(1, { approve_no: "AP-X", status_word: "결제완료" }),
+    item(2, { approve_no: "AP-X", status_word: "환불완료" }),
+    item(3, {
+      approve_no: "AP-Y",
+      status_word: "결제완료",
+    }),
+    item(4, {
+      approve_no: "AP-X",
+      status_word: "결제완료",
+      paid_at: "2026-11-10T03:00:00Z",
+    }),
+  ];
+  get.mockImplementation((path: string) => ({
+    json: async () => {
+      if (path === "admin/revenue") return { items: mixed };
+      return { approvalWaiting: 0, processWaiting: 0 };
+    },
+  }));
+  await renderAt();
+
+  type("AP-X");
+  expect(payers()).toEqual(["결제자1", "결제자2", "결제자4"]);
+  fireEvent.click(screen.getByRole("tab", { name: /^결제완료/ }));
+  expect(payers()).toEqual(["결제자1", "결제자4"]);
+  date("결제일 종료일", "2026-11-05");
+  search();
+  expect(payers()).toEqual(["결제자1"]);
+});
+
 const download = () =>
   fireEvent.click(screen.getByRole("button", { name: "엑셀 다운로드" }));
 
