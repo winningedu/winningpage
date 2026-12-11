@@ -13,6 +13,7 @@ import {
   categoryUpdateBody,
   PRODUCT_ERROR,
   type productCategorySchema,
+  productCreateBody,
   productIdParams,
   type productListSchema,
   productUpdateBody,
@@ -75,6 +76,12 @@ const productUpdateGuard = admin({
   logLabel: "[admin/products/id]",
 });
 
+const productCreateGuard = admin({
+  permission: { key: "products", level: "edit" },
+  unhandledMessage: "상품을 등록하지 못했어요.",
+  logLabel: "[admin/products]",
+});
+
 const duplicateCategory = () =>
   new ProblemError(
     409,
@@ -132,7 +139,59 @@ export const products = adminFactory
       items,
     } satisfies ProductList);
   })
-  .all("/", methodNotAllowed("GET"))
+  // POST / { id, category_key, name, ... }: 단일 상품을 만든다. 서비스 이름, 설명, 정렬값은 카테고리에서 서버가 붙인다.
+  .post(
+    "/",
+    productCreateGuard,
+    validate("json", productCreateBody),
+    async (c) => {
+      const body = c.req.valid("json");
+      const db = c.var.supabaseAdmin;
+      const [sibling, category] = await Promise.all([
+        db
+          .from("products")
+          .select("service_name, service_desc, service_sort_order")
+          .eq("service_key", body.category_key)
+          .limit(1),
+        db
+          .from("product_categories")
+          .select("name, description")
+          .eq("key", body.category_key)
+          .limit(1),
+      ]);
+      if (sibling.error) throw new Error("products read failed");
+      if (category.error) throw new Error("product_categories read failed");
+      const existing = sibling.data?.[0];
+      const fresh = category.data?.[0];
+      const serviceName = existing?.service_name ?? fresh?.name;
+      if (serviceName === undefined) throw notFound("카테고리");
+
+      const { data, error } = await db
+        .from("products")
+        .insert({
+          id: body.id,
+          slug: body.id,
+          service_key: body.category_key,
+          service_name: serviceName,
+          service_desc: existing
+            ? existing.service_desc
+            : (fresh?.description ?? null),
+          service_sort_order: existing?.service_sort_order,
+          name: body.name,
+          badge: body.summary ?? null,
+          list_price: body.list_price,
+          price: body.price,
+          is_active: body.status !== "hidden",
+          is_orderable: body.status === "selling",
+          is_recommended: body.is_recommended,
+        })
+        .select(PRODUCT_COLUMNS)
+        .single();
+      if (error) throw new Error("products insert failed");
+      return c.json(toAdminProduct(data, false) satisfies AdminProduct, 201);
+    },
+  )
+  .all("/", methodNotAllowed("GET", "POST"))
   // POST /categories { name, description? }: 새 카테고리를 product_categories 에 만든다. 키는 서버가 만든 uuid 다.
   //   이름이 products.service_name 이나 product_categories.name 과 같으면 409 PRODUCT_CATEGORY_DUPLICATE 다.
   //   멱등: 자원 키는 이름이다(product_categories.name 의 UNIQUE). 같은 이름으로 다시 보내면 409 로 막혀 두 행이 생기지 않는다.

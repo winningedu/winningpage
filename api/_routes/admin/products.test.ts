@@ -474,3 +474,106 @@ describe("PATCH /api/admin/products/:id", () => {
     expect(r.headers.allow).toContain("PATCH");
   });
 });
+
+describe("POST /api/admin/products", () => {
+  const NEW_ID = "3a7b0e52-9d1f-4c3a-8b6e-2f4d9c1a7e55";
+  const body = (patch: Record<string, unknown> = {}) => ({
+    id: NEW_ID,
+    category_key: "goal",
+    name: "[이용권] 위닝 학습진단",
+    list_price: 18000,
+    price: 18000,
+    status: "selling",
+    ...patch,
+  });
+  const post = (payload: unknown) =>
+    callRoute(handler, { method: "POST", body: payload });
+  const sibling = {
+    service_name: "목표관리",
+    service_desc: "목표를 관리해요",
+    service_sort_order: 3,
+  };
+  // 카테고리 읽기와 insert 가 같은 표를 쓰므로 호출에 insert 가 있는지로 답을 가른다.
+  const productsTable =
+    (existing: unknown[] = [sibling], inserted?: Respond): Respond =>
+    (query) => {
+      const insert = argsOf(query, "insert")?.[0] as object | undefined;
+      if (!insert) return { data: existing, error: null };
+      if (inserted) return inserted(query);
+      return {
+        data: { ...insert, created_at: "2026-12-11T00:00:00Z" },
+        error: null,
+      };
+    };
+  const insertedRow = (admin: ReturnType<typeof setup>) =>
+    admin.queries
+      .map((q) => argsOf(q, "insert")?.[0] as Record<string, unknown>)
+      .find(Boolean);
+
+  test("view 권한으로는 403 FORBIDDEN 이고 쓰지 않는다", async () => {
+    tables.products = productsTable();
+    const admin = setup("view");
+    const r = await post(body());
+    expect(r.status).toBe(403);
+    expect(insertedRow(admin)).toBeUndefined();
+  });
+
+  test("edit 권한이면 카테고리의 서비스 값을 붙여 판매 중 상품을 만들고 201 이다", async () => {
+    tables.products = productsTable();
+    const admin = setup("edit");
+    const r = await post(body());
+    expect(r.status).toBe(201);
+    expect(insertedRow(admin)).toMatchObject({
+      id: NEW_ID,
+      slug: NEW_ID,
+      service_key: "goal",
+      service_name: "목표관리",
+      service_desc: "목표를 관리해요",
+      service_sort_order: 3,
+      name: "[이용권] 위닝 학습진단",
+      list_price: 18000,
+      price: 18000,
+      is_active: true,
+      is_orderable: true,
+    });
+    expect(r.body).toMatchObject({
+      id: NEW_ID,
+      name: "[이용권] 위닝 학습진단",
+      is_bundle: false,
+    });
+  });
+
+  test("상품이 아직 없는 새 카테고리는 product_categories 의 이름과 설명을 쓴다", async () => {
+    tables.products = productsTable([]);
+    tables.product_categories = ok([
+      { name: "새 카테고리", description: null },
+    ]);
+    const admin = setup("edit");
+    const r = await post(body({ category_key: "k1" }));
+    expect(r.status).toBe(201);
+    expect(insertedRow(admin)).toMatchObject({
+      service_key: "k1",
+      service_name: "새 카테고리",
+      service_desc: null,
+    });
+  });
+
+  test("없는 카테고리면 404 이고 쓰지 않는다", async () => {
+    tables.products = productsTable([]);
+    const admin = setup("edit");
+    const r = await post(body({ category_key: "none" }));
+    expect(r.status).toBe(404);
+    expect(insertedRow(admin)).toBeUndefined();
+  });
+
+  test.each(["category_key", "name", "list_price"])(
+    "필수값 %s 가 없으면 400 이고 쓰지 않는다",
+    async (field) => {
+      tables.products = productsTable();
+      const admin = setup("edit");
+      const r = await post(body({ [field]: undefined }));
+      expect(r.status).toBe(400);
+      expect(insertedRow(admin)).toBeUndefined();
+    },
+  );
+});
