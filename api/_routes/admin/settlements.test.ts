@@ -389,6 +389,27 @@ describe("GET /api/admin/settlements/monthly", () => {
     ]);
   });
 
+  test("이번 달은 UTC 가 아니라 저장된 시간대로 자른다", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // UTC 로는 11월 30일, 테스트 시간대(UTC+13)로는 12월 1일이다.
+    vi.setSystemTime(new Date("2026-11-30T12:00:00Z"));
+    rpcs.fn_settlement_days = () => ({
+      data: [
+        day({
+          settlement_date: "2026-11-05",
+          closed_at: "2026-11-06T01:00:00Z",
+        }),
+      ],
+      error: null,
+    });
+    setup(view("monthlySettlement"));
+    const r = await callRoute(monthly);
+    vi.useRealTimers();
+    expect(r.body).toMatchObject({
+      items: [{ settlement_month: "2026-11", note: MONTH_DONE }],
+    });
+  });
+
   test("줄이 없는 달은 목록에 줄이 없다", async () => {
     rpcs.fn_settlement_days = () => ({
       data: [day({ settlement_date: "2026-11-05" })],

@@ -224,4 +224,33 @@ select pg_temp.expect_text('결제일이 닫힌 날이면 그 날은 그대로�
 select pg_temp.expect_text('결제일이 닫힌 날이면 결제와 취소를 처리한 날에 함께 센다',
   pg_temp.day(pg_temp.today()), '42000/3000/39000/80000/-41000');
 
+-- ---------------------------------------------------------------------
+-- 순매출액은 실납부금액에서 환불금액을 뺀 값이다 (REV-06#1.3)
+-- ---------------------------------------------------------------------
+select pg_temp.mk_order('sd-net', 10000, 1000, '2020-09-10 03:00:00+00');
+update public.orders set paid_recorded_at = paid_at where id = 'sd-net';
+insert into public.manual_refunds (
+  order_id, payer_user_id, amount, reason, request_date, refund_kind, refund_method, status,
+  window_key, request_fingerprint, created_at, completed_at
+) values (
+  'sd-net', '00000000-0000-0000-0000-00000000d001', 4000, 'x', '2020-09-10', 'general', '카드취소', 'completed',
+  'sd-net', 'sd-net', '2020-09-10 04:00:00+00', '2020-09-10 04:00:00+00'
+);
+select pg_temp.expect_text('순매출액은 실납부금액에서 환불금액을 뺀다',
+  pg_temp.day('2020-09-10'), '10000/1000/9000/4000/5000');
+
+-- ---------------------------------------------------------------------
+-- 날과 달은 넘겨받은 시간대로 자른다 (REV-07#2.3)
+-- ---------------------------------------------------------------------
+-- 같은 결제 시각이 서울에서는 11월 1일, 뉴욕에서는 10월 31일이다.
+select pg_temp.mk_past('sd-zone', 777, '2020-10-31 16:00:00+00', '2020-10-31 16:00:00+00');
+create function pg_temp.zone_day(p_tz text) returns text
+language sql as $$
+  select coalesce(string_agg(d.settlement_date::text, ','), 'none')
+    from public.fn_settlement_days(p_tz, '2020-10-31', '2020-11-01') d
+   where d.sale_amount = 777
+$$;
+select pg_temp.expect_text('서울 시간대로는 다음 달에 든다', pg_temp.zone_day('Asia/Seoul'), '2020-11-01');
+select pg_temp.expect_text('뉴욕 시간대로는 그 달에 든다', pg_temp.zone_day('America/New_York'), '2020-10-31');
+
 rollback;
