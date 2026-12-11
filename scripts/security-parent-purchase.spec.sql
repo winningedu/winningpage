@@ -68,15 +68,15 @@ values ((select v from fx where k = 'parent'), (select v from fx where k = 'chil
 insert into public.parent_child_links (parent_id, student_id, status)
 values ((select v from fx where k = 'parent'), (select v from fx where k = 'pending_child'), 'pending');
 
-insert into public.programs (program_key, name) values ('pp-diagnose', 'pp-diagnose'), ('pp-growth', 'pp-growth'), ('pp-zf', 'pp-zf') on conflict (program_key) do nothing;
+insert into public.programs (program_key, name) values ('diagnose', 'diagnose'), ('growth', 'growth'), ('pp-zf', 'pp-zf') on conflict (program_key) do nothing;
 insert into public.products
   (service_key, service_name, name, slug, program_key, list_price, price, duration_months, service_sort_order, sort_order)
 values
-  ('diagnose', 'spec', 'pp-diagnose-1m', 'pp-diagnose-1m', 'pp-diagnose', 15000, 10000, 1, 1, 1),
-  ('growth', 'spec', 'pp-growth-1m', 'pp-growth-1m', 'pp-growth', 30000, 30000, 1, 2, 1),
+  ('diagnose', 'spec', 'pp-diagnose-1m', 'pp-diagnose-1m', 'diagnose', 15000, 10000, 1, 1, 1),
+  ('growth', 'spec', 'pp-growth-1m', 'pp-growth-1m', 'growth', 30000, 30000, 1, 2, 1),
   ('zf', 'spec', 'pp-goal-1m', 'pp-goal-1m', 'pp-zf', 25000, 25000, 1, 3, 1);
 insert into public.program_access (id, program_key)
-select v, 'pp-diagnose' from fx where k in ('parent', 'child') on conflict do nothing;
+select v, 'diagnose' from fx where k in ('parent', 'child') on conflict do nothing;
 
 -- 서버 RPC 와 같은 호출: 상품 slug 와 수량 목록을 items 로 바꿔 부른다. 오류면 SQLSTATE, 아니면 'ok'.
 create function pg_temp.items(p_slugs text[], p_quantity integer default 1) returns jsonb
@@ -143,6 +143,22 @@ select pg_temp.expect_text(
 select pg_temp.expect_text('성장설계 본인 구매', pg_temp.buy('parent', 'parent', array['pp-growth-1m']), 'ok');
 select pg_temp.expect_text('그 밖의 상품은 본인 구매 불가', pg_temp.buy('parent', 'parent', array['pp-goal-1m']), 'WC187');
 select pg_temp.expect_text('허용 상품에 섞인 그 밖의 상품', pg_temp.buy('parent', 'parent', array['pp-diagnose-1m', 'pp-goal-1m']), 'WC187');
+-- service_key 가 허용 서비스여도 부여될 program_key 가 밖이면 막는다: 단일 상품과 번들 구성 모두.
+insert into public.products
+  (service_key, service_name, name, slug, program_key, list_price, price, duration_months)
+values
+  ('growth', 'spec', 'pp-wrong-key', 'pp-wrong-key', 'pp-zf', 30000, 30000, 1),
+  ('growth', 'spec', 'pp-no-key', 'pp-no-key', null, 30000, 30000, null);
+insert into public.products (service_key, service_name, name, slug, list_price, price)
+values ('diagnose', 'spec', 'pp-bundle-ok', 'pp-bundle-ok', 40000, 40000), ('diagnose', 'spec', 'pp-bundle-bad', 'pp-bundle-bad', 40000, 40000);
+insert into public.bundle_items (product_id, program_key, duration_months, list_price)
+select p.id, v.k, 1, 20000
+  from public.products p join (values ('pp-bundle-ok', 'diagnose'), ('pp-bundle-ok', 'growth'), ('pp-bundle-bad', 'diagnose'), ('pp-bundle-bad', 'pp-zf')) v(slug, k) on v.slug = p.slug;
+select pg_temp.expect_text('service_key 는 맞고 program_key 가 밖인 상품', pg_temp.buy('parent', 'parent', array['pp-wrong-key']), 'WC187');
+select pg_temp.expect_text('program_key 가 없는 상품', pg_temp.buy('parent', 'parent', array['pp-no-key']), 'WC187');
+select pg_temp.expect_text('번들 구성이 모두 허용 범위', pg_temp.buy('parent', 'parent', array['pp-bundle-ok']), 'ok');
+select pg_temp.expect_text('번들 구성에 범위 밖 program_key', pg_temp.buy('parent', 'parent', array['pp-bundle-bad']), 'WC187');
+select pg_temp.expect_text('자녀용은 범위 밖 program_key 도 산다', pg_temp.buy('parent', 'child', array['pp-wrong-key']), 'ok');
 select pg_temp.expect_text('쿠폰은 본인 구매에 못 붙인다', pg_temp.buy('parent', 'parent', array['pp-diagnose-1m'], array[gen_random_uuid()]), 'WC188');
 select pg_temp.expect_text('빈 쿠폰 목록은 쿠폰 없음과 같다', pg_temp.buy('parent', 'parent', array['pp-diagnose-1m'], array[]::uuid[]), 'ok');
 
@@ -199,9 +215,9 @@ select pg_temp.expect_text(
 insert into public.products
   (service_key, service_name, name, slug, program_key, list_price, price, duration_months, is_active, is_orderable)
 values
-  ('growth', 'spec', 'pp-inactive', 'pp-inactive', 'pp-growth', 30000, 30000, 1, false, true),
-  ('growth', 'spec', 'pp-hidden', 'pp-hidden', 'pp-growth', 30000, 30000, 1, true, false),
-  ('growth', 'spec', 'pp-free', 'pp-free', 'pp-growth', 0, 0, 1, true, true);
+  ('growth', 'spec', 'pp-inactive', 'pp-inactive', 'growth', 30000, 30000, 1, false, true),
+  ('growth', 'spec', 'pp-hidden', 'pp-hidden', 'growth', 30000, 30000, 1, true, false),
+  ('growth', 'spec', 'pp-free', 'pp-free', 'growth', 0, 0, 1, true, true);
 
 select pg_temp.expect_text('빈 상품 목록', pg_temp.buy('parent', 'parent', array[]::text[]), 'WC054');
 select pg_temp.expect_text('판매 중이 아닌 상품', pg_temp.buy('parent', 'parent', array['pp-inactive']), 'WC056');
@@ -223,11 +239,11 @@ insert into public.tenants (code, name, region, org_type, tier) values ('T8PPAAA
 insert into public.products
   (service_key, service_name, name, slug, program_key, list_price, price, duration_months, tenant_id)
 values
-  ('growth', 'spec', 'pp-org', 'pp-org', 'pp-growth', 30000, 30000, 1, (select id from public.tenants where code = 'T8PPAAAA'));
+  ('growth', 'spec', 'pp-org', 'pp-org', 'growth', 30000, 30000, 1, (select id from public.tenants where code = 'T8PPAAAA'));
 insert into public.products
   (service_key, service_name, name, slug, program_key, list_price, price, duration_months, sale_ends_at)
 values
-  ('growth', 'spec', 'pp-ended', 'pp-ended', 'pp-growth', 30000, 30000, 1, now() - interval '1 day');
+  ('growth', 'spec', 'pp-ended', 'pp-ended', 'growth', 30000, 30000, 1, now() - interval '1 day');
 
 select pg_temp.expect_text('기관 밖 학부모와 자녀', pg_temp.buy('parent', 'child', array['pp-org']), 'WC064');
 select pg_temp.expect_text('기관 밖 학부모 본인 구매', pg_temp.buy('parent', 'parent', array['pp-org']), 'WC064');

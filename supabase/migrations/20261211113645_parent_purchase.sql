@@ -68,11 +68,18 @@ begin
   end if;
 
   -- 학부모가 본인용으로 살 수 있는 상품은 학습진단과 성장설계뿐이고 쿠폰은 받지 않는다((1)-2).
+  -- service_key 만이 아니라 부여될 program_key(번들이면 bundle_items 행별)도 두 서비스 안이어야 한다.
   if v_self then
     if exists (
       select 1 from public.products p
        where p.id = any (v_product_ids)
-         and p.service_key not in ('diagnose', 'growth')
+         and (
+           p.service_key not in ('diagnose', 'growth')
+           or (not exists (select 1 from public.bundle_items bi where bi.product_id = p.id)
+               and coalesce(p.program_key, '') not in ('diagnose', 'growth'))
+           or exists (select 1 from public.bundle_items bi
+                       where bi.product_id = p.id and bi.program_key not in ('diagnose', 'growth'))
+         )
     ) then
       raise exception 'purchase_product_not_allowed' using errcode = 'WC187';
     end if;

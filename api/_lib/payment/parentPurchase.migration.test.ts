@@ -87,6 +87,11 @@ describe("fn_parent_create_purchase 마이그레이션", () => {
     expect(sql.slice(nullGuard, nullGuard + 200)).toContain("WC186");
   });
 
+  test("본인 구매는 상품의 program_key 와 번들 구성 program_key 도 진단과 성장설계로 제한한다", () => {
+    expect(sql).toContain("p.program_key, '') not in ('diagnose', 'growth')");
+    expect(sql).toContain("bi.program_key not in ('diagnose', 'growth')");
+  });
+
   test("데이터 문장이 없다(마이그레이션은 스키마만)", () => {
     expect(sql).not.toMatch(/^\s*(?:update|delete)\s/im);
   });
