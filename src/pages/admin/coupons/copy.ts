@@ -236,6 +236,13 @@ export const TITLE = "쿠폰관리";
 // 지정 발행 쿠폰 등록과 수정 화면(CPN-02, CPN-04).
 export const DESIGNATED_TITLE = "지정 발행 쿠폰 정보";
 export const AUTO_TITLE = "자동 발급 쿠폰 정보";
+export const CODE_TITLE = "코드 발행 쿠폰 정보";
+// 코드 발행 쿠폰의 코드 모양(CPN-05#1).
+export const CODE_SHAPE_LABEL = "코드 모양(필수)";
+export const CODE_SHAPE_OPTIONS = [
+  { value: "random", label: "무작위 코드" },
+  { value: "shared", label: "기관 공용 코드" },
+] as const;
 // 지정 발행 쿠폰의 발행 대상(CPN-02#3).
 export const TARGET_LABEL = "발행 대상(필수)";
 export const TARGET_OPTIONS = [

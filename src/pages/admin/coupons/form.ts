@@ -72,6 +72,7 @@ export function emptyForm(): CouponForm {
     is_active: true,
     slug: "",
     code: "",
+    code_shape: "",
     tenant_id: "",
     title: "",
     // 지금까지 쿠폰은 모두 금액 할인이라 금액 할인으로 연다.
@@ -118,6 +119,18 @@ export function designatedForm(): CouponForm {
     grant_type: "granted",
     max_uses_per_user_mode: "value",
     max_uses_per_user: 1,
+  };
+}
+
+// 코드 발행 쿠폰 등록(CPN-05)의 처음 값. 발행 대상이 없고 사용 횟수는 코드가 정한다.
+// 코드 모양은 둘 중 하나를 골라야 해서 비운 채로 연다.
+export function codeForm(): CouponForm {
+  return {
+    ...designatedForm(),
+    target_type: "",
+    grant_type: "auto",
+    max_uses_per_user_mode: "unlimited",
+    max_uses_per_user: "",
   };
 }
 

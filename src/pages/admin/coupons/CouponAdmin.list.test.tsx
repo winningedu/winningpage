@@ -238,7 +238,8 @@ test("창 포커스 같은 백그라운드 재조회는 행을 그대로 두고 
 });
 
 test("제목 아래 한 줄에 쿠폰 등록 버튼이 있고 초기화 버튼은 없다", async () => {
-  const { router } = renderCoupons();
+  const open = vi.spyOn(window, "open").mockImplementation(() => null);
+  renderCoupons();
   await screen.findByText("선물 쿠폰");
 
   expect(screen.queryByRole("button", { name: "초기화" })).toBeNull();
@@ -248,9 +249,7 @@ test("제목 아래 한 줄에 쿠폰 등록 버튼이 있고 초기화 버튼�
   fireEvent.click(
     await screen.findByRole("button", { name: "코드 발행 쿠폰" }),
   );
-  await waitFor(() =>
-    expect(router.state.location.pathname).toBe("/admin/coupons/new"),
-  );
+  expect(open).toHaveBeenCalledTimes(1);
 });
 
 test("쿠폰을 저장하면 옛 목록을 비우고 새로 받은 뒤 목록으로 돌아온다", async () => {

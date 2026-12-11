@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router";
 import AutoCouponPage from "@/pages/admin/coupons/AutoCouponPage";
+import CodeCouponPage from "@/pages/admin/coupons/CodeCouponPage";
 import CouponFormPage from "@/pages/admin/coupons/CouponFormPage";
 import CouponGrants from "@/pages/admin/coupons/CouponGrants";
 import CouponHistory from "@/pages/admin/coupons/CouponHistory";
@@ -17,6 +18,8 @@ export default function CouponAdmin() {
       <Route path="new/designated" element={<DesignatedCouponPage />} />
       <Route path="new/auto" element={<AutoCouponPage />} />
       <Route path=":id/auto" element={<AutoCouponPage />} />
+      <Route path="new/code" element={<CodeCouponPage />} />
+      <Route path=":id/code" element={<CodeCouponPage />} />
       <Route path=":id/edit" element={<CouponFormPage />} />
       <Route path=":id/designated" element={<DesignatedCouponPage />} />
       <Route path=":id/history" element={<CouponHistory />} />

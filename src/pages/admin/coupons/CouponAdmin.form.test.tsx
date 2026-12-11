@@ -997,19 +997,52 @@ test.each([
   },
 );
 
-test("코드 발행 쿠폰을 고르면 지금의 등록 폼이 열린다", async () => {
+test("CPN-01#4.5 CPN-05#1.1 코드 발행 쿠폰을 고르면 코드 발행 쿠폰 등록을 새 창으로 연다", async () => {
+  const open = vi.spyOn(window, "open").mockImplementation(() => null);
   const { router } = renderCoupons("/admin/coupons");
   const list = await openTypeList();
 
   fireEvent.click(within(list).getByRole("button", { name: "코드 발행 쿠폰" }));
-  expect(await screen.findByText("고객 입력 코드")).toBeVisible();
-  expect(router.state.location.pathname).toBe("/admin/coupons/new");
+  expect(open).toHaveBeenCalledWith(
+    "/admin/coupons/new/code",
+    "_blank",
+    "noopener,noreferrer",
+  );
+  expect(router.state.location.pathname).toBe("/admin/coupons");
+});
+
+test("CPN-05#1.3 CPN-05#1.4 CPN-05#1.5 CPN-05#2.4 코드 발행 쿠폰 등록 화면은 코드 모양 둘 중 하나를 고르게 하고 총 발행 수량과 유효기간 칸을 둔다", async () => {
+  renderCoupons("/admin/coupons/new/code");
+
+  expect(
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "코드 발행 쿠폰 정보",
+    }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
+  ).toEqual(["기본 설정", "혜택 설정", "운영 설정"]);
+  const shapes = screen.getByRole("group", { name: "코드 모양(필수)" });
+  expect(within(shapes).getAllByRole("radio")).toHaveLength(2);
+  expect(
+    within(shapes).getByRole("radio", { name: "무작위 코드" }),
+  ).not.toBeChecked();
+  expect(
+    within(shapes).getByRole("radio", { name: "기관 공용 코드" }),
+  ).not.toBeChecked();
+  expect(screen.queryByRole("group", { name: "발행 대상(필수)" })).toBeNull();
+  expect(
+    screen.getByRole("textbox", { name: "총 발행 수량" }),
+  ).toBeInTheDocument();
+  expect(screen.getByLabelText("사용 시작일")).toBeInTheDocument();
+  expect(screen.getByLabelText("사용 종료일")).toBeInTheDocument();
 });
 
 test("목록에서 등록으로 들어간 뒤 뒤로가기는 목록으로 돌아온다", async () => {
   const { router } = renderCoupons("/admin/coupons");
-  const list = await openTypeList();
-  fireEvent.click(within(list).getByRole("button", { name: "코드 발행 쿠폰" }));
+  await screen.findByRole("button", { name: "쿠폰 등록" });
+  await router.navigate("/admin/coupons/new");
   await screen.findByText("쿠폰 키");
   expect(router.state.location.pathname).toBe("/admin/coupons/new");
 

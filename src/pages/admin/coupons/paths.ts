@@ -13,6 +13,11 @@ export const NEW_AUTO_PATH = `${COUPONS_PATH}/new/auto`;
 export function autoEditPath(id: string) {
   return `${COUPONS_PATH}/${id}/auto`;
 }
+// 코드 발행 쿠폰 등록(CPN-05)과 임시저장 중인 쿠폰의 수정 화면. 새 창으로 연다.
+export const NEW_CODE_PATH = `${COUPONS_PATH}/new/code`;
+export function codeEditPath(id: string) {
+  return `${COUPONS_PATH}/${id}/code`;
+}
 export function openInNewWindow(path: string) {
   window.open(path, "_blank", "noopener,noreferrer");
 }
