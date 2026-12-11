@@ -48,6 +48,7 @@ import {
   autoEditPath,
   COPY_SOURCE_PARAM,
   COUPONS_PATH,
+  codeEditPath,
   designatedEditPath,
   openInNewWindow,
 } from "@/pages/admin/coupons/paths";
@@ -85,10 +86,11 @@ export default function CouponList() {
   const [keyword, setKeyword] = useState("");
   const endCoupon = useEndCoupon();
 
-  // 지정 발행과 자동발급 쿠폰은 새 창의 수정 화면(CPN-04#1, #2)에서 고친다. 나머지는
-  // 화면이 아직 없어 지금의 폼에서 고친다.
+  // 코드 발행(CPN-05#1), 자동발급, 지정 발행 쿠폰은 새 창의 수정 화면(CPN-04#1, #2)에서
+  // 고친다. 나머지는 화면이 아직 없어 지금의 폼에서 고친다.
   function openEdit(row: CouponRow) {
-    if (isAutoIssued(row)) openInNewWindow(autoEditPath(row.id));
+    if (row.code_shape) openInNewWindow(codeEditPath(row.id));
+    else if (isAutoIssued(row)) openInNewWindow(autoEditPath(row.id));
     else if (row.grant_type === "granted" && !row.code)
       openInNewWindow(designatedEditPath(row.id));
     else navigate(`${COUPONS_PATH}/${row.id}/edit`);

@@ -1132,6 +1132,57 @@ test("CPN-05#1.7 무작위 코드 쿠폰의 임시저장은 총 발행 수량이
   );
 });
 
+const randomDraftRow = {
+  ...couponRow,
+  title: "선물 1회권",
+  grant_type: "auto",
+  max_uses_per_user: null,
+  max_redemptions: 20,
+  is_active: false,
+  is_draft: true,
+  code_shape: "random",
+};
+
+test("CPN-05#1.2 임시저장 중인 무작위 코드 쿠폰의 수정은 코드 발행 쿠폰 화면을 새 창으로 연다", async () => {
+  on("GET", "admin/coupons", listBody({ items: [randomDraftRow] }));
+  const open = vi.spyOn(window, "open").mockImplementation(() => null);
+  renderCoupons();
+  await screen.findByText("선물 1회권");
+
+  press("수정");
+
+  expect(open).toHaveBeenCalledWith(
+    "/admin/coupons/c1/code",
+    "_blank",
+    "noopener,noreferrer",
+  );
+});
+
+test("CPN-05#1.2 임시저장 중인 무작위 코드 쿠폰의 수정 화면은 저장된 값으로 열고 등록하면 그 쿠폰을 고친다", async () => {
+  on("GET", "admin/coupons/c1", randomDraftRow);
+  on("PATCH", "admin/coupons/c1", couponRow);
+  vi.spyOn(window, "close").mockImplementation(() => {});
+  renderCoupons("/admin/coupons/c1/code");
+  await screen.findByDisplayValue("선물 1회권");
+  expect(screen.getByRole("radio", { name: "무작위 코드" })).toBeChecked();
+  expect(screen.getByRole("textbox", { name: "총 발행 수량" })).toHaveValue(
+    "20",
+  );
+
+  press("등록");
+
+  await waitFor(() =>
+    expect(callsTo("PATCH", "admin/coupons/c1")[0]?.options.json).toMatchObject(
+      {
+        code_shape: "random",
+        max_redemptions: 20,
+        grant_type: "auto",
+        is_draft: false,
+      },
+    ),
+  );
+});
+
 test("목록에서 등록으로 들어간 뒤 뒤로가기는 목록으로 돌아온다", async () => {
   const { router } = renderCoupons("/admin/coupons");
   await screen.findByRole("button", { name: "쿠폰 등록" });
