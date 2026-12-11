@@ -2,7 +2,11 @@
 
 import { z } from "zod";
 
+export type SaleAdjustment = z.output<typeof saleAdjustmentSchema>;
+
 export type SaleAdjustmentList = z.output<typeof saleAdjustmentListSchema>;
+
+export type SaleCancellation = z.output<typeof saleCancellationSchema>;
 
 export type SaleCancellationList = z.output<typeof saleCancellationListSchema>;
 

@@ -77,7 +77,11 @@ describe("POST / 매출조정", () => {
     created_at: "2026-12-11T03:00:00+00:00",
   };
   const post = (body: unknown = BODY, headers?: Record<string, string>) =>
-    callRoute(route(""), { method: "POST", body, headers });
+    callRoute(route(""), {
+      method: "POST",
+      body,
+      ...(headers ? { headers } : {}),
+    });
 
   test("관리자 토큰으로 조정 함수를 부르고 만든 조정을 201 로 돌려준다", async () => {
     rpcs.fn_adjust_sale = () => ({ data: ROW, error: null });
@@ -182,7 +186,11 @@ describe("POST /cancellations 매출취소", () => {
     refund_request_id: 7,
   };
   const post = (body: unknown = BODY, headers?: Record<string, string>) =>
-    callRoute(route("/cancellations"), { method: "POST", body, headers });
+    callRoute(route("/cancellations"), {
+      method: "POST",
+      body,
+      ...(headers ? { headers } : {}),
+    });
 
   test("관리자 토큰으로 취소 함수를 부르고 만든 취소를 201 로 돌려준다", async () => {
     rpcs.fn_cancel_sale = () => ({ data: ROW, error: null });

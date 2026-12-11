@@ -3,7 +3,9 @@
 // 권한: 매출내역의 부속 화면이라 메뉴 revenue 를 쓰고, 쓰기는 DB 함수와 같이 edit 를 본다.
 
 import {
+  type SaleAdjustment,
   type SaleAdjustmentList,
+  type SaleCancellation,
   type SaleCancellationList,
   saleAdjustmentBody,
   saleAdjustmentSchema,
@@ -147,7 +149,10 @@ export const salesAdjustments = adminFactory
         ...(body.processorName ? { p_processor: body.processorName } : {}),
       });
       if (error) throwRpcError(error);
-      return c.json(saleAdjustmentSchema.parse(data), 201);
+      return c.json(
+        saleAdjustmentSchema.parse(data) satisfies SaleAdjustment,
+        201,
+      );
     },
   )
   .all("/", methodNotAllowed("GET", "POST"))
@@ -187,7 +192,10 @@ export const salesAdjustments = adminFactory
         ...(body.processorName ? { p_processor: body.processorName } : {}),
       });
       if (error) throwRpcError(error);
-      return c.json(saleCancellationSchema.parse(data), 201);
+      return c.json(
+        saleCancellationSchema.parse(data) satisfies SaleCancellation,
+        201,
+      );
     },
   )
   .all("/cancellations", methodNotAllowed("GET", "POST"));
