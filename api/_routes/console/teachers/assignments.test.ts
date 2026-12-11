@@ -1,23 +1,23 @@
 // POST /api/console/teachers/assignments 계약 검증(W16a). 담당 학급을 더하고, 지우고, 주담당을 정한다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { assignmentsResponseSchema } from "#shared/console/teachers/assignments.js";
-import { callRoute } from "../../../_lib/adminRoute.testkit.js";
-import type { KitState } from "../../../_lib/console/consoleTestKit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import type { KitState } from "#api/_lib/console/consoleTestKit.js";
 import {
   createFakeAdmin,
   createKitState,
-} from "../../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { assignmentsResponseSchema } from "#shared/console/teachers/assignments.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { app } from "../../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/console/teachers/assignments" };
 

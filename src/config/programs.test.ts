@@ -3,7 +3,7 @@ import {
   isHiddenProgramLink,
   parseHiddenPrograms,
   programOfLink,
-} from "./programs";
+} from "@/config/programs";
 
 describe("parseHiddenPrograms", () => {
   it("쉼표로 구분한 program key를 배열로 만든다", () => {

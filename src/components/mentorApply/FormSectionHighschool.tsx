@@ -8,12 +8,14 @@
 // (accent #0B84FD)의 유무가 그대로 그 차이라고 보고 `required` 를 빼는 것으로만 구현했다.
 // 별도 라벨 색이 확정되면 MentorFieldShell 에 optional 표기 슬롯을 여는 쪽이 맞다.
 
+import ChipGroup from "@/components/mentorApply/ChipGroup";
+import FormFieldRow from "@/components/mentorApply/FormFieldRow";
+import FormSectionCard from "@/components/mentorApply/FormSectionCard";
+import MentorTextField, {
+  MentorFieldShell,
+} from "@/components/mentorApply/MentorTextField";
 import { FORM_SECTIONS, HIGHSCHOOL_TYPE_OPTIONS } from "@/data/mentorApply";
 import { isWithinMaxLength } from "@/lib/validators";
-import ChipGroup from "./ChipGroup";
-import FormFieldRow from "./FormFieldRow";
-import FormSectionCard from "./FormSectionCard";
-import MentorTextField, { MentorFieldShell } from "./MentorTextField";
 
 type HighschoolValues = Record<string, string | undefined>;
 

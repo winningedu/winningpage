@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatKoreanDate } from "./format";
+import { formatKoreanDate } from "@/lib/growth/format";
 
 describe("formatKoreanDate", () => {
   it("회원 시간대 기준 날짜로 만든다(서울은 UTC 15시부터 다음 날)", () => {

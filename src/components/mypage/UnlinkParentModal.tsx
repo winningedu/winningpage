@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useId, useState } from "react";
+import MyPageModalShell from "@/components/mypage/MyPageModalShell";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useRevokeParentLink } from "@/lib/mypage/hooks";
 import { supabase } from "@/lib/supabase";
-import MyPageModalShell from "./MyPageModalShell";
 
 interface UnlinkParentModalProps {
   open: boolean;

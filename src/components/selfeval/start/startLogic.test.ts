@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
-import type { EntryResponse } from "@/lib/selfeval/types";
 import {
   deriveStartMode,
   monthsSince,
   staleLabel,
   studentSummaryLine,
-} from "./startLogic";
+} from "@/components/selfeval/start/startLogic";
+import type { EntryResponse } from "@/lib/selfeval/types";
 
 type Entry = EntryResponse["entry"];
 

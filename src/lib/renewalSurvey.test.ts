@@ -13,7 +13,7 @@ import {
   showsQ3Target,
   toSubmitAnswers,
   visibleQuestionIds,
-} from "./renewalSurvey";
+} from "@/lib/renewalSurvey";
 
 /** UI likert map ("1".."n" and "V") of a v3 block. */
 const likertMap = (block: LikertBlock) => ({

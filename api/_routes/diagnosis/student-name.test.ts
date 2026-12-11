@@ -4,27 +4,27 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createFakeDb,
   createFakeSupabase,
-} from "../../_lib/fakeSupabase.testkit.js";
+} from "#api/_lib/fakeSupabase.testkit.js";
 
 const state = vi.hoisted(() => ({
   db: null as unknown,
   viewer: null as null | string,
 }));
 
-vi.mock("../../_lib/httpAuth.js", () => ({
+vi.mock("#api/_lib/httpAuth.js", () => ({
   resolveUser: async () =>
     state.viewer
       ? { userId: state.viewer, user: { id: state.viewer }, token: "t" }
       : null,
 }));
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => state.db,
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { studentName } from "./student-name.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { studentName } from "#api/_routes/diagnosis/student-name.js";
 
 const app = createRootApp().route("/api/diagnosis/student-name", studentName);
 const get = async () => {

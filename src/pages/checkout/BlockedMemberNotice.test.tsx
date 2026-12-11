@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
-import BlockedMemberNotice from "./BlockedMemberNotice";
+import BlockedMemberNotice from "@/pages/checkout/BlockedMemberNotice";
 
 function renderNotice(memberType: string | null) {
   render(

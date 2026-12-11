@@ -1,9 +1,9 @@
 // 11p 4주 플랜 head, urgency and style tips (22 r101, r102, r106); the plan
 // parts come from plan.ts buildPlanPage (22 r103-r105, r107).
 
-import { copy, copyCell, reportCell } from "../copy.js";
-import { buildPlanPage } from "../plan.js";
-import type { Engine, Page11 } from "../types.js";
+import { copy, copyCell, reportCell } from "#core/diagnosis-v3/copy.js";
+import { buildPlanPage } from "#core/diagnosis-v3/plan.js";
+import type { Engine, Page11 } from "#core/diagnosis-v3/types.js";
 
 export function buildPage11(
   engine: Engine,

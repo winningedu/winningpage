@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SignupProvider } from "@/context/SignupContext";
 import { ApiError } from "@/lib/http/client";
-import MemberType from "./MemberType";
+import MemberType from "@/pages/signup/MemberType";
 
 const kakaoMock = vi.hoisted(() => ({
   pending: {

@@ -1,13 +1,15 @@
 // 앱이 직접 만드는 8단계 섹션(고정 고지문 포함)이 금지 표현 사전과 충돌하지 않는지 확인한다.
 import { describe, expect, test } from "vitest";
-import { evaluateAxes } from "../axes.js";
-import { computeConsistency } from "../consistency.js";
-
-import type { SectionItem, SemesterKey } from "../types.js";
-import { findForbiddenPhrases, validateStep } from "../validation.js";
-import { assembleFinal } from "./assemble.js";
-import { appSections, classify } from "./compute.js";
-import type { ReportContext } from "./types.js";
+import { evaluateAxes } from "#api/_lib/growth/axes.js";
+import { computeConsistency } from "#api/_lib/growth/consistency.js";
+import { assembleFinal } from "#api/_lib/growth/report/assemble.js";
+import { appSections, classify } from "#api/_lib/growth/report/compute.js";
+import type { ReportContext } from "#api/_lib/growth/report/types.js";
+import type { SectionItem, SemesterKey } from "#api/_lib/growth/types.js";
+import {
+  findForbiddenPhrases,
+  validateStep,
+} from "#api/_lib/growth/validation.js";
 
 const baseCtx = (over: Partial<ReportContext> = {}): ReportContext => ({
   reportId: "r1",

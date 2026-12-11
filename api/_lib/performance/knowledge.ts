@@ -38,12 +38,15 @@
 // `source:'none'`이며, 이때 프롬프트에는 원문 그대로 `관련 위닝DB 항목 없음`이 들어간다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { embedText } from "#api/_lib/performance/embeddings.js";
+import { buildKnowledgeKeywordQuery } from "#api/_lib/performance/knowledgeKeywords.js";
+import {
+  NO_KNOWLEDGE_TEXT,
+  NO_STUDENT_HISTORY_TEXT,
+} from "#api/_lib/performance/prompts.js";
+import { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
+import type { AiTrace } from "#api/_lib/types.js";
 import type { Database } from "#core/db/database.types.js";
-import { createSupabaseAdmin } from "../supabaseAdmin.js";
-import type { AiTrace } from "../types.js";
-import { embedText } from "./embeddings.js";
-import { buildKnowledgeKeywordQuery } from "./knowledgeKeywords.js";
-import { NO_KNOWLEDGE_TEXT, NO_STUDENT_HISTORY_TEXT } from "./prompts.js";
 
 interface KnowledgeQueryInput {
   grade?: string | undefined;

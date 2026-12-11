@@ -12,15 +12,15 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: { get: mocks.get },
 }));
 
-vi.mock("./supabase", () => ({
+vi.mock("@/lib/supabase", () => ({
   supabase: {
     auth: { getSession: async () => ({ data: { session: mocks.session } }) },
   },
 }));
 
 import { ApiError } from "@/lib/http/client";
-import { useMatchedTenantIds } from "./products";
-import { QueryTestProvider } from "./site/siteApi.testkit";
+import { useMatchedTenantIds } from "@/lib/products";
+import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 
 beforeEach(() => {
   mocks.get.mockReset();

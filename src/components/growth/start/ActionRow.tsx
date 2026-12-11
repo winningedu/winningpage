@@ -1,9 +1,9 @@
+import type { StartMode } from "@/components/growth/start/startLogic";
 import ServiceBlockedNotice from "@/components/service/ServiceBlockedNotice";
 import { Button } from "@/components/ui/button";
 import { site } from "@/config/site";
 import { trackEvent } from "@/lib/analytics";
 import type { TenantBlockReason } from "@/lib/tenantBlock";
-import type { StartMode } from "./startLogic";
 
 interface ActionRowProps {
   mode: StartMode;

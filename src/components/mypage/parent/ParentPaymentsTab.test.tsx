@@ -37,8 +37,8 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
+import ParentPaymentsTab from "@/components/mypage/parent/ParentPaymentsTab";
 import { ApiError } from "@/lib/http/client";
-import ParentPaymentsTab from "./ParentPaymentsTab";
 
 const PENDING = {
   id: "order_1_abc",

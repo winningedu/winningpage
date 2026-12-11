@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import PremiumSectionHeading from "./PremiumSectionHeading";
+import PremiumSectionHeading from "@/components/premium/PremiumSectionHeading";
 import {
   PREMIUM_BEIGE_BG_CLASS,
   PREMIUM_CARD_BORDER_CLASS,
@@ -10,7 +10,7 @@ import {
   PREMIUM_HEADING_GAP_CLASS,
   PREMIUM_NATURAL_TEXT_CLASS,
   PREMIUM_SECTION_PADDING_CLASS,
-} from "./premiumTokens";
+} from "@/components/premium/premiumTokens";
 
 // §7 "고교 3년 내신을 끝까지 함께 관리합니다" — 세로 5카드, 좌측정렬 번호·제목·짧은
 // 구분선·본문 (폭 ~700px = 43.75rem).

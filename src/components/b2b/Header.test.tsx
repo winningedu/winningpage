@@ -8,11 +8,11 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter, type RouteObject } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import Header from "@/components/b2b/Header";
+import { NAV_LEFT } from "@/components/b2b/navGrid";
 import { CONSOLE_BASE } from "@/pages/console/menu";
 import { homeroomMe, problem, stubApi } from "@/pages/console/testUtils";
 import teacherConsoleRoutes from "@/routes/teacherConsoleRoutes";
-import Header from "./Header";
-import { NAV_LEFT } from "./navGrid";
 
 vi.mock("@/hooks/useNavGroups", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/hooks/useNavGroups")>();

@@ -2,7 +2,7 @@
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { ApiError } from "@/lib/http/client";
-import { loadTenantOptions } from "./bannersForm";
+import { loadTenantOptions } from "@/pages/admin/configs/bannersForm";
 
 const mocks = vi.hoisted(() => ({ get: vi.fn() }));
 

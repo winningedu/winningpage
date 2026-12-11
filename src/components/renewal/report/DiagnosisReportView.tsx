@@ -4,6 +4,12 @@ import "@/styles/report-print.css";
 import "@/styles/report-responsive.css";
 import { formatGradeLabel } from "#core/report/formatGradeLabel.js";
 import { browserTimeZone } from "#core/time/zone.js";
+import ReportPageOne from "@/components/renewal/report/ReportPageOne";
+import ReportPageTwo from "@/components/renewal/report/ReportPageTwo";
+import ReportScreenExtras, {
+  hasReportExtras,
+} from "@/components/renewal/report/ReportScreenExtras";
+import ReportSincerityBanner from "@/components/renewal/report/ReportSincerityBanner";
 import { formatCoverDate } from "@/components/report/formatCoverDate";
 import ReportCoverPage from "@/components/report/ReportCoverPage";
 import { site } from "@/config/site";
@@ -15,10 +21,6 @@ import {
 } from "@/lib/report/downloadReportPdf";
 import { shouldUseServerPdf } from "@/lib/report/shouldUseServerPdf";
 import { buildReportFileName } from "@/pages/renewal/reportFileName";
-import ReportPageOne from "./ReportPageOne";
-import ReportPageTwo from "./ReportPageTwo";
-import ReportScreenExtras, { hasReportExtras } from "./ReportScreenExtras";
-import ReportSincerityBanner from "./ReportSincerityBanner";
 
 export type DiagnosisReportData = ComponentProps<typeof ReportPageTwo>["data"] &
   ComponentProps<typeof ReportPageOne>["data"] & {

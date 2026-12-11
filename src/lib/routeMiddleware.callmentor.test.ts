@@ -15,7 +15,7 @@ vi.mock("@/config/site", () => ({
 }));
 
 const { requireCallmentorAvailableMiddleware } = await import(
-  "./routeMiddleware"
+  "@/lib/routeMiddleware"
 );
 
 describe("requireCallmentorAvailableMiddleware", () => {

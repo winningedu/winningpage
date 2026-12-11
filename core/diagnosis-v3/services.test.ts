@@ -1,7 +1,10 @@
 import { describe, expect, test } from "vitest";
-import { MIND_CODES, P1_CODES, P2_CODES } from "./codes.js";
-import { recommendServices, type ServiceInput } from "./services.js";
-import type { AreaCode, TrackCode } from "./types.js";
+import { MIND_CODES, P1_CODES, P2_CODES } from "#core/diagnosis-v3/codes.js";
+import {
+  recommendServices,
+  type ServiceInput,
+} from "#core/diagnosis-v3/services.js";
+import type { AreaCode, TrackCode } from "#core/diagnosis-v3/types.js";
 
 /** Every area of the track at one score, with overrides. */
 const scoresOf = (

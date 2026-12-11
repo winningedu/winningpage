@@ -4,7 +4,7 @@ import {
   manualToAnalysis,
   manualToRecordInsert,
   validateManualInput,
-} from "./manual.js";
+} from "#api/_lib/selfeval/manual.js";
 
 const input = (o: Partial<ManualInput> = {}): ManualInput => ({
   activityName: "교내 통계 프로젝트",

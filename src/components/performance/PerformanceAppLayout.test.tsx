@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import PerformanceAppLayout from "./PerformanceAppLayout";
+import PerformanceAppLayout from "@/components/performance/PerformanceAppLayout";
 
 const siteState = vi.hoisted(() => ({ b2bMenu: false }));
 vi.mock("@/config/site", async (importOriginal) => {
@@ -71,8 +71,12 @@ vi.mock("@/context/ToastContext", () => ({
 vi.mock("@/lib/queryClient", () => ({
   performanceBootstrapQueryOptions: () => ({}),
 }));
-vi.mock("./PerformanceSidebar", () => ({ default: () => null }));
-vi.mock("./quota/QuotaExhaustedBanner", () => ({ default: () => null }));
+vi.mock("@/components/performance/PerformanceSidebar", () => ({
+  default: () => null,
+}));
+vi.mock("@/components/performance/quota/QuotaExhaustedBanner", () => ({
+  default: () => null,
+}));
 
 function scrollTo(top: number) {
   const scroller = screen.getByTestId("scroller");

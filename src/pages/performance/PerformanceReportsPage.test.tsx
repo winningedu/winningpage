@@ -24,7 +24,7 @@ vi.mock("@/context/SessionContext", () => ({
 
 import { ToastProvider } from "@/context/ToastContext";
 import { trackEvent } from "@/lib/analytics";
-import PerformanceReportsPage from "./PerformanceReportsPage";
+import PerformanceReportsPage from "@/pages/performance/PerformanceReportsPage";
 
 function detail() {
   return {

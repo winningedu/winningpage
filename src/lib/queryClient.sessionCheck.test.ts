@@ -9,17 +9,17 @@ const mocks = vi.hoisted(() => ({
   hasSession: vi.fn(),
 }));
 
-vi.mock("./supabase", () => ({
+vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { onAuthStateChange: vi.fn() } },
 }));
-vi.mock("./http/client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./http/client")>()),
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
   api: { get: mocks.get },
   hasSession: mocks.hasSession,
 }));
 
-import { ApiError } from "./http/client";
-import { sessionCheckQueryOptions } from "./queryClient";
+import { ApiError } from "@/lib/http/client";
+import { sessionCheckQueryOptions } from "@/lib/queryClient";
 
 const check = () =>
   new QueryClient().fetchQuery(sessionCheckQueryOptions("user-1"));

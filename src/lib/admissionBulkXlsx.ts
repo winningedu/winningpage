@@ -116,18 +116,18 @@
 // =====================================================================
 
 import * as XLSX from "xlsx";
-import type { AdmissionDoc, SectionKey } from "./admissionDoc.js";
+import type { AdmissionDoc, SectionKey } from "@/lib/admissionDoc.js";
 import {
   HWP_SECTION_JSON_KEYS,
   shouldSkipForRegression,
   validateAdmissionDoc,
-} from "./admissionDoc.js";
+} from "@/lib/admissionDoc.js";
 import {
   buildHwpCategoryDoc,
   clean,
   HWP_SECTION_HTML_KEYS,
   renderDocToHtml,
-} from "./admissionParsing.js";
+} from "@/lib/admissionParsing.js";
 
 interface AdmissionRowsParsed {
   rows: Record<string, unknown>[];

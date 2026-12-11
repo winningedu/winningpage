@@ -1,11 +1,16 @@
 // 5p 방해 요인 \u00b7 마음 상태 (22 r55-r61).
 
-import { AREAS, MIND_CODES } from "../codes.js";
-import { copy, fill, numbersIn, reportCell } from "../copy.js";
-import { LIKERT_LEVELS, SCALE_ITEMS } from "../likert.js";
-import { OPTIONS } from "../options.js";
-import type { AreaCode, AreaScore, Engine, Page5 } from "../types.js";
-import { quoteList, scoreBar } from "./common.js";
+import { AREAS, MIND_CODES } from "#core/diagnosis-v3/codes.js";
+import { copy, fill, numbersIn, reportCell } from "#core/diagnosis-v3/copy.js";
+import { LIKERT_LEVELS, SCALE_ITEMS } from "#core/diagnosis-v3/likert.js";
+import { OPTIONS } from "#core/diagnosis-v3/options.js";
+import { quoteList, scoreBar } from "#core/diagnosis-v3/pages/common.js";
+import type {
+  AreaCode,
+  AreaScore,
+  Engine,
+  Page5,
+} from "#core/diagnosis-v3/types.js";
 
 // 22 r55 D: "{mind} = 자기효능감 70 이상 HIGH"
 const [MIND_HIGH_FROM] = numbersIn(

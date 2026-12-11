@@ -14,7 +14,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 }));
 
 import { Toaster, toast } from "@/components/ui/toast";
-import RevenueAdmin from "./RevenueAdmin";
+import RevenueAdmin from "@/pages/admin/revenue/RevenueAdmin";
 
 beforeEach(() => {
   get.mockImplementation((path: string) => ({

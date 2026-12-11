@@ -4,7 +4,7 @@ import type { PreviewResponse } from "#shared/console/school-year/rollover/previ
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
-import Notice from "../Notice";
+import Notice from "@/pages/console/Notice";
 
 interface RolloverConfirmDialogProps {
   open: boolean;

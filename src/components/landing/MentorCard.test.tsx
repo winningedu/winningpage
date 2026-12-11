@@ -15,7 +15,7 @@ vi.mock("@/config/site", () => ({
   },
 }));
 
-const { default: MentorCard } = await import("./MentorCard");
+const { default: MentorCard } = await import("@/components/landing/MentorCard");
 
 const base = {
   id: 1,

@@ -3,7 +3,7 @@ import {
   parseSelfevalSessionsQuery,
   patchSelfevalSessionsParams,
   selfevalSessionsRequestParams,
-} from "./query";
+} from "@/pages/admin/selfeval/query";
 
 const parse = (search: string) =>
   parseSelfevalSessionsQuery(new URLSearchParams(search));

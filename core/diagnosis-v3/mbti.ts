@@ -1,12 +1,17 @@
 // MBTI block (spec rows 111-113, score sheet 19_MBTI데이터, copy sheet 14).
 // Pure TS: sheet constants are read at module load, text lives in COPY_TEXT.
 
-import { AREAS } from "./codes.js";
-import { copy, fill, fillText } from "./copy.js";
-import { roundHalfUp1 } from "./round.js";
-import { numberCell, sheetRows, textCell } from "./sheet.js";
-import { COPY_SHEETS } from "./source/copyText.js";
-import type { AreaCode, DiagnosisV3Scores, MbtiType, Page8 } from "./types.js";
+import { AREAS } from "#core/diagnosis-v3/codes.js";
+import { copy, fill, fillText } from "#core/diagnosis-v3/copy.js";
+import { roundHalfUp1 } from "#core/diagnosis-v3/round.js";
+import { numberCell, sheetRows, textCell } from "#core/diagnosis-v3/sheet.js";
+import { COPY_SHEETS } from "#core/diagnosis-v3/source/copyText.js";
+import type {
+  AreaCode,
+  DiagnosisV3Scores,
+  MbtiType,
+  Page8,
+} from "#core/diagnosis-v3/types.js";
 
 export type MbtiScore = NonNullable<DiagnosisV3Scores["mbti"]>;
 

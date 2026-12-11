@@ -9,7 +9,7 @@ import {
   withFilters,
   withPage,
   withTab,
-} from "./query";
+} from "@/pages/admin/telemetry/query";
 
 const zone = vi.hoisted(() => ({ value: "Asia/Seoul" }));
 vi.mock("#core/time/zone.js", () => ({

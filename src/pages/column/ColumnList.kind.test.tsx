@@ -29,7 +29,7 @@ vi.mock("@/lib/http/client", async (importOriginal) =>
 );
 
 import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
-import ColumnList from "./ColumnList";
+import ColumnList from "@/pages/column/ColumnList";
 
 const VIDEO = "https://youtu.be/abcDEF12345";
 

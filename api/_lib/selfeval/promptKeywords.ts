@@ -1,7 +1,7 @@
 // 학교 문항 전문에서 핵심 낱말을 뽑는다(§2 20). 프롬프트에 함께 넣고 "문항의 핵심 낱말이
 // 본문에 반영되는가" 확인을 결정론 포함 검사로 덮어쓰는 데 쓴다.
 
-import { extractKeywords, stripParticle } from "./text.js";
+import { extractKeywords, stripParticle } from "#api/_lib/selfeval/text.js";
 
 // 문항마다 거의 나오는 지시어. 핵심 낱말이 아니라서 뺀다.
 const INSTRUCTION_WORDS = new Set([

@@ -3,7 +3,7 @@
 // 그래서 본문은 looseObject 로 두고 두 종류가 모두 가진 activePeriod 만 본다.
 
 import { z } from "zod";
-import { withNotAllowed } from "./gate.js";
+import { withNotAllowed } from "#shared/goal/gate.js";
 
 /** 브라우저가 보내는 모양. */
 export type ReportQueryInput = z.input<typeof reportQuery>;

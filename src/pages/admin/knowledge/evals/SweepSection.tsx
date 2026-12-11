@@ -6,24 +6,32 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import {
-  ActionButton,
-  Field,
-  TextInput,
-} from "@/pages/admin/shared/formFields";
-import { errorText, postSweep, type SweepResponse } from "./api";
-import ErrorBox from "./ErrorBox";
+  errorText,
+  postSweep,
+  type SweepResponse,
+} from "@/pages/admin/knowledge/evals/api";
+import ErrorBox from "@/pages/admin/knowledge/evals/ErrorBox";
 import {
   isSameParams,
   type KnowledgeType,
   type SweepDraft,
   sortSweepItems,
   toSweepGrid,
-} from "./form";
-import { formatMetric, formatParams, RECALL_KS } from "./format";
-import { Td, Th } from "./TableCells";
-import type { EvalParams } from "./types";
+} from "@/pages/admin/knowledge/evals/form";
+import {
+  formatMetric,
+  formatParams,
+  RECALL_KS,
+} from "@/pages/admin/knowledge/evals/format";
+import { Td, Th } from "@/pages/admin/knowledge/evals/TableCells";
+import type { EvalParams } from "@/pages/admin/knowledge/evals/types";
+import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
+import {
+  ActionButton,
+  Field,
+  TextInput,
+} from "@/pages/admin/shared/formFields";
 
 const EMPTY_SWEEP_DRAFT: SweepDraft = {
   rrfK: "",

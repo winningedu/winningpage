@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import AreaNotice from "@/components/landing/AreaNotice";
 import { resolvePromotedSlugLink } from "@/hooks/useNavGroups";
-import AreaNotice from "./AreaNotice";
 
 // banners 활성분(sort_order asc). 클릭 URL은 link_url 우선, 없으면 레거시 컬럼 button_link.
 interface MainBanner {

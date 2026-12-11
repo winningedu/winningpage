@@ -8,7 +8,11 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { makeActivity, makeAnalysis, makeDetail } from "./testFixtures";
+import {
+  makeActivity,
+  makeAnalysis,
+  makeDetail,
+} from "@/pages/selfeval/testFixtures";
 
 const {
   stepMock,
@@ -50,7 +54,7 @@ vi.mock("react-router", async (orig) => ({
   useNavigate: () => navigateMock,
 }));
 
-import AnalysisPage from "./AnalysisPage";
+import AnalysisPage from "@/pages/selfeval/AnalysisPage";
 
 const refetchEntry = vi.fn();
 

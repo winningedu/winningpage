@@ -2,37 +2,37 @@
 // 브라우저 렌더는 mock 이다(실제 렌더는 scripts/dev/report-pdf-smoke.mts).
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import type { KitState } from "#api/_lib/console/consoleTestKit.js";
+import {
+  createFakeAdmin,
+  createKitState,
+  matchRows,
+  schoolAdminActor,
+} from "#api/_lib/console/consoleTestKit.js";
 import { scoreDiagnosisV3 } from "#core/diagnosis-v3/index.js";
 import {
   CALC_EXAMPLE_CONTEXT,
   validAnswers,
 } from "#core/diagnosis-v3/testFixtures.js";
 import { SCHEMA_VERSION } from "#core/diagnosis-v3/version.js";
-import type { KitState } from "../../../_lib/console/consoleTestKit.js";
-import {
-  createFakeAdmin,
-  createKitState,
-  matchRows,
-  schoolAdminActor,
-} from "../../../_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
   render: vi.fn(),
 }));
 
-vi.mock("../../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-vi.mock("../../../_lib/pdf/render.js", () => ({
+vi.mock("#api/_lib/pdf/render.js", () => ({
   renderReportPdf: kit.render,
 }));
 
-import { createRootApp } from "../../../_lib/hono/root.js";
-import { coachingReportPdf } from "./report-pdf.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { coachingReportPdf } from "#api/_routes/console/coaching/report-pdf.js";
 
 const app = createRootApp().route(
   "/api/console/coaching/report-pdf",

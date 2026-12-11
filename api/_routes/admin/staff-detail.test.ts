@@ -1,28 +1,28 @@
 // GET, PATCH /api/admin/staff/:profileId 계약 검증. 최고 관리자 전용 메뉴(adminMembers)다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { directoryRowSchema } from "#shared/staff/contract.js";
-import { staffDetailSchema, staffPatchBody } from "#shared/staff/detail.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import { directoryRowSchema } from "#shared/staff/contract.js";
+import { staffDetailSchema, staffPatchBody } from "#shared/staff/detail.js";
 
 // 감사 행을 확인하려고 vitest.setup.ts 의 no-op 대체를 끈다.
 vi.unmock("../../_lib/accessLog/adminWrite.js");
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../_lib/supabaseAdmin.js")>()),
+vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/supabaseAdmin.js")>()),
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/admin/staff/:profileId" };
 

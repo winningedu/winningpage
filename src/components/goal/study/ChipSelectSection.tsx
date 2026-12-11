@@ -1,5 +1,5 @@
 import GoalCard from "@/components/goal/GoalCard";
-import SelectChip from "./SelectChip";
+import SelectChip from "@/components/goal/study/SelectChip";
 
 // 섹션3 "방해 요인"(531×265) / 섹션4 "오늘 완료한 핵심 학습 항목"(1190×184) 공용 — 둘 다 다중
 // 선택 pill 칩 그룹이라 한 컴포넌트로 묶는다. part-09 §182~192(방해 요인) / §189~192(핵심 학습

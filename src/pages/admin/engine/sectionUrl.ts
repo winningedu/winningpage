@@ -1,11 +1,11 @@
 // 엔진 섹션의 주소 규칙. 화면 모양(목록, 등록, 수정)과 목록 상태(쪽, 검색어, 필터)를 주소로 옮기고 읽는다.
 
+import { parseListPageAndQ } from "@/pages/admin/engine/sectionList";
 import {
   DEFAULT_REVIEW_STALE_MONTHS,
   REVIEW_STALE_MONTH_OPTIONS,
-} from "../knowledge/review/cycle";
-import type { ReviewStaleMonths } from "../types";
-import { parseListPageAndQ } from "./sectionList";
+} from "@/pages/admin/knowledge/review/cycle";
+import type { ReviewStaleMonths } from "@/pages/admin/types";
 
 export type SectionView =
   | { kind: "list" }

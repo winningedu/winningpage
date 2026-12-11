@@ -8,7 +8,7 @@ import {
   evaluationViewSchema,
   sessionViewSchema,
   submissionViewSchema,
-} from "./contract.js";
+} from "#shared/inquiry/contract.js";
 
 export type EvaluateBody = z.input<typeof evaluateBody>;
 export type EvaluateResponse = z.output<typeof evaluateResponse>;

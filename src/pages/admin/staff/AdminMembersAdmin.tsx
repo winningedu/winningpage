@@ -17,14 +17,14 @@ import { reportAdminError } from "@/pages/admin/shared/adminErrors";
 import { ActionButton } from "@/pages/admin/shared/formFields";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 import { useKeywordParam } from "@/pages/admin/shared/useKeywordParam";
-import { fetchStaffList, staffKeys } from "./api";
-import { InvitePanel } from "./InvitePanel";
+import { fetchStaffList, staffKeys } from "@/pages/admin/staff/api";
+import { InvitePanel } from "@/pages/admin/staff/InvitePanel";
 import {
   formatDate,
   MEMBERS_PATH,
   MemberDetailRoute,
   STATUS_LABEL,
-} from "./MemberDetail";
+} from "@/pages/admin/staff/MemberDetail";
 
 // ---------------------------------------------------------------------------
 // 관리자 관리(adminMembers), 직원 목록, 상세, 초대.

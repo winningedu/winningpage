@@ -2,25 +2,25 @@
 // 라우트마다 하위 앱을 여기서 .route() 로 잇는다. 대부분 로그인 없이 읽고, matched-tenant-ids 만 로그인한 사용자가 부른다.
 // vercel.json 이 /api/site 아래 경로를 /api/app 진입 함수로 보낸다(api/_routes/app.test.ts 가 본다).
 
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { banners } from "./banners.js";
-import { companyNewsPreviews } from "./company-news-previews.js";
-import { coupons } from "./coupons.js";
-import { faqs } from "./faqs.js";
-import { footerOperatorImages } from "./footer-operator-images.js";
-import { homeMentors } from "./home-mentors.js";
-import { homeSectionCopy } from "./home-section-copy.js";
-import { homeSideBanners } from "./home-side-banners.js";
-import { matchedTenantIds } from "./matched-tenant-ids.js";
-import { noticePreviews } from "./notice-previews.js";
-import { pageContent } from "./page-content.js";
-import { pageContents } from "./page-contents.js";
-import { popups } from "./popups.js";
-import { premiumBookPages } from "./premium-book-pages.js";
-import { products } from "./products.js";
-import { programCategories } from "./program-categories.js";
-import { terms } from "./terms.js";
-import { universityAcceptances } from "./university-acceptances.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { banners } from "#api/_routes/site/banners.js";
+import { companyNewsPreviews } from "#api/_routes/site/company-news-previews.js";
+import { coupons } from "#api/_routes/site/coupons.js";
+import { faqs } from "#api/_routes/site/faqs.js";
+import { footerOperatorImages } from "#api/_routes/site/footer-operator-images.js";
+import { homeMentors } from "#api/_routes/site/home-mentors.js";
+import { homeSectionCopy } from "#api/_routes/site/home-section-copy.js";
+import { homeSideBanners } from "#api/_routes/site/home-side-banners.js";
+import { matchedTenantIds } from "#api/_routes/site/matched-tenant-ids.js";
+import { noticePreviews } from "#api/_routes/site/notice-previews.js";
+import { pageContent } from "#api/_routes/site/page-content.js";
+import { pageContents } from "#api/_routes/site/page-contents.js";
+import { popups } from "#api/_routes/site/popups.js";
+import { premiumBookPages } from "#api/_routes/site/premium-book-pages.js";
+import { products } from "#api/_routes/site/products.js";
+import { programCategories } from "#api/_routes/site/program-categories.js";
+import { terms } from "#api/_routes/site/terms.js";
+import { universityAcceptances } from "#api/_routes/site/university-acceptances.js";
 
 export const site = publicFactory
   .createApp()

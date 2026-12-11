@@ -1,8 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { FRONT_PAGES } from "../testPages";
-import PrescriptionTable from "./PrescriptionTable";
+import PrescriptionTable from "@/components/renewal/report/v3/parts/PrescriptionTable";
+import { FRONT_PAGES } from "@/components/renewal/report/v3/testPages";
 
 describe("PrescriptionTable", () => {
   it("shows intro, lever, weak rows with target and link, and strong items", () => {

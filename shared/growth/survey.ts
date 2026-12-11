@@ -2,7 +2,7 @@
 // POST 는 문항별 자동 저장이다. student_profiles 와 AI 가 만든 본문은 느슨하게 둔다.
 
 import { z } from "zod";
-import { highGradeSchema, uuidText } from "./contract.js";
+import { highGradeSchema, uuidText } from "#shared/growth/contract.js";
 
 const surveyKindSchema = z.enum([
   "text",

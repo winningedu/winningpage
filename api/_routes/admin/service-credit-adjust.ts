@@ -18,25 +18,25 @@
 // 본문은 zod 가 모양을 보고 모르는 키를 버린다. 값 규칙은 validateAdjustBody 가 맡고 insert 와 rpc 인자는
 // buildAdjustGrantRow, buildDeductArgs 의 키만 쓴다. 멱등 키는 아직 없다(후속 PR). 판단과 조립은 api/_lib/service-credit/.
 
-import {
-  type AdjustResult,
-  adjustBody,
-  SERVICE_CREDIT_ERROR,
-} from "#shared/service-credit/contract.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { idempotency } from "../../_lib/hono/idempotency.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { requireMemberTimeZone } from "../../_lib/memberTimeZone.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { idempotency } from "#api/_lib/hono/idempotency.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { requireMemberTimeZone } from "#api/_lib/memberTimeZone.js";
 import {
   buildAdjustGrantRow,
   buildDeductArgs,
   checkDeduction,
   isAdjustableProfile,
   validateAdjustBody,
-} from "../../_lib/service-credit/adjust.js";
-import { readServiceCredit } from "../../_lib/service-credit/summary.js";
+} from "#api/_lib/service-credit/adjust.js";
+import { readServiceCredit } from "#api/_lib/service-credit/summary.js";
+import {
+  type AdjustResult,
+  adjustBody,
+  SERVICE_CREDIT_ERROR,
+} from "#shared/service-credit/contract.js";
 
 const DEDUCT_STATUS_MESSAGES: Record<string, string> = {
   no_entitlement: "차감할 이용권이 없습니다.",

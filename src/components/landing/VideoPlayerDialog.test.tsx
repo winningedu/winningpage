@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, test } from "vitest";
-import VideoPlayerDialog from "./VideoPlayerDialog";
+import VideoPlayerDialog from "@/components/landing/VideoPlayerDialog";
 
 function Harness() {
   const [open, setOpen] = useState(false);

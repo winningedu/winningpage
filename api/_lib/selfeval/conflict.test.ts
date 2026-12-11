@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { detectConflicts, resolveConflict } from "./conflict.js";
-import type { ActivityRecordLike } from "./types.js";
+import {
+  detectConflicts,
+  resolveConflict,
+} from "#api/_lib/selfeval/conflict.js";
+import type { ActivityRecordLike } from "#api/_lib/selfeval/types.js";
 
 const rec = (
   id: string,

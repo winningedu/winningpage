@@ -11,8 +11,8 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 }));
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
+import { useHomeSectionCopy } from "@/components/landing/useHomeSectionCopy";
 import { ApiError } from "@/lib/http/client";
-import { useHomeSectionCopy } from "./useHomeSectionCopy";
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({

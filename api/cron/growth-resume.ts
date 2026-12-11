@@ -8,20 +8,20 @@
 // 서비스 역할로 실행하므로 사용자 컨텍스트가 없다. userId 인자는 각 행의 profile_id 다.
 // 응답: 200 { resumed, reversed, reverseFailed, tookMs }, 실패는 problem(401 UNAUTHORIZED, 500).
 
-import { callStructured } from "../_lib/ai/gemini.js";
-import { advanceStep } from "../_lib/growth/report/advance.js";
+import { callStructured } from "#api/_lib/ai/gemini.js";
+import { advanceStep } from "#api/_lib/growth/report/advance.js";
 import {
   loadReportRow,
   reverseCredit,
-} from "../_lib/growth/report/reportDb.js";
+} from "#api/_lib/growth/report/reportDb.js";
 import {
   pickResumable,
   pickUnreversed,
   type ResumeCandidateRow,
   summarizeOutcome,
   type UnreversedRow,
-} from "../_lib/growth/report/resume.js";
-import { cronApp, cronRoute } from "../_lib/hono/cron.js";
+} from "#api/_lib/growth/report/resume.js";
+import { cronApp, cronRoute } from "#api/_lib/hono/cron.js";
 
 interface ResumedEntry {
   reportId: string;

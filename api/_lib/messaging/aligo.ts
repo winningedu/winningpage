@@ -29,9 +29,9 @@
 //   ALIGO_TEST_MODE      'true'면 알리고 테스트모드 — 과금·실발송 없음
 //   ALIGO_DRY_RUN        'true'면 알리고를 아예 호출하지 않음 (로컬 로직 검증용)
 
-import { outboundFetch } from "../outbound.js";
-import { maskPhone } from "../phoneCode.js";
-import { getEnv } from "../supabaseAdmin.js";
+import { outboundFetch } from "#api/_lib/outbound.js";
+import { maskPhone } from "#api/_lib/phoneCode.js";
+import { getEnv } from "#api/_lib/supabaseAdmin.js";
 
 const SMS_ENDPOINT = "https://apis.aligo.in/send/";
 const ALIMTALK_ENDPOINT = "https://kakaoapi.aligo.in/akv10/alimtalk/send/";
@@ -285,7 +285,7 @@ import {
   ALIMTALK_TEMPLATES,
   type AlimtalkTemplateKey,
   siteBrand,
-} from "./alimtalkTemplates.js";
+} from "#api/_lib/messaging/alimtalkTemplates.js";
 
 export type TemplateSendResult = SendResult & {
   templateKey: AlimtalkTemplateKey;

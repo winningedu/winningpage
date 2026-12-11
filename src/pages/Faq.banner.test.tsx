@@ -25,7 +25,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
 import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
-import Faq from "./Faq";
+import Faq from "@/pages/Faq";
 
 const FAQ_ALT = "궁금한 점, 여기서 바로 해결하세요";
 

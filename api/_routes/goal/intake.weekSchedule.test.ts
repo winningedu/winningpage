@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildWeeklySchedule, validateWeekScheduleDay } from "./intake.js";
+import {
+  buildWeeklySchedule,
+  validateWeekScheduleDay,
+} from "#api/_routes/goal/intake.js";
 
 // QA 행293 — Step7(하루 일정)이 단일 세트 4필드에서 요일별 {wake, sleep, hasSchool,
 // schoolStart, schoolEnd, academies[]}로 바뀌었다. 서버 검증기(validateWeekScheduleDay)와

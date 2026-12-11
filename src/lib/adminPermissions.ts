@@ -6,7 +6,7 @@ import {
   permissionKeyFor,
 } from "#shared/admin-permission/sections.js";
 import { site } from "@/config/site";
-import { api } from "./http/client";
+import { api } from "@/lib/http/client";
 // ---------------------------------------------------------------------------
 // 어드민 메뉴별 권한 판정 — 20260822000010_admin_permissions 의 화면 쪽 소비자.
 // 권한 조회는 브라우저가 rpc 를 부르지 않고 GET /api/admin/me/permissions 를 쓴다.

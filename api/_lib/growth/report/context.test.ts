@@ -12,7 +12,7 @@ import {
   toContextActivity,
   universitiesWithCuts,
   universityTargets,
-} from "./context.js";
+} from "#api/_lib/growth/report/context.js";
 
 function activity(over: Partial<ActivityRecordRow> = {}): ActivityRecordRow {
   return {

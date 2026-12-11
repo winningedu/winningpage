@@ -19,7 +19,7 @@ import {
   getCase,
   makeAreaScores,
   makeInput,
-} from "./diagnosisScoringTestFixtures.ts";
+} from "@/lib/diagnosisScoringTestFixtures.ts";
 
 /* ================================================================== *
  * S8. §8 CASE-05 — 서비스 1순위 (Q-14 해소 — fit 85.3 정본)

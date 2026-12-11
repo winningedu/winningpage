@@ -2,7 +2,7 @@
 // 서비스 롤은 RLS 를 건너뛰므로 옛 RLS(관리자 ALL)가 허용한 동작만 연다. 쓰기가 닿은 행이 없으면 404 다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { notFound } from "../hono/problem.js";
+import { notFound } from "#api/_lib/hono/problem.js";
 
 export type Table =
   | "learning_diagnosis_questions"

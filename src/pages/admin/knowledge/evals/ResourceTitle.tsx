@@ -1,4 +1,4 @@
-import type { ResourceTitles } from "./types";
+import type { ResourceTitles } from "@/pages/admin/knowledge/evals/types";
 
 // 기대 자료 id 를 사람이 읽을 라벨로 바꾼다. id 는 운영자가 어떤 자료를 고칠지 알 수
 // 있게 작은 보조 글씨로만 붙인다. 불러오는 중이나 실패를 "없는 자료"로 말하지 않는다.

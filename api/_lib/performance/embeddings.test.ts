@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createAiTrace } from "../ai/telemetry/trace.js";
-import { embedText } from "./embeddings.js";
+import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
+import { embedText } from "#api/_lib/performance/embeddings.js";
 
 // 실제로 나가는 Gemini REST 임베딩 요청을 가로챈다.
 const fetchMock = vi.fn();

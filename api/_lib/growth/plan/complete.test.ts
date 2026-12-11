@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Db } from "../../types.js";
-import { completePlanItemFromProgram } from "./complete.js";
-import * as planDb from "./planDb.js";
-import type { PlanItemRow, PlanReportRow } from "./types.js";
+import { completePlanItemFromProgram } from "#api/_lib/growth/plan/complete.js";
+import * as planDb from "#api/_lib/growth/plan/planDb.js";
+import type {
+  PlanItemRow,
+  PlanReportRow,
+} from "#api/_lib/growth/plan/types.js";
+import type { Db } from "#api/_lib/types.js";
 
-vi.mock("./planDb.js", () => ({
+vi.mock("#api/_lib/growth/plan/planDb.js", () => ({
   loadPlanItem: vi.fn(),
   loadPlanReport: vi.fn(),
   loadActivityRef: vi.fn(),

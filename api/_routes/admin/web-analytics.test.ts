@@ -2,22 +2,22 @@
 // 방문 합계, 많이 본 페이지, 이벤트 10개 횟수와 속성별 나눔을 돌려준다. fetch 는 가짜로 바꾼다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { webAnalyticsReportSchema } from "#shared/web-analytics/contract.js";
 import {
   callRoute,
   createAdminFake,
   problemCode,
-} from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/adminRoute.testkit.js";
+import { webAnalyticsReportSchema } from "#shared/web-analytics/contract.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
 // Vercel API 호출은 outboundFetch(direct) 로 나간다. 전송 계층만 가짜 fetch 로 잇는다.
-vi.mock("../../_lib/outbound.js", () => ({
+vi.mock("#api/_lib/outbound.js", () => ({
   outboundFetch: (...args: Parameters<typeof fetch>) =>
     globalThis.fetch(...args),
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   // report.ts 가 env 를 이 함수로 읽으므로 stubEnv 값을 그대로 돌려준다. SITE 만 고정한다.
   getEnv: (key: string) => (key === "SITE" ? "winning" : process.env[key]),
   isSupabaseConfigError: () => false,
@@ -26,7 +26,7 @@ vi.mock("../../_lib/supabaseAdmin.js", () => ({
 
 // 보고서 캐시가 모듈 안에 있어 테스트마다 앱을 새로 불러온다.
 type Handler = {
-  app: Awaited<typeof import("../app.js")>["app"];
+  app: Awaited<typeof import("#api/_routes/app.js")>["app"];
   path: string;
 };
 let handler: Handler;
@@ -137,7 +137,7 @@ const fetchMock = vi.fn(
 beforeEach(async () => {
   vi.resetModules();
   handler = {
-    app: (await import("../app.js")).app,
+    app: (await import("#api/_routes/app.js")).app,
     path: "/api/admin/web-analytics",
   };
   setup("view");

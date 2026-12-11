@@ -44,8 +44,8 @@ function chain(table: string) {
   return proxy;
 }
 
-vi.mock("../_lib/supabaseAdmin.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../_lib/supabaseAdmin.js")>()),
+vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/supabaseAdmin.js")>()),
   getEnv: (name: string) => (name === "CRON_SECRET" ? state.secret : "x"),
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => {
@@ -56,14 +56,14 @@ vi.mock("../_lib/supabaseAdmin.js", async (importOriginal) => ({
     };
   },
 }));
-vi.mock("../_lib/performance/embeddings.js", () => ({
+vi.mock("#api/_lib/performance/embeddings.js", () => ({
   getEmbeddingModel: () => "test-model",
   embedText: async () => {
     if (state.embedFails) throw new Error("임베딩 실패");
     return [0.1, 0.2];
   },
 }));
-vi.mock("../_lib/ai/telemetry/trace.js", () => ({
+vi.mock("#api/_lib/ai/telemetry/trace.js", () => ({
   createAiTrace: () => ({
     flush: async () => {
       state.flushed += 1;
@@ -71,8 +71,8 @@ vi.mock("../_lib/ai/telemetry/trace.js", () => ({
   }),
 }));
 
-import cleanupAttachments from "./cleanup-attachments.js";
-import embedSessionVectors from "./embed-session-vectors.js";
+import cleanupAttachments from "#api/performance/cleanup-attachments.js";
+import embedSessionVectors from "#api/performance/embed-session-vectors.js";
 
 const ENTRIES = {
   "/api/performance/cleanup-attachments": cleanupAttachments,

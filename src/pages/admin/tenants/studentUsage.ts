@@ -6,7 +6,7 @@ import {
   LIMIT_MESSAGE,
   numberOrNull,
   SERVICE_PROGRAMS,
-} from "./serviceSettings";
+} from "@/pages/admin/tenants/serviceSettings";
 
 export interface OverrideEdit {
   monthly: string;

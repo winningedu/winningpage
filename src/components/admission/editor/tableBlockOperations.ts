@@ -8,8 +8,8 @@ import {
   defaultNewColumnRole,
   getCellKind,
 } from "@/components/admission/admissionLayout";
+import { emptyCellForKind } from "@/components/admission/editor/tableEditorValidation";
 import type { Cell, Column, TableBlock } from "@/lib/admissionDoc";
-import { emptyCellForKind } from "./tableEditorValidation";
 
 export function updateCell(
   block: TableBlock,

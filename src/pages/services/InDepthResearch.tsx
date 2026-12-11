@@ -23,7 +23,7 @@ import ServiceTestimonials from "@/components/services/ServiceTestimonials";
 import { siteWording } from "@/config/wording";
 import { useInView } from "@/hooks/useInView";
 import { getDemoAccessState } from "@/lib/demoAccess";
-import InDepthResearchScreenPreview from "./InDepthResearchScreenPreview";
+import InDepthResearchScreenPreview from "@/pages/services/InDepthResearchScreenPreview";
 
 // 심화탐구 서비스 랜딩. 경로는 /services/research 이고 구 경로는 /page/services-in-depth-research 다.
 // Figma 754:72264 (capture_W6_research__desktop, 1920 x 5624) + FAQ 펼침 754:72637 + 화면 미리보기

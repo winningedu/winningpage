@@ -2,7 +2,7 @@
 
 import { type KeyboardEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import type { ReportHeading } from "./types";
+import type { ReportHeading } from "@/pages/console/coaching/types";
 
 interface ContentsListProps {
   headings: ReportHeading[];

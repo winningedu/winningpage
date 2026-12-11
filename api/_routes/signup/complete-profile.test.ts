@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createFakeDb,
   createFakeSupabase,
-} from "../../_lib/fakeSupabase.testkit.js";
+} from "#api/_lib/fakeSupabase.testkit.js";
 
 const state = vi.hoisted(() => ({
   admin: null as unknown,
@@ -15,13 +15,13 @@ const state = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => state.admin,
 }));
 
-vi.mock("../../_lib/supabaseUser.js", () => ({
+vi.mock("#api/_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: (token: string) => ({
     rpc: async (name: string, args: unknown) => {
       state.rpcCalls.push({ token, name, args });
@@ -30,8 +30,8 @@ vi.mock("../../_lib/supabaseUser.js", () => ({
   }),
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { completeProfile } from "./complete-profile.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { completeProfile } from "#api/_routes/signup/complete-profile.js";
 
 const app = createRootApp().route(
   "/api/signup/complete-profile",

@@ -9,12 +9,16 @@ import { useSearchParams } from "react-router";
 import { ymdIn } from "#core/time/day.js";
 import { browserTimeZone } from "#core/time/zone.js";
 import { site } from "@/config/site";
+import { fetchHqB2c, fetchLoginStats } from "@/pages/admin/hq-dashboard/api";
+import ErrorBox from "@/pages/admin/hq-dashboard/ErrorBox";
+import {
+  b2cSearch,
+  readLoginFilters,
+  statsSearch,
+} from "@/pages/admin/hq-dashboard/filters";
+import { StatCard } from "@/pages/admin/hq-dashboard/LoginStats";
+import { formatByMemberType } from "@/pages/admin/hq-dashboard/labels";
 import { AdminCardsSkeleton } from "@/pages/admin/shared/skeletons/AdminCardsSkeleton";
-import { fetchHqB2c, fetchLoginStats } from "./api";
-import ErrorBox from "./ErrorBox";
-import { b2cSearch, readLoginFilters, statsSearch } from "./filters";
-import { StatCard } from "./LoginStats";
-import { formatByMemberType } from "./labels";
 
 const won = (value: number) => `${value.toLocaleString("ko-KR")}원`;
 

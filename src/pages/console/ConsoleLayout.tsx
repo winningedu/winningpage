@@ -9,14 +9,19 @@ import { countResponseSchema } from "#shared/console/enrollment-requests/count.j
 import { proxyEndResponseSchema } from "#shared/console/proxy/end.js";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { api } from "@/lib/http/client";
-import ConsoleBar from "./ConsoleBar";
-import ConsoleNav from "./ConsoleNav";
-import { CONSOLE_BASE, canOpen, findMenuItem, menuLabel } from "./menu";
-import NoPermission from "./NoPermission";
-import ProxyBanner from "./ProxyBanner";
-import { useToast } from "./Toast";
-import { useConsoleMe } from "./useConsoleMe";
-import { useIdleLogout } from "./useIdleLogout";
+import ConsoleBar from "@/pages/console/ConsoleBar";
+import ConsoleNav from "@/pages/console/ConsoleNav";
+import {
+  CONSOLE_BASE,
+  canOpen,
+  findMenuItem,
+  menuLabel,
+} from "@/pages/console/menu";
+import NoPermission from "@/pages/console/NoPermission";
+import ProxyBanner from "@/pages/console/ProxyBanner";
+import { useToast } from "@/pages/console/Toast";
+import { useConsoleMe } from "@/pages/console/useConsoleMe";
+import { useIdleLogout } from "@/pages/console/useIdleLogout";
 
 export const PENDING_COUNT_KEY = ["console", "pending-count"] as const;
 const MAX_TIMER_MS = 2 ** 31 - 1;

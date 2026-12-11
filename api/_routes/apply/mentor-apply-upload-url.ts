@@ -21,33 +21,33 @@
 
 import crypto from "node:crypto";
 import type { z } from "zod";
-import { MENTOR_APPLY_ERROR } from "#shared/apply/mentor-apply.js";
-import {
-  mentorApplyUploadUrlBody,
-  type mentorApplyUploadUrlResponseSchema,
-  UPLOAD_URL_ERROR,
-} from "#shared/apply/mentor-apply-upload-url.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { nodeHeaders } from "../../_lib/hono/request.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { clean, isRecord } from "../../_lib/mentor-application/fields.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { clean, isRecord } from "#api/_lib/mentor-application/fields.js";
 import {
   ALLOWED_FILE_TYPES,
   BUCKET,
   MAX_FILE_BYTES,
   MAX_FILE_MB_LABEL,
   NEUTRAL_MIME_TYPES,
-} from "../../_lib/mentor-application/proof.js";
-import { requireJson } from "../../_lib/mentor-application/requireJson.js";
-import { findValidPhoneVerification } from "../../_lib/mentor-application/verification.js";
+} from "#api/_lib/mentor-application/proof.js";
+import { requireJson } from "#api/_lib/mentor-application/requireJson.js";
+import { findValidPhoneVerification } from "#api/_lib/mentor-application/verification.js";
 import {
   getClientIp,
   isValidMobile,
   maskPhone,
   normalizePhone,
-} from "../../_lib/phoneCode.js";
+} from "#api/_lib/phoneCode.js";
+import { MENTOR_APPLY_ERROR } from "#shared/apply/mentor-apply.js";
+import {
+  mentorApplyUploadUrlBody,
+  type mentorApplyUploadUrlResponseSchema,
+  UPLOAD_URL_ERROR,
+} from "#shared/apply/mentor-apply-upload-url.js";
 
 type Response = z.output<typeof mentorApplyUploadUrlResponseSchema>;
 

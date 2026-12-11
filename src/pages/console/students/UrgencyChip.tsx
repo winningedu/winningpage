@@ -1,7 +1,7 @@
 // 학습진단 긴급도 칩. 값이 없으면 "-".
 
-import Chip from "../Chip";
-import { URGENCY } from "../urgency";
+import Chip from "@/pages/console/Chip";
+import { URGENCY } from "@/pages/console/urgency";
 
 type Urgency = "low" | "mid" | "high" | "very_high";
 

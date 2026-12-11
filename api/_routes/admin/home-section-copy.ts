@@ -3,17 +3,17 @@
 // 홈 섹션 제목(라벨, 큰제목, 중제목) 한 행을 읽고 쓴다. 권한은 섹션마다 다른 메뉴 키를 키 함수로 판정한다(GET view, PUT edit).
 
 import type { Context } from "hono";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, notFound } from "#api/_lib/hono/problem.js";
+import { RouteParamError } from "#api/_lib/hono/routeParam.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import type { AdminMenuKey } from "#shared/admin-permission/menu.js";
 import {
   type SectionCopy,
   type SectionKey,
   sectionCopyBody,
 } from "#shared/home-section-copy/contract.js";
-import { admin } from "../../_lib/hono/admin.js";
-import { adminFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, notFound } from "../../_lib/hono/problem.js";
-import { RouteParamError } from "../../_lib/hono/routeParam.js";
-import { validate } from "../../_lib/hono/validate.js";
 
 // 섹션 키에서 메뉴 키. 라벨(eyebrow)은 랜딩에서 services, mentor 만 그린다.
 const SECTIONS = {

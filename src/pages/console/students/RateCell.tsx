@@ -1,7 +1,7 @@
 // 주간 목표시간 달성율. 퍼센트와 막대(단계 색). 목표를 쓰지 않는 학생은 "-".
 
 import { cn } from "@/lib/utils";
-import type { StudentRow } from "./types";
+import type { StudentRow } from "@/pages/console/students/types";
 
 // 달성율 3단계 색(교 #31). 단계는 서버가 정한다.
 const LEVEL_COLOR = {

@@ -27,8 +27,8 @@ import {
   PrimaryButton,
 } from "@/components/auth";
 import { useSignup } from "@/context/SignupContext";
-import { runIdentityVerification } from "./identityVerification";
-import { useKakaoPrefill } from "./useKakaoPrefill";
+import { runIdentityVerification } from "@/pages/signup/identityVerification";
+import { useKakaoPrefill } from "@/pages/signup/useKakaoPrefill";
 
 // 만 14세 미만 가입 플로우 전체를 가리는 플래그 — StudentBirth.jsx와 동일.
 // off인 배포에서는 URL 직접 진입도 막는다.

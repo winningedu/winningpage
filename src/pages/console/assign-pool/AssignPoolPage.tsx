@@ -18,23 +18,23 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useIsMobile } from "@/hooks/use-mobile";
-import EmptyMessage from "../EmptyMessage";
-import FilterSelect from "../FilterSelect";
-import LoadMore from "../LoadMore";
-import Notice from "../Notice";
-import PageHeader from "../PageHeader";
-import Pagination from "../Pagination";
+import AssignPoolRow from "@/pages/console/assign-pool/AssignPoolRow";
+import SameNameCheck from "@/pages/console/assign-pool/SameNameCheck";
+import EmptyMessage from "@/pages/console/EmptyMessage";
+import FilterSelect from "@/pages/console/FilterSelect";
+import LoadMore from "@/pages/console/LoadMore";
+import Notice from "@/pages/console/Notice";
+import PageHeader from "@/pages/console/PageHeader";
+import Pagination from "@/pages/console/Pagination";
 import {
   type ClassOption,
   studentClassesOf,
   studentGradesOf,
   useClasses,
-} from "../useClasses";
-import { useGradeLabel } from "../useConsoleMe";
-import { usePagedList } from "../usePagedList";
-import { filterKey, usePageParam } from "../usePageParam";
-import AssignPoolRow from "./AssignPoolRow";
-import SameNameCheck from "./SameNameCheck";
+} from "@/pages/console/useClasses";
+import { useGradeLabel } from "@/pages/console/useConsoleMe";
+import { usePagedList } from "@/pages/console/usePagedList";
+import { filterKey, usePageParam } from "@/pages/console/usePageParam";
 
 type FilterValues = Record<"grade" | "classId" | "q", string>;
 

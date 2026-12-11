@@ -4,7 +4,7 @@
 // pg_dump 형식이라 컬럼은 CREATE TABLE 본문에, 제약과 인덱스와 정책은 별도 문장에 있다.
 
 import { expect, test } from "vitest";
-import { MIGRATIONS_SQL } from "../../../../supabase/grants/migrationGrants";
+import { MIGRATIONS_SQL } from "../../../../../supabase/grants/migrationGrants";
 
 function flatSql(): string {
   return MIGRATIONS_SQL.replace(/\s+/g, " ");

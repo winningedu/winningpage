@@ -7,7 +7,7 @@ import {
   pushUniversity,
   SURVEY_QUESTIONS,
   validateSurveyPatch,
-} from "./survey.js";
+} from "#api/_lib/growth/intake/survey.js";
 
 describe("SURVEY_QUESTIONS", () => {
   test("24문항이며 군 5개가 4/7/5/4/4 개수로 나뉜다", () => {

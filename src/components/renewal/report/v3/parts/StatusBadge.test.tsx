@@ -1,8 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import ScoreBars from "./ScoreBars";
-import StatusBadge from "./StatusBadge";
+import ScoreBars from "@/components/renewal/report/v3/parts/ScoreBars";
+import StatusBadge from "@/components/renewal/report/v3/parts/StatusBadge";
 
 // 15 r17: 4 states to 4 colors (WEAK red, LOW orange, MID grey, TOP blue)
 const COLORS = {

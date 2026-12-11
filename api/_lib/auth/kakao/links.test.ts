@@ -3,11 +3,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, test } from "vitest";
 import {
-  createFakeAdmin,
-  createKitState,
-  type KitState,
-} from "../../console/consoleTestKit.js";
-import {
   clearGeneratedPassword,
   deleteLinkByKakaoId,
   deleteLinkByUser,
@@ -16,7 +11,12 @@ import {
   hasPassword,
   insertLink,
   isKakaoExcluded,
-} from "./links.js";
+} from "#api/_lib/auth/kakao/links.js";
+import {
+  createFakeAdmin,
+  createKitState,
+  type KitState,
+} from "#api/_lib/console/consoleTestKit.js";
 
 let kit: KitState;
 let db: SupabaseClient;

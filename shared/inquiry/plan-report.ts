@@ -8,7 +8,7 @@ import {
   designViewSchema,
   sessionViewSchema,
   topicViewSchema,
-} from "./contract.js";
+} from "#shared/inquiry/contract.js";
 
 export type PlanReportBody = z.input<typeof planReportBody>;
 export type PlanReportResponse = z.output<typeof planReportResponse>;

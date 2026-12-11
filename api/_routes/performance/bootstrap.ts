@@ -45,20 +45,20 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
-import { allInOrder } from "#core/concurrency/allInOrder.js";
-import type { Tables } from "#core/db/database.types.js";
-import type { bootstrapResponse } from "#shared/performance/bootstrap.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, problemResponse } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { chargedPerformanceSessionIds } from "../../_lib/performance/tenantCredit.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, problemResponse } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { chargedPerformanceSessionIds } from "#api/_lib/performance/tenantCredit.js";
 import {
   findProgramAccessRow,
   hasPaidServiceAccess,
   readQuotaSnapshot,
   SERVICE_CONFIGS,
-} from "../../_lib/serviceAccess.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
+} from "#api/_lib/serviceAccess.js";
+import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
+import type { Tables } from "#core/db/database.types.js";
+import type { bootstrapResponse } from "#shared/performance/bootstrap.js";
 
 type SessionRow = Pick<
   Tables<"performance_sessions">,

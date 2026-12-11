@@ -11,7 +11,7 @@ import {
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
 import { studentSearchQueryOptions } from "@/pages/admin/shared/studentSearch";
-import { SERVICE_PROGRAMS } from "./serviceSettings";
+import { SERVICE_PROGRAMS } from "@/pages/admin/tenants/serviceSettings";
 import {
   denyReasonLabel,
   dirtyKey,
@@ -19,13 +19,13 @@ import {
   overridePayloads,
   resetPayloads,
   validateOverrideEdits,
-} from "./studentUsage";
+} from "@/pages/admin/tenants/studentUsage";
 import {
   type StudentUsage,
   type UsageRow,
   useSaveStudentUsage,
   useStudentUsage,
-} from "./studentUsageQueries";
+} from "@/pages/admin/tenants/studentUsageQueries";
 
 // ---------------------------------------------------------------------------
 // 스쿨멘토 서비스이용횟수조정(사 #166, 결정 r5, r6, 102.11). 위닝 이용권 화면 대신 기관 이용 한도를 본다.

@@ -10,8 +10,8 @@ import {
 } from "#shared/auth/kakao.js";
 import { site } from "@/config/site";
 import { computeIsUnder14 } from "@/context/SignupContext";
+import { KAKAO_COPY, kakaoLinkedToOther } from "@/lib/kakao/copy";
 import { safeRedirect } from "@/lib/safeRedirect";
-import { KAKAO_COPY, kakaoLinkedToOther } from "./copy";
 
 type KakaoIntent = z.output<typeof kakaoIntentSchema>;
 type KakaoResult = z.output<typeof kakaoResultSchema>;

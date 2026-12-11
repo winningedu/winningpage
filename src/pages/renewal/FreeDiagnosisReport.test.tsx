@@ -14,7 +14,7 @@ import {
 import { SCHEMA_VERSION } from "#core/diagnosis-v3/version.js";
 import { buildReport } from "@/lib/diagnosisReport";
 import { makeInput } from "@/lib/diagnosisScoringTestFixtures";
-import FreeDiagnosisReport from "./FreeDiagnosisReport";
+import FreeDiagnosisReport from "@/pages/renewal/FreeDiagnosisReport";
 
 const { fetchDiagnosisReport } = vi.hoisted(() => ({
   fetchDiagnosisReport: vi.fn(),

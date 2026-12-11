@@ -23,7 +23,7 @@ vi.mock("@/lib/demoAccess", () => ({
 }));
 
 import { SURVEY_QUESTION_COUNT } from "@/components/growth/survey/surveyLabels";
-import GrowthDesign from "./GrowthDesign";
+import GrowthDesign from "@/pages/services/GrowthDesign";
 
 function renderPage() {
   render(

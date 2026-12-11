@@ -4,4 +4,5 @@
 interface ImportMetaEnv {
   readonly VITE_SITE: string;
   readonly VITE_HIDDEN_PROGRAMS?: string;
+  readonly VITE_VERCEL_DEPLOYMENT_ID?: string;
 }

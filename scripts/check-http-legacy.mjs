@@ -417,7 +417,11 @@ function manifestTargets(root, manifest) {
       ts.isStringLiteralLike(node.arguments[0])
     ) {
       const spec = node.arguments[0].text.replace(/\.js$/, ".ts");
-      targets.push(posix.join(posix.dirname(manifest), spec));
+      targets.push(
+        spec.startsWith("#api/")
+          ? spec.slice(1)
+          : posix.join(posix.dirname(manifest), spec),
+      );
     }
   });
   return targets;

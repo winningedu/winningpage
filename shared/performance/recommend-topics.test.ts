@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   recommendTopicsBody,
   recommendTopicsResponse,
-} from "./recommend-topics.js";
+} from "#shared/performance/recommend-topics.js";
 
 const ID = "3f2b8c1e-9d4a-4b6e-8a1c-0e5d7f9a2b3c";
 

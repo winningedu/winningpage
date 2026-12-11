@@ -2,10 +2,10 @@
 // 목록과 상세 읽기는 로그인 없이 열리고(토큰이 있으면 본인 글을 알아본다), 쓰기와 첨부는 로그인 회원이다.
 // vercel.json 이 이 경로들을 /api/app 진입 함수로 보낸다(api/_routes/app.test.ts 가 본다).
 
-import { baseFactory } from "../../_lib/hono/factory.js";
-import { attachments } from "./attachments.js";
-import { posts } from "./posts.js";
-import { uploads, uploadUrl } from "./uploads.js";
+import { baseFactory } from "#api/_lib/hono/factory.js";
+import { attachments } from "#api/_routes/qna/attachments.js";
+import { posts } from "#api/_routes/qna/posts.js";
+import { uploads, uploadUrl } from "#api/_routes/qna/uploads.js";
 
 export const qna = baseFactory
   .createApp()

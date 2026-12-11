@@ -1,9 +1,4 @@
 import { describe, expect, test } from "vitest";
-import type {
-  CollectSummary,
-  SemesterKey,
-  SemesterRow,
-} from "@/lib/growth/api";
 import {
   buildDirectGrades,
   buildGradeDisplay,
@@ -20,7 +15,12 @@ import {
   TRACKS,
   trackChoiceNotice,
   validateGradeInput,
-} from "./collectLogic";
+} from "@/components/growth/collect/collectLogic";
+import type {
+  CollectSummary,
+  SemesterKey,
+  SemesterRow,
+} from "@/lib/growth/api";
 
 describe("트랙 선택과 current 계산", () => {
   test("트랙 칩은 고1, 고2, 고3, 졸업, N수 다섯 개다", () => {

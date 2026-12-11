@@ -20,16 +20,7 @@
 // 달리 status==='active'까지는 요구하지 않는다(중요일정은 확률 계산과 무관하다).
 
 import type { z } from "zod";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import {
-  scheduleCreateBody,
-  scheduleDeleteBody,
-  type scheduleDeleteResponse,
-  type scheduleResponse,
-  type schedulesListResponse,
-  scheduleUpdateBody,
-} from "#shared/goal/schedules.js";
-import { goalFail } from "../../_lib/goal/problem.js";
+import { goalFail } from "#api/_lib/goal/problem.js";
 import {
   buildSchedulePayload,
   deleteSchedule,
@@ -40,12 +31,21 @@ import {
   openGoalSession,
   PAID_MESSAGE,
   updateSchedule,
-} from "../../_lib/goal/repo.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
+} from "#api/_lib/goal/repo.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import {
+  scheduleCreateBody,
+  scheduleDeleteBody,
+  type scheduleDeleteResponse,
+  type scheduleResponse,
+  type schedulesListResponse,
+  scheduleUpdateBody,
+} from "#shared/goal/schedules.js";
 
 // openGoalSession 반환 shape 을 그 함수에서 추론해 쓴다(중복 선언 없이 JSDoc 이 바뀌면 따라간다).
 type GoalSession = Awaited<ReturnType<typeof openGoalSession>>;

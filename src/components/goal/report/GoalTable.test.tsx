@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import GoalTable from "./GoalTable";
+import GoalTable from "@/components/goal/report/GoalTable";
 
 // 행 수정/삭제가 카드 헤더 "수정" 토글 뒤로 숨겨진 계약(성적관리 행324, 시안 2910:3638,
 // 9/4 디자이너 재요청)을 고정한다. GoalTable.tsx 상단 주석의 이력 참고.

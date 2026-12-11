@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { revenueConfigs } from "./revenue";
+import { revenueConfigs } from "@/pages/admin/configs/revenue";
 
 interface Column {
   key: string;

@@ -1,9 +1,11 @@
 // 성장설계 자료 수집 요약(순수 함수). 시안 활동 선택 화면과 명세 No.37~51, No.121 을 따른다.
 
-import type { Tables } from "#core/db/database.types.js";
-import { EXTRACURRICULAR_GROUPS } from "../../activityGroup.js";
-import { deriveGradeSystem, semesterAverages } from "../gradeSystem.js";
-import { semesterSubjectsFromNaesin } from "../prefill.js";
+import { EXTRACURRICULAR_GROUPS } from "#api/_lib/activityGroup.js";
+import {
+  deriveGradeSystem,
+  semesterAverages,
+} from "#api/_lib/growth/gradeSystem.js";
+import { semesterSubjectsFromNaesin } from "#api/_lib/growth/prefill.js";
 import {
   analysisRange,
   firstYearSufficiency,
@@ -13,8 +15,14 @@ import {
   semesterNotice,
   sufficiency,
   sufficiencyLabel,
-} from "../tracks.js";
-import type { ActivityRow, GradeSystem, SemesterKey, Track } from "../types.js";
+} from "#api/_lib/growth/tracks.js";
+import type {
+  ActivityRow,
+  GradeSystem,
+  SemesterKey,
+  Track,
+} from "#api/_lib/growth/types.js";
+import type { Tables } from "#core/db/database.types.js";
 
 export type ActivitySource =
   | "performance"

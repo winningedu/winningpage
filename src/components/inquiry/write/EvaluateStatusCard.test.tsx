@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, test, vi } from "vitest";
-import EvaluateStatusCard from "./EvaluateStatusCard";
+import EvaluateStatusCard from "@/components/inquiry/write/EvaluateStatusCard";
 
 const gateState = vi.hoisted(() => ({ on: false }));
 vi.mock("@/config/site", async (orig) => {

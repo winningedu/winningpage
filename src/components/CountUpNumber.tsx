@@ -1,4 +1,4 @@
-import { useCountUp } from "./useCountUp";
+import { useCountUp } from "@/components/useCountUp";
 
 interface CountUpNumberProps {
   value: number;

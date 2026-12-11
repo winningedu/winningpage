@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useId, useState } from "react";
+import MyPageModalShell from "@/components/mypage/MyPageModalShell";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { clearAllDrafts } from "@/lib/diagnosisDraft";
 import { supabase } from "@/lib/supabase";
 import { isValidEmail } from "@/lib/validators";
-import MyPageModalShell from "./MyPageModalShell";
 
 interface ChangeEmailModalProps {
   open: boolean;

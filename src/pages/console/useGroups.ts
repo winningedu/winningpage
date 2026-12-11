@@ -3,8 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { groupsResponseSchema } from "#shared/console/groups.js";
 import { api } from "@/lib/http/client";
-import { type ClassOption, groupsOf } from "./useClasses";
-import { useConsoleMe } from "./useConsoleMe";
+import { type ClassOption, groupsOf } from "@/pages/console/useClasses";
+import { useConsoleMe } from "@/pages/console/useConsoleMe";
 
 export const GROUPS_KEY = ["console", "groups"] as const;
 

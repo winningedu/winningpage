@@ -6,7 +6,7 @@
 // 오타·구 라벨이 그대로 노출된다. DB·Supabase 없이 순수 문자열 함수만 검증한다.
 
 import { expect, test } from "vitest";
-import { normalizeMenuLabel } from "./useNavGroups";
+import { normalizeMenuLabel } from "@/hooks/useNavGroups";
 
 test("구 라벨 '수시정시합격'을 '대입합격'으로 치환한다", () => {
   expect(normalizeMenuLabel("수시정시합격")).toBe("대입합격");

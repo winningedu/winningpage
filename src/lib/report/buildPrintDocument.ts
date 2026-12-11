@@ -6,7 +6,7 @@
 // 만든다. <script>는 어떤 경우에도 포함하지 않는다(서버가 html을 그대로 렌더할
 // 뿐 실행 컨텍스트를 신뢰하지 않는다 — api/report-pdf.ts도 setJavaScriptEnabled(false)로
 // 같은 경계를 한 번 더 강제한다).
-import { readSheetCss } from "./inlineDocumentCss";
+import { readSheetCss } from "@/lib/report/inlineDocumentCss";
 
 export interface BuildPrintDocumentInput {
   root: HTMLElement;

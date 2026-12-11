@@ -7,7 +7,10 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
-import { ConfirmAdminHost, confirmAdmin } from "./confirmAdmin";
+import {
+  ConfirmAdminHost,
+  confirmAdmin,
+} from "@/pages/admin/shared/confirmAdmin";
 
 afterEach(() => {
   // 열려 있는 확인창이 다음 테스트로 새지 않게 닫는다.

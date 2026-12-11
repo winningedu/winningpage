@@ -1,7 +1,7 @@
 // 온라인문의 답변 알림톡과 상담 접수 담당자 알림톡. 본문은 docs/알림톡-템플릿-원부.md 2절 "9~12" 승인 문안과 글자 단위로 같아야 한다.
 
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { ALIMTALK_TEMPLATES } from "./alimtalkTemplates.js";
+import { ALIMTALK_TEMPLATES } from "#api/_lib/messaging/alimtalkTemplates.js";
 
 afterEach(() => {
   vi.unstubAllEnvs();

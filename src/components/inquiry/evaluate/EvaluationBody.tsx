@@ -1,5 +1,3 @@
-import { NOT_PRODUCED, SUBMISSION_LABELS } from "@/lib/inquiry/labels";
-import type { EvaluationView } from "@/lib/inquiry/types";
 import {
   buildChecklistSummary,
   buildCoreErrorRows,
@@ -9,7 +7,9 @@ import {
   buildSourceRows,
   type LevelTone,
   summaryLine,
-} from "./evaluateLogic";
+} from "@/components/inquiry/evaluate/evaluateLogic";
+import { NOT_PRODUCED, SUBMISSION_LABELS } from "@/lib/inquiry/labels";
+import type { EvaluationView } from "@/lib/inquiry/types";
 
 type FixRow = ReturnType<typeof buildFixRows>[number];
 

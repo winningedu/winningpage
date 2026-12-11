@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import ServiceStepCards from "./ServiceStepCards";
+import ServiceStepCards from "@/components/services/ServiceStepCards";
 
 const ITEMS = [
   { title: "첫째", desc: "첫째 설명" },

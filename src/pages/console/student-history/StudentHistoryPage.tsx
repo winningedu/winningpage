@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import PageHeader from "../PageHeader";
-import Tabs from "../Tabs";
-import { useClasses } from "../useClasses";
-import { useConsoleMe, useGradeLabel } from "../useConsoleMe";
-import GraduatesTab from "./GraduatesTab";
-import PendingRequestsTab from "./PendingRequestsTab";
-import StudentListTab from "./StudentListTab";
+import PageHeader from "@/pages/console/PageHeader";
+import GraduatesTab from "@/pages/console/student-history/GraduatesTab";
+import PendingRequestsTab from "@/pages/console/student-history/PendingRequestsTab";
+import StudentListTab from "@/pages/console/student-history/StudentListTab";
+import Tabs from "@/pages/console/Tabs";
+import { useClasses } from "@/pages/console/useClasses";
+import { useConsoleMe, useGradeLabel } from "@/pages/console/useConsoleMe";
 
 export default function StudentHistoryPage() {
   const gradeLabel = useGradeLabel();

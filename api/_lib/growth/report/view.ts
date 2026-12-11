@@ -2,19 +2,26 @@
 // api/_routes/growth/reports.ts 가 행을 읽어 이 모듈로 응답 본문을 만든다.
 
 import type { z } from "zod";
-import type { Tables } from "#core/db/database.types.js";
-import type { lastTerminalSchema } from "#shared/growth/reports.js";
-import { AXES, AXIS_NAMES, weakestAxis } from "../axes.js";
-import { type OverviewInput, overviewCards } from "../sections.js";
-import { analysisRange, omittedSections } from "../tracks.js";
+import { AXES, AXIS_NAMES, weakestAxis } from "#api/_lib/growth/axes.js";
+import { parentView } from "#api/_lib/growth/report/assemble.js";
+import {
+  nextStep,
+  parseStepState,
+  progress,
+} from "#api/_lib/growth/report/stepState.js";
+import {
+  type OverviewInput,
+  overviewCards,
+} from "#api/_lib/growth/sections.js";
+import { analysisRange, omittedSections } from "#api/_lib/growth/tracks.js";
 import type {
   AxisEvaluation,
   SectionItem,
   SemesterKey,
   Track,
-} from "../types.js";
-import { parentView } from "./assemble.js";
-import { nextStep, parseStepState, progress } from "./stepState.js";
+} from "#api/_lib/growth/types.js";
+import type { Tables } from "#core/db/database.types.js";
+import type { lastTerminalSchema } from "#shared/growth/reports.js";
 
 type LastTerminal = z.output<typeof lastTerminalSchema>;
 

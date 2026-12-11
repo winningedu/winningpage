@@ -1,8 +1,8 @@
 // 시작 화면 활동 개요 테스트. 시안 "위닝에 저장된 활동 14건" 문구를 재현한다.
 import { describe, expect, test } from "vitest";
-import type { ActivityRow } from "../types.js";
-import { buildActivityOverview } from "./activityOverview.js";
-import { filterMaterialActivities } from "./collectSummary.js";
+import { buildActivityOverview } from "#api/_lib/growth/intake/activityOverview.js";
+import { filterMaterialActivities } from "#api/_lib/growth/intake/collectSummary.js";
+import type { ActivityRow } from "#api/_lib/growth/types.js";
 
 const row = (over: Partial<ActivityRow> & { id: string }): ActivityRow => ({
   source_program: "manual",

@@ -5,12 +5,12 @@
 //   DB 클라이언트는 lazy getter 로 핸들러가 처음 부를 때 만든다. 그 전에 끝나는 400 은 환경 변수 없이도 응답한다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { createSupabaseAdmin } from "../supabaseAdmin.js";
-import { readTimeZone } from "../timeZone.js";
-import { registered } from "./admin.js";
-import { publicFactory } from "./factory.js";
-import { nodeHeaders } from "./request.js";
-import type { RouteOptions } from "./types.js";
+import { registered } from "#api/_lib/hono/admin.js";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import type { RouteOptions } from "#api/_lib/hono/types.js";
+import { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
+import { readTimeZone } from "#api/_lib/timeZone.js";
 
 export const publicRoute = (options: RouteOptions) =>
   registered(

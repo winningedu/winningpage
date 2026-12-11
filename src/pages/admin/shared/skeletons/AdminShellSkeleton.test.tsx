@@ -2,7 +2,7 @@
 
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import { AdminShellSkeleton } from "./AdminShellSkeleton";
+import { AdminShellSkeleton } from "@/pages/admin/shared/skeletons/AdminShellSkeleton";
 
 const BAR = '[data-slot="skeleton"]';
 

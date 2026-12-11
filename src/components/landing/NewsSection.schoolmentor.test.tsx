@@ -18,7 +18,9 @@ vi.mock("@/config/site", () => ({
   },
 }));
 
-const { default: NewsSection } = await import("./NewsSection");
+const { default: NewsSection } = await import(
+  "@/components/landing/NewsSection"
+);
 
 function makeItems(count: number, prefix: string) {
   return Array.from({ length: count }, (_, i) => ({

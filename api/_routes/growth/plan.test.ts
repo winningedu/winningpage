@@ -1,8 +1,8 @@
 // GET /api/growth/plan: Hono 라우트를 루트 앱으로 부른다. DB 읽기는 planDb 함수를 가짜로 바꾼다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { callRoute, createAdminFake } from "#api/_lib/adminRoute.testkit.js";
 import { planResponseSchema } from "#shared/growth/plan.js";
-import { callRoute, createAdminFake } from "../../_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,
@@ -11,22 +11,22 @@ const kit = vi.hoisted(() => ({
   zone: () => Promise.resolve("Asia/Seoul"),
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-vi.mock("../../_lib/growth/plan/planDb.js", () => ({
+vi.mock("#api/_lib/growth/plan/planDb.js", () => ({
   loadPlanReport: async () => kit.report,
   loadPlanItems: async () => kit.items,
 }));
 
-vi.mock("../../_lib/growth/memberZone.js", () => ({
+vi.mock("#api/_lib/growth/memberZone.js", () => ({
   loadMemberTimeZone: () => kit.zone(),
 }));
 
-import { app } from "./../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/growth/plan" };
 const REPORT_ID = "123e4567-e89b-12d3-a456-426614174000";

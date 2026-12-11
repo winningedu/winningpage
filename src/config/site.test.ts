@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 async function loadSite(siteKey: string) {
   vi.stubEnv("VITE_SITE", siteKey);
   vi.resetModules();
-  return import("./site");
+  return import("@/config/site");
 }
 
 describe("site — winning", () => {
@@ -242,7 +242,9 @@ describe("site — 잘못된 VITE_SITE", () => {
     vi.stubEnv("VITE_SITE", "tokyo");
     vi.resetModules();
 
-    await expect(import("./site")).rejects.toThrow(/VITE_SITE 누락\/오류/);
+    await expect(import("@/config/site")).rejects.toThrow(
+      /VITE_SITE 누락\/오류/,
+    );
   });
 });
 

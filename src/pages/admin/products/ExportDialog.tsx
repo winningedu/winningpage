@@ -8,12 +8,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import type { AdminProduct } from "./api";
+import type { AdminProduct } from "@/pages/admin/products/api";
 import {
   buildExportRows,
   downloadProductsXlsx,
   EXPORT_COLUMNS,
-} from "./exportRows";
+} from "@/pages/admin/products/exportRows";
 
 interface ExportDialogProps {
   // 지금 표에 보이는 행(고른 카테고리와 탭).

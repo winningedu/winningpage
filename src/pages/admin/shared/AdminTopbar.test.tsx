@@ -17,7 +17,7 @@ vi.mock("@/config/site", () => ({
   },
 }));
 
-import { AdminTopbar } from "./AdminTopbar";
+import { AdminTopbar } from "@/pages/admin/shared/AdminTopbar";
 
 function SidebarState() {
   const { state } = useSidebar();

@@ -1,26 +1,26 @@
 // 마이페이지 영역 앱(본인 프로필, 연결코드, 소속, 학부모 연결, 자녀 목록). 루트 앱(api/_routes/app.ts)이 .route("/api/mypage", mypage) 로 붙인다.
 // 라우트마다 하위 앱을 여기서 .route() 로 잇는다. vercel.json 이 /api/mypage 아래 경로를 /api/app 진입 함수로 보낸다(api/_routes/app.test.ts 가 본다).
 
-import { userFactory } from "../../_lib/hono/factory.js";
-import { approvedParentLink } from "./approved-parent-link.js";
-import { bundleItems } from "./bundle-items.js";
-import { children } from "./children.js";
-import { headerProfile } from "./header-profile.js";
-import { linkCode } from "./link-code.js";
-import { orderItems } from "./order-items.js";
-import { orders } from "./orders.js";
-import { parentLink } from "./parent-link.js";
-import { pendingOrderCount } from "./pending-order-count.js";
-import { pendingOrders } from "./pending-orders.js";
-import { profile } from "./profile.js";
-import { programEntry } from "./program-entry.js";
-import { refundAccount } from "./refund-account.js";
-import { refundQuote } from "./refund-quote.js";
-import { refundRequest } from "./refund-request.js";
-import { refundResponse } from "./refund-response.js";
-import { serviceGrants } from "./service-grants.js";
-import { studentParent } from "./student-parent.js";
-import { tenant } from "./tenant.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { approvedParentLink } from "#api/_routes/mypage/approved-parent-link.js";
+import { bundleItems } from "#api/_routes/mypage/bundle-items.js";
+import { children } from "#api/_routes/mypage/children.js";
+import { headerProfile } from "#api/_routes/mypage/header-profile.js";
+import { linkCode } from "#api/_routes/mypage/link-code.js";
+import { orderItems } from "#api/_routes/mypage/order-items.js";
+import { orders } from "#api/_routes/mypage/orders.js";
+import { parentLink } from "#api/_routes/mypage/parent-link.js";
+import { pendingOrderCount } from "#api/_routes/mypage/pending-order-count.js";
+import { pendingOrders } from "#api/_routes/mypage/pending-orders.js";
+import { profile } from "#api/_routes/mypage/profile.js";
+import { programEntry } from "#api/_routes/mypage/program-entry.js";
+import { refundAccount } from "#api/_routes/mypage/refund-account.js";
+import { refundQuote } from "#api/_routes/mypage/refund-quote.js";
+import { refundRequest } from "#api/_routes/mypage/refund-request.js";
+import { refundResponse } from "#api/_routes/mypage/refund-response.js";
+import { serviceGrants } from "#api/_routes/mypage/service-grants.js";
+import { studentParent } from "#api/_routes/mypage/student-parent.js";
+import { tenant } from "#api/_routes/mypage/tenant.js";
 
 export const mypage = userFactory
   .createApp()

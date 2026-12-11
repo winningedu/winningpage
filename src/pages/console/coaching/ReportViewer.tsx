@@ -31,16 +31,26 @@ import {
   downloadReportPdf,
   getReportAccessToken,
 } from "@/lib/report/downloadReportPdf";
+import {
+  ContentsMenu,
+  ContentsRail,
+} from "@/pages/console/coaching/ReportContents";
+import ReportNotes from "@/pages/console/coaching/ReportNotes";
+import ReportTabs from "@/pages/console/coaching/ReportTabs";
+import { SERVICE_NAMES } from "@/pages/console/coaching/serviceNames";
+import {
+  buildNotes,
+  repeatsHeadline,
+} from "@/pages/console/coaching/summaryNotes";
+import type {
+  ListedRow,
+  ReportHalf,
+  ServiceKey,
+} from "@/pages/console/coaching/types";
+import { useReport } from "@/pages/console/coaching/useCoaching";
+import { useReportContents } from "@/pages/console/coaching/useReportContents";
+import { useConsoleMe } from "@/pages/console/useConsoleMe";
 import { buildReportFileName } from "@/pages/renewal/reportFileName";
-import { useConsoleMe } from "../useConsoleMe";
-import { ContentsMenu, ContentsRail } from "./ReportContents";
-import ReportNotes from "./ReportNotes";
-import ReportTabs from "./ReportTabs";
-import { SERVICE_NAMES } from "./serviceNames";
-import { buildNotes, repeatsHeadline } from "./summaryNotes";
-import type { ListedRow, ReportHalf, ServiceKey } from "./types";
-import { useReport } from "./useCoaching";
-import { useReportContents } from "./useReportContents";
 
 interface GoalMonthlyViewProps {
   report: GoalMonthlyReport;

@@ -1,6 +1,7 @@
 import { ChevronDown, LogOut, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
+import { buildMyMenu, type MyMenuRole } from "@/components/myMenuItems";
 import {
   Accordion,
   AccordionContent,
@@ -18,7 +19,6 @@ import {
 } from "@/components/ui/sheet";
 import type { useNavGroups } from "@/hooks/useNavGroups";
 import { useSignupEnabled } from "@/hooks/useSignupEnabled";
-import { buildMyMenu, type MyMenuRole } from "./myMenuItems";
 
 type NavGroups = ReturnType<typeof useNavGroups>;
 

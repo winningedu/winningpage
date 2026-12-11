@@ -2,7 +2,7 @@
 
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import IssuedPanel from "./IssuedPanel";
+import IssuedPanel from "@/pages/console/teachers/IssuedPanel";
 
 const LONG_ID = "SM26HB83".repeat(25);
 

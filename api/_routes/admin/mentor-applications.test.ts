@@ -1,7 +1,6 @@
 // GET /api/admin/mentor-applications 계약 검증.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { mentorApplicationListSchema } from "#shared/mentor-application/contract.js";
 import {
   argsOf,
   callRoute,
@@ -9,17 +8,18 @@ import {
   firstQuery,
   problemCode,
   type Respond,
-} from "../../_lib/adminRoute.testkit.js";
+} from "#api/_lib/adminRoute.testkit.js";
+import { mentorApplicationListSchema } from "#shared/mentor-application/contract.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/admin/mentor-applications" };
 

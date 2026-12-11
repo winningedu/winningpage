@@ -9,7 +9,7 @@ import {
   REFUND_STATUS_OPTIONS,
   refundActions,
   validateRefundSubmit,
-} from "./refundStatus";
+} from "@/pages/admin/revenue/refundStatus";
 
 const label = (options: { value: string; label: string }[], value: string) =>
   options.find((option) => option.value === value)?.label;

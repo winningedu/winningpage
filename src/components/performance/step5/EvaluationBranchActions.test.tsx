@@ -17,7 +17,7 @@
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
-import EvaluationBranchActions from "./EvaluationBranchActions";
+import EvaluationBranchActions from "@/components/performance/step5/EvaluationBranchActions";
 
 const stripTags = (value: string) => value.replace(/<[^>]*>/g, "").trim();
 

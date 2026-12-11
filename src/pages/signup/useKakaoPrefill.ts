@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSignup } from "@/context/SignupContext";
 import { useKakaoPending } from "@/lib/kakao/api";
-import { useKakaoSignupExit } from "./useKakaoSignupExit";
+import { useKakaoSignupExit } from "@/pages/signup/useKakaoSignupExit";
 
 export function useKakaoPrefill() {
   const { kakao: kakaoMode, applyKakaoPrefill } = useSignup();

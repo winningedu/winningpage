@@ -6,14 +6,14 @@
 //   select * 와 slug, 활성 행 조건을 그대로 건다. 행이 없으면 404(옛 화면은 null 로 받아 "찾을 수 없음"을 보였다).
 
 import type { z } from "zod";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, notFound } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   pageContentQuery,
   type pageContentResponse,
 } from "#shared/site/page-content.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, notFound } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { validate } from "../../_lib/hono/validate.js";
 
 const guard = publicRoute({
   unhandledMessage: "페이지를 불러오지 못했습니다.",

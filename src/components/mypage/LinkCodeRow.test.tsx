@@ -3,7 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import LinkCodeRow from "./LinkCodeRow";
+import LinkCodeRow from "@/components/mypage/LinkCodeRow";
 
 const writeText = vi.fn();
 

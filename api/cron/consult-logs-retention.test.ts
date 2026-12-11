@@ -16,8 +16,8 @@ const state = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("../_lib/supabaseAdmin.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../_lib/supabaseAdmin.js")>()),
+vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/supabaseAdmin.js")>()),
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
     from: (table: string) => ({
@@ -31,7 +31,7 @@ vi.mock("../_lib/supabaseAdmin.js", async (importOriginal) => ({
   }),
 }));
 
-import handler from "./consult-logs-retention.js";
+import handler from "#api/cron/consult-logs-retention.js";
 
 async function get(authorization?: string, method = "GET") {
   const res = await handler.fetch(

@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { useCondensedOnScroll } from "./useCondensedOnScroll";
+import { useCondensedOnScroll } from "@/components/goal/useCondensedOnScroll";
 
 // jsdom은 IntersectionObserver를 구현하지 않는다 — 콜백·옵션을 캡처하는 최소 목으로
 // 대체하고, 테스트에서 직접 콜백을 호출해 교차 여부를 흉내낸다.

@@ -2,7 +2,6 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import type { UploadField } from "../types.js";
 import {
   ALLOWED_MIME_TYPES,
   buildTempName,
@@ -10,7 +9,8 @@ import {
   MAX_UPLOAD_BYTES,
   parseTempName,
   validateUpload,
-} from "./tmp.js";
+} from "#api/_lib/admin-uploads/tmp.js";
+import type { UploadField } from "#api/_lib/types.js";
 
 const UUID = "123e4567-e89b-12d3-a456-426614174000";
 const MB = 1024 * 1024;

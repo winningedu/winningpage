@@ -1,8 +1,12 @@
 import type { ReactNode } from "react";
+import {
+  describeCell,
+  describeHeader,
+  describeTable,
+} from "@/components/admission/table/tableModel";
+import viewSlots from "@/components/admission/table/viewSlots";
+import type { CellDesc, HeaderCellDesc } from "@/components/admission/types";
 import type { TableBlock } from "@/lib/admissionDoc";
-import type { CellDesc, HeaderCellDesc } from "../types";
-import { describeCell, describeHeader, describeTable } from "./tableModel";
-import viewSlots from "./viewSlots";
 
 interface AdmissionTableProps {
   block: TableBlock;

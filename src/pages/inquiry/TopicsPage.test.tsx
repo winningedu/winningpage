@@ -45,7 +45,7 @@ vi.mock("@/components/inquiry/StepGuardCard", () => ({
   default: (p: { title: string }) => <div data-testid="guard">{p.title}</div>,
 }));
 
-import TopicsPage from "./TopicsPage";
+import TopicsPage from "@/pages/inquiry/TopicsPage";
 
 function topic(idx: 1 | 2 | 3, over: Partial<TopicView> = {}): TopicView {
   return {

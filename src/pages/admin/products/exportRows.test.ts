@@ -1,13 +1,13 @@
 // 엑셀 내려받기 순수 함수. 수식 주입 방지와 행 만들기, 파일 이름을 확인한다.
 
 import { describe, expect, test } from "vitest";
-import type { AdminProduct } from "./api";
+import type { AdminProduct } from "@/pages/admin/products/api";
 import {
   buildExportRows,
   EXPORT_COLUMNS,
   exportFileName,
   guardCell,
-} from "./exportRows";
+} from "@/pages/admin/products/exportRows";
 
 const product = (over: Partial<AdminProduct> = {}): AdminProduct => ({
   id: "p1",

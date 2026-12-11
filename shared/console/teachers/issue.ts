@@ -1,7 +1,7 @@
 // POST /api/console/teachers/issue 요청, 응답 계약. 계정이 없는 담임에게 계정을 발급하거나 학교 관리자를 발급한다(W16b).
 
 import { z } from "zod";
-import { registerResponseSchema } from "./register.js";
+import { registerResponseSchema } from "#shared/console/teachers/register.js";
 
 export type IssueRequest = z.input<typeof issueRequestSchema>;
 

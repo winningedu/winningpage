@@ -1,11 +1,17 @@
+import {
+  CollectSection,
+  NoticeBox,
+} from "@/components/growth/collect/CollectSection";
+import {
+  gradeSystemInfo,
+  semesterTitle,
+} from "@/components/growth/collect/collectLogic";
 import { Input } from "@/components/ui/input";
 import type {
   GradeInputSemester,
   GradeSystem,
   SemesterKey,
 } from "@/lib/growth/api";
-import { CollectSection, NoticeBox } from "./CollectSection";
-import { gradeSystemInfo, semesterTitle } from "./collectLogic";
 
 interface GradesCardProps {
   system: GradeSystem | null;

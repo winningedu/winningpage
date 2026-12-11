@@ -1,14 +1,17 @@
 // 세션 자산 규칙(명세 No.31, 36~43). DB 없이 입력과 후보 목록만 다루는 순수 함수다.
-import { SUBJECT_GROUP } from "../activityGroup.js";
-import { MAX_RECORD_CANDIDATES, ONELINE_MAX_CHARS } from "./constants.js";
-import { validateInterview } from "./gaps.js";
+import { SUBJECT_GROUP } from "#api/_lib/activityGroup.js";
+import {
+  MAX_RECORD_CANDIDATES,
+  ONELINE_MAX_CHARS,
+} from "#api/_lib/inquiry/constants.js";
+import { validateInterview } from "#api/_lib/inquiry/gaps.js";
 import type {
   Area,
   AssetInput,
   AssetKind,
   RecordCandidate,
   Reliability,
-} from "./types.js";
+} from "#api/_lib/inquiry/types.js";
 
 export type AssetValidation =
   | { ok: true }

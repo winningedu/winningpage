@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { z } from "zod";
 
 const getSession = vi.fn();
-vi.mock("../supabase", () => ({
+vi.mock("@/lib/supabase", () => ({
   supabase: {
     auth: { getSession: (...args: unknown[]) => getSession(...args) },
   },
@@ -12,7 +12,7 @@ vi.mock("../supabase", () => ({
 
 import * as zone from "#core/time/zone.js";
 import { browserTimeZone } from "#core/time/zone.js";
-import { ApiError, api, hasSession } from "./client";
+import { ApiError, api, hasSession } from "@/lib/http/client";
 
 // Node 의 Request 는 상대 URL 을 해석하지 못한다(브라우저는 location 기준으로 해석).
 // 브라우저 동작을 흉내 내려고 문서 주소를 기준으로 풀어 준다.

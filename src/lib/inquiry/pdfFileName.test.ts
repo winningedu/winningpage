@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildInquiryPdfFileName } from "./pdfFileName";
+import { buildInquiryPdfFileName } from "@/lib/inquiry/pdfFileName";
 
 describe("buildInquiryPdfFileName", () => {
   it("종류별 기본 이름 뒤에 주제 제목을 이어 붙인다", () => {

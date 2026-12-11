@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readEntitlement } from "./entitlement.js";
+import { readEntitlement } from "#api/_lib/growth/intake/entitlement.js";
 
 const row = (over: Record<string, unknown> = {}) => ({
   allowed: true,

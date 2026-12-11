@@ -6,7 +6,7 @@ import {
   type MemoRow,
   runManualLogs,
   UPLOAD_ATTEMPT_CAP,
-} from "./manualLogsRun.js";
+} from "#api/_lib/selfeval/manualLogsRun.js";
 
 const SID = "11111111-1111-4111-8111-111111111111";
 const session = { id: SID, academic_year: 2026 };

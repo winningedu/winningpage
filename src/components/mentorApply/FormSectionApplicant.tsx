@@ -20,6 +20,12 @@
 //    1번에서 입력한 번호로 5번에서 그대로 인증할 수 있다. 시안이 같은 값을 두 번 묻는
 //    구조인지(중복 결함)는 명세 미해결 항목이다.
 
+import ChipGroup from "@/components/mentorApply/ChipGroup";
+import FormFieldRow from "@/components/mentorApply/FormFieldRow";
+import FormSectionCard from "@/components/mentorApply/FormSectionCard";
+import MentorTextField, {
+  MentorFieldShell,
+} from "@/components/mentorApply/MentorTextField";
 import {
   FORM_SECTIONS,
   GENDER_OPTIONS,
@@ -27,10 +33,6 @@ import {
 } from "@/data/mentorApply";
 import { isValidMobile } from "@/lib/phoneVerification";
 import { isValidBirthDate, isValidEmail } from "@/lib/validators";
-import ChipGroup from "./ChipGroup";
-import FormFieldRow from "./FormFieldRow";
-import FormSectionCard from "./FormSectionCard";
-import MentorTextField, { MentorFieldShell } from "./MentorTextField";
 
 // 섹션 단위 검증. 조립부(MentorApply.jsx)가 제출 시점에 5개 섹션의 검증 결과를 합쳐
 // errors 맵을 만든다. 필드별 규칙을 필드 정의 바로 옆에 두려고 컴포넌트와 같은 파일에 뒀다.

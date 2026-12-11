@@ -1,21 +1,21 @@
 // api/selfeval 핸들러가 함께 쓰는 도메인 problem 과 이용권 보조.
 
-import { ProblemError } from "../hono/problem.js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
 import {
   findProgramAccessRow,
   hasPaidServiceAccess,
   type QuotaSnapshot,
   readQuotaSnapshot,
   SERVICE_CONFIGS,
-} from "../serviceAccess.js";
-import { isSchoolmentorSite } from "../site.js";
+} from "#api/_lib/serviceAccess.js";
+import { isSchoolmentorSite } from "#api/_lib/site.js";
 import {
   readTenantQuota,
   readTenantUsage,
   type TenantDenyReason,
   tenantReasonOf,
-} from "../tenantUsage.js";
-import type { Db } from "../types.js";
+} from "#api/_lib/tenantUsage.js";
+import type { Db } from "#api/_lib/types.js";
 
 /** Hono 라우트가 던지는 도메인 problem. extra 는 problem 확장 멤버다. */
 export function selfevalProblem(

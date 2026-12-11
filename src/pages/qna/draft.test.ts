@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, test } from "vitest";
-import { clearDraft, readDraft, saveDraft } from "./draft";
-import type { QnaFormValues } from "./types";
+import { clearDraft, readDraft, saveDraft } from "@/pages/qna/draft";
+import type { QnaFormValues } from "@/pages/qna/types";
 
 const VALUES: QnaFormValues = {
   kind: "intro",

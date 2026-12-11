@@ -2,8 +2,8 @@
 // seeded pseudo-random answer sets built through the same option tables.
 
 import { describe, expect, it, vi } from "vitest";
-import { AREAS, TRACK_CODES, TRACK_NAMES } from "./codes.js";
-import { diagnosisV3DocumentSchema } from "./document.js";
+import { AREAS, TRACK_CODES, TRACK_NAMES } from "#core/diagnosis-v3/codes.js";
+import { diagnosisV3DocumentSchema } from "#core/diagnosis-v3/document.js";
 import {
   type DiagnosisV3Answers,
   type DiagnosisV3Context,
@@ -11,14 +11,14 @@ import {
   type ScheduleEvent,
   scoreDiagnosisV3,
   validateAnswers,
-} from "./index.js";
-import { SCALE_ITEMS } from "./likert.js";
-import { OPTIONS, trackOf } from "./options.js";
-import { AREA_STATE_LABELS, areaState } from "./scoring.js";
-import { COPY_SHEETS, COPY_TEXT } from "./source/copyText.js";
-import { SCORE_SHEETS } from "./source/scoreSheets.js";
-import { MIDDLE_SUBJECT_CODES } from "./subjects.js";
-import type { AreaCode, Likert, TrackCode } from "./types.js";
+} from "#core/diagnosis-v3/index.js";
+import { SCALE_ITEMS } from "#core/diagnosis-v3/likert.js";
+import { OPTIONS, trackOf } from "#core/diagnosis-v3/options.js";
+import { AREA_STATE_LABELS, areaState } from "#core/diagnosis-v3/scoring.js";
+import { COPY_SHEETS, COPY_TEXT } from "#core/diagnosis-v3/source/copyText.js";
+import { SCORE_SHEETS } from "#core/diagnosis-v3/source/scoreSheets.js";
+import { MIDDLE_SUBJECT_CODES } from "#core/diagnosis-v3/subjects.js";
+import type { AreaCode, Likert, TrackCode } from "#core/diagnosis-v3/types.js";
 
 vi.setConfig({ testTimeout: 60_000 });
 

@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import PlaceholderWarning from "./PlaceholderWarning";
+import PlaceholderWarning from "@/components/inquiry/write/PlaceholderWarning";
 
 describe("PlaceholderWarning", () => {
   test("절별 개수를 알리고 막지 않는다고 안내한다", () => {

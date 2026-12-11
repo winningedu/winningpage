@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { academicYearWindow, coverDate, dotDate } from "./date.js";
+import {
+  academicYearWindow,
+  coverDate,
+  dotDate,
+} from "#api/_lib/selfeval/report/date.js";
 
 describe("리포트 날짜 표기", () => {
   it("같은 순간이 회원 시간대의 달력 날짜로 찍힌다", () => {

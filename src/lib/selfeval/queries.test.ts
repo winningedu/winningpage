@@ -8,7 +8,7 @@ const { fetchEntryMock, fetchSessionDetailMock, pickListMock } = vi.hoisted(
   }),
 );
 
-vi.mock("./api", () => ({
+vi.mock("@/lib/selfeval/api", () => ({
   fetchEntry: fetchEntryMock,
   fetchSessionDetail: fetchSessionDetailMock,
   pickList: pickListMock,
@@ -20,7 +20,7 @@ import {
   selfevalPickQuery,
   selfevalQueryKeys,
   selfevalSessionQuery,
-} from "./queries";
+} from "@/lib/selfeval/queries";
 
 const signal = new AbortController().signal;
 

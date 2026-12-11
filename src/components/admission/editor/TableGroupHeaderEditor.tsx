@@ -1,5 +1,5 @@
+import ImeSafeInput from "@/components/admission/editor/ImeSafeInput";
 import type { TableBlock } from "@/lib/admissionDoc";
-import ImeSafeInput from "./ImeSafeInput";
 
 type TableGroup = NonNullable<TableBlock["groups"]>[number];
 

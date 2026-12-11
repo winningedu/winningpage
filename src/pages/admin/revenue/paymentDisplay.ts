@@ -1,7 +1,7 @@
 // 매출 표의 결제수단과 승인번호 표기(REV-01#14). 뷰가 토스 결제 응답에서 뽑은 값을 사람이 읽는 글로 바꾼다.
 
 import { cardIssuerName } from "@/lib/paymentReceiptFormat";
-import type { RevenueRow } from "./api";
+import type { RevenueRow } from "@/pages/admin/revenue/api";
 
 type PaymentFields = Pick<
   RevenueRow,

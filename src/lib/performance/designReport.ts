@@ -33,10 +33,13 @@ import {
   type DesignReportBodyInput,
   designReportResponse,
 } from "#shared/performance/design-report.js";
-import { api } from "../http/client";
-import { entitlementDeniedMessage } from "../tenantBlock";
-import { AI_CALL_TIMEOUT_MS, performanceRequest } from "./apiClient";
-import type { PerformanceResult } from "./types";
+import { api } from "@/lib/http/client";
+import {
+  AI_CALL_TIMEOUT_MS,
+  performanceRequest,
+} from "@/lib/performance/apiClient";
+import type { PerformanceResult } from "@/lib/performance/types";
+import { entitlementDeniedMessage } from "@/lib/tenantBlock";
 
 interface DesignReportArgs {
   sessionId: string;

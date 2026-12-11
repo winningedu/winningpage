@@ -2,13 +2,15 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Analytics } from "@vercel/analytics/react";
 import { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
-import App from "./App";
-import { AuthProvider } from "./context/AuthProvider";
-import { analyticsBeforeSend } from "./lib/analytics";
-import { queryClient } from "./lib/queryClient";
-import "./styles/pretendard.css"; // 벤더 원본(92 @font-face). 본문 서체 — 등록만 한다
-import "./styles/fonts.css"; // 우리 선언(GraceSerif 1블록)
-import "./index.css"; // 사용 — 등록 → 사용 순서
+import App from "@/App";
+import { AuthProvider } from "@/context/AuthProvider";
+import { analyticsBeforeSend } from "@/lib/analytics";
+import { queryClient } from "@/lib/queryClient";
+import { handlePreloadError } from "@/lib/version/reloadGuard";
+import { versionChecker } from "@/lib/version/runningVersion";
+import "@/styles/pretendard.css"; // 벤더 원본(92 @font-face). 본문 서체 — 등록만 한다
+import "@/styles/fonts.css"; // 우리 선언(GraceSerif 1블록)
+import "@/index.css"; // 사용 — 등록 → 사용 순서
 
 // 정적 import(`import { ReactQueryDevtools } from "@tanstack/react-query-devtools"`)는
 // import.meta.env.DEV로 렌더를 막아도 모듈 자체는 메인 번들에 함께 실린다 —
@@ -30,26 +32,12 @@ const ReactQueryDevtools = lazy(() =>
 // 배포 직후 옛 번들을 연 채로 lazy 라우트에 들어가면 이미 사라진 해시 청크를 받으려다
 // "Failed to fetch dynamically imported module …/assets/PerformanceAppLayout-xxxx.js"로
 // 화면이 죽는다(QA 시트 행 247, dev 배포 재현). Vite는 이 실패를 window에
-// `vite:preloadError`로 알리므로 한 번만 새로고침해 새 index.html·청크를 받는다.
-// 같은 URL에서 이미 한 번 새로고침했으면(진짜 네트워크 장애) 기본 동작(throw)으로 넘겨
-// 무한 새로고침을 막는다.
-const PRELOAD_RELOAD_KEY = "vite-preload-error-reloaded";
-
+// `vite:preloadError`로 알리므로 새로고침해 새 index.html과 청크를 받는다(반복 방지는 reloadGuard).
 window.addEventListener("vite:preloadError", (event) => {
-  let alreadyReloaded = false;
-  try {
-    alreadyReloaded =
-      sessionStorage.getItem(PRELOAD_RELOAD_KEY) === window.location.href;
-    if (!alreadyReloaded) {
-      sessionStorage.setItem(PRELOAD_RELOAD_KEY, window.location.href);
-    }
-  } catch {
-    // sessionStorage 접근 불가(프라이버시 모드 등) — 가드 없이 한 번은 새로고침한다.
-  }
-  if (alreadyReloaded) return;
-  event.preventDefault();
-  window.location.reload();
+  handlePreloadError(event);
 });
+
+versionChecker?.start();
 
 function removePreHeader() {
   const preHeader = document.getElementById("pre-header");

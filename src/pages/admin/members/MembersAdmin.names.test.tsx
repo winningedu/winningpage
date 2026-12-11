@@ -38,7 +38,7 @@ vi.mock("@/pages/admin/shared/AdminEngine", () => ({
   ),
 }));
 
-import { renderMembers, routeApi } from "./testHelpers";
+import { renderMembers, routeApi } from "@/pages/admin/members/testHelpers";
 
 const KIM = {
   id: "p-student",

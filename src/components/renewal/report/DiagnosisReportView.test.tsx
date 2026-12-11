@@ -7,11 +7,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { buildReport } from "@/lib/diagnosisReport";
-import { makeInput } from "@/lib/diagnosisScoringTestFixtures";
 import DiagnosisReportView, {
   type DiagnosisReportData,
-} from "./DiagnosisReportView";
+} from "@/components/renewal/report/DiagnosisReportView";
+import { buildReport } from "@/lib/diagnosisReport";
+import { makeInput } from "@/lib/diagnosisScoringTestFixtures";
 
 function hasZeroMarginPageRule() {
   return Array.from(document.querySelectorAll("style")).some((style) =>

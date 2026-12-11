@@ -13,7 +13,7 @@ import {
   reportsResponse,
 } from "#shared/diagnosis/reports.js";
 import { studentNameResponse } from "#shared/diagnosis/student-name.js";
-import { api } from "./http/client";
+import { api } from "@/lib/http/client";
 
 export type DiagnosisReportRow = z.output<typeof reportResponse>;
 export type DiagnosisReportListItem = z.output<typeof reportListItem>;

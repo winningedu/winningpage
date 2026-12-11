@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import OnelineInput from "./OnelineInput";
+import OnelineInput from "@/components/inquiry/info/OnelineInput";
 
 describe("OnelineInput", () => {
   test("추가 버튼을 누르면 trim 한 문장을 넘기고 입력을 비운다", () => {

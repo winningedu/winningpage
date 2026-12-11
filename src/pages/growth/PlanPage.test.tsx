@@ -33,7 +33,7 @@ vi.mock("react-router", async (orig) => ({
   useNavigate: () => navigateMock,
 }));
 
-import PlanPage from "./PlanPage";
+import PlanPage from "@/pages/growth/PlanPage";
 
 function item(over: Record<string, unknown> = {}) {
   return {

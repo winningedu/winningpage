@@ -15,7 +15,7 @@ import {
   EVALUATION_PROMPT_VERSION,
   resolveDesignPromptVersion,
   TOPIC_PROMPT_VERSION,
-} from "./prompts.js";
+} from "#api/_lib/performance/prompts.js";
 
 type Pair<T> = [T, T];
 

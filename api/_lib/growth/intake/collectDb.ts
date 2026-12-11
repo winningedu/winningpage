@@ -1,28 +1,28 @@
 // api/growth/collect 가 쓰는 DB 조회와 갱신 보조. 핸들러에서 분리한 얇은 계층이다.
 
-import { startEarly } from "#core/concurrency/startEarly.js";
-import type { AggregateInput } from "#shared/growth/collect.js";
-import { must } from "../../db/must.js";
-import type { Db } from "../../types.js";
-import type {
-  ActivityRow,
-  ExtractionParse,
-  GrowthReportRow,
-} from "../types.js";
+import { must } from "#api/_lib/db/must.js";
 import {
   GROWTH_SETTING_KEYS,
   parseSufficiencyThresholds,
   readGrowthSetting,
-} from "./appSettings.js";
+} from "#api/_lib/growth/intake/appSettings.js";
 import {
   buildCollectSummary,
   type CollectUploadRow,
-} from "./collectSummary.js";
+} from "#api/_lib/growth/intake/collectSummary.js";
 import {
   buildExtractOutcome,
   type ExtractOutcomeContext,
-} from "./extractOutcome.js";
-import { decideOpenReport } from "./reportSession.js";
+} from "#api/_lib/growth/intake/extractOutcome.js";
+import { decideOpenReport } from "#api/_lib/growth/intake/reportSession.js";
+import type {
+  ActivityRow,
+  ExtractionParse,
+  GrowthReportRow,
+} from "#api/_lib/growth/types.js";
+import type { Db } from "#api/_lib/types.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import type { AggregateInput } from "#shared/growth/collect.js";
 
 export interface UploadClaim {
   id: string;

@@ -13,13 +13,13 @@ import {
   sessionStatusSchema,
   sessionStepSchema,
   targetCharsModeSchema,
-} from "./contract.js";
+} from "#shared/selfeval/contract.js";
 import {
   charCountSchema,
   generationSectionsSchema,
   mandatoryFixSchema,
   verificationSectionsSchema,
-} from "./sections.js";
+} from "#shared/selfeval/sections.js";
 
 type BasicsCross = Pick<
   z.output<typeof basicsObject>,

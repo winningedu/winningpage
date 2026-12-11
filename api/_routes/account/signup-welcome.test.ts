@@ -5,28 +5,28 @@ import {
   createFakeDb,
   createFakeSupabase,
   type FakeDb,
-} from "../../_lib/fakeSupabase.testkit.js";
+} from "#api/_lib/fakeSupabase.testkit.js";
 
 const state = vi.hoisted(() => ({
   db: null as unknown,
   sends: [] as Record<string, unknown>[],
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => state.db,
 }));
 
-vi.mock("../../_lib/messaging/alimtalkSend.js", () => ({
+vi.mock("#api/_lib/messaging/alimtalkSend.js", () => ({
   sendAndLog: async (args: Record<string, unknown>) => {
     state.sends.push(args);
     return { status: "sent" };
   },
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { signupWelcome } from "./signup-welcome.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { signupWelcome } from "#api/_routes/account/signup-welcome.js";
 
 const app = createRootApp().route("/api/signup-welcome", signupWelcome);
 

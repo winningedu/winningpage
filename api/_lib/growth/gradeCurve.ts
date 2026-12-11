@@ -1,5 +1,5 @@
 // 성장설계 성적 곡선 판정, 보정(No.61, 76, 77). 순수 함수만.
-import type { GradeSystem, SemesterKey } from "./types.js";
+import type { GradeSystem, SemesterKey } from "#api/_lib/growth/types.js";
 
 export type CurveVerdict = "rising" | "falling" | "flat" | "not_judgeable";
 

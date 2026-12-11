@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildComposePrompt, composeTexts } from "./compose.js";
-import { MAX_TEXT_CHARS } from "./factCheck.js";
-import type { ComposeNeed } from "./types.js";
+import {
+  buildComposePrompt,
+  composeTexts,
+} from "#api/_lib/selfeval/report/compose.js";
+import { MAX_TEXT_CHARS } from "#api/_lib/selfeval/report/factCheck.js";
+import type { ComposeNeed } from "#api/_lib/selfeval/report/types.js";
 
 const needs: ComposeNeed[] = [
   {

@@ -5,8 +5,8 @@ import { useMutation } from "@tanstack/react-query";
 import {
   checkDiagnosisAccess,
   consumeDiagnosisAttempt,
-} from "./diagnosisAccess";
-import { submitDiagnosisV3 } from "./diagnosisSubmitApi";
+} from "@/lib/diagnosisAccess";
+import { submitDiagnosisV3 } from "@/lib/diagnosisSubmitApi";
 
 /** 진입 게이트 판정(POST /api/diagnosis/access). */
 export function useCheckDiagnosisAccess() {

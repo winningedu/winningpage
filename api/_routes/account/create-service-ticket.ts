@@ -1,24 +1,24 @@
 import crypto from "node:crypto";
 import type { z } from "zod";
+import { publicFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { publicRoute } from "#api/_lib/hono/public.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { resolveUser } from "#api/_lib/httpAuth.js";
+import { assertNotQaAccount } from "#api/_lib/qaAccount.js";
+import {
+  clean,
+  hasPaidServiceAccess,
+  SERVICE_CONFIGS,
+} from "#api/_lib/serviceAccess.js";
+import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
 import {
   CREATE_SERVICE_TICKET_CODE,
   createServiceTicketBody,
   type createServiceTicketResponse,
 } from "#shared/account/create-service-ticket.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
-import { publicFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { publicRoute } from "../../_lib/hono/public.js";
-import { nodeHeaders } from "../../_lib/hono/request.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { resolveUser } from "../../_lib/httpAuth.js";
-import { assertNotQaAccount } from "../../_lib/qaAccount.js";
-import {
-  clean,
-  hasPaidServiceAccess,
-  SERVICE_CONFIGS,
-} from "../../_lib/serviceAccess.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
 
 // publicRoute 로 두고 인증을 핸들러 안에서 수행한다(account/check-service-access.ts 와 같은 패턴).
 // service_key==='suhaeng' 분기는 원래 토큰 검사보다 먼저 실행되어 무인증으로도 200 을 낸다

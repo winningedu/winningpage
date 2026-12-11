@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import OutlineButton from "@/components/auth/OutlineButton";
 import PrimaryButton from "@/components/auth/PrimaryButton";
 import InlineCard from "@/components/performance/chat/InlineCard";
+import PhotoAddTile from "@/components/performance/step2/PhotoAddTile";
+import PhotoThumb from "@/components/performance/step2/PhotoThumb";
 import {
   HEIC_REJECT_MESSAGE,
   IMAGE_ACCEPT_ATTR,
@@ -14,8 +16,6 @@ import {
   MAX_TOTAL_BYTES,
   prepareGuideImage,
 } from "@/lib/performance/guideImage";
-import PhotoAddTile from "./PhotoAddTile";
-import PhotoThumb from "./PhotoThumb";
 
 interface GuidePhoto {
   id: string;

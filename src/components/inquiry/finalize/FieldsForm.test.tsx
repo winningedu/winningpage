@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import type { FormState } from "../types";
-import FieldsForm from "./FieldsForm";
+import FieldsForm from "@/components/inquiry/finalize/FieldsForm";
+import type { FormState } from "@/components/inquiry/types";
 
 afterEach(cleanup);
 

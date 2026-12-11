@@ -4,14 +4,14 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const post = vi.hoisted(() => vi.fn());
 
-vi.mock("./supabase", () => ({ supabase: {} }));
-vi.mock("./http/client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./http/client")>()),
+vi.mock("@/lib/supabase", () => ({ supabase: {} }));
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
   api: { post },
 }));
 
-import { ApiError } from "./http/client";
-import { requestParentLink } from "./parentLink";
+import { ApiError } from "@/lib/http/client";
+import { requestParentLink } from "@/lib/parentLink";
 
 const QA_MESSAGE = "QA 계정이라 이 기능은 작동하지 않아요.";
 

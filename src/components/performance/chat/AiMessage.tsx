@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import AiAvatar from "@/components/performance/chat/AiAvatar";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import {
   Message,
@@ -7,7 +8,6 @@ import {
   MessageHeader,
 } from "@/components/ui/message";
 import { siteWording } from "@/config/wording";
-import AiAvatar from "./AiAvatar";
 
 interface AiMessageProps {
   /** 발신자 라벨. 전 노드 공통 `위닝 수행평가 서포터`. */

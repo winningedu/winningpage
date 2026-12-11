@@ -1,33 +1,33 @@
 // 관리자 본인 라우트 응답이 브라우저가 검증하는 계약 스키마(shared/admin-me/contract.ts)를 통과하는지 본다.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import {
-  adminActivationSchema,
-  adminPermissionsSchema,
-} from "#shared/admin-me/contract.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import {
+  adminActivationSchema,
+  adminPermissionsSchema,
+} from "#shared/admin-me/contract.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
   rpc: vi.fn(),
 }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-vi.mock("../../_lib/supabaseUser.js", () => ({
+vi.mock("#api/_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: () => ({ rpc: kit.rpc }),
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 beforeEach(() => {
   kit.state = createKitState();

@@ -4,6 +4,22 @@
 // 기관 전체를 오래된 순으로 본다. 이름은 담임만 그대로 보고 그 밖에는 서버에서 가려 준다(교 #22).
 
 import type { z } from "zod";
+import {
+  loadClassIndex,
+  loadProfileNames,
+  readAll,
+} from "#api/_lib/console/directory.js";
+import { displayNamesFor } from "#api/_lib/console/maskName.js";
+import {
+  PAGE_SIZE_DEFAULT,
+  PAGE_SIZE_MAX,
+  paginate,
+} from "#api/_lib/console/paging.js";
+import { scopeQuery } from "#api/_lib/console/scope.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import { allInOrder } from "#core/concurrency/allInOrder.js";
 import { startEarly } from "#core/concurrency/startEarly.js";
 import type { Tables } from "#core/db/database.types.js";
@@ -11,22 +27,6 @@ import {
   requestsQuerySchema,
   type requestsResponseSchema,
 } from "#shared/console/enrollment-requests.js";
-import {
-  loadClassIndex,
-  loadProfileNames,
-  readAll,
-} from "../../_lib/console/directory.js";
-import { displayNamesFor } from "../../_lib/console/maskName.js";
-import {
-  PAGE_SIZE_DEFAULT,
-  PAGE_SIZE_MAX,
-  paginate,
-} from "../../_lib/console/paging.js";
-import { scopeQuery } from "../../_lib/console/scope.js";
-import { consoleAuth } from "../../_lib/hono/console.js";
-import { consoleFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { validate } from "../../_lib/hono/validate.js";
 
 const guard = consoleAuth({
   unhandledMessage: "신청 목록을 불러오지 못했습니다.",

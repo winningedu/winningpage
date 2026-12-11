@@ -2,7 +2,7 @@
 // 학생의 결제 요청(수강신청) 자격 판정에 쓴다. 연결이 없으면 link 가 null 이다.
 
 import { z } from "zod";
-import { uuidId } from "../http/params.js";
+import { uuidId } from "#shared/http/params.js";
 
 export const approvedParentLinkQuery = z.object({ student_id: uuidId });
 

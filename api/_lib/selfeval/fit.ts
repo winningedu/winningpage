@@ -1,13 +1,16 @@
 // 서사 적합도 결정론 계산(명세 No.30, No.73, §6 1~9).
 // 모델 없이 활동 기록 한 건이 "이번 자기평가서 재료로 얼마나 알맞은가"를 0~100 으로 낸다.
 
-import { overlapRatio } from "./conflict.js";
-import { AREA_LABELS } from "./constants.js";
-import { JUDGMENT_WORDS, SELF_MADE_WORDS } from "./dictionaries.js";
-import { normalizeSubject } from "./growth.js";
-import { submittedAtOf } from "./link.js";
-import { filledKeys, newKeys } from "./linkGraph.js";
-import { extractKeywords, extractNumbers } from "./text.js";
+import { overlapRatio } from "#api/_lib/selfeval/conflict.js";
+import { AREA_LABELS } from "#api/_lib/selfeval/constants.js";
+import {
+  JUDGMENT_WORDS,
+  SELF_MADE_WORDS,
+} from "#api/_lib/selfeval/dictionaries.js";
+import { normalizeSubject } from "#api/_lib/selfeval/growth.js";
+import { submittedAtOf } from "#api/_lib/selfeval/link.js";
+import { filledKeys, newKeys } from "#api/_lib/selfeval/linkGraph.js";
+import { extractKeywords, extractNumbers } from "#api/_lib/selfeval/text.js";
 import type {
   ActivityRecordLike,
   Area,
@@ -15,7 +18,7 @@ import type {
   FitSignal,
   FitSignalKey,
   GrowthSnapshot,
-} from "./types.js";
+} from "#api/_lib/selfeval/types.js";
 
 export interface FitContext {
   area: Area;

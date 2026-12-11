@@ -9,8 +9,8 @@
 //
 // 수행평가 호출부는 ky 클라이언트에 AI_CALL_TIMEOUT_MS 를 timeout 으로 넘기고 실패는 아래 performanceRequest 로 읽는다.
 
-import { ApiError } from "../http/client";
-import type { PerformanceResult } from "./types";
+import { ApiError } from "@/lib/http/client";
+import type { PerformanceResult } from "@/lib/performance/types";
 
 /** 모델을 부르지 않는 수행평가 쓰기 호출(finalize, 업로드 토큰, 회수)의 timeout. */
 export const DEFAULT_TIMEOUT_MS = 30000;

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { copy, fill } from "./copy.js";
+import { copy, fill } from "#core/diagnosis-v3/copy.js";
 
 describe("fill", () => {
   test("fills a Hangul placeholder such as {영역} (10 SVC_RANK2_PREFIX)", () => {

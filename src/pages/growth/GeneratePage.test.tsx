@@ -17,7 +17,7 @@ vi.mock("@/lib/growth/api", () => ({
   fetchReports: listMock,
 }));
 
-import GeneratePage from "./GeneratePage";
+import GeneratePage from "@/pages/growth/GeneratePage";
 
 function progressOf(done: number) {
   return Array.from({ length: 8 }, (_, i) => ({

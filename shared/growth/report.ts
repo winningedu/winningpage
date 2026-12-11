@@ -2,7 +2,7 @@
 // 모델 실패류 오류의 확장 멤버(attempts, issues, progress, terminal)는 problem 바디에 실리고 ApiResult.extra 로 읽힌다.
 
 import { z } from "zod";
-import { stepProgressSchema, uuidText } from "./contract.js";
+import { stepProgressSchema, uuidText } from "#shared/growth/contract.js";
 
 /** 요청의 단계 번호. 1~8 정수만 받는다. */
 const stepNumberSchema = z.union([

@@ -24,8 +24,15 @@ import {
   titlesResponse,
 } from "#shared/knowledge-item/contract.js";
 import { ApiError, api } from "@/lib/http/client";
-import type { KnowledgeType, SweepGrid } from "./form";
-import type { EvalParams, ExpectedResource, GoldenRowInput } from "./types";
+import type {
+  KnowledgeType,
+  SweepGrid,
+} from "@/pages/admin/knowledge/evals/form";
+import type {
+  EvalParams,
+  ExpectedResource,
+  GoldenRowInput,
+} from "@/pages/admin/knowledge/evals/types";
 
 type RunInput = Omit<
   Extract<z.input<typeof evalRequestBody>, { action: "run" }>,

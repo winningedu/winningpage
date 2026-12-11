@@ -20,8 +20,8 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: { get },
 }));
 
-import { MenuEditAccessProvider } from "../shared/sectionEditAccess";
-import RevenueAdmin from "./RevenueAdmin";
+import RevenueAdmin from "@/pages/admin/revenue/RevenueAdmin";
+import { MenuEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
 
 const row = (id: number, patch: Record<string, unknown>) => ({
   order_item_id: id,

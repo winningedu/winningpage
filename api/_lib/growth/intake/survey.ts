@@ -6,7 +6,7 @@ import type {
   SurveyPick,
   SurveyQuestion,
   SurveyValue,
-} from "../types.js";
+} from "#api/_lib/growth/types.js";
 
 export type SurveyPatchResult =
   | { ok: true; patch: SurveyAnswers }

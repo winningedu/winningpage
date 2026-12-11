@@ -4,7 +4,7 @@
 // 본인 글이 아니면 상세와 첨부는 404. 미게시 글(hidden_at)은 본인 글만 목록, 상세에 나오고 unpublished true 다(결정 34). 응답에 answered_by, admin_memo, assignee_id, author_id, 가리기 전 원문은 없다.
 
 import { z } from "zod";
-import { QNA_MIME_TYPES, QNA_POST_FILE_COUNT } from "./uploads.js";
+import { QNA_MIME_TYPES, QNA_POST_FILE_COUNT } from "#shared/qna/uploads.js";
 
 export type QnaKind = z.output<typeof qnaKind>;
 

@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import SectionHeader from "./SectionHeader";
+import SectionHeader from "@/components/renewal/report/v3/parts/SectionHeader";
 
 describe("SectionHeader", () => {
   it("shows the two-digit number, toc title, headline and lead", () => {

@@ -1,5 +1,5 @@
-import ScoreBar from "./ScoreBar";
-import StatusBadge from "./StatusBadge";
+import ScoreBar from "@/components/renewal/report/ScoreBar";
+import StatusBadge from "@/components/renewal/report/StatusBadge";
 
 interface PriorityRow {
   area?: string;

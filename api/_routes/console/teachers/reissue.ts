@@ -6,20 +6,20 @@
 // 권한: 학교 관리자 또는 본사 대행.
 
 import type { z } from "zod";
+import {
+  reissueTeacherAccount,
+  teacherProblem,
+} from "#api/_lib/console/teacherManage.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import { TEACHER_ERROR } from "#shared/console/contract.js";
 import {
   reissueRequestSchema,
   type reissueResponseSchema,
 } from "#shared/console/teachers/reissue.js";
 import { PROBLEM_CODE } from "#shared/http/codes.js";
-import {
-  reissueTeacherAccount,
-  teacherProblem,
-} from "../../../_lib/console/teacherManage.js";
-import { consoleAuth } from "../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
 
 const REISSUE_REFUSALS = {
   not_found: [404, "대상을 찾을 수 없습니다.", PROBLEM_CODE.NOT_FOUND],

@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vitest";
-import type { CandidateRow, RecordLink } from "@/lib/selfeval/types";
 import {
   layoutLinkMap,
   needsConfirm,
   orderPair,
   strengthLabel,
   unlinkedIds,
-} from "./linkMapLogic";
+} from "@/components/selfeval/activities/linkMapLogic";
+import type { CandidateRow, RecordLink } from "@/lib/selfeval/types";
 
 function row(
   id: string,

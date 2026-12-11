@@ -3,25 +3,25 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
+  callRoute,
+  createAdminFake,
+  type Respond,
+} from "#api/_lib/adminRoute.testkit.js";
+import {
   optionListSchema,
   programListSchema,
   questionListSchema,
 } from "#shared/learning-diagnosis/contract.js";
-import {
-  callRoute,
-  createAdminFake,
-  type Respond,
-} from "../../_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const ID = "7f3c2a10-5b1e-4c55-9a52-0f6d1f8f9b11";
 

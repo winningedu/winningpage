@@ -2,7 +2,7 @@
 
 import { queryOptions } from "@tanstack/react-query";
 import { ApiError } from "@/lib/http/client";
-import { fetchSchoolAdmins } from "./api";
+import { fetchSchoolAdmins } from "@/pages/admin/tenants/api";
 
 export type TenantTab = "info" | "service-settings" | "school-admins";
 

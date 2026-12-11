@@ -13,7 +13,7 @@ async function loadClientWithCapturedArgs() {
   const createClient = vi.fn(() => ({}));
   vi.resetModules();
   vi.doMock("@supabase/supabase-js", () => ({ createClient }));
-  await import("./supabase");
+  await import("@/lib/supabase");
   return createClient.mock.calls[0] as unknown as [string, string];
 }
 
@@ -41,7 +41,7 @@ describe("client Supabase client picks URL and key from the deployment env", () 
     vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.resetModules();
 
-    await expect(import("./supabase")).rejects.toThrow(
+    await expect(import("@/lib/supabase")).rejects.toThrow(
       /supabaseUrl is required/,
     );
   });

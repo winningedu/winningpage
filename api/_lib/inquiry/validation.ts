@@ -9,7 +9,7 @@ import {
   RELIABILITY_PHRASE,
   RUBRIC,
   SECTION_IDS,
-} from "./constants.js";
+} from "#api/_lib/inquiry/constants.js";
 import type {
   CoreErrorId,
   DesignReport,
@@ -21,7 +21,7 @@ import type {
   SectionPlan,
   TopicDetail,
   ValidationIssue,
-} from "./types.js";
+} from "#api/_lib/inquiry/types.js";
 
 export type { ValidationIssue };
 

@@ -1,13 +1,13 @@
 import { describe, expect, test } from "vitest";
-import { scoreDiagnosisV3, validateAnswers } from "./index.js";
-import { COPY_SHEETS } from "./source/copyText.js";
+import { scoreDiagnosisV3, validateAnswers } from "#core/diagnosis-v3/index.js";
+import { COPY_SHEETS } from "#core/diagnosis-v3/source/copyText.js";
 import {
   CALC_EXAMPLE,
   CALC_EXAMPLE_CONTEXT,
   validAnswers,
-} from "./testFixtures.js";
-import type { DiagnosisV3Answers } from "./types.js";
-import { SCHEMA_VERSION } from "./version.js";
+} from "#core/diagnosis-v3/testFixtures.js";
+import type { DiagnosisV3Answers } from "#core/diagnosis-v3/types.js";
+import { SCHEMA_VERSION } from "#core/diagnosis-v3/version.js";
 
 const calc = () => scoreDiagnosisV3(CALC_EXAMPLE, CALC_EXAMPLE_CONTEXT);
 

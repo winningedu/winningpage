@@ -7,7 +7,7 @@
 // 판정하게 된다.
 import { describe, expect, test } from "vitest";
 
-import * as ported from "./guide-structure.js";
+import * as ported from "#api/_lib/performance/guide-structure.js";
 
 describe("판정 입력 직렬화", () => {
   test("upload 모드 → guide_json.text (줄바꿈 보존)", () => {

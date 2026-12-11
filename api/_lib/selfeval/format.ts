@@ -6,15 +6,19 @@ import {
   MIN_LENGTH_CHARS,
   MIN_SENTENCES,
   TARGET_TOLERANCE,
-} from "./constants.js";
+} from "#api/_lib/selfeval/constants.js";
 import {
   clicheDensity,
   containsUniversity,
   countByMode,
   countSentences,
   findPlanExpressions,
-} from "./text.js";
-import type { FormatCheck, Sentence, TargetCharsMode } from "./types.js";
+} from "#api/_lib/selfeval/text.js";
+import type {
+  FormatCheck,
+  Sentence,
+  TargetCharsMode,
+} from "#api/_lib/selfeval/types.js";
 
 export interface FormatInput {
   text: string;

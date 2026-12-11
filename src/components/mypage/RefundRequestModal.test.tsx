@@ -34,8 +34,8 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
+import RefundRequestModal from "@/components/mypage/RefundRequestModal";
 import { ApiError } from "@/lib/http/client";
-import RefundRequestModal from "./RefundRequestModal";
 
 const ORDER = { id: "order_1", order_name: "위닝 목표관리", amount: 1000 };
 

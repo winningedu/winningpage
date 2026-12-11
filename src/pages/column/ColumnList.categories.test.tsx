@@ -18,7 +18,7 @@ vi.mock("@/lib/http/client", async (importOriginal) =>
 );
 
 import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
-import ColumnList from "./ColumnList";
+import ColumnList from "@/pages/column/ColumnList";
 
 describe("ColumnList 카테고리 칩", () => {
   it("DB의 활성 카테고리가 전체 뒤에 칩으로 나온다", async () => {

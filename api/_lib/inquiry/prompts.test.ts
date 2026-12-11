@@ -8,7 +8,7 @@ import {
   RELIABILITY_PHRASE,
   RUBRIC,
   SECTION_IDS,
-} from "./constants.js";
+} from "#api/_lib/inquiry/constants.js";
 import {
   buildDesignPrompt,
   buildEvaluationPrompt,
@@ -18,9 +18,12 @@ import {
   MODE_MAX_OUTPUT_TOKENS,
   RELIABILITY_REQUIRED_SENTENCE,
   RESPONSE_SCHEMAS,
-} from "./prompts.js";
-import type { SectionId } from "./types.js";
-import { FORBIDDEN_OUTPUT_PHRASES, findMarkdown } from "./validation.js";
+} from "#api/_lib/inquiry/prompts.js";
+import type { SectionId } from "#api/_lib/inquiry/types.js";
+import {
+  FORBIDDEN_OUTPUT_PHRASES,
+  findMarkdown,
+} from "#api/_lib/inquiry/validation.js";
 
 // em dash, en dash, 가운뎃점, 화살표(U+2190~U+21FF)
 const BANNED_CHARS = /[\u2014\u2013\u00B7\u318D\u2190-\u21FF]/;
@@ -646,7 +649,9 @@ describe("buildEvaluationPrompt", () => {
 
 describe("신뢰도 B, C 설계 지시 문장", () => {
   it("I절 must 에 그대로 넣을 문장이 프롬프트에 들어가고 검증기 패턴과 맞는다", async () => {
-    const { RELIABILITY_REQUIRED_RE } = await import("./validation.js");
+    const { RELIABILITY_REQUIRED_RE } = await import(
+      "#api/_lib/inquiry/validation.js"
+    );
     expect(
       RELIABILITY_REQUIRED_RE.test(
         RELIABILITY_REQUIRED_SENTENCE.replace(/\s+/g, ""),

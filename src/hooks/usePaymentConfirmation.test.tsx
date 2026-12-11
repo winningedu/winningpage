@@ -22,8 +22,8 @@ vi.mock("@/lib/queryClient", () => ({
   queryClient: { invalidateQueries: vi.fn() },
 }));
 
+import { usePaymentConfirmation } from "@/hooks/usePaymentConfirmation";
 import { ApiError } from "@/lib/http/client";
-import { usePaymentConfirmation } from "./usePaymentConfirmation";
 
 function wrapper({ children }: { children: ReactNode }) {
   return (

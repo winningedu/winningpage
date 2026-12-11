@@ -1,7 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
-import { type PlanResponse, patchPlanItem } from "@/lib/growth/api";
-import { growthQueryKeys } from "@/lib/growth/queries";
 import {
   applyOptimisticCheck,
   applyServerChange,
@@ -9,7 +7,9 @@ import {
   findItem,
   rollbackItem,
   toDeadlinePayload,
-} from "./planLogic";
+} from "@/components/growth/plan/planLogic";
+import { type PlanResponse, patchPlanItem } from "@/lib/growth/api";
+import { growthQueryKeys } from "@/lib/growth/queries";
 
 // 실행계획 항목 변경. 체크는 낙관적 갱신 뒤 PATCH, 실패하면 그 항목만 롤백한다.
 // 캐시는 growthPlanQuery(userId) 와 같은 키(최신 완료 회차)를 직접 갱신한다.

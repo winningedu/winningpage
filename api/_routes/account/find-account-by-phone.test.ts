@@ -5,17 +5,17 @@ import {
   createFakeDb,
   createFakeSupabase,
   type FakeDb,
-} from "../../_lib/fakeSupabase.testkit.js";
+} from "#api/_lib/fakeSupabase.testkit.js";
 
 const state = vi.hoisted(() => ({ db: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => state.db,
 }));
 
-import { createRootApp } from "../../_lib/hono/root.js";
-import { findAccountByPhone } from "./find-account-by-phone.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { findAccountByPhone } from "#api/_routes/account/find-account-by-phone.js";
 
 const app = createRootApp().route(
   "/api/find-account-by-phone",

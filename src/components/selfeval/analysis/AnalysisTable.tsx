@@ -1,11 +1,11 @@
 import { useState } from "react";
+import { fieldNote } from "@/components/selfeval/analysis/analysisLogic";
 import { ANALYSIS_FIELD_LABELS } from "@/lib/selfeval/constants";
 import {
   ANALYSIS_FIELDS,
   type Analysis,
   type AnalysisField,
 } from "@/lib/selfeval/types";
-import { fieldNote } from "./analysisLogic";
 
 // 11항목 분석 표(시안 30~34). 칸을 누르면 그 자리에서 고치고, 벗어나면 바뀐 항목만 저장한다.
 // 출처 배지와 안내는 fieldNote 가 정한다. 값이 없는 칸은 "비어 있어요" 로 두고 지어내지 않는다.

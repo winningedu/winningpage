@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { RouterProvider } from "react-router";
 import { describe, expect, it, vi } from "vitest";
-import { parseReportId } from "./alimtalkLinkRoutes";
+import { parseReportId } from "@/routes/alimtalkLinkRoutes";
 
 // reportId 변수값 파서 회귀 테스트(QA 시트 행210) — 구 형식(기간키만)과 신 형식
 // (기간키.학생profile id)을 둘 다 받아야 한다. 발신 파이프라인이 바뀌어도 이미
@@ -185,7 +185,7 @@ function renderRouter(router: Parameters<typeof RouterProvider>[0]["router"]) {
 describe("GoalReportRedirect 자녀 선택 화면", () => {
   it("자녀가 2명이면 이름 링크 2개를 그리고 period·at을 쿼리로 유지한다", async () => {
     const { default: alimtalkLinkRoutes } = await import(
-      "./alimtalkLinkRoutes"
+      "@/routes/alimtalkLinkRoutes"
     );
     const { createMemoryRouter } = await import("react-router");
 
@@ -216,7 +216,7 @@ describe("GoalReportRedirect 자녀 읽기 시작", () => {
     memberState.loading = true;
     memberState.childrenRead.mockClear();
     const { default: alimtalkLinkRoutes } = await import(
-      "./alimtalkLinkRoutes"
+      "@/routes/alimtalkLinkRoutes"
     );
     const { createMemoryRouter } = await import("react-router");
     const router = createMemoryRouter(alimtalkLinkRoutes, {
@@ -235,7 +235,7 @@ describe("GoalReportRedirect 자녀 읽기 시작", () => {
 describe("GoalReportRedirect 비학부모", () => {
   async function renderAt(path: string) {
     const { default: alimtalkLinkRoutes } = await import(
-      "./alimtalkLinkRoutes"
+      "@/routes/alimtalkLinkRoutes"
     );
     const { createMemoryRouter } = await import("react-router");
     const router = createMemoryRouter(

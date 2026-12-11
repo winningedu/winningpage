@@ -2,28 +2,30 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { z } from "zod";
-import { createAdminFake } from "../adminRoute.testkit.js";
+import { createAdminFake } from "#api/_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,
   audit: vi.fn(),
 }));
 
-vi.mock("../supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => kit.admin,
 }));
 
-vi.mock("../accessLog/adminWrite.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../accessLog/adminWrite.js")>()),
+vi.mock("#api/_lib/accessLog/adminWrite.js", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("#api/_lib/accessLog/adminWrite.js")
+  >()),
   scheduleAdminAudit: kit.audit,
 }));
 
-import { admin, createAdminApp, user } from "./admin.js";
-import { methodNotAllowed, notFound } from "./problem.js";
-import { createRootApp } from "./root.js";
-import { validate } from "./validate.js";
+import { admin, createAdminApp, user } from "#api/_lib/hono/admin.js";
+import { methodNotAllowed, notFound } from "#api/_lib/hono/problem.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { validate } from "#api/_lib/hono/validate.js";
 
 const AUTH = { authorization: "Bearer admin-token" };
 const OPTIONS = {

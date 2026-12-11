@@ -9,27 +9,20 @@
 // 진입 함수 api/report-pdf.ts 가 이 앱을 루트 앱에 붙인다(Chromium 메모리 분리와 60초 한도, vercel.json rewrite).
 // 오류 모양과 한도는 api/_lib/pdf/route.ts 와 같다: 폼 요청은 HTML 오류 페이지, 그 밖은 problem.
 
-import { ymdIn } from "#core/time/day.js";
-import { isValidTimeZone } from "#core/time/zone.js";
-import { coachingReportPdfBodySchema } from "#shared/console/coaching/report-pdf.js";
-import { COACHING_ERROR } from "#shared/console/contract.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
-import { zodIssuesToErrors } from "#shared/http/problem.js";
-import { REPORT_PDF_ERROR } from "#shared/report-pdf/contract.js";
-import { writeConsoleAuditLog } from "../../../_lib/console/audit.js";
-import { loadServiceUsage } from "../../../_lib/console/serviceUsage.js";
-import { requireScopedEnrollment } from "../../../_lib/console/studentScope.js";
-import type { ConsoleActor } from "../../../_lib/console/types.js";
-import { consoleAuth } from "../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../_lib/hono/factory.js";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
+import { loadServiceUsage } from "#api/_lib/console/serviceUsage.js";
+import { requireScopedEnrollment } from "#api/_lib/console/studentScope.js";
+import type { ConsoleActor } from "#api/_lib/console/types.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
 import {
   methodNotAllowed,
   ProblemError,
   validationFailed,
-} from "../../../_lib/hono/problem.js";
-import { nodeHeaders } from "../../../_lib/hono/request.js";
-import { takeIpAttempt } from "../../../_lib/ipAttempt.js";
-import { renderReportPdf } from "../../../_lib/pdf/render.js";
+} from "#api/_lib/hono/problem.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import { takeIpAttempt } from "#api/_lib/ipAttempt.js";
+import { renderReportPdf } from "#api/_lib/pdf/render.js";
 import {
   buildContentDispositionHeader,
   createSlidingWindowRateLimiter,
@@ -41,13 +34,20 @@ import {
   renderErrorPage,
   sanitizeFileName,
   sanitizePrintHtml,
-} from "../../../_lib/pdf/report.js";
-import { isFormRequest, readBody } from "../../../_lib/pdf/route.js";
-import { injectWatermark } from "../../../_lib/pdf/watermark.js";
-import { getClientIp } from "../../../_lib/phoneCode.js";
-import { createSupabaseAdmin } from "../../../_lib/supabaseAdmin.js";
-import type { Db } from "../../../_lib/types.js";
-import { loadServiceReport } from "./report.js";
+} from "#api/_lib/pdf/report.js";
+import { isFormRequest, readBody } from "#api/_lib/pdf/route.js";
+import { injectWatermark } from "#api/_lib/pdf/watermark.js";
+import { getClientIp } from "#api/_lib/phoneCode.js";
+import { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
+import type { Db } from "#api/_lib/types.js";
+import { loadServiceReport } from "#api/_routes/console/coaching/report.js";
+import { ymdIn } from "#core/time/day.js";
+import { isValidTimeZone } from "#core/time/zone.js";
+import { coachingReportPdfBodySchema } from "#shared/console/coaching/report-pdf.js";
+import { COACHING_ERROR } from "#shared/console/contract.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
+import { zodIssuesToErrors } from "#shared/http/problem.js";
+import { REPORT_PDF_ERROR } from "#shared/report-pdf/contract.js";
 
 const guard = consoleAuth({
   formToken: true,

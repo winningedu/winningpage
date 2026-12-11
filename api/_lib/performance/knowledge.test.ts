@@ -2,22 +2,22 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const embedText = vi.fn();
 
-vi.mock("./embeddings.js", () => ({
+vi.mock("#api/_lib/performance/embeddings.js", () => ({
   embedText: (...args: unknown[]) => embedText(...args),
 }));
-vi.mock("../supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: vi.fn(),
 }));
 
-import { createAiTrace } from "../ai/telemetry/trace.js";
+import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
 import {
   buildKnowledgeQueryText,
   loadDynamicAssessmentKnowledge,
   loadRelevantStudentSessions,
   RESOURCE_MATCH_THRESHOLD,
   TOPIC_MATCH_THRESHOLD,
-} from "./knowledge.js";
-import { buildKnowledgeKeywordQuery } from "./knowledgeKeywords.js";
+} from "#api/_lib/performance/knowledge.js";
+import { buildKnowledgeKeywordQuery } from "#api/_lib/performance/knowledgeKeywords.js";
 
 const CTX = { service: "performance" as const, feature: "recommend_topics" };
 

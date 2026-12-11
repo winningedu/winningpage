@@ -1,10 +1,10 @@
 import { useState } from "react";
 import type { MyChild } from "#shared/mypage/children.js";
+import ChildCard from "@/components/mypage/parent/ChildCard";
+import LinkChildModal from "@/components/mypage/parent/LinkChildModal";
+import RemoveChildModal from "@/components/mypage/parent/RemoveChildModal";
 import { useMyChildren } from "@/lib/mypage/hooks";
 import { linkCodeLabel } from "@/lib/parentLink";
-import ChildCard from "./ChildCard";
-import LinkChildModal from "./LinkChildModal";
-import RemoveChildModal from "./RemoveChildModal";
 
 // 학부모 마이페이지 "자녀 등록 및 수정" 탭
 // (Figma 3610:2365 빈 상태 / 3636:104 목록).

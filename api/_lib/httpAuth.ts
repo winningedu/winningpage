@@ -8,8 +8,8 @@
 
 import type { User } from "@supabase/supabase-js";
 import type { VercelRequest } from "@vercel/node";
-import { getBearerToken } from "./serviceAccess.js";
-import { createSupabaseAdmin } from "./supabaseAdmin.js";
+import { getBearerToken } from "#api/_lib/serviceAccess.js";
+import { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
 
 export interface AuthedUser {
   userId: string;

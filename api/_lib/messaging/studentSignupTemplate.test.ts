@@ -1,7 +1,7 @@
 // 스쿨멘토 학생 가입 안내(원부 6절, UO_3688). 본문과 버튼은 승인본과 글자 단위로 같아야 한다.
 
 import { describe, expect, test } from "vitest";
-import { ALIMTALK_TEMPLATES } from "./alimtalkTemplates.js";
+import { ALIMTALK_TEMPLATES } from "#api/_lib/messaging/alimtalkTemplates.js";
 
 const T = ALIMTALK_TEMPLATES.studentSignup;
 const VARS = { 학생이름: "홍길동", 학교명: "가나중학교" };

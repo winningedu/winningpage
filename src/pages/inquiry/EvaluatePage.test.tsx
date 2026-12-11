@@ -23,7 +23,7 @@ vi.mock("@/components/goal/GoalPageHeader", () => ({
   default: ({ title }: { title: string }) => <h1>{title}</h1>,
 }));
 
-import EvaluatePage from "./EvaluatePage";
+import EvaluatePage from "@/pages/inquiry/EvaluatePage";
 
 const IDS = [
   "linkage",

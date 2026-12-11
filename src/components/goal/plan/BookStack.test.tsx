@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import BookStack from "./BookStack";
+import BookStack from "@/components/goal/plan/BookStack";
 
 describe("BookStack", () => {
   test("책이 없으면 아무것도 렌더하지 않는다", () => {

@@ -37,8 +37,8 @@
 // needsReview로 반환한다.
 // =====================================================================
 
-import type { AdmissionDoc, SectionKey } from "./admissionDoc.js";
-import { stableStringifyDoc } from "./admissionDoc.js";
+import type { AdmissionDoc, SectionKey } from "@/lib/admissionDoc.js";
+import { stableStringifyDoc } from "@/lib/admissionDoc.js";
 import {
   buildSpecialCategoryDoc,
   clean,
@@ -52,7 +52,7 @@ import {
   importRecruitLegacyDocFromHtml,
   importSelectionDocFromHtml,
   renderDocToHtml,
-} from "./admissionParsing.js";
+} from "@/lib/admissionParsing.js";
 
 // DOM 동형 비교 결과. ok=false면 어디서 왜 달랐는지를 싣는다.
 interface DomCompareOk {

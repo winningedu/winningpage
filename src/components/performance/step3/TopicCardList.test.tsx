@@ -1,8 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import TopicCardList from "@/components/performance/step3/TopicCardList";
 import { trackEvent } from "@/lib/analytics";
-import TopicCardList from "./TopicCardList";
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 

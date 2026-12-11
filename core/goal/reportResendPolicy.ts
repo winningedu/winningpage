@@ -18,7 +18,7 @@
 //             발송 자체가 안 일어났다).
 //   monthly — 그 달 마지막 날 밤(23:00 KST, api/cron/monthly-report.ts)에 나가므로
 //             기준일은 그 달의 마지막 날이다.
-import { addDaysYmd } from "../time/day.js";
+import { addDaysYmd } from "#core/time/day.js";
 
 // QA — *DispatchYmd 함수들은 "날짜"까지만 알려준다. 재발송 검증(resend-report.ts)이
 // 이 날짜만 보고 "오늘 = 발송일이면 통과"로 판정하면, 크론이 실제로 도는

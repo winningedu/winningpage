@@ -21,8 +21,8 @@ import { productsResponse } from "#shared/site/products.js";
 import { programCategoriesResponse } from "#shared/site/program-categories.js";
 import { termsResponse } from "#shared/site/terms.js";
 import { universityAcceptancesResponse } from "#shared/site/university-acceptances.js";
-import { ApiError, api } from "../http/client";
-import { supabase } from "../supabase";
+import { ApiError, api } from "@/lib/http/client";
+import { supabase } from "@/lib/supabase";
 
 interface Gate {
   enabled?: boolean;

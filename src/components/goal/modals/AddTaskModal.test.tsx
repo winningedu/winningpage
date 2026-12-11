@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import AddTaskModal from "./AddTaskModal";
+import AddTaskModal from "@/components/goal/modals/AddTaskModal";
 
 vi.mock("@/lib/goalApi", () => ({
   fetchGoalWorkbooks: vi.fn().mockResolvedValue({

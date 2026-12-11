@@ -12,6 +12,8 @@ import { Link, useLocation } from "react-router";
 import type { Tables } from "#core/db/database.types.js";
 import { headerProfileResponse } from "#shared/mypage/header-profile.js";
 import chevronIcon from "@/assets/header/chevron.svg";
+import MobileNavDrawer from "@/components/MobileNavDrawer";
+import { buildMyMenu, toMyMenuRole } from "@/components/myMenuItems";
 import { Button } from "@/components/ui/button";
 import { site } from "@/config/site";
 import { useAuth } from "@/context/AuthProvider";
@@ -29,8 +31,6 @@ import { classifyMember, getMemberLabel } from "@/lib/memberAccess";
 import { queryClient } from "@/lib/queryClient";
 import { supabase } from "@/lib/supabase";
 import { CONSOLE_BASE } from "@/pages/console/menu";
-import MobileNavDrawer from "./MobileNavDrawer";
-import { buildMyMenu, toMyMenuRole } from "./myMenuItems";
 
 // profiles 테이블 행, 헤더가 실제로 읽는 컬럼만 좁혀서 둔다.
 // 생성 타입(Tables<"profiles">)에서 파생시켜 null 가능 여부가 실제 스키마와 어긋나지

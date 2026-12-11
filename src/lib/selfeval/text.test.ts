@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { extractNumbers, splitSentences } from "./text";
+import { extractNumbers, splitSentences } from "@/lib/selfeval/text";
 
 describe("splitSentences", () => {
   test("마침표 뒤 공백에서 나누고 소수점은 경계가 아니다", () => {

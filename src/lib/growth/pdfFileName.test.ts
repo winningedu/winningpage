@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildGrowthPdfFileName } from "./pdfFileName";
+import { buildGrowthPdfFileName } from "@/lib/growth/pdfFileName";
 
 describe("buildGrowthPdfFileName", () => {
   it("대주제를 이어 붙인다", () => {

@@ -35,12 +35,12 @@ import {
   uploadUrlResponse,
 } from "#shared/performance/upload-url.js";
 import { uploadToSignedUrl } from "@/components/growth/collect/signedUpload";
-import { api } from "../http/client";
+import { api } from "@/lib/http/client";
 import {
   AI_CALL_TIMEOUT_MS,
   DEFAULT_TIMEOUT_MS,
   performanceRequest,
-} from "./apiClient";
+} from "@/lib/performance/apiClient";
 
 /** 서버 메시지가 없을 때만 쓰는 폴백. 서버가 준 문구가 있으면 항상 그쪽이 우선이다. */
 const GENERIC_UPLOAD_ERROR =

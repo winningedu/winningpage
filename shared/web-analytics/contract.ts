@@ -2,7 +2,7 @@
 // 이벤트 이름과 속성 키는 events.ts 의 목록이 정본이고, 응답은 그 목록에 있는 이름만 받는다.
 
 import { z } from "zod";
-import { WEB_ANALYTICS_EVENTS } from "./events.js";
+import { WEB_ANALYTICS_EVENTS } from "#shared/web-analytics/events.js";
 
 export type WebAnalyticsErrorCode =
   (typeof WEB_ANALYTICS_ERROR)[keyof typeof WEB_ANALYTICS_ERROR];

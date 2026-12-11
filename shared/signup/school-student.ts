@@ -3,7 +3,7 @@
 // 소속코드는 null("기타")과 빈 값을 구분해야 해서 키가 있어야 한다. 모르는 키는 버린다.
 
 import { z } from "zod";
-import { isoDate } from "../common/iso-date.js";
+import { isoDate } from "#shared/common/iso-date.js";
 
 /** 브라우저가 보내는 모양. */
 export type SchoolSignupBody = z.input<typeof schoolStudentBody>;

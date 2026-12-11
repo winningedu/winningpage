@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import { makeDesign } from "../design/designFixture";
-import SidePanels from "./SidePanels";
+import { makeDesign } from "@/components/inquiry/design/designFixture";
+import SidePanels from "@/components/inquiry/write/SidePanels";
 
 describe("SidePanels", () => {
   test("설계 이행 점검은 정적 목록이고 갱신 안내가 있다", () => {

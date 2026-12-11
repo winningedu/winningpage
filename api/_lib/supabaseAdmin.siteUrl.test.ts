@@ -12,7 +12,7 @@ async function loadAdmin() {
   const createClient = vi.fn(() => ({}));
   vi.resetModules();
   vi.doMock("@supabase/supabase-js", () => ({ createClient }));
-  const mod = await import("./supabaseAdmin.js");
+  const mod = await import("#api/_lib/supabaseAdmin.js");
   return { ...mod, createClient };
 }
 

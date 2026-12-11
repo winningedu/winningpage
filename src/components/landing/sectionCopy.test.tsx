@@ -2,9 +2,9 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, test } from "vitest";
-import AcceptanceSection from "./AcceptanceSection";
-import MentorSection from "./MentorSection";
-import ServicesSection from "./ServicesSection";
+import AcceptanceSection from "@/components/landing/AcceptanceSection";
+import MentorSection from "@/components/landing/MentorSection";
+import ServicesSection from "@/components/landing/ServicesSection";
 
 const universities = [
   { id: "u-1", name: "서울대학교", track: "general" as const, sort_order: 1 },

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import * as zone from "#core/time/zone.js";
 import { browserTimeZone } from "#core/time/zone.js";
-import { apiFetch } from "./apiFetch";
+import { apiFetch } from "@/lib/apiFetch";
 
 function stubFetch() {
   const spy = vi.fn(async () => new Response("{}"));

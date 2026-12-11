@@ -2,7 +2,7 @@ import {
   PREMIUM_CARD_BORDER_CLASS,
   PREMIUM_GOLD_TEXT_CLASS,
   PREMIUM_NATURAL_TEXT_CLASS,
-} from "./premiumTokens";
+} from "@/components/premium/premiumTokens";
 
 // 넘버드 카드 그리드 — PremiumAreaCards 와 같은 시각 언어(골드 번호 + 밑줄 + 본문)를 쓰되
 // 불릿 목록 대신 단일 설명 문단을 받는다. 헤딩은 섹션마다 배치가 달라(중앙 vs 좌측제목+

@@ -28,15 +28,11 @@
 // _lib/inquiry/recommendFlow.ts, 러너는 _lib/inquiry/generate.ts 에서 검증한다.
 
 import { z } from "zod";
-import { allInOrder } from "#core/concurrency/allInOrder.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
-import type { RecommendResponse } from "#shared/inquiry/recommend-topics.js";
-import { callStructured } from "../../_lib/ai/gemini.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
+import { callStructured } from "#api/_lib/ai/gemini.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   inquiryProblem,
   loadAssetViews,
@@ -46,20 +42,20 @@ import {
   readInquiryAccess,
   readInquiryQuota,
   sessionNotFound,
-} from "../../_lib/inquiry/compose.js";
-import { loadRecordsByIds, loadSession } from "../../_lib/inquiry/db.js";
+} from "#api/_lib/inquiry/compose.js";
+import { loadRecordsByIds, loadSession } from "#api/_lib/inquiry/db.js";
 import {
   generationErrorOf,
   retryNotesFor,
   runGeneration,
-} from "../../_lib/inquiry/generate.js";
+} from "#api/_lib/inquiry/generate.js";
 import {
   consumeCredit,
   loadAllTopics,
   markSessionInProgress,
   saveTopicRound,
-} from "../../_lib/inquiry/generateDb.js";
-import { buildTopicsPrompt } from "../../_lib/inquiry/prompts.js";
+} from "#api/_lib/inquiry/generateDb.js";
+import { buildTopicsPrompt } from "#api/_lib/inquiry/prompts.js";
 import {
   buildTopicsInput,
   type FinalTopic,
@@ -69,11 +65,15 @@ import {
   precheckTopics,
   topicRowsOf,
   validateRecommendBody,
-} from "../../_lib/inquiry/recommendFlow.js";
-import { gradeNote } from "../../_lib/inquiry/stage.js";
-import type { GenerationSpec, TopicRow } from "../../_lib/inquiry/types.js";
-import { validateTopicsResponse } from "../../_lib/inquiry/validation.js";
-import { toTopicView } from "../../_lib/inquiry/views.js";
+} from "#api/_lib/inquiry/recommendFlow.js";
+import { gradeNote } from "#api/_lib/inquiry/stage.js";
+import type { GenerationSpec, TopicRow } from "#api/_lib/inquiry/types.js";
+import { validateTopicsResponse } from "#api/_lib/inquiry/validation.js";
+import { toTopicView } from "#api/_lib/inquiry/views.js";
+import { allInOrder } from "#core/concurrency/allInOrder.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
+import type { RecommendResponse } from "#shared/inquiry/recommend-topics.js";
 
 const NOT_CHARGED_NOTE = " 이용 횟수는 차감되지 않았어요.";
 

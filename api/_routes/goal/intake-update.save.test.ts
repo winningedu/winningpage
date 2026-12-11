@@ -3,13 +3,13 @@
 // 부분 행을 upsert 하면 school_type, grade 가 비어 매번 500 이 났다. 가짜 Supabase 가
 // 그 검사를 흉내 내고, 저장은 profile_id 로 거는 update 여야 함을 고정한다.
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { callGoal } from "#api/_lib/goal/route.testkit.js";
 import { intakeUpdateResponse } from "#shared/goal/intake-update.js";
-import { callGoal } from "../../_lib/goal/route.testkit.js";
 
-vi.mock("../../_lib/httpAuth.js", () => ({
+vi.mock("#api/_lib/httpAuth.js", () => ({
   resolveUser: async () => ({ userId: "u1", user: { id: "u1" }, token: "t" }),
 }));
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({}),
@@ -91,9 +91,9 @@ const fakeAdmin = {
 const appendProbabilityLogMock = vi.fn();
 const regenerateDirectionReportsMock = vi.fn();
 
-vi.mock("../../_lib/goal/repo.js", async (importOriginal) => {
+vi.mock("#api/_lib/goal/repo.js", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("../../_lib/goal/repo.js")>();
+    await importOriginal<typeof import("#api/_lib/goal/repo.js")>();
   return {
     ...actual,
     openGoalSession: vi.fn().mockResolvedValue({
@@ -110,8 +110,9 @@ vi.mock("../../_lib/goal/repo.js", async (importOriginal) => {
   };
 });
 
-vi.mock("./intake.js", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./intake.js")>();
+vi.mock("#api/_routes/goal/intake.js", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("#api/_routes/goal/intake.js")>();
   return {
     ...actual,
     computeEngineDerivedFields: vi.fn().mockResolvedValue({

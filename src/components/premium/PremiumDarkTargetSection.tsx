@@ -4,7 +4,7 @@ import {
   PREMIUM_DARK_SECTION_BG_CLASS,
   PREMIUM_GOLD_TEXT_CLASS,
   PREMIUM_SECTION_PADDING_CLASS,
-} from "./premiumTokens";
+} from "@/components/premium/premiumTokens";
 
 // "이런 학생이라면, 지금 시작하세요" 섹션(국제・해외고 국내대 입학컨설팅 시안 전용, 다크
 // 네이비 bg). 좌: 헤딩(gold 강조 줄 포함, 페이지가 조합)+sub. 우: 번호+제목이 한 줄에

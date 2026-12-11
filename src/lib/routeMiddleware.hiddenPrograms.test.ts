@@ -19,7 +19,7 @@ const {
   requireGrowthAvailableMiddleware,
   requireSelfevalAvailableMiddleware,
   requireInquiryAvailableMiddleware,
-} = await import("./routeMiddleware");
+} = await import("@/lib/routeMiddleware");
 
 const gates = {
   growth: requireGrowthAvailableMiddleware,

@@ -8,7 +8,7 @@
 // 시각: 04:40 KST = 19:40 UTC (vercel.json crons "40 19 * * *").
 // 응답: 200 지운 건수(enrollmentChangesDeleted 등), 실패는 problem(401 UNAUTHORIZED, 500).
 
-import { cronApp, cronRoute } from "../_lib/hono/cron.js";
+import { cronApp, cronRoute } from "#api/_lib/hono/cron.js";
 
 export const config = { runtime: "nodejs" };
 

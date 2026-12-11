@@ -1,14 +1,14 @@
 // 카카오 REST 호출. fetch 를 바꿔 끼워 요청 모양과 실패 처리를 본다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { hashKakaoId } from "./audit.js";
+import { hashKakaoId } from "#api/_lib/auth/kakao/audit.js";
 import {
   authorizeUrl,
   exchangeCode,
   fetchKakaoUser,
   unlinkKakaoUser,
   unlinkKakaoUserBestEffort,
-} from "./client.js";
+} from "#api/_lib/auth/kakao/client.js";
 
 const fetchMock = vi.fn();
 let errors: ReturnType<typeof vi.spyOn>;

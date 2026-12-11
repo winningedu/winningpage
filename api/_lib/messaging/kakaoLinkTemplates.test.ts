@@ -1,7 +1,7 @@
 // 카카오 로그인 연결, 해제 알림톡(카카오 로그인 결정 18, 19). 본문은 copy.md 9-1, 9-2 승인 신청 문안과 글자 단위로 같아야 한다.
 
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { ALIMTALK_TEMPLATES } from "./alimtalkTemplates.js";
+import { ALIMTALK_TEMPLATES } from "#api/_lib/messaging/alimtalkTemplates.js";
 
 const vars = { 고객명: "김하늘", 일시: "2026년 12월 1일 오후 3:05" };
 

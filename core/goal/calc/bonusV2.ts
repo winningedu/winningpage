@@ -36,7 +36,7 @@ import {
   TASK_BONUS_MULTIPLIER,
   TASK_MOCK_EXAM,
   TASK_NAESIN,
-} from "./bonus.js";
+} from "#core/goal/calc/bonus.js";
 
 // calculateDailyBonusV2 입력.
 interface DailyBonusV2Input {

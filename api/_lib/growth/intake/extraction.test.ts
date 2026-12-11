@@ -20,7 +20,7 @@ import {
   toActivityRecordFromExtraction,
   uploadObjectPath,
   validateUploadRequest,
-} from "./extraction.js";
+} from "#api/_lib/growth/intake/extraction.js";
 
 const validBody = {
   fileName: "탐구보고서.pdf",

@@ -8,24 +8,24 @@
 
 import type { z } from "zod";
 import {
-  accountsQuerySchema,
-  type accountsResponseSchema,
-} from "#shared/console/teachers/accounts.js";
-import {
   PAGE_SIZE_DEFAULT,
   PAGE_SIZE_MAX,
   paginate,
-} from "../../../_lib/console/paging.js";
-import { readIssueSendStatuses } from "../../../_lib/console/teacherAccounts.js";
+} from "#api/_lib/console/paging.js";
+import { readIssueSendStatuses } from "#api/_lib/console/teacherAccounts.js";
 import {
   compareClasses,
   type DirectoryTeacher,
   loadTeacherDirectory,
-} from "../../../_lib/console/teacherDirectory.js";
-import { consoleAuth } from "../../../_lib/hono/console.js";
-import { consoleFactory } from "../../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../../_lib/hono/problem.js";
-import { validate } from "../../../_lib/hono/validate.js";
+} from "#api/_lib/console/teacherDirectory.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import {
+  accountsQuerySchema,
+  type accountsResponseSchema,
+} from "#shared/console/teachers/accounts.js";
 
 // 계정이 있으면 로그인 아이디도 있다(발급이 둘을 함께 붙인다). 둘 다 있는 교사만 싣는다.
 function hasAccountWithLogin(

@@ -5,18 +5,18 @@ const mocks = vi.hoisted(() => ({
   updateSession: vi.fn(),
   complete: vi.fn(),
 }));
-vi.mock("../db.js", () => ({
+vi.mock("#api/_lib/selfeval/db.js", () => ({
   finalizeSession: mocks.finalizeSession,
   updateSession: mocks.updateSession,
 }));
 
+import { canFinalize, runFinalize } from "#api/_lib/selfeval/steps/finalize.js";
 import type {
   GenerationSections,
   ReportRow,
   SessionRow,
   VerificationSections,
-} from "../types.js";
-import { canFinalize, runFinalize } from "./finalize.js";
+} from "#api/_lib/selfeval/types.js";
 
 const db = {} as never;
 const sid = "3f2b8c1e-9d4a-4b6e-8a1c-0e5d7f9a2b3c";

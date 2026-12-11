@@ -6,27 +6,36 @@ import { useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import Chip from "../Chip";
-import { dateOf } from "../date";
-import EmptyMessage from "../EmptyMessage";
-import FilterSelect from "../FilterSelect";
-import PageHeader from "../PageHeader";
-import { NO_NUMBER_LABEL } from "../students/studentLabel";
-import type { ChipTone, GradeLabeler } from "../types";
-import { useConsoleMe, useGradeLabel } from "../useConsoleMe";
-import CoachingRadar, { axisStatusText } from "./CoachingRadar";
-import { GoalOpinionCard, Narrative, ServiceCards } from "./CoachingSections";
-import MemoPanel from "./MemoPanel";
-import ServiceWindow from "./ServiceWindow";
-import { SERVICE_NAMES } from "./serviceNames";
+import Chip from "@/pages/console/Chip";
+import CoachingRadar, {
+  axisStatusText,
+} from "@/pages/console/coaching/CoachingRadar";
+import {
+  GoalOpinionCard,
+  Narrative,
+  ServiceCards,
+} from "@/pages/console/coaching/CoachingSections";
+import MemoPanel from "@/pages/console/coaching/MemoPanel";
+import ServiceWindow from "@/pages/console/coaching/ServiceWindow";
+import { SERVICE_NAMES } from "@/pages/console/coaching/serviceNames";
 import type {
   Coaching,
   PickerStudent,
   ServiceKey,
   Signal,
   Target,
-} from "./types";
-import { useCoaching, useCoachingStudents } from "./useCoaching";
+} from "@/pages/console/coaching/types";
+import {
+  useCoaching,
+  useCoachingStudents,
+} from "@/pages/console/coaching/useCoaching";
+import { dateOf } from "@/pages/console/date";
+import EmptyMessage from "@/pages/console/EmptyMessage";
+import FilterSelect from "@/pages/console/FilterSelect";
+import PageHeader from "@/pages/console/PageHeader";
+import { NO_NUMBER_LABEL } from "@/pages/console/students/studentLabel";
+import type { ChipTone, GradeLabeler } from "@/pages/console/types";
+import { useConsoleMe, useGradeLabel } from "@/pages/console/useConsoleMe";
 
 interface StudentPickerProps {
   students: PickerStudent[];

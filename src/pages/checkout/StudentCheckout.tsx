@@ -8,7 +8,7 @@ import { trackEvent } from "@/lib/analytics";
 import { useMyProfile } from "@/lib/mypage/hooks";
 import { supabase } from "@/lib/supabase";
 import { ANONYMOUS, getTossPayments } from "@/lib/toss";
-import { checkoutOrderQuery, useAgreePaymentTerms } from "./api";
+import { checkoutOrderQuery, useAgreePaymentTerms } from "@/pages/checkout/api";
 import {
   AgreementCheckRow,
   OrderNotActionable,
@@ -16,8 +16,8 @@ import {
   PAYER_NAME_MISSING_TEXT,
   PAYMENT_TERM_CODES,
   SECTION_HEADING,
-} from "./CheckoutShared";
-import { usePaymentAgreementHistory } from "./usePaymentAgreementHistory";
+} from "@/pages/checkout/CheckoutShared";
+import { usePaymentAgreementHistory } from "@/pages/checkout/usePaymentAgreementHistory";
 
 // 학생 결제 화면(/checkout?order=<id>, 학생 로그인). 본인 주문(approval_method='self')과 학부모가 동의만 한 주문('consent_only')을 학생이 결제한다.
 // 근거 callmentor-notes/decisions.md "2026-12-04 위닝 3차 답변 반영" 1-1:

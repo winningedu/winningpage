@@ -1,14 +1,14 @@
 import type { Page3 } from "#core/diagnosis-v3/types.js";
-import CopyText from "./parts/CopyText";
+import CopyText from "@/components/renewal/report/v3/parts/CopyText";
 import {
   REPORT_LABELS as L,
   SUBJECT_LABELS,
   VERDICT_LABELS,
-} from "./parts/labels";
-import ReportCard from "./parts/ReportCard";
-import ReportSheet from "./parts/ReportSheet";
-import SectionHeader from "./parts/SectionHeader";
-import StatusBadge from "./parts/StatusBadge";
+} from "@/components/renewal/report/v3/parts/labels";
+import ReportCard from "@/components/renewal/report/v3/parts/ReportCard";
+import ReportSheet from "@/components/renewal/report/v3/parts/ReportSheet";
+import SectionHeader from "@/components/renewal/report/v3/parts/SectionHeader";
+import StatusBadge from "@/components/renewal/report/v3/parts/StatusBadge";
 
 interface Page03GradesProps {
   page: Page3;

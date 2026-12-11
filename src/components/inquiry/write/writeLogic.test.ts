@@ -1,7 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { ApiResult } from "@/lib/inquiry/api";
-import type { SubmissionSections, SubmissionView } from "@/lib/inquiry/types";
-import { makeDesign } from "../design/designFixture";
+import { makeDesign } from "@/components/inquiry/design/designFixture";
 import {
   AUTOSAVE_MS,
   buildSectionRows,
@@ -16,7 +14,9 @@ import {
   saveStatusText,
   shouldAutosave,
   tooShortMessage,
-} from "./writeLogic";
+} from "@/components/inquiry/write/writeLogic";
+import type { ApiResult } from "@/lib/inquiry/api";
+import type { SubmissionSections, SubmissionView } from "@/lib/inquiry/types";
 
 const EMPTY: SubmissionSections = {
   I: "",

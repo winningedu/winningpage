@@ -9,16 +9,16 @@ import {
 import { cn } from "@/lib/utils";
 import AdminPagination from "@/pages/admin/shared/AdminPagination";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
-import type { CallItem, CallsPage } from "./api";
-import CallDetailDialog from "./CallDetailDialog";
+import type { CallItem, CallsPage } from "@/pages/admin/telemetry/api";
+import CallDetailDialog from "@/pages/admin/telemetry/CallDetailDialog";
 import {
   formatDate,
   formatMs,
   formatNullableInt,
   serviceLabel,
   statusLabel,
-} from "./format";
-import { Th } from "./TableCells";
+} from "@/pages/admin/telemetry/format";
+import { Th } from "@/pages/admin/telemetry/TableCells";
 
 interface CallsTabProps {
   data: CallsPage;

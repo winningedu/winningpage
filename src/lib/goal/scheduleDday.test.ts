@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { formatScheduleDday } from "./scheduleDday.js";
+import { formatScheduleDday } from "@/lib/goal/scheduleDday.js";
 
 // 2026-11-22T15:30Z = 서울 11/23, 로스앤젤레스 11/22.
 const INSTANT = new Date("2026-11-22T15:30:00Z");

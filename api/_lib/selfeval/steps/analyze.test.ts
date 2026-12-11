@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   updateSession: vi.fn(),
   updateSessionActivityAnalysis: vi.fn(),
 }));
-vi.mock("../db.js", () => ({
+vi.mock("#api/_lib/selfeval/db.js", () => ({
   claimStep: mocks.claimStep,
   finishStep: mocks.finishStep,
   terminateSession: mocks.terminateSession,
@@ -19,15 +19,19 @@ vi.mock("../db.js", () => ({
   updateSessionActivityAnalysis: mocks.updateSessionActivityAnalysis,
 }));
 
-import { ANALYSIS_FIELDS } from "../constants.js";
-import type { ActivityRecordLike, Analysis, SessionRow } from "../types.js";
-import type { SessionActivityWithRecord } from "../view.js";
+import { ANALYSIS_FIELDS } from "#api/_lib/selfeval/constants.js";
 import {
   buildAnalyzeSpec,
   resolveAnalysisConflict,
   runAnalyze,
   saveAnalysis,
-} from "./analyze.js";
+} from "#api/_lib/selfeval/steps/analyze.js";
+import type {
+  ActivityRecordLike,
+  Analysis,
+  SessionRow,
+} from "#api/_lib/selfeval/types.js";
+import type { SessionActivityWithRecord } from "#api/_lib/selfeval/view.js";
 
 const db = {} as never;
 const callStructured = vi.fn();

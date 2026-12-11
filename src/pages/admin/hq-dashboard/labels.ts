@@ -1,4 +1,4 @@
-import type { LoginSource } from "./api";
+import type { LoginSource } from "@/pages/admin/hq-dashboard/api";
 
 export const SOURCE_LABEL: Record<LoginSource, string> = {
   measured: "실측",

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { roundHalfUp1, roundHalfUpInt } from "./round.js";
+import { roundHalfUp1, roundHalfUpInt } from "#core/diagnosis-v3/round.js";
 
 describe("roundHalfUpInt", () => {
   test("rounds .5 up on exact fractions", () => {

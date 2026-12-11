@@ -2,7 +2,7 @@
 // 토큰이 주소에 들어 있어 Authorization 이 필요 없고, 그래서 api 인스턴스(/api 접두와 bearer)를 쓰지 않는다.
 
 import ky, { isHTTPError, isNetworkError } from "ky";
-import { ApiError } from "../http/client";
+import { ApiError } from "@/lib/http/client";
 
 const FAILED = "파일을 올리지 못했어요.";
 

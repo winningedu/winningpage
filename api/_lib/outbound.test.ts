@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { outboundFetch } from "./outbound.js";
+import { outboundFetch } from "#api/_lib/outbound.js";
 
 // 로컬 서버를 직접 띄워 실제 소켓으로 검증한다. direct 는 프록시를 거치지 않는
 // 호출(토스, Vercel API)용 옵션이다.

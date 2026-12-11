@@ -6,13 +6,13 @@ import {
   STEP_AFTER_MANUAL_PICK,
   STEP_AFTER_PICK,
   selectionRows,
-} from "./pickBody.js";
+} from "#api/_lib/selfeval/pickBody.js";
 import type {
   ActivityRecordLike,
   CandidateRow,
   GrowthSnapshot,
   SessionRow,
-} from "./types.js";
+} from "#api/_lib/selfeval/types.js";
 
 function session(over: Partial<SessionRow> = {}): SessionRow {
   return {

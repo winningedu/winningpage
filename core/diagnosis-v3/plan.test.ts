@@ -5,10 +5,10 @@ import {
   buildPlanPage,
   fillCopy,
   type PlanInput,
-} from "./plan.js";
-import { COPY_TEXT } from "./source/copyText.js";
-import { CALC_EXAMPLE } from "./testFixtures.js";
-import type { P1Code, P2Code } from "./types.js";
+} from "#core/diagnosis-v3/plan.js";
+import { COPY_TEXT } from "#core/diagnosis-v3/source/copyText.js";
+import { CALC_EXAMPLE } from "#core/diagnosis-v3/testFixtures.js";
+import type { P1Code, P2Code } from "#core/diagnosis-v3/types.js";
 
 // 계산 예시 A13 and A18-A23: page orders low to high after the 23 tie rule.
 const CALC_P1: readonly P1Code[] = [

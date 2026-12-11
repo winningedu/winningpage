@@ -1,8 +1,8 @@
 // goalFail: 목표관리 라우트의 예전 실패 본문을 problem 으로 바꾸는 규칙.
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
-import { goalFail } from "./problem.js";
-import { PAID_MESSAGE } from "./repo.js";
+import { goalFail } from "#api/_lib/goal/problem.js";
+import { PAID_MESSAGE } from "#api/_lib/goal/repo.js";
 
 async function fail(status: number, body: Record<string, unknown>) {
   const app = new Hono().get("/", (c) => goalFail(c, status, body));

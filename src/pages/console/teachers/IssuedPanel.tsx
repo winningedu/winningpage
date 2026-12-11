@@ -3,9 +3,12 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { downloadIssuedFile } from "./issuedFile";
-import { CancelButton, DialogFooter } from "./TeacherDialog";
-import type { IssuedRow } from "./types";
+import { downloadIssuedFile } from "@/pages/console/teachers/issuedFile";
+import {
+  CancelButton,
+  DialogFooter,
+} from "@/pages/console/teachers/TeacherDialog";
+import type { IssuedRow } from "@/pages/console/teachers/types";
 
 interface IssuedPanelProps {
   rows: IssuedRow[];

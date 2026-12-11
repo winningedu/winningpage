@@ -4,7 +4,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { queryClient } from "@/lib/queryClient";
-import Efforts from "./Efforts";
+import Efforts from "@/pages/goal/Efforts";
 
 vi.mock("@/context/AuthProvider", () => ({
   useAuth: () => ({ userId: "student-1" }),

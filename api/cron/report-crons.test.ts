@@ -11,14 +11,14 @@ const state = vi.hoisted(() => ({
   sendAndLog: vi.fn(),
 }));
 
-vi.mock("../_lib/messaging/alimtalkSend.js", () => ({
+vi.mock("#api/_lib/messaging/alimtalkSend.js", () => ({
   sendAndLog: state.sendAndLog,
 }));
 
 // 필터(eq/in/gte/lte)를 실제로 적용하는 최소 fake. 시간대 선택이 쿼리 결과가
 // 아니라 코드 판단임을 보이려면 날짜 필터가 살아 있어야 한다.
-vi.mock("../_lib/supabaseAdmin.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../_lib/supabaseAdmin.js")>()),
+vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/supabaseAdmin.js")>()),
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
     from(table: string) {
@@ -47,9 +47,9 @@ vi.mock("../_lib/supabaseAdmin.js", async (importOriginal) => ({
   }),
 }));
 
-import dailyApp from "./daily-report.js";
-import monthlyApp from "./monthly-report.js";
-import weeklyApp from "./weekly-report.js";
+import dailyApp from "#api/cron/daily-report.js";
+import monthlyApp from "#api/cron/monthly-report.js";
+import weeklyApp from "#api/cron/weekly-report.js";
 
 interface Entry {
   app: { fetch: (request: Request) => Response | Promise<Response> };

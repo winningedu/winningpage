@@ -1,6 +1,11 @@
 // 성장설계 트랙 규칙 모듈(순수 함수). 명세 번호는 각 함수 주석 참고.
 
-import type { PlanPeriod, PlanPriority, SemesterKey, Track } from "./types.js";
+import type {
+  PlanPeriod,
+  PlanPriority,
+  SemesterKey,
+  Track,
+} from "#api/_lib/growth/types.js";
 
 export interface AnalysisRange {
   semesters: SemesterKey[];

@@ -17,7 +17,9 @@ vi.mock("@/config/site", () => ({
   },
 }));
 
-const { removeOnlineInquiryWithoutKakao } = await import("./useNavGroups");
+const { removeOnlineInquiryWithoutKakao } = await import(
+  "@/hooks/useNavGroups"
+);
 
 describe("removeOnlineInquiryWithoutKakao — kakaoChannelUrl 있음(winning)", () => {
   it("메뉴 트리를 그대로 둔다", () => {

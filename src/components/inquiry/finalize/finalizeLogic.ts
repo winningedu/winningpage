@@ -1,9 +1,9 @@
 // 확정 화면 순수 함수: 6항목 표 행, 7항목 폼 상태, 제출 판정과 제출 바디.
 
 import { AREA_LABELS } from "#shared/inquiry/contract.js";
+import type { FormState, TextKey } from "@/components/inquiry/types";
 import { SUBMISSION_LABELS } from "@/lib/inquiry/labels";
 import type { ActivityFields, FinalizePreview } from "@/lib/inquiry/types";
-import type { FormState, TextKey } from "../types";
 
 export interface SummaryRow {
   key: string;

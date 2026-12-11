@@ -2,10 +2,14 @@
 // 학년그룹을 고르기 전에는 반을 고를 수 없다(교 #151).
 
 import { Button } from "@/components/ui/button";
-import FilterSelect from "../FilterSelect";
-import { type ClassOption, classesOf, gradesOf } from "../useClasses";
-import { useGradeLabel } from "../useConsoleMe";
-import { useGroupOptions } from "../useGroups";
+import FilterSelect from "@/pages/console/FilterSelect";
+import {
+  type ClassOption,
+  classesOf,
+  gradesOf,
+} from "@/pages/console/useClasses";
+import { useGradeLabel } from "@/pages/console/useConsoleMe";
+import { useGroupOptions } from "@/pages/console/useGroups";
 
 export interface DashboardFilterValue {
   grade: string;

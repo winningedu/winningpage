@@ -165,28 +165,22 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import type { Tables } from "#core/db/database.types.js";
-import {
-  designReportBody,
-  type designReportResponse,
-} from "#shared/performance/design-report.js";
-import { scheduleAfterResponse } from "../../_lib/afterResponse.js";
-import { generateWithRetry, PERFORMANCE_MODEL } from "../../_lib/ai/gemini.js";
+import { scheduleAfterResponse } from "#api/_lib/afterResponse.js";
+import { generateWithRetry, PERFORMANCE_MODEL } from "#api/_lib/ai/gemini.js";
 import {
   performanceTraceContext,
   retryReasonOf,
   validationOf,
-} from "../../_lib/ai/telemetry/performanceContext.js";
-import { createAiTrace } from "../../_lib/ai/telemetry/trace.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, problemResponse } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
+} from "#api/_lib/ai/telemetry/performanceContext.js";
+import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, problemResponse } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import {
   guideTextFromSession,
   inferGuideStructure,
-} from "../../_lib/performance/guide-structure.js";
+} from "#api/_lib/performance/guide-structure.js";
 import {
   formatRelevantStudentSessionsForPrompt,
   loadDynamicAssessmentKnowledge,
@@ -195,7 +189,7 @@ import {
   RESOURCE_MAX_ITEMS,
   STUDENT_HISTORY_DESIGN_MATCH_THRESHOLD,
   STUDENT_HISTORY_PROMPT_LIMIT,
-} from "../../_lib/performance/knowledge.js";
+} from "#api/_lib/performance/knowledge.js";
 import {
   buildDesignReportSystem,
   buildDesignReportUser,
@@ -211,16 +205,22 @@ import {
   NO_PREVIOUS_TOPIC_TEXT,
   resolveDesignPromptVersion,
   resolveDesignWritingBranch,
-} from "../../_lib/performance/prompts.js";
-import { chargedPerformanceSessionIds } from "../../_lib/performance/tenantCredit.js";
+} from "#api/_lib/performance/prompts.js";
+import { chargedPerformanceSessionIds } from "#api/_lib/performance/tenantCredit.js";
 import {
   findProgramAccessRow,
   hasPaidServiceAccess,
   readQuotaSnapshot,
   SERVICE_CONFIGS,
-} from "../../_lib/serviceAccess.js";
-import type { createSupabaseAdmin } from "../../_lib/supabaseAdmin.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
+} from "#api/_lib/serviceAccess.js";
+import type { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
+import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import type { Tables } from "#core/db/database.types.js";
+import {
+  designReportBody,
+  type designReportResponse,
+} from "#shared/performance/design-report.js";
 
 /** 세션 SELECT 컬럼(SESSION_COLUMNS)과 정확히 대응하는 최소 필드 형태. */
 type SessionRow = Pick<

@@ -1,25 +1,25 @@
 import { describe, expect, test, vi } from "vitest";
-import {
-  submissionFormResponse,
-  submissionSaveResponse,
-} from "#shared/performance/submission.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   authOnlyDb,
   rowsDb,
   SESSION_ID,
   validationFailedFor,
-} from "../../_lib/performance/route.testkit.js";
+} from "#api/_lib/performance/route.testkit.js";
+import {
+  submissionFormResponse,
+  submissionSaveResponse,
+} from "#shared/performance/submission.js";
 
 const state = vi.hoisted(() => ({ db: null as unknown }));
 
-vi.mock("../../_lib/supabaseAdmin.js", () => ({
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => state.db,
 }));
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/performance/submission" };
 const GOOD = { sessionId: SESSION_ID, fields: { a: "내용" }, mode: "draft" };

@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import LearningDiagnosisLanding from "./LearningDiagnosisLanding";
+import LearningDiagnosisLanding from "@/pages/renewal/LearningDiagnosisLanding";
 
 function renderPage() {
   render(

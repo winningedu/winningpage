@@ -1,8 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { TRACK_CODES } from "./codes.js";
-import { diagnosisV3DocumentSchema } from "./document.js";
-import { scoreDiagnosisV3 } from "./index.js";
-import { CALC_EXAMPLE_CONTEXT, validAnswers } from "./testFixtures.js";
+import { TRACK_CODES } from "#core/diagnosis-v3/codes.js";
+import { diagnosisV3DocumentSchema } from "#core/diagnosis-v3/document.js";
+import { scoreDiagnosisV3 } from "#core/diagnosis-v3/index.js";
+import {
+  CALC_EXAMPLE_CONTEXT,
+  validAnswers,
+} from "#core/diagnosis-v3/testFixtures.js";
 
 const stored = (track: (typeof TRACK_CODES)[number]) =>
   JSON.parse(

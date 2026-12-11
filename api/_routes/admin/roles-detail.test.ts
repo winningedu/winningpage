@@ -1,30 +1,30 @@
 // GET, PATCH, DELETE /api/admin/roles/:id 계약 검증. 최고 관리자 전용 메뉴(adminRoles)다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import {
-  roleSchema,
-  roleWithPermissionsSchema,
-} from "#shared/roles/contract.js";
-import { callRoute } from "../../_lib/adminRoute.testkit.js";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../_lib/console/consoleTestKit.js";
+} from "#api/_lib/console/consoleTestKit.js";
+import {
+  roleSchema,
+  roleWithPermissionsSchema,
+} from "#shared/roles/contract.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../_lib/supabaseAdmin.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../_lib/supabaseAdmin.js")>()),
+vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/supabaseAdmin.js")>()),
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
 // 감사 행을 실제로 만들어 확인한다(vitest.setup.ts 가 기본으로 꺼 둔 것을 되돌린다).
-vi.unmock("../../_lib/accessLog/adminWrite.js");
+vi.unmock("#api/_lib/accessLog/adminWrite.js");
 
-import { app } from "../app.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/admin/roles/:id" };
 

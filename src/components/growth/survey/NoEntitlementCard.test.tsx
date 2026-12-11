@@ -2,8 +2,8 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import NoEntitlementCard from "@/components/growth/survey/NoEntitlementCard";
 import { trackEvent } from "@/lib/analytics";
-import NoEntitlementCard from "./NoEntitlementCard";
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 

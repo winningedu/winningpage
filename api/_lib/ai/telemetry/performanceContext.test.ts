@@ -3,7 +3,7 @@ import {
   performanceTraceContext,
   retryReasonOf,
   validationOf,
-} from "./performanceContext.js";
+} from "#api/_lib/ai/telemetry/performanceContext.js";
 
 describe("performanceTraceContext", () => {
   it("service 는 항상 performance 이고 세션이 있으면 대상은 세션이다", () => {

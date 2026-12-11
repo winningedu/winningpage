@@ -18,7 +18,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
 }));
 
 import { toast } from "@/components/ui/toast";
-import { renderMembers, routeApi } from "./testHelpers";
+import { renderMembers, routeApi } from "@/pages/admin/staff/testHelpers";
 
 let saved = { department: "운영팀" };
 

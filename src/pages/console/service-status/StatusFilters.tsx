@@ -4,9 +4,13 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import FilterSelect from "../FilterSelect";
-import { type ClassOption, classesOf, gradesOf } from "../useClasses";
-import { useGradeLabel } from "../useConsoleMe";
+import FilterSelect from "@/pages/console/FilterSelect";
+import {
+  type ClassOption,
+  classesOf,
+  gradesOf,
+} from "@/pages/console/useClasses";
+import { useGradeLabel } from "@/pages/console/useConsoleMe";
 
 export interface StatusFilterValues {
   grade: string;

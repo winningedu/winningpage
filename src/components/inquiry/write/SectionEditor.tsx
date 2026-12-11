@@ -1,5 +1,5 @@
+import type { SectionRow } from "@/components/inquiry/write/writeLogic";
 import type { SectionId } from "@/lib/inquiry/types";
-import type { SectionRow } from "./writeLogic";
 
 // 보고서 작성 절 하나(No.71, 72). 번호와 제목, 절 역할과 작성 요령, 입력란, 글자 수 카운터를 그린다.
 interface Props {

@@ -1,10 +1,19 @@
 // Page 11: 4 week plan (22_리포트요소 r101-r107), labelled like the improved report PDF p12.
 import type { Page11 } from "#core/diagnosis-v3/types.js";
+import {
+  Bullets,
+  Note,
+  PageEyebrow,
+  PageTitle,
+  Para,
+} from "@/components/renewal/report/v3/LaterShared";
+import CopyText from "@/components/renewal/report/v3/parts/CopyText";
+import {
+  REPORT_LABELS as L,
+  PLAN_LABELS as PL,
+} from "@/components/renewal/report/v3/parts/labels";
+import ReportSheet from "@/components/renewal/report/v3/parts/ReportSheet";
 import { withDedupedKeys } from "@/lib/reactKeys";
-import { Bullets, Note, PageEyebrow, PageTitle, Para } from "./LaterShared";
-import CopyText from "./parts/CopyText";
-import { REPORT_LABELS as L, PLAN_LABELS as PL } from "./parts/labels";
-import ReportSheet from "./parts/ReportSheet";
 
 const WEEK_CHECKS = 4;
 const REDUCED_DOT = "inline-block size-2 rounded-full bg-[#e5484d]";

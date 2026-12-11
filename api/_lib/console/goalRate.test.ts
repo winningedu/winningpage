@@ -10,7 +10,7 @@ import {
   rateBucket,
   summarizeGoalWeek,
   weekWindows,
-} from "./goalRate.js";
+} from "#api/_lib/console/goalRate.js";
 
 // 2026-11-05 는 목요일. 어제(11-04)까지 7일은 10-29(목)부터 11-04(수)다.
 const TODAY = "2026-11-05";

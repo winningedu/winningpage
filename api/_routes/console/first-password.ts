@@ -9,14 +9,8 @@
 // 권한: 로그인한 교사(임시 비밀번호 상태 허용, allowMustChange).
 
 import type { z } from "zod";
-import { CONSOLE_ERROR } from "#shared/console/contract.js";
-import {
-  firstPasswordRequestSchema,
-  type firstPasswordResponseSchema,
-} from "#shared/console/first-password.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
-import { createLoginAuthClient } from "../../_lib/auth/login.js";
-import { writeConsoleAuditLog } from "../../_lib/console/audit.js";
+import { createLoginAuthClient } from "#api/_lib/auth/login.js";
+import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import {
   checkNewPassword,
   PASSWORD_RULE_MESSAGES,
@@ -24,22 +18,28 @@ import {
   syntheticEmail,
   TEACHERS_RESOURCE_KEY,
   verifyTempPassword,
-} from "../../_lib/console/teacherAccounts.js";
+} from "#api/_lib/console/teacherAccounts.js";
 import {
   AuthSyncError,
   teacherProblem,
-} from "../../_lib/console/teacherManage.js";
-import { consoleAuth } from "../../_lib/hono/console.js";
-import { consoleFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "../../_lib/hono/problem.js";
-import { nodeHeaders } from "../../_lib/hono/request.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { getClientIp } from "../../_lib/phoneCode.js";
+} from "#api/_lib/console/teacherManage.js";
+import { consoleAuth } from "#api/_lib/hono/console.js";
+import { consoleFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { nodeHeaders } from "#api/_lib/hono/request.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { getClientIp } from "#api/_lib/phoneCode.js";
 import {
   isPwnedAuthError,
   PASSWORD_PWNED_CODE,
   PWNED_PASSWORD_MESSAGE,
-} from "../../_lib/pwnedPassword.js";
+} from "#api/_lib/pwnedPassword.js";
+import { CONSOLE_ERROR } from "#shared/console/contract.js";
+import {
+  firstPasswordRequestSchema,
+  type firstPasswordResponseSchema,
+} from "#shared/console/first-password.js";
+import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const guard = consoleAuth({
   allowMustChange: true,

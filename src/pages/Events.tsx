@@ -11,7 +11,7 @@ import {
   BOARD_SOURCES,
   type BoardRow,
   formatBoardDate,
-} from "./board/boardData";
+} from "@/pages/board/boardData";
 
 type Attachment = string | { name?: string; url?: string };
 

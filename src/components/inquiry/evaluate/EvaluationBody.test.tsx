@@ -1,8 +1,8 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
+import EvaluationBody from "@/components/inquiry/evaluate/EvaluationBody";
 import { NOT_PRODUCED } from "@/lib/inquiry/labels";
 import type { EvaluationView, RubricItemId } from "@/lib/inquiry/types";
-import EvaluationBody from "./EvaluationBody";
 
 afterEach(cleanup);
 

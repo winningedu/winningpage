@@ -4,9 +4,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import * as XLSX from "xlsx";
 import { ApiError } from "@/lib/http/client";
+import { exportGoalUniversityCutRowsToXlsx } from "@/pages/admin/goal/cutsBulkXlsx";
+import { GoalCutsListSummary } from "@/pages/admin/goal/GoalCutsPanels";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
-import { exportGoalUniversityCutRowsToXlsx } from "./cutsBulkXlsx";
-import { GoalCutsListSummary } from "./GoalCutsPanels";
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),

@@ -19,23 +19,8 @@
 
 import type { Context } from "hono";
 import type { z } from "zod";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import {
-  addDaysYMD,
-  getDayIndexFromYMDServer,
-  VIRTUAL_DAY_NAMES,
-} from "#core/goal/calc/index.js";
-import { WEEKDAY_LABELS } from "#core/goal/planUtils.js";
-import {
-  buildNaesinSubjectMetrics,
-  round1,
-  toNum,
-} from "#core/goal/report/aggregate.js";
-import { buildDirectionSummary } from "#core/goal/report/insights.js";
-import { ymdIn } from "#core/time/day.js";
-import { adviceBody, type adviceGetResponse } from "#shared/goal/advice.js";
-import { callText } from "../../_lib/ai/gemini.js";
-import { createAiTrace } from "../../_lib/ai/telemetry/trace.js";
+import { callText } from "#api/_lib/ai/gemini.js";
+import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
 import {
   ADVICE_RESPONSE_SCHEMA,
   type AdviceModelOutput,
@@ -46,8 +31,8 @@ import {
   pickAdviceTheme,
   pickMajorTheme,
   pickPlanMode,
-} from "../../_lib/goal/advice.js";
-import { goalFail } from "../../_lib/goal/problem.js";
+} from "#api/_lib/goal/advice.js";
+import { goalFail } from "#api/_lib/goal/problem.js";
 import {
   DEFAULT_TIMER_SUBJECTS,
   fetchAdviceCache,
@@ -64,13 +49,28 @@ import {
   PAID_MESSAGE,
   SUBJECT_CODE_TO_LABEL,
   upsertAdviceCache,
-} from "../../_lib/goal/repo.js";
-import { userFactory } from "../../_lib/hono/factory.js";
-import { methodNotAllowed } from "../../_lib/hono/problem.js";
-import { user } from "../../_lib/hono/user.js";
-import { validate } from "../../_lib/hono/validate.js";
-import { tenantReasonExtra } from "../../_lib/tenantUsage.js";
-import type { AiTrace, UserEnv } from "../../_lib/types.js";
+} from "#api/_lib/goal/repo.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { user } from "#api/_lib/hono/user.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
+import type { AiTrace, UserEnv } from "#api/_lib/types.js";
+import { startEarly } from "#core/concurrency/startEarly.js";
+import {
+  addDaysYMD,
+  getDayIndexFromYMDServer,
+  VIRTUAL_DAY_NAMES,
+} from "#core/goal/calc/index.js";
+import { WEEKDAY_LABELS } from "#core/goal/planUtils.js";
+import {
+  buildNaesinSubjectMetrics,
+  round1,
+  toNum,
+} from "#core/goal/report/aggregate.js";
+import { buildDirectionSummary } from "#core/goal/report/insights.js";
+import { ymdIn } from "#core/time/day.js";
+import { adviceBody, type adviceGetResponse } from "#shared/goal/advice.js";
 
 type GoalSession = Awaited<ReturnType<typeof openGoalSession>>;
 

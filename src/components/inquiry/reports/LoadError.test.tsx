@@ -2,9 +2,9 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import LoadError from "@/components/inquiry/reports/LoadError";
 import { trackEvent } from "@/lib/analytics";
 import { InquiryApiError } from "@/lib/inquiry/queries";
-import LoadError from "./LoadError";
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 

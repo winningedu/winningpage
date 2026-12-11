@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
+import ReportText from "@/components/selfeval/result/ReportText";
 import type { GenerationSections, Sentence } from "@/lib/selfeval/types";
-import ReportText from "./ReportText";
 
 const sentence = (
   id: string,
