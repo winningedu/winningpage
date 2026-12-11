@@ -36,6 +36,7 @@ import { formatProductNames, getCashReceipt } from "./paymentRows";
 // 값이 없으면 "정보 없음"으로 채우지 않고 행 자체를 생략한다 — 실제로 없는
 // 데이터를 있는 것처럼 보이면 안 된다(팀 리드 지침).
 type ReceiptOrder = {
+  id?: string | null;
   order_name?: string | null;
   order_items?: { name: string; product_id?: string | null }[] | null;
   method?: string | null;
@@ -205,7 +206,7 @@ export default function ReceiptModal({
   // Hooks must run unconditionally — order/open 가드보다 위에 둔다(order가
   // null이면 productIds가 빈 배열이라 훅 내부에서 조용히 빈 map을 돌려준다).
   const productIds = (order?.order_items ?? []).map((item) => item.product_id);
-  const bundleMap = useBundleCompositionMap(productIds);
+  const bundleMap = useBundleCompositionMap(productIds, order?.id);
 
   if (!open || !order) return null;
 

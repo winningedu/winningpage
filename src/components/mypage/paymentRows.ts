@@ -222,6 +222,8 @@ export function refundTargetNames(refund: RefundQuoteInput): string | null {
 }
 
 export type DiscountOrderInput = {
+  // 산 때의 패키지 구성을 읽는 주문 번호(bundleComposition.ts).
+  id?: string | null;
   list_amount?: number | null;
   discount_amount?: number | null;
   order_items?:
