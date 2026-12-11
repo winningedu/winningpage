@@ -114,6 +114,9 @@ export async function writeAdminAccessLog(
         message: "로그인 정보를 확인할 수 없습니다. 다시 로그인해 주세요.",
       };
     }
+    if (error instanceof ApiError && error.status === 403 && error.detail) {
+      return { ok: false, message: error.detail };
+    }
     console.error("개인정보 접근 로그 적재 실패", error);
     return {
       ok: false,
