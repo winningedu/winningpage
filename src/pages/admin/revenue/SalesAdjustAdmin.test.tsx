@@ -187,6 +187,33 @@ const processArea = () =>
 
 const textbox = (name: string) => processArea().getByRole("textbox", { name });
 
+describe("대상 조회 실패", () => {
+  test.each([
+    [
+      "서버 사유가 있으면 그 사유를",
+      new ApiError({ status: 500, code: "X", detail: "조회 실패 사유" }),
+      "조회 실패 사유",
+    ],
+    [
+      "서버 사유가 없으면 기본 문구를",
+      new Error("network"),
+      "대상을 조회하지 못했어요.",
+    ],
+  ])("%s 보인다", async (_, cause, message) => {
+    http.get.mockImplementation((path: string) => ({
+      json: async () => {
+        if (path.endsWith("/targets")) throw cause;
+        return { items: [] };
+      },
+    }));
+    renderScreen();
+
+    search("김학생");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+  });
+});
+
 describe("대상 선택", () => {
   test.each(["매출조정", "매출취소"] as const)(
     "이미 취소한 건의 %s 를 누르면 안내하고 처리 칸을 열지 않는다",
