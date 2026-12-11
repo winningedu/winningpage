@@ -93,6 +93,19 @@ begin
   raise exception '[FAIL] 제한 없음과 N일이 함께 저장됐다';
 end $$;
 
+-- 발행 대상이 있는 쿠폰은 자동발급 조건을 두지 않는다(CPN-02#3, CPN-03#3).
+do $$
+begin
+  begin
+    insert into public.coupons (title, discount_amount, slug, grant_type, max_uses_per_user, grant_on_first_order, target_type)
+    values ('cic-target', 1000, 'cic-target', 'granted', 1, true, 'all');
+  exception when check_violation then
+    raise notice '[PASS] 발행 대상과 첫 주문 조건 동시 저장은 23514';
+    return;
+  end;
+  raise exception '[FAIL] 발행 대상과 첫 주문 조건이 함께 저장됐다';
+end $$;
+
 -- 학부모의 첫 주문이 결제 완료되면 "첫 주문 완료" 쿠폰이 들어간다(CPN-03#3.3).
 create function pg_temp.mk_order(p_id text, p_payer uuid, p_student uuid, p_is_test boolean default false) returns void
 language plpgsql as $$
