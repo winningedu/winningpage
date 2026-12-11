@@ -150,6 +150,19 @@ function firstRadio() {
   return radio;
 }
 
+function CHILD(id: string, name: string, status: string) {
+  return {
+    link_id: `link-${id}`,
+    student_profile_id: id,
+    link_status: status,
+    linked_at: null,
+    student_name: name,
+    school_type: null,
+    school_name: null,
+    services: [],
+  };
+}
+
 const CREATED = {
   orderId: "order-1",
   orderName: "진단 1회",
@@ -197,6 +210,41 @@ describe("PricingSelling parent viewer", () => {
       headers: expect.objectContaining({
         "Idempotency-Key": expect.any(String),
       }),
+    });
+  });
+
+  it("승인된 자녀만 결제 대상으로 고를 수 있고 자녀 몫은 모든 상품을 보인다", async () => {
+    api.children = [
+      CHILD("c1", "민수", "approved"),
+      CHILD("c2", "영희", "pending"),
+    ];
+    api.post.mockResolvedValue(CREATED);
+    renderPricing("parent");
+
+    expect(
+      await screen.findByRole("radio", { name: "민수" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("radio", { name: "영희" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("위닝 목표관리")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("radio", { name: "민수" }));
+
+    expect(await screen.findByText("위닝 목표관리")).toBeInTheDocument();
+    expect(api.matched).toHaveBeenLastCalledWith("c1");
+
+    fireEvent.click(screen.getByRole("radio", { name: /12개월 이용권/ }));
+    fireEvent.click(
+      (
+        await screen.findAllByRole("button", { name: /결제하기/ })
+      )[0] as HTMLElement,
+    );
+
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    expect(api.post.mock.calls[0]?.[1].json).toEqual({
+      userId: "c1",
+      items: [{ id: "product-1" }],
     });
   });
 

@@ -10,6 +10,7 @@ import {
 } from "@/data/pricingCatalog";
 import { saveCart } from "@/lib/cart";
 import { ApiError } from "@/lib/http/client";
+import { useMyChildren } from "@/lib/mypage/hooks";
 import {
   filterOrgProducts,
   useMatchedTenantIds,
@@ -19,6 +20,7 @@ import { useCoupons } from "@/lib/site/hooks";
 import { supabase } from "@/lib/supabase";
 import { useParentPurchase } from "@/pages/checkout/api";
 import { formatCouponDeadline } from "@/pages/pricing/couponDeadline";
+import ParentBuyerPicker from "@/pages/pricing/ParentBuyerPicker";
 import {
   PARENT_SELF_SERVICE_KEYS,
   purchaseErrorText,
@@ -95,16 +97,33 @@ export default function PricingSelling({
   // RPC 응답 전에도 org 상품이 먼저 보였다 사라지는 깜빡임이 없다 — 로그인
   // 사용자가 이 화면을 보는 경로가 있다면 응답 도착 후 매칭된 상품만
   // 나타난다(StudentEnrollmentRequest.tsx 와 동일 패턴).
-  const { ids: matchedTenantIds } = useMatchedTenantIds();
+  // 학부모는 결제 대상(본인 또는 승인된 자녀)을 고른다. 자녀 몫은 그 자녀의 소속으로 org 상품을 맞춘다.
+  const childrenQuery = useMyChildren(viewer === "parent");
+  const approvedChildren = useMemo(
+    () =>
+      (childrenQuery.data?.items ?? []).filter(
+        (child) => child.link_status === "approved",
+      ),
+    [childrenQuery.data],
+  );
+  const [buyerChildId, setBuyerChildId] = useState<string | null>(null);
+  const buyerChild =
+    approvedChildren.find(
+      (child) => child.student_profile_id === buyerChildId,
+    ) ?? null;
+  const buyerUserId = buyerChild?.student_profile_id ?? parentUserId;
+  const { ids: matchedTenantIds } = useMatchedTenantIds(
+    buyerChild?.student_profile_id,
+  );
   const visibleServices = useMemo(() => {
     const matched = filterOrgProducts(services, matchedTenantIds);
-    // 학부모 본인 몫은 진단과 성장 상품만 살 수 있다.
-    return viewer === "parent"
+    // 학부모 본인 몫은 진단과 성장 상품만 살 수 있다. 자녀 몫은 학생이 살 수 있는 모든 상품이다.
+    return viewer === "parent" && !buyerChild
       ? matched.filter((service) =>
           PARENT_SELF_SERVICE_KEYS.includes(service.key),
         )
       : matched;
-  }, [services, matchedTenantIds, viewer]);
+  }, [services, matchedTenantIds, viewer, buyerChild]);
   // 서비스별 단일 선택: { [serviceKey]: productId }
   const [selected, setSelected] = useState<SelectedMap>({});
 
@@ -178,11 +197,11 @@ export default function PricingSelling({
 
   // 학부모는 장바구니를 저장하지 않고 서버에 주문을 만든 뒤 결제 화면으로 간다.
   async function startParentPurchase() {
-    if (!parentUserId || selectedItems.length === 0) return;
+    if (!buyerUserId || selectedItems.length === 0) return;
     setPayError(null);
     try {
       const created = await purchase.mutateAsync({
-        userId: parentUserId,
+        userId: buyerUserId,
         items: selectedItems.map((item) => ({ id: item.id })),
       });
       navigate(`/checkout?order=${created.orderId}`);
@@ -280,6 +299,20 @@ export default function PricingSelling({
                 다시 시도
               </button>
             </div>
+          )}
+
+          {viewer === "parent" && (
+            <ParentBuyerPicker
+              options={[
+                { id: null, label: "나" },
+                ...approvedChildren.map((child) => ({
+                  id: child.student_profile_id,
+                  label: child.student_name ?? "",
+                })),
+              ]}
+              selectedId={buyerChild?.student_profile_id ?? null}
+              onSelect={setBuyerChildId}
+            />
           )}
 
           {!loading && !error && (
