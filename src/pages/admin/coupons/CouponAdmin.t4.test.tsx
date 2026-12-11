@@ -1,7 +1,7 @@
 // 쿠폰 화면 보강 테스트(T4): 할인 칸의 단위와 자리 표시 값, 금액 0 차단, 총 발행 수량 표시, 선물 코드 생성.
 
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 vi.mock(
@@ -10,7 +10,7 @@ vi.mock(
 );
 
 import { toast } from "@/components/ui/toast";
-import { on, resetApi } from "@/pages/admin/coupons/fakeApi";
+import { callsTo, on, resetApi } from "@/pages/admin/coupons/fakeApi";
 import {
   couponRow,
   listBody,
@@ -59,6 +59,24 @@ async function openDraftEdit() {
   return view;
 }
 
+function press(name: string) {
+  fireEvent.click(screen.getByRole("button", { name }));
+}
+
+function type(label: string, value: string) {
+  fireEvent.change(screen.getByRole("spinbutton", { name: label }), {
+    target: { value },
+  });
+}
+
+function setName(value: string) {
+  fireEvent.change(screen.getByRole("textbox", { name: "쿠폰명(필수)" }), {
+    target: { value },
+  });
+}
+
+const AMOUNT_ERROR = "할인 금액은 1원 이상이어야 해요.";
+
 function fieldRow(name: string) {
   const input = screen.getByRole("spinbutton", { name });
   return { input, row: within(input.parentElement as HTMLElement) };
@@ -94,4 +112,60 @@ test("CPN-04#4.1 수정 화면의 금액 할인 칸은 단위 원 과 자리 표
   const { input, row } = fieldRow("할인 금액");
   expect(input).toHaveAttribute("placeholder", "0");
   expect(row.getByText("원")).toBeVisible();
+});
+
+for (const { name, path, heading } of SCREENS) {
+  test(`CPN-02#5.5 CPN-03#4.4 ${name} 등록은 할인 금액 0 을 막고 할인 금액 칸에 알린다`, async () => {
+    renderCoupons(path);
+    await screen.findByRole("heading", { name: heading });
+    setName("영원 쿠폰");
+    type("할인 금액", "0");
+
+    press("등록");
+
+    const { input } = fieldRow("할인 금액");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAccessibleDescription(AMOUNT_ERROR);
+    expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+  });
+}
+
+test("CPN-04#4.3 수정 화면의 등록도 할인 금액 0 을 막고 저장하지 않는다", async () => {
+  await openDraftEdit();
+  type("할인 금액", "0");
+
+  press("등록");
+
+  expect(fieldRow("할인 금액").input).toHaveAccessibleDescription(AMOUNT_ERROR);
+  expect(callsTo("PATCH", "admin/coupons/c1")).toHaveLength(0);
+});
+
+test("CPN-04#3.4 최소 주문 금액 칸은 4만원 이상 3000원 할인과 10만원 이상 5000원 할인 값을 그대로 보낸다", async () => {
+  on("POST", "admin/coupons", couponRow);
+  vi.spyOn(window, "close").mockImplementation(() => {});
+  for (const [min, discount] of [
+    ["40000", "3000"],
+    ["100000", "5000"],
+  ] as const) {
+    resetApi();
+    on("GET", "admin/coupons", listBody());
+    on("POST", "admin/coupons", couponRow);
+    const view = renderCoupons("/admin/coupons/new/designated");
+    await screen.findByRole("heading", { name: "지정 발행 쿠폰 정보" });
+    setName(`${min} 이상 쿠폰`);
+    type("할인 금액", discount);
+    type("최소 주문 금액", min);
+
+    press("등록");
+
+    await waitFor(() =>
+      expect(callsTo("POST", "admin/coupons")).toHaveLength(1),
+    );
+    expect(callsTo("POST", "admin/coupons")[0]?.options.json).toMatchObject({
+      discount_type: "amount",
+      discount_amount: Number(discount),
+      min_amount: Number(min),
+    });
+    view.unmount();
+  }
 });
