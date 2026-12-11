@@ -488,6 +488,20 @@ test("지정 발행 쿠폰을 고르면 등록 화면이 새 창으로 열리고
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
+async function openDesignated(path = "/admin/coupons/new/designated") {
+  const view = renderCoupons(path);
+  await screen.findByRole("heading", { name: "지정 발행 쿠폰 정보" });
+  return view;
+}
+
+test("지정 발행 쿠폰 화면은 제목 아래 기본, 혜택, 운영 설정 묶음이 차례로 있다", async () => {
+  await openDesignated();
+
+  expect(
+    screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
+  ).toEqual(["기본 설정", "혜택 설정", "운영 설정"]);
+});
+
 test("코드 발행 쿠폰을 고르면 지금의 등록 폼이 열린다", async () => {
   const { router } = renderCoupons("/admin/coupons");
   const list = await openTypeList();
