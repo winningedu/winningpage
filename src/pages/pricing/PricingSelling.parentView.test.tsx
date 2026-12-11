@@ -1,14 +1,27 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/lib/http/client";
 import type { ServiceGroup } from "@/lib/products";
 import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 import PricingSelling from "@/pages/pricing/PricingSelling";
-import { BODY, TITLE } from "@/pages/pricing/parentPricingCopy";
 
-// 학부모 열람 허용(결제 버튼만 차단) — 팀 리드 결정, 2026-09-28.
-// ParentPricingBlockedModal 이 쓰던 문구를 그대로 재사용한다(parentPricingCopy.ts).
+// 학부모 직접 결제(parent-purchase). 학부모는 본인 또는 연결된 자녀를 골라 상품을 담고 주문을 만든다.
+
+function product(id: string, name: string, price: number) {
+  return {
+    id,
+    name,
+    listPrice: price,
+    price,
+    badge: null,
+    recommended: false,
+    isOrderable: true,
+    tenantId: null,
+    saleEndsAt: null,
+  };
+}
 
 const SERVICES: ServiceGroup[] = [
   {
@@ -49,6 +62,20 @@ const SERVICES: ServiceGroup[] = [
       },
     ],
   },
+  {
+    key: "diagnose",
+    name: "학습 진단",
+    desc: "",
+    order: 2,
+    products: [product("diagnose-1", "진단 1회", 30000)],
+  },
+  {
+    key: "growth",
+    name: "성장 설계",
+    desc: "",
+    order: 3,
+    products: [product("growth-1", "성장 설계 1회", 40000)],
+  },
 ];
 
 vi.mock("@/lib/products", () => ({
@@ -58,13 +85,20 @@ vi.mock("@/lib/products", () => ({
     error: null,
     refetch: vi.fn(),
   }),
-  useMatchedTenantIds: () => ({ ids: [] }),
+  useMatchedTenantIds: (studentProfileId?: string | null) => {
+    api.matched(studentProfileId);
+    return { ids: [] };
+  },
   filterOrgProducts: (services: ServiceGroup[]) => services,
 }));
 
 const api = vi.hoisted(() => ({
   get: vi.fn(),
+  post: vi.fn(),
+  matched: vi.fn(),
   coupons: [] as unknown[],
+  children: [] as unknown[],
+  usable: { items: [] as unknown[], stackable: {} as Record<string, boolean> },
 }));
 
 vi.mock("@/lib/http/client", async (importOriginal) => ({
@@ -72,8 +106,17 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: {
     get: (...args: unknown[]) => {
       api.get(...args);
-      return { json: async () => ({ items: api.coupons }) };
+      return {
+        json: async () => {
+          if (args[0] === "mypage/children") return { items: api.children };
+          if (args[0] === "checkout/usable-coupons") return api.usable;
+          return { items: api.coupons };
+        },
+      };
     },
+    post: (...args: unknown[]) => ({
+      json: async () => api.post(...args),
+    }),
   },
 }));
 
@@ -92,10 +135,11 @@ vi.mock("react-router", async (importOriginal) => {
 });
 
 function renderPricing(viewer: "guest" | "parent" = "guest") {
+  const parentProps = viewer === "parent" ? { parentUserId: "parent-1" } : {};
   return render(
     <QueryTestProvider>
       <MemoryRouter>
-        <PricingSelling viewer={viewer} />
+        <PricingSelling viewer={viewer} {...parentProps} />
       </MemoryRouter>
     </QueryTestProvider>,
   );
@@ -107,30 +151,176 @@ function firstRadio() {
   return radio;
 }
 
+function CHILD(id: string, name: string, status: string) {
+  return {
+    link_id: `link-${id}`,
+    student_profile_id: id,
+    link_status: status,
+    linked_at: null,
+    student_name: name,
+    school_type: null,
+    school_name: null,
+    services: [],
+  };
+}
+
+const CREATED = {
+  orderId: "order-1",
+  orderName: "진단 1회",
+  listAmount: 30000,
+  discountAmount: 0,
+  amount: 30000,
+};
+
+beforeEach(() => {
+  api.get.mockClear();
+  api.post.mockReset();
+  api.matched.mockClear();
+  mockNavigate.mockClear();
+  api.coupons = [];
+  api.children = [];
+  api.usable = { items: [], stackable: {} };
+});
+
 describe("PricingSelling parent viewer", () => {
-  it("parent 뷰는 안내 배너 제목·본문을 보여준다", () => {
+  it("학부모 본인(나)은 진단과 성장 상품만 보이고 쿠폰 선택이 없다", async () => {
     renderPricing("parent");
 
-    expect(screen.getByText(TITLE)).toBeInTheDocument();
-    expect(screen.getByText(BODY)).toBeInTheDocument();
+    expect(await screen.findByText("학습 진단")).toBeInTheDocument();
+    expect(screen.getByText("성장 설계")).toBeInTheDocument();
+    expect(screen.queryByText("위닝 목표관리")).not.toBeInTheDocument();
+    expect(screen.queryByText("쿠폰 선택")).not.toBeInTheDocument();
   });
 
-  it("parent 뷰는 상품을 선택해도 결제하기 버튼이 없고 안내 문구만 보이며 /checkout으로 이동하지 않는다", () => {
+  it("본인 상품을 골라 결제하면 주문을 만들고 결제 화면으로 간다", async () => {
+    api.post.mockResolvedValue(CREATED);
     renderPricing("parent");
 
-    fireEvent.click(firstRadio());
+    fireEvent.click(await screen.findByRole("radio", { name: /진단 1회/ }));
+    fireEvent.click(
+      (
+        await screen.findAllByRole("button", { name: /결제하기/ })
+      )[0] as HTMLElement,
+    );
+
+    await waitFor(() =>
+      expect(mockNavigate).toHaveBeenCalledWith("/checkout?order=order-1"),
+    );
+    expect(api.post).toHaveBeenCalledWith("checkout/parent-purchase", {
+      json: { userId: "parent-1", items: [{ id: "diagnose-1" }] },
+      headers: expect.objectContaining({
+        "Idempotency-Key": expect.any(String),
+      }),
+    });
+  });
+
+  it("승인된 자녀만 결제 대상으로 고를 수 있고 자녀 몫은 모든 상품을 보인다", async () => {
+    api.children = [
+      CHILD("c1", "민수", "approved"),
+      CHILD("c2", "영희", "pending"),
+    ];
+    api.post.mockResolvedValue(CREATED);
+    renderPricing("parent");
 
     expect(
-      screen.queryByRole("button", { name: /결제하기/ }),
+      await screen.findByRole("radio", { name: "민수" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("radio", { name: "영희" }),
     ).not.toBeInTheDocument();
-    expect(screen.getAllByText(BODY).length).toBeGreaterThan(0);
-    expect(mockNavigate).not.toHaveBeenCalledWith("/checkout");
+    expect(screen.queryByText("위닝 목표관리")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("radio", { name: "민수" }));
+
+    expect(await screen.findByText("위닝 목표관리")).toBeInTheDocument();
+    expect(api.matched).toHaveBeenLastCalledWith("c1");
+
+    fireEvent.click(screen.getByRole("radio", { name: /12개월 이용권/ }));
+    fireEvent.click(
+      (
+        await screen.findAllByRole("button", { name: /결제하기/ })
+      )[0] as HTMLElement,
+    );
+
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    expect(api.post.mock.calls[0]?.[1].json).toEqual({
+      userId: "c1",
+      items: [{ id: "product-1" }],
+    });
   });
 
-  it("guest(기본)는 배너가 없고 상품 선택 시 결제하기 버튼이 존재한다", () => {
-    renderPricing();
+  it("자녀 몫은 자녀 기준으로 쿠폰을 불러와 할인된 금액으로 주문한다", async () => {
+    api.children = [CHILD("c1", "민수", "approved")];
+    api.coupons = [{ id: "public", title: "공개 쿠폰", valid_until: null }];
+    api.usable = {
+      items: [
+        {
+          id: "k1",
+          title: "신규 가입 쿠폰",
+          discount_amount: 3000,
+          min_amount: null,
+          valid_until: null,
+          is_active: true,
+          eligible: true,
+          reason: null,
+          owner_is_student: false,
+        },
+      ],
+      stackable: { k1: true },
+    };
+    api.post.mockResolvedValue(CREATED);
+    renderPricing("parent");
 
-    expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("radio", { name: "민수" }));
+    fireEvent.click(
+      await screen.findByRole("radio", { name: /12개월 이용권/ }),
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: /신규 가입 쿠폰/ }),
+    );
+
+    expect(api.get).toHaveBeenCalledWith("checkout/usable-coupons", {
+      searchParams: { subtotal: 80000, studentProfileId: "c1" },
+      signal: expect.any(AbortSignal),
+    });
+    expect(screen.getByText("쿠폰 선택")).toBeInTheDocument();
+    expect(screen.queryByText("쿠폰 안내")).not.toBeInTheDocument();
+    const payButtons = screen.getAllByRole("button", {
+      name: /77,000원 결제하기/,
+    });
+    fireEvent.click(payButtons[0] as HTMLElement);
+
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    expect(api.post.mock.calls[0]?.[1].json).toEqual({
+      userId: "c1",
+      items: [{ id: "product-1" }],
+      couponIds: ["k1"],
+    });
+  });
+
+  it.each([
+    ["CHILD_NOT_LINKED", "연결이 확인되지 않은 자녀예요."],
+    ["PURCHASE_PRODUCT_NOT_ALLOWED", "선택한 상품은 결제할 수 없어요."],
+    ["PURCHASE_COUPON_NOT_ALLOWED", "선택한 쿠폰은 사용할 수 없어요."],
+  ])("결제 요청이 %s 로 거절되면 안내 문구를 보인다", async (code, text) => {
+    api.post.mockRejectedValue(
+      new ApiError({ status: 409, code, detail: "거절", supportCode: null }),
+    );
+    renderPricing("parent");
+
+    fireEvent.click(await screen.findByRole("radio", { name: /진단 1회/ }));
+    fireEvent.click(
+      (
+        await screen.findAllByRole("button", { name: /결제하기/ })
+      )[0] as HTMLElement,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(text);
+  });
+
+  it("guest(기본)는 상품 선택 시 결제하기 버튼이 존재한다", () => {
+    renderPricing();
 
     fireEvent.click(firstRadio());
 

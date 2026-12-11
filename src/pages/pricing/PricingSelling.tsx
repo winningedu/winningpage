@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
+import CouponList from "@/components/checkout/CouponList";
+import {
+  mapCouponRow,
+  mergeStackable,
+  toggleCouponSelection,
+} from "@/components/checkout/couponRows";
 import PriceSummary from "@/components/pricing/PriceSummary";
 import { cartTotals, PRICE_LABELS } from "@/components/pricing/price";
 import ServiceCatalog from "@/components/pricing/ServiceCatalog";
@@ -9,6 +15,8 @@ import {
   SINGLE_SELECT_NOTICE,
 } from "@/data/pricingCatalog";
 import { saveCart } from "@/lib/cart";
+import { ApiError } from "@/lib/http/client";
+import { useMyChildren } from "@/lib/mypage/hooks";
 import {
   filterOrgProducts,
   useMatchedTenantIds,
@@ -16,10 +24,12 @@ import {
 } from "@/lib/products";
 import { useCoupons } from "@/lib/site/hooks";
 import { supabase } from "@/lib/supabase";
+import { useParentPurchase, usePurchaseCoupons } from "@/pages/checkout/api";
 import { formatCouponDeadline } from "@/pages/pricing/couponDeadline";
+import ParentBuyerPicker from "@/pages/pricing/ParentBuyerPicker";
 import {
-  BODY as PARENT_BODY,
-  TITLE as PARENT_TITLE,
+  PARENT_SELF_SERVICE_KEYS,
+  purchaseErrorText,
 } from "@/pages/pricing/parentPricingCopy";
 
 // 서비스별 단일 선택 맵: { [serviceKey]: productId }
@@ -70,16 +80,17 @@ interface CartItem {
 interface PricingSellingProps {
   /**
    * 열람 주체 — 기본 "guest"(비로그인, 결제까지 진행). "parent"면 학부모가
-   * 자녀의 서비스요금표를 열람하는 경로다(팀 리드 결정, 2026-09-28 — 이전엔
-   * ParentPricingBlockedModal 로 페이지 자체를 가렸으나, 요금표 열람은
-   * 허용하고 결제 버튼만 막는 쪽으로 바뀌었다). 상품 목록·쿠폰 안내는
-   * 게스트와 동일하게 보여주고, 안내 배너를 추가하고 결제 버튼을 숨긴다.
+   * 본인 또는 연결된 자녀 몫으로 직접 결제하는 경로다(POST
+   * /api/checkout/parent-purchase 로 주문을 만들고 /checkout 에서 결제한다).
    */
   viewer?: "guest" | "parent";
+  /** viewer 가 "parent" 일 때 로그인한 학부모의 id. 본인 몫 주문의 userId 다. */
+  parentUserId?: string;
 }
 
 export default function PricingSelling({
   viewer = "guest",
+  parentUserId,
 }: PricingSellingProps) {
   const navigate = useNavigate();
   const { services, loading, error, refetch } = useProducts();
@@ -92,11 +103,33 @@ export default function PricingSelling({
   // RPC 응답 전에도 org 상품이 먼저 보였다 사라지는 깜빡임이 없다 — 로그인
   // 사용자가 이 화면을 보는 경로가 있다면 응답 도착 후 매칭된 상품만
   // 나타난다(StudentEnrollmentRequest.tsx 와 동일 패턴).
-  const { ids: matchedTenantIds } = useMatchedTenantIds();
-  const visibleServices = useMemo(
-    () => filterOrgProducts(services, matchedTenantIds),
-    [services, matchedTenantIds],
+  // 학부모는 결제 대상(본인 또는 승인된 자녀)을 고른다. 자녀 몫은 그 자녀의 소속으로 org 상품을 맞춘다.
+  const childrenQuery = useMyChildren(viewer === "parent");
+  const approvedChildren = useMemo(
+    () =>
+      (childrenQuery.data?.items ?? []).filter(
+        (child) => child.link_status === "approved",
+      ),
+    [childrenQuery.data],
   );
+  const [buyerChildId, setBuyerChildId] = useState<string | null>(null);
+  const buyerChild =
+    approvedChildren.find(
+      (child) => child.student_profile_id === buyerChildId,
+    ) ?? null;
+  const buyerUserId = buyerChild?.student_profile_id ?? parentUserId;
+  const { ids: matchedTenantIds } = useMatchedTenantIds(
+    buyerChild?.student_profile_id,
+  );
+  const visibleServices = useMemo(() => {
+    const matched = filterOrgProducts(services, matchedTenantIds);
+    // 학부모 본인 몫은 진단과 성장 상품만 살 수 있다. 자녀 몫은 학생이 살 수 있는 모든 상품이다.
+    return viewer === "parent" && !buyerChild
+      ? matched.filter((service) =>
+          PARENT_SELF_SERVICE_KEYS.includes(service.key),
+        )
+      : matched;
+  }, [services, matchedTenantIds, viewer, buyerChild]);
   // 서비스별 단일 선택: { [serviceKey]: productId }
   const [selected, setSelected] = useState<SelectedMap>({});
 
@@ -165,10 +198,61 @@ export default function PricingSelling({
     selectedItems.map((item) => ({ ...item, quantity: 1 })),
   );
 
+  const purchase = useParentPurchase();
+  const [payError, setPayError] = useState<string | null>(null);
+
+  // 자녀 몫 결제만 쿠폰을 쓴다(학부모 본인 몫은 쿠폰이 없다). 주문 전이라 장바구니 소계와 자녀로 조회한다.
+  const [selectedCouponIds, setSelectedCouponIds] = useState<
+    ReadonlySet<string>
+  >(new Set());
+  const purchaseCoupons = usePurchaseCoupons(
+    buyerChild && saleTotal > 0
+      ? {
+          subtotal: saleTotal,
+          studentProfileId: buyerChild.student_profile_id,
+        }
+      : null,
+  );
+  const stackableById = purchaseCoupons.data?.stackable ?? {};
+  const couponRows = useMemo(
+    () =>
+      mergeStackable(
+        (purchaseCoupons.data?.items ?? []).map(mapCouponRow),
+        purchaseCoupons.data?.stackable ?? {},
+      ),
+    [purchaseCoupons.data],
+  );
+  // 선택한 쿠폰 중 적용 가능한 것의 할인액 합. 서버가 최종 재계산한다.
+  const couponDiscount = Math.min(
+    saleTotal,
+    couponRows
+      .filter((row) => row.eligible && selectedCouponIds.has(row.id))
+      .reduce((sum, row) => sum + row.discount, 0),
+  );
+  const payTotal = saleTotal - couponDiscount;
+
+  // 학부모는 장바구니를 저장하지 않고 서버에 주문을 만든 뒤 결제 화면으로 간다.
+  async function startParentPurchase() {
+    if (!buyerUserId || selectedItems.length === 0) return;
+    setPayError(null);
+    try {
+      const created = await purchase.mutateAsync({
+        userId: buyerUserId,
+        items: selectedItems.map((item) => ({ id: item.id })),
+        ...(selectedCouponIds.size > 0 && {
+          couponIds: [...selectedCouponIds],
+        }),
+      });
+      navigate(`/checkout?order=${created.orderId}`);
+    } catch (error) {
+      setPayError(
+        purchaseErrorText(error instanceof ApiError ? error.code : ""),
+      );
+    }
+  }
+
   async function goCheckout() {
-    // 학부모 뷰는 결제 버튼 자체를 렌더하지 않지만(아래 JSX 참고), 방어적으로도
-    // 이 함수가 절대 /checkout 으로 보내지 않게 막는다(팀 리드 결정, 2026-09-28).
-    if (viewer === "parent") return;
+    if (viewer === "parent") return startParentPurchase();
     if (selectedItems.length === 0) return;
     saveCart(selectedItems); // 선택 항목 저장 (로그인 후에도 유지)
     // 로그인 안 됐으면 로그인 페이지로 → 로그인 후 /pricing 으로 복귀
@@ -209,23 +293,6 @@ export default function PricingSelling({
             결제할 서비스를 선택해 주세요
           </h1>
         </section>
-
-        {viewer === "parent" && (
-          // 학부모 안내 배너 — 요금표는 그대로 보여주되 결제는 학생 로그인
-          // 경로로만 가능함을 알린다(parentPricingCopy.ts, 팀 리드 결정
-          // 2026-09-28). 폭은 아래 본문 컨테이너와 같은 규약(mx-auto
-          // max-w-content px-5 sm:px-8)을 써서 콘텐츠 좌우 정렬을 맞춘다.
-          <div className="mx-auto w-full max-w-content px-5 sm:px-8">
-            <div className="rounded-2xl border border-line bg-surface-info p-6 text-left sm:p-8">
-              <p className="text-[1rem] font-semibold text-ink">
-                {PARENT_TITLE}
-              </p>
-              <p className="mt-2 text-[0.875rem] font-medium text-ink-sub">
-                {PARENT_BODY}
-              </p>
-            </div>
-          </div>
-        )}
 
         {/* 서비스 섹션들.
             컨테이너는 프로젝트 공통 관용구 `mx-auto w-full max-w-content px-5 sm:px-8` 를 쓴다
@@ -273,6 +340,23 @@ export default function PricingSelling({
             </div>
           )}
 
+          {viewer === "parent" && (
+            <ParentBuyerPicker
+              options={[
+                { id: null, label: "나" },
+                ...approvedChildren.map((child) => ({
+                  id: child.student_profile_id,
+                  label: child.student_name ?? "",
+                })),
+              ]}
+              selectedId={buyerChild?.student_profile_id ?? null}
+              onSelect={(id) => {
+                setBuyerChildId(id);
+                setSelectedCouponIds(new Set());
+              }}
+            />
+          )}
+
           {!loading && !error && (
             <ServiceCatalog
               services={visibleServices}
@@ -284,13 +368,49 @@ export default function PricingSelling({
             />
           )}
 
+          {payError && (
+            <p
+              role="alert"
+              className="mt-6 text-center text-[0.875rem] font-medium text-error"
+            >
+              {payError}
+            </p>
+          )}
+
           {/* 쿠폰 안내 — 특정 서비스에 속한 게 아니라 결제 전반에 적용되는 전역
               쿠폰이라 서비스 반복문 밖, 요금 카드들 아래에 한 번만 둔다. 쿠폰이
               하나도 없으면(조회 실패 포함) 빈 박스를 보여주지 않는다. */}
           {/* MyPage 수준 통일, 사용자 확정 2026-08-19(7f072f45) — 이전 라운드에 반응형
               확대(lg 24px 제목 등)를 넣었던 건 7f072f45로 폐기된 구 규약을 되살린
               실수였다. 페이지 전역과 같은 고정 크기로 정정한다. */}
-          {coupons.length > 0 && (
+          {viewer === "parent" && buyerChild && (
+            <section className="mt-8">
+              <p className="text-[1rem] font-semibold text-ink">쿠폰 선택</p>
+              {purchaseCoupons.isError ? (
+                <p className="mt-3 text-[0.875rem] text-ink-sub">
+                  쿠폰을 불러오지 못했어요.
+                </p>
+              ) : couponRows.length === 0 ? (
+                <p className="mt-3 text-[0.875rem] text-ink-sub">
+                  보유한 쿠폰이 없어요.
+                </p>
+              ) : (
+                <CouponList
+                  coupons={couponRows}
+                  selectedIds={selectedCouponIds}
+                  disabled={purchase.isPending}
+                  onToggle={(id) =>
+                    setSelectedCouponIds((prev) =>
+                      toggleCouponSelection(prev, id, stackableById),
+                    )
+                  }
+                  onClear={() => setSelectedCouponIds(new Set())}
+                />
+              )}
+            </section>
+          )}
+
+          {viewer === "guest" && coupons.length > 0 && (
             <div className="mt-8 rounded-2xl border border-line bg-surface-footer p-6 text-left sm:mt-10 sm:p-8">
               <p className="text-[1rem] font-semibold text-ink">쿠폰 안내</p>
               <ul className="mt-3 space-y-1.5">
@@ -326,24 +446,17 @@ export default function PricingSelling({
             <PriceSummary
               listTotal={listTotal}
               productDiscount={productDiscount}
-              total={saleTotal}
+              couponDiscount={couponDiscount}
+              total={payTotal}
             />
-            {viewer === "parent" ? (
-              // 학부모 뷰는 결제 버튼 대신 안내 문구를 같은 자리에 보여준다
-              // (팀 리드 결정, 2026-09-28 — 요금표 열람은 허용하되 결제 진입은
-              // 계속 막는다).
-              <p className="mt-5 text-center text-[0.8125rem] font-medium text-ink-sub">
-                {PARENT_BODY}
-              </p>
-            ) : (
-              <button
-                type="button"
-                onClick={goCheckout}
-                className="mt-5 w-full rounded-lg bg-accent py-3.5 text-[0.9375rem] font-bold text-white transition hover:brightness-95"
-              >
-                {formatKRW(saleTotal)} 결제하기
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={goCheckout}
+              disabled={purchase.isPending}
+              className="mt-5 w-full rounded-lg bg-accent py-3.5 text-[0.9375rem] font-bold text-white transition hover:brightness-95"
+            >
+              {formatKRW(payTotal)} 결제하기
+            </button>
           </div>
         )}
       </main>
@@ -391,25 +504,28 @@ export default function PricingSelling({
                   </p>
                 </div>
               )}
+              {couponDiscount > 0 && (
+                <div className="text-center">
+                  <p className="text-[1rem] font-medium leading-5.5 text-ink">
+                    {PRICE_LABELS.coupon}
+                  </p>
+                  <p className="mt-1 text-[1rem] font-semibold leading-[1.4] text-primary">
+                    -{formatKRW(couponDiscount)}
+                  </p>
+                </div>
+              )}
             </div>
-            {viewer === "parent" ? (
-              // 학부모 뷰는 결제 버튼 대신 안내 문구를 같은 자리에 보여준다
-              // (팀 리드 결정, 2026-09-28).
-              <p className="max-w-[16rem] text-[0.8125rem] font-medium text-ink-sub">
-                {PARENT_BODY}
-              </p>
-            ) : (
-              // CTA 는 모바일 밴드와 동일하게 accent. 그림자 틴트도 accent(#0B84FD) rgb 로 맞춘다.
-              // 크기는 MyPage 수준 통일(사용자 확정 2026-08-19) — 7f072f45의 결제 버튼과 동일
-              // 위계(text-[0.875rem] font-semibold). 기존 20px는 그 규약 폐기 이전 값이었다.
-              <button
-                type="button"
-                onClick={goCheckout}
-                className="shrink-0 rounded-lg bg-accent px-8 py-3.5 text-[0.875rem] font-semibold leading-[1.25rem] tracking-[-0.02em] text-white shadow-[0_0.625rem_1.625rem_rgba(11,132,253,0.28)] transition hover:brightness-95"
-              >
-                {formatKRW(saleTotal)} 결제하기
-              </button>
-            )}
+            {/* CTA 는 모바일 밴드와 동일하게 accent. 그림자 틴트도 accent(#0B84FD) rgb 로 맞춘다.
+                크기는 MyPage 수준 통일(사용자 확정 2026-08-19), 7f072f45의 결제 버튼과 동일
+                위계(text-[0.875rem] font-semibold). 기존 20px는 그 규약 폐기 이전 값이었다. */}
+            <button
+              type="button"
+              onClick={goCheckout}
+              disabled={purchase.isPending}
+              className="shrink-0 rounded-lg bg-accent px-8 py-3.5 text-[0.875rem] font-semibold leading-[1.25rem] tracking-[-0.02em] text-white shadow-[0_0.625rem_1.625rem_rgba(11,132,253,0.28)] transition hover:brightness-95"
+            >
+              {formatKRW(payTotal)} 결제하기
+            </button>
           </div>
         </div>
       )}
