@@ -283,3 +283,17 @@ test("횟수를 고치면 유효기간과 횟수를 함께 보낸다", async () 
     terms: { validity: { unit: "month", value: 3 }, session_quota: 8 },
   });
 });
+
+// PRD-03#3.1: 지금 고른 값은 색칠한 칸으로 보인다.
+test("추천배지는 지금 고른 칸만 색칠해 보인다", async () => {
+  openEdit({ is_recommended: false });
+  const off = await screen.findByRole("radio", { name: "OFF" });
+  const on = screen.getByRole("radio", { name: "ON" });
+  expect(off).toHaveClass("bg-primary");
+  expect(on).not.toHaveClass("bg-primary");
+
+  fireEvent.click(on);
+
+  expect(on).toHaveClass("bg-primary");
+  expect(off).not.toHaveClass("bg-primary");
+});
