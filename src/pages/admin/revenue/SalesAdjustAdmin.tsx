@@ -53,13 +53,14 @@ export default function SalesAdjustAdmin() {
         className="mb-6 bg-white p-6 shadow-sm"
       >
         <h2 className="mb-3 font-semibold">처리 내용 입력</h2>
-        {selection?.kind === "adjust" ? (
+        {selection?.kind === "adjust" && (
           <SaleAdjustForm
             key={selection.target.order_item_id}
             target={selection.target}
             onClose={reset}
           />
-        ) : selection?.kind === "cancel" ? (
+        )}
+        {selection?.kind === "cancel" && (
           <SaleCancelForm
             key={selection.target.order_id}
             target={selection.target}
@@ -67,7 +68,8 @@ export default function SalesAdjustAdmin() {
             onClose={reset}
             onRefund={setRefundRequestId}
           />
-        ) : (
+        )}
+        {!selection && (
           <ActionButton
             onClick={() => setNotice("먼저 대상을 조회 후 선택해주세요.")}
           >

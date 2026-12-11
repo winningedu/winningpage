@@ -48,13 +48,11 @@ export default function SaleTargetSearch({
   const [keyword, setKeyword] = useState("");
   const [notice, setNotice] = useState("");
   const query = useQuery(saleTargetsQuery(keyword));
-  const message =
-    notice ||
-    (query.error
-      ? query.error instanceof ApiError
-        ? query.error.detail
-        : "대상을 조회하지 못했어요."
-      : "");
+  const queryError =
+    query.error instanceof ApiError
+      ? query.error.detail
+      : "대상을 조회하지 못했어요.";
+  const message = notice || (query.error ? queryError : "");
 
   function pick(kind: "adjust" | "cancel", target: SaleTarget) {
     setNotice(target.cancelled ? "이미 취소된 매출 건입니다." : "");
