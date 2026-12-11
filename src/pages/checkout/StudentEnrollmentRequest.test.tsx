@@ -484,13 +484,17 @@ describe("StudentEnrollmentRequest 학생 본인 결제", () => {
     mocks.parentLink = null;
   });
 
-  async function pay() {
+  async function selectAddon() {
     renderPage();
     fireEvent.click(
       await screen.findByRole("button", {
         name: "위닝 수행평가 추가 수량 늘리기",
       }),
     );
+  }
+
+  async function pay() {
+    await selectAddon();
     fireEvent.click(await screen.findByRole("button", { name: "결제하기" }));
   }
 
@@ -559,6 +563,53 @@ describe("StudentEnrollmentRequest 학생 본인 결제", () => {
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
+  it("만 14세 이상 학생은 결제하기와 학부모에게 결제 요청 버튼을 함께 본다", async () => {
+    await selectAddon();
+
+    expect(
+      await screen.findByRole("button", { name: "결제하기" }),
+    ).toBeTruthy();
+    expect(
+      await screen.findByRole("button", { name: "학부모에게 결제 요청" }),
+    ).toBeTruthy();
+  });
+
+  it("학부모에게 결제 요청을 누르면 본인 결제가 아니라 요청 주문을 만든다", async () => {
+    mocks.parentLink = { parentId: "parent-1" };
+    mocks.post.mockResolvedValue({ ...ORDER, parentName: "김부모" });
+    await selectAddon();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "학부모에게 결제 요청" }),
+    );
+
+    expect(await screen.findByText("결제 요청이 완료 되었어요!")).toBeTruthy();
+    expect(screen.getByText("김부모")).toBeTruthy();
+    expect(mocks.post).toHaveBeenCalledTimes(1);
+    expect(mocks.post.mock.calls[0]?.[1]).toMatchObject({
+      json: { items: [{ id: "suhaeng-extra", quantity: 1 }] },
+    });
+    expect(mocks.post.mock.calls[0]?.[1]).not.toMatchObject({
+      json: { selfPurchase: true },
+    });
+    expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+
+  it("학부모에게 결제 요청이 연결된 학부모 없음으로 실패하면 같은 미연결 모달을 보인다", async () => {
+    mocks.parentLink = { parentId: "parent-1" };
+    mocks.post.mockRejectedValue(
+      new ApiError({ status: 409, code: "NO_LINKED_PARENT", detail: "x" }),
+    );
+    await selectAddon();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "학부모에게 결제 요청" }),
+    );
+
+    expect(
+      await screen.findByText(/아직 연결된 학부모 계정이 없어요/),
+    ).toBeTruthy();
+    expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+
   it("결제 방법 확인에 실패하면 결제도 요청도 열지 않고 다시 시도를 보인다", async () => {
     mocks.eligibility.mockRejectedValue(new Error("boom"));
     renderPage();
@@ -581,5 +632,59 @@ describe("StudentEnrollmentRequest 학생 본인 결제", () => {
     expect(
       await screen.findByRole("button", { name: "결제하기" }),
     ).toBeTruthy();
+  });
+});
+
+// PRD-04#2.4: 한 카테고리에서는 상품 하나만 고르고, 다른 카테고리의 패키지는 함께 담는다.
+describe("StudentEnrollmentRequest 카테고리별 하나 선택", () => {
+  const pkg = (id: string, name: string) => ({
+    id,
+    name,
+    listPrice: 9900,
+    price: 9900,
+    badge: null,
+    recommended: false,
+    isOrderable: true,
+    tenantId: null,
+    saleEndsAt: null,
+  });
+  const category = (key: string, order: number, ids: string[]) => ({
+    key,
+    name: `카테고리 ${key}`,
+    desc: "",
+    order,
+    products: ids.map((id) => pkg(id, `패키지 ${id}`)),
+  });
+
+  it("같은 카테고리는 바꿔 담기고 다른 카테고리의 패키지는 한 주문에 하나씩 함께 담긴다", async () => {
+    mocks.services = [category("a", 1, ["a1", "a2"]), category("b", 2, ["b1"])];
+    mocks.addons = [];
+    mocks.post.mockRejectedValue(
+      new ApiError({
+        status: 409,
+        code: "DUPLICATE_OPEN_REQUEST",
+        detail: "이미 요청이 있어요.",
+      }),
+    );
+    renderPage();
+    const radio = (id: string) =>
+      screen.getByRole("radio", { name: new RegExp(`패키지 ${id}`) });
+    await screen.findByRole("radio", { name: /패키지 a1/ });
+
+    fireEvent.click(radio("a1"));
+    fireEvent.click(radio("a2"));
+    fireEvent.click(radio("b1"));
+
+    expect(radio("a1").getAttribute("aria-checked")).toBe("false");
+    expect(radio("a2").getAttribute("aria-checked")).toBe("true");
+    expect(radio("b1").getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "결제 요청" }));
+    await waitFor(() => expect(mocks.post).toHaveBeenCalled());
+    expect(mocks.post).toHaveBeenCalledWith(
+      "request-enrollment",
+      expect.objectContaining({
+        json: { items: [{ id: "a2" }, { id: "b1" }] },
+      }),
+    );
   });
 });

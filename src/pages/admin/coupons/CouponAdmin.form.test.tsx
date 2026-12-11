@@ -262,6 +262,10 @@ test("등록 저장은 payload 를 POST 하고 목록으로 돌아온다", async
   );
   expect(callsTo("POST", "admin/coupons")[0]?.options.json).toEqual({
     slug: "new-slug",
+    scope_type: "all",
+    scope_category_keys: [],
+    scope_product_ids: [],
+    excluded_product_ids: [],
     code: null,
     tenant_id: null,
     title: "새 쿠폰",
@@ -668,6 +672,10 @@ const DESIGNATED_BODY = {
   valid_until: null,
   max_uses_per_user: 1,
   max_redemptions: null,
+  scope_type: "all",
+  scope_category_keys: [],
+  scope_product_ids: [],
+  excluded_product_ids: [],
   // 발행 대상의 처음 값은 전체 고객이다(CPN-02#3.2).
   target_type: "all",
   target_tenant_ids: null,
@@ -1079,4 +1087,127 @@ test("저장하는 동안에도 소속 선택에 고른 소속이 그대로 보�
   if (select) expect(select).toHaveDisplayValue("윈 학원");
 
   release();
+});
+
+const SCOPE_OPTIONS = {
+  categories: [
+    { key: "growth", name: "성장설계" },
+    { key: "inquiry", name: "심화탐구" },
+  ],
+  products: [
+    { id: "g1", name: "1회권", categoryName: "성장설계" },
+    { id: "g5", name: "5회권", categoryName: "성장설계" },
+  ],
+};
+
+async function openScope() {
+  on("GET", "admin/coupons/scope-options", SCOPE_OPTIONS);
+  on("POST", "admin/coupons", couponRow);
+  await fillDesignated();
+}
+
+function choices(title: string) {
+  return within(screen.getByRole("group", { name: title }));
+}
+
+// 저장하면 새 창을 닫는다. jsdom 의 window.close 는 문서를 없애서 가짜로 둔다.
+async function savedBody() {
+  const close = vi.spyOn(window, "close").mockImplementation(() => {});
+  press("등록");
+  await waitFor(() => expect(close).toHaveBeenCalled());
+  return callsTo("POST", "admin/coupons")[0]?.options.json;
+}
+
+test("CPN-02#7.1 적용 범위는 모든 상품이 골라져 있고 특정 상품을 고르면 고른 상품을 저장한다", async () => {
+  await openScope();
+  const scope = choices("쿠폰 적용 범위");
+  expect(scope.getByRole("radio", { name: "모든 상품" })).toBeChecked();
+
+  fireEvent.click(scope.getByRole("radio", { name: "특정 상품" }));
+  fireEvent.click(
+    await scope.findByRole("checkbox", { name: "5회권 (성장설계)" }),
+  );
+
+  expect(await savedBody()).toMatchObject({
+    scope_type: "product",
+    scope_category_keys: [],
+    scope_product_ids: ["g5"],
+    excluded_product_ids: [],
+  });
+});
+
+test("CPN-02#7.4 특정 카테고리의 선택지는 상품 관리의 상품 카테고리이고 고른 것을 저장한다", async () => {
+  await openScope();
+  const scope = choices("쿠폰 적용 범위");
+
+  fireEvent.click(scope.getByRole("radio", { name: "특정 카테고리" }));
+  fireEvent.click(await scope.findByRole("checkbox", { name: "심화탐구" }));
+
+  expect(await savedBody()).toMatchObject({
+    scope_type: "category",
+    scope_category_keys: ["inquiry"],
+    scope_product_ids: [],
+  });
+});
+
+test("CPN-02#8.1 적용 제외 상품은 지정 안 함이 골라져 있고 상품 지정에서 고른 상품을 저장한다", async () => {
+  await openScope();
+  const excluded = choices("적용 제외 상품");
+  expect(excluded.getByRole("radio", { name: "지정 안 함" })).toBeChecked();
+
+  fireEvent.click(excluded.getByRole("radio", { name: "상품 지정" }));
+  fireEvent.click(
+    await excluded.findByRole("checkbox", { name: "1회권 (성장설계)" }),
+  );
+
+  expect(await savedBody()).toMatchObject({
+    scope_type: "all",
+    excluded_product_ids: ["g1"],
+  });
+});
+
+test.each([
+  ["쿠폰 적용 범위", "특정 카테고리", "카테고리를 하나 이상 고르세요."],
+  ["쿠폰 적용 범위", "특정 상품", "상품을 하나 이상 고르세요."],
+  ["적용 제외 상품", "상품 지정", "상품을 하나 이상 고르세요."],
+])(
+  "CPN-02#7.1 CPN-02#8.1 %s에서 %s을 고르고 대상을 비우면 저장하지 않고 알린다",
+  async (title, radio, message) => {
+    await openScope();
+    const group = choices(title);
+    fireEvent.click(group.getByRole("radio", { name: radio }));
+
+    for (const button of ["등록", "임시저장"]) {
+      press(button);
+      expect(group.getByText(message)).toBeVisible();
+    }
+    expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+  },
+);
+
+test("CPN-02#5.3 최소 주문 금액 줄은 비율 할인과 금액 할인 모두 상품 범위 드롭다운, 금액 칸, 단위가 있다", async () => {
+  await openDesignated();
+  const benefit = group("혜택 설정");
+
+  for (const kind of ["비율 할인", "금액 할인"]) {
+    fireEvent.click(benefit.getByRole("radio", { name: kind }));
+    const min = benefit.getByRole("spinbutton", { name: "최소 주문 금액" });
+    const row = within(min.parentElement as HTMLElement);
+    const range = row.getByRole("combobox", {
+      name: "최소 주문 금액 상품 범위",
+    });
+    expect(range).toHaveDisplayValue("모든 상품");
+    expect(row.getByText("원")).toBeVisible();
+    expect(min).toHaveAttribute("placeholder", "0");
+  }
+});
+
+test("CPN-04#3.2 수정 화면의 최소 주문 금액 줄도 상품 범위 기본값이 모든 상품이다", async () => {
+  await openDesignatedEdit();
+  const min = screen.getByRole("spinbutton", { name: "최소 주문 금액" });
+  const row = within(min.parentElement as HTMLElement);
+  const range = row.getByRole("combobox", { name: "최소 주문 금액 상품 범위" });
+  expect(range).toHaveDisplayValue("모든 상품");
+  expect(row.getByText("원")).toBeVisible();
+  expect(min).toHaveAttribute("placeholder", "0");
 });

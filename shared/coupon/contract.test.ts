@@ -146,6 +146,43 @@ describe("couponSaveBody", () => {
   });
 });
 
+// CPN-02#7, #8: 적용 범위 셋 중 하나와 적용 제외 상품.
+describe("couponSaveBody 적용 범위", () => {
+  const PRODUCT = "7f3c2a10-5b1e-4c55-9a52-0f6d1f8f9b11";
+
+  test("범위 종류, 고른 카테고리와 상품, 적용 제외 상품을 저장한다", () => {
+    const parsed = couponSaveBody.parse({
+      ...PAYLOAD,
+      scope_type: "category",
+      scope_category_keys: ["goal"],
+      scope_product_ids: [],
+      excluded_product_ids: [PRODUCT],
+    });
+    expect(parsed).toMatchObject({
+      scope_type: "category",
+      scope_category_keys: ["goal"],
+      excluded_product_ids: [PRODUCT],
+    });
+    expect(
+      couponSaveBody.safeParse({ ...PAYLOAD, scope_type: "brand" }).success,
+    ).toBe(false);
+  });
+
+  test("특정 카테고리와 특정 상품은 고른 것이 없으면 거부한다", () => {
+    const category = couponSaveBody.safeParse({
+      ...PAYLOAD,
+      scope_type: "category",
+      scope_category_keys: [],
+    });
+    expect(category.error?.issues[0]?.path).toEqual(["scope_category_keys"]);
+    const product = couponSaveBody.safeParse({
+      ...PAYLOAD,
+      scope_type: "product",
+    });
+    expect(product.error?.issues[0]?.path).toEqual(["scope_product_ids"]);
+  });
+});
+
 describe("작은 요청 스키마", () => {
   test("발급은 uuid userId", () => {
     expect(grantBody.safeParse({ userId: "x" }).success).toBe(false);
@@ -161,6 +198,39 @@ describe("작은 요청 스키마", () => {
       false,
     );
     expect(userSearchQuery.parse({ q: "a".repeat(100) }).q).toHaveLength(100);
+  });
+});
+
+describe("자동발급 조건과 발급분 기한(CPN-03#3, #7)", () => {
+  const auto = {
+    grant_on_first_order: true,
+    valid_days: 30,
+    no_expiry: false,
+  };
+
+  test("첫 주문 조건, N일, 제한 없음을 받아 남긴다", () => {
+    expect(couponSaveBody.parse({ ...PAYLOAD, ...auto })).toMatchObject(auto);
+  });
+
+  test("발행 대상과 첫 주문 조건은 함께 받지 않는다", () => {
+    const targeted = {
+      ...PAYLOAD,
+      tenant_id: null,
+      grant_type: "granted",
+      grant_on_signup: false,
+      target_type: "all",
+    };
+    expect(couponSaveBody.safeParse(targeted).success).toBe(true);
+    expect(
+      couponSaveBody.safeParse({ ...targeted, grant_on_first_order: true })
+        .success,
+    ).toBe(false);
+  });
+
+  test("N일은 정수만 받는다", () => {
+    expect(
+      couponSaveBody.safeParse({ ...PAYLOAD, valid_days: 1.5 }).success,
+    ).toBe(false);
   });
 });
 
@@ -183,12 +253,19 @@ describe("응답 스키마", () => {
       stackable: false,
       grant_type: "auto",
       grant_on_signup: false,
+      grant_on_first_order: false,
+      valid_days: null,
+      no_expiry: false,
       target_type: null,
       target_tenant_ids: null,
       is_active: true,
       is_draft: false,
       ended_at: null,
       tenant_id: null,
+      scope_type: "all",
+      scope_category_keys: [],
+      scope_product_ids: [],
+      excluded_product_ids: [],
     };
     expect(
       couponListSchema.parse({
@@ -226,12 +303,19 @@ describe("응답 스키마", () => {
       stackable: false,
       grant_type: "auto",
       grant_on_signup: false,
+      grant_on_first_order: false,
+      valid_days: null,
+      no_expiry: false,
       target_type: null,
       target_tenant_ids: null,
       is_active: true,
       is_draft: false,
       ended_at: null,
       tenant_id: null,
+      scope_type: "all",
+      scope_category_keys: [],
+      scope_product_ids: [],
+      excluded_product_ids: [],
     };
     expect(
       couponListSchema.parse({

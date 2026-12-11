@@ -169,6 +169,7 @@ export default function PackageForm({
           onChange={setComponents}
         />
         <TenantScopeField
+          id="package-tenant"
           custom={custom}
           tenantId={tenantId}
           error={errors["package-tenant"]}

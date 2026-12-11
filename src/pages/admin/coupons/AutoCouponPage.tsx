@@ -3,6 +3,7 @@ import {
   autoErrors,
   autoForm,
   autoPayload,
+  isAutoIssued,
   rowToAutoForm,
 } from "@/pages/admin/coupons/form";
 import BasicSection from "@/pages/admin/coupons/form/BasicSection";
@@ -16,10 +17,10 @@ import SettingGroup from "@/pages/admin/coupons/form/SettingGroup";
 import UseLimitSection from "@/pages/admin/coupons/form/UseLimitSection";
 
 // 자동발급 쿠폰 등록(new/auto)과 수정(:id/auto). 목록에서 새 창으로 연다(CPN-03#1).
-// 수정은 임시저장 중인 가입 발급 쿠폰만 연다(CPN-04#2).
+// 수정은 임시저장 중인 자동발급 쿠폰만 연다(CPN-04#2).
 export default function AutoCouponPage() {
   return (
-    <DraftCouponLoader accepts={(row) => row.is_draft && row.grant_on_signup}>
+    <DraftCouponLoader accepts={(row) => row.is_draft && isAutoIssued(row)}>
       {(id, row) => (
         <CouponSettingScreen
           key={id}
@@ -32,7 +33,10 @@ export default function AutoCouponPage() {
           {(props) => (
             <>
               <SettingGroup title={SETTING_GROUP_TITLES.basic}>
-                <BasicSection {...props} target={<IssueConditionSection />} />
+                <BasicSection
+                  {...props}
+                  target={<IssueConditionSection {...props} />}
+                />
               </SettingGroup>
               <SettingGroup title={SETTING_GROUP_TITLES.benefit}>
                 <BenefitSection {...props} />
