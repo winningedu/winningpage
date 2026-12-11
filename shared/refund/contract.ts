@@ -82,7 +82,10 @@ export const refundDetailSchema = z.object({
   id: z.number(),
   order_id: z.string(),
   order_name: text,
+  /** 약관 기준 환불액이다. 창에서 조정한 신청도 조정 전 금액을 싣는다(REV-01-2#6). */
   amount: z.number(),
+  /** 창에서 사유와 함께 조정한 금액이다(REV-01-2#5). 조정하지 않았으면 null 이다. */
+  adjusted: z.object({ amount: z.number(), reason: z.string() }).nullable(),
   reason: text,
   status: refundStatusSchema,
   approval_status: z.string(),

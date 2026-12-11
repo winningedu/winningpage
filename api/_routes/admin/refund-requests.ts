@@ -180,7 +180,7 @@ export const refundRequests = adminFactory
     const { data: request, error } = await db
       .from("refund_requests")
       .select(
-        "id, order_id, order_name, amount, reason, status, approval_status, reject_reason, created_at, user_id, student_profile_id, account_parent_named, created_by_system, card_cancel_refused_at, refund_account_rejected_at",
+        "id, order_id, order_name, amount, reason, status, approval_status, reject_reason, created_at, user_id, student_profile_id, account_parent_named, quoted_amount, adjust_reason, created_by_system, card_cancel_refused_at, refund_account_rejected_at",
       )
       .eq("id", id)
       .maybeSingle();
@@ -209,10 +209,17 @@ export const refundRequests = adminFactory
       created_by_system,
       card_cancel_refused_at,
       refund_account_rejected_at,
+      quoted_amount,
+      adjust_reason,
       ...rest
     } = request;
     return c.json({
       ...rest,
+      // "환불 금액" 줄은 약관 기준 금액이고 창에서 조정한 금액은 따로 싣는다(REV-01-2#5, #6).
+      amount: quoted_amount ?? request.amount,
+      adjusted: adjust_reason
+        ? { amount: request.amount, reason: adjust_reason }
+        : null,
       payer_name: nameOf(user_id),
       student_name: nameOf(student_profile_id),
       // 결제한 학생에게 전화로 계좌를 확인하는 학부모 명의 신청에만 휴대폰을 내려준다.

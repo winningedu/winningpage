@@ -37,6 +37,7 @@ const DETAIL = {
   account_parent_named: false,
   payer_phone: null,
   card_only: false,
+  adjusted: null,
   account_rejected: false,
   order: {
     list_amount: 10000,

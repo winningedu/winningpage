@@ -326,6 +326,28 @@ describe("현금 환급", () => {
   });
 });
 
+const DETAIL = {
+  id: 7,
+  order_id: "o1",
+  order_name: "[이용권] 학습진단",
+  amount: 8000,
+  reason: "단순 변심",
+  status: "approved",
+  approval_status: "approved",
+  reject_reason: null,
+  created_at: "2026-12-01T00:00:00Z",
+  user_id: "u-payer",
+  student_profile_id: "u-student",
+  account_parent_named: false,
+};
+
+const DETAIL_ORDER = {
+  list_amount: 10000,
+  discount_amount: 2000,
+  amount: 8000,
+  paid_at: "2026-11-30T00:00:00Z",
+};
+
 describe("읽기", () => {
   test("GET /:id 는 신청, 이름, 주문 금액을 돌려준다", async () => {
     tables = {
@@ -371,6 +393,30 @@ describe("읽기", () => {
       account_parent_named: true,
       order: { list_amount: 10000, discount_amount: 2000, amount: 8000 },
     });
+  });
+
+  // 창을 다시 열면 "환불 금액" 줄은 약관 기준 금액이고, 조정한 금액과 사유는 따로 온다(REV-01-2#5, #6).
+  test.each([
+    [
+      { amount: 4000, quoted_amount: 8000, adjust_reason: "일부 이용" },
+      { amount: 8000, adjusted: { amount: 4000, reason: "일부 이용" } },
+    ],
+    [
+      { amount: 8000, quoted_amount: null, adjust_reason: null },
+      { amount: 8000, adjusted: null },
+    ],
+  ])("GET /:id 는 %o 를 %o 로 돌려준다", async (stored, expected) => {
+    tables = {
+      refund_requests: ok({ ...DETAIL, ...stored }),
+      orders: ok(DETAIL_ORDER),
+      profiles: ok([]),
+    };
+    setup("view");
+
+    const r = await callRoute(route("/:id"), { query: { id: "7" } });
+
+    expect(r.status).toBe(200);
+    expect(refundDetailSchema.parse(r.body)).toMatchObject(expected);
   });
 
   // 학부모 명의 계좌로 받는 환불은 송금 전에 결제한 학생에게 전화로 확인한다. 휴대폰은 그 경우에만 내려준다.
