@@ -6,8 +6,7 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
-
-export type ProductStatus = (typeof STATUS_OPTIONS)[number]["value"];
+import type { ProductStatus } from "@/pages/admin/products/types";
 
 interface DisplayPeriodFieldsProps {
   startsOn: string;
@@ -22,7 +21,7 @@ const STATUS_OPTIONS = [
   { value: "selling", label: "판매 중" },
   { value: "payment_closed", label: "제공 예정" },
   { value: "hidden", label: "숨김" },
-] as const;
+] as const satisfies readonly { value: ProductStatus; label: string }[];
 
 const RECOMMEND_OPTIONS = [
   { label: "ON", value: true },

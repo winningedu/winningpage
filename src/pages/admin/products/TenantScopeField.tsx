@@ -5,6 +5,14 @@ import {
 } from "@/pages/admin/products/api";
 import { FieldError, fieldProps } from "@/pages/admin/products/commonFields";
 
+interface TenantScopeFieldProps {
+  custom: boolean;
+  tenantId: string | null;
+  error: string | undefined;
+  onCustomChange: (custom: boolean) => void;
+  onTenantChange: (tenantId: string | null) => void;
+}
+
 const labelOf = (tenant: TenantOption) => `${tenant.code} | ${tenant.name}`;
 
 // 목록 자동완성 콤보박스. 고른 소속은 칩 하나이고 다른 소속을 고르면 바뀐다.
@@ -88,13 +96,7 @@ export default function TenantScopeField({
   error,
   onCustomChange,
   onTenantChange,
-}: {
-  custom: boolean;
-  tenantId: string | null;
-  error: string | undefined;
-  onCustomChange: (custom: boolean) => void;
-  onTenantChange: (tenantId: string | null) => void;
-}) {
+}: TenantScopeFieldProps) {
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-2 text-sm font-medium">노출 범위</legend>

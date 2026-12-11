@@ -24,7 +24,6 @@ import {
   displayPeriodErrors,
   FieldError,
   fieldProps,
-  type ProductStatus,
   RecommendChoices,
   StatusSelect,
   storedStatus,
@@ -32,6 +31,7 @@ import {
 import { discountRate } from "@/pages/admin/products/display";
 import { PRODUCTS_PATH } from "@/pages/admin/products/paths";
 import RadioChoices from "@/pages/admin/products/RadioChoices";
+import type { ProductStatus } from "@/pages/admin/products/types";
 import { reportAdminError } from "@/pages/admin/shared/adminErrors";
 import { toastSuccess } from "@/pages/admin/shared/adminToast";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";

@@ -2,10 +2,12 @@ import { MIN_SALE_PRICE } from "#core/product/price.js";
 import type { AdminProduct } from "@/pages/admin/products/api";
 import {
   displayPeriodErrors,
-  type ProductStatus,
   storedStatus,
 } from "@/pages/admin/products/commonFields";
-import type { ComponentDraft } from "@/pages/admin/products/types";
+import type {
+  ComponentDraft,
+  ProductStatus,
+} from "@/pages/admin/products/types";
 
 export interface PackageValues {
   categoryKey: string;

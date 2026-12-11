@@ -5,9 +5,10 @@
 // 카테고리는 products.service_key 묶음(이름 service_name, 설명 service_desc)이고, 상품이 아직 없는 카테고리만 product_categories 에 둔다.
 
 import { randomUUID } from "node:crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
 import { admin } from "#api/_lib/hono/admin.js";
-import { type AdminEnv, adminFactory } from "#api/_lib/hono/factory.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
 import {
   methodNotAllowed,
   notFound,
@@ -38,6 +39,8 @@ import {
 } from "#shared/products/contract.js";
 
 type AdminProduct = z.output<typeof adminProductSchema>;
+type PackageUpdate = z.output<typeof packageUpdateBody>;
+type PackageComponent = PackageUpdate["components"][number];
 type ProductCategory = z.output<typeof productCategorySchema>;
 type ProductList = z.output<typeof productListSchema>;
 type ProductRow = Omit<AdminProduct, "is_bundle" | "components">;
@@ -174,14 +177,10 @@ const packageUpdateRequest = packageUpdateBody.refine(
   { path: ["price"] },
 );
 
-type PackageUpdate = z.output<typeof packageUpdateRequest>;
-type PackageComponent = PackageUpdate["components"][number];
-type AdminClient = AdminEnv["Variables"]["supabaseAdmin"];
-
 // 고른 상품은 있어야 하고 묶음이 아니며 서비스가 같아야 한다.
 // 상품 id 가 없는 구성은 이미 그렇게 저장된 서비스(storedWithoutProduct)만 남긴다.
 async function componentsFit(
-  db: AdminClient,
+  db: SupabaseClient,
   components: PackageComponent[],
   storedWithoutProduct: Set<string>,
 ) {
@@ -242,7 +241,7 @@ function componentRow(component: PackageComponent) {
   };
 }
 
-async function readPackage(db: AdminClient, id: string) {
+async function readPackage(db: SupabaseClient, id: string) {
   const [product, parts] = await Promise.all([
     db.from("products").select(PRODUCT_COLUMNS).eq("id", id).maybeSingle(),
     db

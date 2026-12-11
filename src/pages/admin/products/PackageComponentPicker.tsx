@@ -9,6 +9,13 @@ import type { ComponentDraft } from "@/pages/admin/products/types";
 
 type DraftField = (typeof FIELDS)[number]["key"];
 
+interface PackageComponentPickerProps {
+  products: AdminProduct[];
+  picked: ComponentDraft[];
+  errors: Record<string, string>;
+  onChange: (next: ComponentDraft[]) => void;
+}
+
 const PLACEHOLDER = "패키지에 추가할 상품을 추가해주세요.";
 
 // 구성마다 넣는 칸. 값은 고른 상품에서 가져오지 않고 관리자가 넣는다.
@@ -24,12 +31,7 @@ export default function PackageComponentPicker({
   picked,
   errors,
   onChange,
-}: {
-  products: AdminProduct[];
-  picked: ComponentDraft[];
-  errors: Record<string, string>;
-  onChange: (next: ComponentDraft[]) => void;
-}) {
+}: PackageComponentPickerProps) {
   const [open, setOpen] = useState(false);
 
   function toggle(product: AdminProduct, programKey: string) {

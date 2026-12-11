@@ -3,6 +3,8 @@
 import { z } from "zod";
 import { uuidId } from "#shared/http/params.js";
 
+type PackageFields = z.output<typeof packageFields>;
+
 /** 상품 관리 라우트의 도메인 problem code. 공통 코드는 shared/http/codes.ts 다. */
 export const PRODUCT_ERROR = {
   PRODUCT_CATEGORY_DUPLICATE: "PRODUCT_CATEGORY_DUPLICATE",
@@ -174,8 +176,6 @@ const packageFields = z.object({
         new Set(items.map((item) => item.program_key)).size === items.length,
     ),
 });
-
-type PackageFields = z.output<typeof packageFields>;
 
 const priceFits = ({ list_price, price }: PackageFields) => price <= list_price;
 const periodFits = (body: PackageFields) =>
