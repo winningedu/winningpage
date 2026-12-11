@@ -10727,6 +10727,14 @@ export type Database = {
         Args: { p_order_item_id: number };
         Returns: boolean;
       };
+      fn_order_paid_split: {
+        Args: { p_order_id: string };
+        Returns: {
+          order_item_id: number;
+          paid_amount: number;
+          program_key: string;
+        }[];
+      };
       fn_order_payment_hold_interval: {
         Args: Record<PropertyKey, never>;
         Returns: string;

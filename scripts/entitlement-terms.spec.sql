@@ -120,4 +120,43 @@ select pg_temp.expect_text('PRD-03#4.3 패키지: 산 때의 구성과 개월',
   (select string_agg(program_key || ':' || granted_months, ',' order by program_key)
      from public.program_access_grants where order_id = 'ent-snap-2'), 'ent-a:1,ent-b:1');
 
+-- ---------------------------------------------------------------------
+-- PRD-04#10.9 실제 결제액을 구성마다 개별 정가 비율로 나누고 1원 밑은 올린다. 증정은 0원이다.
+-- ---------------------------------------------------------------------
+create function pg_temp.paid_of(p_order_id text) returns text
+language sql as $$
+  select string_agg(program_key || ':' || paid_amount, ',' order by program_key)
+    from public.program_access_grants where order_id = p_order_id and revoked_at is null
+$$;
+
+insert into public.products
+  (service_key, service_name, name, slug, program_key, list_price, price, duration_months, session_quota, validity_days)
+values
+  ('zb', 'spec', 'ent gift pack', 'ent-gift', 'ent-a', 80000, 50001, 1,    null, null),
+  ('zb', 'spec', 'ent big pack',  'ent-big',  'ent-a', 90000, 78000, 1,    null, null),
+  ('zb', 'spec', 'ent single',    'ent-single', 'ent-c', 3500, 3000, null, 1,    30);
+insert into public.bundle_items (product_id, program_key, duration_months, session_quota, validity_days, list_price)
+select p.id, c.k, 1, null, null, c.price
+  from public.products p
+  join (values ('ent-gift', 'ent-a', 50000), ('ent-gift', 'ent-b', 30000), ('ent-gift', 'ent-c', 0),
+               ('ent-big', 'ent-a', 50000), ('ent-big', 'ent-b', 30000)) as c(slug, k, price)
+    on c.slug = p.slug;
+
+select pg_temp.mk_order('ent-split-1', pg_temp.mk_student('split1'), array['ent-gift']);
+select pg_temp.grant_order('ent-split-1', '2026-01-15 10:00');
+select pg_temp.expect_text('PRD-04#10.9 패키지: 개별 정가 비율, 1원 올림, 증정 0원',
+  pg_temp.paid_of('ent-split-1'), 'ent-a:31251,ent-b:18751,ent-c:0');
+
+-- 쿠폰 주문: 실제 결제액 78,500원을 개별 정가 50,000 / 30,000 / 3,500 으로 나눈다(상품 자체 할인 뒤 값이 아니다).
+select pg_temp.mk_order('ent-split-2', pg_temp.mk_student('split2'), array['ent-big', 'ent-single'], 78500);
+select pg_temp.grant_order('ent-split-2', '2026-01-15 10:00');
+select pg_temp.expect_text('PRD-04#10.9 쿠폰 주문: 결제액을 줄 전체의 개별 정가로 나눈다',
+  pg_temp.paid_of('ent-split-2'), 'ent-a:47006,ent-b:28204,ent-c:3291');
+
+-- 쿠폰이 없으면 줄마다 그 줄의 결제액을 나눈다.
+select pg_temp.mk_order('ent-split-3', pg_temp.mk_student('split3'), array['ent-big', 'ent-single']);
+select pg_temp.grant_order('ent-split-3', '2026-01-15 10:00');
+select pg_temp.expect_text('PRD-04#10.9 쿠폰 없음: 줄 결제액을 나눈다',
+  pg_temp.paid_of('ent-split-3'), 'ent-a:48750,ent-b:29250,ent-c:3000');
+
 rollback;

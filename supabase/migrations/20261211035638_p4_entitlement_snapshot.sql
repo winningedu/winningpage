@@ -42,7 +42,49 @@ create trigger order_items_snapshot_terms
   before insert on public.order_items
   for each row execute function public.fn_order_items_snapshot_terms();
 
--- 3. 이용권 부여. 직전 정의(20261210212500_test_payment_sandbox.sql)에서 판매 조건과 기간 계산만 바꿨다.
+-- 3. 실제 결제액(쿠폰 할인 뒤)의 구성별 몫(PRD-04#10.9). 1원 밑은 올리고, 증정(개별 정가 0원)은 0원이다.
+-- 쿠폰이 있으면(주문 결제액이 상품 줄 합보다 작으면) 주문 전체를 개별 정가 비율로 나눈다. 단일 상품의 개별 정가는
+-- 상품 자체 할인 전 가격(order_items.list_price)이다. 이 읽기는 아직 닫히지 않은 CPN-Q22 를 따른다.
+-- 쿠폰이 없으면 줄마다 그 줄의 결제액을 그 줄의 구성끼리 나눈다.
+create function public.fn_order_paid_split(p_order_id text)
+    returns table (order_item_id bigint, program_key text, paid_amount integer)
+    language sql stable
+    set search_path to 'public', 'pg_temp'
+    as $$
+  with line as (
+    select oi.id, oi.quantity, oi.list_price, oi.price::bigint * oi.quantity as line_paid, p.program_key,
+           coalesce(oi.entitlement_snapshot, public.fn_product_entitlement_terms(p.id)) -> 'components' as components
+      from public.order_items oi
+      left join public.products p
+             on p.id = oi.product_id
+             or (oi.product_id is null and p.slug = oi.product_slug)
+     where oi.order_id = p_order_id
+  ), part as (
+    select l.id, l.line_paid, c.program_key is not null as in_package,
+           coalesce(c.program_key, l.program_key) as program_key,
+           coalesce(c.list_price::bigint, l.list_price::bigint * l.quantity) as list_weight
+      from line l
+      left join lateral jsonb_to_recordset(
+        case when jsonb_typeof(l.components) = 'array' then l.components else '[]'::jsonb end
+      ) as c(program_key text, list_price int) on true
+  ), money as (
+    select o.amount::bigint as amount, o.amount < (select sum(line_paid) from line) as has_coupon
+      from public.orders o
+     where o.id = p_order_id
+  ), share as (
+    select part.id, part.program_key,
+           case when m.has_coupon then m.amount else part.line_paid end as pool,
+           case when m.has_coupon or part.in_package then part.list_weight else 1 end as weight,
+           case when m.has_coupon then sum(part.list_weight) over ()
+                when part.in_package then sum(part.list_weight) over (partition by part.id)
+                else 1 end::bigint as total
+      from part cross join money m
+  )
+  select s.id, s.program_key, coalesce(div(s.pool * s.weight + s.total - 1, nullif(s.total, 0)), 0)::int
+    from share s
+$$;
+
+-- 4. 이용권 부여. 직전 정의(20261210212500_test_payment_sandbox.sql)에서 판매 조건, 결제액 나누기, 기간 계산만 바꿨다.
 create or replace function "public"."fn_grant_program_access_for_order"("p_order_id" "text", "p_user_id" "uuid", "p_paid_at" timestamp with time zone DEFAULT NULL::timestamp with time zone, "p_restore_revoked" boolean DEFAULT false) RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public', 'pg_temp'
@@ -62,8 +104,6 @@ declare
   v_inserted     int    := 0;
   v_is_bundle    boolean;
   v_components   jsonb;
-  v_total_list   numeric;
-  v_alloc        integer;
   v_skipped      jsonb  := '[]'::jsonb;
   v_service_keys text[] := '{}';
   v_blocked      text[] := '{}';
@@ -187,31 +227,13 @@ begin
     end if;
 
     if v_is_bundle then
-      -- 번들 분기, bundle_items 행별로 부여한다. paid_amount 는 list_price
-      -- 비율 안분(반올림), 마지막 행(program_key 오름차순)이 잔차를 흡수해
-      -- 합계가 라인 결제액(price*quantity)과 정확히 일치하게 한다.
-      select coalesce(sum(bi.list_price), 0) into v_total_list
-        from jsonb_to_recordset(v_components) as bi(list_price int);
-
+      -- 번들 분기, 구성마다 부여한다. paid_amount 는 fn_order_paid_split 의 몫이다.
       for v_bundle in
-        select bi.program_key, bi.duration_months, bi.session_quota, bi.validity_days,
-               row_number() over (order by bi.program_key) as rn,
-               count(*) over () as cnt,
-               coalesce(
-                 sum(round(bi.list_price::numeric * (v_item.price * v_item.quantity) / nullif(v_total_list, 0)))
-                   over (order by bi.program_key rows between unbounded preceding and 1 preceding),
-                 0
-               )::int as prior_alloc,
-               round(bi.list_price::numeric * (v_item.price * v_item.quantity) / nullif(v_total_list, 0))::int as row_alloc
+        select bi.program_key, bi.duration_months, bi.session_quota, bi.validity_days
           from jsonb_to_recordset(v_components)
                as bi(program_key text, duration_months int, session_quota int, validity_days int, list_price int)
          order by bi.program_key
       loop
-        v_alloc := case when v_bundle.rn = v_bundle.cnt
-                        then (v_item.price * v_item.quantity) - v_bundle.prior_alloc
-                        else v_bundle.row_alloc
-                   end;
-
         select * into v_existing
           from public.program_access
          where id = v_order.student_profile_id and program_key = v_bundle.program_key
@@ -280,7 +302,8 @@ begin
           v_order.student_profile_id, v_bundle.program_key, p_order_id, v_item.order_item_id,
           v_item.product_id, v_item.product_slug, 'payment',
           v_bundle.duration_months, v_bundle.session_quota,
-          v_alloc,
+          (select s.paid_amount from public.fn_order_paid_split(p_order_id) s
+            where s.order_item_id = v_item.order_item_id and s.program_key = v_bundle.program_key),
           v_start, v_expires,
           v_bundle.validity_days
         );
@@ -371,7 +394,8 @@ begin
       v_order.student_profile_id, v_item.program_key, p_order_id, v_item.order_item_id,
       v_item.product_id, v_item.product_slug, 'payment',
       v_item.duration_months, v_item.session_quota * coalesce(v_item.quantity, 1),
-      coalesce(v_item.price, 0) * coalesce(v_item.quantity, 1),
+      (select s.paid_amount from public.fn_order_paid_split(p_order_id) s
+        where s.order_item_id = v_item.order_item_id and s.program_key = v_item.program_key),
       v_start, v_expires,
       v_item.validity_days
     );
