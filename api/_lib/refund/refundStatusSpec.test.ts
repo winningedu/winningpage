@@ -35,7 +35,7 @@ describe("scripts/refund-status.spec.sql", () => {
     for (const name of [
       "fn_order_status_words: 일부 환불",
       "fn_order_status_words: 결제취소 주문의 현금처리중 늦은 입금 환불은 환불대기",
-      "fn_order_status_words: 결제 뒤 주문의 현금처리중만 있으면 결제완료",
+      "fn_order_status_words: 결제 뒤 주문의 현금처리중 온라인 신청은 열린 신청이라 환불대기",
       "fn_order_status_words: 입금기한만료(입금기한이 지난 가상계좌)",
       "fn_order_status_words: 입금기한만료(결제사 원본 EXPIRED)",
       "fn_order_status_words: 환불완료",

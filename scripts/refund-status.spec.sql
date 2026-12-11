@@ -145,16 +145,20 @@ $$;
 select pg_temp.mk_order('rs-partial', 'paid', 100000);
 select pg_temp.mk_req('rs-partial', 30000, 'completed');
 select pg_temp.mk_man('rs-partial', 20000, 'completed', 'rs-w-partial');
-select pg_temp.mk_req('rs-partial', 5000, 'cash_pending');
 select pg_temp.expect_text('fn_order_status_words: 일부 환불(처리완료 신청과 수동처리의 합)',
   pg_temp.words('rs-partial'), '결제완료/일부');
+select pg_temp.mk_order('rs-partial-cash', 'paid', 100000);
+select pg_temp.mk_req('rs-partial-cash', 30000, 'completed');
+select pg_temp.mk_req('rs-partial-cash', 5000, 'cash_pending');
+select pg_temp.expect_text('fn_order_status_words: 일부 환불한 주문도 현금처리중 신청이 있으면 환불대기',
+  pg_temp.words('rs-partial-cash'), '환불대기');
 select pg_temp.expect_text('fn_order_completed_refund_amount: 처리완료 신청과 처리완료 수동처리만 더한다',
   public.fn_order_completed_refund_amount('rs-partial')::text, '50000');
 
 select pg_temp.mk_order('rs-cash-paid', 'paid', 100000);
 select pg_temp.mk_req('rs-cash-paid', 100000, 'cash_pending');
-select pg_temp.expect_text('fn_order_status_words: 결제 뒤 주문의 현금처리중만 있으면 결제완료',
-  pg_temp.words('rs-cash-paid'), '결제완료');
+select pg_temp.expect_text('fn_order_status_words: 결제 뒤 주문의 현금처리중 온라인 신청은 열린 신청이라 환불대기',
+  pg_temp.words('rs-cash-paid'), '환불대기');
 
 select pg_temp.mk_order('rs-cash-canceled', 'canceled', 100000);
 select pg_temp.mk_req('rs-cash-canceled', 100000, 'cash_pending');
