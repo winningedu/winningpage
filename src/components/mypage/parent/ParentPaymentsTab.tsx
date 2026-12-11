@@ -6,7 +6,6 @@ import PaymentStatusBadge from "@/components/mypage/PaymentStatusBadge";
 import PaymentsLoadError from "@/components/mypage/PaymentsLoadError";
 import PaymentTable from "@/components/mypage/PaymentTable";
 import EnrollmentRequestModal from "@/components/mypage/parent/EnrollmentRequestModal";
-import RefundAccountModal from "@/components/mypage/parent/RefundAccountModal";
 import RefundApprovalModal from "@/components/mypage/parent/RefundApprovalModal";
 import {
   formatApprovedAt,
@@ -19,6 +18,7 @@ import {
   sortByStatusGroup,
 } from "@/components/mypage/paymentRows";
 import ReceiptModal from "@/components/mypage/ReceiptModal";
+import RefundAccountModal from "@/components/mypage/RefundAccountModal";
 import RefundNoticeModal from "@/components/mypage/RefundNoticeModal";
 import RefundRequestModal from "@/components/mypage/RefundRequestModal";
 import { useAuth } from "@/context/AuthProvider";

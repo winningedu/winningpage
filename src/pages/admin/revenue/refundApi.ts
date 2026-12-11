@@ -2,17 +2,27 @@
 // 돈과 환불 상태를 바꾸는 POST 는 Idempotency-Key 를 싣는다(@/lib/http/idempotency). 실패한 같은 요청은 같은 키, 성공 뒤에는 새 키다.
 
 import { queryOptions } from "@tanstack/react-query";
-import { completeRefundResponse } from "#shared/payment/complete-refund.js";
+import type { z } from "zod";
 import {
+  type completeRefundBody,
+  completeRefundResponse,
+} from "#shared/payment/complete-refund.js";
+import {
+  type RefundAmountInput,
+  type RefundCashBody,
   type RefundCashCompleteBody,
   type RefundTransitionBody,
   refundBadgeSchema,
+  refundCashAccountSchema,
+  refundCashExportSchema,
   refundCashPendingListSchema,
   refundDetailSchema,
   refundRowSchema,
 } from "#shared/refund/contract.js";
 import { ApiError, api } from "@/lib/http/client";
 import { idempotencyKey } from "@/lib/http/idempotency";
+
+type CardRefundAccount = z.input<typeof completeRefundBody>["account"];
 
 const BASE = "admin/refund-requests";
 
@@ -42,6 +52,23 @@ export const refundCashPendingQuery = queryOptions({
     ).items,
 });
 
+// 전체 번호는 누를 때마다 새로 받는다. 서버가 열람을 접근 기록에 남기므로 캐시하지 않는다(REV-01#16.3).
+export const fetchCashAccount = ({
+  source,
+  id,
+}: {
+  source: "request" | "manual";
+  id: number;
+}) =>
+  api
+    .get(`${BASE}/cash-pending/${source}/${id}/account`)
+    .json(refundCashAccountSchema);
+
+// 전체 계좌번호가 실린 내려받기 줄이다. 서버가 마스킹 해제로 남긴다.
+export const fetchCashExport = async () =>
+  (await api.get(`${BASE}/cash-pending/export`).json(refundCashExportSchema))
+    .items;
+
 export const refundBadgeQuery = queryOptions({
   queryKey: refundKeys.badge(),
   queryFn: async ({ signal }) =>
@@ -69,8 +96,8 @@ export function transitionRefund(id: number, body: RefundTransitionBody) {
   return post(transitionKey, `${BASE}/${id}/transition`, body);
 }
 
-export function startCashRefund(id: number) {
-  return post(cashKey, `${BASE}/${id}/cash`, {});
+export function startCashRefund(id: number, body: RefundCashBody) {
+  return post(cashKey, `${BASE}/${id}/cash`, body);
 }
 
 export function completeCashRefund(id: number, body: RefundCashCompleteBody) {
@@ -83,9 +110,13 @@ const cardRefundKey = idempotencyKey();
  * 카드 환불. 토스 결제취소가 성공해야만 완료로 바뀐다. 서버가 환불 건 id 로 토스 멱등 키를 고정하고,
  * 돈을 바꾸는 POST 라 Idempotency-Key 도 필수다(api/_routes/payment/complete-refund.ts). 계약은 shared/payment/complete-refund.ts 다.
  */
-export async function completeCardRefund(refundRequestId: number) {
+export async function completeCardRefund(
+  refundRequestId: number,
+  account?: CardRefundAccount,
+  adjustment: RefundAmountInput = {},
+) {
   const path = "complete-refund";
-  const json = { refundRequestId };
+  const json = { refundRequestId, ...adjustment, ...(account && { account }) };
   const call = cardRefundKey.start(path, json);
   try {
     const result = await api

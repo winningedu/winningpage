@@ -87,6 +87,14 @@ function csvEscape(value: unknown): string {
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
+// 계좌번호처럼 숫자로만 된 글자는 Excel 이 숫자로 읽어 앞자리 0 을 지운다. 따옴표 안에서 앞에 탭을 붙여 글자로 읽힌다(REV-01#18).
+function csvCell(value: unknown, type?: CellType): string {
+  const text = formatValue(value, type);
+  return type === "digits" && /^\d+$/.test(text)
+    ? `"\t${text}"`
+    : csvEscape(text);
+}
+
 export function csvHeader(columns: Pick<CsvColumn, "label">[]): string {
   return columns.map((column) => csvEscape(column.label)).join(",");
 }
@@ -102,9 +110,7 @@ export function csvBody(
   // 라벨(수시/정시)로 내보내면 Supabase 재업로드 시 category CHECK 제약을 위반한다.
   return rows
     .map((row) =>
-      columns
-        .map((column) => csvEscape(formatValue(row[column.key], column.type)))
-        .join(","),
+      columns.map((column) => csvCell(row[column.key], column.type)).join(","),
     )
     .join("\n");
 }

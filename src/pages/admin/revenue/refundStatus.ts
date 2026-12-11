@@ -18,6 +18,11 @@ interface PaymentLines {
   salePrice: number;
 }
 
+interface RefundLimit {
+  amount: number;
+  byProvider: boolean;
+}
+
 interface RefundSubmit {
   method: RefundMethod | null;
   amount: number;
@@ -94,6 +99,35 @@ export function paymentLines(
 
 export function formatWon(amount: number): string {
   return `${amount.toLocaleString("ko-KR")}원`;
+}
+
+/**
+ * 최대 환불 금액(REV-01-2#4, #5). 카드 환불은 결제사에서 더 취소할 수 있는 금액도 넘지 못하고, 그 상한 때문에 낮아졌는지를 같이 알린다.
+ */
+export function refundLimit(
+  detail: Pick<RefundDetail, "max_refund" | "provider_balance">,
+  method: RefundMethod | null,
+): RefundLimit {
+  const { max_refund: max, provider_balance: balance } = detail;
+  return method === "card" && balance !== null && balance < max
+    ? { amount: balance, byProvider: true }
+    : { amount: max, byProvider: false };
+}
+
+/** 기준 환불액을 상한까지 줄였을 때 "최종 환불 금액" 칸 아래에 보이는 안내(REV-01-2#4). 줄이지 않았으면 null. */
+export function refundLimitNotice(
+  detail: Pick<RefundDetail, "amount" | "max_refund" | "order">,
+  limit: RefundLimit,
+): string | null {
+  if (detail.amount <= limit.amount) return null;
+  if (limit.byProvider) {
+    return `결제사에서 취소할 수 있는 금액 ${formatWon(limit.amount)}으로 맞췄습니다.`;
+  }
+  // 이미 환불한 금액은 주문의 낸 금액에서 구한다. 주문을 못 읽었으면 지어내지 않는다.
+  if (!detail.order) return null;
+  const refunded = detail.order.amount - detail.max_refund;
+  const max = formatWon(limit.amount);
+  return `환불 금액이 최대 환불 금액 ${max}(낸 금액에서 이미 환불한 ${formatWon(refunded)}을 뺀 값)을 넘어 ${max}으로 맞췄습니다.`;
 }
 
 /** 승인 버튼 글자(REV-01-2#9). 금액은 최종 환불 금액이다. */

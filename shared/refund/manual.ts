@@ -2,6 +2,7 @@
 // 컨텍스트 모양은 fn_manual_refund_context(supabase/migrations/20261208065858_manual_refund_context.sql)가 돌려주는 jsonb 와 같다.
 
 import { z } from "zod";
+import { passUsageSchema } from "#shared/refund/contract.js";
 
 export type ManualRefundContext = z.output<typeof manualRefundContextSchema>;
 
@@ -47,6 +48,8 @@ const contextItemSchema = z.object({
   name: text,
   live: z.boolean(),
   revoked: z.boolean(),
+  /** 사용 횟수와 유효기간(REV-01-2#2). DB 함수가 아니라 API 가 붙인다. 이용권이 여럿이거나 없으면 null 이다. */
+  pass_usage: passUsageSchema.nullable(),
 });
 
 const refundAccountHintSchema = z.object({
@@ -75,6 +78,8 @@ export const manualRefundContextSchema = z.object({
   student_paid: z.boolean(),
   refund_account_hint: refundAccountHintSchema.nullable(),
   has_live_pass: z.boolean(),
+  /** 원 결제수단으로 돌려줄 수 없어 현금 환급을 고를 수 있다(REV-01-2#7). fn_manual_refund_cash_allowed 가 판정하고 API 가 붙인다. */
+  cash_allowed: z.boolean(),
   /** 결제한 회원의 회원 정보 휴대폰이다. 학생이 결제하고 학부모 명의 계좌로 받는 현금 전용 건에서만 채운다(DB 함수가 아니라 API 가 profiles 에서 읽어 붙인다). */
   payer_phone: text,
   items: z.array(contextItemSchema),

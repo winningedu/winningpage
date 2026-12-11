@@ -41,6 +41,7 @@ const CONTEXT = {
   student_paid: false,
   refund_account_hint: null,
   has_live_pass: true,
+  cash_allowed: true,
   items: [
     {
       order_item_id: 11,
@@ -229,6 +230,26 @@ describe("수동처리 창 취소 상품과 승인", () => {
 });
 
 describe("수동처리 창 취소 상품 줄", () => {
+  test("상품마다 사용 횟수와 유효기간을 보인다(REV-01-2#2)", async () => {
+    const usage = { used: 3, total: 20, months: 1, days: null };
+    http.get.mockImplementation((path: string) => ({
+      json: async () =>
+        path.endsWith("/context")
+          ? {
+              ...CONTEXT,
+              items: [{ ...CONTEXT.items[0], pass_usage: usage }],
+            }
+          : QUOTE,
+    }));
+    renderDialog();
+
+    const box = await screen.findByRole("checkbox", {
+      name: "[이용권] 학습진단",
+    });
+    expect(box.closest("li")).toHaveTextContent("사용 횟수3회/20회");
+    expect(box.closest("li")).toHaveTextContent("유효기간1개월");
+  });
+
   test("상품명 줄 이름과 결제일시를 보인다", async () => {
     renderDialog();
 
@@ -377,6 +398,20 @@ describe("수동처리 창 환불 방법", () => {
     );
   }
 
+  test("원 결제수단으로 돌려줄 수 있는 결제는 현금 환급을 고를 수 없다(REV-01-2#7)", async () => {
+    context = { ...CONTEXT, cash_allowed: false };
+    renderDialog();
+
+    expect(
+      await screen.findByRole("radio", {
+        name: "카드 환불 (토스페이먼츠 연동)",
+      }),
+    ).toBeChecked();
+    expect(
+      screen.queryByRole("radio", { name: "현금 환급 (수기 송금)" }),
+    ).not.toBeInTheDocument();
+  });
+
   test("처음에는 카드 환불이 골라져 있고 현금 환급을 고르면 현금처리중 등록 문구를 띄운다", async () => {
     renderDialog();
     expect(
@@ -390,12 +425,34 @@ describe("수동처리 창 환불 방법", () => {
       screen.getByRole("radio", { name: "현금 환급 (수기 송금)" }),
     );
     fireEvent.click(await approveButton());
+    expect(
+      await screen.findByText("환불 계좌 정보를 모두 입력해주세요."),
+    ).toBeVisible();
+    expect(http.post).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("환불 은행"), {
+      target: { value: "88" },
+    });
+    fireEvent.change(screen.getByLabelText("환불 계좌번호"), {
+      target: { value: "110-123-456" },
+    });
+    fireEvent.change(screen.getByLabelText("예금주"), {
+      target: { value: "홍길동" },
+    });
+    fireEvent.click(await approveButton());
 
     await waitFor(() => expect(http.post).toHaveBeenCalled());
     expect(http.post).toHaveBeenCalledWith(
       "admin/manual-refunds",
       expect.objectContaining({
-        json: expect.objectContaining({ method: "cash" }),
+        json: expect.objectContaining({
+          method: "cash",
+          refundAccount: {
+            bank: "88",
+            accountNumber: "110123456",
+            holder: "홍길동",
+          },
+        }),
       }),
     );
     expect(await toastTitle()).toHaveTextContent(

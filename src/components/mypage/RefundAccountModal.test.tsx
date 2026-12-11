@@ -33,7 +33,7 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
-import RefundAccountModal from "@/components/mypage/parent/RefundAccountModal";
+import RefundAccountModal from "@/components/mypage/RefundAccountModal";
 import { ApiError } from "@/lib/http/client";
 
 const REQUEST = { id: 7, order_name: "위닝 목표관리" };

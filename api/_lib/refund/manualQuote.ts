@@ -29,9 +29,9 @@ export async function manualRefundQuote(
     p_order_id: input.orderId,
   });
   if (context.error) throwManualRpcError(context.error);
-  const { payer_time_zone, max_refund } = manualRefundContextSchema.parse(
-    context.data,
-  );
+  const { payer_time_zone, max_refund } = manualRefundContextSchema
+    .pick({ payer_time_zone: true, max_refund: true })
+    .parse(context.data);
   if (!payer_time_zone) throwManualRpcError({ code: "WC146" });
 
   const quote = await client.rpc("fn_refund_quote", {
