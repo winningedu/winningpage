@@ -571,3 +571,96 @@ describe("읽기", () => {
     expect(r.status).toBe(403);
   });
 });
+
+describe("PATCH /:id/memo (REV-02-1#2)", () => {
+  const patch = (memo: unknown) =>
+    callRoute(route("/:id/memo"), {
+      method: "PATCH",
+      query: { id: "7" },
+      body: { memo },
+    });
+
+  // update 가 붙은 쿼리는 조건부 갱신, 아니면 그 신청이 있는지 보는 읽기다.
+  const requests =
+    (updated: unknown, existing: unknown = { id: 7 }): Respond =>
+    (query) => ({
+      data: argsOf(query, "update") ? updated : existing,
+      error: null,
+    });
+
+  test("메모를 덮어쓰고, 닫히지 않은 신청만 고르는 조건부 갱신이다", async () => {
+    tables = {
+      refund_requests: requests({ id: 7, admin_memo: "통화 후 처리" }),
+    };
+    const admin = setup("edit");
+
+    const r = await patch("통화 후 처리");
+
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ id: 7, admin_memo: "통화 후 처리" });
+    const update = firstQuery(admin, "refund_requests");
+    expect(argsOf(update, "update")?.[0]).toEqual({
+      admin_memo: "통화 후 처리",
+    });
+    expect(argsOf(update, "eq")).toEqual(["id", 7]);
+    expect(argsOf(update, "not")).toEqual([
+      "status",
+      "in",
+      "(completed,rejected)",
+    ]);
+    expect(argsOf(update, "neq")).toEqual(["approval_status", "rejected"]);
+  });
+
+  test("빈 메모는 null 로 비운다", async () => {
+    tables = { refund_requests: requests({ id: 7, admin_memo: null }) };
+    const admin = setup("edit");
+
+    const r = await patch("  ");
+
+    expect(r.status).toBe(200);
+    expect(argsOf(firstQuery(admin, "refund_requests"), "update")?.[0]).toEqual(
+      { admin_memo: null },
+    );
+  });
+
+  test("환불완료, 반려, 취소로 닫힌 신청은 409 REFUND_CLOSED 다", async () => {
+    tables = { refund_requests: requests(null) };
+    setup("edit");
+
+    const r = await patch("뒤늦은 메모");
+
+    expect(r.status).toBe(409);
+    expect(problemCode(r.body)).toBe("REFUND_CLOSED");
+  });
+
+  test("없는 신청은 404 다", async () => {
+    tables = { refund_requests: requests(null, null) };
+    setup("edit");
+
+    const r = await patch("메모");
+
+    expect(r.status).toBe(404);
+  });
+
+  test("조회 권한만 있으면 403 이고 쓰지 않는다", async () => {
+    const admin = setup("view");
+
+    const r = await patch("메모");
+
+    expect(r.status).toBe(403);
+    expect(admin.queries.map((query) => query.table)).not.toContain(
+      "refund_requests",
+    );
+  });
+
+  test("2000자를 넘으면 400 이고 쓰지 않는다", async () => {
+    const admin = setup("edit");
+
+    const r = await patch("가".repeat(2001));
+
+    expect(r.status).toBe(400);
+    expect(admin.queries.map((query) => query.table)).not.toContain(
+      "refund_requests",
+    );
+  });
+});

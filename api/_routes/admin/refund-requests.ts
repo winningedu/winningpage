@@ -9,10 +9,13 @@ import {
   type RefundBadge,
   type RefundCashPendingList,
   type RefundDetail,
+  type RefundMemo,
   type RefundRow,
   refundCashCompleteBody,
   refundCashPendingListSchema,
   refundIdParams,
+  refundMemoBody,
+  refundMemoSchema,
   refundRowSchema,
   refundTransitionBody,
 } from "#shared/refund/contract.js";
@@ -223,6 +226,44 @@ export const refundRequests = adminFactory
     } satisfies RefundDetail);
   })
   .all("/:id", methodNotAllowed("GET"))
+  // PATCH /:id/memo { memo }: 관리자 메모 저장(REV-02-1#2). 환불완료와 반려(학부모 반려 포함)로 닫힌 신청은 쓰지 않는다.
+  // 조건부 갱신 한 문장이라 저장 중에 신청이 닫혀도 닫힌 행은 바뀌지 않는다. 값을 덮어쓰므로 같은 요청을 다시 보내도 결과가 같다.
+  .patch(
+    "/:id/memo",
+    editGuard,
+    validate("param", refundIdParams),
+    validate("json", refundMemoBody),
+    async (c) => {
+      const db = c.var.supabaseAdmin;
+      const { id } = c.req.valid("param");
+      const { memo } = c.req.valid("json");
+      const { data, error } = await db
+        .from("refund_requests")
+        .update({ admin_memo: memo.trim() === "" ? null : memo })
+        .eq("id", id)
+        .not("status", "in", "(completed,rejected)")
+        .neq("approval_status", "rejected")
+        .select("id, admin_memo")
+        .maybeSingle();
+      if (error) throw new Error("refund memo update failed");
+      if (data) {
+        return c.json(refundMemoSchema.parse(data) satisfies RefundMemo);
+      }
+      const existing = await db
+        .from("refund_requests")
+        .select("id")
+        .eq("id", id)
+        .maybeSingle();
+      if (existing.error) throw new Error("refund_requests read failed");
+      if (!existing.data) throw notFound("환불 신청");
+      throw new ProblemError(
+        409,
+        "닫힌 환불 신청의 메모는 고칠 수 없습니다.",
+        "REFUND_CLOSED",
+      );
+    },
+  )
+  .all("/:id/memo", methodNotAllowed("PATCH"))
   // POST /:id/transition { action, reason? }: 검토 시작, 승인, 반려(REV-02#5, #6).
   .post(
     "/:id/transition",

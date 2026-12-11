@@ -16,6 +16,10 @@ export type RefundCashCompleteBody = z.input<typeof refundCashCompleteBody>;
 
 export type RefundDetail = z.output<typeof refundDetailSchema>;
 
+export type RefundMemoBody = z.input<typeof refundMemoBody>;
+
+export type RefundMemo = z.output<typeof refundMemoSchema>;
+
 export type RefundRow = z.output<typeof refundRowSchema>;
 
 export type RefundCashPendingList = z.output<
@@ -40,6 +44,8 @@ export const REFUND_BADGE_STATUSES = ["requested", "reviewing"] as const;
 
 export const REJECT_REASON_MAX = 200;
 export const TRANSFER_PROOF_MAX = 500;
+/** refund_requests.admin_memo 의 CHECK(supabase/migrations 의 refund_request_memo)와 같은 상한. */
+export const REFUND_MEMO_MAX = 2000;
 
 export const refundIdParams = z.object({
   id: z.coerce.number().int().positive(),
@@ -119,6 +125,16 @@ export const refundCashPendingListSchema = z.object({
       account_parent_named: z.boolean(),
     }),
   ),
+});
+
+/** 관리자 메모 저장(REV-02-1#2). 덮어쓰고 이력은 두지 않는다. 빈 글은 서버가 비운다. */
+export const refundMemoBody = z.object({
+  memo: z.string().max(REFUND_MEMO_MAX),
+});
+
+export const refundMemoSchema = z.object({
+  id: z.number(),
+  admin_memo: z.string().nullable(),
 });
 
 export const refundBadgeSchema = z.object({
