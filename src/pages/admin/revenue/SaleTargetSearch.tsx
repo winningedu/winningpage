@@ -29,7 +29,21 @@ const COLUMNS = [
   "관리",
 ];
 
-export default function SaleTargetSearch() {
+interface SaleTargetSearchProps {
+  /** 취소하지 않은 줄의 버튼을 눌렀다. lines 는 그 주문의 줄 전부다. */
+  onPick: (
+    kind: "adjust" | "cancel",
+    target: SaleTarget,
+    lines: SaleTarget[],
+  ) => void;
+  /** 새로 조회하거나 고를 수 없는 건을 눌러 고른 대상을 버린다. */
+  onReset: () => void;
+}
+
+export default function SaleTargetSearch({
+  onPick,
+  onReset,
+}: SaleTargetSearchProps) {
   const [typed, setTyped] = useState("");
   const [keyword, setKeyword] = useState("");
   const [notice, setNotice] = useState("");
@@ -42,8 +56,15 @@ export default function SaleTargetSearch() {
         : "대상을 조회하지 못했어요."
       : "");
 
-  function pick(target: SaleTarget) {
+  function pick(kind: "adjust" | "cancel", target: SaleTarget) {
     setNotice(target.cancelled ? "이미 취소된 매출 건입니다." : "");
+    if (target.cancelled) onReset();
+    else {
+      const lines = (query.data ?? []).filter(
+        (line) => line.order_id === target.order_id,
+      );
+      onPick(kind, target, lines);
+    }
   }
 
   function submit(event: FormEvent) {
@@ -52,6 +73,7 @@ export default function SaleTargetSearch() {
     setNotice(
       next === "" ? "이름, 주문번호 또는 승인번호를 입력해주세요." : "",
     );
+    onReset();
     if (next === "") return;
     // 같은 검색어를 다시 누르면 새로 읽는다.
     if (next === keyword) void query.refetch();
@@ -92,7 +114,7 @@ function TargetTable({
   onPick,
 }: {
   targets: SaleTarget[];
-  onPick: (target: SaleTarget) => void;
+  onPick: (kind: "adjust" | "cancel", target: SaleTarget) => void;
 }) {
   return (
     <div className="mt-4">
@@ -137,13 +159,13 @@ function TargetTable({
                   <div className="flex gap-2">
                     <ActionButton
                       variant="light"
-                      onClick={() => onPick(target)}
+                      onClick={() => onPick("adjust", target)}
                     >
                       매출조정
                     </ActionButton>
                     <ActionButton
                       variant="light"
-                      onClick={() => onPick(target)}
+                      onClick={() => onPick("cancel", target)}
                     >
                       매출취소
                     </ActionButton>

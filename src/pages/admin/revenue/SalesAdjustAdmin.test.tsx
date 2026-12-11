@@ -128,12 +128,18 @@ describe("대상 조회", () => {
   });
 });
 
-describe("대상 선택", () => {
-  const pick = async (name: "매출조정" | "매출취소") => {
-    search("김학생");
-    fireEvent.click(within(await resultTable()).getByRole("button", { name }));
-  };
+async function pick(name: "매출조정" | "매출취소", row = 0) {
+  search("김학생");
+  const buttons = within(await resultTable()).getAllByRole("button", { name });
+  fireEvent.click(buttons[row] as HTMLElement);
+}
 
+const processArea = () =>
+  within(screen.getByRole("region", { name: "처리 내용 입력" }));
+
+const textbox = (name: string) => processArea().getByRole("textbox", { name });
+
+describe("대상 선택", () => {
   test.each(["매출조정", "매출취소"] as const)(
     "이미 취소한 건의 %s 를 누르면 안내하고 처리 칸을 열지 않는다",
     async (name) => {
@@ -163,5 +169,39 @@ describe("처리 내용 입력", () => {
       "먼저 대상을 조회 후 선택해주세요.",
     );
     expect(http.post).not.toHaveBeenCalled();
+  });
+});
+
+describe("매출조정 입력", () => {
+  test("대상 정보와 조정 칸을 보이고 조정 전 금액은 고칠 수 없다", async () => {
+    targets = [TARGET];
+    renderScreen();
+
+    await pick("매출조정");
+
+    const area = screen.getByRole("region", { name: "처리 내용 입력" });
+    for (const text of [
+      "주문번호ORD-1",
+      "승인번호30123456",
+      "수강자명김학생",
+      "프로그램[이용권] 학습진단",
+      `결제일시${formatDateTime(TARGET.paid_at)}`,
+      "실납부금액90,000원",
+    ]) {
+      expect(area).toHaveTextContent(text);
+    }
+    expect(
+      within(processArea().getByRole("combobox", { name: "조정 유형" }))
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["특수사항", "기타사항", "업무실수"]);
+    expect(textbox("조정 전 금액")).toHaveValue("90,000원");
+    expect(textbox("조정 전 금액")).toHaveAttribute("readonly");
+    expect(textbox("조정 후 금액")).toHaveValue("");
+    expect(textbox("처리자")).toHaveValue("");
+    expect(textbox("세부 내용")).toHaveAttribute(
+      "placeholder",
+      "환불 사유가 아닌 특수사항 / 기타사항 / 업무실수 등 구체적인 조정 내용을 입력하세요",
+    );
   });
 });
