@@ -50,6 +50,7 @@ const day = (patch: Record<string, unknown> = {}) => ({
   net_amount: 13000,
   closed_at: null,
   status: "open",
+  closable: true,
   ...patch,
 });
 
@@ -78,9 +79,13 @@ beforeEach(() => {
   http.get.mockReturnValue(
     reply({
       items: [
-        day({ settlement_date: "2026-12-03", status: "in_progress" }),
+        day({ settlement_date: "2026-12-03", closable: false }),
         day({ settlement_date: "2026-12-02" }),
-        day({ closed_at: "2026-12-02T01:00:00Z", status: "closed" }),
+        day({
+          closed_at: "2026-12-02T01:00:00Z",
+          status: "closed",
+          closable: false,
+        }),
       ],
     }),
   );
@@ -105,7 +110,7 @@ describe("DailySettlementAdmin", () => {
       "관리",
     ]);
     const [today, open, closed] = rows.slice(1) as HTMLElement[];
-    expect(within(today as HTMLElement).getByText("진행중")).toBeTruthy();
+    expect(within(today as HTMLElement).getByText("미마감")).toBeTruthy();
     expect(within(today as HTMLElement).queryByRole("button")).toBeNull();
     expect(within(open as HTMLElement).getByText("미마감")).toBeTruthy();
     expect(within(open as HTMLElement).getByText("18,000원")).toBeTruthy();
@@ -127,6 +132,7 @@ describe("DailySettlementAdmin", () => {
           settlement_date: "2026-12-02",
           status: "closed",
           closed_at: "2026-12-03T00:00:00Z",
+          closable: false,
         }),
       ),
     );
