@@ -12,6 +12,52 @@ import { toastSuccess } from "@/pages/admin/shared/adminToast";
 import { type ProductCategory, useCreateProduct, useProductList } from "./api";
 import { PRODUCTS_PATH } from "./paths";
 
+type RequiredField = "category" | "name" | "listPrice";
+type FieldErrors = Partial<Record<RequiredField, string>>;
+
+const FIELD_ID: Record<RequiredField, string> = {
+  category: "product-category",
+  name: "product-name",
+  listPrice: "product-list-price",
+};
+
+// 입력 칸에 붙이는 id 와 오류 연결 속성.
+function fieldProps(field: RequiredField, errors: FieldErrors) {
+  return {
+    id: FIELD_ID[field],
+    "aria-invalid": Boolean(errors[field]),
+    "aria-describedby": errors[field] ? `${FIELD_ID[field]}-error` : undefined,
+  };
+}
+
+function FieldError({
+  field,
+  errors,
+}: {
+  field: RequiredField;
+  errors: FieldErrors;
+}) {
+  if (!errors[field]) return null;
+  return (
+    <p id={`${FIELD_ID[field]}-error`} className="text-sm text-red-600">
+      {errors[field]}
+    </p>
+  );
+}
+
+// 필수 칸이 빈 곳. 화면 순서대로 담아 첫 칸에 초점을 옮긴다.
+function requiredErrors(
+  categoryKey: string,
+  name: string,
+  listPrice: string,
+): FieldErrors {
+  const errors: FieldErrors = {};
+  if (categoryKey === "") errors.category = "카테고리를 선택해주세요";
+  if (name.trim() === "") errors.name = "상품명을 작성해주세요";
+  if (!/^\d+$/.test(listPrice)) errors.listPrice = "정상가를 작성해주세요.";
+  return errors;
+}
+
 // 단일 상품 등록(PRD-02). 카테고리 선택지는 목록 조회 결과에서 읽는다.
 export default function ProductCreatePage() {
   const query = useProductList();
@@ -38,9 +84,17 @@ function ProductCreateForm({ categories }: { categories: ProductCategory[] }) {
   const [name, setName] = useState("");
   const [summary, setSummary] = useState("");
   const [listPrice, setListPrice] = useState("");
+  const [errors, setErrors] = useState<FieldErrors>({});
 
   function register(event: React.FormEvent) {
     event.preventDefault();
+    const found = requiredErrors(categoryKey, name, listPrice);
+    setErrors(found);
+    const first = Object.keys(found)[0] as RequiredField | undefined;
+    if (first) {
+      document.getElementById(FIELD_ID[first])?.focus();
+      return;
+    }
     const price = Number(listPrice);
     create.mutate(
       {
@@ -74,7 +128,7 @@ function ProductCreateForm({ categories }: { categories: ProductCategory[] }) {
         <div className="flex flex-col gap-2">
           <Label htmlFor="product-category">카테고리(필수)</Label>
           <NativeSelect
-            id="product-category"
+            {...fieldProps("category", errors)}
             value={categoryKey}
             onChange={(event) => setCategoryKey(event.target.value)}
           >
@@ -85,16 +139,18 @@ function ProductCreateForm({ categories }: { categories: ProductCategory[] }) {
               </NativeSelectOption>
             ))}
           </NativeSelect>
+          <FieldError field="category" errors={errors} />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="product-name">상품명(필수)</Label>
           <Input
-            id="product-name"
+            {...fieldProps("name", errors)}
             value={name}
             maxLength={100}
             placeholder="상품명을 작성해주세요"
             onChange={(event) => setName(event.target.value)}
           />
+          <FieldError field="name" errors={errors} />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="product-summary">상품 간단 설명</Label>
@@ -109,7 +165,7 @@ function ProductCreateForm({ categories }: { categories: ProductCategory[] }) {
         <div className="flex flex-col gap-2">
           <Label htmlFor="product-list-price">정상가(원) (필수)</Label>
           <Input
-            id="product-list-price"
+            {...fieldProps("listPrice", errors)}
             type="number"
             min={0}
             step={1}
@@ -117,6 +173,7 @@ function ProductCreateForm({ categories }: { categories: ProductCategory[] }) {
             placeholder="정상가를 작성해주세요."
             onChange={(event) => setListPrice(event.target.value)}
           />
+          <FieldError field="listPrice" errors={errors} />
         </div>
       </div>
 

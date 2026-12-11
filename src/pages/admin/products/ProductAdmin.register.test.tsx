@@ -111,4 +111,37 @@ describe("단일 상품 등록 화면", () => {
       },
     ]);
   });
+
+  test("필수값이 비면 보내지 않고 빈 칸마다 글로 알린다", async () => {
+    await openForm();
+
+    register();
+
+    expect(input("카테고리(필수)")).toHaveAccessibleDescription(
+      "카테고리를 선택해주세요",
+    );
+    expect(input("상품명(필수)")).toHaveAccessibleDescription(
+      "상품명을 작성해주세요",
+    );
+    expect(input("정상가(원) (필수)")).toHaveAccessibleDescription(
+      "정상가를 작성해주세요.",
+    );
+    expect(input("상품명(필수)")).toBeInvalid();
+    expect(input("카테고리(필수)")).toHaveFocus();
+    expect(sentBodies()).toEqual([]);
+  });
+
+  test("공백뿐인 상품명과 원 단위가 아닌 정상가도 막는다", async () => {
+    await openForm();
+    fill("카테고리(필수)", "growth");
+    fill("상품명(필수)", "   ");
+    fill("정상가(원) (필수)", "10.5");
+
+    register();
+
+    expect(input("상품명(필수)")).toBeInvalid();
+    expect(input("정상가(원) (필수)")).toBeInvalid();
+    expect(input("카테고리(필수)")).toBeValid();
+    expect(sentBodies()).toEqual([]);
+  });
 });
