@@ -668,6 +668,10 @@ const DESIGNATED_BODY = {
   valid_until: null,
   max_uses_per_user: 1,
   max_redemptions: null,
+  // 발행 대상의 처음 값은 전체 고객이다(CPN-02#3.2).
+  target_type: "all",
+  target_tenant_ids: null,
+  target_customer_id: null,
 };
 
 test("등록은 지정 발행 쿠폰을 등록 상태로 만든다", async () => {

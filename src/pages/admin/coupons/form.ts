@@ -144,8 +144,19 @@ export function designatedPayload(
       ...form,
       valid_until_mode: form.valid_until === "" ? "unlimited" : "value",
     }),
+    ...targetPayload(form),
     is_active: !isDraft,
     is_draft: isDraft,
+  };
+}
+
+// 발행 대상은 지정 발행 쿠폰만 보낸다. 서버는 대상 종류에 맞지 않는 칸을 받지 않아 나머지는 null 이다.
+function targetPayload(form: CouponForm) {
+  if (form.target_type === "") return {};
+  return {
+    target_type: form.target_type,
+    target_tenant_ids: null,
+    target_customer_id: null,
   };
 }
 
@@ -237,6 +248,7 @@ export function rowToForm(row: CouponRow): CouponForm {
   // "열어보기만 했는데 정책이 바뀌는" 사고가 된다.
   form.grant_type = row.grant_type ?? "auto";
   form.grant_on_signup = row.grant_on_signup === true;
+  form.target_type = (row.target_type ?? "") as CouponForm["target_type"];
   form.valid_from = row.valid_from ?? "";
   form.max_redemptions = row.max_redemptions ?? "";
 
