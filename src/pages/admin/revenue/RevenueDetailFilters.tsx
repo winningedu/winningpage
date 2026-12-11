@@ -37,6 +37,7 @@ export default function RevenueDetailFilters({
         value={keyword}
         onChange={(event) => onKeywordChange(event.target.value)}
       />
+      <span className="text-sm text-muted-foreground">결제일</span>
       <Input
         type="date"
         aria-label="결제일 시작일"

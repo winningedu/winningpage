@@ -126,7 +126,9 @@ export default function RevenueAdmin() {
   const periodFrom = searchParams.get("from") ?? monthStartYmd;
   const periodTo = searchParams.get("to") ?? todayYmd;
   const activeStatus = searchParams.get("status") ?? "all";
-  const keyword = searchParams.get("q") ?? "";
+  // 입력칸 값은 상태로 쥔다. 데이터 라우터의 주소 갱신은 전환(transition)이라
+  // 주소를 그대로 value 로 쓰면 한글 조합이 끊긴다.
+  const [keyword, setKeyword] = useState(searchParams.get("q") ?? "");
   const paidFrom = searchParams.get("paidFrom") ?? "";
   const paidTo = searchParams.get("paidTo") ?? "";
 
@@ -499,12 +501,16 @@ export default function RevenueAdmin() {
         </div>
         <RevenueDetailFilters
           keyword={keyword}
-          onKeywordChange={(q) => setFilterParams({ q })}
+          onKeywordChange={(q) => {
+            setKeyword(q);
+            setFilterParams({ q });
+          }}
           paidRange={{ paidFrom, paidTo }}
           onSearch={({ paidFrom, paidTo }) =>
             setFilterParams({ paidFrom, paidTo })
           }
           onReset={() => {
+            setKeyword("");
             setFilterParams({ q: "", paidFrom: "", paidTo: "" });
             refresh();
           }}
