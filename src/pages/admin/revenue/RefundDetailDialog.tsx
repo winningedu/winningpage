@@ -1,4 +1,4 @@
-// 환불 신청 상세(REV-02-1#1). 주문번호, 수강자명, 신청자, 결제한 사람, 환불신청금액, 신청사유, 신청일시, 상태를 보이고 반려된 건은 반려사유도 보인다. 관리자 메모는 여기서 고친다(REV-02-1#2).
+// 환불 신청 상세(REV-02-1#1). 주문번호, 수강자명, 환불신청금액, 신청사유, 신청일시, 상태, 신청자, 결제한 사람을 보이고 반려된 건은 반려사유도 보인다. 관리자 메모는 여기서 고친다(REV-02-1#2).
 
 import { useQuery } from "@tanstack/react-query";
 import { formatDateTime } from "#core/time/format.js";
@@ -34,11 +34,6 @@ export default function RefundDetailDialog({
     ? [
         ["주문번호", detail.order_id],
         ["수강자명", detail.student_name ?? ""],
-        [
-          "신청자",
-          `${detail.requester_name ?? ""} (${detail.requester_role === "student" ? "학생" : "학부모"})`,
-        ],
-        ["결제한 사람", detail.payer_name ?? ""],
         ["환불신청금액", formatWon(detail.amount)],
         ["신청사유", detail.reason ?? ""],
         ["신청일시", formatDateTime(detail.created_at)],
@@ -47,6 +42,11 @@ export default function RefundDetailDialog({
           REFUND_STATUS_OPTIONS.find((option) => option.value === detail.status)
             ?.label ?? detail.status,
         ],
+        [
+          "신청자",
+          `${detail.requester_name ?? ""} (${detail.requester_role === "student" ? "학생" : "학부모"})`,
+        ],
+        ["결제한 사람", detail.payer_name ?? ""],
         ...(detail.account_parent_named
           ? ([
               ["계좌 명의", "학부모 명의 계좌"],
