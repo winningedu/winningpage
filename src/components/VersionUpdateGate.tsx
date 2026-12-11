@@ -80,6 +80,7 @@ export default function VersionUpdateGate({
           <div className="flex flex-wrap items-center justify-end gap-3 rounded-xl border bg-popover p-4 text-popover-foreground shadow-lg">
             <p className="min-w-0 flex-1 basis-56 text-app-body">
               새 버전이 있어요. 새로고침하면 최신 화면으로 바뀌어요.
+              {isReloadUnsafePath(pathname) && " 작성 중인 내용은 사라져요."}
             </p>
             <Button variant="ghost" onClick={() => setDismissedId(pendingId)}>
               나중에

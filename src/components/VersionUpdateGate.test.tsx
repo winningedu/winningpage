@@ -105,6 +105,21 @@ test("배너는 role=status 안에 두 버튼과 함께 뜨고 포커스를 옮�
   expect(document.activeElement).toBe(document.body);
 });
 
+test("입력이 있는 화면의 배너는 작성 중인 내용이 사라진다고 알린다", () => {
+  setup({ start: "/checkout" });
+  expect(screen.getByRole("status").textContent).toContain(
+    "작성 중인 내용은 사라져요.",
+  );
+});
+
+test("안전한 화면의 배너에는 내용이 사라진다는 안내가 없다", () => {
+  setup({ start: "/" });
+  expect(banner()).toBeTruthy();
+  expect(screen.getByRole("status").textContent).not.toContain(
+    "작성 중인 내용은 사라져요.",
+  );
+});
+
 test("지금 새로고침은 바로 새로고침한다", () => {
   setup();
   fireEvent.click(screen.getByRole("button", { name: "지금 새로고침" }));
