@@ -27,6 +27,14 @@ const input = (label: string) => screen.getByLabelText(label);
 const picker = () => screen.getByRole("group", { name: "상품구성 선택" });
 const components = () =>
   screen.getByRole("button", { name: /상품구성\(필수\)/ });
+const checkbox = (name: string) =>
+  within(picker()).getByRole("checkbox", { name });
+const pick = (name: string) => fireEvent.click(checkbox(name));
+const chips = () =>
+  Array.from(
+    components().querySelectorAll("[data-chip]"),
+    (chip) => chip.textContent,
+  );
 
 describe("패키지 상품 등록 화면", () => {
   test("화면 제목은 패키지 상품이다", async () => {
@@ -135,6 +143,21 @@ describe("패키지 상품 등록 화면", () => {
         .getAllByRole("checkbox")
         .map((box) => box.closest("label")?.textContent),
     ).toEqual(["성장설계 1개월", "성장설계 3개월", "심화탐구 단품"]);
+  });
+
+  test("상품을 여러 개 고르면 체크되고 칸에 상품명 칩으로 들어가며 체크를 풀면 빠진다", async () => {
+    await openForm();
+    fireEvent.click(components());
+    pick("성장설계 1개월");
+    pick("심화탐구 단품");
+    expect(checkbox("성장설계 1개월")).toBeChecked();
+    expect(checkbox("심화탐구 단품")).toBeChecked();
+    expect(chips()).toEqual(["성장설계 1개월", "심화탐구 단품"]);
+    expect(components()).not.toHaveTextContent(
+      "패키지에 추가할 상품을 추가해주세요.",
+    );
+    pick("성장설계 1개월");
+    expect(chips()).toEqual(["심화탐구 단품"]);
   });
 
   test("view 권한이면 입력이 잠기고 등록 버튼이 없다", async () => {

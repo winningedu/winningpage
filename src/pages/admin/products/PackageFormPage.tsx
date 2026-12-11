@@ -20,6 +20,7 @@ import {
 } from "@/pages/admin/products/commonFields";
 import PackageComponentPicker from "@/pages/admin/products/PackageComponentPicker";
 import { PRODUCTS_PATH } from "@/pages/admin/products/paths";
+import type { ComponentDraft } from "@/pages/admin/products/types";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 
 // 패키지 상품 등록(PRD-04). 카테고리 선택지는 목록 조회 결과에서 읽는다.
@@ -56,6 +57,7 @@ function PackageForm({
   const [categoryKey, setCategoryKey] = useState("");
   const [name, setName] = useState("");
   const [summary, setSummary] = useState("");
+  const [components, setComponents] = useState<ComponentDraft[]>([]);
   const [startsOn, setStartsOn] = useState("");
   const [endsOn, setEndsOn] = useState("");
   const [listPrice, setListPrice] = useState("");
@@ -106,7 +108,11 @@ function PackageForm({
             onChange={(event) => setSummary(event.target.value)}
           />
         </div>
-        <PackageComponentPicker products={singles} />
+        <PackageComponentPicker
+          products={singles}
+          picked={components}
+          onChange={setComponents}
+        />
         <DisplayPeriodFields
           startsOn={startsOn}
           endsOn={endsOn}
