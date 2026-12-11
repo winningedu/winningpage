@@ -46,6 +46,7 @@ const row = (patch: Record<string, unknown> = {}) => ({
   validity_days: null,
   base_monthly_price: null,
   program_key: "target",
+  tenant_id: null,
   ...patch,
 });
 
@@ -108,7 +109,10 @@ describe("GET /api/admin/products", () => {
           session_quota: null,
           validity_days: null,
           base_monthly_price: null,
+          program_key: "target",
+          tenant_id: null,
           is_bundle: false,
+          components: [],
         },
       ],
     });
@@ -168,6 +172,31 @@ describe("GET /api/admin/products", () => {
     expect(
       (r.body as { items: { is_bundle: boolean }[] }).items[0]?.is_bundle,
     ).toBe(true);
+  });
+
+  // PRD-01#9.2: 목록 이름과 수정 화면은 구성 상품 id 를 고른 순서대로 읽는다.
+  test("묶음 상품은 구성을 고른 순서대로 싣는다", async () => {
+    const component = {
+      program_key: "diagnose",
+      component_product_id: "p-diagnose",
+      duration_months: null,
+      session_quota: 1,
+      list_price: 10000,
+    };
+    tables.bundle_items = ok([{ product_id: PRODUCT_ID, ...component }]);
+    const admin = setup();
+    const r = await callRoute(handler);
+    expect(
+      (r.body as { items: { components: unknown }[] }).items[0]?.components,
+    ).toEqual([component]);
+    expect(
+      firstQuery(admin, "bundle_items")
+        .calls.filter((call) => call.method === "order")
+        .map((call) => call.args),
+    ).toEqual([
+      ["sort_order", { ascending: true }],
+      ["program_key", { ascending: true }],
+    ]);
   });
 
   test("상품은 서비스 순서, 상품 순서, 등록일 순으로 읽고 카테고리는 등록일 순으로 읽는다", async () => {
@@ -653,7 +682,6 @@ describe("PATCH /api/admin/products/:id", () => {
       is_bundle: false,
     });
     expect(r.body).not.toHaveProperty("service_desc");
-    expect(r.body).not.toHaveProperty("program_key");
     expect(writes(admin)[0]?.value).toMatchObject({ is_recommended: true });
     for (const query of admin.queries.filter((q) => q.table === "products")) {
       expect(argsOf(query, "eq")).toEqual(["id", PRODUCT_ID]);
@@ -1139,4 +1167,28 @@ describe("POST /api/admin/products", () => {
       });
     },
   );
+});
+
+describe("GET /api/admin/products/tenants", () => {
+  const tenantsHandler = { app, path: "/api/admin/products/tenants" };
+
+  // PRD-02#6: 노출 범위에서 코드와 기관명으로 소속을 찾는다.
+  test("view 권한이면 소속의 id, 코드, 기관명을 이름순으로 돌려준다", async () => {
+    const tenant = { id: "t1", code: "HNQER873", name: "부산캠퍼스" };
+    tables.tenants = ok([tenant]);
+    const admin = setup();
+    const r = await callRoute(tenantsHandler);
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ items: [tenant] });
+    expect(argsOf(firstQuery(admin, "tenants"), "order")).toEqual([
+      "name",
+      { ascending: true },
+    ]);
+  });
+
+  test("상품 권한이 없으면 403 이다", async () => {
+    setup(null);
+    const r = await callRoute(tenantsHandler);
+    expect(r.status).toBe(403);
+  });
 });

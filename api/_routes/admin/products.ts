@@ -31,12 +31,15 @@ import {
   productIdParams,
   type productListSchema,
   productUpdateBody,
+  type tenantOptionListSchema,
 } from "#shared/products/contract.js";
 
 type AdminProduct = z.output<typeof adminProductSchema>;
 type ProductCategory = z.output<typeof productCategorySchema>;
 type ProductList = z.output<typeof productListSchema>;
-type ProductRow = Omit<AdminProduct, "is_bundle">;
+type ProductRow = Omit<AdminProduct, "is_bundle" | "components">;
+type ProductComponent = AdminProduct["components"][number];
+type TenantOptionList = z.output<typeof tenantOptionListSchema>;
 type ProductTerms = NonNullable<z.output<typeof productUpdateBody>["terms"]>;
 
 const listGuard = admin({
@@ -58,10 +61,13 @@ const categoryUpdateGuard = admin({
 });
 
 const PRODUCT_COLUMNS =
-  "id, service_key, service_name, service_desc, name, list_price, price, is_recommended, is_active, is_orderable, created_at, service_sort_order, sort_order, badge, display_starts_on, display_ends_on, duration_months, session_quota, validity_days, base_monthly_price";
+  "id, service_key, service_name, service_desc, name, list_price, price, is_recommended, is_active, is_orderable, created_at, service_sort_order, sort_order, badge, display_starts_on, display_ends_on, duration_months, session_quota, validity_days, base_monthly_price, program_key, tenant_id";
+
+const COMPONENT_COLUMNS =
+  "product_id, program_key, component_product_id, duration_months, session_quota, list_price";
 
 // 목록 읽기에만 쓰는 service_desc, 정렬 칸은 응답에 싣지 않는다.
-function toAdminProduct(product: ProductRow, isBundle: boolean) {
+function toAdminProduct(product: ProductRow, components: ProductComponent[]) {
   return {
     id: product.id,
     service_key: product.service_key,
@@ -80,7 +86,20 @@ function toAdminProduct(product: ProductRow, isBundle: boolean) {
     session_quota: product.session_quota,
     validity_days: product.validity_days,
     base_monthly_price: product.base_monthly_price,
-    is_bundle: isBundle,
+    program_key: product.program_key,
+    tenant_id: product.tenant_id,
+    is_bundle: components.length > 0,
+    components,
+  };
+}
+
+function toComponent(item: ProductComponent): ProductComponent {
+  return {
+    program_key: item.program_key,
+    component_product_id: item.component_product_id,
+    duration_months: item.duration_months,
+    session_quota: item.session_quota,
+    list_price: item.list_price,
   };
 }
 
@@ -140,6 +159,16 @@ const duplicateCategory = () =>
 
 export const products = adminFactory
   .createApp()
+  // GET /tenants: 노출 범위에서 고를 소속 목록이다.
+  .get("/tenants", listGuard, async (c) => {
+    const { data, error } = await c.var.supabaseAdmin
+      .from("tenants")
+      .select("id, code, name")
+      .order("name", { ascending: true });
+    if (error) throw new Error("tenants read failed");
+    return c.json({ items: data ?? [] } satisfies TenantOptionList);
+  })
+  .all("/tenants", methodNotAllowed("GET"))
   // GET /: 상품 목록과 카테고리 목록을 한 번에 돌려준다.
   //   카테고리는 상품의 service_key 마다 하나(첫 상품의 service_name, service_desc)이고, 그 뒤에 상품이 아직 없는 product_categories 행이 만든 순서로 붙는다.
   .get("/", listGuard, async (c) => {
@@ -151,7 +180,11 @@ export const products = adminFactory
         .order("service_sort_order", { ascending: true })
         .order("sort_order", { ascending: true })
         .order("created_at", { ascending: true }),
-      db.from("bundle_items").select("product_id"),
+      db
+        .from("bundle_items")
+        .select(COMPONENT_COLUMNS)
+        .order("sort_order", { ascending: true })
+        .order("program_key", { ascending: true }),
       db
         .from("product_categories")
         .select("key, name, description")
@@ -161,9 +194,12 @@ export const products = adminFactory
     if (bundleRows.error) throw new Error("bundle_items read failed");
     if (categoryRows.error) throw new Error("product_categories read failed");
 
-    const bundleIds = new Set(
-      (bundleRows.data ?? []).map((item) => item.product_id),
-    );
+    const components = new Map<string, ProductComponent[]>();
+    for (const item of bundleRows.data ?? []) {
+      const list = components.get(item.product_id) ?? [];
+      list.push(toComponent(item));
+      components.set(item.product_id, list);
+    }
     const categories = new Map<
       string,
       { key: string; name: string; description: string | null }
@@ -176,7 +212,7 @@ export const products = adminFactory
           description: product.service_desc,
         });
       }
-      return toAdminProduct(product, bundleIds.has(product.id));
+      return toAdminProduct(product, components.get(product.id) ?? []);
     });
     for (const category of categoryRows.data ?? []) {
       if (!categories.has(category.key)) {
@@ -284,10 +320,10 @@ export const products = adminFactory
             PRODUCT_ERROR.PRODUCT_KEY_CONFLICT,
           );
         }
-        return c.json(toAdminProduct(row, false) satisfies AdminProduct, 201);
+        return c.json(toAdminProduct(row, []) satisfies AdminProduct, 201);
       }
       if (error) throw new Error("products insert failed");
-      return c.json(toAdminProduct(data, false) satisfies AdminProduct, 201);
+      return c.json(toAdminProduct(data, []) satisfies AdminProduct, 201);
     },
   )
   .all("/", methodNotAllowed("GET", "POST"))
@@ -380,7 +416,7 @@ export const products = adminFactory
       const { pricing, terms } = body;
       const stored = await db
         .from("products")
-        .select(`${PRODUCT_COLUMNS}, program_key`)
+        .select(PRODUCT_COLUMNS)
         .eq("id", id)
         .maybeSingle();
       if (stored.error) throw new Error("products read failed");
@@ -444,7 +480,7 @@ export const products = adminFactory
         .maybeSingle();
       if (updated.error) throw new Error("products update failed");
       if (!updated.data) throw notFound("상품");
-      return c.json(toAdminProduct(updated.data, false) satisfies AdminProduct);
+      return c.json(toAdminProduct(updated.data, []) satisfies AdminProduct);
     },
   )
   .all("/:id", methodNotAllowed("PATCH"));

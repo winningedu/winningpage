@@ -148,6 +148,15 @@ export const productCategorySchema = z.object({
   description: z.string().nullable(),
 });
 
+export const productComponentSchema = z.object({
+  program_key: z.string(),
+  // 구성 칸이 생기기 전에 만든 패키지 구성은 null 이다.
+  component_product_id: z.string().nullable(),
+  duration_months: z.number().int().nullable(),
+  session_quota: z.number().int().nullable(),
+  list_price: z.number().int(),
+});
+
 export const adminProductSchema = z.object({
   id: z.string(),
   service_key: z.string(),
@@ -167,8 +176,24 @@ export const adminProductSchema = z.object({
   session_quota: z.number().int().nullable(),
   validity_days: z.number().int().nullable(),
   base_monthly_price: z.number().int().nullable(),
+  // 이용권을 내주는 서비스. 패키지 상품은 구성이 서비스를 정해 null 이다.
+  program_key: z.string().nullable(),
+  // 노출 범위를 한 소속으로 좁힌 상품이면 그 소속, 전체 노출이면 null 이다.
+  tenant_id: z.string().nullable(),
   // 묶음 상품(bundle_items 행이 있는 상품)이면 true.
   is_bundle: z.boolean(),
+  // 패키지 구성. 고른 순서다. 단일 상품은 빈 배열이다.
+  components: z.array(productComponentSchema),
+});
+
+export const tenantOptionSchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  name: z.string(),
+});
+
+export const tenantOptionListSchema = z.object({
+  items: z.array(tenantOptionSchema),
 });
 
 export const productListSchema = z.object({
