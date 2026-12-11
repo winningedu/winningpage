@@ -4,6 +4,7 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { createFactory } from "hono/factory";
 import type { AdminAuditAction } from "#shared/access-log/contract.js";
+import type { AuditDetail } from "../accessLog/adminWrite.js";
 import type { readEffectivePermissions } from "../adminPermission.js";
 import type { ResolvedConsoleActor } from "../console/actor.js";
 import type { UserEnv } from "../types.js";
@@ -23,7 +24,7 @@ export interface BaseEnv {
   Variables: BaseVariables;
 }
 
-export interface AuditTarget {
+export interface AuditTarget extends AuditDetail {
   actor: { userId: string; email: string | null };
   /** 권한 판정에 요청한 메뉴 키(별칭 해석 전). */
   requestedKey: string;

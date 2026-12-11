@@ -13,7 +13,7 @@ import {
   type RoleWithPermissions,
   roleBody,
 } from "#shared/roles/contract.js";
-import { admin } from "../../_lib/hono/admin.js";
+import { addAuditDetail, admin } from "../../_lib/hono/admin.js";
 import { adminFactory } from "../../_lib/hono/factory.js";
 import { methodNotAllowed } from "../../_lib/hono/problem.js";
 import { validate } from "../../_lib/hono/validate.js";
@@ -60,13 +60,15 @@ export const roles = adminFactory
     } satisfies RolesList);
   })
   .post("/", guard, validate("json", roleBody), async (c) => {
-    const { name, description } = c.req.valid("json");
+    const { name, description, reason } = c.req.valid("json");
+    addAuditDetail(c, { reason, target: name });
     const { data, error } = await c.var.supabaseAdmin
       .from("admin_roles")
       .insert({ name, description })
       .select(ROLE_COLUMNS)
       .single();
     if (error || !data) throw new Error("role insert failed");
+    addAuditDetail(c, { targetId: data.id, after: { name } });
     return c.json(data satisfies Role, 201);
   })
   .all("/", methodNotAllowed("GET", "POST"));
