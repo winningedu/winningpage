@@ -229,4 +229,20 @@ describe("단일 상품 등록 화면", () => {
       expect(sentBodies()).toEqual([]);
     },
   );
+  test("뒤로가기를 누르면 저장하지 않고 목록으로 돌아간다", async () => {
+    const { router } = await openForm();
+
+    fireEvent.click(screen.getByRole("button", { name: "뒤로가기" }));
+
+    expect(router.state.location.pathname).toBe("/admin/products");
+    expect(sentBodies()).toEqual([]);
+  });
+
+  test("view 권한이면 주소로 들어와도 등록 버튼이 없다", async () => {
+    renderProducts("/admin/products/new", false);
+    await screen.findByRole("heading", { name: "단일 상품" });
+
+    expect(screen.queryByRole("button", { name: "등록" })).toBeNull();
+    expect(screen.getByRole("button", { name: "뒤로가기" })).toBeEnabled();
+  });
 });

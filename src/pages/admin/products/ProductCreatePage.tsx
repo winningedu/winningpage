@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/native-select";
 import { reportAdminError } from "@/pages/admin/shared/adminErrors";
 import { toastSuccess } from "@/pages/admin/shared/adminToast";
+import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { type ProductCategory, useCreateProduct, useProductList } from "./api";
 import { PRODUCTS_PATH } from "./paths";
 
@@ -106,6 +107,7 @@ export default function ProductCreatePage() {
 
 function ProductCreateForm({ categories }: { categories: ProductCategory[] }) {
   const navigate = useNavigate();
+  const canEdit = useCanEditSection();
   const create = useCreateProduct();
   // 화면을 연 동안 같은 id 라 다시 눌러도 상품이 두 개 생기지 않는다.
   const [id] = useState(() => crypto.randomUUID());
@@ -286,9 +288,18 @@ function ProductCreateForm({ categories }: { categories: ProductCategory[] }) {
       </div>
 
       <div className="mt-8 flex justify-end gap-2">
-        <Button type="submit" disabled={create.isPending}>
-          등록
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => navigate(PRODUCTS_PATH)}
+        >
+          뒤로가기
         </Button>
+        {canEdit && (
+          <Button type="submit" disabled={create.isPending}>
+            등록
+          </Button>
+        )}
       </div>
     </form>
   );
