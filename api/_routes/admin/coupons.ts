@@ -362,8 +362,8 @@ export const coupons = adminFactory
         .eq("id", id)
         .is("ended_at", null);
       // 임시저장은 임시저장 중인 행만 고친다. 등록한 쿠폰이 임시저장으로 되돌아가지 않는다.
-      // 무작위 코드 쿠폰은 등록도 임시저장 중인 행만 받는다. 코드는 등록할 때 한 번만 만든다(CPN-05#1).
-      const draftOnly = body.is_draft === true || body.code_shape === "random";
+      // 코드 발행 쿠폰(무작위, 기관 공용)은 등록도 임시저장 중인 행만 받는다. 코드는 등록할 때 한 번만 만든다(CPN-05#1, CPN-05#5).
+      const draftOnly = body.is_draft === true || body.code_shape != null;
       if (draftOnly) update = update.eq("is_draft", true);
       const { data, error } = await update.select("*").maybeSingle();
       if (error) throwCouponSaveError(error);

@@ -7,6 +7,7 @@ import {
 } from "#shared/coupon/benefit.js";
 import {
   CODE_SHAPE_ISSUE,
+  checkOrgCodes,
   couponCodeFields,
   couponCodeRow,
   hasRandomQuantity,
@@ -129,6 +130,7 @@ export const couponSaveBody = z
   .refine(isTargetValid, TARGET_ISSUE)
   .refine(isRandomCodeOnly, CODE_SHAPE_ISSUE)
   .refine(hasRandomQuantity, RANDOM_QUANTITY_ISSUE)
+  .superRefine(checkOrgCodes)
   .transform(
     ({
       id: _id,

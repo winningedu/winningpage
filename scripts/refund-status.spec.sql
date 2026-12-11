@@ -124,7 +124,8 @@ begin
     order_id, payer_user_id, amount, reason, request_date, refund_kind, refund_method,
     status, window_key, request_fingerprint, cash_pending_at, completed_at, last_toss_reply
   ) values (
-    p_order_id, '00000000-0000-0000-0000-00000000f001', p_amount, 'rs-spec', current_date,
+    p_order_id, '00000000-0000-0000-0000-00000000f001', p_amount, 'rs-spec',
+    (select public.fn_local_date(now(), p.time_zone) from public.orders o join public.profiles p on p.id = o.user_id where o.id = p_order_id),
     'general', '카드취소', p_status, p_window_key, 'fp-' || p_window_key,
     case when p_status = 'cash_pending' then now() end,
     case when p_status = 'completed' then now() end,
@@ -465,8 +466,8 @@ select pg_temp.expect_text('다시 신청: 주문의 결제일은 그대로다',
 create function pg_temp.reserve_state(p_order_id text) returns text
 language sql as $$
   select pg_temp.state_of(format(
-    'select public.fn_manual_refund_reserve(%L, %L, 1000, %L, current_date, %L, %L, %L, false, null, null, null, %L)',
-    p_order_id, 'rs-rv-' || p_order_id, '사유', 'general', '계좌이체', '{}', 'fp'));
+    'select public.fn_manual_refund_reserve(%L, %L, 1000, %L, (select public.fn_local_date(now(), p.time_zone) from public.orders o join public.profiles p on p.id = o.user_id where o.id = %L), %L, %L, %L, false, null, null, null, %L)',
+    p_order_id, 'rs-rv-' || p_order_id, '사유', p_order_id, 'general', '계좌이체', '{}', 'fp'));
 $$;
 grant execute on function pg_temp.reserve_state(text) to authenticated;
 
@@ -494,8 +495,8 @@ select pg_temp.expect_text('fn_manual_refund_reserve: 받는 계좌가 없는 �
 create function pg_temp.reserve_cash() returns text
 language sql as $$
   select pg_temp.state_of(format(
-    'select public.fn_manual_refund_reserve(%L, %L, 1000, %L, current_date, %L, %L, %L, false, %L, %L, %L, %L)',
-    'rs-rv-cash', 'rs-rv-cash-ok', '사유', 'general', '계좌이체', '{}', '88', '110123456789', '결제자', 'fp'));
+    'select public.fn_manual_refund_reserve(%L, %L, 1000, %L, (select public.fn_local_date(now(), p.time_zone) from public.orders o join public.profiles p on p.id = o.user_id where o.id = %L), %L, %L, %L, false, %L, %L, %L, %L)',
+    'rs-rv-cash', 'rs-rv-cash-ok', '사유', 'rs-rv-cash', 'general', '계좌이체', '{}', '88', '110123456789', '결제자', 'fp'));
 $$;
 grant execute on function pg_temp.reserve_cash() to authenticated;
 select pg_temp.expect_text('fn_manual_refund_reserve: 결제사가 취소할 수 있는 결제의 현금 환급은 WC132(REV-01-2#7)', pg_temp.reserve_cash(), 'WC132');
