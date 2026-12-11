@@ -32,6 +32,11 @@ begin
     raise exception 'not_parent_member' using errcode = 'WC185';
   end if;
 
+  -- 이용자가 비면 v_self 가 null 이 되어 본인 구매 검사를 건너뛰므로 먼저 막는다.
+  if p_user_id is null then
+    raise exception 'child_not_linked' using errcode = 'WC186';
+  end if;
+
   v_self := p_user_id = v_caller;
 
   -- 자녀용 주문은 현재 승인된 연결이 있는 자녀에게만 만든다((3)-1).

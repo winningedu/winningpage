@@ -166,6 +166,11 @@ select pg_temp.expect_text('연결 없는 학생', pg_temp.buy('parent', 'strang
 select pg_temp.expect_text('승인 전 연결', pg_temp.buy('parent', 'pending_child', array['pp-goal-1m']), 'WC186');
 select pg_temp.expect_text('다른 학부모의 자녀', pg_temp.buy('other_parent', 'child', array['pp-goal-1m']), 'WC186');
 select pg_temp.expect_text(
+  '이용자를 비우고 부름',
+  (select pg_temp.state_of($f$select public.fn_parent_create_purchase(null, pg_temp.items(array['pp-diagnose-1m']), null)$f$) from (select pg_temp.as_user((select v from fx where k = 'parent'))) a),
+  'WC186'
+);
+select pg_temp.expect_text(
   '막힌 요청은 주문을 남기지 않는다',
   (select count(*)::text from public.orders where student_profile_id in (select v from fx where k in ('stranger', 'pending_child'))),
   '0'

@@ -80,6 +80,13 @@ describe("fn_parent_create_purchase 마이그레이션", () => {
     );
   });
 
+  test("이용자가 null 이면 v_self 를 정하기 전에 WC186 으로 막는다", () => {
+    const nullGuard = sql.indexOf("p_user_id is null");
+    expect(nullGuard).toBeGreaterThan(-1);
+    expect(nullGuard).toBeLessThan(sql.indexOf("v_self := "));
+    expect(sql.slice(nullGuard, nullGuard + 200)).toContain("WC186");
+  });
+
   test("데이터 문장이 없다(마이그레이션은 스키마만)", () => {
     expect(sql).not.toMatch(/^\s*(?:update|delete)\s/im);
   });
