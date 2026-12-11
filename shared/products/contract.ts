@@ -138,6 +138,60 @@ export const productUpdateBody = z
     { path: ["display_ends_on"] },
   );
 
+const packageComponentBody = z
+  .object({
+    // 고른 상품. 구성 칸이 생기기 전에 만든 구성만 null 이다.
+    product_id: uuidId.nullable(),
+    program_key: z.string().min(1),
+    duration_months: positiveInt.nullable(),
+    session_quota: positiveInt.nullable(),
+    // 구성의 개별 정가(PRD-04#5). 0 원은 증정이다.
+    list_price: won,
+  })
+  .refine(
+    (component) =>
+      component.duration_months !== null || component.session_quota !== null,
+    { path: ["duration_months"] },
+  );
+
+const packageFields = z.object({
+  name: productName,
+  summary: optionalText.unwrap(),
+  list_price: won,
+  // 패키지는 할인율 없이 판매가를 직접 넣는다.
+  price: won,
+  tenant_id: uuidId.nullable(),
+  display_starts_on: z.iso.date().nullable(),
+  display_ends_on: z.iso.date().nullable(),
+  status: productStatus,
+  is_recommended: z.boolean(),
+  // 고른 순서다. 같은 서비스는 한 번만 담는다.
+  components: z
+    .array(packageComponentBody)
+    .min(1)
+    .refine(
+      (items) =>
+        new Set(items.map((item) => item.program_key)).size === items.length,
+    ),
+});
+
+type PackageFields = z.output<typeof packageFields>;
+
+const priceFits = ({ list_price, price }: PackageFields) => price <= list_price;
+const periodFits = (body: PackageFields) =>
+  displayPeriodFits(body.display_starts_on, body.display_ends_on);
+
+/** 패키지 상품 수정 본문. 카테고리는 바꾸지 않는다. */
+export const packageUpdateBody = packageFields
+  .refine(priceFits, { path: ["price"] })
+  .refine(periodFits, { path: ["display_ends_on"] });
+
+/** 패키지 상품 등록 본문. id 는 화면이 만드는 uuid 이고 다시 보내도 같은 상품이 되는 자원 키다. */
+export const packageCreateBody = packageFields
+  .extend({ id: uuidId, category_key: z.string().min(1) })
+  .refine(priceFits, { path: ["price"] })
+  .refine(periodFits, { path: ["display_ends_on"] });
+
 // ---------------------------------------------------------------------------
 // 응답
 // ---------------------------------------------------------------------------

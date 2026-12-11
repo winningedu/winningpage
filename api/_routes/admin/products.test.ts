@@ -1192,3 +1192,326 @@ describe("GET /api/admin/products/tenants", () => {
     expect(r.status).toBe(403);
   });
 });
+
+const PACKAGE_ID = "9b1f3a52-0c1e-4a77-8f0c-2d6f9a1b4c33";
+const DIAGNOSE_ID = "11111111-1111-4111-8111-111111111111";
+const TARGET_ID = "22222222-2222-4222-8222-222222222222";
+const TENANT_ID = "33333333-3333-4333-8333-333333333333";
+
+const packageBody = (patch: Record<string, unknown> = {}) => ({
+  id: PACKAGE_ID,
+  category_key: "goal",
+  name: "부산캠퍼스 특별할인 학습관리 서비스(1개월이용권)",
+  summary: "위닝 부산캠퍼스 소속 회원 전용",
+  list_price: 9900,
+  price: 9900,
+  tenant_id: TENANT_ID,
+  display_starts_on: null,
+  display_ends_on: null,
+  status: "selling",
+  is_recommended: false,
+  components: [
+    {
+      product_id: DIAGNOSE_ID,
+      program_key: "diagnose",
+      duration_months: null,
+      session_quota: 1,
+      list_price: 10000,
+    },
+    {
+      product_id: TARGET_ID,
+      program_key: "target",
+      duration_months: 1,
+      session_quota: null,
+      list_price: 25000,
+    },
+  ],
+  ...patch,
+});
+
+// 화면이 고른 구성 상품과, 저장 뒤에 다시 읽는 패키지 상품 행.
+const packageTables = (saved: Record<string, unknown> = {}) => {
+  const savedRow = row({
+    id: PACKAGE_ID,
+    name: "부산캠퍼스 특별할인 학습관리 서비스(1개월이용권)",
+    badge: "위닝 부산캠퍼스 소속 회원 전용",
+    list_price: 9900,
+    price: 9900,
+    tenant_id: TENANT_ID,
+    program_key: null,
+    duration_months: null,
+    ...saved,
+  });
+  const savedParts = [
+    {
+      product_id: PACKAGE_ID,
+      program_key: "diagnose",
+      component_product_id: DIAGNOSE_ID,
+      duration_months: null,
+      session_quota: 1,
+      list_price: 10000,
+    },
+    {
+      product_id: PACKAGE_ID,
+      program_key: "target",
+      component_product_id: TARGET_ID,
+      duration_months: 1,
+      session_quota: null,
+      list_price: 25000,
+    },
+  ];
+  const eqId = (query: Parameters<Respond>[0], column: string) =>
+    query.calls.some((call) => call.method === "eq" && call.args[0] === column);
+  tables.products = (query) =>
+    eqId(query, "id")
+      ? { data: savedRow, error: null }
+      : {
+          data: [
+            row({ id: DIAGNOSE_ID, program_key: "diagnose" }),
+            row({ id: TARGET_ID, program_key: "target" }),
+          ],
+          error: null,
+        };
+  // 구성 상품이 묶음인지 볼 때는 in, 패키지의 구성을 읽을 때는 eq 로 읽는다.
+  tables.bundle_items = (query) => ({
+    data: eqId(query, "product_id") ? savedParts : [],
+    error: null,
+  });
+};
+
+function setupPackage(result: unknown = true, level: string | null = "edit") {
+  kit.admin = createAdminFake({
+    permissions: level ? [{ resource_key: "products", level }] : [],
+    tables,
+    rpcs: {
+      fn_admin_save_package_product: () => ({ data: result, error: null }),
+    },
+  });
+  return kit.admin as ReturnType<typeof createAdminFake>;
+}
+
+describe("POST /api/admin/products/packages", () => {
+  const packagesHandler = { app, path: "/api/admin/products/packages" };
+  const post = (body: unknown) =>
+    callRoute(packagesHandler, { method: "POST", body });
+
+  beforeEach(() => {
+    packageTables();
+  });
+
+  // PRD-04#5, PRD-01#9.2
+  test("상품과 고른 순서의 구성을 한 번의 저장 함수로 넘긴다", async () => {
+    const admin = setupPackage();
+    const r = await post(packageBody());
+    expect(r.status).toBe(201);
+    expect(admin.rpcCalls).toEqual([
+      {
+        name: "fn_admin_save_package_product",
+        args: {
+          p_id: PACKAGE_ID,
+          p_create: true,
+          p_values: {
+            service_key: "goal",
+            service_name: "목표관리",
+            service_desc: "목표를 관리해요",
+            service_sort_order: 1,
+            name: "부산캠퍼스 특별할인 학습관리 서비스(1개월이용권)",
+            badge: "위닝 부산캠퍼스 소속 회원 전용",
+            list_price: 9900,
+            price: 9900,
+            is_active: true,
+            is_orderable: true,
+            is_recommended: false,
+            display_starts_on: null,
+            display_ends_on: null,
+            tenant_id: TENANT_ID,
+          },
+          // 기간이 없는 횟수 구성은 유효 30일 이용권이다.
+          p_components: [
+            {
+              component_product_id: DIAGNOSE_ID,
+              program_key: "diagnose",
+              duration_months: null,
+              session_quota: 1,
+              validity_days: 30,
+              list_price: 10000,
+            },
+            {
+              component_product_id: TARGET_ID,
+              program_key: "target",
+              duration_months: 1,
+              session_quota: null,
+              validity_days: null,
+              list_price: 25000,
+            },
+          ],
+        },
+      },
+    ]);
+    expect(r.body).toMatchObject({
+      id: PACKAGE_ID,
+      is_bundle: true,
+      tenant_id: TENANT_ID,
+    });
+  });
+
+  const component = packageBody().components[0];
+
+  test.each([
+    ["구성이 없으면", { components: [] }],
+    [
+      "같은 서비스가 두 번이면",
+      { components: [component, { ...component, product_id: TARGET_ID }] },
+    ],
+    [
+      "구성에 이용기간도 횟수도 없으면",
+      { components: [{ ...component, session_quota: null }] },
+    ],
+    [
+      "새 구성에 고른 상품이 없으면",
+      { components: [{ ...component, product_id: null }] },
+    ],
+    [
+      "고른 상품의 서비스가 다르면",
+      { components: [{ ...component, program_key: "growth" }] },
+    ],
+    [
+      "없는 상품을 고르면",
+      { components: [{ ...component, product_id: TENANT_ID }] },
+    ],
+    ["판매가가 정상가보다 크면", { price: 10000 }],
+    ["판매가가 최소 금액보다 작으면", { price: 199 }],
+    ["노출 기간을 한 일자만 넣으면", { display_starts_on: "2026-12-01" }],
+    ["이름이 비면", { name: " " }],
+  ])("%s 400 이고 저장하지 않는다", async (_label, patch) => {
+    const admin = setupPackage();
+    const r = await post(packageBody(patch));
+    expect(r.status).toBe(400);
+    expect(problemCode(r.body)).toBe("VALIDATION_FAILED");
+    expect(admin.rpcCalls).toEqual([]);
+  });
+
+  test("고른 상품이 묶음 상품이면 400 이다", async () => {
+    tables.bundle_items = ok([{ product_id: DIAGNOSE_ID }]);
+    const admin = setupPackage();
+    const r = await post(packageBody());
+    expect(r.status).toBe(400);
+    expect(admin.rpcCalls).toEqual([]);
+  });
+
+  test("없는 카테고리는 404 다", async () => {
+    tables.products = ok([]);
+    const admin = setupPackage();
+    const r = await post(packageBody());
+    expect(r.status).toBe(404);
+    expect(admin.rpcCalls).toEqual([]);
+  });
+
+  test("같은 id 로 같은 내용을 다시 보내면 만들어 둔 상품을 돌려준다", async () => {
+    setupPackage(false);
+    const r = await post(packageBody());
+    expect(r.status).toBe(201);
+    expect(r.body).toMatchObject({ id: PACKAGE_ID });
+  });
+
+  test.each([
+    ["이름", { name: "다른 패키지" }],
+    ["판매가", { price: 9000 }],
+    ["구성", { components: [packageBody().components[1]] }],
+  ])(
+    "같은 id 로 %s 값이 다르면 409 PRODUCT_KEY_CONFLICT 다",
+    async (_label, patch) => {
+      setupPackage(false);
+      const r = await post(packageBody(patch));
+      expect(r.status).toBe(409);
+      expect(problemCode(r.body)).toBe("PRODUCT_KEY_CONFLICT");
+    },
+  );
+
+  test("view 권한이면 403 이다", async () => {
+    const admin = setupPackage(true, "view");
+    const r = await post(packageBody());
+    expect(r.status).toBe(403);
+    expect(admin.rpcCalls).toEqual([]);
+  });
+
+  test("저장 함수가 실패하면 500 이다", async () => {
+    kit.admin = createAdminFake({
+      permissions: [{ resource_key: "products", level: "edit" }],
+      tables,
+      rpcs: { fn_admin_save_package_product: fail() as never },
+    });
+    const r = await post(packageBody());
+    expect(r.status).toBe(500);
+  });
+});
+
+describe("PATCH /api/admin/products/packages/:id", () => {
+  const patchPackage = (body: unknown) =>
+    callRoute(
+      { app, path: `/api/admin/products/packages/${PACKAGE_ID}` },
+      { method: "PATCH", body },
+    );
+  const updateBody = (patch: Record<string, unknown> = {}) => {
+    const { id: _id, category_key: _key, ...rest } = packageBody(patch);
+    return rest;
+  };
+
+  beforeEach(() => {
+    packageTables();
+  });
+
+  // PRD-04#1.5, PRD-01#11.2
+  test("p_create 없이 저장 함수에 넘기고 고친 상품을 돌려준다", async () => {
+    const admin = setupPackage();
+    const r = await patchPackage(updateBody({ list_price: 20000 }));
+    expect(r.status).toBe(200);
+    expect(admin.rpcCalls[0]?.args).toMatchObject({
+      p_id: PACKAGE_ID,
+      p_create: false,
+      p_values: { list_price: 20000, price: 9900 },
+    });
+    expect(r.body).toMatchObject({ id: PACKAGE_ID, is_bundle: true });
+  });
+
+  test("저장돼 있던 상품 id 없는 구성은 그대로 보낼 수 있다", async () => {
+    tables.bundle_items = (query) => ({
+      data: query.calls.some(
+        (call) => call.args[0] === "product_id" && call.method === "eq",
+      )
+        ? [
+            {
+              product_id: PACKAGE_ID,
+              program_key: "diagnose",
+              component_product_id: null,
+              duration_months: null,
+              session_quota: 1,
+              list_price: 10000,
+            },
+          ]
+        : [],
+      error: null,
+    });
+    const admin = setupPackage();
+    const legacy = { ...packageBody().components[0], product_id: null };
+    const r = await patchPackage(updateBody({ components: [legacy] }));
+    expect(r.status).toBe(200);
+    expect(admin.rpcCalls[0]?.args).toMatchObject({
+      p_components: [{ component_product_id: null, program_key: "diagnose" }],
+    });
+  });
+
+  test("저장돼 있지 않던 구성은 상품 id 없이 보낼 수 없다", async () => {
+    const admin = setupPackage();
+    const added = { ...packageBody().components[0], product_id: null };
+    const r = await patchPackage(updateBody({ components: [added] }));
+    expect(r.status).toBe(400);
+    expect(admin.rpcCalls).toEqual([]);
+  });
+
+  test("패키지 상품이 아니면 404 다", async () => {
+    setupPackage(false);
+    const r = await patchPackage(updateBody());
+    expect(r.status).toBe(404);
+  });
+});
