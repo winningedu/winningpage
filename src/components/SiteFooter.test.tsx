@@ -53,7 +53,7 @@ const SCHOOLMENTOR_ADDRESS = "주소: 세종특별자치시 마음안1로 61, 40
 const COMPANY_LINES = [
   "(운영위탁) 상호명: 주식회사 위닝로직 | 대표: 강원석 | 소프트웨어 사업자",
   "사업자 등록번호: 783-81-04298 | 특허등록: 10-3038224",
-  `${SCHOOLMENTOR_ADDRESS} | 고객센터: 070-7854-8910 | 이메일: official@winningedu.com`,
+  `${SCHOOLMENTOR_ADDRESS} | 온라인고객센터 : 카카오 채널 '스쿨멘토' | 이메일: official@winningedu.com`,
 ];
 
 function expectCommonFooterContent(footer: HTMLElement) {
@@ -85,6 +85,19 @@ function expectCommonFooterContent(footer: HTMLElement) {
 }
 
 describe("SiteFooter - 스쿨멘토", () => {
+  it("고객센터 전화번호 줄은 없고 온라인고객센터 카카오 채널 문구만 있다", () => {
+    renderFooter();
+    const footer = screen.getByRole("contentinfo");
+
+    expect(within(footer).queryByText(/고객센터: \d/)).not.toBeInTheDocument();
+    expect(
+      within(footer).queryByText(/070-\d{4}-\d{4}/),
+    ).not.toBeInTheDocument();
+    expect(
+      within(footer).getByText(/온라인고객센터 : 카카오 채널 '스쿨멘토'/),
+    ).toBeInTheDocument();
+  });
+
   it("운영기관 이미지가 없으면 이미지와 구분선 없이 WINNING LOGIC 블록만 보여 준다", () => {
     renderFooter();
 
@@ -175,7 +188,9 @@ describe("SiteFooter - 위닝", () => {
     const footer = screen.getByRole("contentinfo");
 
     expect(within(footer).queryByText(/고객센터: \d/)).not.toBeInTheDocument();
-    expect(within(footer).queryByText(/070-7854-8910/)).not.toBeInTheDocument();
+    expect(
+      within(footer).queryByText(/070-\d{4}-\d{4}/),
+    ).not.toBeInTheDocument();
     expect(
       within(footer).getByText("온라인고객센터 : 카카오 채널 '위닝에듀'"),
     ).toBeInTheDocument();
