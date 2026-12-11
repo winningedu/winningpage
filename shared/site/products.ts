@@ -23,6 +23,7 @@ export const productsItem = z.looseObject({
   is_orderable: z.boolean(),
   tenant_id: z.string().nullable(),
   sale_ends_at: z.string().nullable(),
+  display_ends_on: z.string().nullable(),
   addon_only: z.boolean(),
 });
 
@@ -41,6 +42,7 @@ export const serviceProduct = z.object({
   isOrderable: z.boolean(),
   tenantId: z.string().nullish(),
   saleEndsAt: z.string().nullish(),
+  displayEndsOn: z.string().nullish(),
 });
 
 export const addonProduct = serviceProduct.extend({

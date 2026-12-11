@@ -144,7 +144,7 @@ jobs:
         if: steps.changes.outputs.supabase == 'true'
         run: |
           db_url="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
-          for f in scripts/b2b-*.spec.sql scripts/selfeval-*.spec.sql scripts/kakao-*.spec.sql scripts/security-*.spec.sql scripts/consult-*.spec.sql scripts/qna-*.spec.sql scripts/refund-status.spec.sql scripts/refund-quote-ver10.spec.sql scripts/settlement-days.spec.sql scripts/coupon-*.spec.sql scripts/package-product.spec.sql; do
+          for f in scripts/b2b-*.spec.sql scripts/selfeval-*.spec.sql scripts/kakao-*.spec.sql scripts/security-*.spec.sql scripts/consult-*.spec.sql scripts/qna-*.spec.sql scripts/refund-status.spec.sql scripts/refund-quote-ver10.spec.sql scripts/settlement-days.spec.sql scripts/coupon-*.spec.sql scripts/package-product.spec.sql scripts/product-access.spec.sql; do
             echo "::group::$f"
             psql "$db_url" -v ON_ERROR_STOP=1 -f "$f"
             echo "::endgroup::"
