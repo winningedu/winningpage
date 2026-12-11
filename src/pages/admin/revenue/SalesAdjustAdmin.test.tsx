@@ -149,3 +149,19 @@ describe("대상 선택", () => {
     },
   );
 });
+
+describe("처리 내용 입력", () => {
+  const complete = () =>
+    fireEvent.click(screen.getByRole("button", { name: "완료" }));
+
+  test("대상을 고르기 전에 완료를 누르면 먼저 조회하라고 안내한다", () => {
+    renderScreen();
+
+    complete();
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "먼저 대상을 조회 후 선택해주세요.",
+    );
+    expect(http.post).not.toHaveBeenCalled();
+  });
+});
