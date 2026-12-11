@@ -371,6 +371,16 @@ describe("읽기", () => {
       true,
     ],
     [{ created_by_system: false, card_cancel_refused_at: null }, {}, false],
+    // 학부모 명의 계좌로 받는 시스템 신청은 현금 환급으로만 처리한다(REV-02#1).
+    [
+      {
+        created_by_system: true,
+        card_cancel_refused_at: null,
+        account_parent_named: true,
+      },
+      { virtualAccount: { bank: "신한" } },
+      false,
+    ],
   ])(
     "GET /:id 의 card_only 는 %o, raw %o 에서 %s 다",
     async (flags, raw, cardOnly) => {

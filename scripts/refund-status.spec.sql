@@ -372,6 +372,24 @@ select pg_temp.expect_text('자동 취소 실패 신청: 승인 상태, 결제 �
   (select r.status || '/' || r.approval_status || '/' || r.amount from public.refund_requests r
     where r.id = (select id from sys where k = 'card')), 'approved/approved/40000');
 
+-- 학생 결제 가상계좌 주문의 시스템 신청에 학부모 명의 계좌가 적힌 건(REV-02#1, REV-01-2#8).
+insert into sys values ('named', pg_temp.mk_system('rs-sys-named', 'virtual_account_deposit', true));
+update public.refund_requests
+   set refund_bank = '88', refund_account = '110123456789', refund_holder = '김학부모', account_parent_named = true
+ where id = (select id from sys where k = 'named');
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f004');
+set local role authenticated;
+select pg_temp.expect_text('학부모 명의 시스템 신청: 카드 완료는 WC156',
+  pg_temp.state_of(format('select public.fn_complete_refund(%s)', (select id from sys where k = 'named'))), 'WC156');
+select pg_temp.expect_text('학부모 명의 시스템 신청: 토스 거절 없이 현금 환급 등록',
+  pg_temp.state_of(format('select public.fn_start_cash_refund(%s)', (select id from sys where k = 'named'))), 'ok');
+select pg_temp.expect_text('학부모 명의 시스템 신청: 증빙으로 현금 환급 완료',
+  pg_temp.state_of(format('select public.fn_complete_cash_refund(%s, %L)', (select id from sys where k = 'named'), '이체 확인')), 'ok');
+select pg_temp.expect_text('결제자 명의 시스템 신청: 토스 거절 전 현금 환급은 WC132',
+  pg_temp.state_of(format('select public.fn_start_cash_refund(%s)', (select id from sys where k = 'va'))), 'WC132');
+reset role;
+
 do $$ begin raise notice '=== refund-status.spec: 전체 통과 ==='; end $$;
 
 rollback;

@@ -786,9 +786,14 @@ describe("토스 취소로만 돌려주는 시스템 환불 신청", () => {
     expect(within(dialog).getByLabelText("매출조정")).toBeDisabled();
   });
 
-  // 시스템 신청은 학부모 명의 계좌도 먼저 토스 취소로 보낸다(토스가 거절하면 그때 현금 환급).
-  test("학부모 명의 계좌의 시스템 신청도 카드 환불(토스) 하나를 골라 둔다", async () => {
-    detail = { ...DETAIL, account_parent_named: true, card_only: true };
+  // 학부모 명의 계좌로 받는 건은 시스템 신청도 현금 환급만 있다(REV-02#1). 서버는 이 신청에 card_only 를 내리지 않는다.
+  test("학부모 명의 계좌의 시스템 신청은 현금 환급 하나를 골라 둔다", async () => {
+    detail = {
+      ...DETAIL,
+      account_parent_named: true,
+      created_by_system: true,
+      card_only: false,
+    };
     renderActions("request", { id: 7, status: "approved" });
 
     fireEvent.click(screen.getByRole("button", { name: "환불처리" }));
@@ -797,14 +802,14 @@ describe("토스 취소로만 돌려주는 시스템 환불 신청", () => {
     });
 
     expect(
-      await within(dialog).findByLabelText("카드 환불 (토스페이먼츠 연동)"),
+      await within(dialog).findByLabelText("현금 환급 (수기 송금)"),
     ).toBeChecked();
     expect(
-      within(dialog).queryByLabelText("현금 환급 (수기 송금)"),
+      within(dialog).queryByLabelText("카드 환불 (토스페이먼츠 연동)"),
     ).not.toBeInTheDocument();
     expect(
-      within(dialog).queryByText(/토스 자동 환불이 되지 않습니다/),
-    ).not.toBeInTheDocument();
+      within(dialog).getByText(/토스 자동 환불이 되지 않습니다/),
+    ).toBeInTheDocument();
   });
 
   test("환불 금액 계산 창은 현금 환급 선택을 보이지 않는다", async () => {
