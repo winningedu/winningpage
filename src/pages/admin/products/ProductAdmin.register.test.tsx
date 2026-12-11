@@ -506,3 +506,31 @@ describe("단일 상품의 노출 범위", () => {
     expect(sentBodies()).toEqual([]);
   });
 });
+
+describe("단일 상품의 소속 고르기", () => {
+  const options = () =>
+    screen.queryAllByRole("option").map((option) => option.textContent);
+  const chips = () =>
+    Array.from(
+      document.querySelectorAll("[data-tenant-chip]"),
+      (chip) => chip.textContent,
+    );
+
+  // PRD-02#6.5
+  test("고른 소속은 칩 하나이고 다른 소속을 고르면 바뀐 소속만 보낸다", async () => {
+    on("POST", "admin/products", productRow());
+    await openScope();
+    fillRequired();
+    search("HANA");
+    fireEvent.click(await screen.findByRole("option", { name: /HANA2026/ }));
+    search("WOOR");
+    fireEvent.click(await screen.findByRole("option", { name: /WOORI2026/ }));
+    await waitFor(() => expect(chips()).toEqual(["WOORI2026 | 우리은행"]));
+    register();
+
+    await waitFor(() => expect(sentBodies()).toHaveLength(1));
+    expect(sentBodies()[0]).toMatchObject({
+      tenant_id: TENANTS.items[1]?.id,
+    });
+  });
+});
