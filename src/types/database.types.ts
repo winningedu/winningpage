@@ -5919,6 +5919,8 @@ export type Database = {
           addon_only: boolean;
           badge: string | null;
           created_at: string;
+          display_ends_on: string | null;
+          display_starts_on: string | null;
           duration_months: number | null;
           grant_expires_floor_at: string | null;
           grant_expires_floor_paid_before: string | null;
@@ -5947,6 +5949,8 @@ export type Database = {
           addon_only?: boolean;
           badge?: string | null;
           created_at?: string;
+          display_ends_on?: string | null;
+          display_starts_on?: string | null;
           duration_months?: number | null;
           grant_expires_floor_at?: string | null;
           grant_expires_floor_paid_before?: string | null;
@@ -5974,6 +5978,8 @@ export type Database = {
           addon_only?: boolean;
           badge?: string | null;
           created_at?: string;
+          display_ends_on?: string | null;
+          display_starts_on?: string | null;
           duration_months?: number | null;
           grant_expires_floor_at?: string | null;
           grant_expires_floor_paid_before?: string | null;
