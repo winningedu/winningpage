@@ -151,7 +151,9 @@ export default function OrderDialog({ onClose }: OrderDialogProps) {
     dragged.current = null;
   };
 
+  // 저장하는 동안에는 닫지 않는다. 닫으면 결과를 알릴 곳이 없어진다.
   const requestClose = () => {
+    if (save.isPending) return;
     if (dirty) setConfirmingClose(true);
     else onClose();
   };
@@ -209,7 +211,7 @@ export default function OrderDialog({ onClose }: OrderDialogProps) {
             노출 순서를 불러오지 못했어요.
           </p>
         ) : (
-          <ol className="flex flex-col gap-4">
+          <ol inert={save.isPending} className="flex flex-col gap-4">
             {categories.map((category, categoryIndex) => (
               <li
                 key={category.key}
@@ -283,7 +285,12 @@ export default function OrderDialog({ onClose }: OrderDialogProps) {
         )}
 
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={requestClose}>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={save.isPending}
+            onClick={requestClose}
+          >
             닫기
           </Button>
           <Button

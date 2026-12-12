@@ -261,3 +261,20 @@ test.each([
     expect(categoryNames(dialog)).toEqual(["심화탐구", "성장설계"]);
   },
 );
+
+// 창을 먼저 닫으면 저장 실패나 409 를 알릴 곳이 없어지고, 그사이 옮긴 것은 버려진다.
+test("PRD-ORD.2 저장하는 동안에는 닫거나 더 옮기지 못한다", async () => {
+  on("PUT", "admin/products/order", () => new Promise(() => {}));
+  const dialog = await openWindow();
+  pressByName(dialog, "성장설계 3개월 위로");
+  pressByName(dialog, "저장");
+
+  await waitFor(() =>
+    expect(within(dialog).getByRole("button", { name: "닫기" })).toBeDisabled(),
+  );
+  fireEvent.keyDown(dialog, { key: "Escape" });
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(
+    within(dialog).getByText("성장설계 1개월").closest("[inert]"),
+  ).not.toBeNull();
+});

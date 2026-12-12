@@ -37,6 +37,7 @@ type PackageUpdateInput = z.input<typeof packageUpdateBody>;
 const productKeys = {
   all: ["admin", "products"] as const,
   list: () => [...productKeys.all, "list"] as const,
+  order: () => [...productKeys.all, "order"] as const,
 };
 
 export function useProductList() {
@@ -50,7 +51,7 @@ export function useProductList() {
 /** 노출 순서 창의 내용. 고치는 동안 바뀌지 않게 창을 열 때 한 번만 읽고, 닫으면 버려 다음에 새로 읽는다. */
 export function useProductOrder() {
   return useQuery({
-    queryKey: [...productKeys.all, "order"] as const,
+    queryKey: productKeys.order(),
     queryFn: ({ signal }) =>
       api.get("admin/products/order", { signal }).json(productOrderSchema),
     staleTime: Number.POSITIVE_INFINITY,
