@@ -58,3 +58,65 @@ begin
    where p.id = u.id::uuid;
   return true;
 end $$;
+
+-- 2. 패키지 저장도 순서를 정한다. 새로 등록하거나 숨김에서 돌아온 패키지는 그 카테고리 모든 상품의 맨 뒤,
+-- 새 카테고리는 카테고리 순서 맨 뒤다. 등록과 숨김 해제는 잠그지 않는다(겹치면 등록일 순).
+-- 그 밖은 20261211111436_package_product_components.sql 의 정의 그대로다.
+create or replace function public.fn_admin_save_package_product(p_id uuid, p_values jsonb, p_components jsonb, p_create boolean)
+    returns boolean
+    language plpgsql
+    set search_path to ''
+    as $$
+declare
+  v public.products;
+begin
+  if coalesce(jsonb_array_length(p_components), 0) = 0 then
+    raise exception using errcode = 'invalid_parameter_value', message = 'package needs components';
+  end if;
+  v := jsonb_populate_record(null::public.products, p_values);
+  if p_create then
+    insert into public.products (
+      id, slug, service_key, service_name, service_desc, service_sort_order, name, badge, list_price, price,
+      is_active, is_orderable, is_recommended, display_starts_on, display_ends_on, tenant_id, sort_order
+    ) values (
+      p_id, p_id::text, v.service_key, v.service_name, v.service_desc, 
+      coalesce(v.service_sort_order, (select coalesce(max(p.service_sort_order), 0) + 1 from public.products p)), v.name,
+      v.badge, v.list_price, v.price, v.is_active, v.is_orderable, v.is_recommended, v.display_starts_on,
+      v.display_ends_on, v.tenant_id,
+      (select coalesce(max(p.sort_order), 0) + 1 from public.products p where p.service_key = v.service_key)
+    )
+    on conflict (id) do nothing;
+    if not found then
+      return false;
+    end if;
+  else
+    perform 1
+       from public.products p
+      where p.id = p_id
+        and exists (select 1 from public.bundle_items b where b.product_id = p.id)
+        for update;
+    if not found then
+      return false;
+    end if;
+    update public.products t
+       set sort_order = case
+             when v.is_active and not t.is_active
+               then (select max(p.sort_order) + 1 from public.products p where p.service_key = t.service_key)
+             else t.sort_order
+           end,
+           name = v.name, badge = v.badge, list_price = v.list_price, price = v.price,
+           is_active = v.is_active, is_orderable = v.is_orderable, is_recommended = v.is_recommended,
+           display_starts_on = v.display_starts_on, display_ends_on = v.display_ends_on, tenant_id = v.tenant_id
+     where t.id = p_id;
+    delete from public.bundle_items where product_id = p_id;
+  end if;
+
+  insert into public.bundle_items (
+    product_id, program_key, duration_months, session_quota, validity_days, list_price, component_product_id, sort_order
+  )
+  select p_id, c.item ->> 'program_key', (c.item ->> 'duration_months')::integer, (c.item ->> 'session_quota')::integer,
+         (c.item ->> 'validity_days')::integer, (c.item ->> 'list_price')::integer,
+         (c.item ->> 'component_product_id')::uuid, c.ord::integer
+    from jsonb_array_elements(p_components) with ordinality as c(item, ord);
+  return true;
+end $$;

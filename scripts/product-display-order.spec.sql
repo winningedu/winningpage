@@ -74,6 +74,37 @@ select pg_temp.expect_text('PRD-ORD.1 보이는 목록이 같으면 저장한다
 select pg_temp.expect_text('PRD-ORD.1 카테고리는 모든 상품에, 상품 순서는 보이는 상품에만 쓴다', pg_temp.state(),
   'a1:2/2 a2:2/1 a3:2/70 a9:2/90 b1:1/1 c1:4/8 d1:3/90');
 
+-- 패키지: 등록과 숨김 해제는 그 카테고리 맨 뒤다. 새 카테고리는 카테고리 순서 맨 뒤다.
+insert into public.programs (program_key, name) values ('ord-pkg', 'ord-pkg') on conflict (program_key) do nothing;
+create function pg_temp.save_package(tail text, p_key text, p_category_order int, p_active boolean, p_create boolean) returns text
+language sql as $$
+  select public.fn_admin_save_package_product(
+    pg_temp.id(tail)::uuid,
+    jsonb_build_object('service_key', p_key, 'service_name', p_key, 'service_desc', null,
+      'service_sort_order', p_category_order, 'name', 'ord ' || tail, 'badge', null, 'list_price', 1000, 'price', 1000,
+      'is_active', p_active, 'is_orderable', p_active, 'is_recommended', false,
+      'display_starts_on', null, 'display_ends_on', null, 'tenant_id', null),
+    jsonb_build_array(jsonb_build_object('program_key', 'ord-pkg', 'component_product_id', null,
+      'duration_months', 1, 'session_quota', null, 'validity_days', null, 'list_price', 1000)),
+    p_create)::text
+$$;
+create function pg_temp.pkg(tail text) returns text
+language sql as $$
+  select format('%s/%s', service_sort_order, sort_order) from public.products where id = pg_temp.id(tail)::uuid
+$$;
+update public.products set slug = id::text where slug like 'ord-%';
+
+select pg_temp.expect_text('PRD-ORD.1 있는 카테고리에 패키지를 등록한다', pg_temp.save_package('e1', 'za', 2, true, true), 'true');
+select pg_temp.expect_text('PRD-ORD.1 새 패키지는 숨김과 추가 이용권을 포함한 그 카테고리 맨 뒤다', pg_temp.pkg('e1'), '2/91');
+select pg_temp.expect_text('PRD-ORD.1 새 카테고리에 패키지를 등록한다', pg_temp.save_package('e2', 'ze', null, true, true), 'true');
+select pg_temp.expect_text('PRD-ORD.1 새 카테고리는 카테고리 순서 맨 뒤다', pg_temp.pkg('e2'), '5/1');
+select pg_temp.expect_text('PRD-ORD.1 숨긴다', pg_temp.save_package('e1', 'za', 2, false, false), 'true');
+update public.products set sort_order = 1 where id = pg_temp.id('e1')::uuid;
+select pg_temp.expect_text('PRD-ORD.1 숨긴 채 고치면 순서를 두고', pg_temp.save_package('e1', 'za', 2, false, false) || ' ' || pg_temp.pkg('e1'), 'true 2/1');
+select pg_temp.expect_text('PRD-ORD.1 숨김을 푼다', pg_temp.save_package('e1', 'za', 2, true, false), 'true');
+select pg_temp.expect_text('PRD-ORD.1 숨김에서 돌아온 패키지는 그 카테고리 맨 뒤다', pg_temp.pkg('e1'), '2/91');
+select pg_temp.expect_text('PRD-ORD.1 판매 중인 패키지를 고치면 순서를 둔다', pg_temp.save_package('e1', 'za', 2, true, false) || ' ' || pg_temp.pkg('e1'), 'true 2/91');
+
 select pg_temp.expect_text('anon, authenticated 는 실행하지 못한다',
   (select bool_or(has_function_privilege(r, 'public.fn_admin_save_product_order(jsonb)', 'execute'))::text
      from unnest(array['anon', 'authenticated']) r), 'false');
