@@ -519,6 +519,35 @@ describe("PATCH /api/admin/products/:id", () => {
     ]);
   });
 
+  // PRD-ORD.1: 숨김에서 돌아온 상품은 그 카테고리 맨 뒤다. 숨김 동안의 옛 순서는 쓰지 않는다.
+  const hiddenRow: Respond = (query) =>
+    argsOf(query, "order")
+      ? { data: [{ sort_order: 7 }], error: null }
+      : { data: row({ is_active: false }), error: null };
+
+  test.each(["selling", "payment_closed"])(
+    "PRD-ORD.1 숨김에서 %s 로 돌아온 상품은 그 카테고리 맨 뒤에 선다",
+    async (status) => {
+      tables.products = hiddenRow;
+      const admin = setup("edit");
+      const r = await patch(edited({ status }));
+      expect(r.status).toBe(200);
+      expect(writes(admin)[0]?.value).toMatchObject({ sort_order: 8 });
+    },
+  );
+
+  test("PRD-ORD.1 숨긴 채 고치거나 보이는 상품을 고치면 순서를 쓰지 않는다", async () => {
+    tables.products = hiddenRow;
+    const hidden = setup("edit");
+    await patch(edited({ status: "hidden" }));
+    expect(writes(hidden)[0]?.value).not.toHaveProperty("sort_order");
+
+    tables.products = ok(row());
+    const shown = setup("edit");
+    await patch(edited({ status: "payment_closed" }));
+    expect(writes(shown)[0]?.value).not.toHaveProperty("sort_order");
+  });
+
   test("view 권한으로는 403 FORBIDDEN 이고 쓰지 않는다", async () => {
     const admin = setup("view");
     const r = await patch();
@@ -803,6 +832,7 @@ describe("POST /api/admin/products", () => {
     service_name: "목표관리",
     service_desc: "목표를 관리해요",
     service_sort_order: 3,
+    sort_order: 2,
     program_key: "target",
   };
   // 카테고리 읽기와 insert 가 같은 표를 쓰므로 호출에 insert 가 있는지로 답을 가른다.
@@ -906,6 +936,49 @@ describe("POST /api/admin/products", () => {
       service_key: "k1",
       service_name: "새 카테고리",
       service_desc: null,
+    });
+  });
+
+  // PRD-ORD.1: 새 상품은 숨김과 추가 이용권을 포함한 그 카테고리 맨 뒤다.
+  test("PRD-ORD.1 새 상품은 그 카테고리 모든 상품의 가장 큰 순서 다음에 선다", async () => {
+    tables.products = productsTable([
+      sibling,
+      { ...sibling, sort_order: 90 },
+      { ...sibling, sort_order: 7 },
+    ]);
+    const admin = setup("edit");
+    const r = await post(body());
+    expect(r.status).toBe(201);
+    expect(insertedRow(admin)).toMatchObject({
+      service_sort_order: 3,
+      sort_order: 91,
+    });
+  });
+
+  test("PRD-ORD.1 새 카테고리의 첫 상품은 카테고리 순서 맨 뒤에 선다", async () => {
+    tables.products = (query) => {
+      const insert = argsOf(query, "insert")?.[0] as object | undefined;
+      if (insert) {
+        return {
+          data: { ...insert, created_at: "2026-12-11T00:00:00Z" },
+          error: null,
+        };
+      }
+      return argsOf(query, "order")?.[0] === "service_sort_order"
+        ? { data: [{ service_sort_order: 8 }], error: null }
+        : { data: [], error: null };
+    };
+    tables.product_categories = ok([
+      { name: "새 카테고리", description: null },
+    ]);
+    const admin = setup("edit");
+    const r = await post(
+      body({ category_key: "k1", status: "payment_closed" }),
+    );
+    expect(r.status).toBe(201);
+    expect(insertedRow(admin)).toMatchObject({
+      service_sort_order: 9,
+      sort_order: 1,
     });
   });
 

@@ -12,6 +12,8 @@ import {
   productCategorySchema,
   type productCreateBody,
   productListSchema,
+  type productOrderBody,
+  productOrderSchema,
   type productUpdateBody,
   tenantOptionListSchema,
 } from "#shared/products/contract.js";
@@ -23,6 +25,8 @@ export type TenantOption = z.output<
   typeof tenantOptionListSchema
 >["items"][number];
 export type ProductCategory = z.output<typeof productCategorySchema>;
+export type ProductOrder = z.output<typeof productOrderSchema>;
+type ProductOrderInput = z.input<typeof productOrderBody>;
 type CategoryCreateInput = z.input<typeof categoryCreateBody>;
 type CategoryUpdateInput = z.input<typeof categoryUpdateBody>;
 type ProductUpdateInput = z.input<typeof productUpdateBody>;
@@ -33,6 +37,7 @@ type PackageUpdateInput = z.input<typeof packageUpdateBody>;
 const productKeys = {
   all: ["admin", "products"] as const,
   list: () => [...productKeys.all, "list"] as const,
+  order: () => [...productKeys.all, "order"] as const,
 };
 
 export function useProductList() {
@@ -40,6 +45,29 @@ export function useProductList() {
     queryKey: productKeys.list(),
     queryFn: ({ signal }) =>
       api.get("admin/products", { signal }).json(productListSchema),
+  });
+}
+
+/** 노출 순서 창의 내용. 고치는 동안 바뀌지 않게 창을 열 때 한 번만 읽고, 닫으면 버려 다음에 새로 읽는다. */
+export function useProductOrder() {
+  return useQuery({
+    queryKey: productKeys.order(),
+    queryFn: ({ signal }) =>
+      api.get("admin/products/order", { signal }).json(productOrderSchema),
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: 0,
+  });
+}
+
+/** 노출 순서 저장. 그사이 보이는 상품이 바뀌었으면 서버가 409 PRODUCT_ORDER_STALE 을 돌려준다. */
+export function useSaveProductOrder() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: ProductOrderInput) => {
+      await api.put("admin/products/order", { json: payload });
+    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: productKeys.list() }),
   });
 }
 
