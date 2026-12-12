@@ -28,6 +28,7 @@ import {
   tenantLabel,
 } from "@/pages/admin/products/display";
 import ExportDialog from "@/pages/admin/products/ExportDialog";
+import OrderDialog from "@/pages/admin/products/OrderDialog";
 import { PRODUCTS_PATH } from "@/pages/admin/products/paths";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
@@ -70,6 +71,7 @@ export default function ProductList() {
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [registerOpen, setRegisterOpen] = useState(false);
+  const [orderDialogOpen, setOrderDialogOpen] = useState(false);
 
   const categories = query.data?.categories ?? [];
   // PRD-01#2.2: 카테고리 옆 수는 판매 중인 상품만 세고 탭과 선택에 따르지 않는다.
@@ -162,7 +164,7 @@ export default function ProductList() {
               </TabsList>
             </Tabs>
 
-            <div className="mt-4 flex items-start justify-between gap-2">
+            <div className="mt-4 flex flex-wrap items-start justify-between gap-2">
               <form onSubmit={applySearch} className="flex items-center gap-2">
                 <Input
                   aria-label="상품명 검색"
@@ -175,7 +177,16 @@ export default function ProductList() {
                   검색
                 </Button>
               </form>
-              <div className="flex items-start gap-2">
+              <div className="flex flex-wrap items-start gap-2">
+                {canEdit && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setOrderDialogOpen(true)}
+                  >
+                    노출 순서
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="outline"
@@ -325,6 +336,9 @@ export default function ProductList() {
           products={shown}
           onClose={() => setExportDialogOpen(false)}
         />
+      )}
+      {orderDialogOpen && (
+        <OrderDialog onClose={() => setOrderDialogOpen(false)} />
       )}
       {categoryDialogOpen && query.data && (
         <CategoryDialog

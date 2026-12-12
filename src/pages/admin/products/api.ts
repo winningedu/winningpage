@@ -12,6 +12,7 @@ import {
   productCategorySchema,
   type productCreateBody,
   productListSchema,
+  productOrderSchema,
   type productUpdateBody,
   tenantOptionListSchema,
 } from "#shared/products/contract.js";
@@ -23,6 +24,7 @@ export type TenantOption = z.output<
   typeof tenantOptionListSchema
 >["items"][number];
 export type ProductCategory = z.output<typeof productCategorySchema>;
+export type ProductOrder = z.output<typeof productOrderSchema>;
 type CategoryCreateInput = z.input<typeof categoryCreateBody>;
 type CategoryUpdateInput = z.input<typeof categoryUpdateBody>;
 type ProductUpdateInput = z.input<typeof productUpdateBody>;
@@ -40,6 +42,17 @@ export function useProductList() {
     queryKey: productKeys.list(),
     queryFn: ({ signal }) =>
       api.get("admin/products", { signal }).json(productListSchema),
+  });
+}
+
+/** 노출 순서 창의 내용. 고치는 동안 바뀌지 않게 창을 열 때 한 번만 읽고, 닫으면 버려 다음에 새로 읽는다. */
+export function useProductOrder() {
+  return useQuery({
+    queryKey: [...productKeys.all, "order"] as const,
+    queryFn: ({ signal }) =>
+      api.get("admin/products/order", { signal }).json(productOrderSchema),
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: 0,
   });
 }
 
