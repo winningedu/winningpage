@@ -47,6 +47,8 @@ export type RefundCashExport = z.output<typeof refundCashExportSchema>;
 
 export type RefundBadge = z.output<typeof refundBadgeSchema>;
 
+export type RefundCounts = z.output<typeof refundCountsSchema>;
+
 export type RefundCardPaidOnBody = z.input<typeof refundCardPaidOnBody>;
 
 export type RefundLateCompensationBody = z.input<
@@ -79,6 +81,13 @@ export const REFUND_BADGE_STATUSES = [
   "requested",
   "reviewing",
   "approved",
+] as const;
+
+/** 「환불 신청 내역」 "대기" 박스가 세는 상태(REV-02#3.4). 배지와 달리 현금처리중과 옛 처리중도 센다. */
+export const REFUND_WAITING_STATUSES = [
+  ...REFUND_BADGE_STATUSES,
+  "cash_pending",
+  "processing",
 ] as const;
 
 export const REJECT_REASON_MAX = 200;
@@ -300,4 +309,9 @@ export const refundMemoSchema = z.object({
 
 export const refundBadgeSchema = z.object({
   open: z.number(),
+});
+
+export const refundCountsSchema = z.object({
+  waiting: z.number(),
+  completed: z.number(),
 });

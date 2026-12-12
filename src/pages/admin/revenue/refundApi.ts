@@ -22,6 +22,7 @@ import {
   refundCashAccountSchema,
   refundCashExportSchema,
   refundCashPendingListSchema,
+  refundCountsSchema,
   refundDetailSchema,
   refundLedgerCorrectionSchema,
   refundMemoSchema,
@@ -39,6 +40,7 @@ export const refundKeys = {
   detail: (id: number) => [...refundKeys.all, "detail", id] as const,
   cashPending: () => [...refundKeys.all, "cash-pending"] as const,
   badge: () => [...refundKeys.all, "badge"] as const,
+  counts: () => [...refundKeys.all, "counts"] as const,
   ledgerBadge: () => [...refundKeys.all, "ledger-badge"] as const,
 };
 
@@ -82,6 +84,13 @@ export const refundBadgeQuery = queryOptions({
   queryKey: refundKeys.badge(),
   queryFn: async ({ signal }) =>
     (await api.get(`${BASE}/badge`, { signal }).json(refundBadgeSchema)).open,
+});
+
+/** 목록 맨 위 대기, 완료 상태 박스의 전체 건수(REV-02#3.4). */
+export const refundCountsQuery = queryOptions({
+  queryKey: refundKeys.counts(),
+  queryFn: ({ signal }) =>
+    api.get(`${BASE}/counts`, { signal }).json(refundCountsSchema),
 });
 
 /** 「환불 처리 대장」 메뉴 배지. 대장의 현금처리중 건수(REV-01#2). */
