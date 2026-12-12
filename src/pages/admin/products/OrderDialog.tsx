@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type DragEvent, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { PRODUCT_ERROR } from "#shared/products/contract.js";
 import {
@@ -34,6 +34,12 @@ type OrderCategory = ProductOrder["categories"][number];
 
 interface OrderDialogProps {
   onClose: () => void;
+}
+
+// 끌고 있는 행. categoryKey 가 null 이면 카테고리, 아니면 그 카테고리 안의 상품이다.
+interface DraggedRow {
+  categoryKey: string | null;
+  index: number;
 }
 
 interface MoveButtonsProps {
@@ -120,6 +126,31 @@ export default function OrderDialog({ onClose }: OrderDialogProps) {
     JSON.stringify(toOrderInput(edited)) !==
       JSON.stringify(toOrderInput(query.data?.categories ?? []));
 
+  const dragged = useRef<DraggedRow | null>(null);
+  // 끌어서 놓기. 같은 목록 안에서만 받고, 받지 않는 것은 바깥 카테고리 행이 받게 둔다.
+  const startDrag = (row: DraggedRow) => (event: DragEvent) => {
+    event.stopPropagation();
+    // Firefox 는 데이터를 담아야 끌기를 시작한다.
+    event.dataTransfer.setData("text/plain", "");
+    dragged.current = row;
+  };
+  const allowDrop = (categoryKey: string | null) => (event: DragEvent) => {
+    if (dragged.current?.categoryKey === categoryKey) event.preventDefault();
+  };
+  const dropOn =
+    (categoryKey: string | null, to: number) => (event: DragEvent) => {
+      const from = dragged.current;
+      if (from?.categoryKey !== categoryKey) return;
+      event.preventDefault();
+      event.stopPropagation();
+      dragged.current = null;
+      if (categoryKey === null) moveCategory(from.index, to);
+      else moveProduct(categoryKey, from.index, to);
+    };
+  const endDrag = () => {
+    dragged.current = null;
+  };
+
   const requestClose = () => {
     if (dirty) setConfirmingClose(true);
     else onClose();
@@ -164,8 +195,8 @@ export default function OrderDialog({ onClose }: OrderDialogProps) {
         <DialogHeader>
           <DialogTitle className="text-lg font-semibold">노출 순서</DialogTitle>
           <DialogDescription>
-            이용신청 페이지에 보이는 순서예요. 끌어서 놓거나 위로, 아래로 버튼으로
-            바꾼 뒤 저장해 주세요.
+            이용신청 페이지에 보이는 순서예요. 끌어서 놓거나 위로, 아래로
+            버튼으로 바꾼 뒤 저장해 주세요.
           </DialogDescription>
         </DialogHeader>
 
@@ -180,8 +211,19 @@ export default function OrderDialog({ onClose }: OrderDialogProps) {
         ) : (
           <ol className="flex flex-col gap-4">
             {categories.map((category, categoryIndex) => (
-              <li key={category.key} className="rounded-md border p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+              <li
+                key={category.key}
+                className="rounded-md border p-3"
+                draggable
+                onDragStart={startDrag({
+                  categoryKey: null,
+                  index: categoryIndex,
+                })}
+                onDragOver={allowDrop(null)}
+                onDrop={dropOn(null, categoryIndex)}
+                onDragEnd={endDrag}
+              >
+                <div className="flex cursor-grab flex-wrap items-center justify-between gap-2">
                   <h3 className="font-semibold break-words">{category.name}</h3>
                   <MoveButtons
                     label={`${category.name} 카테고리`}
@@ -194,7 +236,15 @@ export default function OrderDialog({ onClose }: OrderDialogProps) {
                   {category.products.map((product, productIndex) => (
                     <li
                       key={product.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted px-3 py-2"
+                      draggable
+                      onDragStart={startDrag({
+                        categoryKey: category.key,
+                        index: productIndex,
+                      })}
+                      onDragOver={allowDrop(category.key)}
+                      onDrop={dropOn(category.key, productIndex)}
+                      onDragEnd={endDrag}
+                      className="flex cursor-grab flex-wrap items-center justify-between gap-2 rounded-md bg-muted px-3 py-2"
                     >
                       <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
                         <span

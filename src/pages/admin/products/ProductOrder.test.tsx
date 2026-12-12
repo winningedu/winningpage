@@ -10,7 +10,12 @@ vi.mock(
 );
 
 import { listBody, renderProducts } from "@/pages/admin/products/testKit";
-import { callsTo, FakeApiError, on, resetApi } from "@/pages/admin/shared/fakeApi";
+import {
+  callsTo,
+  FakeApiError,
+  on,
+  resetApi,
+} from "@/pages/admin/shared/fakeApi";
 
 const TENANT = "00000000-0000-4000-8000-0000000000c1";
 
@@ -197,3 +202,62 @@ test("PRD-ORD.1 바꾼 것이 없으면 묻지 않고 닫는다", async () => {
   pressByName(dialog, "닫기");
   await windowClosed();
 });
+
+// 끌기 시작한 것을 놓을 곳 위에 놓는다.
+function drag(source: Element | null, target: Element | null) {
+  if (!source || !target) throw new Error("끌 곳이나 놓을 곳이 없습니다.");
+  const dataTransfer = { setData: vi.fn() };
+  fireEvent.dragStart(source, { dataTransfer });
+  fireEvent.dragOver(target, { dataTransfer });
+  fireEvent.drop(target, { dataTransfer });
+  fireEvent.dragEnd(source, { dataTransfer });
+}
+
+const productRowOf = (dialog: HTMLElement, name: string) =>
+  within(dialog).getByText(name).closest("li");
+const categoryHandle = (dialog: HTMLElement, name: string) =>
+  within(dialog).getByRole("heading", { name }).closest("[draggable='true']");
+const categoryRowOf = (dialog: HTMLElement, name: string) =>
+  within(dialog).getByRole("heading", { name }).closest("li");
+
+test("PRD-ORD.1 상품을 끌어서 같은 카테고리 안에서 옮기고 놓는 것만으로는 저장하지 않는다", async () => {
+  const dialog = await openWindow();
+  drag(
+    productRowOf(dialog, "성장설계 3개월"),
+    productRowOf(dialog, "성장설계 1개월"),
+  );
+  expect(productNames(dialog).slice(0, 2)).toEqual([
+    "성장설계 3개월",
+    "성장설계 1개월",
+  ]);
+  expect(callsTo("PUT", "admin/products/order")).toHaveLength(0);
+});
+
+test("PRD-ORD.1 상품은 다른 카테고리로 끌어 옮길 수 없다", async () => {
+  const dialog = await openWindow();
+  drag(
+    productRowOf(dialog, "성장설계 1개월"),
+    productRowOf(dialog, "심화탐구 전용"),
+  );
+  expect(categoryNames(dialog)).toEqual(["성장설계", "심화탐구"]);
+  expect(productNames(dialog)).toEqual([
+    "성장설계 1개월",
+    "성장설계 3개월",
+    "심화탐구 전용",
+  ]);
+});
+
+test.each([
+  ["카테고리 위", (dialog: HTMLElement) => categoryRowOf(dialog, "성장설계")],
+  [
+    "카테고리 안의 상품 위",
+    (dialog: HTMLElement) => productRowOf(dialog, "성장설계 3개월"),
+  ],
+])(
+  "PRD-ORD.1 카테고리를 끌어 다른 %s 놓으면 순서가 바뀐다",
+  async (_label, target) => {
+    const dialog = await openWindow();
+    drag(categoryHandle(dialog, "심화탐구"), target(dialog));
+    expect(categoryNames(dialog)).toEqual(["심화탐구", "성장설계"]);
+  },
+);

@@ -2,12 +2,12 @@
 
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
-  argsOf,
   callRoute,
   createAdminFake,
   firstQuery,
   problemCode,
   type Respond,
+  type Result,
 } from "#api/_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
@@ -26,12 +26,10 @@ const A = "00000000-0000-4000-8000-0000000000a1";
 const B = "00000000-0000-4000-8000-0000000000b1";
 const TENANT = "00000000-0000-4000-8000-0000000000c1";
 
-const ok =
-  (data: unknown): Respond =>
-  () => ({ data, error: null });
+const ok = (data: unknown) => (): Result => ({ data, error: null });
 
 let tables: Record<string, Respond> = {};
-let rpcs: Record<string, Respond> = {};
+let rpcs: Record<string, () => Result> = {};
 
 function setup(level: string | null) {
   const admin = createAdminFake({
@@ -70,7 +68,13 @@ const put = (payload: unknown) =>
 test("PRD-ORD.1 보이는 상품을 카테고리마다 지금 순서대로 돌려준다", async () => {
   tables.products = ok([
     row({}),
-    row({ id: B, service_key: "special", service_name: "특별", name: "전용", tenant_id: TENANT }),
+    row({
+      id: B,
+      service_key: "special",
+      service_name: "특별",
+      name: "전용",
+      tenant_id: TENANT,
+    }),
     row({ id: "00000000-0000-4000-8000-0000000000a2", name: "목표관리 3개월" }),
   ]);
   const admin = setup("edit");
@@ -83,7 +87,11 @@ test("PRD-ORD.1 보이는 상품을 카테고리마다 지금 순서대로 돌�
         name: "목표관리",
         products: [
           { id: A, name: "목표관리 1개월", tenant_id: null },
-          { id: "00000000-0000-4000-8000-0000000000a2", name: "목표관리 3개월", tenant_id: null },
+          {
+            id: "00000000-0000-4000-8000-0000000000a2",
+            name: "목표관리 3개월",
+            tenant_id: null,
+          },
         ],
       },
       {
@@ -115,7 +123,10 @@ test("PRD-ORD.1 저장은 보낸 목록을 DB 함수에 넘기고 204 다", asyn
   const r = await put(body);
   expect(r.status).toBe(204);
   expect(admin.rpcCalls).toEqual([
-    { name: "fn_admin_save_product_order", args: { p_categories: body.categories } },
+    {
+      name: "fn_admin_save_product_order",
+      args: { p_categories: body.categories },
+    },
   ]);
 });
 
@@ -131,7 +142,10 @@ test("PRD-ORD.2 그사이 상품이 바뀌었으면 409 PRODUCT_ORDER_STALE 다"
 });
 
 test.each([
-  ["같은 카테고리를 두 번", { categories: [body.categories[0], body.categories[0]] }],
+  [
+    "같은 카테고리를 두 번",
+    { categories: [body.categories[0], body.categories[0]] },
+  ],
   ["같은 상품을 두 번", { categories: [{ key: "goal", product_ids: [A, A] }] }],
   ["상품이 없는 카테고리", { categories: [{ key: "goal", product_ids: [] }] }],
   ["uuid 가 아닌 상품", { categories: [{ key: "goal", product_ids: ["x"] }] }],
@@ -142,7 +156,10 @@ test.each([
 });
 
 test("PRD-ORD.2 DB 함수가 실패하면 500 이다", async () => {
-  rpcs.fn_admin_save_product_order = () => ({ data: null, error: { message: "boom" } });
+  rpcs.fn_admin_save_product_order = () => ({
+    data: null,
+    error: { message: "boom" },
+  });
   setup("edit");
   expect((await put(body)).status).toBe(500);
 });

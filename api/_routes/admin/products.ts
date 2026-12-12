@@ -46,6 +46,7 @@ type PackageComponent = PackageUpdate["components"][number];
 type ProductCategory = z.output<typeof productCategorySchema>;
 type ProductList = z.output<typeof productListSchema>;
 type ProductOrder = z.output<typeof productOrderSchema>;
+type OrderCategory = ProductOrder["categories"][number];
 type ProductRow = Omit<AdminProduct, "is_bundle" | "components">;
 type ProductComponent = AdminProduct["components"][number];
 type TenantOptionList = z.output<typeof tenantOptionListSchema>;
@@ -432,9 +433,9 @@ export const products = adminFactory
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: true });
     if (error) throw new Error("products read failed");
-    const categories = new Map<string, ProductOrder["categories"][number]>();
+    const categories = new Map<string, OrderCategory>();
     for (const item of data ?? []) {
-      const category = categories.get(item.service_key) ?? {
+      const category: OrderCategory = categories.get(item.service_key) ?? {
         key: item.service_key,
         name: item.service_name,
         products: [],
