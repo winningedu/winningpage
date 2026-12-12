@@ -120,3 +120,6 @@ begin
     from jsonb_array_elements(p_components) with ordinality as c(item, ord);
   return true;
 end $$;
+
+revoke all on function public.fn_admin_save_product_order(jsonb) from public, anon, authenticated;
+grant execute on function public.fn_admin_save_product_order(jsonb) to service_role;
