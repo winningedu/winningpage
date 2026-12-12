@@ -130,6 +130,7 @@ import RefundMenuBadge from "@/pages/admin/revenue/RefundMenuBadge";
 import RefundRowActions, {
   type RefundRowKind,
 } from "@/pages/admin/revenue/RefundRowActions";
+import RefundStatusBoxes from "@/pages/admin/revenue/RefundStatusBoxes";
 import RefundStudentName from "@/pages/admin/revenue/RefundStudentName";
 import RevenueAdmin from "@/pages/admin/revenue/RevenueAdmin";
 import { refundKeys } from "@/pages/admin/revenue/refundApi";
@@ -1663,6 +1664,8 @@ export function AdminSectionRoute({ section }: { section: string }) {
             {config.tabs && (
               <AdminConfigTabs tabs={config.tabs} activeKey={activeKey} />
             )}
+
+            {activeKey === "refundRequests" && <RefundStatusBoxes />}
 
             <div className="mb-6 bg-white px-6 py-5 shadow-sm">
               <div className="flex items-center justify-between gap-4">
