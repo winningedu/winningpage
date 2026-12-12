@@ -3,7 +3,7 @@
 // 활성 상품 목록. 계약은 shared/site/products.ts.
 // 로그인 없이 읽는다. 옛 브라우저 호출이 anon 으로도 읽던 공개 자료만 준다.
 // RLS 정책(supabase/migrations/20261123153447_utc_drop_legacy_kst.sql): "products public read"(is_active = true).
-//   옛 화면이 읽던 열만 고르고, 활성 행과 선택한 service_key 만, service_sort_order 와 sort_order 순.
+//   옛 화면이 읽던 열만 고르고, 활성 행과 선택한 service_key 만, service_sort_order, sort_order, created_at 순.
 //   주문 가능 여부(is_orderable)는 걸러내지 않고 행에 실어 보낸다.
 
 import type { z } from "zod";
@@ -31,7 +31,8 @@ export const products = publicFactory
       .select(COLUMNS)
       .eq("is_active", true)
       .order("service_sort_order", { ascending: true })
-      .order("sort_order", { ascending: true });
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true });
     const { data, error } = await (serviceKey
       ? base.eq("service_key", serviceKey)
       : base);

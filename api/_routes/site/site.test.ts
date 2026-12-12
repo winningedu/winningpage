@@ -218,6 +218,17 @@ describe("로그인 없이 읽는 목록", () => {
     expect(chainOf("products")).toContainEqual(["eq", ["is_active", true]]);
     expect(chainOf("products")).toContainEqual(["eq", ["service_key", "goal"]]);
   });
+
+  test("PRD-ORD.1 순서 값이 같은 상품은 먼저 만든 상품이 앞이다", async () => {
+    await get("/products");
+    expect(
+      chainOf("products").filter(([method]) => method === "order"),
+    ).toEqual([
+      ["order", ["service_sort_order", { ascending: true }]],
+      ["order", ["sort_order", { ascending: true }]],
+      ["order", ["created_at", { ascending: true }]],
+    ]);
+  });
 });
 
 describe("세부 페이지 한 건", () => {
