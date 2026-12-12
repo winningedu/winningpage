@@ -34,6 +34,8 @@ import {
   productCreateBody,
   productIdParams,
   type productListSchema,
+  productOrderBody,
+  type productOrderSchema,
   productUpdateBody,
   type tenantOptionListSchema,
 } from "#shared/products/contract.js";
@@ -43,6 +45,7 @@ type PackageUpdate = z.output<typeof packageUpdateBody>;
 type PackageComponent = PackageUpdate["components"][number];
 type ProductCategory = z.output<typeof productCategorySchema>;
 type ProductList = z.output<typeof productListSchema>;
+type ProductOrder = z.output<typeof productOrderSchema>;
 type ProductRow = Omit<AdminProduct, "is_bundle" | "components">;
 type ProductComponent = AdminProduct["components"][number];
 type TenantOptionList = z.output<typeof tenantOptionListSchema>;
@@ -64,6 +67,18 @@ const categoryUpdateGuard = admin({
   permission: { key: "products", level: "edit" },
   unhandledMessage: "카테고리 설명을 고치지 못했어요.",
   logLabel: "[admin/products/categories/[key]]",
+});
+
+const orderReadGuard = admin({
+  permission: { key: "products", level: "edit" },
+  unhandledMessage: "노출 순서를 불러오지 못했어요.",
+  logLabel: "[admin/products/order]",
+});
+
+const orderSaveGuard = admin({
+  permission: { key: "products", level: "edit" },
+  unhandledMessage: "노출 순서를 저장하지 못했어요.",
+  logLabel: "[admin/products/order]",
 });
 
 const PRODUCT_COLUMNS =
@@ -405,6 +420,62 @@ export const products = adminFactory
     },
   )
   .all("/packages/:id", methodNotAllowed("PATCH"))
+  // GET /order: 이용신청 페이지 노출 순서 창의 내용(PRD-ORD.1). 창은 저장하는 사람만 쓰므로 edit 권한이다.
+  //   서비스 목록에 보이는 상품(is_active, 추가 이용권 제외)만 이용신청 페이지와 같은 순서로 담는다.
+  .get("/order", orderReadGuard, async (c) => {
+    const { data, error } = await c.var.supabaseAdmin
+      .from("products")
+      .select("id, service_key, service_name, name, tenant_id")
+      .eq("is_active", true)
+      .eq("addon_only", false)
+      .order("service_sort_order", { ascending: true })
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true });
+    if (error) throw new Error("products read failed");
+    const categories = new Map<string, ProductOrder["categories"][number]>();
+    for (const item of data ?? []) {
+      const category = categories.get(item.service_key) ?? {
+        key: item.service_key,
+        name: item.service_name,
+        products: [],
+      };
+      category.products.push({
+        id: item.id,
+        name: item.name,
+        tenant_id: item.tenant_id,
+      });
+      categories.set(item.service_key, category);
+    }
+    return c.json({
+      categories: [...categories.values()],
+    } satisfies ProductOrder);
+  })
+  // PUT /order { categories: [{ key, product_ids }] }: 카테고리 순서와 상품 순서를 한 번에 저장한다(PRD-ORD.2).
+  //   멱등: 순서 전체를 정하는 PUT 이라 다시 보내도 결과가 같다. Idempotency-Key 헤더는 쓰지 않는다.
+  //   동시성: fn_admin_save_product_order 가 advisory lock 을 잡고 보낸 목록을 지금 보이는 것과 비교한 뒤 쓴다.
+  //   다르면 아무것도 쓰지 않고 409 다. 접속기록과 감사 기록은 두지 않는다(PRD:84, 상품 등록과 수정도 없다).
+  .put(
+    "/order",
+    orderSaveGuard,
+    validate("json", productOrderBody),
+    async (c) => {
+      const { categories } = c.req.valid("json");
+      const saved = await c.var.supabaseAdmin.rpc(
+        "fn_admin_save_product_order",
+        { p_categories: categories },
+      );
+      if (saved.error) throw new Error("product order save failed");
+      if (!saved.data) {
+        throw new ProblemError(
+          409,
+          "다른 관리자가 상품을 바꿨어요. 순서 창을 다시 열어 주세요.",
+          PRODUCT_ERROR.PRODUCT_ORDER_STALE,
+        );
+      }
+      return c.body(null, 204);
+    },
+  )
+  .all("/order", methodNotAllowed("GET", "PUT"))
   // GET /: 상품 목록과 카테고리 목록을 한 번에 돌려준다.
   //   카테고리는 상품의 service_key 마다 하나(첫 상품의 service_name, service_desc)이고, 그 뒤에 상품이 아직 없는 product_categories 행이 만든 순서로 붙는다.
   .get("/", listGuard, async (c) => {

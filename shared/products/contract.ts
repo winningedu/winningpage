@@ -9,6 +9,7 @@ type PackageFields = z.output<typeof packageFields>;
 export const PRODUCT_ERROR = {
   PRODUCT_CATEGORY_DUPLICATE: "PRODUCT_CATEGORY_DUPLICATE",
   PRODUCT_KEY_CONFLICT: "PRODUCT_KEY_CONFLICT",
+  PRODUCT_ORDER_STALE: "PRODUCT_ORDER_STALE",
   PRODUCT_PROGRAM_UNKNOWN: "PRODUCT_PROGRAM_UNKNOWN",
 } as const;
 
@@ -196,6 +197,23 @@ export const packageCreateBody = packageFields
   .refine(priceFits, { path: ["price"] })
   .refine(periodFits, { path: ["display_ends_on"] });
 
+const unique = (values: string[]) => new Set(values).size === values.length;
+
+/**
+ * 노출 순서 저장 본문. 순서 창에 보이는 카테고리를 고른 순서로, 카테고리마다 상품 id 를 고른 순서로 모두 담는다.
+ * 지금 보이는 목록과 같은지는 저장 함수가 본다.
+ */
+export const productOrderBody = z.object({
+  categories: z
+    .array(
+      z.object({
+        key: z.string().min(1),
+        product_ids: z.array(uuidId).min(1).refine(unique),
+      }),
+    )
+    .refine((items) => unique(items.map((item) => item.key))),
+});
+
 // ---------------------------------------------------------------------------
 // 응답
 // ---------------------------------------------------------------------------
@@ -252,6 +270,23 @@ export const tenantOptionSchema = z.object({
 
 export const tenantOptionListSchema = z.object({
   items: z.array(tenantOptionSchema),
+});
+
+/** 노출 순서 창의 내용. 판매 중과 제공 예정 상품만(추가 이용권 제외) 지금 순서대로 담는다. */
+export const productOrderSchema = z.object({
+  categories: z.array(
+    z.object({
+      key: z.string(),
+      name: z.string(),
+      products: z.array(
+        z.object({
+          id: z.string(),
+          name: z.string(),
+          tenant_id: z.string().nullable(),
+        }),
+      ),
+    }),
+  ),
 });
 
 export const productListSchema = z.object({
