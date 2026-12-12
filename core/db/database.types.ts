@@ -9926,6 +9926,10 @@ export type Database = {
         };
         Returns: boolean;
       };
+      fn_admin_save_product_order: {
+        Args: { p_categories: Json };
+        Returns: boolean;
+      };
       fn_admin_set_profile_tenant: {
         Args: { p_profile_id: string; p_tenant_id: string };
         Returns: undefined;
