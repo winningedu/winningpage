@@ -46,6 +46,7 @@ import {
   refundBadgeSchema,
   refundCashExportSchema,
   refundCashPendingListSchema,
+  refundCountsSchema,
   refundDetailSchema,
   refundLedgerCorrectionSchema,
   refundRowSchema,
@@ -1178,6 +1179,42 @@ describe("읽기", () => {
   test("권한이 없으면 배지도 403 이다", async () => {
     setup(null);
     const r = await callRoute(route("/badge"));
+    expect(r.status).toBe(403);
+  });
+
+  test("GET /counts 는 대기와 완료 건수를 센다(REV-02#3.4)", async () => {
+    tables = {
+      refund_requests: (query) => ({
+        count: argsOf(query, "in") ? 5 : 2,
+        error: null,
+      }),
+    };
+    const admin = setup("view");
+
+    const r = await callRoute(route("/counts"));
+
+    expect(r.status).toBe(200);
+    expect(refundCountsSchema.parse(r.body)).toEqual({
+      waiting: 5,
+      completed: 2,
+    });
+    const queries = admin.queries.filter((q) => q.table === "refund_requests");
+    expect(queries).toHaveLength(2);
+    // 대기는 현금처리중과 옛 처리중까지 세고, 반려는 어느 쪽도 세지 않는다. 검색어와 상태 필터는 받지 않는다.
+    expect(queries.map((q) => q.calls.map((call) => call.method))).toEqual([
+      ["select", "in"],
+      ["select", "eq"],
+    ]);
+    expect(argsOf(queries[0], "in")).toEqual([
+      "status",
+      ["requested", "reviewing", "approved", "cash_pending", "processing"],
+    ]);
+    expect(argsOf(queries[1], "eq")).toEqual(["status", "completed"]);
+  });
+
+  test("권한이 없으면 건수도 403 이다", async () => {
+    setup(null);
+    const r = await callRoute(route("/counts"));
     expect(r.status).toBe(403);
   });
 
