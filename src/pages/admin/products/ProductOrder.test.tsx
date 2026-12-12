@@ -1,7 +1,7 @@
 // 이용신청 페이지 노출 순서 창(PRD-ORD.1, PRD-ORD.2). 정본은 PRD-상품-관리.md 의 "이용신청 페이지 노출 순서".
 
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 
 vi.mock(
@@ -10,7 +10,7 @@ vi.mock(
 );
 
 import { listBody, renderProducts } from "@/pages/admin/products/testKit";
-import { on, resetApi } from "@/pages/admin/shared/fakeApi";
+import { callsTo, FakeApiError, on, resetApi } from "@/pages/admin/shared/fakeApi";
 
 const TENANT = "00000000-0000-4000-8000-0000000000c1";
 
@@ -129,4 +129,71 @@ test("PRD-01#5.4 상품 표에는 순서를 바꾸는 조작이 없다", async (
     within(table).queryByRole("button", { name: /위로|아래로|순서/ }),
   ).toBeNull();
   expect(table.querySelector("[draggable='true']")).toBeNull();
+});
+
+const CONFIRM = "저장하지 않은 변경이 있어요. 닫을까요?";
+const STALE = "다른 관리자가 상품을 바꿨어요. 순서 창을 다시 열어 주세요.";
+
+const pressByName = (dialog: HTMLElement, name: string) =>
+  press(within(dialog).getByRole("button", { name }));
+
+const windowClosed = () =>
+  waitFor(() =>
+    expect(screen.queryByRole("dialog", { name: "노출 순서" })).toBeNull(),
+  );
+
+test("PRD-ORD.2 옮기기만 해서는 저장하지 않고 저장을 누르면 고른 순서를 보내고 닫는다", async () => {
+  on("PUT", "admin/products/order", null);
+  const dialog = await openWindow();
+  pressByName(dialog, "심화탐구 카테고리 위로");
+  pressByName(dialog, "성장설계 3개월 위로");
+  expect(callsTo("PUT", "admin/products/order")).toHaveLength(0);
+
+  pressByName(dialog, "저장");
+  await windowClosed();
+  expect(
+    callsTo("PUT", "admin/products/order").map((call) => call.options.json),
+  ).toEqual([
+    {
+      categories: [
+        { key: "inquiry", product_ids: ["i1"] },
+        { key: "growth", product_ids: ["g2", "g1"] },
+      ],
+    },
+  ]);
+});
+
+test("PRD-ORD.2 그사이 상품이 바뀌었으면 창에 알리고 닫지 않는다", async () => {
+  on("PUT", "admin/products/order", () => {
+    throw new FakeApiError(409, "PRODUCT_ORDER_STALE");
+  });
+  const dialog = await openWindow();
+  pressByName(dialog, "성장설계 3개월 위로");
+  pressByName(dialog, "저장");
+  expect(await within(dialog).findByRole("alert")).toHaveTextContent(STALE);
+});
+
+test("PRD-ORD.1 저장하지 않은 변경이 있으면 닫기 전에 묻는다", async () => {
+  const dialog = await openWindow();
+  pressByName(dialog, "성장설계 3개월 위로");
+  pressByName(dialog, "닫기");
+
+  const confirm = await screen.findByRole("alertdialog", { name: CONFIRM });
+  pressByName(confirm, "계속 편집");
+  expect(productNames(dialog)[0]).toBe("성장설계 3개월");
+
+  pressByName(dialog, "닫기");
+  pressByName(
+    await screen.findByRole("alertdialog", { name: CONFIRM }),
+    "닫기",
+  );
+  await windowClosed();
+});
+
+test("PRD-ORD.1 바꾼 것이 없으면 묻지 않고 닫는다", async () => {
+  const dialog = await openWindow();
+  pressByName(dialog, "성장설계 3개월 위로");
+  pressByName(dialog, "성장설계 3개월 아래로");
+  pressByName(dialog, "닫기");
+  await windowClosed();
 });

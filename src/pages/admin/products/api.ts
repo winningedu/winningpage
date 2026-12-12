@@ -12,6 +12,7 @@ import {
   productCategorySchema,
   type productCreateBody,
   productListSchema,
+  type productOrderBody,
   productOrderSchema,
   type productUpdateBody,
   tenantOptionListSchema,
@@ -25,6 +26,7 @@ export type TenantOption = z.output<
 >["items"][number];
 export type ProductCategory = z.output<typeof productCategorySchema>;
 export type ProductOrder = z.output<typeof productOrderSchema>;
+type ProductOrderInput = z.input<typeof productOrderBody>;
 type CategoryCreateInput = z.input<typeof categoryCreateBody>;
 type CategoryUpdateInput = z.input<typeof categoryUpdateBody>;
 type ProductUpdateInput = z.input<typeof productUpdateBody>;
@@ -53,6 +55,18 @@ export function useProductOrder() {
       api.get("admin/products/order", { signal }).json(productOrderSchema),
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: 0,
+  });
+}
+
+/** 노출 순서 저장. 그사이 보이는 상품이 바뀌었으면 서버가 409 PRODUCT_ORDER_STALE 을 돌려준다. */
+export function useSaveProductOrder() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: ProductOrderInput) => {
+      await api.put("admin/products/order", { json: payload });
+    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: productKeys.list() }),
   });
 }
 

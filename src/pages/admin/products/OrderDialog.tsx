@@ -1,6 +1,16 @@
 import { useState } from "react";
 import { flushSync } from "react-dom";
-import { DialogContentBox } from "@/components/DialogContentBox";
+import { PRODUCT_ERROR } from "#shared/products/contract.js";
+import {
+  AlertDialogContentBox,
+  DialogContentBox,
+} from "@/components/DialogContentBox";
+import {
+  AlertDialog,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -9,12 +19,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ApiError } from "@/lib/http/client";
 import {
   type ProductOrder,
   useProductOrder,
+  useSaveProductOrder,
   useTenantOptions,
 } from "@/pages/admin/products/api";
 import { tenantLabel } from "@/pages/admin/products/display";
+import { reportAdminError } from "@/pages/admin/shared/adminErrors";
+import { toastSuccess } from "@/pages/admin/shared/adminToast";
 
 type OrderCategory = ProductOrder["categories"][number];
 
@@ -27,6 +41,16 @@ interface MoveButtonsProps {
   index: number;
   count: number;
   onMove: (to: number) => void;
+}
+
+// 저장 본문. 바뀐 것이 있는지도 이 모양으로 비교한다.
+function toOrderInput(categories: readonly OrderCategory[]) {
+  return {
+    categories: categories.map((category) => ({
+      key: category.key,
+      product_ids: category.products.map((product) => product.id),
+    })),
+  };
 }
 
 function moved<T>(items: readonly T[], from: number, to: number): T[] {
@@ -88,6 +112,38 @@ export default function OrderDialog({ onClose }: OrderDialogProps) {
     ]),
   );
 
+  const save = useSaveProductOrder();
+  const [confirmingClose, setConfirmingClose] = useState(false);
+  const [stale, setStale] = useState(false);
+  const dirty =
+    edited !== null &&
+    JSON.stringify(toOrderInput(edited)) !==
+      JSON.stringify(toOrderInput(query.data?.categories ?? []));
+
+  const requestClose = () => {
+    if (dirty) setConfirmingClose(true);
+    else onClose();
+  };
+  const submit = () => {
+    setStale(false);
+    save.mutate(toOrderInput(categories), {
+      onSuccess: () => {
+        toastSuccess("저장 완료");
+        onClose();
+      },
+      onError: (error) => {
+        if (
+          error instanceof ApiError &&
+          error.code === PRODUCT_ERROR.PRODUCT_ORDER_STALE
+        ) {
+          setStale(true);
+          return;
+        }
+        reportAdminError("노출 순서 저장 실패", error);
+      },
+    });
+  };
+
   const moveCategory = (from: number, to: number) =>
     setEdited(moved(categories, from, to));
   const moveProduct = (key: string, from: number, to: number) =>
@@ -100,8 +156,11 @@ export default function OrderDialog({ onClose }: OrderDialogProps) {
     );
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContentBox className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+    <Dialog open onOpenChange={(open) => !open && requestClose()}>
+      <DialogContentBox
+        showCloseButton={false}
+        className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
+      >
         <DialogHeader>
           <DialogTitle className="text-lg font-semibold">노출 순서</DialogTitle>
           <DialogDescription>
@@ -167,11 +226,46 @@ export default function OrderDialog({ onClose }: OrderDialogProps) {
           </ol>
         )}
 
+        {stale && (
+          <p role="alert" className="text-sm text-red-600">
+            다른 관리자가 상품을 바꿨어요. 순서 창을 다시 열어 주세요.
+          </p>
+        )}
+
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" onClick={requestClose}>
             닫기
           </Button>
+          <Button
+            type="button"
+            disabled={query.data === undefined || save.isPending}
+            onClick={submit}
+          >
+            저장
+          </Button>
         </DialogFooter>
+
+        <AlertDialog open={confirmingClose} onOpenChange={setConfirmingClose}>
+          <AlertDialogContentBox>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                저장하지 않은 변경이 있어요. 닫을까요?
+              </AlertDialogTitle>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setConfirmingClose(false)}
+              >
+                계속 편집
+              </Button>
+              <Button type="button" onClick={onClose}>
+                닫기
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogContentBox>
+        </AlertDialog>
       </DialogContentBox>
     </Dialog>
   );
