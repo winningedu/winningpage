@@ -451,11 +451,14 @@ begin
   select * into q from public.fn_refund_quote('zt-w1',
     array[pg_temp.item_id('zt-w1', 'zt-pa')], false, c_at);
   perform pg_temp.expect_int('T13a A 줄 환불', q.refund_amount, 75000);
+  -- 여러 상품 주문에는 함께 사야 받는 할인이 없어 반환금은 늘 0원이다(REV-01-2#6.14, 제33조의2 ⑦ 1호).
+  perform pg_temp.expect_int('T13a 줄 환불은 반환금을 빼지 않는다', q.bundle_return_amount, 0);
   select * into q from public.fn_refund_quote('zt-w1',
     array[pg_temp.item_id('zt-w1', 'zt-pb')], false, c_at);
   perform pg_temp.expect_int('T13a B 줄 환불', q.refund_amount, 95000);
   select * into q from public.fn_refund_quote('zt-w1', null, false, c_at);
   perform pg_temp.expect_int('T13a 전부 환불', q.refund_amount, 170000);
+  perform pg_temp.expect_int('T13a 전부 환불은 반환금을 빼지 않는다', q.bundle_return_amount, 0);
 
   -- T13b — 패키지 줄의 결제액 70,000원(80,000 − 쿠폰 몫 10,000)을 구성 개별 정가 60,000 / 40,000 으로 나눈 42,000 / 28,000 이
   --         구성(grant)마다의 안분결제액이다. 줄 전체를 구성마다 다시 쓰지 않는다(REV 462).
