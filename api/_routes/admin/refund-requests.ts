@@ -32,11 +32,13 @@ import type { Database } from "#core/db/database.types.js";
 import { ymdIn } from "#core/time/day.js";
 import {
   REFUND_BADGE_STATUSES,
+  REFUND_WAITING_STATUSES,
   type RefundBadge,
   type RefundCardPaidOn,
   type RefundCashAccount,
   type RefundCashExport,
   type RefundCashPendingList,
+  type RefundCounts,
   type RefundDetail,
   type RefundLateCompensationSent,
   type RefundLedgerCorrection,
@@ -294,6 +296,25 @@ export const refundRequests = adminFactory
     return c.json({ open: count ?? 0 } satisfies RefundBadge);
   })
   .all("/badge", methodNotAllowed("GET"))
+  // GET /counts: 목록 맨 위 대기, 완료 상태 박스(REV-02#3.4). 검색어와 상태 필터를 받지 않는 전체 건수다.
+  .get("/counts", viewGuard, async (c) => {
+    const count = () =>
+      c.var.supabaseAdmin
+        .from("refund_requests")
+        .select("id", { count: "exact", head: true });
+    const [waiting, completed] = await Promise.all([
+      count().in("status", [...REFUND_WAITING_STATUSES]),
+      count().eq("status", "completed"),
+    ]);
+    if (waiting.error || completed.error) {
+      throw new Error("refund status count failed");
+    }
+    return c.json({
+      waiting: waiting.count ?? 0,
+      completed: completed.count ?? 0,
+    } satisfies RefundCounts);
+  })
+  .all("/counts", methodNotAllowed("GET"))
   // GET /cash-pending/badge: 「환불 처리 대장」 메뉴 배지 건수(REV-01#2, 대장 뷰의 현금처리중).
   .get("/cash-pending/badge", viewGuard, async (c) => {
     const { count, error } = await c.var.supabaseAdmin

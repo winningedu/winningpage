@@ -31,12 +31,13 @@ vi.mock("@/context/AuthProvider", () => ({
 vi.mock("@/lib/http/client", async (importActual) => ({
   ...(await importActual<typeof import("@/lib/http/client")>()),
   api: {
-    get: () => ({
+    get: (path: string) => ({
       json: async (schema: { parse: (v: unknown) => unknown }) =>
-        schema.parse({
-          permissions: state.permissions,
-          isSuper: state.isSuper,
-        }),
+        schema.parse(
+          path === "admin/refund-requests/counts"
+            ? { waiting: 3, completed: 4 }
+            : { permissions: state.permissions, isSuper: state.isSuper },
+        ),
     }),
   },
 }));
@@ -100,6 +101,20 @@ beforeEach(() => {
   state.permissions = { refundRequests: "edit" };
   state.isSuper = false;
   state.rows = [{ ...base, id: 1 }, approved];
+});
+
+it("REV-02#3.4: 대기, 완료 상태 박스는 목록 맨 위에 있고 검색어와 상태 필터를 따르지 않는다", async () => {
+  renderInLayout("refundRequests");
+  const waiting = await screen.findByText("대기 3건");
+  const filter = screen.getByRole("combobox", { name: "전체 상태" });
+  expect(
+    waiting.compareDocumentPosition(filter) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+
+  fireEvent.change(filter, { target: { value: "approved" } });
+
+  expect(screen.getByText("대기 3건")).toBeInTheDocument();
+  expect(screen.getByText("완료 4건")).toBeInTheDocument();
 });
 
 it("REV-02#4.2: 상태 필터는 전체 상태, 접수, 검토중, 승인, 반려, 환불완료이고 고른 상태만 보인다", async () => {
