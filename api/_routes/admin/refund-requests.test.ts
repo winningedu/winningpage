@@ -1205,11 +1205,13 @@ describe("읽기", () => {
       ["select", "in"],
       ["select", "eq"],
     ]);
-    expect(argsOf(queries[0], "in")).toEqual([
-      "status",
-      ["requested", "reviewing", "approved", "cash_pending", "processing"],
+    expect(queries.map((q) => argsOf(q, "in") ?? argsOf(q, "eq"))).toEqual([
+      [
+        "status",
+        ["requested", "reviewing", "approved", "cash_pending", "processing"],
+      ],
+      ["status", "completed"],
     ]);
-    expect(argsOf(queries[1], "eq")).toEqual(["status", "completed"]);
   });
 
   test("권한이 없으면 건수도 403 이다", async () => {
