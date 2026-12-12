@@ -544,7 +544,9 @@ export const products = adminFactory
       const [sibling, category] = await Promise.all([
         db
           .from("products")
-          .select("service_name, service_desc, service_sort_order, program_key")
+          .select(
+            "service_name, service_desc, service_sort_order, sort_order, program_key",
+          )
           .eq("service_key", body.category_key),
         db
           .from("product_categories")
@@ -573,6 +575,20 @@ export const products = adminFactory
           PRODUCT_ERROR.PRODUCT_PROGRAM_UNKNOWN,
         );
       }
+
+      // 새 상품은 그 카테고리 맨 뒤, 새 카테고리는 카테고리 순서 맨 뒤다(PRD-ORD.1). 순서는 저장 창에서 바꾼다.
+      let categoryOrder = existing?.service_sort_order;
+      if (categoryOrder === undefined) {
+        const last = await db
+          .from("products")
+          .select("service_sort_order")
+          .order("service_sort_order", { ascending: false })
+          .limit(1);
+        if (last.error) throw new Error("products read failed");
+        categoryOrder = (last.data?.[0]?.service_sort_order ?? 0) + 1;
+      }
+      const sortOrder =
+        Math.max(0, ...(sibling.data ?? []).map((item) => item.sort_order)) + 1;
 
       // 다시 보낸 요청이 만들어 둔 행과 같은지 비교하는 값이다.
       const content = {
@@ -605,7 +621,8 @@ export const products = adminFactory
           service_desc: existing
             ? existing.service_desc
             : (fresh?.description ?? null),
-          service_sort_order: existing?.service_sort_order,
+          service_sort_order: categoryOrder,
+          sort_order: sortOrder,
           program_key: programKey,
         })
         .select(PRODUCT_COLUMNS)
@@ -766,9 +783,22 @@ export const products = adminFactory
           },
         ]);
       }
+      // 숨김에서 돌아온 상품은 그 카테고리 맨 뒤에 둔다(PRD-ORD.1). 숨김 상품의 순서는 저장 창이 손대지 않는다.
+      let sortOrder: number | undefined;
+      if (!current.is_active && body.status !== "hidden") {
+        const last = await db
+          .from("products")
+          .select("sort_order")
+          .eq("service_key", current.service_key)
+          .order("sort_order", { ascending: false })
+          .limit(1);
+        if (last.error) throw new Error("products read failed");
+        sortOrder = (last.data?.[0]?.sort_order ?? 0) + 1;
+      }
       const updated = await db
         .from("products")
         .update({
+          ...(sortOrder !== undefined && { sort_order: sortOrder }),
           ...(pricing && {
             list_price: pricing.list_price,
             price: salePrice(pricing.list_price, pricing.discount_rate),
