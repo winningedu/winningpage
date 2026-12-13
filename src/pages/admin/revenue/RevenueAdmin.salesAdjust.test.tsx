@@ -57,6 +57,7 @@ const row = (id: number, patch: Record<string, unknown>) => ({
   has_processing_manual_refund: false,
   processing_manual_refund_window_key: null,
   adjusted: false,
+  settlement_status: "정산대기",
   ...patch,
 });
 

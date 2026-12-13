@@ -33,6 +33,7 @@ const BODY: ManualRefundCreateBody = {
   method: "card",
   amount: 5000,
   adjusted: false,
+  settlement_status: "정산대기",
   reason: "고객 요청",
   requestDate: "2026-12-08",
 };

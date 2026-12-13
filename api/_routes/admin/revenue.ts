@@ -16,6 +16,8 @@ import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, notFound } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
+import { settlementTimeZone } from "#api/_lib/settlementTimeZone.js";
+import { ymdIn } from "#core/time/day.js";
 import {
   type RevenueItemContact,
   type RevenueResponse,
@@ -28,7 +30,10 @@ import type { RevenueSalesAdjustments } from "#shared/revenue/sales-adjustments.
 
 // 뷰가 돌려주는 행. 결제자 번호 원본은 여기까지만 있고 응답에는 가린 값을 싣는다.
 interface RevenueRecord
-  extends Omit<RevenueRow, "payer_phone_masked" | "adjusted" | "listed_at"> {
+  extends Omit<
+    RevenueRow,
+    "payer_phone_masked" | "adjusted" | "listed_at" | "settlement_status"
+  > {
   payer_phone: string | null;
 }
 
@@ -63,6 +68,15 @@ async function readAll<Item>(
   }
 }
 
+// REV-01#12.11 셋은 겹치지 않고 모든 줄을 덮는다. 결제대기 줄은 세는 날이 없어 마감 목록에 없다.
+function settlementStatusOf(
+  statusWord: string | null,
+  closed: boolean,
+): RevenueRow["settlement_status"] {
+  if (statusWord === "매출취소") return "매출취소";
+  return closed ? "정산완료" : "정산대기";
+}
+
 const guard = admin({
   permission: { key: "revenue" },
   unhandledMessage: "매출을 불러오지 못했어요.",
@@ -81,7 +95,7 @@ export const revenue = adminFactory
   .createApp()
   .get("/", guard, validate("query", revenueQuery), async (c) => {
     const { from, to } = c.req.valid("query");
-    const items: Omit<RevenueRow, "adjusted">[] = [];
+    const items: Omit<RevenueRow, "adjusted" | "settlement_status">[] = [];
     const mask = ({ payer_phone, ...row }: RevenueRecord) => ({
       ...row,
       payer_phone_masked: maskTeacherPhone(payer_phone ?? null),
@@ -143,10 +157,38 @@ export const revenue = adminFactory
       ).map((row) => Number(row.order_item_id)),
     );
 
+    // REV-01#12.12 결제를 일일 정산이 세는 날은 결제한 날보다 앞서지 않으므로 조회 시작일부터 읽는다.
+    const tz = await settlementTimeZone(c.var.supabaseAdmin);
+    const paymentDays = await readAll<{
+      order_item_id: number;
+      closed: boolean;
+    }>(
+      (offset, end) =>
+        c.var.supabaseAdmin
+          .rpc("fn_settlement_payment_days", {
+            p_tz: tz,
+            p_from: ymdIn(from, tz),
+            // 생성 타입은 text 인자를 string 으로만 적지만 함수는 null 을 끝 없음으로 읽는다.
+            p_to: null as unknown as string,
+          })
+          .order("order_item_id")
+          .range(offset, end),
+      "revenue settlement days read failed",
+    );
+    const closed = new Set(
+      paymentDays
+        .filter((day) => day.closed)
+        .map((day) => Number(day.order_item_id)),
+    );
+
     return c.json({
       items: items.map((row) => ({
         ...row,
         adjusted: adjusted.has(row.order_item_id),
+        settlement_status: settlementStatusOf(
+          row.status_word,
+          closed.has(row.order_item_id),
+        ),
       })),
     } satisfies RevenueResponse);
   })

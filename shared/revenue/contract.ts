@@ -2,6 +2,12 @@
 
 import { z } from "zod";
 
+export const SETTLEMENT_STATUSES = [
+  "정산대기",
+  "정산완료",
+  "매출취소",
+] as const;
+
 /** 브라우저가 보내는 모양. */
 export type RevenueQueryInput = z.input<typeof revenueQuery>;
 
@@ -73,6 +79,8 @@ export const revenueRowSchema = z.object({
   processing_manual_refund_window_key: z.uuid().nullable(),
   // REV-01#16.5 매출조정 이력이 있는 줄. 실납부금액 아래에 "조정 반영"을 적는다.
   adjusted: z.boolean(),
+  // REV-01#12.11 정산상태. 결제를 일일 정산이 세는 날의 마감으로 정하고, 매출취소한 줄은 매출취소다.
+  settlement_status: z.enum(SETTLEMENT_STATUSES),
 });
 
 export const revenueResponseSchema = z.object({
