@@ -9,9 +9,11 @@ import {
   firstQuery,
   problemCode,
   type Query,
+  queriesOn,
 } from "#api/_lib/adminRoute.testkit.js";
 import { revenueResponseSchema } from "#shared/revenue/contract.js";
 import { revenueRefundsSchema } from "#shared/revenue/refunds.js";
+import { revenueSalesAdjustmentsSchema } from "#shared/revenue/sales-adjustments.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
@@ -601,16 +603,90 @@ describe("GET /sales-adjustments", () => {
   const getSales = (query: Record<string, string> = { from: FROM, to: TO }) =>
     callRoute(salesRoute, { query });
 
-  test("기간 안의 조정 전후 금액과 취소 금액을 돌려준다", async () => {
-    periodAdjustments = [{ before_paid: 10000, after_paid: 8000 }];
-    periodCancellations = [{ amount: 5000 }, { amount: 7000 }];
+  // 주문 줄(admin_revenue_items). o-1 은 목표 1줄, 진단 1줄이고 o-2 는 진단 1줄이다.
+  const LINES = [
+    {
+      order_item_id: 1,
+      order_id: "o-1",
+      service_key: "goal",
+      paid_amount: 3000,
+    },
+    {
+      order_item_id: 2,
+      order_id: "o-1",
+      service_key: "diag",
+      paid_amount: 7000,
+    },
+    {
+      order_item_id: 3,
+      order_id: "o-2",
+      service_key: "diag",
+      paid_amount: 9000,
+    },
+  ];
+
+  test("REV-01#3.5: 조정은 그 줄의 상품 분류를, 취소는 주문 줄의 실납부 비율로 나눈 금액을 분류와 함께 돌려준다", async () => {
+    pages = () => LINES;
+    periodAdjustments = [
+      {
+        order_id: "o-2",
+        order_item_id: 3,
+        before_paid: 10000,
+        after_paid: 8000,
+      },
+    ];
+    // 10001 을 3:7 로 나누면 3000(원 미만 버림)과 나머지 7001 이다.
+    periodCancellations = [
+      { order_id: "o-1", amount: 10001 },
+      { order_id: "o-2", amount: 9000 },
+    ];
     setup();
     const r = await getSales();
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({
-      adjustments: [{ before_paid: 10000, after_paid: 8000 }],
-      cancellations: [{ amount: 5000 }, { amount: 7000 }],
+    expect(revenueSalesAdjustmentsSchema.parse(r.body)).toEqual({
+      adjustments: [
+        { service_key: "diag", before_paid: 10000, after_paid: 8000 },
+      ],
+      cancellations: [
+        { order_id: "o-1", service_key: "goal", amount: 3000 },
+        { order_id: "o-1", service_key: "diag", amount: 7001 },
+        { order_id: "o-2", service_key: "diag", amount: 9000 },
+      ],
     });
+  });
+
+  test("REV-01#3.5: 실납부가 0원인 주문의 취소는 나머지를 마지막 줄에 두고, 줄이 없으면 분류 없이 남긴다", async () => {
+    pages = () => LINES.map((line) => ({ ...line, paid_amount: 0 }));
+    periodCancellations = [
+      { order_id: "o-1", amount: 500 },
+      { order_id: "o-9", amount: 100 },
+    ];
+    setup();
+    const r = await getSales();
+    expect(revenueSalesAdjustmentsSchema.parse(r.body).cancellations).toEqual([
+      { order_id: "o-1", service_key: "goal", amount: 0 },
+      { order_id: "o-1", service_key: "diag", amount: 500 },
+      { order_id: "o-9", service_key: null, amount: 100 },
+    ]);
+  });
+
+  test("REV-01#3.5: 주문 줄은 조정하거나 취소한 주문만 읽고, 명단이 비면 읽지 않는다", async () => {
+    const empty = setup();
+    await getSales();
+    expect(empty.queries.map((q) => q.table)).not.toContain(
+      "admin_revenue_items",
+    );
+
+    periodAdjustments = [
+      { order_id: "o-2", order_item_id: 3, before_paid: 10, after_paid: 8 },
+    ];
+    periodCancellations = [{ order_id: "o-1", amount: 500 }];
+    const admin = setup();
+    await getSales();
+    const reads = queriesOn(admin, "admin_revenue_items");
+    expect(reads.map((query) => argsOf(query, "in"))).toEqual([
+      ["order_id", ["o-2", "o-1"]],
+    ]);
   });
 
   test("명단에 올라간 시각(created_at)이 from 이상 to 미만인 줄만 읽는다", async () => {

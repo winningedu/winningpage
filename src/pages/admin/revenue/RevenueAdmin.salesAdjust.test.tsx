@@ -80,10 +80,14 @@ beforeEach(() => {
         if (salesAdjustFails) throw new Error("boom");
         return {
           adjustments: [
-            { before_paid: 10000, after_paid: 8000 },
-            { before_paid: 5000, after_paid: 5500 },
+            { service_key: "goal", before_paid: 10000, after_paid: 8000 },
+            { service_key: "goal", before_paid: 5000, after_paid: 5500 },
           ],
-          cancellations: [{ amount: 8000 }, { amount: 4000 }, { amount: 1000 }],
+          cancellations: [
+            { order_id: "a", service_key: "goal", amount: 8000 },
+            { order_id: "b", service_key: "goal", amount: 4000 },
+            { order_id: "c", service_key: "goal", amount: 1000 },
+          ],
         };
       }
       return { approvalWaiting: 0, processWaiting: 0 };

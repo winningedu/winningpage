@@ -50,6 +50,50 @@ const VIEW_COLUMNS =
 // 결제대기 뷰도 같은 열에 listed_at 을 더해 읽는다(REV-01#12).
 const PENDING_COLUMNS = `${VIEW_COLUMNS}, listed_at`;
 
+// 매출조정과 매출취소에 상품 분류를 붙이는 데 읽는 주문 줄(REV-01#3.5).
+interface SaleLine {
+  order_item_id: number;
+  order_id: string;
+  service_key: string | null;
+  paid_amount: number | null;
+}
+
+interface AdjustmentRecord {
+  order_id: string;
+  order_item_id: number;
+  before_paid: number;
+  after_paid: number;
+}
+
+interface CancellationRecord {
+  order_id: string;
+  amount: number;
+}
+
+// in() 조건은 주소에 실려 가므로 나눠서 읽는다.
+const ORDER_CHUNK = 100;
+
+// 취소 금액(주문 하나)을 줄의 실납부 비율로 나눈다. 원 미만은 버리고 나머지는 마지막 줄에 둔다.
+// 줄이 없는 주문은 분류 없이 남겨 전체 합계에서 빠지지 않게 한다.
+function splitCancellation(
+  { order_id, amount }: CancellationRecord,
+  lines: SaleLine[],
+): RevenueSalesAdjustments["cancellations"] {
+  if (lines.length === 0) return [{ order_id, service_key: null, amount }];
+  const total = lines.reduce((sum, line) => sum + (line.paid_amount ?? 0), 0);
+  let rest = amount;
+  return lines.map((line, index) => {
+    const share =
+      index === lines.length - 1
+        ? rest
+        : total === 0
+          ? 0
+          : Math.floor((amount * (line.paid_amount ?? 0)) / total);
+    rest -= share;
+    return { order_id, service_key: line.service_key, amount: share };
+  });
+}
+
 // 한 페이지씩 짧은 페이지가 나올 때까지 읽는다(1000행 한도에서 조용히 잘리지 않게).
 async function readAll<Item>(
   page: (
@@ -226,22 +270,22 @@ export const revenue = adminFactory
     async (c) => {
       const { from, to } = c.req.valid("query");
       const [adjustments, cancellations] = await Promise.all([
-        readAll<RevenueSalesAdjustments["adjustments"][number]>(
+        readAll<AdjustmentRecord>(
           (start, end) =>
             c.var.supabaseAdmin
               .from("sale_adjustments")
-              .select("before_paid, after_paid")
+              .select("order_id, order_item_id, before_paid, after_paid")
               .gte("created_at", from)
               .lt("created_at", to)
               .order("id")
               .range(start, end),
           "revenue sale adjustments read failed",
         ),
-        readAll<RevenueSalesAdjustments["cancellations"][number]>(
+        readAll<CancellationRecord>(
           (start, end) =>
             c.var.supabaseAdmin
               .from("sale_cancellations")
-              .select("amount")
+              .select("order_id, amount")
               .gte("created_at", from)
               .lt("created_at", to)
               .order("order_id")
@@ -249,9 +293,44 @@ export const revenue = adminFactory
           "revenue sale cancellations read failed",
         ),
       ]);
+      const orderIds = [
+        ...new Set(
+          [...adjustments, ...cancellations].map((entry) => entry.order_id),
+        ),
+      ];
+      const lines: SaleLine[] = [];
+      for (let start = 0; start < orderIds.length; start += ORDER_CHUNK) {
+        lines.push(
+          ...(await readAll<SaleLine>(
+            (from, to) =>
+              c.var.supabaseAdmin
+                .from("admin_revenue_items")
+                .select("order_item_id, order_id, service_key, paid_amount")
+                .in("order_id", orderIds.slice(start, start + ORDER_CHUNK))
+                .order("order_item_id")
+                .range(from, to),
+            "revenue sale lines read failed",
+          )),
+        );
+      }
+      const keyOfLine = new Map(
+        lines.map((line) => [line.order_item_id, line.service_key]),
+      );
+      const linesOfOrder = new Map<string, SaleLine[]>();
+      for (const line of lines) {
+        const group = linesOfOrder.get(line.order_id) ?? [];
+        linesOfOrder.set(line.order_id, [...group, line]);
+      }
+
       return c.json({
-        adjustments,
-        cancellations,
+        adjustments: adjustments.map((entry) => ({
+          service_key: keyOfLine.get(entry.order_item_id) ?? null,
+          before_paid: entry.before_paid,
+          after_paid: entry.after_paid,
+        })),
+        cancellations: cancellations.flatMap((entry) =>
+          splitCancellation(entry, linesOfOrder.get(entry.order_id) ?? []),
+        ),
       } satisfies RevenueSalesAdjustments);
     },
   )
