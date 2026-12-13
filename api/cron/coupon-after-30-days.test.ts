@@ -1,5 +1,6 @@
 // GET /api/cron/coupon-after-30-days 계약 검증. 발급 규칙은 scripts/coupon-after-30-days.spec.sql 이 검증한다.
 
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
@@ -55,6 +56,17 @@ describe("GET /api/cron/coupon-after-30-days", () => {
 
     expect(r).toEqual({ status: 200, body: { granted: 3 } });
     expect(state.calls).toEqual(["fn_grant_after_30_days_coupons"]);
+  });
+
+  test("vercel.json 에 매일 20:30 UTC 일정이 등록돼 있다 (CPN-03#3.9)", () => {
+    const { crons } = JSON.parse(readFileSync("vercel.json", "utf8")) as {
+      crons: { path: string; schedule: string }[];
+    };
+
+    expect(crons).toContainEqual({
+      path: "/api/cron/coupon-after-30-days",
+      schedule: "30 20 * * *",
+    });
   });
 
   test("발급 함수가 실패하면 500 이다", async () => {
