@@ -14,7 +14,7 @@ import {
   VOID_ERRORS,
 } from "#api/_lib/coupon/rpcError.js";
 import { throwCouponSaveError } from "#api/_lib/coupon/saveError.js";
-import { attachUsers } from "#api/_lib/coupon/users.js";
+import { attachStudentNames, attachUsers } from "#api/_lib/coupon/users.js";
 import { admin, userClient } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { idempotency } from "#api/_lib/hono/idempotency.js";
@@ -490,7 +490,7 @@ export const coupons = adminFactory
       if (error) throw new Error("coupon redemptions read failed");
 
       return c.json({
-        items: await attachUsers(db, data ?? []),
+        items: await attachStudentNames(db, await attachUsers(db, data ?? [])),
       } satisfies RedemptionList);
     },
   )
