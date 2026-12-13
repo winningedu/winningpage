@@ -227,6 +227,30 @@ describe("자동발급 조건과 발급분 기한(CPN-03#3, #7)", () => {
     ).toBe(false);
   });
 
+  test("서비스 이용 30일 조건을 받아 남기고 발행 대상, 코드와는 함께 받지 않는다 (CPN-03#3.2)", () => {
+    const after = {
+      ...PAYLOAD,
+      tenant_id: null,
+      grant_type: "granted",
+      grant_on_signup: false,
+      grant_after_30_days: true,
+    };
+    expect(couponSaveBody.parse(after)).toMatchObject({
+      grant_after_30_days: true,
+    });
+    expect(
+      couponSaveBody.safeParse({ ...after, target_type: "all" }).success,
+    ).toBe(false);
+  });
+
+  test("행 스냅샷의 등록 시각은 버린다 (CPN-03#3.8)", () => {
+    const parsed = couponSaveBody.parse({
+      ...PAYLOAD,
+      registered_at: "2026-12-01T00:00:00Z",
+    });
+    expect(parsed).not.toHaveProperty("registered_at");
+  });
+
   test("N일은 정수만 받는다", () => {
     expect(
       couponSaveBody.safeParse({ ...PAYLOAD, valid_days: 1.5 }).success,
@@ -254,6 +278,7 @@ describe("응답 스키마", () => {
       grant_type: "auto",
       grant_on_signup: false,
       grant_on_first_order: false,
+      grant_after_30_days: false,
       valid_days: null,
       no_expiry: false,
       target_type: null,
@@ -304,6 +329,7 @@ describe("응답 스키마", () => {
       grant_type: "auto",
       grant_on_signup: false,
       grant_on_first_order: false,
+      grant_after_30_days: false,
       valid_days: null,
       no_expiry: false,
       target_type: null,

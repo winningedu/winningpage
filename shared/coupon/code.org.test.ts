@@ -21,6 +21,7 @@ const ORG = {
   grant_type: "auto",
   grant_on_signup: false,
   grant_on_first_order: false,
+  grant_after_30_days: false,
   valid_from: null,
   valid_until: null,
   max_uses_per_user: null,

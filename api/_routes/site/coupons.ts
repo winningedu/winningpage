@@ -28,6 +28,7 @@ export const coupons = publicFactory
       .eq("is_active", true)
       .eq("grant_on_signup", false)
       .eq("grant_on_first_order", false)
+      .eq("grant_after_30_days", false)
       .is("target_type", null)
       .is("code_shape", null)
       .order("min_amount", { ascending: true });

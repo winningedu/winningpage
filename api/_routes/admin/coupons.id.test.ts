@@ -51,6 +51,7 @@ const PAYLOAD = {
   grant_type: "granted",
   grant_on_signup: false,
   grant_on_first_order: false,
+  grant_after_30_days: false,
   valid_days: null,
   no_expiry: false,
   valid_from: null,
