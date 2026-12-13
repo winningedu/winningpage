@@ -17,6 +17,11 @@ export default function ExpirySection({
   patch,
 }: CouponSectionProps<AutoCouponForm>) {
   const id = useId();
+  const canKeepLegacy =
+    form.has_legacy_expiry && form.issue_condition === "signup";
+  const options = EXPIRY_OPTIONS.filter(
+    (option) => option.value !== "legacy" || canKeepLegacy,
+  );
 
   return (
     <fieldset
@@ -24,7 +29,7 @@ export default function ExpirySection({
       aria-describedby={errors.expiry ? `${id}-error` : undefined}
     >
       <legend className="mb-2 text-sm font-semibold">{EXPIRY_LABEL}</legend>
-      {EXPIRY_OPTIONS.map((option) => {
+      {options.map((option) => {
         const selected = form.expiry === option.value;
         const descriptionId = `${id}-${option.value}`;
         return (
@@ -41,14 +46,18 @@ export default function ExpirySection({
                   name={id}
                   className="accent-primary"
                   checked={selected}
-                  aria-describedby={descriptionId}
+                  aria-describedby={
+                    option.description ? descriptionId : undefined
+                  }
                   onChange={() => patch({ expiry: option.value })}
                 />
                 {option.label}
               </label>
-              <p id={descriptionId} className="text-xs text-muted-foreground">
-                {option.description}
-              </p>
+              {option.description && (
+                <p id={descriptionId} className="text-xs text-muted-foreground">
+                  {option.description}
+                </p>
+              )}
             </div>
             {selected && option.value === "days" && (
               <div className="flex flex-wrap items-center gap-2 text-sm">

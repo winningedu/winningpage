@@ -21,10 +21,12 @@ export interface CouponSectionProps<F extends CouponForm = CouponForm> {
 
 // 자동발급 쿠폰 화면(CPN-03)의 폼. 빈 문자열은 아직 고르거나 넣지 않은 것이다.
 export interface AutoCouponForm extends CouponForm {
-  // 발행 대상(CPN-03#3). 생일과 30일 이후는 고를 수 있지만 아직 저장하지 못한다.
-  issue_condition: "signup" | "first_order" | "birthday" | "after_30_days";
-  // 사용 기한: 발급일부터 N일(days)과 제한 없음(none).
-  expiry: "" | "days" | "none";
+  // 발행 대상(CPN-03#3).
+  issue_condition: "signup" | "first_order" | "after_30_days";
+  // 사용 기한: 발급일부터 N일(days), 제한 없음(none), 옛 가입 쿠폰의 6개월(legacy).
+  expiry: "" | "days" | "none" | "legacy";
+  // 옛 6개월 설정을 고를 수 있는 쿠폰이면 true(CPN-03#7.8).
+  has_legacy_expiry: boolean;
   valid_days: string;
   // 사용 횟수: 제한(limit)과 제한 없음(none).
   use_limit: "" | "limit" | "none";

@@ -411,6 +411,31 @@ test("함께 사용으로 저장돼 있던 쿠폰의 수정 화면도 고를 칸
   });
 });
 
+test("CPN-03#7.7 가입 쿠폰 화면에는 종료일 날짜 칸이 없고 저장할 때 종료일을 비운다", async () => {
+  on("GET", "admin/coupons/c1", {
+    ...couponRow,
+    grant_type: "granted",
+    grant_on_signup: true,
+    max_uses_per_user: 1,
+    valid_until: "2026-09-30",
+  });
+  on("PATCH", "admin/coupons/c1", couponRow);
+  renderCoupons("/admin/coupons/c1/edit");
+  await screen.findByRole("textbox", { name: "쿠폰 이름" });
+  expect(screen.queryByRole("radio", { name: "사용 기한 무제한" })).toBeNull();
+  expect(screen.queryByText("사용 기한")).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "저장" }));
+
+  await waitFor(() =>
+    expect(callsTo("PATCH", "admin/coupons/c1")).toHaveLength(1),
+  );
+  expect(callsTo("PATCH", "admin/coupons/c1")[0]?.options.json).toMatchObject({
+    grant_on_signup: true,
+    valid_until: null,
+  });
+});
+
 test("수정 저장은 id 를 경로로 PATCH 한다", async () => {
   on("GET", "admin/coupons/c1", couponRow);
   on("PATCH", "admin/coupons/c1", couponRow);
