@@ -31,6 +31,9 @@
 //   되돌릴 수 있는 게 없다. 실패는 alimtalk_send_logs 에 남으므로 회원 상세의
 //   「알림톡, 문자」 탭에서 확인하고 수기 재발송할 수 있다.
 //
+// 발송 조건
+//   부모가 회수, 만료되지 않은 2,000원 6개월 가입 쿠폰 발급분을 가진 때만 보낸다.
+//
 // 중복 발송
 //   dedupe_key = `signupCoupon:<profileId>`, alimtalk_send_logs 의 부분 유니크
 //   인덱스가 최종 방어선이다. 이 라우트를 여러 번 불러도 문자는 한 번만 간다.
@@ -51,12 +54,24 @@ import { nodeHeaders } from "#api/_lib/hono/request.js";
 import { sendAndLog } from "#api/_lib/messaging/alimtalkSend.js";
 import { getBearerToken } from "#api/_lib/serviceAccess.js";
 import { isSchoolmentorSite } from "#api/_lib/site.js";
+import { ymdIn } from "#core/time/day.js";
 import {
   SIGNUP_WELCOME_ERROR,
   type signupWelcomeResponseSchema,
 } from "#shared/account/signup-welcome.js";
 
 type Reply = z.output<typeof signupWelcomeResponseSchema>;
+
+interface NoticeGrant {
+  valid_until: string | null;
+  coupons: {
+    grant_on_signup: boolean;
+    discount_type: string;
+    discount_amount: number | null;
+    valid_days: number | null;
+    no_expiry: boolean;
+  };
+}
 
 const guard = publicRoute({
   unhandledMessage: "가입 축하 안내를 처리하지 못했어요.",
@@ -96,7 +111,7 @@ export const signupWelcome = publicFactory
 
     const { data: profile, error: profileError } = await supabaseAdmin
       .from("profiles")
-      .select("id, name, phone, member_type")
+      .select("id, name, phone, member_type, time_zone")
       .eq("id", userId)
       .maybeSingle();
 
@@ -134,7 +149,46 @@ export const signupWelcome = publicFactory
       grantedCount = Number(granted ?? 0);
     }
 
-    // 2) 안내 알림톡. 고객명은 승인 문안의 #{고객명} 자리다. 비어 있으면
+    // 2) 승인 문안의 "2,000원", "6개월"이 고정이라, 그 설정의 가입 쿠폰을 실제로
+    //    쓸 수 있게 가진 경우에만 보낸다(CPN-03#7.9). 이번 발급 수로는 판정하지 않는다.
+    const { data: grants, error: grantsError } = await supabaseAdmin
+      .from("coupon_grants")
+      .select(
+        "valid_until, coupons!inner(grant_on_signup, discount_type, discount_amount, valid_days, no_expiry)",
+      )
+      .eq("user_id", userId)
+      .is("revoked_at", null);
+
+    if (grantsError) {
+      console.error("signup-welcome 발급분 조회 실패:", grantsError.code);
+      return c.json({
+        skipped: true,
+        reason: "grant_lookup_failed",
+        grantedCount,
+      } satisfies Reply);
+    }
+
+    const today = ymdIn(new Date(), profile.time_zone);
+    // 타입 생성물에 관계가 없어 배열로 추론되지만, many-to-one 임베드는 객체 하나다.
+    const holdsNoticedCoupon = (grants as unknown as NoticeGrant[]).some(
+      ({ valid_until, coupons }) =>
+        coupons.grant_on_signup &&
+        coupons.discount_type === "amount" &&
+        coupons.discount_amount === 2000 &&
+        coupons.valid_days === null &&
+        !coupons.no_expiry &&
+        (valid_until === null || valid_until >= today),
+    );
+
+    if (!holdsNoticedCoupon) {
+      return c.json({
+        skipped: true,
+        reason: "no_coupon",
+        grantedCount,
+      } satisfies Reply);
+    }
+
+    // 3) 안내 알림톡. 고객명은 승인 문안의 #{고객명} 자리다. 비어 있으면
     //    템플릿의 v() 가 던지고 sendAndLog 가 실패 로그로 남긴다.
     const outcome = await sendAndLog({
       supabaseAdmin,

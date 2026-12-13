@@ -11,7 +11,8 @@ export const SIGNUP_WELCOME_ERROR = {
 
 export const signupWelcomeResponseSchema = z.looseObject({
   skipped: z.boolean(),
-  /** 건너뛴 이유(schoolmentor, not_parent, no_profile). 발송까지 갔으면 없다. */
+  /** 건너뛴 이유(schoolmentor, not_parent, no_profile, no_coupon,
+   * grant_lookup_failed). 발송까지 갔으면 없다. */
   reason: z.string().optional(),
   /** 알림톡 발송 결과(sendAndLog 의 status). 건너뛴 응답에는 없다. */
   send: z.string().optional(),
