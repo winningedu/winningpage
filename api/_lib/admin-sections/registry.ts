@@ -33,6 +33,8 @@ export interface SectionEntry {
   viewCountEditable: boolean;
   /** config.fields 에 sort_order 가 있으면 지정한 자리로 꽂도록 뒤를 민다. */
   shiftSortOrder: boolean;
+  /** 이 컬럼 값이 같은 행끼리만 sort_order 를 민다. 없으면 테이블 전체가 한 묶음이다. */
+  sortScope?: string;
   /** 예전 브라우저 RLS 가 관리자에게 허용하던 동작만 true. 서비스 롤은 RLS 를 건너뛰므로 서버가 막는다(registry.policy.test.ts 가 정책과 대조). */
   allowCreate: boolean;
   allowUpdate: boolean;
@@ -67,6 +69,7 @@ interface SectionInput<T extends keyof Tables | keyof Views> {
   listOnlyColumns?: readonly string[];
   viewCountEditable?: boolean;
   shiftSortOrder?: boolean;
+  sortScope?: WritableColumn<T>;
   uploads?: Readonly<Record<string, UploadField>>;
   allowCreate: boolean;
   allowUpdate: boolean;
@@ -885,6 +888,7 @@ export const SECTIONS = {
     ...OPS_ALL,
     order: "sort_order",
     shiftSortOrder: true,
+    sortScope: "menu_group",
     columns: [
       "body",
       "button_link",

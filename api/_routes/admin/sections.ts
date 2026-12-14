@@ -128,7 +128,9 @@ export const sections = adminFactory
     });
     if (!built.ok) throw rejectedPayload(built);
     const payload = await promoteForSave(db, entry, built.payload);
-    if (entry.shiftSortOrder && Number.isFinite(Number(payload.sort_order))) {
+    const shifts =
+      entry.shiftSortOrder && Number.isFinite(Number(payload.sort_order));
+    if (shifts && !entry.sortScope) {
       await shiftSortOrder(db, entry, Number(payload.sort_order));
     }
     const { data, error } = await db
@@ -137,6 +139,11 @@ export const sections = adminFactory
       .select("*")
       .single();
     if (error) throw writeFailure(error, "section insert");
+    // 묶음 값은 저장한 행에만 확실히 있으므로(값에서 빠지면 DB 가 채운다) 묶음 섹션은 저장 뒤에 민다.
+    if (shifts && entry.sortScope) {
+      const target = Number(payload.sort_order);
+      await shiftSortOrder(db, entry, target, data.id, data);
+    }
     return c.json(data satisfies SectionRow, 201);
   })
   .all("/:key", methodNotAllowed("GET", "POST"))
@@ -208,7 +215,9 @@ export const sections = adminFactory
       });
       if (!built.ok) throw rejectedPayload(built);
       const payload = await promoteForSave(db, entry, built.payload);
-      if (entry.shiftSortOrder && Number.isFinite(Number(payload.sort_order))) {
+      const shifts =
+        entry.shiftSortOrder && Number.isFinite(Number(payload.sort_order));
+      if (shifts && !entry.sortScope) {
         await shiftSortOrder(db, entry, Number(payload.sort_order), id);
       }
       const { data, error } = await scopeToSection(
@@ -219,6 +228,10 @@ export const sections = adminFactory
         .maybeSingle();
       if (error) throw writeFailure(error, "section update");
       if (!data) throw notFound(ROW_NOT_FOUND);
+      if (shifts && entry.sortScope) {
+        const target = Number(payload.sort_order);
+        await shiftSortOrder(db, entry, target, id, data);
+      }
       return c.json(data satisfies SectionRow);
     },
   )
