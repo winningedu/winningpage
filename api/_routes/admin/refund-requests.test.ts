@@ -1369,9 +1369,9 @@ describe("GET /cash-pending/export 다운로드 권한 (A1, REV-01#18)", () => {
 
     expect(r.status).toBe(403);
     expect(problemCode(r.body)).toBe("FORBIDDEN");
-    expect(
-      admin.queries.some((q) => q.table === "admin_refund_ledger"),
-    ).toBe(false);
+    expect(admin.queries.some((q) => q.table === "admin_refund_ledger")).toBe(
+      false,
+    );
   });
 
   // 최고 관리자는 DB 함수가 전 메뉴 edit 을 준다.
