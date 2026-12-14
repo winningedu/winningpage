@@ -11,6 +11,7 @@ import {
   useParams,
   useSearchParams,
 } from "react-router";
+import { maskEmail, maskPhone } from "#core/privacy/mask.js";
 import { ymdIn } from "#core/time/day.js";
 import { lastUsableDay } from "#core/time/format.js";
 import { browserTimeZone } from "#core/time/zone.js";
@@ -238,27 +239,6 @@ function formatDateTime(value?: string | null) {
 function formatMoney(value?: number | null) {
   if (value == null) return "-";
   return `${Number(value).toLocaleString("ko-KR")}원`;
-}
-
-// 개인정보 마스킹 — 참조 HTML 의 "🔒 개인정보 마스킹" 토글이 요구하는 표기다
-// (기본 마스킹, 버튼으로 해제). 연락처는 가운데 자리를, 이메일은 로컬파트
-// 뒷부분을 가린다. 표시만 가리는 것이고 조회 자체를 막지는 않는다 — 조회
-// 차단은 RLS(20260822000011)가 fn_admin_can('members','view')로 한다.
-function maskPhone(value?: string | null) {
-  if (!value) return "-";
-  const digits = String(value).replace(/[^0-9]/g, "");
-  if (digits.length < 7) return "***";
-  const head = digits.slice(0, 3);
-  const tail = digits.slice(-4);
-  return `${head}-****-${tail}`;
-}
-
-function maskEmail(value?: string | null) {
-  if (!value) return "-";
-  const [local, domain] = String(value).split("@");
-  if (!domain || !local) return "***";
-  const head = local.slice(0, Math.min(2, local.length));
-  return `${head}${"*".repeat(Math.max(1, local.length - head.length))}@${domain}`;
 }
 
 const MEMBERS_PATH = "/admin/members";
