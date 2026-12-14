@@ -199,15 +199,16 @@ test("화면 제목은 매출/환불 관리다", () => {
 });
 
 // REV-01#3.2. 구 화면의 서비스 탭은 없앴다.
-test("서비스 탭이 없고 서비스 목록도 받지 않는다", async () => {
+test("REV-01#3.1: 서비스 탭은 없고 상품 목록은 상품별 드롭다운 이름으로 받는다", async () => {
   renderScreen();
   await screen.findByText("목표결제자");
 
   for (const name of ["콜멘토", "목표관리", "수행평가", "성장설계"])
     expect(screen.queryByRole("tab", { name })).not.toBeInTheDocument();
+  expect(screen.getByRole("combobox", { name: "상품별" })).toBeInTheDocument();
   expect(
     get.mock.calls.some(([path]) => path === "admin/revenue/services"),
-  ).toBe(false);
+  ).toBe(true);
   expect(screen.getByText("멘토결제자")).toBeInTheDocument();
 });
 

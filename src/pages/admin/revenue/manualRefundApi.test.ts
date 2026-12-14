@@ -32,7 +32,8 @@ const BODY: ManualRefundCreateBody = {
   kind: "general",
   method: "card",
   amount: 5000,
-  adjusted: false,  reason: "고객 요청",
+  adjusted: false,
+  reason: "고객 요청",
   requestDate: "2026-12-08",
 };
 

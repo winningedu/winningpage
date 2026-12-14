@@ -25,6 +25,7 @@ import {
   revenueRowsKey,
   revenueRowsQuery,
   revenueSalesAdjustmentsQuery,
+  revenueServicesQuery,
 } from "@/pages/admin/revenue/api";
 import {
   formatMoney,
@@ -34,6 +35,7 @@ import {
 import ManualRefundDialog from "@/pages/admin/revenue/ManualRefundDialog";
 import PeriodPicker from "@/pages/admin/revenue/PeriodPicker";
 import ProcessingRefundDialog from "@/pages/admin/revenue/ProcessingRefundDialog";
+import ProductFilter from "@/pages/admin/revenue/ProductFilter";
 import {
   approvalLabel,
   paymentMethodLabel,
@@ -119,6 +121,14 @@ function isPaidWithin(
   );
 }
 
+// "상품별" 드롭다운에 걸리는 줄. 빈 문자열은 전체다.
+function ofService(
+  { service_key }: { service_key: string | null },
+  service: string,
+): boolean {
+  return service === "" || service_key === service;
+}
+
 export default function RevenueAdmin() {
   // 화면의 "오늘"과 기간은 보는 사람의 브라우저 시간대 기준이다.
   const timeZone = useMemo(() => browserTimeZone(), []);
@@ -136,6 +146,9 @@ export default function RevenueAdmin() {
   const [keyword, setKeyword] = useState(searchParams.get("q") ?? "");
   const paidFrom = searchParams.get("paidFrom") ?? "";
   const paidTo = searchParams.get("paidTo") ?? "";
+
+  // "상품별" 드롭다운(REV-01#3). 빈 문자열은 전체다. 화면 전체를 거른다(#3.5).
+  const service = searchParams.get("service") ?? "";
 
   // 올해 1월 1일~오늘. 전체 요약(REV-01#4)의 주간, 월간, 연간 금액을 이 한 번의 조회로
   // 다 계산한다(올해가 나머지 둘을 포함한다). 기간 선택과 상관없이 같다.
@@ -165,6 +178,7 @@ export default function RevenueAdmin() {
   // 받지 않고 count 만 받는다(화면이 쓰는 건 숫자뿐이고, 환불 신청에는
   // 계좌, 사유 같은 개인정보가 들어 있어 필요 없는 걸 끌어오지 않는다).
   const pendingQuery = useQuery(revenuePendingQuery);
+  const servicesQuery = useQuery(revenueServicesQuery);
   // REV-01#8 "일일정산 미마감 건". 메뉴 배지와 같은 쿼리라 마감하면 함께 다시 읽는다. 일일 정산 권한이 없으면(403) 그 줄을 빼고 그린다.
   const settlementBadge = useQuery(settlementBadgeQuery);
 
@@ -195,14 +209,27 @@ export default function RevenueAdmin() {
     [periodQuery.data, periodQuery.error],
   );
 
+  const presentKeys = useMemo(
+    () => new Set([...yearRows, ...periodRows].map((row) => row.service_key)),
+    [yearRows, periodRows],
+  );
+  const yearProductRows = useMemo(
+    () => yearRows.filter((row) => ofService(row, service)),
+    [yearRows, service],
+  );
+  const periodProductRows = useMemo(
+    () => periodRows.filter((row) => ofService(row, service)),
+    [periodRows, service],
+  );
+
   // 결제대기 줄은 상세 표와 상태 탭에만 둔다. 카드, 차트, 비중, 집계, 전체 요약은 이 두 목록으로 센다(REV-01#12.9).
   const yearSalesRows = useMemo(
-    () => yearRows.filter((row) => row.status_word !== PENDING_WORD),
-    [yearRows],
+    () => yearProductRows.filter((row) => row.status_word !== PENDING_WORD),
+    [yearProductRows],
   );
   const periodSalesRows = useMemo(
-    () => periodRows.filter((row) => row.status_word !== PENDING_WORD),
-    [periodRows],
+    () => periodProductRows.filter((row) => row.status_word !== PENDING_WORD),
+    [periodProductRows],
   );
 
   // 대시보드 보조 지표라 실패해도 화면 전체를 막지 않는다, 0으로 두고 넘어간다.
@@ -293,16 +320,16 @@ export default function RevenueAdmin() {
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = {};
     const counted = new Set<string>();
-    for (const row of periodRows) {
+    for (const row of periodProductRows) {
       if (row.status_word === null || counted.has(row.order_id)) continue;
       counted.add(row.order_id);
       counts[row.status_word] = (counts[row.status_word] ?? 0) + 1;
     }
     return counts;
-  }, [periodRows]);
+  }, [periodProductRows]);
   const detailRows = useMemo(() => {
     const term = keyword.trim().toLowerCase();
-    return periodRows.filter(
+    return periodProductRows.filter(
       (row) =>
         (activeStatus === "all" || row.status_word === activeStatus) &&
         isPaidWithin(row.listed_at, { paidFrom, paidTo }, timeZone) &&
@@ -311,22 +338,40 @@ export default function RevenueAdmin() {
             (value) => value?.toLowerCase().includes(term),
           )),
     );
-  }, [periodRows, activeStatus, keyword, paidFrom, paidTo, timeZone]);
+  }, [periodProductRows, activeStatus, keyword, paidFrom, paidTo, timeZone]);
 
   // 환불 대장을 못 읽으면 환불 0원 카드를 지어내지 않고 기간별 대시보드를 그리지 않는다.
   const filteredRefunds = useMemo(
-    () => (refundsQuery.error ? undefined : refundsQuery.data),
-    [refundsQuery.data, refundsQuery.error],
+    () =>
+      refundsQuery.error
+        ? undefined
+        : refundsQuery.data?.filter((refund) => ofService(refund, service)),
+    [refundsQuery.data, refundsQuery.error, service],
   );
 
   const yearRefunds = useMemo(
-    () => (yearRefundsQuery.error ? [] : (yearRefundsQuery.data ?? [])),
-    [yearRefundsQuery.data, yearRefundsQuery.error],
+    () =>
+      yearRefundsQuery.error
+        ? []
+        : (yearRefundsQuery.data ?? []).filter((refund) =>
+            ofService(refund, service),
+          ),
+    [yearRefundsQuery.data, yearRefundsQuery.error, service],
   );
   const overview = useMemo(
     () => buildOverview(yearSalesRows, yearRefunds, todayYmd, timeZone),
     [yearSalesRows, yearRefunds, todayYmd, timeZone],
   );
+
+  const salesAdjust = useMemo(() => {
+    const data = salesAdjustQuery.data;
+    return (
+      data && {
+        adjustments: data.adjustments.filter((e) => ofService(e, service)),
+        cancellations: data.cancellations.filter((e) => ofService(e, service)),
+      }
+    );
+  }, [salesAdjustQuery.data, service]);
 
   // QA 271, 매출, 결제 다운로드. 결제자 이름, 이메일, 가린 연락처가 함께 나가므로 게이트를 탄다.
   function exportRevenue() {
@@ -391,6 +436,19 @@ export default function RevenueAdmin() {
       )}
 
       <div className="mb-6 bg-white px-6 py-5 shadow-sm">
+        <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
+          {servicesQuery.error && (
+            <p role="alert" className="text-sm text-destructive">
+              상품 목록을 불러오지 못했습니다.
+            </p>
+          )}
+          <ProductFilter
+            services={servicesQuery.data ?? []}
+            presentKeys={presentKeys}
+            value={service}
+            onChange={(next) => setFilterParams({ service: next })}
+          />
+        </div>
         <section aria-labelledby="revenue-overview" className="mb-5">
           <h2 id="revenue-overview" className="mb-3 text-base font-semibold">
             전체 요약
@@ -468,7 +526,7 @@ export default function RevenueAdmin() {
           <RevenueDashboard
             rows={periodSalesRows}
             refunds={filteredRefunds}
-            salesAdjust={salesAdjustQuery.data}
+            salesAdjust={salesAdjust}
             pending={pending}
             openSettlementDays={settlementBadge.data}
             timeZone={timeZone}
@@ -516,7 +574,7 @@ export default function RevenueAdmin() {
             className="group-data-horizontal/tabs:h-auto w-full flex-wrap justify-start border-b border-border bg-white px-6 shadow-sm"
           >
             <TabsTrigger value="all" className={STATUS_TAB}>
-              전체({countOrders(periodRows)})
+              전체({countOrders(periodProductRows)})
             </TabsTrigger>
             {STATUS_TABS.map((label) => (
               <TabsTrigger key={label} value={label} className={STATUS_TAB}>

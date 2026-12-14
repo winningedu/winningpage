@@ -10,6 +10,7 @@ import {
 import { revenuePendingSchema } from "#shared/revenue/pending.js";
 import { revenueRefundsSchema } from "#shared/revenue/refunds.js";
 import { revenueSalesAdjustmentsSchema } from "#shared/revenue/sales-adjustments.js";
+import { revenueServicesSchema } from "#shared/revenue/services.js";
 import { api } from "@/lib/http/client";
 
 export type { RevenueRow };
@@ -66,6 +67,17 @@ export function revenueSalesAdjustmentsQuery(from: string, to: string) {
         .json(revenueSalesAdjustmentsSchema),
   });
 }
+
+/** "상품별" 드롭다운의 이름. 분류(service_key)마다 정렬 순서가 가장 앞인 상품의 이름이다(REV-01#3.3). */
+export const revenueServicesQuery = queryOptions({
+  queryKey: [...revenueKey, "services"],
+  queryFn: async ({ signal }) =>
+    (
+      await api
+        .get("admin/revenue/services", { signal })
+        .json(revenueServicesSchema)
+    ).items,
+});
 
 export const revenuePendingQuery = queryOptions({
   queryKey: [...revenueKey, "pending"],
