@@ -63,6 +63,15 @@ begin
 end $$;
 
 -- JWT 없는 세션(postgres, GoTrue 와 같은 직접 접속)으로 되돌린다.
+create function pg_temp.expect_int(t text, got bigint, want bigint) returns void
+language plpgsql as $$
+begin
+  if got is distinct from want then
+    raise exception '[FAIL] %: got %, want %', t, got, want;
+  end if;
+  raise notice '[PASS] % = %', t, want;
+end $$;
+
 create function pg_temp.as_none() returns void
 language plpgsql as $$
 begin
@@ -222,14 +231,16 @@ select pg_temp.as_none();
 select pg_temp.expect_text('complete_signup_profile 본인 이메일 통과',
   (select email from public.profiles where id = pg_temp.fx('noprof')), 'pes-noprof@t.local');
 
--- 어드민 세션(is_admin)은 다른 회원 email 을 고칠 수 있다.
+-- AUD-C: 어드민 세션(is_admin)도 브라우저 토큰으로는 남의 행을 바꾸지 못한다(오류 없이 0행).
 select pg_temp.as_user(pg_temp.fx('adm'), 'pes-adm@t.local');
+grant execute on function pg_temp.expect_int(text, bigint, bigint) to authenticated;
 set local role authenticated;
-update public.profiles set email = 'pes-by-admin@t.local' where id = pg_temp.fx('b');
+with u as (update public.profiles set email = 'pes-by-admin@t.local' where id = pg_temp.fx('b') returning 1)
+select pg_temp.expect_int('AUD-C 어드민의 남의 행 변경은 0행', (select count(*) from u), 0);
 reset role;
 select pg_temp.as_none();
-select pg_temp.expect_text('어드민 변경 통과',
-  (select email from public.profiles where id = pg_temp.fx('b')), 'pes-by-admin@t.local');
+select pg_temp.expect_text('AUD-C 대상 행의 email 그대로',
+  (select coalesce(email, '(null)') from public.profiles where id = pg_temp.fx('b')), '(null)');
 
 -- service_role 세션은 게이트를 안 타지만 저장 값은 똑같이 소문자로 다듬는다.
 select set_config('request.jwt.claims', '{"role":"service_role"}', true);
