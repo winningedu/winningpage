@@ -286,6 +286,31 @@ describe("ParentCheckout 서버 호출", () => {
     expect(await screen.findByText("신규 쿠폰")).toBeVisible();
   });
 
+  it("서비스 제공 코드는 쓰지 않고 마이페이지에서 받으라고 알린다 (CPN-02#4.16)", async () => {
+    serve({ coupons: [] });
+    mocks.post.mockResolvedValueOnce({
+      items: [
+        {
+          ...COUPON,
+          title: "무료 진단",
+          discount_amount: 0,
+          eligible: false,
+          reason: "service_code",
+        },
+      ],
+    });
+    renderCheckout();
+    const input = await screen.findByPlaceholderText("쿠폰 코드 입력");
+
+    fireEvent.change(input, { target: { value: "SVC" } });
+    fireEvent.click(screen.getByRole("button", { name: "적용" }));
+
+    expect(
+      await screen.findByText("마이페이지 쿠폰에서 받을 수 있는 코드예요"),
+    ).toBeVisible();
+    expect(screen.queryByText("무료 진단")).not.toBeInTheDocument();
+  });
+
   it("처음 동의하는 회원은 약관 동의를 먼저 기록한 뒤 쿠폰 id 와 Idempotency-Key 로 수락하고 확정 금액으로 결제창을 연다", async () => {
     serve({ agreed: false });
     mocks.post.mockImplementation(async (path: string) =>

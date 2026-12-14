@@ -470,9 +470,24 @@ function CouponFormView({
               )}
 
               {key === "discount_type" && (
-                // 혜택 종류(CPN-02#4). 서비스 제공은 아직 정하지 않은 칸이 많아 두지 않는다.
+                // 혜택 종류(CPN-02#4). 서비스 제공은 전용 등록 화면에서 만들고, 여기서는 저장된 값을 보이기만 한다.
                 <div className="flex flex-col gap-2">
-                  {DISCOUNT_TYPE_OPTIONS.map((option) => (
+                  {form.discount_type === "service" && (
+                    <label className="inline-flex items-center gap-2 text-sm font-bold">
+                      <input
+                        type="radio"
+                        name="discount_type"
+                        className="accent-primary"
+                        checked
+                        readOnly
+                      />
+                      서비스 제공
+                    </label>
+                  )}
+                  {(form.discount_type === "service"
+                    ? []
+                    : DISCOUNT_TYPE_OPTIONS
+                  ).map((option) => (
                     <div key={option.value} className="flex items-center gap-3">
                       <label className="inline-flex items-center gap-2 text-sm font-bold">
                         <input

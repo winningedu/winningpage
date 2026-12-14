@@ -492,6 +492,13 @@ function EnrollmentCheckout({ orderId }: { orderId: string }) {
       return;
     }
 
+    // 서비스 제공 쿠폰은 결제 화면에 올리지 않고 안내만 한다(CPN-02#4).
+    if (found.reason === "service_code") {
+      setCodeFeedback({ type: "ineligible", reason: found.reason });
+      setCouponCode("");
+      return;
+    }
+
     setCodeCoupons((prev) => [
       ...prev.filter((c) => c.id !== found.id),
       mapCouponRow(found),
