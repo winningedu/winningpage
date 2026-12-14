@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -78,6 +79,24 @@ describe("KakaoLoginButton", () => {
     expect(
       JSON.parse(window.sessionStorage.getItem("kakao-return") ?? ""),
     ).toEqual({ origin: "/login?redirect=/mypage", redirect: "/mypage" });
+  });
+
+  it("누른 뒤 응답이 오기 전에 버튼이 사라져도 응답이 오면 카카오 동의 화면으로 보낸다", async () => {
+    let respond: (body: { authorizeUrl: string }) => void = () => {};
+    mocks.post.mockReturnValue(
+      new Promise((resolve) => {
+        respond = resolve;
+      }),
+    );
+    renderButton("/login");
+    fireEvent.click(screen.getByRole("button", { name: "카카오 로그인" }));
+    cleanup();
+
+    await act(async () => {
+      respond({ authorizeUrl: "https://kauth.example/x" });
+    });
+
+    expect(mocks.assign).toHaveBeenCalledWith("https://kauth.example/x");
   });
 
   it("카카오에서 뒤로 와 bfcache 로 복원되면 버튼을 다시 누를 수 있다", async () => {

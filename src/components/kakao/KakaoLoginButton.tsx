@@ -40,9 +40,7 @@ export default function KakaoLoginButton({
       origin: location.pathname + location.search,
       redirect,
     });
-    start.mutate(intent, {
-      onSuccess: (authorizeUrl) => window.location.assign(authorizeUrl),
-    });
+    start.mutate(intent);
   }
 
   return (
