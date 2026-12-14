@@ -5,6 +5,7 @@
 
 import type { UploadField } from "#api/_lib/types.js";
 import type { Database } from "#core/db/database.types.js";
+import type { MaskKind } from "#core/privacy/mask.js";
 
 type Tables = Database["public"]["Tables"];
 type Views = Database["public"]["Views"];
@@ -22,6 +23,8 @@ export interface SectionEntry {
   readOnly: boolean;
   noCreate: boolean;
   knowledgeReview: boolean;
+  /** 개인정보를 가릴 칸. 있으면 목록과 한 줄 응답을 가리고 export 는 download 권한이 필요하다(REV-01#16.3). 빈 객체는 export 권한만 올린다. */
+  masks?: Readonly<Record<string, MaskKind>>;
   /** 메타 편집 모달(saveAdmissionMeta)을 쓰는 섹션. */
   meta: boolean;
   /** 조인 뷰에만 있는 파생 컬럼. 쓰기 전에 떼어 낸다. */
@@ -61,6 +64,7 @@ interface SectionInput<T extends keyof Tables | keyof Views> {
   readOnly?: boolean;
   noCreate?: boolean;
   knowledgeReview?: boolean;
+  masks?: Readonly<Record<string, MaskKind>>;
   meta?: boolean;
   listOnlyColumns?: readonly string[];
   viewCountEditable?: boolean;
@@ -921,6 +925,7 @@ export const SECTIONS = {
     ...OPS_ALL,
     order: "created_at",
     noCreate: true,
+    masks: { phone: "phone", email: "email" },
     columns: [
       "admin_note",
       "email",
@@ -963,6 +968,7 @@ export const SECTIONS = {
   refundLedger: section({
     table: "admin_refund_ledger",
     ...OPS_NONE,
+    masks: {},
     order: "processed_at",
     readOnly: true,
     noCreate: true,

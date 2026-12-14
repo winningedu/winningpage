@@ -101,8 +101,8 @@ describe("GET /api/admin/members/:id/links", () => {
     ).toMatchObject({
       id: PARENT,
       name: "학부모",
-      email: "p@x.kr",
-      phone: "01011112222",
+      email: "p*@x.kr",
+      phone: "010-****-2222",
     });
     const link = kit.db.calls.find((c) => c.table === "parent_child_links");
     expect(link?.filters).toEqual([

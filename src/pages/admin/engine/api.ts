@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { sectionListQuery } from "#shared/sections/contract.js";
 import {
   type SectionValuesBody,
+  sectionContactSchema,
   sectionExportSchema,
   sectionListSchema,
   sectionRowSchema,
@@ -96,6 +97,11 @@ export async function deleteSectionRow(key: string, id: string | number) {
 
 export function markSectionReviewed(key: string, id: string | number) {
   return api.post(`${one(key, id)}/reviewed`).json(sectionRowSchema);
+}
+
+// 가린 칸의 원본. unmask 기록은 서버가 남긴다(REV-01#16.3).
+export function fetchSectionContact(key: string, id: string) {
+  return api.get(`${one(key, id)}/contact`).json(sectionContactSchema);
 }
 
 export function fetchExportChunk(key: string, from: number, q: string) {
