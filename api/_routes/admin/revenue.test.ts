@@ -60,6 +60,21 @@ const LEDGER_ROW = {
   processed_at: "2026-11-02T03:00:00Z",
 };
 
+// created_at 을 적은 줄만 쿼리의 gte, lt 로 거른다.
+function listedIn(query: Query, entries: unknown[]) {
+  const from = callsOf(query, "gte")[0]?.args[1];
+  const to = callsOf(query, "lt")[0]?.args[1];
+  return entries.filter((entry) => {
+    const at = (entry as { created_at?: string }).created_at;
+    if (!at) return true;
+    const time = Date.parse(at);
+    return (
+      (!from || time >= Date.parse(String(from))) &&
+      (!to || time < Date.parse(String(to)))
+    );
+  });
+}
+
 function setup(level: string | null = "view") {
   kit.admin = createAdminFake({
     permissions: level ? [{ resource_key: "revenue", level }] : [],
@@ -69,10 +84,15 @@ function setup(level: string | null = "view") {
       admin_refund_ledger: () => ({ data: [LEDGER_ROW], error: null }),
       sale_adjustments: (query) => ({
         data:
-          callsOf(query, "gte").length > 0 ? periodAdjustments : adjustedItems,
+          callsOf(query, "gte").length > 0
+            ? listedIn(query, periodAdjustments)
+            : adjustedItems,
         error: null,
       }),
-      sale_cancellations: () => ({ data: periodCancellations, error: null }),
+      sale_cancellations: (query) => ({
+        data: listedIn(query, periodCancellations),
+        error: null,
+      }),
       app_settings: () => ({
         data: settlementZone ? { value: settlementZone } : null,
         error: null,
@@ -624,6 +644,37 @@ describe("GET /sales-adjustments", () => {
       paid_amount: 9000,
     },
   ];
+
+  test("REV-01#10.2: 기간 안에 명단에 올라간 조정 전후 금액과 취소 결제 금액만 돌려준다", async () => {
+    pages = () => LINES;
+    const adjustment = (before: number, created_at: string) => ({
+      order_id: "o-2",
+      order_item_id: 3,
+      before_paid: before,
+      after_paid: before - 100,
+      created_at,
+    });
+    periodAdjustments = [
+      adjustment(10000, FROM),
+      adjustment(20000, "2026-10-31T23:59:59.000Z"),
+    ];
+    periodCancellations = [
+      {
+        order_id: "o-2",
+        amount: 9000,
+        created_at: "2026-11-30T23:59:59.000Z",
+      },
+      { order_id: "o-2", amount: 500, created_at: TO },
+    ];
+    setup();
+    const r = await getSales();
+    expect(revenueSalesAdjustmentsSchema.parse(r.body)).toEqual({
+      adjustments: [
+        { service_key: "diag", before_paid: 10000, after_paid: 9900 },
+      ],
+      cancellations: [{ order_id: "o-2", service_key: "diag", amount: 9000 }],
+    });
+  });
 
   test("REV-01#3.5: 조정은 그 줄의 상품 분류를, 취소는 주문 줄의 실납부 비율로 나눈 금액을 분류와 함께 돌려준다", async () => {
     pages = () => LINES;
