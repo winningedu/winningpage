@@ -1,4 +1,4 @@
-// 매출 대시보드의 차트, 프로그램별 비중, A4 인쇄 모양(REV-01#7.1, #7.3, #9.1, #9.3, #11.1).
+// 매출 대시보드의 차트, 프로그램별 비중, A4 인쇄 모양(REV-01#7.1, #7.3, #9.1, #9.4, #11.1).
 
 import { readFileSync } from "node:fs";
 import "@testing-library/jest-dom/vitest";
