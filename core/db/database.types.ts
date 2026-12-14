@@ -12511,10 +12511,12 @@ export type Database = {
           coupon_id: string;
           created_at: string;
           discount_amount: number;
+          grant_id: string | null;
           id: number;
-          order_id: string;
+          order_id: string | null;
           order_item_ids: number[] | null;
           org_code_id: string | null;
+          student_id: string | null;
           user_id: string | null;
           void_reason: string | null;
           voided_at: string | null;
