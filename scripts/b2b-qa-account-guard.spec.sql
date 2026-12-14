@@ -131,8 +131,14 @@ select pg_temp.expect_bool('anon 은 fn_is_qa_account 를 실행할 수 없다',
 -- QA 본사 관리자(profiles.role = admin): 브라우저 쓰기 차단 WC104
 select pg_temp.expect_error('QA 관리자의 UPDATE 차단', (select v from fx where k = 'qa_admin'),
   $q$update public.profiles set address = 'x' where false$q$, 'WC104');
-select pg_temp.expect_error('QA 관리자의 DELETE 차단', (select v from fx where k = 'qa_admin'),
+-- AUD-C: 브라우저 롤은 profiles DELETE 권한이 없다. 트리거의 DELETE 차단은 postgres 롤에 QA 관리자 sub 를 실어 본다.
+select pg_temp.expect_error('AUD-C QA 관리자의 브라우저 DELETE 는 권한에서 거절', (select v from fx where k = 'qa_admin'),
+  $q$delete from public.profiles where false$q$, '42501');
+select set_config('request.jwt.claims',
+  json_build_object('sub', (select v from fx where k = 'qa_admin'), 'role', 'authenticated')::text, true);
+select pg_temp.expect_error('QA 관리자의 DELETE 차단', null,
   $q$delete from public.profiles where false$q$, 'WC104');
+select set_config('request.jwt.claims', '', true);
 select pg_temp.expect_error('QA 관리자의 INSERT 차단', (select v from fx where k = 'qa_admin'),
   $q$insert into public.profiles (id, name) select gen_random_uuid(), 'x' where false$q$, '42501');
 select pg_temp.expect_ok('QA 관리자의 SELECT 는 된다', (select v from fx where k = 'qa_admin'),

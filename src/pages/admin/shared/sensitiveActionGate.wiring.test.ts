@@ -112,7 +112,7 @@ test("게이트가 쓰는 resource_key 는 전부 실재하는 메뉴 키다", (
   }
 });
 
-test("원장 마이그레이션은 쓰기·읽기만 열고 수정·삭제 정책은 만들지 않는다", () => {
+test("AUD-C 원장은 브라우저에 읽기만 열고 직접 쓰기 정책과 권한을 걷는다", () => {
   const migrationsDir = path.join(REPO_ROOT, "supabase/migrations");
   const sql = fs
     .readdirSync(migrationsDir)
@@ -136,7 +136,15 @@ test("원장 마이그레이션은 쓰기·읽기만 열고 수정·삭제 정�
   expect(sql).toContain(
     'alter table "public"."admin_access_logs" enable row level security',
   );
-  expect(policies).toContain('for insert to "authenticated"');
+  expect(sql).toContain(
+    'drop policy if exists "admin access log self insert" on "public"."admin_access_logs"',
+  );
+  expect(sql).toContain(
+    'revoke all on table "public"."admin_access_logs" from "anon", "authenticated"',
+  );
+  expect(sql).toContain(
+    'grant select on table "public"."admin_access_logs" to "authenticated"',
+  );
   expect(policies).toContain('for select to "authenticated"');
 
   // 감사 기록은 적재 후 손댈 수 없어야 증거가 된다 — RLS 는 기본 거부라
