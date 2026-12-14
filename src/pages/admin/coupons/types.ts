@@ -50,6 +50,14 @@ export interface CouponForm {
   title: string;
   // 혜택 종류(amount, rate). 비율 할인은 discount_rate 와 max_discount_amount, 금액 할인은 discount_amount 를 쓴다.
   discount_type: string;
+  // 서비스 제공(discount_type 이 service)의 칸(CPN-02#4). 빈 문자열은 아직 고르거나 넣지 않은 것이다.
+  service_program_key: string;
+  service_sessions: string;
+  // 이용기간: 받은 날부터 N개월(months)과 제한 없음(unlimited).
+  service_period: "" | "months" | "unlimited";
+  service_months: string;
+  // 저장된 쿠폰이 서비스 제공이었다. 할인으로 바꿔 저장할 때 혜택 종류를 함께 보낸다.
+  saved_service: boolean;
   discount_amount: number | string;
   discount_rate: number | string;
   // 비율 할인의 최대 할인 금액. 빈 문자열이면 넣지 않은 것(위 끝 없음)이다.

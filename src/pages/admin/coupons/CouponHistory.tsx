@@ -185,7 +185,8 @@ export default function CouponHistory() {
                       </TableCell>
 
                       <TableCell className="px-3 py-3 font-mono text-xs whitespace-normal">
-                        {row.order_id}
+                        {row.order_id ??
+                          `서비스 제공(${row.student_name ?? "-"})`}
                       </TableCell>
 
                       <TableCell className="px-3 py-3 whitespace-normal">
