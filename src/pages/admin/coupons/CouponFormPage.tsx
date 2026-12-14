@@ -23,6 +23,7 @@ import {
   DISCOUNT_TYPE_OPTIONS,
   dateTimeText,
   discountSizeText,
+  EXPIRY_LABEL,
   FIELD_LABEL,
   FieldName,
   GIFT_CODE_PRESET_HINT_TEXT,
@@ -44,11 +45,13 @@ import {
   formToPayload,
   generateGiftCode,
   isFieldShown,
+  isSignupCoupon,
   NULLABLE_KEYS,
   rowToCopyForm,
   rowToForm,
   validateForm,
 } from "@/pages/admin/coupons/form";
+import ExpirySection from "@/pages/admin/coupons/form/ExpirySection";
 import { NullableField } from "@/pages/admin/coupons/NullableField";
 import { COPY_SOURCE_PARAM, COUPONS_PATH } from "@/pages/admin/coupons/paths";
 import type { CouponForm } from "@/pages/admin/coupons/types";
@@ -182,6 +185,10 @@ function CouponFormView({
     save.variables,
   ]);
 
+  // 새로 가입 쿠폰이 되는 저장만 기한을 고른다. 이미 가입 쿠폰인 행의 기한은 그대로 둔다.
+  const needsExpiry =
+    isSignupCoupon(form) && editingRow?.grant_on_signup !== true;
+
   function patch(values: Record<string, unknown>) {
     setForm((prev) => ({ ...prev, ...values }));
   }
@@ -195,8 +202,12 @@ function CouponFormView({
   }
 
   async function submit() {
-    const invalidKey = validateForm(form);
+    const invalidKey = validateForm(form, needsExpiry);
     if (invalidKey) {
+      if (invalidKey === "expiry") {
+        toastWarning(`${EXPIRY_LABEL} 항목을 입력해주세요.`);
+        return;
+      }
       // tenant_id 는 "안 채움"이 아니라 "조합 충돌"이라 전용 문구를 쓴다.
       if (invalidKey === "tenant_id") {
         toastWarning(ORG_CODE_GRANTED_CONFLICT_TEXT);
@@ -592,6 +603,12 @@ function CouponFormView({
           </div>
         ))}
       </div>
+
+      {needsExpiry && (
+        <div className="mt-5">
+          <ExpirySection errors={{}} form={form} patch={patch} />
+        </div>
+      )}
 
       <div className="mt-5 flex justify-end gap-2">
         <Button

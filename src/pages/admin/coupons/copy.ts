@@ -198,6 +198,7 @@ export function recipientText(
     CouponRow,
     | "grant_on_signup"
     | "grant_on_first_order"
+    | "grant_after_30_days"
     | "grant_type"
     | "tenant_id"
     | "target_type"
@@ -208,6 +209,7 @@ export function recipientText(
   if (row.grant_on_signup) return SIGNUP_RECIPIENT_TEXT;
   // 첫 주문 조건의 대상 글은 기획에 없어 조건 이름(CPN-03#3)을 그대로 보인다.
   if (row.grant_on_first_order) return ISSUE_CONDITIONS[1].label;
+  if (row.grant_after_30_days) return ISSUE_CONDITIONS[2].label;
   if (row.target_type === "all") return ALL_RECIPIENT_TEXT;
   if (row.target_type === "customer") return SPECIFIC_RECIPIENT_TEXT;
   if (row.target_type === "group") {
@@ -262,7 +264,6 @@ export const ISSUE_CONDITION_LABEL = "발행 대상(필수)";
 export const ISSUE_CONDITIONS = [
   { value: "signup", label: "신규 회원가입" },
   { value: "first_order", label: "첫 주문 완료" },
-  { value: "birthday", label: "생일" },
   { value: "after_30_days", label: "서비스 이용 30일 이후" },
 ] as const;
 export const EXPIRY_LABEL = "사용 기한";
@@ -277,6 +278,8 @@ export const EXPIRY_OPTIONS = [
     label: "제한 없음",
     description: "사용 기한을 지정하지 않은 무기한 쿠폰을 생성해요",
   },
+  // 기한을 고르지 않은 옛 가입 쿠폰에만 보인다(CPN-03#7.8).
+  { value: "legacy", label: "발급일부터 6개월(옛 설정)", description: null },
 ] as const;
 export const USE_LIMIT_LABEL = "사용 횟수";
 export const USE_LIMIT_OPTIONS = [

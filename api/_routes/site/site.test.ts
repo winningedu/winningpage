@@ -162,13 +162,14 @@ describe("로그인 없이 읽는 목록", () => {
     }
   });
 
-  test("CPN-05#3.1 쿠폰 안내는 자동발급(가입, 첫 주문), 지정 발행, 코드 발행, 서비스 제공(CPN-02#4.15) 쿠폰을 빼고 id, title, valid_until 만 읽는다", async () => {
+  test("CPN-05#3.1 CPN-03#3.12 쿠폰 안내는 자동발급(가입, 첫 주문, 30일 이후), 지정 발행, 코드 발행, 서비스 제공(CPN-02#4.15) 쿠폰을 빼고 id, title, valid_until 만 읽는다", async () => {
     await get("/coupons");
     expect(chainOf("coupons")).toEqual([
       ["select", ["id, title, valid_until"]],
       ["eq", ["is_active", true]],
       ["eq", ["grant_on_signup", false]],
       ["eq", ["grant_on_first_order", false]],
+      ["eq", ["grant_after_30_days", false]],
       ["is", ["target_type", null]],
       ["is", ["code_shape", null]],
       ["eq", ["benefit_type", "discount"]],

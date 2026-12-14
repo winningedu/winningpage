@@ -51,6 +51,7 @@ const PAYLOAD = {
   grant_type: "granted",
   grant_on_signup: false,
   grant_on_first_order: false,
+  grant_after_30_days: false,
   valid_days: null,
   no_expiry: false,
   valid_from: null,
@@ -233,6 +234,59 @@ describe("PATCH /api/admin/coupons/:id", () => {
       .filter((q) => q.table === "coupons")
       .map((q) => argsOf(q, "update"));
     expect(updates).toEqual([[auto], [PAYLOAD]]);
+  });
+
+  const SIGNUP = { ...PAYLOAD, grant_on_signup: true };
+  const { valid_days: _days, no_expiry: _none, ...UNSET } = SIGNUP;
+  // update 는 조건에 맞는 행이 없고, 뒤이은 조회는 살아 있는 쿠폰을 찾는다.
+  const noMatch: Respond = (query) => ({
+    data: argsOf(query, "update") ? null : { ended_at: null, is_draft: false },
+    error: null,
+  });
+
+  test("CPN-03#7.8 옛 설정을 보내는 가입 쿠폰 수정은 이미 옛 설정인 행만 고친다", async () => {
+    const admin = setup("edit");
+    expect((await patch(SIGNUP)).status).toBe(200);
+    const query = firstQuery(admin, "coupons");
+    expect(callsOf(query, "eq").map((call) => call.args)).toEqual([
+      ["id", ID],
+      ["grant_on_signup", true],
+      ["no_expiry", false],
+    ]);
+    expect(callsOf(query, "is").map((call) => call.args)).toEqual([
+      ["ended_at", null],
+      ["valid_days", null],
+    ]);
+  });
+
+  test("CPN-03#7.8 기한 칸 없는 가입 쿠폰 수정은 옛 가입 쿠폰이거나 기한이 있는 행만 고친다", async () => {
+    const admin = setup("edit");
+    expect((await patch(UNSET)).status).toBe(200);
+    expect(argsOf(firstQuery(admin, "coupons"), "or")).toEqual([
+      "grant_on_signup.is.true,valid_days.not.is.null,no_expiry.is.true",
+    ]);
+  });
+
+  test.each([
+    ["옛 설정을 보낸", SIGNUP],
+    ["기한 칸이 없는", UNSET],
+  ])(
+    "CPN-03#7.8 %s 수정이 새 옛 설정 가입 쿠폰을 만들면 422 다",
+    async (_label, body) => {
+      coupons = noMatch;
+      setup("edit");
+      const r = await patch(body);
+      expect(r.status).toBe(422);
+      expect(problemCode(r.body)).toBe("COUPON_CHECK_FAILED");
+    },
+  );
+
+  test("CPN-03#7.8 기한을 정한 가입 쿠폰 수정에는 조건을 더하지 않는다", async () => {
+    const admin = setup("edit");
+    expect((await patch({ ...SIGNUP, valid_days: 30 })).status).toBe(200);
+    const query = firstQuery(admin, "coupons");
+    expect(callsOf(query, "eq").map((call) => call.args)).toEqual([["id", ID]]);
+    expect(callsOf(query, "or")).toEqual([]);
   });
 
   test("DELETE 는 405 이고 아무것도 쓰지 않는다", async () => {

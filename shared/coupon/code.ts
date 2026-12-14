@@ -50,6 +50,7 @@ export function isRandomCodeOnly(v: CodeInput) {
       v.target_type == null &&
       !v.grant_on_signup &&
       !v.grant_on_first_order &&
+      !v.grant_after_30_days &&
       (v.code_shape !== "org" || v.tenant_id == null))
   );
 }

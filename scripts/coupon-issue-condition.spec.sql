@@ -75,7 +75,7 @@ begin
   perform pg_temp.expect_text('제한 없음 쿠폰의 발급분 기한은 없다',
     (select coalesce(valid_until::text, 'none') from public.coupon_grants where coupon_id = v_none and user_id = v_user),
     'none');
-  perform pg_temp.expect_text('기한을 정한 적 없는 기존 가입 쿠폰은 6개월',
+  perform pg_temp.expect_text('기한을 정한 적 없는 기존 가입 쿠폰은 6개월 (CPN-03#7.8)',
     (select valid_until::text from public.coupon_grants where coupon_id = v_unset and user_id = v_user),
     (public.fn_local_date(now(), 'Pacific/Kiritimati') + interval '6 months')::date::text);
 end $$;
@@ -133,7 +133,7 @@ declare
   v_coupon uuid := pg_temp.mk_first_order_coupon('cic-first');
 begin
   perform pg_temp.mk_order('cic-first-1', v_parent, v_student);
-  perform pg_temp.expect_text('첫 주문 결제 완료면 학부모에게 발급(기한은 발급일 + N일)',
+  perform pg_temp.expect_text('첫 주문 결제 완료면 학부모에게 발급(기한은 발급일 + N일) (CPN-03#3.3)',
     (select granted_by || ' ' || valid_until::text from public.coupon_grants where coupon_id = v_coupon and user_id = v_parent),
     'event ' || (public.fn_local_date(now(), 'Pacific/Kiritimati') + 30)::text);
 end $$;
