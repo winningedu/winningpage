@@ -107,6 +107,8 @@ export function emptyForm(): CouponForm {
     // 조건형이 기본이고, 발급형은 명시적으로 골라야 한다.
     grant_type: "auto",
     grant_on_signup: false,
+    expiry: "",
+    valid_days: "",
     valid_from: "",
     valid_until: "",
     valid_until_mode: "",
@@ -155,9 +157,7 @@ export function autoForm(): AutoCouponForm {
     issue_condition: "signup",
     // 자동발급은 발행 대상 대신 발행 조건을 고른다(CPN-03#3).
     target_type: "",
-    expiry: "",
     has_legacy_expiry: false,
-    valid_days: "",
     use_limit: "",
     use_count: "",
   };
@@ -363,6 +363,18 @@ function settingErrors(form: CouponForm): CouponFormErrors {
   return errors;
 }
 
+// 고른 사용 기한의 문제. 없으면 null 이다.
+function expiryError(form: CouponForm): string | null {
+  if (form.expiry === "") return "사용 기한 항목을 입력해주세요.";
+  if (form.expiry !== "days") return null;
+  // 범위는 DB CHECK(coupons_valid_days_check)와 같다.
+  const days = Number(form.valid_days);
+  if (form.valid_days === "") return "사용 기한 항목을 입력해주세요.";
+  if (days < 1 || days > 36500)
+    return "사용 기한은 1일부터 36500일까지 넣어 주세요.";
+  return null;
+}
+
 // 사용 횟수로 지금 저장할 수 있는 것은 1회뿐이다. 발급 쿠폰의 사용 횟수는 DB CHECK(coupons_cap_derived_from_grant_type_check)가 1로 정한다.
 export function autoErrors(
   form: AutoCouponForm,
@@ -372,16 +384,10 @@ export function autoErrors(
   // 옛 설정은 가입 쿠폰에서만 남길 수 있다.
   const isLegacyDropped =
     form.expiry === "legacy" && form.issue_condition !== "signup";
-  if (form.expiry === "" || isLegacyDropped)
-    errors.expiry = "사용 기한 항목을 입력해주세요.";
-  else if (form.expiry === "days") {
-    // 범위는 DB CHECK(coupons_valid_days_check)와 같다.
-    const days = Number(form.valid_days);
-    if (form.valid_days === "")
-      errors.expiry = "사용 기한 항목을 입력해주세요.";
-    else if (days < 1 || days > 36500)
-      errors.expiry = "사용 기한은 1일부터 36500일까지 넣어 주세요.";
-  }
+  const expiry = isLegacyDropped
+    ? "사용 기한 항목을 입력해주세요."
+    : expiryError(form);
+  if (expiry) errors.expiry = expiry;
 
   if (
     form.use_limit === "" ||
@@ -447,15 +453,28 @@ export function rowToForm(row: CouponDetail): CouponForm {
   return form;
 }
 
+// 원본에 정한 기한. 옛 6개월 설정은 새 쿠폰에 옮기지 않는다(CPN-03#7.8).
+function copiedExpiry(row: CouponRow): CouponForm["expiry"] {
+  if (row.valid_days !== null) return "days";
+  return row.no_expiry ? "none" : "";
+}
+
 // 복제(CPN-01#15)는 원본 값으로 채운 새 등록 폼이다. 복사하는 값이 정해지지 않아(CPN-Q15)
 // 쿠폰마다 하나인 쿠폰 키와 코드만 비우고, 판매 상태는 새 쿠폰 값으로 시작한다.
 export function rowToCopyForm(row: CouponRow): CouponForm {
   const { slug, code, is_active } = emptyForm();
-  return { ...rowToForm(row), slug, code, is_active };
+  return {
+    ...rowToForm(row),
+    slug,
+    code,
+    is_active,
+    expiry: copiedExpiry(row),
+    valid_days: row.valid_days?.toString() ?? "",
+  };
 }
 
 // 가입 쿠폰은 받은 고객마다 발급일부터 기한을 세어 정해진 종료일이 없다(CPN-03#7.7).
-function isSignupCoupon(form: CouponForm) {
+export function isSignupCoupon(form: CouponForm) {
   return form.grant_type === "granted" && form.grant_on_signup === true;
 }
 
@@ -526,7 +545,15 @@ export function formToPayload(form: CouponForm): CouponSaveInput {
     payload[key as string] =
       key === "valid_until" ? dynamicForm[key] : Number(dynamicForm[key]);
   }
-  if (isSignupCoupon(form)) payload.valid_until = null;
+  if (isSignupCoupon(form)) {
+    payload.valid_until = null;
+    // 고르지 않은 수정은 보내지 않아 DB 값이 남는다.
+    if (form.expiry !== "") {
+      payload.valid_days =
+        form.expiry === "days" ? Number(form.valid_days) : null;
+      payload.no_expiry = form.expiry === "none";
+    }
+  }
 
   return payload as unknown as CouponSaveInput;
 }
@@ -542,7 +569,11 @@ export function isFieldShown(form: CouponForm, key: keyof CouponForm) {
 
 // 검증 실패한 첫 키를 반환(없으면 null). 문구는 AdminForm 의 기존 템플릿에
 // 이 키를 끼워 넣어 만든다, 새 문구를 만들지 않는다.
-export function validateForm(form: CouponForm): keyof CouponForm | null {
+// needsExpiry 는 새로 가입 쿠폰이 되는 저장이다(CPN-03#7.8).
+export function validateForm(
+  form: CouponForm,
+  needsExpiry: boolean,
+): keyof CouponForm | null {
   if (String(form.slug ?? "").trim() === "") return "slug";
   if (String(form.title ?? "").trim() === "") return "title";
 
@@ -597,6 +628,8 @@ export function validateForm(form: CouponForm): keyof CouponForm | null {
   }
 
   if (!isQuantity(form.max_redemptions)) return "max_redemptions";
+
+  if (needsExpiry && expiryError(form)) return "expiry";
 
   // coupons_valid_period_check 를 화면에서 먼저 건다. 두 날짜 모두 YYYY-MM-DD 라 글자 비교가 날짜 비교다.
   if (

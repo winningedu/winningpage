@@ -1428,3 +1428,91 @@ test("CPN-04#3.2 수정 화면의 최소 주문 금액 줄도 상품 범위 기�
   expect(row.getByText("원")).toBeVisible();
   expect(min).toHaveAttribute("placeholder", "0");
 });
+
+async function fillNewSignup() {
+  fillRequired();
+  fireEvent.click(screen.getByRole("radio", { name: "발급형" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "가입 시 자동 발급" }));
+}
+
+async function savedSignup() {
+  press("저장");
+  await waitFor(() => expect(callsTo("POST", "admin/coupons")).toHaveLength(1));
+  return callsTo("POST", "admin/coupons")[0]?.options.json;
+}
+
+test("CPN-03#7.8 새 가입 쿠폰은 사용 기한을 고르기 전에는 저장하지 않는다", async () => {
+  await openCreate();
+  await fillNewSignup();
+  expect(screen.queryByRole("radio", { name: /옛 설정/ })).toBeNull();
+
+  press("저장");
+
+  await waitFor(() =>
+    expect(toastTexts().title ?? toastTexts().description).toBe(
+      "사용 기한 항목을 입력해주세요.",
+    ),
+  );
+  expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+});
+
+test("CPN-03#7.8 새 가입 쿠폰은 고른 일수로 저장한다", async () => {
+  on("POST", "admin/coupons", couponRow);
+  await openCreate();
+  await fillNewSignup();
+  fireEvent.click(screen.getByRole("radio", { name: /만료일 설정/ }));
+  setField("사용 기한 일수", "14");
+
+  expect(await savedSignup()).toMatchObject({
+    grant_on_signup: true,
+    valid_days: 14,
+    no_expiry: false,
+  });
+});
+
+test("CPN-03#7.8 옛 가입 쿠폰의 복제는 기한을 다시 골라야 저장한다", async () => {
+  on("GET", "admin/coupons/c1", {
+    ...couponRow,
+    grant_type: "granted",
+    grant_on_signup: true,
+    max_uses_per_user: 1,
+    valid_days: null,
+    no_expiry: false,
+  });
+  on("POST", "admin/coupons", couponRow);
+  renderCoupons("/admin/coupons/new?from=c1");
+  fireEvent.change(await screen.findByRole("textbox", { name: "쿠폰 키" }), {
+    target: { value: "signup-copy" },
+  });
+  press("저장");
+  await waitFor(() => expect(toastTexts().title).toBeDefined());
+  expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
+
+  fireEvent.click(screen.getByRole("radio", { name: /제한 없음/ }));
+
+  expect(await savedSignup()).toMatchObject({
+    valid_days: null,
+    no_expiry: true,
+  });
+});
+
+test("CPN-03#7.8 기한이 있는 가입 쿠폰의 복제는 일수를 이어받는다", async () => {
+  on("GET", "admin/coupons/c1", {
+    ...couponRow,
+    grant_type: "granted",
+    grant_on_signup: true,
+    max_uses_per_user: 1,
+    valid_days: 30,
+    no_expiry: false,
+  });
+  on("POST", "admin/coupons", couponRow);
+  renderCoupons("/admin/coupons/new?from=c1");
+  fireEvent.change(await screen.findByRole("textbox", { name: "쿠폰 키" }), {
+    target: { value: "signup-copy" },
+  });
+
+  expect(await savedSignup()).toMatchObject({
+    valid_days: 30,
+    no_expiry: false,
+  });
+});

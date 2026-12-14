@@ -7,15 +7,22 @@ import {
 } from "@/pages/admin/coupons/copy";
 import type {
   AutoCouponForm,
+  CouponForm,
   CouponSectionProps,
 } from "@/pages/admin/coupons/types";
+
+// 자동발급 폼만 옛 설정을 남길 수 있어 두 칸은 일반 폼에 없다.
+interface ExpiryForm extends CouponForm {
+  has_legacy_expiry?: boolean;
+  issue_condition?: AutoCouponForm["issue_condition"];
+}
 
 // 사용 기한(CPN-03#7). 정해진 날짜가 아니라 받은 고객마다 발급일부터 센다.
 export default function ExpirySection({
   errors,
   form,
   patch,
-}: CouponSectionProps<AutoCouponForm>) {
+}: CouponSectionProps<ExpiryForm>) {
   const id = useId();
   const canKeepLegacy =
     form.has_legacy_expiry && form.issue_condition === "signup";
