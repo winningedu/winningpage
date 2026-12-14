@@ -67,6 +67,22 @@ const get = (query: Record<string, string> = { id: COUPON_ID }) =>
   callRoute(handler, { query });
 
 describe("GET /api/admin/coupons/:id/redemptions", () => {
+  test("서비스 제공으로 받은 줄에는 학생 이름을 붙인다 (CPN-02#4.25)", async () => {
+    tables.coupon_redemptions = ok([
+      { id: 1, user_id: U2, order_id: null, student_id: U1 },
+      { id: 2, user_id: U2, order_id: "o1", student_id: null },
+    ]);
+    setup();
+    const r = await get();
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({
+      items: [
+        { id: 1, order_id: null, student_name: "홍길동" },
+        { id: 2, order_id: "o1" },
+      ],
+    });
+  });
+
   test("view 권한이면 행마다 사용자 이름과 이메일을 붙여 돌려준다", async () => {
     setup();
     const r = await get();

@@ -9,6 +9,40 @@ export interface UserSummary {
 }
 
 /**
+ * 서비스 제공으로 받은 줄(student_id)에 받은 학생 이름을 붙인다.
+ * 읽지 못하면 이름만 null 이고 경고를 남긴다. 탈퇴한 학생은 student_id 가 비어 있다.
+ */
+export async function attachStudentNames<
+  T extends { student_id?: string | null },
+>(
+  admin: SupabaseClient,
+  rows: T[],
+): Promise<(T & { student_name?: string | null })[]> {
+  const ids = [
+    ...new Set(rows.map((row) => row.student_id).filter((id) => id != null)),
+  ];
+  const byId = new Map<string, string | null>();
+
+  if (ids.length > 0) {
+    const { data, error } = await admin
+      .from("profiles")
+      .select("id, name")
+      .in("id", ids);
+    if (error) {
+      console.warn("학생 조회 실패:", error.message);
+    } else {
+      for (const profile of data ?? []) byId.set(profile.id, profile.name);
+    }
+  }
+
+  return rows.map((row) =>
+    row.student_id
+      ? { ...row, student_name: byId.get(row.student_id) ?? null }
+      : row,
+  );
+}
+
+/**
  * 프로필을 읽지 못해도 행 자체는 살린다(사용자만 null, 경고를 남긴다).
  * 게스트 결제는 user_id 가 null 이라 항상 user 가 null 이다.
  */

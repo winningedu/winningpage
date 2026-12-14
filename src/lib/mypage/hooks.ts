@@ -22,6 +22,11 @@ import {
   type updateProfileBody,
   updateProfileResponse,
 } from "#shared/mypage/profile.js";
+import {
+  type claimServiceCouponBody,
+  claimServiceCouponResponse,
+  myServiceCouponsResponse,
+} from "#shared/mypage/service-coupons.js";
 import { studentParentResponse } from "#shared/mypage/student-parent.js";
 import { myTenantResponse, setTenantResponse } from "#shared/mypage/tenant.js";
 import { api } from "@/lib/http/client";
@@ -32,7 +37,32 @@ const KEYS = {
   linkCode: ["mypage", "link-code"],
   tenant: ["mypage", "tenant"],
   children: ["mypage", "children"],
+  serviceCoupons: ["mypage", "service-coupons"],
 } as const;
+
+/** 받을 수 있는 서비스 제공 쿠폰(쿠폰과 학생마다 한 줄). */
+export function useServiceCoupons() {
+  return useQuery({
+    queryKey: KEYS.serviceCoupons,
+    queryFn: ({ signal }) =>
+      api
+        .get("mypage/service-coupons", { signal })
+        .json(myServiceCouponsResponse),
+  });
+}
+
+/** 쿠폰 id 또는 코드로 받는다. 성공과 거절 모두 목록을 다시 읽는다(소진, 종료가 그새 생길 수 있다). */
+export function useClaimServiceCoupon() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (json: z.input<typeof claimServiceCouponBody>) =>
+      api
+        .post("mypage/service-coupons/claim", { json })
+        .json(claimServiceCouponResponse),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: KEYS.serviceCoupons }),
+  });
+}
 
 /** 본인 프로필 읽기. 훅이 아닌 곳(회원 유형 판정, 데모 진입)은 queryClient.fetchQuery 로 같은 옵션을 쓴다. */
 export function myProfileQuery() {
