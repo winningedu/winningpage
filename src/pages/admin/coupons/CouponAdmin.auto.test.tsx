@@ -603,7 +603,7 @@ test("CPN-03#7.8 옛 가입 쿠폰이라도 발행 대상을 바꾸면 옛 설�
   expect(callsTo("PATCH", "admin/coupons/c1")).toHaveLength(0);
 });
 
-test("기한을 저장한 적 없는 첫 주문 임시저장 쿠폰은 사용 기한을 다시 고르게 한다", async () => {
+test("CPN-03#7.8 기한을 저장한 적 없는 첫 주문 임시저장 쿠폰은 사용 기한을 다시 고르게 한다", async () => {
   on("GET", "admin/coupons/c1", { ...firstOrderDraft, valid_days: null });
   await openAuto("/admin/coupons/c1/auto");
   await screen.findByDisplayValue("가입 축하 쿠폰");
