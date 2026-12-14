@@ -430,8 +430,7 @@ describe("Login - 카카오 로그인", () => {
 
     // CI shard 2/4 에서 기본 1000ms 안에 이동이 오지 않은 적이 두 번 있어 더 기다린다.
     await waitFor(
-      () =>
-        expect(mockAssign).toHaveBeenCalledWith("https://kauth.example/go"),
+      () => expect(mockAssign).toHaveBeenCalledWith("https://kauth.example/go"),
       { timeout: 4000 },
     );
     expect(mockPost).toHaveBeenCalledWith("auth/kakao/start", {
