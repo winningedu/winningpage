@@ -359,3 +359,13 @@ test("REV-01#18.3: 내려받는 줄에 상태 탭, 검색어, 결제일 기간, 
     ),
   ).toEqual(["결제자1"]);
 });
+
+test("REV-01#3.3: 결제대기 줄에만 있는 분류는 매출 줄이 아니라 고를 수 없다", async () => {
+  rows = [
+    item(1, "goal", 1000),
+    { ...item(2, "mentor", 1000), status_word: "결제대기" },
+  ];
+  await renderAt();
+
+  expect(optionNames(dropdown())).toEqual(["전체", "목표관리"]);
+});

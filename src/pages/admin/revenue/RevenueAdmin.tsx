@@ -211,7 +211,12 @@ export default function RevenueAdmin() {
   );
 
   const presentKeys = useMemo(
-    () => new Set([...yearRows, ...periodRows].map((row) => row.service_key)),
+    () =>
+      new Set(
+        [...yearRows, ...periodRows]
+          .filter((row) => row.status_word !== PENDING_WORD)
+          .map((row) => row.service_key),
+      ),
     [yearRows, periodRows],
   );
   const yearProductRows = useMemo(
