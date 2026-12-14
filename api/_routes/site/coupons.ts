@@ -31,6 +31,8 @@ export const coupons = publicFactory
       .eq("grant_after_30_days", false)
       .is("target_type", null)
       .is("code_shape", null)
+      // 서비스 제공 쿠폰은 결제 화면 어디에도 나오지 않는다(CPN-02#4).
+      .eq("benefit_type", "discount")
       .order("min_amount", { ascending: true });
     if (error) throw error;
     return c.json({ items: data ?? [] } satisfies z.output<

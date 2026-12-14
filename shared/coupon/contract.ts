@@ -24,6 +24,11 @@ import {
   SCOPE_PRODUCT_ISSUE,
 } from "#shared/coupon/scope.js";
 import {
+  checkServiceBenefit,
+  couponServiceFields,
+  couponServiceRow,
+} from "#shared/coupon/service.js";
+import {
   couponTargetFields,
   couponTargetRow,
   isTargetValid,
@@ -109,6 +114,7 @@ const couponFields = {
   ...couponTargetFields,
   ...couponScopeFields,
   ...couponIssueFields,
+  ...couponServiceFields,
 };
 
 /**
@@ -132,6 +138,7 @@ export const couponSaveBody = z
   .refine(isRandomCodeOnly, CODE_SHAPE_ISSUE)
   .refine(hasRandomQuantity, RANDOM_QUANTITY_ISSUE)
   .superRefine(checkOrgCodes)
+  .superRefine(checkServiceBenefit)
   .transform(
     ({
       id: _id,
@@ -167,6 +174,7 @@ export const couponSchema = z.looseObject({
   ...couponTargetRow,
   ...couponScopeRow,
   ...couponIssueRow,
+  ...couponServiceRow,
   created_at: z.string().optional(),
 });
 
@@ -211,6 +219,9 @@ export const redemptionSchema = z.looseObject({
   created_at: z.string(),
   voided_at: z.string().nullable(),
   void_reason: z.string().nullish(),
+  // 서비스 제공으로 받은 줄만 학생이 있다. 탈퇴하면 비워진다.
+  student_id: z.string().nullish(),
+  student_name: z.string().nullish(),
   user: userSummarySchema,
 });
 

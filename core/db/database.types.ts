@@ -1697,10 +1697,12 @@ export type Database = {
           coupon_id: string;
           created_at: string;
           discount_amount: number;
+          grant_id: string | null;
           id: number;
-          order_id: string;
+          order_id: string | null;
           order_item_ids: number[] | null;
           org_code_id: string | null;
+          student_id: string | null;
           user_id: string | null;
           void_reason: string | null;
           voided_at: string | null;
@@ -1711,10 +1713,12 @@ export type Database = {
           coupon_id: string;
           created_at?: string;
           discount_amount: number;
+          grant_id?: string | null;
           id?: never;
-          order_id: string;
+          order_id?: string | null;
           order_item_ids?: number[] | null;
           org_code_id?: string | null;
+          student_id?: string | null;
           user_id?: string | null;
           void_reason?: string | null;
           voided_at?: string | null;
@@ -1724,10 +1728,12 @@ export type Database = {
           coupon_id?: string;
           created_at?: string;
           discount_amount?: number;
+          grant_id?: string | null;
           id?: never;
-          order_id?: string;
+          order_id?: string | null;
           order_item_ids?: number[] | null;
           org_code_id?: string | null;
+          student_id?: string | null;
           user_id?: string | null;
           void_reason?: string | null;
           voided_at?: string | null;
@@ -1755,6 +1761,13 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "coupon_redemptions_grant_id_fkey";
+            columns: ["grant_id"];
+            isOneToOne: false;
+            referencedRelation: "program_access_grants";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "coupon_redemptions_order_id_fkey";
             columns: ["order_id"];
             isOneToOne: false;
@@ -1766,6 +1779,13 @@ export type Database = {
             columns: ["org_code_id"];
             isOneToOne: false;
             referencedRelation: "coupon_codes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "coupon_redemptions_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
         ];
@@ -1810,6 +1830,7 @@ export type Database = {
       };
       coupons: {
         Row: {
+          benefit_type: string;
           code: string | null;
           code_shape: string | null;
           created_at: string;
@@ -1836,6 +1857,9 @@ export type Database = {
           scope_category_keys: string[];
           scope_product_ids: string[];
           scope_type: string;
+          service_months: number | null;
+          service_program_key: string | null;
+          service_sessions: number | null;
           slug: string;
           stackable: boolean;
           target_customer_id: string | null;
@@ -1849,6 +1873,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          benefit_type?: string;
           code?: string | null;
           code_shape?: string | null;
           created_at?: string;
@@ -1875,6 +1900,9 @@ export type Database = {
           scope_category_keys?: string[];
           scope_product_ids?: string[];
           scope_type?: string;
+          service_months?: number | null;
+          service_program_key?: string | null;
+          service_sessions?: number | null;
           slug: string;
           stackable?: boolean;
           target_customer_id?: string | null;
@@ -1887,6 +1915,7 @@ export type Database = {
           valid_until?: string | null;
         };
         Update: {
+          benefit_type?: string;
           code?: string | null;
           code_shape?: string | null;
           created_at?: string;
@@ -1913,6 +1942,9 @@ export type Database = {
           scope_category_keys?: string[];
           scope_product_ids?: string[];
           scope_type?: string;
+          service_months?: number | null;
+          service_program_key?: string | null;
+          service_sessions?: number | null;
           slug?: string;
           stackable?: boolean;
           target_customer_id?: string | null;
@@ -10126,6 +10158,15 @@ export type Database = {
         Args: { p_order_id: string; p_payer: string };
         Returns: Json;
       };
+      fn_claim_service_coupon: {
+        Args: {
+          p_code?: string;
+          p_coupon_id?: string;
+          p_student_id: string;
+          p_user_id: string;
+        };
+        Returns: Json;
+      };
       fn_class_delete: {
         Args: { p_class_id: string; p_tenant: string };
         Returns: {
@@ -12030,6 +12071,20 @@ export type Database = {
         };
         Returns: Json;
       };
+      fn_service_coupon_list: {
+        Args: { p_time_zone: string; p_user_id: string };
+        Returns: {
+          claimed: boolean;
+          coupon_id: string;
+          service_months: number;
+          service_program_key: string;
+          service_sessions: number;
+          student_id: string;
+          student_name: string;
+          title: string;
+          valid_until: string;
+        }[];
+      };
       fn_set_counsel_status: {
         Args: {
           p_changed_by: string;
@@ -12466,10 +12521,12 @@ export type Database = {
           coupon_id: string;
           created_at: string;
           discount_amount: number;
+          grant_id: string | null;
           id: number;
-          order_id: string;
+          order_id: string | null;
           order_item_ids: number[] | null;
           org_code_id: string | null;
+          student_id: string | null;
           user_id: string | null;
           void_reason: string | null;
           voided_at: string | null;

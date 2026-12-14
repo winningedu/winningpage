@@ -148,7 +148,7 @@ select pg_temp.expect_text('뷰: 기존 본사 행은 새 컬럼이 비어 있�
 select pg_temp.expect_text('뷰: hq 행은 대행이 아니다',
   (select is_proxy::text from public.admin_access_log_entries where actor_kind = 'hq'), 'false');
 
--- 위닝 관리자의 본인 insert 정책: 예전 본사 행만 넣을 수 있고 콘솔 행은 위조할 수 없다
+-- AUD-C: 본인 insert 정책과 권한을 걷었다. 기록은 서버(service_role)와 DEFINER 함수만 넣는다.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at,
     raw_app_meta_data, raw_user_meta_data)
   values ('00000000-0000-0000-0000-0000000000a8', '00000000-0000-0000-0000-000000000000',
@@ -157,27 +157,12 @@ insert into auth.users (id, instance_id, aud, role, email, encrypted_password, c
 insert into public.profiles (id, name, role, email)
   values ('00000000-0000-0000-0000-0000000000a8', 't8-admin', 'admin', 't8-admin@t.local')
   on conflict (id) do update set role = 'admin';
-grant execute on function pg_temp.expect_ok(text, text) to authenticated;
 grant execute on function pg_temp.expect_error(text, text, text) to authenticated;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a8', true);
-select pg_temp.expect_ok('self insert: 예전 본사 행은 통과',
+select pg_temp.expect_error('AUD-C 관리자 본인 이름의 본사 행 insert 거부',
   $$insert into public.admin_access_logs (profile_id, actor_email, action, resource_key, reason)
-    values ('00000000-0000-0000-0000-0000000000a8', 't8-admin@t.local', 'download', 'members', '정산')$$);
-select pg_temp.expect_error('self insert: actor_kind 를 채운 행은 RLS 거부',
-  $$insert into public.admin_access_logs (profile_id, actor_email, action, resource_key, actor_kind)
-    values ('00000000-0000-0000-0000-0000000000a8', 't8-admin@t.local', 'view', 'members', 'teacher')$$, '42501');
-select pg_temp.expect_error('self insert: 교사 id 를 채운 행은 RLS 거부',
-  $$insert into public.admin_access_logs (profile_id, actor_email, action, resource_key, reason, teacher_id)
-    values ('00000000-0000-0000-0000-0000000000a8', 't8-admin@t.local', 'download', 'members', '정산',
-      gen_random_uuid())$$, '42501');
-select pg_temp.expect_error('self insert: actor_login_id 를 채운 행은 RLS 거부',
-  $$insert into public.admin_access_logs (profile_id, actor_email, actor_login_id, action, resource_key, reason)
-    values ('00000000-0000-0000-0000-0000000000a8', 't8-admin@t.local', 'SM123456', 'download', 'members', '정산')$$, '42501');
-select pg_temp.expect_error('self insert: 기관 id 를 채운 행은 RLS 거부',
-  $$insert into public.admin_access_logs (profile_id, actor_email, action, resource_key, reason, tenant_id)
-    values ('00000000-0000-0000-0000-0000000000a8', 't8-admin@t.local', 'download', 'members', '정산',
-      gen_random_uuid())$$, '42501');
+    values ('00000000-0000-0000-0000-0000000000a8', 't8-admin@t.local', 'download', 'members', '정산')$$, '42501');
 reset role;
 
 -- 기존 RLS 는 그대로: 일반 로그인 사용자는 로그를 읽을 수 없다

@@ -9,6 +9,7 @@ import {
   SCOPE_CATEGORY_MESSAGE,
   SCOPE_PRODUCT_MESSAGE,
 } from "#shared/coupon/scope.js";
+import { SERVICE_COUPON_PROGRAMS } from "#shared/coupon/service.js";
 import type { CouponRow } from "@/pages/admin/coupons/api";
 import {
   DISCOUNT_TYPES,
@@ -91,6 +92,11 @@ export function emptyForm(): CouponForm {
     title: "",
     // 지금까지 쿠폰은 모두 금액 할인이라 금액 할인으로 연다.
     discount_type: "amount",
+    service_program_key: "",
+    service_sessions: "",
+    service_period: "",
+    service_months: "",
+    saved_service: false,
     discount_amount: "",
     discount_rate: "",
     max_discount_amount: "",
@@ -248,6 +254,67 @@ export function autoPayload(
   };
 }
 
+function isPositiveInteger(value: string) {
+  const count = Number(value);
+  return Number.isInteger(count) && count >= 1;
+}
+
+export function isPeriodOnlyService(programKey: string) {
+  return SERVICE_COUPON_PROGRAMS.some(
+    (program) => program.key === programKey && program.periodOnly,
+  );
+}
+
+// 서비스 제공 칸(CPN-02#4). 목표관리는 횟수 없이 이용기간(개월)이 필수다.
+function serviceErrors(form: CouponForm): CouponFormErrors {
+  const errors: CouponFormErrors = {};
+  if (form.service_program_key === "") {
+    errors.service_program_key = "제공할 서비스 항목을 입력해주세요.";
+    return errors;
+  }
+  const periodOnly = isPeriodOnlyService(form.service_program_key);
+  if (!periodOnly && !isPositiveInteger(form.service_sessions))
+    errors.service_sessions = "횟수 항목을 입력해주세요.";
+  const unlimited = !periodOnly && form.service_period === "unlimited";
+  if (!unlimited && !isPositiveInteger(form.service_months))
+    errors.service_months = "이용기간 항목을 입력해주세요.";
+  return errors;
+}
+
+// 서비스 제공 쿠폰은 결제에 쓰는 칸을 저장하지 않는다(CPN-02#4).
+function servicePayload(form: CouponForm) {
+  const periodOnly = isPeriodOnlyService(form.service_program_key);
+  return {
+    benefit_type: "service",
+    service_program_key: form.service_program_key,
+    service_sessions: periodOnly ? null : Number(form.service_sessions),
+    service_months:
+      !periodOnly && form.service_period === "unlimited"
+        ? null
+        : Number(form.service_months),
+    discount_type: "amount",
+    discount_amount: null,
+    discount_rate: null,
+    max_discount_amount: null,
+    min_amount: 0,
+    scope_type: "all",
+    scope_category_keys: [],
+    scope_product_ids: [],
+    excluded_product_ids: [],
+  };
+}
+
+function benefitPayload(form: CouponForm) {
+  if (form.discount_type === "service") return servicePayload(form);
+  if (!form.saved_service) return {};
+  return {
+    benefit_type: "discount",
+    service_program_key: null,
+    service_sessions: null,
+    service_months: null,
+  };
+}
+
 // 총 발행 수량은 비우거나(무제한) 1 이상의 정수다(CPN-01#9).
 function isQuantity(value: number | string) {
   const count = Number(value);
@@ -278,6 +345,9 @@ export function codeErrors(
 
   if (form.code_shape === "")
     errors.code_shape = "코드 모양 항목을 입력해주세요.";
+  // 기관 공용 코드를 서비스 제공으로 만들지는 정해지지 않았다.
+  else if (form.code_shape === "org" && form.discount_type === "service")
+    errors.code_shape = "서비스 제공은 기관 공용 코드로 만들 수 없어요.";
   // 기관 공용 코드(CPN-05#5)는 기관별 줄을 검사한다. 임시저장은 비워도 된다.
   else if (form.code_shape === "org") {
     if (!isDraft) {
@@ -327,14 +397,28 @@ export function orgRowErrors(form: CouponForm): OrgRowErrors[] {
 
 // 지정 발행과 자동발급이 함께 쓰는 칸의 검사.
 function settingErrors(form: CouponForm): CouponFormErrors {
+  const errors: CouponFormErrors =
+    form.discount_type === "service"
+      ? serviceErrors(form)
+      : discountErrors(form);
+
+  if (form.title.trim() === "") errors.title = "쿠폰명 항목을 입력해주세요.";
+  // 두 날짜 모두 YYYY-MM-DD 라 글자 비교가 날짜 비교다.
+  if (form.valid_until !== "" && form.valid_from > form.valid_until)
+    errors.valid_until = "종료일은 시작일과 같거나 뒤여야 해요";
+  if (!isQuantity(form.max_redemptions))
+    errors.max_redemptions = QUANTITY_ERROR_TEXT;
+
+  return errors;
+}
+
+// 할인 쿠폰이 결제에 쓰는 칸의 검사.
+function discountErrors(form: CouponForm): CouponFormErrors {
   const errors: CouponFormErrors = {};
   const amountKey =
     form.discount_type === "rate" ? "discount_rate" : "discount_amount";
 
-  if (form.title.trim() === "") errors.title = "쿠폰명 항목을 입력해주세요.";
-  // 서비스 제공은 저장할 칸이 아직 없다(CPN-Q18).
-  if (form.discount_type === "service") errors.discount_type = UNSUPPORTED_TEXT;
-  else if (form[amountKey] === "")
+  if (form[amountKey] === "")
     errors[amountKey] = `${FIELD_LABEL[amountKey]} 항목을 입력해주세요.`;
   // 범위는 DB CHECK(coupons_discount_size_check)와 같다(CPN-02#5).
   else if (amountKey === "discount_rate") {
@@ -348,11 +432,6 @@ function settingErrors(form: CouponForm): CouponFormErrors {
     Number(form.max_discount_amount) < 1
   )
     errors.max_discount_amount = "최대 할인 금액은 1원 이상이어야 해요.";
-  // 두 날짜 모두 YYYY-MM-DD 라 글자 비교가 날짜 비교다.
-  if (form.valid_until !== "" && form.valid_from > form.valid_until)
-    errors.valid_until = "종료일은 시작일과 같거나 뒤여야 해요";
-  if (!isQuantity(form.max_redemptions))
-    errors.max_redemptions = QUANTITY_ERROR_TEXT;
   if (form.scope_type === "category" && form.scope_category_keys.length === 0)
     errors.scope_category_keys = SCOPE_CATEGORY_MESSAGE;
   if (form.scope_type === "product" && form.scope_product_ids.length === 0)
@@ -389,6 +468,9 @@ export function autoErrors(
     : expiryError(form);
   if (expiry) errors.expiry = expiry;
 
+  // 서비스 제공 쿠폰은 사용 횟수를 쓰지 않는다(CPN-03#8).
+  if (form.discount_type === "service") return errors;
+
   if (
     form.use_limit === "" ||
     (form.use_limit === "limit" && form.use_count === "")
@@ -417,7 +499,15 @@ export function rowToForm(row: CouponDetail): CouponForm {
   }));
   form.tenant_id = row.tenant_id ?? "";
   form.title = row.title ?? "";
-  form.discount_type = row.discount_type;
+  const isService = row.benefit_type === "service";
+  form.discount_type = isService ? "service" : row.discount_type;
+  form.saved_service = isService;
+  if (isService) {
+    form.service_program_key = row.service_program_key ?? "";
+    form.service_sessions = row.service_sessions?.toString() ?? "";
+    form.service_period = row.service_months == null ? "unlimited" : "months";
+    form.service_months = row.service_months?.toString() ?? "";
+  }
   form.discount_amount = row.discount_amount ?? "";
   form.discount_rate = row.discount_rate ?? "";
   form.max_discount_amount = row.max_discount_amount ?? "";
@@ -555,11 +645,19 @@ export function formToPayload(form: CouponForm): CouponSaveInput {
     }
   }
 
-  return payload as unknown as CouponSaveInput;
+  return { ...payload, ...benefitPayload(form) } as unknown as CouponSaveInput;
 }
 
 // 혜택 종류에 따라 보이는 칸. 비율 할인은 할인 비율과 최대 할인 금액, 금액 할인은 할인 금액이다.
 export function isFieldShown(form: CouponForm, key: keyof CouponForm) {
+  if (
+    form.discount_type === "service" &&
+    (key === "discount_amount" ||
+      key === "discount_rate" ||
+      key === "max_discount_amount" ||
+      key === "min_amount")
+  )
+    return false;
   if (key === "discount_amount") return form.discount_type !== "rate";
   if (key === "discount_rate" || key === "max_discount_amount")
     return form.discount_type === "rate";
@@ -578,6 +676,14 @@ export function validateForm(
   if (String(form.title ?? "").trim() === "") return "title";
 
   // 범위는 DB CHECK(coupons_discount_size_check, coupons_discount_amount_check)와 같다(CPN-02#5).
+  if (form.discount_type !== "service") {
+    const invalidKey = invalidDiscountKey(form);
+    if (invalidKey) return invalidKey;
+  }
+  return invalidOperationKey(form, needsExpiry);
+}
+
+function invalidDiscountKey(form: CouponForm): keyof CouponForm | null {
   if (!DISCOUNT_TYPES.includes(form.discount_type)) return "discount_type";
   if (form.discount_type === "rate") {
     const rate = Number(form.discount_rate);
@@ -594,7 +700,13 @@ export function validateForm(
 
   const min = Number(form.min_amount);
   if (!Number.isInteger(min) || min < 0) return "min_amount";
+  return null;
+}
 
+function invalidOperationKey(
+  form: CouponForm,
+  needsExpiry: boolean,
+): keyof CouponForm | null {
   // coupons_grant_type_check 를 화면에서 먼저 건다, 23514 원문 노출 방지.
   if (!GRANT_TYPES.includes(form.grant_type)) return "grant_type";
 
