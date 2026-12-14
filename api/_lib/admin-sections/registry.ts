@@ -5,6 +5,7 @@
 
 import type { UploadField } from "#api/_lib/types.js";
 import type { Database } from "#core/db/database.types.js";
+import type { MaskKind } from "#core/privacy/mask.js";
 
 type Tables = Database["public"]["Tables"];
 type Views = Database["public"]["Views"];
@@ -22,6 +23,8 @@ export interface SectionEntry {
   readOnly: boolean;
   noCreate: boolean;
   knowledgeReview: boolean;
+  /** 개인정보를 가릴 칸. 있으면 목록과 한 줄 응답을 가리고 export 는 download 권한이 필요하다(REV-01#16.3). 빈 객체는 export 권한만 올린다. */
+  masks?: Readonly<Record<string, MaskKind>>;
   /** 메타 편집 모달(saveAdmissionMeta)을 쓰는 섹션. */
   meta: boolean;
   /** 조인 뷰에만 있는 파생 컬럼. 쓰기 전에 떼어 낸다. */
@@ -30,6 +33,8 @@ export interface SectionEntry {
   viewCountEditable: boolean;
   /** config.fields 에 sort_order 가 있으면 지정한 자리로 꽂도록 뒤를 민다. */
   shiftSortOrder: boolean;
+  /** 이 컬럼 값이 같은 행끼리만 sort_order 를 민다. 없으면 테이블 전체가 한 묶음이다. */
+  sortScope?: string;
   /** 예전 브라우저 RLS 가 관리자에게 허용하던 동작만 true. 서비스 롤은 RLS 를 건너뛰므로 서버가 막는다(registry.policy.test.ts 가 정책과 대조). */
   allowCreate: boolean;
   allowUpdate: boolean;
@@ -59,10 +64,12 @@ interface SectionInput<T extends keyof Tables | keyof Views> {
   readOnly?: boolean;
   noCreate?: boolean;
   knowledgeReview?: boolean;
+  masks?: Readonly<Record<string, MaskKind>>;
   meta?: boolean;
   listOnlyColumns?: readonly string[];
   viewCountEditable?: boolean;
   shiftSortOrder?: boolean;
+  sortScope?: WritableColumn<T>;
   uploads?: Readonly<Record<string, UploadField>>;
   allowCreate: boolean;
   allowUpdate: boolean;
@@ -881,6 +888,7 @@ export const SECTIONS = {
     ...OPS_ALL,
     order: "sort_order",
     shiftSortOrder: true,
+    sortScope: "menu_group",
     columns: [
       "body",
       "button_link",
@@ -917,6 +925,7 @@ export const SECTIONS = {
     ...OPS_ALL,
     order: "created_at",
     noCreate: true,
+    masks: { phone: "phone", email: "email" },
     columns: [
       "admin_note",
       "email",
@@ -959,6 +968,7 @@ export const SECTIONS = {
   refundLedger: section({
     table: "admin_refund_ledger",
     ...OPS_NONE,
+    masks: {},
     order: "processed_at",
     readOnly: true,
     noCreate: true,

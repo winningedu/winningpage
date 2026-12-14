@@ -49,6 +49,7 @@ interface RevenueCrudConfig {
   listOnlyColumns?: string[];
   // 개인정보 반출 게이트 대상(AdminConfig.sensitiveDownload 와 같은 뜻) — QA 271 계열.
   sensitiveDownload?: boolean;
+  serverExport?: boolean;
   // 행 전체 폼 진입점을 끈다(상세는 줄 버튼의 창이 맡는다).
   hideRowEdit?: boolean;
   // 목록 검색이 보는 칸. 없으면 줄의 모든 값을 본다.
@@ -200,6 +201,7 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
     noCreate: true,
     excel: true,
     sensitiveDownload: true,
+    serverExport: true,
     // REV-04#6: 상세는 줄 버튼의 "상세 정보" 창이 맡는다. 현금처리중 줄의 완료 처리도 줄 버튼이다(REV-04#5).
     hideRowEdit: true,
     // REV-04#2 의 칸 순서. 관리 칸은 줄 버튼이 그린다. 소속코드 칸에 8자 코드와 소속명 중 무엇을 보일지는

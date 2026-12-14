@@ -1,12 +1,14 @@
 import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
+import type { MentorContact } from "#shared/mentor-application/detail.js";
 import { MENTOR_APPLICATION_STATUS_OPTIONS } from "#shared/mentor-application/status.js";
 import { ApiError } from "@/lib/http/client";
 import {
   reportMentorError,
   useLoadErrorToast,
   useMentorApplication,
+  useMentorContact,
   useMentorProofUrl,
   useSaveMentorStatus,
 } from "@/pages/admin/mentor/api";
@@ -18,6 +20,7 @@ import type {
 import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
 import { normalizeArray } from "@/pages/admin/shared/csvExport";
 import { ActionButton, Field, Select } from "@/pages/admin/shared/formFields";
+import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
 
@@ -162,6 +165,10 @@ export default function MentorApplicationDetail({
   const canEdit = useCanEditSection();
   // null 이면 서버 값을 그대로 보인다. 관리자가 고른 값만 여기에 담는다.
   const [statusDraft, setStatusDraft] = useState<string | null>(null);
+  // 마스킹 해제 때 받은 원본. null 이면 서버가 가린 값을 그대로 보인다.
+  const [contact, setContact] = useState<MentorContact | null>(null);
+  const reveal = useMentorContact(id);
+  const { requestAccess, gate } = useSensitiveActionGate();
   useLoadErrorToast(`${config.title} 조회 실패`, query.error);
 
   // 상세에서 돌아오면 목록의 검색어와 쪽 번호가 살아 있도록 search 를 그대로 둔다.
@@ -233,8 +240,34 @@ export default function MentorApplicationDetail({
     }
   }
 
+  const shown: MentorApplicationRow = contact
+    ? { ...selected, ...contact }
+    : selected;
+
+  function toggleMasking() {
+    if (contact) {
+      setContact(null);
+      return;
+    }
+    requestAccess({
+      action: "unmask",
+      resourceKey: "mentorApplications",
+      title: "개인정보 마스킹 해제",
+      description: `${selected?.name || "이 지원자"}의 연락처, 이메일 원본이 화면에 표시됩니다.`,
+      targetId: id,
+      onGranted: async () => {
+        try {
+          setContact(await reveal.mutateAsync());
+        } catch (error) {
+          reportMentorError("마스킹 해제 실패", error);
+        }
+      },
+    });
+  }
+
   return (
     <div>
+      {gate}
       <div className="mb-4 flex items-center justify-between">
         <h1 className="text-2xl font-semibold text-foreground">
           {config.title} 상세
@@ -266,6 +299,10 @@ export default function MentorApplicationDetail({
           </>
         )}
 
+        <ActionButton variant="light" onClick={toggleMasking}>
+          {contact ? "개인정보 마스킹" : "마스킹 해제"}
+        </ActionButton>
+
         <ActionButton
           variant="light"
           onClick={openProofFile}
@@ -290,7 +327,7 @@ export default function MentorApplicationDetail({
                 {field.label}
               </div>
               <div className="whitespace-pre-line px-5 py-3 text-sm">
-                {renderMentorApplicationDetailValue(selected, field)}
+                {renderMentorApplicationDetailValue(shown, field)}
               </div>
             </div>
           ))}

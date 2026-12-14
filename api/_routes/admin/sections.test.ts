@@ -341,6 +341,49 @@ describe("POST /api/admin/sections/:key", () => {
     ]);
   });
 
+  test("sortScope 섹션은 저장한 행과 같은 묶음만 민다 (B1)", async () => {
+    seedAdmin(kit.state, "edit", "pageContents");
+    kit.db.tables.page_contents = [
+      { id: "a", menu_group: "회사", sort_order: 1 },
+      { id: "b", menu_group: "회사", sort_order: 2 },
+      { id: "x", menu_group: "서비스", sort_order: 1 },
+      { id: "y", menu_group: "서비스", sort_order: 2 },
+    ];
+    const r = await post("pageContents", {
+      values: { menu_group: "회사", sort_order: 1 },
+    });
+    expect(r.status).toBe(201);
+    const { id } = r.body as { id: string };
+    expect(
+      Object.fromEntries(
+        (kit.db.tables.page_contents ?? []).map((row) => [
+          row.id,
+          row.sort_order,
+        ]),
+      ),
+    ).toEqual({ a: 2, b: 3, x: 1, y: 2, [id]: 1 });
+  });
+
+  test("sortScope 섹션은 저장이 실패하면 아무 행도 밀지 않는다 (B1)", async () => {
+    seedAdmin(kit.state, "edit", "pageContents");
+    kit.db.tables.page_contents = [
+      { id: "a", menu_group: "회사", sort_order: 1 },
+      { id: "b", menu_group: "회사", sort_order: 2 },
+      { id: "x", menu_group: "서비스", sort_order: 1 },
+      { id: "y", menu_group: "서비스", sort_order: 2 },
+    ];
+    kit.db.errors.push({
+      table: "page_contents",
+      op: "insert",
+      error: { code: "23505", details: "Key (slug)=(x) already exists." },
+    });
+    const r = await post("pageContents", {
+      values: { menu_group: "회사", sort_order: 1 },
+    });
+    expect(r.status).toBe(409);
+    expect(kit.db.calls.filter((c) => c.op === "update")).toEqual([]);
+  });
+
   test("23505 는 409 와 컬럼 이름만 돌려주고 값은 새지 않는다", async () => {
     seedAdmin(kit.state, "edit", "faqs");
     kit.db.tables.faqs = [];
