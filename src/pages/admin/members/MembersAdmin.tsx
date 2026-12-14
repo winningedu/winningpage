@@ -17,6 +17,7 @@ import { lastUsableDay } from "#core/time/format.js";
 import { browserTimeZone } from "#core/time/zone.js";
 import type { MemberRow } from "#shared/members/contract.js";
 import type {
+  MemberContact,
   MemberLinks,
   MemberMessages,
   MemberOrders,
@@ -41,12 +42,14 @@ import { formatPhoneInput } from "@/lib/phoneVerification";
 import {
   fetchMember,
   fetchMemberConsults,
+  fetchMemberContact,
   fetchMemberLinks,
   fetchMemberMessages,
   fetchMemberOrders,
   fetchMemberRefunds,
   fetchMemberServices,
   fetchMembers,
+  fetchMembersExport,
   fetchTenantOptions,
   memberKeys,
   patchMember,
@@ -318,17 +321,26 @@ function MemberList({ config }: MembersAdminProps) {
   // 원본**을 내보낸다. 게이트(비밀번호 재확인 + 사유 + 로그)를 세운 이유가 바로
   // "권한 있는 사람이 필요할 때 원본을 받게 하되 그 사실을 남긴다"이므로, 통과한
   // 다음에도 마스킹된 파일을 주면 요구가 반쪽이 된다.
-  function exportMembers() {
-    const columns = config.columns.map((column) =>
-      column.type === "maskedPhone" ? { ...column, type: undefined } : column,
-    );
-
-    downloadCsv(
-      `${config.title}_${ymdIn(new Date(), browserTimeZone())}.csv`,
-      filteredRows as unknown as Record<string, unknown>[],
-      columns,
-    );
-  }
+  const exportFile = useMutation({
+    mutationFn: fetchMembersExport,
+    onSuccess: ({ items }) => {
+      const columns = config.columns.map((column) =>
+        column.type === "maskedPhone" ? { ...column, type: undefined } : column,
+      );
+      // 목록 응답은 가려져 있다. 원본을 받아 화면에서 걸러진 회원만 남긴다.
+      const shownIds = new Set(filteredRows.map((row) => row.id));
+      downloadCsv(
+        `${config.title}_${ymdIn(new Date(), browserTimeZone())}.csv`,
+        items.filter((row) => shownIds.has(row.id)) as unknown as Record<
+          string,
+          unknown
+        >[],
+        columns,
+      );
+    },
+    onError: (error) =>
+      reportAdminError(`${config.title} 다운로드 실패`, error),
+  });
 
   function requestExport() {
     if (filteredRows.length === 0) {
@@ -342,7 +354,7 @@ function MemberList({ config }: MembersAdminProps) {
       title: "회원 목록 다운로드",
       description: `회원 ${filteredRows.length.toLocaleString()}건의 개인정보(이름·이메일·연락처)가 CSV 파일로 저장됩니다.`,
       rowCount: filteredRows.length,
-      onGranted: exportMembers,
+      onGranted: () => exportFile.mutate(),
     });
   }
 
@@ -535,7 +547,9 @@ function MemberDetail({
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
-  const [unmasked, setUnmasked] = useState(false);
+  // 마스킹 해제 때 받은 원본. null 이면 가린 상태다.
+  const [contact, setContact] = useState<MemberContact | null>(null);
+  const unmasked = contact !== null;
 
   // 개인정보 반출 게이트 (QA 269 마스킹 해제).
   const { requestAccess, gate } = useSensitiveActionGate();
@@ -603,7 +617,8 @@ function MemberDetail({
   // 고친 폼이 있으면 이 회원 화면을 나갈 때 묻는다. 같은 회원의 탭 이동은 막지 않는다.
   const dirty =
     categoryDraft.trim() !== (member.member_category ?? "") ||
-    guardianPhoneDraft.trim() !== (member.guardian_phone ?? "") ||
+    (contact !== null &&
+      guardianPhoneDraft.trim() !== (contact.guardian_phone ?? "")) ||
     moveDirty ||
     (consultDraft?.content.trim() ?? "") !== "";
   useUnsavedGuard(
@@ -634,7 +649,7 @@ function MemberDetail({
   // 개인정보가 나가는 동작이 아니라 그냥 통과시킨다.
   function toggleMasking() {
     if (unmasked) {
-      setUnmasked(false);
+      setContact(null);
       return;
     }
 
@@ -644,9 +659,41 @@ function MemberDetail({
       title: "개인정보 마스킹 해제",
       description: `${member.name || "이 회원"}의 연락처·이메일 원본이 화면에 표시됩니다.`,
       targetId: member.id,
-      onGranted: () => setUnmasked(true),
+      onGranted: () => reveal.mutate(),
     });
   }
+
+  const reveal = useMutation({
+    mutationFn: () => fetchMemberContact(member.id),
+    onSuccess: (next) => {
+      setContact(next);
+      setGuardianPhoneDraft(next.guardian_phone || "");
+    },
+    onError: (error) => reportAdminError("마스킹 해제 실패", error),
+  });
+
+  const shown: ProfileRow = contact
+    ? {
+        ...member,
+        phone: contact.phone,
+        email: contact.email,
+        landline: contact.landline,
+        guardian_phone: contact.guardian_phone,
+      }
+    : member;
+  const shownLinks = (links.data?.items ?? []).map((link) => {
+    const original = contact?.links.find((item) => item.linkId === link.linkId);
+    return original && link.profile
+      ? {
+          ...link,
+          profile: {
+            ...link.profile,
+            phone: original.phone,
+            email: original.email,
+          },
+        }
+      : link;
+  });
 
   const phoneOf = (row?: ProfileRow | null) =>
     unmasked ? row?.phone || "-" : maskPhone(row?.phone);
@@ -692,8 +739,10 @@ function MemberDetail({
   const saveGuardian = useMutation({
     mutationFn: (next: string | null) =>
       patchMember(member.id, { guardian_phone: next }),
-    onSuccess: (updated) => {
+    onSuccess: (updated, next) => {
       syncMember(updated);
+      // 응답은 가려져 있으므로 원본에는 보낸 값을 둔다.
+      setContact((old) => old && { ...old, guardian_phone: next });
       toastSuccess("학부모 핸드폰을 저장했습니다.");
     },
     onError: (error) => reportAdminError("학부모 핸드폰 저장 실패", error),
@@ -853,7 +902,7 @@ function MemberDetail({
         </div>
         <div className="text-sm">
           <span className="font-medium text-muted-foreground">연락처 </span>
-          {phoneOf(member)}
+          {phoneOf(shown)}
         </div>
         <div className="text-sm">
           <span className="font-medium text-muted-foreground">가입일 </span>
@@ -903,9 +952,9 @@ function MemberDetail({
             </div>
           ) : tab === "profile" ? (
             <ProfilePane
-              profile={member}
+              profile={shown}
               isParent={isParent}
-              links={links.data?.items ?? []}
+              links={shownLinks}
               unmasked={unmasked}
               phoneOf={phoneOf}
               emailOf={emailOf}

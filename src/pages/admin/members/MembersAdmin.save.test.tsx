@@ -64,6 +64,13 @@ beforeEach(() => {
   routeApi(http.get, {
     "admin/members": { items: [KIM] },
     "admin/members/p-kim": KIM,
+    "admin/members/p-kim/contact": {
+      phone: null,
+      email: null,
+      landline: null,
+      guardian_phone: KIM.guardian_phone,
+      links: [],
+    },
     "admin/members/p-kim/links": { items: [] },
     "admin/tenant-options": { items: [] },
   });
