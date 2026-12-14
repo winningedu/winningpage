@@ -12193,7 +12193,9 @@ export type Database = {
       };
       fn_settlement_open_months: {
         Args: { p_tz: string };
-        Returns: { m: string }[];
+        Returns: {
+          m: string;
+        }[];
       };
       fn_settlement_payment_days: {
         Args: { p_from: string; p_to: string; p_tz: string };
