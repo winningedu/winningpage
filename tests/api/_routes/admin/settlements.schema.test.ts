@@ -17,6 +17,18 @@ function lastFunction(name: string): string {
   return MIGRATIONS_SQL.slice(start, lower.indexOf("$$;", start));
 }
 
+// fn_settlement_days 와 거기서 빼낸 계산 함수들을 합친 원문.
+function settlementCalc(): string {
+  return [
+    "fn_settlement_money",
+    "fn_settlement_open_months",
+    "fn_settlement_payment_days",
+    "fn_settlement_days",
+  ]
+    .map(lastFunction)
+    .join("\n");
+}
+
 function tableDdl(name: string): string {
   const lower = MIGRATIONS_SQL.toLowerCase();
   const start = lower.lastIndexOf(`create table public.${name}`);
@@ -63,7 +75,7 @@ describe("settlement_closings", () => {
 });
 
 describe("fn_settlement_days", () => {
-  const fn = lastFunction("fn_settlement_days");
+  const fn = settlementCalc();
 
   test("판매, 감면, 실납부는 매출 내역을 결제일로, 환불은 환불 처리 대장에 올라간 날로 모은다", () => {
     expect(fn).toContain("public.admin_revenue_items");
@@ -73,7 +85,7 @@ describe("fn_settlement_days", () => {
   });
 
   test("결제일의 마감에 들어간 결제는 저장된 날이 아니라 결제일에 남는다", () => {
-    expect(lastFunction("fn_settlement_days")).toMatch(
+    expect(fn).toMatch(
       /c\.closed_at >= coalesce\(o\.paid_recorded_at, i\.paid_at\)/,
     );
   });
@@ -171,7 +183,7 @@ describe("admin_refund_ledger 정정 줄", () => {
     expect(view).toContain('"c"."created_at" as "processed_at"');
     expect(view).toContain('"c"."original_processed_at" as "processed_at"');
     // 일일 정산은 대장 뷰의 환불금액을 올라간 날로 모으므로 음수 줄이 그대로 합에 든다.
-    const settle = lastFunction("fn_settlement_days").toLowerCase();
+    const settle = settlementCalc().toLowerCase();
     expect(settle).toMatch(
       /from public\.admin_refund_ledger l[\s\S]*?where l\.processed_at is not null/,
     );
@@ -187,14 +199,17 @@ describe("권한", () => {
     expect(hasExecute(acl, "authenticated")).toBe(false);
   });
 
-  test.each(["fn_settlement_days", "fn_close_settlement"])(
-    "%s 는 서버(service_role)만 실행한다",
-    (name) => {
-      const acl = grantRevokeLines(name);
-      expect(revokesPublic(acl)).toBe(true);
-      expect(hasExecute(acl, "anon")).toBe(false);
-      expect(hasExecute(acl, "authenticated")).toBe(false);
-      expect(hasExecute(acl, "service_role")).toBe(true);
-    },
-  );
+  test.each([
+    "fn_settlement_days",
+    "fn_settlement_money",
+    "fn_settlement_open_months",
+    "fn_settlement_payment_days",
+    "fn_close_settlement",
+  ])("%s 는 서버(service_role)만 실행한다", (name) => {
+    const acl = grantRevokeLines(name);
+    expect(revokesPublic(acl)).toBe(true);
+    expect(hasExecute(acl, "anon")).toBe(false);
+    expect(hasExecute(acl, "authenticated")).toBe(false);
+    expect(hasExecute(acl, "service_role")).toBe(true);
+  });
 });

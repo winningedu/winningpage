@@ -7,9 +7,21 @@ export type RevenueSalesAdjustments = z.output<
   typeof revenueSalesAdjustmentsSchema
 >;
 
+// service_key 는 그 줄 상품의 분류다. 화면의 상품별 드롭다운이 거른다(REV-01#3.5).
+// cancellations 는 주문 줄마다 한 줄이고, 주문의 취소 금액을 실납부 비율로 나눈 몫이다. 건수는 order_id 로 센다.
 export const revenueSalesAdjustmentsSchema = z.object({
   adjustments: z.array(
-    z.object({ before_paid: z.number(), after_paid: z.number() }),
+    z.object({
+      service_key: z.string().nullable(),
+      before_paid: z.number(),
+      after_paid: z.number(),
+    }),
   ),
-  cancellations: z.array(z.object({ amount: z.number() })),
+  cancellations: z.array(
+    z.object({
+      order_id: z.string(),
+      service_key: z.string().nullable(),
+      amount: z.number(),
+    }),
+  ),
 });

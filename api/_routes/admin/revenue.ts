@@ -16,6 +16,8 @@ import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, notFound } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
+import { settlementTimeZone } from "#api/_lib/settlementTimeZone.js";
+import { ymdIn } from "#core/time/day.js";
 import {
   type RevenueItemContact,
   type RevenueResponse,
@@ -28,13 +30,36 @@ import type { RevenueSalesAdjustments } from "#shared/revenue/sales-adjustments.
 
 // 뷰가 돌려주는 행. 결제자 번호 원본은 여기까지만 있고 응답에는 가린 값을 싣는다.
 interface RevenueRecord
-  extends Omit<RevenueRow, "payer_phone_masked" | "adjusted" | "listed_at"> {
+  extends Omit<
+    RevenueRow,
+    "payer_phone_masked" | "adjusted" | "listed_at" | "settlement_status"
+  > {
   payer_phone: string | null;
 }
 
 // 결제대기 뷰의 줄. 결제 일시는 비고 listed_at 이 주문을 만든 시각이다.
 interface PendingRecord extends RevenueRecord {
   listed_at: string;
+}
+
+// 매출조정과 매출취소에 상품 분류를 붙이는 데 읽는 주문 줄(REV-01#3.5).
+interface SaleLine {
+  order_item_id: number;
+  order_id: string;
+  service_key: string | null;
+  paid_amount: number | null;
+}
+
+interface AdjustmentRecord {
+  order_id: string;
+  order_item_id: number;
+  before_paid: number;
+  after_paid: number;
+}
+
+interface CancellationRecord {
+  order_id: string;
+  amount: number;
 }
 
 const PAGE_SIZE = 1000;
@@ -44,6 +69,30 @@ const VIEW_COLUMNS =
 
 // 결제대기 뷰도 같은 열에 listed_at 을 더해 읽는다(REV-01#12).
 const PENDING_COLUMNS = `${VIEW_COLUMNS}, listed_at`;
+
+// in() 조건은 주소에 실려 가므로 나눠서 읽는다.
+const ORDER_CHUNK = 100;
+
+// 취소 금액(주문 하나)을 줄의 실납부 비율로 나눈다. 원 미만은 버리고 나머지는 마지막 줄에 둔다.
+// 줄이 없는 주문은 분류 없이 남겨 전체 합계에서 빠지지 않게 한다.
+function splitCancellation(
+  { order_id, amount }: CancellationRecord,
+  lines: SaleLine[],
+): RevenueSalesAdjustments["cancellations"] {
+  if (lines.length === 0) return [{ order_id, service_key: null, amount }];
+  const total = lines.reduce((sum, line) => sum + (line.paid_amount ?? 0), 0);
+  let rest = amount;
+  return lines.map((line, index) => {
+    const share =
+      index === lines.length - 1
+        ? rest
+        : total === 0
+          ? 0
+          : Math.floor((amount * (line.paid_amount ?? 0)) / total);
+    rest -= share;
+    return { order_id, service_key: line.service_key, amount: share };
+  });
+}
 
 // 한 페이지씩 짧은 페이지가 나올 때까지 읽는다(1000행 한도에서 조용히 잘리지 않게).
 async function readAll<Item>(
@@ -61,6 +110,15 @@ async function readAll<Item>(
     items.push(...rows);
     if (rows.length < PAGE_SIZE) return items;
   }
+}
+
+// REV-01#12.11 셋은 겹치지 않고 모든 줄을 덮는다. 결제대기 줄은 세는 날이 없어 마감 목록에 없다.
+function settlementStatusOf(
+  statusWord: string | null,
+  closed: boolean,
+): RevenueRow["settlement_status"] {
+  if (statusWord === "매출취소") return "매출취소";
+  return closed ? "정산완료" : "정산대기";
 }
 
 const guard = admin({
@@ -81,7 +139,7 @@ export const revenue = adminFactory
   .createApp()
   .get("/", guard, validate("query", revenueQuery), async (c) => {
     const { from, to } = c.req.valid("query");
-    const items: Omit<RevenueRow, "adjusted">[] = [];
+    const items: Omit<RevenueRow, "adjusted" | "settlement_status">[] = [];
     const mask = ({ payer_phone, ...row }: RevenueRecord) => ({
       ...row,
       payer_phone_masked: maskTeacherPhone(payer_phone ?? null),
@@ -143,10 +201,38 @@ export const revenue = adminFactory
       ).map((row) => Number(row.order_item_id)),
     );
 
+    // REV-01#12.12 결제를 일일 정산이 세는 날은 결제한 날보다 앞서지 않으므로 조회 시작일부터 읽는다.
+    const tz = await settlementTimeZone(c.var.supabaseAdmin);
+    const paymentDays = await readAll<{
+      order_item_id: number;
+      closed: boolean;
+    }>(
+      (offset, end) =>
+        c.var.supabaseAdmin
+          .rpc("fn_settlement_payment_days", {
+            p_tz: tz,
+            p_from: ymdIn(from, tz),
+            // 생성 타입은 text 인자를 string 으로만 적지만 함수는 null 을 끝 없음으로 읽는다.
+            p_to: null as unknown as string,
+          })
+          .order("order_item_id")
+          .range(offset, end),
+      "revenue settlement days read failed",
+    );
+    const closed = new Set(
+      paymentDays
+        .filter((day) => day.closed)
+        .map((day) => Number(day.order_item_id)),
+    );
+
     return c.json({
       items: items.map((row) => ({
         ...row,
         adjusted: adjusted.has(row.order_item_id),
+        settlement_status: settlementStatusOf(
+          row.status_word,
+          closed.has(row.order_item_id),
+        ),
       })),
     } satisfies RevenueResponse);
   })
@@ -184,22 +270,22 @@ export const revenue = adminFactory
     async (c) => {
       const { from, to } = c.req.valid("query");
       const [adjustments, cancellations] = await Promise.all([
-        readAll<RevenueSalesAdjustments["adjustments"][number]>(
+        readAll<AdjustmentRecord>(
           (start, end) =>
             c.var.supabaseAdmin
               .from("sale_adjustments")
-              .select("before_paid, after_paid")
+              .select("order_id, order_item_id, before_paid, after_paid")
               .gte("created_at", from)
               .lt("created_at", to)
               .order("id")
               .range(start, end),
           "revenue sale adjustments read failed",
         ),
-        readAll<RevenueSalesAdjustments["cancellations"][number]>(
+        readAll<CancellationRecord>(
           (start, end) =>
             c.var.supabaseAdmin
               .from("sale_cancellations")
-              .select("amount")
+              .select("order_id, amount")
               .gte("created_at", from)
               .lt("created_at", to)
               .order("order_id")
@@ -207,9 +293,44 @@ export const revenue = adminFactory
           "revenue sale cancellations read failed",
         ),
       ]);
+      const orderIds = [
+        ...new Set(
+          [...adjustments, ...cancellations].map((entry) => entry.order_id),
+        ),
+      ];
+      const lines: SaleLine[] = [];
+      for (let start = 0; start < orderIds.length; start += ORDER_CHUNK) {
+        lines.push(
+          ...(await readAll<SaleLine>(
+            (from, to) =>
+              c.var.supabaseAdmin
+                .from("admin_revenue_items")
+                .select("order_item_id, order_id, service_key, paid_amount")
+                .in("order_id", orderIds.slice(start, start + ORDER_CHUNK))
+                .order("order_item_id")
+                .range(from, to),
+            "revenue sale lines read failed",
+          )),
+        );
+      }
+      const keyOfLine = new Map(
+        lines.map((line) => [line.order_item_id, line.service_key]),
+      );
+      const linesOfOrder = new Map<string, SaleLine[]>();
+      for (const line of lines) {
+        const group = linesOfOrder.get(line.order_id) ?? [];
+        linesOfOrder.set(line.order_id, [...group, line]);
+      }
+
       return c.json({
-        adjustments,
-        cancellations,
+        adjustments: adjustments.map((entry) => ({
+          service_key: keyOfLine.get(entry.order_item_id) ?? null,
+          before_paid: entry.before_paid,
+          after_paid: entry.after_paid,
+        })),
+        cancellations: cancellations.flatMap((entry) =>
+          splitCancellation(entry, linesOfOrder.get(entry.order_id) ?? []),
+        ),
       } satisfies RevenueSalesAdjustments);
     },
   )
