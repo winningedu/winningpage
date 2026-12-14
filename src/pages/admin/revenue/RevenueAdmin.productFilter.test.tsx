@@ -270,3 +270,92 @@ test("REV-01#9.3: 프로그램별 매출 비중은 상품명으로 묶고 패키
   expect(within(share()).getAllByText("위닝 패키지")).toHaveLength(1);
   expect(share()).toHaveTextContent("위닝 패키지4,000원");
 });
+
+const settled = (id: number, settlement: string) => ({
+  ...item(id, id === 3 ? "diag" : "goal", 1000),
+  settlement_status: settlement,
+  status_word: settlement === "매출취소" ? "매출취소" : "결제완료",
+});
+const settlement = () => screen.getByRole("combobox", { name: "정산상태" });
+const chooseSettlement = (value: string) =>
+  fireEvent.change(settlement(), { target: { value } });
+const threeRows = () => [
+  settled(1, "정산대기"),
+  settled(2, "정산완료"),
+  settled(3, "매출취소"),
+];
+
+test("REV-01#15.2: 정산상태 필터는 정산대기, 정산완료, 매출취소이고 상품별 드롭다운과 함께 걸린다", async () => {
+  rows = threeRows();
+  await renderAt();
+  expect(optionNames(settlement())).toEqual([
+    "전체",
+    "정산대기",
+    "정산완료",
+    "매출취소",
+  ]);
+
+  chooseSettlement("정산완료");
+  expect(payers()).toEqual(["결제자2"]);
+  expect(screen.getByTestId("where")).toHaveTextContent("settlement=정산완료");
+
+  chooseSettlement("매출취소");
+  expect(payers()).toEqual(["결제자3"]);
+  choose("goal");
+  expect(payers()).toEqual([]);
+});
+
+test("REV-01#15.5: 필터 초기화는 검색어, 정산상태, 결제일 기간을 비우고 상품별 드롭다운은 둔다", async () => {
+  rows = threeRows();
+  await renderAt(
+    "/admin/revenue?from=2026-11-01&to=2026-11-30&service=goal&settlement=정산완료&q=학생2&paidFrom=2026-11-02",
+  );
+  expect(payers()).toEqual(["결제자2"]);
+  const reset = screen.getByRole("button", { name: "필터 초기화" });
+  expect(reset.className).not.toBe(
+    screen.getByRole("button", { name: "조회" }).className,
+  );
+
+  fireEvent.click(reset);
+
+  await waitFor(() => expect(payers()).toEqual(["결제자1", "결제자2"]));
+  expect(settlement()).toHaveValue("");
+  expect(dropdown()).toHaveValue("goal");
+  expect(screen.getByRole("searchbox", { name: "상세 검색" })).toHaveValue("");
+  expect(screen.getByLabelText("결제일 시작일")).toHaveValue("");
+  expect(screen.getByTestId("where")).toHaveTextContent(
+    /^\?from=2026-11-01&to=2026-11-30&service=goal$/,
+  );
+});
+
+test("REV-01#18.3: 내려받는 줄에 상태 탭, 검색어, 결제일 기간, 드롭다운, 정산상태가 모두 걸린다", async () => {
+  // 각 줄은 결제자1 과 조건 하나만 다르다.
+  const match = { ...settled(1, "정산완료"), student_name: "김하늘" };
+  const other = (id: number, patch: Record<string, unknown>) => ({
+    ...match,
+    order_item_id: id,
+    order_id: `o-${id}`,
+    payer_name: `결제자${id}`,
+    ...patch,
+  });
+  rows = [
+    match,
+    other(2, { status_word: "환불완료" }),
+    other(3, { student_name: "박바다" }),
+    other(4, { listed_at: "2026-11-20T03:00:00Z" }),
+    other(5, { service_key: "diag" }),
+    other(6, { settlement_status: "정산대기" }),
+  ];
+  await renderAt(
+    "/admin/revenue?from=2026-11-01&to=2026-11-30&status=결제완료&q=하늘&paidTo=2026-11-10&service=goal&settlement=정산완료",
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "엑셀 다운로드" }));
+  requestAccess.mock.calls[0]?.[0].onGranted();
+
+  expect(
+    downloadCsv.mock.calls[0]?.[1].map(
+      (row: { payer_name: string }) => row.payer_name,
+    ),
+  ).toEqual(["결제자1"]);
+});

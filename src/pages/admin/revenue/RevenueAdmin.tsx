@@ -146,6 +146,7 @@ export default function RevenueAdmin() {
   const [keyword, setKeyword] = useState(searchParams.get("q") ?? "");
   const paidFrom = searchParams.get("paidFrom") ?? "";
   const paidTo = searchParams.get("paidTo") ?? "";
+  const settlement = searchParams.get("settlement") ?? "";
 
   // "상품별" 드롭다운(REV-01#3). 빈 문자열은 전체다. 화면 전체를 거른다(#3.5).
   const service = searchParams.get("service") ?? "";
@@ -332,13 +333,22 @@ export default function RevenueAdmin() {
     return periodProductRows.filter(
       (row) =>
         (activeStatus === "all" || row.status_word === activeStatus) &&
+        (settlement === "" || row.settlement_status === settlement) &&
         isPaidWithin(row.listed_at, { paidFrom, paidTo }, timeZone) &&
         (term === "" ||
           [row.student_name, row.order_id, row.approve_no, row.item_name].some(
             (value) => value?.toLowerCase().includes(term),
           )),
     );
-  }, [periodProductRows, activeStatus, keyword, paidFrom, paidTo, timeZone]);
+  }, [
+    periodProductRows,
+    activeStatus,
+    settlement,
+    keyword,
+    paidFrom,
+    paidTo,
+    timeZone,
+  ]);
 
   // 환불 대장을 못 읽으면 환불 0원 카드를 지어내지 않고 기간별 대시보드를 그리지 않는다.
   const filteredRefunds = useMemo(
@@ -557,13 +567,20 @@ export default function RevenueAdmin() {
             setKeyword(q);
             setFilterParams({ q });
           }}
+          settlement={settlement}
+          onSettlementChange={(next) => setFilterParams({ settlement: next })}
           paidRange={{ paidFrom, paidTo }}
           onSearch={({ paidFrom, paidTo }) =>
             setFilterParams({ paidFrom, paidTo })
           }
           onReset={() => {
             setKeyword("");
-            setFilterParams({ q: "", paidFrom: "", paidTo: "" });
+            setFilterParams({
+              q: "",
+              settlement: "",
+              paidFrom: "",
+              paidTo: "",
+            });
             refresh();
           }}
         />
