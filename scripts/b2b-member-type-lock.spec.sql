@@ -159,13 +159,15 @@ select pg_temp.expect_text('같은 유형 재호출은 열을 바꾸지 않는�
   (select coalesce(school_name, '-') || ':' || member_type from public.profiles where id = pg_temp.fx('same')),
   '-:mentor');
 
--- 3b. 어드민 세션(is_admin)은 직접 고칠 수 있다
+-- 3b. AUD-C: 어드민 세션(is_admin)도 남의 행은 직접 고치지 못한다(0행)
 select pg_temp.as_user(pg_temp.fx('adm'));
 set local role authenticated;
-update public.profiles set member_type = 'parent' where id = pg_temp.fx('stu');
+with u as (update public.profiles set member_type = 'parent' where id = pg_temp.fx('stu') returning 1)
+select count(*) as admin_changed from u \gset
 reset role;
-select pg_temp.expect_text('어드민 직접 변경 통과',
-  (select member_type from public.profiles where id = pg_temp.fx('stu')), 'parent');
+select pg_temp.expect_text('AUD-C 어드민의 남의 행 변경은 0행', :'admin_changed', '0');
+select pg_temp.expect_text('AUD-C 대상의 member_type 그대로',
+  (select member_type from public.profiles where id = pg_temp.fx('stu')), 'student');
 
 -- 3c. service_role 세션(fn_teacher_attach_account, fn_student_signup 이 타는 경로)
 select set_config('request.jwt.claims', '{"role":"service_role"}', true);
