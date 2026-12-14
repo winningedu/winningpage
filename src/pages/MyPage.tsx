@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { useNavigate } from "react-router";
 import SelfAssignPrompt from "@/components/enrollment/SelfAssignPrompt";
 import { useMyEnrollment } from "@/components/enrollment/useMyEnrollment";
+import CouponsTab from "@/components/mypage/CouponsTab";
 import KakaoConsultButton from "@/components/mypage/KakaoConsultButton";
 import MyPageTabs from "@/components/mypage/MyPageTabs";
 import MyServicesTab from "@/components/mypage/MyServicesTab";
@@ -9,6 +10,7 @@ import PaymentsTab from "@/components/mypage/PaymentsTab";
 import ProfileTab from "@/components/mypage/ProfileTab";
 import ChildrenTab from "@/components/mypage/parent/ChildrenTab";
 import ParentPaymentsTab from "@/components/mypage/parent/ParentPaymentsTab";
+import { site } from "@/config/site";
 import { classifyMember } from "@/lib/memberAccess";
 import { useMyPageOrders } from "@/pages/mypage/useMyPageOrders";
 import { useMyPageProfile } from "@/pages/mypage/useMyPageProfile";
@@ -39,6 +41,8 @@ const PARENT_TABS = [
   { key: "payments", label: "결제 내역" },
   { key: "profile", label: "내 정보 수정" },
 ];
+
+const COUPON_TAB = { key: "coupons", label: "쿠폰" };
 
 export default function MyPage() {
   const navigate = useNavigate();
@@ -78,7 +82,14 @@ export default function MyPage() {
     (r) => r.approval_status === "requested",
   ).length;
 
-  const tabs = (isParent ? PARENT_TABS : STUDENT_TABS).map((tab) =>
+  // 쿠폰 탭은 위닝에만 둔다(스쿨멘토에는 쿠폰이 없다, CPN-02#4).
+  const baseTabs = isParent ? PARENT_TABS : STUDENT_TABS;
+  const siteTabs =
+    site.key === "winning"
+      ? [...baseTabs.slice(0, -1), COUPON_TAB, ...baseTabs.slice(-1)]
+      : baseTabs;
+
+  const tabs = siteTabs.map((tab) =>
     isParent && tab.key === "payments"
       ? {
           ...tab,
@@ -142,6 +153,8 @@ export default function MyPage() {
               )}
             </>
           )}
+
+          {activeTab === "coupons" && <CouponsTab isParent={isParent} />}
 
           {activeTab === "profile" && (
             <ProfileTab
