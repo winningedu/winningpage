@@ -17,7 +17,7 @@ export const OTHER_ID = "6c2d3b4c-5e6f-4071-9b8c-0d1e2f3a4b5c";
 /** members(와 선택으로 tenants) 권한 등급을 심고, 관리자 본인 프로필(role admin)을 profiles 맨 앞에 둔 메모리 DB 를 만든다. */
 export function seedMembersDb(
   state: KitState,
-  level: "view" | "edit" | "none",
+  level: "view" | "download" | "edit" | "none",
   tables: Record<string, Row[]> = {},
   tenantsLevel: "view" | "edit" | "none" = "none",
 ): SectionDb {

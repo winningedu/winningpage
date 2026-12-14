@@ -7,7 +7,8 @@ export type AdminAuditAction =
   | "update"
   | "delete"
   | "view"
-  | "unmask";
+  | "unmask"
+  | "download";
 
 export type AccessLogKind = (typeof ACCESS_LOG_KINDS)[number];
 

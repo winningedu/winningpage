@@ -159,12 +159,14 @@ export function buildPayload(
 /**
  * sort_order 를 특정 값으로 지정해 저장하면 그 값부터 빈틈없이 이어지는 구간을 +1 씩 민다.
  * 큰 값부터 한 행씩 올리고 트랜잭션은 없다(화면 saveRow 와 같다). 수정이면 자기 행은 뺀다.
+ * sortScope 섹션은 savedRow 와 그 컬럼 값이 같은 행만 민다.
  */
 export async function shiftSortOrder(
   admin: SupabaseClient,
   entry: SectionEntry,
   target: number,
   excludeId?: string,
+  savedRow?: Values,
 ): Promise<void> {
   let conflicts = admin
     .from(entry.table)
@@ -172,6 +174,9 @@ export async function shiftSortOrder(
     .gte("sort_order", target)
     .order("sort_order", { ascending: true });
   if (excludeId !== undefined) conflicts = conflicts.neq("id", excludeId);
+  if (entry.sortScope) {
+    conflicts = conflicts.eq(entry.sortScope, savedRow?.[entry.sortScope]);
+  }
   const { data, error } = await conflicts;
   if (error) throw new Error(`${entry.table} sort_order read failed`);
 

@@ -10,6 +10,8 @@ export type ApplicationStatusInput = z.input<typeof applicationStatusBody>;
 
 export type ProofUrl = z.output<typeof proofUrlSchema>;
 
+export type MentorContact = z.output<typeof mentorContactSchema>;
+
 /** 이 경로들의 도메인 problem code. 공통 코드는 shared/http/codes.ts 다. */
 export const MENTOR_APPLICATION_ERROR = {
   /** 증빙 경로가 비었거나 스토리지에 객체가 없다. */
@@ -37,6 +39,12 @@ export const applicationStatusBody = z.strictObject({
 // ---------------------------------------------------------------------------
 
 // 한 건(GET, PATCH 200)은 목록 행과 같은 모양이라 contract.ts 의 mentorApplicationSchema 를 쓴다.
+
+/** GET /:id/contact 200. 가리지 않은 연락처(REV-01#16.3). */
+export const mentorContactSchema = z.object({
+  phone: z.string().nullable(),
+  email: z.string().nullable(),
+});
 
 /** POST /:id/proof-url 200. 60초짜리 서명 URL. */
 export const proofUrlSchema = z.object({ url: z.string() });

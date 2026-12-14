@@ -185,6 +185,28 @@ describe("PATCH /api/admin/sections/:key/:id", () => {
     expect(sorts).toEqual({ a: 2, b: 3, c: 4 });
   });
 
+  test("수정 값에 묶음 칸이 없어도 저장 행의 묶음만 민다 (B1)", async () => {
+    seedAdmin(kit.state, "edit", "pageContents");
+    kit.db.tables.page_contents = [
+      { id: "a", menu_group: "회사", sort_order: 1 },
+      { id: "b", menu_group: "회사", sort_order: 2 },
+      { id: "x", menu_group: "서비스", sort_order: 1 },
+      { id: "y", menu_group: "서비스", sort_order: 2 },
+    ];
+    const r = await call("PATCH", "pageContents", "y", {
+      values: { sort_order: 1 },
+    });
+    expect(r.status).toBe(200);
+    expect(
+      Object.fromEntries(
+        (kit.db.tables.page_contents ?? []).map((row) => [
+          row.id,
+          row.sort_order,
+        ]),
+      ),
+    ).toEqual({ a: 1, b: 2, x: 2, y: 1 });
+  });
+
   test("모르는 필드는 400, 고정 값은 덮어쓴다", async () => {
     seedAdmin(kit.state, "edit", "winningSuhaengTopicDb");
     kit.db.tables.winning_assessment_knowledge_items = [

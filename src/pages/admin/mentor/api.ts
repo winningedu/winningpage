@@ -8,6 +8,7 @@ import {
 } from "#shared/mentor-application/contract.js";
 import {
   type ApplicationStatusInput,
+  mentorContactSchema,
   proofUrlSchema,
 } from "#shared/mentor-application/detail.js";
 import { api } from "@/lib/http/client";
@@ -57,6 +58,24 @@ export function useSaveMentorStatus(id: string) {
         })
         .json(mentorApplicationSchema),
     onSuccess: () => queryClient.resetQueries({ queryKey: keys.all }),
+  });
+}
+
+/** 가리지 않은 연락처. 부를 때마다 서버가 접근 기록을 남기므로 캐시하지 않고 게이트를 통과할 때만 부른다. */
+export function useMentorContact(id: string) {
+  return useMutation({
+    mutationFn: () =>
+      api
+        .get(`${BASE}/${encodeURIComponent(id)}/contact`)
+        .json(mentorContactSchema),
+  });
+}
+
+/** 가리지 않은 전체 목록. 다운로드 권한이 있어야 한다. */
+export function useMentorExport() {
+  return useMutation({
+    mutationFn: () =>
+      api.get(`${BASE}/export`).json(mentorApplicationListSchema),
   });
 }
 

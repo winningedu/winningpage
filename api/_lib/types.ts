@@ -149,6 +149,8 @@ export interface AuditDetail {
   /** 서버가 정한 대상 id. 있으면 경로 값보다 먼저 쓴다. */
   targetId?: string;
   reason?: string;
+  /** 내보낸 행 수. */
+  rowCount?: number;
   /** 쓰기 전에 읽은 값. 응답 상태와 상관없이 싣는다. */
   before?: Record<string, unknown>;
   /** 저장한 값. 2xx 응답에만 싣는다. */
