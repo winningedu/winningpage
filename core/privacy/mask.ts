@@ -1,5 +1,7 @@
 // 개인정보 가림. 서버 응답과 화면이 같이 쓴다.
 
+export type MaskKind = "phone" | "email";
+
 export function maskPhone(value?: string | null) {
   if (!value) return "-";
   const digits = String(value).replace(/[^0-9]/g, "");
@@ -16,8 +18,6 @@ export function maskEmail(value?: string | null) {
   const head = local.slice(0, Math.min(2, local.length));
   return `${head}${"*".repeat(Math.max(1, local.length - head.length))}@${domain}`;
 }
-
-export type MaskKind = "phone" | "email";
 
 const MASKERS = { phone: maskPhone, email: maskEmail };
 
