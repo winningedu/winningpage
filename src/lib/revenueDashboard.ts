@@ -289,7 +289,7 @@ export function buildSummaryRows(
           },
           {
             label: "매출취소",
-            count: salesAdjust.cancellations.length,
+            count: countOrders(salesAdjust.cancellations),
             amount: salesAdjust.cancellations.reduce(
               (total, entry) => total + entry.amount,
               0,

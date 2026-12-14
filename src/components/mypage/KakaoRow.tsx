@@ -24,9 +24,7 @@ export default function KakaoRow({ linked, hasPassword }: KakaoRowProps) {
   function handleLink() {
     // 카카오 동의 화면에서 돌아오면 마이페이지 내 정보 탭으로 온다.
     rememberKakaoReturn({ origin: "/mypage?tab=profile", redirect: null });
-    start.mutate("link", {
-      onSuccess: (authorizeUrl) => window.location.assign(authorizeUrl),
-    });
+    start.mutate("link");
   }
 
   // 성공한 뒤에는 화면이 넘어가는 동안 다시 누르지 못하게 둔다.

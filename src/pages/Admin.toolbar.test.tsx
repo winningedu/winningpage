@@ -54,6 +54,7 @@ vi.mock("@/pages/admin/engine/api", async (importOriginal) => ({
     items: state.rows,
     total: state.rows.length,
   })),
+  fetchExportChunk: vi.fn(async () => ({ items: state.rows, next: null })),
 }));
 
 vi.mock("@/pages/admin/shared/adminSession", () => ({

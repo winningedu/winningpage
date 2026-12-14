@@ -115,7 +115,7 @@ export function buildAdminAuditRow(
       resolvePermissionKey(input.requestedKey) ?? input.requestedKey,
     target_id: input.targetId ?? targetId,
     reason: input.reason ?? null,
-    row_count: null,
+    row_count: input.rowCount ?? null,
     meta,
   };
 }

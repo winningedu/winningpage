@@ -1839,6 +1839,7 @@ export type Database = {
           discount_type: string;
           ended_at: string | null;
           excluded_product_ids: string[];
+          grant_after_30_days: boolean;
           grant_on_first_order: boolean;
           grant_on_signup: boolean;
           grant_type: string;
@@ -1852,6 +1853,7 @@ export type Database = {
           no_expiry: boolean;
           org_code: string | null;
           org_codes: Json | null;
+          registered_at: string;
           scope_category_keys: string[];
           scope_product_ids: string[];
           scope_type: string;
@@ -1880,6 +1882,7 @@ export type Database = {
           discount_type?: string;
           ended_at?: string | null;
           excluded_product_ids?: string[];
+          grant_after_30_days?: boolean;
           grant_on_first_order?: boolean;
           grant_on_signup?: boolean;
           grant_type?: string;
@@ -1893,6 +1896,7 @@ export type Database = {
           no_expiry?: boolean;
           org_code?: string | null;
           org_codes?: Json | null;
+          registered_at?: string;
           scope_category_keys?: string[];
           scope_product_ids?: string[];
           scope_type?: string;
@@ -1920,6 +1924,7 @@ export type Database = {
           discount_type?: string;
           ended_at?: string | null;
           excluded_product_ids?: string[];
+          grant_after_30_days?: boolean;
           grant_on_first_order?: boolean;
           grant_on_signup?: boolean;
           grant_type?: string;
@@ -1933,6 +1938,7 @@ export type Database = {
           no_expiry?: boolean;
           org_code?: string | null;
           org_codes?: Json | null;
+          registered_at?: string;
           scope_category_keys?: string[];
           scope_product_ids?: string[];
           scope_type?: string;
@@ -10634,6 +10640,10 @@ export type Database = {
         Args: { p_profile_id: string };
         Returns: undefined;
       };
+      fn_grant_after_30_days_coupons: {
+        Args: { p_now?: string };
+        Returns: number;
+      };
       fn_grant_coupon: {
         Args: { p_coupon_id: string; p_user_id: string };
         Returns: {
@@ -12232,6 +12242,32 @@ export type Database = {
           refund_amount: number;
           sale_amount: number;
           settlement_date: string;
+        }[];
+      };
+      fn_settlement_money: {
+        Args: { p_tz: string };
+        Returns: {
+          discount_amount: number;
+          natural_day: string;
+          order_item_id: number;
+          paid_amount: number;
+          refund_amount: number;
+          sale_amount: number;
+          saved_day: string;
+        }[];
+      };
+      fn_settlement_open_months: {
+        Args: { p_tz: string };
+        Returns: {
+          m: string;
+        }[];
+      };
+      fn_settlement_payment_days: {
+        Args: { p_from: string; p_to: string; p_tz: string };
+        Returns: {
+          closed: boolean;
+          counted_on: string;
+          order_item_id: number;
         }[];
       };
       fn_signup_tenant_lookup: {

@@ -412,13 +412,18 @@ test("매출취소한 결제도 카드 매출에 남는다", () => {
 });
 
 // REV-01#10.2 줄은 총 매출, 감면 적용, 환불 처리, 매출조정, 매출취소다(REV-05#6).
-test("명단 집계를 주면 매출조정과 매출취소 줄을 더한다", () => {
+test("REV-01#3.5: 명단 집계를 주면 매출조정과 매출취소 줄을 더하고 취소 건수는 주문마다 한 번 센다", () => {
   const summary = buildSummaryRows([row()], [], {
     adjustments: [
-      { before_paid: 10000, after_paid: 8000 },
-      { before_paid: 5000, after_paid: 5500 },
+      { service_key: "goal", before_paid: 10000, after_paid: 8000 },
+      { service_key: "diag", before_paid: 5000, after_paid: 5500 },
     ],
-    cancellations: [{ amount: 8000 }, { amount: 4000 }],
+    // o-1 은 분류가 둘이라 두 줄로 온다. 건수는 주문으로 센다.
+    cancellations: [
+      { order_id: "o-1", service_key: "goal", amount: 3000 },
+      { order_id: "o-1", service_key: "diag", amount: 5000 },
+      { order_id: "o-2", service_key: "diag", amount: 4000 },
+    ],
   });
 
   expect(summary.map((entry) => entry.label)).toEqual([
