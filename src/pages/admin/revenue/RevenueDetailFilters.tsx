@@ -1,6 +1,11 @@
 import { useState } from "react";
+import { SETTLEMENT_STATUSES } from "#shared/revenue/contract.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 
 // 결제일 기간(YYYY-MM-DD). 빈 문자열은 그쪽 끝을 걸지 않는다.
 export interface PaidRange {
@@ -11,6 +16,9 @@ export interface PaidRange {
 interface RevenueDetailFiltersProps {
   keyword: string;
   onKeywordChange: (keyword: string) => void;
+  /** 고른 정산상태. 빈 문자열은 전체다. */
+  settlement: string;
+  onSettlementChange: (settlement: string) => void;
   paidRange: PaidRange;
   onSearch: (paidRange: PaidRange) => void;
   onReset: () => void;
@@ -20,6 +28,8 @@ interface RevenueDetailFiltersProps {
 export default function RevenueDetailFilters({
   keyword,
   onKeywordChange,
+  settlement,
+  onSettlementChange,
   paidRange,
   onSearch,
   onReset,
@@ -37,6 +47,18 @@ export default function RevenueDetailFilters({
         value={keyword}
         onChange={(event) => onKeywordChange(event.target.value)}
       />
+      <NativeSelect
+        aria-label="정산상태"
+        value={settlement}
+        onChange={(event) => onSettlementChange(event.target.value)}
+      >
+        <NativeSelectOption value="">전체</NativeSelectOption>
+        {SETTLEMENT_STATUSES.map((status) => (
+          <NativeSelectOption key={status} value={status}>
+            {status}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
       <span className="text-sm text-muted-foreground">결제일</span>
       <Input
         type="date"

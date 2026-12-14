@@ -67,7 +67,20 @@ export function createRecorder(
         error: qa?.error ?? null,
       });
     }
-    return Promise.resolve(handler?.(args) ?? EMPTY);
+    // 목록을 돌려주는 rpc 는 order, range 를 이어 걸고 끝에서 await 한다.
+    const chain: object = new Proxy(
+      {},
+      {
+        get(_target, prop) {
+          if (prop === "then") {
+            return (resolve: (value: Result) => unknown) =>
+              resolve(handler?.(args) ?? EMPTY);
+          }
+          return () => chain;
+        },
+      },
+    );
+    return chain;
   }
 
   return { from, rpc, queries, rpcCalls };

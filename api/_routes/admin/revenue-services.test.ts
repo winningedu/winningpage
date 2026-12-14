@@ -77,14 +77,15 @@ describe("GET /api/admin/revenue/services", () => {
     expect(r.body).toEqual({ items: [{ key: "target", label: "target" }] });
   });
 
-  test("활성 상품만 서비스 정렬 순서로 읽는다", async () => {
+  // 판매를 멈춘 상품의 매출 줄도 드롭다운에 이름이 있어야 한다.
+  test("REV-01#3.3: 판매를 멈춘 상품까지 서비스 정렬 순서로 읽는다", async () => {
     const admin = setup();
     await callRoute(handler);
     const query = firstQuery(admin, "products");
     expect(argsOf(query, "select")?.[0]).toBe(
       "service_key, service_name, service_sort_order",
     );
-    expect(argsOf(query, "eq")).toEqual(["is_active", true]);
+    expect(argsOf(query, "eq")).toBeUndefined();
     expect(argsOf(query, "order")?.[0]).toBe("service_sort_order");
   });
 
