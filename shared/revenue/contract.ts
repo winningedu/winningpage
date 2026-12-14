@@ -2,12 +2,6 @@
 
 import { z } from "zod";
 
-export const SETTLEMENT_STATUSES = [
-  "정산대기",
-  "정산완료",
-  "매출취소",
-] as const;
-
 /** 브라우저가 보내는 모양. */
 export type RevenueQueryInput = z.input<typeof revenueQuery>;
 
@@ -16,6 +10,12 @@ export type RevenueRow = z.output<typeof revenueRowSchema>;
 export type RevenueItemContact = z.output<typeof revenueItemContactSchema>;
 
 export type RevenueResponse = z.output<typeof revenueResponseSchema>;
+
+export const SETTLEMENT_STATUSES = [
+  "정산대기",
+  "정산완료",
+  "매출취소",
+] as const;
 
 /** GET 쿼리. from 포함, to 미포함인 ISO Z 시각이고 from 이 to 보다 앞이어야 한다. */
 export const revenueQuery = z

@@ -42,14 +42,6 @@ interface PendingRecord extends RevenueRecord {
   listed_at: string;
 }
 
-const PAGE_SIZE = 1000;
-
-const VIEW_COLUMNS =
-  "order_item_id, order_id, paid_at, payer_name, payer_email, student_name, service_key, item_name, list_amount, discount_amount, paid_amount, refunded_amount, revenue_status, net_amount, method, card_issuer_code, approve_no, easy_pay_provider, manual_refund_available, order_refunded_amount, has_open_request, open_refund_request_id, has_ledger_row, has_cash_pending, has_live_pass, all_passes_revoked, max_refund_amount, status_word, status_partial, has_processing_manual_refund, processing_manual_refund_window_key, payer_phone";
-
-// 결제대기 뷰도 같은 열에 listed_at 을 더해 읽는다(REV-01#12).
-const PENDING_COLUMNS = `${VIEW_COLUMNS}, listed_at`;
-
 // 매출조정과 매출취소에 상품 분류를 붙이는 데 읽는 주문 줄(REV-01#3.5).
 interface SaleLine {
   order_item_id: number;
@@ -69,6 +61,14 @@ interface CancellationRecord {
   order_id: string;
   amount: number;
 }
+
+const PAGE_SIZE = 1000;
+
+const VIEW_COLUMNS =
+  "order_item_id, order_id, paid_at, payer_name, payer_email, student_name, service_key, item_name, list_amount, discount_amount, paid_amount, refunded_amount, revenue_status, net_amount, method, card_issuer_code, approve_no, easy_pay_provider, manual_refund_available, order_refunded_amount, has_open_request, open_refund_request_id, has_ledger_row, has_cash_pending, has_live_pass, all_passes_revoked, max_refund_amount, status_word, status_partial, has_processing_manual_refund, processing_manual_refund_window_key, payer_phone";
+
+// 결제대기 뷰도 같은 열에 listed_at 을 더해 읽는다(REV-01#12).
+const PENDING_COLUMNS = `${VIEW_COLUMNS}, listed_at`;
 
 // in() 조건은 주소에 실려 가므로 나눠서 읽는다.
 const ORDER_CHUNK = 100;
