@@ -24,6 +24,7 @@ import {
 } from "react-router";
 import { ymdIn } from "#core/time/day.js";
 import { browserTimeZone } from "#core/time/zone.js";
+import type { SectionContact } from "#shared/sections/contract.js";
 import AdmissionMetaEditModal from "@/components/admission/editor/AdmissionMetaEditModal";
 import { Button } from "@/components/ui/button";
 import {
@@ -87,6 +88,7 @@ import {
   createSectionRow,
   deleteSectionRow,
   fetchExportChunk,
+  fetchSectionContact,
   fetchSectionRow,
   markSectionReviewed,
   requestEmbedding,
@@ -242,6 +244,10 @@ interface AdminSectionConfig {
   knowledgeSearchPreview?: boolean;
   excel?: boolean;
   sensitiveDownload?: boolean;
+  // 내려받기가 화면 행이 아니라 서버 export 원본을 쓴다(download 권한, REV-01#18).
+  serverExport?: boolean;
+  // 목록의 연락처가 가려져 오고 줄마다 "번호 보기"로 원본을 받는다(REV-01#16.3).
+  revealContact?: boolean;
   confirmBeforeSave?: string;
   noCreate?: boolean;
   readOnly?: boolean;
@@ -1182,6 +1188,34 @@ export function AdminSectionRoute({ section }: { section: string }) {
     reviewStaleMonths,
   ]);
 
+  // "번호 보기"로 받은 원본(행 id 별). 화면에만 덮어 보이고 다운로드는 쓰지 않는다.
+  const [revealed, setRevealed] = useState<Record<string, SectionContact>>({});
+  const contactMutation = useMutation({
+    mutationFn: (id: string) => fetchSectionContact(activeKey, id),
+    onSuccess: (contact, id) =>
+      setRevealed((prev) => ({ ...prev, [id]: contact })),
+    onError: (error) => reportAdminError("마스킹 해제 실패", error),
+  });
+  const shownRows = filteredRows.map((row) => ({
+    ...row,
+    ...revealed[String(row.id)],
+  }));
+  function toggleContact(row: AdminRow) {
+    const id = String(row.id);
+    if (revealed[id]) {
+      setRevealed(({ [id]: _hidden, ...rest }) => rest);
+      return;
+    }
+    requestAccess({
+      action: "unmask",
+      resourceKey: activeKey,
+      title: "개인정보 마스킹 해제",
+      description: `${row.name || "이 신청자"}의 연락처 원본이 화면에 표시됩니다.`,
+      targetId: id,
+      onGranted: () => contactMutation.mutate(id),
+    });
+  }
+
   // "이 조합의 컷 만들기"(§4-3-C-4) 전용 — 다른 섹션으로 이동하면서 그 섹션의
   // 등록 폼을 프리필값과 함께 바로 연다. 일반 changeTab과 분리한 이유: 프리필값은
   // location.state로 실어야 목적지 인스턴스(마운트 시점)가 읽을 수 있다 — 지금
@@ -1529,6 +1563,26 @@ export function AdminSectionRoute({ section }: { section: string }) {
 
   async function downloadExcel() {
     const filename = `${config.title}_${ymdIn(new Date(), browserTimeZone())}.csv`;
+
+    // 서버 원본이 필요한 섹션은 export 를 끝까지 받아 화면에 걸러진 행만 화면 순서로 담는다.
+    if (config.serverExport) {
+      const originals = new Map<unknown, AdminRow>();
+      try {
+        for (let from: number | null = 0; from !== null; ) {
+          const chunk: Awaited<ReturnType<typeof fetchExportChunk>> =
+            await fetchExportChunk(activeKey, from, "");
+          for (const row of chunk.items) originals.set(row.id, row);
+          from = chunk.next;
+        }
+      } catch (error) {
+        reportAdminError("CSV 내보내기 실패", error as Error);
+        return;
+      }
+      const picked = filteredRows.flatMap((row) => originals.get(row.id) ?? []);
+      downloadCsv(filename, picked, columnsOf(config));
+      toastDownloaded();
+      return;
+    }
 
     // 전량 로드 탭은 화면 rows가 곧 전체다 — 기존 경로 그대로.
     if (!config.serverPaginate) {
@@ -1881,7 +1935,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
                       }
                     : config
                 }
-                rows={filteredRows}
+                rows={shownRows}
                 page={page}
                 setPage={setPage}
                 totalCount={totalCount}
@@ -1895,6 +1949,17 @@ export function AdminSectionRoute({ section }: { section: string }) {
                       canProcess={canProcessRefund}
                       onChanged={refreshRefunds}
                     />
+                  ),
+                })}
+                {...(config.revealContact && {
+                  rowActions: (row: AdminRow) => (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => toggleContact(row)}
+                    >
+                      {revealed[String(row.id)] ? "번호 가리기" : "번호 보기"}
+                    </Button>
                   ),
                 })}
                 onOpenSection={openRowSection}

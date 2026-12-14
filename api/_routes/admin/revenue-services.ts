@@ -1,6 +1,6 @@
-// GET /api/admin/revenue/services 매출 화면의 서비스 탭 목록. 관리자 앱(api/_routes/admin/app.ts)이 .route("/revenue", revenueServices) 로 붙인다.
+// GET /api/admin/revenue/services 매출 화면의 "상품별" 드롭다운 이름 목록(REV-01#3.3). 관리자 앱(api/_routes/admin/app.ts)이 .route("/revenue", revenueServices) 로 붙인다.
 // 매출 목록(루트 경로)은 api/_routes/admin/revenue.ts 가 맡는다. 응답 모양은 shared/revenue/services.ts 를 따른다.
-// products 가 정본이라 활성 상품의 service_key 를 중복 없이 { key, label } 로 돌려준다. 권한: 메뉴 revenue view.
+// products 가 정본이라 상품의 service_key 를 중복 없이 { key, label } 로 돌려준다. 판매를 멈춘 상품의 매출 줄도 있어 함께 읽는다. 권한: 메뉴 revenue view.
 
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
@@ -19,7 +19,6 @@ export const revenueServices = adminFactory
     const { data, error } = await c.var.supabaseAdmin
       .from("products")
       .select("service_key, service_name, service_sort_order")
-      .eq("is_active", true)
       .order("service_sort_order");
     if (error) throw new Error("revenue services read failed");
 

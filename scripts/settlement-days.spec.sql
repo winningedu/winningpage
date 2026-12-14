@@ -256,4 +256,32 @@ $$;
 select pg_temp.expect_text('서울 시간대로는 다음 달에 든다', pg_temp.zone_day('Asia/Seoul'), '2020-11-01');
 select pg_temp.expect_text('뉴욕 시간대로는 그 달에 든다', pg_temp.zone_day('America/New_York'), '2020-10-31');
 
+-- ---------------------------------------------------------------------
+-- 매출 화면의 정산상태는 결제를 세는 날의 마감이다 (REV-01#12.12)
+-- ---------------------------------------------------------------------
+-- 세는 날/마감 여부. 줄이 없으면 'none'.
+create function pg_temp.payment_day(p_item bigint, p_from date default null, p_to date default null) returns text
+language sql as $$
+  select coalesce((
+    select format('%s/%s', d.counted_on, d.closed)
+      from public.fn_settlement_payment_days('Asia/Seoul', p_from, p_to) d
+     where d.order_item_id = p_item
+  ), 'none')
+$$;
+
+insert into sd_items values ('state', pg_temp.mk_past('sd-state', 100, '2020-11-10 03:00:00+00', '2020-11-10 03:00:00+00'));
+select pg_temp.expect_text('세는 날이 마감되기 전에는 정산대기다(REV-01#12.12)',
+  pg_temp.payment_day((select id from sd_items where name = 'state')), '2020-11-10/f');
+select pg_temp.close_day('2020-11-10');
+select pg_temp.expect_text('일일 정산을 마감하면 그 날 줄이 정산완료가 된다(REV-01#12.12)',
+  pg_temp.payment_day((select id from sd_items where name = 'state')), '2020-11-10/t');
+
+-- 12월 20일이 마감 전이라 12월은 열린 달이고, 12월 5일 결제의 늦은 기록은 결제일에 센다.
+select pg_temp.mk_past('sd-dec-open', 100, '2020-12-20 03:00:00+00', '2020-12-20 03:00:00+00');
+insert into sd_items values ('dec', pg_temp.mk_past('sd-dec-late', 100, '2020-12-05 03:00:00+00', '2021-01-10 03:00:00+00'));
+select pg_temp.expect_text('기간 밖에 마감 안 된 날이 있어도 세는 날은 같다(REV-01#12.12)',
+  pg_temp.payment_day((select id from sd_items where name = 'dec'), '2020-12-01', '2020-12-10'), '2020-12-05/f');
+select pg_temp.expect_text('기간은 세는 날만 거른다(REV-01#12.12)',
+  pg_temp.payment_day((select id from sd_items where name = 'dec'), '2020-12-06', null), 'none');
+
 rollback;

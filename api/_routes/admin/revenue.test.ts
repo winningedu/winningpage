@@ -9,9 +9,11 @@ import {
   firstQuery,
   problemCode,
   type Query,
+  queriesOn,
 } from "#api/_lib/adminRoute.testkit.js";
 import { revenueResponseSchema } from "#shared/revenue/contract.js";
 import { revenueRefundsSchema } from "#shared/revenue/refunds.js";
+import { revenueSalesAdjustmentsSchema } from "#shared/revenue/sales-adjustments.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
@@ -42,6 +44,13 @@ let periodAdjustments: unknown[] = [];
 let periodCancellations: unknown[] = [];
 // 입금 전 가상계좌 주문의 결제대기 줄(admin_revenue_pending_items, REV-01#12).
 let pendingRows: unknown[] = [];
+// 결제 줄을 일일 정산이 세는 날과 마감 여부(fn_settlement_payment_days).
+let paymentDays: {
+  order_item_id: number;
+  counted_on: string;
+  closed: boolean;
+}[] = [];
+let settlementZone: string | null = "Asia/Seoul";
 
 const LEDGER_ROW = {
   order_id: "o-1",
@@ -64,6 +73,13 @@ function setup(level: string | null = "view") {
         error: null,
       }),
       sale_cancellations: () => ({ data: periodCancellations, error: null }),
+      app_settings: () => ({
+        data: settlementZone ? { value: settlementZone } : null,
+        error: null,
+      }),
+    },
+    rpcs: {
+      fn_settlement_payment_days: () => ({ data: paymentDays, error: null }),
     },
   });
   return kit.admin as ReturnType<typeof createAdminFake>;
@@ -78,6 +94,8 @@ beforeEach(() => {
   periodAdjustments = [];
   periodCancellations = [];
   pendingRows = [];
+  paymentDays = [];
+  settlementZone = "Asia/Seoul";
 });
 
 describe("권한", () => {
@@ -90,6 +108,7 @@ describe("권한", () => {
         ...row,
         adjusted: false,
         payer_phone_masked: null,
+        settlement_status: "정산대기",
       })),
     });
   });
@@ -164,6 +183,7 @@ describe("응답 계약", () => {
           listed_at: VIEW_ROW.paid_at,
           adjusted: false,
           payer_phone_masked: "010-****-5678",
+          settlement_status: "정산대기",
         },
       ],
     });
@@ -195,6 +215,124 @@ describe("응답 계약", () => {
       items: [{ ...VIEW_ROW, order_item_id: "7" }],
     });
     expect(parsed.success).toBe(false);
+  });
+});
+
+describe("정산상태", () => {
+  const statusOf = async () => {
+    const r = await get();
+    expect(r.status).toBe(200);
+    return revenueResponseSchema
+      .parse(r.body)
+      .items.map((item) => [item.order_item_id, item.settlement_status]);
+  };
+  const day = (order_item_id: number, closed: boolean) => ({
+    order_item_id,
+    counted_on: "2026-11-02",
+    closed,
+  });
+
+  test("REV-01#12.12: 결제를 세는 날이 마감되었으면 정산완료, 아니면 정산대기다", async () => {
+    pages = () => [VIEW_ROW, { ...VIEW_ROW, order_item_id: 8 }];
+    paymentDays = [day(7, true), day(8, false)];
+    setup();
+    expect(await statusOf()).toEqual([
+      [7, "정산완료"],
+      [8, "정산대기"],
+    ]);
+  });
+
+  test("REV-01#12.11: 매출취소한 줄은 마감한 날이어도 매출취소이고, 모든 줄이 셋 중 하나다", async () => {
+    pages = () => [
+      { ...VIEW_ROW, order_item_id: 7, status_word: "매출취소" },
+      { ...VIEW_ROW, order_item_id: 8 },
+      { ...VIEW_ROW, order_item_id: 9, status_word: null },
+    ];
+    paymentDays = [day(7, true), day(8, true)];
+    setup();
+    expect(await statusOf()).toEqual([
+      [7, "매출취소"],
+      [8, "정산완료"],
+      [9, "정산대기"],
+    ]);
+  });
+
+  test("REV-01#12.13: 환불대기와 환불완료 줄도 결제를 세는 날 하나로 판정한다", async () => {
+    pages = () => [
+      { ...VIEW_ROW, order_item_id: 7, status_word: "환불완료" },
+      { ...VIEW_ROW, order_item_id: 8, status_word: "환불대기" },
+    ];
+    paymentDays = [day(7, true), day(8, false)];
+    const admin = setup();
+    expect(await statusOf()).toEqual([
+      [7, "정산완료"],
+      [8, "정산대기"],
+    ]);
+    // 환불 처리일의 마감을 보려고 환불 대장을 읽지 않는다.
+    expect(admin.queries.map((q) => q.table)).not.toContain(
+      "admin_refund_ledger",
+    );
+  });
+
+  test("REV-01#12.8: 결제대기 줄은 세는 날이 없어 정산대기다", async () => {
+    pages = () => [];
+    pendingRows = [
+      {
+        ...VIEW_ROW,
+        order_item_id: 9,
+        paid_at: null,
+        listed_at: "2026-11-03T09:00:00Z",
+        status_word: "결제대기",
+      },
+    ];
+    setup();
+    expect(await statusOf()).toEqual([[9, "정산대기"]]);
+  });
+
+  test("REV-01#12.12: 세는 날은 저장한 정산 시간대와 조회 시작일로 SQL 함수에서 읽는다", async () => {
+    settlementZone = "America/New_York";
+    const admin = setup();
+    await get();
+    expect(admin.rpcCalls).toContainEqual({
+      name: "fn_settlement_payment_days",
+      args: { p_tz: "America/New_York", p_from: "2026-10-31", p_to: null },
+    });
+  });
+
+  test("REV-01#12.12: 세는 날이 1000행을 넘으면 다음 페이지도 읽는다", async () => {
+    pages = () => [{ ...VIEW_ROW, order_item_id: 1000 }];
+    paymentDays = Array.from({ length: 1000 }, (_, i) => day(i, false));
+    let reads = 0;
+    kit.admin = createAdminFake({
+      permissions: [{ resource_key: "revenue", level: "view" }],
+      tables: {
+        admin_revenue_items: (query) => ({ data: pages(query), error: null }),
+        admin_revenue_pending_items: () => ({ data: [], error: null }),
+        sale_adjustments: () => ({ data: [], error: null }),
+        app_settings: () => ({ data: { value: "Asia/Seoul" }, error: null }),
+      },
+      rpcs: {
+        fn_settlement_payment_days: () => {
+          reads += 1;
+          return {
+            data: reads === 1 ? paymentDays : [day(1000, true)],
+            error: null,
+          };
+        },
+      },
+    });
+    expect(await statusOf()).toEqual([[1000, "정산완료"]]);
+  });
+
+  test("REV-01#12.12: 정산 시간대가 없으면 기본값을 쓰지 않고 실패한다", async () => {
+    settlementZone = null;
+    const admin = setup();
+    const r = await get();
+    expect(r.status).toBe(500);
+    expect(problemCode(r.body)).toBe("SETTLEMENT_TIME_ZONE_MISSING");
+    expect(admin.rpcCalls.map((call) => call.name)).not.toContain(
+      "fn_settlement_payment_days",
+    );
   });
 });
 
@@ -253,6 +391,7 @@ describe("결제대기 줄", () => {
           error: { message: "boom" },
         }),
         sale_adjustments: () => ({ data: [], error: null }),
+        app_settings: () => ({ data: { value: "Asia/Seoul" }, error: null }),
       },
     });
     const r = await get();
@@ -464,16 +603,90 @@ describe("GET /sales-adjustments", () => {
   const getSales = (query: Record<string, string> = { from: FROM, to: TO }) =>
     callRoute(salesRoute, { query });
 
-  test("기간 안의 조정 전후 금액과 취소 금액을 돌려준다", async () => {
-    periodAdjustments = [{ before_paid: 10000, after_paid: 8000 }];
-    periodCancellations = [{ amount: 5000 }, { amount: 7000 }];
+  // 주문 줄(admin_revenue_items). o-1 은 목표 1줄, 진단 1줄이고 o-2 는 진단 1줄이다.
+  const LINES = [
+    {
+      order_item_id: 1,
+      order_id: "o-1",
+      service_key: "goal",
+      paid_amount: 3000,
+    },
+    {
+      order_item_id: 2,
+      order_id: "o-1",
+      service_key: "diag",
+      paid_amount: 7000,
+    },
+    {
+      order_item_id: 3,
+      order_id: "o-2",
+      service_key: "diag",
+      paid_amount: 9000,
+    },
+  ];
+
+  test("REV-01#3.5: 조정은 그 줄의 상품 분류를, 취소는 주문 줄의 실납부 비율로 나눈 금액을 분류와 함께 돌려준다", async () => {
+    pages = () => LINES;
+    periodAdjustments = [
+      {
+        order_id: "o-2",
+        order_item_id: 3,
+        before_paid: 10000,
+        after_paid: 8000,
+      },
+    ];
+    // 10001 을 3:7 로 나누면 3000(원 미만 버림)과 나머지 7001 이다.
+    periodCancellations = [
+      { order_id: "o-1", amount: 10001 },
+      { order_id: "o-2", amount: 9000 },
+    ];
     setup();
     const r = await getSales();
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({
-      adjustments: [{ before_paid: 10000, after_paid: 8000 }],
-      cancellations: [{ amount: 5000 }, { amount: 7000 }],
+    expect(revenueSalesAdjustmentsSchema.parse(r.body)).toEqual({
+      adjustments: [
+        { service_key: "diag", before_paid: 10000, after_paid: 8000 },
+      ],
+      cancellations: [
+        { order_id: "o-1", service_key: "goal", amount: 3000 },
+        { order_id: "o-1", service_key: "diag", amount: 7001 },
+        { order_id: "o-2", service_key: "diag", amount: 9000 },
+      ],
     });
+  });
+
+  test("REV-01#3.5: 실납부가 0원인 주문의 취소는 나머지를 마지막 줄에 두고, 줄이 없으면 분류 없이 남긴다", async () => {
+    pages = () => LINES.map((line) => ({ ...line, paid_amount: 0 }));
+    periodCancellations = [
+      { order_id: "o-1", amount: 500 },
+      { order_id: "o-9", amount: 100 },
+    ];
+    setup();
+    const r = await getSales();
+    expect(revenueSalesAdjustmentsSchema.parse(r.body).cancellations).toEqual([
+      { order_id: "o-1", service_key: "goal", amount: 0 },
+      { order_id: "o-1", service_key: "diag", amount: 500 },
+      { order_id: "o-9", service_key: null, amount: 100 },
+    ]);
+  });
+
+  test("REV-01#3.5: 주문 줄은 조정하거나 취소한 주문만 읽고, 명단이 비면 읽지 않는다", async () => {
+    const empty = setup();
+    await getSales();
+    expect(empty.queries.map((q) => q.table)).not.toContain(
+      "admin_revenue_items",
+    );
+
+    periodAdjustments = [
+      { order_id: "o-2", order_item_id: 3, before_paid: 10, after_paid: 8 },
+    ];
+    periodCancellations = [{ order_id: "o-1", amount: 500 }];
+    const admin = setup();
+    await getSales();
+    const reads = queriesOn(admin, "admin_revenue_items");
+    expect(reads.map((query) => argsOf(query, "in"))).toEqual([
+      ["order_id", ["o-2", "o-1"]],
+    ]);
   });
 
   test("명단에 올라간 시각(created_at)이 from 이상 to 미만인 줄만 읽는다", async () => {

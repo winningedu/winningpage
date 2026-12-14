@@ -12244,6 +12244,32 @@ export type Database = {
           settlement_date: string;
         }[];
       };
+      fn_settlement_money: {
+        Args: { p_tz: string };
+        Returns: {
+          discount_amount: number;
+          natural_day: string;
+          order_item_id: number;
+          paid_amount: number;
+          refund_amount: number;
+          sale_amount: number;
+          saved_day: string;
+        }[];
+      };
+      fn_settlement_open_months: {
+        Args: { p_tz: string };
+        Returns: {
+          m: string;
+        }[];
+      };
+      fn_settlement_payment_days: {
+        Args: { p_from: string; p_to: string; p_tz: string };
+        Returns: {
+          closed: boolean;
+          counted_on: string;
+          order_item_id: number;
+        }[];
+      };
       fn_signup_tenant_lookup: {
         Args: { p_code: string; p_ip: string };
         Returns: {

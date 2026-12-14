@@ -1,4 +1,4 @@
-// 매출 대시보드의 차트, 프로그램별 비중, A4 인쇄 모양(REV-01#7.1, #7.3, #9.1, #9.3, #11.1).
+// 매출 대시보드의 차트, 프로그램별 비중, A4 인쇄 모양(REV-01#7.1, #7.3, #9.1, #9.4, #11.1).
 
 import { readFileSync } from "node:fs";
 import "@testing-library/jest-dom/vitest";
@@ -115,7 +115,7 @@ test("프로그램마다 실 납부금액의 비율을 막대, 금액, 퍼센트
   ).toBe("11.1%");
 });
 
-test("프로그램별 매출 비중 블록이 대시보드 안에 있다(REV-01#9.3)", () => {
+test("프로그램별 매출 비중 블록이 대시보드 안에 있다(REV-01#9.4)", () => {
   renderDashboard();
 
   const root = document.querySelector("[data-print-root]") as HTMLElement;

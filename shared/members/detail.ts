@@ -8,6 +8,7 @@ export type MemberErrorCode = (typeof MEMBER_ERROR)[keyof typeof MEMBER_ERROR];
 export type MemberPatchBody = z.input<typeof memberPatchBody>;
 export type MemberTenantBody = z.input<typeof memberTenantBody>;
 export type MemberLinks = z.output<typeof memberLinksSchema>;
+export type MemberContact = z.output<typeof memberContactSchema>;
 export type MemberServices = z.output<typeof memberServicesSchema>;
 export type MemberOrders = z.output<typeof memberOrdersSchema>;
 export type MemberRefunds = z.output<typeof memberRefundsSchema>;
@@ -58,6 +59,17 @@ export const memberLinksSchema = z.object({
         })
         .nullable(),
     }),
+  ),
+});
+
+/** GET /:id/contact 응답. 가리지 않은 연락처(REV-01#16.3). links 는 연결된 상대의 연락처다. */
+export const memberContactSchema = z.object({
+  phone: z.string().nullable(),
+  email: z.string().nullable(),
+  landline: z.string().nullable(),
+  guardian_phone: z.string().nullable(),
+  links: z.array(
+    z.object({ linkId: z.string(), phone: nullishText, email: nullishText }),
   ),
 });
 

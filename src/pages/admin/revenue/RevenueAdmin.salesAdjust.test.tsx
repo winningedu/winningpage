@@ -57,6 +57,7 @@ const row = (id: number, patch: Record<string, unknown>) => ({
   has_processing_manual_refund: false,
   processing_manual_refund_window_key: null,
   adjusted: false,
+  settlement_status: "정산대기",
   ...patch,
 });
 
@@ -79,10 +80,14 @@ beforeEach(() => {
         if (salesAdjustFails) throw new Error("boom");
         return {
           adjustments: [
-            { before_paid: 10000, after_paid: 8000 },
-            { before_paid: 5000, after_paid: 5500 },
+            { service_key: "goal", before_paid: 10000, after_paid: 8000 },
+            { service_key: "goal", before_paid: 5000, after_paid: 5500 },
           ],
-          cancellations: [{ amount: 8000 }, { amount: 4000 }, { amount: 1000 }],
+          cancellations: [
+            { order_id: "a", service_key: "goal", amount: 8000 },
+            { order_id: "b", service_key: "goal", amount: 4000 },
+            { order_id: "c", service_key: "goal", amount: 1000 },
+          ],
         };
       }
       return { approvalWaiting: 0, processWaiting: 0 };

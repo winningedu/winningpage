@@ -284,6 +284,14 @@ const accountGuard = admin({
   logLabel: "[admin/refund-requests/cash-pending/account]",
 });
 
+// 원본 계좌번호를 파일로 가져가는 길은 조회와 따로 다운로드 권한을 요구한다(REV-01#18).
+const exportGuard = admin({
+  permission: { key: "refundRequests", level: "download" },
+  audit: { action: "unmask" },
+  unhandledMessage: "계좌번호를 불러오지 못했어요.",
+  logLabel: "[admin/refund-requests/cash-pending/export]",
+});
+
 export const refundRequests = adminFactory
   .createApp()
   // GET /badge: 메뉴 배지 건수(REV-01#2, 접수, 검토중, 승인).
@@ -339,7 +347,7 @@ export const refundRequests = adminFactory
   })
   .all("/cash-pending", methodNotAllowed("GET"))
   // 내려받는 파일에는 전체 번호가 실려 마스킹 해제로 남긴다(REV-01-2#8, REV-01#18).
-  .get("/cash-pending/export", accountGuard, async (c) => {
+  .get("/cash-pending/export", exportGuard, async (c) => {
     return c.json(
       refundCashExportSchema.parse({
         items: await readCashPending(c.var.supabaseAdmin),

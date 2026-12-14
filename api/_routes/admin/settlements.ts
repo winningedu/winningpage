@@ -7,6 +7,7 @@ import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
+import { settlementTimeZone } from "#api/_lib/settlementTimeZone.js";
 import type { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
 import { addDaysYmd, ymdIn } from "#core/time/day.js";
 import {
@@ -25,8 +26,6 @@ import {
 type SettlementDayRow = SettlementDayTotals;
 
 type Db = ReturnType<typeof createSupabaseAdmin>;
-
-const SETTING_KEY = "settlement_time_zone";
 
 const dailyView = admin({
   permission: { key: "dailySettlement" },
@@ -98,24 +97,6 @@ function sumByMonth(
   return [...months.values()].sort((a, b) =>
     b.settlement_month.localeCompare(a.settlement_month),
   );
-}
-
-async function settlementTimeZone(db: Db): Promise<string> {
-  const { data, error } = await db
-    .from("app_settings")
-    .select("value")
-    .eq("key", SETTING_KEY)
-    .maybeSingle();
-  if (error) throw new Error("app_settings read failed");
-  const tz = data?.value;
-  if (typeof tz !== "string" || tz === "") {
-    throw new ProblemError(
-      500,
-      "정산 시간대가 설정되지 않았어요. 운영 설정을 확인해 주세요.",
-      SETTLEMENT_PROBLEM_CODE.TIME_ZONE_MISSING,
-    );
-  }
-  return tz;
 }
 
 function toSettlementDay(row: SettlementDayRow, today: string): SettlementDay {
