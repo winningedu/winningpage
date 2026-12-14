@@ -2,6 +2,7 @@
 // 요청 검증과 응답 모양은 shared/sections/contract.ts 를 따르고, 섹션 규칙(허용 동작, 컬럼, 고정 값)은 서버 레지스트리(admin-sections/registry.ts)에 있다.
 // 섹션 키는 레지스트리에 있는 것만 받고, 메뉴 권한은 섹션 키 그대로 본다(GET 은 view, 쓰기는 edit). 모르는 키는 권한 판정보다 먼저 400 이다.
 // 경로마다 메서드 뒤에 .all(path, methodNotAllowed(...)) 를 단다. 글자 그대로인 /:key/export 는 /:key/:id 보다 먼저 등록한다.
+// 가릴 칸이 있는 섹션은 목록을 가리고 export 에 download 권한을 요구한다. 원본 한 줄은 edit 권한이나 contact 로만 받는다.
 // 임시 업로드는 저장 전에 banners 로 옮기고, 옛 파일 삭제는 DELETE /api/admin/uploads 다.
 
 import {
@@ -16,15 +17,19 @@ import {
   writeFailure,
 } from "#api/_lib/admin-sections/query.js";
 import {
+  getSection,
   SECTION_EXPORT_CHUNK,
   SECTION_PAGE_SIZE,
 } from "#api/_lib/admin-sections/registry.js";
 import { promoteForSave } from "#api/_lib/admin-uploads/promote.js";
-import { admin } from "#api/_lib/hono/admin.js";
+import { hasSectionPermission } from "#api/_lib/adminPermission.js";
+import { addAuditDetail, admin, registered } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, notFound } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
+import { maskRow } from "#core/privacy/mask.js";
 import {
+  type SectionContact,
   type SectionExport,
   type SectionList,
   type SectionRow,
@@ -45,6 +50,27 @@ const exportGuard = admin({
   permission: SECTION_PERMISSION,
   unhandledMessage: UNHANDLED,
   logLabel: "[admin/sections/export]",
+});
+const sensitiveExportGuard = admin({
+  permission: { key: sectionPermissionKey, level: "download" },
+  audit: { action: "download" },
+  unhandledMessage: UNHANDLED,
+  logLabel: "[admin/sections/export]",
+});
+// 가릴 칸이 있는 섹션만 download 권한을 요구한다. 모르는 키는 exportGuard 가 400 으로 답한다.
+const sectionExportGuard = registered(
+  adminFactory.createMiddleware((c, next) =>
+    getSection(String(c.req.param("key")))?.masks
+      ? sensitiveExportGuard(c, next)
+      : exportGuard(c, next),
+  ),
+  { auth: "admin", permission: "menu" },
+);
+const contactGuard = admin({
+  permission: SECTION_PERMISSION,
+  audit: { action: "unmask" },
+  unhandledMessage: UNHANDLED,
+  logLabel: "[admin/sections/contact]",
 });
 const rowGuard = admin({
   permission: SECTION_PERMISSION,
@@ -84,9 +110,11 @@ export const sections = adminFactory
     }
     const { data, error, count } = await query;
     if (error) throw new Error("section list read failed");
-    const items = (data ?? []) as SectionRow[];
-    const total = paginate ? count : items.length;
+    const rows = (data ?? []) as SectionRow[];
+    const total = paginate ? count : rows.length;
     if (total === null) throw new Error("section count missing");
+    const { masks } = entry;
+    const items = masks ? rows.map((row) => maskRow(row, masks)) : rows;
     return c.json({ items, total } satisfies SectionList);
   })
   .post("/:key", listGuard, validate("json", sectionValuesBody), async (c) => {
@@ -116,11 +144,11 @@ export const sections = adminFactory
   //   범위 쿼리 한 번으로 읽는다. 브라우저가 next 가 null 일 때까지 이어 받는다. 서버 페이지 섹션만 쓴다.
   .get(
     "/:key/export",
-    exportGuard,
+    sectionExportGuard,
     validate("query", sectionExportQuery),
     async (c) => {
       const entry = sectionOf(c);
-      if (!entry.serverPaginate) {
+      if (!entry.serverPaginate && !entry.masks) {
         notAllowed("이 섹션은 서버 내보내기를 쓰지 않습니다.");
       }
       const { from, q } = c.req.valid("query");
@@ -129,6 +157,7 @@ export const sections = adminFactory
       }).range(from, from + SECTION_EXPORT_CHUNK - 1);
       if (error) throw new Error("section export read failed");
       const items = (data ?? []) as SectionRow[];
+      if (entry.masks) addAuditDetail(c, { rowCount: items.length });
       return c.json({
         items,
         next:
@@ -149,7 +178,20 @@ export const sections = adminFactory
     ).maybeSingle();
     if (error) throw new Error("section read failed");
     if (!data) throw notFound(ROW_NOT_FOUND);
-    return c.json(data satisfies SectionRow);
+    const row = data as SectionRow;
+    // 수정 권한자의 편집 폼은 원본이 필요하다(edit 은 download 를 포함한다).
+    const masks =
+      entry.masks &&
+      !(await hasSectionPermission(
+        c.var.supabaseAdmin,
+        c.var.userId as string,
+        sectionPermissionKey(c),
+        "edit",
+        c.var.effectivePermissions,
+      ))
+        ? entry.masks
+        : undefined;
+    return c.json((masks ? maskRow(row, masks) : row) satisfies SectionRow);
   })
   .patch(
     "/:key/:id",
@@ -198,6 +240,28 @@ export const sections = adminFactory
     return c.body(null, 204);
   })
   .all("/:key/:id", methodNotAllowed("GET", "PATCH", "DELETE"))
+  // GET /:key/:id/contact: 가릴 칸의 원본만 준다. unmask 기록을 남긴다.
+  .get("/:key/:id/contact", contactGuard, async (c) => {
+    const entry = sectionOf(c);
+    const columns = Object.keys(entry.masks ?? {});
+    if (columns.length === 0) notAllowed("이 섹션은 연락처를 가리지 않습니다.");
+    const { data, error } = await scopeToSection(
+      c.var.supabaseAdmin
+        .from(entry.table)
+        .select(columns.join(", "))
+        .eq("id", c.req.param("id")),
+      entry,
+    ).maybeSingle();
+    if (error) throw new Error("section contact read failed");
+    if (!data) throw notFound(ROW_NOT_FOUND);
+    const row = data as unknown as Record<string, string | null>;
+    return c.json(
+      Object.fromEntries(
+        columns.map((column) => [column, row[column] ?? null]),
+      ) satisfies SectionContact,
+    );
+  })
+  .all("/:key/:id/contact", methodNotAllowed("GET"))
   // PATCH /:key/:id/meta: 메타 편집 모달(saveAdmissionMeta) 저장 경로. 보호 컬럼 정리와 모르는 키 거절만 하고,
   //   고정 값과 sort_order 밀기는 하지 않는다. meta 섹션만 쓴다.
   .patch(

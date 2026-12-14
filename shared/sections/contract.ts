@@ -11,6 +11,7 @@ export type SectionValuesBody = z.input<typeof sectionValuesBody>;
 export type SectionRow = z.output<typeof sectionRowSchema>;
 export type SectionList = z.output<typeof sectionListSchema>;
 export type SectionExport = z.output<typeof sectionExportSchema>;
+export type SectionContact = z.output<typeof sectionContactSchema>;
 
 /** 목록과 내보내기 검색어 길이 한도. 비싼 쿼리를 못 보내게 막는다. */
 export const SECTION_SEARCH_MAX_LENGTH = 100;
@@ -64,3 +65,6 @@ export const sectionExportSchema = z.object({
   items: z.array(sectionRowSchema),
   next: z.number().nullable(),
 });
+
+/** GET /:key/:id/contact 응답. 가릴 칸의 원본만 담는다(REV-01#16.3). */
+export const sectionContactSchema = z.record(z.string(), z.string().nullable());

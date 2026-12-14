@@ -60,6 +60,7 @@ const AUDIT_EXPECTATIONS: Record<string, string> = {
   // 발급 회수, 사용 이력 무효화 둘 다 기존 행을 바꾼다.
   "admin/coupons.ts": 'audit: { action: "update" }',
   // 검토 완료(POST /:key/:id/reviewed)만 기존 행을 바꾸는 수정으로 남긴다.
+  // 같은 파일의 contact(unmask)와 가린 섹션 export(download)도 audit 을 쓴다.
   "admin/sections.ts": 'audit: { action: "update" }',
   "admin/growth-recover.ts": 'audit: { action: "update" }',
   "admin/inquiry-recover.ts": 'audit: { action: "update" }',
