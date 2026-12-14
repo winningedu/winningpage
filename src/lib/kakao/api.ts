@@ -31,7 +31,10 @@ async function adoptSession(session: z.output<typeof kakaoSessionSchema>) {
   if (error) throw error;
 }
 
-/** 카카오 동의 화면 주소를 받는다. link 는 로그인한 본인 토큰이 실린다. */
+/**
+ * 카카오 동의 화면 주소를 받아 바로 그리로 이동한다. link 는 로그인한 본인 토큰이 실린다.
+ * 이동은 훅 단위 onSuccess 에 둔다. mutate 호출 단위 콜백은 구독이 없는 순간 도착한 응답에서 빠진다.
+ */
 export function useKakaoStart() {
   const start = useMutation({
     mutationFn: async (intent: z.output<typeof kakaoIntentSchema>) => {
@@ -40,6 +43,7 @@ export function useKakaoStart() {
         .json(kakaoStartResponseSchema);
       return started.authorizeUrl;
     },
+    onSuccess: (authorizeUrl) => window.location.assign(authorizeUrl),
   });
 
   // 카카오 화면에서 뒤로 오면 bfcache 가 이동 중 상태 그대로 되살리므로 되돌린다.
