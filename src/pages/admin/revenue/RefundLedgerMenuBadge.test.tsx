@@ -32,6 +32,7 @@ function renderBadge(open: number) {
 test("현금처리중 건수를 배지로 보인다", async () => {
   renderBadge(2);
   expect(await screen.findByText("2")).toBeInTheDocument();
+  expect(screen.getByText("현금처리중 환불 2건")).toBeInTheDocument();
   expect(http.get).toHaveBeenCalledWith(
     "admin/refund-requests/cash-pending/badge",
     expect.anything(),
