@@ -77,6 +77,8 @@ export const myOrder = z.object({
   list_amount: z.number(),
   discount_amount: z.number(),
   coupon_redemptions: z.array(couponRedemption),
+  /** 결제한 사람에게 보낸 자동 취소 안내와 환불 계좌 입력 요청의 결과(sent, failed, no_phone). 안 보냈거나 결제한 사람이 아니면 null. */
+  payer_notice_state: z.enum(["sent", "failed", "no_phone"]).nullable(),
   /** 서버가 정한 결제 상태 말(fn_my_order_status): 결제 완료, 일부 환불, 환불 완료, 환불 대기, 결제 취소, 입금 기한 만료, 결제 대기. orders.status 로 다시 정하지 않는다. */
   status_word: z.string(),
   /** 처리완료 환불 신청과 처리완료 수동처리의 합계(원). */

@@ -4,6 +4,10 @@
 // 토스의 오류 문구와 코드는 주문 기록과 로그에만 남긴다. 호출자는 결과 종류만 받아 고객에게 보일 말을 고른다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  notifyPayerAutoCanceled,
+  requestRefundAccount,
+} from "#api/_lib/payment/payerNotice.js";
 import { tossFetch } from "#api/_lib/tossFetch.js";
 import type { Json } from "#core/db/database.types.js";
 
@@ -57,6 +61,12 @@ function isVirtualAccountPayment(payment: LateApprovalPayment) {
   return payment.virtualAccount != null || payment.method === "가상계좌";
 }
 
+// fn_open_auto_cancel_refund 가 돌려준 신청 행의 금액. 없으면 알림이 주문 전액으로 채운다.
+function openedAmount(row: unknown): number | undefined {
+  const amount = (row as { amount?: unknown } | null)?.amount;
+  return typeof amount === "number" ? amount : undefined;
+}
+
 function autoCancelIdempotencyKey(orderId: string) {
   return `auto-cancel-${orderId}`;
 }
@@ -83,7 +93,7 @@ export async function refundLateApproval(
     reason: string,
     tossCode: string | null,
   ): Promise<LateApprovalOutcome> => {
-    const { error: openError } = await supabaseAdmin.rpc(
+    const { data: opened, error: openError } = await supabaseAdmin.rpc(
       "fn_open_auto_cancel_refund",
       {
         p_order_id: orderId,
@@ -126,9 +136,23 @@ export async function refundLateApproval(
       reason,
       tossCode,
     );
-    return kind === "virtual_account_deposit"
-      ? { kind: "late_deposit_refund" }
-      : { kind: "auto_cancel_failed" };
+    // 결제한 사람에게 알린다(REV-02#1.14, 1.15). 기록이 끝난 뒤에만 보내고, 알림은 던지지 않는다.
+    if (kind === "virtual_account_deposit") {
+      await notifyPayerAutoCanceled(
+        supabaseAdmin,
+        orderId,
+        "refund_requested_account",
+      );
+      await requestRefundAccount(supabaseAdmin, {
+        orderId,
+        amount: openedAmount(opened),
+        reason: "virtual_account_deposit",
+        dedupeKey: `refundAccountRequest:${orderId}:created`,
+      });
+      return { kind: "late_deposit_refund" };
+    }
+    await notifyPayerAutoCanceled(supabaseAdmin, orderId, "refund_requested");
+    return { kind: "auto_cancel_failed" };
   };
 
   // 가상계좌 입금은 환불계좌 없이 취소할 수 없다(토스 결제 취소 문서, read 2026-12-07: "구매자가 가상계좌에 입금한 후에 결제를
@@ -234,5 +258,6 @@ export async function refundLateApproval(
     }
     throw new Error(`fn_record_auto_cancel 실패: ${recordError.message}`);
   }
+  await notifyPayerAutoCanceled(supabaseAdmin, orderId, "canceled");
   return { kind: "auto_canceled" };
 }

@@ -46,6 +46,7 @@ import { admin, createAdminApp, userClient } from "#api/_lib/hono/admin.js";
 import { idempotency } from "#api/_lib/hono/idempotency.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
+import { requestRefundAccount } from "#api/_lib/payment/payerNotice.js";
 import {
   ALREADY_HANDLED,
   REFUND_AMOUNT_ERROR_MESSAGE,
@@ -610,6 +611,13 @@ export const completeRefund = createAdminApp()
               }),
               refund_account_rejected_at: rejectedAt,
               refund_account_rejections: rejections + 1,
+            });
+            // 결제한 사람에게 계좌를 다시 넣어 달라고 알린다(REV-02-1#2.8). 알림은 던지지 않고, 거절마다 한 번이다.
+            await requestRefundAccount(supabaseAdmin, {
+              orderId: refundRequest.order_id,
+              amount: Number(refundRequest.amount),
+              reason: "toss_rejected",
+              dedupeKey: `refundAccountRequest:${refundRequestId}:rejected:${rejectedAt}`,
             });
             throw problem(
               422,
