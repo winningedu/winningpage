@@ -64,7 +64,12 @@ const row = (id: number, patch: Record<string, unknown>) => ({
 const ITEMS = [
   row(1, {}),
   row(2, { adjusted: true, paid_amount: 6000 }),
-  row(3, { status_word: "매출취소", manual_refund_available: true }),
+  // 서버는 매출취소한 줄의 상태 말과 정산상태를 함께 "매출취소"로 준다(REV-01#12.11).
+  row(3, {
+    status_word: "매출취소",
+    settlement_status: "매출취소",
+    manual_refund_available: true,
+  }),
 ];
 
 let salesAdjustFails = false;
@@ -83,8 +88,10 @@ beforeEach(() => {
             { service_key: "goal", before_paid: 10000, after_paid: 8000 },
             { service_key: "goal", before_paid: 5000, after_paid: 5500 },
           ],
+          // 주문 a 는 분류가 둘이라 두 줄로 온다.
           cancellations: [
-            { order_id: "a", service_key: "goal", amount: 8000 },
+            { order_id: "a", service_key: "goal", amount: 6000 },
+            { order_id: "a", service_key: "diag", amount: 2000 },
             { order_id: "b", service_key: "goal", amount: 4000 },
             { order_id: "c", service_key: "goal", amount: 1000 },
           ],

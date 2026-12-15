@@ -44,7 +44,7 @@ afterEach(() => {
 });
 
 describe("GET /api/cron/coupon-after-30-days", () => {
-  test("크론 인증이 없으면 401 이고 발급하지 않는다", async () => {
+  test("크론 인증이 없으면 401 이고 발급하지 않는다 (CPN-03#3.9)", async () => {
     expect((await get("Bearer wrong")).status).toBe(401);
     expect(state.calls).toEqual([]);
   });
@@ -69,7 +69,7 @@ describe("GET /api/cron/coupon-after-30-days", () => {
     });
   });
 
-  test("발급 함수가 실패하면 500 이다", async () => {
+  test("발급 함수가 실패하면 500 이다 (CPN-03#3.9)", async () => {
     state.result = { data: null, error: { code: "XX000" } };
 
     expect((await get("Bearer cron-secret")).status).toBe(500);
