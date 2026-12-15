@@ -74,3 +74,7 @@ select * from public.admin_member_permissions where resource_key = 'enrollments'
 commit;
 
 -- 실행 기록
+-- 2026-12-15, 승인: 소유자
+-- dev gjowqdiopinhixfivnkx: 실행 전 메뉴 1행, 역할 권한 1행, 구성원 권한 0행. 실행 후 모두 0행, 접근 기록 1행. 다시 실행: 변경 없음, 기록 1행 그대로.
+-- Winning prod ykrpjcsubmbenfcnwlzd: 실행 전 메뉴 1행, 역할 권한 0행, 구성원 권한 0행. 실행 후 모두 0행, 접근 기록 1행.
+-- Schoolmentor prod aalujumpwlnwlemnqrus: 실행 전 메뉴 1행, 역할 권한 1행, 구성원 권한 0행. 실행 후 모두 0행, 접근 기록 1행.
