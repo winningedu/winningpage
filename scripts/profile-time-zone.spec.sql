@@ -91,8 +91,8 @@ drop trigger zz_spec_handle_new_user on auth.users;
 -- 교사 계정 재발급은 이미 있는 행을 고치므로 시간대 없이도 된다.
 create temp table tz_ids on commit drop as
   with t as (
-    insert into public.tenants (code, name, region, org_type, tier)
-    values ('TZSPEC22', 'tz-spec', '서울', '기관', 'B') returning id
+    insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year)
+    values ('TZSPEC22', 'tz-spec', '서울', '기관', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')) returning id -- tz-literal-ok: 테스트 기관의 시간대
   )
   select id as tenant_id, pg_temp.new_auth('tz-teacher@t.local') as profile_id from t;
 insert into public.profiles (id, name, role, member_type, username, tenant_id, time_zone)

@@ -163,6 +163,7 @@ describe("기관 라우트 응답이 계약 스키마를 통과한다", () => {
       {
         method: "POST",
         body: { name: "한빛고", region: "서울", org_type: "학교", tier: "A" },
+        headers: { "x-time-zone": "America/New_York" },
       },
     );
     expect(r.status).toBe(201);

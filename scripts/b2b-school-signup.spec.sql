@@ -71,8 +71,8 @@ language plpgsql as $$
 declare
   v_id uuid;
 begin
-  insert into public.tenants (code, name, region, org_type, tier)
-  values (p_code, p_code || ' 기관', '서울', p_org_type, 'A')
+  insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year)
+  values (p_code, p_code || ' 기관', '서울', p_org_type, 'A', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')) -- tz-literal-ok: 테스트 기관의 시간대
   returning id into v_id;
   return v_id;
 end $$;
@@ -531,8 +531,8 @@ $$, 'WC097');
 select pg_temp.expect_int('실패한 가입은 문자 인증을 소비하지 않는다',
   (select count(*) from public.phone_verifications where phone = '01050360001' and consumed_at is null), 1);
 
-insert into public.tenants (code, name, region, org_type, tier, is_catch_all)
-  values ('SC222222', '기타', '기타', '기타', 'W', true);
+insert into public.tenants (code, name, region, org_type, tier, is_catch_all, time_zone, school_year)
+  values ('SC222222', '기타', '기타', '기타', 'W', true, 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 select pg_temp.expect_ok('소속 없는 가입', $$select pg_temp.go(32, '{"tenant_id": null}')$$);
 select pg_temp.expect_text('기타 기관에 묶이고 school_name 은 비운다',
   (select (tenant_id = (select id from public.tenants where is_catch_all))::text || ':' || coalesce(school_name, '-')

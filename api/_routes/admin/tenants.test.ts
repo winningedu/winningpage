@@ -51,7 +51,10 @@ import { app } from "#api/_routes/app.js";
 const route = { app, path: "/api/admin/tenants" };
 
 const get = () => callRoute(route);
-const post = (body: unknown) => callRoute(route, { method: "POST", body });
+const post = (
+  body: unknown,
+  headers: Record<string, string> = { "x-time-zone": "America/New_York" },
+) => callRoute(route, { method: "POST", body, headers });
 
 const TENANT_ROW = {
   id: "7f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b",
@@ -201,10 +204,19 @@ describe("POST /api/admin/tenants", () => {
       p_region: "서울",
       p_org_type: "학교",
       p_tier: "W",
+      p_time_zone: "America/New_York",
     });
     // fn_create_tenant 가 auth.uid() 로 최고 관리자를 보고 created_by 를 채우므로 service_role 로 부르지 않는다.
     expect(kit.userClientTokens).toEqual(["admin-token"]);
     expect(kit.state.events).not.toContain("rpc:fn_create_tenant");
+  });
+
+  test("시간대 헤더가 없으면 400 TIME_ZONE_REQUIRED 이고 만들지 않는다", async () => {
+    const r = await post(CREATE, {});
+
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ status: 400, code: "TIME_ZONE_REQUIRED" });
+    expect(kit.userClientTokens).toHaveLength(0);
   });
 
   test.each([

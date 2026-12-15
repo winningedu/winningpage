@@ -58,8 +58,8 @@ language plpgsql as $$
 declare
   v_id uuid;
 begin
-  insert into public.tenants (code, name, region, org_type, tier)
-  values (p_code, 't3-' || p_code, '서울', p_org_type, 'B')
+  insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year)
+  values (p_code, 't3-' || p_code, '서울', p_org_type, 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')) -- tz-literal-ok: 테스트 기관의 시간대
   returning id into v_id;
   return v_id;
 end $$;

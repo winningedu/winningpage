@@ -105,10 +105,10 @@ begin
 end $$;
 
 create temp table fx (k text primary key, v uuid);
-insert into public.tenants (code, name, region, org_type, tier)
-  values ('T9AAAAAA', 't9-a', '서울', '학교', 'B'),
-         ('T9BBBBBB', 't9-b', '서울', '학교', 'B'),
-         ('T9CCCCCC', 't9-c', '서울', '사기업', 'B');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year)
+  values ('T9AAAAAA', 't9-a', '서울', '학교', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')), -- tz-literal-ok: 테스트 기관의 시간대
+         ('T9BBBBBB', 't9-b', '서울', '학교', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')), -- tz-literal-ok: 테스트 기관의 시간대
+         ('T9CCCCCC', 't9-c', '서울', '사기업', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 insert into fx select 'ta', id from public.tenants where code = 'T9AAAAAA';
 insert into fx select 'tb', id from public.tenants where code = 'T9BBBBBB';
 insert into fx select 'tc', id from public.tenants where code = 'T9CCCCCC';
@@ -430,7 +430,7 @@ select pg_temp.expect_bool('update: 대행 세션 id 가 이력에 남는다',
 -- 학생의 학년은 항상 실제 값이고, 학년 있는 학급은 다른 학년의 학생을 어느 길로도 받지 않는다.
 -- 학급과 기관, 학년도의 짝은 3열 FK 가 지킨다.
 -- ---------------------------------------------------------------------
-insert into public.tenants (code, name, region, org_type, tier) values ('T9DDDDDD', 't9-d', '서울', '사기업', 'B');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year) values ('T9DDDDDD', 't9-d', '서울', '사기업', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 insert into fx select 'td', id from public.tenants where code = 'T9DDDDDD';
 insert into fx values
   ('m1', pg_temp.mk_user('t9-m1@t.local')), ('m2', pg_temp.mk_user('t9-m2@t.local')),

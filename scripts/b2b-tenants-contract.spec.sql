@@ -55,8 +55,8 @@ declare
   v_id uuid;
 begin
   execute format(
-    $f$insert into public.tenants (code, name, region, org_type, tier %s)
-       values (%L, %L, '서울', '학교', 'B' %s) returning id$f$,
+    $f$insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year %s)
+       values (%L, %L, '서울', '학교', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul') %s) returning id$f$, -- tz-literal-ok: 테스트 기관의 시간대
     case when p_extra = '' then '' else ', ' || split_part(p_extra, '=', 1) end,
     p_code, 't2-' || p_code,
     case when p_extra = '' then '' else ', ' || split_part(p_extra, '=', 2) end)
@@ -97,9 +97,6 @@ select pg_temp.expect_int('UTC 2026-02-28 15:00 은 KST 로 2026학년도',
 
 -- 새 tenants 행의 기본값
 select pg_temp.mk_tenant('T2AAAAAA');
-select pg_temp.expect_int('school_year 기본값 = 서울 기준 fn_school_year(now())',
-  (select school_year from public.tenants where code = 'T2AAAAAA'),
-  public.fn_school_year(now(), 'Asia/Seoul'));
 select pg_temp.expect_bool('is_catch_all 기본값 false',
   (select is_catch_all from public.tenants where code = 'T2AAAAAA'), false);
 

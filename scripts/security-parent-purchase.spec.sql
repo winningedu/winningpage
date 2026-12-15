@@ -259,7 +259,7 @@ select pg_temp.expect_text('수량 0', pg_temp.buy('parent', 'parent', array['pp
 select pg_temp.expect_text('0원 주문', pg_temp.buy('parent', 'parent', array['pp-free']), 'WC001');
 
 -- 8) 기관 한정 상품(WC064)은 자녀와 학부모 둘 중 한쪽만 기관에 속해도 살 수 있다. 판매 종료 상품은 WC065.
-insert into public.tenants (code, name, region, org_type, tier) values ('T8PPAAAA', 'pp-tenant', '서울', '학교', 'B');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year) values ('T8PPAAAA', 'pp-tenant', '서울', '학교', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 insert into public.products
   (service_key, service_name, name, slug, program_key, list_price, price, duration_months, tenant_id)
 values

@@ -84,10 +84,10 @@ update public.profiles set is_active = false where id = pg_temp.fx('off');
 update public.profiles set name = '삭제된 학생' where id = pg_temp.fx('del');
 
 -- 실제 기관 하나와 기타 소속(catch-all) 기관 하나. 기타 소속은 한 사이트에 하나뿐이라 없을 때만 만든다.
-insert into public.tenants (code, name, region, org_type, tier) values ('HQBSPEC2', '스펙기관', '서울', '학교', 'S');
-insert into public.tenants (code, name, region, org_type, tier, is_catch_all)
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year) values ('HQBSPEC2', '스펙기관', '서울', '학교', 'S', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
+insert into public.tenants (code, name, region, org_type, tier, is_catch_all, time_zone, school_year)
   select 'HQBCATCH', '기타 소속', '서울', '기타', 'S', true
-   where not exists (select 1 from public.tenants where is_catch_all);
+  , 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul') where not exists (select 1 from public.tenants where is_catch_all); -- tz-literal-ok: 테스트 기관의 시간대
 update public.profiles set tenant_id = (select id from public.tenants where code = 'HQBSPEC2')
  where id in (pg_temp.fx('tn'), pg_temp.fx('tp'));
 update public.profiles set tenant_id = (select id from public.tenants where is_catch_all)
