@@ -43,8 +43,8 @@ begin
   raise notice '[PASS] % = %', t, want;
 end $$;
 
-insert into public.tenants (code, name, region, org_type, tier)
-  values ('STAAAAAA', 'st-a', '서울', '학교', 'B');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year)
+  values ('STAAAAAA', 'st-a', '서울', '학교', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 
 -- 새 열은 비어 있다(null 이면 코드의 기본값 7일, 14일을 쓴다)
 select pg_temp.expect_bool('미접속 기준은 기본으로 null',

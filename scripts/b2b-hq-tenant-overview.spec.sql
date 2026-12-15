@@ -50,8 +50,8 @@ declare
   v_id uuid;
 begin
   insert into public.tenants (code, name, region, org_type, tier, school_year,
-                              contract_start_date, contract_end_date, grace_ends_on)
-  values (p_code, 'hqo-' || p_key, '서울', '학교', 'B', 2026, p_start, p_end, p_grace)
+                              contract_start_date, contract_end_date, grace_ends_on, time_zone)
+  values (p_code, 'hqo-' || p_key, '서울', '학교', 'B', 2026, p_start, p_end, p_grace, 'Asia/Seoul') -- tz-literal-ok: 테스트 기관의 시간대
   returning id into v_id;
   insert into fx values (p_key, v_id);
 end $$;
@@ -123,9 +123,9 @@ update public.tenants set trial_start_date = pg_temp.today() + 1, trial_end_date
  where id = pg_temp.fx('trial_later');
 
 -- 기타 소속(is_catch_all)은 전체에서 하나뿐이라 없을 때만 만든다.
-insert into public.tenants (code, name, region, org_type, tier, is_catch_all)
+insert into public.tenants (code, name, region, org_type, tier, is_catch_all, time_zone, school_year)
 select 'HQPPPPPP', 'hqo-etc', '서울', '기타', 'B', true
- where not exists (select 1 from public.tenants where is_catch_all);
+, 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul') where not exists (select 1 from public.tenants where is_catch_all); -- tz-literal-ok: 테스트 기관의 시간대
 
 -- 학생(Q9): A 의 학년도는 2026.
 select pg_temp.mk_user('s_enrolled', pg_temp.fx('A'), 'student');

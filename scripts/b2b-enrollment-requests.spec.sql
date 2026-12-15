@@ -87,9 +87,9 @@ begin
 end $$;
 
 create temp table fx (k text primary key, v uuid);
-insert into public.tenants (code, name, region, org_type, tier)
-  values ('R9AAAAAA', 't19-a', '서울', '학교', 'B'),
-         ('R9BBBBBB', 't19-b', '서울', '학교', 'B');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year)
+  values ('R9AAAAAA', 't19-a', '서울', '학교', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')), -- tz-literal-ok: 테스트 기관의 시간대
+         ('R9BBBBBB', 't19-b', '서울', '학교', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 insert into fx select 'ta', id from public.tenants where code = 'R9AAAAAA';
 insert into fx select 'tb', id from public.tenants where code = 'R9BBBBBB';
 insert into fx values
@@ -197,7 +197,7 @@ select pg_temp.expect_error('request: 로그인하지 않으면 거부(42501)',
 -- ---------------------------------------------------------------------
 -- 다학년 학급: 학생은 항상 실제 학년으로 신청한다. 다학년 학급의 학생은 학년이 바뀌어도 학급을 유지한다.
 -- ---------------------------------------------------------------------
-insert into public.tenants (code, name, region, org_type, tier) values ('R9MMMMMM', 't19-m', '서울', '사기업', 'B');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year) values ('R9MMMMMM', 't19-m', '서울', '사기업', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 insert into fx select 'tm', id from public.tenants where code = 'R9MMMMMM';
 insert into fx values
   ('m1', pg_temp.mk_user('t19-m1@t.local')), ('m2', pg_temp.mk_user('t19-m2@t.local')),

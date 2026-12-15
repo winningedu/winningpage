@@ -79,8 +79,8 @@ language sql as $$
   values (pg_temp.id(p_parent), pg_temp.id(p_student), 'approved', now())
 $$;
 
-insert into public.tenants (code, name, region, org_type, tier)
-values ('PAAAAAAA', 'pa-a', '부산', '캠퍼스', 'B'), ('PBBBBBBB', 'pa-b', '부산', '캠퍼스', 'B');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year)
+values ('PAAAAAAA', 'pa-a', '부산', '캠퍼스', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')), ('PBBBBBBB', 'pa-b', '부산', '캠퍼스', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 insert into fx select 'ta', id from public.tenants where code = 'PAAAAAAA';
 insert into fx select 'tb', id from public.tenants where code = 'PBBBBBBB';
 

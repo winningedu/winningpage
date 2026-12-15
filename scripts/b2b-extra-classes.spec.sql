@@ -103,9 +103,9 @@ begin
 end $$;
 
 create temp table fx (k text primary key, v uuid);
-insert into public.tenants (code, name, region, org_type, tier)
-  values ('TXAAAAAA', 'tx-a', '서울', '사기업', 'B'),
-         ('TXBBBBBB', 'tx-b', '서울', '사기업', 'B');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year)
+  values ('TXAAAAAA', 'tx-a', '서울', '사기업', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')), -- tz-literal-ok: 테스트 기관의 시간대
+         ('TXBBBBBB', 'tx-b', '서울', '사기업', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 insert into fx select 'ta', id from public.tenants where code = 'TXAAAAAA';
 insert into fx select 'tb', id from public.tenants where code = 'TXBBBBBB';
 insert into fx values

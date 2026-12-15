@@ -50,8 +50,8 @@ declare
   v_id uuid;
 begin
   insert into public.tenants (code, name, region, org_type, tier, school_year,
-                              contract_start_date, contract_end_date, term_months)
-  values (p_code, 'hqu-' || p_key, '서울', '학교', 'B', 2026, p_start, pg_temp.today() + 200, p_term_months)
+                              contract_start_date, contract_end_date, term_months, time_zone)
+  values (p_code, 'hqu-' || p_key, '서울', '학교', 'B', 2026, p_start, pg_temp.today() + 200, p_term_months, 'Asia/Seoul') -- tz-literal-ok: 테스트 기관의 시간대
   returning id into v_id;
   insert into fx values (p_key, v_id);
 end $$;

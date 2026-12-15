@@ -55,11 +55,11 @@ end $$;
 
 -- G3 PRD-02#6.8 형식이 정해져 있다: 형식 밖 코드는 tenants 에 저장되지 않는다(23514).
 select pg_temp.expect_text('G3 PRD-02#6.8 7자 코드는 저장 못 한다',
-  pg_temp.state_of($q$insert into public.tenants (code, name, region, org_type, tier) values ('ABCDEFG', 'spec', '서울', '기관', 'B')$q$), '23514');
+  pg_temp.state_of($q$insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year) values ('ABCDEFG', 'spec', '서울', '기관', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul'))$q$), '23514'); -- tz-literal-ok: 테스트 기관의 시간대
 select pg_temp.expect_text('G3 PRD-02#6.8 0 이 든 8자 코드는 저장 못 한다',
-  pg_temp.state_of($q$insert into public.tenants (code, name, region, org_type, tier) values ('ABCDEFG0', 'spec', '서울', '기관', 'B')$q$), '23514');
+  pg_temp.state_of($q$insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year) values ('ABCDEFG0', 'spec', '서울', '기관', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul'))$q$), '23514'); -- tz-literal-ok: 테스트 기관의 시간대
 select pg_temp.expect_text('G3 PRD-02#6.8 소문자 8자 코드는 저장 못 한다',
-  pg_temp.state_of($q$insert into public.tenants (code, name, region, org_type, tier) values ('abcdefgh', 'spec', '서울', '기관', 'B')$q$), '23514');
+  pg_temp.state_of($q$insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year) values ('abcdefgh', 'spec', '서울', '기관', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul'))$q$), '23514'); -- tz-literal-ok: 테스트 기관의 시간대
 
 -- G4 PRD-02#6.8 저장한 뒤에는 바꾸지 못한다: 생성 코드로 저장하고 코드를 바꾸면
 -- P0001, 코드는 그대로다. 이름 같은 다른 칸은 바뀐다.
@@ -73,8 +73,8 @@ declare
   v_code text := public.fn_generate_tenant_code();
   v_id uuid;
 begin
-  insert into public.tenants (code, name, region, org_type, tier)
-  values (v_code, 'spec', '서울', '기관', 'B')
+  insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year)
+  values (v_code, 'spec', '서울', '기관', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')) -- tz-literal-ok: 테스트 기관의 시간대
   returning id into v_id;
   insert into spec_tenant values (v_id, v_code);
 end $$;

@@ -80,9 +80,9 @@ declare
 begin
   insert into public.tenants (code, name, region, org_type, tier,
                               contract_start_date, contract_end_date, grace_ends_on,
-                              trial_start_date, trial_end_date)
+                              trial_start_date, trial_end_date, time_zone, school_year)
   values (p_code, 'trial-' || p_key, '서울', '학교', 'B',
-          p_contract_start, p_contract_end, p_grace, p_trial_start, p_trial_end)
+          p_contract_start, p_contract_end, p_grace, p_trial_start, p_trial_end, 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')) -- tz-literal-ok: 테스트 기관의 시간대
   returning id into v_tenant;
   insert into fx values ('t_' || p_key, v_tenant);
   insert into fx values (p_key, pg_temp.mk_user('trial-' || p_key || '@t.local', v_tenant));

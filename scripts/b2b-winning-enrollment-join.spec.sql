@@ -52,8 +52,8 @@ grant execute on function pg_temp.fx(text) to authenticated, service_role;
 
 -- 이 스펙이 만드는 기타 기관과 겹치지 않게, 이미 있는 기타 기관은 스펙 안에서만 내린다.
 update public.tenants set is_catch_all = false where is_catch_all;
-insert into public.tenants (code, name, region, org_type, tier, contract_start_date)
-values ('WEAAAAAA', 'wej-school', '서울', '학교', 'B', current_date - 10);
+insert into public.tenants (code, name, region, org_type, tier, contract_start_date, time_zone, school_year)
+values ('WEAAAAAA', 'wej-school', '서울', '학교', 'B', current_date - 10, 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 
 insert into public.app_settings (key, value) values ('signup_enabled', 'true'::jsonb)
 on conflict (key) do update set value = 'true'::jsonb;
@@ -250,8 +250,8 @@ exception when others then
 end $$;
 grant execute on function pg_temp.try_sql(text) to authenticated;
 
-insert into public.tenants (code, name, region, org_type, tier, contract_start_date)
-values ('WEBBBBBB', 'wej-other', '서울', '학교', 'B', current_date - 10);
+insert into public.tenants (code, name, region, org_type, tier, contract_start_date, time_zone, school_year)
+values ('WEBBBBBB', 'wej-other', '서울', '학교', 'B', current_date - 10, 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 
 -- c1: 소속 WEAAAAAA 와 그 학적이 있다.
 select format('select public.fn_admin_set_profile_tenant(%L, %L)', pg_temp.fx('c1'), (select id from public.tenants where code = 'WEBBBBBB')) as q \gset

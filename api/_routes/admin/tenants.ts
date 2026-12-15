@@ -16,6 +16,7 @@ import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { getSiteKey } from "#api/_lib/site.js";
+import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
 import { allInOrder } from "#core/concurrency/allInOrder.js";
 import { SITES } from "#core/sites/sites.js";
 import {
@@ -71,12 +72,16 @@ export const tenants = adminFactory
   })
   .post("/", guard, validate("json", createTenantBody), async (c) => {
     const input = c.req.valid("json");
+    // 새 기관의 시간대는 만드는 관리자의 브라우저 시간대다(기본값 없음).
+    const { timeZone } = c.var;
+    if (!timeZone) throw new TimeZoneRequiredError();
 
     const { data, error } = await userClient(c).rpc("fn_create_tenant", {
       p_name: input.name,
       p_region: input.region,
       p_org_type: input.org_type,
       p_tier: input.tier,
+      p_time_zone: timeZone,
     });
     if (error?.code === NOT_SUPER_ADMIN_CODE) {
       throw new ProblemError(

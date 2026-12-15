@@ -90,8 +90,8 @@ returns void language plpgsql as $$
 declare
   v_tenant uuid;
 begin
-  insert into public.tenants (code, name, region, org_type, tier, is_catch_all, contract_start_date)
-  values (p_code, 'tsg-' || p_key, '서울', p_org_type, 'B', p_catch_all, pg_temp.today() - 10)
+  insert into public.tenants (code, name, region, org_type, tier, is_catch_all, contract_start_date, time_zone, school_year)
+  values (p_code, 'tsg-' || p_key, '서울', p_org_type, 'B', p_catch_all, pg_temp.today() - 10, 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')) -- tz-literal-ok: 테스트 기관의 시간대
   returning id into v_tenant;
   insert into fx values ('t_' || p_key, v_tenant);
   insert into fx values (p_key, pg_temp.mk_user('tsg-' || p_key || '@t.local', v_tenant));

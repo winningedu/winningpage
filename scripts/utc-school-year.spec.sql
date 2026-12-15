@@ -38,19 +38,34 @@ select pg_temp.expect_int('2026-12-31 23:59 서울은 2026학년도',
 select pg_temp.expect_int('fn_school_year_kst 가 없다',
   (to_regprocedure('public.fn_school_year_kst(timestamptz)') is not null)::int, 0);
 
--- 새 기관의 학년도 기본값은 기본 시간대(Asia/Seoul) 기준이다.
-insert into public.tenants (code, name, region, org_type, tier)
-values ('U5AAAAAA', 'u-school-year', '서울', '학원', 'B');
-select pg_temp.expect_int('school_year 기본값 = 서울 기준 현재 학년도',
-  (select school_year from public.tenants where code = 'U5AAAAAA'),
-  public.fn_school_year(now(), 'Asia/Seoul'));
+-- 시간대와 학년도에는 기본값이 없다(소유자 결정 2026-12-15).
+select pg_temp.expect_int('tenants.time_zone, school_year 에 기본값이 없다',
+  (select count(*) from information_schema.columns
+    where table_schema = 'public' and table_name = 'tenants'
+      and column_name in ('time_zone', 'school_year') and column_default is not null), 0);
+select pg_temp.expect_int('옛 4인자 fn_create_tenant 가 없다',
+  (to_regprocedure('public.fn_create_tenant(text, text, text, text)') is not null)::int, 0);
+select pg_temp.expect_int('anon 은 fn_create_tenant 를 실행하지 못한다',
+  has_function_privilege('anon', 'public.fn_create_tenant(text, text, text, text, text)', 'execute')::int, 0);
+select pg_temp.expect_int('authenticated 는 fn_create_tenant 를 실행한다',
+  has_function_privilege('authenticated', 'public.fn_create_tenant(text, text, text, text, text)', 'execute')::int, 1);
 
--- fn_create_tenant 는 새 기관의 시간대로 school_year 를 채운다.
+do $$
+begin
+  insert into public.tenants (code, name, region, org_type, tier, school_year)
+  values ('U5AAAAAA', 'u-school-year', '서울', '학원', 'B', 2026);
+  raise exception '[FAIL] time_zone 없이 tenants insert 가 통과했다';
+exception when not_null_violation then
+  raise notice '[PASS] time_zone 없이 tenants insert 는 실패한다';
+end $$;
+
+-- fn_create_tenant 는 받은 시간대를 저장하고 그 시간대로 school_year 를 채운다.
 do $$
 declare
   v_uid uuid := gen_random_uuid();
   v_role uuid;
   v_row public.tenants;
+  v_zone text;
 begin
   insert into auth.users (
     id, instance_id, aud, role, email, encrypted_password,
@@ -60,17 +75,27 @@ begin
     'usy-admin@t.local', 'x', now(), now(),
     '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb);
   insert into public.profiles (id, name, role, email, member_type, time_zone)
-  values (v_uid, 'usy-admin', 'user', 'usy-admin@t.local', 'teacher', 'Asia/Seoul')
+  values (v_uid, 'usy-admin', 'user', 'usy-admin@t.local', 'teacher', 'Europe/Paris') -- tz-literal-ok: 테스트 계정의 시간대 값
   on conflict (id) do nothing;
-  select id into v_role from public.admin_roles where is_super limit 1;
+  insert into public.admin_roles (name, is_super) values ('usy-super', true) returning id into v_role;
   insert into public.admin_members (profile_id, status, role_id) values (v_uid, 'active', v_role);
   perform set_config('request.jwt.claim.sub', v_uid::text, true);
-  v_row := public.fn_create_tenant('u-school-year-2', '서울', '학원', 'B');
-  if v_row.school_year is distinct from public.fn_school_year(now(), v_row.time_zone) then
-    raise exception '[FAIL] fn_create_tenant school_year %, want %',
-      v_row.school_year, public.fn_school_year(now(), v_row.time_zone);
+
+  foreach v_zone in array array[null, '', '   ', 'KST', 'Not/AZone'] loop
+    begin
+      perform public.fn_create_tenant('u-school-year-bad', '서울', '학원', 'B', v_zone);
+      raise exception '[FAIL] fn_create_tenant 가 시간대 % 를 받았다', quote_nullable(v_zone);
+    exception when invalid_parameter_value then
+      raise notice '[PASS] fn_create_tenant 는 시간대 % 를 거절한다', quote_nullable(v_zone);
+    end;
+  end loop;
+
+  v_row := public.fn_create_tenant('u-school-year-2', '서울', '학원', 'B', 'America/Los_Angeles');
+  if v_row.time_zone is distinct from 'America/Los_Angeles'
+     or v_row.school_year is distinct from public.fn_school_year(now(), 'America/Los_Angeles') then
+    raise exception '[FAIL] fn_create_tenant time_zone %, school_year %', v_row.time_zone, v_row.school_year;
   end if;
-  raise notice '[PASS] fn_create_tenant school_year = 기관 시간대 기준';
+  raise notice '[PASS] fn_create_tenant 는 받은 시간대와 그 학년도를 저장한다';
 end $$;
 
 do $$ begin raise notice '=== utc-school-year.spec: 전체 통과 ==='; end $$;
