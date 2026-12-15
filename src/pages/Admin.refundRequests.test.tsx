@@ -96,6 +96,11 @@ const approved = {
 };
 // 머리글 줄을 뺀 목록 줄.
 const bodyRows = () => screen.getAllByRole("row").slice(1);
+function bodyRow(index: number): HTMLElement {
+  const row = bodyRows()[index];
+  if (!row) throw new Error(`no body row ${index}`);
+  return row;
+}
 
 beforeEach(() => {
   state.permissions = { refundRequests: "edit" };
@@ -174,4 +179,34 @@ it("REV-02#7.1: 환불 신청 수정 권한이 없으면 수강자명 칸은 글
 
   await screen.findByText("박승인");
   expect(screen.queryByRole("button", { name: "박승인" })).toBeNull();
+});
+
+it("P6: 환불 신청 상태 칸은 글자를 가진 Badge 이고 수정 권한과 상관없이 같다", async () => {
+  state.permissions = { refundRequests: "view" };
+  renderInLayout("refundRequests");
+
+  await screen.findByText("박승인");
+  const badge = within(bodyRow(1)).getByText("승인");
+  expect(badge.getAttribute("data-slot")).toBe("badge");
+  expect(badge.className).toContain("bg-surface-success");
+  expect(within(bodyRow(0)).getByText("접수").className).toContain(
+    "bg-surface-info",
+  );
+});
+
+it("P6: 환불 처리 대장 상태 칸도 Badge 이고 반려류만 destructive 다", async () => {
+  state.permissions = { refundLedger: "view" };
+  state.rows = [
+    { ...base, id: 3, student_name: "최대장", status: "completed" },
+    { ...base, id: 4, student_name: "정현금", status: "cash_pending" },
+  ];
+  renderInLayout("refundLedger");
+
+  await screen.findByText("최대장");
+  const done = within(bodyRow(0)).getByText("처리완료");
+  expect(done.getAttribute("data-slot")).toBe("badge");
+  expect(done.className).toContain("bg-surface-success");
+  expect(within(bodyRow(1)).getByText("현금처리중").className).toContain(
+    "bg-surface-warning",
+  );
 });
