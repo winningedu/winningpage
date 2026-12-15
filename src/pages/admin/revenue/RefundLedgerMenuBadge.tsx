@@ -8,8 +8,9 @@ export default function RefundLedgerMenuBadge() {
   const { data: open } = useQuery(refundLedgerBadgeQuery);
   if (!open) return null;
   return (
-    <SidebarMenuBadge aria-label={`현금처리중 환불 ${open}건`}>
-      {open}
+    <SidebarMenuBadge>
+      <span className="sr-only">{`현금처리중 환불 ${open}건`}</span>
+      <span aria-hidden="true">{open}</span>
     </SidebarMenuBadge>
   );
 }

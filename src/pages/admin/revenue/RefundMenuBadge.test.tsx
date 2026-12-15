@@ -32,6 +32,7 @@ function renderBadge(open: number) {
 test("처리할 건수를 배지로 보인다", async () => {
   renderBadge(3);
   expect(await screen.findByText("3")).toBeInTheDocument();
+  expect(screen.getByText("처리할 환불 신청 3건")).toBeInTheDocument();
   expect(http.get).toHaveBeenCalledWith(
     "admin/refund-requests/badge",
     expect.anything(),

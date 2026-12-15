@@ -108,9 +108,12 @@ test("마감 처리를 누르면 배지와 대시보드의 미마감 건수가 �
     </QueryClientProvider>,
   );
 
+  const badgeOf = (label: HTMLElement) => label.parentElement as HTMLElement;
   expect(
-    await screen.findByLabelText("미마감 일일 정산 2일"),
-  ).toHaveTextContent("2");
+    within(badgeOf(await screen.findByText("미마감 일일 정산 2일"))).getByText(
+      "2",
+    ),
+  ).toBeInTheDocument();
   const todo = () =>
     screen.getByText("일일정산 미마감 건").closest("div") as HTMLElement;
   await waitFor(() => expect(todo()).toHaveTextContent("2"));
@@ -122,8 +125,10 @@ test("마감 처리를 누르면 배지와 대시보드의 미마감 건수가 �
   );
 
   expect(
-    await screen.findByLabelText("미마감 일일 정산 1일"),
-  ).toHaveTextContent("1");
+    within(badgeOf(await screen.findByText("미마감 일일 정산 1일"))).getByText(
+      "1",
+    ),
+  ).toBeInTheDocument();
   await waitFor(() =>
     expect(within(todo()).queryByText("2")).not.toBeInTheDocument(),
   );
