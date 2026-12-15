@@ -47,10 +47,10 @@ begin
   ) values (
     v_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
     p_email, 'x', now(), now(),
-    '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb
+    '{"provider":"email","providers":["email"]}'::jsonb, '{"time_zone": "Asia/Seoul"}'::jsonb
   );
-  insert into public.profiles (id, name, role, email, member_type)
-  values (v_id, p_email, 'user', p_email, p_member_type);
+  insert into public.profiles (id, name, role, email, member_type, time_zone)
+  values (v_id, p_email, 'user', p_email, p_member_type, 'Asia/Seoul');
   return v_id;
 end $$;
 
@@ -201,12 +201,12 @@ insert into auth.users (
 ) values (
   pg_temp.fx('noprof'), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
   'pes-noprof@t.local', 'x', now(), now(),
-  '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb
+  '{"provider":"email","providers":["email"]}'::jsonb, '{"time_zone": "Asia/Seoul"}'::jsonb
 );
 select pg_temp.as_user(pg_temp.fx('noprof'), 'pes-noprof@t.local');
 set local role authenticated;
 select pg_temp.expect_error('다른 주소로 profiles INSERT 거부',
-  format($f$insert into public.profiles (id, name, role, email) values (%L, 'x', 'user', 'pes-else@t.local')$f$,
+  format($f$insert into public.profiles (id, name, role, email, time_zone) values (%L, 'x', 'user', 'pes-else@t.local', 'Asia/Seoul')$f$,
     pg_temp.fx('noprof')),
   '42501');
 reset role;

@@ -28,8 +28,12 @@ vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
 import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/admin/invite-member" };
-const call = (body: unknown, method = "POST") =>
-  callRoute(route, { method, body });
+const ZONE = "America/Chicago";
+const call = (
+  body: unknown,
+  method = "POST",
+  headers: Record<string, string> = { "x-time-zone": ZONE },
+) => callRoute(route, { method, body, headers });
 
 const INVITED = "target@b.co";
 const BODY = {
@@ -305,13 +309,40 @@ describe("admin/invite-member 권한과 입력", () => {
       status: "invited",
       invited_by: "hq-1",
     });
-    expect(kit.state.upserts.find((u) => u.table === "profiles")?.row).toEqual({
+  });
+
+  test("새 프로필 행은 초대한 관리자의 브라우저 시간대를 담고, 있는 행의 시간대는 덮지 않는다 (CPN-03#3.7)", async () => {
+    const r = await call(BODY);
+
+    expect(r.status).toBe(200);
+    const insert = kit.state.upserts.find((u) => u.table === "profiles");
+    expect(insert?.ignoreDuplicates).toBe(true);
+    expect(insert?.row).toEqual({
       id: "new-1",
       email: INVITED,
       name: "새 관리자",
       role: "user",
+      time_zone: ZONE,
     });
+    expect(
+      kit.state.updates.find((u) => u.table === "profiles")?.values,
+    ).toEqual({ email: INVITED, name: "새 관리자", role: "user" });
   });
+
+  test.each([
+    ["없으면", {}, "TIME_ZONE_REQUIRED"],
+    ["틀리면", { "x-time-zone": "Mars/Base" }, "INVALID_TIME_ZONE"],
+  ])(
+    "시간대 헤더가 %s 400 이고 초대 메일도 보내지 않는다 (CPN-03#3.7)",
+    async (_label, headers, code) => {
+      const r = await call(BODY, "POST", headers);
+
+      expect(r.status).toBe(400);
+      expect(r.body).toMatchObject({ code });
+      expect(invite).not.toHaveBeenCalled();
+      expect(writes()).toEqual([]);
+    },
+  );
 
   describe("서비스 회원 계정", () => {
     beforeEach(() => {

@@ -20,13 +20,18 @@
 //   find-account-by-phone.ts와 같은 이유로 예외다, OTP로 번호 소유를
 //   이미 증명했으므로 "이 번호로 가입한 계정이 없다"는 응답이 안전하다.
 //
+// 계정 확인(2026-12-15), 번호에 걸린 계정이 1개여도 accountId 없이는 바꾸지 않고 같은 409 로 보여 준다.
+//
 // 계정 고르기(2026-11-06, 스쿨멘토), 소속이 다르면 같은 번호로 계정을 따로 만들 수
 // 있어서(결정 r8) "가장 먼저 가입한 계정" 규칙이 맞지 않는다.
-// profiles.phone 매치가 1건이면 accountId 없이 진행하고, 2건 이상이고 accountId가 없으면
+// accountId가 없으면
 // 409 { code:'choose_account', accounts:[{ accountId, maskedId, tenantName }] }를 주고
 // (maskedId는 가린 이메일, 선생님만 가린 로그인 아이디)
 // 인증은 소비하지 않는다. accountId는 이 번호의 매치 목록 안에 있어야 한다(아니면 400,
 // 남의 계정 비밀번호를 id만 알아서 바꾸지 못하게).
+//
+// 관리자 계정(2026-12-15), 휴대폰 경로로는 바꾸지 않는다. 번호를 관리자도 쓰면 adminAccount 만 실어
+// 이메일 링크 재설정을 안내한다.
 //
 // guardian_phone 경로(2026-09-03)
 //   ① profiles.phone 매치를 먼저 본다(기존 동작), 있으면 그 결과만 쓴다.
@@ -80,6 +85,7 @@ interface ProfileMatch {
   email: string | null;
   username: string | null;
   member_type: string | null;
+  role: string | null;
   tenants: { name: string } | null;
 }
 
@@ -141,44 +147,71 @@ function maskEmail(email: string): string {
 async function findAccountsByGuardianPhone(
   supabase: SupabaseClient,
   phone: string,
-): Promise<MatchedAccount[]> {
+): Promise<ChooseCandidate[]> {
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, email")
-    .not("member_type", "is", null)
-    .or(`guardian_phone.eq.${phone},guardian_phone.eq.${toHyphenated(phone)}`);
+    .select(CANDIDATE_COLUMNS)
+    .or(`guardian_phone.eq.${phone},guardian_phone.eq.${toHyphenated(phone)}`)
+    .returns<ProfileMatch[]>();
 
   if (error) throw error;
-  return (data ?? []).filter((row): row is MatchedAccount =>
-    Boolean(row.email),
-  );
+  return (await toCandidates(supabase, data ?? [])).candidates;
 }
 
 /** 이 번호(profiles.phone)로 가입이 끝난 계정 전부. 계정 고르기용이라 아이디와 소속도 함께 읽는다. */
 async function findAllAccountsByPhone(
   supabase: SupabaseClient,
   phone: string,
-): Promise<ChooseCandidate[]> {
+): Promise<{ candidates: ChooseCandidate[]; hasAdmin: boolean }> {
   const { data, error } = await supabase
     .from("profiles")
-    .select(
-      "id, email, username, member_type, tenants!profiles_tenant_id_fkey(name)",
-    )
-    .not("member_type", "is", null)
+    .select(CANDIDATE_COLUMNS)
     .or(`phone.eq.${phone},phone.eq.${toHyphenated(phone)}`)
     .order("created_at", { ascending: true })
     .returns<ProfileMatch[]>();
 
   if (error) throw error;
-  return (data ?? [])
-    .filter((row) => Boolean(row.email))
-    .map((row) => ({
-      id: row.id,
-      email: row.email as string,
-      username: row.username,
-      memberType: row.member_type,
-      tenantName: row.tenants?.name ?? null,
-    }));
+  return toCandidates(supabase, data ?? []);
+}
+
+const CANDIDATE_COLUMNS =
+  "id, email, username, member_type, role, tenants!profiles_tenant_id_fkey(name)";
+
+/**
+ * 조회한 프로필에서 휴대폰 경로로 바꿀 수 있는 계정만 남긴다. 관리자(profiles.role 이 admin 이거나 admin_members 에
+ * 있는 직원, 상태 무관)는 member_type 이 있어도 뺀다. member_type 이 없는 계정은 가입이 끝나지 않아 뺀다.
+ */
+async function toCandidates(
+  supabase: SupabaseClient,
+  rows: ProfileMatch[],
+): Promise<{ candidates: ChooseCandidate[]; hasAdmin: boolean }> {
+  if (rows.length === 0) return { candidates: [], hasAdmin: false };
+
+  const { data: staff, error } = await supabase
+    .from("admin_members")
+    .select("profile_id")
+    .in(
+      "profile_id",
+      rows.map((row) => row.id),
+    );
+  if (error) throw error;
+
+  const staffIds = new Set((staff ?? []).map((row) => row.profile_id));
+  const isAdmin = (row: ProfileMatch) =>
+    row.role === "admin" || staffIds.has(row.id);
+
+  return {
+    candidates: rows
+      .filter((row) => !isAdmin(row) && row.member_type && row.email)
+      .map((row) => ({
+        id: row.id,
+        email: row.email as string,
+        username: row.username,
+        memberType: row.member_type,
+        tenantName: row.tenants?.name ?? null,
+      })),
+    hasAdmin: rows.some(isAdmin),
+  };
 }
 
 /** 앞 3글자만 남기고 나머지를 *로 가린다(find-account-by-phone.ts의 동명 헬퍼와 동일, 결정 80). */
@@ -214,7 +247,7 @@ export function resolveResetTarget(
 }
 
 const guard = publicRoute({
-  unhandledMessage: "비밀번호 재설정 중 오류가 발생했습니다.",
+  unhandledMessage: "비밀번호 재설정 중 오류가 났어요.",
   logLabel: "reset-password-by-phone",
   headers: { "Cache-Control": "no-store" },
 });
@@ -228,7 +261,7 @@ export const resetPasswordByPhone = publicFactory
     if (!isValidMobile(phone)) {
       throw new ProblemError(
         400,
-        "휴대폰 번호 형식이 올바르지 않습니다.",
+        "휴대폰 번호 형식이 올바르지 않아요.",
         RESET_PASSWORD_ERROR.INVALID_PHONE,
       );
     }
@@ -278,15 +311,59 @@ export const resetPasswordByPhone = publicFactory
     // SMS 인증부터 반복해야 한다. 계정을 찾지 못했을 때(found:false)도
     // 마찬가지로 소비하지 않는다, 재설정이 실제로 일어나지 않았다.
     const accountId = body.accountId ?? null;
-    const candidates = await findAllAccountsByPhone(supabase, phone);
+    const { candidates, hasAdmin } = await findAllAccountsByPhone(
+      supabase,
+      phone,
+    );
+    const adminNotice = hasAdmin ? { adminAccount: true } : {};
 
-    if (candidates.length >= 2 && !accountId) {
+    const guardianAccounts = candidates.length
+      ? []
+      : await findAccountsByGuardianPhone(supabase, phone);
+    // 화면에 보여 주고 확인받는 계정 목록. 번호 매치가 없을 때만 학부모 번호 매치를 쓴다.
+    const matches = candidates.length ? candidates : guardianAccounts;
+    if (accountId && !matches.some((candidate) => candidate.id === accountId)) {
+      throw new ProblemError(
+        400,
+        "선택한 계정을 찾을 수 없어요.",
+        RESET_PASSWORD_ERROR.ACCOUNT_NOT_FOUND,
+      );
+    }
+
+    const phoneAccount =
+      candidates.find((candidate) => candidate.id === accountId) ??
+      candidates[0] ??
+      null;
+    const target = resolveResetTarget(phoneAccount, guardianAccounts);
+
+    if (target.kind === "multiple") {
       throw new ProblemError(
         409,
-        "이 번호로 가입한 계정이 여러 개예요. 계정을 골라 주세요.",
+        "학부모 번호로 여러 계정이 등록돼 있어요. 이메일로 비밀번호를 재설정해 주세요.",
+        RESET_PASSWORD_ERROR.MULTIPLE_ACCOUNTS,
+        {
+          masked_emails: target.accounts.map((m) => maskEmail(m.email)),
+          ...adminNotice,
+        },
+      );
+    }
+
+    if (target.kind === "none") {
+      return c.json({
+        found: false,
+        detail: "해당 번호로 등록된 계정이 없어요.",
+        ...adminNotice,
+      } satisfies Response);
+    }
+
+    // 계정이 1개여도 어느 계정인지 보여 주고 확인받는다(2026-12-15). 인증은 소비하지 않는다.
+    if (!accountId) {
+      throw new ProblemError(
+        409,
+        "비밀번호를 바꿀 계정을 확인해 주세요.",
         RESET_PASSWORD_ERROR.CHOOSE_ACCOUNT,
         {
-          accounts: candidates.map((candidate) => ({
+          accounts: matches.map((candidate) => ({
             accountId: candidate.id,
             maskedId:
               candidate.memberType === "teacher" && candidate.username
@@ -294,43 +371,9 @@ export const resetPasswordByPhone = publicFactory
                 : maskEmail(candidate.email),
             tenantName: candidate.tenantName,
           })),
+          ...adminNotice,
         },
       );
-    }
-
-    if (
-      accountId &&
-      !candidates.some((candidate) => candidate.id === accountId)
-    ) {
-      throw new ProblemError(
-        400,
-        "선택한 계정을 찾을 수 없습니다.",
-        RESET_PASSWORD_ERROR.ACCOUNT_NOT_FOUND,
-      );
-    }
-
-    const phoneAccount = accountId
-      ? (candidates.find((candidate) => candidate.id === accountId) ?? null)
-      : (candidates[0] ?? null);
-    const guardianAccounts = phoneAccount
-      ? []
-      : await findAccountsByGuardianPhone(supabase, phone);
-    const target = resolveResetTarget(phoneAccount, guardianAccounts);
-
-    if (target.kind === "multiple") {
-      throw new ProblemError(
-        409,
-        "학부모 번호로 여러 계정이 등록돼 있습니다. 이메일로 비밀번호를 재설정해 주세요.",
-        RESET_PASSWORD_ERROR.MULTIPLE_ACCOUNTS,
-        { masked_emails: target.accounts.map((m) => maskEmail(m.email)) },
-      );
-    }
-
-    if (target.kind === "none") {
-      return c.json({
-        found: false,
-        detail: "해당 번호로 등록된 계정이 없습니다.",
-      } satisfies Response);
     }
 
     const { account, via } = target;
@@ -385,7 +428,7 @@ export const resetPasswordByPhone = publicFactory
       }
       throw new ProblemError(
         500,
-        "비밀번호 재설정에 실패했습니다. 다시 시도해 주세요.",
+        "비밀번호 재설정에 실패했어요. 다시 시도해 주세요.",
         RESET_PASSWORD_ERROR.UPDATE_FAILED,
       );
     }

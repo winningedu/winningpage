@@ -55,7 +55,8 @@ const KIM = {
   id: "p-kim",
   name: "김학생",
   member_type: "student",
-  guardian_phone: "010-0000-0000",
+  // 상세 응답은 가린 값이다(A3). 원본은 contact 로만 온다.
+  guardian_phone: "010-****-0000",
   created_at: "2026-01-01T00:00:00Z",
 };
 
@@ -68,7 +69,7 @@ beforeEach(() => {
       phone: null,
       email: null,
       landline: null,
-      guardian_phone: KIM.guardian_phone,
+      guardian_phone: "010-0000-0000",
       links: [],
     },
     "admin/members/p-kim/links": { items: [] },
@@ -90,6 +91,7 @@ async function openGuardianPhone() {
   const rendered = renderMembers("/admin/members/p-kim");
   fireEvent.click(await screen.findByRole("button", { name: "마스킹 해제" }));
   const input = await screen.findByLabelText("학부모 핸드폰");
+  expect(input).toHaveValue("010-0000-0000");
   const row = input.closest("div")?.parentElement as HTMLElement;
   return {
     ...rendered,
@@ -99,9 +101,10 @@ async function openGuardianPhone() {
   };
 }
 
-test("학부모 핸드폰은 그 필드만 PATCH 로 보내고 상세와 목록 캐시를 맞춘다", async () => {
+test("A4: 학부모 핸드폰은 그 필드만 PATCH 로 보내고 상세와 목록 캐시를 맞춘다", async () => {
   http.patch.mockReturnValue({
-    json: async () => ({ ...KIM, guardian_phone: "010-1111-2222" }),
+    // 수정 응답도 가린 값이다(A3).
+    json: async () => ({ ...KIM, guardian_phone: "010-****-2222" }),
   });
   const { input, save, queryClient } = await openGuardianPhone();
 
@@ -119,14 +122,16 @@ test("학부모 핸드폰은 그 필드만 PATCH 로 보내고 상세와 목록 
   expect(
     queryClient.getQueryData<typeof KIM>(memberKeys.detail("p-kim"))
       ?.guardian_phone,
-  ).toBe("010-1111-2222");
+  ).toBe("010-****-2222");
+  // 해제 상태의 입력 칸에는 방금 저장한 원본이 남는다.
+  expect(input).toHaveValue("010-1111-2222");
   // 저장 뒤 다시 읽지 않는다.
   expect(
     http.get.mock.calls.filter((call) => call[0] === "admin/members/p-kim"),
   ).toHaveLength(1);
 });
 
-test("학부모 핸드폰을 비워 저장하면 null 로 보낸다", async () => {
+test("A4: 학부모 핸드폰을 비워 저장하면 null 로 보낸다", async () => {
   http.patch.mockReturnValue({
     json: async () => ({ ...KIM, guardian_phone: null }),
   });
@@ -142,7 +147,7 @@ test("학부모 핸드폰을 비워 저장하면 null 로 보낸다", async () =
   );
 });
 
-test("학부모 핸드폰 저장이 실패하면 서버 안내를 토스트로 보인다", async () => {
+test("A4: 학부모 핸드폰 저장이 실패하면 서버 안내를 토스트로 보인다", async () => {
   http.patch.mockReturnValue({
     json: async () => {
       throw new ApiError({
@@ -165,7 +170,7 @@ test("학부모 핸드폰 저장이 실패하면 서버 안내를 토스트로 �
   });
 });
 
-test("저장하는 동안 저장 버튼이 잠긴다", async () => {
+test("A4: 저장하는 동안 저장 버튼이 잠긴다", async () => {
   http.patch.mockReturnValue({ json: () => new Promise(() => {}) });
   const { input, save } = await openGuardianPhone();
 

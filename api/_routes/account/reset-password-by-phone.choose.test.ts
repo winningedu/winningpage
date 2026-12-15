@@ -108,12 +108,47 @@ beforeEach(() => {
 });
 
 describe("reset-password-by-phone chooseAccount", () => {
-  test("계정이 1개면 accountId 없이 바로 재설정한다", async () => {
+  test("계정이 1개여도 accountId 가 없으면 409 로 가린 계정을 보여주고 인증을 소비하지 않는다", async () => {
     db.tables.profiles?.pop();
     const res = await reset();
-    expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ found: true, via: "phone" });
-    expect(db.passwordUpdates.map((u) => u.id)).toEqual(["p1"]);
+    expect(res.status).toBe(409);
+    expect(res.body).toMatchObject({
+      code: "choose_account",
+      accounts: [
+        {
+          accountId: "p1",
+          maskedId: "fi****@ex***.com",
+          tenantName: "한빛중학교",
+        },
+      ],
+    });
+    expect(db.passwordUpdates).toEqual([]);
+    expect(verification()?.consumed_at).toBeNull();
+  });
+
+  test("학부모 번호로 찾은 계정이 1개여도 확인을 받고, 확인하면 그 계정만 재설정한다", async () => {
+    db.tables.profiles = [
+      {
+        id: "k1",
+        email: "kid1@example.com",
+        phone: null,
+        guardian_phone: "01012345678",
+        member_type: "student",
+        tenant_id: "t-school",
+      },
+    ];
+    const first = await reset();
+    expect(first.status).toBe(409);
+    expect(first.body).toMatchObject({
+      code: "choose_account",
+      accounts: [{ accountId: "k1", maskedId: "ki****@ex***.com" }],
+    });
+    expect(verification()?.consumed_at).toBeNull();
+
+    const second = await reset({ accountId: "k1" });
+    expect(second.status).toBe(200);
+    expect(second.body).toMatchObject({ found: true, via: "guardian_phone" });
+    expect(db.passwordUpdates.map((u) => u.id)).toEqual(["k1"]);
   });
 
   test("chooseAccount 를 보내지 않아도 계정이 2개 이상이면 409 로 고르게 한다", async () => {
@@ -178,13 +213,6 @@ describe("reset-password-by-phone chooseAccount", () => {
     expect(res.status).toBe(400);
     expect(db.passwordUpdates).toEqual([]);
     expect(verification()?.consumed_at).toBeNull();
-  });
-
-  test("계정이 1개면 고르게 하지 않고 바로 재설정한다", async () => {
-    db.tables.profiles?.pop();
-    const res = await reset({ chooseAccount: true });
-    expect(res.status).toBe(200);
-    expect(db.passwordUpdates.map((u) => u.id)).toEqual(["p1"]);
   });
 
   test("chooseAccount 없이 보낸 accountId 도 매치 목록 안이면 그 계정을 재설정한다", async () => {
@@ -381,6 +409,91 @@ describe("reset-password-by-phone 새 비밀번호 직접 설정", () => {
   });
 });
 
+// 관리자 계정은 휴대폰 경로로 바꾸지 않고, 번호를 같이 쓰면 이메일 재설정을 안내할 수 있게 알린다.
+describe("reset-password-by-phone 관리자 계정", () => {
+  const admin = {
+    id: "a1",
+    email: "boss@example.com",
+    username: "boss",
+    phone: "010-1234-5678",
+    member_type: null,
+    role: "admin",
+  };
+
+  test("번호를 관리자와 같이 쓰면 409 에 adminAccount 를 싣고 관리자는 목록에서 뺀다", async () => {
+    db.tables.profiles?.splice(1, 1, admin);
+    const res = await reset();
+    expect(res.status).toBe(409);
+    expect(res.body).toMatchObject({
+      code: "choose_account",
+      adminAccount: true,
+      accounts: [{ accountId: "p1" }],
+    });
+    expect((res.body as { accounts: unknown[] }).accounts).toHaveLength(1);
+    expect(JSON.stringify(res.body)).not.toContain("boss");
+    expect(JSON.stringify(res.body)).not.toContain("bo*");
+    expect(verification()?.consumed_at).toBeNull();
+  });
+
+  test("admin_members 에 있는 직원(member_type 없음, role user)도 관리자로 알린다", async () => {
+    db.tables.profiles = [{ ...admin, role: "user" }];
+    db.tables.admin_members = [{ profile_id: "a1", status: "active" }];
+    const res = await reset();
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ found: false, adminAccount: true });
+    expect(verification()?.consumed_at).toBeNull();
+  });
+
+  test.each([
+    ["member_type 없는 관리자", admin],
+    ["member_type 이 있는 관리자", { ...admin, member_type: "student" }],
+  ])("%s 의 accountId 를 보내도 400 이고 바꾸지 않는다", async (_n, row) => {
+    db.tables.profiles?.push(row);
+    const res = await reset({ accountId: "a1" });
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({ code: "account_not_found" });
+    expect(db.passwordUpdates).toEqual([]);
+    expect(verification()?.consumed_at).toBeNull();
+  });
+
+  test("학부모 번호로 걸린 관리자 계정도 바꾸지 않는다", async () => {
+    db.tables.profiles = [
+      {
+        ...admin,
+        phone: null,
+        guardian_phone: "01012345678",
+        member_type: "student",
+      },
+    ];
+    const res = await reset({ accountId: "a1" });
+    expect(res.status).toBe(400);
+    expect(db.passwordUpdates).toEqual([]);
+  });
+
+  test("학부모 번호 계정이 여럿이고 관리자도 번호를 쓰면 multiple_accounts 에도 adminAccount 를 싣는다", async () => {
+    const kid = {
+      phone: null,
+      guardian_phone: "01012345678",
+      member_type: "student",
+    };
+    db.tables.profiles = [
+      admin,
+      { ...kid, id: "k1", email: "kid1@example.com" },
+      { ...kid, id: "k2", email: "kid2@example.com" },
+    ];
+    const res = await reset();
+    expect(res.body).toMatchObject({
+      code: "multiple_accounts",
+      adminAccount: true,
+    });
+  });
+
+  test("관리자가 번호를 쓰지 않으면 adminAccount 를 싣지 않는다", async () => {
+    const res = await reset();
+    expect(res.body).not.toHaveProperty("adminAccount");
+  });
+});
+
 describe("reset-password-by-phone 응답 헤더", () => {
   test("응답에 Cache-Control: no-store 를 싣는다", async () => {
     const res = await reset();
@@ -395,7 +508,7 @@ describe("reset-password-by-phone 실패 응답", () => {
     expect(res.status).toBe(400);
     expect(res.body).toMatchObject({
       code: "invalid_phone",
-      detail: "휴대폰 번호 형식이 올바르지 않습니다.",
+      detail: "휴대폰 번호 형식이 올바르지 않아요.",
     });
   });
 
@@ -404,7 +517,7 @@ describe("reset-password-by-phone 실패 응답", () => {
     expect(res.status).toBe(400);
     expect(res.body).toMatchObject({
       code: "account_not_found",
-      detail: "선택한 계정을 찾을 수 없습니다.",
+      detail: "선택한 계정을 찾을 수 없어요.",
     });
     expect(verification()?.consumed_at).toBeNull();
   });
@@ -441,7 +554,7 @@ describe("reset-password-by-phone 실패 응답", () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
       found: false,
-      detail: "해당 번호로 등록된 계정이 없습니다.",
+      detail: "해당 번호로 등록된 계정이 없어요.",
     });
     expect(verification()?.consumed_at).toBeNull();
   });

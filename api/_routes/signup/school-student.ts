@@ -4,7 +4,7 @@
 //
 //   200 { linkCode, tenantName }
 //   400 VALIDATION_FAILED(본문 칸, errors[].path 가 칸 이름) / VALIDATION { field }(토큰 이메일, DB 가 가린 칸)
-//       / CLASS_REQUIRED / CLASS_INVALID / CLIENT_IP_MISSING / IDENTITY_REQUIRED 등 가입 확정 오류
+//       / TIME_ZONE_REQUIRED / CLASS_REQUIRED / CLASS_INVALID / CLIENT_IP_MISSING / IDENTITY_REQUIRED 등 가입 확정 오류
 //   401 UNAUTHENTICATED, 403 EMAIL_NOT_VERIFIED, 404 NOT_FOUND(위닝 배포) / TENANT_NOT_FOUND, 429 WC068
 //
 // 검사 순서는 사이트 게이트, 이메일 인증, 교사 합성 이메일, 요청 IP, 본문 형식이다(본문 검증 앞의 검사는 gate 미들웨어).
@@ -22,6 +22,7 @@ import {
   assertStudentEmail,
   signUpSchoolStudent,
 } from "#api/_lib/signup/schoolStudent.js";
+import { recordSignupTimeZone } from "#api/_lib/signup/signupTimeZone.js";
 import {
   schoolStudentBody,
   type schoolStudentResponseSchema,
@@ -44,6 +45,11 @@ const gate = userFactory.createMiddleware(async (c, next) => {
 export const schoolStudent = userFactory
   .createApp()
   .post("/", guard, gate, validate("json", schoolStudentBody), async (c) => {
+    await recordSignupTimeZone(
+      c.var.supabaseAdmin,
+      c.var.user.id,
+      c.var.timeZone,
+    );
     const result = await signUpSchoolStudent(
       c.var.supabaseAdmin,
       c.var.user.id,

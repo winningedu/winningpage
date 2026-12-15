@@ -28,6 +28,7 @@ export interface KitState {
   inserts: { table: string; row: Record<string, unknown> }[];
   /** upsert() 로 쓴 행과 충돌 열. 에러는 insertErrors 를 따른다. */
   upserts: {
+    ignoreDuplicates?: boolean | undefined;
     table: string;
     row: Record<string, unknown>;
     onConflict: string | undefined;
@@ -321,10 +322,15 @@ export function createFakeAdmin(state: KitState) {
       };
       chain.upsert = (
         row: Record<string, unknown>,
-        options?: { onConflict?: string },
+        options?: { onConflict?: string; ignoreDuplicates?: boolean },
       ) => {
         state.events.push(`upsert:${table}`);
-        state.upserts.push({ table, row, onConflict: options?.onConflict });
+        state.upserts.push({
+          table,
+          row,
+          onConflict: options?.onConflict,
+          ignoreDuplicates: options?.ignoreDuplicates,
+        });
         // upsert(...).select().single() 로 저장된 행을 읽는 호출부도 흉내 낸다.
         return Object.assign(
           Promise.resolve({ error: state.insertErrors[table] ?? null }),

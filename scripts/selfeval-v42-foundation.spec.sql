@@ -53,9 +53,9 @@ insert into auth.users (id, instance_id, aud, role, email, encrypted_password, c
   ('00000000-0000-0000-0000-0000000042a2', '00000000-0000-0000-0000-000000000000',
     'authenticated', 'authenticated', 'sev42-b@t.local', 'x', now(), now(),
     '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb);
-insert into public.profiles (id, name, role, email)
-  values ('00000000-0000-0000-0000-0000000042a1', 'sev42-a', 'user', 'sev42-a@t.local'),
-  ('00000000-0000-0000-0000-0000000042a2', 'sev42-b', 'user', 'sev42-b@t.local')
+insert into public.profiles (id, name, role, email, time_zone)
+  values ('00000000-0000-0000-0000-0000000042a1', 'sev42-a', 'user', 'sev42-a@t.local', 'Asia/Seoul'),
+  ('00000000-0000-0000-0000-0000000042a2', 'sev42-b', 'user', 'sev42-b@t.local', 'Asia/Seoul')
   on conflict (id) do nothing;
 insert into public.selfeval_sessions (id, profile_id)
   values ('00000000-0000-0000-0000-0000000042b1', '00000000-0000-0000-0000-0000000042a1');
