@@ -122,7 +122,7 @@ function Difference({ amount }: { amount: number }) {
     <span
       className={cn(
         amount > 0 && "text-green-600",
-        amount < 0 && "text-red-600",
+        amount < 0 && "text-destructive",
       )}
     >
       {amount > 0 && "+"}
