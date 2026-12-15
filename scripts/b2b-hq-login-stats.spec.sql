@@ -75,7 +75,7 @@ insert into fx values
 create function pg_temp.fx(p_k text) returns uuid language sql as $$ select v from fx where k = p_k $$;
 insert into public.qa_accounts (profile_id) values (pg_temp.fx('qa'));
 
-insert into public.tenants (code, name, region, org_type, tier) values ('HQSPECAB', '스펙고', '서울', '학교', 'S')
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year) values ('HQSPECAB', '스펙고', '서울', '학교', 'S', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')) -- tz-literal-ok: 테스트 기관의 시간대
   on conflict do nothing;
 update public.profiles set tenant_id = (select id from public.tenants where code = 'HQSPECAB')
  where id = pg_temp.fx('s1');

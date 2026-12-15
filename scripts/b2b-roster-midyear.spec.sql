@@ -87,9 +87,9 @@ begin
 end $$;
 
 create temp table fx (k text primary key, v uuid);
-insert into public.tenants (code, name, region, org_type, tier)
-  values ('RMAAAAAA', 'rm-a', '서울', '사기업', 'B'),
-         ('RMBBBBBB', 'rm-b', '서울', '사기업', 'B');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year)
+  values ('RMAAAAAA', 'rm-a', '서울', '사기업', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')), -- tz-literal-ok: 테스트 기관의 시간대
+         ('RMBBBBBB', 'rm-b', '서울', '사기업', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 insert into fx select 'ta', id from public.tenants where code = 'RMAAAAAA';
 insert into fx select 'tb', id from public.tenants where code = 'RMBBBBBB';
 insert into fx values
@@ -242,7 +242,7 @@ select pg_temp.expect_error('limit: 이름이 50자를 넘으면 거부(CHECK)',
 -- ---------------------------------------------------------------------
 -- 다학년 줄(mixed): 학생의 학년은 그대로 두고 학급만 다학년 학급으로 옮긴다. 가입 전 줄은 학년 없이도 저장된다.
 -- ---------------------------------------------------------------------
-insert into public.tenants (code, name, region, org_type, tier) values ('RMSSSSSS', 'rm-s', '서울', '학교', 'B');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year) values ('RMSSSSSS', 'rm-s', '서울', '학교', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 insert into fx select 'ts', id from public.tenants where code = 'RMSSSSSS';
 insert into fx values
   ('w1', pg_temp.mk_user('rm-w1@t.local')), ('w2', pg_temp.mk_user('rm-w2@t.local')),

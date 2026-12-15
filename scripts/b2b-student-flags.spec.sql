@@ -72,11 +72,11 @@ begin
 end $$;
 
 create temp table fx (k text primary key, v uuid);
-insert into public.tenants (code, name, region, org_type, tier)
-  values ('SFAAAAAA', 'sf-a', '서울', '학교', 'B');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year)
+  values ('SFAAAAAA', 'sf-a', '서울', '학교', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 insert into fx select 'ta', id from public.tenants where code = 'SFAAAAAA';
-insert into public.tenants (code, name, region, org_type, tier)
-  values ('SFBBBBBB', 'sf-b', '서울', '학교', 'B');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year)
+  values ('SFBBBBBB', 'sf-b', '서울', '학교', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 insert into fx select 'tb', id from public.tenants where code = 'SFBBBBBB';
 insert into fx values ('s1', pg_temp.mk_user('sf-s1@t.local'));
 create function pg_temp.fx(p_k text) returns uuid language sql as $$ select v from fx where k = p_k $$;

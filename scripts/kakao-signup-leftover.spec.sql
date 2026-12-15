@@ -73,8 +73,8 @@ select pg_temp.expect_text('관리자 초대 계정', pg_temp.outcome('staff@kak
 -- 5) 선생님 행이 있는 계정: refused
 insert into fx values ('teacher', pg_temp.mk_auth('teacher@kakao-spec.test'));
 select pg_temp.mk_profile((select v from fx where k = 'teacher'), 'teacher@kakao-spec.test', 'user', null);
-insert into public.tenants (code, name, region, org_type, tier)
-  values ('KKSPECAA', 'kakao-spec', '서울', '학교', 'B');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year)
+  values ('KKSPECAA', 'kakao-spec', '서울', '학교', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 insert into public.teachers (tenant_id, name, phone, role, login_id, profile_id)
   values (
     (select id from public.tenants where code = 'KKSPECAA'),

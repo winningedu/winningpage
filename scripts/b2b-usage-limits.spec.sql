@@ -98,8 +98,8 @@ returns void language plpgsql as $$
 declare
   v_tenant uuid;
 begin
-  insert into public.tenants (code, name, region, org_type, tier, contract_start_date, term_months, contract_end_date)
-  values (p_code, 't22-' || p_key, '서울', '학교', 'B', p_start, p_term, p_end)
+  insert into public.tenants (code, name, region, org_type, tier, contract_start_date, term_months, contract_end_date, time_zone, school_year)
+  values (p_code, 't22-' || p_key, '서울', '학교', 'B', p_start, p_term, p_end, 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')) -- tz-literal-ok: 테스트 기관의 시간대
   returning id into v_tenant;
   insert into fx values ('t_' || p_key, v_tenant);
   insert into fx values (p_key, pg_temp.mk_user('t22-' || p_key || '@t.local', v_tenant));

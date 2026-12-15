@@ -140,8 +140,8 @@ select pg_temp.expect_int('tenant_id 는 null 을 허용한다', (
 select pg_temp.expect_int('위에서 넣은 공통 행은 tenant_id 가 null 이다', (
   select count(*) from public.footer_operator_images where title like 'spec-%' and tenant_id is null), 3);
 
-insert into public.tenants (code, name, region, org_type, tier)
-  values ('FPAAAAAA', 'spec-footer-tenant', '서울', '학교', 'B');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year)
+  values ('FPAAAAAA', 'spec-footer-tenant', '서울', '학교', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 insert into fx select 'tenant', id from public.tenants where code = 'FPAAAAAA';
 
 select pg_temp.expect_int('실제 기관을 대상으로 한 행이 들어간다',

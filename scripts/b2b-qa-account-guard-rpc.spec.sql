@@ -82,8 +82,8 @@ language plpgsql as $$
 declare
   v_id uuid;
 begin
-  insert into public.tenants (code, name, region, org_type, tier, is_catch_all, contract_start_date)
-  values (p_code, 'qrpc-' || p_code, '서울', case when p_catch_all then '기타' else '학교' end, 'B', p_catch_all, current_date - 10)
+  insert into public.tenants (code, name, region, org_type, tier, is_catch_all, contract_start_date, time_zone, school_year)
+  values (p_code, 'qrpc-' || p_code, '서울', case when p_catch_all then '기타' else '학교' end, 'B', p_catch_all, current_date - 10, 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')) -- tz-literal-ok: 테스트 기관의 시간대
   returning id into v_id;
   return v_id;
 end $$;

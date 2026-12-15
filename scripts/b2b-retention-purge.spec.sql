@@ -84,8 +84,8 @@ begin
 end $$;
 
 create temp table fx (k text primary key, v uuid);
-insert into public.tenants (code, name, region, org_type, tier)
-  values ('RPAAAAAA', 't23-a', '서울', '학교', 'B');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year)
+  values ('RPAAAAAA', 't23-a', '서울', '학교', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 insert into fx select 'ta', id from public.tenants where code = 'RPAAAAAA';
 insert into fx values
   ('old', pg_temp.mk_user('t23-old@t.local')),       -- 3년 전 졸업
@@ -168,8 +168,8 @@ insert into public.profile_login_slots (profile_id, slot_start) values
   (pg_temp.fx('active'), now());
 
 -- 기관마다 따로(결정 64): 한 기관의 졸업이 2년 지났어도 다른 기관의 학적, 이력, 특이학생, 상담 상태는 지우지 않는다.
-insert into public.tenants (code, name, region, org_type, tier)
-  values ('RPBBBBBB', 't23-b', '서울', '학교', 'B');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year)
+  values ('RPBBBBBB', 't23-b', '서울', '학교', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 insert into fx select 'tb', id from public.tenants where code = 'RPBBBBBB';
 insert into fx values
   ('sp_grad', pg_temp.mk_user('t23-spg@t.local')),   -- A 3년 전 졸업, B 한 달 전 졸업
@@ -291,9 +291,9 @@ create function pg_temp.today() returns date language sql as $$ select (now() at
 create function pg_temp.mk_tenant(p_k text, p_code text, p_end date, p_grace date) returns void
 language plpgsql as $$
 begin
-  insert into public.tenants (code, name, region, org_type, tier, contract_start_date, contract_end_date, grace_ends_on)
+  insert into public.tenants (code, name, region, org_type, tier, contract_start_date, contract_end_date, grace_ends_on, time_zone, school_year)
   values (p_code, 't23-' || p_k, '서울', '학교', 'B',
-    case when p_end is null then null else p_end - 200 end, p_end, p_grace);
+    case when p_end is null then null else p_end - 200 end, p_end, p_grace, 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
   insert into fx select 'ten_' || p_k, id from public.tenants where code = p_code;
 end $$;
 

@@ -126,24 +126,34 @@ end $$;
 -- ---------------------------------------------------------------------
 -- tenants.time_zone, profiles.time_zone
 -- ---------------------------------------------------------------------
+-- 빈 DB 에서는 행이 없어 통과한다.
 select pg_temp.expect_text('tenants: 기존 행은 모두 Asia/Seoul',
-  (select coalesce(string_agg(distinct time_zone, ','), 'none') from public.tenants), 'Asia/Seoul');
+  (select coalesce(string_agg(distinct time_zone, ','), 'Asia/Seoul') from public.tenants), 'Asia/Seoul'); -- tz-literal-ok: 적용 전 행의 백필 값
 select pg_temp.expect_text('profiles: 기존 행은 모두 Asia/Seoul',
-  (select coalesce(string_agg(distinct time_zone, ','), 'none') from public.profiles), 'Asia/Seoul');
+  (select coalesce(string_agg(distinct time_zone, ','), 'Asia/Seoul') from public.profiles), 'Asia/Seoul'); -- tz-literal-ok: 적용 전 행의 백필 값
 
-insert into public.tenants (code, name, region, org_type, tier)
-  values ('TZAAAAAA', 'u0b-a', '서울', '학교', 'B');
-select pg_temp.expect_text('tenants: 새 행 기본값은 Asia/Seoul',
-  (select time_zone from public.tenants where code = 'TZAAAAAA'), 'Asia/Seoul');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year)
+  values ('TZAAAAAA', 'u0b-a', '서울', '학교', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 select pg_temp.expect_ok('tenants: America/New_York update 통과',
   $$update public.tenants set time_zone = 'America/New_York' where code = 'TZAAAAAA'$$);
 select pg_temp.expect_error('tenants: KST update 거부',
   $$update public.tenants set time_zone = 'KST' where code = 'TZAAAAAA'$$, '23514');
 select pg_temp.expect_error('tenants: KST insert 거부',
-  $$insert into public.tenants (code, name, region, org_type, tier, time_zone)
-    values ('TZBBBBBB', 'u0b-b', '서울', '학교', 'B', 'KST')$$, '23514');
+  $$insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year)
+    values ('TZBBBBBB', 'u0b-b', '서울', '학교', 'B', 'KST', public.fn_school_year(now(), 'Asia/Seoul'))$$, '23514'); -- tz-literal-ok: 테스트 기관의 시간대
 select pg_temp.expect_error('tenants: null 거부',
   $$update public.tenants set time_zone = null where code = 'TZAAAAAA'$$, '23502');
+
+-- 빈 DB 에는 프로필이 없어 아래 update 가 0행이 된다. 한 행을 만든다.
+insert into auth.users (
+  id, instance_id, aud, role, email, encrypted_password,
+  created_at, updated_at, raw_app_meta_data, raw_user_meta_data
+) values (
+  'b0b0b0b0-0000-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+  'u0b-p@t.local', 'x', now(), now(), '{}'::jsonb, '{}'::jsonb);
+insert into public.profiles (id, email, name, role, time_zone)
+values ('b0b0b0b0-0000-4000-8000-000000000001', 'u0b-p@t.local', 'u0b-p', 'user', 'Asia/Seoul') -- tz-literal-ok: 테스트 계정의 시간대
+on conflict (id) do nothing;
 
 select pg_temp.expect_ok('profiles: America/New_York update 통과',
   $$update public.profiles set time_zone = 'America/New_York' where id = (select id from public.profiles limit 1)$$);

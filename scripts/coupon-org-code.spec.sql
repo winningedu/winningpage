@@ -68,9 +68,9 @@ begin
 end $$;
 
 create temp table fx (k text primary key, v uuid) on commit drop;
-insert into public.tenants (code, name, region, org_type, tier) values ('KAAAAAAA', 'oc-a', '서울', '학교', 'B');
-insert into public.tenants (code, name, region, org_type, tier) values ('KBBBBBBB', 'oc-b', '서울', '학교', 'B');
-insert into public.tenants (code, name, region, org_type, tier) values ('KCCCCCCC', 'oc-c', '서울', '학교', 'B');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year) values ('KAAAAAAA', 'oc-a', '서울', '학교', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year) values ('KBBBBBBB', 'oc-b', '서울', '학교', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year) values ('KCCCCCCC', 'oc-c', '서울', '학교', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 insert into fx select 'ta', id from public.tenants where code = 'KAAAAAAA';
 insert into fx select 'tb', id from public.tenants where code = 'KBBBBBBB';
 insert into fx select 'tc', id from public.tenants where code = 'KCCCCCCC';

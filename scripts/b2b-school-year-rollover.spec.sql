@@ -88,9 +88,9 @@ end $$;
 
 create temp table fx (k text primary key, v uuid);
 -- ta 는 학교(중3 도 졸업), tc 는 학원(중3 은 고1 로 진급)
-insert into public.tenants (code, name, region, org_type, tier)
-  values ('RQAAAAAA', 't20-a', '서울', '학교', 'B'),
-         ('RQCCCCCC', 't20-c', '서울', '사기업', 'B');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year)
+  values ('RQAAAAAA', 't20-a', '서울', '학교', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')), -- tz-literal-ok: 테스트 기관의 시간대
+         ('RQCCCCCC', 't20-c', '서울', '사기업', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 insert into fx select 'ta', id from public.tenants where code = 'RQAAAAAA';
 insert into fx select 'tc', id from public.tenants where code = 'RQCCCCCC';
 insert into fx values
@@ -197,7 +197,7 @@ select pg_temp.expect_text('rollover: 학원 중3 의 새 행',
   pg_temp.enr_s('c_m3', pg_temp.year('tc')), 'active/고1/-/-/v1/false');
 
 -- 번호가 겹치면 전체가 되돌려지고, 학년도가 넘어가면 열린 신청은 거절된다(td 기관)
-insert into public.tenants (code, name, region, org_type, tier) values ('RQDDDDDD', 't20-d', '서울', '학교', 'B');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year) values ('RQDDDDDD', 't20-d', '서울', '학교', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 insert into fx select 'td', id from public.tenants where code = 'RQDDDDDD';
 select pg_temp.enroll('old', 'td', '고1', '1', 1);
 select pg_temp.enroll('req', 'td', '고1', '1', 2);
@@ -228,8 +228,8 @@ select pg_temp.expect_bool('rollover: 신청 거절이 학적 행 사전 잠금�
 -- 다학년 학급: 학생은 자기 학년으로 +1, 고3 은 졸업. 다학년 학급은 실제로 진급하는 학생의 mixed 줄에 대해서만 만들어진다.
 -- 줄 순서가 달라도 같은 이름의 다학년 줄은 한 학급이다(학년 줄이 다학년 학급을 먼저 만들지 않는다).
 -- ---------------------------------------------------------------------
-insert into public.tenants (code, name, region, org_type, tier) values
-  ('RQMMMMMM', 't20-m', '서울', '사기업', 'B'), ('RQSSSSSS', 't20-s', '서울', '학교', 'B');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year) values
+  ('RQMMMMMM', 't20-m', '서울', '사기업', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')), ('RQSSSSSS', 't20-s', '서울', '학교', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 insert into fx select 'tm', id from public.tenants where code = 'RQMMMMMM';
 insert into fx select 'ts', id from public.tenants where code = 'RQSSSSSS';
 insert into fx values
@@ -278,7 +278,7 @@ select pg_temp.expect_bool('다학년 rollover: 줄이 없으면 학급이 이�
     where tenant_id = pg_temp.fx('tm') and school_year = (select y from ym) and grade is null), true);
 
 -- 줄 순서만 다른 두 번째 기관: 학년 줄이 뒤에 있어도 같은 결과
-insert into public.tenants (code, name, region, org_type, tier) values ('RQNNNNNN', 't20-n', '서울', '기타', 'B');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year) values ('RQNNNNNN', 't20-n', '서울', '기타', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 insert into fx select 'tn', id from public.tenants where code = 'RQNNNNNN';
 insert into fx values ('y1', pg_temp.mk_user('t20-y1@t.local')), ('y2', pg_temp.mk_user('t20-y2@t.local'));
 insert into public.student_enrollments (tenant_id, student_id, school_year, grade, number)
@@ -294,7 +294,7 @@ select pg_temp.expect_text('다학년 rollover: 줄 순서가 반대여도 Z 학
     where tenant_id = pg_temp.fx('tn') and school_year = pg_temp.year('tn')), '3/1');
 
 -- 학년 줄이 다학년 줄보다 앞서도, 한 번에 학급이 갈라지지 않는다(학년 줄이 맨 앞)
-insert into public.tenants (code, name, region, org_type, tier) values ('RQPPPPPP', 't20-o', '서울', '사기업', 'B');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year) values ('RQPPPPPP', 't20-o', '서울', '사기업', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 insert into fx select 'to', id from public.tenants where code = 'RQPPPPPP';
 insert into fx values ('x6', pg_temp.mk_user('t20-x6@t.local')), ('x7', pg_temp.mk_user('t20-x7@t.local'));
 insert into public.student_enrollments (tenant_id, student_id, school_year, grade)
@@ -322,7 +322,7 @@ select pg_temp.expect_bool('학교 rollover: 학교의 학급은 학년이 있�
   (select bool_and(c.grade is not null) from public.classes c where c.tenant_id = pg_temp.fx('ts')), true);
 
 -- 적용되지 않을 줄(졸업하는 학생, 없는 학생 id)의 mixed 는 학급을 남기지 않는다
-insert into public.tenants (code, name, region, org_type, tier) values ('RQRRRRRR', 't20-r', '서울', '사기업', 'B');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year) values ('RQRRRRRR', 't20-r', '서울', '사기업', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 insert into fx select 'tr', id from public.tenants where code = 'RQRRRRRR';
 insert into fx values ('z1', pg_temp.mk_user('t20-z1@t.local')), ('z2', pg_temp.mk_user('t20-z2@t.local')),
   ('z3', pg_temp.mk_user('t20-z3@t.local'));
@@ -341,8 +341,8 @@ select pg_temp.expect_text('S1 rollover: 만들어진 학급은 진급 학생의
     where tenant_id = pg_temp.fx('tr') and school_year = pg_temp.year('tr')), 'OK');
 
 -- 한 학생은 한 줄만(22023), 가입 전 mixed 줄도 같은 사전 생성에서 만들어 학년 줄과 한 학급으로 모은다, 같은 이름의 학년 학급이 있으면 거부
-insert into public.tenants (code, name, region, org_type, tier) values
-  ('RQTTTTTT', 't20-t', '서울', '사기업', 'B'), ('RQUUUUUU', 't20-u', '서울', '사기업', 'B');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year) values
+  ('RQTTTTTT', 't20-t', '서울', '사기업', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')), ('RQUUUUUU', 't20-u', '서울', '사기업', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 insert into fx select 'tt', id from public.tenants where code = 'RQTTTTTT';
 insert into fx select 'tu', id from public.tenants where code = 'RQUUUUUU';
 insert into fx values ('u1', pg_temp.mk_user('t20-u1@t.local')), ('u2', pg_temp.mk_user('t20-u2@t.local')),
@@ -384,7 +384,7 @@ select pg_temp.expect_text('rollover: WC105 이면 학년도와 학적이 그대
 -- ---------------------------------------------------------------------
 -- fn_group_soft_delete: 올해 학급에 재학생이 있으면 막는다
 -- ---------------------------------------------------------------------
-insert into public.tenants (code, name, region, org_type, tier) values ('RQEEEEEE', 't20-e', '서울', '사기업', 'B');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year) values ('RQEEEEEE', 't20-e', '서울', '사기업', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 insert into fx select 'te', id from public.tenants where code = 'RQEEEEEE';
 insert into fx values
   ('q1', pg_temp.mk_user('t20-q1@t.local')), ('q2', pg_temp.mk_user('t20-q2@t.local')),

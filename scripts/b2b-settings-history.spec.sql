@@ -84,8 +84,8 @@ begin
 end $$;
 
 create temp table fx (k text primary key, v uuid);
-insert into public.tenants (code, name, region, org_type, tier, contract_start_date, contract_end_date)
-  values ('SHAAAAAA', 'sh-a', '서울', '학교', 'B', current_date - 10, current_date + 100);
+insert into public.tenants (code, name, region, org_type, tier, contract_start_date, contract_end_date, time_zone, school_year)
+  values ('SHAAAAAA', 'sh-a', '서울', '학교', 'B', current_date - 10, current_date + 100, 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 insert into fx select 'ta', id from public.tenants where code = 'SHAAAAAA';
 insert into fx values
   ('hq', pg_temp.mk_user('sh-hq@t.local')),

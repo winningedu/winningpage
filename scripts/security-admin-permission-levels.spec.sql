@@ -99,8 +99,8 @@ select pg_temp.expect_text('none 은 download 보다 앞선다', pg_temp.effecti
 select pg_temp.expect_text('none 은 아무것도 못 채운다', pg_temp.can_s('lvMenu'), 'f/f/f');
 
 -- 읽기 전용 대행: download 권한은 view 를 포함하므로 대행이고, 다른 사유는 edit 가 있어야 한다.
-insert into public.tenants (code, name, region, org_type, tier)
-  values ('T7DDDDDD', 'lv', '서울', '학교', 'B');
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year)
+  values ('T7DDDDDD', 'lv', '서울', '학교', 'B', 'Asia/Seoul', public.fn_school_year(now(), 'Asia/Seoul')); -- tz-literal-ok: 테스트 기관의 시간대
 create function pg_temp.actor_kind() returns text language sql as $$
   select kind from public.fn_console_actor(pg_temp.fx('admin'))
 $$;
