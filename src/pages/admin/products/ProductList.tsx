@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { Link } from "react-router";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -47,6 +48,7 @@ const LIST_COLUMNS = [
   "상태",
   "등록일자",
 ] as const;
+const MONEY_COLUMNS: readonly string[] = ["정상가", "할인율", "판매가"];
 const MANAGE_COLUMN = "관리하기";
 const LIST_COLUMN_COUNT = LIST_COLUMNS.length + 1;
 const ALL_CATEGORY = "전체";
@@ -98,8 +100,8 @@ export default function ProductList() {
   const shown = tab === "selling" ? selling : hidden;
 
   return (
-    <div className="flex items-start gap-6">
-      <div className="w-56 shrink-0 bg-white px-4 py-5 shadow-sm">
+    <div className="flex flex-col items-start gap-6 lg:flex-row">
+      <div className="w-full shrink-0 lg:w-56 bg-white px-4 py-5 shadow-sm">
         <div className="flex items-center justify-between gap-2">
           <h1 className="text-xl font-semibold">상품관리</h1>
           {canEdit && query.data && (
@@ -165,13 +167,16 @@ export default function ProductList() {
             </Tabs>
 
             <div className="mt-4 flex flex-wrap items-start justify-between gap-2">
-              <form onSubmit={applySearch} className="flex items-center gap-2">
+              <form
+                onSubmit={applySearch}
+                className="flex w-full items-center gap-2 sm:w-auto"
+              >
                 <Input
                   aria-label="상품명 검색"
                   placeholder="상품명으로 검색해 보세요."
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
-                  className="w-64"
+                  className="w-full sm:w-64"
                 />
                 <Button type="submit" variant="outline">
                   검색
@@ -243,7 +248,11 @@ export default function ProductList() {
                     <TableHead
                       scope="col"
                       key={name}
-                      className="px-3 py-3 text-left font-semibold whitespace-normal"
+                      className={cn(
+                        "px-3 py-3 text-left font-semibold whitespace-normal",
+                        MONEY_COLUMNS.includes(name) &&
+                          "text-right tabular-nums",
+                      )}
                     >
                       {name}
                     </TableHead>
@@ -293,17 +302,19 @@ export default function ProductList() {
                             </span>
                           )}
                       </TableCell>
-                      <TableCell className="px-3 py-3 whitespace-nowrap tabular-nums">
+                      <TableCell className="px-3 py-3 text-right whitespace-nowrap tabular-nums">
                         {moneyText(product.list_price)}
                       </TableCell>
-                      <TableCell className="px-3 py-3 whitespace-nowrap tabular-nums">
+                      <TableCell className="px-3 py-3 text-right whitespace-nowrap tabular-nums">
                         {discountText(product.list_price, product.price)}
                       </TableCell>
-                      <TableCell className="px-3 py-3 whitespace-nowrap tabular-nums">
+                      <TableCell className="px-3 py-3 text-right whitespace-nowrap tabular-nums">
                         {salePriceText(product.list_price, product.price)}
                       </TableCell>
                       <TableCell className="px-3 py-3 whitespace-nowrap">
-                        {statusText(product.is_active, product.is_orderable)}
+                        <Badge variant="outline">
+                          {statusText(product.is_active, product.is_orderable)}
+                        </Badge>
                       </TableCell>
                       <TableCell className="px-3 py-3 whitespace-nowrap tabular-nums">
                         {registeredDateText(product.created_at)}

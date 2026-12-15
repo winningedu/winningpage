@@ -27,12 +27,12 @@ export default function IssueConditionSection({
       {ISSUE_CONDITIONS.map((condition) => (
         <label
           key={condition.value}
-          className="inline-flex items-center gap-2 text-sm"
+          className="inline-flex min-h-6 items-center gap-2 py-1 text-sm"
         >
           <input
             type="radio"
             name={id}
-            className="accent-primary"
+            className="size-4 accent-primary"
             checked={form.issue_condition === condition.value}
             onChange={() => patch({ issue_condition: condition.value })}
           />

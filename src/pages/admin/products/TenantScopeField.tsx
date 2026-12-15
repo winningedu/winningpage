@@ -104,9 +104,10 @@ export default function TenantScopeField({
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-2 text-sm font-medium">노출 범위</legend>
       <p className="text-sm">{custom ? "소속 회원 전용" : "전체 노출"}</p>
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex min-h-6 items-center gap-2 py-1 text-sm">
         <input
           type="checkbox"
+          className="size-4"
           checked={custom}
           onChange={(event) => onCustomChange(event.target.checked)}
         />

@@ -170,13 +170,13 @@ describe("DailySettlementAdmin", () => {
 
   test("조회 권한만 있으면 마감 처리 버튼을 그리지 않는다", async () => {
     renderDaily(false);
-    await screen.findByText("마감완료", { selector: "td" });
+    await screen.findByText("마감완료", { selector: "span" });
     expect(screen.queryByRole("button", { name: "마감 처리" })).toBeNull();
   });
 
   test("조회 기간과 상태 필터를 서버 조건으로 보내고 초기화는 둘 다 비운다", async () => {
     renderDaily();
-    await screen.findByText("마감완료", { selector: "td" });
+    await screen.findByText("마감완료", { selector: "span" });
     fireEvent.change(screen.getByLabelText("시작일"), {
       target: { value: "2026-11-01" },
     });
@@ -219,7 +219,7 @@ describe("DailySettlementAdmin", () => {
 
   test("엑셀 다운로드는 게이트를 거쳐 관리 칸 없이 지금 목록을 CSV 로 내려받는다", async () => {
     renderDaily();
-    await screen.findByText("마감완료", { selector: "td" });
+    await screen.findByText("마감완료", { selector: "span" });
     fireEvent.click(screen.getByRole("button", { name: "엑셀 다운로드" }));
     expect(gate.requests[0]).toMatchObject({
       action: "download",

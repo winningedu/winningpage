@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useCouponList } from "@/pages/admin/coupons/api";
 import { orgRowErrors } from "@/pages/admin/coupons/form";
@@ -74,27 +75,31 @@ export default function OrgCodeSection({
             error={rowErrors[index]?.max_redemptions}
             onChange={(e) => change(index, { max_redemptions: e.target.value })}
           />
-          <button
+          <Button
             type="button"
-            className="self-end text-xs underline"
+            variant="ghost"
+            size="xs"
+            className="self-end underline"
             onClick={() =>
               patch({ org_codes: form.org_codes.filter((_, i) => i !== index) })
             }
           >
             기관 삭제
-          </button>
+          </Button>
         </fieldset>
       ))}
       {errors.org_codes && (
         <p className="text-xs text-destructive">{errors.org_codes}</p>
       )}
-      <button
+      <Button
         type="button"
-        className="self-start text-sm underline"
+        variant="ghost"
+        size="xs"
+        className="self-start underline"
         onClick={() => patch({ org_codes: [...form.org_codes, BLANK_ROW] })}
       >
         기관 추가
-      </button>
+      </Button>
     </div>
   );
 }

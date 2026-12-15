@@ -129,13 +129,13 @@ export default function SaleCancelForm({
           onChange={(event) => setDetail(event.target.value)}
         />
       </Field>
-      <label className="mt-4 flex items-center gap-2 text-sm font-medium">
+      <label className="mt-4 flex min-h-6 items-center gap-2 py-1 text-sm font-medium">
         <input
           type="checkbox"
           checked={refundNeeded}
           onChange={(event) => setRefundNeeded(event.target.checked)}
           aria-describedby={refundHelpId}
-          className="h-4 w-4 accent-primary"
+          className="size-4 accent-primary"
         />
         고객에게 환불이 필요한가요?
       </label>

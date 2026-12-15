@@ -52,9 +52,10 @@ export default function ExportDialog({ products, onClose }: ExportDialogProps) {
         <ul className="grid grid-cols-2 gap-3">
           {EXPORT_COLUMNS.map((column) => (
             <li key={column.key}>
-              <Label className="cursor-pointer gap-2 text-sm">
+              <Label className="min-h-6 cursor-pointer gap-2 py-1 text-sm">
                 <input
                   type="checkbox"
+                  className="size-4"
                   checked={chosen.has(column.key)}
                   onChange={() => toggle(column.key)}
                 />

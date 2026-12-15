@@ -727,7 +727,7 @@ describe("조정 등록 명단", () => {
     ]);
     expect(within(up).getByText("+10,000원")).toHaveClass("text-green-600");
     expect(cells(down)[3]).toBe("-");
-    expect(within(down).getByText("-10,000원")).toHaveClass("text-red-600");
+    expect(within(down).getByText("-10,000원")).toHaveClass("text-destructive");
   });
 });
 

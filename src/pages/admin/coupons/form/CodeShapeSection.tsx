@@ -20,16 +20,16 @@ export default function CodeShapeSection({
       aria-describedby={errors.code_shape ? errorId : undefined}
     >
       <legend className="mb-2 text-sm font-semibold">{CODE_SHAPE_LABEL}</legend>
-      <div className="flex gap-4">
+      <div className="flex flex-wrap gap-4">
         {CODE_SHAPE_OPTIONS.map((option) => (
           <label
             key={option.value}
-            className="inline-flex items-center gap-2 text-sm"
+            className="inline-flex min-h-6 items-center gap-2 py-1 text-sm"
           >
             <input
               type="radio"
               name={name}
-              className="accent-primary"
+              className="size-4 accent-primary"
               checked={form.code_shape === option.value}
               onChange={() =>
                 patch({

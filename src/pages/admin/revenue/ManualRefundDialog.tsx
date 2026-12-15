@@ -270,9 +270,10 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
         <ul className="grid gap-1.5">
           {context.items.map((item) => (
             <li key={item.order_item_id}>
-              <label className="flex items-center gap-2 text-sm">
+              <label className="flex min-h-6 items-center gap-2 py-1 text-sm">
                 <input
                   type="checkbox"
+                  className="size-4"
                   aria-label={item.name ?? String(item.order_item_id)}
                   checked={chosen.includes(item.order_item_id)}
                   onChange={() => toggle(item.order_item_id)}
@@ -371,9 +372,10 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
             onChange={(event) => changeFinal(event.target.value)}
             className="text-right"
           />
-          <label className="flex shrink-0 items-center gap-1.5 text-sm">
+          <label className="flex min-h-6 shrink-0 items-center gap-2 py-1 text-sm">
             <input
               type="checkbox"
+              className="size-4"
               checked={adjusted}
               onChange={(event) => changeAdjusted(event.target.checked)}
             />
@@ -401,9 +403,13 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
               !(cashOnly && value === "card") &&
               !(value === "cash" && !context.cash_allowed),
           ).map((value) => (
-            <label key={value} className="flex items-center gap-2 text-sm">
+            <label
+              key={value}
+              className="flex min-h-6 items-center gap-2 py-1 text-sm"
+            >
               <input
                 type="radio"
+                className="size-4"
                 name="manual-refund-method"
                 value={value}
                 checked={method === value}

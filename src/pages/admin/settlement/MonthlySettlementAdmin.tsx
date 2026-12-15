@@ -9,6 +9,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ApiError } from "@/lib/http/client";
+import { cn } from "@/lib/utils";
 import { settlementMonthlyQuery } from "@/pages/admin/settlement/api";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
@@ -87,7 +88,7 @@ export default function MonthlySettlementAdmin() {
         </Button>
       </div>
 
-      <p className="mb-4 text-sm font-medium text-muted-foreground">
+      <p className="mb-4 text-sm text-muted-foreground">
         이 화면의 매출은 실 납부금액 합계이고 환불은 환불 처리 대장의
         합계입니다. 끝난 주문에 늦게 온 결제와 그 취소도 짝으로 들어가 같은 기간
         안이면 서로 지웁니다. 이 합계는 회계상 수익 금액이 아니라, 회계 담당이
@@ -115,7 +116,10 @@ export default function MonthlySettlementAdmin() {
                     <TableHead
                       key={column.key}
                       scope="col"
-                      className="px-3 py-3 text-left font-semibold whitespace-normal"
+                      className={cn(
+                        "px-3 py-3 text-left font-semibold whitespace-normal",
+                        column.type === "money" && "text-right tabular-nums",
+                      )}
                     >
                       {column.label}
                     </TableHead>
@@ -140,7 +144,15 @@ export default function MonthlySettlementAdmin() {
                         {row.settlement_month}
                       </TableCell>
                       {AMOUNT_KEYS.map((key) => (
-                        <TableCell key={key} className="px-3 py-3">
+                        <TableCell
+                          key={key}
+                          className={cn(
+                            "px-3 py-3 text-right tabular-nums",
+                            key === "net_amount" &&
+                              row.net_amount < 0 &&
+                              "text-destructive",
+                          )}
+                        >
                           {formatValue(row[key], "money")}
                         </TableCell>
                       ))}

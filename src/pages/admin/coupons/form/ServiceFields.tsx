@@ -56,12 +56,12 @@ export default function ServiceFields({
       )}
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-semibold">이용기간</legend>
-        <div className="flex items-center gap-3">
-          <label className="inline-flex items-center gap-2 text-sm">
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="inline-flex min-h-6 items-center gap-2 py-1 text-sm">
             <input
               type="radio"
               name={id}
-              className="accent-primary"
+              className="size-4 accent-primary"
               checked={periodOnly || form.service_period === "months"}
               onChange={() => patch({ service_period: "months" })}
             />
@@ -84,11 +84,11 @@ export default function ServiceFields({
           <span className="text-sm">개월</span>
         </div>
         {!periodOnly && (
-          <label className="inline-flex items-center gap-2 text-sm">
+          <label className="inline-flex min-h-6 items-center gap-2 py-1 text-sm">
             <input
               type="radio"
               name={id}
-              className="accent-primary"
+              className="size-4 accent-primary"
               checked={form.service_period === "unlimited"}
               onChange={() =>
                 patch({ service_period: "unlimited", service_months: "" })
