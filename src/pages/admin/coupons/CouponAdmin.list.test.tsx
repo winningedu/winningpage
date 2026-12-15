@@ -379,6 +379,19 @@ test("상태 탭 아래 한 줄에 검색칸, 검색 버튼, 쿠폰 등록 버�
   expect(toolbar).not.toContainElement(parts[0] as HTMLElement);
 });
 
+test("휴대폰 폭에서는 툴바가 줄바꿈되고 검색칸은 컨테이너 안에서 늘어난다", async () => {
+  renderCoupons();
+  await screen.findByText("선물 쿠폰");
+
+  const input = screen.getByRole("searchbox", { name: "검색기능" });
+  const form = input.closest("form") as HTMLElement;
+  const toolbar = form.closest('[data-slot="coupon-toolbar"]') as HTMLElement;
+  expect(toolbar).toHaveClass("flex-wrap");
+  expect(form).toHaveClass("w-full", "sm:w-auto");
+  expect(input).toHaveClass("min-w-0", "flex-1", "sm:w-60", "sm:flex-none");
+  expect(input).not.toHaveClass("w-60");
+});
+
 // CPN-01#15. 복사하는 값과 시작 상태, 여는 화면은 정해지지 않았다(CPN-Q15).
 // 원본 값을 채운 등록 화면을 열고, 저장하기 전에는 아무것도 만들지 않는다.
 test("모든 상태의 쿠폰에 복제가 있다", async () => {

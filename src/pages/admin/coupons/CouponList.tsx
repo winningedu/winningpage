@@ -163,10 +163,10 @@ export default function CouponList() {
         {/* 명세 CPN-01#1: 상태 탭 아래 한 줄에 검색칸, 검색 버튼, 쿠폰 등록 버튼을 둔다. */}
         <div
           data-slot="coupon-toolbar"
-          className="mt-4 flex items-center justify-end gap-2"
+          className="mt-4 flex flex-wrap items-center justify-end gap-2"
         >
           <form
-            className="flex items-center gap-2"
+            className="flex w-full items-center gap-2 sm:w-auto"
             onSubmit={(event) => {
               event.preventDefault();
               setKeyword(searchText.trim());
@@ -178,7 +178,7 @@ export default function CouponList() {
               placeholder={SEARCH_INPUT_TEXT}
               value={searchText}
               onChange={(event) => setSearchText(event.target.value)}
-              className="w-60"
+              className="min-w-0 flex-1 sm:w-60 sm:flex-none"
             />
             <Button type="submit" variant="outline" size="lg">
               {SEARCH_BUTTON_TEXT}
