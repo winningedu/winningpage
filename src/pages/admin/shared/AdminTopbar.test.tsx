@@ -1,6 +1,6 @@
 // 관리자 상단바. 스쿨멘토(hqTenantAdmin)에서만 선생님 화면(대리 접속) 진입 링크가 보인다.
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { SidebarProvider, useSidebar } from "@/components/ui/sidebar";
@@ -75,6 +75,45 @@ describe("AdminTopbar", () => {
 
     fireEvent.click(trigger);
     expect(screen.getByTestId("sidebar-state").textContent).toBe("expanded");
+  });
+
+  test("좁은 폭용 바로가기 버튼에 이름이 있고 열면 링크가 보인다", () => {
+    renderTopbar();
+
+    fireEvent.click(screen.getByRole("button", { name: "바로가기 메뉴 열기" }));
+
+    const menu = within(screen.getByRole("dialog"));
+    expect(
+      menu
+        .getByRole("link", { name: "선생님 화면으로 이동" })
+        .getAttribute("href"),
+    ).toBe("/teacher");
+    expect(
+      menu.getByRole("link", { name: "메인으로 이동" }).getAttribute("href"),
+    ).toBe("/");
+  });
+
+  test("hqTenantAdmin 이 꺼져 있으면 바로가기 메뉴에 메인 링크만 있다", () => {
+    state.hqTenantAdmin = false;
+    renderTopbar();
+
+    fireEvent.click(screen.getByRole("button", { name: "바로가기 메뉴 열기" }));
+
+    const menu = within(screen.getByRole("dialog"));
+    expect(
+      menu.queryByRole("link", { name: "선생님 화면으로 이동" }),
+    ).toBeNull();
+    expect(menu.getByRole("link", { name: "메인으로 이동" })).toBeTruthy();
+  });
+
+  test("로그아웃은 바로가기 메뉴를 열지 않아도 눌린다", () => {
+    const onLogout = vi.fn();
+    renderTopbar(onLogout);
+
+    fireEvent.click(screen.getByRole("button", { name: "로그아웃" }));
+
+    expect(onLogout).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   test("로그아웃은 버튼이고 누르면 전달받은 onLogout 을 부른다", () => {
