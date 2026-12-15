@@ -886,9 +886,10 @@ begin
          updated_at = now()
    where id = p_profile_id;
   if not found then
-    -- 새 교사 계정의 시간대를 어디서 받을지 정해지지 않았다. 기본값을 쓰지 않으므로 23502 로 실패한다.
-    insert into public.profiles (id, role, member_type, username, tenant_id, name)
-    values (p_profile_id, 'user', 'teacher', p_login_id, v_t.tenant_id, v_t.name);
+    -- 새 교사 프로필은 소속 기관의 시간대를 받는다. 기관 행에 값이 없으면 NOT NULL 로 실패한다.
+    insert into public.profiles (id, role, member_type, username, tenant_id, name, time_zone)
+    values (p_profile_id, 'user', 'teacher', p_login_id, v_t.tenant_id, v_t.name,
+            (select time_zone from public.tenants where id = v_t.tenant_id));
   end if;
 
   update public.teachers

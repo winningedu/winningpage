@@ -124,9 +124,14 @@ insert into t1 values ('h1', pg_temp.reg('ta', '계정교사', '01070000001', 'h
 create temp table au (k text primary key, id uuid);
 insert into au values ('h1', pg_temp.mk_auth(lower((select login_id from public.teachers where id = (select id from t1 where k = 'h1')) || '@teacher.schoolmentor.kr')));
 
+-- 기본값과 다른 시간대를 두어 기관 값이 복사되는지 본다.
+update public.tenants set time_zone = 'Europe/Paris' where id = pg_temp.fx('ta');
+
 select public.fn_teacher_attach_account(
   (select id from t1 where k = 'h1'), (select id from au where k = 'h1'),
   (select login_id from public.teachers where id = (select id from t1 where k = 'h1')), 'scrypt$hash1');
+select pg_temp.expect_text('새 교사 프로필은 기관의 시간대를 받는다 (CPN-03#3.7)',
+  (select time_zone from public.profiles where id = (select id from au where k = 'h1')), 'Europe/Paris');
 select pg_temp.expect_text('attach 는 profiles 를 teacher 로 만든다',
   (select member_type || '/' || role from public.profiles where id = (select id from au where k = 'h1')), 'teacher/user');
 select pg_temp.expect_text('profiles.username 은 로그인 아이디',
