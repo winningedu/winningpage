@@ -194,7 +194,7 @@ it("P6: 환불 신청 상태 칸은 글자를 가진 Badge 이고 수정 권한�
   );
 });
 
-it("P6: 환불 처리 대장 상태 칸도 Badge 이고 반려류만 destructive 다", async () => {
+it("P6: 환불 처리 대장 상태 칸도 Badge 다", async () => {
   state.permissions = { refundLedger: "view" };
   state.rows = [
     { ...base, id: 3, student_name: "최대장", status: "completed" },
