@@ -5,6 +5,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import { addDaysYmd, dayRangeUtc, dayStartUtc, ymdIn } from "#core/time/day.js";
 import { formatDateTime } from "#core/time/format.js";
 import { browserTimeZone } from "#core/time/zone.js";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -79,6 +80,19 @@ const SALES_ADJUST_ACTIONS = ["매출조정", "매출취소"] as const;
 // ---------------------------------------------------------------------------
 
 const HEAD = "whitespace-normal px-4 py-3 font-semibold";
+
+// 상태 말에서 Badge 모양으로 가는 표(P6). 표에 없는 값은 outline 이다.
+const STATUS_BADGE: Record<
+  string,
+  { variant: "outline" | "destructive"; className?: string }
+> = {
+  환불완료: { variant: "outline", className: "bg-surface-success" },
+  처리중: { variant: "outline", className: "bg-surface-warning" },
+  현금처리중: { variant: "outline", className: "bg-surface-warning" },
+  환불대기: { variant: "destructive" },
+  매출취소: { variant: "destructive" },
+};
+const OUTLINE = { variant: "outline" } as const;
 
 // QA 271 내보내기 컬럼, 화면 표의 여덟 칸에 결제자 이메일을 더한 것이다.
 // 이메일은 표에 결제자명이 없을 때만 대체 표기로 쓰여 눈에 잘 띄지 않지만,
@@ -633,13 +647,22 @@ export default function RevenueAdmin() {
                   <TableHead scope="col" className={HEAD}>
                     이용 학생
                   </TableHead>
-                  <TableHead scope="col" className={`${HEAD} text-right`}>
+                  <TableHead
+                    scope="col"
+                    className={`${HEAD} text-right tabular-nums`}
+                  >
                     정상가
                   </TableHead>
-                  <TableHead scope="col" className={`${HEAD} text-right`}>
+                  <TableHead
+                    scope="col"
+                    className={`${HEAD} text-right tabular-nums`}
+                  >
                     할인가
                   </TableHead>
-                  <TableHead scope="col" className={`${HEAD} text-right`}>
+                  <TableHead
+                    scope="col"
+                    className={`${HEAD} text-right tabular-nums`}
+                  >
                     판매가
                   </TableHead>
                   <TableHead scope="col" className={HEAD}>
@@ -651,7 +674,10 @@ export default function RevenueAdmin() {
                   <TableHead scope="col" className={`${HEAD} w-24`}>
                     상태
                   </TableHead>
-                  <TableHead scope="col" className={HEAD}>
+                  <TableHead
+                    scope="col"
+                    className={`${HEAD} lg:sticky lg:right-0 lg:border-l lg:bg-muted`}
+                  >
                     환불처리
                   </TableHead>
                 </TableRow>
@@ -686,13 +712,13 @@ export default function RevenueAdmin() {
                       <TableCell className="whitespace-normal px-4 py-3">
                         {row.student_name || "-"}
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-right">
+                      <TableCell className="px-4 py-3 text-right tabular-nums">
                         {formatMoney(Number(row.list_amount || 0))}
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-right">
+                      <TableCell className="px-4 py-3 text-right tabular-nums">
                         {formatMoney(Number(row.discount_amount || 0))}
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-right font-medium">
+                      <TableCell className="px-4 py-3 text-right font-medium tabular-nums">
                         {formatMoney(Number(row.paid_amount || 0))}
                         {row.adjusted && (
                           <div className="text-xs font-normal text-muted-foreground">
@@ -708,23 +734,21 @@ export default function RevenueAdmin() {
                       </TableCell>
                       <TableCell className="px-4 py-3">
                         {row.status_word !== null && (
-                          <span
-                            className={
-                              row.status_word === "환불대기"
-                                ? "text-destructive"
-                                : "text-gray-600"
-                            }
-                          >
-                            {row.status_word}
+                          <>
+                            <Badge
+                              {...(STATUS_BADGE[row.status_word] ?? OUTLINE)}
+                            >
+                              {row.status_word}
+                            </Badge>
                             {row.status_partial && (
                               <span className="ml-1 text-xs text-destructive">
                                 일부 환불
                               </span>
                             )}
-                          </span>
+                          </>
                         )}
                       </TableCell>
-                      <TableCell className="px-4 py-3">
+                      <TableCell className="px-4 py-3 lg:sticky lg:right-0 lg:border-l lg:bg-white">
                         {row.status_word !== PENDING_WORD && (
                           <Button
                             type="button"

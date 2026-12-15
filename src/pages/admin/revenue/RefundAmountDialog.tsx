@@ -186,9 +186,10 @@ function RefundInfo({
           }
           className="text-right"
         />
-        <label className="flex shrink-0 items-center gap-1.5 text-sm">
+        <label className="flex min-h-6 shrink-0 items-center gap-2 py-1 text-sm">
           <input
             type="checkbox"
+            className="size-4"
             checked={adjusting}
             disabled={locked}
             onChange={(event) => onAdjustingChange(event.target.checked)}
@@ -540,9 +541,13 @@ function ApproveForm({
                 !(detail.card_only && value === "cash"),
             )
             .map((value) => (
-              <label key={value} className="flex items-center gap-2 text-sm">
+              <label
+                key={value}
+                className="flex min-h-6 items-center gap-2 py-1 text-sm"
+              >
                 <input
                   type="radio"
+                  className="size-4"
                   name="refund-method"
                   value={value}
                   checked={method === value}

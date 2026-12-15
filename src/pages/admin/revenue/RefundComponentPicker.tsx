@@ -17,9 +17,10 @@ export default function RefundComponentPicker({
     <ul className="grid gap-1 pl-6">
       {components.map((component) => (
         <li key={component.grant_id}>
-          <label className="flex items-center gap-2 text-sm">
+          <label className="flex min-h-6 items-center gap-2 py-1 text-sm">
             <input
               type="checkbox"
+              className="size-4"
               checked={!excluded.includes(component.grant_id)}
               onChange={() => onToggle(component.grant_id)}
             />

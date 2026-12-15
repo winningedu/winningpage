@@ -43,7 +43,7 @@ export default function RevenueDetailFilters({
         type="search"
         aria-label="상세 검색"
         placeholder="수강자명, 주문번호, 승인번호, 프로그램명"
-        className="w-80 max-w-full"
+        className="w-full sm:w-80"
         value={keyword}
         onChange={(event) => onKeywordChange(event.target.value)}
       />
@@ -63,7 +63,7 @@ export default function RevenueDetailFilters({
       <Input
         type="date"
         aria-label="결제일 시작일"
-        className="w-40"
+        className="w-full sm:w-40"
         value={draft.paidFrom}
         onChange={(event) =>
           setDraft({ ...draft, paidFrom: event.target.value })
@@ -72,7 +72,7 @@ export default function RevenueDetailFilters({
       <Input
         type="date"
         aria-label="결제일 종료일"
-        className="w-40"
+        className="w-full sm:w-40"
         value={draft.paidTo}
         onChange={(event) => setDraft({ ...draft, paidTo: event.target.value })}
       />
