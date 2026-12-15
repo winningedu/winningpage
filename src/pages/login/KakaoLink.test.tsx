@@ -199,7 +199,7 @@ describe("KakaoLink 비밀번호 제출", () => {
         "이 계정에는 다른 카카오 계정이 연결되어 있어요. 마이페이지에서 연결을 해제한 뒤 다시 연결해 주세요.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByTestId("path")).toHaveTextContent("/");
+    expect(await screen.findByTestId("path")).toHaveTextContent("/");
   });
 
   it("비밀번호가 비어 있으면 제출할 수 없다", async () => {
