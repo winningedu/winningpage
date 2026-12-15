@@ -189,14 +189,14 @@ export default function RevenueDashboard({
             <div className="text-xl font-semibold tabular-nums">
               {formatMoney(kpi.value)}
             </div>
-            <div className="text-[0.6875rem] font-medium text-muted-foreground">
+            <div className="text-xs font-medium text-muted-foreground">
               {kpi.sub}
             </div>
           </Card>
         ))}
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[3fr_2fr]">
+      <div className="grid items-start gap-4 xl:grid-cols-[3fr_2fr]">
         <div className="bg-white px-5 py-4 shadow-sm">
           <div className="text-sm font-semibold">
             일별 매출 · 환불 추이
@@ -221,19 +221,19 @@ export default function RevenueDashboard({
                     >
                       <div className="flex h-32 w-full items-end justify-center gap-0.5">
                         <div
-                          className="w-2 bg-primary"
+                          className="w-3 bg-primary"
                           style={{
                             height: `${(point.paid / trendMax) * 100}%`,
                           }}
                         />
                         <div
-                          className="w-2 bg-[#e5484d]"
+                          className="w-3 bg-[#e5484d]"
                           style={{
                             height: `${(point.refund / trendMax) * 100}%`,
                           }}
                         />
                       </div>
-                      <div className="text-[10px] font-medium text-muted-foreground">
+                      <div className="text-xs font-medium text-muted-foreground">
                         {point.ymd.slice(5).replace("-", "/")}
                       </div>
                     </div>
@@ -241,7 +241,7 @@ export default function RevenueDashboard({
                 </div>
               </ScrollArea>
 
-              <div className="mt-3 flex gap-4 text-[11px] font-medium text-muted-foreground">
+              <div className="mt-3 flex gap-4 text-xs font-medium text-muted-foreground">
                 <span className="flex items-center gap-1">
                   <span className="inline-block h-2 w-2 bg-primary" /> 매출(원)
                 </span>
