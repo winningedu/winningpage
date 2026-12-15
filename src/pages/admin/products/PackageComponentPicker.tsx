@@ -128,9 +128,13 @@ export default function PackageComponentPicker({
                 item.programKey === programKey && item.productId !== null,
             );
             return (
-              <label key={product.id} className="flex items-center gap-2 py-1">
+              <label
+                key={product.id}
+                className="flex min-h-6 items-center gap-2 py-1"
+              >
                 <input
                   type="checkbox"
+                  className="size-4"
                   checked={checked}
                   disabled={programKey === null || (taken && !checked)}
                   onChange={() => programKey && toggle(product, programKey)}
