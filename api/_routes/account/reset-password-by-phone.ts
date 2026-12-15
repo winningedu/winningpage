@@ -247,7 +247,7 @@ export function resolveResetTarget(
 }
 
 const guard = publicRoute({
-  unhandledMessage: "비밀번호 재설정 중 오류가 발생했습니다.",
+  unhandledMessage: "비밀번호 재설정 중 오류가 났어요.",
   logLabel: "reset-password-by-phone",
   headers: { "Cache-Control": "no-store" },
 });
@@ -261,7 +261,7 @@ export const resetPasswordByPhone = publicFactory
     if (!isValidMobile(phone)) {
       throw new ProblemError(
         400,
-        "휴대폰 번호 형식이 올바르지 않습니다.",
+        "휴대폰 번호 형식이 올바르지 않아요.",
         RESET_PASSWORD_ERROR.INVALID_PHONE,
       );
     }
@@ -325,7 +325,7 @@ export const resetPasswordByPhone = publicFactory
     if (accountId && !matches.some((candidate) => candidate.id === accountId)) {
       throw new ProblemError(
         400,
-        "선택한 계정을 찾을 수 없습니다.",
+        "선택한 계정을 찾을 수 없어요.",
         RESET_PASSWORD_ERROR.ACCOUNT_NOT_FOUND,
       );
     }
@@ -339,7 +339,7 @@ export const resetPasswordByPhone = publicFactory
     if (target.kind === "multiple") {
       throw new ProblemError(
         409,
-        "학부모 번호로 여러 계정이 등록돼 있습니다. 이메일로 비밀번호를 재설정해 주세요.",
+        "학부모 번호로 여러 계정이 등록돼 있어요. 이메일로 비밀번호를 재설정해 주세요.",
         RESET_PASSWORD_ERROR.MULTIPLE_ACCOUNTS,
         {
           masked_emails: target.accounts.map((m) => maskEmail(m.email)),
@@ -351,7 +351,7 @@ export const resetPasswordByPhone = publicFactory
     if (target.kind === "none") {
       return c.json({
         found: false,
-        detail: "해당 번호로 등록된 계정이 없습니다.",
+        detail: "해당 번호로 등록된 계정이 없어요.",
         ...adminNotice,
       } satisfies Response);
     }
@@ -428,7 +428,7 @@ export const resetPasswordByPhone = publicFactory
       }
       throw new ProblemError(
         500,
-        "비밀번호 재설정에 실패했습니다. 다시 시도해 주세요.",
+        "비밀번호 재설정에 실패했어요. 다시 시도해 주세요.",
         RESET_PASSWORD_ERROR.UPDATE_FAILED,
       );
     }

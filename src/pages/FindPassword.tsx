@@ -248,7 +248,7 @@ export default function FindPassword() {
     const normalizedEmail = email.trim().toLowerCase();
 
     if (!EMAIL_REGEX.test(normalizedEmail)) {
-      setEmailMessage("이메일 형식이 올바르지 않습니다.");
+      setEmailMessage("이메일 형식이 올바르지 않아요.");
       setEmailStatus("error");
       return;
     }
@@ -295,7 +295,7 @@ export default function FindPassword() {
         // 쿨다운을 걸지 않는다 — 아예 발송되지 않았으므로 60초를 기다리게 할
         // 이유가 없다. 남용은 Supabase 쪽 rate limit 이 계속 막는다.
         setEmailMessage(
-          "지금은 메일을 보낼 수 없습니다. 잠시 후 다시 시도해 주세요. 계속되면 고객센터로 문의해 주세요.",
+          "지금은 메일을 보낼 수 없어요. 잠시 후 다시 시도해 주세요. 계속되면 고객센터로 문의해 주세요.",
         );
         setEmailStatus("error");
       } else {
@@ -366,8 +366,8 @@ export default function FindPassword() {
       phoneCooldown.start();
       setPhoneMessage({
         text: sendResult.dryRun
-          ? "테스트 모드입니다 — 실제 문자는 발송되지 않았습니다."
-          : "카카오톡으로 인증번호를 발송했습니다.",
+          ? "테스트 모드예요. 실제 문자는 보내지 않았어요."
+          : "카카오톡으로 인증번호를 보냈어요.",
         status: "default",
       });
     } finally {
@@ -393,7 +393,7 @@ export default function FindPassword() {
         setPhoneVerified(true);
         setFormError("");
         setPhoneMessage({
-          text: "전화번호 인증이 완료되었습니다.",
+          text: "전화번호 인증을 마쳤어요.",
           status: "success",
         });
         return;
@@ -594,7 +594,7 @@ export default function FindPassword() {
 
           {phoneVerified && resetting && (
             <p className="text-center text-sm text-ink-sub">
-              비밀번호를 바꾸는 중입니다...
+              비밀번호를 바꾸는 중이에요...
             </p>
           )}
 

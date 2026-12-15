@@ -363,14 +363,14 @@ describe("FindPassword 스쿨멘토 새 비밀번호 직접 정하기", () => {
       apiError(
         500,
         "update_failed",
-        "비밀번호 재설정에 실패했습니다. 다시 시도해 주세요.",
+        "비밀번호 재설정에 실패했어요. 다시 시도해 주세요.",
       ),
     );
     await verifyPhone();
     await submitNewPassword();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "비밀번호 재설정에 실패했습니다. 다시 시도해 주세요.",
+      "비밀번호 재설정에 실패했어요. 다시 시도해 주세요.",
     );
     expect(screen.getByLabelText("새 비밀번호")).toBeInTheDocument();
     expect(
@@ -381,7 +381,7 @@ describe("FindPassword 스쿨멘토 새 비밀번호 직접 정하기", () => {
   it("학부모 번호 계정이 여러 개라는 409 면 안내와 가린 이메일 목록을 보여주고 이메일 재설정으로 안내한다", async () => {
     state.siteKey = "schoolmentor";
     const detail =
-      "학부모 번호로 여러 계정이 등록돼 있습니다. 이메일로 비밀번호를 재설정해 주세요.";
+      "학부모 번호로 여러 계정이 등록돼 있어요. 이메일로 비밀번호를 재설정해 주세요.";
     mockPost.mockRejectedValueOnce(
       apiError(409, "multiple_accounts", detail, {
         masked_emails: ["ki****@ex***.com", "ab****@ex***.com"],
@@ -574,7 +574,7 @@ describe("FindPassword 계정 확인과 관리자 계정 안내", () => {
   it("관리자만 쓰는 번호면 계정 없음 대신 관리자 안내를 보여준다", async () => {
     mockPost.mockResolvedValueOnce({
       found: false,
-      detail: "해당 번호로 등록된 계정이 없습니다.",
+      detail: "해당 번호로 등록된 계정이 없어요.",
       adminAccount: true,
     });
     await verifyPhone();

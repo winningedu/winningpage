@@ -508,7 +508,7 @@ describe("reset-password-by-phone 실패 응답", () => {
     expect(res.status).toBe(400);
     expect(res.body).toMatchObject({
       code: "invalid_phone",
-      detail: "휴대폰 번호 형식이 올바르지 않습니다.",
+      detail: "휴대폰 번호 형식이 올바르지 않아요.",
     });
   });
 
@@ -517,7 +517,7 @@ describe("reset-password-by-phone 실패 응답", () => {
     expect(res.status).toBe(400);
     expect(res.body).toMatchObject({
       code: "account_not_found",
-      detail: "선택한 계정을 찾을 수 없습니다.",
+      detail: "선택한 계정을 찾을 수 없어요.",
     });
     expect(verification()?.consumed_at).toBeNull();
   });
@@ -554,7 +554,7 @@ describe("reset-password-by-phone 실패 응답", () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
       found: false,
-      detail: "해당 번호로 등록된 계정이 없습니다.",
+      detail: "해당 번호로 등록된 계정이 없어요.",
     });
     expect(verification()?.consumed_at).toBeNull();
   });
