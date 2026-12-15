@@ -515,12 +515,10 @@ describe("FindPassword 계정 확인과 관리자 계정 안내", () => {
     { accountId: "p1", maskedId: "kim*****", tenantName: "한빛중학교" },
   ];
   const confirmError = (extra: Record<string, unknown> = {}) =>
-    apiError(
-      409,
-      "choose_account",
-      "비밀번호를 바꿀 계정을 확인해 주세요.",
-      { accounts: one, ...extra },
-    );
+    apiError(409, "choose_account", "비밀번호를 바꿀 계정을 확인해 주세요.", {
+      accounts: one,
+      ...extra,
+    });
   const adminNotice =
     "이 번호는 관리자 계정도 쓰고 있어요. 관리자 비밀번호는 이메일 링크로 재설정해 주세요.";
 
