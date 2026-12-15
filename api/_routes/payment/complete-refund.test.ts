@@ -17,6 +17,11 @@ import {
   timeoutError,
 } from "#api/_lib/payment/paymentParity.testkit.js";
 
+const requestAccount = vi.hoisted(() => vi.fn());
+vi.mock("#api/_lib/payment/payerNotice.js", () => ({
+  requestRefundAccount: requestAccount,
+}));
+
 const hoisted = vi.hoisted(() => ({
   current: null as unknown as PaymentKit,
   toss: vi.fn(),
@@ -74,6 +79,7 @@ const recorded = JSON.parse(
 function newKit(): PaymentKit {
   hoisted.toss.mockReset();
   hoisted.userRpc.mockReset();
+  requestAccount.mockReset();
   const kit = createPaymentKit(hoisted.toss, hoisted.userRpc);
   kit.state.rpc.fn_idempotency_claim = () => ({
     data: { state: "claimed" },
@@ -534,6 +540,50 @@ describe("Hono 규칙이 강제하는 차이", () => {
         },
       },
     ]);
+  });
+
+  test("토스가 고객이 넣은 계좌를 거절하면 결제한 사람에게 환불 계좌 입력 요청을 거절 시각 키로 보낸다", async () => {
+    const kit = newKit();
+    systemVirtualAccount(kit);
+    applyEnv(kit);
+    hoisted.toss
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "DONE", cancels: [] })),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ code: "INVALID_REFUND_ACCOUNT_INFO", message: "x" }),
+          { status: 400 },
+        ),
+      );
+    const actual = await requestScenario(app, "/api/complete-refund", first);
+    expect(actual.status).toBe(422);
+    expect(requestAccount).toHaveBeenCalledTimes(1);
+    expect(requestAccount).toHaveBeenCalledWith(expect.anything(), {
+      orderId: expect.any(String),
+      amount: expect.any(Number),
+      reason: "toss_rejected",
+      dedupeKey: expect.stringMatching(
+        /^refundAccountRequest:.+:rejected:2026-12-07T00:00:00\.000Z$/,
+      ),
+    });
+  });
+
+  test("토스 거절이 아닌 실패에는 환불 계좌 입력 요청을 보내지 않는다", async () => {
+    const kit = newKit();
+    first.setup(kit);
+    applyEnv(kit);
+    hoisted.toss
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: "DONE", cancels: [] })),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ code: "PROVIDER_ERROR", message: "x" }), {
+          status: 500,
+        }),
+      );
+    await requestScenario(app, "/api/complete-refund", first);
+    expect(requestAccount).not.toHaveBeenCalled();
   });
 
   test("토스가 시스템 신청의 환불계좌를 거절하면 취소 불가 시각을 남긴다", async () => {

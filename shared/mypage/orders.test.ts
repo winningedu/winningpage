@@ -31,6 +31,7 @@ const WAITING_DEPOSIT_ORDER = {
   list_amount: 10000,
   discount_amount: 0,
   coupon_redemptions: [],
+  payer_notice_state: null,
   status_word: "결제 대기",
   refunded_amount: 0,
   max_refund_amount: 0,

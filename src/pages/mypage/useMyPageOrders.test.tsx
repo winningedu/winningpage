@@ -42,6 +42,7 @@ const ORDER = {
   list_amount: 1000,
   discount_amount: 0,
   coupon_redemptions: [],
+  payer_notice_state: null,
   status_word: "결제 완료",
   refunded_amount: 0,
   max_refund_amount: 1000,

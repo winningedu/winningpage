@@ -124,6 +124,8 @@ type PaymentOrder = {
   cash_receipt?: CashReceiptInfo | null;
   // 서버가 정한 지금 환불 신청할 수 있는 최대 금액(fn_my_order_status). 0이면 [환불 신청]을 보이지 않는다.
   max_refund_amount?: number;
+  // 결제한 사람에게 보낸 자동 취소 안내와 환불 계좌 입력 요청의 결과. 못 보낸 경우만 상세에 보인다(REV-02#1.16).
+  payer_notice_state?: "sent" | "failed" | "no_phone" | null;
 };
 
 type PaymentDetailModalProps = {
@@ -166,7 +168,14 @@ export default function PaymentDetailModal({
   // 영수증형 섹션)는 맨 아래에 둔다(사용자 확정). 금액 분해는
   // EnrollmentRequestModal과 공유해 두 화면이 같은 주문을 다르게 보여주지
   // 않게 한다. 학생(asStudent)은 이 섹션 자체를 렌더하지 않는다.
-  const metaRows = asStudent
+  const noticeText =
+    order.payer_notice_state === "no_phone"
+      ? "등록된 휴대폰 번호가 없어 알림톡을 보내지 못했어요."
+      : order.payer_notice_state === "failed"
+        ? "알림톡을 보내지 못했어요. 이 화면에서 내용을 확인해 주세요."
+        : null;
+
+  const baseMetaRows = asStudent
     ? [
         { label: "신청일", value: formatApprovedAtDetail(order.created_at) },
         {
@@ -308,7 +317,14 @@ export default function PaymentDetailModal({
         )}
 
         <dl className="mt-7.5 flex flex-col pb-7.5">
-          <InfoRowList rows={metaRows} />
+          <InfoRowList
+            rows={[
+              ...baseMetaRows,
+              ...(noticeText
+                ? [{ label: "알림톡 안내", value: noticeText }]
+                : []),
+            ]}
+          />
 
           {asStudent ? (
             // 학생 전용 "신청 상품" — 번들 구성 부속 라인은 금액이 없는

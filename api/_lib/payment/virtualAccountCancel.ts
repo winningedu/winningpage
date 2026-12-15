@@ -5,6 +5,7 @@
 // 호출부의 흐름(학부모의 반려, 대체, 웹훅 200)을 막지 않는다. 환불 신청은 만들지 않는다(돈이 들어오지 않았다).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { notifyPayerAutoCanceled } from "#api/_lib/payment/payerNotice.js";
 import { getEnv } from "#api/_lib/supabaseAdmin.js";
 import { tossFetch } from "#api/_lib/tossFetch.js";
 import type { Json } from "#core/db/database.types.js";
@@ -71,7 +72,16 @@ export async function cancelUnpaidVirtualAccount(
   if (error) {
     console.error("가상계좌 취소 기록 실패:", orderId, error);
   }
-  return Object.hasOwn(marker, "virtual_account_cancel");
+  const canceled = Object.hasOwn(marker, "virtual_account_cancel");
+  // 취소한 것도 결제한 사람에게 알린다(REV-02#1.14). 알림은 던지지 않는다.
+  if (canceled) {
+    await notifyPayerAutoCanceled(
+      supabaseAdmin,
+      orderId,
+      "virtual_account_canceled",
+    );
+  }
+  return canceled;
 }
 
 /**

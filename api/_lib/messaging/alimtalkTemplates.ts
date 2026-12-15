@@ -256,7 +256,7 @@ ${siteBrand()} ${v(vars, "계정종류")} 계정 정보를 안내드립니다.
   /**
    * 스쿨멘토 학생 가입 안내(원부 6절, UO_3688). 수신자는 가입 때 인증한 학부모 번호.
    * @schoolmentor 채널에만 승인된 템플릿이라 브랜드와 주소를 사이트에 따라 바꾸지 않고 승인 문안 그대로 둔다.
-   * 스쿨멘토 템플릿은 모두 대체 문자를 보내지 않는다.
+   * 스쿨멘토 템플릿은 결제 자동 취소 안내만 대체 문자를 보낸다(전자상거래법 제15조 ②).
    */
   studentSignup: {
     codeEnv: "ALIGO_TPL_STUDENT_SIGNUP",
@@ -354,6 +354,63 @@ ${siteBrand()}에 남기신 문의에 답변이 등록되었습니다.
       linkTypeName: "웹링크",
       linkMo: `${siteWww()}/admin`,
       linkPc: `${siteWww()}/admin`,
+    }),
+  },
+
+  // 아래 두 본문은 원부 2절 "35~38" 승인 문안이다(2026-12-15 사용자 승인, 카카오 제출 전). 빈 줄까지 글자 단위로 같아야 한다.
+  // 승인 코드가 환경변수에 들어가기 전에는 발송이 실패 로그로 남고, 결제와 환불 흐름은 그대로 간다.
+
+  /**
+   * 결제 자동 취소 안내(REV-02#1.14). 수신자는 결제한 사람이다.
+   * 알림톡이 실패하면 대체 문자로 보낸다(전자상거래법 제15조 ② 통지 의무, 사용자 결정 2026-12-11).
+   */
+  paymentAutoCanceled: {
+    codeEnv: "ALIGO_TPL_PAYMENT_AUTO_CANCELED",
+    subject: "결제 자동 취소 안내",
+    build: (vars) => `안녕하세요, ${v(vars, "고객명")}님.
+${siteBrand()} 결제가 자동으로 취소되었습니다.
+
+■ 주문명: ${v(vars, "주문명")}
+■ 금액: ${v(vars, "금액")}
+■ 취소 사유: ${v(vars, "취소사유")}
+■ 환불 안내: ${v(vars, "환불안내")}
+
+자세한 내용은 마이페이지 결제 내역에서 확인해 주세요.`,
+    smsFallback: (vars) => `[${siteBrand()}] 결제 자동 취소 안내
+${v(vars, "고객명")}님, ${siteBrand()} 결제가 자동으로 취소되었습니다.
+주문명: ${v(vars, "주문명")}
+금액: ${v(vars, "금액")}
+취소 사유: ${v(vars, "취소사유")}
+환불 안내: ${v(vars, "환불안내")}
+결제 내역: ${siteWww()}/mypage?tab=payments`,
+    button: () => ({
+      name: "결제 내역 보기",
+      linkType: "WL",
+      linkTypeName: "웹링크",
+      linkMo: `${siteWww()}/mypage?tab=payments`,
+      linkPc: `${siteWww()}/mypage?tab=payments`,
+    }),
+  },
+
+  /** 환불 계좌 입력 요청(REV-02#1.15, REV-02-1#2.8). 수신자는 결제한 사람이다. 대체 문자는 없다. */
+  refundAccountRequest: {
+    codeEnv: "ALIGO_TPL_REFUND_ACCOUNT_REQUEST",
+    subject: "환불 계좌 입력 요청",
+    build: (vars) => `안녕하세요, ${v(vars, "고객명")}님.
+${siteBrand()} 주문의 환불을 위해 환불 받을 계좌가 필요합니다.
+
+■ 주문명: ${v(vars, "주문명")}
+■ 환불 금액: ${v(vars, "환불금액")}
+■ 요청 사유: ${v(vars, "요청사유")}
+
+마이페이지 결제 내역에서 결제하신 분 명의의 계좌를 입력해 주세요.
+학생이 결제한 주문은 학생 명의 계좌가 없으면 학부모 명의 계좌로도 받을 수 있습니다.`,
+    button: () => ({
+      name: "환불 계좌 입력하기",
+      linkType: "WL",
+      linkTypeName: "웹링크",
+      linkMo: `${siteWww()}/mypage?tab=payments`,
+      linkPc: `${siteWww()}/mypage?tab=payments`,
     }),
   },
 } satisfies Record<string, AlimtalkTemplate>;

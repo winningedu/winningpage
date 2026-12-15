@@ -5106,6 +5106,7 @@ export type Database = {
           paid_at: string | null;
           paid_recorded_at: string | null;
           parent_profile_id: string | null;
+          payer_notice_state: string | null;
           payment_key: string | null;
           payment_started_at: string | null;
           raw: Json | null;
@@ -5136,6 +5137,7 @@ export type Database = {
           paid_at?: string | null;
           paid_recorded_at?: string | null;
           parent_profile_id?: string | null;
+          payer_notice_state?: string | null;
           payment_key?: string | null;
           payment_started_at?: string | null;
           raw?: Json | null;
@@ -5165,6 +5167,7 @@ export type Database = {
           paid_at?: string | null;
           paid_recorded_at?: string | null;
           parent_profile_id?: string | null;
+          payer_notice_state?: string | null;
           payment_key?: string | null;
           payment_started_at?: string | null;
           raw?: Json | null;
