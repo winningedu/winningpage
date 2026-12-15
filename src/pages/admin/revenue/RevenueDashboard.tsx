@@ -261,9 +261,9 @@ export default function RevenueDashboard({
               {todos.map((todo) => (
                 <div
                   key={todo.title}
-                  className="flex items-center justify-between border border-border px-4 py-2"
+                  className="flex min-w-0 items-center justify-between gap-2 border border-border px-4 py-2"
                 >
-                  <span className="flex items-center gap-2 text-sm font-medium">
+                  <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
                     <span
                       className="inline-block h-2 w-2 rounded-full"
                       style={{
@@ -272,8 +272,8 @@ export default function RevenueDashboard({
                     />
                     {todo.title}
                   </span>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold tabular-nums">
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="whitespace-nowrap text-sm font-semibold tabular-nums">
                       {todo.count > 0 ? `${todo.count}건 대기` : "완료"}
                     </span>
                     <Button
