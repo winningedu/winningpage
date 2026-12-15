@@ -8,6 +8,7 @@ import {
   paymentLines,
   REFUND_STATUS_OPTIONS,
   refundActions,
+  refundStatusBadge,
   validateRefundSubmit,
 } from "@/pages/admin/revenue/refundStatus";
 
@@ -100,5 +101,37 @@ describe("승인 버튼과 검증", () => {
 
   test("방법과 금액이 맞으면 통과한다", () => {
     expect(validateRefundSubmit({ method: "cash", amount: 0 })).toBeNull();
+  });
+});
+
+describe("상태 Badge 색(P6)", () => {
+  test.each([
+    ["completed", "outline", "bg-surface-success"],
+    ["approved", "outline", "bg-surface-success"],
+    ["reviewing", "outline", "bg-surface-warning"],
+    ["processing", "outline", "bg-surface-warning"],
+    ["cash_pending", "outline", "bg-surface-warning"],
+    ["requested", "outline", "bg-surface-info"],
+  ])("%s 는 배경 토큰 %s 을 쓴다", (status, variant, background) => {
+    const badge = refundStatusBadge(status);
+    expect(badge.variant).toBe(variant);
+    expect(badge.className).toContain(background);
+    expect(badge.className).toContain("text-foreground");
+  });
+
+  test("반려는 destructive 다", () => {
+    expect(refundStatusBadge("rejected")).toEqual({
+      variant: "destructive",
+      className: "",
+    });
+  });
+
+  test("정정과 표에 없는 값은 배경 없는 outline 이다", () => {
+    for (const status of ["corrected", "unknown"]) {
+      expect(refundStatusBadge(status)).toEqual({
+        variant: "outline",
+        className: "",
+      });
+    }
   });
 });

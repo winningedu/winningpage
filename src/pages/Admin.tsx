@@ -26,6 +26,7 @@ import { ymdIn } from "#core/time/day.js";
 import { browserTimeZone } from "#core/time/zone.js";
 import type { SectionContact } from "#shared/sections/contract.js";
 import AdmissionMetaEditModal from "@/components/admission/editor/AdmissionMetaEditModal";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Collapsible,
@@ -136,6 +137,7 @@ import RefundStatusBoxes from "@/pages/admin/revenue/RefundStatusBoxes";
 import RefundStudentName from "@/pages/admin/revenue/RefundStudentName";
 import RevenueAdmin from "@/pages/admin/revenue/RevenueAdmin";
 import { refundKeys } from "@/pages/admin/revenue/refundApi";
+import { refundStatusBadge } from "@/pages/admin/revenue/refundStatus";
 import SalesAdjustAdmin from "@/pages/admin/revenue/SalesAdjustAdmin";
 import SelfevalSessionsAdmin from "@/pages/admin/selfeval/SelfevalSessionsAdmin";
 import ServiceCreditAdjustEntry from "@/pages/admin/service-credit/ServiceCreditAdjustEntry";
@@ -850,7 +852,7 @@ function AdminSidebar({ activeKey }: { activeKey: string }) {
                                 {item.section &&
                                   item.section !==
                                     group.items[index - 1]?.section && (
-                                    <li className="px-4 pb-1 pt-3 text-[0.6875rem] font-medium tracking-wide text-white/60">
+                                    <li className="px-4 pb-1 pt-3 text-xs font-medium tracking-wide text-white/60">
                                       {item.section}
                                     </li>
                                   )}
@@ -1110,6 +1112,51 @@ export function AdminSectionRoute({ section }: { section: string }) {
     loadRows();
     queryClient.invalidateQueries({ queryKey: refundKeys.all });
   }
+  // 두 메뉴의 상태 칸은 권한과 줄 종류에 상관없이 Badge 로 그리고, 수강자명 칸은 처리 권한이 있는 신청 내역에서만 버튼이다.
+  const tableConfig = refundRowKind
+    ? {
+        ...config,
+        columns: config.columns?.map((column) => {
+          if (column.key === "status") {
+            return {
+              ...column,
+              render: (row: AdminRow) => {
+                const value = row.status;
+                if (value === null || value === undefined || value === "") {
+                  return null;
+                }
+                const option = column.options?.find(
+                  (item) => typeof item !== "string" && item.value === value,
+                );
+                const label =
+                  option && typeof option !== "string"
+                    ? option.label
+                    : String(value);
+                const { variant, className } = refundStatusBadge(String(value));
+                return (
+                  <Badge variant={variant} className={className}>
+                    {label}
+                  </Badge>
+                );
+              },
+            };
+          }
+          if (
+            column.key === "student_name" &&
+            refundRowKind === "request" &&
+            canProcessRefund
+          ) {
+            return {
+              ...column,
+              render: (row: AdminRow) => (
+                <RefundStudentName row={row} onChanged={refreshRefunds} />
+              ),
+            };
+          }
+          return column;
+        }),
+      }
+    : config;
 
   // 쓰기 요청. 목록 갱신(invalidate)과 토스트는 호출부가 순서대로 처리한다.
   const reviewMutation = useMutation({
@@ -1715,6 +1762,28 @@ export function AdminSectionRoute({ section }: { section: string }) {
           </div>
         ) : (
           <>
+            <div className="mb-4 min-w-0">
+              <h1 className="text-xl font-semibold">{config.title}</h1>
+              {config.homepage && (
+                <div className="mt-1 space-y-1">
+                  <p className="text-sm font-bold text-red-500">
+                    이 메뉴에서 저장한 내용은 실제 홈페이지에 반영됩니다.
+                  </p>
+
+                  {config.guideText && (
+                    <p className="whitespace-pre-line text-sm font-semibold leading-6 text-red-600">
+                      {config.guideText}
+                    </p>
+                  )}
+                </div>
+              )}
+              {config.retentionNotice && (
+                <p className="mt-1 text-xs font-bold text-gray-500">
+                  {config.retentionNotice}
+                </p>
+              )}
+            </div>
+
             {config.tabs && (
               <AdminConfigTabs tabs={config.tabs} activeKey={activeKey} />
             )}
@@ -1722,7 +1791,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
             {activeKey === "refundRequests" && <RefundStatusBoxes />}
 
             <div className="mb-6 bg-white px-6 py-5 shadow-sm">
-              <div className="flex items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
                     variant="outline"
@@ -1750,7 +1819,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
                   )}
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {config.listFilter && listFilterOptions.length > 0 && (
                     <NativeSelect
                       value={activeListFilter}
@@ -1807,7 +1876,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
                     onChange={(e) => setKeyword(e.target.value)}
                     placeholder={config.searchPlaceholder}
                     aria-label={config.searchPlaceholder || "검색"}
-                    className="h-9 w-80 font-medium"
+                    className="h-9 w-full font-medium sm:w-80"
                   />
                   {config.searchButton && (
                     <Button
@@ -1825,30 +1894,8 @@ export function AdminSectionRoute({ section }: { section: string }) {
                 </div>
               </div>
 
-              <div className="mt-4 flex items-center justify-between gap-4">
-                <div className="min-w-0">
-                  <h1 className="text-xl font-semibold">{config.title}</h1>
-                  {config.homepage && (
-                    <div className="mt-1 space-y-1">
-                      <p className="text-sm font-bold text-red-500">
-                        이 메뉴에서 저장한 내용은 실제 홈페이지에 반영됩니다.
-                      </p>
-
-                      {config.guideText && (
-                        <p className="whitespace-pre-line text-sm font-semibold leading-6 text-red-600">
-                          {config.guideText}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                  {config.retentionNotice && (
-                    <p className="mt-1 text-xs font-bold text-gray-500">
-                      {config.retentionNotice}
-                    </p>
-                  )}
-                </div>
-
-                {!config.noCreate && !config.readOnly && (
+              {!config.noCreate && !config.readOnly && (
+                <div className="mt-4 flex justify-end">
                   <Button
                     size="lg"
                     className="shrink-0 whitespace-nowrap"
@@ -1858,8 +1905,8 @@ export function AdminSectionRoute({ section }: { section: string }) {
                     <Plus size={14} />
                     등록
                   </Button>
-                )}
-              </div>
+                </div>
+              )}
 
               {/* rowCapWarning은 "전량 로드가 1,000행 상한에 잘렸다"는 경고라
                       config.serverPaginate 탭에는 선언하지 않는다 — 그쪽은 .range()로
@@ -1915,26 +1962,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
               />
             ) : (
               <AdminTable
-                config={
-                  refundRowKind === "request" && canProcessRefund
-                    ? {
-                        ...config,
-                        columns: config.columns?.map((column) =>
-                          column.key === "student_name"
-                            ? {
-                                ...column,
-                                render: (row: AdminRow) => (
-                                  <RefundStudentName
-                                    row={row}
-                                    onChanged={refreshRefunds}
-                                  />
-                                ),
-                              }
-                            : column,
-                        ),
-                      }
-                    : config
-                }
+                config={tableConfig}
                 rows={shownRows}
                 page={page}
                 setPage={setPage}

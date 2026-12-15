@@ -18,6 +18,11 @@ interface PaymentLines {
   salePrice: number;
 }
 
+interface BadgeStyle {
+  variant: "outline" | "destructive";
+  className: string;
+}
+
 interface RefundLimit {
   amount: number;
   byProvider: boolean;
@@ -49,6 +54,27 @@ export const LEDGER_STATUS_OPTIONS: StatusOption[] = [
   { value: "cash_pending", label: "현금처리중" },
   { value: "corrected", label: "정정" },
 ];
+
+/** 상태 칸 Badge 의 variant 와 배경 토큰(P6). 표에 없는 값은 배경 없는 outline 이다. */
+export function refundStatusBadge(status: string): BadgeStyle {
+  if (status === "rejected") return { variant: "destructive", className: "" };
+  if (status === "completed" || status === "approved") {
+    return {
+      variant: "outline",
+      className: "bg-surface-success text-foreground",
+    };
+  }
+  if (["reviewing", "processing", "cash_pending"].includes(status)) {
+    return {
+      variant: "outline",
+      className: "bg-surface-warning text-foreground",
+    };
+  }
+  if (status === "requested") {
+    return { variant: "outline", className: "bg-surface-info text-foreground" };
+  }
+  return { variant: "outline", className: "" };
+}
 
 /** 환불 신청 목록 줄의 처리 버튼(REV-02#5). 접수는 검토 시작, 검토중은 승인과 반려, 승인과 현금처리중은 환불처리. */
 export function refundActions(status: string): RefundAction[] {
