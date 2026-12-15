@@ -12,7 +12,8 @@
 //   verify-phone-code)으로 번호 소유를 증명한 뒤, 회원이 새 비밀번호를 직접 정한다.
 //   인증 직후 자동 요청 없이 입력 칸을 보여주고, 제출하면 /api/reset-password-by-phone에
 //   password 를 보낸다. 규칙은 두 사이트가 같다.
-//   - 같은 번호로 계정이 여러 개면 서버가 409 choose_account 로 목록을 주고, 회원이 계정을 고른다.
+//   - 서버가 409 choose_account 로 가린 계정 목록을 주고(1개여도), 회원이 계정을 눌러 확인한다.
+//   - 관리자도 쓰는 번호면 이메일 링크 재설정을 안내한다.
 //   - 비밀번호가 바뀌면 서버가 모든 기기의 세션을 끝낸다.
 //
 // ② 이메일 링크(기존, 그대로 유지)
@@ -67,16 +68,22 @@ type PhoneResetResult =
   | { kind: "changed_revoke_failed"; message: string }
   | { kind: "expired"; message: string }
   | { kind: "pwned" }
-  | { kind: "not_found" }
+  | { kind: "not_found"; adminAccount: boolean }
   | {
       kind: "choose_account";
+      adminAccount: boolean;
       accounts: {
         accountId: string;
         maskedId: string;
         tenantName: string | null;
       }[];
     }
-  | { kind: "multiple_accounts"; maskedEmails: string[]; message: string }
+  | {
+      kind: "multiple_accounts";
+      maskedEmails: string[];
+      message: string;
+      adminAccount: boolean;
+    }
   | { kind: "error"; message: string };
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -107,7 +114,12 @@ function postPhoneReset(request: {
 function toPhoneResetResult(
   response: z.output<typeof resetPasswordResponseSchema>,
 ): PhoneResetResult {
-  if (!response.found) return { kind: "not_found" };
+  if (!response.found) {
+    return {
+      kind: "not_found",
+      adminAccount: response.adminAccount === true,
+    };
+  }
   return {
     kind: "changed",
     maskedEmail: response.masked_email,
@@ -132,6 +144,7 @@ function toPhoneResetFailure(error: unknown): PhoneResetResult {
     return {
       kind: "choose_account",
       accounts: parsed.success ? parsed.data.accounts : [],
+      adminAccount: parsed.success && parsed.data.adminAccount === true,
     };
   }
 
@@ -144,6 +157,7 @@ function toPhoneResetFailure(error: unknown): PhoneResetResult {
       kind: "multiple_accounts",
       maskedEmails: parsed.success ? parsed.data.masked_emails : [],
       message: error.detail,
+      adminAccount: parsed.success && parsed.data.adminAccount === true,
     };
   }
 
@@ -164,6 +178,16 @@ function toPhoneResetFailure(error: unknown): PhoneResetResult {
   }
 
   return { kind: "error", message: error.detail };
+}
+
+// 번호를 관리자 계정도 쓸 때. 관리자 비밀번호는 휴대폰 경로로 바꾸지 않는다.
+function AdminAccountNotice() {
+  return (
+    <InfoCard variant="info">
+      이 번호는 관리자 계정도 쓰고 있어요. 관리자 비밀번호는 이메일 링크로
+      재설정해 주세요.
+    </InfoCard>
+  );
 }
 
 // 최상단 탭(두 사이트 공통). 선생님은 아이디와 휴대폰으로 본인을 확인하는 별도 화면이다(결정 103).
@@ -664,7 +688,16 @@ export default function FindPassword() {
             </div>
           )}
 
-          {resetResult?.kind === "not_found" && (
+          {resetResult?.kind === "not_found" && resetResult.adminAccount && (
+            <div className="flex w-full flex-col gap-5">
+              <AdminAccountNotice />
+              <PrimaryButton onClick={() => switchMethod("email")}>
+                이메일로 재설정하기
+              </PrimaryButton>
+            </div>
+          )}
+
+          {resetResult?.kind === "not_found" && !resetResult.adminAccount && (
             <div className="flex w-full flex-col gap-5">
               <InfoCard variant="info">
                 해당 번호로 등록된 계정이 없어요. 아직 가입하지 않으셨다면
@@ -680,16 +713,33 @@ export default function FindPassword() {
           )}
 
           {resetResult?.kind === "choose_account" && (
-            <div className="flex w-full flex-col items-center gap-4 md:flex-row md:flex-wrap md:justify-center">
-              {resetResult.accounts.map((account) => (
-                <ChoiceCard
-                  key={account.accountId}
-                  size="md"
-                  title={account.maskedId}
-                  description={account.tenantName}
-                  onClick={() => chooseAccount(account.accountId)}
-                />
-              ))}
+            <div className="flex w-full flex-col gap-5">
+              <p className="w-full text-center text-sm text-ink">
+                {resetResult.accounts.length === 1
+                  ? "아래 계정의 비밀번호를 바꿔요. 맞으면 계정을 눌러 주세요."
+                  : "비밀번호를 바꿀 계정을 골라 주세요."}
+              </p>
+
+              <div className="flex w-full flex-col items-center gap-4 md:flex-row md:flex-wrap md:justify-center">
+                {resetResult.accounts.map((account) => (
+                  <ChoiceCard
+                    key={account.accountId}
+                    size="md"
+                    title={account.maskedId}
+                    description={account.tenantName}
+                    onClick={() => chooseAccount(account.accountId)}
+                  />
+                ))}
+              </div>
+
+              {resetResult.adminAccount && (
+                <>
+                  <AdminAccountNotice />
+                  <PrimaryButton onClick={() => switchMethod("email")}>
+                    이메일로 재설정하기
+                  </PrimaryButton>
+                </>
+              )}
             </div>
           )}
 
@@ -698,6 +748,8 @@ export default function FindPassword() {
               <p role="alert" className="w-full text-center text-sm text-error">
                 {resetResult.message}
               </p>
+
+              {resetResult.adminAccount && <AdminAccountNotice />}
 
               {resetResult.maskedEmails.length > 0 && (
                 <InfoCard variant="info">

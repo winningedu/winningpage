@@ -509,3 +509,97 @@ describe("FindPassword 위닝 휴대폰 경로(스쿨멘토와 같은 경로)", 
     expect(await screen.findByText(PWNED_PASSWORD_MESSAGE)).toBeInTheDocument();
   });
 });
+
+describe("FindPassword 계정 확인과 관리자 계정 안내", () => {
+  const one = [
+    { accountId: "p1", maskedId: "kim*****", tenantName: "한빛중학교" },
+  ];
+  const confirmError = (extra: Record<string, unknown> = {}) =>
+    apiError(
+      409,
+      "choose_account",
+      "비밀번호를 바꿀 계정을 확인해 주세요.",
+      { accounts: one, ...extra },
+    );
+  const adminNotice =
+    "이 번호는 관리자 계정도 쓰고 있어요. 관리자 비밀번호는 이메일 링크로 재설정해 주세요.";
+
+  it("계정이 1개면 가린 계정을 보여주고 확인하라고 안내하며, 누르기 전에는 다시 요청하지 않는다", async () => {
+    mockPost
+      .mockRejectedValueOnce(confirmError())
+      .mockResolvedValueOnce(changed);
+    await verifyPhone();
+    await submitNewPassword();
+
+    expect(
+      await screen.findByText(
+        "아래 계정의 비밀번호를 바꿔요. 맞으면 계정을 눌러 주세요.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(adminNotice)).toBeNull();
+    expect(mockPost).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByText("kim*****"));
+    expect(
+      await screen.findByText(
+        "비밀번호를 바꿨어요. 새 비밀번호로 로그인해 주세요.",
+      ),
+    ).toBeInTheDocument();
+    expect(requestBody(1)).toMatchObject({ accountId: "p1" });
+  });
+
+  it("계정이 여러 개면 고르라고 안내한다", async () => {
+    mockPost.mockRejectedValueOnce(chooseError);
+    await verifyPhone();
+    await submitNewPassword();
+
+    expect(
+      await screen.findByText("비밀번호를 바꿀 계정을 골라 주세요."),
+    ).toBeInTheDocument();
+  });
+
+  it("관리자도 쓰는 번호면 안내를 보여주고 이메일 링크 탭으로 보낸다", async () => {
+    mockPost.mockRejectedValueOnce(confirmError({ adminAccount: true }));
+    await verifyPhone();
+    await submitNewPassword();
+
+    expect(await screen.findByText(adminNotice)).toBeInTheDocument();
+    expect(screen.getByText("kim*****")).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "이메일로 재설정하기" }),
+    );
+    expect(screen.getByLabelText("이메일")).toBeInTheDocument();
+  });
+
+  it("관리자만 쓰는 번호면 계정 없음 대신 관리자 안내를 보여준다", async () => {
+    mockPost.mockResolvedValueOnce({
+      found: false,
+      detail: "해당 번호로 등록된 계정이 없습니다.",
+      adminAccount: true,
+    });
+    await verifyPhone();
+    await submitNewPassword();
+
+    expect(await screen.findByText(adminNotice)).toBeInTheDocument();
+    expect(screen.queryByText(/아직 가입하지 않으셨다면/)).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "이메일로 재설정하기" }),
+    ).toBeInTheDocument();
+  });
+
+  it("학부모 번호 계정이 여러 개인 409 에도 관리자 안내를 함께 보여준다", async () => {
+    mockPost.mockRejectedValueOnce(
+      apiError(409, "multiple_accounts", "이메일로 재설정해 주세요.", {
+        masked_emails: ["ki****@ex***.com"],
+        adminAccount: true,
+      }),
+    );
+    await verifyPhone();
+    await submitNewPassword();
+
+    expect(await screen.findByText(adminNotice)).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("button", { name: "이메일로 재설정하기" }),
+    ).toHaveLength(1);
+  });
+});
