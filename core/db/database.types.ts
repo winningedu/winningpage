@@ -10463,6 +10463,7 @@ export type Database = {
           p_org_type: string;
           p_region: string;
           p_tier: string;
+          p_time_zone: string;
         };
         Returns: {
           address: string | null;
