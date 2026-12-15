@@ -16,6 +16,8 @@
 //   판정하고, QA 계정 쓰기 차단도 같은 가드가 한다.
 //
 // ⚠️ profiles 행을 이 라우트가 직접 넣는다
+//   프로필 시간대에는 기본값이 없어(2026-12-15), 새 행은 초대하는 관리자의 X-Time-Zone 을 담는다.
+//   이미 있는 행의 시간대는 덮지 않는다.
 //   dev와 로컬에는 auth.users 에서 profiles 로 가는 자동 생성 트리거가 있지만 **prod 에는
 //   의도적으로 없다**(supabase/README.md). 트리거에 기대면 prod 에서만 profiles
 //   가 비어 직원 목록에 이름이 안 뜬다. 그래서 여기서 명시적으로 upsert 한다.
@@ -26,6 +28,8 @@
 //         emailed=false 이미 있는 계정을 관리자로 올렸다. 메일은 가지 않는다.
 //                       호출부가 "직접 알려주세요"를 안내해야 한다(아래 ⚠️ 참고).
 //   400 VALIDATION_FAILED                 email, name, roleId 누락이나 형식 오류.
+//   400 TIME_ZONE_REQUIRED                새 프로필이 필요한데 X-Time-Zone 이 없다.
+//   400 INVALID_TIME_ZONE                 X-Time-Zone 이 시간대 이름이 아니다.
 //   403 FORBIDDEN, QA_ACCOUNT_READ_ONLY   최고 관리자 아님, QA 계정.
 //   409 ALREADY_ACTIVE_ADMIN              이미 활성 관리자다.
 //   409 NEEDS_CONFIRM                     서비스 회원이라 확인이 필요하다(existingMemberType, existingName).
@@ -36,6 +40,7 @@ import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { getEnv } from "#api/_lib/supabaseAdmin.js";
+import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
 import {
   INVITE_MEMBER_ERROR,
   type InviteResult,
@@ -100,6 +105,10 @@ export const inviteMember = adminFactory
           .maybeSingle()
       : { data: null, error: null };
     if (existingError) throw new Error("invite profile read failed");
+
+    // 새 프로필 행에 쓸 시간대. 초대 메일이 나간 뒤에 실패하지 않도록 먼저 확인한다.
+    const { timeZone } = c.var;
+    if (!existingProfile && !timeZone) throw new TimeZoneRequiredError();
 
     let profileId = existingProfile?.id as string | undefined;
     let resent = false;
@@ -187,26 +196,28 @@ export const inviteMember = adminFactory
 
     // prod 에는 auth 에서 profiles 로 가는 트리거가 없다(파일 상단 ⚠️ 참고). 그래서 **새로
     // 만든 계정에 한해** profiles 행을 직접 만든다. 기존 회원은 건드리지 않는다.
-    // 여기서 upsert 하면 그 사람의 이름과 회원유형이 걸린 행에 role 을 덮어쓰게 된다.
-    const { error: profileError } = existingProfile
-      ? { error: null }
-      : await supabaseAdmin
+    //
+    // ⚠️ insert 가 아니라 upsert 다. dev와 로컬에는 auth 에서 profiles 로 가는 트리거가 있고,
+    //   확인 전 계정을 다시 초대해도 행이 이미 있다. 2026-08-23 에 insert 가 기본키 중복으로
+    //   죽어 초대가 "프로필 설정에 실패했습니다"로 끝난 적이 있다.
+    //   있는 행은 ignoreDuplicates 로 건너뛰어 저장된 시간대를 지키고, 이름과 이메일은 아래
+    //   update 로 맞춘다. 이 분기는 existingProfile 이 없을 때만 타므로 남의 행을 덮지 않는다.
+    let profileError: unknown = null;
+    if (!existingProfile) {
+      const profile = { email, name, role: "user" };
+      ({ error: profileError } = await supabaseAdmin
+        .from("profiles")
+        .upsert(
+          { ...profile, id: profileId, time_zone: timeZone },
+          { onConflict: "id", ignoreDuplicates: true },
+        ));
+      if (!profileError) {
+        ({ error: profileError } = await supabaseAdmin
           .from("profiles")
-          // ⚠️ insert 가 아니라 upsert 다, **dev와 로컬에는 auth 에서 profiles 로 가는 트리거가
-          //   있다**(`on_auth_user_created` 가 `handle_new_user` 를 부름, 의도된 드리프트).
-          //   그쪽에서는 inviteUserByEmail 이 계정을 만드는 순간 트리거가 profiles
-          //   행을 먼저 넣어버려서, 뒤이은 insert 가 기본키 중복으로 죽는다.
-          //   2026-08-23 에 실제로 이것 때문에 초대가 "프로필 설정에 실패했습니다"로
-          //   끝났다, 메일은 이미 나간 뒤라, 관리자가 다시 누르면 이번엔 그 행이
-          //   있으니 "기존 계정" 경로로 빠져 "메일이 나가지 않습니다"가 떴다.
-          //
-          //   onConflict 를 id 로 두는 게 안전한 이유: 이 분기는 existingProfile 이
-          //   없을 때만 탄다. 즉 충돌할 수 있는 행은 방금 이 초대로 만들어진
-          //   auth 계정의 행 하나뿐이고, 남의 이름과 회원유형을 덮을 일이 없다.
-          .upsert(
-            { id: profileId, email, name, role: "user" },
-            { onConflict: "id" },
-          );
+          .update(profile)
+          .eq("id", profileId));
+      }
+    }
 
     if (profileError) {
       console.error("admin/invite-member profiles upsert 실패:", profileError);

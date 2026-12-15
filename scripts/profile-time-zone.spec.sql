@@ -107,4 +107,15 @@ select public.fn_teacher_attach_account((select id from tz_teacher), (select pro
 select pg_temp.expect_text('교사 재발급: 저장된 시간대를 그대로 둔다 (CPN-03#3.7)',
   (select time_zone from public.profiles where id = (select profile_id from tz_ids)), 'Europe/Paris');
 
+-- 관리자 초대(api/_routes/admin/invite-member.ts)가 쓰는 문장. NOT NULL 은 충돌 판정보다 먼저 보므로
+-- 행이 있어도 시간대를 실어야 하고, 있는 행의 시간대는 ON CONFLICT DO NOTHING 이라 그대로다.
+select pg_temp.expect_error('초대 프로필 insert 는 시간대가 없으면 실패한다 (CPN-03#3.7)',
+  format($$insert into public.profiles (id, email, name, role) values (%L, 'a@t.local', 'a', 'user') on conflict (id) do nothing$$,
+    (select profile_id from tz_ids)), '23502');
+insert into public.profiles (id, email, name, role, time_zone)
+  select profile_id, 'a@t.local', 'a', 'user', 'America/Chicago' from tz_ids
+  on conflict (id) do nothing;
+select pg_temp.expect_text('초대를 다시 해도 저장된 시간대를 그대로 둔다 (CPN-03#3.7)',
+  (select time_zone from public.profiles where id = (select profile_id from tz_ids)), 'Europe/Paris');
+
 rollback;
