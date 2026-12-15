@@ -73,6 +73,10 @@ class Query {
     this.filters.push((r) => r[col] === value);
     return this;
   }
+  in(col: string, values: unknown[]) {
+    this.filters.push((r) => values.includes(r[col]));
+    return this;
+  }
   is(col: string, value: unknown) {
     this.filters.push((r) => (r[col] ?? null) === value);
     return this;

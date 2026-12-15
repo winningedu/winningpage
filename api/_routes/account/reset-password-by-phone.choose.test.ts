@@ -409,6 +409,91 @@ describe("reset-password-by-phone 새 비밀번호 직접 설정", () => {
   });
 });
 
+// 관리자 계정은 휴대폰 경로로 바꾸지 않고, 번호를 같이 쓰면 이메일 재설정을 안내할 수 있게 알린다.
+describe("reset-password-by-phone 관리자 계정", () => {
+  const admin = {
+    id: "a1",
+    email: "boss@example.com",
+    username: "boss",
+    phone: "010-1234-5678",
+    member_type: null,
+    role: "admin",
+  };
+
+  test("번호를 관리자와 같이 쓰면 409 에 adminAccount 를 싣고 관리자는 목록에서 뺀다", async () => {
+    db.tables.profiles?.splice(1, 1, admin);
+    const res = await reset();
+    expect(res.status).toBe(409);
+    expect(res.body).toMatchObject({
+      code: "choose_account",
+      adminAccount: true,
+      accounts: [{ accountId: "p1" }],
+    });
+    expect((res.body as { accounts: unknown[] }).accounts).toHaveLength(1);
+    expect(JSON.stringify(res.body)).not.toContain("boss");
+    expect(JSON.stringify(res.body)).not.toContain("bo*");
+    expect(verification()?.consumed_at).toBeNull();
+  });
+
+  test("admin_members 에 있는 직원(member_type 없음, role user)도 관리자로 알린다", async () => {
+    db.tables.profiles = [{ ...admin, role: "user" }];
+    db.tables.admin_members = [{ profile_id: "a1", status: "active" }];
+    const res = await reset();
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ found: false, adminAccount: true });
+    expect(verification()?.consumed_at).toBeNull();
+  });
+
+  test.each([
+    ["member_type 없는 관리자", admin],
+    ["member_type 이 있는 관리자", { ...admin, member_type: "student" }],
+  ])("%s 의 accountId 를 보내도 400 이고 바꾸지 않는다", async (_n, row) => {
+    db.tables.profiles?.push(row);
+    const res = await reset({ accountId: "a1" });
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({ code: "account_not_found" });
+    expect(db.passwordUpdates).toEqual([]);
+    expect(verification()?.consumed_at).toBeNull();
+  });
+
+  test("학부모 번호로 걸린 관리자 계정도 바꾸지 않는다", async () => {
+    db.tables.profiles = [
+      {
+        ...admin,
+        phone: null,
+        guardian_phone: "01012345678",
+        member_type: "student",
+      },
+    ];
+    const res = await reset({ accountId: "a1" });
+    expect(res.status).toBe(400);
+    expect(db.passwordUpdates).toEqual([]);
+  });
+
+  test("학부모 번호 계정이 여럿이고 관리자도 번호를 쓰면 multiple_accounts 에도 adminAccount 를 싣는다", async () => {
+    const kid = {
+      phone: null,
+      guardian_phone: "01012345678",
+      member_type: "student",
+    };
+    db.tables.profiles = [
+      admin,
+      { ...kid, id: "k1", email: "kid1@example.com" },
+      { ...kid, id: "k2", email: "kid2@example.com" },
+    ];
+    const res = await reset();
+    expect(res.body).toMatchObject({
+      code: "multiple_accounts",
+      adminAccount: true,
+    });
+  });
+
+  test("관리자가 번호를 쓰지 않으면 adminAccount 를 싣지 않는다", async () => {
+    const res = await reset();
+    expect(res.body).not.toHaveProperty("adminAccount");
+  });
+});
+
 describe("reset-password-by-phone 응답 헤더", () => {
   test("응답에 Cache-Control: no-store 를 싣는다", async () => {
     const res = await reset();
