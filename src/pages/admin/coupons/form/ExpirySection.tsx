@@ -47,11 +47,11 @@ export default function ExpirySection({
             }`}
           >
             <div className="flex flex-col gap-1">
-              <label className="inline-flex items-center gap-2 text-sm font-bold">
+              <label className="inline-flex min-h-6 items-center gap-2 py-1 text-sm font-semibold">
                 <input
                   type="radio"
                   name={id}
-                  className="accent-primary"
+                  className="size-4 accent-primary"
                   checked={selected}
                   aria-describedby={
                     option.description ? descriptionId : undefined

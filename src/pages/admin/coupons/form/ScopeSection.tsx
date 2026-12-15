@@ -45,12 +45,12 @@ export default function ScopeSection({
           {SCOPE_OPTIONS.map((option) => (
             <label
               key={option.value}
-              className="inline-flex items-center gap-2 text-sm"
+              className="inline-flex min-h-6 items-center gap-2 py-1 text-sm"
             >
               <input
                 type="radio"
                 name={scope}
-                className="accent-primary"
+                className="size-4 accent-primary"
                 checked={form.scope_type === option.value}
                 onChange={() => patch({ scope_type: option.value })}
               />
@@ -81,12 +81,12 @@ export default function ScopeSection({
           {EXCLUDED_OPTIONS.map((option) => (
             <label
               key={option.value}
-              className="inline-flex items-center gap-2 text-sm"
+              className="inline-flex min-h-6 items-center gap-2 py-1 text-sm"
             >
               <input
                 type="radio"
                 name={excluded}
-                className="accent-primary"
+                className="size-4 accent-primary"
                 checked={form.excluded_mode === option.value}
                 onChange={() => patch({ excluded_mode: option.value })}
               />

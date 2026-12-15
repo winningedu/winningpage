@@ -16,16 +16,16 @@ export default function TargetSection(props: CouponSectionProps) {
       aria-describedby={errors.target_type ? errorId : undefined}
     >
       <legend className="mb-2 text-sm font-semibold">{TARGET_LABEL}</legend>
-      <div className="flex gap-4">
+      <div className="flex flex-wrap gap-4">
         {TARGET_OPTIONS.map((option) => (
           <label
             key={option.value}
-            className="inline-flex items-center gap-2 text-sm"
+            className="inline-flex min-h-6 items-center gap-2 py-1 text-sm"
           >
             <input
               type="radio"
               name={name}
-              className="accent-primary"
+              className="size-4 accent-primary"
               checked={form.target_type === option.value}
               onChange={() => patch({ target_type: option.value })}
             />
