@@ -17,6 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ApiError } from "@/lib/http/client";
+import { cn } from "@/lib/utils";
 import { formatMoney } from "@/pages/admin/revenue/format";
 import { saleTargetsQuery } from "@/pages/admin/revenue/salesAdjustApi";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
@@ -33,6 +34,8 @@ interface SaleTargetSearchProps {
   /** 새로 조회하거나 고를 수 없는 건을 눌러 고른 대상을 버린다. */
   onReset: () => void;
 }
+
+const MONEY_COLUMN = "실납부금액";
 
 const COLUMNS = [
   "주문번호",
@@ -133,7 +136,14 @@ function TargetTable({
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             {COLUMNS.map((name) => (
-              <TableHead key={name} scope="col" className="px-3 py-3">
+              <TableHead
+                key={name}
+                scope="col"
+                className={cn(
+                  "px-3 py-3",
+                  name === MONEY_COLUMN && "text-right tabular-nums",
+                )}
+              >
                 {name}
               </TableHead>
             ))}
@@ -163,7 +173,7 @@ function TargetTable({
                 <TableCell className="px-3 py-3">
                   {target.paid_at ? formatDateTime(target.paid_at) : "-"}
                 </TableCell>
-                <TableCell className="px-3 py-3">
+                <TableCell className="px-3 py-3 text-right tabular-nums">
                   {formatMoney(target.paid_amount)}
                 </TableCell>
                 <TableCell className="px-3 py-3">

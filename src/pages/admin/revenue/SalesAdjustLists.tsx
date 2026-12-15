@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useId } from "react";
 import { formatDate } from "#core/time/format.js";
+import { Badge } from "@/components/ui/badge";
 import {
   TableBody,
   TableCell,
@@ -24,6 +25,7 @@ interface SaleListProps {
   title: string;
   columns: string[];
   rows: ReactNode[][] | undefined;
+  moneyColumns: string[];
   error: Error | null;
   fallbackError: string;
 }
@@ -42,6 +44,8 @@ const ADJUSTMENT_COLUMNS = [
   "상태",
 ];
 
+const ADJUSTMENT_MONEY_COLUMNS = ["조정 전", "조정 후", "차액"];
+
 const CANCELLATION_COLUMNS = [
   "번호",
   "취소일",
@@ -55,12 +59,15 @@ const CANCELLATION_COLUMNS = [
   "상태",
 ];
 
+const CANCELLATION_MONEY_COLUMNS = ["취소금액"];
+
 export function SaleCancellationList() {
   const query = useQuery(saleCancellationsQuery);
   return (
     <SaleList
       title="매출 취소 명단"
       columns={CANCELLATION_COLUMNS}
+      moneyColumns={CANCELLATION_MONEY_COLUMNS}
       error={query.error}
       fallbackError="매출 취소 명단을 불러오지 못했어요."
       rows={query.data?.map((item, index) => [
@@ -73,7 +80,9 @@ export function SaleCancellationList() {
         formatMoney(item.amount),
         item.detail,
         item.processor_name,
-        "취소완료",
+        <Badge key="status" variant="destructive">
+          취소완료
+        </Badge>,
       ])}
     />
   );
@@ -85,6 +94,7 @@ export function SaleAdjustmentList() {
     <SaleList
       title="조정 등록 명단"
       columns={ADJUSTMENT_COLUMNS}
+      moneyColumns={ADJUSTMENT_MONEY_COLUMNS}
       error={query.error}
       fallbackError="매출 조정 명단을 불러오지 못했어요."
       rows={query.data?.map((item, index) => [
@@ -98,7 +108,9 @@ export function SaleAdjustmentList() {
         <Difference key="diff" amount={item.after_paid - item.before_paid} />,
         item.detail,
         item.processor_name,
-        "반영완료",
+        <Badge key="status" className="bg-surface-success text-foreground">
+          반영완료
+        </Badge>,
       ])}
     />
   );
@@ -110,7 +122,7 @@ function Difference({ amount }: { amount: number }) {
     <span
       className={cn(
         amount > 0 && "text-green-600",
-        amount < 0 && "text-red-600",
+        amount < 0 && "text-destructive",
       )}
     >
       {amount > 0 && "+"}
@@ -123,6 +135,7 @@ function SaleList({
   title,
   columns,
   rows,
+  moneyColumns,
   error,
   fallbackError,
 }: SaleListProps) {
@@ -149,7 +162,14 @@ function SaleList({
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               {columns.map((name) => (
-                <TableHead key={name} scope="col" className="px-3 py-3">
+                <TableHead
+                  key={name}
+                  scope="col"
+                  className={cn(
+                    "px-3 py-3",
+                    moneyColumns.includes(name) && "text-right tabular-nums",
+                  )}
+                >
                   {name}
                 </TableHead>
               ))}
@@ -171,7 +191,14 @@ function SaleList({
                 // biome-ignore lint/suspicious/noArrayIndexKey: 읽기 전용 표라 줄이 따로 상태를 갖지 않는다.
                 <TableRow key={index}>
                   {row.map((cell, column) => (
-                    <TableCell key={columns[column]} className="px-3 py-3">
+                    <TableCell
+                      key={columns[column]}
+                      className={cn(
+                        "px-3 py-3",
+                        moneyColumns.includes(columns[column] ?? "") &&
+                          "text-right tabular-nums",
+                      )}
+                    >
                       {cell}
                     </TableCell>
                   ))}
