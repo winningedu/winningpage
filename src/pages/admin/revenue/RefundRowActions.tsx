@@ -4,6 +4,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import type { RefundTransitionAction } from "#shared/refund/contract.js";
+import { Button } from "@/components/ui/button";
 import LedgerCorrectDialog from "@/pages/admin/revenue/LedgerCorrectDialog";
 import LedgerDetailDialog from "@/pages/admin/revenue/LedgerDetailDialog";
 import RefundAmountDialog from "@/pages/admin/revenue/RefundAmountDialog";
@@ -39,9 +40,6 @@ const TRANSITION_DONE: Record<RefundTransitionAction, string> = {
   approve: "환불 신청이 승인되었습니다. 환불 처리 버튼으로 마무리해주세요.",
   reject: "환불 신청이 반려되었습니다.",
 };
-
-const LINK =
-  "whitespace-nowrap text-xs font-bold text-gray-500 hover:text-blue-600 disabled:cursor-not-allowed disabled:text-gray-300";
 
 export default function RefundRowActions({
   kind,
@@ -89,13 +87,14 @@ export default function RefundRowActions({
 
   return (
     <>
-      <button
+      <Button
         type="button"
-        className={LINK}
+        variant="ghost"
+        size="xs"
         onClick={() => setDialog("detail")}
       >
         상세
-      </button>
+      </Button>
       {canProcess &&
         kind === "request" &&
         [
@@ -105,65 +104,71 @@ export default function RefundRowActions({
             : []),
         ].map((action) =>
           action === "start_review" ? (
-            <button
+            <Button
               key={action}
               type="button"
-              className={LINK}
+              variant="ghost"
+              size="xs"
               disabled={transition.isPending}
               onClick={() => run("start_review")}
             >
               검토 시작
-            </button>
+            </Button>
           ) : action === "approve" ? (
-            <button
+            <Button
               key={action}
               type="button"
-              className={LINK}
+              variant="ghost"
+              size="xs"
               disabled={transition.isPending}
               onClick={() => run("approve")}
             >
               승인
-            </button>
+            </Button>
           ) : action === "reject" ? (
-            <button
+            <Button
               key={action}
               type="button"
-              className={LINK}
+              variant="ghost"
+              size="xs"
               onClick={() => setDialog("reject")}
             >
               반려
-            </button>
+            </Button>
           ) : (
-            <button
+            <Button
               key={action}
               type="button"
-              className={LINK}
+              variant="ghost"
+              size="xs"
               onClick={() => setDialog("amount")}
             >
               환불처리
-            </button>
+            </Button>
           ),
         )}
       {canProcess &&
         kind === "ledger" &&
         ledgerActions(status).map((action) => (
-          <button
+          <Button
             key={action}
             type="button"
-            className={LINK}
+            variant="ghost"
+            size="xs"
             onClick={() => setDialog("amount")}
           >
             완료 처리
-          </button>
+          </Button>
         ))}
       {canProcess && kind === "ledger" && status === "cash_pending" && (
-        <button
+        <Button
           type="button"
-          className={LINK}
+          variant="ghost"
+          size="xs"
           onClick={() => setDialog("correct")}
         >
           정정
-        </button>
+        </Button>
       )}
 
       {dialog === "detail" &&
