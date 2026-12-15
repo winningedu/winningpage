@@ -21,7 +21,7 @@ export default function RefundStatusBoxes() {
       ].map(({ label, count }) => (
         <p
           key={label}
-          className="bg-white px-6 py-5 text-xl font-semibold shadow-sm"
+          className="min-w-0 bg-white px-4 py-5 text-base font-semibold shadow-sm sm:px-6 sm:text-xl"
         >
           {`${label} ${count.toLocaleString()}건`}
         </p>

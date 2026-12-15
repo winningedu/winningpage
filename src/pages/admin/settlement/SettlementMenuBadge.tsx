@@ -8,8 +8,9 @@ export default function SettlementMenuBadge() {
   const { data: open } = useQuery(settlementBadgeQuery);
   if (!open) return null;
   return (
-    <SidebarMenuBadge aria-label={`미마감 일일 정산 ${open}일`}>
-      {open}
+    <SidebarMenuBadge>
+      <span className="sr-only">{`미마감 일일 정산 ${open}일`}</span>
+      <span aria-hidden="true">{open}</span>
     </SidebarMenuBadge>
   );
 }
