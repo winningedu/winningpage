@@ -16,7 +16,8 @@ export type RefundAccountReason = "virtual_account_deposit" | "toss_rejected";
 
 interface RequestRefundAccountInput {
   orderId: string;
-  amount: number;
+  /** 없으면 주문 전액이다(자동 취소 실패 신청은 결제 전액을 돌려준다). */
+  amount?: number;
   reason: RefundAccountReason;
   /** 같은 알림이 두 번 나가지 않게 하는 열쇠. 신청을 만들 때는 주문, 토스 거절은 거절 시각까지 넣는다. */
   dedupeKey: string;
@@ -145,7 +146,7 @@ export async function requestRefundAccount(
       variables: {
         고객명: payer.name,
         주문명: payer.orderName,
-        환불금액: won(amount),
+        환불금액: won(amount ?? payer.amount),
         요청사유: ACCOUNT_REASON[reason],
       },
       dedupeKey,
