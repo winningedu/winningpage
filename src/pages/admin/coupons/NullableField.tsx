@@ -35,12 +35,12 @@ export function NullableField({
 }: NullableFieldProps) {
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-      <label className="inline-flex items-center gap-2 text-sm font-bold">
+      <label className="inline-flex min-h-6 items-center gap-2 py-1 text-sm font-semibold">
         <input
           type="radio"
           name={`${fieldKey}_mode`}
           aria-label={`${FIELD_LABEL[fieldKey]} ${UNLIMITED_LABEL}`}
-          className="accent-primary"
+          className="size-4 accent-primary"
           checked={mode === "unlimited"}
           disabled={disabled}
           onChange={() =>
@@ -52,12 +52,12 @@ export function NullableField({
         </span>
       </label>
 
-      <label className="inline-flex items-center gap-2 text-sm font-bold">
+      <label className="inline-flex min-h-6 items-center gap-2 py-1 text-sm font-semibold">
         <input
           type="radio"
           name={`${fieldKey}_mode`}
           aria-label={`${FIELD_LABEL[fieldKey]} 값 지정`}
-          className="accent-primary"
+          className="size-4 accent-primary"
           checked={mode === "value"}
           disabled={disabled}
           onChange={() => onChange({ [`${fieldKey}_mode`]: "value" })}

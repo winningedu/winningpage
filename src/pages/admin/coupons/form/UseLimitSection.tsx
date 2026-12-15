@@ -24,16 +24,16 @@ export default function UseLimitSection({
       aria-describedby={errors.use_limit ? `${name}-error` : undefined}
     >
       <legend className="mb-2 text-sm font-semibold">{USE_LIMIT_LABEL}</legend>
-      <div className="flex gap-4">
+      <div className="flex flex-wrap gap-4">
         {USE_LIMIT_OPTIONS.map((option) => (
           <label
             key={option.value}
-            className="inline-flex items-center gap-2 text-sm"
+            className="inline-flex min-h-6 items-center gap-2 py-1 text-sm"
           >
             <input
               type="radio"
               name={name}
-              className="accent-primary"
+              className="size-4 accent-primary"
               checked={form.use_limit === option.value}
               onChange={() => patch({ use_limit: option.value })}
             />

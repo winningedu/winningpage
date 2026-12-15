@@ -18,11 +18,11 @@ export default function CheckList({
         {items.map((item) => (
           <label
             key={item.id}
-            className="inline-flex items-center gap-2 text-sm"
+            className="inline-flex min-h-6 items-center gap-2 py-1 text-sm"
           >
             <input
               type="checkbox"
-              className="accent-primary"
+              className="size-4 accent-primary"
               checked={selected.includes(item.id)}
               onChange={(e) =>
                 onChange(
