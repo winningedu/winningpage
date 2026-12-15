@@ -2,7 +2,7 @@
 
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
 const http = vi.hoisted(() => ({ get: vi.fn() }));
@@ -34,8 +34,10 @@ function renderBadge(open: number) {
 
 test("미마감 일자 수를 배지로 보인다", async () => {
   renderBadge(4);
-  expect(await screen.findByText("4")).toBeInTheDocument();
-  expect(screen.getByLabelText("미마감 일일 정산 4일")).toBeInTheDocument();
+  const label = await screen.findByText("미마감 일일 정산 4일");
+  expect(
+    within(label.parentElement as HTMLElement).getByText("4"),
+  ).toBeInTheDocument();
   expect(http.get).toHaveBeenCalledWith(
     "admin/settlements/badge",
     expect.anything(),
