@@ -8,8 +8,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { stubApi } from "@/components/enrollment/testUtils";
 import MyPage from "@/pages/MyPage";
 
+const siteMock = vi.hoisted(() => ({ key: "winning" }));
 vi.mock("@/config/site", () => ({
-  site: { features: { studentEnrollment: true }, company: {} },
+  site: {
+    get key() {
+      return siteMock.key;
+    },
+    features: { studentEnrollment: true },
+    company: {},
+  },
 }));
 
 let mockProfile: Record<string, unknown> = {
@@ -123,6 +130,25 @@ describe("MyPage 회원 유형별 탭", () => {
       </QueryClientProvider>,
     );
   }
+
+  it("위닝은 학생과 학부모에게 쿠폰 탭이 있고 스쿨멘토에는 없다 (CPN-02#4.17)", () => {
+    for (const memberType of ["student", "parent"]) {
+      for (const [key, count] of [
+        ["winning", 1],
+        ["schoolmentor", 0],
+      ] as const) {
+        siteMock.key = key;
+        mockProfile = { id: "u1", name: "회원", member_type: memberType };
+        const view = renderMyPage();
+
+        expect(screen.queryAllByRole("link", { name: "쿠폰" })).toHaveLength(
+          count,
+        );
+        view.unmount();
+      }
+    }
+    siteMock.key = "winning";
+  });
 
   it("학부모는 자녀 등록 및 수정 탭을 본다", () => {
     mockProfile = { id: "p1", name: "학부모", member_type: "parent" };

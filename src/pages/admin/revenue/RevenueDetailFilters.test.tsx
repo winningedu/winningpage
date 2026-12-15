@@ -68,6 +68,8 @@ beforeEach(() => {
     json: async () => {
       if (path === "admin/revenue") return { items: rows };
       if (path === "admin/revenue/services") return { items: [] };
+      if (path === "admin/revenue/sales-adjustments")
+        return { adjustments: [], cancellations: [] };
       return { approvalWaiting: 0, processWaiting: 0 };
     },
   }));
@@ -175,6 +177,8 @@ test("상태 탭, 검색어, 결제일 기간은 모두 함께 걸린다(AND)", 
   get.mockImplementation((path: string) => ({
     json: async () => {
       if (path === "admin/revenue") return { items: mixed };
+      if (path === "admin/revenue/sales-adjustments")
+        return { adjustments: [], cancellations: [] };
       return { approvalWaiting: 0, processWaiting: 0 };
     },
   }));

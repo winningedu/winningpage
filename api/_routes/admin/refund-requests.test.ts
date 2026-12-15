@@ -1333,7 +1333,7 @@ describe("현금 환불 대기 목록 내려받기 줄(REV-01-2#8, REV-01#18)", 
       ]),
       admin_access_logs: ok(null),
     };
-    const admin = setup("view");
+    const admin = setup("download");
 
     const r = await callRoute(route("/cash-pending/export"));
 
@@ -1349,6 +1349,42 @@ describe("현금 환불 대기 목록 내려받기 줄(REV-01-2#8, REV-01#18)", 
       action: "unmask",
       resource_key: "refundRequests",
     });
+  });
+});
+
+describe("GET /cash-pending/export 다운로드 권한 (A1, REV-01#18)", () => {
+  const exported = () => callRoute(route("/cash-pending/export"));
+
+  beforeEach(() => {
+    tables = {
+      admin_refund_ledger: ok([]),
+      admin_access_logs: ok(null),
+    };
+  });
+
+  test("(A1) view 만 가진 관리자는 403 이고 대장을 읽지 않는다", async () => {
+    const admin = setup("view");
+
+    const r = await exported();
+
+    expect(r.status).toBe(403);
+    expect(problemCode(r.body)).toBe("FORBIDDEN");
+    expect(admin.queries.some((q) => q.table === "admin_refund_ledger")).toBe(
+      false,
+    );
+  });
+
+  // 최고 관리자는 DB 함수가 전 메뉴 edit 을 준다.
+  test.each([
+    ["download 권한자", "download"],
+    ["최고 관리자", "edit"],
+  ])("(A1) %s 는 200", async (_who, level) => {
+    setup(level);
+
+    const r = await exported();
+
+    expect(r.status).toBe(200);
+    expect(refundCashExportSchema.parse(r.body).items).toEqual([]);
   });
 });
 

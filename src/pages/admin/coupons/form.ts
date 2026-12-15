@@ -9,6 +9,7 @@ import {
   SCOPE_CATEGORY_MESSAGE,
   SCOPE_PRODUCT_MESSAGE,
 } from "#shared/coupon/scope.js";
+import { SERVICE_COUPON_PROGRAMS } from "#shared/coupon/service.js";
 import type { CouponRow } from "@/pages/admin/coupons/api";
 import {
   DISCOUNT_TYPES,
@@ -91,6 +92,11 @@ export function emptyForm(): CouponForm {
     title: "",
     // 지금까지 쿠폰은 모두 금액 할인이라 금액 할인으로 연다.
     discount_type: "amount",
+    service_program_key: "",
+    service_sessions: "",
+    service_period: "",
+    service_months: "",
+    saved_service: false,
     discount_amount: "",
     discount_rate: "",
     max_discount_amount: "",
@@ -107,6 +113,8 @@ export function emptyForm(): CouponForm {
     // 조건형이 기본이고, 발급형은 명시적으로 골라야 한다.
     grant_type: "auto",
     grant_on_signup: false,
+    expiry: "",
+    valid_days: "",
     valid_from: "",
     valid_until: "",
     valid_until_mode: "",
@@ -155,8 +163,7 @@ export function autoForm(): AutoCouponForm {
     issue_condition: "signup",
     // 자동발급은 발행 대상 대신 발행 조건을 고른다(CPN-03#3).
     target_type: "",
-    expiry: "",
-    valid_days: "",
+    has_legacy_expiry: false,
     use_limit: "",
     use_count: "",
   };
@@ -164,20 +171,33 @@ export function autoForm(): AutoCouponForm {
 
 /** 조건을 채우면 저절로 들어가는 자동발급 쿠폰이면 true. */
 export function isAutoIssued(row: CouponRow) {
-  return row.grant_on_signup || row.grant_on_first_order;
+  return (
+    row.grant_on_signup || row.grant_on_first_order || row.grant_after_30_days
+  );
 }
 
-// 일수와 제한 없음이 모두 없는 행은 사용 기한을 고른 적이 없어 다시 고르게 한다. 횟수는 제한만 저장된다.
+// 일수와 제한 없음이 모두 없는 가입 쿠폰은 옛 6개월 설정이고(CPN-03#7.8),
+// 다른 조건의 쿠폰은 사용 기한을 고른 적이 없어 다시 고르게 한다. 횟수는 제한만 저장된다.
 export function rowToAutoForm(row: CouponRow): AutoCouponForm {
-  const unchosen = row.no_expiry ? "none" : "";
+  const isLegacy =
+    row.grant_on_signup && row.valid_days === null && !row.no_expiry;
+  const withoutDays = isLegacy ? "legacy" : "";
+  const unchosen = row.no_expiry ? "none" : withoutDays;
   return {
     ...rowToForm(row),
-    issue_condition: row.grant_on_first_order ? "first_order" : "signup",
+    issue_condition: issueConditionOf(row),
+    has_legacy_expiry: isLegacy,
     expiry: row.valid_days === null ? unchosen : "days",
     valid_days: row.valid_days === null ? "" : String(row.valid_days),
     use_limit: "limit",
     use_count: String(row.max_uses_per_user),
   };
+}
+
+function issueConditionOf(row: CouponRow) {
+  if (row.grant_on_first_order) return "first_order";
+  if (row.grant_after_30_days) return "after_30_days";
+  return "signup";
 }
 
 // 지정 발행 화면은 종료일을 비우면 없는 것이다. 임시저장한 쿠폰은 쓸 수 없게 꺼 둔다.
@@ -228,8 +248,70 @@ export function autoPayload(
       isDraft,
     ),
     grant_on_first_order: form.issue_condition === "first_order",
+    grant_after_30_days: form.issue_condition === "after_30_days",
     valid_days: form.expiry === "days" ? Number(form.valid_days) : null,
     no_expiry: form.expiry === "none",
+  };
+}
+
+function isPositiveInteger(value: string) {
+  const count = Number(value);
+  return Number.isInteger(count) && count >= 1;
+}
+
+export function isPeriodOnlyService(programKey: string) {
+  return SERVICE_COUPON_PROGRAMS.some(
+    (program) => program.key === programKey && program.periodOnly,
+  );
+}
+
+// 서비스 제공 칸(CPN-02#4). 목표관리는 횟수 없이 이용기간(개월)이 필수다.
+function serviceErrors(form: CouponForm): CouponFormErrors {
+  const errors: CouponFormErrors = {};
+  if (form.service_program_key === "") {
+    errors.service_program_key = "제공할 서비스 항목을 입력해주세요.";
+    return errors;
+  }
+  const periodOnly = isPeriodOnlyService(form.service_program_key);
+  if (!periodOnly && !isPositiveInteger(form.service_sessions))
+    errors.service_sessions = "횟수 항목을 입력해주세요.";
+  const unlimited = !periodOnly && form.service_period === "unlimited";
+  if (!unlimited && !isPositiveInteger(form.service_months))
+    errors.service_months = "이용기간 항목을 입력해주세요.";
+  return errors;
+}
+
+// 서비스 제공 쿠폰은 결제에 쓰는 칸을 저장하지 않는다(CPN-02#4).
+function servicePayload(form: CouponForm) {
+  const periodOnly = isPeriodOnlyService(form.service_program_key);
+  return {
+    benefit_type: "service",
+    service_program_key: form.service_program_key,
+    service_sessions: periodOnly ? null : Number(form.service_sessions),
+    service_months:
+      !periodOnly && form.service_period === "unlimited"
+        ? null
+        : Number(form.service_months),
+    discount_type: "amount",
+    discount_amount: null,
+    discount_rate: null,
+    max_discount_amount: null,
+    min_amount: 0,
+    scope_type: "all",
+    scope_category_keys: [],
+    scope_product_ids: [],
+    excluded_product_ids: [],
+  };
+}
+
+function benefitPayload(form: CouponForm) {
+  if (form.discount_type === "service") return servicePayload(form);
+  if (!form.saved_service) return {};
+  return {
+    benefit_type: "discount",
+    service_program_key: null,
+    service_sessions: null,
+    service_months: null,
   };
 }
 
@@ -263,6 +345,9 @@ export function codeErrors(
 
   if (form.code_shape === "")
     errors.code_shape = "코드 모양 항목을 입력해주세요.";
+  // 기관 공용 코드를 서비스 제공으로 만들지는 정해지지 않았다.
+  else if (form.code_shape === "org" && form.discount_type === "service")
+    errors.code_shape = "서비스 제공은 기관 공용 코드로 만들 수 없어요.";
   // 기관 공용 코드(CPN-05#5)는 기관별 줄을 검사한다. 임시저장은 비워도 된다.
   else if (form.code_shape === "org") {
     if (!isDraft) {
@@ -312,14 +397,28 @@ export function orgRowErrors(form: CouponForm): OrgRowErrors[] {
 
 // 지정 발행과 자동발급이 함께 쓰는 칸의 검사.
 function settingErrors(form: CouponForm): CouponFormErrors {
+  const errors: CouponFormErrors =
+    form.discount_type === "service"
+      ? serviceErrors(form)
+      : discountErrors(form);
+
+  if (form.title.trim() === "") errors.title = "쿠폰명 항목을 입력해주세요.";
+  // 두 날짜 모두 YYYY-MM-DD 라 글자 비교가 날짜 비교다.
+  if (form.valid_until !== "" && form.valid_from > form.valid_until)
+    errors.valid_until = "종료일은 시작일과 같거나 뒤여야 해요";
+  if (!isQuantity(form.max_redemptions))
+    errors.max_redemptions = QUANTITY_ERROR_TEXT;
+
+  return errors;
+}
+
+// 할인 쿠폰이 결제에 쓰는 칸의 검사.
+function discountErrors(form: CouponForm): CouponFormErrors {
   const errors: CouponFormErrors = {};
   const amountKey =
     form.discount_type === "rate" ? "discount_rate" : "discount_amount";
 
-  if (form.title.trim() === "") errors.title = "쿠폰명 항목을 입력해주세요.";
-  // 서비스 제공은 저장할 칸이 아직 없다(CPN-Q18).
-  if (form.discount_type === "service") errors.discount_type = UNSUPPORTED_TEXT;
-  else if (form[amountKey] === "")
+  if (form[amountKey] === "")
     errors[amountKey] = `${FIELD_LABEL[amountKey]} 항목을 입력해주세요.`;
   // 범위는 DB CHECK(coupons_discount_size_check)와 같다(CPN-02#5).
   else if (amountKey === "discount_rate") {
@@ -333,11 +432,6 @@ function settingErrors(form: CouponForm): CouponFormErrors {
     Number(form.max_discount_amount) < 1
   )
     errors.max_discount_amount = "최대 할인 금액은 1원 이상이어야 해요.";
-  // 두 날짜 모두 YYYY-MM-DD 라 글자 비교가 날짜 비교다.
-  if (form.valid_until !== "" && form.valid_from > form.valid_until)
-    errors.valid_until = "종료일은 시작일과 같거나 뒤여야 해요";
-  if (!isQuantity(form.max_redemptions))
-    errors.max_redemptions = QUANTITY_ERROR_TEXT;
   if (form.scope_type === "category" && form.scope_category_keys.length === 0)
     errors.scope_category_keys = SCOPE_CATEGORY_MESSAGE;
   if (form.scope_type === "product" && form.scope_product_ids.length === 0)
@@ -348,28 +442,34 @@ function settingErrors(form: CouponForm): CouponFormErrors {
   return errors;
 }
 
-// 지금 저장할 수 있는 것은 사용 기한 "제한 없음"과 1회 사용뿐이다. N일 기한은 칸이 없고,
-// 발급 쿠폰의 사용 횟수는 DB CHECK(coupons_cap_derived_from_grant_type_check)가 1로 정한다.
+// 고른 사용 기한의 문제. 없으면 null 이다.
+function expiryError(form: CouponForm): string | null {
+  if (form.expiry === "") return "사용 기한 항목을 입력해주세요.";
+  if (form.expiry !== "days") return null;
+  // 범위는 DB CHECK(coupons_valid_days_check)와 같다.
+  const days = Number(form.valid_days);
+  if (form.valid_days === "") return "사용 기한 항목을 입력해주세요.";
+  if (days < 1 || days > 36500)
+    return "사용 기한은 1일부터 36500일까지 넣어 주세요.";
+  return null;
+}
+
+// 사용 횟수로 지금 저장할 수 있는 것은 1회뿐이다. 발급 쿠폰의 사용 횟수는 DB CHECK(coupons_cap_derived_from_grant_type_check)가 1로 정한다.
 export function autoErrors(
   form: AutoCouponForm,
 ): CouponFormErrors<AutoCouponForm> {
   const errors: CouponFormErrors<AutoCouponForm> = settingErrors(form);
 
-  if (
-    form.issue_condition === "birthday" ||
-    form.issue_condition === "after_30_days"
-  )
-    errors.issue_condition = UNSUPPORTED_TEXT;
+  // 옛 설정은 가입 쿠폰에서만 남길 수 있다.
+  const isLegacyDropped =
+    form.expiry === "legacy" && form.issue_condition !== "signup";
+  const expiry = isLegacyDropped
+    ? "사용 기한 항목을 입력해주세요."
+    : expiryError(form);
+  if (expiry) errors.expiry = expiry;
 
-  if (form.expiry === "") errors.expiry = "사용 기한 항목을 입력해주세요.";
-  else if (form.expiry === "days") {
-    // 범위는 DB CHECK(coupons_valid_days_check)와 같다.
-    const days = Number(form.valid_days);
-    if (form.valid_days === "")
-      errors.expiry = "사용 기한 항목을 입력해주세요.";
-    else if (days < 1 || days > 36500)
-      errors.expiry = "사용 기한은 1일부터 36500일까지 넣어 주세요.";
-  }
+  // 서비스 제공 쿠폰은 사용 횟수를 쓰지 않는다(CPN-03#8).
+  if (form.discount_type === "service") return errors;
 
   if (
     form.use_limit === "" ||
@@ -399,7 +499,15 @@ export function rowToForm(row: CouponDetail): CouponForm {
   }));
   form.tenant_id = row.tenant_id ?? "";
   form.title = row.title ?? "";
-  form.discount_type = row.discount_type;
+  const isService = row.benefit_type === "service";
+  form.discount_type = isService ? "service" : row.discount_type;
+  form.saved_service = isService;
+  if (isService) {
+    form.service_program_key = row.service_program_key ?? "";
+    form.service_sessions = row.service_sessions?.toString() ?? "";
+    form.service_period = row.service_months == null ? "unlimited" : "months";
+    form.service_months = row.service_months?.toString() ?? "";
+  }
   form.discount_amount = row.discount_amount ?? "";
   form.discount_rate = row.discount_rate ?? "";
   form.max_discount_amount = row.max_discount_amount ?? "";
@@ -435,11 +543,29 @@ export function rowToForm(row: CouponDetail): CouponForm {
   return form;
 }
 
+// 원본에 정한 기한. 옛 6개월 설정은 새 쿠폰에 옮기지 않는다(CPN-03#7.8).
+function copiedExpiry(row: CouponRow): CouponForm["expiry"] {
+  if (row.valid_days !== null) return "days";
+  return row.no_expiry ? "none" : "";
+}
+
 // 복제(CPN-01#15)는 원본 값으로 채운 새 등록 폼이다. 복사하는 값이 정해지지 않아(CPN-Q15)
 // 쿠폰마다 하나인 쿠폰 키와 코드만 비우고, 판매 상태는 새 쿠폰 값으로 시작한다.
 export function rowToCopyForm(row: CouponRow): CouponForm {
   const { slug, code, is_active } = emptyForm();
-  return { ...rowToForm(row), slug, code, is_active };
+  return {
+    ...rowToForm(row),
+    slug,
+    code,
+    is_active,
+    expiry: copiedExpiry(row),
+    valid_days: row.valid_days?.toString() ?? "",
+  };
+}
+
+// 가입 쿠폰은 받은 고객마다 발급일부터 기한을 세어 정해진 종료일이 없다(CPN-03#7.7).
+export function isSignupCoupon(form: CouponForm) {
+  return form.grant_type === "granted" && form.grant_on_signup === true;
 }
 
 export function formToPayload(form: CouponForm): CouponSaveInput {
@@ -493,8 +619,7 @@ export function formToPayload(form: CouponForm): CouponSaveInput {
     // coupons_grant_on_signup_check 가 "granted 가 아니면 켤 수 없다" 를
     // 강제한다, 폼이 이미 비활성화하지만, 라디오를 되돌린 직후의 잔여값이
     // 그대로 전송돼 23514 원문이 노출되는 걸 여기서도 막는다.
-    grant_on_signup:
-      form.grant_type === "granted" && form.grant_on_signup === true,
+    grant_on_signup: isSignupCoupon(form),
     // 사용 시작일은 고르지 않으면 시작일 없음(NULL)이다.
     valid_from: form.valid_from || null,
     max_redemptions:
@@ -510,25 +635,55 @@ export function formToPayload(form: CouponForm): CouponSaveInput {
     payload[key as string] =
       key === "valid_until" ? dynamicForm[key] : Number(dynamicForm[key]);
   }
+  if (isSignupCoupon(form)) {
+    payload.valid_until = null;
+    // 고르지 않은 수정은 보내지 않아 DB 값이 남는다.
+    if (form.expiry !== "") {
+      payload.valid_days =
+        form.expiry === "days" ? Number(form.valid_days) : null;
+      payload.no_expiry = form.expiry === "none";
+    }
+  }
 
-  return payload as unknown as CouponSaveInput;
+  return { ...payload, ...benefitPayload(form) } as unknown as CouponSaveInput;
 }
 
 // 혜택 종류에 따라 보이는 칸. 비율 할인은 할인 비율과 최대 할인 금액, 금액 할인은 할인 금액이다.
 export function isFieldShown(form: CouponForm, key: keyof CouponForm) {
+  if (
+    form.discount_type === "service" &&
+    (key === "discount_amount" ||
+      key === "discount_rate" ||
+      key === "max_discount_amount" ||
+      key === "min_amount")
+  )
+    return false;
   if (key === "discount_amount") return form.discount_type !== "rate";
   if (key === "discount_rate" || key === "max_discount_amount")
     return form.discount_type === "rate";
+  if (key === "valid_until") return !isSignupCoupon(form);
   return true;
 }
 
 // 검증 실패한 첫 키를 반환(없으면 null). 문구는 AdminForm 의 기존 템플릿에
 // 이 키를 끼워 넣어 만든다, 새 문구를 만들지 않는다.
-export function validateForm(form: CouponForm): keyof CouponForm | null {
+// needsExpiry 는 새로 가입 쿠폰이 되는 저장이다(CPN-03#7.8).
+export function validateForm(
+  form: CouponForm,
+  needsExpiry: boolean,
+): keyof CouponForm | null {
   if (String(form.slug ?? "").trim() === "") return "slug";
   if (String(form.title ?? "").trim() === "") return "title";
 
   // 범위는 DB CHECK(coupons_discount_size_check, coupons_discount_amount_check)와 같다(CPN-02#5).
+  if (form.discount_type !== "service") {
+    const invalidKey = invalidDiscountKey(form);
+    if (invalidKey) return invalidKey;
+  }
+  return invalidOperationKey(form, needsExpiry);
+}
+
+function invalidDiscountKey(form: CouponForm): keyof CouponForm | null {
   if (!DISCOUNT_TYPES.includes(form.discount_type)) return "discount_type";
   if (form.discount_type === "rate") {
     const rate = Number(form.discount_rate);
@@ -545,7 +700,13 @@ export function validateForm(form: CouponForm): keyof CouponForm | null {
 
   const min = Number(form.min_amount);
   if (!Number.isInteger(min) || min < 0) return "min_amount";
+  return null;
+}
 
+function invalidOperationKey(
+  form: CouponForm,
+  needsExpiry: boolean,
+): keyof CouponForm | null {
   // coupons_grant_type_check 를 화면에서 먼저 건다, 23514 원문 노출 방지.
   if (!GRANT_TYPES.includes(form.grant_type)) return "grant_type";
 
@@ -563,7 +724,7 @@ export function validateForm(form: CouponForm): keyof CouponForm | null {
   // `${key}_mode` 는 동적 조합 키라 CouponForm의 정적 키로 인덱싱할 수 없다 ,
   // rowToForm/formToPayload와 같은 이유로 Record 캐스트를 쓴다.
   const dynamicForm = form as unknown as Record<string, unknown>;
-  for (const key of NULLABLE_KEYS) {
+  for (const key of NULLABLE_KEYS.filter((key) => isFieldShown(form, key))) {
     const mode = dynamicForm[`${key}_mode`];
     if (mode !== "unlimited" && mode !== "value") return key;
     if (mode !== "value") continue;
@@ -580,9 +741,12 @@ export function validateForm(form: CouponForm): keyof CouponForm | null {
 
   if (!isQuantity(form.max_redemptions)) return "max_redemptions";
 
+  if (needsExpiry && expiryError(form)) return "expiry";
+
   // coupons_valid_period_check 를 화면에서 먼저 건다. 두 날짜 모두 YYYY-MM-DD 라 글자 비교가 날짜 비교다.
   if (
     form.valid_from !== "" &&
+    !isSignupCoupon(form) &&
     form.valid_until_mode === "value" &&
     form.valid_until !== "" &&
     form.valid_from > form.valid_until

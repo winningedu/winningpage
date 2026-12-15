@@ -214,6 +214,10 @@
     {
       "path": "/api/cron/qna-cleanup",
       "schedule": "10 20 * * *"
+    },
+    {
+      "path": "/api/cron/coupon-after-30-days",
+      "schedule": "30 20 * * *"
     }
   ]
 }

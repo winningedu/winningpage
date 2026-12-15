@@ -7,16 +7,28 @@ import {
 } from "@/pages/admin/coupons/copy";
 import type {
   AutoCouponForm,
+  CouponForm,
   CouponSectionProps,
 } from "@/pages/admin/coupons/types";
+
+// 자동발급 폼만 옛 설정을 남길 수 있어 두 칸은 일반 폼에 없다.
+interface ExpiryForm extends CouponForm {
+  has_legacy_expiry?: boolean;
+  issue_condition?: AutoCouponForm["issue_condition"];
+}
 
 // 사용 기한(CPN-03#7). 정해진 날짜가 아니라 받은 고객마다 발급일부터 센다.
 export default function ExpirySection({
   errors,
   form,
   patch,
-}: CouponSectionProps<AutoCouponForm>) {
+}: CouponSectionProps<ExpiryForm>) {
   const id = useId();
+  const canKeepLegacy =
+    form.has_legacy_expiry && form.issue_condition === "signup";
+  const options = EXPIRY_OPTIONS.filter(
+    (option) => option.value !== "legacy" || canKeepLegacy,
+  );
 
   return (
     <fieldset
@@ -24,7 +36,7 @@ export default function ExpirySection({
       aria-describedby={errors.expiry ? `${id}-error` : undefined}
     >
       <legend className="mb-2 text-sm font-semibold">{EXPIRY_LABEL}</legend>
-      {EXPIRY_OPTIONS.map((option) => {
+      {options.map((option) => {
         const selected = form.expiry === option.value;
         const descriptionId = `${id}-${option.value}`;
         return (
@@ -41,14 +53,18 @@ export default function ExpirySection({
                   name={id}
                   className="accent-primary"
                   checked={selected}
-                  aria-describedby={descriptionId}
+                  aria-describedby={
+                    option.description ? descriptionId : undefined
+                  }
                   onChange={() => patch({ expiry: option.value })}
                 />
                 {option.label}
               </label>
-              <p id={descriptionId} className="text-xs text-muted-foreground">
-                {option.description}
-              </p>
+              {option.description && (
+                <p id={descriptionId} className="text-xs text-muted-foreground">
+                  {option.description}
+                </p>
+              )}
             </div>
             {selected && option.value === "days" && (
               <div className="flex flex-wrap items-center gap-2 text-sm">

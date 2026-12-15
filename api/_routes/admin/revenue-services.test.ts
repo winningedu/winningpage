@@ -1,12 +1,13 @@
-// GET /api/admin/revenue/services 계약 검증. 활성 상품의 서비스 탭 목록을 중복 없이 돌려준다.
+// GET /api/admin/revenue/services 계약 검증. 매출 화면 "상품별" 드롭다운의 분류 이름 목록이다(REV-01#3.3).
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   argsOf,
   callRoute,
+  callsOf,
   createAdminFake,
-  firstQuery,
   problemCode,
+  type Query,
 } from "#api/_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
@@ -22,12 +23,25 @@ import { revenueServicesSchema } from "#shared/revenue/services.js";
 
 const handler = { app, path: "/api/admin/revenue/services" };
 
-let products: unknown[] = [];
+let products: Record<string, unknown>[] = [];
+
+// 쿼리에 건 조건과 정렬을 실제로 적용해, 어떤 상품이 어떤 순서로 읽히는지가 응답에 드러나게 한다.
+function readProducts(query: Query) {
+  let rows = [...products];
+  for (const { args } of callsOf(query, "eq")) {
+    rows = rows.filter((row) => row[String(args[0])] === args[1]);
+  }
+  const column = argsOf(query, "order")?.[0];
+  if (column) {
+    rows.sort((a, b) => Number(a[String(column)]) - Number(b[String(column)]));
+  }
+  return { data: rows, error: null };
+}
 
 function setup(level: string | null = "view") {
   kit.admin = createAdminFake({
     permissions: level ? [{ resource_key: "revenue", level }] : [],
-    tables: { products: () => ({ data: products, error: null }) },
+    tables: { products: readProducts },
   });
   return kit.admin as ReturnType<typeof createAdminFake>;
 }
@@ -77,15 +91,36 @@ describe("GET /api/admin/revenue/services", () => {
     expect(r.body).toEqual({ items: [{ key: "target", label: "target" }] });
   });
 
-  test("활성 상품만 서비스 정렬 순서로 읽는다", async () => {
-    const admin = setup();
-    await callRoute(handler);
-    const query = firstQuery(admin, "products");
-    expect(argsOf(query, "select")?.[0]).toBe(
-      "service_key, service_name, service_sort_order",
-    );
-    expect(argsOf(query, "eq")).toEqual(["is_active", true]);
-    expect(argsOf(query, "order")?.[0]).toBe("service_sort_order");
+  // 판매를 멈춘 상품의 매출 줄도 드롭다운에 이름이 있어야 한다. 이름은 정렬 순서가 가장 앞인 상품의 것이다.
+  test("REV-01#3.3: 판매를 멈춘 상품까지 서비스 정렬 순서로 읽는다", async () => {
+    products = [
+      {
+        service_key: "inquiry",
+        service_name: "심화 탐구",
+        service_sort_order: 3,
+        is_active: false,
+      },
+      {
+        service_key: "growth",
+        service_name: "성장 설계 새 상품",
+        service_sort_order: 2,
+        is_active: true,
+      },
+      {
+        service_key: "growth",
+        service_name: "성장 설계",
+        service_sort_order: 1,
+        is_active: false,
+      },
+    ];
+    setup();
+    const r = await callRoute(handler);
+    expect(r.body).toEqual({
+      items: [
+        { key: "growth", label: "성장 설계" },
+        { key: "inquiry", label: "심화 탐구" },
+      ],
+    });
   });
 
   test("권한 행이 없으면 403 FORBIDDEN 이다", async () => {

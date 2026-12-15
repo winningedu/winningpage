@@ -1,6 +1,6 @@
 // /api/admin/mentor-applications/:id 아래 멘토 신청 한 건 라우트. 관리자 앱(api/_routes/admin/app.ts)이 .route("/mentor-applications", mentorApplicationsDetail) 로 붙인다.
 // 목록(루트 경로)은 api/_routes/admin/mentor-applications.ts 가 맡는다. 요청 검증과 응답 모양은 shared/mentor-application/detail.ts 를 따른다.
-// 권한: 메뉴 mentorApplications(GET view, PATCH edit, proof-url 은 읽기라 view).
+// 권한: 메뉴 mentorApplications(GET view, PATCH edit, contact 와 proof-url 은 읽기라 view). 응답의 연락처는 가린다.
 
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
@@ -11,12 +11,14 @@ import {
 } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { isObjectNotFound } from "#api/_lib/mentor-application/isObjectNotFound.js";
+import { maskApplication } from "#api/_lib/mentor-application/mask.js";
 import { BUCKET } from "#api/_lib/mentor-application/proof.js";
 import type { MentorApplication } from "#shared/mentor-application/contract.js";
 import {
   applicationIdParams,
   applicationStatusBody,
   MENTOR_APPLICATION_ERROR,
+  type MentorContact,
   type ProofUrl,
 } from "#shared/mentor-application/detail.js";
 
@@ -29,6 +31,12 @@ const detailGuard = admin({
   permission: { key: "mentorApplications" },
   unhandledMessage: "멘토 신청 내역을 처리하지 못했어요.",
   logLabel: "[admin/mentor-applications/id]",
+});
+const contactGuard = admin({
+  permission: { key: "mentorApplications", level: "view" },
+  audit: { action: "unmask" },
+  unhandledMessage: "연락처를 불러오지 못했어요.",
+  logLabel: "[admin/mentor-applications/id/contact]",
 });
 const proofGuard = admin({
   permission: { key: "mentorApplications", level: "view" },
@@ -59,9 +67,29 @@ export const mentorApplicationsDetail = adminFactory
         .maybeSingle();
       if (error) throw new Error("mentor application read failed");
       if (!data) throw notFound(WHAT);
-      return c.json(data satisfies MentorApplication);
+      return c.json(maskApplication(data) satisfies MentorApplication);
     },
   )
+  // GET /:id/contact: 가리지 않은 연락처. unmask 기록을 남긴다.
+  .get(
+    "/:id/contact",
+    contactGuard,
+    validate("param", applicationIdParams),
+    async (c) => {
+      const { data, error } = await c.var.supabaseAdmin
+        .from("mentor_applications")
+        .select("phone, email")
+        .eq("id", c.req.valid("param").id)
+        .maybeSingle();
+      if (error) throw new Error("mentor application read failed");
+      if (!data) throw notFound(WHAT);
+      return c.json({
+        phone: data.phone,
+        email: data.email,
+      } satisfies MentorContact);
+    },
+  )
+  .all("/:id/contact", methodNotAllowed("GET"))
   // PATCH /:id: 상태만 바꾼다. 닿은 행이 없으면 404.
   .patch(
     "/:id",
@@ -77,7 +105,7 @@ export const mentorApplicationsDetail = adminFactory
         .maybeSingle();
       if (error) throw new Error("mentor application update failed");
       if (!data) throw notFound(WHAT);
-      return c.json(data satisfies MentorApplication);
+      return c.json(maskApplication(data) satisfies MentorApplication);
     },
   )
   .all("/:id", methodNotAllowed("GET", "PATCH"))

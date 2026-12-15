@@ -52,6 +52,7 @@ const PAYLOAD = {
   grant_type: "auto",
   grant_on_signup: false,
   grant_on_first_order: false,
+  grant_after_30_days: false,
   valid_days: null,
   no_expiry: false,
   valid_from: "2026-12-01",
@@ -235,6 +236,35 @@ describe("GET /api/admin/coupons", () => {
 describe("POST /api/admin/coupons", () => {
   const post = (body: unknown = PAYLOAD) =>
     callRoute(handler, { method: "POST", body });
+
+  const SIGNUP = { ...PAYLOAD, grant_type: "granted", grant_on_signup: true };
+  const { valid_days: _days, no_expiry: _none, ...UNSET } = SIGNUP;
+
+  test.each([
+    ["기한 칸을 보내지 않은", UNSET],
+    ["일수와 제한 없음이 모두 빈", SIGNUP],
+  ])(
+    "CPN-03#7.8 %s 새 가입 쿠폰은 422 이고 쓰지 않는다",
+    async (_label, body) => {
+      const admin = setup("edit");
+      const r = await post(body);
+      expect(r.status).toBe(422);
+      expect(problemCode(r.body)).toBe("COUPON_CHECK_FAILED");
+      expect(admin.queries.map((q) => q.table)).not.toContain("coupons");
+    },
+  );
+
+  test.each([
+    ["일수", { valid_days: 30 }],
+    ["제한 없음", { no_expiry: true }],
+  ])(
+    "CPN-03#7.8 %s 을 정한 새 가입 쿠폰은 등록한다",
+    async (_label, expiry) => {
+      adminTables.coupons = ok({ id: "c1" });
+      setup("edit");
+      expect((await post({ ...SIGNUP, ...expiry })).status).toBe(201);
+    },
+  );
 
   test("view 권한으로는 403 FORBIDDEN 이고 쓰지 않는다", async () => {
     const admin = setup("view");

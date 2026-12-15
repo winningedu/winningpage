@@ -60,6 +60,7 @@ const AUDIT_EXPECTATIONS: Record<string, string> = {
   // 발급 회수, 사용 이력 무효화 둘 다 기존 행을 바꾼다.
   "admin/coupons.ts": 'audit: { action: "update" }',
   // 검토 완료(POST /:key/:id/reviewed)만 기존 행을 바꾸는 수정으로 남긴다.
+  // 같은 파일의 contact(unmask)와 가린 섹션 export(download)도 audit 을 쓴다.
   "admin/sections.ts": 'audit: { action: "update" }',
   "admin/growth-recover.ts": 'audit: { action: "update" }',
   "admin/inquiry-recover.ts": 'audit: { action: "update" }',
@@ -69,6 +70,11 @@ const AUDIT_EXPECTATIONS: Record<string, string> = {
   "admin/knowledge-dedupe.ts": 'audit: { action: "view" }',
   "admin/uploads-preview.ts": 'audit: { action: "view" }',
   "admin/mentor-applications-detail.ts": 'audit: { action: "view" }',
+  // 회원 내려받기(A5)와 마스킹 해제(A4).
+  "admin/members.ts": 'audit: { action: "download" }',
+  "admin/members-detail.ts": 'audit: { action: "unmask" }',
+  // 멘토 신청 내려받기(A5). 상세 파일의 contact(unmask)는 위의 mentor-applications-detail 항목 파일에 함께 있다.
+  "admin/mentor-applications.ts": 'audit: { action: "download" }',
   // 매출 상세의 가리지 않은 번호 열람(GET /items/:id)은 마스킹 해제로 남긴다(REV-01#16.3).
   "admin/revenue.ts": 'audit: { action: "unmask" }',
   // 현금 환불 완료 대기의 전체 계좌번호 조회와 내려받기도 마스킹 해제다(REV-01-2#8).

@@ -24,6 +24,11 @@ import {
   SCOPE_PRODUCT_ISSUE,
 } from "#shared/coupon/scope.js";
 import {
+  checkServiceBenefit,
+  couponServiceFields,
+  couponServiceRow,
+} from "#shared/coupon/service.js";
+import {
   couponTargetFields,
   couponTargetRow,
   isTargetValid,
@@ -109,11 +114,12 @@ const couponFields = {
   ...couponTargetFields,
   ...couponScopeFields,
   ...couponIssueFields,
+  ...couponServiceFields,
 };
 
 /**
  * 등록(POST)과 수정(PATCH) 본문. 범위 규칙은 두지 않는다: DB CHECK 가 업무 규칙이고 위반은 서버가 422 로 바꾼다.
- * coupons 의 나머지 컬럼(id, created_at, org_code, ended_at)은 행 스냅샷을 그대로 보내도 조용히 버린다. 그 밖의 키는 strict 가 400 으로 막는다.
+ * coupons 의 나머지 컬럼(id, created_at, org_code, ended_at, registered_at)은 행 스냅샷을 그대로 보내도 조용히 버린다. 그 밖의 키는 strict 가 400 으로 막는다.
  * 종료 시각은 POST /:id/end 만 쓴다.
  */
 export const couponSaveBody = z
@@ -123,6 +129,7 @@ export const couponSaveBody = z
     created_at: z.unknown().optional(),
     org_code: z.unknown().optional(),
     ended_at: z.unknown().optional(),
+    registered_at: z.unknown().optional(),
   })
   .refine(isTenantAllowed, TENANT_ISSUE)
   .refine(hasScopeCategories, SCOPE_CATEGORY_ISSUE)
@@ -131,12 +138,14 @@ export const couponSaveBody = z
   .refine(isRandomCodeOnly, CODE_SHAPE_ISSUE)
   .refine(hasRandomQuantity, RANDOM_QUANTITY_ISSUE)
   .superRefine(checkOrgCodes)
+  .superRefine(checkServiceBenefit)
   .transform(
     ({
       id: _id,
       created_at: _createdAt,
       org_code: _orgCode,
       ended_at: _endedAt,
+      registered_at: _registeredAt,
       ...rest
     }) => rest,
   );
@@ -165,6 +174,7 @@ export const couponSchema = z.looseObject({
   ...couponTargetRow,
   ...couponScopeRow,
   ...couponIssueRow,
+  ...couponServiceRow,
   created_at: z.string().optional(),
 });
 
@@ -209,6 +219,9 @@ export const redemptionSchema = z.looseObject({
   created_at: z.string(),
   voided_at: z.string().nullable(),
   void_reason: z.string().nullish(),
+  // 서비스 제공으로 받은 줄만 학생이 있다. 탈퇴하면 비워진다.
+  student_id: z.string().nullish(),
+  student_name: z.string().nullish(),
   user: userSummarySchema,
 });
 

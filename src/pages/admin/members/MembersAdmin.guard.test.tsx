@@ -54,7 +54,8 @@ const KIM = {
   name: "김학생",
   member_type: "student",
   tenant_id: "t-1",
-  guardian_phone: "010-0000-0000",
+  // 상세 응답은 가린 값이다(A3). 원본은 contact 로만 온다.
+  guardian_phone: "010-****-0000",
   created_at: "2026-01-01T00:00:00Z",
 };
 
@@ -63,6 +64,13 @@ beforeEach(() => {
   routeApi(http.get, {
     "admin/members": { items: [KIM] },
     "admin/members/p-kim": KIM,
+    "admin/members/p-kim/contact": {
+      phone: null,
+      email: null,
+      landline: null,
+      guardian_phone: "010-0000-0000",
+      links: [],
+    },
     "admin/members/p-kim/links": { items: [] },
     "admin/members/p-kim/orders": { items: [] },
     "admin/members/p-kim/refunds": { items: [] },
@@ -84,7 +92,9 @@ afterEach(() => {
 async function editGuardianPhone() {
   const rendered = renderMembers("/admin/members/p-kim");
   fireEvent.click(await screen.findByRole("button", { name: "마스킹 해제" }));
-  fireEvent.change(await screen.findByLabelText("학부모 핸드폰"), {
+  const input = await screen.findByLabelText("학부모 핸드폰");
+  expect(input).toHaveValue("010-0000-0000");
+  fireEvent.change(input, {
     target: { value: "01099998888" },
   });
   return rendered;
@@ -93,7 +103,7 @@ async function editGuardianPhone() {
 const goToList = () =>
   fireEvent.click(screen.getByRole("button", { name: "목록으로" }));
 
-test("학부모 핸드폰을 고친 채 목록으로 나가면 확인을 묻고 계속 수정하면 머문다", async () => {
+test("A4: 학부모 핸드폰을 고친 채 목록으로 나가면 확인을 묻고 계속 수정하면 머문다", async () => {
   const { router } = await editGuardianPhone();
 
   goToList();
@@ -108,7 +118,7 @@ test("학부모 핸드폰을 고친 채 목록으로 나가면 확인을 묻고 
   expect(router.state.location.pathname).toBe("/admin/members/p-kim");
 });
 
-test("나가기를 고르면 목록으로 이동한다", async () => {
+test("A4: 나가기를 고르면 목록으로 이동한다", async () => {
   const { router } = await editGuardianPhone();
 
   goToList();
@@ -119,7 +129,7 @@ test("나가기를 고르면 목록으로 이동한다", async () => {
   );
 });
 
-test("고친 채 탭을 옮겨도 막지 않는다", async () => {
+test("A4: 고친 채 탭을 옮겨도 막지 않는다", async () => {
   const { router } = await editGuardianPhone();
 
   fireEvent.click(screen.getByRole("tab", { name: "결제내역" }));
@@ -141,9 +151,10 @@ test("고치지 않았으면 막지 않는다", async () => {
   );
 });
 
-test("저장한 뒤에는 막지 않는다", async () => {
+test("A4: 저장한 뒤에는 막지 않는다", async () => {
   http.patch.mockReturnValue({
-    json: async () => ({ ...KIM, guardian_phone: "010-9999-8888" }),
+    // 수정 응답도 가린 값이다(A3).
+    json: async () => ({ ...KIM, guardian_phone: "010-****-8888" }),
   });
   const { router } = await editGuardianPhone();
   const input = screen.getByLabelText("학부모 핸드폰");

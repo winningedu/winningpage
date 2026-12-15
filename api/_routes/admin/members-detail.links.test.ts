@@ -98,17 +98,21 @@ describe("GET /api/admin/members/:id/links", () => {
     ]);
     expect(
       (r.body as { items: { profile: unknown }[] }).items[0]?.profile,
-    ).toMatchObject({
-      id: PARENT,
-      name: "학부모",
-      email: "p@x.kr",
-      phone: "01011112222",
-    });
+    ).toMatchObject({ id: PARENT, name: "학부모" });
     const link = kit.db.calls.find((c) => c.table === "parent_child_links");
     expect(link?.filters).toEqual([
       ["student_id", "eq", MEMBER_ID],
       ["status", "in", ["pending", "approved"]],
     ]);
+  });
+
+  test("A3: 연결된 상대의 이메일과 전화번호는 가린 값으로 준다", async () => {
+    const r = await get(MEMBER_ID);
+
+    expect(
+      (r.body as { items: { profile: unknown }[] }).items[0]?.profile,
+    ).toMatchObject({ email: "p*@x.kr", phone: "010-****-2222" });
+    expect(JSON.stringify(r.body)).not.toMatch(/p@x\.kr|01011112222/);
   });
 
   test("학부모면 parent_id 로 묶인 학생을 돌려준다", async () => {

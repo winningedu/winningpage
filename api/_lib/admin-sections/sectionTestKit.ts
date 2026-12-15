@@ -183,7 +183,7 @@ class Builder {
 /** 관리자 로그인 + 그 메뉴 키 권한 등급을 심는다(none 이면 권한 행이 없다). */
 export function seedAdmin(
   state: KitState,
-  level: "view" | "edit" | "none",
+  level: "view" | "download" | "edit" | "none",
   menuKey: string,
 ) {
   state.user = { id: "admin-1", email: "admin@example.com" };

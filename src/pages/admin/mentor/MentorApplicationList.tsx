@@ -7,8 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   keys,
+  reportMentorError,
   useLoadErrorToast,
   useMentorApplicationList,
+  useMentorExport,
   useResetMentorList,
 } from "@/pages/admin/mentor/api";
 import { MENTOR_APPLICATIONS_PATH } from "@/pages/admin/mentor/paths";
@@ -35,6 +37,7 @@ export default function MentorApplicationList({
   const query = useMentorApplicationList();
   const showSkeleton = useListSkeleton(query, keys.list());
   const resetList = useResetMentorList();
+  const exportFile = useMentorExport();
   useLoadErrorToast(`${config.title} 조회 실패`, query.error);
 
   // 개인정보 반출 게이트 (QA 270, 228).
@@ -71,16 +74,26 @@ export default function MentorApplicationList({
 
   // QA 270, 228: 멘토 신청 내역 다운로드. 목록은 휴대폰을 maskedPhone 으로 가리지만
   // 게이트를 통과한 파일에는 원본을 담는다(MembersAdmin.exportMembers 와 같은 판단).
-  function exportApplications() {
+  async function exportApplications() {
     const columns = config.columns.map((column) =>
       column.type === "maskedPhone" ? { ...column, type: undefined } : column,
     );
 
-    downloadCsv(
-      `${config.title}_${ymdIn(new Date(), browserTimeZone())}.csv`,
-      filteredRows as unknown as Record<string, unknown>[],
-      columns,
-    );
+    // 목록 응답은 가려져 있다. 원본을 받아 화면에서 걸러진 신청만 남긴다.
+    const shownIds = new Set(filteredRows.map((row) => row.id));
+    try {
+      const { items } = await exportFile.mutateAsync();
+      downloadCsv(
+        `${config.title}_${ymdIn(new Date(), browserTimeZone())}.csv`,
+        items.filter((row) => shownIds.has(row.id)) as unknown as Record<
+          string,
+          unknown
+        >[],
+        columns,
+      );
+    } catch (error) {
+      reportMentorError(`${config.title} 다운로드 실패`, error);
+    }
   }
 
   function requestExport() {

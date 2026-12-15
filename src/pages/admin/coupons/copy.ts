@@ -13,8 +13,15 @@ import type { CouponStatus } from "@/pages/admin/coupons/status";
 // 할인 크기를 그리는 데 쓰는 쿠폰 칸.
 type DiscountSize = Pick<
   CouponRow,
-  "discount_type" | "discount_amount" | "discount_rate" | "max_discount_amount"
+  | "benefit_type"
+  | "discount_type"
+  | "discount_amount"
+  | "discount_rate"
+  | "max_discount_amount"
 >;
+
+// 서비스 제공 쿠폰의 혜택 줄 모양은 정해지지 않아 혜택 종류 이름만 보인다.
+const SERVICE_BENEFIT_TEXT = "서비스 제공";
 
 // DB 컬럼명으로 대체하던 폴백은 제거했다(FieldName 참고), 라벨이 아직
 // 승인되지 않은 자리는 값 그대로 null 로 두어 아무것도 그리지 않는다.
@@ -191,6 +198,7 @@ export function recipientText(
     CouponRow,
     | "grant_on_signup"
     | "grant_on_first_order"
+    | "grant_after_30_days"
     | "grant_type"
     | "tenant_id"
     | "target_type"
@@ -201,6 +209,7 @@ export function recipientText(
   if (row.grant_on_signup) return SIGNUP_RECIPIENT_TEXT;
   // 첫 주문 조건의 대상 글은 기획에 없어 조건 이름(CPN-03#3)을 그대로 보인다.
   if (row.grant_on_first_order) return ISSUE_CONDITIONS[1].label;
+  if (row.grant_after_30_days) return ISSUE_CONDITIONS[2].label;
   if (row.target_type === "all") return ALL_RECIPIENT_TEXT;
   if (row.target_type === "customer") return SPECIFIC_RECIPIENT_TEXT;
   if (row.target_type === "group") {
@@ -255,7 +264,6 @@ export const ISSUE_CONDITION_LABEL = "발행 대상(필수)";
 export const ISSUE_CONDITIONS = [
   { value: "signup", label: "신규 회원가입" },
   { value: "first_order", label: "첫 주문 완료" },
-  { value: "birthday", label: "생일" },
   { value: "after_30_days", label: "서비스 이용 30일 이후" },
 ] as const;
 export const EXPIRY_LABEL = "사용 기한";
@@ -270,6 +278,8 @@ export const EXPIRY_OPTIONS = [
     label: "제한 없음",
     description: "사용 기한을 지정하지 않은 무기한 쿠폰을 생성해요",
   },
+  // 기한을 고르지 않은 옛 가입 쿠폰에만 보인다(CPN-03#7.8).
+  { value: "legacy", label: "발급일부터 6개월(옛 설정)", description: null },
 ] as const;
 export const USE_LIMIT_LABEL = "사용 횟수";
 export const USE_LIMIT_OPTIONS = [
@@ -330,6 +340,7 @@ export function periodLines(row: {
 
 // 할인 크기. 비율 할인은 "10%", 금액 할인은 "3,000원"이다.
 export function discountSizeText(row: DiscountSize) {
+  if (row.benefit_type === "service") return SERVICE_BENEFIT_TEXT;
   return row.discount_type === "rate"
     ? `${row.discount_rate}%`
     : moneyText(row.discount_amount);
@@ -337,6 +348,7 @@ export function discountSizeText(row: DiscountSize) {
 
 // 쿠폰명/혜택 칸의 혜택 줄(CPN-01#6). 할인 크기, 최소 주문 금액, 최대 할인 금액 순서이고 최대 할인 금액은 넣었을 때만 보인다.
 export function benefitText(row: DiscountSize & Pick<CouponRow, "min_amount">) {
+  if (row.benefit_type === "service") return SERVICE_BENEFIT_TEXT;
   const conditions = [`${moneyText(row.min_amount)} 이상 구매시`];
   if (row.discount_type === "rate" && row.max_discount_amount !== null)
     conditions.push(`최대 ${moneyText(row.max_discount_amount)}`);

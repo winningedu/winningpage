@@ -105,18 +105,24 @@ test("뒤로가기는 입력한 값이 있으면 확인을 거치고 저장하�
   expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
 });
 
-test("발행 대상(필수)은 늘 하나가 골라져 있고 처음에는 신규 회원가입이다", async () => {
+test("CPN-03#3.2 CPN-04#2.2 발행 대상(필수)은 늘 하나가 골라져 있고 처음에는 신규 회원가입이다", async () => {
   await openAuto();
   const target = within(screen.getByRole("group", { name: "발행 대상(필수)" }));
 
   expect(
     target.getAllByRole("radio").map((r) => r.closest("label")?.textContent),
-  ).toEqual(["신규 회원가입", "첫 주문 완료", "생일", "서비스 이용 30일 이후"]);
+  ).toEqual(["신규 회원가입", "첫 주문 완료", "서비스 이용 30일 이후"]);
   expect(target.getByRole("radio", { name: "신규 회원가입" })).toBeChecked();
 });
 
-test.each(["첫 주문 완료", "생일", "서비스 이용 30일 이후"])(
-  "발행 대상은 %s 를 고를 수 있고 한 가지만 골라진다",
+test("CPN-03#3.5 발행 대상에 생일은 없다", async () => {
+  await openAuto();
+
+  expect(screen.queryByRole("radio", { name: "생일" })).toBeNull();
+});
+
+test.each(["첫 주문 완료", "서비스 이용 30일 이후"])(
+  "CPN-03#3.2 발행 대상은 %s 를 고를 수 있고 한 가지만 골라진다",
   async (name) => {
     await openAuto();
     const target = within(
@@ -134,23 +140,26 @@ test.each(["첫 주문 완료", "생일", "서비스 이용 30일 이후"])(
   },
 );
 
-// 누구의 생일인지, 어느 서비스의 30일인지 정해지지 않아 자동 발급이 아직 없다. 발급되지 않는 쿠폰을 만들지 않는다.
-test.each(["생일", "서비스 이용 30일 이후"])(
-  "발행 대상 %s 는 등록과 임시저장을 막는다",
-  async (name) => {
-    await openAuto();
-    fill();
-    fireEvent.click(screen.getByRole("radio", { name }));
+test("CPN-03#3.2 서비스 이용 30일 이후를 고르면 30일 조건으로 발급되는 쿠폰을 만든다", async () => {
+  on("POST", "admin/coupons", couponRow);
+  vi.spyOn(window, "close").mockImplementation(() => {});
+  const { router } = await openAuto();
+  fill();
+  fireEvent.click(screen.getByRole("radio", { name: "서비스 이용 30일 이후" }));
 
-    for (const button of ["등록", "임시저장"]) {
-      press(button);
-      expect(
-        screen.getByRole("group", { name: "발행 대상(필수)" }),
-      ).toHaveAccessibleDescription(UNSUPPORTED);
-    }
-    expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
-  },
-);
+  press("등록");
+
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe("/admin/coupons"),
+  );
+  expect(callsTo("POST", "admin/coupons")[0]?.options.json).toMatchObject({
+    grant_type: "granted",
+    grant_on_signup: false,
+    grant_on_first_order: false,
+    grant_after_30_days: true,
+    valid_until: null,
+  });
+});
 
 function group(title: string) {
   const section = screen
@@ -170,7 +179,7 @@ test("운영 설정에 총 발행 수량 칸이 있고, 정해진 사용 시작�
   expect(screen.queryByLabelText("사용 종료일")).toBeNull();
 });
 
-test("사용 기한은 만료일 설정과 제한 없음 가운데 고르고 각 설명이 보인다", async () => {
+test("CPN-03#7.7 CPN-04#2.2 사용 기한은 만료일 설정과 제한 없음 가운데 고르고 각 설명이 보인다", async () => {
   await openAuto();
   const expiry = within(screen.getByRole("group", { name: "사용 기한" }));
 
@@ -291,6 +300,7 @@ test.each([
       grant_type: "granted",
       grant_on_signup: true,
       grant_on_first_order: false,
+      grant_after_30_days: false,
       valid_days: null,
       no_expiry: true,
       valid_from: null,
@@ -417,6 +427,23 @@ async function openAutoEdit() {
   return view;
 }
 
+test("CPN-03#3.2 목록의 발행 대상은 30일 쿠폰의 조건 이름을 보인다", async () => {
+  on(
+    "GET",
+    "admin/coupons",
+    listBody({
+      items: [
+        { ...autoDraft, grant_on_signup: false, grant_after_30_days: true },
+      ],
+    }),
+  );
+  renderCoupons();
+
+  expect(
+    await screen.findByRole("cell", { name: "서비스 이용 30일 이후" }),
+  ).toBeVisible();
+});
+
 test("임시저장한 자동발급 쿠폰의 수정은 목록에서 전용 화면을 새 창으로 연다", async () => {
   on("GET", "admin/coupons", listBody({ items: [autoDraft] }));
   const open = vi.spyOn(window, "open").mockReturnValue(null);
@@ -475,6 +502,37 @@ test("자동발급 쿠폰 수정 화면의 등록은 같은 쿠폰을 고쳐 저
   });
 });
 
+test("CPN-03#3.2 30일 이후 임시저장 쿠폰도 전용 화면에서 그 조건을 채워 연다", async () => {
+  on("GET", "admin/coupons/c1", {
+    ...autoDraft,
+    grant_on_signup: false,
+    grant_after_30_days: true,
+  });
+  await openAuto("/admin/coupons/c1/auto");
+  await screen.findByDisplayValue("가입 축하 쿠폰");
+
+  expect(
+    screen.getByRole("radio", { name: "서비스 이용 30일 이후" }),
+  ).toBeChecked();
+});
+
+test("CPN-03#7.7 자동발급 쿠폰은 저장된 종료일이 있어도 비워서 저장한다", async () => {
+  on("GET", "admin/coupons/c1", { ...autoDraft, valid_until: "2026-09-30" });
+  on("PATCH", "admin/coupons/c1", couponRow);
+  vi.spyOn(window, "close").mockImplementation(() => {});
+  const { router } = await openAuto("/admin/coupons/c1/auto");
+  await screen.findByDisplayValue("가입 축하 쿠폰");
+
+  press("등록");
+
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe("/admin/coupons"),
+  );
+  expect(callsTo("PATCH", "admin/coupons/c1")[0]?.options.json).toMatchObject({
+    valid_until: null,
+  });
+});
+
 test("첫 주문 완료 임시저장 쿠폰의 수정도 전용 화면을 새 창으로 연다", async () => {
   on("GET", "admin/coupons", listBody({ items: [firstOrderDraft] }));
   const open = vi.spyOn(window, "open").mockReturnValue(null);
@@ -501,8 +559,52 @@ test("첫 주문 완료 쿠폰의 수정 화면은 저장된 조건과 일수를
   );
 });
 
-test("기한을 저장한 적 없는 임시저장 쿠폰은 사용 기한을 다시 고르게 한다", async () => {
-  on("GET", "admin/coupons/c1", { ...autoDraft, no_expiry: false });
+const LEGACY = "발급일부터 6개월(옛 설정)";
+const legacyDraft = { ...autoDraft, no_expiry: false };
+
+test("CPN-03#7.8 기한을 고르지 않은 옛 가입 쿠폰은 옛 설정이 골라져 있고 그대로 저장한다", async () => {
+  on("GET", "admin/coupons/c1", legacyDraft);
+  on("PATCH", "admin/coupons/c1", couponRow);
+  vi.spyOn(window, "close").mockImplementation(() => {});
+  const { router } = await openAuto("/admin/coupons/c1/auto");
+  await screen.findByDisplayValue("가입 축하 쿠폰");
+  expect(screen.getByRole("radio", { name: LEGACY })).toBeChecked();
+
+  press("등록");
+
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe("/admin/coupons"),
+  );
+  expect(callsTo("PATCH", "admin/coupons/c1")[0]?.options.json).toMatchObject({
+    grant_on_signup: true,
+    valid_days: null,
+    no_expiry: false,
+    valid_until: null,
+  });
+});
+
+test("CPN-03#7.8 옛 설정은 새 가입 쿠폰과 기한을 저장한 옛 아닌 쿠폰에 보이지 않는다", async () => {
+  await openAuto();
+  expect(screen.queryByRole("radio", { name: LEGACY })).toBeNull();
+});
+
+test("CPN-03#7.8 옛 가입 쿠폰이라도 발행 대상을 바꾸면 옛 설정은 고를 수 없어 기한을 다시 고른다", async () => {
+  on("GET", "admin/coupons/c1", legacyDraft);
+  await openAuto("/admin/coupons/c1/auto");
+  await screen.findByDisplayValue("가입 축하 쿠폰");
+
+  fireEvent.click(screen.getByRole("radio", { name: "첫 주문 완료" }));
+  expect(screen.queryByRole("radio", { name: LEGACY })).toBeNull();
+  press("등록");
+
+  expect(
+    screen.getByRole("group", { name: "사용 기한" }),
+  ).toHaveAccessibleDescription("사용 기한 항목을 입력해주세요.");
+  expect(callsTo("PATCH", "admin/coupons/c1")).toHaveLength(0);
+});
+
+test("CPN-03#7.8 기한을 저장한 적 없는 첫 주문 임시저장 쿠폰은 사용 기한을 다시 고르게 한다", async () => {
+  on("GET", "admin/coupons/c1", { ...firstOrderDraft, valid_days: null });
   await openAuto("/admin/coupons/c1/auto");
   await screen.findByDisplayValue("가입 축하 쿠폰");
 
@@ -534,26 +636,6 @@ test("자동발급 등록도 단독 사용이 골라져 있고 함께 사용은 
   expect(
     screen.getByRole("radio", { name: "다른 쿠폰과 함께 사용 가능" }),
   ).toBeDisabled();
-});
-
-test("자동발급 혜택 종류에도 서비스 제공이 있고 저장하지 않는다", async () => {
-  await openAuto();
-  setName("가입 선물 쿠폰");
-  const expiry = within(screen.getByRole("group", { name: "사용 기한" }));
-  fireEvent.click(expiry.getByRole("radio", { name: "제한 없음" }));
-  const uses = within(screen.getByRole("group", { name: "사용 횟수" }));
-  fireEvent.click(uses.getByRole("radio", { name: "제한" }));
-  fireEvent.change(uses.getByRole("textbox", { name: "최대 사용 횟수" }), {
-    target: { value: "1" },
-  });
-
-  fireEvent.click(screen.getByRole("radio", { name: "서비스 제공" }));
-
-  for (const name of ["등록", "임시저장"]) {
-    press(name);
-    expect(screen.getByText("아직 저장할 수 없는 설정이에요.")).toBeVisible();
-  }
-  expect(callsTo("POST", "admin/coupons")).toHaveLength(0);
 });
 
 const SCOPE_OPTIONS = {

@@ -38,6 +38,8 @@ export const COUPON_REASON_TEXT: Record<string, string> = {
   // 화면에 실제로 노출될 일은 없지만(방어적 매핑), 다른 경로에서 이 reason이
   // 새어 나와도 원문 코드가 아니라 한국어 문구로 보이게 해 둔다.
   org_product_excluded: "쿠폰 적용 대상이 아니에요.",
+  // 서비스 제공 쿠폰의 코드(CPN-02#4). 결제에서는 쓰지 않는다.
+  service_code: "마이페이지 쿠폰에서 받을 수 있는 코드예요",
 };
 // fn_usable_coupons/fn_coupon_by_code 공통 반환 형태(owner_profile_id/owner_is_student
 // 포함, dev pg_proc 실측). code 는 P1-1 하드닝 이후 반환되지 않는다(Checkout.jsx:149 주석과 동일).

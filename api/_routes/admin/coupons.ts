@@ -14,7 +14,7 @@ import {
   VOID_ERRORS,
 } from "#api/_lib/coupon/rpcError.js";
 import { throwCouponSaveError } from "#api/_lib/coupon/saveError.js";
-import { attachUsers } from "#api/_lib/coupon/users.js";
+import { attachStudentNames, attachUsers } from "#api/_lib/coupon/users.js";
 import { admin, userClient } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { idempotency } from "#api/_lib/hono/idempotency.js";
@@ -35,6 +35,7 @@ import {
   type CouponDetail,
   type CouponList,
   type CouponRow,
+  type CouponSaveValues,
   type CouponScopeOptions,
   couponIdParams,
   couponSaveBody,
@@ -49,6 +50,19 @@ import {
   type UserSearch,
   userSearchQuery,
 } from "#shared/coupon/contract.js";
+
+// 새 가입 쿠폰은 옛 6개월 설정(일수와 제한 없음이 모두 빈 값)을 고를 수 없다(CPN-03#7.8).
+function setsExpiry(body: CouponSaveValues) {
+  return body.valid_days != null || body.no_expiry === true;
+}
+
+function expiryRequired() {
+  return new ProblemError(
+    422,
+    "가입 쿠폰은 사용 기한을 일수나 제한 없음으로 정해야 해요.",
+    COUPON_ERROR.COUPON_CHECK_FAILED,
+  );
+}
 
 /** 검색어를 or 필터의 ilike 패턴으로 바꾼다. 남는 글자가 없으면 빈 문자열이다. */
 function searchPattern(raw: string) {
@@ -234,9 +248,11 @@ export const coupons = adminFactory
     idempotency(),
     validate("json", couponSaveBody),
     async (c) => {
+      const body = c.req.valid("json");
+      if (body.grant_on_signup && !setsExpiry(body)) throw expiryRequired();
       const { data, error } = await c.var.supabaseAdmin
         .from("coupons")
-        .insert(c.req.valid("json"))
+        .insert(body)
         .select("*")
         .single();
       if (error) throwCouponSaveError(error);
@@ -365,6 +381,20 @@ export const coupons = adminFactory
       // 코드 발행 쿠폰(무작위, 기관 공용)은 등록도 임시저장 중인 행만 받는다. 코드는 등록할 때 한 번만 만든다(CPN-05#1, CPN-05#5).
       const draftOnly = body.is_draft === true || body.code_shape != null;
       if (draftOnly) update = update.eq("is_draft", true);
+      // 옛 설정으로 남는 가입 쿠폰 수정은 새로 옛 설정이 되지 않는 행만 고친다.
+      const needsExpiry = body.grant_on_signup && !setsExpiry(body);
+      if (needsExpiry) {
+        // 기한 칸을 보내지 않으면 DB 값이 남아, 이미 가입 쿠폰이거나 기한이 있는 행이면 된다.
+        update =
+          body.valid_days === undefined && body.no_expiry === undefined
+            ? update.or(
+                "grant_on_signup.is.true,valid_days.not.is.null,no_expiry.is.true",
+              )
+            : update
+                .eq("grant_on_signup", true)
+                .is("valid_days", null)
+                .eq("no_expiry", false);
+      }
       const { data, error } = await update.select("*").maybeSingle();
       if (error) throwCouponSaveError(error);
       if (data) return c.json(data satisfies CouponRow);
@@ -372,18 +402,19 @@ export const coupons = adminFactory
       // 바뀐 행이 없으면 없는 쿠폰, 종료한 쿠폰, 이미 등록한 쿠폰 가운데 하나다.
       const current = await db
         .from("coupons")
-        .select("ended_at")
+        .select("ended_at, is_draft")
         .eq("id", id)
         .maybeSingle();
       if (current.error) throw new Error("coupon read failed");
       if (!current.data) throw notFound("쿠폰");
-      if (draftOnly && !current.data.ended_at) {
+      if (draftOnly && !current.data.ended_at && !current.data.is_draft) {
         throw new ProblemError(
           409,
           "임시저장 중인 쿠폰이 아닙니다.",
           COUPON_ERROR.COUPON_NOT_DRAFT,
         );
       }
+      if (needsExpiry && !current.data.ended_at) throw expiryRequired();
       throw new ProblemError(
         409,
         "종료한 쿠폰은 수정할 수 없습니다.",
@@ -490,7 +521,7 @@ export const coupons = adminFactory
       if (error) throw new Error("coupon redemptions read failed");
 
       return c.json({
-        items: await attachUsers(db, data ?? []),
+        items: await attachStudentNames(db, await attachUsers(db, data ?? [])),
       } satisfies RedemptionList);
     },
   )

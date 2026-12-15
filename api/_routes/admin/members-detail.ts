@@ -8,6 +8,7 @@
 // PUT /:id/tenant: 소속 배정과 해제. profiles.tenant_id 는 트리거(WC070)가 직접 UPDATE 를 막아 fn_admin_set_profile_tenant 로만 바꾼다.
 //   그 함수가 auth.uid() 로 members 수정 권한(WC072)을 보고 변경자를 남기므로, 서비스 롤이 아니라 관리자 본인 토큰 클라이언트로 부른다.
 //   스쿨멘토의 학생은 소속만 비우면 학적이 옛 기관에 남아 막는다(「기타」로 옮기게 한다). 위닝은 소속 없음이 개인 회원이다.
+// GET /:id/contact: 가리지 않은 연락처(본인과 연결된 상대). 조회 권한으로 주고 unmask 기록을 남긴다. 목록, 상세, 링크 응답은 연락처를 가린다.
 // GET /:id/messages: 회원에게 간 알림톡과 문자 이력(최근 100건). 크론과 수동 발송이 같은 표(alimtalk_send_logs)에 남는다.
 // GET /:id/orders: 회원이 학생으로 또는 학부모로 걸린 주문. user_id 는 결제한 학부모라 학생 상세가 비므로 두 축을 OR 로 건다.
 //   id 는 .or() 필터 문자열에 들어가므로 uuid 검증을 통과한 값만 쓴다.
@@ -27,6 +28,7 @@ import { admin, userClient } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
+import { maskMember } from "#api/_lib/members/mask.js";
 import {
   canViewTenantNames,
   findMemberStub,
@@ -53,6 +55,7 @@ import type { MemberRow } from "#shared/members/contract.js";
 import {
   MEMBER_ERROR,
   MEMBER_MESSAGES_LIMIT,
+  type MemberContact,
   type MemberLinks,
   type MemberMessages,
   type MemberOrders,
@@ -132,6 +135,41 @@ async function counselorNames(
   return names;
 }
 
+/** 회원에게 묶인 상대와 그 프로필(가리지 않은 원본). */
+async function readLinks(
+  db: SupabaseClient,
+  member: Awaited<ReturnType<typeof findMemberStub>>,
+): Promise<MemberLinks["items"]> {
+  const { id } = member;
+  // 저장된 member_type 원본 기준이다(화면의 분류 보정은 쓰지 않는다).
+  const isParent = member.member_type === "parent";
+  const { data: links, error } = await db
+    .from("parent_child_links")
+    .select("id, parent_id, student_id, status")
+    .eq(isParent ? "parent_id" : "student_id", id)
+    .in("status", ["pending", "approved"]);
+  if (error) throw new Error("parent_child_links read failed");
+
+  const counterpartOf = (link: { parent_id: string; student_id: string }) =>
+    isParent ? link.student_id : link.parent_id;
+  const counterpartIds = (links ?? []).map(counterpartOf);
+  const profiles = new Map<string, Counterpart>();
+  if (counterpartIds.length > 0) {
+    const { data, error: profileError } = await db
+      .from("profiles")
+      .select("id, name, email, phone")
+      .in("id", counterpartIds);
+    if (profileError) throw new Error("counterpart profiles read failed");
+    for (const row of data ?? []) profiles.set(row.id, row);
+  }
+
+  return (links ?? []).map((link) => ({
+    linkId: link.id,
+    status: link.status,
+    profile: profiles.get(counterpartOf(link)) ?? null,
+  }));
+}
+
 // 다듬은 뒤 빈 문자열은 null 이다(화면이 비운 칸을 지운다는 뜻).
 const cleaned = (value: string | null): string | null =>
   value?.trim() ? value.trim() : null;
@@ -140,6 +178,12 @@ const detailGuard = admin({
   permission: { key: "members" },
   unhandledMessage: "회원 정보를 처리하지 못했습니다.",
   logLabel: "[admin/members/id]",
+});
+const contactGuard = admin({
+  permission: { key: "members" },
+  unhandledMessage: "연락처를 불러오지 못했습니다.",
+  logLabel: "[admin/members/id/contact]",
+  audit: { action: "unmask" },
 });
 const tenantGuard = admin({
   permission: { key: "members" },
@@ -196,7 +240,9 @@ export const membersDetail = adminFactory
     if (error) throw new Error("profile read failed");
     if (!data) throw memberNotFound();
     return c.json(
-      (await withTenantName(db, data, canViewTenants)) satisfies MemberRow,
+      maskMember(
+        await withTenantName(db, data, canViewTenants),
+      ) satisfies MemberRow,
     );
   })
   .patch(
@@ -230,11 +276,45 @@ export const membersDetail = adminFactory
       if (error) throw new Error("profile update failed");
       if (!data) throw memberNotFound();
       return c.json(
-        (await withTenantName(db, data, canViewTenants)) satisfies MemberRow,
+        maskMember(
+          await withTenantName(db, data, canViewTenants),
+        ) satisfies MemberRow,
       );
     },
   )
   .all("/:id", methodNotAllowed("GET", "PATCH"))
+  .get(
+    "/:id/contact",
+    contactGuard,
+    validate("param", memberIdParams),
+    async (c) => {
+      const db = c.var.supabaseAdmin;
+      const { id } = c.req.valid("param");
+      const member = await findMemberStub(db, id);
+      const [{ data, error }, links] = await allInOrder(
+        db
+          .from("profiles")
+          .select("phone, email, landline, guardian_phone")
+          .eq("id", id)
+          .maybeSingle(),
+        readLinks(db, member),
+      );
+      if (error) throw new Error("profile contact read failed");
+      if (!data) throw memberNotFound();
+      return c.json({
+        phone: data.phone ?? null,
+        email: data.email ?? null,
+        landline: data.landline ?? null,
+        guardian_phone: data.guardian_phone ?? null,
+        links: links.map(({ linkId, profile }) => ({
+          linkId,
+          phone: profile?.phone ?? null,
+          email: profile?.email ?? null,
+        })),
+      } satisfies MemberContact);
+    },
+  )
+  .all("/:id/contact", methodNotAllowed("GET"))
   .put(
     "/:id/tenant",
     tenantGuard,
@@ -310,7 +390,9 @@ export const membersDetail = adminFactory
         .maybeSingle();
       if (readError || !data) throw new Error("profile re-read failed");
       return c.json(
-        (await withTenantName(db, data, canViewTenants)) satisfies MemberRow,
+        maskMember(
+          await withTenantName(db, data, canViewTenants),
+        ) satisfies MemberRow,
       );
     },
   )
@@ -412,35 +494,11 @@ export const membersDetail = adminFactory
       const { id } = c.req.valid("param");
       const member = await findMemberStub(db, id);
 
-      // 저장된 member_type 원본 기준이다(화면의 분류 보정은 쓰지 않는다).
-      const isParent = member.member_type === "parent";
-      const { data: links, error } = await db
-        .from("parent_child_links")
-        .select("id, parent_id, student_id, status")
-        .eq(isParent ? "parent_id" : "student_id", id)
-        .in("status", ["pending", "approved"]);
-      if (error) throw new Error("parent_child_links read failed");
-
-      const counterpartOf = (link: {
-        parent_id: string;
-        student_id: string;
-      }) => (isParent ? link.student_id : link.parent_id);
-      const counterpartIds = (links ?? []).map(counterpartOf);
-      const profiles = new Map<string, Counterpart>();
-      if (counterpartIds.length > 0) {
-        const { data, error: profileError } = await db
-          .from("profiles")
-          .select("id, name, email, phone")
-          .in("id", counterpartIds);
-        if (profileError) throw new Error("counterpart profiles read failed");
-        for (const row of data ?? []) profiles.set(row.id, row);
-      }
-
+      const items = await readLinks(db, member);
       return c.json({
-        items: (links ?? []).map((link) => ({
-          linkId: link.id,
-          status: link.status,
-          profile: profiles.get(counterpartOf(link)) ?? null,
+        items: items.map((item) => ({
+          ...item,
+          profile: item.profile && maskMember(item.profile),
         })),
       } satisfies MemberLinks);
     },

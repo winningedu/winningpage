@@ -35,7 +35,8 @@ const KIM = {
   name: "김학생",
   member_type: "student",
   created_at: "2026-01-01T00:00:00Z",
-  guardian_phone: "010-0000-0000",
+  // 상세 응답은 가린 값이다(A3). 원본은 contact 로만 온다.
+  guardian_phone: "010-****-0000",
   tenant_id: "t-1",
 };
 
@@ -43,6 +44,13 @@ beforeEach(() => {
   routeApi(http.get, {
     "admin/members": { items: [KIM] },
     "admin/members/p-kim": KIM,
+    "admin/members/p-kim/contact": {
+      phone: null,
+      email: null,
+      landline: null,
+      guardian_phone: "010-0000-0000",
+      links: [],
+    },
     "admin/members/p-kim/links": { items: [] },
     "admin/members/p-kim/messages": { items: [] },
     "admin/tenant-options": {
@@ -64,18 +72,22 @@ afterEach(() => {
 });
 
 describe("MembersAdmin 쓰기 권한", () => {
-  test("edit 권한이면 소속 저장과 학부모 핸드폰 저장이 보인다", async () => {
+  test("A4: edit 권한이면 해제 뒤 원본을 채운 학부모 핸드폰과 저장 두 개가 보인다", async () => {
     renderMembers("/admin/members/p-kim", true);
     await screen.findByRole("combobox", { name: "소속" });
     fireEvent.click(screen.getByRole("button", { name: "마스킹 해제" }));
-    await screen.findByLabelText("학부모 핸드폰");
+    expect(await screen.findByLabelText("학부모 핸드폰")).toHaveValue(
+      "010-0000-0000",
+    );
 
     expect(screen.getAllByRole("button", { name: "저장" })).toHaveLength(2);
   });
 
-  test("view 권한이면 소속과 학부모 핸드폰은 값만 보이고 저장은 없다", async () => {
+  test("A4: view 권한이면 가린 값을 보이다가 해제하면 원본 값만 보이고 저장은 없다", async () => {
     renderMembers("/admin/members/p-kim", false);
     expect(await screen.findByText("가나다학원")).toBeInTheDocument();
+    expect(screen.getByText("010-****-0000")).toBeInTheDocument();
+    expect(screen.queryByText("010-0000-0000")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "마스킹 해제" }));
 
     expect(await screen.findByText("010-0000-0000")).toBeInTheDocument();

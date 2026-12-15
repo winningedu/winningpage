@@ -198,17 +198,33 @@ test("화면 제목은 매출/환불 관리다", () => {
   expect(revenueConfigs.revenue?.title).toBe("매출/환불 관리");
 });
 
-// REV-01#3.2. 구 화면의 서비스 탭은 없앴다.
-test("서비스 탭이 없고 서비스 목록도 받지 않는다", async () => {
+test("REV-01#3.2: 구 화면의 서비스 탭은 없고 상품별 드롭다운이 대신한다", async () => {
   renderScreen();
   await screen.findByText("목표결제자");
+  expect(screen.getByRole("combobox", { name: "상품별" })).toBeVisible();
 
-  for (const name of ["콜멘토", "목표관리", "수행평가", "성장설계"])
+  for (const name of [
+    "목표관리",
+    "콜멘토",
+    "수행평가",
+    "성장설계",
+    "자기평가",
+    "심화탐구",
+  ])
     expect(screen.queryByRole("tab", { name })).not.toBeInTheDocument();
+});
+
+test("REV-01#3.1: 서비스 탭은 없고 상품 목록은 상품별 드롭다운 이름으로 받는다", async () => {
+  renderScreen();
+  const dropdown = await screen.findByRole("combobox", { name: "상품별" });
+  await within(dropdown).findByRole("option", { name: "목표관리" });
+
   expect(
-    get.mock.calls.some(([path]) => path === "admin/revenue/services"),
-  ).toBe(false);
-  expect(screen.getByText("멘토결제자")).toBeInTheDocument();
+    within(dropdown)
+      .getAllByRole("option")
+      .map((option) => option.textContent),
+  ).toEqual(["전체", "목표관리", "콜멘토"]);
+  expect(screen.queryByRole("tab", { name: "목표관리" })).toBeNull();
 });
 
 test("기간 칸은 날짜 입력 대신 기간 선택 팝업을 여는 버튼이다", async () => {

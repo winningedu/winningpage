@@ -379,7 +379,7 @@ async function updateAlertRecipients(
 }
 
 const exportGuard = admin({
-  permission: { key: "qnaPosts" },
+  permission: { key: "qnaPosts", level: "download" },
   unhandledMessage: "온라인문의 내려받기 자료를 불러오지 못했습니다.",
   logLabel: "[admin/qna/export]",
 });

@@ -43,7 +43,10 @@ export default function AutoCouponPage() {
               </SettingGroup>
               <SettingGroup title={SETTING_GROUP_TITLES.operation}>
                 <ExpirySection {...props} />
-                <UseLimitSection {...props} />
+                {/* 서비스 제공 쿠폰은 사용 횟수를 쓰지 않는다(CPN-03#8). */}
+                {props.form.discount_type !== "service" && (
+                  <UseLimitSection {...props} />
+                )}
                 <QuantityField {...props} />
               </SettingGroup>
             </>

@@ -29,7 +29,7 @@ const route = { app, path: "/api/admin/qna/export" };
 
 let store: QnaStore;
 
-function setup(level: string | null = "view") {
+function setup(level: string | null = "download") {
   kit.admin = createAdminFake({
     permissions: level ? [{ resource_key: "qnaPosts", level }] : [],
     tables: qnaTables(store),
@@ -58,6 +58,24 @@ describe("GET /api/admin/qna/export", () => {
     const r = await callRoute(route);
     expect(r.status).toBe(403);
     expect(problemCode(r.body)).toBe("FORBIDDEN");
+  });
+
+  test("(A2) view 만 가진 관리자는 403 이고 글을 읽지 않는다", async () => {
+    const admin = setup("view");
+    const r = await callRoute(route);
+    expect(r.status).toBe(403);
+    expect(problemCode(r.body)).toBe("FORBIDDEN");
+    expect(admin.queries.some((q) => q.table === "qna_posts")).toBe(false);
+  });
+
+  // 최고 관리자는 DB 함수가 전 메뉴 edit 을 준다.
+  test.each([
+    ["download 권한자", "download"],
+    ["최고 관리자", "edit"],
+  ])("(A2) %s 는 200", async (_who, level) => {
+    setup(level);
+    const r = await callRoute(route);
+    expect(r.status).toBe(200);
   });
 
   test("본문과 답변을 주고 원문과 관리자 메모는 읽지도 주지도 않는다", async () => {
