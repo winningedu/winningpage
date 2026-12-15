@@ -244,7 +244,7 @@ export async function sendSignupEmailCode({
           full_name: name,
           member_type: memberType,
           role: "user",
-          // 회원 시간대(D5): 가입 RPC가 이 값을 profiles.time_zone 에 저장한다. 틀린 값은 싣지 않는다(열 기본값).
+          // 회원 시간대(D5): 가입 RPC가 이 값을 profiles.time_zone 에 저장한다. 틀린 값은 싣지 않는다(가입 완료가 다시 적는다).
           ...(isValidTimeZone(zone) ? { time_zone: zone } : {}),
         },
       },

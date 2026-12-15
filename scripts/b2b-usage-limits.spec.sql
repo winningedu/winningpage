@@ -82,8 +82,8 @@ begin
     p_email, 'x', now(), now(),
     '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb
   );
-  insert into public.profiles (id, name, role, email, tenant_id)
-  values (v_id, p_email, p_role, p_email, p_tenant)
+  insert into public.profiles (id, name, role, email, tenant_id, time_zone)
+  values (v_id, p_email, p_role, p_email, p_tenant, 'Asia/Seoul')
   on conflict (id) do update set role = excluded.role, tenant_id = excluded.tenant_id;
   return v_id;
 end $$;

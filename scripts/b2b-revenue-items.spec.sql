@@ -27,8 +27,8 @@ insert into auth.users (
   'revenue-items-' || k || '@spec.test', 'x', now(), now(),
   '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb
   from fx;
-insert into public.profiles (id, name, role, email, member_type)
-  select v, k, 'user', 'revenue-items-' || k || '@spec.test', case k when 's' then 'student' else 'parent' end from fx
+insert into public.profiles (id, name, role, email, member_type, time_zone)
+  select v, k, 'user', 'revenue-items-' || k || '@spec.test', case k when 's' then 'student' else 'parent' end, 'Asia/Seoul' from fx
   on conflict (id) do nothing;
 
 create function pg_temp.mk_order(p_id text, p_list integer, p_amount integer) returns void

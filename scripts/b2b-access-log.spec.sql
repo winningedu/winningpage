@@ -154,8 +154,8 @@ insert into auth.users (id, instance_id, aud, role, email, encrypted_password, c
   values ('00000000-0000-0000-0000-0000000000a8', '00000000-0000-0000-0000-000000000000',
     'authenticated', 'authenticated', 't8-admin@t.local', 'x', now(), now(),
     '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb);
-insert into public.profiles (id, name, role, email)
-  values ('00000000-0000-0000-0000-0000000000a8', 't8-admin', 'admin', 't8-admin@t.local')
+insert into public.profiles (id, name, role, email, time_zone)
+  values ('00000000-0000-0000-0000-0000000000a8', 't8-admin', 'admin', 't8-admin@t.local', 'Asia/Seoul')
   on conflict (id) do update set role = 'admin';
 grant execute on function pg_temp.expect_error(text, text, text) to authenticated;
 set local role authenticated;

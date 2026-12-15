@@ -70,8 +70,8 @@ begin
     v_email, 'x', now(), now(),
     '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb
   );
-  insert into public.profiles (id, name, role, email, member_type, tenant_id)
-  values (v_id, 'hqu-' || p_key, 'user', v_email, 'student', pg_temp.fx(p_tenant))
+  insert into public.profiles (id, name, role, email, member_type, tenant_id, time_zone)
+  values (v_id, 'hqu-' || p_key, 'user', v_email, 'student', pg_temp.fx(p_tenant), 'Asia/Seoul')
   on conflict (id) do update
     set name = excluded.name, member_type = excluded.member_type, tenant_id = excluded.tenant_id;
   if p_enroll then

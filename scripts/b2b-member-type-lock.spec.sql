@@ -55,10 +55,10 @@ begin
   ) values (
     v_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
     p_email, 'x', now(), now(),
-    '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb
+    '{"provider":"email","providers":["email"]}'::jsonb, '{"time_zone": "Asia/Seoul"}'::jsonb
   );
-  insert into public.profiles (id, name, role, email, member_type)
-  values (v_id, p_email, 'user', p_email, p_member_type);
+  insert into public.profiles (id, name, role, email, member_type, time_zone)
+  values (v_id, p_email, 'user', p_email, p_member_type, 'Asia/Seoul');
   return v_id;
 end $$;
 

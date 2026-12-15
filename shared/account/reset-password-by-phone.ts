@@ -24,7 +24,11 @@ export const resetPasswordByPhoneBody = z.object({
 });
 
 export const resetPasswordResponseSchema = z.discriminatedUnion("found", [
-  z.looseObject({ found: z.literal(false), detail: z.string() }),
+  z.looseObject({
+    found: z.literal(false),
+    detail: z.string(),
+    adminAccount: z.boolean().optional(),
+  }),
   z.looseObject({
     found: z.literal(true),
     masked_email: z.string(),
@@ -32,9 +36,12 @@ export const resetPasswordResponseSchema = z.discriminatedUnion("found", [
   }),
 ]);
 
+// adminAccount 는 이 번호를 관리자 계정도 쓴다는 뜻이다. 그 계정의 정보는 싣지 않고, 비밀번호는 이메일 링크로만 바꾼다.
+
 /** 409 multiple_accounts 의 확장 멤버. 학부모 번호로 등록된 계정이 여럿이라 이메일 재설정으로 안내한다. */
 export const multipleAccountsProblemSchema = z.looseObject({
   masked_emails: z.array(z.string()),
+  adminAccount: z.boolean().optional(),
 });
 
 /** 409 choose_account 의 확장 멤버. 번호로 가입한 계정이 여럿이라 고르게 한다. maskedId 는 가린 이메일, 선생님만 가린 로그인 아이디다. */
@@ -46,4 +53,5 @@ export const chooseAccountProblemSchema = z.looseObject({
       tenantName: z.string().nullable(),
     }),
   ),
+  adminAccount: z.boolean().optional(),
 });

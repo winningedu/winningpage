@@ -78,8 +78,8 @@ begin
     p_email, 'x', now(), now(),
     '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb
   );
-  insert into public.profiles (id, name, role, email)
-  values (v_id, p_email, 'user', p_email)
+  insert into public.profiles (id, name, role, email, time_zone)
+  values (v_id, p_email, 'user', p_email, 'Asia/Seoul')
   on conflict (id) do nothing;
   insert into public.student_profiles (profile_id, grade) values (v_id, '고1')
   on conflict (profile_id) do nothing;

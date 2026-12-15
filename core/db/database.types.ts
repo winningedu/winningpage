@@ -6331,7 +6331,7 @@ export type Database = {
           sms_agreed?: boolean | null;
           tenant_id?: string | null;
           terms_service_agreed?: boolean | null;
-          time_zone?: string;
+          time_zone: string;
           updated_at?: string | null;
           username?: string | null;
         };

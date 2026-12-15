@@ -41,8 +41,8 @@ begin
     p_email, '', now(), now(),
     '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb
   );
-  insert into public.profiles (id, name, role, email, member_type)
-  values (v_id, p_email, 'user', p_email, p_member_type);
+  insert into public.profiles (id, name, role, email, member_type, time_zone)
+  values (v_id, p_email, 'user', p_email, p_member_type, 'Asia/Seoul');
   return v_id;
 end $$;
 

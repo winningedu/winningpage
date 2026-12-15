@@ -72,8 +72,8 @@ begin
     p_email, 'x', now(), now(),
     '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb
   );
-  insert into public.profiles (id, name, role, email, member_type)
-  values (v_id, p_email, p_role, p_email, case when p_role = 'admin' then null else 'student' end)
+  insert into public.profiles (id, name, role, email, member_type, time_zone)
+  values (v_id, p_email, p_role, p_email, case when p_role = 'admin' then null else 'student' end, 'Asia/Seoul')
   on conflict (id) do update set role = excluded.role;
   return v_id;
 end $$;

@@ -79,6 +79,7 @@ describe("POST /api/console/students/flag", () => {
           flagged_teacher_id: "teacher-1",
         },
         onConflict: "tenant_id,student_id",
+        ignoreDuplicates: true,
       },
     ]);
     expect(kit.state.inserts[0]).toMatchObject({
