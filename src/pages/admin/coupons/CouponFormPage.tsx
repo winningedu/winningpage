@@ -94,7 +94,7 @@ export default function CouponFormPage() {
   if (!detail.data) {
     return (
       <div>
-        <h1 className="mb-5 text-2xl font-semibold text-foreground">
+        <h1 className="mb-5 text-xl font-semibold text-foreground">
           {TITLE} {id === undefined ? "등록" : "수정"}
         </h1>
         <AdminDetailSkeleton
@@ -250,13 +250,13 @@ function CouponFormView({
 
   return (
     <div>
-      <h1 className="mb-5 text-2xl font-semibold text-foreground">
+      <h1 className="mb-5 text-xl font-semibold text-foreground">
         {TITLE} {editingRow ? "수정" : "등록"}
       </h1>
 
       <div className="bg-white shadow-sm">
         {editingRow && (
-          <div className="grid grid-cols-[13.75rem_1fr] border-b border-border">
+          <div className="grid grid-cols-1 md:grid-cols-[13.75rem_1fr] border-b border-border">
             <div className="bg-muted px-5 py-3 text-sm font-semibold">
               <FieldName k="id" />
             </div>
@@ -272,7 +272,7 @@ function CouponFormView({
         {FORM_KEYS.filter((key) => isFieldShown(form, key)).map((key) => (
           <div
             key={key}
-            className="grid grid-cols-[13.75rem_1fr] border-b border-border"
+            className="grid grid-cols-1 md:grid-cols-[13.75rem_1fr] border-b border-border"
           >
             <div className="bg-muted px-5 py-3 text-sm font-semibold">
               <FieldName k={key} />
@@ -293,22 +293,22 @@ function CouponFormView({
 
             <div className="px-5 py-3">
               {key === "is_active" && (
-                <div className="flex items-center gap-6">
-                  <label className="inline-flex items-center gap-2 text-sm font-bold">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+                  <label className="inline-flex min-h-6 items-center gap-2 py-1 text-sm font-semibold">
                     <input
                       type="radio"
                       name="is_active"
-                      className="accent-primary"
+                      className="size-4 accent-primary"
                       checked={form.is_active === true}
                       onChange={() => patch({ is_active: true })}
                     />
                     사용
                   </label>
-                  <label className="inline-flex items-center gap-2 text-sm font-bold">
+                  <label className="inline-flex min-h-6 items-center gap-2 py-1 text-sm font-semibold">
                     <input
                       type="radio"
                       name="is_active"
-                      className="accent-primary"
+                      className="size-4 accent-primary"
                       checked={form.is_active === false}
                       onChange={() => patch({ is_active: false })}
                     />
@@ -321,16 +321,16 @@ function CouponFormView({
                 // 라벨은 GRANT_TYPE_LABEL(승인된 한국어), value(라디오가 실제로
                 // 들고 있는 값)는 GRANT_TYPES 의 영문 그대로다. 저장 시에는
                 // form.grant_type(영문)이 그대로 payload 로 나간다(formToPayload).
-                <div className="flex items-center gap-6">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
                   {GRANT_TYPES.map((value) => (
                     <label
                       key={value}
-                      className="inline-flex items-center gap-2 text-sm font-bold"
+                      className="inline-flex min-h-6 items-center gap-2 py-1 text-sm font-semibold"
                     >
                       <input
                         type="radio"
                         name="grant_type"
-                        className="accent-primary"
+                        className="size-4 accent-primary"
                         checked={form.grant_type === value}
                         onChange={() =>
                           patch(
@@ -367,7 +367,7 @@ function CouponFormView({
                 <input
                   type="checkbox"
                   aria-label={FIELD_LABEL.grant_on_signup}
-                  className="accent-primary"
+                  className="size-6 accent-primary"
                   checked={form.grant_on_signup === true}
                   disabled={form.grant_type !== "granted"}
                   onChange={(e) => patch({ grant_on_signup: e.target.checked })}
@@ -484,11 +484,11 @@ function CouponFormView({
                 // 혜택 종류(CPN-02#4). 서비스 제공은 전용 등록 화면에서 만들고, 여기서는 저장된 값을 보이기만 한다.
                 <div className="flex flex-col gap-2">
                   {form.discount_type === "service" && (
-                    <label className="inline-flex items-center gap-2 text-sm font-bold">
+                    <label className="inline-flex min-h-6 items-center gap-2 py-1 text-sm font-semibold">
                       <input
                         type="radio"
                         name="discount_type"
-                        className="accent-primary"
+                        className="size-4 accent-primary"
                         checked
                         readOnly
                       />
@@ -500,11 +500,11 @@ function CouponFormView({
                     : DISCOUNT_TYPE_OPTIONS
                   ).map((option) => (
                     <div key={option.value} className="flex items-center gap-3">
-                      <label className="inline-flex items-center gap-2 text-sm font-bold">
+                      <label className="inline-flex min-h-6 items-center gap-2 py-1 text-sm font-semibold">
                         <input
                           type="radio"
                           name="discount_type"
-                          className="accent-primary"
+                          className="size-4 accent-primary"
                           checked={form.discount_type === option.value}
                           onChange={() =>
                             patch({ discount_type: option.value })
