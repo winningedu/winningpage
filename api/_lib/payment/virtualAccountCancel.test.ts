@@ -4,7 +4,11 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const toss = vi.hoisted(() => vi.fn());
+const notify = vi.hoisted(() => vi.fn());
 vi.mock("#api/_lib/tossFetch.js", () => ({ tossFetch: toss }));
+vi.mock("#api/_lib/payment/payerNotice.js", () => ({
+  notifyPayerAutoCanceled: notify,
+}));
 
 import { cancelVirtualAccountAfterClose } from "#api/_lib/payment/virtualAccountCancel.js";
 
@@ -34,6 +38,7 @@ function fakeAdmin(row: Record<string, unknown> | null) {
 
 beforeEach(() => {
   toss.mockReset();
+  notify.mockReset();
   vi.stubEnv("TOSS_SECRET_KEY", "test_sk");
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-12-07T00:00:00Z"));
@@ -43,6 +48,45 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
+});
+
+describe("입금 전 가상계좌 취소 알림", () => {
+  const closed = {
+    id: ORDER_ID,
+    payment_started_at: "2026-12-06T00:00:00Z",
+    raw: {},
+  };
+
+  test("취소가 성공하면 결제한 사람에게 입금 전 취소를 알린다", async () => {
+    const { client } = fakeAdmin(closed);
+    toss
+      .mockResolvedValueOnce(
+        json(200, { status: "WAITING_FOR_DEPOSIT", paymentKey: "pk_va" }),
+      )
+      .mockResolvedValueOnce(json(200, { status: "CANCELED" }));
+
+    await cancelVirtualAccountAfterClose(client, ORDER_ID);
+
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(notify).toHaveBeenCalledWith(
+      client,
+      ORDER_ID,
+      "virtual_account_canceled",
+    );
+  });
+
+  test("취소가 실패하면 알리지 않는다", async () => {
+    const { client } = fakeAdmin(closed);
+    toss
+      .mockResolvedValueOnce(
+        json(200, { status: "WAITING_FOR_DEPOSIT", paymentKey: "pk_va" }),
+      )
+      .mockResolvedValueOnce(json(400, { code: "NOT_CANCELABLE_PAYMENT" }));
+
+    await cancelVirtualAccountAfterClose(client, ORDER_ID);
+
+    expect(notify).not.toHaveBeenCalled();
+  });
 });
 
 describe("cancelVirtualAccountAfterClose", () => {
