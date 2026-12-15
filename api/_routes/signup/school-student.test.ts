@@ -53,6 +53,7 @@ async function request(
 const AUTHED = {
   "x-forwarded-for": "9.9.9.9",
   authorization: "Bearer good-token",
+  "x-time-zone": "America/New_York",
 };
 const post = (body: unknown) => request(body, AUTHED);
 
@@ -118,6 +119,28 @@ afterEach(() => {
 });
 
 describe("POST /api/signup/school-student", () => {
+  test("X-Time-Zone 이 없으면 400 TIME_ZONE_REQUIRED 이고 가입하지 않는다 (CPN-03#3.7)", async () => {
+    happyPath();
+    const { "x-time-zone": _, ...headers } = AUTHED;
+    const r = await request(BODY, headers);
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ code: "TIME_ZONE_REQUIRED" });
+    expect(kit.state.events).not.toContain("rpc:fn_student_signup");
+    expect(kit.state.auth.updateUserById).not.toHaveBeenCalled();
+  });
+
+  test("가입 확정 전에 브라우저 시간대를 Auth 메타데이터에 적는다 (CPN-03#3.7)", async () => {
+    happyPath();
+    const r = await post(BODY);
+    expect(r.status).toBe(200);
+    expect(kit.state.auth.updateUserById).toHaveBeenCalledWith("auth-user-1", {
+      user_metadata: { time_zone: "America/New_York" },
+    });
+    expect(kit.state.events.indexOf("auth:updateUserById")).toBeLessThan(
+      kit.state.events.indexOf("rpc:fn_student_signup"),
+    );
+  });
+
   test("토큰이 없으면 401 UNAUTHENTICATED 이고 가입 확정을 부르지 않는다", async () => {
     happyPath();
 

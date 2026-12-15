@@ -9,6 +9,10 @@ import {
 const state = vi.hoisted(() => ({
   admin: null as unknown,
   rpcCalls: [] as { token: string; name: string; args: unknown }[],
+  /** "auth:메타데이터 기록" 과 "rpc:이름" 의 호출 순서. */
+  events: [] as string[],
+  metadata: [] as { id: string; attrs: unknown }[],
+  metadataError: null as { message: string } | null,
   rpcResult: { data: null, error: null } as {
     data: unknown;
     error: { message: string; code: string } | null;
@@ -24,6 +28,7 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
 vi.mock("#api/_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: (token: string) => ({
     rpc: async (name: string, args: unknown) => {
+      state.events.push(`rpc:${name}`);
       state.rpcCalls.push({ token, name, args });
       return state.rpcResult;
     },
@@ -57,7 +62,10 @@ const BODY = {
 
 const post = async (
   body: unknown,
-  headers: Record<string, string> = { authorization: "Bearer good-token" },
+  headers: Record<string, string> = {
+    authorization: "Bearer good-token",
+    "x-time-zone": "America/New_York",
+  },
 ) => {
   const response = await app.request("/api/signup/complete-profile", {
     method: "POST",
@@ -69,6 +77,9 @@ const post = async (
 
 beforeEach(() => {
   state.rpcCalls = [];
+  state.events = [];
+  state.metadata = [];
+  state.metadataError = null;
   state.rpcResult = { data: { ok: true, link_code: "LINK1" }, error: null };
   const supabase = createFakeSupabase(createFakeDb());
   Object.assign(supabase.auth, {
@@ -76,6 +87,13 @@ beforeEach(() => {
       token === "good-token"
         ? { data: { user: { id: "me" } }, error: null }
         : { data: { user: null }, error: { message: "bad" } },
+    admin: {
+      updateUserById: async (id: string, attrs: unknown) => {
+        state.events.push("auth:updateUserById");
+        state.metadata.push({ id, attrs });
+        return { error: state.metadataError };
+      },
+    },
   });
   state.admin = supabase;
   vi.spyOn(console, "log").mockImplementation(() => {});
@@ -89,6 +107,31 @@ describe("POST /api/signup/complete-profile", () => {
     const r = await post(BODY, {});
     expect(r.status).toBe(401);
     expect(r.body).toMatchObject({ code: "UNAUTHENTICATED" });
+    expect(state.rpcCalls).toEqual([]);
+  });
+
+  test("X-Time-Zone 이 없으면 400 TIME_ZONE_REQUIRED 이고 아무것도 쓰지 않는다 (CPN-03#3.7)", async () => {
+    const r = await post(BODY, { authorization: "Bearer good-token" });
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ code: "TIME_ZONE_REQUIRED" });
+    expect(state.events).toEqual([]);
+  });
+
+  test("RPC 전에 브라우저 시간대를 Auth 메타데이터에 적는다 (CPN-03#3.7)", async () => {
+    await post(BODY);
+    expect(state.metadata).toEqual([
+      { id: "me", attrs: { user_metadata: { time_zone: "America/New_York" } } },
+    ]);
+    expect(state.events).toEqual([
+      "auth:updateUserById",
+      "rpc:complete_signup_profile",
+    ]);
+  });
+
+  test("시간대를 적지 못하면 500 이고 RPC 를 부르지 않는다 (CPN-03#3.7)", async () => {
+    state.metadataError = { message: "auth down" };
+    const r = await post(BODY);
+    expect(r.status).toBe(500);
     expect(state.rpcCalls).toEqual([]);
   });
 

@@ -132,6 +132,7 @@ async function mkUser(label, memberType, orgCode) {
     name: `QA ${label}`,
     role: "user",
     member_type: memberType,
+    time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     org_code: orgCode ?? null,
   });
   if (pErr) throw new Error(`profiles upsert(${label}) 실패: ${pErr.message}`);

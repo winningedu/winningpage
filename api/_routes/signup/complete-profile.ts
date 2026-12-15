@@ -5,6 +5,7 @@
 // 계약은 shared/signup/complete-profile.ts 다.
 //
 //   200 { linkCode }
+//   400 TIME_ZONE_REQUIRED (X-Time-Zone 헤더 없음)
 //   400 SIGNUP_PROFILE_REJECTED { sqlstate }  (detail 은 RPC 가 raise 한 문구)
 //   401 UNAUTHENTICATED
 //   500 SIGNUP_PROFILE_RESULT_UNREADABLE
@@ -15,6 +16,7 @@ import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { completeSignupProfile } from "#api/_lib/signup/completeProfile.js";
+import { recordSignupTimeZone } from "#api/_lib/signup/signupTimeZone.js";
 import {
   completeProfileBody,
   type completeProfileResponseSchema,
@@ -30,6 +32,11 @@ const guard = user({
 export const completeProfile = userFactory
   .createApp()
   .post("/", guard, validate("json", completeProfileBody), async (c) => {
+    await recordSignupTimeZone(
+      c.var.supabaseAdmin,
+      c.var.user.id,
+      c.var.timeZone,
+    );
     const linkCode = await completeSignupProfile(
       c.var.token,
       c.req.valid("json"),
