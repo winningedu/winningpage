@@ -34,7 +34,7 @@ const guard = user({
 });
 
 const ORDER_COLUMNS =
-  "id, order_name, amount, paid_at, status, approval_status, approval_method, reject_reason, method, created_at, vat:raw->>vat, card:raw->card, virtual_account:raw->virtualAccount, easy_pay:raw->easyPay, cash_receipt:raw->cashReceipt, approved_at:raw->>approvedAt, order_items(name, list_price, price, quantity, product_id), list_amount, discount_amount, coupon_redemptions(discount_amount, voided_at, coupons(title)), user_id";
+  "id, order_name, amount, paid_at, status, approval_status, approval_method, reject_reason, method, created_at, vat:raw->>vat, card:raw->card, virtual_account:raw->virtualAccount, easy_pay:raw->easyPay, cash_receipt:raw->cashReceipt, approved_at:raw->>approvedAt, order_items(name, list_price, price, quantity, product_id), list_amount, discount_amount, coupon_redemptions(discount_amount, voided_at, coupons(title)), user_id, payer_notice_state";
 
 const REFUND_COLUMNS =
   "id, order_id, order_name, amount, gross_amount, reason, status, approval_status, student_profile_id, created_at, quote, order_item_ids, terms_version, account_parent_named, created_by_system, refund_bank, refund_account_rejected_at, user_id, parent_profile_id";
@@ -85,9 +85,11 @@ export const orders = userFactory
         console.error("mypage/orders: 상태 줄이 없는 주문을 뺍니다", order.id);
         return [];
       }
-      const { user_id: _payer, ...shown } = order;
+      const { user_id: payer, ...shown } = order;
       return {
         ...shown,
+        // 안내를 못 받은 상태는 결제한 사람에게만 보인다(REV-02#1.16).
+        payer_notice_state: payer === me ? order.payer_notice_state : null,
         status_word: status.status_word,
         refunded_amount: status.refunded_amount,
         max_refund_amount: status.max_refund_amount,

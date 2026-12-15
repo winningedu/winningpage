@@ -40,7 +40,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 const ORDER_COLUMNS =
-  "id, order_name, amount, paid_at, status, approval_status, approval_method, reject_reason, method, created_at, vat:raw->>vat, card:raw->card, virtual_account:raw->virtualAccount, easy_pay:raw->easyPay, cash_receipt:raw->cashReceipt, approved_at:raw->>approvedAt, order_items(name, list_price, price, quantity, product_id), list_amount, discount_amount, coupon_redemptions(discount_amount, voided_at, coupons(title)), user_id";
+  "id, order_name, amount, paid_at, status, approval_status, approval_method, reject_reason, method, created_at, vat:raw->>vat, card:raw->card, virtual_account:raw->virtualAccount, easy_pay:raw->easyPay, cash_receipt:raw->cashReceipt, approved_at:raw->>approvedAt, order_items(name, list_price, price, quantity, product_id), list_amount, discount_amount, coupon_redemptions(discount_amount, voided_at, coupons(title)), user_id, payer_notice_state";
 
 const REFUND_COLUMNS =
   "id, order_id, order_name, amount, gross_amount, reason, status, approval_status, student_profile_id, created_at, quote, order_item_ids, terms_version, account_parent_named, created_by_system, refund_bank, refund_account_rejected_at, user_id, parent_profile_id";
@@ -73,6 +73,7 @@ const ORDER = {
   list_amount: 1000,
   discount_amount: 0,
   coupon_redemptions: [],
+  payer_notice_state: null,
 };
 
 const REFUND = {
@@ -225,6 +226,25 @@ describe("GET /api/mypage/orders", () => {
       expect.stringContaining("mypage/orders"),
       "order_2",
     );
+  });
+
+  // 안내를 못 받은 상태는 결제한 사람에게만 보인다(REV-02#1.16). 다른 보는 사람에게는 null 이다.
+  test.each([
+    ["결제한 사람에게 보낸 결과 failed", ME, "failed", "failed"],
+    ["결제한 사람에게 보낸 결과 no_phone", ME, "no_phone", "no_phone"],
+    ["결제한 사람이 아니면 가린다", "payer", "failed", null],
+  ])("%s", async (_name, payer, state, shown) => {
+    kit.rows.orders = {
+      data: [{ ...ORDER, user_id: payer, payer_notice_state: state }],
+      error: null,
+    };
+    kit.rpc.fn_my_order_status = { data: [STATUS_ROW], error: null };
+    kit.rows.refund_requests = { data: [], error: null };
+
+    const r = await call("GET");
+
+    expect(r.status).toBe(200);
+    expect(r.body.orders[0].payer_notice_state).toBe(shown);
   });
 
   test("상태 함수 오류는 500 이다", async () => {
