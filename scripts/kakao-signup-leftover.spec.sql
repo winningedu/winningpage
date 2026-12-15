@@ -37,8 +37,8 @@ end $$;
 
 create function pg_temp.mk_profile(p_id uuid, p_email text, p_role text, p_member_type text) returns void
 language sql as $$
-  insert into public.profiles (id, name, role, email, member_type)
-  values (p_id, p_email, p_role, p_email, p_member_type);
+  insert into public.profiles (id, name, role, email, member_type, time_zone)
+  values (p_id, p_email, p_role, p_email, p_member_type, 'Asia/Seoul');
 $$;
 
 create function pg_temp.outcome(p_email text) returns text

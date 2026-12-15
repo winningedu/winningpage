@@ -47,7 +47,7 @@ begin
   ) values (
     v_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
     p_email, 'x', now(), now(),
-    '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb
+    '{"provider":"email","providers":["email"]}'::jsonb, jsonb_build_object('time_zone', p_tz)
   );
   insert into public.profiles (id, name, role, member_type, email, time_zone)
   values (v_id, p_email, 'user', p_member_type, p_email, p_tz)
@@ -610,8 +610,8 @@ insert into fx values ('rest-insert', gen_random_uuid());
 select v as rest_insert from fx where k = 'rest-insert' \gset
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at, raw_app_meta_data, raw_user_meta_data)
 values (:'rest_insert', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'sp-rest@t.local', 'x', now(), now(), '{}', '{}');
-select format($f$insert into public.profiles (id, name, role, email, member_type, birth_date)
-  values (%L, 'x', 'user', 'sp-rest@t.local', 'student', date '1990-01-01')$f$, :'rest_insert') as q \gset
+select format($f$insert into public.profiles (id, name, role, email, member_type, birth_date, time_zone)
+  values (%L, 'x', 'user', 'sp-rest@t.local', 'student', date '1990-01-01', 'Asia/Seoul')$f$, :'rest_insert') as q \gset
 select pg_temp.as_user(:'rest_insert');
 set local role authenticated;
 select pg_temp.message_of(:'q') as got \gset

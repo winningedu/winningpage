@@ -31,8 +31,8 @@ begin
     p_email, 'x', now(), now(), p_last_sign_in,
     '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb
   );
-  insert into public.profiles (id, name, role, email, member_type)
-  values (v_id, p_email, 'user', p_email, 'student')
+  insert into public.profiles (id, name, role, email, member_type, time_zone)
+  values (v_id, p_email, 'user', p_email, 'student', 'Asia/Seoul')
   on conflict (id) do nothing;
   return v_id;
 end $$;

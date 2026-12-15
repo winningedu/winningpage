@@ -84,8 +84,8 @@ declare
 begin
   insert into auth.users (id, email, aud, role)
   values (v_id, 'au-' || v_id || '@example.com', 'authenticated', 'authenticated');
-  insert into public.profiles (id, role, member_type, name, phone, tenant_id)
-  values (v_id, 'user', 'student', 'x', p_phone, p_tenant);
+  insert into public.profiles (id, role, member_type, name, phone, tenant_id, time_zone)
+  values (v_id, 'user', 'student', 'x', p_phone, p_tenant, 'Asia/Seoul');
   return v_id;
 end $$;
 
@@ -226,9 +226,9 @@ language plpgsql as $$
 declare
   v_id uuid := gen_random_uuid();
 begin
-  insert into auth.users (id, email, aud, role, email_confirmed_at)
-  values (v_id, p_email, 'authenticated', 'authenticated', case when p_confirmed then now() end);
-  insert into public.profiles (id, email, role) values (v_id, p_email, 'user');
+  insert into auth.users (id, email, aud, role, email_confirmed_at, raw_user_meta_data)
+  values (v_id, p_email, 'authenticated', 'authenticated', case when p_confirmed then now() end, '{"time_zone": "Asia/Seoul"}');
+  insert into public.profiles (id, email, role, time_zone) values (v_id, p_email, 'user', 'Asia/Seoul');
   return v_id;
 end $$;
 
@@ -321,7 +321,7 @@ select pg_temp.expect_int('문자 인증은 소비된다',
 
 -- ---------------------------------------------------------------------
 -- 가입 시 브라우저 시간대(D5): signUp 메타데이터 time_zone 이 profiles.time_zone 이 된다
--- 메타데이터가 없거나 틀리면 열 기본값('Asia/Seoul')이다. prod 에는 auth.users 트리거가 없어 가입 RPC 가 행을 만든다.
+-- 메타데이터가 없거나 틀리면 가입을 거절한다(열 기본값 없음, CPN-03#3.7). prod 에는 auth.users 트리거가 없어 가입 RPC 가 행을 만든다.
 -- ---------------------------------------------------------------------
 -- 프로필 행 없이 auth 계정만 만든다(가입 RPC 가 행을 만드는 prod 와 같은 상태).
 create function pg_temp.new_auth_only(p_email text, p_meta jsonb) returns uuid
@@ -349,12 +349,28 @@ end $$;
 
 select pg_temp.expect_text('뉴욕 브라우저로 가입하면 America/New_York 이 저장된다',
   pg_temp.signup_zone(1, '{"time_zone": "America/New_York"}'), 'America/New_York');
-select pg_temp.expect_text('틀린 시간대는 기본값이 저장된다',
-  pg_temp.signup_zone(2, '{"time_zone": "KST"}'), 'Asia/Seoul');
-select pg_temp.expect_text('시간대가 없으면 기본값이 저장된다',
-  pg_temp.signup_zone(3, '{}'), 'Asia/Seoul');
-select pg_temp.expect_text('메타데이터가 아예 없어도 기본값이 저장된다',
-  pg_temp.signup_zone(4, null), 'Asia/Seoul');
+-- 거절은 time_zone_required 예외여야 한다.
+create function pg_temp.expect_no_zone(t text, p_sql text) returns void
+language plpgsql as $$
+begin
+  begin
+    execute p_sql;
+  exception when others then
+    if sqlerrm = 'time_zone_required' then
+      raise notice '[PASS] % raised %', t, sqlerrm;
+      return;
+    end if;
+    raise;
+  end;
+  raise exception '[FAIL] %: time_zone_required 예외가 나지 않았다', t;
+end $$;
+
+select pg_temp.expect_no_zone('틀린 시간대는 거절한다 (CPN-03#3.7)',
+  $q$select pg_temp.signup_zone(2, '{"time_zone": "KST"}')$q$);
+select pg_temp.expect_no_zone('시간대가 없으면 거절한다 (CPN-03#3.7)',
+  $q$select pg_temp.signup_zone(3, '{}')$q$);
+select pg_temp.expect_no_zone('메타데이터가 아예 없어도 거절한다 (CPN-03#3.7)',
+  $q$select pg_temp.signup_zone(4, null)$q$);
 -- 위닝 가입 RPC(complete_signup_profile)도 같은 메타데이터를 읽는다. auth.uid() 는 JWT 클레임에서 온다.
 create function pg_temp.winning_signup_zone(n int, p_meta jsonb) returns text
 language plpgsql as $$
@@ -377,10 +393,10 @@ end $$;
 
 select pg_temp.expect_text('위닝 가입 RPC: 뉴욕 브라우저면 America/New_York 이 저장된다',
   pg_temp.winning_signup_zone(1, '{"time_zone": "America/New_York"}'), 'America/New_York');
-select pg_temp.expect_text('위닝 가입 RPC: 틀린 시간대는 기본값이 저장된다',
-  pg_temp.winning_signup_zone(2, '{"time_zone": "KST"}'), 'Asia/Seoul');
-select pg_temp.expect_text('위닝 가입 RPC: 메타데이터가 없으면 기본값이 저장된다',
-  pg_temp.winning_signup_zone(3, null), 'Asia/Seoul');
+select pg_temp.expect_no_zone('위닝 가입 RPC: 틀린 시간대는 거절한다 (CPN-03#3.7)',
+  $q$select pg_temp.winning_signup_zone(2, '{"time_zone": "KST"}')$q$);
+select pg_temp.expect_no_zone('위닝 가입 RPC: 메타데이터가 없으면 거절한다 (CPN-03#3.7)',
+  $q$select pg_temp.winning_signup_zone(3, null)$q$);
 
 -- dev 의 auth.users 트리거(handle_new_user)가 행을 먼저 만드는 경로. 트리거는 이 스펙 안에서만 붙였다 뗀다.
 create trigger zz_spec_handle_new_user after insert on auth.users
@@ -389,8 +405,8 @@ select pg_temp.new_auth_only('trg1@example.com', '{"time_zone": "Asia/Tokyo"}');
 select pg_temp.new_auth_only('trg2@example.com', '{"time_zone": "KST"}');
 select pg_temp.expect_text('handle_new_user: 메타데이터 시간대가 새 행에 들어간다',
   (select time_zone from public.profiles where email = 'trg1@example.com'), 'Asia/Tokyo');
-select pg_temp.expect_text('handle_new_user: 틀린 시간대는 기본값이다',
-  (select time_zone from public.profiles where email = 'trg2@example.com'), 'Asia/Seoul');
+select pg_temp.expect_text('handle_new_user: 틀린 시간대면 행을 만들지 않는다 (CPN-03#3.7)',
+  (select count(*)::text from public.profiles where email = 'trg2@example.com'), '0');
 drop trigger zz_spec_handle_new_user on auth.users;
 
 select pg_temp.expect_error('profiles.time_zone 에 틀린 값을 쓰면 23514', $$

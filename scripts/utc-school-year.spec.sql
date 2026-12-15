@@ -59,8 +59,8 @@ begin
     v_uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
     'usy-admin@t.local', 'x', now(), now(),
     '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb);
-  insert into public.profiles (id, name, role, email, member_type)
-  values (v_uid, 'usy-admin', 'user', 'usy-admin@t.local', 'teacher')
+  insert into public.profiles (id, name, role, email, member_type, time_zone)
+  values (v_uid, 'usy-admin', 'user', 'usy-admin@t.local', 'teacher', 'Asia/Seoul')
   on conflict (id) do nothing;
   select id into v_role from public.admin_roles where is_super limit 1;
   insert into public.admin_members (profile_id, status, role_id) values (v_uid, 'active', v_role);

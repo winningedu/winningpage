@@ -243,8 +243,8 @@ declare
   v_id uuid := gen_random_uuid();
 begin
   insert into auth.users (id, email, aud, role) values (v_id, 'au-' || v_id || '@example.com', 'authenticated', 'authenticated');
-  insert into public.profiles (id, role, member_type, username, email, name)
-  values (v_id, 'user', p_member_type, p_username, p_email, 'x');
+  insert into public.profiles (id, role, member_type, username, email, name, time_zone)
+  values (v_id, 'user', p_member_type, p_username, p_email, 'x', 'Asia/Seoul');
 end $$;
 select pg_temp.mk_profile('Kim01', 'teacher', null);
 select pg_temp.mk_profile('stu01', 'student', 'stu@example.com');

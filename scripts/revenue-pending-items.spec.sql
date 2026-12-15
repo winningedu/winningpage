@@ -27,8 +27,8 @@ insert into auth.users (
   'revenue-pending-' || k || '@spec.test', 'x', now(), now(),
   '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb
   from fx;
-insert into public.profiles (id, name, role, email, member_type)
-  select v, k, 'user', 'revenue-pending-' || k || '@spec.test', case k when 's' then 'student' else 'parent' end from fx
+insert into public.profiles (id, name, role, email, member_type, time_zone)
+  select v, k, 'user', 'revenue-pending-' || k || '@spec.test', case k when 's' then 'student' else 'parent' end, 'Asia/Seoul' from fx
   on conflict (id) do nothing;
 
 -- 가상계좌를 발급받고 입금을 기다리는 주문. p_status 와 p_raw 로 다른 상태를 만든다.

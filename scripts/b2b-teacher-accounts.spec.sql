@@ -266,7 +266,7 @@ declare
   v_t public.tenants;
 begin
   select * into v_t from public.tenants where id = pg_temp.fx('ta');
-  insert into public.profiles (id, role, member_type, tenant_id, name) values (v_id, 'user', 'student', v_t.id, '학생');
+  insert into public.profiles (id, role, member_type, tenant_id, name, time_zone) values (v_id, 'user', 'student', v_t.id, '학생', 'Asia/Seoul');
   insert into public.student_enrollments (tenant_id, student_id, school_year, grade, class_id, number)
   select v_t.id, v_id, c.school_year, c.grade, c.id, p_number
     from public.classes c
