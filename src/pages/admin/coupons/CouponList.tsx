@@ -308,7 +308,7 @@ export default function CouponList() {
                           <Button
                             type="button"
                             variant="link"
-                            className="h-auto p-0 tabular-nums"
+                            className="h-6 p-0 tabular-nums"
                             onClick={() =>
                               openInNewWindow(
                                 `${COUPONS_PATH}/${row.id}/history`,

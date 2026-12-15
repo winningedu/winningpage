@@ -5,6 +5,7 @@ import type {
   SettlementDailyQuery,
   SettlementDay,
 } from "#shared/revenue/settlement.js";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -15,6 +16,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ApiError } from "@/lib/http/client";
+import { cn } from "@/lib/utils";
 import {
   closeSettlement,
   settlementDailyQuery,
@@ -74,6 +76,19 @@ const STATUS_LABEL: Record<SettlementDay["status"], string> = {
   closed: "마감완료",
   open: "미마감",
 };
+
+// 상태 색(P6): 마감완료는 success 배경, 미마감은 warning 배경. 글자가 있어 색만으로 뜻을 전하지 않는다.
+const STATUS_BADGE_CLASS: Record<SettlementDay["status"], string> = {
+  closed: "bg-surface-success text-foreground",
+  open: "bg-surface-warning text-foreground",
+};
+
+// 금액 머리글은 CSV_COLUMNS 의 money 칸 이름으로 정한다.
+const MONEY_LABELS = new Set<string>(
+  CSV_COLUMNS.filter((column) => column.type === "money").map(
+    (column) => column.label,
+  ),
+);
 
 export default function DailySettlementAdmin() {
   const canEdit = useCanEditSection();
@@ -147,7 +162,7 @@ export default function DailySettlementAdmin() {
       {gate}
       <div className="mb-6 bg-white px-6 py-5 shadow-sm">
         <div className="flex flex-wrap items-end gap-3">
-          <div className="w-[10rem]">
+          <div className="w-full sm:w-[10rem]">
             <Field label="시작일">
               <Input
                 type="date"
@@ -157,7 +172,7 @@ export default function DailySettlementAdmin() {
               />
             </Field>
           </div>
-          <div className="w-[10rem]">
+          <div className="w-full sm:w-[10rem]">
             <Field label="종료일">
               <Input
                 type="date"
@@ -167,7 +182,7 @@ export default function DailySettlementAdmin() {
               />
             </Field>
           </div>
-          <div className="w-[10rem]">
+          <div className="w-full sm:w-[10rem]">
             <Field label="상태">
               <Select value={status} onChange={setStatus}>
                 <option value="">전체 상태</option>
@@ -217,7 +232,10 @@ export default function DailySettlementAdmin() {
                     <TableHead
                       key={name}
                       scope="col"
-                      className="px-3 py-3 text-left font-semibold whitespace-normal"
+                      className={cn(
+                        "px-3 py-3 text-left font-semibold whitespace-normal",
+                        MONEY_LABELS.has(name) && "text-right tabular-nums",
+                      )}
                     >
                       {name}
                     </TableHead>
@@ -242,16 +260,30 @@ export default function DailySettlementAdmin() {
                         {row.settlement_date}
                       </TableCell>
                       {AMOUNT_KEYS.map((key) => (
-                        <TableCell key={key} className="px-3 py-3">
+                        <TableCell
+                          key={key}
+                          className={cn(
+                            "px-3 py-3 text-right tabular-nums",
+                            key === "net_amount" &&
+                              row.net_amount < 0 &&
+                              "text-destructive",
+                          )}
+                        >
                           {formatValue(row[key], "money")}
                         </TableCell>
                       ))}
                       <TableCell className="px-3 py-3">
-                        {STATUS_LABEL[row.status]}
+                        <Badge
+                          variant="outline"
+                          className={STATUS_BADGE_CLASS[row.status]}
+                        >
+                          {STATUS_LABEL[row.status]}
+                        </Badge>
                       </TableCell>
                       <TableCell className="px-3 py-3">
                         {canEdit && row.closable && (
                           <ActionButton
+                            variant="light"
                             disabled={close.isPending}
                             onClick={() => close.mutate(row.settlement_date)}
                           >

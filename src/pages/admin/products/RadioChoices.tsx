@@ -29,12 +29,12 @@ export default function RadioChoices<T extends string>({
         {choices.map((choice) => (
           <label
             key={choice.value}
-            className="inline-flex items-center gap-2 text-sm"
+            className="inline-flex min-h-6 items-center gap-2 py-1 text-sm"
           >
             <input
               type="radio"
               name={name}
-              className="accent-primary"
+              className="size-4 accent-primary"
               checked={selected === choice.value}
               onChange={() => onSelect(choice.value)}
             />
