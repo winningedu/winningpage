@@ -8805,13 +8805,13 @@ export type Database = {
           name: string;
           org_type: string;
           region: string;
-          school_year?: number;
+          school_year: number;
           special_exec_rate_pct?: number | null;
           special_feedback_wait_days?: number | null;
           special_inactive_days?: number | null;
           term_months?: number | null;
           tier: string;
-          time_zone?: string;
+          time_zone: string;
           trial_end_date?: string | null;
           trial_start_date?: string | null;
           updated_at?: string;
