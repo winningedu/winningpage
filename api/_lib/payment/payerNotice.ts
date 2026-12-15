@@ -6,6 +6,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendAndLog } from "#api/_lib/messaging/alimtalkSend.js";
 
+interface Payer {
+  profileId: string;
+  name: string;
+  phone: string | null;
+  orderName: string;
+  amount: number;
+}
+
 export type AutoCancelNoticeKind =
   | "canceled"
   | "refund_requested"
@@ -44,14 +52,6 @@ const ACCOUNT_REASON: Record<RefundAccountReason, string> = {
 
 function won(amount: number) {
   return `${amount.toLocaleString("ko-KR")}원`;
-}
-
-interface Payer {
-  profileId: string;
-  name: string;
-  phone: string | null;
-  orderName: string;
-  amount: number;
 }
 
 async function loadPayer(
