@@ -108,12 +108,47 @@ beforeEach(() => {
 });
 
 describe("reset-password-by-phone chooseAccount", () => {
-  test("계정이 1개면 accountId 없이 바로 재설정한다", async () => {
+  test("계정이 1개여도 accountId 가 없으면 409 로 가린 계정을 보여주고 인증을 소비하지 않는다", async () => {
     db.tables.profiles?.pop();
     const res = await reset();
-    expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ found: true, via: "phone" });
-    expect(db.passwordUpdates.map((u) => u.id)).toEqual(["p1"]);
+    expect(res.status).toBe(409);
+    expect(res.body).toMatchObject({
+      code: "choose_account",
+      accounts: [
+        {
+          accountId: "p1",
+          maskedId: "fi****@ex***.com",
+          tenantName: "한빛중학교",
+        },
+      ],
+    });
+    expect(db.passwordUpdates).toEqual([]);
+    expect(verification()?.consumed_at).toBeNull();
+  });
+
+  test("학부모 번호로 찾은 계정이 1개여도 확인을 받고, 확인하면 그 계정만 재설정한다", async () => {
+    db.tables.profiles = [
+      {
+        id: "k1",
+        email: "kid1@example.com",
+        phone: null,
+        guardian_phone: "01012345678",
+        member_type: "student",
+        tenant_id: "t-school",
+      },
+    ];
+    const first = await reset();
+    expect(first.status).toBe(409);
+    expect(first.body).toMatchObject({
+      code: "choose_account",
+      accounts: [{ accountId: "k1", maskedId: "ki****@ex***.com" }],
+    });
+    expect(verification()?.consumed_at).toBeNull();
+
+    const second = await reset({ accountId: "k1" });
+    expect(second.status).toBe(200);
+    expect(second.body).toMatchObject({ found: true, via: "guardian_phone" });
+    expect(db.passwordUpdates.map((u) => u.id)).toEqual(["k1"]);
   });
 
   test("chooseAccount 를 보내지 않아도 계정이 2개 이상이면 409 로 고르게 한다", async () => {
@@ -178,13 +213,6 @@ describe("reset-password-by-phone chooseAccount", () => {
     expect(res.status).toBe(400);
     expect(db.passwordUpdates).toEqual([]);
     expect(verification()?.consumed_at).toBeNull();
-  });
-
-  test("계정이 1개면 고르게 하지 않고 바로 재설정한다", async () => {
-    db.tables.profiles?.pop();
-    const res = await reset({ chooseAccount: true });
-    expect(res.status).toBe(200);
-    expect(db.passwordUpdates.map((u) => u.id)).toEqual(["p1"]);
   });
 
   test("chooseAccount 없이 보낸 accountId 도 매치 목록 안이면 그 계정을 재설정한다", async () => {

@@ -20,9 +20,11 @@
 //   find-account-by-phone.ts와 같은 이유로 예외다, OTP로 번호 소유를
 //   이미 증명했으므로 "이 번호로 가입한 계정이 없다"는 응답이 안전하다.
 //
+// 계정 확인(2026-12-15), 번호에 걸린 계정이 1개여도 accountId 없이는 바꾸지 않고 같은 409 로 보여 준다.
+//
 // 계정 고르기(2026-11-06, 스쿨멘토), 소속이 다르면 같은 번호로 계정을 따로 만들 수
 // 있어서(결정 r8) "가장 먼저 가입한 계정" 규칙이 맞지 않는다.
-// profiles.phone 매치가 1건이면 accountId 없이 진행하고, 2건 이상이고 accountId가 없으면
+// accountId가 없으면
 // 409 { code:'choose_account', accounts:[{ accountId, maskedId, tenantName }] }를 주고
 // (maskedId는 가린 이메일, 선생님만 가린 로그인 아이디)
 // 인증은 소비하지 않는다. accountId는 이 번호의 매치 목록 안에 있어야 한다(아니면 400,
@@ -141,17 +143,16 @@ function maskEmail(email: string): string {
 async function findAccountsByGuardianPhone(
   supabase: SupabaseClient,
   phone: string,
-): Promise<MatchedAccount[]> {
+): Promise<ChooseCandidate[]> {
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, email")
+    .select(CANDIDATE_COLUMNS)
     .not("member_type", "is", null)
-    .or(`guardian_phone.eq.${phone},guardian_phone.eq.${toHyphenated(phone)}`);
+    .or(`guardian_phone.eq.${phone},guardian_phone.eq.${toHyphenated(phone)}`)
+    .returns<ProfileMatch[]>();
 
   if (error) throw error;
-  return (data ?? []).filter((row): row is MatchedAccount =>
-    Boolean(row.email),
-  );
+  return toCandidates(data ?? []);
 }
 
 /** 이 번호(profiles.phone)로 가입이 끝난 계정 전부. 계정 고르기용이라 아이디와 소속도 함께 읽는다. */
@@ -161,16 +162,21 @@ async function findAllAccountsByPhone(
 ): Promise<ChooseCandidate[]> {
   const { data, error } = await supabase
     .from("profiles")
-    .select(
-      "id, email, username, member_type, tenants!profiles_tenant_id_fkey(name)",
-    )
+    .select(CANDIDATE_COLUMNS)
     .not("member_type", "is", null)
     .or(`phone.eq.${phone},phone.eq.${toHyphenated(phone)}`)
     .order("created_at", { ascending: true })
     .returns<ProfileMatch[]>();
 
   if (error) throw error;
-  return (data ?? [])
+  return toCandidates(data ?? []);
+}
+
+const CANDIDATE_COLUMNS =
+  "id, email, username, member_type, tenants!profiles_tenant_id_fkey(name)";
+
+function toCandidates(rows: ProfileMatch[]): ChooseCandidate[] {
+  return rows
     .filter((row) => Boolean(row.email))
     .map((row) => ({
       id: row.id,
@@ -280,41 +286,15 @@ export const resetPasswordByPhone = publicFactory
     const accountId = body.accountId ?? null;
     const candidates = await findAllAccountsByPhone(supabase, phone);
 
-    if (candidates.length >= 2 && !accountId) {
-      throw new ProblemError(
-        409,
-        "이 번호로 가입한 계정이 여러 개예요. 계정을 골라 주세요.",
-        RESET_PASSWORD_ERROR.CHOOSE_ACCOUNT,
-        {
-          accounts: candidates.map((candidate) => ({
-            accountId: candidate.id,
-            maskedId:
-              candidate.memberType === "teacher" && candidate.username
-                ? maskUsername(candidate.username)
-                : maskEmail(candidate.email),
-            tenantName: candidate.tenantName,
-          })),
-        },
-      );
-    }
-
-    if (
-      accountId &&
-      !candidates.some((candidate) => candidate.id === accountId)
-    ) {
-      throw new ProblemError(
-        400,
-        "선택한 계정을 찾을 수 없습니다.",
-        RESET_PASSWORD_ERROR.ACCOUNT_NOT_FOUND,
-      );
-    }
-
-    const phoneAccount = accountId
-      ? (candidates.find((candidate) => candidate.id === accountId) ?? null)
-      : (candidates[0] ?? null);
-    const guardianAccounts = phoneAccount
+    const guardianAccounts = candidates.length
       ? []
       : await findAccountsByGuardianPhone(supabase, phone);
+    // 화면에 보여 주고 확인받는 계정 목록. 번호 매치가 없을 때만 학부모 번호 매치를 쓴다.
+    const matches = candidates.length ? candidates : guardianAccounts;
+    const phoneAccount =
+      candidates.find((candidate) => candidate.id === accountId) ??
+      candidates[0] ??
+      null;
     const target = resolveResetTarget(phoneAccount, guardianAccounts);
 
     if (target.kind === "multiple") {
@@ -331,6 +311,33 @@ export const resetPasswordByPhone = publicFactory
         found: false,
         detail: "해당 번호로 등록된 계정이 없습니다.",
       } satisfies Response);
+    }
+
+    // 계정이 1개여도 어느 계정인지 보여 주고 확인받는다(2026-12-15). 인증은 소비하지 않는다.
+    if (!accountId) {
+      throw new ProblemError(
+        409,
+        "비밀번호를 바꿀 계정을 확인해 주세요.",
+        RESET_PASSWORD_ERROR.CHOOSE_ACCOUNT,
+        {
+          accounts: matches.map((candidate) => ({
+            accountId: candidate.id,
+            maskedId:
+              candidate.memberType === "teacher" && candidate.username
+                ? maskUsername(candidate.username)
+                : maskEmail(candidate.email),
+            tenantName: candidate.tenantName,
+          })),
+        },
+      );
+    }
+
+    if (!matches.some((candidate) => candidate.id === accountId)) {
+      throw new ProblemError(
+        400,
+        "선택한 계정을 찾을 수 없습니다.",
+        RESET_PASSWORD_ERROR.ACCOUNT_NOT_FOUND,
+      );
     }
 
     const { account, via } = target;
