@@ -186,6 +186,11 @@ describe("StudentEnrollmentRequest 추가 이용권", () => {
     );
     const button = screen.getByRole("button", { name: "결제 요청" });
     expect(button.parentElement?.contains(notice)).toBe(true);
+    expect(
+      screen.queryByText(
+        "학생 본인 결제가 어려우면 학부모님과 연결해 결제할 수 있어요.",
+      ),
+    ).toBeNull();
   });
 
   it("이용권 없음 응답이면 안내 문구를 모달로 보인다", async () => {
@@ -497,6 +502,16 @@ describe("StudentEnrollmentRequest 학생 본인 결제", () => {
     await selectAddon();
     fireEvent.click(await screen.findByRole("button", { name: "결제하기" }));
   }
+
+  it("본인 결제가 가능하면 학부모 연결 결제 안내글을 보인다", async () => {
+    await selectAddon();
+
+    const notice = await screen.findByText(
+      "학생 본인 결제가 어려우면 학부모님과 연결해 결제할 수 있어요.",
+    );
+    const button = screen.getByRole("button", { name: "결제하기" });
+    expect(button.parentElement?.contains(notice)).toBe(true);
+  });
 
   it("결제 요청 버튼과 학부모 결제 안내를 보이지 않는다", async () => {
     await pay();

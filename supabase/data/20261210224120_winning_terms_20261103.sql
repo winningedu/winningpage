@@ -931,7 +931,8 @@ update public.terms t
         or t.content is distinct from doc.content);
 
 -- 실행 기록 (소유자가 실행한 뒤 채운다)
--- YYYY-MM-DD Winning prod (ykrpjcsubmbenfcnwlzd) 실행.
---   실행 전:
---   실행 후:
---   재실행:
+-- 2026-12-15 Winning prod (ykrpjcsubmbenfcnwlzd) 실행. 위닝이 원문 그대로 바로 적용해도 된다고 회신, 소유자 지시.
+--   원본 대조: ~/Downloads/★★위닝에듀_약관모음집_20261103(학생결제가능포함외) 9개 문서의 모든 문단이 이 파일 본문에 있음(빠진 문단 0).
+--   실행 전: 9행 켜짐, len service_fulltext v5 20663, student_service 4405 외. 전체 행 백업은 저장소 밖 docs/현황/terms-backup/winning-prod-terms-before-20261215.json.
+--   실행 후: 9행 켜짐 그대로, len 이 위 "실행 후 확인" 값과 모두 같음.
+--   재실행: 오류 없음, 값 그대로(갱신 조건이 같은 값을 건너뜀).

@@ -562,6 +562,11 @@ export default function StudentEnrollmentRequest() {
                 이용할 수 있어요.
               </p>
             )}
+            {selfPurchase.data?.eligible === true && (
+              <p className="text-[0.75rem] leading-4 text-ink-sub sm:ml-auto sm:text-right">
+                학생 본인 결제가 어려우면 학부모님과 연결해 결제할 수 있어요.
+              </p>
+            )}
             {selfPurchase.data && (
               <>
                 {paysSelf && (
