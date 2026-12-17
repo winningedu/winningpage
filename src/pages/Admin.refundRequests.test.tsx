@@ -210,3 +210,31 @@ it("P6: 환불 처리 대장 상태 칸도 Badge 다", async () => {
     "bg-surface-warning",
   );
 });
+
+it.each([
+  ["refundRequests", ["납부금액(원)", "환불신청금액(원)"]],
+  ["refundLedger", ["납부금액(원)", "환불금액(원)"]],
+])(
+  "U3: %s 표의 금액 열은 머리글에 (원)을 적고 셀에는 숫자만 둔다",
+  async (section, headers) => {
+    state.permissions = { [section]: "view" };
+    state.rows = [
+      {
+        ...base,
+        id: 5,
+        paid_amount: 12000,
+        amount: 8000,
+        refund_amount: 8000,
+      },
+    ];
+    renderInLayout(section);
+    await screen.findByText("김수강");
+
+    for (const name of headers) {
+      expect(screen.getByRole("columnheader", { name })).toBeInTheDocument();
+    }
+    const row = within(bodyRow(0));
+    expect(row.getByRole("cell", { name: "12,000" })).toBeInTheDocument();
+    expect(row.getByRole("cell", { name: "8,000" })).toBeInTheDocument();
+  },
+);

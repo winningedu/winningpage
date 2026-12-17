@@ -1770,7 +1770,7 @@ export function AdminTable<T extends AdminRow = AdminRow>({
                     : "text-left"
                 }`}
               >
-                {column.label}
+                {column.type === "money" ? `${column.label}(원)` : column.label}
               </TableHead>
             ))}
             {/* 관리 열은 오른쪽에 고정한다. 열이 많아 표가 가로로 넘쳐도 수정,삭제
@@ -1908,6 +1908,12 @@ export function AdminTable<T extends AdminRow = AdminRow>({
                         </div>
                       ) : (
                         "-"
+                      )
+                    ) : column.type === "money" ? (
+                      // 단위는 머리글에 적으므로 셀에는 숫자만 둔다. 내보내기 값은 "원"을 지닌다.
+                      formatValue(row[column.key], column.type).replace(
+                        /원$/,
+                        "",
                       )
                     ) : column.type === "admissionSection" ? (
                       // 공개 목록 표의 [보기] 셀과 같은 자리·같은 어포던스.

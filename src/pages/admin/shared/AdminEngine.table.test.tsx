@@ -208,9 +208,15 @@ describe("AdminTable 가독성", () => {
     }
   });
 
+  test("금액 열은 머리글에 (원)을 적고 셀에는 숫자만 둔다", () => {
+    renderTyped();
+    expect(screen.getByRole("columnheader", { name: "금액(원)" })).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "12,000" })).toBeTruthy();
+  });
+
   test("금액 열은 머리글과 셀 모두 오른쪽 정렬 고정폭 숫자다", () => {
     renderTyped();
-    const header = screen.getByRole("columnheader", { name: "금액" });
+    const header = screen.getByRole("columnheader", { name: "금액(원)" });
     const cell = screen.getByRole("cell", { name: /12,000/ });
     for (const el of [header, cell]) {
       expect(el.classList.contains("text-right")).toBe(true);
