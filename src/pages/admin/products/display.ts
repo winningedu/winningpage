@@ -2,6 +2,7 @@
 
 import { formatDate } from "#core/time/format.js";
 import type { AdminProduct } from "@/pages/admin/products/api";
+import { formatAmount } from "@/pages/admin/shared/formatAmount";
 
 /** 소속 라벨. 노출 범위 입력과 목록이 같은 글자를 쓴다(PRD-01#10.1). */
 export function tenantLabel(tenant: { code: string; name: string }): string {
@@ -14,10 +15,6 @@ export function discountRate(listPrice: number, price: number): number | null {
   return Math.round(((listPrice - price) / listPrice) * 100);
 }
 
-export function moneyText(amount: number): string {
-  return `${amount.toLocaleString("ko-KR")}원`;
-}
-
 export function discountText(listPrice: number, price: number): string {
   const rate = discountRate(listPrice, price);
   return rate === null ? "-" : `${rate}%`;
@@ -25,7 +22,7 @@ export function discountText(listPrice: number, price: number): string {
 
 /** 판매가 칸. 할인이 있을 때만 금액을 보이고 없으면 하이픈이다. */
 export function salePriceText(listPrice: number, price: number): string {
-  return discountRate(listPrice, price) === null ? "-" : moneyText(price);
+  return discountRate(listPrice, price) === null ? "-" : formatAmount(price);
 }
 
 /** 상태 칸. 보이지만 결제를 막은 상품(is_orderable=false)은 "제공 예정"이다. */

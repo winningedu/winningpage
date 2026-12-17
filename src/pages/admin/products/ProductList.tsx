@@ -22,7 +22,6 @@ import CategoryDialog from "@/pages/admin/products/CategoryDialog";
 import {
   discountText,
   listName,
-  moneyText,
   registeredDateText,
   salePriceText,
   statusText,
@@ -32,6 +31,7 @@ import ExportDialog from "@/pages/admin/products/ExportDialog";
 import OrderDialog from "@/pages/admin/products/OrderDialog";
 import { PRODUCTS_PATH } from "@/pages/admin/products/paths";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
+import { formatAmount } from "@/pages/admin/shared/formatAmount";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 
@@ -42,13 +42,13 @@ const LIST_COLUMNS = [
   "추천배지",
   "카테고리",
   "상품명",
-  "정상가",
+  "정상가(원)",
   "할인율",
-  "판매가",
+  "판매가(원)",
   "상태",
   "등록일자",
 ] as const;
-const MONEY_COLUMNS: readonly string[] = ["정상가", "할인율", "판매가"];
+const MONEY_COLUMNS: readonly string[] = ["정상가(원)", "할인율", "판매가(원)"];
 const MANAGE_COLUMN = "관리하기";
 const LIST_COLUMN_COUNT = LIST_COLUMNS.length + 1;
 const ALL_CATEGORY = "전체";
@@ -107,6 +107,7 @@ export default function ProductList() {
           {canEdit && query.data && (
             <Button
               type="button"
+              variant="outline"
               size="sm"
               onClick={() => setCategoryDialogOpen(true)}
             >
@@ -149,7 +150,10 @@ export default function ProductList() {
             label="상품 목록을 불러오는 중입니다."
           />
         ) : query.isError ? (
-          <div role="alert" className="py-12 text-center text-sm text-red-600">
+          <div
+            role="alert"
+            className="py-12 text-center text-sm text-destructive"
+          >
             상품 목록을 불러오지 못했어요.
           </div>
         ) : (
@@ -176,9 +180,9 @@ export default function ProductList() {
                   placeholder="상품명으로 검색해 보세요."
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
-                  className="w-full sm:w-64"
+                  className="h-9 w-full sm:w-64"
                 />
-                <Button type="submit" variant="outline">
+                <Button type="submit" variant="outline" size="lg">
                   검색
                 </Button>
               </form>
@@ -187,6 +191,7 @@ export default function ProductList() {
                   <Button
                     type="button"
                     variant="outline"
+                    size="lg"
                     onClick={() => setOrderDialogOpen(true)}
                   >
                     노출 순서
@@ -195,6 +200,7 @@ export default function ProductList() {
                 <Button
                   type="button"
                   variant="outline"
+                  size="lg"
                   onClick={() => setExportDialogOpen(true)}
                 >
                   엑셀 다운로드 &gt; 항목 선택
@@ -203,6 +209,7 @@ export default function ProductList() {
                   <div className="flex flex-col items-stretch gap-1">
                     <Button
                       type="button"
+                      size="lg"
                       aria-expanded={registerOpen}
                       onClick={() => setRegisterOpen((open) => !open)}
                     >
@@ -212,6 +219,7 @@ export default function ProductList() {
                       <>
                         <Button
                           variant="outline"
+                          size="lg"
                           render={
                             <Link to={`${PRODUCTS_PATH}/new`} target="_blank" />
                           }
@@ -220,6 +228,7 @@ export default function ProductList() {
                         </Button>
                         <Button
                           variant="outline"
+                          size="lg"
                           render={
                             <Link
                               to={`${PRODUCTS_PATH}/new-package`}
@@ -303,7 +312,7 @@ export default function ProductList() {
                           )}
                       </TableCell>
                       <TableCell className="px-3 py-3 text-right whitespace-nowrap tabular-nums">
-                        {moneyText(product.list_price)}
+                        {formatAmount(product.list_price)}
                       </TableCell>
                       <TableCell className="px-3 py-3 text-right whitespace-nowrap tabular-nums">
                         {discountText(product.list_price, product.price)}

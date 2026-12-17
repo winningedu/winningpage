@@ -10,6 +10,7 @@ import type {
   CouponFormErrors,
   CouponSectionProps,
 } from "@/pages/admin/coupons/types";
+import AdminPageHeader from "@/pages/admin/shared/AdminPageHeader";
 import { toastError, toastSuccess } from "@/pages/admin/shared/adminToast";
 import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
@@ -93,7 +94,7 @@ export default function CouponSettingScreen<F extends CouponForm>({
 
   return (
     <>
-      <h1 className="mb-6 text-xl font-semibold">{title}</h1>
+      <AdminPageHeader title={title} />
       {children({ errors, form, patch })}
 
       <div className="flex justify-end gap-2">

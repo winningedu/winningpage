@@ -55,6 +55,7 @@ import ExpirySection from "@/pages/admin/coupons/form/ExpirySection";
 import { NullableField } from "@/pages/admin/coupons/NullableField";
 import { COPY_SOURCE_PARAM, COUPONS_PATH } from "@/pages/admin/coupons/paths";
 import type { CouponForm } from "@/pages/admin/coupons/types";
+import AdminPageHeader from "@/pages/admin/shared/AdminPageHeader";
 import {
   toastError,
   toastSuccess,
@@ -94,9 +95,9 @@ export default function CouponFormPage() {
   if (!detail.data) {
     return (
       <div>
-        <h1 className="mb-5 text-xl font-semibold text-foreground">
-          {TITLE} {id === undefined ? "등록" : "수정"}
-        </h1>
+        <AdminPageHeader
+          title={`${TITLE} ${id === undefined ? "등록" : "수정"}`}
+        />
         <AdminDetailSkeleton
           rows={FORM_KEYS.length + 1}
           label="쿠폰 정보를 불러오는 중입니다."
@@ -250,19 +251,17 @@ function CouponFormView({
 
   return (
     <div>
-      <h1 className="mb-5 text-xl font-semibold text-foreground">
-        {TITLE} {editingRow ? "수정" : "등록"}
-      </h1>
+      <AdminPageHeader title={`${TITLE} ${editingRow ? "수정" : "등록"}`} />
 
-      <div className="bg-white shadow-sm">
+      <div className="flex flex-col gap-5 bg-white p-6 shadow-sm">
         {editingRow && (
-          <div className="grid grid-cols-1 md:grid-cols-[13.75rem_1fr] border-b border-border">
-            <div className="bg-muted px-5 py-3 text-sm font-semibold">
+          <div className="flex flex-col gap-2">
+            <div className="text-sm font-semibold">
               <FieldName k="id" />
             </div>
-            <div className="px-5 py-3 font-mono text-xs">
+            <div className="font-mono text-xs">
               {editingRow.id}
-              <span className="ml-3 font-sans text-xs font-bold text-gray-500">
+              <span className="ml-3 font-sans text-xs font-semibold text-muted-foreground">
                 {dateTimeText(editingRow.created_at)}
               </span>
             </div>
@@ -270,11 +269,8 @@ function CouponFormView({
         )}
 
         {FORM_KEYS.filter((key) => isFieldShown(form, key)).map((key) => (
-          <div
-            key={key}
-            className="grid grid-cols-1 md:grid-cols-[13.75rem_1fr] border-b border-border"
-          >
-            <div className="bg-muted px-5 py-3 text-sm font-semibold">
+          <div key={key} className="flex flex-col gap-2">
+            <div className="text-sm font-semibold">
               <FieldName k={key} />
               {/* 필수 표시는 AdminForm 과 같은 규범(빨간 별표). NULL 을 고를 수
                   있는 3필드도 "선택 자체" 가 필수다, 비워둘 수 없다. code 는
@@ -287,11 +283,11 @@ function CouponFormView({
                 key !== "grant_on_signup" &&
                 key !== "max_discount_amount" &&
                 key !== "max_redemptions" && (
-                  <span className="ml-1 text-red-500">*</span>
+                  <span className="ml-1 text-destructive">*</span>
                 )}
             </div>
 
-            <div className="px-5 py-3">
+            <div>
               {key === "is_active" && (
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
                   <label className="inline-flex min-h-6 items-center gap-2 py-1 text-sm font-semibold">
@@ -382,26 +378,26 @@ function CouponFormView({
                     value={form.slug}
                     onChange={(e) => patch({ slug: e.target.value })}
                     className={`${INPUT_CLASS} font-mono ${
-                      slugConflict ? "border-red-500" : ""
+                      slugConflict ? "border-destructive" : ""
                     }`}
                   />
                   {slugConflict && (
                     // 문구를 지어내지 않고 "충돌한 기존 쿠폰 행" 을 그대로 보여준다.
                     <div
                       role="alert"
-                      className="mt-2 border border-red-300 bg-red-50 px-3 py-2 text-xs font-bold"
+                      className="mt-2 border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs font-semibold"
                     >
                       {SLUG_DUPLICATE_TEXT && (
-                        <div className="mb-1 text-red-600">
+                        <div className="mb-1 text-destructive">
                           {SLUG_DUPLICATE_TEXT}
                         </div>
                       )}
                       <span className="font-mono">{slugConflict.slug}</span>
                       <span className="mx-2">{slugConflict.title}</span>
-                      <span className="text-blue-600">
+                      <span className="text-primary">
                         {discountSizeText(slugConflict)}
                       </span>
-                      <span className="ml-2 text-gray-500">
+                      <span className="ml-2 text-muted-foreground">
                         {boolText(slugConflict.is_active)}
                       </span>
                     </div>
@@ -453,7 +449,7 @@ function CouponFormView({
                       </Button>
                     )}
                   </div>
-                  <span className="text-xs font-bold text-gray-500">
+                  <span className="text-xs font-semibold text-muted-foreground">
                     {GIFT_CODE_PRESET_HINT_TEXT}
                   </span>
                 </div>
@@ -474,7 +470,7 @@ function CouponFormView({
                       </option>
                     ))}
                   </NativeSelect>
-                  <span className="text-xs font-bold text-gray-500">
+                  <span className="text-xs font-semibold text-muted-foreground">
                     {ORG_CODE_HELPER_TEXT}
                   </span>
                 </div>
@@ -538,7 +534,7 @@ function CouponFormView({
                       className={INPUT_CLASS}
                     />
                   </span>
-                  <span className="text-sm font-bold">%</span>
+                  <span className="text-sm font-semibold">%</span>
                 </div>
               )}
 
@@ -563,7 +559,7 @@ function CouponFormView({
                       (2,000 과 20,000)이 이 도메인의 실제 사고 유형이었다. */}
                   {/* 넣지 않아도 되는 최대 할인 금액은 비어 있으면 금액을 보이지 않는다. */}
                   {!(key === "max_discount_amount" && form[key] === "") && (
-                    <span className="text-sm font-bold text-blue-600">
+                    <span className="text-sm font-semibold text-primary">
                       {moneyText(form[key] === "" ? 0 : form[key])}
                     </span>
                   )}

@@ -4,7 +4,6 @@ import { describe, expect, test } from "vitest";
 import {
   discountRate,
   discountText,
-  moneyText,
   registeredDateText,
   salePriceText,
   statusText,
@@ -25,11 +24,6 @@ describe("discountRate", () => {
 });
 
 describe("칸 문구", () => {
-  test("금액은 천 단위 쉼표와 원을 붙인다", () => {
-    expect(moneyText(10000)).toBe("10,000원");
-    expect(moneyText(0)).toBe("0원");
-  });
-
   test("할인이 없으면 할인율과 판매가는 하이픈이다", () => {
     expect(discountText(10000, 10000)).toBe("-");
     expect(salePriceText(10000, 10000)).toBe("-");
@@ -37,7 +31,7 @@ describe("칸 문구", () => {
 
   test("할인이 있으면 할인율은 퍼센트, 판매가는 금액이다", () => {
     expect(discountText(10000, 9000)).toBe("10%");
-    expect(salePriceText(75000, 67500)).toBe("67,500원");
+    expect(salePriceText(75000, 67500)).toBe("67,500");
   });
 
   test("상태는 판매 중, 제공 예정, 숨김 셋이다", () => {
