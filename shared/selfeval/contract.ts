@@ -2,6 +2,7 @@
 // 요청, 응답 스키마는 자원별 파일(session.ts, reports.ts)에 둔다.
 
 import { z } from "zod";
+import { HIGH_GRADES } from "#shared/common/grades.js";
 
 export type SelfevalErrorCode =
   (typeof SELFEVAL_ERROR)[keyof typeof SELFEVAL_ERROR];
@@ -34,7 +35,6 @@ export const SESSION_STATUSES = [
 export const SESSION_STEPS = [0, 1, 2, 3, 4, 5, 6] as const;
 /** 작성 영역. subject 는 교과, 나머지는 창의적 체험활동 영역. */
 export const AREAS = ["subject", "autonomy", "club", "career"] as const;
-export const HIGH_GRADES = ["고1", "고2", "고3"] as const;
 export const TARGET_CHARS_MODES = ["with_space", "without_space"] as const;
 export const MODEL_STEP_KEYS = ["link", "analyze", "write", "verify"] as const;
 export const GROWTH_STAGES = ["seed", "flower", "bloom"] as const;

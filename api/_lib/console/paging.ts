@@ -1,7 +1,9 @@
 // 콘솔 읽기 목록 공용 도우미. 범위 안의 행을 끝까지 읽은 뒤 서버에서 이름을 가리고 나눈다.
 // Supabase(max_rows 1000)는 한 번에 1000행까지만 주므로 range 로 이어 읽는다.
 
+import { SUPABASE_PAGE_ROWS } from "#api/_lib/db/pageRows.js";
 import type { PageQuery } from "#shared/console/students.js";
+import { PAGE_SIZE_DEFAULT, PAGE_SIZE_MAX } from "#shared/console/students.js";
 
 interface Paged<T> {
   total: number;
@@ -10,9 +12,9 @@ interface Paged<T> {
   items: T[];
 }
 
-export const PAGE_SIZE_DEFAULT = 50;
-export const PAGE_SIZE_MAX = 50;
-const FETCH_CHUNK = 1000;
+export { PAGE_SIZE_DEFAULT, PAGE_SIZE_MAX };
+
+const FETCH_CHUNK = SUPABASE_PAGE_ROWS;
 
 function positiveInt(raw: string | string[] | undefined): number | null {
   const value = Array.isArray(raw) ? raw[0] : raw;

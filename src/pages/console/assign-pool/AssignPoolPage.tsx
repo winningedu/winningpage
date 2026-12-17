@@ -8,6 +8,7 @@ import {
   assignPoolResponseSchema,
   type PoolStudent,
 } from "#shared/console/assign-pool.js";
+import { PAGE_SIZE_DEFAULT } from "#shared/console/students.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -38,7 +39,7 @@ import { filterKey, usePageParam } from "@/pages/console/usePageParam";
 
 type FilterValues = Record<"grade" | "classId" | "q", string>;
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = PAGE_SIZE_DEFAULT;
 const EMPTY_MESSAGE =
   "미배정 학생이 없어요. 반 없이 가입했거나 명단과 다른 반으로 가입한 학생, 학년도 전환에서 반을 비운 학생이 생기면 여기에 나타나요";
 

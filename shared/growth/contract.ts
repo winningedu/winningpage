@@ -2,6 +2,7 @@
 // 응답 객체는 z.object 라 서버가 필드를 더해도 브라우저가 거절하지 않는다(모르는 필드는 버린다).
 
 import { z } from "zod";
+import { HIGH_GRADES } from "#shared/common/grades.js";
 
 /** 요청 바디와 쿼리의 uuid. 예전 검증기와 같이 버전 비트는 보지 않는다. */
 export const UUID_PATTERN =
@@ -22,7 +23,7 @@ export const GROWTH_ERROR = {
 } as const;
 
 export const trackSchema = z.enum(["고1", "고2", "고3", "졸업", "N수"]);
-export const highGradeSchema = z.enum(["고1", "고2", "고3"]);
+export const highGradeSchema = z.enum(HIGH_GRADES);
 export const semesterKeySchema = z.enum([
   "고1-1",
   "고1-2",

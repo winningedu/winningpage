@@ -11,6 +11,7 @@ import {
   type StatusItem,
   serviceStatusResponseSchema,
 } from "#shared/console/service-status.js";
+import { PAGE_SIZE_DEFAULT } from "#shared/console/students.js";
 import {
   Table,
   TableBody,
@@ -38,7 +39,7 @@ import { useConsoleMe, useGradeLabel } from "@/pages/console/useConsoleMe";
 import { usePagedList } from "@/pages/console/usePagedList";
 import { filterKey, usePageParam } from "@/pages/console/usePageParam";
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = PAGE_SIZE_DEFAULT;
 const BASE = `${CONSOLE_BASE}/service-status`;
 const ALIGN = { right: "text-right", center: "text-center" } as const;
 

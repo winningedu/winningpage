@@ -7,6 +7,7 @@ import {
   type StudentItem,
   studentHistoryResponseSchema,
 } from "#shared/console/students/history.js";
+import { PAGE_SIZE_DEFAULT } from "#shared/console/students.js";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -32,7 +33,7 @@ import { useConsoleMe, useGradeLabel } from "@/pages/console/useConsoleMe";
 import { CONSOLE_LIST_KEY, usePagedList } from "@/pages/console/usePagedList";
 import { filterKey, usePageParam } from "@/pages/console/usePageParam";
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = PAGE_SIZE_DEFAULT;
 const FOOTNOTE = "담임 선생님은 현재 반만, 전체 관리자는 전체가 보여요";
 
 const historyLabel = (item: StudentItem, gradeLabel: GradeLabeler) =>

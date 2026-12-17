@@ -3,6 +3,7 @@
 // 명단 적용(rollover)이 같은 한도와 학년 목록을 써서 여기에 둔다.
 
 import { z } from "zod";
+import { SCHOOL_GRADES } from "#shared/common/grades.js";
 
 export type PreviewResult = z.output<typeof previewResultSchema>;
 export type FormatReason = z.output<typeof formatReasonSchema>;
@@ -18,7 +19,7 @@ export const MAX_ROWS = 3000;
 export const MAX_NAME_LENGTH = 50;
 export const MAX_CLASS_NAME_LENGTH = 30;
 
-const GRADES = ["중1", "중2", "중3", "고1", "고2", "고3"] as const;
+const GRADES = SCHOOL_GRADES;
 export const ROLLOVER_GRADES: readonly string[] = GRADES;
 
 /** 제어 문자와 서식 문자(보이지 않는 글자)를 뺀 이름. */

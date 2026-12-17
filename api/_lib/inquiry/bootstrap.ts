@@ -13,6 +13,7 @@ import type {
   PlanItemRow,
   SessionInfo,
 } from "#api/_lib/inquiry/types.js";
+import { HIGH_GRADES } from "#shared/common/grades.js";
 import { isRecord } from "#shared/common/isRecord.js";
 import { AREAS } from "#shared/inquiry/contract.js";
 import type { SessionBody } from "#shared/inquiry/session.js";
@@ -33,7 +34,7 @@ interface BuildHandoffForSessionArgs {
   timeZone: string;
 }
 
-const GRADE_LABELS: readonly GradeLabel[] = ["고1", "고2", "고3"];
+const GRADE_LABELS: readonly GradeLabel[] = HIGH_GRADES;
 const MAX_TEXT_CHARS = 80;
 
 /** 문자열을 고1~3 학년으로 읽는다. 졸업, N수, 빈 값은 null. */

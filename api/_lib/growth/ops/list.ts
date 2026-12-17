@@ -4,6 +4,7 @@
 import { parseStepState, progress } from "#api/_lib/growth/report/stepState.js";
 import type { StepNumber, StepStatus } from "#api/_lib/growth/report/types.js";
 import type { ProfileSummary, ReportListRow } from "#api/_lib/types.js";
+import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from "#shared/common/pagination.js";
 
 export type ReportStatus = (typeof REPORT_STATUSES)[number];
 
@@ -43,9 +44,6 @@ export const REPORT_STATUSES = [
   "completed",
   "archived",
 ] as const;
-
-export const DEFAULT_PAGE_SIZE = 20;
-export const MAX_PAGE_SIZE = 100;
 
 function first(v: string | string[] | undefined): string | undefined {
   return Array.isArray(v) ? v[0] : v;

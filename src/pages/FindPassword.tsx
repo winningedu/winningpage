@@ -33,6 +33,7 @@ import {
   RESET_PASSWORD_ERROR,
   resetPasswordResponseSchema,
 } from "#shared/account/reset-password-by-phone.js";
+import { RESEND_COOLDOWN_SECONDS } from "#shared/auth/cooldown.js";
 import { EMAIL_PATTERN } from "#shared/common/email.js";
 import {
   AuthLayout,
@@ -88,7 +89,6 @@ type PhoneResetResult =
     }
   | { kind: "error"; message: string };
 
-const RESEND_COOLDOWN_SECONDS = 60;
 // Supabase 대시보드의 mailer_otp_exp(초 단위, 기본 1800 = 30분)와 같은 값이다.
 // 그 설정을 바꾸면 이 분 단위 안내 문구도 같이 바꿔야 어긋나지 않는다.
 const RESET_LINK_TTL_MINUTES = 30;

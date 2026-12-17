@@ -15,6 +15,7 @@ import type { ConsoleAuditCtx } from "#api/_lib/console/types.js";
 import { startEarly } from "#core/concurrency/startEarly.js";
 import { normalizeClassName } from "#core/console/className.js";
 import type { Tables } from "#core/db/database.types.js";
+import { SCHOOL_GRADES } from "#shared/common/grades.js";
 import { MOBILE_PATTERN } from "#shared/common/phone.js";
 import type {
   importRequestSchema,
@@ -83,7 +84,7 @@ type ImportResult =
   | { status: "key_mismatch" }
   | { status: "in_progress" };
 
-const GRADES = ["중1", "중2", "중3", "고1", "고2", "고3"];
+const GRADES: readonly string[] = SCHOOL_GRADES;
 
 const ERROR_VERDICTS: ImportVerdict[] = [
   "format_error",

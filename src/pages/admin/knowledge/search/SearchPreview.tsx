@@ -6,6 +6,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
+import { HIGH_GRADES } from "#shared/common/grades.js";
 import type { SearchPreviewMode } from "#shared/knowledge/contract.js";
 import { bulkKnowledgeTypeSchema } from "#shared/knowledge/contract.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
@@ -43,7 +44,7 @@ interface PreviewForm {
 }
 
 // 학생 요청의 학년 값과 같은 형식이다. 빈 값이면 학년 필터 없이 검색한다.
-const GRADE_OPTIONS = ["고1", "고2", "고3"];
+const GRADE_OPTIONS = HIGH_GRADES;
 
 const MODE_OPTIONS: { value: SearchPreviewMode; label: string }[] = [
   { value: "hybrid", label: "하이브리드" },

@@ -14,6 +14,7 @@ import type {
 } from "#api/_lib/inquiry/types.js";
 import { addMonthsIn } from "#core/time/day.js";
 import { isValidTimeZone } from "#core/time/zone.js";
+import { HIGH_GRADES } from "#shared/common/grades.js";
 import { isRecord } from "#shared/common/isRecord.js";
 
 interface BuildHandoffArgs {
@@ -26,7 +27,7 @@ interface BuildHandoffArgs {
   timeZone: string;
 }
 
-const GRADES: readonly GradeLabel[] = ["고1", "고2", "고3"];
+const GRADES: readonly GradeLabel[] = HIGH_GRADES;
 const STAGES: readonly Stage[] = ["seed", "flower", "bloom"];
 const AXIS_CODES = ["A", "B", "C", "D", "E"];
 

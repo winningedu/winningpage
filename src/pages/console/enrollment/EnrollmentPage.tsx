@@ -14,6 +14,7 @@ import {
   exportResponseSchema,
 } from "#shared/console/enrollment/export.js";
 import { summaryResponseSchema } from "#shared/console/enrollment/summary.js";
+import { PAGE_SIZE_DEFAULT } from "#shared/console/students.js";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { api } from "@/lib/http/client";
@@ -38,7 +39,7 @@ import { useGradeLabel } from "@/pages/console/useConsoleMe";
 
 const SUMMARY_KEY = ["console", "enrollment-summary"] as const;
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = PAGE_SIZE_DEFAULT;
 const MOBILE_STEP = 20;
 
 /** 입력한 글을 정원으로 읽는다. 빈 칸은 정원 없음(null), 1 이상의 정수가 아니면 null 이 아니라 읽기 실패다. */

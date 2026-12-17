@@ -3,6 +3,7 @@
 
 import { addDaysYmd, dayRangeUtc, ymdIn } from "#core/time/day.js";
 import { AI_VIEWS } from "#shared/ai-telemetry/contract.js";
+import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from "#shared/common/pagination.js";
 
 export type AiService = (typeof AI_SERVICES)[number];
 export type AiView = (typeof AI_VIEWS)[number];
@@ -34,8 +35,6 @@ export { AI_VIEWS };
 const DAY_MS = 86_400_000;
 const DEFAULT_DAYS = 30;
 const MAX_DAYS = 366;
-const DEFAULT_PAGE_SIZE = 20;
-const MAX_PAGE_SIZE = 100;
 const MAX_FEATURE_LENGTH = 64;
 
 function first(v: unknown): string | undefined {

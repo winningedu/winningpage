@@ -31,6 +31,7 @@ import type {
 } from "#api/_lib/selfeval/types.js";
 import type { QuotaSnapshot } from "#api/_lib/serviceAccess.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
+import { HIGH_GRADES } from "#shared/common/grades.js";
 import {
   analysisSchema,
   generationReportViewSchema,
@@ -69,7 +70,7 @@ export type SessionActivityWithRecord = SessionActivityRow & {
 export type ReportView = z.output<typeof generationReportViewSchema>;
 export type VerificationView = z.output<typeof verificationReportViewSchema>;
 
-const GRADES: readonly HighGrade[] = ["고1", "고2", "고3"];
+const GRADES: readonly HighGrade[] = HIGH_GRADES;
 
 // ---------------------------------------------------------------------------
 // 목록

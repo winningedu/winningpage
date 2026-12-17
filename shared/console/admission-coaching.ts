@@ -8,8 +8,10 @@ import { pageQuerySchema, urgencySchema } from "#shared/console/students.js";
 
 export type AdmissionItem = z.output<typeof admissionItemSchema>;
 
+export const ADMISSION_GRADES = ["중3", "고3"] as const;
+
 export const admissionQuerySchema = pageQuerySchema.extend({
-  grade: z.enum(["중3", "고3"]).optional(),
+  grade: z.enum(ADMISSION_GRADES).optional(),
   groupId: z.string().optional(),
   classId: z.string().optional(),
 });

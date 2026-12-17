@@ -16,16 +16,14 @@ import { loadGoalStatus } from "#api/_lib/console/goalStatus.js";
 import { displayNamesFor } from "#api/_lib/console/maskName.js";
 import { paginate } from "#api/_lib/console/paging.js";
 import { scopeQuery } from "#api/_lib/console/scope.js";
-import {
-  ADMISSION_GRADES,
-  loadScopedStudents,
-} from "#api/_lib/console/studentScope.js";
+import { loadScopedStudents } from "#api/_lib/console/studentScope.js";
 import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import type { Tables } from "#core/db/database.types.js";
 import {
+  ADMISSION_GRADES,
   admissionQuerySchema,
   type admissionResponseSchema,
 } from "#shared/console/admission-coaching.js";

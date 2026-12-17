@@ -7,12 +7,12 @@
 // 4 생성 성공 / 5 검증 완료 / 6 최종 저장.
 
 import type { z } from "zod";
+import type { HIGH_GRADES } from "#shared/common/grades.js";
 import type {
   analyzeBody,
   analyzeEditResponse,
   analyzeRunResponse,
 } from "#shared/selfeval/analyze.js";
-import type { HIGH_GRADES } from "#shared/selfeval/contract.js";
 import {
   ANALYSIS_FIELDS,
   type areaSchema,
@@ -91,7 +91,7 @@ export interface CandidateFilter {
 }
 
 export { LINK_TYPES } from "#shared/selfeval/pick.js";
-/** 고등학교 학년 라벨. 값은 shared/selfeval/contract.ts 의 HIGH_GRADES 다. */
+/** 고등학교 학년 라벨. 값은 shared/common/grades.ts 의 HIGH_GRADES 다. */
 export type HighGrade = (typeof HIGH_GRADES)[number];
 export { ANALYSIS_FIELDS };
 

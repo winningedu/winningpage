@@ -6,6 +6,7 @@ import {
   type GraduateItem,
   graduatesResponseSchema,
 } from "#shared/console/graduates.js";
+import { PAGE_SIZE_DEFAULT } from "#shared/console/students.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -41,7 +42,7 @@ interface GraduatesTabProps {
   onYear: (year: number | null) => void;
 }
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = PAGE_SIZE_DEFAULT;
 const FOOTNOTE = "졸업생의 학년과 반 이력은 졸업 후 2년 동안 보관해요.";
 
 const lastLabel = (g: GraduateItem, gradeLabel: GradeLabeler) =>

@@ -2,6 +2,7 @@
 // 서버는 본인 manual 행만 넣고 지우며 draft 로 넣는다. 집계와 판정은 서버 summary 가 다시 계산한다.
 
 import type { z } from "zod";
+import { HIGH_GRADES } from "#shared/common/grades.js";
 import {
   MANUAL_LONG_MAX,
   MANUAL_SHORT_MAX,
@@ -36,7 +37,7 @@ export interface ManualValue {
 
 export type ManualField = keyof ManualForm;
 
-export const GRADE_OPTIONS: readonly HighGrade[] = ["고1", "고2", "고3"];
+export const GRADE_OPTIONS: readonly HighGrade[] = HIGH_GRADES;
 export const SEMESTER_OPTIONS = ["1", "2"] as const;
 
 export const EMPTY_MANUAL_FORM: ManualForm = {

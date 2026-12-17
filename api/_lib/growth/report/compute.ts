@@ -45,6 +45,7 @@ import type {
   SectionItem,
   SemesterKey,
 } from "#api/_lib/growth/types.js";
+import { HIGH_GRADES } from "#shared/common/grades.js";
 
 // ---------------------------------------------------------------------------
 // 8단계 데이터 섹션
@@ -66,7 +67,7 @@ interface CurveInfo {
   system: "five" | "nine";
 }
 
-const GRADES: readonly HighGrade[] = ["고1", "고2", "고3"];
+const GRADES: readonly HighGrade[] = HIGH_GRADES;
 const ALL_SEMESTERS: readonly SemesterKey[] = [
   "고1-1",
   "고1-2",
