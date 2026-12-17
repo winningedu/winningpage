@@ -9,6 +9,7 @@ vi.mock(
   async () => (await import("@/pages/admin/shared/fakeApi")).clientMock,
 );
 
+import { formatDateTimeDotted } from "#core/time/format.js";
 import { toast } from "@/components/ui/toast";
 import {
   ADMIN1,
@@ -121,6 +122,12 @@ test("답변이 있으면 답변을 보이고 답변 입력 칸은 없다", asyn
   expect(await screen.findByText("다시 보냈어요.")).toBeInTheDocument();
   expect(screen.queryByPlaceholderText("답변을 입력해 주세요")).toBeNull();
   expect(screen.getByText("답변완료")).toBeInTheDocument();
+  expect(
+    screen.getByText(`${formatDateTimeDotted("2026-11-30T05:00:00Z")} 관리자`),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText(formatDateTimeDotted(usageDetail.createdAt)),
+  ).toBeInTheDocument();
 });
 
 test("도입 문의는 상태와 담당자를 고를 수 있다", async () => {

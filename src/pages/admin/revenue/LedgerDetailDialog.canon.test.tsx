@@ -3,7 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
-import { formatDateTime } from "#core/time/format.js";
+import { formatDateTimeDotted } from "#core/time/format.js";
 import LedgerDetailDialog from "@/pages/admin/revenue/LedgerDetailDialog";
 
 afterEach(cleanup);
@@ -38,7 +38,7 @@ test("처리일부터 상태까지 열 칸을 대장 줄의 값으로 보인다"
   render(<LedgerDetailDialog row={ROW} onClose={() => {}} />);
 
   expect(shown().slice(0, 10)).toEqual([
-    ["처리일", formatDateTime(ROW.processed_at)],
+    ["처리일", formatDateTimeDotted(ROW.processed_at)],
     ["수강자명", "김학생"],
     ["프로그램", "학습진단 1개월"],
     ["소속코드", "윙스쿨"],
@@ -114,7 +114,7 @@ test("REV-02#1.18 지연배상금을 보낸 줄은 금액, 송금일, 가린 계
   expect(shown()).toEqual(
     expect.arrayContaining([
       ["지연배상금", "411원"],
-      ["지연배상금 송금일", formatDateTime("2026-12-15T01:00:00Z")],
+      ["지연배상금 송금일", formatDateTimeDotted("2026-12-15T01:00:00Z")],
       ["지연배상금 받은 계좌", "국민 **********1234 홍길동"],
       ["지연배상금 처리자", "정산담당"],
     ]),

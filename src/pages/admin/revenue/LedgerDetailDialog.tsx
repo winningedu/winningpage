@@ -1,6 +1,6 @@
 // 환불 처리 대장 상세(REV-04#6). 대장 줄의 값을 그대로 보이고, 결제사 거래번호, 송금 증빙, 처리 메모는 있을 때만 보인다.
 
-import { formatDateTime } from "#core/time/format.js";
+import { formatDateTimeDotted } from "#core/time/format.js";
 import { lateCompensationSentSchema } from "#shared/refund/contract.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import {
@@ -32,7 +32,7 @@ export default function LedgerDetailDialog({
     [
       "처리일",
       typeof row.processed_at === "string"
-        ? formatDateTime(row.processed_at)
+        ? formatDateTimeDotted(row.processed_at)
         : "",
     ],
     ...(row.source === "manual" && row.request_date
@@ -60,7 +60,7 @@ export default function LedgerDetailDialog({
   if (late.success) {
     rows.push(
       ["지연배상금", formatWon(late.data.amount)],
-      ["지연배상금 송금일", formatDateTime(late.data.sent_at)],
+      ["지연배상금 송금일", formatDateTimeDotted(late.data.sent_at)],
       [
         "지연배상금 받은 계좌",
         `${late.data.bank} ${late.data.account_masked} ${late.data.holder}`,

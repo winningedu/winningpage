@@ -1,6 +1,6 @@
 import { Download } from "lucide-react";
 import { Link, useLocation, useSearchParams } from "react-router";
-import { formatDate, formatDateTime } from "#core/time/format.js";
+import { formatDate, formatDateTimeDotted } from "#core/time/format.js";
 import type { AdminListQuery, AdminQnaExport } from "#shared/qna/admin.js";
 import {
   KIND_LABEL,
@@ -83,9 +83,9 @@ function exportRowOf(row: ExportRow): Record<string, unknown> {
     orgType: row.intro ? ORG_TYPE_LABEL[row.intro.orgType] : "",
     contactName: row.intro?.contactName ?? "",
     expectedUsers: row.intro?.expectedUsers ?? "",
-    createdAt: formatDateTime(row.createdAt),
+    createdAt: formatDateTimeDotted(row.createdAt),
     answerBody: row.answerBody ?? "",
-    answeredAt: row.answeredAt ? formatDateTime(row.answeredAt) : "",
+    answeredAt: row.answeredAt ? formatDateTimeDotted(row.answeredAt) : "",
     assigneeName: row.assigneeName ?? "",
     flags: flagsOf(row),
   };

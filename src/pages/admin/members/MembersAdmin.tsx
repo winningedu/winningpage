@@ -13,7 +13,7 @@ import {
 } from "react-router";
 import { maskEmail, maskPhone } from "#core/privacy/mask.js";
 import { ymdIn } from "#core/time/day.js";
-import { lastUsableDay } from "#core/time/format.js";
+import { formatDateTimeDotted, lastUsableDay } from "#core/time/format.js";
 import { browserTimeZone } from "#core/time/zone.js";
 import type { MemberRow } from "#shared/members/contract.js";
 import type {
@@ -236,7 +236,7 @@ function formatDateTime(value?: string | null) {
   if (!value) return "-";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return String(value);
-  return d.toLocaleString("ko-KR");
+  return formatDateTimeDotted(d);
 }
 
 function formatMoney(value?: number | null) {

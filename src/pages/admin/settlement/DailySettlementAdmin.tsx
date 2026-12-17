@@ -321,7 +321,7 @@ export default function DailySettlementAdmin() {
                   ))
                 )}
               </TableBody>
-              <SettlementTotalRow rows={days}>
+              <SettlementTotalRow rows={days} leadingColumns={2}>
                 <TableCell />
                 <TableCell className="sticky right-0 border-l bg-muted" />
               </SettlementTotalRow>

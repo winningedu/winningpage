@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { formatDateTime } from "#core/time/format.js";
+import { formatDateTimeDotted } from "#core/time/format.js";
 import type { AdminQnaDetail, QnaAnswerNotice } from "#shared/qna/admin.js";
 import { QNA_BODY_MAX } from "#shared/qna/posts.js";
 import { Textarea } from "@/components/ui/textarea";
@@ -71,7 +71,7 @@ function AnswerBody({ post, canEdit }: AnswerSectionProps) {
     return (
       <>
         <p className="mb-2 text-xs text-muted-foreground">
-          {formatDateTime(post.answer.answeredAt)}
+          {formatDateTimeDotted(post.answer.answeredAt)}
           {post.answer.answeredByName && ` ${post.answer.answeredByName}`}
         </p>
         <p className="whitespace-pre-wrap text-sm">{post.answer.body}</p>

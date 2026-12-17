@@ -9,7 +9,7 @@ import {
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { ymdIn } from "#core/time/day.js";
-import { formatDate, formatDateTime } from "#core/time/format.js";
+import { formatDate, formatDateTimeDotted } from "#core/time/format.js";
 import { browserTimeZone } from "#core/time/zone.js";
 
 const gate = vi.hoisted(() => ({ requests: [] as Record<string, unknown>[] }));
@@ -197,7 +197,9 @@ describe("합계 카드", () => {
       "1",
     );
     expect(
-      screen.getByText(`${formatDateTime("2026-11-23T01:30:00.000Z")} 기준`),
+      screen.getByText(
+        `${formatDateTimeDotted("2026-11-23T01:30:00.000Z")} 기준`,
+      ),
     ).toBeTruthy();
   });
 

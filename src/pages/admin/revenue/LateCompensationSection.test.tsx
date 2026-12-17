@@ -16,7 +16,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: http,
 }));
 
-import { formatDateTime } from "#core/time/format.js";
+import { formatDateTimeDotted } from "#core/time/format.js";
 import type { RefundLateCompensation } from "#shared/refund/contract.js";
 import LateCompensationSection from "@/pages/admin/revenue/LateCompensationSection";
 
@@ -173,7 +173,7 @@ test("REV-02#1.18 보낸 기록이 있으면 송금일, 금액, 가린 계좌, �
 
   expect(shown()).toEqual(
     expect.arrayContaining([
-      ["송금일", formatDateTime("2026-12-15T01:00:00Z")],
+      ["송금일", formatDateTimeDotted("2026-12-15T01:00:00Z")],
       ["송금 금액", "411원"],
       ["받은 계좌", "국민 **********1234"],
       ["예금주", "홍길동"],

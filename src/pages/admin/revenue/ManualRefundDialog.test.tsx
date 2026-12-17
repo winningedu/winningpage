@@ -18,7 +18,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: { get: http.get, post: http.post },
 }));
 
-import { formatDateTime } from "#core/time/format.js";
+import { formatDateTimeDotted } from "#core/time/format.js";
 import { Toaster, toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
 import ManualRefundDialog from "@/pages/admin/revenue/ManualRefundDialog";
@@ -258,7 +258,7 @@ describe("수동처리 창 취소 상품 줄", () => {
 
     expect(await screen.findByText("상품명")).toBeVisible();
     expect(screen.getByText("결제일시").parentElement).toHaveTextContent(
-      formatDateTime(CONTEXT.paid_at),
+      formatDateTimeDotted(CONTEXT.paid_at),
     );
   });
 });

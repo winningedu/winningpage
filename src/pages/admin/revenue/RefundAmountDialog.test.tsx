@@ -25,6 +25,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: { get: http.get, post: http.post },
 }));
 
+import { formatDateTimeDotted } from "#core/time/format.js";
 import { Toaster, toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
 import RefundAmountDialog from "@/pages/admin/revenue/RefundAmountDialog";
@@ -578,4 +579,13 @@ describe("청약철회 환급 기한(REV-01-2#6)", () => {
 
     expect(screen.queryByText("환불 기한")).not.toBeInTheDocument();
   });
+});
+
+test("결제일시는 점 표기로 보인다", async () => {
+  renderDialog();
+
+  const label = await screen.findByText("결제일시");
+  expect(label.nextElementSibling?.textContent).toBe(
+    formatDateTimeDotted("2026-12-01T01:00:00Z"),
+  );
 });

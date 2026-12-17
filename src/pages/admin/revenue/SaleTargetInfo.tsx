@@ -1,6 +1,6 @@
 // 처리 대상 정보(REV-05#3.1). 매출조정과 매출취소 칸이 함께 쓴다.
 
-import { formatDateTime } from "#core/time/format.js";
+import { formatDateTimeDotted } from "#core/time/format.js";
 import { formatMoney } from "@/pages/admin/revenue/format";
 
 interface SaleTargetInfoProps {
@@ -25,7 +25,7 @@ export default function SaleTargetInfo({
     ["승인번호", approveNo ?? "-"],
     ["수강자명", studentName ?? "-"],
     ["프로그램", program],
-    ["결제일시", paidAt ? formatDateTime(paidAt) : "-"],
+    ["결제일시", paidAt ? formatDateTimeDotted(paidAt) : "-"],
     ["실납부금액", formatMoney(amount)],
   ];
   return (
