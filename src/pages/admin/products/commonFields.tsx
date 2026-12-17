@@ -66,7 +66,7 @@ export function FieldError({
 }) {
   if (!message) return null;
   return (
-    <p id={`${id}-error`} className="text-sm text-red-600">
+    <p id={`${id}-error`} className="text-sm text-destructive">
       {message}
     </p>
   );
