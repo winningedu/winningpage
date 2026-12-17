@@ -54,6 +54,7 @@ import AdminPageHeader from "@/pages/admin/shared/AdminPageHeader";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
 import { downloadCsv } from "@/pages/admin/shared/csvExport";
+import { formatAmount } from "@/pages/admin/shared/formatAmount";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { useCanEditMenu } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminCardsSkeleton } from "@/pages/admin/shared/skeletons/AdminCardsSkeleton";
@@ -661,19 +662,19 @@ export default function RevenueAdmin() {
                     scope="col"
                     className={`${HEAD} text-right tabular-nums`}
                   >
-                    정상가
+                    정상가(원)
                   </TableHead>
                   <TableHead
                     scope="col"
                     className={`${HEAD} text-right tabular-nums`}
                   >
-                    할인가
+                    할인가(원)
                   </TableHead>
                   <TableHead
                     scope="col"
                     className={`${HEAD} text-right tabular-nums`}
                   >
-                    판매가
+                    판매가(원)
                   </TableHead>
                   <TableHead scope="col" className={HEAD}>
                     결제수단
@@ -723,13 +724,13 @@ export default function RevenueAdmin() {
                         {row.student_name || "-"}
                       </TableCell>
                       <TableCell className="px-3 py-3 text-right tabular-nums">
-                        {formatMoney(Number(row.list_amount || 0))}
+                        {formatAmount(Number(row.list_amount || 0))}
                       </TableCell>
                       <TableCell className="px-3 py-3 text-right tabular-nums">
-                        {formatMoney(Number(row.discount_amount || 0))}
+                        {formatAmount(Number(row.discount_amount || 0))}
                       </TableCell>
                       <TableCell className="px-3 py-3 text-right font-medium tabular-nums">
-                        {formatMoney(Number(row.paid_amount || 0))}
+                        {formatAmount(Number(row.paid_amount || 0))}
                         {row.adjusted && (
                           <div className="text-xs font-normal text-muted-foreground">
                             조정 반영
