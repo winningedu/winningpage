@@ -143,7 +143,7 @@ export default function ProductList() {
         </nav>
       </div>
 
-      <div className="min-w-0 flex-1 bg-white p-6 shadow-sm">
+      <div className="w-full min-w-0 flex-1 bg-white p-6 shadow-sm">
         {query.isPending ? (
           <AdminTableSkeleton
             columns={LIST_COLUMN_COUNT}
