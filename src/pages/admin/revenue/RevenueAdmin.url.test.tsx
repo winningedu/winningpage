@@ -139,14 +139,14 @@ test("URL 의 from, to 로 새로고침하면 그 기간으로 조회한다", as
   ).toBe(true);
 });
 
-test("새로고침은 올해와 선택 기간을 다시 조회한다", async () => {
+test("새로고침은 올해, 선택 기간, 전기를 다시 조회한다", async () => {
   renderAt("/admin/revenue?from=2025-01-01&to=2025-01-31");
   await screen.findByText("목표결제자");
   const before = revenueCalls().length;
 
   fireEvent.click(screen.getByRole("button", { name: "새로고침" }));
 
-  await waitFor(() => expect(revenueCalls().length).toBe(before + 2));
+  await waitFor(() => expect(revenueCalls().length).toBe(before + 3));
 });
 
 test("환불 대기 건수를 대시보드에 보인다", async () => {
