@@ -22,7 +22,6 @@ import CategoryDialog from "@/pages/admin/products/CategoryDialog";
 import {
   discountText,
   listName,
-  moneyText,
   registeredDateText,
   salePriceText,
   statusText,
@@ -32,6 +31,7 @@ import ExportDialog from "@/pages/admin/products/ExportDialog";
 import OrderDialog from "@/pages/admin/products/OrderDialog";
 import { PRODUCTS_PATH } from "@/pages/admin/products/paths";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
+import { formatAmount } from "@/pages/admin/shared/formatAmount";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 
@@ -42,13 +42,13 @@ const LIST_COLUMNS = [
   "추천배지",
   "카테고리",
   "상품명",
-  "정상가",
+  "정상가(원)",
   "할인율",
-  "판매가",
+  "판매가(원)",
   "상태",
   "등록일자",
 ] as const;
-const MONEY_COLUMNS: readonly string[] = ["정상가", "할인율", "판매가"];
+const MONEY_COLUMNS: readonly string[] = ["정상가(원)", "할인율", "판매가(원)"];
 const MANAGE_COLUMN = "관리하기";
 const LIST_COLUMN_COUNT = LIST_COLUMNS.length + 1;
 const ALL_CATEGORY = "전체";
@@ -312,7 +312,7 @@ export default function ProductList() {
                           )}
                       </TableCell>
                       <TableCell className="px-3 py-3 text-right whitespace-nowrap tabular-nums">
-                        {moneyText(product.list_price)}
+                        {formatAmount(product.list_price)}
                       </TableCell>
                       <TableCell className="px-3 py-3 text-right whitespace-nowrap tabular-nums">
                         {discountText(product.list_price, product.price)}
