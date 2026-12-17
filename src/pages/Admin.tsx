@@ -1764,6 +1764,11 @@ export function AdminSectionRoute({ section }: { section: string }) {
           <>
             <div className="mb-4 min-w-0">
               <h1 className="text-xl font-semibold">{config.title}</h1>
+              {config.description && (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {config.description}
+                </p>
+              )}
               {config.homepage && (
                 <div className="mt-1 space-y-1">
                   <p className="text-sm font-bold text-red-500">
