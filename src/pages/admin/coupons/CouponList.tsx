@@ -53,6 +53,7 @@ import {
   openInNewWindow,
 } from "@/pages/admin/coupons/paths";
 import { couponStatus } from "@/pages/admin/coupons/status";
+import AdminPageHeader from "@/pages/admin/shared/AdminPageHeader";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { toastError, toastSuccess } from "@/pages/admin/shared/adminToast";
 import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
@@ -142,14 +143,9 @@ export default function CouponList() {
 
   return (
     <>
+      <AdminPageHeader title={TITLE} />
       <div className="mb-6 bg-white px-6 py-5 shadow-sm">
-        <h1 className="text-xl font-semibold">{TITLE}</h1>
-
-        <Tabs
-          value={tab}
-          onValueChange={(value) => setTab(value as ListTab)}
-          className="mt-4"
-        >
+        <Tabs value={tab} onValueChange={(value) => setTab(value as ListTab)}>
           <TabsList variant="line">
             {LIST_TABS.map((target) => (
               <TabsTrigger key={target} value={target}>
@@ -178,7 +174,7 @@ export default function CouponList() {
               placeholder={SEARCH_INPUT_TEXT}
               value={searchText}
               onChange={(event) => setSearchText(event.target.value)}
-              className="min-w-0 flex-1 sm:w-60 sm:flex-none"
+              className="h-9 min-w-0 flex-1 sm:w-60 sm:flex-none"
             />
             <Button type="submit" variant="outline" size="lg">
               {SEARCH_BUTTON_TEXT}
