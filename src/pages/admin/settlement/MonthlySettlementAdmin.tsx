@@ -105,7 +105,7 @@ export default function MonthlySettlementAdmin() {
       </p>
 
       {error && (
-        <div role="alert" className="mb-4 text-sm font-medium text-red-600">
+        <div role="alert" className="mb-4 text-sm font-medium text-destructive">
           {error}
         </div>
       )}

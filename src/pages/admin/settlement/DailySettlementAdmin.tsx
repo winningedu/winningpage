@@ -9,6 +9,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
+import {
   TableBody,
   TableCell,
   TableHead,
@@ -30,7 +34,7 @@ import {
   toastWarning,
 } from "@/pages/admin/shared/adminToast";
 import { downloadCsv, formatValue } from "@/pages/admin/shared/csvExport";
-import { ActionButton, Field, Select } from "@/pages/admin/shared/formFields";
+import { ActionButton, Field } from "@/pages/admin/shared/formFields";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
@@ -195,7 +199,7 @@ export default function DailySettlementAdmin() {
                   type="date"
                   value={from}
                   onChange={(event) => setFrom(event.target.value)}
-                  className="h-10 font-medium"
+                  className="h-9 font-medium"
                 />
               </Field>
             </div>
@@ -205,17 +209,23 @@ export default function DailySettlementAdmin() {
                   type="date"
                   value={to}
                   onChange={(event) => setTo(event.target.value)}
-                  className="h-10 font-medium"
+                  className="h-9 font-medium"
                 />
               </Field>
             </div>
             <div className="w-full sm:w-[10rem]">
               <Field label="상태">
-                <Select value={status} onChange={setStatus}>
-                  <option value="">전체 상태</option>
-                  <option value="closed">마감완료</option>
-                  <option value="open">미마감</option>
-                </Select>
+                <NativeSelect
+                  value={status}
+                  onChange={(event) => setStatus(event.target.value)}
+                  className="w-full [&>select]:h-9 [&>select]:font-medium"
+                >
+                  <NativeSelectOption value="">전체 상태</NativeSelectOption>
+                  <NativeSelectOption value="closed">
+                    마감완료
+                  </NativeSelectOption>
+                  <NativeSelectOption value="open">미마감</NativeSelectOption>
+                </NativeSelect>
               </Field>
             </div>
           </div>
@@ -223,7 +233,7 @@ export default function DailySettlementAdmin() {
       </div>
 
       {error && (
-        <div role="alert" className="mb-4 text-sm font-medium text-red-600">
+        <div role="alert" className="mb-4 text-sm font-medium text-destructive">
           {error}
         </div>
       )}
@@ -246,6 +256,7 @@ export default function DailySettlementAdmin() {
                       className={cn(
                         "px-3 py-3 text-left font-semibold whitespace-normal",
                         MONEY_LABELS.has(name) && "text-right tabular-nums",
+                        name === "관리" && "sticky right-0 border-l bg-white",
                       )}
                     >
                       {name}
@@ -291,7 +302,7 @@ export default function DailySettlementAdmin() {
                           {STATUS_LABEL[row.status]}
                         </Badge>
                       </TableCell>
-                      <TableCell className="px-3 py-3">
+                      <TableCell className="sticky right-0 border-l bg-white px-3 py-3">
                         {canEdit && row.closable && (
                           <ActionButton
                             variant="light"
