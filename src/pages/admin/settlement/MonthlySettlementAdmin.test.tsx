@@ -80,6 +80,15 @@ beforeEach(() => {
 });
 
 describe("MonthlySettlementAdmin", () => {
+  test("화면 제목 아래에 회계 보고 설명 문구를 보인다", () => {
+    renderMonthly();
+
+    const title = screen.getByRole("heading", { level: 1, name: "월별 정산" });
+    expect(title.nextElementSibling?.textContent).toBe(
+      "일일 정산을 월 단위로 합산합니다. 회계 보고 기준 자료로 활용하세요.",
+    );
+  });
+
   // REV-07#1.6
   test("설명 문구가 실 납부금액과 환불의 합계 자료라고 보인다", async () => {
     renderMonthly();
@@ -103,15 +112,15 @@ describe("MonthlySettlementAdmin", () => {
     ).toEqual([
       "번호",
       "정산월",
-      "판매금액",
-      "감면액",
-      "실납부금액",
-      "환불금액",
-      "순매출액",
+      "판매금액(원)",
+      "감면액(원)",
+      "실납부금액(원)",
+      "환불금액(원)",
+      "순매출액(원)",
       "비고",
     ]);
     expect(within(rows[1] as HTMLElement).getByText("2026-12")).toBeTruthy();
-    expect(within(rows[1] as HTMLElement).getByText("13,000원")).toBeTruthy();
+    expect(within(rows[1] as HTMLElement).getByText("13,000")).toBeTruthy();
     expect(
       within(rows[1] as HTMLElement).getByText("월말 정산 마감 예정"),
     ).toBeTruthy();

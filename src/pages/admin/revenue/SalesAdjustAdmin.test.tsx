@@ -217,17 +217,20 @@ describe("대상 조회", () => {
       "admin/sales-adjustments/targets",
       expect.objectContaining({ searchParams: { q: "김학생" } }),
     ]);
-    const row = within(table).getAllByRole("row")[1] as HTMLElement;
-    for (const text of [
+    const [head, row] = within(table).getAllByRole("row") as [
+      HTMLElement,
+      HTMLElement,
+    ];
+    // REV-01#13 금액 열은 머리글에 "(원)"을 붙이고 칸에는 숫자만 보인다.
+    expect(headers(head)).toContain("실납부금액(원)");
+    expect(cells(row).slice(0, 6)).toEqual([
       "ORD-1",
       "30123456",
       "김학생",
       "[이용권] 학습진단",
       formatDateTime(TARGET.paid_at),
-      "90,000원",
-    ]) {
-      expect(row).toHaveTextContent(text);
-    }
+      "90,000",
+    ]);
     expect(
       within(row).getByRole("button", { name: "매출조정" }),
     ).toBeInTheDocument();
@@ -705,9 +708,9 @@ describe("조정 등록 명단", () => {
       "주문번호",
       "수강자명",
       "조정유형",
-      "조정 전",
-      "조정 후",
-      "차액",
+      "조정 전(원)",
+      "조정 후(원)",
+      "차액(원)",
       "세부 내용",
       "처리자",
       "상태",
@@ -718,16 +721,16 @@ describe("조정 등록 명단", () => {
       "ORD-1",
       "김학생",
       "업무실수",
-      "90,000원",
-      "100,000원",
-      "+10,000원",
+      "90,000",
+      "100,000",
+      "+10,000",
       "금액 정정",
       "박담당",
       "반영완료",
     ]);
-    expect(within(up).getByText("+10,000원")).toHaveClass("text-green-600");
+    expect(within(up).getByText("+10,000")).toHaveClass("text-green-600");
     expect(cells(down)[3]).toBe("-");
-    expect(within(down).getByText("-10,000원")).toHaveClass("text-destructive");
+    expect(within(down).getByText("-10,000")).toHaveClass("text-destructive");
   });
 });
 
@@ -780,7 +783,7 @@ describe("매출 취소 명단", () => {
       "승인번호",
       "수강자명",
       "유형",
-      "취소금액",
+      "취소금액(원)",
       "세부 내용",
       "처리자",
       "상태",
@@ -792,7 +795,7 @@ describe("매출 취소 명단", () => {
       "30123456",
       "김학생",
       "기타사항",
-      "108,000원",
+      "108,000",
       "중복 결제",
       "관리자",
       "취소완료",

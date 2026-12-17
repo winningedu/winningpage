@@ -8,6 +8,7 @@ import {
   SALE_TARGET_LIMIT,
   type SaleTarget,
 } from "#shared/sales-adjustment/contract.js";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   TableBody,
@@ -18,9 +19,9 @@ import {
 } from "@/components/ui/table";
 import { ApiError } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
-import { formatMoney } from "@/pages/admin/revenue/format";
 import { saleTargetsQuery } from "@/pages/admin/revenue/salesAdjustApi";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
+import { formatAmount } from "@/pages/admin/shared/formatAmount";
 import { ActionButton } from "@/pages/admin/shared/formFields";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 
@@ -90,19 +91,21 @@ export default function SaleTargetSearch({
 
   return (
     <section aria-label="대상 조회" className="mb-6 bg-white p-6 shadow-sm">
-      <h2 className="mb-3 font-semibold">대상 조회</h2>
+      <h2 className="mb-3 text-base font-semibold">대상 조회</h2>
       <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
         <Input
           aria-label="이름, 주문번호, 승인번호"
           placeholder="이름 / 주문번호 / 승인번호 입력"
           value={typed}
           onChange={(event) => setTyped(event.target.value)}
-          className="h-10 w-[20rem] max-w-full"
+          className="h-9 w-full sm:w-80"
         />
-        <ActionButton type="submit">조회</ActionButton>
+        <Button type="submit" variant="outline" size="lg">
+          조회
+        </Button>
       </form>
       {message && (
-        <p role="alert" className="mt-3 text-sm font-medium text-red-600">
+        <p role="alert" className="mt-3 text-sm font-medium text-destructive">
           {message}
         </p>
       )}
@@ -140,11 +143,11 @@ function TargetTable({
                 key={name}
                 scope="col"
                 className={cn(
-                  "px-3 py-3",
+                  "px-3 py-3 font-semibold",
                   name === MONEY_COLUMN && "text-right tabular-nums",
                 )}
               >
-                {name}
+                {name === MONEY_COLUMN ? `${name}(원)` : name}
               </TableHead>
             ))}
           </TableRow>
@@ -154,7 +157,7 @@ function TargetTable({
             <TableRow>
               <TableCell
                 colSpan={COLUMNS.length}
-                className="py-8 text-center text-muted-foreground"
+                className="py-12 text-center text-muted-foreground"
               >
                 등록된 데이터가 없습니다.
               </TableCell>
@@ -174,7 +177,7 @@ function TargetTable({
                   {target.paid_at ? formatDateTime(target.paid_at) : "-"}
                 </TableCell>
                 <TableCell className="px-3 py-3 text-right tabular-nums">
-                  {formatMoney(target.paid_amount)}
+                  {formatAmount(target.paid_amount)}
                 </TableCell>
                 <TableCell className="px-3 py-3">
                   <div className="flex gap-2">

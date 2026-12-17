@@ -13,12 +13,12 @@ import {
 } from "@/components/ui/table";
 import { ApiError } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
-import { formatMoney } from "@/pages/admin/revenue/format";
 import {
   saleAdjustmentsQuery,
   saleCancellationsQuery,
 } from "@/pages/admin/revenue/salesAdjustApi";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
+import { formatAmount } from "@/pages/admin/shared/formatAmount";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 
 interface SaleListProps {
@@ -77,7 +77,7 @@ export function SaleCancellationList() {
         item.approve_no ?? "-",
         item.student_name ?? "-",
         item.cancel_type,
-        formatMoney(item.amount),
+        formatAmount(item.amount),
         item.detail,
         item.processor_name,
         <Badge key="status" variant="destructive">
@@ -103,8 +103,8 @@ export function SaleAdjustmentList() {
         item.order_id,
         item.student_name ?? "-",
         item.adjust_type,
-        formatMoney(item.before_paid),
-        formatMoney(item.after_paid),
+        formatAmount(item.before_paid),
+        formatAmount(item.after_paid),
         <Difference key="diff" amount={item.after_paid - item.before_paid} />,
         item.detail,
         item.processor_name,
@@ -126,7 +126,7 @@ function Difference({ amount }: { amount: number }) {
       )}
     >
       {amount > 0 && "+"}
-      {formatMoney(amount)}
+      {formatAmount(amount)}
     </span>
   );
 }
@@ -145,11 +145,11 @@ function SaleList({
       aria-labelledby={headingId}
       className="mb-6 bg-white p-6 shadow-sm"
     >
-      <h2 id={headingId} className="mb-3 font-semibold">
+      <h2 id={headingId} className="mb-3 text-base font-semibold">
         {title}
       </h2>
       {error ? (
-        <p role="alert" className="text-sm font-medium text-red-600">
+        <p role="alert" className="text-sm font-medium text-destructive">
           {error instanceof ApiError ? error.detail : fallbackError}
         </p>
       ) : !rows ? (
@@ -166,11 +166,11 @@ function SaleList({
                   key={name}
                   scope="col"
                   className={cn(
-                    "px-3 py-3",
+                    "px-3 py-3 font-semibold",
                     moneyColumns.includes(name) && "text-right tabular-nums",
                   )}
                 >
-                  {name}
+                  {moneyColumns.includes(name) ? `${name}(원)` : name}
                 </TableHead>
               ))}
             </TableRow>
@@ -180,7 +180,7 @@ function SaleList({
               <TableRow>
                 <TableCell
                   colSpan={columns.length}
-                  className="py-8 text-center text-muted-foreground"
+                  className="py-12 text-center text-muted-foreground"
                 >
                   등록된 데이터가 없습니다.
                 </TableCell>

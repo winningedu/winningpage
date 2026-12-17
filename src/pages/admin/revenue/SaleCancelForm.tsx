@@ -144,7 +144,7 @@ export default function SaleCancelForm({
         있습니다.
       </p>
       {error && (
-        <p role="alert" className="mt-3 text-sm font-medium text-red-600">
+        <p role="alert" className="mt-3 text-sm font-medium text-destructive">
           {error}
         </p>
       )}
