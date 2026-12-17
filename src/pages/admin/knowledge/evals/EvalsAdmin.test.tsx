@@ -8,6 +8,7 @@ vi.mock(
     (await import("@/pages/admin/knowledge/evals/fakeApi")).clientMock,
 );
 
+import { formatDateTimeDotted } from "#core/time/format.js";
 import EvalsAdmin from "@/pages/admin/knowledge/evals/EvalsAdmin";
 import {
   callsTo,
@@ -245,6 +246,9 @@ describe("EvalsAdmin", () => {
     fireEvent.click(boxes[1] as HTMLElement);
     expect(await screen.findByText("두 실행 비교")).toBeTruthy();
     expect(screen.getByText("+0.250")).toBeTruthy();
+    expect(
+      screen.getByText(formatDateTimeDotted("2026-10-07T02:00:00Z")),
+    ).toBeTruthy();
   });
 
   test("질의 추가는 기대 자료를 검색해 고른 뒤 저장하고 목록을 다시 읽는다", async () => {

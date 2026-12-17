@@ -29,7 +29,7 @@ vi.mock("@/pages/admin/shared/AdminEngine", () => ({
   AdminTable: () => null,
 }));
 
-import { formatDateTime } from "#core/time/format.js";
+import { formatDateTimeDotted } from "#core/time/format.js";
 import { localDateTimeIn } from "#core/time/localDateTime.js";
 import { browserTimeZone } from "#core/time/zone.js";
 import { toast } from "@/components/ui/toast";
@@ -144,7 +144,9 @@ describe("목록", () => {
       "scheduled",
     );
     expect(
-      within(first).getByText(formatDateTime(ITEMS[0]?.consultedAt ?? "")),
+      within(first).getByText(
+        formatDateTimeDotted(ITEMS[0]?.consultedAt ?? ""),
+      ),
     ).toBeInTheDocument();
     expect(within(first).getByText(/예정 상담/)).toHaveClass(
       "whitespace-pre-wrap",

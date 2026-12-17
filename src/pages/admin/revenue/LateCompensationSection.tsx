@@ -3,7 +3,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ComponentProps, useId, useState } from "react";
-import { formatDateTime } from "#core/time/format.js";
+import { formatDateTimeDotted } from "#core/time/format.js";
 import type { RefundLateCompensation } from "#shared/refund/contract.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -87,7 +87,7 @@ export default function LateCompensationSection({
     ["일수를 센 날", late.counted_through],
     ...(late.sent
       ? ([
-          ["송금일", formatDateTime(late.sent.sent_at)],
+          ["송금일", formatDateTimeDotted(late.sent.sent_at)],
           ["송금 금액", formatWon(late.sent.amount)],
           ["받은 계좌", `${late.sent.bank} ${late.sent.account_masked}`],
           ["예금주", late.sent.holder],

@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useSearchParams } from "react-router";
-import { formatDateTime } from "#core/time/format.js";
+import { formatDateTimeDotted } from "#core/time/format.js";
 import {
   SALE_TARGET_LIMIT,
   type SaleTarget,
@@ -174,7 +174,7 @@ function TargetTable({
                 </TableCell>
                 <TableCell className="px-3 py-3">{target.item_name}</TableCell>
                 <TableCell className="px-3 py-3">
-                  {target.paid_at ? formatDateTime(target.paid_at) : "-"}
+                  {target.paid_at ? formatDateTimeDotted(target.paid_at) : "-"}
                 </TableCell>
                 <TableCell className="px-3 py-3 text-right tabular-nums">
                   {formatAmount(target.paid_amount)}

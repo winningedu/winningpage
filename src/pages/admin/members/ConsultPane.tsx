@@ -3,7 +3,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { formatDateTime } from "#core/time/format.js";
+import { formatDateTimeDotted } from "#core/time/format.js";
 import {
   localDateTimeIn,
   localDateTimeToUtc,
@@ -290,7 +290,7 @@ export default function ConsultPane({
                   {STATUS_LABEL[item.status]}
                 </Badge>
                 <span className="text-sm text-muted-foreground">
-                  {formatDateTime(item.consultedAt)}
+                  {formatDateTimeDotted(item.consultedAt)}
                 </span>
               </div>
               <p className="mt-2 text-sm whitespace-pre-wrap break-words text-foreground">

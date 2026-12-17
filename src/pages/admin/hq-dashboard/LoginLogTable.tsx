@@ -1,4 +1,4 @@
-import { formatDateTime } from "#core/time/format.js";
+import { formatDateTimeDotted } from "#core/time/format.js";
 import {
   TableBody,
   TableCell,
@@ -56,7 +56,7 @@ export default function LoginLogTable({
             data.items.map((row) => (
               <TableRow key={`${row.loginDate}-${row.profileId}`}>
                 <TableCell>{row.loginDate}</TableCell>
-                <TableCell>{formatDateTime(row.firstSeenAt)}</TableCell>
+                <TableCell>{formatDateTimeDotted(row.firstSeenAt)}</TableCell>
                 <TableCell>{row.name ?? ""}</TableCell>
                 <TableCell>{memberTypeLabel(row.memberType)}</TableCell>
                 <TableCell>{row.tenantName ?? ""}</TableCell>

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { formatDateTimeDotted } from "#core/time/format.js";
 import {
   formatDate,
   formatInt,
@@ -48,8 +49,10 @@ describe("formatDate", () => {
     expect(formatDate("not-a-date")).toBe("");
   });
 
-  test("유효한 시각은 ko-KR 날짜시간 문자열이다", () => {
-    expect(formatDate("2026-10-06T16:00:00Z")).toContain("2026");
+  test("유효한 시각은 점 표기 날짜시간이다", () => {
+    expect(formatDate("2026-10-06T16:00:00Z")).toBe(
+      formatDateTimeDotted("2026-10-06T16:00:00Z"),
+    );
   });
 });
 

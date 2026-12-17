@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { formatDateTime } from "#core/time/format.js";
+import { formatDateTimeDotted } from "#core/time/format.js";
 import type { AdminQnaDetail } from "#shared/qna/admin.js";
 import {
   KIND_LABEL,
@@ -94,7 +94,7 @@ export default function PostInfo({ post, canEdit }: PostInfoProps) {
       <Row label="작성자">
         {`${post.authorName}${post.authorOrg ? ` (${post.authorOrg})` : ""}`}
       </Row>
-      <Row label="등록일">{formatDateTime(post.createdAt)}</Row>
+      <Row label="등록일">{formatDateTimeDotted(post.createdAt)}</Row>
       <Row label="표시">
         <span className="flex flex-wrap gap-2">
           {flags.map((flag) => (

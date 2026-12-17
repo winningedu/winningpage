@@ -3,7 +3,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { formatDateTime } from "#core/time/format.js";
+import { formatDateTimeDotted } from "#core/time/format.js";
 import { COMPLETE_REFUND_CODE } from "#shared/payment/complete-refund.js";
 import type {
   RefundCashBody,
@@ -120,7 +120,9 @@ function CancelledProduct({ detail }: { detail: RefundDetail }) {
         <InfoRow
           label="결제일시"
           value={
-            detail.order?.paid_at ? formatDateTime(detail.order.paid_at) : ""
+            detail.order?.paid_at
+              ? formatDateTimeDotted(detail.order.paid_at)
+              : ""
           }
         />
         <InfoRow label="사용 횟수" value={usedText(detail.pass_usage)} />
