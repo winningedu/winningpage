@@ -242,12 +242,12 @@ describe("항목별 집계 요약의 매출조정, 매출취소 줄(REV-01#10.2)
       ).toBeInTheDocument(),
     );
     expect(
-      within(summaryRow("매출취소")).getByText("13,000원"),
+      within(summaryRow("매출취소")).getByText("13,000"),
     ).toBeInTheDocument();
     expect(within(summaryRow("매출조정")).getByText("2건")).toBeInTheDocument();
     // (8000 - 10000) + (5500 - 5000) = -1500
     expect(
-      within(summaryRow("매출조정")).getByText("-1,500원"),
+      within(summaryRow("매출조정")).getByText("-1,500"),
     ).toBeInTheDocument();
   });
 
