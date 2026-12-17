@@ -29,6 +29,12 @@ export function presetRange(preset: PeriodPreset, todayYmd: string): YmdRange {
   return { from: addDaysYmd(todayYmd, -days), to: addDaysYmd(todayYmd, -1) };
 }
 
+/** 전기. 고른 기간과 같은 일수의 바로 앞 기간이다. */
+export function previousPeriod(from: string, to: string): YmdRange {
+  const days = (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1;
+  return { from: addDaysYmd(from, -days), to: addDaysYmd(from, -1) };
+}
+
 /** 머리 표기. "26.08.01 (토)" 형식이다. */
 export function formatPickerDate(ymd: string): string {
   return `${ymd.slice(2).replaceAll("-", ".")} (${WEEKDAYS[weekdayOf(ymd)]})`;
