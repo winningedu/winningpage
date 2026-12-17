@@ -22,7 +22,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: { get: http.get, post: http.post, patch: http.patch },
 }));
 
-import { formatDateTime } from "#core/time/format.js";
+import * as zone from "#core/time/zone.js";
 import { Toaster, toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
 import { callConfirmNotice } from "@/pages/admin/revenue/cashRefundNotice";
@@ -68,6 +68,7 @@ const CASH_ITEMS = [
 let detail: Record<string, unknown> = DETAIL;
 
 beforeEach(() => {
+  vi.spyOn(zone, "browserTimeZone").mockReturnValue("Asia/Seoul");
   detail = DETAIL;
   http.get.mockImplementation((path: string) => ({
     json: async () =>
@@ -241,7 +242,7 @@ describe("환불 신청 상세 항목(REV-02-1#1.2)", () => {
 
     const cellOf = async (label: string) =>
       (await within(dialog).findByText(label)).nextElementSibling?.textContent;
-    expect(await cellOf("신청일시")).toBe(formatDateTime(DETAIL.created_at));
+    expect(await cellOf("신청일시")).toBe("2026. 12. 01. 10:00");
     expect(await cellOf("신청자")).toBe("QA학부모 (학부모)");
     expect(await cellOf("결제한 사람")).toBe("QA결제자");
   });
