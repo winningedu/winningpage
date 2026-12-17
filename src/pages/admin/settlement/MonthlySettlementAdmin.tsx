@@ -176,7 +176,7 @@ export default function MonthlySettlementAdmin() {
                   ))
                 )}
               </TableBody>
-              <SettlementTotalRow rows={months}>
+              <SettlementTotalRow rows={months} leadingColumns={2}>
                 <TableCell />
               </SettlementTotalRow>
             </AdminTableFrame>
