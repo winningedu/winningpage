@@ -338,19 +338,19 @@ export default function RevenueDashboard({
               <TableRow className="text-left hover:bg-transparent">
                 <TableHead
                   scope="col"
-                  className="whitespace-normal py-2 font-semibold"
+                  className="whitespace-normal py-3 font-semibold"
                 >
                   항목
                 </TableHead>
                 <TableHead
                   scope="col"
-                  className="whitespace-normal py-2 text-right font-semibold"
+                  className="whitespace-normal py-3 text-right font-semibold"
                 >
                   건수
                 </TableHead>
                 <TableHead
                   scope="col"
-                  className="whitespace-normal py-2 text-right font-semibold"
+                  className="whitespace-normal py-3 text-right font-semibold"
                 >
                   금액
                 </TableHead>
@@ -359,13 +359,13 @@ export default function RevenueDashboard({
             <TableBody>
               {summary.map((entry) => (
                 <TableRow key={entry.label}>
-                  <TableCell className="whitespace-normal py-2">
+                  <TableCell className="whitespace-normal py-3">
                     {entry.label}
                   </TableCell>
-                  <TableCell className="py-2 text-right tabular-nums">
+                  <TableCell className="py-3 text-right tabular-nums">
                     {entry.count.toLocaleString()}건
                   </TableCell>
-                  <TableCell className="py-2 text-right font-medium tabular-nums">
+                  <TableCell className="py-3 text-right font-medium tabular-nums">
                     {formatMoney(entry.amount)}
                   </TableCell>
                 </TableRow>
