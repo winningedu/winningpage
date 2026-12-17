@@ -493,7 +493,7 @@ test("줄은 결제 일시, 가린 연락처, 정상가, 할인가, 판매가를
   const cells = [...(first?.querySelectorAll("td") ?? [])].map(
     (cell) => cell.textContent,
   );
-  expect(cells[0]).toMatch(/^2026\. 09\. 1[45] \d{2}:\d{2}$/);
+  expect(cells[0]).toMatch(/^2026\. 09\. 1[45]\. \d{2}:\d{2}$/);
   expect(cells.slice(1, 8)).toEqual([
     "QA학부모",
     "010-****-1234",

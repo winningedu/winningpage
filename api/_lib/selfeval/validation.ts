@@ -38,6 +38,7 @@ import type {
   TargetCharsMode,
   ValidationIssue,
 } from "#api/_lib/selfeval/types.js";
+import { isRecord } from "#shared/common/isRecord.js";
 export type ParseJsonResult =
   | { ok: true; value: unknown }
   | { ok: false; issue: ValidationIssue };
@@ -135,9 +136,6 @@ export function canRetry(issues: ValidationIssue[]): boolean {
 export function isSoftOnly(issues: ValidationIssue[]): boolean {
   return issues.length > 0 && issues.every((i) => SOFT_CODES.has(i.code));
 }
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
 
 // ---------------------------------------------------------------------------
 // 분석(analyze) 응답

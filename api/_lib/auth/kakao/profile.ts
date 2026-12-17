@@ -4,6 +4,7 @@
 import { z } from "zod";
 import { SYNTHETIC_DOMAIN } from "#api/_lib/auth/login.js";
 import type { kakaoPendingResponseSchema } from "#shared/auth/kakao.js";
+import { CARRIER_MOBILE_PATTERN } from "#shared/common/phone.js";
 
 type KakaoAccount = z.output<typeof kakaoAccountSchema>;
 type Prefill = Pick<
@@ -45,7 +46,7 @@ export function mobileDigits(raw: string | null | undefined): string | null {
   const text = raw?.trim() ?? "";
   if (!text.startsWith("+82")) return null;
   const local = `0${text.slice(3).replace(/[^0-9]/g, "")}`;
-  return /^01[016789][0-9]{7,8}$/.test(local) ? local : null;
+  return CARRIER_MOBILE_PATTERN.test(local) ? local : null;
 }
 
 /** 출생 연도(YYYY)와 생일(MMDD)이 있고 양력이며 실제 있는 날짜일 때만 YYYY-MM-DD. */

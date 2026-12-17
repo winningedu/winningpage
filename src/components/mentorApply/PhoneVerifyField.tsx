@@ -24,7 +24,9 @@
 // `인증번호 확인` 버튼이 명시돼 있어 **버튼 클릭으로만** 검증한다. 서버가 시도를 5회로
 // 세기 때문에(phoneVerification.js 파일 주석) 자동 검증은 지웠다 다시 입력하는 것만으로
 // 시도를 깎는데, 버튼 방식은 그 문제도 같이 없앤다.
+
 import { useState } from "react";
+import { RESEND_COOLDOWN_SECONDS } from "#shared/auth/cooldown.js";
 import { useCooldown } from "@/hooks/useCooldown";
 import {
   DUPLICATE_PHONE_MESSAGE,
@@ -60,7 +62,6 @@ interface PhoneVerifyFieldProps {
 const PHONE_PURPOSE = "mentor_apply";
 // ParentForm.jsx:109 와 동일한 60초. 서버(api/_routes/send-phone-code.js)가 강제하는 값을
 // 화면에 보이게 만드는 용도일 뿐 보안 장치가 아니다(useCooldown.js 파일 주석).
-const RESEND_COOLDOWN_SECONDS = 60;
 
 // 시안 §폼 명세 5-2 placeholder 원문.
 const PHONE_PLACEHOLDER = "휴대폰 번호 입력";

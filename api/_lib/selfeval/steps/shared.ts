@@ -13,6 +13,7 @@ import type {
   ReportView,
   SessionActivityWithRecord,
 } from "#api/_lib/selfeval/view.js";
+import { isRecord } from "#shared/common/isRecord.js";
 import { writtenReportSchema } from "#shared/selfeval/write.js";
 
 const UUID_RE =
@@ -26,9 +27,6 @@ export const laterStep = <A extends number, B extends number>(
 
 export const isUuid = (v: unknown): v is string =>
   typeof v === "string" && UUID_RE.test(v);
-
-export const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** 핵심 활동 하나와 보조 활동들. 활동 선택이 끝난 세션(단계 2 이상)에는 핵심이 반드시 있다. */
 export function splitActivities(rows: SessionActivityWithRecord[]): {

@@ -190,8 +190,8 @@ describe("GET /api/goal/admin/students", () => {
     expect(search?.limit).toBe(500);
   });
 
-  test("검색어의 PostgREST 구문 문자는 공백으로 바꾸고 비면 빈 목록이다", async () => {
-    const r = await get({ q: "(,)%_" });
+  test("검색어의 PostgREST 구문 문자는 지우고 남는 글자가 없으면 빈 목록이다", async () => {
+    const r = await get({ q: '(,)*"' });
     expect(r.body).toEqual({ items: [], total: 0, searchTruncated: false });
     expect(kit.db.calls.some((c) => c.or)).toBe(false);
   });

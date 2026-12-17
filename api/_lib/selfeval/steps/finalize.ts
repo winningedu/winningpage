@@ -10,7 +10,6 @@ import {
   updateSession,
 } from "#api/_lib/selfeval/db.js";
 import { guardStep } from "#api/_lib/selfeval/session.js";
-import { isRecord } from "#api/_lib/selfeval/steps/shared.js";
 import type {
   PromotedRecord,
   ReportRow,
@@ -19,6 +18,7 @@ import type {
   VerificationSections,
 } from "#api/_lib/selfeval/types.js";
 import { detailBody } from "#api/_lib/selfeval/view.js";
+import { isRecord } from "#shared/common/isRecord.js";
 import type {
   finalizeBody,
   finalizeResponse,

@@ -15,6 +15,8 @@ import type { ConsoleAuditCtx } from "#api/_lib/console/types.js";
 import { startEarly } from "#core/concurrency/startEarly.js";
 import { normalizeClassName } from "#core/console/className.js";
 import type { Tables } from "#core/db/database.types.js";
+import { SCHOOL_GRADES } from "#shared/common/grades.js";
+import { MOBILE_PATTERN } from "#shared/common/phone.js";
 import type {
   importRequestSchema,
   importResponseSchema,
@@ -82,7 +84,7 @@ type ImportResult =
   | { status: "key_mismatch" }
   | { status: "in_progress" };
 
-const GRADES = ["중1", "중2", "중3", "고1", "고2", "고3"];
+const GRADES: readonly string[] = SCHOOL_GRADES;
 
 const ERROR_VERDICTS: ImportVerdict[] = [
   "format_error",
@@ -266,7 +268,7 @@ function judgeRows(
     // 결정 118: 학년은 중1~고3 여섯 값만, 반은 비거나 0 뿐인 값만 막는다. 학교와 학원이 같다.
     const rowReasons: ImportReason[] = [];
     if (name === "") rowReasons.push("name");
-    if (!/^01[0-9]{8,9}$/.test(phone)) rowReasons.push("phone");
+    if (!MOBILE_PATTERN.test(phone)) rowReasons.push("phone");
     if (hasClass && !GRADES.includes(grade)) rowReasons.push("grade");
     if (hasClass && normalizedClass === "") rowReasons.push("class");
     if (!hasClass && group !== "") rowReasons.push("group_without_class");

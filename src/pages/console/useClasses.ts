@@ -1,6 +1,7 @@
 // 학급 목록(필터와 W13b 선택지). year 가 없으면 서버가 기관의 현재 학년도를 쓴다.
 
 import { useQuery } from "@tanstack/react-query";
+import { SCHOOL_GRADES } from "#shared/common/grades.js";
 import {
   type ClassOption,
   classesResponseSchema,
@@ -11,7 +12,7 @@ import { MIXED_GRADE } from "@/pages/console/classLabel";
 export type { ClassOption };
 
 // 서버의 학년 CHECK 와 같은 순서다.
-const GRADE_ORDER = ["중1", "중2", "중3", "고1", "고2", "고3"];
+const GRADE_ORDER = SCHOOL_GRADES;
 
 export function useClasses(year?: number) {
   return useQuery({

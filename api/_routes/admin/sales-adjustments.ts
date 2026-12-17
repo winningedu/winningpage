@@ -2,11 +2,13 @@
 // 요청 검증과 응답 모양은 shared/sales-adjustment/contract.ts 를 따른다. DB 함수는 auth.uid() 로 권한과 처리자를 보므로 관리자 본인 토큰 클라이언트로 부른다.
 // 권한: 매출조정/매출취소 화면의 메뉴 salesAdjust 를 쓰고, 쓰기는 DB 함수와 같이 edit 를 본다.
 
+import { SUPABASE_PAGE_ROWS } from "#api/_lib/db/pageRows.js";
 import { admin, userClient } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { idempotency } from "#api/_lib/hono/idempotency.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
+import { escapeIlikeForOr } from "#api/_lib/ilike.js";
 import {
   SALE_TARGET_LIMIT,
   type SaleAdjustment,
@@ -43,7 +45,7 @@ interface TargetRecord extends Omit<SaleTarget, "cancelled"> {
   status_word: string | null;
 }
 
-const PAGE_SIZE = 1000;
+const PAGE_SIZE = SUPABASE_PAGE_ROWS;
 
 const STUDENT = "student:profiles!orders_student_profile_id_fkey(name)";
 
@@ -136,15 +138,9 @@ export const salesAdjustments = adminFactory
   .createApp()
   // GET /targets?q=: 조정, 취소할 매출 줄을 수강자명, 주문번호, 승인번호로 찾는다(REV-05#2).
   .get("/targets", readGuard, validate("query", saleTargetQuery), async (c) => {
-    // PostgREST 의 or 필터는 콤마, 괄호로 절을 구분한다. 검색어에 그 문자가 있으면 필터 문법이 깨지므로 걷어낸다.
-    const q = c.req
-      .valid("query")
-      .q.replace(/[,()*"\\]/g, "")
-      .trim();
-    if (!q)
+    const pattern = escapeIlikeForOr(c.req.valid("query").q).trim();
+    if (!pattern)
       return c.json({ items: [], truncated: false } satisfies SaleTargetList);
-    // ilike 의 기본 이스케이프 문자는 백슬래시다. 위에서 백슬래시를 걷었으므로 %, _ 만 이스케이프하면 된다.
-    const pattern = q.replace(/[%_]/g, "\\$&");
     const targets = () =>
       c.var.supabaseAdmin
         .from("admin_revenue_items")

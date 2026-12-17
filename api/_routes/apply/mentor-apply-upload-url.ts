@@ -26,7 +26,7 @@ import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { publicRoute } from "#api/_lib/hono/public.js";
 import { nodeHeaders } from "#api/_lib/hono/request.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import { clean, isRecord } from "#api/_lib/mentor-application/fields.js";
+import { clean } from "#api/_lib/mentor-application/fields.js";
 import {
   ALLOWED_FILE_TYPES,
   BUCKET,
@@ -48,6 +48,7 @@ import {
   type mentorApplyUploadUrlResponseSchema,
   UPLOAD_URL_ERROR,
 } from "#shared/apply/mentor-apply-upload-url.js";
+import { isRecord } from "#shared/common/isRecord.js";
 
 type Response = z.output<typeof mentorApplyUploadUrlResponseSchema>;
 

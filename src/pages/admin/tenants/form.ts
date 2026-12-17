@@ -2,6 +2,7 @@
 // 날짜 순서는 DB 제약(tenants_contract_order, tenants_grace_after_end, tenants_trial_order)과 같은 규칙을 여기서 먼저 막는다.
 // 형식 규칙은 api/_routes/console/org-info.ts 와 같다. 소속 코드는 발급 후 불변이라 페이로드에 넣지 않는다.
 
+import { EMAIL_PATTERN } from "#shared/common/email.js";
 import { HOMEPAGE_PREFIX, withoutBareScheme } from "@/lib/homepage";
 
 export interface TenantFormValues {
@@ -26,7 +27,6 @@ export interface TenantFormValues {
 }
 
 const PHONE = /^[0-9-]+$/;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const HOMEPAGE = /^https?:\/\/\S+$/;
 
 export function emptyTenantForm(): TenantFormValues {
@@ -94,7 +94,8 @@ export function validateTenantForm(values: TenantFormValues): string | null {
     return "학기 길이는 3개월 또는 6개월이어야 해요.";
   }
   const email = values.contact_email.trim();
-  if (email && !EMAIL.test(email)) return "담당 이메일 형식을 확인해 주세요.";
+  if (email && !EMAIL_PATTERN.test(email))
+    return "담당 이메일 형식을 확인해 주세요.";
   const phones: [string, string][] = [
     [values.contact_phone, "담당 전화번호"],
     [values.contact_mobile, "담당 휴대전화"],

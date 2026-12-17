@@ -1,3 +1,4 @@
+import { ACCOUNT_NUMBER_MAX_LENGTH } from "#shared/refund/contract.js";
 import { BANK_OPTIONS } from "@/lib/paymentReceiptFormat";
 
 // 가상계좌(현금성) 결제 건의 환불계좌 입력 3필드 — RefundRequestModal(학부모
@@ -13,7 +14,6 @@ import { BANK_OPTIONS } from "@/lib/paymentReceiptFormat";
 // — 하이픈을 넣어 타이핑해도 상태값은 항상 숫자만 남는다. api/complete-
 // refund.ts도 방어적으로 같은 필터를 한 번 더 건다(이중 안전망, RPC를
 // 직접 호출하는 경로나 레거시 데이터까지 막기 위해).
-const ACCOUNT_NUMBER_MAX_LENGTH = 20;
 
 function normalizeAccountNumber(value: string): string {
   return value.replace(/[^0-9]/g, "").slice(0, ACCOUNT_NUMBER_MAX_LENGTH);

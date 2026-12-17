@@ -6,6 +6,7 @@ import {
   formatPickerDate,
   monthWeeks,
   presetRange,
+  previousPeriod,
   shiftMonth,
 } from "@/pages/admin/revenue/periodRange";
 
@@ -73,4 +74,20 @@ test("달력은 일요일부터 시작하는 주 단위이고 빈 칸은 null �
 test("달 이동은 해를 넘긴다", () => {
   expect(shiftMonth("2026-01", -1)).toBe("2025-12");
   expect(shiftMonth("2025-12", 1)).toBe("2026-01");
+});
+
+// U2. 전기는 같은 일수의 바로 앞 기간이다.
+test.each([
+  [
+    "월말을 넘기는 기간",
+    "2026-12-01",
+    "2026-12-17",
+    "2026-11-14",
+    "2026-11-30",
+  ],
+  ["윤일 하루", "2028-03-01", "2028-03-01", "2028-02-29", "2028-02-29"],
+  ["윤년 2월 전체", "2028-03-01", "2028-03-29", "2028-02-01", "2028-02-29"],
+  ["하루짜리 기간", "2027-01-01", "2027-01-01", "2026-12-31", "2026-12-31"],
+])("전기: %s", (_name, from, to, prevFrom, prevTo) => {
+  expect(previousPeriod(from, to)).toEqual({ from: prevFrom, to: prevTo });
 });

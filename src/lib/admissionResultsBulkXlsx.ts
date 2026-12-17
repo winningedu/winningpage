@@ -40,8 +40,12 @@
 
 import * as XLSX from "xlsx";
 import type { ResultRow } from "#shared/admission/resultRow.js";
-
 import { clean } from "@/lib/admissionParsing.js";
+import {
+  forceStringCellTypes,
+  TRUNCATION_MARKER,
+  truncateIfNeeded,
+} from "@/lib/xlsx/cells";
 
 interface ResultRowsParsed {
   rows: ResultPayload[];
@@ -213,47 +217,11 @@ const NATURAL_KEY_COLUMNS = [
   "variant_seq",
 ];
 
-// 엑셀 셀 문자 수 한도. 이 테이블 컬럼은 대부분 짧은 스칼라값이라 실측상
-// 걸릴 일이 거의 없지만(note/waitlist_rank 정도만 자유 텍스트), 대입모집
-// 요강 lib과 같은 방어 로직을 남겨 둔다(admissionBulkXlsx.js와 동일 값).
-const MAX_XLSX_CELL_LENGTH = 32767;
-export const TRUNCATION_MARKER =
-  "…[셀 한도 초과로 잘림 — 이 셀을 그대로 업로드하면 데이터가 손상됩니다]";
-
 function serializeExportCell(rawValue: unknown): string | number | boolean {
   if (rawValue === null || rawValue === undefined) return "";
   if (typeof rawValue === "boolean" || typeof rawValue === "number")
     return rawValue;
   return String(rawValue);
-}
-
-function truncateIfNeeded(
-  value: string | number | boolean,
-  location: TruncationLocation,
-  truncatedCells: TruncatedCell[],
-): string | number | boolean {
-  if (typeof value !== "string" || value.length <= MAX_XLSX_CELL_LENGTH)
-    return value;
-  const keep = MAX_XLSX_CELL_LENGTH - TRUNCATION_MARKER.length;
-  truncatedCells.push({ ...location, originalLength: value.length });
-  return value.slice(0, keep) + TRUNCATION_MARKER;
-}
-
-// formula injection(수식 주입) 방어. admissionBulkXlsx.js의 forceStringCellTypes
-// 와 완전히 동일한 로직 — 문자열 값 셀만 t='s'로 강제해 Excel/Sheets가
-// '='/'+'/'-'/'@' 선두 텍스트를 수식으로 재해석하지 못하게 한다. 숫자/불리언
-// 값은 serializeExportCell이 애초에 원시 타입으로 넘기므로 이 함수가 손대지
-// 않는다(등급·경쟁률 같은 수치 컬럼이 문자열로 오인되지 않는 이유이기도 하다).
-function forceStringCellTypes(worksheet: XLSX.WorkSheet): XLSX.WorkSheet {
-  Object.keys(worksheet).forEach((address) => {
-    if (address.startsWith("!")) return;
-    const cell = worksheet[address];
-    if (cell && typeof cell.v === "string") {
-      cell.t = "s";
-      delete cell.f;
-    }
-  });
-  return worksheet;
 }
 
 /**

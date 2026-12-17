@@ -182,3 +182,76 @@ describe("MonthlySettlementAdmin", () => {
     expect(screen.queryByRole("table")).toBeNull();
   });
 });
+
+describe("MonthlySettlementAdmin 합계 행", () => {
+  // 합계 행의 칸 글자. 마지막 row 가 합계 행이다.
+  const totalCells = () => {
+    const rows = screen.getAllByRole("row");
+    return within(rows[rows.length - 1] as HTMLElement)
+      .getAllByRole("cell")
+      .map((cell) => cell.textContent);
+  };
+
+  test("금액 다섯 칸을 더하고 비고 칸은 비운다", async () => {
+    renderMonthly();
+    await screen.findByText("2026-11");
+    expect(totalCells()).toEqual([
+      "합계",
+      "40,000",
+      "4,000",
+      "36,000",
+      "10,000",
+      "26,000",
+      "",
+    ]);
+  });
+
+  test("순매출 합이 음수면 그대로 보인다", async () => {
+    http.get.mockReturnValue(
+      reply({
+        items: [
+          month({ net_amount: -30000 }),
+          month({ settlement_month: "2026-11", net_amount: 13000 }),
+        ],
+      }),
+    );
+    renderMonthly();
+    expect((await screen.findByText("-17,000")).className).toContain(
+      "text-destructive",
+    );
+  });
+
+  test("줄이 없으면 합계 행을 그리지 않는다", async () => {
+    http.get.mockReturnValue(reply({ items: [] }));
+    renderMonthly();
+    await screen.findByText("등록된 데이터가 없습니다.");
+    expect(screen.queryByText("합계")).toBeNull();
+  });
+});
+
+// "전체 N건" 줄. 숫자가 따로 감싸져 있어 문단 전체 글자로 찾는다.
+const countLines = (root: ParentNode = document.body) =>
+  Array.from(root.querySelectorAll("p"))
+    .map((p) => p.textContent ?? "")
+    .filter((text) => /^전체 .*건$/.test(text));
+
+describe("MonthlySettlementAdmin 전체 건수", () => {
+  test("표 위에 줄 수를 보인다", async () => {
+    renderMonthly();
+    await screen.findByRole("table");
+    expect(countLines()).toEqual(["전체 2건"]);
+  });
+
+  test("줄이 없으면 0건이다", async () => {
+    http.get.mockReturnValue(reply({ items: [] }));
+    renderMonthly();
+    await screen.findByRole("table");
+    expect(countLines()).toEqual(["전체 0건"]);
+  });
+
+  test("불러오는 중에는 건수를 보이지 않는다", () => {
+    http.get.mockReturnValue({ json: () => new Promise(() => {}) });
+    renderMonthly();
+    expect(countLines()).toEqual([]);
+  });
+});

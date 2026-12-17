@@ -20,6 +20,7 @@ import {
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { formatAmount } from "@/pages/admin/shared/formatAmount";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
+import { TotalCount } from "@/pages/admin/shared/TotalCount";
 
 interface SaleListProps {
   title: string;
@@ -158,55 +159,58 @@ function SaleList({
           label={`${title}을 불러오는 중입니다.`}
         />
       ) : (
-        <AdminTableFrame label={title} className="min-w-[70rem]">
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              {columns.map((name) => (
-                <TableHead
-                  key={name}
-                  scope="col"
-                  className={cn(
-                    "px-3 py-3 font-semibold",
-                    moneyColumns.includes(name) && "text-right tabular-nums",
-                  )}
-                >
-                  {moneyColumns.includes(name) ? `${name}(원)` : name}
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="py-12 text-center text-muted-foreground"
-                >
-                  등록된 데이터가 없습니다.
-                </TableCell>
+        <>
+          <TotalCount count={rows.length} />
+          <AdminTableFrame label={title} className="min-w-[70rem]">
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                {columns.map((name) => (
+                  <TableHead
+                    key={name}
+                    scope="col"
+                    className={cn(
+                      "px-3 py-3 font-semibold",
+                      moneyColumns.includes(name) && "text-right tabular-nums",
+                    )}
+                  >
+                    {moneyColumns.includes(name) ? `${name}(원)` : name}
+                  </TableHead>
+                ))}
               </TableRow>
-            ) : (
-              rows.map((row, index) => (
-                // 번호 칸이 곧 줄의 순서라 순서를 key 로 쓴다.
-                // biome-ignore lint/suspicious/noArrayIndexKey: 읽기 전용 표라 줄이 따로 상태를 갖지 않는다.
-                <TableRow key={index}>
-                  {row.map((cell, column) => (
-                    <TableCell
-                      key={columns[column]}
-                      className={cn(
-                        "px-3 py-3",
-                        moneyColumns.includes(columns[column] ?? "") &&
-                          "text-right tabular-nums",
-                      )}
-                    >
-                      {cell}
-                    </TableCell>
-                  ))}
+            </TableHeader>
+            <TableBody>
+              {rows.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={columns.length}
+                    className="py-12 text-center text-muted-foreground"
+                  >
+                    등록된 데이터가 없습니다.
+                  </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </AdminTableFrame>
+              ) : (
+                rows.map((row, index) => (
+                  // 번호 칸이 곧 줄의 순서라 순서를 key 로 쓴다.
+                  // biome-ignore lint/suspicious/noArrayIndexKey: 읽기 전용 표라 줄이 따로 상태를 갖지 않는다.
+                  <TableRow key={index}>
+                    {row.map((cell, column) => (
+                      <TableCell
+                        key={columns[column]}
+                        className={cn(
+                          "px-3 py-3",
+                          moneyColumns.includes(columns[column] ?? "") &&
+                            "text-right tabular-nums",
+                        )}
+                      >
+                        {cell}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </AdminTableFrame>
+        </>
       )}
     </section>
   );

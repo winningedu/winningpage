@@ -2,6 +2,7 @@
 // 요청, 응답 스키마는 라우트 파일(session.ts, assets.ts 등)에 둔다. 명세 v7.1 번호를 주석에 적는다(docs/deep-inquiry-dev-plan.md 와 같은 번호).
 
 import { z } from "zod";
+import { HIGH_GRADES } from "#shared/common/grades.js";
 
 export type SessionStatus = z.output<typeof sessionStatusSchema>;
 export type ScreenStep = z.output<typeof screenStepSchema>;
@@ -82,7 +83,7 @@ export const sessionStatusSchema = z.enum([
 /** 화면 단계 1~6(정보 입력, 주제 추천, 설계 리포트, 보고서 작성, 평가 리포트, 확정과 저장). */
 export const screenStepSchema = z.literal([1, 2, 3, 4, 5, 6]);
 /** 고등학교 학년(No.27). */
-export const gradeLabelSchema = z.enum(["고1", "고2", "고3"]);
+export const gradeLabelSchema = z.enum(HIGH_GRADES);
 export const semesterSchema = z.literal([1, 2]);
 /** 제출 영역. subject 는 교과, 나머지는 창의적 체험활동 영역. 자기평가와 같은 네 값을 이 도메인이 따로 가진다. */
 export const areaSchema = z.enum(["subject", "autonomy", "club", "career"]);

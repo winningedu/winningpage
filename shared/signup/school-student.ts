@@ -4,6 +4,7 @@
 
 import { z } from "zod";
 import { isoDate } from "#shared/common/iso-date.js";
+import { CARRIER_MOBILE_PATTERN } from "#shared/common/phone.js";
 
 /** 브라우저가 보내는 모양. */
 export type SchoolSignupBody = z.input<typeof schoolStudentBody>;
@@ -31,7 +32,7 @@ const optionalMobile = z
   .union([z.string(), z.null()])
   .optional()
   .transform((raw) => (raw ? digitsOnly(raw) : null))
-  .refine((phone) => phone === null || /^01[016789][0-9]{7,8}$/.test(phone), {
+  .refine((phone) => phone === null || CARRIER_MOBILE_PATTERN.test(phone), {
     error: INVALID,
   });
 

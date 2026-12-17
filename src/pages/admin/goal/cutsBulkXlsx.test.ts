@@ -6,13 +6,13 @@
 
 import { expect, test } from "vitest";
 import * as XLSX from "xlsx";
+import { TRUNCATION_MARKER } from "@/lib/xlsx/cells";
 
 import {
   exportGoalUniversityCutRowsToXlsx,
   GOAL_CUT_RANGE,
   GOAL_CUTS_XLSX_HEADERS,
   parseGoalUniversityCutRowsFromXlsx,
-  TRUNCATION_MARKER,
 } from "@/pages/admin/goal/cutsBulkXlsx.ts";
 
 // 헤더 행 + 본문 행(배열)로 workbook 을 만든다. 헤더는 항상 lib 이

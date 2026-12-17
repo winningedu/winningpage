@@ -137,3 +137,15 @@ describe("만든 코드 내보내기", () => {
     expect(screen.queryByRole("button", { name: "내보내기" })).toBeNull();
   });
 });
+
+test("만든 코드의 건수 줄은 흐린 글자이고 숫자만 강조색이다", async () => {
+  open();
+  const count = await screen.findByText("2", {
+    selector: "span.text-primary",
+  });
+  expect(count.parentElement).toHaveTextContent("만든 코드 2건");
+  expect(count.parentElement).toHaveClass(
+    "font-medium",
+    "text-muted-foreground",
+  );
+});

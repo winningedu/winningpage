@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   formatDate,
   formatDateTime,
+  formatDateTimeDotted,
   lastUsableDay,
 } from "#core/time/format.js";
 import * as zone from "#core/time/zone.js";
@@ -73,5 +74,32 @@ describe("formatDateTime", () => {
   it("시간대를 생략하면 브라우저 시간대를 쓴다", () => {
     vi.spyOn(zone, "browserTimeZone").mockReturnValue("America/New_York");
     expect(formatDateTime("2026-11-23T05:30:00Z")).toBe("2026-11-23 00:30");
+  });
+});
+
+describe("formatDateTimeDotted", () => {
+  it("2026. 12. 10. 22:09 모양으로 낸다", () => {
+    expect(formatDateTimeDotted("2026-12-10T13:09:00Z", "Asia/Seoul")).toBe(
+      "2026. 12. 10. 22:09",
+    );
+  });
+
+  it("월과 일은 두 자리, 자정은 24 가 아니라 00 이다", () => {
+    expect(formatDateTimeDotted("2026-01-02T15:00:00Z", "Asia/Seoul")).toBe(
+      "2026. 01. 03. 00:00",
+    );
+  });
+
+  it("UTC 날짜와 시간대 날짜가 다르면 시간대 날짜를 쓴다", () => {
+    expect(formatDateTimeDotted("2026-12-31T16:30:00Z", "Asia/Seoul")).toBe(
+      "2027. 01. 01. 01:30",
+    );
+  });
+
+  it("시간대를 생략하면 브라우저 시간대를 쓴다", () => {
+    vi.spyOn(zone, "browserTimeZone").mockReturnValue("America/New_York");
+    expect(formatDateTimeDotted("2026-11-23T05:30:00Z")).toBe(
+      "2026. 11. 23. 00:30",
+    );
   });
 });

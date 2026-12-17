@@ -3,6 +3,7 @@
 // 서버 오류 code: NUMBER_TAKEN(409, occupant 확장), VERSION_CONFLICT(409), ALREADY_ASSIGNED(409), NOT_FOUND(404) 와 학적 RPC 가 정한 나머지.
 
 import { z } from "zod";
+import { SCHOOL_GRADES } from "#shared/common/grades.js";
 
 // 값은 student_enrollments 의 grade, number CHECK 와 같다(api/_lib/console/enrollmentInput.ts 의 ENROLLMENT_GRADES 와 같은 목록).
 export const ENROLLMENT_REASONS = [
@@ -14,14 +15,7 @@ export const ENROLLMENT_REASONS = [
   "correction",
 ] as const;
 
-export const enrollmentGradeSchema = z.enum([
-  "중1",
-  "중2",
-  "중3",
-  "고1",
-  "고2",
-  "고3",
-]);
+export const enrollmentGradeSchema = z.enum(SCHOOL_GRADES);
 
 export const enrollmentRequestSchema = z.object({
   studentId: z.string().min(1),

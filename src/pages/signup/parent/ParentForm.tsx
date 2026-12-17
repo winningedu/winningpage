@@ -14,8 +14,11 @@
 //   /api/verify-phone-code가 판정하고, 서버가 시도를 5회로 끊는다. 그래서 같은
 //   코드를 반복 전송하지 않도록 마지막 시도값을 기억한다 — 지웠다 다시 입력하는
 //   것만으로 시도가 깎이면 안 된다.
+
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useNavigate } from "react-router";
+import { EMAIL_PATTERN } from "#shared/common/email.js";
+import { PASSWORD_PATTERN } from "#shared/common/password.js";
 import type { CompleteProfileBody } from "#shared/signup/complete-profile.js";
 import {
   AgreementList,
@@ -78,9 +81,6 @@ interface AgreementItem {
   required: boolean;
   to: string;
 }
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,}$/;
 
 // T8(QA 2026-08-22): 성별 필수 필드 — 전용 라디오 컴포넌트가 없어 SelectField로
 // 통일한다(StudentForm.tsx의 동명 상수와 동일한 값 — 파일 소유권이 갈려 각자 둔다).
@@ -343,7 +343,7 @@ export default function ParentForm() {
   }, [formData.emailCode]);
 
   async function handleSendEmailCode() {
-    if (!EMAIL_REGEX.test(normalizedEmail)) {
+    if (!EMAIL_PATTERN.test(normalizedEmail)) {
       setEmailMessage({
         text: "올바른 이메일을 입력해 주세요",
         status: "error",
@@ -421,7 +421,7 @@ export default function ParentForm() {
     pwnedCheck.reset();
     if (!value) {
       setPasswordError("");
-    } else if (!PASSWORD_REGEX.test(value)) {
+    } else if (!PASSWORD_PATTERN.test(value)) {
       setPasswordError("영문/숫자/특수문자 포함 6자 이상");
     } else {
       setPasswordError("");
@@ -477,7 +477,7 @@ export default function ParentForm() {
     if (!kakaoLocked && !verification.email.verified) {
       return "이메일 인증을 완료해 주세요.";
     }
-    if (!kakaoLocked && !PASSWORD_REGEX.test(formData.password)) {
+    if (!kakaoLocked && !PASSWORD_PATTERN.test(formData.password)) {
       return "비밀번호는 영문, 숫자, 특수문자를 모두 포함해 6자 이상 입력해 주세요.";
     }
     if (formData.parentBirthDate.length !== 8) {
@@ -855,7 +855,7 @@ export default function ParentForm() {
               value={formData.password}
               onChange={handlePasswordChange}
               onBlur={() => {
-                if (PASSWORD_REGEX.test(formData.password)) {
+                if (PASSWORD_PATTERN.test(formData.password)) {
                   pwnedCheck.checkOnBlur(formData.password);
                 }
               }}

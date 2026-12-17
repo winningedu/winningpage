@@ -4,6 +4,7 @@
 import { parseStepState, progress } from "#api/_lib/growth/report/stepState.js";
 import type { StepNumber, StepStatus } from "#api/_lib/growth/report/types.js";
 import type { ProfileSummary, ReportListRow } from "#api/_lib/types.js";
+import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from "#shared/common/pagination.js";
 
 export type ReportStatus = (typeof REPORT_STATUSES)[number];
 
@@ -44,9 +45,6 @@ export const REPORT_STATUSES = [
   "archived",
 ] as const;
 
-export const DEFAULT_PAGE_SIZE = 20;
-export const MAX_PAGE_SIZE = 100;
-
 function first(v: string | string[] | undefined): string | undefined {
   return Array.isArray(v) ? v[0] : v;
 }
@@ -80,14 +78,6 @@ export function parseListQuery(
     ok: true,
     query: { status, q, page, pageSize: Math.min(size, MAX_PAGE_SIZE) },
   };
-}
-
-/**
- * PostgREST ilike 패턴용 이스케이프. 와일드카드(%, _)와 이스케이프 문자(\)는
- * 리터럴로 바꾸고, or() 필터 구문을 깨는 쉼표와 괄호는 지운다.
- */
-export function escapeIlike(input: string): string {
-  return input.replace(/[,()]/g, "").replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
 export function toReportListItem(

@@ -60,6 +60,7 @@ import {
   completeRefundBody,
   type completeRefundResponse,
 } from "#shared/payment/complete-refund.js";
+import { ACCOUNT_NUMBER_MAX_LENGTH } from "#shared/refund/contract.js";
 
 export interface TossCancelEntry {
   cancelAmount?: number;
@@ -127,7 +128,6 @@ function clean(value: unknown): string {
 // 정규화하지만, 여기서도 방어적으로 한 번 더 거른다, DB에 하이픈 섞인
 // 레거시 값이 남아 있거나 프런트를 거치지 않고 RPC를 직접 호출한 경우까지
 // 대비하는 이중 안전망이다.
-const ACCOUNT_NUMBER_MAX_LENGTH = 20;
 
 export function normalizeAccountNumber(value: unknown): string {
   return String(value || "")

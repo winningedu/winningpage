@@ -6,6 +6,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CONSULT_ALERT_RECIPIENTS_KEY } from "#api/_lib/consult/notify.js";
+import { SUPABASE_PAGE_ROWS } from "#api/_lib/db/pageRows.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import {
@@ -130,7 +131,7 @@ const ATTACHMENT_COLUMNS =
   "id, original_name, mime, byte_size, detached_at, created_at";
 
 // Supabase 는 한 번에 1000행까지만 주므로 이 크기로 나눠 끝까지 읽는다.
-const EXPORT_CHUNK = 1000;
+const EXPORT_CHUNK = SUPABASE_PAGE_ROWS;
 
 /** 도입 문의 칸. 도입이 아니면 null(DB check 가 도입일 때만 채운다). */
 function introOf(row: PostColumns): QnaIntro | null {

@@ -2,6 +2,7 @@
 // 브라우저(src/pages/admin/telemetry/api.ts)는 응답 스키마로 검증한다.
 
 import { z } from "zod";
+import { isRecord } from "#shared/common/isRecord.js";
 
 export type ModelPricing = z.output<typeof modelPricingSchema>;
 
@@ -39,10 +40,6 @@ export const telemetryQuery = z.looseObject({
     z.enum(AI_VIEWS).default("summary"),
   ),
 });
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
 
 function isRate(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v) && v >= 0;

@@ -1,7 +1,9 @@
 // 성장설계 생성 단계 응답 검증(No.87, No.88, No.89, No.95, No.163).
 // 외부 의존은 sections 모듈의 순수 검증 함수뿐이다.
+
 import { validateSections } from "#api/_lib/growth/sections.js";
 import type { ValidationIssue } from "#api/_lib/growth/types.js";
+import { isRecord } from "#shared/common/isRecord.js";
 
 /** 1~7단계 부분 산출물의 느슨한 항목 타입. 최종 항목 스키마는 sections.SectionItem 이다. */
 export interface StepSectionDraft {
@@ -104,16 +106,13 @@ export const APP_AXIS_ROW_LABELS: readonly string[] = [
   "대학 평가요소 대응",
 ];
 
-const isRecordLike = (v: unknown): v is Record<string, unknown> =>
-  v !== null && typeof v === "object" && !Array.isArray(v);
-
 // 축 섹션이면 앱 행(라벨로 식별)을 뺀 사본을 돌려준다.
 function withoutAppRows(section: Record<string, unknown>): unknown {
   if (!AXIS_SECTION_IDS.includes(String(section.id))) return section;
   const body = section.body;
-  if (!isRecordLike(body) || !Array.isArray(body.rows)) return section;
+  if (!isRecord(body) || !Array.isArray(body.rows)) return section;
   const rows = body.rows.filter(
-    (r) => !(isRecordLike(r) && APP_AXIS_ROW_LABELS.includes(String(r.label))),
+    (r) => !(isRecord(r) && APP_AXIS_ROW_LABELS.includes(String(r.label))),
   );
   return { ...section, body: { ...body, rows } };
 }
@@ -128,7 +127,7 @@ function collectCheckedTexts(
   if (sections === undefined) return out;
   if (!Array.isArray(sections)) return [{ text: collectText(payload) }];
   for (const s of sections) {
-    if (!isRecordLike(s) || typeof s.id !== "string") {
+    if (!isRecord(s) || typeof s.id !== "string") {
       out.push({ text: collectText(s) });
       continue;
     }

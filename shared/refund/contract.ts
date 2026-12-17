@@ -66,6 +66,9 @@ export type RefundLateCompensationSent = z.output<
 export type RefundCardPaidOn = z.output<typeof refundCardPaidOnSchema>;
 
 /** processing 은 이전 화면이 쓰던 값이다. 새 흐름은 만들지 않는다. */
+/** 환불 계좌번호의 최대 글자 수. */
+export const ACCOUNT_NUMBER_MAX_LENGTH = 20;
+
 export const refundStatusSchema = z.enum([
   "requested",
   "reviewing",

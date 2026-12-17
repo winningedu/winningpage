@@ -75,7 +75,7 @@ describe("GET /api/admin/sections/:key", () => {
     expect(call?.range).toEqual([10, 19]);
     expect(call?.count).toBe(true);
     expect(call?.or).toBe(
-      "university_name.ilike.%서울  대%,department_name.ilike.%서울  대%,admission_track.ilike.%서울  대%",
+      "university_name.ilike.%서울대\\%\\_%,department_name.ilike.%서울대\\%\\_%,admission_track.ilike.%서울대\\%\\_%",
     );
   });
 

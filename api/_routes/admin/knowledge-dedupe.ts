@@ -24,6 +24,7 @@
 import { scheduleAfterResponse } from "#api/_lib/afterResponse.js";
 import { performanceTraceContext } from "#api/_lib/ai/telemetry/performanceContext.js";
 import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
+import { SUPABASE_PAGE_ROWS } from "#api/_lib/db/pageRows.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
@@ -40,7 +41,7 @@ import { knowledgeDedupeBody } from "#shared/knowledge/request.js";
 const KNOWLEDGE_TABLE = "winning_assessment_knowledge_items";
 
 // PostgREST 기본 최대 행 수(1000)보다 크지 않게 페이지를 끊는다.
-const EXISTING_PAGE_SIZE = 1000;
+const EXISTING_PAGE_SIZE = SUPABASE_PAGE_ROWS;
 
 // 한 행에 돌려줄 근사 후보 상한. 화면이 경고로 보여 줄 만큼이면 충분하다.
 const NEAR_MATCH_COUNT = 5;

@@ -71,6 +71,7 @@ import {
 import type { CutsInput } from "#core/goal/calc/pipeline.js";
 import type { DayPattern } from "#core/goal/calc/schedule.js";
 import { ymdIn } from "#core/time/day.js";
+import { isRecord } from "#shared/common/isRecord.js";
 import { intakeBody } from "#shared/goal/intake.js";
 
 type ValidatedIntakeInput = NonNullable<
@@ -324,10 +325,6 @@ function clean(value: unknown) {
   return String(value ?? "").trim();
 }
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
 /**
  * 숫자로 해석해도 되는 원시값인가.
  *
@@ -406,7 +403,7 @@ function fail(detail: string) {
 }
 
 export function validateTarget(value: unknown, label: string) {
-  if (!isPlainObject(value))
+  if (!isRecord(value))
     return { error: fail(`${label} 정보가 올바르지 않습니다.`) };
 
   const university = clean(value.university);
@@ -431,7 +428,7 @@ export function validateTarget(value: unknown, label: string) {
  * 확정해(GRADE_MAP 통과 또는 기존 학생 행) 넘긴다.
  */
 export function validateNaesinInput(naesinBody: unknown, gradeLabel: string) {
-  if (!isPlainObject(naesinBody))
+  if (!isRecord(naesinBody))
     return { error: fail("내신 성적이 올바르지 않습니다.") };
 
   const naesinScale = gradeLabel === "고3" ? 9 : 5;
@@ -518,12 +515,10 @@ export function validateNaesinInput(naesinBody: unknown, gradeLabel: string) {
       { avg: number; subjects: { name: string; grade: number }[] }
     >;
   }[] = [];
-  const rawNaesinExams = isPlainObject(naesinBody.exams)
-    ? naesinBody.exams
-    : {};
+  const rawNaesinExams = isRecord(naesinBody.exams) ? naesinBody.exams : {};
   for (const [examKey, examValue] of Object.entries(rawNaesinExams)) {
     if (!naesinWindowKeys.has(examKey)) continue; // 창 밖은 무조건 무시(FLOW 밖 키도 자동 제외).
-    if (!isPlainObject(examValue) || !isPlainObject(examValue.groups)) continue;
+    if (!isRecord(examValue) || !isRecord(examValue.groups)) continue;
 
     const groups: Record<
       string,
@@ -531,12 +526,12 @@ export function validateNaesinInput(naesinBody: unknown, gradeLabel: string) {
     > = {};
     for (const groupKey of NAESIN_GROUP_KEYS) {
       const groupValue = examValue.groups[groupKey];
-      if (!isPlainObject(groupValue) || !isValidGrade(groupValue.avg)) continue;
+      if (!isRecord(groupValue) || !isValidGrade(groupValue.avg)) continue;
 
       const subjects: { name: string; grade: number }[] = [];
       if (Array.isArray(groupValue.subjects)) {
         for (const subject of groupValue.subjects) {
-          if (!isPlainObject(subject)) continue;
+          if (!isRecord(subject)) continue;
           const name = clean(subject.name);
           if (!name || name.length > NAME_MAX_LENGTH) continue;
           if (!isValidGrade(subject.grade)) continue;
@@ -573,7 +568,7 @@ export function validateMockExamInput(
   mockExamBody: unknown,
   gradeLabel: string,
 ) {
-  if (!isPlainObject(mockExamBody))
+  if (!isRecord(mockExamBody))
     return { error: fail("모의고사 성적이 올바르지 않습니다.") };
 
   const mockLastRoundKey = clean(mockExamBody.lastRound);
@@ -632,14 +627,14 @@ export function validateMockExamInput(
   // 점수는 "마지막으로 값이 있는 회차가 덮어쓴다"는 규칙이 Object.values() 순회 순서에
   // 의존한다 — 삽입 순서가 시간순이 아니면 오래된 회차의 영어 등급이 더 최근 회차를
   // 덮어쓸 수 있다.
-  const rawMockRounds = isPlainObject(mockExamBody.rounds)
+  const rawMockRounds = isRecord(mockExamBody.rounds)
     ? mockExamBody.rounds
     : {};
   for (const flowEntry of MOCK_FLOW) {
     const roundKey = flowEntry.key;
     if (!mockWindowKeys.has(roundKey)) continue; // 창 밖은 무조건 무시(FLOW 밖 키도 자동 제외).
     const roundValue = rawMockRounds[roundKey];
-    if (!isPlainObject(roundValue)) continue;
+    if (!isRecord(roundValue)) continue;
 
     // "값이 있다"의 정의 — isNumericInput만으로는 grade:""(미입력 기본값)도 "문자열이니
     // 숫자로 해석해도 되는 값"으로 통과시켜, 완전히 빈 회차까지 "값이 있다"고 오판했다
@@ -649,16 +644,16 @@ export function validateMockExamInput(
     const hasAnyInput =
       MOCK_SUBJECTS.some((subject) => {
         const entry = roundValue[subject];
-        return isPlainObject(entry) && clean(entry.grade) !== "";
+        return isRecord(entry) && clean(entry.grade) !== "";
       }) ||
-      (isPlainObject(roundValue.eng) && clean(roundValue.eng.grade) !== "");
+      (isRecord(roundValue.eng) && clean(roundValue.eng.grade) !== "");
     if (!hasAnyInput) continue; // 완전히 빈 회차는 저장하지 않는다(선택 회차 포함).
 
     const label = flowLabel(flowEntry);
     const round: Record<string, unknown> = {};
     for (const subjectKey of MOCK_SUBJECTS) {
       const entry = roundValue[subjectKey];
-      if (!isPlainObject(entry) || !isValidGrade(entry.grade)) {
+      if (!isRecord(entry) || !isValidGrade(entry.grade)) {
         return {
           error: fail(
             `모의고사 ${label} 등급은 5과목 모두 1~9 사이여야 합니다.`,
@@ -670,7 +665,7 @@ export function validateMockExamInput(
         : null;
       round[subjectKey] = { grade: normalizeGrade(entry.grade), pct };
     }
-    if (!isPlainObject(roundValue.eng) || !isValidGrade(roundValue.eng.grade)) {
+    if (!isRecord(roundValue.eng) || !isValidGrade(roundValue.eng.grade)) {
       return {
         error: fail(`모의고사 ${label} 등급은 5과목 모두 1~9 사이여야 합니다.`),
       };
@@ -717,7 +712,7 @@ function isValidTimeOfDay(raw: unknown, max: number) {
  */
 // QA 행293 — intake.weekSchedule.test.ts 회귀 테스트가 참조하도록 export.
 export function validateWeekScheduleDay(raw: unknown, dayLabel: string) {
-  if (!isPlainObject(raw))
+  if (!isRecord(raw))
     return { error: fail(`${dayLabel} 일정이 올바르지 않습니다.`) };
 
   if (!isValidTimeOfDay(raw.wake, WEEK_SCHEDULE_WAKE_MAX)) {
@@ -780,7 +775,7 @@ export function validateWeekScheduleDay(raw: unknown, dayLabel: string) {
   const academies: { start: number; end: number }[] = [];
   for (const slot of raw.academies) {
     if (
-      !isPlainObject(slot) ||
+      !isRecord(slot) ||
       !isValidTimeOfDay(slot.start, WEEK_SCHEDULE_ACADEMY_TIME_MAX) ||
       !isValidTimeOfDay(slot.end, WEEK_SCHEDULE_ACADEMY_TIME_MAX)
     ) {
@@ -805,8 +800,7 @@ export function validateWeekScheduleDay(raw: unknown, dayLabel: string) {
 
 /** 요청 바디 전체를 화이트리스트로 검증하고 정규화한다. */
 export function validateIntakeBody(body: unknown) {
-  if (!isPlainObject(body))
-    return { error: fail("요청 본문이 올바르지 않습니다.") };
+  if (!isRecord(body)) return { error: fail("요청 본문이 올바르지 않습니다.") };
 
   // ── 학교 유형 · 학년 ──────────────────────────────────────────────────
   const schoolType = clean(body.schoolType);
@@ -868,7 +862,7 @@ export function validateIntakeBody(body: unknown) {
   } = mockResult.value;
 
   // ── 자습 시간 · 하루 일과 ────────────────────────────────────────────
-  if (!isPlainObject(body.studyHours))
+  if (!isRecord(body.studyHours))
     return { error: fail("요일별 자습 시간이 올바르지 않습니다.") };
 
   for (const { short } of WEEKDAYS) {
@@ -888,8 +882,8 @@ export function validateIntakeBody(body: unknown) {
 
   // QA 행293 — 이전 버전의 단일 세트 4필드(dailySchedule)는 더 이상 받지 않는다.
   // weekSchedule 이 없는 요청(구버전 클라이언트가 여전히 dailySchedule 을 보내는 경우
-  // 포함)은 이 isPlainObject 체크에서 그대로 400 으로 떨어진다.
-  if (!isPlainObject(body.weekSchedule))
+  // 포함)은 이 isRecord 체크에서 그대로 400 으로 떨어진다.
+  if (!isRecord(body.weekSchedule))
     return { error: fail("하루 일정이 올바르지 않습니다.") };
 
   const weekSchedule: Record<string, DayPattern> = {};

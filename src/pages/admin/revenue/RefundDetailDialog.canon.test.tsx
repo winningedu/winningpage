@@ -12,7 +12,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: http,
 }));
 
-import { formatDateTime } from "#core/time/format.js";
+import * as zone from "#core/time/zone.js";
 import RefundDetailDialog from "@/pages/admin/revenue/RefundDetailDialog";
 
 const DETAIL = {
@@ -45,6 +45,7 @@ const DETAIL = {
 let detail: Record<string, unknown> = DETAIL;
 
 beforeEach(() => {
+  vi.spyOn(zone, "browserTimeZone").mockReturnValue("Asia/Seoul");
   detail = DETAIL;
   http.get.mockImplementation(() => ({ json: async () => detail }));
 });
@@ -84,9 +85,7 @@ test("주문번호, 수강자명, 환불신청금액, 신청사유, 신청일시
   expect(screen.getByText("QA학생")).toBeInTheDocument();
   expect(screen.getByText("5,000원")).toBeInTheDocument();
   expect(screen.getByText("단순 변심")).toBeInTheDocument();
-  expect(
-    screen.getByText(formatDateTime("2026-12-02T01:30:00Z")),
-  ).toBeInTheDocument();
+  expect(screen.getByText("2026. 12. 02. 10:30")).toBeInTheDocument();
 });
 
 test("반려된 건만 반려사유를 보인다", async () => {

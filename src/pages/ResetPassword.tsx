@@ -20,10 +20,12 @@
 //   실패를 나타내는 해시를 바로 돌려주면) "링크가 유효하지 않다"는 안내로 전환한다.
 //
 // 메일 템플릿이 ①로 전면 교체되기 전까지는 ②를 폴백으로 유지해야 한다.
+
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { adminActivationSchema } from "#shared/admin-me/contract.js";
+import { PASSWORD_PATTERN } from "#shared/common/password.js";
 import {
   AuthLayout,
   AuthTitle,
@@ -40,7 +42,6 @@ import {
 } from "@/lib/pwnedPassword";
 import { supabase } from "@/lib/supabase";
 
-const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,}$/;
 // 이메일 링크 클릭 → 이 페이지 로드 → Supabase가 세션을 만드는 데 걸리는 시간을
 // 넉넉히 준다. 이 시간이 지나도 세션이 없으면 링크 자체가 무효한 것으로 본다.
 const RECOVERY_WAIT_TIMEOUT_MS = 4000;
@@ -128,7 +129,7 @@ export default function ResetPassword() {
     };
   }, [isTokenHashMode]);
 
-  const passwordValid = password ? PASSWORD_REGEX.test(password) : null;
+  const passwordValid = password ? PASSWORD_PATTERN.test(password) : null;
   const canSubmit =
     !submitting &&
     password.length > 0 &&

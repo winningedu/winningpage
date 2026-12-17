@@ -208,9 +208,15 @@ describe("AdminTable 가독성", () => {
     }
   });
 
+  test("금액 열은 머리글에 (원)을 적고 셀에는 숫자만 둔다", () => {
+    renderTyped();
+    expect(screen.getByRole("columnheader", { name: "금액(원)" })).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "12,000" })).toBeTruthy();
+  });
+
   test("금액 열은 머리글과 셀 모두 오른쪽 정렬 고정폭 숫자다", () => {
     renderTyped();
-    const header = screen.getByRole("columnheader", { name: "금액" });
+    const header = screen.getByRole("columnheader", { name: "금액(원)" });
     const cell = screen.getByRole("cell", { name: /12,000/ });
     for (const el of [header, cell]) {
       expect(el.classList.contains("text-right")).toBe(true);
@@ -250,5 +256,27 @@ describe("AdminTable 줄 식별", () => {
       error.mock.calls.some((call) => String(call[0]).includes("same key")),
     ).toBe(false);
     error.mockRestore();
+  });
+});
+
+describe("AdminTable 표 모양", () => {
+  test("건수 줄은 흐린 글자이고 숫자만 강조색이다", () => {
+    renderTable();
+    const count = screen.getByText("1", { selector: "span.text-primary" });
+    expect(count.parentElement?.textContent).toBe("전체 1건");
+    expect(count.parentElement?.className).toContain(
+      "font-medium text-muted-foreground",
+    );
+  });
+
+  test("머리글 줄, 본문 줄, 관리 열의 선은 테두리 토큰이다", () => {
+    renderTable();
+    const [headerRow, bodyRow] = screen.getAllByRole("row");
+    const header = screen.getByRole("columnheader", { name: "관리" });
+    const cell = screen.getByRole("button", { name: "수정" }).closest("td");
+    for (const el of [headerRow, bodyRow, header, cell]) {
+      expect(el?.classList.contains("border-border")).toBe(true);
+      expect(el?.className).not.toMatch(/border-gray-/);
+    }
   });
 });

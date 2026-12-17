@@ -41,7 +41,7 @@ beforeEach(() => {
   }));
 });
 
-// 호출 순서는 [올해, 선택 기간] 이다.
+// 호출 순서는 [올해, 선택 기간, 전기] 이다. 기간을 바꾼 뒤에는 [선택 기간, 전기] 다.
 function revenueRanges() {
   return get.mock.calls
     .filter(([path]) => path === "admin/revenue")
@@ -98,42 +98,55 @@ async function search(from: string, to: string) {
     expect(revenueRanges().some((range) => range.from.length > 0)).toBe(true),
   );
   await screen.findByText("조건에 맞는 매출 내역이 없습니다.");
-  return revenueRanges().at(-1) as { from: string; toExclusive: string };
+  return revenueRanges() as { from: string; toExclusive: string }[];
 }
 
 test("서울 11월 한 달은 [10-31T15:00Z, 11-30T15:00Z) 로 조회한다", async () => {
   zone.current = "Asia/Seoul";
 
-  const range = await search("2026-11-01", "2026-11-30");
+  const ranges = await search("2026-11-01", "2026-11-30");
 
-  expect(range).toEqual({
-    from: "2026-10-31T15:00:00.000Z",
-    toExclusive: "2026-11-30T15:00:00.000Z",
-  });
+  // 전기는 같은 30일 앞인 10-02 ~ 10-31 이다.
+  expect(ranges).toEqual([
+    {
+      from: "2026-10-31T15:00:00.000Z",
+      toExclusive: "2026-11-30T15:00:00.000Z",
+    },
+    {
+      from: "2026-10-01T15:00:00.000Z",
+      toExclusive: "2026-10-31T15:00:00.000Z",
+    },
+  ]);
 });
 
 test("로스앤젤레스에서는 같은 날짜가 다른 순간으로 바뀐다", async () => {
   zone.current = "America/Los_Angeles";
 
-  const range = await search("2026-11-01", "2026-11-30");
+  const ranges = await search("2026-11-01", "2026-11-30");
 
-  expect(range).toEqual({
-    from: "2026-11-01T07:00:00.000Z",
-    toExclusive: "2026-12-01T08:00:00.000Z",
-  });
+  expect(ranges).toEqual([
+    {
+      from: "2026-11-01T07:00:00.000Z",
+      toExclusive: "2026-12-01T08:00:00.000Z",
+    },
+    {
+      from: "2026-10-02T07:00:00.000Z",
+      toExclusive: "2026-11-01T07:00:00.000Z",
+    },
+  ]);
 });
 
 test("상한은 23:59:59 가 아니라 다음 날 0시 미만이라 마지막 날 밤 결제를 포함한다", async () => {
   zone.current = "Asia/Seoul";
 
-  const range = await search("2026-11-01", "2026-11-30");
+  const [range] = await search("2026-11-01", "2026-11-30");
   const lastMoment = Date.parse("2026-11-30T14:59:59.999Z");
   const nextMidnight = Date.parse("2026-11-30T15:00:00.000Z");
 
-  expect(lastMoment).toBeGreaterThanOrEqual(Date.parse(range.from as string));
-  expect(lastMoment).toBeLessThan(Date.parse(range.toExclusive as string));
+  expect(lastMoment).toBeGreaterThanOrEqual(Date.parse(range?.from as string));
+  expect(lastMoment).toBeLessThan(Date.parse(range?.toExclusive as string));
   expect(nextMidnight).not.toBeLessThan(
-    Date.parse(range.toExclusive as string),
+    Date.parse(range?.toExclusive as string),
   );
 });
 

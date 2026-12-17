@@ -1,6 +1,7 @@
 // api/growth/report 가 쓰는 얇은 DB 계층. 판단 로직은 reportBody, stepState, context 에 있다.
 
 import { must, mustHave } from "#api/_lib/db/must.js";
+import { SUPABASE_PAGE_ROWS } from "#api/_lib/db/pageRows.js";
 import {
   CUT_SCREENING_CATEGORIES,
   normalizeUniversityKey,
@@ -108,7 +109,7 @@ export async function loadPreviousReportId(
 const ADMISSION_COLUMNS =
   "university_name, department_name, result_year, main_track, grade_50, grade_70, screening_category";
 /** PostgREST 기본 응답 상한(1000행)에 맞춘 페이지 크기. */
-export const ADMISSION_PAGE_SIZE = 1000;
+export const ADMISSION_PAGE_SIZE = SUPABASE_PAGE_ROWS;
 const ADMISSION_PAGE_MAX = 20;
 
 /**

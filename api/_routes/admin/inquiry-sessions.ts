@@ -15,8 +15,8 @@ import {
   ProblemError,
 } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
+import { escapeIlikeForOr } from "#api/_lib/ilike.js";
 import {
-  escapeIlike,
   parseListQuery,
   type SessionListRow,
 } from "#api/_lib/inquiry/ops/list.js";
@@ -62,7 +62,7 @@ export const inquirySessions = adminFactory
 
     let profileIds: string[] | null = null;
     if (q) {
-      const pattern = `%${escapeIlike(q)}%`;
+      const pattern = `%${escapeIlikeForOr(q)}%`;
       const { data, error } = await db
         .from("profiles")
         .select("id")

@@ -24,6 +24,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
+import { toHyphenated } from "#api/_lib/account/toHyphenated.js";
 import { publicFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { publicRoute } from "#api/_lib/hono/public.js";
@@ -67,21 +68,6 @@ type TenantScope =
 // 이미 위닝에듀 회원인 대학생이 지원하는 경우가 정상 시나리오이고, 넣는 순간 그 번호가
 // isPhoneTaken에 걸려 409 'phone_taken'으로 거절돼 지원 자체가 막힌다.
 const SIGNUP_PURPOSES = ["signup", "parent_signup"];
-
-/**
- * 010-1234-5678 형태로 되돌린다.
- *
- * profiles.phone은 입력값을 그대로 저장해서(complete_signup_profile) 하이픈이 섞인
- * 행이 있다. 조회는 숫자만으로 하고 싶지만 PostgREST에서 정규화 함수를 쓸 수 없어
- * 두 표기를 모두 대조한다.
- */
-function toHyphenated(digits: string) {
-  if (digits.length === 11)
-    return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`;
-  if (digits.length === 10)
-    return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
-  return digits;
-}
 
 /**
  * 이미 가입이 끝난 계정이 쓰고 있는 번호인지 본다.

@@ -6,16 +6,12 @@ import { publicFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { publicRoute } from "#api/_lib/hono/public.js";
 import { validate } from "#api/_lib/hono/validate.js";
+import { escapeIlikeValue } from "#api/_lib/ilike.js";
 import {
   UNIVERSITY_SEARCH_LIMIT,
   universitySearchQuery,
   type universitySearchResponse,
 } from "#shared/admission-public/university-search.js";
-
-/** ilike 패턴 특수문자(%, _, \\) 이스케이프. 입력을 패턴에 그대로 꽂아도 안전하게 한다. */
-function escapeIlikePattern(input: string): string {
-  return input.replace(/[\\%_]/g, (ch) => `\\${ch}`);
-}
 
 const guard = publicRoute({
   unhandledMessage: "대학 검색에 실패했습니다.",
@@ -32,7 +28,7 @@ export const universitySearch = publicFactory
       .select("university_name, department_name")
       .eq("is_active", true)
       .eq("cut_type", "normal")
-      .ilike("university_name", `%${escapeIlikePattern(term)}%`)
+      .ilike("university_name", `%${escapeIlikeValue(term)}%`)
       .order("university_name", { ascending: true })
       .order("department_name", { ascending: true })
       .limit(UNIVERSITY_SEARCH_LIMIT);

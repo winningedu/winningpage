@@ -5,6 +5,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
+import { PAGE_SIZE_DEFAULT } from "#shared/console/students.js";
 import { listResponseSchema } from "#shared/console/teachers/list.js";
 import { Button } from "@/components/ui/button";
 import {
@@ -60,7 +61,7 @@ interface RowActionsProps {
   onOpen: (dialog: DialogState) => void;
 }
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = PAGE_SIZE_DEFAULT;
 const ALL = { value: "", label: "전체" };
 
 function LoginCell({

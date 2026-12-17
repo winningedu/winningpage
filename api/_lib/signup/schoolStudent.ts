@@ -9,6 +9,8 @@ import { sendAndLog } from "#api/_lib/messaging/alimtalkSend.js";
 import { mapSignupRpcError } from "#api/_lib/signup/errors.js";
 import { lookupSignupTenant } from "#api/_lib/signup/tenant.js";
 import { normalizeClassName } from "#core/console/className.js";
+import { MAX_PASSWORD_LENGTH } from "#shared/auth/login.js";
+import { PASSWORD_PATTERN } from "#shared/common/password.js";
 import {
   SCHOOL_SIGNUP_ERROR,
   type schoolStudentBody,
@@ -16,14 +18,9 @@ import {
 } from "#shared/signup/school-student.js";
 import { SIGNUP_ERROR } from "#shared/signup/tenant-lookup.js";
 
-export const MAX_PASSWORD_LENGTH = 256;
-
 // 위닝 학생 가입 폼(src/pages/signup/StudentForm.tsx)과 같은 규칙: 영문, 숫자, 특수문자 포함 6자 이상.
 export function isValidPassword(value: string): boolean {
-  return (
-    value.length <= MAX_PASSWORD_LENGTH &&
-    /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,}$/.test(value)
-  );
+  return value.length <= MAX_PASSWORD_LENGTH && PASSWORD_PATTERN.test(value);
 }
 const INVALID_MESSAGE = "입력한 내용을 확인해 주세요.";
 // 감사용 한 줄 로그. 이름, 이메일, 번호는 적지 않는다(Auth 사용자 id 와 기관 id, 결과 코드만).

@@ -20,6 +20,7 @@ import {
 import { isHiddenProgramLink } from "@/config/programs";
 import { site } from "@/config/site";
 import { useBoardRows, useIncrementBoardView } from "@/lib/board/hooks";
+import { cleanText } from "@/lib/cleanText";
 import { alertServiceNotReady } from "@/lib/paidServiceAccess";
 import { withDedupedKeys } from "@/lib/reactKeys";
 import { usePageContent, useQueryErrorLog } from "@/lib/site/hooks";
@@ -390,10 +391,6 @@ function normalizeArray(value: unknown): unknown[] {
   }
 
   return [];
-}
-
-function cleanText(value: unknown): string {
-  return String(value || "").trim();
 }
 
 // 날짜 표기는 boardData.js 의 formatBoardDate(브라우저 시간대 기준) 하나로 통일한다.

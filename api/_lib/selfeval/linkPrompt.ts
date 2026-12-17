@@ -22,6 +22,7 @@ import type {
   RecordLink,
   ValidationIssue,
 } from "#api/_lib/selfeval/types.js";
+import { isRecord } from "#shared/common/isRecord.js";
 
 export interface LinkPromptInput {
   core: ActivityRecordLike;
@@ -154,9 +155,6 @@ export function buildLinkPrompt(
   };
 }
 
-const isObj = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
-
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
 
 /**
@@ -167,7 +165,7 @@ export function validateLinkResponse(
   value: unknown,
   input: LinkPromptInput,
 ): LinkValidation {
-  if (!isObj(value) || !Array.isArray(value.judgments)) {
+  if (!isRecord(value) || !Array.isArray(value.judgments)) {
     return {
       ok: false,
       issues: [{ code: "link_shape", message: "judgments 배열이 필요합니다." }],
@@ -184,7 +182,7 @@ export function validateLinkResponse(
   const pass2: RecordLink[] = [];
 
   for (const raw of value.judgments) {
-    if (!isObj(raw) || raw.linked !== true) continue;
+    if (!isRecord(raw) || raw.linked !== true) continue;
     const from = byRef.get(str(raw.from));
     const to = byRef.get(str(raw.to));
     if (!from || !to || from.id === to.id) continue;

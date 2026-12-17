@@ -1,4 +1,5 @@
 import { browserTimeZone } from "#core/time/zone.js";
+import { isRecord } from "#shared/common/isRecord.js";
 import { formatKoreanDate } from "@/components/growth/reports/reportsLogic";
 import { siteWording } from "@/config/wording";
 import type {
@@ -141,10 +142,6 @@ export function applyOptimisticCheck(
 /** 낙관적 갱신 롤백. 그 항목만 원래대로 되돌려 다른 항목의 동시 변경을 건드리지 않는다. */
 export function rollbackItem(plan: PlanBody, original: PlanItemView): PlanBody {
   return applyItemPatch(plan, original);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** 성공 응답(changed true)의 item, progress, nextDeadline, metrics 로 캐시를 갱신한다. */

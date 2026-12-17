@@ -38,10 +38,7 @@ import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { publicRoute } from "#api/_lib/hono/public.js";
 import { nodeHeaders } from "#api/_lib/hono/request.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import {
-  isRecord,
-  validateFields,
-} from "#api/_lib/mentor-application/fields.js";
+import { validateFields } from "#api/_lib/mentor-application/fields.js";
 import { assertSubmitAllowed } from "#api/_lib/mentor-application/limits.js";
 import {
   BUCKET,
@@ -60,6 +57,7 @@ import {
   mentorApplyBody,
   type mentorApplyResponseSchema,
 } from "#shared/apply/mentor-apply.js";
+import { isRecord } from "#shared/common/isRecord.js";
 
 type Response = z.output<typeof mentorApplyResponseSchema>;
 

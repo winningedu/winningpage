@@ -34,6 +34,7 @@ import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { formatAmount } from "@/pages/admin/shared/formatAmount";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
+import { TotalCount } from "@/pages/admin/shared/TotalCount";
 
 type StatusTab = "selling" | "hidden";
 
@@ -250,7 +251,11 @@ export default function ProductList() {
               </p>
             )}
 
-            <AdminTableFrame label="상품 목록" className="mt-2 min-w-240">
+            <div className="mt-4">
+              <TotalCount count={shown.length} />
+            </div>
+
+            <AdminTableFrame label="상품 목록" className="min-w-240">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   {LIST_COLUMNS.map((name) => (

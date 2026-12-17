@@ -17,6 +17,8 @@ import type {
   GrowthWeakAxis,
   HighGrade,
 } from "#api/_lib/selfeval/types.js";
+import { HIGH_GRADES } from "#shared/common/grades.js";
+import { isRecord } from "#shared/common/isRecord.js";
 import type { entryResponseSchema } from "#shared/selfeval/reports.js";
 
 type BannerSummary = NonNullable<
@@ -55,11 +57,8 @@ export type PlanPick =
   | { mode: "none" };
 
 const STAGES: readonly GrowthStage[] = ["seed", "flower", "bloom"];
-const GRADES: readonly HighGrade[] = ["고1", "고2", "고3"];
+const GRADES: readonly HighGrade[] = HIGH_GRADES;
 const AXES: readonly Axis[] = ["A", "B", "C", "D", "E"];
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
 
 const asStage = (v: unknown): GrowthStage | null =>
   typeof v === "string" && (STAGES as readonly string[]).includes(v)

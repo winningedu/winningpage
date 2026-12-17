@@ -1,14 +1,14 @@
 // 관리자 자기평가서 세션 목록(GET /api/admin/selfeval-sessions)과 상세(.../:id)의 순수 규칙.
 // 쿼리 파싱, 검색 필터 조립, 행 변환만 둔다. DB 호출은 핸들러가 한다.
-// 페이지 파싱과 ilike 이스케이프는 성장설계 운영 목록과 같은 규칙이라 그대로 가져다 쓴다.
+// 페이지 파싱은 성장설계 운영 목록과 같은 규칙이라 그대로 가져다 쓴다.
 
-import { escapeIlike, parseListQuery } from "#api/_lib/growth/ops/list.js";
+import { parseListQuery } from "#api/_lib/growth/ops/list.js";
+import { escapeIlikeForOr } from "#api/_lib/ilike.js";
 import { parseStepState, progress } from "#api/_lib/selfeval/session.js";
 import type { ReportType, StepTerminal } from "#api/_lib/selfeval/types.js";
 import type { Tables } from "#core/db/database.types.js";
 
 export type { ProfileSummary } from "#api/_lib/types.js";
-export { escapeIlike };
 
 import type { ProfileSummary } from "#api/_lib/types.js";
 
@@ -86,7 +86,7 @@ export function parseSessionsQuery(
  * 프로필이 하나도 없으면 과목 조건만 남긴다(빈 in() 은 구문 오류).
  */
 export function buildSearchFilter(q: string, profileIds: string[]): string {
-  const subject = `subject.ilike.%${escapeIlike(q)}%`;
+  const subject = `subject.ilike.%${escapeIlikeForOr(q)}%`;
   if (profileIds.length === 0) return subject;
   return `profile_id.in.(${profileIds.join(",")}),${subject}`;
 }

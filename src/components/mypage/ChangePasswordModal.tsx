@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useState } from "react";
+import { PASSWORD_PATTERN } from "#shared/common/password.js";
 import MyPageModalShell from "@/components/mypage/MyPageModalShell";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { usePwnedPasswordCheck } from "@/hooks/usePwnedPasswordCheck";
@@ -30,11 +31,10 @@ interface ChangePasswordModalProps {
 // 있다(전화번호 변경 화면에서 복사된 흔적). '새 비밀번호'로 고쳐 썼다.
 //
 // 최소 길이는 **6자**다(2026-08-13 사용자 확정). 시안(3633:2219)에는 '8자
-// 이상'으로 적혀 있으나 가입 폼(ParentForm.jsx PASSWORD_REGEX)이 6자라 그쪽에
+// 이상'으로 적혀 있으나 가입 폼(ParentForm.jsx PASSWORD_PATTERN)이 6자라 그쪽에
 // 맞춘다 — 8자로 올리면 가입 때 6자로 만든 사람이 같은 비밀번호를 다시 설정할
 // 수 없고, 두 화면이 서로 다른 규칙을 말하게 된다. 규칙을 바꿀 일이 생기면
 // 가입 폼과 이 상수를 **함께** 고칠 것.
-const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,}$/;
 const PASSWORD_HINT = "영문·숫자·특수문자 포함 6자 이상";
 
 const FIELD_CLASS =
@@ -65,7 +65,7 @@ export default function ChangePasswordModal({
     setErrorMsg("");
   }, [open, resetPwned]);
 
-  const nextValid = PASSWORD_REGEX.test(next);
+  const nextValid = PASSWORD_PATTERN.test(next);
   const canProceed = current.length > 0 && nextValid && !saving;
 
   const submit = useCallback(async () => {

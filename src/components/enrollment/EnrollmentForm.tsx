@@ -3,6 +3,7 @@ import {
   CLASS_NAME_INVALID_MESSAGE,
   normalizeClassName,
 } from "#core/console/className.js";
+import { SCHOOL_GRADES } from "#shared/common/grades.js";
 import {
   type EnrollmentEndpoint,
   enrollmentErrorMessage,
@@ -19,7 +20,7 @@ interface EnrollmentFormProps {
 }
 
 // 학적 학년 값(student_enrollments.grade CHECK, api/_lib/console/enrollmentInput.ts 와 같다).
-const GRADES = ["중1", "중2", "중3", "고1", "고2", "고3"];
+const GRADES = SCHOOL_GRADES;
 
 const FIELD_CLASS =
   "h-13 w-full rounded-xl border border-line px-4 text-base text-ink outline-hidden focus:border-primary";

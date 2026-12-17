@@ -1,5 +1,4 @@
-import { formatDate } from "#core/time/format.js";
-import { browserTimeZone } from "#core/time/zone.js";
+import { formatDate, formatDateTimeDotted } from "#core/time/format.js";
 import type { FieldOption } from "@/pages/admin/types";
 
 // CONFIGS 필드/컬럼이 공유하는 select 옵션 형태 — 문자열 그대로거나 {value,label}.
@@ -56,15 +55,7 @@ export function formatValue(
     const date = new Date(value as string | number | Date);
     if (Number.isNaN(date.getTime())) return String(value);
     // 보는 사람의 브라우저 시간대로 표시한다.
-    return date.toLocaleString("ko-KR", {
-      timeZone: browserTimeZone(),
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    });
+    return formatDateTimeDotted(date);
   }
 
   return String(value);

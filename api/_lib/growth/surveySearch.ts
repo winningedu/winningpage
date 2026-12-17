@@ -4,6 +4,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { normalizeUniversityKey } from "#api/_lib/growth/report/admissionCut.js";
+import { escapeIlikeValue } from "#api/_lib/ilike.js";
 import type { SurveySearchKind } from "#shared/growth/survey-search.js";
 
 interface SearchSource {
@@ -45,10 +46,6 @@ export function buildSearchRows(
   return out;
 }
 
-export function escapeIlike(input: string): string {
-  return input.replace(/[\\%_]/g, (ch) => `\\${ch}`);
-}
-
 /**
  * 이름 검색. 대학은 DB 가 "고려대" 같은 축약형이라 "고려대학교" 입력도 정규화해서 찾는다.
  * 정규화하고 나서 비면 DB 를 읽지 않고 빈 목록이다. 조회 오류는 던진다.
@@ -69,7 +66,7 @@ export async function searchSurveyNames(
   const { data, error } = await db
     .from(view)
     .select(column)
-    .ilike(filterColumn, `%${escapeIlike(key)}%`)
+    .ilike(filterColumn, `%${escapeIlikeValue(key)}%`)
     .order(column, { ascending: true })
     .limit(SEARCH_ROW_LIMIT);
   if (error) throw new Error(`${view} 검색 실패: ${error.message}`);

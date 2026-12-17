@@ -10,6 +10,7 @@ import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { RouteParamError } from "#api/_lib/hono/routeParam.js";
 import { validate } from "#api/_lib/hono/validate.js";
+import { escapeIlikeForOr } from "#api/_lib/ilike.js";
 import type { Tables } from "#core/db/database.types.js";
 import {
   STUDENT_SEARCH_LIMIT,
@@ -39,15 +40,8 @@ export const students = adminFactory
     validate("query", studentSearchQuery),
     async (c) => {
       // PostgREST 의 or 필터는 콤마, 괄호로 절을 구분한다. 검색어에 그 문자가 있으면 필터 문법이 깨지므로 걷어낸다.
-      const q = c.req
-        .valid("query")
-        .q.replace(/[,()*"\\]/g, "")
-        .trim();
-      if (!q) return c.json({ items: [] } satisfies StudentSearchList);
-
-      // ilike 의 기본 이스케이프 문자는 백슬래시다. 위에서 백슬래시를 걷었으므로 %, _ 만 이스케이프하면 된다.
-      const pattern = q.replace(/[%_]/g, "\\$&");
-
+      const pattern = escapeIlikeForOr(c.req.valid("query").q).trim();
+      if (!pattern) return c.json({ items: [] } satisfies StudentSearchList);
       const { data, error } = await c.var.supabaseAdmin
         .from("profiles")
         .select("id, name, email, role")

@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
+import { SCHOOL_GRADES } from "#shared/common/grades.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -56,7 +57,7 @@ const SIGNAL: Record<Signal, { label: string; tone: ChipTone }> = {
   stable: { label: "안정", tone: "Success" },
 };
 
-const GRADE_ORDER = ["중1", "중2", "중3", "고1", "고2", "고3"];
+const GRADE_ORDER = SCHOOL_GRADES;
 
 const CARD =
   "flex flex-col gap-5 rounded-2xl bg-goal-cardTone-neutral px-5 py-6 md:px-8 md:py-7";

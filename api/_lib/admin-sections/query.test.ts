@@ -25,18 +25,18 @@ function run(
 }
 
 describe("buildListQuery", () => {
-  test("서버 페이지 섹션의 검색어는 구문 문자를 공백으로 바꿔 or(ilike)로 건다", () => {
+  test("서버 페이지 섹션의 검색어는 구문 문자를 지우고 와일드카드를 이스케이프해 or(ilike)로 건다", () => {
     const call = run("admission_results", SECTIONS.admissionResults, {
       q: " 서울,(대)%학_교\\*과 ",
     });
     expect(call?.or).toBe(
-      "university_name.ilike.%서울  대  학 교  과%,department_name.ilike.%서울  대  학 교  과%,admission_track.ilike.%서울  대  학 교  과%",
+      "university_name.ilike.%서울대\\%학\\_교과%,department_name.ilike.%서울대\\%학\\_교과%,admission_track.ilike.%서울대\\%학\\_교과%",
     );
   });
 
   test("검색어가 구문 문자뿐이면 or 를 걸지 않는다", () => {
     const call = run("admission_results", SECTIONS.admissionResults, {
-      q: ",()%_*",
+      q: ',()*"\\',
     });
     expect(call?.or).toBeUndefined();
   });

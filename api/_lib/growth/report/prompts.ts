@@ -48,6 +48,8 @@ import {
   type StepCheck,
   validateStep,
 } from "#api/_lib/growth/validation.js";
+import { HIGH_GRADES } from "#shared/common/grades.js";
+import { isRecord } from "#shared/common/isRecord.js";
 import { SURVEY_LABELS } from "#shared/growth-report/surveyLabels.js";
 
 export type ResponseSchema = NonNullable<
@@ -310,7 +312,7 @@ const narrativeSchema = {
       items: {
         type: "object",
         properties: {
-          grade: { type: "string", enum: ["고1", "고2", "고3"] },
+          grade: { type: "string", enum: [...HIGH_GRADES] },
           stage: { type: "string", enum: ["seed", "flower", "bloom"] },
           text: { type: "string" },
         },
@@ -841,9 +843,6 @@ export function buildStepPrompt(
         : info("step"),
   };
 }
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
 
 const fail = (code: string, message: string, path?: string): ParseResult => ({
   ok: false,

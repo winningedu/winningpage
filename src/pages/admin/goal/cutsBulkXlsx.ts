@@ -36,6 +36,11 @@ import type { z } from "zod";
 import type { cutsBulkBody } from "#shared/goal/admin-cuts.js";
 import { type CutType, GOAL_CUT_RANGE } from "#shared/goal/cutRange.js";
 import { clean } from "@/lib/admissionParsing.js";
+import {
+  forceStringCellTypes,
+  TRUNCATION_MARKER,
+  truncateIfNeeded,
+} from "@/lib/xlsx/cells";
 
 interface CutRowsParsed {
   rows: CutPayload[];
@@ -173,43 +178,11 @@ const SOURCE_YEAR_MAX = 2100;
 // admissionResultsBulkXlsx.js 와 동일 값. 그쪽에서 import 해도 되지만
 // (실제로 export 돼 있다) 그 파일 머리말이 "함수를 공유하지 않는다"고
 // 못박은 도메인 lib 이라, 상수만 끌어와 결합을 만들지 않고 여기 둔다.
-const MAX_XLSX_CELL_LENGTH = 32767;
-export const TRUNCATION_MARKER =
-  "…[셀 한도 초과로 잘림 — 이 셀을 그대로 업로드하면 데이터가 손상됩니다]";
-
 function serializeExportCell(rawValue: unknown): string | number | boolean {
   if (rawValue === null || rawValue === undefined) return "";
   if (typeof rawValue === "boolean" || typeof rawValue === "number")
     return rawValue;
   return String(rawValue);
-}
-
-function truncateIfNeeded(
-  value: string | number | boolean,
-  location: TruncationLocation,
-  truncatedCells: TruncatedCell[],
-): string | number | boolean {
-  if (typeof value !== "string" || value.length <= MAX_XLSX_CELL_LENGTH)
-    return value;
-  const keep = MAX_XLSX_CELL_LENGTH - TRUNCATION_MARKER.length;
-  truncatedCells.push({ ...location, originalLength: value.length });
-  return value.slice(0, keep) + TRUNCATION_MARKER;
-}
-
-// formula injection(수식 주입) 방어 — 문자열 값 셀만 t='s'로 강제해
-// Excel/Sheets 가 '='/'+'/'-'/'@' 선두 텍스트를 수식으로 재해석하지
-// 못하게 한다. 숫자/불리언은 serializeExportCell 이 원시 타입으로
-// 넘기므로 이 함수가 손대지 않는다(컷 값이 문자열로 오인되지 않는다).
-function forceStringCellTypes(worksheet: XLSX.WorkSheet): XLSX.WorkSheet {
-  Object.keys(worksheet).forEach((address) => {
-    if (address.startsWith("!")) return;
-    const cell = worksheet[address];
-    if (cell && typeof cell.v === "string") {
-      cell.t = "s";
-      delete cell.f;
-    }
-  });
-  return worksheet;
 }
 
 // clean() 은 텍스트용이라 `String(value || '').trim()` 로 falsy 를 전부

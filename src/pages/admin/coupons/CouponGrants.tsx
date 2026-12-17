@@ -280,8 +280,8 @@ export default function CouponGrants() {
         />
       ) : (
         <div className="bg-white p-6 shadow-sm">
-          <div className="mb-4 text-sm font-bold text-gray-500">
-            전체 <span className="text-blue-600">{grantRows.length}</span>건
+          <div className="mb-4 text-sm font-medium text-muted-foreground">
+            전체 <span className="text-primary">{grantRows.length}</span>건
           </div>
 
           <AdminTableFrame label="발급 목록" className="min-w-250">

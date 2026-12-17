@@ -210,3 +210,50 @@ it("P6: 환불 처리 대장 상태 칸도 Badge 다", async () => {
     "bg-surface-warning",
   );
 });
+
+it.each([
+  ["refundRequests", ["납부금액(원)", "환불신청금액(원)"]],
+  ["refundLedger", ["납부금액(원)", "환불금액(원)"]],
+])(
+  "U3: %s 표의 금액 열은 머리글에 (원)을 적고 셀에는 숫자만 둔다",
+  async (section, headers) => {
+    state.permissions = { [section]: "view" };
+    state.rows = [
+      {
+        ...base,
+        id: 5,
+        paid_amount: 12000,
+        amount: 8000,
+        refund_amount: 8000,
+      },
+    ];
+    renderInLayout(section);
+    await screen.findByText("김수강");
+
+    for (const name of headers) {
+      expect(screen.getByRole("columnheader", { name })).toBeInTheDocument();
+    }
+    const row = within(bodyRow(0));
+    expect(row.getByRole("cell", { name: "12,000" })).toBeInTheDocument();
+    expect(row.getByRole("cell", { name: "8,000" })).toBeInTheDocument();
+  },
+);
+
+it.each([
+  [
+    "refundRequests",
+    "고객이 접수한 환불 요청입니다. 검토, 승인 또는 반려, 환불 처리 순서로 진행하며, 처리 완료 시 환불 처리 대장에 자동 반영됩니다.",
+  ],
+  [
+    "refundLedger",
+    "실제로 환불이 완료(또는 진행 중)된 건의 기록입니다. 온라인 신청 건과 전화 등 수기 접수 건이 함께 관리됩니다.",
+  ],
+])("U7: %s 화면은 제목 아래에 설명 한 줄을 둔다", async (section, text) => {
+  state.permissions = { [section]: "view" };
+  renderInLayout(section);
+  await screen.findByText("김수강");
+
+  const description = screen.getByText(text);
+  expect(description).toHaveClass("text-muted-foreground", "text-sm");
+  expect(description.previousElementSibling?.tagName).toBe("H1");
+});

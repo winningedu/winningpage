@@ -20,7 +20,7 @@ import type {
   ReportTagMap,
   ReportViewStatus,
 } from "#core/selfeval/reportTypes.js";
-import type { HIGH_GRADES } from "#shared/selfeval/contract.js";
+import type { HIGH_GRADES } from "#shared/common/grades.js";
 import type { promotedRecord } from "#shared/selfeval/finalize.js";
 import type { pickListResponseSchema } from "#shared/selfeval/pick.js";
 import type {
@@ -250,7 +250,7 @@ export interface EvidenceSources {
   memos: MemoEvidenceSource[];
 }
 
-/** 고등학교 학년 라벨. 값은 shared/selfeval/contract.ts 의 HIGH_GRADES 다. */
+/** 고등학교 학년 라벨. 값은 shared/common/grades.ts 의 HIGH_GRADES 다. */
 export type HighGrade = (typeof HIGH_GRADES)[number];
 
 /** 성장설계 역량 축. */

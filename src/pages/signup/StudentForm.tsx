@@ -27,6 +27,7 @@
 //  3. 이미 가입에 쓰인 전화번호는 "인증번호 보내기" 단계에서 걸러낸다
 //     (/api/send-phone-code reason:'phone_taken'). 경합으로 뚫린 경우는 가입 RPC의
 //     duplicate_phone이 잡는다(sql/40_auth_signup.sql [16]).
+
 import { Check } from "lucide-react";
 import {
   type ReactNode,
@@ -36,6 +37,8 @@ import {
   useState,
 } from "react";
 import { useNavigate } from "react-router";
+import { isValidEmail } from "#shared/common/email.js";
+import { PASSWORD_PATTERN } from "#shared/common/password.js";
 import type { CompleteProfileBody } from "#shared/signup/complete-profile.js";
 import {
   AgreementList,
@@ -177,12 +180,8 @@ const REQUIRED_AGREEMENT_KEYS: AgreementKey[] = [
   "identityRequired",
 ];
 
-function isValidEmail(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-}
-
 export function isValidPassword(value: string) {
-  return /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,}$/.test(value);
+  return PASSWORD_PATTERN.test(value);
 }
 
 // 하이픈 유무와 무관하게 판정한다. 서버(api/_lib/phoneCode.js)와 같은 규칙을 쓰려고

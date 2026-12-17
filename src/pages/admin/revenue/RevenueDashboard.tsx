@@ -18,6 +18,7 @@ import {
   buildProgramShare,
   buildRevenueKpis,
   buildSummaryRows,
+  type RevenuePeriodData,
   type RevenueRowLike,
 } from "@/lib/revenueDashboard";
 import { sectionPath } from "@/pages/admin/engine/sectionUrl";
@@ -36,6 +37,8 @@ interface Props {
   rows: RevenueRowLike[];
   /** 기간 안에 환불 처리 대장에 올라간 줄. */
   refunds: RevenueRefund[];
+  /** 전기의 줄과 환불. 받지 못했으면 undefined 이고 카드에 증감을 그리지 않는다. */
+  previous?: RevenuePeriodData | undefined;
   /** 기간 안의 매출조정 장부와 매출취소 명단. 읽지 못했으면 undefined 이고 그 두 줄을 그리지 않는다. */
   salesAdjust?: RevenueSalesAdjustments | undefined;
   pending: RevenuePending;
@@ -86,6 +89,7 @@ function formatMoney(value: number): string {
 export default function RevenueDashboard({
   rows,
   refunds,
+  previous,
   salesAdjust,
   pending,
   openSettlementDays,
@@ -96,7 +100,10 @@ export default function RevenueDashboard({
 }: Props) {
   const navigate = useNavigate();
   const periodLabel = `${periodFrom} ~ ${periodTo}`;
-  const kpis = useMemo(() => buildRevenueKpis(rows, refunds), [rows, refunds]);
+  const kpis = useMemo(
+    () => buildRevenueKpis(rows, refunds, previous),
+    [rows, refunds, previous],
+  );
   const trend = useMemo(
     () => buildDailyTrend(rows, refunds, timeZone),
     [rows, refunds, timeZone],
@@ -190,6 +197,11 @@ export default function RevenueDashboard({
             <div className="text-xl font-semibold tabular-nums">
               {formatMoney(kpi.value)}
             </div>
+            {kpi.change && (
+              <div className="text-xs font-medium text-muted-foreground tabular-nums print:hidden">
+                {kpi.change}
+              </div>
+            )}
             <div className="text-xs font-medium text-muted-foreground">
               {kpi.sub}
             </div>

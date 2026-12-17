@@ -26,6 +26,7 @@ import {
   settlementDailyQuery,
   settlementKeys,
 } from "@/pages/admin/settlement/api";
+import { SettlementTotalRow } from "@/pages/admin/settlement/SettlementTotalRow";
 import AdminPageHeader from "@/pages/admin/shared/AdminPageHeader";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import {
@@ -39,6 +40,7 @@ import { ActionButton, Field } from "@/pages/admin/shared/formFields";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
+import { TotalCount } from "@/pages/admin/shared/TotalCount";
 
 // ---------------------------------------------------------------------------
 // 일일 정산(REV-06). 날짜마다 매출과 환불 합계를 보이고, 지난 미마감 날을 마감한다.
@@ -247,6 +249,7 @@ export default function DailySettlementAdmin() {
       ) : (
         !error && (
           <div className="bg-white p-6 shadow-sm">
+            <TotalCount count={days.length} />
             <AdminTableFrame label="일일 정산" className="min-w-[55rem]">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
@@ -318,6 +321,10 @@ export default function DailySettlementAdmin() {
                   ))
                 )}
               </TableBody>
+              <SettlementTotalRow rows={days}>
+                <TableCell />
+                <TableCell className="sticky right-0 border-l bg-muted" />
+              </SettlementTotalRow>
             </AdminTableFrame>
           </div>
         )

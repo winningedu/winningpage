@@ -13,6 +13,7 @@ import {
   type AlimtalkSendOutcome,
   sendAndLog,
 } from "#api/_lib/messaging/alimtalkSend.js";
+import { MOBILE_PATTERN } from "#shared/common/phone.js";
 
 interface ScryptOptions {
   N: number;
@@ -579,7 +580,7 @@ export function parseRegisterBody(body: unknown): ParsedRegistration | null {
   if (typeof name !== "string" || name.trim() === "") return null;
   if (typeof phone !== "string") return null;
   const digits = phone.replace(/\D/g, "");
-  if (!/^01[0-9]{8,9}$/.test(digits)) return null;
+  if (!MOBILE_PATTERN.test(digits)) return null;
   const parsed = parseClassRows(classes);
   if (!parsed) return null;
   return { name: name.trim(), phone: digits, classes: parsed };

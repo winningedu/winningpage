@@ -35,7 +35,7 @@ vi.mock("@/pages/admin/shared/adminToast", () => ({
 vi.mock("@/pages/admin/shared/confirmAdmin", () => ({
   confirmAdmin: mocks.confirmAdmin,
 }));
-vi.mock("@/pages/admin/shared/xlsxDownload", () => ({
+vi.mock("@/lib/xlsx/download", () => ({
   pad2: (n: number) => String(n).padStart(2, "0"),
   triggerXlsxDownload: vi.fn(),
 }));

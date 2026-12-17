@@ -1,4 +1,5 @@
 // 성장설계 회차 목록 조회 조건. 상태, 검색어, 페이지는 주소 검색 파라미터에 둬서 새로고침과 뒤로가기가 유지된다.
+import { DEFAULT_PAGE_SIZE } from "#shared/common/pagination.js";
 import { GROWTH_STATUS_OPTIONS } from "@/pages/admin/growth/row";
 
 export interface GrowthReportsSearch {
@@ -8,7 +9,7 @@ export interface GrowthReportsSearch {
   pageSize: number;
 }
 
-export const GROWTH_REPORTS_PAGE_SIZE = 20;
+export const GROWTH_REPORTS_PAGE_SIZE = DEFAULT_PAGE_SIZE;
 
 export function parseGrowthReportsParams(
   searchParams: URLSearchParams,

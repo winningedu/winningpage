@@ -9,8 +9,8 @@ export type SpecialReason = z.output<typeof specialReasonSchema>;
 export type StudentRow = z.output<typeof studentRowSchema>;
 export type StudentListResponse = z.output<typeof studentListResponseSchema>;
 
-const PAGE_SIZE_DEFAULT = 50;
-const PAGE_SIZE_MAX = 50;
+export const PAGE_SIZE_DEFAULT = 50;
+export const PAGE_SIZE_MAX = 50;
 
 const positiveInt = z.string().regex(/^[1-9]\d*$/);
 
