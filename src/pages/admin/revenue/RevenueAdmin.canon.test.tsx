@@ -242,12 +242,21 @@ describe("상세 표의 칸(REV-01#1.8, #13.3, #13.8)", () => {
       screen.getByText("김부모").closest("tr") as HTMLElement,
     ).getAllByRole("cell");
 
-    expect(headers.slice(headers.indexOf("정상가"))).toEqual(
-      expect.arrayContaining(["정상가", "할인가", "판매가"]),
+    expect(headers.slice(headers.indexOf("정상가(원)"))).toEqual(
+      expect.arrayContaining(["정상가(원)", "할인가(원)", "판매가(원)"]),
     );
-    expect(cells[headers.indexOf("정상가")]).toHaveTextContent("10,000");
-    expect(cells[headers.indexOf("할인가")]).toHaveTextContent("2,000");
-    expect(cells[headers.indexOf("판매가")]).toHaveTextContent("8,000");
+    expect(cells[headers.indexOf("정상가(원)")]).toHaveProperty(
+      "textContent",
+      "10,000",
+    );
+    expect(cells[headers.indexOf("할인가(원)")]).toHaveProperty(
+      "textContent",
+      "2,000",
+    );
+    expect(cells[headers.indexOf("판매가(원)")]).toHaveProperty(
+      "textContent",
+      "8,000",
+    );
   });
 });
 

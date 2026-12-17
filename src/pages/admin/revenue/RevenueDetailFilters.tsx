@@ -38,17 +38,18 @@ export default function RevenueDetailFilters({
   const [draft, setDraft] = useState(paidRange);
 
   return (
-    <div className="flex flex-wrap items-center gap-2 bg-white px-6 py-3 shadow-sm">
+    <div className="flex flex-wrap items-center gap-2">
       <Input
         type="search"
         aria-label="상세 검색"
         placeholder="수강자명, 주문번호, 승인번호, 프로그램명"
-        className="w-full sm:w-80"
+        className="h-9 w-full sm:w-80"
         value={keyword}
         onChange={(event) => onKeywordChange(event.target.value)}
       />
       <NativeSelect
         aria-label="정산상태"
+        className="[&>select]:h-9"
         value={settlement}
         onChange={(event) => onSettlementChange(event.target.value)}
       >
@@ -63,7 +64,7 @@ export default function RevenueDetailFilters({
       <Input
         type="date"
         aria-label="결제일 시작일"
-        className="w-full sm:w-40"
+        className="h-9 w-full sm:w-40"
         value={draft.paidFrom}
         onChange={(event) =>
           setDraft({ ...draft, paidFrom: event.target.value })
@@ -72,16 +73,22 @@ export default function RevenueDetailFilters({
       <Input
         type="date"
         aria-label="결제일 종료일"
-        className="w-full sm:w-40"
+        className="h-9 w-full sm:w-40"
         value={draft.paidTo}
         onChange={(event) => setDraft({ ...draft, paidTo: event.target.value })}
       />
-      <Button type="button" onClick={() => onSearch(draft)}>
+      <Button
+        type="button"
+        variant="outline"
+        size="lg"
+        onClick={() => onSearch(draft)}
+      >
         조회
       </Button>
       <Button
         type="button"
-        variant="secondary"
+        variant="ghost"
+        size="lg"
         onClick={() => {
           setDraft({ paidFrom: "", paidTo: "" });
           onReset();
