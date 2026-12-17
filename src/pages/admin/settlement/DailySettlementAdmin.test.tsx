@@ -110,11 +110,11 @@ describe("DailySettlementAdmin", () => {
     expect(header).toEqual([
       "번호",
       "정산일",
-      "판매금액",
-      "감면액",
-      "실납부금액",
-      "환불금액",
-      "순매출액",
+      "판매금액(원)",
+      "감면액(원)",
+      "실납부금액(원)",
+      "환불금액(원)",
+      "순매출액(원)",
       "상태",
       "관리",
     ]);
@@ -122,7 +122,7 @@ describe("DailySettlementAdmin", () => {
     expect(within(today as HTMLElement).getByText("미마감")).toBeTruthy();
     expect(within(today as HTMLElement).queryByRole("button")).toBeNull();
     expect(within(open as HTMLElement).getByText("미마감")).toBeTruthy();
-    expect(within(open as HTMLElement).getByText("18,000원")).toBeTruthy();
+    expect(within(open as HTMLElement).getByText("18,000")).toBeTruthy();
     expect(
       within(open as HTMLElement).getByRole("button", { name: "마감 처리" }),
     ).toBeTruthy();

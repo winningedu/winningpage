@@ -14,7 +14,8 @@ import { settlementMonthlyQuery } from "@/pages/admin/settlement/api";
 import AdminPageHeader from "@/pages/admin/shared/AdminPageHeader";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
-import { downloadCsv, formatValue } from "@/pages/admin/shared/csvExport";
+import { downloadCsv } from "@/pages/admin/shared/csvExport";
+import { formatAmount } from "@/pages/admin/shared/formatAmount";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 
@@ -130,7 +131,9 @@ export default function MonthlySettlementAdmin() {
                         column.type === "money" && "text-right tabular-nums",
                       )}
                     >
-                      {column.label}
+                      {column.type === "money"
+                        ? `${column.label}(원)`
+                        : column.label}
                     </TableHead>
                   ))}
                 </TableRow>
@@ -162,7 +165,7 @@ export default function MonthlySettlementAdmin() {
                               "text-destructive",
                           )}
                         >
-                          {formatValue(row[key], "money")}
+                          {formatAmount(row[key])}
                         </TableCell>
                       ))}
                       <TableCell className="px-3 py-3">{row.note}</TableCell>

@@ -33,7 +33,8 @@ import {
   toastSuccess,
   toastWarning,
 } from "@/pages/admin/shared/adminToast";
-import { downloadCsv, formatValue } from "@/pages/admin/shared/csvExport";
+import { downloadCsv } from "@/pages/admin/shared/csvExport";
+import { formatAmount } from "@/pages/admin/shared/formatAmount";
 import { ActionButton, Field } from "@/pages/admin/shared/formFields";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
@@ -259,7 +260,7 @@ export default function DailySettlementAdmin() {
                         name === "관리" && "sticky right-0 border-l bg-white",
                       )}
                     >
-                      {name}
+                      {MONEY_LABELS.has(name) ? `${name}(원)` : name}
                     </TableHead>
                   ))}
                 </TableRow>
@@ -291,7 +292,7 @@ export default function DailySettlementAdmin() {
                               "text-destructive",
                           )}
                         >
-                          {formatValue(row[key], "money")}
+                          {formatAmount(row[key])}
                         </TableCell>
                       ))}
                       <TableCell className="px-3 py-3">

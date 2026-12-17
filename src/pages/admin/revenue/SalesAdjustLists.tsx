@@ -13,12 +13,12 @@ import {
 } from "@/components/ui/table";
 import { ApiError } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
-import { formatMoney } from "@/pages/admin/revenue/format";
 import {
   saleAdjustmentsQuery,
   saleCancellationsQuery,
 } from "@/pages/admin/revenue/salesAdjustApi";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
+import { formatAmount } from "@/pages/admin/shared/formatAmount";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 
 interface SaleListProps {
@@ -77,7 +77,7 @@ export function SaleCancellationList() {
         item.approve_no ?? "-",
         item.student_name ?? "-",
         item.cancel_type,
-        formatMoney(item.amount),
+        formatAmount(item.amount),
         item.detail,
         item.processor_name,
         <Badge key="status" variant="destructive">
@@ -103,8 +103,8 @@ export function SaleAdjustmentList() {
         item.order_id,
         item.student_name ?? "-",
         item.adjust_type,
-        formatMoney(item.before_paid),
-        formatMoney(item.after_paid),
+        formatAmount(item.before_paid),
+        formatAmount(item.after_paid),
         <Difference key="diff" amount={item.after_paid - item.before_paid} />,
         item.detail,
         item.processor_name,
@@ -126,7 +126,7 @@ function Difference({ amount }: { amount: number }) {
       )}
     >
       {amount > 0 && "+"}
-      {formatMoney(amount)}
+      {formatAmount(amount)}
     </span>
   );
 }
@@ -170,7 +170,7 @@ function SaleList({
                     moneyColumns.includes(name) && "text-right tabular-nums",
                   )}
                 >
-                  {name}
+                  {moneyColumns.includes(name) ? `${name}(원)` : name}
                 </TableHead>
               ))}
             </TableRow>

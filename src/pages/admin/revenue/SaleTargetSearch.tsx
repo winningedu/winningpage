@@ -19,9 +19,9 @@ import {
 } from "@/components/ui/table";
 import { ApiError } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
-import { formatMoney } from "@/pages/admin/revenue/format";
 import { saleTargetsQuery } from "@/pages/admin/revenue/salesAdjustApi";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
+import { formatAmount } from "@/pages/admin/shared/formatAmount";
 import { ActionButton } from "@/pages/admin/shared/formFields";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 
@@ -147,7 +147,7 @@ function TargetTable({
                   name === MONEY_COLUMN && "text-right tabular-nums",
                 )}
               >
-                {name}
+                {name === MONEY_COLUMN ? `${name}(원)` : name}
               </TableHead>
             ))}
           </TableRow>
@@ -177,7 +177,7 @@ function TargetTable({
                   {target.paid_at ? formatDateTime(target.paid_at) : "-"}
                 </TableCell>
                 <TableCell className="px-3 py-3 text-right tabular-nums">
-                  {formatMoney(target.paid_amount)}
+                  {formatAmount(target.paid_amount)}
                 </TableCell>
                 <TableCell className="px-3 py-3">
                   <div className="flex gap-2">
