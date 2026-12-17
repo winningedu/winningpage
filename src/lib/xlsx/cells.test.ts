@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import * as XLSX from "xlsx";
+import type * as XLSX from "xlsx";
 import {
   forceStringCellTypes,
   MAX_XLSX_CELL_LENGTH,

@@ -7,6 +7,8 @@ import {
   sectionIdSchema,
 } from "#shared/inquiry/contract.js";
 
+export type SectionMeta = z.output<typeof sectionMetaSchema>;
+
 export const sectionMetaSchema = z.object({
   id: sectionIdSchema,
   numeral: z.string(),
@@ -19,8 +21,6 @@ export const sectionMetaSchema = z.object({
   /** 입력란 위에 보여주는 가상 작성 예시(2~3줄). */
   example: z.string(),
 });
-
-export type SectionMeta = z.output<typeof sectionMetaSchema>;
 
 /** 평가 최소 분량(Ⅰ~Ⅶ 합계, No.77). */
 export const MIN_SUBMISSION_CHARS = 300;
