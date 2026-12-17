@@ -145,11 +145,11 @@ function SaleList({
       aria-labelledby={headingId}
       className="mb-6 bg-white p-6 shadow-sm"
     >
-      <h2 id={headingId} className="mb-3 font-semibold">
+      <h2 id={headingId} className="mb-3 text-base font-semibold">
         {title}
       </h2>
       {error ? (
-        <p role="alert" className="text-sm font-medium text-red-600">
+        <p role="alert" className="text-sm font-medium text-destructive">
           {error instanceof ApiError ? error.detail : fallbackError}
         </p>
       ) : !rows ? (
@@ -166,7 +166,7 @@ function SaleList({
                   key={name}
                   scope="col"
                   className={cn(
-                    "px-3 py-3",
+                    "px-3 py-3 font-semibold",
                     moneyColumns.includes(name) && "text-right tabular-nums",
                   )}
                 >
@@ -180,7 +180,7 @@ function SaleList({
               <TableRow>
                 <TableCell
                   colSpan={columns.length}
-                  className="py-8 text-center text-muted-foreground"
+                  className="py-12 text-center text-muted-foreground"
                 >
                   등록된 데이터가 없습니다.
                 </TableCell>

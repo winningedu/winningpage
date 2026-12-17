@@ -12,6 +12,7 @@ import {
 } from "@/pages/admin/revenue/SalesAdjustLists";
 import SaleTargetSearch from "@/pages/admin/revenue/SaleTargetSearch";
 import { refreshSales } from "@/pages/admin/revenue/salesAdjustApi";
+import AdminPageHeader from "@/pages/admin/shared/AdminPageHeader";
 import { ActionButton } from "@/pages/admin/shared/formFields";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 
@@ -35,9 +36,9 @@ export default function SalesAdjustAdmin() {
 
   return (
     <div>
+      <AdminPageHeader title="매출조정/매출취소" />
       <div className="mb-6 bg-white px-6 py-5 shadow-sm">
-        <h1 className="text-xl font-semibold">매출조정/매출취소</h1>
-        <p role="note" className="mt-3 rounded-md bg-muted px-4 py-3 text-sm">
+        <p role="note" className="text-sm">
           이미 결제 매입이 확정된 건은 여기서 취소하지 말고 환불관리(환불처리)로
           진행해주세요. 매출조정/매출취소는 매입 확정 전 오류, 중복결제 등 내부
           정정 용도입니다.
@@ -54,7 +55,7 @@ export default function SalesAdjustAdmin() {
         aria-label="처리 내용 입력"
         className="mb-6 bg-white p-6 shadow-sm"
       >
-        <h2 className="mb-3 font-semibold">처리 내용 입력</h2>
+        <h2 className="mb-3 text-base font-semibold">처리 내용 입력</h2>
         {selection?.kind === "adjust" && (
           <SaleAdjustForm
             key={selection.target.order_item_id}
@@ -80,7 +81,7 @@ export default function SalesAdjustAdmin() {
           </ActionButton>
         )}
         {notice && (
-          <p role="alert" className="mt-3 text-sm font-medium text-red-600">
+          <p role="alert" className="mt-3 text-sm font-medium text-destructive">
             {notice}
           </p>
         )}
