@@ -23,6 +23,7 @@ import {
 import { sectionPath } from "@/pages/admin/engine/sectionUrl";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { downloadCsv } from "@/pages/admin/shared/csvExport";
+import { formatAmount } from "@/pages/admin/shared/formatAmount";
 
 interface RevenuePending {
   /** 환불 신청 중 아직 승인/반려가 안 난 건. */
@@ -352,7 +353,7 @@ export default function RevenueDashboard({
                   scope="col"
                   className="whitespace-normal py-3 text-right font-semibold"
                 >
-                  금액
+                  금액(원)
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -366,7 +367,7 @@ export default function RevenueDashboard({
                     {entry.count.toLocaleString()}건
                   </TableCell>
                   <TableCell className="py-3 text-right font-medium tabular-nums">
-                    {formatMoney(entry.amount)}
+                    {formatAmount(entry.amount)}
                   </TableCell>
                 </TableRow>
               ))}

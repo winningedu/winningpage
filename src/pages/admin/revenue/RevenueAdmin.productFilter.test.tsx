@@ -160,6 +160,8 @@ const overviewSales = () =>
     .parentElement as HTMLElement;
 const summaryRow = (label: string) =>
   dashboard().getByRole("cell", { name: label }).closest("tr") as HTMLElement;
+const summaryAmount = (label: string) =>
+  within(summaryRow(label)).getAllByRole("cell")[2]?.textContent;
 
 test("REV-01#3.1, REV-01#3.3: 상품별 드롭다운의 값은 전체와 매출 줄에 있는 분류이고 상품 이름으로 보인다", async () => {
   await renderAt();
@@ -213,9 +215,9 @@ test("REV-01#3.5: 드롭다운은 전체 요약, 카드, 비중, 집계, 상세 
     dashboard().getByText("선택기간 환불(환불 완료)").parentElement,
   ).toHaveTextContent("0원");
   expect(share()).not.toHaveTextContent("diag 상품");
-  expect(summaryRow("총 매출")).toHaveTextContent("1,000원");
-  expect(summaryRow("매출조정")).toHaveTextContent("0원");
-  expect(summaryRow("매출취소")).toHaveTextContent("300원");
+  expect(summaryAmount("총 매출")).toBe("1,000");
+  expect(summaryAmount("매출조정")).toBe("0");
+  expect(summaryAmount("매출취소")).toBe("300");
   expect(payers()).toEqual(["결제자1"]);
   expect(screen.getByRole("tab", { name: "전체(1)" })).toBeInTheDocument();
   expect(screen.getByRole("tab", { name: "결제완료(1)" })).toBeInTheDocument();

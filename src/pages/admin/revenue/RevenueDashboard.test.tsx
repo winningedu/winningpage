@@ -62,10 +62,10 @@ test("KPI 타일은 작은 카드다", () => {
   expect(cards.length).toBeGreaterThanOrEqual(5);
 });
 
-test("항목별 집계 요약의 머리글은 항목, 건수, 금액 열 머리글이다", () => {
+test("항목별 집계 요약의 머리글은 항목, 건수, 금액(원) 열 머리글이다", () => {
   renderDashboard();
 
-  for (const name of ["항목", "건수", "금액"]) {
+  for (const name of ["항목", "건수", "금액(원)"]) {
     expect(screen.getByRole("columnheader", { name })).toHaveAttribute(
       "scope",
       "col",
