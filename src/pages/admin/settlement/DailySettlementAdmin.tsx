@@ -26,6 +26,7 @@ import {
   settlementDailyQuery,
   settlementKeys,
 } from "@/pages/admin/settlement/api";
+import { SettlementTotalRow } from "@/pages/admin/settlement/SettlementTotalRow";
 import AdminPageHeader from "@/pages/admin/shared/AdminPageHeader";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import {
@@ -318,6 +319,10 @@ export default function DailySettlementAdmin() {
                   ))
                 )}
               </TableBody>
+              <SettlementTotalRow rows={days}>
+                <TableCell />
+                <TableCell className="sticky right-0 border-l bg-muted" />
+              </SettlementTotalRow>
             </AdminTableFrame>
           </div>
         )

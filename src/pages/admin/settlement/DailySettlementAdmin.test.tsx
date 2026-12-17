@@ -268,3 +268,66 @@ describe("DailySettlementAdmin", () => {
     expect(csv.downloadCsv).not.toHaveBeenCalled();
   });
 });
+
+describe("DailySettlementAdmin 합계 행", () => {
+  // 합계 행의 칸 글자. 마지막 row 가 합계 행이다.
+  const totalCells = () => {
+    const rows = screen.getAllByRole("row");
+    return within(rows[rows.length - 1] as HTMLElement)
+      .getAllByRole("cell")
+      .map((cell) => cell.textContent);
+  };
+
+  test("금액 다섯 칸을 더하고 상태와 관리 칸은 비운다", async () => {
+    renderDaily();
+    await screen.findByText("마감완료", { selector: "span" });
+    expect(totalCells()).toEqual([
+      "합계",
+      "60,000",
+      "6,000",
+      "54,000",
+      "15,000",
+      "39,000",
+      "",
+      "",
+    ]);
+  });
+
+  test("상태 필터 뒤에는 걸러진 줄만 더한다", async () => {
+    http.get.mockImplementation((_path, options) =>
+      reply({
+        items:
+          options.searchParams.status === "closed"
+            ? [day({ status: "closed", closable: false })]
+            : [day(), day({ settlement_date: "2026-12-02" })],
+      }),
+    );
+    renderDaily();
+    await vi.waitFor(() => expect(totalCells()[1]).toBe("40,000"));
+    fireEvent.change(screen.getByLabelText("상태"), {
+      target: { value: "closed" },
+    });
+    await vi.waitFor(() => expect(totalCells()[1]).toBe("20,000"));
+  });
+
+  test("순매출 합이 음수면 그대로 보이고 경고 색을 쓴다", async () => {
+    http.get.mockReturnValue(
+      reply({
+        items: [
+          day({ net_amount: -30000 }),
+          day({ settlement_date: "2026-12-02", net_amount: 13000 }),
+        ],
+      }),
+    );
+    renderDaily();
+    const total = await screen.findByText("-17,000");
+    expect(total.className).toContain("text-destructive");
+  });
+
+  test("줄이 없으면 합계 행을 그리지 않는다", async () => {
+    http.get.mockReturnValue(reply({ items: [] }));
+    renderDaily();
+    await screen.findByText("등록된 데이터가 없습니다.");
+    expect(screen.queryByText("합계")).toBeNull();
+  });
+});

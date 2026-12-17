@@ -11,6 +11,7 @@ import {
 import { ApiError } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
 import { settlementMonthlyQuery } from "@/pages/admin/settlement/api";
+import { SettlementTotalRow } from "@/pages/admin/settlement/SettlementTotalRow";
 import AdminPageHeader from "@/pages/admin/shared/AdminPageHeader";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
@@ -173,6 +174,9 @@ export default function MonthlySettlementAdmin() {
                   ))
                 )}
               </TableBody>
+              <SettlementTotalRow rows={months}>
+                <TableCell />
+              </SettlementTotalRow>
             </AdminTableFrame>
           </div>
         )
