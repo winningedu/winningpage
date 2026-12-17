@@ -11,6 +11,7 @@ import {
 import { ApiError } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
 import { settlementMonthlyQuery } from "@/pages/admin/settlement/api";
+import { SettlementTotalRow } from "@/pages/admin/settlement/SettlementTotalRow";
 import AdminPageHeader from "@/pages/admin/shared/AdminPageHeader";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
@@ -18,6 +19,7 @@ import { downloadCsv } from "@/pages/admin/shared/csvExport";
 import { formatAmount } from "@/pages/admin/shared/formatAmount";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
+import { TotalCount } from "@/pages/admin/shared/TotalCount";
 
 // ---------------------------------------------------------------------------
 // 월별 정산(REV-07). 그 달에 속한 일일 정산 값의 합을 최근 달부터 보인다.
@@ -119,6 +121,7 @@ export default function MonthlySettlementAdmin() {
       ) : (
         !error && (
           <div className="bg-white p-6 shadow-sm">
+            <TotalCount count={months.length} />
             <AdminTableFrame label="월별 정산" className="min-w-[50rem]">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
@@ -173,6 +176,9 @@ export default function MonthlySettlementAdmin() {
                   ))
                 )}
               </TableBody>
+              <SettlementTotalRow rows={months}>
+                <TableCell />
+              </SettlementTotalRow>
             </AdminTableFrame>
           </div>
         )

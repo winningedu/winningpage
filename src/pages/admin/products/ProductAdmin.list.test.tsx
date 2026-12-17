@@ -373,3 +373,28 @@ test("좁은 화면에서 목록 상자는 화면 폭을 넘지 않는다", asyn
   expect(box).not.toBeNull();
   expect(box).toHaveClass("w-full", "min-w-0");
 });
+
+// "전체 N건" 줄. 숫자가 따로 감싸져 있어 문단 전체 글자로 찾는다.
+const countLines = (root: ParentNode = document.body) =>
+  Array.from(root.querySelectorAll("p"))
+    .map((p) => p.textContent ?? "")
+    .filter((text) => /^전체 .*건$/.test(text));
+
+test("표 위의 전체 건수는 카테고리와 탭으로 걸러진 줄 수다", async () => {
+  renderProducts();
+  const nav = await screen.findByRole("navigation", { name: "카테고리" });
+  await screen.findByRole("table");
+  expect(countLines()).toEqual(["전체 3건"]);
+
+  fireEvent.click(screen.getByRole("tab", { name: "숨김(1)" }));
+  expect(countLines()).toEqual(["전체 1건"]);
+
+  fireEvent.click(within(nav).getByRole("button", { name: "빈 카테고리(0)" }));
+  expect(countLines()).toEqual(["전체 0건"]);
+});
+
+test("상품을 불러오는 중에는 전체 건수를 보이지 않는다", () => {
+  on("GET", "admin/products", () => new Promise(() => {}));
+  renderProducts();
+  expect(countLines()).toEqual([]);
+});

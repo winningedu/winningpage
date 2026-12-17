@@ -830,3 +830,50 @@ describe("보기 전용 관리자", () => {
     },
   );
 });
+
+// "전체 N건" 줄. 숫자가 따로 감싸져 있어 문단 전체 글자로 찾는다.
+const countLines = (root: ParentNode = document.body) =>
+  Array.from(root.querySelectorAll("p"))
+    .map((p) => p.textContent ?? "")
+    .filter((text) => /^전체 .*건$/.test(text));
+
+describe("명단의 전체 건수", () => {
+  const listSection = (title: string) =>
+    screen
+      .getByRole("heading", { name: title })
+      .closest("section") as HTMLElement;
+  const TITLES = ["조정 등록 명단", "매출 취소 명단"];
+
+  test("명단마다 표 위에 자기 줄 수를 보인다", async () => {
+    const row = (id: number) => ({
+      order_id: `ORD-${id}`,
+      created_at: "2026-12-11T01:00:00Z",
+      student_name: "김학생",
+      detail: "",
+      processor_name: "관리자",
+    });
+    adjustments = [1, 2].map((id) => ({
+      ...row(id),
+      adjust_type: "금액 조정",
+      before_paid: 1000,
+      after_paid: 900,
+    }));
+    renderScreen();
+
+    await vi.waitFor(() =>
+      expect(countLines(listSection("조정 등록 명단"))).toEqual(["전체 2건"]),
+    );
+    await vi.waitFor(() =>
+      expect(countLines(listSection("매출 취소 명단"))).toEqual(["전체 0건"]),
+    );
+  });
+
+  test("불러오는 중에는 건수를 보이지 않는다", () => {
+    http.get.mockReturnValue({ json: () => new Promise(() => {}) });
+    renderScreen();
+
+    for (const title of TITLES) {
+      expect(countLines(listSection(title))).toEqual([]);
+    }
+  });
+});
