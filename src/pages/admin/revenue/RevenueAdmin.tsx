@@ -80,7 +80,7 @@ const SALES_ADJUST_ACTIONS = ["매출조정", "매출취소"] as const;
 //     매출만 줄어든다(뷰 상단 주석 참고).
 // ---------------------------------------------------------------------------
 
-const HEAD = "whitespace-normal px-4 py-3 font-semibold";
+const HEAD = "whitespace-normal px-3 py-3 font-semibold";
 
 // 상태 말에서 Badge 모양으로 가는 표(P6). 표에 없는 값은 outline 이다.
 const STATUS_BADGE: Record<
@@ -527,7 +527,7 @@ export default function RevenueAdmin() {
       </div>
 
       <section aria-labelledby="revenue-period" className="mb-6">
-        <div className="mb-4 bg-white px-6 py-5 shadow-sm">
+        <div className="mb-6 bg-white px-6 py-5 shadow-sm">
           <h2 id="revenue-period" className="mb-3 text-base font-semibold">
             기간별 요약
           </h2>
@@ -573,8 +573,11 @@ export default function RevenueAdmin() {
         )}
       </section>
 
-      <section aria-labelledby="revenue-detail">
-        <div className="flex flex-wrap items-center justify-between gap-2 bg-white px-6 py-4 shadow-sm">
+      <section
+        aria-labelledby="revenue-detail"
+        className="space-y-4 bg-white p-6 shadow-sm"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="revenue-detail" className="text-base font-semibold">
             상세
           </h2>
@@ -614,7 +617,7 @@ export default function RevenueAdmin() {
           <TabsList
             variant="line"
             aria-label="상태"
-            className="group-data-horizontal/tabs:h-auto w-full flex-wrap justify-start border-b border-border bg-white px-6 shadow-sm"
+            className="group-data-horizontal/tabs:h-auto w-full flex-wrap justify-start border-b border-border bg-white"
           >
             <TabsTrigger value="all" className={STATUS_TAB}>
               전체({countOrders(periodProductRows)})
@@ -632,13 +635,13 @@ export default function RevenueAdmin() {
             label="매출 및 결제 목록을 불러오는 중입니다."
           />
         ) : (
-          <div className="bg-white shadow-sm">
+          <div>
             <AdminTableFrame
               label="매출 및 결제 목록"
               className="min-w-[62.5rem]"
             >
               <TableHeader>
-                <TableRow className="bg-muted text-left hover:bg-transparent">
+                <TableRow className="text-left hover:bg-transparent">
                   <TableHead scope="col" className={HEAD}>
                     결제 일시
                   </TableHead>
@@ -683,7 +686,7 @@ export default function RevenueAdmin() {
                   </TableHead>
                   <TableHead
                     scope="col"
-                    className={`${HEAD} lg:sticky lg:right-0 lg:border-l lg:bg-muted`}
+                    className={`${HEAD} lg:sticky lg:right-0 lg:border-l lg:bg-white`}
                   >
                     환불처리
                   </TableHead>
@@ -694,7 +697,7 @@ export default function RevenueAdmin() {
                   <TableRow>
                     <TableCell
                       colSpan={12}
-                      className="whitespace-normal px-4 py-12 text-center text-muted-foreground"
+                      className="whitespace-normal px-3 py-12 text-center text-muted-foreground"
                     >
                       조건에 맞는 매출 내역이 없습니다.
                     </TableCell>
@@ -702,30 +705,30 @@ export default function RevenueAdmin() {
                 ) : (
                   detailRows.map((row) => (
                     <TableRow key={row.order_item_id}>
-                      <TableCell className="px-4 py-3">
+                      <TableCell className="px-3 py-3">
                         {row.paid_at
                           ? formatPaidAt(row.paid_at, timeZone)
                           : "-"}
                       </TableCell>
-                      <TableCell className="whitespace-normal px-4 py-3 font-medium">
+                      <TableCell className="whitespace-normal px-3 py-3 font-medium">
                         {row.payer_name || row.payer_email || "-"}
                       </TableCell>
-                      <TableCell className="px-4 py-3 tabular-nums">
+                      <TableCell className="px-3 py-3 tabular-nums">
                         {row.payer_phone_masked ?? "-"}
                       </TableCell>
-                      <TableCell className="whitespace-normal px-4 py-3">
+                      <TableCell className="whitespace-normal px-3 py-3">
                         {formatServiceName(row.item_name)}
                       </TableCell>
-                      <TableCell className="whitespace-normal px-4 py-3">
+                      <TableCell className="whitespace-normal px-3 py-3">
                         {row.student_name || "-"}
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-right tabular-nums">
+                      <TableCell className="px-3 py-3 text-right tabular-nums">
                         {formatMoney(Number(row.list_amount || 0))}
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-right tabular-nums">
+                      <TableCell className="px-3 py-3 text-right tabular-nums">
                         {formatMoney(Number(row.discount_amount || 0))}
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-right font-medium tabular-nums">
+                      <TableCell className="px-3 py-3 text-right font-medium tabular-nums">
                         {formatMoney(Number(row.paid_amount || 0))}
                         {row.adjusted && (
                           <div className="text-xs font-normal text-muted-foreground">
@@ -733,13 +736,13 @@ export default function RevenueAdmin() {
                           </div>
                         )}
                       </TableCell>
-                      <TableCell className="whitespace-normal px-4 py-3">
+                      <TableCell className="whitespace-normal px-3 py-3">
                         {paymentMethodLabel(row)}
                       </TableCell>
-                      <TableCell className="px-4 py-3 tabular-nums">
+                      <TableCell className="px-3 py-3 tabular-nums">
                         {approvalLabel(row)}
                       </TableCell>
-                      <TableCell className="px-4 py-3">
+                      <TableCell className="px-3 py-3">
                         {row.status_word !== null && (
                           <>
                             <Badge
@@ -755,7 +758,7 @@ export default function RevenueAdmin() {
                           </>
                         )}
                       </TableCell>
-                      <TableCell className="px-4 py-3 lg:sticky lg:right-0 lg:border-l lg:bg-white">
+                      <TableCell className="px-3 py-3 lg:sticky lg:right-0 lg:border-l lg:bg-white">
                         {row.status_word !== PENDING_WORD && (
                           <Button
                             type="button"
