@@ -8,7 +8,6 @@
 
 import { expect, test } from "vitest";
 import * as XLSX from "xlsx";
-
 import {
   ADMISSION_RESULTS_BULK_XLSX_COLUMNS,
   exportAdmissionResultRowsToXlsx,
@@ -16,8 +15,8 @@ import {
   parseAdmissionResultRowsFromXlsx,
   RESULT_YEAR_OPTIONS,
   SCREENING_CATEGORY_OPTIONS,
-  TRUNCATION_MARKER,
 } from "@/lib/admissionResultsBulkXlsx.ts";
+import { TRUNCATION_MARKER } from "@/lib/xlsx/cells";
 
 // DB에서 읽어온 행 모양의 최소 픽스처. 겹치는 값을 명시하지 않은
 // 컬럼은 전부 비어 있다고 가정한다.

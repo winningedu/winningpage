@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/table";
 import { ApiError } from "@/lib/http/client";
 import { withDedupedKeys } from "@/lib/reactKeys";
+import { pad2, triggerXlsxDownload } from "@/lib/xlsx/download";
 import {
   applyBackfill,
   type BackfillPreview,
@@ -40,7 +41,6 @@ import {
 import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminLineSkeleton } from "@/pages/admin/shared/skeletons/AdminLineSkeleton";
-import { pad2, triggerXlsxDownload } from "@/pages/admin/shared/xlsxDownload";
 
 // ---------------------------------------------------------------------
 // H-3 엑셀 일괄 왕복

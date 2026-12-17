@@ -25,6 +25,7 @@ import {
   type verifyPhoneCodeBody,
   verifyPhoneCodeResponseSchema,
 } from "#shared/account/verify-phone-code.js";
+import { MOBILE_PATTERN } from "#shared/common/phone.js";
 import { ApiError, api } from "@/lib/http/client";
 
 export type SendPhoneCodeResult =
@@ -58,7 +59,7 @@ export function normalizePhone(raw: unknown) {
 }
 
 export function isValidMobile(phone: unknown) {
-  return /^01[0-9]{8,9}$/.test(normalizePhone(phone));
+  return MOBILE_PATTERN.test(normalizePhone(phone));
 }
 
 /**

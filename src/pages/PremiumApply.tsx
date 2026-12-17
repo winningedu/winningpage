@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { useLocation } from "react-router";
+import { EMAIL_PATTERN } from "#shared/common/email.js";
 import { PREMIUM_APPLY_FORM_ANCHOR_ID } from "@/components/premium/premiumRoutesPaths";
 import BookViewer from "@/components/premiumBook/BookViewer";
 import { usePremiumBookPages } from "@/components/premiumBook/usePremiumBookPages";
@@ -104,7 +105,6 @@ const FIELD_ORDER: (keyof FormState)[] = [
   "agree",
 ];
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_ALLOWED_PATTERN = /^[0-9-]+$/;
 
 // 서버(api/_routes/create-consult-request.js)와 동일한 규칙. 클라이언트에서 먼저 걸러 왕복을

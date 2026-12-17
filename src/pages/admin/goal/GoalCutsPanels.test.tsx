@@ -47,10 +47,8 @@ vi.mock("@/pages/admin/shared/adminToast", () => ({
   toastWarning: mocks.toastWarning,
 }));
 
-vi.mock("@/pages/admin/shared/xlsxDownload", async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import("@/pages/admin/shared/xlsxDownload")
-  >()),
+vi.mock("@/lib/xlsx/download", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/xlsx/download")>()),
   triggerXlsxDownload: mocks.triggerXlsxDownload,
 }));
 

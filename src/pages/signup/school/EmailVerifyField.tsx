@@ -1,6 +1,7 @@
 // 이메일 입력과 인증번호 확인 한 쌍. 위닝 학생 가입(StudentForm)과 같은 이메일 코드 흐름을 쓴다.
 // 인증번호 6자리가 채워지면 바로 검증한다. 같은 코드는 한 번만 보낸다.
 import { useRef, useState } from "react";
+import { isValidEmail } from "#shared/common/email.js";
 import { TextField } from "@/components/auth";
 import type { useSignup } from "@/context/SignupContext";
 import { useCooldown } from "@/hooks/useCooldown";
@@ -14,7 +15,6 @@ import {
 import { supabase } from "@/lib/supabase";
 import { useProfileRegistered } from "@/pages/signup/api";
 import { EMAIL_MESSAGES } from "@/pages/signup/school/copy";
-import { isValidEmail } from "@/pages/signup/school/rules";
 
 interface EmailVerifyFieldProps {
   idPrefix: string;

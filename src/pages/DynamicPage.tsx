@@ -1,4 +1,5 @@
 import { Link, useParams } from "react-router";
+import { cleanText } from "@/lib/cleanText";
 import { openPaidServiceOrAlert } from "@/lib/paidServiceAccess";
 import { withDedupedKeys } from "@/lib/reactKeys";
 import { usePageContent, useQueryErrorLog } from "@/lib/site/hooks";
@@ -34,10 +35,6 @@ function normalizeArray(value: unknown): unknown[] {
   }
 
   return [];
-}
-
-function cleanText(value: unknown) {
-  return String(value || "").trim();
 }
 
 export default function DynamicPage({ slug: slugProp }: DynamicPageProps) {

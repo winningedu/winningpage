@@ -10,16 +10,13 @@
 //
 // status 0은 서버에 닿지 못한 실패(네트워크, 세션 없음 등)에 쓴다. 호출 계층이 만든다.
 
+import { isRecord } from "#shared/common/isRecord.js";
 import type { ApiResult } from "@/lib/growth/types";
 
 export type { ApiResult } from "@/lib/growth/types";
 
 export const GENERIC_ERROR_MESSAGE =
   "요청을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.";
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
 
 /**
  * HTTP 상태와 파싱된 JSON 본문(파싱 실패는 null)을 ApiResult로 바꾼다.

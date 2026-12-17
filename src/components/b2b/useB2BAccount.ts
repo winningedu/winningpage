@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { meResponseSchema } from "#shared/console/me.js";
 import { fetchProfile, getCsatDay } from "@/components/Header";
 import { useAuth } from "@/context/AuthProvider";
-import { cleanText } from "@/hooks/useNavGroups";
+import { cleanText } from "@/lib/cleanText";
 import { clearAllDrafts } from "@/lib/diagnosisDraft";
 import { api } from "@/lib/http/client";
 import { classifyMember, getMemberLabel } from "@/lib/memberAccess";

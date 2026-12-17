@@ -6,6 +6,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import type { z } from "zod";
+import { EMAIL_PATTERN } from "#shared/common/email.js";
 import { CONSOLE_ERROR } from "#shared/console/contract.js";
 import {
   type OrgInfoConfirmRequest,
@@ -36,7 +37,6 @@ type Mode = "edit" | "confirm" | "locked";
 
 const MAX_LENGTH = 200;
 const PHONE = /^[0-9-]+$/;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const HOMEPAGE = /^https?:\/\/\S+$/;
 
 const PHONE_ERROR = "숫자와 하이픈만 쓸 수 있어요. 예: 02-123-4567";
@@ -67,7 +67,7 @@ const FIELDS = [
   {
     key: "contactEmail",
     label: "담당자 이메일",
-    pattern: EMAIL,
+    pattern: EMAIL_PATTERN,
     error: "이메일 형식이 맞지 않아요. 예: manager@hanbit.hs.kr",
   },
 ] as const;

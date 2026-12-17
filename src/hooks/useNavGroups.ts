@@ -8,6 +8,7 @@ import {
   PREMIUM_NAV_GROUP,
   SCHOOLMENTOR_FALLBACK_NAV_GROUPS,
 } from "@/data/navigation";
+import { cleanText } from "@/lib/cleanText";
 import { usePageContents, useQueryErrorLog } from "@/lib/site/hooks";
 import { supabase } from "@/lib/supabase";
 
@@ -69,10 +70,6 @@ interface PageContentRow {
 // 잠깐 보여줄 수 있어 다른 버전들과 동일하게 안전하게 bump해 둔다.
 const HEADER_NAV_CACHE_KEY =
   "winning-header-nav-groups-dynamic-v4-v4-v6-v7-v8-v9";
-
-export function cleanText(value: unknown) {
-  return String(value || "").trim();
-}
 
 // DB page_contents.menu_label에 '컬럼'(오타, 올바른 표기는 '칼럼')이 섞여 들어와도 메뉴 라벨에
 // 그대로 노출되지 않도록 상시 치환한다. DB 레코드 수정은 운영자 몫(공통 구현 규칙 DB 수정

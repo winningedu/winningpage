@@ -26,6 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { triggerXlsxDownload } from "@/lib/xlsx/download";
 import {
   type ContractStatus,
   fetchHqSummary,
@@ -52,7 +53,6 @@ import { toastWarning } from "@/pages/admin/shared/adminToast";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { AdminLineSkeleton } from "@/pages/admin/shared/skeletons/AdminLineSkeleton";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
-import { triggerXlsxDownload } from "@/pages/admin/shared/xlsxDownload";
 
 const INCLUDE_PARAM = "includeInternal";
 const RESOURCE_KEY = "hqDashboard";

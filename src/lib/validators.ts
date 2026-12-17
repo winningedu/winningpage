@@ -20,10 +20,6 @@ import { browserTimeZone } from "#core/time/zone.js";
 // trim 하지 않는 것도 기존 동작 유지다([^\s@]+ 가 앞뒤 공백을 이미 거부한다).
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function isValidEmail(value: string) {
-  return EMAIL_REGEX.test(value);
-}
-
 // 생년월일 YYYYMMDD 8자리 + 실제 존재하는 날짜인지.
 //
 // 판정 규칙은 src/context/SignupContext.jsx 의 computeIsUnder14 와 동일하다(8자리 / 1900년 이상 /

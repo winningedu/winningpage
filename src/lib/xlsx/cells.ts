@@ -21,7 +21,11 @@ export function truncateIfNeeded<Location extends object>(
   return value.slice(0, keep) + TRUNCATION_MARKER;
 }
 
-/** 문자열 셀을 문자열 타입으로 고정해 '=' 등으로 시작하는 값이 수식이 되지 않게 한다. */
+/**
+ * 문자열 셀을 문자열 타입으로 고정해 '=' 등으로 시작하는 값이 수식이 되지 않게 한다.
+ * 값 앞에 작은따옴표를 붙이지 않는다. 내려받은 파일을 다시 올릴 때 값이 바뀌기 때문이다.
+ * xlsx 는 셀마다 타입을 저장하므로 타입만 고정하면 된다.
+ */
 export function forceStringCellTypes(
   worksheet: XLSX.WorkSheet,
 ): XLSX.WorkSheet {

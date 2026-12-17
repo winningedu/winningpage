@@ -30,10 +30,10 @@ import {
   ADMISSION_GUIDELINE_BULK_XLSX_COLUMNS,
   exportAdmissionRowsToXlsx,
   parseAdmissionRowsFromXlsx,
-  TRUNCATION_MARKER,
 } from "../src/lib/admissionBulkXlsx.js";
 import { HWP_SECTION_JSON_KEYS } from "../src/lib/admissionDoc.ts";
 import { clean } from "../src/lib/admissionParsing.js";
+import { TRUNCATION_MARKER } from "../src/lib/xlsx/cells.js";
 
 const DEV_PROJECT_REF = "gjowqdiopinhixfivnkx";
 const DEFAULT_KEYS_FILE = fileURLToPath(

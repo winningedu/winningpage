@@ -2,13 +2,13 @@
 
 import * as XLSX from "xlsx";
 import { formatDate } from "#core/time/format.js";
+import { triggerXlsxDownload } from "@/lib/xlsx/download";
 import type { AdminProduct } from "@/pages/admin/products/api";
 import {
   discountRate,
   registeredDateText,
   statusText,
 } from "@/pages/admin/products/display";
-import { triggerXlsxDownload } from "@/pages/admin/shared/xlsxDownload";
 
 type ExportCell = string | number | null;
 

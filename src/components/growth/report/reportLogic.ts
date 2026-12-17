@@ -2,6 +2,7 @@
 // 서버 레지스트리(api/_lib/growth/sections.ts)는 클라이언트 번들에 끌어오지 않고,
 // 라벨 문구만 같은 값으로 둔다. 섹션 항목이 title, format, badge 를 스스로 들고 온다.
 
+import { isRecord } from "#shared/common/isRecord.js";
 import type {
   SectionBadge,
   SectionFormat,
@@ -54,10 +55,6 @@ export const PART_TITLES: Record<1 | 2 | 3, string> = {
   2: siteWording("2부 위닝 A부터 E 5축 진단"),
   3: "3부 남은 기간 설계",
 };
-
-export function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
 
 const FORMATS = Object.keys(FORMAT_LABELS);
 

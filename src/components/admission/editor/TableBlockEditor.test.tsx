@@ -61,7 +61,6 @@ import {
   exportTableBlockToXlsx,
   findOversizedCells,
   importTableBlockFromXlsx,
-  MAX_XLSX_CELL_LENGTH,
   serializeCellForXlsx,
   summarizeBlockChange,
 } from "@/components/admission/editor/xlsx/tableBlockXlsx";
@@ -72,6 +71,7 @@ import {
   buildSpecialCategoryDoc,
   renderDocToHtml,
 } from "@/lib/admissionParsing";
+import { MAX_XLSX_CELL_LENGTH } from "@/lib/xlsx/cells";
 
 // EDIT_ONLY_WRAP_TOKENS: scripts/verify-admission-editor-surface.mjs(surf:6,
 // 이식 후 AdmissionEditorSurface.test.tsx)가 이 상수 선언을 소스에서
