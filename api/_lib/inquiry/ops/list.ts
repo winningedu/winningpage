@@ -90,14 +90,6 @@ export function parseListQuery(
   };
 }
 
-/**
- * PostgREST ilike 패턴용 이스케이프. 와일드카드(%, _)와 이스케이프 문자(\)는
- * 리터럴로 바꾸고, or() 필터 구문을 깨는 쉼표와 괄호는 지운다.
- */
-export function escapeIlike(input: string): string {
-  return input.replace(/[,()]/g, "").replace(/[\\%_]/g, (c) => `\\${c}`);
-}
-
 /** 관리자 목록의 과목 칸. 교과는 과목명, 그 외는 영역 라벨이고 활동명이 있으면 뒤에 붙인다. */
 function submitTargetLabel(row: {
   area: Area;

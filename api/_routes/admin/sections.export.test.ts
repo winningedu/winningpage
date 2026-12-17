@@ -116,7 +116,7 @@ describe("GET /api/admin/sections/:key/export", () => {
     seedAdmin(kit.state, "view", "admissionResults");
     kit.db.tables.admission_results = [];
     await get({ key: "admissionResults", q: "서울(대)" });
-    expect(kit.db.calls[0]?.or).toContain("university_name.ilike.%서울 대%");
+    expect(kit.db.calls[0]?.or).toContain("university_name.ilike.%서울대%");
   });
 
   test("서버 페이지 섹션이 아니면 400, from 이 음수면 400", async () => {

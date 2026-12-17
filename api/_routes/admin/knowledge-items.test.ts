@@ -141,17 +141,17 @@ describe("GET /api/admin/knowledge-items/titles 검색 모드", () => {
     expect(argsOf(query, "limit")).toEqual([20]);
   });
 
-  test("ilike 특수문자 % _ \\ 는 이스케이프한다", async () => {
+  test("ilike 특수문자 % _ 는 이스케이프하고 \\ 는 지운다", async () => {
     const admin = setup();
     await get({ knowledgeType: "topic_pattern", q: "100%_a\\b" });
     expect(
       argsOf(firstQuery(admin, "winning_assessment_knowledge_items"), "ilike"),
-    ).toEqual(["title", "%100\\%\\_a\\\\b%"]);
+    ).toEqual(["title", "%100\\%\\_ab%"]);
   });
 
-  test("빈 q 나 공백 q 는 조회 없이 빈 items 다", async () => {
+  test("빈 q, 공백 q, 지울 문자뿐인 q 는 조회 없이 빈 items 다", async () => {
     const admin = setup();
-    for (const q of ["", "   "]) {
+    for (const q of ["", "   ", "()"]) {
       const r = await get({ knowledgeType: "topic_pattern", q });
       expect(r.status).toBe(200);
       expect(r.body).toEqual({ items: [] });

@@ -16,6 +16,7 @@ import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
+import { escapeIlikeForOr } from "#api/_lib/ilike.js";
 import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
 import { getSchoolCutType } from "#core/goal/calc/index.js";
 import { ymdIn } from "#core/time/day.js";
@@ -76,8 +77,7 @@ export const students = adminFactory
     let searchTruncated = false;
 
     if (term) {
-      // or() 는 콤마, 괄호로 구문을 끊고 %, _ 는 와일드카드라 공백으로 바꾼다.
-      const safe = term.replace(/[,()%_\\*]/g, " ").trim();
+      const safe = escapeIlikeForOr(term).trim();
       if (!safe) {
         return c.json({
           items: [],

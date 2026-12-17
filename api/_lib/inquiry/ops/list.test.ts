@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  escapeIlike,
   parseListQuery,
   toSessionListItem,
 } from "#api/_lib/inquiry/ops/list.js";
@@ -43,16 +42,6 @@ describe("parseListQuery", () => {
   it("배열로 들어온 값은 첫 값을 쓴다", () => {
     const r = parseListQuery({ page: ["2", "3"] });
     expect(r.ok && r.query.page).toBe(2);
-  });
-});
-
-describe("escapeIlike", () => {
-  it("와일드카드와 이스케이프 문자를 이스케이프한다", () => {
-    expect(escapeIlike("a%b_c\\d")).toBe("a\\%b\\_c\\\\d");
-  });
-
-  it("필터 구문을 깨는 쉼표와 괄호는 지운다", () => {
-    expect(escapeIlike("a,b(c)")).toBe("abc");
   });
 });
 

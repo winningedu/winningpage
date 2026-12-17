@@ -7,7 +7,7 @@
 // GET /:id: 회차 한 건. 목록 항목과 같은 모양이다. 없으면 404 NOT_FOUND.
 // 판단과 변환은 api/_lib/growth/ops/list.ts, 프로필 이름 붙이기는 reportItems.ts.
 
-import { escapeIlike, parseListQuery } from "#api/_lib/growth/ops/list.js";
+import { parseListQuery } from "#api/_lib/growth/ops/list.js";
 import {
   REPORT_COLUMNS,
   toReportItems,
@@ -20,6 +20,7 @@ import {
   ProblemError,
 } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
+import { escapeIlikeForOr } from "#api/_lib/ilike.js";
 import type { ReportListRow } from "#api/_lib/types.js";
 import {
   GROWTH_REPORT_ERROR,
@@ -59,7 +60,7 @@ export const growthReports = adminFactory
 
     let profileIds: string[] | null = null;
     if (q) {
-      const pattern = `%${escapeIlike(q)}%`;
+      const pattern = `%${escapeIlikeForOr(q)}%`;
       const { data, error } = await db
         .from("profiles")
         .select("id")

@@ -80,14 +80,6 @@ export function parseListQuery(
   };
 }
 
-/**
- * PostgREST ilike 패턴용 이스케이프. 와일드카드(%, _)와 이스케이프 문자(\)는
- * 리터럴로 바꾸고, or() 필터 구문을 깨는 쉼표와 괄호는 지운다.
- */
-export function escapeIlike(input: string): string {
-  return input.replace(/[,()]/g, "").replace(/[\\%_]/g, (c) => `\\${c}`);
-}
-
 export function toReportListItem(
   row: ReportListRow,
   profile: ProfileSummary | undefined,

@@ -219,11 +219,20 @@ describe("목표 대학 검색", () => {
     const q = queries[0];
     expect(hasCall(q, "eq", "is_active", true)).toBe(true);
     expect(hasCall(q, "eq", "cut_type", "normal")).toBe(true);
-    expect(hasCall(q, "ilike", "university_name", "%a\\%\\_\\\\b%")).toBe(true);
+    expect(hasCall(q, "ilike", "university_name", "%a\\%\\_b%")).toBe(true);
     expect(hasCall(q, "limit", 500)).toBe(true);
     expect((await get("/api/admission/university-search?term=")).status).toBe(
       400,
     );
+  });
+
+  test("지울 문자뿐인 검색어는 조회 없이 빈 목록이다", async () => {
+    setup({ goal_university_cuts: { data: [] } });
+    const res = await get(
+      `/api/admission/university-search?term=${encodeURIComponent("()")}`,
+    );
+    expect(res.status).toBe(200);
+    expect(queries).toHaveLength(0);
   });
 
   test("학과는 정확 일치, 빈 값과 중복을 뺀 이름 목록이다", async () => {

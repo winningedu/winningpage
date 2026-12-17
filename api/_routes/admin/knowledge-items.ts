@@ -6,6 +6,7 @@ import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
+import { escapeIlikeValue } from "#api/_lib/ilike.js";
 import {
   TITLES_SEARCH_LIMIT,
   type TitlesResponse,
@@ -13,11 +14,6 @@ import {
 } from "#shared/knowledge-item/contract.js";
 
 const TABLE = "winning_assessment_knowledge_items";
-
-/** ilike 의 \ % _ 를 글자 그대로 찾게 한다. */
-function escapeIlike(input: string): string {
-  return input.replace(/[\\%_]/g, (ch) => `\\${ch}`);
-}
 
 function toItems(
   rows: { id: string; title: string | null }[] | null,
@@ -47,12 +43,13 @@ export const knowledgeItems = adminFactory
       return c.json({ items: toItems(data) } satisfies TitlesResponse);
     }
 
-    if (!query.q) return c.json({ items: [] } satisfies TitlesResponse);
+    const pattern = escapeIlikeValue(query.q ?? "");
+    if (!pattern) return c.json({ items: [] } satisfies TitlesResponse);
     const { data, error } = await db
       .from(TABLE)
       .select("id, title")
       .eq("knowledge_type", query.knowledgeType)
-      .ilike("title", `%${escapeIlike(query.q)}%`)
+      .ilike("title", `%${pattern}%`)
       .order("title")
       .limit(TITLES_SEARCH_LIMIT);
     if (error) throw new Error(`자료 검색 실패: ${error.message}`);
