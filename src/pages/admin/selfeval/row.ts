@@ -12,7 +12,6 @@ import type {
   SelfevalSessionItem,
 } from "#shared/selfeval-session/contract.js";
 
-export type { SelfevalSessionItem };
 export type SelfevalTerminal = NonNullable<SelfevalSessionItem["terminal"]>;
 type ReportType = SelfevalSessionDetail["reports"][number]["type"];
 
