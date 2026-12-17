@@ -30,6 +30,7 @@ import {
 } from "@/pages/admin/products/packageValues";
 import { PRODUCTS_PATH } from "@/pages/admin/products/paths";
 import TenantScopeField from "@/pages/admin/products/TenantScopeField";
+import AdminPageHeader from "@/pages/admin/shared/AdminPageHeader";
 import { reportAdminError } from "@/pages/admin/shared/adminErrors";
 import { toastSuccess } from "@/pages/admin/shared/adminToast";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
@@ -105,132 +106,134 @@ export default function PackageForm({
   }
 
   return (
-    <form noValidate onSubmit={register} className="bg-white p-6 shadow-sm">
-      <h1 className="text-xl font-semibold">패키지 상품</h1>
+    <>
+      <AdminPageHeader title="패키지 상품" />
+      <form noValidate onSubmit={register} className="bg-white p-6 shadow-sm">
+        <fieldset disabled={!canEdit} className="flex max-w-xl flex-col gap-5">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor={PACKAGE_FIELD_IDS.category}>카테고리(필수)</Label>
+            <NativeSelect
+              {...fieldProps(
+                PACKAGE_FIELD_IDS.category,
+                errors[PACKAGE_FIELD_IDS.category],
+              )}
+              value={categoryKey}
+              disabled={product !== undefined}
+              onChange={(event) => setCategoryKey(event.target.value)}
+            >
+              <NativeSelectOption value="">선택</NativeSelectOption>
+              {categories.map((category) => (
+                <NativeSelectOption key={category.key} value={category.key}>
+                  {category.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <FieldError
+              id={PACKAGE_FIELD_IDS.category}
+              message={errors[PACKAGE_FIELD_IDS.category]}
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor={PACKAGE_FIELD_IDS.name}>패키지 상품명(필수)</Label>
+            <Input
+              {...fieldProps(
+                PACKAGE_FIELD_IDS.name,
+                errors[PACKAGE_FIELD_IDS.name],
+              )}
+              value={name}
+              maxLength={100}
+              placeholder="상품명을 작성해주세요"
+              onChange={(event) => setName(event.target.value)}
+            />
+            <FieldError
+              id={PACKAGE_FIELD_IDS.name}
+              message={errors[PACKAGE_FIELD_IDS.name]}
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="package-summary">상품 간단 설명</Label>
+            <Input
+              id="package-summary"
+              value={summary}
+              maxLength={500}
+              placeholder="설명을 작성해주세요(10% 할인 등)"
+              onChange={(event) => setSummary(event.target.value)}
+            />
+          </div>
+          <PackageComponentPicker
+            products={items.filter((item) => !item.is_bundle)}
+            picked={components}
+            errors={errors}
+            onChange={setComponents}
+          />
+          <TenantScopeField
+            id="package-tenant"
+            custom={custom}
+            tenantId={tenantId}
+            error={errors["package-tenant"]}
+            onCustomChange={setCustom}
+            onTenantChange={setTenantId}
+          />
+          <DisplayPeriodFields
+            startsOn={startsOn}
+            endsOn={endsOn}
+            startsOnError={errors[DISPLAY_PERIOD_IDS.startsOn]}
+            endsOnError={errors[DISPLAY_PERIOD_IDS.endsOn]}
+            onStartsOnChange={setStartsOn}
+            onEndsOnChange={setEndsOn}
+          />
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="package-list-price">정상가(원) (필수)</Label>
+            <Input
+              {...fieldProps(
+                "package-list-price",
+                errors["package-list-price"],
+              )}
+              type="number"
+              min={0}
+              step={1}
+              value={listPrice}
+              placeholder="정상가를 작성해주세요."
+              onChange={(event) => setListPrice(event.target.value)}
+            />
+            <FieldError
+              id="package-list-price"
+              message={errors["package-list-price"]}
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="package-price">판매가격(원) (필수)</Label>
+            <Input
+              {...fieldProps("package-price", errors["package-price"])}
+              type="number"
+              min={0}
+              step={1}
+              value={price}
+              placeholder="판매가격을 작성해주세요."
+              onChange={(event) => setPrice(event.target.value)}
+            />
+            <FieldError id="package-price" message={errors["package-price"]} />
+          </div>
+          <StatusSelect value={status} onChange={setStatus} />
+          <RecommendChoices value={recommended} onChange={setRecommended} />
+        </fieldset>
 
-      <fieldset
-        disabled={!canEdit}
-        className="mt-6 flex max-w-xl flex-col gap-5"
-      >
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={PACKAGE_FIELD_IDS.category}>카테고리(필수)</Label>
-          <NativeSelect
-            {...fieldProps(
-              PACKAGE_FIELD_IDS.category,
-              errors[PACKAGE_FIELD_IDS.category],
-            )}
-            value={categoryKey}
-            disabled={product !== undefined}
-            onChange={(event) => setCategoryKey(event.target.value)}
+        <div className="mt-6 flex justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            onClick={() => navigate(PRODUCTS_PATH)}
           >
-            <NativeSelectOption value="">선택</NativeSelectOption>
-            {categories.map((category) => (
-              <NativeSelectOption key={category.key} value={category.key}>
-                {category.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-          <FieldError
-            id={PACKAGE_FIELD_IDS.category}
-            message={errors[PACKAGE_FIELD_IDS.category]}
-          />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={PACKAGE_FIELD_IDS.name}>패키지 상품명(필수)</Label>
-          <Input
-            {...fieldProps(
-              PACKAGE_FIELD_IDS.name,
-              errors[PACKAGE_FIELD_IDS.name],
-            )}
-            value={name}
-            maxLength={100}
-            placeholder="상품명을 작성해주세요"
-            onChange={(event) => setName(event.target.value)}
-          />
-          <FieldError
-            id={PACKAGE_FIELD_IDS.name}
-            message={errors[PACKAGE_FIELD_IDS.name]}
-          />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="package-summary">상품 간단 설명</Label>
-          <Input
-            id="package-summary"
-            value={summary}
-            maxLength={500}
-            placeholder="설명을 작성해주세요(10% 할인 등)"
-            onChange={(event) => setSummary(event.target.value)}
-          />
-        </div>
-        <PackageComponentPicker
-          products={items.filter((item) => !item.is_bundle)}
-          picked={components}
-          errors={errors}
-          onChange={setComponents}
-        />
-        <TenantScopeField
-          id="package-tenant"
-          custom={custom}
-          tenantId={tenantId}
-          error={errors["package-tenant"]}
-          onCustomChange={setCustom}
-          onTenantChange={setTenantId}
-        />
-        <DisplayPeriodFields
-          startsOn={startsOn}
-          endsOn={endsOn}
-          startsOnError={errors[DISPLAY_PERIOD_IDS.startsOn]}
-          endsOnError={errors[DISPLAY_PERIOD_IDS.endsOn]}
-          onStartsOnChange={setStartsOn}
-          onEndsOnChange={setEndsOn}
-        />
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="package-list-price">정상가(원) (필수)</Label>
-          <Input
-            {...fieldProps("package-list-price", errors["package-list-price"])}
-            type="number"
-            min={0}
-            step={1}
-            value={listPrice}
-            placeholder="정상가를 작성해주세요."
-            onChange={(event) => setListPrice(event.target.value)}
-          />
-          <FieldError
-            id="package-list-price"
-            message={errors["package-list-price"]}
-          />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="package-price">판매가격(원) (필수)</Label>
-          <Input
-            {...fieldProps("package-price", errors["package-price"])}
-            type="number"
-            min={0}
-            step={1}
-            value={price}
-            placeholder="판매가격을 작성해주세요."
-            onChange={(event) => setPrice(event.target.value)}
-          />
-          <FieldError id="package-price" message={errors["package-price"]} />
-        </div>
-        <StatusSelect value={status} onChange={setStatus} />
-        <RecommendChoices value={recommended} onChange={setRecommended} />
-      </fieldset>
-
-      <div className="mt-8 flex justify-end gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => navigate(PRODUCTS_PATH)}
-        >
-          뒤로가기
-        </Button>
-        {canEdit && (
-          <Button type="submit" disabled={saving}>
-            등록
+            뒤로가기
           </Button>
-        )}
-      </div>
-    </form>
+          {canEdit && (
+            <Button type="submit" size="lg" disabled={saving}>
+              등록
+            </Button>
+          )}
+        </div>
+      </form>
+    </>
   );
 }

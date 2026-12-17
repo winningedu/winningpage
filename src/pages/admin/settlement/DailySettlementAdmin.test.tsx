@@ -92,6 +92,15 @@ beforeEach(() => {
 });
 
 describe("DailySettlementAdmin", () => {
+  test("화면 제목 아래에 마감 안내 설명 문구를 보인다", () => {
+    renderDaily();
+
+    const title = screen.getByRole("heading", { level: 1, name: "일일 정산" });
+    expect(title.nextElementSibling?.textContent).toBe(
+      "일자별 매출과 환불을 자동 집계합니다. 지난 날의 거래가 확정되면 마감 처리하세요.",
+    );
+  });
+
   test("칸 순서대로 줄을 그리고 미마감 줄에만 마감 처리 버튼을 둔다", async () => {
     renderDaily();
     const rows = await screen.findAllByRole("row");
@@ -101,11 +110,11 @@ describe("DailySettlementAdmin", () => {
     expect(header).toEqual([
       "번호",
       "정산일",
-      "판매금액",
-      "감면액",
-      "실납부금액",
-      "환불금액",
-      "순매출액",
+      "판매금액(원)",
+      "감면액(원)",
+      "실납부금액(원)",
+      "환불금액(원)",
+      "순매출액(원)",
       "상태",
       "관리",
     ]);
@@ -113,7 +122,7 @@ describe("DailySettlementAdmin", () => {
     expect(within(today as HTMLElement).getByText("미마감")).toBeTruthy();
     expect(within(today as HTMLElement).queryByRole("button")).toBeNull();
     expect(within(open as HTMLElement).getByText("미마감")).toBeTruthy();
-    expect(within(open as HTMLElement).getByText("18,000원")).toBeTruthy();
+    expect(within(open as HTMLElement).getByText("18,000")).toBeTruthy();
     expect(
       within(open as HTMLElement).getByRole("button", { name: "마감 처리" }),
     ).toBeTruthy();

@@ -194,6 +194,25 @@ test("화면은 위에서부터 전체 요약, 기간별 요약, 상세 순서�
   ).toBeInTheDocument();
 });
 
+test("화면 맨 위의 제목 h1 은 매출/환불 관리 하나다", async () => {
+  renderScreen();
+  await screen.findByText("목표결제자");
+
+  expect(
+    screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent),
+  ).toEqual(["매출/환불 관리"]);
+});
+
+test("화면 제목 아래에 함께 갱신되는 값을 알리는 설명 문구를 보인다", async () => {
+  renderScreen();
+  await screen.findByText("목표결제자");
+
+  const title = screen.getByRole("heading", { level: 1 });
+  expect(title.nextElementSibling?.textContent).toBe(
+    "기간을 선택하면 매출, 할인, 환불, 순매출 현황이 함께 갱신됩니다.",
+  );
+});
+
 test("화면 제목은 매출/환불 관리다", () => {
   expect(revenueConfigs.revenue?.title).toBe("매출/환불 관리");
 });
@@ -438,9 +457,9 @@ test("칸은 결제 일시부터 환불처리까지 12칸이다", async () => {
     "연락처",
     "이용 서비스",
     "이용 학생",
-    "정상가",
-    "할인가",
-    "판매가",
+    "정상가(원)",
+    "할인가(원)",
+    "판매가(원)",
     "결제수단",
     "승인번호",
     "상태",
@@ -480,9 +499,9 @@ test("줄은 결제 일시, 가린 연락처, 정상가, 할인가, 판매가를
     "010-****-1234",
     "[이용권] 학습진단",
     "QA학생",
-    "10,000원",
-    "2,000원",
-    "8,000원",
+    "10,000",
+    "2,000",
+    "8,000",
   ]);
   expect(second?.querySelectorAll("td")[2]).toHaveTextContent("-");
 });
@@ -516,8 +535,8 @@ test("상품 둘인 결제는 줄마다 금액이 다르고 주문 단위 칸은
     .slice(1)
     .map((tr) => [...tr.querySelectorAll("td")].map((td) => td.textContent));
   expect(lines.map((cells) => cells.slice(5, 8))).toEqual([
-    ["100,000원", "26,666원", "73,334원"],
-    ["50,000원", "3,333원", "46,667원"],
+    ["100,000", "26,666", "73,334"],
+    ["50,000", "3,333", "46,667"],
   ]);
   const orderCells = (cells: (string | null)[]) => [
     ...cells.slice(0, 3),

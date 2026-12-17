@@ -34,6 +34,7 @@ import { PRODUCTS_PATH } from "@/pages/admin/products/paths";
 import RadioChoices from "@/pages/admin/products/RadioChoices";
 import TenantScopeField from "@/pages/admin/products/TenantScopeField";
 import type { ProductStatus } from "@/pages/admin/products/types";
+import AdminPageHeader from "@/pages/admin/shared/AdminPageHeader";
 import { reportAdminError } from "@/pages/admin/shared/adminErrors";
 import { toastSuccess } from "@/pages/admin/shared/adminToast";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
@@ -355,191 +356,194 @@ export default function ProductForm({
   }
 
   return (
-    <form noValidate onSubmit={register} className="bg-white p-6 shadow-sm">
-      <h1 className="text-xl font-semibold">단일 상품</h1>
-
-      <fieldset
-        disabled={!canEdit}
-        className="mt-6 flex max-w-xl flex-col gap-5"
-      >
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="product-category">카테고리(필수)</Label>
-          <NativeSelect
-            {...fieldProps(FIELD_ID.category, errors.category)}
-            // 상품을 다른 카테고리로 옮길 수 있는지는 정해지지 않아(PRD-03#4) 수정에서는 바꾸지 않는다.
-            disabled={product !== undefined}
-            value={categoryKey}
-            onChange={(event) => setCategoryKey(event.target.value)}
-          >
-            <NativeSelectOption value="">선택</NativeSelectOption>
-            {categories.map((category) => (
-              <NativeSelectOption key={category.key} value={category.key}>
-                {category.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-          <FieldError id={FIELD_ID.category} message={errors.category} />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="product-name">상품명(필수)</Label>
-          <Input
-            {...fieldProps(FIELD_ID.name, errors.name)}
-            value={name}
-            maxLength={100}
-            placeholder="상품명을 작성해주세요"
-            onChange={(event) => setName(event.target.value)}
-          />
-          <FieldError id={FIELD_ID.name} message={errors.name} />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="product-summary">상품 간단 설명</Label>
-          <Input
-            id="product-summary"
-            value={summary}
-            maxLength={500}
-            placeholder="설명을 작성해주세요(10% 할인 등)"
-            onChange={(event) => setSummary(event.target.value)}
-          />
-        </div>
-        <TenantScopeField
-          id={FIELD_ID.tenant}
-          custom={custom}
-          tenantId={tenantId}
-          error={errors.tenant}
-          onCustomChange={setCustom}
-          onTenantChange={setTenantId}
-        />
-        <DisplayPeriodFields
-          startsOn={startsOn}
-          endsOn={endsOn}
-          startsOnError={errors.startsOn}
-          endsOnError={errors.endsOn}
-          onStartsOnChange={setStartsOn}
-          onEndsOnChange={setEndsOn}
-        />
-        <RadioChoices
-          legend="유효기간 설정"
-          name="product-validity-unit"
-          choices={VALIDITY_CHOICES}
-          selected={unit}
-          onSelect={setUnit}
-        >
-          <div className="flex items-center gap-2">
-            <Input
-              {...fieldProps(FIELD_ID.validity, errors.validity)}
-              type="number"
-              min={1}
-              step={1}
-              aria-label="유효기간 숫자"
-              className="w-32"
-              readOnly={fixedValidity}
-              value={fixedValidity ? PASS_VALIDITY_DAYS : validityValue}
-              onChange={(event) => setValidityValue(event.target.value)}
-            />
-            <span className="text-sm">{unit === "day" ? "일" : "월"}</span>
+    <>
+      <AdminPageHeader title="단일 상품" />
+      <form noValidate onSubmit={register} className="bg-white p-6 shadow-sm">
+        <fieldset disabled={!canEdit} className="flex max-w-xl flex-col gap-5">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="product-category">카테고리(필수)</Label>
+            <NativeSelect
+              {...fieldProps(FIELD_ID.category, errors.category)}
+              // 상품을 다른 카테고리로 옮길 수 있는지는 정해지지 않아(PRD-03#4) 수정에서는 바꾸지 않는다.
+              disabled={product !== undefined}
+              value={categoryKey}
+              onChange={(event) => setCategoryKey(event.target.value)}
+            >
+              <NativeSelectOption value="">선택</NativeSelectOption>
+              {categories.map((category) => (
+                <NativeSelectOption key={category.key} value={category.key}>
+                  {category.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <FieldError id={FIELD_ID.category} message={errors.category} />
           </div>
-          {fixedValidity && (
-            <p className="text-sm text-gray-500">
-              횟수 상품은 구매일부터 {PASS_VALIDITY_DAYS}일까지 써요.
-            </p>
-          )}
-          <FieldError id={FIELD_ID.validity} message={errors.validity} />
-        </RadioChoices>
-        <RadioChoices
-          legend="횟수 설정"
-          name="product-count-mode"
-          choices={COUNT_CHOICES}
-          selected={countMode}
-          onSelect={setCountMode}
-        >
-          {countMode === "count" && (
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="product-name">상품명(필수)</Label>
+            <Input
+              {...fieldProps(FIELD_ID.name, errors.name)}
+              value={name}
+              maxLength={100}
+              placeholder="상품명을 작성해주세요"
+              onChange={(event) => setName(event.target.value)}
+            />
+            <FieldError id={FIELD_ID.name} message={errors.name} />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="product-summary">상품 간단 설명</Label>
+            <Input
+              id="product-summary"
+              value={summary}
+              maxLength={500}
+              placeholder="설명을 작성해주세요(10% 할인 등)"
+              onChange={(event) => setSummary(event.target.value)}
+            />
+          </div>
+          <TenantScopeField
+            id={FIELD_ID.tenant}
+            custom={custom}
+            tenantId={tenantId}
+            error={errors.tenant}
+            onCustomChange={setCustom}
+            onTenantChange={setTenantId}
+          />
+          <DisplayPeriodFields
+            startsOn={startsOn}
+            endsOn={endsOn}
+            startsOnError={errors.startsOn}
+            endsOnError={errors.endsOn}
+            onStartsOnChange={setStartsOn}
+            onEndsOnChange={setEndsOn}
+          />
+          <RadioChoices
+            legend="유효기간 설정"
+            name="product-validity-unit"
+            choices={VALIDITY_CHOICES}
+            selected={unit}
+            onSelect={setUnit}
+          >
             <div className="flex items-center gap-2">
               <Input
-                {...fieldProps(FIELD_ID.count, errors.count)}
+                {...fieldProps(FIELD_ID.validity, errors.validity)}
                 type="number"
                 min={1}
                 step={1}
-                aria-label="사용 가능 횟수 숫자"
+                aria-label="유효기간 숫자"
                 className="w-32"
-                value={count}
-                onChange={(event) => setCount(event.target.value)}
+                readOnly={fixedValidity}
+                value={fixedValidity ? PASS_VALIDITY_DAYS : validityValue}
+                onChange={(event) => setValidityValue(event.target.value)}
               />
-              <span className="text-sm">회</span>
+              <span className="text-sm">{unit === "day" ? "일" : "월"}</span>
             </div>
-          )}
-          <FieldError id={FIELD_ID.count} message={errors.count} />
-        </RadioChoices>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="product-list-price">정상가(원) (필수)</Label>
-          <Input
-            {...fieldProps(FIELD_ID.listPrice, errors.listPrice)}
-            type="number"
-            min={0}
-            step={1}
-            value={listPrice}
-            placeholder="정상가를 작성해주세요."
-            onChange={(event) => setListPrice(event.target.value)}
-          />
-          <FieldError id={FIELD_ID.listPrice} message={errors.listPrice} />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="product-discount-rate">할인율(%)</Label>
-          <Input
-            {...fieldProps(FIELD_ID.discountRate, errors.discountRate)}
-            type="number"
-            min={1}
-            max={99}
-            step={1}
-            value={discountRateText}
-            placeholder="할인율을 작성해주세요."
-            onChange={(event) => setDiscountRateText(event.target.value)}
-          />
-          <FieldError
-            id={FIELD_ID.discountRate}
-            message={errors.discountRate}
-          />
-        </div>
-        {longTermDiscount && (
+            {fixedValidity && (
+              <p className="text-sm text-muted-foreground">
+                횟수 상품은 구매일부터 {PASS_VALIDITY_DAYS}일까지 써요.
+              </p>
+            )}
+            <FieldError id={FIELD_ID.validity} message={errors.validity} />
+          </RadioChoices>
+          <RadioChoices
+            legend="횟수 설정"
+            name="product-count-mode"
+            choices={COUNT_CHOICES}
+            selected={countMode}
+            onSelect={setCountMode}
+          >
+            {countMode === "count" && (
+              <div className="flex items-center gap-2">
+                <Input
+                  {...fieldProps(FIELD_ID.count, errors.count)}
+                  type="number"
+                  min={1}
+                  step={1}
+                  aria-label="사용 가능 횟수 숫자"
+                  className="w-32"
+                  value={count}
+                  onChange={(event) => setCount(event.target.value)}
+                />
+                <span className="text-sm">회</span>
+              </div>
+            )}
+            <FieldError id={FIELD_ID.count} message={errors.count} />
+          </RadioChoices>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="product-base-monthly-price">기준 월 정가(원)</Label>
+            <Label htmlFor="product-list-price">정상가(원) (필수)</Label>
             <Input
-              {...fieldProps(FIELD_ID.basePrice, errors.basePrice)}
+              {...fieldProps(FIELD_ID.listPrice, errors.listPrice)}
+              type="number"
+              min={0}
+              step={1}
+              value={listPrice}
+              placeholder="정상가를 작성해주세요."
+              onChange={(event) => setListPrice(event.target.value)}
+            />
+            <FieldError id={FIELD_ID.listPrice} message={errors.listPrice} />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="product-discount-rate">할인율(%)</Label>
+            <Input
+              {...fieldProps(FIELD_ID.discountRate, errors.discountRate)}
               type="number"
               min={1}
+              max={99}
               step={1}
-              value={basePrice}
-              onChange={(event) => setBasePrice(event.target.value)}
+              value={discountRateText}
+              placeholder="할인율을 작성해주세요."
+              onChange={(event) => setDiscountRateText(event.target.value)}
             />
-            <FieldError id={FIELD_ID.basePrice} message={errors.basePrice} />
+            <FieldError
+              id={FIELD_ID.discountRate}
+              message={errors.discountRate}
+            />
           </div>
-        )}
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="product-price">판매가격 (자동 필수입력되도록)</Label>
-          <Input
-            id="product-price"
-            readOnly
-            value={price ?? ""}
-            placeholder="자동입력"
-          />
-        </div>
-        <StatusSelect value={status} onChange={setStatus} />
-        <RecommendChoices value={recommended} onChange={setRecommended} />
-      </fieldset>
+          {longTermDiscount && (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="product-base-monthly-price">
+                기준 월 정가(원)
+              </Label>
+              <Input
+                {...fieldProps(FIELD_ID.basePrice, errors.basePrice)}
+                type="number"
+                min={1}
+                step={1}
+                value={basePrice}
+                onChange={(event) => setBasePrice(event.target.value)}
+              />
+              <FieldError id={FIELD_ID.basePrice} message={errors.basePrice} />
+            </div>
+          )}
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="product-price">
+              판매가격 (자동 필수입력되도록)
+            </Label>
+            <Input
+              id="product-price"
+              readOnly
+              value={price ?? ""}
+              placeholder="자동입력"
+            />
+          </div>
+          <StatusSelect value={status} onChange={setStatus} />
+          <RecommendChoices value={recommended} onChange={setRecommended} />
+        </fieldset>
 
-      <div className="mt-8 flex justify-end gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => navigate(PRODUCTS_PATH)}
-        >
-          뒤로가기
-        </Button>
-        {canEdit && (
-          <Button type="submit" disabled={create.isPending}>
-            등록
+        <div className="mt-6 flex justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            onClick={() => navigate(PRODUCTS_PATH)}
+          >
+            뒤로가기
           </Button>
-        )}
-      </div>
-    </form>
+          {canEdit && (
+            <Button type="submit" size="lg" disabled={create.isPending}>
+              등록
+            </Button>
+          )}
+        </div>
+      </form>
+    </>
   );
 }

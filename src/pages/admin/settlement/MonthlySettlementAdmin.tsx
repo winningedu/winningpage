@@ -11,9 +11,11 @@ import {
 import { ApiError } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
 import { settlementMonthlyQuery } from "@/pages/admin/settlement/api";
+import AdminPageHeader from "@/pages/admin/shared/AdminPageHeader";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
-import { downloadCsv, formatValue } from "@/pages/admin/shared/csvExport";
+import { downloadCsv } from "@/pages/admin/shared/csvExport";
+import { formatAmount } from "@/pages/admin/shared/formatAmount";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 
@@ -80,13 +82,21 @@ export default function MonthlySettlementAdmin() {
   return (
     <div>
       {gate}
-      <div className="mb-6 flex items-center justify-between gap-2 bg-white px-6 py-5 shadow-sm">
-        <h1 className="text-xl font-semibold">월별 정산</h1>
-        <Button type="button" size="lg" onClick={requestExport}>
-          <Download size={14} aria-hidden="true" />
-          엑셀 다운로드
-        </Button>
-      </div>
+      <AdminPageHeader
+        title="월별 정산"
+        description="일일 정산을 월 단위로 합산합니다. 회계 보고 기준 자료로 활용하세요."
+        actions={
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            onClick={requestExport}
+          >
+            <Download size={14} aria-hidden="true" />
+            엑셀 다운로드
+          </Button>
+        }
+      />
 
       <p className="mb-4 text-sm text-muted-foreground">
         이 화면의 매출은 실 납부금액 합계이고 환불은 환불 처리 대장의
@@ -96,7 +106,7 @@ export default function MonthlySettlementAdmin() {
       </p>
 
       {error && (
-        <div role="alert" className="mb-4 text-sm font-medium text-red-600">
+        <div role="alert" className="mb-4 text-sm font-medium text-destructive">
           {error}
         </div>
       )}
@@ -121,7 +131,9 @@ export default function MonthlySettlementAdmin() {
                         column.type === "money" && "text-right tabular-nums",
                       )}
                     >
-                      {column.label}
+                      {column.type === "money"
+                        ? `${column.label}(원)`
+                        : column.label}
                     </TableHead>
                   ))}
                 </TableRow>
@@ -153,7 +165,7 @@ export default function MonthlySettlementAdmin() {
                               "text-destructive",
                           )}
                         >
-                          {formatValue(row[key], "money")}
+                          {formatAmount(row[key])}
                         </TableCell>
                       ))}
                       <TableCell className="px-3 py-3">{row.note}</TableCell>

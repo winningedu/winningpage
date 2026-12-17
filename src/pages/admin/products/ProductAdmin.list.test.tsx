@@ -97,9 +97,9 @@ test("표 칸은 명세 순서이고 정상가, 할인율, 판매가, 상태, �
     "추천배지",
     "카테고리",
     "상품명",
-    "정상가",
+    "정상가(원)",
     "할인율",
-    "판매가",
+    "판매가(원)",
     "상태",
     "등록일자",
     "관리하기",
@@ -114,9 +114,9 @@ test("표 칸은 명세 순서이고 정상가, 할인율, 판매가, 상태, �
     "ON",
     "성장설계",
     "성장설계 1개월",
-    "75,000원",
+    "75,000",
     "10%",
-    "67,500원",
+    "67,500",
     "판매 중",
     "2026. 09. 14",
     "수정",
@@ -129,9 +129,9 @@ test("표 칸은 명세 순서이고 정상가, 할인율, 판매가, 상태, �
     "ON",
     "심화탐구",
     "심화탐구 묶음",
-    "10,000원",
+    "10,000",
     "10%",
-    "9,000원",
+    "9,000",
     "판매 중",
     "2026. 09. 14",
     "수정",
@@ -140,7 +140,7 @@ test("표 칸은 명세 순서이고 정상가, 할인율, 판매가, 상태, �
   const cells = within(single as HTMLElement)
     .getAllByRole("cell")
     .map((cell) => cell.textContent);
-  expect(cells.slice(3, 6)).toEqual(["5,000원", "-", "-"]);
+  expect(cells.slice(3, 6)).toEqual(["5,000", "-", "-"]);
 });
 
 test("패키지 줄의 상품명은 첫 구성 상품 이름 뒤에 외 N개를 붙인다", async () => {
@@ -362,4 +362,14 @@ test("PRD-01#1.2 오른쪽은 탭 다음 검색줄과 버튼 다음 상품 표 �
   expect(follows(search, searchButton)).toBe(true);
   expect(follows(searchButton, register)).toBe(true);
   expect(follows(register, table)).toBe(true);
+});
+
+// 세로로 쌓이는 좁은 화면에서 items-start 때문에 상자가 표 폭을 따라 늘어나지 않아야 한다.
+// jsdom은 레이아웃을 계산하지 않으므로 표를 담은 흰 상자의 폭 클래스로 확인한다.
+test("좁은 화면에서 목록 상자는 화면 폭을 넘지 않는다", async () => {
+  renderProducts();
+  const region = await screen.findByRole("region", { name: "상품 목록" });
+  const box = region.closest(".bg-white");
+  expect(box).not.toBeNull();
+  expect(box).toHaveClass("w-full", "min-w-0");
 });
