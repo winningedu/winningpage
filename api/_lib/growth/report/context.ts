@@ -21,6 +21,7 @@ import { careerChanged } from "#api/_lib/growth/session.js";
 import { analysisRange, omittedSections } from "#api/_lib/growth/tracks.js";
 import type { ActivityRow, HighGrade, Track } from "#api/_lib/growth/types.js";
 import type { Tables } from "#core/db/database.types.js";
+import { isRecord } from "#shared/common/isRecord.js";
 
 /** activity_records 행 중 컨텍스트에 필요한 열(activity_records 마이그레이션 컬럼명 그대로). */
 export type ActivityRecordRow = ActivityRow & {
@@ -311,10 +312,6 @@ export function universitiesWithCuts(
   });
 }
 
-function isPlainObject(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
-
 const CURRENT_GRADE: Record<Track, HighGrade> = {
   고1: "고1",
   고2: "고2",
@@ -356,7 +353,7 @@ const EMPTY_GRADES: ReportContext["grades"] = {
 
 function isGradeSemester(v: unknown): v is ContextGradeSemester {
   return (
-    isPlainObject(v) &&
+    isRecord(v) &&
     typeof v.key === "string" &&
     (v.average === null || typeof v.average === "number") &&
     (v.source === null || v.source === "direct" || v.source === "goal")
@@ -366,7 +363,7 @@ function isGradeSemester(v: unknown): v is ContextGradeSemester {
 /** 저장된 grade_inputs 가 계약 모양이면 그대로, 아니면 빈 구조. */
 function parseGradeInputs(v: unknown): ReportContext["grades"] {
   if (
-    isPlainObject(v) &&
+    isRecord(v) &&
     (v.system === null || v.system === "five" || v.system === "nine") &&
     Array.isArray(v.semesters) &&
     v.semesters.every(isGradeSemester) &&
@@ -378,7 +375,7 @@ function parseGradeInputs(v: unknown): ReportContext["grades"] {
 }
 
 function surveyCareer(survey: unknown): string | null {
-  return isPlainObject(survey) ? pickName(survey[SURVEY_CAREER_KEY]) : null;
+  return isRecord(survey) ? pickName(survey[SURVEY_CAREER_KEY]) : null;
 }
 
 /** 회차 행과 조회 결과로 8단계 공통 컨텍스트를 만든다. */
@@ -395,9 +392,7 @@ export function buildReportContext(
     .filter((a): a is ActivityRecordRow => a !== undefined);
   const activities = filterMaterialActivities(picked).map(toContextActivity);
 
-  const survey = isPlainObject(report.survey_answers)
-    ? report.survey_answers
-    : {};
+  const survey = isRecord(report.survey_answers) ? report.survey_answers : {};
   const noFirstYearData =
     track !== "고1" && !activities.some((a) => a.gradeLabel === "고1");
   const omitted = omittedSections(track, { noFirstYearData });

@@ -23,8 +23,9 @@ import {
   NAV_CELL_GAP,
   NAV_CELL_W,
 } from "@/data/navigation";
-import { cleanText, isSameObject, useNavGroups } from "@/hooks/useNavGroups";
+import { isSameObject, useNavGroups } from "@/hooks/useNavGroups";
 import { useSignupEnabled } from "@/hooks/useSignupEnabled";
+import { cleanText } from "@/lib/cleanText";
 import { clearAllDrafts } from "@/lib/diagnosisDraft";
 import { api } from "@/lib/http/client";
 import { classifyMember, getMemberLabel } from "@/lib/memberAccess";

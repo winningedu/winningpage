@@ -194,17 +194,6 @@ export const couponListSchema = z.object({
   tenants: z.array(z.object({ id: z.string(), name: z.string() })).nullable(),
 });
 
-export const couponKeys = {
-  all: ["admin", "coupons"] as const,
-  list: () => [...couponKeys.all, "list"] as const,
-  detail: (id: string) => [...couponKeys.all, "detail", id] as const,
-  redemptions: (couponId: string) =>
-    [...couponKeys.all, "redemptions", couponId] as const,
-  grants: (couponId: string) =>
-    [...couponKeys.all, "grants", couponId] as const,
-  userSearch: (q: string) => [...couponKeys.all, "user-search", q] as const,
-};
-
 // 사용자 이름은 서버가 profiles 에서 붙인다. 조회에 실패했거나 게스트 결제면 null 이다.
 export const userSummarySchema = z
   .object({ name: z.string().nullable(), email: z.string().nullable() })

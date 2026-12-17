@@ -19,7 +19,7 @@ vi.mock("@/pages/admin/hq-dashboard/api", () => ({
   fetchHqTenants: vi.fn(),
   fetchHqUsage: vi.fn(),
 }));
-vi.mock("@/pages/admin/shared/xlsxDownload", () => ({
+vi.mock("@/lib/xlsx/download", () => ({
   triggerXlsxDownload: vi.fn(),
 }));
 vi.mock("@/pages/admin/shared/SensitiveActionGate", () => ({
@@ -35,10 +35,10 @@ vi.mock("@/pages/admin/shared/SensitiveActionGate", () => ({
 }));
 
 import * as XLSX from "xlsx";
+import { triggerXlsxDownload } from "@/lib/xlsx/download";
 import type { HqTenantRow, HqUsageRow } from "@/pages/admin/hq-dashboard/api";
 import * as api from "@/pages/admin/hq-dashboard/api";
 import TenantOverview from "@/pages/admin/hq-dashboard/TenantOverview";
-import { triggerXlsxDownload } from "@/pages/admin/shared/xlsxDownload";
 
 function row(overrides: Partial<HqTenantRow> = {}): HqTenantRow {
   return {

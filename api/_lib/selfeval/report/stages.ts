@@ -4,6 +4,7 @@
 import { dotDate } from "#api/_lib/selfeval/report/date.js";
 import type { StageSource } from "#api/_lib/selfeval/report/types.js";
 import type { GrowthSnapshot } from "#api/_lib/selfeval/types.js";
+import { isRecord } from "#shared/common/isRecord.js";
 
 interface GoalTargets {
   ideal_university: string | null;
@@ -11,9 +12,6 @@ interface GoalTargets {
   min_university: string | null;
   min_department: string | null;
 }
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** 학습진단 최신 완료 결과의 학생용 첫 줄(payload.headlineLines)과 진단일. */
 export function diagnosisSource(

@@ -6,6 +6,7 @@ import { decideReplyOutcome } from "#api/_lib/inquiry/reply.js";
 import { gateFor } from "#api/_lib/inquiry/session.js";
 import type { ActivityFields, SessionStatus } from "#api/_lib/inquiry/types.js";
 import type { CompleteInput, CompleteResult } from "#api/_lib/types.js";
+import { isRecord } from "#shared/common/isRecord.js";
 
 export type FinalizeBodyResult =
   | { ok: true; sessionId: string; fields: ActivityFields }
@@ -62,10 +63,6 @@ export function precheckFinalize(
         ? "평가 리포트를 먼저 받아 주세요."
         : "이미 닫힌 세션이에요.",
   };
-}
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
 const idOrNull = (v: unknown): string | null =>

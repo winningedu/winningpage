@@ -6,6 +6,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { TEACHER_ERROR } from "#shared/console/contract.js";
+import { PAGE_SIZE_DEFAULT } from "#shared/console/students.js";
 import { accountsResponseSchema } from "#shared/console/teachers/accounts.js";
 import {
   type ReissueRequest,
@@ -56,7 +57,7 @@ import { useConsoleMe, useGradeLabel } from "@/pages/console/useConsoleMe";
 import { CONSOLE_LIST_KEY, usePagedList } from "@/pages/console/usePagedList";
 import { usePageParam } from "@/pages/console/usePageParam";
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = PAGE_SIZE_DEFAULT;
 const SELF_MESSAGE = "본인 계정은 비활성화할 수 없어요";
 const FAILED_MESSAGE = "처리하지 못했어요. 잠시 뒤 다시 시도해 주세요";
 

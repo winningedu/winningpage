@@ -26,6 +26,7 @@
 //   {chips:[{label,value}]}   → 칩마다 "label: value" 한 줄씩 셀 안
 //     개행(\n)으로 이어붙인다(엑셀 Alt+Enter 줄바꿈과 동일한 형태로
 //     보인다). 빈 배열은 빈 문자열.
+
 import * as XLSX from "xlsx";
 import {
   defaultNewColumnRole,
@@ -37,13 +38,8 @@ import {
   validateTableBlock,
 } from "@/components/admission/editor/tableEditorValidation";
 import type { Cell, Column, TableBlock } from "@/lib/admissionDoc";
-
-// 엑셀 셀 문자 수 한도(SheetJS가 XLSX.writeFile 시점에 실제로 이 값으로
-// throw한다 — 직접 재현 확인함). 사전 검사로 이 예외를 만나기 전에
-// 막는다.
-// export: TableBlockEditor.test.tsx(옛 verify-admission-table-editor.mjs
-// 14b/14c)가 32,767자 한도 자체를 직접 단언한다.
-export const MAX_XLSX_CELL_LENGTH = 32767;
+import { MAX_XLSX_CELL_LENGTH } from "@/lib/xlsx/cells";
+import { pad2, triggerXlsxDownload } from "@/lib/xlsx/download";
 
 const BADGE_HAS_SUFFIX = " [최저있음]";
 const BADGE_NONE_SUFFIX = " [최저없음]";
@@ -214,10 +210,6 @@ function buildFormatSheet(block: TableBlock): XLSX.WorkSheet {
   return XLSX.utils.aoa_to_sheet(rows);
 }
 
-function pad2(n: number): string {
-  return String(n).padStart(2, "0");
-}
-
 function sanitizeFileNamePart(value: unknown): string {
   return String(value || "")
     .replace(/[\\/:*?"<>|]/g, "_")
@@ -271,12 +263,12 @@ export function exportTableBlockToXlsx(
   const workbook = buildTableBlockWorkbook(block);
   const fileName = buildXlsxFileName({ ...meta, variant: block.variant });
   if (typeof document !== "undefined") {
-    triggerBrowserDownload(workbook, fileName);
+    triggerXlsxDownload(workbook, fileName);
   }
   // workbook을 함께 반환한다 — 노드 검증 스크립트가 document 없이도(다운로드
   // 트리거 없이) 결과 워크북 내용(시트/병합/셀 값)을 직접 검사할 수 있게
   // 하기 위함(XLSX.writeFile 자체 환경 감지에 기대지 않는 이유는 아래
-  // triggerBrowserDownload 주석 참고).
+  // triggerXlsxDownload 주석 참고).
   return { ok: true, oversized: [], fileName, workbook };
 }
 
@@ -299,19 +291,6 @@ export function buildTableBlockWorkbook(block: TableBlock): XLSX.WorkBook {
 // 브라우저 번들)에서는 typeof document !== 'undefined'이므로 정상
 // 동작하고, 노드 검증에서는 이 분기를 타지 않아 워크북 생성 로직만
 // 안정적으로 검증할 수 있다.
-function triggerBrowserDownload(workbook: XLSX.WorkBook, fileName: string) {
-  const wbout = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
-  const blob = new Blob([wbout], { type: "application/octet-stream" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  document.body.appendChild(anchor);
-  anchor.click();
-  document.body.removeChild(anchor);
-  URL.revokeObjectURL(url);
-}
-
 // =====================================================================
 // 가져오기(⑤) — 내보내기가 만든 형식의 역함수. "신뢰하지 마라"가 원칙:
 // 관리자가 엑셀에서 무슨 짓을 했는지 알 수 없다. 파싱 성공 ≠ 데이터

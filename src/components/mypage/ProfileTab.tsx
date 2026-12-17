@@ -29,6 +29,7 @@ import ToggleRow from "@/components/mypage/ToggleRow";
 import UnlinkParentModal from "@/components/mypage/UnlinkParentModal";
 import WithdrawModal from "@/components/mypage/WithdrawModal";
 import { site } from "@/config/site";
+import { cleanText } from "@/lib/cleanText";
 import { ApiError } from "@/lib/http/client";
 import { useKakaoStatus } from "@/lib/kakao/api";
 import { KAKAO_COPY } from "@/lib/kakao/copy";
@@ -128,10 +129,6 @@ function birthDateErrorMessage(error: unknown) {
     return "법정대리인 본인확인을 마친 학생이라 만 14세 미만이 되는 생년월일만 입력할 수 있어요.";
   if (code === PROBLEM_CODE.VALIDATION_FAILED) return BIRTH_DATE_PAST_ONLY;
   return "저장하지 못했어요. 잠시 후 다시 시도해 주세요.";
-}
-
-function cleanText(value: unknown) {
-  return String(value || "").trim();
 }
 
 function formatLinkDate(iso: string | null | undefined) {

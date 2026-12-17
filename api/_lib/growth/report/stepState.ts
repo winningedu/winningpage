@@ -12,6 +12,7 @@ import type {
 } from "#api/_lib/growth/report/types.js";
 import type { ValidationIssue } from "#api/_lib/growth/types.js";
 import { canRetry } from "#api/_lib/growth/validation.js";
+import { isRecord } from "#shared/common/isRecord.js";
 
 interface StepProgressLine {
   step: StepNumber;
@@ -21,10 +22,6 @@ interface StepProgressLine {
 }
 
 const STATUSES: readonly StepStatus[] = ["pending", "running", "ok", "failed"];
-
-function isObject(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
 
 function isStepNumber(v: unknown): v is StepNumber {
   return (
@@ -44,7 +41,7 @@ export function emptyStepRecord(): StepRecord {
 
 function parseRecord(raw: unknown): StepRecord {
   const base = emptyStepRecord();
-  if (!isObject(raw)) return base;
+  if (!isRecord(raw)) return base;
   return {
     status: STATUSES.includes(raw.status as StepStatus)
       ? (raw.status as StepStatus)
@@ -62,9 +59,9 @@ function parseRecord(raw: unknown): StepRecord {
 }
 
 export function parseStepState(raw: unknown): StepState {
-  if (!isObject(raw)) return { steps: {} };
+  if (!isRecord(raw)) return { steps: {} };
   const state: StepState = { steps: {} };
-  if (isObject(raw.steps)) {
+  if (isRecord(raw.steps)) {
     for (const [key, value] of Object.entries(raw.steps)) {
       const n = Number(key);
       if (String(n) === key && isStepNumber(n))
@@ -75,7 +72,7 @@ export function parseStepState(raw: unknown): StepState {
     state.planDraft = raw.planDraft as PlanItemDraft[];
   const t = raw.terminal;
   if (
-    isObject(t) &&
+    isRecord(t) &&
     typeof t.reason === "string" &&
     typeof t.at === "string" &&
     isStepNumber(t.step)
@@ -117,7 +114,7 @@ export function interpretClaim(raw: unknown): ClaimResult {
   const fail = (): never => {
     throw new Error(`선점 결과를 해석할 수 없습니다: ${JSON.stringify(raw)}`);
   };
-  if (!isObject(raw)) return fail();
+  if (!isRecord(raw)) return fail();
   const num = (v: unknown): number =>
     typeof v === "number" && Number.isFinite(v) ? v : fail();
   switch (raw.kind) {

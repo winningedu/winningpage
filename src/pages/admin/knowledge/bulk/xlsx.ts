@@ -11,9 +11,9 @@
 // =====================================================================
 
 import * as XLSX from "xlsx";
-
 // 서버 정확 일치와 같은 정규화 규칙을 쓰려고 잎 모듈을 그대로 가져온다.
 import { contentHash } from "#core/knowledge/dedupe.js";
+import { forceStringCellTypes } from "@/lib/xlsx/cells";
 import type {
   KnowledgeParseResult,
   ParsedKnowledgeRow,
@@ -44,20 +44,6 @@ function serializeExportCell(value: unknown): string | number | boolean {
   if (value === null || value === undefined) return "";
   if (typeof value === "boolean" || typeof value === "number") return value;
   return String(value);
-}
-
-// 수식 주입 방어. 문자열 셀을 t='s' 로 강제해 '=' 로 시작하는 텍스트가 수식으로
-// 재해석되지 않게 한다(admissionResultsBulkXlsx.ts 와 같은 로직).
-function forceStringCellTypes(worksheet: XLSX.WorkSheet): XLSX.WorkSheet {
-  for (const address of Object.keys(worksheet)) {
-    if (address.startsWith("!")) continue;
-    const cell = worksheet[address];
-    if (cell && typeof cell.v === "string") {
-      cell.t = "s";
-      delete cell.f;
-    }
-  }
-  return worksheet;
 }
 
 /** 현재 메뉴 행을 xlsx workbook 으로 바꾼다. 첫 열은 숨은 id 열이다. */

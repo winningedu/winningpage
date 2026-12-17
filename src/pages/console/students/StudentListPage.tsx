@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import {
+  PAGE_SIZE_DEFAULT,
   type StudentListResponse,
   studentListResponseSchema,
 } from "#shared/console/students.js";
@@ -40,7 +41,7 @@ type ListExtra = Omit<
   "items" | "total" | "page" | "pageCount"
 >;
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = PAGE_SIZE_DEFAULT;
 const TABS = [
   { key: "all", label: "전체" },
   ...SERVICES.map(({ key, label }) => ({ key, label })),

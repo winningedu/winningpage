@@ -25,10 +25,6 @@ export function isValidClassNumber(value: string) {
   return CLASS_NUMBER_PATTERN.test(value);
 }
 
-export function isValidEmail(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-}
-
 const SCHOOL_ORG_TYPE = "학교";
 
 // 입력 상태를 서버 본문으로 바꾼다. 화면에서 숨긴 칸과 비운 칸은 보내지 않는다.

@@ -1,5 +1,6 @@
 // 관리자가 환불받을 계좌(은행, 계좌번호, 예금주)를 넣는 세 칸. 환불 금액 계산 창과 수동처리 창이 같이 쓴다.
 
+import { ACCOUNT_NUMBER_MAX_LENGTH } from "#shared/refund/contract.js";
 import { Input } from "@/components/ui/input";
 import {
   NativeSelect,
@@ -17,7 +18,6 @@ interface RefundAccountInputsProps {
 }
 
 // 토스 계좌번호 제약(숫자만, 최대 20자). 서버도 같은 값으로 거른다.
-const ACCOUNT_NUMBER_MAX_LENGTH = 20;
 
 export default function RefundAccountInputs({
   bank,

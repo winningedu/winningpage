@@ -9,6 +9,7 @@
 // 응답: 200 { cutoff, pending: { deleted, blocked }, expired: { attachmentsDeleted, postsDeleted, blocked } },
 // 실패는 problem(401 UNAUTHORIZED, 405, 500).
 
+import { SUPABASE_PAGE_ROWS } from "#api/_lib/db/pageRows.js";
 import { cronApp, cronRoute } from "#api/_lib/hono/cron.js";
 import type { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
 import { QNA_BUCKET } from "#shared/qna/uploads.js";
@@ -31,7 +32,7 @@ const RETENTION_YEARS = 3;
 const PENDING_HOURS = 24;
 const CHUNK = 100;
 // PostgREST 한 응답의 최대 행 수(max-rows 기본값). 이보다 많으면 쪽으로 나눠 끝까지 읽는다.
-const PAGE = 1000;
+const PAGE = SUPABASE_PAGE_ROWS;
 
 const guard = cronRoute({
   authFailureMessage: "Unauthorized",

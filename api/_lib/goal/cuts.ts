@@ -1,6 +1,7 @@
 // 목표관리 컷(goal_university_cuts) 서버 공용 읽기. 화면(GoalCutsPanels)이 브라우저에서 하던 조회를 옮겼다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { SUPABASE_PAGE_ROWS } from "#api/_lib/db/pageRows.js";
 import { mapBounded } from "#core/concurrency/mapBounded.js";
 import type { Tables } from "#core/db/database.types.js";
 
@@ -17,7 +18,7 @@ export const GOAL_CUTS_TABLE = "goal_university_cuts";
 // (대학, 학과) 단위로 접힌 뷰. has_normal, has_special, has_jungsi 플래그를 준다.
 const GOAL_CUTS_OPTIONS_VIEW = "goal_university_options";
 // PostgREST 응답 상한(1,000행)에 맞춘 읽기 청크.
-export const GOAL_CUTS_READ_CHUNK = 1000;
+export const GOAL_CUTS_READ_CHUNK = SUPABASE_PAGE_ROWS;
 // 전량 읽기에서 한꺼번에 보내는 쪽 수. 쪽 위치는 행 수로 미리 정해진다.
 const GOAL_CUTS_READ_PARALLEL = 4;
 

@@ -27,9 +27,7 @@ import type {
 import type { Improvement, SessionRow } from "#api/_lib/selfeval/types.js";
 import type { Db } from "#api/_lib/types.js";
 import type { ReportStepKey } from "#core/selfeval/reportTypes.js";
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
+import { isRecord } from "#shared/common/isRecord.js";
 
 async function countOf(
   db: Db,

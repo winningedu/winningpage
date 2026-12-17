@@ -12,6 +12,7 @@
 // 요청 검증과 응답 모양은 shared/revenue/contract.ts 를 따른다.
 
 import { maskTeacherPhone } from "#api/_lib/accessLog/describe.js";
+import { SUPABASE_PAGE_ROWS } from "#api/_lib/db/pageRows.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, notFound } from "#api/_lib/hono/problem.js";
@@ -62,7 +63,7 @@ interface CancellationRecord {
   amount: number;
 }
 
-const PAGE_SIZE = 1000;
+const PAGE_SIZE = SUPABASE_PAGE_ROWS;
 
 const VIEW_COLUMNS =
   "order_item_id, order_id, paid_at, payer_name, payer_email, student_name, service_key, item_name, list_amount, discount_amount, paid_amount, refunded_amount, revenue_status, net_amount, method, card_issuer_code, approve_no, easy_pay_provider, manual_refund_available, order_refunded_amount, has_open_request, open_refund_request_id, has_ledger_row, has_cash_pending, has_live_pass, all_passes_revoked, max_refund_amount, status_word, status_partial, has_processing_manual_refund, processing_manual_refund_window_key, payer_phone";

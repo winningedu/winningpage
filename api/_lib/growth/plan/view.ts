@@ -12,6 +12,7 @@ import type {
 import { deadlineState, orderPlanPeriods } from "#api/_lib/growth/tracks.js";
 import type { HighGrade, PlanPeriod, Track } from "#api/_lib/growth/types.js";
 import { ymdIn } from "#core/time/day.js";
+import { isRecord } from "#shared/common/isRecord.js";
 
 export interface NextDeadline {
   itemId: string;
@@ -27,10 +28,6 @@ export const PERIOD_LABELS: Record<PlanPeriod, string> = {
 };
 
 const AVOID_REPEAT_SECTION_ID = "3-13";
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
 
 /** 졸업과 N수는 마지막 학년인 고3 으로 본다. */
 export function currentGradeOf(track: Track | null): HighGrade | null {

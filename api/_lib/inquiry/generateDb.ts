@@ -22,6 +22,7 @@ import {
   type TenantDenyReason,
 } from "#api/_lib/tenantUsage.js";
 import type { Tables } from "#core/db/database.types.js";
+import { isRecord } from "#shared/common/isRecord.js";
 
 /** inquiry_topics 에 넣을 행. link_kind, linkage_type, fit 은 서버 계산값이다(No.124). */
 export type NewTopicRow = Pick<
@@ -43,10 +44,6 @@ export type NewDesignReportRow = Pick<
   topic_id: string;
   sections: DesignReport;
 };
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
 
 /** fn_inquiry_claim_generation. 반환 jsonb 는 session.ts interpretClaim 이 해석한다. */
 export async function claimGeneration(

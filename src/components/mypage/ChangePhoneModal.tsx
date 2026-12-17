@@ -5,6 +5,7 @@ import {
   type changePhoneBody,
   changePhoneResponseSchema,
 } from "#shared/account/change-phone.js";
+import { RESEND_COOLDOWN_SECONDS } from "#shared/auth/cooldown.js";
 import MyPageModalShell from "@/components/mypage/MyPageModalShell";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useCooldown } from "@/hooks/useCooldown";
@@ -55,7 +56,6 @@ interface ChangePhoneModalProps {
 // 넘어간다(QA 행240, 2026-09). signInWithPassword 검증 로직 자체는 그대로이고
 // 실행 시점만 auth 단계로 옮겼다 — 자리를 비운 사이 남이 번호를 바꾸는 것을 막는
 // 목적(세션만 있으면 통과되는 구멍을 메운다)은 동일하다.
-const RESEND_COOLDOWN_SECONDS = 60;
 
 const FIELD_CLASS =
   "h-13 w-full rounded-xl border border-line px-4 text-[0.9375rem] text-ink outline-hidden focus:border-accent";

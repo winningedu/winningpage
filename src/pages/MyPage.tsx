@@ -12,15 +12,12 @@ import ProfileTab from "@/components/mypage/ProfileTab";
 import ChildrenTab from "@/components/mypage/parent/ChildrenTab";
 import ParentPaymentsTab from "@/components/mypage/parent/ParentPaymentsTab";
 import { site } from "@/config/site";
+import { cleanText } from "@/lib/cleanText";
 import { classifyMember } from "@/lib/memberAccess";
 import { useMyPageOrders } from "@/pages/mypage/useMyPageOrders";
 import { useMyPageProfile } from "@/pages/mypage/useMyPageProfile";
 import { useMyPageTab } from "@/pages/mypage/useMyPageTab";
 import { usePendingOrderCount } from "@/pages/mypage/usePendingOrderCount";
-
-function cleanText(value: unknown) {
-  return String(value || "").trim();
-}
 
 // 탭 구성 — 회원유형으로 갈린다.
 //

@@ -1,6 +1,8 @@
 // AI 호출 계기판 조회 상태. 입력 중인 필터(draft)와 조회에 적용된 필터(applied)를 나눈다.
+
 import { addDaysYmd, ymdIn } from "#core/time/day.js";
 import { browserTimeZone } from "#core/time/zone.js";
+import { DEFAULT_PAGE_SIZE } from "#shared/common/pagination.js";
 import type { AiTelemetryTab } from "@/pages/admin/telemetry/types";
 
 export interface AiTelemetryFilters {
@@ -20,7 +22,7 @@ export interface AiTelemetrySearch {
   pageSize: number;
 }
 
-const AI_TELEMETRY_PAGE_SIZE = 20;
+const AI_TELEMETRY_PAGE_SIZE = DEFAULT_PAGE_SIZE;
 const DEFAULT_SPAN_DAYS = 29;
 
 // 브라우저 시간대의 오늘과 29일 전을 YYYY-MM-DD 로 돌려준다. 서버는 to 날짜를 포함해 조회한다.

@@ -2,6 +2,7 @@
 // 순수 모듈: 외부 의존 없음.
 
 import type { HighGrade } from "#api/_lib/growth/types.js";
+import { isRecord } from "#shared/common/isRecord.js";
 
 /** 항목 표현 형식 6종(No.91). */
 export type SectionFormat =
@@ -162,9 +163,6 @@ const result = (errors: string[]): SectionsCheck => ({
   ok: errors.length === 0,
   errors,
 });
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** 단일 항목의 모양 검증. 레지스트리 대조는 validateSections 가 맡는다. */
 export function validateSectionItem(value: unknown): SectionsCheck {

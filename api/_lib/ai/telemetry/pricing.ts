@@ -9,6 +9,7 @@ import {
   toModelPricing,
   validatePricingBody,
 } from "#shared/ai-telemetry/contract.js";
+import { isRecord } from "#shared/common/isRecord.js";
 
 export interface TokenUsage {
   promptTokens: number | null;
@@ -21,10 +22,6 @@ export type { ModelPricing, PricingTable };
 export { MAX_MODEL_NAME, MAX_MODELS, validatePricingBody };
 
 export const AI_MODEL_PRICING_SETTING_KEY = "ai_model_pricing";
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
 
 export function parsePricingTable(raw: unknown): PricingTable {
   if (!isRecord(raw)) return {};

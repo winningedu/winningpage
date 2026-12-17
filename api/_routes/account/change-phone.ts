@@ -25,6 +25,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
+import { toHyphenated } from "#api/_lib/account/toHyphenated.js";
 import { publicFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { publicRoute } from "#api/_lib/hono/public.js";
@@ -39,15 +40,6 @@ import {
   changePhoneBody,
   type changePhoneResponseSchema,
 } from "#shared/account/change-phone.js";
-
-/** 010-1234-5678 형태로 되돌린다. profiles.phone 은 입력 원문 표기가 섞여 있어 두 표기를 모두 대조한다. */
-function toHyphenated(digits: string) {
-  if (digits.length === 11)
-    return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`;
-  if (digits.length === 10)
-    return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
-  return digits;
-}
 
 /**
  * 이 번호를 쓰는 가입 완료 계정의 id 를 읽는다.

@@ -37,6 +37,7 @@
 //   불가능해진다.
 
 import { browserTimeZone, isValidTimeZone } from "#core/time/zone.js";
+import { RESEND_COOLDOWN_SECONDS } from "#shared/auth/cooldown.js";
 import {
   EMAIL_SIGNUP_STATE,
   EMAIL_STATE_ERROR,
@@ -124,7 +125,7 @@ const OTP_MODE = {
 
 // Supabase Auth의 "Minimum interval between emails"(기본 60초)와 맞춘다.
 // 이 값을 대시보드에서 바꿨다면 여기도 같이 바꿔야 안내가 어긋나지 않는다.
-export const EMAIL_RESEND_COOLDOWN_SECONDS = 60;
+export const EMAIL_RESEND_COOLDOWN_SECONDS = RESEND_COOLDOWN_SECONDS;
 
 export const MESSAGES = {
   taken: "이미 가입된 이메일입니다. 로그인 페이지에서 로그인해 주세요.",

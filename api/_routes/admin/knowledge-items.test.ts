@@ -141,6 +141,14 @@ describe("GET /api/admin/knowledge-items/titles 검색 모드", () => {
     expect(argsOf(query, "limit")).toEqual([20]);
   });
 
+  test("괄호, 쉼표, 별표, 따옴표는 글자 그대로 찾는다", async () => {
+    const admin = setup();
+    await get({ knowledgeType: "topic_pattern", q: '(AI) 탐구,*"' });
+    expect(
+      argsOf(firstQuery(admin, "winning_assessment_knowledge_items"), "ilike"),
+    ).toEqual(["title", '%(AI) 탐구,*"%']);
+  });
+
   test("ilike 특수문자 % _ \\ 는 이스케이프한다", async () => {
     const admin = setup();
     await get({ knowledgeType: "topic_pattern", q: "100%_a\\b" });

@@ -7,6 +7,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import {
+  ADMISSION_GRADES,
   type AdmissionItem,
   admissionResponseSchema,
 } from "#shared/console/admission-coaching.js";
@@ -14,6 +15,7 @@ import {
   type CounselStatus,
   counselStatusResponseSchema,
 } from "#shared/console/counsel-status.js";
+import { PAGE_SIZE_DEFAULT } from "#shared/console/students.js";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -44,8 +46,7 @@ import { useConsoleMe } from "@/pages/console/useConsoleMe";
 import { usePagedList } from "@/pages/console/usePagedList";
 import { filterKey, usePageParam } from "@/pages/console/usePageParam";
 
-const PAGE_SIZE = 50;
-const ADMISSION_GRADES = ["중3", "고3"];
+const PAGE_SIZE = PAGE_SIZE_DEFAULT;
 const NOT_GRADE3 =
   "담당 반에 중3, 고3 학생이 없습니다. 입시 상담코칭은 입시를 앞둔 중3, 고3 학생을 위한 화면입니다. 다른 학년 학생의 학습코칭은 개인종합코칭에서 볼 수 있습니다";
 
@@ -95,7 +96,9 @@ export default function AdmissionCoachingPage() {
   const academy = isAcademyOrg(me.tenant.orgType);
   // 학년 없는 다학년 학급에는 중3, 고3 학생이 있을 수 있다.
   const admissionClasses = (classes.data ?? []).filter(
-    (c) => c.grade === null || ADMISSION_GRADES.includes(c.grade),
+    (c) =>
+      c.grade === null ||
+      (ADMISSION_GRADES as readonly string[]).includes(c.grade),
   );
   const className = admissionClasses.find(
     (c) => c.id === filters.classId,

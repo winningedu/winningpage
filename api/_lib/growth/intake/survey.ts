@@ -7,6 +7,7 @@ import type {
   SurveyQuestion,
   SurveyValue,
 } from "#api/_lib/growth/types.js";
+import { isRecord } from "#shared/common/isRecord.js";
 
 export type SurveyPatchResult =
   | { ok: true; patch: SurveyAnswers }
@@ -82,16 +83,12 @@ export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = [
 
 const QUESTION_BY_KEY = new Map(SURVEY_QUESTIONS.map((q) => [q.key, q]));
 
-function isPlainObject(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
-
 const TEXT_MAX = 2000;
 const UNIVERSITY_MAX = 2;
 const PICK_SOURCES = ["diagnosis", "activity", "manual", "search"];
 
 function isPick(v: unknown): v is SurveyPick {
-  if (!isPlainObject(v)) return false;
+  if (!isRecord(v)) return false;
   if (typeof v.name !== "string" || v.name.trim() === "") return false;
   if (v.source !== undefined && !PICK_SOURCES.includes(v.source as string))
     return false;
@@ -130,7 +127,7 @@ function checkValue(q: SurveyQuestion, value: unknown): string | null {
 }
 
 export function validateSurveyPatch(raw: unknown): SurveyPatchResult {
-  if (!isPlainObject(raw))
+  if (!isRecord(raw))
     return { ok: false, reason: "조사 답변은 객체여야 합니다" };
   const patch: SurveyAnswers = {};
   for (const [key, value] of Object.entries(raw)) {
@@ -149,7 +146,7 @@ export function mergeSurveyAnswers(
   current: unknown,
   patch: SurveyAnswers,
 ): SurveyAnswers {
-  const merged: SurveyAnswers = isPlainObject(current)
+  const merged: SurveyAnswers = isRecord(current)
     ? { ...(current as SurveyAnswers) }
     : {};
   for (const [key, value] of Object.entries(patch)) {
@@ -179,7 +176,7 @@ export function countAnswered(answers: unknown): {
   answered: number;
   total: 24;
 } {
-  const source = isPlainObject(answers) ? answers : {};
+  const source = isRecord(answers) ? answers : {};
   const answered = SURVEY_QUESTIONS.filter((q) =>
     isAnswered(q, source[q.key]),
   ).length;

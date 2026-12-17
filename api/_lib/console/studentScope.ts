@@ -57,8 +57,6 @@ type EnrollmentRow = Pick<
 export type ScopedEnrollment = EnrollmentRow;
 
 /** 입시를 앞둔 학년(W10 대상). */
-export const ADMISSION_GRADES = ["중3", "고3"] as const;
-
 /**
  * 담임이 주 학급이 아니라 추가 반으로만 맡은 학생인가. 이 담임에게는 주 학급의 번호를 보여 주지 않는다(추가 반은 번호를 받지 않는다).
  * 관리자와 대행은 항상 false 라 주 학급 번호를 그대로 본다.

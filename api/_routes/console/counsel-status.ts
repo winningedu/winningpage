@@ -10,15 +10,13 @@ import type { z } from "zod";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import { loadTenant } from "#api/_lib/console/directory.js";
 import { outOfScope } from "#api/_lib/console/scope.js";
-import {
-  ADMISSION_GRADES,
-  requireScopedEnrollment,
-} from "#api/_lib/console/studentScope.js";
+import { requireScopedEnrollment } from "#api/_lib/console/studentScope.js";
 import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import type { Database } from "#core/db/database.types.js";
+import { ADMISSION_GRADES } from "#shared/console/admission-coaching.js";
 import {
   counselStatusRequestSchema,
   type counselStatusResponseSchema,

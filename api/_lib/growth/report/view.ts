@@ -21,6 +21,7 @@ import type {
   Track,
 } from "#api/_lib/growth/types.js";
 import type { Tables } from "#core/db/database.types.js";
+import { isRecord } from "#shared/common/isRecord.js";
 import type { lastTerminalSchema } from "#shared/growth/reports.js";
 
 type LastTerminal = z.output<typeof lastTerminalSchema>;
@@ -162,13 +163,9 @@ export function lastTerminalOf(rows: StoredListRow[]): LastTerminal | null {
 // 한눈에 카드 입력(저장된 값만 사용). 모양이 다르면 null 로 두고 지어내지 않는다.
 // ---------------------------------------------------------------------------
 
-function isObject(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
-
 function isAxisEvaluation(v: unknown): v is AxisEvaluation {
   return (
-    isObject(v) &&
+    isRecord(v) &&
     typeof v.axis === "string" &&
     (AXES as readonly string[]).includes(v.axis) &&
     typeof v.verdict === "string" &&
@@ -190,8 +187,8 @@ function textOrNumber(v: unknown): string | null {
 
 function section12Body(sections: unknown): Record<string, unknown> | null {
   if (!Array.isArray(sections)) return null;
-  const found = sections.find((s) => isObject(s) && s.id === "1-12");
-  return isObject(found) && isObject(found.body) ? found.body : null;
+  const found = sections.find((s) => isRecord(s) && s.id === "1-12");
+  return isRecord(found) && isRecord(found.body) ? found.body : null;
 }
 
 function brokenSemesterOf(
@@ -209,7 +206,7 @@ function brokenSemesterOf(
 }
 
 export function overviewFromStored(input: StoredOverviewInput): OverviewInput {
-  const consistency = isObject(input.consistency) ? input.consistency : null;
+  const consistency = isRecord(input.consistency) ? input.consistency : null;
   const percent = consistency?.percent;
   const axes = asAxes(input.axes);
   const weakest = axes ? weakestAxis(axes) : undefined;

@@ -2,6 +2,7 @@
 // 서버(api/_routes/admin/tenants-school-admins.ts)는 요청 스키마로 검증하고, 브라우저(src/pages/admin/tenants/api.ts)는 응답 스키마로 검증한다.
 
 import { z } from "zod";
+import { MOBILE_PATTERN } from "#shared/common/phone.js";
 
 /** 발급 화면이 보내는 모양. */
 export type IssueSchoolAdminInput = z.input<typeof issueSchoolAdminBody>;
@@ -38,7 +39,7 @@ export const issueSchoolAdminBody = z.object({
   phone: z
     .string(invalid)
     .transform(digitsOf)
-    .pipe(z.string().regex(/^01[0-9]{8,9}$/, invalid)),
+    .pipe(z.string().regex(MOBILE_PATTERN, invalid)),
   landline: z
     .string(invalid)
     .transform(digitsOf)

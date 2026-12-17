@@ -7,13 +7,15 @@ import crypto from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getEnv } from "#api/_lib/supabaseAdmin.js";
 import { startEarly } from "#core/concurrency/startEarly.js";
+import { RESEND_COOLDOWN_SECONDS } from "#shared/auth/cooldown.js";
+import { CARRIER_MOBILE_PATTERN } from "#shared/common/phone.js";
 
 export const CODE_LENGTH = 6;
 export const CODE_TTL_SECONDS = 180; // 3분
 export const MAX_VERIFY_ATTEMPTS = 5;
 
 // 발송 한도 (전화번호 기준)
-export const COOLDOWN_SECONDS = 60;
+export const COOLDOWN_SECONDS = RESEND_COOLDOWN_SECONDS;
 export const MAX_PER_HOUR = 5;
 export const MAX_PER_DAY = 10;
 
@@ -46,7 +48,7 @@ export function normalizePhone(input: unknown): string {
 
 /** 국내 휴대폰 번호인지. 유선번호로는 문자 인증을 받을 수 없다. */
 export function isValidMobile(phone: string): boolean {
-  return /^01[016789][0-9]{7,8}$/.test(phone);
+  return CARRIER_MOBILE_PATTERN.test(phone);
 }
 
 /** 로그·에러 응답에 번호를 그대로 남기지 않는다. */

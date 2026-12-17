@@ -1,3 +1,4 @@
+import { HIGH_GRADES } from "#shared/common/grades.js";
 import type { SessionBasics } from "#shared/selfeval/session.js";
 import type { ApiResult } from "@/lib/growth/apiResult";
 import { DEFAULT_TARGET_CHARS } from "@/lib/selfeval/constants";
@@ -31,7 +32,7 @@ export type SubmitErrorView =
   | { kind: "not_open" }
   | { kind: "message"; message: string };
 
-export const GRADE_OPTIONS: readonly HighGrade[] = ["고1", "고2", "고3"];
+export const GRADE_OPTIONS: readonly HighGrade[] = HIGH_GRADES;
 export const SEMESTER_OPTIONS = [1, 2] as const;
 export const MAX_UNIVERSITIES = 2;
 const TARGET_CHARS_MIN = 100;

@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { SCHOOL_GRADES } from "#shared/common/grades.js";
 import { movedStudentSchema } from "#shared/tenants/students.js";
 import { ApiError, api } from "@/lib/http/client";
 import {
@@ -29,7 +30,7 @@ interface MoveStudentFormProps {
 // 대상 기관에 만들어야 학생이 새 기관 콘솔에 보이므로 POST /api/admin/tenants/move-student 를 부른다.
 // 반은 비워도 된다. 비우면 학생이 마이페이지에서 반을 입력한다.
 
-const GRADES = ["중1", "중2", "중3", "고1", "고2", "고3"];
+const GRADES = SCHOOL_GRADES;
 
 export default function MoveStudentForm({
   profileId,

@@ -40,6 +40,7 @@ import type { Tables } from "#core/db/database.types.js";
 import { diffDaysYMD } from "#core/goal/calc/index.js";
 import { deriveGradeSystem } from "#core/goal/report/aggregate.js";
 import { ymdIn } from "#core/time/day.js";
+import { isRecord } from "#shared/common/isRecord.js";
 
 type GoalStudentColumns = Pick<
   Tables<"goal_students">,
@@ -138,8 +139,6 @@ const FIT_BY_LABEL: Record<string, TopicFit> = {
   어긋남: "off",
 };
 
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
 const toNumber = (v: unknown): number => {
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;

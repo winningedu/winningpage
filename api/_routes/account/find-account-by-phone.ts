@@ -31,6 +31,7 @@
 //   번호를 실제로 가진 사람에게만 의미 있는 정보다.
 
 import type { z } from "zod";
+import { toHyphenated } from "#api/_lib/account/toHyphenated.js";
 import { publicFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { publicRoute } from "#api/_lib/hono/public.js";
@@ -57,19 +58,6 @@ interface ProfileMatch {
 // 인증 화면과 결과 화면 사이의 자연스러운 지연은 허용하되, 인증을 무한정
 // 들고 있다가 한참 뒤에 쓰는 것은 막는다.
 const VERIFICATION_WINDOW_MS = 10 * 60 * 1000; // 10분
-
-/**
- * 010-1234-5678 형태로 되돌린다. profiles.phone은 입력값을 그대로 저장해서
- * (complete_signup_profile) 하이픈이 섞인 행이 있다, send-phone-code.ts의
- * 동명 헬퍼와 동일한 이유로 두 표기를 모두 대조한다.
- */
-function toHyphenated(digits: string) {
-  if (digits.length === 11)
-    return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`;
-  if (digits.length === 10)
-    return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
-  return digits;
-}
 
 /** ab****@gm***.com 형태로 가린다. 원본 이메일은 이 함수를 거친 결과만 응답에 남는다. */
 function maskEmail(email: string): string {

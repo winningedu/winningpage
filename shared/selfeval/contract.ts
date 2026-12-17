@@ -2,6 +2,7 @@
 // 요청, 응답 스키마는 자원별 파일(session.ts, reports.ts)에 둔다.
 
 import { z } from "zod";
+import { HIGH_GRADES } from "#shared/common/grades.js";
 
 export type SelfevalErrorCode =
   (typeof SELFEVAL_ERROR)[keyof typeof SELFEVAL_ERROR];
@@ -34,7 +35,6 @@ export const SESSION_STATUSES = [
 export const SESSION_STEPS = [0, 1, 2, 3, 4, 5, 6] as const;
 /** 작성 영역. subject 는 교과, 나머지는 창의적 체험활동 영역. */
 export const AREAS = ["subject", "autonomy", "club", "career"] as const;
-export const HIGH_GRADES = ["고1", "고2", "고3"] as const;
 export const TARGET_CHARS_MODES = ["with_space", "without_space"] as const;
 export const MODEL_STEP_KEYS = ["link", "analyze", "write", "verify"] as const;
 export const GROWTH_STAGES = ["seed", "flower", "bloom"] as const;
@@ -59,6 +59,30 @@ export const ANALYSIS_FIELDS = [
   "limitation",
   "next",
 ] as const;
+
+/**
+ * 본문 생성 입력과 문장 근거로 쓸 수 있는 항목. 다음 단계(next)는 분석에 저장해 두었다가
+ * 리포트의 다음 단계 제안에만 쓰므로 본문에는 쓰지 않는다(명세 No.37).
+ */
+export const BODY_EVIDENCE_FIELDS: readonly (typeof ANALYSIS_FIELDS)[number][] =
+  ANALYSIS_FIELDS.filter((f) => f !== "next");
+
+export const ANALYSIS_FIELD_LABELS: Record<
+  (typeof ANALYSIS_FIELDS)[number],
+  string
+> = {
+  motive: "계기",
+  concept: "교과 개념",
+  action: "한 일",
+  method: "방법",
+  result: "결과와 근거",
+  role: "역할",
+  collaboration: "협업",
+  learning: "배운 점",
+  career: "진로 연결",
+  limitation: "한계",
+  next: "다음 단계",
+};
 
 export const sessionStatusSchema = z.enum(SESSION_STATUSES);
 export const sessionStepSchema = z.literal(SESSION_STEPS);

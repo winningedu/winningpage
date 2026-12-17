@@ -6,6 +6,7 @@
 import type { ComposeNeed } from "#api/_lib/selfeval/report/types.js";
 import { extractNumbers } from "#api/_lib/selfeval/text.js";
 import type { StepIssue } from "#api/_lib/selfeval/types.js";
+import { isRecord } from "#shared/common/isRecord.js";
 
 export type ComposeVerdict =
   | { ok: true; texts: Record<string, string> }
@@ -24,9 +25,6 @@ const QUOTE_PATTERNS: readonly RegExp[] = [
   /\u300c([^\u300d]+)\u300d/g,
   /\u2018([^\u2019]+)\u2019/g,
 ];
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
 
 function checkOne(n: ComposeNeed, text: string): StepIssue[] {
   const issue = (code: string, message: string): StepIssue => ({

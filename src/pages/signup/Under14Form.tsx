@@ -18,6 +18,8 @@ import {
   useState,
 } from "react";
 import { useNavigate } from "react-router";
+import { isValidEmail } from "#shared/common/email.js";
+import { PASSWORD_PATTERN } from "#shared/common/password.js";
 import type { CompleteProfileBody } from "#shared/signup/complete-profile.js";
 import {
   AgreementList,
@@ -87,12 +89,8 @@ const SCHOOL_TYPE_OPTIONS = ["초등학교", "중학교", "고등학교", "N수�
 const UNDER14_SIGNUP_ENABLED =
   import.meta.env.VITE_UNDER14_SIGNUP_ENABLED === "true";
 
-function isValidEmail(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-}
-
 function isValidPassword(value: string) {
-  return /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,}$/.test(value);
+  return PASSWORD_PATTERN.test(value);
 }
 
 // complete_signup_profile이 raise 하는 코드를 사용자 문구로 옮긴다.

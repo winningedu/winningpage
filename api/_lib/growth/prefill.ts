@@ -2,6 +2,7 @@
 // 순수 함수. 값이 없으면 undefined 로 비워 둔다(임의 기본값 금지).
 
 import type { HighGrade, SemesterKey } from "#api/_lib/growth/types.js";
+import { HIGH_GRADES } from "#shared/common/grades.js";
 
 type Rec = Record<string, unknown>;
 
@@ -77,7 +78,7 @@ export function prefillSurveyFromDiagnosis(snapshot: unknown): SurveyPrefill {
   return result;
 }
 
-const GRADES = ["고1", "고2", "고3"] as const;
+const GRADES = HIGH_GRADES;
 
 /** goal_students 행으로 성장설계 학생 프로필 초기값(No.19, 20)을 만든다. 진로는 목표관리에 없어 채우지 않는다. */
 export function initialStudentProfileFromGoal(

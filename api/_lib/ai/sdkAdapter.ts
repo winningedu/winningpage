@@ -4,6 +4,8 @@
 // `config.responseSchema` 등)으로 요청을 만들어 왔다. 그 모양을 그대로 받아 AI SDK 인자로
 // 옮기는 일을 여기 한 곳에 모은다. 네트워크와 환경변수는 다루지 않는다.
 
+import { isRecord } from "#shared/common/isRecord.js";
+
 /** Gemini 스키마 노드. 프롬프트 파일이 쓰는 키(type, properties, required 등)를 자유롭게 담는다. */
 export type GeminiSchema = Record<string, unknown>;
 
@@ -109,10 +111,6 @@ interface GeminiResponseSource {
   providerMetadata?: unknown;
 }
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return value != null && typeof value === "object" && !Array.isArray(value);
-}
-
 function lowerType(type: unknown): unknown {
   if (typeof type === "string") return type.toLowerCase();
   if (Array.isArray(type)) return type.map(lowerType);
@@ -139,7 +137,7 @@ export function geminiSchemaToJsonSchema(schema: GeminiSchema): JsonSchemaNode {
         : lowered;
   }
 
-  if (isPlainObject(properties)) {
+  if (isRecord(properties)) {
     const order = Array.isArray(propertyOrdering)
       ? [
           ...propertyOrdering.filter(
@@ -159,7 +157,7 @@ export function geminiSchemaToJsonSchema(schema: GeminiSchema): JsonSchemaNode {
     );
   }
 
-  if (isPlainObject(items)) {
+  if (isRecord(items)) {
     result.items = geminiSchemaToJsonSchema(items);
   }
 
@@ -234,12 +232,10 @@ const FINISH_REASON_TO_GEMINI: Record<string, string> = {
 export function toGeminiResponse(
   source: GeminiResponseSource,
 ): GeminiGenerateOutput {
-  const body = (
-    isPlainObject(source.body) ? source.body : {}
-  ) as GeminiRawFields;
+  const body = (isRecord(source.body) ? source.body : {}) as GeminiRawFields;
   const google = (
-    isPlainObject(source.providerMetadata) &&
-    isPlainObject(source.providerMetadata.google)
+    isRecord(source.providerMetadata) &&
+    isRecord(source.providerMetadata.google)
       ? source.providerMetadata.google
       : {}
   ) as { finishReason?: string | null; usageMetadata?: GeminiUsageMetadata };

@@ -6,6 +6,7 @@ import {
   PREVIOUS_TOPIC_MAX_LENGTH,
   splitPreviousTopics,
 } from "#core/performance/previous-topics.js";
+import { HIGH_GRADES } from "#shared/common/grades.js";
 import PrimaryButton from "@/components/auth/PrimaryButton";
 import SelectField from "@/components/auth/SelectField";
 import TextField from "@/components/auth/TextField";
@@ -77,7 +78,7 @@ interface BasicInfoFormProps {
 
 // §5.5 Q10 결정 — 학년·학기 옵션은 시안에 없어 원본 select 원문을 그대로 옮긴다
 // (`suhaengpyeong/index.html:1420-1435`). 학교유형 옵션은 여기 없다 — 폼에서 묻지 않는다.
-const GRADE_OPTIONS = ["고1", "고2", "고3"];
+const GRADE_OPTIONS = HIGH_GRADES;
 const SEMESTER_OPTIONS = ["1학기", "2학기"];
 
 const CUSTOM_SUBJECT_SENTINEL = "직접 입력";
@@ -254,7 +255,7 @@ export default function BasicInfoForm({
           size="perf"
           value={values.gradeLabel}
           onChange={(value) => setField("gradeLabel", value)}
-          options={GRADE_OPTIONS}
+          options={[...GRADE_OPTIONS]}
           placeholder="학년 선택"
         />
         <SelectField

@@ -10,6 +10,7 @@ import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
+import { escapeIlikeForOr } from "#api/_lib/ilike.js";
 import type {
   DetailActivityRow,
   DetailReportRow,
@@ -17,7 +18,6 @@ import type {
 } from "#api/_lib/selfeval/ops/list.js";
 import {
   buildSearchFilter,
-  escapeIlike,
   parseSessionsQuery,
   toSessionDetail,
   toSessionListItem,
@@ -64,7 +64,7 @@ export const selfevalSessions = adminFactory
     const { status, q, page, pageSize } = parsed.query;
     let searchFilter: string | null = null;
     if (q) {
-      const pattern = `%${escapeIlike(q)}%`;
+      const pattern = `%${escapeIlikeForOr(q)}%`;
       const { data, error } = await db
         .from("profiles")
         .select("id")
