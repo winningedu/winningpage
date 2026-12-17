@@ -2,10 +2,9 @@ import { describe, expect, test } from "vitest";
 
 import { escapeIlikeForOr, escapeIlikeValue } from "#api/_lib/ilike.js";
 
-describe.each([
-  ["escapeIlikeForOr", escapeIlikeForOr],
-  ["escapeIlikeValue", escapeIlikeValue],
-])("%s", (_name, escapeTerm) => {
+describe("escapeIlikeForOr", () => {
+  const escapeTerm = escapeIlikeForOr;
+
   test("PostgREST 구문 문자와 와일드카드 별표를 지운다", () => {
     expect(escapeTerm('a,b(c)d*e"f')).toBe("abcdef");
   });
@@ -31,5 +30,19 @@ describe.each([
 
   test("한글과 공백은 그대로 둔다", () => {
     expect(escapeTerm(" 서울 대학교 ")).toBe(" 서울 대학교 ");
+  });
+});
+
+describe("escapeIlikeValue", () => {
+  test("% _ 역슬래시만 이스케이프한다", () => {
+    expect(escapeIlikeValue("a%b_c\\d")).toBe("a\\%b\\_c\\\\d");
+  });
+
+  test("괄호, 쉼표, 별표, 따옴표, 한글은 그대로 둔다", () => {
+    expect(escapeIlikeValue('연세대학교(미래),*"')).toBe('연세대학교(미래),*"');
+  });
+
+  test("빈 문자열은 빈 문자열이다", () => {
+    expect(escapeIlikeValue("")).toBe("");
   });
 });

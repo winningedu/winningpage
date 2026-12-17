@@ -19,7 +19,7 @@ import {
   AUTH_REQUIRED_MESSAGE,
   VALIDATION_FAILED_MESSAGE,
 } from "#api/_lib/httpResponse.js";
-import { escapeIlikeValue } from "#api/_lib/ilike.js";
+import { escapeIlikeForOr } from "#api/_lib/ilike.js";
 import { attachUploads } from "#api/_lib/qna/attachments.js";
 import { qnaDbError } from "#api/_lib/qna/dbError.js";
 import { readViewablePost } from "#api/_lib/qna/readPost.js";
@@ -212,7 +212,7 @@ export const posts = baseFactory
       ? query.or(`hidden_at.is.null,author_id.eq.${uid}`)
       : query.is("hidden_at", null);
     // 비밀글도 제목 검색에 포함한다(결정 33).
-    if (q) query = query.ilike("title", `%${escapeIlikeValue(q)}%`);
+    if (q) query = query.ilike("title", `%${escapeIlikeForOr(q)}%`);
     const { data, error, count } = await query;
     // 끝을 넘은 쪽은 PostgREST 가 범위 오류(PGRST103)로 답한다. 빈 목록으로 돌려준다.
     if (error && error.code !== OUT_OF_RANGE) throw qnaDbError(error);

@@ -219,20 +219,21 @@ describe("목표 대학 검색", () => {
     const q = queries[0];
     expect(hasCall(q, "eq", "is_active", true)).toBe(true);
     expect(hasCall(q, "eq", "cut_type", "normal")).toBe(true);
-    expect(hasCall(q, "ilike", "university_name", "%a\\%\\_b%")).toBe(true);
+    expect(hasCall(q, "ilike", "university_name", "%a\\%\\_\\\\b%")).toBe(true);
     expect(hasCall(q, "limit", 500)).toBe(true);
     expect((await get("/api/admission/university-search?term=")).status).toBe(
       400,
     );
   });
 
-  test("지울 문자뿐인 검색어는 조회 없이 빈 목록이다", async () => {
+  test("괄호, 쉼표, 별표, 따옴표가 든 검색어는 글자 그대로 찾는다", async () => {
     setup({ goal_university_cuts: { data: [] } });
-    const res = await get(
-      `/api/admission/university-search?term=${encodeURIComponent("()")}`,
+    await get(
+      `/api/admission/university-search?term=${encodeURIComponent('연세대학교(미래),*"')}`,
     );
-    expect(res.status).toBe(200);
-    expect(queries).toHaveLength(0);
+    expect(
+      hasCall(queries[0], "ilike", "university_name", '%연세대학교(미래),*"%'),
+    ).toBe(true);
   });
 
   test("학과는 정확 일치, 빈 값과 중복을 뺀 이름 목록이다", async () => {

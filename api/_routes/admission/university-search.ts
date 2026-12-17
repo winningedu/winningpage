@@ -22,18 +22,13 @@ export const universitySearch = publicFactory
   .createApp()
   .get("/", guard, validate("query", universitySearchQuery), async (c) => {
     const { term } = c.req.valid("query");
-    const pattern = escapeIlikeValue(term);
-    if (!pattern)
-      return c.json({ items: [] } satisfies z.output<
-        typeof universitySearchResponse
-      >);
     const { data, error } = await c.var
       .supabaseAdmin()
       .from("goal_university_cuts")
       .select("university_name, department_name")
       .eq("is_active", true)
       .eq("cut_type", "normal")
-      .ilike("university_name", `%${pattern}%`)
+      .ilike("university_name", `%${escapeIlikeValue(term)}%`)
       .order("university_name", { ascending: true })
       .order("department_name", { ascending: true })
       .limit(UNIVERSITY_SEARCH_LIMIT);

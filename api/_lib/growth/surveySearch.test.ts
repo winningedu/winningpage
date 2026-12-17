@@ -5,15 +5,22 @@ import {
 } from "#api/_lib/growth/surveySearch.js";
 
 describe("searchSurveyNames", () => {
-  test("지울 문자뿐인 검색어는 DB 를 읽지 않고 빈 목록이다", async () => {
-    const db = {
-      from: () => {
-        throw new Error("DB 를 읽으면 안 된다");
+  test("괄호, 쉼표, 별표, 따옴표가 든 학과명은 글자 그대로 찾는다", async () => {
+    const patterns: string[] = [];
+    const chain = {
+      select: () => chain,
+      ilike: (_column: string, pattern: string) => {
+        patterns.push(pattern);
+        return chain;
       },
-    } as unknown as Parameters<typeof searchSurveyNames>[0];
-    await expect(searchSurveyNames(db, "department", "()")).resolves.toEqual(
-      [],
-    );
+      order: () => chain,
+      limit: async () => ({ data: [], error: null }),
+    };
+    const db = { from: () => chain } as unknown as Parameters<
+      typeof searchSurveyNames
+    >[0];
+    await searchSurveyNames(db, "department", '융합학부(AI),*"');
+    expect(patterns).toEqual(['%융합학부(AI),*"%']);
   });
 });
 

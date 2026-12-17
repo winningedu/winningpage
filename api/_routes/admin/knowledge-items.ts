@@ -43,13 +43,12 @@ export const knowledgeItems = adminFactory
       return c.json({ items: toItems(data) } satisfies TitlesResponse);
     }
 
-    const pattern = escapeIlikeValue(query.q ?? "");
-    if (!pattern) return c.json({ items: [] } satisfies TitlesResponse);
+    if (!query.q) return c.json({ items: [] } satisfies TitlesResponse);
     const { data, error } = await db
       .from(TABLE)
       .select("id, title")
       .eq("knowledge_type", query.knowledgeType)
-      .ilike("title", `%${pattern}%`)
+      .ilike("title", `%${escapeIlikeValue(query.q)}%`)
       .order("title")
       .limit(TITLES_SEARCH_LIMIT);
     if (error) throw new Error(`자료 검색 실패: ${error.message}`);

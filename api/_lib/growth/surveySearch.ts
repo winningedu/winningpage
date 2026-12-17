@@ -62,12 +62,11 @@ export async function searchSurveyNames(
   } = kind === "university" ? UNIVERSITY_SOURCE : DEPARTMENT_SOURCE;
   const key =
     kind === "university" ? normalizeUniversityKey(term) : term.trim();
-  const pattern = escapeIlikeValue(key);
-  if (pattern === "") return [];
+  if (key === "") return [];
   const { data, error } = await db
     .from(view)
     .select(column)
-    .ilike(filterColumn, `%${pattern}%`)
+    .ilike(filterColumn, `%${escapeIlikeValue(key)}%`)
     .order(column, { ascending: true })
     .limit(SEARCH_ROW_LIMIT);
   if (error) throw new Error(`${view} 검색 실패: ${error.message}`);
