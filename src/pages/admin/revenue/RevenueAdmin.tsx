@@ -468,6 +468,7 @@ export default function RevenueAdmin() {
 
       <AdminPageHeader
         title="매출/환불 관리"
+        description="기간을 선택하면 매출, 할인, 환불, 순매출 현황이 함께 갱신됩니다."
         actions={
           <div className="flex flex-wrap items-center justify-end gap-2">
             {servicesQuery.error && (

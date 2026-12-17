@@ -203,6 +203,16 @@ test("화면 맨 위의 제목 h1 은 매출/환불 관리 하나다", async () 
   ).toEqual(["매출/환불 관리"]);
 });
 
+test("화면 제목 아래에 함께 갱신되는 값을 알리는 설명 문구를 보인다", async () => {
+  renderScreen();
+  await screen.findByText("목표결제자");
+
+  const title = screen.getByRole("heading", { level: 1 });
+  expect(title.nextElementSibling?.textContent).toBe(
+    "기간을 선택하면 매출, 할인, 환불, 순매출 현황이 함께 갱신됩니다.",
+  );
+});
+
 test("화면 제목은 매출/환불 관리다", () => {
   expect(revenueConfigs.revenue?.title).toBe("매출/환불 관리");
 });
