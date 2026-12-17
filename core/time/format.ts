@@ -39,6 +39,5 @@ export function formatDateTimeDotted(
   instant: Date | string,
   tz?: string,
 ): string {
-  const [ymd, hm] = formatDateTime(instant, tz).split(" ");
-  return `${ymd.replaceAll("-", ". ")}. ${hm}`;
+  return formatDateTime(instant, tz).replace(" ", ". ").replaceAll("-", ". ");
 }
