@@ -194,6 +194,15 @@ test("화면은 위에서부터 전체 요약, 기간별 요약, 상세 순서�
   ).toBeInTheDocument();
 });
 
+test("화면 맨 위의 제목 h1 은 매출/환불 관리 하나다", async () => {
+  renderScreen();
+  await screen.findByText("목표결제자");
+
+  expect(
+    screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent),
+  ).toEqual(["매출/환불 관리"]);
+});
+
 test("화면 제목은 매출/환불 관리다", () => {
   expect(revenueConfigs.revenue?.title).toBe("매출/환불 관리");
 });

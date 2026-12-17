@@ -50,6 +50,7 @@ import { refundKeys } from "@/pages/admin/revenue/refundApi";
 import { revenueExportRow } from "@/pages/admin/revenue/revenueExport";
 import SalesDetailDialog from "@/pages/admin/revenue/SalesDetailDialog";
 import { settlementBadgeQuery } from "@/pages/admin/settlement/api";
+import AdminPageHeader from "@/pages/admin/shared/AdminPageHeader";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
 import { downloadCsv } from "@/pages/admin/shared/csvExport";
@@ -464,20 +465,26 @@ export default function RevenueAdmin() {
         />
       )}
 
+      <AdminPageHeader
+        title="매출/환불 관리"
+        actions={
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {servicesQuery.error && (
+              <p role="alert" className="text-sm text-destructive">
+                상품 목록을 불러오지 못했습니다.
+              </p>
+            )}
+            <ProductFilter
+              services={servicesQuery.data ?? []}
+              presentKeys={presentKeys}
+              value={service}
+              onChange={(next) => setFilterParams({ service: next })}
+            />
+          </div>
+        }
+      />
+
       <div className="mb-6 bg-white px-6 py-5 shadow-sm">
-        <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
-          {servicesQuery.error && (
-            <p role="alert" className="text-sm text-destructive">
-              상품 목록을 불러오지 못했습니다.
-            </p>
-          )}
-          <ProductFilter
-            services={servicesQuery.data ?? []}
-            presentKeys={presentKeys}
-            value={service}
-            onChange={(next) => setFilterParams({ service: next })}
-          />
-        </div>
         <section aria-labelledby="revenue-overview" className="mb-5">
           <h2 id="revenue-overview" className="mb-3 text-base font-semibold">
             전체 요약
