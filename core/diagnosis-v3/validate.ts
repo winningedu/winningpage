@@ -20,6 +20,7 @@ import type {
   QuestionId,
   TrackCode,
 } from "#core/diagnosis-v3/types.js";
+import { isRecord } from "#shared/common/isRecord.js";
 
 type MultiChoice = keyof typeof MULTI_CHOICES;
 
@@ -34,9 +35,6 @@ export type ValidationResult =
   | { readonly ok: false; readonly errors: readonly ValidationError[] };
 
 type Raw = Readonly<Record<string, unknown>>;
-
-const isRecord = (value: unknown): value is Raw =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** Review W1: a record may carry only the listed own keys. */
 const hasOnlyKeys = (value: Raw, keys: readonly string[]) =>

@@ -3,6 +3,7 @@
 // 목록과 등록은 shared/tenants/contract.ts 다.
 
 import { z } from "zod";
+import { EMAIL_PATTERN } from "#shared/common/email.js";
 
 export type TenantDetailErrorCode =
   (typeof TENANT_DETAIL_ERROR)[keyof typeof TENANT_DETAIL_ERROR];
@@ -78,10 +79,7 @@ export const patchTenantBody = z.object({
       contact_name: nullableText,
       contact_phone: phoneText,
       contact_mobile: phoneText,
-      contact_email: z
-        .string()
-        .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)
-        .nullable(),
+      contact_email: z.string().regex(EMAIL_PATTERN).nullable(),
       address: nullableText,
       main_phone: phoneText,
       homepage: z
