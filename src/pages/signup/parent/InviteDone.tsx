@@ -37,6 +37,11 @@ export default function InviteDone() {
     }
   }, [navigate]);
 
+  function handleStartDiagnosis() {
+    resetSignup();
+    navigate("/services/learning-diagnosis");
+  }
+
   function handleGoHome() {
     resetSignup();
     navigate("/");
@@ -54,8 +59,8 @@ export default function InviteDone() {
         />
         <p className="break-keep text-base font-medium text-ink sm:text-xl">
           {childName
-            ? `${childName}님에게 초대 문자를 전송했습니다.`
-            : "초대 문자를 전송했습니다."}
+            ? `${childName}님에게 초대 문자를 전송했어요.`
+            : "초대 문자를 전송했어요."}
         </p>
       </div>
 
@@ -71,6 +76,14 @@ export default function InviteDone() {
       </div>
 
       <div className="flex w-full flex-col gap-5">
+        <OutlineButton
+          onClick={handleStartDiagnosis}
+          tone="primary"
+          radius="lg"
+        >
+          학습진단 시작하기
+        </OutlineButton>
+
         <OutlineButton onClick={handleGoHome} tone="primary" radius="lg">
           홈으로 가기
         </OutlineButton>
