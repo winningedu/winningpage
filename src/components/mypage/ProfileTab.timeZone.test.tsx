@@ -110,7 +110,9 @@ describe("ProfileTab 시간대", () => {
 
     const select = await screen.findByRole("combobox", { name: "시간대" });
     await vi.waitFor(() => expect(select).toHaveValue("America/New_York"));
-    expect(mocks.get.mock.calls[0]?.[0]).toBe("mypage/profile");
+    expect(mocks.get.mock.calls.map((call) => call[0])).toContain(
+      "mypage/profile",
+    );
   });
 
   it("시간대를 고르고 저장하면 PATCH /api/mypage/profile 로 time_zone 을 보낸다", async () => {

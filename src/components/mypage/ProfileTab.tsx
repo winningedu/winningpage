@@ -215,7 +215,7 @@ export default function ProfileTab({
   // (읽기 전용, 진입 버튼 숨김 — 1회 입력 원칙, 2026-09-22 tenant 전환).
   // 단 기타 소속 학생(isCatchAll)은 설정돼 있어도 소속코드로 기관을 옮긴다(아래 isCatchAll).
   // 읽기에 실패하면 미설정으로 본다(예전과 같다).
-  const tenantQuery = useMyTenant(!isParent && Boolean(profileId));
+  const tenantQuery = useMyTenant(Boolean(profileId));
   const refreshMyTenant = useRefreshMyTenant();
   const myTenant = tenantQuery.isError
     ? null
@@ -225,7 +225,9 @@ export default function ProfileTab({
 
   // 기타 소속 학생은 소속코드로 기관을 옮긴다(결정 96). 소속 칸에 입력 진입점을 둔다.
   const isCatchAll =
-    site.features.studentEnrollment && enrollment.data?.isCatchAll === true;
+    !isParent &&
+    site.features.studentEnrollment &&
+    enrollment.data?.isCatchAll === true;
 
   // 학교·학년 인라인 편집.
   const [editingSchool, setEditingSchool] = useState(false);
@@ -644,13 +646,13 @@ export default function ProfileTab({
       {/* 학년, 반, 번호는 스쿨멘토 학생 전용이다. 바로 고치지 않고 수정요청으로 담임 승인을 거친다(사 #110). */}
       {!isParent && <ChangeRequestSection {...enrollment} />}
 
-      {/* 소속 — 학생 전용, 가입 시 안 넣은 경우 여기서 1회 입력한다(태스크5,
+      {/* 소속. 학생과 학부모 모두, 가입 시 안 넣은 경우 여기서 1회 입력한다(태스크5,
           2026-09-01, 2026-09-22 tenant 전환으로 fn_my_tenant/fn_set_my_tenant
           경유로 교체). 이미 설정돼 있으면(myTenant) 소속명만 읽기 전용으로
           보여주고 진입 버튼을 숨긴다 — 재설정은 셀프서비스가 아니라 어드민
           경로(fn_admin_set_profile_tenant) 전용이다. 단 기타 소속 학생
           (isCatchAll)만 CatchAllTenantField 로 소속코드를 입력해 옮긴다(결정 96). */}
-      {!isParent && myTenant && isCatchAll && (
+      {myTenant && isCatchAll && (
         <CatchAllTenantField
           tenantName={myTenant.name}
           onJoined={() => {
@@ -660,7 +662,7 @@ export default function ProfileTab({
           }}
         />
       )}
-      {!isParent && myTenant && !isCatchAll && (
+      {myTenant && !isCatchAll && (
         <ProfileField
           label="소속"
           value={myTenant.name}
@@ -668,7 +670,7 @@ export default function ProfileTab({
           className="mb-5"
         />
       )}
-      {!isParent && myTenant === null && (
+      {myTenant === null && (
         <ProfileField
           label="소속"
           value="-"

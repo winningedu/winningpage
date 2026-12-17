@@ -48,6 +48,7 @@ vi.mock("@/lib/supabase", () => ({
 }));
 
 import ProfileTab from "@/components/mypage/ProfileTab";
+import { site } from "@/config/site";
 import { ApiError } from "@/lib/http/client";
 
 const PROFILE = {
@@ -84,7 +85,7 @@ const GET_BY_PATH: Record<string, unknown> = {
   "mypage/tenant": { tenant: { name: "가온학원" } },
 };
 
-function renderTab() {
+function renderTab({ isParent = false, enrollment = {} } = {}) {
   return render(
     <QueryClientProvider
       client={
@@ -100,9 +101,9 @@ function renderTab() {
         <ProfileTab
           user={{ id: "u1", email: "a@example.com" }}
           profile={{ id: "u1", name: "김학생" }}
-          isParent={false}
+          isParent={isParent}
           isTeacher={false}
-          enrollment={{} as never}
+          enrollment={enrollment as never}
         />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -250,5 +251,37 @@ describe("ProfileTab 학생", () => {
         /재발급에 실패했습니다. 잠시 후 다시 시도해 주세요./,
       ),
     ).toBeInTheDocument();
+  });
+});
+
+describe("ProfileTab 학부모", () => {
+  it("소속이 없으면 소속코드를 입력해 저장한다", async () => {
+    mocks.get.mockImplementation(async (path: string) =>
+      path === "mypage/tenant" ? { tenant: null } : GET_BY_PATH[path],
+    );
+    mocks.post.mockResolvedValue({ name: "가온학원" });
+    renderTab({ isParent: true });
+
+    fireEvent.click(await screen.findByRole("button", { name: "입력" }));
+    fireEvent.change(screen.getByPlaceholderText(/8자리 소속코드/), {
+      target: { value: "ABCD2345" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+
+    expect(await screen.findByDisplayValue("가온학원")).toBeInTheDocument();
+    expect(mocks.post).toHaveBeenCalledWith("mypage/tenant", {
+      json: { code: "ABCD2345" },
+    });
+  });
+
+  it("소속이 있으면 읽기 전용이고 기타 소속 이동은 없다", async () => {
+    site.features.studentEnrollment = true;
+    renderTab({ isParent: true, enrollment: { data: { isCatchAll: true } } });
+
+    expect(await screen.findByDisplayValue("가온학원")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /소속코드 입력|입력/ }),
+    ).not.toBeInTheDocument();
+    site.features.studentEnrollment = false;
   });
 });
