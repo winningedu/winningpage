@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { useNavigate } from "react-router";
+import { OutlineButton } from "@/components/auth";
 import SelfAssignPrompt from "@/components/enrollment/SelfAssignPrompt";
 import { useMyEnrollment } from "@/components/enrollment/useMyEnrollment";
 import CouponsTab from "@/components/mypage/CouponsTab";
@@ -116,9 +117,21 @@ export default function MyPage() {
   return (
     <main className="min-h-screen bg-white pt-16">
       <div className="mx-auto w-full max-w-content px-5 py-30 sm:px-8">
-        <h1 className="text-[2rem] font-semibold leading-[1.3] tracking-[-0.02em] text-ink">
-          MY 페이지
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-[2rem] font-semibold leading-[1.3] tracking-[-0.02em] text-ink">
+            MY 페이지
+          </h1>
+          {/* 학부모는 나의 서비스 탭이 없어 여기서 본인 학습진단을 시작한다. */}
+          {isParent && (
+            <OutlineButton
+              onClick={() => navigate("/services/learning-diagnosis")}
+              fullWidth={false}
+              className="px-5"
+            >
+              학습진단 시작하기
+            </OutlineButton>
+          )}
+        </div>
 
         {/* 스쿨멘토 학생의 올해 학급이 비어 있으면 입력 안내(사 #109). 위닝은 아무것도 그리지 않는다. */}
         {!isParent && <SelfAssignPrompt {...enrollment} />}

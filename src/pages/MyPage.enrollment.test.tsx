@@ -3,7 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { stubApi } from "@/components/enrollment/testUtils";
 import MyPage from "@/pages/MyPage";
@@ -155,6 +155,32 @@ describe("MyPage 회원 유형별 탭", () => {
     renderMyPage();
 
     expect(screen.getAllByText(/자녀 등록 및 수정/).length).toBeGreaterThan(0);
+  });
+
+  it("학부모만 학습진단 시작 버튼을 보고, 누르면 학습진단으로 간다", () => {
+    const student = renderMyPage();
+    expect(
+      screen.queryByRole("button", { name: "학습진단 시작하기" }),
+    ).not.toBeInTheDocument();
+    student.unmount();
+
+    mockProfile = { id: "p1", name: "학부모", member_type: "parent" };
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/mypage"]}>
+          <Routes>
+            <Route path="/mypage" element={<MyPage />} />
+            <Route
+              path="/services/learning-diagnosis"
+              element={<p>학습진단 소개</p>}
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "학습진단 시작하기" }));
+
+    expect(screen.getByText("학습진단 소개")).toBeInTheDocument();
   });
 
   it("member_type이 parent여도 관리자는 학부모 탭을 보지 않는다", () => {
