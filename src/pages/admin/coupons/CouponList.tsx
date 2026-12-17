@@ -191,8 +191,8 @@ export default function CouponList() {
         />
       ) : (
         <div className="bg-white p-6 shadow-sm">
-          <div className="mb-4 text-sm font-bold text-gray-500">
-            전체 <span className="text-blue-600">{shown.length}</span>건
+          <div className="mb-4 text-sm font-medium text-muted-foreground">
+            전체 <span className="text-primary">{shown.length}</span>건
           </div>
 
           <AdminTableFrame label="쿠폰 목록" className="min-w-240">

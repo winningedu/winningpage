@@ -38,6 +38,8 @@ interface RevenueField {
 
 interface RevenueCrudConfig {
   title: string;
+  // 제목 아래에 두는 화면 설명 한 줄.
+  description?: string;
   table: string;
   searchPlaceholder: string;
   order?: string;
@@ -115,6 +117,8 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
   // status 는 DB CHECK 의 영문 값이라 옵션을 {value, label} 로 둔다.
   refundRequests: {
     title: "환불 신청 내역", // MyPage.jsx:642 재사용(같은 데이터의 고객 쪽 헤딩)
+    description:
+      "고객이 접수한 환불 요청입니다. 검토, 승인 또는 반려, 환불 처리 순서로 진행하며, 처리 완료 시 환불 처리 대장에 자동 반영됩니다.",
     table: "refund_requests",
     listTable: "admin_refund_request_entries",
     listOnlyColumns: [
@@ -192,6 +196,8 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
   // ⚠️ 수강자명·소속명이 함께 나가므로 다운로드는 게이트를 탄다(QA 268 계열).
   refundLedger: {
     title: "환불 처리 대장",
+    description:
+      "실제로 환불이 완료(또는 진행 중)된 건의 기록입니다. 온라인 신청 건과 전화 등 수기 접수 건이 함께 관리됩니다.",
     table: "admin_refund_ledger",
     // REV-04#4: 검색은 수강자명과 프로그램, 처리일이 늦은 것부터.
     searchPlaceholder: "수강자명, 프로그램 검색",
