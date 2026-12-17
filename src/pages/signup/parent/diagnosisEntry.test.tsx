@@ -49,4 +49,14 @@ describe("학부모 가입 화면 학습진단 입구", () => {
     expect(screen.getByText("학습진단 소개")).toBeInTheDocument();
     expect(mocks.resetSignup).toHaveBeenCalledOnce();
   });
+
+  it("InviteDone: 전송 안내는 해요체다", () => {
+    render(
+      <MemoryRouter>
+        <InviteDone />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("초대 문자를 전송했어요.")).toBeInTheDocument();
+  });
 });

@@ -59,8 +59,8 @@ export default function InviteDone() {
         />
         <p className="break-keep text-base font-medium text-ink sm:text-xl">
           {childName
-            ? `${childName}님에게 초대 문자를 전송했습니다.`
-            : "초대 문자를 전송했습니다."}
+            ? `${childName}님에게 초대 문자를 전송했어요.`
+            : "초대 문자를 전송했어요."}
         </p>
       </div>
 

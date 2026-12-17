@@ -100,7 +100,7 @@ describe("ProfileTab 시간대", () => {
 
     expect(
       await screen.findByText(
-        "결제할 때 이 기기의 시간대로 바뀝니다. 날짜 경계는 이 시간대로 셉니다.",
+        "결제할 때 이 기기의 시간대로 바뀌어요. 날짜 경계는 이 시간대로 세요.",
       ),
     ).toBeInTheDocument();
   });
@@ -152,6 +152,6 @@ describe("ProfileTab 시간대", () => {
     fireEvent.change(select, { target: { value: "Europe/Paris" } });
     fireEvent.click(screen.getByRole("button", { name: "시간대 저장" }));
 
-    expect(await screen.findByText(/저장에 실패했습니다/)).toBeInTheDocument();
+    expect(await screen.findByText(/저장에 실패했어요/)).toBeInTheDocument();
   });
 });

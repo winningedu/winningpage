@@ -155,7 +155,7 @@ describe("ProfileTab 학생", () => {
     renderTab();
 
     expect(
-      await screen.findByText("연결된 학부모가 없습니다."),
+      await screen.findByText("연결된 학부모가 없어요."),
     ).toBeInTheDocument();
   });
 
@@ -202,7 +202,7 @@ describe("ProfileTab 학생", () => {
     );
     fireEvent.click(toggle);
 
-    expect(await screen.findByText(/저장에 실패했습니다/)).toBeInTheDocument();
+    expect(await screen.findByText(/저장에 실패했어요/)).toBeInTheDocument();
     await waitFor(() =>
       expect(toggle).toHaveAttribute("aria-checked", "false"),
     );
@@ -248,7 +248,7 @@ describe("ProfileTab 학생", () => {
 
     expect(
       await screen.findByText(
-        /재발급에 실패했습니다. 잠시 후 다시 시도해 주세요./,
+        /재발급에 실패했어요. 잠시 후 다시 시도해 주세요./,
       ),
     ).toBeInTheDocument();
   });

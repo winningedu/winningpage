@@ -307,7 +307,7 @@ export default function ProfileTab({
       await updateProfile.mutateAsync(fields);
     } catch (error) {
       console.error("프로필 저장 실패:", error);
-      setErrorMsg("저장에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+      setErrorMsg("저장에 실패했어요. 잠시 후 다시 시도해 주세요.");
       return false;
     }
 
@@ -391,7 +391,7 @@ export default function ProfileTab({
       onError: (error) => {
         console.error("연결코드 재발급 실패:", error);
         setErrorMsg(
-          `${linkCodeLabel()} 재발급에 실패했습니다. 잠시 후 다시 시도해 주세요.`,
+          `${linkCodeLabel()} 재발급에 실패했어요. 잠시 후 다시 시도해 주세요.`,
         );
       },
     });
@@ -457,7 +457,7 @@ export default function ProfileTab({
             </div>
           ) : (
             <div className="rounded-xl border border-line bg-surface-card px-4 py-3 text-sm text-ink-sub">
-              연결된 학부모가 없습니다.
+              연결된 학부모가 없어요.
             </div>
           )}
         </div>
@@ -560,8 +560,8 @@ export default function ProfileTab({
               ))}
             </select>
             <p className="mt-2 text-[0.75rem] leading-[1.4] text-ink-sub">
-              결제할 때 이 기기의 시간대로 바뀝니다. 날짜 경계는 이 시간대로
-              셉니다.
+              결제할 때 이 기기의 시간대로 바뀌어요. 날짜 경계는 이 시간대로
+              세요.
             </p>
           </div>
         </ProfileField>
