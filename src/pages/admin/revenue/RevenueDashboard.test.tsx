@@ -198,3 +198,16 @@ test.each([
 
   expect(screen.getByLabelText("현재 주소")).toHaveTextContent(path);
 });
+
+test("대시보드 칸 제목은 h3 제목이다", () => {
+  renderDashboard();
+
+  for (const name of [
+    /^일별 매출/,
+    "처리 필요 항목",
+    "프로그램별 매출 비중",
+    "항목별 집계 요약",
+  ]) {
+    expect(screen.getByRole("heading", { level: 3, name })).toBeInTheDocument();
+  }
+});

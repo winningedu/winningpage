@@ -152,7 +152,7 @@ export default function RevenueDashboard({
 
   return (
     // 정산 총괄표(REV-01#11). 인쇄할 때는 이 영역만 A4 한 장으로 찍는다(src/index.css).
-    <div data-print-root className="mb-6 space-y-4">
+    <div data-print-root className="mb-6 space-y-6">
       <div className="flex flex-wrap items-center justify-end gap-2 print:hidden">
         <p className="text-xs font-medium text-muted-foreground">
           인쇄 대화상자에서 "PDF로 저장"을 선택하면 정산 총괄표가 1페이지 PDF로
@@ -196,14 +196,14 @@ export default function RevenueDashboard({
         ))}
       </div>
 
-      <div className="grid items-start gap-4 xl:grid-cols-[3fr_2fr]">
-        <div className="bg-white px-5 py-4 shadow-sm">
-          <div className="text-sm font-semibold">
+      <div className="grid items-stretch gap-6 xl:grid-cols-[3fr_2fr]">
+        <div className="bg-white p-6 shadow-sm">
+          <h3 className="text-sm font-semibold">
             일별 매출 · 환불 추이
             <span className="ml-2 text-xs font-medium text-muted-foreground">
               {periodLabel}
             </span>
-          </div>
+          </h3>
 
           {trend.length === 0 ? (
             <p className="mt-6 text-sm font-medium text-muted-foreground">
@@ -254,127 +254,125 @@ export default function RevenueDashboard({
           )}
         </div>
 
-        <div className="space-y-4">
-          <div className="bg-white px-5 py-4 shadow-sm">
-            <div className="text-sm font-semibold">처리 필요 항목</div>
-            <div className="mt-3 space-y-2">
-              {todos.map((todo) => (
-                <div
-                  key={todo.title}
-                  className="flex min-w-0 items-center justify-between gap-2 border border-border px-4 py-2"
-                >
-                  <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
-                    <span
-                      className="inline-block h-2 w-2 rounded-full"
-                      style={{
-                        background: todo.count > 0 ? "#b88737" : "#2f8f4e",
-                      }}
-                    />
-                    {todo.title}
-                  </span>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <span className="whitespace-nowrap text-sm font-semibold tabular-nums">
-                      {todo.count > 0 ? `${todo.count}건 대기` : "완료"}
-                    </span>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="print:hidden"
-                      onClick={() => navigate(sectionPath(todo.section))}
-                    >
-                      이동
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="bg-white px-5 py-4 shadow-sm">
-            <div className="flex items-center justify-between gap-2">
-              <div className="text-sm font-semibold">항목별 집계 요약</div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="print:hidden"
-                aria-label="항목별 집계 요약 엑셀 다운로드"
-                onClick={exportSummary}
+        <div className="bg-white p-6 shadow-sm">
+          <h3 className="text-sm font-semibold">처리 필요 항목</h3>
+          <div className="mt-3 divide-y">
+            {todos.map((todo) => (
+              <div
+                key={todo.title}
+                className="flex min-w-0 items-center justify-between gap-2 py-2"
               >
-                <Download aria-hidden="true" />
-                엑셀
-              </Button>
-            </div>
-            <AdminTableFrame label="항목별 집계 요약" className="mt-3">
-              <TableHeader>
-                <TableRow className="text-left hover:bg-transparent">
-                  <TableHead
-                    scope="col"
-                    className="whitespace-normal py-2 font-semibold"
-                  >
-                    항목
-                  </TableHead>
-                  <TableHead
-                    scope="col"
-                    className="whitespace-normal py-2 text-right font-semibold"
-                  >
-                    건수
-                  </TableHead>
-                  <TableHead
-                    scope="col"
-                    className="whitespace-normal py-2 text-right font-semibold"
-                  >
-                    금액
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {summary.map((entry) => (
-                  <TableRow key={entry.label}>
-                    <TableCell className="whitespace-normal py-2">
-                      {entry.label}
-                    </TableCell>
-                    <TableCell className="py-2 text-right tabular-nums">
-                      {entry.count.toLocaleString()}건
-                    </TableCell>
-                    <TableCell className="py-2 text-right font-medium tabular-nums">
-                      {formatMoney(entry.amount)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </AdminTableFrame>
-          </div>
-        </div>
-      </div>
-
-      <div className="bg-white px-5 py-4 shadow-sm">
-        <div className="text-sm font-semibold">프로그램별 매출 비중</div>
-        {share.length === 0 ? (
-          <p className="mt-4 text-sm font-medium text-muted-foreground">
-            표시할 데이터가 없습니다.
-          </p>
-        ) : (
-          <div className="mt-3 space-y-2">
-            {share.map((entry) => (
-              <div key={entry.name}>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="font-medium">{entry.name}</span>
-                  <span className="font-semibold tabular-nums text-gray-600">
-                    {formatMoney(entry.amount)} · {entry.pct}%
-                  </span>
-                </div>
-                <div className="mt-1 h-2 w-full bg-muted">
-                  <div
-                    className="h-2 bg-primary"
-                    style={{ width: `${entry.pct}%` }}
+                <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
+                  <span
+                    className="inline-block h-2 w-2 rounded-full"
+                    style={{
+                      background: todo.count > 0 ? "#b88737" : "#2f8f4e",
+                    }}
                   />
+                  {todo.title}
+                </span>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="whitespace-nowrap text-sm font-semibold tabular-nums">
+                    {todo.count > 0 ? `${todo.count}건 대기` : "완료"}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="print:hidden"
+                    onClick={() => navigate(sectionPath(todo.section))}
+                  >
+                    이동
+                  </Button>
                 </div>
               </div>
             ))}
           </div>
-        )}
+        </div>
+
+        <div className="bg-white p-6 shadow-sm">
+          <h3 className="text-sm font-semibold">프로그램별 매출 비중</h3>
+          {share.length === 0 ? (
+            <p className="mt-4 text-sm font-medium text-muted-foreground">
+              표시할 데이터가 없습니다.
+            </p>
+          ) : (
+            <div className="mt-3 space-y-2">
+              {share.map((entry) => (
+                <div key={entry.name}>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="font-medium">{entry.name}</span>
+                    <span className="font-semibold tabular-nums text-gray-600">
+                      {formatMoney(entry.amount)} · {entry.pct}%
+                    </span>
+                  </div>
+                  <div className="mt-1 h-2 w-full bg-muted">
+                    <div
+                      className="h-2 bg-primary"
+                      style={{ width: `${entry.pct}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="bg-white p-6 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">항목별 집계 요약</h3>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="print:hidden"
+              aria-label="항목별 집계 요약 엑셀 다운로드"
+              onClick={exportSummary}
+            >
+              <Download aria-hidden="true" />
+              엑셀
+            </Button>
+          </div>
+          <AdminTableFrame label="항목별 집계 요약" className="mt-3">
+            <TableHeader>
+              <TableRow className="text-left hover:bg-transparent">
+                <TableHead
+                  scope="col"
+                  className="whitespace-normal py-2 font-semibold"
+                >
+                  항목
+                </TableHead>
+                <TableHead
+                  scope="col"
+                  className="whitespace-normal py-2 text-right font-semibold"
+                >
+                  건수
+                </TableHead>
+                <TableHead
+                  scope="col"
+                  className="whitespace-normal py-2 text-right font-semibold"
+                >
+                  금액
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {summary.map((entry) => (
+                <TableRow key={entry.label}>
+                  <TableCell className="whitespace-normal py-2">
+                    {entry.label}
+                  </TableCell>
+                  <TableCell className="py-2 text-right tabular-nums">
+                    {entry.count.toLocaleString()}건
+                  </TableCell>
+                  <TableCell className="py-2 text-right font-medium tabular-nums">
+                    {formatMoney(entry.amount)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </AdminTableFrame>
+        </div>
       </div>
     </div>
   );
