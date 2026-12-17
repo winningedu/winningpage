@@ -28,6 +28,13 @@ export interface RevenueKpi {
   value: number;
   sub: string;
   tone: "primary" | "warning" | "info" | "danger" | "success";
+  /** 전기 대비 증감. 전기를 받지 못했으면 없다. */
+  change?: string;
+}
+
+export interface RevenuePeriodData {
+  rows: RevenueRowLike[];
+  refunds: RevenueRefund[];
 }
 
 export interface DailyTrendPoint {
@@ -78,8 +85,29 @@ const totalRefundAmount = (refunds: RevenueRefund[]) =>
 const completedRefunds = (refunds: RevenueRefund[]) =>
   refunds.filter((refund) => refund.status === "completed");
 
+/** 전기 대비 부호와 %. 전기 값이 0이면 비율이 없어 "-" 다. */
+function changeFrom(value: number, previous: number): string {
+  if (!previous) return "-";
+  const rate = percent(value - previous, Math.abs(previous));
+  return rate > 0 ? `+${rate}%` : `${rate}%`;
+}
+
 /** 상단 KPI 6칸(REV-01#6). 카드 이름은 Figma, 금액의 뜻은 파일23을 따르고 부연 문구는 파일18 그대로다. */
 export function buildRevenueKpis(
+  rows: RevenueRowLike[],
+  refunds: RevenueRefund[],
+  previous?: RevenuePeriodData,
+): RevenueKpi[] {
+  const kpis = periodKpis(rows, refunds);
+  if (!previous) return kpis;
+  const before = periodKpis(previous.rows, previous.refunds);
+  return kpis.map((kpi, index) => ({
+    ...kpi,
+    change: changeFrom(kpi.value, before[index]?.value ?? 0),
+  }));
+}
+
+function periodKpis(
   rows: RevenueRowLike[],
   refunds: RevenueRefund[],
 ): RevenueKpi[] {

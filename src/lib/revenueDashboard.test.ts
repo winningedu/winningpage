@@ -487,3 +487,51 @@ test("선택기간 할인금액은 정상가에서 결제금액을 뺀 값이고
   expect(value("net")).toBe(value("paid") - value("refund"));
   expect(value("net")).toBe(105000);
 });
+
+// U2. 증감은 전기 대비 부호와 %만이다.
+const changes = (...args: Parameters<typeof buildRevenueKpis>) =>
+  buildRevenueKpis(...args).map((kpi) => [kpi.key, kpi.change]);
+
+test("카드마다 전기 대비 증감을 부호와 %로 낸다", () => {
+  const current = [
+    row({ list_amount: 1500, discount_amount: 100, paid_amount: 1000 }),
+  ];
+  const previous = [
+    row({ list_amount: 1000, discount_amount: 200, paid_amount: 1000 }),
+  ];
+
+  expect(
+    changes(current, [refund({ refund_amount: 125 })], {
+      rows: previous,
+      refunds: [refund({ refund_amount: 100 })],
+    }),
+  ).toEqual([
+    ["sales", "+50%"],
+    ["discount", "-50%"],
+    ["paid", "0%"],
+    ["refund", "+25%"],
+    ["refundPending", "-"],
+    ["net", "-2.8%"],
+  ]);
+});
+
+test("전기 값이 0이면 증감은 - 다", () => {
+  const kpis = changes([row()], [], { rows: [], refunds: [] });
+
+  expect(kpis.map(([, change]) => change)).toEqual(Array(6).fill("-"));
+});
+
+test("전기 순매출이 음수면 늘어난 것은 + 다", () => {
+  const net = changes([row({ paid_amount: 100 })], [], {
+    rows: [],
+    refunds: [refund({ refund_amount: 100 })],
+  }).at(-1);
+
+  expect(net).toEqual(["net", "+200%"]);
+});
+
+test("전기를 넘기지 않으면 증감이 없다", () => {
+  expect(changes([row()], []).map(([, change]) => change)).toEqual(
+    Array(6).fill(undefined),
+  );
+});

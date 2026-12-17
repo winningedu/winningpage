@@ -41,6 +41,7 @@ import {
   approvalLabel,
   paymentMethodLabel,
 } from "@/pages/admin/revenue/paymentDisplay";
+import { previousPeriod } from "@/pages/admin/revenue/periodRange";
 import RefundAmountDialog from "@/pages/admin/revenue/RefundAmountDialog";
 import RevenueDashboard from "@/pages/admin/revenue/RevenueDashboard";
 import RevenueDetailFilters, {
@@ -187,6 +188,15 @@ export default function RevenueAdmin() {
   const refundsQuery = useQuery(
     revenueRefundsQuery(periodRange.from, periodRange.toExclusive),
   );
+  // 기간별 요약 카드의 전기 대비 증감. 화면을 막지 않고, 못 받으면 증감만 빠진다.
+  const before = previousPeriod(periodFrom, periodTo);
+  const previousRange = dayRangeUtc(before.from, before.to, timeZone);
+  const previousQuery = useQuery(
+    revenueRowsQuery(previousRange.from, previousRange.toExclusive),
+  );
+  const previousRefundsQuery = useQuery(
+    revenueRefundsQuery(previousRange.from, previousRange.toExclusive),
+  );
   // 항목별 집계 요약의 매출조정, 매출취소 두 줄. 실패하면 두 줄만 빠지고 화면은 그대로 둔다.
   const salesAdjustQuery = useQuery(
     revenueSalesAdjustmentsQuery(periodRange.from, periodRange.toExclusive),
@@ -269,6 +279,11 @@ export default function RevenueAdmin() {
     if (loadError) console.error("매출 조회 실패:", loadError);
   }, [loadError]);
 
+  const previousError = previousQuery.error ?? previousRefundsQuery.error;
+  useEffect(() => {
+    if (previousError) console.error("전기 매출 조회 실패:", previousError);
+  }, [previousError]);
+
   // REV-01#17 수동처리. 환불 신청 메뉴의 수정 권한이 있을 때만 버튼이 보이고, 서버도 같은 권한으로 막는다.
   const canProcessRefund = useCanEditMenu("refundRequests");
   // REV-01#16.1 매출조정, 매출취소 버튼. 두 버튼은 매출조정/매출취소 화면으로 가므로 그 화면의 수정 권한이 있을 때만 보인다.
@@ -288,10 +303,13 @@ export default function RevenueAdmin() {
 
   // 기간 선택 팝업의 확인. 같은 기간이어도 옛 행 대신 스켈레톤 뒤 새 행을 보인다.
   function applyPeriod(fromYmd: string, toYmd: string) {
-    const next = dayRangeUtc(fromYmd, toYmd, timeZone);
-    void queryClient.resetQueries({
-      queryKey: revenueRowsQuery(next.from, next.toExclusive).queryKey,
-    });
+    const beforeNext = previousPeriod(fromYmd, toYmd);
+    for (const { from, to } of [{ from: fromYmd, to: toYmd }, beforeNext]) {
+      const range = dayRangeUtc(from, to, timeZone);
+      void queryClient.resetQueries({
+        queryKey: revenueRowsQuery(range.from, range.toExclusive).queryKey,
+      });
+    }
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -379,6 +397,19 @@ export default function RevenueAdmin() {
         : refundsQuery.data?.filter((refund) => ofService(refund, service)),
     [refundsQuery.data, refundsQuery.error, service],
   );
+
+  // 전기도 결제대기를 빼고 같은 상품으로 거른다. 하나라도 못 받았으면 0으로 지어내지 않고 비운다.
+  const previous = useMemo(() => {
+    const rows = previousQuery.data;
+    const refunds = previousRefundsQuery.data;
+    if (previousError || !rows || !refunds) return undefined;
+    return {
+      rows: rows.filter(
+        (row) => ofService(row, service) && row.status_word !== PENDING_WORD,
+      ),
+      refunds: refunds.filter((refund) => ofService(refund, service)),
+    };
+  }, [previousQuery.data, previousRefundsQuery.data, previousError, service]);
 
   const yearRefunds = useMemo(
     () =>
@@ -564,6 +595,7 @@ export default function RevenueAdmin() {
           <RevenueDashboard
             rows={periodSalesRows}
             refunds={filteredRefunds}
+            previous={previous}
             salesAdjust={salesAdjust}
             pending={pending}
             openSettlementDays={settlementBadge.data}
