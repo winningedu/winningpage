@@ -1,5 +1,10 @@
+export {
+  ANALYSIS_FIELD_LABELS,
+  ANALYSIS_FIELDS,
+  BODY_EVIDENCE_FIELDS,
+} from "#shared/selfeval/contract.js";
+
 import type {
-  AnalysisField,
   Area,
   GrowthStage,
   LinkType,
@@ -61,41 +66,6 @@ export const CREATIVE_SUBJECT_LINK_TYPES: readonly LinkType[] = [
 // ---------------------------------------------------------------------------
 // 11항목 분석(명세 No.37~43)
 // ---------------------------------------------------------------------------
-
-export const ANALYSIS_FIELDS = [
-  "motive",
-  "concept",
-  "action",
-  "method",
-  "result",
-  "role",
-  "collaboration",
-  "learning",
-  "career",
-  "limitation",
-  "next",
-] as const;
-
-/**
- * 본문 생성 입력과 문장 근거로 쓸 수 있는 항목. 다음 단계(next)는 분석에 저장해 두었다가
- * 리포트의 다음 단계 제안에만 쓰므로 본문에는 쓰지 않는다(명세 No.37).
- */
-export const BODY_EVIDENCE_FIELDS: readonly AnalysisField[] =
-  ANALYSIS_FIELDS.filter((f) => f !== "next");
-
-export const ANALYSIS_FIELD_LABELS: Record<AnalysisField, string> = {
-  motive: "계기",
-  concept: "교과 개념",
-  action: "한 일",
-  method: "방법",
-  result: "결과와 근거",
-  role: "역할",
-  collaboration: "협업",
-  learning: "배운 점",
-  career: "진로 연결",
-  limitation: "한계",
-  next: "다음 단계",
-};
 
 export const PARAGRAPH_ROLE_LABELS: Record<ParagraphRole, string> = {
   link: "연계 발전 지점",
