@@ -121,15 +121,24 @@ export default function MyPage() {
           <h1 className="text-[2rem] font-semibold leading-[1.3] tracking-[-0.02em] text-ink">
             MY 페이지
           </h1>
-          {/* 학부모는 나의 서비스 탭이 없어 여기서 본인 학습진단을 시작한다. */}
+          {/* 학부모는 나의 서비스 탭이 없어 여기서 본인 학습진단을 시작하고 결과를 다시 연다. */}
           {isParent && (
-            <OutlineButton
-              onClick={() => navigate("/services/learning-diagnosis")}
-              fullWidth={false}
-              className="px-5"
-            >
-              학습진단 시작하기
-            </OutlineButton>
+            <div className="flex flex-wrap gap-2">
+              <OutlineButton
+                onClick={() => navigate("/mypage/report/diagnosis")}
+                fullWidth={false}
+                className="px-5"
+              >
+                결과 리포트 보기
+              </OutlineButton>
+              <OutlineButton
+                onClick={() => navigate("/services/learning-diagnosis")}
+                fullWidth={false}
+                className="px-5"
+              >
+                학습진단 시작하기
+              </OutlineButton>
+            </div>
           )}
         </div>
 

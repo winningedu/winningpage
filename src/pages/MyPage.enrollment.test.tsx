@@ -183,6 +183,32 @@ describe("MyPage 회원 유형별 탭", () => {
     expect(screen.getByText("학습진단 소개")).toBeInTheDocument();
   });
 
+  it("학부모만 결과 리포트 보기 버튼을 보고, 누르면 본인 리포트 목록으로 간다", () => {
+    const student = renderMyPage();
+    expect(
+      screen.queryByRole("button", { name: "결과 리포트 보기" }),
+    ).not.toBeInTheDocument();
+    student.unmount();
+
+    mockProfile = { id: "p1", name: "학부모", member_type: "parent" };
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/mypage"]}>
+          <Routes>
+            <Route path="/mypage" element={<MyPage />} />
+            <Route
+              path="/mypage/report/diagnosis"
+              element={<p>본인 리포트 목록</p>}
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "결과 리포트 보기" }));
+
+    expect(screen.getByText("본인 리포트 목록")).toBeInTheDocument();
+  });
+
   it("member_type이 parent여도 관리자는 학부모 탭을 보지 않는다", () => {
     mockProfile = {
       id: "a1",
