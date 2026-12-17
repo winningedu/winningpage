@@ -8,7 +8,15 @@ describe("isValidEmail", () => {
     expect(EMAIL_PATTERN.test("a@b.c")).toBe(true);
   });
   test("형식이 틀리면 거짓이다", () => {
-    for (const value of ["", "user", "user@", "@example.com", "user@example", "a b@c.d", "a@@b.c"]) {
+    for (const value of [
+      "",
+      "user",
+      "user@",
+      "@example.com",
+      "user@example",
+      "a b@c.d",
+      "a@@b.c",
+    ]) {
       expect(isValidEmail(value)).toBe(false);
     }
   });

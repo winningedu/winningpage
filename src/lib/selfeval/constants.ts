@@ -3,11 +3,7 @@ export {
   BODY_EVIDENCE_FIELDS,
 } from "#shared/selfeval/contract.js";
 
-import type {
-  Area,
-  GrowthStage,
-  LinkType,
-} from "@/lib/selfeval/types.js";
+import type { Area, GrowthStage, LinkType } from "@/lib/selfeval/types.js";
 
 export const AREA_LABELS: Record<Area, string> = {
   subject: "교과",

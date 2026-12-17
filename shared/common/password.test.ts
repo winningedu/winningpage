@@ -7,7 +7,14 @@ describe("PASSWORD_PATTERN", () => {
     expect(PASSWORD_PATTERN.test("Ab1!Ab1!Ab1!")).toBe(true);
   });
   test("하나라도 빠지거나 6자 미만이면 거절한다", () => {
-    for (const value of ["", "ab1!a", "abcdef1", "abcdef!", "12345!", "abc123"]) {
+    for (const value of [
+      "",
+      "ab1!a",
+      "abcdef1",
+      "abcdef!",
+      "12345!",
+      "abc123",
+    ]) {
       expect(PASSWORD_PATTERN.test(value)).toBe(false);
     }
   });

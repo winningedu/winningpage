@@ -17,13 +17,17 @@ describe("triggerXlsxDownload", () => {
     URL.createObjectURL = vi.fn(() => "blob:xlsx");
     URL.revokeObjectURL = vi.fn();
     const clicked: string[] = [];
-    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
-      function (this: HTMLAnchorElement) {
-        clicked.push(this.download);
-      },
-    );
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      clicked.push(this.download);
+    });
     const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([["a"]]), "s");
+    XLSX.utils.book_append_sheet(
+      workbook,
+      XLSX.utils.aoa_to_sheet([["a"]]),
+      "s",
+    );
 
     triggerXlsxDownload(workbook, "파일.xlsx");
 
