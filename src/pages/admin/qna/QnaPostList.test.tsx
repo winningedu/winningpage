@@ -48,7 +48,7 @@ vi.mock("@/pages/admin/shared/csvExport", () => ({
   ) => downloads.push({ filename, rows, columns }),
 }));
 
-import { formatDate, formatDateTime } from "#core/time/format.js";
+import { formatDate, formatDateTimeDotted } from "#core/time/format.js";
 import { toast } from "@/components/ui/toast";
 import {
   ID1,
@@ -212,8 +212,8 @@ test("엑셀은 qnaPosts 게이트를 거친 뒤 같은 필터의 전체 목록�
     kind: "이용 문의",
     status: "답변완료",
     authorOrg: "",
-    createdAt: formatDateTime("2026-11-29T03:00:00Z"),
-    answeredAt: formatDateTime("2026-11-30T05:00:00Z"),
+    createdAt: formatDateTimeDotted("2026-11-29T03:00:00Z"),
+    answeredAt: formatDateTimeDotted("2026-11-30T05:00:00Z"),
     flags: "비밀, 미게시, 가림",
   });
   expect(JSON.stringify(file?.rows)).not.toContain("original");

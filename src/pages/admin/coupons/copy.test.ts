@@ -1,7 +1,12 @@
 // 쿠폰 목록 혜택 줄(CPN-01#6): 할인 크기, 최소 주문 금액, 최대 할인 금액 순서이고 최대 할인 금액은 넣었을 때만 보인다.
 
 import { expect, test } from "vitest";
-import { benefitText, discountSizeText } from "@/pages/admin/coupons/copy";
+import { formatDateTimeDotted } from "#core/time/format.js";
+import {
+  benefitText,
+  dateTimeText,
+  discountSizeText,
+} from "@/pages/admin/coupons/copy";
 
 const AMOUNT = {
   discount_type: "amount" as const,
@@ -37,4 +42,11 @@ test("최대 할인 금액을 넣지 않은 비율 할인은 최대 할인 금�
 test("할인 크기는 비율이면 %, 금액이면 원으로 보인다", () => {
   expect(discountSizeText(RATE)).toBe("10%");
   expect(discountSizeText(AMOUNT)).toBe("3,000원");
+});
+
+test("시각은 점 표기이고 값이 없으면 - 다", () => {
+  expect(dateTimeText("2026-08-02T01:00:00Z")).toBe(
+    formatDateTimeDotted("2026-08-02T01:00:00Z"),
+  );
+  expect(dateTimeText(null)).toBe("-");
 });

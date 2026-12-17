@@ -19,7 +19,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: { get: http.get, post: http.post },
 }));
 
-import { formatDate, formatDateTime } from "#core/time/format.js";
+import { formatDate, formatDateTimeDotted } from "#core/time/format.js";
 import { Toaster, toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
 import SalesAdjustAdmin from "@/pages/admin/revenue/SalesAdjustAdmin";
@@ -228,7 +228,7 @@ describe("대상 조회", () => {
       "30123456",
       "김학생",
       "[이용권] 학습진단",
-      formatDateTime(TARGET.paid_at),
+      formatDateTimeDotted(TARGET.paid_at),
       "90,000",
     ]);
     expect(
@@ -331,7 +331,7 @@ describe("매출조정 입력", () => {
       "승인번호30123456",
       "수강자명김학생",
       "프로그램[이용권] 학습진단",
-      `결제일시${formatDateTime(TARGET.paid_at)}`,
+      `결제일시${formatDateTimeDotted(TARGET.paid_at)}`,
       "실납부금액90,000원",
     ]) {
       expect(area).toHaveTextContent(text);
@@ -484,7 +484,7 @@ describe("매출취소 입력", () => {
       "승인번호30123456",
       "수강자명김학생",
       "프로그램[이용권] 학습진단, [이용권] 성장설계",
-      `결제일시${formatDateTime(TARGET.paid_at)}`,
+      `결제일시${formatDateTimeDotted(TARGET.paid_at)}`,
       "실납부금액108,000원",
     ]) {
       expect(area).toHaveTextContent(text);

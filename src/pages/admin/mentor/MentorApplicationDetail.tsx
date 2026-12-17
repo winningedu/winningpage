@@ -1,6 +1,7 @@
 import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
+import { formatDateTimeDotted } from "#core/time/format.js";
 import type { MentorContact } from "#shared/mentor-application/detail.js";
 import { MENTOR_APPLICATION_STATUS_OPTIONS } from "#shared/mentor-application/status.js";
 import { ApiError } from "@/lib/http/client";
@@ -124,7 +125,7 @@ function formatDateTime(value: unknown): string {
   if (!value) return "-";
   const date = new Date(value as string | number | Date);
   if (Number.isNaN(date.getTime())) return String(value);
-  return date.toLocaleString("ko-KR");
+  return formatDateTimeDotted(date);
 }
 
 function renderMentorApplicationDetailValue(

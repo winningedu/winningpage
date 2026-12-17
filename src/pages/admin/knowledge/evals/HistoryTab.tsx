@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { formatDateTime } from "#core/time/format.js";
+import { formatDateTimeDotted } from "#core/time/format.js";
 import {
   TableBody,
   TableCell,
@@ -20,10 +20,6 @@ function formatDiff(value: number | null): string {
   if (value === null) return "";
   const text = value.toFixed(3);
   return value > 0 ? `+${text}` : text;
-}
-
-function formatDate(iso: string): string {
-  return formatDateTime(iso);
 }
 
 export default function HistoryTab({ runs }: { runs: EvalRun[] }) {
@@ -49,8 +45,8 @@ export default function HistoryTab({ runs }: { runs: EvalRun[] }) {
         <div className="bg-white p-6 shadow-sm">
           <h2 className="text-xl font-semibold">두 실행 비교</h2>
           <div className="mt-1 text-xs text-muted-foreground">
-            앞 {formatDate(before.created_at)} / 뒤{" "}
-            {formatDate(after.created_at)}
+            앞 {formatDateTimeDotted(before.created_at)} / 뒤{" "}
+            {formatDateTimeDotted(after.created_at)}
           </div>
           <AdminTableFrame label="두 실행 비교" className="mt-4 max-w-[40rem]">
             <TableHeader>
@@ -114,13 +110,13 @@ export default function HistoryTab({ runs }: { runs: EvalRun[] }) {
                   <Td>
                     <input
                       type="checkbox"
-                      aria-label={`${formatDate(run.created_at)} 실행 비교`}
+                      aria-label={`${formatDateTimeDotted(run.created_at)} 실행 비교`}
                       className="accent-primary"
                       checked={selected.includes(run.id)}
                       onChange={() => toggle(run.id)}
                     />
                   </Td>
-                  <Td>{formatDate(run.created_at)}</Td>
+                  <Td>{formatDateTimeDotted(run.created_at)}</Td>
                   <Td>{run.mode === "hybrid" ? "하이브리드" : "벡터"}</Td>
                   <Td className="whitespace-normal">
                     {formatParams(run.params)}

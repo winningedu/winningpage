@@ -1,3 +1,4 @@
+import { formatDateTimeDotted } from "#core/time/format.js";
 import type { CallItem } from "@/pages/admin/telemetry/api";
 
 // AI 호출 계기판 표시 변환. 값이 없으면 빈 문자열을 돌려준다(대체 숫자를 만들지 않는다).
@@ -58,7 +59,7 @@ export function formatDate(iso: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleString("ko-KR");
+  return formatDateTimeDotted(d);
 }
 
 // 값이 없는 칸에 보여 주는 문구.

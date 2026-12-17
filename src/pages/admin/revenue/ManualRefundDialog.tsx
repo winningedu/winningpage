@@ -4,7 +4,7 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { formatDateTime } from "#core/time/format.js";
+import { formatDateTimeDotted } from "#core/time/format.js";
 import {
   MANUAL_CASH_REGISTERED_MESSAGE,
   MANUAL_REFUND_CODE,
@@ -307,7 +307,7 @@ function ManualRefundForm({ context, orderId, onClose, onChanged }: FormProps) {
           <InfoRow label="이용 학생" value={context.student_name ?? ""} />
           <InfoRow
             label="결제일시"
-            value={context.paid_at ? formatDateTime(context.paid_at) : ""}
+            value={context.paid_at ? formatDateTimeDotted(context.paid_at) : ""}
           />
         </dl>
         <label className="grid gap-1 text-sm" htmlFor="manual-refund-kind">

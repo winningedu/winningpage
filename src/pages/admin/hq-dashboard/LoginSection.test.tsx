@@ -308,7 +308,7 @@ describe("LoginSection", () => {
     const table = await screen.findByRole("table", { name: "로그인 기록" });
     const row = within(table).getAllByRole("row")[1] as HTMLElement;
     expect(within(row).getByText("2026-11-23")).toBeInTheDocument();
-    expect(within(row).getByText("2026-11-23 09:10")).toBeInTheDocument();
+    expect(within(row).getByText("2026. 11. 23. 09:10")).toBeInTheDocument();
     expect(within(row).getByText("김학생")).toBeInTheDocument();
     expect(within(row).getByText("학생")).toBeInTheDocument();
     expect(within(row).getByText("한빛고")).toBeInTheDocument();
@@ -321,7 +321,7 @@ describe("LoginSection", () => {
 
     const table = await screen.findByRole("table", { name: "로그인 기록" });
     const row = within(table).getAllByRole("row")[1] as HTMLElement;
-    expect(within(row).getByText("2026-11-23 00:10")).toBeInTheDocument();
+    expect(within(row).getByText("2026. 11. 23. 00:10")).toBeInTheDocument();
   });
 
   test("이름 권한이 없으면 이름 칸을 가리고 안내한다", async () => {

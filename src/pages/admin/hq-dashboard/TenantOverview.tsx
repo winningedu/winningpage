@@ -10,7 +10,7 @@ import { Fragment, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import * as XLSX from "xlsx";
 import { ymdIn } from "#core/time/day.js";
-import { formatDate, formatDateTime } from "#core/time/format.js";
+import { formatDate, formatDateTimeDotted } from "#core/time/format.js";
 import { browserTimeZone } from "#core/time/zone.js";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -259,7 +259,7 @@ export default function TenantOverview({
           <AdminLineSkeleton label="기준 시각을 불러오는 중" />
         ) : (
           <span className="text-sm text-muted-foreground">
-            {s ? `${formatDateTime(s.asOf)} 기준` : ""}
+            {s ? `${formatDateTimeDotted(s.asOf)} 기준` : ""}
           </span>
         )}
         <label className="flex items-center gap-2 text-sm font-medium">

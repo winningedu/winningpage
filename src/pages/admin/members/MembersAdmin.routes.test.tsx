@@ -1,7 +1,13 @@
 // 회원 관리의 하위 주소. 목록, 상세, 탭이 각각 주소를 가지고, 새로고침해도 같은 화면이 열린다.
 
 import "@testing-library/jest-dom/vitest";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 vi.mock("@/config/site", () => ({
@@ -38,6 +44,7 @@ vi.mock("@/pages/admin/shared/AdminEngine", () => ({
   ),
 }));
 
+import { formatDateTimeDotted } from "#core/time/format.js";
 import { toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
 import { renderMembers, routeApi } from "@/pages/admin/members/testHelpers";
@@ -320,4 +327,17 @@ test("소속 목록 조회가 실패해도 소속 없음만 담은 드롭다운�
   expect(Array.from(select.options).map((o) => o.textContent)).toEqual([
     "소속 없음",
   ]);
+});
+
+test("가입일과 문자 발송 시각은 점 표기로 보인다", async () => {
+  renderMembers("/admin/members/p-kim");
+  expect(
+    await screen.findByText(formatDateTimeDotted(KIM.created_at)),
+  ).toBeInTheDocument();
+
+  cleanup();
+  renderMembers("/admin/members/p-kim/msg");
+  expect(
+    await screen.findByText(formatDateTimeDotted("2026-02-01T00:00:00Z")),
+  ).toBeInTheDocument();
 });

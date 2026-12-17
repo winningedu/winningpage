@@ -1,6 +1,6 @@
 // 쿠폰 화면 문구와 표시 함수. 문구는 승인된 규범이라 값을 바꾸지 않는다.
 
-import { formatDate, formatDateTime } from "#core/time/format.js";
+import { formatDate, formatDateTimeDotted } from "#core/time/format.js";
 import {
   COUPON_DISCOUNT_TYPES,
   COUPON_ERROR,
@@ -365,12 +365,12 @@ export function boolText(value: unknown) {
   return value ? "사용" : "미사용";
 }
 
-// timestamptz 를 보는 사람의 브라우저 시간대 'YYYY-MM-DD HH:mm' 로 보인다.
+// timestamptz 를 보는 사람의 브라우저 시간대 'YYYY. MM. DD. HH:mm' 로 보인다.
 export function dateTimeText(value: string | null | undefined) {
   if (!value) return "-";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
-  return formatDateTime(date);
+  return formatDateTimeDotted(date);
 }
 
 // NULL = 무기한,무제한 규약을 목록에서 표기. 값이 있으면 그대로, NULL 이면 ∞.

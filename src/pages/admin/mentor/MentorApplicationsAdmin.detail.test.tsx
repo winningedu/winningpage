@@ -35,6 +35,7 @@ vi.mock("@/pages/admin/shared/AdminEngine", () => ({
   ),
 }));
 
+import { formatDateTimeDotted } from "#core/time/format.js";
 import { toast } from "@/components/ui/toast";
 import {
   app1,
@@ -227,4 +228,15 @@ test("그 밖의 열람 실패는 원문 없이 오류 토스트가 보인다", 
   );
   expect(toastDescription()).toHaveTextContent("잠시 후 다시 시도해 주세요.");
   expect(document.body.textContent).not.toContain("홍길동");
+});
+
+test("제출일과 수정일은 점 표기로 보인다", async () => {
+  renderMentor(`${PATH}/${ID1}`);
+
+  expect(
+    await screen.findByText(formatDateTimeDotted(app1.created_at)),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText(formatDateTimeDotted(app1.updated_at)),
+  ).toBeInTheDocument();
 });
