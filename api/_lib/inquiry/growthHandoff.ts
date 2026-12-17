@@ -14,6 +14,7 @@ import type {
 } from "#api/_lib/inquiry/types.js";
 import { addMonthsIn } from "#core/time/day.js";
 import { isValidTimeZone } from "#core/time/zone.js";
+import { isRecord } from "#shared/common/isRecord.js";
 
 interface BuildHandoffArgs {
   report: GrowthReportRow;
@@ -28,10 +29,6 @@ interface BuildHandoffArgs {
 const GRADES: readonly GradeLabel[] = ["고1", "고2", "고3"];
 const STAGES: readonly Stage[] = ["seed", "flower", "bloom"];
 const AXIS_CODES = ["A", "B", "C", "D", "E"];
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
 
 /** completed 이고 발행일이 있는 회차 중 가장 최근 1건(No.108). */
 export function pickLatestCompleted(

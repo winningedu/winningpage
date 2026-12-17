@@ -46,6 +46,7 @@ import type { Tables } from "#core/db/database.types.js";
 import { diagnosisV3DocumentSchema } from "#core/diagnosis-v3/document.js";
 import { SCHEMA_VERSION } from "#core/diagnosis-v3/version.js";
 import { ymdIn } from "#core/time/day.js";
+import { isRecord } from "#shared/common/isRecord.js";
 import {
   coachingReportQuerySchema,
   growthReportSchema,
@@ -61,9 +62,6 @@ type PerformanceRow = Pick<
   Tables<"performance_reports">,
   "score" | "summary" | "sections"
 >;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const performanceViewSchema = performanceReportSchema.pick({
   design: true,

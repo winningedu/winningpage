@@ -51,6 +51,7 @@ import type {
   ValidationIssue,
 } from "#api/_lib/growth/types.js";
 import { buildRetryNote } from "#api/_lib/growth/validation.js";
+import { isRecord } from "#shared/common/isRecord.js";
 
 export interface StoredOutputs {
   /** growth_reports.signals: { byActivity?, classification?, match? } */
@@ -127,9 +128,6 @@ type ModelCallOutcome =
   | Extract<RunStepResult, { ok: false }>;
 
 type CallSuccess = Extract<ModelCallOutcome, { ok: true }>;
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
 
 const isSectionLike = (v: unknown): v is SectionItem =>
   isRecord(v) && typeof v.id === "string";

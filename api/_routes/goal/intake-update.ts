@@ -50,6 +50,7 @@ import {
   validateNaesinInput,
   validateTarget,
 } from "#api/_routes/goal/intake.js";
+import { isRecord } from "#shared/common/isRecord.js";
 import { intakeUpdateBody } from "#shared/goal/intake-update.js";
 
 function fail(detail: string) {
@@ -78,10 +79,6 @@ export function ensureOwnProfile(
   return {};
 }
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
 /**
  * 성적관리(grades.ts)가 naesin_scores/mock_exam_scores 안 최상위 `records`에 쌓은
  * 회차는 이 라우트가 컬럼을 새 객체로 다시 쓸 때 사라진다. 기존 컬럼의 `records`가
@@ -91,9 +88,7 @@ function withExistingRecords(
   existingScores: unknown,
   next: Record<string, unknown>,
 ) {
-  const records = isPlainObject(existingScores)
-    ? existingScores.records
-    : undefined;
+  const records = isRecord(existingScores) ? existingScores.records : undefined;
   return Array.isArray(records) ? { ...next, records } : next;
 }
 
@@ -105,8 +100,7 @@ function withExistingRecords(
  * 학년 자체는 이 엔드포인트로 바꿀 수 없다.
  */
 export function validateIntakeUpdateBody(body: unknown, gradeLabel: string) {
-  if (!isPlainObject(body))
-    return { error: fail("요청 본문이 올바르지 않습니다.") };
+  if (!isRecord(body)) return { error: fail("요청 본문이 올바르지 않습니다.") };
 
   if (body.section === "target") {
     const idealTarget = validateTarget(body.upperUniversity, "이상 목표");

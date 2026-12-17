@@ -3,6 +3,7 @@
 import { ProblemError } from "#api/_lib/hono/problem.js";
 import { PROOF_PATH_PATTERN } from "#api/_lib/mentor-application/proof.js";
 import { MENTOR_APPLY_ERROR } from "#shared/apply/mentor-apply.js";
+import { EMAIL_PATTERN } from "#shared/common/email.js";
 
 type FieldKind =
   | "text"
@@ -94,8 +95,6 @@ const AVAILABLE_TIMESLOTS = [
 const MIN_ADMISSION_YEAR = 1990;
 
 // 이메일 정규식도 src/lib/validators.js 와 동일하게 맞춘다.
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 // ---------------------------------------------------------------------------
 // 필드 스펙
 //
@@ -115,7 +114,13 @@ const FIELD_SPECS: FieldSpec[] = [
   // QA 지시(2026-08-21) 신설 필드. supabase/migrations/20260821000006_mentor_apply_gender.sql
   // 참고.
   { key: "gender", kind: "enum", required: true, options: GENDERS },
-  { key: "email", kind: "text", required: true, max: 254, regex: EMAIL_REGEX },
+  {
+    key: "email",
+    kind: "text",
+    required: true,
+    max: 254,
+    regex: EMAIL_PATTERN,
+  },
   {
     key: "residence_region",
     kind: "enum",
@@ -224,11 +229,6 @@ const OPTIONAL_AGREEMENTS = ["agree_marketing", "agree_ad"];
 
 // api/_routes/mentor-apply-upload-url.js 도 같은 트림 규칙으로 phone/fileName/contentType 을
 // 다뤄야 두 라우트의 "빈 값" 판정이 어긋나지 않는다.
-/** JSON 본문이 객체인지(배열, null 제외). */
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 export function clean(value: unknown): string {
   return String(value ?? "").trim();
 }

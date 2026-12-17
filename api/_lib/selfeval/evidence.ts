@@ -15,6 +15,7 @@ import type {
   EvidenceWeight,
   SentenceEvidence,
 } from "#api/_lib/selfeval/types.js";
+import { isRecord } from "#shared/common/isRecord.js";
 
 /** 기록 id 로 출처 유형을 찾는 함수. 모르는 기록이면 null. */
 export type SourceTypeOf = (activityId: string) => EvidenceSourceType | null;
@@ -28,9 +29,6 @@ export interface ResolvedEvidence {
   /** 서버가 정한 확인 필요 여부. 모델 신고는 보지 않는다. */
   needsConfirmation: boolean;
 }
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
 
 const SOURCE_TYPES: readonly EvidenceSourceType[] = ["P", "D", "A", "H", "S"];
 const WEIGHTS: readonly EvidenceWeight[] = ["main", "sub"];

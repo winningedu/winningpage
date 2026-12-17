@@ -14,6 +14,7 @@ import {
   projectCompletion,
 } from "#api/_lib/growth/projection.js";
 import type { Axis } from "#api/_lib/growth/types.js";
+import { isRecord } from "#shared/common/isRecord.js";
 
 export interface MetricSnapshot {
   consistency: { percent: number | null; verdictLabel: string | null };
@@ -31,10 +32,6 @@ export interface PlanMetrics {
 }
 
 type Projection = ReturnType<typeof projectCompletion>;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function isCount(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0;

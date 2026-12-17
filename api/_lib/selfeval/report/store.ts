@@ -8,6 +8,7 @@ import type { ReportStore } from "#api/_lib/selfeval/report/run.js";
 import { STEP_BUDGET_MS, type StoredReport } from "#api/_lib/selfeval/types.js";
 import type { Db } from "#api/_lib/types.js";
 import type { Tables } from "#core/db/database.types.js";
+import { isRecord } from "#shared/common/isRecord.js";
 import { reportPayloadSchema } from "#shared/selfeval/report.js";
 
 type ViewRow = Pick<
@@ -22,9 +23,6 @@ type ViewRow = Pick<
 const PG_UNIQUE_VIOLATION = "23505";
 const COLUMNS =
   "session_id, final_revision, payload, tag_map, status, attempts, built_at, claimed_at";
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** 신선한 선점이 있으면 만드는 중이다(자리표시 행의 failed 로 읽지 않는다). */
 const isBuilding = (claimedAt: string | null, nowMs: number) =>

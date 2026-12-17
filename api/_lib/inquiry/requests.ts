@@ -17,6 +17,7 @@ import type {
   InterviewTaskType,
   SubmissionSections,
 } from "#api/_lib/inquiry/types.js";
+import { isRecord } from "#shared/common/isRecord.js";
 import type { AssetsBody } from "#shared/inquiry/assets.js";
 import type { SubmissionBody } from "#shared/inquiry/submission.js";
 
@@ -28,10 +29,6 @@ const UUID_RE =
 const MAX_ASSETS = 20;
 /** 작성본 한 절의 저장 상한(부록 A 3번). */
 const MAX_SECTION_CHARS = 20_000;
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
 
 const isUuid = (v: unknown): v is string =>
   typeof v === "string" && UUID_RE.test(v);

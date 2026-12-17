@@ -7,6 +7,7 @@ import type {
   SubjectGradeItem,
 } from "#api/_lib/goal/directionReportSchema.js";
 import { GRADE_PERCENTILE } from "#core/goal/calc/jeongsi.js";
+import { isRecord } from "#shared/common/isRecord.js";
 
 interface SubjectAverageItem {
   key: string;
@@ -477,10 +478,6 @@ export function assembleDirectionReport(
 // 입력 shape 어댑터 — 이 저장소 전용(원본에 없음)
 // ---------------------------------------------------------------------------
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
 function finitePositive(value: unknown): number | null {
   const num = typeof value === "number" ? value : Number(value);
   return Number.isFinite(num) && num > 0 ? num : null;
@@ -507,10 +504,10 @@ export function resolveNaesinSubjectAverage(
   legacyEntry: LegacyScoreEntry,
   grade: string | null | undefined,
 ): NaesinInputResolution {
-  const scores = isPlainObject(naesinScores) ? naesinScores : {};
+  const scores = isRecord(naesinScores) ? naesinScores : {};
   const groupAverages = scores.groupAverages;
 
-  if (isPlainObject(groupAverages)) {
+  if (isRecord(groupAverages)) {
     const scaleMax: 5 | 9 = scores.scale === 9 ? 9 : 5;
     const usedGroups = new Set<NaesinSubjectGroup>(
       DEFAULT_NAESIN_SUBJECT_GROUPS,
@@ -550,7 +547,7 @@ export function resolveNaesinSubjectAverage(
   }
 
   const scaleMax: 5 | 9 = grade === "고3" ? 9 : 5;
-  const hasSubjects = isPlainObject(legacyEntry?.subjects);
+  const hasSubjects = isRecord(legacyEntry?.subjects);
   const legacyGroups: { key: string; label: NaesinSubjectGroup }[] = [
     { key: "korean", label: "국어군" },
     { key: "math", label: "수학군" },
@@ -612,13 +609,13 @@ export function resolveJungsiSubjectAverage(
   legacyEntry: LegacyScoreEntry,
   gradePercentile: Record<number, { min: number; max: number }>,
 ): JungsiInputResolution {
-  const scores = isPlainObject(mockExamScores) ? mockExamScores : {};
+  const scores = isRecord(mockExamScores) ? mockExamScores : {};
   // 실제 저장 shape(api/_routes/goal/intake.ts, qa3-goal2-grades 병렬 유닛)은 rounds가 배열이
   // 아니라 회차 키(MOCK_FLOW 순서로 삽입된) → 회차 객체 Record이고, track은 회차별이
   // 아니라 mock_exam_scores 최상위 필드 하나다(탐구 선택 과목은 온보딩 섹션 전체에서
   // 한 번만 고른다). Object 키 삽입 순서가 학년순(MOCK_FLOW)이므로 Object.values의
   // 마지막 원소가 곧 lastRound(가장 최근 회차)다.
-  const roundsRecord = isPlainObject(scores.rounds)
+  const roundsRecord = isRecord(scores.rounds)
     ? (scores.rounds as Record<string, JungsiRound>)
     : {};
   const roundList = Object.values(roundsRecord);
@@ -657,7 +654,7 @@ export function resolveJungsiSubjectAverage(
     };
   }
 
-  const hasSubjects = isPlainObject(legacyEntry?.subjects);
+  const hasSubjects = isRecord(legacyEntry?.subjects);
   const legacyItems = [
     { key: "korean", label: "국어" },
     { key: "math", label: "수학" },

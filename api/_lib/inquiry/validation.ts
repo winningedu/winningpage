@@ -1,5 +1,6 @@
 // 심화탐구 모델 응답 검증(No.2, 12, 15, 48, 49, 55, 64, 99, 122, 123, 125, 126).
 // 순수 함수만 둔다. 모델 호출과 저장은 호출자가 맡는다.
+
 import {
   CHECKLIST,
   CORE_ERRORS,
@@ -22,6 +23,7 @@ import type {
   TopicDetail,
   ValidationIssue,
 } from "#api/_lib/inquiry/types.js";
+import { isRecord } from "#shared/common/isRecord.js";
 
 export type { ValidationIssue };
 
@@ -198,9 +200,6 @@ export function canRetry(attemptCount: number): boolean {
 }
 
 // ── 공통 검사 도구 ──────────────────────────────────────────────────────────
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  v !== null && typeof v === "object" && !Array.isArray(v);
 
 /** 비어 있지 않은 문자열이면 트림해 돌려주고, 아니면 null. */
 function readText(v: unknown): string | null {

@@ -10,6 +10,7 @@ import type {
   ReportMemo,
   ReportRecord,
 } from "#api/_lib/selfeval/report/types.js";
+import { isRecord } from "#shared/common/isRecord.js";
 
 export interface EvidenceRef {
   refId: string;
@@ -26,9 +27,6 @@ export interface BodySentence {
   student: boolean;
   needsConfirm: boolean;
 }
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
 
 export function readBody(
   sections: unknown,

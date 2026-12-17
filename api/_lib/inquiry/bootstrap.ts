@@ -13,6 +13,7 @@ import type {
   PlanItemRow,
   SessionInfo,
 } from "#api/_lib/inquiry/types.js";
+import { isRecord } from "#shared/common/isRecord.js";
 import { AREAS } from "#shared/inquiry/contract.js";
 import type { SessionBody } from "#shared/inquiry/session.js";
 
@@ -40,10 +41,6 @@ export function asGradeLabel(
   value: string | null | undefined,
 ): GradeLabel | null {
   return GRADE_LABELS.find((g) => g === value) ?? null;
-}
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
 function cleanText(value: unknown): string | null {

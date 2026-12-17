@@ -65,6 +65,7 @@ import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
 import type { UserEnv } from "#api/_lib/types.js";
+import { isRecord } from "#shared/common/isRecord.js";
 import {
   type GoalGradeRecord,
   gradeCreateBody,
@@ -128,10 +129,6 @@ function round1(value: number) {
   return Math.round(value * 10) / 10;
 }
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
 function isNumericInput(raw: unknown) {
   return typeof raw === "number" || typeof raw === "string";
 }
@@ -155,7 +152,7 @@ function fail(status: number, detail: string) {
  * naesin 은 1~9 등급, mock 은 0~100 백분위 도메인만 다르다(시안 실측, 위 헤더 주석 참고).
  */
 export function validateEntry(entry: unknown, type: "naesin" | "mock") {
-  if (!isPlainObject(entry))
+  if (!isRecord(entry))
     return { error: fail(400, "성적 입력이 올바르지 않습니다.") };
 
   const term = String(entry.term ?? "").trim();
@@ -172,7 +169,7 @@ export function validateEntry(entry: unknown, type: "naesin" | "mock") {
   if (!DATE_RE.test(dateValue))
     return { error: fail(400, `${dateLabel}을 올바르게 입력해 주세요.`) };
 
-  if (!isPlainObject(entry.subjects))
+  if (!isRecord(entry.subjects))
     return { error: fail(400, "과목별 점수가 올바르지 않습니다.") };
 
   const domain = type === "naesin" ? GRADE_DOMAIN : PERCENTILE_DOMAIN;

@@ -17,6 +17,7 @@ import {
   type StepStatus,
 } from "#api/_lib/selfeval/types.js";
 import { schoolYearOf, ymdIn } from "#core/time/day.js";
+import { isRecord } from "#shared/common/isRecord.js";
 
 interface StepProgress {
   step: ModelStepKey;
@@ -96,10 +97,6 @@ export function guardStep(
 
 const STATUSES: readonly StepStatus[] = ["pending", "running", "ok", "failed"];
 
-function isObject(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
-
 export function emptyStepRecord(): StepRecord {
   return {
     status: "pending",
@@ -112,7 +109,7 @@ export function emptyStepRecord(): StepRecord {
 
 function parseRecord(raw: unknown): StepRecord {
   const base = emptyStepRecord();
-  if (!isObject(raw)) return base;
+  if (!isRecord(raw)) return base;
   return {
     status: STATUSES.includes(raw.status as StepStatus)
       ? (raw.status as StepStatus)
@@ -134,16 +131,16 @@ function isModelStepKey(v: unknown): v is ModelStepKey {
 }
 
 export function parseStepState(raw: unknown): StepState {
-  if (!isObject(raw)) return { steps: {} };
+  if (!isRecord(raw)) return { steps: {} };
   const state: StepState = { steps: {} };
-  if (isObject(raw.steps)) {
+  if (isRecord(raw.steps)) {
     for (const [key, value] of Object.entries(raw.steps)) {
       if (isModelStepKey(key)) state.steps[key] = parseRecord(value);
     }
   }
   const t = raw.terminal;
   if (
-    isObject(t) &&
+    isRecord(t) &&
     typeof t.reason === "string" &&
     typeof t.at === "string" &&
     (t.step === null || isModelStepKey(t.step))
@@ -186,7 +183,7 @@ export function interpretClaim(raw: unknown): ClaimResult {
   const fail = (): never => {
     throw new Error(`선점 결과를 해석할 수 없습니다: ${JSON.stringify(raw)}`);
   };
-  if (!isObject(raw)) return fail();
+  if (!isRecord(raw)) return fail();
   const num = (v: unknown): number =>
     typeof v === "number" && Number.isFinite(v) ? v : fail();
   switch (raw.kind) {
