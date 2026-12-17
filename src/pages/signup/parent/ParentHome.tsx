@@ -37,6 +37,11 @@ export default function ParentHome() {
     }
   }, [navigate]);
 
+  function handleStartDiagnosis() {
+    resetSignup();
+    navigate("/services/learning-diagnosis");
+  }
+
   function handleGoHome() {
     resetSignup();
     navigate("/");
@@ -68,6 +73,10 @@ export default function ParentHome() {
         {/* QA 지시 2026-08-21: "다른자녀초대" 표기를 "자녀추가 초대"로 통일. */}
         + 자녀추가 초대
       </TextLinkButton>
+
+      <OutlineButton onClick={handleStartDiagnosis} tone="primary" radius="lg">
+        학습진단 시작하기
+      </OutlineButton>
 
       <OutlineButton onClick={handleGoHome} tone="primary" radius="lg">
         홈으로 가기

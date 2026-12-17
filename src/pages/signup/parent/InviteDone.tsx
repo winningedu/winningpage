@@ -37,6 +37,11 @@ export default function InviteDone() {
     }
   }, [navigate]);
 
+  function handleStartDiagnosis() {
+    resetSignup();
+    navigate("/services/learning-diagnosis");
+  }
+
   function handleGoHome() {
     resetSignup();
     navigate("/");
@@ -71,6 +76,14 @@ export default function InviteDone() {
       </div>
 
       <div className="flex w-full flex-col gap-5">
+        <OutlineButton
+          onClick={handleStartDiagnosis}
+          tone="primary"
+          radius="lg"
+        >
+          학습진단 시작하기
+        </OutlineButton>
+
         <OutlineButton onClick={handleGoHome} tone="primary" radius="lg">
           홈으로 가기
         </OutlineButton>
