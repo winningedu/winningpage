@@ -1,7 +1,7 @@
 // 환불 신청 상세(REV-02-1#1). 주문번호, 수강자명, 환불신청금액, 신청사유, 신청일시, 상태, 신청자, 결제한 사람을 보이고 반려된 건은 반려사유도 보인다. 관리자 메모는 여기서 고친다(REV-02-1#2).
 
 import { useQuery } from "@tanstack/react-query";
-import { formatDateTime } from "#core/time/format.js";
+import { formatDateTimeDotted } from "#core/time/format.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import {
   Dialog,
@@ -37,7 +37,7 @@ export default function RefundDetailDialog({
         ["수강자명", detail.student_name ?? ""],
         ["환불신청금액", formatWon(detail.amount)],
         ["신청사유", detail.reason ?? ""],
-        ["신청일시", formatDateTime(detail.created_at)],
+        ["신청일시", formatDateTimeDotted(detail.created_at)],
         [
           "상태",
           REFUND_STATUS_OPTIONS.find((option) => option.value === detail.status)

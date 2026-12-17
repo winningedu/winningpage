@@ -33,3 +33,11 @@ export function formatDateTime(instant: Date | string, tz?: string): string {
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return `${ymdIn(instant, zoneName)} ${get("hour")}:${get("minute")}`;
 }
+
+/** tz 의 "2026. 12. 10. 22:09" (관리자 화면 표기, 24시간). */
+export function formatDateTimeDotted(
+  instant: Date | string,
+  tz?: string,
+): string {
+  return formatDateTime(instant, tz).replace(" ", ". ").replaceAll("-", ". ");
+}
