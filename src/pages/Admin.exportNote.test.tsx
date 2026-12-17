@@ -129,15 +129,23 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// 건수 줄 "전체 3건". 줄은 흐린 글자, 숫자만 강조색이다.
+function expectCountLine() {
+  const count = screen.getByText("3", { selector: "span.text-primary" });
+  expect(count.parentElement).toHaveTextContent("전체 3건");
+  expect(count.parentElement).toHaveClass(
+    "font-medium",
+    "text-muted-foreground",
+  );
+}
+
 describe("Admin 서버 페이지네이션 내보내기 안내", () => {
   it("시작하면 닫을 때까지 남는 낮은 우선순위 안내를 보이고, 끝나면 닫는다", async () => {
     const addSpy = vi.spyOn(toast, "add");
     const closeSpy = vi.spyOn(toast, "close");
     renderSection();
     // 목록 건수가 도착한 뒤에 눌러야 내보낼 건수가 잡힌다.
-    await waitFor(() =>
-      expect(document.querySelector(".text-blue-600")).toHaveTextContent("3"),
-    );
+    await waitFor(expectCountLine);
 
     fireEvent.click(
       await screen.findByRole("button", { name: "엑셀 다운로드" }),
@@ -163,9 +171,7 @@ describe("Admin 서버 페이지네이션 내보내기 안내", () => {
     "%s 목록을 게이트를 거쳐 내려받으면 성공 안내를 보인다",
     async (section) => {
       renderSection(section);
-      await waitFor(() =>
-        expect(document.querySelector(".text-blue-600")).toHaveTextContent("3"),
-      );
+      await waitFor(expectCountLine);
 
       fireEvent.click(
         await screen.findByRole("button", { name: "엑셀 다운로드" }),
@@ -188,9 +194,7 @@ describe("Admin 서버 페이지네이션 내보내기 안내", () => {
       const denied = "내려받을 권한이 없습니다.";
       writeAdminAccessLog.mockResolvedValue({ ok: false, message: denied });
       renderSection(section);
-      await waitFor(() =>
-        expect(document.querySelector(".text-blue-600")).toHaveTextContent("3"),
-      );
+      await waitFor(expectCountLine);
 
       fireEvent.click(
         await screen.findByRole("button", { name: "엑셀 다운로드" }),

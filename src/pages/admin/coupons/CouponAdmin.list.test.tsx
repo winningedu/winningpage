@@ -569,3 +569,15 @@ test("CPN-01#9.3 코드를 만들지 않는 쿠폰의 사용/발행 칸은 누�
 
   expect(within(cellOf("사용/발행")).queryByRole("button")).toBeNull();
 });
+
+test("쿠폰 목록의 건수 줄은 흐린 글자이고 숫자만 강조색이다", async () => {
+  renderCoupons();
+  const count = await screen.findByText("1", {
+    selector: "span.text-primary",
+  });
+  expect(count.parentElement).toHaveTextContent("전체 1건");
+  expect(count.parentElement).toHaveClass(
+    "font-medium",
+    "text-muted-foreground",
+  );
+});

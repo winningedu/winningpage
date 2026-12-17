@@ -75,8 +75,8 @@ export default function CouponCodes({ coupon }: { coupon: CouponRow }) {
   return (
     <div className="mb-6 bg-white p-6 shadow-sm">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <div className="text-sm font-bold text-gray-500">
-          만든 코드 <span className="text-blue-600">{codes.length}</span>건
+        <div className="text-sm font-medium text-muted-foreground">
+          만든 코드 <span className="text-primary">{codes.length}</span>건
         </div>
         {canEdit && (
           <Button type="button" variant="outline" onClick={exportCodes}>

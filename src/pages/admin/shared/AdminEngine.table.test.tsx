@@ -252,3 +252,25 @@ describe("AdminTable 줄 식별", () => {
     error.mockRestore();
   });
 });
+
+describe("AdminTable 표 모양", () => {
+  test("건수 줄은 흐린 글자이고 숫자만 강조색이다", () => {
+    renderTable();
+    const count = screen.getByText("1", { selector: "span.text-primary" });
+    expect(count.parentElement?.textContent).toBe("전체 1건");
+    expect(count.parentElement?.className).toContain(
+      "font-medium text-muted-foreground",
+    );
+  });
+
+  test("머리글 줄, 본문 줄, 관리 열의 선은 테두리 토큰이다", () => {
+    renderTable();
+    const [headerRow, bodyRow] = screen.getAllByRole("row");
+    const header = screen.getByRole("columnheader", { name: "관리" });
+    const cell = screen.getByRole("button", { name: "수정" }).closest("td");
+    for (const el of [headerRow, bodyRow, header, cell]) {
+      expect(el?.classList.contains("border-border")).toBe(true);
+      expect(el?.className).not.toMatch(/border-gray-/);
+    }
+  });
+});

@@ -298,3 +298,15 @@ test("쿠폰 머리글을 받는 동안은 머리글 자리에 대기 표시가 
     screen.queryByRole("status", { name: "쿠폰 정보를 불러오는 중입니다." }),
   ).toBeNull();
 });
+
+test("사용 이력의 건수 줄은 흐린 글자이고 숫자만 강조색이다", async () => {
+  renderCoupons("/admin/coupons/c1/history");
+  const count = await screen.findByText("1", {
+    selector: "span.text-primary",
+  });
+  expect(count.parentElement).toHaveTextContent("전체 1건");
+  expect(count.parentElement).toHaveClass(
+    "font-medium",
+    "text-muted-foreground",
+  );
+});

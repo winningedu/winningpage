@@ -122,8 +122,8 @@ export default function CouponHistory() {
         />
       ) : (
         <div className="bg-white p-6 shadow-sm">
-          <div className="mb-4 text-sm font-bold text-gray-500">
-            전체 <span className="text-blue-600">{historyRows.length}</span>건
+          <div className="mb-4 text-sm font-medium text-muted-foreground">
+            전체 <span className="text-primary">{historyRows.length}</span>건
           </div>
 
           <AdminTableFrame label="사용 이력" className="min-w-250">

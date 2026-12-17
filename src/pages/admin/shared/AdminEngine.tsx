@@ -1744,8 +1744,8 @@ export function AdminTable<T extends AdminRow = AdminRow>({
 
   return (
     <div className="bg-white p-6 shadow-sm">
-      <div className="mb-4 text-sm font-bold text-gray-500">
-        전체 <span className="text-blue-600">{total.toLocaleString()}</span>건
+      <div className="mb-4 text-sm font-medium text-muted-foreground">
+        전체 <span className="text-primary">{total.toLocaleString()}</span>건
       </div>
 
       <AdminTableFrame
@@ -1753,7 +1753,7 @@ export function AdminTable<T extends AdminRow = AdminRow>({
         className="min-w-[62.5rem] border-collapse"
       >
         <TableHeader>
-          <TableRow className="border-y border-gray-300 hover:bg-transparent">
+          <TableRow className="border-y border-border hover:bg-transparent">
             <TableHead
               scope="col"
               className="w-14 whitespace-normal px-3 py-3 text-left font-semibold"
@@ -1777,7 +1777,7 @@ export function AdminTable<T extends AdminRow = AdminRow>({
                 진입점이 첫 화면에 보인다(CouponList 와 같은 방식). */}
             <TableHead
               scope="col"
-              className="sticky right-0 w-24 whitespace-normal border-l border-gray-200 bg-white px-3 py-3 text-center font-semibold"
+              className="sticky right-0 w-24 whitespace-normal border-l border-border bg-white px-3 py-3 text-center font-semibold"
             >
               관리
             </TableHead>
@@ -1798,7 +1798,7 @@ export function AdminTable<T extends AdminRow = AdminRow>({
             pageRows.map((row, index) => (
               <TableRow
                 key={row.source ? `${row.source}:${row.id}` : row.id}
-                className="border-b border-gray-100"
+                className="border-b border-border"
               >
                 <TableCell className="whitespace-normal px-3 py-3">
                   {total - (start + index)}
@@ -1982,7 +1982,7 @@ export function AdminTable<T extends AdminRow = AdminRow>({
                   </TableCell>
                 ))}
 
-                <TableCell className="sticky right-0 whitespace-normal border-l border-gray-100 bg-white px-3 py-3">
+                <TableCell className="sticky right-0 whitespace-normal border-l border-border bg-white px-3 py-3">
                   <div className="flex justify-center gap-3">
                     {/* config.hideRowEdit: 행 전체 폼(✏️/👁)으로 들어가는
                           진입점을 끈다. AdminTable 은 36개 config 가 공유하는
