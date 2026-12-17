@@ -331,3 +331,40 @@ describe("DailySettlementAdmin 합계 행", () => {
     expect(screen.queryByText("합계")).toBeNull();
   });
 });
+
+// "전체 N건" 줄. 숫자가 따로 감싸져 있어 문단 전체 글자로 찾는다.
+const countLines = (root: ParentNode = document.body) =>
+  Array.from(root.querySelectorAll("p"))
+    .map((p) => p.textContent ?? "")
+    .filter((text) => /^전체 .*건$/.test(text));
+
+describe("DailySettlementAdmin 전체 건수", () => {
+  test("표 위에 줄 수를 보인다", async () => {
+    renderDaily();
+    await screen.findByRole("table");
+    expect(countLines()).toEqual(["전체 3건"]);
+  });
+
+  test("상태 필터 뒤에는 걸러진 줄 수를 보이고, 0건이면 0을 보인다", async () => {
+    http.get.mockImplementation((_path, options) =>
+      reply({
+        items:
+          options.searchParams.status === "closed"
+            ? []
+            : [day(), day({ settlement_date: "2026-12-02" })],
+      }),
+    );
+    renderDaily();
+    await vi.waitFor(() => expect(countLines()).toEqual(["전체 2건"]));
+    fireEvent.change(screen.getByLabelText("상태"), {
+      target: { value: "closed" },
+    });
+    await vi.waitFor(() => expect(countLines()).toEqual(["전체 0건"]));
+  });
+
+  test("불러오는 중에는 건수를 보이지 않는다", () => {
+    http.get.mockReturnValue({ json: () => new Promise(() => {}) });
+    renderDaily();
+    expect(countLines()).toEqual([]);
+  });
+});

@@ -228,3 +228,30 @@ describe("MonthlySettlementAdmin 합계 행", () => {
     expect(screen.queryByText("합계")).toBeNull();
   });
 });
+
+// "전체 N건" 줄. 숫자가 따로 감싸져 있어 문단 전체 글자로 찾는다.
+const countLines = (root: ParentNode = document.body) =>
+  Array.from(root.querySelectorAll("p"))
+    .map((p) => p.textContent ?? "")
+    .filter((text) => /^전체 .*건$/.test(text));
+
+describe("MonthlySettlementAdmin 전체 건수", () => {
+  test("표 위에 줄 수를 보인다", async () => {
+    renderMonthly();
+    await screen.findByRole("table");
+    expect(countLines()).toEqual(["전체 2건"]);
+  });
+
+  test("줄이 없으면 0건이다", async () => {
+    http.get.mockReturnValue(reply({ items: [] }));
+    renderMonthly();
+    await screen.findByRole("table");
+    expect(countLines()).toEqual(["전체 0건"]);
+  });
+
+  test("불러오는 중에는 건수를 보이지 않는다", () => {
+    http.get.mockReturnValue({ json: () => new Promise(() => {}) });
+    renderMonthly();
+    expect(countLines()).toEqual([]);
+  });
+});
