@@ -92,6 +92,15 @@ beforeEach(() => {
 });
 
 describe("DailySettlementAdmin", () => {
+  test("화면 제목 아래에 마감 안내 설명 문구를 보인다", () => {
+    renderDaily();
+
+    const title = screen.getByRole("heading", { level: 1, name: "일일 정산" });
+    expect(title.nextElementSibling?.textContent).toBe(
+      "일자별 매출과 환불을 자동 집계합니다. 지난 날의 거래가 확정되면 마감 처리하세요.",
+    );
+  });
+
   test("칸 순서대로 줄을 그리고 미마감 줄에만 마감 처리 버튼을 둔다", async () => {
     renderDaily();
     const rows = await screen.findAllByRole("row");
