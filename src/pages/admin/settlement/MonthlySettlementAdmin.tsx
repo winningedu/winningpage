@@ -11,7 +11,10 @@ import {
 import { ApiError } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
 import { settlementMonthlyQuery } from "@/pages/admin/settlement/api";
-import { SettlementTotalRow } from "@/pages/admin/settlement/SettlementTotalRow";
+import {
+  AMOUNT_KEYS,
+  SettlementTotalRow,
+} from "@/pages/admin/settlement/SettlementTotalRow";
 import AdminPageHeader from "@/pages/admin/shared/AdminPageHeader";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { toastSuccess, toastWarning } from "@/pages/admin/shared/adminToast";
@@ -25,14 +28,6 @@ import { TotalCount } from "@/pages/admin/shared/TotalCount";
 // 월별 정산(REV-07). 그 달에 속한 일일 정산 값의 합을 최근 달부터 보인다.
 // 엑셀 다운로드 말고는 검색, 필터, 편집이 없다(REV-07#3). 비고(REV-07#2)는 서버가 단 마감 상태를 그대로 보인다.
 // ---------------------------------------------------------------------------
-
-const AMOUNT_KEYS = [
-  "sale_amount",
-  "discount_amount",
-  "paid_amount",
-  "refund_amount",
-  "net_amount",
-] as const;
 
 // REV-07#1 의 칸 순서. 내려받기도 같은 칸이다.
 const CSV_COLUMNS = [
