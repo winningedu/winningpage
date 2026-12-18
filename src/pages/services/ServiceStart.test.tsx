@@ -34,6 +34,8 @@ vi.mock("@/lib/demoAccess", () => ({
   getDemoAccessState: () => Promise.resolve(mocks.access),
 }));
 
+const GUEST_NOTICE = "로그인 하려면 발급받은 소속코드로 회원가입이 필요합니다";
+
 type Landing = {
   name: string;
   load: () => Promise<{ default: ComponentType }>;
@@ -134,9 +136,9 @@ describe.each(LANDINGS)("스쿨멘토 $name 소개 화면", (landing) => {
     pressStart(landing);
 
     expect(
-      await screen.findByRole("dialog", { name: "이용권이 없습니다" }),
+      await screen.findByRole("dialog", { name: GUEST_NOTICE }),
     ).toBeInTheDocument();
-    expect(screen.getByText("결제 후 이용해 주세요.")).toBeInTheDocument();
+    expect(screen.queryByText("결제 후 이용해 주세요.")).toBeNull();
     expect(loc()).toBe("/landing");
   });
 
@@ -205,7 +207,7 @@ describe("학습진단 소개 화면 하단 시작하기", () => {
     fireEvent.click(screen.getByRole("link", { name: /학습진단 시작하기/ }));
 
     expect(
-      await screen.findByRole("dialog", { name: "이용권이 없습니다" }),
+      await screen.findByRole("dialog", { name: GUEST_NOTICE }),
     ).toBeInTheDocument();
     expect(loc()).toBe("/landing");
   });
