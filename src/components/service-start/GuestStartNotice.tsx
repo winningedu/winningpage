@@ -21,6 +21,12 @@ export default function GuestStartNotice({
           <DialogPrimitive.Title className="text-[1.125rem] font-semibold leading-[1.575rem] text-ink-strong">
             로그인 하려면 발급받은 소속코드로 회원가입이 필요합니다
           </DialogPrimitive.Title>
+          <DialogPrimitive.Description
+            render={<div />}
+            className="flex flex-col gap-2 break-keep text-base leading-[1.6] text-ink"
+          >
+            <p>기관에서 이용 중이면 로그인해 주세요.</p>
+          </DialogPrimitive.Description>
           <div className="flex gap-2">
             <DialogPrimitive.Close className="h-12 flex-1 rounded-xl bg-surface-muted text-base font-semibold text-ink-strong focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
               닫기

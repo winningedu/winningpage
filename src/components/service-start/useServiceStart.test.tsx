@@ -92,8 +92,9 @@ describe("useServiceStart - 스쿨멘토 비로그인", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("결제 후 이용해 주세요.")).toBeNull();
     expect(
-      screen.queryByText("기관에서 이용 중이면 로그인해 주세요."),
-    ).toBeNull();
+      screen.getByText("기관에서 이용 중이면 로그인해 주세요."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("이용권이 없습니다")).toBeNull();
     expect(proceed).not.toHaveBeenCalled();
   });
 

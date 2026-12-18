@@ -139,6 +139,9 @@ describe.each(LANDINGS)("스쿨멘토 $name 소개 화면", (landing) => {
       await screen.findByRole("dialog", { name: GUEST_NOTICE }),
     ).toBeInTheDocument();
     expect(screen.queryByText("결제 후 이용해 주세요.")).toBeNull();
+    expect(
+      screen.getByText("기관에서 이용 중이면 로그인해 주세요."),
+    ).toBeInTheDocument();
     expect(loc()).toBe("/landing");
   });
 
