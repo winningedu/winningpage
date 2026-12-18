@@ -26,7 +26,10 @@ import {
   settlementDailyQuery,
   settlementKeys,
 } from "@/pages/admin/settlement/api";
-import { SettlementTotalRow } from "@/pages/admin/settlement/SettlementTotalRow";
+import {
+  AMOUNT_KEYS,
+  SettlementTotalRow,
+} from "@/pages/admin/settlement/SettlementTotalRow";
 import AdminPageHeader from "@/pages/admin/shared/AdminPageHeader";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import {
@@ -58,14 +61,6 @@ const COLUMNS = [
   "순매출액",
   "상태",
   "관리",
-] as const;
-
-const AMOUNT_KEYS = [
-  "sale_amount",
-  "discount_amount",
-  "paid_amount",
-  "refund_amount",
-  "net_amount",
 ] as const;
 
 // 내려받기 칸(REV-06#5, REV-01#18). 관리 칸은 뺀다.
