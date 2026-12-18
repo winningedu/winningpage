@@ -10,6 +10,7 @@ import ParentForm from "@/pages/signup/parent/ParentForm";
 const mocks = vi.hoisted(() => {
   import.meta.env.VITE_PARENT_SIGNUP_ENABLED = "true";
   return {
+    tenantRequired: false,
     checkPwnedPassword: vi.fn(),
     applySignupPassword: vi.fn(),
     getUser: vi.fn(),
@@ -30,6 +31,22 @@ vi.mock("@/lib/kakao/api", async (importOriginal) => ({
   useKakaoPending: () => mocks.pending,
   useClearKakaoPending: () => ({ mutate: mocks.clearPending }),
 }));
+
+vi.mock("@/config/site", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/config/site")>();
+  return {
+    ...actual,
+    site: {
+      ...actual.site,
+      get features() {
+        return {
+          ...actual.site.features,
+          signupTenantRequired: mocks.tenantRequired,
+        };
+      },
+    },
+  };
+});
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
@@ -120,6 +137,55 @@ beforeEach(() => {
     error: null,
   });
   mocks.completeProfile.mockResolvedValue({ kind: "done", linkCode: null });
+});
+
+describe("ParentForm 소속코드", () => {
+  it("스쿨멘토는 필수 칸으로 보이고 빈 값 제출을 요청 전에 막는다", async () => {
+    mocks.tenantRequired = true;
+    const input = renderForm();
+    fireEvent.change(input, { target: { value: PASSWORD } });
+
+    expect(screen.queryByText("소속코드 (선택)")).toBeNull();
+    expect(screen.getByPlaceholderText("소속코드 입력")).toBeTruthy();
+    expect(screen.getByText("영문, 숫자 8자")).toBeTruthy();
+    expect(screen.queryByText(/소속코드가 없으면/)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "가입 완료하기" }));
+
+    expect(await screen.findByText("소속코드를 입력해 주세요.")).toBeTruthy();
+    expect(mocks.applySignupPassword).not.toHaveBeenCalled();
+    expect(mocks.completeProfile).not.toHaveBeenCalled();
+  });
+
+  it("스쿨멘토에서 형식이 틀린 코드는 기존 형식 문구로 막는다", async () => {
+    mocks.tenantRequired = true;
+    const input = renderForm();
+    fireEvent.change(input, { target: { value: PASSWORD } });
+    fireEvent.change(screen.getByPlaceholderText("소속코드 입력"), {
+      target: { value: "ab" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "가입 완료하기" }));
+
+    expect(
+      await screen.findByText(/소속코드 형식을 확인해 주세요/),
+    ).toBeTruthy();
+    expect(mocks.completeProfile).not.toHaveBeenCalled();
+  });
+
+  it("위닝은 선택 칸이고 빈 값으로도 가입된다", async () => {
+    mocks.tenantRequired = false;
+    const input = renderForm();
+    fireEvent.change(input, { target: { value: PASSWORD } });
+
+    expect(screen.getByText("소속코드 (선택)")).toBeTruthy();
+    expect(
+      screen.getByPlaceholderText("소속코드가 없으면 입력하지 마세요"),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "가입 완료하기" }));
+
+    await waitFor(() => expect(mocks.completeProfile).toHaveBeenCalled());
+  });
 });
 
 describe("ParentForm 유출 비밀번호", () => {

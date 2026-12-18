@@ -86,12 +86,15 @@ describe("useServiceStart - 스쿨멘토 비로그인", () => {
     fireEvent.click(screen.getByRole("button", { name: "시작" }));
 
     expect(
-      screen.getByRole("dialog", { name: "이용권이 없습니다" }),
+      screen.getByRole("dialog", {
+        name: "로그인 하려면 발급받은 소속코드로 회원가입이 필요합니다",
+      }),
     ).toBeInTheDocument();
-    expect(screen.getByText("결제 후 이용해 주세요.")).toBeInTheDocument();
+    expect(screen.queryByText("결제 후 이용해 주세요.")).toBeNull();
     expect(
       screen.getByText("기관에서 이용 중이면 로그인해 주세요."),
     ).toBeInTheDocument();
+    expect(screen.queryByText("이용권이 없습니다")).toBeNull();
     expect(proceed).not.toHaveBeenCalled();
   });
 
