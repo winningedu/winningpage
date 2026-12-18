@@ -74,6 +74,8 @@ export interface SiteConfig {
     teacherTerms: boolean;
     // 공용 푸터(SiteFooter)의 로고 줄에 SNS 아이콘 링크(카카오, 네이버, 유튜브, 인스타그램)를 보일지.
     footerSocialLinks: boolean;
+    // 학부모 가입에서 소속코드를 필수로 받을지. 서버 설정 require_tenant_on_signup과 맞춘다.
+    signupTenantRequired: boolean;
   };
   // 공용 푸터(SiteFooter)의 사이트별 표시.
   footer: {
@@ -165,6 +167,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
       usageGuide: false,
       teacherTerms: false,
       footerSocialLinks: true,
+      signupTenantRequired: false,
     },
     company: {
       name: "주식회사 위닝에듀",
@@ -256,6 +259,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
       usageGuide: true,
       teacherTerms: true,
       footerSocialLinks: false,
+      signupTenantRequired: true,
     },
     company: {
       name: "주식회사 위닝로직",

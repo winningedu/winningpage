@@ -28,6 +28,7 @@ import {
   SelectField,
   TextField,
 } from "@/components/auth";
+import { site } from "@/config/site";
 import { useSignup } from "@/context/SignupContext";
 import { useCooldown } from "@/hooks/useCooldown";
 import { usePwnedPasswordCheck } from "@/hooks/usePwnedPasswordCheck";
@@ -164,6 +165,7 @@ const RPC_ERRORS: [string, string][] = [
 
 export default function ParentForm() {
   const navigate = useNavigate();
+  const tenantRequired = site.features.signupTenantRequired;
   const {
     memberType,
     setMemberType,
@@ -487,8 +489,11 @@ export default function ParentForm() {
       return "올바른 생년월일을 입력해 주세요.";
     }
     if (!formData.gender) return "성별을 선택해 주세요.";
-    // T8 소속코드는 선택 입력이라 빈 값은 통과시키고, 값이 있을 때만 형식을
-    // 본다 — "존재하는 코드인지"는 서버 판정이라 여기서는 형식만 막는다.
+    // 소속코드는 사이트가 필수로 받을 때만 빈 값을 막고, 값이 있으면 형식을
+    // 본다. "존재하는 코드인지"는 서버 판정이라 여기서는 형식만 막는다.
+    if (tenantRequired && !formData.orgCode.trim()) {
+      return "소속코드를 입력해 주세요.";
+    }
     if (formData.orgCode.trim() && !isValidTenantCodeFormat(formData.orgCode)) {
       return "소속코드 형식을 확인해 주세요. (영문·숫자 8자)";
     }
@@ -573,10 +578,10 @@ export default function ParentForm() {
         privacyOptionalAgreed: false,
         marketingAgreed: agreements.marketing,
         adsAgreed: false,
-        // T8(QA 2026-08-22): 생년월일, 성별 필수, 소속코드는 선택.
+        // T8(QA 2026-08-22): 생년월일, 성별 필수. 소속코드 필수 여부는 사이트별.
         birthDate: `${formData.parentBirthDate.slice(0, 4)}-${formData.parentBirthDate.slice(4, 6)}-${formData.parentBirthDate.slice(6, 8)}`,
         gender: formData.gender,
-        // orgCode는 선택 칸이다. exactOptionalPropertyTypes
+        // 빈 orgCode는 보내지 않는다. exactOptionalPropertyTypes
         // 하에서는 undefined 값을 명시적으로 넣는 것도 금지라 키 자체를 조건부로 스프레드한다
         // (인자 생략이 명시적 null과 런타임에서 동일하다).
         ...(formData.orgCode.trim() && {
@@ -867,16 +872,25 @@ export default function ParentForm() {
           </>
         )}
 
-        {/* T8(QA 2026-08-22): 소속코드 — 선택 입력. 2026-09-22 tenant 전환으로
-            8자 코드 형식 검증이 생겼다(validateForm). */}
+        {/* T8(QA 2026-08-22): 소속코드. 2026-09-22 tenant 전환으로 8자 코드 형식
+            검증이 생겼다(validateForm). 필수 여부는 site.features.signupTenantRequired. */}
         <TextField
-          label="소속코드 (선택)"
+          label={tenantRequired ? "소속코드" : "소속코드 (선택)"}
           id="parent-org-code"
           name="orgCode"
           value={formData.orgCode}
           onChange={(value) => updateFormData({ orgCode: value })}
-          placeholder="소속코드가 없으면 입력하지 마세요"
-          helperText="소속코드가 없으면 입력하지 마세요 (영문·숫자 8자)"
+          placeholder={
+            tenantRequired
+              ? "소속코드 입력"
+              : "소속코드가 없으면 입력하지 마세요"
+          }
+          helperText={
+            tenantRequired
+              ? "영문, 숫자 8자"
+              : "소속코드가 없으면 입력하지 마세요 (영문·숫자 8자)"
+          }
+          required={tenantRequired}
         />
       </div>
 
