@@ -15,7 +15,7 @@ interface SettlementTotalRowProps {
   children: ReactNode;
 }
 
-const AMOUNT_KEYS = [
+export const AMOUNT_KEYS = [
   "sale_amount",
   "discount_amount",
   "paid_amount",
