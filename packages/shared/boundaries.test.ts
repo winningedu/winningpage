@@ -323,6 +323,21 @@ describe("별칭", () => {
     });
   });
 
+  test("package.json imports 는 자기 폴더 밖을 가리키지 않는다", () => {
+    expect(manifests.size).toBeGreaterThan(0);
+    const targets = (value: unknown): string[] =>
+      typeof value === "string"
+        ? [value]
+        : Object.values(value ?? {}).flatMap(targets);
+    expect(
+      [...manifests].flatMap(([dir, { imports }]) =>
+        targets(imports)
+          .filter((to) => !to.startsWith("./") || to.split("/").includes(".."))
+          .map((to) => `${dir} -> ${to}`),
+      ),
+    ).toEqual([]);
+  });
+
   const ALL = [WEB_PKG, ...SERVER, SHARED, CORE];
   const outside = (prefix: string, dir: string) =>
     violations(
