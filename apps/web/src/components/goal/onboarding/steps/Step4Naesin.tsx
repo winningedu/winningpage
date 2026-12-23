@@ -8,7 +8,7 @@ import {
 import QuestionCard from "@/components/goal/onboarding/QuestionCard";
 import type { FlowEntry } from "@/components/goal/onboarding/types";
 import WizardActions from "@/components/goal/onboarding/WizardActions";
-import { useGoalOnboarding } from "@/context/GoalOnboardingContext";
+import { type Grade, useGoalOnboarding } from "@/context/GoalOnboardingContext";
 import type { NaesinGroupState, NaesinState } from "@/lib/goal/types";
 
 interface PriorNaesinCopy {
@@ -29,7 +29,7 @@ interface NaesinGroupEditorProps {
 export interface NaesinScoreFieldsProps {
   /** 4단계는 학년을 이미 고른 뒤에만 진입해 항상 채워져 있다(온보딩). 내 정보 수정은
    * 학생의 기존 행에서 넘긴다 — 이 화면으로는 학년 자체를 바꿀 수 없다. */
-  grade: "g1" | "g2" | "g3";
+  grade: NonNullable<Grade>;
   naesin: NaesinState;
   onLastExamChange: (key: string) => void;
   onOverallChange: (value: string) => void;
@@ -54,7 +54,19 @@ interface Step4NaesinProps {
 // 스케일: 고1・고2는 5등급제, 고3은 9등급제(2025학년도 고1부터 실제 제도가 5등급제 —
 // 설계안 §9 결정②, 원본대로 번복). 서버가 fiveScaleToNine으로 9등급 환산해 저장한다.
 
-const RANK: Record<"g1" | "g2" | "g3", number> = { g1: 0, g2: 1, g3: 2 };
+// 중학생(-1)은 고등학교 시험이 하나도 없어 "아직 없음" 입력만 남는다.
+const RANK: Record<NonNullable<Grade>, number> = {
+  m1: -1,
+  m2: -1,
+  m3: -1,
+  g1: 0,
+  g2: 1,
+  g3: 2,
+};
+
+function isMiddleGrade(grade: NonNullable<Grade>) {
+  return RANK[grade] < 0;
+}
 
 function isValidGrade(raw: string, max: number) {
   const num = Number(raw);
@@ -68,7 +80,18 @@ function isValidScore100(raw: string) {
 
 // 내신 "아직 없음" 특례 문구·도메인 — 고1은 중학교 평균 원점수(0~100), 고2・고3은 이전
 // 학년까지의 내신 평균 등급(1~9, 9등급제 — 기존 흐름 유지, 설계안 §2 결정④번 항목).
-const PRIOR_NAESIN_COPY: Record<"g1" | "g2" | "g3", PriorNaesinCopy> = {
+const MIDDLE_NAESIN_COPY: PriorNaesinCopy = {
+  label: "중학교 내신 평균 원점수",
+  suffix: "점",
+  bannerTitle: "중학생은 성취등급이 아닌 원점수를 입력해 주세요",
+  bannerBody: "평균 원점수를 5등급제 환산등급으로 바꿔 합격 확률을 계산합니다.",
+  isScore: true,
+};
+
+const PRIOR_NAESIN_COPY: Record<NonNullable<Grade>, PriorNaesinCopy> = {
+  m1: MIDDLE_NAESIN_COPY,
+  m2: MIDDLE_NAESIN_COPY,
+  m3: MIDDLE_NAESIN_COPY,
   g1: {
     label: "중학교 내신 평균 점수",
     suffix: "점",
@@ -94,7 +117,7 @@ const PRIOR_NAESIN_COPY: Record<"g1" | "g2" | "g3", PriorNaesinCopy> = {
   },
 };
 
-function isValidPrior(raw: string, grade: "g1" | "g2" | "g3") {
+function isValidPrior(raw: string, grade: NonNullable<Grade>) {
   const copy = PRIOR_NAESIN_COPY[grade];
   return copy.isScore ? isValidScore100(raw) : isValidGrade(raw, 9);
 }
@@ -201,7 +224,7 @@ function NaesinGroupEditor({
  * 400을 미리 걸러낼 수 있다).
  */
 export function isNaesinInputValid(
-  grade: "g1" | "g2" | "g3",
+  grade: NonNullable<Grade>,
   naesin: NaesinState,
 ): boolean {
   const scaleMax = grade === "g3" ? 9 : 5;
@@ -233,6 +256,7 @@ export function NaesinScoreFields({
     [grade],
   );
 
+  const isMiddle = isMiddleGrade(grade);
   const allNone = naesin.lastExam === "";
   const selectedIndex = NAESIN_EXAM_FLOW.findIndex(
     (exam) => exam.key === naesin.lastExam,
@@ -249,33 +273,35 @@ export function NaesinScoreFields({
 
   return (
     <>
-      <div className="flex flex-wrap gap-2">
-        {visibleExams.map((exam) => (
+      {!isMiddle && (
+        <div className="flex flex-wrap gap-2">
+          {visibleExams.map((exam) => (
+            <button
+              key={exam.key}
+              type="button"
+              onClick={() => onLastExamChange(exam.key)}
+              className={`rounded-xl border-2 px-4 py-2.5 text-app-label font-bold transition-colors ${
+                naesin.lastExam === exam.key
+                  ? "border-accent bg-accent text-white"
+                  : "border-line text-ink-sub hover:border-accent"
+              }`}
+            >
+              {flowLabel(exam)}
+            </button>
+          ))}
           <button
-            key={exam.key}
             type="button"
-            onClick={() => onLastExamChange(exam.key)}
+            onClick={() => onLastExamChange("")}
             className={`rounded-xl border-2 px-4 py-2.5 text-app-label font-bold transition-colors ${
-              naesin.lastExam === exam.key
+              allNone
                 ? "border-accent bg-accent text-white"
                 : "border-line text-ink-sub hover:border-accent"
             }`}
           >
-            {flowLabel(exam)}
+            아직 없음
           </button>
-        ))}
-        <button
-          type="button"
-          onClick={() => onLastExamChange("")}
-          className={`rounded-xl border-2 px-4 py-2.5 text-app-label font-bold transition-colors ${
-            allNone
-              ? "border-accent bg-accent text-white"
-              : "border-line text-ink-sub hover:border-accent"
-          }`}
-        >
-          아직 없음
-        </button>
-      </div>
+        </div>
+      )}
 
       {allNone ? (
         <div className="mt-8">
@@ -362,8 +388,8 @@ export default function Step4Naesin({ goPrev, goNext }: Step4NaesinProps) {
 
   // 4단계는 1단계에서 학년을 고른 뒤에만 진입하므로 grade가 비는 경로는 없으나, 직접 URL
   // 진입 등으로 비었을 때를 대비해 고1을 기본값으로 둔다(방어, Step4Naesin 구판과 동일 관례).
-  const safeGrade: "g1" | "g2" | "g3" =
-    grade === "g1" || grade === "g2" || grade === "g3" ? grade : "g1";
+  const safeGrade = grade ?? "g1";
+  const isMiddle = isMiddleGrade(safeGrade);
 
   const canProceed = isNaesinInputValid(safeGrade, naesin);
 
@@ -372,8 +398,16 @@ export default function Step4Naesin({ goPrev, goNext }: Step4NaesinProps) {
       <QuestionCard
         step="4"
         label="성적 입력"
-        title="마지막으로 본 내신 시험을 선택해 주세요."
-        description="목표 대학과의 격차를 계산하는 기준 데이터입니다. 아직 내신 시험을 한 번도 보지 않았다면 '아직 없음'을 선택하세요."
+        title={
+          isMiddle
+            ? "평균 원점수를 입력해 주세요."
+            : "마지막으로 본 내신 시험을 선택해 주세요."
+        }
+        description={
+          isMiddle
+            ? "목표 대학과의 격차를 계산하는 기준 데이터입니다."
+            : "목표 대학과의 격차를 계산하는 기준 데이터입니다. 아직 내신 시험을 한 번도 보지 않았다면 '아직 없음'을 선택하세요."
+        }
       >
         <NaesinScoreFields
           grade={safeGrade}

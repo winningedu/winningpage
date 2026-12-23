@@ -52,7 +52,7 @@ import type {
 } from "@/lib/goal/types";
 
 export type SchoolType = "general" | "special" | "middle" | "elementary" | null;
-export type Grade = "g1" | "g2" | "g3" | null;
+export type Grade = "g1" | "g2" | "g3" | "m1" | "m2" | "m3" | null;
 
 interface UniversityChoice {
   university: string;
@@ -235,7 +235,7 @@ function buildInitialWeekSchedule(): Record<string, DayScheduleInput> {
 function buildDefaultState(): GoalOnboardingState {
   return {
     schoolType: null, // 'general' | 'special' | 'middle' | 'elementary' | null
-    grade: null, // 'g1' | 'g2' | 'g3' | null — general/special 경로에서만 사용
+    grade: null, // 'g1'~'g3'(general/special) | 'm1'~'m3'(middle) | null
     upperUniversity: { university: "", department: "" },
     lowerUniversity: { university: "", department: "" },
     naesin: buildInitialNaesin(),

@@ -1,5 +1,6 @@
 import {
   HIGH_SCHOOL_GRADE_OPTIONS,
+  MIDDLE_SCHOOL_GRADE_OPTIONS,
   SCHOOL_TYPE_OPTIONS,
 } from "@/components/goal/onboarding/onboardingOptions";
 import QuestionCard from "@/components/goal/onboarding/QuestionCard";
@@ -14,8 +15,8 @@ import {
 // 1단계 — docs/figma-goal/part-01.md #1(학교 유형) + #2(선택 시 같은 화면에 누적 노출되는
 // 1-2 학년 카드). 별도 스텝이 아니라 하나의 스텝 안에서 카드가 조건부로 추가된다.
 //
-// 일반고・특목자사고 경로만 구현한다(작업 지시 §확정 사항 2). 중학교・초등학교를 고르면 분기
-// 시안이 없으므로 "준비 중" 안내로 막고 다음 단계로 진행시키지 않는다 — "다음"은 영구 비활성.
+// 초등학교를 고르면 분기 시안이 없으므로 "준비 중" 안내로 막고 다음 단계로 진행시키지
+// 않는다. 중학교는 학년 선택지만 다르고 같은 단계를 거친다.
 interface Step1SchoolProps {
   goNext: () => void;
 }
@@ -24,8 +25,12 @@ export default function Step1School({ goNext }: Step1SchoolProps) {
   const { schoolType, grade, setSchoolType, setGrade } = useGoalOnboarding();
 
   const isHighSchoolPath = schoolType === "general" || schoolType === "special";
-  const isBlockedPath = schoolType === "middle" || schoolType === "elementary";
-  const canProceed = isHighSchoolPath && !!grade;
+  const isMiddlePath = schoolType === "middle";
+  const isBlockedPath = schoolType === "elementary";
+  const gradeOptions = isMiddlePath
+    ? MIDDLE_SCHOOL_GRADE_OPTIONS
+    : HIGH_SCHOOL_GRADE_OPTIONS;
+  const canProceed = (isHighSchoolPath || isMiddlePath) && !!grade;
 
   return (
     <>
@@ -52,7 +57,7 @@ export default function Step1School({ goNext }: Step1SchoolProps) {
         </div>
       </QuestionCard>
 
-      {isHighSchoolPath && (
+      {(isHighSchoolPath || isMiddlePath) && (
         <QuestionCard
           step="1-2"
           label="학교정보"
@@ -63,12 +68,12 @@ export default function Step1School({ goNext }: Step1SchoolProps) {
             aria-label="학년"
             className="flex flex-wrap gap-3"
           >
-            {HIGH_SCHOOL_GRADE_OPTIONS.map((option) => (
+            {gradeOptions.map((option) => (
               <RadioChip
                 key={option.value}
                 label={option.label}
                 selected={grade === option.value}
-                // HIGH_SCHOOL_GRADE_OPTIONS의 value는 Grade 리터럴 값만 담는 고정 목록이다.
+                // 학년 선택지의 value는 Grade 리터럴 값만 담는 고정 목록이다.
                 onClick={() => setGrade(option.value as Grade)}
               />
             ))}
@@ -79,8 +84,8 @@ export default function Step1School({ goNext }: Step1SchoolProps) {
       {isBlockedPath && (
         <QuestionCard step="1-2" label="학교정보" title="아직 준비 중이에요">
           <p className="text-app-body leading-[1.6] text-ink-sub">
-            중학교・초등학교는 학년 수와 성적 입력 방식이 달라 아직 지원하지
-            않아요. 일반고 또는 특목・자사고를 선택하면 계속 진행할 수 있어요.
+            초등학교는 학년 수와 성적 입력 방식이 달라 아직 지원하지 않아요.
+            중학교, 일반고, 특목・자사고를 선택하면 계속 진행할 수 있어요.
           </p>
         </QuestionCard>
       )}
