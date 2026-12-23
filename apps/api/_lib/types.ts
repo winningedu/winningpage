@@ -158,3 +158,17 @@ export interface AuditDetail {
   /** 대상의 그때 이름(권한 묶음은 묶음 이름, 관리자는 이메일과 이름). */
   target?: string | { email: string | null; name: string | null };
 }
+
+/** 이용권을 무엇으로 쓰는가. 기관 한도(tenant) 또는 개인 이용권(personal). */
+export type UsageBasis = "tenant" | "personal";
+
+/** 차감의 근거가 된 작업. 이미 어디서 차감했는지 물을 때 쓴다. */
+export interface ChargedSource {
+  kind:
+    | "diagnosis_attempt"
+    | "growth_report"
+    | "inquiry_session"
+    | "performance_session"
+    | "selfeval_session";
+  id: string;
+}
