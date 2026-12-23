@@ -7,7 +7,13 @@ import { describe, expect, it, vi } from "vitest";
 // 스쿨멘토는 학생 고유코드, 위닝에듀는 연결코드다.
 
 const mocks = vi.hoisted(() => ({
-  site: { key: "winning", features: { studentEnrollment: true } },
+  site: {
+    key: "winning",
+    get linkCodeName() {
+      return this.key === "schoolmentor" ? "학생 고유코드" : "연결코드";
+    },
+    features: { studentEnrollment: true },
+  },
 }));
 
 vi.mock("@/config/site", () => ({ site: mocks.site }));

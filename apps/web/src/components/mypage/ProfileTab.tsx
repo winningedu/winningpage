@@ -779,11 +779,7 @@ export default function ProfileTab({
           (sql/40 issue_student_link_code) 학부모 화면에는 존재하지 않는다. */}
       {!isParent && (
         <LinkCodeRow
-          label={
-            site.key === "schoolmentor"
-              ? linkCodeLabel()
-              : `내 ${linkCodeLabel()}`
-          }
+          label={site.ownLinkCodeLabel}
           code={linkCode}
           copyable={site.features.studentEnrollment}
           reissuing={reissuing}

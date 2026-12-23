@@ -43,12 +43,9 @@ const USAGE_JUDGEMENT = [
 
 // 아직 옮기지 않은 파일. 옮길 때마다 지운다.
 const PENDING = [
-  "apps/web/src/components/mypage/ProfileTab.tsx",
   "apps/web/src/lib/kakao/copy.ts",
-  "apps/web/src/lib/parentLink.ts",
   "apps/web/src/pages/Login.tsx",
   "apps/web/src/pages/OnlineInquiry.tsx",
-  "apps/api/_routes/account/lookup-child.ts",
 ];
 
 const ALLOWED = [...SITE_PICKERS, ...USAGE_JUDGEMENT, ...PENDING];

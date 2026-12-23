@@ -33,6 +33,10 @@ export interface SiteConfig {
   };
   // 아이디 찾기 화면의 제목.
   findAccountTitle: string;
+  // 학생이 발급하고 학부모가 입력하는 연결 코드의 이름. 학적 스위치와 별개다.
+  linkCodeName: string;
+  // 학생 내 정보 탭의 코드 줄 라벨.
+  ownLinkCodeLabel: string;
   // 사이트별 기능 노출 스위치 - 화면마다 사이트 키를 비교하지 않고 이 값 하나로 판정한다.
   features: {
     // 프리미엄(컨설팅 프로그램 6종 + 프리미엄 이용 신청)의 메뉴, 카드, 라우트 노출 여부.
@@ -158,6 +162,8 @@ export const SITES: Record<SiteKey, SiteConfig> = {
       copyright: "© All rights reserved.",
     },
     findAccountTitle: "아이디(이메일)를 찾아드려요",
+    linkCodeName: "연결코드",
+    ownLinkCodeLabel: "내 연결코드",
     features: {
       premium: true,
       callmentor: true,
@@ -254,6 +260,8 @@ export const SITES: Record<SiteKey, SiteConfig> = {
       copyright: "Copyright © WINNING LOGIC. All rights reserved.",
     },
     findAccountTitle: "이메일을 찾아드려요",
+    linkCodeName: "학생 고유코드",
+    ownLinkCodeLabel: "학생 고유코드",
     features: {
       premium: false,
       callmentor: false,

@@ -26,7 +26,17 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/config/site", () => ({
-  site: { key: "winning", features: { studentEnrollment: false }, company: {} },
+  site: {
+    key: "winning",
+    get linkCodeName() {
+      return this.key === "schoolmentor" ? "학생 고유코드" : "연결코드";
+    },
+    get ownLinkCodeLabel() {
+      return this.key === "schoolmentor" ? "학생 고유코드" : "내 연결코드";
+    },
+    features: { studentEnrollment: false },
+    company: {},
+  },
 }));
 vi.mock("@/lib/http/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/http/client")>()),

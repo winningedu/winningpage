@@ -10,7 +10,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AddonProduct } from "@/lib/products";
 
 const mocks = vi.hoisted(() => ({
-  site: { key: "winning", features: { studentEnrollment: true } },
+  site: {
+    key: "winning",
+    get linkCodeName() {
+      return this.key === "schoolmentor" ? "학생 고유코드" : "연결코드";
+    },
+    features: { studentEnrollment: true },
+  },
   parentLink: { parentId: "parent-1" } as { parentId: string } | null,
   addons: [] as unknown[],
   allowed: {} as Record<string, boolean | null>,

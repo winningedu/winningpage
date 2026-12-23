@@ -6,7 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ChildrenTab from "@/components/mypage/parent/ChildrenTab";
 
 const { siteMock, mocks } = vi.hoisted(() => ({
-  siteMock: { key: "winning", features: { studentEnrollment: true } },
+  siteMock: {
+    key: "winning",
+    get linkCodeName() {
+      return this.key === "schoolmentor" ? "학생 고유코드" : "연결코드";
+    },
+    features: { studentEnrollment: true },
+  },
   mocks: { get: vi.fn() },
 }));
 
