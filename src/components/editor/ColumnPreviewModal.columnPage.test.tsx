@@ -76,4 +76,41 @@ describe("ColumnPreviewModal 교육칼럼 미리보기", () => {
     expect(screen.getByText("본문이 비어 있습니다.")).toBeInTheDocument();
     editor.empty = false;
   });
+
+  it("대표 이미지가 없으면 제목이 회색 블록에 있다", () => {
+    renderPreview({ title: "제목" });
+
+    const heading = screen.getByRole("heading", { name: "제목" });
+    expect(heading.closest(".bg-\\[\\#F4F4F4\\]")).toHaveClass("h-104");
+  });
+
+  it("재생할 수 없는 연결주소는 바로가기로 보인다", () => {
+    renderPreview({ title: "제목", link_url: "https://example.com/post" });
+
+    expect(screen.getByRole("link", { name: "바로가기" })).toHaveAttribute(
+      "href",
+      "https://example.com/post",
+    );
+  });
+});
+
+describe("ColumnPreviewModal 그 밖의 게시판 미리보기", () => {
+  it("previewAsColumnPage 가 없으면 기존 배치 그대로다", () => {
+    render(
+      <ColumnPreviewModal
+        open
+        onClose={() => {}}
+        post={{ title: "제목", link_url: "https://example.com/post" }}
+        label="FAQ"
+      />,
+    );
+
+    const popup = screen.getByRole("dialog");
+    expect(popup).toHaveClass("max-w-5xl");
+    expect(popup).not.toHaveClass("max-w-content");
+    const heading = screen.getByRole("heading", { name: "제목" });
+    expect(heading.parentElement).toHaveClass("max-w-208");
+    expect(heading.closest(".bg-\\[\\#F4F4F4\\]")).toBeNull();
+    expect(screen.queryByRole("link", { name: "바로가기" })).toBeNull();
+  });
 });
