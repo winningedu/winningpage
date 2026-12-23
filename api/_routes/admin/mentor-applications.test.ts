@@ -56,7 +56,16 @@ describe("GET /api/admin/mentor-applications", () => {
     expect(r.body).toEqual({ items: [{ id: "m1" }] });
     expect(mentorApplicationListSchema.safeParse(r.body).success).toBe(true);
     const query = firstQuery(admin, "mentor_applications");
-    expect(argsOf(query, "select")).toEqual(["*"]);
+    // 전 신청을 한 응답에 보내므로 화면이 쓰는 열만 읽는다(motivation, memo 같은 긴 글은 싣지 않는다).
+    expect(String(argsOf(query, "select")?.[0]).split(", ")).toEqual([
+      "id",
+      "name",
+      "university",
+      "major",
+      "phone",
+      "status",
+      "created_at",
+    ]);
     expect(argsOf(query, "order")).toEqual([
       "created_at",
       { ascending: false },
