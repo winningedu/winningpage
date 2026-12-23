@@ -3,7 +3,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { addMonthsIn } from "@winning/core/time/day.js";
 import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
-import { SECTION_ERROR } from "@winning/shared/sections/contract.js";
+import {
+  DEFAULT_REVIEW_STALE_MONTHS,
+  SECTION_ERROR,
+} from "@winning/shared/sections/contract.js";
 import type { Context } from "hono";
 import {
   getSection,
@@ -98,7 +101,15 @@ function searchConditions(entry: SectionEntry, keyword: string) {
 export function buildListQuery(
   admin: SupabaseClient,
   entry: SectionEntry,
-  { q, filter, stale, months = 6, timeZone, count, columns }: ListOptions = {},
+  {
+    q,
+    filter,
+    stale,
+    months = DEFAULT_REVIEW_STALE_MONTHS,
+    timeZone,
+    count,
+    columns,
+  }: ListOptions = {},
 ) {
   let query = admin
     .from(entry.listTable ?? entry.table)

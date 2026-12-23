@@ -7,7 +7,10 @@ import {
 import { ymdIn } from "@winning/core/time/day.js";
 import { browserTimeZone } from "@winning/core/time/zone.js";
 import { cutKeyword } from "@winning/shared/common/keyword.js";
-import type { SectionContact } from "@winning/shared/sections/contract.js";
+import {
+  REVIEW_STALE_MONTHS,
+  type SectionContact,
+} from "@winning/shared/sections/contract.js";
 import { ChevronDown, Download, Plus, RefreshCw } from "lucide-react";
 import {
   type ComponentType,
@@ -120,10 +123,7 @@ import HqDashboardAdmin from "@/pages/admin/hq-dashboard/HqDashboardAdmin";
 import InquirySessionsAdmin from "@/pages/admin/inquiry/InquirySessionsAdmin";
 import BulkPanel from "@/pages/admin/knowledge/bulk/BulkPanel";
 import EvalsAdmin from "@/pages/admin/knowledge/evals/EvalsAdmin";
-import {
-  isStaleReview,
-  REVIEW_STALE_MONTH_OPTIONS,
-} from "@/pages/admin/knowledge/review/cycle";
+import { isStaleReview } from "@/pages/admin/knowledge/review/cycle";
 import SearchPreview from "@/pages/admin/knowledge/search/SearchPreview";
 import SectionCopyPanel from "@/pages/admin/landing/SectionCopyPanel";
 import LearningDiagnosisAdmin from "@/pages/admin/learning-diagnosis/LearningDiagnosisAdmin";
@@ -1949,7 +1949,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
                         aria-label="미검토 기준 개월 수"
                         className="[&>select]:h-9 [&>select]:font-medium"
                       >
-                        {REVIEW_STALE_MONTH_OPTIONS.map((months) => (
+                        {REVIEW_STALE_MONTHS.map((months) => (
                           <option key={months} value={months}>
                             {months}개월 이전
                           </option>

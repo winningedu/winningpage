@@ -3,18 +3,22 @@
 
 import { queryOptions } from "@tanstack/react-query";
 import { parsePage } from "@winning/shared/common/pagination.js";
-import { REVIEW_STALE_MONTHS } from "@winning/shared/sections/contract.js";
+import {
+  DEFAULT_REVIEW_STALE_MONTHS,
+  REVIEW_STALE_MONTHS,
+} from "@winning/shared/sections/contract.js";
 import { ADMIN_SERVER_PAGINATE_SECTION_KEYS } from "@/pages/admin/adminSectionKeys";
 import {
   fetchSectionList,
   type SectionPageParams,
   sectionKeys,
 } from "@/pages/admin/engine/api";
+import type { ReviewStaleMonths } from "@/pages/admin/types";
 
 interface ConditionState {
   filter: string;
   stale: boolean;
-  months: number;
+  months: ReviewStaleMonths;
 }
 
 /** 걸린 조건만 싣는다. 비어 있는 조건은 키와 요청에 없다. */
@@ -23,9 +27,17 @@ export function listConditions({ filter, stale, months }: ConditionState) {
     ...(filter && { filter }),
     ...(stale && {
       stale: "1" as const,
-      months: REVIEW_STALE_MONTHS.find((option) => option === months) ?? 6,
+      months,
     }),
   };
+}
+
+/** 주소의 months. 선택지에 없으면 기본값이다. */
+export function parseStaleMonths(value: string | null): ReviewStaleMonths {
+  return (
+    REVIEW_STALE_MONTHS.find((option) => option === Number(value)) ??
+    DEFAULT_REVIEW_STALE_MONTHS
+  );
 }
 
 /** 주소의 page(1 이상 정수, 아니면 1), q(없으면 빈 문자열), 필터, 미검토. */
@@ -36,7 +48,7 @@ export function parseListPageAndQ(params: URLSearchParams) {
     ...listConditions({
       filter: params.get("filter") ?? "",
       stale: params.get("stale") === "1",
-      months: Number(params.get("months")),
+      months: parseStaleMonths(params.get("months")),
     }),
   };
 }
