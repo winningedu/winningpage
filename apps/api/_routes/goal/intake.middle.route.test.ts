@@ -9,6 +9,7 @@ const repo = vi.hoisted(() => ({
   fetchTargetCuts: vi.fn(),
   getStudentTimeZone: vi.fn(),
   upsertStudentRow: vi.fn(),
+  updateStudentRow: vi.fn(),
   appendProbabilityLog: vi.fn(),
   saveGoalDirectionReport: vi.fn(),
   fetchStudentStateRow: vi.fn(),
@@ -28,6 +29,7 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
 }));
 
 import { callGoal } from "#api/_lib/goal/route.testkit.js";
+import { computeEngineDerivedFields } from "#api/_routes/goal/intake.js";
 
 const day = {
   wake: 6,
@@ -74,6 +76,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-12-23T00:00:00Z"));
   repo.upsertStudentRow.mockImplementation(async (_a, row) => row);
+  repo.updateStudentRow.mockImplementation(async (_a, _id, patch) => patch);
   repo.fetchStudentStateRow.mockResolvedValue(null);
   repo.fetchProfileName.mockResolvedValue("학생");
 });
@@ -111,6 +114,157 @@ const none = (value: string) => ({
   overall: "",
   priorNaesinGrade: value,
   exams: {},
+});
+
+const middle = (score: number, grade = "m2") => ({
+  schoolType: "middle",
+  grade,
+  naesin: none(String(score)),
+});
+
+describe("중학생 온보딩", () => {
+  test.each(["m1", "m2", "m3"])("%s 는 저장에 성공한다", async (grade) => {
+    const row = await saveRow(middle(80, grade));
+    expect(row).toMatchObject({
+      school_type: "중학교",
+      grade: `중${grade[1]}`,
+      naesin_scores: { priorNaesinGrade: 80 },
+    });
+  });
+
+  // 80점은 5등급제 3.0, 9등급제 4.78 이다. "중학교" 나 중3 가산이 붙으면 값이 커진다.
+  test("엔진에는 일반고 고1 로 넣어 가산이 붙지 않는다", async () => {
+    const row = await saveRow(middle(80));
+    expect(row).toMatchObject({ current_score: 4.8, converted_grade: 4.78 });
+  });
+
+  test("남은 내신 10회, 모의고사 14회로 고1 과 같다", async () => {
+    const row = await saveRow(middle(80, "m1"));
+    expect(row).toMatchObject({ remain_naesin: 10, remain_mogo: 14 });
+  });
+
+  test("원점수 0 과 100 을 받는다", async () => {
+    expect(await saveRow(middle(0))).toMatchObject({ converted_grade: 8.89 });
+    await saveRow(middle(100));
+  });
+
+  async function allScores() {
+    const rows = [];
+    for (let score = 0; score <= 100; score += 1) {
+      rows.push(await saveRow(middle(score)));
+    }
+    return rows;
+  }
+
+  test("점수가 높아져도 환산 등급은 나빠지지 않는다", async () => {
+    const rows = await allScores();
+    for (let score = 1; score <= 100; score += 1) {
+      expect(rows[score]?.converted_grade).toBeLessThanOrEqual(
+        rows[score - 1]?.converted_grade as number,
+      );
+    }
+  }, 30_000);
+
+  test("60점 미만의 이상 수시 확률은 80점보다 높지 않다", async () => {
+    const low = await saveRow(middle(59));
+    const high = await saveRow(middle(80));
+    expect(low.base_ideal_susi).toBeLessThanOrEqual(
+      high.base_ideal_susi as number,
+    );
+  });
+
+  // calcNaesinProb(동결)은 등급이 컷 이내로 들어오는 순간 시간 할인 계수가 1.0 에서 0.55 로
+  // 바뀌어 확률이 내려간다. 고1~고3 도 같다. 그 두 지점 말고는 내려가지 않는지 확인한다.
+  test("수시 확률이 내려가는 곳은 컷을 넘는 점수뿐이다", async () => {
+    const rows = await allScores();
+    const drops: string[] = [];
+    for (let score = 1; score <= 100; score += 1) {
+      for (const key of ["base_ideal_susi", "base_min_susi"]) {
+        if ((rows[score]?.[key] as number) < (rows[score - 1]?.[key] as number))
+          drops.push(`${score} ${key}`);
+      }
+    }
+    expect(drops).toEqual(["92 base_min_susi", "99 base_ideal_susi"]);
+  }, 30_000);
+
+  test("내 정보 수정이 부르는 계산 경로도 중학생을 일반고 고1 로 본다", async () => {
+    const { state, schoolCutType } = await computeEngineDerivedFields(
+      {} as never,
+      {
+        schoolType: "중학교",
+        gradeLabel: "중2",
+        naesinAllNone: true,
+        currentScore: 4.78,
+        currentMogo: 0,
+        lastNaesinExam: "",
+        lastMogoExam: "",
+        remainNaesin: 10,
+        remainMogo: 14,
+        weeklySchedule: {},
+        ideal: { university: "서울대", department: "경영학과" },
+        min: { university: "연세대", department: "경영학과" },
+        now: new Date(),
+      },
+    );
+    expect(schoolCutType).toBe("normal");
+    expect(state.convertedGrade).toBe(4.78);
+  });
+});
+
+describe("중학생 입력 거절", () => {
+  test.each([
+    ["중학교인데 고1", { ...middle(80), grade: "g1" }],
+    ["일반고인데 중2", { ...middle(80), schoolType: "general" }],
+    ["원점수가 101", middle(101)],
+    ["원점수가 -1", middle(-1)],
+    ["원점수가 없다", { ...middle(80), naesin: none("") }],
+    [
+      "고교 내신 시험을 골랐다",
+      {
+        ...middle(80),
+        naesin: { lastExam: "g1_s1mid", overall: "2", exams: {} },
+      },
+    ],
+    [
+      "모의고사를 골랐다",
+      {
+        ...middle(80),
+        mockExam: { lastRound: "g1_mar", track: "과탐", rounds: {} },
+      },
+    ],
+  ])("%s 면 400 이다", async (_name, patch) => {
+    const r = await call({ ...validBody(), ...patch });
+    expect(r.status).toBe(400);
+    expect(repo.upsertStudentRow).not.toHaveBeenCalled();
+  });
+});
+
+describe("내 정보 수정", () => {
+  const stored = async () => ({
+    ...(await saveRow(middle(70))),
+    onboarded_at: "2026-12-23T00:00:00Z",
+  });
+  const update = (body: unknown) =>
+    callGoal("intake-update", { method: "POST", body });
+
+  test("중학생이 원점수를 고치면 환산 등급이 바뀐다", async () => {
+    repo.fetchStudentRow.mockResolvedValue(await stored());
+    const r = await update({ section: "naesin", naesin: none("80") });
+    expect(r.status).toBe(200);
+    expect(repo.updateStudentRow.mock.calls[0]?.[2]).toMatchObject({
+      converted_grade: 4.78,
+      remain_naesin: 10,
+    });
+  });
+
+  test("중학생은 고교 내신 시험으로 고칠 수 없다", async () => {
+    repo.fetchStudentRow.mockResolvedValue(await stored());
+    const r = await update({
+      section: "naesin",
+      naesin: { lastExam: "g1_s1mid", overall: "2", exams: {} },
+    });
+    expect(r.status).toBe(400);
+  });
 });
 
 describe("고1~고3 결과는 그대로다", () => {
