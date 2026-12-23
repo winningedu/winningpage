@@ -287,6 +287,19 @@ const cssImports = (dir: string): [string, string][] =>
       ].map((match): [string, string] => [file, match[1] as string]);
     });
 
+describe("apps 는 서로를 패키지로 import 하지 않는다", () => {
+  const named = (name: string) => (reference: Reference) =>
+    new RegExp(`^@winning/${name}($|/)`).test(reference.specifier);
+
+  test("apps/web 은 @winning/api 를 import 하지 않는다", () => {
+    expect(violations([WEB_PKG], named("api"))).toEqual([]);
+  });
+
+  test("apps/api 는 @winning/web 을 import 하지 않는다", () => {
+    expect(violations([API], named("web"))).toEqual([]);
+  });
+});
+
 describe("상대 모듈 지정자는 없다", () => {
   test("web, 서버, shared, core 의 모듈 지정자는 . 으로 시작하지 않는다", () => {
     expect(
