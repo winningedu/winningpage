@@ -27,6 +27,8 @@ interface GoalGaugeCardProps {
   round?: string;
   value: number;
   unit?: string;
+  // 게이지 눈금이 표시값과 다를 때의 값(원점수는 환산 등급으로 잰다).
+  gaugeValue?: number;
   delta?: number | null;
   targetLabel?: string;
   remaining?: number | null;
@@ -57,13 +59,14 @@ export default function GoalGaugeCard({
   round,
   value,
   unit,
+  gaugeValue,
   delta,
   targetLabel,
   remaining,
   lowerIsBetter = false,
 }: GoalGaugeCardProps) {
   const { fillPct, targetPct } = computeGauge({
-    value,
+    value: gaugeValue ?? value,
     remaining,
     lowerIsBetter,
   });

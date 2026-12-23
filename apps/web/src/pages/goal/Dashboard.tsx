@@ -41,6 +41,7 @@ import {
   fetchGoalSchedules,
   fetchGoalTimer,
 } from "@/lib/goalApi";
+import { middleRawScore } from "@/lib/goalGrades";
 import {
   goalDailyRecordQueryOptions,
   goalStudentQueryOptions,
@@ -70,6 +71,7 @@ interface GoalStudent {
   /** 학생 시간대(IANA). GET /api/goal/student 가 내려준다. */
   timeZone: string;
   profile: GoalStudentPayload["profile"];
+  naesinInput: GoalStudentPayload["naesinInput"];
   jungsiAvailable: boolean;
   targets: {
     ideal: {
@@ -390,16 +392,19 @@ export function mapNearestSchedules(
     }));
 }
 
-function mapNaesin(student: GoalStudent) {
+function mapNaesin(student: GoalStudent, isMiddle: boolean) {
   const { lastNaesinExam, convertedGrade } = student.scores;
+  const rawScore = isMiddle ? middleRawScore(student.naesinInput) : null;
+  const gradeText =
+    convertedGrade != null
+      ? `${convertedGrade.toFixed(2)} 등급 (9등급 환산)`
+      : "기록 없음";
+  const rawText = rawScore != null ? `${rawScore}점` : "기록 없음";
   return {
     // NAESIN_ROUNDS 라벨 그대로('1학기 중간'/'1학기 기말'/'2학기 중간'/'2학기 기말').
     round: lastNaesinExam || "내신 기록 없음",
     metricLabel: "현재 내신 평균",
-    metricValue:
-      convertedGrade != null
-        ? `${convertedGrade.toFixed(2)} 등급 (9등급 환산)`
-        : "기록 없음",
+    metricValue: isMiddle ? rawText : gradeText,
     // mapMockExam과 동일 사유 — 과목별 조언 데이터 소스가 없어 키를 생략한다.
   };
 }
@@ -633,7 +638,7 @@ export default function Dashboard() {
   );
   const todayGoalData = mapTodayGoal(todayDaySchedule, dailyRecordResult);
   const mockExamData = mapMockExam(student);
-  const naesinData = mapNaesin(student);
+  const naesinData = mapNaesin(student, isMiddle);
 
   const tomorrowDaySchedule = resolveDaySchedule(
     student.weeklySchedule,

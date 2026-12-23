@@ -48,9 +48,9 @@ import {
   getSchoolCutType,
   isMiddleStudent,
 } from "@winning/core/goal/calc/index.js";
-import { middleScoreToFive } from "@winning/core/goal/calc/middleScoreToFive.js";
 import type { CutsInput } from "@winning/core/goal/calc/pipeline.js";
 import type { DayPattern } from "@winning/core/goal/calc/schedule.js";
+import { middleScoreToNine } from "@winning/core/goal/middleScoreToNine.js";
 import { ymdIn } from "@winning/core/time/day.js";
 import { isRecord } from "@winning/shared/common/isRecord.js";
 import { intakeBody } from "@winning/shared/goal/intake.js";
@@ -1009,7 +1009,7 @@ export function deriveNaesin(input: DeriveNaesinInput) {
     let nineScale: number | null = Number(priorNaesinGrade);
     if (isMiddleGrade(gradeLabel)) {
       // 중학생은 평균 원점수를 5등급제로 환산해 고1 경로에 넣는다.
-      nineScale = fiveScaleToNine(middleScoreToFive(Number(priorNaesinGrade)));
+      nineScale = middleScoreToNine(Number(priorNaesinGrade));
     } else if (gradeLabel === "고1") {
       nineScale = middleAvgToNine(Number(priorNaesinGrade));
     }

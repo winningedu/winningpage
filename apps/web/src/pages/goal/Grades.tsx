@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { isMiddleStudent } from "@winning/core/goal/calc/index.js";
+import { middleScoreToNine } from "@winning/core/goal/middleScoreToNine.js";
 import type { ComponentProps } from "react";
 import { useEffect, useMemo, useState } from "react";
 import GoalPageHeader from "@/components/goal/GoalPageHeader";
@@ -19,6 +20,8 @@ import {
 import {
   improvementDelta,
   latestKpi,
+  middleBaselineRow,
+  middleRawScore,
   mockBaselineRow,
   naesinBaselineRow,
   round1,
@@ -57,6 +60,7 @@ interface GradeEntryDraft {
 interface GradeRecord {
   term: string;
   value: number;
+  unit?: "raw" | "grade";
   subjects?: Record<string, number | string>;
   [key: string]: unknown;
 }
@@ -77,6 +81,7 @@ type GradesState =
         currentMogo?: number | null;
         lastMogoExam?: string | null;
       };
+      naesinInput: Record<string, unknown> | null;
       mockInput: Record<string, unknown> | null;
       naesinRecords: GradeRecord[];
       mockRecords: GradeRecord[];
@@ -147,6 +152,7 @@ export default function Grades() {
       ),
       targets: studentResult.student.targets,
       scores: studentResult.student.scores,
+      naesinInput: studentResult.student.naesinInput,
       mockInput: studentResult.student.mockInput,
       naesinRecords: gradesResult.naesinRecords,
       mockRecords: gradesResult.mockRecords,
@@ -249,8 +255,17 @@ export default function Grades() {
     );
   }
 
-  const { isMiddle, targets, scores, mockInput, naesinRecords, mockRecords } =
-    state;
+  const {
+    isMiddle,
+    targets,
+    scores,
+    naesinInput,
+    mockInput,
+    naesinRecords,
+    mockRecords,
+  } = state;
+  // 중학생은 설문에서 넣은 원점수를 그대로 보인다.
+  const rawBaseline = isMiddle ? middleRawScore(naesinInput) : null;
 
   // .find()는 항상 T | undefined를 돌려주므로(editingXxxTerm이 존재해도 배열에서 방금
   // 지워졌을 수 있음), exactOptionalPropertyTypes 아래서 모달 props로 안전하게 넘기려면
@@ -263,8 +278,9 @@ export default function Grades() {
     : undefined;
 
   const naesinKpi = latestKpi(naesinRecords, {
-    fallbackValue: scores.convertedGrade,
+    fallbackValue: isMiddle ? rawBaseline : scores.convertedGrade,
     fallbackRound: scores.lastNaesinExam ?? undefined,
+    fallbackUnit: isMiddle ? "raw" : "grade",
   });
   const mockKpi = latestKpi(mockRecords, {
     fallbackValue: scores.currentMogo,
@@ -274,8 +290,13 @@ export default function Grades() {
   // 컷(naesinCut/mockCut)과 현재값(naesinKpi.value/mockKpi.value)이 둘 다 있을 때만 격차를
   // 계산한다 — 값이 없는데 뺄셈을 하면 NaN이 그대로 화면에 노출된다(온보딩 직후 정시 컷이
   // 없는 awaiting_cuts류 학생 등 실제로 값이 비는 경로가 있다, apps/api/_routes/goal/intake.js §9-Q1(b)).
+  // 합격선은 등급이라 원점수는 환산해서 비교한다.
+  const isRawNaesin = naesinKpi.unit === "raw";
+  const naesinGrade = isRawNaesin
+    ? middleScoreToNine(naesinKpi.value ?? null)
+    : naesinKpi.value;
   const naesinCut =
-    targets.min.naesinCut != null && naesinKpi.value != null
+    targets.min.naesinCut != null && naesinGrade != null
       ? targets.min.naesinCut
       : null;
   const mockCut =
@@ -297,15 +318,18 @@ export default function Grades() {
             // GoalGaugeCard.value는 number 필수 — 기록도 온보딩 베이스라인도 없으면 null이
             // 될 수 있는 기존 미처리 케이스다(고쳐 넣지 않고 타입만 통과, 보고 대상).
             value={naesinKpi.value!}
-            unit="등급"
-            delta={improvementDelta(naesinKpi.delta, true)}
+            unit={isRawNaesin ? "점" : "등급"}
+            {...(isRawNaesin && naesinGrade != null
+              ? { gaugeValue: naesinGrade }
+              : {})}
+            delta={improvementDelta(naesinKpi.delta, !isRawNaesin)}
             // exactOptionalPropertyTypes: 명시적 undefined를 못 받는 optional prop이라
             // 조건부 스프레드로 키 자체를 생략한다.
             {...(naesinCut != null
               ? {
                   targetLabel: `최소 목표 ${naesinCut} 등급`,
-                  // naesinCut은 naesinKpi.value != null일 때만 만들어진다(위 계산부).
-                  remaining: Math.max(0, round1(naesinKpi.value! - naesinCut)!),
+                  // naesinCut은 naesinGrade != null일 때만 만들어진다(위 계산부).
+                  remaining: Math.max(0, round1(naesinGrade! - naesinCut)!),
                 }
               : {})}
             lowerIsBetter
@@ -331,8 +355,12 @@ export default function Grades() {
         </div>
 
         <GoalTable
-          title="내신・회차별 등급"
-          baselineRow={naesinBaselineRow(scores.convertedGrade)}
+          title={isMiddle ? "내신・회차별 점수" : "내신・회차별 등급"}
+          baselineRow={
+            isMiddle
+              ? middleBaselineRow(rawBaseline)
+              : naesinBaselineRow(scores.convertedGrade)
+          }
           // GoalTable의 GoalTableRow는 미export라 여기서 컴포넌트 prop 타입으로 우회 단언한다.
           // exactOptionalPropertyTypes가 명시적 undefined 값을 막을 뿐 런타임 형태는 동일하다.
           rows={

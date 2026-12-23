@@ -12,6 +12,8 @@ interface GoalTableRow {
   english?: number | string;
   science?: number | string;
   average: number;
+  // "raw" 는 원점수다. 없으면 표의 지표 그대로다.
+  unit?: "raw";
 }
 
 interface GoalTableProps {
@@ -26,6 +28,9 @@ interface GoalTableProps {
   // 확인 UI만 소유하고, 확정 클릭에서 곧장 onDeleteRow를 호출한다.
   onDeleteRow?: (term: string) => void;
 }
+
+const averageText = (row: GoalTableRow) =>
+  row.unit === "raw" ? `${row.average}점` : row.average;
 
 const COLUMNS = [
   { key: "term", label: "회차" },
@@ -163,16 +168,19 @@ export default function GoalTable({
                   <td className="py-3 pr-3">{baselineRow.english}</td>
                   <td className="py-3 pr-3">{baselineRow.science}</td>
                   <td className="py-3 pr-3 font-semibold text-ink-strong">
-                    {baselineRow.average}
+                    {averageText(baselineRow)}
                   </td>
                   {showActionColumn && <td className="py-3 pl-3" />}
                 </tr>
               )}
               {rows.map((row, index) => {
                 // index > 0 이면 rows[index - 1] 은 항상 존재
-                const prevAverage = index > 0 ? rows[index - 1]!.average : null;
+                const prev = index > 0 ? rows[index - 1]! : null;
+                // 점수와 등급은 빼서 비교할 수 없다.
                 const diff =
-                  prevAverage != null ? row.average - prevAverage : null;
+                  prev && prev.unit === row.unit
+                    ? row.average - prev.average
+                    : null;
                 const direction =
                   diff == null || diff === 0
                     ? "flat"
@@ -182,7 +190,7 @@ export default function GoalTable({
                 const isImprovement =
                   diff != null &&
                   diff !== 0 &&
-                  (isLowerBetter ? diff < 0 : diff > 0);
+                  (row.unit !== "raw" && isLowerBetter ? diff < 0 : diff > 0);
                 const tone =
                   diff == null || diff === 0
                     ? "neutral"
@@ -208,7 +216,7 @@ export default function GoalTable({
                             tone={tone}
                           />
                         )}
-                        {row.average}
+                        {averageText(row)}
                       </span>
                     </td>
                     {showActionColumn && (

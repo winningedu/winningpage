@@ -13,6 +13,7 @@
 interface GoalGradeRecordLike {
   term: string;
   value: number;
+  unit?: GradeUnit | undefined;
   subjects?: {
     korean?: number | string;
     math?: number | string;
@@ -21,6 +22,9 @@ interface GoalGradeRecordLike {
   };
   [key: string]: unknown;
 }
+
+// "raw" 는 중학교 원점수, "grade" 는 등급. 저장 레코드에 단위가 없으면 등급이다.
+type GradeUnit = "raw" | "grade";
 
 type StoredPct = { pct?: unknown } | undefined;
 
@@ -75,6 +79,7 @@ export function toTableRows(records: GoalGradeRecordLike[] | null | undefined) {
     english: record.subjects?.english,
     science: record.subjects?.science,
     average: record.value,
+    ...(record.unit === "raw" ? { unit: record.unit } : {}),
   }));
 }
 
@@ -94,11 +99,13 @@ export function latestKpi(
   {
     fallbackValue = null,
     fallbackRound = "",
+    fallbackUnit = "grade",
   }: {
     // exactOptionalPropertyTypes: 호출부가 optional 필드에서 온 값(undefined 포함)을
     // 그대로 넘기므로 명시적으로 undefined를 허용한다(값 자체 처리 로직은 그대로).
     fallbackValue?: number | null | undefined;
     fallbackRound?: string | undefined;
+    fallbackUnit?: GradeUnit;
   } = {},
 ) {
   const list = sortByExamOrder(records);
@@ -108,18 +115,22 @@ export function latestKpi(
     const latest = list[list.length - 1]!;
     const prev = list.length > 1 ? list[list.length - 2] : null;
     const compareTo = prev ? prev.value : fallbackValue;
+    const unit: GradeUnit = latest.unit ?? "grade";
+    const compareUnit = prev ? (prev.unit ?? "grade") : fallbackUnit;
+    // 점수와 등급은 빼서 비교할 수 없다.
     const delta =
-      compareTo != null && compareTo !== latest.value
+      compareTo != null && compareUnit === unit && compareTo !== latest.value
         ? round1(latest.value - compareTo)
         : null;
 
-    return { round: latest.term, value: latest.value, delta };
+    return { round: latest.term, value: latest.value, delta, unit };
   }
 
   return {
     round: fallbackRound || "기록 없음",
     value: fallbackValue,
     delta: null,
+    unit: fallbackUnit,
   };
 }
 
@@ -169,6 +180,26 @@ const SURVEY_BASELINE_TERM = "설문 입력";
 export function naesinBaselineRow(convertedGrade: number | null | undefined) {
   if (convertedGrade == null || !(convertedGrade > 0)) return null;
   return { term: SURVEY_BASELINE_TERM, average: convertedGrade };
+}
+
+/** 온보딩에서 저장한 중학생의 평균 원점수. 저장값이 없으면 null. */
+export function middleRawScore(
+  naesinInput: Record<string, unknown> | null | undefined,
+): number | null {
+  const stored = naesinInput?.priorNaesinGrade;
+  if (stored == null || stored === "") return null;
+  const score = Number(stored);
+  return Number.isFinite(score) ? score : null;
+}
+
+/** 중학생의 설문 행. 원점수는 0 도 점수다. */
+export function middleBaselineRow(score: number | null) {
+  if (score == null) return null;
+  return {
+    term: SURVEY_BASELINE_TERM,
+    average: score,
+    unit: "raw" as const,
+  };
 }
 
 const pctOf = (value: StoredPct) =>

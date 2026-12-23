@@ -131,3 +131,16 @@ describe("Dashboard 중학생 성적 카드", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("Dashboard 중학생 내신 카드", () => {
+  it("원점수를 먼저 보인다", async () => {
+    mockStudent({
+      scores: { convertedGrade: 4.78 },
+      naesinInput: { priorNaesinGrade: "80" },
+    });
+    renderDashboard();
+    const card = await cardOf("내신");
+    expect(card).toHaveTextContent("80점");
+    expect(card).not.toHaveTextContent("등급");
+  });
+});
