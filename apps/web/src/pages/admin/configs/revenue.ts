@@ -147,7 +147,7 @@ export const revenueConfigs: Record<string, RevenueConfig> = {
     },
     searchPlaceholder: "환불 신청 검색",
     excel: true,
-    // REV-02#8: 다운로드 규칙은 REV-01#18과 같다. 환불 계좌번호가 함께 나가므로 게이트를 탄다.
+    // REV-02#8: 다운로드 규칙은 REV-01#18과 같아 게이트를 탄다. 환불 계좌번호는 목록에 실리지 않는다.
     sensitiveDownload: true,
     noCreate: true,
     // readOnly 는 삭제 버튼도 끈다. 고객 신청 기록은 지우지 않는다(REV-02#5).

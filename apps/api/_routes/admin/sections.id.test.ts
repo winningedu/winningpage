@@ -54,6 +54,36 @@ describe("GET /api/admin/sections/:key/:id", () => {
     expect(kit.db.calls[0]?.table).toBe("refund_requests");
   });
 
+  test("환불 신청 한 줄은 table 에 있는 칸만 이름으로 읽고 계좌 칸은 싣지 않는다", async () => {
+    seedAdmin(kit.state, "view", "refundRequests");
+    kit.db.tables.refund_requests = [{ id: "7" }];
+    await call("GET", "refundRequests", "7");
+    expect(kit.db.calls[0]?.table).toBe("refund_requests");
+    expect(kit.db.calls[0]?.columns?.split(", ")).toEqual([
+      "id",
+      "order_id",
+      "order_name",
+      "amount",
+      "refund_method",
+      "reason",
+      "created_at",
+      "completed_at",
+      "status",
+      "approval_status",
+      "requested_by",
+      "student_profile_id",
+      "within_withdrawal",
+      "account_parent_named",
+    ]);
+  });
+
+  test("읽을 칸을 정하지 않은 섹션의 한 줄은 전부 읽는다", async () => {
+    seedAdmin(kit.state, "view", "faqs");
+    kit.db.tables.faqs = [{ id: "f1" }];
+    await call("GET", "faqs", "f1");
+    expect(kit.db.calls[0]?.columns).toBe("*");
+  });
+
   test("없으면 404 NOT_FOUND", async () => {
     seedAdmin(kit.state, "view", "faqs");
     kit.db.tables.faqs = [];
