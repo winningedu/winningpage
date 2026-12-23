@@ -33,7 +33,7 @@ import { createClient } from "@supabase/supabase-js";
 // ---------------------------------------------------------------------
 // 멘토 한글 파일명 → Storage 키 슬러그 매핑 (photos/cards 공용, 22명)
 // 형식: '<sort_order/10 2자리>-<로마자 성-이름>' — sort_order는
-// src/data/landingPreview.js mentors 픽스처(10~220) 기준.
+// apps/web/src/data/landingPreview.js mentors 픽스처(10~220) 기준.
 // 이후 SQL 백필·검증 스크립트에서 재사용 (export 유지).
 // ---------------------------------------------------------------------
 export const MENTOR_SLUGS = {
@@ -74,7 +74,7 @@ const LOCAL_PREFIX = "/images/landing/";
  * 대상 URL 컬럼은 동적 키(row[column])로만 접근한다. 5개 테이블 중
  * banners.id만 생성 타입에서 number이고 나머지 4개는 string이라 union으로 둔다
  * (실제 사용처는 템플릿 리터럴과 .eq() 인자뿐이라 어느 쪽이든 문제 없다).
- * @typedef {{ id: import("../core/db/database.types.ts").Tables<"banners">["id"] | import("../core/db/database.types.ts").Tables<"home_side_banners">["id"], [column: string]: string | number }} UrlColumnRow
+ * @typedef {{ id: import("../packages/core/db/database.types.ts").Tables<"banners">["id"] | import("../packages/core/db/database.types.ts").Tables<"home_side_banners">["id"], [column: string]: string | number }} UrlColumnRow
  */
 /** @typedef {{ localPath: string, absPath: string, key: string }} UploadFile */
 /** @typedef {import("@supabase/supabase-js").SupabaseClient} Supabase */
@@ -84,7 +84,7 @@ const rootDir = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
 );
-const landingDir = path.join(rootDir, "public/images/landing");
+const landingDir = path.join(rootDir, "apps/web/public/images/landing");
 
 // URL 컬럼 UPDATE 대상 (플랜 §1-3: 5개 테이블 고정)
 const DB_TARGETS = [

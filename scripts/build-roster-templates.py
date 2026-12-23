@@ -1,4 +1,4 @@
-# Regenerates public/templates/student-roster.xlsx and public/templates/grade-bulk-change.xlsx (W11 student Excel templates).
+# Regenerates apps/web/public/templates/student-roster.xlsx and apps/web/public/templates/grade-bulk-change.xlsx (W11 student Excel templates).
 #
 #   uv run --with openpyxl python scripts/build-roster-templates.py
 #
@@ -9,14 +9,14 @@
 #   학년 accepts a list of six values, 반 is a text cell that must not contain the character 반 (custom formula).
 # grade-bulk-change.xlsx, sheet "양식", headers: 이름 | 기존 학년 | 그룹 | 반 | 번호 | 새 학년 | 그룹 | 반 | 번호.
 #   Two examples, the second keeps a 다학년 new grade. No validations.
-# Keep the rules in step with api/_lib/console/rolloverPreview.ts.
+# Keep the rules in step with apps/api/_lib/console/rolloverPreview.ts.
 
 from pathlib import Path
 
 from openpyxl import Workbook
 from openpyxl.worksheet.datavalidation import DataValidation
 
-OUT_DIR = Path(__file__).resolve().parent.parent / "public" / "templates"
+OUT_DIR = Path(__file__).resolve().parent.parent / "apps" / "web" / "public" / "templates"
 LAST_ROW = 500
 GRADES = ["중1", "중2", "중3", "고1", "고2", "고3"]
 

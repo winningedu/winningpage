@@ -10,7 +10,7 @@
 // 어긋남을 조기에 잡는 안전망 용도다.
 //
 // 비교 기준은 백필 시점(scripts/import-legacy-admission-html.mjs)에 쓴 것과
-// 동일한 compareStoredHtmlEquivalence(src/lib/admissionHtmlImport.js,
+// 동일한 compareStoredHtmlEquivalence(apps/web/src/lib/admissionHtmlImport.js,
 // 2026-08-06 이동)를 재사용한다(heading/
 // table-wrap 유무, table class 접미어 허용 등 이미 알려진 "허용 diff"는
 // 여기서도 동일하게 무시해야 "드리프트"가 그 이후의 진짜 변경만
@@ -38,16 +38,16 @@ import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { createClient } from "@supabase/supabase-js";
-import { HWP_SECTION_JSON_KEYS } from "../src/lib/admissionDoc.ts";
-// compareStoredHtmlEquivalence는 2026-08-06 src/lib/admissionHtmlImport.js로
+import { HWP_SECTION_JSON_KEYS } from "../apps/web/src/lib/admissionDoc.ts";
+// compareStoredHtmlEquivalence는 2026-08-06 apps/web/src/lib/admissionHtmlImport.js로
 // 이동했다(위치만 이동, 동작 동일) — 원래 import-legacy-admission-html.mjs에
 // 있었다.
-import { compareStoredHtmlEquivalence } from "../src/lib/admissionHtmlImport.js";
+import { compareStoredHtmlEquivalence } from "../apps/web/src/lib/admissionHtmlImport.js";
 import {
   clean,
   HWP_SECTION_HTML_KEYS,
   renderDocToHtml,
-} from "../src/lib/admissionParsing.js";
+} from "../apps/web/src/lib/admissionParsing.js";
 
 const DEV_PROJECT_REF = "gjowqdiopinhixfivnkx";
 const DEFAULT_KEYS_FILE = fileURLToPath(
@@ -64,10 +64,10 @@ const MAX_DIFF_SAMPLES = 30;
  * supabase-js가 이 쿼리 결과를 GenericStringError로 추론하므로 조회하는
  * 컬럼을 선언한다.
  */
-/** @typedef {import("../src/lib/admissionDoc.ts").SectionKey} SectionKey */
+/** @typedef {import("../apps/web/src/lib/admissionDoc.ts").SectionKey} SectionKey */
 /** @typedef {Exclude<`${SectionKey}_html`, "recruitment_quota_html"> | "recruitment_result_html"} HtmlColumn */
 /** @typedef {`${SectionKey}_json`} JsonColumn */
-/** @typedef {import("../core/db/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
+/** @typedef {import("../packages/core/db/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
 /** @typedef {Pick<ResourceTableRow, "university_name" | HtmlColumn | JsonColumn>} ResourceRow */
 
 // CLI 인자는 직접 실행(isMainModule) 분기 안에서만 파싱해 함수 인자로

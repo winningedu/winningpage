@@ -43,7 +43,7 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { createClient } from "@supabase/supabase-js";
 
-import admissionHwpSections from "../src/data/admissionHwpSections.json" with {
+import admissionHwpSections from "../apps/web/src/data/admissionHwpSections.json" with {
   type: "json",
 };
 import {
@@ -52,17 +52,17 @@ import {
   clean,
   HWP_SECTION_HTML_KEYS,
   looksLikeHtml,
-} from "../src/lib/admissionParsing.js";
+} from "../apps/web/src/lib/admissionParsing.js";
 
 /**
  * admission_university_resources 조회 행. 동적 select라 supabase-js가
  * 이 쿼리 결과를 GenericStringError로 추론하므로 조회하는 컬럼을 선언한다.
  */
-/** @typedef {import("../src/lib/admissionDoc.ts").SectionKey} SectionKey */
+/** @typedef {import("../apps/web/src/lib/admissionDoc.ts").SectionKey} SectionKey */
 /** @typedef {Exclude<`${SectionKey}_html`, "recruitment_quota_html"> | "recruitment_result_html"} HtmlColumn */
 // 번들 JSON은 대학마다 없는 컬럼이 있다.
 /** @typedef {Partial<Record<SectionKey | HtmlColumn | "detail_status" | "hwp_source_name", string>>} HwpRow */
-/** @typedef {import("../core/db/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
+/** @typedef {import("../packages/core/db/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
 /** @typedef {Pick<ResourceTableRow, "id" | "university_name" | "university_key" | "detail_status" | SectionKey | HtmlColumn>} ResourceRow */
 /**
  * @typedef {{
@@ -324,7 +324,7 @@ function measureCategory(key, docs) {
 }
 
 // -----------------------------------------------------------------------
-// 코퍼스 빌드 — 번들(src/data/admissionHwpSections.json)
+// 코퍼스 빌드 — 번들(apps/web/src/data/admissionHwpSections.json)
 // -----------------------------------------------------------------------
 /**
  * corpusByCategory(Object.fromEntries로 CATEGORY_KEYS의 키 전부를 채워
@@ -516,7 +516,7 @@ async function main() {
   let results;
 
   if (args["bundle-only"]) {
-    source = "번들 src/data/admissionHwpSections.json";
+    source = "번들 apps/web/src/data/admissionHwpSections.json";
     const corpusByCategory = buildBundleCorpus();
     results = CATEGORY_KEYS.map((key) =>
       measureCategory(key, corpusByCategory[key]),

@@ -7,7 +7,7 @@
 // 이 스크립트는 그 후계자용 "셀프 골든"을 만든다 — git 히스토리가 아니라
 // HEAD(현재 코드)가 지금 만드는 출력 자체를 정본으로 고정한다.
 //
-// 코퍼스: src/data/admissionHwpSections.json 218개교 × 6카테고리(DB 아님,
+// 코퍼스: apps/web/src/data/admissionHwpSections.json 218개교 × 6카테고리(DB 아님,
 // 재현 가능해야 하므로 번들 고정).
 //
 // 3개 경로 전부를 저장한다(설계 §7-B 근거):
@@ -60,7 +60,7 @@ import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
-import admissionHwpSections from "../src/data/admissionHwpSections.json" with {
+import admissionHwpSections from "../apps/web/src/data/admissionHwpSections.json" with {
   type: "json",
 };
 import {
@@ -69,7 +69,7 @@ import {
   buildRecruitmentResultHtml,
   clean,
   HWP_SECTION_HTML_KEYS,
-} from "../src/lib/admissionParsing.js";
+} from "../apps/web/src/lib/admissionParsing.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
@@ -81,7 +81,7 @@ const DEFAULT_FULL_OUT_PATH = path.join(
   REPO_ROOT,
   ".golden-cache/admission-html-golden.full.json",
 );
-/** @typedef {import("../src/lib/admissionDoc.js").SectionKey} SectionKey */
+/** @typedef {import("../apps/web/src/lib/admissionDoc.js").SectionKey} SectionKey */
 /**
  * @typedef {{
  *   rawSectionHtml: string,
@@ -175,7 +175,7 @@ export function buildHashGolden(fullGolden) {
 
   return {
     meta: {
-      generatedFrom: "src/data/admissionHwpSections.json",
+      generatedFrom: "apps/web/src/data/admissionHwpSections.json",
       universityCount: Object.keys(fullGolden).length,
       cellCount,
       paths: GOLDEN_PATHS,

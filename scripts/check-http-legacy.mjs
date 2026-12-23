@@ -1,7 +1,7 @@
 // =====================================================================
 // HTTP 표준 미이행 검사: PR #491 이후 표준(CLAUDE.md api/, Code)으로 옮기지 않은 호출을 센다.
 //
-// 검사 대상: git 추적 파일 중 src/, api/ 아래의 .ts .tsx .js .mjs
+// 검사 대상: git 추적 파일 중 apps/web/src/, apps/api/, api/, packages/core/ 아래의 .ts .tsx .js .mjs
 // (.d.ts, 테스트, e2e 제외). TypeScript 컴파일러 API로 구문을 읽는다(타입 검사 없음).
 // 파일별, 분류별 적중 수를 scripts/http-legacy.baseline.json 에 고정하고, 그보다 늘면 실패한다.
 // 영역 이관 PR이 baseline을 0까지 줄인다. 절대 올리지 않는다.
@@ -313,12 +313,12 @@ const RULES = {
   legacyFetch: {
     scope: "src",
     match: isLegacyFetch,
-    exempt: /^src\/lib\/(apiFetch\.ts|http\/client\.ts)$/,
+    exempt: /^apps\/web\/src\/lib\/(apiFetch\.ts|http\/client\.ts)$/,
   },
   legacyError: {
     scope: "api",
     match: isLegacyError,
-    exempt: /^api\/_lib\/httpResponse\.ts$/,
+    exempt: /^apps\/api\/_lib\/httpResponse\.ts$/,
   },
   okSuccess: { scope: "api", match: isOkSuccess },
   // 아직 Hono 로 옮기지 않은 defineHandler 호출. 0 이 되면 handler.ts 를 지운다.
@@ -328,14 +328,14 @@ const RULES = {
   },
 };
 
-// Hono 앱이나 미들웨어를 쓰는 파일: api/_lib/hono/ 안, 또는 api/_routes/ 에서 hono 나 _lib/hono/ 를 import 하는 파일.
+// Hono 앱이나 미들웨어를 쓰는 파일: apps/api/_lib/hono/ 안, 또는 apps/api/_routes/ 에서 hono 나 _lib/hono/ 를 import 하는 파일.
 /**
  * @param {string} file
  * @param {string} text
  */
 function isHonoFile(file, text) {
-  if (file.startsWith("api/_lib/hono/")) return true;
-  if (!file.startsWith("api/_routes/")) return false;
+  if (file.startsWith("apps/api/_lib/hono/")) return true;
+  if (!file.startsWith("apps/api/_routes/")) return false;
   return /from\s+["'](hono(\/[^"']*)?|[^"']*_lib\/hono\/[^"']*)["']/.test(text);
 }
 
@@ -366,7 +366,7 @@ function analyze(file, text) {
     true,
     /x$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
   );
-  const side = file.startsWith("src/") ? "src" : "api";
+  const side = file.startsWith("apps/web/src/") ? "src" : "api";
   const ctx = { hono: isHonoFile(file, text) };
   /** @type {FileHits} */
   const found = {};
@@ -390,11 +390,12 @@ function analyze(file, text) {
   return { found, callsDefineHandler };
 }
 
-const MANIFESTS = ["api/_routes/manifest.ts"];
+const MANIFESTS = ["apps/api/_routes/manifest.ts"];
+// 단독 엔드포인트 본문. 루트 api/ 는 본문을 다시 내보내기만 하는 진입 파일이라 대상이 아니다.
 const STANDALONE_ENDPOINT =
-  /^api\/([^_/][^/]*|cron\/[^/]+|performance\/[^/]+)\.ts$/;
+  /^apps\/api\/([^_/][^/]*|cron\/[^/]+|performance\/[^/]+)\.ts$/;
 
-// 매니페스트의 import("./x.js") 지정자를 api/_routes/x.ts 경로로 바꾼다.
+// 매니페스트의 import("./x.js") 지정자를 apps/api/_routes/x.ts 경로로 바꾼다.
 /**
  * @param {string} root
  * @param {string} manifest
@@ -418,8 +419,8 @@ function manifestTargets(root, manifest) {
     ) {
       const spec = node.arguments[0].text.replace(/\.js$/, ".ts");
       targets.push(
-        spec.startsWith("#api/")
-          ? spec.slice(1)
+        /^(#api|@winning\/api)\//.test(spec)
+          ? spec.replace(/^(#api|@winning\/api)\//, "apps/api/")
           : posix.join(posix.dirname(manifest), spec),
       );
     }
@@ -427,22 +428,30 @@ function manifestTargets(root, manifest) {
   return targets;
 }
 
-/** @param {string} root */
-export function scan(root) {
-  const files = execFileSync("git", ["ls-files"], {
+/**
+ * git 이 추적하는 파일 중 검사 대상.
+ * @param {string} root
+ */
+export function targetFiles(root) {
+  return execFileSync("git", ["ls-files"], {
     cwd: root,
     encoding: "utf8",
   })
     .split("\n")
-    .filter((f) => /^(src|api|core)\//.test(f))
+    .filter((f) => /^(apps\/web\/src|apps\/api|api|packages\/core)\//.test(f))
     .filter((f) => /\.(ts|tsx|js|mjs)$/.test(f))
     .filter((f) => !EXEMPT.some((re) => re.test(f)));
+}
+
+/** @param {string} root */
+export function scan(root) {
+  const files = targetFiles(root);
   const endpoints = new Set([
     ...MANIFESTS.flatMap((m) => manifestTargets(root, m)),
     ...files.filter(
       (f) =>
         STANDALONE_ENDPOINT.test(f) &&
-        !/^api\/(router|app)(-\d+)?\.ts$/.test(f),
+        !/^apps\/api\/(router|app)(-\d+)?\.ts$/.test(f),
     ),
   ]);
   /** @type {Record<string, FileHits>} */

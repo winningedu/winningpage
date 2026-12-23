@@ -7,5 +7,5 @@
     "allowImportingTsExtensions": false,
     "noEmit": true
   },
-  "include": ["**/*"]
+  "include": ["**/*", "../apps/api/**/*"]
 }

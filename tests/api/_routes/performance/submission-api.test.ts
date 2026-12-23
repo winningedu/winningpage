@@ -36,9 +36,9 @@ const REPO_ROOT = path.resolve(CURRENT_DIR, "../../../..");
 const read = (relative: string) =>
   fs.readFileSync(path.join(REPO_ROOT, relative), "utf8");
 
-const SUBMISSION_API = read("api/_routes/performance/submission.ts");
-const EVALUATE_API = read("api/_routes/performance/evaluate.ts");
-const FINALIZE_API = read("api/_routes/performance/finalize.ts");
+const SUBMISSION_API = read("apps/api/_routes/performance/submission.ts");
+const EVALUATE_API = read("apps/api/_routes/performance/evaluate.ts");
+const FINALIZE_API = read("apps/api/_routes/performance/finalize.ts");
 
 const MIGRATIONS_DIR = path.join(REPO_ROOT, "supabase/migrations");
 const BASELINE = fs
@@ -225,14 +225,14 @@ describe("[4] §8.6 엔드포인트 표 실패 코드", () => {
   });
   test("finalize.ts — action 값은 confirm/new_assessment 2종뿐(외부 승계)", () => {
     expect(
-      read("shared/performance/finalize.ts").includes(
+      read("packages/shared/performance/finalize.ts").includes(
         '["confirm", "new_assessment"]',
       ),
     ).toBe(true);
   });
   test("submission.ts — mode는 draft/submit 2종", () => {
     expect(
-      read("shared/performance/submission.ts").includes(
+      read("packages/shared/performance/submission.ts").includes(
         'z.enum(["draft", "submit"])',
       ),
     ).toBe(true);
@@ -347,10 +347,10 @@ describe("[4] §8.6 엔드포인트 표 실패 코드", () => {
 // ─────────────────────────────────────────────────────────────────────
 // [5] 실패 응답 형태 (§8.6 L1811)
 // ─────────────────────────────────────────────────────────────────────
-// 3파일은 Hono 로 옮긴 뒤 로컬 fail() 이 api/_lib/hono/problem.ts 의 problemResponse 에 위임해
+// 3파일은 Hono 로 옮긴 뒤 로컬 fail() 이 apps/api/_lib/hono/problem.ts 의 problemResponse 에 위임해
 // problem(RFC 9457) 본문을 만든다. 본문 모양(detail 은 라우트가 넘긴 문구, code 는 항상 있다)은 공유 헬퍼
 // problemBody 쪽에서, "이 3파일이 그 헬퍼를 쓴다"는 파일 쪽에서 검증해 명제를 보존한다.
-const HTTP_RESPONSE_LIB = read("api/_lib/httpResponse.ts");
+const HTTP_RESPONSE_LIB = read("apps/api/_lib/httpResponse.ts");
 
 describe("[5] 실패 응답에 원 예외 메시지를 싣지 않는다", () => {
   test("_lib/httpResponse.ts의 problemBody 가 라우트 문구를 detail 로, code 를 항상 싣는다", () => {

@@ -264,7 +264,7 @@ select pg_temp.expect_text('profiles 삭제 뒤 첨부 소유자',
   (select coalesce(owner_id::text, 'null') from public.qna_attachments where id = (select v from fx where k = 'up1')), 'null');
 
 -- ---------------------------------------------------------------------
--- 5b) 제목 검색 누출: 목록 API(api/_routes/qna/posts.ts)가 만드는 조건과 같다.
+-- 5b) 제목 검색 누출: 목록 API(apps/api/_routes/qna/posts.ts)가 만드는 조건과 같다.
 --   삭제 글 제외, (잠기지 않은 글 또는 본인 글) 이면서 제목 ilike. 비회원은 본인 조건이 없다.
 -- ---------------------------------------------------------------------
 create function pg_temp.mk_title_post(p_author uuid, p_title text, p_secret boolean, p_hidden boolean) returns void

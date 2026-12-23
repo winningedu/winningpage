@@ -1,0 +1,52 @@
+// W14와 W16이 함께 쓰는 교사 목록 응답 모양과 표시 규칙.
+
+import type { AccountItem } from "@winning/shared/console/teachers/accounts.js";
+import type {
+  RosterRow,
+  TeacherSummary,
+} from "@winning/shared/console/teachers/list.js";
+import { ApiError } from "@/lib/http/client";
+import type { GradeLabeler } from "@/pages/console/types";
+
+export type { AccountItem, RosterRow, TeacherSummary };
+
+/** 서버가 problem 으로 알린 실패는 그 문구, 응답이 없거나 problem 이 아니면 fallback. */
+export function failureMessage(error: unknown, fallback: string): string {
+  return error instanceof ApiError && error.problem ? error.detail : fallback;
+}
+
+/** 학년 칸. 그룹이 있으면 "1학년-A레벨" 로 같이 적는다(학원, 결정 4). 학년이 null 이면 다학년 학급이다. */
+export function gradeGroupLabel(
+  grade: string | null,
+  groupName: string | null,
+  gradeLabel: GradeLabeler,
+): string {
+  return groupName ? `${gradeLabel(grade)}-${groupName}` : gradeLabel(grade);
+}
+
+/** 담당 학급 표기. "2학년 3반" 또는 "1학년-A레벨 2반". */
+export function classText(
+  c: {
+    grade: string | null;
+    groupName: string | null;
+    name: string;
+  },
+  gradeLabel: GradeLabeler,
+): string {
+  return `${gradeGroupLabel(c.grade, c.groupName, gradeLabel)} ${c.name}반`;
+}
+
+/** 최근 로그인 표기 "11/03 08:15"(기기의 시간대). 값이 없으면 "-". */
+export function lastLoginText(iso: string | null): string {
+  if (!iso) return "-";
+  const d = new Date(iso);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${two(d.getMonth() + 1)}/${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
+}
+
+/** 등록일 표기 "2026.02.20"(기기의 시간대). */
+export function registeredDateText(iso: string): string {
+  const d = new Date(iso);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}.${two(d.getMonth() + 1)}.${two(d.getDate())}`;
+}

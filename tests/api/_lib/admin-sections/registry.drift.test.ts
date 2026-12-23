@@ -1,14 +1,14 @@
-// 서버 레지스트리와 브라우저 config(src/pages/admin/configs)가 어긋나면 여기서 깨진다.
+// 서버 레지스트리와 브라우저 config(apps/web/src/pages/admin/configs)가 어긋나면 여기서 깨진다.
 // config 는 사이트(VITE_SITE)마다 다르게 만들어질 수 있어 사이트 키마다 새로 불러 비교한다.
 
 import { readFileSync } from "node:fs";
+import { SITES } from "@winning/core/sites/sites.js";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { SITES } from "#core/sites/sites.js";
 import {
   PROTECTED_COLUMNS,
   SECTION_PAGE_SIZE,
   SECTIONS,
-} from "../../../../api/_lib/admin-sections/registry.js";
+} from "../../../../apps/api/_lib/admin-sections/registry.js";
 
 interface Field {
   key: string;
@@ -55,7 +55,7 @@ async function loadConfigs(): Promise<Record<string, BrowserConfig>> {
   const all: Record<string, BrowserConfig> = {};
   for (const name of CONFIG_FILES) {
     const mod = (await import(
-      `../../../../src/pages/admin/configs/${name}.ts`
+      `../../../../apps/web/src/pages/admin/configs/${name}.ts`
     )) as Record<string, unknown>;
     for (const value of Object.values(mod)) {
       if (value && typeof value === "object") Object.assign(all, value);
@@ -269,7 +269,7 @@ describe("화면 상수와 같은 값", () => {
     // AdminEngine 은 React 와 `@/` 별칭을 끌어와 api 타입 검사에 들어올 수 없어 소스 글자에서 읽는다.
     const source = readFileSync(
       new URL(
-        "../../../../src/pages/admin/shared/AdminEngine.tsx",
+        "../../../../apps/web/src/pages/admin/shared/AdminEngine.tsx",
         import.meta.url,
       ),
       "utf8",

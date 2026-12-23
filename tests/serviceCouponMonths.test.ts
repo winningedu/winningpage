@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
+import { addMonthsIn } from "@winning/core/time/day.js";
 import { describe, expect, it } from "vitest";
-import { addMonthsIn } from "#core/time/day.js";
 
 // DB 시험과 같은 표를 읽는다. 서비스 제공 쿠폰의 만료(fn_add_months)와 서비스이용횟수조정의 만료(addMonthsIn)가 갈리지 않는다.
 const spec = readFileSync(

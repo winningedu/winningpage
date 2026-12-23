@@ -1,4 +1,3 @@
-import { describe, expect, it } from "vitest";
 import {
   addDaysYmd,
   addMonthsIn,
@@ -6,8 +5,9 @@ import {
   dayStartUtc,
   schoolYearOf,
   ymdIn,
-} from "#core/time/day.js";
-import { calendarSchoolYear } from "../../../api/_lib/console/schoolYear.js";
+} from "@winning/core/time/day.js";
+import { describe, expect, it } from "vitest";
+import { calendarSchoolYear } from "../../../apps/api/_lib/console/schoolYear.js";
 
 describe("ymdIn", () => {
   it("서울 자정 직후 순간은 다음 날이다", () => {

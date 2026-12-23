@@ -26,30 +26,36 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import * as charsModule from "@winning/core/performance/submission-chars.js";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
-import * as charsModule from "#core/performance/submission-chars.js";
 import type {
   SubmissionFieldValues,
   SubmissionSchema,
 } from "@/components/performance/step5/SubmissionForm";
 import SubmissionForm from "@/components/performance/step5/SubmissionForm";
-import * as schemaModule from "../../../../../api/_lib/performance/submission-schema.js";
+import * as schemaModule from "../../../../../apps/api/_lib/performance/submission-schema.js";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../../../../..");
-const CHARS_FILE = path.join(REPO_ROOT, "core/performance/submission-chars.ts");
+const CHARS_FILE = path.join(
+  REPO_ROOT,
+  "packages/core/performance/submission-chars.ts",
+);
 const SCHEMA_FILE = path.join(
   REPO_ROOT,
-  "api/_lib/performance/submission-schema.ts",
+  "apps/api/_lib/performance/submission-schema.ts",
 );
-const CLIENT_LIB = path.join(REPO_ROOT, "src/lib/performance/submission.ts");
+const CLIENT_LIB = path.join(
+  REPO_ROOT,
+  "apps/web/src/lib/performance/submission.ts",
+);
 const FORM_FILE = path.join(
   REPO_ROOT,
-  "src/components/performance/step5/SubmissionForm.tsx",
+  "apps/web/src/components/performance/step5/SubmissionForm.tsx",
 );
 const COUNTER_FILE = path.join(
   REPO_ROOT,
-  "src/components/performance/step5/CharCounter.tsx",
+  "apps/web/src/components/performance/step5/CharCounter.tsx",
 );
 
 function render(props: {
@@ -426,13 +432,17 @@ describe("글자 수 규칙 단일화 — 사본 금지 (§8.3 「동일 계산�
 
   test("클라이언트는 잎 모듈을 재수출한다(사본이 아니라 같은 함수)", () => {
     expect(
-      /from ["']#core\/performance\/submission-chars\.js["']/.test(clientText),
+      /from ["']@winning\/core\/performance\/submission-chars\.js["']/.test(
+        clientText,
+      ),
     ).toBe(true);
   });
 
   test("서버 스키마 모듈도 같은 잎 모듈을 쓴다", () => {
     expect(
-      /from ["']#core\/performance\/submission-chars\.js["']/.test(schemaText),
+      /from ["']@winning\/core\/performance\/submission-chars\.js["']/.test(
+        schemaText,
+      ),
     ).toBe(true);
   });
 
@@ -440,7 +450,7 @@ describe("글자 수 규칙 단일화 — 사본 금지 (§8.3 「동일 계산�
   test.each([
     ["SubmissionForm.tsx", () => formText],
     ["CharCounter.tsx", () => counterText],
-    ["src/lib/performance/submission.ts", () => clientText],
+    ["apps/web/src/lib/performance/submission.ts", () => clientText],
   ])("%s에 글자 수 계산 사본이 없다", (_name, getText) => {
     const text = getText();
     expect(/replace\(\/\\s\+\/g/.test(text)).toBe(false);

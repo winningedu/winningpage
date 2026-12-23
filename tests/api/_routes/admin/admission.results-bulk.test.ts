@@ -13,20 +13,20 @@ import {
   createKitState,
   type KitState,
   matchRows,
-} from "../../../../api/_lib/console/consoleTestKit.js";
+} from "../../../../apps/api/_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../../../api/_lib/supabaseAdmin.js", () => ({
+vi.mock("../../../../apps/api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { resultsBulkSchema } from "#shared/admission/contract.js";
-import { RESULT_OPTIONS } from "#shared/admission/resultRow.js";
-import { callRoute } from "../../../../api/_lib/adminRoute.testkit.js";
-import { app } from "../../../../api/_routes/app.js";
+import { resultsBulkSchema } from "@winning/shared/admission/contract.js";
+import { RESULT_OPTIONS } from "@winning/shared/admission/resultRow.js";
+import { callRoute } from "../../../../apps/api/_lib/adminRoute.testkit.js";
+import { app } from "../../../../apps/api/_routes/app.js";
 
 const handler = { app, path: "/api/admin/admission/results/bulk" };
 

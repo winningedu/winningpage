@@ -32,7 +32,7 @@ web
 
 ## Brand Commitments
 
-- W와 S는 같은 화면 구조와 디자인 토큰(`src/index.css`, `--color-*`, `text-app-*`)을 쓴다. 새 색이나 글꼴을 만들지 않고 기존 토큰을 쓴다.
+- W와 S는 같은 화면 구조와 디자인 토큰(`apps/web/src/index.css`, `--color-*`, `text-app-*`)을 쓴다. 새 색이나 글꼴을 만들지 않고 기존 토큰을 쓴다.
 
 ## Product Principles
 

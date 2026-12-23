@@ -6,7 +6,7 @@ import {
   sentenceNumbers,
 } from "@/lib/selfeval/evidence";
 import type { GenerationSections, Sentence } from "@/lib/selfeval/types";
-import { readBody } from "../../../../api/_lib/selfeval/report/body";
+import { readBody } from "../../../../apps/api/_lib/selfeval/report/body";
 
 const ev = (over: Partial<Sentence["evidence"][number]> = {}) => ({
   sourceType: "P" as const,

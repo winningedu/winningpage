@@ -2,13 +2,13 @@
 
 version: 1
 slug: "src-pages-console-coaching-reportviewer-tsx"
-primary_target: "src/pages/console/coaching/ReportViewer.tsx"
+primary_target: "apps/web/src/pages/console/coaching/ReportViewer.tsx"
 related_targets: []
 ---
 
 # Surface: teacher console report viewer (리포트 보기)
 
-Scope: `src/pages/console/coaching/ReportViewer.tsx` dialog. Mode: read. Audience: 담임 선생님, 전체 관리자, 본사 대행, before and during a consultation. Task: see the key summary first, jump to any part of a long report, then read. Body components stay the student's own (PRODUCT.md). Constraints: view-only, viewer-name watermark, print and context menu blocked, access log per view, diagnosis PDF save stays.
+Scope: `apps/web/src/pages/console/coaching/ReportViewer.tsx` dialog. Mode: read. Audience: 담임 선생님, 전체 관리자, 본사 대행, before and during a consultation. Task: see the key summary first, jump to any part of a long report, then read. Body components stay the student's own (PRODUCT.md). Constraints: view-only, viewer-name watermark, print and context menu blocked, access log per view, diagnosis PDF save stays.
 
 ## Direction contract
 

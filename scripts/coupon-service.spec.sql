@@ -29,7 +29,7 @@ begin
   raise exception '[FAIL] %: 저장됐다', t;
 end $$;
 
--- 이용권 만료 계산의 공유 표. api/_lib/service-credit/adjust.ts 의 addMonthsIn 도 같은 줄로 시험한다(tests/serviceCouponMonths.test.ts).
+-- 이용권 만료 계산의 공유 표. apps/api/_lib/service-credit/adjust.ts 의 addMonthsIn 도 같은 줄로 시험한다(tests/serviceCouponMonths.test.ts).
 -- ADD_MONTHS_CASES_BEGIN
 create temp table add_months_cases (at_ts timestamptz, months int, zone text, want timestamptz) on commit drop;
 insert into add_months_cases values

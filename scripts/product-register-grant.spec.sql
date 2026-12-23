@@ -2,7 +2,7 @@
 -- 상품 등록 화면이 만든 행의 결제 부여 SQL 스펙
 -- 정본: 어드민 PRD-02#8.1, 8.2, 8.3, 8.4, 11.3
 --
--- products 의 칸과 값은 api/_routes/admin/products.ts 의 POST 가 넣는 모양 그대로 적는다.
+-- products 의 칸과 값은 apps/api/_routes/admin/products.ts 의 POST 가 넣는 모양 그대로 적는다.
 -- 부여는 운영 함수 fn_grant_program_access_for_order 를 그대로 부른다.
 --
 -- 실행: 마이그레이션이 전부 적용된 스택에서

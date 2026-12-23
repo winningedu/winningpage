@@ -1,4 +1,7 @@
 {
+  "buildCommand": "pnpm build",
+  "outputDirectory": "apps/web/dist",
+  "devCommand": "vite apps/web --port $PORT",
   "regions": ["icn1"],
   "rewrites": [
     {

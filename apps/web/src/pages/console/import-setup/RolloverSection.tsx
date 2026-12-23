@@ -1,0 +1,359 @@
+// W11 ③ 학년그룹 일괄 변경. 붙여넣은 명단을 미리보기하고 적용한다(W11a).
+
+import { useMutation, useQuery } from "@tanstack/react-query";
+import {
+  type FormatReason,
+  type PreviewResponse,
+  type PreviewRow,
+  type previewRequestSchema,
+  previewResponseSchema,
+} from "@winning/shared/console/school-year/rollover/preview.js";
+import {
+  type rolloverRequestSchema,
+  rolloverResponseSchema,
+} from "@winning/shared/console/school-year/rollover.js";
+import {
+  type SchoolYear,
+  schoolYearResponseSchema,
+} from "@winning/shared/console/school-year.js";
+import { useEffect, useRef, useState } from "react";
+import type { z } from "zod";
+import { Button } from "@/components/ui/button";
+import { site } from "@/config/site";
+import { ApiError, api } from "@/lib/http/client";
+import { cn } from "@/lib/utils";
+import FormatErrorDialog, {
+  dropSubject,
+} from "@/pages/console/FormatErrorDialog";
+import RolloverConfirmDialog from "@/pages/console/import-setup/RolloverConfirmDialog";
+import RolloverPreviewTable, {
+  FORMAT_REASON_LABEL,
+  resultLegend,
+} from "@/pages/console/import-setup/RolloverPreviewTable";
+import TemplateLink from "@/pages/console/import-setup/TemplateLink";
+import Notice from "@/pages/console/Notice";
+import { SAVE_FAILED_MESSAGE } from "@/pages/console/passwordRule";
+import { useToast } from "@/pages/console/Toast";
+import type { FormatErrorItem, GradeLabeler } from "@/pages/console/types";
+import { useGradeLabel, useIsAcademy } from "@/pages/console/useConsoleMe";
+
+interface RolloverSectionProps {
+  text: string;
+  onTextChange: (text: string) => void;
+}
+
+/** 저장하지 못한 줄이 있을 때 적용 뒤에 남기는 결과. 다음 미리보기나 명단 변경까지 보인다. */
+interface ApplyFailure {
+  failed: number;
+  formatErrors: PreviewRow[];
+  pendingSkipped: number;
+  sentence: string;
+}
+
+// 서버가 problem 으로 답한 실패는 그 문구를, 응답이 없거나 problem 이 아니면 저장 실패 문구를 보인다.
+const failureMessage = (error: unknown) =>
+  error instanceof ApiError && error.problem
+    ? error.detail
+    : SAVE_FAILED_MESSAGE;
+
+/** "1학년 150명과 2학년 150명" 처럼 이어 쓴다. */
+function joinCounts(items: string[]): string {
+  const last = items[items.length - 1];
+  return items.length < 2
+    ? (last ?? "")
+    : `${items.slice(0, -1).join(", ")}과 ${last}`;
+}
+
+function targetLine(year: SchoolYear, gradeLabel: GradeLabeler): string | null {
+  const text = (grades: { grade: string; count: number }[]) =>
+    joinCounts(grades.map((g) => `${gradeLabel(g.grade)} ${g.count}명`));
+  const graduating = year.gradeCounts.filter((g) =>
+    year.graduatingGrades.includes(g.grade),
+  );
+  const promoting = year.gradeCounts.filter(
+    (g) => !year.graduatingGrades.includes(g.grade),
+  );
+  const parts = [
+    ...(promoting.length > 0 ? [`${text(promoting)}은 학년 +1`] : []),
+    ...(graduating.length > 0 ? [`${text(graduating)}은 졸업 처리`] : []),
+  ];
+  return parts.length > 0 ? `진급 대상: ${parts.join(", ")}` : null;
+}
+
+const FORMAT_CELL_LABEL: Record<FormatReason, string> = {
+  grade: "학년",
+  class: "반",
+  group: "그룹",
+};
+
+/** 형식 오류 줄을 확인 창의 항목(틀린 칸마다 하나)으로 바꾼다. 이유 문장은 줄마다 보이는 것과 같은 말이다. */
+function formatErrorItems(rows: PreviewRow[]): FormatErrorItem[] {
+  return rows
+    .filter((r) => r.result === "format_error")
+    .flatMap((r) =>
+      (r.reasons ?? []).map((reason) => ({
+        row: r.line,
+        name: r.displayName,
+        cell: FORMAT_CELL_LABEL[reason],
+        value: r.values?.[reason] ?? "",
+        message:
+          reason === "group"
+            ? "그룹 관리에 등록되지 않은 그룹이에요"
+            : dropSubject(FORMAT_REASON_LABEL[reason]),
+      })),
+    );
+}
+
+/** 적용 응답의 미회원가입 저장 결과를 문장 뒤에 붙인다. 저장한 줄이 없으면 붙이지 않는다. */
+function pendingSentence(done: { pendingStored: number }): string {
+  return done.pendingStored > 0
+    ? `. 미가입 ${done.pendingStored}명은 학생 목록에 저장했어요`
+    : "";
+}
+
+export default function RolloverSection({
+  text,
+  onTextChange,
+}: RolloverSectionProps) {
+  const gradeLabel = useGradeLabel();
+  const academy = useIsAcademy();
+  const toast = useToast();
+  const [preview, setPreview] = useState<PreviewResponse | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  // 넘기기를 적용한 뒤에는 다시 읽어 상태(rolledOver, mode)를 새로 한다. 다시 읽기가 실패해도 이전 값은 남는다.
+  const yearQuery = useQuery({
+    queryKey: ["console", "school-year"],
+    queryFn: ({ signal }) =>
+      api.get("console/school-year", { signal }).json(schoolYearResponseSchema),
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const year: SchoolYear | null = yearQuery.data ?? null;
+  const loadFailed = yearQuery.isError;
+  const load = () => yearQuery.refetch();
+  const [failure, setFailure] = useState<ApplyFailure | null>(null);
+  const [errorItems, setErrorItems] = useState<FormatErrorItem[]>([]);
+
+  // 응답이 올 때 지금 입력칸과 같은 명단인지 비교하려고 최신 text 를 들고 있는다.
+  const textRef = useRef(text);
+  textRef.current = text;
+
+  // 명단이 바뀌면 낡은 미리보기는 적용할 수 없다.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: text 가 바뀔 때만 비운다
+  useEffect(() => {
+    setPreview(null);
+    setFailure(null);
+  }, [text]);
+
+  const previewRequest = useMutation({
+    mutationFn: (json: z.input<typeof previewRequestSchema>) =>
+      api
+        .post("console/school-year/rollover/preview", { json })
+        .json(previewResponseSchema),
+  });
+  const applyRequest = useMutation({
+    mutationFn: (json: z.input<typeof rolloverRequestSchema>) =>
+      api
+        .post("console/school-year/rollover", { json })
+        .json(rolloverResponseSchema),
+  });
+  const previewing = previewRequest.isPending;
+  const applying = applyRequest.isPending;
+
+  const runPreview = async () => {
+    if (!year) return;
+    const requested = text;
+    setFailure(null);
+    try {
+      const body = await previewRequest.mutateAsync({
+        toYear: year.toYear,
+        text: requested,
+      });
+      // 기다리는 사이 ① 올리기로 명단이 바뀌었으면 낡은 응답은 버린다.
+      if (requested !== textRef.current) return;
+      setPreview(body);
+      setErrorItems(formatErrorItems(body.rows));
+    } catch (error) {
+      if (
+        error instanceof ApiError &&
+        error.status !== null &&
+        requested !== textRef.current
+      ) {
+        return;
+      }
+      toast.show({ tone: "Error", message: failureMessage(error) });
+    }
+  };
+
+  const apply = async (current: PreviewResponse) => {
+    if (!year) return;
+    try {
+      const done = await applyRequest.mutateAsync({
+        toYear: year.toYear,
+        rows: current.applyRows,
+        pendingRows: current.pendingRows,
+      });
+      setConfirming(false);
+      setPreview(null);
+      await load();
+      const formatErrors = current.rows.filter(
+        (r) => r.result === "format_error",
+      );
+      const failed = formatErrors.length + done.pendingSkipped;
+      // 저장하지 못한 줄이 있으면 토스트가 3초 만에 사라지므로 결과를 화면에 남긴다.
+      const report = (sentence: string) => {
+        if (failed === 0) {
+          toast.show({ tone: "Success", message: sentence });
+          return;
+        }
+        setErrorItems([
+          ...formatErrorItems(formatErrors),
+          ...(done.pendingSkipped > 0
+            ? [
+                {
+                  row: 0,
+                  name: "",
+                  cell: "",
+                  value: "",
+                  message: `학년이나 반을 알 수 없는 ${done.pendingSkipped}명은 저장하지 못했어요`,
+                },
+              ]
+            : []),
+        ]);
+        setFailure({
+          failed,
+          formatErrors,
+          pendingSkipped: done.pendingSkipped,
+          sentence,
+        });
+      };
+      if (done.mode === "midyear") {
+        report(
+          `명단을 적용했어요. 그룹, 반, 번호 변경 ${done.updated}명${pendingSentence(done)}`,
+        );
+        return;
+      }
+      // 졸업과 진급이 모두 0이면 그 사이 다른 곳에서 학년도 전환이 끝난 것이다.
+      if (done.graduated + done.promoted === 0) {
+        toast.show({
+          tone: "Error",
+          message: "이미 학년도 전환이 끝났어요. 명단을 다시 미리보기해 주세요",
+        });
+        return;
+      }
+      report(
+        `학년도 전환을 적용했어요. 학년 +1 ${done.assigned}명, 졸업 처리 ${done.graduated}명, 반영하지 못한 ${done.promoted - done.assigned}명은 미배정 목록에서 확인해 주세요${pendingSentence(done)}`,
+      );
+    } catch (error) {
+      toast.show({ tone: "Error", message: failureMessage(error) });
+    }
+  };
+
+  const formatErrorCount =
+    preview?.rows.filter((r) => r.result === "format_error").length ?? 0;
+  const midyear = year?.mode === "midyear";
+  const target = year && !midyear ? targetLine(year, gradeLabel) : null;
+
+  return (
+    <section className="flex flex-col gap-4 border-t border-line pt-8">
+      <div className="flex items-center gap-3">
+        <h2 className="flex-1 text-lg font-semibold tracking-[-0.02em] text-ink-strong">
+          ③ 학년도 전환
+        </h2>
+        <TemplateLink
+          file="grade-bulk-change.xlsx"
+          downloadName={`${site.brandName}_학년도전환_샘플.xlsx`}
+        />
+      </div>
+      <p className="text-app-body text-ink-sub">
+        {midyear
+          ? "명단의 그룹, 반, 번호를 학생에게 한 번에 반영합니다. 학년은 바뀌지 않고, 명단에 없는 학생은 그대로예요. 학기 중에도 몇 번이든 올릴 수 있어요"
+          : "학년도가 바뀔 때(보통 1년에 한 번) 기존 학년, 그룹, 반, 번호를 새 학년, 그룹, 반, 번호로 한 번에 바꿉니다"}
+      </p>
+      {loadFailed && (
+        <Notice tone="Danger">
+          학년도 정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요
+        </Notice>
+      )}
+      {target && <p className="text-app-body text-ink-sub">{target}</p>}
+      <textarea
+        value={text}
+        disabled={previewing}
+        placeholder="변경할 명단을 붙여넣으세요"
+        onChange={(e) => onTextChange(e.target.value)}
+        className={cn(
+          "h-40 w-full resize-none rounded-lg border border-line bg-background p-4 text-app-label text-ink-strong placeholder:text-neutral-400",
+          previewing && "opacity-40",
+        )}
+      />
+      <div className="flex">
+        <Button
+          type="button"
+          disabled={!year || previewing || text.trim() === ""}
+          onClick={() => void runPreview()}
+          className="h-11 rounded-lg px-5 text-app-label font-semibold max-md:w-full md:h-10"
+        >
+          미리보기
+        </Button>
+      </div>
+      {failure && (
+        <>
+          <Notice tone="Danger">
+            <p>{failure.failed}명은 저장하지 못했어요</p>
+            {failure.formatErrors.map((row) => (
+              <p key={row.line}>
+                {row.line}번째 줄 {row.displayName}:{" "}
+                {(row.reasons ?? [])
+                  .map((r) => FORMAT_REASON_LABEL[r])
+                  .join(", ")}
+              </p>
+            ))}
+            {failure.pendingSkipped > 0 && (
+              <p>학년이나 반을 알 수 없는 {failure.pendingSkipped}명</p>
+            )}
+          </Notice>
+          <p className="text-app-body text-ink-sub">{failure.sentence}</p>
+        </>
+      )}
+      {preview && formatErrorCount > 0 && (
+        <Notice tone="Danger">
+          형식 오류 {formatErrorCount}줄은 저장하지 않아요. 고친 뒤 다시
+          미리보기하면 저장돼요
+        </Notice>
+      )}
+      {preview && (
+        <>
+          <RolloverPreviewTable rows={preview.rows} />
+          <div className="flex items-center gap-4">
+            <p className="flex-1 text-app-label text-ink-sub">
+              {resultLegend(academy)}
+            </p>
+            <Button
+              type="button"
+              onClick={() => setConfirming(true)}
+              className="h-11 rounded-lg px-5 text-app-label font-semibold md:h-10"
+            >
+              적용
+            </Button>
+          </div>
+        </>
+      )}
+      <FormatErrorDialog
+        open={errorItems.length > 0}
+        onClose={() => setErrorItems([])}
+        items={errorItems}
+      />
+      {preview && (
+        <RolloverConfirmDialog
+          open={confirming}
+          mode={year?.mode ?? "rollover"}
+          changeCount={preview.applyRows.length}
+          summary={preview.summary}
+          applying={applying}
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => void apply(preview)}
+        />
+      )}
+    </section>
+  );
+}
