@@ -1,0 +1,123 @@
+// 목록 행은 일부 열만 담을 수 있다. 저장과 삭제는 GET /:key/:id 로 받은 전체 행을 쓴다.
+
+import "@testing-library/jest-dom/vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const engine = vi.hoisted(() => ({
+  fetchSectionList: vi.fn(),
+  fetchSectionRow: vi.fn(),
+  updateSectionRow: vi.fn(),
+  updateSectionMeta: vi.fn(),
+  deleteSectionRow: vi.fn(),
+  removeUploads: vi.fn(),
+}));
+
+vi.mock("@/pages/admin/engine/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/pages/admin/engine/api")>()),
+  ...engine,
+}));
+
+vi.mock("@/lib/supabase", () => ({
+  supabase: {
+    auth: {
+      signOut: async () => ({ error: null }),
+      getSession: async () => ({ data: { session: null } }),
+      onAuthStateChange: () => ({
+        data: { subscription: { unsubscribe: () => {} } },
+      }),
+    },
+  },
+}));
+
+vi.mock("@/pages/admin/shared/adminSession", () => ({
+  getFreshSupabaseAccessTokenOrSignOut: async () => "token",
+}));
+
+import { Toaster } from "@/components/ui/toast";
+import { ApiError } from "@/lib/http/client";
+import { renderSectionRoutes } from "@/pages/admin/engine/testRouter";
+import { ConfirmAdminHost } from "@/pages/admin/shared/confirmAdmin";
+
+function renderSection(section: string) {
+  return renderSectionRoutes(section, `/admin/${section}`, {
+    extras: (
+      <>
+        <Toaster />
+        <ConfirmAdminHost />
+      </>
+    ),
+  });
+}
+
+const LIST_ROW = { id: 3, university_name: "가나대학교" };
+const FULL_ROW = {
+  ...LIST_ROW,
+  university_key: "gana",
+  region: "서울",
+  admission_year: 2027,
+  memo: "원래 메모",
+  is_active: false,
+  detail_status: "재가공필요",
+  official_source_url: "https://example.com/a",
+};
+
+const failure = () =>
+  new ApiError({ status: 500, code: "INTERNAL_ERROR", detail: "서버 오류" });
+
+const toastTitle = () => document.querySelector('[data-slot="toast-title"]');
+
+beforeEach(() => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  engine.fetchSectionList.mockResolvedValue({ items: [LIST_ROW], total: 1 });
+  engine.fetchSectionRow.mockResolvedValue(FULL_ROW);
+});
+
+afterEach(() => {
+  vi.resetAllMocks();
+  vi.restoreAllMocks();
+});
+
+async function openCell() {
+  await screen.findByText("가나대학교");
+  fireEvent.click(
+    screen.getAllByRole("button", { name: /^(추가|수정)$/ })[0] as HTMLElement,
+  );
+}
+
+describe("목록 셀 [수정]", () => {
+  it("전체 행을 받아 저장해 다른 열을 바꾸지 않는다", async () => {
+    engine.updateSectionRow.mockResolvedValue(FULL_ROW);
+    renderSection("admissionGuidelines");
+    await openCell();
+
+    const dialog = await screen.findByRole("dialog");
+    // 바꾼 것이 없으면 저장하지 않으므로 내용을 한 칸 더해 수정 상태로 만든다.
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "+ 내용 추가" }),
+    );
+    fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
+    // 공개 페이지 내용이 바뀐다는 확인창.
+    const confirm = await screen.findByRole("alertdialog");
+    fireEvent.click(within(confirm).getByRole("button", { name: "계속" }));
+
+    await waitFor(() => expect(engine.updateSectionRow).toHaveBeenCalled());
+    const [, id, values] = engine.updateSectionRow.mock.calls[0] ?? [];
+    expect(id).toBe(3);
+    expect(values).toMatchObject({
+      memo: "원래 메모",
+      is_active: false,
+      detail_status: "재가공필요",
+    });
+  });
+
+  it("전체 행 조회가 실패하면 창을 열지 않고 알린다", async () => {
+    engine.fetchSectionRow.mockRejectedValue(failure());
+    renderSection("admissionGuidelines");
+    await openCell();
+
+    await waitFor(() => expect(toastTitle()).toHaveTextContent("조회 실패"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(engine.updateSectionRow).not.toHaveBeenCalled();
+  });
+});

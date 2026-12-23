@@ -1352,14 +1352,26 @@ export function AdminSectionRoute({ section }: { section: string }) {
     });
   }
 
+  // 목록 행은 일부 열만 담을 수 있어, 저장과 삭제에 쓰기 전에 전체 행을 받는다.
+  async function loadFullRow(row: AdminRow): Promise<AdminRow | null> {
+    try {
+      return await fetchSectionRow(activeKey, row.id);
+    } catch (error) {
+      reportAdminError(`${config.title} 조회 실패`, error as Error);
+      return null;
+    }
+  }
+
   // 목록 셀 [수정] → **목록을 그대로 둔 채** 그 섹션의 편집 다이얼로그만 연다.
   // mode는 'list'를 유지한다 — AdminTable이 언마운트되지 않고, 아래 목록 분기가
   // pendingSection을 보고 엔진 전용 AdminForm(origin='list', 모달만 렌더)을
   // 오버레이로 함께 마운트한다. 저장 경로는 editRow와 동일(같은 saveRow).
   // 예전엔 setMode('edit')로 폼 화면 전체를 마운트하고 그 위에 모달을 얹었는데,
   // 반투명 백드롭 뒤로 사용자가 본 적 없는 폼 UI가 비쳐 보였다.
-  function openRowSection(row: AdminRow, sectionKey: string) {
-    setEditingRow(row);
+  async function openRowSection(row: AdminRow, sectionKey: string) {
+    const full = await loadFullRow(row);
+    if (!full) return;
+    setEditingRow(full);
     setPendingSection(sectionKey);
   }
 
