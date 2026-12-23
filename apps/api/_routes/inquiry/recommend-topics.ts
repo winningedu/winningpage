@@ -188,7 +188,7 @@ export const recommendTopics = userFactory
           {
             saveTopicRound: (rows) =>
               saveTopicRound(db, userId, sessionId, round, rows, deps.now()),
-            consume: () => consumeCredit(db, sessionId, userId),
+            consume: () => consumeCredit(db, sessionId, userId, basis),
             markInProgress: () => markSessionInProgress(db, userId, sessionId),
           },
           {
