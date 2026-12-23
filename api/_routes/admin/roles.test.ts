@@ -1,20 +1,28 @@
 // GET, POST /api/admin/roles 계약 검증. 최고 관리자 전용 메뉴(adminRoles)다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  createSectionAdmin,
+  createSectionDb,
+  type SectionDb,
+} from "#api/_lib/admin-sections/sectionTestKit.js";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
-  createFakeAdmin,
   createKitState,
   type KitState,
 } from "#api/_lib/console/consoleTestKit.js";
 import { roleSchema, rolesListSchema } from "#shared/roles/contract.js";
 
-const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
+const kit = vi.hoisted(() => ({
+  state: null as unknown as KitState,
+  // 여기 둔 테이블만 정렬, range, 1000행 상한을 흉내 내는 메모리 DB 가 읽는다.
+  db: null as unknown as SectionDb,
+}));
 
 vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("#api/_lib/supabaseAdmin.js")>()),
   isSupabaseConfigError: () => false,
-  createSupabaseAdmin: () => createFakeAdmin(kit.state),
+  createSupabaseAdmin: () => createSectionAdmin(kit.state, kit.db),
 }));
 
 // 감사 행을 실제로 만들어 확인한다(vitest.setup.ts 가 기본으로 꺼 둔 것을 되돌린다).
@@ -59,6 +67,7 @@ const auditRows = () =>
 
 beforeEach(() => {
   kit.state = createKitState();
+  kit.db = createSectionDb({});
   kit.state.user = { id: "hq-1", email: "hq@t.local" };
   kit.state.rows.profiles = () => ({ role: "admin" });
   kit.state.rows.admin_roles = () => [ROLE_A, ROLE_B];
@@ -107,7 +116,32 @@ describe("GET /api/admin/roles", () => {
     expect(rolesListSchema.safeParse(r.body).success).toBe(true);
     const read = kit.state.reads.find((x) => x.table === "admin_roles");
     expect(read?.select).toBe(ROLE_COLUMNS);
-    expect(read?.orderBy).toEqual({ column: "created_at", ascending: true });
+    expect(
+      kit.state.orders
+        .filter((x) => x.table === "admin_roles")
+        .map((x) => x.column),
+    ).toEqual(["created_at", "id"]);
+  });
+
+  // PostgREST 는 한 번에 1000행까지만 주므로 그 뒤의 행도 이어 읽어야 한다.
+  test("묶음이 1000개가 넘어도 만든 순, 같은 시각은 id 순으로 전부 준다", async () => {
+    const many = Array.from({ length: 1005 }, (_, i) => ({
+      ...ROLE_A,
+      id: `r-${String(1004 - i).padStart(4, "0")}`,
+      created_at: `2026-11-0${1 + (i % 5)}`,
+    }));
+    kit.db = createSectionDb({ admin_roles: many });
+    const expected = [...many]
+      .sort(
+        (a, b) =>
+          a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id),
+      )
+      .map((row) => row.id);
+
+    const r = await get();
+
+    const { items } = r.body as { items: { id: string }[] };
+    expect(items.map((row) => row.id)).toEqual(expected);
   });
 });
 
