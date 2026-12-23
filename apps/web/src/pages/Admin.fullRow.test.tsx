@@ -91,6 +91,11 @@ async function openCell() {
   );
 }
 
+async function openMeta() {
+  await screen.findByText("가나대학교");
+  fireEvent.click(screen.getByRole("button", { name: "메타 정보 수정" }));
+}
+
 async function saveEdited(dialog: HTMLElement) {
   // 바꾼 것이 없으면 저장하지 않으므로 내용을 한 칸 더해 수정 상태로 만든다.
   fireEvent.click(within(dialog).getByRole("button", { name: "+ 내용 추가" }));
@@ -161,5 +166,35 @@ describe("목록 셀 [수정]", () => {
     expect(dialog).toHaveTextContent("나다대학교");
     await saveEdited(dialog);
     expect(engine.updateSectionRow.mock.calls[0]?.[1]).toBe(4);
+  });
+});
+
+describe("메타 정보 수정 창", () => {
+  it("전체 행을 받아 저장해 다른 열을 바꾸지 않는다", async () => {
+    engine.updateSectionMeta.mockResolvedValue(FULL_ROW);
+    renderSection("admissionGuidelines");
+    await openMeta();
+
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
+
+    await waitFor(() => expect(engine.updateSectionMeta).toHaveBeenCalled());
+    const [, id, values] = engine.updateSectionMeta.mock.calls[0] ?? [];
+    expect(id).toBe(3);
+    expect(values).toMatchObject({
+      memo: "원래 메모",
+      is_active: false,
+      region: "서울",
+    });
+  });
+
+  it("전체 행 조회가 실패하면 창을 열지 않고 알린다", async () => {
+    engine.fetchSectionRow.mockRejectedValue(failure());
+    renderSection("admissionGuidelines");
+    await openMeta();
+
+    await waitFor(() => expect(toastTitle()).toHaveTextContent("조회 실패"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(engine.updateSectionMeta).not.toHaveBeenCalled();
   });
 });

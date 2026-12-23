@@ -1370,6 +1370,11 @@ export function AdminSectionRoute({ section }: { section: string }) {
     return seq === openSeq.current ? full : null;
   }
 
+  async function openMetaEdit(row: AdminRow) {
+    const full = await loadRowToOpen(row);
+    if (full) setMetaEditRow(full);
+  }
+
   // 목록 셀 [수정] → **목록을 그대로 둔 채** 그 섹션의 편집 다이얼로그만 연다.
   // mode는 'list'를 유지한다 — AdminTable이 언마운트되지 않고, 아래 목록 분기가
   // pendingSection을 보고 엔진 전용 AdminForm(origin='list', 모달만 렌더)을
@@ -2017,7 +2022,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
                 })}
                 onOpenSection={openRowSection}
                 // view 권한이면 대학명 셀이 메타 수정 창을 열지 않는다(저장이 403 으로 막힌다).
-                {...(!config.readOnly && { onOpenMetaEdit: setMetaEditRow })}
+                {...(!config.readOnly && { onOpenMetaEdit: openMetaEdit })}
                 onMarkReviewed={markReviewed}
               />
             )}
