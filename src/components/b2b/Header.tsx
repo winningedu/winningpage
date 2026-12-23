@@ -2,7 +2,12 @@ import { ChevronRight, House, Menu } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import MegaPanel from "@/components/b2b/MegaPanel";
-import { NAV_LEFT, PILL_GAP, PILL_W } from "@/components/b2b/navGrid";
+import {
+  HEADER_PAD_X,
+  NAV_LEFT,
+  PILL_GAP,
+  PILL_W,
+} from "@/components/b2b/navGrid";
 import { signOutB2B, useB2BAccount } from "@/components/b2b/useB2BAccount";
 import MobileNavDrawer from "@/components/MobileNavDrawer";
 import { ADMIN_MENU, toMyMenuRole } from "@/components/myMenuItems";
@@ -14,7 +19,6 @@ const CLOSE_DELAY_MS = 100;
 
 // 헤더 좌우 패딩과 데스크톱 로고 폭. 클래스는 CSS 변수로 읽고(정적 클래스 스캔 때문에 값을 클래스에 끼울 수 없다),
 // 소속 칩 폭 상한 계산도 같은 값을 쓴다. 뒤의 0.75rem은 칩 왼쪽 여백, 1rem은 메뉴 알약과의 간격이다.
-const HEADER_PAD_X = "clamp(2rem, 6.25vw, 7.5rem)";
 const LOGO_W_DESKTOP = "9.881rem";
 const CHIP_MAX_W = `calc(${NAV_LEFT} - ${HEADER_PAD_X} - ${LOGO_W_DESKTOP} - 0.75rem - 1rem)`;
 

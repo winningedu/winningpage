@@ -484,7 +484,10 @@ describe("b2b Header 소속 칩", () => {
     const chip = await screen.findByText("위닝고등학교");
     expect(chip).toHaveAttribute("title", "위닝고등학교");
     expect(chip).toHaveClass("min-w-0", "truncate");
-    expect(chip.style.maxWidth).toContain(NAV_LEFT);
+    // jsdom은 clamp 안의 항 순서를 바꿔 직렬화하므로 기대값도 같은 방식으로 직렬화해 비교한다.
+    const probe = document.createElement("div");
+    probe.style.maxWidth = NAV_LEFT;
+    expect(chip.style.maxWidth).toContain(probe.style.maxWidth);
     // 폭 상한이 남기는 글자 자리가 1440px에서는 11px 남짓이라 120rem(1920px) 미만에서는 칩을 숨긴다.
     expect(chip).toHaveClass("hidden", "min-[120rem]:block");
     expect(chip).not.toHaveClass("desktop:block");
