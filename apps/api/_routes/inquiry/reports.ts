@@ -297,7 +297,7 @@ export const reports = userFactory
       Object.fromEntries(
         Object.entries(c.req.queries()).map(([key, values]) => [
           key,
-          values.length === 1 ? values[0] : values,
+          values?.length === 1 ? values[0] : values,
         ]),
       ),
     );

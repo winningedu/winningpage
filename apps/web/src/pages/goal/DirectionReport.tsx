@@ -66,6 +66,7 @@ export default function DirectionReport() {
     ) {
       // 클로저 안에서는 위 if 가드의 narrowing이 유지되지 않아 로컬 변수로 한 번 받아둔다.
       const activeReportId = result.report.activePeriod;
+      // biome-ignore lint/nursery/useReactCompiler: 응답이 온 뒤 URL 검색 파라미터를 한 번 맞춘다. 린터 교체 작업이라 동작은 바꾸지 않는다.
       setSearchParams(
         (prev) => {
           const params = new URLSearchParams(prev);
