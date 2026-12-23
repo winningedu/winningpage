@@ -4,7 +4,7 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
-import ts from "typescript";
+import ts from "typescript-api";
 import { describe, expect, test } from "vitest";
 
 const ROOT = resolve(import.meta.dirname, "../../..");
@@ -22,26 +22,10 @@ const EQUALITY = new Set([
 // 사이트를 고르는 파일. 여기서는 이름을 봐야 한다.
 const SITE_PICKERS = ["apps/web/src/config/site.ts", "apps/api/_lib/site.ts"];
 
-// 이용권 판정. 판정 함수 하나로 옮기는 작업이 따로 있다.
-const USAGE_JUDGEMENT = [
-  "apps/api/_lib/growth/intake/entitlement.ts",
-  "apps/api/_lib/growth/report/advance.ts",
-  "apps/api/_lib/growth/report/reportDb.ts",
-  "apps/api/_lib/inquiry/compose.ts",
-  "apps/api/_lib/inquiry/generateDb.ts",
-  "apps/api/_lib/performance/tenantCredit.ts",
-  "apps/api/_lib/selfeval/access.ts",
-  "apps/api/_lib/selfeval/db.ts",
-  "apps/api/_lib/selfeval/steps/credit.ts",
-  "apps/api/_lib/serviceAccess.ts",
-  "apps/api/_routes/account/check-service-access.ts",
-  "apps/api/_routes/diagnosis/access.ts",
-  "apps/api/_routes/diagnosis/consume.ts",
-  "apps/api/_routes/diagnosis/submit.ts",
-  "apps/api/_routes/performance/recommend-topics.ts",
-];
+// 회원의 이용을 기관 한도로 셀지 개인 이용권으로 셀지 답하는 한 곳. 지금은 배포 사이트로 판정한다.
+const USAGE_BASIS = "apps/api/_lib/usageBasis.ts";
 
-const ALLOWED = [...SITE_PICKERS, ...USAGE_JUDGEMENT];
+const ALLOWED = [...SITE_PICKERS, USAGE_BASIS];
 
 function isSiteName(node: ts.Node): boolean {
   return ts.isStringLiteralLike(node) && SITE_NAMES.has(node.text);
