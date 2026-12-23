@@ -8,6 +8,7 @@
 // 권한: 메뉴 mentorApplications(view). 응답 모양은 shared/mentor-application/contract.ts 를 따른다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { fetchAllRows } from "#api/_lib/console/paging.js";
 import { addAuditDetail, admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
@@ -28,12 +29,14 @@ const exportGuard = admin({
 });
 
 async function readApplications(supabase: SupabaseClient) {
-  const { data, error } = await supabase
-    .from("mentor_applications")
-    .select("*")
-    .order("created_at", { ascending: false });
-  if (error) throw new Error("mentor applications read failed");
-  return data ?? [];
+  return fetchAllRows((from, to) =>
+    supabase
+      .from("mentor_applications")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
 }
 
 export const mentorApplications = adminFactory
