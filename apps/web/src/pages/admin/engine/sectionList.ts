@@ -2,14 +2,14 @@
 // 가볍게 유지한다: 미들웨어가 초기 번들에서 import 하므로 Admin.tsx, configs, React 컴포넌트를 끌어오지 않는다.
 
 import { queryOptions } from "@tanstack/react-query";
+import { parsePage } from "@winning/shared/common/pagination.js";
 import { ADMIN_SERVER_PAGINATE_SECTION_KEYS } from "@/pages/admin/adminSectionKeys";
 import { fetchSectionList, sectionKeys } from "@/pages/admin/engine/api";
 
 /** 주소의 page(1 이상 정수, 아니면 1)와 q(없으면 빈 문자열). 필터와 미검토는 클라이언트 쪽이라 키에 넣지 않는다. */
 export function parseListPageAndQ(params: URLSearchParams) {
-  const page = Number(params.get("page"));
   return {
-    page: Number.isInteger(page) && page >= 1 ? page : 1,
+    page: parsePage(params.get("page")),
     q: params.get("q") ?? "",
   };
 }
