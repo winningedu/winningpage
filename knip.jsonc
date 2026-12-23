@@ -2,9 +2,15 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "entry": ["scripts/*.mjs", "api/**/*.ts"],
-      "project": ["scripts/**/*.mjs", "api/**/*.ts", "tests/**/*.{ts,tsx}"]
+      "entry": ["api/**/*.ts"],
+      "project": ["api/**/*.ts"]
     },
+    "scripts": {
+      "entry": ["*.mjs", "dev/*.mts"],
+      "project": ["**/*.{mjs,mts}"]
+    },
+    "tests": { "project": ["**/*.{ts,tsx}"] },
+    "e2e": { "project": ["**/*.ts"] },
     "apps/web": {
       "entry": ["index.html"],
       "project": ["src/**/*.{js,jsx,ts,tsx,css}"]
@@ -20,6 +26,7 @@
   "ignoreIssues": {
     // 옮기기 전에도 shared/ 는 검사 대상이 아니었다.
     "packages/shared/**": ["exports", "types", "duplicates"],
+    "e2e/**": ["exports"],
     // shadcn 생성 컴포넌트는 직접 수정하지 않는다(admin shadcn 이관 결정). 안 쓰는 하위 파트 export도 그대로 둔다.
     "apps/web/src/components/ui/**": ["exports", "types"],
     "packages/core/goal/calc/index.ts": ["exports"],
