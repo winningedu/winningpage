@@ -67,6 +67,7 @@ import {
   detailBody,
   type SessionActivityWithRecord,
 } from "#api/_lib/selfeval/view.js";
+import { readChargeBasis } from "#api/_lib/usageBasis.js";
 
 export type WriteResult = Pick<
   z.output<typeof writeGenerateResponse>,
@@ -244,7 +245,9 @@ export async function runWrite(
   }
 
   // 선점 전에 막아야 거절된 요청이 시도 횟수를 올리지 않는다.
-  const gate = await checkChargeGate(db, userId, session);
+  // 모델 호출 앞뒤의 차감이 같은 값을 쓰도록 여기서 한 번 판정한다.
+  const basis = await readChargeBasis(db, userId);
+  const gate = await checkChargeGate(db, userId, session, basis);
   if (gate !== null) return gate;
 
   const out = await runModelStep(
@@ -260,7 +263,13 @@ export async function runWrite(
   // 저장된 리포트 읽기는 차감과 서로 기다릴 필요가 없다(리포트는 모델 단계에서 이미 저장됐다).
   const [charged, savedReports] = await Promise.all([
     needsCharge(session)
-      ? chargeAfterSuccess(db, userId, session.id, "selfeval:write-success")
+      ? chargeAfterSuccess(
+          db,
+          userId,
+          session.id,
+          "selfeval:write-success",
+          basis,
+        )
       : true,
     loadReports(db, userId, session.id),
   ]);

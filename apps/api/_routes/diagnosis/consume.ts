@@ -19,7 +19,7 @@
 //   → 405 METHOD_NOT_ALLOWED
 //   → 409 QUOTA_EXHAUSTED / ATTEMPT_CONFLICT
 //   응답 500 INTERNAL_ERROR
-//   스쿨멘토(SITE=schoolmentor)는 fn_consume_tenant_diagnosis 로 기관 한도에서 센다. 코드는 같고
+//   기관 이용권이면 fn_consume_tenant_diagnosis 로 기관 한도에서 센다. 코드는 같고
 //   403, 409 응답에 tenantReason(catch_all|disabled|outside_period|grace|month_cap|term_cap)이 더 실린다.
 //   catch_all, disabled 는 403 NO_ENTITLEMENT, outside_period, grace 는 403 ENTITLEMENT_EXPIRED,
 //   month_cap, term_cap 은 409 QUOTA_EXHAUSTED 다. 성공 status 는 charged 또는 already_recorded 다.
@@ -40,12 +40,12 @@ import { idempotency } from "#api/_lib/hono/idempotency.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
 import {
   mapTenantConsumeResult,
   readTenantQuota,
   readTenantUsage,
 } from "#api/_lib/tenantUsage.js";
+import { readChargeBasis } from "#api/_lib/usageBasis.js";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -82,9 +82,9 @@ export const diagnosisConsume = userFactory
         );
       }
 
-      // 스쿨멘토: 기관 한도에서 센다(무료 1회 없음). 결과를 아래 같은 응답 코드로 옮기고
+      // 기관 이용권이면 기관 한도에서 센다(무료 1회 없음). 결과를 아래 같은 응답 코드로 옮기고
       // 거부 사유는 tenantReason(catch_all, disabled, outside_period, grace, month_cap, term_cap)에 둔다.
-      if (isSchoolmentorSite()) {
+      if ((await readChargeBasis(supabaseAdmin, userId)) === "tenant") {
         const { data: tenantResult, error: tenantError } =
           await supabaseAdmin.rpc("fn_consume_tenant_diagnosis", {
             p_attempt_id: attemptId,

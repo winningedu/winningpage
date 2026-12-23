@@ -73,6 +73,7 @@ import type {
 } from "#api/_lib/inquiry/types.js";
 import { toRecordCandidate } from "#api/_lib/inquiry/views.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
+import { readChargeBasis } from "#api/_lib/usageBasis.js";
 
 interface OpenInfo {
   id: string;
@@ -185,7 +186,8 @@ export const session = userFactory
     if (!body.ok) {
       throw inquiryProblem(400, INQUIRY_ERROR.INVALID_BODY, body.reason);
     }
-    const access = await readInquiryAccess(db, userId);
+    const basis = await readChargeBasis(db, userId);
+    const access = await readInquiryAccess(db, userId, basis);
     if (!access.allowed) throw noEntitlement(access.tenantReason);
 
     const nowIso = new Date().toISOString();
@@ -194,7 +196,7 @@ export const session = userFactory
       resendPendingReplies(db, userId, {
         complete: completePlanItemFromProgram,
       }),
-      readInquiryQuota(db, userId),
+      readInquiryQuota(db, userId, basis),
     );
 
     const created =

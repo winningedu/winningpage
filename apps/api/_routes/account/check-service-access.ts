@@ -22,7 +22,7 @@
 //     planEndsAt: string|null,   , 이용권 만료 시각(ISO).
 //     planLabel: string|null     , 상품 표시명.
 //   }
-//   스쿨멘토(SITE=schoolmentor)는 위 5필드에 두 개가 더 붙는다:
+//   기관 이용권이면 위 5필드에 두 개가 더 붙는다:
 //     tenantReason: catch_all|disabled|outside_period|grace|month_cap|term_cap|null
 //                   (기관 거부 사유. 앞 네 값은 allowed:false, 뒤 두 값은 allowed:true 이고 시작만 막힌다)
 //     limitKind:    "month"|"term"|null (남은 횟수가 작은 쪽, 같으면 term)
@@ -67,13 +67,13 @@ import {
   readQuotaSnapshot,
   SERVICE_CONFIGS,
 } from "#api/_lib/serviceAccess.js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
 import {
   PROGRAM_KEY_BY_SERVICE,
   readTenantQuota,
   readTenantUsage,
   tenantEntryAccess,
 } from "#api/_lib/tenantUsage.js";
+import { readChargeBasis } from "#api/_lib/usageBasis.js";
 
 const CHECK_FAILED_MESSAGE = "이용권 확인 중 오류가 발생했습니다.";
 
@@ -109,10 +109,11 @@ export const checkServiceAccess = publicFactory
     const userId = authed.userId;
     const supabaseAdmin = c.var.supabaseAdmin();
 
-    // 스쿨멘토: 기관 설정으로 판정하고 남은 횟수도 기관 한도에서 읽는다.
+    // 기관 이용권이면 기관 설정으로 판정하고 남은 횟수도 기관 한도에서 읽는다.
     // tenantReason 은 거부 사유이고 한도 소진(month_cap, term_cap)일 때는 allowed 가 true 여도 채워진다.
     // limitKind 는 안내에 쓰는 한도 종류(month, term, 없으면 null)다. 읽지 못하면 열지 않고 500 으로 답한다.
-    if (isSchoolmentorSite()) {
+    const basis = await readChargeBasis(supabaseAdmin, userId);
+    if (basis === "tenant") {
       try {
         const tenant = await readTenantUsage(
           supabaseAdmin,
@@ -150,7 +151,7 @@ export const checkServiceAccess = publicFactory
     // 사유를 create-service-ticket.js가 구분해 응답하기 위함), 여기서는
     // 조회 응답 규격이 boolean 이므로 allowed만 뽑아 쓴다.
     const [{ allowed }, accessRow] = await Promise.all([
-      hasPaidServiceAccess(supabaseAdmin, userId, config),
+      hasPaidServiceAccess(supabaseAdmin, userId, config, basis),
       findProgramAccessRow(supabaseAdmin, userId, config),
     ]);
 

@@ -137,6 +137,7 @@ describe("checkChargeGate 스쿨멘토는 모델 호출 전에 센다", () => {
         "u",
         "s1",
         "selfeval:reserve",
+        "tenant",
       );
       expect(mocks.hasSelfevalAccess).not.toHaveBeenCalled();
       expect(mocks.readSelfevalQuota).not.toHaveBeenCalled();
@@ -212,6 +213,7 @@ describe("chargeAfterSuccess", () => {
       "u",
       "s1",
       "selfeval:x",
+      "personal",
     );
   });
 
