@@ -41,9 +41,9 @@ import {
   hasPaidServiceAccess,
   SERVICE_CONFIGS,
 } from "#api/_lib/serviceAccess.js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
 import { tenantReasonOf } from "#api/_lib/tenantUsage.js";
 import type { Db } from "#api/_lib/types.js";
+import { readChargeBasis } from "#api/_lib/usageBasis.js";
 
 export interface AdvanceDeps {
   callStructured: typeof callStructured;
@@ -103,11 +103,27 @@ export async function advanceStep(
   const gate = chargeGate(row, step);
   let reservedCharge = false;
 
+  if (gate === "refuse_closed") {
+    return {
+      kind: "claim_error",
+      claim: { kind: "locked" },
+      state: parseStepState(row.step_state),
+      terminal: false,
+    };
+  }
+  // 판정은 여기서 한 번만 한다. 선점 전 차감과 선점 뒤 차감이 같은 값을 따라야 한다.
+  const basis = await readChargeBasis(db, userId);
+
   // 선점 전에 막아야 거절된 요청이 시도 횟수를 올리지 않는다.
   if (gate === "check_access") {
     const config = SERVICE_CONFIGS.growth;
     if (!config) throw new Error("SERVICE_CONFIGS.growth 가 없습니다.");
-    const { allowed, reason } = await hasPaidServiceAccess(db, userId, config);
+    const { allowed, reason } = await hasPaidServiceAccess(
+      db,
+      userId,
+      config,
+      basis,
+    );
     if (!allowed) {
       const tenantReason = tenantReasonOf(reason);
       return {
@@ -117,17 +133,9 @@ export async function advanceStep(
       };
     }
   }
-  if (gate === "refuse_closed") {
-    return {
-      kind: "claim_error",
-      claim: { kind: "locked" },
-      state: parseStepState(row.step_state),
-      terminal: false,
-    };
-  }
   let lateCharged = false;
-  // 스쿨멘토는 선점에 성공한 뒤에 센다(아래). 위닝은 지금 순서 그대로다.
-  if (gate === "late_charge" && !isSchoolmentorSite()) {
+  // 기관 이용권이면 선점에 성공한 뒤에 센다(아래). 개인 이용권이면 여기서 센다.
+  if (gate === "late_charge" && basis !== "tenant") {
     const c = await consumeCredit(db, userId, reportId);
     if (!(c.charged || c.status === "already_charged"))
       return {
@@ -164,12 +172,12 @@ export async function advanceStep(
 
   // 이 아래에서 던지면 선점한 단계를 실패로 닫고 다시 던진다.
   try {
-    // 스쿨멘토는 모델을 부르기 전에 회차를 먼저 센다(결정 100). 선점이 거절된 요청은 시작하지 않았으므로
+    // 기관 이용권이면 모델을 부르기 전에 회차를 먼저 센다(결정 100). 선점이 거절된 요청은 시작하지 않았으므로
     // 선점에 성공한 뒤에 센다. 같은 회차는 멱등이라 이미 센 회차는 한도여도 이어서 하고, 동시에 여러 회차를
     // 시작해도 한도를 넘지 못한다. 실패한 실행은 돌려주지 않는다.
     if (
       (gate === "check_access" || gate === "late_charge") &&
-      isSchoolmentorSite()
+      basis === "tenant"
     ) {
       const c = await consumeCredit(db, userId, reportId);
       if (!(c.charged || c.status === "already_charged")) {

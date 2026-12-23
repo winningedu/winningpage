@@ -1,4 +1,4 @@
-// 성장설계 설문 진입 이용권 읽기. 스쿨멘토는 기관 설정과 기관 한도로, 위닝은 이용권과 회차 요약으로 읽는다.
+// 성장설계 설문 진입 이용권 읽기. 기관 이용권이면 기관 설정과 기관 한도로, 개인 이용권이면 이용권과 회차 요약으로 읽는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { startEarly } from "@winning/core/concurrency/startEarly.js";
@@ -10,12 +10,12 @@ import {
   readQuotaSnapshot,
   SERVICE_CONFIGS,
 } from "#api/_lib/serviceAccess.js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
 import {
   readTenantQuota,
   readTenantUsage,
   tenantEntryAccess,
 } from "#api/_lib/tenantUsage.js";
+import { readChargeBasis } from "#api/_lib/usageBasis.js";
 
 export type SurveyEntitlement = z.output<typeof surveyEntitlementSchema>;
 
@@ -25,8 +25,9 @@ export async function readEntitlement(
 ): Promise<SurveyEntitlement> {
   const config = SERVICE_CONFIGS.growth;
   if (!config) throw new Error("SERVICE_CONFIGS.growth 가 없습니다.");
-  // 스쿨멘토는 기관 설정과 기관 한도로 읽는다. tenantReason 은 한도 소진(month_cap, term_cap)도 담는다.
-  if (isSchoolmentorSite()) {
+  // 기관 이용권이면 기관 설정과 기관 한도로 읽는다. tenantReason 은 한도 소진(month_cap, term_cap)도 담는다.
+  const basis = await readChargeBasis(supabaseAdmin, userId);
+  if (basis === "tenant") {
     const tenant = await readTenantUsage(supabaseAdmin, userId, "growth");
     const quota = readTenantQuota(tenant);
     return {
@@ -53,7 +54,12 @@ export async function readEntitlement(
       }
     })(),
   );
-  const { allowed } = await hasPaidServiceAccess(supabaseAdmin, userId, config);
+  const { allowed } = await hasPaidServiceAccess(
+    supabaseAdmin,
+    userId,
+    config,
+    basis,
+  );
   const quota = await quotaRead;
   return {
     hasAccess: allowed,
