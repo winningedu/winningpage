@@ -66,7 +66,6 @@ async function countStorageObjects() {
     let offset = 0;
     const limit = 1000;
 
-    // eslint-disable-next-line no-constant-condition
     while (true) {
       const { data: objects, error: listError } = await supabase.storage
         .from(bucket.name)

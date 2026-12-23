@@ -206,6 +206,7 @@ async function buildHarnessBundle(harnessSource) {
   );
   const bundlePath = path.join(
     REPO_ROOT,
+    "scripts",
     `.tmp-modal-shell-bundle-${stamp}.mjs`,
   );
   fs.writeFileSync(harnessPath, harnessSource);

@@ -259,7 +259,7 @@ export const tossWebhook = publicFactory
           headers: { Authorization: `Basic ${auth}` },
         },
       );
-      const payment: TossPayment = await tossRes.json();
+      const payment = (await tossRes.json()) as TossPayment;
 
       if (!tossRes.ok) {
         throw new ProblemError(

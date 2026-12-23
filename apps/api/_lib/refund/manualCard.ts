@@ -193,7 +193,7 @@ export async function completeManualCardRefund(
         body: JSON.stringify(body),
       });
       status = response.status;
-      data = await response.json();
+      data = (await response.json()) as TossPaymentLookup;
     } catch {
       throw unknownOutcome(
         "토스 결제취소 결과를 받지 못했습니다. 같은 내용으로 다시 시도해 주세요.",
@@ -303,7 +303,7 @@ async function lookupTossPayment(
     const response = await tossFetch(paymentUrl, {
       headers: { Authorization: authorization },
     });
-    const lookup: TossPaymentLookup = await response.json();
+    const lookup = (await response.json()) as TossPaymentLookup;
     if (!response.ok) {
       console.error(
         "토스 환불 결제 조회 실패:",

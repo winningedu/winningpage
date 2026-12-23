@@ -618,7 +618,7 @@ async function loadAdmissionSectionView() {
   }
   const code = outputFile.text;
   const tmpFile = path.join(
-    REPO_ROOT,
+    __dirname,
     `.tmp-gate-b-verify-${Date.now()}-${Math.random().toString(36).slice(2)}.mjs`,
   );
   fs.writeFileSync(tmpFile, code);

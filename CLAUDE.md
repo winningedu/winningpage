@@ -4,13 +4,16 @@ Repo-specific facts and exceptions. General placement and naming rules live in t
 
 ## Structure
 
-pnpm monorepo (`pnpm-workspace.yaml`: `apps/*`, `packages/*`).
+pnpm monorepo (`pnpm-workspace.yaml`: `apps/*`, `packages/*`, `scripts`, `tests`, `e2e`).
 
 - `apps/web` (`@winning/web`): the browser app (`src/`, `public/`, `index.html`, `vite.config.js`).
 - `apps/api` (`@winning/api`): server code.
 - `packages/shared` (`@winning/shared`): zod contracts. `packages/core` (`@winning/core`): pure logic.
 - `api/`: Vercel entry files only. `vercel.json` stays at the root.
-- `supabase/`, `scripts/`, `tests/`, `e2e/`, `docs/` stay at the root.
+- `supabase/`, `scripts/`, `tests/`, `e2e/`, `docs/` stay at the root. `scripts`, `tests`, `e2e` are workspaces: a library used only there is listed in that folder's `package.json`, not at the root. The root `package.json` keeps repo tools, `@winning/api` (root `api/` entry files), and what `vitest.setup.ts` uses.
+- TypeScript is 7.1. Code that needs the old compiler API imports `typescript-api` (alias of `@typescript/typescript6`).
+- `apps/web`, `apps/api`, `packages/shared`, `packages/core` each have a `tsconfig.json` that sees only its own runtime types (`web`: browser and `vite/client`; `api`: Node; `shared`, `core`: neither). Tests and test helpers are excluded there and checked by the root `tsconfig.json`. `pnpm typecheck` runs the root and all four.
+- Lint is Biome only. In `components/{performance,goal,app-shell}` and `pages/{performance,goal}` of `apps/web/src`, `biome.json` also turns on `useReactCompiler` and the font-size token rule (`noTailwindRestrictedClasses`).
 
 ## Placement examples and exceptions
 
@@ -25,7 +28,7 @@ pnpm monorepo (`pnpm-workspace.yaml`: `apps/*`, `packages/*`).
   2. No `package.json` `imports` entry points outside its own folder (`./`). Rules 1 and 2 prevent modules silently missing from the function bundle.
   3. `packages/*` never import `@winning/api` or `@winning/web`, and `packages/shared` never imports `@winning/core`.
   4. `apps/web` never imports `@winning/api`, and `apps/api` never imports `@winning/web`.
-  5. Non-test files in `apps/*` and `packages/*` import only the external packages listed in their own `package.json`. A test file is one whose name matches `/\.(test|testkit)\.|[tT]est(Kit|Utils|Helpers|Router)\.tsx?$/`.
+  5. Non-test files in `apps/*` and `packages/*` import only the external packages listed in their own `package.json`. Root `api/` entry files import no external package except `@winning/api`. A test file is one whose name matches `/\.(test|testkit)\.|[tT]est(Kit|Utils|Helpers|Router)\.tsx?$/`.
 - `packages/core/diagnosis-v3/` is the diagnosis engine.
 - `packages/core/concurrency/` holds the read helpers (`allInOrder`, `mapBounded`, `startEarly`): start independent reads together, then check results in the original order so error priority stays the same.
 - `apps/api/_lib/types.ts` holds server types used by two or more api domains that never cross HTTP (for example `UserEnv`, `UploadField`). A type that crosses HTTP comes from a `packages/shared` zod schema; a type used by one domain stays in that domain.
@@ -40,7 +43,7 @@ pnpm monorepo (`pnpm-workspace.yaml`: `apps/*`, `packages/*`).
 ## api/ and apps/api/
 
 - Root `api/` holds only thin Vercel entry files (function `config` stays there; `api/app.ts`, `api/app-30.ts`, `api/app-60.ts` exist only at the root, the other entries re-export a body in `apps/api`).
-- `api/tsconfig.json` repeats `strict`, `module`, and `moduleResolution` on purpose. The Vercel function builder looks for `module` only in that file, not in what it `extends`, and forces `strict` off when it is missing, so the function build fails while `pnpm typecheck:api` passes.
+- `api/tsconfig.json` repeats `strict`, `module`, and `moduleResolution` on purpose. Keep `typeRoots` next to `types`: without it the Vercel builder (TypeScript 7 executable) cannot find the `node` types and every function build fails while `pnpm typecheck:api` passes. The Vercel function builder looks for `module` only in that file, not in what it `extends`, and forces `strict` off when it is missing, so the function build fails while `pnpm typecheck:api` passes.
 - `apps/api/_lib/` holds shared server modules. All non-route server code goes here.
 - `#api/` specifiers use the `.js` extension. `.ts` breaks production.
 - Endpoints are Hono routes with RFC 9457 errors (`application/problem+json`, always a `code`) and zod input through `validate()`. Success bodies are the resource itself with no `ok` field; lists are wrapped in an object (`{ items }`).
