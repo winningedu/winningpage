@@ -8,7 +8,7 @@ import { studentPayload } from "#shared/goal/student.js";
 export type GoalIntakeStudent = z.output<typeof intakeStudent>;
 
 const SCHOOL_TYPES = ["general", "special", "middle", "elementary"] as const;
-const GRADES = ["g1", "g2", "g3"] as const;
+const GRADES = ["g1", "g2", "g3", "m1", "m2", "m3"] as const;
 export const WEEKDAY_KEYS = [
   "mon",
   "tue",
