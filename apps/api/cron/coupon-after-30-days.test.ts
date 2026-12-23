@@ -59,7 +59,9 @@ describe("GET /api/cron/coupon-after-30-days", () => {
   });
 
   test("vercel.json 에 매일 20:30 UTC 일정이 등록돼 있다 (CPN-03#3.9)", () => {
-    const { crons } = JSON.parse(readFileSync("vercel.json", "utf8")) as {
+    const { crons } = JSON.parse(
+      readFileSync(`${import.meta.dirname}/../../../vercel.json`, "utf8"),
+    ) as {
       crons: { path: string; schedule: string }[];
     };
 

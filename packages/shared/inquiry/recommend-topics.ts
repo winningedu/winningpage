@@ -13,7 +13,7 @@ import {
 export type RecommendBody = z.input<typeof recommendBody>;
 export type RecommendResponse = z.output<typeof recommendResponse>;
 
-export const recommendBody = z.object({
+const recommendBody = z.object({
   sessionId: z.string(),
   seedTopic: z.string().nullish(),
 });

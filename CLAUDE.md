@@ -4,28 +4,34 @@ Repo-specific facts and exceptions. General placement and naming rules live in t
 
 ## Structure
 
-pnpm monorepo (`pnpm-workspace.yaml`: `apps/*`, `packages/*`).
+pnpm monorepo (`pnpm-workspace.yaml`: `apps/*`, `packages/*`, `scripts`, `tests`, `e2e`).
 
 - `apps/web` (`@winning/web`): the browser app (`src/`, `public/`, `index.html`, `vite.config.js`).
 - `apps/api` (`@winning/api`): server code.
 - `packages/shared` (`@winning/shared`): zod contracts. `packages/core` (`@winning/core`): pure logic.
+- Tests: each package has its own `vitest.config.ts`, and the root `vitest.config.ts` collects them (`projects`) plus `tests/`, `scripts/`, `supabase/`, `e2e/`. Shared settings live in `vitest.base.ts`, `vitest.node.ts`, `vitest.dom.ts`; package configs inherit them with `extends` path strings. Tests resolve file paths from `import.meta.dirname`, never `process.cwd()`. `pnpm --filter @winning/web test` runs one package.
 - `api/`: Vercel entry files only. `vercel.json` stays at the root.
-- `supabase/`, `scripts/`, `tests/`, `e2e/`, `docs/` stay at the root.
+- `supabase/`, `scripts/`, `tests/`, `e2e/`, `docs/` stay at the root. `scripts`, `tests`, `e2e` are workspaces: a library used only there is listed in that folder's `package.json`, not at the root. The root `package.json` keeps repo tools, `@winning/api` (root `api/` entry files), `@winning/shared` (`supabase/` tests), and what `vitest.setup.ts` uses.
+- TypeScript is 7.1. Code that needs the old compiler API imports `typescript-api` (alias of `@typescript/typescript6`).
+- `apps/web`, `apps/api`, `packages/shared`, `packages/core` each have a `tsconfig.json` that sees only its own runtime types (`web`: browser and `vite/client`; `api`: Node; `shared`, `core`: neither). Tests and test helpers are excluded there and checked by the root `tsconfig.json`. `pnpm typecheck` runs the root and all four.
+- Lint is Biome only. In `components/{performance,goal,app-shell}` and `pages/{performance,goal}` of `apps/web/src`, `biome.json` also turns on `useReactCompiler` and the font-size token rule (`noTailwindRestrictedClasses`).
 
 ## Placement examples and exceptions
 
 - Domain folders: `apps/api/_lib/goal/`, `apps/api/_lib/inquiry/`, `apps/api/_lib/consult/`, `apps/api/_lib/growth/`, `apps/api/_lib/selfeval/`, `apps/api/_lib/diagnosis/`, `apps/api/_lib/premium-book/`, `apps/web/src/pages/admin/knowledge/`, `apps/web/src/pages/admin/staff/`, `apps/web/src/pages/admin/admission/`, `apps/web/src/pages/admin/coupons/`, `apps/web/src/pages/admin/goal/`, `apps/web/src/pages/admin/learning-diagnosis/`, `apps/web/src/pages/admin/members/`, `apps/web/src/pages/admin/mentor/`, `apps/web/src/pages/admin/premium-book/`, `apps/web/src/pages/admin/revenue/`, `apps/web/src/pages/admin/settlement/`, `apps/web/src/pages/admin/tenants/`.
 - Feature folders shared by several domains: `apps/api/_lib/ai/` (gemini, sdkAdapter, telemetry), `apps/api/_lib/messaging/` (aligo, alimtalk).
-- Shared top-level files: `handler.ts`, `http*.ts`, `supabaseAdmin.ts`, `serviceAccess.ts`, `programAccess.ts`, `phoneCode.ts`, `memberTimeZone.ts`, `niceIdentity.ts`, `outbound.ts`, `adminAuth.ts`, `cronAuth.ts`, `site.ts`.
+- Shared top-level files: `handler.ts`, `http*.ts`, `supabaseAdmin.ts`, `serviceAccess.ts`, `programAccess.ts`, `phoneCode.ts`, `memberTimeZone.ts`, `niceIdentity.ts`, `outbound.ts`, `adminAuth.ts`, `cronAuth.ts`, `site.ts`, `usageBasis.ts`.
+- Whether a member's usage is charged to the organization or to a personal pass is asked only through `_lib/usageBasis.ts`. New charges use `readChargeBasis`; refunds, saves, and already-counted checks use `readChargedBasis`. Read it once per request and pass the value on. Never decide it with `isSchoolmentorSite()`.
 - `packages/shared` (`@winning/shared`) holds the contract layer used by both the browser and the server: per-domain request and response zod schemas, their types, codes, and limits (`packages/shared/<domain>/`). No React, no DOM, no Node-only modules (`node:*`), no DB client, no `@/` alias. `packages/shared` imports nothing from `apps/*` or `packages/core`. `apps/web` never imports `@winning/api` and `apps/api` never imports `@winning/web` (`packages/shared/boundaries.test.ts` enforces both at 0).
 - `packages/core` (`@winning/core`) holds pure TS logic used by both the browser and the server. No React, no DOM, no Node-only modules (`node:*`, tests excepted), no DB client, no `@/` alias, no `process.env`; it may import `@winning/shared` and never `apps/*`.
-- No relative module specifiers in `apps/web/src`, `apps/api`, root `api/`, `packages/shared`, `packages/core` (`packages/shared/boundaries.test.ts` enforces 0). Across packages import `@winning/shared/...`, `@winning/core/...`, `@winning/api/...`. Inside a package use its own alias: `@/` in `apps/web/src`, `#api/*.js` in `apps/api`, `#shared/*.js` in `packages/shared`, `#core/*.js` in `packages/core`; every `#` specifier ends in `.js`. File-path strings (`new URL`, `path.join`, `readFileSync`) stay relative. `scripts/` and `tests/` may use relative specifiers (`scripts/` keeps `.ts`), and root tests import server code as `@winning/api/...`. Tests that need both web and server code, or files outside `apps/` and `packages/`, go in `tests/`.
+- No relative module specifiers in `apps/web/src`, `apps/api`, root `api/`, `packages/shared`, `packages/core` (`packages/shared/boundaries.test.ts` enforces 0). Across packages import `@winning/shared/...`, `@winning/core/...`, `@winning/api/...`. Inside a package use its own alias: `@/` in `apps/web/src`, `#api/*.js` in `apps/api`, `#shared/*.js` in `packages/shared`, `#core/*.js` in `packages/core`; every `#` specifier ends in `.js`. File-path strings (`new URL`, `path.join`, `readFileSync`) stay relative. `scripts/`, `tests/`, `supabase/` import code under `apps/` and `packages/` as `@winning/<package>/...` with the file extension, and declare that package in their `package.json` (`supabase/` uses the root one). Relative specifiers are only for files outside those packages (same folder, root `api/`, `supabase/grants`, `tests/fixtures`); `scripts/` keeps `.ts`. Tests that need both web and server code, or files outside `apps/` and `packages/`, go in `tests/`.
 - Boundary rules (`packages/shared/boundaries.test.ts`):
   1. `#shared/` is used only inside `packages/shared`, `#core/` only inside `packages/core`.
   2. No `package.json` `imports` entry points outside its own folder (`./`). Rules 1 and 2 prevent modules silently missing from the function bundle.
   3. `packages/*` never import `@winning/api` or `@winning/web`, and `packages/shared` never imports `@winning/core`.
   4. `apps/web` never imports `@winning/api`, and `apps/api` never imports `@winning/web`.
-  5. Non-test files in `apps/*` and `packages/*` import only the external packages listed in their own `package.json`. A test file is one whose name matches `/\.(test|testkit)\.|[tT]est(Kit|Utils|Helpers|Router)\.tsx?$/`.
+  5. Non-test files in `apps/*` and `packages/*` import only the external packages listed in their own `package.json`. Root `api/` entry files import no external package except `@winning/api`. A test file is one whose name matches `/\.(test|testkit)\.|[tT]est(Kit|Utils|Helpers|Router)\.tsx?$/`.
+  6. `scripts/`, `tests/`, `supabase/` never reach into `apps/` or `packages/` with a relative specifier.
 - `packages/core/diagnosis-v3/` is the diagnosis engine.
 - `packages/core/concurrency/` holds the read helpers (`allInOrder`, `mapBounded`, `startEarly`): start independent reads together, then check results in the original order so error priority stays the same.
 - `apps/api/_lib/types.ts` holds server types used by two or more api domains that never cross HTTP (for example `UserEnv`, `UploadField`). A type that crosses HTTP comes from a `packages/shared` zod schema; a type used by one domain stays in that domain.
@@ -40,7 +46,7 @@ pnpm monorepo (`pnpm-workspace.yaml`: `apps/*`, `packages/*`).
 ## api/ and apps/api/
 
 - Root `api/` holds only thin Vercel entry files (function `config` stays there; `api/app.ts`, `api/app-30.ts`, `api/app-60.ts` exist only at the root, the other entries re-export a body in `apps/api`).
-- `api/tsconfig.json` repeats `strict`, `module`, and `moduleResolution` on purpose. The Vercel function builder looks for `module` only in that file, not in what it `extends`, and forces `strict` off when it is missing, so the function build fails while `pnpm typecheck:api` passes.
+- `api/tsconfig.json` repeats `strict`, `module`, and `moduleResolution` on purpose. Keep `typeRoots` next to `types`: without it the Vercel builder (TypeScript 7 executable) cannot find the `node` types and every function build fails while `pnpm typecheck:api` passes. The Vercel function builder looks for `module` only in that file, not in what it `extends`, and forces `strict` off when it is missing, so the function build fails while `pnpm typecheck:api` passes.
 - `apps/api/_lib/` holds shared server modules. All non-route server code goes here.
 - `#api/` specifiers use the `.js` extension. `.ts` breaks production.
 - Endpoints are Hono routes with RFC 9457 errors (`application/problem+json`, always a `code`) and zod input through `validate()`. Success bodies are the resource itself with no `ok` field; lists are wrapped in an object (`{ items }`).
@@ -67,6 +73,7 @@ pnpm monorepo (`pnpm-workspace.yaml`: `apps/*`, `packages/*`).
 
 - Dialogs use `DialogContentBox` / `AlertDialogContentBox` from `apps/web/src/components/DialogContentBox.tsx`, never `DialogContent` / `AlertDialogContent` from `apps/web/src/components/ui/` directly (Biome `noRestrictedImports` enforces it).
 - pnpm only. Never run npm install or yarn.
+- `pnpm-workspace.yaml` sets `disallowWorkspaceCycles` (install fails on a cycle between workspace packages) and `catalogMode: strict` (`pnpm add` writes `catalog:` and adds a missing entry to the catalog; a version outside a listed range fails). A hand edit of `package.json` is not checked.
 - No fallback constants. Missing data means do not render, or surface an error.
 
 ## Lists (owner decision 2026-12-23)

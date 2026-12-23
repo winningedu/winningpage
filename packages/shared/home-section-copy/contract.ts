@@ -7,7 +7,7 @@ export type SectionCopyInput = z.input<typeof sectionCopyBody>;
 export type SectionCopy = z.output<typeof sectionCopy>;
 
 /** 섹션 키. 모르는 키는 권한 판정 전에 400 이다. */
-export const SECTION_KEYS = ["services", "mentor", "acceptance"] as const;
+const SECTION_KEYS = ["services", "mentor", "acceptance"] as const;
 
 const invalid = { error: "입력값을 확인해 주세요." };
 

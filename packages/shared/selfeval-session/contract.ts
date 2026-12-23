@@ -43,7 +43,7 @@ const progress = z.array(
 );
 
 /** 목록 항목. */
-export const selfevalSessionItem = z.object({
+const selfevalSessionItem = z.object({
   id: z.string(),
   profileId: z.string(),
   studentName: z.string().nullable(),

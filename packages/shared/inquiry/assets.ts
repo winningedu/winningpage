@@ -8,7 +8,7 @@ import { assetInputSchema, assetViewSchema } from "#shared/inquiry/contract.js";
 export type AssetsBody = z.input<typeof assetsBody>;
 export type AssetsResponse = z.output<typeof assetsResponse>;
 
-export const assetsBody = z.object({
+const assetsBody = z.object({
   sessionId: z.string(),
   items: z.array(assetInputSchema),
   planItemId: z.string().nullable(),

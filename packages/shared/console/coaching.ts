@@ -28,12 +28,7 @@ const verdictSchema = z.object({
   reason: z.string().optional(),
 });
 
-export const signalSchema = z.enum([
-  "focus",
-  "caution",
-  "insufficient",
-  "stable",
-]);
+const signalSchema = z.enum(["focus", "caution", "insufficient", "stable"]);
 
 const targetSchema = z.object({
   university: z.string(),

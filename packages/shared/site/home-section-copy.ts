@@ -3,7 +3,7 @@
 
 import { z } from "zod";
 
-export const homeSectionCopyItem = z.looseObject({
+const homeSectionCopyItem = z.looseObject({
   section_key: z.string(),
   eyebrow: z.string().nullable(),
   title_main: z.string(),

@@ -40,11 +40,7 @@ import { positiveIntId, uuidId } from "#shared/http/params.js";
 
 export { COUPON_DISCOUNT_TYPES } from "#shared/coupon/benefit.js";
 export type { CouponScopeType } from "#shared/coupon/scope.js";
-export { COUPON_SCOPE_TYPES } from "#shared/coupon/scope.js";
-export {
-  COUPON_GRANT_TYPES,
-  COUPON_TARGET_TYPES,
-} from "#shared/coupon/target.js";
+export { COUPON_GRANT_TYPES } from "#shared/coupon/target.js";
 
 export type CouponErrorCode = (typeof COUPON_ERROR)[keyof typeof COUPON_ERROR];
 
@@ -52,7 +48,6 @@ export type CouponErrorCode = (typeof COUPON_ERROR)[keyof typeof COUPON_ERROR];
 export type CouponSaveInput = z.input<typeof couponSaveBody>;
 /** 서버가 저장하는 모양(컬럼 값만). */
 export type CouponSaveValues = z.output<typeof couponSaveBody>;
-export type GrantInput = z.input<typeof grantBody>;
 export type ReasonInput = z.input<typeof reasonBody>;
 export type CouponScopeOptions = z.infer<typeof couponScopeOptionsSchema>;
 export type CouponRow = z.infer<typeof couponSchema>;
@@ -78,7 +73,7 @@ export const COUPON_SCAN_LIMIT = 10000;
 export const COUPON_HISTORY_LIMIT = 200;
 /** 발급 대상 사용자 검색 결과 수. */
 export const COUPON_USER_SEARCH_LIMIT = 20;
-export const COUPON_USER_SEARCH_MAX_LENGTH = 100;
+const COUPON_USER_SEARCH_MAX_LENGTH = 100;
 
 /** 쿠폰 라우트의 도메인 problem code. 공통 코드는 packages/shared/http/codes.ts 다. */
 export const COUPON_ERROR = {
@@ -195,7 +190,7 @@ export const couponListSchema = z.object({
 });
 
 // 사용자 이름은 서버가 profiles 에서 붙인다. 조회에 실패했거나 게스트 결제면 null 이다.
-export const userSummarySchema = z
+const userSummarySchema = z
   .object({ name: z.string().nullable(), email: z.string().nullable() })
   .nullable();
 
@@ -218,13 +213,13 @@ export const redemptionListSchema = z.object({
   items: z.array(redemptionSchema),
 });
 
-export const couponCodeSchema = z.object({ code: z.string() });
+const couponCodeSchema = z.object({ code: z.string() });
 
 export const couponCodeListSchema = z.object({
   items: z.array(couponCodeSchema),
 });
 
-export const grantSchema = z.looseObject({
+const grantSchema = z.looseObject({
   id: z.number(),
   coupon_id: z.string(),
   user_id: z.string(),
@@ -248,7 +243,7 @@ export const couponScopeOptionsSchema = z.object({
 });
 
 /** 특정 고객 검색 결과. 전화번호는 서버가 가운데를 가려 보낸다(원 번호는 나가지 않는다). */
-export const foundUserSchema = z.object({
+const foundUserSchema = z.object({
   id: z.string(),
   name: z.string().nullable(),
   phone: z.string().nullable(),
@@ -257,7 +252,7 @@ export const foundUserSchema = z.object({
 export const userSearchSchema = z.object({ items: z.array(foundUserSchema) });
 
 /** 특정 그룹 검색 결과 한 곳: 소속코드와 기관 이름(CPN-02-1#1.1). */
-export const foundGroupSchema = z.object({
+const foundGroupSchema = z.object({
   id: z.string(),
   code: z.string(),
   name: z.string(),

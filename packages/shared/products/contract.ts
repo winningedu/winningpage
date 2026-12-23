@@ -224,7 +224,7 @@ export const productCategorySchema = z.object({
   description: z.string().nullable(),
 });
 
-export const productComponentSchema = z.object({
+const productComponentSchema = z.object({
   program_key: z.string(),
   // 구성 칸이 생기기 전에 만든 패키지 구성은 null 이다.
   component_product_id: z.string().nullable(),
@@ -262,7 +262,7 @@ export const adminProductSchema = z.object({
   components: z.array(productComponentSchema),
 });
 
-export const tenantOptionSchema = z.object({
+const tenantOptionSchema = z.object({
   id: z.string(),
   code: z.string(),
   name: z.string(),

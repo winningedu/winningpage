@@ -36,11 +36,11 @@ import { createClient } from "@supabase/supabase-js";
 import {
   fetchBackfillSourceRows,
   fetchJungsiBackfillSourceRows,
-} from "../apps/api/_lib/goal/cutBackfill.ts";
+} from "@winning/api/_lib/goal/cutBackfill.ts";
 import {
   computeGoalCutBackfill,
   computeGoalJungsiCutBackfill,
-} from "../packages/core/goal/goalCutBackfill.ts";
+} from "@winning/core/goal/goalCutBackfill.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");

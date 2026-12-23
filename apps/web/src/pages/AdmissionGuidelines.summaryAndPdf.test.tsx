@@ -141,6 +141,7 @@ export { INFO_SECTIONS };
   });
   const tmpFile = path.join(
     REPO_ROOT,
+    "apps/web",
     `.tmp-guideline-summary-${Date.now()}-${Math.random().toString(36).slice(2)}.mjs`,
   );
   fs.writeFileSync(tmpFile, out.code);

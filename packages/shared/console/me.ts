@@ -5,13 +5,9 @@ import { z } from "zod";
 export type ConsoleMe = z.output<typeof meResponseSchema>;
 export type ConsoleClass = z.output<typeof consoleClassSchema>;
 
-export const consoleKindSchema = z.enum([
-  "homeroom",
-  "school_admin",
-  "hq_proxy",
-]);
+const consoleKindSchema = z.enum(["homeroom", "school_admin", "hq_proxy"]);
 
-export const consoleClassSchema = z.object({
+const consoleClassSchema = z.object({
   id: z.string(),
   grade: z.string().nullable(),
   name: z.string(),

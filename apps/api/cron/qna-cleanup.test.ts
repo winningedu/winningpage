@@ -317,7 +317,9 @@ describe("GET /api/cron/qna-cleanup", () => {
   });
 
   test("vercel.json 에 매일 20:10 UTC 일정이 등록돼 있다", () => {
-    const { crons } = JSON.parse(readFileSync("vercel.json", "utf8")) as {
+    const { crons } = JSON.parse(
+      readFileSync(`${import.meta.dirname}/../../../vercel.json`, "utf8"),
+    ) as {
       crons: { path: string; schedule: string }[];
     };
 

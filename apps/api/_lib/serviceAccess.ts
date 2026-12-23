@@ -20,12 +20,13 @@
 import type { IncomingHttpHeaders } from "node:http";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { startEarly } from "@winning/core/concurrency/startEarly.js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
 import {
   PROGRAM_KEY_BY_SERVICE,
   readTenantUsage,
   tenantEntryAccess,
 } from "#api/_lib/tenantUsage.js";
+import type { UsageBasis } from "#api/_lib/types.js";
+import { readChargeBasis } from "#api/_lib/usageBasis.js";
 
 export type ServiceConfig = {
   service_key: string;
@@ -555,12 +556,14 @@ export async function hasPaidServiceAccess(
   supabaseAdmin: SupabaseClient,
   userId: string,
   config: ServiceConfig,
+  // 같은 요청에서 이미 판정했으면 그 값을 넘긴다.
+  basis?: UsageBasis,
 ): Promise<{ allowed: boolean; reason: string | null }> {
-  // 스쿨멘토는 기관 설정만 본다(위닝 이용권은 보지 않는다). 로컬 우회보다 먼저 가른다.
+  // 기관 이용권이면 기관 설정만 본다(위닝 이용권은 보지 않는다). 로컬 우회보다 먼저 가른다.
   // 로컬 QA 도 실제 게이트를 본다. reason 은 기관 거부 사유(catch_all, disabled, outside_period, grace)다.
   // 읽지 못하면 열지 않는다. 막힘 사유를 지어내지 않고 던져서 호출한 라우트가 5xx 로 답하게 한다.
   // 일시 오류가 최종 거부로 보이지 않고 클라이언트가 다시 시도하게 한다.
-  if (isSchoolmentorSite()) {
+  if ((basis ?? (await readChargeBasis(supabaseAdmin, userId))) === "tenant") {
     try {
       return tenantEntryAccess(
         await readTenantUsage(

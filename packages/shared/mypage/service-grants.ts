@@ -5,7 +5,7 @@ import { z } from "zod";
 
 export type MyServiceGrant = z.output<typeof myServiceGrant>;
 
-export const myServiceGrant = z.object({
+const myServiceGrant = z.object({
   id: z.string(),
   program_key: z.string(),
   granted_sessions: z.number().nullable(),

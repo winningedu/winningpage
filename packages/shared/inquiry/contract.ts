@@ -74,7 +74,7 @@ export const INQUIRY_ERROR = {
 } as const;
 
 /** 세션 상태(No.23). API 응답 status 와 다른 값이다. */
-export const sessionStatusSchema = z.enum([
+const sessionStatusSchema = z.enum([
   "draft",
   "in_progress",
   "completed",
@@ -98,7 +98,7 @@ export const AREA_LABELS: Record<Area, string> = {
 };
 
 /** 학년 단계(No.44). 씨앗, 개화, 만개. growth_reports.stage 와 같은 값. */
-export const stageSchema = z.enum(["seed", "flower", "bloom"]);
+const stageSchema = z.enum(["seed", "flower", "bloom"]);
 /** 연계 유형 4종(No.5). 후속, 전이, 비판, 확장. */
 export const linkKindSchema = z.enum([
   "followup",
@@ -107,18 +107,15 @@ export const linkKindSchema = z.enum([
   "extension",
 ]);
 /** 연계 허용값(No.123). 간접(indirect)은 이번 범위에 없다. */
-export const linkageTypeSchema = z.enum([
-  "direct",
-  "interest_based_provisional",
-]);
+const linkageTypeSchema = z.enum(["direct", "interest_based_provisional"]);
 /** 학년 단계 적합도(No.110). 맞음, 보통, 어긋남. */
-export const fitSchema = z.enum(["match", "neutral", "off"]);
+const fitSchema = z.enum(["match", "neutral", "off"]);
 /** 자산 신뢰도(No.38). A 원문 확보, B 회상 복원, C 주제만. */
-export const reliabilitySchema = z.enum(["A", "B", "C"]);
+const reliabilitySchema = z.enum(["A", "B", "C"]);
 /** 자산 확보 경로(No.31). */
-export const assetKindSchema = z.enum(["record", "interview", "oneline"]);
+const assetKindSchema = z.enum(["record", "interview", "oneline"]);
 /** 생성 모드(No.122). */
-export const generationModeSchema = z.enum([
+const generationModeSchema = z.enum([
   "topic_recommendation",
   "design_report",
   "evaluation_report",
@@ -136,7 +133,7 @@ export const sectionIdSchema = z.enum([
 ]);
 export const sectionGroupSchema = z.enum(["intro", "body", "conclusion"]);
 /** 루브릭 6항목(No.82). */
-export const rubricItemIdSchema = z.enum([
+const rubricItemIdSchema = z.enum([
   "linkage",
   "question",
   "method",
@@ -145,9 +142,9 @@ export const rubricItemIdSchema = z.enum([
   "structure",
 ]);
 /** 수준 0~4(No.83). */
-export const levelSchema = z.literal([0, 1, 2, 3, 4]);
+const levelSchema = z.literal([0, 1, 2, 3, 4]);
 /** 핵심 오류 6종(No.85). */
-export const coreErrorIdSchema = z.enum([
+const coreErrorIdSchema = z.enum([
   "variable_mismatch",
   "proxy_undeclared",
   "correlation_as_cause",
@@ -163,13 +160,13 @@ export const submissionLabelSchema = z.enum([
   "not_evaluable",
 ]);
 /** 출처 상태 3종(No.96). 확인 완료는 조회 기록이 있을 때만 쓸 수 있다(1차 미도달). */
-export const sourceStatusSchema = z.enum([
+const sourceStatusSchema = z.enum([
   "retrieved_verified",
   "supplied_unverified",
   "search_target",
 ]);
 /** 회상 인터뷰 2번 과제 유형(No.33). */
-export const interviewTaskTypeSchema = z.enum([
+const interviewTaskTypeSchema = z.enum([
   "survey",
   "experiment",
   "analysis",
@@ -178,7 +175,7 @@ export const interviewTaskTypeSchema = z.enum([
   "making",
 ]);
 /** 회상 인터뷰 3번 자료 출처(No.33, 다중 선택). */
-export const interviewSourceTypeSchema = z.enum([
+const interviewSourceTypeSchema = z.enum([
   "textbook",
   "internet",
   "paper",
@@ -186,10 +183,10 @@ export const interviewSourceTypeSchema = z.enum([
   "statistics",
 ]);
 /** 회상 인터뷰 5번 마무리 방식(No.33). */
-export const interviewEndingSchema = z.enum(["summary", "claim"]);
+const interviewEndingSchema = z.enum(["summary", "claim"]);
 
 /** 회상 인터뷰 답(No.33). q1 은 필수, 나머지는 선택. */
-export const interviewAnswersSchema = z.object({
+const interviewAnswersSchema = z.object({
   q1: z.string(),
   q2: interviewTaskTypeSchema.nullish(),
   q3: z.array(interviewSourceTypeSchema).optional(),
@@ -232,7 +229,7 @@ const sectionCountsSchema = z.record(sectionIdSchema, z.number());
 const placeholderCountsSchema = z.partialRecord(sectionIdSchema, z.number());
 
 /** 주제 12항목(No.49)과 서버 고정값. */
-export const topicDetailSchema = z.object({
+const topicDetailSchema = z.object({
   title: z.string(),
   subtitle: z.string(),
   question: z.string(),
@@ -254,7 +251,7 @@ export const topicDetailSchema = z.object({
 });
 
 /** 설계 리포트 절별 설계(No.60). */
-export const sectionPlanSchema = z.object({
+const sectionPlanSchema = z.object({
   id: sectionIdSchema,
   role: z.string(),
   must: z.array(z.string()),
@@ -263,21 +260,21 @@ export const sectionPlanSchema = z.object({
 });
 
 /** 자료 출처표 한 행(No.10). 1차는 source, asOf 가 항상 "확인 필요". */
-export const sourceTableRowSchema = z.object({
+const sourceTableRowSchema = z.object({
   item: z.string(),
   source: z.string(),
   asOf: z.string(),
 });
 
 /** 검색 계획 한 행(No.64). */
-export const searchPlanRowSchema = z.object({
+const searchPlanRowSchema = z.object({
   keyword: z.string(),
   institution: z.string(),
   item: z.string(),
 });
 
 /** 설계 리포트 본문(No.57~70). 상수 부분(루브릭, 체크리스트, 금지)은 저장하지 않고 조회 때 붙인다. */
-export const designReportSchema = z.object({
+const designReportSchema = z.object({
   verifiability: z.string(),
   sections: z.array(sectionPlanSchema),
   sourceTable: z.array(sourceTableRowSchema),
@@ -294,7 +291,7 @@ export const designReportSchema = z.object({
 });
 
 /** 평가 항목 하나의 판정(No.83, 94). */
-export const rubricItemResultSchema = z.object({
+const rubricItemResultSchema = z.object({
   id: rubricItemIdSchema,
   level: levelSchema,
   score: z.number(),
@@ -305,7 +302,7 @@ export const rubricItemResultSchema = z.object({
   capReason: z.string().nullable(),
 });
 
-export const coreErrorResultSchema = z.object({
+const coreErrorResultSchema = z.object({
   id: coreErrorIdSchema,
   location: sectionIdSchema,
   detail: z.string(),
@@ -314,7 +311,7 @@ export const coreErrorResultSchema = z.object({
 });
 
 /** 먼저 고칠 것 한 건(No.95). */
-export const fixItemSchema = z.object({
+const fixItemSchema = z.object({
   location: sectionIdSchema,
   problem: z.string(),
   impact: z.string(),
@@ -322,13 +319,13 @@ export const fixItemSchema = z.object({
   check: z.string(),
 });
 
-export const sourceCheckSchema = z.object({
+const sourceCheckSchema = z.object({
   text: z.string(),
   status: sourceStatusSchema,
 });
 
 /** 평가 리포트 본문(No.81~102). */
-export const evaluationReportSchema = z.object({
+const evaluationReportSchema = z.object({
   total: z.number(),
   label: submissionLabelSchema,
   items: z.array(rubricItemResultSchema),
@@ -354,7 +351,7 @@ export const activityFieldsSchema = z.object({
 });
 
 /** 성장설계 수신 8종(No.107). */
-export const growthHandoffSchema = z.object({
+const growthHandoffSchema = z.object({
   reportId: z.string(),
   issuedAt: z.string(),
   theme: z.string().nullable(),
@@ -384,7 +381,7 @@ export const handoffViewSchema = growthHandoffSchema.extend({
 });
 
 /** 생성 mode 하나의 진행 상태. */
-export const modeStateSchema = z.object({
+const modeStateSchema = z.object({
   status: z.enum(["pending", "running", "ok", "failed"]),
   attempts: z.number(),
   startedAt: z.string().nullable(),
@@ -393,7 +390,7 @@ export const modeStateSchema = z.object({
 });
 
 /** 세션 생성 상태. */
-export const generationStateSchema = z.object({
+const generationStateSchema = z.object({
   modes: z.record(generationModeSchema, modeStateSchema),
   terminal: z
     .object({ reason: z.string(), at: z.string(), mode: z.string() })
@@ -562,7 +559,7 @@ export const sessionInfoSchema = z.object({
 });
 
 /** 모델 응답 검증 이슈. */
-export const validationIssueSchema = z.object({
+const validationIssueSchema = z.object({
   code: z.string(),
   message: z.string(),
   path: z.string().optional(),

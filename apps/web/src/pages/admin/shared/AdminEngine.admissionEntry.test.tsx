@@ -96,6 +96,7 @@ async function bakeHarness(harness: string, tag: string) {
   });
   const tmpFile = path.join(
     REPO_ROOT,
+    "apps/web",
     `.tmp-admin-entry-${tag}-${Date.now()}-${Math.random().toString(36).slice(2)}.mjs`,
   );
   fs.writeFileSync(tmpFile, out.code);

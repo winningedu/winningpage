@@ -81,12 +81,12 @@ export const evalParams = z.object({
   matchCount: z.number(),
 });
 
-export const runMetrics = z.object({
+const runMetrics = z.object({
   recall: z.record(z.string(), z.number()),
   mrr: z.number(),
 });
 
-export const perQueryResult = z.object({
+const perQueryResult = z.object({
   queryId: z.string(),
   label: z.string(),
   expectedIds: z.array(z.string()),
@@ -120,7 +120,7 @@ export const sweepResponse = z.object({
 });
 
 /** knowledge_eval_runs 행. 화면이 읽는 열만 검증하고 나머지(created_by 등)는 통과시킨다. */
-export const evalRun = z.looseObject({
+const evalRun = z.looseObject({
   id: z.string(),
   created_at: z.string(),
   knowledge_type: knowledgeTypeSchema,

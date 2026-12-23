@@ -23,7 +23,7 @@ export const graduatesQuerySchema = z.object({
     .optional(),
 });
 
-export const graduateItemSchema = z.object({
+const graduateItemSchema = z.object({
   studentId: z.string(),
   name: z.string(),
   graduatedYear: z.number(),

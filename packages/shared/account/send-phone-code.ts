@@ -4,7 +4,7 @@
 import { z } from "zod";
 
 /** 발송 목적. 서버가 모르는 값은 signup 으로 본다. */
-export const SEND_PHONE_CODE_PURPOSES = [
+const SEND_PHONE_CODE_PURPOSES = [
   "signup",
   "parent_signup",
   "phone_change",

@@ -3,7 +3,7 @@
 
 import { z } from "zod";
 
-export const couponsItem = z.looseObject({
+const couponsItem = z.looseObject({
   id: z.string(),
   title: z.string(),
   valid_until: z.string().nullable(),

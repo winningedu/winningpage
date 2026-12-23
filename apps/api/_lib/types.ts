@@ -158,3 +158,6 @@ export interface AuditDetail {
   /** 대상의 그때 이름(권한 묶음은 묶음 이름, 관리자는 이메일과 이름). */
   target?: string | { email: string | null; name: string | null };
 }
+
+/** 이용권을 무엇으로 쓰는가. 기관 한도(tenant) 또는 개인 이용권(personal). */
+export type UsageBasis = "tenant" | "personal";

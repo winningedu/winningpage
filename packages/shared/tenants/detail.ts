@@ -5,9 +5,6 @@
 import { z } from "zod";
 import { EMAIL_PATTERN } from "#shared/common/email.js";
 
-export type TenantDetailErrorCode =
-  (typeof TENANT_DETAIL_ERROR)[keyof typeof TENANT_DETAIL_ERROR];
-
 /** 브라우저가 보내는 모양. */
 export type PatchTenantInput = z.input<typeof patchTenantBody>;
 
@@ -23,7 +20,7 @@ export type SettingRowDto = z.output<typeof settingRowSchema>;
 export type ServiceSettings = z.output<typeof serviceSettingsSchema>;
 
 /** smallint 한도(DB 제약 > 0). */
-export const USAGE_LIMIT_MAX = 32767;
+const USAGE_LIMIT_MAX = 32767;
 
 /** 기관 수정 라우트의 도메인 problem code. 공통 코드는 packages/shared/http/codes.ts 다. */
 export const TENANT_DETAIL_ERROR = {

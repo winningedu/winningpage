@@ -8,7 +8,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { isBuiltin } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
-import ts from "typescript";
+import ts from "typescript-api";
 import { describe, expect, test } from "vitest";
 
 interface Reference {
@@ -38,6 +38,8 @@ const CORE = "packages/core";
 /** 서버 코드. 본문(apps/api)과 루트의 Vercel 진입 파일(api/). */
 const SERVER = [API, ENTRY];
 const CODE = [WEB, ...SERVER, SHARED, CORE];
+/** apps, packages 밖에서 그 코드를 읽는 폴더. */
+const OUTSIDE = ["scripts", "tests", "supabase"];
 
 interface Manifest {
   name: string;
@@ -208,7 +210,7 @@ const inside = (path: string | null, dirs: string[]) =>
   dirs.some((dir) => path === dir || path.startsWith(`${dir}/`));
 
 const parsed = new Map<string, Source>(
-  ["apps", "packages", ENTRY]
+  ["apps", "packages", ENTRY, ...OUTSIDE]
     .flatMap(sourceFiles)
     .filter((file) => file !== SELF)
     .map((file) => [file, parse(file)]),
@@ -320,6 +322,20 @@ describe("상대 모듈 지정자는 없다", () => {
     expect(found.filter(([, specifier]) => specifier.startsWith("."))).toEqual(
       [],
     );
+  });
+});
+
+describe("패키지 밖 폴더", () => {
+  test("scripts, tests, supabase 는 apps, packages 를 상대 경로로 읽지 않는다", () => {
+    expect(
+      violations(
+        OUTSIDE,
+        ({ specifier, path, url }) =>
+          !url &&
+          specifier.startsWith(".") &&
+          inside(path, ["apps", "packages"]),
+      ),
+    ).toEqual([]);
   });
 });
 
@@ -470,6 +486,16 @@ describe("자기 package.json 에 적힌 외부 패키지만 import 한다", () 
       .slice(0, specifier.startsWith("@") ? 2 : 1)
       .join("/");
   const workspaces = [...manifests].filter(([dir]) => dir !== ".");
+
+  test("루트 api/ 진입 파일은 @winning/api 만 import 한다", () => {
+    expect(
+      violations(
+        [ENTRY],
+        ({ specifier }) =>
+          isExternal(specifier) && packageName(specifier) !== "@winning/api",
+      ),
+    ).toEqual([]);
+  });
 
   test("apps/*, packages/* 의 테스트가 아닌 파일", () => {
     expect(workspaces.length).toBeGreaterThan(0);

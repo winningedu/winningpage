@@ -5,7 +5,7 @@ import { SITES } from "../../packages/core/sites/sites";
 import { transformSiteHtml } from "./vite.siteHtml.mjs";
 
 const REAL_INDEX_HTML = readFileSync(
-  path.join(process.cwd(), "apps/web/index.html"),
+  path.join(import.meta.dirname, "../..", "apps/web/index.html"),
   "utf-8",
 );
 

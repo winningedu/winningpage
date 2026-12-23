@@ -9,8 +9,6 @@ export type PlanTaskCreateInput = z.input<typeof planTaskCreateBody>;
 export type PlanTaskUpdateInput = z.input<typeof planTaskUpdateBody>;
 export type PlanTasksQueryInput = z.input<typeof planTasksQuery>;
 
-export type GoalPlanTask = z.output<typeof planTaskSchema>;
-
 /** 과목 한글 라벨. apps/api/_lib/goal/repo.ts SUBJECT_LABEL_TO_CODE 의 키와 같다(plan-tasks.test.ts 가 맞는지 본다). */
 export const PLAN_TASK_SUBJECT_LABELS = [
   "국어",
@@ -23,9 +21,9 @@ export const PLAN_TASK_SUBJECT_LABELS = [
   "기타",
 ] as const;
 
-export const PLAN_TASK_STATUSES = ["pending", "done", "fail"] as const;
-export const PLAN_TASK_TITLE_MAX_LENGTH = 100;
-export const PLAN_TASK_DURATION_MAX_MINUTES = 24 * 60;
+const PLAN_TASK_STATUSES = ["pending", "done", "fail"] as const;
+const PLAN_TASK_TITLE_MAX_LENGTH = 100;
+const PLAN_TASK_DURATION_MAX_MINUTES = 24 * 60;
 /** GET 기간 상한(일). */
 export const PLAN_TASK_MAX_RANGE_DAYS = 62;
 

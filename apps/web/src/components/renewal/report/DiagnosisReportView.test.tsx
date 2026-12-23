@@ -59,7 +59,11 @@ describe("DiagnosisReportView — @page margin:0 마운트 스코프", () => {
 
   it("report-print.css 파일 텍스트에 @page 규칙이 더 이상 없다(전역 번들 재유입 방지)", () => {
     const css = readFileSync(
-      join(process.cwd(), "apps/web/src/styles/report-print.css"),
+      join(
+        import.meta.dirname,
+        "../../../../../..",
+        "apps/web/src/styles/report-print.css",
+      ),
       "utf8",
     );
 
@@ -89,7 +93,11 @@ describe("DiagnosisReportView — font-size:3mm 마운트 스코프", () => {
 
   it("report-print.css 파일 텍스트에 font-size: 3mm 규칙이 더 이상 없다(전역 번들 재유입 방지)", () => {
     const css = readFileSync(
-      join(process.cwd(), "apps/web/src/styles/report-print.css"),
+      join(
+        import.meta.dirname,
+        "../../../../../..",
+        "apps/web/src/styles/report-print.css",
+      ),
       "utf8",
     );
 
@@ -119,7 +127,11 @@ describe("DiagnosisReportView — 헤더·푸터 인쇄 숨김 스코프", () =>
 
   it("report-print.css 파일에는 스코프 없는 header/footer 태그 셀렉터 규칙이 없다(전역 번들 재유입 방지)", () => {
     const css = readFileSync(
-      join(process.cwd(), "apps/web/src/styles/report-print.css"),
+      join(
+        import.meta.dirname,
+        "../../../../../..",
+        "apps/web/src/styles/report-print.css",
+      ),
       "utf8",
     );
 

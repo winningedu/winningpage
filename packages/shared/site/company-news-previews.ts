@@ -7,7 +7,7 @@ export const companyNewsPreviewsQuery = z.object({
   limit: z.coerce.number().int().min(1).max(50),
 });
 
-export const companyNewsPreviewsItem = z.looseObject({
+const companyNewsPreviewsItem = z.looseObject({
   id: z.string(),
   title: z.string(),
   created_at: z.string(),

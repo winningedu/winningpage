@@ -33,12 +33,7 @@ export const REASON_CODES = [
 ] as const;
 
 /** 컨디션 코드. BODY_CONDITIONS 와 같다. */
-export const BODY_CONDITION_CODES = [
-  "great",
-  "normal",
-  "tired",
-  "exhausted",
-] as const;
+const BODY_CONDITION_CODES = ["great", "normal", "tired", "exhausted"] as const;
 
 /**
  * 부분 제출: 실린 필드만 오늘 기록에 반영하고 나머지는 기존 값을 둔다.
@@ -55,7 +50,7 @@ export const dailyRecordBody = z.object({
 const nullableNumber = z.number().nullable();
 
 /** 확률 스냅샷. */
-export const goalProbs = z.object({
+const goalProbs = z.object({
   idealSusi: nullableNumber,
   idealJungsi: nullableNumber,
   minSusi: nullableNumber,
@@ -63,7 +58,7 @@ export const goalProbs = z.object({
 });
 
 /** 오늘 기록. 타이머만 쓴 날처럼 저장된 행이 없으면 recordIndex 가 null 이다. */
-export const dailyRecordPayload = z.object({
+const dailyRecordPayload = z.object({
   recordIndex: nullableNumber,
   recordDate: z.string(),
   studyHours: z.number(),
@@ -74,14 +69,14 @@ export const dailyRecordPayload = z.object({
 });
 
 /** 12시간 쿨다운. 한 번도 제출한 적 없는 학생은 응답에서 null 이다. */
-export const recordCooldown = z.object({
+const recordCooldown = z.object({
   active: z.boolean(),
   submittedAt: z.string().nullable(),
   unlocksAt: z.string().nullable(),
 });
 
 /** 잠금 중 요약 패널용. */
-export const recordSummary = z.object({
+const recordSummary = z.object({
   studyHours: z.number(),
   targetIdealHours: z.number(),
   targetMinHours: z.number(),
@@ -93,7 +88,7 @@ export const recordSummary = z.object({
   deltaMinJungsi: nullableNumber,
 });
 
-export const tomorrowTargets = z.object({
+const tomorrowTargets = z.object({
   idealHours: z.number(),
   minHours: z.number(),
 });

@@ -31,12 +31,12 @@ import type {
   StepNumber,
 } from "#api/_lib/growth/report/types.js";
 import type { ValidationIssue } from "#api/_lib/growth/types.js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
 import {
   consumeTenantUsage,
   type TenantDenyReason,
 } from "#api/_lib/tenantUsage.js";
-import type { Db } from "#api/_lib/types.js";
+import type { Db, UsageBasis } from "#api/_lib/types.js";
+import { readChargeBasis, readChargedBasis } from "#api/_lib/usageBasis.js";
 
 export type ReportDbRow = ReportRow &
   StoredRow & {
@@ -323,13 +323,15 @@ export async function consumeCredit(
   db: Db,
   userId: string,
   reportId: string,
+  // 같은 요청에서 이미 판정했으면 그 값을 넘긴다.
+  basis?: UsageBasis,
 ): Promise<{
   status: string;
   charged: boolean;
   tenantReason?: TenantDenyReason | null;
 }> {
-  // 스쿨멘토는 기관 한도에서 (growth_report, reportId) 당 한 번만 센다. 원장은 쓰지 않는다.
-  if (isSchoolmentorSite()) {
+  // 기관 이용권이면 기관 한도에서 (growth_report, reportId) 당 한 번만 센다. 원장은 쓰지 않는다.
+  if ((basis ?? (await readChargeBasis(db, userId))) === "tenant") {
     return consumeTenantUsage(db, userId, "growth", {
       kind: "growth_report",
       id: reportId,
@@ -356,8 +358,12 @@ export async function reverseCredit(
   userId: string,
   reportId: string,
 ): Promise<{ status: string; reversed: boolean }> {
-  // 스쿨멘토는 실패한 실행의 횟수를 돌려주지 않는다(결정 98.3).
-  if (isSchoolmentorSite()) {
+  // 기관 이용권으로 센 실행은 실패해도 횟수를 돌려주지 않는다(결정 98.3).
+  const basis = await readChargedBasis(db, userId, {
+    kind: "growth_report",
+    id: reportId,
+  });
+  if (basis === "tenant") {
     return { status: "tenant_no_reversal", reversed: false };
   }
   const raw = mustHave(

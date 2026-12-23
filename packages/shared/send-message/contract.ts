@@ -2,12 +2,6 @@
 
 import { z } from "zod";
 
-export type SendMessageErrorCode =
-  (typeof SEND_MESSAGE_ERROR)[keyof typeof SEND_MESSAGE_ERROR];
-
-/** 브라우저가 보내는 모양. */
-export type SendMessageInput = z.input<typeof sendMessageBody>;
-
 export type SendMessageResult = z.output<typeof sendMessageResultSchema>;
 
 /** 문자 발송 라우트의 도메인 problem code. 공통 코드는 packages/shared/http/codes.ts 다. */

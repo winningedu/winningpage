@@ -64,20 +64,20 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import * as esbuild from "esbuild";
-import React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import admissionHwpSections from "../apps/web/src/data/admissionHwpSections.json" with {
+import admissionHwpSections from "@winning/web/src/data/admissionHwpSections.json" with {
   type: "json",
 };
-import { HWP_SECTION_JSON_KEYS } from "../apps/web/src/lib/admissionDoc.js";
+import { HWP_SECTION_JSON_KEYS } from "@winning/web/src/lib/admissionDoc.js";
 import {
   buildHwpCategoryDoc,
   buildRawSectionDoc,
   clean,
   HWP_SECTION_HTML_KEYS,
   renderDocToHtml,
-} from "../apps/web/src/lib/admissionParsing.js";
+} from "@winning/web/src/lib/admissionParsing.js";
+import * as esbuild from "esbuild";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import golden from "../tests/fixtures/admission-html-golden.json" with {
   type: "json",
 };
@@ -104,7 +104,7 @@ const DIFF_CONTEXT = 200;
 // 조용히 스킵되는 회귀) 그 자체를 실패로 간주한다.
 const MIN_COMPARED_CELLS = 2481;
 
-/** @typedef {import("../apps/web/src/lib/admissionDoc.js").SectionKey} SectionKey */
+/** @typedef {import("@winning/web/src/lib/admissionDoc.js").SectionKey} SectionKey */
 /** @typedef {import("./build-admission-html-golden.mjs").GoldenEntry} GoldenEntry */
 /**
  * @typedef {{
@@ -257,7 +257,7 @@ export async function runDocEquivalenceVerification({ verbose = true } = {}) {
 
 /**
  * @param {string} key
- * @returns {key is import("../apps/web/src/lib/admissionDoc.js").SectionKey}
+ * @returns {key is import("@winning/web/src/lib/admissionDoc.js").SectionKey}
  */
 const isSectionKey = (key) => Object.hasOwn(HWP_SECTION_JSON_KEYS, key);
 // HWP_SECTION_HTML_KEYS 와 HWP_SECTION_JSON_KEYS 는 같은 6개 섹션 키를 갖는다.
@@ -618,7 +618,7 @@ async function loadAdmissionSectionView() {
   }
   const code = outputFile.text;
   const tmpFile = path.join(
-    REPO_ROOT,
+    __dirname,
     `.tmp-gate-b-verify-${Date.now()}-${Math.random().toString(36).slice(2)}.mjs`,
   );
   fs.writeFileSync(tmpFile, code);

@@ -2,7 +2,7 @@
 // HTTP 표준 미이행 검사: PR #491 이후 표준(CLAUDE.md api/, Code)으로 옮기지 않은 호출을 센다.
 //
 // 검사 대상: git 추적 파일 중 apps/web/src/, apps/api/, api/, packages/core/ 아래의 .ts .tsx .js .mjs
-// (.d.ts, 테스트, e2e 제외). TypeScript 컴파일러 API로 구문을 읽는다(타입 검사 없음).
+// (.d.ts, 테스트, vitest.config.ts, e2e 제외). TypeScript 컴파일러 API로 구문을 읽는다(타입 검사 없음).
 // 파일별, 분류별 적중 수를 scripts/http-legacy.baseline.json 에 고정하고, 그보다 늘면 실패한다.
 // 영역 이관 PR이 baseline을 0까지 줄인다. 절대 올리지 않는다.
 //
@@ -16,7 +16,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import ts from "typescript";
+import ts from "typescript-api";
 
 /**
  * @typedef {{ hono: boolean }} RuleContext
@@ -46,6 +46,7 @@ const EXEMPT = [
   /(^|\/)__tests__\//,
   /\/fixtures\//,
   /^e2e\//,
+  /(^|\/)vitest\.config\.ts$/,
 ];
 
 const NOT_DB_RECEIVER =

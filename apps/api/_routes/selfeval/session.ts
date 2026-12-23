@@ -54,7 +54,8 @@ import {
 } from "#api/_lib/selfeval/sessionBody.js";
 import { detailBody } from "#api/_lib/selfeval/view.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
-import type { UserEnv } from "#api/_lib/types.js";
+import type { UsageBasis, UserEnv } from "#api/_lib/types.js";
+import { readChargeBasis } from "#api/_lib/usageBasis.js";
 
 type Body = z.output<typeof sessionBody>;
 type CreateBody = Extract<Body, { action: "create" }>;
@@ -84,11 +85,12 @@ async function create(
   db: Db,
   userId: string,
   body: CreateBody,
+  basis: UsageBasis,
 ) {
   const { action: _action, ...basics } = body;
   const input = normalizeBasics(basics);
   // 세 읽기는 모두 사용자로 정해져 함께 시작하고, 결과는 확인 순서대로 본다(앞선 확인이 응답을 정하면 뒤 읽기는 쓰지 않는다).
-  const quotaRead = startEarly(readSelfevalQuota(db, userId));
+  const quotaRead = startEarly(readSelfevalQuota(db, userId, basis));
   const openRead = startEarly(loadOpenSession(db, userId));
   const snapshotRead = startEarly(loadGrowthSnapshot(db, userId));
   // 회차가 0 이면 생성 전에 막는다(명세 No.101). null 은 무제한이라 통과한다.
@@ -180,7 +182,8 @@ export const session = userFactory
   .post("/", guard, validate("json", sessionBody), async (c) => {
     const body = c.req.valid("json");
     const { supabaseAdmin: db, user: me } = c.var;
-    const access = await readSelfevalAccess(db, me.id);
+    const basis = await readChargeBasis(db, me.id);
+    const access = await readSelfevalAccess(db, me.id, basis);
     if (!access.allowed) {
       throw selfevalProblem(
         403,
@@ -189,7 +192,7 @@ export const session = userFactory
         tenantReasonExtra(access.tenantReason),
       );
     }
-    if (body.action === "create") return create(c, db, me.id, body);
+    if (body.action === "create") return create(c, db, me.id, body, basis);
     if (body.action === "update") return update(c, db, me.id, body);
     return discard(c, db, me.id, body);
   })

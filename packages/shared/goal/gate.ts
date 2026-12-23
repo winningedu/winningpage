@@ -3,7 +3,7 @@
 import { z } from "zod";
 
 /** 이용권 없음. 스쿨멘토는 기관 거부 사유(tenantReason)를 함께 싣는다. */
-export const notAllowedResponse = z.object({
+const notAllowedResponse = z.object({
   allowed: z.literal(false),
   tenantReason: z.string().optional(),
 });

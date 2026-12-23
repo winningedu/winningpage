@@ -3,8 +3,6 @@
 
 import { z } from "zod";
 
-export type ProgramEntryBody = z.input<typeof programEntryBody>;
-
 export const programEntryBody = z.object({ program_key: z.string().min(1) });
 
 export const programEntryResponse = z.looseObject({

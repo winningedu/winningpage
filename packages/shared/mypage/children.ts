@@ -13,7 +13,7 @@ const childService = z.object({
   expires_at: z.string().nullable(),
 });
 
-export const myChild = z.object({
+const myChild = z.object({
   link_id: z.string(),
   student_profile_id: z.string(),
   link_status: z.string(),

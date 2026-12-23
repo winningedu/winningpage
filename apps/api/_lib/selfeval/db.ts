@@ -31,9 +31,9 @@ import type {
   StudentProfileRow,
 } from "#api/_lib/selfeval/types.js";
 import type { SessionActivityWithRecord } from "#api/_lib/selfeval/view.js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
 import { consumeTenantUsage } from "#api/_lib/tenantUsage.js";
-import type { Db } from "#api/_lib/types.js";
+import type { Db, UsageBasis } from "#api/_lib/types.js";
+import { readChargeBasis, readChargedBasis } from "#api/_lib/usageBasis.js";
 
 interface FinishStepArgs {
   ok: boolean;
@@ -664,8 +664,12 @@ export async function reverseCredit(
   sessionId: string,
   reason: string,
 ): Promise<unknown> {
-  // 스쿨멘토는 실패한 실행의 횟수를 돌려주지 않는다(결정 98.3).
-  if (isSchoolmentorSite()) {
+  // 기관 이용권으로 센 실행은 실패해도 횟수를 돌려주지 않는다(결정 98.3).
+  const basis = await readChargedBasis(db, userId, {
+    kind: "selfeval_session",
+    id: sessionId,
+  });
+  if (basis === "tenant") {
     return { status: "tenant_no_reversal", reversed: false };
   }
   return rpcData(
@@ -683,9 +687,11 @@ export async function consumeCredit(
   userId: string,
   sessionId: string,
   reason: string,
+  // 같은 요청에서 이미 판정했으면 그 값을 넘긴다.
+  basis?: UsageBasis,
 ): Promise<unknown> {
-  // 스쿨멘토는 기관 한도에서 (selfeval_session, sessionId) 당 한 번만 센다. 원장은 쓰지 않는다.
-  if (isSchoolmentorSite()) {
+  // 기관 이용권이면 기관 한도에서 (selfeval_session, sessionId) 당 한 번만 센다. 원장은 쓰지 않는다.
+  if ((basis ?? (await readChargeBasis(db, userId))) === "tenant") {
     return consumeTenantUsage(db, userId, "selfeval", {
       kind: "selfeval_session",
       id: sessionId,

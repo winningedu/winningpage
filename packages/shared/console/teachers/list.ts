@@ -14,7 +14,7 @@ export const listQuerySchema = accountsQuerySchema.extend({
 export const accountStatusSchema = z.enum(["active", "inactive", "unissued"]);
 
 /** 담임이 없는 학급은 teacher 가 null, 학급이 없는 담임은 classId 가 null 인 한 줄이다. */
-export const rosterRowSchema = z.object({
+const rosterRowSchema = z.object({
   classId: z.string().nullable(),
   grade: z.string().nullable(),
   groupName: z.string().nullable(),
@@ -27,7 +27,7 @@ export const rosterRowSchema = z.object({
 });
 
 /** 선택 삭제와 조건 일괄 삭제의 후보(학교 관리자 포함). 쪽에 걸리지 않는다. */
-export const teacherSummarySchema = z.object({
+const teacherSummarySchema = z.object({
   id: z.string(),
   name: z.string(),
   role: z.enum(["homeroom", "school_admin"]),
