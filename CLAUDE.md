@@ -43,7 +43,7 @@ pnpm monorepo (`pnpm-workspace.yaml`: `apps/*`, `packages/*`, `scripts`, `tests`
 ## api/ and apps/api/
 
 - Root `api/` holds only thin Vercel entry files (function `config` stays there; `api/app.ts`, `api/app-30.ts`, `api/app-60.ts` exist only at the root, the other entries re-export a body in `apps/api`).
-- `api/tsconfig.json` repeats `strict`, `module`, and `moduleResolution` on purpose. The Vercel function builder looks for `module` only in that file, not in what it `extends`, and forces `strict` off when it is missing, so the function build fails while `pnpm typecheck:api` passes.
+- `api/tsconfig.json` repeats `strict`, `module`, and `moduleResolution` on purpose. Keep `typeRoots` next to `types`: without it the Vercel builder (TypeScript 7 executable) cannot find the `node` types and every function build fails while `pnpm typecheck:api` passes. The Vercel function builder looks for `module` only in that file, not in what it `extends`, and forces `strict` off when it is missing, so the function build fails while `pnpm typecheck:api` passes.
 - `apps/api/_lib/` holds shared server modules. All non-route server code goes here.
 - `#api/` specifiers use the `.js` extension. `.ts` breaks production.
 - Endpoints are Hono routes with RFC 9457 errors (`application/problem+json`, always a `code`) and zod input through `validate()`. Success bodies are the resource itself with no `ok` field; lists are wrapped in an object (`{ items }`).
