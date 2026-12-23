@@ -21,6 +21,7 @@ import { startEarly } from "@winning/core/concurrency/startEarly.js";
 import {
   addDaysYMD,
   getDayIndexFromYMDServer,
+  isMiddleStudent,
   VIRTUAL_DAY_NAMES,
 } from "@winning/core/goal/calc/index.js";
 import { WEEKDAY_LABELS } from "@winning/core/goal/planUtils.js";
@@ -261,6 +262,9 @@ async function buildPromptInput(
     schoolType: studentRow.school_type || "",
     grade: studentRow.grade || "",
     currentScore: toNum(studentRow.current_score, null),
+    middleRawScore: isMiddleStudent(studentRow.school_type, studentRow.grade)
+      ? toNum(studentRow.naesin_scores?.priorNaesinGrade, null)
+      : null,
     currentMogo: toNum(studentRow.current_mogo, null),
     convertedGrade: toNum(studentRow.converted_grade, null),
     idealName: studentRow.ideal_university
