@@ -6,7 +6,6 @@ import {
 } from "@tanstack/react-query";
 import { ymdIn } from "@winning/core/time/day.js";
 import { browserTimeZone } from "@winning/core/time/zone.js";
-import { DEFAULT_PAGE_SIZE } from "@winning/shared/common/pagination.js";
 import type { SectionContact } from "@winning/shared/sections/contract.js";
 import { ChevronDown, Download, Plus, RefreshCw } from "lucide-react";
 import {
@@ -1326,13 +1325,13 @@ export function AdminSectionRoute({ section }: { section: string }) {
     if (listError) reportAdminError(`${config.title} 조회 실패`, listError);
   }, [listError, config.title]);
 
-  // 삭제 등으로 총 건수가 줄어 현재 페이지가 범위를 벗어나면 마지막 페이지로 당긴다.
+  // 없는 쪽(삭제로 총 건수가 줄었거나 주소를 직접 쓴 경우)이면 1쪽으로 옮긴다.
+  const missingPage =
+    paginate && page > 1 && listData?.items.length === 0 && listData.total > 0;
   // biome-ignore lint/correctness/useExhaustiveDependencies: patchList 는 렌더마다 새로 만들어지지만 부르는 시점의 것이면 충분하다
   useEffect(() => {
-    if (!config.serverPaginate || totalCount === 0) return;
-    const lastPage = Math.max(1, Math.ceil(totalCount / DEFAULT_PAGE_SIZE));
-    if (page > lastPage) patchList({ page: lastPage }, true);
-  }, [config.serverPaginate, totalCount, page]);
+    if (missingPage) patchList({ page: 1 }, true);
+  }, [missingPage]);
 
   // uploadImage는 컴포넌트 상태에 의존하지 않는 순수 함수라 모듈 스코프로 뺐다 — PremiumBookAdmin의
   // 제네릭 개별 페이지 편집(AdminForm onUpload)에서도 그대로 재사용한다. 정의는 파일 하단, Admin() 선언

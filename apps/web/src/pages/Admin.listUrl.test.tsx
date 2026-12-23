@@ -1,12 +1,13 @@
 // 엔진 섹션 목록 상태(쪽, 검색어, 필터)가 주소에 실려 새로고침과 뒤로가기에서 되살아나는지 확인한다.
 
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const engine = vi.hoisted(() => ({
   fetchSectionList: vi.fn(),
   fetchSectionRow: vi.fn(),
+  deleteSectionRow: vi.fn(),
 }));
 
 vi.mock("@/pages/admin/engine/api", async (importOriginal) => ({
@@ -31,6 +32,7 @@ vi.mock("@/pages/admin/shared/adminSession", () => ({
 }));
 
 import { renderSectionRoutes } from "@/pages/admin/engine/testRouter";
+import { ConfirmAdminHost } from "@/pages/admin/shared/confirmAdmin";
 
 const RESULT = { id: 1, university_name: "가나대" };
 
@@ -87,14 +89,51 @@ describe("서버 페이지 목록의 주소 상태", () => {
     );
   });
 
-  it("총 건수보다 큰 쪽은 마지막 쪽으로 당기고 주소에도 반영한다", async () => {
-    engine.fetchSectionList.mockResolvedValue({ items: [RESULT], total: 25 });
+  it("없는 쪽이면 1쪽으로 옮기고 주소에도 반영한다", async () => {
+    engine.fetchSectionList.mockImplementation(
+      async (_key, { page }: { page: number }) => ({
+        items: page === 1 ? [RESULT] : [],
+        total: 45,
+      }),
+    );
     const { router } = renderSectionRoutes(
       "admissionResults",
       "/admin/admissionResults?page=9",
     );
 
-    await waitFor(() => expect(searchOf(router).get("page")).toBe("2"));
+    await screen.findByText("가나대");
+    expect(searchOf(router).has("page")).toBe(false);
+  });
+
+  it("마지막 쪽의 마지막 행을 지우면 1쪽을 보인다", async () => {
+    let total = 21;
+    engine.fetchSectionList.mockImplementation(
+      async (_key, { page }: { page: number }) => {
+        if (page === 1) return { items: [RESULT], total };
+        const last = { id: 21, university_name: "끝대" };
+        return { items: total === 21 ? [last] : [], total };
+      },
+    );
+    engine.fetchSectionRow.mockResolvedValue({ id: 21 });
+    engine.deleteSectionRow.mockImplementation(async () => {
+      total = 20;
+    });
+    const { router } = renderSectionRoutes(
+      "admissionResults",
+      "/admin/admissionResults?page=2",
+      { extras: <ConfirmAdminHost /> },
+    );
+    await screen.findByText("끝대");
+
+    fireEvent.click(screen.getByRole("button", { name: "삭제" }));
+    fireEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "삭제",
+      }),
+    );
+
+    await screen.findByText("가나대");
+    expect(searchOf(router).has("page")).toBe(false);
   });
 
   it("수정 화면에서 취소하면 쪽과 검색어가 그대로인 목록으로 돌아온다", async () => {
