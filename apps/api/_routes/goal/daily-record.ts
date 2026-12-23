@@ -514,14 +514,14 @@ async function handlePost(
   // "오늘의 공부 기록" 페이지(#26, studyHours를 아예 입력받지 않는다)가
   // existing?.study_hours만 보고, 타이머만 쓰고 카드에서 수기 입력을 한 번도 안 한
   // 학생은 항상 0으로 떨어져 아래 no_study_time 게이트에 막힌다.
-  // 사 #49 — 스쿨멘토는 0을 허용하므로, 타이머 병합(max)이 삼켜 버리는 음수 입력을 먼저 막는다.
+  // 0시간 기록을 받으면 타이머 병합(max)이 삼켜 버리는 음수 입력을 먼저 막는다(사 #49).
   const { goalZeroHourRecord } = siteConfigOrClosed().features;
   if (goalZeroHourRecord && studyHoursInput < 0) {
     return goalFail(c, 400, { reason: "no_study_time" });
   }
   studyHoursInput = mergeStudyHoursWithTimer(studyHoursInput, timerHours);
 
-  // 사 #49 — 스쿨멘토는 공부하지 않은 날도 0시간으로 저장한다(결정 107-15). 위닝은 기존대로 막는다.
+  // 0시간 기록을 받으면 공부하지 않은 날도 0시간으로 저장하고, 아니면 0시간을 막는다(사 #49, 결정 107-15).
   if (
     !Number.isFinite(studyHoursInput) ||
     studyHoursInput < 0 ||
