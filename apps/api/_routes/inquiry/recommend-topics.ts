@@ -74,6 +74,7 @@ import { gradeNote } from "#api/_lib/inquiry/stage.js";
 import type { GenerationSpec, TopicRow } from "#api/_lib/inquiry/types.js";
 import { validateTopicsResponse } from "#api/_lib/inquiry/validation.js";
 import { toTopicView } from "#api/_lib/inquiry/views.js";
+import { readChargeBasis } from "#api/_lib/usageBasis.js";
 
 const NOT_CHARGED_NOTE = " 이용 횟수는 차감되지 않았어요.";
 
@@ -109,7 +110,10 @@ export const recommendTopics = userFactory
 
     // 미차감 세션은 선점 전에 이용권을 확인한다. 거절된 요청이 시도 횟수를 올리지 않는다.
     const uncharged = row.status === "draft";
-    const access = uncharged ? await readInquiryAccess(db, userId) : null;
+    const basis = await readChargeBasis(db, userId);
+    const access = uncharged
+      ? await readInquiryAccess(db, userId, basis)
+      : null;
     if (access && !access.allowed) throw noEntitlement(access.tenantReason);
 
     const nowIso = new Date().toISOString();
@@ -184,7 +188,7 @@ export const recommendTopics = userFactory
           {
             saveTopicRound: (rows) =>
               saveTopicRound(db, userId, sessionId, round, rows, deps.now()),
-            consume: () => consumeCredit(db, sessionId, userId),
+            consume: () => consumeCredit(db, sessionId, userId, basis),
             markInProgress: () => markSessionInProgress(db, userId, sessionId),
           },
           {
@@ -206,7 +210,7 @@ export const recommendTopics = userFactory
     }
 
     // 이용 횟수 읽기는 갱신된 세션에 기대지 않으므로 세션 읽기와 함께 시작한다.
-    const quotaRead = startEarly(readInquiryQuota(db, userId));
+    const quotaRead = startEarly(readInquiryQuota(db, userId, basis));
     const fresh = await loadSession(db, userId, sessionId);
     if (!fresh) {
       throw new Error(`inquiry_sessions ${sessionId}: 생성 뒤 행이 없습니다.`);

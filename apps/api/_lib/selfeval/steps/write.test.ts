@@ -541,6 +541,23 @@ describe("runWrite", () => {
     expect(out).toEqual({ kind: "quota_exhausted" });
   });
 
+  it("모델 호출 중에 판정이 달라져도 첫 판정 값이 차감까지 간다", async () => {
+    vi.stubEnv("SITE", "schoolmentor");
+    callStructured.mockImplementation(async () => {
+      vi.stubEnv("SITE", "winning");
+      return { text: modelJson(), finishReason: "STOP" };
+    });
+    mocks.loadReports.mockResolvedValue([reportRow({ id: "r9", revision: 1 })]);
+
+    await runWrite(db, "u1", session(), [], deps());
+
+    expect(mocks.consumeCredit.mock.calls.map((c) => c.slice(3))).toEqual([
+      ["selfeval:reserve", "tenant"],
+      ["selfeval:write-success", "tenant"],
+    ]);
+    vi.unstubAllEnvs();
+  });
+
   it("성공 뒤 차감과 저장된 리포트 읽기를 함께 시작한다", async () => {
     let release: () => void = () => {};
     const gate = new Promise<void>((resolve) => {
@@ -582,6 +599,7 @@ describe("runWrite", () => {
       "u1",
       "s1",
       "selfeval:write-success",
+      "personal",
     );
     const patch = mocks.finishStep.mock.calls[0]?.[4].patch;
     expect(patch.regenerate_increment).toBeUndefined();
