@@ -25,7 +25,6 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@google/genai": "^1.0.0",
     "@vercel/node": "^5.10.0",
     "xlsx": "catalog:"
   }
