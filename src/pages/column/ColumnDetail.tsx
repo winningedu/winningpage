@@ -1,27 +1,16 @@
-import {
-  ChevronRight,
-  ExternalLink,
-  Link as LinkIcon,
-  Share2,
-} from "lucide-react";
+import { ChevronRight, Link as LinkIcon, Share2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
-import ColumnBanner from "@/components/column/ColumnBanner";
-import ColumnBody, { hasBlockContent } from "@/components/column/ColumnBody";
+import ColumnArticle from "@/components/column/ColumnArticle";
 import ColumnCard from "@/components/column/ColumnCard";
-import YoutubePlayer from "@/components/YoutubePlayer";
 import { site } from "@/config/site";
 import { useColumn, useColumnCategories, useColumns } from "@/lib/board/hooks";
-import { withDedupedKeys } from "@/lib/reactKeys";
 import { useQueryErrorLog } from "@/lib/site/hooks";
 import {
   ALL_CATEGORY,
   type ColumnRow,
   getCategoryLabel,
-  getCoverUrl,
-  normalizeImageUrls,
 } from "@/pages/column/columnData";
-import { getVideoId } from "@/pages/column/kind";
 
 const RELATED_PAGE_SIZE = 4;
 
@@ -49,12 +38,6 @@ export default function ColumnDetail() {
     setCopied(false);
     setRelatedStart(0);
   }
-
-  const coverUrl = post ? getCoverUrl(post) : "";
-  const remainingImages = post ? normalizeImageUrls(post).slice(1) : [];
-  const hasBlocks = hasBlockContent(post);
-  const linkUrl = typeof post?.link_url === "string" ? post.link_url : "";
-  const videoId = post ? getVideoId(post) : null;
 
   const relatedRows = useMemo(() => {
     if (!post) return [];
@@ -119,116 +102,47 @@ export default function ColumnDetail() {
     );
   }
 
-  const titleBlock = (
-    <div className="flex flex-col gap-2">
-      <Link
-        to="/info/column"
-        className="w-fit text-base font-semibold leading-[1.4] tracking-[-0.02em] text-accent"
-      >
-        {site.columnTitle}
-      </Link>
-
-      <div className="flex items-start justify-between gap-6">
-        <h1 className="break-keep text-3xl font-semibold leading-[1.3] tracking-[-0.02em] text-ink sm:text-[2.25rem]">
-          {post.title}
-        </h1>
-
-        <div className="relative shrink-0">
-          <button
-            type="button"
-            onClick={handleShareClick}
-            aria-label="공유하기"
-            className="flex h-12 w-12 items-center justify-center rounded-full text-ink transition-colors hover:bg-[#F4F4F4]"
-          >
-            <Share2 size={24} />
-          </button>
-
-          {sharePopoverOpen && (
-            <div className="absolute right-0 top-14 z-10 flex w-29.25 flex-col items-center gap-2 rounded-2xl bg-white p-4 shadow-[0_0.5rem_1.5rem_rgba(0,0,0,0.15)]">
-              <button
-                type="button"
-                onClick={handleCopyLink}
-                aria-label="링크 복사"
-                className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F4F4F4] text-ink"
-              >
-                <LinkIcon size={35} />
-              </button>
-              <span className="text-xs font-medium text-[#7A7A7A]">
-                {copied ? "복사되었습니다" : "링크 복사"}
-              </span>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-
   return (
     <main className="bg-white pt-16">
-      {coverUrl ? (
-        <>
-          <ColumnBanner src={coverUrl} alt={post.title || ""} />
-          <section className="mt-16 md:mt-25">
-            <div className="mx-auto w-full max-w-content px-5 sm:px-8">
-              {titleBlock}
-            </div>
-          </section>
-        </>
-      ) : (
-        <div className="flex h-104 w-full flex-col justify-end bg-[#F4F4F4] pb-10 md:h-136 md:pb-25">
-          <div className="mx-auto w-full max-w-content px-5 sm:px-8">
-            {titleBlock}
-          </div>
-        </div>
-      )}
-
-      <section>
-        <div className="mx-auto w-full max-w-content px-5 sm:px-8">
-          {videoId && post && (
-            <div className="mt-16 md:mt-24">
-              <YoutubePlayer
-                key={videoId}
-                videoId={videoId}
-                title={post.title || ""}
-              />
-            </div>
-          )}
-          {linkUrl && !videoId && (
-            <a
-              href={linkUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-16 inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-white md:mt-24"
+      <ColumnArticle
+        post={post}
+        label={
+          <Link
+            to="/info/column"
+            className="w-fit text-base font-semibold leading-[1.4] tracking-[-0.02em] text-accent"
+          >
+            {site.columnTitle}
+          </Link>
+        }
+        action={
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              onClick={handleShareClick}
+              aria-label="공유하기"
+              className="flex h-12 w-12 items-center justify-center rounded-full text-ink transition-colors hover:bg-[#F4F4F4]"
             >
-              바로가기
-              <ExternalLink size={16} aria-hidden="true" />
-            </a>
-          )}
-          <ColumnBody
-            post={post}
-            className={
-              linkUrl
-                ? "mt-8"
-                : `mt-16 ${coverUrl ? "md:mt-24" : "md:mt-23.75"}`
-            }
-          />
+              <Share2 size={24} />
+            </button>
 
-          {remainingImages.length > 0 && !hasBlocks && (
-            <div className="mt-10 space-y-5">
-              {withDedupedKeys(remainingImages).map(
-                ({ item: url, key }, index) => (
-                  <img
-                    key={key}
-                    src={url}
-                    alt={`${post.title || ""} 이미지 ${index + 2}`}
-                    className="w-full rounded-xl object-cover"
-                  />
-                ),
-              )}
-            </div>
-          )}
-        </div>
-      </section>
+            {sharePopoverOpen && (
+              <div className="absolute right-0 top-14 z-10 flex w-29.25 flex-col items-center gap-2 rounded-2xl bg-white p-4 shadow-[0_0.5rem_1.5rem_rgba(0,0,0,0.15)]">
+                <button
+                  type="button"
+                  onClick={handleCopyLink}
+                  aria-label="링크 복사"
+                  className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F4F4F4] text-ink"
+                >
+                  <LinkIcon size={35} />
+                </button>
+                <span className="text-xs font-medium text-[#7A7A7A]">
+                  {copied ? "복사되었습니다" : "링크 복사"}
+                </span>
+              </div>
+            )}
+          </div>
+        }
+      />
 
       {relatedRows.length > 0 && (
         <section className="mt-20 pb-20 sm:pb-24 md:mt-25 md:pb-33">
