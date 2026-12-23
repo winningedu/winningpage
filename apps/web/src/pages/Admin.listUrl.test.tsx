@@ -344,3 +344,22 @@ describe("미검토 필터의 주소 상태", () => {
     expect(searchOf(router).has("stale")).toBe(false);
   });
 });
+
+describe("서버 페이지가 아닌 목록의 검색어", () => {
+  it("25자를 넘겨도 자르지 않고 주소에 쓴다(입력과 검색 버튼)", async () => {
+    const { router } = renderSectionRoutes(
+      "refundRequests",
+      "/admin/refundRequests",
+    );
+    const input = await screen.findByRole("textbox");
+
+    fireEvent.change(input, { target: { value: "가".repeat(30) } });
+    await waitFor(() =>
+      expect(searchOf(router).get("q")).toBe("가".repeat(30)),
+    );
+
+    fireEvent.change(input, { target: { value: "나".repeat(40) } });
+    fireEvent.click(screen.getByRole("button", { name: "검색" }));
+    expect(searchOf(router).get("q")).toBe("나".repeat(40));
+  });
+});

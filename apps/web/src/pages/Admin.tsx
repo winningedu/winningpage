@@ -1287,9 +1287,14 @@ export function AdminSectionRoute({ section }: { section: string }) {
   // 결과가 5페이지에 못 미쳐 빈 목록이 뜬다. 한 번의 주소 갱신이라 조회도 1회다.
   // 타이핑마다 히스토리를 쌓지 않으려고 replace 로 쓴다.
   const writtenQ = useRef(listState.q);
+  // 화면이 거르는 섹션은 친 검색어 전부로 거르므로 서버가 찾는 섹션만 25자로 자른다.
+  function searchWord() {
+    const typed = keyword.trim();
+    return paginate ? cutKeyword(typed) : typed;
+  }
   // biome-ignore lint/correctness/useExhaustiveDependencies: patchList 는 렌더마다 새로 만들어지지만 타이머가 부르는 시점의 것이면 충분하다.
   useEffect(() => {
-    const term = cutKeyword(keyword.trim());
+    const term = searchWord();
     if (!isList || term === searchTerm) return undefined;
     const timer = setTimeout(() => {
       writtenQ.current = term;
@@ -1941,7 +1946,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
                       size="lg"
                       type="button"
                       onClick={() => {
-                        const term = cutKeyword(keyword.trim());
+                        const term = searchWord();
                         writtenQ.current = term;
                         patchList({ q: term, page: 1 }, true);
                       }}
