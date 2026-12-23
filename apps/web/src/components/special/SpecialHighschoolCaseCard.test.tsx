@@ -41,14 +41,20 @@ describe("SpecialHighschoolCaseCard 크림+골드 톤", () => {
   });
 
   it("메타 색 토큰은 참조 이미지 실측값이다", () => {
-    const css = readFileSync("apps/web/src/index.css", "utf8");
+    const css = readFileSync(
+      `${import.meta.dirname}/../../../../../apps/web/src/index.css`,
+      "utf8",
+    );
     expect(css).toContain("--color-gold-text: #9a6a00;");
     expect(css).toContain("--color-taupe: #7c6c4d;");
     expect(css).not.toContain("--color-cream-label");
   });
 
   it("골드 토큰은 참조 이미지 실측값이다", () => {
-    const css = readFileSync("apps/web/src/index.css", "utf8");
+    const css = readFileSync(
+      `${import.meta.dirname}/../../../../../apps/web/src/index.css`,
+      "utf8",
+    );
     expect(css).toContain("--color-gold-tab: #e3a008;");
     expect(css).toContain("--color-gold-light: #f2c75c;");
   });

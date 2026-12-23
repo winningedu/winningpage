@@ -9,6 +9,7 @@ pnpm monorepo (`pnpm-workspace.yaml`: `apps/*`, `packages/*`).
 - `apps/web` (`@winning/web`): the browser app (`src/`, `public/`, `index.html`, `vite.config.js`).
 - `apps/api` (`@winning/api`): server code.
 - `packages/shared` (`@winning/shared`): zod contracts. `packages/core` (`@winning/core`): pure logic.
+- Tests: each package has its own `vitest.config.ts`, and the root `vitest.config.ts` collects them (`projects`) plus `tests/`, `scripts/`, `supabase/`, `e2e/`. Shared settings live in `vitest.base.ts`, `vitest.node.ts`, `vitest.dom.ts`; package configs inherit them with `extends` path strings. Tests resolve file paths from `import.meta.dirname`, never `process.cwd()`. `pnpm --filter @winning/web test` runs one package.
 - `api/`: Vercel entry files only. `vercel.json` stays at the root.
 - `supabase/`, `scripts/`, `tests/`, `e2e/`, `docs/` stay at the root.
 
