@@ -1052,6 +1052,9 @@ export function AdminSectionRoute({ section }: { section: string }) {
   const navigationStartedAt = listNavigationStartedAt(listOptions.queryKey);
   const listQuery = useQuery({
     ...listOptions,
+    // 새 쪽이 올 때까지 같은 섹션의 이전 쪽을 남긴다.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2] === activeKey ? previous : undefined,
     enabled: listEnabled && isList,
     refetchOnWindowFocus: false,
     ...(navigationStartedAt !== undefined && {
@@ -1093,7 +1096,13 @@ export function AdminSectionRoute({ section }: { section: string }) {
     listOptions.queryKey,
     navigationStartedAt,
   );
-  const loading = listEnabled && isList && listSkeleton;
+  // 서버 페이지 섹션은 행을 한 번 보인 뒤의 쪽, 검색어 이동에는 스켈레톤 대신 있던 행을 둔다.
+  const [openedKey, setOpenedKey] = useState<string>();
+  const loading =
+    listEnabled &&
+    isList &&
+    (paginate && openedKey === activeKey ? listQuery.isPending : listSkeleton);
+  if (!loading && listData && openedKey !== activeKey) setOpenedKey(activeKey);
   // 사용자가 직접 한 등록, 수정, 삭제와 [초기화] 뒤에는 목록 쿼리를 비우고 다시 받아
   // 옛 행 대신 스켈레톤 뒤에 새 행을 보인다. 수정 화면의 행 쿼리(row)는 건드리지 않는다.
   function loadRows() {
@@ -1327,7 +1336,11 @@ export function AdminSectionRoute({ section }: { section: string }) {
 
   // 없는 쪽(삭제로 총 건수가 줄었거나 주소를 직접 쓴 경우)이면 1쪽으로 옮긴다.
   const missingPage =
-    paginate && page > 1 && listData?.items.length === 0 && listData.total > 0;
+    paginate &&
+    page > 1 &&
+    !listQuery.isPlaceholderData &&
+    listData?.items.length === 0 &&
+    listData.total > 0;
   // biome-ignore lint/correctness/useExhaustiveDependencies: patchList 는 렌더마다 새로 만들어지지만 부르는 시점의 것이면 충분하다
   useEffect(() => {
     if (missingPage) patchList({ page: 1 }, true);
@@ -2004,40 +2017,48 @@ export function AdminSectionRoute({ section }: { section: string }) {
                 label={`${config.title} 목록을 불러오는 중입니다.`}
               />
             ) : (
-              <AdminTable
-                config={tableConfig}
-                rows={shownRows}
-                page={page}
-                setPage={setPage}
-                totalCount={totalCount}
-                onEdit={editRow}
-                onDelete={deleteRow}
-                {...(refundRowKind && {
-                  rowActions: (row: AdminRow) => (
-                    <RefundRowActions
-                      kind={refundRowKind}
-                      row={row}
-                      canProcess={canProcessRefund}
-                      onChanged={refreshRefunds}
-                    />
-                  ),
-                })}
-                {...(config.revealContact && {
-                  rowActions: (row: AdminRow) => (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => toggleContact(row)}
-                    >
-                      {revealed[String(row.id)] ? "번호 가리기" : "번호 보기"}
-                    </Button>
-                  ),
-                })}
-                onOpenSection={openRowSection}
-                // view 권한이면 대학명 셀이 메타 수정 창을 열지 않는다(저장이 403 으로 막힌다).
-                {...(!config.readOnly && { onOpenMetaEdit: openMetaEdit })}
-                onMarkReviewed={markReviewed}
-              />
+              <div
+                aria-busy={listQuery.isPlaceholderData}
+                className={
+                  listQuery.isPlaceholderData ? "opacity-60" : undefined
+                }
+              >
+                <AdminTable
+                  config={tableConfig}
+                  rows={shownRows}
+                  page={page}
+                  // 이전 쪽이 보이는 동안 또 넘기면 쪽을 건너뛴다.
+                  setPage={listQuery.isPlaceholderData ? () => {} : setPage}
+                  totalCount={totalCount}
+                  onEdit={editRow}
+                  onDelete={deleteRow}
+                  {...(refundRowKind && {
+                    rowActions: (row: AdminRow) => (
+                      <RefundRowActions
+                        kind={refundRowKind}
+                        row={row}
+                        canProcess={canProcessRefund}
+                        onChanged={refreshRefunds}
+                      />
+                    ),
+                  })}
+                  {...(config.revealContact && {
+                    rowActions: (row: AdminRow) => (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => toggleContact(row)}
+                      >
+                        {revealed[String(row.id)] ? "번호 가리기" : "번호 보기"}
+                      </Button>
+                    ),
+                  })}
+                  onOpenSection={openRowSection}
+                  // view 권한이면 대학명 셀이 메타 수정 창을 열지 않는다(저장이 403 으로 막힌다).
+                  {...(!config.readOnly && { onOpenMetaEdit: openMetaEdit })}
+                  onMarkReviewed={markReviewed}
+                />
+              </div>
             )}
 
             {metaEditRow && (

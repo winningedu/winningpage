@@ -1,7 +1,13 @@
 // 엔진 섹션 목록 상태(쪽, 검색어, 필터)가 주소에 실려 새로고침과 뒤로가기에서 되살아나는지 확인한다.
 
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const engine = vi.hoisted(() => ({
@@ -31,6 +37,7 @@ vi.mock("@/pages/admin/shared/adminSession", () => ({
   getFreshSupabaseAccessTokenOrSignOut: async () => "token",
 }));
 
+import { AdminSectionRoute } from "@/pages/Admin";
 import { renderSectionRoutes } from "@/pages/admin/engine/testRouter";
 import { ConfirmAdminHost } from "@/pages/admin/shared/confirmAdmin";
 
@@ -134,6 +141,66 @@ describe("서버 페이지 목록의 주소 상태", () => {
 
     await screen.findByText("가나대");
     expect(searchOf(router).has("page")).toBe(false);
+  });
+
+  it("쪽을 넘기는 동안 이전 쪽을 흐리게 두고, 다음을 다시 눌러도 쪽을 건너뛰지 않는다", async () => {
+    let release = () => {};
+    const hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    engine.fetchSectionList.mockImplementation(
+      async (_key, { page }: { page: number }) => {
+        if (page === 1) return { items: [RESULT], total: 100 };
+        await hold;
+        return { items: [{ id: 2, university_name: "다라대" }], total: 100 };
+      },
+    );
+    const { router, container } = renderSectionRoutes(
+      "admissionResults",
+      "/admin/admissionResults",
+    );
+    await screen.findByText("가나대");
+
+    fireEvent.click(screen.getByRole("button", { name: "다음 페이지" }));
+    await waitFor(() =>
+      expect(container.querySelector("[aria-busy='true']")).not.toBeNull(),
+    );
+    expect(screen.getByText("가나대")).toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: /불러오는 중/ })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "다음 페이지" }));
+    expect(searchOf(router).get("page")).toBe("2");
+
+    release();
+    await screen.findByText("다라대");
+    expect(container.querySelector("[aria-busy='true']")).toBeNull();
+  });
+
+  it("섹션을 바꾸면 앞 섹션의 행이 보이지 않는다", async () => {
+    engine.fetchSectionList.mockImplementation(async (key: string) => {
+      if (key === "goalUniversityCuts") await new Promise(() => {});
+      return { items: [RESULT], total: 50 };
+    });
+    const { router } = renderSectionRoutes(
+      "admissionResults",
+      "/admin/admissionResults",
+      {
+        extraRoutes: [
+          {
+            path: "/admin/goalUniversityCuts",
+            element: <AdminSectionRoute section="goalUniversityCuts" />,
+          },
+        ],
+      },
+    );
+    await screen.findByText("가나대");
+
+    await act(() => router.navigate("/admin/goalUniversityCuts"));
+
+    expect(
+      await screen.findByRole("status", { name: /불러오는 중/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("가나대")).toBeNull();
   });
 
   it("수정 화면에서 취소하면 쪽과 검색어가 그대로인 목록으로 돌아온다", async () => {

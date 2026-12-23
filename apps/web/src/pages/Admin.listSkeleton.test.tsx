@@ -186,6 +186,39 @@ describe("Admin 엔진 목록 스켈레톤", () => {
   });
 });
 
+describe("Admin 서버 페이지 목록 스켈레톤", () => {
+  it("받았던 쪽으로 돌아갈 때는 스켈레톤 없이 받아 둔 행을 보인다", async () => {
+    let calls = 0;
+    engine.fetchSectionList.mockImplementation(
+      async (_key, { page }: { page: number }) => {
+        calls += 1;
+        // 돌아온 1쪽의 재조회는 끝나지 않게 둔다.
+        if (calls > 2) await new Promise(() => {});
+        const name = page === 1 ? "가나대" : "다라대";
+        return { items: [{ id: page, university_name: name }], total: 100 };
+      },
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/admin/admissionResults"]}>
+          <SectionEditAccessProvider value={true}>
+            <AdminSectionRoute section="admissionResults" />
+          </SectionEditAccessProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await screen.findByText("가나대");
+    fireEvent.click(screen.getByRole("button", { name: "다음 페이지" }));
+    await screen.findByText("다라대");
+
+    fireEvent.click(screen.getByRole("button", { name: "이전 페이지" }));
+    await waitFor(() => expect(calls).toBe(3));
+
+    expect(screen.getByText("가나대")).toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: /불러오는 중/ })).toBeNull();
+  });
+});
+
 describe("Admin 엔진 수정 화면 스켈레톤", () => {
   it("수정할 행을 받는 동안 필드 수만큼의 상세 스켈레톤을 보인다", async () => {
     renderPopups("/admin/popups/7");
