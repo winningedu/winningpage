@@ -4,7 +4,6 @@ import { describe, expect, test } from "vitest";
 import { zodIssuesToErrors } from "#shared/http/problem.js";
 import {
   SECTION_EXPORT_FROM_MAX,
-  SECTION_SEARCH_MAX_LENGTH,
   sectionExportQuery,
   sectionExportSchema,
   sectionListQuery,
@@ -27,14 +26,10 @@ describe("sectionListQuery", () => {
     expect(sectionListQuery.safeParse({ page: "1.5" }).success).toBe(false);
   });
 
-  test("q 는 100자까지만 받는다", () => {
-    const q = (length: number) => ({ q: "가".repeat(length) });
-    expect(
-      sectionListQuery.safeParse(q(SECTION_SEARCH_MAX_LENGTH)).success,
-    ).toBe(true);
-    expect(
-      sectionListQuery.safeParse(q(SECTION_SEARCH_MAX_LENGTH + 1)).success,
-    ).toBe(false);
+  test("긴 q 는 앞 25자로 자른다", () => {
+    const q = "가".repeat(101);
+    expect(sectionListQuery.parse({ q }).q).toBe("가".repeat(25));
+    expect(sectionExportQuery.parse({ q }).q).toBe("가".repeat(25));
   });
 });
 
