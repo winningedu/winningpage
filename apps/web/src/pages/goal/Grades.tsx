@@ -21,9 +21,9 @@ import {
   improvementDelta,
   latestKpi,
   middleBaselineRow,
-  middleRawScore,
   mockBaselineRow,
   naesinBaselineRow,
+  priorRawScore,
   rawGradeNote,
   round1,
   toTableRows,
@@ -266,7 +266,7 @@ export default function Grades() {
     mockRecords,
   } = state;
   // 중학생은 설문에서 넣은 원점수를 그대로 보인다.
-  const rawBaseline = isMiddle ? middleRawScore(naesinInput) : null;
+  const rawBaseline = isMiddle ? priorRawScore(naesinInput) : null;
 
   // .find()는 항상 T | undefined를 돌려주므로(editingXxxTerm이 존재해도 배열에서 방금
   // 지워졌을 수 있음), exactOptionalPropertyTypes 아래서 모달 props로 안전하게 넘기려면

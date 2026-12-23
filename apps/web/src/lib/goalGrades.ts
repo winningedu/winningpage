@@ -182,8 +182,8 @@ export function naesinBaselineRow(convertedGrade: number | null | undefined) {
   return { term: SURVEY_BASELINE_TERM, average: convertedGrade };
 }
 
-/** 온보딩에서 저장한 중학생의 평균 원점수. 저장값이 없으면 null. */
-export function middleRawScore(
+/** 온보딩에서 저장한 평균 원점수(중학생과 고1 의 이전 성적). 저장값이 없으면 null. */
+export function priorRawScore(
   naesinInput: Record<string, unknown> | null | undefined,
 ): number | null {
   const stored = naesinInput?.priorNaesinGrade;

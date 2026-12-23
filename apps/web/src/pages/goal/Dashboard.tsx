@@ -41,7 +41,7 @@ import {
   fetchGoalSchedules,
   fetchGoalTimer,
 } from "@/lib/goalApi";
-import { middleRawScore } from "@/lib/goalGrades";
+import { priorRawScore } from "@/lib/goalGrades";
 import {
   goalDailyRecordQueryOptions,
   goalStudentQueryOptions,
@@ -394,7 +394,7 @@ export function mapNearestSchedules(
 
 function mapNaesin(student: GoalStudent, isMiddle: boolean) {
   const { lastNaesinExam, convertedGrade } = student.scores;
-  const rawScore = isMiddle ? middleRawScore(student.naesinInput) : null;
+  const rawScore = isMiddle ? priorRawScore(student.naesinInput) : null;
   const gradeText =
     convertedGrade != null
       ? `${convertedGrade.toFixed(2)} 등급 (9등급 환산)`
@@ -621,7 +621,7 @@ export default function Dashboard() {
   const gapRows = buildZoneGapRows({
     naesin: {
       current: student.scores.convertedGrade ?? null,
-      rawScore: isMiddle ? middleRawScore(student.naesinInput) : null,
+      rawScore: isMiddle ? priorRawScore(student.naesinInput) : null,
       min: student.targets.min.naesinCut,
       ideal: student.targets.ideal.naesinCut,
     },

@@ -12,7 +12,7 @@ import { buildGapRows, buildZoneGapRows } from "@/lib/goal/gapToTarget";
 import { mapTargetUniversities } from "@/lib/goal/targetUniversities";
 import type { GoalStudentPayload } from "@/lib/goalApi";
 import { submitGoalIntakeUpdate } from "@/lib/goalApi";
-import { middleRawScore } from "@/lib/goalGrades";
+import { priorRawScore } from "@/lib/goalGrades";
 import { goalStudentQueryOptions } from "@/lib/queryClient";
 
 // 내 목표 대학(#24) — 이상/최소 목표 대학 2카드(680×348) + "목표까지 남은 격차" 행들.
@@ -102,7 +102,7 @@ export default function TargetUniversity() {
         student.profile.schoolType,
         student.profile.grade,
       )
-        ? middleRawScore(student.naesinInput)
+        ? priorRawScore(student.naesinInput)
         : null,
       min: student.targets.min.naesinCut,
       ideal: student.targets.ideal.naesinCut,
