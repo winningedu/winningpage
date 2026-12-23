@@ -6,6 +6,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Tables } from "@winning/core/db/database.types.js";
 import { diffDaysYMD } from "@winning/core/goal/calc/index.js";
+import { middleScoreToFive } from "@winning/core/goal/calc/middleScoreToFive.js";
 import { deriveGradeSystem } from "@winning/core/goal/report/aggregate.js";
 import { ymdIn } from "@winning/core/time/day.js";
 import { isRecord } from "@winning/shared/common/isRecord.js";
@@ -41,6 +42,11 @@ import type {
   ServiceKey,
   TopicFit,
 } from "#api/_lib/console/types.js";
+
+interface ScoreRecord {
+  value: number;
+  unit?: unknown;
+}
 
 type GoalStudentColumns = Pick<
   Tables<"goal_students">,
@@ -260,14 +266,14 @@ function avgActual(days: GoalDay[]): number | null {
   return set.length ? set.reduce((s, d) => s + d.actual, 0) / set.length : null;
 }
 
-/** 성적 기록(records 배열)에서 직전과 최신 값을 읽어 변화 점수로 바꾼다. 둘 미만이면 null. */
+/** 성적 기록(records 배열)에서 직전과 최신 기록을 읽어 변화 점수로 바꾼다. 둘 미만이면 null. */
 function changeOf(
   scores: unknown,
-  toScore: (previous: number, current: number) => number,
+  toScore: (previous: ScoreRecord, current: ScoreRecord) => number | null,
 ): number | null {
   const list =
     isRecord(scores) && Array.isArray(scores.records) ? scores.records : [];
-  const values = list
+  const records = list
     .filter(
       (r) => isRecord(r) && r.none !== true && typeof r.value === "number",
     )
@@ -275,13 +281,33 @@ function changeOf(
       String(a.examDate ?? a.enteredAt ?? a.recordedAt ?? "").localeCompare(
         String(b.examDate ?? b.enteredAt ?? b.recordedAt ?? ""),
       ),
-    )
-    .map((r) => r.value as number);
-  if (values.length < 2) return null;
+    ) as ScoreRecord[];
+  if (records.length < 2) return null;
   return toScore(
-    values[values.length - 2] as number,
-    values[values.length - 1] as number,
+    records[records.length - 2] as ScoreRecord,
+    records[records.length - 1] as ScoreRecord,
   );
+}
+
+/**
+ * 내신 변화. 원점수 두 개는 새 표로 바꾼 5등급 값에 5등급제 규칙을 쓴다.
+ * 한쪽만 원점수면 단위가 달라 값을 내지 않는다. 단위가 없는 기록은 등급이다.
+ */
+function naesinRecordChange(
+  previous: ScoreRecord,
+  current: ScoreRecord,
+  system: 5 | 9,
+): number | null {
+  const isRaw = current.unit === "raw";
+  if ((previous.unit === "raw") !== isRaw) return null;
+  if (!isRaw) {
+    return naesinChangeScore(previous.value, current.value, system);
+  }
+  const before = middleScoreToFive(previous.value);
+  const after = middleScoreToFive(current.value);
+  return before === null || after === null
+    ? null
+    : naesinChangeScore(before, after, 5);
 }
 
 function topicTitle(detail: unknown): string | null {
@@ -567,9 +593,11 @@ export async function loadCoachingData(
         ? {
             week,
             naesinChangeScore: changeOf(goal?.naesin_scores, (prev, cur) =>
-              naesinChangeScore(prev, cur, system === "5등급제" ? 5 : 9),
+              naesinRecordChange(prev, cur, system === "5등급제" ? 5 : 9),
             ),
-            mockChangeScore: changeOf(goal?.mock_exam_scores, mockChangeScore),
+            mockChangeScore: changeOf(goal?.mock_exam_scores, (prev, cur) =>
+              mockChangeScore(prev.value, cur.value),
+            ),
           }
         : null,
       growth: growthFrom(lastBy(growth, (r) => r.created_at)),
