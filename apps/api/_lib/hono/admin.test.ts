@@ -67,7 +67,8 @@ const app = createRootApp().route(
       admin({
         ...OPTIONS,
         permission: {
-          key: async (c) => String((await c.req.json()).section),
+          key: async (c) =>
+            String((await c.req.json<{ section: string }>()).section),
         },
       }),
       validate("json", z.object({ section: z.string() })),
