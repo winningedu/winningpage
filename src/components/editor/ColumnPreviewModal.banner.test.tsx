@@ -1,4 +1,5 @@
-// 미리보기의 배너는 공개 상세 페이지와 같은 구조(제목 영역 폭, 모바일 4:3, md부터 5:2, 이미지 전체 표시)다.
+// 미리보기의 배너는 공개 상세 페이지와 같은 구조(제목 영역 폭, 5:2, 이미지 전체 표시)다.
+// 교육칼럼이 아닌 배치(FAQ, 합격사례)는 첫 이미지를 그대로 쓴다.
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -28,7 +29,7 @@ describe("ColumnPreviewModal 배너", () => {
     const banner = screen.getByRole("img", { name: "제목" });
     expect(banner).toHaveAttribute("src", "https://example.com/a.jpg");
     expect(banner.parentElement).toHaveClass("max-w-content");
-    expect(banner).toHaveClass("aspect-4/3", "md:aspect-5/2", "w-full");
+    expect(banner).toHaveClass("aspect-5/2", "w-full");
     expect(banner).toHaveClass("object-contain", "bg-[#F4F4F4]");
     expect(banner).not.toHaveClass("object-cover");
     expect(banner).not.toHaveClass("h-64");
