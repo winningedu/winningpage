@@ -32,7 +32,7 @@ import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
+import { siteConfigOrClosed } from "#api/_lib/site.js";
 
 type PurgePreviewRows =
   Database["public"]["Functions"]["fn_member_purge_preview"]["Returns"];
@@ -89,7 +89,8 @@ export const tenantsPurge = adminFactory
     memberPurgeGuard,
     validate("json", memberPurgeBody),
     async (c) => {
-      if (!isSchoolmentorSite()) throw siteNotFound();
+      if (!siteConfigOrClosed().features.tenantServiceGate)
+        throw siteNotFound();
       const userId = c.var.userId as string;
       const { tenantId, targetIds } = c.req.valid("json");
 
@@ -130,7 +131,8 @@ export const tenantsPurge = adminFactory
     previewGuard,
     validate("query", memberPurgePreviewQuery),
     async (c) => {
-      if (!isSchoolmentorSite()) throw siteNotFound();
+      if (!siteConfigOrClosed().features.tenantServiceGate)
+        throw siteNotFound();
 
       const { tenantId } = c.req.valid("query");
 

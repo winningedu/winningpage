@@ -46,7 +46,8 @@ export interface SiteConfig {
     bannerEmptyNotice: boolean;
     // B2B 메뉴 트리(목표성장서비스, 수행심화서비스, 입시정보, 고객안내)를 fallback으로 쓸지. false면 위닝 트리.
     b2bMenu: boolean;
-    // 서비스 막힘을 기관 설정 문구(결정 99)로 보여주고 구매, 이용권 링크를 숨길지. false면 위닝의 결제 안내.
+    // 서비스 이용을 기관 계약과 기관별 한도로 관리할지. 켜면 서비스 막힘을 기관 설정 문구(결정 99)로 보여주고
+    // 구매, 이용권 링크를 숨기며, 이용권 조정 대신 학생 이용 한도를 조정하고 만료 회원 삭제를 연다(결정 98.13).
     tenantServiceGate: boolean;
     // 학생 가입을 소속 확인 5단계(학교 가입)로 받을지. false면 위닝 가입 흐름.
     schoolSignup: boolean;
