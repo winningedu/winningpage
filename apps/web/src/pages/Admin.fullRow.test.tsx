@@ -1,7 +1,13 @@
 // 목록 행은 일부 열만 담을 수 있다. 저장과 삭제는 GET /:key/:id 로 받은 전체 행을 쓴다.
 
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const engine = vi.hoisted(() => ({
@@ -85,6 +91,16 @@ async function openCell() {
   );
 }
 
+async function saveEdited(dialog: HTMLElement) {
+  // 바꾼 것이 없으면 저장하지 않으므로 내용을 한 칸 더해 수정 상태로 만든다.
+  fireEvent.click(within(dialog).getByRole("button", { name: "+ 내용 추가" }));
+  fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
+  // 공개 페이지 내용이 바뀐다는 확인창.
+  const confirm = await screen.findByRole("alertdialog");
+  fireEvent.click(within(confirm).getByRole("button", { name: "계속" }));
+  await waitFor(() => expect(engine.updateSectionRow).toHaveBeenCalled());
+}
+
 describe("목록 셀 [수정]", () => {
   it("전체 행을 받아 저장해 다른 열을 바꾸지 않는다", async () => {
     engine.updateSectionRow.mockResolvedValue(FULL_ROW);
@@ -92,16 +108,8 @@ describe("목록 셀 [수정]", () => {
     await openCell();
 
     const dialog = await screen.findByRole("dialog");
-    // 바꾼 것이 없으면 저장하지 않으므로 내용을 한 칸 더해 수정 상태로 만든다.
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: "+ 내용 추가" }),
-    );
-    fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
-    // 공개 페이지 내용이 바뀐다는 확인창.
-    const confirm = await screen.findByRole("alertdialog");
-    fireEvent.click(within(confirm).getByRole("button", { name: "계속" }));
+    await saveEdited(dialog);
 
-    await waitFor(() => expect(engine.updateSectionRow).toHaveBeenCalled());
     const [, id, values] = engine.updateSectionRow.mock.calls[0] ?? [];
     expect(id).toBe(3);
     expect(values).toMatchObject({
@@ -119,5 +127,39 @@ describe("목록 셀 [수정]", () => {
     await waitFor(() => expect(toastTitle()).toHaveTextContent("조회 실패"));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(engine.updateSectionRow).not.toHaveBeenCalled();
+  });
+
+  it("늦게 온 앞선 행의 응답이 마지막에 고른 행의 창을 덮지 않는다", async () => {
+    const other = { id: 4, university_name: "나다대학교" };
+    engine.fetchSectionList.mockResolvedValue({
+      items: [LIST_ROW, other],
+      total: 2,
+    });
+    const answer = new Map<number, () => void>();
+    engine.fetchSectionRow.mockImplementation(
+      (_key: string, id: number) =>
+        new Promise((resolve) => {
+          const row = id === 3 ? FULL_ROW : { ...FULL_ROW, ...other };
+          answer.set(id, () => resolve(row));
+        }),
+    );
+    renderSection("admissionGuidelines");
+    for (const name of ["가나대학교", "나다대학교"]) {
+      const tr = (await screen.findByText(name)).closest("tr") as HTMLElement;
+      fireEvent.click(
+        within(tr).getAllByRole("button", {
+          name: /^(추가|수정)$/,
+        })[0] as HTMLElement,
+      );
+    }
+
+    await act(async () => answer.get(4)?.());
+    await screen.findByRole("dialog");
+    await act(async () => answer.get(3)?.());
+
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent("나다대학교");
+    await saveEdited(dialog);
+    expect(engine.updateSectionRow.mock.calls[0]?.[1]).toBe(4);
   });
 });

@@ -1362,6 +1362,14 @@ export function AdminSectionRoute({ section }: { section: string }) {
     }
   }
 
+  // 늦게 온 앞선 응답이 창의 행을 바꾸면 다른 행에 저장되므로, 마지막에 고른 행만 연다.
+  const openSeq = useRef(0);
+  async function loadRowToOpen(row: AdminRow): Promise<AdminRow | null> {
+    const seq = ++openSeq.current;
+    const full = await loadFullRow(row);
+    return seq === openSeq.current ? full : null;
+  }
+
   // 목록 셀 [수정] → **목록을 그대로 둔 채** 그 섹션의 편집 다이얼로그만 연다.
   // mode는 'list'를 유지한다 — AdminTable이 언마운트되지 않고, 아래 목록 분기가
   // pendingSection을 보고 엔진 전용 AdminForm(origin='list', 모달만 렌더)을
@@ -1369,7 +1377,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
   // 예전엔 setMode('edit')로 폼 화면 전체를 마운트하고 그 위에 모달을 얹었는데,
   // 반투명 백드롭 뒤로 사용자가 본 적 없는 폼 UI가 비쳐 보였다.
   async function openRowSection(row: AdminRow, sectionKey: string) {
-    const full = await loadFullRow(row);
+    const full = await loadRowToOpen(row);
     if (!full) return;
     setEditingRow(full);
     setPendingSection(sectionKey);
