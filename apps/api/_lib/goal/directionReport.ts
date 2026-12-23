@@ -466,6 +466,7 @@ export function assembleDirectionReport(
         ? `${subject.label}(${subject.track})`
         : subject.label,
       grade: subject.grade,
+      ...(subject.score != null ? { score: subject.score } : {}),
       percentile: subject.percentile ?? null,
       pyramidLevel: subject.grade
         ? Math.min(args.scaleMax, Math.max(1, Math.round(subject.grade)))
@@ -508,6 +509,29 @@ function rawToGroupAverages(entry: NonNullable<LegacyScoreEntry>) {
       science: five(subjects.science),
     },
   };
+}
+
+// 카드에 적는 과목군별 원점수. 사회와 역사는 두 점수의 평균을 소수 첫째 자리로 둔다.
+function rawGroupScores(entry: NonNullable<LegacyScoreEntry>) {
+  const subjects = entry.subjects ?? {};
+  const social = [subjects.social_history, subjects.history].filter(
+    (score) => score != null,
+  );
+  return new Map<string, number | null | undefined>([
+    ["korean", subjects.korean],
+    ["math", subjects.math],
+    ["english", subjects.english],
+    [
+      "social_history",
+      social.length
+        ? Math.round(
+            (social.reduce((sum, score) => sum + score, 0) / social.length) *
+              10,
+          ) / 10
+        : null,
+    ],
+    ["science", subjects.science],
+  ]);
 }
 
 /**
@@ -574,12 +598,18 @@ export function resolveNaesinSubjectAverage(
   }
 
   if (legacyEntry?.unit === "raw") {
+    const resolved = resolveNaesinSubjectAverage(
+      rawToGroupAverages(legacyEntry),
+      null,
+      grade,
+    );
+    const scores = rawGroupScores(legacyEntry);
     return {
-      ...resolveNaesinSubjectAverage(
-        rawToGroupAverages(legacyEntry),
-        null,
-        grade,
-      ),
+      ...resolved,
+      subjectAverage: resolved.subjectAverage.map((item) => {
+        const score = scores.get(item.key);
+        return score == null ? item : { ...item, score };
+      }),
       snapshot: { source: "legacy", entry: legacyEntry },
     };
   }
@@ -759,14 +789,19 @@ export function buildGoalDirectionReport(
   return { payload, snapshot: resolved.snapshot };
 }
 
-/** 저장된 리포트 payload → 과목 카드 배지 문자열. 내신은 등급만, 정시는 "백분위 N · M등급"(§설계 5). */
+/** 저장된 리포트 payload → 과목 카드 배지 문자열. 내신은 등급만(원점수 기록은 점수를 앞에 둔다), 정시는 "백분위 N · M등급"(§설계 5). */
 export function formatSubjectBadge(
   kind: ReportKind,
   grade: number | null | undefined,
   percentile: number | null | undefined,
+  score?: number,
 ) {
   if (grade == null) return "미입력";
-  if (kind === "naesin") return `${grade.toFixed(2)} 등급`;
+  if (kind === "naesin") {
+    return score == null
+      ? `${grade.toFixed(2)} 등급`
+      : `${score}점 (환산 ${grade.toFixed(2)}등급)`;
+  }
   return percentile != null
     ? `백분위 ${percentile} · ${grade}등급`
     : `${grade}등급`;

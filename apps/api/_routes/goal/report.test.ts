@@ -346,6 +346,25 @@ describe("저장된 학습방향 리포트 읽기", () => {
     });
   });
 
+  const graded = (extra: object) => ({
+    ...stored,
+    subjectReports: [{ ...stored.subjectReports[0], grade: 2.75, ...extra }],
+  });
+
+  test.each([
+    [
+      "원점수가 저장된 카드는 점수를 먼저 쓴다",
+      { score: 82.8 },
+      "82.8점 (환산 2.75등급)",
+    ],
+    ["원점수 0 도 점수다", { score: 0 }, "0점 (환산 2.75등급)"],
+    ["점수 칸이 없는 지난 리포트는 등급만 쓴다", {}, "2.75 등급"],
+  ])("%s", async (_name, extra, badge) => {
+    repo.directionRows = [row(graded(extra))];
+    const r = await callGoal("report", { query: { type: "direction" } });
+    expect(r.body).toMatchObject({ report: { subjects: [{ badge }] } });
+  });
+
   test("형식이 깨진 payload 는 500 problem 이고 로그에는 경로만 남는다", async () => {
     repo.directionRows = [row({ ...stored, scaleMax: 7, sourceLabel: "비밀" })];
     const r = await callGoal("report", { query: { type: "direction" } });
