@@ -35,7 +35,7 @@ import {
   consumeTenantUsage,
   type TenantDenyReason,
 } from "#api/_lib/tenantUsage.js";
-import type { Db } from "#api/_lib/types.js";
+import type { Db, UsageBasis } from "#api/_lib/types.js";
 import { readChargeBasis, readChargedBasis } from "#api/_lib/usageBasis.js";
 
 export type ReportDbRow = ReportRow &
@@ -323,13 +323,15 @@ export async function consumeCredit(
   db: Db,
   userId: string,
   reportId: string,
+  // 같은 요청에서 이미 판정했으면 그 값을 넘긴다.
+  basis?: UsageBasis,
 ): Promise<{
   status: string;
   charged: boolean;
   tenantReason?: TenantDenyReason | null;
 }> {
   // 기관 이용권이면 기관 한도에서 (growth_report, reportId) 당 한 번만 센다. 원장은 쓰지 않는다.
-  if ((await readChargeBasis(db, userId)) === "tenant") {
+  if ((basis ?? (await readChargeBasis(db, userId))) === "tenant") {
     return consumeTenantUsage(db, userId, "growth", {
       kind: "growth_report",
       id: reportId,

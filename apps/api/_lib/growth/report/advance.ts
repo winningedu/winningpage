@@ -136,7 +136,7 @@ export async function advanceStep(
   let lateCharged = false;
   // 기관 이용권이면 선점에 성공한 뒤에 센다(아래). 개인 이용권이면 여기서 센다.
   if (gate === "late_charge" && basis !== "tenant") {
-    const c = await consumeCredit(db, userId, reportId);
+    const c = await consumeCredit(db, userId, reportId, basis);
     if (!(c.charged || c.status === "already_charged"))
       return {
         kind: "no_entitlement",
@@ -179,7 +179,7 @@ export async function advanceStep(
       (gate === "check_access" || gate === "late_charge") &&
       basis === "tenant"
     ) {
-      const c = await consumeCredit(db, userId, reportId);
+      const c = await consumeCredit(db, userId, reportId, basis);
       if (!(c.charged || c.status === "already_charged")) {
         // 선점한 running 을 닫지 않으면 stale 시간까지 재요청이 막힌다.
         await finishStep(
@@ -304,7 +304,7 @@ export async function advanceStep(
       let charged: boolean | undefined = lateCharged ? true : undefined;
       if (step === 1 && gate === "check_access" && !reservedCharge) {
         try {
-          const c = await consumeCredit(db, userId, reportId);
+          const c = await consumeCredit(db, userId, reportId, basis);
           charged = c.charged || c.status === "already_charged";
           if (!charged) console.warn("growth/report 차감 거절:", c.status);
         } catch (e) {
