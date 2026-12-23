@@ -306,3 +306,43 @@ describe("기록의 단위", () => {
     expect(parsed).toMatchObject({ naesinRecords: [{ term: saved.term }] });
   });
 });
+
+describe("중학생 모의고사 성적", () => {
+  const mockEntry = {
+    term: "중2 3월",
+    examDate: "2026-03-05",
+    subjects: { korean: 80, math: 80, english: 80, tam1: 80, tam2: 80 },
+  };
+
+  test.each([
+    ["POST", { type: "mock", entry: mockEntry }],
+    ["PUT", { type: "mock", term: "중2 3월", entry: mockEntry }],
+  ])("%s 는 400 으로 거절하고 저장하지 않는다", async (method, body) => {
+    repo.fetchStudentRow.mockResolvedValue({
+      ...middleRow(),
+      mock_exam_scores: { records: [{ ...saved, term: "중2 3월" }] },
+    });
+    const r = await call(method, body);
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({
+      detail: "중학생은 모의고사 성적을 추가할 수 없어요.",
+    });
+    expect(repo.updateStudentGrades).not.toHaveBeenCalled();
+    expect(repo.saveGoalDirectionReport).not.toHaveBeenCalled();
+  });
+});
+
+describe("성적 추가와 합격 확률", () => {
+  test.each([
+    ["고등학생", { grade: "고2" }, naesinEntry],
+    ["중학생", middleRow(), middleEntry],
+  ])("%s 성적을 추가해도 성적 칸만 저장한다", async (_n, row, entry) => {
+    repo.fetchStudentRow.mockResolvedValue(row);
+    const r = await call("POST", { type: "naesin", entry });
+    expect(r.status).toBe(200);
+    expect(repo.updateStudentGrades).toHaveBeenCalledExactlyOnceWith({}, "p1", {
+      naesin_scores: { records: expect.any(Array) },
+      mock_exam_scores: undefined,
+    });
+  });
+});

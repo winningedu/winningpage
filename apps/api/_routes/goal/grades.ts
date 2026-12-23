@@ -167,6 +167,9 @@ export function validateEntry(
   isMiddle = false,
 ) {
   const isRaw = isMiddle && type === "naesin";
+  // 모의고사는 고1~고3만 쌓는다(원본도 고등학생에게만 추가 버튼을 보인다).
+  if (isMiddle && type === "mock")
+    return { error: fail(400, "중학생은 모의고사 성적을 추가할 수 없어요.") };
   if (!isRecord(entry))
     return { error: fail(400, "성적 입력이 올바르지 않습니다.") };
 
