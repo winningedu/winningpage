@@ -1,4 +1,5 @@
 import { ymdIn } from "@winning/core/time/day.js";
+import { MIDDLE_NAESIN_SUBJECT_KEYS } from "@winning/shared/goal/grades.js";
 import type { ChangeEvent } from "react";
 import { useId, useState } from "react";
 import AppModal from "@/components/goal/AppModal";
@@ -9,6 +10,8 @@ import ModalField from "@/components/goal/ModalField";
 interface GradeFieldProps {
   label: string;
   value: string;
+  // true 면 0~100 원점수 칸, 아니면 1~9 등급 칸.
+  isRaw: boolean;
   onChange: (event: ChangeEvent<HTMLInputElement>) => void;
 }
 
@@ -16,6 +19,12 @@ interface NaesinEntry {
   term: string;
   enteredAt: string;
   subjects: Record<string, string>;
+  unit?: "raw" | "grade";
+}
+
+// 저장된 회차를 그대로 받는다. 점수는 숫자다.
+interface StoredNaesinEntry extends Omit<NaesinEntry, "subjects"> {
+  subjects: Record<string, number | string>;
 }
 
 interface AddNaesinGradeModalProps {
@@ -25,9 +34,11 @@ interface AddNaesinGradeModalProps {
   // 편집 모드(회차 수정) 전용 — 있으면 폼을 이 값으로 채우고 타이틀·저장 버튼 문구를
   // 수정 모드로 바꾼다(성적관리 행322, 팀장 지시 "기존 폼을 편집 모드로 재사용"). 없으면
   // 기존 추가 모드 그대로.
-  initialEntry?: NaesinEntry;
+  initialEntry?: StoredNaesinEntry;
   // 학생 시간대(GET /api/goal/student timeZone). 입력일 기본값(오늘)을 이 시간대로 정한다.
   timeZone: string;
+  // 새 회차를 중학생이 넣으면 원점수다. 수정은 고치는 기록의 단위를 따른다.
+  isMiddle: boolean;
 }
 
 // 내신 성적 추가 모달(#36, 530×537 = 33.125rem×33.5625rem) — #35 내신 표의 `+ 회차 추가` 트리거.
@@ -48,11 +59,27 @@ const SUBJECTS = [
   { key: "second_language", label: "제2외국어" },
 ];
 
+const RAW_SUBJECT_LABELS: Record<
+  (typeof MIDDLE_NAESIN_SUBJECT_KEYS)[number],
+  string
+> = {
+  korean: "국어",
+  math: "수학",
+  english: "영어",
+  social_history: "사회",
+  science: "과학",
+  history: "역사",
+};
+const RAW_SUBJECTS = MIDDLE_NAESIN_SUBJECT_KEYS.map((key) => ({
+  key,
+  label: RAW_SUBJECT_LABELS[key],
+}));
+
 function todayDateValue(timeZone: string) {
   return ymdIn(new Date(), timeZone);
 }
 
-function GradeField({ label, value, onChange }: GradeFieldProps) {
+function GradeField({ label, value, isRaw, onChange }: GradeFieldProps) {
   const fieldId = useId();
   return (
     <div className="flex items-center gap-3">
@@ -66,16 +93,16 @@ function GradeField({ label, value, onChange }: GradeFieldProps) {
         <input
           id={fieldId}
           type="number"
-          min={1}
-          max={9}
+          min={isRaw ? 0 : 1}
+          max={isRaw ? 100 : 9}
           step={0.1}
           value={value}
           onChange={onChange}
-          placeholder="3.2"
+          placeholder={isRaw ? "85" : "3.2"}
           className="h-9.75 w-full rounded-lg border border-[#E3E3E3] bg-white px-3.5 pr-14 text-right text-app-body text-ink placeholder:text-ink-sub focus:border-accent focus:outline-hidden focus:ring-1 focus:ring-accent"
         />
         <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-app-label text-ink-sub">
-          등급
+          {isRaw ? "점" : "등급"}
         </span>
       </div>
     </div>
@@ -91,18 +118,14 @@ export default function AddNaesinGradeModal({
   onSubmit,
   initialEntry,
   timeZone,
+  isMiddle,
 }: AddNaesinGradeModalProps) {
   const isEditMode = Boolean(initialEntry);
+  const isRaw = initialEntry ? initialEntry.unit === "raw" : isMiddle;
+  const fields = isRaw ? RAW_SUBJECTS : SUBJECTS;
   const [semester, setSemester] = useState("");
   const [enteredAt, setEnteredAt] = useState(todayDateValue(timeZone));
-  const [grades, setGrades] = useState<Record<string, string>>({
-    korean: "",
-    math: "",
-    english: "",
-    social_history: "",
-    science: "",
-    second_language: "",
-  });
+  const [grades, setGrades] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -110,25 +133,18 @@ export default function AddNaesinGradeModal({
     if (initialEntry) {
       setSemester(initialEntry.term);
       setEnteredAt(initialEntry.enteredAt);
-      setGrades({
-        korean: String(initialEntry.subjects.korean ?? ""),
-        math: String(initialEntry.subjects.math ?? ""),
-        english: String(initialEntry.subjects.english ?? ""),
-        social_history: String(initialEntry.subjects.social_history ?? ""),
-        science: String(initialEntry.subjects.science ?? ""),
-        second_language: String(initialEntry.subjects.second_language ?? ""),
-      });
+      setGrades(
+        Object.fromEntries(
+          fields.map(({ key }) => [
+            key,
+            String(initialEntry.subjects[key] ?? ""),
+          ]),
+        ),
+      );
     } else {
       setSemester("");
       setEnteredAt(todayDateValue(timeZone));
-      setGrades({
-        korean: "",
-        math: "",
-        english: "",
-        social_history: "",
-        science: "",
-        second_language: "",
-      });
+      setGrades({});
     }
     setError("");
   }
@@ -138,7 +154,7 @@ export default function AddNaesinGradeModal({
   // 바뀌었거나, 직전 추가/수정 이후 남은 값을 지우기 위해).
   const [lastOpened, setLastOpened] = useState<{
     open: boolean;
-    initialEntry: NaesinEntry | undefined;
+    initialEntry: StoredNaesinEntry | undefined;
   } | null>(null);
   if (
     lastOpened === null ||
@@ -153,8 +169,7 @@ export default function AddNaesinGradeModal({
     !submitting &&
     semester.trim().length > 0 &&
     enteredAt.trim().length > 0 &&
-    // SUBJECTS의 key는 grades 초기값에 항상 존재하는 고정 필드다.
-    SUBJECTS.every(({ key }) => grades[key]!.toString().trim().length > 0);
+    fields.every(({ key }) => (grades[key] ?? "").trim().length > 0);
 
   function handleClose() {
     resetForm();
@@ -168,7 +183,9 @@ export default function AddNaesinGradeModal({
     const result = await onSubmit({
       term: semester.trim(),
       enteredAt,
-      subjects: grades,
+      subjects: Object.fromEntries(
+        fields.map(({ key }) => [key, grades[key] ?? ""]),
+      ),
     });
     setSubmitting(false);
 
@@ -184,7 +201,11 @@ export default function AddNaesinGradeModal({
       open={open}
       onClose={handleClose}
       title={isEditMode ? "내신 성적 수정" : "내신 성적 추가"}
-      subtitle="학기별 과목 등급을 입력하면 평균이 자동 환산돼요"
+      subtitle={
+        isRaw
+          ? "학기별 과목 원점수를 입력하면 평균이 자동 계산돼요"
+          : "학기별 과목 등급을 입력하면 평균이 자동 환산돼요"
+      }
       cancelLabel="취소"
       onCancel={handleClose}
       submitLabel={
@@ -218,14 +239,16 @@ export default function AddNaesinGradeModal({
 
       <div>
         <p className="mb-6.75 text-app-label font-semibold text-ink-strong">
-          과목별 등급<span className="ml-1 text-error">*</span>
+          과목별 {isRaw ? "원점수" : "등급"}
+          <span className="ml-1 text-error">*</span>
         </p>
         <div className="flex flex-col gap-3">
-          {SUBJECTS.map(({ key, label }) => (
+          {fields.map(({ key, label }) => (
             <GradeField
               key={key}
               label={label}
-              value={grades[key]!}
+              isRaw={isRaw}
+              value={grades[key] ?? ""}
               onChange={(event) =>
                 setGrades((prev) => ({ ...prev, [key]: event.target.value }))
               }

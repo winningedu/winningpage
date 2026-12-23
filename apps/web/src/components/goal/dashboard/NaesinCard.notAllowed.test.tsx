@@ -50,7 +50,7 @@ beforeEach(() => {
 });
 
 async function submit() {
-  render(<NaesinCard timeZone="Asia/Seoul" data={data} />);
+  render(<NaesinCard timeZone="Asia/Seoul" data={data} isMiddle={false} />);
   fireEvent.click(screen.getByRole("button", { name: /성적 추가/ }));
   fireEvent.click(screen.getByRole("button", { name: "제출" }));
 }

@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   getDayIndexFromYMDServer,
+  isMiddleStudent,
   VIRTUAL_DAY_NAMES,
 } from "@winning/core/goal/calc/index.js";
 import { formatTodayDateLabel } from "@winning/core/goal/planUtils.js";
 import { ymdIn } from "@winning/core/time/day.js";
 import { browserTimeZone } from "@winning/core/time/zone.js";
+import type { GoalStudentPayload } from "@winning/shared/goal/student.js";
 import { useEffect, useEffectEvent, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import AchievementChart from "@/components/goal/dashboard/AchievementChart";
@@ -67,6 +69,7 @@ interface WelcomeHeadlineArgs {
 interface GoalStudent {
   /** 학생 시간대(IANA). GET /api/goal/student 가 내려준다. */
   timeZone: string;
+  profile: GoalStudentPayload["profile"];
   jungsiAvailable: boolean;
   targets: {
     ideal: {
@@ -619,6 +622,10 @@ export default function Dashboard() {
     },
   });
   const studentTz = student.timeZone;
+  const isMiddle = isMiddleStudent(
+    student.profile.schoolType,
+    student.profile.grade,
+  );
   const todayDaySchedule = resolveDaySchedule(
     student.weeklySchedule,
     new Date(),
@@ -752,7 +759,11 @@ export default function Dashboard() {
                   <MockExamCard data={mockExamData} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <NaesinCard data={naesinData} timeZone={studentTz} />
+                  <NaesinCard
+                    data={naesinData}
+                    timeZone={studentTz}
+                    isMiddle={isMiddle}
+                  />
                 </div>
               </div>
 

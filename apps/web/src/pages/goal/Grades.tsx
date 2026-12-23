@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { isMiddleStudent } from "@winning/core/goal/calc/index.js";
 import type { ComponentProps } from "react";
 import { useEffect, useMemo, useState } from "react";
 import GoalPageHeader from "@/components/goal/GoalPageHeader";
@@ -65,6 +66,7 @@ type GradesState =
   | { status: "error" }
   | {
       status: "ready";
+      isMiddle: boolean;
       targets: {
         min: { naesinCut?: number | null };
         ideal: { jungsiCut?: number | null };
@@ -139,6 +141,10 @@ export default function Grades() {
     // GradesState 계약을 그대로 만족하므로 여기서만 단언한다.
     return {
       status: "ready",
+      isMiddle: isMiddleStudent(
+        studentResult.student.profile.schoolType,
+        studentResult.student.profile.grade,
+      ),
       targets: studentResult.student.targets,
       scores: studentResult.student.scores,
       mockInput: studentResult.student.mockInput,
@@ -243,7 +249,8 @@ export default function Grades() {
     );
   }
 
-  const { targets, scores, mockInput, naesinRecords, mockRecords } = state;
+  const { isMiddle, targets, scores, mockInput, naesinRecords, mockRecords } =
+    state;
 
   // .find()는 항상 T | undefined를 돌려주므로(editingXxxTerm이 존재해도 배열에서 방금
   // 지워졌을 수 있음), exactOptionalPropertyTypes 아래서 모달 props로 안전하게 넘기려면
@@ -366,6 +373,7 @@ export default function Grades() {
       {studentTimeZone && (
         <AddNaesinGradeModal
           timeZone={studentTimeZone}
+          isMiddle={isMiddle}
           open={naesinModalOpen}
           onClose={() => setNaesinModalOpen(false)}
           onSubmit={(entry) =>

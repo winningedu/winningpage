@@ -66,6 +66,7 @@ const STUDENT = {
   student: {
     timeZone: "Asia/Seoul",
     weeklySchedule: null,
+    profile: { schoolType: "일반고", grade: "고2" },
     scores: {},
     targets: { min: {}, ideal: {} },
     probabilityHistory: [],
