@@ -47,6 +47,7 @@ import {
   getRemainingNaesin,
   getSchoolCutType,
 } from "@winning/core/goal/calc/index.js";
+import { middleScoreToFive } from "@winning/core/goal/calc/middleScoreToFive.js";
 import type { CutsInput } from "@winning/core/goal/calc/pipeline.js";
 import type { DayPattern } from "@winning/core/goal/calc/schedule.js";
 import { ymdIn } from "@winning/core/time/day.js";
@@ -185,16 +186,25 @@ export function resolveActualStartDate(
 const SCHOOL_TYPE_MAP: Record<string, string> = {
   general: "일반고",
   special: "특목고", // 미결 Q6 — '특목,자사,영재고' 와 둘 다 special 로 판정된다
+  middle: "중학교",
 };
 
-// 중학교·초등학교는 grade_conversions 변환표가 필요해 아직 지원하지 않는다(§7-5, 미결 Q7).
-const UNSUPPORTED_SCHOOL_TYPES = ["middle", "elementary"];
+// 초등학교는 환산표가 없어 아직 지원하지 않는다(§7-5, 미결 Q7).
+const UNSUPPORTED_SCHOOL_TYPES = ["elementary"];
 
 const GRADE_MAP: Record<string, string> = {
   g1: "고1",
   g2: "고2",
   g3: "고3",
+  m1: "중1",
+  m2: "중2",
+  m3: "중3",
 };
+
+/** 학생이 고른 학년 라벨이 중학교(중1~중3)인지. */
+function isMiddleGrade(gradeLabel: string) {
+  return gradeLabel.startsWith("중");
+}
 
 // NAESIN_FLOW/MOCK_FLOW 항목의 gradeLabel과 학생의 실제 학년(gradeLabel)을 비교해
 // "아직 보지 않은 미래 시험"을 걸러내는 순위표.
@@ -281,11 +291,18 @@ const MOCK_SUBJECTS = ["kor", "math", "tam1", "tam2"];
 // pipeline.js:219-222 에서 "오버라이드가 없을 때만" 으로 좁혀 세 학년 모두 오버라이드가
 // 실제로 적용되게 했다(사용자 승인) — 그래서 여기 표도 고1 을 채운다.
 const NAESIN_NONE_REMAINING: Record<string, number | undefined> = {
+  // 중학생은 고1 경로로 계산하므로 남은 회차도 고1 과 같다.
+  중1: 10,
+  중2: 10,
+  중3: 10,
   고1: 10,
   고2: 6,
   고3: 2,
 };
 const MOGO_NONE_REMAINING: Record<string, number | undefined> = {
+  중1: 14,
+  중2: 14,
+  중3: 14,
   고1: 14,
   고2: 10,
   고3: 6,
@@ -439,7 +456,12 @@ export function validateNaesinInput(naesinBody: unknown, gradeLabel: string) {
     ? null
     : NAESIN_FLOW_BY_KEY[naesinLastExamKey];
 
+  const isMiddle = isMiddleGrade(gradeLabel);
+
   if (!naesinAllNone) {
+    if (isMiddle) {
+      return { error: fail("중학생은 평균 원점수만 입력해 주세요.") };
+    }
     if (!selectedNaesinExam) {
       return {
         error: fail("마지막으로 본 내신 시험을 올바르게 선택해 주세요."),
@@ -462,7 +484,7 @@ export function validateNaesinInput(naesinBody: unknown, gradeLabel: string) {
   let naesinOverall = "";
 
   if (naesinAllNone) {
-    const isScoreInput = gradeLabel === "고1";
+    const isScoreInput = isMiddle || gradeLabel === "고1";
     if (
       !isInRange(
         naesinBody.priorNaesinGrade,
@@ -578,6 +600,9 @@ export function validateMockExamInput(
     : MOCK_FLOW_BY_KEY[mockLastRoundKey];
 
   if (!mockAllNone) {
+    if (isMiddleGrade(gradeLabel)) {
+      return { error: fail("중학생은 모의고사를 '아직 없음'으로 해 주세요.") };
+    }
     if (!selectedMockRound) {
       return {
         error: fail("마지막으로 본 모의고사를 올바르게 선택해 주세요."),
@@ -810,7 +835,7 @@ export function validateIntakeBody(body: unknown) {
       error: {
         status: 501,
         body: {
-          detail: "중학교·초등학교 목표관리는 아직 준비 중입니다.",
+          detail: "초등학교 목표관리는 아직 준비 중입니다.",
           reason: "grade_unsupported",
         },
       },
@@ -821,7 +846,11 @@ export function validateIntakeBody(body: unknown) {
     return { error: fail("학교 유형을 선택해 주세요.") };
 
   const grade = clean(body.grade);
-  if (!GRADE_MAP[grade]) return { error: fail("학년을 선택해 주세요.") };
+  if (
+    !GRADE_MAP[grade] ||
+    (schoolType === "middle") !== isMiddleGrade(GRADE_MAP[grade])
+  )
+    return { error: fail("학년을 선택해 주세요.") };
 
   // ── 목표 대학 ────────────────────────────────────────────────────────
   const idealTarget = validateTarget(body.upperUniversity, "이상 목표");
@@ -976,10 +1005,13 @@ export function deriveNaesin(input: DeriveNaesinInput) {
   } = input;
 
   if (naesinAllNone) {
-    const nineScale =
-      gradeLabel === "고1"
-        ? middleAvgToNine(Number(priorNaesinGrade))
-        : Number(priorNaesinGrade);
+    let nineScale: number | null = Number(priorNaesinGrade);
+    if (isMiddleGrade(gradeLabel)) {
+      // 중학생은 평균 원점수를 5등급제로 환산해 고1 경로에 넣는다.
+      nineScale = fiveScaleToNine(middleScoreToFive(Number(priorNaesinGrade)));
+    } else if (gradeLabel === "고1") {
+      nineScale = middleAvgToNine(Number(priorNaesinGrade));
+    }
 
     return {
       currentScore: nineScale ?? 0,
@@ -1264,9 +1296,14 @@ export async function computeEngineDerivedFields(
 ) {
   // 원본 effectiveGrade(IntakeForm.tsx:1176-1179) — 위 handler 주석과 동일 사유.
   const isMiddleSubstituted = input.naesinAllNone && input.gradeLabel === "고1";
-  const engineGrade = isMiddleSubstituted ? "중3" : input.gradeLabel;
+  // 중학생은 환산을 마친 등급을 일반고 고1 로 넣는다. "중학교"나 중1~중3 을 그대로
+  // 넘기면 엔진이 가산을 붙인다. 이 치환은 내 정보 수정도 타야 해서 여기에 둔다.
+  const isMiddleStudent = isMiddleGrade(input.gradeLabel);
+  let engineGrade = isMiddleSubstituted ? "중3" : input.gradeLabel;
+  if (isMiddleStudent) engineGrade = "고1";
+  const engineSchoolType = isMiddleStudent ? "일반고" : input.schoolType;
 
-  const schoolCutType = getSchoolCutType(input.schoolType);
+  const schoolCutType = getSchoolCutType(engineSchoolType);
 
   const { cuts, missing } = await fetchTargetCuts(supabaseAdmin, {
     schoolCutType,
@@ -1279,7 +1316,7 @@ export async function computeEngineDerivedFields(
 
   // biome-ignore lint/suspicious/noExplicitAny: calc/pipeline.ts 반환 타입 추론 결함(범위 밖) — handler와 동일 사유.
   const state: any = buildInitialStudentState({
-    schoolType: input.schoolType,
+    schoolType: engineSchoolType,
     grade: engineGrade,
     currentScore: input.currentScore,
     currentMogo: input.currentMogo,

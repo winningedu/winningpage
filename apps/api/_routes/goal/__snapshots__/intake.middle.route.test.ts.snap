@@ -1,0 +1,91 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`고1~고3 결과는 그대로다 > 고1 1학기 중간 1`] = `
+{
+  "base_ideal_susi": 21.4,
+  "base_min_susi": 47.7,
+  "converted_grade": 3.24,
+  "current_score": 3.2,
+  "grade": "고1",
+  "rate_ideal_susi": 0.0792,
+  "rate_min_susi": 0.0527,
+  "remain_mogo": 14,
+  "remain_naesin": 9,
+  "school_type": "일반고",
+}
+`;
+
+exports[`고1~고3 결과는 그대로다 > 고1 내신 없음 1`] = `
+{
+  "base_ideal_susi": 10,
+  "base_min_susi": 20.7,
+  "converted_grade": 4.33,
+  "current_score": 4.2,
+  "grade": "고1",
+  "rate_ideal_susi": 0.0663,
+  "rate_min_susi": 0.0584,
+  "remain_mogo": 14,
+  "remain_naesin": 10,
+  "school_type": "일반고",
+}
+`;
+
+exports[`고1~고3 결과는 그대로다 > 고2 1학기 기말 1`] = `
+{
+  "base_ideal_susi": 9.2,
+  "base_min_susi": 20.5,
+  "converted_grade": 4.01,
+  "current_score": 4,
+  "grade": "고2",
+  "rate_ideal_susi": 0.1446,
+  "rate_min_susi": 0.1266,
+  "remain_mogo": 10,
+  "remain_naesin": 4,
+  "school_type": "특목고",
+}
+`;
+
+exports[`고1~고3 결과는 그대로다 > 고2 내신 없음 1`] = `
+{
+  "base_ideal_susi": 22.9,
+  "base_min_susi": 49.1,
+  "converted_grade": 3,
+  "current_score": 3,
+  "grade": "고2",
+  "rate_ideal_susi": 0.1228,
+  "rate_min_susi": 0.0811,
+  "remain_mogo": 10,
+  "remain_naesin": 6,
+  "school_type": "일반고",
+}
+`;
+
+exports[`고1~고3 결과는 그대로다 > 고3 1학기 중간 1`] = `
+{
+  "base_ideal_susi": 16.8,
+  "base_min_susi": 65,
+  "converted_grade": 3,
+  "current_score": 3,
+  "grade": "고3",
+  "rate_ideal_susi": 0.3163,
+  "rate_min_susi": 0.1331,
+  "remain_mogo": 6,
+  "remain_naesin": 1,
+  "school_type": "일반고",
+}
+`;
+
+exports[`고1~고3 결과는 그대로다 > 고3 내신 없음 1`] = `
+{
+  "base_ideal_susi": 18.2,
+  "base_min_susi": 61.3,
+  "converted_grade": 3,
+  "current_score": 3,
+  "grade": "고3",
+  "rate_ideal_susi": 0.311,
+  "rate_min_susi": 0.1471,
+  "remain_mogo": 6,
+  "remain_naesin": 2,
+  "school_type": "특목고",
+}
+`;

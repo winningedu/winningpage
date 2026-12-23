@@ -178,7 +178,7 @@ export const intakeUpdate = userFactory
         });
       }
 
-      const gradeLabel: string = existing.grade; // 이미 '고1'/'고2'/'고3' 라벨(치환 없음).
+      const gradeLabel: string = existing.grade; // 저장된 학년 라벨(중1~중3, 고1~고3, 치환 없음).
 
       // 4) section별 입력 검증.
       const validated = validateIntakeUpdateBody(body, gradeLabel);
