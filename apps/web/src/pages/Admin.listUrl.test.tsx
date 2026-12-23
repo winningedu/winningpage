@@ -124,6 +124,18 @@ describe("서버 페이지 목록의 필터", () => {
     );
   });
 
+  it("이전 쪽을 임시로 보이는 동안에는 내보내기를 막는다", async () => {
+    renderSectionRoutes("admissionResults", "/admin/admissionResults");
+    await screen.findByText("가나대");
+    const button = () => screen.getByRole("button", { name: "엑셀 다운로드" });
+    expect(button()).toBeEnabled();
+    engine.fetchSectionList.mockImplementation(() => new Promise(() => {}));
+
+    fireEvent.click(screen.getByRole("button", { name: "다음 페이지" }));
+
+    await waitFor(() => expect(button()).toBeDisabled());
+  });
+
   it("필터와 미검토 조건을 요청에 싣고 page 를 지운다", async () => {
     const { router } = renderSectionRoutes(
       "admissionResults",

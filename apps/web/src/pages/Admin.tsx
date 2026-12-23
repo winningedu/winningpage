@@ -1893,7 +1893,10 @@ export function AdminSectionRoute({ section }: { section: string }) {
                       variant="outline"
                       size="lg"
                       onClick={handleDownloadClick}
-                      disabled={Boolean(exporting)}
+                      // 이전 쪽을 보이는 동안의 건수는 이전 조건의 것이다.
+                      disabled={
+                        Boolean(exporting) || listQuery.isPlaceholderData
+                      }
                     >
                       <Download aria-hidden="true" />
                       {exporting
