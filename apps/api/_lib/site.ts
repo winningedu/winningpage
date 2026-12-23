@@ -5,7 +5,7 @@
 // 즉시 에러로 죽는다(잘못된 배포 설정으로 조용히 잘못된 사이트처럼 동작하는
 // 것보다 낫다).
 
-import { SITES, type SiteConfig } from "@winning/core/sites/sites.js";
+import { SITES } from "@winning/core/sites/sites.js";
 import { getEnv } from "#api/_lib/supabaseAdmin.js";
 
 export type SiteKey = "winning" | "schoolmentor";
@@ -29,7 +29,7 @@ export function isSchoolmentorSite(): boolean {
 }
 
 /** 이 배포의 사이트 값. SITE 가 두 사이트 중 하나가 아니면 던진다. */
-export function siteConfig(): SiteConfig {
+export function siteConfig() {
   return SITES[getSiteKey()];
 }
 
@@ -37,6 +37,6 @@ export function siteConfig(): SiteConfig {
  * 던지지 않고 읽는 사이트 값. isSchoolmentorSite() 와 같은 기준이라 SITE 가
  * "schoolmentor" 가 아니면 위닝 값이다(스쿨멘토 전용 동작은 닫힌다).
  */
-export function siteConfigOrClosed(): SiteConfig {
+export function siteConfigOrClosed() {
   return SITES[isSchoolmentorSite() ? "schoolmentor" : "winning"];
 }
