@@ -40,4 +40,26 @@ describe("matchesKeyword", () => {
     expect(matchesKeyword("김태운", "ㄱ태운")).toBe(true);
     expect(matchesKeyword("김태운", "김ㅌㅇ")).toBe(true);
   });
+
+  test("치는 도중의 모든 글자에서 찾는다", () => {
+    for (const typed of [
+      "ㄱ",
+      "기",
+      "김",
+      "김ㅌ",
+      "김태",
+      "김탱",
+      "김태우",
+      "김태운",
+    ])
+      expect(matchesKeyword("김태운", typed), typed).toBe(true);
+    expect(matchesKeyword("이강현", "익ㅎ")).toBe(true);
+  });
+
+  test("섞어 쳐도 음절 경계와 된소리를 지킨다", () => {
+    expect(matchesKeyword("서울2고등학교", "ㅅㅇㄱㄷ")).toBe(true);
+    expect(matchesKeyword("김A태", "ㄱㅌ")).toBe(true);
+    expect(matchesKeyword("김태운", "ㅁㅌ")).toBe(false);
+    expect(matchesKeyword("꿈나무", "ㄱ")).toBe(false);
+  });
 });

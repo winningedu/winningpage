@@ -13,10 +13,11 @@ export function matchesKeyword(text: string, keyword: string): boolean {
 function matchesSyllables(text: string, keyword: string): boolean {
   const syllables = disassembleToGroups(text).map((jamo) => jamo.join(""));
   const matchesFrom = (index: number, keys: string): boolean => {
-    if (keys === "") return true;
     const syllable = syllables[index];
     if (syllable === undefined) return false;
+    // 마지막 음절은 치는 도중일 수 있다(김태우 에서 김태운).
     return (
+      syllable.startsWith(keys) ||
       (keys.startsWith(syllable) &&
         matchesFrom(index + 1, keys.slice(syllable.length))) ||
       (keys[0] === syllable[0] && matchesFrom(index + 1, keys.slice(1)))
