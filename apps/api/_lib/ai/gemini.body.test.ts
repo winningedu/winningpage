@@ -1,12 +1,10 @@
-// 요청 바디 동등성 검증.
+// 요청 바디 고정 검증.
 //
-// 같은 Gemini 형식 요청을 옛 호출 계층(`@google/genai`)과 새 호출 계층(`generateWithRetry`,
-// AI SDK)으로 각각 보내고, 전역 fetch 를 가로채 실제로 나가는 REST 바디를 비교한다.
-// 옛 SDK 는 스키마를 OpenAPI 형식(`responseSchema`)으로, 새 공급자는 JSON Schema 형식
-// (`responseJsonSchema`)으로 보내므로 두 스키마를 같은 정규형으로 바꿔 의미를 비교한다.
-// `@google/genai` 는 이 비교의 기준값을 만들려고 devDependencies 에만 남겨 둔다.
+// Gemini 형식 요청을 `generateWithRetry`(AI SDK)로 보내고, 전역 fetch 를 가로채
+// 실제로 나가는 REST 바디를 여기 적은 기대 바디와 비교한다. 스키마는 JSON Schema
+// 형식(`responseJsonSchema`)으로 나가므로 원본(Gemini 형식)과 같은 정규형으로 바꿔
+// 의미를 비교한다.
 
-import { GoogleGenAI } from "@google/genai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { generateWithRetry } from "#api/_lib/ai/gemini.js";
 import { ADVICE_RESPONSE_SCHEMA } from "#api/_lib/goal/advice.js";
@@ -57,15 +55,10 @@ function lastBody(): Body {
 
 type Request = Parameters<typeof generateWithRetry>[0];
 
-/** 같은 요청을 옛 SDK 와 새 계층으로 보내고 두 바디를 돌려준다. */
-async function captureBoth(request: Request) {
-  await new GoogleGenAI({ apiKey: "test-key" }).models.generateContent(
-    request as never,
-  );
-  const legacy = lastBody();
+/** 요청을 보내고 실제로 나간 바디를 돌려준다. */
+async function send(request: Request): Promise<Body> {
   await generateWithRetry(request, 0);
-  const next = lastBody();
-  return { legacy, next };
+  return lastBody();
 }
 
 type Canonical = {
@@ -119,37 +112,16 @@ function canonical(node: Record<string, unknown>): Canonical {
   return result;
 }
 
-/** 두 바디가 같은 뜻의 요청인지 확인한다. */
-function expectEquivalent(legacy: Body, next: Body) {
-  expect(next.contents).toEqual(legacy.contents);
-  expect(next.systemInstruction?.parts).toEqual(
-    legacy.systemInstruction?.parts,
+/** user 역할 한 턴의 contents. */
+function userTurn(...parts: unknown[]) {
+  return [{ role: "user", parts }];
+}
+
+/** 나간 스키마가 원본 스키마와 같은 뜻인지 확인한다. */
+function expectSameSchema(sent: unknown, source: unknown) {
+  expect(canonical(sent as Record<string, unknown>)).toEqual(
+    canonical(source as Record<string, unknown>),
   );
-  const legacyConfig = legacy.generationConfig ?? {};
-  const nextConfig = next.generationConfig ?? {};
-  for (const key of [
-    "temperature",
-    "maxOutputTokens",
-    "thinkingConfig",
-    "responseMimeType",
-  ]) {
-    expect(nextConfig[key], key).toEqual(legacyConfig[key]);
-  }
-  if (legacyConfig.responseSchema) {
-    expect(nextConfig.responseSchema).toBeUndefined();
-    expect(
-      canonical(nextConfig.responseJsonSchema as Record<string, unknown>),
-    ).toEqual(
-      canonical(legacyConfig.responseSchema as Record<string, unknown>),
-    );
-  } else {
-    expect(nextConfig.responseJsonSchema).toBeUndefined();
-  }
-  // 새 계층이 옛 바디에 없던 생성 설정을 몰래 더하지 않는다.
-  const extra = Object.keys(nextConfig).filter(
-    (key) => key !== "responseJsonSchema" && !(key in legacyConfig),
-  );
-  expect(extra).toEqual([]);
 }
 
 beforeEach(() => {
@@ -164,9 +136,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("대표 요청 4종의 바디가 옛 SDK 와 같은 뜻이다", () => {
+describe("대표 요청 4종의 바디", () => {
   it("주제 추천 구조화 출력", async () => {
-    const { legacy, next } = await captureBoth({
+    const body = await send({
       model: "gemini-2.5-flash",
       contents: "고1 국어 수행평가 주제를 추천해 주세요.",
       config: {
@@ -178,22 +150,32 @@ describe("대표 요청 4종의 바디가 옛 SDK 와 같은 뜻이다", () => {
         responseSchema: TOPIC_RECOMMENDATION_SCHEMA,
       },
     });
-    expectEquivalent(legacy, next);
-    expect(next.generationConfig?.thinkingConfig).toEqual({
-      thinkingBudget: 0,
+    expect(body).toEqual({
+      contents: userTurn({
+        text: "고1 국어 수행평가 주제를 추천해 주세요.",
+      }),
+      systemInstruction: {
+        parts: [{ text: "너는 수행평가 주제 추천 도우미다." }],
+      },
+      generationConfig: {
+        temperature: TOPIC_GENERATION_DEFAULTS.temperature,
+        maxOutputTokens: TOPIC_GENERATION_DEFAULTS.maxOutputTokens,
+        thinkingConfig: { thinkingBudget: 0 },
+        responseMimeType: "application/json",
+        responseJsonSchema: expect.any(Object),
+      },
     });
-    const sentConfig = next.generationConfig as Record<string, unknown>;
-    const sentSchema = sentConfig.responseJsonSchema as {
+    const sentSchema = body.generationConfig?.responseJsonSchema as {
       properties: { topics: { items: { properties: object } } };
     };
-    const topicItem = sentSchema.properties.topics.items;
-    expect(Object.keys(topicItem.properties)).toEqual(
+    expectSameSchema(sentSchema, TOPIC_RECOMMENDATION_SCHEMA);
+    expect(Object.keys(sentSchema.properties.topics.items.properties)).toEqual(
       TOPIC_RECOMMENDATION_SCHEMA.properties.topics.items.propertyOrdering,
     );
   });
 
   it("설계 리포트 구조화 출력", async () => {
-    const { legacy, next } = await captureBoth({
+    const body = await send({
       model: "gemini-2.5-flash",
       contents: "설계 리포트를 써 주세요.",
       config: {
@@ -205,17 +187,31 @@ describe("대표 요청 4종의 바디가 옛 SDK 와 같은 뜻이다", () => {
         responseSchema: DESIGN_REPORT_SCHEMA,
       },
     });
-    expectEquivalent(legacy, next);
+    expect(body).toEqual({
+      contents: userTurn({ text: "설계 리포트를 써 주세요." }),
+      systemInstruction: { parts: [{ text: "설계 리포트 시스템" }] },
+      generationConfig: {
+        temperature: DESIGN_GENERATION_DEFAULTS.temperature,
+        maxOutputTokens: DESIGN_GENERATION_DEFAULTS.maxOutputTokens,
+        thinkingConfig: { thinkingBudget: 0 },
+        responseMimeType: "application/json",
+        responseJsonSchema: expect.any(Object),
+      },
+    });
+    expectSameSchema(
+      body.generationConfig?.responseJsonSchema,
+      DESIGN_REPORT_SCHEMA,
+    );
   });
 
   it("비전 2장", async () => {
-    const { legacy, next } = await captureBoth({
+    const images = [
+      { inlineData: { mimeType: "image/png", data: "iVBORw0KGgo=" } },
+      { inlineData: { mimeType: "image/jpeg", data: "/9j/4AAQSkZJRg==" } },
+    ];
+    const body = await send({
       model: "gemini-2.5-flash",
-      contents: [
-        { inlineData: { mimeType: "image/png", data: "iVBORw0KGgo=" } },
-        { inlineData: { mimeType: "image/jpeg", data: "/9j/4AAQSkZJRg==" } },
-        { text: "두 장을 읽어 주세요." },
-      ],
+      contents: [...images, { text: "두 장을 읽어 주세요." }],
       config: {
         systemInstruction: "안내문 추출",
         temperature: 0.25,
@@ -223,11 +219,19 @@ describe("대표 요청 4종의 바디가 옛 SDK 와 같은 뜻이다", () => {
         thinkingConfig: { thinkingBudget: 0 },
       },
     });
-    expectEquivalent(legacy, next);
+    expect(body).toEqual({
+      contents: userTurn(...images, { text: "두 장을 읽어 주세요." }),
+      systemInstruction: { parts: [{ text: "안내문 추출" }] },
+      generationConfig: {
+        temperature: 0.25,
+        maxOutputTokens: 4400,
+        thinkingConfig: { thinkingBudget: 0 },
+      },
+    });
   });
 
   it("평문", async () => {
-    const { legacy, next } = await captureBoth({
+    const body = await send({
       model: "gemini-2.5-flash",
       contents: "평문으로 답해 주세요.",
       config: {
@@ -237,23 +241,29 @@ describe("대표 요청 4종의 바디가 옛 SDK 와 같은 뜻이다", () => {
         thinkingConfig: { thinkingBudget: 0 },
       },
     });
-    expectEquivalent(legacy, next);
+    expect(body).toEqual({
+      contents: userTurn({ text: "평문으로 답해 주세요." }),
+      systemInstruction: { parts: [{ text: "평문 시스템" }] },
+      generationConfig: {
+        temperature: 0.35,
+        maxOutputTokens: 1800,
+        thinkingConfig: { thinkingBudget: 0 },
+      },
+    });
   });
 });
 
 describe("빈 systemInstruction", () => {
-  it("새 계층은 빈 지시문을 싣지 않는다", async () => {
-    const { legacy, next } = await captureBoth({
+  it("빈 지시문을 싣지 않는다", async () => {
+    const body = await send({
       model: "gemini-2.5-flash",
       contents: "본문",
       config: { systemInstruction: "", temperature: 0.35 },
     });
-    expect(next.systemInstruction).toBeUndefined();
-    expect(next.contents).toEqual(legacy.contents);
-    const legacyText = legacy.systemInstruction?.parts
-      ?.map((part) => part.text)
-      .join("");
-    expect(legacyText ?? "").toBe("");
+    expect(body).toEqual({
+      contents: userTurn({ text: "본문" }),
+      generationConfig: { temperature: 0.35 },
+    });
   });
 });
 
@@ -349,7 +359,7 @@ const SCHEMAS: Array<[string, Record<string, unknown>]> = [
 
 describe("저장소의 응답 스키마 전부가 같은 뜻으로 나간다", () => {
   it.each(SCHEMAS)("%s", async (_name, schema) => {
-    const { legacy, next } = await captureBoth({
+    const body = await send({
       model: "gemini-2.5-flash",
       contents: "본문",
       config: {
@@ -361,6 +371,17 @@ describe("저장소의 응답 스키마 전부가 같은 뜻으로 나간다", (
         responseSchema: schema,
       },
     });
-    expectEquivalent(legacy, next);
+    expect(body).toEqual({
+      contents: userTurn({ text: "본문" }),
+      systemInstruction: { parts: [{ text: "시스템" }] },
+      generationConfig: {
+        temperature: 0.3,
+        maxOutputTokens: 2048,
+        thinkingConfig: { thinkingBudget: 0 },
+        responseMimeType: "application/json",
+        responseJsonSchema: expect.any(Object),
+      },
+    });
+    expectSameSchema(body.generationConfig?.responseJsonSchema, schema);
   });
 });
