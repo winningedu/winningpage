@@ -72,15 +72,20 @@ export function scopeToSection<Q extends Scopable<Q>>(
   return scoped;
 }
 
-const INT_MAX = 2_147_483_647;
+// 열 형식의 최댓값. 넘는 값을 조건에 걸면 DB 가 범위 오류를 낸다.
+const NUMBER_MAX = { smallint: 32_767, integer: 2_147_483_647 };
 
 function searchConditions(entry: SectionEntry, keyword: string) {
   const [first, ...rest] = entry.searchColumns ?? [];
   const text = first && keywordOr(keyword, { text: [first, ...rest] });
   const conditions = text ? [text] : [];
-  if (/^\d+$/.test(keyword) && Number(keyword) <= INT_MAX) {
-    for (const column of entry.numberSearchColumns ?? []) {
-      conditions.push(`${column}.eq.${Number(keyword)}`);
+  if (/^\d+$/.test(keyword)) {
+    const value = Number(keyword);
+    for (const [column, type] of Object.entries(
+      entry.numberSearchColumns ?? {},
+    )) {
+      if (type && value <= NUMBER_MAX[type])
+        conditions.push(`${column}.eq.${value}`);
     }
   }
   return conditions;

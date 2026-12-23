@@ -22,8 +22,10 @@ export interface SectionEntry {
   searchColumns?: readonly string[];
   /** 화면 드롭다운 필터(listFilter)가 eq 로 거는 열. */
   filterColumn?: string;
-  /** 검색어 전체가 숫자일 때만 eq 로 찾는 정수 열. */
-  numberSearchColumns?: readonly string[];
+  /** 검색어 전체가 숫자일 때만 eq 로 찾는 정수 열과 그 DB 형식. */
+  numberSearchColumns?: Readonly<
+    Partial<Record<string, "smallint" | "integer">>
+  >;
   order?: string;
   orderBy?: readonly (readonly [string, boolean])[];
   serverPaginate: boolean;
@@ -69,7 +71,9 @@ interface SectionInput<T extends keyof Tables | keyof Views> {
   table: T;
   listColumns?: readonly ListColumn<T>[];
   filterColumn?: ListColumn<T>;
-  numberSearchColumns?: readonly ListColumn<T>[];
+  numberSearchColumns?: Readonly<
+    Partial<Record<ListColumn<T>, "smallint" | "integer">>
+  >;
   listTable?: string;
   readColumns?: readonly string[];
   fixedCategories?: readonly string[];

@@ -150,18 +150,24 @@ describe("GET /api/admin/sections/:key", () => {
 
   test("숫자 검색 열은 숫자 검색어를 eq 로 찾고 글자 열과 또는으로 묶는다", async () => {
     seedAdmin(kit.state, "view", "admissionResults");
-    useEntry({ numberSearchColumns: ["result_year"] });
+    useEntry({ numberSearchColumns: { result_year: "smallint" } });
     kit.db.tables.admission_results = yearRows();
 
     expect(await searchYears("2025")).toEqual([2025, 2024]);
     expect(await searchYears("가")).toEqual([2025]);
-    await searchYears("99999999999");
+    // smallint 열에 32767 을 넘는 값을 걸면 DB 가 범위 오류를 낸다.
+    await searchYears("99999");
     expect(kit.db.calls.at(-1)?.or).not.toContain("result_year");
+    await searchYears("32767");
+    expect(kit.db.calls.at(-1)?.or).toContain("result_year.eq.32767");
   });
 
   test("숫자 열만 찾는 섹션은 숫자가 아니거나 범위를 넘는 검색어에 0건이다", async () => {
     seedAdmin(kit.state, "view", "admissionResults");
-    useEntry({ searchColumns: [], numberSearchColumns: ["result_year"] });
+    useEntry({
+      searchColumns: [],
+      numberSearchColumns: { result_year: "smallint" },
+    });
     kit.db.tables.admission_results = yearRows();
 
     expect(await searchYears("2025")).toEqual([2025]);
