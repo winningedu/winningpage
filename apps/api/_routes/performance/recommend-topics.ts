@@ -107,8 +107,8 @@ import {
   readQuotaSnapshot,
   SERVICE_CONFIGS,
 } from "#api/_lib/serviceAccess.js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
+import { readChargeBasis, readChargedBasis } from "#api/_lib/usageBasis.js";
 
 /** 세션 SELECT 컬럼(§ SESSION_COLUMNS)과 정확히 대응하는 최소 필드 형태. */
 type SessionRow = Pick<
@@ -355,12 +355,14 @@ export const recommendTopics = userFactory
     // ── 이용권 재판정(§8.6 공통 규약). 클라이언트 가드 통과 여부를 신뢰하지 않는다.
     //    회차 **잔여**는 여기서 보지 않는다 — 잔여 판정과 차감은 RPC가 한 트랜잭션에서
     //    같이 해야 두 탭 경쟁에서 갈리지 않는다(§9.3 「멱등 차감」).
+    const basis = await readChargeBasis(supabaseAdmin, userId);
     const { allowed: hasAccess, reason: accessReason } =
       await hasPaidServiceAccess(
         supabaseAdmin,
         userId,
         // SERVICE_KEY("suhaeng")는 SERVICE_CONFIGS에 항상 존재하는 상수 키.
         SERVICE_CONFIGS[SERVICE_KEY]!,
+        basis,
       );
     if (!hasAccess) {
       return fail(
@@ -440,8 +442,17 @@ export const recommendTopics = userFactory
     //        더블클릭·새로고침이 모델을 다시 부르지 않게 하는 것이 목적이다.
     //      · 그 밖의 값 → 400. 서버가 정한 다음 라운드와 어긋나는 요청은 거부한다.
     // 차감 여부 읽기는 기존 라운드 읽기와 서로 기다릴 필요가 없다. 재요청 응답이 먼저 나가면 이 결과는 쓰지 않는다.
+    const chargedBasis = await readChargedBasis(supabaseAdmin, userId, {
+      kind: "performance_session",
+      id: sessionRow.id,
+    });
     const chargedRead = startEarly(
-      chargedPerformanceSessionIds(supabaseAdmin, userId, [sessionRow.id]),
+      chargedPerformanceSessionIds(
+        supabaseAdmin,
+        userId,
+        [sessionRow.id],
+        chargedBasis,
+      ),
     );
     const { data: existingTopics, error: existingError } = await supabaseAdmin
       .from("performance_topics")
@@ -550,14 +561,15 @@ export const recommendTopics = userFactory
     //    **판정 권위는 그대로 RPC에 있다.** 여기서 TOCTOU로 새더라도 아래 차감 단계가
     //    최종적으로 막으므로 동시성 정합성은 손상되지 않는다. 조회 실패도 통과시킨다 —
     //    비권위적 최적화가 정상 경로를 죽이면 안 된다.
-    // 스쿨멘토는 원장이 없어 위 alreadyCharged 가 늘 거짓이다. 대신 기관 한도에서 (performance_session,
+    // 기관 이용권은 원장이 없어 위 alreadyCharged 가 늘 거짓이다. 대신 기관 한도에서 (performance_session,
     // 세션 id)가 이미 센 세션인지 보고, 새 세션이 한도에 걸렸으면 모델 호출 전에 막는다.
-    if (isSchoolmentorSite()) {
+    if (basis === "tenant") {
       try {
         const capped = await performanceCapDenial(
           supabaseAdmin,
           userId,
           sessionRow.id,
+          chargedBasis,
         );
         if (capped) {
           return fail(
@@ -932,6 +944,7 @@ export const recommendTopics = userFactory
           userId,
           sessionRow.id,
           "recommend-topics:first-success",
+          basis,
         );
 
       if (creditError) {
