@@ -51,7 +51,7 @@
 //   받는 유일한 입력은 `limit`(정수, 상한 clamp)뿐이다.
 //
 // ── 배치 처리 (타임아웃 방어)
-//   대상이 수천 건일 수 있는데 한 번에 다 돌면 `maxDuration`(Hobby 상한 60초)에 걸려
+//   대상이 수천 건일 수 있는데 한 번에 다 돌면 `maxDuration`(60초, api/cron-60.ts)에 걸려
 //   **아무것도 커밋되지 않은 채** 죽는다. 그래서 스윕마다 상한 `DEFAULT_BATCH`건만
 //   처리하고, 남은 건은 그대로 두어 다음 실행이 이어받는다(조회 정렬이 `created_at`
 //   오름차순이라 오래된 것부터 확정적으로 줄어든다). 응답의 `hasMore`가 true면
@@ -431,6 +431,6 @@ const app = cronApp(
 export default { fetch: app.fetch };
 
 // Storage remove + DB update가 배치로 도는 데다 만기가 몰린 날은 상한까지 꽉 찬다.
-// 기본 10초로는 잘리므로 Vercel Hobby 상한인 60초를 그대로 쓴다(`admin-embed.js`와 동일).
+// 기본 10초로는 잘리므로 api/cron-60.ts 의 maxDuration 60초를 쓴다(`admin-embed.js`와 동일).
 // 60초로도 모자라면 `?limit=`을 줄이는 게 아니라 **주기를 늘리는 쪽**이 맞다 — 배치를
 // 줄이면 한 번에 처리되는 양이 줄어 만기 적체가 오히려 길어진다.

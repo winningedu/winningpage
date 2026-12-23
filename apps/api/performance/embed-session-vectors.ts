@@ -24,8 +24,8 @@
 //   상단 주석: "cleanup-attachments.js가 정본 구현이었고 여기로 추출했다").
 //
 // ── 배치 상수 (admin-embed.js와 같은 근거)
-//   Gemini `embedContent` 호출 1건당 수백ms~수초가 걸리고, Vercel Hobby `maxDuration`
-//   상한이 60초다. `DEFAULT_BATCH = 30` / `MAX_BATCH = 50`은 admin-embed.js의 백필
+//   Gemini `embedContent` 호출 1건당 수백ms~수초가 걸리고, 이 함수의
+//   `maxDuration`(api/cron-60.ts)은 60초다. `DEFAULT_BATCH = 30` / `MAX_BATCH = 50`은 admin-embed.js의 백필
 //   상수를 그대로 승계한다 — 같은 Gemini 임베딩 호출이 배치로 도는 동일한 제약이라
 //   여기서 새 숫자를 만들 이유가 없다. `?limit=` 쿼리로 조절 가능하다(admin-embed.js
 //   `clampLimit` 패턴).
@@ -232,4 +232,4 @@ const app = cronApp(
 export default { fetch: app.fetch };
 
 // Gemini 호출이 붙어 있어 기본 10초로는 배치가 잘린다(1건당 수백ms~수초 × 최대
-// 50건). maxDuration은 Vercel Hobby 상한 60초를 그대로 쓴다(admin-embed.js와 동일).
+// 50건). api/cron-60.ts 의 maxDuration 60초를 쓴다(admin-embed.js와 동일).
