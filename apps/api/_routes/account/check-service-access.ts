@@ -22,7 +22,7 @@
 //     planEndsAt: string|null,   , 이용권 만료 시각(ISO).
 //     planLabel: string|null     , 상품 표시명.
 //   }
-//   스쿨멘토(SITE=schoolmentor)는 위 5필드에 두 개가 더 붙는다:
+//   기관 이용권이면 위 5필드에 두 개가 더 붙는다:
 //     tenantReason: catch_all|disabled|outside_period|grace|month_cap|term_cap|null
 //                   (기관 거부 사유. 앞 네 값은 allowed:false, 뒤 두 값은 allowed:true 이고 시작만 막힌다)
 //     limitKind:    "month"|"term"|null (남은 횟수가 작은 쪽, 같으면 term)

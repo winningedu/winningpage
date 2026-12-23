@@ -87,7 +87,7 @@ export const NO_ENTITLEMENT_MESSAGE =
   "이용권이 없어요. 심화탐구는 이용권 1회로 세션 하나를 진행해요.";
 export const SESSION_NOT_FOUND_MESSAGE = "세션을 찾을 수 없어요.";
 
-/** 이용권이 없을 때의 403. tenantReason 은 스쿨멘토에서만 실린다. */
+/** 이용권이 없을 때의 403. tenantReason 은 기관 이용권에서만 실린다. */
 export function noEntitlement(tenantReason: unknown): ProblemError {
   return inquiryProblem(
     403,

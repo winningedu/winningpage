@@ -19,7 +19,7 @@
 //   → 405 METHOD_NOT_ALLOWED
 //   → 409 QUOTA_EXHAUSTED / ATTEMPT_CONFLICT
 //   응답 500 INTERNAL_ERROR
-//   스쿨멘토(SITE=schoolmentor)는 fn_consume_tenant_diagnosis 로 기관 한도에서 센다. 코드는 같고
+//   기관 이용권이면 fn_consume_tenant_diagnosis 로 기관 한도에서 센다. 코드는 같고
 //   403, 409 응답에 tenantReason(catch_all|disabled|outside_period|grace|month_cap|term_cap)이 더 실린다.
 //   catch_all, disabled 는 403 NO_ENTITLEMENT, outside_period, grace 는 403 ENTITLEMENT_EXPIRED,
 //   month_cap, term_cap 은 409 QUOTA_EXHAUSTED 다. 성공 status 는 charged 또는 already_recorded 다.
