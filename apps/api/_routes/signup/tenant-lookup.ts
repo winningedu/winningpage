@@ -18,10 +18,7 @@ import { publicFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { publicRoute } from "#api/_lib/hono/public.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import {
-  assertSchoolmentorSite,
-  requireClientIp,
-} from "#api/_lib/signup/gate.js";
+import { assertSchoolSignup, requireClientIp } from "#api/_lib/signup/gate.js";
 import { lookupSignupTenant } from "#api/_lib/signup/tenant.js";
 
 const guard = publicRoute({
@@ -32,7 +29,7 @@ const guard = publicRoute({
 
 // 본문 검증보다 먼저 보는 사이트 게이트와 요청 IP 확인(옛 라우트와 같은 순서).
 const gate = publicFactory.createMiddleware(async (c, next) => {
-  assertSchoolmentorSite();
+  assertSchoolSignup();
   requireClientIp(c);
   await next();
 });

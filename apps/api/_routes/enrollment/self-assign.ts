@@ -20,7 +20,7 @@ import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
+import { siteConfigOrClosed } from "#api/_lib/site.js";
 
 interface SelfAssign {
   grade: string;
@@ -76,9 +76,9 @@ export const enrollmentSelfAssign = userFactory
       throw new ProblemError(404, "기관을 찾을 수 없어요.", "NOT_FOUND");
     }
 
-    // 스쿨멘토에서 기타 소속은 반을 직접 정하지 않는다(결정 77, 98.9). 화면만 숨기지 않고 서버도 막는다. 위닝은 그대로다.
+    // 기타 기관을 두는 사이트(catchAllTenant)에서 기타 소속은 반을 직접 정하지 않는다(결정 77, 98.9). 화면만 숨기지 않고 서버도 막는다.
     if (
-      isSchoolmentorSite() &&
+      siteConfigOrClosed().features.catchAllTenant &&
       (await loadTenant(admin, profile.tenant_id as string)).isCatchAll
     ) {
       throw new ProblemError(

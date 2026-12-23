@@ -17,6 +17,12 @@ vi.mock("@/config/site", async (importOriginal) => {
     ...actual,
     site: Object.create(actual.site, {
       key: { get: () => mocks.siteKey },
+      features: {
+        get: () => ({
+          ...actual.site.features,
+          kakaoChatPreview: mocks.siteKey === "winning",
+        }),
+      },
       brandName: {
         get: () => (mocks.siteKey === "winning" ? "위닝에듀" : "스쿨멘토"),
       },

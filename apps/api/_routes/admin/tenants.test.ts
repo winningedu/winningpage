@@ -46,6 +46,8 @@ vi.mock("#api/_lib/supabaseUser.js", () => ({
 
 vi.mock("@winning/core/sites/sites.js", () => ({
   SITES: {
+    // 앱 전체를 불러올 때 SITE 가 없으면 읽는 값(service-credit 의 서비스 이름).
+    winning: { features: { stripWinningPrefix: false } },
     schoolmentor: {
       features: {
         get hqTenantAdmin() {

@@ -51,7 +51,7 @@ async function launchBrowser(env: RuntimeEnv): Promise<Browser> {
   const executablePath = await resolveExecutablePath(env);
   const serverless = isServerlessRuntime(env);
   const browser = await puppeteer.launch({
-    // chromium.args(--single-process, --no-zygote 등)는 Lambda/Vercel 서버리스
+    // chromium.args(--no-zygote, --no-sandbox 등)는 Lambda/Vercel 서버리스
     // 컨테이너 전용이다 — 로컬 데스크톱 Chrome에 그대로 주면 렌더러가 즉시
     // 죽는다(스모크 스크립트 실측: ConnectionClosedError). 로컬은 puppeteer
     // 기본 인자만 쓴다.
@@ -60,8 +60,8 @@ async function launchBrowser(env: RuntimeEnv): Promise<Browser> {
     headless: "shell",
   });
   // 브라우저 프로세스가 죽거나 명시적으로 close()되면 캐시를 비워, 다음 요청이
-  // 죽은 브라우저를 계속 재사용하지 않고 새로 띄우게 한다(단일 프로세스
-  // chromium은 마지막 page.close()만으로도 프로세스가 내려갈 수 있다 — 아래
+  // 죽은 브라우저를 계속 재사용하지 않고 새로 띄우게 한다(서버리스
+  // chromium은 마지막 page.close()만으로도 프로세스가 내려간 적이 있다. 아래
   // renderReportPdf의 cleanup 단계 참고). 재기동 비용은 크지 않다: @sparticuz/
   // chromium-min pack은 이미 /tmp에 풀려 있는 실행 파일 경로만 다시 가리키므로
   // (resolveExecutablePath), 콜드 스타트처럼 매번 tar를 새로 내려받아 푸는
@@ -99,10 +99,11 @@ export async function renderReportPdf({
   env,
 }: RenderReportPdfInput): Promise<Buffer> {
   const allowedOrigin = new URL(baseUrl).origin;
-  // 서버리스(--single-process, --no-zygote)는 incognito 컨텍스트 생성/해제이
-  // 자체가 불안정하다 — 마지막 페이지가 닫히며 브라우저 프로세스가 내려가고,
-  // 뒤이은 context.close()가 ConnectionClosedError를 던진다(실배포 실측). 그래서
-  // 서버리스에서는 격리 컨텍스트를 만들지 않고 기본 컨텍스트의 page를 쓴다.
+  // 서버리스는 incognito 컨텍스트 생성/해제 자체가 불안정했다. 마지막 페이지가
+  // 닫히며 브라우저 프로세스가 내려가고, 뒤이은 context.close()가
+  // ConnectionClosedError를 던졌다(chromium 153의 --single-process 실배포 실측).
+  // chromium 158은 그 인자를 빼지만 배포에서 다시 재지 않았다. 그래서 서버리스에서는
+  // 지금처럼 격리 컨텍스트를 만들지 않고 기본 컨텍스트의 page를 쓴다.
   // 로컬은 지금처럼 요청마다 격리 컨텍스트를 쓴다.
   const isolateContext = shouldIsolateContext(env);
 
@@ -152,7 +153,7 @@ export async function renderReportPdf({
       });
 
       try {
-        // puppeteer-core 25의 SetContentWaitForOptions는 setContent()에서
+        // puppeteer-core의 SetContentWaitForOptions는 setContent()에서
         // networkidle0/networkidle2를 타입 레벨에서 막는다(Exclude<...>) — setContent는
         // 실제 내비게이션이 아니라 load 이벤트가 더 안정적이라는 판단. 요청 인터셉션이
         // 이미 이 페이지가 부를 수 있는 리소스를 baseUrl 오리진 + data:로 제한하므로
@@ -183,7 +184,7 @@ export async function renderReportPdf({
         throw error;
       }
     }, [
-      // 생성 역순으로 정리한다: page → context. 서버리스 single-process에서는
+      // 생성 역순으로 정리한다: page, context 순. 서버리스에서는
       // page.close()만으로 브라우저 프로세스가 내려갈 수 있어, 그 뒤 context.close()가
       // ConnectionClosedError를 던져도(runWithCleanup이 catch해 무시) 이미 성공한
       // 렌더 결과(PDF 버퍼)는 그대로 반환된다.

@@ -4,7 +4,13 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  site: { key: "winning", features: { studentEnrollment: true } },
+  site: {
+    key: "winning",
+    get linkCodeName() {
+      return this.key === "schoolmentor" ? "학생 고유코드" : "연결코드";
+    },
+    features: { studentEnrollment: true },
+  },
   post: vi.fn(),
 }));
 

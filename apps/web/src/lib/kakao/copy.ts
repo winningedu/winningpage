@@ -90,7 +90,5 @@ export function kakaoLinkedToOther() {
 
 /** 비밀번호 찾기 링크 글자. Login.tsx 와 같다. */
 export function findPasswordLabel() {
-  return site.key === "schoolmentor"
-    ? "비밀번호를 잊으셨나요?"
-    : "비밀번호 찾기";
+  return site.findPasswordLabel;
 }

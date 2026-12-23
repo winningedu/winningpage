@@ -40,7 +40,7 @@ import {
 } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { SERVICE_CREDIT_PROGRAMS } from "#api/_lib/service-credit/programs.js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
+import { siteConfigOrClosed } from "#api/_lib/site.js";
 
 type UsageStateRow = Pick<
   Database["public"]["Functions"]["fn_tenant_usage_state"]["Returns"][number],
@@ -114,9 +114,9 @@ const usageGuard = admin({
   logLabel: "[admin/tenants/student-usage]",
 });
 
-// 위닝은 404. 검증보다 먼저 막아 요청 값과 상관없이 같은 응답을 낸다.
-const schoolmentorOnly = adminFactory.createMiddleware(async (_c, next) => {
-  if (!isSchoolmentorSite()) throw siteNotFound();
+// 기관 한도를 쓰지 않는 사이트는 404. 검증보다 먼저 막아 요청 값과 상관없이 같은 응답을 낸다.
+const tenantGateOnly = adminFactory.createMiddleware(async (_c, next) => {
+  if (!siteConfigOrClosed().features.tenantServiceGate) throw siteNotFound();
   await next();
 });
 
@@ -234,7 +234,7 @@ export const tenantsStudents = adminFactory
   .get(
     "/student-usage",
     usageGuard,
-    schoolmentorOnly,
+    tenantGateOnly,
     tenantsViewRequired,
     validate("query", studentUsageQuery),
     async (c) => {
@@ -344,7 +344,7 @@ export const tenantsStudents = adminFactory
   .put(
     "/student-usage",
     usageGuard,
-    schoolmentorOnly,
+    tenantGateOnly,
     validate("json", putStudentUsage),
     async (c) => {
       const { rows } = c.req.valid("json");
