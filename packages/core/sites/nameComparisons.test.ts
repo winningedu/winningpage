@@ -48,7 +48,6 @@ const PENDING = [
   "apps/web/src/lib/parentLink.ts",
   "apps/web/src/pages/Login.tsx",
   "apps/web/src/pages/OnlineInquiry.tsx",
-  "apps/api/_lib/console/maskName.ts",
   "apps/api/_routes/account/lookup-child.ts",
 ];
 
