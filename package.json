@@ -24,7 +24,7 @@
     "lint:typescale": "eslint --config eslint.config.js 'apps/web/src/components/{performance,goal,app-shell}/**/*.{ts,tsx}' 'apps/web/src/pages/{performance,goal}/**/*.{ts,tsx}'",
     "e2e": "playwright test",
     "e2e:update": "playwright test --update-snapshots",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p packages/shared && tsc --noEmit -p packages/core && tsc --noEmit -p apps/api && tsc --noEmit -p apps/web",
     "// typecheck:api": "api/는 별도 tsconfig(NodeNext resolution)를 쓴다 — type-check.yml이 이 명령을 직접 호출하는데 package.json 스크립트로 없어서 로컬 재현하려면 워크플로 파일을 열어봐야 했다. 이름 그대로 named script로 승격.",
     "typecheck:api": "tsc --noEmit -p api/tsconfig.json",
     "typecheck:scripts": "tsc --noEmit -p tsconfig.scripts.json",

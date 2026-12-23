@@ -43,6 +43,19 @@ export interface DedupeDeps {
   ) => Promise<NearMatch[]>;
 }
 
+// core 타입 환경에는 DOM도 Node 타입도 없다. 브라우저와 Node에 모두 있는 두 전역만 알려 준다.
+declare const TextEncoder: new () => {
+  encode(input: string): Uint8Array<ArrayBuffer>;
+};
+declare const crypto: {
+  subtle: {
+    digest(
+      algorithm: "SHA-256",
+      data: Uint8Array<ArrayBuffer>,
+    ): Promise<ArrayBuffer>;
+  };
+};
+
 function normalizeText(value: string): string {
   return value
     .normalize("NFKC")
@@ -66,7 +79,7 @@ export async function contentHash(
   content: string,
 ): Promise<string> {
   const bytes = new TextEncoder().encode(normalizeForHash(title, content));
-  const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest), (byte) =>
     byte.toString(16).padStart(2, "0"),
   ).join("");

@@ -449,7 +449,7 @@ export const completeRefund = createAdminApp()
         `${TOSS_PAYMENT_QUERY_URL}/${encodeURIComponent(paymentKey)}`,
         { headers: { Authorization: `Basic ${auth}` } },
       );
-      const queried: TossPaymentLookup = await queryRes.json();
+      const queried = (await queryRes.json()) as TossPaymentLookup;
 
       if (!queryRes.ok) {
         throw problem(
@@ -585,7 +585,7 @@ export const completeRefund = createAdminApp()
             body: JSON.stringify(cancelBody),
           },
         );
-        const cancelData: TossPaymentLookup = await cancelRes.json();
+        const cancelData = (await cancelRes.json()) as TossPaymentLookup;
 
         if (!cancelRes.ok) {
           // 돈이 안 움직였다. DB 를 건드리지 않고 토스 에러를 그대로 올린다.
@@ -642,7 +642,7 @@ export const completeRefund = createAdminApp()
             `${TOSS_PAYMENT_QUERY_URL}/${encodeURIComponent(paymentKey)}`,
             { headers: { Authorization: `Basic ${auth}` } },
           );
-          const fresh: TossPaymentLookup = await freshRes.json();
+          const fresh = (await freshRes.json()) as TossPaymentLookup;
           cancelResult = freshRes.ok
             ? findMatchingCancel(fresh.cancels, cancelAmount, refundRequest.id)
             : null;
