@@ -26,10 +26,10 @@ afterEach(() => {
  * @param {string} version package.json 의 supabase 버전
  * @param {string[]} steps 워크플로 steps 항목
  */
-function check(version, steps) {
+function check(version, steps, scripts = {}) {
   writeFileSync(
     join(root, "package.json"),
-    JSON.stringify({ devDependencies: { supabase: version } }),
+    JSON.stringify({ devDependencies: { supabase: version }, scripts }),
   );
   writeFileSync(
     join(root, ".github", "workflows", "db.yml"),
@@ -76,6 +76,59 @@ describe("check-supabase-cli-pin", () => {
     expect(result.status).toBe(1);
     expect(result.output).toContain("db.yml:4");
     expect(result.output).toContain("version 없음");
+  });
+
+  test("원격 대상을 적지 않은 db push 는 실패한다", () => {
+    const result = check("2.122.0", [
+      pinned,
+      "      - run: supabase db push --include-all --yes",
+    ]);
+
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("db.yml:7");
+    expect(result.output).toContain("--remote");
+  });
+
+  test("--yes 를 적지 않은 워크플로 db push 는 실패한다", () => {
+    const result = check("2.122.0", [
+      pinned,
+      "      - run: supabase db push --include-all --remote",
+    ]);
+
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("db.yml:7");
+    expect(result.output).toContain("--yes");
+  });
+
+  test("여러 줄 run 의 db push 는 줄 이음을 합쳐서 본다", () => {
+    const run = `      - run: |
+          supabase db push \\
+            --include-all --yes \\
+            --remote`;
+
+    const result = check("2.122.0", [pinned, run]);
+
+    expect(result.status).toBe(0);
+  });
+
+  test("주석에 적은 db push 는 보지 않는다", () => {
+    const result = check("2.122.0", [
+      pinned,
+      "      # supabase db push 는 CI 만 한다",
+      "      - run: supabase db push --yes --remote",
+    ]);
+
+    expect(result.status).toBe(0);
+  });
+
+  test("package.json script 의 db push 도 원격 대상을 적어야 한다", () => {
+    const result = check("2.122.0", [pinned], {
+      "db:push": "supabase db push && echo --remote",
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("package.json");
+    expect(result.output).toContain("db:push");
   });
 
   test("package.json 의 supabase 가 정확한 버전이 아니면 실패한다", () => {
