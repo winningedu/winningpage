@@ -18,7 +18,7 @@ export default mergeConfig(
         VITE_SUPABASE_PUBLISHABLE_KEY:
           process.env.VITE_SUPABASE_PUBLISHABLE_KEY ??
           "sb_publishable_vitest_dummy",
-        // apps/web/src/config/site.ts가 모듈 로드 시점에 이 값을 요구한다(없으면 throw) .
+        // apps/web/src/config/site.ts가 모듈 로드 시점에 이 값을 요구한다(없으면 throw).
         // Header/SiteFooter 등 대다수 컴포넌트 테스트가 site.ts를 간접 import하므로
         // CI(.env.local 없음)에서도 기본값(winning)을 깔아 둔다. 사이트별 분기를
         // 검증하는 테스트는 vi.stubEnv로 개별 오버라이드한다.
@@ -26,7 +26,7 @@ export default mergeConfig(
         // 로컬 .env.local의 관리자 우회 스위치가 권한 가드 테스트를 건너뛰게 하지 않도록 끈다.
         VITE_ADMIN_BYPASS: "false",
       },
-      // 전역 주입 대신 명시적 import(test/expect/describe from "vitest")를 쓴다 .
+      // 전역 주입 대신 명시적 import(test/expect/describe from "vitest")를 쓴다.
       // 이 저장소의 다른 곳들도 암묵적 전역에 의존하지 않는 관례를 따른다.
       globals: false,
       setupFiles: [
