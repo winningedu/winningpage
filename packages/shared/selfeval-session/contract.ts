@@ -1,5 +1,5 @@
 // 자기평가서 세션 운영 조회 API 계약(GET /api/admin/selfeval-sessions, /:id). 서버(apps/api/_routes/admin/selfeval-sessions.ts)는
-// 요청 스키마로 검증하고, 브라우저(src/pages/admin/selfeval/api.ts)는 응답 스키마로 검증한다.
+// 요청 스키마로 검증하고, 브라우저(apps/web/src/pages/admin/selfeval/api.ts)는 응답 스키마로 검증한다.
 
 import { z } from "zod";
 import { uuidId } from "#shared/http/params.js";

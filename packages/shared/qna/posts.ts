@@ -1,5 +1,5 @@
 // 온라인문의 게시판 공개, 회원 API 계약. GET, POST /api/qna/posts, GET, PATCH, DELETE /api/qna/posts/:id.
-// 서버(apps/api/_routes/qna/)는 요청 스키마로 검증하고, 브라우저(src/pages/qna/api.ts)는 응답 스키마로 검증한다.
+// 서버(apps/api/_routes/qna/)는 요청 스키마로 검증하고, 브라우저(apps/web/src/pages/qna/api.ts)는 응답 스키마로 검증한다.
 // 보기 규칙: 삭제 글은 모두에게 404. 비밀글(is_secret)은 목록과 검색에 실제 제목과 locked true 로 보이고(결정 33),
 // 본인 글이 아니면 상세와 첨부는 404. 미게시 글(hidden_at)은 본인 글만 목록, 상세에 나오고 unpublished true 다(결정 34). 응답에 answered_by, admin_memo, assignee_id, author_id, 가리기 전 원문은 없다.
 

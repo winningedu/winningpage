@@ -1,4 +1,4 @@
-// 방문 분석 API 계약. 서버(apps/api/_routes/admin/web-analytics.ts)가 요청 스키마로 검증하고, 브라우저(src/pages/admin/web-analytics/api.ts)가 응답 스키마로 검증한다.
+// 방문 분석 API 계약. 서버(apps/api/_routes/admin/web-analytics.ts)가 요청 스키마로 검증하고, 브라우저(apps/web/src/pages/admin/web-analytics/api.ts)가 응답 스키마로 검증한다.
 // 이벤트 이름과 속성 키는 events.ts 의 목록이 정본이고, 응답은 그 목록에 있는 이름만 받는다.
 
 import { z } from "zod";

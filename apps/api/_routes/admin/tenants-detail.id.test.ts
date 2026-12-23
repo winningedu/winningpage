@@ -52,7 +52,7 @@ const ROW = {
   updated_at: LOADED_AT,
 };
 
-// src/pages/admin/tenants/form.ts 의 tenantPayload 가 돌려주는 값과 같은 모양.
+// apps/web/src/pages/admin/tenants/form.ts 의 tenantPayload 가 돌려주는 값과 같은 모양.
 const VALUES = {
   name: "한빛고",
   region: "서울",

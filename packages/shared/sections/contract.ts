@@ -1,4 +1,4 @@
-// 섹션 엔진 API 계약. 서버(apps/api/_routes/admin/sections.ts)는 요청 스키마로 검증하고, 브라우저(src/pages/admin/engine/api.ts)는 응답 스키마로 검증한다.
+// 섹션 엔진 API 계약. 서버(apps/api/_routes/admin/sections.ts)는 요청 스키마로 검증하고, 브라우저(apps/web/src/pages/admin/engine/api.ts)는 응답 스키마로 검증한다.
 // 행 모양은 섹션마다 달라(레지스트리 apps/api/_lib/admin-sections/registry.ts) 행은 느슨하게 받고, 컬럼 규칙은 서버가 정한다.
 
 import { z } from "zod";

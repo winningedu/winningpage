@@ -221,8 +221,8 @@ describe("check-http-legacy legacyFetch", () => {
   test("정의 파일 apiFetch.ts 와 http/client.ts 는 건너뛴다", () => {
     const code =
       'fetch("/api/x");\napiFetch("/api/y");\nconst f = (u) => fetch(u);\n';
-    put("src/lib/apiFetch.ts", code);
-    put("src/lib/http/client.ts", code);
+    put("apps/web/src/lib/apiFetch.ts", code);
+    put("apps/web/src/lib/http/client.ts", code);
     expect(run().code).toBe(0);
   });
 

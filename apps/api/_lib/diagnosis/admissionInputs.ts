@@ -1,5 +1,5 @@
 // Server-side admission cut lookup for the v3 diagnosis (judge-report 3-2, R8).
-// Same query as src/lib/diagnosisAdmissionCuts.ts (admission_results, active rows
+// Same query as apps/web/src/lib/diagnosisAdmissionCuts.ts (admission_results, active rows
 // of the q15 natural key, latest year with a cut, variant_seq ascending as the
 // tie-break) plus competition_rate read from the same row. That module uses the
 // browser client, so the lookup is repeated here with the admin client.

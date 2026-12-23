@@ -1,5 +1,5 @@
 // 학교 관리자(전체 관리자) API 계약(POST /api/admin/tenants/school-admin, GET /api/admin/tenants/school-admins).
-// 서버(apps/api/_routes/admin/tenants-school-admins.ts)는 요청 스키마로 검증하고, 브라우저(src/pages/admin/tenants/api.ts)는 응답 스키마로 검증한다.
+// 서버(apps/api/_routes/admin/tenants-school-admins.ts)는 요청 스키마로 검증하고, 브라우저(apps/web/src/pages/admin/tenants/api.ts)는 응답 스키마로 검증한다.
 
 import { z } from "zod";
 import { MOBILE_PATTERN } from "#shared/common/phone.js";

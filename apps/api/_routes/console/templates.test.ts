@@ -1,4 +1,4 @@
-// W11 샘플 엑셀 양식 두 개(public/templates). 화면의 "샘플 엑셀 양식" 버튼이 내려받는 정적 파일이라
+// W11 샘플 엑셀 양식 두 개(apps/web/public/templates). 화면의 "샘플 엑셀 양식" 버튼이 내려받는 정적 파일이라
 // 열 머리글이 미리보기 파서(rolloverPreview)와 설계 결정 34 의 열과 맞아야 한다.
 
 import { execFileSync } from "node:child_process";
@@ -9,7 +9,7 @@ import * as XLSX from "xlsx";
 import { parseRolloverText } from "#api/_lib/console/rolloverPreview.js";
 
 function readSheet(name: string): string[][] {
-  const path = join(process.cwd(), "public", "templates", name);
+  const path = join(process.cwd(), "apps/web/public/templates", name);
   const book = XLSX.read(readFileSync(path));
   const sheet = book.Sheets[book.SheetNames[0] as string] as XLSX.WorkSheet;
   return XLSX.utils.sheet_to_json<string[]>(sheet, {
@@ -85,9 +85,7 @@ describe("W11 sample templates", () => {
   test("student-roster.xlsx carries data validation: 학년 list of six grades, 반 custom rule (no 반 character), 반 cells text format", () => {
     const template = join(
       process.cwd(),
-      "public",
-      "templates",
-      "student-roster.xlsx",
+      "apps/web/public/templates/student-roster.xlsx",
     );
     const xml = execFileSync(
       "unzip",

@@ -1,5 +1,5 @@
 // 계약 종료 회원 삭제 API 계약(POST member-purge, GET member-purge-preview, GET purge-logs, 모두 /api/admin/tenants 아래).
-// 서버(apps/api/_routes/admin/tenants-purge.ts)는 요청 스키마로 검증하고, 브라우저(src/pages/admin/tenants/purgeQueries.ts)는 응답 스키마로 검증한다.
+// 서버(apps/api/_routes/admin/tenants-purge.ts)는 요청 스키마로 검증하고, 브라우저(apps/web/src/pages/admin/tenants/purgeQueries.ts)는 응답 스키마로 검증한다.
 
 import { z } from "zod";
 

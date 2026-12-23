@@ -4,7 +4,7 @@
 // 이 파일은 테스트가 아니다 — package.json의 test/verify/CI 어디에도
 // 연결하지 않는다. 리팩터 착수 **전** 사람이 손으로 한 번 돌려 골든을
 // 뜨는 도구다. 자동 검증(읽기 전용)은
-// src/pages/AdmissionGuidelines.modalShell.test.tsx가 맡는다 — 그 파일의
+// apps/web/src/pages/AdmissionGuidelines.modalShell.test.tsx가 맡는다 — 그 파일의
 // 헤더 주석에 이 분리의 배경이 있다.
 //
 // 두 모드:
@@ -26,7 +26,7 @@
 // 실제로 보는 것"과 "골든이 고정한 것"이 같은 경로에서 나온다(자기증명
 // 순환 회피 원칙, 캡처가 원본 소스 컴포넌트를 직접 렌더하는 독립 경로라는
 // 점 자체는 그대로 유지 — 여기서 렌더 방식만 테스트와 맞춘 것이다). 세부
-// 배경은 src/pages/AdmissionGuidelines.modalShell.test.tsx 헤더 주석
+// 배경은 apps/web/src/pages/AdmissionGuidelines.modalShell.test.tsx 헤더 주석
 // "새 파이프라인의 두 가지 제약과 해법" 절 참고:
 //   1. esbuild는 jsdom 전역과 충돌해 jsdom이 이미 설치된 프로세스에서
 //      import조차 못 한다. 그래서 이 스크립트는 순서를 지킨다 —
@@ -46,7 +46,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const REPO_ROOT = path.resolve(new URL(".", import.meta.url).pathname, "..");
-const PAGE_REL = "src/pages/AdmissionGuidelines.tsx";
+const PAGE_REL = "apps/web/src/pages/AdmissionGuidelines.tsx";
 const PAGE_PATH = path.join(REPO_ROOT, PAGE_REL);
 const FIXTURE_DIR = path.join(REPO_ROOT, "scripts/__fixtures__");
 const DOM_FIXTURE = path.join(FIXTURE_DIR, "admission-modal-shell.dom.json");
@@ -159,7 +159,7 @@ function buildHarnessSource(sourceText) {
     ),
   );
 
-  // 하네스는 페이지와 같은 디렉터리(src/pages/)에 쓴다 — "@/" 별칭은 아래
+  // 하네스는 페이지와 같은 디렉터리(apps/web/src/pages/)에 쓴다 — "@/" 별칭은 아래
   // esbuild alias 옵션으로, 상대 경로 import는 물리적으로 같은 위치에 두는
   // 것만으로 재작성 없이 그대로 해석된다.
   const source = `// 자동 생성 — capture-admission-modal-shell-golden.mjs. 커밋하지 않는다.
@@ -226,7 +226,7 @@ async function buildHarnessBundle(harnessSource) {
       // 쓰도록 mainFields 를 명시한다.
       mainFields: ["module", "main"],
       // vite.config.js의 resolve.alias("@" -> src/)와 동일하게 맞춘다.
-      alias: { "@": path.join(REPO_ROOT, "src") },
+      alias: { "@": path.join(REPO_ROOT, "apps/web/src") },
       // react-dom도 external로 남긴다 — 아래서 jsdom 설치 후 이 프로세스가
       // 로드하는 react-dom(및 react-dom/client)과 같은 인스턴스여야 Base UI
       // Dialog의 createPortal이 올바르게 붙는다.
@@ -278,7 +278,7 @@ function foldStyleBodies(html) {
 
 // Base UI Dialog Portal/Popup의 React useId 기반 순번 id(`_r_0_`, `_r_1_`, ...
 // 실측 확인)를 플레이스홀더로 접는다 — 렌더 호출 누적 횟수와 무관하게
-// 비교되도록. src/pages/AdmissionGuidelines.modalShell.test.tsx의
+// 비교되도록. apps/web/src/pages/AdmissionGuidelines.modalShell.test.tsx의
 // normalizeDynamicIds와 반드시 동일하게 유지한다.
 /** @param {string} html */
 function normalizeDynamicIds(html) {

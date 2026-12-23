@@ -1,4 +1,4 @@
-// GET /api/console/me 응답 계약. 콘솔 셸(src/pages/console/useConsoleMe.ts)이 한 번 읽어 아래 화면들에 내려준다.
+// GET /api/console/me 응답 계약. 콘솔 셸(apps/web/src/pages/console/useConsoleMe.ts)이 한 번 읽어 아래 화면들에 내려준다.
 
 import { z } from "zod";
 

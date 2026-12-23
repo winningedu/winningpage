@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 // jsdom은 `window.matchMedia`를 구현하지 않는다 — shadcn `useIsMobile`
-// (src/hooks/use-mobile.ts, AppShellSidebar.tsx가 쓰는 `SidebarProvider`의
+// (apps/web/src/hooks/use-mobile.ts, AppShellSidebar.tsx가 쓰는 `SidebarProvider`의
 // 내부 의존성)가 마운트 시 `window.matchMedia(...)`를 호출하므로, 실제 DOM에
 // 마운트하는 테스트(@testing-library/react `render`)에서 전부 깨진다.
 // `renderToStaticMarkup`(SSR, effect 미실행)만 쓰는 테스트는 이 폴리필이

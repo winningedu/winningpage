@@ -1,4 +1,4 @@
-// 쿠폰 관리 API 계약. 서버(apps/api/_routes/admin/coupons.ts)는 요청 스키마로 검증하고, 브라우저(src/pages/admin/coupons/api.ts)는 응답 스키마로 검증한다.
+// 쿠폰 관리 API 계약. 서버(apps/api/_routes/admin/coupons.ts)는 요청 스키마로 검증하고, 브라우저(apps/web/src/pages/admin/coupons/api.ts)는 응답 스키마로 검증한다.
 
 import { z } from "zod";
 import {

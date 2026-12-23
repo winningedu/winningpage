@@ -25,7 +25,7 @@ function outOfScaleWarning(rawValue, rawPx, guidance) {
 // @typescript-eslint/parser는 규칙 플러그인이 아니라 TS/TSX 구문을 읽기 위한 파서 의존성이다.
 export default [
   {
-    files: ["src/**/*.{js,jsx,ts,tsx}"],
+    files: ["apps/web/src/**/*.{js,jsx,ts,tsx}"],
     ...reactHooks.configs.flat["recommended-latest"],
     languageOptions: {
       parser: tsParser,
@@ -35,17 +35,17 @@ export default [
     },
   },
   // 인앱 화면(목표관리·수행평가·앱 셸)의 원시 글자 크기를 공유 타입 스케일
-  // 토큰(src/index.css `@theme`의 `--text-app-*`, src/lib/utils.ts
+  // 토큰(apps/web/src/index.css `@theme`의 `--text-app-*`, apps/web/src/lib/utils.ts
   // APP_TEXT_SCALE)으로 강제한다. `no-restricted-classes`는 클래스 문자열에
   // 대한 순수 정규식 매칭이라 tailwind 설정 해석이 필요 없다 — 확인 완료,
   // 별도 `entryPoint` settings 불필요.
   {
     files: [
-      "src/components/performance/**/*.{ts,tsx}",
-      "src/components/goal/**/*.{ts,tsx}",
-      "src/components/app-shell/**/*.{ts,tsx}",
-      "src/pages/performance/**/*.{ts,tsx}",
-      "src/pages/goal/**/*.{ts,tsx}",
+      "apps/web/src/components/performance/**/*.{ts,tsx}",
+      "apps/web/src/components/goal/**/*.{ts,tsx}",
+      "apps/web/src/components/app-shell/**/*.{ts,tsx}",
+      "apps/web/src/pages/performance/**/*.{ts,tsx}",
+      "apps/web/src/pages/goal/**/*.{ts,tsx}",
     ],
     languageOptions: {
       parser: tsParser,

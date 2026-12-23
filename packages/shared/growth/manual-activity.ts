@@ -1,6 +1,6 @@
 // 성장설계 활동 직접 입력 계약(명세 No.41). POST /api/growth/manual-activity 로 한 행을 넣고,
 // DELETE /api/growth/manual-activity 로 본인이 넣은 직접 입력 행을 지운다.
-// 글자 수 한도는 화면 검사(src/components/growth/collect/manualActivity.ts)와 같다. 정본은 이 스키마다.
+// 글자 수 한도는 화면 검사(apps/web/src/components/growth/collect/manualActivity.ts)와 같다. 정본은 이 스키마다.
 
 import { z } from "zod";
 import { HIGH_GRADES } from "#shared/common/grades.js";

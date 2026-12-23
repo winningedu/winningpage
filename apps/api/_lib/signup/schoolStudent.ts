@@ -18,7 +18,7 @@ import { sendAndLog } from "#api/_lib/messaging/alimtalkSend.js";
 import { mapSignupRpcError } from "#api/_lib/signup/errors.js";
 import { lookupSignupTenant } from "#api/_lib/signup/tenant.js";
 
-// 위닝 학생 가입 폼(src/pages/signup/StudentForm.tsx)과 같은 규칙: 영문, 숫자, 특수문자 포함 6자 이상.
+// 위닝 학생 가입 폼(apps/web/src/pages/signup/StudentForm.tsx)과 같은 규칙: 영문, 숫자, 특수문자 포함 6자 이상.
 export function isValidPassword(value: string): boolean {
   return value.length <= MAX_PASSWORD_LENGTH && PASSWORD_PATTERN.test(value);
 }

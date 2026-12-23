@@ -1,4 +1,4 @@
-// 입결정보(admission_results) 어드민 엑셀 왕복 컬럼. src/lib/admissionResultsBulkXlsx.ts 와 같은 값이어야
+// 입결정보(admission_results) 어드민 엑셀 왕복 컬럼. apps/web/src/lib/admissionResultsBulkXlsx.ts 와 같은 값이어야
 // 하고(테스트가 같음을 확인한다), 서버는 그 파일을 import 할 수 없어 여기에 복사해 둔다.
 
 export const ADMISSION_RESULT_COLUMNS = [

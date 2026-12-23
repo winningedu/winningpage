@@ -94,7 +94,7 @@ jobs:
       - name: tsc --noEmit (api, NodeNext)
         run: pnpm typecheck:api
 
-      # scripts/ 는 기본 tsconfig에서 exclude돼 있어 src/lib 리팩토링을 따라가지
+      # scripts/ 는 기본 tsconfig에서 exclude돼 있어 apps/web/src/lib 리팩토링을 따라가지
       # 못한 죽은 스크립트가 2026-09-01 야간 DB 감사에서야 드러났다. 별도 tsconfig로
       # .mjs 스크립트도 타입체크 대상에 넣는다(1차: strictNullChecks 계열 off).
       - name: tsc --noEmit (scripts)

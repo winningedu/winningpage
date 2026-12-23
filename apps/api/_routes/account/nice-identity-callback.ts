@@ -116,7 +116,7 @@ function renderResult(
   // opener 단절, 전달 전 창 파괴). 그러면 부모는 "창이 닫혔다"만 보고 인증
   // 결과를 영영 못 받는다. 콜백과 부모는 **같은 오리진**이므로 localStorage 로
   // 한 번 더 남겨 두면 부모가 창 닫힘을 감지했을 때 그 값을 주워 갈 수 있다.
-  // 결과는 곧바로 소비되고 지워진다(src/pages/signup/identityVerification.ts).
+  // 결과는 곧바로 소비되고 지워진다(apps/web/src/pages/signup/identityVerification.ts).
   try {
     localStorage.setItem(
       '${NICE_IDENTITY_STORAGE_KEY}',

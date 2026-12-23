@@ -21,7 +21,7 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "biome-rules-"));
   execFileSync("git", ["init", "-q"], { cwd: root });
   copyFileSync(join(repo, "biome.json"), join(root, "biome.json"));
-  mkdirSync(join(root, "src"));
+  mkdirSync(join(root, "apps/web/src"), { recursive: true });
 });
 
 afterEach(() => {
@@ -32,12 +32,16 @@ afterEach(() => {
 /** @param {Record<string, string>} files */
 function lint(files) {
   for (const [name, text] of Object.entries(files)) {
-    writeFileSync(join(root, "src", name), text);
+    writeFileSync(join(root, "apps/web/src", name), text);
   }
-  const r = spawnSync(biome, ["lint", "--diagnostic-level=error", "src"], {
-    cwd: root,
-    encoding: "utf8",
-  });
+  const r = spawnSync(
+    biome,
+    ["lint", "--diagnostic-level=error", "apps/web/src"],
+    {
+      cwd: root,
+      encoding: "utf8",
+    },
+  );
   return { code: r.status, out: `${r.stdout}${r.stderr}` };
 }
 

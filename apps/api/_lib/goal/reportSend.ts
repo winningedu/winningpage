@@ -359,7 +359,7 @@ export function buildWeeklyReportVariables(params: {
     N월: String(month),
     N주차: String(nth),
     // reportId = <주간 키(그 주 월요일 YMD)>_<학생 profile id> — weekly-report.ts
-    // 원본과 동일 규칙(구분자는 '_', src/routes/alimtalkLinkRoutes.tsx parseReportId).
+    // 원본과 동일 규칙(구분자는 '_', apps/web/src/routes/alimtalkLinkRoutes.tsx parseReportId).
     reportId: `${weekStart}_${studentProfileId}`,
   };
 }

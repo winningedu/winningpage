@@ -9,7 +9,7 @@
 // 칸 기록은 30분 간격과 따로 판단한다(칸마다 한 줄이라 다음 칸에 오면 새 행이 생긴다).
 // 두 기록 모두 실패해도 응답을 바꾸지 않고, 폐기된 세션에서는 적지 않는다.
 // 탭 focus 시(refetchOnWindowFocus) 클라이언트가 이 라우트를 부른다, 폴링,
-// Realtime 없음(src/lib/queryClient.ts sessionCheckQueryOptions 참고).
+// Realtime 없음(apps/web/src/lib/queryClient.ts sessionCheckQueryOptions 참고).
 //
 // 판정 정밀 구분이 이 라우트의 전부다: 서버가 실제로 그 세션을 강제 종료한
 // 경우(GoTrue의 session_not_found)만 "킥"으로 단정할 수 있다. 그 외(토큰 자체가

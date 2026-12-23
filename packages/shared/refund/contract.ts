@@ -1,5 +1,5 @@
 // 관리자 환불 신청 처리 API 계약(/api/admin/refund-requests). 서버(apps/api/_routes/admin/refund-requests.ts)가 이 모양으로 받고 돌려주고,
-// 브라우저(src/pages/admin/revenue/refundApi.ts)가 같은 스키마로 보내고 검증한다.
+// 브라우저(apps/web/src/pages/admin/revenue/refundApi.ts)가 같은 스키마로 보내고 검증한다.
 // 상태 값은 refund_requests.status CHECK(supabase/migrations/20261204100139_refund_admin_states.sql)와 같다.
 
 import { z } from "zod";

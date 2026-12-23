@@ -54,7 +54,7 @@ export const resultRowsQuery = z.object({
     .transform((value) => value.split(",").map(Number)),
 });
 
-/** 상세 열은 admission_results 31열 중 화면이 읽는 13열이다. 행 모양은 src/lib/admissionResults 의 AdmissionResultRow 가 정한다. */
+/** 상세 열은 admission_results 31열 중 화면이 읽는 13열이다. 행 모양은 apps/web/src/lib/admissionResults 의 AdmissionResultRow 가 정한다. */
 export const resultRowsResponse = z.object({
   items: z.array(z.record(z.string(), z.unknown())),
 });

@@ -83,7 +83,7 @@ export const createServiceTicket = publicFactory
 
     // 수행평가 인앱 전환(하드 전환, 2026-08-13 사용자 확정): 외부 앱 SSO 티켓은 더 이상 만들지 않는다.
     // 구 링크, 북마크로 이 엔드포인트가 호출될 수 있어 인앱 경로 안내로 답한다.
-    // 응답 필드는 기존 SSO 티켓 응답과 같은 redirect_url 이다(src/lib/paidServiceAccess.ts 가 그대로 쓴다).
+    // 응답 필드는 기존 SSO 티켓 응답과 같은 redirect_url 이다(apps/web/src/lib/paidServiceAccess.ts 가 그대로 쓴다).
     if (clean(service_key) === "suhaeng") {
       return c.json({
         service_key: "suhaeng",

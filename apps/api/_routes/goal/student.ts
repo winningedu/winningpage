@@ -13,7 +13,7 @@
 // OPTIONS 는 405 로 떨어지므로, GET 이어도 방어선은 그대로 유지된다.
 //
 // ── 미결제를 403 이 아니라 200 {allowed:false} 로 주는 이유 ────────────────
-// 클라이언트(src/lib/entitlement.js:92-97)는 non-2xx 응답을 전부 null(판정 불가)로
+// 클라이언트(apps/web/src/lib/entitlement.js:92-97)는 non-2xx 응답을 전부 null(판정 불가)로
 // 접고, RequireGoalAccess.jsx 가 true / false / null 3분기를 구현한다. 미결제를
 // 403 으로 주면 "서버 장애"와 구분이 사라져 가드가 오작동한다. 이건 조회형
 // 엔드포인트의 저장소 관행이다(check-service-access.js:16-18).

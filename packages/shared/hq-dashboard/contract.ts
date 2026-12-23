@@ -1,4 +1,4 @@
-// 본사 대시보드 API 계약. 서버(apps/api/_routes/admin/hq-dashboard.ts)가 요청 스키마로 검증하고, 브라우저(src/pages/admin/hq-dashboard/api.ts)가 응답 스키마로 검증한다.
+// 본사 대시보드 API 계약. 서버(apps/api/_routes/admin/hq-dashboard.ts)가 요청 스키마로 검증하고, 브라우저(apps/web/src/pages/admin/hq-dashboard/api.ts)가 응답 스키마로 검증한다.
 // 날짜(from, to)는 보는 사람 시간대의 달력 날짜(YYYY-MM-DD)다. 날짜 형식과 기간 검사는 서버 parsePeriod 가 하고 문구가 화면에 그대로 보인다.
 
 import { z } from "zod";

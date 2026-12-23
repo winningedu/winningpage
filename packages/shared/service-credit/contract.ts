@@ -1,5 +1,5 @@
 // 서비스 이용횟수 조정 API 계약. 서버(apps/api/_routes/admin/service-credit-summary.ts, service-credit-adjust.ts)는 요청 스키마로 검증하고,
-// 브라우저(src/pages/admin/service-credit/api.ts)는 응답 스키마로 검증한다.
+// 브라우저(apps/web/src/pages/admin/service-credit/api.ts)는 응답 스키마로 검증한다.
 
 import { z } from "zod";
 

@@ -1,4 +1,4 @@
-// 학습진단 관리 API 계약. 서버(apps/api/_routes/admin/learning-diagnosis.ts)는 요청 스키마로 검증하고, 브라우저(src/pages/admin/learning-diagnosis/api.ts)는 응답 스키마로 검증한다.
+// 학습진단 관리 API 계약. 서버(apps/api/_routes/admin/learning-diagnosis.ts)는 요청 스키마로 검증하고, 브라우저(apps/web/src/pages/admin/learning-diagnosis/api.ts)는 응답 스키마로 검증한다.
 
 import { z } from "zod";
 import { uuidId } from "#shared/http/params.js";

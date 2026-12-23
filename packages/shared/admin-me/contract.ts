@@ -1,4 +1,4 @@
-// 관리자 본인 API 계약. 서버(apps/api/_routes/admin/me.ts)가 응답을 만들고, 브라우저(src/lib/adminPermissions.ts, src/lib/routeMiddleware.ts)가 검증한다.
+// 관리자 본인 API 계약. 서버(apps/api/_routes/admin/me.ts)가 응답을 만들고, 브라우저(apps/web/src/lib/adminPermissions.ts, apps/web/src/lib/routeMiddleware.ts)가 검증한다.
 
 import { z } from "zod";
 import { ADMIN_LEVELS } from "#shared/admin-permission/menu.js";

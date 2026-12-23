@@ -1,5 +1,5 @@
 // 서버 섹션 레지스트리. 범용 엔진 섹션 35개의 테이블, 필터, 정렬, 쓰기 허용 컬럼을 서버가 따로 들고 있다.
-// 브라우저 config(src/pages/admin/configs)는 React 컴포넌트를 끌어와 api/ 가 import 할 수 없어서다.
+// 브라우저 config(apps/web/src/pages/admin/configs)는 React 컴포넌트를 끌어와 api/ 가 import 할 수 없어서다.
 // 둘이 어긋나면 registry.drift.test.ts 가 잡는다. 사이트별로 달라지는 값은 지금 없다(드리프트 테스트가 사이트마다 확인).
 // 메뉴 권한 키는 섹션 키 그대로다(별칭, 최고 관리자 전용 키는 adminPermission.ts 가 알아서 푼다).
 

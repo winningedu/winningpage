@@ -23,7 +23,7 @@
 //
 // 검증: 바이트가 아니라 DOM 동형성이다. renderDocToHtml(importedDoc)와
 // 원본 dbHtml을 정규화 DOM으로 비교한다(scripts/verify-admission-doc-
-// equivalence.mjs의 Gate B 비교기와 동일 로직 — src/lib/admissionHtmlImport.js에
+// equivalence.mjs의 Gate B 비교기와 동일 로직 — apps/web/src/lib/admissionHtmlImport.js에
 // 있다, 2026-08-06 이동). 실패하면 절대 강행하지 않는다 — doc은
 // null로 두고 rawHtml(curated-html)을 그대로 유지, needsReview로 적재한다.
 //
@@ -47,9 +47,9 @@ import { createClient } from "@supabase/supabase-js";
 import {
   HWP_SECTION_JSON_KEYS,
   stableStringifyDoc,
-} from "../src/lib/admissionDoc.ts";
+} from "../apps/web/src/lib/admissionDoc.ts";
 // 오케스트레이션(importCell)과 DOM 동형성 비교기는 2026-08-06에
-// src/lib/admissionHtmlImport.js로 옮겼다(위치만 이동, 동작 동일) —
+// apps/web/src/lib/admissionHtmlImport.js로 옮겼다(위치만 이동, 동작 동일) —
 // 어드민 일괄 엑셀 업로드(admissionBulkXlsx.js)가 브라우저에서 같은
 // 로직을 재사용해야 하는데, 이 파일은 node:fs/promises·supabase client
 // 생성이 있어 브라우저 번들에 못 들어간다. IMPORTER_CHAINS도 그 파일이
@@ -57,11 +57,11 @@ import {
 import {
   importCell,
   SUPPORTED_CATEGORY_KEYS,
-} from "../src/lib/admissionHtmlImport.js";
-import { HWP_SECTION_HTML_KEYS } from "../src/lib/admissionParsing.js";
+} from "../apps/web/src/lib/admissionHtmlImport.js";
+import { HWP_SECTION_HTML_KEYS } from "../apps/web/src/lib/admissionParsing.js";
 
-/** @typedef {import("../src/lib/admissionDoc.ts").AdmissionDoc} AdmissionDoc */
-/** @typedef {import("../src/lib/admissionDoc.ts").SectionKey} SectionKey */
+/** @typedef {import("../apps/web/src/lib/admissionDoc.ts").AdmissionDoc} AdmissionDoc */
+/** @typedef {import("../apps/web/src/lib/admissionDoc.ts").SectionKey} SectionKey */
 
 /**
  * admission_university_resources 조회 행. 동적 select라 supabase-js가
@@ -155,7 +155,7 @@ async function assertBackupFileDoesNotExist(path) {
 }
 
 // importCell/compareDomEquivalence/compareStoredHtmlEquivalence는
-// src/lib/admissionHtmlImport.js로 이동했다(위 import 참고) — 여기서는
+// apps/web/src/lib/admissionHtmlImport.js로 이동했다(위 import 참고) — 여기서는
 // 더 이상 정의하지 않는다.
 
 // -----------------------------------------------------------------------

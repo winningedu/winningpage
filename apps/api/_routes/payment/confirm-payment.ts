@@ -182,7 +182,7 @@ function clean(value: unknown) {
 }
 
 // 부여를 시도조차 하지 않은 경우의 응답 형태. grantProgramAccessForOrder 의
-// 반환 형태와 같게 유지해서 프런트(src/pages/PaymentSuccess.jsx)가 한 가지
+// 반환 형태와 같게 유지해서 프런트(apps/web/src/pages/PaymentSuccess.jsx)가 한 가지
 // 모양만 보게 한다.
 function accessNotAttempted(reason: string) {
   return {
@@ -232,7 +232,7 @@ async function grantAndLog(
 //   주문"으로 들어오면 토스 호출도 금액 비교도 없이 곧장 권한 부여가 실행된다, //   성공 URL 을 북마크에서 다시 열거나 orderId 하나만 아는 요청 한 번으로 남의
 //   권한 상태를 되돌릴 수 있다는 뜻이다. 그래서 "새 승인"에는 인증을 걸지 않고
 //   (근거가 토스에 있다) "재부여"에만 소유자 확인을 건다.
-//   프런트는 이미 세션 토큰을 실어 보낸다(src/pages/PaymentSuccess.jsx:236-240).
+//   프런트는 이미 세션 토큰을 실어 보낸다(apps/web/src/pages/PaymentSuccess.jsx:236-240).
 //   Hono 로 옮긴 뒤에는 모든 승인 요청이 로그인을 요구하므로(user 미들웨어) 소유자 확인은 로그인한 사용자 id 와 주문의 user_id 비교다.
 function isOrderOwner(userId: string, order: { user_id: string | null }) {
   return clean(userId) === clean(order.user_id);
@@ -928,7 +928,7 @@ export const confirmPayment = userFactory
           // 안 들어왔다. 입금 확인 시 api/_routes/toss-webhook.js 가 같은 RPC 로 부여한다.
           // access 는 fn_grant_program_access_for_order 원본 payload(ok/granted/
           // service_keys/skipped/error/ledger_inserted, 전부 snake_case) 그대로다
-          //, src/pages/PaymentSuccess.jsx 는 ok/error/granted 세 필드만 읽는다.
+          //, apps/web/src/pages/PaymentSuccess.jsx 는 ok/error/granted 세 필드만 읽는다.
           access = finalizeResult.access;
           if (waitingForDeposit) {
             console.log(

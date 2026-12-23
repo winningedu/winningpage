@@ -1,5 +1,5 @@
 // 휴대폰 인증번호 검증 계약. POST /api/verify-phone-code 의 요청, 응답 스키마와 오류 code.
-// 오류는 problem 이고 code 는 브라우저가 비교하는 값이다(src/lib/phoneVerification.ts).
+// 오류는 problem 이고 code 는 브라우저가 비교하는 값이다(apps/web/src/lib/phoneVerification.ts).
 
 import { z } from "zod";
 

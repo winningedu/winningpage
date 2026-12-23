@@ -1,5 +1,5 @@
 // 기관 상세와 서비스 설정 API 계약(GET, PATCH /api/admin/tenants/:id, GET, PUT /api/admin/tenants/:id/service-settings).
-// 서버(apps/api/_routes/admin/tenants-detail.ts)는 요청 스키마로 검증하고, 브라우저(src/pages/admin/tenants/api.ts)는 응답 스키마로 검증한다.
+// 서버(apps/api/_routes/admin/tenants-detail.ts)는 요청 스키마로 검증하고, 브라우저(apps/web/src/pages/admin/tenants/api.ts)는 응답 스키마로 검증한다.
 // 목록과 등록은 packages/shared/tenants/contract.ts 다.
 
 import { z } from "zod";

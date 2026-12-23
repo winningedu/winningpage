@@ -1,5 +1,5 @@
 // 학생 기관 이동과 이용 횟수 조정 API 계약(POST move-student, GET, PUT student-usage, 모두 /api/admin/tenants 아래).
-// 서버(apps/api/_routes/admin/tenants-students.ts)는 요청 스키마로 검증하고, 브라우저(src/pages/admin/tenants/)는 응답 스키마로 검증한다.
+// 서버(apps/api/_routes/admin/tenants-students.ts)는 요청 스키마로 검증하고, 브라우저(apps/web/src/pages/admin/tenants/)는 응답 스키마로 검증한다.
 
 import { z } from "zod";
 import { usageLimit } from "#shared/tenants/detail.js";

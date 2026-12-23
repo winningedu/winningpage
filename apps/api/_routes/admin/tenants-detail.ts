@@ -40,7 +40,7 @@ const TENANT_COLUMNS =
 const SETTING_COLUMNS =
   "program_key, enabled, starts_on, ends_on, monthly_limit, term_limit";
 
-// 화면(src/pages/admin/tenants/form.ts)과 같은 문구다.
+// 화면(apps/web/src/pages/admin/tenants/form.ts)과 같은 문구다.
 const CONFLICT_MESSAGE =
   "다른 관리자가 먼저 고쳤어요. 새로 불러온 뒤 다시 저장해 주세요.";
 const FORBIDDEN_MESSAGE = "저장하지 못했어요. 기관 수정 권한을 확인해 주세요.";

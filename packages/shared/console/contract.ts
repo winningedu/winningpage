@@ -1,4 +1,4 @@
-// 콘솔 계약의 공통 층: 서버(apps/api/_lib/console, apps/api/_routes/console)와 브라우저(src/pages/console)가 함께 쓰는 도메인 problem code.
+// 콘솔 계약의 공통 층: 서버(apps/api/_lib/console, apps/api/_routes/console)와 브라우저(apps/web/src/pages/console)가 함께 쓰는 도메인 problem code.
 // 요청, 응답 스키마는 경로별 파일(me.ts 등)에 둔다.
 
 import { z } from "zod";

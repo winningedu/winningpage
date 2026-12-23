@@ -1,7 +1,7 @@
 // =====================================================================
 // admission_universities 대학 마스터 테이블 시드 스크립트
 //
-// src/pages/AdmissionGuidelines.jsx의 UNIVERSITY_DIRECTORY(일반 대학)와
+// apps/web/src/pages/AdmissionGuidelines.jsx의 UNIVERSITY_DIRECTORY(일반 대학)와
 // SPECIAL_UNIVERSITY_GROUPS(경찰대/과학기술원/사관학교 그룹)를 소스코드
 // 텍스트에서 직접 파싱해 admission_universities에 upsert(name 기준)한다.
 //
@@ -28,7 +28,10 @@ import { createClient } from "@supabase/supabase-js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
-const SOURCE_FILE = path.join(REPO_ROOT, "src/pages/AdmissionGuidelines.jsx");
+const SOURCE_FILE = path.join(
+  REPO_ROOT,
+  "apps/web/src/pages/AdmissionGuidelines.jsx",
+);
 const DEV_PROJECT_REF = "gjowqdiopinhixfivnkx";
 const DEFAULT_KEYS_FILE =
   "/private/tmp/claude-501/-Users-hyunsoo-uwellnow-winningpage/7d913b11-451e-4002-a293-f999f0a2dad9/scratchpad/dev-keys.json";

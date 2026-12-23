@@ -168,7 +168,7 @@ export const CUT_KEYS = [
 
 // 학습 계획 과제(goal_plan_tasks) 과목 — DB CHECK 8종(supabase/migrations/
 // 20260827011107_goal_timer_subjects.sql, 원래 5종에서 QA B9로 확장)과 AddTaskModal
-// 과목 칩의 한글 라벨(TASK_SUBJECTS, src/components/goal/goalFormOptions.ts)을 잇는다.
+// 과목 칩의 한글 라벨(TASK_SUBJECTS, apps/web/src/components/goal/goalFormOptions.ts)을 잇는다.
 // '탐구' → 'science' 매핑은 team-lead가 sql/75 CHECK 값을 먼저 확정해 준 결과다 —
 // 사회탐구까지 포괄하는 라벨이지만 DB 값은 그대로 따른다. apps/api/_routes/goal/plan-tasks.js 는 이
 // 배럴만 참조하고 자체 매핑을 두지 않는다(단일 정본).
@@ -976,7 +976,7 @@ export function listMissingCuts(row: Row): string[] {
  *
  * naesinCut/jungsiCut은 sql/55_goal_management.sql:191-198 컬럼 코멘트대로 스케일이
  * 다르다 — naesinCut은 내신 등급 1~9(작을수록 우세), jungsiCut은 정시 백분위 0~100
- * (클수록 우세). "목표까지 남은 격차" 계산(src/lib/goal/gapToTarget.ts)이 이 부호
+ * (클수록 우세). "목표까지 남은 격차" 계산(apps/web/src/lib/goal/gapToTarget.ts)이 이 부호
  * 반전을 그대로 물려받는다.
  */
 export function buildTargets(row: Row): TargetsPayload {
@@ -1074,7 +1074,7 @@ export function buildStudentPayload(
     actualStartDate: ymd(row.actual_start_date),
     recordCount: num(state.record_count) ?? 0,
     lastRecordDate: ymd(state.last_record_date),
-    // 최근 7일 순공시간 평균 — "학습 시간 격차" 계산 전용(src/lib/goal/gapToTarget.ts).
+    // 최근 7일 순공시간 평균 — "학습 시간 격차" 계산 전용(apps/web/src/lib/goal/gapToTarget.ts).
     recentAvgStudyHours,
     // "학업 성취도 변화 추이" 차트(4계열 라인) 전용. 오래된 순 그대로 넘긴다 — 정렬은
     // fetchProbabilityHistory()가 이미 했다(§9-4 확장).
@@ -1452,7 +1452,7 @@ export const TABLE_SUBJECT_TARGETS = "goal_subject_targets";
 // 과목 코드 8종(QA B9로 5종에서 확장). goal_plan_tasks·goal_timer_sessions·
 // goal_subject_targets·goal_timer_subjects가 공유하는 CHECK 도메인과 글자 단위로 같다
 // (supabase/migrations/20260827011107_goal_timer_subjects.sql). 열공 타이머 "+ 과목
-// 추가" 모달의 선택 카탈로그 = 이 배열 그대로(순서도 동일, src/components/goal/
+// 추가" 모달의 선택 카탈로그 = 이 배열 그대로(순서도 동일, apps/web/src/components/goal/
 // studyRecordOptions.ts TIMER_SUBJECT_CATALOG와 글자 단위로 같다).
 export const TIMER_SUBJECTS = [
   "korean",
@@ -1466,7 +1466,7 @@ export const TIMER_SUBJECTS = [
 ];
 
 // 열공 타이머 기본 노출 4과목(QA B9 이전부터의 고정 그리드) — goal_timer_subjects에
-// 행이 없는 학생에게 기본값으로 보여준다. src/components/goal/studyRecordOptions.ts
+// 행이 없는 학생에게 기본값으로 보여준다. apps/web/src/components/goal/studyRecordOptions.ts
 // DEFAULT_TIMER_SUBJECTS와 글자 단위로 같다(클라이언트는 이 서버 파일을 import할 수
 // 없어 — service_role 키를 물고 있는 supabaseAdmin.js를 재수출하게 된다 — 별도로 둔다).
 export const DEFAULT_TIMER_SUBJECTS = ["math", "korean", "english", "science"];

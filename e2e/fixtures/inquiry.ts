@@ -33,10 +33,10 @@ function check<T extends { error: { message: string } | null }>(
   return res;
 }
 
-/** 제출 영역 값. src/lib/inquiry/types.ts 의 Area 와 같다. */
+/** 제출 영역 값. apps/web/src/lib/inquiry/types.ts 의 Area 와 같다. */
 export type Area = "subject" | "autonomy" | "club" | "career";
 
-/** 제출 영역 pill 라벨. src/lib/inquiry/types.ts 의 AREA_LABELS 와 글자가 같다. */
+/** 제출 영역 pill 라벨. apps/web/src/lib/inquiry/types.ts 의 AREA_LABELS 와 글자가 같다. */
 export const AREA_LABELS: Record<Area, string> = {
   subject: "교과",
   autonomy: "자율",

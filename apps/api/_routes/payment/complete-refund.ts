@@ -1,7 +1,7 @@
 // Vercel 서버리스 함수: 환불 완료 처리(어드민 전용)
 //
 // 왜 필요한가
-//   기존에는 어드민이 fn_complete_refund RPC를 직접 불렀다(src/pages/Admin.tsx).
+//   기존에는 어드민이 fn_complete_refund RPC를 직접 불렀다(apps/web/src/pages/Admin.tsx).
 //   그 함수는 refund_requests.status='completed' 로 찍고 이용 권한을
 //   회수할 뿐, **돈을 실제로 돌려주는 토스 API 호출이 어디에도 없었다**, //   카드는 부분취소를 걸지 않고, 가상계좌, 계좌이체는 계좌 정보 자체가 없어
 //   환급할 방법이 없었다(qa-payment 환불 흐름 점검 보고, 2026-08-22).

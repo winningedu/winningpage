@@ -33,7 +33,7 @@ const exportGuard = admin({
   audit: { action: "download" },
 });
 
-// 화면의 열 설정(src/pages/admin/configs/member.ts 의 columns)과 검색 안내(회원명, 아이디, 이메일, 연락처)를 따른다.
+// 화면의 열 설정(apps/web/src/pages/admin/configs/member.ts 의 columns)과 검색 안내(회원명, 아이디, 이메일, 연락처)를 따른다.
 // 전 회원을 한 응답에 보내므로 쓰지 않는 열은 싣지 않는다(Vercel 응답 상한 4.5MB).
 const LIST_COLUMNS =
   "id, name, username, email, phone, landline, guardian_phone, member_type, member_category, birth_date, school_name, region, tenant_id, created_at";

@@ -1200,7 +1200,7 @@ const MID_TO_NINE = [
  * 룩업 인덱스에도 같은 식을 쓴다 — `Math.round` 를 직접 쓰면 `raw = 1.135 → 113.49999999999999`
  * 로 표가 1행 밀린다(§4.1 주석).
  *
- * 이 파일이 의존 그래프의 리프라 여기에 둔다. src/lib/diagnosisScoring.js 가 그대로 재수출하므로
+ * 이 파일이 의존 그래프의 리프라 여기에 둔다. apps/web/src/lib/diagnosisScoring.js 가 그대로 재수출하므로
  * 엔진 계약(§6.2)은 바뀌지 않는다 — 사본을 두면 B-01 회귀 수정이 한쪽에만 반영된다.
  *
  * @param {number|null} x

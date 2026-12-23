@@ -123,7 +123,7 @@ export function formatCooldownUnlockLabel(
 
 /**
  * AddTaskModal "예상 소요 시간" 셀렉트 라벨(TASK_DURATIONS,
- * src/components/goal/goalFormOptions.ts — "30분"·"1시간"·"1시간 30분" 등) → 분.
+ * apps/web/src/components/goal/goalFormOptions.ts — "30분"·"1시간"·"1시간 30분" 등) → 분.
  * "N시간"·"M분" 부분 문자열을 각각 찾아 더하는 방식이라 6개 옵션 전부와
  * 향후 라벨 추가에도 별도 표 없이 대응한다.
  */

@@ -16,7 +16,7 @@ from pathlib import Path
 from openpyxl import Workbook
 from openpyxl.worksheet.datavalidation import DataValidation
 
-OUT_DIR = Path(__file__).resolve().parent.parent / "public" / "templates"
+OUT_DIR = Path(__file__).resolve().parent.parent / "apps" / "web" / "public" / "templates"
 LAST_ROW = 500
 GRADES = ["중1", "중2", "중3", "고1", "고2", "고3"]
 

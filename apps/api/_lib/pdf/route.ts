@@ -5,7 +5,7 @@
 // Content-Disposition: attachment 로 응답한다(카카오 데브톡 공식 답변: 인앱 다운로드는 이 방식만 된다).
 //
 // 클라이언트는 반드시 최상위 내비게이션(숨김 form method=post submit)으로 이 엔드포인트를 부른다
-// (src/lib/report/downloadReportPdf.ts). fetch 와 blob 은 카카오 인앱에서 0바이트 파일이 된다.
+// (apps/web/src/lib/report/downloadReportPdf.ts). fetch 와 blob 은 카카오 인앱에서 0바이트 파일이 된다.
 // 그래서 api 클라이언트(ky)로 옮기지 않고, 응답도 바이너리 PDF 와 폼용 HTML 오류 페이지를 유지한다.
 //
 // 토큰은 헤더가 아니라 폼 본문(token 필드)으로 온다. form submit 은 커스텀 Authorization 헤더를 실을 수 없다.

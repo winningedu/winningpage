@@ -69,7 +69,7 @@ import type { UserEnv } from "#api/_lib/types.js";
 type GoalSession = Awaited<ReturnType<typeof openGoalSession>>;
 
 // ---------------------------------------------------------------------------
-// 화이트리스트 — 코드값 → 한글 라벨 (src/components/goal/studyRecordOptions.js 와 글자 단위로 같다)
+// 화이트리스트 — 코드값 → 한글 라벨 (apps/web/src/components/goal/studyRecordOptions.js 와 글자 단위로 같다)
 // ---------------------------------------------------------------------------
 
 // STUDY_ITEM_OPTIONS(studyRecordOptions.js:49-56). schoolSubject→'내신 과목' /

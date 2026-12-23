@@ -43,7 +43,7 @@
 //    apps/api/performance/* 응답(409 QUOTA_EXHAUSTED)으로 판단해야 한다
 //    (명세서 §2.2 「클라이언트 판정은 항상 안내용」, §9.3).
 //
-// 하위호환: 기존 호출부(src/lib/entitlement.js 후 RequireGoalAccess)는
+// 하위호환: 기존 호출부(apps/web/src/lib/entitlement.js 후 RequireGoalAccess)는
 // `allowed` 하나만 읽는다. 위 4필드는 **추가**일 뿐이며 allowed의 의미,타입은
 // 바뀌지 않았다. 회차 개념이 없는 서비스(goal)는 4필드가 전부 null로 나간다.
 

@@ -1,9 +1,9 @@
 // =====================================================================
 // admission_university_resources HWP 콘텐츠 적재 스크립트
 //
-// src/data/admissionHwpSections.json(218개교)을 university_name 기준으로
+// apps/web/src/data/admissionHwpSections.json(218개교)을 university_name 기준으로
 // dev DB admission_university_resources에 매칭해 raw 6종 + *_html 6종 +
-// *_json 6종을 채운다. HTML은 페이지 모달(InfoButton, src/pages/
+// *_json 6종을 채운다. HTML은 페이지 모달(InfoButton, apps/web/src/pages/
 // AdmissionGuidelines.jsx)이 실제 쓰는 것과 동일한 빌드 경로(buildRawSectionHtml)로
 // 생성하며, JSON에 이미 들어 있는 *_html 값은 그대로 보존(재생성하지 않음)한다.
 //
@@ -83,28 +83,28 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { createClient } from "@supabase/supabase-js";
 
-import admissionHwpSections from "../src/data/admissionHwpSections.json" with {
+import admissionHwpSections from "../apps/web/src/data/admissionHwpSections.json" with {
   type: "json",
 };
 import {
   shouldSkipForRegression,
   validateAdmissionDoc,
-} from "../src/lib/admissionDoc.ts";
-// importCell은 2026-08-06 src/lib/admissionHtmlImport.js로 이동했다(위치만
+} from "../apps/web/src/lib/admissionDoc.ts";
+// importCell은 2026-08-06 apps/web/src/lib/admissionHtmlImport.js로 이동했다(위치만
 // 이동, 동작 동일) — 원래 import-legacy-admission-html.mjs에서 가져왔지만,
 // 이 스크립트가 그 파일을 import하면 Node 전용 코드까지 딸려 들어와서
 // (해가 없긴 하지만) 어드민 일괄 엑셀 업로드가 브라우저에서 같은 함수를
 // 재사용할 수 있게 lib으로 뺀 김에 여기 import 경로도 정본으로 맞췄다.
-import { importCell } from "../src/lib/admissionHtmlImport.js";
+import { importCell } from "../apps/web/src/lib/admissionHtmlImport.js";
 import {
   buildHwpCategoryDoc,
   buildRawSectionHtml,
   clean,
   normalizeName,
-} from "../src/lib/admissionParsing.js";
+} from "../apps/web/src/lib/admissionParsing.js";
 import { runDocEquivalenceVerification } from "./verify-admission-doc-equivalence.mjs";
 
-/** @typedef {import("../src/lib/admissionDoc.ts").AdmissionDoc} AdmissionDoc */
+/** @typedef {import("../apps/web/src/lib/admissionDoc.ts").AdmissionDoc} AdmissionDoc */
 
 /**
  * admission_university_resources 조회 행. 동적 select라 supabase-js가
@@ -114,7 +114,7 @@ import { runDocEquivalenceVerification } from "./verify-admission-doc-equivalenc
  * 문제 없다.
  */
 /** @typedef {import("../packages/core/db/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
-/** @typedef {import("../src/lib/admissionDoc.ts").SectionKey} SectionKey */
+/** @typedef {import("../apps/web/src/lib/admissionDoc.ts").SectionKey} SectionKey */
 /** @typedef {Exclude<`${SectionKey}_html`, "recruitment_quota_html"> | "recruitment_result_html"} HtmlColumn */
 /** @typedef {`${SectionKey}_json`} JsonColumn */
 /**
@@ -203,7 +203,7 @@ async function resolveCredentials() {
 }
 
 // 정보량 감소 가드(docRichness/sumStringLength/shouldSkipForRegression)는
-// 2026-08-06 src/lib/admissionDoc.js로 이동했다(위치만 이동, 동작 동일) —
+// 2026-08-06 apps/web/src/lib/admissionDoc.js로 이동했다(위치만 이동, 동작 동일) —
 // 어드민 일괄 엑셀 업로드(admissionBulkXlsx.js)가 브라우저에서 같은
 // 가드를 재사용해야 하는데, 이 파일은 node:fs/promises·supabase client
 // 생성이 있어 브라우저 번들에 못 들어간다. scripts/test-admission-doc-

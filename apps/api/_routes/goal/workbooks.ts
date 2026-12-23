@@ -9,7 +9,7 @@
 //
 // 응답 필드는 카멜 케이스(apps/api/_lib/goal/repo.ts buildWorkbookPayload). subject는 한글 라벨이
 // 아니라 id(korean/math/english/science/etc)다 — 표시 문자열 변환은
-// src/components/goal/subjectTokens.js가 프론트에서 담당한다.
+// apps/web/src/components/goal/subjectTokens.js가 프론트에서 담당한다.
 
 import {
   workbookCreateBody,

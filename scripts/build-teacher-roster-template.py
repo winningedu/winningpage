@@ -13,7 +13,7 @@ from pathlib import Path
 from openpyxl import Workbook
 from openpyxl.worksheet.datavalidation import DataValidation
 
-OUT = Path(__file__).resolve().parent.parent / "public" / "templates" / "teacher-roster.xlsx"
+OUT = Path(__file__).resolve().parent.parent / "apps" / "web" / "public" / "templates" / "teacher-roster.xlsx"
 LAST_ROW = 500
 GRADES = ["중1", "중2", "중3", "고1", "고2", "고3"]
 

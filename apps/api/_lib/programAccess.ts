@@ -43,7 +43,7 @@
 //   · **절대 throw 하지 않는다.** 결제 승인은 이미 났으므로 부여 실패가 승인
 //     흐름을 되돌리면 안 되고, 대신 결과 객체로 실패 사실을 돌려준다.
 //   · 반환 형태 { ok, granted, serviceKeys, skipped, error } 를 유지한다.
-//     src/pages/PaymentSuccess.jsx 가 access.ok / access.error /
+//     apps/web/src/pages/PaymentSuccess.jsx 가 access.ok / access.error /
 //     access.granted 세 필드에 의존한다(granted 는 입장 CTA 개수를 만든다).
 //   · error 문자열 어휘도 유지한다 — PaymentSuccess 의
 //     PERMANENT_ACCESS_ERRORS(order_has_no_user / order_not_found /

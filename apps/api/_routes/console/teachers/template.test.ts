@@ -1,4 +1,4 @@
-// W15 교사 엑셀 양식(public/templates/teacher-roster.xlsx). 화면의 "양식 내려받기(.xlsx)" 버튼이 내려받는 정적 파일이라
+// W15 교사 엑셀 양식(apps/web/public/templates/teacher-roster.xlsx). 화면의 "양식 내려받기(.xlsx)" 버튼이 내려받는 정적 파일이라
 // 열 머리글이 화면의 안내("교사명, 전화번호, 학년, 그룹, 반")와 일괄 등록 행 모양과 맞아야 한다.
 
 import { execFileSync } from "node:child_process";
@@ -9,18 +9,14 @@ import * as XLSX from "xlsx";
 
 const TEMPLATE = join(
   process.cwd(),
-  "public",
-  "templates",
-  "teacher-roster.xlsx",
+  "apps/web/public/templates/teacher-roster.xlsx",
 );
 
 describe("W15 teacher-roster.xlsx", () => {
   test("has the five columns of the screen and two example rows that carry a name, a phone number, a grade and a class", () => {
     const path = join(
       process.cwd(),
-      "public",
-      "templates",
-      "teacher-roster.xlsx",
+      "apps/web/public/templates/teacher-roster.xlsx",
     );
     const book = XLSX.read(readFileSync(path));
     const sheet = book.Sheets[book.SheetNames[0] as string] as XLSX.WorkSheet;

@@ -670,7 +670,7 @@ describe("check-type-placement crossDomainTypesImport", () => {
     `import type { A } from "${spec}";\nexport const v: A = x;\n`;
 
   test("다른 도메인의 types.ts 에서 가져오면 import 선언마다 센다", () => {
-    put("src/lib/inquiry/types.ts", types);
+    put("apps/web/src/lib/inquiry/types.ts", types);
     put("src/lib/growth/a.ts", imp("../inquiry/types"));
     put("src/pages/growth/b.tsx", imp("@/lib/inquiry/types"));
     put("src/components/growth/c.tsx", imp("../../lib/inquiry/types.ts"));
@@ -682,7 +682,7 @@ describe("check-type-placement crossDomainTypesImport", () => {
   });
 
   test("같은 도메인, shared, types.ts 가 아닌 파일, 폴더 밖 파일은 세지 않는다", () => {
-    put("src/lib/inquiry/types.ts", types);
+    put("apps/web/src/lib/inquiry/types.ts", types);
     put("src/lib/inquiry/a.ts", imp("./types"));
     put("src/pages/inquiry/b.tsx", imp("@/lib/inquiry/types"));
     put("shared/inquiry/types.ts", types);
@@ -705,7 +705,7 @@ describe("check-type-placement crossDomainTypesImport", () => {
   });
 
   test("테스트 파일이 가져오는 것은 세지 않는다", () => {
-    put("src/lib/inquiry/types.ts", types);
+    put("apps/web/src/lib/inquiry/types.ts", types);
     put("src/lib/growth/a.test.ts", imp("../inquiry/types"));
     expect(countsOf("crossDomainTypesImport")).toEqual({});
   });

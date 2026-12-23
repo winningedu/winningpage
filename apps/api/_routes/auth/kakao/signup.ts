@@ -182,7 +182,7 @@ async function createKakaoMember(
   const { data: created, error: createError } = await db.auth.admin.createUser({
     email: saved.email,
     email_confirm: true,
-    // 이메일 가입(src/lib/signupEmailAuth.ts)과 같은 키. 가입 RPC 가 time_zone 을 profiles 에 저장한다.
+    // 이메일 가입(apps/web/src/lib/signupEmailAuth.ts)과 같은 키. 가입 RPC 가 time_zone 을 profiles 에 저장한다.
     user_metadata: {
       email: saved.email,
       name,

@@ -28,7 +28,7 @@ const exportGuard = admin({
   logLabel: "[admin/mentor-applications/export]",
 });
 
-// 화면의 열 설정(src/pages/admin/configs/member.ts 의 멘토 신청 columns)을 따른다.
+// 화면의 열 설정(apps/web/src/pages/admin/configs/member.ts 의 멘토 신청 columns)을 따른다.
 // 전 신청을 한 응답에 보내므로 쓰지 않는 열은 싣지 않는다(Vercel 응답 상한 4.5MB).
 const LIST_COLUMNS = "id, name, university, major, phone, status, created_at";
 

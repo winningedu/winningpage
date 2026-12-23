@@ -33,7 +33,7 @@ import { createClient } from "@supabase/supabase-js";
 // ---------------------------------------------------------------------
 // 멘토 한글 파일명 → Storage 키 슬러그 매핑 (photos/cards 공용, 22명)
 // 형식: '<sort_order/10 2자리>-<로마자 성-이름>' — sort_order는
-// src/data/landingPreview.js mentors 픽스처(10~220) 기준.
+// apps/web/src/data/landingPreview.js mentors 픽스처(10~220) 기준.
 // 이후 SQL 백필·검증 스크립트에서 재사용 (export 유지).
 // ---------------------------------------------------------------------
 export const MENTOR_SLUGS = {
@@ -84,7 +84,7 @@ const rootDir = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
 );
-const landingDir = path.join(rootDir, "public/images/landing");
+const landingDir = path.join(rootDir, "apps/web/public/images/landing");
 
 // URL 컬럼 UPDATE 대상 (플랜 §1-3: 5개 테이블 고정)
 const DB_TARGETS = [

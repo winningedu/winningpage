@@ -1,5 +1,5 @@
 // 목표관리 컷 관리 계약(/api/goal/admin/cuts/...). 요청 스키마(일괄 반영 행, 백필 미리보기와 반영)와 응답 스키마.
-// 서버(apps/api/_routes/goal/admin/cuts.ts)와 화면(src/pages/admin/goal/cutsApi.ts)이 같은 스키마를 쓴다.
+// 서버(apps/api/_routes/goal/admin/cuts.ts)와 화면(apps/web/src/pages/admin/goal/cutsApi.ts)이 같은 스키마를 쓴다.
 
 import { z } from "zod";
 import { GOAL_CUT_RANGE } from "#shared/goal/cutRange.js";

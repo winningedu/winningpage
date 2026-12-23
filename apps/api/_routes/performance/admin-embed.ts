@@ -5,7 +5,7 @@
 // 생성·갱신하는 유일한 진입점이다. 어드민이 지식 항목을 저장할 때 호출한다.
 //
 // 이 라우트가 대체하는 것
-//   기존에는 브라우저(src/pages/Admin.jsx)가 외부 도메인의 `/api/admin-embeddings`를
+//   기존에는 브라우저(apps/web/src/pages/Admin.jsx)가 외부 도메인의 `/api/admin-embeddings`를
 //   직접 치고, `api/request-winning-embedding.js`가 `ADMIN_EMBED_SECRET` 헤더로
 //   같은 외부 엔드포인트에 프록시했다. 외부 앱은 폐기 대상이므로 임베딩을 이
 //   저장소에서 자립 수행한다. 외부 앱에 있던 **`x-admin-secret` 우회 인증**,

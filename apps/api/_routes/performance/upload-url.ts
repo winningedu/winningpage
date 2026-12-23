@@ -69,7 +69,7 @@
 //      remove + 행 삭제. **`ocr_status='pending'` 행만** 대상이라 분석이 끝난
 //      첨부를 지워 5장 상한을 우회하는 데는 쓸 수 없다.
 //    클라이언트는 업로드 실패 시 그 세션에서 이미 올린 첨부를 이 엔드포인트로
-//    되돌린다(`src/lib/performance/guideUpload.js`).
+//    되돌린다(`apps/web/src/lib/performance/guideUpload.js`).
 
 import crypto from "node:crypto";
 import {

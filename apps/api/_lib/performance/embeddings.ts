@@ -52,7 +52,7 @@ import type { AiTrace } from "#api/_lib/types.js";
  * 명세서 §12.3이 그 버전을 정본으로 못박고(목적지에 `keywords` 컬럼이 실재한다
  * — sql/00_base_schema.sql:974, `text default ''`), §8의 BLOCK(`:1855`)도 나머지
  * 2벌(`api/_lib/embeddings.js:18-30`, `api/_lib/winning-embedding.js:69-81`)을
- * 데드로 판정해 삭제 대상으로 둔다. 이식 전 어드민(`src/pages/Admin.jsx`)이
+ * 데드로 판정해 삭제 대상으로 둔다. 이식 전 어드민(`apps/web/src/pages/Admin.jsx`)이
  * 호출하던 것도 `/api/admin-embeddings` 라이브 쪽이므로, **현재 DB에 저장된
  * 모든 행의 `search_text`가 이 10줄 공식**이다. 데드 빌더(9줄, `키워드:` 없음)를
  * 따르면 `admin-embed.js` embedOne()의 정확 일치 캐시가 기존 행 전량에서 미스가

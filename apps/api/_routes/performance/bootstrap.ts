@@ -137,7 +137,7 @@ const SESSION_COLUMNS = [
  * (sql/54_performance_app.sql (1-1)). 배열의 최댓값이 곧 마지막 완료 단계다.
  *
  * `current_step`을 그대로 쓰지 않는 이유: 외부 앱의 활성 스텝 표시에 off-by-one
- * 결함이 있었고(§10.2, 프론트 사이드바 파생은 `src/components/performance/deriveStepStates.js`가
+ * 결함이 있었고(§10.2, 프론트 사이드바 파생은 `apps/web/src/components/performance/deriveStepStates.js`가
  * 그 결함을 피하는 규율을 명시한다), `current_step`은 사용자가 뒤로 돌아가
  * 다시 본 화면일 수도 있어 "어디까지 했는가"의 답이 아니다. 완료 집합이 답이다.
  *

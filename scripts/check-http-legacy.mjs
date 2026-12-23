@@ -366,7 +366,7 @@ function analyze(file, text) {
     true,
     /x$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
   );
-  const side = file.startsWith("src/") ? "src" : "api";
+  const side = file.startsWith("apps/web/src/") ? "src" : "api";
   const ctx = { hono: isHonoFile(file, text) };
   /** @type {FileHits} */
   const found = {};

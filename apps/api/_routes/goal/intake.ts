@@ -201,10 +201,10 @@ const GRADE_MAP: Record<string, string> = {
 const GRADE_RANK: Record<string, number> = { 고1: 0, 고2: 1, 고3: 2 };
 
 // QA 행290・291 재설계(qa3-held-high-design.md §2・§3) — "현재 학년 4회차 고정"에서 고1~고3
-// 전 시퀀스로 확장했다. key/gradeLabel/examLabel은 src/components/goal/onboarding/
+// 전 시퀀스로 확장했다. key/gradeLabel/examLabel은 apps/web/src/components/goal/onboarding/
 // onboardingOptions.ts NAESIN_EXAM_FLOW/MOCK_FLOW와 값이 정확히 같아야 한다(서버가 UI가
 // 보낸 키를 화이트리스트로 검증하므로 어긋나면 정상 입력도 거절된다) — 다만 이 파일은
-// api/ 계층이 src/components/(React) 를 import하지 않는 관례를 유지하기 위해 사본을 둔다.
+// api/ 계층이 apps/web/src/components/(React) 를 import하지 않는 관례를 유지하기 위해 사본을 둔다.
 // gradeLabel+examLabel 조합은 getRemainingNaesin/getRemainingMogo 순번 표(primitives.js)의
 // 키와 글자 단위로 일치해야 한다 — 그 표를 재구현하지 않고 그대로 재사용한다.
 export const NAESIN_FLOW = [

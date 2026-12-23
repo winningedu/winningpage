@@ -1,4 +1,4 @@
-// 자기평가서 계약의 공통 층: 서버(apps/api/_lib/selfeval, apps/api/_routes/selfeval)와 브라우저(src/lib/selfeval)가 함께 쓰는 상수, 도메인 problem code, 열거값.
+// 자기평가서 계약의 공통 층: 서버(apps/api/_lib/selfeval, apps/api/_routes/selfeval)와 브라우저(apps/web/src/lib/selfeval)가 함께 쓰는 상수, 도메인 problem code, 열거값.
 // 요청, 응답 스키마는 자원별 파일(session.ts, reports.ts)에 둔다.
 
 import { z } from "zod";

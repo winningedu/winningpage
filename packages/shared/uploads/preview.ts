@@ -1,5 +1,5 @@
 // 관리자 업로드 미리보기 API 계약(POST /api/admin/uploads/preview). 서버(apps/api/_routes/admin/uploads-preview.ts)는 요청 스키마로 검증하고,
-// 브라우저(src/pages/admin/engine/api.ts)는 응답 스키마로 검증한다. 업로드 발급과 삭제(/api/admin/uploads)의 계약은 packages/shared/uploads/contract.ts 가 맡는다.
+// 브라우저(apps/web/src/pages/admin/engine/api.ts)는 응답 스키마로 검증한다. 업로드 발급과 삭제(/api/admin/uploads)의 계약은 packages/shared/uploads/contract.ts 가 맡는다.
 
 import { z } from "zod";
 

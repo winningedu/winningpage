@@ -296,7 +296,7 @@ export async function checkEnrollmentPayment(
   config: ServiceConfig,
 ): Promise<boolean> {
   // sql/61_offline_enrollment_consolidation.sql — 예전엔 admin_enrollments 를
-  // 조회했는데, 어드민이 실제로 수강생을 등록하는 테이블(src/pages/Admin.jsx
+  // 조회했는데, 어드민이 실제로 수강생을 등록하는 테이블(apps/web/src/pages/Admin.jsx
   // 'enrollments' config)과 달라 정상 등록한 오프라인 수강생이 앱에 절대
   // 못 들어가는 구조였다. 판정에 쓰는 7개 컬럼(id/profile_id/category_name/
   // program_name/class_name/payment_status/application_status)은 두 테이블에
@@ -328,7 +328,7 @@ export async function checkEnrollmentPayment(
 // ---------------------------------------------------------------------------
 // 로컬 QA 전용 이용권 게이트 우회 (DEV_BYPASS_ENTITLEMENT)
 // ---------------------------------------------------------------------------
-// 클라이언트의 VITE_FAKE_ENTITLEMENT(src/lib/entitlement.js)는 진입 가드만
+// 클라이언트의 VITE_FAKE_ENTITLEMENT(apps/web/src/lib/entitlement.js)는 진입 가드만
 // 통과시킬 뿐 서버는 전혀 모른다 — apps/api/performance/* 8곳이 그대로
 // hasPaidServiceAccess()로 403을 낸다. 이 함수는 그 서버 쪽 우회다.
 //

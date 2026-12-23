@@ -32,19 +32,19 @@ interface FieldSpec {
 // ---------------------------------------------------------------------------
 // 허용값 화이트리스트
 //
-// src/data/mentorApply.js 의 옵션 상수와 **같은 값의 사본**이다. api/ 는 클라이언트
+// apps/web/src/data/mentorApply.js 의 옵션 상수와 **같은 값의 사본**이다. api/ 는 클라이언트
 // 번들과 분리된 서버리스 함수라 src/ 를 import 하지 않는 것이 이 저장소의 구조이므로
 // 어쩔 수 없이 복제했다. 값의 정본은 DB CHECK 제약(sql, mentor_applications_*_check)
 // 이고, 셋 중 하나만 고치면 조용히 어긋나므로 **셋을 항상 함께** 고칠 것.
 // ---------------------------------------------------------------------------
 
-// QA 지시(2026-08-21)로 신설, src/data/mentorApply.ts GENDER_OPTIONS 와 값이 같아야 한다.
+// QA 지시(2026-08-21)로 신설, apps/web/src/data/mentorApply.ts GENDER_OPTIONS 와 값이 같아야 한다.
 // mentor_applications.gender 컬럼의 CHECK 제약(supabase/migrations/
 // 20260821000006_mentor_apply_gender.sql)과도 반드시 함께 고칠 것, 셋 중 하나만 바뀌면
 // 조용히 어긋난다(파일 상단 "허용값 화이트리스트" 주석과 같은 사정).
 const GENDERS = ["남", "여"];
 const RESIDENCE_REGIONS = [
-  // QA 지시(2026-08-21)로 "서울"을 추가했다, src/data/mentorApply.ts MENTOR_REGION_OPTIONS
+  // QA 지시(2026-08-21)로 "서울"을 추가했다, apps/web/src/data/mentorApply.ts MENTOR_REGION_OPTIONS
   // 와 반드시 함께 고칠 것(파일 상단 "허용값 화이트리스트" 주석 참고).
   // QA 시트 행93(2026-09-07)으로 "수도권", "경기". 위 데이터 파일과 항상 동일해야 한다.
   "서울",
@@ -90,11 +90,11 @@ const AVAILABLE_TIMESLOTS = [
   "주말 저녁",
 ];
 
-// 입학년도 범위. src/lib/validators.js 의 isValidAdmissionYear 와 같은 규칙이다
+// 입학년도 범위. apps/web/src/lib/validators.js 의 isValidAdmissionYear 와 같은 규칙이다
 // (하한 1990, 상한 현재연도 + 1). 클라이언트에서 통과한 값이 서버에서 거절되면 안 된다.
 const MIN_ADMISSION_YEAR = 1990;
 
-// 이메일 정규식도 src/lib/validators.js 와 동일하게 맞춘다.
+// 이메일 정규식도 apps/web/src/lib/validators.js 와 동일하게 맞춘다.
 // ---------------------------------------------------------------------------
 // 필드 스펙
 //
@@ -233,7 +233,7 @@ export function clean(value: unknown): string {
   return String(value ?? "").trim();
 }
 
-/** 생년월일 8자리 + 실제 존재하는 날짜인지. src/lib/validators.js isValidBirthDate 와 동일 규칙. */
+/** 생년월일 8자리 + 실제 존재하는 날짜인지. apps/web/src/lib/validators.js isValidBirthDate 와 동일 규칙. */
 export function isValidBirthDate(digits: string): boolean {
   if (!/^\d{8}$/.test(digits)) return false;
 

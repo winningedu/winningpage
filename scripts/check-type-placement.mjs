@@ -23,7 +23,7 @@
 //                             최상위 type, interface 선언 안은 제외한다.
 //   runtimeInTypesFile       이름이 types.ts 인 파일의 런타임 문(문장마다 1). 상수는 다른 파일에 둔다.
 //   crossDomainTypesImport   다른 도메인의 types.ts 에서 가져오는 import 선언(선언마다 1).
-//                             도메인 = core, src/lib, src/pages, src/components, apps/api/_lib, apps/api/_routes 바로 밑 첫 폴더 이름.
+//                             도메인 = core, apps/web/src/lib, apps/web/src/pages, apps/web/src/components, apps/api/_lib, apps/api/_routes 바로 밑 첫 폴더 이름.
 //                             루트에 바로 놓인 파일은 도메인이 없어 대상이 아니다. 같은 도메인과 shared/ 는 허용한다.
 //   singleUseExportedType    shared/, zod 계약 파일 밖에서 export 한 타입을 다른 파일 정확히 하나만 가져오는 경우(선언마다 1).
 //                             선언한 파일이 자기 선언 밖에서 그 타입을 쓰면 세지 않는다.
@@ -121,8 +121,8 @@ function contractNameRule(file) {
   if (file === "packages/core/db/database.types.ts") return null;
   if (file.startsWith("packages/shared/")) return () => true;
   if (file.startsWith("apps/api/")) return (name) => API_SUFFIX.test(name);
-  // core/ 는 src/lib 와 같은 규칙을 따른다.
-  if (file.startsWith("src/") || file.startsWith("packages/core/")) {
+  // core/ 는 apps/web/src/lib 와 같은 규칙을 따른다.
+  if (file.startsWith("apps/web/src/") || file.startsWith("packages/core/")) {
     return CONTRACT_FILE.test(posix.basename(file))
       ? () => true
       : (name) => SRC_SUFFIX.test(name);
@@ -443,7 +443,7 @@ const unwrapParens = (node) =>
  * @returns {Hit[]}
  */
 function untypedApiParse(sf, file) {
-  if (!file.startsWith("src/")) return [];
+  if (!file.startsWith("apps/web/src/")) return [];
   /** @type {Hit[]} */
   const hits = [];
   visit(sf, (node) => {
@@ -610,9 +610,9 @@ const SYNTAX_RULES = {
 // 도메인 = 아래 루트 바로 밑 첫 폴더 이름. 루트에 바로 놓인 파일은 도메인이 없다.
 const DOMAIN_ROOTS = [
   "packages/core/",
-  "src/lib/",
-  "src/pages/",
-  "src/components/",
+  "apps/web/src/lib/",
+  "apps/web/src/pages/",
+  "apps/web/src/components/",
   "apps/api/_lib/",
   "apps/api/_routes/",
 ];

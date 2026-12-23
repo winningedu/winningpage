@@ -209,7 +209,7 @@ export function validateEntry(entry: unknown, type: "naesin" | "mock") {
   };
 }
 
-// QA 행288 정렬 키 — src/lib/goalGrades.ts examOrderKey()와 같은 규칙(examDate/enteredAt,
+// QA 행288 정렬 키 — apps/web/src/lib/goalGrades.ts examOrderKey()와 같은 규칙(examDate/enteredAt,
 // 응시·입력 시점 그 자체). 이 파일이 그 모듈을 import하지 않는 이유는 파일 헤더 주석
 // 그대로다(calc 파이프라인과 무관한 이 파일 전용 소소한 유틸도 별도로 둔다).
 function examOrderKey(record: {
@@ -223,7 +223,7 @@ function examOrderKey(record: {
 /**
  * records 배열에 회차를 추가하거나(term 동일 시) 교체한 뒤, 응시/입력 시점 순으로
  * 정렬해 돌려준다. 회차를 시간순과 다르게 입력해도(예: 지난 시험을 나중에 추가) 배열이
- * append 순서로 남지 않게 하기 위함 — src/lib/goalGrades.ts latestKpi()/recentHistory()가
+ * append 순서로 남지 않게 하기 위함 — apps/web/src/lib/goalGrades.ts latestKpi()/recentHistory()가
  * "배열 마지막 = 최신"으로 가정하기 때문에(읽기 시에도 다시 정렬하지만, 저장 시점부터
  * 정렬해 두면 새 데이터는 애초에 어긋나지 않는다).
  */

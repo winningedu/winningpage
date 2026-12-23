@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig, mergeConfig } from "vitest/config";
-import viteConfig from "./vite.config.js";
+import viteConfig from "./apps/web/vite.config.js";
 
 // vite.config.js의 resolve.alias("@/") · plugins(react)를 그대로 물려받는다 —
 // alias를 두 곳에 따로 유지하면 어긋날 위험이 있어 mergeConfig로 단일 소스를 지킨다.
@@ -18,7 +18,7 @@ export default mergeConfig(
         VITE_SUPABASE_PUBLISHABLE_KEY:
           process.env.VITE_SUPABASE_PUBLISHABLE_KEY ??
           "sb_publishable_vitest_dummy",
-        // src/config/site.ts가 모듈 로드 시점에 이 값을 요구한다(없으면 throw) —
+        // apps/web/src/config/site.ts가 모듈 로드 시점에 이 값을 요구한다(없으면 throw) —
         // Header/SiteFooter 등 대다수 컴포넌트 테스트가 site.ts를 간접 import하므로
         // CI(.env.local 없음)에서도 기본값(winning)을 깔아 둔다. 사이트별 분기를
         // 검증하는 테스트는 vi.stubEnv로 개별 오버라이드한다.

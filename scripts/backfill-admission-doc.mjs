@@ -58,13 +58,13 @@ import {
   HWP_SECTION_JSON_KEYS,
   stableStringifyDoc,
   validateAdmissionDoc,
-} from "../src/lib/admissionDoc.ts";
+} from "../apps/web/src/lib/admissionDoc.ts";
 import {
   buildRawSectionDoc,
   clean,
   HWP_SECTION_HTML_KEYS,
   renderDocToHtml,
-} from "../src/lib/admissionParsing.js";
+} from "../apps/web/src/lib/admissionParsing.js";
 
 const DEV_PROJECT_REF = "gjowqdiopinhixfivnkx";
 const DEFAULT_BACKUP_DIR = "/Users/hyunsoo/uwellnow/.admission-doc-backups";
@@ -147,8 +147,8 @@ async function assertBackupFileDoesNotExist(/** @type {string} */ path) {
 // 순수 분류 로직(테스트 가능, DB/네트워크 의존 없음)
 // -----------------------------------------------------------------------
 
-/** @typedef {import("../src/lib/admissionDoc.ts").AdmissionDoc} AdmissionDoc */
-/** @typedef {import("../src/lib/admissionDoc.ts").SectionKey} SectionKey */
+/** @typedef {import("../apps/web/src/lib/admissionDoc.ts").AdmissionDoc} AdmissionDoc */
+/** @typedef {import("../apps/web/src/lib/admissionDoc.ts").SectionKey} SectionKey */
 
 /**
  * admission_university_resources 조회 행. 동적 select 컬럼 목록(baseColumns
