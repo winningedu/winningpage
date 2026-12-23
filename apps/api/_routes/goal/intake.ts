@@ -46,6 +46,7 @@ import {
   getRemainingMogo,
   getRemainingNaesin,
   getSchoolCutType,
+  isMiddleStudent,
 } from "@winning/core/goal/calc/index.js";
 import { middleScoreToFive } from "@winning/core/goal/calc/middleScoreToFive.js";
 import type { CutsInput } from "@winning/core/goal/calc/pipeline.js";
@@ -201,11 +202,6 @@ const GRADE_MAP: Record<string, string> = {
   m3: "중3",
 };
 
-/** 학생이 고른 학년 라벨이 중학교(중1~중3)인지. */
-function isMiddleGrade(gradeLabel: string) {
-  return gradeLabel.startsWith("중");
-}
-
 // NAESIN_FLOW/MOCK_FLOW 항목의 gradeLabel과 학생의 실제 학년(gradeLabel)을 비교해
 // "아직 보지 않은 미래 시험"을 걸러내는 순위표.
 const GRADE_RANK: Record<string, number> = { 고1: 0, 고2: 1, 고3: 2 };
@@ -291,18 +287,11 @@ const MOCK_SUBJECTS = ["kor", "math", "tam1", "tam2"];
 // pipeline.js:219-222 에서 "오버라이드가 없을 때만" 으로 좁혀 세 학년 모두 오버라이드가
 // 실제로 적용되게 했다(사용자 승인) — 그래서 여기 표도 고1 을 채운다.
 const NAESIN_NONE_REMAINING: Record<string, number | undefined> = {
-  // 중학생은 고1 경로로 계산하므로 남은 회차도 고1 과 같다.
-  중1: 10,
-  중2: 10,
-  중3: 10,
   고1: 10,
   고2: 6,
   고3: 2,
 };
 const MOGO_NONE_REMAINING: Record<string, number | undefined> = {
-  중1: 14,
-  중2: 14,
-  중3: 14,
   고1: 14,
   고2: 10,
   고3: 6,
@@ -456,7 +445,7 @@ export function validateNaesinInput(naesinBody: unknown, gradeLabel: string) {
     ? null
     : NAESIN_FLOW_BY_KEY[naesinLastExamKey];
 
-  const isMiddle = isMiddleGrade(gradeLabel);
+  const isMiddle = isMiddleStudent(undefined, gradeLabel);
 
   if (!naesinAllNone) {
     if (isMiddle) {
@@ -600,7 +589,7 @@ export function validateMockExamInput(
     : MOCK_FLOW_BY_KEY[mockLastRoundKey];
 
   if (!mockAllNone) {
-    if (isMiddleGrade(gradeLabel)) {
+    if (isMiddleStudent(undefined, gradeLabel)) {
       return { error: fail("중학생은 모의고사를 '아직 없음'으로 해 주세요.") };
     }
     if (!selectedMockRound) {
@@ -848,7 +837,7 @@ export function validateIntakeBody(body: unknown) {
   const grade = clean(body.grade);
   if (
     !GRADE_MAP[grade] ||
-    (schoolType === "middle") !== isMiddleGrade(GRADE_MAP[grade])
+    (schoolType === "middle") !== isMiddleStudent(undefined, GRADE_MAP[grade])
   )
     return { error: fail("학년을 선택해 주세요.") };
 
@@ -994,6 +983,11 @@ export function isStoredNaesinAllNone(row: {
   return row.last_naesin_exam === "";
 }
 
+/** 중학생 평균 원점수를 5등급제 새 표를 거쳐 9등급으로 바꾼다. */
+export function middleRawToNine(raw: number): number | null {
+  return fiveScaleToNine(middleScoreToFive(raw));
+}
+
 export function deriveNaesin(input: DeriveNaesinInput) {
   const {
     naesinAllNone,
@@ -1006,9 +1000,8 @@ export function deriveNaesin(input: DeriveNaesinInput) {
 
   if (naesinAllNone) {
     let nineScale: number | null = Number(priorNaesinGrade);
-    if (isMiddleGrade(gradeLabel)) {
-      // 중학생은 평균 원점수를 5등급제로 환산해 고1 경로에 넣는다.
-      nineScale = fiveScaleToNine(middleScoreToFive(Number(priorNaesinGrade)));
+    if (isMiddleStudent(undefined, gradeLabel)) {
+      nineScale = middleRawToNine(Number(priorNaesinGrade));
     } else if (gradeLabel === "고1") {
       nineScale = middleAvgToNine(Number(priorNaesinGrade));
     }
@@ -1296,14 +1289,12 @@ export async function computeEngineDerivedFields(
 ) {
   // 원본 effectiveGrade(IntakeForm.tsx:1176-1179) — 위 handler 주석과 동일 사유.
   const isMiddleSubstituted = input.naesinAllNone && input.gradeLabel === "고1";
-  // 중학생은 환산을 마친 등급을 일반고 고1 로 넣는다. "중학교"나 중1~중3 을 그대로
-  // 넘기면 엔진이 가산을 붙인다. 이 치환은 내 정보 수정도 타야 해서 여기에 둔다.
-  const isMiddleStudent = isMiddleGrade(input.gradeLabel);
-  let engineGrade = isMiddleSubstituted ? "중3" : input.gradeLabel;
-  if (isMiddleStudent) engineGrade = "고1";
-  const engineSchoolType = isMiddleStudent ? "일반고" : input.schoolType;
+  const engineGrade = isMiddleSubstituted ? "중3" : input.gradeLabel;
+  // 중학생은 원본과 같이 학교급과 학년을 그대로 넘기고 남은 시험은 넘기지 않는다.
+  // 그래야 학년 가산이 붙고 남은 내신이 0 이 된다. 내 정보 수정도 이 길을 탄다.
+  const isMiddle = isMiddleStudent(input.schoolType, input.gradeLabel);
 
-  const schoolCutType = getSchoolCutType(engineSchoolType);
+  const schoolCutType = getSchoolCutType(input.schoolType);
 
   const { cuts, missing } = await fetchTargetCuts(supabaseAdmin, {
     schoolCutType,
@@ -1316,14 +1307,14 @@ export async function computeEngineDerivedFields(
 
   // biome-ignore lint/suspicious/noExplicitAny: calc/pipeline.ts 반환 타입 추론 결함(범위 밖) — handler와 동일 사유.
   const state: any = buildInitialStudentState({
-    schoolType: engineSchoolType,
+    schoolType: input.schoolType,
     grade: engineGrade,
     currentScore: input.currentScore,
     currentMogo: input.currentMogo,
     lastNaesin: input.lastNaesinExam,
     lastMogo: input.lastMogoExam,
-    remainingNaesin: input.remainNaesin,
-    remainingMogo: input.remainMogo,
+    remainingNaesin: isMiddle ? null : input.remainNaesin,
+    remainingMogo: isMiddle ? null : input.remainMogo,
     cuts: cuts as CutsInput,
     convertedGrade: input.currentScore,
     weeklySchedule: input.weeklySchedule,
