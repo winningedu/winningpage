@@ -104,3 +104,9 @@ export function trackOf(grade: number): TrackCode {
   if (!track) throw new Error(`no track for q1 ${grade}`);
   return track;
 }
+
+/** 리포트에 저장된 1번 보기 글(표지의 학년)이 중학생 문항 갈래인지 본다. */
+export const isMiddleGradeLabel = (label: string) =>
+  OPTIONS.q1.some(
+    (option) => option.label === label && trackOf(option.ordinal) === "M3",
+  );

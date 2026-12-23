@@ -182,6 +182,8 @@ export const REPORT_LABELS = {
   gpaRecent: "최근 정기고사 평균",
   gradeTrend: "성적 흐름",
   schoolGrades: "내신 과목별 등급",
+  /** 중학생은 원점수를 넣는다 */
+  schoolScores: "내신 과목별 점수",
   mockGrades: "최근 모의고사 등급",
   month: "월",
   subjectTable: "두 기준을 겹쳐 본 과목 진단",
