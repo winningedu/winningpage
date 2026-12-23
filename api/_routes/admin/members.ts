@@ -59,13 +59,15 @@ async function readMembers(
         .range(from, to),
     ),
     canViewTenants
-      ? supabase.from("tenants").select("id, name")
-      : Promise.resolve({
-          data: [] as { id: string; name: string }[],
-          error: null,
-        }),
+      ? fetchAllRows((from, to) =>
+          supabase
+            .from("tenants")
+            .select("id, name")
+            .order("id")
+            .range(from, to),
+        )
+      : Promise.resolve([]),
   ]);
-  if (tenants.error) throw new Error("tenants read failed");
 
   // active 만 이용 중이다(inactive, expired, suspended 는 뺀다).
   const servicesById = new Map<string, string[]>();
@@ -77,7 +79,7 @@ async function readMembers(
     ]);
   }
   const tenantNameById = new Map(
-    (tenants.data ?? []).map((t): [string, string] => [t.id, t.name]),
+    tenants.map((t): [string, string] => [t.id, t.name]),
   );
 
   return profiles.map((row) => ({

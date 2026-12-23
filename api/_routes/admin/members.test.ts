@@ -215,6 +215,32 @@ describe("GET /api/admin/members 는 1000행이 넘어도 전부 읽는다", () 
 
     expect(row).toMatchObject({ service_labels: "target" });
   });
+
+  test("1000행 뒤의 소속도 이름이 나온다", async () => {
+    kit.db = seedMembersDb(
+      kit.state,
+      "view",
+      {
+        ...TABLES,
+        tenants: Array.from({ length: 1001 }, (_, i) => ({
+          id: `t-${num(i)}`,
+          name: `학원 ${i}`,
+        })),
+        profiles: [
+          {
+            id: "z-last",
+            tenant_id: "t-1000",
+            created_at: "2026-02-01T00:00:00Z",
+          },
+        ],
+      },
+      "view",
+    );
+
+    const row = (await items()).find((x) => x.id === "z-last");
+
+    expect(row).toMatchObject({ tenant_name: "학원 1000" });
+  });
 });
 
 function seedMembersDbOther() {
