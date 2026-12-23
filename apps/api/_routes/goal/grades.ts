@@ -165,8 +165,8 @@ export function validateEntry(
   entry: unknown,
   type: "naesin" | "mock",
   isMiddle = false,
+  isRaw = isMiddle && type === "naesin",
 ) {
-  const isRaw = isMiddle && type === "naesin";
   // 모의고사는 고1~고3만 쌓는다(원본도 고등학생에게만 추가 버튼을 보인다).
   if (isMiddle && type === "mock")
     return { error: fail(400, "중학생은 모의고사 성적을 추가할 수 없어요.") };
@@ -459,18 +459,24 @@ async function handlePut(
     });
   }
 
+  const scores =
+    type === "naesin" ? row.naesin_scores || {} : row.mock_exam_scores || {};
+  // 내신 수정의 단위는 고치는 기록을 따른다(단위가 없으면 등급). 고1 이 중3 원점수를
+  // 고쳐도 원점수다. 기록이 없으면 학생의 학년으로 검사한 뒤 404 다.
+  const isMiddle = isMiddleStudent(row.school_type, row.grade);
+  const list = Array.isArray(scores.records) ? scores.records : [];
+  const target = list[findRecordIndex(list, originalTerm)];
   const validated = validateEntry(
     entry,
     type,
-    isMiddleStudent(row.school_type, row.grade),
+    isMiddle,
+    type === "naesin" && (target ? target.unit === "raw" : isMiddle),
   );
   if (validated.error) {
     return goalFail(c, validated.error.status, validated.error.body);
   }
 
   const record = validated.record;
-  const scores =
-    type === "naesin" ? row.naesin_scores || {} : row.mock_exam_scores || {};
   const result = replaceRecord(scores.records, originalTerm, record);
 
   if (result === null) {
