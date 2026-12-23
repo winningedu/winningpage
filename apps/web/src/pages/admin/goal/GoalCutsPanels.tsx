@@ -76,7 +76,7 @@ interface GoalCutsListSummaryProps {
 //   H-3 엑셀 일괄 왕복    GoalCutsBulkXlsxPanel
 //
 // serverPaginate 탭이므로 세 블록 모두 props 의 rows 를 쓰지 않는다,
-// AdminTable 이 들고 있는 건 현재 페이지 10행뿐이라 그걸로 집계하면
+// AdminTable 이 들고 있는 건 현재 페이지 20행뿐이라 그걸로 집계하면
 // 전부 틀린 수치가 나온다(AdmissionResultsBulkXlsxPanel 과 같은 이유).
 // 필요한 데이터는 서버 API(goal/admin/cuts/...)에서 받는다. 요약 수치와
 // 백필 계산은 서버가 하고, 엑셀 패널만 전량 행을 청크로 이어 받는다.
@@ -1001,7 +1001,7 @@ function GoalCutsBulkXlsxPanel({
 // 어드민 전체가 죽는다).
 //
 // props 는 { rows, onReload, mutationSeq } 지만 rows 는 쓰지 않는다,
-// serverPaginate 탭이라 현재 페이지 10행뿐이다.
+// serverPaginate 탭이라 현재 페이지 20행뿐이다.
 export function GoalCutsListSummary({
   onReload,
   mutationSeq,

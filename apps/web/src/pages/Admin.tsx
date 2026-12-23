@@ -1209,8 +1209,8 @@ export function AdminSectionRoute({ section }: { section: string }) {
     : "";
 
   const filteredRows = useMemo(() => {
-    // 서버 페이지네이션 탭의 rows는 이미 "검색어가 적용된 현재 페이지 10행"이다.
-    // 여기서 클라이언트 필터를 또 걸면 그 10행 안에서 한 번 더 걸러진다.
+    // 서버 페이지네이션 탭의 rows는 이미 "검색어가 적용된 현재 페이지 20행"이다.
+    // 여기서 클라이언트 필터를 또 걸면 그 20행 안에서 한 번 더 걸러진다.
     if (config.serverPaginate) return rows;
 
     const key = config.listFilter?.key;
@@ -1700,7 +1700,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
       return;
     }
 
-    // 서버 페이지네이션 탭은 rows가 현재 페이지 10행뿐이라 그대로 쓰면 10행짜리
+    // 서버 페이지네이션 탭은 rows가 현재 페이지 20행뿐이라 그대로 쓰면 20행짜리
     // 파일이 나온다. 목록과 같은 조건으로 서버에서 청크 단위로
     // 끊어 받아, 청크마다 CSV 줄로 접어 모은다 — 43k행 행 객체를 한꺼번에 메모리에
     // 쌓지 않고, await 사이마다 진행률이 화면에 갱신된다.
