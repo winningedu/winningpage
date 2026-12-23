@@ -36,7 +36,7 @@ import { buildAccessInfoBody } from "@/pages/paymentSuccessCopy";
 // SERVICE_CONFIGS, src/lib/paidServiceAccess.js:5 의 PAID_SERVICE_CONFIGS).
 //
 // 키는 service_key 가 아니라 **부여 결과(access.granted)의 program_key** 다
-// (api/_lib/programAccess.js 가 program_key 배열을 돌려준다). 목표관리는
+// (apps/api/_lib/programAccess.js 가 program_key 배열을 돌려준다). 목표관리는
 // service_key='goal' 이지만 program_key 는 'target' 이다(2026-08-11 사용자 확정 —
 // 운영 DB 실데이터 기준. 이 관계는 이제 DB 정본이다 —
 // sql/60_product_program_relation.sql 의 products.program_key 컬럼 참고.
@@ -88,7 +88,7 @@ const COPY_FEEDBACK_MS = 2000;
 // 풀리지만, 아래 사유들은 몇 번 새로고침해도 같은 결과다 — 비회원 결제(주문에
 // 권한을 줄 계정이 없다)·주문 없음·라인아이템 없음·서버 설정 누락·주문 소유자
 // 불일치는 모두 요청을 반복해서 바뀌는 값이 아니다. 사유 문자열의 정본은
-// api/_lib/programAccess.js 와 api/_routes/confirm-payment.js:accessNotAttempted 다.
+// apps/api/_lib/programAccess.js 와 api/_routes/confirm-payment.js:accessNotAttempted 다.
 const PERMANENT_ACCESS_ERRORS = new Set([
   "order_has_no_user",
   "order_not_found",
@@ -277,7 +277,7 @@ export default function PaymentSuccess() {
 
   // 입장 버튼은 "권한이 실제로 들어간 프로그램" 개수만큼 만든다. 수시예측·콜멘토
   // 처럼 부여 대상이 없는 상품은 access.ok=true + granted=[] 로 돌아오므로
-  // (api/_lib/programAccess.js 의 skipped) 여기서 0개가 되어 CTA 가 내려간다.
+  // (apps/api/_lib/programAccess.js 의 skipped) 여기서 0개가 되어 CTA 가 내려간다.
   const entries = (access?.granted ?? [])
     .map((key) => SERVICE_ENTRY[key])
     .filter((entry): entry is ServiceEntry => Boolean(entry));

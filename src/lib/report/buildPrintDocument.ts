@@ -4,7 +4,7 @@
 // 현재 문서의 스타일시트(<link>/<style>)와 <html> 속성, <base>, <meta charset>을
 // 모아 puppeteer의 page.setContent()가 그대로 렌더할 수 있는 완전한 문서 문자열을
 // 만든다. <script>는 어떤 경우에도 포함하지 않는다(서버가 html을 그대로 렌더할
-// 뿐 실행 컨텍스트를 신뢰하지 않는다 — api/report-pdf.ts도 setJavaScriptEnabled(false)로
+// 뿐 실행 컨텍스트를 신뢰하지 않는다 — apps/api/report-pdf.ts도 setJavaScriptEnabled(false)로
 // 같은 경계를 한 번 더 강제한다).
 import { readSheetCss } from "@/lib/report/inlineDocumentCss";
 

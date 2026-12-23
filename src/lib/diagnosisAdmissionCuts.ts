@@ -7,7 +7,7 @@
  * 테이블명·컬럼명을 두지 않는다 — 전부 이 함수가 돌려주는
  * `{ cut50, cut70, finalAvg, year } | null | ADMISSION_FETCH_ERROR` 만 안다.
  *
- * 조회는 서버 라우트(GET /api/diagnosis/admission-cuts)가 맡는다. 컷 보유 행 고르기(최신 연도, variant_seq 오름차순)도 서버(api/_lib/diagnosis/admissionCuts.ts)가 한다.
+ * 조회는 서버 라우트(GET /api/diagnosis/admission-cuts)가 맡는다. 컷 보유 행 고르기(최신 연도, variant_seq 오름차순)도 서버(apps/api/_lib/diagnosis/admissionCuts.ts)가 한다.
  *
  * 원본: dev `admission_results`. **2026-08-11 05:23 UTC, 이 작업 세션 도중** 더미 434행에서
  * 정본 `입결_마스터_2개년.xlsx` 43,170행(별도 세션의 입결정보 리뉴얼 작업 산출물)으로 교체됐다.

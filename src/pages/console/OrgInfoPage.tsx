@@ -1,7 +1,7 @@
 // W17 내정보관리(스펙 3절). 입력, 확인, 조회 전용 세 단계.
 // 최종확인은 저장(PATCH) 뒤 확정(POST confirm) 두 번 호출한다(결정 47). 확정이 실패하면 다시 누르면 된다.
 // 본사 대행은 확정 전에 같은 칸을 고쳐 저장(PATCH)만 하고 최종확인은 학교 관리자가 한다.
-// 검사 패턴은 서버 api/_routes/console/org-info.ts 와 같다.
+// 검사 패턴은 서버 apps/api/_routes/console/org-info.ts 와 같다.
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { EMAIL_PATTERN } from "@winning/shared/common/email.js";

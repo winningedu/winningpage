@@ -20,7 +20,7 @@ import {
 import { findPasswordLabel, KAKAO_COPY, kakaoLinkBody } from "@/lib/kakao/copy";
 import { loginFailureMessage } from "@/pages/login/failureMessage";
 
-// 서버 maskEmail(api/_routes/account/find-account-by-phone.ts)과 같은 모양이다. src/ 는 api/ 를 가져오지 못해 복사한다.
+// 서버 maskEmail(apps/api/_routes/account/find-account-by-phone.ts)과 같은 모양이다. src/ 는 api/ 를 가져오지 못해 복사한다.
 function maskEmail(email: string): string {
   const at = email.indexOf("@");
   if (at < 1) return "****";

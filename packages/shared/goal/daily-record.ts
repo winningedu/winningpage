@@ -13,7 +13,7 @@ export type GoalRecordCooldown = z.output<typeof recordCooldown>;
 export type GoalRecordSummary = z.output<typeof recordSummary>;
 export type GoalTomorrowTargets = z.output<typeof tomorrowTargets>;
 
-/** 학습 항목 코드. api/_routes/goal/daily-record.ts TASK_LABELS 의 키와 같다(daily-record.route.test.ts 가 맞는지 본다). */
+/** 학습 항목 코드. apps/api/_routes/goal/daily-record.ts TASK_LABELS 의 키와 같다(daily-record.route.test.ts 가 맞는지 본다). */
 export const TASK_CODES = [
   "concept",
   "academyHomework",

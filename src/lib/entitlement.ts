@@ -4,7 +4,7 @@
 // 이 값이 실수로 환경변수에 들어가도(Vercel 등) 프로덕션 번들에서는 활성화가 절대 불가능하다.
 // 플래그 단독으로 판정하면 그 안전장치가 사라진다.
 //
-// 서버(api/_lib/serviceAccess.js의 hasPaidServiceAccess())는 이 플래그를 전혀 모른다.
+// 서버(apps/api/_lib/serviceAccess.js의 hasPaidServiceAccess())는 이 플래그를 전혀 모른다.
 // 여기는 프런트 표시 전용이며, 실제 결제 게이트 우회는 src/lib/paidServiceAccess.js의
 // VITE_DISABLE_PAID_GATE가 담당한다. 두 플래그는 역할이 다르다(.env.example 참고).
 export const FAKE_ENTITLEMENT_ENABLED =
@@ -52,7 +52,7 @@ import { checkServiceAccessResponse } from "@winning/shared/account/check-servic
 import { api, hasSession } from "@/lib/http/client";
 import { parseTenantReason, type TenantBlockReason } from "@/lib/tenantBlock";
 
-// 이용권 판정은 서버 한 곳(api/_lib/serviceAccess.js hasPaidServiceAccess, program_access +
+// 이용권 판정은 서버 한 곳(apps/api/_lib/serviceAccess.js hasPaidServiceAccess, program_access +
 // admin_enrollments 조회)이 정본이다. 이 모듈은 그 판정을 다시 구현하지 않고
 // /api/check-service-access를 호출해 물어보기만 한다(api 클라이언트, 계약은 packages/shared/account/check-service-access.ts).
 //
@@ -107,7 +107,7 @@ export type EntitlementResult = {
 //   quotaRemaining > 0       →  잔여 회차.
 //
 // ⚠️ 이 값은 안내용이다. 실제 차단 권위는 서버의 차감 RPC이며, 화면이 잔여
-//    회차를 1로 알고 있어도 다른 탭이 먼저 쓰면 api/performance/*가
+//    회차를 1로 알고 있어도 다른 탭이 먼저 쓰면 apps/api/performance/*가
 //    409 QUOTA_EXHAUSTED를 돌려준다. 클라이언트는 그 409를 정상 분기로
 //    처리해야 하고, 이 값으로 선제 차단을 구현하면 안 된다(명세서 §2.2, §9.3).
 export async function fetchEntitlement(

@@ -1,4 +1,4 @@
-// 매출조정과 매출취소 API 계약(/api/admin/sales-adjustments, REV-05). 서버(api/_routes/admin/sales-adjustments.ts)가 이 모양으로 받고 돌려주고, 브라우저가 같은 스키마로 보내고 검증한다.
+// 매출조정과 매출취소 API 계약(/api/admin/sales-adjustments, REV-05). 서버(apps/api/_routes/admin/sales-adjustments.ts)가 이 모양으로 받고 돌려주고, 브라우저가 같은 스키마로 보내고 검증한다.
 
 import { z } from "zod";
 

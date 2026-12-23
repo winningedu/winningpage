@@ -35,7 +35,7 @@ export function resolveSubjectId(key?: string | null) {
   return SUBJECT_ID_BY_NAME[key] ?? "etc";
 }
 
-// id 별 한글 라벨. api/_lib/goal/repo.ts SUBJECT_CODE_TO_LABEL과 글자 단위로 같다
+// id 별 한글 라벨. apps/api/_lib/goal/repo.ts SUBJECT_CODE_TO_LABEL과 글자 단위로 같다
 // (서버 파일은 클라이언트 번들에 끌어올 수 없어 — service_role 키를 물고 있는
 // supabaseAdmin.js를 재수출하게 된다 — 여기 별도로 둔다).
 const SUBJECT_LABELS = {
@@ -59,7 +59,7 @@ export function getSubjectLabel(key?: string | null) {
 // 20260831020405_goal_timer_subjects.sql)로 8종까지 넓어졌지만 goal_workbooks의
 // CHECK 제약(supabase/migrations/20260821000000_baseline.sql
 // goal_workbooks_subject_check)은 그때 같이 넓히지 않아 여전히 5종이다(마이그레이션
-// 주석이 "세 테이블"만 명시). api/_routes/goal/workbooks.ts SUBJECT_IDS와 parity 테스트로
+// 주석이 "세 테이블"만 명시). apps/api/_routes/goal/workbooks.ts SUBJECT_IDS와 parity 테스트로
 // 묶여 있다 — "나의 노력" 화면(과목 카드 목록, 문제집 등록/수정 모달)은 8종 카탈로그가
 // 아니라 반드시 이 배열만 써야 한다(그 외 과목으로 등록 시도 시 서버 400).
 export const WORKBOOK_SUBJECT_IDS = [

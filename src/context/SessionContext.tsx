@@ -186,7 +186,7 @@ export function SessionProvider({
       planLabel: entitlement.planLabel,
       tenantReason: entitlement.tenantReason,
       limitKind: entitlement.limitKind,
-      // 차감이 일어난 뒤(api/performance/* 가 quotaRemaining을 돌려준 직후)
+      // 차감이 일어난 뒤(apps/api/performance/* 가 quotaRemaining을 돌려준 직후)
       // 화면 값을 맞추는 수단이다. 클라이언트가 임의로 -1 하지 않는다 —
       // 서버가 권위이므로 서버에 다시 물어 덮는다.
       refreshEntitlement,

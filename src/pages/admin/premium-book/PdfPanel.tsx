@@ -10,7 +10,7 @@ import { issueUpload } from "@/pages/admin/engine/api";
 import { useApplyBook } from "@/pages/admin/premium-book/api";
 import { toastWarning } from "@/pages/admin/shared/adminToast";
 
-// 서버 업로드 규칙과 메뉴 권한이 쓰는 키(api/_lib/premium-book/uploads.ts)와 같다.
+// 서버 업로드 규칙과 메뉴 권한이 쓰는 키(apps/api/_lib/premium-book/uploads.ts)와 같다.
 const SECTION_KEY = "premiumBookPages";
 
 const UPLOAD_EXPIRED_TEXT = "올린 파일이 만료됐어요. 파일을 다시 올려 주세요.";

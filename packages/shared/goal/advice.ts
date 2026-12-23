@@ -13,7 +13,7 @@ export const ADVICE_SOURCES = ["intake", "daily"] as const;
 
 export const adviceBody = z.object({ source: z.enum(ADVICE_SOURCES) });
 
-/** 조언 한 건. api/_lib/goal/advice.ts AdvicePayload 와 같다. 모델이나 규칙이 만든다. */
+/** 조언 한 건. apps/api/_lib/goal/advice.ts AdvicePayload 와 같다. 모델이나 규칙이 만든다. */
 export const advicePayload = z.object({
   source: z.enum(ADVICE_SOURCES),
   /** ai 는 모델이, rule 은 규칙 폴백이 만들었다. */

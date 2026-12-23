@@ -1,5 +1,5 @@
 // 프리미엄 책자 관리 API 계약(/api/admin/premium-book 아래 페이지 CRUD 와 책자 일괄 적용).
-// 서버(api/_routes/admin/premium-book.ts)는 요청 스키마로 검증하고, 브라우저(src/pages/admin/premium-book/api.ts)는 응답 스키마로 검증한다.
+// 서버(apps/api/_routes/admin/premium-book.ts)는 요청 스키마로 검증하고, 브라우저(src/pages/admin/premium-book/api.ts)는 응답 스키마로 검증한다.
 
 import { z } from "zod";
 

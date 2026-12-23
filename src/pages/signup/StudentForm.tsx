@@ -184,7 +184,7 @@ export function isValidPassword(value: string) {
   return PASSWORD_PATTERN.test(value);
 }
 
-// 하이픈 유무와 무관하게 판정한다. 서버(api/_lib/phoneCode.js)와 같은 규칙을 쓰려고
+// 하이픈 유무와 무관하게 판정한다. 서버(apps/api/_lib/phoneCode.js)와 같은 규칙을 쓰려고
 // lib에 위임한다 — 프론트만 느슨하면 발송 단계에서 invalid_phone으로 되돌아온다.
 function isValidPhone(value: string) {
   return isValidMobile(value);

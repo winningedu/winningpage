@@ -19,7 +19,7 @@ import { useMyChildren } from "@/lib/mypage/hooks";
 //   /services/goal/reports/monthly/{reportId}   →  /app/goal/reports/growth?period=monthly&at=…
 //
 //   실제(학부모, QA 시트 행210) — 알림톡은 학생이 아니라 approved 학부모에게만
-//   발송된다(api/_lib/goal/reportNotify.ts resolveParentRecipients). 그래서
+//   발송된다(apps/api/_lib/goal/reportNotify.ts resolveParentRecipients). 그래서
 //   버튼을 누르는 사람은 사실상 항상 학부모다. 로그인 사용자의 회원유형
 //   (useMemberType)으로 분기한다.
 //   /services/goal/reports/weekly/{reportId}    →  /mypage/children/{studentId}/report?period=weekly&at=…
@@ -43,7 +43,7 @@ import { useMyChildren } from "@/lib/mypage/hooks";
 //
 //   2026-09-02(QA 시트 행210) — 학부모가 어느 자녀의 리포트인지 구분할 수
 //   있어야 해서 reportId 형식을 `<기간키>_<학생profile id>` 로 확장한다
-//   (api/cron/weekly-report.ts·monthly-report.ts 가 발신 시 병기). 템플릿
+//   (apps/api/cron/weekly-report.ts·monthly-report.ts 가 발신 시 병기). 템플릿
 //   URL 자체는 안 바뀐다 — #{reportId} 변수값만 길어질 뿐이다. 기간키에는
 //   '_'이 나오지 않으므로(YYYY-MM-DD, YYYY-MM) 첫 '_' 을 기준으로 나누면
 //   되고, 학생 id가 없는 구 형식(발신 당시 병기 전 발송분·수기 발송)도 계속

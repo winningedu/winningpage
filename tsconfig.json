@@ -21,6 +21,6 @@
     "allowImportingTsExtensions": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src", "api", "packages", "tests"],
+  "include": ["src", "api", "apps", "packages", "tests"],
   "exclude": ["node_modules", "dist", "scripts"]
 }

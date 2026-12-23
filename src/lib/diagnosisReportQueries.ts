@@ -1,5 +1,5 @@
 // 학습진단 리포트 영속화 클라이언트: 읽기 계약.
-// QA 시트 행 210. 저장은 서버 채점 API(api/_routes/diagnosis/submit.ts)가 맡는다.
+// QA 시트 행 210. 저장은 서버 채점 API(apps/api/_routes/diagnosis/submit.ts)가 맡는다.
 //
 // 읽기는 서버 라우트(GET /api/diagnosis/report, /api/diagnosis/reports)가 맡는다. 서버가 옛 RLS 정책
 // (본인, 승인된 연결의 학부모, 관리자만 select)과 같은 행 범위를 지킨다. 그래서 여기 함수들은 권한 판정을

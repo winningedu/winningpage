@@ -242,7 +242,7 @@ describe("별칭", () => {
     expect(IMPORTS).toEqual({
       "#shared/*": "./shared/*",
       "@winning/core/*": "./core/*",
-      "#api/*": "./api/*",
+      "@winning/api/*": "./api/*",
     });
   });
 
@@ -253,8 +253,8 @@ describe("별칭", () => {
         specifier.startsWith(prefix) && !inside(file, dir),
     );
 
-  test("#api/ 는 api/ 안에서만 쓴다", () => {
-    expect(outside("#api/", "api")).toEqual([]);
+  test("@winning/api/ 는 api/ 안에서만 쓴다", () => {
+    expect(outside("@winning/api/", "api")).toEqual([]);
   });
 
   test("@/ 는 src/ 안에서만 쓴다", () => {

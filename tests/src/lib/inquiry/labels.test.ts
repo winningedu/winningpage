@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import * as labels from "@/lib/inquiry/labels";
-import * as server from "../../../../api/_lib/inquiry/constants";
+import * as server from "../../../../apps/api/_lib/inquiry/constants";
 
 // em dash, en dash, 가운뎃점 2종, 화살표 구간. 소스에 문자를 직접 쓰지 않도록 코드 포인트로 검사한다.
 const FORBIDDEN_CODES = [0x2014, 0x2013, 0x00b7, 0x318d];

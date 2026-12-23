@@ -1,5 +1,5 @@
 // "나의 노력" 문제집 진도 계산 — 순수 함수만 모아 EffortWorkbookRow/BookStack이 공유한다
-// (api/_routes/goal/workbooks.ts 응답 shape과 무관하게 클라이언트 어디서든 같은 규칙으로 계산하도록).
+// (apps/api/_routes/goal/workbooks.ts 응답 shape과 무관하게 클라이언트 어디서든 같은 규칙으로 계산하도록).
 
 interface ShelvedBook {
   shelvedAt: string | null;

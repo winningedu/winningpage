@@ -41,7 +41,7 @@ export type KnowledgeDedupeInput = z.input<typeof knowledgeDedupeBody>;
 export type SearchPreviewBody = z.output<typeof knowledgeSearchBody>;
 export type KnowledgeSearchInput = z.input<typeof knowledgeSearchBody>;
 
-/** 수행평가 지식 테이블의 컬럼 전부. 이 밖인 키는 일괄 반영에서 400 이다. 생성 타입과 같은지는 api/_lib/knowledge/bulk.test.ts 가 컴파일로 본다. */
+/** 수행평가 지식 테이블의 컬럼 전부. 이 밖인 키는 일괄 반영에서 400 이다. 생성 타입과 같은지는 apps/api/_lib/knowledge/bulk.test.ts 가 컴파일로 본다. */
 export const KNOWLEDGE_COLUMNS = [
   "career_field",
   "content",

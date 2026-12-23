@@ -1,6 +1,6 @@
 // 입시 관리 API 계약(/api/admin/admission 아래 공개 연도, 입결정보, 대입모집요강 일괄 반영).
-// 서버(api/_routes/admin/admission.ts)는 요청 스키마로 검증하고, 브라우저(src/pages/admin/admission/AdmissionPanels.tsx)는 응답 스키마로 검증한다.
-// 일괄 반영의 행 규칙(컬럼, 허용 값, 한국어 사유)은 서버 api/_lib/admission/ 가 맡는다.
+// 서버(apps/api/_routes/admin/admission.ts)는 요청 스키마로 검증하고, 브라우저(src/pages/admin/admission/AdmissionPanels.tsx)는 응답 스키마로 검증한다.
+// 일괄 반영의 행 규칙(컬럼, 허용 값, 한국어 사유)은 서버 apps/api/_lib/admission/ 가 맡는다.
 
 import { z } from "zod";
 import { guidelineRowSchema } from "#shared/admission/guidelineRow.js";

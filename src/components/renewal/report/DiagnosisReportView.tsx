@@ -138,7 +138,7 @@ export default function DiagnosisReportView({
   // 이벤트로 원복 시점을 옮기고, 이벤트가 오지 않는 예외 상황을 대비해 폴백 타이머를 둔다
   // (둘 중 먼저 온 쪽이 원복하고 나머지는 restored 플래그로 무시한다).
   // 서버 PDF 경로(QA 2차 시트 행39·56) — 카카오톡 인앱 등에서는 window.print()가
-  // 무동작이라, api/report-pdf.ts가 Content-Disposition: attachment로 응답하는
+  // 무동작이라, apps/api/report-pdf.ts가 Content-Disposition: attachment로 응답하는
   // 경로로 대신 보낸다. mainRef는 인쇄 대상(fd-print-area) 전체를 그대로 캡처한다.
   const mainRef = useRef<HTMLElement>(null);
   const [isPreparingServerPdf, setIsPreparingServerPdf] = useState(false);

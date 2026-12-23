@@ -27,7 +27,7 @@ export interface DerivedRoles {
   usedWarning: boolean;
 }
 
-// 활동 선택 화면 순수 로직(명세 No.26~36, 107~113). 서버 규칙(api/_lib/selfeval/pick.ts 의
+// 활동 선택 화면 순수 로직(명세 No.26~36, 107~113). 서버 규칙(apps/api/_lib/selfeval/pick.ts 의
 // autoSelect, applySelection)과 같은 판정을 클라이언트에서 미리 보여 주기 위한 사본이다.
 // 확정은 항상 서버(pickSelect)가 다시 판정하므로 여기 결과는 표시용이다.
 

@@ -1,4 +1,4 @@
-// 개인정보 접근 로그 API 계약. 서버(api/_routes/admin/access-logs.ts)가 요청 스키마로 검증하고, 브라우저(접근 로그 화면, 반출 게이트)가 응답 스키마로 검증한다.
+// 개인정보 접근 로그 API 계약. 서버(apps/api/_routes/admin/access-logs.ts)가 요청 스키마로 검증하고, 브라우저(접근 로그 화면, 반출 게이트)가 응답 스키마로 검증한다.
 
 import { z } from "zod";
 

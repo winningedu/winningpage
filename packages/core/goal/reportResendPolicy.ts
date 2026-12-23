@@ -1,22 +1,22 @@
 // "자동 발송된 지 2주 안이면 다시 보낼 수 있다"(고객사 의도) — 관리자 재발송이
-// 허용하는 기준. api/_routes/goal/admin/resend-report.ts(서버 검증)와
+// 허용하는 기준. apps/api/_routes/goal/admin/resend-report.ts(서버 검증)와
 // src/pages/admin/goal/reportResendOptions.ts(관리자 화면의 기간 후보
 // 계산) 양쪽이 이 파일 하나를 그대로 가져다 쓴다.
 //
 // 의존이 0에 가까운 잎 모듈이다(시간 모듈 addDaysYmd 하나만 쓴다 — 그 자체가 Date.UTC
-// 산술뿐인 순수 함수라 서버 전용 의존을 끌고 오지 않는다). api/_lib/goal/reportSend.ts
+// 산술뿐인 순수 함수라 서버 전용 의존을 끌고 오지 않는다). apps/api/_lib/goal/reportSend.ts
 // 처럼 sendAndLog(→ aligo.ts → undici)까지 딸려오는 모듈을 프론트 번들에
 // 끌고 오지 않기 위해 상수·기준일 계산만 따로 뗐다
 // (api/_lib/performance/submission-chars.ts와 같은 원칙).
 //
 // 기준일 = "기간 시작"이 아니라 "그 기간의 리포트가 실제로 자동 발송되는 날"이다.
-//   daily   — 그날 저녁(22:00 KST, api/cron/daily-report.ts)에 나가므로 기준일은
+//   daily   — 그날 저녁(22:00 KST, apps/api/cron/daily-report.ts)에 나가므로 기준일은
 //             periodKey 자신이다.
-//   weekly  — 그 주가 끝난 다음 월요일 아침(08:00 KST, api/cron/weekly-report.ts)에
+//   weekly  — 그 주가 끝난 다음 월요일 아침(08:00 KST, apps/api/cron/weekly-report.ts)에
 //             나가므로 기준일은 weekStart + 7일이다. 그래서 "이번 주"는 그 주의
 //             월요일이 오기 전까지는 절대 재발송 후보가 될 수 없다(아직 자동
 //             발송 자체가 안 일어났다).
-//   monthly — 그 달 마지막 날 밤(23:00 KST, api/cron/monthly-report.ts)에 나가므로
+//   monthly — 그 달 마지막 날 밤(23:00 KST, apps/api/cron/monthly-report.ts)에 나가므로
 //             기준일은 그 달의 마지막 날이다.
 import { addDaysYmd } from "#core/time/day.js";
 

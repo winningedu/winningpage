@@ -33,7 +33,7 @@ interface WorkbookDraft {
   totalPage: number;
 }
 
-// api/_lib/goal/repo.ts buildWorkbookPayload() 반환 shape.
+// apps/api/_lib/goal/repo.ts buildWorkbookPayload() 반환 shape.
 interface Workbook {
   id: string | number;
   subject: string;
@@ -42,7 +42,7 @@ interface Workbook {
   // 필터링(subject/status)에만 쓰여 null이어도 안전하다.
   totalPages: number | null;
   currentPage: number | null;
-  // api/_lib/goal/repo.ts computeWorkbookStatus() 반환값 그대로("in_progress"가 아니라
+  // apps/api/_lib/goal/repo.ts computeWorkbookStatus() 반환값 그대로("in_progress"가 아니라
   // "reading" — 이전 주석이 실제 서버 값과 어긋나 있었다).
   status: "reading" | "done" | string;
   // "책장에 꽂기" 수동 전이(Figma 4026:6046) — null이면 status='done'이어도 아직

@@ -94,7 +94,7 @@ export default defineConfig({
         // VITE_API_PROXY_TARGET 으로 바꿀 수 있다. 기본은 3000.
         target: process.env.VITE_API_PROXY_TARGET || "http://127.0.0.1:3000",
         changeOrigin: false,
-        // api/_lib 는 서버 함수와 프론트가 계산식을 공유하는 소스 모듈이다
+        // apps/api/_lib 는 서버 함수와 프론트가 계산식을 공유하는 소스 모듈이다
         // (예: SubmissionForm → submission-chars). 브라우저가 vite 모듈 URL
         // "/api/_lib/…"로 요청하는데 이걸 프록시로 넘기면 함수 라우트가 아니라
         // 404가 나고, 수행평가 화면 전체가 동적 import 실패로 죽는다.

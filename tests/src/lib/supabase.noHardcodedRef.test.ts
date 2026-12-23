@@ -28,7 +28,7 @@ function stripComments(src: string) {
   return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
 }
 
-const files = ["src", "api", "packages/shared", "packages/core"]
+const files = ["src", "apps/api", "packages/shared", "packages/core"]
   .flatMap((d) => walk(join(ROOT, d)))
   .filter((f) => !TEST_FILE.test(f) && !GENERATED.has(relative(ROOT, f)));
 

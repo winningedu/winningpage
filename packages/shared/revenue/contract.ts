@@ -1,4 +1,4 @@
-// 매출 API 계약(루트 경로 GET /api/admin/revenue). 서버(api/_routes/admin/revenue.ts)가 요청 스키마로 검증하고, 브라우저(매출 및 결제 화면)가 응답 스키마로 검증한다.
+// 매출 API 계약(루트 경로 GET /api/admin/revenue). 서버(apps/api/_routes/admin/revenue.ts)가 요청 스키마로 검증하고, 브라우저(매출 및 결제 화면)가 응답 스키마로 검증한다.
 
 import { z } from "zod";
 

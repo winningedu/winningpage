@@ -38,7 +38,7 @@ import type { z } from "zod";
 import { ApiError, api } from "@/lib/http/client";
 
 // 콜백이 실어 보내는 결과. 법정대리인(학부모) 휴대폰 번호 프리필용 mobile 도 여기 든다
-// (api/_routes/account/nice-identity-callback.ts 참고). 없으면 빈 문자열.
+// (apps/api/_routes/account/nice-identity-callback.ts 참고). 없으면 빈 문자열.
 type CallbackPayload = z.output<typeof niceCallbackPayloadSchema>;
 
 interface IdentityFailResult {
@@ -280,7 +280,7 @@ export async function runIdentityVerification({
 
 /**
  * 콜백의 postMessage/보조 채널을 놓쳤을 때(새로고침이나 복귀) DB에서 PASS 휴대폰
- * 번호를 다시 조회한다(흐름 B. api/_routes/account/nice-identity-result.ts). 실패하면 조용히
+ * 번호를 다시 조회한다(흐름 B. apps/api/_routes/account/nice-identity-result.ts). 실패하면 조용히
  * 빈 문자열을 돌려준다. 이 값이 없어도 사용자는 기존처럼 직접 입력할 수 있다.
  */
 export async function fetchIdentityMobile(requestId: string): Promise<string> {

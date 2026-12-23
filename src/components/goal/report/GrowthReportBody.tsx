@@ -38,7 +38,7 @@ import { REPORT_PRINT_PAGE_BASE_STYLE } from "@/lib/report/printPageStyle";
 import { shouldUseServerPdf } from "@/lib/report/shouldUseServerPdf";
 
 // 자식 카드가 그대로 요구하는 shape 그대로 재사용한다(각 카드 .tsx의 Props 타입 참고) —
-// api/_routes/goal/report.js buildGrowthReport() 반환값이 이 모양과 이미 일치한다는 전제(임무 지시
+// apps/api/_routes/goal/report.js buildGrowthReport() 반환값이 이 모양과 이미 일치한다는 전제(임무 지시
 // "mock 제거" 절)를 그대로 타입으로 옮긴다.
 interface StatRow {
   label: string;
@@ -161,7 +161,7 @@ const PERIOD_TABS = [
 // 넘기면 그대로 재사용 가능하도록 이 파일 안에 `if (isParent)` 류의 뷰어 분기를 절대 두지 않는다.
 //
 // mock 제거(I단계 실배선) — 데이터는 더 이상 이 컴포넌트가 소유하지 않는다. fetch 훅은
-// pages/goal/GrowthReport.jsx가 갖고, `report`는 api/_routes/goal/report.js buildGrowthReport()가
+// pages/goal/GrowthReport.jsx가 갖고, `report`는 apps/api/_routes/goal/report.js buildGrowthReport()가
 // 만드는 그대로다(합격 가능성 변화 데이터도 report.admission으로 함께 온다 — 예전엔
 // 옛 목업 두 파일(mockAdmissionChance/monthlyAdmissionChance)에서 따로 import했었다).
 // 순수 프레젠테이션 컴포넌트로만 남긴다 — 데이터 유무 판단(빈 상태 등)은
@@ -212,7 +212,7 @@ export default function GrowthReportBody({
   });
 
   // 서버 PDF 경로(QA 2차 시트 행39·56) — 카카오톡 인앱 등에서는 react-to-print(iframe
-  // 인쇄)가 무동작이라, api/report-pdf.ts가 Content-Disposition: attachment로
+  // 인쇄)가 무동작이라, apps/api/report-pdf.ts가 Content-Disposition: attachment로
   // 응답하는 경로로 대신 보낸다.
   const [isPreparingServerPdf, setIsPreparingServerPdf] = useState(false);
   const handlePdfButtonClick = () => {

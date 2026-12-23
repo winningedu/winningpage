@@ -124,7 +124,7 @@ export async function lookupChild(code: string): Promise<LookupChildResult> {
         name: payload.child.name,
         school: payload.child.school,
         schoolType: payload.child.school_type,
-        // 서버에 학년 컬럼이 아직 없어 항상 null이다(api/_routes/account/lookup-child.ts 주석).
+        // 서버에 학년 컬럼이 아직 없어 항상 null이다(apps/api/_routes/account/lookup-child.ts 주석).
         grade: payload.child.grade,
       },
       alreadyLinked: payload.already_linked,

@@ -7,11 +7,11 @@ import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../../../api/_lib/console/consoleTestKit.js";
+} from "../../../../apps/api/_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../../../api/_lib/supabaseAdmin.js", () => ({
+vi.mock("../../../../apps/api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
@@ -22,8 +22,8 @@ import {
   SECTION_HTML_KEYS,
   SECTION_JSON_KEYS,
 } from "@winning/shared/admission/guidelineRow.js";
-import { callRoute } from "../../../../api/_lib/adminRoute.testkit.js";
-import { app } from "../../../../api/_routes/app.js";
+import { callRoute } from "../../../../apps/api/_lib/adminRoute.testkit.js";
+import { app } from "../../../../apps/api/_routes/app.js";
 
 const handler = { app, path: "/api/admin/admission/guidelines/bulk" };
 

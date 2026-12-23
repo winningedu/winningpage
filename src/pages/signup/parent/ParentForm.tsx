@@ -622,7 +622,7 @@ export default function ParentForm() {
       // 2026-08-25 회의 확정). 기다리지 않는다 — 알리고 왕복이 몇 초 걸릴 수
       // 있고, 문자가 늦거나 실패해도 가입은 이미 끝났다. 서버가 member_type 을
       // 한 번 더 확인하고 중복 발송도 막으므로 여기서 조건을 더 걸지 않는다
-      // (api/_routes/account/signup-welcome.ts 상단 주석).
+      // (apps/api/_routes/account/signup-welcome.ts 상단 주석).
       signupWelcome.mutate();
 
       // ⚠️ 여기서 signOut 하지 않는다 — 파일 상단 주석 참고.

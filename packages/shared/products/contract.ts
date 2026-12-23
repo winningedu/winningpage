@@ -1,4 +1,4 @@
-// 상품 관리 API 계약. 서버(api/_routes/admin/products.ts)는 요청 스키마로 검증하고, 브라우저는 응답 스키마로 검증한다.
+// 상품 관리 API 계약. 서버(apps/api/_routes/admin/products.ts)는 요청 스키마로 검증하고, 브라우저는 응답 스키마로 검증한다.
 
 import { z } from "zod";
 import { uuidId } from "#shared/http/params.js";

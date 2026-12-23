@@ -1,4 +1,4 @@
-// 회원 상담 기록 API 계약(/api/admin/members/:id/consults, /:id/consult-counselors). 서버(api/_routes/admin/members-detail.ts)가
+// 회원 상담 기록 API 계약(/api/admin/members/:id/consults, /:id/consult-counselors). 서버(apps/api/_routes/admin/members-detail.ts)가
 // 요청을 이 스키마로 검증하고 응답을 이 모양으로 돌려주며, 브라우저(회원 관리 화면 상담 탭)가 응답 스키마로 검증한다.
 // 등록과 목록만 있다(수정, 삭제 없음). 상담자는 운영팀(counselorId null) 또는 멘토 회원이다.
 

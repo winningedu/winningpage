@@ -1,4 +1,4 @@
-// 회원 상세 API 계약(/api/admin/members/:id 와 그 아래 경로). 서버(api/_routes/admin/members-detail.ts)가 이 모양으로 돌려주고,
+// 회원 상세 API 계약(/api/admin/members/:id 와 그 아래 경로). 서버(apps/api/_routes/admin/members-detail.ts)가 이 모양으로 돌려주고,
 // 브라우저(회원 관리 화면)가 응답 스키마로 검증한다. 목록과 행 모양은 contract.ts 에 있다.
 
 import { z } from "zod";

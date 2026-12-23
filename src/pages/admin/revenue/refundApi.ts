@@ -186,7 +186,7 @@ const cardRefundKey = idempotencyKey();
 
 /**
  * 카드 환불. 토스 결제취소가 성공해야만 완료로 바뀐다. 서버가 환불 건 id 로 토스 멱등 키를 고정하고,
- * 돈을 바꾸는 POST 라 Idempotency-Key 도 필수다(api/_routes/payment/complete-refund.ts). 계약은 packages/shared/payment/complete-refund.ts 다.
+ * 돈을 바꾸는 POST 라 Idempotency-Key 도 필수다(apps/api/_routes/payment/complete-refund.ts). 계약은 packages/shared/payment/complete-refund.ts 다.
  */
 export async function completeCardRefund(
   refundRequestId: number,

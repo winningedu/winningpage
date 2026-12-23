@@ -1,4 +1,4 @@
-// 기관 API 계약(루트 경로 GET, POST /api/admin/tenants). 서버(api/_routes/admin/tenants.ts)가 요청 스키마로 검증하고, 브라우저(기관 관리 화면)가 응답 스키마로 검증한다.
+// 기관 API 계약(루트 경로 GET, POST /api/admin/tenants). 서버(apps/api/_routes/admin/tenants.ts)가 요청 스키마로 검증하고, 브라우저(기관 관리 화면)가 응답 스키마로 검증한다.
 
 import { z } from "zod";
 

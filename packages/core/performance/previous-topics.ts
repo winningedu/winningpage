@@ -1,5 +1,5 @@
 // STEP1 "같은 과목에서 이전에 한 주제" 개수와 길이 상한, 줄 단위 분해/결합 규칙.
-// 프론트(`BasicInfoForm`)와 서버(`api/_routes/performance/session.ts`)가 함께
+// 프론트(`BasicInfoForm`)와 서버(`apps/api/_routes/performance/session.ts`)가 함께
 // 읽는 단일 정본이다(`guide-freetext.ts`와 같은 패턴).
 //
 // 근거: QA 요청 "이전 주제를 여러 개 넣을 수 있게, 글자 수 한도는 두 배로".

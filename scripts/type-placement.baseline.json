@@ -1,47 +1,47 @@
 {
-  "api/_lib/console/consoleTestKit.ts": {
+  "apps/api/_lib/console/consoleTestKit.ts": {
     "sharedTypeOutsideTypesFile": 1
   },
-  "api/_lib/messaging/aligo.ts": {
+  "apps/api/_lib/messaging/aligo.ts": {
     "handContractType": 2,
     "lateTypeDecl": 3,
     "objectTypeAlias": 2
   },
-  "api/_lib/messaging/alimtalkSend.ts": {
+  "apps/api/_lib/messaging/alimtalkSend.ts": {
     "lateTypeDecl": 1,
     "sharedTypeOutsideTypesFile": 1,
     "longInlineObjectType": 1
   },
-  "api/_lib/messaging/alimtalkTemplates.ts": {
+  "apps/api/_lib/messaging/alimtalkTemplates.ts": {
     "lateTypeDecl": 3,
     "sharedTypeOutsideTypesFile": 1,
     "objectTypeAlias": 2
   },
-  "api/_lib/niceIdentity.ts": {
+  "apps/api/_lib/niceIdentity.ts": {
     "handContractType": 1,
     "lateTypeDecl": 5,
     "objectTypeAlias": 4
   },
-  "api/_lib/phoneCode.ts": {
+  "apps/api/_lib/phoneCode.ts": {
     "handContractType": 1,
     "lateTypeDecl": 1,
     "objectTypeAlias": 1
   },
-  "api/_lib/programAccess.ts": {
+  "apps/api/_lib/programAccess.ts": {
     "handContractType": 2,
     "lateTypeDecl": 6,
     "objectTypeAlias": 5
   },
-  "api/_lib/qaAccount.ts": {
+  "apps/api/_lib/qaAccount.ts": {
     "lateTypeDecl": 1
   },
-  "api/_lib/serviceAccess.ts": {
+  "apps/api/_lib/serviceAccess.ts": {
     "handContractType": 2,
     "lateTypeDecl": 3,
     "sharedTypeOutsideTypesFile": 1,
     "objectTypeAlias": 4
   },
-  "api/_lib/tenantUsage.ts": {
+  "apps/api/_lib/tenantUsage.ts": {
     "handContractType": 1,
     "lateTypeDecl": 2,
     "sharedTypeOutsideTypesFile": 1,

@@ -1,4 +1,4 @@
-// 새 비밀번호 규칙. 서버 checkNewPassword(api/_lib/console/teacherAccounts.ts)와 같다.
+// 새 비밀번호 규칙. 서버 checkNewPassword(apps/api/_lib/console/teacherAccounts.ts)와 같다.
 // 8자 이상 256자 이하, 영문자와 숫자를 모두 포함.
 
 import { MAX_PASSWORD_LENGTH } from "@winning/shared/auth/login.js";

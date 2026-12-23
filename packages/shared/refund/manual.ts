@@ -1,4 +1,4 @@
-// 수동처리 환불 API 계약(/api/admin/manual-refunds). 서버(api/_routes/admin/manual-refunds.ts)가 이 모양으로 받고 돌려주고, 브라우저가 같은 스키마로 보내고 검증한다.
+// 수동처리 환불 API 계약(/api/admin/manual-refunds). 서버(apps/api/_routes/admin/manual-refunds.ts)가 이 모양으로 받고 돌려주고, 브라우저가 같은 스키마로 보내고 검증한다.
 // 컨텍스트 모양은 fn_manual_refund_context(supabase/migrations/20261208065858_manual_refund_context.sql)가 돌려주는 jsonb 와 같다.
 
 import { z } from "zod";

@@ -1,4 +1,4 @@
-// 지식 항목 제목 API 계약(GET /api/admin/knowledge-items/titles). 서버(api/_routes/admin/knowledge-items.ts)는 쿼리 스키마로 검증하고,
+// 지식 항목 제목 API 계약(GET /api/admin/knowledge-items/titles). 서버(apps/api/_routes/admin/knowledge-items.ts)는 쿼리 스키마로 검증하고,
 // 브라우저(src/pages/admin/knowledge/evals/api.ts)는 응답 스키마로 검증한다.
 
 import { z } from "zod";

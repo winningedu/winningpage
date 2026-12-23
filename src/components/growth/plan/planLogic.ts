@@ -59,7 +59,7 @@ export interface ChangeRow {
 // 실행계획 화면의 순수 로직. 화면 컴포넌트는 이 파일의 결과만 그린다.
 
 // ── 라벨 ──────────────────────────────────────────────────────────────
-// 서버 api/_lib/growth/axes.ts 의 AXIS_NAMES 와 같은 값. api/ 는 프런트에서 import 하지 않는다.
+// 서버 apps/api/_lib/growth/axes.ts 의 AXIS_NAMES 와 같은 값. api/ 는 프런트에서 import 하지 않는다.
 const AXIS_NAMES: Record<string, string> = {
   A: "학업역량",
   B: "진로 및 전공적합성",

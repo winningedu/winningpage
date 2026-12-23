@@ -33,8 +33,8 @@ interface EvaluationReportModalProps {
 // 「평가 리포트 = 카드 1 + sections 7. 프롬프트의 평가 형식은 8항목이지만 **렌더 계약은
 // 8섹션이 아니다.**」 §5.16의 「섹션 목록」 8행은 *프롬프트 항목 번호* 기준 표기이고,
 // 1번 `종합 평가 점수`는 `score`/`summary` 스칼라 2개로 승격돼 `sections`에서 빠진다.
-// 서버가 그 계약대로 내려준다(`api/_routes/performance/evaluate.js buildEvaluationSections` +
-// `api/_lib/performance/prompts.js EVALUATION_REPORT_SECTIONS` 7종):
+// 서버가 그 계약대로 내려준다(`apps/api/_routes/performance/evaluate.js buildEvaluationSections` +
+// `apps/api/_lib/performance/prompts.js EVALUATION_REPORT_SECTIONS` 7종):
 //
 //   화면 순서 1 | 종합 평가 점수            | **이 파일의 점수 카드**(score + summary)
 //   화면 순서 2 | 평가 기준 충족도          | sections[0] blocks=keyValue 3행(잘한 점/아쉬운 점/보완할 점)
@@ -80,7 +80,7 @@ const REPORT_FILE_NAME_LABEL = "평가리포트";
 /**
  * 점수 카드 라벨 2종. 서버 `EVALUATION_SCORE_CARD_LABELS`(prompts.js)와 같은 문자열이며,
  * §5.16 실측 헤더(`종합 평가 점수`)와 본문 하위 키(`총평:`) 원문이다.
- * ⚠ `api/_lib/*`는 서버 전용 모듈이라 프론트에서 import하지 않는다(저장소 전반의 관례 —
+ * ⚠ `apps/api/_lib/*`는 서버 전용 모듈이라 프론트에서 import하지 않는다(저장소 전반의 관례 —
  * `src/lib/validators.js` 주석과 같은 이유). 두 곳이 갈라지지 않게 여기 근거를 남긴다.
  */
 const SCORE_SECTION_LABEL = "종합 평가 점수";

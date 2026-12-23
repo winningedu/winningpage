@@ -11,7 +11,7 @@ export type PlanTasksQueryInput = z.input<typeof planTasksQuery>;
 
 export type GoalPlanTask = z.output<typeof planTaskSchema>;
 
-/** 과목 한글 라벨. api/_lib/goal/repo.ts SUBJECT_LABEL_TO_CODE 의 키와 같다(plan-tasks.test.ts 가 맞는지 본다). */
+/** 과목 한글 라벨. apps/api/_lib/goal/repo.ts SUBJECT_LABEL_TO_CODE 의 키와 같다(plan-tasks.test.ts 가 맞는지 본다). */
 export const PLAN_TASK_SUBJECT_LABELS = [
   "국어",
   "수학",

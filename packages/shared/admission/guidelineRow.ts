@@ -1,5 +1,5 @@
 // 대입모집요강 일괄 반영(PUT /api/admin/admission/guidelines/bulk)의 행 규칙. (admission_year, university_key) 키로 upsert 한다.
-// 서버(api/_routes/admin/admission.ts)와 요청 스키마(packages/shared/admission/contract.ts)가 쓴다.
+// 서버(apps/api/_routes/admin/admission.ts)와 요청 스키마(packages/shared/admission/contract.ts)가 쓴다.
 // 행 검증은 src/lib/admissionBulkXlsx.ts 파서가 만드는 키와 이유 문구를 따른다. 서버는 그 파일을
 // import 할 수 없어 섹션 키 표를 복사해 두고, 테스트가 파서 상수와 같음을 확인한다.
 

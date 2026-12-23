@@ -1,4 +1,4 @@
-// 회원 문자 발송 API 계약. 서버(api/_routes/admin/send-message.ts)가 요청 스키마로 검증하고, 브라우저(회원 상세 화면)가 응답 스키마로 검증한다.
+// 회원 문자 발송 API 계약. 서버(apps/api/_routes/admin/send-message.ts)가 요청 스키마로 검증하고, 브라우저(회원 상세 화면)가 응답 스키마로 검증한다.
 
 import { z } from "zod";
 

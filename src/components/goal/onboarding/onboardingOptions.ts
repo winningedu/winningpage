@@ -12,7 +12,7 @@ import type { FlowEntry } from "@/components/goal/onboarding/types";
 // 시퀀스로 확장한다(qa3-held-high-design.md §2・§3). 키는 계산 모듈
 // (packages/core/goal/calc/primitives.ts getRemainingNaesin/getRemainingMogo)의 순번 표가 쓰는
 // `${gradeLabel}_${examLabel}` 조합과 정확히 일치해야 한다 — 그 표를 재구현하지 않고
-// api/_routes/goal/intake.ts가 그대로 재사용하기 위해서다(계산 모듈은 동결 대상).
+// apps/api/_routes/goal/intake.ts가 그대로 재사용하기 위해서다(계산 모듈은 동결 대상).
 // #1 카피 그대로. 중학교・초등학교는 §확정 사항 2에 따라 "준비 중" 안내로 막고 진행시키지 않는다.
 export const SCHOOL_TYPE_OPTIONS = [
   { value: "general", label: "일반고" },

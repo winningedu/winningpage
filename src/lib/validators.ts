@@ -9,7 +9,7 @@
 //
 // 전화번호는 여기에 만들지 마라 —
 //   normalizePhone / isValidMobile 은 이미 src/lib/phoneVerification.js 에 있고 서버
-//   (api/_lib/phoneCode.js)와 규칙이 짝을 이룬다. 여기에 사본을 두면 두 규칙이 조용히 갈라진다.
+//   (apps/api/_lib/phoneCode.js)와 규칙이 짝을 이룬다. 여기에 사본을 두면 두 규칙이 조용히 갈라진다.
 //   import { normalizePhone, isValidMobile } from './phoneVerification';
 
 import { ymdIn } from "@winning/core/time/day.js";

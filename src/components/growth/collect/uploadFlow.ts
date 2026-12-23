@@ -40,7 +40,7 @@ export interface UploadDeps {
   extract: (uploadId: string) => Promise<ApiResult<ExtractResult>>;
 }
 
-// 서버 ALLOWED_UPLOAD_MIME, MAX_UPLOAD_BYTES(api/_lib/growth/intake/extraction.ts)와 같아야 한다.
+// 서버 ALLOWED_UPLOAD_MIME, MAX_UPLOAD_BYTES(apps/api/_lib/growth/intake/extraction.ts)와 같아야 한다.
 // api/ 는 클라이언트 번들과 분리돼 import 하지 못해 복제한다. 사전 검사는 UX 용이고 강제는 서버 몫이다.
 const ALLOWED_MIME_TYPES = [
   "application/pdf",

@@ -1,6 +1,6 @@
 // goal_university_cuts 백필(H-2) — 순수 집계.
 //
-// 서버(api/_lib/goal/cutBackfill.ts)와 scripts/run-goal-cuts-backfill.mjs(1회
+// 서버(apps/api/_lib/goal/cutBackfill.ts)와 scripts/run-goal-cuts-backfill.mjs(1회
 // 실행 백필 스크립트)가 이 모듈을 공유한다. **로직을 두 곳에 복제하지
 // 않는다** — 복제하면 두 경로의 산출이 갈라지는 드리프트가 생긴다.
 // 소스 조회는 DB 접근이라 서버 모듈로 옮겼다. 이 파일은 DB 를 만지지 않는다.

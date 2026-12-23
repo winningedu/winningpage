@@ -48,7 +48,7 @@ export function deriveGrowthReportStudentGrade(
 // 순수 프레젠테이션으로 mock을 뗐다). 쿼리 파라미터 `period`는 이 페이지의 탭 상태(주간/월간)만
 // 담는다. API의 `period`(그 주/달을 특정하는 YMD/YYYY-MM) 인자와는 별개다. 그 주/달은
 // `at` 쿼리가 담고, 툴바의 기간 선택 드롭다운이 바꾼다. `at`이 없으면 이번 주/이번 달이다
-// (api/_routes/goal/report.js가 period 인자 생략 시 X-Time-Zone(브라우저 시간대) 기준 오늘로 기본값을 잡는다).
+// (apps/api/_routes/goal/report.js가 period 인자 생략 시 X-Time-Zone(브라우저 시간대) 기준 오늘로 기본값을 잡는다).
 export default function GrowthReport() {
   const [searchParams, setSearchParams] = useSearchParams();
   const periodParam = searchParams.get("period");

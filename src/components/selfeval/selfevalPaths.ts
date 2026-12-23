@@ -20,7 +20,7 @@ export const SELFEVAL_PATHS = {
 } as const;
 
 /**
- * 세션의 current_step 에서 이어 쓸 화면 경로. 서버 routeForStep(api/_lib/selfeval/session.ts)과
+ * 세션의 current_step 에서 이어 쓸 화면 경로. 서버 routeForStep(apps/api/_lib/selfeval/session.ts)과
  * 같은 규칙이다. 0 은 기본 입력 전이라 기본 입력 화면을 세션 id 와 함께 연다.
  */
 export function routeForStep(step: SelfevalStep, sessionId: string): string {

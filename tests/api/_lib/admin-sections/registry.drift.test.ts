@@ -8,7 +8,7 @@ import {
   PROTECTED_COLUMNS,
   SECTION_PAGE_SIZE,
   SECTIONS,
-} from "../../../../api/_lib/admin-sections/registry.js";
+} from "../../../../apps/api/_lib/admin-sections/registry.js";
 
 interface Field {
   key: string;

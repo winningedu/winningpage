@@ -1,4 +1,4 @@
-// 심화탐구 계약의 공통 층. 서버(api/_lib/inquiry, api/_routes/inquiry)와 브라우저(src/lib/inquiry)가 함께 쓰는 열거값, 도메인 problem code, 뷰 스키마.
+// 심화탐구 계약의 공통 층. 서버(apps/api/_lib/inquiry, apps/api/_routes/inquiry)와 브라우저(src/lib/inquiry)가 함께 쓰는 열거값, 도메인 problem code, 뷰 스키마.
 // 요청, 응답 스키마는 라우트 파일(session.ts, assets.ts 등)에 둔다. 명세 v7.1 번호를 주석에 적는다(docs/deep-inquiry-dev-plan.md 와 같은 번호).
 
 import { z } from "zod";

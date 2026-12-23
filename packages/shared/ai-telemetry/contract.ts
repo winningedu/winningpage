@@ -1,4 +1,4 @@
-// AI 텔레메트리 API 계약. 서버(api/_routes/admin/ai-telemetry.ts, ai-telemetry-pricing.ts)는 요청 스키마로 검증하고,
+// AI 텔레메트리 API 계약. 서버(apps/api/_routes/admin/ai-telemetry.ts, ai-telemetry-pricing.ts)는 요청 스키마로 검증하고,
 // 브라우저(src/pages/admin/telemetry/api.ts)는 응답 스키마로 검증한다.
 
 import { z } from "zod";

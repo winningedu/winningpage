@@ -22,7 +22,7 @@ describe("SELFEVAL_PATHS", () => {
 
 describe("routeForStep", () => {
   test("서버 routeForStep 과 같은 규칙으로 단계에서 화면을 고른다", () => {
-    // 0 은 기본 입력 전이라 서버가 new 로 돌려보낸다(api/_lib/selfeval/session.ts).
+    // 0 은 기본 입력 전이라 서버가 new 로 돌려보낸다(apps/api/_lib/selfeval/session.ts).
     expect(routeForStep(0, "s1")).toBe("/app/selfeval/new?sessionId=s1");
     expect(routeForStep(1, "s1")).toBe(SELFEVAL_PATHS.activities("s1"));
     expect(routeForStep(2, "s1")).toBe(SELFEVAL_PATHS.analysis("s1"));

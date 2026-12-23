@@ -1,5 +1,5 @@
-// 회원 관리 API 계약(루트 경로 GET /api/admin/members). 서버(api/_routes/admin/members.ts)가 이 모양으로 돌려주고, 브라우저(회원 관리 화면)가 응답 스키마로 검증한다.
-// 목록은 화면이 쓰는 열만 보낸다(api/_routes/admin/members.ts). 행 모양은 알려진 필드만 적고 나머지는 열어 둔다(CSV 내보내기가 config 컬럼으로 읽는다).
+// 회원 관리 API 계약(루트 경로 GET /api/admin/members). 서버(apps/api/_routes/admin/members.ts)가 이 모양으로 돌려주고, 브라우저(회원 관리 화면)가 응답 스키마로 검증한다.
+// 목록은 화면이 쓰는 열만 보낸다(apps/api/_routes/admin/members.ts). 행 모양은 알려진 필드만 적고 나머지는 열어 둔다(CSV 내보내기가 config 컬럼으로 읽는다).
 
 import { z } from "zod";
 

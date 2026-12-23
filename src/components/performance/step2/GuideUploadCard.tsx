@@ -59,7 +59,7 @@ interface GuideUploadCardProps {
 //   시안이 없다(§11.3 Q81) — `flex-wrap`으로 흘리고 카드 높이는 내용에 맡긴다.
 //
 // ── 클라이언트 검증은 1차 필터다
-//   장수·용량·형식 상한을 여기서도 보지만 **정본은 서버**(`api/_routes/performance/upload-url.js`)다.
+//   장수·용량·형식 상한을 여기서도 보지만 **정본은 서버**(`apps/api/_routes/performance/upload-url.js`)다.
 //   여기서 막는 이유는 불필요한 왕복과 실패한 업로드 자리(pending 고아 행)를 줄이는 것뿐이다.
 //   에러 표시 UI는 시안에 없다(§11.3 Q39 — 시안에 토스트 컴포넌트 자체가 없다).
 //   그래서 카드 안 한 줄 `role="alert"` 텍스트로 최소한만 만든다(BasicInfoForm의
@@ -96,7 +96,7 @@ const attachedStatus = (count: number) => `사진 ${count}장이 첨부되었습
 //   업로드 카드(`3754:3261`/`3754:3315`)에도 보관 안내 자리가 그려져 있지 않다.
 //   그래도 넣는 이유: 원본을 90일 보관하는 것은 사용자에게 고지 없이 할 수 없는 처리이고,
 //   §8.8이 이 문구를 정책 표의 「고지 문구」 행으로 확정했다. 삭제를 실제로 집행하는 쪽은
-//   `api/performance/cleanup-attachments.js` + Vercel Cron 일 1회이므로, 이 문장은
+//   `apps/api/performance/cleanup-attachments.js` + Vercel Cron 일 1회이므로, 이 문장은
 //   빈말이 아니라 그 cron이 뒷받침한다.
 //   시안 없이 추가되는 줄이라 위치·타이포는 임의 결정이다 — 버튼 줄 아래 각주로 두고
 //   본문(0.875rem)보다 한 단계 작은 0.75rem `#808080`을 준다.

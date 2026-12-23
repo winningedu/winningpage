@@ -59,18 +59,18 @@ function toAnalyticsMethod(method: string | null | undefined) {
 }
 
 // 토스 승인 API 와 주문 재조회가 각각 최대 60초라 서버 응답이 약 120초까지 걸릴 수 있다
-// (api/_lib/tossFetch.ts 의 TOSS_TIMEOUT_MS 60초 x 2). 클라이언트 기본 15초에 끊기면 응답을 못 받고
+// (apps/api/_lib/tossFetch.ts 의 TOSS_TIMEOUT_MS 60초 x 2). 클라이언트 기본 15초에 끊기면 응답을 못 받고
 // 서버만 승인을 끝내므로, 서버가 자기 타임아웃으로 돌려주는 problem 응답을 받을 수 있게 그보다 조금 길게 둔다.
 const CONFIRM_TIMEOUT_MS = 130_000;
 
 // 승인 한 번에 키 하나다. 응답을 못 받고(네트워크, 타임아웃) 다시 보내는 것만 같은 키를 쓴다.
-// 서버는 5xx 도 끝난 결과로 24시간 저장해 같은 키에는 그대로 돌려주는데(api/_lib/hono/idempotency.ts),
+// 서버는 5xx 도 끝난 결과로 24시간 저장해 같은 키에는 그대로 돌려주는데(apps/api/_lib/hono/idempotency.ts),
 // 5xx(예: 토스 타임아웃) 뒤에는 라우트를 다시 돌려 토스 "이미 처리됨" 복구가 주문을 바로잡아야 한다.
 // 그래서 서버 응답을 받은 뒤(성공, 4xx, 5xx)의 사용자 재시도는 새 키를 쓴다.
 const confirmKey = idempotencyKey();
 
 /**
- * 토스 결제 승인을 서버(api/_routes/payment/confirm-payment.ts)에 확정 요청하고 결과를 반환한다.
+ * 토스 결제 승인을 서버(apps/api/_routes/payment/confirm-payment.ts)에 확정 요청하고 결과를 반환한다.
  * 승인 성공 시 장바구니를 비우는 부수효과도 여기서 함께 처리한다.
  */
 export function usePaymentConfirmation({

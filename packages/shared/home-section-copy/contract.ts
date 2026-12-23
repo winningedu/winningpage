@@ -1,4 +1,4 @@
-// 홈 섹션 제목 API 계약(GET, PUT /api/admin/home-section-copy/:sectionKey). 서버(api/_routes/admin/home-section-copy.ts)는
+// 홈 섹션 제목 API 계약(GET, PUT /api/admin/home-section-copy/:sectionKey). 서버(apps/api/_routes/admin/home-section-copy.ts)는
 // 본문 스키마로 검증하고, 브라우저(src/pages/admin/landing/SectionCopyPanel.tsx)는 응답 스키마로 검증한다.
 
 import { z } from "zod";

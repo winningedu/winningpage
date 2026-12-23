@@ -1529,7 +1529,7 @@ function PayPane({ orders, refunds, summary, viewerId }: PayPaneProps) {
 // 참조 HTML 의 "90byte 초과 시 자동으로 LMS(장문)로 전환됩니다" 안내가 그 얘기다.
 // ---------------------------------------------------------------------------
 
-/** EUC-KR 기준 바이트, 한글/전각 2, 그 외 1. api/_lib/messaging/aligo.ts 의 규칙과 같다. */
+/** EUC-KR 기준 바이트, 한글/전각 2, 그 외 1. apps/api/_lib/messaging/aligo.ts 의 규칙과 같다. */
 function smsBytes(text: string): number {
   let bytes = 0;
   for (const ch of text) bytes += ch.charCodeAt(0) > 0x7f ? 2 : 1;

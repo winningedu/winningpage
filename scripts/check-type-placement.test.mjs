@@ -406,10 +406,10 @@ describe("check-type-placement sharedTypeOutsideTypesFile", () => {
     });
   });
 
-  test("#api/ 별칭을 푼다", () => {
+  test("@winning/api/ 별칭을 푼다", () => {
     put("api/_lib/x/a.ts", "export interface A {\n  a: 1;\n}\n");
-    put("api/_lib/x/b.ts", importA("#api/_lib/x/a.js"));
-    put("api/_lib/x/c.ts", importA("#api/_lib/x/a.js"));
+    put("api/_lib/x/b.ts", importA("@winning/api/_lib/x/a.js"));
+    put("api/_lib/x/c.ts", importA("@winning/api/_lib/x/a.js"));
     expect(countsOf("sharedTypeOutsideTypesFile")).toEqual({
       "api/_lib/x/a.ts": { sharedTypeOutsideTypesFile: 1 },
     });
@@ -696,7 +696,7 @@ describe("check-type-placement crossDomainTypesImport", () => {
   });
 
   test("api/_lib 와 api/_routes 도 도메인으로 본다", () => {
-    put("api/_lib/inquiry/types.ts", types);
+    put("apps/api/_lib/inquiry/types.ts", types);
     put("api/_routes/growth/a.ts", imp("../../_lib/inquiry/types.js"));
     put("api/_lib/inquiry/b.ts", imp("./types.js"));
     expect(countsOf("crossDomainTypesImport")).toEqual({

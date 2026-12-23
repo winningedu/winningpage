@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import * as client from "@/lib/inquiry/submission";
 import type { SubmissionSections } from "@/lib/inquiry/types";
-import * as serverConstants from "../../../../api/_lib/inquiry/constants";
-import * as server from "../../../../api/_lib/inquiry/submission";
+import * as serverConstants from "../../../../apps/api/_lib/inquiry/constants";
+import * as server from "../../../../apps/api/_lib/inquiry/submission";
 
 function sections(over: Partial<SubmissionSections> = {}): SubmissionSections {
   return {

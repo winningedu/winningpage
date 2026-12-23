@@ -1,5 +1,5 @@
 // 이용권 확인 계약. POST /api/check-service-access 의 요청, 응답 스키마와 problem code.
-// 이 응답은 안내용이다. 차단 권위는 회차를 차감하는 RPC 와 api/performance/* 응답이다.
+// 이 응답은 안내용이다. 차단 권위는 회차를 차감하는 RPC 와 apps/api/performance/* 응답이다.
 // 회차 4필드(quotaRemaining, quotaTotal, planEndsAt, planLabel)는 null 이면 무제한이거나 정보가 없다.
 // tenantReason 과 limitKind 는 스쿨멘토 응답에만 있다.
 

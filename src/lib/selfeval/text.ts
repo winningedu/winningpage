@@ -1,4 +1,4 @@
-// 자기평가서 결정론 텍스트 유틸의 클라이언트 사본. 서버 api/_lib/selfeval/text.ts 와 같은 규칙이어야
+// 자기평가서 결정론 텍스트 유틸의 클라이언트 사본. 서버 apps/api/_lib/selfeval/text.ts 와 같은 규칙이어야
 // 저장 확인 모달의 초기값이 서버 승격(promote.ts)과 어긋나지 않는다. src 는 api 를 import 하지 않는다.
 // 서버 규칙이 바뀌면 이 파일도 같이 고친다.
 

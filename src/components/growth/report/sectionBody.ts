@@ -1,6 +1,6 @@
 // 섹션 body(서버가 형식마다 다른 모양으로 준다)를 화면용 모양으로 바꾼다.
 // 느슨한 타입 가드만 쓴다. 모양이 맞지 않으면 { kind: "empty" } 로 두고 값을 지어내지 않는다.
-// 모양의 출처: api/_lib/growth/report/compute.ts(앱 섹션), prompts.ts(모델 섹션).
+// 모양의 출처: apps/api/_lib/growth/report/compute.ts(앱 섹션), prompts.ts(모델 섹션).
 
 import { isRecord } from "@winning/shared/common/isRecord.js";
 import {

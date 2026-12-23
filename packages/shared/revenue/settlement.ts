@@ -1,4 +1,4 @@
-// 일일 정산과 월별 정산 API 계약(/api/admin/settlements, REV-06, REV-07). 서버(api/_routes/admin/settlements.ts)가 요청 스키마로 검증하고,
+// 일일 정산과 월별 정산 API 계약(/api/admin/settlements, REV-06, REV-07). 서버(apps/api/_routes/admin/settlements.ts)가 요청 스키마로 검증하고,
 // 브라우저(일일 정산, 월별 정산 화면)가 응답 스키마로 검증한다.
 // 날짜는 플랫폼 시간대(app_settings.settlement_time_zone)로 자른 달력 날짜 YYYY-MM-DD 다.
 

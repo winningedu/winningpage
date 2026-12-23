@@ -1,5 +1,5 @@
 // 입결정보 일괄 반영(POST /api/admin/admission/results/bulk)의 행 규칙. id 없는 행은 insert, id 있는 행은 upsert 대상이다.
-// 서버(api/_routes/admin/admission.ts)와 요청 스키마(packages/shared/admission/contract.ts)가 쓴다.
+// 서버(apps/api/_routes/admin/admission.ts)와 요청 스키마(packages/shared/admission/contract.ts)가 쓴다.
 // 행 검증은 src/lib/admissionResultsBulkXlsx.ts 의 파서 규칙과 문구를 따른다. 서버는 그 파일을
 // import 할 수 없어(import 사슬에 .js 없는 상대 경로가 있어 운영에서 깨진다) 옵션 목록을 복사해 두고,
 // 테스트가 파서 상수와 같음을 확인한다.

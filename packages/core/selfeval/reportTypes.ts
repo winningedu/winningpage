@@ -1,5 +1,5 @@
 // 자기평가서 리포트 데이터 타입(명세 No.133~173). 모양의 정본은 packages/shared/selfeval/report.ts 의 스키마이고
-// 여기 타입은 그 z.output 에서 가져온다. 서버(api/_lib/selfeval/report)가 만들고 화면과 PDF 가 같은 모양으로 읽는다.
+// 여기 타입은 그 z.output 에서 가져온다. 서버(apps/api/_lib/selfeval/report)가 만들고 화면과 PDF 가 같은 모양으로 읽는다.
 
 import type {
   reportPayloadSchema,

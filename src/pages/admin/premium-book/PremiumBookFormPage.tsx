@@ -31,7 +31,7 @@ interface PremiumBookPageFormValues {
   image_url: string;
 }
 
-// 서버 업로드 규칙과 메뉴 권한이 쓰는 키(api/_lib/premium-book/uploads.ts)와 같다.
+// 서버 업로드 규칙과 메뉴 권한이 쓰는 키(apps/api/_lib/premium-book/uploads.ts)와 같다.
 const SECTION_KEY = "premiumBookPages";
 const UNSAVED_CONFIRM_TEXT =
   "저장하지 않은 변경사항이 있습니다. 나가시겠습니까?";

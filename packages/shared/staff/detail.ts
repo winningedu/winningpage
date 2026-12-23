@@ -1,4 +1,4 @@
-// 관리자 한 명의 API 계약(GET, PATCH /api/admin/staff/:profileId, PUT /api/admin/staff/:profileId/permissions). 서버(api/_routes/admin/staff-detail.ts)가 요청 스키마로 검증하고, 브라우저(관리자 계정 화면)가 응답 스키마로 검증한다.
+// 관리자 한 명의 API 계약(GET, PATCH /api/admin/staff/:profileId, PUT /api/admin/staff/:profileId/permissions). 서버(apps/api/_routes/admin/staff-detail.ts)가 요청 스키마로 검증하고, 브라우저(관리자 계정 화면)가 응답 스키마로 검증한다.
 // 목록 경로와 공용 조각(directoryRowSchema, permissionItemSchema)은 packages/shared/staff/contract.ts 에 있다.
 
 import { z } from "zod";

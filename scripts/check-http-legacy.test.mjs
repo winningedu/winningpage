@@ -311,7 +311,7 @@ describe("check-http-legacy legacyError", () => {
     const code =
       'sendError(res, "detail", 400, "x");\nres.status(400).json({});\n';
     put("src/a.ts", code);
-    put("api/_lib/httpResponse.ts", code);
+    put("apps/api/_lib/httpResponse.ts", code);
     expect(counts()).toEqual({});
   });
 });
@@ -368,7 +368,10 @@ describe("check-http-legacy outsideHandler", () => {
   });
 
   test("manifest.ts 의 #api/ 지정자도 푼다", () => {
-    put("api/_routes/manifest.ts", manifest([["a/b", "#api/_routes/a/b.js"]]));
+    put(
+      "api/_routes/manifest.ts",
+      manifest([["a/b", "@winning/api/_routes/a/b.js"]]),
+    );
     put("api/_routes/a/b.ts", plain);
     expect(counts()).toEqual({ "api/_routes/a/b.ts": { outsideHandler: 1 } });
   });
@@ -391,7 +394,7 @@ describe("check-http-legacy outsideHandler", () => {
   });
 
   test("단독 엔드포인트 api/*.ts, cron, performance 는 세고 router, Hono 진입 함수 app 과 _lib 는 안 센다", () => {
-    put("api/report-pdf.ts", plain);
+    put("apps/api/report-pdf.ts", plain);
     put("api/cron/daily.ts", plain);
     put("api/performance/clean.ts", plain);
     put("api/cron/ok.ts", wrapped);
@@ -401,7 +404,7 @@ describe("check-http-legacy outsideHandler", () => {
     put("api/_lib/helper.ts", plain);
     put("api/_routes/unreferenced.ts", plain);
     expect(counts()).toEqual({
-      "api/report-pdf.ts": { outsideHandler: 1 },
+      "apps/api/report-pdf.ts": { outsideHandler: 1 },
       "api/cron/daily.ts": { outsideHandler: 1 },
       "api/performance/clean.ts": { outsideHandler: 1 },
       "api/cron/ok.ts": { legacyHandler: 1 },
@@ -413,7 +416,7 @@ describe("check-http-legacy outsideHandler", () => {
       "api/cron/hono.ts",
       "const app = new Hono();\nexport default { fetch: app.fetch };\n",
     );
-    put("api/report-pdf.ts", "export default { fetch: pdf.fetch };\n");
+    put("apps/api/report-pdf.ts", "export default { fetch: pdf.fetch };\n");
     expect(counts()).toEqual({});
   });
 

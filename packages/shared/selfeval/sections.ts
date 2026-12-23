@@ -1,5 +1,5 @@
 // 자기평가서 본문(생성, 편집, 최종)과 검증의 sections 계약. 서버가 jsonb 로 저장하고 응답으로 내보내며 브라우저가 같은 스키마로 읽는다.
-// 모양의 서버 정본은 api/_lib/selfeval/types.ts 다. 객체 스키마는 아는 칸만 두고, 서버가 더한 모르는 칸은 읽을 때 버린다.
+// 모양의 서버 정본은 apps/api/_lib/selfeval/types.ts 다. 객체 스키마는 아는 칸만 두고, 서버가 더한 모르는 칸은 읽을 때 버린다.
 
 import { z } from "zod";
 import { ANALYSIS_FIELDS } from "#shared/selfeval/contract.js";

@@ -34,7 +34,7 @@ import type {
   SubmissionSchema,
 } from "@/components/performance/step5/SubmissionForm";
 import SubmissionForm from "@/components/performance/step5/SubmissionForm";
-import * as schemaModule from "../../../../../api/_lib/performance/submission-schema.js";
+import * as schemaModule from "../../../../../apps/api/_lib/performance/submission-schema.js";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../../../../..");
 const CHARS_FILE = path.join(
@@ -43,7 +43,7 @@ const CHARS_FILE = path.join(
 );
 const SCHEMA_FILE = path.join(
   REPO_ROOT,
-  "api/_lib/performance/submission-schema.ts",
+  "apps/api/_lib/performance/submission-schema.ts",
 );
 const CLIENT_LIB = path.join(REPO_ROOT, "src/lib/performance/submission.ts");
 const FORM_FILE = path.join(

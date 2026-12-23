@@ -1,5 +1,5 @@
-// 심화탐구 운영 도구 API 계약(관리자 이용권 부여, 종결 세션 복구). 서버(api/_routes/admin/inquiry-grant.ts, inquiry-recover.ts)가 요청 스키마로 검증하고,
-// 브라우저(심화탐구 세션 화면)가 응답 스키마로 검증한다. 값 규칙과 한국어 사유(INVALID_BODY)는 서버의 api/_lib/inquiry/ops 가 맡는다.
+// 심화탐구 운영 도구 API 계약(관리자 이용권 부여, 종결 세션 복구). 서버(apps/api/_routes/admin/inquiry-grant.ts, inquiry-recover.ts)가 요청 스키마로 검증하고,
+// 브라우저(심화탐구 세션 화면)가 응답 스키마로 검증한다. 값 규칙과 한국어 사유(INVALID_BODY)는 서버의 apps/api/_lib/inquiry/ops 가 맡는다.
 
 import { z } from "zod";
 import { quotaSnapshotSchema } from "#shared/program-quota/contract.js";

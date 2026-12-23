@@ -1,5 +1,5 @@
-// 성장설계 운영 도구 API 계약(관리자 이용권 부여, 종결 회차 복구). 서버(api/_routes/admin/growth-grant.ts, growth-recover.ts)가 요청 스키마로 검증하고,
-// 브라우저(성장설계 회차 화면)가 응답 스키마로 검증한다. 값 규칙과 한국어 사유(INVALID_BODY)는 서버의 api/_lib/growth/ops 가 맡는다.
+// 성장설계 운영 도구 API 계약(관리자 이용권 부여, 종결 회차 복구). 서버(apps/api/_routes/admin/growth-grant.ts, growth-recover.ts)가 요청 스키마로 검증하고,
+// 브라우저(성장설계 회차 화면)가 응답 스키마로 검증한다. 값 규칙과 한국어 사유(INVALID_BODY)는 서버의 apps/api/_lib/growth/ops 가 맡는다.
 
 import { z } from "zod";
 import { quotaSnapshotSchema } from "#shared/program-quota/contract.js";

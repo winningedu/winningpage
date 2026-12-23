@@ -9,7 +9,7 @@ import {
   initialAnswers,
   isShortAnswer,
 } from "@/components/growth/survey/surveyState";
-import { SURVEY_QUESTIONS } from "../../../../../api/_lib/growth/intake/survey.js";
+import { SURVEY_QUESTIONS } from "../../../../../apps/api/_lib/growth/intake/survey.js";
 
 const base = {
   questions: SURVEY_QUESTIONS,

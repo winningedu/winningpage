@@ -1,4 +1,4 @@
-// 관리자 계정 API 계약(루트 경로 GET /api/admin/staff). 서버(api/_routes/admin/staff.ts)가 이 모양으로 돌려주고, 브라우저(관리자 계정 화면)가 응답 스키마로 검증한다.
+// 관리자 계정 API 계약(루트 경로 GET /api/admin/staff). 서버(apps/api/_routes/admin/staff.ts)가 이 모양으로 돌려주고, 브라우저(관리자 계정 화면)가 응답 스키마로 검증한다.
 // 권한 묶음 계약(packages/shared/roles/contract.ts)도 메뉴와 권한 항목 스키마를 여기서 가져다 쓴다.
 
 import { z } from "zod";

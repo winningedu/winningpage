@@ -1,5 +1,5 @@
 import { siteWording } from "@/config/wording";
-// 서버 STEP_LABELS(api/_lib/growth/report/types.ts)와 같은 문구. 화면은 서버가 준 label 이 아니라
+// 서버 STEP_LABELS(apps/api/_lib/growth/report/types.ts)와 같은 문구. 화면은 서버가 준 label 이 아니라
 // 이 상수를 단계 번호로 읽는다(진행 목록이 항상 8줄로 고정되고, 응답이 비어도 줄이 사라지지 않는다).
 export const STEP_COUNT = 8;
 

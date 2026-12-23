@@ -328,14 +328,14 @@ const RULES = {
   },
 };
 
-// Hono 앱이나 미들웨어를 쓰는 파일: api/_lib/hono/ 안, 또는 api/_routes/ 에서 hono 나 _lib/hono/ 를 import 하는 파일.
+// Hono 앱이나 미들웨어를 쓰는 파일: apps/api/_lib/hono/ 안, 또는 apps/api/_routes/ 에서 hono 나 _lib/hono/ 를 import 하는 파일.
 /**
  * @param {string} file
  * @param {string} text
  */
 function isHonoFile(file, text) {
-  if (file.startsWith("api/_lib/hono/")) return true;
-  if (!file.startsWith("api/_routes/")) return false;
+  if (file.startsWith("apps/api/_lib/hono/")) return true;
+  if (!file.startsWith("apps/api/_routes/")) return false;
   return /from\s+["'](hono(\/[^"']*)?|[^"']*_lib\/hono\/[^"']*)["']/.test(text);
 }
 
@@ -418,7 +418,7 @@ function manifestTargets(root, manifest) {
     ) {
       const spec = node.arguments[0].text.replace(/\.js$/, ".ts");
       targets.push(
-        spec.startsWith("#api/")
+        spec.startsWith("@winning/api/")
           ? spec.slice(1)
           : posix.join(posix.dirname(manifest), spec),
       );

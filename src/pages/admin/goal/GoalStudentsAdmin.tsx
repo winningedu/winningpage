@@ -117,7 +117,7 @@ interface GoalStudentsAdminProps {
   ) => void;
 }
 
-// api/_routes/goal/admin/resend-report.ts 의 ResendReportResponse와 같은 모양이다(그
+// apps/api/_routes/goal/admin/resend-report.ts 의 ResendReportResponse와 같은 모양이다(그
 // 서버 타입은 api/ 전용 tsconfig 아래라 여기서 직접 import하지 않는다 — 대신
 // 이 화면이 실제로 읽는 필드만 로컬로 좁게 선언한다).
 interface GoalStudentDetailProps {
@@ -177,7 +177,7 @@ const GOAL_STUDENT_FILTERS: { key: string; label: string }[] = [
   { key: "paused", label: "정지" },
 ];
 
-// 상세 상단 안내에 쓰는 컷 4종의 표시 순서/라벨. api/_lib/goal/repo.ts:37 CUT_KEYS 와 같은 순서다.
+// 상세 상단 안내에 쓰는 컷 4종의 표시 순서/라벨. apps/api/_lib/goal/repo.ts:37 CUT_KEYS 와 같은 순서다.
 const GOAL_CUT_SLOTS: GoalCutSlot[] = [
   {
     key: "idealNaesin",
@@ -367,7 +367,7 @@ function buildGoalRiskFlags(row: GoalListRow, todayYMD: string) {
 }
 
 // 온보딩 시점 컷 스냅샷 4칸 중 null 인 것 = 빠진 컷.
-// api/_lib/goal/repo.ts:270-278 listMissingCuts 와 같은 규칙이지만 그 모듈은
+// apps/api/_lib/goal/repo.ts:270-278 listMissingCuts 와 같은 규칙이지만 그 모듈은
 // service_role 클라이언트를 끌고 오므로(supabaseAdmin.js) 브라우저 번들로 import 하지 않는다.
 function listGoalMissingCutSlots(student: GoalStudentRow | null) {
   if (!student) return [];

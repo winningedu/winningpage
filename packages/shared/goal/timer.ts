@@ -11,7 +11,7 @@ export type TimerBodyInput = z.input<typeof timerBody>;
 
 export type TimerSummary = z.output<typeof timerSummary>;
 
-/** 과목 코드 8종. api/_lib/goal/repo.ts TIMER_SUBJECTS 와 같다(timer.test.ts 가 맞는지 본다). */
+/** 과목 코드 8종. apps/api/_lib/goal/repo.ts TIMER_SUBJECTS 와 같다(timer.test.ts 가 맞는지 본다). */
 export const TIMER_SUBJECTS = [
   "korean",
   "math",
