@@ -424,6 +424,20 @@ describe("shared, core 가 읽을 수 있는 것", () => {
     expect(bannedIn(CORE)).toEqual([]);
   });
 
+  const imports = (names: string, dirs: string[]) => (reference: Reference) =>
+    new RegExp(`^@winning/(${names})($|/)`).test(reference.specifier) ||
+    reaches(dirs)(reference);
+
+  test("packages 는 @winning/api, @winning/web 을 import 하지 않는다", () => {
+    expect(
+      violations([SHARED, CORE], imports("api|web", [API, WEB_PKG])),
+    ).toEqual([]);
+  });
+
+  test("shared 는 @winning/core 를 import 하지 않는다", () => {
+    expect(violations([SHARED], imports("core", [CORE]))).toEqual([]);
+  });
+
   test("core 는 process.env 를 읽지 않는다", () => {
     expect(
       filesIn([CORE], notTest).filter(
