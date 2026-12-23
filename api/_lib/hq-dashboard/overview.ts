@@ -73,11 +73,14 @@ export async function loadTenantOverview(
   admin: SupabaseClient,
   includeInternal: boolean,
 ): Promise<TenantOverviewRow[]> {
-  const { data, error } = await admin.rpc("fn_hq_tenant_overview", {
-    p_include_internal: includeInternal,
-  });
-  if (error || !data) throw new Error("tenant overview read failed");
-  return (data as DbOverviewRow[]).map((row) => ({
+  const rows = await fetchAllRows((from, to) =>
+    admin
+      .rpc("fn_hq_tenant_overview", { p_include_internal: includeInternal })
+      .order("name")
+      .order("tenant_id")
+      .range(from, to),
+  );
+  return (rows as DbOverviewRow[]).map((row) => ({
     tenantId: row.tenant_id,
     name: row.name,
     region: row.region,
