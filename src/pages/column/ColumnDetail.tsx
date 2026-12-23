@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
+import ColumnBanner from "@/components/column/ColumnBanner";
 import ColumnBody, { hasBlockContent } from "@/components/column/ColumnBody";
 import ColumnCard from "@/components/column/ColumnCard";
 import YoutubePlayer from "@/components/YoutubePlayer";
@@ -166,11 +167,7 @@ export default function ColumnDetail() {
     <main className="bg-white pt-16">
       {coverUrl ? (
         <>
-          <img
-            src={coverUrl}
-            alt={post.title || ""}
-            className="h-104 w-full object-cover md:h-136"
-          />
+          <ColumnBanner src={coverUrl} alt={post.title || ""} />
           <section className="mt-16 md:mt-25">
             <div className="mx-auto w-full max-w-content px-5 sm:px-8">
               {titleBlock}

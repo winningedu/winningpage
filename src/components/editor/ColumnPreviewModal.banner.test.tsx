@@ -1,0 +1,35 @@
+// 미리보기의 배너는 공개 상세 페이지와 같은 구조(제목 영역 폭, 5:2)다.
+import "@testing-library/jest-dom/vitest";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/config/site", () => ({
+  site: { columnTitle: "교육칼럼" },
+}));
+vi.mock("@/components/editor/BlockEditor", () => ({
+  isEmptyDocument: () => true,
+}));
+vi.mock("@/components/column/ColumnBody", () => ({
+  default: () => <div />,
+  getContentBlocks: () => [],
+}));
+
+import ColumnPreviewModal from "@/components/editor/ColumnPreviewModal";
+
+describe("ColumnPreviewModal 배너", () => {
+  it("공개 페이지와 같은 5:2 배너를 보여 준다", () => {
+    render(
+      <ColumnPreviewModal
+        open
+        onClose={() => {}}
+        post={{ title: "제목", image_urls: ["https://example.com/a.jpg"] }}
+      />,
+    );
+    const banner = screen.getByRole("img", { name: "제목" });
+    expect(banner).toHaveAttribute("src", "https://example.com/a.jpg");
+    expect(banner.parentElement).toHaveClass("max-w-content");
+    expect(banner).toHaveClass("aspect-5/2", "w-full");
+    expect(banner).not.toHaveClass("h-64");
+    expect(banner).not.toHaveClass("sm:h-80");
+  });
+});

@@ -1,5 +1,6 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
+import ColumnBanner from "@/components/column/ColumnBanner";
 import ColumnBody, {
   type ColumnBodyPost,
   getContentBlocks,
@@ -78,10 +79,9 @@ export default function ColumnPreviewModal({
 
           <ScrollArea className="min-h-0 flex-1 bg-white">
             {coverUrl && (
-              <img
+              <ColumnBanner
                 src={coverUrl}
                 alt={(post?.title as string) || ""}
-                className="h-64 w-full object-cover sm:h-80"
               />
             )}
 
