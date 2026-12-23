@@ -1,9 +1,9 @@
 import { ymdIn } from "@winning/core/time/day.js";
-import { MIDDLE_NAESIN_SUBJECT_KEYS } from "@winning/shared/goal/grades.js";
 import type { ChangeEvent } from "react";
 import { useId, useState } from "react";
 import AppModal from "@/components/goal/AppModal";
 import ModalField from "@/components/goal/ModalField";
+import { RAW_SUBJECTS } from "@/lib/goalGrades";
 
 // 등급 입력 행 — ModalField의 라벨-위/컨트롤-아래 레이아웃과 달리 시안(#36)은 "국어 [입력] 등급"
 // 한 줄 구성이라 AddMockExamGradeModal의 PercentileField와 같은 이유로 로컬 서브컴포넌트로 둔다.
@@ -58,22 +58,6 @@ const SUBJECTS = [
   { key: "science", label: "과학" },
   { key: "second_language", label: "제2외국어" },
 ];
-
-const RAW_SUBJECT_LABELS: Record<
-  (typeof MIDDLE_NAESIN_SUBJECT_KEYS)[number],
-  string
-> = {
-  korean: "국어",
-  math: "수학",
-  english: "영어",
-  social_history: "사회",
-  science: "과학",
-  history: "역사",
-};
-const RAW_SUBJECTS = MIDDLE_NAESIN_SUBJECT_KEYS.map((key) => ({
-  key,
-  label: RAW_SUBJECT_LABELS[key],
-}));
 
 function todayDateValue(timeZone: string) {
   return ymdIn(new Date(), timeZone);

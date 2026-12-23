@@ -386,6 +386,7 @@ export default function Grades() {
           }}
           onDeleteRow={(term) => handleDeleteGrade("naesin", term)}
           lowerIsBetter={true}
+          isMiddle={isMiddle}
         />
         <GoalTable
           title="모의고사・회차별 백분위"

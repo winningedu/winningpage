@@ -1,3 +1,5 @@
+import { MIDDLE_NAESIN_SUBJECT_KEYS } from "@winning/shared/goal/grades.js";
+
 // 성적 관리(#35) + 대시보드 모의고사/내신 카드가 공유하는 순수 파생 함수.
 //
 // apps/api/_routes/goal/grades.js 의 회차 레코드({term, value, subjects, ...})를 화면이 쓰는 두 모양으로
@@ -18,7 +20,9 @@ interface GoalGradeRecordLike {
     korean?: number | string;
     math?: number | string;
     english?: number | string;
+    social_history?: number | string;
     science?: number | string;
+    history?: number | string;
   };
   [key: string]: unknown;
 }
@@ -27,6 +31,22 @@ interface GoalGradeRecordLike {
 type GradeUnit = "raw" | "grade";
 
 type StoredPct = { pct?: unknown } | undefined;
+
+const RAW_SUBJECT_LABELS: Record<
+  (typeof MIDDLE_NAESIN_SUBJECT_KEYS)[number],
+  string
+> = {
+  korean: "국어",
+  math: "수학",
+  english: "영어",
+  social_history: "사회",
+  science: "과학",
+  history: "역사",
+};
+export const RAW_SUBJECTS = MIDDLE_NAESIN_SUBJECT_KEYS.map((key) => ({
+  key,
+  label: RAW_SUBJECT_LABELS[key],
+}));
 
 export function round1(value: number | null | undefined): number | null {
   if (value == null || !Number.isFinite(value)) return null;
@@ -70,14 +90,16 @@ export function sortByExamOrder<T extends GoalGradeRecordLike>(
   );
 }
 
-/** apps/api/_routes/goal/grades.js 회차 레코드 배열 → GoalTable rows({term, korean, math, english, science, average}). */
+/** apps/api/_routes/goal/grades.js 회차 레코드 배열 → GoalTable rows({term, 과목 점수, average}). */
 export function toTableRows(records: GoalGradeRecordLike[] | null | undefined) {
   return (records || []).map((record) => ({
     term: record.term,
     korean: record.subjects?.korean,
     math: record.subjects?.math,
     english: record.subjects?.english,
+    social_history: record.subjects?.social_history,
     science: record.subjects?.science,
+    history: record.subjects?.history,
     average: record.value,
     ...(record.unit === "raw" ? { unit: record.unit } : {}),
   }));

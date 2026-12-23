@@ -168,3 +168,84 @@ describe("Grades 중학생 점수 표시", () => {
     expect(table).not.toHaveTextContent("▼");
   });
 });
+
+describe("Grades 내신 표의 과목 칸", () => {
+  const scored = {
+    ...raw("중3 2학기", "2025-12-01", 80),
+    subjects: {
+      korean: 81,
+      math: 82,
+      english: 83,
+      social_history: 84,
+      science: 85,
+      history: 86,
+    },
+  };
+  const cellTexts = (row: HTMLElement) =>
+    within(row)
+      .getAllByRole("cell")
+      .map((cell) => cell.textContent);
+  const headers = (table: HTMLElement) =>
+    within(table)
+      .getAllByRole("columnheader")
+      .map((header) => header.textContent);
+
+  it("중학생 표는 중학교 여섯 과목을 점수로 보인다", async () => {
+    mockStudent({ naesinRecords: [scored] });
+    renderGrades();
+    const table = await tableOf(/^내신・/);
+    expect(headers(table)).toEqual([
+      "회차",
+      "국어",
+      "수학",
+      "영어",
+      "사회",
+      "과학",
+      "역사",
+      "평균",
+    ]);
+    expect(
+      cellTexts(within(table).getByRole("row", { name: /중3 2학기/ })),
+    ).toEqual([
+      "중3 2학기",
+      "81점",
+      "82점",
+      "83점",
+      "84점",
+      "85점",
+      "86점",
+      "80점",
+    ]);
+  });
+
+  it("고1 표는 칸을 그대로 두고 지난 원점수에 점을 붙인다", async () => {
+    mockStudent({
+      profile: { schoolType: "일반고", grade: "고1" },
+      naesinRecords: [
+        scored,
+        {
+          term: "1학기 중간",
+          enteredAt: "2026-04-01",
+          value: 3,
+          subjects: { korean: 2, math: 3, english: 4, science: 3 },
+        },
+      ],
+    });
+    renderGrades();
+    const table = await tableOf(/^내신・/);
+    expect(headers(table)).toEqual([
+      "회차",
+      "국어",
+      "수학",
+      "영어",
+      "탐구",
+      "평균",
+    ]);
+    expect(
+      cellTexts(within(table).getByRole("row", { name: /중3 2학기/ })),
+    ).toEqual(["중3 2학기", "81점", "82점", "83점", "85점", "80점"]);
+    expect(
+      cellTexts(within(table).getByRole("row", { name: /1학기 중간/ })),
+    ).toEqual(["1학기 중간", "2", "3", "4", "3", "3"]);
+  });
+});
