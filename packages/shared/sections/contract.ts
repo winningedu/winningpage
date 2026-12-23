@@ -33,18 +33,24 @@ export const SECTION_ERROR = {
 export const REVIEW_STALE_MONTHS = [3, 6, 12] as const;
 
 /** GET /api/admin/sections/:key. page 는 서버 페이지 섹션에서만 쓴다. */
-export const sectionListQuery = z.object({
-  page: pageParam,
+/** 목록과 내보내기가 같이 받는 조건. */
+const listConditions = {
   q: keywordParam,
   filter: z.string().optional(),
   stale: z.literal("1").optional(),
-  months: z.coerce.number().pipe(z.literal(REVIEW_STALE_MONTHS)).default(6),
+  /** 없으면 서버가 6 으로 본다. */
+  months: z.coerce.number().pipe(z.literal(REVIEW_STALE_MONTHS)).optional(),
+};
+
+export const sectionListQuery = z.object({
+  page: pageParam,
+  ...listConditions,
 });
 
 /** GET /api/admin/sections/:key/export. from 부터 한 덩어리를 읽는다. */
 export const sectionExportQuery = z.object({
   from: z.coerce.number().int().min(0).max(SECTION_EXPORT_FROM_MAX).default(0),
-  q: keywordParam,
+  ...listConditions,
 });
 
 /** 등록(POST)과 수정(PATCH, meta) 본문. 값의 키 규칙은 서버가 섹션 레지스트리로 판정한다. */
