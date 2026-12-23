@@ -1738,7 +1738,8 @@ export function AdminSectionRoute({ section }: { section: string }) {
     };
 
     const parts: string[] = [];
-    let done = 0;
+    // 덩어리 사이에 행이 늘면 같은 행이 다시 온다. 목록의 유일한 열(id)로 한 번만 담는다.
+    const seen = new Set<unknown>();
 
     // 서버가 EXPORT_CHUNK행씩 끊어 주고 next 가 null 이면 끝이다. 목록과 같은 조건을 보낸다.
     for (let from: number | null = 0; from !== null; ) {
@@ -1755,9 +1756,10 @@ export function AdminSectionRoute({ section }: { section: string }) {
       // 빈 청크는 그 사이에 행이 지워졌다는 뜻 — 더 받아봐야 소용없다.
       if (chunk.items.length === 0) break;
 
-      parts.push(csvBody(chunk.items, columnsOf(config)));
-      done += chunk.items.length;
-      setExporting({ done, total: totalCount });
+      const fresh = chunk.items.filter((row) => !seen.has(row.id));
+      for (const row of fresh) seen.add(row.id);
+      if (fresh.length > 0) parts.push(csvBody(fresh, columnsOf(config)));
+      setExporting({ done: seen.size, total: totalCount });
       from = chunk.next;
     }
 
