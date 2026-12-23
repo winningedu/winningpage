@@ -127,3 +127,18 @@ test("검색하면 다른 필터는 남고 쪽 번호는 지워진다", async ()
   expect(params.get("type")).toBe("student");
   expect(params.get("page")).toBeNull();
 });
+
+test("25자를 넘겨도 칸에는 친 글자가 모두 남고 주소에는 앞 25자만 둔다", async () => {
+  const { router, input } = await renderList(["/list"]);
+  const head = "가".repeat(24);
+
+  // 25번째 글자의 받침이 다음 글자로 넘어가 26자가 된다.
+  type(input, `${head}각`);
+  type(input, `${head}가가`);
+
+  expect(input.value).toBe(`${head}가가`);
+  await waitFor(() =>
+    expect(query(router.state.location.search)).toBe(`${head}가`),
+  );
+  expect(input.value).toBe(`${head}가가`);
+});
