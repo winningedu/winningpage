@@ -8,9 +8,7 @@ const proxyAgentOptions = vi.hoisted(() => vi.fn());
 vi.mock("undici", async (importOriginal) => {
   const actual = await importOriginal<typeof import("undici")>();
   class RecordingProxyAgent extends actual.ProxyAgent {
-    constructor(
-      options: ConstructorParameters<typeof actual.ProxyAgent>[0],
-    ) {
+    constructor(options: ConstructorParameters<typeof actual.ProxyAgent>[0]) {
       proxyAgentOptions(options);
       super(options);
     }
