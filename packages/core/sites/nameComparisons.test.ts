@@ -64,7 +64,6 @@ const PENDING = [
   "apps/api/_routes/enrollment/join-tenant-lookup.ts",
   "apps/api/_routes/enrollment/join-tenant.ts",
   "apps/api/_routes/enrollment/self-assign.ts",
-  "apps/api/_routes/goal/daily-record.ts",
 ];
 
 const ALLOWED = [...SITE_PICKERS, ...USAGE_JUDGEMENT, ...PENDING];
