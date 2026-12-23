@@ -86,6 +86,7 @@ export default function ColumnPreviewModal({
               <div className="pb-10">
                 <ColumnArticle
                   post={post ?? {}}
+                  emptyTitle="(제목 없음)"
                   label={
                     <p className="w-fit text-base font-semibold leading-[1.4] tracking-[-0.02em] text-accent">
                       {label}

@@ -50,12 +50,21 @@ describe("ColumnPreviewModal 교육칼럼 미리보기", () => {
   it("공유 아이콘은 자리만 차지하고 누를 수 없으며 보조기기에 숨긴다", () => {
     renderPreview({ title: "제목" });
 
-    const row = screen.getByRole("heading", { name: "제목" }).parentElement!;
-    const icon = row.lastElementChild!;
+    const row = screen.getByRole("heading", { name: "제목" })
+      .parentElement as HTMLElement;
+    const icon = row.lastElementChild as Element;
     expect(icon).toHaveClass("h-12", "w-12", "shrink-0");
     expect(icon).toHaveAttribute("aria-hidden", "true");
     expect(icon.querySelector("svg")).not.toBeNull();
     expect(screen.queryByRole("button", { name: "공유하기" })).toBeNull();
     expect(row.querySelector("button")).toBeNull();
+  });
+
+  it("제목이 비면 (제목 없음)을 보여 준다", () => {
+    renderPreview({ title: "" });
+
+    expect(
+      screen.getByRole("heading", { name: "(제목 없음)" }),
+    ).toBeInTheDocument();
   });
 });

@@ -14,6 +14,8 @@ interface ColumnArticleProps {
   post: ColumnBodyPost;
   label: ReactNode;
   action: ReactNode;
+  // 제목이 비었을 때 대신 보일 글. 미리보기만 넘긴다.
+  emptyTitle?: string;
 }
 
 // 칼럼 상세의 글 영역. 공개 상세 페이지와 어드민 미리보기가 같이 써서 모양이 어긋나지 않는다.
@@ -21,6 +23,7 @@ export default function ColumnArticle({
   post,
   label,
   action,
+  emptyTitle,
 }: ColumnArticleProps) {
   const title = typeof post.title === "string" ? post.title : "";
   const coverUrl = getCoverUrl(post);
@@ -35,7 +38,7 @@ export default function ColumnArticle({
 
       <div className="flex items-start justify-between gap-6">
         <h1 className="break-keep text-3xl font-semibold leading-[1.3] tracking-[-0.02em] text-ink sm:text-[2.25rem]">
-          {title}
+          {title || emptyTitle}
         </h1>
 
         {action}
