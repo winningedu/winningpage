@@ -14,7 +14,7 @@
     "@hono/zod-validator": "0.9.2",
     "@sparticuz/chromium-min": "^153.0.0",
     "@supabase/supabase-js": "catalog:",
-    "@vercel/functions": "^3.11.3",
+    "@vercel/functions": "^4.0.7",
     "@winning/core": "workspace:*",
     "@winning/shared": "workspace:*",
     "ai": "^7.0.177",
