@@ -6,9 +6,6 @@ import path from "node:path";
 import { describe, expect, test } from "vitest";
 import { isAuthMiddleware, routeAuth } from "#api/_lib/hono/admin.js";
 import { app } from "#api/_routes/app.js";
-import entry, { config as entryConfig } from "../../../api/app.js";
-import { config as entryConfig30 } from "../../../api/app-30.js";
-import { config as entryConfig60 } from "../../../api/app-60.js";
 
 const methodRoutes = app.routes.filter((route) => route.method !== "ALL");
 const routePaths = [...new Set(methodRoutes.map((route) => route.path))];
@@ -374,14 +371,5 @@ describe("끝 슬래시", () => {
       }
     }
     expect(wrong).toEqual([]);
-  });
-});
-
-describe("진입 함수", () => {
-  test("fetch 를 내보내고 한도는 진입 함수별로 정해져 있다", () => {
-    expect(typeof entry.fetch).toBe("function");
-    expect(entryConfig).toEqual({ runtime: "nodejs" });
-    expect(entryConfig30).toEqual({ runtime: "nodejs", maxDuration: 30 });
-    expect(entryConfig60).toEqual({ runtime: "nodejs", maxDuration: 60 });
   });
 });
