@@ -29,7 +29,7 @@ jobs:
       # check:supabase-cli-pin 이 검사한다.
       - uses: supabase/setup-cli@v3
         with:
-          version: 2.122.0
+          version: 3.8.0
       - run: supabase --version
 
       - run: supabase link --project-ref "$PROJECT_REF"
@@ -38,4 +38,4 @@ jobs:
       # 병렬 브랜치가 각자 번호를 매기면 머지 순서와 파일명 순서가 어긋날 수 있고, 기본
       # 동작은 그 경우 push 자체를 거부해 이후 모든 마이그레이션이 연쇄 차단된다
       # (2026-08-24 #159가 0825 접두사로 먼저 적용된 뒤 #165의 0824000007/8이 막힌 사고).
-      - run: supabase db push --include-all
+      - run: supabase db push --include-all --yes --remote
