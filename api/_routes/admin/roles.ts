@@ -42,16 +42,21 @@ export const roles = adminFactory
           .range(from, to),
       ),
       readResources(supabase),
-      supabase
-        .from("admin_role_permissions")
-        .select("role_id, resource_key, level"),
+      fetchAllRows((from, to) =>
+        supabase
+          .from("admin_role_permissions")
+          .select("role_id, resource_key, level")
+          .order("role_id")
+          .order("resource_key")
+          .range(from, to),
+      ),
     ]);
-    if (resources.error || permissions.error) {
+    if (resources.error) {
       throw new Error("roles read failed");
     }
 
     const byRole = new Map<string, { resource_key: string; level: string }[]>();
-    for (const row of permissions.data ?? []) {
+    for (const row of permissions) {
       byRole.set(row.role_id, [...(byRole.get(row.role_id) ?? []), row]);
     }
     return c.json({

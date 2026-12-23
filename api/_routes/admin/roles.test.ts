@@ -143,6 +143,27 @@ describe("GET /api/admin/roles", () => {
     const { items } = r.body as { items: { id: string }[] };
     expect(items.map((row) => row.id)).toEqual(expected);
   });
+
+  test("1000행 뒤의 권한 항목도 묶음에 붙는다", async () => {
+    const permissions = Array.from({ length: 1001 }, (_, i) => ({
+      role_id: ROLE_A.id,
+      resource_key: `k-${String(1000 - i).padStart(4, "0")}`,
+      level: "view",
+    }));
+    kit.db = createSectionDb({
+      admin_roles: [ROLE_A],
+      admin_role_permissions: permissions,
+    });
+
+    const r = await get();
+
+    const { items } = r.body as {
+      items: { permissions: { resourceKey: string }[] }[];
+    };
+    expect(items[0]?.permissions.map((p) => p.resourceKey)).toEqual(
+      permissions.map((p) => p.resource_key).sort(),
+    );
+  });
 });
 
 describe("GET, POST 가 아닌 메서드", () => {
