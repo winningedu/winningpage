@@ -173,14 +173,13 @@ describe("requireAdminMiddleware 목록 선받기", () => {
       calls,
     );
 
-    await enter("/admin/admissionResults?page=2&q=서울&filter=x&stale=1");
+    await enter("/admin/admissionResults?page=2&q=서울&stale=1");
 
     expect(
       queryClient.getQueryData(
         listKey("admissionResults", {
           page: 2,
           q: "서울",
-          filter: "x",
           stale: "1",
           months: 6,
         }),
