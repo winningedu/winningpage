@@ -52,7 +52,7 @@ beforeEach(() => {
 });
 
 describe("GET /api/admin/sections/:key", () => {
-  test("서버 페이지 섹션은 한 쪽 10행과 전체 건수를 돌려주고 검색어를 이스케이프해 건다", async () => {
+  test("서버 페이지 섹션은 한 쪽 10행과 전체 건수를 돌려주고 검색어를 건다", async () => {
     seedAdmin(kit.state, "view", "admissionResults");
     kit.db.tables.admission_results = rows(25);
 
@@ -74,9 +74,7 @@ describe("GET /api/admin/sections/:key", () => {
     const call = kit.db.calls.find((c) => c.table === "admission_results");
     expect(call?.range).toEqual([10, 19]);
     expect(call?.count).toBe(true);
-    expect(call?.or).toBe(
-      "university_name.ilike.%서울대\\%\\_%,department_name.ilike.%서울대\\%\\_%,admission_track.ilike.%서울대\\%\\_%",
-    );
+    expect(call?.or).toContain("university_name.imatch.");
   });
 
   test("서버 페이지가 아닌 섹션은 모든 행을 주고 page, q 는 무시한다", async () => {

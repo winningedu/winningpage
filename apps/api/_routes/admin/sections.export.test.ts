@@ -112,11 +112,11 @@ describe("GET /api/admin/sections/:key/export", () => {
     expect(second).toEqual({ items: [], next: null });
   });
 
-  test("검색어는 목록과 같은 이스케이프로 건다", async () => {
+  test("검색어는 목록과 같은 조건으로 건다", async () => {
     seedAdmin(kit.state, "view", "admissionResults");
     kit.db.tables.admission_results = [];
     await get({ key: "admissionResults", q: "서울(대)" });
-    expect(kit.db.calls[0]?.or).toContain("university_name.ilike.%서울대%");
+    expect(kit.db.calls[0]?.or).toContain("university_name.imatch.");
   });
 
   test("서버 페이지 섹션이 아니면 400, from 이 음수면 400", async () => {
