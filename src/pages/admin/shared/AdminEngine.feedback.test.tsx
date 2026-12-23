@@ -30,6 +30,7 @@ vi.mock("@/lib/storage/signedUpload", () => ({
 }));
 
 import { Toaster, toast } from "@/components/ui/toast";
+import { boardConfigs } from "@/pages/admin/configs/board";
 import {
   AdminForm,
   uploadSectionFiles,
@@ -233,6 +234,48 @@ describe("uploadSectionFiles 안내", () => {
     await expect(accepted).resolves.toHaveLength(1);
     expect(storage.uploads).toHaveLength(1);
     expect(confirmSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("교육칼럼 배너(썸네일) 비율 경고", () => {
+  function uploadBanner(width: number, height: number) {
+    vi.stubGlobal(
+      "createImageBitmap",
+      vi.fn(async () => ({ width, height, close: () => {} })),
+    );
+    const galleries = boardConfigs.galleries as unknown as {
+      fields: { key: string }[];
+    };
+    const field = galleries.fields.find((f) => f.key === "image_urls");
+    const file = new File(["x"], "banner.png", { type: "image/png" });
+    return uploadSectionFiles("galleries", file, field as never);
+  }
+
+  test("4:3 이 아니면 확인창에서 취소하면 올리지 않고, 계속하면 올린다", async () => {
+    render(<ConfirmAdminHost />);
+
+    const cancelled = uploadBanner(362, 298);
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("4:3 비율 필요, 현재 362x298");
+    fireEvent.click(within(dialog).getByRole("button", { name: "취소" }));
+    await expect(cancelled).resolves.toEqual([]);
+    expect(storage.uploads).toEqual([]);
+
+    const accepted = uploadBanner(362, 298);
+    fireEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "계속",
+      }),
+    );
+    await expect(accepted).resolves.toHaveLength(1);
+    expect(storage.uploads).toHaveLength(1);
+  });
+
+  test("1200x900 은 묻지 않고 올린다", async () => {
+    render(<ConfirmAdminHost />);
+
+    await expect(uploadBanner(1200, 900)).resolves.toHaveLength(1);
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 });
 
