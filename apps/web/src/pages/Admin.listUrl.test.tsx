@@ -42,6 +42,18 @@ import { renderSectionRoutes } from "@/pages/admin/engine/testRouter";
 import { ConfirmAdminHost } from "@/pages/admin/shared/confirmAdmin";
 
 const RESULT = { id: 1, university_name: "가나대" };
+const EMPTY = "등록된 데이터가 없습니다.";
+
+// 잠깐 그려졌다 사라지는 렌더까지 보려고 DOM 에 더해진 노드를 모두 살핀다.
+function watchEmptyNotice() {
+  const records: MutationRecord[] = [];
+  const observer = new MutationObserver((batch) => records.push(...batch));
+  observer.observe(document.body, { childList: true, subtree: true });
+  return () =>
+    [...records, ...observer.takeRecords()].some((record) =>
+      [...record.addedNodes].some((node) => node.textContent?.includes(EMPTY)),
+    );
+}
 
 function searchOf(router: { state: { location: { search: string } } }) {
   return new URLSearchParams(router.state.location.search);
@@ -107,9 +119,18 @@ describe("서버 페이지 목록의 주소 상태", () => {
       "admissionResults",
       "/admin/admissionResults?page=9",
     );
+    const emptyShown = watchEmptyNotice();
 
     await screen.findByText("가나대");
     expect(searchOf(router).has("page")).toBe(false);
+    expect(emptyShown()).toBe(false);
+  });
+
+  it("전체가 0건이면 빈 안내를 보인다", async () => {
+    engine.fetchSectionList.mockResolvedValue({ items: [], total: 0 });
+    renderSectionRoutes("admissionResults", "/admin/admissionResults?page=9");
+
+    expect(await screen.findByText(EMPTY)).toBeInTheDocument();
   });
 
   it("없는 쪽의 빈 결과를 1쪽을 기다리는 동안 보이지 않는다", async () => {
@@ -158,6 +179,7 @@ describe("서버 페이지 목록의 주소 상태", () => {
       { extras: <ConfirmAdminHost /> },
     );
     await screen.findByText("끝대");
+    const emptyShown = watchEmptyNotice();
 
     fireEvent.click(screen.getByRole("button", { name: "삭제" }));
     fireEvent.click(
@@ -168,6 +190,7 @@ describe("서버 페이지 목록의 주소 상태", () => {
 
     await screen.findByText("가나대");
     expect(searchOf(router).has("page")).toBe(false);
+    expect(emptyShown()).toBe(false);
   });
 
   it("쪽을 넘기는 동안 이전 쪽을 흐리게 두고, 다음을 다시 눌러도 쪽을 건너뛰지 않는다", async () => {
