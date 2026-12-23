@@ -32,6 +32,28 @@ describe("parseListPageAndQ", () => {
   });
 });
 
+describe("parseListPageAndQ 의 필터와 미검토", () => {
+  // 라우트 선받기가 화면과 같은 키를 만들어야 한다.
+  it("있을 때만 싣고, months 는 stale 일 때만 3, 6, 12 중 하나(아니면 6)다", () => {
+    const parse = (search: string) =>
+      parseListPageAndQ(new URLSearchParams(search));
+
+    expect(parse("filter=a&months=3")).toEqual({
+      page: 1,
+      q: "",
+      filter: "a",
+    });
+    expect(parse("stale=1&months=12")).toEqual({
+      page: 1,
+      q: "",
+      stale: "1",
+      months: 12,
+    });
+    expect(parse("stale=1&months=5")).toMatchObject({ months: 6 });
+    expect(parse("stale=0")).toEqual({ page: 1, q: "" });
+  });
+});
+
 describe("엔진 목록 쿼리 키", () => {
   // 라우트 미들웨어의 선받기와 화면이 같은 캐시 칸을 쓰는 약속이다. 바꾸면 선받은 데이터를 못 찾는다.
   it("서버 페이지 섹션은 [admin, sections, 키, { page, q }], 전량 섹션은 [admin, sections, 키] 다", () => {

@@ -102,7 +102,10 @@ import {
   listNavigationStartedAt,
   registerMountedList,
 } from "@/pages/admin/engine/listNavigation";
-import { sectionListQueryOptions } from "@/pages/admin/engine/sectionList";
+import {
+  listConditions,
+  sectionListQueryOptions,
+} from "@/pages/admin/engine/sectionList";
 import {
   type ListUrlState,
   parseListSearch,
@@ -1036,6 +1039,19 @@ export function AdminSectionRoute({ section }: { section: string }) {
   );
   const queryClient = useQueryClient();
 
+  // 목록 상단 드롭다운(config.listFilter)의 선택지.
+  const listFilterOptions = config.listFilter?.options ?? [];
+
+  // 실제로 적용할 필터값. 지금 선택지에 없는 값은 무시한다(QA 227) — 메뉴를 옮기면
+  // 선택지가 통째로 달라지는데 이전 선택이 살아 있으면 새 목록이 0건으로 보인다.
+  // 상태를 effect 로 비우는 대신 "유효하지 않으면 없는 것으로 친다"로 두면 값이
+  // 잠깐 남아 있는 렌더도 생기지 않는다.
+  const activeListFilter = listFilterOptions.some(
+    (option) => option.value === listFilterValue,
+  )
+    ? listFilterValue
+    : "";
+
   // 목록은 서버(/api/admin/sections)에서 받는다. 서버 페이지네이션 탭은 page 와 q 가 키에 들어가
   // 바뀔 때마다 다시 받고, 그 외 탭은 섹션 키 하나로 전량을 받는다.
   // 키와 요청은 라우트 미들웨어의 선받기와 같은 sectionListQueryOptions 로 만든다(둘이 어긋나면 선받기가 헛돈다).
@@ -1047,6 +1063,11 @@ export function AdminSectionRoute({ section }: { section: string }) {
   const listOptions = sectionListQueryOptions(activeKey, {
     page,
     q: searchTerm,
+    ...listConditions({
+      filter: activeListFilter,
+      stale: reviewStaleOnly,
+      months: reviewStaleMonths,
+    }),
   });
   // 이번 이동이 시작된 뒤에 받은 응답(미들웨어 선받기 포함)만 새것이다. 그보다 오래된 캐시만 다시 받아
   // 선받기와 마운트 요청이 겹치지 않는다. 미들웨어를 거치지 않았으면 기본 동작이다.
@@ -1204,19 +1225,6 @@ export function AdminSectionRoute({ section }: { section: string }) {
   const ListSummaryComponent = config.listSummaryKey
     ? LIST_SUMMARY_REGISTRY[config.listSummaryKey]
     : null;
-
-  // 목록 상단 드롭다운(config.listFilter)의 선택지.
-  const listFilterOptions = config.listFilter?.options ?? [];
-
-  // 실제로 적용할 필터값. 지금 선택지에 없는 값은 무시한다(QA 227) — 메뉴를 옮기면
-  // 선택지가 통째로 달라지는데 이전 선택이 살아 있으면 새 목록이 0건으로 보인다.
-  // 상태를 effect 로 비우는 대신 "유효하지 않으면 없는 것으로 친다"로 두면 값이
-  // 잠깐 남아 있는 렌더도 생기지 않는다.
-  const activeListFilter = listFilterOptions.some(
-    (option) => option.value === listFilterValue,
-  )
-    ? listFilterValue
-    : "";
 
   const filteredRows = useMemo(() => {
     // 서버 페이지네이션 탭의 rows는 이미 "검색어가 적용된 현재 페이지 20행"이다.

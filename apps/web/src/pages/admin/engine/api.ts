@@ -19,9 +19,13 @@ import {
 } from "@winning/shared/uploads/preview.js";
 import { z } from "zod";
 import { api } from "@/lib/http/client";
+export type SectionConditions = Partial<
+  Pick<z.output<typeof sectionListQuery>, "filter" | "stale" | "months">
+>;
 export type SectionPageParams = Required<
   Pick<z.output<typeof sectionListQuery>, "page" | "q">
->;
+> &
+  SectionConditions;
 
 export const sectionKeys = {
   // 섹션 하나의 목록 쿼리 전부(페이지, 검색어 변형 포함)를 무효화할 때 쓴다.
@@ -46,7 +50,7 @@ export function fetchSectionList(
 ) {
   return api
     .get(base(key), {
-      searchParams: params ? { page: params.page, q: params.q } : {},
+      searchParams: params ? { ...params } : {},
       ...(signal ? { signal } : {}),
     })
     .json(sectionListSchema);

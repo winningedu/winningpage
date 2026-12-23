@@ -38,6 +38,7 @@ vi.mock("@/pages/admin/shared/adminSession", () => ({
 }));
 
 import { AdminSectionRoute } from "@/pages/Admin";
+import { admissionConfigs } from "@/pages/admin/configs/admission";
 import { renderSectionRoutes } from "@/pages/admin/engine/testRouter";
 import { ConfirmAdminHost } from "@/pages/admin/shared/confirmAdmin";
 
@@ -67,6 +68,75 @@ beforeEach(() => {
 afterEach(() => {
   vi.clearAllMocks();
   vi.restoreAllMocks();
+});
+
+describe("서버 페이지 목록의 필터", () => {
+  // 필터와 미검토를 쓰는 서버 페이지 섹션이 아직 없어 입결 config 에 잠시 더한다.
+  const config = admissionConfigs.admissionResults as NonNullable<
+    (typeof admissionConfigs)[string]
+  >;
+  const original = { ...config };
+  beforeEach(() => {
+    Object.assign(config, {
+      knowledgeReview: true,
+      listFilter: {
+        key: "main_track",
+        allLabel: "전체 계열",
+        options: [{ value: "인문", label: "인문" }],
+      },
+    });
+  });
+  afterEach(() => {
+    delete config.listFilter;
+    delete config.knowledgeReview;
+    Object.assign(config, original);
+  });
+  const lastParams = () => engine.fetchSectionList.mock.lastCall?.[1];
+
+  it("필터와 미검토 조건을 요청에 싣고 page 를 지운다", async () => {
+    const { router } = renderSectionRoutes(
+      "admissionResults",
+      "/admin/admissionResults?page=3",
+    );
+    await screen.findByText("가나대");
+    expect(lastParams()).toEqual({ page: 3, q: "" });
+
+    fireEvent.change(screen.getByRole("combobox", { name: "전체 계열" }), {
+      target: { value: "인문" },
+    });
+    await waitFor(() =>
+      expect(lastParams()).toEqual({ page: 1, q: "", filter: "인문" }),
+    );
+    expect(searchOf(router).has("page")).toBe(false);
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "미검토만 보기" }));
+    await waitFor(() =>
+      expect(lastParams()).toEqual({
+        page: 1,
+        q: "",
+        filter: "인문",
+        stale: "1",
+        months: 6,
+      }),
+    );
+  });
+
+  it("주소의 필터와 미검토 개월 수로 처음부터 조회한다", async () => {
+    renderSectionRoutes(
+      "admissionResults",
+      "/admin/admissionResults?filter=%EC%9D%B8%EB%AC%B8&stale=1&months=3",
+    );
+    await screen.findByText("가나대");
+
+    expect(engine.fetchSectionList).toHaveBeenCalledTimes(1);
+    expect(lastParams()).toEqual({
+      page: 1,
+      q: "",
+      filter: "인문",
+      stale: "1",
+      months: 3,
+    });
+  });
 });
 
 describe("서버 페이지 목록의 주소 상태", () => {
