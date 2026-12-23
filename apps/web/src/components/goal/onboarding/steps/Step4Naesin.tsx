@@ -319,6 +319,7 @@ export function NaesinScoreFields({
               value={naesin.priorNaesinGrade}
               suffix={priorCopy.suffix}
               width="16rem"
+              {...(priorCopy.isScore ? { placeholder: "85" } : {})}
               onChange={(event) => onPriorNaesinGradeChange(event.target.value)}
             />
           </div>

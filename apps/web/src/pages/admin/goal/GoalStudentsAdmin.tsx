@@ -5,6 +5,7 @@ import {
   getSchoolCutType,
   VIRTUAL_DAY_NAMES,
 } from "@winning/core/goal/calc/index.js";
+import { priorScoreIsRaw } from "@winning/core/goal/priorScoreIsRaw.js";
 import { ymdIn } from "@winning/core/time/day.js";
 import { browserTimeZone } from "@winning/core/time/zone.js";
 import type {
@@ -1172,6 +1173,7 @@ export function GoalStudentDetail({
     student.naesin_scores && typeof student.naesin_scores === "object"
       ? student.naesin_scores.priorNaesinGrade
       : null;
+  const priorIsScore = priorScoreIsRaw(student.school_type, student.grade);
 
   const cumAllZero =
     state &&
@@ -1291,10 +1293,14 @@ export function GoalStudentDetail({
         {priorNaesinGrade ? (
           <GoalNotice>
             ⓘ 내신 회차가 전부 &lsquo;없음&rsquo;인 특례 학생입니다. 현재 성적은
-            이전 단계 평균 등급(
-            <b>{priorNaesinGrade}</b>)으로 대체됐고, 잔여 회차가 전부 남은
-            값(내신 {remainNaesin}, 모의 {remainMogo})인 것이 정상입니다.{" "}
-            <code>grade</code> 는 학생이 실제로 고른 학년입니다.
+            이전 단계 평균 {priorIsScore ? "원점수" : "등급"}(
+            <b>
+              {priorNaesinGrade}
+              {priorIsScore && "점"}
+            </b>
+            )으로 대체됐고, 잔여 회차가 전부 남은 값(내신 {remainNaesin}, 모의{" "}
+            {remainMogo})인 것이 정상입니다. <code>grade</code> 는 학생이 실제로
+            고른 학년입니다.
           </GoalNotice>
         ) : null}
       </div>

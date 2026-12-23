@@ -169,7 +169,7 @@ async function buildDirectionReport({
     percentile: s.percentile,
     pyramidLevel: s.pyramidLevel,
     zoneLabel: s.status,
-    badge: formatSubjectBadge(kind, s.grade, s.percentile),
+    badge: formatSubjectBadge(kind, s.grade, s.percentile, s.score),
     body: s.direction,
     materials: s.books,
   }));

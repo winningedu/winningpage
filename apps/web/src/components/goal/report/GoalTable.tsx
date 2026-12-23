@@ -3,6 +3,7 @@ import DeltaBadge from "@/components/goal/DeltaBadge";
 import GoalCardHeader from "@/components/goal/GoalCardHeader";
 import GoalEmptyState from "@/components/goal/GoalEmptyState";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { RAW_SUBJECTS } from "@/lib/goalGrades";
 
 // goalGrades.js toTableRows() 반환 원소.
 interface GoalTableRow {
@@ -10,8 +11,12 @@ interface GoalTableRow {
   korean?: number | string;
   math?: number | string;
   english?: number | string;
+  social_history?: number | string;
   science?: number | string;
+  history?: number | string;
   average: number;
+  // "raw" 는 원점수다. 없으면 표의 지표 그대로다.
+  unit?: "raw";
 }
 
 interface GoalTableProps {
@@ -21,20 +26,33 @@ interface GoalTableProps {
   baselineRow?: GoalTableRow | null;
   onAddRound?: () => void;
   lowerIsBetter?: boolean;
+  // 중학생 내신 표는 중학교 과목 칸을 쓴다.
+  isMiddle?: boolean;
   onEditRow?: (term: string) => void;
   // 삭제 자체는 부모(react-query invalidate 소유)가 실행한다 — 이 컴포넌트는 2단계
   // 확인 UI만 소유하고, 확정 클릭에서 곧장 onDeleteRow를 호출한다.
   onDeleteRow?: (term: string) => void;
 }
 
-const COLUMNS = [
-  { key: "term", label: "회차" },
+const averageText = (row: GoalTableRow) =>
+  row.unit === "raw" ? `${row.average}점` : row.average;
+
+const SUBJECT_COLUMNS = [
   { key: "korean", label: "국어" },
   { key: "math", label: "수학" },
   { key: "english", label: "영어" },
   { key: "science", label: "탐구" },
-  { key: "average", label: "평균" },
-];
+] as const;
+
+const subjectText = (
+  row: GoalTableRow,
+  key: (typeof RAW_SUBJECTS)[number]["key"],
+) => {
+  const value = row[key];
+  return row.unit === "raw" && value != null && value !== ""
+    ? `${value}점`
+    : value;
+};
 
 // 성적 관리 표(#35, 1018px 카드) — 내신·모의고사 공용. 직전 회차가 없는 첫 행은 델타 배지를
 // 표시하지 않는다(part-12 §233).
@@ -71,9 +89,16 @@ export default function GoalTable({
   baselineRow,
   onAddRound,
   lowerIsBetter,
+  isMiddle,
   onEditRow,
   onDeleteRow,
 }: GoalTableProps) {
+  const subjects = isMiddle ? RAW_SUBJECTS : SUBJECT_COLUMNS;
+  const columns = [
+    { key: "term", label: "회차" },
+    ...subjects,
+    { key: "average", label: "평균" },
+  ];
   const isLowerBetter = lowerIsBetter ?? inferLowerIsBetter(title);
   const hasActions = Boolean(onEditRow || onDeleteRow);
   // 헤더 "수정" 토글 — 편집 모드일 때만 행별 수정/삭제 열을 노출한다(시안 2910:3638, 성적관리
@@ -110,13 +135,15 @@ export default function GoalTable({
                 {isEditing ? "완료" : "수정"}
               </button>
             )}
-            <button
-              type="button"
-              onClick={onAddRound}
-              className="flex h-11.5 items-center rounded-lg border border-line bg-white px-4 text-app-label font-semibold text-ink-strong transition-colors hover:bg-surface-04"
-            >
-              + 회차 추가
-            </button>
+            {onAddRound && (
+              <button
+                type="button"
+                onClick={onAddRound}
+                className="flex h-11.5 items-center rounded-lg border border-line bg-white px-4 text-app-label font-semibold text-ink-strong transition-colors hover:bg-surface-04"
+              >
+                + 회차 추가
+              </button>
+            )}
           </div>
         }
       />
@@ -125,7 +152,11 @@ export default function GoalTable({
         <div className="mt-5">
           {/* GoalEmptyState(다른 UoW 소유)는 onAdd undefined 미허용 — 없으면 prop 자체를 생략 */}
           <GoalEmptyState
-            message="아직 등록된 회차가 없습니다. 첫 회차를 추가해보세요."
+            message={
+              onAddRound
+                ? "아직 등록된 회차가 없습니다. 첫 회차를 추가해보세요."
+                : "아직 등록된 회차가 없어요."
+            }
             {...(onAddRound ? { onAdd: onAddRound } : {})}
           />
         </div>
@@ -134,7 +165,7 @@ export default function GoalTable({
           <table className="w-full min-w-180 border-collapse text-left text-app-label">
             <thead>
               <tr className="border-b border-[#EDEDED] text-ink-sub">
-                {COLUMNS.map((column) => (
+                {columns.map((column) => (
                   <th key={column.key} className="py-3 pr-3 font-medium">
                     {column.label}
                   </th>
@@ -152,21 +183,25 @@ export default function GoalTable({
                   <td className="py-3 pr-3 font-medium text-ink-strong">
                     {baselineRow.term}
                   </td>
-                  <td className="py-3 pr-3">{baselineRow.korean}</td>
-                  <td className="py-3 pr-3">{baselineRow.math}</td>
-                  <td className="py-3 pr-3">{baselineRow.english}</td>
-                  <td className="py-3 pr-3">{baselineRow.science}</td>
+                  {subjects.map((subject) => (
+                    <td key={subject.key} className="py-3 pr-3">
+                      {subjectText(baselineRow, subject.key)}
+                    </td>
+                  ))}
                   <td className="py-3 pr-3 font-semibold text-ink-strong">
-                    {baselineRow.average}
+                    {averageText(baselineRow)}
                   </td>
                   {showActionColumn && <td className="py-3 pl-3" />}
                 </tr>
               )}
               {rows.map((row, index) => {
                 // index > 0 이면 rows[index - 1] 은 항상 존재
-                const prevAverage = index > 0 ? rows[index - 1]!.average : null;
+                const prev = index > 0 ? rows[index - 1]! : null;
+                // 점수와 등급은 빼서 비교할 수 없다.
                 const diff =
-                  prevAverage != null ? row.average - prevAverage : null;
+                  prev && prev.unit === row.unit
+                    ? row.average - prev.average
+                    : null;
                 const direction =
                   diff == null || diff === 0
                     ? "flat"
@@ -176,7 +211,7 @@ export default function GoalTable({
                 const isImprovement =
                   diff != null &&
                   diff !== 0 &&
-                  (isLowerBetter ? diff < 0 : diff > 0);
+                  (row.unit !== "raw" && isLowerBetter ? diff < 0 : diff > 0);
                 const tone =
                   diff == null || diff === 0
                     ? "neutral"
@@ -189,10 +224,11 @@ export default function GoalTable({
                     <td className="py-3 pr-3 font-medium text-ink-strong">
                       {row.term}
                     </td>
-                    <td className="py-3 pr-3">{row.korean}</td>
-                    <td className="py-3 pr-3">{row.math}</td>
-                    <td className="py-3 pr-3">{row.english}</td>
-                    <td className="py-3 pr-3">{row.science}</td>
+                    {subjects.map((subject) => (
+                      <td key={subject.key} className="py-3 pr-3">
+                        {subjectText(row, subject.key)}
+                      </td>
+                    ))}
                     <td className="py-3 pr-3">
                       <span className="flex items-center gap-2 font-semibold text-ink-strong">
                         {diff != null && (
@@ -202,7 +238,7 @@ export default function GoalTable({
                             tone={tone}
                           />
                         )}
-                        {row.average}
+                        {averageText(row)}
                       </span>
                     </td>
                     {showActionColumn && (

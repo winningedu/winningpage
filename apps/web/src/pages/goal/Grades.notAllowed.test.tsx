@@ -69,6 +69,7 @@ beforeEach(() => {
     kind: "onboarded",
     student: {
       timeZone: "Asia/Seoul",
+      profile: { schoolType: "일반고", grade: "고2" },
       targets: {
         min: { naesinCut: 2.5 },
         ideal: { jungsiCut: 90 },

@@ -38,6 +38,8 @@ export interface AdviceStudentContext {
   schoolType: string;
   grade: string;
   currentScore: number | null;
+  /** 중학생의 평균 원점수(0~100). 있으면 내신은 원점수로 말하고 등급은 변환등급 줄에 둔다. */
+  middleRawScore?: number | null;
   currentMogo: number | null;
   convertedGrade: number | null;
   idealName: string;
@@ -179,6 +181,12 @@ const naOr = (value: unknown, unit = ""): string =>
 const formatGradeValue = (value: number | null): string =>
   value === null ? "미입력" : `${value}등급(9등급제, 1이 최상)`;
 
+/** 현재 내신 줄. 중학생은 원점수라 단위와 방향이 등급과 반대다. */
+const formatNaesinValue = (student: AdviceStudentContext): string =>
+  student.middleRawScore != null
+    ? `원점수 ${student.middleRawScore}점(100점이 최상)`
+    : formatGradeValue(student.currentScore);
+
 /**
  * 정시 백분위(0~100, 높을수록 우세) 전용 표기. "%"를 붙이지 않는다 — 백분위는
  * 퍼센트가 아니다(모델이 "모의고사 29.67%"처럼 오기했던 원인).
@@ -251,7 +259,7 @@ export function buildAdvicePrompt(input: AdvicePromptInput): string {
 요청1 입시 조언
 학년 ${naOr(student.grade)}
 학교구분 ${naOr(student.schoolType)}
-현재 내신 ${formatGradeValue(student.currentScore)}
+현재 내신 ${formatNaesinValue(student)}
 현재 모의고사 ${formatPercentileValue(student.currentMogo)}
 변환등급 ${formatGradeValue(student.convertedGrade)}
 

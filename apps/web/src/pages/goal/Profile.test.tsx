@@ -347,3 +347,47 @@ describe("Profile 중학생", () => {
     expect(screen.queryByRole("button", { name: "고1 3모" })).toBeNull();
   });
 });
+
+describe("Profile 원점수 요약", () => {
+  beforeEach(() => {
+    mockFetchGoalStudent.mockReset();
+  });
+
+  function mockScoreStudent(
+    schoolType: string,
+    grade: string,
+    priorNaesinGrade: string,
+  ) {
+    mockFetchGoalStudent.mockResolvedValue({
+      kind: "onboarded",
+      student: baseStudent({
+        profile: {
+          name: "학생",
+          schoolType,
+          grade,
+          schoolCutType: "normal",
+        },
+        scores: { convertedGrade: 4.78, lastNaesinExam: "" },
+        naesinInput: { lastExam: "", priorNaesinGrade },
+      }),
+    });
+  }
+
+  it.each([
+    ["중학교", "중3", "80"],
+    ["일반고", "고1", "85"],
+  ])("%s %s 은 넣은 점수를 보인다", async (schoolType, grade, score) => {
+    mockScoreStudent(schoolType, grade, score);
+    renderPage();
+    expect(await screen.findByText(`평균 ${score}점`)).toBeInTheDocument();
+    expect(screen.queryByText("아직 입력한 내신 성적이 없습니다.")).toBeNull();
+  });
+
+  it("고2 는 그대로 입력한 성적이 없다고 한다", async () => {
+    mockScoreStudent("일반고", "고2", "3");
+    renderPage();
+    expect(
+      await screen.findByText("아직 입력한 내신 성적이 없습니다."),
+    ).toBeInTheDocument();
+  });
+});

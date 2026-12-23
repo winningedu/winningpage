@@ -13,18 +13,24 @@ import StatusBadge from "@/components/renewal/report/v3/parts/StatusBadge";
 interface Page03GradesProps {
   page: Page3;
   tocTitle: string;
+  isMiddle?: boolean;
 }
 
 const PAGE = 3;
 
 /** 3p grades, 22 r38-r46. */
-export default function Page03Grades({ page, tocTitle }: Page03GradesProps) {
+export default function Page03Grades({
+  page,
+  tocTitle,
+  isMiddle = false,
+}: Page03GradesProps) {
   const { bars, subjects, examOpsEvidence: evidence } = page;
   const metrics = [
     [L.gpaAll, page.gpa],
     [L.gpaRecent, page.recent],
     [L.gradeTrend, page.trend],
   ] as const;
+  const schoolHeading = isMiddle ? L.schoolScores : L.schoolGrades;
 
   return (
     <ReportSheet page={PAGE}>
@@ -47,8 +53,8 @@ export default function Page03Grades({ page, tocTitle }: Page03GradesProps) {
       {/* 22 r43: switch on and q6s answered */}
       {bars && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <ReportCard title={L.schoolGrades}>
-            <GradeList label={L.schoolGrades} grades={bars.school} />
+          <ReportCard title={schoolHeading}>
+            <GradeList label={schoolHeading} grades={bars.school} />
           </ReportCard>
           {bars.mock && bars.mock.grades.length > 0 && (
             <ReportCard
