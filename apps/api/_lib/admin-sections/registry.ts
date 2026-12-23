@@ -15,7 +15,7 @@ export interface SectionEntry {
   table: string;
   /** 목록만 조인 뷰에서 읽는 섹션. 쓰기는 table 을 쓴다. */
   listTable?: string;
-  /** 응답에 실을 칸. 있으면 목록과 한 줄 조회가 `*` 대신 이 이름만 읽는다(한 줄 조회는 listOnlyColumns 를 뺀다). */
+  /** 응답에 실을 칸. 있으면 목록, export, 한 줄 조회가 `*` 대신 이 이름만 읽는다(한 줄 조회는 listOnlyColumns 를 뺀다). */
   readColumns?: readonly string[];
   fixedCategories?: readonly string[];
   fixedValues?: Readonly<Record<string, string>>;

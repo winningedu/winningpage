@@ -137,6 +137,32 @@ describe("GET /:key/export (A5)", () => {
     expect(logs()[0]).toMatchObject({ action: "download", row_count: 1 });
   });
 
+  test("refundRequests 는 목록, 한 줄, export 어디서도 계좌 칸을 읽지 않는다", async () => {
+    seed("download", "refundRequests");
+    kit.db.tables.admin_refund_request_entries = [{ id: "q1" }];
+    kit.db.tables.refund_requests = [{ id: "q1" }];
+    await call("/:key", { key: "refundRequests" });
+    await call("/:key/:id", { key: "refundRequests", id: "q1" });
+    await call("/:key/export", { key: "refundRequests" });
+
+    const reads = kit.db.calls.filter(({ table }) =>
+      ["admin_refund_request_entries", "refund_requests"].includes(table),
+    );
+    expect(reads).toHaveLength(3);
+    for (const { columns } of reads) {
+      const names = columns?.split(", ");
+      expect(names).toContain("id");
+      for (const column of [
+        "refund_bank",
+        "refund_account",
+        "refund_holder",
+        "toss_cancel",
+      ]) {
+        expect(names).not.toContain(column);
+      }
+    }
+  });
+
   test("download 권한이면 refundLedger 도 내보낸다", async () => {
     seed("download", "refundLedger");
     const r = await call("/:key/export", { key: "refundLedger" });
