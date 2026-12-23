@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { ymdIn } from "@winning/core/time/day.js";
 import { browserTimeZone } from "@winning/core/time/zone.js";
+import { cutKeyword } from "@winning/shared/common/keyword.js";
 import type { SectionContact } from "@winning/shared/sections/contract.js";
 import { ChevronDown, Download, Plus, RefreshCw } from "lucide-react";
 import {
@@ -1288,7 +1289,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
   const writtenQ = useRef(listState.q);
   // biome-ignore lint/correctness/useExhaustiveDependencies: patchList 는 렌더마다 새로 만들어지지만 타이머가 부르는 시점의 것이면 충분하다.
   useEffect(() => {
-    const term = keyword.trim();
+    const term = cutKeyword(keyword.trim());
     if (!isList || term === searchTerm) return undefined;
     const timer = setTimeout(() => {
       writtenQ.current = term;
@@ -1940,8 +1941,9 @@ export function AdminSectionRoute({ section }: { section: string }) {
                       size="lg"
                       type="button"
                       onClick={() => {
-                        writtenQ.current = keyword.trim();
-                        patchList({ q: keyword.trim(), page: 1 }, true);
+                        const term = cutKeyword(keyword.trim());
+                        writtenQ.current = term;
+                        patchList({ q: term, page: 1 }, true);
                       }}
                     >
                       검색

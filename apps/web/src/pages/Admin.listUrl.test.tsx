@@ -203,6 +203,54 @@ describe("서버 페이지 목록의 주소 상태", () => {
     expect(screen.queryByText("가나대")).toBeNull();
   });
 
+  it("긴 검색어는 주소에 앞 25자만 쓰고 입력창은 친 그대로 둔다", async () => {
+    const { router } = renderSectionRoutes(
+      "admissionResults",
+      "/admin/admissionResults",
+    );
+    await screen.findByText("가나대");
+
+    const typed = "가".repeat(30);
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: typed },
+    });
+
+    await waitFor(() =>
+      expect(searchOf(router).get("q")).toBe("가".repeat(25)),
+    );
+    expect(screen.getByRole("textbox")).toHaveValue(typed);
+  });
+
+  it("앞 검색어의 응답이 늦게 와도 마지막 검색어의 결과만 남는다", async () => {
+    let releaseFirst = () => {};
+    const first = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    engine.fetchSectionList.mockImplementation(
+      async (_key, { q }: { q: string }) => {
+        if (q === "가") await first;
+        const name =
+          q === "가" ? "늦은대" : q === "가나" ? "마지막대" : "처음대";
+        return { items: [{ id: 1, university_name: name }], total: 1 };
+      },
+    );
+    const { router } = renderSectionRoutes(
+      "admissionResults",
+      "/admin/admissionResults",
+    );
+    await screen.findByText("처음대");
+
+    const input = screen.getByRole("textbox");
+    fireEvent.change(input, { target: { value: "가" } });
+    await waitFor(() => expect(searchOf(router).get("q")).toBe("가"));
+    fireEvent.change(input, { target: { value: "가나" } });
+    await screen.findByText("마지막대");
+
+    await act(async () => releaseFirst());
+    expect(screen.getByText("마지막대")).toBeInTheDocument();
+    expect(screen.queryByText("늦은대")).toBeNull();
+  });
+
   it("수정 화면에서 취소하면 쪽과 검색어가 그대로인 목록으로 돌아온다", async () => {
     engine.fetchSectionRow.mockResolvedValue(RESULT);
     const { router } = renderSectionRoutes(
