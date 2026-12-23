@@ -33,6 +33,7 @@ interface BrowserConfig {
   knowledgeReview?: boolean;
   showMetaEdit?: boolean;
   listOnlyColumns?: string[];
+  columns?: { key: string }[];
   fields?: Field[];
   defaults?: Record<string, unknown>;
   formToPayload?: (form: Record<string, unknown>) => Record<string, unknown>;
@@ -263,6 +264,23 @@ describe.each(Object.keys(SITES))(
     });
   },
 );
+
+describe("목록 열", () => {
+  test("서버 페이지 섹션의 listColumns 는 표의 열과 id 를 모두 담는다", async () => {
+    const configs = await loadConfigs();
+    for (const [key, entry] of Object.entries(SECTIONS)) {
+      if (!entry.serverPaginate) continue;
+      const shown = (configs[key] as BrowserConfig).columns ?? [];
+      expect({ key, listColumns: entry.listColumns }).toEqual({
+        key,
+        listColumns: expect.arrayContaining([
+          "id",
+          ...shown.map((column) => column.key),
+        ]),
+      });
+    }
+  });
+});
 
 describe("화면 상수와 같은 값", () => {
   test("SECTION_PAGE_SIZE 는 AdminEngine 의 PAGE_SIZE 와 같다", () => {

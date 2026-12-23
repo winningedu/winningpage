@@ -23,6 +23,8 @@ export interface SectionEntry {
   order?: string;
   orderBy?: readonly (readonly [string, boolean])[];
   serverPaginate: boolean;
+  /** 서버 페이지 섹션 목록이 읽는 열. 화면이 행에서 읽는 값만 적는다(수정, 삭제는 한 행 조회를 쓴다). */
+  listColumns?: readonly string[];
   readOnly: boolean;
   noCreate: boolean;
   knowledgeReview: boolean;
@@ -55,8 +57,13 @@ type WritableColumn<T> = T extends keyof Tables
   ? keyof Tables[T]["Update"] & string
   : never;
 
+type ListColumn<T> = T extends keyof Tables
+  ? keyof Tables[T]["Row"] & string
+  : never;
+
 interface SectionInput<T extends keyof Tables | keyof Views> {
   table: T;
+  listColumns?: readonly ListColumn<T>[];
   listTable?: string;
   readColumns?: readonly string[];
   fixedCategories?: readonly string[];
@@ -295,6 +302,17 @@ export const SECTIONS = {
       ["id", false],
     ],
     serverPaginate: true,
+    listColumns: [
+      "id",
+      "result_year",
+      "university_name",
+      "department_name",
+      "main_track",
+      "screening_category",
+      "admission_track",
+      "grade_70",
+      "is_active",
+    ],
     columns: [
       "admission_track",
       "competition_rate",
@@ -638,6 +656,17 @@ export const SECTIONS = {
       ["id", true],
     ],
     serverPaginate: true,
+    listColumns: [
+      "id",
+      "cut_type",
+      "university_name",
+      "department_name",
+      "avg_cut",
+      "source",
+      "source_year",
+      "is_active",
+      "updated_at",
+    ],
     columns: [
       "avg_cut",
       "cut_type",

@@ -18,6 +18,8 @@ interface ListOptions {
   q?: string | undefined;
   /** true 면 전체 건수를 함께 센다. */
   count?: boolean;
+  /** 읽을 열. 없으면 entry.readColumns, 그것도 없으면 전부. */
+  columns?: readonly string[] | undefined;
 }
 
 interface Scopable<Q> {
@@ -70,12 +72,12 @@ export function scopeToSection<Q extends Scopable<Q>>(
 export function buildListQuery(
   admin: SupabaseClient,
   entry: SectionEntry,
-  { q, count }: ListOptions = {},
+  { q, count, columns }: ListOptions = {},
 ) {
   let query = admin
     .from(entry.listTable ?? entry.table)
     .select(
-      entry.readColumns?.join(", ") ?? "*",
+      columns?.join(",") ?? entry.readColumns?.join(", ") ?? "*",
       count ? { count: "exact" } : undefined,
     );
 

@@ -69,6 +69,10 @@ describe("GET /api/admin/sections/:key", () => {
     const call = kit.db.calls.find((c) => c.table === "admission_results");
     expect(call?.range).toEqual([0, 19]);
     expect(call?.count).toBe(true);
+    expect(call?.columns).toBe(
+      SECTIONS.admissionResults.listColumns?.join(","),
+    );
+    expect(call?.columns).toContain("id,");
     expect(call?.or).toContain("university_name.imatch.");
   });
 

@@ -106,7 +106,11 @@ export const sections = adminFactory
     if (entry.serverPaginate) {
       ({ items: rows, total } = await readPage<SectionRow>(
         (from, to) =>
-          buildListQuery(db, entry, { q, count: true }).range(from, to),
+          buildListQuery(db, entry, {
+            q,
+            count: true,
+            columns: entry.listColumns,
+          }).range(from, to),
         page,
         DEFAULT_PAGE_SIZE,
         "section list read",
