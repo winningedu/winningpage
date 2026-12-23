@@ -6,8 +6,9 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/config/site", () => ({
   site: { columnTitle: "교육칼럼", features: { columnVideo: false } },
 }));
+const editor = vi.hoisted(() => ({ empty: false }));
 vi.mock("@/components/editor/BlockEditor", () => ({
-  isEmptyDocument: () => false,
+  isEmptyDocument: () => editor.empty,
 }));
 vi.mock("@/components/column/ColumnBody", () => ({
   default: () => <div />,
@@ -66,5 +67,13 @@ describe("ColumnPreviewModal 교육칼럼 미리보기", () => {
     expect(
       screen.getByRole("heading", { name: "(제목 없음)" }),
     ).toBeInTheDocument();
+  });
+
+  it("본문이 비면 본문이 비어 있습니다.를 보여 준다", () => {
+    editor.empty = true;
+    renderPreview({ title: "제목" });
+
+    expect(screen.getByText("본문이 비어 있습니다.")).toBeInTheDocument();
+    editor.empty = false;
   });
 });

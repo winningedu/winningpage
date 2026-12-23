@@ -16,6 +16,8 @@ interface ColumnArticleProps {
   action: ReactNode;
   // 제목이 비었을 때 대신 보일 글. 미리보기만 넘긴다.
   emptyTitle?: string;
+  // 있으면 본문 자리에 대신 그린다. 미리보기의 빈 본문 안내.
+  emptyBody?: ReactNode;
 }
 
 // 칼럼 상세의 글 영역. 공개 상세 페이지와 어드민 미리보기가 같이 써서 모양이 어긋나지 않는다.
@@ -24,6 +26,7 @@ export default function ColumnArticle({
   label,
   action,
   emptyTitle,
+  emptyBody,
 }: ColumnArticleProps) {
   const title = typeof post.title === "string" ? post.title : "";
   const coverUrl = getCoverUrl(post);
@@ -83,14 +86,16 @@ export default function ColumnArticle({
               <ExternalLink size={16} aria-hidden="true" />
             </a>
           )}
-          <ColumnBody
-            post={post}
-            className={
-              linkUrl
-                ? "mt-8"
-                : `mt-16 ${coverUrl ? "md:mt-24" : "md:mt-23.75"}`
-            }
-          />
+          {emptyBody ?? (
+            <ColumnBody
+              post={post}
+              className={
+                linkUrl
+                  ? "mt-8"
+                  : `mt-16 ${coverUrl ? "md:mt-24" : "md:mt-23.75"}`
+              }
+            />
+          )}
 
           {remainingImages.length > 0 && !hasBlocks && (
             <div className="mt-10 space-y-5">

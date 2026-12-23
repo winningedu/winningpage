@@ -87,6 +87,13 @@ export default function ColumnPreviewModal({
                 <ColumnArticle
                   post={post ?? {}}
                   emptyTitle="(제목 없음)"
+                  emptyBody={
+                    isEmpty ? (
+                      <p className="mt-16 text-sm text-gray-400 md:mt-24">
+                        본문이 비어 있습니다.
+                      </p>
+                    ) : undefined
+                  }
                   label={
                     <p className="w-fit text-base font-semibold leading-[1.4] tracking-[-0.02em] text-accent">
                       {label}
