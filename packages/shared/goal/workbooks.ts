@@ -6,9 +6,7 @@ import { emptyResponse, withNotAllowed } from "#shared/goal/gate.js";
 
 /** 브라우저가 보내는 모양. */
 export type WorkbookCreateInput = z.input<typeof workbookCreateBody>;
-export type WorkbookUpdateInput = z.input<typeof workbookUpdateBody>;
 export type WorkbookPutInput = z.input<typeof workbookPutBody>;
-export type WorkbookDeleteInput = z.input<typeof workbookDeleteBody>;
 
 export type GoalWorkbook = z.output<typeof workbookSchema>;
 
@@ -21,9 +19,9 @@ export const WORKBOOK_SUBJECTS = [
   "etc",
 ] as const;
 
-export const WORKBOOK_TITLE_MAX_LENGTH = 100;
+const WORKBOOK_TITLE_MAX_LENGTH = 100;
 /** 오입력(자릿수 실수)이 그대로 저장되는 것만 막는 넉넉한 상한. */
-export const WORKBOOK_MAX_PAGES = 100000;
+const WORKBOOK_MAX_PAGES = 100000;
 
 const id = z.number().int().positive();
 const title = z.string().trim().min(1).max(WORKBOOK_TITLE_MAX_LENGTH);
@@ -37,7 +35,7 @@ export const workbookCreateBody = z.object({
 });
 
 /** 수정 대상은 제목과 현재 페이지다. totalPages 는 보내면 서버가 거부한다. */
-export const workbookUpdateBody = z.object({
+const workbookUpdateBody = z.object({
   id,
   title: title.optional(),
   totalPages: z.number().optional(),
@@ -45,7 +43,7 @@ export const workbookUpdateBody = z.object({
 });
 
 /** "완독! 책장에 꽂기". */
-export const workbookShelveBody = z.object({ id, shelve: z.literal(true) });
+const workbookShelveBody = z.object({ id, shelve: z.literal(true) });
 
 /** PUT 본문: 책장에 꽂기를 먼저 보고, 아니면 수정이다. */
 export const workbookPutBody = z.union([

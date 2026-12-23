@@ -3,7 +3,7 @@
 import { z } from "zod";
 
 /** generateRequestNo() 는 24자 고정이지만 형식이 바뀌어도 깨지지 않게 넉넉히 잡는다(빈 값, 비상식적으로 긴 값만 막는다). */
-export const MAX_REQUEST_ID_LENGTH = 128;
+const MAX_REQUEST_ID_LENGTH = 128;
 
 export const NICE_IDENTITY_RESULT_MESSAGE = {
   INVALID_REQUEST: "요청 형식이 올바르지 않습니다.",

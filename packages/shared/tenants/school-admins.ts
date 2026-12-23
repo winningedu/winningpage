@@ -24,7 +24,7 @@ const MAX_POSITION_LENGTH = 50;
 const MAX_EMAIL_LENGTH = 254;
 
 /** 발급 칸이 틀리면 화면에 보이는 한 줄. 어느 칸이 틀려도 같은 문구다. */
-export const ISSUE_SCHOOL_ADMIN_INVALID_MESSAGE =
+const ISSUE_SCHOOL_ADMIN_INVALID_MESSAGE =
   "기관, 이름, 전화번호, 직책, 이메일, 일반전화를 확인해 주세요.";
 const invalid = { error: ISSUE_SCHOOL_ADMIN_INVALID_MESSAGE };
 

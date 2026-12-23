@@ -3,7 +3,7 @@
 
 import { z } from "zod";
 
-export const premiumBookPagesItem = z.looseObject({
+const premiumBookPagesItem = z.looseObject({
   id: z.number(),
   sort_order: z.number(),
   image_url: z.string(),

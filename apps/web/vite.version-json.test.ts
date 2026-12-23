@@ -36,7 +36,10 @@ describe("versionJson", () => {
 
 describe("vercel.json 의 /version.json", () => {
   const vercel = JSON.parse(
-    readFileSync(path.join(process.cwd(), "vercel.json"), "utf-8"),
+    readFileSync(
+      path.join(import.meta.dirname, "../..", "vercel.json"),
+      "utf-8",
+    ),
   );
 
   it("늘 재검증하게 한다", () => {

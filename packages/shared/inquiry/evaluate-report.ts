@@ -13,7 +13,7 @@ import {
 export type EvaluateBody = z.input<typeof evaluateBody>;
 export type EvaluateResponse = z.output<typeof evaluateResponse>;
 
-export const evaluateBody = z.object({ sessionId: z.string() });
+const evaluateBody = z.object({ sessionId: z.string() });
 
 export const evaluateResponse = z.object({
   evaluation: evaluationViewSchema,

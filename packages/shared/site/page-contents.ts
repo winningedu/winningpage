@@ -3,7 +3,7 @@
 
 import { z } from "zod";
 
-export const pageContentsItem = z.looseObject({
+const pageContentsItem = z.looseObject({
   menu_group: z.string(),
   menu_group_order: z.number().nullable(),
   menu_label: z.string(),

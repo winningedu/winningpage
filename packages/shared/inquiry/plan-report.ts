@@ -13,7 +13,7 @@ import {
 export type PlanReportBody = z.input<typeof planReportBody>;
 export type PlanReportResponse = z.output<typeof planReportResponse>;
 
-export const planReportBody = z.object({
+const planReportBody = z.object({
   sessionId: z.string(),
   topicId: z.string(),
 });

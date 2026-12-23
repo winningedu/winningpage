@@ -9,7 +9,12 @@ import * as XLSX from "xlsx";
 import { parseRolloverText } from "#api/_lib/console/rolloverPreview.js";
 
 function readSheet(name: string): string[][] {
-  const path = join(process.cwd(), "apps/web/public/templates", name);
+  const path = join(
+    import.meta.dirname,
+    "../../../..",
+    "apps/web/public/templates",
+    name,
+  );
   const book = XLSX.read(readFileSync(path));
   const sheet = book.Sheets[book.SheetNames[0] as string] as XLSX.WorkSheet;
   return XLSX.utils.sheet_to_json<string[]>(sheet, {
@@ -84,7 +89,8 @@ describe("W11 sample templates", () => {
 
   test("student-roster.xlsx carries data validation: 학년 list of six grades, 반 custom rule (no 반 character), 반 cells text format", () => {
     const template = join(
-      process.cwd(),
+      import.meta.dirname,
+      "../../../..",
       "apps/web/public/templates/student-roster.xlsx",
     );
     const xml = execFileSync(

@@ -60,7 +60,7 @@ export const settlementDaySchema = z.object({
   closable: z.boolean(),
 });
 
-export const settlementDayTotalsSchema = settlementDaySchema.omit({
+const settlementDayTotalsSchema = settlementDaySchema.omit({
   status: true,
   closable: true,
 });
@@ -79,7 +79,7 @@ export const SETTLEMENT_MONTH_NOTE = {
 } as const;
 
 /** 월별 정산 한 줄(REV-07#1). 그 달에 속한 일일 정산 값의 합이다. 줄이 생기는 날(REV-06#1)이 없는 달은 줄이 없다. */
-export const settlementMonthSchema = z.object({
+const settlementMonthSchema = z.object({
   settlement_month: z.string().regex(/^\d{4}-\d{2}$/),
   sale_amount: amount,
   discount_amount: amount,

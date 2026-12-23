@@ -36,7 +36,7 @@ export const reportsQuery = z.object({
 
 const nullableText = z.string().nullable();
 
-export const reportListItemSchema = z.looseObject({
+const reportListItemSchema = z.looseObject({
   sessionId: z.string(),
   topicTitle: nullableText,
   gradeLabel: nullableText,

@@ -10,8 +10,8 @@ export const charCountSchema = z.object({
 });
 
 /** 근거 출처 유형(명세 No.145): P 수행평가, D 심화탐구, A 창체 활동, H 수기 메모, S 학생 입력. */
-export const EVIDENCE_SOURCE_TYPES = ["P", "D", "A", "H", "S"] as const;
-export const EVIDENCE_WEIGHTS = ["main", "sub"] as const;
+const EVIDENCE_SOURCE_TYPES = ["P", "D", "A", "H", "S"] as const;
+const EVIDENCE_WEIGHTS = ["main", "sub"] as const;
 
 /** 문장 하나가 기댄 근거 하나. 한 문장에 여러 개를 붙일 수 있다(명세 No.145, No.85). */
 export const evidenceSchema = z.object({
@@ -32,7 +32,7 @@ export const sentenceSchema = z.object({
   confirmed: z.boolean(),
 });
 
-export const PARAGRAPH_ROLES = ["link", "process", "judgment", "wrap"] as const;
+const PARAGRAPH_ROLES = ["link", "process", "judgment", "wrap"] as const;
 
 export const paragraphSchema = z.object({
   /** 문단 수를 고정하지 않으므로 새 본문에는 없다. 옛 리포트를 읽을 때만 있다. */
@@ -49,7 +49,7 @@ export const generationSectionsSchema = z.object({
 // 검증
 // ---------------------------------------------------------------------------
 
-export const SCORE_ITEM_KEYS = [
+const SCORE_ITEM_KEYS = [
   "judgment",
   "limitation",
   "link",
@@ -59,7 +59,7 @@ export const SCORE_ITEM_KEYS = [
   "next",
   "prompt",
 ] as const;
-export const FORMAT_CHECK_KEYS = [
+const FORMAT_CHECK_KEYS = [
   "target_range",
   "cliche_density",
   "min_length",
@@ -68,7 +68,7 @@ export const FORMAT_CHECK_KEYS = [
   "no_pending_feelings",
   "no_plan_expression",
 ] as const;
-export const MANDATORY_FIX_KEYS = [
+const MANDATORY_FIX_KEYS = [
   "pending_feelings",
   "cliche",
   "judgment_low",

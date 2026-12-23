@@ -292,7 +292,11 @@ test("정적 금지어 위반 0건", () => {
 // 문자열은 그 findBannedPhrases 스캔에 포함된다 — 여기서는 CSS 가 리터럴로 되돌아가지 않았는지
 // (=다시 스캔 밖으로 새지 않았는지) 구조만 확인한다.
 const printCss = readFileSync(
-  join(process.cwd(), "apps/web/src/styles/report-print.css"),
+  join(
+    import.meta.dirname,
+    "../../../..",
+    "apps/web/src/styles/report-print.css",
+  ),
   "utf8",
 );
 test("report-print.css 워터마크는 attr(data-watermark) 주입만 쓴다(CSS 리터럴 재도입 없음)", () => {

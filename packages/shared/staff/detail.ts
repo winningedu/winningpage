@@ -48,7 +48,7 @@ export const staffDetailSchema = z.object({
 });
 
 // 옛 화면은 최대 48행이었다. 200 은 메뉴가 늘어도 여유 있는 상한이다.
-export const PERMISSION_ITEMS_MAX = 200;
+const PERMISSION_ITEMS_MAX = 200;
 
 /** PUT 본문(관리자 개별 권한과 권한 묶음이 같이 쓴다). 항목은 통째로 바뀐다. */
 export const permissionItemsBody = z.strictObject({

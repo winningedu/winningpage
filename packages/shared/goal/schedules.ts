@@ -11,15 +11,10 @@ export type ScheduleDeleteInput = z.input<typeof scheduleDeleteBody>;
 export type GoalSchedule = z.output<typeof scheduleSchema>;
 
 /** sql/74_goal_schedules.sql goal_schedules_category_check 와 같은 4종. */
-export const SCHEDULE_CATEGORIES = [
-  "performance",
-  "exam",
-  "deadline",
-  "etc",
-] as const;
+const SCHEDULE_CATEGORIES = ["performance", "exam", "deadline", "etc"] as const;
 
-export const SCHEDULE_TITLE_MAX_LENGTH = 100;
-export const SCHEDULE_MEMO_MAX_LENGTH = 1000;
+const SCHEDULE_TITLE_MAX_LENGTH = 100;
+const SCHEDULE_MEMO_MAX_LENGTH = 1000;
 
 // 과거 날짜도 허용한다(지난 일정을 기록하고 수정할 수 있어야 한다). 달력에 있는 날짜인지만 본다.
 const dueDate = z
@@ -46,7 +41,7 @@ export const scheduleCreateBody = z.object(fields);
 export const scheduleUpdateBody = z.object({ id, ...fields });
 export const scheduleDeleteBody = z.object({ id });
 
-export const scheduleSchema = z.object({
+const scheduleSchema = z.object({
   id: z.number(),
   title: z.string(),
   category: z.string(),

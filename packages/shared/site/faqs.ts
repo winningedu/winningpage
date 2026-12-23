@@ -3,7 +3,7 @@
 
 import { z } from "zod";
 
-export const faqsItem = z.looseObject({
+const faqsItem = z.looseObject({
   answer: z.string().nullable(),
   category: z.string(),
   content_json: z.unknown().nullable(),

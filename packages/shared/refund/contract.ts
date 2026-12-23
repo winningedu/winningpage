@@ -8,8 +8,6 @@ import {
   refundAmountFields,
 } from "#shared/payment/complete-refund.js";
 
-export type RefundStatus = z.output<typeof refundStatusSchema>;
-
 export type RefundTransitionAction = z.output<
   typeof refundTransitionActionSchema
 >;
@@ -69,7 +67,7 @@ export type RefundCardPaidOn = z.output<typeof refundCardPaidOnSchema>;
 /** 환불 계좌번호의 최대 글자 수. */
 export const ACCOUNT_NUMBER_MAX_LENGTH = 20;
 
-export const refundStatusSchema = z.enum([
+const refundStatusSchema = z.enum([
   "requested",
   "reviewing",
   "approved",
@@ -94,7 +92,7 @@ export const REFUND_WAITING_STATUSES = [
 ] as const;
 
 export const REJECT_REASON_MAX = 200;
-export const TRANSFER_PROOF_MAX = 500;
+const TRANSFER_PROOF_MAX = 500;
 /** refund_requests.admin_memo 의 CHECK(supabase/migrations 의 refund_request_memo)와 같은 상한. */
 export const REFUND_MEMO_MAX = 2000;
 
@@ -102,7 +100,7 @@ export const refundIdParams = z.object({
   id: z.coerce.number().int().positive(),
 });
 
-export const refundTransitionActionSchema = z.enum([
+const refundTransitionActionSchema = z.enum([
   "start_review",
   "approve",
   "reject",
@@ -180,7 +178,7 @@ export const lateCompensationSentSchema = z.object({
  * 자동 취소 실패 신청의 지연배상금(REV-02#1.17, REV-02#1.18). 환불 금액, 최대 환불 금액, 일일 정산에 넣지 않는다.
  * 카드와 간편결제는 대금을 낸 날을 받기 전까지 일수가 0이다.
  */
-export const refundLateCompensationSchema = z.object({
+const refundLateCompensationSchema = z.object({
   route: z.enum(["account", "card"]),
   due_date: z.iso.date(),
   card_paid_on: z.iso.date().nullable(),

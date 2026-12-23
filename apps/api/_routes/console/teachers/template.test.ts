@@ -8,14 +8,16 @@ import { describe, expect, test } from "vitest";
 import * as XLSX from "xlsx";
 
 const TEMPLATE = join(
-  process.cwd(),
+  import.meta.dirname,
+  "../../../../..",
   "apps/web/public/templates/teacher-roster.xlsx",
 );
 
 describe("W15 teacher-roster.xlsx", () => {
   test("has the five columns of the screen and two example rows that carry a name, a phone number, a grade and a class", () => {
     const path = join(
-      process.cwd(),
+      import.meta.dirname,
+      "../../../../..",
       "apps/web/public/templates/teacher-roster.xlsx",
     );
     const book = XLSX.read(readFileSync(path));

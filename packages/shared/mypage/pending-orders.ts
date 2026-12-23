@@ -5,9 +5,7 @@
 import { z } from "zod";
 import { couponRedemption, orderItem } from "#shared/mypage/orders.js";
 
-export type MyPendingOrder = z.output<typeof myPendingOrder>;
-
-export const myPendingOrder = z.object({
+const myPendingOrder = z.object({
   id: z.string(),
   order_name: z.string().nullable(),
   amount: z.number(),

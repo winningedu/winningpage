@@ -21,8 +21,8 @@ export type ResultsBulk = z.output<typeof resultsBulkSchema>;
 export type GuidelinesBulk = z.output<typeof guidelinesBulkSchema>;
 
 /** 공개 연도 범위. */
-export const ADMISSION_YEAR_MIN = 2000;
-export const ADMISSION_YEAR_MAX = 2100;
+const ADMISSION_YEAR_MIN = 2000;
+const ADMISSION_YEAR_MAX = 2100;
 /** 입결정보 일괄 반영 한 번에 보내는 행 상한(브라우저 청크 크기와 같다). */
 export const RESULTS_BULK_MAX_ITEMS = 500;
 /** 입결정보 한 쪽 행 수(PostgREST 한 번에 돌려주는 상한). */

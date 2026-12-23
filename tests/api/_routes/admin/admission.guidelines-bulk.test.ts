@@ -1,29 +1,29 @@
 // PUT /api/admin/admission/guidelines/bulk 계약 검증. 대입모집요강 행을 (연도, 대학) 키로 한 번에 upsert 한다.
 
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { HWP_SECTION_JSON_KEYS } from "@/lib/admissionDoc.js";
-import { HWP_SECTION_HTML_KEYS } from "@/lib/admissionParsing.js";
 import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../../../apps/api/_lib/console/consoleTestKit.js";
+} from "@winning/api/_lib/console/consoleTestKit.js";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { HWP_SECTION_JSON_KEYS } from "@/lib/admissionDoc.js";
+import { HWP_SECTION_HTML_KEYS } from "@/lib/admissionParsing.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../../../apps/api/_lib/supabaseAdmin.js", () => ({
+vi.mock("@winning/api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
+import { callRoute } from "@winning/api/_lib/adminRoute.testkit.js";
+import { app } from "@winning/api/_routes/app.js";
 import { guidelinesBulkSchema } from "@winning/shared/admission/contract.js";
 import {
   SECTION_HTML_KEYS,
   SECTION_JSON_KEYS,
 } from "@winning/shared/admission/guidelineRow.js";
-import { callRoute } from "../../../../apps/api/_lib/adminRoute.testkit.js";
-import { app } from "../../../../apps/api/_routes/app.js";
 
 const handler = { app, path: "/api/admin/admission/guidelines/bulk" };
 

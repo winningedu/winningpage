@@ -24,16 +24,15 @@ import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { createClient } from "@supabase/supabase-js";
-import * as XLSX from "xlsx";
-
 import {
   ADMISSION_GUIDELINE_BULK_XLSX_COLUMNS,
   exportAdmissionRowsToXlsx,
   parseAdmissionRowsFromXlsx,
-} from "../apps/web/src/lib/admissionBulkXlsx.js";
-import { HWP_SECTION_JSON_KEYS } from "../apps/web/src/lib/admissionDoc.ts";
-import { clean } from "../apps/web/src/lib/admissionParsing.js";
-import { TRUNCATION_MARKER } from "../apps/web/src/lib/xlsx/cells.js";
+} from "@winning/web/src/lib/admissionBulkXlsx.js";
+import { HWP_SECTION_JSON_KEYS } from "@winning/web/src/lib/admissionDoc.ts";
+import { clean } from "@winning/web/src/lib/admissionParsing.js";
+import { TRUNCATION_MARKER } from "@winning/web/src/lib/xlsx/cells.js";
+import * as XLSX from "xlsx";
 
 const DEV_PROJECT_REF = "gjowqdiopinhixfivnkx";
 const DEFAULT_KEYS_FILE = fileURLToPath(
@@ -45,8 +44,8 @@ const JSON_COLUMNS = Object.values(HWP_SECTION_JSON_KEYS);
 // admissionBulkXlsx.js는 CATEGORY_KEYS를 export하지 않는다 —
 // HWP_SECTION_JSON_KEYS의 키가 곧 6개 raw 카테고리 컬럼명과 같다
 // (admissionDoc.js 참고).
-/** @typedef {import("../apps/web/src/lib/admissionDoc.ts").SectionKey} SectionKey */
-/** @typedef {import("../apps/web/src/lib/admissionDoc.ts").AdmissionDoc} AdmissionDoc */
+/** @typedef {import("@winning/web/src/lib/admissionDoc.ts").SectionKey} SectionKey */
+/** @typedef {import("@winning/web/src/lib/admissionDoc.ts").AdmissionDoc} AdmissionDoc */
 /** @typedef {{ chips: { label?: string, value?: string }[] }} ChipsCell */
 const CATEGORY_RAW_KEYS = /** @type {SectionKey[]} */ (
   Object.keys(HWP_SECTION_JSON_KEYS)
@@ -62,10 +61,10 @@ const CATEGORY_RAW_KEYS = /** @type {SectionKey[]} */ (
  * blocks 구조를 다루는 도메인 타입(AdmissionDoc)으로 다뤄야 해서 Pick 대신
  * 명시 override로 유지한다.
  */
-/** @typedef {import("../packages/core/db/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
+/** @typedef {import("@winning/core/db/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
 /**
  * @typedef {Pick<ResourceTableRow, "id" | "admission_year" | "university_name" | "university_key" | "region" | "recruitment_quota"> & {
- *   recruitment_quota_json: import("../apps/web/src/lib/admissionDoc.ts").AdmissionDoc | null,
+ *   recruitment_quota_json: import("@winning/web/src/lib/admissionDoc.ts").AdmissionDoc | null,
  * } & Record<string, unknown>} ResourceRow
  */
 

@@ -3,9 +3,6 @@
 import { z } from "zod";
 import { changeReason } from "#shared/access-log/contract.js";
 
-export type InviteMemberErrorCode =
-  (typeof INVITE_MEMBER_ERROR)[keyof typeof INVITE_MEMBER_ERROR];
-
 /** 브라우저가 보내는 모양. */
 export type InviteInput = z.input<typeof inviteBody>;
 
@@ -19,15 +16,15 @@ export const INVITE_MEMBER_ERROR = {
   NEEDS_CONFIRM: "NEEDS_CONFIRM",
 } as const;
 
-export const INVITE_EMAIL_MESSAGE = "이메일을 확인해 주세요.";
+const INVITE_EMAIL_MESSAGE = "이메일을 확인해 주세요.";
 // ⚠️ 이름은 필수다. 초대로 만든 계정은 profiles.name 이 비는데, 그러면
 //   ① 직원 목록의 「직원명」이 '-' 로 남고
 //   ② 헤더가 로그인 상태를 이름 유무로 판정해서(Header.tsx) 그 사람에게는
 //      이름 칩, 마이 메뉴, 「관리자」 버튼이 통째로 사라진다. 로그인은 됐는데
 //      화면만 비로그인처럼 보인다(2026-08-23 실측).
 //   헤더 쪽 판정은 다른 담당 영역이라, 이름을 처음부터 채워 원인을 없앤다.
-export const INVITE_NAME_MESSAGE = "이름을 입력해 주세요.";
-export const INVITE_ROLE_MESSAGE = "권한 묶음을 선택해 주세요.";
+const INVITE_NAME_MESSAGE = "이름을 입력해 주세요.";
+const INVITE_ROLE_MESSAGE = "권한 묶음을 선택해 주세요.";
 
 /** POST 본문. 모르는 키는 400 이다. */
 export const inviteBody = z.strictObject({

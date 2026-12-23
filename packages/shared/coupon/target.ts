@@ -7,7 +7,7 @@ type TargetInput = z.output<z.ZodObject<typeof couponTargetFields>>;
 export const COUPON_GRANT_TYPES = ["auto", "granted"] as const;
 
 /** 지정 발행의 발행 대상: 전체 고객, 특정 그룹(소속 여러 곳), 특정 고객(한 명). NULL 은 대상을 정하지 않는 쿠폰이다. */
-export const COUPON_TARGET_TYPES = ["all", "group", "customer"] as const;
+const COUPON_TARGET_TYPES = ["all", "group", "customer"] as const;
 
 export const couponTargetFields = {
   tenant_id: z.uuid().nullable(),

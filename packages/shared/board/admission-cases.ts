@@ -4,16 +4,9 @@
 import { z } from "zod";
 
 export type CaseCategory = (typeof CASE_CATEGORIES)[number];
-export type AdmissionPostRow = z.output<typeof admissionPostRowSchema>;
-export type AcceptanceRateRow = z.output<typeof acceptanceRateRowSchema>;
 export type AdmissionCaseLogoRow = z.output<typeof admissionCaseLogoRowSchema>;
-export type SpecialHighschoolCaseRow = z.output<
-  typeof specialHighschoolCaseRowSchema
->;
 
 export const CASE_CATEGORIES = ["susi", "jungsi"] as const;
-
-export const HERO_SCOPE_KEYS = ["susi-jungsi", "special-highschool"] as const;
 
 // admission_posts 행. id 는 bigint PK 다(uuid 가 아니다). 화면이 읽는 열만 적고 나머지는 그대로 둔다.
 const admissionPostRowSchema = z.looseObject({

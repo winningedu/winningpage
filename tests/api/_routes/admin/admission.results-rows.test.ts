@@ -1,24 +1,24 @@
 // GET /api/admin/admission/results/rows 계약 검증. id 순으로 1000행씩 쪽을 나눠 읽는다.
 
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { ADMISSION_RESULTS_BULK_XLSX_COLUMNS } from "@/lib/admissionResultsBulkXlsx.js";
 import {
   createFakeAdmin,
   createKitState,
   type KitState,
-} from "../../../../apps/api/_lib/console/consoleTestKit.js";
+} from "@winning/api/_lib/console/consoleTestKit.js";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { ADMISSION_RESULTS_BULK_XLSX_COLUMNS } from "@/lib/admissionResultsBulkXlsx.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../../../apps/api/_lib/supabaseAdmin.js", () => ({
+vi.mock("@winning/api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
+import { callRoute } from "@winning/api/_lib/adminRoute.testkit.js";
+import { app } from "@winning/api/_routes/app.js";
 import { resultsRowsSchema } from "@winning/shared/admission/contract.js";
-import { callRoute } from "../../../../apps/api/_lib/adminRoute.testkit.js";
-import { app } from "../../../../apps/api/_routes/app.js";
 
 const handler = { app, path: "/api/admin/admission/results/rows" };
 

@@ -117,7 +117,9 @@ describe("GET /api/cron/b2b-retention-purge", () => {
   });
 
   test("vercel.json 에 매일 04:40 KST(19:40 UTC) 일정이 등록돼 있다", () => {
-    const { crons } = JSON.parse(readFileSync("vercel.json", "utf8")) as {
+    const { crons } = JSON.parse(
+      readFileSync(`${import.meta.dirname}/../../../vercel.json`, "utf8"),
+    ) as {
       crons: { path: string; schedule: string }[];
     };
 

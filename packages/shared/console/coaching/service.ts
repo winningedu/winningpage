@@ -37,7 +37,7 @@ const diagnosisBarSchema = z.object({
   target: z.number().optional(),
 });
 
-export const serviceDetailSchema = z.object({
+const serviceDetailSchema = z.object({
   service: serviceKeySchema,
   title: z.string(),
   metrics: z.array(

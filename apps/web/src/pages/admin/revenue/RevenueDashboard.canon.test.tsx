@@ -125,7 +125,10 @@ test("프로그램별 매출 비중 블록이 대시보드 안에 있다(REV-01#
 
 test("정산 총괄표는 인쇄할 때 이 영역만 A4 세로 한 장으로 찍는다(REV-01#11.1)", () => {
   renderDashboard();
-  const css = readFileSync(`${process.cwd()}/apps/web/src/index.css`, "utf8");
+  const css = readFileSync(
+    `${import.meta.dirname}/../../../../../../apps/web/src/index.css`,
+    "utf8",
+  );
   const print = css.slice(css.indexOf("@media print"));
 
   expect(document.querySelector("[data-print-root]")).not.toBeNull();

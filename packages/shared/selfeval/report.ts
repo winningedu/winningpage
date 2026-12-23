@@ -9,7 +9,7 @@ export type ReportViewShape = z.output<typeof reportViewSchema>;
 /** 꼬리표 문자열. 예: P1, D2, A1, H3. */
 const tagSchema = z.string();
 
-export const REPORT_STEP_KEYS = [
+const REPORT_STEP_KEYS = [
   "diagnosis",
   "goal",
   "growth",
@@ -227,7 +227,7 @@ export const reportQuery = z.object({ sessionId: z.guid() });
 export const reportBody = z.object({ sessionId: z.guid() });
 
 /** building 은 저장되지 않고, 선점이 진행 중일 때 읽기가 돌려준다. */
-export const REPORT_VIEW_STATUSES = ["ready", "failed", "building"] as const;
+const REPORT_VIEW_STATUSES = ["ready", "failed", "building"] as const;
 
 export const reportViewSchema = z.looseObject({
   sessionId: z.string(),
