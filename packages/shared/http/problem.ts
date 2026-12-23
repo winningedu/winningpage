@@ -8,7 +8,7 @@ export type Problem = z.infer<typeof problemSchema>;
 export const PROBLEM_CONTENT_TYPE = "application/problem+json";
 
 /** 검증 실패(400 VALIDATION_FAILED)의 필드별 오류. 경로는 점으로 이은 zod 경로다(루트는 빈 문자열). */
-export const problemErrorSchema = z.object({
+const problemErrorSchema = z.object({
   path: z.string(),
   message: z.string(),
 });

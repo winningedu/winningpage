@@ -2,13 +2,13 @@
 // config 는 사이트(VITE_SITE)마다 다르게 만들어질 수 있어 사이트 키마다 새로 불러 비교한다.
 
 import { readFileSync } from "node:fs";
-import { SITES } from "@winning/core/sites/sites.js";
-import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   PROTECTED_COLUMNS,
   SECTION_PAGE_SIZE,
   SECTIONS,
-} from "../../../../apps/api/_lib/admin-sections/registry.js";
+} from "@winning/api/_lib/admin-sections/registry.js";
+import { SITES } from "@winning/core/sites/sites.js";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 interface Field {
   key: string;
@@ -55,7 +55,7 @@ async function loadConfigs(): Promise<Record<string, BrowserConfig>> {
   const all: Record<string, BrowserConfig> = {};
   for (const name of CONFIG_FILES) {
     const mod = (await import(
-      `../../../../apps/web/src/pages/admin/configs/${name}.ts`
+      `@winning/web/src/pages/admin/configs/${name}.ts`
     )) as Record<string, unknown>;
     for (const value of Object.values(mod)) {
       if (value && typeof value === "object") Object.assign(all, value);

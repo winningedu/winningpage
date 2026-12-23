@@ -10,7 +10,6 @@ export type PricingTable = Record<string, ModelPricing>;
 
 /** 브라우저가 보내는 모양. */
 export type PricingBodyInput = z.input<typeof pricingBody>;
-export type SummaryTotals = z.infer<typeof summaryMetricsSchema>;
 export type SummaryItem = z.infer<typeof summaryItemSchema>;
 export type SummaryResponse = z.infer<typeof summarySchema>;
 export type CallItem = z.infer<typeof callItemSchema>;
@@ -113,7 +112,7 @@ const nullableNumber = z.number().nullable();
 const nullableString = z.string().nullable();
 
 // 비율은 분모(호출 수)가 0 이면 서버가 null 로 돌려준다.
-export const summaryMetricsSchema = z.object({
+const summaryMetricsSchema = z.object({
   calls: z.number(),
   okCalls: z.number(),
   errorCalls: z.number(),
@@ -131,7 +130,7 @@ export const summaryMetricsSchema = z.object({
   models: z.array(z.string()),
 });
 
-export const summaryItemSchema = summaryMetricsSchema.extend({
+const summaryItemSchema = summaryMetricsSchema.extend({
   day: z.string(),
   service: z.string(),
 });
@@ -189,7 +188,7 @@ export const callsPageSchema = z.object({
   pageSize: z.number(),
 });
 
-export const citationItemSchema = z.object({
+const citationItemSchema = z.object({
   resourceId: z.string(),
   title: z.string(),
   knowledgeType: z.string(),
@@ -202,7 +201,7 @@ export const citationItemSchema = z.object({
 
 export const citationsSchema = z.object({ items: z.array(citationItemSchema) });
 
-export const modelPricingSchema = z.object({
+const modelPricingSchema = z.object({
   input_usd_per_1m: z.number(),
   output_usd_per_1m: z.number(),
   cached_input_usd_per_1m: z.number(),

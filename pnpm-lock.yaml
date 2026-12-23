@@ -243,6 +243,9 @@ importers:
       '@vitest/coverage-v8':
         specifier: ^5.1.1
         version: 5.1.1(vitest@5.1.1)
+      '@winning/shared':
+        specifier: workspace:*
+        version: link:packages/shared
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -491,6 +494,15 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.0)
+      '@winning/api':
+        specifier: workspace:*
+        version: link:../apps/api
+      '@winning/core':
+        specifier: workspace:*
+        version: link:../packages/core
+      '@winning/web':
+        specifier: workspace:*
+        version: link:../apps/web
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -542,6 +554,9 @@ importers:
       '@winning/shared':
         specifier: workspace:*
         version: link:../packages/shared
+      '@winning/web':
+        specifier: workspace:*
+        version: link:../apps/web
       react:
         specifier: 'catalog:'
         version: 19.3.1

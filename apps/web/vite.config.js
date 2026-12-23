@@ -13,7 +13,7 @@ const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 // 값을 다시 확인하지만, 여기서 먼저 막아야 값이 빠진 빌드가 배포까지 가지 않는다.
 //
 // defineConfig를 함수 형태(mode 콜백)로 바꾸지 않고 플러그인 훅으로 구현한다 —
-// vitest.config.ts가 mergeConfig(viteConfig, ...)로 이 파일을 그대로 물려받는데,
+// 루트 vitest.base.ts가 mergeConfig(viteConfig, ...)로 이 파일을 그대로 물려받는데,
 // mergeConfig는 콜백 형태 config를 병합하지 못한다("Cannot merge config in form
 // of callback"). 플러그인의 config 훅은 정적 객체 export를 유지한 채로 mode를
 // 받을 수 있어 이 제약을 피한다.

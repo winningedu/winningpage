@@ -8,10 +8,9 @@ import {
 
 export type ImportMode = z.output<typeof importRequestSchema>["mode"];
 export type ImportRequest = z.input<typeof importRequestSchema>;
-export type ImportOutcome = z.output<typeof importResponseSchema>;
 
 /** 클라이언트가 나눠 보내는 한 번의 행 수 상한(설계 R7). */
-export const MAX_IMPORT_ROWS = 20;
+const MAX_IMPORT_ROWS = 20;
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

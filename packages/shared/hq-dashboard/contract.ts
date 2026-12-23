@@ -12,11 +12,8 @@ export type HqTenants = z.output<typeof hqTenantsSchema>;
 export type HqUsageRow = z.output<typeof hqUsageRowSchema>;
 export type HqUsage = z.output<typeof hqUsageSchema>;
 export type LoginSource = z.output<typeof loginSourceSchema>;
-export type LoginBucket = z.output<typeof loginBucketSchema>;
 export type LoginStatsResponse = z.output<typeof loginStatsSchema>;
-export type LoginLogItem = z.output<typeof loginLogItemSchema>;
 export type LoginLogResponse = z.output<typeof loginLogSchema>;
-export type HqTrendBucket = z.output<typeof hqTrendBucketSchema>;
 export type HqTrendsResponse = z.output<typeof hqTrendsSchema>;
 export type HqB2cResponse = z.output<typeof hqB2cSchema>;
 
@@ -25,8 +22,8 @@ export const HQ_LOGIN_LOG_PAGE_SIZE = 50;
 
 export const GRAINS = ["day", "week", "month"] as const;
 export const MAU_MODES = ["calendar", "rolling30"] as const;
-export const LOGIN_SCOPES = ["all", "b2c"] as const;
-export const LOGIN_VIEWS = ["stats", "log"] as const;
+const LOGIN_SCOPES = ["all", "b2c"] as const;
+const LOGIN_VIEWS = ["stats", "log"] as const;
 
 // ---------------------------------------------------------------------------
 // 요청
@@ -65,7 +62,7 @@ export const loginsQuery = statsQuery.extend({
 // 응답
 // ---------------------------------------------------------------------------
 
-export const contractStatusSchema = z.enum([
+const contractStatusSchema = z.enum([
   "trial",
   "none",
   "upcoming",
@@ -119,7 +116,7 @@ export const hqTenantsSchema = z.object({
 });
 
 /** 기관 한 곳, 서비스 하나(목표관리 제외 5개)의 사용량. 한도는 학생 단위라 기관 전체 % 는 없다(Q6). */
-export const hqUsageRowSchema = z.object({
+const hqUsageRowSchema = z.object({
   tenantId: z.string(),
   programKey: z.string(),
   /** 기관 설정 행이 있고 켜져 있다. */
@@ -140,13 +137,13 @@ export const hqUsageSchema = z.object({
   items: z.array(hqUsageRowSchema),
 });
 
-export const loginSourceSchema = z.enum(["measured", "estimated", "none"]);
+const loginSourceSchema = z.enum(["measured", "estimated", "none"]);
 
-export const grainSchema = z.enum(GRAINS);
-export const mauModeSchema = z.enum(MAU_MODES);
-export const byMemberTypeSchema = z.record(z.string(), z.number());
+const grainSchema = z.enum(GRAINS);
+const mauModeSchema = z.enum(MAU_MODES);
+const byMemberTypeSchema = z.record(z.string(), z.number());
 
-export const loginBucketSchema = z.object({
+const loginBucketSchema = z.object({
   start: z.string(),
   end: z.string(),
   source: loginSourceSchema,
@@ -180,7 +177,7 @@ export const loginStatsSchema = z.object({
   }),
 });
 
-export const loginLogItemSchema = z.object({
+const loginLogItemSchema = z.object({
   profileId: z.string(),
   /** 보는 사람 시간대의 날(YYYY-MM-DD). */
   loginDate: z.string(),
@@ -202,7 +199,7 @@ export const loginLogSchema = z.object({
   items: z.array(loginLogItemSchema),
 });
 
-export const hqTrendBucketSchema = z.object({
+const hqTrendBucketSchema = z.object({
   start: z.string(),
   end: z.string(),
   signups: z.number(),

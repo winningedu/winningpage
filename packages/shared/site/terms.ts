@@ -8,7 +8,7 @@ export const termsQuery = z.object({
   codes: z.string().min(1),
 });
 
-export const termsItem = z.looseObject({
+const termsItem = z.looseObject({
   code: z.string(),
   title: z.string(),
   content: z.string().nullable(),

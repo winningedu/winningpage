@@ -1,15 +1,15 @@
+import {
+  BODY_CONDITIONS,
+  CONDITION_LABELS,
+  REASON_LABELS,
+  TASK_LABELS,
+} from "@winning/api/_routes/goal/daily-record.js";
 import { describe, expect, test } from "vitest";
 import {
   CONDITION_OPTIONS,
   DISTURBANCE_OPTIONS,
   STUDY_ITEM_OPTIONS,
 } from "@/components/goal/studyRecordOptions";
-import {
-  BODY_CONDITIONS,
-  CONDITION_LABELS,
-  REASON_LABELS,
-  TASK_LABELS,
-} from "../../../../apps/api/_routes/goal/daily-record";
 
 // apps/api/_routes/goal/daily-record.ts 의 화이트리스트(코드값 → 한글 라벨)가 클라이언트
 // studyRecordOptions.ts 의 옵션과 글자 단위로 어긋나면, bonusV2.ts의 태그 가산

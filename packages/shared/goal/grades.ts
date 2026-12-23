@@ -10,7 +10,7 @@ export type GoalGradeType = z.input<typeof type>;
 
 export type GoalGradeRecord = z.output<typeof gradeRecord>;
 
-export const GRADE_TYPES = ["naesin", "mock"] as const;
+const GRADE_TYPES = ["naesin", "mock"] as const;
 
 const type = z.enum(GRADE_TYPES);
 
@@ -18,7 +18,7 @@ const type = z.enum(GRADE_TYPES);
 const subjectScores = z.record(z.string(), z.union([z.number(), z.string()]));
 
 /** 내신은 enteredAt(입력일), 모의고사는 examDate(응시일)를 싣는다. */
-export const gradeEntry = z.object({
+const gradeEntry = z.object({
   term: z.string(),
   enteredAt: z.string().optional(),
   examDate: z.string().optional(),
@@ -35,7 +35,7 @@ export const gradeUpdateBody = z.object({
 export const gradeDeleteBody = z.object({ type, term: z.string() });
 
 /** 저장된 회차 하나. 온보딩이 쓰는 jsonb 와 같은 어휘(value, none)를 쓴다. */
-export const gradeRecord = z.object({
+const gradeRecord = z.object({
   term: z.string(),
   enteredAt: z.string().optional(),
   examDate: z.string().optional(),

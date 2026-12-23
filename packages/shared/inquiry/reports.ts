@@ -24,9 +24,7 @@ export type ArchivedItem = z.output<typeof archivedItemSchema>;
 export type ReportsListResponse = z.output<typeof reportsListResponse>;
 export type ReportsDetailResponse = z.output<typeof reportsDetailResponse>;
 
-export const reportsQuery = z.object({ sessionId: z.string().optional() });
-
-export const reportsListItemSchema = z.object({
+const reportsListItemSchema = z.object({
   sessionId: z.string(),
   completedAt: z.string(),
   area: areaSchema,
@@ -38,7 +36,7 @@ export const reportsListItemSchema = z.object({
   label: submissionLabelSchema,
 });
 
-export const openItemSchema = z.object({
+const openItemSchema = z.object({
   sessionId: z.string(),
   currentStep: screenStepSchema,
   area: areaSchema,
@@ -48,7 +46,7 @@ export const openItemSchema = z.object({
   lastActivityAt: z.string(),
 });
 
-export const archivedItemSchema = z.object({
+const archivedItemSchema = z.object({
   sessionId: z.string(),
   area: areaSchema,
   subject: z.string().nullable(),

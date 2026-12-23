@@ -4,12 +4,6 @@
 import { z } from "zod";
 import { usageLimit } from "#shared/tenants/detail.js";
 
-export type StudentMoveErrorCode =
-  (typeof STUDENT_MOVE_ERROR)[keyof typeof STUDENT_MOVE_ERROR];
-
-/** 브라우저가 보내는 모양. */
-export type MoveStudentInput = z.input<typeof moveStudentBody>;
-
 /** 브라우저가 보내는 모양. */
 export type PutStudentUsageInput = z.input<typeof putStudentUsageBody>;
 
@@ -19,7 +13,7 @@ export type StudentUsage = z.output<typeof studentUsageSchema>;
 export type StudentUsageSaved = z.output<typeof studentUsageSavedSchema>;
 
 /** 학생 이용 횟수 조정을 한 번에 저장하는 최대 행 수. */
-export const STUDENT_USAGE_MAX_ROWS = 5000;
+const STUDENT_USAGE_MAX_ROWS = 5000;
 
 /** 학생 이동 라우트의 도메인 problem code. 공통 코드는 packages/shared/http/codes.ts 다. */
 export const STUDENT_MOVE_ERROR = {

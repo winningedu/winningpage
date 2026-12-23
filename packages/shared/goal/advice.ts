@@ -9,7 +9,7 @@ export type AdviceBodyInput = z.input<typeof adviceBody>;
 
 export type GoalAdvicePayload = z.output<typeof advicePayload>;
 
-export const ADVICE_SOURCES = ["intake", "daily"] as const;
+const ADVICE_SOURCES = ["intake", "daily"] as const;
 
 export const adviceBody = z.object({ source: z.enum(ADVICE_SOURCES) });
 
@@ -33,4 +33,5 @@ export const adviceGetResponse = withNotAllowed(
   }),
 );
 
+/** @alias POST 응답은 조언 한 건이다. */
 export const advicePostResponse = advicePayload;

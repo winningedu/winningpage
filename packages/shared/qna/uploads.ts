@@ -9,12 +9,7 @@ export type QnaMime = (typeof QNA_MIME_TYPES)[number];
 export type QnaUploadErrorCode =
   (typeof QNA_UPLOAD_ERROR)[keyof typeof QNA_UPLOAD_ERROR];
 
-/** 브라우저가 보내는 모양. */
-export type UploadUrlInput = z.input<typeof uploadUrlBody>;
-
 export type UploadUrlBody = z.output<typeof uploadUrlBody>;
-
-export type UploadUrlResult = z.output<typeof uploadUrlResponse>;
 
 export type AttachmentUrl = z.output<typeof attachmentUrlSchema>;
 

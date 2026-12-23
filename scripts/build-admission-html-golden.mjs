@@ -60,7 +60,7 @@ import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
-import admissionHwpSections from "../apps/web/src/data/admissionHwpSections.json" with {
+import admissionHwpSections from "@winning/web/src/data/admissionHwpSections.json" with {
   type: "json",
 };
 import {
@@ -69,7 +69,7 @@ import {
   buildRecruitmentResultHtml,
   clean,
   HWP_SECTION_HTML_KEYS,
-} from "../apps/web/src/lib/admissionParsing.js";
+} from "@winning/web/src/lib/admissionParsing.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
@@ -81,7 +81,7 @@ const DEFAULT_FULL_OUT_PATH = path.join(
   REPO_ROOT,
   ".golden-cache/admission-html-golden.full.json",
 );
-/** @typedef {import("../apps/web/src/lib/admissionDoc.js").SectionKey} SectionKey */
+/** @typedef {import("@winning/web/src/lib/admissionDoc.js").SectionKey} SectionKey */
 /**
  * @typedef {{
  *   rawSectionHtml: string,

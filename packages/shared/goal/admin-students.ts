@@ -6,7 +6,6 @@ export type GoalStudentFilter = (typeof GOAL_STUDENT_FILTERS)[number];
 
 export type GoalStudentRow = z.output<typeof goalStudentRowSchema>;
 export type GoalStateRow = z.output<typeof goalStateRowSchema>;
-export type GoalProfileRow = z.output<typeof goalProfileRowSchema>;
 export type GoalListRow = z.output<typeof goalListRowSchema>;
 export type GoalProbabilityLogRow = z.output<
   typeof goalProbabilityLogRowSchema
@@ -20,7 +19,7 @@ export type GoalListParams = Required<z.output<typeof goalStudentsQuery>>;
 // 요청
 // ---------------------------------------------------------------------------
 
-export const GOAL_STUDENT_FILTERS = [
+const GOAL_STUDENT_FILTERS = [
   "all",
   "awaiting_cuts",
   "noSubmitToday",
@@ -37,8 +36,8 @@ export const goalStudentsQuery = z.object({
 export const goalStudentParams = z.object({ id: z.string().uuid() });
 
 /** 화면의 더보기 한 번이 30건씩 늘고, 상한은 남용 방지용이다. */
-export const GOAL_RECORDS_DEFAULT_LIMIT = 30;
-export const GOAL_RECORDS_MAX_LIMIT = 1000;
+const GOAL_RECORDS_DEFAULT_LIMIT = 30;
+const GOAL_RECORDS_MAX_LIMIT = 1000;
 
 export const goalRecordsQuery = z.object({
   limit: z.coerce
@@ -65,7 +64,7 @@ export const resetStudentBody = z.object({ profileId: z.string().uuid() });
 const numeric = z.union([z.number(), z.string()]).nullish();
 const nullableText = z.string().nullish();
 
-export const goalStudentRowSchema = z.looseObject({
+const goalStudentRowSchema = z.looseObject({
   profile_id: z.string(),
   grade: nullableText,
   school_type: nullableText,
@@ -95,7 +94,7 @@ export const goalStudentRowSchema = z.looseObject({
   actual_start_date: nullableText,
 });
 
-export const goalStateRowSchema = z.looseObject({
+const goalStateRowSchema = z.looseObject({
   profile_id: z.string(),
   status: nullableText,
   record_count: z.number().nullish(),
@@ -107,19 +106,19 @@ export const goalStateRowSchema = z.looseObject({
   min_jungsi: z.number().nullish(),
 });
 
-export const goalProfileRowSchema = z.looseObject({
+const goalProfileRowSchema = z.looseObject({
   id: z.string(),
   name: nullableText,
   phone: nullableText,
   email: nullableText,
 });
 
-export const goalListRowSchema = goalStateRowSchema.extend({
+const goalListRowSchema = goalStateRowSchema.extend({
   student: goalStudentRowSchema.nullable(),
   profile: goalProfileRowSchema.nullable(),
 });
 
-export const goalProbabilityLogRowSchema = z.looseObject({
+const goalProbabilityLogRowSchema = z.looseObject({
   // goal_probability_logs.id 는 identity 정수 PK 다.
   id: z.number(),
   created_at: nullableText,
@@ -131,7 +130,7 @@ export const goalProbabilityLogRowSchema = z.looseObject({
   source_record_id: z.union([z.string(), z.number()]).nullish(),
 });
 
-export const goalDailyRecordRowSchema = z.looseObject({
+const goalDailyRecordRowSchema = z.looseObject({
   // goal_daily_records.id 도 identity 정수 PK 다.
   id: z.number(),
   record_index: z.number().nullish(),
@@ -150,7 +149,7 @@ export const goalDailyRecordRowSchema = z.looseObject({
   delta_min_jungsi: z.number().nullish(),
 });
 
-export const goalUniversityCutRowSchema = z.looseObject({
+const goalUniversityCutRowSchema = z.looseObject({
   avg_cut: z.number().nullish(),
   source: nullableText,
   source_year: numeric,

@@ -7,7 +7,7 @@ import { activityFieldsSchema } from "#shared/inquiry/contract.js";
 export type FinalizeBody = z.input<typeof finalizeBody>;
 export type FinalizeResponse = z.output<typeof finalizeResponse>;
 
-export const finalizeBody = z.object({
+const finalizeBody = z.object({
   sessionId: z.string(),
   fields: activityFieldsSchema,
 });

@@ -28,7 +28,7 @@ export const coachingReportQuerySchema = z.object({
 });
 
 /** 목표관리: 학생 월별 성장 리포트(GET /api/goal/report?type=monthly 와 같은 본문). 선택 가능한 달 목록(periodOptions)과 지금 달(activePeriod)이 본문에 들어 있다. */
-export const goalReportSchema = z.object({
+const goalReportSchema = z.object({
   service: z.literal("goal"),
   title: z.string(),
   report: goalReportPayload,

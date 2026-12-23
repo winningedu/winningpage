@@ -17,7 +17,7 @@ export const memoSaveRequestSchema = z.object({
   requestId: z.guid(),
 });
 
-export const memoItemSchema = z.object({
+const memoItemSchema = z.object({
   id: z.string(),
   body: z.string(),
   createdAt: z.string(),

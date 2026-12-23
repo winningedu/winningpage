@@ -13,7 +13,7 @@ export const classesQuerySchema = z.object({
     .optional(),
 });
 
-export const classOptionSchema = z.object({
+const classOptionSchema = z.object({
   id: z.string(),
   /** 학년 없는 다학년 학급은 null. */
   grade: z.string().nullable(),

@@ -57,7 +57,7 @@ const entryProfileSchema = z.looseObject({
   universities: z.array(z.string()),
 });
 
-export const sessionListItemSchema = z.looseObject({
+const sessionListItemSchema = z.looseObject({
   id: z.string(),
   status: sessionStatusSchema,
   currentStep: sessionStepSchema,

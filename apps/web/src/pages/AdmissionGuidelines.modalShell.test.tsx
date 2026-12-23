@@ -50,7 +50,7 @@
 // 새 파이프라인의 두 가지 제약과 해법
 // -------------------------------------
 // 1. esbuild와 jsdom 전역의 충돌. 이 파일의 vitest 환경은 프로젝트 기본값인
-//    jsdom(vitest.config.ts) — Base UI Dialog가 실제 Portal을 마운트하려면
+//    jsdom(vitest.dom.ts) — Base UI Dialog가 실제 Portal을 마운트하려면
 //    `document`가 있어야 하므로 이제는 필수다. 문제는 `import * as esbuild
 //    from "esbuild"` 자체가 jsdom 환경에서 즉시 던진다는 것이다(jsdom이 패치한
 //    전역 TextEncoder가 esbuild의 자체 무결성 검사

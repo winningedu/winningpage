@@ -7,8 +7,6 @@ import { quotaSnapshotSchema } from "#shared/program-quota/contract.js";
 /** 브라우저가 보내는 모양. */
 export type SelfevalGrantInput = z.input<typeof selfevalGrantBody>;
 
-export type SelfevalRecoverInput = z.input<typeof selfevalRecoverBody>;
-
 export type SelfevalGrantResult = z.output<typeof selfevalGrantResultSchema>;
 
 export type SelfevalRecoverResult = z.output<
