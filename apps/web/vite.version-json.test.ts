@@ -29,7 +29,9 @@ describe("versionJson", () => {
 
   it("vite 설정에 붙어 있다", async () => {
     const config = (await import("./vite.config.js")).default;
-    const names = config.plugins.flat().map((plugin) => plugin?.name);
+    const names = (config.plugins ?? [])
+      .flat()
+      .map((plugin) => (plugin && "name" in plugin ? plugin.name : undefined));
     expect(names).toContain("version-json");
   });
 });
