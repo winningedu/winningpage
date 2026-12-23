@@ -13,8 +13,9 @@
 //   sharedTypeOutsideTypesFile
 //                             types.ts, shared/ 밖 파일에서 export 한 타입을 다른 두 파일 이상이 import 하는 경우(선언마다 1).
 //                             둘 이상이 쓰는 타입은 <도메인>/types.ts, 여러 도메인이 쓰면 shared/ 에 둔다.
-//                             import 그래프는 git 추적 파일의 상대 경로, @/ 별칭(src/*), #shared/, #core/, #api/ 별칭만 구문으로 푼다.
-//   untypedApiParse          src/ 의 브라우저 API 호출이 스키마 없이 파싱되는 곳. api, ky 체인의 .json() 과 .json<T>(),
+//                             import 그래프는 git 추적 파일의 상대 경로와 @/(apps/web/src/*), #shared/, #core/, #api/,
+//                             @winning/(shared|core|api)/ 별칭만 구문으로 푼다.
+//   untypedApiParse          apps/web/src/ 의 브라우저 API 호출이 스키마 없이 파싱되는 곳. api, ky 체인의 .json() 과 .json<T>(),
 //                             응답(await api..., .json(...) 결과)에 바로 건 as, <T> 단언. as unknown, as const 는 제외.
 //   localTypeDecl            함수, 메서드, 블록 안에서 선언한 interface, type(최상위가 아닌 것).
 //   objectTypeAlias          type X = { ... } 객체 리터럴 별칭. 객체 타입은 interface 로 쓴다(소유자 결정).
@@ -29,7 +30,8 @@
 //                             선언한 파일이 자기 선언 밖에서 그 타입을 쓰면 세지 않는다.
 //                             그 타입은 쓰는 파일 맨 위로 옮긴다. packages/core/db/database.types.ts 는 생성 파일이라 제외한다.
 //
-// 검사 대상: git 추적 파일 중 src/, api/, shared/, core/ 아래의 .ts .tsx (.d.ts, 테스트 제외).
+// 검사 대상: git 추적 파일 중 apps/web/src/, apps/api/, api/, packages/shared/, packages/core/ 아래의
+// .ts .tsx (.d.ts, 테스트 제외).
 // TypeScript 컴파일러 API로 구문만 읽는다(타입 검사 없음).
 // 파일별, 분류별 적중 수를 scripts/type-placement.baseline.json 에 고정하고, 그보다 늘면 실패한다.
 // 절대 올리지 않는다.
@@ -120,7 +122,7 @@ const CONTRACT_FILE = /^(api|queries)\.ts$|Api\.ts$|Payload/;
 function contractNameRule(file) {
   if (file === "packages/core/db/database.types.ts") return null;
   if (file.startsWith("packages/shared/")) return () => true;
-  if (file.startsWith("apps/api/")) return (name) => API_SUFFIX.test(name);
+  if (/^(apps\/)?api\//.test(file)) return (name) => API_SUFFIX.test(name);
   // core/ 는 apps/web/src/lib 와 같은 규칙을 따른다.
   if (file.startsWith("apps/web/src/") || file.startsWith("packages/core/")) {
     return CONTRACT_FILE.test(posix.basename(file))
@@ -189,7 +191,17 @@ function lateTypeDecl(sf) {
 
 const EXTENSIONS = [".ts", ".tsx"];
 
-// import 지정자를 추적 파일 경로로 푼다. 상대 경로, @/ 별칭, #shared/, #core/, #api/ 별칭만 본다. 못 찾으면 null.
+const ALIASES = [
+  ["@/", "apps/web/src/"],
+  ["#shared/", "packages/shared/"],
+  ["#core/", "packages/core/"],
+  ["#api/", "apps/api/"],
+  ["@winning/shared/", "packages/shared/"],
+  ["@winning/core/", "packages/core/"],
+  ["@winning/api/", "apps/api/"],
+];
+
+// import 지정자를 추적 파일 경로로 푼다. 상대 경로와 ALIASES 의 별칭만 본다. 못 찾으면 null.
 /**
  * @param {string} from
  * @param {string} spec
@@ -197,8 +209,8 @@ const EXTENSIONS = [".ts", ".tsx"];
  */
 function resolveImport(from, spec, tracked) {
   let base;
-  if (spec.startsWith("@/")) base = posix.join("src", spec.slice(2));
-  else if (/^#(shared|core|api)\//.test(spec)) base = spec.slice(1);
+  const alias = ALIASES.find(([prefix]) => spec.startsWith(prefix ?? ""));
+  if (alias) base = spec.replace(alias[0] ?? "", alias[1] ?? "");
   else if (spec.startsWith(".")) base = posix.join(posix.dirname(from), spec);
   else return null;
   const stem = base.replace(/\.(js|jsx|mjs)$/, "");
@@ -660,18 +672,28 @@ function crossDomainTypesImport(parsed) {
 }
 
 /**
+ * git 이 추적하는 파일 중 검사 대상.
  * @param {string} root
- * @returns {Hits}
  */
-export function scan(root) {
-  const files = execFileSync("git", ["ls-files"], {
+export function targetFiles(root) {
+  return execFileSync("git", ["ls-files"], {
     cwd: root,
     encoding: "utf8",
   })
     .split("\n")
-    .filter((f) => /^(src|api|shared|core)\//.test(f))
+    .filter((f) =>
+      /^(apps\/web\/src|apps\/api|api|packages\/(shared|core))\//.test(f),
+    )
     .filter((f) => /\.(ts|tsx)$/.test(f))
     .filter((f) => !EXEMPT.some((re) => re.test(f)));
+}
+
+/**
+ * @param {string} root
+ * @returns {Hits}
+ */
+export function scan(root) {
+  const files = targetFiles(root);
   const parsed = new Map(
     files.map((f) => [f, parse(f, readFileSync(join(root, f), "utf8"))]),
   );
