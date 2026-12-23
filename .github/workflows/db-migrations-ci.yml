@@ -126,7 +126,7 @@ jobs:
       - uses: supabase/setup-cli@v3
         if: steps.changes.outputs.supabase == 'true'
         with:
-          version: 2.122.0
+          version: 3.8.0
       - run: supabase --version
         if: steps.changes.outputs.supabase == 'true'
 
@@ -155,7 +155,7 @@ jobs:
       # privileges 로 닫힌 채 시작하므로, 브라우저용 함수는 마이그레이션에 grant 를 써야 한다.
       - name: Check anon function grants
         if: steps.changes.outputs.supabase == 'true'
-        run: supabase db query --local -f scripts/check-function-grants.sql
+        run: supabase db query -f scripts/check-function-grants.sql
 
       - name: Lint database schema
         if: steps.changes.outputs.supabase == 'true'
@@ -179,7 +179,7 @@ jobs:
 
       - name: Generate types from rehearsed schema
         if: steps.changes.outputs.supabase == 'true'
-        run: supabase gen types typescript --local --schema public > /tmp/database.types.generated.ts
+        run: supabase gen types typescript --schema public > /tmp/database.types.generated.ts
 
       - name: Check committed database.types.ts matches schema
         if: steps.changes.outputs.supabase == 'true'

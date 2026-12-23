@@ -21,7 +21,7 @@
 // 필요: dev 프로젝트 URL(SUPABASE_URL)을
 //   1순위 .env.seed.local  - dev 전용 파일(gitignore됨).
 //   2순위 .env.local       - 원격 dev 블록이 활성일 때만 유효.
-// dev 읽기는 로그인된 supabase CLI(`supabase db query --linked`)를 쓰므로 비밀키가 필요 없다.
+// dev 읽기는 로그인된 supabase CLI(`supabase db query --remote=<ref>`)를 쓰므로 비밀키가 필요 없다.
 // 로컬 적재는 DB 컨테이너(supabase_db_<project_id>)에 docker exec psql 로 직접 연결한다.
 
 import { execFileSync } from "node:child_process";
@@ -32,11 +32,13 @@ import {
   buildInsertSql,
   classifyTables,
   detachPaymentGrants,
+  devQueryArgs,
   filterLiveGrants,
   filterQaLinks,
   insertableColumns,
   nullDanglingRefs,
   orderTables,
+  parseQueryRows,
   refColumns,
   syncTargets,
 } from "./lib/devCopy.mjs";
@@ -132,18 +134,12 @@ function localContainer() {
  * @param {string} sql
  */
 function queryDev(ref, sql) {
-  const out = execFileSync(
-    "supabase",
-    ["db", "query", "--linked", "--project-ref", ref, "-o", "json", sql],
-    {
-      encoding: "utf8",
-      maxBuffer: MAX_BUFFER,
-      stdio: ["ignore", "pipe", "ignore"],
-    },
-  );
-  return /** @type {{ rows: [{ j: unknown }] }} */ (
-    JSON.parse(out.slice(out.indexOf("{")))
-  ).rows;
+  const out = execFileSync("supabase", devQueryArgs(ref, sql), {
+    encoding: "utf8",
+    maxBuffer: MAX_BUFFER,
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+  return parseQueryRows(out);
 }
 
 /** @param {string} select */

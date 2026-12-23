@@ -7,7 +7,7 @@
 //
 //   node scripts/check-database-types-drift.mjs <committed.ts> <generated.ts>
 //
-// <generated.ts>는 `supabase gen types typescript --local --schema public`
+// <generated.ts>는 `supabase gen types typescript --schema public`
 // 원본(포맷 전) 그대로 넘긴다 — 이 스크립트가 biome로 포맷까지 맞춘 뒤 비교한다.
 //
 // 정규화 항목(둘 다 "같은 스키마"를 가리켜도 문자 그대로는 다른 부분들)
