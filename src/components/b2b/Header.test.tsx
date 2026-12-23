@@ -484,10 +484,66 @@ describe("b2b Header 소속 칩", () => {
     const chip = await screen.findByText("위닝고등학교");
     expect(chip).toHaveAttribute("title", "위닝고등학교");
     expect(chip).toHaveClass("min-w-0", "truncate");
-    expect(chip.style.maxWidth).toContain(NAV_LEFT);
-    // 폭 상한이 남기는 글자 자리가 1440px에서는 11px 남짓이라 120rem(1920px) 미만에서는 칩을 숨긴다.
+    // jsdom은 clamp 안의 항 순서를 바꿔 직렬화하므로 기대값도 같은 방식으로 직렬화해 비교한다.
+    const probe = document.createElement("div");
+    probe.style.maxWidth = NAV_LEFT;
+    expect(probe.style.maxWidth).not.toBe("");
+    expect(chip.style.maxWidth).toContain(probe.style.maxWidth);
+    // 폭 상한이 남기는 글자 자리가 1280px에서는 없고 1440px에서도 23px 남짓이라 120rem(1920px) 미만에서는 칩을 숨긴다.
     expect(chip).toHaveClass("hidden", "min-[120rem]:block");
-    expect(chip).not.toHaveClass("desktop:block");
+    expect(chip).not.toHaveClass("nav:block");
+  });
+});
+
+describe("b2b Header 메뉴 노출 기준", () => {
+  it("메뉴 알약 줄은 위닝과 같은 nav(80rem)부터 보인다", () => {
+    mockUseAuth.mockReturnValue({ session: null, user: null, isReady: true });
+    renderHeader();
+
+    const row = screen.getByRole("button", {
+      name: "목표성장서비스",
+    }).parentElement;
+
+    expect(row).toHaveClass("hidden", "nav:flex");
+    expect(row).not.toHaveClass("desktop:flex");
+  });
+
+  it("로그인 계정 영역은 nav부터 보인다", async () => {
+    await renderAs({ member_type: "student", role: "user" });
+
+    const area = screen.getByRole("button", { name: "로그아웃" }).parentElement;
+
+    expect(area).toHaveClass("hidden", "nav:flex");
+    expect(area).not.toHaveClass("desktop:flex");
+  });
+
+  it("선생님 계정 영역은 nav부터 보인다", async () => {
+    loginAs({ member_type: "teacher", role: "user" });
+    stubAccountApi({
+      "GET /api/console/me": { body: meBody("최관리", "homeroom") },
+    });
+    renderHeader();
+
+    const link = await screen.findByRole("link", { name: "선생님 화면" });
+
+    expect(link.parentElement).toHaveClass("hidden", "nav:flex");
+    expect(link.parentElement).not.toHaveClass("desktop:flex");
+  });
+
+  it("메가 패널을 감싸는 요소는 nav부터 보인다", () => {
+    mockUseAuth.mockReturnValue({ session: null, user: null, isReady: true });
+    renderHeader();
+    fireEvent.mouseEnter(
+      screen.getByRole("button", { name: "목표성장서비스" }),
+    );
+
+    const wrapper = screen.getByRole("banner").lastElementChild as HTMLElement;
+
+    expect(
+      within(wrapper).getByRole("link", { name: "학습진단" }),
+    ).toBeVisible();
+    expect(wrapper).toHaveClass("hidden", "nav:block");
+    expect(wrapper).not.toHaveClass("desktop:block");
   });
 });
 
