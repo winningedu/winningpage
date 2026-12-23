@@ -24,6 +24,7 @@ import {
   middleRawScore,
   mockBaselineRow,
   naesinBaselineRow,
+  rawGradeNote,
   round1,
   toTableRows,
 } from "@/lib/goalGrades";
@@ -318,7 +319,14 @@ export default function Grades() {
             // GoalGaugeCard.value는 number 필수 — 기록도 온보딩 베이스라인도 없으면 null이
             // 될 수 있는 기존 미처리 케이스다(고쳐 넣지 않고 타입만 통과, 보고 대상).
             value={naesinKpi.value!}
-            unit={isRawNaesin ? "점" : "등급"}
+            // 합격선과 비교하는 원점수에는 환산 등급을 붙인다.
+            unit={
+              isRawNaesin
+                ? naesinCut != null
+                  ? `점 ${rawGradeNote(naesinGrade!)}`
+                  : "점"
+                : "등급"
+            }
             {...(isRawNaesin && naesinGrade != null
               ? { gaugeValue: naesinGrade }
               : {})}

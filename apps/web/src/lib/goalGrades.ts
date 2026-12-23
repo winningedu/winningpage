@@ -192,6 +192,9 @@ export function middleRawScore(
   return Number.isFinite(score) ? score : null;
 }
 
+/** 합격선(등급)과 비교할 때의 원점수 표기. 예: 80점 (환산 4.78등급) */
+export const rawGradeNote = (grade: number) => `(환산 ${grade.toFixed(2)}등급)`;
+
 /** 중학생의 설문 행. 원점수는 0 도 점수다. */
 export function middleBaselineRow(score: number | null) {
   if (score == null) return null;

@@ -119,6 +119,12 @@ describe("Grades 중학생 점수 표시", () => {
     expect(await kpiCard()).toHaveTextContent("80점");
   });
 
+  it("최소 목표와 비교하는 카드는 환산 등급을 붙인다", async () => {
+    mockStudent(baseline);
+    renderGrades();
+    expect(await kpiCard()).toHaveTextContent("80점 (환산 4.78등급)");
+  });
+
   it("목표까지 남은 거리는 환산 등급으로 잰다", async () => {
     mockStudent(baseline);
     renderGrades();

@@ -614,9 +614,14 @@ export default function Dashboard() {
   const targetUniversities = mapTargetUniversities(student);
   // QA 행295 — 대시보드에 목표대학 격차(내신/백분위)를 3구간으로 보여준다. 컷이
   // 있는 대학만 행이 만들어진다(buildZoneGapRows가 null 축을 스스로 걸러낸다).
+  const isMiddle = isMiddleStudent(
+    student.profile.schoolType,
+    student.profile.grade,
+  );
   const gapRows = buildZoneGapRows({
     naesin: {
       current: student.scores.convertedGrade ?? null,
+      rawScore: isMiddle ? middleRawScore(student.naesinInput) : null,
       min: student.targets.min.naesinCut,
       ideal: student.targets.ideal.naesinCut,
     },
@@ -627,10 +632,6 @@ export default function Dashboard() {
     },
   });
   const studentTz = student.timeZone;
-  const isMiddle = isMiddleStudent(
-    student.profile.schoolType,
-    student.profile.grade,
-  );
   const todayDaySchedule = resolveDaySchedule(
     student.weeklySchedule,
     new Date(),

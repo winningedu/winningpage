@@ -157,3 +157,27 @@ describe("TargetUniversity 편집", () => {
     });
   });
 });
+
+describe("TargetUniversity 중학생 격차", () => {
+  it("점수 뒤에 환산 등급을 붙이고 합격선은 등급 그대로다", async () => {
+    mockFetchGoalStudent.mockResolvedValue({
+      kind: "onboarded",
+      student: baseStudent({
+        profile: {
+          name: "학생",
+          schoolType: "중학교",
+          grade: "중3",
+          schoolCutType: "normal",
+        },
+        scores: { convertedGrade: 4.78, currentMogo: null },
+        naesinInput: { priorNaesinGrade: "80" },
+      }),
+    });
+    renderPage();
+    expect(
+      await screen.findByText(
+        "현재 80점 (환산 4.78등급) \u2192 최소 2.50등급 / 이상 1.50등급",
+      ),
+    ).toBeInTheDocument();
+  });
+});

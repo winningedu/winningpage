@@ -143,4 +143,18 @@ describe("Dashboard 중학생 내신 카드", () => {
     expect(card).toHaveTextContent("80점");
     expect(card).not.toHaveTextContent("등급");
   });
+
+  it("목표까지 격차는 점수와 환산 등급을 함께 보인다", async () => {
+    mockStudent({
+      scores: { convertedGrade: 4.78 },
+      naesinInput: { priorNaesinGrade: "80" },
+      targets: { min: { naesinCut: 2.5 }, ideal: { naesinCut: 1.5 } },
+    });
+    renderDashboard();
+    expect(
+      await screen.findByText(
+        "현재 80점 (환산 4.78등급) \u2192 최소 2.50등급 / 이상 1.50등급",
+      ),
+    ).toBeInTheDocument();
+  });
 });
