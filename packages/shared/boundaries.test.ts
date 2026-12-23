@@ -335,6 +335,14 @@ describe("별칭", () => {
     expect(outside("#api/", API)).toEqual([]);
   });
 
+  test("#shared/ 는 packages/shared 안에서만 쓴다", () => {
+    expect(outside("#shared/", SHARED)).toEqual([]);
+  });
+
+  test("#core/ 는 packages/core 안에서만 쓴다", () => {
+    expect(outside("#core/", CORE)).toEqual([]);
+  });
+
   test("@/ 는 apps/web 안에서만 쓴다", () => {
     expect(outside("@/", WEB_PKG)).toEqual([]);
   });
