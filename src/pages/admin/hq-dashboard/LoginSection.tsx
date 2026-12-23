@@ -25,8 +25,9 @@ import LoginLogTable from "@/pages/admin/hq-dashboard/LoginLogTable";
 import LoginStats from "@/pages/admin/hq-dashboard/LoginStats";
 import { AdminCardsSkeleton } from "@/pages/admin/shared/skeletons/AdminCardsSkeleton";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
+import { useTypedKeyword } from "@/pages/admin/shared/useKeywordParam";
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const DATE_RE = /^[1-9]\d{3}-\d{2}-\d{2}$/;
 
 export default function LoginSection() {
   const id = useId();
@@ -35,6 +36,8 @@ export default function LoginSection() {
     params,
     ymdIn(new Date(), browserTimeZone()),
   );
+  const [from, setFrom] = useTypedKeyword(filters.from);
+  const [to, setTo] = useTypedKeyword(filters.to);
   const stats = statsSearch(filters);
   const log = logSearch(filters);
 
@@ -48,21 +51,31 @@ export default function LoginSection() {
   });
 
   // 필터를 바꾸면 기록 표는 1쪽으로 돌아간다.
-  const setFilter = (key: string, value: string) =>
-    setParams((prev) => {
-      const next = new URLSearchParams(prev);
-      next.set(key, value);
-      next.delete(LOGIN_PARAM.page);
-      return next;
-    });
+  const setFilter = (key: string, value: string, replace = false) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set(key, value);
+        next.delete(LOGIN_PARAM.page);
+        return next;
+      },
+      { replace },
+    );
   const setPage = (page: number) =>
     setParams((prev) => {
       const next = new URLSearchParams(prev);
       next.set(LOGIN_PARAM.page, String(page));
       return next;
     });
+  // 칸은 상태를 쥐고, 주소는 올바른 날짜일 때만 replace 로 바꾼다. PUSH 면 우리가 쓴 이동과 뒤로가기를 가를 수 없다.
   const setDate = (key: "from" | "to", value: string) => {
-    if (DATE_RE.test(value)) setFilter(LOGIN_PARAM[key], value);
+    (key === "from" ? setFrom : setTo)(value);
+    if (DATE_RE.test(value)) setFilter(LOGIN_PARAM[key], value, true);
+  };
+
+  // 지우다 만 칸이 조회 결과와 어긋나 보이지 않게, 벗어날 때 올바른 날짜가 아니면 주소의 날짜로 되돌린다.
+  const restoreDate = (key: "from" | "to", value: string) => {
+    if (!DATE_RE.test(value)) (key === "from" ? setFrom : setTo)(filters[key]);
   };
 
   return (
@@ -81,9 +94,10 @@ export default function LoginSection() {
               id={`${id}-from`}
               type="date"
               className="h-10 w-[10rem]"
-              value={filters.from}
+              value={from}
               max={filters.to}
               onChange={(e) => setDate("from", e.target.value)}
+              onBlur={(e) => restoreDate("from", e.target.value)}
             />
           </div>
           <div className="flex flex-col gap-1">
@@ -92,9 +106,10 @@ export default function LoginSection() {
               id={`${id}-to`}
               type="date"
               className="h-10 w-[10rem]"
-              value={filters.to}
+              value={to}
               min={filters.from}
               onChange={(e) => setDate("to", e.target.value)}
+              onBlur={(e) => restoreDate("to", e.target.value)}
             />
           </div>
           <div className="flex flex-col gap-1">
