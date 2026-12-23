@@ -29,6 +29,7 @@ interface BoardField {
     | "textarea"
     | "multiImage"
     | "multiFile"
+    | "image"
     | "number"
     | "blockEditor";
   required?: boolean;
@@ -39,6 +40,8 @@ interface BoardField {
   folder?: string;
   compress?: boolean;
   imageSpec?: BoardImageSpec;
+  hideUrlInput?: boolean;
+  removable?: boolean;
   placeholder?: string;
 }
 
@@ -244,10 +247,10 @@ export const boardConfigs: Record<string, BoardConfig> = {
     order: "created_at",
     homepage: true,
     previewAsColumnPage: true,
-    guideText: `교육칼럼 배너(썸네일) 이미지: 1200px × 900px / 비율: 4:3 / 형식: JPG 또는 PNG / 권장 용량: 1~2MB 이하 / 목록 썸네일은 4:3 기준으로 중앙 크롭되고, 게시물 배너는 자르지 않고 이미지 전체를 보여 줍니다. PC에서는 이미지 양옆에 연한 회색 여백이 생깁니다.`,
+    guideText: `썸네일(목록): 1200px × 900px / 비율 4:3 / 목록과 홈에서는 가운데를 기준으로 위아래가 조금 잘려 보입니다. 배너(게시물 상단): 선택 항목 / 2200px × 880px / 비율 5:2 / 자르지 않고 전체를 보여 주며, 올리지 않으면 게시물 상단에 이미지가 나오지 않습니다. 공통: JPG 또는 PNG / 권장 용량 1~2MB 이하`,
     columns: [
       { key: "title", label: "제목" },
-      { key: "image_urls", label: "배너(썸네일)", type: "imageList" },
+      { key: "image_urls", label: "썸네일", type: "imageList" },
       { key: "content", label: "본문", type: "truncate" },
       { key: "category", label: "카테고리" },
       { key: "is_featured", label: "인기", type: "boolean" },
@@ -274,9 +277,17 @@ export const boardConfigs: Record<string, BoardConfig> = {
       },
       {
         key: "image_urls",
-        label: "배너(썸네일)",
+        label: "썸네일",
         type: "multiImage",
         imageSpec: { width: 4, height: 3, aspectOnly: true },
+      },
+      {
+        key: "banner_image_url",
+        label: "배너",
+        type: "image",
+        hideUrlInput: true,
+        removable: true,
+        imageSpec: { width: 5, height: 2, aspectOnly: true },
       },
       {
         key: "link_url",
@@ -306,6 +317,7 @@ export const boardConfigs: Record<string, BoardConfig> = {
       content: "",
       image_url: "",
       image_urls: [],
+      banner_image_url: "",
       category: "학습관리 방법",
       is_featured: false,
     },
@@ -336,6 +348,7 @@ export const boardConfigs: Record<string, BoardConfig> = {
       return {
         ...rest,
         link_url: String(rest.link_url ?? "").trim() || null,
+        banner_image_url: String(rest.banner_image_url ?? "").trim() || null,
         video_duration_seconds: parseVideoDuration(rest.video_duration_seconds),
         content_json: { v: 1, editor: "blocknote@0.52.1", blocks },
         content: blocksToPlainText(blocks),

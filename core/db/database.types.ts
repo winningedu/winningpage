@@ -2404,6 +2404,7 @@ export type Database = {
       };
       galleries: {
         Row: {
+          banner_image_url: string | null;
           category: string | null;
           content: string | null;
           content_json: Json | null;
@@ -2423,6 +2424,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          banner_image_url?: string | null;
           category?: string | null;
           content?: string | null;
           content_json?: Json | null;
@@ -2441,6 +2443,7 @@ export type Database = {
           view_count?: number;
         };
         Update: {
+          banner_image_url?: string | null;
           category?: string | null;
           content?: string | null;
           content_json?: Json | null;

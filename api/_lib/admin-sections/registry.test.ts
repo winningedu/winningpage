@@ -132,6 +132,15 @@ describe("섹션 레지스트리", () => {
     }
   });
 
+  test("교육칼럼 섹션은 상단 배너 주소를 올리고 쓸 수 있다", () => {
+    expect(SECTIONS.galleries.uploads?.banner_image_url).toEqual({
+      kind: "image",
+      folder: "admin",
+    });
+    expect(SECTIONS.galleries.columns).toContain("banner_image_url");
+    expect(SECTIONS.galleries.writable).toContain("banner_image_url");
+  });
+
   test("섹션별 특수 설정", () => {
     expect(SECTIONS.admissionSusiJungsi.fixedCategories).toEqual([
       "susi",
