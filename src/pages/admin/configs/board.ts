@@ -53,6 +53,7 @@ interface BoardCrudConfig {
   guideText?: string;
   previewTitleKey?: string;
   previewLabel?: string;
+  previewAsColumnPage?: boolean;
   columns: BoardColumn[];
   fields: BoardField[];
   defaults: Record<string, unknown>;
@@ -242,6 +243,7 @@ export const boardConfigs: Record<string, BoardConfig> = {
     searchPlaceholder: "교육칼럼 제목을 검색하세요",
     order: "created_at",
     homepage: true,
+    previewAsColumnPage: true,
     guideText: `교육칼럼 배너(썸네일) 이미지: 1200px × 900px / 비율: 4:3 / 형식: JPG 또는 PNG / 권장 용량: 1~2MB 이하 / 목록 썸네일은 4:3, 게시물 배너는 5:2 기준으로 중앙 크롭됩니다. 꼭 보여야 하는 문구는 이미지 세로 가운데 절반 안에 넣어 주세요.`,
     columns: [
       { key: "title", label: "제목" },
