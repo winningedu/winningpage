@@ -48,3 +48,25 @@ test("입력한 직후 칸에 글자가 남고 주소가 따라온다. 다 지�
   expect(input.value).toBe("");
   await waitFor(() => expect(router.state.location.search).toBe(""));
 });
+
+test("메뉴를 다시 눌러 q 가 사라지면 입력칸도 빈다", async () => {
+  const { router, input } = await renderList([`/list?q=${Q}`]);
+  expect(input.value).toBe("김태운");
+
+  fireEvent.click(screen.getByText("메뉴"));
+
+  await waitFor(() => expect(router.state.location.search).toBe(""));
+  await waitFor(() => expect(input.value).toBe(""));
+});
+
+test("뒤로 가기와 앞으로 가기로 q 가 바뀌면 입력칸도 맞춰진다", async () => {
+  // 메뉴를 다시 누른 뒤와 같은 방문 기록.
+  const { router, input } = await renderList([`/list?q=${Q}`, "/list"]);
+  expect(input.value).toBe("");
+
+  await act(() => router.navigate(-1));
+  await waitFor(() => expect(input.value).toBe("김태운"));
+
+  await act(() => router.navigate(1));
+  await waitFor(() => expect(input.value).toBe(""));
+});
