@@ -22,7 +22,6 @@
 // 범위 밖이라(자습 시간·하루 일과 편집 화면 없음) 건드리지 않는다 — 기존 저장값을
 // buildInitialStudentState의 weeklySchedule 오버라이드로 그대로 재사용한다.
 
-import { isMiddleStudent } from "@winning/core/goal/calc/index.js";
 import { isRecord } from "@winning/shared/common/isRecord.js";
 import { intakeUpdateBody } from "@winning/shared/goal/intake-update.js";
 import { goalFail } from "#api/_lib/goal/problem.js";
@@ -48,7 +47,6 @@ import {
   deriveNaesin,
   deriveNaesinGroupAverages,
   isStoredNaesinAllNone,
-  middleRawToNine,
   regenerateDirectionReports,
   validateMockExamInput,
   validateNaesinInput,
@@ -208,15 +206,6 @@ export const intakeUpdate = userFactory
             };
 
       const existingNaesinAllNone = isStoredNaesinAllNone(existing);
-      // 저장된 current_score 는 소수 한 자리로 반올림돼 있어, 중학생은 저장한 원점수에서 다시 환산한다.
-      const storedRaw = isRecord(existing.naesin_scores)
-        ? existing.naesin_scores.priorNaesinGrade
-        : undefined;
-      const keptScore =
-        isMiddleStudent(existing.school_type, gradeLabel) &&
-        typeof storedRaw === "number"
-          ? middleRawToNine(storedRaw)
-          : existing.current_score;
       const naesinDerived =
         value.section === "naesin"
           ? deriveNaesin({
@@ -228,7 +217,7 @@ export const intakeUpdate = userFactory
               selectedNaesinExam: value.selectedNaesinExam,
             })
           : {
-              currentScore: keptScore,
+              currentScore: existing.current_score,
               lastNaesinExam: existing.last_naesin_exam,
               remainNaesin: existing.remain_naesin,
             };
