@@ -802,6 +802,7 @@ export default function PerformanceChatPage() {
         ? []
         : Array.from({ length: activeStep - 1 }, (_, i) => i + 1);
 
+    // biome-ignore lint/nursery/useReactCompiler: 세션 복원 값으로 단계 상태를 맞춘다. 린터 교체 작업이라 동작은 바꾸지 않는다.
     setStepStates(deriveStepStates({ completedSteps, activeStep }));
 
     // P5 — 사이드바 프로필 부제의 학년 조각(라이브 세션 우선순위, PerformanceShellContext.tsx
@@ -846,6 +847,7 @@ export default function PerformanceChatPage() {
   useEffect(() => {
     const hasResumableSession =
       Boolean(createdSession) || Boolean(lastSessionSummary);
+    // biome-ignore lint/nursery/useReactCompiler: 부트스트랩 결과로 배너 표시를 맞춘다. 린터 교체 작업이라 동작은 바꾸지 않는다.
     setQuotaBannerVisible(
       !bootstrapLoading && quotaRemaining === 0 && !hasResumableSession,
     );
@@ -2555,7 +2557,6 @@ function useRafFocus(
       ref.current?.focus();
     });
     return () => cancelAnimationFrame(raf);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, ref, ...retriggers]);
 }
 
