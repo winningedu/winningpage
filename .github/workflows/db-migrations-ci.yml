@@ -157,9 +157,11 @@ jobs:
         if: steps.changes.outputs.supabase == 'true'
         run: supabase db query -f scripts/check-function-grants.sql
 
+      # 제외하는 한 건은 Supabase 이미지(17.12.0.009부터)가 넣는 함수의 알려진 오류다(supabase/postgres #2847).
+      # 고쳐진 이미지로 올라가면 --ignore 를 지운다.
       - name: Lint database schema
         if: steps.changes.outputs.supabase == 'true'
-        run: supabase db lint --fail-on error
+        run: supabase db lint --fail-on error --ignore '42883:extensions.grant_pg_net_api_access('
 
       # packages/core/db/database.types.ts는 supabase gen types의 생성물(pnpm gen:types)이다.
       # 마이그레이션 PR이 이 재생성을 빼먹으면 타입과 DB가 어긋난 채로 머지된다 —
