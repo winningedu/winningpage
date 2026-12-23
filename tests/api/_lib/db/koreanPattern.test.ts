@@ -2,6 +2,7 @@ import {
   keywordOr,
   koreanPattern,
 } from "@winning/api/_lib/db/koreanPattern.js";
+import { maskPhone } from "@winning/core/privacy/mask.js";
 import { describe, expect, test } from "vitest";
 import { matchesKeyword } from "@/pages/admin/shared/matchesKeyword";
 
@@ -68,6 +69,25 @@ describe("keywordOr", () => {
     expect(phoneHits("1234")).toEqual([]);
     expect(phoneHits("01012345678")).toEqual([]);
     expect(phoneHits("678")).toEqual([]);
+  });
+
+  test("maskPhone 이 끝 네 숫자를 보여 주는 번호만 그 숫자로 찾는다", () => {
+    const values = [
+      "555678",
+      "5555678",
+      "55-56-78",
+      "123-5678",
+      "010-1234-5678",
+      "+82 10 1234 5678",
+    ];
+    for (const value of values) {
+      const tail = value.replace(/[^0-9]/g, "").slice(-4);
+      const quoted = keywordOr(tail, columns)?.split('phone.match."')[1] ?? "";
+      const pattern = quoted.slice(0, -1).replace(/\\(.)/g, "$1");
+      expect(new RegExp(pattern).test(value), value).toBe(
+        maskPhone(value).endsWith(tail),
+      );
+    }
   });
 
   test("25자를 6열에 걸어도 요청 URL 이 16 KB 를 넘지 않는다", () => {
