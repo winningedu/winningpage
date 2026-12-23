@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import "@/styles/report-print.css";
-import type { DiagnosisV3Pages } from "#core/diagnosis-v3/types.js";
+import type { DiagnosisV3Pages } from "@winning/core/diagnosis-v3/types.js";
 import CoverPage from "@/components/renewal/report/v3/CoverPage";
 import Page01Summary from "@/components/renewal/report/v3/Page01Summary";
 import Page02Goal from "@/components/renewal/report/v3/Page02Goal";

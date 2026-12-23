@@ -3,6 +3,10 @@
 // 학생의 추가 반 하나를 뺀다(QA 65). 학교 관리자와 본사 대행만. 읽기 전용 대행은 공통 가드가 403 으로 막는다.
 // 이미 없는 줄이면 200 { changed: false } 이라 같은 요청을 다시 보내도 된다. 접근 로그는 실제로 지웠을 때만 쓴다.
 
+import {
+  extraClassRequestSchema,
+  type extraClassResponseSchema,
+} from "@winning/shared/console/students/extra-classes.js";
 import type { z } from "zod";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import { enrollmentRpcProblem } from "#api/_lib/console/enrollmentErrors.js";
@@ -10,10 +14,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import {
-  extraClassRequestSchema,
-  type extraClassResponseSchema,
-} from "#shared/console/students/extra-classes.js";
 
 const guard = consoleAuth({
   consoleRole: "schoolAdmin",

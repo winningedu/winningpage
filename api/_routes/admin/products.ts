@@ -1,26 +1,16 @@
 // /api/admin/products 아래 상품 관리 라우트. 관리자 앱(api/_routes/admin/app.ts)이 .route("/products", products) 로 붙인다.
-// 핸들러는 경로 바로 뒤에 인라인으로 쓰고, 요청 검증과 응답 모양은 shared/products/contract.ts 를 따른다.
+// 핸들러는 경로 바로 뒤에 인라인으로 쓰고, 요청 검증과 응답 모양은 packages/shared/products/contract.ts 를 따른다.
 // 경로마다 메서드 뒤에 .all(path, methodNotAllowed(...)) 를 단다. 글자 그대로인 /categories 는 /:id 보다 먼저 등록한다.
 // 권한: 메뉴 products. GET 은 view, 쓰기는 edit.
 // 카테고리는 products.service_key 묶음(이름 service_name, 설명 service_desc)이고, 상품이 아직 없는 카테고리만 product_categories 에 둔다.
 
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { z } from "zod";
-import { admin } from "#api/_lib/hono/admin.js";
-import { adminFactory } from "#api/_lib/hono/factory.js";
-import {
-  methodNotAllowed,
-  notFound,
-  ProblemError,
-  validationFailed,
-} from "#api/_lib/hono/problem.js";
-import { validate } from "#api/_lib/hono/validate.js";
 import {
   MIN_SALE_PRICE,
   needsBaseMonthlyPrice,
   salePrice,
-} from "#core/product/price.js";
+} from "@winning/core/product/price.js";
 import {
   type adminProductSchema,
   categoryCreateBody,
@@ -38,7 +28,17 @@ import {
   type productOrderSchema,
   productUpdateBody,
   type tenantOptionListSchema,
-} from "#shared/products/contract.js";
+} from "@winning/shared/products/contract.js";
+import type { z } from "zod";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import {
+  methodNotAllowed,
+  notFound,
+  ProblemError,
+  validationFailed,
+} from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 
 type AdminProduct = z.output<typeof adminProductSchema>;
 type PackageUpdate = z.output<typeof packageUpdateBody>;

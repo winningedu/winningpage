@@ -1,5 +1,6 @@
 // GET /api/console/enrollment-requests 계약 검증(W13 승인 대기 목록). 범위는 count 와 같고, 이름은 담임만 그대로 본다.
 
+import { requestsResponseSchema } from "@winning/shared/console/enrollment-requests.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -9,7 +10,6 @@ import {
   matchRows,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import { requestsResponseSchema } from "#shared/console/enrollment-requests.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

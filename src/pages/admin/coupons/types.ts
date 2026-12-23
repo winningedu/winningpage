@@ -2,7 +2,7 @@ import type {
   CouponScopeType,
   FoundGroup,
   FoundUser,
-} from "#shared/coupon/contract.js";
+} from "@winning/shared/coupon/contract.js";
 
 // 신규 등록/수정 폼 로컬 상태, NULLABLE_KEYS 필드는 `${key}_mode` 3상태 컨트롤과
 // 짝을 이룬다(NullableField 참고). discount_amount 등 숫자 필드는 입력 중 빈 문자열도

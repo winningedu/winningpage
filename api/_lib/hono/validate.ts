@@ -2,10 +2,10 @@
 // json 대상은 Content-Type 이 JSON 이 아니면 Hono 가 {} 를 검증한다. JSON 인데 깨진 본문은 Hono 가 던지고 handleError 가 같은 400 으로 바꾼다.
 
 import { zValidator } from "@hono/zod-validator";
+import { zodIssuesToErrors } from "@winning/shared/http/problem.js";
 import type { ValidationTargets } from "hono";
 import type { z } from "zod";
 import { validationFailed } from "#api/_lib/hono/problem.js";
-import { zodIssuesToErrors } from "#shared/http/problem.js";
 
 export const validate = <
   Target extends keyof ValidationTargets,

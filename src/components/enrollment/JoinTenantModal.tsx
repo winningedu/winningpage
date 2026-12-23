@@ -1,8 +1,8 @@
-import { useEffect, useId, useState } from "react";
 import {
   CLASS_NAME_INVALID_MESSAGE,
   normalizeClassName,
-} from "#core/console/className.js";
+} from "@winning/core/console/className.js";
+import { useEffect, useId, useState } from "react";
 import {
   enrollmentErrorMessage,
   useJoinTenant,

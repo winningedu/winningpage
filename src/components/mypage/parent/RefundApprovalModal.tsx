@@ -1,11 +1,11 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useState } from "react";
-import type { z } from "zod";
 import {
   orderItemsResponse,
   type respondRefundBody,
   respondRefundResponse,
-} from "#shared/mypage/refund.js";
+} from "@winning/shared/mypage/refund.js";
+import { useCallback, useEffect, useState } from "react";
+import type { z } from "zod";
 import MyPageModalShell from "@/components/mypage/MyPageModalShell";
 import ModalFooter from "@/components/mypage/modal/ModalFooter";
 import RefundAmountSummary from "@/components/mypage/modal/RefundAmountSummary";

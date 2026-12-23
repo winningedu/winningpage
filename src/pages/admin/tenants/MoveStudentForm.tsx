@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
+import { SCHOOL_GRADES } from "@winning/shared/common/grades.js";
+import { movedStudentSchema } from "@winning/shared/tenants/students.js";
 import { useEffect, useState } from "react";
-import { SCHOOL_GRADES } from "#shared/common/grades.js";
-import { movedStudentSchema } from "#shared/tenants/students.js";
 import { ApiError, api } from "@/lib/http/client";
 import {
   ActionButton,

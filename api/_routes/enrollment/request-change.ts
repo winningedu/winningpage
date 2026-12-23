@@ -1,9 +1,18 @@
 // POST /api/enrollment/request-change  { grade?, groupName?, className?, number? }
 //
-// 학생이 자기 학적(학년, 학급, 번호) 변경을 신청한다(사 #110). 학생 id 는 받지 않는다. 계약은 shared/enrollment/request-change.ts 다.
+// 학생이 자기 학적(학년, 학급, 번호) 변경을 신청한다(사 #110). 학생 id 는 받지 않는다. 계약은 packages/shared/enrollment/request-change.ts 다.
 // 학생 본인 토큰의 클라이언트로 fn_request_enrollment_change 를 불러 auth.uid() 가 학생이 되게 한다.
 // 열린 신청은 학생당 하나이고, 승인은 콘솔의 decide 라우트가 한다.
 
+import { normalizeClassName } from "@winning/core/console/className.js";
+import {
+  isEnrollmentGrade,
+  isEnrollmentNumber,
+} from "@winning/core/console/enrollmentInput.js";
+import {
+  requestChangeBody,
+  type requestChangeResponse,
+} from "@winning/shared/enrollment/request-change.js";
 import type { z } from "zod";
 import { enrollmentRpcProblem } from "#api/_lib/console/enrollmentErrors.js";
 import { userFactory } from "#api/_lib/hono/factory.js";
@@ -11,15 +20,6 @@ import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
-import { normalizeClassName } from "#core/console/className.js";
-import {
-  isEnrollmentGrade,
-  isEnrollmentNumber,
-} from "#core/console/enrollmentInput.js";
-import {
-  requestChangeBody,
-  type requestChangeResponse,
-} from "#shared/enrollment/request-change.js";
 
 interface ChangeFields {
   grade: string | null;

@@ -1,4 +1,4 @@
-// 심화탐구 화면 컴포넌트가 함께 쓰는 타입. 계약 타입은 src/lib/inquiry/types.ts(shared/inquiry 의 zod 스키마)에서 온다.
+// 심화탐구 화면 컴포넌트가 함께 쓰는 타입. 계약 타입은 src/lib/inquiry/types.ts(packages/shared/inquiry 의 zod 스키마)에서 온다.
 
 import type { TEXT_KEYS } from "@/components/inquiry/finalize/finalizeLogic";
 import type {

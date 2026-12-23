@@ -48,7 +48,7 @@ vi.mock("@/pages/admin/shared/csvExport", () => ({
   ) => downloads.push({ filename, rows, columns }),
 }));
 
-import { formatDate, formatDateTimeDotted } from "#core/time/format.js";
+import { formatDate, formatDateTimeDotted } from "@winning/core/time/format.js";
 import { toast } from "@/components/ui/toast";
 import {
   ID1,

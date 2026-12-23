@@ -1,5 +1,5 @@
+import type { MyChild } from "@winning/shared/mypage/children.js";
 import { useCallback, useId, useState } from "react";
-import type { MyChild } from "#shared/mypage/children.js";
 import MyPageModalShell from "@/components/mypage/MyPageModalShell";
 import { useRevokeParentLink } from "@/lib/mypage/hooks";
 

@@ -1,6 +1,9 @@
+import {
+  REQUIRED_QUESTIONS,
+  TRACK_NAMES,
+} from "@winning/core/diagnosis-v3/codes.js";
+import { sheetRows } from "@winning/core/diagnosis-v3/sheet.js";
 import { describe, expect, it } from "vitest";
-import { REQUIRED_QUESTIONS, TRACK_NAMES } from "#core/diagnosis-v3/codes.js";
-import { sheetRows } from "#core/diagnosis-v3/sheet.js";
 import {
   choicesFor,
   mockFields,

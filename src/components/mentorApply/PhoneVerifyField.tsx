@@ -25,8 +25,8 @@
 // 세기 때문에(phoneVerification.js 파일 주석) 자동 검증은 지웠다 다시 입력하는 것만으로
 // 시도를 깎는데, 버튼 방식은 그 문제도 같이 없앤다.
 
+import { RESEND_COOLDOWN_SECONDS } from "@winning/shared/auth/cooldown.js";
 import { useState } from "react";
-import { RESEND_COOLDOWN_SECONDS } from "#shared/auth/cooldown.js";
 import { useCooldown } from "@/hooks/useCooldown";
 import {
   DUPLICATE_PHONE_MESSAGE,

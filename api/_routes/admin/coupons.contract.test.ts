@@ -1,6 +1,13 @@
-// 쿠폰 라우트 응답이 브라우저가 검증하는 계약 스키마(shared/coupon/contract.ts)를 통과하는지 본다.
+// 쿠폰 라우트 응답이 브라우저가 검증하는 계약 스키마(packages/shared/coupon/contract.ts)를 통과하는지 본다.
 // 다른 쿠폰 테스트는 필요한 컬럼만 둔 행을 쓰므로, 여기서는 실제 컬럼을 다 채운 행으로 부른다.
 
+import {
+  couponListSchema,
+  couponSchema,
+  grantListSchema,
+  redemptionListSchema,
+  userSearchSchema,
+} from "@winning/shared/coupon/contract.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   argsOf,
@@ -9,13 +16,6 @@ import {
   createRecorder,
   type Respond,
 } from "#api/_lib/adminRoute.testkit.js";
-import {
-  couponListSchema,
-  couponSchema,
-  grantListSchema,
-  redemptionListSchema,
-  userSearchSchema,
-} from "#shared/coupon/contract.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,

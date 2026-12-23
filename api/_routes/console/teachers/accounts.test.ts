@@ -1,6 +1,7 @@
 // GET /api/console/teachers/accounts 계약 검증(W16 교사 계정 관리).
 // 계정이 있는 교사만, 학교 관리자 먼저 이어서 학년과 반 순으로 싣는다.
 
+import { accountsResponseSchema } from "@winning/shared/console/teachers/accounts.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -10,7 +11,6 @@ import {
   matchRows,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import { accountsResponseSchema } from "#shared/console/teachers/accounts.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

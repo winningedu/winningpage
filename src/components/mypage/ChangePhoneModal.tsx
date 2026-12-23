@@ -1,11 +1,11 @@
 import { useMutation } from "@tanstack/react-query";
-import { useCallback, useEffect, useId, useState } from "react";
-import type { z } from "zod";
 import {
   type changePhoneBody,
   changePhoneResponseSchema,
-} from "#shared/account/change-phone.js";
-import { RESEND_COOLDOWN_SECONDS } from "#shared/auth/cooldown.js";
+} from "@winning/shared/account/change-phone.js";
+import { RESEND_COOLDOWN_SECONDS } from "@winning/shared/auth/cooldown.js";
+import { useCallback, useEffect, useId, useState } from "react";
+import type { z } from "zod";
 import MyPageModalShell from "@/components/mypage/MyPageModalShell";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useCooldown } from "@/hooks/useCooldown";

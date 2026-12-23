@@ -1,8 +1,8 @@
 // 결제 RPC 가 raise 한 SQLSTATE 를 problem 응답으로 옮긴다. 표에 없는 오류는 그대로 던져 500 으로 남긴다.
 
+import { CHECKOUT_CODE } from "@winning/shared/checkout/codes.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import { ProblemError } from "#api/_lib/hono/problem.js";
-import { CHECKOUT_CODE } from "#shared/checkout/codes.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 interface RpcProblem {
   status: 400 | 403 | 404 | 409;

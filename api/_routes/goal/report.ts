@@ -20,7 +20,7 @@
 // (direction 전용 ensureDirectionReports의 저장은 direction 자체가 막혀 있어 자연히
 // 도달하지 않는다).
 //
-// 집계 산술은 전부 core/goal/report/aggregate.js(순수 함수, supabase 미의존)에
+// 집계 산술은 전부 packages/core/goal/report/aggregate.js(순수 함수, supabase 미의존)에
 // 있다, 이 파일은 DB 조회(api/_lib/goal/repo.ts), aggregate.js 입력 조립,
 // insights.js 자연어 슬롯 → UI가 기대하는 report 응답 모양(GrowthReportBody.jsx /
 // DirectionReportBody.jsx가 지금까지 goalReportMock.js에서 그대로 읽던 그 모양)으로
@@ -30,6 +30,11 @@
 // 월간 period='YYYY-MM'. 생략하면 오늘(학생 현지) 기준 이번 주/이번 달로 기본값 처리한다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import { toNum } from "@winning/core/goal/report/aggregate.js";
+import { ymdIn } from "@winning/core/time/day.js";
+import { GOAL_ERROR } from "@winning/shared/goal/contract.js";
+import { reportQuery } from "@winning/shared/goal/report.js";
 import {
   buildGoalDirectionReport,
   formatSubjectBadge,
@@ -57,11 +62,6 @@ import { methodNotAllowed, problemResponse } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import { toNum } from "#core/goal/report/aggregate.js";
-import { ymdIn } from "#core/time/day.js";
-import { GOAL_ERROR } from "#shared/goal/contract.js";
-import { reportQuery } from "#shared/goal/report.js";
 
 type ReportTrack = "naesin" | "jeongsi";
 

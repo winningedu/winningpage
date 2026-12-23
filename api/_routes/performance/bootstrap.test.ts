@@ -1,3 +1,4 @@
+import { bootstrapResponse } from "@winning/shared/performance/bootstrap.js";
 import { describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
@@ -5,7 +6,6 @@ import {
   createFakeSupabase,
 } from "#api/_lib/fakeSupabase.testkit.js";
 import { rowsDb, SESSION_ID } from "#api/_lib/performance/route.testkit.js";
-import { bootstrapResponse } from "#shared/performance/bootstrap.js";
 
 const state = vi.hoisted(() => ({ db: null as unknown }));
 

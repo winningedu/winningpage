@@ -2,13 +2,13 @@
 // complete_signup_profile 은 auth.uid() 로 본인을 정하는 SECURITY DEFINER 함수이고 authenticated 에게만 열려 있다.
 // 그래서 service_role 이 아니라 가입자 토큰의 클라이언트로 불러 함수 자신의 검사가 판정하게 한다.
 
-import type { z } from "zod";
-import { ProblemError } from "#api/_lib/hono/problem.js";
-import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
 import {
   type completeProfileBody,
   SIGNUP_PROFILE_ERROR,
-} from "#shared/signup/complete-profile.js";
+} from "@winning/shared/signup/complete-profile.js";
+import type { z } from "zod";
+import { ProblemError } from "#api/_lib/hono/problem.js";
+import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
 
 /**
  * 가입을 확정하고 연결 코드(없으면 null)를 준다.

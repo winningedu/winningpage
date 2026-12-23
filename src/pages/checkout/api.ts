@@ -1,4 +1,4 @@
-// 결제 화면의 서버 호출(/api/checkout/*). 응답은 shared/checkout 의 zod 스키마로 읽는다. 읽기는 react-query 옵션으로, 쓰기는 useMutation 으로 둔다.
+// 결제 화면의 서버 호출(/api/checkout/*). 응답은 packages/shared/checkout 의 zod 스키마로 읽는다. 읽기는 react-query 옵션으로, 쓰기는 useMutation 으로 둔다.
 // 돈, 쿠폰을 바꾸는 POST 의 Idempotency-Key 는 사용자 행동 하나에 하나다. 실패한 같은 요청은 같은 키, 성공 뒤에는 새 키다(@/lib/http/idempotency).
 
 import {
@@ -7,29 +7,29 @@ import {
   useMutation,
   useQuery,
 } from "@tanstack/react-query";
-import type { z } from "zod";
-import { agreePaymentTermsResponse } from "#shared/checkout/agree-payment-terms.js";
+import { agreePaymentTermsResponse } from "@winning/shared/checkout/agree-payment-terms.js";
 import {
   type couponByCodeBody,
   couponByCodeResponse,
-} from "#shared/checkout/coupon-by-code.js";
-import { entitlementPreviewResponse } from "#shared/checkout/entitlement-preview.js";
-import { checkoutOrderResponse } from "#shared/checkout/order.js";
+} from "@winning/shared/checkout/coupon-by-code.js";
+import { entitlementPreviewResponse } from "@winning/shared/checkout/entitlement-preview.js";
+import { checkoutOrderResponse } from "@winning/shared/checkout/order.js";
 import {
   type parentCreateEnrollmentBody,
   parentCreateEnrollmentResponse,
-} from "#shared/checkout/parent-create-enrollment.js";
+} from "@winning/shared/checkout/parent-create-enrollment.js";
 import {
   type parentPurchaseBody,
   parentPurchaseResponse,
-} from "#shared/checkout/parent-purchase.js";
-import { paymentAgreementResponse } from "#shared/checkout/payment-agreement.js";
-import { selfPurchaseResponse } from "#shared/checkout/self-purchase.js";
-import { usableCouponsResponse } from "#shared/checkout/usable-coupons.js";
+} from "@winning/shared/checkout/parent-purchase.js";
+import { paymentAgreementResponse } from "@winning/shared/checkout/payment-agreement.js";
+import { selfPurchaseResponse } from "@winning/shared/checkout/self-purchase.js";
+import { usableCouponsResponse } from "@winning/shared/checkout/usable-coupons.js";
 import {
   type requestEnrollmentBody,
   requestEnrollmentResponse,
-} from "#shared/payment/request-enrollment.js";
+} from "@winning/shared/payment/request-enrollment.js";
+import type { z } from "zod";
 import { ApiError, api } from "@/lib/http/client";
 import { idempotencyKey } from "@/lib/http/idempotency";
 

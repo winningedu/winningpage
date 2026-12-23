@@ -1,4 +1,4 @@
-import { ymdIn } from "#core/time/day.js";
+import { ymdIn } from "@winning/core/time/day.js";
 import { routeForStep } from "@/components/selfeval/selfevalPaths";
 import type { EntryProfile, EntryResponse } from "@/lib/selfeval/types";
 

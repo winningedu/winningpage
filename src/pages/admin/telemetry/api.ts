@@ -7,7 +7,7 @@ import {
   pricingSavedSchema,
   pricingSchema,
   summarySchema,
-} from "#shared/ai-telemetry/contract.js";
+} from "@winning/shared/ai-telemetry/contract.js";
 import { ApiError, api } from "@/lib/http/client";
 import type { PricingTableValue } from "@/pages/admin/telemetry/pricingForm";
 
@@ -18,7 +18,7 @@ export type {
   PricingResponse,
   SummaryItem,
   SummaryResponse,
-} from "#shared/ai-telemetry/contract.js";
+} from "@winning/shared/ai-telemetry/contract.js";
 
 export const telemetryKeys = {
   all: ["admin", "aiTelemetry"] as const,

@@ -1,6 +1,8 @@
 // GET /api/selfeval/reports: 진입과 목록, 세션 상세. Hono 라우트를 루트 앱으로 부른다.
-// DB 읽기는 db.ts 함수를 가짜로 바꾼다. 응답은 계약 스키마(shared/selfeval)로 읽어 서버와 브라우저가 같은 모양인지 본다.
+// DB 읽기는 db.ts 함수를 가짜로 바꾼다. 응답은 계약 스키마(packages/shared/selfeval)로 읽어 서버와 브라우저가 같은 모양인지 본다.
 
+import { entryResponseSchema } from "@winning/shared/selfeval/reports.js";
+import { sessionDetailResponseSchema } from "@winning/shared/selfeval/session.js";
 import {
   afterEach,
   beforeEach,
@@ -11,8 +13,6 @@ import {
   vi,
 } from "vitest";
 import { callRoute, createAdminFake } from "#api/_lib/adminRoute.testkit.js";
-import { entryResponseSchema } from "#shared/selfeval/reports.js";
-import { sessionDetailResponseSchema } from "#shared/selfeval/session.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,

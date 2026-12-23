@@ -1,5 +1,9 @@
 // /api/console/memos 계약 검증(W9 교사 메모). 열람 범위, 저장의 멱등, 범위 밖, 감사 로그.
 
+import {
+  memoSaveResponseSchema,
+  memosResponseSchema,
+} from "@winning/shared/console/memos.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -9,10 +13,6 @@ import {
   matchRows,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import {
-  memoSaveResponseSchema,
-  memosResponseSchema,
-} from "#shared/console/memos.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

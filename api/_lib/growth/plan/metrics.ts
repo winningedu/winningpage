@@ -2,6 +2,7 @@
 // 지표는 저장하지 않고 조회 때 리포트 스냅샷과 완료 항목으로 계산한다.
 // No.158 의 "권장과목 이수", "독서 기록" 두 지표는 1차 자료(리포트 스냅샷)에 없어 넣지 않는다.
 
+import { isRecord } from "@winning/shared/common/isRecord.js";
 import { AXES, AXIS_NAMES } from "#api/_lib/growth/axes.js";
 import type {
   PlanItemRow,
@@ -14,7 +15,6 @@ import {
   projectCompletion,
 } from "#api/_lib/growth/projection.js";
 import type { Axis } from "#api/_lib/growth/types.js";
-import { isRecord } from "#shared/common/isRecord.js";
 
 export interface MetricSnapshot {
   consistency: { percent: number | null; verdictLabel: string | null };

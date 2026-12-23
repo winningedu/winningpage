@@ -24,6 +24,12 @@
 //   ChangePasswordModal.jsx 와 동일 근거).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import {
+  CHANGE_PHONE_ERROR,
+  changePhoneBody,
+  type changePhoneResponseSchema,
+} from "@winning/shared/account/change-phone.js";
 import type { z } from "zod";
 import { toHyphenated } from "#api/_lib/account/toHyphenated.js";
 import { publicFactory } from "#api/_lib/hono/factory.js";
@@ -34,12 +40,6 @@ import { validate } from "#api/_lib/hono/validate.js";
 import { isValidMobile, normalizePhone } from "#api/_lib/phoneCode.js";
 import { getBearerToken } from "#api/_lib/serviceAccess.js";
 import { isSchoolmentorSite } from "#api/_lib/site.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import {
-  CHANGE_PHONE_ERROR,
-  changePhoneBody,
-  type changePhoneResponseSchema,
-} from "#shared/account/change-phone.js";
 
 /**
  * 이 번호를 쓰는 가입 완료 계정의 id 를 읽는다.

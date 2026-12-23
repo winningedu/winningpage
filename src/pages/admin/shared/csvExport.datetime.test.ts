@@ -1,5 +1,5 @@
+import * as zone from "@winning/core/time/zone.js";
 import { afterEach, expect, test, vi } from "vitest";
-import * as zone from "#core/time/zone.js";
 import { formatValue } from "@/pages/admin/shared/csvExport";
 
 afterEach(() => {

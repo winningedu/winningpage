@@ -1,6 +1,7 @@
 // GET /api/admin/tenant-options 계약 검증. 배너 노출 대상 select 가 쓰는 소속 목록이다.
 // 경계는 예전 tenants select RLS 와 같은 tenants 보기 권한이다.
 
+import { tenantOptionsSchema } from "@winning/shared/tenant-options/contract.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
@@ -8,7 +9,6 @@ import {
   createKitState,
   type KitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import { tenantOptionsSchema } from "#shared/tenant-options/contract.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

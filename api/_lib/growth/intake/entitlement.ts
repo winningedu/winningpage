@@ -1,6 +1,8 @@
 // 성장설계 설문 진입 이용권 읽기. 스쿨멘토는 기관 설정과 기관 한도로, 위닝은 이용권과 회차 요약으로 읽는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import type { surveyEntitlementSchema } from "@winning/shared/growth/survey.js";
 import type { z } from "zod";
 import {
   findProgramAccessRow,
@@ -14,8 +16,6 @@ import {
   readTenantUsage,
   tenantEntryAccess,
 } from "#api/_lib/tenantUsage.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import type { surveyEntitlementSchema } from "#shared/growth/survey.js";
 
 export type SurveyEntitlement = z.output<typeof surveyEntitlementSchema>;
 

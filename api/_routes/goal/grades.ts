@@ -8,7 +8,7 @@
 // ── 스코프(팀장 확정, 변경 금지) ─────────────────────────────────────────────
 // 성적 추가/수정은 기록·표시만 한다. 확률을 다시 계산하지 않는다 — base 확률 재계산은
 // 재온보딩 정책(미결 Q3)과 직결이라 그 결정 전까지 제외한다. goal_probability_logs에도
-// 쓰지 않는다. core/goal/calc/ 의 어떤 함수도 호출하지 않는다(round1 같은 사소한
+// 쓰지 않는다. packages/core/goal/calc/ 의 어떤 함수도 호출하지 않는다(round1 같은 사소한
 // 유틸도 그 모듈 소속이라 가져오지 않고, 이 파일 안에 별도로 둔다).
 //
 // ── naesin_scores / mock_exam_scores 실측 구조(intake.js 기준) ──────────────
@@ -47,6 +47,16 @@
 // ── 게이트 규약(house style) ─────────────────────────────────────────────
 // 405 → 401 → (조회 200 {allowed:false} / 쓰기 403 PAID_MESSAGE) → 검증 → 처리 → 500.
 
+import { isRecord } from "@winning/shared/common/isRecord.js";
+import {
+  type GoalGradeRecord,
+  gradeCreateBody,
+  gradeDeleteBody,
+  type gradeDeleteResponse,
+  type gradesListResponse,
+  gradeUpdateBody,
+  type gradeWriteResponse,
+} from "@winning/shared/goal/grades.js";
 import type { Context } from "hono";
 import type { z } from "zod";
 import { buildGoalDirectionReport } from "#api/_lib/goal/directionReport.js";
@@ -65,16 +75,6 @@ import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
 import type { UserEnv } from "#api/_lib/types.js";
-import { isRecord } from "#shared/common/isRecord.js";
-import {
-  type GoalGradeRecord,
-  gradeCreateBody,
-  gradeDeleteBody,
-  type gradeDeleteResponse,
-  type gradesListResponse,
-  gradeUpdateBody,
-  type gradeWriteResponse,
-} from "#shared/goal/grades.js";
 
 interface GradeRecordInput {
   term: string;

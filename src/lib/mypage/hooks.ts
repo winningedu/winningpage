@@ -1,4 +1,4 @@
-// 마이페이지 서버 호출(/api/mypage/*)의 react-query 훅. 응답은 shared/mypage 의 zod 스키마로 읽는다.
+// 마이페이지 서버 호출(/api/mypage/*)의 react-query 훅. 응답은 packages/shared/mypage 의 zod 스키마로 읽는다.
 // 쓰기(저장, 재발급, 소속 설정, 연결, 해제)는 useMutation 이고, 호출한 화면이 isPending 으로 버튼을 막는다.
 
 import {
@@ -7,28 +7,31 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import type { z } from "zod";
-import { childrenResponse } from "#shared/mypage/children.js";
+import { childrenResponse } from "@winning/shared/mypage/children.js";
 import {
   linkCodeResponse,
   reissueLinkCodeResponse,
-} from "#shared/mypage/link-code.js";
+} from "@winning/shared/mypage/link-code.js";
 import {
   requestParentLinkResponse,
   revokeParentLinkResponse,
-} from "#shared/mypage/parent-link.js";
+} from "@winning/shared/mypage/parent-link.js";
 import {
   myProfileResponse,
   type updateProfileBody,
   updateProfileResponse,
-} from "#shared/mypage/profile.js";
+} from "@winning/shared/mypage/profile.js";
 import {
   type claimServiceCouponBody,
   claimServiceCouponResponse,
   myServiceCouponsResponse,
-} from "#shared/mypage/service-coupons.js";
-import { studentParentResponse } from "#shared/mypage/student-parent.js";
-import { myTenantResponse, setTenantResponse } from "#shared/mypage/tenant.js";
+} from "@winning/shared/mypage/service-coupons.js";
+import { studentParentResponse } from "@winning/shared/mypage/student-parent.js";
+import {
+  myTenantResponse,
+  setTenantResponse,
+} from "@winning/shared/mypage/tenant.js";
+import type { z } from "zod";
 import { api } from "@/lib/http/client";
 
 const KEYS = {

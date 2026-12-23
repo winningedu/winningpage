@@ -16,7 +16,7 @@
 // 없음, 이미 만료됨, 서명 불일치 등)는 "그냥 로그아웃 상태"와 구분이 안 되므로
 // 여기서 킥이라 우기면 안 된다, 오탐 방지가 이 라우트의 유일한 존재 이유다.
 //
-// 응답 규격(problem, 계약은 shared/account/session-check.ts)
+// 응답 규격(problem, 계약은 packages/shared/account/session-check.ts)
 //   200 {}
 //   401 SESSION_REVOKED  , 서버가 이 세션을 명시적으로 폐기함. 클라이언트는 이 코드만 보고 킥 확정 후 signOut 후
 //                            메인 이동 후 안내 다이얼로그.
@@ -31,18 +31,18 @@ import {
   isAuthSessionMissingError,
   type SupabaseClient,
 } from "@supabase/supabase-js";
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import {
+  SESSION_CHECK_CODE,
+  type sessionCheckResponse,
+} from "@winning/shared/account/session-check.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import type { z } from "zod";
 import { publicFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { publicRoute } from "#api/_lib/hono/public.js";
 import { nodeHeaders } from "#api/_lib/hono/request.js";
 import { getBearerToken } from "#api/_lib/serviceAccess.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import {
-  SESSION_CHECK_CODE,
-  type sessionCheckResponse,
-} from "#shared/account/session-check.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 // 최근 접속 기록은 사용자당 이 간격에 한 번만 적는다(focus마다 불리는 라우트라서).
 const LAST_SEEN_THROTTLE_MS = 30 * 60 * 1000;

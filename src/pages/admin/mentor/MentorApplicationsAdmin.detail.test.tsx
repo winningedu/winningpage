@@ -35,7 +35,7 @@ vi.mock("@/pages/admin/shared/AdminEngine", () => ({
   ),
 }));
 
-import { formatDateTimeDotted } from "#core/time/format.js";
+import { formatDateTimeDotted } from "@winning/core/time/format.js";
 import { toast } from "@/components/ui/toast";
 import {
   app1,

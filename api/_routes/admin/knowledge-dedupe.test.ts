@@ -1,5 +1,6 @@
 // POST /api/admin/knowledge-dedupe 계약 검증. 권한, 본문 검증, 응답 모양.
 
+import { knowledgeDedupeResultSchema } from "@winning/shared/knowledge/contract.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   argsOf,
@@ -9,7 +10,6 @@ import {
   problemCode,
   type Respond,
 } from "#api/_lib/adminRoute.testkit.js";
-import { knowledgeDedupeResultSchema } from "#shared/knowledge/contract.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,

@@ -1,5 +1,5 @@
 // 성장설계 브라우저 요청 도우미. api.ts 의 엔드포인트 함수가 쓴다.
-// 응답은 계약 스키마(shared/growth)로 읽고, 실패는 ApiResult 로 돌려 화면이 그대로 쓴다(예외를 던지지 않는다).
+// 응답은 계약 스키마(packages/shared/growth)로 읽고, 실패는 ApiResult 로 돌려 화면이 그대로 쓴다(예외를 던지지 않는다).
 //   problem 의 type, title, status, detail, instance, code 를 뺀 확장 멤버(attempts, issues, progress, terminal, open 등)가 extra 다.
 import { SchemaValidationError } from "ky";
 import type { z } from "zod";

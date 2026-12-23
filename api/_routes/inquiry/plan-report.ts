@@ -1,7 +1,7 @@
 // POST /api/inquiry/plan-report
 // Authorization: Bearer <access_token>
 //
-// 심화탐구 설계 리포트(명세 No.25, 39, 59~70, 개발계획 §2 12, 13, 15, 16, 부록 B 2번). 요청, 응답 계약은 shared/inquiry/plan-report.ts 다.
+// 심화탐구 설계 리포트(명세 No.25, 39, 59~70, 개발계획 §2 12, 13, 15, 16, 부록 B 2번). 요청, 응답 계약은 packages/shared/inquiry/plan-report.ts 다.
 //   요청  { sessionId: uuid, topicId: uuid }
 //   응답 200 { design: DesignView, topic: TopicView, designReportId, session: SessionView,
 //             attempts, result: "ok" | "done" }
@@ -26,6 +26,10 @@
 // 핸들러는 바디 검증, 세션 조회, 입력 조립, runGeneration 호출, HTTP 매핑만 한다. 판단은
 // _lib/inquiry/designFlow.ts, 러너는 _lib/inquiry/generate.ts 에서 검증한다.
 
+import { allInOrder } from "@winning/core/concurrency/allInOrder.js";
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import { INQUIRY_ERROR } from "@winning/shared/inquiry/contract.js";
+import type { PlanReportResponse } from "@winning/shared/inquiry/plan-report.js";
 import { z } from "zod";
 import { callStructured } from "#api/_lib/ai/gemini.js";
 import { userFactory } from "#api/_lib/hono/factory.js";
@@ -85,10 +89,6 @@ import {
   toDesignView,
   toTopicView,
 } from "#api/_lib/inquiry/views.js";
-import { allInOrder } from "#core/concurrency/allInOrder.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
-import type { PlanReportResponse } from "#shared/inquiry/plan-report.js";
 
 const guard = user({
   unhandledMessage: "설계 리포트 생성에 실패했습니다.",

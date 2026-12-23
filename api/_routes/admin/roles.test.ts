@@ -1,5 +1,6 @@
 // GET, POST /api/admin/roles 계약 검증. 최고 관리자 전용 메뉴(adminRoles)다.
 
+import { roleSchema, rolesListSchema } from "@winning/shared/roles/contract.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createSectionAdmin,
@@ -11,7 +12,6 @@ import {
   createKitState,
   type KitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import { roleSchema, rolesListSchema } from "#shared/roles/contract.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

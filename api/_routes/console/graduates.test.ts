@@ -1,5 +1,6 @@
 // GET /api/console/graduates 계약 검증(W13 졸업생 탭). 졸업 후 2년 안만 보이고(결정 9) 이름은 가린다.
 
+import { graduatesResponseSchema } from "@winning/shared/console/graduates.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -9,7 +10,6 @@ import {
   matchRows,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import { graduatesResponseSchema } from "#shared/console/graduates.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

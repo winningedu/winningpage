@@ -6,7 +6,7 @@ import {
   type StudentUsage,
   studentUsageSavedSchema,
   studentUsageSchema,
-} from "#shared/tenants/students.js";
+} from "@winning/shared/tenants/students.js";
 import { api } from "@/lib/http/client";
 
 export type { StudentUsage };

@@ -1,9 +1,9 @@
+import { formatDate } from "@winning/core/time/format.js";
+import { KIND_LABEL, STATUS_LABEL } from "@winning/shared/qna/labels.js";
+import type { QnaPostDetail } from "@winning/shared/qna/posts.js";
 import { ChevronLeft, Lock, Paperclip } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { formatDate } from "#core/time/format.js";
-import { KIND_LABEL, STATUS_LABEL } from "#shared/qna/labels.js";
-import type { QnaPostDetail } from "#shared/qna/posts.js";
 import { AlertDialogContentBox } from "@/components/DialogContentBox";
 import {
   AlertDialog,

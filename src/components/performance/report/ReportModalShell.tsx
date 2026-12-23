@@ -1,8 +1,8 @@
+import { formatGradeLabel } from "@winning/core/report/formatGradeLabel.js";
+import { browserTimeZone } from "@winning/core/time/zone.js";
 import type { ReactNode, RefObject } from "react";
 import { useRef, useState } from "react";
 import { useReactToPrint } from "react-to-print";
-import { formatGradeLabel } from "#core/report/formatGradeLabel.js";
-import { browserTimeZone } from "#core/time/zone.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { formatCoverDate } from "@/components/report/formatCoverDate";
 import ReportCoverPage from "@/components/report/ReportCoverPage";

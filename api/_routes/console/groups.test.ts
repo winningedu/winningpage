@@ -1,8 +1,8 @@
 // POST /api/console/groups 계약 검증. 그룹 만들기는 학교 관리자만, 기관은 행위자에서 정한다.
 
+import { createGroupResponseSchema } from "@winning/shared/console/groups.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
-import { createGroupResponseSchema } from "#shared/console/groups.js";
 
 type Row = Record<string, unknown>;
 

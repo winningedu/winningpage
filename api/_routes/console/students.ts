@@ -6,6 +6,14 @@
 // scopeTotal 은 필터 없이 범위 안의 학생 수라 "학생 없음"과 "조건에 맞는 학생 없음"을 가른다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { gradeFilterMatches } from "@winning/core/console/enrollmentInput.js";
+import type { Tables } from "@winning/core/db/database.types.js";
+import { diffDaysYMD } from "@winning/core/goal/calc/index.js";
+import { ymdIn } from "@winning/core/time/day.js";
+import {
+  type studentListResponseSchema,
+  studentsQuerySchema,
+} from "@winning/shared/console/students.js";
 import type { z } from "zod";
 import { loadDiagnosisStatus } from "#api/_lib/console/diagnosisStatus.js";
 import {
@@ -43,14 +51,6 @@ import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
-import { gradeFilterMatches } from "#core/console/enrollmentInput.js";
-import type { Tables } from "#core/db/database.types.js";
-import { diffDaysYMD } from "#core/goal/calc/index.js";
-import { ymdIn } from "#core/time/day.js";
-import {
-  type studentListResponseSchema,
-  studentsQuerySchema,
-} from "#shared/console/students.js";
 
 type EnrollmentRow = Pick<
   Tables<"student_enrollments">,

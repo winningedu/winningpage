@@ -14,7 +14,7 @@
 //
 // ── 수식 v2 ─────────────────────────────────────────────────────────────
 // delta = rate × 달성률배수 × 컨디션배수 × 과목태그배수. 계산은 전부
-// core/goal/calc/bonusV2.js(calculateDailyBonusV2)에 위임한다 — 이 파일은
+// packages/core/goal/calc/bonusV2.js(calculateDailyBonusV2)에 위임한다 — 이 파일은
 // DB 컬럼 ↔ 계산 함수 인자를 잇는 배선만 한다(bonus.js/pipeline.js 는 동결,
 // 이 파일이 재구현하지 않는다).
 //
@@ -25,6 +25,20 @@
 // 그래서 카드 제출이 페이지에서 이미 기록한 컨디션·태그를 지우지 않고, 페이지
 // 제출도 카드가 이미 기록한 순공 시간을 지우지 않는다.
 
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import {
+  addDaysYMD,
+  calculateDailyBonusV2,
+  diffDaysYMD,
+  getDayIndexFromYMDServer,
+  VIRTUAL_DAY_NAMES,
+} from "@winning/core/goal/calc/index.js";
+import { ymdIn } from "@winning/core/time/day.js";
+import {
+  dailyRecordBody,
+  type dailyRecordGetResponse,
+  type dailyRecordPostResponse,
+} from "@winning/shared/goal/daily-record.js";
 import type { Context } from "hono";
 import type { z } from "zod";
 import { goalFail } from "#api/_lib/goal/problem.js";
@@ -49,20 +63,6 @@ import { validate } from "#api/_lib/hono/validate.js";
 import { isSchoolmentorSite } from "#api/_lib/site.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
 import type { UserEnv } from "#api/_lib/types.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import {
-  addDaysYMD,
-  calculateDailyBonusV2,
-  diffDaysYMD,
-  getDayIndexFromYMDServer,
-  VIRTUAL_DAY_NAMES,
-} from "#core/goal/calc/index.js";
-import { ymdIn } from "#core/time/day.js";
-import {
-  dailyRecordBody,
-  type dailyRecordGetResponse,
-  type dailyRecordPostResponse,
-} from "#shared/goal/daily-record.js";
 
 // api/_lib/goal/repo.ts(.js, Stage3 대상)의 openGoalSession 반환 shape을 그 함수 자체에서
 // 추론해 재사용한다(중복 선언 없이 JSDoc이 바뀌면 여기도 함께 따라간다).

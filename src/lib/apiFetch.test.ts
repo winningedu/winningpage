@@ -1,6 +1,6 @@
+import * as zone from "@winning/core/time/zone.js";
+import { browserTimeZone } from "@winning/core/time/zone.js";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import * as zone from "#core/time/zone.js";
-import { browserTimeZone } from "#core/time/zone.js";
 import { apiFetch } from "@/lib/apiFetch";
 
 function stubFetch() {

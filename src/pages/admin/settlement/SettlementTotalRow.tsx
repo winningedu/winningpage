@@ -1,5 +1,5 @@
+import type { SettlementDay } from "@winning/shared/revenue/settlement.js";
 import type { ReactNode } from "react";
-import type { SettlementDay } from "#shared/revenue/settlement.js";
 import { TableCell, TableFooter, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { formatAmount } from "@/pages/admin/shared/formatAmount";

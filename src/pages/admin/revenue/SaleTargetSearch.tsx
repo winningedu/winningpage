@@ -1,13 +1,13 @@
 // 대상 조회(REV-05#2). 수강자명, 주문번호, 승인번호로 매출 줄을 찾고 줄마다 매출조정과 매출취소를 연다.
 
 import { useQuery } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
-import { useSearchParams } from "react-router";
-import { formatDateTimeDotted } from "#core/time/format.js";
+import { formatDateTimeDotted } from "@winning/core/time/format.js";
 import {
   SALE_TARGET_LIMIT,
   type SaleTarget,
-} from "#shared/sales-adjustment/contract.js";
+} from "@winning/shared/sales-adjustment/contract.js";
+import { type FormEvent, useState } from "react";
+import { useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {

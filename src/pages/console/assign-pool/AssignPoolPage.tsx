@@ -2,13 +2,13 @@
 // 명단과 다른 반으로 가입한 학생은 "확인 필요"로 맨 앞에 오고(서버 정렬), 확인하거나 배치를 바꾼다.
 // 필터는 학년그룹, 반, 이름 검색이다. 반은 동명 재학생 확인만 좁히고 학년그룹을 고른 뒤에만 열린다(결정 105). 상태는 쿼리스트링에 둔다.
 
-import { useState } from "react";
-import { useSearchParams } from "react-router";
 import {
   assignPoolResponseSchema,
   type PoolStudent,
-} from "#shared/console/assign-pool.js";
-import { PAGE_SIZE_DEFAULT } from "#shared/console/students.js";
+} from "@winning/shared/console/assign-pool.js";
+import { PAGE_SIZE_DEFAULT } from "@winning/shared/console/students.js";
+import { useState } from "react";
+import { useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {

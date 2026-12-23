@@ -1,4 +1,4 @@
-import type { Page4 } from "#core/diagnosis-v3/types.js";
+import type { Page4 } from "@winning/core/diagnosis-v3/types.js";
 import CopyText from "@/components/renewal/report/v3/parts/CopyText";
 import { REPORT_LABELS as L } from "@/components/renewal/report/v3/parts/labels";
 import PrescriptionTable from "@/components/renewal/report/v3/parts/PrescriptionTable";

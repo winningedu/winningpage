@@ -6,10 +6,10 @@
 // 알려진 부작용: 발급할 때마다 그 회원에게 열려 있던 비밀번호 재설정 링크가 무효가 된다(GoTrue 일회용 토큰은 회원당 하나다).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { kakaoSessionSchema } from "@winning/shared/auth/kakao.js";
 import type { z } from "zod";
 import { isKakaoExcluded } from "#api/_lib/auth/kakao/links.js";
 import { createLoginAuthClient } from "#api/_lib/auth/login.js";
-import type { kakaoSessionSchema } from "#shared/auth/kakao.js";
 
 type KakaoSession = z.output<typeof kakaoSessionSchema>;
 

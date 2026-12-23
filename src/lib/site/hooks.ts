@@ -1,26 +1,26 @@
-// 사이트 공개 콘텐츠 서버 호출(/api/site/*)의 react-query 훅. 응답은 shared/site 의 zod 스키마로 읽는다.
+// 사이트 공개 콘텐츠 서버 호출(/api/site/*)의 react-query 훅. 응답은 packages/shared/site 의 zod 스키마로 읽는다.
 // 옛 화면은 마운트할 때 한 번만 읽고 실패해도 다시 시도하지 않았다. 같은 동작을 지키려고 포커스 재조회와 재시도를 끈다.
 
 import { useQuery } from "@tanstack/react-query";
+import { bannersResponse } from "@winning/shared/site/banners.js";
+import { companyNewsPreviewsResponse } from "@winning/shared/site/company-news-previews.js";
+import { couponsResponse } from "@winning/shared/site/coupons.js";
+import { faqsResponse } from "@winning/shared/site/faqs.js";
+import { footerOperatorImagesResponse } from "@winning/shared/site/footer-operator-images.js";
+import { homeMentorsResponse } from "@winning/shared/site/home-mentors.js";
+import { homeSectionCopyResponse } from "@winning/shared/site/home-section-copy.js";
+import { homeSideBannersResponse } from "@winning/shared/site/home-side-banners.js";
+import { matchedTenantIdsResponse } from "@winning/shared/site/matched-tenant-ids.js";
+import { noticePreviewsResponse } from "@winning/shared/site/notice-previews.js";
+import { pageContentResponse } from "@winning/shared/site/page-content.js";
+import { pageContentsResponse } from "@winning/shared/site/page-contents.js";
+import { popupsResponse } from "@winning/shared/site/popups.js";
+import { premiumBookPagesResponse } from "@winning/shared/site/premium-book-pages.js";
+import { productsResponse } from "@winning/shared/site/products.js";
+import { programCategoriesResponse } from "@winning/shared/site/program-categories.js";
+import { termsResponse } from "@winning/shared/site/terms.js";
+import { universityAcceptancesResponse } from "@winning/shared/site/university-acceptances.js";
 import { useEffect } from "react";
-import { bannersResponse } from "#shared/site/banners.js";
-import { companyNewsPreviewsResponse } from "#shared/site/company-news-previews.js";
-import { couponsResponse } from "#shared/site/coupons.js";
-import { faqsResponse } from "#shared/site/faqs.js";
-import { footerOperatorImagesResponse } from "#shared/site/footer-operator-images.js";
-import { homeMentorsResponse } from "#shared/site/home-mentors.js";
-import { homeSectionCopyResponse } from "#shared/site/home-section-copy.js";
-import { homeSideBannersResponse } from "#shared/site/home-side-banners.js";
-import { matchedTenantIdsResponse } from "#shared/site/matched-tenant-ids.js";
-import { noticePreviewsResponse } from "#shared/site/notice-previews.js";
-import { pageContentResponse } from "#shared/site/page-content.js";
-import { pageContentsResponse } from "#shared/site/page-contents.js";
-import { popupsResponse } from "#shared/site/popups.js";
-import { premiumBookPagesResponse } from "#shared/site/premium-book-pages.js";
-import { productsResponse } from "#shared/site/products.js";
-import { programCategoriesResponse } from "#shared/site/program-categories.js";
-import { termsResponse } from "#shared/site/terms.js";
-import { universityAcceptancesResponse } from "#shared/site/university-acceptances.js";
 import { ApiError, api } from "@/lib/http/client";
 import { supabase } from "@/lib/supabase";
 

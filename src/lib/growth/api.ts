@@ -3,7 +3,7 @@
 // 모든 함수는 예외를 던지지 않는다. 실패도 ApiResult(apiResult.ts)로 돌려준다.
 //   { kind: "ok", data } | { kind: "error", status, code, message, extra? } | { kind: "timeout" }
 // 서버에 닿지 못한 실패는 status 0(세션 없음은 401 UNAUTHENTICATED, 네트워크는 NETWORK)이다.
-// 응답은 shared/growth 의 계약 스키마로 읽는다(request.ts). 조회 함수는 react-query 의 signal 을 받는다.
+// 응답은 packages/shared/growth 의 계약 스키마로 읽는다(request.ts). 조회 함수는 react-query 의 signal 을 받는다.
 //
 // 타임아웃: AI 를 부르는 두 호출(runReportStep, collectExtract)은 서버 maxDuration 60초보다
 // 넉넉한 70초, 나머지는 클라이언트 기본 15초다.
@@ -15,19 +15,19 @@ import {
   collectSummaryResponseSchema,
   extractResponseSchema,
   uploadUrlResponseSchema,
-} from "#shared/growth/collect.js";
-import { planResponseSchema } from "#shared/growth/plan.js";
-import { planItemResponseSchema } from "#shared/growth/plan-item.js";
-import { stepResponseSchema } from "#shared/growth/report.js";
+} from "@winning/shared/growth/collect.js";
+import { planResponseSchema } from "@winning/shared/growth/plan.js";
+import { planItemResponseSchema } from "@winning/shared/growth/plan-item.js";
+import { stepResponseSchema } from "@winning/shared/growth/report.js";
 import {
   childReportsListResponseSchema,
   reportDetailResponseSchema,
   reportsListResponseSchema,
-} from "#shared/growth/reports.js";
+} from "@winning/shared/growth/reports.js";
 import {
   surveyBootstrapResponseSchema,
   surveySaveResponseSchema,
-} from "#shared/growth/survey.js";
+} from "@winning/shared/growth/survey.js";
 import { requestJson } from "@/lib/growth/request";
 import type {
   ChildReportsList,

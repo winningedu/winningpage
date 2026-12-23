@@ -17,8 +17,14 @@
 //   SESSION_NOT_COMPLETED 409, FINAL_REPORT_MISSING 409, REPORT_BUSY 409, REPORT_NOT_FOUND 404,
 //   REPORT_FAILED 500, INTERNAL 500.
 //
-// 요청, 응답 계약은 shared/selfeval/report.ts 다. payload 의 장별 모양은 core/selfeval/reportTypes.ts 다. 조립 규칙은 api/_lib/selfeval/report/ 의 순수 함수에서 검증한다.
+// 요청, 응답 계약은 packages/shared/selfeval/report.ts 다. payload 의 장별 모양은 packages/core/selfeval/reportTypes.ts 다. 조립 규칙은 api/_lib/selfeval/report/ 의 순수 함수에서 검증한다.
 
+import type { reportResponseSchema } from "@winning/shared/selfeval/report.js";
+import {
+  type ReportViewShape,
+  reportBody,
+  reportQuery,
+} from "@winning/shared/selfeval/report.js";
 import type { Context } from "hono";
 import type { z } from "zod";
 import { callStructured } from "#api/_lib/ai/gemini.js";
@@ -38,12 +44,6 @@ import { runReport } from "#api/_lib/selfeval/report/run.js";
 import { createReportStore } from "#api/_lib/selfeval/report/store.js";
 import type { SessionRow, StoredReport } from "#api/_lib/selfeval/types.js";
 import type { UserEnv } from "#api/_lib/types.js";
-import type { reportResponseSchema } from "#shared/selfeval/report.js";
-import {
-  type ReportViewShape,
-  reportBody,
-  reportQuery,
-} from "#shared/selfeval/report.js";
 
 const guard = user({
   unhandledMessage: "자기평가서 리포트 처리에 실패했습니다.",

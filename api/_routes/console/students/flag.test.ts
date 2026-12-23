@@ -1,5 +1,6 @@
 // POST, DELETE /api/console/students/flag 계약 검증(W6a 특이학생 지정과 해제, 사 #147).
 
+import { flagResponseSchema } from "@winning/shared/console/students/flag.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -9,7 +10,6 @@ import {
   matchRows,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import { flagResponseSchema } from "#shared/console/students/flag.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

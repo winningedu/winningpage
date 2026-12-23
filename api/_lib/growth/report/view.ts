@@ -1,6 +1,9 @@
 // 저장된 성장설계 리포트의 조회 응답 조립. 순수 모듈이라 DB 와 시계에 닿지 않는다.
 // api/_routes/growth/reports.ts 가 행을 읽어 이 모듈로 응답 본문을 만든다.
 
+import type { Tables } from "@winning/core/db/database.types.js";
+import { isRecord } from "@winning/shared/common/isRecord.js";
+import type { lastTerminalSchema } from "@winning/shared/growth/reports.js";
 import type { z } from "zod";
 import { AXES, AXIS_NAMES, weakestAxis } from "#api/_lib/growth/axes.js";
 import { parentView } from "#api/_lib/growth/report/assemble.js";
@@ -20,9 +23,6 @@ import type {
   SemesterKey,
   Track,
 } from "#api/_lib/growth/types.js";
-import type { Tables } from "#core/db/database.types.js";
-import { isRecord } from "#shared/common/isRecord.js";
-import type { lastTerminalSchema } from "#shared/growth/reports.js";
 
 type LastTerminal = z.output<typeof lastTerminalSchema>;
 

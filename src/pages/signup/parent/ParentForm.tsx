@@ -15,11 +15,11 @@
 //   코드를 반복 전송하지 않도록 마지막 시도값을 기억한다 — 지웠다 다시 입력하는
 //   것만으로 시도가 깎이면 안 된다.
 
+import { EMAIL_PATTERN } from "@winning/shared/common/email.js";
+import { PASSWORD_PATTERN } from "@winning/shared/common/password.js";
+import type { CompleteProfileBody } from "@winning/shared/signup/complete-profile.js";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { EMAIL_PATTERN } from "#shared/common/email.js";
-import { PASSWORD_PATTERN } from "#shared/common/password.js";
-import type { CompleteProfileBody } from "#shared/signup/complete-profile.js";
 import {
   AgreementList,
   AuthLayout,

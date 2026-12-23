@@ -12,6 +12,14 @@
 
 import { timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  KAKAO_INTENT,
+  KAKAO_PENDING_MODE,
+  KAKAO_RESULT,
+  type kakaoIntentSchema,
+  type kakaoResultSchema,
+} from "@winning/shared/auth/kakao.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import type { Context } from "hono";
 import type { z } from "zod";
 import { auditKakaoLink } from "#api/_lib/auth/kakao/audit.js";
@@ -32,14 +40,6 @@ import { problemResponse } from "#api/_lib/hono/problem.js";
 import { publicRoute } from "#api/_lib/hono/public.js";
 import { nodeHeaders } from "#api/_lib/hono/request.js";
 import { getClientIp } from "#api/_lib/phoneCode.js";
-import {
-  KAKAO_INTENT,
-  KAKAO_PENDING_MODE,
-  KAKAO_RESULT,
-  type kakaoIntentSchema,
-  type kakaoResultSchema,
-} from "#shared/auth/kakao.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 type KakaoResult = z.output<typeof kakaoResultSchema>;
 type KakaoIntent = z.output<typeof kakaoIntentSchema>;

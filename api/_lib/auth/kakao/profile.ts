@@ -1,10 +1,10 @@
 // 카카오 /v2/user/me 의 kakao_account 를 읽어 가입 임시 보관 값으로 바꾼다. 개인정보는 로그에 남기지 않는다.
 // 이메일은 카카오가 인증하고 유효하다고 한 것만 쓴다. 휴대폰은 +82 휴대폰 번호만, 생년월일은 양력만 미리 채운다.
 
+import type { kakaoPendingResponseSchema } from "@winning/shared/auth/kakao.js";
+import { CARRIER_MOBILE_PATTERN } from "@winning/shared/common/phone.js";
 import { z } from "zod";
 import { SYNTHETIC_DOMAIN } from "#api/_lib/auth/login.js";
-import type { kakaoPendingResponseSchema } from "#shared/auth/kakao.js";
-import { CARRIER_MOBILE_PATTERN } from "#shared/common/phone.js";
 
 type KakaoAccount = z.output<typeof kakaoAccountSchema>;
 type Prefill = Pick<

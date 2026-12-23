@@ -1,13 +1,13 @@
 // GET /api/admin/web-analytics 계약 검증. Vercel Web Analytics 조회 API 를 서버에서 불러
 // 방문 합계, 많이 본 페이지, 이벤트 10개 횟수와 속성별 나눔을 돌려준다. fetch 는 가짜로 바꾼다.
 
+import { webAnalyticsReportSchema } from "@winning/shared/web-analytics/contract.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   callRoute,
   createAdminFake,
   problemCode,
 } from "#api/_lib/adminRoute.testkit.js";
-import { webAnalyticsReportSchema } from "#shared/web-analytics/contract.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 

@@ -3,7 +3,7 @@ import type {
   ReportNextStepKey,
   ReportTagCard,
   ReportTextCard,
-} from "#core/selfeval/reportTypes.js";
+} from "@winning/core/selfeval/reportTypes.js";
 import { REPORT_COVER_STEPS } from "@/components/report/ReportCoverPage";
 import TagChip from "@/components/selfeval/report/TagChip";
 

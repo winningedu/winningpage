@@ -2,6 +2,7 @@
 // resend-report.test.ts 가 맡고, 여기서는 권한, 입력 검증, 오류 매핑, 응답 모양만 본다.
 // 쓰기는 알림톡 발송(sendXReport)뿐이라 발송 모듈은 가짜로 바꾼다.
 
+import { resendReportResponse } from "@winning/shared/goal/admin-students.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { seedAdmin } from "#api/_lib/admin-sections/sectionTestKit.js";
 import {
@@ -14,7 +15,6 @@ import {
   type GoalDb,
 } from "#api/_lib/goal/adminStudentsTestKit.js";
 import { callHandler } from "#api/_lib/tenantRoute.testkit.js";
-import { resendReportResponse } from "#shared/goal/admin-students.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

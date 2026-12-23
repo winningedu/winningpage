@@ -1,5 +1,6 @@
 // PUT /api/admin/roles/:id/permissions 계약 검증. 묶음의 권한 항목을 지우고 다시 넣는다(옛 화면과 같다).
 
+import { savedItemsSchema } from "@winning/shared/staff/detail.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
@@ -7,7 +8,6 @@ import {
   createKitState,
   type KitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import { savedItemsSchema } from "#shared/staff/detail.js";
 
 // 감사 행을 확인하려고 vitest.setup.ts 의 no-op 대체를 끈다.
 vi.unmock("#api/_lib/accessLog/adminWrite.js");

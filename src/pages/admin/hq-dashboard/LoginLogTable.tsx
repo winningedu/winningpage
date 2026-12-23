@@ -1,4 +1,4 @@
-import { formatDateTimeDotted } from "#core/time/format.js";
+import { formatDateTimeDotted } from "@winning/core/time/format.js";
 import {
   TableBody,
   TableCell,

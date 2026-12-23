@@ -1,8 +1,6 @@
-// 학습진단 화면의 서버 호출. 응답 모양은 서버와 같은 계약(shared/learning-diagnosis/contract.ts)의 zod 로 검증하고, 조회는 react-query 키로 묶는다.
+// 학습진단 화면의 서버 호출. 응답 모양은 서버와 같은 계약(packages/shared/learning-diagnosis/contract.ts)의 zod 로 검증하고, 조회는 react-query 키로 묶는다.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
-import { z } from "zod";
 import {
   type OptionCreateInput,
   type OptionPatchInput,
@@ -11,7 +9,9 @@ import {
   programSchema,
   type QuestionInput,
   questionSchema,
-} from "#shared/learning-diagnosis/contract.js";
+} from "@winning/shared/learning-diagnosis/contract.js";
+import { useEffect } from "react";
+import { z } from "zod";
 import { api } from "@/lib/http/client";
 import { toastError } from "@/pages/admin/shared/adminToast";
 

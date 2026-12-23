@@ -1,12 +1,6 @@
-// AI 텔레메트리 라우트 응답이 브라우저가 검증하는 계약 스키마(shared/ai-telemetry/contract.ts)를 통과하는지 본다.
+// AI 텔레메트리 라우트 응답이 브라우저가 검증하는 계약 스키마(packages/shared/ai-telemetry/contract.ts)를 통과하는지 본다.
 // 호출이 없는 구간처럼 비율이 null 이 되는 경우와, 컬럼을 다 채운 호출 행으로 부른다.
 
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import {
-  callRoute,
-  createAdminFake,
-  type Respond,
-} from "#api/_lib/adminRoute.testkit.js";
 import {
   callsPageSchema,
   citationsSchema,
@@ -14,7 +8,13 @@ import {
   pricingSavedSchema,
   pricingSchema,
   summarySchema,
-} from "#shared/ai-telemetry/contract.js";
+} from "@winning/shared/ai-telemetry/contract.js";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  callRoute,
+  createAdminFake,
+  type Respond,
+} from "#api/_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 

@@ -1,11 +1,11 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+import type { homeSideBannersItem } from "@winning/shared/site/home-side-banners.js";
+import type { noticePreviewsItem } from "@winning/shared/site/notice-previews.js";
+import type { popupsItem } from "@winning/shared/site/popups.js";
+import type { programCategoriesItem } from "@winning/shared/site/program-categories.js";
+import type { universityAcceptancesItem } from "@winning/shared/site/university-acceptances.js";
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { z } from "zod";
-import type { homeSideBannersItem } from "#shared/site/home-side-banners.js";
-import type { noticePreviewsItem } from "#shared/site/notice-previews.js";
-import type { popupsItem } from "#shared/site/popups.js";
-import type { programCategoriesItem } from "#shared/site/program-categories.js";
-import type { universityAcceptancesItem } from "#shared/site/university-acceptances.js";
 import AcceptanceSection from "@/components/landing/AcceptanceSection";
 import {
   bannerTodayYmd,

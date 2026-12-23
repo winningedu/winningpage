@@ -2,6 +2,7 @@
 // 검증 사유는 hard 와 soft 로 나눈다. hard 는 재요청 뒤에도 실패면 단계 실패이고,
 // soft 는 재요청 사유로만 쓰고 두 번째에도 벗어나면 통과시킨다(분량 오차는 학생이 고칠 수 있다).
 
+import { isRecord } from "@winning/shared/common/isRecord.js";
 import {
   ANALYSIS_FIELDS,
   TARGET_TOLERANCE,
@@ -38,7 +39,6 @@ import type {
   TargetCharsMode,
   ValidationIssue,
 } from "#api/_lib/selfeval/types.js";
-import { isRecord } from "#shared/common/isRecord.js";
 export type ParseJsonResult =
   | { ok: true; value: unknown }
   | { ok: false; issue: ValidationIssue };

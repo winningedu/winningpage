@@ -1,8 +1,8 @@
 // POST /api/console/groups/delete 계약 검증. 다른 기관의 그룹 id 는 404, 재학생이 있으면 409.
 
+import { deleteGroupResponseSchema } from "@winning/shared/console/groups/delete.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
-import { deleteGroupResponseSchema } from "#shared/console/groups/delete.js";
 
 type Row = Record<string, unknown>;
 

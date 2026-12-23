@@ -25,6 +25,8 @@
 // 항상 maskName()을 거친 문자열만 담는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { ymdIn } from "@winning/core/time/day.js";
+import type { rankingPayload } from "@winning/shared/goal/ranking.js";
 import type { z } from "zod";
 import { goalFail } from "#api/_lib/goal/problem.js";
 import { isRankingVisible } from "#api/_lib/goal/rankingVisibility.js";
@@ -38,8 +40,6 @@ import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
-import { ymdIn } from "#core/time/day.js";
-import type { rankingPayload } from "#shared/goal/ranking.js";
 
 // api/_lib/goal/repo.ts가 아직 .js(JSDoc 전용)라 세부 행 타입을 내보내지 않는다, 이 파일
 // 로컬에서만 쓰는 최소 shape. Stage3(api/_lib/goal/repo.ts 자체 전환)에서 정본을 옮긴다.

@@ -18,8 +18,8 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => kit.admin,
 }));
 
+import { proofUrlSchema } from "@winning/shared/mentor-application/detail.js";
 import { app } from "#api/_routes/app.js";
-import { proofUrlSchema } from "#shared/mentor-application/detail.js";
 
 const handler = { app, path: "/api/admin/mentor-applications/:id/proof-url" };
 

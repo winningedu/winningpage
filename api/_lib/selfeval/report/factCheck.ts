@@ -3,10 +3,10 @@
 // 꼬리표와 문장 번호는 그 항목에 속한 것만 쓴다. 행동과 감정의 지어내기는 숫자와 인용 대조로 줄이고
 // 순서 바꿈은 번호와 라벨을 코드 값이 이기므로 따로 막지 않는다.
 
+import { isRecord } from "@winning/shared/common/isRecord.js";
 import type { ComposeNeed } from "#api/_lib/selfeval/report/types.js";
 import { extractNumbers } from "#api/_lib/selfeval/text.js";
 import type { StepIssue } from "#api/_lib/selfeval/types.js";
-import { isRecord } from "#shared/common/isRecord.js";
 
 export type ComposeVerdict =
   | { ok: true; texts: Record<string, string> }

@@ -1,8 +1,26 @@
 // /api/admin/manual-refunds 아래 수동처리 환불 라우트(REV-01#17, REV-01-2#9). 관리자 앱(api/_routes/admin/app.ts)이 .route("/manual-refunds", manualRefunds) 로 붙인다.
-// 요청 검증과 응답 모양은 shared/refund/manual.ts 를 따른다. DB 함수는 auth.uid() 로 is_admin() 과 처리자를 보므로 관리자 본인 토큰 클라이언트로 부른다.
+// 요청 검증과 응답 모양은 packages/shared/refund/manual.ts 를 따른다. DB 함수는 auth.uid() 로 is_admin() 과 처리자를 보므로 관리자 본인 토큰 클라이언트로 부른다.
 // 권한: 메뉴 refundRequests, 환불 창이 쓰는 DB 함수가 edit 를 보므로 모든 라우트가 edit 다(REV-01#19).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@winning/core/db/database.types.js";
+import {
+  refundCashCompleteBody,
+  refundIdParams,
+} from "@winning/shared/refund/contract.js";
+import {
+  type ManualRefundContext,
+  type ManualRefundQuote,
+  type ManualRefundRow,
+  type ManualRefundStoredRow,
+  manualRefundContextSchema,
+  manualRefundCreateBody,
+  manualRefundOrderQuery,
+  manualRefundQuoteQuery,
+  manualRefundRowSchema,
+  manualRefundStoredRowSchema,
+  manualRefundWindowParams,
+} from "@winning/shared/refund/manual.js";
 import { z } from "zod";
 import { admin, userClient } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
@@ -17,24 +35,6 @@ import { manualRefundQuote } from "#api/_lib/refund/manualQuote.js";
 import { reserveManualRefund } from "#api/_lib/refund/manualRefund.js";
 import { throwManualRpcError } from "#api/_lib/refund/manualRpc.js";
 import { readPassUsage } from "#api/_lib/refund/passUsage.js";
-import type { Database } from "#core/db/database.types.js";
-import {
-  refundCashCompleteBody,
-  refundIdParams,
-} from "#shared/refund/contract.js";
-import {
-  type ManualRefundContext,
-  type ManualRefundQuote,
-  type ManualRefundRow,
-  type ManualRefundStoredRow,
-  manualRefundContextSchema,
-  manualRefundCreateBody,
-  manualRefundOrderQuery,
-  manualRefundQuoteQuery,
-  manualRefundRowSchema,
-  manualRefundStoredRowSchema,
-  manualRefundWindowParams,
-} from "#shared/refund/manual.js";
 
 const editGuard = admin({
   permission: { key: "refundRequests", level: "edit" },

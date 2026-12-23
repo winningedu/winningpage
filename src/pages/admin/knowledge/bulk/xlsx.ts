@@ -10,9 +10,9 @@
 //   달라도 같은 함수를 쓴다.
 // =====================================================================
 
-import * as XLSX from "xlsx";
 // 서버 정확 일치와 같은 정규화 규칙을 쓰려고 잎 모듈을 그대로 가져온다.
-import { contentHash } from "#core/knowledge/dedupe.js";
+import { contentHash } from "@winning/core/knowledge/dedupe.js";
+import * as XLSX from "xlsx";
 import { forceStringCellTypes } from "@/lib/xlsx/cells";
 import type {
   KnowledgeParseResult,

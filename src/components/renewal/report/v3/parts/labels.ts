@@ -6,7 +6,7 @@ import type {
   MiddleSubjectCode,
   MockSubjectCode,
   SubjectVerdict,
-} from "#core/diagnosis-v3/types.js";
+} from "@winning/core/diagnosis-v3/types.js";
 
 /**
  * Footer total. judge-report R9: numbering stays fixed at 16 even when M3

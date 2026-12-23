@@ -30,11 +30,11 @@ vi.mock("#api/_lib/accessLog/adminWrite.js", async (importOriginal) => ({
   scheduleAdminAudit: kit.audit,
 }));
 
-import { app } from "#api/_routes/app.js";
 import {
   adminAlertRecipientsSchema,
   QNA_ADMIN_ERROR,
-} from "#shared/qna/admin.js";
+} from "@winning/shared/qna/admin.js";
+import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/admin/qna/alert-recipients" };
 const A1 = "00000000-0000-4000-8000-0000000000a1";

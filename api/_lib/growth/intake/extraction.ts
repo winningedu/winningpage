@@ -1,11 +1,11 @@
 // 성장설계 활동 업로드의 검증, 추출 프롬프트, 응답 파싱, 활동 행 변환(명세 No.42, 43, 122, 145).
 // 순수 함수와 변환만 다루며 네트워크와 Gemini 호출은 호출자가 맡는다.
 
+import { HIGH_GRADES } from "@winning/shared/common/grades.js";
+import type { collectBody } from "@winning/shared/growth/collect.js";
 import mammoth from "mammoth";
 import type { z } from "zod";
 import type { ExtractionParse } from "#api/_lib/growth/types.js";
-import { HIGH_GRADES } from "#shared/common/grades.js";
-import type { collectBody } from "#shared/growth/collect.js";
 
 export type UploadGradeLabel = (typeof GRADE_LABELS)[number];
 

@@ -42,6 +42,20 @@
 // ── 회차는 차감하지 않는다 (§9.3 "세션 생성 | 없음")
 //    quotaRemaining은 안내용 스냅샷으로만 응답에 싣는다.
 
+import { allInOrder } from "@winning/core/concurrency/allInOrder.js";
+import type { Tables } from "@winning/core/db/database.types.js";
+import {
+  isPreviousTopicValid,
+  joinPreviousTopics,
+  splitPreviousTopics,
+} from "@winning/core/performance/previous-topics.js";
+import {
+  type basicInfoSchema,
+  sessionBody,
+  type sessionDetailResponse,
+  sessionQuery,
+  type sessionWriteResponse,
+} from "@winning/shared/performance/session.js";
 import type { Context } from "hono";
 import type { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
@@ -59,20 +73,6 @@ import {
 import type { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
 import type { UserEnv } from "#api/_lib/types.js";
-import { allInOrder } from "#core/concurrency/allInOrder.js";
-import type { Tables } from "#core/db/database.types.js";
-import {
-  isPreviousTopicValid,
-  joinPreviousTopics,
-  splitPreviousTopics,
-} from "#core/performance/previous-topics.js";
-import {
-  type basicInfoSchema,
-  sessionBody,
-  type sessionDetailResponse,
-  sessionQuery,
-  type sessionWriteResponse,
-} from "#shared/performance/session.js";
 
 type SessionRow = Pick<
   Tables<"performance_sessions">,

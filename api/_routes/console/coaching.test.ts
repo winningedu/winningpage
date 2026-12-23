@@ -1,5 +1,6 @@
 // GET /api/console/coaching 계약 검증(W9). 범위, 이름 가림, 서비스 자료에서 판정까지 이어지는 값.
 
+import { coachingResponseSchema } from "@winning/shared/console/coaching.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -9,7 +10,6 @@ import {
   matchRows,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import { coachingResponseSchema } from "#shared/console/coaching.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

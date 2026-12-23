@@ -18,15 +18,15 @@ import {
   addDaysYMD,
   diffDaysYMD,
   getMondayYMD,
-} from "#core/goal/calc/index.js";
+} from "@winning/core/goal/calc/index.js";
 import {
   dispatchAt,
   MAX_RESEND_DAYS_AGO,
   monthlyReportDispatchYmd,
   weeklyReportDispatchYmd,
-} from "#core/goal/reportResendPolicy.js";
-import { ymdIn } from "#core/time/day.js";
-import { browserTimeZone } from "#core/time/zone.js";
+} from "@winning/core/goal/reportResendPolicy.js";
+import { ymdIn } from "@winning/core/time/day.js";
+import { browserTimeZone } from "@winning/core/time/zone.js";
 
 export type ResendKind = "daily" | "weekly" | "monthly";
 

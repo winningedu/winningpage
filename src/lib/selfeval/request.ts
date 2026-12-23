@@ -17,7 +17,7 @@ interface JsonRequestOptions {
 }
 
 // ── 옮긴 엔드포인트(Hono, RFC 9457 problem) ─────────────────────────────
-// 응답은 계약 스키마(shared/selfeval)로 읽고, 실패는 같은 ApiResult 로 돌려 화면이 그대로 쓴다.
+// 응답은 계약 스키마(packages/shared/selfeval)로 읽고, 실패는 같은 ApiResult 로 돌려 화면이 그대로 쓴다.
 //   problem 의 type, title, status, detail, instance, code 를 뺀 확장 멤버(openSessionId, tenantReason, errors 등)가 extra 다.
 const PROBLEM_STANDARD_MEMBERS = new Set([
   "type",

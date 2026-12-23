@@ -2,7 +2,6 @@
 // react-query 의 mutationFn 으로 쓴다. 실패는 ApiError(message 가 서버 problem 의 detail)를 던지고,
 // 응답이 스키마와 다르면 ky SchemaValidationError 를 던진다.
 
-import { z } from "zod";
 import {
   type DedupeResult,
   type KnowledgeBulkResult,
@@ -10,12 +9,13 @@ import {
   knowledgeDedupeResultSchema,
   type SearchPreviewResult,
   searchPreviewResultSchema,
-} from "#shared/knowledge/contract.js";
+} from "@winning/shared/knowledge/contract.js";
 import type {
   KnowledgeBulkInput,
   KnowledgeDedupeInput,
   KnowledgeSearchInput,
-} from "#shared/knowledge/request.js";
+} from "@winning/shared/knowledge/request.js";
+import { z } from "zod";
 import { api } from "@/lib/http/client";
 import type { BackfillRound } from "@/pages/admin/knowledge/types";
 

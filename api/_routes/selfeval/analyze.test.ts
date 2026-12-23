@@ -1,13 +1,13 @@
 // POST /api/selfeval/analyze: Hono 라우트를 루트 앱으로 부른다.
 // 세션 읽기(db.js)와 단계 실행(steps/analyze.js)은 가짜로 바꾸고, 규칙은 steps/analyze.test.ts 가 본다.
-// 응답은 계약 스키마(shared/selfeval/analyze.ts)로 읽어 서버와 브라우저가 같은 모양인지 본다.
+// 응답은 계약 스키마(packages/shared/selfeval/analyze.ts)로 읽어 서버와 브라우저가 같은 모양인지 본다.
 
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { callRoute, createAdminFake } from "#api/_lib/adminRoute.testkit.js";
 import {
   analyzeEditResponse,
   analyzeRunResponse,
-} from "#shared/selfeval/analyze.js";
+} from "@winning/shared/selfeval/analyze.js";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { callRoute, createAdminFake } from "#api/_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,

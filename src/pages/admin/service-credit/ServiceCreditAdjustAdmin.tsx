@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { lastUsableDay } from "@winning/core/time/format.js";
 import { useState } from "react";
 import {
   Navigate,
@@ -8,7 +9,6 @@ import {
   useParams,
   useSearchParams,
 } from "react-router";
-import { lastUsableDay } from "#core/time/format.js";
 import {
   TableBody,
   TableCell,

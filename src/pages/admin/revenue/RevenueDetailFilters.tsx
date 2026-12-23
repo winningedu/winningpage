@@ -1,5 +1,5 @@
+import { SETTLEMENT_STATUSES } from "@winning/shared/revenue/contract.js";
 import { useState } from "react";
-import { SETTLEMENT_STATUSES } from "#shared/revenue/contract.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {

@@ -1,5 +1,5 @@
 // /api/admin/members 아래 회원 상세 라우트. 관리자 앱(api/_routes/admin/app.ts)이 .route("/members", membersDetail) 로 붙인다.
-// 루트 경로(GET /)는 members.ts 가 받고 여기는 /:id 와 그 아래만 맡는다. 요청 검증과 응답 모양은 shared/members/detail.ts 를 따른다.
+// 루트 경로(GET /)는 members.ts 가 받고 여기는 /:id 와 그 아래만 맡는다. 요청 검증과 응답 모양은 packages/shared/members/detail.ts 를 따른다.
 //
 // GET, PATCH /:id: 회원 한 명(profiles 전체 열 + 소속 이름)을 읽고, 회원 구분과 보호자 연락처만 고친다.
 //   예전에는 브라우저가 profiles 를 직접 읽고 고쳤고(profiles_admin_update_all), 화면이 쓰는 열은 이 둘뿐이었다.
@@ -24,22 +24,10 @@
 // 권한: 메뉴 members. GET 은 view, 쓰기는 edit.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { admin, userClient } from "#api/_lib/hono/admin.js";
-import { adminFactory } from "#api/_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
-import { validate } from "#api/_lib/hono/validate.js";
-import { maskMember } from "#api/_lib/members/mask.js";
-import {
-  canViewTenantNames,
-  findMemberStub,
-  memberNotFound,
-  withTenantName,
-} from "#api/_lib/members/member.js";
-import { getSiteKey } from "#api/_lib/site.js";
-import { allInOrder } from "#core/concurrency/allInOrder.js";
-import type { Tables } from "#core/db/database.types.js";
-import { SITES } from "#core/sites/sites.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
+import { allInOrder } from "@winning/core/concurrency/allInOrder.js";
+import type { Tables } from "@winning/core/db/database.types.js";
+import { SITES } from "@winning/core/sites/sites.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import {
   CONSULT_GONE_NAME,
   CONSULT_TEAM_NAME,
@@ -50,8 +38,8 @@ import {
   consultCreateBody,
   counselorLabel,
   type MemberConsults,
-} from "#shared/members/consult.js";
-import type { MemberRow } from "#shared/members/contract.js";
+} from "@winning/shared/members/consult.js";
+import type { MemberRow } from "@winning/shared/members/contract.js";
 import {
   MEMBER_ERROR,
   MEMBER_MESSAGES_LIMIT,
@@ -64,7 +52,19 @@ import {
   memberIdParams,
   memberPatchBody,
   memberTenantBody,
-} from "#shared/members/detail.js";
+} from "@winning/shared/members/detail.js";
+import { admin, userClient } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { maskMember } from "#api/_lib/members/mask.js";
+import {
+  canViewTenantNames,
+  findMemberStub,
+  memberNotFound,
+  withTenantName,
+} from "#api/_lib/members/member.js";
+import { getSiteKey } from "#api/_lib/site.js";
 
 type Counterpart = NonNullable<MemberLinks["items"][number]["profile"]>;
 

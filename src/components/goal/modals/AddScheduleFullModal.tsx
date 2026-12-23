@@ -1,5 +1,5 @@
+import type { GoalSchedule } from "@winning/shared/goal/schedules.js";
 import { useState } from "react";
-import type { GoalSchedule } from "#shared/goal/schedules.js";
 import AppModal from "@/components/goal/AppModal";
 import ModalField from "@/components/goal/ModalField";
 import SegmentedChipGroup from "@/components/goal/SegmentedChipGroup";

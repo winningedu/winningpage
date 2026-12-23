@@ -1,25 +1,25 @@
-// 게시판, 칼럼 공개 읽기(/api/board/*)의 react-query 훅. 응답은 shared/board 의 zod 스키마로 읽는다.
+// 게시판, 칼럼 공개 읽기(/api/board/*)의 react-query 훅. 응답은 packages/shared/board 의 zod 스키마로 읽는다.
 // 옛 화면은 마운트할 때 한 번만 읽고 실패해도 다시 시도하지 않았다. 같은 동작을 지키려고 포커스 재조회와 재시도를 끈다.
 
 import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
-import { browserTimeZone, isValidTimeZone } from "#core/time/zone.js";
+import { browserTimeZone, isValidTimeZone } from "@winning/core/time/zone.js";
 import {
   acceptanceRatesResponse,
   admissionCaseLogosResponse,
   admissionCaseResponse,
   admissionCasesResponse,
   specialHighschoolCasesResponse,
-} from "#shared/board/admission-cases.js";
+} from "@winning/shared/board/admission-cases.js";
 import {
   columnCategoriesResponse,
   columnResponse,
   columnsResponse,
-} from "#shared/board/columns.js";
+} from "@winning/shared/board/columns.js";
 import {
   type BoardTable,
   boardRowsResponse,
   boardViewResponse,
-} from "#shared/board/rows.js";
+} from "@winning/shared/board/rows.js";
 import { ApiError, api } from "@/lib/http/client";
 import { useQueryErrorLog } from "@/lib/site/hooks";
 

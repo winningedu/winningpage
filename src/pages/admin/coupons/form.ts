@@ -3,13 +3,16 @@
 import {
   COUPON_RANDOM_CODE_MAX,
   RANDOM_QUANTITY_MESSAGE,
-} from "#shared/coupon/code.js";
-import type { CouponDetail, CouponSaveInput } from "#shared/coupon/contract.js";
+} from "@winning/shared/coupon/code.js";
+import type {
+  CouponDetail,
+  CouponSaveInput,
+} from "@winning/shared/coupon/contract.js";
 import {
   SCOPE_CATEGORY_MESSAGE,
   SCOPE_PRODUCT_MESSAGE,
-} from "#shared/coupon/scope.js";
-import { SERVICE_COUPON_PROGRAMS } from "#shared/coupon/service.js";
+} from "@winning/shared/coupon/scope.js";
+import { SERVICE_COUPON_PROGRAMS } from "@winning/shared/coupon/service.js";
 import type { CouponRow } from "@/pages/admin/coupons/api";
 import {
   DISCOUNT_TYPES,

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { lastUsableDay } from "#core/time/format.js";
+import { lastUsableDay } from "@winning/core/time/format.js";
 import { entitlementPreviewQuery } from "@/pages/checkout/api";
 
 interface Props {

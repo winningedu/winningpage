@@ -1,6 +1,9 @@
 // assets, submission, reports 요청 본문과 쿼리 검증, 자산 행 변환(부록 A 2~4번). 순수 함수만 둔다.
 // 여기서는 모양만 본다. 값의 의미 검증(빈틈 1개, 한 줄 길이 등)은 assets.ts validateAssetInputs 가 한다.
 
+import { isRecord } from "@winning/shared/common/isRecord.js";
+import type { AssetsBody } from "@winning/shared/inquiry/assets.js";
+import type { SubmissionBody } from "@winning/shared/inquiry/submission.js";
 import { reliabilityOf } from "#api/_lib/inquiry/assets.js";
 import {
   INTERVIEW_ENDING_LABELS,
@@ -17,9 +20,6 @@ import type {
   InterviewTaskType,
   SubmissionSections,
 } from "#api/_lib/inquiry/types.js";
-import { isRecord } from "#shared/common/isRecord.js";
-import type { AssetsBody } from "#shared/inquiry/assets.js";
-import type { SubmissionBody } from "#shared/inquiry/submission.js";
 
 type Parsed<T> = { ok: true; body: T } | { ok: false; reason: string };
 

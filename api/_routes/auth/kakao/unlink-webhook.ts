@@ -8,6 +8,7 @@
 //   200 (회원번호가 없거나 틀려도, 지우기가 실패해도. 실패는 로그만)
 //   401 UNAUTHENTICATED(헤더가 없거나 틀림), 500 INTERNAL_ERROR(KAKAO_ADMIN_KEY 없음)
 
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import type { Context } from "hono";
 import { auditKakaoLink, hashKakaoId } from "#api/_lib/auth/kakao/audit.js";
 import { requireEnv } from "#api/_lib/auth/kakao/env.js";
@@ -17,7 +18,6 @@ import { publicFactory } from "#api/_lib/hono/factory.js";
 import { ProblemError, problemResponse } from "#api/_lib/hono/problem.js";
 import { publicRoute } from "#api/_lib/hono/public.js";
 import { AUTH_REQUIRED_MESSAGE } from "#api/_lib/httpResponse.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const LOG_LABEL = "[auth/kakao/unlink-webhook]";
 

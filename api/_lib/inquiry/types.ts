@@ -1,9 +1,8 @@
-// 심화탐구 공용 타입. 여러 모듈이 같은 유니온을 각자 정의하지 않도록 한곳에 둔다. 계약 타입은 shared/inquiry/contract.ts 의 zod 스키마에서 온다.
+// 심화탐구 공용 타입. 여러 모듈이 같은 유니온을 각자 정의하지 않도록 한곳에 둔다. 계약 타입은 packages/shared/inquiry/contract.ts 의 zod 스키마에서 온다.
 // 명세 v7.1 번호를 주석에 적는다(docs/deep-inquiry-dev-plan.md 와 같은 번호).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { callText } from "#api/_lib/ai/gemini.js";
-import type { Tables } from "#core/db/database.types.js";
+import type { Tables } from "@winning/core/db/database.types.js";
 import type {
   Area,
   AssetKind,
@@ -20,12 +19,13 @@ import type {
   SubmissionLabel,
   TopicDetail,
   ValidationIssue,
-} from "#shared/inquiry/contract.js";
+} from "@winning/shared/inquiry/contract.js";
 import type {
   ArchivedItem,
   OpenItem,
   ReportsListItem,
-} from "#shared/inquiry/reports.js";
+} from "@winning/shared/inquiry/reports.js";
+import type { callText } from "#api/_lib/ai/gemini.js";
 
 export type {
   ActivityFields,
@@ -80,7 +80,7 @@ export type {
   TopicDetail,
   TopicView,
   ValidationIssue,
-} from "#shared/inquiry/contract.js";
+} from "@winning/shared/inquiry/contract.js";
 export type { ArchivedItem, OpenItem, ReportsListItem };
 
 /** 서비스 롤 DB 클라이언트. */

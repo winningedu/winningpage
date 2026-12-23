@@ -1,6 +1,7 @@
 // GET /api/admin/hq-dashboard/tenants 계약 검증(계획 4번 A3, A4, A6). 기관 한 행에 계약, 학생, 선생님, 마지막 활동일,
 // 목표 실행률 평균(goalRate.ts 계산, 달성율이 없는 학생은 뺌, 결정 62).
 
+import { hqTenantsSchema } from "@winning/shared/hq-dashboard/contract.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
@@ -9,7 +10,6 @@ import {
   type KitState,
   matchRows,
 } from "#api/_lib/console/consoleTestKit.js";
-import { hqTenantsSchema } from "#shared/hq-dashboard/contract.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

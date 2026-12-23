@@ -26,8 +26,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+import { selfevalGrantResultSchema } from "@winning/shared/selfeval-ops/contract.js";
 import { app } from "#api/_routes/app.js";
-import { selfevalGrantResultSchema } from "#shared/selfeval-ops/contract.js";
 
 const route = { app, path: "/api/admin/selfeval-grant" };
 

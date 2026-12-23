@@ -5,8 +5,8 @@
 //   2. 분모가 0일 때 비율은 0%다(NaN·Infinity 가 화면에 새면 안 된다).
 //   3. 일별 추이는 넘겨받은 시간대 기준이다 — UTC 로 자르면 한국은 매일 09:00 이전 결제가 전날로 밀린다.
 
+import type { RevenueRefund } from "@winning/shared/revenue/refunds.js";
 import { expect, test } from "vitest";
-import type { RevenueRefund } from "#shared/revenue/refunds.js";
 import {
   buildDailyTrend,
   buildOverview,

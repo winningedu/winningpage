@@ -1,7 +1,7 @@
 // GET /api/selfeval/reports
 // Authorization: Bearer <access_token>
 //
-// 자기평가서 진입과 조회 엔드포인트(계획서 §2 10~13). 쿼리로 모드를 가른다. 요청, 응답 계약은 shared/selfeval/reports.ts, session.ts 다.
+// 자기평가서 진입과 조회 엔드포인트(계획서 §2 10~13). 쿼리로 모드를 가른다. 요청, 응답 계약은 packages/shared/selfeval/reports.ts, session.ts 다.
 //
 //   ① 진입과 목록 `GET /api/selfeval/reports`
 //      200 { entry, sessions[] }
@@ -22,6 +22,10 @@
 //
 // 조립 규칙은 api/_lib/selfeval/view.ts 의 순수 함수가 가지고, 이 파일은 DB 읽기와 응답을 잇는다.
 
+import { SELFEVAL_ERROR } from "@winning/shared/selfeval/contract.js";
+import type { entryResponseSchema } from "@winning/shared/selfeval/reports.js";
+import { reportsQuery } from "@winning/shared/selfeval/reports.js";
+import type { sessionDetailResponseSchema } from "@winning/shared/selfeval/session.js";
 import type { Context } from "hono";
 import type { z } from "zod";
 import { completePlanItemFromProgram } from "#api/_lib/growth/plan/complete.js";
@@ -56,10 +60,6 @@ import {
   listItem,
 } from "#api/_lib/selfeval/view.js";
 import type { UserEnv } from "#api/_lib/types.js";
-import { SELFEVAL_ERROR } from "#shared/selfeval/contract.js";
-import type { entryResponseSchema } from "#shared/selfeval/reports.js";
-import { reportsQuery } from "#shared/selfeval/reports.js";
-import type { sessionDetailResponseSchema } from "#shared/selfeval/session.js";
 
 const guard = user({
   unhandledMessage: "자기평가서를 불러오지 못했습니다.",

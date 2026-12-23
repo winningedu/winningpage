@@ -1,11 +1,11 @@
-// /api/goal/schedules: Hono 라우트를 루트 앱으로 부른다. 요청 형식은 zod 계약(shared/goal/schedules.ts)이 막고, 도메인 규칙(온보딩, 소유자)은 핸들러가 지킨다.
+// /api/goal/schedules: Hono 라우트를 루트 앱으로 부른다. 요청 형식은 zod 계약(packages/shared/goal/schedules.ts)이 막고, 도메인 규칙(온보딩, 소유자)은 핸들러가 지킨다.
 
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   scheduleDeleteResponse,
   scheduleResponse,
   schedulesListResponse,
-} from "#shared/goal/schedules.js";
+} from "@winning/shared/goal/schedules.js";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const repo = vi.hoisted(() => ({
   openGoalSession: vi.fn(),

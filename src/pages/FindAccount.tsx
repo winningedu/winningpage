@@ -6,10 +6,10 @@
 // 원본 이메일은 어떤 응답에도 담기지 않는다 — 서버가 마스킹까지 끝낸 문자열만
 // 내려준다.
 import { useMutation } from "@tanstack/react-query";
+import { findAccountByPhoneResponseSchema } from "@winning/shared/account/find-account-by-phone.js";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import type { z } from "zod";
-import { findAccountByPhoneResponseSchema } from "#shared/account/find-account-by-phone.js";
 import {
   AuthLayout,
   AuthTitle,

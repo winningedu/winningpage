@@ -10,7 +10,7 @@ export {
 import type {
   SelfevalSessionDetail,
   SelfevalSessionItem,
-} from "#shared/selfeval-session/contract.js";
+} from "@winning/shared/selfeval-session/contract.js";
 
 export type SelfevalTerminal = NonNullable<SelfevalSessionItem["terminal"]>;
 type ReportType = SelfevalSessionDetail["reports"][number]["type"];

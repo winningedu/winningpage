@@ -1,5 +1,10 @@
 // GET, PATCH /api/admin/staff/:profileId 계약 검증. 최고 관리자 전용 메뉴(adminMembers)다.
 
+import { directoryRowSchema } from "@winning/shared/staff/contract.js";
+import {
+  staffDetailSchema,
+  staffPatchBody,
+} from "@winning/shared/staff/detail.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
@@ -7,8 +12,6 @@ import {
   createKitState,
   type KitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import { directoryRowSchema } from "#shared/staff/contract.js";
-import { staffDetailSchema, staffPatchBody } from "#shared/staff/detail.js";
 
 // 감사 행을 확인하려고 vitest.setup.ts 의 no-op 대체를 끈다.
 vi.unmock("#api/_lib/accessLog/adminWrite.js");

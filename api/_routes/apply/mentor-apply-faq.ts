@@ -7,13 +7,13 @@
 // 이 라우트는 service_role 이라 같은 범위를 직접 건다. 활성 문항만, 브라우저가 읽던 열만 준다.
 // 정렬은 공지가 먼저, 그다음 sort_order 오름차순, 같으면 최근 것이 먼저다.
 
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import type { Tables } from "@winning/core/db/database.types.js";
+import type { mentorApplyFaqResponseSchema } from "@winning/shared/apply/mentor-apply-faq.js";
 import type { z } from "zod";
 import { publicFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { publicRoute } from "#api/_lib/hono/public.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import type { Tables } from "#core/db/database.types.js";
-import type { mentorApplyFaqResponseSchema } from "#shared/apply/mentor-apply-faq.js";
 
 type Response = z.output<typeof mentorApplyFaqResponseSchema>;
 type FaqRow = Pick<

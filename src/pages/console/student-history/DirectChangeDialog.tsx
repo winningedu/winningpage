@@ -2,14 +2,14 @@
 // 그룹은 반 선택지를 거르는 용도이고 서버에는 반(classId)만 보낸다. 바뀐 것이 없으면 저장을 막는다.
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import type { z } from "zod";
-import { schoolYearResponseSchema } from "#shared/console/school-year.js";
+import { schoolYearResponseSchema } from "@winning/shared/console/school-year.js";
 import {
   enrollmentRequestSchema,
   enrollmentResponseSchema,
-} from "#shared/console/students/enrollment.js";
-import type { StudentItem } from "#shared/console/students/history.js";
+} from "@winning/shared/console/students/enrollment.js";
+import type { StudentItem } from "@winning/shared/console/students/history.js";
+import { useState } from "react";
+import type { z } from "zod";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";

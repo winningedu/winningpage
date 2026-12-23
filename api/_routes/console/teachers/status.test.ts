@@ -1,5 +1,6 @@
 // POST /api/console/teachers/status 계약 검증(활성, 비활성). Auth 정지는 DB 커밋 뒤에 한다.
 
+import { statusResponseSchema } from "@winning/shared/console/teachers/status.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -7,7 +8,6 @@ import {
   createFakeAdmin,
   createKitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import { statusResponseSchema } from "#shared/console/teachers/status.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

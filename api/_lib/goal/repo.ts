@@ -1,7 +1,7 @@
 // 목표관리(/app/goal) 서버 라우트가 공유하는 DB 접근 · 응답 조립 계층.
 //
 // 이 파일에는 계산 로직이 하나도 없다. 확률·rate·목표시간은 전부
-// core/goal/calc/ 의 동결된 순수 함수가 만들고(203개 테스트로 고정),
+// packages/core/goal/calc/ 의 동결된 순수 함수가 만들고(203개 테스트로 고정),
 // 여기서는 그 결과를 DB 컬럼에 옮기고 다시 API 응답 모양으로 되돌리는
 // 매핑만 한다.
 //
@@ -18,6 +18,11 @@
 //   3) 응답 필드명은 카멜 케이스다. DB 스네이크를 그대로 노출하지 않는다(§9-2).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { allInOrder } from "@winning/core/concurrency/allInOrder.js";
+import { addDaysYmd, dayStartUtc, ymdIn } from "@winning/core/time/day.js";
+import type { planTaskSchema } from "@winning/shared/goal/plan-tasks.js";
+import type { goalTargets } from "@winning/shared/goal/student.js";
+import type { workbookSchema } from "@winning/shared/goal/workbooks.js";
 import type { Context } from "hono";
 import type { z } from "zod";
 import {
@@ -30,11 +35,6 @@ import {
   tenantReasonOf,
 } from "#api/_lib/tenantUsage.js";
 import type { UserEnv } from "#api/_lib/types.js";
-import { allInOrder } from "#core/concurrency/allInOrder.js";
-import { addDaysYmd, dayStartUtc, ymdIn } from "#core/time/day.js";
-import type { planTaskSchema } from "#shared/goal/plan-tasks.js";
-import type { goalTargets } from "#shared/goal/student.js";
-import type { workbookSchema } from "#shared/goal/workbooks.js";
 
 interface JungsiProbPatch {
   ideal_jungsi_cut: number;
@@ -516,7 +516,7 @@ export async function fetchLatestDailyRecord(
 // 이 절의 함수 이름은 병렬 브랜치(daily-record/timer/plan)의 api/_lib/goal/repo.ts 헬퍼와
 // 겹치지 않도록 전부 `*InRange` 접미사로 새로 지었다(dev 머지 시 union되도록).
 // 계산은 전혀 하지 않는다 — 행을 그대로 돌려주고, 합산·백분위 같은
-// 산술은 core/goal/report/aggregate.js(순수 함수)가 한다(이 파일의 §1 헌장 유지).
+// 산술은 packages/core/goal/report/aggregate.js(순수 함수)가 한다(이 파일의 §1 헌장 유지).
 // ---------------------------------------------------------------------------
 
 // 테이블 상수는 위(§별 절)에서 이미 선언된 것을 재사용한다 — 병렬 브랜치 union 머지 때

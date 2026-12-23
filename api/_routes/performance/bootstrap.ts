@@ -43,6 +43,9 @@
 //    언제나 `consume_performance_credit` RPC를 감싼 응답(409 QUOTA_EXHAUSTED)이다
 //    (sql/54_performance_app.sql (4), 명세서 §9.3).
 
+import { allInOrder } from "@winning/core/concurrency/allInOrder.js";
+import type { Tables } from "@winning/core/db/database.types.js";
+import type { bootstrapResponse } from "@winning/shared/performance/bootstrap.js";
 import type { Context } from "hono";
 import type { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
@@ -56,9 +59,6 @@ import {
   SERVICE_CONFIGS,
 } from "#api/_lib/serviceAccess.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
-import { allInOrder } from "#core/concurrency/allInOrder.js";
-import type { Tables } from "#core/db/database.types.js";
-import type { bootstrapResponse } from "#shared/performance/bootstrap.js";
 
 type SessionRow = Pick<
   Tables<"performance_sessions">,

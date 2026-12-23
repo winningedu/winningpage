@@ -1,18 +1,18 @@
-// 학생 학적 요청(스스로 입력, 수정요청, 소속코드 확인과 이동). 응답은 shared/enrollment 의 스키마로 읽고,
+// 학생 학적 요청(스스로 입력, 수정요청, 소속코드 확인과 이동). 응답은 packages/shared/enrollment 의 스키마로 읽고,
 // 실패는 ApiError 로 온다. 서버가 응답한 실패는 그 문구를, 응답이 없거나 읽지 못한 실패는 일반 문구를 보인다.
 
 import { useMutation } from "@tanstack/react-query";
-import type { z } from "zod";
 import {
   type joinTenantFields,
   joinTenantResponse,
-} from "#shared/enrollment/join-tenant.js";
-import { joinTenantLookupResponse } from "#shared/enrollment/join-tenant-lookup.js";
-import { requestChangeResponse } from "#shared/enrollment/request-change.js";
+} from "@winning/shared/enrollment/join-tenant.js";
+import { joinTenantLookupResponse } from "@winning/shared/enrollment/join-tenant-lookup.js";
+import { requestChangeResponse } from "@winning/shared/enrollment/request-change.js";
 import {
   type enrollmentFields,
   selfAssignResponse,
-} from "#shared/enrollment/self-assign.js";
+} from "@winning/shared/enrollment/self-assign.js";
+import type { z } from "zod";
 import { requireSession } from "@/components/enrollment/requireSession";
 import { ApiError, api } from "@/lib/http/client";
 

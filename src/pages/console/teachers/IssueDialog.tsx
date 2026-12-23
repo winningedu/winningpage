@@ -2,12 +2,12 @@
 // 학교 전체 관리자용은 이름과 전화번호(필수)로 발급한다(결정 9). 발급 뒤에는 안내 파일을 한 번 내려받는다.
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import {
   type IssueRequest,
   issueResponseSchema,
-} from "#shared/console/teachers/issue.js";
-import { unissuedResponseSchema } from "#shared/console/teachers/unissued.js";
+} from "@winning/shared/console/teachers/issue.js";
+import { unissuedResponseSchema } from "@winning/shared/console/teachers/unissued.js";
+import { useState } from "react";
 import { api } from "@/lib/http/client";
 import FilterSelect from "@/pages/console/FilterSelect";
 import Notice from "@/pages/console/Notice";

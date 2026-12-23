@@ -1,5 +1,9 @@
 // GET /api/console/students 계약 검증(W6 학생 관리). 담임은 담당 학급의 실명, 관리자는 전교의 가린 이름.
 
+import {
+  serviceKeySchema,
+  studentListResponseSchema,
+} from "@winning/shared/console/students.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -10,10 +14,6 @@ import {
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
 import { gateReads, type ReadGate } from "#api/_lib/console/readGateTestKit.js";
-import {
-  serviceKeySchema,
-  studentListResponseSchema,
-} from "#shared/console/students.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
@@ -26,10 +26,10 @@ vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
   createSupabaseAdmin: () => kit.gate?.admin ?? createFakeAdmin(kit.state),
 }));
 
+import { ymdIn } from "@winning/core/time/day.js";
 import { weekWindows } from "#api/_lib/console/goalRate.js";
 import { SERVICE_KEYS } from "#api/_lib/console/serviceUsage.js";
 import { app } from "#api/_routes/app.js";
-import { ymdIn } from "#core/time/day.js";
 
 const route = { app, path: "/api/console/students" };
 

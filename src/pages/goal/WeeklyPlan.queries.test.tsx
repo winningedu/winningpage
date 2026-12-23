@@ -1,8 +1,8 @@
 import "@testing-library/jest-dom/vitest";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { getWeekDates } from "@winning/core/goal/planUtils.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getWeekDates } from "#core/goal/planUtils.js";
 import { fetchGoalPlanTasks } from "@/lib/goalApi";
 import { queryClient } from "@/lib/queryClient";
 import WeeklyPlan from "@/pages/goal/WeeklyPlan";

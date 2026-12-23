@@ -1,5 +1,6 @@
 // GET /api/console/me 계약 검증. 콘솔 셸이 역할, 기관, 대행 배너, 임시 비밀번호 상태를 한 번에 읽는다.
 
+import { meResponseSchema } from "@winning/shared/console/me.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -7,7 +8,6 @@ import {
   createFakeAdmin,
   createKitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import { meResponseSchema } from "#shared/console/me.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

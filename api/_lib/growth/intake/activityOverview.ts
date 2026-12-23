@@ -1,6 +1,7 @@
 // 시작 화면용 활동 개요(순수 함수). survey GET 이 쓴다.
 // "위닝에 저장된 활동 N건, 교과 M건, 창체 K건, 1학년 자료 충분도" 를 한 번에 만든다.
 
+import type { activityOverviewSchema } from "@winning/shared/growth/survey.js";
 import type { z } from "zod";
 import {
   countByGroup,
@@ -10,7 +11,6 @@ import {
 } from "#api/_lib/growth/intake/collectSummary.js";
 import { firstYearSufficiency } from "#api/_lib/growth/tracks.js";
 import type { ActivityRow } from "#api/_lib/growth/types.js";
-import type { activityOverviewSchema } from "#shared/growth/survey.js";
 
 export function buildActivityOverview(input: {
   rows: readonly ActivityRow[];

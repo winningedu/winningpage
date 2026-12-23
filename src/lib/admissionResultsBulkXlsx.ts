@@ -38,8 +38,8 @@
 //      — 이 lib은 DB에 손대지 않는다.
 // =====================================================================
 
+import type { ResultRow } from "@winning/shared/admission/resultRow.js";
 import * as XLSX from "xlsx";
-import type { ResultRow } from "#shared/admission/resultRow.js";
 import { clean } from "@/lib/admissionParsing.js";
 import {
   forceStringCellTypes,

@@ -1,5 +1,5 @@
+import type { BoardRow } from "@winning/shared/board/rows.js";
 import { Link } from "react-router";
-import type { BoardRow } from "#shared/board/rows.js";
 import Chip from "@/components/Chip";
 
 interface BoardTableProps {

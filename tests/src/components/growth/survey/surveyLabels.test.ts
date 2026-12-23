@@ -1,5 +1,5 @@
+import { SURVEY_LABELS } from "@winning/shared/growth-report/surveyLabels.js";
 import { describe, expect, test } from "vitest";
-import { SURVEY_LABELS } from "#shared/growth-report/surveyLabels.js";
 import { SURVEY_QUESTIONS } from "../../../../../api/_lib/growth/intake/survey.js";
 
 describe("SURVEY_LABELS", () => {

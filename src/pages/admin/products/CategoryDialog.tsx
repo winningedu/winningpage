@@ -1,5 +1,5 @@
+import { PRODUCT_ERROR } from "@winning/shared/products/contract.js";
 import { useId, useState } from "react";
-import { PRODUCT_ERROR } from "#shared/products/contract.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import {

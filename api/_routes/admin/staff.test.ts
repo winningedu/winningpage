@@ -1,5 +1,6 @@
 // GET /api/admin/staff 계약 검증. 최고 관리자 전용 메뉴(adminMembers)라 일반 관리자는 읽기도 403 이다.
 
+import { staffListSchema } from "@winning/shared/staff/contract.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createSectionAdmin,
@@ -11,7 +12,6 @@ import {
   createKitState,
   type KitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import { staffListSchema } from "#shared/staff/contract.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

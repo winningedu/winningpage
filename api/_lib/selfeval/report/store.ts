@@ -3,13 +3,13 @@
 // 선점하면 claimed_at 에 시각을 넣고, 신선한 선점이 있으면 다른 요청은 잡지 못한다.
 // 단계 예산보다 오래된 선점은 중단된 요청으로 보고 다시 잡을 수 있다. 끝내면 claimed_at 을 비운다.
 
+import type { Tables } from "@winning/core/db/database.types.js";
+import { isRecord } from "@winning/shared/common/isRecord.js";
+import { reportPayloadSchema } from "@winning/shared/selfeval/report.js";
 import { must } from "#api/_lib/db/must.js";
 import type { ReportStore } from "#api/_lib/selfeval/report/run.js";
 import { STEP_BUDGET_MS, type StoredReport } from "#api/_lib/selfeval/types.js";
 import type { Db } from "#api/_lib/types.js";
-import type { Tables } from "#core/db/database.types.js";
-import { isRecord } from "#shared/common/isRecord.js";
-import { reportPayloadSchema } from "#shared/selfeval/report.js";
 
 type ViewRow = Pick<
   Tables<"selfeval_report_views">,

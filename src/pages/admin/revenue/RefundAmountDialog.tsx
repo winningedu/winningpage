@@ -2,14 +2,14 @@
 // 위에서부터 취소 상품, 결제 정보, 환불 정보, 환불 방법과 버튼이다. 현금처리중 건은 환불 정보, 환불 방법, 승인 버튼 없이 현금 환불 완료 처리 대기 목록만 보인다(REV-01-2#1).
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { formatDateTimeDotted } from "#core/time/format.js";
-import { COMPLETE_REFUND_CODE } from "#shared/payment/complete-refund.js";
+import { formatDateTimeDotted } from "@winning/core/time/format.js";
+import { COMPLETE_REFUND_CODE } from "@winning/shared/payment/complete-refund.js";
 import type {
   RefundCashBody,
   RefundCashPendingList,
   RefundDetail,
-} from "#shared/refund/contract.js";
+} from "@winning/shared/refund/contract.js";
+import { useState } from "react";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import {

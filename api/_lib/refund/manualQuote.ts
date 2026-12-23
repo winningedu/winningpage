@@ -1,15 +1,15 @@
 // 수동처리 환불의 기본 금액(REV-01-2#4). 화면용 견적 라우트와 환불을 보내는 라우트가 같은 계산을 쓴다.
 // 요청일의 하루 첫 순간(결제한 회원의 시간대)을 기준 시각으로 fn_refund_quote 를 부르고, 최대 환불 금액(fn_manual_refund_context)으로 맞춘다.
 
+import { dayStartUtc } from "@winning/core/time/day.js";
+import {
+  type ManualRefundQuote,
+  manualRefundContextSchema,
+} from "@winning/shared/refund/manual.js";
 import { z } from "zod";
 import { withdrawalRefundDueDate } from "#api/_lib/refund/dueDate.js";
 import { throwManualRpcError } from "#api/_lib/refund/manualRpc.js";
 import type { UserDb } from "#api/_lib/refund/types.js";
-import { dayStartUtc } from "#core/time/day.js";
-import {
-  type ManualRefundQuote,
-  manualRefundContextSchema,
-} from "#shared/refund/manual.js";
 
 export interface ManualRefundQuoteInput {
   orderId: string;

@@ -1,9 +1,7 @@
-// 카카오 로그인 호출 모음(/api/auth/kakao/*). 요청, 응답 계약은 shared/auth/kakao.ts.
+// 카카오 로그인 호출 모음(/api/auth/kakao/*). 요청, 응답 계약은 packages/shared/auth/kakao.ts.
 // 세션을 돌려주는 호출(세션 교환, 가입 제출, 비밀번호 한 번 로그인)은 받은 세션을 브라우저에 심은 뒤 끝난다.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
-import type { z } from "zod";
 import {
   KAKAO_ERROR,
   type kakaoIntentSchema,
@@ -15,7 +13,9 @@ import {
   kakaoSignupResponseSchema,
   kakaoStartResponseSchema,
   kakaoStatusResponseSchema,
-} from "#shared/auth/kakao.js";
+} from "@winning/shared/auth/kakao.js";
+import { useEffect } from "react";
+import type { z } from "zod";
 import { ApiError, api } from "@/lib/http/client";
 import { KAKAO_COPY } from "@/lib/kakao/copy";
 import { supabase } from "@/lib/supabase";

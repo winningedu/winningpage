@@ -3,8 +3,8 @@
 // 제목의 이름은 서버가 준 그대로이고, 아직 못 받았거나 못 불러왔으면 목록에서 본 이름을 쓴다.
 
 import { useQuery } from "@tanstack/react-query";
+import { enrollmentHistoryResponseSchema } from "@winning/shared/console/students/enrollment-history.js";
 import { useNavigate } from "react-router";
-import { enrollmentHistoryResponseSchema } from "#shared/console/students/enrollment-history.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";

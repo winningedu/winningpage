@@ -36,6 +36,10 @@
 //    "객체는 지웠는데 행이 남은" 상태이고, 그 행은 pending이라 24시간 스윕이
 //    정리한다(remove는 이미 없는 객체에 대해 에러가 아니다).
 
+import {
+  discardAttachmentBody,
+  type discardAttachmentResponse,
+} from "@winning/shared/performance/discard-attachment.js";
 import type { Context } from "hono";
 import type { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
@@ -48,10 +52,6 @@ import {
 } from "#api/_lib/serviceAccess.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
 import { BUCKET } from "#api/_routes/performance/upload-url.js";
-import {
-  discardAttachmentBody,
-  type discardAttachmentResponse,
-} from "#shared/performance/discard-attachment.js";
 
 const SERVICE_KEY = "suhaeng";
 

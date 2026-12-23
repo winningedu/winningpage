@@ -6,8 +6,8 @@ vi.mock(
   "@/lib/http/client",
   async () => (await import("@/pages/admin/telemetry/fakeApi")).clientMock,
 );
-vi.mock("#core/time/zone.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("#core/time/zone.js")>()),
+vi.mock("@winning/core/time/zone.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@winning/core/time/zone.js")>()),
   browserTimeZone: () => "Asia/Seoul",
 }));
 

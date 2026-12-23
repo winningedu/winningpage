@@ -1,5 +1,5 @@
+import { WORKBOOK_SUBJECTS as SUBJECT_IDS } from "@winning/shared/goal/workbooks.js";
 import { describe, expect, test } from "vitest";
-import { WORKBOOK_SUBJECTS as SUBJECT_IDS } from "#shared/goal/workbooks.js";
 import {
   getBookDarkBgClass,
   getBookDarkTextClass,

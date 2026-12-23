@@ -1,6 +1,7 @@
 // POST /api/enrollment/join-tenant 계약 검증(기타 소속 학생이 소속코드로 기관을 옮긴다, 결정 96, 98).
 // 학생 id 는 토큰에서만 정한다. 반은 필수, 번호는 선택(1~99)이다(98.10). 이동은 DB 함수 한 번의 트랜잭션이다.
 
+import { joinTenantResponse } from "@winning/shared/enrollment/join-tenant.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
@@ -8,7 +9,6 @@ import {
   createKitState,
   type KitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import { joinTenantResponse } from "#shared/enrollment/join-tenant.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

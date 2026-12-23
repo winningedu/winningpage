@@ -2,11 +2,11 @@
 // 담당 학급 변경과 추가는 W16 교사 계정 관리에서 한다.
 
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
 import {
   type NameRequest,
   nameResponseSchema,
-} from "#shared/console/teachers/name.js";
+} from "@winning/shared/console/teachers/name.js";
+import { useState } from "react";
 import { api } from "@/lib/http/client";
 import Notice from "@/pages/console/Notice";
 import TextField from "@/pages/console/TextField";

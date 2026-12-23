@@ -1,5 +1,6 @@
 // GET, POST /api/admin/sections/:key 계약 검증.
 
+import { sectionListSchema } from "@winning/shared/sections/contract.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { SECTIONS } from "#api/_lib/admin-sections/registry.js";
 import {
@@ -14,7 +15,6 @@ import {
   createKitState,
   type KitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import { sectionListSchema } from "#shared/sections/contract.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

@@ -2,10 +2,10 @@
 // 여는 일은 서버가 접근 로그에 남긴다(교 #36). 범위 밖 학생은 서버가 404 를 주므로 불러오기 실패로 다룬다.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { studentDetailResponseSchema } from "@winning/shared/console/students/detail.js";
+import { flagResponseSchema } from "@winning/shared/console/students/flag.js";
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { studentDetailResponseSchema } from "#shared/console/students/detail.js";
-import { flagResponseSchema } from "#shared/console/students/flag.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";

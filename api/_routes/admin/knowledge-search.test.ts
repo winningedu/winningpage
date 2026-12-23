@@ -1,5 +1,6 @@
 // POST /api/admin/knowledge-search 계약 검증. 읽기 POST 라 view 권한이면 된다.
 
+import { searchPreviewResultSchema } from "@winning/shared/knowledge/contract.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   callRoute,
@@ -7,7 +8,6 @@ import {
   problemCode,
   type Result,
 } from "#api/_lib/adminRoute.testkit.js";
-import { searchPreviewResultSchema } from "#shared/knowledge/contract.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,

@@ -1,6 +1,6 @@
+import { GUIDE_FREETEXT_MAX_LENGTH } from "@winning/core/performance/guide-freetext.js";
 import type { FormEvent } from "react";
 import { useState } from "react";
-import { GUIDE_FREETEXT_MAX_LENGTH } from "#core/performance/guide-freetext.js";
 import PrimaryButton from "@/components/auth/PrimaryButton";
 import InlineCard from "@/components/performance/chat/InlineCard";
 

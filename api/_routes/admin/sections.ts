@@ -1,10 +1,20 @@
 // /api/admin/sections 아래 범용 엔진 섹션 라우트. 관리자 앱(api/_routes/admin/app.ts)이 .route("/sections", sections) 로 붙인다.
-// 요청 검증과 응답 모양은 shared/sections/contract.ts 를 따르고, 섹션 규칙(허용 동작, 컬럼, 고정 값)은 서버 레지스트리(admin-sections/registry.ts)에 있다.
+// 요청 검증과 응답 모양은 packages/shared/sections/contract.ts 를 따르고, 섹션 규칙(허용 동작, 컬럼, 고정 값)은 서버 레지스트리(admin-sections/registry.ts)에 있다.
 // 섹션 키는 레지스트리에 있는 것만 받고, 메뉴 권한은 섹션 키 그대로 본다(GET 은 view, 쓰기는 edit). 모르는 키는 권한 판정보다 먼저 400 이다.
 // 경로마다 메서드 뒤에 .all(path, methodNotAllowed(...)) 를 단다. 글자 그대로인 /:key/export 는 /:key/:id 보다 먼저 등록한다.
 // 가릴 칸이 있는 섹션은 목록을 가리고 export 에 download 권한을 요구한다. 원본 한 줄은 edit 권한이나 contact 로만 받는다.
 // 임시 업로드는 저장 전에 banners 로 옮기고, 옛 파일 삭제는 DELETE /api/admin/uploads 다.
 
+import { maskRow } from "@winning/core/privacy/mask.js";
+import {
+  type SectionContact,
+  type SectionExport,
+  type SectionList,
+  type SectionRow,
+  sectionExportQuery,
+  sectionListQuery,
+  sectionValuesBody,
+} from "@winning/shared/sections/contract.js";
 import {
   buildListQuery,
   buildPayload,
@@ -27,16 +37,6 @@ import { addAuditDetail, admin, registered } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, notFound } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import { maskRow } from "#core/privacy/mask.js";
-import {
-  type SectionContact,
-  type SectionExport,
-  type SectionList,
-  type SectionRow,
-  sectionExportQuery,
-  sectionListQuery,
-  sectionValuesBody,
-} from "#shared/sections/contract.js";
 
 const UNHANDLED = "섹션 데이터를 처리하지 못했습니다.";
 const SECTION_PERMISSION = { key: sectionPermissionKey };

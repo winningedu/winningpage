@@ -4,6 +4,11 @@
 // 같은 (requestId, chunkIndex) 로 다시 보내면 새로 만들지 않고, 내용이 다르면 422 IDEMPOTENCY_KEY_MISMATCH 다(Idempotency-Key 와 같은 규칙). 임시 비밀번호는 응답에 한 번만 싣는다.
 // 권한: 학교 관리자 또는 본사 대행.
 
+import { TEACHER_ERROR } from "@winning/shared/console/contract.js";
+import {
+  importRequestSchema,
+  type importResponseSchema,
+} from "@winning/shared/console/teachers/import.js";
 import type { z } from "zod";
 import { teacherDbProblem } from "#api/_lib/console/teacherAccounts.js";
 import { runTeacherImport } from "#api/_lib/console/teacherImport.js";
@@ -11,11 +16,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import { TEACHER_ERROR } from "#shared/console/contract.js";
-import {
-  importRequestSchema,
-  type importResponseSchema,
-} from "#shared/console/teachers/import.js";
 
 const guard = consoleAuth({
   consoleRole: "schoolAdmin",

@@ -1,12 +1,12 @@
 // 매출취소 입력(REV-05#5). 주문 전체를 취소한다. 결제사에는 취소를 보내지 않는다.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useId, useState } from "react";
 import {
   SALE_ADJUST_TYPES,
   type SaleTarget,
   saleCancellationBody,
-} from "#shared/sales-adjustment/contract.js";
+} from "@winning/shared/sales-adjustment/contract.js";
+import { type FormEvent, useId, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/http/client";

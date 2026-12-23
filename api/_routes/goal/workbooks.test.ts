@@ -1,12 +1,12 @@
-// /api/goal/workbooks: Hono 라우트를 루트 앱으로 부른다. 요청 형식은 zod 계약(shared/goal/workbooks.ts)이 막고, 페이지 규칙과 소유자 규칙은 핸들러가 지킨다.
+// /api/goal/workbooks: Hono 라우트를 루트 앱으로 부른다. 요청 형식은 zod 계약(packages/shared/goal/workbooks.ts)이 막고, 페이지 규칙과 소유자 규칙은 핸들러가 지킨다.
 // 현재 페이지는 전체 페이지를 넘을 수 없고 전체 페이지는 등록 후 수정할 수 없다(사용자 확정 2026-09-02).
 
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   workbookDeleteResponse,
   workbookResponse,
   workbooksListResponse,
-} from "#shared/goal/workbooks.js";
+} from "@winning/shared/goal/workbooks.js";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const repo = vi.hoisted(() => ({
   openGoalSession: vi.fn(),

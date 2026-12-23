@@ -7,7 +7,9 @@ import {
 } from "@/pages/admin/knowledge/review/cycle";
 
 const zone = vi.hoisted(() => ({ tz: "Asia/Seoul" }));
-vi.mock("#core/time/zone.js", () => ({ browserTimeZone: () => zone.tz }));
+vi.mock("@winning/core/time/zone.js", () => ({
+  browserTimeZone: () => zone.tz,
+}));
 
 const NOW = new Date("2026-10-07T12:00:00+09:00");
 

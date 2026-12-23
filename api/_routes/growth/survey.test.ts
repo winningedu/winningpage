@@ -1,6 +1,10 @@
 // GET, POST /api/growth/survey: Hono 라우트를 루트 앱으로 부른다.
 // 이용권, 목표관리 행, 시간대는 모듈을 가짜로 바꾸고 나머지 읽기는 호출을 기록하는 가짜 DB 로 받는다.
 
+import {
+  surveyBootstrapResponseSchema,
+  surveySaveResponseSchema,
+} from "@winning/shared/growth/survey.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   callRoute,
@@ -8,10 +12,6 @@ import {
   type Query,
   type Result,
 } from "#api/_lib/adminRoute.testkit.js";
-import {
-  surveyBootstrapResponseSchema,
-  surveySaveResponseSchema,
-} from "#shared/growth/survey.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,

@@ -1,4 +1,4 @@
-// 심화탐구 API 클라이언트, /api/inquiry/* 엔드포인트의 호출 함수(계약: shared/inquiry 의 zod 스키마).
+// 심화탐구 API 클라이언트, /api/inquiry/* 엔드포인트의 호출 함수(계약: packages/shared/inquiry 의 zod 스키마).
 //
 // 모든 함수는 예외를 던지지 않는다. 실패도 ApiResult(apiResult.ts)로 돌려준다.
 //   { kind: "ok", data } | { kind: "error", status, code, message, extra? } | { kind: "timeout" }
@@ -10,17 +10,17 @@
 //
 // 타입은 types.ts 에 있고 이 파일이 다시 내보낸다. 화면은 이 파일 하나만 import 한다.
 
-import { assetsResponse } from "#shared/inquiry/assets.js";
-import { evaluateResponse } from "#shared/inquiry/evaluate-report.js";
-import { finalizeResponse } from "#shared/inquiry/finalize.js";
-import { planReportResponse } from "#shared/inquiry/plan-report.js";
-import { recommendResponse } from "#shared/inquiry/recommend-topics.js";
+import { assetsResponse } from "@winning/shared/inquiry/assets.js";
+import { evaluateResponse } from "@winning/shared/inquiry/evaluate-report.js";
+import { finalizeResponse } from "@winning/shared/inquiry/finalize.js";
+import { planReportResponse } from "@winning/shared/inquiry/plan-report.js";
+import { recommendResponse } from "@winning/shared/inquiry/recommend-topics.js";
 import {
   reportsDetailResponse,
   reportsListResponse,
-} from "#shared/inquiry/reports.js";
-import { sessionResponse } from "#shared/inquiry/session.js";
-import { submissionResponse } from "#shared/inquiry/submission.js";
+} from "@winning/shared/inquiry/reports.js";
+import { sessionResponse } from "@winning/shared/inquiry/session.js";
+import { submissionResponse } from "@winning/shared/inquiry/submission.js";
 import type {
   AssetsBody,
   AssetsResponse,

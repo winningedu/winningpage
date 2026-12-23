@@ -2,9 +2,9 @@
 // 카드와 간편결제 건은 대금 낸 날을 넣고, 환급을 마친 건은 회사 계좌에서 보낸 기록을 한 번 남긴다.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { formatDateTimeDotted } from "@winning/core/time/format.js";
+import type { RefundLateCompensation } from "@winning/shared/refund/contract.js";
 import { type ComponentProps, useId, useState } from "react";
-import { formatDateTimeDotted } from "#core/time/format.js";
-import type { RefundLateCompensation } from "#shared/refund/contract.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";

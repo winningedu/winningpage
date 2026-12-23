@@ -15,11 +15,11 @@ vi.mock("@/lib/diagnosisAdmissionMasterQueries", () => ({
   fetchAdmissionDepartments: (key: string) => mockDepartments(key),
 }));
 
-import { scoreDiagnosisV3 } from "#core/diagnosis-v3/index.js";
+import { scoreDiagnosisV3 } from "@winning/core/diagnosis-v3/index.js";
 import {
   CALC_EXAMPLE_CONTEXT,
   validAnswers,
-} from "#core/diagnosis-v3/testFixtures.js";
+} from "@winning/core/diagnosis-v3/testFixtures.js";
 import { NO_SUBJECT_REFLECTION_LABEL } from "@/lib/diagnosisAdmissionCascade";
 import {
   resolveAdmissionTarget,

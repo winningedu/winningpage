@@ -1,7 +1,7 @@
 // POST /api/inquiry/recommend-topics
 // Authorization: Bearer <access_token>
 //
-// 심화탐구 주제 추천(명세 No.19, 22, 53, 54, 개발계획 §2 9, 10, 부록 B 1번). 요청, 응답 계약은 shared/inquiry/recommend-topics.ts 다.
+// 심화탐구 주제 추천(명세 No.19, 22, 53, 54, 개발계획 §2 9, 10, 부록 B 1번). 요청, 응답 계약은 packages/shared/inquiry/recommend-topics.ts 다.
 //   요청  { sessionId: uuid, seedTopic?: string | null }
 //   응답 200 { round, topics: TopicView[3], charged, quota: QuotaView, attempts, gradeNote,
 //             session: SessionView }
@@ -27,6 +27,10 @@
 // 핸들러는 바디 검증, 세션 조회, 입력 조립, runGeneration 호출, HTTP 매핑만 한다. 판단은
 // _lib/inquiry/recommendFlow.ts, 러너는 _lib/inquiry/generate.ts 에서 검증한다.
 
+import { allInOrder } from "@winning/core/concurrency/allInOrder.js";
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import { INQUIRY_ERROR } from "@winning/shared/inquiry/contract.js";
+import type { RecommendResponse } from "@winning/shared/inquiry/recommend-topics.js";
 import { z } from "zod";
 import { callStructured } from "#api/_lib/ai/gemini.js";
 import { userFactory } from "#api/_lib/hono/factory.js";
@@ -70,10 +74,6 @@ import { gradeNote } from "#api/_lib/inquiry/stage.js";
 import type { GenerationSpec, TopicRow } from "#api/_lib/inquiry/types.js";
 import { validateTopicsResponse } from "#api/_lib/inquiry/validation.js";
 import { toTopicView } from "#api/_lib/inquiry/views.js";
-import { allInOrder } from "#core/concurrency/allInOrder.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
-import type { RecommendResponse } from "#shared/inquiry/recommend-topics.js";
 
 const NOT_CHARGED_NOTE = " 이용 횟수는 차감되지 않았어요.";
 

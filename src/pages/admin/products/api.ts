@@ -1,8 +1,6 @@
-// 상품 관리 화면의 서버 호출. 요청 타입과 응답 스키마는 서버와 같은 계약(shared/products/contract.ts)을 쓰고, 조회는 react-query 키로 묶는다.
+// 상품 관리 화면의 서버 호출. 요청 타입과 응답 스키마는 서버와 같은 계약(packages/shared/products/contract.ts)을 쓰고, 조회는 react-query 키로 묶는다.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
-import type { z } from "zod";
 import {
   adminProductSchema,
   type categoryCreateBody,
@@ -16,7 +14,9 @@ import {
   productOrderSchema,
   type productUpdateBody,
   tenantOptionListSchema,
-} from "#shared/products/contract.js";
+} from "@winning/shared/products/contract.js";
+import { useEffect } from "react";
+import type { z } from "zod";
 import { api } from "@/lib/http/client";
 import { toastError } from "@/pages/admin/shared/adminToast";
 

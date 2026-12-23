@@ -4,12 +4,12 @@
 // 넣어 따로 발급하므로 담임만 싣는다. 전화번호는 뒷 네 자리만 보내 같은 이름을 가려 보게 한다.
 // 권한: 학교 관리자 또는 본사 대행.
 
+import type { unissuedResponseSchema } from "@winning/shared/console/teachers/unissued.js";
 import type { z } from "zod";
 import { loadTeacherDirectory } from "#api/_lib/console/teacherDirectory.js";
 import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
-import type { unissuedResponseSchema } from "#shared/console/teachers/unissued.js";
 
 const guard = consoleAuth({
   consoleRole: "schoolAdmin",

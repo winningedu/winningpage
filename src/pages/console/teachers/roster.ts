@@ -1,10 +1,10 @@
 // W14와 W16이 함께 쓰는 교사 목록 응답 모양과 표시 규칙.
 
-import type { AccountItem } from "#shared/console/teachers/accounts.js";
+import type { AccountItem } from "@winning/shared/console/teachers/accounts.js";
 import type {
   RosterRow,
   TeacherSummary,
-} from "#shared/console/teachers/list.js";
+} from "@winning/shared/console/teachers/list.js";
 import { ApiError } from "@/lib/http/client";
 import type { GradeLabeler } from "@/pages/console/types";
 

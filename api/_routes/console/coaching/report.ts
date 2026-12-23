@@ -5,6 +5,21 @@
 // 열람마다 report_view 접근 로그를 남기고(교 #66) 남기지 못하면 500 이라 리포트를 보여 주지 않는다.
 // 범위는 코칭 조회와 같다. 목표관리는 저장본이 아니라 학생 화면과 같은 월별 성장 리포트를 달(period, YYYY-MM)마다 조립해 보여 주고(기본은 학생 시간대의 이번 달), 주간 리포트는 싣지 않는다.
 
+import type { Tables } from "@winning/core/db/database.types.js";
+import { diagnosisV3DocumentSchema } from "@winning/core/diagnosis-v3/document.js";
+import { SCHEMA_VERSION } from "@winning/core/diagnosis-v3/version.js";
+import { ymdIn } from "@winning/core/time/day.js";
+import { isRecord } from "@winning/shared/common/isRecord.js";
+import {
+  coachingReportQuerySchema,
+  growthReportSchema,
+  inquiryReportSchema,
+  performanceReportSchema,
+  type ReportView,
+} from "@winning/shared/console/coaching/report.js";
+import type { ServiceKey } from "@winning/shared/console/coaching.js";
+import { COACHING_ERROR } from "@winning/shared/console/contract.js";
+import { reportPayloadSchema } from "@winning/shared/selfeval/report.js";
 import { z } from "zod";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import { readAll, readLatest, readQuery } from "#api/_lib/console/directory.js";
@@ -42,21 +57,6 @@ import {
   toTopicView,
 } from "#api/_lib/inquiry/views.js";
 import type { Db } from "#api/_lib/types.js";
-import type { Tables } from "#core/db/database.types.js";
-import { diagnosisV3DocumentSchema } from "#core/diagnosis-v3/document.js";
-import { SCHEMA_VERSION } from "#core/diagnosis-v3/version.js";
-import { ymdIn } from "#core/time/day.js";
-import { isRecord } from "#shared/common/isRecord.js";
-import {
-  coachingReportQuerySchema,
-  growthReportSchema,
-  inquiryReportSchema,
-  performanceReportSchema,
-  type ReportView,
-} from "#shared/console/coaching/report.js";
-import type { ServiceKey } from "#shared/console/coaching.js";
-import { COACHING_ERROR } from "#shared/console/contract.js";
-import { reportPayloadSchema } from "#shared/selfeval/report.js";
 
 type PerformanceRow = Pick<
   Tables<"performance_reports">,

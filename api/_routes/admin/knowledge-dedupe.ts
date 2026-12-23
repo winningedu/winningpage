@@ -1,5 +1,5 @@
 // /api/admin/knowledge-dedupe. 관리자 앱(api/_routes/admin/app.ts)이 .route("/knowledge-dedupe", knowledgeDedupe) 로 붙인다.
-// 요청 검증과 응답 모양은 shared/knowledge/contract.ts 를 따른다.
+// 요청 검증과 응답 모양은 packages/shared/knowledge/contract.ts 를 따른다.
 //
 // POST /api/admin/knowledge-dedupe
 // Authorization: Bearer <supabase access token>   (관리자)
@@ -21,6 +21,9 @@
 // 임베딩 호출이 행당 1회라 60초 상한 안에 끝나도록 화면은 작은 묶음으로 나눠 부른다.
 // 판단은 api/_lib/knowledge/dedupe.ts, 계약 검증은 knowledge-dedupe.test.ts.
 
+import { detectKnowledgeDuplicates } from "@winning/core/knowledge/dedupe.js";
+import type { KnowledgeDedupeResult } from "@winning/shared/knowledge/contract.js";
+import { knowledgeDedupeBody } from "@winning/shared/knowledge/request.js";
 import { scheduleAfterResponse } from "#api/_lib/afterResponse.js";
 import { performanceTraceContext } from "#api/_lib/ai/telemetry/performanceContext.js";
 import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
@@ -34,9 +37,6 @@ import {
   buildKnowledgeSearchText,
   embedText,
 } from "#api/_lib/performance/embeddings.js";
-import { detectKnowledgeDuplicates } from "#core/knowledge/dedupe.js";
-import type { KnowledgeDedupeResult } from "#shared/knowledge/contract.js";
-import { knowledgeDedupeBody } from "#shared/knowledge/request.js";
 
 const KNOWLEDGE_TABLE = "winning_assessment_knowledge_items";
 

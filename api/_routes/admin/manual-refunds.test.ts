@@ -31,12 +31,12 @@ vi.mock("#api/_lib/outbound.js", () => ({
   outboundFetch: (...args: unknown[]) => kit.toss(...args),
 }));
 
-import { app } from "#api/_routes/app.js";
 import {
   manualRefundContextSchema,
   manualRefundQuoteSchema,
   manualRefundRowSchema,
-} from "#shared/refund/manual.js";
+} from "@winning/shared/refund/manual.js";
+import { app } from "#api/_routes/app.js";
 
 const route = (path: string) => ({
   app,

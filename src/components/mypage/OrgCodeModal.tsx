@@ -29,7 +29,7 @@ const ORG_CODE_MAX_LENGTH = 20;
 const FIELD_CLASS =
   "h-13 w-full rounded-xl border border-line px-4 text-[0.9375rem] text-ink outline-hidden focus:border-accent";
 
-// POST /api/mypage/tenant 가 fn_set_my_tenant 의 errcode 를 problem code 로 돌려준다(shared/mypage/tenant.ts)
+// POST /api/mypage/tenant 가 fn_set_my_tenant 의 errcode 를 problem code 로 돌려준다(packages/shared/mypage/tenant.ts)
 // (supabase/migrations/20260922002935_tenant_id_columns_backfill.sql,
 // 20260922002929_tenants_core.sql). RefundRequestModal.tsx의 REFUND_ERROR_TEXT와
 // 동일 패턴(code로 매칭).

@@ -39,8 +39,8 @@ vi.mock("#api/_lib/supabaseUser.js", () => ({
   },
 }));
 
+import { grantResultSchema } from "@winning/shared/coupon/contract.js";
 import { app } from "#api/_routes/app.js";
-import { grantResultSchema } from "#shared/coupon/contract.js";
 
 const handler = { app, path: "/api/admin/coupons/:id/grants" };
 

@@ -1,9 +1,12 @@
 // 정보 입력 화면(1단계)의 순수 로직. 화면 컴포넌트는 이 파일의 결과만 그린다.
 // 계약: docs/deep-inquiry-dev-plan.md 부록 A(session, assets), 부록 C, §0-3.
 
+import { SUBJECT_GROUP } from "@winning/shared/activity/group.js";
+import {
+  gradeLabelSchema,
+  semesterSchema,
+} from "@winning/shared/inquiry/contract.js";
 import type { z } from "zod";
-import { SUBJECT_GROUP } from "#shared/activity/group.js";
-import { gradeLabelSchema, semesterSchema } from "#shared/inquiry/contract.js";
 import type {
   InfoForm,
   InfoFormErrors,

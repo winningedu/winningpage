@@ -29,6 +29,14 @@
 //   429 rate_limited (같은 IP 로 한 시간에 10건 이상)
 //   500 server_misconfigured | vendor_rejected | vendor_unavailable
 
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import {
+  MAX_STARTS_PER_HOUR_PER_IP,
+  NICE_IDENTITY_START_CODE,
+  NICE_IDENTITY_START_MESSAGE,
+  niceIdentityStartRequestSchema,
+  type niceIdentityStartResponseSchema,
+} from "@winning/shared/account/nice-identity-start.js";
 import type { z } from "zod";
 import { errorMessage, readErrorProp } from "#api/_lib/account/niceError.js";
 import { publicFactory } from "#api/_lib/hono/factory.js";
@@ -45,14 +53,6 @@ import {
 import { getClientIp } from "#api/_lib/phoneCode.js";
 import { getBearerToken } from "#api/_lib/serviceAccess.js";
 import { getEnv } from "#api/_lib/supabaseAdmin.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import {
-  MAX_STARTS_PER_HOUR_PER_IP,
-  NICE_IDENTITY_START_CODE,
-  NICE_IDENTITY_START_MESSAGE,
-  niceIdentityStartRequestSchema,
-  type niceIdentityStartResponseSchema,
-} from "#shared/account/nice-identity-start.js";
 
 const guard = publicRoute({
   unhandledMessage: NICE_IDENTITY_START_MESSAGE.CONTACT,

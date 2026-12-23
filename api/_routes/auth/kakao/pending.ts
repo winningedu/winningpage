@@ -6,6 +6,10 @@
 //   GET 200 { mode, email, name, phone, birthDate, gender }, 401 KAKAO_PENDING_MISSING
 //   DELETE 204
 
+import {
+  KAKAO_ERROR,
+  type kakaoPendingResponseSchema,
+} from "@winning/shared/auth/kakao.js";
 import type { z } from "zod";
 import {
   clearKakaoCookie,
@@ -14,10 +18,6 @@ import {
 import { publicFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { publicRoute } from "#api/_lib/hono/public.js";
-import {
-  KAKAO_ERROR,
-  type kakaoPendingResponseSchema,
-} from "#shared/auth/kakao.js";
 
 const guard = publicRoute({
   unhandledMessage:

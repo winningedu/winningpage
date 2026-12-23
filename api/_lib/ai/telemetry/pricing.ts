@@ -8,8 +8,8 @@ import {
   type PricingTable,
   toModelPricing,
   validatePricingBody,
-} from "#shared/ai-telemetry/contract.js";
-import { isRecord } from "#shared/common/isRecord.js";
+} from "@winning/shared/ai-telemetry/contract.js";
+import { isRecord } from "@winning/shared/common/isRecord.js";
 
 export interface TokenUsage {
   promptTokens: number | null;

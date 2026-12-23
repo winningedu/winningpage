@@ -1,5 +1,5 @@
+import { QNA_ALERT_RECIPIENTS_MAX } from "@winning/shared/qna/admin.js";
 import { useState } from "react";
-import { QNA_ALERT_RECIPIENTS_MAX } from "#shared/qna/admin.js";
 import {
   useQnaAlertRecipients,
   useQnaAlertRecipientsSave,

@@ -3,7 +3,7 @@
 //
 // 최종 저장(계획서 §2 9, 명세 No.63, No.75, No.132). 최종본(final) 리포트 저장, 활동 기록 승격,
 // 세션 완료를 DB 한 트랜잭션으로 한다. 이미 완료된 세션의 재요청은 같은 결과를 돌려준다(멱등).
-// 요청, 응답 계약은 shared/selfeval/finalize.ts 다.
+// 요청, 응답 계약은 packages/shared/selfeval/finalize.ts 다.
 //
 // 요청  { sessionId, promoted: { topic, concept, method, result, limitation, numbers: string[],
 //         sources: string[] }, fulfillsPlanItem?: boolean(기본 true), acknowledgeMandatory?: boolean(기본 false) }
@@ -17,6 +17,13 @@
 //
 // 핸들러 본문은 DB 에 묶여 단위 테스트는 단계 함수를 가짜로 바꾼다. 규칙은 api/_lib/selfeval/steps/finalize.ts 에서 검증한다.
 
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import { SELFEVAL_ERROR } from "@winning/shared/selfeval/contract.js";
+import type { finalizeResponse } from "@winning/shared/selfeval/finalize.js";
+import {
+  finalizeBody,
+  promotedRecord,
+} from "@winning/shared/selfeval/finalize.js";
 import type { z } from "zod";
 import { completePlanItemFromProgram } from "#api/_lib/growth/plan/complete.js";
 import { userFactory } from "#api/_lib/hono/factory.js";
@@ -30,10 +37,6 @@ import {
   outcomeBody,
 } from "#api/_lib/selfeval/stepResponse.js";
 import { runFinalize } from "#api/_lib/selfeval/steps/finalize.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import { SELFEVAL_ERROR } from "#shared/selfeval/contract.js";
-import type { finalizeResponse } from "#shared/selfeval/finalize.js";
-import { finalizeBody, promotedRecord } from "#shared/selfeval/finalize.js";
 
 const guard = user({
   unhandledMessage: "자기평가서 저장에 실패했습니다.",

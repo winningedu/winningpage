@@ -4,6 +4,11 @@
 // 담임은 담당 학급만, 학교 관리자와 본사 대행은 전교를 본다. 이름은 담임만 실명이고 그 밖에는 서버에서 가린다.
 // q 는 담임만 실명 부분 일치, 그 밖에는 성과 이름 전체 일치다(결정 61). 서비스별 열 값(detail)은 쪽에 보이는 학생만 읽는다. asOf 는 집계 기준일(보는 사람 시간대의 오늘)이다.
 
+import { ymdIn } from "@winning/core/time/day.js";
+import {
+  serviceStatusQuerySchema,
+  type serviceStatusResponseSchema,
+} from "@winning/shared/console/service-status.js";
 import type { z } from "zod";
 import { loadProfileNames, loadTenant } from "#api/_lib/console/directory.js";
 import {
@@ -19,11 +24,6 @@ import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
-import { ymdIn } from "#core/time/day.js";
-import {
-  serviceStatusQuerySchema,
-  type serviceStatusResponseSchema,
-} from "#shared/console/service-status.js";
 
 const guard = consoleAuth({
   unhandledMessage: "서비스별 현황표를 불러오지 못했습니다.",

@@ -1,7 +1,21 @@
-// /api/qna/posts. 계약은 shared/qna/posts.ts, 보기 규칙은 api/_lib/qna/visibility.ts.
+// /api/qna/posts. 계약은 packages/shared/qna/posts.ts, 보기 규칙은 api/_lib/qna/visibility.ts.
 // GET 목록, 상세는 로그인 없이 읽는다(Bearer 토큰이 있으면 본인 글을 알아본다). 모든 qna GET 은 no-store 다(비밀글 응답이 캐시에 남지 않게).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
+import {
+  type authorPreviewSchema,
+  createPostBody,
+  listQuery,
+  type postDetailSchema,
+  postIdParams,
+  type postListSchema,
+  type postSavedSchema,
+  QNA_DB_ERROR,
+  QNA_ERROR,
+  QNA_PAGE_SIZE,
+  updatePostBody,
+} from "@winning/shared/qna/posts.js";
 import type { z } from "zod";
 import { notifyConsultReceived } from "#api/_lib/consult/notify.js";
 import { baseFactory } from "#api/_lib/hono/factory.js";
@@ -30,20 +44,6 @@ import {
   toDetail,
   toListItem,
 } from "#api/_lib/qna/visibility.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
-import {
-  type authorPreviewSchema,
-  createPostBody,
-  listQuery,
-  type postDetailSchema,
-  postIdParams,
-  type postListSchema,
-  type postSavedSchema,
-  QNA_DB_ERROR,
-  QNA_ERROR,
-  QNA_PAGE_SIZE,
-  updatePostBody,
-} from "#shared/qna/posts.js";
 
 interface AuthorProfile {
   name: string | null;

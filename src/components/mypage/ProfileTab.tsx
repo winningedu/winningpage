@@ -4,17 +4,17 @@
 // 레이아웃·필드 라벨·순서는 team-lead가 전달한 시안 PNG(profile-20170.png, 3762:20170)를
 // 직접 판독해 반영했다. 정확한 여백·폰트 스케일까지 픽셀 재현하지는 않았다(러프 구현 지시).
 
-import { ChevronRight } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router";
-import type { Tables } from "#core/db/database.types.js";
-import { addDaysYmd, ymdIn } from "#core/time/day.js";
-import { isValidTimeZone } from "#core/time/zone.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
+import type { Tables } from "@winning/core/db/database.types.js";
+import { addDaysYmd, ymdIn } from "@winning/core/time/day.js";
+import { isValidTimeZone } from "@winning/core/time/zone.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import {
   PROFILE_CODE,
   type UpdateProfileBody,
-} from "#shared/mypage/profile.js";
+} from "@winning/shared/mypage/profile.js";
+import { ChevronRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router";
 import CatchAllTenantField from "@/components/enrollment/CatchAllTenantField";
 import ChangeRequestSection from "@/components/enrollment/ChangeRequestSection";
 import type { MyEnrollmentState } from "@/components/enrollment/useMyEnrollment";

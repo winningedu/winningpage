@@ -5,6 +5,10 @@
 //   200 { session }
 //   401 KAKAO_SESSION_MISSING(쿠키가 없거나 만료, 위변조)
 
+import {
+  KAKAO_ERROR,
+  type kakaoSessionResponseSchema,
+} from "@winning/shared/auth/kakao.js";
 import type { z } from "zod";
 import {
   clearKakaoCookie,
@@ -13,10 +17,6 @@ import {
 import { publicFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { publicRoute } from "#api/_lib/hono/public.js";
-import {
-  KAKAO_ERROR,
-  type kakaoSessionResponseSchema,
-} from "#shared/auth/kakao.js";
 
 const guard = publicRoute({
   unhandledMessage:

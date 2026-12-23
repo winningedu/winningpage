@@ -1,9 +1,9 @@
 // 모달 본문 읽기가 서버의 열 허용 목록 안의 열만 요청하는지 본다. 목록 밖 열(detail_status 등)을 섞으면 서버가 400 을 준다.
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { guidelineResourceQuery } from "@winning/shared/admission-public/guidelines.js";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { guidelineResourceQuery } from "#shared/admission-public/guidelines.js";
 
 const state = vi.hoisted(() => ({
   resourceCalls: [] as { id?: string; columns?: string }[],

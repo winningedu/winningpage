@@ -1,11 +1,11 @@
-// /api/goal/grades: Hono 라우트를 루트 앱으로 부른다. 요청 형식은 zod 계약(shared/goal/grades.ts)이 막고, 점수 범위와 회차 이름 규칙, 온보딩 상태는 핸들러가 지킨다.
+// /api/goal/grades: Hono 라우트를 루트 앱으로 부른다. 요청 형식은 zod 계약(packages/shared/goal/grades.ts)이 막고, 점수 범위와 회차 이름 규칙, 온보딩 상태는 핸들러가 지킨다.
 
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   gradeDeleteResponse,
   gradesListResponse,
   gradeWriteResponse,
-} from "#shared/goal/grades.js";
+} from "@winning/shared/goal/grades.js";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const repo = vi.hoisted(() => ({
   openGoalSession: vi.fn(),

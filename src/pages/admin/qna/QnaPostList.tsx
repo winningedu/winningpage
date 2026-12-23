@@ -1,19 +1,22 @@
-import { Download } from "lucide-react";
-import { Link, useLocation, useSearchParams } from "react-router";
-import { formatDate, formatDateTimeDotted } from "#core/time/format.js";
-import type { AdminListQuery, AdminQnaExport } from "#shared/qna/admin.js";
+import { formatDate, formatDateTimeDotted } from "@winning/core/time/format.js";
+import type {
+  AdminListQuery,
+  AdminQnaExport,
+} from "@winning/shared/qna/admin.js";
 import {
   KIND_LABEL,
   ORG_TYPE_LABEL,
   STATUS_LABEL,
-} from "#shared/qna/labels.js";
+} from "@winning/shared/qna/labels.js";
 import {
   QNA_KINDS,
   type QnaKind,
   type QnaStatus,
   qnaKind,
   qnaStatus,
-} from "#shared/qna/posts.js";
+} from "@winning/shared/qna/posts.js";
+import { Download } from "lucide-react";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import {
   TableBody,

@@ -8,6 +8,12 @@
 // 기관을 바꾼 세션에 옛 화면의 값이 덮어쓰지 않게 하는 의도 확인일 뿐이다(다르면 409 SESSION_CHANGED).
 // 권한: 조회와 저장 모두 학교 관리자와 본사 대행(담임은 guard 가 막는다). 기관은 항상 세션의 actor 에서 온다.
 
+import { CONSOLE_ERROR } from "@winning/shared/console/contract.js";
+import {
+  orgInfoPatchRequestSchema,
+  type orgInfoPatchResponseSchema,
+  type orgInfoResponseSchema,
+} from "@winning/shared/console/org-info.js";
 import type { z } from "zod";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import { RpcError } from "#api/_lib/console/teacherAccounts.js";
@@ -15,12 +21,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import { CONSOLE_ERROR } from "#shared/console/contract.js";
-import {
-  orgInfoPatchRequestSchema,
-  type orgInfoPatchResponseSchema,
-  type orgInfoResponseSchema,
-} from "#shared/console/org-info.js";
 
 const ORG_INFO_RESOURCE_KEY = "console.org-info";
 

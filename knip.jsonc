@@ -18,7 +18,7 @@
   "ignoreIssues": {
     // shadcn 생성 컴포넌트는 직접 수정하지 않는다(admin shadcn 이관 결정). 안 쓰는 하위 파트 export도 그대로 둔다.
     "src/components/ui/**": ["exports", "types"],
-    "core/goal/calc/index.ts": ["exports"],
+    "packages/core/goal/calc/index.ts": ["exports"],
     "src/lib/admissionDoc.ts": ["exports"],
     "src/pages/admissionResults/constants.ts": ["exports"],
     "src/data/navigation.ts": ["duplicates"],

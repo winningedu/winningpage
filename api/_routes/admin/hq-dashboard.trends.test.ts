@@ -1,6 +1,7 @@
 // GET /api/admin/hq-dashboard/trends 계약 검증(분석 grill Q5 A10). 로그인 지표와 같은 기간, 묶음, MAU 기준마다
 // 새 가입 회원 수(유형별)와 결제 주문 수.
 
+import { hqTrendsSchema } from "@winning/shared/hq-dashboard/contract.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
@@ -8,7 +9,6 @@ import {
   createKitState,
   type KitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import { hqTrendsSchema } from "#shared/hq-dashboard/contract.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

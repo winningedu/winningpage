@@ -11,11 +11,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, test } from "vitest";
 import {
   GUIDE_FREETEXT_MAX_LENGTH,
   isGuideFreetextTooLong,
-} from "#core/performance/guide-freetext.js";
+} from "@winning/core/performance/guide-freetext.js";
+import { describe, expect, test } from "vitest";
 
 describe("isGuideFreetextTooLong 경계값", () => {
   test(`정확히 ${GUIDE_FREETEXT_MAX_LENGTH}자는 통과한다`, () => {

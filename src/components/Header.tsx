@@ -1,4 +1,6 @@
 import type { User } from "@supabase/supabase-js";
+import type { Tables } from "@winning/core/db/database.types.js";
+import { headerProfileResponse } from "@winning/shared/mypage/header-profile.js";
 import { Menu } from "lucide-react";
 import {
   useCallback,
@@ -9,8 +11,6 @@ import {
   useState,
 } from "react";
 import { Link, useLocation } from "react-router";
-import type { Tables } from "#core/db/database.types.js";
-import { headerProfileResponse } from "#shared/mypage/header-profile.js";
 import chevronIcon from "@/assets/header/chevron.svg";
 import MobileNavDrawer from "@/components/MobileNavDrawer";
 import { buildMyMenu, toMyMenuRole } from "@/components/myMenuItems";

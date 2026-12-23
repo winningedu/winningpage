@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { formatGradeLabel } from "@winning/core/report/formatGradeLabel.js";
 import { Link, Navigate, useParams } from "react-router";
-import { formatGradeLabel } from "#core/report/formatGradeLabel.js";
 import GoalPageHeader from "@/components/goal/GoalPageHeader";
 import {
   useGrowthScreenStep,

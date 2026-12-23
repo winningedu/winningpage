@@ -15,12 +15,12 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => state.db,
 }));
 
-import { createRootApp } from "#api/_lib/hono/root.js";
-import { emailState } from "#api/_routes/signup/email-state.js";
 import {
   EMAIL_STATE_ERROR,
   EMAIL_STATE_RATE_LIMITED_MESSAGE,
-} from "#shared/signup/email-state.js";
+} from "@winning/shared/signup/email-state.js";
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { emailState } from "#api/_routes/signup/email-state.js";
 
 const app = createRootApp().route("/api/signup/email-state", emailState);
 

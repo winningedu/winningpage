@@ -1,7 +1,7 @@
 // GET, PATCH /api/mypage/profile
 // Authorization: Bearer <access_token>
 //
-// 마이페이지 "내 정보" 화면의 본인 프로필 읽기와 일부 칸 저장. 계약은 shared/mypage/profile.ts 다.
+// 마이페이지 "내 정보" 화면의 본인 프로필 읽기와 일부 칸 저장. 계약은 packages/shared/mypage/profile.ts 다.
 // 예전 브라우저 코드(supabase.from("profiles") select, upsert)를 서버로 옮겼고, 저장은 이미 있는 본인 행의 update 다.
 //   - 호출자 토큰의 클라이언트(createSupabaseUserClient)로 불러 profiles RLS(profiles_select_own, profiles_update_own)와
 //     이름, 소속 잠금 트리거가 그대로 판정한다. 대상 행은 늘 토큰의 사용자이고 본문으로 id 를 받지 않는다.
@@ -16,6 +16,15 @@
 // "과거인가" 는 그 행에 저장된 시간대의 오늘로 비교한다. 읽고 쓰는 사이에 다른 요청이 먼저 넣는 경쟁은
 // 트리거 fn_profiles_lock_identity_fields 가 마지막으로 막는다(이미 값이 있는 경쟁은 500, 학생만, 오늘 이전, 법정대리인 본인확인 규칙은 WC160, WC159, WC161 을 위 코드로 옮긴다).
 
+import { ymdIn } from "@winning/core/time/day.js";
+import { isValidTimeZone } from "@winning/core/time/zone.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
+import {
+  type myProfileResponse,
+  PROFILE_CODE,
+  updateProfileBody,
+  type updateProfileResponse,
+} from "@winning/shared/mypage/profile.js";
 import type { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import {
@@ -26,15 +35,6 @@ import {
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
-import { ymdIn } from "#core/time/day.js";
-import { isValidTimeZone } from "#core/time/zone.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
-import {
-  type myProfileResponse,
-  PROFILE_CODE,
-  updateProfileBody,
-  type updateProfileResponse,
-} from "#shared/mypage/profile.js";
 
 const guard = user({
   unhandledMessage: "프로필을 처리하지 못했습니다.",

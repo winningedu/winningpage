@@ -1,3 +1,4 @@
+import { sessionBasicsSchema } from "@winning/shared/selfeval/session.js";
 import { describe, expect, it } from "vitest";
 import {
   applySessionPatch,
@@ -9,7 +10,6 @@ import {
   validatePlanItem,
 } from "#api/_lib/selfeval/sessionBody.js";
 import type { GrowthSnapshot, SessionRow } from "#api/_lib/selfeval/types.js";
-import { sessionBasicsSchema } from "#shared/selfeval/session.js";
 
 const valid = {
   academicYear: 2026,

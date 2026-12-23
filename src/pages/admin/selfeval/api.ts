@@ -2,16 +2,16 @@
 // 학생 검색은 shared/studentSearch.ts 를 쓴다.
 
 import { queryOptions } from "@tanstack/react-query";
-import { z } from "zod";
 import {
   type SelfevalGrantInput,
   selfevalGrantResultSchema,
   selfevalRecoverResultSchema,
-} from "#shared/selfeval-ops/contract.js";
+} from "@winning/shared/selfeval-ops/contract.js";
 import {
   selfevalSessionDetail,
   selfevalSessionsPage,
-} from "#shared/selfeval-session/contract.js";
+} from "@winning/shared/selfeval-session/contract.js";
+import { z } from "zod";
 import { api } from "@/lib/http/client";
 import { idempotencyKey } from "@/lib/http/idempotency";
 import {

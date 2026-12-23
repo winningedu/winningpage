@@ -1,5 +1,6 @@
 // GET /api/console/school-year 계약 검증(W11, 결정 32). 학년도 넘기기를 이미 했는지 화면이 알 수 있어야 한다.
 
+import { schoolYearResponseSchema } from "@winning/shared/console/school-year.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -9,7 +10,6 @@ import {
   matchRows,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import { schoolYearResponseSchema } from "#shared/console/school-year.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

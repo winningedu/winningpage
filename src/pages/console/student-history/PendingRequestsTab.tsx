@@ -1,18 +1,18 @@
 // W13 승인 대기 탭. 표(768 이상)로 요청 목록을 보인다.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import type { z } from "zod";
-import { numberTakenSchema } from "#shared/console/contract.js";
+import { numberTakenSchema } from "@winning/shared/console/contract.js";
 import {
   type decideRequestSchema,
   decideResponseSchema,
-} from "#shared/console/enrollment-requests/decide.js";
+} from "@winning/shared/console/enrollment-requests/decide.js";
 import {
   type PendingRequest,
   requestsResponseSchema,
-} from "#shared/console/enrollment-requests.js";
-import { PAGE_SIZE_DEFAULT } from "#shared/console/students.js";
+} from "@winning/shared/console/enrollment-requests.js";
+import { PAGE_SIZE_DEFAULT } from "@winning/shared/console/students.js";
+import { useState } from "react";
+import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
   Table,

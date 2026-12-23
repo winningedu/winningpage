@@ -2,14 +2,14 @@
 // 열람 범위는 서버가 정한다(담임은 모두, 학교 관리자는 자기 메모). 삭제는 작성자만 화면에서 숨긴다.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
-import { useId, useRef, useState } from "react";
-import { memoHideResponseSchema } from "#shared/console/memos/hide.js";
+import { memoHideResponseSchema } from "@winning/shared/console/memos/hide.js";
 import {
   type MemoSaveRequest,
   memoSaveResponseSchema,
   memosResponseSchema,
-} from "#shared/console/memos.js";
+} from "@winning/shared/console/memos.js";
+import { ChevronDown } from "lucide-react";
+import { useId, useRef, useState } from "react";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";

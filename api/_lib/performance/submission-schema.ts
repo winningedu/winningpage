@@ -101,16 +101,16 @@
 //        `100자`처럼 **분량 조건이 아닌 맥락의 "N자"**도 잡는다(`index.html:2113`).
 //        오탐 방향이 "분량형으로 잡힌다"라 피해가 작고, 고치면 판정이 갈리므로 둔다.
 
+import {
+  checkFieldsMinLength,
+  countFieldsChars,
+} from "@winning/core/performance/submission-chars.js";
+import type { submissionSchemaSchema } from "@winning/shared/performance/submission.js";
 import type { z } from "zod";
 import {
   extractAnswerQuestions,
   guideTextFromSession,
 } from "#api/_lib/performance/guide-structure.js";
-import {
-  checkFieldsMinLength,
-  countFieldsChars,
-} from "#core/performance/submission-chars.js";
-import type { submissionSchemaSchema } from "#shared/performance/submission.js";
 
 // 재수출 — 제출폼 쪽 호출부가 판정 함수를 쓰려고 `guide-structure.js`를 따로 import 하면
 // 사본을 만들고 싶은 유혹이 생긴다. 진입점을 하나로 모아 그 유혹을 없앤다(파일 상단 ③).
@@ -763,7 +763,7 @@ export function resolveSessionSubmissionSchema(
 export {
   countFieldChars,
   SUBMISSION_MIN_CHARS,
-} from "#core/performance/submission-chars.js";
+} from "@winning/core/performance/submission-chars.js";
 
 /**
  * 스키마 선언 필드만 골라 필드별·합계 글자 수를 낸다.

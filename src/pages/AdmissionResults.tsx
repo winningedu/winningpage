@@ -123,7 +123,7 @@ export default function AdmissionResults() {
     () =>
       // university_key가 null인 행은 선택 불가능한 값이라 후보에서 제외한다
       // (집계 뷰 컬럼이 nullable로 나올 뿐 실질적으로는 항상 채워져 있다 —
-      // shared/admission-public/results.ts의 UniversityIndexRow 주석 참고).
+      // packages/shared/admission-public/results.ts의 UniversityIndexRow 주석 참고).
       universities
         .filter((row): row is typeof row & { university_key: string } =>
           Boolean(row.university_key),
@@ -183,7 +183,7 @@ export default function AdmissionResults() {
         label:
           `${row.university_name ?? ""} ${row.department_name ?? ""}`.trim(),
         // 비활성 칩은 키를 넘기지 않는다 — TrendingChips 가 키 유무로 disabled 를 정한다.
-        // row.university_key/department_key는 shared/admission-public/results.ts의
+        // row.university_key/department_key는 packages/shared/admission-public/results.ts의
         // TrendingDepartmentRow가 string | null이라 linkable로 이미 truthy를
         // 확인했어도 TS는 좁혀주지 않는다 — ?? undefined로 null만 걷어낸다.
         ...(linkable

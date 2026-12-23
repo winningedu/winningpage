@@ -1,8 +1,19 @@
-// POST /api/qna/upload-url 와 DELETE /api/qna/uploads/:id. 계약은 shared/qna/uploads.ts.
+// POST /api/qna/upload-url 와 DELETE /api/qna/uploads/:id. 계약은 packages/shared/qna/uploads.ts.
 // 브라우저가 파일을 Storage 로 직접 올리고(서명 업로드 URL), 글 등록, 수정 때 attachmentIds 로 붙인다. 붙이기 전 검사는 api/_lib/qna/attachments.ts.
 // 경로는 서버가 uuid 로 만든다. 요청 문자열도 회원 id 도 경로에 넣지 않는다.
 
 import { randomUUID } from "node:crypto";
+import {
+  checkUploadFile,
+  cleanFileName,
+  QNA_BUCKET,
+  QNA_UPLOAD_ERROR,
+  QNA_UPLOAD_HOURLY_LIMIT,
+  QNA_UPLOAD_RATE_SCOPE,
+  uploadIdParams,
+  uploadUrlBody,
+  type uploadUrlResponse,
+} from "@winning/shared/qna/uploads.js";
 import type { z } from "zod";
 import { baseFactory } from "#api/_lib/hono/factory.js";
 import {
@@ -15,17 +26,6 @@ import { validate } from "#api/_lib/hono/validate.js";
 import { takeIpAttempt } from "#api/_lib/ipAttempt.js";
 import { qnaDbError } from "#api/_lib/qna/dbError.js";
 import { assertQnaBoardOpen } from "#api/_lib/qna/switch.js";
-import {
-  checkUploadFile,
-  cleanFileName,
-  QNA_BUCKET,
-  QNA_UPLOAD_ERROR,
-  QNA_UPLOAD_HOURLY_LIMIT,
-  QNA_UPLOAD_RATE_SCOPE,
-  uploadIdParams,
-  uploadUrlBody,
-  type uploadUrlResponse,
-} from "#shared/qna/uploads.js";
 
 const FILE_MESSAGE = {
   [QNA_UPLOAD_ERROR.FILE_TYPE]: "JPG, PNG 이미지나 PDF 파일만 올릴 수 있어요.",

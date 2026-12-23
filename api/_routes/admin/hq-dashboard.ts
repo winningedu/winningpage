@@ -1,5 +1,5 @@
 // /api/admin/hq-dashboard 아래 본사 대시보드 읽기 라우트. 관리자 앱(api/_routes/admin/app.ts)이 .route("/hq-dashboard", hqDashboard) 로 붙인다.
-// 요청 검증과 응답 모양은 shared/hq-dashboard/contract.ts 를 따른다.
+// 요청 검증과 응답 모양은 packages/shared/hq-dashboard/contract.ts 를 따른다.
 //
 // GET /summary[?includeInternal=0|1]  합계 카드(계획 4번 A1, A2): 기관 수, 학생 수(Q9), 선생님 수, 계약 상태별 기관 수.
 //   200 { asOf, tenantCount, studentCount, studentWithoutEnrollmentCount, teacherCount, contracts }
@@ -28,22 +28,9 @@
 // 오류(problem): 400 VALIDATION_FAILED(쿼리, 기간), 400 TIME_ZONE_REQUIRED(logins, trends, b2c), 401, 403 FORBIDDEN, 405, 500 INTERNAL_ERROR.
 // 읽기 전용 라우트라 쓰기 경계는 해당 없다.
 
-import { hasSectionPermission } from "#api/_lib/adminPermission.js";
-import { fetchAllRows } from "#api/_lib/console/paging.js";
-import { admin } from "#api/_lib/hono/admin.js";
-import { adminFactory } from "#api/_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
-import { validate } from "#api/_lib/hono/validate.js";
-import {
-  loadTenantGoals,
-  loadTenantOverview,
-  summarizeTenants,
-} from "#api/_lib/hq-dashboard/overview.js";
-import { parsePeriod } from "#api/_lib/hq-dashboard/period.js";
-import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
-import { allInOrder } from "#core/concurrency/allInOrder.js";
-import type { Database } from "#core/db/database.types.js";
-import { addDaysYmd } from "#core/time/day.js";
+import { allInOrder } from "@winning/core/concurrency/allInOrder.js";
+import type { Database } from "@winning/core/db/database.types.js";
+import { addDaysYmd } from "@winning/core/time/day.js";
 import {
   HQ_LOGIN_LOG_PAGE_SIZE,
   type HqB2cResponse,
@@ -57,8 +44,21 @@ import {
   loginsQuery,
   periodQuery,
   statsQuery,
-} from "#shared/hq-dashboard/contract.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
+} from "@winning/shared/hq-dashboard/contract.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
+import { hasSectionPermission } from "#api/_lib/adminPermission.js";
+import { fetchAllRows } from "#api/_lib/console/paging.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import {
+  loadTenantGoals,
+  loadTenantOverview,
+  summarizeTenants,
+} from "#api/_lib/hq-dashboard/overview.js";
+import { parsePeriod } from "#api/_lib/hq-dashboard/period.js";
+import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
 
 type Grain = LoginStatsResponse["grain"];
 type MauMode = LoginStatsResponse["mauMode"];

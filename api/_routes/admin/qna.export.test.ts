@@ -22,8 +22,8 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => kit.admin,
 }));
 
+import { adminExportSchema } from "@winning/shared/qna/admin.js";
 import { app } from "#api/_routes/app.js";
-import { adminExportSchema } from "#shared/qna/admin.js";
 
 const route = { app, path: "/api/admin/qna/export" };
 

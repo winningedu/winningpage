@@ -225,14 +225,14 @@ describe("[4] §8.6 엔드포인트 표 실패 코드", () => {
   });
   test("finalize.ts — action 값은 confirm/new_assessment 2종뿐(외부 승계)", () => {
     expect(
-      read("shared/performance/finalize.ts").includes(
+      read("packages/shared/performance/finalize.ts").includes(
         '["confirm", "new_assessment"]',
       ),
     ).toBe(true);
   });
   test("submission.ts — mode는 draft/submit 2종", () => {
     expect(
-      read("shared/performance/submission.ts").includes(
+      read("packages/shared/performance/submission.ts").includes(
         'z.enum(["draft", "submit"])',
       ),
     ).toBe(true);

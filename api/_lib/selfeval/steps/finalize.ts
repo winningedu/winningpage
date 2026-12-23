@@ -1,7 +1,12 @@
 // 최종 저장 단계(계획서 §2 9, 명세 No.63, No.75, No.132). 모델을 부르지 않는다.
 // 저장, 승격, 세션 완료는 DB RPC 가 한 트랜잭션으로 하고, 이 모듈은 사전 조건 판정과
-// 성장설계 회신을 맡는다. 요청 본문은 shared/selfeval/finalize.ts 가 검증한다.
+// 성장설계 회신을 맡는다. 요청 본문은 packages/shared/selfeval/finalize.ts 가 검증한다.
 
+import { isRecord } from "@winning/shared/common/isRecord.js";
+import type {
+  finalizeBody,
+  finalizeResponse,
+} from "@winning/shared/selfeval/finalize.js";
 import type { z } from "zod";
 import type { completePlanItemFromProgram } from "#api/_lib/growth/plan/complete.js";
 import {
@@ -18,11 +23,6 @@ import type {
   VerificationSections,
 } from "#api/_lib/selfeval/types.js";
 import { detailBody } from "#api/_lib/selfeval/view.js";
-import { isRecord } from "#shared/common/isRecord.js";
-import type {
-  finalizeBody,
-  finalizeResponse,
-} from "#shared/selfeval/finalize.js";
 
 export type FinalizeBody = Omit<z.output<typeof finalizeBody>, "promoted"> & {
   promoted: PromotedRecord;

@@ -1,6 +1,7 @@
 // 분석 단계(11항목, 계획서 §2 6, 명세 No.37~43). 입력 조립은 순수 함수, 실행은 db 와 deps 를 받는다.
 // 값이 기록에서 왔는지(record), 학생이 쓴 것인지(student)는 서버가 결정론으로 가른다.
 
+import type { analyzeRunResponse } from "@winning/shared/selfeval/analyze.js";
 import type { z } from "zod";
 import {
   classifyFieldSources,
@@ -37,7 +38,6 @@ import type {
   StepSpec,
 } from "#api/_lib/selfeval/types.js";
 import { validateAnalyzeResponse } from "#api/_lib/selfeval/validation.js";
-import type { analyzeRunResponse } from "#shared/selfeval/analyze.js";
 
 export type AnalyzeResult = Pick<
   z.output<typeof analyzeRunResponse>,

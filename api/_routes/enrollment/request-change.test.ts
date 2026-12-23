@@ -1,9 +1,9 @@
 // POST /api/enrollment/request-change 계약 검증.
 // 학생 본인 토큰으로 만든 클라이언트로 fn_request_enrollment_change 를 불러 auth.uid() 가 학생이 되게 한다.
 
+import { requestChangeResponse } from "@winning/shared/enrollment/request-change.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
-import { requestChangeResponse } from "#shared/enrollment/request-change.js";
 
 const state = vi.hoisted(() => ({
   result: { data: "chg-1", error: null } as { data: unknown; error: unknown },

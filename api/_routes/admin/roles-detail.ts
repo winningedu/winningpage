@@ -1,5 +1,5 @@
 // /api/admin/roles 아래 권한 묶음 한 개 라우트. 관리자 앱(api/_routes/admin/app.ts)이 .route("/roles", rolesDetail) 로 붙인다.
-// 루트 경로 GET, POST /api/admin/roles 는 roles.ts 가 받는다. 요청 검증과 응답 모양은 shared/roles/detail.ts 와 shared/roles/contract.ts 를 따른다.
+// 루트 경로 GET, POST /api/admin/roles 는 roles.ts 가 받는다. 요청 검증과 응답 모양은 packages/shared/roles/detail.ts 와 packages/shared/roles/contract.ts 를 따른다.
 //
 // GET, PATCH, DELETE /api/admin/roles/:id
 //   권한 묶음 한 개 읽기(권한 항목 포함), 이름과 설명 고치기, 지우기.
@@ -7,6 +7,22 @@
 //   권한 묶음의 권한 항목을 통째로 바꾼다. 옛 화면처럼 지우고 다시 넣는다(두 단계라 원자적이지 않다).
 // 둘 다 최고 관리자 전용이다.
 
+import { allInOrder } from "@winning/core/concurrency/allInOrder.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
+import {
+  type Role,
+  type RoleWithPermissions,
+  roleBody,
+} from "@winning/shared/roles/contract.js";
+import {
+  ROLE_ERROR,
+  roleDeleteBody,
+  roleIdParams,
+} from "@winning/shared/roles/detail.js";
+import {
+  permissionItemsBody,
+  type SavedItems,
+} from "@winning/shared/staff/detail.js";
 import { addAuditDetail, admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
@@ -17,19 +33,6 @@ import {
   toItems,
 } from "#api/_lib/staff/permissions.js";
 import { ROLE_COLUMNS } from "#api/_lib/staff/roles.js";
-import { allInOrder } from "#core/concurrency/allInOrder.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
-import {
-  type Role,
-  type RoleWithPermissions,
-  roleBody,
-} from "#shared/roles/contract.js";
-import {
-  ROLE_ERROR,
-  roleDeleteBody,
-  roleIdParams,
-} from "#shared/roles/detail.js";
-import { permissionItemsBody, type SavedItems } from "#shared/staff/detail.js";
 
 const NOT_FOUND_MESSAGE = "권한 묶음을 찾을 수 없습니다.";
 

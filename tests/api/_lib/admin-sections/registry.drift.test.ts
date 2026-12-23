@@ -2,8 +2,8 @@
 // config 는 사이트(VITE_SITE)마다 다르게 만들어질 수 있어 사이트 키마다 새로 불러 비교한다.
 
 import { readFileSync } from "node:fs";
+import { SITES } from "@winning/core/sites/sites.js";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { SITES } from "#core/sites/sites.js";
 import {
   PROTECTED_COLUMNS,
   SECTION_PAGE_SIZE,

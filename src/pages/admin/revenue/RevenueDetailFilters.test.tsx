@@ -21,7 +21,7 @@ vi.mock("@/pages/admin/shared/SensitiveActionGate", () => ({
 }));
 vi.mock("@/pages/admin/shared/csvExport", () => ({ downloadCsv }));
 
-vi.mock("#core/time/zone.js", () => ({
+vi.mock("@winning/core/time/zone.js", () => ({
   browserTimeZone: () => "Asia/Seoul",
 }));
 

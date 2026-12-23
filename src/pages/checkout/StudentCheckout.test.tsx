@@ -16,8 +16,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
-vi.mock("#core/time/zone.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("#core/time/zone.js")>()),
+vi.mock("@winning/core/time/zone.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@winning/core/time/zone.js")>()),
   // tz-literal-ok: 테스트가 브라우저 시간대를 고정한다
   browserTimeZone: () => "Asia/Seoul",
 }));

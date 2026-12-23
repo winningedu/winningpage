@@ -5,6 +5,13 @@
 // hasGrade3InScope 는 범위 안에 중3, 고3 학급이 하나라도 있는지다(없으면 화면이 안내만 보인다, 교 #148).
 // 상담 상태(counselStatus)는 현재 학년도 counsel_statuses 행이 없으면 unset 이고 변경 일자(counselChangedAt)는 null 이다.
 
+import type { Tables } from "@winning/core/db/database.types.js";
+import {
+  ADMISSION_GRADES,
+  admissionQuerySchema,
+  type admissionResponseSchema,
+} from "@winning/shared/console/admission-coaching.js";
+import type { CounselStatus } from "@winning/shared/console/counsel-status.js";
 import type { z } from "zod";
 import { loadDiagnosisStatus } from "#api/_lib/console/diagnosisStatus.js";
 import {
@@ -21,13 +28,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import type { Tables } from "#core/db/database.types.js";
-import {
-  ADMISSION_GRADES,
-  admissionQuerySchema,
-  type admissionResponseSchema,
-} from "#shared/console/admission-coaching.js";
-import type { CounselStatus } from "#shared/console/counsel-status.js";
 
 type ClassRow = Pick<Tables<"classes">, "id" | "grade">;
 

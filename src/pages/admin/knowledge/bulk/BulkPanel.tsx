@@ -5,10 +5,10 @@
 // 이 파일은 버튼 두 개와 미리보기 Dialog 껍데기만 든다. 서버 호출 순서는 run.ts.
 
 import { useMutation } from "@tanstack/react-query";
+import { bulkKnowledgeTypeSchema } from "@winning/shared/knowledge/contract.js";
 import { Download } from "lucide-react";
 import { useReducer, useRef } from "react";
 import * as XLSX from "xlsx";
-import { bulkKnowledgeTypeSchema } from "#shared/knowledge/contract.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import {

@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isValidBirthDate } from "@/lib/validators";
 
 const zone = vi.hoisted(() => ({ value: "Asia/Seoul" }));
-vi.mock("#core/time/zone.js", () => ({ browserTimeZone: () => zone.value }));
+vi.mock("@winning/core/time/zone.js", () => ({
+  browserTimeZone: () => zone.value,
+}));
 
 // 2026-11-30T16:00Z: 서울은 12-01, 로스앤젤레스는 11-30
 describe("isValidBirthDate 오늘 기준", () => {

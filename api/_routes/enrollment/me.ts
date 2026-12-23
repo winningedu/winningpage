@@ -1,9 +1,11 @@
 // GET /api/enrollment/me
 //
-// 학생 본인의 올해 학적(학년, 그룹, 반, 번호)과 열린 변경 신청을 돌려준다(사 #109, #110, #40). 응답 계약은 shared/enrollment/me.ts 다.
+// 학생 본인의 올해 학적(학년, 그룹, 반, 번호)과 열린 변경 신청을 돌려준다(사 #109, #110, #40). 응답 계약은 packages/shared/enrollment/me.ts 다.
 // 학생은 student_enrollments 를 읽을 수 있지만 학급 이름(classes)은 읽을 수 없어 서버가 이름까지 풀어 준다.
 // 학생 id 는 토큰에서만 정한다.
 
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import type { meResponse } from "@winning/shared/enrollment/me.js";
 import type { z } from "zod";
 import {
   type ClassInfo,
@@ -13,8 +15,6 @@ import {
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import type { meResponse } from "#shared/enrollment/me.js";
 
 function classParts(classes: Map<string, ClassInfo>, classId: string | null) {
   const cls = classId ? classes.get(classId) : undefined;

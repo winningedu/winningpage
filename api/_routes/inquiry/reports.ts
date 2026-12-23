@@ -1,7 +1,7 @@
 // GET /api/inquiry/reports
 // Authorization: Bearer <access_token>
 //
-// 심화탐구 저장 리포트 조회 엔드포인트(명세 No.116~118, 개발계획 부록 A 4번). 요청, 응답 계약은 shared/inquiry/reports.ts 다.
+// 심화탐구 저장 리포트 조회 엔드포인트(명세 No.116~118, 개발계획 부록 A 4번). 요청, 응답 계약은 packages/shared/inquiry/reports.ts 다.
 // 목록과 상세를 한 GET 라우트로 묶는다(growth/reports.ts 와 같은 관례).
 //
 //   ① 목록 `GET /api/inquiry/reports`
@@ -28,6 +28,12 @@
 //
 // 조립 규칙은 _lib/inquiry/views.ts 의 순수 함수로 검증한다.
 
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import { INQUIRY_ERROR } from "@winning/shared/inquiry/contract.js";
+import type {
+  ReportsDetailResponse,
+  ReportsListResponse,
+} from "@winning/shared/inquiry/reports.js";
 import { loadMemberTimeZone } from "#api/_lib/growth/memberZone.js";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
@@ -80,12 +86,6 @@ import {
   toSubmissionView,
   toTopicView,
 } from "#api/_lib/inquiry/views.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
-import type {
-  ReportsDetailResponse,
-  ReportsListResponse,
-} from "#shared/inquiry/reports.js";
 
 const guard = user({
   unhandledMessage: "심화탐구 리포트를 불러오지 못했습니다.",

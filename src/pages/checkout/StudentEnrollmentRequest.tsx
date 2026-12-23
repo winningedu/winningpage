@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
+import { CHECKOUT_CODE } from "@winning/shared/checkout/codes.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
+import { REQUEST_ENROLLMENT_CODE } from "@winning/shared/payment/request-enrollment.js";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { CHECKOUT_CODE } from "#shared/checkout/codes.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
-import { REQUEST_ENROLLMENT_CODE } from "#shared/payment/request-enrollment.js";
 import successCheck from "@/assets/checkout/success-check-60.svg";
 import ConfirmModal from "@/components/checkout/ConfirmModal";
 import { cartTotals, PRICE_LABELS } from "@/components/pricing/price";

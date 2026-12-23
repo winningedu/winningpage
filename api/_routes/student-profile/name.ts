@@ -2,13 +2,13 @@
 // Authorization: Bearer <access_token>
 //
 // 성장설계, 심화탐구, 자기평가 셸 사이드바의 학생 이름. profiles 본인 행의 name 이다(브라우저 RLS "본인 행 읽기" 와 같은 범위).
-// 응답 200 { name } (shared/student-profile/contract.ts), 없거나 비면 null. 읽기만 하므로 HEAD 도 GET 과 같다.
+// 응답 200 { name } (packages/shared/student-profile/contract.ts), 없거나 비면 null. 읽기만 하므로 HEAD 도 GET 과 같다.
 
+import type { studentNameResponse } from "@winning/shared/student-profile/contract.js";
 import type { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
-import type { studentNameResponse } from "#shared/student-profile/contract.js";
 
 const guard = user({
   unhandledMessage: "학생 이름을 불러오지 못했습니다.",

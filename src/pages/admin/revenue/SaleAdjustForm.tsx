@@ -1,12 +1,12 @@
 // 매출조정 입력(REV-05#3). 매출 줄 하나의 실납부금액을 고친다.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
 import {
   SALE_ADJUST_TYPES,
   type SaleTarget,
   saleAdjustmentBody,
-} from "#shared/sales-adjustment/contract.js";
+} from "@winning/shared/sales-adjustment/contract.js";
+import { type FormEvent, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/http/client";

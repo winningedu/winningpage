@@ -3,11 +3,11 @@
 // 전화번호만 같거나 이미 담임이 있는 학급은 서버가 거절하고 그 문구를 창에 보인다(error).
 
 import { useMutation } from "@tanstack/react-query";
-import { useRef, useState } from "react";
 import {
   type RegisterRequest,
   registerResponseSchema,
-} from "#shared/console/teachers/register.js";
+} from "@winning/shared/console/teachers/register.js";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ApiError, api } from "@/lib/http/client";
 import Notice from "@/pages/console/Notice";

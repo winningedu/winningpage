@@ -1,9 +1,9 @@
 // 스쿨멘토에는 performance_credit_ledger 행이 생기지 않는다. 센 세션의 정본은 tenant_usage_events 이고
 // 수행평가 라우트가 "이미 센 세션"을 이 기록으로 판단하는지 session 라우트의 이어받기로 확인한다.
 
+import { sessionWriteResponse } from "@winning/shared/performance/session.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
-import { sessionWriteResponse } from "#shared/performance/session.js";
 
 type Row = Record<string, unknown>;
 

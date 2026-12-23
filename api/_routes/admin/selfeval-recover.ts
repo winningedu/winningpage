@@ -1,5 +1,5 @@
 // /api/admin/selfeval-recover. 관리자 앱(api/_routes/admin/app.ts)이 .route("/selfeval-recover", selfevalRecover) 로 붙인다.
-// 요청 검증과 응답 모양은 shared/selfeval-ops/contract.ts 를 따른다.
+// 요청 검증과 응답 모양은 packages/shared/selfeval-ops/contract.ts 를 따른다.
 //
 // POST /api/admin/selfeval-recover { sessionId }
 // Authorization: Bearer <supabase access token>   (관리자)
@@ -20,6 +20,11 @@
 // 원본 표시 update 가 0행이면(그 사이 원본이 바뀜) 새 세션을 지우고 409 NOT_RECOVERABLE 로 끝낸다.
 // 판정과 복제는 판정과 복제는 api/_lib/selfeval/ops/recover.ts.
 
+import {
+  SELFEVAL_OPS_ERROR,
+  type SelfevalRecoverResult,
+  selfevalRecoverBody,
+} from "@winning/shared/selfeval-ops/contract.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { idempotency } from "#api/_lib/hono/idempotency.js";
@@ -33,11 +38,6 @@ import {
   type RecoverSourceRow,
   validateRecoverBody,
 } from "#api/_lib/selfeval/ops/recover.js";
-import {
-  SELFEVAL_OPS_ERROR,
-  type SelfevalRecoverResult,
-  selfevalRecoverBody,
-} from "#shared/selfeval-ops/contract.js";
 
 const PG_UNIQUE_VIOLATION = "23505";
 

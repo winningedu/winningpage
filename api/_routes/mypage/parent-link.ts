@@ -1,7 +1,7 @@
 // POST /api/mypage/parent-link, DELETE /api/mypage/parent-link/:linkId
 // Authorization: Bearer <access_token>
 //
-// 학부모 연결. 계약은 shared/mypage/parent-link.ts 다. 둘 다 auth.uid() 로 본인을 정하는 SECURITY DEFINER 함수라
+// 학부모 연결. 계약은 packages/shared/mypage/parent-link.ts 다. 둘 다 auth.uid() 로 본인을 정하는 SECURITY DEFINER 함수라
 // service_role 이 아니라 호출자 토큰의 클라이언트로 불러 함수 자신의 판정이 그대로 적용되게 한다. code 는 RPC 가 raise 한 사유 문자열 그대로다.
 //   POST   request_parent_link: 학부모만, 코드로 학생을 찾아 바로 approved 연결을 만든다. 형식, 자기 자신, 이미 연결된 학생, 중복 요청, QA 보호를 거른다.
 //   DELETE revoke_parent_link: 본인이 학생이거나 학부모인 pending, approved 연결만 revoked 로 바꾼다(행은 지우지 않는다). 남의 연결은 link_not_found.
@@ -10,6 +10,13 @@
 //          404 link_code_not_found   409 student_already_linked, link_already_requested   500
 //   DELETE 200 { link_id, status }   400 VALIDATION_FAILED   401   404 link_not_found   409 link_not_active   500
 
+import {
+  PARENT_LINK_ERROR,
+  requestParentLinkBody,
+  type requestParentLinkResponse,
+  revokeParentLinkParams,
+  type revokeParentLinkResponse,
+} from "@winning/shared/mypage/parent-link.js";
 import { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import {
@@ -24,13 +31,6 @@ import {
   QA_ACCOUNT_RESTRICTED_CODE,
 } from "#api/_lib/qaAccount.js";
 import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
-import {
-  PARENT_LINK_ERROR,
-  requestParentLinkBody,
-  type requestParentLinkResponse,
-  revokeParentLinkParams,
-  type revokeParentLinkResponse,
-} from "#shared/mypage/parent-link.js";
 
 const guard = user({
   unhandledMessage: "학부모 연결을 처리하지 못했습니다.",

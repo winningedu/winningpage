@@ -1,16 +1,17 @@
 // 카카오 결과 화면(/login/kakao). 콜백이 붙여 보낸 result, intent 로 다음 화면을 정한다(CONTRACT 4절 표).
 // 세션 교환 쿠키는 한 번만 쓸 수 있어 처리는 화면이 처음 열릴 때 한 번만 한다.
 // 새 가입(result=signup)은 가입 흐름 상태에 카카오 값을 채워야 해서 이 화면은 SignupProvider 안에 있다.
-import { useEffect, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
-import type { z } from "zod";
+
 import {
   KAKAO_INTENT,
   KAKAO_PENDING_MODE,
   KAKAO_RESULT,
   kakaoIntentSchema,
   kakaoResultSchema,
-} from "#shared/auth/kakao.js";
+} from "@winning/shared/auth/kakao.js";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
+import type { z } from "zod";
 import { useSignup } from "@/context/SignupContext";
 import { useToast } from "@/context/ToastContext";
 import { useKakaoPending, useKakaoSessionExchange } from "@/lib/kakao/api";

@@ -1,6 +1,6 @@
 // 패키지처럼 구성이 둘 이상인 항목에서 환불할 구성을 고른다(REV-01-2#6). 처음에는 모두 골라져 있다.
 
-import type { ManualRefundContext } from "#shared/refund/manual.js";
+import type { ManualRefundContext } from "@winning/shared/refund/manual.js";
 
 interface RefundComponentPickerProps {
   components: ManualRefundContext["items"][number]["components"];

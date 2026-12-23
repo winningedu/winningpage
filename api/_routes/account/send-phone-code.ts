@@ -1,5 +1,5 @@
 // POST /api/send-phone-code  { phone, purpose?, tenant_code?, catch_all? }
-// 요청, 응답 계약은 shared/account/send-phone-code.ts 다. 오류는 problem 이고 code 가 옛 reason 값이다.
+// 요청, 응답 계약은 packages/shared/account/send-phone-code.ts 다. 오류는 problem 이고 code 가 옛 reason 값이다.
 //
 // 휴대폰 인증번호를 발송하고 해시만 DB에 남긴다. 평문 코드는 어디에도 저장하지
 // 않으며 응답에도 포함하지 않는다.
@@ -23,6 +23,13 @@
 // 기관 id는 클라이언트에서 받지 않는다, 코드를 서버가 fn_signup_tenant_lookup으로 푼다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import {
+  SEND_PHONE_CODE_ERROR,
+  sendPhoneCodeBody,
+  sendPhoneCodePurposeSchema,
+  type sendPhoneCodeResponseSchema,
+} from "@winning/shared/account/send-phone-code.js";
 import type { z } from "zod";
 import { toHyphenated } from "#api/_lib/account/toHyphenated.js";
 import { publicFactory } from "#api/_lib/hono/factory.js";
@@ -48,13 +55,6 @@ import {
 } from "#api/_lib/phoneCode.js";
 import { lookupSignupTenant } from "#api/_lib/signup/tenant.js";
 import { isSchoolmentorSite } from "#api/_lib/site.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import {
-  SEND_PHONE_CODE_ERROR,
-  sendPhoneCodeBody,
-  sendPhoneCodePurposeSchema,
-  type sendPhoneCodeResponseSchema,
-} from "#shared/account/send-phone-code.js";
 
 type TenantScope =
   | { kind: "global" }

@@ -9,8 +9,16 @@
 // POST 는 fn_create_tenant 를 관리자 본인 토큰 클라이언트로 부른다. 그 함수가 auth.uid() 로 최고 관리자를 확인하고
 // created_by 를 채우므로 service_role 로는 쓸 수 없다. 최고 관리자가 아니면 DB 가 WC067 을 낸다.
 // 권한: 관리자 + 메뉴 tenants(GET view, POST edit). 판정과 QA 계정 쓰기 차단은 admin() 이 한다.
-// 요청 검증과 응답 모양은 shared/tenants/contract.ts 를 따른다.
+// 요청 검증과 응답 모양은 packages/shared/tenants/contract.ts 를 따른다.
 
+import { allInOrder } from "@winning/core/concurrency/allInOrder.js";
+import { SITES } from "@winning/core/sites/sites.js";
+import {
+  createTenantBody,
+  TENANT_PROBLEM_CODE,
+  type TenantList,
+  type TenantRow,
+} from "@winning/shared/tenants/contract.js";
 import { fetchAllRows } from "#api/_lib/console/paging.js";
 import { admin, userClient } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
@@ -18,14 +26,6 @@ import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { getSiteKey } from "#api/_lib/site.js";
 import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
-import { allInOrder } from "#core/concurrency/allInOrder.js";
-import { SITES } from "#core/sites/sites.js";
-import {
-  createTenantBody,
-  TENANT_PROBLEM_CODE,
-  type TenantList,
-  type TenantRow,
-} from "#shared/tenants/contract.js";
 
 const BASE_COLUMNS = "id, code, name, region, org_type, tier, created_at";
 const HQ_COLUMNS = `${BASE_COLUMNS}, contract_start_date, contract_end_date, grace_ends_on, mou_status, is_catch_all, time_zone`;

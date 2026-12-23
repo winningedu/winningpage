@@ -1,12 +1,12 @@
-import type { FormEvent, ReactNode } from "react";
-import { useMemo, useState } from "react";
 import {
   joinPreviousTopics,
   PREVIOUS_TOPIC_MAX_COUNT,
   PREVIOUS_TOPIC_MAX_LENGTH,
   splitPreviousTopics,
-} from "#core/performance/previous-topics.js";
-import { HIGH_GRADES } from "#shared/common/grades.js";
+} from "@winning/core/performance/previous-topics.js";
+import { HIGH_GRADES } from "@winning/shared/common/grades.js";
+import type { FormEvent, ReactNode } from "react";
+import { useMemo, useState } from "react";
 import PrimaryButton from "@/components/auth/PrimaryButton";
 import SelectField from "@/components/auth/SelectField";
 import TextField from "@/components/auth/TextField";

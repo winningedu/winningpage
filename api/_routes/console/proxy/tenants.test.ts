@@ -40,9 +40,9 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   }),
 }));
 
+import { proxyTenantsResponseSchema } from "@winning/shared/console/proxy/tenants.js";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import { app } from "#api/_routes/app.js";
-import { proxyTenantsResponseSchema } from "#shared/console/proxy/tenants.js";
 
 const get = () =>
   callRoute({ app, path: "/api/console/proxy/tenants" }, { method: "GET" });

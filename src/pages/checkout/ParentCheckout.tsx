@@ -1,3 +1,5 @@
+import { CHECKOUT_CODE } from "@winning/shared/checkout/codes.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import { ChevronDown } from "lucide-react";
 import {
   type ReactNode,
@@ -7,8 +9,6 @@ import {
   useState,
 } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { CHECKOUT_CODE } from "#shared/checkout/codes.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
 import ConfirmModal from "@/components/checkout/ConfirmModal";
 import CouponList from "@/components/checkout/CouponList";
 import {

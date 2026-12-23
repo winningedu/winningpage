@@ -2,7 +2,7 @@
 // Authorization: Bearer <access_token>
 //
 // 성장설계 실행계획 조회(명세 No.155~160, 162~164). 쿼리 reportId 가 없으면 완료(completed) 회차 중
-// issued_at 이 가장 늦은 회차를 쓴다. 요청, 응답 계약은 shared/growth/plan.ts 다.
+// issued_at 이 가장 늦은 회차를 쓴다. 요청, 응답 계약은 packages/shared/growth/plan.ts 다.
 //
 //   200 { plan: {
 //     reportId, issuedAt, track, theme, stage, currentGrade, subtheme,
@@ -21,6 +21,12 @@
 // 소유자 격리: service_role 로 읽으므로 모든 쿼리에 profile_id 조건을 건다.
 // 핸들러 본문은 DB 에 묶여 단위 테스트는 planDb 를 가짜로 바꿔 본다. 판단은 api/_lib/growth/plan 의 순수 모듈에서 검증한다.
 
+import { allInOrder } from "@winning/core/concurrency/allInOrder.js";
+import { GROWTH_ERROR } from "@winning/shared/growth/contract.js";
+import {
+  planQuery,
+  type planResponseSchema,
+} from "@winning/shared/growth/plan.js";
 import type { z } from "zod";
 import { loadMemberTimeZone } from "#api/_lib/growth/memberZone.js";
 import { planMetrics } from "#api/_lib/growth/plan/metrics.js";
@@ -30,9 +36,6 @@ import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import { allInOrder } from "#core/concurrency/allInOrder.js";
-import { GROWTH_ERROR } from "#shared/growth/contract.js";
-import { planQuery, type planResponseSchema } from "#shared/growth/plan.js";
 
 const guard = user({
   unhandledMessage: "실행계획을 불러오지 못했습니다.",

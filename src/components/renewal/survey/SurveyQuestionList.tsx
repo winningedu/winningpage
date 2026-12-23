@@ -1,11 +1,11 @@
-import { LIKERT_LEVELS } from "#core/diagnosis-v3/likert.js";
+import { LIKERT_LEVELS } from "@winning/core/diagnosis-v3/likert.js";
 import type {
   IsoDate,
   OptionRow,
   QuestionId,
   TrackCode,
-} from "#core/diagnosis-v3/types.js";
-import type { SurveyDraft } from "#shared/renewal-survey/types.js";
+} from "@winning/core/diagnosis-v3/types.js";
+import type { SurveyDraft } from "@winning/shared/renewal-survey/types.js";
 import CascadingSelect from "@/components/renewal/survey/CascadingSelect";
 import ConditionalTextInput from "@/components/renewal/survey/ConditionalTextInput";
 import {

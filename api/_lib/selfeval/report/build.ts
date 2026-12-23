@@ -1,6 +1,10 @@
 // 리포트 조립(명세 No.133, 137). 순수 함수다. 코드가 정하는 값은 모두 여기서 확정하고,
 // compose 는 모델이 쓴 문장(id 에서 문장)이며 없으면 설명 칸이 null 인 채로 그린다.
 
+import type {
+  ReportPayload,
+  ReportTagMap,
+} from "@winning/core/selfeval/reportTypes.js";
 import { readBody } from "#api/_lib/selfeval/report/body.js";
 import { buildCh01, buildCover } from "#api/_lib/selfeval/report/ch01.js";
 import { buildCh02 } from "#api/_lib/selfeval/report/ch02.js";
@@ -15,10 +19,6 @@ import type {
   BuildInput,
   ComposeNeed,
 } from "#api/_lib/selfeval/report/types.js";
-import type {
-  ReportPayload,
-  ReportTagMap,
-} from "#core/selfeval/reportTypes.js";
 
 export interface BuiltReport {
   payload: ReportPayload;

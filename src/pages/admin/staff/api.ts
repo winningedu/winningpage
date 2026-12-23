@@ -4,14 +4,14 @@ import {
   type InviteInput,
   type InviteResult,
   inviteResultSchema,
-} from "#shared/invite-member/contract.js";
+} from "@winning/shared/invite-member/contract.js";
 import {
   type RoleBodyInput,
   type RoleWithPermissions,
   roleSchema,
   rolesListSchema,
   roleWithPermissionsSchema,
-} from "#shared/roles/contract.js";
+} from "@winning/shared/roles/contract.js";
 import {
   type DirectoryRow,
   directoryRowSchema,
@@ -19,15 +19,15 @@ import {
   type RoleOption,
   staffListSchema,
   staffStatusSchema,
-} from "#shared/staff/contract.js";
+} from "@winning/shared/staff/contract.js";
 import {
   type StaffPatchInput,
   savedItemsSchema,
   staffDetailSchema,
-} from "#shared/staff/detail.js";
+} from "@winning/shared/staff/detail.js";
 import { api } from "@/lib/http/client";
 
-export type { Level, Resource } from "#shared/staff/contract.js";
+export type { Level, Resource } from "@winning/shared/staff/contract.js";
 export type { DirectoryRow, InviteResult, PermissionItem, RoleOption };
 export { staffStatusSchema };
 

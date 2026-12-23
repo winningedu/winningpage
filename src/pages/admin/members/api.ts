@@ -1,17 +1,16 @@
 // 회원 관리 화면의 HTTP 호출(/api/admin/members...). 계약은 B8 계약서(members routes).
 // 행 모양은 profiles 컬럼 전부를 받으므로 알려진 필드만 적고 나머지는 열어 둔다(CSV 내보내기가 config 컬럼으로 읽는다).
 
-import { z } from "zod";
 import {
   type ConsultCreateBody,
   consultCounselorsSchema,
   consultItemSchema,
   memberConsultsSchema,
-} from "#shared/members/consult.js";
+} from "@winning/shared/members/consult.js";
 import {
   memberRowSchema,
   membersListSchema,
-} from "#shared/members/contract.js";
+} from "@winning/shared/members/contract.js";
 import {
   type MemberPatchBody,
   type MemberTenantBody,
@@ -21,7 +20,8 @@ import {
   memberOrdersSchema,
   memberRefundsSchema,
   memberServicesSchema,
-} from "#shared/members/detail.js";
+} from "@winning/shared/members/detail.js";
+import { z } from "zod";
 import { api } from "@/lib/http/client";
 
 const sentSchema = z.looseObject({ channel: z.string() });

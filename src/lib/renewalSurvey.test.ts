@@ -1,10 +1,10 @@
-import { describe, expect, it } from "vitest";
-import { validateAnswers } from "#core/diagnosis-v3/index.js";
+import { validateAnswers } from "@winning/core/diagnosis-v3/index.js";
 import {
   CALC_EXAMPLE,
   CALC_EXAMPLE_CONTEXT,
-} from "#core/diagnosis-v3/testFixtures.js";
-import type { LikertBlock } from "#core/diagnosis-v3/types.js";
+} from "@winning/core/diagnosis-v3/testFixtures.js";
+import type { LikertBlock } from "@winning/core/diagnosis-v3/types.js";
+import { describe, expect, it } from "vitest";
 import {
   applyAnswer,
   q23Order,

@@ -1,4 +1,4 @@
-import { MIN_SALE_PRICE } from "#core/product/price.js";
+import { MIN_SALE_PRICE } from "@winning/core/product/price.js";
 import type { CouponRow } from "@/components/checkout/types";
 
 interface CouponRowInput {

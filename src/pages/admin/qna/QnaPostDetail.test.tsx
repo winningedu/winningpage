@@ -9,7 +9,7 @@ vi.mock(
   async () => (await import("@/pages/admin/shared/fakeApi")).clientMock,
 );
 
-import { formatDateTimeDotted } from "#core/time/format.js";
+import { formatDateTimeDotted } from "@winning/core/time/format.js";
 import { toast } from "@/components/ui/toast";
 import {
   ADMIN1,

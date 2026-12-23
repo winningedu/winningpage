@@ -27,8 +27,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+import { selfevalRecoverResultSchema } from "@winning/shared/selfeval-ops/contract.js";
 import { app } from "#api/_routes/app.js";
-import { selfevalRecoverResultSchema } from "#shared/selfeval-ops/contract.js";
 
 const route = { app, path: "/api/admin/selfeval-recover" };
 

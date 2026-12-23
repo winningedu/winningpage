@@ -1,5 +1,6 @@
 // app.onError. 던진 오류를 problem 응답으로 바꾼다. Hono 는 오류가 난 층에서 onError 를 부르므로 바깥 미들웨어(로그, 감사)는 최종 status 를 본다.
 
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import type { ErrorHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { SectionPermissionDeniedError } from "#api/_lib/adminPermission.js";
@@ -18,7 +19,6 @@ import {
   InvalidTimeZoneError,
   TimeZoneRequiredError,
 } from "#api/_lib/timeZone.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 export const handleError: ErrorHandler<BaseEnv> = (error, c) => {
   if (error instanceof ProblemError) {

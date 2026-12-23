@@ -1,5 +1,6 @@
 // GET /api/console/students/history 계약 검증(W13 학생 조회와 이력). 담임은 담당 학급의 실명, 관리자는 전교의 가린 이름.
 
+import { studentHistoryResponseSchema } from "@winning/shared/console/students/history.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -9,7 +10,6 @@ import {
   matchRows,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import { studentHistoryResponseSchema } from "#shared/console/students/history.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

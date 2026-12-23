@@ -4,18 +4,18 @@
 // PC 표에 이름 수정과 삭제 버튼을 둔다. 로그인한 본인 행은 삭제와 비활성화 버튼을 감춘다.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { TEACHER_ERROR } from "#shared/console/contract.js";
-import { PAGE_SIZE_DEFAULT } from "#shared/console/students.js";
-import { accountsResponseSchema } from "#shared/console/teachers/accounts.js";
+import { TEACHER_ERROR } from "@winning/shared/console/contract.js";
+import { PAGE_SIZE_DEFAULT } from "@winning/shared/console/students.js";
+import { accountsResponseSchema } from "@winning/shared/console/teachers/accounts.js";
 import {
   type ReissueRequest,
   reissueResponseSchema,
-} from "#shared/console/teachers/reissue.js";
+} from "@winning/shared/console/teachers/reissue.js";
 import {
   type StatusRequest,
   statusResponseSchema,
-} from "#shared/console/teachers/status.js";
+} from "@winning/shared/console/teachers/status.js";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Table,

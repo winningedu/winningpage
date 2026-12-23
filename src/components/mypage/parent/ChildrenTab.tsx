@@ -1,5 +1,5 @@
+import type { MyChild } from "@winning/shared/mypage/children.js";
 import { useState } from "react";
-import type { MyChild } from "#shared/mypage/children.js";
 import ChildCard from "@/components/mypage/parent/ChildCard";
 import LinkChildModal from "@/components/mypage/parent/LinkChildModal";
 import RemoveChildModal from "@/components/mypage/parent/RemoveChildModal";

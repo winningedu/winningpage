@@ -1,6 +1,6 @@
+import { CHECKOUT_CODE } from "@winning/shared/checkout/codes.js";
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router";
-import { CHECKOUT_CODE } from "#shared/checkout/codes.js";
 import MyPageModalShell from "@/components/mypage/MyPageModalShell";
 import ModalFooter from "@/components/mypage/modal/ModalFooter";
 import RejectReasonField from "@/components/mypage/modal/RejectReasonField";

@@ -1,5 +1,5 @@
+import { isValidEmail } from "@winning/shared/common/email.js";
 import { useCallback, useEffect, useId, useState } from "react";
-import { isValidEmail } from "#shared/common/email.js";
 import MyPageModalShell from "@/components/mypage/MyPageModalShell";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { clearAllDrafts } from "@/lib/diagnosisDraft";

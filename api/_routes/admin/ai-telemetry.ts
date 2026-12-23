@@ -1,5 +1,5 @@
 // /api/admin/ai-telemetry 아래 AI 모델 호출 텔레메트리 조회. 관리자 앱(api/_routes/admin/app.ts)이 .route("/ai-telemetry", aiTelemetry) 로 붙인다.
-// 요청 검증과 응답 모양은 shared/ai-telemetry/contract.ts 를 따른다.
+// 요청 검증과 응답 모양은 packages/shared/ai-telemetry/contract.ts 를 따른다.
 // Authorization: Bearer <supabase access token>   (관리자, 메뉴 aiTelemetry view 이상)
 //
 // 날짜(from, to)는 조회자 시간대(X-Time-Zone 헤더, pricing 제외 필수)의 달력 날짜(YYYY-MM-DD)이고
@@ -22,6 +22,13 @@
 // 값 규칙(날짜 구간, 필터 값, 페이지)은 api/_lib/ai/telemetry/ops/query.ts 가 판정하고 어기면 RouteParamError 로 400 이 된다.
 // 판단과 변환은 api/_lib/ai/telemetry/ 아래.
 
+import {
+  type CallsPage,
+  type Citations,
+  type PricingResponse,
+  type SummaryResponse,
+  telemetryQuery,
+} from "@winning/shared/ai-telemetry/contract.js";
 import { toCallListItem } from "#api/_lib/ai/telemetry/ops/calls.js";
 import {
   sortCitations,
@@ -46,13 +53,6 @@ import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { RouteParamError } from "#api/_lib/hono/routeParam.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
-import {
-  type CallsPage,
-  type Citations,
-  type PricingResponse,
-  type SummaryResponse,
-  telemetryQuery,
-} from "#shared/ai-telemetry/contract.js";
 
 const guard = admin({
   permission: { key: "aiTelemetry" },

@@ -4,6 +4,11 @@
 // 서비스를 하나라도 쓴 학생 수(joined)와 서비스별 이용 인원을 준다. 학생 이름은 담지 않는다(집계만, 교 #40).
 // 학년, 반 조회는 화면이 이 행들을 거른다(요약 합계도 행에서 낸다).
 
+import { allInOrder } from "@winning/core/concurrency/allInOrder.js";
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import type { Tables } from "@winning/core/db/database.types.js";
+import { ymdIn } from "@winning/core/time/day.js";
+import type { summaryResponseSchema } from "@winning/shared/console/enrollment/summary.js";
 import type { z } from "zod";
 import {
   compareClassName,
@@ -20,11 +25,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
-import { allInOrder } from "#core/concurrency/allInOrder.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import type { Tables } from "#core/db/database.types.js";
-import { ymdIn } from "#core/time/day.js";
-import type { summaryResponseSchema } from "#shared/console/enrollment/summary.js";
 
 /** null 을 뺀 값들의 반올림 평균. 값이 없으면 null. */
 function average(values: (number | null)[]): number | null {

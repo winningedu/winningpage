@@ -1,6 +1,6 @@
+import type { AdminQnaDetail } from "@winning/shared/qna/admin.js";
+import { QNA_BODY_MAX, QNA_TITLE_MAX } from "@winning/shared/qna/posts.js";
 import { useState } from "react";
-import type { AdminQnaDetail } from "#shared/qna/admin.js";
-import { QNA_BODY_MAX, QNA_TITLE_MAX } from "#shared/qna/posts.js";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import Section from "@/pages/admin/qna/Section";

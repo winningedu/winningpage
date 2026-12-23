@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
+import { pendingOrdersResponse } from "@winning/shared/mypage/pending-orders.js";
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router";
-import { pendingOrdersResponse } from "#shared/mypage/pending-orders.js";
 import PaymentDetailModal from "@/components/mypage/PaymentDetailModal";
 import PaymentStatusBadge from "@/components/mypage/PaymentStatusBadge";
 import PaymentsLoadError from "@/components/mypage/PaymentsLoadError";

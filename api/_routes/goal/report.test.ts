@@ -69,9 +69,9 @@ vi.mock("#api/_lib/goal/repo.js", () => ({
   },
 }));
 
+import { reportResponse } from "@winning/shared/goal/report.js";
 import { snapshotBounds } from "#api/_lib/goal/growthReport.js";
 import { callGoal } from "#api/_lib/goal/route.testkit.js";
-import { reportResponse } from "#shared/goal/report.js";
 
 async function getReport(query: Record<string, string>) {
   const { status, body } = await callGoal("report", { query });

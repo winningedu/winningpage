@@ -1,5 +1,5 @@
 // /api/admin/inquiry-recover. 관리자 앱(api/_routes/admin/app.ts)이 .route("/inquiry-recover", inquiryRecover) 로 붙인다.
-// 요청 검증과 응답 모양은 shared/inquiry-ops/contract.ts 를 따른다.
+// 요청 검증과 응답 모양은 packages/shared/inquiry-ops/contract.ts 를 따른다.
 //
 // POST /api/admin/inquiry-recover { sessionId }
 // Authorization: Bearer <supabase access token>   (관리자)
@@ -20,6 +20,11 @@
 //
 // 판정과 복제는 api/_lib/inquiry/ops/recover.ts.
 
+import {
+  INQUIRY_OPS_ERROR,
+  type InquiryRecoverResult,
+  inquiryRecoverBody,
+} from "@winning/shared/inquiry-ops/contract.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { idempotency } from "#api/_lib/hono/idempotency.js";
@@ -31,11 +36,6 @@ import {
   type RecoverSourceRow,
   validateRecoverBody,
 } from "#api/_lib/inquiry/ops/recover.js";
-import {
-  INQUIRY_OPS_ERROR,
-  type InquiryRecoverResult,
-  inquiryRecoverBody,
-} from "#shared/inquiry-ops/contract.js";
 
 const PG_UNIQUE_VIOLATION = "23505";
 

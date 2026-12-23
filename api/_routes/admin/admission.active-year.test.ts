@@ -15,9 +15,9 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
+import { activeYearSchema } from "@winning/shared/admission/contract.js";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import { app } from "#api/_routes/app.js";
-import { activeYearSchema } from "#shared/admission/contract.js";
 
 const handler = { app, path: "/api/admin/admission/active-year" };
 

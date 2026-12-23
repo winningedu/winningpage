@@ -1,7 +1,7 @@
 // POST /api/mentor-apply-upload-url
 //
 // 멘토 지원서 증빙파일용 Supabase Storage **signed upload URL** 발급. 2단계
-// 제출 흐름의 1단계다. 요청, 응답, code 는 shared/apply/mentor-apply-upload-url.ts 와
+// 제출 흐름의 1단계다. 요청, 응답, code 는 packages/shared/apply/mentor-apply-upload-url.ts 와
 // mentor-apply.ts 의 계약을 따른다. 성공은 { path, token, signedUrl } 이고, 파일 바이트는
 // 브라우저가 signedUrl 로 직접 PUT 한다(Vercel 함수 본문 4.5MB 한도를 거치지 않는다).
 // 실패는 problem 이다. code 가 옛 reason, 어느 항목인지는 field, 다시 시도할 수 있는 초는
@@ -20,6 +20,13 @@
 // RLS 거울: 이 발급은 원래도 service_role 이었다(브라우저에서 이 버킷에 직접 쓰지 않는다).
 
 import crypto from "node:crypto";
+import { MENTOR_APPLY_ERROR } from "@winning/shared/apply/mentor-apply.js";
+import {
+  mentorApplyUploadUrlBody,
+  type mentorApplyUploadUrlResponseSchema,
+  UPLOAD_URL_ERROR,
+} from "@winning/shared/apply/mentor-apply-upload-url.js";
+import { isRecord } from "@winning/shared/common/isRecord.js";
 import type { z } from "zod";
 import { publicFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
@@ -42,13 +49,6 @@ import {
   maskPhone,
   normalizePhone,
 } from "#api/_lib/phoneCode.js";
-import { MENTOR_APPLY_ERROR } from "#shared/apply/mentor-apply.js";
-import {
-  mentorApplyUploadUrlBody,
-  type mentorApplyUploadUrlResponseSchema,
-  UPLOAD_URL_ERROR,
-} from "#shared/apply/mentor-apply-upload-url.js";
-import { isRecord } from "#shared/common/isRecord.js";
 
 type Response = z.output<typeof mentorApplyUploadUrlResponseSchema>;
 

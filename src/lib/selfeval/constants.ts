@@ -1,7 +1,7 @@
 export {
   ANALYSIS_FIELD_LABELS,
   BODY_EVIDENCE_FIELDS,
-} from "#shared/selfeval/contract.js";
+} from "@winning/shared/selfeval/contract.js";
 
 import type { Area, GrowthStage, LinkType } from "@/lib/selfeval/types.js";
 

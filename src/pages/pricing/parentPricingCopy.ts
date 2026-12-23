@@ -1,5 +1,5 @@
-import { CHECKOUT_CODE } from "#shared/checkout/codes.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
+import { CHECKOUT_CODE } from "@winning/shared/checkout/codes.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import { TIME_ZONE_REQUIRED_TEXT } from "@/pages/checkout/CheckoutShared";
 
 // 학부모가 본인 몫으로 직접 결제할 수 있는 서비스(service_key). 자녀 몫은 학생이 살 수 있는 모든 상품이다.

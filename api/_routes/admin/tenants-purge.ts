@@ -1,5 +1,5 @@
 // /api/admin/tenants 아래 계약 종료 회원 삭제 라우트(member-purge, member-purge-preview, purge-logs). 관리자 앱이 .route("/tenants", tenantsPurge) 로 붙인다.
-// 글자 그대로인 경로라 tenants-detail.ts 의 /:id 보다 먼저 붙인다. 요청 검증과 응답 모양은 shared/tenants/purge.ts 를 따른다.
+// 글자 그대로인 경로라 tenants-detail.ts 의 /:id 보다 먼저 붙인다. 요청 검증과 응답 모양은 packages/shared/tenants/purge.ts 를 따른다.
 //
 // POST /member-purge { tenantId, targetIds }: 본사 관리자가 계약 종료 기관 하나의 학생 개인정보 삭제(익명화)를 수동으로 실행한다(사 #162, #176).
 //   크론은 하지 않는다. 유예 종료일이 지나지 않았으면 409 NOT_YET 과 그 날짜를 돌려주고, 유료 전환 학생은
@@ -14,14 +14,8 @@
 //   제외(유료 전환) 건수, 직접 제외 건수(skipped_count, 예전 로그는 0), 삭제한 회원번호 목록을 돌려주고 이름과 연락처는 담지 않는다. 1년이 지난 로그는
 //   fn_purge_b2b_retention 이 지운다. 파일 내려받기는 화면이 이 목록으로 만든다. 권한: 메뉴 memberPurgeLogs(tenants 별칭) view 이상.
 
-import { maskName } from "#api/_lib/console/maskName.js";
-import { admin } from "#api/_lib/hono/admin.js";
-import { adminFactory } from "#api/_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
-import { validate } from "#api/_lib/hono/validate.js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
-import type { Database, Tables } from "#core/db/database.types.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
+import type { Database, Tables } from "@winning/core/db/database.types.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import {
   memberPurgeBody,
   memberPurgePreviewQuery,
@@ -32,7 +26,13 @@ import {
   type PurgePreview,
   type PurgeResult,
   purgeLogsQuery,
-} from "#shared/tenants/purge.js";
+} from "@winning/shared/tenants/purge.js";
+import { maskName } from "#api/_lib/console/maskName.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { isSchoolmentorSite } from "#api/_lib/site.js";
 
 type PurgePreviewRows =
   Database["public"]["Functions"]["fn_member_purge_preview"]["Returns"];

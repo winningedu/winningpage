@@ -1,7 +1,7 @@
+import type { GateableProgram } from "@winning/core/sites/types.js";
+import { adminActivationSchema } from "@winning/shared/admin-me/contract.js";
 import type { MiddlewareFunction } from "react-router";
 import { redirect, replace } from "react-router";
-import type { GateableProgram } from "#core/sites/types.js";
-import { adminActivationSchema } from "#shared/admin-me/contract.js";
 import { site } from "@/config/site";
 import {
   type AdminPermissionMap,

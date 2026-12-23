@@ -1,7 +1,7 @@
+import { ymdIn } from "@winning/core/time/day.js";
+import { browserTimeZone } from "@winning/core/time/zone.js";
+import { STUDENT_PROFILE_TEXT_MAX } from "@winning/shared/student-profile/contract.js";
 import { useId, useState } from "react";
-import { ymdIn } from "#core/time/day.js";
-import { browserTimeZone } from "#core/time/zone.js";
-import { STUDENT_PROFILE_TEXT_MAX } from "#shared/student-profile/contract.js";
 import GradeLockNote from "@/components/enrollment/GradeLockNote";
 import { useGradeLock } from "@/components/enrollment/useGradeLock";
 import {

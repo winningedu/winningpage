@@ -21,8 +21,11 @@ vi.mock("#api/_lib/supabaseUser.js", () => ({
   createSupabaseUserClient: () => null,
 }));
 
+import {
+  goldenList,
+  goldenQuery,
+} from "@winning/shared/knowledge-eval/contract.js";
 import { app } from "#api/_routes/app.js";
-import { goldenList, goldenQuery } from "#shared/knowledge-eval/contract.js";
 
 const handler = { app, path: "/api/admin/knowledge-eval/queries" };
 

@@ -3,6 +3,7 @@
 // 구 RLS: goal_students, goal_student_state(security_invoker 뷰), goal_probability_logs, goal_daily_records 는
 // is_winning_admin() 읽기만 있고 쓰기 정책이 없었다. 이 라우트는 읽기 전용이라 쓰기 호출이 0이어야 한다.
 
+import { goalStudentsResponse } from "@winning/shared/goal/admin-students.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { seedAdmin } from "#api/_lib/admin-sections/sectionTestKit.js";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
@@ -15,7 +16,6 @@ import {
   createGoalDb,
   type GoalDb,
 } from "#api/_lib/goal/adminStudentsTestKit.js";
-import { goalStudentsResponse } from "#shared/goal/admin-students.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

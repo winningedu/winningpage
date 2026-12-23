@@ -2,13 +2,13 @@
 // not-found state instead of crashing the view.
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { scoreDiagnosisV3 } from "#core/diagnosis-v3/index.js";
+import { scoreDiagnosisV3 } from "@winning/core/diagnosis-v3/index.js";
 import {
   CALC_EXAMPLE_CONTEXT,
   validAnswers,
-} from "#core/diagnosis-v3/testFixtures.js";
-import { SCHEMA_VERSION } from "#core/diagnosis-v3/version.js";
+} from "@winning/core/diagnosis-v3/testFixtures.js";
+import { SCHEMA_VERSION } from "@winning/core/diagnosis-v3/version.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import StoredDiagnosisReport from "@/components/renewal/report/StoredDiagnosisReport";
 
 const row = (payload: unknown) => ({

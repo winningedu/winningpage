@@ -1,9 +1,12 @@
 // GET /api/console/me. 셸 가드가 한 번 읽어 아래 화면들에 context 로 내려준다.
 
 import { useQuery } from "@tanstack/react-query";
+import { CONSOLE_ERROR } from "@winning/shared/console/contract.js";
+import {
+  type ConsoleMe,
+  meResponseSchema,
+} from "@winning/shared/console/me.js";
 import { createContext, useContext } from "react";
-import { CONSOLE_ERROR } from "#shared/console/contract.js";
-import { type ConsoleMe, meResponseSchema } from "#shared/console/me.js";
 import { ApiError, api } from "@/lib/http/client";
 import { gradeLabel, isAcademyOrg } from "@/pages/console/classLabel";
 import type { GradeLabeler } from "@/pages/console/types";

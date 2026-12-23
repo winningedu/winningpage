@@ -2,11 +2,11 @@
 // detail 은 그대로 problem detail 이 되고, reason 과 그 밖의 키(tenantReason 등)는 같은 이름의 확장 멤버로 남는다(화면이 reason 으로 가른다).
 // code 는 reason 이 있으면 그 대문자, 미결제 403 은 NO_ENTITLEMENT, 나머지는 상태별 공통 코드다.
 
+import { GOAL_ERROR } from "@winning/shared/goal/contract.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import type { Context } from "hono";
 import { PAID_MESSAGE } from "#api/_lib/goal/repo.js";
 import { problemResponse } from "#api/_lib/hono/problem.js";
-import { GOAL_ERROR } from "#shared/goal/contract.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const STATUS_CODE: Record<number, string> = {
   400: PROBLEM_CODE.VALIDATION_FAILED,

@@ -1,6 +1,7 @@
 // POST /api/console/teachers/import 계약 검증(W15). 판정 9종은 서버가 다시 계산한다.
 // 가짜 service_role 클라이언트는 consoleTestKit.
 
+import { importResponseSchema } from "@winning/shared/console/teachers/import.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -8,7 +9,6 @@ import {
   createFakeAdmin,
   createKitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import { importResponseSchema } from "#shared/console/teachers/import.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

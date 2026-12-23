@@ -10,6 +10,16 @@
 //   429 LOCKED (Retry-After), 503 RETRY
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  KAKAO_ERROR,
+  KAKAO_PENDING_MODE,
+  kakaoLinkLoginBody,
+  type kakaoLinkLoginResponseSchema,
+} from "@winning/shared/auth/kakao.js";
+import {
+  LOGIN_CLIENT_IP_MISSING_MESSAGE,
+  LOGIN_ERROR,
+} from "@winning/shared/auth/login.js";
 import type { z } from "zod";
 import { auditKakaoLink } from "#api/_lib/auth/kakao/audit.js";
 import {
@@ -25,16 +35,6 @@ import { publicRoute } from "#api/_lib/hono/public.js";
 import { nodeHeaders } from "#api/_lib/hono/request.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { getClientIp } from "#api/_lib/phoneCode.js";
-import {
-  KAKAO_ERROR,
-  KAKAO_PENDING_MODE,
-  kakaoLinkLoginBody,
-  type kakaoLinkLoginResponseSchema,
-} from "#shared/auth/kakao.js";
-import {
-  LOGIN_CLIENT_IP_MISSING_MESSAGE,
-  LOGIN_ERROR,
-} from "#shared/auth/login.js";
 
 const guard = publicRoute({
   unhandledMessage: "잠시 후 다시 시도해 주세요.",

@@ -1,5 +1,5 @@
 // /api/admin/inquiry-grant. 관리자 앱(api/_routes/admin/app.ts)이 .route("/inquiry-grant", inquiryGrant) 로 붙인다.
-// 요청 검증과 응답 모양은 shared/inquiry-ops/contract.ts 를 따른다.
+// 요청 검증과 응답 모양은 packages/shared/inquiry-ops/contract.ts 를 따른다.
 //
 // POST /api/admin/inquiry-grant { profileId, sessionQuota | null(무제한), startsAt?, endsAt? }
 // Authorization: Bearer <supabase access token>   (관리자)
@@ -15,6 +15,11 @@
 //
 // 판단과 조립은 api/_lib/inquiry/ops/grant.ts.
 
+import {
+  INQUIRY_OPS_ERROR,
+  type InquiryGrantResult,
+  inquiryGrantBody,
+} from "@winning/shared/inquiry-ops/contract.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { idempotency } from "#api/_lib/hono/idempotency.js";
@@ -30,11 +35,6 @@ import {
   readQuotaSnapshot,
   SERVICE_CONFIGS,
 } from "#api/_lib/serviceAccess.js";
-import {
-  INQUIRY_OPS_ERROR,
-  type InquiryGrantResult,
-  inquiryGrantBody,
-} from "#shared/inquiry-ops/contract.js";
 
 const guard = admin({
   permission: { key: "inquirySessions" },

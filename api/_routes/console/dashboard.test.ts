@@ -1,6 +1,7 @@
 // GET /api/console/dashboard 계약 검증(W5). 범위 안 학생의 서비스 이용, 목표시간 달성율 3단계, 서비스별 인원.
 // 담임은 담당 학급만, 학교 관리자와 본사 대행은 기관 전체를 집계한다.
 
+import { dashboardResponseSchema } from "@winning/shared/console/dashboard.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -11,7 +12,6 @@ import {
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
 import { gateReads, type ReadGate } from "#api/_lib/console/readGateTestKit.js";
-import { dashboardResponseSchema } from "#shared/console/dashboard.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

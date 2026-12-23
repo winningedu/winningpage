@@ -1,5 +1,6 @@
 // PUT /api/console/counsel-status 계약 검증(W10 상담 상태, 교 #51, 결정 2). 상태는 절대값으로 정한다.
 
+import { counselStatusResponseSchema } from "@winning/shared/console/counsel-status.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -9,7 +10,6 @@ import {
   matchRows,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import { counselStatusResponseSchema } from "#shared/console/counsel-status.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

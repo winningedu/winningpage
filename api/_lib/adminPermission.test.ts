@@ -6,7 +6,7 @@ const flags = vi.hoisted(() => ({ hqTenantAdmin: true }));
 
 vi.mock("#api/_lib/site.js", () => ({ getSiteKey: () => "schoolmentor" }));
 
-vi.mock("#core/sites/sites.js", () => ({
+vi.mock("@winning/core/sites/sites.js", () => ({
   SITES: {
     schoolmentor: {
       features: {

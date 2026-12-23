@@ -1,11 +1,18 @@
 // /api/admin/selfeval-sessions 아래 자기평가서 세션 운영 조회 라우트. 관리자 앱(api/_routes/admin/app.ts)이 .route("/selfeval-sessions", selfevalSessions) 로 붙인다.
-// 요청 검증과 응답 모양은 shared/selfeval-session/contract.ts 를 따른다. 권한: 메뉴 selfevalSessions 의 view.
+// 요청 검증과 응답 모양은 packages/shared/selfeval-session/contract.ts 를 따른다. 권한: 메뉴 selfevalSessions 의 view.
 //
 // GET /?status=&q=&page=&pageSize=: 상태 필터, 학생 이름 또는 이메일 또는 과목 검색, 최근 활동순, 서버 페이지네이션.
 //   검색은 profiles 를 먼저 찾아 profile_id 또는 과목 일치로 거른다. 200 { items, total, page, pageSize }, 값 규칙 위반은 400 INVALID_QUERY.
 // GET /:id: 세션 상세 { session, studentName, email, terminal, progress, activities, reports }. 없으면 404 SESSION_NOT_FOUND.
 // 판단과 변환은 api/_lib/selfeval/ops/list.ts.
 
+import {
+  SELFEVAL_SESSION_ERROR,
+  type SelfevalSessionDetail,
+  type SelfevalSessionsPage,
+  sessionIdParams,
+  sessionListQuery,
+} from "@winning/shared/selfeval-session/contract.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
@@ -23,13 +30,6 @@ import {
   toSessionListItem,
 } from "#api/_lib/selfeval/ops/list.js";
 import { loadProfiles } from "#api/_lib/selfeval/ops/profiles.js";
-import {
-  SELFEVAL_SESSION_ERROR,
-  type SelfevalSessionDetail,
-  type SelfevalSessionsPage,
-  sessionIdParams,
-  sessionListQuery,
-} from "#shared/selfeval-session/contract.js";
 
 const LIST_COLUMNS =
   "id, profile_id, status, current_step, academic_year, semester, area, subject, activity_name, regenerate_count, ledger_id, ledger_reversed_at, step_state, last_activity_at, completed_at";

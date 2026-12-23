@@ -1,6 +1,7 @@
 // GET /api/admin/hq-dashboard/b2c 계약 검증(분석 grill Q5 A11). 위닝 B2C 회원(기관 없음, 기타 소속) 수와
 // 기간 결제 요약(admin_revenue_items 합). B2C DAU, MAU 는 logins?scope=b2c 가 준다.
 
+import { hqB2cSchema } from "@winning/shared/hq-dashboard/contract.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
@@ -8,7 +9,6 @@ import {
   createKitState,
   type KitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import { hqB2cSchema } from "#shared/hq-dashboard/contract.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

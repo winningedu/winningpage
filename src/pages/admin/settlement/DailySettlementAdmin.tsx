@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download } from "lucide-react";
-import { useState } from "react";
 import type {
   SettlementDailyQuery,
   SettlementDay,
-} from "#shared/revenue/settlement.js";
+} from "@winning/shared/revenue/settlement.js";
+import { Download } from "lucide-react";
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

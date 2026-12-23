@@ -1,9 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
+import {
+  type AdminLevel,
+  levelAllows,
+} from "@winning/shared/admin-permission/menu.js";
+import type { StaffListItem } from "@winning/shared/staff/contract.js";
 import { RefreshCw, UserPlus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Navigate, Route, Routes, useNavigate } from "react-router";
-import { type AdminLevel, levelAllows } from "#shared/admin-permission/menu.js";
-import type { StaffListItem } from "#shared/staff/contract.js";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

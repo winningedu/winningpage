@@ -1,7 +1,7 @@
 // POST /api/confirm-payment (Hono). 이전 핸들러와 같은 상태, 같은 DB 쓰기, RPC, 토스 호출을 내는지 시나리오 표로 본다.
 // 이전 결과는 api/_lib/payment/recorded/confirm-payment.json, 이전 바디에서 새 바디로 가는 매핑은 api/_lib/payment/confirmPayment.scenarios.testkit.ts 의 next 표다(브라우저 작업이 읽는다).
 // Hono 규칙이 강제하는 차이:
-//   1. 오류 바디가 { error } 에서 problem 으로 바뀐다(code 는 shared/payment/confirm-payment.ts). 문구는 그대로다.
+//   1. 오류 바디가 { error } 에서 problem 으로 바뀐다(code 는 packages/shared/payment/confirm-payment.ts). 문구는 그대로다.
 //      이전 바디의 status(주문 상태)는 problem 의 status 와 겹쳐 orderStatus 로, 토스 재조회 상태는 tossStatus, 토스 오류 코드는 tossCode 로 싣는다.
 //   2. 성공 바디는 이전과 같다(토스 응답에 access 를 얹음). 이전에도 최상위 ok 필드는 없었다.
 //   3. 로그인이 승인 호출 전에 필수다(user 미들웨어). 토큰이 없거나 잘못되면 401 이고 DB 와 토스를 부르지 않는다. 이전은 새 승인에 로그인을 요구하지 않았다.

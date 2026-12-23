@@ -1,5 +1,5 @@
+import type { BoardTable as BoardTableName } from "@winning/shared/board/rows.js";
 import { type ComponentProps, useMemo, useRef, useState } from "react";
-import type { BoardTable as BoardTableName } from "#shared/board/rows.js";
 import BoardBannerImage from "@/components/BoardBannerImage";
 import BoardPagination from "@/components/board/BoardPagination";
 import BoardSearchBar from "@/components/board/BoardSearchBar";

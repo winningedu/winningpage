@@ -5,7 +5,10 @@ import path from "node:path";
 import { expect, test } from "vitest";
 
 const types = fs.readFileSync(
-  path.resolve(import.meta.dirname, "../../../core/db/database.types.ts"),
+  path.resolve(
+    import.meta.dirname,
+    "../../../packages/core/db/database.types.ts",
+  ),
   "utf8",
 );
 

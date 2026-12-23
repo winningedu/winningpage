@@ -27,8 +27,8 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => ({}),
 }));
 
+import { studentResponse } from "@winning/shared/goal/student.js";
 import { callGoal } from "#api/_lib/goal/route.testkit.js";
-import { studentResponse } from "#shared/goal/student.js";
 
 async function get() {
   const { body } = await callGoal("student");

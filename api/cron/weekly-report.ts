@@ -19,6 +19,8 @@
 // 옮겼다 — 관리자 재발송(api/_routes/goal/admin/resend-report.ts)이 같은 함수를
 // 재사용한다. 조회는 학생 수와 무관하게 고정 횟수(배치)로 돈다.
 
+import { mapBounded } from "@winning/core/concurrency/mapBounded.js";
+import { addDaysYmd } from "@winning/core/time/day.js";
 import { findDueStudents } from "#api/_lib/goal/reportNotify.js";
 import {
   loadWeeklyReportInputs,
@@ -26,8 +28,6 @@ import {
   type WeeklyReportInput,
 } from "#api/_lib/goal/reportSend.js";
 import { cronApp, cronRoute } from "#api/_lib/hono/cron.js";
-import { mapBounded } from "#core/concurrency/mapBounded.js";
-import { addDaysYmd } from "#core/time/day.js";
 
 export const config = { runtime: "nodejs", maxDuration: 300 };
 

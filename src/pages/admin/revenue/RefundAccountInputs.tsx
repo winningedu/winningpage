@@ -1,6 +1,6 @@
 // 관리자가 환불받을 계좌(은행, 계좌번호, 예금주)를 넣는 세 칸. 환불 금액 계산 창과 수동처리 창이 같이 쓴다.
 
-import { ACCOUNT_NUMBER_MAX_LENGTH } from "#shared/refund/contract.js";
+import { ACCOUNT_NUMBER_MAX_LENGTH } from "@winning/shared/refund/contract.js";
 import { Input } from "@/components/ui/input";
 import {
   NativeSelect,

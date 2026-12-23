@@ -1,5 +1,5 @@
 // /api/admin/access-logs 아래 개인정보 접근 로그 라우트. 관리자 앱(api/_routes/admin/app.ts)이 .route("/access-logs", accessLogs) 로 붙인다.
-// 요청 검증과 응답 모양은 shared/access-log/contract.ts 를 따른다.
+// 요청 검증과 응답 모양은 packages/shared/access-log/contract.ts 를 따른다.
 //
 // POST /api/admin/access-logs  { action, resourceKey, reason, rowCount?, targetId? } -> 201 { id, createdAt }
 // GET /api/admin/access-logs[?tenantCode=&from=&to=&kind=&page=]  (from 포함, to 미포함인 ISO Z 시각)
@@ -11,6 +11,15 @@
 // 권한: 메뉴 권한 adminAccessLogs view(admin() 가드 permission) + fn_is_super_admin. 뒤쪽은 admin_access_logs 의 RLS 와 같은 데이터 술어다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Tables } from "@winning/core/db/database.types.js";
+import {
+  ACCESS_LOG_PAGE_SIZE,
+  type AccessLogCreated,
+  type AccessLogPage,
+  accessLogsQuery,
+  accessLogWriteBody,
+} from "@winning/shared/access-log/contract.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import {
   type AccessLogNames,
   actionsOfKind,
@@ -26,15 +35,6 @@ import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import type { Tables } from "#core/db/database.types.js";
-import {
-  ACCESS_LOG_PAGE_SIZE,
-  type AccessLogCreated,
-  type AccessLogPage,
-  accessLogsQuery,
-  accessLogWriteBody,
-} from "#shared/access-log/contract.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 type LogRow = Pick<
   Tables<"admin_access_logs">,

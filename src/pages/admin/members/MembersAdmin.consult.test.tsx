@@ -29,9 +29,9 @@ vi.mock("@/pages/admin/shared/AdminEngine", () => ({
   AdminTable: () => null,
 }));
 
-import { formatDateTimeDotted } from "#core/time/format.js";
-import { localDateTimeIn } from "#core/time/localDateTime.js";
-import { browserTimeZone } from "#core/time/zone.js";
+import { formatDateTimeDotted } from "@winning/core/time/format.js";
+import { localDateTimeIn } from "@winning/core/time/localDateTime.js";
+import { browserTimeZone } from "@winning/core/time/zone.js";
 import { toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
 import { renderMembers, routeApi } from "@/pages/admin/members/testHelpers";

@@ -1,5 +1,6 @@
 // POST /api/admin/knowledge-bulk 계약 검증. 권한, 본문 검증, 쓰기 컬럼 경계, 404.
 
+import { knowledgeBulkResultSchema } from "@winning/shared/knowledge/contract.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   argsOf,
@@ -10,7 +11,6 @@ import {
   type Query,
   type Result,
 } from "#api/_lib/adminRoute.testkit.js";
-import { knowledgeBulkResultSchema } from "#shared/knowledge/contract.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 

@@ -28,6 +28,9 @@
 //     (/api/send-phone-code reason:'phone_taken'). 경합으로 뚫린 경우는 가입 RPC의
 //     duplicate_phone이 잡는다(sql/40_auth_signup.sql [16]).
 
+import { isValidEmail } from "@winning/shared/common/email.js";
+import { PASSWORD_PATTERN } from "@winning/shared/common/password.js";
+import type { CompleteProfileBody } from "@winning/shared/signup/complete-profile.js";
 import { Check } from "lucide-react";
 import {
   type ReactNode,
@@ -37,9 +40,6 @@ import {
   useState,
 } from "react";
 import { useNavigate } from "react-router";
-import { isValidEmail } from "#shared/common/email.js";
-import { PASSWORD_PATTERN } from "#shared/common/password.js";
-import type { CompleteProfileBody } from "#shared/signup/complete-profile.js";
 import {
   AgreementList,
   AuthLayout,

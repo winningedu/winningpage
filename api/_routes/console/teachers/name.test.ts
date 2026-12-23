@@ -1,5 +1,6 @@
 // PATCH /api/console/teachers/name 계약 검증. 이름만 바꾸고 로그인 아이디는 건드리지 않는다.
 
+import { nameResponseSchema } from "@winning/shared/console/teachers/name.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -7,7 +8,6 @@ import {
   createFakeAdmin,
   createKitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import { nameResponseSchema } from "#shared/console/teachers/name.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

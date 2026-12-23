@@ -22,10 +22,10 @@
 // 메일 템플릿이 ①로 전면 교체되기 전까지는 ②를 폴백으로 유지해야 한다.
 
 import { useMutation } from "@tanstack/react-query";
+import { adminActivationSchema } from "@winning/shared/admin-me/contract.js";
+import { PASSWORD_PATTERN } from "@winning/shared/common/password.js";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { adminActivationSchema } from "#shared/admin-me/contract.js";
-import { PASSWORD_PATTERN } from "#shared/common/password.js";
 import {
   AuthLayout,
   AuthTitle,

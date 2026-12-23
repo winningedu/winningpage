@@ -2,7 +2,6 @@
 // 평가 실행과 이력은 admin/knowledge-eval, 문제집은 admin/knowledge-eval/queries,
 // 기대 자료 제목은 admin/knowledge-items/titles 다. 브라우저는 DB 를 직접 부르지 않는다.
 
-import type { z } from "zod";
 import {
   type EvalRun,
   type GoldenPatchInput,
@@ -16,13 +15,14 @@ import {
   runsResponse,
   type SweepResponse,
   sweepResponse,
-} from "#shared/knowledge-eval/contract.js";
-import type { evalRequestBody } from "#shared/knowledge-eval/request.js";
+} from "@winning/shared/knowledge-eval/contract.js";
+import type { evalRequestBody } from "@winning/shared/knowledge-eval/request.js";
 import {
   TITLES_IDS_MAX,
   type TitlesQueryInput,
   titlesResponse,
-} from "#shared/knowledge-item/contract.js";
+} from "@winning/shared/knowledge-item/contract.js";
+import type { z } from "zod";
 import { ApiError, api } from "@/lib/http/client";
 import type {
   KnowledgeType,

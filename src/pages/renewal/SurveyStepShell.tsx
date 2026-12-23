@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Outlet, useLocation, useNavigate } from "react-router";
 import {
   type AdmissionTarget,
   type ValidationError,
   validateAnswers,
-} from "#core/diagnosis-v3/index.js";
-import { ymdIn } from "#core/time/day.js";
-import { browserTimeZone } from "#core/time/zone.js";
+} from "@winning/core/diagnosis-v3/index.js";
+import { ymdIn } from "@winning/core/time/day.js";
+import { browserTimeZone } from "@winning/core/time/zone.js";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Outlet, useLocation, useNavigate } from "react-router";
 import ServiceBlockedNotice from "@/components/service/ServiceBlockedNotice";
 import { site } from "@/config/site";
 import { useAuthOptional } from "@/context/AuthProvider";

@@ -1,5 +1,6 @@
 // api/growth/report 가 쓰는 얇은 DB 계층. 판단 로직은 reportBody, stepState, context 에 있다.
 
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
 import { must, mustHave } from "#api/_lib/db/must.js";
 import { SUPABASE_PAGE_ROWS } from "#api/_lib/db/pageRows.js";
 import {
@@ -36,7 +37,6 @@ import {
   type TenantDenyReason,
 } from "#api/_lib/tenantUsage.js";
 import type { Db } from "#api/_lib/types.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
 
 export type ReportDbRow = ReportRow &
   StoredRow & {

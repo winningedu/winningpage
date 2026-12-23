@@ -3,12 +3,12 @@
 // 본사 대시보드의 기관 행은 ?tenant=<id>&reason=read_only 로 들어와 미리 골라 두고, 시작은 사용자가 누른다(Q4).
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useId, useState } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router";
 import {
   type ProxyStartRequest,
   proxyStartResponseSchema,
-} from "#shared/console/proxy/start.js";
+} from "@winning/shared/console/proxy/start.js";
+import { useEffect, useId, useState } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/http/client";
 import { cn } from "@/lib/utils";

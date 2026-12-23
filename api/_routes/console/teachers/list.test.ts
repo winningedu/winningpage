@@ -1,6 +1,7 @@
 // GET /api/console/teachers/list 계약 검증(W14 교사 목록, W14e 선택 삭제 후보).
 // 담당 학급마다 한 줄, 담임 없는 학급은 teacher null, 학교 관리자만 읽는다.
 
+import { listResponseSchema } from "@winning/shared/console/teachers/list.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -10,7 +11,6 @@ import {
   matchRows,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import { listResponseSchema } from "#shared/console/teachers/list.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

@@ -10,7 +10,7 @@
 //
 // 권한: 메뉴 serviceCreditAdjust(POST edit).
 //
-// 응답 200 { credit: ServiceCreditRow } (shared/service-credit/contract.ts)
+// 응답 200 { credit: ServiceCreditRow } (packages/shared/service-credit/contract.ts)
 // 오류(problem): 400 VALIDATION_FAILED / INVALID_BODY / NOT_STUDENT, 404 PROFILE_NOT_FOUND,
 //   409 NO_ENTITLEMENT / UNLIMITED_SESSIONS / INSUFFICIENT_CREDIT / INVALID_TIME_ZONE(months 를 줬는데 회원 시간대가 올바르지 않음),
 //   401/403 인증, 405 METHOD_NOT_ALLOWED, 500
@@ -18,6 +18,11 @@
 // 본문은 zod 가 모양을 보고 모르는 키를 버린다. 값 규칙은 validateAdjustBody 가 맡고 insert 와 rpc 인자는
 // buildAdjustGrantRow, buildDeductArgs 의 키만 쓴다. 멱등 키는 아직 없다(후속 PR). 판단과 조립은 api/_lib/service-credit/.
 
+import {
+  type AdjustResult,
+  adjustBody,
+  SERVICE_CREDIT_ERROR,
+} from "@winning/shared/service-credit/contract.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { idempotency } from "#api/_lib/hono/idempotency.js";
@@ -32,11 +37,6 @@ import {
   validateAdjustBody,
 } from "#api/_lib/service-credit/adjust.js";
 import { readServiceCredit } from "#api/_lib/service-credit/summary.js";
-import {
-  type AdjustResult,
-  adjustBody,
-  SERVICE_CREDIT_ERROR,
-} from "#shared/service-credit/contract.js";
 
 const DEDUCT_STATUS_MESSAGES: Record<string, string> = {
   no_entitlement: "차감할 이용권이 없습니다.",

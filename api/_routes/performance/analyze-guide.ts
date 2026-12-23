@@ -96,6 +96,15 @@
 //    3회가 사라졌다. 응답의 `charged:false`는 그 사실을 계약으로 못박은 것이다.
 //    모델 호출이 재시도로 3번 나가도 마찬가지다(재시도는 gemini.js 계층 안, 차감은 밖).
 
+import type { Tables } from "@winning/core/db/database.types.js";
+import {
+  GUIDE_FREETEXT_MAX_LENGTH,
+  isGuideFreetextTooLong,
+} from "@winning/core/performance/guide-freetext.js";
+import {
+  analyzeGuideBody,
+  type analyzeGuideResponse,
+} from "@winning/shared/performance/analyze-guide.js";
 import type { Context } from "hono";
 import type { z } from "zod";
 import { scheduleAfterResponse } from "#api/_lib/afterResponse.js";
@@ -127,15 +136,6 @@ import {
   MAX_TOTAL_BYTES,
   UNSUPPORTED_MIME_MESSAGE,
 } from "#api/_routes/performance/upload-url.js";
-import type { Tables } from "#core/db/database.types.js";
-import {
-  GUIDE_FREETEXT_MAX_LENGTH,
-  isGuideFreetextTooLong,
-} from "#core/performance/guide-freetext.js";
-import {
-  analyzeGuideBody,
-  type analyzeGuideResponse,
-} from "#shared/performance/analyze-guide.js";
 
 type SupabaseAdmin = ReturnType<typeof createSupabaseAdmin>;
 

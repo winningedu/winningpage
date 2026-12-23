@@ -1,5 +1,9 @@
 // 세션 응답 조립의 판단 부분(부록 A 1번). DB 없이 입력만 보고 결정하는 순수 함수다.
 
+import { HIGH_GRADES } from "@winning/shared/common/grades.js";
+import { isRecord } from "@winning/shared/common/isRecord.js";
+import { AREAS } from "@winning/shared/inquiry/contract.js";
+import type { SessionBody } from "@winning/shared/inquiry/session.js";
 import {
   buildHandoff,
   pickLatestCompleted,
@@ -13,10 +17,6 @@ import type {
   PlanItemRow,
   SessionInfo,
 } from "#api/_lib/inquiry/types.js";
-import { HIGH_GRADES } from "#shared/common/grades.js";
-import { isRecord } from "#shared/common/isRecord.js";
-import { AREAS } from "#shared/inquiry/contract.js";
-import type { SessionBody } from "#shared/inquiry/session.js";
 
 export type CreateDecision =
   | { kind: "create" }

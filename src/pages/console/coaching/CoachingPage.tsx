@@ -1,9 +1,9 @@
 // W9 개인종합코칭. 학생 한 명의 6종 서비스 결과를 판정 엔진 응답으로 한 화면에 모아 보인다.
 // 학생은 주소의 studentId 가 정한다(없으면 서버가 정한 첫 학생). 학생을 바꾸면 주소를 바꾼다.
 
+import { SCHOOL_GRADES } from "@winning/shared/common/grades.js";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
-import { SCHOOL_GRADES } from "#shared/common/grades.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";

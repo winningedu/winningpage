@@ -1,5 +1,6 @@
 // POST /api/console/teachers/reissue 계약 검증. 비밀번호 설정 전이고 마지막 발송이 실패했거나 발송 기록이 없는 계정에만 새 임시 비밀번호를 준다.
 
+import { reissueResponseSchema } from "@winning/shared/console/teachers/reissue.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -7,7 +8,6 @@ import {
   createFakeAdmin,
   createKitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import { reissueResponseSchema } from "#shared/console/teachers/reissue.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

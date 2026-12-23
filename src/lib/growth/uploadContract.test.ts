@@ -17,7 +17,7 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
-import { collectBody } from "#shared/growth/collect.js";
+import { collectBody } from "@winning/shared/growth/collect.js";
 import { collectUploadUrl } from "@/lib/growth/api";
 
 const upload = {

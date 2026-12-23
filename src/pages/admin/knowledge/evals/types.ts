@@ -1,4 +1,4 @@
-import type { GoldenCreateInput } from "#shared/knowledge-eval/contract.js";
+import type { GoldenCreateInput } from "@winning/shared/knowledge-eval/contract.js";
 import type { EvalParamKey } from "@/pages/admin/knowledge/evals/form.js";
 
 export type EvalParams = Record<EvalParamKey, number>;

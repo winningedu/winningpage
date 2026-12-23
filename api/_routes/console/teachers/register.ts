@@ -4,6 +4,12 @@
 // 새 계정을 만들면 임시 비밀번호를 응답에 한 번만 싣는다(안내 파일용). 저장하거나 로그에 남기지 않는다.
 // 권한: 학교 관리자 또는 본사 대행.
 
+import type { Tables } from "@winning/core/db/database.types.js";
+import { TEACHER_ERROR } from "@winning/shared/console/contract.js";
+import {
+  registerRequestSchema,
+  type registerResponseSchema,
+} from "@winning/shared/console/teachers/register.js";
 import type { z } from "zod";
 import {
   hasMixedClassForSchool,
@@ -18,12 +24,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import type { Tables } from "#core/db/database.types.js";
-import { TEACHER_ERROR } from "#shared/console/contract.js";
-import {
-  registerRequestSchema,
-  type registerResponseSchema,
-} from "#shared/console/teachers/register.js";
 
 type ExistingPhoneHolder = Pick<Tables<"teachers">, "login_id" | "deleted_at">;
 

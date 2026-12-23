@@ -1,6 +1,7 @@
 // 본문 생성 단계(계획서 §2 7, 명세 No.44~52). 입력 조립은 순수 함수, 실행은 db 와 deps 를 받는다.
 // 생성 성공이 첫 차감 시점이다. 재생성은 최대 3회이고, 기존 생성본이 있을 때만 횟수를 올린다.
 
+import type { writeGenerateResponse } from "@winning/shared/selfeval/write.js";
 import type { z } from "zod";
 import { MAX_REGENERATIONS } from "#api/_lib/selfeval/constants.js";
 import {
@@ -66,7 +67,6 @@ import {
   detailBody,
   type SessionActivityWithRecord,
 } from "#api/_lib/selfeval/view.js";
-import type { writeGenerateResponse } from "#shared/selfeval/write.js";
 
 export type WriteResult = Pick<
   z.output<typeof writeGenerateResponse>,

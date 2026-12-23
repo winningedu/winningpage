@@ -1,6 +1,7 @@
 // GET /api/console/teachers/connect-preview 계약 검증(W14 학생 가입 연결 미리보기, 교 #119).
 // 학생 한 명의 이름, 학년, 그룹, 반, 번호로 가입 결과를 시험한다. 아무것도 쓰지 않는다.
 
+import { connectPreviewResponseSchema } from "@winning/shared/console/teachers/connect-preview.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -10,7 +11,6 @@ import {
   matchRows,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import { connectPreviewResponseSchema } from "#shared/console/teachers/connect-preview.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

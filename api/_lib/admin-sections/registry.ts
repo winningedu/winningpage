@@ -3,10 +3,10 @@
 // 둘이 어긋나면 registry.drift.test.ts 가 잡는다. 사이트별로 달라지는 값은 지금 없다(드리프트 테스트가 사이트마다 확인).
 // 메뉴 권한 키는 섹션 키 그대로다(별칭, 최고 관리자 전용 키는 adminPermission.ts 가 알아서 푼다).
 
+import type { Database } from "@winning/core/db/database.types.js";
+import type { MaskKind } from "@winning/core/privacy/mask.js";
 import { SUPABASE_PAGE_ROWS } from "#api/_lib/db/pageRows.js";
 import type { UploadField } from "#api/_lib/types.js";
-import type { Database } from "#core/db/database.types.js";
-import type { MaskKind } from "#core/privacy/mask.js";
 
 type Tables = Database["public"]["Tables"];
 type Views = Database["public"]["Views"];

@@ -1,4 +1,4 @@
-import { MIN_SALE_PRICE } from "#core/product/price.js";
+import { MIN_SALE_PRICE } from "@winning/core/product/price.js";
 import type { AdminProduct } from "@/pages/admin/products/api";
 import {
   DISPLAY_PERIOD_IDS,

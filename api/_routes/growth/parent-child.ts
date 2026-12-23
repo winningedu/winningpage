@@ -11,6 +11,11 @@
 // fn_parent_children 은 호출자(auth.uid())의 연결만 돌려줬다. 서비스 롤로는 auth.uid() 가 없어 호출자를 직접 조건에 건다.
 // 연결 판정은 성장설계 리포트 열람과 같은 assertParentOfChild 를 쓴다(api/_lib/growth/report/parentAccess.ts).
 
+import {
+  PARENT_CHILD_ERROR,
+  parentChildQuery,
+  type parentChildResponse,
+} from "@winning/shared/growth/parent-child.js";
 import type { z } from "zod";
 import {
   assertParentOfChild,
@@ -20,11 +25,6 @@ import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import {
-  PARENT_CHILD_ERROR,
-  parentChildQuery,
-  type parentChildResponse,
-} from "#shared/growth/parent-child.js";
 
 const guard = user({
   unhandledMessage: "자녀 연결을 확인하지 못했어요.",

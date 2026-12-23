@@ -9,7 +9,7 @@
 // 브라우저는 같은 uuid 를 Idempotency-Key 헤더로도 보낸다(소유자 결정 S3). 헤더가 없으면 400 IDEMPOTENCY_KEY_REQUIRED,
 // 끝난 키는 첫 2xx 응답을 그대로 돌려준다(api/_lib/hono/idempotency.ts). RPC 의 attempt id 판정은 24시간이 지난 재시도를 막는 둘째 줄로 남는다.
 //
-// 응답 규격(계약은 shared/diagnosis/consume.ts, 오류는 problem 바디이고 200 에는 ok 필드가 없다)
+// 응답 규격(계약은 packages/shared/diagnosis/consume.ts, 오류는 problem 바디이고 200 에는 ok 필드가 없다)
 //
 //   응답 200 { status:'free_used'|'charged'|'already_recorded', charged,
 //           quotaRemaining, quotaTotal, planEndsAt }
@@ -27,6 +27,13 @@
 // ⚠️ RPC는 service_role 전용(SECURITY DEFINER, grant는 service_role에만)이라
 //    이 라우트가 유일한 소비 진입점이다 — 프런트가 diagnosis_attempts에 직접 쓸 방법이 없다.
 //
+
+import {
+  DIAGNOSIS_CONSUME_CODE,
+  diagnosisConsumeBody,
+  type diagnosisConsumeResponse,
+} from "@winning/shared/diagnosis/consume.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import type { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { idempotency } from "#api/_lib/hono/idempotency.js";
@@ -39,12 +46,6 @@ import {
   readTenantQuota,
   readTenantUsage,
 } from "#api/_lib/tenantUsage.js";
-import {
-  DIAGNOSIS_CONSUME_CODE,
-  diagnosisConsumeBody,
-  type diagnosisConsumeResponse,
-} from "#shared/diagnosis/consume.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

@@ -3,7 +3,7 @@
 // 리소스 키 teacherConsoleProxy 는 data SQL(admin_resources)이 만든다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { levelAllows } from "#shared/admin-permission/menu.js";
+import { levelAllows } from "@winning/shared/admin-permission/menu.js";
 
 export const PROXY_RESOURCE_KEY = "teacherConsoleProxy";
 

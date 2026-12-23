@@ -1,5 +1,6 @@
 // POST, DELETE /api/admin/uploads 계약 검증: 임시 업로드 URL 발급과 banners 파일 삭제.
 
+import { issuedUploadSchema } from "@winning/shared/uploads/contract.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createSectionAdmin,
@@ -13,7 +14,6 @@ import {
   createKitState,
   type KitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import { issuedUploadSchema } from "#shared/uploads/contract.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

@@ -3,7 +3,7 @@
 import type {
   KnowledgeType,
   SweepResponse,
-} from "#shared/knowledge-eval/contract.js";
+} from "@winning/shared/knowledge-eval/contract.js";
 import type {
   EvalParams,
   GoldenRowInput,

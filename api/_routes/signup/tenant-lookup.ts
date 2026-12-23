@@ -1,13 +1,18 @@
 // POST /api/signup/tenant-lookup  { code }
 //
 // 스쿨멘토 가입 1단계: 소속코드로 기관을 찾는다. 계정이 없는 상태라 인증이 없고, 오답 횟수 제한(IP 당 1시간 10회,
-// 초과 시 WC068)은 DB 함수가 센다. 위닝 배포에서는 404. 요청, 응답 계약은 shared/signup/tenant-lookup.ts 다.
+// 초과 시 WC068)은 DB 함수가 센다. 위닝 배포에서는 404. 요청, 응답 계약은 packages/shared/signup/tenant-lookup.ts 다.
 //
 //   200 { tenantId, name, orgType }
 //   400 CLIENT_IP_MISSING / VALIDATION_FAILED
 //   404 NOT_FOUND(위닝 배포) / TENANT_NOT_FOUND
 //   429 WC068
 
+import {
+  SIGNUP_ERROR,
+  tenantLookupBody,
+  type tenantLookupResponseSchema,
+} from "@winning/shared/signup/tenant-lookup.js";
 import type { z } from "zod";
 import { publicFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
@@ -18,11 +23,6 @@ import {
   requireClientIp,
 } from "#api/_lib/signup/gate.js";
 import { lookupSignupTenant } from "#api/_lib/signup/tenant.js";
-import {
-  SIGNUP_ERROR,
-  tenantLookupBody,
-  type tenantLookupResponseSchema,
-} from "#shared/signup/tenant-lookup.js";
 
 const guard = publicRoute({
   unhandledMessage: "잠시 후 다시 시도해 주세요.",

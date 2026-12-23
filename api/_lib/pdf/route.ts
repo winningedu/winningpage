@@ -15,6 +15,11 @@
 // 폼 제출은 응답이 새 문서로 그려지므로 JSON 을 주면 원래 리포트 화면 대신 JSON 텍스트가 보인다(FIX-5).
 // 진입 함수 api/report-pdf.ts 가 이 앱을 루트 앱에 붙인다. 파일을 따로 두는 것은 Chromium 메모리를 다른 핸들러와 나누지 않기 위해서다.
 
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
+import {
+  REPORT_PDF_ERROR,
+  reportPdfBody,
+} from "@winning/shared/report-pdf/contract.js";
 import type { Context } from "hono";
 import { publicFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, problemResponse } from "#api/_lib/hono/problem.js";
@@ -35,11 +40,6 @@ import {
   sanitizePrintHtml,
 } from "#api/_lib/pdf/report.js";
 import { getClientIp } from "#api/_lib/phoneCode.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
-import {
-  REPORT_PDF_ERROR,
-  reportPdfBody,
-} from "#shared/report-pdf/contract.js";
 
 const guard = publicRoute({
   unhandledMessage: "PDF 생성 중 오류가 발생했습니다.",

@@ -14,12 +14,12 @@
 //         / 400 VALIDATION_FAILED / 405 METHOD_NOT_ALLOWED / 500 INTERNAL
 //         — `design-report.js`/`submission.js`와 같은 `userMessage` 규약으로 감싼다.
 
-import type { z } from "zod";
 import {
   type ReportsQueryInput,
   reportDetailResponse,
   reportsListResponse,
-} from "#shared/performance/reports.js";
+} from "@winning/shared/performance/reports.js";
+import type { z } from "zod";
 import { api } from "@/lib/http/client";
 import { performanceRequest } from "@/lib/performance/apiClient";
 import type { PerformanceResult } from "@/lib/performance/types";

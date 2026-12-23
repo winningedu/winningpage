@@ -1,17 +1,17 @@
 // /api/admin/knowledge-items 아래 지식 항목 라우트. 관리자 앱(api/_routes/admin/app.ts)이 .route("/knowledge-items", knowledgeItems) 로 붙인다.
-// 요청 검증과 응답 모양은 shared/knowledge-item/contract.ts 를 따른다.
+// 요청 검증과 응답 모양은 packages/shared/knowledge-item/contract.ts 를 따른다.
 // 권한: 메뉴 knowledgeEvals 의 view(기준 문제집 화면이 쓰는 제목 읽기만 연다). 다른 열(embedding, content 등)은 돌려주지 않는다.
 
+import {
+  TITLES_SEARCH_LIMIT,
+  type TitlesResponse,
+  titlesQuery,
+} from "@winning/shared/knowledge-item/contract.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { escapeIlikeValue } from "#api/_lib/ilike.js";
-import {
-  TITLES_SEARCH_LIMIT,
-  type TitlesResponse,
-  titlesQuery,
-} from "#shared/knowledge-item/contract.js";
 
 const TABLE = "winning_assessment_knowledge_items";
 

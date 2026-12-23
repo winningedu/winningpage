@@ -2,19 +2,19 @@
 // 학년, 반 조회는 서버가 준 전체 반 행을 화면에서 거른다(요약 합계도 보이는 행에서 낸다).
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import type { z } from "zod";
 import {
   type capacityRequestSchema,
   capacityResponseSchema,
   MAX_CAPACITY,
-} from "#shared/console/classes/capacity.js";
+} from "@winning/shared/console/classes/capacity.js";
 import {
   type exportRequestSchema,
   exportResponseSchema,
-} from "#shared/console/enrollment/export.js";
-import { summaryResponseSchema } from "#shared/console/enrollment/summary.js";
-import { PAGE_SIZE_DEFAULT } from "#shared/console/students.js";
+} from "@winning/shared/console/enrollment/export.js";
+import { summaryResponseSchema } from "@winning/shared/console/enrollment/summary.js";
+import { PAGE_SIZE_DEFAULT } from "@winning/shared/console/students.js";
+import { useState } from "react";
+import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { api } from "@/lib/http/client";

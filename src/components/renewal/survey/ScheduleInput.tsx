@@ -1,6 +1,6 @@
+import { OPTIONS } from "@winning/core/diagnosis-v3/options.js";
+import type { IsoDate } from "@winning/core/diagnosis-v3/types.js";
 import { useId } from "react";
-import { OPTIONS } from "#core/diagnosis-v3/options.js";
-import type { IsoDate } from "#core/diagnosis-v3/types.js";
 import OptionGroup from "@/components/renewal/survey/OptionGroup";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

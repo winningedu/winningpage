@@ -1,3 +1,4 @@
+import { EMAIL_PATTERN } from "@winning/shared/common/email.js";
 import { ChevronDown } from "lucide-react";
 import {
   cloneElement,
@@ -10,7 +11,6 @@ import {
   useState,
 } from "react";
 import { useLocation } from "react-router";
-import { EMAIL_PATTERN } from "#shared/common/email.js";
 import { PREMIUM_APPLY_FORM_ANCHOR_ID } from "@/components/premium/premiumRoutesPaths";
 import BookViewer from "@/components/premiumBook/BookViewer";
 import { usePremiumBookPages } from "@/components/premiumBook/usePremiumBookPages";

@@ -1,6 +1,18 @@
-// 회원 상세 라우트 응답이 브라우저가 검증하는 계약 스키마(shared/members/detail.ts)를 통과하는지 본다.
+// 회원 상세 라우트 응답이 브라우저가 검증하는 계약 스키마(packages/shared/members/detail.ts)를 통과하는지 본다.
 // 다른 테스트는 필요한 컬럼만 둔 행을 쓰므로, 여기서는 실제 컬럼을 다 채운 행으로 부른다.
 
+import {
+  consultCounselorsSchema,
+  consultItemSchema,
+  memberConsultsSchema,
+} from "@winning/shared/members/consult.js";
+import { memberRowSchema } from "@winning/shared/members/contract.js";
+import {
+  memberLinksSchema,
+  memberMessagesSchema,
+  memberOrdersSchema,
+  memberServicesSchema,
+} from "@winning/shared/members/detail.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createSectionAdmin,
@@ -13,18 +25,6 @@ import {
   type KitState,
 } from "#api/_lib/console/consoleTestKit.js";
 import { MEMBER_ID, seedMembersDb } from "#api/_lib/members/membersTestKit.js";
-import {
-  consultCounselorsSchema,
-  consultItemSchema,
-  memberConsultsSchema,
-} from "#shared/members/consult.js";
-import { memberRowSchema } from "#shared/members/contract.js";
-import {
-  memberLinksSchema,
-  memberMessagesSchema,
-  memberOrdersSchema,
-  memberServicesSchema,
-} from "#shared/members/detail.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

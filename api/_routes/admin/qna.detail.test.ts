@@ -23,9 +23,12 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => kit.admin,
 }));
 
+import { adminDetailSchema } from "@winning/shared/qna/admin.js";
+import {
+  QNA_BUCKET,
+  QNA_SIGNED_URL_SECONDS,
+} from "@winning/shared/qna/uploads.js";
 import { app } from "#api/_routes/app.js";
-import { adminDetailSchema } from "#shared/qna/admin.js";
-import { QNA_BUCKET, QNA_SIGNED_URL_SECONDS } from "#shared/qna/uploads.js";
 
 const detail = { app, path: "/api/admin/qna/posts/:id" };
 const attachment = {

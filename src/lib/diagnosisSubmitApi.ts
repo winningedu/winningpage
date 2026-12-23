@@ -2,20 +2,20 @@
 // scores them and stores the report (judge-report 3-2). The browser no longer
 // scores or saves a report itself.
 
-import { z } from "zod";
-import { QUESTION_IDS } from "#core/diagnosis-v3/codes.js";
-import { diagnosisV3DocumentSchema } from "#core/diagnosis-v3/document.js";
+import { QUESTION_IDS } from "@winning/core/diagnosis-v3/codes.js";
+import { diagnosisV3DocumentSchema } from "@winning/core/diagnosis-v3/document.js";
 import type {
   AdmissionTarget,
   DiagnosisV3Document,
   ValidationError,
-} from "#core/diagnosis-v3/index.js";
+} from "@winning/core/diagnosis-v3/index.js";
 import {
   DIAGNOSIS_SUBMIT_CODE,
   diagnosisAnswerReason,
   type diagnosisSubmitBody,
   diagnosisSubmitResponse,
-} from "#shared/diagnosis/submit.js";
+} from "@winning/shared/diagnosis/submit.js";
+import { z } from "zod";
 import { NO_SUBJECT_REFLECTION_LABEL } from "@/lib/diagnosisAdmissionCascade";
 import {
   fetchAdmissionDepartments,

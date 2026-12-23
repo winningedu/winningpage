@@ -1,5 +1,5 @@
+import { gradeBoundsOf } from "@winning/core/diagnosis-v3/validate.js";
 import { describe, expect, test } from "vitest";
-import { gradeBoundsOf } from "#core/diagnosis-v3/validate.js";
 import { gradeRule } from "@/components/renewal/survey/GradeFields";
 
 describe("gradeRule input bounds mirror validateAnswers (review W3)", () => {

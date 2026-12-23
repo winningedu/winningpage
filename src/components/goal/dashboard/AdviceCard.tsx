@@ -1,4 +1,4 @@
-import { ymdIn } from "#core/time/day.js";
+import { ymdIn } from "@winning/core/time/day.js";
 import GoalCard from "@/components/goal/GoalCard";
 
 // "오늘의 조언" 카드(530×194 = 33.125rem×12.125rem, part-07 #20 y=700) — 카드 타이틀 + 본문만

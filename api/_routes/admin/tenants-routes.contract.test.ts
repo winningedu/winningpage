@@ -1,6 +1,27 @@
-// 기관 라우트 응답이 브라우저가 검증하는 계약 스키마(shared/tenants/*.ts)를 통과하는지 본다.
+// 기관 라우트 응답이 브라우저가 검증하는 계약 스키마(packages/shared/tenants/*.ts)를 통과하는지 본다.
 // 다른 기관 테스트는 필요한 칼럼만 둔 행을 쓰므로, 여기서는 실제 칼럼을 다 채운 행으로 루트 앱을 부른다.
 
+import {
+  tenantListSchema,
+  tenantRowSchema,
+} from "@winning/shared/tenants/contract.js";
+import {
+  serviceSettingsSchema,
+  settingRowSchema,
+  tenantDetailSchema,
+  tenantSavedSchema,
+} from "@winning/shared/tenants/detail.js";
+import {
+  purgeLogsSchema,
+  purgePreviewSchema,
+  purgeResultSchema,
+} from "@winning/shared/tenants/purge.js";
+import { schoolAdminListSchema } from "@winning/shared/tenants/school-admins.js";
+import {
+  movedStudentSchema,
+  studentUsageSavedSchema,
+  studentUsageSchema,
+} from "@winning/shared/tenants/students.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { z } from "zod";
 import {
@@ -9,24 +30,6 @@ import {
   createRecorder,
   type Respond,
 } from "#api/_lib/adminRoute.testkit.js";
-import { tenantListSchema, tenantRowSchema } from "#shared/tenants/contract.js";
-import {
-  serviceSettingsSchema,
-  settingRowSchema,
-  tenantDetailSchema,
-  tenantSavedSchema,
-} from "#shared/tenants/detail.js";
-import {
-  purgeLogsSchema,
-  purgePreviewSchema,
-  purgeResultSchema,
-} from "#shared/tenants/purge.js";
-import { schoolAdminListSchema } from "#shared/tenants/school-admins.js";
-import {
-  movedStudentSchema,
-  studentUsageSavedSchema,
-  studentUsageSchema,
-} from "#shared/tenants/students.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,

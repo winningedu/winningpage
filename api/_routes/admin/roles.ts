@@ -5,8 +5,14 @@
 //
 // 권한 묶음 목록(권한 항목 포함)과 메뉴 목록, 그리고 새 묶음 만들기. 최고 관리자 전용이다.
 // 새 묶음의 권한 항목은 PUT /api/admin/roles/:id/permissions 로 따로 채운다.
-// 요청 검증과 응답 모양은 shared/roles/contract.ts 를 따른다.
+// 요청 검증과 응답 모양은 packages/shared/roles/contract.ts 를 따른다.
 
+import {
+  type Role,
+  type RolesList,
+  type RoleWithPermissions,
+  roleBody,
+} from "@winning/shared/roles/contract.js";
 import { fetchAllRows } from "#api/_lib/console/paging.js";
 import { addAuditDetail, admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
@@ -15,12 +21,6 @@ import { validate } from "#api/_lib/hono/validate.js";
 import { toItems } from "#api/_lib/staff/permissions.js";
 import { readResources } from "#api/_lib/staff/resources.js";
 import { ROLE_COLUMNS } from "#api/_lib/staff/roles.js";
-import {
-  type Role,
-  type RolesList,
-  type RoleWithPermissions,
-  roleBody,
-} from "#shared/roles/contract.js";
 
 const guard = admin({
   permission: { key: "adminRoles" },

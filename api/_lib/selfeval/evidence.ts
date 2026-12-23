@@ -2,6 +2,7 @@
 // 저장된 옛 리포트의 근거는 {activityId, field} 단일 객체, {student:true}, null 이었다.
 // 새 모양은 SentenceEvidence 배열이라, 읽는 길목마다 normalizeEvidence 로 같은 모양으로 맞춘다.
 
+import { isRecord } from "@winning/shared/common/isRecord.js";
 import {
   ANALYSIS_FIELDS,
   BODY_EVIDENCE_FIELDS,
@@ -15,7 +16,6 @@ import type {
   EvidenceWeight,
   SentenceEvidence,
 } from "#api/_lib/selfeval/types.js";
-import { isRecord } from "#shared/common/isRecord.js";
 
 /** 기록 id 로 출처 유형을 찾는 함수. 모르는 기록이면 null. */
 export type SourceTypeOf = (activityId: string) => EvidenceSourceType | null;

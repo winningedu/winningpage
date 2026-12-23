@@ -1,3 +1,4 @@
+import type { ManualLogsInput } from "@winning/shared/selfeval/manual-logs.js";
 import { describe, expect, test } from "vitest";
 import {
   academicYearWindow,
@@ -12,7 +13,6 @@ import {
   RECORD_BOOK_WORDS,
   splitMemoText,
 } from "#api/_lib/selfeval/manualLogs.js";
-import type { ManualLogsInput } from "#shared/selfeval/manual-logs.js";
 
 describe("academicYearWindow", () => {
   test("학년도는 3월 1일부터 다음 해 2월 말일까지다", () => {
@@ -154,7 +154,7 @@ describe("needsNameNotice", () => {
 const SID = "11111111-1111-4111-8111-111111111111";
 const MID = "22222222-2222-4222-8222-222222222222";
 
-// 모양(uuid, action, 날짜 형식)은 shared/selfeval/manual-logs.ts 의 zod 스키마가 먼저 거른다. 여기는 학생에게 보이는 코드가 있는 규칙만 본다.
+// 모양(uuid, action, 날짜 형식)은 packages/shared/selfeval/manual-logs.ts 의 zod 스키마가 먼저 거른다. 여기는 학생에게 보이는 코드가 있는 규칙만 본다.
 describe("checkManualLogsBody", () => {
   const upload = (extra: Record<string, unknown>) =>
     checkManualLogsBody({

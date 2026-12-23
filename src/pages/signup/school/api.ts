@@ -1,15 +1,15 @@
-// 학교 학생 가입이 서버와 주고받는 호출 모음. 요청, 응답 계약은 shared/signup/*.
+// 학교 학생 가입이 서버와 주고받는 호출 모음. 요청, 응답 계약은 packages/shared/signup/*.
 
 import { useMutation } from "@tanstack/react-query";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import {
   type SchoolSignupBody,
   schoolStudentResponseSchema,
-} from "#shared/signup/school-student.js";
+} from "@winning/shared/signup/school-student.js";
 import {
   SIGNUP_ERROR,
   tenantLookupResponseSchema,
-} from "#shared/signup/tenant-lookup.js";
+} from "@winning/shared/signup/tenant-lookup.js";
 import { ApiError, api } from "@/lib/http/client";
 import { kakaoSignupExit, signUpWithKakao } from "@/lib/kakao/api";
 

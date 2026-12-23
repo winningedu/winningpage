@@ -7,6 +7,9 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { ymdIn } from "@winning/core/time/day.js";
+import { formatDate, formatDateTimeDotted } from "@winning/core/time/format.js";
+import { browserTimeZone } from "@winning/core/time/zone.js";
 import {
   createMemoryRouter,
   Link,
@@ -14,9 +17,6 @@ import {
   useLocation,
 } from "react-router";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { ymdIn } from "#core/time/day.js";
-import { formatDate, formatDateTimeDotted } from "#core/time/format.js";
-import { browserTimeZone } from "#core/time/zone.js";
 
 const gate = vi.hoisted(() => ({ requests: [] as Record<string, unknown>[] }));
 

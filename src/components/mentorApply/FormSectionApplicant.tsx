@@ -20,7 +20,7 @@
 //    1번에서 입력한 번호로 5번에서 그대로 인증할 수 있다. 시안이 같은 값을 두 번 묻는
 //    구조인지(중복 결함)는 명세 미해결 항목이다.
 
-import { isValidEmail } from "#shared/common/email.js";
+import { isValidEmail } from "@winning/shared/common/email.js";
 import ChipGroup from "@/components/mentorApply/ChipGroup";
 import FormFieldRow from "@/components/mentorApply/FormFieldRow";
 import FormSectionCard from "@/components/mentorApply/FormSectionCard";

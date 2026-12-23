@@ -25,7 +25,7 @@ import {
 const SEARCH_PATH = "admin/students/search";
 const GRANT_PATH = "admin/selfeval-grant";
 
-// 서버가 돌려주는 회차 현황(shared/program-quota/contract.ts)과 같은 모양이다.
+// 서버가 돌려주는 회차 현황(packages/shared/program-quota/contract.ts)과 같은 모양이다.
 const QUOTA = {
   quotaTotal: 3,
   quotaUsed: 1,

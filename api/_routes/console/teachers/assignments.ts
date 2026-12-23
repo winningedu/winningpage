@@ -5,6 +5,10 @@
 // 담임의 마지막 학급 제거는 막고, 다른 교사가 이미 담임인 학급은 409 다.
 // 권한: 학교 관리자 또는 본사 대행.
 
+import {
+  assignmentsRequestSchema,
+  type assignmentsResponseSchema,
+} from "@winning/shared/console/teachers/assignments.js";
 import type { z } from "zod";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import { outOfScope } from "#api/_lib/console/scope.js";
@@ -22,10 +26,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import {
-  assignmentsRequestSchema,
-  type assignmentsResponseSchema,
-} from "#shared/console/teachers/assignments.js";
 
 const ASSIGNMENTS_RESOURCE_KEY = "console.teacher_assignments";
 const INVALID_MESSAGE = "대상과 반을 확인해 주세요.";

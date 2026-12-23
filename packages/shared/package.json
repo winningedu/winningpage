@@ -1,0 +1,15 @@
+{
+  "name": "@winning/shared",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#shared/*": "./*"
+  },
+  "exports": {
+    "./*": "./*"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

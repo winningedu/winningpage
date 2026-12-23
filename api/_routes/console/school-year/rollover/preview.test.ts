@@ -1,5 +1,6 @@
 // POST /api/console/school-year/rollover/preview 계약 검증(W11 ③ 미리보기). 읽기만 하고 아무것도 쓰지 않는다.
 
+import { previewResponseSchema } from "@winning/shared/console/school-year/rollover/preview.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -9,7 +10,6 @@ import {
   matchRows,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import { previewResponseSchema } from "#shared/console/school-year/rollover/preview.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

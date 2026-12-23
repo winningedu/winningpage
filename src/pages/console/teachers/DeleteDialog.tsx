@@ -1,11 +1,11 @@
 // W14d 한 명 삭제 확인 창(교 #118, #204). 재학생 수와 연결 계정 삭제를 알린다. 학생 정보는 남고 담임 표시는 "(미등록)"이 된다.
 
 import { useMutation } from "@tanstack/react-query";
-import { TriangleAlert } from "lucide-react";
 import {
   type DeleteRequest,
   deleteResponseSchema,
-} from "#shared/console/teachers/delete.js";
+} from "@winning/shared/console/teachers/delete.js";
+import { TriangleAlert } from "lucide-react";
 import { api } from "@/lib/http/client";
 import Notice from "@/pages/console/Notice";
 import {

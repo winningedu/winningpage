@@ -1,6 +1,11 @@
 // GET /api/growth/reports: 목록, 상세, 학부모 열람. Hono 라우트를 루트 앱으로 부른다.
 // DB 는 호출을 기록하는 가짜(adminRoute.testkit)로 바꾸고, 학부모 연결 확인은 parentAccess 를 가짜로 바꾼다.
 
+import {
+  childReportsListResponseSchema,
+  reportDetailResponseSchema,
+  reportsListResponseSchema,
+} from "@winning/shared/growth/reports.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   argsOf,
@@ -9,11 +14,6 @@ import {
   type Query,
   type Result,
 } from "#api/_lib/adminRoute.testkit.js";
-import {
-  childReportsListResponseSchema,
-  reportDetailResponseSchema,
-  reportsListResponseSchema,
-} from "#shared/growth/reports.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,

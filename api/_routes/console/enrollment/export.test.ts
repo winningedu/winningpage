@@ -1,5 +1,6 @@
 // POST /api/console/enrollment/export 계약 검증(W7 엑셀 출력 기록, 교 #227). 파일은 브라우저가 만들고 서버는 출력 사실만 남긴다.
 
+import { exportResponseSchema } from "@winning/shared/console/enrollment/export.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -8,7 +9,6 @@ import {
   createKitState,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import { exportResponseSchema } from "#shared/console/enrollment/export.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

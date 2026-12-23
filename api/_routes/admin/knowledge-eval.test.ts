@@ -36,12 +36,12 @@ vi.mock("#api/_lib/performance/embeddings.js", () => ({
   }),
 }));
 
-import { app } from "#api/_routes/app.js";
 import {
   runResponse,
   runsResponse,
   sweepResponse,
-} from "#shared/knowledge-eval/contract.js";
+} from "@winning/shared/knowledge-eval/contract.js";
+import { app } from "#api/_routes/app.js";
 
 const handler = { app, path: "/api/admin/knowledge-eval" };
 

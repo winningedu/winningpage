@@ -28,11 +28,11 @@
 //   아니면 새로 만든다"가 자동으로 성립한다. `regenerate:true`는 재생성 예산(2회)을 태우는
 //   별개 행동이라 그 UI(§5.13에 없음)가 생길 때 함께 배선한다.
 
-import type { z } from "zod";
 import {
   type DesignReportBodyInput,
   designReportResponse,
-} from "#shared/performance/design-report.js";
+} from "@winning/shared/performance/design-report.js";
+import type { z } from "zod";
 import { api } from "@/lib/http/client";
 import {
   AI_CALL_TIMEOUT_MS,

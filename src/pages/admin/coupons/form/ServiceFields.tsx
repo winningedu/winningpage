@@ -1,5 +1,5 @@
+import { SERVICE_COUPON_PROGRAMS } from "@winning/shared/coupon/service.js";
 import { useId } from "react";
-import { SERVICE_COUPON_PROGRAMS } from "#shared/coupon/service.js";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { INPUT_CLASS } from "@/pages/admin/coupons/copy";

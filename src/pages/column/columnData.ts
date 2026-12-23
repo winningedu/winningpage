@@ -1,5 +1,5 @@
-import { formatDate as formatInstantDate } from "#core/time/format.js";
-import type { ColumnRow } from "#shared/board/columns.js";
+import { formatDate as formatInstantDate } from "@winning/core/time/format.js";
+import type { ColumnRow } from "@winning/shared/board/columns.js";
 import { columnCategoriesQuery } from "@/lib/board/hooks";
 
 export type { ColumnRow };

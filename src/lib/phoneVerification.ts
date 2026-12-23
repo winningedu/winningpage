@@ -13,20 +13,20 @@
 //   같은 코드를 반복해서 보내지 않도록 주의해야 한다 — 자동 검증을 걸어두면
 //   지웠다 다시 입력하는 것만으로 시도가 깎인다.
 
-import type { z } from "zod";
 import {
   sendLimitExtraSchema,
   type sendPhoneCodeBody,
   type sendPhoneCodePurposeSchema,
   sendPhoneCodeResponseSchema,
-} from "#shared/account/send-phone-code.js";
+} from "@winning/shared/account/send-phone-code.js";
 import {
   codeMismatchExtraSchema,
   type verifyPhoneCodeBody,
   verifyPhoneCodeResponseSchema,
-} from "#shared/account/verify-phone-code.js";
-import { RESEND_COOLDOWN_SECONDS } from "#shared/auth/cooldown.js";
-import { MOBILE_PATTERN } from "#shared/common/phone.js";
+} from "@winning/shared/account/verify-phone-code.js";
+import { RESEND_COOLDOWN_SECONDS } from "@winning/shared/auth/cooldown.js";
+import { MOBILE_PATTERN } from "@winning/shared/common/phone.js";
+import type { z } from "zod";
 import { ApiError, api } from "@/lib/http/client";
 
 export type SendPhoneCodeResult =

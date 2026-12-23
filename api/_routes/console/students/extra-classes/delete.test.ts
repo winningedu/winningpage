@@ -1,6 +1,7 @@
 // POST /api/console/students/extra-classes/delete 계약 검증(QA 65, 학생의 추가 반 빼기). 학교 관리자와 본사 대행만.
 // 이미 없는 줄을 빼는 요청은 200 { changed: false } 이고 접근 로그는 실제로 지웠을 때만 쓴다.
 
+import { extraClassResponseSchema } from "@winning/shared/console/students/extra-classes.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -9,7 +10,6 @@ import {
   createKitState,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import { extraClassResponseSchema } from "#shared/console/students/extra-classes.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

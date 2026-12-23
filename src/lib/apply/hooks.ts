@@ -1,21 +1,21 @@
-// 상담 신청과 멘토 지원(/api/create-consult-request, /api/mentor-apply*)의 react-query 훅. 응답은 shared/apply 의 zod 스키마로 읽는다.
+// 상담 신청과 멘토 지원(/api/create-consult-request, /api/mentor-apply*)의 react-query 훅. 응답은 packages/shared/apply 의 zod 스키마로 읽는다.
 // 쓰기(상담 신청, 업로드 주소 발급, 지원서 제출)는 useMutation 이고, 호출한 화면이 isPending 이나 자기 상태로 버튼을 막는다.
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import type { z } from "zod";
 import {
   type createConsultRequestBody,
   createConsultRequestResponseSchema,
-} from "#shared/apply/create-consult-request.js";
+} from "@winning/shared/apply/create-consult-request.js";
 import {
   type mentorApplyBody,
   mentorApplyResponseSchema,
-} from "#shared/apply/mentor-apply.js";
-import { mentorApplyFaqResponseSchema } from "#shared/apply/mentor-apply-faq.js";
+} from "@winning/shared/apply/mentor-apply.js";
+import { mentorApplyFaqResponseSchema } from "@winning/shared/apply/mentor-apply-faq.js";
 import {
   type mentorApplyUploadUrlBody,
   mentorApplyUploadUrlResponseSchema,
-} from "#shared/apply/mentor-apply-upload-url.js";
+} from "@winning/shared/apply/mentor-apply-upload-url.js";
+import type { z } from "zod";
 import { api } from "@/lib/http/client";
 
 /** 상담 신청. 로그인 상태면 api 클라이언트가 토큰을 실어 서버가 QA 계정의 접수를 거른다. */

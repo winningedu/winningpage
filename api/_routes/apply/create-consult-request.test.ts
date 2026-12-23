@@ -20,9 +20,9 @@ vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
+import { CONSULT_REQUEST_ERROR } from "@winning/shared/apply/create-consult-request.js";
 import { createRootApp } from "#api/_lib/hono/root.js";
 import { createConsultRequest } from "#api/_routes/apply/create-consult-request.js";
-import { CONSULT_REQUEST_ERROR } from "#shared/apply/create-consult-request.js";
 
 const VALID = {
   name: "김상담",

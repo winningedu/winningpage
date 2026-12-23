@@ -1,5 +1,6 @@
 // POST /api/console/first-password 계약 검증(W2). 임시 비밀번호 상태의 계정만 쓸 수 있다.
 
+import { firstPasswordResponseSchema } from "@winning/shared/console/first-password.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -8,7 +9,6 @@ import {
   createKitState,
 } from "#api/_lib/console/consoleTestKit.js";
 import { hashTempPassword } from "#api/_lib/console/teacherAccounts.js";
-import { firstPasswordResponseSchema } from "#shared/console/first-password.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

@@ -1,5 +1,5 @@
 // Page 11: 4 week plan (22_리포트요소 r101-r107), labelled like the improved report PDF p12.
-import type { Page11 } from "#core/diagnosis-v3/types.js";
+import type { Page11 } from "@winning/core/diagnosis-v3/types.js";
 import {
   Bullets,
   Note,

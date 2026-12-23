@@ -30,17 +30,17 @@
 //   값을 그대로 둔다(재시도하면 그때의 최신 상태 기준으로 다시 판정된다 — `SESSION_FINALIZED`
 //   뒤 재시도는 새 revision을 연다).
 
-// 글자 수 규칙은 **서버와 같은 모듈**을 읽는다. 사본을 만들면 "카운터는 통과인데 서버가
-// 거절"이 생긴다(§8.3 「시안 카운터와 동일 계산식 공유」). `submission-chars.js`는 의존이
-// 0인 잎 모듈이라 브라우저 번들에 들어가도 서버 코드를 끌고 오지 않는다 — 그 파일 상단
-// 주석이 "import를 추가하지 마라"로 그 성질을 계약으로 못박고 있다.
-import type { z } from "zod";
 import {
   clientSubmissionSchema,
   type SubmissionBodyInput,
   submissionFormResponse,
   submissionSaveResponse,
-} from "#shared/performance/submission.js";
+} from "@winning/shared/performance/submission.js";
+// 글자 수 규칙은 **서버와 같은 모듈**을 읽는다. 사본을 만들면 "카운터는 통과인데 서버가
+// 거절"이 생긴다(§8.3 「시안 카운터와 동일 계산식 공유」). `submission-chars.js`는 의존이
+// 0인 잎 모듈이라 브라우저 번들에 들어가도 서버 코드를 끌고 오지 않는다 — 그 파일 상단
+// 주석이 "import를 추가하지 마라"로 그 성질을 계약으로 못박고 있다.
+import type { z } from "zod";
 import { api } from "@/lib/http/client";
 import { performanceRequest } from "@/lib/performance/apiClient";
 import type { PerformanceResult } from "@/lib/performance/types";
@@ -63,7 +63,7 @@ export {
   checkFieldsMinLength,
   countFieldChars,
   SUBMISSION_MIN_CHARS,
-} from "#core/performance/submission-chars.js";
+} from "@winning/core/performance/submission-chars.js";
 
 /** 제출 게이트 실패에 실리는 초안 잔여 상태(`pickSaved`가 만든다). 성공 응답의 제출본과 같은 모양이다. */
 type SavedState = z.output<typeof clientSubmissionSchema>;

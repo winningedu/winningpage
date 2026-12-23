@@ -5,10 +5,10 @@
 
 import crypto from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import { RESEND_COOLDOWN_SECONDS } from "@winning/shared/auth/cooldown.js";
+import { CARRIER_MOBILE_PATTERN } from "@winning/shared/common/phone.js";
 import { getEnv } from "#api/_lib/supabaseAdmin.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import { RESEND_COOLDOWN_SECONDS } from "#shared/auth/cooldown.js";
-import { CARRIER_MOBILE_PATTERN } from "#shared/common/phone.js";
 
 export const CODE_LENGTH = 6;
 export const CODE_TTL_SECONDS = 180; // 3분

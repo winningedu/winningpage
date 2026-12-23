@@ -1,5 +1,5 @@
+import { formatDateTimeDotted } from "@winning/core/time/format.js";
 import { describe, expect, test } from "vitest";
-import { formatDateTimeDotted } from "#core/time/format.js";
 import {
   formatDate,
   formatInt,

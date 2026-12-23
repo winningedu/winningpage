@@ -1,3 +1,4 @@
+import { QNA_PAGE_SIZE } from "@winning/shared/qna/posts.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   callQna,
@@ -5,7 +6,6 @@ import {
   type QnaFakeOptions,
   USER_ID,
 } from "#api/_lib/qna/route.testkit.js";
-import { QNA_PAGE_SIZE } from "#shared/qna/posts.js";
 
 const state = vi.hoisted(() => ({ db: null as unknown }));
 

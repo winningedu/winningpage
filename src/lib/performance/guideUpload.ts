@@ -25,15 +25,15 @@
 import {
   type AnalyzeGuideBodyInput,
   analyzeGuideResponse,
-} from "#shared/performance/analyze-guide.js";
+} from "@winning/shared/performance/analyze-guide.js";
 import {
   type DiscardAttachmentBodyInput,
   discardAttachmentResponse,
-} from "#shared/performance/discard-attachment.js";
+} from "@winning/shared/performance/discard-attachment.js";
 import {
   type UploadUrlBodyInput,
   uploadUrlResponse,
-} from "#shared/performance/upload-url.js";
+} from "@winning/shared/performance/upload-url.js";
 import { uploadToSignedUrl } from "@/components/growth/collect/signedUpload";
 import { api } from "@/lib/http/client";
 import {

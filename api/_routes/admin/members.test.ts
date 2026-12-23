@@ -1,5 +1,6 @@
 // GET /api/admin/members 계약 검증. 회원 목록과 파생 필드(이용서비스, 소속 이름).
 
+import { membersListSchema } from "@winning/shared/members/contract.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createSectionAdmin,
@@ -11,7 +12,6 @@ import {
   type KitState,
 } from "#api/_lib/console/consoleTestKit.js";
 import { MEMBER_ID, seedMembersDb } from "#api/_lib/members/membersTestKit.js";
-import { membersListSchema } from "#shared/members/contract.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

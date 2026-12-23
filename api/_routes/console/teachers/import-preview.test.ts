@@ -1,5 +1,6 @@
 // POST /api/console/teachers/import-preview 계약 검증(W15 미리보기). 행 판정만 하고 아무것도 쓰지 않는다.
 
+import { importPreviewResponseSchema } from "@winning/shared/console/teachers/import-preview.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -8,7 +9,6 @@ import {
   createKitState,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import { importPreviewResponseSchema } from "#shared/console/teachers/import-preview.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

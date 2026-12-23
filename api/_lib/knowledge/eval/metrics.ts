@@ -3,6 +3,13 @@
 //
 // 운영 검색 상수와 학생 요청 경로는 바꾸지 않는다. 평가 실행만 파라미터를 덮어쓴다.
 
+import type { Tables } from "@winning/core/db/database.types.js";
+import type { BulkKnowledgeType } from "@winning/core/knowledge/dedupe.js";
+import type { evalParams } from "@winning/shared/knowledge-eval/contract.js";
+import type {
+  EvalOverrides,
+  SweepGrid,
+} from "@winning/shared/knowledge-eval/request.js";
 import type { z } from "zod";
 import {
   buildKnowledgeKeywordQueryFor,
@@ -13,13 +20,6 @@ import {
   resolveFilterSubject,
   TOPIC_MAX_ITEMS,
 } from "#api/_lib/performance/knowledge.js";
-import type { Tables } from "#core/db/database.types.js";
-import type { BulkKnowledgeType } from "#core/knowledge/dedupe.js";
-import type { evalParams } from "#shared/knowledge-eval/contract.js";
-import type {
-  EvalOverrides,
-  SweepGrid,
-} from "#shared/knowledge-eval/request.js";
 
 interface ScoreCombosInput {
   queries: readonly GoldenQuery[];
@@ -169,7 +169,7 @@ export function productionEvalParams(
 
 /**
  * 운영값 위에 덮어쓰기 값을 합친다. 값이 없으면(undefined) 운영값을 둔다.
- * 값의 범위는 요청 스키마(shared/knowledge-eval/request.ts)가 이미 봤다.
+ * 값의 범위는 요청 스키마(packages/shared/knowledge-eval/request.ts)가 이미 봤다.
  */
 export function mergeEvalParams(
   knowledgeType: BulkKnowledgeType,

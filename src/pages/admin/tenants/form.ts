@@ -2,7 +2,7 @@
 // 날짜 순서는 DB 제약(tenants_contract_order, tenants_grace_after_end, tenants_trial_order)과 같은 규칙을 여기서 먼저 막는다.
 // 형식 규칙은 api/_routes/console/org-info.ts 와 같다. 소속 코드는 발급 후 불변이라 페이로드에 넣지 않는다.
 
-import { EMAIL_PATTERN } from "#shared/common/email.js";
+import { EMAIL_PATTERN } from "@winning/shared/common/email.js";
 import { HOMEPAGE_PREFIX, withoutBareScheme } from "@/lib/homepage";
 
 export interface TenantFormValues {

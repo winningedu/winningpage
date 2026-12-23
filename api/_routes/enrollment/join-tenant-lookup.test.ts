@@ -1,6 +1,7 @@
 // POST /api/enrollment/join-tenant-lookup 계약 검증(기타 소속 학생이 소속코드로 옮길 기관을 확인한다, 결정 96).
 // 학생 id 는 토큰에서만 정하고, 오답 횟수 제한(1시간 10회, WC068)과 기타 소속 여부(WC098)는 DB 함수가 판정한다.
 
+import { joinTenantLookupResponse } from "@winning/shared/enrollment/join-tenant-lookup.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
@@ -8,7 +9,6 @@ import {
   createKitState,
   type KitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import { joinTenantLookupResponse } from "#shared/enrollment/join-tenant-lookup.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

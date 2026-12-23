@@ -3,6 +3,13 @@
 // W13 승인 대기 목록. 범위는 count 와 같다. 담임은 자기 학급으로 오는 신청만, 학교 관리자와 본사 대행은
 // 기관 전체를 오래된 순으로 본다. 이름은 담임만 그대로 보고 그 밖에는 서버에서 가려 준다(교 #22).
 
+import { allInOrder } from "@winning/core/concurrency/allInOrder.js";
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import type { Tables } from "@winning/core/db/database.types.js";
+import {
+  requestsQuerySchema,
+  type requestsResponseSchema,
+} from "@winning/shared/console/enrollment-requests.js";
 import type { z } from "zod";
 import {
   loadClassIndex,
@@ -20,13 +27,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import { allInOrder } from "#core/concurrency/allInOrder.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import type { Tables } from "#core/db/database.types.js";
-import {
-  requestsQuerySchema,
-  type requestsResponseSchema,
-} from "#shared/console/enrollment-requests.js";
 
 const guard = consoleAuth({
   unhandledMessage: "신청 목록을 불러오지 못했습니다.",

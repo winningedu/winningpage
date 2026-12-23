@@ -1,15 +1,9 @@
 // /api/admin/settlements 아래 일일 정산과 월별 정산(REV-06, REV-07). 관리자 앱(api/_routes/admin/app.ts)이 .route("/settlements", settlements) 로 붙인다.
 // 날짜와 달은 app_settings.settlement_time_zone 에 저장한 플랫폼 시간대 하나로 자른다(소유자 결정 2026-12-07). 값이 없으면 기본값을 쓰지 않고 실패한다.
 // 합계는 DB 함수 fn_settlement_days 한 곳에서 낸다. 판매금액, 감면액, 실납부금액은 매출 화면과 같은 admin_revenue_items 뷰를 결제일로,
-// 환불금액은 환불 처리 대장(admin_refund_ledger 뷰)을 대장에 올라간 날로 모은다. 닫힌 날로 잡히는 결제는 저장된 날로 센다(REV-06#1). 요청과 응답 모양은 shared/revenue/settlement.ts 를 따른다.
+// 환불금액은 환불 처리 대장(admin_refund_ledger 뷰)을 대장에 올라간 날로 모은다. 닫힌 날로 잡히는 결제는 저장된 날로 센다(REV-06#1). 요청과 응답 모양은 packages/shared/revenue/settlement.ts 를 따른다.
 
-import { admin } from "#api/_lib/hono/admin.js";
-import { adminFactory } from "#api/_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
-import { validate } from "#api/_lib/hono/validate.js";
-import { settlementTimeZone } from "#api/_lib/settlementTimeZone.js";
-import type { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
-import { addDaysYmd, ymdIn } from "#core/time/day.js";
+import { addDaysYmd, ymdIn } from "@winning/core/time/day.js";
 import {
   SETTLEMENT_MONTH_NOTE,
   SETTLEMENT_PROBLEM_CODE,
@@ -21,7 +15,13 @@ import {
   type SettlementMonthlyResponse,
   settlementCloseParams,
   settlementDailyQuery,
-} from "#shared/revenue/settlement.js";
+} from "@winning/shared/revenue/settlement.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { settlementTimeZone } from "#api/_lib/settlementTimeZone.js";
+import type { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
 
 type SettlementDayRow = SettlementDayTotals;
 

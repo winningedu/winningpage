@@ -1,5 +1,5 @@
 // /api/admin/me 아래 관리자 본인 라우트. 관리자 앱(api/_routes/admin/app.ts)이 .route("/me", me) 로 붙인다.
-// 응답 모양은 shared/admin-me/contract.ts 를 따른다.
+// 응답 모양은 packages/shared/admin-me/contract.ts 를 따른다.
 // GET /permissions: 로그인한 관리자 본인의 메뉴별 최종 권한과 최고 관리자 여부. 사이드바와 라우트 가드가 읽는다.
 //   permission "none": 모든 관리자가 자기 권한 맵을 알아야 어느 메뉴가 열리는지 정할 수 있어 메뉴 권한을 걸지 않는다(감사 행도 없다).
 // POST /activate: 초대받은 관리자의 본인 admin_members 행을 invited 에서 active 로 올린다(fn_activate_admin_member).
@@ -7,15 +7,15 @@
 //   함수가 인자 없이 auth.uid() 를 읽으므로 service_role 이 아니라 호출자 토큰 클라이언트로 부른다.
 //   같은 요청을 다시 보내도 같은 행을 돌려준다(함수가 invited 만 active 로 옮긴다).
 
+import type {
+  AdminActivation,
+  AdminPermissions,
+} from "@winning/shared/admin-me/contract.js";
+import { isAdminLevel } from "@winning/shared/admin-permission/menu.js";
 import { admin, user } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
-import type {
-  AdminActivation,
-  AdminPermissions,
-} from "#shared/admin-me/contract.js";
-import { isAdminLevel } from "#shared/admin-permission/menu.js";
 
 const permissionsGuard = admin({
   permission: "none",

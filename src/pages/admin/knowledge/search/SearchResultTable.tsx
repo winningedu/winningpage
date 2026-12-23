@@ -1,8 +1,8 @@
 // 검색 테스트 결과 표. 열 구성은 columns.ts 가 정하고, 이 파일은 칸 내용만 그린다.
 // 벡터 결과만 유사도 내림차순이라 threshold 경계선이 한 줄로 그어진다.
 
+import type { SearchPreviewItem } from "@winning/shared/knowledge/contract.js";
 import { Fragment } from "react";
-import type { SearchPreviewItem } from "#shared/knowledge/contract.js";
 import {
   TableBody,
   TableCell,

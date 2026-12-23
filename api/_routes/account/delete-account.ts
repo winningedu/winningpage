@@ -1,6 +1,6 @@
 // POST /api/delete-account
 //
-// 응답(problem, 계약은 shared/account/delete-account.ts)
+// 응답(problem, 계약은 packages/shared/account/delete-account.ts)
 //   200 { mode }                    deleted 또는 anonymized
 //   401 not_authenticated           토큰 없음(로그인이 필요합니다) 또는 무효(로그인이 만료되었습니다)
 //   409 admin_account               admin_members 상태가 active 나 invited 인 관리자(정지 뒤에 탈퇴한다)
@@ -37,6 +37,10 @@
 // 행에 대해 다시 실행해도 안전)하게 같은 결과를 반환한다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  DELETE_ACCOUNT_CODE,
+  type deleteAccountResponse,
+} from "@winning/shared/account/delete-account.js";
 import type { z } from "zod";
 import { auditKakaoLink } from "#api/_lib/auth/kakao/audit.js";
 import { unlinkKakaoUserBestEffort } from "#api/_lib/auth/kakao/client.js";
@@ -49,10 +53,6 @@ import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { publicRoute } from "#api/_lib/hono/public.js";
 import { nodeHeaders } from "#api/_lib/hono/request.js";
 import { getBearerToken } from "#api/_lib/serviceAccess.js";
-import {
-  DELETE_ACCOUNT_CODE,
-  type deleteAccountResponse,
-} from "#shared/account/delete-account.js";
 
 // auth 계정을 남기고 로그인만 막을 때 쓰는 사실상 영구 차단 기간(약 100년).
 // supabase-js 의 ban_duration 은 "none"(해제) 또는 "<n>h" 형태의 문자열만

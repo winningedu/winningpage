@@ -4,10 +4,10 @@
 // 결제 금액은 매출 및 결제 화면과 같은 원천(admin_revenue_items)의 합이다.
 
 import { useQuery } from "@tanstack/react-query";
+import { ymdIn } from "@winning/core/time/day.js";
+import { browserTimeZone } from "@winning/core/time/zone.js";
 import { useId } from "react";
 import { useSearchParams } from "react-router";
-import { ymdIn } from "#core/time/day.js";
-import { browserTimeZone } from "#core/time/zone.js";
 import { site } from "@/config/site";
 import { fetchHqB2c, fetchLoginStats } from "@/pages/admin/hq-dashboard/api";
 import ErrorBox from "@/pages/admin/hq-dashboard/ErrorBox";

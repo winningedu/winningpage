@@ -1,3 +1,4 @@
+import { recommendTopicsResponse } from "@winning/shared/performance/recommend-topics.js";
 import { describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
@@ -10,7 +11,6 @@ import {
   SESSION_ID,
   validationFailedFor,
 } from "#api/_lib/performance/route.testkit.js";
-import { recommendTopicsResponse } from "#shared/performance/recommend-topics.js";
 
 const state = vi.hoisted(() => ({ db: null as unknown }));
 

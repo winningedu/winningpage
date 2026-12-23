@@ -1,4 +1,4 @@
-// 입시 공개 읽기(/api/admission/*)의 react-query 훅. 응답은 shared/admission-public 의 zod 스키마로 읽는다.
+// 입시 공개 읽기(/api/admission/*)의 react-query 훅. 응답은 packages/shared/admission-public 의 zod 스키마로 읽는다.
 // 옛 화면은 마운트할 때 한 번만 읽고 실패해도 다시 시도하지 않았다. 같은 동작을 지키려고 포커스 재조회와 재시도를 끈다.
 
 import { queryOptions, useQuery } from "@tanstack/react-query";
@@ -6,7 +6,7 @@ import {
   guidelineResourceIndexResponse,
   guidelineResourceResponse,
   guidelineUniversitiesResponse,
-} from "#shared/admission-public/guidelines.js";
+} from "@winning/shared/admission-public/guidelines.js";
 import {
   type DepartmentIndexRow,
   resultDepartmentsResponse,
@@ -14,15 +14,15 @@ import {
   resultTrendingResponse,
   resultUniversitiesResponse,
   type UniversityIndexRow,
-} from "#shared/admission-public/results.js";
+} from "@winning/shared/admission-public/results.js";
 import {
   activeYearResponse,
   type PUBLIC_SETTING_KEYS,
-} from "#shared/admission-public/settings.js";
+} from "@winning/shared/admission-public/settings.js";
 import {
   universityDepartmentsResponse,
   universitySearchResponse,
-} from "#shared/admission-public/university-search.js";
+} from "@winning/shared/admission-public/university-search.js";
 import { appSettingBoolQuery } from "@/lib/admission/appSetting";
 import {
   type AdmissionResultRow,

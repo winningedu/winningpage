@@ -5,6 +5,11 @@
 // W16b. 임시 비밀번호는 응답에 한 번만 싣고 저장하거나 로그에 남기지 않는다.
 // 권한: 학교 관리자 또는 본사 대행.
 
+import { TEACHER_ERROR } from "@winning/shared/console/contract.js";
+import {
+  issueRequestSchema,
+  type issueResponseSchema,
+} from "@winning/shared/console/teachers/issue.js";
 import type { z } from "zod";
 import { outOfScope } from "#api/_lib/console/scope.js";
 import {
@@ -19,11 +24,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import { TEACHER_ERROR } from "#shared/console/contract.js";
-import {
-  issueRequestSchema,
-  type issueResponseSchema,
-} from "#shared/console/teachers/issue.js";
 
 const guard = consoleAuth({
   consoleRole: "schoolAdmin",

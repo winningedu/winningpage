@@ -1,5 +1,5 @@
 // /api/goal/admin/students 아래 목표관리 학생 현황 라우트. goal 관리자 앱(api/_routes/goal/admin/app.ts)이 .route("/students", students) 로 붙인다.
-// 요청 검증과 응답 모양은 shared/goal/admin-students.ts 를 따른다. 메뉴 권한은 goalStudents(GET 은 view). 전부 읽기 전용이다
+// 요청 검증과 응답 모양은 packages/shared/goal/admin-students.ts 를 따른다. 메뉴 권한은 goalStudents(GET 은 view). 전부 읽기 전용이다
 // (구 RLS goal_*_admin_select = is_winning_admin() 은 읽기만 있었다).
 //   GET /?page&q&filter    학생 목록. 브라우저가 3단계로 하던 조회를 서버로 옮겼다.
 //     1) q 가 있으면 profiles 이름, 연락처 부분일치로 id 집합을 먼저 얻는다(goal_student_state 에는 이름이 없다).
@@ -10,6 +10,16 @@
 //   GET /:id/records?limit 일별 기록. record_index 내림차순 앞에서 limit 건과 전체 건수.
 //                          화면의 "더보기"가 limit 을 늘려 앞에서부터 다시 받는다.
 
+import { getSchoolCutType } from "@winning/core/goal/calc/index.js";
+import { ymdIn } from "@winning/core/time/day.js";
+import {
+  goalRecordsQuery,
+  type goalRecordsResponse,
+  goalStudentParams,
+  goalStudentsQuery,
+  type goalStudentsResponse,
+} from "@winning/shared/goal/admin-students.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import type { z } from "zod";
 import { SECTION_PAGE_SIZE } from "#api/_lib/admin-sections/registry.js";
 import { admin } from "#api/_lib/hono/admin.js";
@@ -18,16 +28,6 @@ import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { escapeIlikeForOr } from "#api/_lib/ilike.js";
 import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
-import { getSchoolCutType } from "#core/goal/calc/index.js";
-import { ymdIn } from "#core/time/day.js";
-import {
-  goalRecordsQuery,
-  type goalRecordsResponse,
-  goalStudentParams,
-  goalStudentsQuery,
-  type goalStudentsResponse,
-} from "#shared/goal/admin-students.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 type ListBody = z.input<typeof goalStudentsResponse>;
 

@@ -1,5 +1,5 @@
+import type { CouponScopeType } from "@winning/shared/coupon/contract.js";
 import { useId } from "react";
-import type { CouponScopeType } from "#shared/coupon/contract.js";
 import { useLoadErrorToast, useScopeOptions } from "@/pages/admin/coupons/api";
 import CheckList from "@/pages/admin/coupons/form/CheckList";
 import type { CouponSectionProps } from "@/pages/admin/coupons/types";

@@ -1,9 +1,9 @@
-import { useCallback } from "react";
 import type {
   DepartmentIndexRow,
   TrendingDepartmentRow,
   UniversityIndexRow,
-} from "#shared/admission-public/results.js";
+} from "@winning/shared/admission-public/results.js";
+import { useCallback } from "react";
 import {
   useResultDepartments,
   useResultTrending,

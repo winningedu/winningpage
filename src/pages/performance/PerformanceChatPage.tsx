@@ -1,4 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
+import type { finalizeResponse } from "@winning/shared/performance/finalize.js";
+import {
+  type SessionBodyInput,
+  type sessionSchema,
+  sessionWriteResponse,
+} from "@winning/shared/performance/session.js";
 import type { ReactNode, RefObject } from "react";
 import {
   forwardRef,
@@ -10,12 +16,6 @@ import {
 } from "react";
 import { useParams } from "react-router";
 import type { z } from "zod";
-import type { finalizeResponse } from "#shared/performance/finalize.js";
-import {
-  type SessionBodyInput,
-  type sessionSchema,
-  sessionWriteResponse,
-} from "#shared/performance/session.js";
 import AiLoadingBubble from "@/components/performance/chat/AiLoadingBubble";
 import ChatTimeline, {
   type PerformanceChatMessage,

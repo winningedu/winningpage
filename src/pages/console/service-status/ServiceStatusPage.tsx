@@ -2,16 +2,16 @@
 // 행을 누르면 그 학생의 개인종합코칭으로 간다(결정 40). 필터와 쪽은 쿼리스트링에 둔다.
 
 import {
+  type StatusItem,
+  serviceStatusResponseSchema,
+} from "@winning/shared/console/service-status.js";
+import { PAGE_SIZE_DEFAULT } from "@winning/shared/console/students.js";
+import {
   Navigate,
   useNavigate,
   useParams,
   useSearchParams,
 } from "react-router";
-import {
-  type StatusItem,
-  serviceStatusResponseSchema,
-} from "#shared/console/service-status.js";
-import { PAGE_SIZE_DEFAULT } from "#shared/console/students.js";
 import {
   Table,
   TableBody,

@@ -1,4 +1,4 @@
-// 글쓰기와 수정 입력을 계약(shared/qna/posts.ts createPostBody)으로 검증하고 보낼 본문으로 바꾼다.
+// 글쓰기와 수정 입력을 계약(packages/shared/qna/posts.ts createPostBody)으로 검증하고 보낼 본문으로 바꾼다.
 // 검증은 서버와 같은 스키마를 써서 화면과 서버 규칙이 갈리지 않게 한다.
 
 import {
@@ -6,8 +6,8 @@ import {
   createPostBody,
   type QnaPostDetail,
   type UpdatePostInput,
-} from "#shared/qna/posts.js";
-import type { QNA_MIME_TYPES } from "#shared/qna/uploads.js";
+} from "@winning/shared/qna/posts.js";
+import type { QNA_MIME_TYPES } from "@winning/shared/qna/uploads.js";
 import type { QnaFormValues } from "@/pages/qna/types";
 
 export type FieldErrors = Partial<Record<keyof typeof FIELD_ERROR, string>>;

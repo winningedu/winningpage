@@ -12,7 +12,7 @@ import {
 } from "@/pages/admin/telemetry/query";
 
 const zone = vi.hoisted(() => ({ value: "Asia/Seoul" }));
-vi.mock("#core/time/zone.js", () => ({
+vi.mock("@winning/core/time/zone.js", () => ({
   browserTimeZone: () => zone.value,
 }));
 

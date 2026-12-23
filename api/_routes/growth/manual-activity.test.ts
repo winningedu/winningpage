@@ -1,6 +1,12 @@
 // POST, DELETE /api/growth/manual-activity: Hono 라우트를 루트 앱으로 부른다.
 // 브라우저가 RLS 로 하던 일(본인 manual 행만 넣고 지운다)을 서비스 롤 라우트가 같은 범위로 하는지 본다.
 
+import {
+  MANUAL_ACTIVITY_ERROR,
+  MANUAL_ACTIVITY_LIMIT_MESSAGE,
+  manualActivityDeleteResponse,
+  manualActivityResponse,
+} from "@winning/shared/growth/manual-activity.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   argsOf,
@@ -11,12 +17,6 @@ import {
   problemCode,
   type Respond,
 } from "#api/_lib/adminRoute.testkit.js";
-import {
-  MANUAL_ACTIVITY_ERROR,
-  MANUAL_ACTIVITY_LIMIT_MESSAGE,
-  manualActivityDeleteResponse,
-  manualActivityResponse,
-} from "#shared/growth/manual-activity.js";
 
 const kit = vi.hoisted(() => ({ supabase: null as unknown }));
 

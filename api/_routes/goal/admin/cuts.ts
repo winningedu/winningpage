@@ -1,5 +1,5 @@
 // /api/goal/admin/cuts 아래 목표관리 컷 관리 라우트. goal 관리자 앱(api/_routes/goal/admin/app.ts)이 .route("/cuts", cuts) 로 붙인다.
-// 요청 검증과 응답 모양은 shared/goal/admin-cuts.ts 를 따른다. 메뉴 권한은 goalUniversityCuts(GET 은 view, POST 는 edit).
+// 요청 검증과 응답 모양은 packages/shared/goal/admin-cuts.ts 를 따른다. 메뉴 권한은 goalUniversityCuts(GET 은 view, POST 는 edit).
 //   GET  /summary         컷 현황 요약(GoalCutsOverviewBlock). 6,600행짜리 옵션 뷰를 브라우저로 보내지 않는다.
 //   GET  /rows?from=      엑셀 일괄 패널이 쓰는 컷 전량 읽기. id 오름차순으로 from 부터 1,000행씩, next 가 null 이면 끝.
 //                         노출이 꺼진 행도 포함한다(옛 RLS 는 관리자에게 전부 보였다).
@@ -10,6 +10,22 @@
 //   GET  /backfill        입결(admission_results) 유도 컷 백필 미리보기(쓰지 않는다).
 //   POST /backfill        반영. 입결 약 43,000행과 컷 약 6,600행을 읽어 vercel.json 이 /api/app-60 으로 보낸다.
 
+import { allInOrder } from "@winning/core/concurrency/allInOrder.js";
+import {
+  BACKFILL_APPLY_FAILED,
+  BACKFILL_PREVIEW_STALE,
+  type BackfillPreview,
+  backfillApplyBody,
+  type backfillApplyResponse,
+  backfillPreviewQuery,
+  type CutsSummary,
+  cutsBulkBody,
+  type cutsBulkResponse,
+  cutsRowsQuery,
+  type cutsRowsResponse,
+  type jungsiMissingResponse,
+} from "@winning/shared/goal/admin-cuts.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import type { z } from "zod";
 import { mapDbError, writeFailure } from "#api/_lib/admin-sections/query.js";
 import {
@@ -28,22 +44,6 @@ import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { VALIDATION_FAILED_MESSAGE } from "#api/_lib/httpResponse.js";
-import { allInOrder } from "#core/concurrency/allInOrder.js";
-import {
-  BACKFILL_APPLY_FAILED,
-  BACKFILL_PREVIEW_STALE,
-  type BackfillPreview,
-  backfillApplyBody,
-  type backfillApplyResponse,
-  backfillPreviewQuery,
-  type CutsSummary,
-  cutsBulkBody,
-  type cutsBulkResponse,
-  cutsRowsQuery,
-  type cutsRowsResponse,
-  type jungsiMissingResponse,
-} from "#shared/goal/admin-cuts.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const COLUMNS =
   "id, cut_type, university_name, department_name, avg_cut, source, source_year, is_active, note";

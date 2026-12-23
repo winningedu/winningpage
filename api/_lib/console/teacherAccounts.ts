@@ -4,6 +4,7 @@
 import { randomBytes, randomInt, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { MOBILE_PATTERN } from "@winning/shared/common/phone.js";
 import { MAX_PASSWORD_LENGTH, SYNTHETIC_DOMAIN } from "#api/_lib/auth/login.js";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import { loadTenant } from "#api/_lib/console/directory.js";
@@ -13,7 +14,6 @@ import {
   type AlimtalkSendOutcome,
   sendAndLog,
 } from "#api/_lib/messaging/alimtalkSend.js";
-import { MOBILE_PATTERN } from "#shared/common/phone.js";
 
 interface ScryptOptions {
   N: number;

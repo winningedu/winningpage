@@ -8,6 +8,12 @@
 // 임시 비밀번호가 변경 강제 없이 계속 유효해진다. 이 순서면 실패해도 변경 강제가 남아 같은 요청을 다시 보내면 된다.
 // 권한: 로그인한 교사(임시 비밀번호 상태 허용, allowMustChange).
 
+import { CONSOLE_ERROR } from "@winning/shared/console/contract.js";
+import {
+  firstPasswordRequestSchema,
+  type firstPasswordResponseSchema,
+} from "@winning/shared/console/first-password.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import type { z } from "zod";
 import { createLoginAuthClient } from "#api/_lib/auth/login.js";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
@@ -34,12 +40,6 @@ import {
   PASSWORD_PWNED_CODE,
   PWNED_PASSWORD_MESSAGE,
 } from "#api/_lib/pwnedPassword.js";
-import { CONSOLE_ERROR } from "#shared/console/contract.js";
-import {
-  firstPasswordRequestSchema,
-  type firstPasswordResponseSchema,
-} from "#shared/console/first-password.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const guard = consoleAuth({
   allowMustChange: true,

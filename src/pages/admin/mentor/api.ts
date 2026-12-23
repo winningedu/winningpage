@@ -1,16 +1,16 @@
 // 멘토 신청 화면의 서버 호출. 응답 모양은 zod 로 검증하고, 조회는 react-query 키로 묶는다.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
 import {
   mentorApplicationListSchema,
   mentorApplicationSchema,
-} from "#shared/mentor-application/contract.js";
+} from "@winning/shared/mentor-application/contract.js";
 import {
   type ApplicationStatusInput,
   mentorContactSchema,
   proofUrlSchema,
-} from "#shared/mentor-application/detail.js";
+} from "@winning/shared/mentor-application/detail.js";
+import { useEffect } from "react";
 import { api } from "@/lib/http/client";
 import { toastError } from "@/pages/admin/shared/adminToast";
 export const keys = {

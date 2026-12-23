@@ -1,7 +1,7 @@
 // POST /api/inquiry/finalize
 // Authorization: Bearer <access_token>
 //
-// 심화탐구 확정과 저장 엔드포인트(명세 No.103~106, 25, 111, 179, 180, 개발계획 부록 B 4번). 요청, 응답 계약은 shared/inquiry/finalize.ts 다.
+// 심화탐구 확정과 저장 엔드포인트(명세 No.103~106, 25, 111, 179, 180, 개발계획 부록 B 4번). 요청, 응답 계약은 packages/shared/inquiry/finalize.ts 다.
 //   요청  { sessionId, fields: ActivityFields }   fields 7항목(텍스트 5개는 비어 있으면 안 된다)
 //   응답 200 { status: "completed" | "already_completed", activityRecordId, finalReportId,
 //              replySent: boolean | null }
@@ -19,6 +19,8 @@
 // 요청 본문은 _lib/inquiry/finalizeFlow.ts parseFinalizeBody 가 읽는다(오류 문구가 화면에 그대로 보인다).
 // 판단은 _lib/inquiry/finalizeFlow.ts 에서 검증한다.
 
+import { INQUIRY_ERROR } from "@winning/shared/inquiry/contract.js";
+import type { FinalizeResponse } from "@winning/shared/inquiry/finalize.js";
 import { z } from "zod";
 import { completePlanItemFromProgram } from "#api/_lib/growth/plan/complete.js";
 import { userFactory } from "#api/_lib/hono/factory.js";
@@ -43,8 +45,6 @@ import {
   replyInputFor,
   replyOutcomeOf,
 } from "#api/_lib/inquiry/finalizeFlow.js";
-import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
-import type { FinalizeResponse } from "#shared/inquiry/finalize.js";
 
 const guard = user({
   unhandledMessage: "확정하지 못했습니다.",

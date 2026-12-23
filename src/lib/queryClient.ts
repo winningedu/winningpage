@@ -7,13 +7,13 @@
 // 그래서 QueryClient를 컴포넌트가 아니라 모듈 top-level에 싱글턴으로 둔다
 // (routeMiddlewareCache.ts의 모듈 레벨 Map과 동일한 이유).
 import { QueryClient, queryOptions } from "@tanstack/react-query";
-import type { z } from "zod";
-import { ymdIn } from "#core/time/day.js";
+import { ymdIn } from "@winning/core/time/day.js";
 import {
   SESSION_CHECK_CODE,
   sessionCheckResponse,
-} from "#shared/account/session-check.js";
-import { bootstrapResponse } from "#shared/performance/bootstrap.js";
+} from "@winning/shared/account/session-check.js";
+import { bootstrapResponse } from "@winning/shared/performance/bootstrap.js";
+import type { z } from "zod";
 import { fetchEntitlement } from "@/lib/entitlement";
 import {
   fetchGoalPlanTasks,

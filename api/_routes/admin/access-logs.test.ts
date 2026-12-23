@@ -2,6 +2,10 @@
 // 최고 관리자(데이터 술어)를 모두 통과한 사람만 읽고, 교사 이름, 로그인 아이디, 가린 전화번호,
 // 가린 학생 이름을 붙여 한 줄씩 돌려준다.
 
+import {
+  accessLogCreatedSchema,
+  accessLogPageSchema,
+} from "@winning/shared/access-log/contract.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
@@ -10,10 +14,6 @@ import {
   type KitState,
   matchRows,
 } from "#api/_lib/console/consoleTestKit.js";
-import {
-  accessLogCreatedSchema,
-  accessLogPageSchema,
-} from "#shared/access-log/contract.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

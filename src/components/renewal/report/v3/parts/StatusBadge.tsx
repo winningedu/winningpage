@@ -1,5 +1,5 @@
+import type { AreaState } from "@winning/core/diagnosis-v3/types.js";
 import type { ReactNode } from "react";
-import type { AreaState } from "#core/diagnosis-v3/types.js";
 
 interface StatusBadgeProps {
   /** area state code of the payload score; colors the chip (15 r17) */

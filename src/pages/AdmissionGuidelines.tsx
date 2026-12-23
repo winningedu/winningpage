@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import type { GuidelineUniversityRow } from "@winning/shared/admission-public/guidelines.js";
 import {
   ChevronDown,
   ChevronLeft,
@@ -15,7 +16,6 @@ import type {
   RefObject,
 } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { GuidelineUniversityRow } from "#shared/admission-public/guidelines.js";
 import AdmissionSectionView from "@/components/admission/AdmissionSectionView";
 import AdmissionSurface from "@/components/admission/AdmissionSurface";
 import AdmissionModalShell from "@/components/admission/modal/AdmissionModalShell";

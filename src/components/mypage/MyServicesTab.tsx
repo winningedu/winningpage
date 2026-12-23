@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { type ReactNode, useEffect, useState } from "react";
-import { Link } from "react-router";
-import { lastUsableDay } from "#core/time/format.js";
+import { lastUsableDay } from "@winning/core/time/format.js";
 import {
   type MyServiceGrant,
   myServiceGrantsResponse,
-} from "#shared/mypage/service-grants.js";
+} from "@winning/shared/mypage/service-grants.js";
+import { type ReactNode, useEffect, useState } from "react";
+import { Link } from "react-router";
 import MyPageModalShell from "@/components/mypage/MyPageModalShell";
 import ModalFooter from "@/components/mypage/modal/ModalFooter";
 import ServiceCard from "@/components/mypage/ServiceCard";

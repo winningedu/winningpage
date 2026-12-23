@@ -1,12 +1,12 @@
-// /api/goal/daily-record: Hono 라우트를 루트 앱으로 부른다. 요청 형식은 zod 계약(shared/goal/daily-record.ts)이 막고, 온보딩 상태, 쿨다운, 순공 시간 규칙은 핸들러가 지킨다.
+// /api/goal/daily-record: Hono 라우트를 루트 앱으로 부른다. 요청 형식은 zod 계약(packages/shared/goal/daily-record.ts)이 막고, 온보딩 상태, 쿨다운, 순공 시간 규칙은 핸들러가 지킨다.
 
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   dailyRecordGetResponse,
   dailyRecordPostResponse,
   REASON_CODES,
   TASK_CODES,
-} from "#shared/goal/daily-record.js";
+} from "@winning/shared/goal/daily-record.js";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const repo = vi.hoisted(() => ({
   openGoalSession: vi.fn(),

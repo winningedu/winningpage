@@ -1,7 +1,7 @@
 // POST /api/checkout/parent-purchase  { userId, items: [{ id, quantity? }], couponIds? }
 // Authorization: Bearer <access_token>   Idempotency-Key: <uuid>   X-Time-Zone: <IANA>
 //
-// 학부모가 본인 또는 연결된 자녀를 위해 학생 요청 없이 결제할 주문을 만든다. 계약은 shared/checkout/parent-purchase.ts 다.
+// 학부모가 본인 또는 연결된 자녀를 위해 학생 요청 없이 결제할 주문을 만든다. 계약은 packages/shared/checkout/parent-purchase.ts 다.
 // fn_parent_create_purchase 는 auth.uid() 가 학부모인지 직접 검사하는 SECURITY DEFINER 함수라 호출자 토큰의 클라이언트로 부른다.
 // 본인 구매(userId 가 본인)는 학습진단과 성장설계만, 쿠폰 없이. 자녀용은 연결된 자녀에게만, 쿠폰은 함수 안에서 적용한다.
 // orders, order_items 를 새로 만드는 돈이 걸린 쓰기라 Idempotency-Key 가 필수다.
@@ -10,6 +10,10 @@
 //   400 VALIDATION_FAILED, IDEMPOTENCY_KEY_REQUIRED, TIME_ZONE_REQUIRED   401 UNAUTHENTICATED   403 NOT_ORDER_PARENT, CHILD_NOT_LINKED
 //   405 METHOD_NOT_ALLOWED   409 PURCHASE_PRODUCT_NOT_ALLOWED, PURCHASE_COUPON_NOT_ALLOWED, IDEMPOTENCY_KEY_IN_FLIGHT   422 IDEMPOTENCY_KEY_MISMATCH   500
 
+import {
+  parentPurchaseBody,
+  type parentPurchaseResponse,
+} from "@winning/shared/checkout/parent-purchase.js";
 import type { z } from "zod";
 import {
   PARENT_PURCHASE_PROBLEMS,
@@ -22,10 +26,6 @@ import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
 import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
-import {
-  parentPurchaseBody,
-  type parentPurchaseResponse,
-} from "#shared/checkout/parent-purchase.js";
 
 const guard = user({
   unhandledMessage: "결제 요청을 만들지 못했어요.",

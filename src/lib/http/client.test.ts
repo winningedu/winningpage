@@ -10,8 +10,8 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
-import * as zone from "#core/time/zone.js";
-import { browserTimeZone } from "#core/time/zone.js";
+import * as zone from "@winning/core/time/zone.js";
+import { browserTimeZone } from "@winning/core/time/zone.js";
 import { ApiError, api, hasSession } from "@/lib/http/client";
 
 // Node 의 Request 는 상대 URL 을 해석하지 못한다(브라우저는 location 기준으로 해석).

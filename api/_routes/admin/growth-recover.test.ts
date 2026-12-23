@@ -16,8 +16,8 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => kit.admin,
 }));
 
+import { growthRecoverResultSchema } from "@winning/shared/growth-ops/contract.js";
 import { app } from "#api/_routes/app.js";
-import { growthRecoverResultSchema } from "#shared/growth-ops/contract.js";
 
 const endpoint = { app, path: "/api/admin/growth-recover" };
 

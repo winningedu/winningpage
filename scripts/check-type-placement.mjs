@@ -27,7 +27,7 @@
 //                             루트에 바로 놓인 파일은 도메인이 없어 대상이 아니다. 같은 도메인과 shared/ 는 허용한다.
 //   singleUseExportedType    shared/, zod 계약 파일 밖에서 export 한 타입을 다른 파일 정확히 하나만 가져오는 경우(선언마다 1).
 //                             선언한 파일이 자기 선언 밖에서 그 타입을 쓰면 세지 않는다.
-//                             그 타입은 쓰는 파일 맨 위로 옮긴다. core/db/database.types.ts 는 생성 파일이라 제외한다.
+//                             그 타입은 쓰는 파일 맨 위로 옮긴다. packages/core/db/database.types.ts 는 생성 파일이라 제외한다.
 //
 // 검사 대상: git 추적 파일 중 src/, api/, shared/, core/ 아래의 .ts .tsx (.d.ts, 테스트 제외).
 // TypeScript 컴파일러 API로 구문만 읽는다(타입 검사 없음).
@@ -118,11 +118,11 @@ const CONTRACT_FILE = /^(api|queries)\.ts$|Api\.ts$|Payload/;
  * @returns {((name: string) => boolean) | null}
  */
 function contractNameRule(file) {
-  if (file === "core/db/database.types.ts") return null;
-  if (file.startsWith("shared/")) return () => true;
+  if (file === "packages/core/db/database.types.ts") return null;
+  if (file.startsWith("packages/shared/")) return () => true;
   if (file.startsWith("api/")) return (name) => API_SUFFIX.test(name);
   // core/ 는 src/lib 와 같은 규칙을 따른다.
-  if (file.startsWith("src/") || file.startsWith("core/")) {
+  if (file.startsWith("src/") || file.startsWith("packages/core/")) {
     return CONTRACT_FILE.test(posix.basename(file))
       ? () => true
       : (name) => SRC_SUFFIX.test(name);
@@ -256,8 +256,8 @@ const isZodContractFile = (sf) =>
  */
 const isTypesHome = (file) =>
   posix.basename(file) === "types.ts" ||
-  file.startsWith("shared/") ||
-  file === "core/db/database.types.ts";
+  file.startsWith("packages/shared/") ||
+  file === "packages/core/db/database.types.ts";
 
 // 파일별로 가져온 이름을 {대상 파일: Set(이름)} 로 모은다.
 /**
@@ -389,8 +389,8 @@ const singleUseExportedType = (parsed, importers) =>
     parsed,
     importers,
     (file, sf) =>
-      file.startsWith("shared/") ||
-      file === "core/db/database.types.ts" ||
+      file.startsWith("packages/shared/") ||
+      file === "packages/core/db/database.types.ts" ||
       isZodContractFile(sf),
     (n, name, sf) => n === 1 && !usedInOwnFile(sf, name),
   );
@@ -609,7 +609,7 @@ const SYNTAX_RULES = {
 
 // 도메인 = 아래 루트 바로 밑 첫 폴더 이름. 루트에 바로 놓인 파일은 도메인이 없다.
 const DOMAIN_ROOTS = [
-  "core/",
+  "packages/core/",
   "src/lib/",
   "src/pages/",
   "src/components/",

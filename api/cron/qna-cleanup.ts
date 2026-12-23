@@ -9,10 +9,10 @@
 // 응답: 200 { cutoff, pending: { deleted, blocked }, expired: { attachmentsDeleted, postsDeleted, blocked } },
 // 실패는 problem(401 UNAUTHORIZED, 405, 500).
 
+import { QNA_BUCKET } from "@winning/shared/qna/uploads.js";
 import { SUPABASE_PAGE_ROWS } from "#api/_lib/db/pageRows.js";
 import { cronApp, cronRoute } from "#api/_lib/hono/cron.js";
 import type { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
-import { QNA_BUCKET } from "#shared/qna/uploads.js";
 
 type Admin = ReturnType<typeof createSupabaseAdmin>;
 

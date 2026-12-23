@@ -1,4 +1,4 @@
-import type { RefundDetail } from "#shared/refund/contract.js";
+import type { RefundDetail } from "@winning/shared/refund/contract.js";
 
 type PassUsage = RefundDetail["pass_usage"];
 

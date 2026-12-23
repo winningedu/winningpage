@@ -1,18 +1,18 @@
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import type { z } from "zod";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import {
   type confirmPaymentBody,
   confirmPaymentResponse,
-} from "#shared/payment/confirm-payment.js";
+} from "@winning/shared/payment/confirm-payment.js";
+import { useEffect, useState } from "react";
+import type { z } from "zod";
 import { trackEvent } from "@/lib/analytics";
 import { clearCart } from "@/lib/cart";
 import { ApiError, api, hasSession } from "@/lib/http/client";
 import { idempotencyKey } from "@/lib/http/idempotency";
 import { queryClient } from "@/lib/queryClient";
 
-// 결제 수단별 정보. 계약(shared/payment/confirm-payment.ts)의 승인 응답에서 뽑는다.
+// 결제 수단별 정보. 계약(packages/shared/payment/confirm-payment.ts)의 승인 응답에서 뽑는다.
 // 가상계좌 refundReceiveAccount 는 결제 시점에 구매자가 미리 입력한 환불계좌다(토스 결제위젯이 요청하도록
 // 설정한 경우에만 온다, ParentCheckout 의 virtualAccount 옵션은 이걸 요청하지 않아 거의 항상 비어 있다).
 // 있으면 환불계좌 입력 폼(RefundRequestModal/RefundApprovalModal)이 프리필에 쓴다, 값을 지어내지 않고 실제로 있을 때만.
@@ -23,7 +23,7 @@ export type VirtualAccountInfo = NonNullable<PaymentInfo["virtualAccount"]>;
 export type EasyPayInfo = NonNullable<PaymentInfo["easyPay"]>;
 export type CashReceiptInfo = NonNullable<PaymentInfo["cashReceipt"]>;
 
-// 서버 승인 응답(토스 승인 응답에 이용 권한 부여 결과 access 를 얹은 것). 계약은 shared/payment/confirm-payment.ts 다.
+// 서버 승인 응답(토스 승인 응답에 이용 권한 부여 결과 access 를 얹은 것). 계약은 packages/shared/payment/confirm-payment.ts 다.
 export type PaymentInfo = z.output<typeof confirmPaymentResponse>;
 
 // login_required 도 error 와 분리한다. 승인 라우트는 로그인이 필요해서, 카드앱 전환 등으로 세션 없이

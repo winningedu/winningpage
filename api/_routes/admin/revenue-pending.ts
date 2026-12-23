@@ -1,12 +1,12 @@
 // GET /api/admin/revenue/pending 매출 화면의 환불 대기 건수. 관리자 앱(api/_routes/admin/app.ts)이 .route("/revenue", revenuePending) 로 붙인다.
-// 매출 목록(루트 경로)은 api/_routes/admin/revenue.ts 가 맡는다. 응답 모양은 shared/revenue/pending.ts 를 따른다.
+// 매출 목록(루트 경로)은 api/_routes/admin/revenue.ts 가 맡는다. 응답 모양은 packages/shared/revenue/pending.ts 를 따른다.
 // approvalWaiting 은 학부모 승인 전, processWaiting 은 관리자가 승인했거나 현금처리중이라 환불처리가 남은 건이다
 // (status 'completed' 가 실제 환불 완료라 그 전 단계를 센다). 권한: 메뉴 revenue view.
 
+import type { RevenuePending } from "@winning/shared/revenue/pending.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
-import type { RevenuePending } from "#shared/revenue/pending.js";
 
 const guard = admin({
   permission: { key: "revenue" },

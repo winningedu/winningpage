@@ -1,7 +1,7 @@
 // GET /api/checkout/order-contract?orderId=
 // Authorization: Bearer <access_token>
 //
-// 결제 완료 화면과 주문 상세가 같은 블록으로 보여 주는 계약 내용(상품명, 결제 금액과 시각, 이용 기간, 결제자 이름, 동의한 결제 약관 버전). 계약은 shared/checkout/order-contract.ts 다.
+// 결제 완료 화면과 주문 상세가 같은 블록으로 보여 주는 계약 내용(상품명, 결제 금액과 시각, 이용 기간, 결제자 이름, 동의한 결제 약관 버전). 계약은 packages/shared/checkout/order-contract.ts 다.
 // 읽기 권한은 /api/checkout/order 와 같다: 주문과 상품은 호출자 토큰의 클라이언트로 읽어 orders, order_items RLS 가 정한다. 주문이 없거나 안 보이면 같은 404 다.
 // 주문이 보인 뒤에만 관리자 클라이언트로 읽는 값은 호출자의 RLS 로는 읽을 수 없는 것들이고, 모두 이 주문 id 나 이 주문의 결제자로 좁힌다.
 //   program_access_grants: 권한 수혜자(학생) 본인만 읽을 수 있어 학부모가 볼 수 없다. 이 주문의 회수되지 않은 기록만 읽는다.
@@ -13,17 +13,17 @@
 //
 //   200 { orderId, productNames, paidAmount, paidAt, usagePeriods, payerName, terms }   400 VALIDATION_FAILED   401 UNAUTHENTICATED   404 ORDER_NOT_FOUND   405 METHOD_NOT_ALLOWED   500
 
+import { CHECKOUT_CODE } from "@winning/shared/checkout/codes.js";
+import {
+  orderContractQuery,
+  type orderContractResponse,
+} from "@winning/shared/checkout/order-contract.js";
 import type { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
-import { CHECKOUT_CODE } from "#shared/checkout/codes.js";
-import {
-  orderContractQuery,
-  type orderContractResponse,
-} from "#shared/checkout/order-contract.js";
 
 interface GrantPeriod {
   starts_at: string;

@@ -1,5 +1,11 @@
-import { ACHIEVEMENT_Q4, middleAverage } from "#core/diagnosis-v3/subjects.js";
-import { gradeBoundsOf, MOCK_MONTHS } from "#core/diagnosis-v3/validate.js";
+import {
+  ACHIEVEMENT_Q4,
+  middleAverage,
+} from "@winning/core/diagnosis-v3/subjects.js";
+import {
+  gradeBoundsOf,
+  MOCK_MONTHS,
+} from "@winning/core/diagnosis-v3/validate.js";
 import GradeInputGrid, {
   type GradeInputRule,
 } from "@/components/renewal/survey/GradeInputGrid";

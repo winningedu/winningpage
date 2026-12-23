@@ -4,11 +4,11 @@ import {
   type ImportMode,
   type ImportRequest,
   importResponseSchema,
-} from "#shared/console/teachers/import.js";
+} from "@winning/shared/console/teachers/import.js";
 import type {
   ImportReason,
   ImportVerdict,
-} from "#shared/console/teachers/import-preview.js";
+} from "@winning/shared/console/teachers/import-preview.js";
 import { api } from "@/lib/http/client";
 import { failureMessage } from "@/pages/console/teachers/roster";
 import type { IssuedRow, TeacherFileRow } from "@/pages/console/teachers/types";

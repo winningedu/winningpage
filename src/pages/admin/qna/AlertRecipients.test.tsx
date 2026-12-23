@@ -9,7 +9,7 @@ vi.mock(
   async () => (await import("@/pages/admin/shared/fakeApi")).clientMock,
 );
 
-import { QNA_ADMIN_ERROR } from "#shared/qna/admin.js";
+import { QNA_ADMIN_ERROR } from "@winning/shared/qna/admin.js";
 import { toast } from "@/components/ui/toast";
 import { LIST, listBody, renderQna } from "@/pages/admin/qna/testKit";
 import {

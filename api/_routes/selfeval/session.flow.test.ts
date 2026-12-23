@@ -1,6 +1,10 @@
 // POST /api/selfeval/session 의 create, update, discard 흐름. Hono 라우트를 루트 앱으로 부른다.
-// DB 쓰기는 db.ts 함수를 가짜로 바꾼다. 응답은 계약 스키마(shared/selfeval/session.ts)로 읽는다.
+// DB 쓰기는 db.ts 함수를 가짜로 바꾼다. 응답은 계약 스키마(packages/shared/selfeval/session.ts)로 읽는다.
 
+import {
+  sessionDiscardResponseSchema,
+  sessionResponseSchema,
+} from "@winning/shared/selfeval/session.js";
 import {
   afterEach,
   beforeEach,
@@ -11,10 +15,6 @@ import {
   vi,
 } from "vitest";
 import { callRoute, createAdminFake } from "#api/_lib/adminRoute.testkit.js";
-import {
-  sessionDiscardResponseSchema,
-  sessionResponseSchema,
-} from "#shared/selfeval/session.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,

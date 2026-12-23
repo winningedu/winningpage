@@ -5,6 +5,10 @@
 // q 가 있으면 실명으로 거른다(담임은 부분 일치, 그 밖에는 성과 이름 전체 일치, 결정 61).
 // 학생 id 없이 열면 학습진단과 목표관리를 둘 다 쓰는 첫 학생, 없으면 첫 학생을 연다(교 #52).
 
+import {
+  coachingStudentsQuerySchema,
+  type coachingStudentsResponseSchema,
+} from "@winning/shared/console/coaching/students.js";
 import type { z } from "zod";
 import { loadProfileNames } from "#api/_lib/console/directory.js";
 import {
@@ -17,10 +21,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import {
-  coachingStudentsQuerySchema,
-  type coachingStudentsResponseSchema,
-} from "#shared/console/coaching/students.js";
 
 const guard = consoleAuth({
   unhandledMessage: "학생 목록을 불러오지 못했습니다.",

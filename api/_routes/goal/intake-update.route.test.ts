@@ -1,4 +1,4 @@
-// /api/goal/intake-update: Hono 라우트를 루트 앱으로 부른다. 요청 모양은 zod 계약(shared/goal/intake-update.ts)이 막고, 온보딩 상태, 본인 확인, 컷 조회, 값 규칙은 핸들러가 지킨다.
+// /api/goal/intake-update: Hono 라우트를 루트 앱으로 부른다. 요청 모양은 zod 계약(packages/shared/goal/intake-update.ts)이 막고, 온보딩 상태, 본인 확인, 컷 조회, 값 규칙은 핸들러가 지킨다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 

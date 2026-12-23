@@ -4,14 +4,14 @@
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router";
-import { describe, expect, it, vi } from "vitest";
-import { scoreDiagnosisV3 } from "#core/diagnosis-v3/index.js";
+import { scoreDiagnosisV3 } from "@winning/core/diagnosis-v3/index.js";
 import {
   CALC_EXAMPLE_CONTEXT,
   validAnswers,
-} from "#core/diagnosis-v3/testFixtures.js";
-import { SCHEMA_VERSION } from "#core/diagnosis-v3/version.js";
+} from "@winning/core/diagnosis-v3/testFixtures.js";
+import { SCHEMA_VERSION } from "@winning/core/diagnosis-v3/version.js";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { describe, expect, it, vi } from "vitest";
 import { buildReport } from "@/lib/diagnosisReport";
 import { makeInput } from "@/lib/diagnosisScoringTestFixtures";
 import FreeDiagnosisReport from "@/pages/renewal/FreeDiagnosisReport";

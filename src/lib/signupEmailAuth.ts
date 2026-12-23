@@ -36,14 +36,14 @@
 //   호출해야 한다**. 호출하지 않으면 계정에 임시 비밀번호가 남아 로그인이
 //   불가능해진다.
 
-import { browserTimeZone, isValidTimeZone } from "#core/time/zone.js";
-import { RESEND_COOLDOWN_SECONDS } from "#shared/auth/cooldown.js";
+import { browserTimeZone, isValidTimeZone } from "@winning/core/time/zone.js";
+import { RESEND_COOLDOWN_SECONDS } from "@winning/shared/auth/cooldown.js";
 import {
   EMAIL_SIGNUP_STATE,
   EMAIL_STATE_ERROR,
   EMAIL_STATE_RATE_LIMITED_MESSAGE,
   emailStateResponseSchema,
-} from "#shared/signup/email-state.js";
+} from "@winning/shared/signup/email-state.js";
 import { clearAllDrafts } from "@/lib/diagnosisDraft";
 import { ApiError, api } from "@/lib/http/client";
 import { supabase } from "@/lib/supabase";

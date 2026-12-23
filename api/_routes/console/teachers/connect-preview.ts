@@ -5,6 +5,12 @@
 // ok(정상 연결). 가입 화면에 없는 학급이면 no_class. 담임 이름을 함께 준다. 읽기만 한다.
 // 권한: 학교 관리자 또는 본사 대행. 다른 학생 이름은 스쿨멘토에서는 가려서, 위닝에서는 실명으로 보낸다(결정 8, 30).
 
+import { normalizeClassName } from "@winning/core/console/className.js";
+import type { Tables } from "@winning/core/db/database.types.js";
+import {
+  connectPreviewQuerySchema,
+  type connectPreviewResponseSchema,
+} from "@winning/shared/console/teachers/connect-preview.js";
 import type { z } from "zod";
 import {
   loadHomeroomName,
@@ -21,12 +27,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import { normalizeClassName } from "#core/console/className.js";
-import type { Tables } from "#core/db/database.types.js";
-import {
-  connectPreviewQuerySchema,
-  type connectPreviewResponseSchema,
-} from "#shared/console/teachers/connect-preview.js";
 
 type PreviewClass = Pick<
   Tables<"classes">,

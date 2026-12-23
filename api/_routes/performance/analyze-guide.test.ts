@@ -1,3 +1,5 @@
+import { GUIDE_FREETEXT_MAX_LENGTH } from "@winning/core/performance/guide-freetext.js";
+import { analyzeGuideResponse } from "@winning/shared/performance/analyze-guide.js";
 import { describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
@@ -7,8 +9,6 @@ import {
   SESSION_ID,
   validationFailedFor,
 } from "#api/_lib/performance/route.testkit.js";
-import { GUIDE_FREETEXT_MAX_LENGTH } from "#core/performance/guide-freetext.js";
-import { analyzeGuideResponse } from "#shared/performance/analyze-guide.js";
 
 const state = vi.hoisted(() => ({ db: null as unknown }));
 

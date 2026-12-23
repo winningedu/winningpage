@@ -1,7 +1,7 @@
 // POST /api/inquiry/assets
 // Authorization: Bearer <access_token>
 //
-// 심화탐구 출발 자산 저장 엔드포인트(명세 No.31, 36~43, 개발계획 부록 A 2번). 요청, 응답 계약은 shared/inquiry/assets.ts 다.
+// 심화탐구 출발 자산 저장 엔드포인트(명세 No.31, 36~43, 개발계획 부록 A 2번). 요청, 응답 계약은 packages/shared/inquiry/assets.ts 다.
 //   요청  { sessionId, items: AssetInput[], planItemId: string|null }
 //         AssetInput = { kind:"record", activityRecordId }
 //                    | { kind:"interview", answers, gaps }
@@ -21,6 +21,9 @@
 // 요청 본문은 _lib/inquiry/requests.ts validateAssetsBody 가 읽는다(오류 문구가 화면에 그대로 보인다).
 // 판단은 _lib/inquiry/requests.ts, assets.ts, session.ts, views.ts 의 순수 함수로 검증한다.
 
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import type { AssetsResponse } from "@winning/shared/inquiry/assets.js";
+import { INQUIRY_ERROR } from "@winning/shared/inquiry/contract.js";
 import { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
@@ -46,9 +49,6 @@ import {
 import { toAssetRows, validateAssetsBody } from "#api/_lib/inquiry/requests.js";
 import { gateFor } from "#api/_lib/inquiry/session.js";
 import { toAssetView, toRecordCandidate } from "#api/_lib/inquiry/views.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import type { AssetsResponse } from "#shared/inquiry/assets.js";
-import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
 
 const GATE_MESSAGES = {
   SESSION_NOT_OPEN: "이미 닫힌 세션이에요.",

@@ -8,7 +8,7 @@ import type {
   Page11,
   Page16,
   PlannerPage,
-} from "#core/diagnosis-v3/types.js";
+} from "@winning/core/diagnosis-v3/types.js";
 
 export const p7: Page7 = {
   title: "P7 title",

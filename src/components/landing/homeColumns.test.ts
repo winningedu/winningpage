@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const zone = vi.hoisted(() => ({ tz: "Asia/Seoul" }));
-vi.mock("#core/time/zone.js", () => ({ browserTimeZone: () => zone.tz }));
+vi.mock("@winning/core/time/zone.js", () => ({
+  browserTimeZone: () => zone.tz,
+}));
 
 const siteState = vi.hoisted(() => ({ columnVideo: true }));
 vi.mock("@/config/site", () => ({

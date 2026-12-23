@@ -2,6 +2,8 @@
 // 원본 파일은 메모리 바이트로만 모델에 넘기고 저장하지 않는다. 글자를 뽑은 뒤에는 참조를 버린다.
 // 이용 횟수는 쓰지 않는다. 모델 호출 횟수만 세션당 10번으로 막고, 센 값은 DB 에 남긴다.
 
+import type { Tables } from "@winning/core/db/database.types.js";
+import type { manualMemoSchema } from "@winning/shared/selfeval/manual-logs.js";
 import type { z } from "zod";
 import {
   checkConfirmable,
@@ -10,8 +12,6 @@ import {
   needsNameNotice,
   parseExtraction,
 } from "#api/_lib/selfeval/manualLogs.js";
-import type { Tables } from "#core/db/database.types.js";
-import type { manualMemoSchema } from "#shared/selfeval/manual-logs.js";
 
 export type MemoRow = Pick<
   Tables<"selfeval_manual_logs">,

@@ -1,10 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
-import { type ReactNode, useId, useState } from "react";
-import { activityGroupLabel } from "#shared/activity/group.js";
+import { activityGroupLabel } from "@winning/shared/activity/group.js";
 import {
   MANUAL_ACTIVITY_ERROR,
   MANUAL_ACTIVITY_LIMIT_MESSAGE,
-} from "#shared/growth/manual-activity.js";
+} from "@winning/shared/growth/manual-activity.js";
+import { type ReactNode, useId, useState } from "react";
 import {
   CollectSection,
   NoticeBox,

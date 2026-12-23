@@ -5,6 +5,11 @@
 // years 는 필터와 상관없이 보이는 졸업 학년도 전부다.
 // 졸업 학년도는 졸업 학적 행의 학년도다. 이름은 서버에서 가리고 q 는 실명 부분 일치다.
 
+import type { Tables } from "@winning/core/db/database.types.js";
+import {
+  graduatesQuerySchema,
+  type graduatesResponseSchema,
+} from "@winning/shared/console/graduates.js";
 import type { z } from "zod";
 import {
   loadClassIndex,
@@ -22,11 +27,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import type { Tables } from "#core/db/database.types.js";
-import {
-  graduatesQuerySchema,
-  type graduatesResponseSchema,
-} from "#shared/console/graduates.js";
 
 const guard = consoleAuth({
   consoleRole: "schoolAdmin",

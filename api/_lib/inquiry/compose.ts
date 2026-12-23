@@ -1,6 +1,8 @@
 // 심화탐구 라우트가 같이 쓰는 DB 묶음 조회와 problem 보조. 라우트와 같은 이유로 단위 테스트하지 않고,
 // 판단은 bootstrap, views, assets 의 순수 함수에 둔다.
 
+import { allInOrder } from "@winning/core/concurrency/allInOrder.js";
+import { INQUIRY_ERROR } from "@winning/shared/inquiry/contract.js";
 import { loadMemberTimeZone } from "#api/_lib/growth/memberZone.js";
 import { ProblemError } from "#api/_lib/hono/problem.js";
 import {
@@ -48,8 +50,6 @@ import {
   tenantReasonExtra,
   tenantReasonOf,
 } from "#api/_lib/tenantUsage.js";
-import { allInOrder } from "#core/concurrency/allInOrder.js";
-import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
 
 export interface SessionParts {
   session: SessionView;

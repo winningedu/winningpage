@@ -1,7 +1,7 @@
 // 청약철회 환급의 처리 기한(REV-01-2#6). 요청일 다음 날부터 세어 3영업일째 날이다.
 // 토요일과 일요일만 뺀다. 공휴일 자료가 없어 공휴일도 영업일로 세므로, 기한이 실제보다 늦게 보이지는 않는다.
 
-import { addDaysYmd } from "#core/time/day.js";
+import { addDaysYmd } from "@winning/core/time/day.js";
 
 const BUSINESS_DAYS = 3;
 

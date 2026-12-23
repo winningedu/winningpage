@@ -28,9 +28,17 @@
 //   404 SESSION_NOT_FOUND / LINK_NOT_FOUND
 //   409 SESSION_NOT_OPEN / STEP_ORDER { requiredStep } / SESSION_LOCKED / STEP_RUNNING
 //
-// 요청 형식은 validate 가 먼저 거르고(계약은 shared/selfeval/pick.ts), 직접 입력의 필수 항목, 이용권, 세션 순으로 본다.
+// 요청 형식은 validate 가 먼저 거르고(계약은 packages/shared/selfeval/pick.ts), 직접 입력의 필수 항목, 이용권, 세션 순으로 본다.
 // 규칙은 pick.ts, pickList.ts, pickBody.ts, link*.ts, steps/link.ts 에서 검증한다.
 
+import { allInOrder } from "@winning/core/concurrency/allInOrder.js";
+import {
+  type PickBody,
+  pickBody,
+  type pickListResponseSchema,
+  type pickManualResponseSchema,
+  type pickSelectResponseSchema,
+} from "@winning/shared/selfeval/pick.js";
 import type { Context } from "hono";
 import type { z } from "zod";
 import { callStructured } from "#api/_lib/ai/gemini.js";
@@ -99,14 +107,6 @@ import { runLinkStep } from "#api/_lib/selfeval/steps/link.js";
 import type { SessionRow } from "#api/_lib/selfeval/types.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
 import type { UserEnv } from "#api/_lib/types.js";
-import { allInOrder } from "#core/concurrency/allInOrder.js";
-import {
-  type PickBody,
-  pickBody,
-  type pickListResponseSchema,
-  type pickManualResponseSchema,
-  type pickSelectResponseSchema,
-} from "#shared/selfeval/pick.js";
 
 const NOT_FOUND = "자기평가서 세션을 찾을 수 없어요.";
 const UNLINKED_WARNING = "다른 기록과 이어지는 지점을 찾지 못했어요";

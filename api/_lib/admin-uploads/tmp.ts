@@ -1,12 +1,12 @@
 // 관리자 임시 업로드 규칙: 버킷 이름, 임시 객체 이름 만들기와 읽기, 허용 형식과 크기.
 // 브라우저는 이 이름을 만들지 않는다(서버가 정하고 돌려준다).
 
+import { UPLOAD_ERROR } from "@winning/shared/uploads/preview.js";
 import type { Context } from "hono";
 import { uploadRulesFor } from "#api/_lib/admin-sections/uploadRules.js";
 import { ProblemError } from "#api/_lib/hono/problem.js";
 import { RouteParamError } from "#api/_lib/hono/routeParam.js";
 import type { UploadField } from "#api/_lib/types.js";
-import { UPLOAD_ERROR } from "#shared/uploads/preview.js";
 
 export interface ParsedTempName {
   uuid: string;

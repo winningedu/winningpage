@@ -1,6 +1,6 @@
+import { formatCooldownUnlockLabel } from "@winning/core/goal/planUtils.js";
 import type { ChangeEvent } from "react";
 import { useState } from "react";
-import { formatCooldownUnlockLabel } from "#core/goal/planUtils.js";
 import RecordCooldownSummary from "@/components/goal/dashboard/RecordCooldownSummary";
 import GoalCard from "@/components/goal/GoalCard";
 import GoalProgressBar from "@/components/goal/GoalProgressBar";

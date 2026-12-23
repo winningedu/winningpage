@@ -1,8 +1,8 @@
+import type { RevenueRefund } from "@winning/shared/revenue/refunds.js";
+import type { RevenueSalesAdjustments } from "@winning/shared/revenue/sales-adjustments.js";
 import { Download, Printer } from "lucide-react";
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
-import type { RevenueRefund } from "#shared/revenue/refunds.js";
-import type { RevenueSalesAdjustments } from "#shared/revenue/sales-adjustments.js";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";

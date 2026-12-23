@@ -1,3 +1,4 @@
+import { formatDate } from "@winning/core/time/format.js";
 import {
   CartesianGrid,
   Line,
@@ -7,7 +8,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { formatDate } from "#core/time/format.js";
 import { CHART_COLORS, CHART_FONT_SIZE } from "@/components/charts/chartTheme";
 import { Badge } from "@/components/ui/badge";
 import {

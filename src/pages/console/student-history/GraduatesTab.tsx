@@ -1,12 +1,12 @@
 // W13 졸업생 탭(관리자). 졸업 학년도를 고르지 않고 들어오면 서버가 가장 최근 졸업 학년도로 응답한다.
 
-import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
 import {
   type GraduateItem,
   graduatesResponseSchema,
-} from "#shared/console/graduates.js";
-import { PAGE_SIZE_DEFAULT } from "#shared/console/students.js";
+} from "@winning/shared/console/graduates.js";
+import { PAGE_SIZE_DEFAULT } from "@winning/shared/console/students.js";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {

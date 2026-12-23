@@ -1,7 +1,7 @@
 // POST /api/selfeval/write
 // Authorization: Bearer <access_token>
 //
-// 본문 생성과 편집(계획서 §2 7, 명세 No.44~52). action 으로 가른다. 요청, 응답 계약은 shared/selfeval/write.ts 다.
+// 본문 생성과 편집(계획서 §2 7, 명세 No.44~52). action 으로 가른다. 요청, 응답 계약은 packages/shared/selfeval/write.ts 다.
 //   generate         분석을 바탕으로 본문을 만든다. 성공 뒤 이용권 1회를 차감한다(재생성은 추가 차감 없음).
 //   edit             학생이 고친 문단을 저장한다. 문단 수는 고정하지 않고 1개 이상이면 된다.
 //   confirm-feeling  확인이 필요한 문장을 학생이 확인했다고 표시한다.
@@ -27,6 +27,13 @@
 //
 // 핸들러 본문은 DB 에 묶여 단위 테스트는 단계 함수를 가짜로 바꾼다. 규칙은 api/_lib/selfeval/steps/write.ts 에서 검증한다.
 
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import { SELFEVAL_ERROR } from "@winning/shared/selfeval/contract.js";
+import type {
+  writeEditResponse,
+  writeGenerateResponse,
+} from "@winning/shared/selfeval/write.js";
+import { writeBody } from "@winning/shared/selfeval/write.js";
 import type { z } from "zod";
 import { callStructured } from "#api/_lib/ai/gemini.js";
 import { userFactory } from "#api/_lib/hono/factory.js";
@@ -46,13 +53,6 @@ import {
   saveEdit,
 } from "#api/_lib/selfeval/steps/write.js";
 import { detailBody } from "#api/_lib/selfeval/view.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import { SELFEVAL_ERROR } from "#shared/selfeval/contract.js";
-import type {
-  writeEditResponse,
-  writeGenerateResponse,
-} from "#shared/selfeval/write.js";
-import { writeBody } from "#shared/selfeval/write.js";
 
 const guard = user({
   unhandledMessage: "자기평가서 본문 처리에 실패했습니다.",

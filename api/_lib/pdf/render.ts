@@ -5,6 +5,7 @@
 // 수 없다) — scripts/dev/report-pdf-smoke.mts가 로컬 Chrome으로 이 함수를 직접
 // 태워 통합 검증한다.
 import chromium from "@sparticuz/chromium-min";
+import { allInOrder } from "@winning/core/concurrency/allInOrder.js";
 import puppeteer, {
   type Browser,
   type BrowserContext,
@@ -22,7 +23,6 @@ import {
   runWithCleanup,
   shouldIsolateContext,
 } from "#api/_lib/pdf/report.js";
-import { allInOrder } from "#core/concurrency/allInOrder.js";
 
 export interface RenderReportPdfInput {
   html: string;

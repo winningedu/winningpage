@@ -3,7 +3,7 @@
 //
 // 본문 검증(계획서 §2 8, 명세 No.53~62). 모델이 확인 문장의 통과 여부를 판정하고,
 // 점수, 형식 검사, 필수 수정은 서버가 계산한다. 검증 대상은 생성본과 편집본 중 나중에 만든 것이다.
-// 요청, 응답 계약은 shared/selfeval/verify.ts 다.
+// 요청, 응답 계약은 packages/shared/selfeval/verify.ts 다.
 //
 // 요청  { sessionId }
 //   200 { verification: { id, revision, sections, score, mandatoryFixes }, charged,
@@ -20,6 +20,10 @@
 //
 // 핸들러 본문은 DB 에 묶여 단위 테스트는 단계 함수를 가짜로 바꾼다. 규칙은 api/_lib/selfeval/steps/verify.ts 에서 검증한다.
 
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import { SELFEVAL_ERROR } from "@winning/shared/selfeval/contract.js";
+import type { verifyResponse } from "@winning/shared/selfeval/verify.js";
+import { verifyBody } from "@winning/shared/selfeval/verify.js";
 import type { z } from "zod";
 import { callStructured } from "#api/_lib/ai/gemini.js";
 import { userFactory } from "#api/_lib/hono/factory.js";
@@ -33,10 +37,6 @@ import {
   outcomeBody,
 } from "#api/_lib/selfeval/stepResponse.js";
 import { runVerify } from "#api/_lib/selfeval/steps/verify.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import { SELFEVAL_ERROR } from "#shared/selfeval/contract.js";
-import type { verifyResponse } from "#shared/selfeval/verify.js";
-import { verifyBody } from "#shared/selfeval/verify.js";
 
 const guard = user({
   unhandledMessage: "자기평가서 검증에 실패했습니다.",

@@ -12,7 +12,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: http,
 }));
 
-import * as zone from "#core/time/zone.js";
+import * as zone from "@winning/core/time/zone.js";
 import RefundDetailDialog from "@/pages/admin/revenue/RefundDetailDialog";
 
 const DETAIL = {

@@ -6,13 +6,13 @@
 //   200 { linked, hasPassword }
 //   401 UNAUTHENTICATED
 
+import { allInOrder } from "@winning/core/concurrency/allInOrder.js";
+import type { kakaoStatusResponseSchema } from "@winning/shared/auth/kakao.js";
 import type { z } from "zod";
 import { findKakaoIdByUser, hasPassword } from "#api/_lib/auth/kakao/links.js";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
-import { allInOrder } from "#core/concurrency/allInOrder.js";
-import type { kakaoStatusResponseSchema } from "#shared/auth/kakao.js";
 
 const guard = user({
   unhandledMessage:

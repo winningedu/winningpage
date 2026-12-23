@@ -7,8 +7,9 @@
 //
 // 차감: 원본은 종결 때 차감이 되돌려졌다. 새 세션은 ledger_id 가 없는 draft 라 첫 주제 추천
 // 성공 시점에 다시 차감된다. 복구 자체는 차감하지 않는다.
+
+import type { Tables } from "@winning/core/db/database.types.js";
 import type { Area } from "#api/_lib/inquiry/types.js";
-import type { Tables } from "#core/db/database.types.js";
 
 export type RecoverSourceRow = Pick<
   Tables<"inquiry_sessions">,

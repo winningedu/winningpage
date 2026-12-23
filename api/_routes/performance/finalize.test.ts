@@ -1,3 +1,4 @@
+import { finalizeResponse } from "@winning/shared/performance/finalize.js";
 import { describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
@@ -6,7 +7,6 @@ import {
   SESSION_ID,
   validationFailedFor,
 } from "#api/_lib/performance/route.testkit.js";
-import { finalizeResponse } from "#shared/performance/finalize.js";
 
 const state = vi.hoisted(() => ({ db: null as unknown }));
 

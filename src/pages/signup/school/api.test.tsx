@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
+import type { SchoolSignupBody } from "@winning/shared/signup/school-student.js";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { SchoolSignupBody } from "#shared/signup/school-student.js";
 import {
   useLookupTenant,
   useSubmitKakaoSchoolSignup,

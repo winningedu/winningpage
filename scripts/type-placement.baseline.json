@@ -47,7 +47,7 @@
     "sharedTypeOutsideTypesFile": 1,
     "objectTypeAlias": 4
   },
-  "core/db/database.types.ts": {
+  "packages/core/db/database.types.ts": {
     "objectTypeAlias": 1
   },
   "src/components/RequireEntitlement.tsx": {

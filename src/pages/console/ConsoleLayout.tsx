@@ -2,11 +2,11 @@
 // 유휴 로그아웃은 이 셸에서만 건다(P22). 사이트 헤더는 라우트 쪽 ConsoleHeaderFrame 이 그린다.
 
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { countResponseSchema } from "@winning/shared/console/enrollment-requests/count.js";
+import { proxyEndResponseSchema } from "@winning/shared/console/proxy/end.js";
 import { X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router";
-import { countResponseSchema } from "#shared/console/enrollment-requests/count.js";
-import { proxyEndResponseSchema } from "#shared/console/proxy/end.js";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { api } from "@/lib/http/client";
 import ConsoleBar from "@/pages/console/ConsoleBar";

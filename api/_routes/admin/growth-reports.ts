@@ -1,5 +1,5 @@
 // /api/admin/growth-reports 아래 성장설계 회차 운영 조회 라우트. 관리자 앱(api/_routes/admin/app.ts)이 .route("/growth-reports", growthReports) 로 붙인다.
-// 요청 검증과 응답 모양은 shared/growth-report/contract.ts 를 따른다. 권한: 메뉴 growthReports 의 view.
+// 요청 검증과 응답 모양은 packages/shared/growth-report/contract.ts 를 따른다. 권한: 메뉴 growthReports 의 view.
 //
 // GET /?status=&q=&page=&pageSize=: 상태 필터, 학생 이름 또는 이메일 검색, 최근 활동순, 서버 페이지네이션.
 //   검색은 profiles 를 먼저 찾아 profile_id 로 거른다(2단계 조회). 이름과 이메일은 페이지에 담긴 회차의 프로필만 붙인다.
@@ -7,6 +7,13 @@
 // GET /:id: 회차 한 건. 목록 항목과 같은 모양이다. 없으면 404 NOT_FOUND.
 // 판단과 변환은 api/_lib/growth/ops/list.ts, 프로필 이름 붙이기는 reportItems.ts.
 
+import {
+  GROWTH_REPORT_ERROR,
+  type GrowthReport,
+  type GrowthReportsPage,
+  reportIdParams,
+  reportListQuery,
+} from "@winning/shared/growth-report/contract.js";
 import { parseListQuery } from "#api/_lib/growth/ops/list.js";
 import {
   REPORT_COLUMNS,
@@ -22,13 +29,6 @@ import {
 import { validate } from "#api/_lib/hono/validate.js";
 import { escapeIlikeForOr } from "#api/_lib/ilike.js";
 import type { ReportListRow } from "#api/_lib/types.js";
-import {
-  GROWTH_REPORT_ERROR,
-  type GrowthReport,
-  type GrowthReportsPage,
-  reportIdParams,
-  reportListQuery,
-} from "#shared/growth-report/contract.js";
 
 // 검색어에 맞는 프로필 id 상한. 넘으면 검색어를 좁혀 달라는 뜻이라 초과분은 버린다.
 const MAX_SEARCH_PROFILES = 500;

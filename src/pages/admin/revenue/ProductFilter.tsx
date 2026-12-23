@@ -1,4 +1,4 @@
-import type { RevenueServices } from "#shared/revenue/services.js";
+import type { RevenueServices } from "@winning/shared/revenue/services.js";
 import {
   NativeSelect,
   NativeSelectOption,

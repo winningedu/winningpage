@@ -1,5 +1,6 @@
 // GET /api/admin/mentor-applications 계약 검증.
 
+import { mentorApplicationListSchema } from "@winning/shared/mentor-application/contract.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createSectionAdmin,
@@ -15,7 +16,6 @@ import {
   type Respond,
 } from "#api/_lib/adminRoute.testkit.js";
 import { createKitState } from "#api/_lib/console/consoleTestKit.js";
-import { mentorApplicationListSchema } from "#shared/mentor-application/contract.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 

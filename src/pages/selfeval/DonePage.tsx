@@ -1,6 +1,6 @@
+import { formatGradeLabel } from "@winning/core/report/formatGradeLabel.js";
+import { browserTimeZone } from "@winning/core/time/zone.js";
 import { useLocation, useNavigate, useParams } from "react-router";
-import { formatGradeLabel } from "#core/report/formatGradeLabel.js";
-import { browserTimeZone } from "#core/time/zone.js";
 import GoalPageHeader from "@/components/goal/GoalPageHeader";
 import { CARD, CARD_TITLE } from "@/components/growth/start/cardStyles";
 import { formatCoverDate } from "@/components/report/formatCoverDate";

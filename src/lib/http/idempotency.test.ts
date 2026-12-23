@@ -1,5 +1,5 @@
+import { IDEMPOTENCY_KEY_HEADER } from "@winning/shared/http/idempotency.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { IDEMPOTENCY_KEY_HEADER } from "#shared/http/idempotency.js";
 import { idempotencyKey } from "@/lib/http/idempotency";
 
 let n = 0;

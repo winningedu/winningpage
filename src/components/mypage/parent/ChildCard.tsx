@@ -19,9 +19,9 @@
 //    학부모용 리포트 라우트가 아직 없어 이름·상태만 보여주고 링크가 없다.
 //    수락 전(pending)에는 볼 것이 없으므로 카드 전체가 안내 문구로 대체된다.
 
+import { lastUsableDay } from "@winning/core/time/format.js";
+import type { MyChild } from "@winning/shared/mypage/children.js";
 import { Link } from "react-router";
-import { lastUsableDay } from "#core/time/format.js";
-import type { MyChild } from "#shared/mypage/children.js";
 import {
   Popover,
   PopoverContent,

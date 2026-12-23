@@ -1,6 +1,7 @@
 // GET /api/goal/admin/students/:id 계약 검증. 학생 한 명의 goal_students, goal_student_state, profiles,
 // goal_probability_logs 와 슬롯별 현재 컷을 돌려준다. 읽기 전용(구 RLS 에 쓰기 정책 없음).
 
+import { goalStudentDetailResponse } from "@winning/shared/goal/admin-students.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { seedAdmin } from "#api/_lib/admin-sections/sectionTestKit.js";
 import {
@@ -13,7 +14,6 @@ import {
   type GoalDb,
 } from "#api/_lib/goal/adminStudentsTestKit.js";
 import { callHandler } from "#api/_lib/tenantRoute.testkit.js";
-import { goalStudentDetailResponse } from "#shared/goal/admin-students.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

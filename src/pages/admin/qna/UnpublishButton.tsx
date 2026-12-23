@@ -1,4 +1,4 @@
-import type { AdminQnaDetail } from "#shared/qna/admin.js";
+import type { AdminQnaDetail } from "@winning/shared/qna/admin.js";
 import { useRunAction } from "@/pages/admin/qna/useRunAction";
 import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
 import { ActionButton } from "@/pages/admin/shared/formFields";

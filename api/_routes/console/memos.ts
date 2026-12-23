@@ -8,6 +8,14 @@
 // 저장: 작성자는 교사이고 본사 대행 중이면 대행 세션이다(결정 63). 같은 작성자의 같은 requestId 는 한 줄만 남는다(UNIQUE).
 // 같은 내용이면 저장된 메모를 그대로 돌려주고 감사 로그는 더하지 않으며, 내용이 다르면 422 IDEMPOTENCY_KEY_MISMATCH 다(Idempotency-Key 와 같은 규칙). 범위 밖 학생은 404.
 
+import { MEMO_ERROR } from "@winning/shared/console/contract.js";
+import {
+  memoSaveRequestSchema,
+  type memoSaveResponseSchema,
+  memosQuerySchema,
+  type memosResponseSchema,
+} from "@winning/shared/console/memos.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import type { z } from "zod";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import { loadTenant } from "#api/_lib/console/directory.js";
@@ -23,14 +31,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import { MEMO_ERROR } from "#shared/console/contract.js";
-import {
-  memoSaveRequestSchema,
-  type memoSaveResponseSchema,
-  memosQuerySchema,
-  type memosResponseSchema,
-} from "#shared/console/memos.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const guard = consoleAuth({
   unhandledMessage: "메모를 처리하지 못했습니다.",

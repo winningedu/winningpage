@@ -3,6 +3,20 @@
 
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import { normalizeClassName } from "@winning/core/console/className.js";
+import type { Tables } from "@winning/core/db/database.types.js";
+import { SCHOOL_GRADES } from "@winning/shared/common/grades.js";
+import { MOBILE_PATTERN } from "@winning/shared/common/phone.js";
+import type {
+  importRequestSchema,
+  importResponseSchema,
+} from "@winning/shared/console/teachers/import.js";
+import type {
+  importReasonSchema,
+  importRowSchema,
+  importVerdictSchema,
+} from "@winning/shared/console/teachers/import-preview.js";
 import type { z } from "zod";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import {
@@ -12,20 +26,6 @@ import {
   TEACHERS_RESOURCE_KEY,
 } from "#api/_lib/console/teacherAccounts.js";
 import type { ConsoleAuditCtx } from "#api/_lib/console/types.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import { normalizeClassName } from "#core/console/className.js";
-import type { Tables } from "#core/db/database.types.js";
-import { SCHOOL_GRADES } from "#shared/common/grades.js";
-import { MOBILE_PATTERN } from "#shared/common/phone.js";
-import type {
-  importRequestSchema,
-  importResponseSchema,
-} from "#shared/console/teachers/import.js";
-import type {
-  importReasonSchema,
-  importRowSchema,
-  importVerdictSchema,
-} from "#shared/console/teachers/import-preview.js";
 
 type ImportRowInput = z.output<typeof importRowSchema>;
 type ImportRequest = z.output<typeof importRequestSchema>;

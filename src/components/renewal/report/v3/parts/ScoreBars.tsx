@@ -1,4 +1,4 @@
-import type { ScoreBar } from "#core/diagnosis-v3/types.js";
+import type { ScoreBar } from "@winning/core/diagnosis-v3/types.js";
 import CopyText from "@/components/renewal/report/v3/parts/CopyText";
 import { joinCopyLines } from "@/components/renewal/report/v3/parts/lineBreak";
 import StatusBadge, {

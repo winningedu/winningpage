@@ -5,7 +5,7 @@ import type {
   PreviewResult,
   PreviewRow,
   PreviewSlot,
-} from "#shared/console/school-year/rollover/preview.js";
+} from "@winning/shared/console/school-year/rollover/preview.js";
 import {
   Table,
   TableBody,

@@ -4,18 +4,18 @@
 // 필터와 쪽은 쿼리스트링에 둔다.
 
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
 import {
   ADMISSION_GRADES,
   type AdmissionItem,
   admissionResponseSchema,
-} from "#shared/console/admission-coaching.js";
+} from "@winning/shared/console/admission-coaching.js";
 import {
   type CounselStatus,
   counselStatusResponseSchema,
-} from "#shared/console/counsel-status.js";
-import { PAGE_SIZE_DEFAULT } from "#shared/console/students.js";
+} from "@winning/shared/console/counsel-status.js";
+import { PAGE_SIZE_DEFAULT } from "@winning/shared/console/students.js";
+import { useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import {
   Table,

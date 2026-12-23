@@ -5,6 +5,11 @@
 // 학생이 쓰지 않는 서비스는 404 SERVICE_NOT_USED 다(그 카드에는 상세 버튼이 없다).
 // 여는 일은 접근 로그에 남기고(결정 66) 남기지 못하면 500 이다.
 
+import {
+  coachingServiceQuerySchema,
+  type coachingServiceResponseSchema,
+} from "@winning/shared/console/coaching/service.js";
+import { COACHING_ERROR } from "@winning/shared/console/contract.js";
 import type { z } from "zod";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import { buildCoaching } from "#api/_lib/console/coachingBuild.js";
@@ -17,11 +22,6 @@ import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
-import {
-  coachingServiceQuerySchema,
-  type coachingServiceResponseSchema,
-} from "#shared/console/coaching/service.js";
-import { COACHING_ERROR } from "#shared/console/contract.js";
 
 const guard = consoleAuth({
   unhandledMessage: "서비스 상세를 불러오지 못했습니다.",

@@ -1,5 +1,9 @@
 // GET, PATCH /api/console/org-info 계약 검증(W17, 교 #230, #231). 최종확인 전에는 학교 관리자가 고치고, 이후에는 조회만 된다.
 
+import {
+  orgInfoPatchResponseSchema,
+  orgInfoResponseSchema,
+} from "@winning/shared/console/org-info.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -8,10 +12,6 @@ import {
   createKitState,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import {
-  orgInfoPatchResponseSchema,
-  orgInfoResponseSchema,
-} from "#shared/console/org-info.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

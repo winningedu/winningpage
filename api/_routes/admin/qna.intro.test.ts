@@ -24,8 +24,8 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => kit.admin,
 }));
 
+import { adminSavedSchema } from "@winning/shared/qna/admin.js";
 import { app } from "#api/_routes/app.js";
-import { adminSavedSchema } from "#shared/qna/admin.js";
 
 const HQ = "20000000-0000-4000-8000-000000000001";
 const SUSPENDED = "20000000-0000-4000-8000-000000000002";

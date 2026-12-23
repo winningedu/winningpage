@@ -1,8 +1,11 @@
 // 리포트 읽기와 자동 만들기(명세 No.133, 201). 저장된 리포트가 없으면(404) 한 번만 자동으로 만든다.
 // 실패해도 최종 저장은 그대로이고, 다시 만들기만 사람이 누른다(자동 재시도 없음).
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type {
+  ReportPayload,
+  ReportView,
+} from "@winning/core/selfeval/reportTypes.js";
 import { useEffect, useRef, useState } from "react";
-import type { ReportPayload, ReportView } from "#core/selfeval/reportTypes.js";
 import { useSession } from "@/context/SessionContext";
 import { buildReport } from "@/lib/selfeval/api";
 import {

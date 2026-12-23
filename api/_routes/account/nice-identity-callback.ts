@@ -22,6 +22,14 @@
 //    않는다. consumed_at을 찍는 주체가 없으므로, 지금은 "인증을 했다"는 사실만
 //    남고 가입 절차를 강제하지는 못한다.
 
+import {
+  NICE_CALLBACK_REASON,
+  NICE_IDENTITY_MESSAGE_TYPE,
+  NICE_IDENTITY_STORAGE_KEY,
+  niceCallbackInputSchema,
+  type niceCallbackPayloadSchema,
+} from "@winning/shared/account/nice-identity-callback.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import type { Context } from "hono";
 import type { z } from "zod";
 import { errorMessage, readErrorProp } from "#api/_lib/account/niceError.js";
@@ -35,14 +43,6 @@ import {
   parseNiceBirthDate,
 } from "#api/_lib/niceIdentity.js";
 import { getEnv } from "#api/_lib/supabaseAdmin.js";
-import {
-  NICE_CALLBACK_REASON,
-  NICE_IDENTITY_MESSAGE_TYPE,
-  NICE_IDENTITY_STORAGE_KEY,
-  niceCallbackInputSchema,
-  type niceCallbackPayloadSchema,
-} from "#shared/account/nice-identity-callback.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 type Payload = z.output<typeof niceCallbackPayloadSchema>;
 

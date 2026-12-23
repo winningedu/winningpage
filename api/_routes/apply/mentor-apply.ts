@@ -21,7 +21,7 @@
 //
 // 실패는 problem 이다. code 가 옛 reason, detail 이 화면에 보일 문구이고, 어느 항목
 // 문제인지는 field, 다시 시도할 수 있는 초는 retry_after 확장 멤버로 실린다.
-// 성공은 { application_id } 다. code 목록은 shared/apply/mentor-apply.ts 에 있다.
+// 성공은 { application_id } 다. code 목록은 packages/shared/apply/mentor-apply.ts 에 있다.
 //
 // ⚠️ 휴대폰 인증은 이 요청 **이전에** /api/send-phone-code(purpose:'mentor_apply')
 //    와 /api/verify-phone-code 로 끝나 있어야 한다. 이 라우트가 consumed_at 을 소비한다.
@@ -32,6 +32,12 @@
 //
 // RLS 거울: 이 쓰기는 원래도 service_role 이었다(브라우저에서 mentor_applications 로 직접 쓰지 않는다).
 
+import {
+  MENTOR_APPLY_ERROR,
+  mentorApplyBody,
+  type mentorApplyResponseSchema,
+} from "@winning/shared/apply/mentor-apply.js";
+import { isRecord } from "@winning/shared/common/isRecord.js";
 import type { z } from "zod";
 import { publicFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
@@ -52,12 +58,6 @@ import {
   maskPhone,
   normalizePhone,
 } from "#api/_lib/phoneCode.js";
-import {
-  MENTOR_APPLY_ERROR,
-  mentorApplyBody,
-  type mentorApplyResponseSchema,
-} from "#shared/apply/mentor-apply.js";
-import { isRecord } from "#shared/common/isRecord.js";
 
 type Response = z.output<typeof mentorApplyResponseSchema>;
 

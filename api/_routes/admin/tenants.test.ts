@@ -1,6 +1,10 @@
 // /api/admin/tenants 계약 검증. GET 은 메뉴 tenants view 이상으로 기관 목록과 유예일수를 { items, graceDays } 로 돌려주고,
 // POST 는 edit 로 fn_create_tenant 를 관리자 본인 토큰 클라이언트로 불러 새 기관을 만든다(최고 관리자 게이트와 created_by 가 auth.uid() 를 쓴다).
 
+import {
+  tenantListSchema,
+  tenantRowSchema,
+} from "@winning/shared/tenants/contract.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createSectionAdmin,
@@ -13,7 +17,6 @@ import {
   createKitState,
   type KitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import { tenantListSchema, tenantRowSchema } from "#shared/tenants/contract.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
@@ -41,7 +44,7 @@ vi.mock("#api/_lib/supabaseUser.js", () => ({
   },
 }));
 
-vi.mock("#core/sites/sites.js", () => ({
+vi.mock("@winning/core/sites/sites.js", () => ({
   SITES: {
     schoolmentor: {
       features: {

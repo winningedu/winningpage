@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { meResponse } from "@winning/shared/enrollment/me.js";
 import { useCallback } from "react";
-import { meResponse } from "#shared/enrollment/me.js";
 import { requireSession } from "@/components/enrollment/requireSession";
 import type { MyEnrollmentState } from "@/components/enrollment/types";
 import { site } from "@/config/site";

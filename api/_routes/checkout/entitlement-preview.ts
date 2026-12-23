@@ -1,11 +1,16 @@
 // GET /api/checkout/entitlement-preview?orderId=&productIds=
 // Authorization: Bearer <access_token>, X-Time-Zone
 //
-// 결제 전에 보이는 이용기간의 끝(PRD-04#5.6, 10.6). 계약은 shared/checkout/entitlement-preview.ts 다.
+// 결제 전에 보이는 이용기간의 끝(PRD-04#5.6, 10.6). 계약은 packages/shared/checkout/entitlement-preview.ts 다.
 // 날짜는 부여와 같은 DB 함수가 내고 여기서는 계산하지 않는다. 시간대는 결제 승인이 구매자 시간대로 저장할 브라우저 값이다.
 //
 //   200 { items }   400 VALIDATION_FAILED, TIME_ZONE_REQUIRED   401 UNAUTHENTICATED   404 ORDER_NOT_FOUND   500
 
+import { CHECKOUT_CODE } from "@winning/shared/checkout/codes.js";
+import {
+  entitlementPreviewQuery,
+  type entitlementPreviewResponse,
+} from "@winning/shared/checkout/entitlement-preview.js";
 import type { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
@@ -13,11 +18,6 @@ import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
 import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
-import { CHECKOUT_CODE } from "#shared/checkout/codes.js";
-import {
-  entitlementPreviewQuery,
-  type entitlementPreviewResponse,
-} from "#shared/checkout/entitlement-preview.js";
 
 interface PreviewPeriod {
   program_name: string;

@@ -19,8 +19,11 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => kit.admin,
 }));
 
+import {
+  pageListSchema,
+  pageSchema,
+} from "@winning/shared/premium-book/contract.js";
 import { app } from "#api/_routes/app.js";
-import { pageListSchema, pageSchema } from "#shared/premium-book/contract.js";
 
 const handler = { app, path: "/api/admin/premium-book/pages" };
 

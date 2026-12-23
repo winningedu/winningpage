@@ -1,9 +1,18 @@
 // POST /api/enrollment/self-assign  { grade, groupName?, className, number? }
 //
-// 학급이 비어 있는 학생이 스스로 학급과 번호를 정한다(사 #109). 계약은 shared/enrollment/self-assign.ts 다.
+// 학급이 비어 있는 학생이 스스로 학급과 번호를 정한다(사 #109). 계약은 packages/shared/enrollment/self-assign.ts 다.
 // fn_enrollment_join 은 service_role 전용이다. 학생 id 는 토큰에서, 기관은 학생 프로필에서 서버가 정해
 // 넘기고 본문의 id 는 쓰지 않는다. 이미 학급이 있으면 DB 가 막는다(WC079).
 
+import { normalizeClassName } from "@winning/core/console/className.js";
+import {
+  isEnrollmentGrade,
+  isEnrollmentNumber,
+} from "@winning/core/console/enrollmentInput.js";
+import {
+  selfAssignBody,
+  type selfAssignResponse,
+} from "@winning/shared/enrollment/self-assign.js";
 import type { z } from "zod";
 import { loadTenant } from "#api/_lib/console/directory.js";
 import { enrollmentRpcProblem } from "#api/_lib/console/enrollmentErrors.js";
@@ -12,15 +21,6 @@ import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { isSchoolmentorSite } from "#api/_lib/site.js";
-import { normalizeClassName } from "#core/console/className.js";
-import {
-  isEnrollmentGrade,
-  isEnrollmentNumber,
-} from "#core/console/enrollmentInput.js";
-import {
-  selfAssignBody,
-  type selfAssignResponse,
-} from "#shared/enrollment/self-assign.js";
 
 interface SelfAssign {
   grade: string;

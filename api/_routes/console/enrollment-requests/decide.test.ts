@@ -1,9 +1,9 @@
 // POST /api/console/enrollment-requests/decide 계약 검증.
 // 승인자 판정(도착 학급 담임, 없으면 학교 관리자나 대행)은 fn_decide_enrollment_change 가 한다. 여기서는 위임과 매핑, 로그를 본다.
 
+import { decideResponseSchema } from "@winning/shared/console/enrollment-requests/decide.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
-import { decideResponseSchema } from "#shared/console/enrollment-requests/decide.js";
 
 type Row = Record<string, unknown>;
 

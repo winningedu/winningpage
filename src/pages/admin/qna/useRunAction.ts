@@ -1,4 +1,4 @@
-import { QNA_ADMIN_ERROR } from "#shared/qna/admin.js";
+import { QNA_ADMIN_ERROR } from "@winning/shared/qna/admin.js";
 import { ApiError } from "@/lib/http/client";
 import { type QnaAction, useQnaAction } from "@/pages/admin/qna/api";
 import {

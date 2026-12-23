@@ -1,14 +1,14 @@
 // POST /api/selfeval/pick-records: 연계 판정과 목록, 연계 편집, 선택, 직접 입력. Hono 라우트를 루트 앱으로 부른다.
-// DB 계층과 모델은 가짜로 바꾼다. 성공 응답은 계약 스키마(shared/selfeval/pick.ts)로 읽어 서버와 브라우저가 같은 모양인지 본다.
+// DB 계층과 모델은 가짜로 바꾼다. 성공 응답은 계약 스키마(packages/shared/selfeval/pick.ts)로 읽어 서버와 브라우저가 같은 모양인지 본다.
 
-import { beforeEach, describe, expect, test, vi } from "vitest";
-import { callRoute, createAdminFake } from "#api/_lib/adminRoute.testkit.js";
 import {
   pickLinkResponseSchema,
   pickListResponseSchema,
   pickManualResponseSchema,
   pickSelectResponseSchema,
-} from "#shared/selfeval/pick.js";
+} from "@winning/shared/selfeval/pick.js";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { callRoute, createAdminFake } from "#api/_lib/adminRoute.testkit.js";
 
 const m = vi.hoisted(() => ({
   state: { admin: null as unknown },

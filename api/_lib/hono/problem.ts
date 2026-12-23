@@ -1,6 +1,11 @@
 // Hono 쪽 problem 응답. 바디는 sendError(..., "problem") 와 같은 problemBody 가 만든다(키 순서, code, 문구까지 같다).
 // c.body 로 만들어 미들웨어가 c.header 로 건 헤더(옵션 headers 등)가 오류 응답에도 실린다.
 
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
+import {
+  PROBLEM_CONTENT_TYPE,
+  type ProblemFieldError,
+} from "@winning/shared/http/problem.js";
 import type { Context, Handler, NotFoundHandler } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import {
@@ -8,11 +13,6 @@ import {
   VALIDATION_FAILED_MESSAGE,
 } from "#api/_lib/httpResponse.js";
 import { QA_ACCOUNT_MESSAGE, qaBlockedExtra } from "#api/_lib/qaAccount.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
-import {
-  PROBLEM_CONTENT_TYPE,
-  type ProblemFieldError,
-} from "#shared/http/problem.js";
 
 /** 핸들러와 미들웨어가 던지면 onError(handleError)가 problem 응답으로 바꾼다. */
 export class ProblemError extends Error {

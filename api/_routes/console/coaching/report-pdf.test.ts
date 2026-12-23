@@ -1,6 +1,12 @@
 // POST /api/console/coaching/report-pdf 계약 검증. 학습진단 리포트 PDF 내려받기: 열람 범위, 감사 행 먼저, 열람자 워터마크, 오류 모양.
 // 브라우저 렌더는 mock 이다(실제 렌더는 scripts/dev/report-pdf-smoke.mts).
 
+import { scoreDiagnosisV3 } from "@winning/core/diagnosis-v3/index.js";
+import {
+  CALC_EXAMPLE_CONTEXT,
+  validAnswers,
+} from "@winning/core/diagnosis-v3/testFixtures.js";
+import { SCHEMA_VERSION } from "@winning/core/diagnosis-v3/version.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
 import {
@@ -9,12 +15,6 @@ import {
   matchRows,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import { scoreDiagnosisV3 } from "#core/diagnosis-v3/index.js";
-import {
-  CALC_EXAMPLE_CONTEXT,
-  validAnswers,
-} from "#core/diagnosis-v3/testFixtures.js";
-import { SCHEMA_VERSION } from "#core/diagnosis-v3/version.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

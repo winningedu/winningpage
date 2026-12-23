@@ -1,6 +1,7 @@
 // 성장설계 리포트 한 단계 진행 서비스. api/growth/report 핸들러와 크론(growth-resume)이 함께 쓴다.
 // HTTP 를 모른다. 결과는 AdvanceOutcome 으로 돌려주고 응답 매핑은 호출자가 한다.
 
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
 import type { callStructured } from "#api/_lib/ai/gemini.js";
 import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
 import { notifyGrowthReportDone } from "#api/_lib/growth/report/notify.js";
@@ -43,7 +44,6 @@ import {
 import { isSchoolmentorSite } from "#api/_lib/site.js";
 import { tenantReasonOf } from "#api/_lib/tenantUsage.js";
 import type { Db } from "#api/_lib/types.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
 
 export interface AdvanceDeps {
   callStructured: typeof callStructured;

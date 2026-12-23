@@ -1,5 +1,5 @@
-import { HIGH_GRADES } from "#shared/common/grades.js";
-import type { SessionBasics } from "#shared/selfeval/session.js";
+import { HIGH_GRADES } from "@winning/shared/common/grades.js";
+import type { SessionBasics } from "@winning/shared/selfeval/session.js";
 import type { ApiResult } from "@/lib/growth/apiResult";
 import { DEFAULT_TARGET_CHARS } from "@/lib/selfeval/constants";
 import type {

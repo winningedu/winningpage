@@ -2,7 +2,7 @@
 // 이전 결과는 api/_lib/payment/recorded/request-enrollment.json, 이전 바디에서 새 바디로 가는 매핑은 api/_lib/payment/requestEnrollment.scenarios.testkit.ts 의 next 표다(브라우저 작업이 읽는다).
 // Hono 규칙이 강제하는 차이:
 //   1. 인증이 상품 검사보다 먼저다. 이전은 상품이 없으면(400) 토큰 검사 전에 끝났고 401 문구가 둘(로그인 필요, 만료)이었다. 이제 토큰이 없거나 틀리면 항상 401 "로그인이 필요합니다." 다.
-//   2. 오류 바디가 { error } 에서 problem 으로 바뀐다(code 는 shared/payment/request-enrollment.ts).
+//   2. 오류 바디가 { error } 에서 problem 으로 바뀐다(code 는 packages/shared/payment/request-enrollment.ts).
 //      no_linked_parent, duplicate_open_request, addon_requires_live_grant 는 이전 바디에 한국어 문구가 없어 새 문장을 쓴다. 브라우저는 error 문자열이 아니라 code 로 가른다.
 //   3. Idempotency-Key 헤더가 없으면 400, 같은 키 재요청은 첫 응답을 돌려주고 주문을 다시 만들지 않으며, 처리 중이면 409, 다른 본문이면 422 다.
 //   4. 405 에 Allow 헤더가 붙는다. items 가 배열이 아니면 400 VALIDATION_FAILED 다(이전은 상품 없음 400).

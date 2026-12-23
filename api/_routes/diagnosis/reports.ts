@@ -3,18 +3,18 @@
 //
 // 한 프로필의 학습진단 리포트 목록(최신순, payload 제외). 옛 브라우저 호출(diagnosis_reports select)을 옮긴 것이다.
 // 행 범위는 RLS 정책 "diagnosis_reports select own linked admin" 과 같다: 본인, 승인된 연결의 학부모, 관리자.
-// 권한이 없으면 RLS 가 빈 결과를 주던 것처럼 오류 없이 빈 목록이다. 계약은 shared/diagnosis/reports.ts.
+// 권한이 없으면 RLS 가 빈 결과를 주던 것처럼 오류 없이 빈 목록이다. 계약은 packages/shared/diagnosis/reports.ts.
 
+import {
+  reportsQuery,
+  type reportsResponse,
+} from "@winning/shared/diagnosis/reports.js";
 import type { z } from "zod";
 import { canReadDiagnosisReports } from "#api/_lib/diagnosis/reportAccess.js";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import {
-  reportsQuery,
-  type reportsResponse,
-} from "#shared/diagnosis/reports.js";
 
 const guard = user({
   unhandledMessage: "학습진단 리포트 목록을 불러오지 못했습니다.",

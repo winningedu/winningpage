@@ -3,6 +3,12 @@
 // 선생님 비밀번호 찾기(결정 103). 휴대폰 인증(reset_password 목적)으로 번호 소유를 증명한 뒤
 // 아이디와 번호가 같은 교사의 비밀번호를 새로 정한다.
 
+import {
+  TEACHER_RESET_BAD_REQUEST_MESSAGE,
+  TEACHER_RESET_ERROR,
+  teacherResetPasswordBody,
+  type teacherResetPasswordResponseSchema,
+} from "@winning/shared/auth/teacher-reset-password.js";
 import type { z } from "zod";
 import { createLoginAuthClient } from "#api/_lib/auth/login.js";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
@@ -32,12 +38,6 @@ import {
   PASSWORD_PWNED_CODE,
   PWNED_PASSWORD_MESSAGE,
 } from "#api/_lib/pwnedPassword.js";
-import {
-  TEACHER_RESET_BAD_REQUEST_MESSAGE,
-  TEACHER_RESET_ERROR,
-  teacherResetPasswordBody,
-  type teacherResetPasswordResponseSchema,
-} from "#shared/auth/teacher-reset-password.js";
 
 // verify-phone-code 가 verified_at 을 찍은 뒤 이 창 안에서만 재설정을 허용한다(reset-password-by-phone.ts 와 같은 값).
 const VERIFICATION_WINDOW_MS = 10 * 60 * 1000;

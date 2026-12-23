@@ -1,5 +1,5 @@
 // Pages 12 to 15: weekly planner (22_리포트요소 r109-r113).
-import type { PlannerPage as PlannerData } from "#core/diagnosis-v3/types.js";
+import type { PlannerPage as PlannerData } from "@winning/core/diagnosis-v3/types.js";
 import {
   Bullets,
   PageEyebrow,

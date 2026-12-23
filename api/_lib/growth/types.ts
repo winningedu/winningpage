@@ -1,5 +1,12 @@
 // 성장설계 공용 타입. 여러 모듈이 같은 유니온을 각자 정의하지 않도록 한곳에 둔다.
 
+import type { Tables } from "@winning/core/db/database.types.js";
+import type {
+  surveyAnswersSchema,
+  surveyPickSchema,
+  surveyQuestionSchema,
+  surveyValueSchema,
+} from "@winning/shared/growth/survey.js";
 import type { z } from "zod";
 import type { AxisVerdict } from "#api/_lib/growth/axes.js";
 import type { ConsistencyVerdict } from "#api/_lib/growth/consistency.js";
@@ -11,13 +18,6 @@ import type {
   SectionBadge,
   SectionFormat,
 } from "#api/_lib/growth/sections.js";
-import type { Tables } from "#core/db/database.types.js";
-import type {
-  surveyAnswersSchema,
-  surveyPickSchema,
-  surveyQuestionSchema,
-  surveyValueSchema,
-} from "#shared/growth/survey.js";
 
 /** 등급 체계: 5등급제(2025학년도 이후 입학) / 9등급제(2024학년도 이전 입학) */
 export type GradeSystem = "five" | "nine";

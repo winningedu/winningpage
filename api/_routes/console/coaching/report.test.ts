@@ -1,5 +1,12 @@
 // GET /api/console/coaching/report 계약 검증(W9b 리포트 보기 전용). 글만 돌려주고 열람마다 report_view 를 남긴다.
 
+import { scoreDiagnosisV3 } from "@winning/core/diagnosis-v3/index.js";
+import {
+  CALC_EXAMPLE_CONTEXT,
+  validAnswers,
+} from "@winning/core/diagnosis-v3/testFixtures.js";
+import { SCHEMA_VERSION } from "@winning/core/diagnosis-v3/version.js";
+import { coachingReportResponseSchema } from "@winning/shared/console/coaching/report.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -11,13 +18,6 @@ import {
 } from "#api/_lib/console/consoleTestKit.js";
 import { buildReport } from "#api/_lib/selfeval/report/build.js";
 import { sampleInput } from "#api/_lib/selfeval/report/sample.testkit.js";
-import { scoreDiagnosisV3 } from "#core/diagnosis-v3/index.js";
-import {
-  CALC_EXAMPLE_CONTEXT,
-  validAnswers,
-} from "#core/diagnosis-v3/testFixtures.js";
-import { SCHEMA_VERSION } from "#core/diagnosis-v3/version.js";
-import { coachingReportResponseSchema } from "#shared/console/coaching/report.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

@@ -1,15 +1,15 @@
 // POST /api/selfeval/manual-logs: Hono 라우트를 루트 앱으로 부른다. 이용권 확인, 모양 검사, 학생에게 보이는 규칙 코드, 동작별 응답을 본다.
-// DB 계층과 모델은 가짜로 바꾸고 성공 본문은 계약 스키마(shared/selfeval/manual-logs)로 읽는다.
+// DB 계층과 모델은 가짜로 바꾸고 성공 본문은 계약 스키마(packages/shared/selfeval/manual-logs)로 읽는다.
 
-import { beforeEach, describe, expect, test, vi } from "vitest";
-import { callRoute } from "#api/_lib/adminRoute.testkit.js";
-import type { MemoRow } from "#api/_lib/selfeval/manualLogsRun.js";
 import {
   manualLogsDeleteResponseSchema,
   manualLogsListResponseSchema,
   manualLogsMemoResponseSchema,
   manualLogsUploadResponseSchema,
-} from "#shared/selfeval/manual-logs.js";
+} from "@winning/shared/selfeval/manual-logs.js";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import type { MemoRow } from "#api/_lib/selfeval/manualLogsRun.js";
 
 const m = vi.hoisted(() => ({
   state: { supabase: null as unknown },

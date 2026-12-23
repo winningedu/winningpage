@@ -1,6 +1,7 @@
 // POST /api/console/classes/delete 계약 검증(QA 51, 빈 반 삭제). 학교 관리자와 본사 대행만.
 // 검사와 삭제는 fn_class_delete 한 문장이라, 그 사이에 학생이 들어와도 비어 있지 않은 반은 지워지지 않는다.
 
+import { deleteResponseSchema } from "@winning/shared/console/classes/delete.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -10,7 +11,6 @@ import {
   matchRows,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import { deleteResponseSchema } from "#shared/console/classes/delete.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

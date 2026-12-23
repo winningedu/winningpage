@@ -2,6 +2,7 @@
 // 모델 한 번의 응답에 1차(핵심과 후보)와 2차(1차를 통과한 기록끼리)가 함께 온다.
 // 모델은 후보만 내고, 인정은 acceptLink 가 코드로 정한다.
 
+import { isRecord } from "@winning/shared/common/isRecord.js";
 import {
   AREA_LABELS,
   CREATIVE_SUBJECT_LINK_TYPES,
@@ -22,7 +23,6 @@ import type {
   RecordLink,
   ValidationIssue,
 } from "#api/_lib/selfeval/types.js";
-import { isRecord } from "#shared/common/isRecord.js";
 
 export interface LinkPromptInput {
   core: ActivityRecordLike;

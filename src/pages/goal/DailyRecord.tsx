@@ -1,10 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router";
 import {
   formatCooldownUnlockLabel,
   formatTodayDateMeta,
-} from "#core/goal/planUtils.js";
+} from "@winning/core/goal/planUtils.js";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router";
 import RecordCooldownSummary from "@/components/goal/dashboard/RecordCooldownSummary";
 import GoalPageHeader from "@/components/goal/GoalPageHeader";
 import ChipSelectSection from "@/components/goal/study/ChipSelectSection";

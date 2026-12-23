@@ -1,13 +1,13 @@
 // 성장설계 학생 조사 24문항 정의와 검증, 병합, 답변 집계(명세 No.30, 35, 36, 142).
 // 순수 함수만 다루며 DB와 네트워크에 의존하지 않는다.
 
+import { isRecord } from "@winning/shared/common/isRecord.js";
 import type {
   SurveyAnswers,
   SurveyPick,
   SurveyQuestion,
   SurveyValue,
 } from "#api/_lib/growth/types.js";
-import { isRecord } from "#shared/common/isRecord.js";
 
 export type SurveyPatchResult =
   | { ok: true; patch: SurveyAnswers }

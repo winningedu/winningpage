@@ -2,8 +2,8 @@
 
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
+import { formatDateTimeDotted } from "@winning/core/time/format.js";
 import { afterEach, expect, test } from "vitest";
-import { formatDateTimeDotted } from "#core/time/format.js";
 import LedgerDetailDialog from "@/pages/admin/revenue/LedgerDetailDialog";
 
 afterEach(cleanup);

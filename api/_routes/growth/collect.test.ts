@@ -1,14 +1,14 @@
 // POST /api/growth/collect: Hono 라우트를 루트 앱으로 부른다.
 // DB 와 Storage 에 묶인 함수(collectDb, extractRunner)는 가짜로 바꿔 분기와 응답 모양을 본다.
 
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { callRoute, createAdminFake } from "#api/_lib/adminRoute.testkit.js";
 import {
   collectCommitResponseSchema,
   collectSummaryResponseSchema,
   extractResponseSchema,
   uploadUrlResponseSchema,
-} from "#shared/growth/collect.js";
+} from "@winning/shared/growth/collect.js";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { callRoute, createAdminFake } from "#api/_lib/adminRoute.testkit.js";
 
 const REPORT_ID = "123e4567-e89b-12d3-a456-426614174000";
 const UPLOAD_ID = "223e4567-e89b-12d3-a456-426614174000";

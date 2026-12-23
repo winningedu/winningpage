@@ -2,20 +2,20 @@
 // 폼 입력(draft)은 회원 상세(MemberDetail)가 들고 있어 탭을 오가도 남는다. 상담자 후보는 폼을 열 때만 읽는다.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { formatDateTimeDotted } from "#core/time/format.js";
+import { formatDateTimeDotted } from "@winning/core/time/format.js";
 import {
   localDateTimeIn,
   localDateTimeToUtc,
-} from "#core/time/localDateTime.js";
-import { browserTimeZone } from "#core/time/zone.js";
+} from "@winning/core/time/localDateTime.js";
+import { browserTimeZone } from "@winning/core/time/zone.js";
 import {
   CONSULT_TEAM_NAME,
   type ConsultItem,
   type ConsultKind,
   type ConsultStatus,
   counselorLabel,
-} from "#shared/members/consult.js";
+} from "@winning/shared/members/consult.js";
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

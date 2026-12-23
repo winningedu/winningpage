@@ -1,5 +1,9 @@
-// 관리자 본인 라우트 응답이 브라우저가 검증하는 계약 스키마(shared/admin-me/contract.ts)를 통과하는지 본다.
+// 관리자 본인 라우트 응답이 브라우저가 검증하는 계약 스키마(packages/shared/admin-me/contract.ts)를 통과하는지 본다.
 
+import {
+  adminActivationSchema,
+  adminPermissionsSchema,
+} from "@winning/shared/admin-me/contract.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
@@ -7,10 +11,6 @@ import {
   createKitState,
   type KitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import {
-  adminActivationSchema,
-  adminPermissionsSchema,
-} from "#shared/admin-me/contract.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

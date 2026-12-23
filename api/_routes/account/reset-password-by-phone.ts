@@ -44,6 +44,11 @@
 //   안내한다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  RESET_PASSWORD_ERROR,
+  resetPasswordByPhoneBody,
+  type resetPasswordResponseSchema,
+} from "@winning/shared/account/reset-password-by-phone.js";
 import type { z } from "zod";
 import { toHyphenated } from "#api/_lib/account/toHyphenated.js";
 import { createLoginAuthClient } from "#api/_lib/auth/login.js";
@@ -62,11 +67,6 @@ import {
   PWNED_PASSWORD_MESSAGE,
 } from "#api/_lib/pwnedPassword.js";
 import { isValidPassword } from "#api/_lib/signup/schoolStudent.js";
-import {
-  RESET_PASSWORD_ERROR,
-  resetPasswordByPhoneBody,
-  type resetPasswordResponseSchema,
-} from "#shared/account/reset-password-by-phone.js";
 
 type Response = z.output<typeof resetPasswordResponseSchema>;
 

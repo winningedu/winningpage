@@ -48,13 +48,13 @@ export function getMockPaidOrders(): MockPaidOrder[] {
   ];
 }
 
-import { checkServiceAccessResponse } from "#shared/account/check-service-access.js";
+import { checkServiceAccessResponse } from "@winning/shared/account/check-service-access.js";
 import { api, hasSession } from "@/lib/http/client";
 import { parseTenantReason, type TenantBlockReason } from "@/lib/tenantBlock";
 
 // 이용권 판정은 서버 한 곳(api/_lib/serviceAccess.js hasPaidServiceAccess, program_access +
 // admin_enrollments 조회)이 정본이다. 이 모듈은 그 판정을 다시 구현하지 않고
-// /api/check-service-access를 호출해 물어보기만 한다(api 클라이언트, 계약은 shared/account/check-service-access.ts).
+// /api/check-service-access를 호출해 물어보기만 한다(api 클라이언트, 계약은 packages/shared/account/check-service-access.ts).
 //
 // 과거(2026-08-10 이전) 이 함수는 orders 테이블을 직접 status='paid' + order_name 키워드
 // 매칭으로 조회했다. 서버 규칙(program_access/admin_enrollments 기준)과 완전히 달라서

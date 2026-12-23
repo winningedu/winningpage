@@ -5,16 +5,19 @@
 //
 // 관리자 목록 화면(adminMembers)이 한 번에 쓰는 목록, 권한 묶음 선택지, 메뉴 목록.
 // 최고 관리자 전용 메뉴라 읽기도 최고 관리자만 된다(판정은 admin() 가드의 permission).
-// 응답 모양은 shared/staff/contract.ts 를 따른다.
+// 응답 모양은 packages/shared/staff/contract.ts 를 따른다.
 
+import { mapBounded } from "@winning/core/concurrency/mapBounded.js";
+import type {
+  PermissionItem,
+  StaffList,
+} from "@winning/shared/staff/contract.js";
 import { fetchAllRows } from "#api/_lib/console/paging.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { toItems } from "#api/_lib/staff/permissions.js";
 import { readResources } from "#api/_lib/staff/resources.js";
-import { mapBounded } from "#core/concurrency/mapBounded.js";
-import type { PermissionItem, StaffList } from "#shared/staff/contract.js";
 
 const PERMISSION_READ_LIMIT = 8;
 

@@ -8,6 +8,13 @@
 //   500 INTERNAL_ERROR(카카오 환경변수 없음)
 
 import { randomBytes } from "node:crypto";
+import {
+  KAKAO_ERROR,
+  KAKAO_INTENT,
+  kakaoStartBody,
+  type kakaoStartResponseSchema,
+} from "@winning/shared/auth/kakao.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import type { z } from "zod";
 import { authorizeUrl } from "#api/_lib/auth/kakao/client.js";
 import { setKakaoCookie } from "#api/_lib/auth/kakao/cookie.js";
@@ -19,13 +26,6 @@ import { nodeHeaders } from "#api/_lib/hono/request.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { resolveUser } from "#api/_lib/httpAuth.js";
 import { AUTH_REQUIRED_MESSAGE } from "#api/_lib/httpResponse.js";
-import {
-  KAKAO_ERROR,
-  KAKAO_INTENT,
-  kakaoStartBody,
-  type kakaoStartResponseSchema,
-} from "#shared/auth/kakao.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const guard = publicRoute({
   unhandledMessage:

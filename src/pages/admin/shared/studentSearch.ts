@@ -7,7 +7,7 @@ import {
   type StudentSearchItem,
   type StudentSearchSection,
   studentSearchSchema,
-} from "#shared/student/contract.js";
+} from "@winning/shared/student/contract.js";
 import { api } from "@/lib/http/client";
 
 export type { StudentSearchItem, StudentSearchSection };

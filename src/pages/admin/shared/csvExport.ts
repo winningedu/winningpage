@@ -1,4 +1,4 @@
-import { formatDate, formatDateTimeDotted } from "#core/time/format.js";
+import { formatDate, formatDateTimeDotted } from "@winning/core/time/format.js";
 import type { FieldOption } from "@/pages/admin/types";
 
 // CONFIGS 필드/컬럼이 공유하는 select 옵션 형태 — 문자열 그대로거나 {value,label}.

@@ -1,6 +1,6 @@
+import type { GoalGradeRecord } from "@winning/shared/goal/grades.js";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
-import type { GoalGradeRecord } from "#shared/goal/grades.js";
 import DeltaBadge from "@/components/goal/DeltaBadge";
 import GoalCard from "@/components/goal/GoalCard";
 import GoalCardHeader from "@/components/goal/GoalCardHeader";

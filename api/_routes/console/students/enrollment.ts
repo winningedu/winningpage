@@ -5,6 +5,11 @@
 // 범위 밖 학생과 담당 밖 학급으로의 이동은 404 로 숨긴다. 학급이 비어 있는 올해 학생(풀)은 담임도 자기 담당 학급으로만 배정한다(pool_assign).
 // 이력과 version 검사는 fn_enrollment_update 가 한 트랜잭션으로 처리한다.
 
+import type { Database, Tables } from "@winning/core/db/database.types.js";
+import {
+  enrollmentRequestSchema,
+  type enrollmentResponseSchema,
+} from "@winning/shared/console/students/enrollment.js";
 import type { z } from "zod";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import { loadTenant } from "#api/_lib/console/directory.js";
@@ -17,11 +22,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import type { Database, Tables } from "#core/db/database.types.js";
-import {
-  enrollmentRequestSchema,
-  type enrollmentResponseSchema,
-} from "#shared/console/students/enrollment.js";
 
 type CurrentRow = Pick<
   Tables<"student_enrollments">,

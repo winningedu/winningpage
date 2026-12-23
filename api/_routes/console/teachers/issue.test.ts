@@ -1,5 +1,6 @@
 // POST /api/console/teachers/issue 계약 검증(W16b). 가짜 service_role 클라이언트는 consoleTestKit.
 
+import { issueResponseSchema } from "@winning/shared/console/teachers/issue.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -7,7 +8,6 @@ import {
   createFakeAdmin,
   createKitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import { issueResponseSchema } from "#shared/console/teachers/issue.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

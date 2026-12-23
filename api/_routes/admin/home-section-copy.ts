@@ -1,19 +1,19 @@
 // /api/admin/home-section-copy 아래 홈 섹션 제목 라우트. 관리자 앱(api/_routes/admin/app.ts)이 .route("/home-section-copy", homeSectionCopy) 로 붙인다.
-// 요청 검증과 응답 모양은 shared/home-section-copy/contract.ts 를 따른다.
+// 요청 검증과 응답 모양은 packages/shared/home-section-copy/contract.ts 를 따른다.
 // 홈 섹션 제목(라벨, 큰제목, 중제목) 한 행을 읽고 쓴다. 권한은 섹션마다 다른 메뉴 키를 키 함수로 판정한다(GET view, PUT edit).
 
+import type { AdminMenuKey } from "@winning/shared/admin-permission/menu.js";
+import {
+  type SectionCopy,
+  type SectionKey,
+  sectionCopyBody,
+} from "@winning/shared/home-section-copy/contract.js";
 import type { Context } from "hono";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, notFound } from "#api/_lib/hono/problem.js";
 import { RouteParamError } from "#api/_lib/hono/routeParam.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import type { AdminMenuKey } from "#shared/admin-permission/menu.js";
-import {
-  type SectionCopy,
-  type SectionKey,
-  sectionCopyBody,
-} from "#shared/home-section-copy/contract.js";
 
 // 섹션 키에서 메뉴 키. 라벨(eyebrow)은 랜딩에서 services, mentor 만 그린다.
 const SECTIONS = {

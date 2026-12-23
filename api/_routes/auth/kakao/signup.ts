@@ -12,6 +12,12 @@
 //   409 KAKAO_PENDING_MODE_MISMATCH / KAKAO_ALREADY_SIGNED_UP / 학생 가입 확정 오류
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  KAKAO_ERROR,
+  KAKAO_PENDING_MODE,
+  kakaoSignupBody,
+  type kakaoSignupResponseSchema,
+} from "@winning/shared/auth/kakao.js";
 import type { z } from "zod";
 import { auditKakaoLink } from "#api/_lib/auth/kakao/audit.js";
 import {
@@ -40,12 +46,6 @@ import {
   signUpSchoolStudent,
 } from "#api/_lib/signup/schoolStudent.js";
 import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
-import {
-  KAKAO_ERROR,
-  KAKAO_PENDING_MODE,
-  kakaoSignupBody,
-  type kakaoSignupResponseSchema,
-} from "#shared/auth/kakao.js";
 
 type SignupBody = z.output<typeof kakaoSignupBody>;
 type PendingSignup = NonNullable<ReturnType<typeof readKakaoCookie<"pending">>>;

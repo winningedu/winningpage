@@ -7,7 +7,7 @@ export {
   stepStatusLabel,
 } from "@/pages/admin/shared/sessionLabels";
 
-import type { InquirySession } from "#shared/inquiry-session/contract.js";
+import type { InquirySession } from "@winning/shared/inquiry-session/contract.js";
 
 export type InquirySessionItem = InquirySession;
 export type InquiryTerminal = NonNullable<InquirySession["terminal"]>;

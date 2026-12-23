@@ -1,5 +1,6 @@
 // 코칭 문구 엔진 검증(W9). 문구표 r23~r179, r185~r201 의 행마다 설계 문서의 예시 문장과 같은지 본다.
 
+import { COPY_TEXT } from "@winning/core/diagnosis-v3/source/copyText.js";
 import { describe, expect, test } from "vitest";
 import {
   coachingTypeOf,
@@ -35,7 +36,6 @@ import type {
   CoachingMetrics,
   GoalDay,
 } from "#api/_lib/console/types.js";
-import { COPY_TEXT } from "#core/diagnosis-v3/source/copyText.js";
 
 const day = (
   date: string,

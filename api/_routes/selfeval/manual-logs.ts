@@ -8,7 +8,7 @@
 //   set-included  { memoId, included } 근거 포함 여부.
 //   delete        { memoId }
 //
-//   200 { memos[MemoView] } / { memos, personNameDetected } / { memo } / {}  (요청, 응답 계약은 shared/selfeval/manual-logs.ts 다)
+//   200 { memos[MemoView] } / { memos, personNameDetected } / { memo } / {}  (요청, 응답 계약은 packages/shared/selfeval/manual-logs.ts 다)
 //   400 VALIDATION_FAILED (모양) / UPLOAD_INPUT / TEXT_TOO_LONG / TEXT_REQUIRED / FILE_TYPE / FILE_INVALID
 //       / FILE_TOO_LARGE / DATE_REQUIRED / DATE_OUT_OF_YEAR / NO_ACADEMIC_YEAR
 //   403 NO_ENTITLEMENT
@@ -22,6 +22,8 @@
 // 원본 파일은 메모리에서만 다루고 저장하지 않는다. 메모 글은 로그에 남기지 않는다.
 // 업로드 호출 횟수는 DB 함수(fn_selfeval_claim_upload)가 세션당 10번까지 센다.
 
+import { SELFEVAL_ERROR } from "@winning/shared/selfeval/contract.js";
+import { manualLogsBody } from "@winning/shared/selfeval/manual-logs.js";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
@@ -46,8 +48,6 @@ import {
   UPLOAD_ATTEMPT_CAP,
 } from "#api/_lib/selfeval/manualLogsRun.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
-import { SELFEVAL_ERROR } from "#shared/selfeval/contract.js";
-import { manualLogsBody } from "#shared/selfeval/manual-logs.js";
 
 const NOT_OPEN = "이미 닫힌 세션이에요.";
 

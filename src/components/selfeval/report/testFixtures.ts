@@ -6,7 +6,7 @@ import type {
   ReportCh04Row,
   ReportPayload,
   ReportSentence,
-} from "#core/selfeval/reportTypes.js";
+} from "@winning/core/selfeval/reportTypes.js";
 
 const s = (n: number, text: string, tags: string[]): ReportSentence => ({
   n,

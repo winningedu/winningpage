@@ -6,9 +6,9 @@ import {
   MIN_SUBMISSION_CHARS,
   SECTION_IDS,
   SECTIONS,
-} from "#shared/inquiry/sections.js";
+} from "@winning/shared/inquiry/sections.js";
 
-export type { SectionMeta } from "#shared/inquiry/sections.js";
+export type { SectionMeta } from "@winning/shared/inquiry/sections.js";
 export { MIN_CHARS_SECTION_IDS, MIN_SUBMISSION_CHARS, SECTION_IDS, SECTIONS };
 
 import type { SectionId, SubmissionSections } from "@/lib/inquiry/types";

@@ -1,6 +1,6 @@
+import type { CouponSaveInput } from "@winning/shared/coupon/contract.js";
 import { type ReactNode, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import type { CouponSaveInput } from "#shared/coupon/contract.js";
 import { Button } from "@/components/ui/button";
 import { mappedErrorText, useSaveCoupon } from "@/pages/admin/coupons/api";
 import { COUPON_SAVE_ERROR_TEXT } from "@/pages/admin/coupons/copy";

@@ -1,8 +1,8 @@
 // 성장설계 초기값 채우기(prefill). 다른 서비스 데이터에서 설문, 프로필 초기값을 만든다.
 // 순수 함수. 값이 없으면 undefined 로 비워 둔다(임의 기본값 금지).
 
+import { HIGH_GRADES } from "@winning/shared/common/grades.js";
 import type { HighGrade, SemesterKey } from "#api/_lib/growth/types.js";
-import { HIGH_GRADES } from "#shared/common/grades.js";
 
 type Rec = Record<string, unknown>;
 

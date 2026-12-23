@@ -4,6 +4,11 @@
 // 목표 기록의 주간 창은 학생의 시간대(profiles.time_zone) 하루로 묶는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Tables } from "@winning/core/db/database.types.js";
+import { diffDaysYMD } from "@winning/core/goal/calc/index.js";
+import { deriveGradeSystem } from "@winning/core/goal/report/aggregate.js";
+import { ymdIn } from "@winning/core/time/day.js";
+import { isRecord } from "@winning/shared/common/isRecord.js";
 import {
   mockChangeScore,
   naesinChangeScore,
@@ -36,11 +41,6 @@ import type {
   ServiceKey,
   TopicFit,
 } from "#api/_lib/console/types.js";
-import type { Tables } from "#core/db/database.types.js";
-import { diffDaysYMD } from "#core/goal/calc/index.js";
-import { deriveGradeSystem } from "#core/goal/report/aggregate.js";
-import { ymdIn } from "#core/time/day.js";
-import { isRecord } from "#shared/common/isRecord.js";
 
 type GoalStudentColumns = Pick<
   Tables<"goal_students">,

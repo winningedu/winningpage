@@ -1,12 +1,12 @@
-import { Paperclip, X } from "lucide-react";
-import { type ChangeEvent, useState } from "react";
-import { QNA_ERROR } from "#shared/qna/posts.js";
+import { QNA_ERROR } from "@winning/shared/qna/posts.js";
 import {
   checkUploadFile,
   QNA_POST_FILE_COUNT,
   QNA_POST_TOTAL_BYTES,
   type QnaMime,
-} from "#shared/qna/uploads.js";
+} from "@winning/shared/qna/uploads.js";
+import { Paperclip, X } from "lucide-react";
+import { type ChangeEvent, useState } from "react";
 import { useDiscardUpload, useUploadAttachment } from "@/pages/qna/api";
 import { qnaCodeMessage, qnaErrorMessage } from "@/pages/qna/errors";
 import { mimeOf } from "@/pages/qna/formValues";

@@ -1,5 +1,6 @@
 // GET /api/growth/survey-search: Hono 라우트를 루트 앱으로 부른다. 브라우저가 색인 뷰를 직접 읽던 검색을 서버가 같은 쿼리로 한다.
 
+import { surveySearchResponse } from "@winning/shared/growth/survey-search.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   argsOf,
@@ -9,7 +10,6 @@ import {
   problemCode,
   type Respond,
 } from "#api/_lib/adminRoute.testkit.js";
-import { surveySearchResponse } from "#shared/growth/survey-search.js";
 
 const kit = vi.hoisted(() => ({ supabase: null as unknown }));
 

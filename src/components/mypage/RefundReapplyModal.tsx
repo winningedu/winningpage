@@ -1,9 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
-import type { z } from "zod";
 import {
   type reapplyRefundBody,
   reapplyRefundResponse,
-} from "#shared/mypage/refund.js";
+} from "@winning/shared/mypage/refund.js";
+import type { z } from "zod";
 import MyPageModalShell from "@/components/mypage/MyPageModalShell";
 import ModalFooter from "@/components/mypage/modal/ModalFooter";
 import { ApiError, api } from "@/lib/http/client";

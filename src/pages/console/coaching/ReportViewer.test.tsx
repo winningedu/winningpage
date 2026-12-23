@@ -9,14 +9,14 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { scoreDiagnosisV3 } from "#core/diagnosis-v3/index.js";
+import { scoreDiagnosisV3 } from "@winning/core/diagnosis-v3/index.js";
 import {
   CALC_EXAMPLE_CONTEXT,
   validAnswers,
-} from "#core/diagnosis-v3/testFixtures.js";
-import { SCHEMA_VERSION } from "#core/diagnosis-v3/version.js";
-import { browserTimeZone } from "#core/time/zone.js";
+} from "@winning/core/diagnosis-v3/testFixtures.js";
+import { SCHEMA_VERSION } from "@winning/core/diagnosis-v3/version.js";
+import { browserTimeZone } from "@winning/core/time/zone.js";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeDesign } from "@/components/inquiry/design/designFixture";
 import { SAMPLE_PAYLOAD } from "@/components/selfeval/report/testFixtures";
 import { buildReport } from "@/lib/diagnosisReport";

@@ -1,7 +1,7 @@
 // POST /api/growth/report
 // Authorization: Bearer <access_token>
 //
-// 성장설계 리포트 생성 엔드포인트. 요청 한 번에 한 단계(1~8)를 실행한다(명세 No.75, No.89). 요청, 응답 계약은 shared/growth/report.ts 다.
+// 성장설계 리포트 생성 엔드포인트. 요청 한 번에 한 단계(1~8)를 실행한다(명세 No.75, No.89). 요청, 응답 계약은 packages/shared/growth/report.ts 다.
 // 클라이언트는 응답의 nextStep 으로 다음 단계를 이어서 부른다.
 //
 // 요청  { reportId: uuid, step: 1~8 }
@@ -49,6 +49,11 @@
 // 핸들러는 바디 검증, 회차 조회, advanceStep 호출, 결과의 HTTP 매핑만 한다. 단계 진행 규칙은
 // _lib/growth/report/advance 에, 판단 로직은 _lib/growth/report/reportBody 에 있고 거기서 검증한다.
 
+import { GROWTH_ERROR } from "@winning/shared/growth/contract.js";
+import {
+  reportStepBody,
+  type stepResponseSchema,
+} from "@winning/shared/growth/report.js";
 import type { z } from "zod";
 import { callStructured } from "#api/_lib/ai/gemini.js";
 import { advanceStep } from "#api/_lib/growth/report/advance.js";
@@ -68,11 +73,6 @@ import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import { GROWTH_ERROR } from "#shared/growth/contract.js";
-import {
-  reportStepBody,
-  type stepResponseSchema,
-} from "#shared/growth/report.js";
 
 const guard = user({
   unhandledMessage: "성장설계 리포트 생성에 실패했습니다.",

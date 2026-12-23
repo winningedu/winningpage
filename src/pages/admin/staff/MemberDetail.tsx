@@ -281,7 +281,7 @@ function MemberDetail({
             <Field label="상태">
               <Select
                 value={statusDraft}
-                // 선택지가 계약의 세 값(shared/staff/contract.ts)이라 고른 값은 늘 그 안에 있다.
+                // 선택지가 계약의 세 값(packages/shared/staff/contract.ts)이라 고른 값은 늘 그 안에 있다.
                 onChange={(value) =>
                   setStatusDraft(staffStatusSchema.parse(value))
                 }

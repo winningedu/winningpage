@@ -5,6 +5,13 @@
 // 마감일 입력, 하위 프로그램 확정 수신과 중복 확정 처리), 지표 재계산(저장하지 않고 조회 때
 // 리포트 스냅샷 + 완료 항목으로 계산).
 
+import type { Tables } from "@winning/core/db/database.types.js";
+import type {
+  planGroupSchema,
+  planItemViewSchema,
+  planProgressSchema,
+  programHandoffSchema,
+} from "@winning/shared/growth/plan.js";
 import type { z } from "zod";
 import type {
   Axis,
@@ -12,13 +19,6 @@ import type {
   PlanPriority,
   Track,
 } from "#api/_lib/growth/types.js";
-import type { Tables } from "#core/db/database.types.js";
-import type {
-  planGroupSchema,
-  planItemViewSchema,
-  planProgressSchema,
-  programHandoffSchema,
-} from "#shared/growth/plan.js";
 
 /** 응답용 항목. 마감 상태와 이월 여부를 붙인 모양이다. */
 export type PlanItemView = z.output<typeof planItemViewSchema>;

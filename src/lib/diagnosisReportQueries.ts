@@ -6,13 +6,13 @@
 // 따로 하지 않는다. 권한 없는 attemptId/profileId 로 조회하면 단건은 404(없음과 같다), 목록은 빈 배열이다
 // (에러가 아니다). 화면 쪽 "권한없음" 문구는 그 빈 결과를 보고 판단한다.
 
-import type { z } from "zod";
-import { reportResponse } from "#shared/diagnosis/report.js";
+import { reportResponse } from "@winning/shared/diagnosis/report.js";
 import {
   type reportListItem,
   reportsResponse,
-} from "#shared/diagnosis/reports.js";
-import { studentNameResponse } from "#shared/diagnosis/student-name.js";
+} from "@winning/shared/diagnosis/reports.js";
+import { studentNameResponse } from "@winning/shared/diagnosis/student-name.js";
+import type { z } from "zod";
 import { api } from "@/lib/http/client";
 
 export type DiagnosisReportRow = z.output<typeof reportResponse>;

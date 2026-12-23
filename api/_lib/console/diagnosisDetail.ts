@@ -1,5 +1,10 @@
 // W9a 학습진단 상세 창의 내용. 서비스 상세(serviceDetail.ts)의 학습진단 창이 이 한 곳에서 받아 쓴다.
 
+import { AREAS, P1_CODES, P2_CODES } from "@winning/core/diagnosis-v3/codes.js";
+import type { DiagnosisV3Scores } from "@winning/core/diagnosis-v3/index.js";
+import { numberCell, sheetRows } from "@winning/core/diagnosis-v3/sheet.js";
+import { COPY_TEXT } from "@winning/core/diagnosis-v3/source/copyText.js";
+import type { DiagnosisBar } from "@winning/shared/console/coaching/service.js";
 import {
   EXECUTION_AREAS,
   READINESS_AREAS,
@@ -21,11 +26,6 @@ import type {
   AreaScores,
   DiagnosisAreas,
 } from "#api/_lib/console/types.js";
-import { AREAS, P1_CODES, P2_CODES } from "#core/diagnosis-v3/codes.js";
-import type { DiagnosisV3Scores } from "#core/diagnosis-v3/index.js";
-import { numberCell, sheetRows } from "#core/diagnosis-v3/sheet.js";
-import { COPY_TEXT } from "#core/diagnosis-v3/source/copyText.js";
-import type { DiagnosisBar } from "#shared/console/coaching/service.js";
 
 export interface DiagnosisMetric {
   label: string;

@@ -22,7 +22,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: { get: http.get, post: http.post, patch: http.patch },
 }));
 
-import * as zone from "#core/time/zone.js";
+import * as zone from "@winning/core/time/zone.js";
 import { Toaster, toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/http/client";
 import { callConfirmNotice } from "@/pages/admin/revenue/cashRefundNotice";

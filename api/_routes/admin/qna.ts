@@ -1,23 +1,11 @@
 // /api/admin/qna 아래 온라인문의 관리자 라우트. 관리자 앱(api/_routes/admin/app.ts)이 .route("/qna", qna) 로 붙인다.
-// 요청 검증과 응답 모양은 shared/qna/admin.ts 를 따른다. 권한은 메뉴 qnaPosts(GET view, 쓰기 edit). 조회도 감사 행이 남는다.
+// 요청 검증과 응답 모양은 packages/shared/qna/admin.ts 를 따른다. 권한은 메뉴 qnaPosts(GET view, 쓰기 edit). 조회도 감사 행이 남는다.
 //
 // 글자 그대로인 경로(/assignees, /export)를 /posts/:id 계열보다 먼저 등록한다(검토 15 N13).
 // 담당자 후보와 담당자 지정 검사는 같은 규칙이다: 본사 관리자 = admin_members 상태 active(기관 선생님은 teachers 표라 여기 없다).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { CONSULT_ALERT_RECIPIENTS_KEY } from "#api/_lib/consult/notify.js";
-import { SUPABASE_PAGE_ROWS } from "#api/_lib/db/pageRows.js";
-import { admin } from "#api/_lib/hono/admin.js";
-import { adminFactory } from "#api/_lib/hono/factory.js";
-import {
-  methodNotAllowed,
-  notFound,
-  ProblemError,
-} from "#api/_lib/hono/problem.js";
-import { validate } from "#api/_lib/hono/validate.js";
-import { VALIDATION_FAILED_MESSAGE } from "#api/_lib/httpResponse.js";
-import { notifyQnaAnswered } from "#api/_lib/qna/notify.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import {
   type AdminQnaAlertRecipients,
   type AdminQnaAnswerSaved,
@@ -38,17 +26,29 @@ import {
   adminVersionBody,
   QNA_ADMIN_ERROR,
   type QnaAnswerNotice,
-} from "#shared/qna/admin.js";
+} from "@winning/shared/qna/admin.js";
 import {
   postIdParams,
   QNA_PAGE_SIZE,
   type QnaIntro,
-} from "#shared/qna/posts.js";
+} from "@winning/shared/qna/posts.js";
 import {
   type AttachmentUrl,
   QNA_BUCKET,
   QNA_SIGNED_URL_SECONDS,
-} from "#shared/qna/uploads.js";
+} from "@winning/shared/qna/uploads.js";
+import { CONSULT_ALERT_RECIPIENTS_KEY } from "#api/_lib/consult/notify.js";
+import { SUPABASE_PAGE_ROWS } from "#api/_lib/db/pageRows.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import {
+  methodNotAllowed,
+  notFound,
+  ProblemError,
+} from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { VALIDATION_FAILED_MESSAGE } from "#api/_lib/httpResponse.js";
+import { notifyQnaAnswered } from "#api/_lib/qna/notify.js";
 
 interface DirectoryColumns {
   profile_id: string;

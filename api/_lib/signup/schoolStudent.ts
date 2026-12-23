@@ -1,22 +1,22 @@
 // 스쿨멘토 학생 가입. 비밀번호 규칙과 가입 확정(POST /api/signup/school-student, 카카오 가입 POST /api/auth/kakao/signup 이 함께 쓴다).
-// 가입 본문 검증은 shared/signup/school-student.ts 의 zod 스키마가 맡는다. 가입 확정 실패는 기존 라우트와 같은 problem 으로 던진다.
+// 가입 본문 검증은 packages/shared/signup/school-student.ts 의 zod 스키마가 맡는다. 가입 확정 실패는 기존 라우트와 같은 problem 으로 던진다.
 
 import type { SupabaseClient, User } from "@supabase/supabase-js";
+import { normalizeClassName } from "@winning/core/console/className.js";
+import { MAX_PASSWORD_LENGTH } from "@winning/shared/auth/login.js";
+import { PASSWORD_PATTERN } from "@winning/shared/common/password.js";
+import {
+  SCHOOL_SIGNUP_ERROR,
+  type schoolStudentBody,
+  type schoolStudentResponseSchema,
+} from "@winning/shared/signup/school-student.js";
+import { SIGNUP_ERROR } from "@winning/shared/signup/tenant-lookup.js";
 import type { z } from "zod";
 import { SYNTHETIC_DOMAIN } from "#api/_lib/auth/login.js";
 import { ProblemError } from "#api/_lib/hono/problem.js";
 import { sendAndLog } from "#api/_lib/messaging/alimtalkSend.js";
 import { mapSignupRpcError } from "#api/_lib/signup/errors.js";
 import { lookupSignupTenant } from "#api/_lib/signup/tenant.js";
-import { normalizeClassName } from "#core/console/className.js";
-import { MAX_PASSWORD_LENGTH } from "#shared/auth/login.js";
-import { PASSWORD_PATTERN } from "#shared/common/password.js";
-import {
-  SCHOOL_SIGNUP_ERROR,
-  type schoolStudentBody,
-  type schoolStudentResponseSchema,
-} from "#shared/signup/school-student.js";
-import { SIGNUP_ERROR } from "#shared/signup/tenant-lookup.js";
 
 // 위닝 학생 가입 폼(src/pages/signup/StudentForm.tsx)과 같은 규칙: 영문, 숫자, 특수문자 포함 6자 이상.
 export function isValidPassword(value: string): boolean {

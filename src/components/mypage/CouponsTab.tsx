@@ -1,6 +1,6 @@
+import { SERVICE_COUPON_PROGRAMS } from "@winning/shared/coupon/service.js";
+import type { MyServiceCoupon } from "@winning/shared/mypage/service-coupons.js";
 import { useState } from "react";
-import { SERVICE_COUPON_PROGRAMS } from "#shared/coupon/service.js";
-import type { MyServiceCoupon } from "#shared/mypage/service-coupons.js";
 import { useAuth } from "@/context/AuthProvider";
 import { ApiError } from "@/lib/http/client";
 import {

@@ -1,11 +1,11 @@
-import type { BodySentence } from "#api/_lib/selfeval/report/body.js";
 import type {
   ReportCh02,
   ReportRecordKind,
   ReportRole,
   ReportStepKey,
   ReportTagMap,
-} from "#core/selfeval/reportTypes.js";
+} from "@winning/core/selfeval/reportTypes.js";
+import type { BodySentence } from "#api/_lib/selfeval/report/body.js";
 
 export interface BodySentences {
   sentences: BodySentence[];

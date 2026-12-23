@@ -1,5 +1,5 @@
+import { formatDateTimeDotted } from "@winning/core/time/format.js";
 import { useState } from "react";
-import { formatDateTimeDotted } from "#core/time/format.js";
 import {
   TableBody,
   TableCell,

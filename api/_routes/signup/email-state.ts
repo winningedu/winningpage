@@ -1,7 +1,7 @@
 // POST /api/signup/email-state  { email }
 //
 // 이메일 인증 전에 가입 상태(없음, 가입 중단, 인증 완료 중단, 가입 완료)를 본다. 계정이 없는 상태라 인증이 없다.
-// check_email_signup_state 는 service_role 전용이라(anon, authenticated EXECUTE 회수) 이 라우트만 부른다. 계약은 shared/signup/email-state.ts 다.
+// check_email_signup_state 는 service_role 전용이라(anon, authenticated EXECUTE 회수) 이 라우트만 부른다. 계약은 packages/shared/signup/email-state.ts 다.
 // 가입 여부를 캐는 대량 조회를 막으려고 IP 당 1시간 60회로 센다. 브라우저는 "인증번호 보내기" 한 번에 한 번 부르고,
 // 한 학교 NAT 뒤 한 반이 함께 가입해도 걸리지 않을 만큼 넉넉하게 잡았다.
 //
@@ -9,6 +9,12 @@
 //   400 CLIENT_IP_MISSING / VALIDATION_FAILED
 //   429 RATE_LIMITED
 
+import {
+  EMAIL_STATE_ERROR,
+  EMAIL_STATE_RATE_LIMITED_MESSAGE,
+  emailStateBody,
+  type emailStateResponseSchema,
+} from "@winning/shared/signup/email-state.js";
 import type { z } from "zod";
 import { publicFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
@@ -17,12 +23,6 @@ import { nodeHeaders } from "#api/_lib/hono/request.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { takeIpAttempt } from "#api/_lib/ipAttempt.js";
 import { getClientIp } from "#api/_lib/phoneCode.js";
-import {
-  EMAIL_STATE_ERROR,
-  EMAIL_STATE_RATE_LIMITED_MESSAGE,
-  emailStateBody,
-  type emailStateResponseSchema,
-} from "#shared/signup/email-state.js";
 
 const EMAIL_STATE_IP_LIMIT = {
   scope: "signup_email_state",

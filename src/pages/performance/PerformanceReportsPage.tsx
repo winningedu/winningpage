@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
+import type { reportsListResponse } from "@winning/shared/performance/reports.js";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import type { z } from "zod";
-import type { reportsListResponse } from "#shared/performance/reports.js";
 import SelectField from "@/components/auth/SelectField";
 import PerformanceReportSurface from "@/components/performance/report/PerformanceReportSurface";
 import ReportModalShell, {

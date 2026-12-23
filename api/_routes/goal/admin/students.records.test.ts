@@ -1,6 +1,7 @@
 // GET /api/goal/admin/students/:id/records?limit 계약 검증. record_index 내림차순 최근 N행과 전체 건수.
 // 구 RLS: goal_daily_records 는 is_winning_admin() 읽기만 있었다(goal_daily_records_admin_select).
 
+import { goalRecordsResponse } from "@winning/shared/goal/admin-students.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { seedAdmin } from "#api/_lib/admin-sections/sectionTestKit.js";
 import {
@@ -13,7 +14,6 @@ import {
   type GoalDb,
 } from "#api/_lib/goal/adminStudentsTestKit.js";
 import { callHandler } from "#api/_lib/tenantRoute.testkit.js";
-import { goalRecordsResponse } from "#shared/goal/admin-students.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

@@ -5,6 +5,10 @@
 // 여는 일은 접근 로그에 남기고(결정 66) 남기지 못하면 500 이다.
 // 이름은 담임만 실명이고 그 밖에는 서버에서 가린다. 자료가 없는 지표는 판정에서 빠진다(결정 4).
 
+import {
+  coachingQuerySchema,
+  type coachingResponseSchema,
+} from "@winning/shared/console/coaching.js";
 import type { z } from "zod";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import { summaryLine, urgencyOfAreas } from "#api/_lib/console/coaching.js";
@@ -23,10 +27,6 @@ import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
-import {
-  coachingQuerySchema,
-  type coachingResponseSchema,
-} from "#shared/console/coaching.js";
 
 const guard = consoleAuth({
   unhandledMessage: "개인종합코칭을 불러오지 못했습니다.",

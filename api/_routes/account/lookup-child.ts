@@ -8,7 +8,7 @@
 //   조회 한도를 걸려면 시도 이력을 남겨야 하는데, 그 테이블은 클라이언트가
 //   보면 안 되는 서버 전용이다. service_role로만 접근하도록 여기서 처리한다.
 //
-// 응답(problem, 계약은 shared/account/lookup-child.ts)
+// 응답(problem, 계약은 packages/shared/account/lookup-child.ts)
 //   200 { child, already_linked }
 //   401/403/400/404/429/500 의 code 는 옛 reason 문자열 그대로(not_authenticated, not_a_parent, invalid_code_format,
 //   link_code_not_found, too_many_failed_lookups, too_many_lookups, unknown), QA 차단은 QA_ACCOUNT_RESTRICTED.
@@ -23,6 +23,12 @@
 //   학부모는 가입 후 자녀 연결로 흐름이 이어지므로 세션을 유지해야 한다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import {
+  LOOKUP_CHILD_CODE,
+  lookupChildBody,
+  type lookupChildResponse,
+} from "@winning/shared/account/lookup-child.js";
 import type { z } from "zod";
 import { publicFactory } from "#api/_lib/hono/factory.js";
 import {
@@ -40,12 +46,6 @@ import {
 } from "#api/_lib/qaAccount.js";
 import { getBearerToken } from "#api/_lib/serviceAccess.js";
 import { isSchoolmentorSite } from "#api/_lib/site.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import {
-  LOOKUP_CHILD_CODE,
-  lookupChildBody,
-  type lookupChildResponse,
-} from "#shared/account/lookup-child.js";
 
 // 스쿨멘토는 학생 화면에서 이 코드를 "학생 고유코드"라 부른다. 화면에 그대로 나가는 문구라
 // 요청 시점에 사이트를 보고 정한다.

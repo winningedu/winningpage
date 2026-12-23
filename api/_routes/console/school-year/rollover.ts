@@ -8,6 +8,11 @@
 // pendingRows(가입 전 학생의 명단 줄)는 같은 트랜잭션에서 그 학년도의 기존 가입 전 명단을 갈아 끼운다.
 // 감사 기록에는 이름을 남기지 않고 수만 남긴다.
 
+import type { Database } from "@winning/core/db/database.types.js";
+import {
+  rolloverRequestSchema,
+  type rolloverResponseSchema,
+} from "@winning/shared/console/school-year/rollover.js";
 import type { z } from "zod";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import { loadTenant } from "#api/_lib/console/directory.js";
@@ -17,11 +22,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import type { Database } from "#core/db/database.types.js";
-import {
-  rolloverRequestSchema,
-  type rolloverResponseSchema,
-} from "#shared/console/school-year/rollover.js";
 
 type RolloverCounts =
   Database["public"]["Functions"]["fn_roster_rollover"]["Returns"][number];

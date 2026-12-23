@@ -1,7 +1,7 @@
 // 학생 조사 화면의 순수 상태 로직. 네트워크와 DOM 에 의존하지 않는다.
 //   - initialAnswers: 재진입 복원 또는 프리필 병합으로 초기 답을 만든다.
 
-import { isRecord } from "#shared/common/isRecord.js";
+import { isRecord } from "@winning/shared/common/isRecord.js";
 import type { AnswerOrigin } from "@/components/growth/types";
 import { siteWording } from "@/config/wording";
 import type {

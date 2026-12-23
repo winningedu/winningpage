@@ -6,8 +6,8 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 const zone = vi.hoisted(() => ({ current: "Asia/Seoul" }));
 
-vi.mock("#core/time/zone.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("#core/time/zone.js")>()),
+vi.mock("@winning/core/time/zone.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@winning/core/time/zone.js")>()),
   browserTimeZone: () => zone.current,
 }));
 

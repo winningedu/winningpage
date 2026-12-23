@@ -7,9 +7,9 @@
 // 원천은 admin_revenue_items 뷰(할인 안분은 뷰가 끝낸다)와 환불 처리 대장이다.
 // 기간별 요약 카드의 환불은 대장에 올라간 날로 센 금액이다(REV-01#6.7).
 
-import { addDaysYmd, ymdIn } from "#core/time/day.js";
-import type { RevenueRefund } from "#shared/revenue/refunds.js";
-import type { RevenueSalesAdjustments } from "#shared/revenue/sales-adjustments.js";
+import { addDaysYmd, ymdIn } from "@winning/core/time/day.js";
+import type { RevenueRefund } from "@winning/shared/revenue/refunds.js";
+import type { RevenueSalesAdjustments } from "@winning/shared/revenue/sales-adjustments.js";
 
 export interface RevenueRowLike {
   order_id: string;

@@ -1,6 +1,6 @@
 // W6b, W12 가 함께 쓰는 학적 저장 도우미. 번호 입력 해석과 번호 중복 문구.
 
-import { numberTakenSchema } from "#shared/console/contract.js";
+import { numberTakenSchema } from "@winning/shared/console/contract.js";
 import type { ApiError } from "@/lib/http/client";
 import { SAVE_FAILED_MESSAGE } from "@/pages/console/passwordRule";
 import type { GradeLabeler } from "@/pages/console/types";

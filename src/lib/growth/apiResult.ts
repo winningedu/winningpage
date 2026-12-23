@@ -10,7 +10,7 @@
 //
 // status 0은 서버에 닿지 못한 실패(네트워크, 세션 없음 등)에 쓴다. 호출 계층이 만든다.
 
-import { isRecord } from "#shared/common/isRecord.js";
+import { isRecord } from "@winning/shared/common/isRecord.js";
 import type { ApiResult } from "@/lib/growth/types";
 
 export type { ApiResult } from "@/lib/growth/types";

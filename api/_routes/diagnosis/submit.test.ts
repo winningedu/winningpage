@@ -1,8 +1,11 @@
 // POST /api/diagnosis/submit: server-side scoring (judge-report 3-2).
-// The engine is mocked here, it is built in parallel under core/diagnosis-v3/.
+// The engine is mocked here, it is built in parallel under packages/core/diagnosis-v3/.
 
+import {
+  CALC_EXAMPLE,
+  validAnswers,
+} from "@winning/core/diagnosis-v3/testFixtures.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { CALC_EXAMPLE, validAnswers } from "#core/diagnosis-v3/testFixtures.js";
 
 type Row = Record<string, unknown>;
 
@@ -15,7 +18,7 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => state.db,
 }));
 
-vi.mock("#core/diagnosis-v3/index.js", async (importOriginal) => ({
+vi.mock("@winning/core/diagnosis-v3/index.js", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   scoreDiagnosisV3: engine.score,
 }));

@@ -1,6 +1,7 @@
 // 학생 한 명의 코칭 계산 한 벌(자료 읽기, 판정, 6축, 5대 역량, 문구). 코칭 조회와 서비스 상세가 같이 쓴다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { ymdIn } from "@winning/core/time/day.js";
 import {
   coachingTypeOf,
   computeAxes,
@@ -15,7 +16,6 @@ import {
 import { loadCoachingData } from "#api/_lib/console/coachingData.js";
 import { buildCoachingText } from "#api/_lib/console/coachingText.js";
 import type { ServiceKey } from "#api/_lib/console/types.js";
-import { ymdIn } from "#core/time/day.js";
 
 export async function buildCoaching(
   admin: SupabaseClient,

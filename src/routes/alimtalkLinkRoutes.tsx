@@ -1,7 +1,7 @@
+import type { MyChild } from "@winning/shared/mypage/children.js";
 import { useEffect } from "react";
 import type { RouteObject } from "react-router";
 import { Link, Navigate, useLocation, useParams } from "react-router";
-import type { MyChild } from "#shared/mypage/children.js";
 import { useAuthOptional } from "@/context/AuthProvider";
 import { useMemberType } from "@/hooks/useMemberType";
 import { useMyChildren } from "@/lib/mypage/hooks";

@@ -1,8 +1,12 @@
 // /api/admin/uploads/preview 관리자 업로드 미리보기 라우트. 관리자 앱(api/_routes/admin/app.ts)이 .route("/uploads", uploadsPreview) 로 붙인다.
-// 발급과 삭제(/api/admin/uploads 루트)는 api/_routes/admin/uploads.ts 가 맡는다. 요청 검증과 응답 모양은 shared/uploads/preview.ts 를 따른다.
+// 발급과 삭제(/api/admin/uploads 루트)는 api/_routes/admin/uploads.ts 가 맡는다. 요청 검증과 응답 모양은 packages/shared/uploads/preview.ts 를 따른다.
 // 임시 버킷은 비공개라 폼 미리보기와 BlockNote 삽입에 쓸 읽기용 서명 URL 을 따로 준다(2시간).
 // 저장 때 섹션 라우트가 이 URL 을 banners 공개 URL 로 바꾼다(promote.ts). 스토리지만 읽고 DB 는 건드리지 않는다.
 
+import {
+  type UploadPreview,
+  uploadPreviewBody,
+} from "@winning/shared/uploads/preview.js";
 import { uploadRulesFor } from "#api/_lib/admin-sections/uploadRules.js";
 import {
   parseTempName,
@@ -15,10 +19,6 @@ import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, validationFailed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import {
-  type UploadPreview,
-  uploadPreviewBody,
-} from "#shared/uploads/preview.js";
 
 const guard = admin({
   permission: { key: uploadSectionKey },

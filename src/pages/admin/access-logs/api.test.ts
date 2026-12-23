@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 const zone = vi.hoisted(() => ({ value: "Asia/Seoul" }));
 const http = vi.hoisted(() => ({ get: vi.fn() }));
 
-vi.mock("#core/time/zone.js", () => ({ browserTimeZone: () => zone.value }));
+vi.mock("@winning/core/time/zone.js", () => ({
+  browserTimeZone: () => zone.value,
+}));
 vi.mock("@/lib/http/client", () => ({ api: { get: http.get } }));
 
 import { accessLogsQueryOptions } from "@/pages/admin/access-logs/api";

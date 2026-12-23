@@ -1,6 +1,7 @@
 // GET /api/growth/parent-child: Hono 라우트를 루트 앱으로 부른다. 학부모와 승인된 자녀의 연결만 통과시킨다.
 // DB 는 호출한 필터를 기록하는 가짜(adminRoute.testkit)로 바꾸고, 성공 본문은 계약 스키마로 읽는다.
 
+import { parentChildResponse } from "@winning/shared/growth/parent-child.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   callRoute,
@@ -10,7 +11,6 @@ import {
   problemCode,
   type Respond,
 } from "#api/_lib/adminRoute.testkit.js";
-import { parentChildResponse } from "#shared/growth/parent-child.js";
 
 const kit = vi.hoisted(() => ({ supabase: null as unknown }));
 

@@ -2,11 +2,11 @@
 // 수락은 쿠폰을 확정하므로 Idempotency-Key 를 싣는다. 사용자 행동 하나에 키 하나이고, 실패한 같은 요청은 같은 키로 다시 보낸다(@/lib/http/idempotency).
 
 import { useMutation } from "@tanstack/react-query";
-import type { z } from "zod";
 import {
   type respondEnrollmentBody,
   respondEnrollmentResponse,
-} from "#shared/checkout/respond-enrollment.js";
+} from "@winning/shared/checkout/respond-enrollment.js";
+import type { z } from "zod";
 import { ApiError, api } from "@/lib/http/client";
 import { idempotencyKey } from "@/lib/http/idempotency";
 

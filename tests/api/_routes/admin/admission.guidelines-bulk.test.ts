@@ -17,11 +17,11 @@ vi.mock("../../../../api/_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { guidelinesBulkSchema } from "#shared/admission/contract.js";
+import { guidelinesBulkSchema } from "@winning/shared/admission/contract.js";
 import {
   SECTION_HTML_KEYS,
   SECTION_JSON_KEYS,
-} from "#shared/admission/guidelineRow.js";
+} from "@winning/shared/admission/guidelineRow.js";
 import { callRoute } from "../../../../api/_lib/adminRoute.testkit.js";
 import { app } from "../../../../api/_routes/app.js";
 

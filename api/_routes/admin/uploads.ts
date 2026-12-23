@@ -7,9 +7,14 @@
 //       저장할 때 섹션 라우트가 banners 로 옮긴다(promote.ts).
 // DELETE: 섹션 업로드 폴더 아래 banners 파일 삭제(교체, 취소 때 옛 파일 정리). 폴더 밖 경로는 하나라도 있으면 전체 거절.
 // 메뉴 권한은 본문 section 키로 edit 를 본다. 스토리지만 쓰고 DB 는 건드리지 않는다.
-// 요청 검증과 응답 모양은 shared/uploads/contract.ts 를 따른다.
+// 요청 검증과 응답 모양은 packages/shared/uploads/contract.ts 를 따른다.
 
 import { randomUUID } from "node:crypto";
+import {
+  type IssuedUpload,
+  issueUploadBody,
+  removeUploadsBody,
+} from "@winning/shared/uploads/contract.js";
 import { uploadRulesFor } from "#api/_lib/admin-sections/uploadRules.js";
 import {
   buildTempName,
@@ -23,11 +28,6 @@ import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, validationFailed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import {
-  type IssuedUpload,
-  issueUploadBody,
-  removeUploadsBody,
-} from "#shared/uploads/contract.js";
 
 const BAD_FIELD = "업로드할 수 없는 항목입니다.";
 const BAD_PATH = "삭제할 수 없는 경로입니다.";

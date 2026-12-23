@@ -1,5 +1,6 @@
 // POST /api/admin/uploads/preview 계약 검증: 임시 객체의 읽기 URL.
 
+import { uploadPreviewSchema } from "@winning/shared/uploads/preview.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createSectionAdmin,
@@ -12,7 +13,6 @@ import {
   createKitState,
   type KitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import { uploadPreviewSchema } from "#shared/uploads/preview.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

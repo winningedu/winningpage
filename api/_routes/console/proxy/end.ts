@@ -3,6 +3,8 @@
 // 본사 관리자의 열린 대행 세션을 닫는다(설계 5.2절, D10).
 // 권한: 로그인 + HQ 권한 teacherConsoleProxy view 이상(읽기 전용 대행은 view 로 열린다).
 
+import type { proxyEndResponseSchema } from "@winning/shared/console/proxy/end.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import type { z } from "zod";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import {
@@ -12,8 +14,6 @@ import {
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
-import type { proxyEndResponseSchema } from "#shared/console/proxy/end.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const guard = user({
   unhandledMessage: "대행을 종료하지 못했습니다.",

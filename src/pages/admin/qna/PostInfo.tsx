@@ -1,12 +1,12 @@
-import type { ReactNode } from "react";
-import { formatDateTimeDotted } from "#core/time/format.js";
-import type { AdminQnaDetail } from "#shared/qna/admin.js";
+import { formatDateTimeDotted } from "@winning/core/time/format.js";
+import type { AdminQnaDetail } from "@winning/shared/qna/admin.js";
 import {
   KIND_LABEL,
   ORG_TYPE_LABEL,
   STATUS_LABEL,
-} from "#shared/qna/labels.js";
-import { QNA_INTRO_STATUSES } from "#shared/qna/posts.js";
+} from "@winning/shared/qna/labels.js";
+import { QNA_INTRO_STATUSES } from "@winning/shared/qna/posts.js";
+import type { ReactNode } from "react";
 import { useQnaAssignees } from "@/pages/admin/qna/api";
 import Section from "@/pages/admin/qna/Section";
 import UnpublishButton from "@/pages/admin/qna/UnpublishButton";

@@ -1,23 +1,23 @@
 // GET, POST /api/mypage/link-code
 // Authorization: Bearer <access_token>
 //
-// 학생 본인의 연결코드. 계약은 shared/mypage/link-code.ts 다. 둘 다 호출자 토큰의 클라이언트로 불러 본인 범위가 그대로 적용된다.
+// 학생 본인의 연결코드. 계약은 packages/shared/mypage/link-code.ts 다. 둘 다 호출자 토큰의 클라이언트로 불러 본인 범위가 그대로 적용된다.
 //   GET  student_link_codes 의 본인 활성 코드 1건(RLS "student_link_codes own read" 와 같은 범위). 없으면 code 가 null.
 //   POST reissue_link_code RPC(학생만, 옛 코드를 닫고 새 코드를 만들며 그 코드로 온 대기 요청을 거절). 새 코드를 돌려준다.
 //
 //   GET  200 { code }   401   500
 //   POST 200 { code }   401   403 not_a_student   500
 
+import {
+  LINK_CODE_ERROR,
+  type linkCodeResponse,
+  type reissueLinkCodeResponse,
+} from "@winning/shared/mypage/link-code.js";
 import { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
-import {
-  LINK_CODE_ERROR,
-  type linkCodeResponse,
-  type reissueLinkCodeResponse,
-} from "#shared/mypage/link-code.js";
 
 const guard = user({
   unhandledMessage: "연결코드를 처리하지 못했습니다.",

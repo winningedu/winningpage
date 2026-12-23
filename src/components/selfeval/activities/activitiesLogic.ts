@@ -1,4 +1,4 @@
-import { schoolYearOf, ymdIn } from "#core/time/day.js";
+import { schoolYearOf, ymdIn } from "@winning/core/time/day.js";
 import { strengthLabel } from "@/components/selfeval/activities/linkMapLogic";
 import { siteWording } from "@/config/wording";
 import {

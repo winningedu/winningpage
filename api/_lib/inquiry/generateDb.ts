@@ -2,6 +2,8 @@
 // 판단은 generate.ts, recommendFlow.ts, designFlow.ts 의 순수 함수에 있고 여기엔 두지 않는다.
 // RPC 는 마이그레이션 20261006111506(차감, 되돌림), 20261006111507(선점, 종료, 종결)의 시그니처를 따른다.
 
+import type { Tables } from "@winning/core/db/database.types.js";
+import { isRecord } from "@winning/shared/common/isRecord.js";
 import { must, mustHave } from "#api/_lib/inquiry/db.js";
 import { type ClaimResult, interpretClaim } from "#api/_lib/inquiry/session.js";
 import type {
@@ -21,8 +23,6 @@ import {
   consumeTenantUsage,
   type TenantDenyReason,
 } from "#api/_lib/tenantUsage.js";
-import type { Tables } from "#core/db/database.types.js";
-import { isRecord } from "#shared/common/isRecord.js";
 
 /** inquiry_topics 에 넣을 행. link_kind, linkage_type, fit 은 서버 계산값이다(No.124). */
 export type NewTopicRow = Pick<

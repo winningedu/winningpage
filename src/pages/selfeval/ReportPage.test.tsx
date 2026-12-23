@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReportView } from "@winning/core/selfeval/reportTypes.js";
 import { useRef } from "react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import type { ReportView } from "#core/selfeval/reportTypes.js";
 import { SAMPLE_PAYLOAD } from "@/components/selfeval/report/testFixtures";
 import {
   makeDetail,

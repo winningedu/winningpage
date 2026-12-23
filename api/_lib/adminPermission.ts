@@ -9,16 +9,19 @@
 //   조회는 관리자 판정(역할, QA 계정 쓰기 차단)과 함께 시작하지만 응답은 관리자 판정 결과가 앞선다.
 //
 // 판정은 화면과 같다: 최고 관리자 전용 메뉴는 fn_is_super_admin, 별칭 메뉴는 사이트 플래그,
-// 나머지는 fn_admin_effective_permissions(shared/admin-permission/sections.ts 규칙 공유).
+// 나머지는 fn_admin_effective_permissions(packages/shared/admin-permission/sections.ts 규칙 공유).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getSiteKey } from "#api/_lib/site.js";
-import { SITES } from "#core/sites/sites.js";
-import { type AdminLevel, levelAllows } from "#shared/admin-permission/menu.js";
+import { SITES } from "@winning/core/sites/sites.js";
+import {
+  type AdminLevel,
+  levelAllows,
+} from "@winning/shared/admin-permission/menu.js";
 import {
   isSuperOnlySection,
   permissionKeyFor,
-} from "#shared/admin-permission/sections.js";
+} from "@winning/shared/admin-permission/sections.js";
+import { getSiteKey } from "#api/_lib/site.js";
 
 export type { AdminLevel };
 

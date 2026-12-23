@@ -1,5 +1,6 @@
 // GET /api/console/students/enrollment-history 계약 검증(W13a 학년도별 이력 창). 이름은 창 제목에 실명으로 쓴다(결정 35).
 
+import { enrollmentHistoryResponseSchema } from "@winning/shared/console/students/enrollment-history.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -10,7 +11,6 @@ import {
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
 import { gateReads, type ReadGate } from "#api/_lib/console/readGateTestKit.js";
-import { enrollmentHistoryResponseSchema } from "#shared/console/students/enrollment-history.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

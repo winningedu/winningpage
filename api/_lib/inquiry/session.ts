@@ -1,5 +1,6 @@
 // 심화탐구 세션 규칙(명세 No.21~26, 53, 22, 개발계획 §2 3, 4, 10, 11, §6 11). 순수 함수만 둔다.
 
+import { isRecord } from "@winning/shared/common/isRecord.js";
 import {
   MAX_EVALUATIONS,
   MAX_MODEL_ATTEMPTS_PER_MODE,
@@ -13,7 +14,6 @@ import type {
   ScreenStep,
   SessionStatus,
 } from "#api/_lib/inquiry/types.js";
-import { isRecord } from "#shared/common/isRecord.js";
 
 export type GateTarget = GenerationMode | "finalize" | "submission";
 

@@ -1,13 +1,13 @@
 // W6 학생 관리. 탭과 필터, 쪽 번호는 쿼리스트링에 둔다(새로 고침과 뒤로 가기가 이어지게).
 // 담임은 주 담당 반이 처음 필터로 채워지고(주소에 grade 가 없을 때), 관리자는 전교를 가린 이름으로 본다.
 
-import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
 import {
   PAGE_SIZE_DEFAULT,
   type StudentListResponse,
   studentListResponseSchema,
-} from "#shared/console/students.js";
+} from "@winning/shared/console/students.js";
+import { useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from "@/hooks/use-mobile";

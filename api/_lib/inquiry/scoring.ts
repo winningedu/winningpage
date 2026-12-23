@@ -2,6 +2,7 @@
 // 모델 응답은 요건 충족 여부와 근거만 준다. 수준, 점수, 상한, 라벨, 출처 상태는 여기서 정한다.
 // 순수 함수만 둔다. DB 와 모델 호출은 호출 계층이 맡는다.
 
+import { isRecord } from "@winning/shared/common/isRecord.js";
 import {
   CHECKLIST,
   CORE_ERRORS,
@@ -25,7 +26,6 @@ import type {
   SourceCheck,
   SubmissionLabel,
 } from "#api/_lib/inquiry/types.js";
-import { isRecord } from "#shared/common/isRecord.js";
 
 /** 모델이 돌려주는 평가 응답(§2 19). 수준과 점수는 들어 있지 않다. */
 export interface ModelEvaluation {

@@ -1,7 +1,7 @@
 // POST /api/selfeval/analyze
 // Authorization: Bearer <access_token>
 //
-// 11항목 분석(계획서 §2 6, 명세 No.37~43). action 으로 가른다. 요청, 응답 계약은 shared/selfeval/analyze.ts 다.
+// 11항목 분석(계획서 §2 6, 명세 No.37~43). action 으로 가른다. 요청, 응답 계약은 packages/shared/selfeval/analyze.ts 다.
 //   run               핵심 활동을 모델로 분석한다. 직접 입력한 활동은 모델 없이 단계만 올린다.
 //   save              학생이 고친 항목을 저장한다. 고친 항목만 출처를 다시 가른다.
 //   resolve-conflict  보조 활동과 어긋난 수치 중 하나를 고른다.
@@ -17,6 +17,12 @@
 //
 // 핸들러 본문은 DB 에 묶여 단위 테스트는 단계 함수를 가짜로 바꾼다. 규칙은 api/_lib/selfeval/steps/analyze.ts 에서 검증한다.
 
+import type {
+  analyzeEditResponse,
+  analyzeRunResponse,
+} from "@winning/shared/selfeval/analyze.js";
+import { analyzeBody } from "@winning/shared/selfeval/analyze.js";
+import { SELFEVAL_ERROR } from "@winning/shared/selfeval/contract.js";
 import type { z } from "zod";
 import { callStructured } from "#api/_lib/ai/gemini.js";
 import { userFactory } from "#api/_lib/hono/factory.js";
@@ -34,12 +40,6 @@ import {
   runAnalyze,
   saveAnalysis,
 } from "#api/_lib/selfeval/steps/analyze.js";
-import type {
-  analyzeEditResponse,
-  analyzeRunResponse,
-} from "#shared/selfeval/analyze.js";
-import { analyzeBody } from "#shared/selfeval/analyze.js";
-import { SELFEVAL_ERROR } from "#shared/selfeval/contract.js";
 
 const guard = user({
   unhandledMessage: "자기평가서 분석에 실패했습니다.",

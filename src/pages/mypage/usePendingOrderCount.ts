@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { pendingOrderCountResponse } from "#shared/mypage/pending-order-count.js";
+import { pendingOrderCountResponse } from "@winning/shared/mypage/pending-order-count.js";
 import { api } from "@/lib/http/client";
 import type { SessionUser } from "@/pages/mypage/useMyPageProfile";
 

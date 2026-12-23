@@ -12,15 +12,12 @@
 // row.status: 'active' | 'awaiting_cuts') 이름이 겹치면 혼동되므로, 이 래퍼의 판별자는
 // 의도적으로 `status`가 아니라 `kind`로 둔다.
 
-import type { Options } from "ky";
-
-import type { z } from "zod";
 import {
   type AdviceBodyInput,
   adviceGetResponse,
   advicePostResponse,
   type GoalAdvicePayload,
-} from "#shared/goal/advice.js";
+} from "@winning/shared/goal/advice.js";
 import {
   type DailyRecordInput,
   dailyRecordGetResponse,
@@ -30,7 +27,7 @@ import {
   type GoalRecordCooldown,
   type GoalRecordSummary,
   type GoalTomorrowTargets,
-} from "#shared/goal/daily-record.js";
+} from "@winning/shared/goal/daily-record.js";
 import {
   type GoalGradeEntryInput,
   type GoalGradeRecord,
@@ -41,12 +38,15 @@ import {
   gradesListResponse,
   type gradeUpdateBody,
   gradeWriteResponse,
-} from "#shared/goal/grades.js";
-import { type GoalIntakeStudent, intakeResponse } from "#shared/goal/intake.js";
+} from "@winning/shared/goal/grades.js";
+import {
+  type GoalIntakeStudent,
+  intakeResponse,
+} from "@winning/shared/goal/intake.js";
 import {
   type IntakeUpdateInput,
   intakeUpdateResponse,
-} from "#shared/goal/intake-update.js";
+} from "@winning/shared/goal/intake-update.js";
 import {
   type PlanTaskCreateInput,
   type PlanTasksQueryInput,
@@ -54,12 +54,12 @@ import {
   planTaskDeleteResponse,
   planTaskResponse,
   planTasksListResponse,
-} from "#shared/goal/plan-tasks.js";
+} from "@winning/shared/goal/plan-tasks.js";
 import {
   type GoalRankingEntry,
   rankingResponse,
-} from "#shared/goal/ranking.js";
-import { reportResponse } from "#shared/goal/report.js";
+} from "@winning/shared/goal/ranking.js";
+import { reportResponse } from "@winning/shared/goal/report.js";
 import {
   type GoalSchedule,
   type ScheduleCreateInput,
@@ -68,12 +68,12 @@ import {
   scheduleDeleteResponse,
   scheduleResponse,
   schedulesListResponse,
-} from "#shared/goal/schedules.js";
+} from "@winning/shared/goal/schedules.js";
 import {
   type GoalStudentPayload,
   type GoalTargets,
   studentResponse,
-} from "#shared/goal/student.js";
+} from "@winning/shared/goal/student.js";
 import {
   type TimerBodyInput,
   type TimerSubject,
@@ -82,7 +82,7 @@ import {
   timerRunningResponse,
   timerSubjectsResponse,
   timerTargetResponse,
-} from "#shared/goal/timer.js";
+} from "@winning/shared/goal/timer.js";
 import {
   type GoalWorkbook,
   type WorkbookCreateInput,
@@ -90,7 +90,9 @@ import {
   workbookDeleteResponse,
   workbookResponse,
   workbooksListResponse,
-} from "#shared/goal/workbooks.js";
+} from "@winning/shared/goal/workbooks.js";
+import type { Options } from "ky";
+import type { z } from "zod";
 import type { FetchTodayGoalRecordResult, NotAllowed } from "@/lib/goal/types";
 import { ApiError, api, hasSession } from "@/lib/http/client";
 import { parseTenantReason, type TenantBlockReason } from "@/lib/tenantBlock";
@@ -560,7 +562,7 @@ export async function fetchGoalStudent(): Promise<FetchGoalStudentResult> {
 //   { kind: 'validation-error', detail } — 400. 정상 경로에선 나오지 않아야 하는 방어적 분기.
 //   { kind: 'error' }                  — 500 / 네트워크 오류 / 예상 밖 상태코드. 재시도 가능,
 //                                         입력을 지우지 않는다.
-// intake 설문 본문(7단계 폼) — 서버가 zod 계약(shared/goal/intake.ts intakeBody)으로 검증한다.
+// intake 설문 본문(7단계 폼) — 서버가 zod 계약(packages/shared/goal/intake.ts intakeBody)으로 검증한다.
 // 화면의 작성 중 상태가 null 이나 느슨한 Record 를 들고 있어 여기서는 object 로 받는다(과잉 제약 방지, 판단 지점).
 export async function submitGoalIntake(
   body: object,

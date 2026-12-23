@@ -1,7 +1,8 @@
 // POST /api/inquiry/submission 의 검증, 이용권, 소유자 격리, 단계 게이트와 성공 응답 계약(Hono 라우트를 루트 앱으로 부른다).
+
+import { submissionResponse } from "@winning/shared/inquiry/submission.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
-import { submissionResponse } from "#shared/inquiry/submission.js";
 
 const SID = "123e4567-e89b-12d3-a456-426614174000";
 

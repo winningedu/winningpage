@@ -1,4 +1,4 @@
-import { ymdIn } from "#core/time/day.js";
+import { ymdIn } from "@winning/core/time/day.js";
 
 interface DdayInput {
   contractEnd: string | null;

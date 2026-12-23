@@ -1,3 +1,5 @@
+import { GRADE_PERCENTILE } from "@winning/core/goal/calc/jeongsi.js";
+import { isRecord } from "@winning/shared/common/isRecord.js";
 import type {
   DirectionReportDocument,
   DirectionSourceType,
@@ -6,8 +8,6 @@ import type {
   ReportKind,
   SubjectGradeItem,
 } from "#api/_lib/goal/directionReportSchema.js";
-import { GRADE_PERCENTILE } from "#core/goal/calc/jeongsi.js";
-import { isRecord } from "#shared/common/isRecord.js";
 
 interface SubjectAverageItem {
   key: string;

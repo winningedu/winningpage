@@ -31,10 +31,10 @@
 // 축이 동치가 된다. 파일 내부 중복 선검출은 name 축으로 한다.
 // =====================================================================
 
+import type { cutsBulkBody } from "@winning/shared/goal/admin-cuts.js";
+import { type CutType, GOAL_CUT_RANGE } from "@winning/shared/goal/cutRange.js";
 import * as XLSX from "xlsx";
 import type { z } from "zod";
-import type { cutsBulkBody } from "#shared/goal/admin-cuts.js";
-import { type CutType, GOAL_CUT_RANGE } from "#shared/goal/cutRange.js";
 import { clean } from "@/lib/admissionParsing.js";
 import {
   forceStringCellTypes,

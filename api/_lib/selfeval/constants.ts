@@ -2,7 +2,7 @@ export {
   ANALYSIS_FIELD_LABELS,
   ANALYSIS_FIELDS,
   BODY_EVIDENCE_FIELDS,
-} from "#shared/selfeval/contract.js";
+} from "@winning/shared/selfeval/contract.js";
 
 import type {
   Area,

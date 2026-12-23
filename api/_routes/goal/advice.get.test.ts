@@ -2,9 +2,10 @@
 // 조언 기능 이전에 온보딩한 학생은 캐시 행이 없어 빈 상태만 보였다. GET이 두 소스 모두
 // 비어 있을 때 intake 조언을 즉석 생성해 캐시하는지 고정한다. Gemini(callText)는 실패시켜
 // 규칙 기반 폴백 경로로 돌린다.
+
+import { adviceGetResponse } from "@winning/shared/goal/advice.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { callGoal } from "#api/_lib/goal/route.testkit.js";
-import { adviceGetResponse } from "#shared/goal/advice.js";
 
 vi.mock("#api/_lib/httpAuth.js", () => ({
   resolveUser: async () => ({ userId: "u1", user: { id: "u1" }, token: "t" }),

@@ -1,14 +1,7 @@
 // /api/admin/sales-adjustments 아래 매출조정과 매출취소 라우트(REV-05). 관리자 앱(api/_routes/admin/app.ts)이 붙인다.
-// 요청 검증과 응답 모양은 shared/sales-adjustment/contract.ts 를 따른다. DB 함수는 auth.uid() 로 권한과 처리자를 보므로 관리자 본인 토큰 클라이언트로 부른다.
+// 요청 검증과 응답 모양은 packages/shared/sales-adjustment/contract.ts 를 따른다. DB 함수는 auth.uid() 로 권한과 처리자를 보므로 관리자 본인 토큰 클라이언트로 부른다.
 // 권한: 매출조정/매출취소 화면의 메뉴 salesAdjust 를 쓰고, 쓰기는 DB 함수와 같이 edit 를 본다.
 
-import { SUPABASE_PAGE_ROWS } from "#api/_lib/db/pageRows.js";
-import { admin, userClient } from "#api/_lib/hono/admin.js";
-import { adminFactory } from "#api/_lib/hono/factory.js";
-import { idempotency } from "#api/_lib/hono/idempotency.js";
-import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
-import { validate } from "#api/_lib/hono/validate.js";
-import { escapeIlikeForOr } from "#api/_lib/ilike.js";
 import {
   SALE_TARGET_LIMIT,
   type SaleAdjustment,
@@ -22,7 +15,14 @@ import {
   saleCancellationBody,
   saleCancellationSchema,
   saleTargetQuery,
-} from "#shared/sales-adjustment/contract.js";
+} from "@winning/shared/sales-adjustment/contract.js";
+import { SUPABASE_PAGE_ROWS } from "#api/_lib/db/pageRows.js";
+import { admin, userClient } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { idempotency } from "#api/_lib/hono/idempotency.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { escapeIlikeForOr } from "#api/_lib/ilike.js";
 
 interface ListedOrder {
   student: { name: string | null } | null;

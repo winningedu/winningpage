@@ -2,6 +2,7 @@
 // 2단계 분류, 5단계 일관성 입력과 계산, 6단계 5축 평가, 8단계 데이터 섹션, 한눈에 카드 입력.
 // 순수 함수만 담는다. DB 와 시계에 의존하지 않는다.
 
+import { HIGH_GRADES } from "@winning/shared/common/grades.js";
 import { activityGroupLabel } from "#api/_lib/activityGroup.js";
 import {
   AXES,
@@ -45,7 +46,6 @@ import type {
   SectionItem,
   SemesterKey,
 } from "#api/_lib/growth/types.js";
-import { HIGH_GRADES } from "#shared/common/grades.js";
 
 // ---------------------------------------------------------------------------
 // 8단계 데이터 섹션

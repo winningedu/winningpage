@@ -1,35 +1,12 @@
 // /api/admin/refund-requests 아래 환불 신청 처리 라우트. 관리자 앱(api/_routes/admin/app.ts)이 .route("/refund-requests", refundRequests) 로 붙인다.
-// 요청 검증과 응답 모양은 shared/refund/contract.ts 를 따른다. 글자 그대로인 /badge, /cash-pending 은 /:id 보다 먼저 등록한다.
+// 요청 검증과 응답 모양은 packages/shared/refund/contract.ts 를 따른다. 글자 그대로인 /badge, /cash-pending 은 /:id 보다 먼저 등록한다.
 // 상태 전이와 현금 환급 함수는 auth.uid() 로 is_admin() 과 처리자를 보므로 관리자 본인 토큰 클라이언트로 부른다.
 // 함수가 행을 잠그고 출발 상태를 확인하는 조건부 갱신이라 같은 요청을 두 번 보내도 두 번 바뀌지 않는다(두 번째는 409 WC036).
 // 카드 환불(토스 결제취소)은 api/_routes/complete-refund.ts 가 맡는다. 권한: 메뉴 refundRequests, GET 은 view, 쓰기는 edit.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { hasSectionPermission } from "#api/_lib/adminPermission.js";
-import { admin, userClient } from "#api/_lib/hono/admin.js";
-import { adminFactory } from "#api/_lib/hono/factory.js";
-import { idempotency } from "#api/_lib/hono/idempotency.js";
-import {
-  methodNotAllowed,
-  notFound,
-  ProblemError,
-} from "#api/_lib/hono/problem.js";
-import { validate } from "#api/_lib/hono/validate.js";
-import {
-  ALREADY_HANDLED,
-  refundAmountProblem,
-} from "#api/_lib/refund/amountProblem.js";
-import { withdrawalRefundDueDate } from "#api/_lib/refund/dueDate.js";
-import {
-  lateCompensationAt,
-  lateCompensationRecordSchema,
-  lateCompensationRoute,
-  maskAccount,
-} from "#api/_lib/refund/lateCompensation.js";
-import { readProviderBalance } from "#api/_lib/refund/manualCard.js";
-import { readRequestPassUsage } from "#api/_lib/refund/passUsage.js";
-import type { Database } from "#core/db/database.types.js";
-import { ymdIn } from "#core/time/day.js";
+import type { Database } from "@winning/core/db/database.types.js";
+import { ymdIn } from "@winning/core/time/day.js";
 import {
   REFUND_BADGE_STATUSES,
   REFUND_WAITING_STATUSES,
@@ -59,7 +36,30 @@ import {
   refundMemoSchema,
   refundRowSchema,
   refundTransitionBody,
-} from "#shared/refund/contract.js";
+} from "@winning/shared/refund/contract.js";
+import { hasSectionPermission } from "#api/_lib/adminPermission.js";
+import { admin, userClient } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { idempotency } from "#api/_lib/hono/idempotency.js";
+import {
+  methodNotAllowed,
+  notFound,
+  ProblemError,
+} from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import {
+  ALREADY_HANDLED,
+  refundAmountProblem,
+} from "#api/_lib/refund/amountProblem.js";
+import { withdrawalRefundDueDate } from "#api/_lib/refund/dueDate.js";
+import {
+  lateCompensationAt,
+  lateCompensationRecordSchema,
+  lateCompensationRoute,
+  maskAccount,
+} from "#api/_lib/refund/lateCompensation.js";
+import { readProviderBalance } from "#api/_lib/refund/manualCard.js";
+import { readRequestPassUsage } from "#api/_lib/refund/passUsage.js";
 
 interface CashKey {
   source: string;

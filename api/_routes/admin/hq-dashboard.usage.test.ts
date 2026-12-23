@@ -1,6 +1,7 @@
 // GET /api/admin/hq-dashboard/usage 계약 검증(계획 6번 A5, 분석 grill Q6). 기관 x 5개 서비스 한 행에
 // 이번 달, 이번 학기 쓴 횟수와 한도 다 쓴 학생 수. 수치는 fn_hq_tenant_usage 가 정본이다.
 
+import { hqUsageSchema } from "@winning/shared/hq-dashboard/contract.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
@@ -8,7 +9,6 @@ import {
   createKitState,
   type KitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import { hqUsageSchema } from "#shared/hq-dashboard/contract.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

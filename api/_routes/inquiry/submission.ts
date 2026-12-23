@@ -1,7 +1,7 @@
 // POST /api/inquiry/submission
 // Authorization: Bearer <access_token>
 //
-// 심화탐구 보고서 작성본 저장 엔드포인트(명세 No.71, 72, 77, 78, 129, 개발계획 부록 A 3번). 요청, 응답 계약은 shared/inquiry/submission.ts 다.
+// 심화탐구 보고서 작성본 저장 엔드포인트(명세 No.71, 72, 77, 78, 129, 개발계획 부록 A 3번). 요청, 응답 계약은 packages/shared/inquiry/submission.ts 다.
 //   요청  { sessionId, sections: SubmissionSections }   sections 키는 I~VIII, 빠진 절은 빈 문자열
 //   응답 200 { submission: SubmissionView }
 //
@@ -16,6 +16,8 @@
 // 요청 본문은 _lib/inquiry/requests.ts validateSubmissionBody 가 읽는다(오류 문구가 화면에 그대로 보인다).
 // 판단은 _lib/inquiry/requests.ts, submission.ts, session.ts, views.ts 의 순수 함수로 검증한다.
 
+import { INQUIRY_ERROR } from "@winning/shared/inquiry/contract.js";
+import type { SubmissionResponse } from "@winning/shared/inquiry/submission.js";
 import { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
@@ -36,8 +38,6 @@ import { validateSubmissionBody } from "#api/_lib/inquiry/requests.js";
 import { gateFor } from "#api/_lib/inquiry/session.js";
 import { countChars } from "#api/_lib/inquiry/submission.js";
 import { toSubmissionView } from "#api/_lib/inquiry/views.js";
-import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
-import type { SubmissionResponse } from "#shared/inquiry/submission.js";
 
 const GATE_MESSAGES = {
   SESSION_NOT_OPEN: "이미 닫힌 세션이에요.",

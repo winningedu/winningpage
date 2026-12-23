@@ -1,24 +1,24 @@
 // GET /api/mypage/service-coupons (X-Time-Zone 필수)   POST /api/mypage/service-coupons/claim
 // Authorization: Bearer <access_token>
 //
-// 위닝 마이페이지 쿠폰 칸(CPN-02#4). 계약은 shared/mypage/service-coupons.ts 다. 두 DB 함수는 service_role 에만 열려 있어
+// 위닝 마이페이지 쿠폰 칸(CPN-02#4). 계약은 packages/shared/mypage/service-coupons.ts 다. 두 DB 함수는 service_role 에만 열려 있어
 // 받는 계정(p_user_id)은 본문이 아니라 검증한 토큰에서 넣는다. 학생이 본인이거나 승인된 자녀인지는 함수가 본다.
 // 멱등은 자원 키(학생과 쿠폰, 무작위 코드의 UNIQUE 인덱스)라 Idempotency-Key 를 받지 않는다. 받은 기록(coupon_redemptions)이 감사 기록이다.
 //
 //   200 { items } | { status }   400 VALIDATION_FAILED, TIME_ZONE_REQUIRED   401 UNAUTHENTICATED
 //   403, 404, 409 SERVICE_COUPON_*   500
 
+import {
+  claimServiceCouponBody,
+  claimServiceCouponResponse,
+  myServiceCouponsResponse,
+} from "@winning/shared/mypage/service-coupons.js";
 import type { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
-import {
-  claimServiceCouponBody,
-  claimServiceCouponResponse,
-  myServiceCouponsResponse,
-} from "#shared/mypage/service-coupons.js";
 
 const guard = user({
   unhandledMessage: "쿠폰을 처리하지 못했어요.",

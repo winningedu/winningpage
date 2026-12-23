@@ -65,6 +65,14 @@
 //    평가 프롬프트에 그대로 실린다(토큰 비용). §9.2 「과금과 남용 방지를 분리한다」에
 //    따라 회차가 아니라 상한으로 막는다.
 
+import type { Tables } from "@winning/core/db/database.types.js";
+import {
+  type clientSubmissionSchema,
+  submissionBody,
+  type submissionFormResponse,
+  submissionQuery,
+  type submissionSaveResponse,
+} from "@winning/shared/performance/submission.js";
 import type { Context } from "hono";
 import type { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
@@ -87,14 +95,6 @@ import {
 } from "#api/_lib/serviceAccess.js";
 import type { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
-import type { Tables } from "#core/db/database.types.js";
-import {
-  type clientSubmissionSchema,
-  submissionBody,
-  type submissionFormResponse,
-  submissionQuery,
-  type submissionSaveResponse,
-} from "#shared/performance/submission.js";
 
 type ClientSubmission = z.input<typeof clientSubmissionSchema>;
 

@@ -1,7 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
+import {
+  LOGIN_ERROR,
+  loginResponseSchema,
+} from "@winning/shared/auth/login.js";
 import { type FormEvent, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { LOGIN_ERROR, loginResponseSchema } from "#shared/auth/login.js";
 import {
   AuthLayout,
   AuthTitle,

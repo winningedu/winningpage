@@ -1,5 +1,6 @@
 // POST /api/console/teachers/delete 계약 검증. DB 삭제를 먼저 커밋하고 Auth 사용자 삭제는 그 뒤에 한다.
 
+import { deleteResponseSchema } from "@winning/shared/console/teachers/delete.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -7,7 +8,6 @@ import {
   createFakeAdmin,
   createKitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import { deleteResponseSchema } from "#shared/console/teachers/delete.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

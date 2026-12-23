@@ -1,10 +1,10 @@
 import { queryOptions } from "@tanstack/react-query";
-import { adminPermissionsSchema } from "#shared/admin-me/contract.js";
-import type { AdminLevel } from "#shared/admin-permission/menu.js";
+import { adminPermissionsSchema } from "@winning/shared/admin-me/contract.js";
+import type { AdminLevel } from "@winning/shared/admin-permission/menu.js";
 import {
   isSuperOnlySection,
   permissionKeyFor,
-} from "#shared/admin-permission/sections.js";
+} from "@winning/shared/admin-permission/sections.js";
 import { site } from "@/config/site";
 import { api } from "@/lib/http/client";
 // ---------------------------------------------------------------------------

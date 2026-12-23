@@ -1,7 +1,11 @@
 // v3 payload fixture for the console tests. Only the machine layer the console reads (payload.scores)
 // is typed out; the rest of DiagnosisV3Scores is not read by the console, so the fixture casts it once here.
 
-import { MIND_CODES, P1_CODES, P2_CODES } from "#core/diagnosis-v3/codes.js";
+import {
+  MIND_CODES,
+  P1_CODES,
+  P2_CODES,
+} from "@winning/core/diagnosis-v3/codes.js";
 import type {
   AreaScore,
   AreaState,
@@ -11,8 +15,8 @@ import type {
   P1Code,
   P2Code,
   TrackCode,
-} from "#core/diagnosis-v3/index.js";
-import { SCHEMA_VERSION } from "#core/diagnosis-v3/version.js";
+} from "@winning/core/diagnosis-v3/index.js";
+import { SCHEMA_VERSION } from "@winning/core/diagnosis-v3/version.js";
 
 export interface V3Options {
   track?: TrackCode;

@@ -1,6 +1,8 @@
 // 리포트 생성 8단계가 공통으로 쓰는 ReportContext 를 DB 조회 행에서 조립한다(순수 함수).
 // DB, fetch, 현재 시각 조회는 하지 않는다. 시각은 인자(nowIso)로 받는다.
 
+import type { Tables } from "@winning/core/db/database.types.js";
+import { isRecord } from "@winning/shared/common/isRecord.js";
 import {
   countByGroup,
   filterMaterialActivities,
@@ -20,8 +22,6 @@ import { expectedSectionIds } from "#api/_lib/growth/sections.js";
 import { careerChanged } from "#api/_lib/growth/session.js";
 import { analysisRange, omittedSections } from "#api/_lib/growth/tracks.js";
 import type { ActivityRow, HighGrade, Track } from "#api/_lib/growth/types.js";
-import type { Tables } from "#core/db/database.types.js";
-import { isRecord } from "#shared/common/isRecord.js";
 
 /** activity_records 행 중 컨텍스트에 필요한 열(activity_records 마이그레이션 컬럼명 그대로). */
 export type ActivityRecordRow = ActivityRow & {

@@ -3,9 +3,10 @@
 // 말풍선 경로와 색을 그대로 쓰고, 글자는 "카카오 로그인" 을 검정 85% 로 쓴다.
 // 누르면 지금 화면을 돌아올 곳으로 기억하고 카카오 동의 화면으로 보낸다. 결과 화면이 취소, 실패, 이메일 미인증으로
 // 이 화면에 돌려보내면(라우터 state.kakaoNotice) KakaoNotice 가 버튼 아래 문구나 안내 창으로 알린다.
+
+import type { kakaoIntentSchema } from "@winning/shared/auth/kakao.js";
 import { useLocation } from "react-router";
 import type { z } from "zod";
-import type { kakaoIntentSchema } from "#shared/auth/kakao.js";
 import KakaoNotice from "@/components/kakao/KakaoNotice";
 import { kakaoStartFailureText, useKakaoStart } from "@/lib/kakao/api";
 import { KAKAO_COPY, KAKAO_LOGIN_LABEL } from "@/lib/kakao/copy";

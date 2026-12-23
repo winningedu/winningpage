@@ -3,10 +3,10 @@
 // 로그인한 본인 행은 삭제 버튼을 감추고, 선생님 삭제하기 창에서도 뺀다. 선생님이 없으면 선생님 삭제하기는 꺼진다.
 
 import { useQueryClient } from "@tanstack/react-query";
+import { PAGE_SIZE_DEFAULT } from "@winning/shared/console/students.js";
+import { listResponseSchema } from "@winning/shared/console/teachers/list.js";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { PAGE_SIZE_DEFAULT } from "#shared/console/students.js";
-import { listResponseSchema } from "#shared/console/teachers/list.js";
 import { Button } from "@/components/ui/button";
 import {
   Table,

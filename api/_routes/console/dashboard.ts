@@ -5,6 +5,16 @@
 // grade, groupId, classId 로 좁힌다. 담당 밖 classId 는 404 로 숨긴다. 학생 이름은 내보내지 않는다.
 // 주간 목표시간 달성율은 goalRate.ts 한 곳의 계산을 쓴다(교 #5, 결정 59).
 
+import {
+  gradeFilterMatches,
+  MIXED_GRADE,
+} from "@winning/core/console/enrollmentInput.js";
+import type { Tables } from "@winning/core/db/database.types.js";
+import { ymdIn } from "@winning/core/time/day.js";
+import {
+  dashboardQuerySchema,
+  type dashboardResponseSchema,
+} from "@winning/shared/console/dashboard.js";
 import type { z } from "zod";
 import { loadTenant, readAll } from "#api/_lib/console/directory.js";
 import { rateBucket } from "#api/_lib/console/goalRate.js";
@@ -19,16 +29,6 @@ import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
-import {
-  gradeFilterMatches,
-  MIXED_GRADE,
-} from "#core/console/enrollmentInput.js";
-import type { Tables } from "#core/db/database.types.js";
-import { ymdIn } from "#core/time/day.js";
-import {
-  dashboardQuerySchema,
-  type dashboardResponseSchema,
-} from "#shared/console/dashboard.js";
 
 type ClassRow = Pick<Tables<"classes">, "id" | "grade" | "group_id">;
 

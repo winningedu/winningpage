@@ -1,14 +1,14 @@
 // 학생 본인 공용 프로필(/api/student-profile) 브라우저 호출. 성장설계, 심화탐구, 자기평가가 함께 쓴다.
-// 대상은 언제나 로그인한 본인이다(서버가 토큰으로 정한다). 계약은 shared/student-profile/contract.ts.
+// 대상은 언제나 로그인한 본인이다(서버가 토큰으로 정한다). 계약은 packages/shared/student-profile/contract.ts.
 // 쓰기는 화면의 기존 제출 흐름 안에서 한 단계로 불린다. 실패해도 던지지 않고 결과로 돌려준다(옛 동작과 같다).
 
 import { queryOptions } from "@tanstack/react-query";
-import type { z } from "zod";
 import {
   studentNameResponse,
   type studentProfileBody,
   type studentPromoteBody,
-} from "#shared/student-profile/contract.js";
+} from "@winning/shared/student-profile/contract.js";
+import type { z } from "zod";
 import { ApiError, api } from "@/lib/http/client";
 
 type StudentProfileInput = z.input<typeof studentProfileBody>;

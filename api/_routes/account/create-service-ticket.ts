@@ -1,4 +1,10 @@
 import crypto from "node:crypto";
+import {
+  CREATE_SERVICE_TICKET_CODE,
+  createServiceTicketBody,
+  type createServiceTicketResponse,
+} from "@winning/shared/account/create-service-ticket.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import type { z } from "zod";
 import { publicFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
@@ -13,12 +19,6 @@ import {
   SERVICE_CONFIGS,
 } from "#api/_lib/serviceAccess.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
-import {
-  CREATE_SERVICE_TICKET_CODE,
-  createServiceTicketBody,
-  type createServiceTicketResponse,
-} from "#shared/account/create-service-ticket.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 // publicRoute 로 두고 인증을 핸들러 안에서 수행한다(account/check-service-access.ts 와 같은 패턴).
 // service_key==='suhaeng' 분기는 원래 토큰 검사보다 먼저 실행되어 무인증으로도 200 을 낸다

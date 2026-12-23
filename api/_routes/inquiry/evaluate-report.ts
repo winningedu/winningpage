@@ -1,7 +1,7 @@
 // POST /api/inquiry/evaluate-report
 // Authorization: Bearer <access_token>
 //
-// 심화탐구 평가 리포트 생성 엔드포인트(명세 No.22, 71, 77, 78, 81~102, 개발계획 부록 B 3번). 요청, 응답 계약은 shared/inquiry/evaluate-report.ts 다.
+// 심화탐구 평가 리포트 생성 엔드포인트(명세 No.22, 71, 77, 78, 81~102, 개발계획 부록 B 3번). 요청, 응답 계약은 packages/shared/inquiry/evaluate-report.ts 다.
 //   요청  { sessionId }
 //   응답 200 { evaluation: EvaluationView, submission: SubmissionView, session: SessionView, attempts }
 //
@@ -20,6 +20,9 @@
 //
 // 핸들러 본문은 DB 와 모델에 묶여 단위 테스트하지 않는다. 판단은 _lib/inquiry/evaluateFlow.ts 에서 검증한다.
 
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import { INQUIRY_ERROR } from "@winning/shared/inquiry/contract.js";
+import type { EvaluateResponse } from "@winning/shared/inquiry/evaluate-report.js";
 import { z } from "zod";
 import { callStructured, PERFORMANCE_MODEL } from "#api/_lib/ai/gemini.js";
 import { userFactory } from "#api/_lib/hono/factory.js";
@@ -64,9 +67,6 @@ import { buildEvaluationPrompt } from "#api/_lib/inquiry/prompts.js";
 import { normalizeSections } from "#api/_lib/inquiry/submission.js";
 import type { DesignReport } from "#api/_lib/inquiry/types.js";
 import { toEvaluationView, toSubmissionView } from "#api/_lib/inquiry/views.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
-import type { EvaluateResponse } from "#shared/inquiry/evaluate-report.js";
 
 const guard = user({
   unhandledMessage: "평가 리포트를 만들지 못했습니다.",

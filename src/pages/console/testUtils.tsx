@@ -3,9 +3,9 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
+import type { ConsoleMe } from "@winning/shared/console/me.js";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { vi } from "vitest";
-import type { ConsoleMe } from "#shared/console/me.js";
 import { ConsoleMeContext } from "@/pages/console/useConsoleMe";
 
 interface ApiStub {

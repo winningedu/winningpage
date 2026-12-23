@@ -1,5 +1,6 @@
 // PATCH /api/console/classes/capacity 계약 검증(W7 정원 입력, 사 #150). 학교 관리자 전용, 값은 절대값이라 다시 보내도 같다.
 
+import { capacityResponseSchema } from "@winning/shared/console/classes/capacity.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -9,7 +10,6 @@ import {
   matchRows,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import { capacityResponseSchema } from "#shared/console/classes/capacity.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

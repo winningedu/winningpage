@@ -1,4 +1,4 @@
-// 매출조정과 매출취소(REV-05)의 HTTP 호출. 계약은 shared/sales-adjustment/contract.ts, 서버는 /api/admin/sales-adjustments 다.
+// 매출조정과 매출취소(REV-05)의 HTTP 호출. 계약은 packages/shared/sales-adjustment/contract.ts, 서버는 /api/admin/sales-adjustments 다.
 
 import { type QueryClient, queryOptions } from "@tanstack/react-query";
 import {
@@ -9,7 +9,7 @@ import {
   saleCancellationListSchema,
   saleCancellationSchema,
   saleTargetListSchema,
-} from "#shared/sales-adjustment/contract.js";
+} from "@winning/shared/sales-adjustment/contract.js";
 import { api } from "@/lib/http/client";
 import { idempotencyKey } from "@/lib/http/idempotency";
 import { revenueKey } from "@/pages/admin/revenue/api";

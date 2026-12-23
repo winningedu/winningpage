@@ -1,6 +1,7 @@
 // 단계 하나를 실행해 growth_reports 에 반영할 patch 를 만드는 오케스트레이터. 순수 로직이다.
 // 모델 호출과 시각은 deps 로 받고, DB 접근은 핸들러가 한다.
 
+import { isRecord } from "@winning/shared/common/isRecord.js";
 import {
   DeadlineExceeded,
   withinBudget,
@@ -51,7 +52,6 @@ import type {
   ValidationIssue,
 } from "#api/_lib/growth/types.js";
 import { buildRetryNote } from "#api/_lib/growth/validation.js";
-import { isRecord } from "#shared/common/isRecord.js";
 
 export interface StoredOutputs {
   /** growth_reports.signals: { byActivity?, classification?, match? } */

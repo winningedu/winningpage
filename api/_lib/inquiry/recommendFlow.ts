@@ -1,8 +1,8 @@
 // 주제 추천 흐름의 판단 부분(개발계획 §2 9, 10, 24, 부록 B 1번). DB 와 모델을 모르는 순수 함수다.
 // 선행 조건, 프롬프트 입력 조립, 응답에 서버 고정값 붙이기, 차감 결정을 맡는다.
 
+import type { RecommendBody } from "@winning/shared/inquiry/recommend-topics.js";
 import { asGradeLabel } from "#api/_lib/inquiry/bootstrap.js";
-import type { RecommendBody } from "#shared/inquiry/recommend-topics.js";
 
 /** 검증과 정규화를 거친 요청. seedTopic 은 trim 하고 비면 null 이다. */
 type ParsedRecommend = Omit<RecommendBody, "seedTopic"> & {

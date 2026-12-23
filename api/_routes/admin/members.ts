@@ -6,11 +6,12 @@
 // 회원 목록(profiles 중 화면이 쓰는 열, 최신순)에 이용서비스(program_access 중 active 의 program_key 를 ", " 로 이은 값)와
 // 소속 이름(tenants.name)을 얹어 돌려준다. 예전에는 브라우저가 세 표를 직접 읽었고 경계는 members 보기 권한이었다.
 // 목록 화면이 회원 수만큼 쿼리하지 않도록 program_access 와 tenants 는 한 번씩만 읽는다.
-// 응답 모양은 shared/members/contract.ts 를 따른다. 목록의 연락처와 이메일은 가린다(A3).
+// 응답 모양은 packages/shared/members/contract.ts 를 따른다. 목록의 연락처와 이메일은 가린다(A3).
 //
 // GET /api/admin/members/export: 같은 행의 원본. 다운로드 권한이 필요하고 download 기록을 남긴다(A5).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { MembersList } from "@winning/shared/members/contract.js";
 import type { readEffectivePermissions } from "#api/_lib/adminPermission.js";
 import { fetchAllRows } from "#api/_lib/console/paging.js";
 import { addAuditDetail, admin } from "#api/_lib/hono/admin.js";
@@ -18,7 +19,6 @@ import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { maskMember } from "#api/_lib/members/mask.js";
 import { canViewTenantNames } from "#api/_lib/members/member.js";
-import type { MembersList } from "#shared/members/contract.js";
 
 const guard = admin({
   permission: { key: "members" },

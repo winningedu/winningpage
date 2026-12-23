@@ -1,10 +1,13 @@
 // 관리자 성장설계 회차 목록(GET /api/admin/growth-reports)의 순수 규칙.
 // 쿼리 파싱, ilike 이스케이프, 행 변환만 둔다. DB 호출은 핸들러가 한다.
 
+import {
+  DEFAULT_PAGE_SIZE,
+  MAX_PAGE_SIZE,
+} from "@winning/shared/common/pagination.js";
 import { parseStepState, progress } from "#api/_lib/growth/report/stepState.js";
 import type { StepNumber, StepStatus } from "#api/_lib/growth/report/types.js";
 import type { ProfileSummary, ReportListRow } from "#api/_lib/types.js";
-import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from "#shared/common/pagination.js";
 
 export type ReportStatus = (typeof REPORT_STATUSES)[number];
 

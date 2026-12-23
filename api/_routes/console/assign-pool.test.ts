@@ -1,5 +1,6 @@
 // GET /api/console/assign-pool 계약 검증(W12 미배정 목록). 학교 관리자, 본사 대행, 담임이 같은 풀을 실명으로 보고 동명 재학생을 함께 받는다.
 
+import { assignPoolResponseSchema } from "@winning/shared/console/assign-pool.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -9,7 +10,6 @@ import {
   matchRows,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import { assignPoolResponseSchema } from "#shared/console/assign-pool.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

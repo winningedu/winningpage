@@ -1,5 +1,5 @@
 // /api/admin/web-analytics 아래 방문 분석 라우트. 관리자 앱(api/_routes/admin/app.ts)이 .route("/web-analytics", webAnalytics) 로 붙인다.
-// 요청 검증과 응답 모양은 shared/web-analytics/contract.ts 를 따른다.
+// 요청 검증과 응답 모양은 packages/shared/web-analytics/contract.ts 를 따른다.
 //
 // GET /api/admin/web-analytics?from=YYYY-MM-DD&to=YYYY-MM-DD  (X-Time-Zone 필수: from, to 는 보는 사람 시간대의 날짜)
 //   -> 200 { range, totals, topPages, events }  (ok 필드 없이 보고서 그대로)
@@ -10,6 +10,12 @@
 // 오류(problem): 기간 형식이나 순서가 틀리면 400 VALIDATION_FAILED, 시간대 헤더가 없으면 400 TIME_ZONE_REQUIRED,
 // env 가 없으면 503 NOT_CONFIGURED, Vercel 이 오류를 내면 502 UPSTREAM_ERROR, GET 이외는 405.
 
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
+import {
+  WEB_ANALYTICS_ERROR,
+  type WebAnalyticsReport,
+  webAnalyticsQuery,
+} from "@winning/shared/web-analytics/contract.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
@@ -21,12 +27,6 @@ import {
   readWebAnalyticsConfig,
   WebAnalyticsUpstreamError,
 } from "#api/_lib/web-analytics/report.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
-import {
-  WEB_ANALYTICS_ERROR,
-  type WebAnalyticsReport,
-  webAnalyticsQuery,
-} from "#shared/web-analytics/contract.js";
 
 const guard = admin({
   permission: { key: "webAnalytics" },

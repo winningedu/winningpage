@@ -1,13 +1,13 @@
-import { Plus } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
 import {
   durationLabelToMinutes,
   getTodayWeekdayLabel,
   getWeekDates,
   nextPlanTaskStatus,
   type PlanTaskStatus,
-} from "#core/goal/planUtils.js";
-import { ymdIn } from "#core/time/day.js";
+} from "@winning/core/goal/planUtils.js";
+import { ymdIn } from "@winning/core/time/day.js";
+import { Plus } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import GoalCard from "@/components/goal/GoalCard";
 import GoalChecklistRow from "@/components/goal/GoalChecklistRow";
 import GoalEmptyState from "@/components/goal/GoalEmptyState";

@@ -17,13 +17,15 @@
 //   401 UNAUTHENTICATED, 토큰 없음/무효.
 //   405 METHOD_NOT_ALLOWED, POST 아님.
 //   500 INTERNAL_ERROR, 서버 설정 누락 등 예외.
-//   (오류는 problem 바디, 계약은 shared/diagnosis/access.ts. 200 에는 ok 필드가 없다.)
+//   (오류는 problem 바디, 계약은 packages/shared/diagnosis/access.ts. 200 에는 ok 필드가 없다.)
 //
 // ⚠️ 이 응답은 안내용이다. 실제 차단 권위는 api/_routes/diagnosis/consume.ts가 부르는
 //    consume_diagnosis_attempt RPC 하나뿐이다(check-service-access.ts와 동일 원칙).
 //    프런트(diagnosisAccess.ts)는 네트워크/5xx 실패를 fail-open으로 처리한다 —
 //    이 라우트는 그 계약을 흔들지 않고 그냥 실패를 그대로 던진다.
 
+import { allInOrder } from "@winning/core/concurrency/allInOrder.js";
+import type { diagnosisAccessResponse } from "@winning/shared/diagnosis/access.js";
 import type { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
@@ -36,8 +38,6 @@ import {
 } from "#api/_lib/serviceAccess.js";
 import { isSchoolmentorSite } from "#api/_lib/site.js";
 import { readTenantQuota, readTenantUsage } from "#api/_lib/tenantUsage.js";
-import { allInOrder } from "#core/concurrency/allInOrder.js";
-import type { diagnosisAccessResponse } from "#shared/diagnosis/access.js";
 
 const DIAGNOSE_CONFIG = SERVICE_CONFIGS.diagnose!;
 

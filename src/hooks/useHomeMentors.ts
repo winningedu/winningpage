@@ -1,6 +1,6 @@
+import type { homeMentorsItem } from "@winning/shared/site/home-mentors.js";
 import { useMemo } from "react";
 import type { z } from "zod";
-import type { homeMentorsItem } from "#shared/site/home-mentors.js";
 import { site } from "@/config/site";
 import { useHomeMentorRows, useQueryErrorLog } from "@/lib/site/hooks";
 

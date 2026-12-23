@@ -8,15 +8,15 @@ import {
   hkdfSync,
   randomBytes,
 } from "node:crypto";
-import type { Context } from "hono";
-import { deleteCookie, getCookie, setCookie } from "hono/cookie";
-import { z } from "zod";
-import { signingSecret, siteOrigin } from "#api/_lib/auth/kakao/env.js";
 import {
   kakaoIntentSchema,
   kakaoPendingResponseSchema,
   kakaoSessionSchema,
-} from "#shared/auth/kakao.js";
+} from "@winning/shared/auth/kakao.js";
+import type { Context } from "hono";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { z } from "zod";
+import { signingSecret, siteOrigin } from "#api/_lib/auth/kakao/env.js";
 
 type CookieKind = keyof typeof KAKAO_COOKIE;
 type CookieValue<K extends CookieKind> = z.output<

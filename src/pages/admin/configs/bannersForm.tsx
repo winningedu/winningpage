@@ -1,4 +1,4 @@
-import { tenantOptionsSchema } from "#shared/tenant-options/contract.js";
+import { tenantOptionsSchema } from "@winning/shared/tenant-options/contract.js";
 import HeroSection from "@/components/landing/HeroSection";
 import { ApiError, api } from "@/lib/http/client";
 import type { FieldOption } from "@/pages/admin/types";

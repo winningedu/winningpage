@@ -5,8 +5,8 @@
 // 워터마크는 스크롤하지 않는 겹침 칸이라 글이 길어도 보이는 쪽을 덮는다. 인쇄물에서는 통째로 숨고(@media print), 오른쪽 클릭 메뉴와 글 선택을 막는다.
 // 휴대폰에서는 화면 전체를 쓴다.
 
+import { browserTimeZone } from "@winning/core/time/zone.js";
 import { useEffect, useRef, useState } from "react";
-import { browserTimeZone } from "#core/time/zone.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import GoalMonthlyReportBody, {
   type GrowthReport as GoalMonthlyReport,

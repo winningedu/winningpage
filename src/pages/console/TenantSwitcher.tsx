@@ -3,13 +3,13 @@
 // 새 대행이 열리면 이전 학교의 콘솔 데이터를 모두 비우고, 열지 못하면 학교 고르기로 보낸다.
 
 import { type Query, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { useLocation, useNavigate } from "react-router";
-import { proxyEndResponseSchema } from "#shared/console/proxy/end.js";
+import { proxyEndResponseSchema } from "@winning/shared/console/proxy/end.js";
 import {
   type ProxyStartRequest,
   proxyStartResponseSchema,
-} from "#shared/console/proxy/start.js";
+} from "@winning/shared/console/proxy/start.js";
+import { useState } from "react";
+import { useLocation, useNavigate } from "react-router";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";

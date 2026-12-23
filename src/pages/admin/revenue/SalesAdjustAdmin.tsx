@@ -1,8 +1,8 @@
 // 매출조정과 매출취소 화면(REV-05). 매입이 확정되기 전의 오류, 중복결제를 바로잡는다. 돈을 돌려주는 일은 환불(REV-01-2)로만 한다.
 
 import { useQueryClient } from "@tanstack/react-query";
+import type { SaleTarget } from "@winning/shared/sales-adjustment/contract.js";
 import { useState } from "react";
-import type { SaleTarget } from "#shared/sales-adjustment/contract.js";
 import RefundAmountDialog from "@/pages/admin/revenue/RefundAmountDialog";
 import SaleAdjustForm from "@/pages/admin/revenue/SaleAdjustForm";
 import SaleCancelForm from "@/pages/admin/revenue/SaleCancelForm";

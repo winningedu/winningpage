@@ -9,9 +9,9 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import { KAKAO_ERROR } from "@winning/shared/auth/kakao.js";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { KAKAO_ERROR } from "#shared/auth/kakao.js";
 import { ToastProvider } from "@/context/ToastContext";
 import { ApiError } from "@/lib/http/client";
 import { KAKAO_COPY } from "@/lib/kakao/copy";

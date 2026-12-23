@@ -4,7 +4,7 @@
 // `config.responseSchema` 등)으로 요청을 만들어 왔다. 그 모양을 그대로 받아 AI SDK 인자로
 // 옮기는 일을 여기 한 곳에 모은다. 네트워크와 환경변수는 다루지 않는다.
 
-import { isRecord } from "#shared/common/isRecord.js";
+import { isRecord } from "@winning/shared/common/isRecord.js";
 
 /** Gemini 스키마 노드. 프롬프트 파일이 쓰는 키(type, properties, required 등)를 자유롭게 담는다. */
 export type GeminiSchema = Record<string, unknown>;

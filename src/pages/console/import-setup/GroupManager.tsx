@@ -1,18 +1,18 @@
 // W11 그룹 관리. 등록된 그룹을 보여주고 추가, 삭제한다.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { X } from "lucide-react";
-import { useState } from "react";
-import type { z } from "zod";
 import {
   type deleteGroupRequestSchema,
   deleteGroupResponseSchema,
-} from "#shared/console/groups/delete.js";
+} from "@winning/shared/console/groups/delete.js";
 import {
   type ConsoleGroup,
   type createGroupRequestSchema,
   createGroupResponseSchema,
-} from "#shared/console/groups.js";
+} from "@winning/shared/console/groups.js";
+import { X } from "lucide-react";
+import { useState } from "react";
+import type { z } from "zod";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";

@@ -8,7 +8,7 @@ vi.mock(
     (await import("@/pages/admin/knowledge/evals/fakeApi")).clientMock,
 );
 
-import { formatDateTimeDotted } from "#core/time/format.js";
+import { formatDateTimeDotted } from "@winning/core/time/format.js";
 import EvalsAdmin from "@/pages/admin/knowledge/evals/EvalsAdmin";
 import {
   callsTo,

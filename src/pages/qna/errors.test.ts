@@ -1,6 +1,6 @@
+import { QNA_ERROR } from "@winning/shared/qna/posts.js";
+import { QNA_UPLOAD_ERROR } from "@winning/shared/qna/uploads.js";
 import { describe, expect, test } from "vitest";
-import { QNA_ERROR } from "#shared/qna/posts.js";
-import { QNA_UPLOAD_ERROR } from "#shared/qna/uploads.js";
 import { qnaCodeMessage } from "@/pages/qna/errors";
 
 const GENERIC = qnaCodeMessage("unknown_code");

@@ -1,4 +1,4 @@
-import type { CouponRow } from "#shared/coupon/contract.js";
+import type { CouponRow } from "@winning/shared/coupon/contract.js";
 import { Button } from "@/components/ui/button";
 import {
   TableBody,

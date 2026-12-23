@@ -2,16 +2,17 @@
 // 프론트 코드에는 가격 데이터를 하드코딩/폴백하지 않는다(사용자 요구: "가격표가
 // 프론트에 있으면 안 된다"). 조회 실패 시에도 임의의 가격을 지어내지 말고
 // 호출부가 loading/error 상태를 그대로 사용자에게 안내해야 한다.
-import { useCallback, useEffect, useMemo } from "react";
-import type { z } from "zod";
-import { ymdIn } from "#core/time/day.js";
-import { browserTimeZone } from "#core/time/zone.js";
+
+import { ymdIn } from "@winning/core/time/day.js";
+import { browserTimeZone } from "@winning/core/time/zone.js";
 import type {
   addonProduct,
   productsItem,
   serviceGroup,
   serviceProduct,
-} from "#shared/site/products.js";
+} from "@winning/shared/site/products.js";
+import { useCallback, useEffect, useMemo } from "react";
+import type { z } from "zod";
 import { site } from "@/config/site";
 import { useMatchedTenantIdList, useProductRows } from "@/lib/site/hooks";
 
@@ -20,7 +21,7 @@ export type ServiceProduct = z.output<typeof serviceProduct>;
 export type AddonProduct = z.output<typeof addonProduct>;
 export type ServiceGroup = z.output<typeof serviceGroup>;
 
-// 행 모양은 서버 응답 계약(shared/site/products.ts)이다. 쓰는 칸의 뜻은 아래와 같다.
+// 행 모양은 서버 응답 계약(packages/shared/site/products.ts)이다. 쓰는 칸의 뜻은 아래와 같다.
 //   is_orderable  false 여도 카탈로그에는 보이되 셀프서브 결제는 불가(supabase/migrations/20260825000000_products_is_orderable.sql).
 //   tenant_id, sale_ends_at  소속 한정 상품 축(supabase/migrations/20260901050440). filterOrgProducts 가 쓴다.
 //   display_ends_on  노출 마감 일자(달력 날짜). 소속 한정 상품은 이 날짜가 지나면 내린다.

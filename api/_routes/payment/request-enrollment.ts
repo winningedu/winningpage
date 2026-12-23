@@ -19,6 +19,12 @@
 // 정본은 fn_request_enrollment 의 WC067(살아있는 부여 없음)과 WC068(수량 위반)이다.
 
 import crypto from "node:crypto";
+import {
+  ADDON_MAX_QUANTITY,
+  REQUEST_ENROLLMENT_CODE,
+  requestEnrollmentBody,
+  type requestEnrollmentResponse,
+} from "@winning/shared/payment/request-enrollment.js";
 import type { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { idempotency } from "#api/_lib/hono/idempotency.js";
@@ -35,12 +41,6 @@ import {
 } from "#api/_lib/qaAccount.js";
 import type { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
 import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
-import {
-  ADDON_MAX_QUANTITY,
-  REQUEST_ENROLLMENT_CODE,
-  requestEnrollmentBody,
-  type requestEnrollmentResponse,
-} from "#shared/payment/request-enrollment.js";
 
 type SupabaseAdmin = ReturnType<typeof createSupabaseAdmin>;
 

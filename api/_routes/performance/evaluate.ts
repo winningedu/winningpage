@@ -84,6 +84,12 @@
 //   그리고 **텍스트 파서 폴백을 만들지 않는다**(§8.4, §12.4가 `index.html:1769-1851`
 //   전량을 폐기로 지정). 이 파일의 유일한 파싱은 `JSON.parse` 한 줄이다.
 
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import type { Tables } from "@winning/core/db/database.types.js";
+import {
+  evaluateBody,
+  type evaluateResponse,
+} from "@winning/shared/performance/evaluate.js";
 import type { Context } from "hono";
 import type { z } from "zod";
 import { scheduleAfterResponse } from "#api/_lib/afterResponse.js";
@@ -136,12 +142,6 @@ import {
 } from "#api/_lib/serviceAccess.js";
 import type { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import type { Tables } from "#core/db/database.types.js";
-import {
-  evaluateBody,
-  type evaluateResponse,
-} from "#shared/performance/evaluate.js";
 
 interface ReportEnvelopeInput {
   score: number;

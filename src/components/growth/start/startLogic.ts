@@ -1,4 +1,4 @@
-import { formatDateTime } from "#core/time/format.js";
+import { formatDateTime } from "@winning/core/time/format.js";
 import { GROWTH_PATHS } from "@/components/growth/growthPaths";
 import type {
   ProfileSavePayload,

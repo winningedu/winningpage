@@ -6,11 +6,11 @@ import {
   type RevenueRow,
   revenueItemContactSchema,
   revenueResponseSchema,
-} from "#shared/revenue/contract.js";
-import { revenuePendingSchema } from "#shared/revenue/pending.js";
-import { revenueRefundsSchema } from "#shared/revenue/refunds.js";
-import { revenueSalesAdjustmentsSchema } from "#shared/revenue/sales-adjustments.js";
-import { revenueServicesSchema } from "#shared/revenue/services.js";
+} from "@winning/shared/revenue/contract.js";
+import { revenuePendingSchema } from "@winning/shared/revenue/pending.js";
+import { revenueRefundsSchema } from "@winning/shared/revenue/refunds.js";
+import { revenueSalesAdjustmentsSchema } from "@winning/shared/revenue/sales-adjustments.js";
+import { revenueServicesSchema } from "@winning/shared/revenue/services.js";
 import { api } from "@/lib/http/client";
 
 export type { RevenueRow };

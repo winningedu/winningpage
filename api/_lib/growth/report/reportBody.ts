@@ -1,5 +1,6 @@
 // api/growth/report 의 순수 보조: 바디 검증, 응답과 오류 조립, 종결 판정, 모델 어댑터.
 
+import type { Tables } from "@winning/core/db/database.types.js";
 import type {
   RunStepDeps,
   StoredOutputs,
@@ -20,7 +21,6 @@ import type {
 } from "#api/_lib/growth/report/types.js";
 import type { ValidationIssue } from "#api/_lib/growth/types.js";
 import type { AiTrace } from "#api/_lib/types.js";
-import type { Tables } from "#core/db/database.types.js";
 
 export interface StepResponseInput {
   reportId: string;

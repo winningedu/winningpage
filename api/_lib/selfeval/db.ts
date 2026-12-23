@@ -1,6 +1,11 @@
 // api/selfeval 이 쓰는 얇은 DB 계층. 판단 로직은 sessionBody, pickBody, view, reply 에 있다.
 // service_role 로 읽고 쓰므로 모든 쿼리에 profile_id 조건을 건다. 단위 테스트는 두지 않는다.
 
+import type { Tables } from "@winning/core/db/database.types.js";
+import {
+  MANUAL_ACTIVITY_ERROR,
+  MANUAL_ACTIVITY_LIMIT_MESSAGE,
+} from "@winning/shared/growth/manual-activity.js";
 import { must, mustHave } from "#api/_lib/db/must.js";
 import { ProblemError } from "#api/_lib/hono/problem.js";
 import {
@@ -29,11 +34,6 @@ import type { SessionActivityWithRecord } from "#api/_lib/selfeval/view.js";
 import { isSchoolmentorSite } from "#api/_lib/site.js";
 import { consumeTenantUsage } from "#api/_lib/tenantUsage.js";
 import type { Db } from "#api/_lib/types.js";
-import type { Tables } from "#core/db/database.types.js";
-import {
-  MANUAL_ACTIVITY_ERROR,
-  MANUAL_ACTIVITY_LIMIT_MESSAGE,
-} from "#shared/growth/manual-activity.js";
 
 interface FinishStepArgs {
   ok: boolean;

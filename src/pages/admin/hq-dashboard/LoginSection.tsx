@@ -3,10 +3,10 @@
 // includeInternal 하나를 같이 읽는다. 데이터는 /api/admin/hq-dashboard/logins 로 읽는다.
 
 import { useQuery } from "@tanstack/react-query";
+import { ymdIn } from "@winning/core/time/day.js";
+import { browserTimeZone } from "@winning/core/time/zone.js";
 import { useId } from "react";
 import { useSearchParams } from "react-router";
-import { ymdIn } from "#core/time/day.js";
-import { browserTimeZone } from "#core/time/zone.js";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {

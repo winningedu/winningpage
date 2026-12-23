@@ -1,5 +1,5 @@
 // /api/admin/inquiry-sessions 아래 심화탐구 세션 운영 조회 라우트. 관리자 앱(api/_routes/admin/app.ts)이 .route("/inquiry-sessions", inquirySessions) 로 붙인다.
-// 요청 검증과 응답 모양은 shared/inquiry-session/contract.ts 를 따른다. 권한: 메뉴 inquirySessions 의 view.
+// 요청 검증과 응답 모양은 packages/shared/inquiry-session/contract.ts 를 따른다. 권한: 메뉴 inquirySessions 의 view.
 //
 // GET /?status=&q=&page=&pageSize=: 상태 필터, 학생 이름 또는 이메일 검색, 최근 활동순, 서버 페이지네이션.
 //   검색은 profiles 를 먼저 찾아 profile_id 로 거른다(2단계 조회). 이름과 이메일은 페이지에 담긴 세션의 프로필만 붙이고,
@@ -7,6 +7,13 @@
 // GET /:id: 세션 한 건. 목록 항목과 같은 모양이다. 없으면 404 NOT_FOUND.
 // 판단과 변환은 api/_lib/inquiry/ops/list.ts, 프로필과 주제 제목 붙이기는 sessionItems.ts.
 
+import {
+  INQUIRY_SESSION_ERROR,
+  type InquirySession,
+  type InquirySessionsPage,
+  sessionIdParams,
+  sessionListQuery,
+} from "@winning/shared/inquiry-session/contract.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import {
@@ -24,13 +31,6 @@ import {
   SESSION_COLUMNS,
   toSessionItems,
 } from "#api/_lib/inquiry/ops/sessionItems.js";
-import {
-  INQUIRY_SESSION_ERROR,
-  type InquirySession,
-  type InquirySessionsPage,
-  sessionIdParams,
-  sessionListQuery,
-} from "#shared/inquiry-session/contract.js";
 
 // 검색어에 맞는 프로필 id 상한. 넘으면 검색어를 좁혀 달라는 뜻이라 초과분은 버린다.
 const MAX_SEARCH_PROFILES = 500;

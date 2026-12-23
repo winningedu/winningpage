@@ -6,6 +6,10 @@
 // phoneLast4 는 재발급 안내 파일(교 #125)에 쓴다. 전화번호 전체는 싣지 않는다.
 // 권한: 학교 관리자 또는 본사 대행.
 
+import {
+  accountsQuerySchema,
+  type accountsResponseSchema,
+} from "@winning/shared/console/teachers/accounts.js";
 import type { z } from "zod";
 import {
   PAGE_SIZE_DEFAULT,
@@ -22,10 +26,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import {
-  accountsQuerySchema,
-  type accountsResponseSchema,
-} from "#shared/console/teachers/accounts.js";
 
 // 계정이 있으면 로그인 아이디도 있다(발급이 둘을 함께 붙인다). 둘 다 있는 교사만 싣는다.
 function hasAccountWithLogin(

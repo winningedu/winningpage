@@ -1,6 +1,12 @@
 // GET /api/qna/attachments/:id. 첨부 하나의 60초 서명 내려받기 URL. 로그인 회원만, 글을 열 수 있는 사람만 받는다(보기 규칙은 api/_lib/qna/visibility.ts).
 // 대기 첨부(글에 안 붙음)와 수정에서 뺀 첨부는 404 다. 응답은 no-store 다.
 
+import {
+  type attachmentUrlSchema,
+  QNA_BUCKET,
+  QNA_SIGNED_URL_SECONDS,
+  uploadIdParams,
+} from "@winning/shared/qna/uploads.js";
 import type { z } from "zod";
 import { baseFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, notFound } from "#api/_lib/hono/problem.js";
@@ -8,12 +14,6 @@ import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { qnaDbError } from "#api/_lib/qna/dbError.js";
 import { readViewablePost } from "#api/_lib/qna/readPost.js";
-import {
-  type attachmentUrlSchema,
-  QNA_BUCKET,
-  QNA_SIGNED_URL_SECONDS,
-  uploadIdParams,
-} from "#shared/qna/uploads.js";
 
 interface AttachmentRef {
   path: string;

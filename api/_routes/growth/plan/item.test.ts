@@ -1,8 +1,8 @@
 // PATCH /api/growth/plan/item: Hono 라우트를 루트 앱으로 부른다. DB 읽기와 쓰기는 planDb 함수를 가짜로 바꾼다.
 
+import { planItemResponseSchema } from "@winning/shared/growth/plan-item.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute, createAdminFake } from "#api/_lib/adminRoute.testkit.js";
-import { planItemResponseSchema } from "#shared/growth/plan-item.js";
 
 const kit = vi.hoisted(() => ({
   admin: null as unknown,

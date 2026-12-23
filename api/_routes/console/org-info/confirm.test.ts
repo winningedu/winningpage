@@ -1,5 +1,6 @@
 // POST /api/console/org-info/confirm 계약 검증(W17, 교 #230, #231). 최종확인은 한 번만 되고 이후 기관 정보는 조회 전용이다.
 
+import { orgInfoConfirmResponseSchema } from "@winning/shared/console/org-info/confirm.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -8,7 +9,6 @@ import {
   createKitState,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import { orgInfoConfirmResponseSchema } from "#shared/console/org-info/confirm.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

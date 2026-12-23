@@ -1,5 +1,5 @@
 // /api/admin/tenants 아래 학생 라우트(move-student, student-usage). 관리자 앱이 .route("/tenants", tenantsStudents) 로 붙인다.
-// 글자 그대로인 경로라 tenants-detail.ts 의 /:id 보다 먼저 붙인다. 요청 검증과 응답 모양은 shared/tenants/students.ts 를 따른다.
+// 글자 그대로인 경로라 tenants-detail.ts 의 /:id 보다 먼저 붙인다. 요청 검증과 응답 모양은 packages/shared/tenants/students.ts 를 따른다.
 //
 // POST /move-student { profileId, tenantId, grade, groupName?, className?, number? }: 스쿨멘토 본사 관리자가 학생을 다른 기관으로 옮긴다(사 결정 r4 4번, 결정 96, 101, 102). 소속만 바꾸던
 //   fn_admin_set_profile_tenant 와 달리 옛 기관 학적과 대기 신청을 정리하고 대상 기관 학적을 만든다
@@ -12,6 +12,21 @@
 //   권한: 메뉴 serviceCreditAdjust(GET view, PUT edit)와 GET 은 tenants view 이상(기관 설정은 RLS 가 tenants view 로 제한한다). 스쿨멘토 전용(위닝은 404).
 
 import { zValidator } from "@hono/zod-validator";
+import {
+  isEnrollmentGrade,
+  isEnrollmentNumber,
+} from "@winning/core/console/enrollmentInput.js";
+import type { Database, Tables } from "@winning/core/db/database.types.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
+import {
+  type MovedStudent,
+  moveStudentBody,
+  putStudentUsageBody,
+  STUDENT_MOVE_ERROR,
+  type StudentUsage,
+  type StudentUsageSaved,
+  studentUsageQuery,
+} from "@winning/shared/tenants/students.js";
 import { assertSectionPermission } from "#api/_lib/adminPermission.js";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import { enrollmentRpcProblem } from "#api/_lib/console/enrollmentErrors.js";
@@ -26,21 +41,6 @@ import {
 import { validate } from "#api/_lib/hono/validate.js";
 import { SERVICE_CREDIT_PROGRAMS } from "#api/_lib/service-credit/programs.js";
 import { isSchoolmentorSite } from "#api/_lib/site.js";
-import {
-  isEnrollmentGrade,
-  isEnrollmentNumber,
-} from "#core/console/enrollmentInput.js";
-import type { Database, Tables } from "#core/db/database.types.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
-import {
-  type MovedStudent,
-  moveStudentBody,
-  putStudentUsageBody,
-  STUDENT_MOVE_ERROR,
-  type StudentUsage,
-  type StudentUsageSaved,
-  studentUsageQuery,
-} from "#shared/tenants/students.js";
 
 type UsageStateRow = Pick<
   Database["public"]["Functions"]["fn_tenant_usage_state"]["Returns"][number],

@@ -1,5 +1,10 @@
 // 표지 표시값(명세 No.134~136)과 01장 본문(No.145~148). 학생 이름은 담지 않는다.
 
+import { formatGradeLabel } from "@winning/core/report/formatGradeLabel.js";
+import type {
+  ReportCh01,
+  ReportCover,
+} from "@winning/core/selfeval/reportTypes.js";
 import { subjectTitle } from "#api/_lib/selfeval/report/copy.js";
 import { coverDate } from "#api/_lib/selfeval/report/date.js";
 import type {
@@ -7,8 +12,6 @@ import type {
   BuildInput,
   Ch02Built,
 } from "#api/_lib/selfeval/report/types.js";
-import { formatGradeLabel } from "#core/report/formatGradeLabel.js";
-import type { ReportCh01, ReportCover } from "#core/selfeval/reportTypes.js";
 
 export function buildCover(input: BuildInput): ReportCover {
   const { session } = input;

@@ -1,6 +1,12 @@
 // selfeval 조회 API 응답 조립(명세 No.15~18, 65, 75, 계획서 §2 10~13).
 // 순수 모듈이다. 핸들러는 db.ts 로 읽은 행을 여기에 넘기고 결과를 그대로 응답한다.
 
+import { HIGH_GRADES } from "@winning/shared/common/grades.js";
+import {
+  analysisSchema,
+  generationReportViewSchema,
+  verificationReportViewSchema,
+} from "@winning/shared/selfeval/session.js";
 import type { z } from "zod";
 import { MAX_REGENERATIONS } from "#api/_lib/selfeval/constants.js";
 import {
@@ -31,12 +37,6 @@ import type {
 } from "#api/_lib/selfeval/types.js";
 import type { QuotaSnapshot } from "#api/_lib/serviceAccess.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
-import { HIGH_GRADES } from "#shared/common/grades.js";
-import {
-  analysisSchema,
-  generationReportViewSchema,
-  verificationReportViewSchema,
-} from "#shared/selfeval/session.js";
 
 // ---------------------------------------------------------------------------
 // 진입

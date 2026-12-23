@@ -55,6 +55,13 @@
 //    회차를 태우는 프롬프트를 클라이언트가 조작할 수 있었다. 여기서 바디로 받는 것은
 //    `sessionId`와 `round`뿐이고 나머지는 전부 세션 행에서 읽는다.
 
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import type { Tables } from "@winning/core/db/database.types.js";
+import { splitPreviousTopics } from "@winning/core/performance/previous-topics.js";
+import {
+  recommendTopicsBody,
+  type recommendTopicsResponse,
+} from "@winning/shared/performance/recommend-topics.js";
 import type { Context } from "hono";
 import type { z } from "zod";
 import { scheduleAfterResponse } from "#api/_lib/afterResponse.js";
@@ -102,13 +109,6 @@ import {
 } from "#api/_lib/serviceAccess.js";
 import { isSchoolmentorSite } from "#api/_lib/site.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import type { Tables } from "#core/db/database.types.js";
-import { splitPreviousTopics } from "#core/performance/previous-topics.js";
-import {
-  recommendTopicsBody,
-  type recommendTopicsResponse,
-} from "#shared/performance/recommend-topics.js";
 
 /** 세션 SELECT 컬럼(§ SESSION_COLUMNS)과 정확히 대응하는 최소 필드 형태. */
 type SessionRow = Pick<

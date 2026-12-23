@@ -1,4 +1,4 @@
-// 자기평가서 화면이 쓰는 타입과 상수. 계약 모양(응답, 본문, 검증, 요청)의 정본은 shared/selfeval 의 스키마이고
+// 자기평가서 화면이 쓰는 타입과 상수. 계약 모양(응답, 본문, 검증, 요청)의 정본은 packages/shared/selfeval 의 스키마이고
 // 여기 타입은 그 z.output, z.input 에서 가져온다. 계약이 아닌 화면 전용은 아래 둘이다.
 //   라벨 표(AREA_LABELS, GROWTH_STAGE_LABELS, LINK_TYPE_LABELS, ANALYSIS_FIELD_LABELS)와 화면 상수(MAX_SUPPORT_ACTIVITIES 등)
 //   BODY_EVIDENCE_FIELDS (서버 types.ts 와 같은 값)
@@ -6,49 +6,49 @@
 // 단계(current_step): 0 생성됨 / 1 기본 입력 저장 / 2 활동 선택 확정 / 3 분석 완료 /
 // 4 생성 성공 / 5 검증 완료 / 6 최종 저장.
 
-import type { z } from "zod";
-import type { HIGH_GRADES } from "#shared/common/grades.js";
+import type { HIGH_GRADES } from "@winning/shared/common/grades.js";
 import type {
   analyzeBody,
   analyzeEditResponse,
   analyzeRunResponse,
-} from "#shared/selfeval/analyze.js";
+} from "@winning/shared/selfeval/analyze.js";
 import {
   ANALYSIS_FIELDS,
   type areaSchema,
   type GROWTH_STAGES,
   type sessionStepSchema,
   type targetCharsModeSchema,
-} from "#shared/selfeval/contract.js";
+} from "@winning/shared/selfeval/contract.js";
 import type {
   finalizeResponse,
   promotedRecord,
-} from "#shared/selfeval/finalize.js";
+} from "@winning/shared/selfeval/finalize.js";
 import type {
   manualInputSchema,
   pickLinkResponseSchema,
   pickListResponseSchema,
   pickManualResponseSchema,
   pickSelectResponseSchema,
-} from "#shared/selfeval/pick.js";
-import type { entryResponseSchema } from "#shared/selfeval/reports.js";
+} from "@winning/shared/selfeval/pick.js";
+import type { entryResponseSchema } from "@winning/shared/selfeval/reports.js";
 import type {
   generationSectionsSchema,
   mandatoryFixSchema,
   sentenceSchema,
   verificationSectionsSchema,
-} from "#shared/selfeval/sections.js";
+} from "@winning/shared/selfeval/sections.js";
 import type {
   analysisSchema,
   SessionBasicsInput,
   sessionDetailResponseSchema,
   sessionResponseSchema,
-} from "#shared/selfeval/session.js";
-import type { verifyResponse } from "#shared/selfeval/verify.js";
+} from "@winning/shared/selfeval/session.js";
+import type { verifyResponse } from "@winning/shared/selfeval/verify.js";
 import type {
   writeEditResponse,
   writeGenerateResponse,
-} from "#shared/selfeval/write.js";
+} from "@winning/shared/selfeval/write.js";
+import type { z } from "zod";
 
 export type BasicsErrors = Partial<
   Record<
@@ -90,8 +90,8 @@ export interface CandidateFilter {
   source?: "performance" | "deep" | "manual" | undefined;
 }
 
-export { LINK_TYPES } from "#shared/selfeval/pick.js";
-/** 고등학교 학년 라벨. 값은 shared/common/grades.ts 의 HIGH_GRADES 다. */
+export { LINK_TYPES } from "@winning/shared/selfeval/pick.js";
+/** 고등학교 학년 라벨. 값은 packages/shared/common/grades.ts 의 HIGH_GRADES 다. */
 export type HighGrade = (typeof HIGH_GRADES)[number];
 export { ANALYSIS_FIELDS };
 
@@ -113,7 +113,7 @@ export type AnalysisField = (typeof ANALYSIS_FIELDS)[number];
 export type LinkType = PickListResponse["links"][number]["type"];
 
 // ---------------------------------------------------------------------------
-// 진입, 세션 조회(shared/selfeval/reports.ts, session.ts)
+// 진입, 세션 조회(packages/shared/selfeval/reports.ts, session.ts)
 // ---------------------------------------------------------------------------
 
 export type EntryResponse = z.output<typeof entryResponseSchema>;
@@ -133,13 +133,13 @@ export type ActivityRole = SessionActivityView["role"];
 export type ActivityRecordLike = SessionActivityView["record"];
 export type EvidenceMemoView = SessionDetailResponse["memos"][number];
 
-/** 세션 생성과 수정 바디(shared/selfeval/session.ts 의 요청 스키마 입력). */
+/** 세션 생성과 수정 바디(packages/shared/selfeval/session.ts 의 요청 스키마 입력). */
 export type SessionInput = SessionBasicsInput;
 
 export type SessionResponse = z.output<typeof sessionResponseSchema>;
 
 // ---------------------------------------------------------------------------
-// 활동 선택(shared/selfeval/pick.ts)
+// 활동 선택(packages/shared/selfeval/pick.ts)
 // ---------------------------------------------------------------------------
 
 export type ManualInput = z.input<typeof manualInputSchema>;
@@ -158,7 +158,7 @@ export type LinkStatus = PickListResponse["linkStatus"];
 export type SourceCounts = PickListResponse["sourceCounts"];
 
 // ---------------------------------------------------------------------------
-// 분석, 생성, 검증, 최종 저장(shared/selfeval/analyze.ts, write.ts, verify.ts, finalize.ts)
+// 분석, 생성, 검증, 최종 저장(packages/shared/selfeval/analyze.ts, write.ts, verify.ts, finalize.ts)
 // ---------------------------------------------------------------------------
 
 export type Analysis = z.output<typeof analysisSchema>;

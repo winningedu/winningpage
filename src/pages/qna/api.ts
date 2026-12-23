@@ -1,4 +1,4 @@
-// 온라인문의 게시판 브라우저 호출(/api/qna/*)의 react-query 훅. 응답은 shared/qna 의 zod 스키마로 읽는다.
+// 온라인문의 게시판 브라우저 호출(/api/qna/*)의 react-query 훅. 응답은 packages/shared/qna 의 zod 스키마로 읽는다.
 // 쓰기는 useMutation 이고, 호출한 화면이 isPending 으로 버튼을 막는다(두 번 누름 방지, Idempotency-Key 없음).
 
 import {
@@ -15,13 +15,13 @@ import {
   postSavedSchema,
   type QnaListQuery,
   type UpdatePostInput,
-} from "#shared/qna/posts.js";
+} from "@winning/shared/qna/posts.js";
 import {
   attachmentUrlSchema,
   QNA_SIGNED_URL_SECONDS,
   type QnaMime,
   uploadUrlResponse,
-} from "#shared/qna/uploads.js";
+} from "@winning/shared/qna/uploads.js";
 import { ApiError, api } from "@/lib/http/client";
 import { putSignedUpload } from "@/lib/storage/signedUpload";
 import { supabase } from "@/lib/supabase";

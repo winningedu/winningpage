@@ -1,3 +1,5 @@
+import type { IsoDate } from "@winning/core/diagnosis-v3/types.js";
+import type { SurveyDraft } from "@winning/shared/renewal-survey/types.js";
 import { useEffect, useState } from "react";
 import {
   Navigate,
@@ -5,8 +7,6 @@ import {
   useOutletContext,
   useParams,
 } from "react-router";
-import type { IsoDate } from "#core/diagnosis-v3/types.js";
-import type { SurveyDraft } from "#shared/renewal-survey/types.js";
 import SurveyProgress from "@/components/renewal/survey/SurveyProgress";
 import SurveyQuestionList from "@/components/renewal/survey/SurveyQuestionList";
 import type { CascadeLevel } from "@/components/renewal/survey/types";

@@ -2,9 +2,9 @@
 // 구성이 여럿인 항목을 한 줄에 어떻게 보일지는 정해지지 않아 싣지 않는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@winning/core/db/database.types.js";
+import type { passUsageSchema } from "@winning/shared/refund/contract.js";
 import type { z } from "zod";
-import type { Database } from "#core/db/database.types.js";
-import type { passUsageSchema } from "#shared/refund/contract.js";
 
 export type PassUsage = z.output<typeof passUsageSchema>;
 

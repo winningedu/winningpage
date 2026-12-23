@@ -1,13 +1,13 @@
 // 카카오로 떠나기 전에 돌아올 곳을 기억하고, 콜백이 보낸 결과 화면(/login/kakao)이 어디로 갈지 정한다.
 // 표는 CONTRACT.md 4절 "Web landing behavior by result" 다.
 
-import type { z } from "zod";
 import {
   KAKAO_INTENT,
   KAKAO_RESULT,
   type kakaoIntentSchema,
   type kakaoResultSchema,
-} from "#shared/auth/kakao.js";
+} from "@winning/shared/auth/kakao.js";
+import type { z } from "zod";
 import { site } from "@/config/site";
 import { computeIsUnder14 } from "@/context/SignupContext";
 import { KAKAO_COPY, kakaoLinkedToOther } from "@/lib/kakao/copy";

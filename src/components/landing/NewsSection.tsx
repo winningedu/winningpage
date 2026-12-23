@@ -1,6 +1,6 @@
+import { formatDate as formatInstantDate } from "@winning/core/time/format.js";
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router";
-import { formatDate as formatInstantDate } from "#core/time/format.js";
 import Chip from "@/components/Chip";
 import AreaNotice from "@/components/landing/AreaNotice";
 import { site } from "@/config/site";

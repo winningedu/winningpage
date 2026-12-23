@@ -1,5 +1,6 @@
 // POST /api/console/coaching/print-log 계약 검증(교 #234). 코칭 PDF 를 열 때 접근 로그를 남긴다.
 
+import { printLogResponseSchema } from "@winning/shared/console/coaching/print-log.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -9,7 +10,6 @@ import {
   matchRows,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import { printLogResponseSchema } from "#shared/console/coaching/print-log.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

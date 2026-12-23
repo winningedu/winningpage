@@ -1,5 +1,5 @@
+import { getPercentileChips } from "@winning/core/goal/calc/index.js";
 import { useMemo } from "react";
-import { getPercentileChips } from "#core/goal/calc/index.js";
 import GradeNumberField from "@/components/goal/onboarding/GradeNumberField";
 import {
   flowLabel,

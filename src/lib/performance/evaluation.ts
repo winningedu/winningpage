@@ -39,15 +39,15 @@
 //   `guideUpload.js`/`topics.js`/`designReport.js`가 이미 쓰는 규약이라 읽는 쪽이 출처를
 //   따지지 않아도 된다.
 
-import type { z } from "zod";
 import {
   type EvaluateBodyInput,
   evaluateResponse,
-} from "#shared/performance/evaluate.js";
+} from "@winning/shared/performance/evaluate.js";
 import {
   type FinalizeBodyInput,
   finalizeResponse,
-} from "#shared/performance/finalize.js";
+} from "@winning/shared/performance/finalize.js";
+import type { z } from "zod";
 import { api } from "@/lib/http/client";
 import {
   AI_CALL_TIMEOUT_MS,

@@ -1,5 +1,5 @@
-import { diagnosisV3DocumentSchema } from "#core/diagnosis-v3/document.js";
-import { SCHEMA_VERSION } from "#core/diagnosis-v3/version.js";
+import { diagnosisV3DocumentSchema } from "@winning/core/diagnosis-v3/document.js";
+import { SCHEMA_VERSION } from "@winning/core/diagnosis-v3/version.js";
 import DiagnosisReportView, {
   type DiagnosisReportData,
 } from "@/components/renewal/report/DiagnosisReportView";

@@ -11,6 +11,13 @@
 // 여기가 최종 방어선이다. 클라이언트(PremiumApply.tsx) 검증은 UX용일
 // 뿐 신뢰하지 않는다.
 
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import {
+  CONSULT_REQUEST_ERROR,
+  createConsultRequestBody,
+  type createConsultRequestResponseSchema,
+} from "@winning/shared/apply/create-consult-request.js";
+import { USAGE_GUIDE_SERVICE_OPTIONS } from "@winning/shared/consult/usageGuideServices.js";
 import type { z } from "zod";
 import { notifyConsultReceived } from "#api/_lib/consult/notify.js";
 import { publicFactory } from "#api/_lib/hono/factory.js";
@@ -26,13 +33,6 @@ import {
 } from "#api/_lib/phoneCode.js";
 import { assertNotQaRequester } from "#api/_lib/qaAccount.js";
 import { isSchoolmentorSite } from "#api/_lib/site.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import {
-  CONSULT_REQUEST_ERROR,
-  createConsultRequestBody,
-  type createConsultRequestResponseSchema,
-} from "#shared/apply/create-consult-request.js";
-import { USAGE_GUIDE_SERVICE_OPTIONS } from "#shared/consult/usageGuideServices.js";
 
 type Response = z.output<typeof createConsultRequestResponseSchema>;
 

@@ -2,8 +2,8 @@ import type { ComponentProps } from "react";
 import { useRef, useState } from "react";
 import "@/styles/report-print.css";
 import "@/styles/report-responsive.css";
-import { formatGradeLabel } from "#core/report/formatGradeLabel.js";
-import { browserTimeZone } from "#core/time/zone.js";
+import { formatGradeLabel } from "@winning/core/report/formatGradeLabel.js";
+import { browserTimeZone } from "@winning/core/time/zone.js";
 import ReportPageOne from "@/components/renewal/report/ReportPageOne";
 import ReportPageTwo from "@/components/renewal/report/ReportPageTwo";
 import ReportScreenExtras, {

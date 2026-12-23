@@ -1,14 +1,14 @@
-// 가입 화면들이 서버와 주고받는 호출 모음. 요청, 응답 계약은 shared/signup/*.
+// 가입 화면들이 서버와 주고받는 호출 모음. 요청, 응답 계약은 packages/shared/signup/*.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { signupWelcomeResponseSchema } from "#shared/account/signup-welcome.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
+import { signupWelcomeResponseSchema } from "@winning/shared/account/signup-welcome.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import {
   type CompleteProfileBody,
   completeProfileResponseSchema,
   SIGNUP_PROFILE_ERROR,
-} from "#shared/signup/complete-profile.js";
-import { profileStatusResponseSchema } from "#shared/signup/profile-status.js";
+} from "@winning/shared/signup/complete-profile.js";
+import { profileStatusResponseSchema } from "@winning/shared/signup/profile-status.js";
 import { ApiError, api } from "@/lib/http/client";
 import { kakaoSignupExit, signUpWithKakao } from "@/lib/kakao/api";
 

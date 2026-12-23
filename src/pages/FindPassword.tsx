@@ -24,17 +24,17 @@
 //   증명했으므로 그 원칙의 예외다(find-account-by-phone.ts와 동일 논리).
 
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { useNavigate } from "react-router";
-import type { z } from "zod";
 import {
   chooseAccountProblemSchema,
   multipleAccountsProblemSchema,
   RESET_PASSWORD_ERROR,
   resetPasswordResponseSchema,
-} from "#shared/account/reset-password-by-phone.js";
-import { RESEND_COOLDOWN_SECONDS } from "#shared/auth/cooldown.js";
-import { EMAIL_PATTERN } from "#shared/common/email.js";
+} from "@winning/shared/account/reset-password-by-phone.js";
+import { RESEND_COOLDOWN_SECONDS } from "@winning/shared/auth/cooldown.js";
+import { EMAIL_PATTERN } from "@winning/shared/common/email.js";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useNavigate } from "react-router";
+import type { z } from "zod";
 import {
   AuthLayout,
   AuthTitle,

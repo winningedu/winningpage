@@ -7,6 +7,7 @@
 //   204
 //   401 UNAUTHENTICATED, 404 KAKAO_NOT_LINKED, 409 KAKAO_UNLINK_NEEDS_PASSWORD
 
+import { KAKAO_ERROR } from "@winning/shared/auth/kakao.js";
 import { auditKakaoLink } from "#api/_lib/auth/kakao/audit.js";
 import { unlinkKakaoUserBestEffort } from "#api/_lib/auth/kakao/client.js";
 import {
@@ -18,7 +19,6 @@ import { notifyKakaoLink } from "#api/_lib/auth/kakao/notify.js";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
-import { KAKAO_ERROR } from "#shared/auth/kakao.js";
 
 const LOG_LABEL = "[auth/kakao/unlink]";
 

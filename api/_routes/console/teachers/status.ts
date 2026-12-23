@@ -4,6 +4,10 @@
 // DB 를 먼저 커밋하면 콘솔 판정이 곧바로 막히고, Auth 정지는 그 뒤에 한다(실패하면 같은 요청을 다시 보낸다).
 // 권한: 학교 관리자 또는 본사 대행.
 
+import {
+  statusRequestSchema,
+  type statusResponseSchema,
+} from "@winning/shared/console/teachers/status.js";
 import type { z } from "zod";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import { outOfScope } from "#api/_lib/console/scope.js";
@@ -20,10 +24,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import {
-  statusRequestSchema,
-  type statusResponseSchema,
-} from "#shared/console/teachers/status.js";
 
 const guard = consoleAuth({
   consoleRole: "schoolAdmin",

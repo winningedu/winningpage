@@ -1,7 +1,7 @@
 // 쿠폰 목록 혜택 줄(CPN-01#6): 할인 크기, 최소 주문 금액, 최대 할인 금액 순서이고 최대 할인 금액은 넣었을 때만 보인다.
 
+import { formatDateTimeDotted } from "@winning/core/time/format.js";
 import { expect, test } from "vitest";
-import { formatDateTimeDotted } from "#core/time/format.js";
 import {
   benefitText,
   dateTimeText,

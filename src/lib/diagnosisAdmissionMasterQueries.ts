@@ -11,19 +11,20 @@
  * select('*') 금지 — 대입모집요강 5MB+/57014 timeout 전례(admissionResultsQueries.js 헤더 주석과
  * 동일 규율). 필요한 컬럼만 명시한다.
  */
-import type { z } from "zod";
+
 import {
   type admissionDepartment,
   admissionDepartmentsResponse,
-} from "#shared/diagnosis/admission-departments.js";
+} from "@winning/shared/diagnosis/admission-departments.js";
 import {
   type admissionTrackRow,
   admissionTracksResponse,
-} from "#shared/diagnosis/admission-tracks.js";
+} from "@winning/shared/diagnosis/admission-tracks.js";
 import {
   admissionUniversitiesResponse,
   type admissionUniversity,
-} from "#shared/diagnosis/admission-universities.js";
+} from "@winning/shared/diagnosis/admission-universities.js";
+import type { z } from "zod";
 import { api } from "@/lib/http/client";
 
 type AdmissionUniversity = z.output<typeof admissionUniversity>;
@@ -36,7 +37,7 @@ interface QueryResult<T> {
 }
 
 // admission_result_university_index/admission_result_department_index는 집계
-// 뷰라 group by 대상 컬럼도 nullable로 낸다(shared/diagnosis 의 계약이 같은 모양이다).
+// 뷰라 group by 대상 컬럼도 nullable로 낸다(packages/shared/diagnosis 의 계약이 같은 모양이다).
 
 function fail<T>(label: string, error: unknown): QueryResult<T> {
   console.error(`${label} 조회 실패:`, error);

@@ -17,8 +17,8 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => kit.admin,
 }));
 
+import { inquirySessionsPage } from "@winning/shared/inquiry-session/contract.js";
 import { app } from "#api/_routes/app.js";
-import { inquirySessionsPage } from "#shared/inquiry-session/contract.js";
 
 const handler = { app, path: "/api/admin/inquiry-sessions" };
 

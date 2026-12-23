@@ -18,8 +18,8 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => kit.admin,
 }));
 
+import { revenueServicesSchema } from "@winning/shared/revenue/services.js";
 import { app } from "#api/_routes/app.js";
-import { revenueServicesSchema } from "#shared/revenue/services.js";
 
 const handler = { app, path: "/api/admin/revenue/services" };
 

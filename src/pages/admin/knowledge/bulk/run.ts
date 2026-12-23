@@ -5,8 +5,8 @@ import type {
   BulkKnowledgeType,
   DedupeItem,
   DedupeResult,
-} from "#core/knowledge/dedupe.js";
-import { MAX_BULK_ROWS } from "#shared/knowledge/contract.js";
+} from "@winning/core/knowledge/dedupe.js";
+import { MAX_BULK_ROWS } from "@winning/shared/knowledge/contract.js";
 import { runBackfillUntilDone } from "@/pages/admin/knowledge/bulk/backfillLoop";
 import type { BulkAction } from "@/pages/admin/knowledge/bulk/flow";
 import {

@@ -1,6 +1,7 @@
 // 설계 리포트 흐름의 판단 부분(개발계획 §2 12, 13, 15, 16, 부록 B 2번). DB 와 모델을 모르는 순수 함수다.
 // 주제 선택 검증, 멱등과 잠금 판정, 프롬프트 입력 조립, 응답의 서버 고정값 덮어쓰기를 맡는다.
 
+import type { PlanReportBody } from "@winning/shared/inquiry/plan-report.js";
 import { PERFORMANCE_MODEL } from "#api/_lib/ai/gemini.js";
 import { NEEDS_CHECK } from "#api/_lib/inquiry/constants.js";
 import { gateFailure } from "#api/_lib/inquiry/generate.js";
@@ -31,7 +32,6 @@ import type {
 } from "#api/_lib/inquiry/types.js";
 import { validateDesignResponse } from "#api/_lib/inquiry/validation.js";
 import { primaryAssetOf } from "#api/_lib/inquiry/views.js";
-import type { PlanReportBody } from "#shared/inquiry/plan-report.js";
 
 export type DesignDecision =
   | { kind: "error"; status: number; code: string; message: string }

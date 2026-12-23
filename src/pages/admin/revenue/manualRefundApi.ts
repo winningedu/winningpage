@@ -1,9 +1,9 @@
-// 수동처리 환불(REV-01-2 수동 모드)의 HTTP 호출. 계약은 shared/refund/manual.ts, 서버는 /api/admin/manual-refunds 다.
+// 수동처리 환불(REV-01-2 수동 모드)의 HTTP 호출. 계약은 packages/shared/refund/manual.ts, 서버는 /api/admin/manual-refunds 다.
 // 접수 POST 는 Idempotency-Key 를 싣는다(@/lib/http/idempotency). 서버가 5xx 도 끝난 결과로 저장하므로 응답을 받았으면 키를 풀어
 // 다시 시도가 새 키를 쓴다. 창 키(windowKey)는 본문에 그대로 남아 서버가 토스에 이미 있는 취소를 이어받는다. 응답을 못 받은 재전송만 같은 키다.
 
 import { queryOptions } from "@tanstack/react-query";
-import type { RefundCashCompleteBody } from "#shared/refund/contract.js";
+import type { RefundCashCompleteBody } from "@winning/shared/refund/contract.js";
 import {
   type ManualRefundCreateBody,
   type ManualRefundQuoteParams,
@@ -11,7 +11,7 @@ import {
   manualRefundQuoteSchema,
   manualRefundRowSchema,
   manualRefundStoredRowSchema,
-} from "#shared/refund/manual.js";
+} from "@winning/shared/refund/manual.js";
 import { ApiError, api } from "@/lib/http/client";
 import { idempotencyKey } from "@/lib/http/idempotency";
 

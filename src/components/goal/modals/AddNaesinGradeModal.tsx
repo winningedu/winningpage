@@ -1,6 +1,6 @@
+import { ymdIn } from "@winning/core/time/day.js";
 import type { ChangeEvent } from "react";
 import { useId, useState } from "react";
-import { ymdIn } from "#core/time/day.js";
 import AppModal from "@/components/goal/AppModal";
 import ModalField from "@/components/goal/ModalField";
 

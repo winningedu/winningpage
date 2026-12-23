@@ -1,5 +1,5 @@
 // /api/admin/knowledge-search. 관리자 앱(api/_routes/admin/app.ts)이 .route("/knowledge-search", knowledgeSearch) 로 붙인다.
-// 요청 검증과 응답 모양은 shared/knowledge/contract.ts 를 따른다.
+// 요청 검증과 응답 모양은 packages/shared/knowledge/contract.ts 를 따른다.
 //
 // POST /api/admin/knowledge-search
 // Authorization: Bearer <supabase access token>   (관리자)
@@ -27,6 +27,8 @@
 //
 // 판단은 api/_lib/knowledge/preview.ts, 계약 검증은 knowledge-search.test.ts.
 
+import type { SearchPreviewResult } from "@winning/shared/knowledge/contract.js";
+import { knowledgeSearchBody } from "@winning/shared/knowledge/request.js";
 import { scheduleAfterResponse } from "#api/_lib/afterResponse.js";
 import { performanceTraceContext } from "#api/_lib/ai/telemetry/performanceContext.js";
 import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
@@ -41,8 +43,6 @@ import {
 } from "#api/_lib/knowledge/preview.js";
 import { embedText } from "#api/_lib/performance/embeddings.js";
 import { buildKnowledgeQueryText } from "#api/_lib/performance/knowledge.js";
-import type { SearchPreviewResult } from "#shared/knowledge/contract.js";
-import { knowledgeSearchBody } from "#shared/knowledge/request.js";
 
 const guard = admin({
   permission: { key: knowledgePermissionKey, level: "view" },

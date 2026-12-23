@@ -1,5 +1,9 @@
 // GET, PATCH, DELETE /api/admin/roles/:id 계약 검증. 최고 관리자 전용 메뉴(adminRoles)다.
 
+import {
+  roleSchema,
+  roleWithPermissionsSchema,
+} from "@winning/shared/roles/contract.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
@@ -7,10 +11,6 @@ import {
   createKitState,
   type KitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import {
-  roleSchema,
-  roleWithPermissionsSchema,
-} from "#shared/roles/contract.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

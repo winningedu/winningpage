@@ -40,7 +40,6 @@ vi.mock("#api/_lib/supabaseUser.js", () => ({
   },
 }));
 
-import { app } from "#api/_routes/app.js";
 import {
   lateCompensationSentSchema,
   refundBadgeSchema,
@@ -50,7 +49,8 @@ import {
   refundDetailSchema,
   refundLedgerCorrectionSchema,
   refundRowSchema,
-} from "#shared/refund/contract.js";
+} from "@winning/shared/refund/contract.js";
+import { app } from "#api/_routes/app.js";
 
 // 감사 행을 실제로 적재하게 한다(vitest.setup.ts 는 기본으로 끈다).
 vi.unmock("#api/_lib/accessLog/adminWrite.js");

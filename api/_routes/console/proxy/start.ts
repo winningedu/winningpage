@@ -4,6 +4,12 @@
 // 권한: 로그인 + HQ 권한 teacherConsoleProxy edit (fn_admin_effective_permissions).
 // 읽기 전용 사유는 view 권한으로도 연다(결정 116, Q10). fn_console_actor 와 같은 술어다.
 
+import { CONSOLE_ERROR } from "@winning/shared/console/contract.js";
+import {
+  proxyStartRequestSchema,
+  type proxyStartResponseSchema,
+} from "@winning/shared/console/proxy/start.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import type { z } from "zod";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import {
@@ -16,12 +22,6 @@ import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { assertQaAdminMayWrite } from "#api/_lib/qaAccount.js";
-import { CONSOLE_ERROR } from "#shared/console/contract.js";
-import {
-  proxyStartRequestSchema,
-  type proxyStartResponseSchema,
-} from "#shared/console/proxy/start.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const guard = user({
   unhandledMessage: "대행을 시작하지 못했습니다.",

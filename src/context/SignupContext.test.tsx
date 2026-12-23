@@ -8,7 +8,9 @@ import {
 } from "@/context/SignupContext";
 
 const zone = vi.hoisted(() => ({ value: "Asia/Seoul" }));
-vi.mock("#core/time/zone.js", () => ({ browserTimeZone: () => zone.value }));
+vi.mock("@winning/core/time/zone.js", () => ({
+  browserTimeZone: () => zone.value,
+}));
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <SignupProvider>{children}</SignupProvider>

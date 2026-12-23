@@ -2,11 +2,11 @@
 // 결과는 이미 가입, 번호 사용 중, 정상 연결 세 가지이고 없는 학급은 따로 알린다. 아무것도 저장하지 않는다.
 
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
 import {
   type ConnectPreviewResult,
   connectPreviewResponseSchema,
-} from "#shared/console/teachers/connect-preview.js";
+} from "@winning/shared/console/teachers/connect-preview.js";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/http/client";
 import FilterSelect from "@/pages/console/FilterSelect";

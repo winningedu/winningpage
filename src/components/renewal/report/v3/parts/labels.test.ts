@@ -1,6 +1,6 @@
+import { COPY_TEXT } from "@winning/core/diagnosis-v3/source/copyText.js";
+import { SCORE_SHEETS } from "@winning/core/diagnosis-v3/source/scoreSheets.js";
 import { describe, expect, it } from "vitest";
-import { COPY_TEXT } from "#core/diagnosis-v3/source/copyText.js";
-import { SCORE_SHEETS } from "#core/diagnosis-v3/source/scoreSheets.js";
 import {
   PAGE_TITLES,
   SUBJECT_LABELS,

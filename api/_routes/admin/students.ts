@@ -1,23 +1,23 @@
 // /api/admin/students 아래 학생 라우트. 관리자 앱(api/_routes/admin/app.ts)이 .route("/students", students) 로 붙인다.
-// 요청 검증과 응답 모양은 shared/student/contract.ts 를 따른다.
+// 요청 검증과 응답 모양은 packages/shared/student/contract.ts 를 따른다.
 // GET /search?q=<1..100자>&section=<메뉴 키>
 //   이용권 부여, 이용횟수 조정 화면이 같이 쓰는 학생 검색. 학생과 관리자(테스트 계정)를 이메일이나 이름으로 20건까지 찾는다.
 //   권한: section 에 적은 메뉴의 view. 모르는 section 은 권한 조회 전에 400 이다(RouteParamError).
 //   응답 200 { items: [{ id, name, email, isAdmin }] }. role 은 돌려주지 않는다.
 
+import type { Tables } from "@winning/core/db/database.types.js";
+import {
+  STUDENT_SEARCH_LIMIT,
+  STUDENT_SEARCH_SECTIONS,
+  type StudentSearchList,
+  studentSearchQuery,
+} from "@winning/shared/student/contract.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { RouteParamError } from "#api/_lib/hono/routeParam.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { escapeIlikeForOr } from "#api/_lib/ilike.js";
-import type { Tables } from "#core/db/database.types.js";
-import {
-  STUDENT_SEARCH_LIMIT,
-  STUDENT_SEARCH_SECTIONS,
-  type StudentSearchList,
-  studentSearchQuery,
-} from "#shared/student/contract.js";
 
 const searchGuard = admin({
   permission: {

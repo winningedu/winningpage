@@ -2,9 +2,10 @@
 // Postgres 는 upsert 의 INSERT 후보 행에 NOT NULL 을 ON CONFLICT 보다 먼저 검사한다.
 // 부분 행을 upsert 하면 school_type, grade 가 비어 매번 500 이 났다. 가짜 Supabase 가
 // 그 검사를 흉내 내고, 저장은 profile_id 로 거는 update 여야 함을 고정한다.
+
+import { intakeUpdateResponse } from "@winning/shared/goal/intake-update.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { callGoal } from "#api/_lib/goal/route.testkit.js";
-import { intakeUpdateResponse } from "#shared/goal/intake-update.js";
 
 vi.mock("#api/_lib/httpAuth.js", () => ({
   resolveUser: async () => ({ userId: "u1", user: { id: "u1" }, token: "t" }),

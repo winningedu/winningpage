@@ -1,13 +1,13 @@
-// 서비스 이용횟수 라우트 응답이 브라우저가 검증하는 계약 스키마(shared/service-credit/contract.ts)를 통과하는지 본다.
+// 서비스 이용횟수 라우트 응답이 브라우저가 검증하는 계약 스키마(packages/shared/service-credit/contract.ts)를 통과하는지 본다.
 // 이용권이 없는 서비스(총 0)와 회차 무제한 이용권(총 null)을 모두 담는다.
 
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { callRoute, createAdminFake } from "#api/_lib/adminRoute.testkit.js";
 import {
   adjustBody,
   adjustResultSchema,
   serviceCreditSummarySchema,
-} from "#shared/service-credit/contract.js";
+} from "@winning/shared/service-credit/contract.js";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { callRoute, createAdminFake } from "#api/_lib/adminRoute.testkit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 

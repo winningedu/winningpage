@@ -4,6 +4,11 @@
 // 이름은 창 제목에 실명으로 쓴다(결정 35, 목록에서만 가린다). 담임은 자기 학급 학생만 읽고
 // 범위 밖과 다른 기관의 학생은 404 로 숨긴다. 코칭은 학교 관리자와 담당 학급 학생에게만 열린다.
 
+import type { Tables } from "@winning/core/db/database.types.js";
+import {
+  enrollmentHistoryQuerySchema,
+  type enrollmentHistoryResponseSchema,
+} from "@winning/shared/console/students/enrollment-history.js";
 import type { z } from "zod";
 import {
   loadClassIndex,
@@ -17,11 +22,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import type { Tables } from "#core/db/database.types.js";
-import {
-  enrollmentHistoryQuerySchema,
-  type enrollmentHistoryResponseSchema,
-} from "#shared/console/students/enrollment-history.js";
 
 type EnrollmentRow = Pick<
   Tables<"student_enrollments">,

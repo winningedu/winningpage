@@ -3,6 +3,11 @@
 // 학급 목록(W13 필터, W13b 선택지, 담임 없는 반 안내). year 가 없으면 기관의 현재 학년도.
 // 담임은 담당 학급만, 학교 관리자와 본사 대행은 기관 전체를 본다. 이름이 없는 목록이라 가리지 않는다.
 
+import type { Tables } from "@winning/core/db/database.types.js";
+import {
+  classesQuerySchema,
+  type classesResponseSchema,
+} from "@winning/shared/console/classes.js";
 import type { z } from "zod";
 import {
   compareClassName,
@@ -17,11 +22,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import type { Tables } from "#core/db/database.types.js";
-import {
-  classesQuerySchema,
-  type classesResponseSchema,
-} from "#shared/console/classes.js";
 
 const guard = consoleAuth({
   unhandledMessage: "반 목록을 불러오지 못했습니다.",

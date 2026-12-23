@@ -1,6 +1,7 @@
 // 활동 후보 목록, 자동 선택, 학생 선택 검증(명세 No.27, 28, 31, 33~36, 107, 110, 111).
 // 핵심 활동은 "이번에 쓰는 과목의 기록"이어야 한다는 규칙을 서버에서도 강제한다(No.7, No.33).
 
+import type { pickListResponseSchema } from "@winning/shared/selfeval/pick.js";
 import type { z } from "zod";
 import {
   CANDIDATE_LIMIT,
@@ -13,7 +14,6 @@ import type {
   ActivityRecordLike,
   CandidateRow,
 } from "#api/_lib/selfeval/types.js";
-import type { pickListResponseSchema } from "#shared/selfeval/pick.js";
 
 interface AutoSelection {
   coreId: string | null;

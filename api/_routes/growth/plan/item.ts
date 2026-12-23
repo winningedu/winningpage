@@ -1,7 +1,7 @@
 // PATCH /api/growth/plan/item
 // Authorization: Bearer <access_token>
 //
-// 실행계획 항목 상태 변경(명세 No.161, 164). 한 라우트에 두 액션을 둔다. 요청, 응답 계약은 shared/growth/plan-item.ts 다.
+// 실행계획 항목 상태 변경(명세 No.161, 164). 한 라우트에 두 액션을 둔다. 요청, 응답 계약은 packages/shared/growth/plan-item.ts 다.
 //
 // 요청  { itemId: uuid, action: "check", done: boolean }
 //       { itemId: uuid, action: "set-deadline", deadline: "YYYY-MM-DD" | null }   과목 선택 시기 항목만
@@ -28,6 +28,12 @@
 // 항목을 바꾸면 이월 복사본과 상태가 둘로 갈라진다(이중 상태 방지).
 // 소유자 격리: service_role 로 쓰므로 모든 쿼리에 profile_id 조건을 건다.
 
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import { GROWTH_ERROR } from "@winning/shared/growth/contract.js";
+import {
+  planItemBody,
+  type planItemResponseSchema,
+} from "@winning/shared/growth/plan-item.js";
 import type { z } from "zod";
 import { loadMemberTimeZone } from "#api/_lib/growth/memberZone.js";
 import { planMetrics } from "#api/_lib/growth/plan/metrics.js";
@@ -48,12 +54,6 @@ import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import { GROWTH_ERROR } from "#shared/growth/contract.js";
-import {
-  planItemBody,
-  type planItemResponseSchema,
-} from "#shared/growth/plan-item.js";
 
 const guard = user({
   unhandledMessage: "실행계획 항목을 바꾸지 못했습니다.",

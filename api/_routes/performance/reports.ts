@@ -46,6 +46,12 @@
 //    평가했는지는 `evaluation.submissionId`/`evaluation.revision`으로 프론트가
 //    매칭한다(추가 조인 없이 봉투에 이미 들어있는 값, evaluate.js `buildReportEnvelope`).
 
+import type { Json, Tables } from "@winning/core/db/database.types.js";
+import {
+  type reportDetailResponse,
+  type reportsListResponse,
+  reportsQuery,
+} from "@winning/shared/performance/reports.js";
 import type { Context } from "hono";
 import type { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
@@ -59,12 +65,6 @@ import {
 import type { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
 import type { UserEnv } from "#api/_lib/types.js";
-import type { Json, Tables } from "#core/db/database.types.js";
-import {
-  type reportDetailResponse,
-  type reportsListResponse,
-  reportsQuery,
-} from "#shared/performance/reports.js";
 
 type ReportsQuery = z.output<typeof reportsQuery>;
 type ReportsList = z.input<typeof reportsListResponse>;

@@ -1,7 +1,7 @@
 // POST /api/growth/collect
 // Authorization: Bearer <access_token>
 //
-// 성장설계 자료 수집 엔드포인트(명세 No.118). action 네 갈래. 요청, 응답 계약은 shared/growth/collect.ts 다.
+// 성장설계 자료 수집 엔드포인트(명세 No.118). action 네 갈래. 요청, 응답 계약은 packages/shared/growth/collect.ts 다.
 //   summary    활동 집계와 성적 입력 정리. 읽기 전용이라 어떤 테이블에도 쓰지 않는다(No.37~51, No.113)
 //              응답 { reportId, summary, activities }
 //   commit     리포트 만들기 시점에 집계를 회차에 고정한다(fn_growth_commit_collect)
@@ -21,6 +21,15 @@
 // (extractOutcome, collectSummary)에서 검증하고, 라우트 테스트는 그 함수들을 가짜로 바꿔 분기를 본다.
 // extract 의 실패 응답은 던지지 않고 돌려준다. try 안에서 던지면 catch 가 업로드 행을 "내부 오류" 로 덮어쓴다.
 
+import {
+  type AggregateInput,
+  collectBody,
+  type collectCommitResponseSchema,
+  type collectSummaryResponseSchema,
+  type extractResponseSchema,
+  type uploadUrlResponseSchema,
+} from "@winning/shared/growth/collect.js";
+import { GROWTH_ERROR } from "@winning/shared/growth/contract.js";
 import type { z } from "zod";
 import { scheduleAfterResponse } from "#api/_lib/afterResponse.js";
 import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
@@ -54,15 +63,6 @@ import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import type { Db } from "#api/_lib/types.js";
-import {
-  type AggregateInput,
-  collectBody,
-  type collectCommitResponseSchema,
-  type collectSummaryResponseSchema,
-  type extractResponseSchema,
-  type uploadUrlResponseSchema,
-} from "#shared/growth/collect.js";
-import { GROWTH_ERROR } from "#shared/growth/contract.js";
 
 type UploadBody = Extract<
   z.output<typeof collectBody>,

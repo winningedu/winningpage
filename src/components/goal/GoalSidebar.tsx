@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { ymdIn } from "@winning/core/time/day.js";
 import { useEffect, useRef, useState } from "react";
-import { ymdIn } from "#core/time/day.js";
 import { AppShellSidebar } from "@/components/app-shell/AppShellSidebar";
 import GoalSidebarContent from "@/components/goal/GoalSidebarContent";
 import { useSidebar } from "@/components/ui/sidebar";

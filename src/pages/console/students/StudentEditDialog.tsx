@@ -2,12 +2,12 @@
 // 서버에는 반(classId)만 보낸다. 담임은 담당 반으로만 옮긴다(결정 28). 새 담임 알림 문장은 뺐다(결정 29).
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import type { z } from "zod";
 import {
   enrollmentRequestSchema,
   enrollmentResponseSchema,
-} from "#shared/console/students/enrollment.js";
+} from "@winning/shared/console/students/enrollment.js";
+import { useState } from "react";
+import type { z } from "zod";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";

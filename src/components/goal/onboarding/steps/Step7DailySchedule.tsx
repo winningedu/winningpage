@@ -1,9 +1,9 @@
-import { Plus, X } from "lucide-react";
-import { useMemo, useState } from "react";
 import {
   ACADEMY_COMMUTE_HOURS,
   calcAvailableHours,
-} from "#core/goal/calc/index.js";
+} from "@winning/core/goal/calc/index.js";
+import { Plus, X } from "lucide-react";
+import { useMemo, useState } from "react";
 import GoalTabs from "@/components/goal/GoalTabs";
 import {
   WEEK_SCHEDULE_ACADEMY_TIME_MAX,

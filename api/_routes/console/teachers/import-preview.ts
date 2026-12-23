@@ -4,16 +4,16 @@
 // 파일 안 학급 중복이 청크를 넘어 보이도록 파일 전체를 한 번에 판정한다. 적용(import)은 같은 규칙으로 다시 계산한다.
 // 권한: 학교 관리자 또는 본사 대행.
 
+import {
+  importPreviewRequestSchema,
+  type importPreviewResponseSchema,
+} from "@winning/shared/console/teachers/import-preview.js";
 import type { z } from "zod";
 import { previewTeacherImport } from "#api/_lib/console/teacherImport.js";
 import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import {
-  importPreviewRequestSchema,
-  type importPreviewResponseSchema,
-} from "#shared/console/teachers/import-preview.js";
 
 const guard = consoleAuth({
   // 데이터를 바꾸지 않는 POST 라 읽기 전용 대행에서도 연다(결정 116).

@@ -1,23 +1,23 @@
 // 어드민 제네릭 섹션 엔진의 HTTP 호출(/api/admin/sections/...). 계약은 B3 계약서의 "Section engine routes".
 // 행 모양은 섹션마다 달라 느슨하게 받는다(검증은 서버 몫).
 
-import { z } from "zod";
-import type { sectionListQuery } from "#shared/sections/contract.js";
+import type { sectionListQuery } from "@winning/shared/sections/contract.js";
 import {
   type SectionValuesBody,
   sectionContactSchema,
   sectionExportSchema,
   sectionListSchema,
   sectionRowSchema,
-} from "#shared/sections/contract.js";
+} from "@winning/shared/sections/contract.js";
 import {
   type IssueUploadInput,
   issuedUploadSchema,
-} from "#shared/uploads/contract.js";
+} from "@winning/shared/uploads/contract.js";
 import {
   type UploadPreviewBody,
   uploadPreviewSchema,
-} from "#shared/uploads/preview.js";
+} from "@winning/shared/uploads/preview.js";
+import { z } from "zod";
 import { api } from "@/lib/http/client";
 export type SectionPageParams = Required<
   Pick<z.output<typeof sectionListQuery>, "page" | "q">

@@ -1,5 +1,6 @@
 // POST /api/goal/admin/cuts/bulk 계약 검증.
 
+import { cutsBulkResponse } from "@winning/shared/goal/admin-cuts.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { seedAdmin } from "#api/_lib/admin-sections/sectionTestKit.js";
 import {
@@ -13,7 +14,6 @@ import {
   createCutsDb,
 } from "#api/_lib/goal/cutsTestKit.js";
 import { callHandler } from "#api/_lib/tenantRoute.testkit.js";
-import { cutsBulkResponse } from "#shared/goal/admin-cuts.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

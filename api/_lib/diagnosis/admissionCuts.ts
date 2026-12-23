@@ -2,8 +2,8 @@
 // 컷(grade_50 또는 grade_70) 보유 행 중 가장 최근 연도, 같은 연도면 variant_seq 오름차순 첫 행(원본에 같은 자연키가 중복돼 어느 쪽이 맞는지 알 수 없어 결정론적으로만 고른다).
 // 최종등록자 평균은 정본 입결에 없어 finalAvg 는 항상 null 이다(src/lib/diagnosisAdmissionCuts.ts 헤더 주석의 실측 근거).
 
+import type { admissionCut } from "@winning/shared/diagnosis/admission-cuts.js";
 import type { z } from "zod";
-import type { admissionCut } from "#shared/diagnosis/admission-cuts.js";
 
 export interface CutCandidate {
   result_year: number;

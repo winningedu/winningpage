@@ -1,15 +1,15 @@
 // 활동 직접 입력(시안 646:3001, 명세 No.41). 저장과 삭제는 서버 라우트(POST, DELETE /api/growth/manual-activity)가 한다.
 // 서버는 본인 manual 행만 넣고 지우며 draft 로 넣는다. 집계와 판정은 서버 summary 가 다시 계산한다.
 
-import type { z } from "zod";
-import { HIGH_GRADES } from "#shared/common/grades.js";
+import { HIGH_GRADES } from "@winning/shared/common/grades.js";
 import {
   MANUAL_LONG_MAX,
   MANUAL_SHORT_MAX,
   type manualActivityBody,
   manualActivityDeleteResponse,
   manualActivityResponse,
-} from "#shared/growth/manual-activity.js";
+} from "@winning/shared/growth/manual-activity.js";
+import type { z } from "zod";
 import type { HighGrade } from "@/lib/growth/api";
 import { api } from "@/lib/http/client";
 

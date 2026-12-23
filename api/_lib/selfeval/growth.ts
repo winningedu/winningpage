@@ -2,6 +2,9 @@
 // growth_reports 행과 growth_plan_items 행을 세션에 고정할 스냅샷으로 줄이고,
 // 활동 영역과 맞는 계획 항목, 방향 불일치 여부, 배너 요약을 결정론으로 만든다.
 
+import { HIGH_GRADES } from "@winning/shared/common/grades.js";
+import { isRecord } from "@winning/shared/common/isRecord.js";
+import type { entryResponseSchema } from "@winning/shared/selfeval/reports.js";
 import type { z } from "zod";
 import {
   AREA_LABELS,
@@ -17,9 +20,6 @@ import type {
   GrowthWeakAxis,
   HighGrade,
 } from "#api/_lib/selfeval/types.js";
-import { HIGH_GRADES } from "#shared/common/grades.js";
-import { isRecord } from "#shared/common/isRecord.js";
-import type { entryResponseSchema } from "#shared/selfeval/reports.js";
 
 type BannerSummary = NonNullable<
   z.output<typeof entryResponseSchema>["entry"]["growth"]

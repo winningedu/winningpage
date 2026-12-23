@@ -5,7 +5,7 @@ import { queryOptions } from "@tanstack/react-query";
 import {
   appSettingResponse,
   type PUBLIC_SETTING_KEYS,
-} from "#shared/admission-public/settings.js";
+} from "@winning/shared/admission-public/settings.js";
 import { api } from "@/lib/http/client";
 
 function toBoolOrNull(value: unknown): boolean | null {

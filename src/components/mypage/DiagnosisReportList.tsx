@@ -1,5 +1,5 @@
+import { formatDate } from "@winning/core/time/format.js";
 import { Link } from "react-router";
-import { formatDate } from "#core/time/format.js";
 import GoalCard from "@/components/goal/GoalCard";
 import type { DiagnosisReportListItem } from "@/lib/diagnosisReportQueries";
 

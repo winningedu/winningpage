@@ -1,9 +1,18 @@
 // POST /api/enrollment/join-tenant  { code, grade, className, groupName?, number? }
 //
-// 기타 소속 학생이 소속코드로 기관을 스스로 옮긴다(결정 96). 학생 id 는 토큰에서만 정하고 기관은 서버가 코드로 다시 찾는다. 계약은 shared/enrollment/join-tenant.ts 다.
+// 기타 소속 학생이 소속코드로 기관을 스스로 옮긴다(결정 96). 학생 id 는 토큰에서만 정하고 기관은 서버가 코드로 다시 찾는다. 계약은 packages/shared/enrollment/join-tenant.ts 다.
 // 반은 필수, 번호는 선택 1~99(결정 98.10)이다. 그룹은 화면이 학원일 때만 받고 DB 가 등록 여부를 본다(WC080).
 // 프로필, 학적, 열린 변경 신청 정리는 DB 함수 한 번의 트랜잭션이라 실패하면 소속이 그대로다. 위닝 배포에서는 404.
 
+import { normalizeClassName } from "@winning/core/console/className.js";
+import {
+  isEnrollmentGrade,
+  isEnrollmentNumber,
+} from "@winning/core/console/enrollmentInput.js";
+import {
+  joinTenantBody,
+  type joinTenantResponse,
+} from "@winning/shared/enrollment/join-tenant.js";
 import type { z } from "zod";
 import { enrollmentRpcProblem } from "#api/_lib/console/enrollmentErrors.js";
 import { userFactory } from "#api/_lib/hono/factory.js";
@@ -12,15 +21,6 @@ import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { mapSignupRpcError } from "#api/_lib/signup/errors.js";
 import { isSchoolmentorSite } from "#api/_lib/site.js";
-import { normalizeClassName } from "#core/console/className.js";
-import {
-  isEnrollmentGrade,
-  isEnrollmentNumber,
-} from "#core/console/enrollmentInput.js";
-import {
-  joinTenantBody,
-  type joinTenantResponse,
-} from "#shared/enrollment/join-tenant.js";
 
 interface JoinTenant {
   code: string;

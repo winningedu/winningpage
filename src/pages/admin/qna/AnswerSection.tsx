@@ -1,7 +1,10 @@
+import { formatDateTimeDotted } from "@winning/core/time/format.js";
+import type {
+  AdminQnaDetail,
+  QnaAnswerNotice,
+} from "@winning/shared/qna/admin.js";
+import { QNA_BODY_MAX } from "@winning/shared/qna/posts.js";
 import { useState } from "react";
-import { formatDateTimeDotted } from "#core/time/format.js";
-import type { AdminQnaDetail, QnaAnswerNotice } from "#shared/qna/admin.js";
-import { QNA_BODY_MAX } from "#shared/qna/posts.js";
 import { Textarea } from "@/components/ui/textarea";
 import { useQnaAnswer } from "@/pages/admin/qna/api";
 import Section from "@/pages/admin/qna/Section";

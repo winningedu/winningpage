@@ -26,6 +26,11 @@
 //     않게 한다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  CONFIRM_PAYMENT_CODE,
+  confirmPaymentBody,
+  type confirmPaymentResponse,
+} from "@winning/shared/payment/confirm-payment.js";
 import type { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { idempotency } from "#api/_lib/hono/idempotency.js";
@@ -54,11 +59,6 @@ import {
 import { getEnv } from "#api/_lib/supabaseAdmin.js";
 import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
 import { tossFetch } from "#api/_lib/tossFetch.js";
-import {
-  CONFIRM_PAYMENT_CODE,
-  confirmPaymentBody,
-  type confirmPaymentResponse,
-} from "#shared/payment/confirm-payment.js";
 
 // 토스 결제 승인(POST /v1/payments/confirm), 조회(GET .../orders/{orderId}) 두
 // 응답 모두 이 라우트가 실제로 읽는 필드만 담는다. 실패 응답의 code/message도

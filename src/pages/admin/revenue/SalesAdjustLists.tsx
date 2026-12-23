@@ -1,8 +1,8 @@
 // 조정 등록 명단(REV-05#7)과 매출 취소 명단(REV-05#8).
 
 import { useQuery } from "@tanstack/react-query";
+import { formatDate } from "@winning/core/time/format.js";
 import { type ReactNode, useId } from "react";
-import { formatDate } from "#core/time/format.js";
 import { Badge } from "@/components/ui/badge";
 import {
   TableBody,

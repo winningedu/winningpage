@@ -1,10 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   getDayIndexFromYMDServer,
   VIRTUAL_DAY_NAMES,
-} from "#core/goal/calc/index.js";
-import { ymdIn } from "#core/time/day.js";
+} from "@winning/core/goal/calc/index.js";
+import { ymdIn } from "@winning/core/time/day.js";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GoalPageHeader from "@/components/goal/GoalPageHeader";
 import AddSubjectButton from "@/components/goal/study/AddSubjectButton";
 import AddSubjectModal from "@/components/goal/study/AddSubjectModal";

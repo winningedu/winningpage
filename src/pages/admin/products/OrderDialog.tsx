@@ -1,6 +1,6 @@
+import { PRODUCT_ERROR } from "@winning/shared/products/contract.js";
 import { type DragEvent, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { PRODUCT_ERROR } from "#shared/products/contract.js";
 import {
   AlertDialogContentBox,
   DialogContentBox,

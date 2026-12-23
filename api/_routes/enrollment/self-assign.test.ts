@@ -1,9 +1,9 @@
 // POST /api/enrollment/self-assign 계약 검증.
 // fn_enrollment_join 은 service_role 전용이라 서버가 학생 id(토큰)와 기관(프로필)을 직접 정해 넘긴다. 본문의 id 는 쓰지 않는다.
 
+import { selfAssignResponse } from "@winning/shared/enrollment/self-assign.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
-import { selfAssignResponse } from "#shared/enrollment/self-assign.js";
 
 const state = vi.hoisted(() => ({
   profileTenant: "tenant-1" as string | null,

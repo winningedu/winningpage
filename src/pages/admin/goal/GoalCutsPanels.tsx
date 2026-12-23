@@ -1,8 +1,8 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { GOAL_BACKFILL_YEAR_MODES } from "@winning/core/goal/goalCutBackfill.js";
+import type { GoalBackfillYearMode } from "@winning/shared/goal/admin-cuts.js";
 import { type ChangeEvent, useRef, useState } from "react";
 import * as XLSX from "xlsx";
-import { GOAL_BACKFILL_YEAR_MODES } from "#core/goal/goalCutBackfill.js";
-import type { GoalBackfillYearMode } from "#shared/goal/admin-cuts.js";
 import { Button } from "@/components/ui/button";
 import {
   TableBody,

@@ -1,6 +1,6 @@
 // POST /api/signup/school-student
 //
-// 스쿨멘토 학생 가입 확정. 위닝 배포에서는 404. 요청, 응답 계약은 shared/signup/school-student.ts 다.
+// 스쿨멘토 학생 가입 확정. 위닝 배포에서는 404. 요청, 응답 계약은 packages/shared/signup/school-student.ts 다.
 //
 //   200 { linkCode, tenantName }
 //   400 VALIDATION_FAILED(본문 칸, errors[].path 가 칸 이름) / VALIDATION { field }(토큰 이메일, DB 가 가린 칸)
@@ -9,6 +9,10 @@
 //
 // 검사 순서는 사이트 게이트, 이메일 인증, 교사 합성 이메일, 요청 IP, 본문 형식이다(본문 검증 앞의 검사는 gate 미들웨어).
 
+import {
+  schoolStudentBody,
+  type schoolStudentResponseSchema,
+} from "@winning/shared/signup/school-student.js";
 import type { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
@@ -23,10 +27,6 @@ import {
   signUpSchoolStudent,
 } from "#api/_lib/signup/schoolStudent.js";
 import { recordSignupTimeZone } from "#api/_lib/signup/signupTimeZone.js";
-import {
-  schoolStudentBody,
-  type schoolStudentResponseSchema,
-} from "#shared/signup/school-student.js";
 
 const guard = user({
   unhandledMessage: "가입하지 못했습니다. 잠시 후 다시 시도해 주세요.",

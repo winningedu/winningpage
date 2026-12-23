@@ -1,8 +1,7 @@
+import type { ColumnBodyPost } from "@winning/shared/board/columns.js";
 import { Component, lazy, type ReactNode, Suspense } from "react";
 
-import type { ColumnBodyPost } from "#shared/board/columns.js";
-
-export type { ColumnBodyPost } from "#shared/board/columns.js";
+export type { ColumnBodyPost } from "@winning/shared/board/columns.js";
 
 interface ColumnBodyProps {
   post: ColumnBodyPost | null | undefined;

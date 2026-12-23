@@ -1,9 +1,9 @@
-import { type FormEvent, useId, useState } from "react";
 import {
   CLASS_NAME_INVALID_MESSAGE,
   normalizeClassName,
-} from "#core/console/className.js";
-import { SCHOOL_GRADES } from "#shared/common/grades.js";
+} from "@winning/core/console/className.js";
+import { SCHOOL_GRADES } from "@winning/shared/common/grades.js";
+import { type FormEvent, useId, useState } from "react";
 import {
   type EnrollmentEndpoint,
   enrollmentErrorMessage,

@@ -7,11 +7,11 @@
 //   - delta < 0: performance_credit_ledger 에 source_kind='admin_adjustment' 소비 행을
 //     넣는다(DB 함수 fn_admin_deduct_service_credit, advisory 잠금 101 안에서).
 
+import type { Tables } from "@winning/core/db/database.types.js";
+import { addMonthsIn, dayStartUtc, ymdIn } from "@winning/core/time/day.js";
+import type { adjustBody } from "@winning/shared/service-credit/contract.js";
 import type { z } from "zod";
 import { SERVICE_CREDIT_PROGRAMS } from "#api/_lib/service-credit/programs.js";
-import type { Tables } from "#core/db/database.types.js";
-import { addMonthsIn, dayStartUtc, ymdIn } from "#core/time/day.js";
-import type { adjustBody } from "#shared/service-credit/contract.js";
 
 /** validateAdjustBody 를 통과한 본문. months 는 없으면 null 로 채운다. */
 export type AdjustBody = Omit<z.output<typeof adjustBody>, "months"> & {

@@ -1,7 +1,7 @@
 // POST /api/selfeval/session
 // Authorization: Bearer <access_token>
 //
-// 자기평가서 세션 엔드포인트(계획서 §2 2, 3, 8). action 으로 가른다. 요청, 응답 계약은 shared/selfeval/session.ts 다.
+// 자기평가서 세션 엔드포인트(계획서 §2 2, 3, 8). action 으로 가른다. 요청, 응답 계약은 packages/shared/selfeval/session.ts 다.
 //   create   기본 입력을 받아 세션을 만든다(current_step 1). 차감은 여기서 하지 않는다.
 //   update   기본 입력 수정. 활동을 고르기 전(단계 1 이하)에만 가능하다.
 //   discard  미완 세션 파기. 이미 차감했어도 되돌리지 않는다(§2 8).
@@ -16,6 +16,13 @@
 //
 // 요청 형식은 validate 가 먼저 거르고, 이용권(403)은 그 다음에 본다. 규칙은 api/_lib/selfeval/sessionBody.ts 의 순수 함수가 가진다.
 
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import { SELFEVAL_ERROR } from "@winning/shared/selfeval/contract.js";
+import {
+  sessionBody,
+  type sessionDiscardResponseSchema,
+  type sessionResponseSchema,
+} from "@winning/shared/selfeval/session.js";
 import type { Context } from "hono";
 import type { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
@@ -48,13 +55,6 @@ import {
 import { detailBody } from "#api/_lib/selfeval/view.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
 import type { UserEnv } from "#api/_lib/types.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import { SELFEVAL_ERROR } from "#shared/selfeval/contract.js";
-import {
-  sessionBody,
-  type sessionDiscardResponseSchema,
-  type sessionResponseSchema,
-} from "#shared/selfeval/session.js";
 
 type Body = z.output<typeof sessionBody>;
 type CreateBody = Extract<Body, { action: "create" }>;

@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
 import {
   formatDate,
   formatDateTime,
   lastUsableDay,
-} from "#core/time/format.js";
+} from "@winning/core/time/format.js";
+import type { ReactNode } from "react";
 import { orderContractQuery } from "@/components/checkout/api";
 
 interface Row {

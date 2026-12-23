@@ -1,5 +1,5 @@
 // POST /api/admin/growth-grant. 관리자 앱(api/_routes/admin/app.ts)이 .route("/growth-grant", growthGrant) 로 붙인다.
-// 요청 검증과 응답 모양은 shared/growth-ops/contract.ts 를 따른다.
+// 요청 검증과 응답 모양은 packages/shared/growth-ops/contract.ts 를 따른다.
 //
 // POST /api/admin/growth-grant { profileId, sessionQuota, months? | endsAt? }
 // Authorization: Bearer <supabase access token>   (관리자)
@@ -16,6 +16,11 @@
 // 판단과 조립은 api/_lib/growth/ops/grant.ts.
 
 import {
+  GROWTH_OPS_ERROR,
+  type GrowthGrantResult,
+  growthGrantBody,
+} from "@winning/shared/growth-ops/contract.js";
+import {
   buildGrantRow,
   GROWTH_PROGRAM_KEY,
   validateGrantBody,
@@ -31,11 +36,6 @@ import {
   readQuotaSnapshot,
   SERVICE_CONFIGS,
 } from "#api/_lib/serviceAccess.js";
-import {
-  GROWTH_OPS_ERROR,
-  type GrowthGrantResult,
-  growthGrantBody,
-} from "#shared/growth-ops/contract.js";
 
 const guard = admin({
   permission: { key: "growthReports" },

@@ -2,9 +2,9 @@
 // 날짜는 모두 달력 날짜(YYYY-MM-DD)다. 결제한 날과 환급한 날은 호출자가 결제한 사람의 시간대로 잘라 넘긴다.
 // 지연배상금은 환불이 아니라 회사가 따로 보내는 돈이라 환불 금액, 최대 환불 금액, 일일 정산에 넣지 않는다.
 
+import { ymdIn } from "@winning/core/time/day.js";
 import { z } from "zod";
 import { withdrawalRefundDueDate } from "#api/_lib/refund/dueDate.js";
-import { ymdIn } from "#core/time/day.js";
 
 export type LateCompensationRoute = "account" | "card";
 

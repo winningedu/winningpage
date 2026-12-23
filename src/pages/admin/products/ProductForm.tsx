@@ -1,11 +1,11 @@
-import { useState } from "react";
-import { useNavigate } from "react-router";
 import {
   MIN_SALE_PRICE,
   needsBaseMonthlyPrice,
   salePrice,
-} from "#core/product/price.js";
-import { PASS_VALIDITY_DAYS } from "#shared/products/contract.js";
+} from "@winning/core/product/price.js";
+import { PASS_VALIDITY_DAYS } from "@winning/shared/products/contract.js";
+import { useState } from "react";
+import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

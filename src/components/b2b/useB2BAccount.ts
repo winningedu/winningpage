@@ -1,5 +1,5 @@
+import { meResponseSchema } from "@winning/shared/console/me.js";
 import { useEffect, useState } from "react";
-import { meResponseSchema } from "#shared/console/me.js";
 import { fetchProfile, getCsatDay } from "@/components/Header";
 import { useAuth } from "@/context/AuthProvider";
 import { cleanText } from "@/lib/cleanText";

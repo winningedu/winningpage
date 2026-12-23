@@ -49,6 +49,7 @@
 //   행별로 try/catch를 감싸 실패를 격리한다. 실패 기록(`embedding_status='error'`)
 //   자체가 또 실패해도 로그만 남기고 원래 루프는 계속 돈다.
 
+import type { Tables } from "@winning/core/db/database.types.js";
 import { performanceTraceContext } from "#api/_lib/ai/telemetry/performanceContext.js";
 import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
 import { cronApp, cronRoute } from "#api/_lib/hono/cron.js";
@@ -58,7 +59,6 @@ import {
 } from "#api/_lib/performance/embeddings.js";
 import type { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
 import type { AiTrace } from "#api/_lib/types.js";
-import type { Tables } from "#core/db/database.types.js";
 
 type SessionVectorTarget = Pick<
   Tables<"performance_session_vectors">,

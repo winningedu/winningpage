@@ -6,23 +6,15 @@
 // 단계(명세 No.83 current_step): 0 생성됨 / 1 기본 입력 저장 / 2 활동 선택 확정 / 3 분석 완료 /
 // 4 생성 성공 / 5 검증 완료 / 6 최종 저장. 모델 호출 단계는 analyze, write, verify 셋이다.
 
-import type { z } from "zod";
-import type { callStructured } from "#api/_lib/ai/gemini.js";
-import type {
-  ANALYSIS_FIELDS,
-  LINK_TYPES,
-} from "#api/_lib/selfeval/constants.js";
-import type { StepFailureKind } from "#api/_lib/selfeval/runModelStep.js";
-import type { TenantDenyReason } from "#api/_lib/tenantUsage.js";
-import type { Tables } from "#core/db/database.types.js";
+import type { Tables } from "@winning/core/db/database.types.js";
 import type {
   ReportPayload,
   ReportTagMap,
   ReportViewStatus,
-} from "#core/selfeval/reportTypes.js";
-import type { HIGH_GRADES } from "#shared/common/grades.js";
-import type { promotedRecord } from "#shared/selfeval/finalize.js";
-import type { pickListResponseSchema } from "#shared/selfeval/pick.js";
+} from "@winning/core/selfeval/reportTypes.js";
+import type { HIGH_GRADES } from "@winning/shared/common/grades.js";
+import type { promotedRecord } from "@winning/shared/selfeval/finalize.js";
+import type { pickListResponseSchema } from "@winning/shared/selfeval/pick.js";
 import type {
   charCountSchema,
   evidenceSchema,
@@ -31,7 +23,7 @@ import type {
   paragraphSchema,
   sentenceSchema,
   verificationSectionsSchema,
-} from "#shared/selfeval/sections.js";
+} from "@winning/shared/selfeval/sections.js";
 import type {
   activityRecordSchema,
   analysisSchema,
@@ -40,7 +32,15 @@ import type {
   growthSnapshotSchema,
   replyPendingSchema,
   stepTerminalSchema,
-} from "#shared/selfeval/session.js";
+} from "@winning/shared/selfeval/session.js";
+import type { z } from "zod";
+import type { callStructured } from "#api/_lib/ai/gemini.js";
+import type {
+  ANALYSIS_FIELDS,
+  LINK_TYPES,
+} from "#api/_lib/selfeval/constants.js";
+import type { StepFailureKind } from "#api/_lib/selfeval/runModelStep.js";
+import type { TenantDenyReason } from "#api/_lib/tenantUsage.js";
 
 // ---------------------------------------------------------------------------
 // 모델이 제안한 근거를 서버가 거른다(명세 No.145, 48, 199, 80, 200, 5, 161)
@@ -250,7 +250,7 @@ export interface EvidenceSources {
   memos: MemoEvidenceSource[];
 }
 
-/** 고등학교 학년 라벨. 값은 shared/common/grades.ts 의 HIGH_GRADES 다. */
+/** 고등학교 학년 라벨. 값은 packages/shared/common/grades.ts 의 HIGH_GRADES 다. */
 export type HighGrade = (typeof HIGH_GRADES)[number];
 
 /** 성장설계 역량 축. */
@@ -379,7 +379,7 @@ export type EvidenceItem = SentenceEvidence["item"];
 
 export type EvidenceWeight = SentenceEvidence["weight"];
 
-/** 문장 하나가 기댄 근거 하나. 한 문장에 여러 개를 붙일 수 있다(명세 No.145, No.85). 모양의 정본은 shared/selfeval/sections.ts 다. */
+/** 문장 하나가 기댄 근거 하나. 한 문장에 여러 개를 붙일 수 있다(명세 No.145, No.85). 모양의 정본은 packages/shared/selfeval/sections.ts 다. */
 export type SentenceEvidence = z.output<typeof evidenceSchema>;
 
 export type Sentence = z.output<typeof sentenceSchema>;
@@ -396,7 +396,7 @@ export type CharCount = z.output<typeof charCountSchema>;
 // 검증(명세 No.53~62, No.76)
 // ---------------------------------------------------------------------------
 
-// 검증 sections 의 모양 정본은 shared/selfeval/sections.ts 다.
+// 검증 sections 의 모양 정본은 packages/shared/selfeval/sections.ts 다.
 export type VerificationSections = z.output<typeof verificationSectionsSchema>;
 
 export type ScoreItem = VerificationSections["items"][number];
@@ -446,4 +446,4 @@ export {
   CLAIM_STALE_SECONDS,
   SESSION_EXPIRY_DAYS,
   STEP_BUDGET_MS,
-} from "#shared/selfeval/contract.js";
+} from "@winning/shared/selfeval/contract.js";

@@ -1,9 +1,9 @@
+import type { ReportPeriodOption } from "@winning/core/goal/report/aggregate.js";
+import { formatGradeLabel } from "@winning/core/report/formatGradeLabel.js";
+import { formatDate } from "@winning/core/time/format.js";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import { useReactToPrint } from "react-to-print";
-import type { ReportPeriodOption } from "#core/goal/report/aggregate.js";
-import { formatGradeLabel } from "#core/report/formatGradeLabel.js";
-import { formatDate } from "#core/time/format.js";
 import GoalTabs from "@/components/goal/GoalTabs";
 import AdmissionChanceCard from "@/components/goal/report/AdmissionChanceCard";
 import ConditionListCard from "@/components/goal/report/ConditionListCard";

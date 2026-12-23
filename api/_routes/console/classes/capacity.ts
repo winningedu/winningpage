@@ -5,6 +5,11 @@
 // 학급별 update 는 따로 커밋되므로 중간에 실패하면 일부만 반영될 수 있다. 그때는 저장된 학급의 접근 로그를 남긴 뒤 오류를 돌려주고(결정 67),
 // 절대값이라 같은 요청을 다시 보내 마무리한다. 접근 로그는 변경 뒤에 쓴다(결정 18).
 
+import type { Tables } from "@winning/core/db/database.types.js";
+import {
+  capacityRequestSchema,
+  type capacityResponseSchema,
+} from "@winning/shared/console/classes/capacity.js";
 import type { z } from "zod";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import { loadTenant, readAll } from "#api/_lib/console/directory.js";
@@ -13,11 +18,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import type { Tables } from "#core/db/database.types.js";
-import {
-  capacityRequestSchema,
-  type capacityResponseSchema,
-} from "#shared/console/classes/capacity.js";
 
 const guard = consoleAuth({
   consoleRole: "schoolAdmin",

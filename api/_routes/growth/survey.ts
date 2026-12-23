@@ -1,7 +1,7 @@
 // GET, POST /api/growth/survey
 // Authorization: Bearer <access_token>
 //
-// 성장설계 설문 엔드포인트(명세 No.118). 요청, 응답 계약은 shared/growth/survey.ts 다.
+// 성장설계 설문 엔드포인트(명세 No.118). 요청, 응답 계약은 packages/shared/growth/survey.ts 다.
 //   GET  시작 화면과 학생 조사 화면에 필요한 데이터를 한 번에 돌려준다.
 //   POST 문항별 자동 저장(No.28, No.144). 미완 회차가 없으면 첫 저장 때 만든다.
 //
@@ -14,6 +14,14 @@
 // GET 은 만료된 미완 회차를 보관 처리하는 쓰기를 한다. Hono 는 HEAD 를 GET 핸들러로 받으므로 HEAD 는 일을 하기 전에 405 로 막는다.
 // 핸들러 본문은 DB 에 묶여 있어 조립 규칙은 api/_lib/growth/intake/surveyBootstrap.ts 의 순수 함수로 검증한다.
 
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import { GROWTH_ERROR } from "@winning/shared/growth/contract.js";
+import {
+  type surveyBootstrapResponseSchema,
+  surveyPostBody,
+  type surveySaveResponseSchema,
+} from "@winning/shared/growth/survey.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import type { Context } from "hono";
 import type { z } from "zod";
 import { fetchStudentRow } from "#api/_lib/goal/repo.js";
@@ -45,14 +53,6 @@ import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
 import type { UserEnv } from "#api/_lib/types.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import { GROWTH_ERROR } from "#shared/growth/contract.js";
-import {
-  type surveyBootstrapResponseSchema,
-  surveyPostBody,
-  type surveySaveResponseSchema,
-} from "#shared/growth/survey.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 type Db = UserEnv["Variables"]["supabaseAdmin"];
 

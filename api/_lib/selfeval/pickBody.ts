@@ -1,4 +1,4 @@
-// 활동 선택 API(pick-records)의 컨텍스트와 행 조립(명세 No.26~36, 계획서 §2 5). 요청 형식 검증은 shared/selfeval/pick.ts 가 한다.
+// 활동 선택 API(pick-records)의 컨텍스트와 행 조립(명세 No.26~36, 계획서 §2 5). 요청 형식 검증은 packages/shared/selfeval/pick.ts 가 한다.
 // 순수 모듈이다. DB 접근은 db.ts 와 핸들러가 한다.
 
 import type { PickContext } from "#api/_lib/selfeval/pick.js";

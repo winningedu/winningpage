@@ -1,5 +1,5 @@
-import { browserTimeZone } from "#core/time/zone.js";
-import { isRecord } from "#shared/common/isRecord.js";
+import { browserTimeZone } from "@winning/core/time/zone.js";
+import { isRecord } from "@winning/shared/common/isRecord.js";
 import { formatKoreanDate } from "@/components/growth/reports/reportsLogic";
 import { siteWording } from "@/config/wording";
 import type {

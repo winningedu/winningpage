@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
+import { addDaysYmd, ymdIn } from "@winning/core/time/day.js";
+import { browserTimeZone } from "@winning/core/time/zone.js";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import { addDaysYmd, ymdIn } from "#core/time/day.js";
-import { browserTimeZone } from "#core/time/zone.js";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
@@ -25,7 +25,7 @@ import {
   webAnalyticsQueryOptions,
 } from "@/pages/admin/web-analytics/api";
 
-// 이벤트 이름과 속성 키는 shared/web-analytics/events.ts 의 목록이 정본이고, 속성 값 타입은 수집 쪽 src/lib/analytics.ts 가 정한다(서버 report.test.ts 가 맞춰 잠근다).
+// 이벤트 이름과 속성 키는 packages/shared/web-analytics/events.ts 의 목록이 정본이고, 속성 값 타입은 수집 쪽 src/lib/analytics.ts 가 정한다(서버 report.test.ts 가 맞춰 잠근다).
 type EventProperties = {
   [K in AnalyticsEventName]: AnalyticsEventMap[K] extends undefined
     ? never
@@ -44,7 +44,7 @@ type WebAnalyticsPropertyValue<P extends WebAnalyticsProperty> = {
     : never;
 }[AnalyticsEventName];
 
-// 이벤트 이름과 속성 키는 shared/web-analytics/events.ts 의 목록이 정본이고, 속성 값 타입은 수집 쪽 src/lib/analytics.ts 가 정한다(서버 report.test.ts 가 맞춰 잠근다).
+// 이벤트 이름과 속성 키는 packages/shared/web-analytics/events.ts 의 목록이 정본이고, 속성 값 타입은 수집 쪽 src/lib/analytics.ts 가 정한다(서버 report.test.ts 가 맞춰 잠근다).
 type WebAnalyticsEventName = AnalyticsEventName;
 
 type Breakdown = WebAnalyticsReport["events"][number]["breakdowns"][number];

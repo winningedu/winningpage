@@ -1,6 +1,6 @@
+import type { footerOperatorImagesItem } from "@winning/shared/site/footer-operator-images.js";
 import { useEffect, useMemo } from "react";
 import type { z } from "zod";
-import type { footerOperatorImagesItem } from "#shared/site/footer-operator-images.js";
 import { useAuth } from "@/context/AuthProvider";
 import {
   useFooterOperatorImages,

@@ -11,7 +11,7 @@
 //    깨진 전례가 있다.
 // ---------------------------------------------------------------------------
 
-import type { AccessLogWriteInput } from "#shared/access-log/contract.js";
+import type { AccessLogWriteInput } from "@winning/shared/access-log/contract.js";
 import { ApiError, api } from "@/lib/http/client";
 import { supabase } from "@/lib/supabase";
 

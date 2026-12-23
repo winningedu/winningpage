@@ -1,7 +1,7 @@
 // GET, POST /api/mypage/tenant
 // Authorization: Bearer <access_token>
 //
-// 내 소속(기관). 계약은 shared/mypage/tenant.ts 다. 둘 다 auth.uid() 로 본인을 정하는 SECURITY DEFINER 함수라
+// 내 소속(기관). 계약은 packages/shared/mypage/tenant.ts 다. 둘 다 auth.uid() 로 본인을 정하는 SECURITY DEFINER 함수라
 // service_role 이 아니라 호출자 토큰의 클라이언트로 불러 함수 자신의 판정(본인만, 1회 설정, 시도 횟수 제한, QA 보호)이 그대로 적용되게 한다.
 //   GET  fn_my_tenant: 본인 소속의 이름만(tier 등 내부 칸은 함수가 주지 않는다). 소속이 없으면 tenant 가 null.
 //   POST fn_set_my_tenant: 소속코드로 1회 설정한다. 이미 설정돼 있으면 WC071, 최근 1시간 실패 시도 초과는 WC068,
@@ -12,6 +12,12 @@
 //   POST 200 { name}   400 VALIDATION_FAILED   401   403 QA_ACCOUNT_RESTRICTED   404 tenant_code_not_found
 //        409 tenant_already_set   409 tenant_other_enrollment   429 too_many_tenant_attempts   500
 
+import {
+  type myTenantResponse,
+  setTenantBody,
+  type setTenantResponse,
+  TENANT_ERROR,
+} from "@winning/shared/mypage/tenant.js";
 import type { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import {
@@ -23,12 +29,6 @@ import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { QA_ACCOUNT_RESTRICTED_CODE } from "#api/_lib/qaAccount.js";
 import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
-import {
-  type myTenantResponse,
-  setTenantBody,
-  type setTenantResponse,
-  TENANT_ERROR,
-} from "#shared/mypage/tenant.js";
 
 const guard = user({
   unhandledMessage: "소속을 처리하지 못했습니다.",

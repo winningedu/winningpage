@@ -1,5 +1,6 @@
 // GET /api/console/classes 계약 검증(W13 필터, W13b 선택지, 담임 없는 반 안내). 담임은 담당 학급만 본다.
 
+import { classesResponseSchema } from "@winning/shared/console/classes.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -9,7 +10,6 @@ import {
   matchRows,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import { classesResponseSchema } from "#shared/console/classes.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

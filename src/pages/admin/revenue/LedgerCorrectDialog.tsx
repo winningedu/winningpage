@@ -1,7 +1,7 @@
 // 환불 처리 대장 정정(REV-04#8). 송금하지 못한 현금처리중 줄을 음수 정정 줄로 거두므로 사유를 꼭 받는다.
 
+import { REFUND_CORRECTION_REASON_MAX } from "@winning/shared/refund/contract.js";
 import { useState } from "react";
-import { REFUND_CORRECTION_REASON_MAX } from "#shared/refund/contract.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import {

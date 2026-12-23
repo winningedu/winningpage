@@ -2,13 +2,13 @@
 // 이 호출의 401 은 "현재 비밀번호가 틀림"이라 로그아웃으로 처리하지 않는다.
 
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
 import {
   type ChangePasswordRequest,
   changePasswordResponseSchema,
   lockedProblemSchema,
-} from "#shared/console/change-password.js";
-import { CONSOLE_ERROR } from "#shared/console/contract.js";
+} from "@winning/shared/console/change-password.js";
+import { CONSOLE_ERROR } from "@winning/shared/console/contract.js";
+import { useEffect, useState } from "react";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";

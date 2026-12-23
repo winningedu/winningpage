@@ -10,8 +10,8 @@ import DiagnosisReportView, {
 import { buildReport } from "@/lib/diagnosisReport";
 import { makeInput } from "@/lib/diagnosisScoringTestFixtures";
 
-vi.mock("#core/time/zone.js", async (orig) => ({
-  ...(await orig<typeof import("#core/time/zone.js")>()),
+vi.mock("@winning/core/time/zone.js", async (orig) => ({
+  ...(await orig<typeof import("@winning/core/time/zone.js")>()),
   browserTimeZone: () => "Asia/Seoul",
 }));
 

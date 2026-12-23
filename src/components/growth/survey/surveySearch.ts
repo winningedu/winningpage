@@ -5,7 +5,7 @@
 import {
   type SurveySearchKind,
   surveySearchResponse,
-} from "#shared/growth/survey-search.js";
+} from "@winning/shared/growth/survey-search.js";
 import { UNIVERSITY_MAX } from "@/components/growth/survey/surveyState";
 import type { SurveyPick } from "@/lib/growth/api";
 import { api } from "@/lib/http/client";

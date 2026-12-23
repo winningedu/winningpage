@@ -2,12 +2,12 @@
 // 아이디와 휴대폰 번호로 본인을 확인(휴대폰 인증, reset_password 목적)한 뒤 새 비밀번호를 직접 정한다.
 // 서버: POST /api/auth/teacher-reset-password.
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { useNavigate } from "react-router";
 import {
   TEACHER_RESET_ERROR,
   teacherResetPasswordResponseSchema,
-} from "#shared/auth/teacher-reset-password.js";
+} from "@winning/shared/auth/teacher-reset-password.js";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useNavigate } from "react-router";
 import {
   AuthTitle,
   PrimaryButton,

@@ -5,10 +5,10 @@
 // 벡터 검색으로 바꿔 비교할 수 있다.
 
 import { useMutation } from "@tanstack/react-query";
+import { HIGH_GRADES } from "@winning/shared/common/grades.js";
+import type { SearchPreviewMode } from "@winning/shared/knowledge/contract.js";
+import { bulkKnowledgeTypeSchema } from "@winning/shared/knowledge/contract.js";
 import { useState } from "react";
-import { HIGH_GRADES } from "#shared/common/grades.js";
-import type { SearchPreviewMode } from "#shared/knowledge/contract.js";
-import { bulkKnowledgeTypeSchema } from "#shared/knowledge/contract.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import {

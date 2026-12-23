@@ -1,14 +1,8 @@
 // /api/admin/admission 아래 입시 관리 라우트. 관리자 앱(api/_routes/admin/app.ts)이 .route("/admission", admission) 으로 붙인다.
-// 요청 검증과 응답 모양은 shared/admission/contract.ts 를 따르고, 일괄 반영의 행 규칙은 shared/admission/resultRow.ts, guidelineRow.ts 가 맡는다.
+// 요청 검증과 응답 모양은 packages/shared/admission/contract.ts 를 따르고, 일괄 반영의 행 규칙은 packages/shared/admission/resultRow.ts, guidelineRow.ts 가 맡는다.
 // 권한: 공개 연도와 대입모집요강은 메뉴 admissionGuidelines, 입결정보는 admissionResults(GET view, 쓰기 edit).
 // 일괄 반영의 본문 오류는 400 VALIDATION_FAILED 이고 errors[0].message 가 "n번째 행: 사유" 다. 공개 연도의 본문 오류는 errors 없이 한 줄 사유를 담은 400 이다.
 
-import type { Context } from "hono";
-import { ADMISSION_RESULT_COLUMNS } from "#api/_lib/admission/resultColumns.js";
-import { admin } from "#api/_lib/hono/admin.js";
-import { adminFactory } from "#api/_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
-import { validate } from "#api/_lib/hono/validate.js";
 import {
   type ActiveYear,
   activeYearBody,
@@ -20,8 +14,14 @@ import {
   type ResultsRows,
   resultsBulkBody,
   resultsRowsQuery,
-} from "#shared/admission/contract.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
+} from "@winning/shared/admission/contract.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
+import type { Context } from "hono";
+import { ADMISSION_RESULT_COLUMNS } from "#api/_lib/admission/resultColumns.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 
 const SETTING_KEY = "admission_active_year";
 const YEAR_INVALID_MESSAGE = "연도는 2000~2100 사이 정수로 입력해 주세요.";

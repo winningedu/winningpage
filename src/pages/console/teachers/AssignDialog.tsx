@@ -3,11 +3,11 @@
 // 남는 첫 학급을 주 담당으로 함께 보낸다. 다른 선생님이 담임인 학급은 서버가 거절하고 그 문구를 보인다.
 
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
 import {
   type AssignmentsRequest,
   assignmentsResponseSchema,
-} from "#shared/console/teachers/assignments.js";
+} from "@winning/shared/console/teachers/assignments.js";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/http/client";
 import Notice from "@/pages/console/Notice";

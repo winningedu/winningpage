@@ -1,5 +1,6 @@
 // POST /api/console/assign-pool 계약 검증. 확인 필요 학생을 확인하면 미배정 목록에서 빠진다.
 
+import { assignPoolConfirmResponseSchema } from "@winning/shared/console/assign-pool.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -8,7 +9,6 @@ import {
   createKitState,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import { assignPoolConfirmResponseSchema } from "#shared/console/assign-pool.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

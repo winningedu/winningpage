@@ -1,6 +1,7 @@
 // GET /api/console/teachers/unissued 계약 검증(W16b 담임교사용 선택지).
 // 교사 정보는 있고 계정이 없는 담임만, 전화번호는 뒷 네 자리만 싣는다.
 
+import { unissuedResponseSchema } from "@winning/shared/console/teachers/unissued.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -10,7 +11,6 @@ import {
   matchRows,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import { unissuedResponseSchema } from "#shared/console/teachers/unissued.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

@@ -8,6 +8,12 @@
 // 그룹 만들기(W11). 학교 관리자와 본사 대행만, 기관은 행위자에서 정한다.
 // 같은 이름(대소문자 무시, 삭제된 그룹 제외)은 유일 인덱스가 막아 409 로 답한다.
 
+import type { Tables } from "@winning/core/db/database.types.js";
+import {
+  createGroupRequestSchema,
+  type createGroupResponseSchema,
+  type groupsResponseSchema,
+} from "@winning/shared/console/groups.js";
 import type { z } from "zod";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import { loadTenant, readAll, readQuery } from "#api/_lib/console/directory.js";
@@ -16,12 +22,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import type { Tables } from "#core/db/database.types.js";
-import {
-  createGroupRequestSchema,
-  type createGroupResponseSchema,
-  type groupsResponseSchema,
-} from "#shared/console/groups.js";
 
 const guard = consoleAuth({
   consoleRole: "schoolAdmin",

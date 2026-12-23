@@ -16,7 +16,7 @@ vi.mock("@/components/column/ColumnBody", () => ({
   hasBlockContent: () => false,
 }));
 
-import type { ColumnBodyPost } from "#shared/board/columns.js";
+import type { ColumnBodyPost } from "@winning/shared/board/columns.js";
 import ColumnPreviewModal from "@/components/editor/ColumnPreviewModal";
 
 function renderPreview(post: ColumnBodyPost) {

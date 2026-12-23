@@ -4,6 +4,10 @@
 // 계정이 있으면 프로필 이름도 맞춘다(화면 표시용 사본이라 같은 트랜잭션이 아니어도 된다).
 // 권한: 학교 관리자 또는 본사 대행.
 
+import {
+  nameRequestSchema,
+  type nameResponseSchema,
+} from "@winning/shared/console/teachers/name.js";
 import type { z } from "zod";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import { outOfScope } from "#api/_lib/console/scope.js";
@@ -16,10 +20,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import {
-  nameRequestSchema,
-  type nameResponseSchema,
-} from "#shared/console/teachers/name.js";
 
 const guard = consoleAuth({
   consoleRole: "schoolAdmin",

@@ -1,6 +1,7 @@
 // GET /api/console/admission-coaching 계약 검증(W10 입시 상담코칭). 중3, 고3 학생만, 담임은 담당 학급의 실명, 관리자는 전교의 가린 이름.
 // 상담 상태와 변경 일자는 counsel_statuses 에서 읽는다.
 
+import { admissionResponseSchema } from "@winning/shared/console/admission-coaching.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -10,7 +11,6 @@ import {
   matchRows,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import { admissionResponseSchema } from "#shared/console/admission-coaching.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

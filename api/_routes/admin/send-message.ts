@@ -1,5 +1,5 @@
 // /api/admin/send-message 아래 문자 발송 라우트. 관리자 앱(api/_routes/admin/app.ts)이 .route("/send-message", sendMessage) 로 붙인다.
-// 요청 검증과 응답 모양은 shared/send-message/contract.ts 를 따른다.
+// 요청 검증과 응답 모양은 packages/shared/send-message/contract.ts 를 따른다.
 //
 // POST /api/admin/send-message
 // Authorization: Bearer <supabase access token>
@@ -25,16 +25,16 @@
 //   405 problem  POST 아님
 //   500 problem  발송 실패(SEND_FAILED)와 설정 누락
 
+import {
+  SEND_MESSAGE_ERROR,
+  type SendMessageResult,
+  sendMessageBody,
+} from "@winning/shared/send-message/contract.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { sendPlainMessage } from "#api/_lib/messaging/aligo.js";
-import {
-  SEND_MESSAGE_ERROR,
-  type SendMessageResult,
-  sendMessageBody,
-} from "#shared/send-message/contract.js";
 
 const guard = admin({
   permission: { key: "members" },

@@ -1,8 +1,8 @@
 // 환불 신청 상세의 관리자 메모(REV-02-1#2). 환불 신청 메뉴의 수정 권한이 있고 닫히지 않은 신청만 저장한다.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { REFUND_MEMO_MAX } from "@winning/shared/refund/contract.js";
 import { useId, useState } from "react";
-import { REFUND_MEMO_MAX } from "#shared/refund/contract.js";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { refundKeys, saveRefundMemo } from "@/pages/admin/revenue/refundApi";

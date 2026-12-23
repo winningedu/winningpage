@@ -7,11 +7,11 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   MANUAL_ACTIVITY_ERROR,
   MANUAL_ACTIVITY_LIMIT_MESSAGE,
-} from "#shared/growth/manual-activity.js";
+} from "@winning/shared/growth/manual-activity.js";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ActivityView } from "@/lib/growth/api";
 import { ApiError } from "@/lib/http/client";
 

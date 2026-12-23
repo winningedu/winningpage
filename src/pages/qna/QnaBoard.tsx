@@ -1,15 +1,15 @@
-import { Lock } from "lucide-react";
-import { type FormEvent, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
-import { formatDate } from "#core/time/format.js";
-import { KIND_LABEL, STATUS_LABEL } from "#shared/qna/labels.js";
+import { formatDate } from "@winning/core/time/format.js";
+import { KIND_LABEL, STATUS_LABEL } from "@winning/shared/qna/labels.js";
 import {
   QNA_KINDS,
   QNA_TITLE_MAX,
   type QnaKind,
   type QnaListQuery,
   type QnaPostList,
-} from "#shared/qna/posts.js";
+} from "@winning/shared/qna/posts.js";
+import { Lock } from "lucide-react";
+import { type FormEvent, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import BoardPagination from "@/components/board/BoardPagination";
 import BoardSearchBar from "@/components/board/BoardSearchBar";
 import { DialogContentBox } from "@/components/DialogContentBox";

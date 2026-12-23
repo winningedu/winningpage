@@ -2,11 +2,11 @@
 // 이미 지워진 반(404)은 내가 누른 삭제가 끝난 것과 같아서 성공으로 닫는다.
 
 import { useMutation } from "@tanstack/react-query";
-import type { z } from "zod";
 import {
   type deleteRequestSchema,
   deleteResponseSchema,
-} from "#shared/console/classes/delete.js";
+} from "@winning/shared/console/classes/delete.js";
+import type { z } from "zod";
 import { ApiError, api } from "@/lib/http/client";
 import Notice from "@/pages/console/Notice";
 import TeacherDialog, {

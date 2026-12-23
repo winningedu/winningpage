@@ -31,7 +31,7 @@
 //   401 UNAUTHENTICATED          토큰 없음/무효. 검사 순서는 400 이 401 보다 먼저다.
 //   405 METHOD_NOT_ALLOWED       POST 아님.
 //   500                          기관 상태를 읽지 못함 등 예외.
-//   (오류는 problem 바디, 계약은 shared/account/check-service-access.ts. 200 에는 ok 필드가 없다.)
+//   (오류는 problem 바디, 계약은 packages/shared/account/check-service-access.ts. 200 에는 ok 필드가 없다.)
 //
 // ⚠️ 회차 4필드는 **안내용이다. 이 응답은 차단 권위가 아니다.**
 //    실제 차단은 sql/54_performance_app.sql의 consume_performance_credit RPC
@@ -47,6 +47,12 @@
 // `allowed` 하나만 읽는다. 위 4필드는 **추가**일 뿐이며 allowed의 의미,타입은
 // 바뀌지 않았다. 회차 개념이 없는 서비스(goal)는 4필드가 전부 null로 나간다.
 
+import {
+  CHECK_SERVICE_ACCESS_CODE,
+  checkServiceAccessBody,
+  type checkServiceAccessResponse,
+} from "@winning/shared/account/check-service-access.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import type { z } from "zod";
 import { publicFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
@@ -68,12 +74,6 @@ import {
   readTenantUsage,
   tenantEntryAccess,
 } from "#api/_lib/tenantUsage.js";
-import {
-  CHECK_SERVICE_ACCESS_CODE,
-  checkServiceAccessBody,
-  type checkServiceAccessResponse,
-} from "#shared/account/check-service-access.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const CHECK_FAILED_MESSAGE = "이용권 확인 중 오류가 발생했습니다.";
 

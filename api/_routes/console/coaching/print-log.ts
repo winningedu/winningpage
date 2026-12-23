@@ -4,6 +4,10 @@
 // 범위는 코칭 조회와 같다(담임은 현재 담당 학급, 학교 관리자와 대행은 기관 전체, 범위 밖은 404).
 // 로그를 남기지 못하면 500 이라 화면은 인쇄 창을 열지 않는다.
 
+import {
+  printLogRequestSchema,
+  type printLogResponseSchema,
+} from "@winning/shared/console/coaching/print-log.js";
 import type { z } from "zod";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import { requireScopedEnrollment } from "#api/_lib/console/studentScope.js";
@@ -11,10 +15,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import {
-  printLogRequestSchema,
-  type printLogResponseSchema,
-} from "#shared/console/coaching/print-log.js";
 
 const guard = consoleAuth({
   // 데이터를 바꾸지 않는 POST 라 읽기 전용 대행에서도 연다(결정 116).

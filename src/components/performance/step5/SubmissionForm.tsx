@@ -1,8 +1,8 @@
+import type { submissionSchemaSchema } from "@winning/shared/performance/submission.js";
 import { Loader2 } from "lucide-react";
 import type { ChangeEvent, FormEvent } from "react";
 import { memo, useCallback, useEffect, useId, useMemo, useRef } from "react";
 import type { z } from "zod";
-import type { submissionSchemaSchema } from "#shared/performance/submission.js";
 import CharCounter from "@/components/performance/step5/CharCounter";
 import { useDebouncedAutosave } from "@/components/performance/step5/useDebouncedAutosave";
 import {

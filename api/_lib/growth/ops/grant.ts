@@ -1,5 +1,5 @@
-import type { Tables } from "#core/db/database.types.js";
-import { addMonthsIn, dayStartUtc, ymdIn } from "#core/time/day.js";
+import type { Tables } from "@winning/core/db/database.types.js";
+import { addMonthsIn, dayStartUtc, ymdIn } from "@winning/core/time/day.js";
 export interface GrantInput {
   profileId: string;
   sessionQuota: number;

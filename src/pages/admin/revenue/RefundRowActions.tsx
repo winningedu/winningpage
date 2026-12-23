@@ -2,8 +2,8 @@
 // 상태마다 맞는 버튼만 보인다. "환불완료"로 바로 바꾸는 버튼은 두지 않는다(카드 환불을 마치거나 현금 환불을 완료 처리할 때만 된다).
 
 import { useMutation } from "@tanstack/react-query";
+import type { RefundTransitionAction } from "@winning/shared/refund/contract.js";
 import { useState } from "react";
-import type { RefundTransitionAction } from "#shared/refund/contract.js";
 import { Button } from "@/components/ui/button";
 import LedgerCorrectDialog from "@/pages/admin/revenue/LedgerCorrectDialog";
 import LedgerDetailDialog from "@/pages/admin/revenue/LedgerDetailDialog";

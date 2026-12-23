@@ -16,8 +16,8 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   api: http,
 }));
 
-import { formatDateTimeDotted } from "#core/time/format.js";
-import type { RefundLateCompensation } from "#shared/refund/contract.js";
+import { formatDateTimeDotted } from "@winning/core/time/format.js";
+import type { RefundLateCompensation } from "@winning/shared/refund/contract.js";
 import LateCompensationSection from "@/pages/admin/revenue/LateCompensationSection";
 
 const LATE: RefundLateCompensation = {

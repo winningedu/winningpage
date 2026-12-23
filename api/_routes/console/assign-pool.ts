@@ -15,6 +15,13 @@
 // 응답: 200 { version, changed }. 오류는 problem+json 의 code: 400 VALIDATION_FAILED, 404 NOT_FOUND(WC081),
 // 409 VERSION_CONFLICT(WC078), 403 READ_ONLY_PROXY.
 
+import type { Database, Tables } from "@winning/core/db/database.types.js";
+import {
+  assignPoolConfirmRequestSchema,
+  type assignPoolConfirmResponseSchema,
+  assignPoolQuerySchema,
+  type assignPoolResponseSchema,
+} from "@winning/shared/console/assign-pool.js";
 import type { z } from "zod";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import {
@@ -38,13 +45,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import type { Database, Tables } from "#core/db/database.types.js";
-import {
-  assignPoolConfirmRequestSchema,
-  type assignPoolConfirmResponseSchema,
-  assignPoolQuerySchema,
-  type assignPoolResponseSchema,
-} from "#shared/console/assign-pool.js";
 
 type EnrollmentRow = Pick<
   Tables<"student_enrollments">,

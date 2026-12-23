@@ -71,6 +71,11 @@
 // 실패하면 `nextSessionId:null`로 돌려주고 클라이언트가 `POST /api/performance/session`
 // 으로 이어가면 된다(아래 「실패 경로별 잔여 상태」).
 
+import type { Tables } from "@winning/core/db/database.types.js";
+import {
+  finalizeBody,
+  type finalizeResponse,
+} from "@winning/shared/performance/finalize.js";
 import type { Context } from "hono";
 import type { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
@@ -85,11 +90,6 @@ import {
 } from "#api/_lib/serviceAccess.js";
 import type { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
-import type { Tables } from "#core/db/database.types.js";
-import {
-  finalizeBody,
-  type finalizeResponse,
-} from "#shared/performance/finalize.js";
 
 type SessionRow = Pick<
   Tables<"performance_sessions">,

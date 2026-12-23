@@ -1,5 +1,6 @@
 // GET /api/console/coaching/service 계약 검증(W9a 서비스 상세 창). 서비스마다 같은 모양, 범위는 코칭 조회와 같다.
 
+import { coachingServiceResponseSchema } from "@winning/shared/console/coaching/service.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -9,7 +10,6 @@ import {
   matchRows,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import { coachingServiceResponseSchema } from "#shared/console/coaching/service.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

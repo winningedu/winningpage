@@ -1,9 +1,9 @@
+import { formatDateTimeDotted } from "@winning/core/time/format.js";
+import type { MentorContact } from "@winning/shared/mentor-application/detail.js";
+import { MENTOR_APPLICATION_STATUS_OPTIONS } from "@winning/shared/mentor-application/status.js";
 import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
-import { formatDateTimeDotted } from "#core/time/format.js";
-import type { MentorContact } from "#shared/mentor-application/detail.js";
-import { MENTOR_APPLICATION_STATUS_OPTIONS } from "#shared/mentor-application/status.js";
 import { ApiError } from "@/lib/http/client";
 import {
   reportMentorError,

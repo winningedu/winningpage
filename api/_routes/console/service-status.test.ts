@@ -1,5 +1,6 @@
 // GET /api/console/service-status 계약 검증(W8 서비스별 현황표). 고른 서비스를 쓰는 학생만, 담임은 담당 학급의 실명, 관리자는 전교의 가린 이름.
 
+import { serviceStatusResponseSchema } from "@winning/shared/console/service-status.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -10,7 +11,6 @@ import {
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
 import { gateReads, type ReadGate } from "#api/_lib/console/readGateTestKit.js";
-import { serviceStatusResponseSchema } from "#shared/console/service-status.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

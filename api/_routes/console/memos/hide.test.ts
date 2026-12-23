@@ -1,5 +1,6 @@
 // POST /api/console/memos/hide 계약 검증(W9d 메모 삭제). 작성자만 화면에서 숨기고 작성자와 시각은 남는다.
 
+import { memoHideResponseSchema } from "@winning/shared/console/memos/hide.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -9,7 +10,6 @@ import {
   matchRows,
   schoolAdminActor,
 } from "#api/_lib/console/consoleTestKit.js";
-import { memoHideResponseSchema } from "#shared/console/memos/hide.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

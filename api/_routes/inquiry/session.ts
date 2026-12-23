@@ -1,7 +1,7 @@
 // POST /api/inquiry/session
 // Authorization: Bearer <access_token>
 //
-// 심화탐구 세션 부트스트랩 엔드포인트(명세 No.20, 21, 118, 개발계획 부록 A 1번). 요청, 응답 계약은 shared/inquiry/session.ts 다.
+// 심화탐구 세션 부트스트랩 엔드포인트(명세 No.20, 21, 118, 개발계획 부록 A 1번). 요청, 응답 계약은 packages/shared/inquiry/session.ts 다.
 //   요청  { action: "resume" } 또는
 //         { action: "create", info: { gradeLabel, semester, career, area, subject, activityName } }
 //   응답 200 { session: SessionView|null, profile: { gradeLabel, semester, career }|null,
@@ -22,6 +22,10 @@
 // 요청 본문은 api/_lib/inquiry/bootstrap.ts validateSessionBody 가 읽는다(오류 문구가 화면에 그대로 보인다).
 // 판단은 _lib/inquiry/bootstrap.ts, views.ts, reply.ts 의 순수 함수로 검증한다.
 
+import { allInOrder } from "@winning/core/concurrency/allInOrder.js";
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import { INQUIRY_ERROR } from "@winning/shared/inquiry/contract.js";
+import type { SessionResponse } from "@winning/shared/inquiry/session.js";
 import { z } from "zod";
 import { loadMemberTimeZone } from "#api/_lib/growth/memberZone.js";
 import { completePlanItemFromProgram } from "#api/_lib/growth/plan/complete.js";
@@ -69,10 +73,6 @@ import type {
 } from "#api/_lib/inquiry/types.js";
 import { toRecordCandidate } from "#api/_lib/inquiry/views.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
-import { allInOrder } from "#core/concurrency/allInOrder.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import { INQUIRY_ERROR } from "#shared/inquiry/contract.js";
-import type { SessionResponse } from "#shared/inquiry/session.js";
 
 interface OpenInfo {
   id: string;

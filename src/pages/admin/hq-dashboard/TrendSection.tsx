@@ -2,6 +2,8 @@
 // "QA, 관리자 계정 포함" 스위치를 주소에서 읽는다(기간 선택을 따로 두지 않는다). 데이터는 /api/admin/hq-dashboard/trends.
 
 import { useQuery } from "@tanstack/react-query";
+import { ymdIn } from "@winning/core/time/day.js";
+import { browserTimeZone } from "@winning/core/time/zone.js";
 import { useId } from "react";
 import { useSearchParams } from "react-router";
 import {
@@ -14,8 +16,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ymdIn } from "#core/time/day.js";
-import { browserTimeZone } from "#core/time/zone.js";
 import { CHART_COLORS, CHART_FONT_SIZE } from "@/components/charts/chartTheme";
 import { Card, CardContent } from "@/components/ui/card";
 import {

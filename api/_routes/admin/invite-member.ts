@@ -1,5 +1,5 @@
 // /api/admin/invite-member 아래 관리자 초대 라우트. 관리자 앱(api/_routes/admin/app.ts)이 .route("/invite-member", inviteMember) 로 붙인다.
-// 요청 검증과 응답 모양은 shared/invite-member/contract.ts 를 따른다.
+// 요청 검증과 응답 모양은 packages/shared/invite-member/contract.ts 를 따른다.
 //
 // POST /api/admin/invite-member
 // Authorization: Bearer <supabase access token>   (최고 관리자 전용)
@@ -35,18 +35,18 @@
 //   409 NEEDS_CONFIRM                     서비스 회원이라 확인이 필요하다(existingMemberType, existingName).
 //   500 INTERNAL_ERROR                    Auth 초대 실패, 서버 설정 누락 등.
 
+import {
+  INVITE_MEMBER_ERROR,
+  type InviteResult,
+  inviteBody,
+  type NeedsConfirmExtra,
+} from "@winning/shared/invite-member/contract.js";
 import { addAuditDetail, admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { getEnv } from "#api/_lib/supabaseAdmin.js";
 import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
-import {
-  INVITE_MEMBER_ERROR,
-  type InviteResult,
-  inviteBody,
-  type NeedsConfirmExtra,
-} from "#shared/invite-member/contract.js";
 
 // createSupabaseAdmin() 설정 오류(500)는 admin 가드가 던지고 handleError(api/_lib/hono/error.ts)가
 // "서버 설정이 올바르지 않습니다."로 복원한다.

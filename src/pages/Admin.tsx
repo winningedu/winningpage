@@ -4,6 +4,9 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { ymdIn } from "@winning/core/time/day.js";
+import { browserTimeZone } from "@winning/core/time/zone.js";
+import type { SectionContact } from "@winning/shared/sections/contract.js";
 import { ChevronDown, Download, Plus, RefreshCw } from "lucide-react";
 import {
   type ComponentType,
@@ -22,9 +25,6 @@ import {
   useNavigate,
   useSearchParams,
 } from "react-router";
-import { ymdIn } from "#core/time/day.js";
-import { browserTimeZone } from "#core/time/zone.js";
-import type { SectionContact } from "#shared/sections/contract.js";
 import AdmissionMetaEditModal from "@/components/admission/editor/AdmissionMetaEditModal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

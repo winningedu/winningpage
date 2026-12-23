@@ -1,6 +1,8 @@
 // 섹션 엔진 서버 쪽 규칙. 화면(Admin.tsx buildListQuery, saveRow)이 브라우저에서 하던 일을 옮겼다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
+import { SECTION_ERROR } from "@winning/shared/sections/contract.js";
 import type { Context } from "hono";
 import {
   getSection,
@@ -11,8 +13,6 @@ import { ProblemError } from "#api/_lib/hono/problem.js";
 import { RouteParamError } from "#api/_lib/hono/routeParam.js";
 import { VALIDATION_FAILED_MESSAGE } from "#api/_lib/httpResponse.js";
 import { escapeIlikeForOr } from "#api/_lib/ilike.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
-import { SECTION_ERROR } from "#shared/sections/contract.js";
 
 interface ListOptions {
   q?: string | undefined;

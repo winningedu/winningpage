@@ -16,7 +16,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   },
 }));
 
-import type { ManualRefundCreateBody } from "#shared/refund/manual.js";
+import type { ManualRefundCreateBody } from "@winning/shared/refund/manual.js";
 import { ApiError } from "@/lib/http/client";
 import {
   completeManualCashRefund,

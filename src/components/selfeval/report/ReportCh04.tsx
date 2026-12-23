@@ -1,4 +1,4 @@
-import type { ReportCh04 } from "#core/selfeval/reportTypes.js";
+import type { ReportCh04 } from "@winning/core/selfeval/reportTypes.js";
 import { circledList } from "@/components/selfeval/report/reportFormat";
 
 export default function Ch04View({ ch }: { ch: ReportCh04 }) {

@@ -1,4 +1,4 @@
-import { SURVEY_LABELS } from "#shared/growth-report/surveyLabels.js";
+import { SURVEY_LABELS } from "@winning/shared/growth-report/surveyLabels.js";
 import DepartmentField from "@/components/growth/survey/DepartmentField";
 import { SURVEY_COPY } from "@/components/growth/survey/surveyLabels";
 import { toggleOption } from "@/components/growth/survey/surveySearch";

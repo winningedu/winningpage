@@ -1,4 +1,4 @@
-import type { Tables } from "#core/db/database.types.js";
+import type { Tables } from "@winning/core/db/database.types.js";
 export interface GrantTerms {
   profileId: string;
   /** null 이면 무제한. */

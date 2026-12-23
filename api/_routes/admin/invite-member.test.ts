@@ -1,6 +1,10 @@
 // 관리자 초대 계약 검증. 최고 관리자 전용 메뉴(adminMembers)이고 오류는 problem 모양이다.
 // 계정은 auth.users 에서 확인된 이메일로만 찾고, 회원이 고칠 수 있던 profiles.email 복사본은 보지 않는다.
 
+import {
+  inviteResultSchema,
+  needsConfirmExtraSchema,
+} from "@winning/shared/invite-member/contract.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
@@ -9,10 +13,6 @@ import {
   type KitState,
   matchRows,
 } from "#api/_lib/console/consoleTestKit.js";
-import {
-  inviteResultSchema,
-  needsConfirmExtraSchema,
-} from "#shared/invite-member/contract.js";
 
 // 감사 행을 확인하려고 vitest.setup.ts 의 no-op 대체를 끈다.
 vi.unmock("#api/_lib/accessLog/adminWrite.js");

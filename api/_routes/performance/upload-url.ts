@@ -72,6 +72,10 @@
 //    되돌린다(`src/lib/performance/guideUpload.js`).
 
 import crypto from "node:crypto";
+import {
+  uploadUrlBody,
+  type uploadUrlResponse,
+} from "@winning/shared/performance/upload-url.js";
 import type { Context } from "hono";
 import type { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
@@ -83,10 +87,6 @@ import {
   SERVICE_CONFIGS,
 } from "#api/_lib/serviceAccess.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
-import {
-  uploadUrlBody,
-  type uploadUrlResponse,
-} from "#shared/performance/upload-url.js";
 
 const SERVICE_KEY = "suhaeng";
 

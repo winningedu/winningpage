@@ -6,6 +6,10 @@
 // 본인 계정이 하나라도 끼면 DB 가 WC108 로 거절하고, 409 SELF_CHANGE 로 요청 전체가 실패한다.
 // 권한: 학교 관리자 또는 본사 대행.
 
+import {
+  deleteRequestSchema,
+  type deleteResponseSchema,
+} from "@winning/shared/console/teachers/delete.js";
 import type { z } from "zod";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import { outOfScope } from "#api/_lib/console/scope.js";
@@ -22,10 +26,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import {
-  deleteRequestSchema,
-  type deleteResponseSchema,
-} from "#shared/console/teachers/delete.js";
 
 interface SoftDeletedTeacher {
   teacher_id: string;

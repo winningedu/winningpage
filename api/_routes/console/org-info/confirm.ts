@@ -8,6 +8,12 @@
 // 값은 확정되지 않는다(409 INFO_CHANGED). 기관 id 가 세션 기관과 다르면 409 SESSION_CHANGED.
 // 권한: 학교 관리자만(본사 대행은 본사 화면에서 고친다).
 
+import { CONSOLE_ERROR } from "@winning/shared/console/contract.js";
+import {
+  orgInfoConfirmRequestSchema,
+  type orgInfoConfirmResponseSchema,
+} from "@winning/shared/console/org-info/confirm.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import type { z } from "zod";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import { RpcError } from "#api/_lib/console/teacherAccounts.js";
@@ -15,12 +21,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import { CONSOLE_ERROR } from "#shared/console/contract.js";
-import {
-  orgInfoConfirmRequestSchema,
-  type orgInfoConfirmResponseSchema,
-} from "#shared/console/org-info/confirm.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const ORG_INFO_RESOURCE_KEY = "console.org-info";
 

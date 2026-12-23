@@ -1,3 +1,7 @@
+import {
+  QNA_UPLOAD_HOURLY_LIMIT,
+  QNA_UPLOAD_RATE_SCOPE,
+} from "@winning/shared/qna/uploads.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   callQna,
@@ -5,10 +9,6 @@ import {
   type QnaFakeOptions,
   USER_ID,
 } from "#api/_lib/qna/route.testkit.js";
-import {
-  QNA_UPLOAD_HOURLY_LIMIT,
-  QNA_UPLOAD_RATE_SCOPE,
-} from "#shared/qna/uploads.js";
 
 const state = vi.hoisted(() => ({ db: null as unknown }));
 

@@ -3,11 +3,11 @@
 // 휴대폰(768 미만)은 PC 전용 안내만 보인다(결정 8). 미리보기는 서버가 판정만 하고 쓰지 않으며, 적용 때 서버가 다시 판정한다.
 
 import { useMutation } from "@tanstack/react-query";
-import { useRef, useState } from "react";
 import {
   type ImportPreviewRequest,
   importPreviewResponseSchema,
-} from "#shared/console/teachers/import-preview.js";
+} from "@winning/shared/console/teachers/import-preview.js";
+import { useRef, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { api } from "@/lib/http/client";

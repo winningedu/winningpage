@@ -8,6 +8,9 @@
 // 약관 동의 항목은 D-2 전용 차이가 스펙에 기록돼 있지 않아 C-1(학생 6항목 중 필수3/선택2 —
 // 7825 정본 채택분)과 동일 구성으로 채택한다.
 
+import { isValidEmail } from "@winning/shared/common/email.js";
+import { PASSWORD_PATTERN } from "@winning/shared/common/password.js";
+import type { CompleteProfileBody } from "@winning/shared/signup/complete-profile.js";
 import { Check } from "lucide-react";
 import {
   type ReactNode,
@@ -18,9 +21,6 @@ import {
   useState,
 } from "react";
 import { useNavigate } from "react-router";
-import { isValidEmail } from "#shared/common/email.js";
-import { PASSWORD_PATTERN } from "#shared/common/password.js";
-import type { CompleteProfileBody } from "#shared/signup/complete-profile.js";
 import {
   AgreementList,
   AuthLayout,

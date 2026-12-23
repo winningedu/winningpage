@@ -1,6 +1,6 @@
 // W10 상담 상태 고르기(교 #51, 결정 2). 4가지 중 하나가 눌려 있고 다른 것을 누르면 그 값으로 바뀐다.
 
-import type { CounselStatus } from "#shared/console/counsel-status.js";
+import type { CounselStatus } from "@winning/shared/console/counsel-status.js";
 import { cn } from "@/lib/utils";
 
 interface StatusToggleProps {

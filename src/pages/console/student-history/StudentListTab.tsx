@@ -1,13 +1,13 @@
 // W13 학생 조회와 이력 탭. 담임은 담당 학급만, 관리자는 전교를 보며(서버가 범위와 이름 가림을 정한다) 관리자만 직접 변경한다.
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { useSearchParams } from "react-router";
 import {
   type StudentItem,
   studentHistoryResponseSchema,
-} from "#shared/console/students/history.js";
-import { PAGE_SIZE_DEFAULT } from "#shared/console/students.js";
+} from "@winning/shared/console/students/history.js";
+import { PAGE_SIZE_DEFAULT } from "@winning/shared/console/students.js";
+import { useState } from "react";
+import { useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import {
   Table,

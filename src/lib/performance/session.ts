@@ -8,8 +8,8 @@
 //   실패  400 VALIDATION_FAILED · 401 UNAUTHENTICATED · 403 NO_ENTITLEMENT/
 //         NOT_SESSION_OWNER · 500 INTERNAL
 
+import { sessionDetailResponse } from "@winning/shared/performance/session.js";
 import type { z } from "zod";
-import { sessionDetailResponse } from "#shared/performance/session.js";
 import { api } from "@/lib/http/client";
 import { performanceRequest } from "@/lib/performance/apiClient";
 import type { PerformanceResult } from "@/lib/performance/types";

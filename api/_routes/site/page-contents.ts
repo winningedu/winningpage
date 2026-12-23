@@ -1,15 +1,15 @@
 // GET /api/site/page-contents
 //
-// 헤더와 푸터 메뉴 목록. 계약은 shared/site/page-contents.ts.
+// 헤더와 푸터 메뉴 목록. 계약은 packages/shared/site/page-contents.ts.
 // 로그인 없이 읽는다. 옛 브라우저 호출이 anon 으로도 읽던 공개 자료만 준다.
 // RLS 정책(supabase/migrations/20261123153447_utc_drop_legacy_kst.sql): page_contents_public_read, "Public can read active page contents"(is_active = true).
 //   메뉴 칸만 고르고 활성 행만, menu_group_order 와 sort_order 순.
 
+import type { pageContentsResponse } from "@winning/shared/site/page-contents.js";
 import type { z } from "zod";
 import { publicFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { publicRoute } from "#api/_lib/hono/public.js";
-import type { pageContentsResponse } from "#shared/site/page-contents.js";
 
 const guard = publicRoute({
   unhandledMessage: "메뉴를 불러오지 못했습니다.",

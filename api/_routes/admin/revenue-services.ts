@@ -1,11 +1,11 @@
 // GET /api/admin/revenue/services 매출 화면의 "상품별" 드롭다운 이름 목록(REV-01#3.3). 관리자 앱(api/_routes/admin/app.ts)이 .route("/revenue", revenueServices) 로 붙인다.
-// 매출 목록(루트 경로)은 api/_routes/admin/revenue.ts 가 맡는다. 응답 모양은 shared/revenue/services.ts 를 따른다.
+// 매출 목록(루트 경로)은 api/_routes/admin/revenue.ts 가 맡는다. 응답 모양은 packages/shared/revenue/services.ts 를 따른다.
 // products 가 정본이라 상품의 service_key 를 중복 없이 { key, label } 로 돌려준다. 판매를 멈춘 상품의 매출 줄도 있어 함께 읽는다. 권한: 메뉴 revenue view.
 
+import type { RevenueServices } from "@winning/shared/revenue/services.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
-import type { RevenueServices } from "#shared/revenue/services.js";
 
 const guard = admin({
   permission: { key: "revenue" },

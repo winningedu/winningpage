@@ -1,5 +1,5 @@
 // /api/admin/knowledge-eval 아래 지식 검색 품질 평가 라우트. 관리자 앱(api/_routes/admin/app.ts)이 .route("/knowledge-eval", knowledgeEval) 로 붙인다.
-// 응답 모양은 shared/knowledge-eval/contract.ts 를 따른다. 권한: 메뉴 knowledgeEvals(GET view, 쓰기 edit).
+// 응답 모양은 packages/shared/knowledge-eval/contract.ts 를 따른다. 권한: 메뉴 knowledgeEvals(GET view, 쓰기 edit).
 //
 // GET, POST /: 평가 실행과 이력. maxDuration 60초라 vercel.json 이 이 경로만 /api/app-60 으로 보낸다.
 //   기준 문제집(knowledge_golden_queries)의 활성 질의를 학생 요청 경로와 같은 질의문, 단어 질의, 학년 필터,
@@ -11,10 +11,24 @@
 //     조합은 24개까지, 모드는 hybrid. 임베딩은 질의당 1회. 시간 예산 50초를 넘기면 남은 조합은 skipped 다.
 //     끝난 조합마다 knowledge_eval_runs 1행을 저장한다. 200 { queryCount, productionParams, items }
 //   GET ?view=runs&knowledgeType=  최근 50건. 200 { productionParams, items }
-//   활성 질의가 없으면 422 NO_QUERIES. 본문의 값 규칙과 한국어 사유는 shared/knowledge-eval/request.ts 가 맡는다.
+//   활성 질의가 없으면 422 NO_QUERIES. 본문의 값 규칙과 한국어 사유는 packages/shared/knowledge-eval/request.ts 가 맡는다.
 // GET, POST /queries, PATCH /queries/:id: 기준 문제집 목록, 추가, 수정과 비활성 토글. 삭제는 없다(비활성으로 갈음).
 //   옛 RLS 는 is_admin 전체라 화면이 쓰던 insert 와 update 만 연다.
 
+import {
+  type GoldenList,
+  type GoldenQuery,
+  goldenCreateBody,
+  goldenIdParams,
+  goldenListQuery,
+  goldenPatchBody,
+  goldenPatchQuery,
+  type RunResponse,
+  type RunsResponse,
+  runsQuery,
+  type SweepResponse,
+} from "@winning/shared/knowledge-eval/contract.js";
+import { evalRequestBody } from "@winning/shared/knowledge-eval/request.js";
 import { scheduleAfterResponse } from "#api/_lib/afterResponse.js";
 import { performanceTraceContext } from "#api/_lib/ai/telemetry/performanceContext.js";
 import { createAiTrace } from "#api/_lib/ai/telemetry/trace.js";
@@ -36,20 +50,6 @@ import {
   runGoldenEval,
   runGoldenSweep,
 } from "#api/_lib/knowledge/eval/runner.js";
-import {
-  type GoldenList,
-  type GoldenQuery,
-  goldenCreateBody,
-  goldenIdParams,
-  goldenListQuery,
-  goldenPatchBody,
-  goldenPatchQuery,
-  type RunResponse,
-  type RunsResponse,
-  runsQuery,
-  type SweepResponse,
-} from "#shared/knowledge-eval/contract.js";
-import { evalRequestBody } from "#shared/knowledge-eval/request.js";
 
 /** 조합 비교 시간 예산. maxDuration 60초 안에서 저장과 응답 시간을 남긴다. */
 const SWEEP_BUDGET_MS = 50_000;

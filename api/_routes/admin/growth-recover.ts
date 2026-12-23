@@ -1,5 +1,5 @@
 // /api/admin/growth-recover. 관리자 앱(api/_routes/admin/app.ts)이 .route("/growth-recover", growthRecover) 로 붙인다.
-// 요청 검증과 응답 모양은 shared/growth-ops/contract.ts 를 따른다.
+// 요청 검증과 응답 모양은 packages/shared/growth-ops/contract.ts 를 따른다.
 //
 // POST /api/admin/growth-recover { reportId }
 // Authorization: Bearer <supabase access token>   (관리자)
@@ -20,6 +20,11 @@
 // 판정과 복제는 api/_lib/growth/ops/recover.ts.
 
 import {
+  GROWTH_OPS_ERROR,
+  type GrowthRecoverResult,
+  growthRecoverBody,
+} from "@winning/shared/growth-ops/contract.js";
+import {
   canRecover,
   cloneForRecovery,
   type RecoverSourceRow,
@@ -30,11 +35,6 @@ import { adminFactory } from "#api/_lib/hono/factory.js";
 import { idempotency } from "#api/_lib/hono/idempotency.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import {
-  GROWTH_OPS_ERROR,
-  type GrowthRecoverResult,
-  growthRecoverBody,
-} from "#shared/growth-ops/contract.js";
 
 const PG_UNIQUE_VIOLATION = "23505";
 

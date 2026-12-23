@@ -1,5 +1,12 @@
 // W9a 학습진단 상세 창의 내용(지표 세 칸, 요약 문장, 12개 영역 줄, 우선순위 표).
 
+import {
+  AREAS as AREA_INFO,
+  P1_CODES,
+  P2_CODES,
+} from "@winning/core/diagnosis-v3/codes.js";
+import { sheetRows } from "@winning/core/diagnosis-v3/sheet.js";
+import { COPY_TEXT } from "@winning/core/diagnosis-v3/source/copyText.js";
 import { describe, expect, test } from "vitest";
 import type { DiagnosisMeta } from "#api/_lib/console/coachingData.js";
 import {
@@ -9,13 +16,6 @@ import {
 } from "#api/_lib/console/diagnosisDetail.js";
 import { v3Scores } from "#api/_lib/console/diagnosisV3TestKit.js";
 import type { AreaScores } from "#api/_lib/console/types.js";
-import {
-  AREAS as AREA_INFO,
-  P1_CODES,
-  P2_CODES,
-} from "#core/diagnosis-v3/codes.js";
-import { sheetRows } from "#core/diagnosis-v3/sheet.js";
-import { COPY_TEXT } from "#core/diagnosis-v3/source/copyText.js";
 
 const AREAS: AreaScores = {
   GOAL: 64,

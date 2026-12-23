@@ -1,5 +1,8 @@
 // GET /api/admin/revenue 계약 검증. 매출 뷰를 1000행씩 끝까지 읽어 { items } 로 돌려준다.
 
+import { revenueResponseSchema } from "@winning/shared/revenue/contract.js";
+import { revenueRefundsSchema } from "@winning/shared/revenue/refunds.js";
+import { revenueSalesAdjustmentsSchema } from "@winning/shared/revenue/sales-adjustments.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   argsOf,
@@ -11,9 +14,6 @@ import {
   type Query,
   queriesOn,
 } from "#api/_lib/adminRoute.testkit.js";
-import { revenueResponseSchema } from "#shared/revenue/contract.js";
-import { revenueRefundsSchema } from "#shared/revenue/refunds.js";
-import { revenueSalesAdjustmentsSchema } from "#shared/revenue/sales-adjustments.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 

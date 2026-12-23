@@ -1,7 +1,8 @@
 // 같은 이메일 회원에게 비밀번호 한 번으로 로그인하고 카카오를 연결하는 화면(/login/kakao/link, copy.md 3절).
+
+import { KAKAO_ERROR } from "@winning/shared/auth/kakao.js";
 import { type FormEvent, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { KAKAO_ERROR } from "#shared/auth/kakao.js";
 import {
   AuthLayout,
   AuthTitle,

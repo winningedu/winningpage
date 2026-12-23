@@ -6,6 +6,12 @@
 // 잠금(429)은 Retry-After 헤더와 같은 값을 retryAfterSeconds 로 싣는다.
 // 권한: 로그인한 교사(임시 비밀번호 상태는 first-password 를 쓴다).
 
+import {
+  changePasswordRequestSchema,
+  type changePasswordResponseSchema,
+} from "@winning/shared/console/change-password.js";
+import { CONSOLE_ERROR } from "@winning/shared/console/contract.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import type { z } from "zod";
 import { attemptLogin, createLoginAuthClient } from "#api/_lib/auth/login.js";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
@@ -27,12 +33,6 @@ import {
   PASSWORD_PWNED_CODE,
   PWNED_PASSWORD_MESSAGE,
 } from "#api/_lib/pwnedPassword.js";
-import {
-  changePasswordRequestSchema,
-  type changePasswordResponseSchema,
-} from "#shared/console/change-password.js";
-import { CONSOLE_ERROR } from "#shared/console/contract.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const guard = consoleAuth({
   unhandledMessage: "비밀번호를 바꾸지 못했습니다.",

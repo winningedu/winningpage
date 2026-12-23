@@ -1,4 +1,4 @@
-import { formatCooldownUnlockLabel } from "#core/goal/planUtils.js";
+import { formatCooldownUnlockLabel } from "@winning/core/goal/planUtils.js";
 import GoalProgressBar from "@/components/goal/GoalProgressBar";
 import type {
   GoalRecordCooldown,

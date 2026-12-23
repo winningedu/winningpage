@@ -1,8 +1,8 @@
 // 정산 기준 시간대. 일일 정산과 매출 화면의 정산상태가 함께 쓴다.
 
+import { SETTLEMENT_PROBLEM_CODE } from "@winning/shared/revenue/settlement.js";
 import { ProblemError } from "#api/_lib/hono/problem.js";
 import type { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
-import { SETTLEMENT_PROBLEM_CODE } from "#shared/revenue/settlement.js";
 
 const SETTING_KEY = "settlement_time_zone";
 

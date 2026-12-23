@@ -5,7 +5,9 @@ import {
 } from "@/pages/admin/selfeval/grantForm";
 
 const zone = vi.hoisted(() => ({ tz: "Asia/Seoul" }));
-vi.mock("#core/time/zone.js", () => ({ browserTimeZone: () => zone.tz }));
+vi.mock("@winning/core/time/zone.js", () => ({
+  browserTimeZone: () => zone.tz,
+}));
 
 const ok = { profileId: "p1", sessionQuota: "3", months: "6", endsAt: "" };
 

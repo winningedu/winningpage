@@ -23,6 +23,11 @@
 // 카멜 케이스로 옮기기만 한다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import { getSchoolCutType } from "@winning/core/goal/calc/index.js";
+import { addDaysYMD } from "@winning/core/goal/calc/virtualDate.js";
+import { computeAvgStudyHours } from "@winning/core/goal/report/aggregate.js";
+import { ymdIn } from "@winning/core/time/day.js";
 import {
   computeJungsiRecalc,
   needsJungsiRecalcAttempt,
@@ -48,11 +53,6 @@ import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import { getSchoolCutType } from "#core/goal/calc/index.js";
-import { addDaysYMD } from "#core/goal/calc/virtualDate.js";
-import { computeAvgStudyHours } from "#core/goal/report/aggregate.js";
-import { ymdIn } from "#core/time/day.js";
 
 /**
  * 행296·332 지연 재계산(QA3 §9-5 결정3) — 온보딩 시점에 목표 대학 정시 컷이

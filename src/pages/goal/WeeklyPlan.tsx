@@ -1,13 +1,13 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useState } from "react";
 import {
   durationLabelToMinutes,
   formatWeekRangeLabel,
   getTodayShortKeyInWeek,
   getWeekDates,
   WEEKDAY_LABELS,
-} from "#core/goal/planUtils.js";
+} from "@winning/core/goal/planUtils.js";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useState } from "react";
 import GoalCard from "@/components/goal/GoalCard";
 import GoalPageHeader from "@/components/goal/GoalPageHeader";
 import {

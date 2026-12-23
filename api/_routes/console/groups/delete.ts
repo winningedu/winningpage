@@ -4,6 +4,10 @@
 // 올해 학급에 재학생이 있으면 fn_group_soft_delete 가 WC086 으로 막는다. 다른 기관의 그룹 id 는 404 로 숨긴다.
 // 이미 삭제된 그룹을 다시 지워도 DB 가 그대로 돌려보내므로 멱등이다.
 
+import {
+  deleteGroupRequestSchema,
+  type deleteGroupResponseSchema,
+} from "@winning/shared/console/groups/delete.js";
 import type { z } from "zod";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import { enrollmentRpcProblem } from "#api/_lib/console/enrollmentErrors.js";
@@ -11,10 +15,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import {
-  deleteGroupRequestSchema,
-  type deleteGroupResponseSchema,
-} from "#shared/console/groups/delete.js";
 
 const guard = consoleAuth({
   consoleRole: "schoolAdmin",

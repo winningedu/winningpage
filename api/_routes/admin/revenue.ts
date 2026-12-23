@@ -9,8 +9,18 @@
 //
 // 어드민 매출 화면이 쓰는 매출 항목을 기간(to 는 제외)으로 읽어 { items } 로 돌려준다.
 // 권한: 메뉴 revenue view(admin() 가드 permission). 1000행 한도를 넘기면 매출이 조용히 줄어 보이므로 짧은 페이지가 나올 때까지 읽는다.
-// 요청 검증과 응답 모양은 shared/revenue/contract.ts 를 따른다.
+// 요청 검증과 응답 모양은 packages/shared/revenue/contract.ts 를 따른다.
 
+import { ymdIn } from "@winning/core/time/day.js";
+import {
+  type RevenueItemContact,
+  type RevenueResponse,
+  type RevenueRow,
+  revenueItemParams,
+  revenueQuery,
+} from "@winning/shared/revenue/contract.js";
+import type { RevenueRefundsResponse } from "@winning/shared/revenue/refunds.js";
+import type { RevenueSalesAdjustments } from "@winning/shared/revenue/sales-adjustments.js";
 import { maskTeacherPhone } from "#api/_lib/accessLog/describe.js";
 import { SUPABASE_PAGE_ROWS } from "#api/_lib/db/pageRows.js";
 import { admin } from "#api/_lib/hono/admin.js";
@@ -18,16 +28,6 @@ import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, notFound } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { settlementTimeZone } from "#api/_lib/settlementTimeZone.js";
-import { ymdIn } from "#core/time/day.js";
-import {
-  type RevenueItemContact,
-  type RevenueResponse,
-  type RevenueRow,
-  revenueItemParams,
-  revenueQuery,
-} from "#shared/revenue/contract.js";
-import type { RevenueRefundsResponse } from "#shared/revenue/refunds.js";
-import type { RevenueSalesAdjustments } from "#shared/revenue/sales-adjustments.js";
 
 // 뷰가 돌려주는 행. 결제자 번호 원본은 여기까지만 있고 응답에는 가린 값을 싣는다.
 interface RevenueRecord

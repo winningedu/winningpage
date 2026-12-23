@@ -2,11 +2,11 @@
 // fn_hq_tenant_students 가 정본이고(Q9 학생 수 규칙, 기본 제외 Q3), 목표 실행률은 콘솔과 같은 goalRate.ts 계산을 쓴다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@winning/core/db/database.types.js";
+import type { hqTenantRowSchema } from "@winning/shared/hq-dashboard/contract.js";
 import type { z } from "zod";
 import { loadGoalStatus } from "#api/_lib/console/goalStatus.js";
 import { fetchAllRows } from "#api/_lib/console/paging.js";
-import type { Database } from "#core/db/database.types.js";
-import type { hqTenantRowSchema } from "#shared/hq-dashboard/contract.js";
 
 export type ContractStatus =
   | "trial"

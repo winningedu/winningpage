@@ -3,13 +3,13 @@
 // W5a 학교 고르기 목록. 대행을 시작할 수 있는 본사 관리자만 읽는다(teacherConsoleProxy view 이상, 읽기 전용 대행은 view 로 열린다).
 // 기관 전체 목록은 숫자가 작아 검색은 화면이 한다. 소속 미지정 기관(is_catch_all)은 뺀다.
 
+import type { proxyTenantsResponseSchema } from "@winning/shared/console/proxy/tenants.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import type { z } from "zod";
 import { hasProxyViewPermission } from "#api/_lib/console/proxy.js";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
-import type { proxyTenantsResponseSchema } from "#shared/console/proxy/tenants.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 const guard = user({
   unhandledMessage: "기관 목록을 불러오지 못했습니다.",

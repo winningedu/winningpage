@@ -2,7 +2,7 @@
 // Authorization: Bearer <access_token>
 //
 // 위닝 가입 완료. 호출자 토큰으로 complete_signup_profile 을 부른다(api/_lib/signup/completeProfile.ts).
-// 계약은 shared/signup/complete-profile.ts 다.
+// 계약은 packages/shared/signup/complete-profile.ts 다.
 //
 //   200 { linkCode }
 //   400 TIME_ZONE_REQUIRED (X-Time-Zone 헤더 없음)
@@ -10,6 +10,10 @@
 //   401 UNAUTHENTICATED
 //   500 SIGNUP_PROFILE_RESULT_UNREADABLE
 
+import {
+  completeProfileBody,
+  type completeProfileResponseSchema,
+} from "@winning/shared/signup/complete-profile.js";
 import type { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
@@ -17,10 +21,6 @@ import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { completeSignupProfile } from "#api/_lib/signup/completeProfile.js";
 import { recordSignupTimeZone } from "#api/_lib/signup/signupTimeZone.js";
-import {
-  completeProfileBody,
-  type completeProfileResponseSchema,
-} from "#shared/signup/complete-profile.js";
 
 const guard = user({
   unhandledMessage:

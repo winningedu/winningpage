@@ -1,17 +1,17 @@
-// 학습진단 라우트 응답이 브라우저가 검증하는 계약 스키마(shared/learning-diagnosis/contract.ts)를 통과하는지와 405 Allow 를 본다.
+// 학습진단 라우트 응답이 브라우저가 검증하는 계약 스키마(packages/shared/learning-diagnosis/contract.ts)를 통과하는지와 405 Allow 를 본다.
 // 다른 학습진단 테스트는 필요한 컬럼만 둔 행을 쓰므로, 여기서는 실제 컬럼을 다 채운 행으로 부른다.
 
+import {
+  optionListSchema,
+  programListSchema,
+  questionListSchema,
+} from "@winning/shared/learning-diagnosis/contract.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   callRoute,
   createAdminFake,
   type Respond,
 } from "#api/_lib/adminRoute.testkit.js";
-import {
-  optionListSchema,
-  programListSchema,
-  questionListSchema,
-} from "#shared/learning-diagnosis/contract.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 

@@ -20,6 +20,10 @@
 // (b) 하트비트가 5분 넘게 끊긴 열린 세션을 그 시각으로 강제 마감. 둘 다
 // 멱등이라 여러 진입점이 중복 호출해도 안전하다.
 
+import {
+  timerBody,
+  type timerGetResponse,
+} from "@winning/shared/goal/timer.js";
 import type { Context } from "hono";
 import type { z } from "zod";
 import { goalFail } from "#api/_lib/goal/problem.js";
@@ -43,7 +47,6 @@ import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
 import type { UserEnv } from "#api/_lib/types.js";
-import { timerBody, type timerGetResponse } from "#shared/goal/timer.js";
 
 // repo.ts 가 세부 세션 행 타입을 내보내지 않아 이 파일이 읽는 subject, started_at 만 둔다.
 type TimerSessionRow = { subject: string; started_at: string } | null;

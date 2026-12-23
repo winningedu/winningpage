@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { bundleItemsResponse } from "@winning/shared/mypage/bundle-items.js";
 import { useMemo } from "react";
-import { bundleItemsResponse } from "#shared/mypage/bundle-items.js";
 import { api } from "@/lib/http/client";
 
 // 번들 상품(busan-9900 등)의 구성 내역 표기 — 영수증(ReceiptModal)·결제 상세

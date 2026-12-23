@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 성장설계 API 클라이언트. 진짜 ky 와 계약 스키마(shared/growth)를 쓰고 fetch 만 가짜로 바꾼다.
+// 성장설계 API 클라이언트. 진짜 ky 와 계약 스키마(packages/shared/growth)를 쓰고 fetch 만 가짜로 바꾼다.
 import { TimeoutError } from "ky";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 

@@ -1,7 +1,6 @@
-// 쿠폰 화면의 서버 호출. 요청 타입과 응답 스키마는 서버와 같은 계약(shared/coupon/contract.ts)을 쓰고, 조회는 react-query 키로 묶는다.
+// 쿠폰 화면의 서버 호출. 요청 타입과 응답 스키마는 서버와 같은 계약(packages/shared/coupon/contract.ts)을 쓰고, 조회는 react-query 키로 묶는다.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
 import {
   type CouponSaveInput,
   couponCodeListSchema,
@@ -16,7 +15,8 @@ import {
   redemptionListSchema,
   redemptionResultSchema,
   userSearchSchema,
-} from "#shared/coupon/contract.js";
+} from "@winning/shared/coupon/contract.js";
+import { useEffect } from "react";
 import { ApiError, api } from "@/lib/http/client";
 import { idempotencyKey } from "@/lib/http/idempotency";
 import {
@@ -31,7 +31,7 @@ export type {
   FoundUser,
   GrantRow,
   RedemptionRow,
-} from "#shared/coupon/contract.js";
+} from "@winning/shared/coupon/contract.js";
 
 export const couponKeys = {
   all: ["admin", "coupons"] as const,

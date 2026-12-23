@@ -25,11 +25,11 @@
 //   모델 원문을 응답에 싣지 않으므로(`recommend-topics.js`의 `fail()`) 그대로 화면에 띄워도
 //   내부 정보가 새지 않는다. 서버 문구가 없을 때만 아래 폴백을 쓴다.
 
-import type { z } from "zod";
 import {
   type RecommendTopicsBodyInput,
   recommendTopicsResponse,
-} from "#shared/performance/recommend-topics.js";
+} from "@winning/shared/performance/recommend-topics.js";
+import type { z } from "zod";
 import { api } from "@/lib/http/client";
 import {
   AI_CALL_TIMEOUT_MS,

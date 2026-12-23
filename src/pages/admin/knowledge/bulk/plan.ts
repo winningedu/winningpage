@@ -6,8 +6,8 @@ import {
   type DedupeItem,
   type DedupeResult,
   KNOWLEDGE_TEXT_FIELDS,
-} from "#core/knowledge/dedupe.js";
-import type { KnowledgeBulkInput } from "#shared/knowledge/request.js";
+} from "@winning/core/knowledge/dedupe.js";
+import type { KnowledgeBulkInput } from "@winning/shared/knowledge/request.js";
 import type { KnowledgeParseResult } from "@/pages/admin/knowledge/bulk/types";
 
 export type BulkRequest = KnowledgeBulkInput;

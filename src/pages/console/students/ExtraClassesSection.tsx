@@ -1,11 +1,11 @@
 // W6a 학생 상세의 추가 반 구역(QA 65). 추가 반을 칩으로 보여주고, 관리 권한이 있으면 더하고 뺀다.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { studentDetailResponseSchema } from "@winning/shared/console/students/detail.js";
+import { extraClassResponseSchema } from "@winning/shared/console/students/extra-classes.js";
 import { X } from "lucide-react";
 import { useRef, useState } from "react";
 import type { z } from "zod";
-import type { studentDetailResponseSchema } from "#shared/console/students/detail.js";
-import { extraClassResponseSchema } from "#shared/console/students/extra-classes.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";

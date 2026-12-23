@@ -1,11 +1,11 @@
-import { type FormEvent, useState } from "react";
-import { KIND_LABEL, ORG_TYPE_LABEL } from "#shared/qna/labels.js";
+import { KIND_LABEL, ORG_TYPE_LABEL } from "@winning/shared/qna/labels.js";
 import {
   QNA_BODY_MAX,
   QNA_ORG_TYPES,
   QNA_TITLE_MAX,
   type QnaKind,
-} from "#shared/qna/posts.js";
+} from "@winning/shared/qna/posts.js";
+import { type FormEvent, useState } from "react";
 import AttachmentField from "@/pages/qna/AttachmentField";
 import { useDiscardUpload } from "@/pages/qna/api";
 import FaqPreview from "@/pages/qna/FaqPreview";

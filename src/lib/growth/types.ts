@@ -1,10 +1,9 @@
-// 성장설계 API 응답과 요청 타입. 서버와 브라우저가 같이 쓰는 shared/growth 의 zod 계약에서 뽑는다.
-// 계약이 바뀌면 shared/growth 를 고치고 이 파일은 손대지 않는다. 서버 쪽에 모양이 없는 큰 jsonb 필드
+// 성장설계 API 응답과 요청 타입. 서버와 브라우저가 같이 쓰는 packages/shared/growth 의 zod 계약에서 뽑는다.
+// 계약이 바뀌면 packages/shared/growth 를 고치고 이 파일은 손대지 않는다. 서버 쪽에 모양이 없는 큰 jsonb 필드
 // (sections, signals 등)는 계약에서 unknown 으로 두어 화면 담당이 쓰는 시점에 좁힌다.
 //
 // 성공 본문에는 ok 필드가 없다. 실패는 apiResult.ts 의 ApiResult 로 돌려준다.
 
-import type { z } from "zod";
 import type {
   activityViewSchema,
   collectBody,
@@ -16,13 +15,13 @@ import type {
   extractResponseSchema,
   semesterSummarySchema,
   uploadUrlResponseSchema,
-} from "#shared/growth/collect.js";
+} from "@winning/shared/growth/collect.js";
 import type {
   highGradeSchema,
   semesterKeySchema,
   stepProgressSchema,
   trackSchema,
-} from "#shared/growth/contract.js";
+} from "@winning/shared/growth/contract.js";
 import type {
   planBodySchema,
   planGroupSchema,
@@ -30,15 +29,15 @@ import type {
   planProgressSchema,
   planResponseSchema,
   programHandoffSchema,
-} from "#shared/growth/plan.js";
+} from "@winning/shared/growth/plan.js";
 import type {
   planItemBody,
   planItemResponseSchema,
-} from "#shared/growth/plan-item.js";
+} from "@winning/shared/growth/plan-item.js";
 import type {
   reportStepBody,
   stepResponseSchema,
-} from "#shared/growth/report.js";
+} from "@winning/shared/growth/report.js";
 import type {
   childReportsListResponseSchema,
   lastTerminalSchema,
@@ -47,7 +46,7 @@ import type {
   reportListItemSchema,
   reportPlanItemSchema,
   reportsListResponseSchema,
-} from "#shared/growth/reports.js";
+} from "@winning/shared/growth/reports.js";
 import type {
   activityOverviewSchema,
   openReportSchema,
@@ -61,7 +60,8 @@ import type {
   surveyQuestionSchema,
   surveySaveResponseSchema,
   surveyValueSchema,
-} from "#shared/growth/survey.js";
+} from "@winning/shared/growth/survey.js";
+import type { z } from "zod";
 
 // ── 결과 ──────────────────────────────────────────────────────────────
 export type ApiResult<T> =

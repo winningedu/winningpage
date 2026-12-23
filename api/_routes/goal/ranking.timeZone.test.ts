@@ -20,8 +20,8 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   createSupabaseAdmin: () => ({}),
 }));
 
+import { rankingResponse } from "@winning/shared/goal/ranking.js";
 import { callGoal } from "#api/_lib/goal/route.testkit.js";
-import { rankingResponse } from "#shared/goal/ranking.js";
 
 const submittedOnFilters: unknown[] = [];
 

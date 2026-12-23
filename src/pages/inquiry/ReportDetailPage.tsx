@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
+import { formatGradeLabel } from "@winning/core/report/formatGradeLabel.js";
 import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
-import { formatGradeLabel } from "#core/report/formatGradeLabel.js";
 import GoalPageHeader from "@/components/goal/GoalPageHeader";
 import DesignBody from "@/components/inquiry/design/DesignBody";
 import EvaluationBody from "@/components/inquiry/evaluate/EvaluationBody";

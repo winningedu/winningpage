@@ -1,5 +1,6 @@
 // 성장설계 자료 수집 요약(순수 함수). 시안 활동 선택 화면과 명세 No.37~51, No.121 을 따른다.
 
+import type { Tables } from "@winning/core/db/database.types.js";
 import { EXTRACURRICULAR_GROUPS } from "#api/_lib/activityGroup.js";
 import {
   deriveGradeSystem,
@@ -22,7 +23,6 @@ import type {
   SemesterKey,
   Track,
 } from "#api/_lib/growth/types.js";
-import type { Tables } from "#core/db/database.types.js";
 
 export type ActivitySource =
   | "performance"

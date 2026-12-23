@@ -42,10 +42,15 @@
 //   어드민에서 수기 발송한다(크론 3종과 같은 규약).
 
 //
-// 응답 계약은 shared/account/signup-welcome.ts 다. 오류는 problem 이고 code 는 옛 reason 문자열이다.
+// 응답 계약은 packages/shared/account/signup-welcome.ts 다. 오류는 problem 이고 code 는 옛 reason 문자열이다.
 //   200 { skipped, reason? } / { skipped, send, grantedCount }
 //   401 not_authenticated, 500 profile_lookup_failed
 
+import { ymdIn } from "@winning/core/time/day.js";
+import {
+  SIGNUP_WELCOME_ERROR,
+  type signupWelcomeResponseSchema,
+} from "@winning/shared/account/signup-welcome.js";
 import type { z } from "zod";
 import { publicFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
@@ -54,11 +59,6 @@ import { nodeHeaders } from "#api/_lib/hono/request.js";
 import { sendAndLog } from "#api/_lib/messaging/alimtalkSend.js";
 import { getBearerToken } from "#api/_lib/serviceAccess.js";
 import { isSchoolmentorSite } from "#api/_lib/site.js";
-import { ymdIn } from "#core/time/day.js";
-import {
-  SIGNUP_WELCOME_ERROR,
-  type signupWelcomeResponseSchema,
-} from "#shared/account/signup-welcome.js";
 
 type Reply = z.output<typeof signupWelcomeResponseSchema>;
 

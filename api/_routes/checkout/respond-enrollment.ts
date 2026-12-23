@@ -1,7 +1,7 @@
 // POST /api/checkout/respond-enrollment  { orderId, approve, couponIds?, rejectReason? }
 // Authorization: Bearer <access_token>   Idempotency-Key: <uuid>
 //
-// 학부모가 학생의 결제 요청을 수락(쿠폰 확정)하거나 반려한다. 계약은 shared/checkout/respond-enrollment.ts 다.
+// 학부모가 학생의 결제 요청을 수락(쿠폰 확정)하거나 반려한다. 계약은 packages/shared/checkout/respond-enrollment.ts 다.
 // fn_respond_enrollment 는 auth.uid() = 주문의 학부모인지 직접 검사하는 SECURITY DEFINER 함수라 service_role 이 아니라 호출자 토큰의 클라이언트로 부른다.
 // 수락은 coupon_redemptions 를 확정하고 주문 금액을 바꾸므로(쿠폰 상태 변경) Idempotency-Key 가 필수다(소유자 결정 S3, B4). 같은 키의 재전송은 첫 2xx 응답을 그대로 받는다.
 // RPC 자신의 상태 검사(WC023, WC040: 이미 처리된 주문은 다시 응답 못 함)는 24시간이 지난 재시도를 막는 둘째 줄로 남는다.
@@ -10,6 +10,10 @@
 //   403 NOT_ORDER_PARENT   404 ORDER_NOT_FOUND   405 METHOD_NOT_ALLOWED   409 ORDER_NOT_PENDING, PAYMENT_IN_PROGRESS, IDEMPOTENCY_KEY_IN_FLIGHT
 //   422 IDEMPOTENCY_KEY_MISMATCH   500
 
+import {
+  respondEnrollmentBody,
+  type respondEnrollmentResponse,
+} from "@winning/shared/checkout/respond-enrollment.js";
 import type { z } from "zod";
 import { RESPOND_PROBLEMS, rpcProblem } from "#api/_lib/checkout/rpcProblem.js";
 import { userFactory } from "#api/_lib/hono/factory.js";
@@ -20,10 +24,6 @@ import { validate } from "#api/_lib/hono/validate.js";
 import { cancelVirtualAccountAfterClose } from "#api/_lib/payment/virtualAccountCancel.js";
 import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
 import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
-import {
-  respondEnrollmentBody,
-  type respondEnrollmentResponse,
-} from "#shared/checkout/respond-enrollment.js";
 
 const guard = user({
   unhandledMessage: "결제 요청에 응답하지 못했습니다.",

@@ -4,9 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { type ChangeEvent, useEffect, useRef, useState } from "react";
-import * as XLSX from "xlsx";
-import { mapBounded } from "#core/concurrency/mapBounded.js";
+import { mapBounded } from "@winning/core/concurrency/mapBounded.js";
 import {
   type ActiveYearInput,
   activeYearSchema,
@@ -19,7 +17,9 @@ import {
   resultsBulkSchema,
   resultsCountSchema,
   resultsRowsSchema,
-} from "#shared/admission/contract.js";
+} from "@winning/shared/admission/contract.js";
+import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import * as XLSX from "xlsx";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {

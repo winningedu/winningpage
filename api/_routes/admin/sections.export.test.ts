@@ -1,5 +1,6 @@
 // GET /api/admin/sections/:key/export 계약 검증. 한 번에 1000행씩, 호출마다 범위 쿼리 하나.
 
+import { sectionExportSchema } from "@winning/shared/sections/contract.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createSectionAdmin,
@@ -12,7 +13,6 @@ import {
   createKitState,
   type KitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import { sectionExportSchema } from "#shared/sections/contract.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

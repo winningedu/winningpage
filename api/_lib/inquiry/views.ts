@@ -1,6 +1,12 @@
 // 심화탐구 뷰 변환(부록 A 공용 뷰 타입). DB 행을 받아 응답용 뷰로 바꾸는 순수 함수만 둔다.
-// 응답 뷰 타입은 shared/inquiry 의 zod 스키마에서 오고, 서버와 브라우저가 같은 계약을 쓴다.
+// 응답 뷰 타입은 packages/shared/inquiry 의 zod 스키마에서 오고, 서버와 브라우저가 같은 계약을 쓴다.
 
+import type { Tables } from "@winning/core/db/database.types.js";
+import type {
+  ArchivedItem,
+  OpenItem,
+  ReportsListItem,
+} from "@winning/shared/inquiry/reports.js";
 import {
   CHECKLIST,
   type ChecklistItem,
@@ -58,12 +64,6 @@ import type {
   TopicRow,
   TopicView,
 } from "#api/_lib/inquiry/types.js";
-import type { Tables } from "#core/db/database.types.js";
-import type {
-  ArchivedItem,
-  OpenItem,
-  ReportsListItem,
-} from "#shared/inquiry/reports.js";
 
 interface ToDesignViewCtxArgs {
   topic: TopicView;

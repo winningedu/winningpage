@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   type ProxyTenant,
   proxyTenantsResponseSchema,
-} from "#shared/console/proxy/tenants.js";
+} from "@winning/shared/console/proxy/tenants.js";
 import { ApiError, api } from "@/lib/http/client";
 
 const PROXY_TENANTS_KEY = ["console", "proxy-tenants"] as const;

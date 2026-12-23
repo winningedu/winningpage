@@ -1,5 +1,9 @@
 // POST /api/console/change-password 계약 검증(W18a). 현재 비밀번호 확인은 로그인 잠금 횟수에 포함된다.
 
+import {
+  changePasswordResponseSchema,
+  lockedProblemSchema,
+} from "@winning/shared/console/change-password.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import type { KitState } from "#api/_lib/console/consoleTestKit.js";
@@ -7,10 +11,6 @@ import {
   createFakeAdmin,
   createKitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import {
-  changePasswordResponseSchema,
-  lockedProblemSchema,
-} from "#shared/console/change-password.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

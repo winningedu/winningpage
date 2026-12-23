@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
 import {
   type SectionCopy,
   type SectionCopyInput,
   sectionCopy,
-} from "#shared/home-section-copy/contract.js";
+} from "@winning/shared/home-section-copy/contract.js";
+import { useId, useState } from "react";
 import type { SectionKey } from "@/components/landing/useHomeSectionCopy";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

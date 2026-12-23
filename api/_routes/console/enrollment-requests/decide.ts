@@ -6,6 +6,11 @@
 // 응답에는 토스트용 { studentName, to } 를 싣는다(이름은 담임만 실명). 번호 중복(409 NUMBER_TAKEN)에는
 // 그 번호를 쓰는 학생(occupant)을 싣는다.
 
+import { allInOrder } from "@winning/core/concurrency/allInOrder.js";
+import {
+  decideRequestSchema,
+  type decideResponseSchema,
+} from "@winning/shared/console/enrollment-requests/decide.js";
 import type { z } from "zod";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import { loadSlotLabel } from "#api/_lib/console/directory.js";
@@ -18,11 +23,6 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import { allInOrder } from "#core/concurrency/allInOrder.js";
-import {
-  decideRequestSchema,
-  type decideResponseSchema,
-} from "#shared/console/enrollment-requests/decide.js";
 
 const guard = consoleAuth({
   unhandledMessage: "신청을 처리하지 못했습니다.",

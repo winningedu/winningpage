@@ -1,5 +1,5 @@
+import { formatDate } from "@winning/core/time/format.js";
 import { describe, expect, test } from "vitest";
-import { formatDate } from "#core/time/format.js";
 import type { HqTenantRow, HqUsageRow } from "@/pages/admin/hq-dashboard/api";
 import {
   applyTenantTable,

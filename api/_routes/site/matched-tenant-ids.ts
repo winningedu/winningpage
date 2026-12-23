@@ -1,21 +1,21 @@
 // GET /api/site/matched-tenant-ids?studentProfileId=...
 // Authorization: Bearer <access_token>
 //
-// 로그인 사용자가 소속으로 확인받을 수 있는 tenant id 목록. 계약은 shared/site/matched-tenant-ids.ts.
+// 로그인 사용자가 소속으로 확인받을 수 있는 tenant id 목록. 계약은 packages/shared/site/matched-tenant-ids.ts.
 // 호출자 토큰의 클라이언트(createSupabaseUserClient)로 rpc fn_matched_tenant_ids 를 불러, 함수가 auth.uid() 로 판정한다
 // (정의: supabase/migrations/20261123153447_utc_drop_legacy_kst.sql, authenticated 만 실행). 본문이나 질의로 사용자 id 를 받지 않는다.
 // 옛 브라우저 호출은 세션이 있을 때만 이 rpc 를 불렀고, 세션이 없으면 빈 목록으로 확정했다(그 분기는 브라우저 훅이 지킨다).
 
+import {
+  matchedTenantIdsQuery,
+  type matchedTenantIdsResponse,
+} from "@winning/shared/site/matched-tenant-ids.js";
 import type { z } from "zod";
 import { publicFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
-import {
-  matchedTenantIdsQuery,
-  type matchedTenantIdsResponse,
-} from "#shared/site/matched-tenant-ids.js";
 
 const guard = user({
   unhandledMessage: "소속 정보를 불러오지 못했습니다.",

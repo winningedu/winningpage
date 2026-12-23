@@ -5,10 +5,10 @@
 // 호출부의 흐름(학부모의 반려, 대체, 웹훅 200)을 막지 않는다. 환불 신청은 만들지 않는다(돈이 들어오지 않았다).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Json } from "@winning/core/db/database.types.js";
 import { notifyPayerAutoCanceled } from "#api/_lib/payment/payerNotice.js";
 import { getEnv } from "#api/_lib/supabaseAdmin.js";
 import { tossFetch } from "#api/_lib/tossFetch.js";
-import type { Json } from "#core/db/database.types.js";
 
 interface CancelTarget {
   orderId: string;

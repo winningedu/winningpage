@@ -4,6 +4,8 @@
 // 동기화한다. 새로고침 시 자동 복구되며, hasFlow로 "진행 중이던 가입 흐름이 있었는지"를
 // 노출해 각 페이지가 단계 강제 이동(예: memberType 없이 폼 단계 직접 진입 시 /signup으로
 // redirect) 정책을 스스로 구현할 수 있게 한다. resetSignup()은 가입 완료·이탈 시 호출한다.
+
+import type { kakaoPendingResponseSchema } from "@winning/shared/auth/kakao.js";
 import {
   createContext,
   type ReactNode,
@@ -14,7 +16,6 @@ import {
   useState,
 } from "react";
 import type { z } from "zod";
-import type { kakaoPendingResponseSchema } from "#shared/auth/kakao.js";
 import { birthYmdOf, todayYmd } from "@/lib/validators";
 
 type MemberType = "student" | "parent" | null;

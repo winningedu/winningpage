@@ -1,6 +1,6 @@
+import type { Tables } from "@winning/core/db/database.types.js";
 import { useEffect, useMemo, useState } from "react";
 import type { NavigateFunction } from "react-router";
-import type { Tables } from "#core/db/database.types.js";
 import { useMyProfile } from "@/lib/mypage/hooks";
 import { supabase } from "@/lib/supabase";
 

@@ -2,13 +2,13 @@
 // 임시 비밀번호 칸은 가린 읽기 전용 표시일 뿐 서버로 보내지 않는다(결정 46).
 
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
-import { useNavigate } from "react-router";
-import { CONSOLE_ERROR } from "#shared/console/contract.js";
+import { CONSOLE_ERROR } from "@winning/shared/console/contract.js";
 import {
   type FirstPasswordRequest,
   firstPasswordResponseSchema,
-} from "#shared/console/first-password.js";
+} from "@winning/shared/console/first-password.js";
+import { useState } from "react";
+import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { usePwnedPasswordCheck } from "@/hooks/usePwnedPasswordCheck";
 import { ApiError, api } from "@/lib/http/client";

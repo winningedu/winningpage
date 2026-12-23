@@ -4,17 +4,17 @@
 // 검사와 삭제는 fn_class_delete 한 번으로 끝나 그 사이에 학생이 들어와도 비어 있지 않은 반은 지워지지 않는다.
 // 이미 지워졌거나 다른 기관의 반이면 404 라서, 성공한 요청을 다시 보내면 404 를 받는다. 접근 로그는 삭제 뒤에 쓴다(결정 18).
 
+import type { Tables } from "@winning/core/db/database.types.js";
+import {
+  deleteRequestSchema,
+  type deleteResponseSchema,
+} from "@winning/shared/console/classes/delete.js";
 import type { z } from "zod";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import type { Tables } from "#core/db/database.types.js";
-import {
-  deleteRequestSchema,
-  type deleteResponseSchema,
-} from "#shared/console/classes/delete.js";
 
 const guard = consoleAuth({
   consoleRole: "schoolAdmin",

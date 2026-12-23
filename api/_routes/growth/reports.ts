@@ -2,7 +2,7 @@
 // Authorization: Bearer <access_token>
 //
 // 성장설계 저장 리포트 조회 엔드포인트. 목록과 상세를 한 GET 라우트로 묶는다
-// (performance/reports.ts 와 같은 관례). 쿼리 파라미터로 모드를 가른다. 요청, 응답 계약은 shared/growth/reports.ts 다.
+// (performance/reports.ts 와 같은 관례). 쿼리 파라미터로 모드를 가른다. 요청, 응답 계약은 packages/shared/growth/reports.ts 다.
 //
 //   ① 목록 `GET /api/growth/reports`
 //      200 { timeZone(회원 IANA 시간대), items[{ id, status, track, issuedAt, theme, lastActivityAt,
@@ -40,6 +40,14 @@
 //
 // 조립 규칙은 api/_lib/growth/report/view.ts 의 순수 함수로 검증한다.
 
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import { GROWTH_ERROR } from "@winning/shared/growth/contract.js";
+import {
+  type childReportsListResponseSchema,
+  type reportDetailResponseSchema,
+  type reportsListResponseSchema,
+  reportsQuery,
+} from "@winning/shared/growth/reports.js";
 import type { z } from "zod";
 import { must } from "#api/_lib/db/must.js";
 import { loadMemberTimeZone } from "#api/_lib/growth/memberZone.js";
@@ -63,14 +71,6 @@ import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import type { Db } from "#api/_lib/types.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import { GROWTH_ERROR } from "#shared/growth/contract.js";
-import {
-  type childReportsListResponseSchema,
-  type reportDetailResponseSchema,
-  type reportsListResponseSchema,
-  reportsQuery,
-} from "#shared/growth/reports.js";
 
 const LIST_COLUMNS =
   "id, status, track, narrative_theme, issued_at, last_activity_at, step_state, current_step";

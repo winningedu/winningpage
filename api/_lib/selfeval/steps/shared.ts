@@ -1,5 +1,7 @@
 // analyze, write, verify, finalize 가 함께 쓰는 순수 보조.
 
+import { isRecord } from "@winning/shared/common/isRecord.js";
+import { writtenReportSchema } from "@winning/shared/selfeval/write.js";
 import { type Db, updateSession } from "#api/_lib/selfeval/db.js";
 import type {
   ActivityRecordLike,
@@ -13,8 +15,6 @@ import type {
   ReportView,
   SessionActivityWithRecord,
 } from "#api/_lib/selfeval/view.js";
-import { isRecord } from "#shared/common/isRecord.js";
-import { writtenReportSchema } from "#shared/selfeval/write.js";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

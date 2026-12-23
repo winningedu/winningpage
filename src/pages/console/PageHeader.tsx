@@ -1,7 +1,7 @@
 // 빵부스러기, 제목, 부제, 기준 시각, 우측 동작, 휴대폰 안내 줄(결정 43)을 가진 화면 머리.
 
+import type { ConsoleMe } from "@winning/shared/console/me.js";
 import { ChevronRight } from "lucide-react";
-import type { ConsoleMe } from "#shared/console/me.js";
 import { cn } from "@/lib/utils";
 import { primaryClass } from "@/pages/console/classLabel";
 import type { GradeLabeler } from "@/pages/console/types";

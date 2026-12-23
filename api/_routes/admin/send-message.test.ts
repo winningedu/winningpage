@@ -1,5 +1,6 @@
 // POST /api/admin/send-message 계약 검증. members 수정 권한이 있는 관리자만 회원에게 자유 문구 문자를 보낸다.
 
+import { sendMessageResultSchema } from "@winning/shared/send-message/contract.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
@@ -7,7 +8,6 @@ import {
   createKitState,
   type KitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import { sendMessageResultSchema } from "#shared/send-message/contract.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,

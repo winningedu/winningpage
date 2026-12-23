@@ -1,4 +1,4 @@
-import { ymdIn } from "#core/time/day.js";
+import { ymdIn } from "@winning/core/time/day.js";
 import { INQUIRY_PATHS } from "@/components/inquiry/inquiryPaths";
 import type { ReportStatusKey, StatusFilter } from "@/components/inquiry/types";
 import { LINK_KIND_LABELS, submitTargetLabel } from "@/lib/inquiry/labels";

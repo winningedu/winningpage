@@ -30,6 +30,12 @@
 //   OTP로 이미 증명한 뒤이기 때문이다. "이 번호로 가입한 계정이 없다"는 답은 그
 //   번호를 실제로 가진 사람에게만 의미 있는 정보다.
 
+import { startEarly } from "@winning/core/concurrency/startEarly.js";
+import {
+  FIND_ACCOUNT_ERROR,
+  findAccountByPhoneBody,
+  type findAccountByPhoneResponseSchema,
+} from "@winning/shared/account/find-account-by-phone.js";
 import type { z } from "zod";
 import { toHyphenated } from "#api/_lib/account/toHyphenated.js";
 import { publicFactory } from "#api/_lib/hono/factory.js";
@@ -37,12 +43,6 @@ import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { publicRoute } from "#api/_lib/hono/public.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { isValidMobile, normalizePhone } from "#api/_lib/phoneCode.js";
-import { startEarly } from "#core/concurrency/startEarly.js";
-import {
-  FIND_ACCOUNT_ERROR,
-  findAccountByPhoneBody,
-  type findAccountByPhoneResponseSchema,
-} from "#shared/account/find-account-by-phone.js";
 
 type Response = z.output<typeof findAccountByPhoneResponseSchema>;
 type FoundAccount = Extract<Response, { found: true }>["accounts"][number];

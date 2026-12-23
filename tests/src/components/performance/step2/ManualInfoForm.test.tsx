@@ -5,8 +5,8 @@
 // 입력을 막는지, 카운터가 그 상한과 같은 수를 보여주는지.
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { GUIDE_FREETEXT_MAX_LENGTH } from "@winning/core/performance/guide-freetext.js";
 import { describe, expect, test } from "vitest";
-import { GUIDE_FREETEXT_MAX_LENGTH } from "#core/performance/guide-freetext.js";
 import ManualInfoForm from "@/components/performance/step2/ManualInfoForm";
 
 const FIELD_LABEL = /대략적인 수행평가 정보/;

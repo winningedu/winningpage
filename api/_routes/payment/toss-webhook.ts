@@ -34,6 +34,12 @@
 //     orders_approval_before_payment_check 의 API 층 선반영).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Json } from "@winning/core/db/database.types.js";
+import {
+  TOSS_WEBHOOK_CODE,
+  tossWebhookBody,
+  type tossWebhookResponse,
+} from "@winning/shared/payment/toss-webhook.js";
 import type { z } from "zod";
 import { publicFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
@@ -54,12 +60,6 @@ import {
 } from "#api/_lib/programAccess.js";
 import { getEnv } from "#api/_lib/supabaseAdmin.js";
 import { tossFetch } from "#api/_lib/tossFetch.js";
-import type { Json } from "#core/db/database.types.js";
-import {
-  TOSS_WEBHOOK_CODE,
-  tossWebhookBody,
-  type tossWebhookResponse,
-} from "#shared/payment/toss-webhook.js";
 
 // 토스 결제 조회 API(GET /v1/payments/orders/{orderId}) 응답 중 이 라우트가
 // 실제로 읽는 필드만 담는다. 문서의 다른 필드는 싣지 않는다.

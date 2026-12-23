@@ -1,4 +1,4 @@
-import type { CoverPage as CoverPageData } from "#core/diagnosis-v3/types.js";
+import type { CoverPage as CoverPageData } from "@winning/core/diagnosis-v3/types.js";
 import CopyText from "@/components/renewal/report/v3/parts/CopyText";
 import {
   pageTitle,

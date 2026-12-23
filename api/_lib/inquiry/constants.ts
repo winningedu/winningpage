@@ -1,12 +1,12 @@
 // 심화탐구 고정값. 명세 v7.1 이 정한 숫자와 문구를 한곳에 둔다.
 // 학생에게 보이는 문구는 마크다운 기호와 금지 산출 표현을 쓰지 않는다(검증기가 같은 검사를 한다).
-export type { SectionMeta } from "#shared/inquiry/sections.js";
+export type { SectionMeta } from "@winning/shared/inquiry/sections.js";
 export {
   MIN_CHARS_SECTION_IDS,
   MIN_SUBMISSION_CHARS,
   SECTION_IDS,
   SECTIONS,
-} from "#shared/inquiry/sections.js";
+} from "@winning/shared/inquiry/sections.js";
 
 import type {
   CoreErrorId,

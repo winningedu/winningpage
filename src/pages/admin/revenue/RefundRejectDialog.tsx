@@ -1,7 +1,7 @@
 // 환불 신청 반려(REV-02#6). 반려 사유를 묻고 기본 글은 "환불 규정에 부합하지 않음"이고, 계좌 확인 통화가 안 된 학부모 명의 신청은 연락이나 재신청을 청한다(REV-02#1). 비우면 서버가 "사유 미입력"으로 저장한다.
 
+import { REJECT_REASON_MAX } from "@winning/shared/refund/contract.js";
 import { useState } from "react";
-import { REJECT_REASON_MAX } from "#shared/refund/contract.js";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import {

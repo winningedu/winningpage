@@ -1,6 +1,6 @@
+import { HIGH_GRADES } from "@winning/shared/common/grades.js";
+import { AREA_LABELS, AREAS } from "@winning/shared/inquiry/contract.js";
 import { useId } from "react";
-import { HIGH_GRADES } from "#shared/common/grades.js";
-import { AREA_LABELS, AREAS } from "#shared/inquiry/contract.js";
 import {
   CARD,
   CARD_HINT,

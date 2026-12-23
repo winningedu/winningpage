@@ -1,5 +1,5 @@
+import { PASSWORD_PATTERN } from "@winning/shared/common/password.js";
 import { useCallback, useEffect, useId, useState } from "react";
-import { PASSWORD_PATTERN } from "#shared/common/password.js";
 import MyPageModalShell from "@/components/mypage/MyPageModalShell";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { usePwnedPasswordCheck } from "@/hooks/usePwnedPasswordCheck";

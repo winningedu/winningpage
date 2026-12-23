@@ -1,6 +1,6 @@
 // 상품 목록 칸 표시 함수. 화면과 엑셀 내려받기가 같은 계산을 쓴다.
 
-import { formatDate } from "#core/time/format.js";
+import { formatDate } from "@winning/core/time/format.js";
 import type { AdminProduct } from "@/pages/admin/products/api";
 import { formatAmount } from "@/pages/admin/shared/formatAmount";
 

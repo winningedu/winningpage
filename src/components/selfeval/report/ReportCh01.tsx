@@ -1,4 +1,4 @@
-import type { ReportCh01 as Ch01 } from "#core/selfeval/reportTypes.js";
+import type { ReportCh01 as Ch01 } from "@winning/core/selfeval/reportTypes.js";
 import { circled, tagKind } from "@/components/selfeval/report/reportFormat";
 import TagChip from "@/components/selfeval/report/TagChip";
 

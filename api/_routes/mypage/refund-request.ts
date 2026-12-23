@@ -1,7 +1,7 @@
 // POST /api/mypage/refund-request  { order_id, reason, order_item_ids?, refund_bank?, refund_account?, refund_holder? }
 // Authorization: Bearer <access_token>
 //
-// 환불 신청. 계약은 shared/mypage/refund.ts 다. fn_request_refund 는 auth.uid() 로 신청자(주문의 학생 또는 학부모)를 정하는 SECURITY DEFINER 함수라
+// 환불 신청. 계약은 packages/shared/mypage/refund.ts 다. fn_request_refund 는 auth.uid() 로 신청자(주문의 학생 또는 학부모)를 정하는 SECURITY DEFINER 함수라
 // service_role 이 아니라 호출자 토큰의 클라이언트로 불러 함수 자신의 판정(소유 WC005, 결제 상태 WC006, 중복 WC007, 이미 환불 WC037, 반려 WC057,
 // 환불계좌 WC058, 대상 항목 WC060, 항목 겹침 WC061, 학부모 명의 계좌 표시 불가 WC131)이 그대로 적용되게 한다. 금액은 받지 않는다. 함수가 fn_refund_quote 로 다시 산정해 기록한다.
 // 거부 사유는 SQLSTATE 를 problem code 로 싣는다(api/_lib/mypage/refundError.ts).
@@ -12,6 +12,10 @@
 //   200 { id, order_id, status, approval_status }
 //   400 VALIDATION_FAILED, WC058   401 UNAUTHENTICATED   403 WC005   409 WC006, WC007, WC037, WC057, WC060, WC061, WC131   500
 
+import {
+  requestRefundBody,
+  type requestRefundResponse,
+} from "@winning/shared/mypage/refund.js";
 import type { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
@@ -19,10 +23,6 @@ import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { refundError } from "#api/_lib/mypage/refundError.js";
 import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
-import {
-  requestRefundBody,
-  type requestRefundResponse,
-} from "#shared/mypage/refund.js";
 
 const guard = user({
   unhandledMessage: "환불 신청에 실패했습니다.",

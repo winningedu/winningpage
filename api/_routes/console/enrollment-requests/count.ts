@@ -3,11 +3,11 @@
 // W13 배지 숫자. 범위 안의 열린 학적 변경 신청 수다. 담임은 자기 학급으로 오는 신청만,
 // 학교 관리자와 본사 대행은 기관 전체를 센다. 숫자만 돌려주므로 감사 로그는 남기지 않는다.
 
+import type { countResponseSchema } from "@winning/shared/console/enrollment-requests/count.js";
 import type { z } from "zod";
 import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
-import type { countResponseSchema } from "#shared/console/enrollment-requests/count.js";
 
 const guard = consoleAuth({
   unhandledMessage: "신청 수를 불러오지 못했습니다.",

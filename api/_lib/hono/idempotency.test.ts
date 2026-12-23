@@ -2,6 +2,7 @@
 // DB 함수(fn_idempotency_claim, complete, release)는 같은 규칙의 메모리 가짜로 바꾼다. SQL 동작은 scripts/security-idempotency-keys.spec.sql 이 본다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
@@ -9,7 +10,6 @@ import { idempotency } from "#api/_lib/hono/idempotency.js";
 import { ProblemError } from "#api/_lib/hono/problem.js";
 import { createRootApp } from "#api/_lib/hono/root.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import { PROBLEM_CODE } from "#shared/http/codes.js";
 
 interface StoredKey {
   hash: string;

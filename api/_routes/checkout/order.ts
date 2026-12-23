@@ -1,23 +1,23 @@
 // GET /api/checkout/order?orderId=
 // Authorization: Bearer <access_token>
 //
-// 결제 화면(학부모 결제, 재개)이 읽는 주문 한 건과 그 상품 목록. 계약은 shared/checkout/order.ts 다.
+// 결제 화면(학부모 결제, 재개)이 읽는 주문 한 건과 그 상품 목록. 계약은 packages/shared/checkout/order.ts 다.
 // 읽기는 service_role 이 아니라 호출자 토큰의 클라이언트로 해 orders, order_items 의 RLS 가 그대로 적용된다.
 // 주문이 없거나 RLS 로 안 보이면 같은 404 다. 진입 가능 여부(status, approval_status)는 화면이 판정한다.
 //
 //   200 { order, items, coupon_discount_amount }   400 VALIDATION_FAILED   401 UNAUTHENTICATED   404 ORDER_NOT_FOUND   500
 
+import { CHECKOUT_CODE } from "@winning/shared/checkout/codes.js";
+import {
+  checkoutOrderQuery,
+  type checkoutOrderResponse,
+} from "@winning/shared/checkout/order.js";
 import type { z } from "zod";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { createSupabaseUserClient } from "#api/_lib/supabaseUser.js";
-import { CHECKOUT_CODE } from "#shared/checkout/codes.js";
-import {
-  checkoutOrderQuery,
-  type checkoutOrderResponse,
-} from "#shared/checkout/order.js";
 
 const guard = user({
   unhandledMessage: "결제 요청 정보를 불러오지 못했습니다.",

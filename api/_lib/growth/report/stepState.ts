@@ -1,6 +1,7 @@
 // growth_reports.step_state jsonb 의 읽기, 정규화, 전이, 진행 표시. 순수 모듈.
 // 정본 전이는 DB RPC 가 하고, 핸들러 응답 조립과 RPC 결과 해석에 같은 규칙을 쓴다.
 
+import { isRecord } from "@winning/shared/common/isRecord.js";
 import { STEP_LABELS, STEP_NUMBERS } from "#api/_lib/growth/report/steps.js";
 import type {
   ClaimResult,
@@ -12,7 +13,6 @@ import type {
 } from "#api/_lib/growth/report/types.js";
 import type { ValidationIssue } from "#api/_lib/growth/types.js";
 import { canRetry } from "#api/_lib/growth/validation.js";
-import { isRecord } from "#shared/common/isRecord.js";
 
 interface StepProgressLine {
   step: StepNumber;

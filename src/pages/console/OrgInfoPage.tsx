@@ -4,19 +4,19 @@
 // 검사 패턴은 서버 api/_routes/console/org-info.ts 와 같다.
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import type { z } from "zod";
-import { EMAIL_PATTERN } from "#shared/common/email.js";
-import { CONSOLE_ERROR } from "#shared/console/contract.js";
+import { EMAIL_PATTERN } from "@winning/shared/common/email.js";
+import { CONSOLE_ERROR } from "@winning/shared/console/contract.js";
 import {
   type OrgInfoConfirmRequest,
   orgInfoConfirmResponseSchema,
-} from "#shared/console/org-info/confirm.js";
+} from "@winning/shared/console/org-info/confirm.js";
 import {
   type OrgInfoPatchRequest,
   orgInfoPatchResponseSchema,
   orgInfoResponseSchema,
-} from "#shared/console/org-info.js";
+} from "@winning/shared/console/org-info.js";
+import { useEffect, useState } from "react";
+import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { HOMEPAGE_PREFIX, withoutBareScheme } from "@/lib/homepage";
 import { ApiError, api } from "@/lib/http/client";

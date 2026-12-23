@@ -1,5 +1,5 @@
 // /api/admin/selfeval-grant. 관리자 앱(api/_routes/admin/app.ts)이 .route("/selfeval-grant", selfevalGrant) 로 붙인다.
-// 요청 검증과 응답 모양은 shared/selfeval-ops/contract.ts 를 따른다.
+// 요청 검증과 응답 모양은 packages/shared/selfeval-ops/contract.ts 를 따른다.
 //
 // POST /api/admin/selfeval-grant { profileId, sessionQuota, months? | endsAt? }
 // Authorization: Bearer <supabase access token>   (관리자)
@@ -17,6 +17,11 @@
 // 본문은 zod 가 모양을 보고 모르는 키를 버린다. 값 규칙은 validateGrantBody 가 맡고 insert 는 buildGrantRow 의 컬럼만 쓴다.
 // 멱등 키는 아직 없다(후속 PR). 판단과 조립은 api/_lib/selfeval/ops/grant.ts.
 
+import {
+  SELFEVAL_OPS_ERROR,
+  type SelfevalGrantResult,
+  selfevalGrantBody,
+} from "@winning/shared/selfeval-ops/contract.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { idempotency } from "#api/_lib/hono/idempotency.js";
@@ -33,11 +38,6 @@ import {
   readQuotaSnapshot,
   SERVICE_CONFIGS,
 } from "#api/_lib/serviceAccess.js";
-import {
-  SELFEVAL_OPS_ERROR,
-  type SelfevalGrantResult,
-  selfevalGrantBody,
-} from "#shared/selfeval-ops/contract.js";
 
 const guard = admin({
   permission: { key: "selfevalSessions" },

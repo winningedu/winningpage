@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { parentChildResponse } from "#shared/growth/parent-child.js";
+import { parentChildResponse } from "@winning/shared/growth/parent-child.js";
 import { api } from "@/lib/http/client";
 
 export type ParentChildGate =

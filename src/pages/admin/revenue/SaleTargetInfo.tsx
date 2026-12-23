@@ -1,6 +1,6 @@
 // 처리 대상 정보(REV-05#3.1). 매출조정과 매출취소 칸이 함께 쓴다.
 
-import { formatDateTimeDotted } from "#core/time/format.js";
+import { formatDateTimeDotted } from "@winning/core/time/format.js";
 import { formatMoney } from "@/pages/admin/revenue/format";
 
 interface SaleTargetInfoProps {

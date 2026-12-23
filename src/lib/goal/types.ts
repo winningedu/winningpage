@@ -4,7 +4,7 @@ import type {
   GoalRecordCooldown,
   GoalRecordSummary,
   GoalTomorrowTargets,
-} from "#shared/goal/daily-record.js";
+} from "@winning/shared/goal/daily-record.js";
 import type { MockSubjectState } from "@/context/GoalOnboardingContext";
 import type { TenantBlockReason } from "@/lib/tenantBlock";
 

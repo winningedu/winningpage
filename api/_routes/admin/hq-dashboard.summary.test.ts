@@ -1,5 +1,6 @@
 // GET /api/admin/hq-dashboard/summary 계약 검증(계획 4번 A1, A2). 전체 기관, 학생, 선생님 수와 계약 상태별 기관 수.
 
+import { hqSummarySchema } from "@winning/shared/hq-dashboard/contract.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
@@ -7,7 +8,6 @@ import {
   createKitState,
   type KitState,
 } from "#api/_lib/console/consoleTestKit.js";
-import { hqSummarySchema } from "#shared/hq-dashboard/contract.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 

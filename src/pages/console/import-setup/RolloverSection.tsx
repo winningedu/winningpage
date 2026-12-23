@@ -1,23 +1,23 @@
 // W11 ③ 학년그룹 일괄 변경. 붙여넣은 명단을 미리보기하고 적용한다(W11a).
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
-import type { z } from "zod";
 import {
   type FormatReason,
   type PreviewResponse,
   type PreviewRow,
   type previewRequestSchema,
   previewResponseSchema,
-} from "#shared/console/school-year/rollover/preview.js";
+} from "@winning/shared/console/school-year/rollover/preview.js";
 import {
   type rolloverRequestSchema,
   rolloverResponseSchema,
-} from "#shared/console/school-year/rollover.js";
+} from "@winning/shared/console/school-year/rollover.js";
 import {
   type SchoolYear,
   schoolYearResponseSchema,
-} from "#shared/console/school-year.js";
+} from "@winning/shared/console/school-year.js";
+import { useEffect, useRef, useState } from "react";
+import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { site } from "@/config/site";
 import { ApiError, api } from "@/lib/http/client";

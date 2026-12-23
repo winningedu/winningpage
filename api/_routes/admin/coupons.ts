@@ -1,31 +1,11 @@
 // /api/admin/coupons 아래 쿠폰 관리 라우트. 관리자 앱(api/_routes/admin/app.ts)이 .route("/coupons", coupons) 로 붙인다.
-// 핸들러는 경로 바로 뒤에 인라인으로 쓰고, 요청 검증과 응답 모양은 shared/coupon/contract.ts 를 따른다.
+// 핸들러는 경로 바로 뒤에 인라인으로 쓰고, 요청 검증과 응답 모양은 packages/shared/coupon/contract.ts 를 따른다.
 // 경로마다 메서드 뒤에 .all(path, methodNotAllowed(...)) 를 단다. 글자 그대로인 /user-search, /scope-options 는 /:id 보다 먼저 등록한다.
 // 권한: 메뉴 coupons. GET 은 view, 쓰기는 edit. user-search 는 발급 흐름에서만 불러 edit 다.
 // 예전 화면도 쿠폰에 소속 범위를 두지 않았다(RLS 는 is_admin 뿐). 그래서 id 읽기와 수정은 소속으로 거르지 않는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { maskTeacherPhone } from "#api/_lib/accessLog/describe.js";
-import { fetchAllRows } from "#api/_lib/console/paging.js";
-import {
-  GRANT_ERRORS,
-  REVOKE_ERRORS,
-  throwRpcError,
-  VOID_ERRORS,
-} from "#api/_lib/coupon/rpcError.js";
-import { throwCouponSaveError } from "#api/_lib/coupon/saveError.js";
-import { attachStudentNames, attachUsers } from "#api/_lib/coupon/users.js";
-import { admin, userClient } from "#api/_lib/hono/admin.js";
-import { adminFactory } from "#api/_lib/hono/factory.js";
-import { idempotency } from "#api/_lib/hono/idempotency.js";
-import {
-  methodNotAllowed,
-  notFound,
-  ProblemError,
-} from "#api/_lib/hono/problem.js";
-import { validate } from "#api/_lib/hono/validate.js";
-import { escapeIlikeForOr } from "#api/_lib/ilike.js";
-import { allInOrder } from "#core/concurrency/allInOrder.js";
+import { allInOrder } from "@winning/core/concurrency/allInOrder.js";
 import {
   COUPON_ERROR,
   COUPON_HISTORY_LIMIT,
@@ -50,7 +30,27 @@ import {
   rowIdParams,
   type UserSearch,
   userSearchQuery,
-} from "#shared/coupon/contract.js";
+} from "@winning/shared/coupon/contract.js";
+import { maskTeacherPhone } from "#api/_lib/accessLog/describe.js";
+import { fetchAllRows } from "#api/_lib/console/paging.js";
+import {
+  GRANT_ERRORS,
+  REVOKE_ERRORS,
+  throwRpcError,
+  VOID_ERRORS,
+} from "#api/_lib/coupon/rpcError.js";
+import { throwCouponSaveError } from "#api/_lib/coupon/saveError.js";
+import { attachStudentNames, attachUsers } from "#api/_lib/coupon/users.js";
+import { admin, userClient } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { idempotency } from "#api/_lib/hono/idempotency.js";
+import {
+  methodNotAllowed,
+  notFound,
+  ProblemError,
+} from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { escapeIlikeForOr } from "#api/_lib/ilike.js";
 
 // 새 가입 쿠폰은 옛 6개월 설정(일수와 제한 없음이 모두 빈 값)을 고를 수 없다(CPN-03#7.8).
 function setsExpiry(body: CouponSaveValues) {

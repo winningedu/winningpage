@@ -1,18 +1,7 @@
 // 성장 리포트(주간/월간) 조립. GET /api/goal/report 와 콘솔 코칭 리포트(월간)가 같은 본문을 쓴다.
-// 집계 산술은 core/goal/report/aggregate.ts, 자연어 슬롯은 insights.ts 에 있고 여기는 조회와 조립만 한다.
+// 집계 산술은 packages/core/goal/report/aggregate.ts, 자연어 슬롯은 insights.ts 에 있고 여기는 조회와 조립만 한다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import {
-  fetchActiveCohortProfileIds,
-  fetchDailyRecordsForProfilesInRange,
-  fetchEarliestProbabilityLog,
-  fetchMentorComment,
-  fetchPlanTasksInRange,
-  fetchProbabilityLogAtOrBefore,
-  fetchRecordsInRange,
-  fetchTimerSessionsInRange,
-} from "#api/_lib/goal/repo.js";
-import type { ReportStudent } from "#api/_lib/goal/types.js";
 import {
   bucketTimeSlots,
   buildMonthlyWeeks,
@@ -34,7 +23,7 @@ import {
   sumHoursByProfile,
   summarizePlanTaskCompletion,
   toNum,
-} from "#core/goal/report/aggregate.js";
+} from "@winning/core/goal/report/aggregate.js";
 import {
   buildConditionTip,
   buildCoreItemsTip,
@@ -45,8 +34,19 @@ import {
   buildMonthlyStrategy,
   buildSubjectShareTip,
   buildTimeSlotTip,
-} from "#core/goal/report/insights.js";
-import { addDaysYmd, dayStartUtc, ymdIn } from "#core/time/day.js";
+} from "@winning/core/goal/report/insights.js";
+import { addDaysYmd, dayStartUtc, ymdIn } from "@winning/core/time/day.js";
+import {
+  fetchActiveCohortProfileIds,
+  fetchDailyRecordsForProfilesInRange,
+  fetchEarliestProbabilityLog,
+  fetchMentorComment,
+  fetchPlanTasksInRange,
+  fetchProbabilityLogAtOrBefore,
+  fetchRecordsInRange,
+  fetchTimerSessionsInRange,
+} from "#api/_lib/goal/repo.js";
+import type { ReportStudent } from "#api/_lib/goal/types.js";
 
 type GrowthReportType = "weekly" | "monthly";
 

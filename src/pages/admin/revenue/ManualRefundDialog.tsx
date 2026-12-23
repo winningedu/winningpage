@@ -3,8 +3,7 @@
 // 창 하나는 창 키 하나다. 창을 열 때 만든 uuid 를 재시도에도 그대로 보내고, 결제사 결과를 알 수 없을 때만 같은 내용으로 다시 누를 수 있다.
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { formatDateTimeDotted } from "#core/time/format.js";
+import { formatDateTimeDotted } from "@winning/core/time/format.js";
 import {
   MANUAL_CASH_REGISTERED_MESSAGE,
   MANUAL_REFUND_CODE,
@@ -12,7 +11,8 @@ import {
   MANUAL_REFUND_METHODS,
   MANUAL_REFUND_REASON_MAX,
   type ManualRefundContext,
-} from "#shared/refund/manual.js";
+} from "@winning/shared/refund/manual.js";
+import { useState } from "react";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import {
