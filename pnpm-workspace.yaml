@@ -4,6 +4,10 @@ packages:
   - "scripts"
   - "tests"
   - "e2e"
+# 워크스페이스 패키지끼리 서로 의존하면 install 이 실패한다.
+disallowWorkspaceCycles: true
+# pnpm add 가 의존성을 catalog: 로 적고, catalog 범위 밖 버전이면 실패한다.
+catalogMode: strict
 catalog:
   "@supabase/supabase-js": "^2.119.1"
   "@tanstack/react-query": "^5.108.0"

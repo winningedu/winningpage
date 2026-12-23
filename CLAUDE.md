@@ -72,6 +72,7 @@ pnpm monorepo (`pnpm-workspace.yaml`: `apps/*`, `packages/*`, `scripts`, `tests`
 
 - Dialogs use `DialogContentBox` / `AlertDialogContentBox` from `apps/web/src/components/DialogContentBox.tsx`, never `DialogContent` / `AlertDialogContent` from `apps/web/src/components/ui/` directly (Biome `noRestrictedImports` enforces it).
 - pnpm only. Never run npm install or yarn.
+- `pnpm-workspace.yaml` sets `disallowWorkspaceCycles` (install fails on a cycle between workspace packages) and `catalogMode: strict` (`pnpm add` writes `catalog:` and adds a missing entry to the catalog; a version outside a listed range fails). A hand edit of `package.json` is not checked.
 - No fallback constants. Missing data means do not render, or surface an error.
 
 ## Lists (owner decision 2026-12-23)
