@@ -21,6 +21,13 @@
     "allowImportingTsExtensions": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["api", "apps/api", "apps/web/src", "packages", "tests"],
+  "include": [
+    "api",
+    "apps/api",
+    "apps/web/*.ts",
+    "apps/web/src",
+    "packages",
+    "tests"
+  ],
   "exclude": ["node_modules", "dist", "scripts"]
 }

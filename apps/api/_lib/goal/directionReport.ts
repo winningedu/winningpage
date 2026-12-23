@@ -800,7 +800,7 @@ export function formatSubjectBadge(
   if (kind === "naesin") {
     return score == null
       ? `${grade.toFixed(2)} 등급`
-      : `${score}점 (환산 ${grade.toFixed(2)}등급)`;
+      : `${score}점 (5등급제 환산 ${grade.toFixed(2)}등급)`;
   }
   return percentile != null
     ? `백분위 ${percentile} · ${grade}등급`

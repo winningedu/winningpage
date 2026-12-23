@@ -176,7 +176,7 @@ describe("TargetUniversity 중학생 격차", () => {
     renderPage();
     expect(
       await screen.findByText(
-        "현재 80점 (환산 4.78등급) \u2192 최소 2.50등급 / 이상 1.50등급",
+        "현재 80점 (9등급제 환산 4.78등급) \u2192 최소 2.50등급 / 이상 1.50등급",
       ),
     ).toBeInTheDocument();
   });

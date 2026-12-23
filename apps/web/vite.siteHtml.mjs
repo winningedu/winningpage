@@ -6,8 +6,11 @@
 // 파일 둘 다 그것만 본다) — import.meta.env를 못 쓰는 이 파일도 같은 데이터를 쓴다.
 import { SITES } from "../../packages/core/sites/sites.ts";
 
+/** @import { SiteConfig, SiteKey } from "../../packages/core/sites/sites.ts" */
+
 // 원본 index.html의 favicon 4줄과 정확히 같은 모양(들여쓰기 4칸)을 재구성한다 —
 // winning 사이트로 돌리면 원본과 바이트 단위로 같아야 하기 때문(회귀 시 즉시 드러남).
+/** @param {SiteConfig["favicon"]} favicon */
 function buildFaviconLinks(favicon) {
   const lines = [
     `    <link rel="icon" type="image/png" href="${favicon.png96}" sizes="96x96" />`,
@@ -38,6 +41,10 @@ const PRE_LOGO_SRC_RE = /(class="pre-logo"\s*\n\s*src=")[^"]*(")/;
 // 치환 지점이 사라지면(리팩터 등) 스쿨멘토 빌드가 조용히 위닝에듀 자산을 섞어
 // 배포하는 사고를 막기 위함이다.
 // description과 og 태그. og:type(website)은 두 사이트가 같아 치환하지 않는다.
+/**
+ * @param {SiteConfig} config
+ * @returns {[RegExp, string, string][]}
+ */
 function seoReplacements(config) {
   const og = {
     site_name: config.brandName,
@@ -52,14 +59,22 @@ function seoReplacements(config) {
       `<meta name="description" content="${config.seo.description}" />`,
       "description",
     ],
-    ...Object.entries(og).map(([key, value]) => [
-      new RegExp(`<meta property="og:${key}" content="[^"]*" \\/>`),
-      `<meta property="og:${key}" content="${value}" />`,
-      `og:${key}`,
-    ]),
+    ...Object.entries(og).map(
+      /** @returns {[RegExp, string, string]} */ ([key, value]) => [
+        new RegExp(`<meta property="og:${key}" content="[^"]*" \\/>`),
+        `<meta property="og:${key}" content="${value}" />`,
+        `og:${key}`,
+      ],
+    ),
   ];
 }
 
+/**
+ * @param {string} html
+ * @param {RegExp} regex
+ * @param {string} replacement
+ * @param {string} label
+ */
 function requireReplace(html, regex, replacement, label) {
   if (!regex.test(html)) {
     throw new Error(
@@ -69,6 +84,10 @@ function requireReplace(html, regex, replacement, label) {
   return html.replace(regex, replacement);
 }
 
+/**
+ * @param {string} html
+ * @param {SiteKey} siteKey
+ */
 export function transformSiteHtml(html, siteKey) {
   const config = SITES[siteKey];
 
