@@ -8,8 +8,8 @@ import {
 import QuestionCard from "@/components/goal/onboarding/QuestionCard";
 import type { FlowEntry } from "@/components/goal/onboarding/types";
 import WizardActions from "@/components/goal/onboarding/WizardActions";
-import { type Grade, useGoalOnboarding } from "@/context/GoalOnboardingContext";
-import type { NaesinGroupState, NaesinState } from "@/lib/goal/types";
+import { useGoalOnboarding } from "@/context/GoalOnboardingContext";
+import type { Grade, NaesinGroupState, NaesinState } from "@/lib/goal/types";
 
 interface PriorNaesinCopy {
   label: string;

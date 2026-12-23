@@ -7,10 +7,10 @@ import QuestionCard from "@/components/goal/onboarding/QuestionCard";
 import RadioChip from "@/components/goal/onboarding/RadioChip";
 import WizardActions from "@/components/goal/onboarding/WizardActions";
 import {
-  type Grade,
   type SchoolType,
   useGoalOnboarding,
 } from "@/context/GoalOnboardingContext";
+import type { Grade } from "@/lib/goal/types";
 
 // 1단계 — docs/figma-goal/part-01.md #1(학교 유형) + #2(선택 시 같은 화면에 누적 노출되는
 // 1-2 학년 카드). 별도 스텝이 아니라 하나의 스텝 안에서 카드가 조건부로 추가된다.

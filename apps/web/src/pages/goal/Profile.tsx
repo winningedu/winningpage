@@ -13,8 +13,8 @@ import {
   MockExamScoreFields,
 } from "@/components/goal/onboarding/steps/Step5MockExam";
 import { useAuth } from "@/context/AuthProvider";
-import { buildInitialState, type Grade } from "@/context/GoalOnboardingContext";
-import type { MockState, NaesinState } from "@/lib/goal/types";
+import { buildInitialState } from "@/context/GoalOnboardingContext";
+import type { Grade, MockState, NaesinState } from "@/lib/goal/types";
 import type {
   GoalStudentPayload,
   SubmitGoalIntakeUpdateResult,

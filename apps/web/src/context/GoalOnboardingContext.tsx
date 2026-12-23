@@ -43,6 +43,7 @@ import {
   WEEKEND_KEYS,
 } from "@/components/goal/onboarding/onboardingOptions";
 import type {
+  Grade,
   MockRoundState,
   MockState,
   NaesinExamState,
@@ -52,7 +53,6 @@ import type {
 } from "@/lib/goal/types";
 
 export type SchoolType = "general" | "special" | "middle" | "elementary" | null;
-export type Grade = "g1" | "g2" | "g3" | "m1" | "m2" | "m3" | null;
 
 interface UniversityChoice {
   university: string;
