@@ -51,6 +51,7 @@ import {
 import type { CutsInput } from "@winning/core/goal/calc/pipeline.js";
 import type { DayPattern } from "@winning/core/goal/calc/schedule.js";
 import { middleScoreToNine } from "@winning/core/goal/middleScoreToNine.js";
+import { priorScoreIsRaw } from "@winning/core/goal/priorScoreIsRaw.js";
 import { ymdIn } from "@winning/core/time/day.js";
 import { isRecord } from "@winning/shared/common/isRecord.js";
 import { intakeBody } from "@winning/shared/goal/intake.js";
@@ -485,7 +486,7 @@ export function validateNaesinInput(naesinBody: unknown, gradeLabel: string) {
   let naesinOverall = "";
 
   if (naesinAllNone) {
-    const isScoreInput = isMiddle || gradeLabel === "고1";
+    const isScoreInput = priorScoreIsRaw(undefined, gradeLabel);
     if (
       !isInRange(
         naesinBody.priorNaesinGrade,

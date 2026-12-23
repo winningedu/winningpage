@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { isMiddleStudent } from "@winning/core/goal/calc/index.js";
+import { priorScoreIsRaw } from "@winning/core/goal/priorScoreIsRaw.js";
 import { useState } from "react";
 import { Link } from "react-router";
 import GoalCard from "@/components/goal/GoalCard";
@@ -201,11 +201,12 @@ export default function Profile() {
   const { student } = result;
   const wireGrade = gradeLabelToWire(student.profile.grade);
   // 중학생과 고1 의 이전 성적은 원점수라 고등학교 시험이 없어도 보일 값이 있다.
-  const rawScore =
-    wireGrade === "g1" ||
-    isMiddleStudent(student.profile.schoolType, student.profile.grade)
-      ? priorRawScore(student.naesinInput)
-      : null;
+  const rawScore = priorScoreIsRaw(
+    student.profile.schoolType,
+    student.profile.grade,
+  )
+    ? priorRawScore(student.naesinInput)
+    : null;
 
   function startEditingNaesin() {
     const normalized = normalizeStoredNaesin(student.naesinInput);

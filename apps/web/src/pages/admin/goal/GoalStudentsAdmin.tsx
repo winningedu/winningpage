@@ -3,9 +3,9 @@ import {
   addDaysYMD,
   CONDITION_MULTIPLIER,
   getSchoolCutType,
-  isMiddleStudent,
   VIRTUAL_DAY_NAMES,
 } from "@winning/core/goal/calc/index.js";
+import { priorScoreIsRaw } from "@winning/core/goal/priorScoreIsRaw.js";
 import { ymdIn } from "@winning/core/time/day.js";
 import { browserTimeZone } from "@winning/core/time/zone.js";
 import type {
@@ -1173,10 +1173,7 @@ export function GoalStudentDetail({
     student.naesin_scores && typeof student.naesin_scores === "object"
       ? student.naesin_scores.priorNaesinGrade
       : null;
-  // 중학생과 고1 의 이전 단계 성적은 원점수다.
-  const priorIsScore =
-    student.grade === "고1" ||
-    isMiddleStudent(student.school_type, student.grade);
+  const priorIsScore = priorScoreIsRaw(student.school_type, student.grade);
 
   const cumAllZero =
     state &&
