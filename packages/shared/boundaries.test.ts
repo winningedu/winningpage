@@ -6,6 +6,7 @@
 // 경로를 변수로 조립해 읽는 코드는 검사 대상이 아니다.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { isBuiltin } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
 import ts from "typescript";
 import { describe, expect, test } from "vitest";
@@ -41,6 +42,8 @@ const CODE = [WEB, ...SERVER, SHARED, CORE];
 interface Manifest {
   name: string;
   imports?: Record<string, string>;
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
 }
 
 /** 저장소 기준 폴더("." 은 루트)와 그 package.json. */
@@ -452,6 +455,41 @@ describe("shared, core 가 읽을 수 있는 것", () => {
       filesIn([CORE], notTest).filter(
         (file) => parsed.get(file)?.readsProcessEnv,
       ),
+    ).toEqual([]);
+  });
+});
+
+describe("자기 package.json 에 적힌 외부 패키지만 import 한다", () => {
+  const isTestFile = (file: string) =>
+    /\.(test|testkit)\.|[tT]est(Kit|Utils|Helpers|Router)\.tsx?$/.test(file);
+  const isExternal = (specifier: string) =>
+    !/^[.#]|^@\//.test(specifier) && !isBuiltin(specifier);
+  const packageName = (specifier: string) =>
+    specifier
+      .split("/")
+      .slice(0, specifier.startsWith("@") ? 2 : 1)
+      .join("/");
+  const workspaces = [...manifests].filter(([dir]) => dir !== ".");
+
+  test("apps/*, packages/* 의 테스트가 아닌 파일", () => {
+    expect(workspaces.length).toBeGreaterThan(0);
+    expect(
+      workspaces.flatMap(([dir, { dependencies, devDependencies }]) => {
+        const listed = { ...dependencies, ...devDependencies };
+        const undeclared = (specifier: string) =>
+          isExternal(specifier) &&
+          !Object.hasOwn(listed, packageName(specifier));
+        return [
+          ...violations(
+            [dir],
+            ({ specifier, url }) => !url && undeclared(specifier),
+            { include: (file) => !isTestFile(file) },
+          ),
+          ...cssImports(dir)
+            .filter(([, specifier]) => undeclared(specifier))
+            .map(([file, specifier]) => `${file} -> ${specifier}`),
+        ];
+      }),
     ).toEqual([]);
   });
 });
