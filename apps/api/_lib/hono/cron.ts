@@ -7,7 +7,11 @@ import type { Handler } from "hono";
 import { isAuthorizedCron } from "#api/_lib/cronAuth.js";
 import { registered } from "#api/_lib/hono/admin.js";
 import { type CronEnv, cronFactory } from "#api/_lib/hono/factory.js";
-import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
+import {
+  methodNotAllowed,
+  notFoundHandler,
+  ProblemError,
+} from "#api/_lib/hono/problem.js";
 import { nodeHeaders } from "#api/_lib/hono/request.js";
 import { createRootApp } from "#api/_lib/hono/root.js";
 import type { RouteOptions } from "#api/_lib/hono/types.js";
@@ -60,7 +64,7 @@ const rejectHead = (...allowed: string[]) =>
 
 /**
  * cron 대상 파일 하나의 Hono 앱. vercel.json crons 경로(path)로 오는 GET 만 받는다(options.post 면 POST 도).
- * 파일은 api/ 바로 밑 단독 진입으로 남고(CLAUDE.md), export default { fetch: app.fetch } 로 내보낸다.
+ * export default { fetch: app.fetch } 로 내보내고, cronDispatcher 가 경로별로 넘긴다.
  */
 export function cronApp(
   path: string,
@@ -75,4 +79,21 @@ export function cronApp(
   if (options.post) sub.post("/", guard, handler);
   sub.all("/", methodNotAllowed(...allowed));
   return createRootApp().route(path, sub);
+}
+
+/**
+ * 여러 cron 대상을 함수 하나로 받는 분배기. 원문 Request 를 그대로 넘기므로 인증, 405, 로그는 각 cronApp 이 처리한다.
+ * vercel.json 이 crons 경로를 이 함수로 rewrite 한다(apps/api/_routes/app.test.ts).
+ */
+export function cronDispatcher(
+  handlers: Record<
+    string,
+    { fetch: (request: Request) => Response | Promise<Response> }
+  >,
+) {
+  const dispatcher = cronFactory.createApp().notFound(notFoundHandler);
+  for (const [path, handler] of Object.entries(handlers)) {
+    dispatcher.all(path, (c) => handler.fetch(c.req.raw));
+  }
+  return dispatcher;
 }
