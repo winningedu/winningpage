@@ -144,3 +144,41 @@ describe("Onboarding 중학생", () => {
     expect(screen.getByRole("button", { name: "다음" })).toBeDisabled();
   });
 });
+
+describe("Onboarding 고등학교에서 중학교로 바꾸기", () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+    vi.mocked(submitGoalIntake).mockReset();
+    vi.mocked(submitGoalIntake).mockResolvedValue({
+      kind: "validation-error",
+      detail: "확인용",
+    });
+  });
+
+  it("고등학교에서 고른 시험과 회차를 보내지 않는다", async () => {
+    seed({
+      schoolType: "general",
+      grade: "g2",
+      naesin: { lastExam: "g2_s1mid", overall: "2", priorNaesinGrade: "" },
+      mockExam: { lastRound: "g1_mar", track: "과탐" },
+    });
+    renderAt(1);
+
+    choose("중학교");
+    choose("중학교 2학년");
+    click("다음");
+    click("다음");
+    click("다음");
+    typeScore("80");
+    click("다음");
+    click("다음");
+    click("다음");
+    click("다음");
+
+    await waitFor(() => expect(submitGoalIntake).toHaveBeenCalled());
+    expect(submittedInput()).toMatchObject({
+      naesin: { lastExam: "", priorNaesinGrade: "80" },
+      mockExam: { lastRound: "" },
+    });
+  });
+});

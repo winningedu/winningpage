@@ -367,7 +367,16 @@ export function GoalOnboardingProvider({ children }: { children: ReactNode }) {
 
   const setSchoolType = useCallback((schoolType: SchoolType) => {
     // 유형을 바꾸면 이전 유형에서 고르던 학년 선택은 더 이상 유효하지 않으므로 함께 초기화한다.
-    setState((prev) => ({ ...prev, schoolType, grade: null }));
+    // 중학생은 시험과 회차를 고르지 않는다. 고등학교에서 고른 값이 남으면 서버가 거절한다.
+    setState((prev) => ({
+      ...prev,
+      schoolType,
+      grade: null,
+      ...(schoolType === "middle" && {
+        naesin: { ...prev.naesin, lastExam: "" },
+        mockExam: { ...prev.mockExam, lastRound: "" },
+      }),
+    }));
   }, []);
 
   const setGrade = useCallback((grade: Grade) => {
