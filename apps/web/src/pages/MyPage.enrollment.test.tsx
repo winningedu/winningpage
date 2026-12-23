@@ -14,7 +14,12 @@ vi.mock("@/config/site", () => ({
     get key() {
       return siteMock.key;
     },
-    features: { studentEnrollment: true },
+    features: {
+      studentEnrollment: true,
+      get coupons() {
+        return siteMock.key === "winning";
+      },
+    },
     company: {},
   },
 }));

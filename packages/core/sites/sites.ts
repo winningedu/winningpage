@@ -77,6 +77,8 @@ export interface SiteConfig {
     footerSocialLinks: boolean;
     // 학부모 가입에서 소속코드를 필수로 받을지. 서버 설정 require_tenant_on_signup과 맞춘다.
     signupTenantRequired: boolean;
+    // 할인 쿠폰(마이페이지 쿠폰 탭, 가입 축하 쿠폰 안내)을 쓸지. 스쿨멘토에는 쿠폰이 없다(CPN-02#4, 결정 110).
+    coupons: boolean;
     // 소속이 없는 학생을 기타 기관에 둘지. 켜면 학생은 소속 없음이 될 수 없고, 기타 소속 학생은 소속코드로 기관을 옮기며 반을 직접 정하지 않는다(결정 77, 96, 98).
     catchAllTenant: boolean;
   };
@@ -171,6 +173,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
       teacherTerms: false,
       footerSocialLinks: true,
       signupTenantRequired: false,
+      coupons: true,
       catchAllTenant: false,
     },
     company: {
@@ -264,6 +267,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
       teacherTerms: true,
       footerSocialLinks: false,
       signupTenantRequired: true,
+      coupons: false,
       catchAllTenant: true,
     },
     company: {

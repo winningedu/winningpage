@@ -48,13 +48,11 @@ const PENDING = [
   "apps/web/src/lib/parentLink.ts",
   "apps/web/src/pages/FindAccount.tsx",
   "apps/web/src/pages/Login.tsx",
-  "apps/web/src/pages/MyPage.tsx",
   "apps/web/src/pages/OnlineInquiry.tsx",
   "apps/api/_lib/console/maskName.ts",
   "apps/api/_routes/account/change-phone.ts",
   "apps/api/_routes/account/lookup-child.ts",
   "apps/api/_routes/account/send-phone-code.ts",
-  "apps/api/_routes/account/signup-welcome.ts",
 ];
 
 const ALLOWED = [...SITE_PICKERS, ...USAGE_JUDGEMENT, ...PENDING];
