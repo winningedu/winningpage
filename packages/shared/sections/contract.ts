@@ -36,7 +36,8 @@ export const REVIEW_STALE_MONTHS = [3, 6, 12] as const;
 /** 목록과 내보내기가 같이 받는 조건. */
 const listConditions = {
   q: keywordParam,
-  filter: z.string().optional(),
+  // 화면 선택지(listFilter.options) 값은 가장 긴 것이 12자(cash_pending)라 50이면 넉넉하다.
+  filter: z.string().max(50).optional(),
   stale: z.literal("1").optional(),
   /** 없으면 서버가 6 으로 본다. */
   months: z.coerce.number().pipe(z.literal(REVIEW_STALE_MONTHS)).optional(),

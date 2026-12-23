@@ -26,6 +26,13 @@ describe("sectionListQuery", () => {
     expect(sectionListQuery.safeParse({ page: "1.5" }).success).toBe(false);
   });
 
+  test("filter 는 50자까지 받는다", () => {
+    const parse = (length: number) =>
+      sectionListQuery.safeParse({ filter: "가".repeat(length) }).success;
+    expect(parse(50)).toBe(true);
+    expect(parse(51)).toBe(false);
+  });
+
   test("긴 q 는 앞 25자로 자른다", () => {
     const q = "가".repeat(101);
     expect(sectionListQuery.parse({ q }).q).toBe("가".repeat(25));
