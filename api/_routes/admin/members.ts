@@ -12,6 +12,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { readEffectivePermissions } from "#api/_lib/adminPermission.js";
+import { fetchAllRows } from "#api/_lib/console/paging.js";
 import { addAuditDetail, admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
@@ -41,10 +42,14 @@ async function readMembers(
   // tenants 보기 권한이 없으면 소속 이름은 null 이고 tenants 를 읽지 않는다.
   const canViewTenants = await canViewTenantNames(supabase, userId, effective);
   const [profiles, access, tenants] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("*")
-      .order("created_at", { ascending: false }),
+    fetchAllRows((from, to) =>
+      supabase
+        .from("profiles")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, to),
+    ),
     supabase.from("program_access").select("id, program_key, access_status"),
     canViewTenants
       ? supabase.from("tenants").select("id, name")
@@ -53,7 +58,6 @@ async function readMembers(
           error: null,
         }),
   ]);
-  if (profiles.error) throw new Error("profiles read failed");
   if (access.error) throw new Error("program_access read failed");
   if (tenants.error) throw new Error("tenants read failed");
 
@@ -70,7 +74,7 @@ async function readMembers(
     (tenants.data ?? []).map((t): [string, string] => [t.id, t.name]),
   );
 
-  return (profiles.data ?? []).map((row) => ({
+  return profiles.map((row) => ({
     ...row,
     service_labels: (servicesById.get(row.id) ?? []).join(", "),
     tenant_name: canViewTenants

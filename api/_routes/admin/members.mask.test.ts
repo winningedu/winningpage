@@ -175,4 +175,21 @@ describe("GET /api/admin/members/export (A5, REV-01#18)", () => {
       row_count: 3,
     });
   });
+
+  test("1000명이 넘어도 전부 내려받고 기록의 행 수도 전부다", async () => {
+    kit.db = seedMembersDb(kit.state, "download", {
+      ...TABLES(),
+      profiles: Array.from({ length: 1001 }, (_, i) => ({
+        id: `m-${i}`,
+        created_at: "2026-02-01T00:00:00Z",
+      })),
+    });
+
+    const r = await call("/api/admin/members/export");
+
+    // 관리자 본인 프로필까지 1002행이다.
+    expect((r.body as { items: unknown[] }).items).toHaveLength(1002);
+    await vi.waitFor(() => expect(logs()).toHaveLength(1));
+    expect(logs()[0]).toMatchObject({ row_count: 1002 });
+  });
 });

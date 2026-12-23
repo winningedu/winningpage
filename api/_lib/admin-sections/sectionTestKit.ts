@@ -7,6 +7,7 @@ import {
   createFakeAdmin,
   type KitState,
 } from "#api/_lib/console/consoleTestKit.js";
+import { SUPABASE_PAGE_ROWS } from "#api/_lib/db/pageRows.js";
 
 type Row = Record<string, unknown>;
 type Op = "select" | "insert" | "update" | "delete";
@@ -162,6 +163,8 @@ class Builder {
       if (this.call.limit !== undefined) {
         affected = affected.slice(0, this.call.limit);
       }
+      // PostgREST 는 한 응답에 1000행까지만 준다.
+      affected = affected.slice(0, SUPABASE_PAGE_ROWS);
     }
     const count = this.call.count ? total : null;
     if (op !== "select" && !this.returning) {

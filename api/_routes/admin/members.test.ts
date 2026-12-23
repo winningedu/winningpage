@@ -80,7 +80,10 @@ describe("GET /api/admin/members", () => {
     const read = kit.db.calls.find(
       (c) => c.table === "profiles" && c.op === "select" && c.orders.length > 0,
     );
-    expect(read?.orders).toEqual([["created_at", false]]);
+    expect(read?.orders).toEqual([
+      ["created_at", false],
+      ["id", true],
+    ]);
   });
 
   test("tenants 보기 권한이 없으면 tenant_name 은 null 이고 tenants 를 읽지 않는다", async () => {
@@ -157,6 +160,37 @@ describe("GET /api/admin/members", () => {
     expect(r.status).toBe(405);
     expect(r.body).toMatchObject({ code: "METHOD_NOT_ALLOWED" });
     expect(r.headers.allow).toBe("GET, HEAD");
+  });
+});
+
+// PostgREST 는 한 번에 1000행까지만 주므로 그 뒤의 행도 이어 읽어야 한다.
+describe("GET /api/admin/members 는 1000행이 넘어도 전부 읽는다", () => {
+  const num = (i: number) => String(i).padStart(4, "0");
+  // 같은 가입 시각이 여럿이고 id 역순으로 넣어 두어, id 로 순서를 정하지 않으면 어긋난다.
+  const many = Array.from({ length: 1005 }, (_, i) => ({
+    id: `m-${num(1004 - i)}`,
+    name: "학생",
+    tenant_id: null,
+    created_at: `2026-02-0${1 + (i % 5)}T00:00:00Z`,
+  }));
+  const items = async () => {
+    const r = await get();
+    expect(r.status).toBe(200);
+    return (r.body as { items: Record<string, unknown>[] }).items;
+  };
+
+  test("회원을 최신순, 같은 시각은 id 순으로 빠짐과 겹침 없이 준다", async () => {
+    kit.db = seedMembersDb(kit.state, "view", { ...TABLES, profiles: many });
+    const expected = [...many]
+      .sort(
+        (a, b) =>
+          b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id),
+      )
+      .map((row) => row.id);
+
+    const ids = (await items()).map((row) => row.id);
+
+    expect(ids).toEqual([...expected, "admin-1"]);
   });
 });
 
