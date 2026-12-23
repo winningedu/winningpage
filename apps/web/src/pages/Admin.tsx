@@ -1053,9 +1053,11 @@ export function AdminSectionRoute({ section }: { section: string }) {
   const navigationStartedAt = listNavigationStartedAt(listOptions.queryKey);
   const listQuery = useQuery({
     ...listOptions,
-    // 새 쪽이 올 때까지 같은 섹션의 이전 쪽을 남긴다.
+    // 새 쪽이 올 때까지 같은 섹션의 이전 쪽을 남긴다. 빈 결과(없는 쪽)는 남기지 않는다.
     placeholderData: (previous, previousQuery) =>
-      previousQuery?.queryKey[2] === activeKey ? previous : undefined,
+      previousQuery?.queryKey[2] === activeKey && previous?.items.length
+        ? previous
+        : undefined,
     enabled: listEnabled && isList,
     refetchOnWindowFocus: false,
     ...(navigationStartedAt !== undefined && {

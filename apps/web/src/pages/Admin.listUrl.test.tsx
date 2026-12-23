@@ -112,6 +112,25 @@ describe("서버 페이지 목록의 주소 상태", () => {
     expect(searchOf(router).has("page")).toBe(false);
   });
 
+  it("없는 쪽의 빈 결과를 1쪽을 기다리는 동안 보이지 않는다", async () => {
+    engine.fetchSectionList.mockImplementation(
+      async (_key, { page }: { page: number }) => {
+        if (page === 1) await new Promise(() => {});
+        return { items: [], total: 45 };
+      },
+    );
+    const { router } = renderSectionRoutes(
+      "admissionResults",
+      "/admin/admissionResults?page=9",
+    );
+    await waitFor(() => expect(searchOf(router).has("page")).toBe(false));
+
+    expect(screen.queryByText("등록된 데이터가 없습니다.")).toBeNull();
+    expect(
+      screen.getByRole("status", { name: /불러오는 중/ }),
+    ).toBeInTheDocument();
+  });
+
   it("마지막 쪽의 마지막 행을 지우면 1쪽을 보인다", async () => {
     let total = 21;
     engine.fetchSectionList.mockImplementation(
