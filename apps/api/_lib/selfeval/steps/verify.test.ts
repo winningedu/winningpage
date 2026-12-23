@@ -673,6 +673,7 @@ describe("runVerify", () => {
       "u1",
       "s1",
       "selfeval:verify-success",
+      "personal",
     );
   });
 

@@ -36,6 +36,7 @@ import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { isSchoolmentorSite } from "#api/_lib/site.js";
+import { readChargedBasis } from "#api/_lib/usageBasis.js";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -106,7 +107,11 @@ export const diagnosisSubmit = userFactory
         DIAGNOSIS_SUBMIT_CODE.FORBIDDEN,
       );
     }
-    if (isSchoolmentorSite() && attemptRow.kind !== "tenant") {
+    const basis = await readChargedBasis(supabaseAdmin, userId, {
+      kind: "diagnosis_attempt",
+      id: attemptId,
+    });
+    if (basis === "tenant" && attemptRow.kind !== "tenant") {
       throw new ProblemError(
         403,
         "이용 횟수가 센 제출만 저장할 수 있습니다.",

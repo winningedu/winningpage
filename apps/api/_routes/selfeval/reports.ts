@@ -60,6 +60,7 @@ import {
   listItem,
 } from "#api/_lib/selfeval/view.js";
 import type { UserEnv } from "#api/_lib/types.js";
+import { readChargeBasis } from "#api/_lib/usageBasis.js";
 
 const guard = user({
   unhandledMessage: "자기평가서를 불러오지 못했습니다.",
@@ -89,10 +90,11 @@ async function resendReplies(
 async function list(c: Context<UserEnv>, db: Db, userId: string) {
   const now = new Date();
   const replyResent = await resendReplies(db, userId, now);
+  const basis = await readChargeBasis(db, userId);
   const [quota, access, activityCount, sessions, growth, profile, timeZone] =
     await Promise.all([
-      readSelfevalQuota(db, userId),
-      readSelfevalAccess(db, userId),
+      readSelfevalQuota(db, userId, basis),
+      readSelfevalAccess(db, userId, basis),
       countActivities(db, userId),
       listSessions(db, userId),
       loadGrowthSnapshot(db, userId),

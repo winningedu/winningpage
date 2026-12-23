@@ -36,8 +36,8 @@ import {
   readQuotaSnapshot,
   SERVICE_CONFIGS,
 } from "#api/_lib/serviceAccess.js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
 import { readTenantQuota, readTenantUsage } from "#api/_lib/tenantUsage.js";
+import { readChargeBasis } from "#api/_lib/usageBasis.js";
 
 const DIAGNOSE_CONFIG = SERVICE_CONFIGS.diagnose!;
 
@@ -52,10 +52,11 @@ export const diagnosisAccess = userFactory
     const { supabaseAdmin, user: me } = c.var;
     const userId = me.id;
 
-    // 스쿨멘토: 무료 1회 없이 기관 설정만 따른다. 이 라우트는 시작 지점이라 한도(month_cap,
+    // 기관 이용권이면 무료 1회 없이 기관 설정만 따른다. 이 라우트는 시작 지점이라 한도(month_cap,
     // term_cap)도 여기서 막는다. tenantReason 은 거부 사유다(catch_all, disabled, outside_period,
     // grace, month_cap, term_cap). 읽지 못하면 열지 않는다(500).
-    if (isSchoolmentorSite()) {
+    const basis = await readChargeBasis(supabaseAdmin, userId);
+    if (basis === "tenant") {
       const tenant = await readTenantUsage(supabaseAdmin, userId, "diagnose");
       const quota = readTenantQuota(tenant);
       return c.json({
@@ -96,7 +97,7 @@ export const diagnosisAccess = userFactory
           .eq("kind", "free")
           .limit(1)
           .maybeSingle(),
-        hasPaidServiceAccess(supabaseAdmin, userId, DIAGNOSE_CONFIG),
+        hasPaidServiceAccess(supabaseAdmin, userId, DIAGNOSE_CONFIG, basis),
         readQuota(),
       );
 

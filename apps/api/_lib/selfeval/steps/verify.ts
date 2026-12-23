@@ -63,6 +63,7 @@ import {
   recordTerms,
 } from "#api/_lib/selfeval/verifyChecks.js";
 import { detailBody, type VerificationView } from "#api/_lib/selfeval/view.js";
+import { readChargeBasis } from "#api/_lib/usageBasis.js";
 
 export type VerifyResult = Pick<
   z.output<typeof verifyResponse>,
@@ -257,7 +258,9 @@ export async function runVerify(
     linkStates,
   );
 
-  const gate = await checkChargeGate(db, userId, session);
+  // 모델 호출 앞뒤의 차감이 같은 값을 쓰도록 여기서 한 번 판정한다.
+  const basis = await readChargeBasis(db, userId);
+  const gate = await checkChargeGate(db, userId, session, basis);
   if (gate !== null) return gate;
 
   const out = await runModelStep(db, userId, session, "verify", deps, spec);
@@ -279,7 +282,13 @@ export async function runVerify(
   // 저장된 리포트 읽기는 차감과 서로 기다릴 필요가 없다(리포트는 모델 단계에서 이미 저장됐다).
   const [charged, savedReports] = await Promise.all([
     needsCharge(session)
-      ? chargeAfterSuccess(db, userId, session.id, "selfeval:verify-success")
+      ? chargeAfterSuccess(
+          db,
+          userId,
+          session.id,
+          "selfeval:verify-success",
+          basis,
+        )
       : true,
     loadReports(db, userId, session.id),
   ]);
