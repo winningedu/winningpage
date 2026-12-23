@@ -89,6 +89,7 @@ async function bakeHarness(harness: string, tag: string) {
   });
   const tmpFile = path.join(
     REPO_ROOT,
+    "apps/web",
     `.tmp-univ-link-${tag}-${Date.now()}-${Math.random().toString(36).slice(2)}.mjs`,
   );
   fs.writeFileSync(tmpFile, out.code);
@@ -226,6 +227,7 @@ export default function CellHarness({
   });
   const bundlePath = path.join(
     REPO_ROOT,
+    "apps/web",
     `.tmp-univ-link-cell-bundle-${Date.now()}-${Math.random().toString(36).slice(2)}.mjs`,
   );
   fs.writeFileSync(bundlePath, built.outputFiles[0]!.text);

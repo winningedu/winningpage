@@ -757,7 +757,7 @@ export const confirmPayment = userFactory
             }),
           });
 
-          data = await tossRes.json();
+          data = (await tossRes.json()) as TossPaymentData;
 
           if (!tossRes.ok) {
             if (isAlreadyProcessedTossError(data?.code)) {
@@ -771,7 +771,7 @@ export const confirmPayment = userFactory
                   headers: { Authorization: `Basic ${auth}` },
                 },
               );
-              const queried: TossPaymentData = await queryRes.json();
+              const queried = (await queryRes.json()) as TossPaymentData;
 
               // 재조회 status 게이트: ALREADY_PROCESSED 가 곧 "성공"을 뜻하지 않는다,         // 이전 시도가 승인까지는 갔지만 이후 취소/만료됐을 수 있다(1차 승인 성공         // DB 확정 UPDATE 실패로 pending 잔존 토스 콘솔 취소/VA 만료 사용자가
               // 성공 URL 재시도 confirm 이 ALREADY_PROCESSED 재조회 status=CANCELED).

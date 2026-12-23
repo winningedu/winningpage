@@ -2,9 +2,15 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "entry": ["scripts/*.mjs", "api/**/*.ts"],
-      "project": ["scripts/**/*.mjs", "api/**/*.ts", "tests/**/*.{ts,tsx}"]
+      "entry": ["api/**/*.ts"],
+      "project": ["api/**/*.ts"]
     },
+    "scripts": {
+      "entry": ["*.mjs", "dev/*.mts"],
+      "project": ["**/*.{mjs,mts}"]
+    },
+    "tests": { "project": ["**/*.{ts,tsx}"] },
+    "e2e": { "project": ["**/*.ts"] },
     "apps/web": {
       "entry": ["index.html"],
       "project": ["src/**/*.{js,jsx,ts,tsx,css}"]
@@ -20,6 +26,7 @@
   "ignoreIssues": {
     // 목록 페이징 작업이 이 파일을 고치는 중이라 남겼다. 그 작업이 합쳐지면 export 를 정리하고 이 줄을 지운다.
     "packages/shared/sections/contract.ts": ["types"],
+    "e2e/**": ["exports"],
     // shadcn 생성 컴포넌트는 직접 수정하지 않는다(admin shadcn 이관 결정). 안 쓰는 하위 파트 export도 그대로 둔다.
     "apps/web/src/components/ui/**": ["exports", "types"],
     "packages/core/goal/calc/index.ts": ["exports"],

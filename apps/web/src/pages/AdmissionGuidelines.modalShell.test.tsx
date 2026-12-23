@@ -245,6 +245,7 @@ async function bundleHarness(harnessSource: string): Promise<unknown> {
   );
   const bundlePath = path.join(
     REPO_ROOT,
+    "apps/web",
     `.tmp-modal-shell-bundle-${stamp}.mjs`,
   );
   const driverPath = path.join(

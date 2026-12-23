@@ -1,0 +1,20 @@
+{
+  "name": "@winning/scripts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@supabase/supabase-js": "catalog:",
+    "@testing-library/react": "^16.3.3",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.65.1",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "sharp": "^0.35.3",
+    "vitest": "^5.1.1",
+    "xlsx": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "typescript-api": "npm:@typescript/typescript6@6.0.2"
+  }
+}

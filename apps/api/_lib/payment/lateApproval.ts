@@ -202,7 +202,7 @@ export async function refundLateApproval(
       body: JSON.stringify({ cancelReason: AUTO_CANCEL_REASON }),
     },
   );
-  let cancelData: LateApprovalPayment = await cancelRes.json();
+  let cancelData = (await cancelRes.json()) as LateApprovalPayment;
   if (!cancelRes.ok) {
     console.error("늦은 승인 자동 취소 실패:", orderId, cancelData);
     // 실패로 남기기 전에 결제를 다시 조회한다. 토스 FAQ(read 2026-12-07): NOT_CANCELABLE_PAYMENT 는 이미 취소된 결제에도 온다,
@@ -211,7 +211,7 @@ export async function refundLateApproval(
       `${TOSS_PAYMENT_BY_ORDER_URL}/${encodeURIComponent(orderId)}`,
       { headers: { Authorization: `Basic ${auth}` } },
     );
-    const recheck: LateApprovalPayment = await recheckRes.json();
+    const recheck = (await recheckRes.json()) as LateApprovalPayment;
     if (!recheckRes.ok) return { kind: "toss_query_failed" };
     if (clean(recheck.status) !== "CANCELED") {
       return openAutoCancelRefund(

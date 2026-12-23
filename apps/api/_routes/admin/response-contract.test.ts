@@ -2,7 +2,7 @@
 // c.json(...) 의 첫 인자가 satisfies 식이 아닌 곳을 파일별로 센다. 한 곳도 없어야 한다.
 import fs from "node:fs";
 import path from "node:path";
-import ts from "typescript";
+import ts from "typescript-api";
 import { describe, expect, test } from "vitest";
 
 const DIR = import.meta.dirname;
