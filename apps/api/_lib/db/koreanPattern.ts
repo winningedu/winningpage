@@ -1,6 +1,11 @@
 // 검색어를 완성형 한글 범위 정규식으로 바꾼다. 원본 열에 그대로 imatch 로 쓴다.
 // PostgreSQL 17 과 PostgREST 로 확인한 문자열이라 결과를 바꾸면 다시 확인해야 한다.
 
+interface KeywordColumns {
+  text: readonly [string, ...string[]];
+  phone?: string;
+}
+
 const CHO = [..."ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"];
 const JONG = ["", ..."ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ"];
 const SPLIT: Record<string, string> = {
@@ -62,4 +67,24 @@ export function koreanPattern(keyword: string): string {
       return syllablePattern(ch, i === chars.length - 1);
     })
     .join("");
+}
+
+const quote = (value: string) => `"${value.replace(/[\\"]/g, "\\$&")}"`;
+
+// 뒤 4자리 앞에 숫자가 3개 이상 있어야 한다. 7자리 미만은 maskPhone 이 전부 가리므로 검색으로도 알 수 없어야 한다.
+const phoneTail = (digits: string) =>
+  `^([^0-9]*[0-9]){3,}[^0-9]*${[...digits].join("[^0-9]*")}[^0-9]*$`;
+
+/** PostgREST `.or()` 에 넘길 문자열. 검색어가 비면 null 이고 조건을 걸지 않는다. */
+export function keywordOr(
+  keyword: string,
+  { text, phone }: KeywordColumns,
+): string | null {
+  const q = keyword.trim();
+  if (!q) return null;
+  const pattern = quote(koreanPattern(q));
+  const conditions = text.map((column) => `${column}.imatch.${pattern}`);
+  if (phone && /^[0-9]{4}$/.test(q))
+    conditions.push(`${phone}.match.${quote(phoneTail(q))}`);
+  return conditions.join(",");
 }
