@@ -285,3 +285,16 @@ describe("ProfileTab 학부모", () => {
     site.features.studentEnrollment = false;
   });
 });
+
+describe("ProfileTab 코드 라벨", () => {
+  it.each([
+    ["winning", "내 연결코드"],
+    ["schoolmentor", "학생 고유코드"],
+  ])("%s 는 '%s' 로 보인다", async (key, label) => {
+    site.key = key as typeof site.key;
+    renderTab();
+
+    expect(await screen.findByText(label)).toBeInTheDocument();
+    site.key = "winning";
+  });
+});
