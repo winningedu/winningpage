@@ -1,3 +1,4 @@
+/home/ubuntu/.zshenv:.:23: no such file or directory: /home/ubuntu/.cargo/env
 // 사이트 이름 비교 가드. 사이트 차이의 정본은 packages/core/sites/sites.ts 이고 코드는 그 값(스위치, 글자)을 읽는다.
 // 웹(apps/web/src), 서버(apps/api, 루트 api/), core 의 테스트가 아닌 코드에서 사이트를 이름으로 가르면 실패한다.
 // sites.ts 는 데이터만 두고 비교가 없어 허용 목록에도 없다.
@@ -43,8 +44,6 @@ const USAGE_JUDGEMENT = [
 
 // 아직 옮기지 않은 파일. 옮길 때마다 지운다.
 const PENDING = [
-  "apps/web/src/lib/kakao/copy.ts",
-  "apps/web/src/pages/Login.tsx",
   "apps/web/src/pages/OnlineInquiry.tsx",
 ];
 

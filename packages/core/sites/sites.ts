@@ -37,6 +37,8 @@ export interface SiteConfig {
   linkCodeName: string;
   // 학생 내 정보 탭의 코드 줄 라벨.
   ownLinkCodeLabel: string;
+  // 로그인 화면과 카카오 연결 화면의 비밀번호 찾기 링크 글자.
+  findPasswordLabel: string;
   // 사이트별 기능 노출 스위치 - 화면마다 사이트 키를 비교하지 않고 이 값 하나로 판정한다.
   features: {
     // 프리미엄(컨설팅 프로그램 6종 + 프리미엄 이용 신청)의 메뉴, 카드, 라우트 노출 여부.
@@ -164,6 +166,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
     findAccountTitle: "아이디(이메일)를 찾아드려요",
     linkCodeName: "연결코드",
     ownLinkCodeLabel: "내 연결코드",
+    findPasswordLabel: "비밀번호 찾기",
     features: {
       premium: true,
       callmentor: true,
@@ -262,6 +265,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
     findAccountTitle: "이메일을 찾아드려요",
     linkCodeName: "학생 고유코드",
     ownLinkCodeLabel: "학생 고유코드",
+    findPasswordLabel: "비밀번호를 잊으셨나요?",
     features: {
       premium: false,
       callmentor: false,
