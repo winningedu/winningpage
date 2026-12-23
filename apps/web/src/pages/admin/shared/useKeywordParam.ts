@@ -1,4 +1,4 @@
-import { cutKeyword } from "@winning/shared/common/keyword";
+import { cutKeyword } from "@winning/shared/common/keyword.js";
 import { useState } from "react";
 import { useNavigationType, useSearchParams } from "react-router";
 
