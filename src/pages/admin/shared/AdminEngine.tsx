@@ -275,6 +275,8 @@ export interface AdminConfig<T extends AdminRow = AdminRow> {
   ) => string | null | undefined | void | Promise<string | null>;
   previewTitleKey?: string;
   previewLabel?: string;
+  // 미리보기를 교육칼럼 공개 상세 페이지의 글 영역으로 그린다.
+  previewAsColumnPage?: boolean;
   // 편집 폼 제목 아래, 필드 위에 그리는 안내 컴포넌트(예: 지식 DB 작성 안내).
   FormIntro?: ComponentType;
   FormPreview?: (props: {
@@ -814,6 +816,7 @@ export function AdminForm<T extends AdminRow = AdminRow>({
       category: form.category,
       image_urls: form.image_urls,
       image_url: form.image_url,
+      link_url: form.link_url,
       content_json: { blocks },
       content: blocksToPlainText(blocks),
     });
@@ -1612,6 +1615,7 @@ export function AdminForm<T extends AdminRow = AdminRow>({
           open={Boolean(previewPost)}
           onClose={() => setPreviewPost(null)}
           post={previewPost}
+          previewAsColumnPage={config.previewAsColumnPage === true}
           {...(config.previewLabel !== undefined
             ? { label: config.previewLabel }
             : {})}
