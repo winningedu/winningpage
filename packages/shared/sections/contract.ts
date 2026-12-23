@@ -34,7 +34,6 @@ export const REVIEW_STALE_MONTHS = [3, 6, 12] as const;
 /** 기준 개월 수를 정하지 않았을 때의 값. */
 export const DEFAULT_REVIEW_STALE_MONTHS = 6;
 
-/** GET /api/admin/sections/:key. page 는 서버 페이지 섹션에서만 쓴다. */
 /** 목록과 내보내기가 같이 받는 조건. */
 const listConditions = {
   q: keywordParam,
@@ -45,6 +44,7 @@ const listConditions = {
   months: z.coerce.number().pipe(z.literal(REVIEW_STALE_MONTHS)).optional(),
 };
 
+/** GET /api/admin/sections/:key. page 는 서버 페이지 섹션에서만 쓴다. */
 export const sectionListQuery = z.object({
   page: pageParam,
   ...listConditions,
