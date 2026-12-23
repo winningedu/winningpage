@@ -1060,14 +1060,18 @@ export function AdminSectionRoute({ section }: { section: string }) {
   ).includes(activeKey);
   const listEnabled = !config.custom && !config.comingSoon;
   const isList = view.kind === "list";
-  const listOptions = sectionListQueryOptions(activeKey, {
-    page,
+  // 목록과 내보내기가 같은 조건을 보낸다.
+  const conditions = {
     q: searchTerm,
     ...listConditions({
       filter: activeListFilter,
       stale: reviewStaleOnly,
       months: reviewStaleMonths,
     }),
+  };
+  const listOptions = sectionListQueryOptions(activeKey, {
+    page,
+    ...conditions,
   });
   // 이번 이동이 시작된 뒤에 받은 응답(미들웨어 선받기 포함)만 새것이다. 그보다 오래된 캐시만 다시 받아
   // 선받기와 마운트 요청이 겹치지 않는다. 미들웨어를 거치지 않았으면 기본 동작이다.
@@ -1690,7 +1694,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
       try {
         for (let from: number | null = 0; from !== null; ) {
           const chunk: Awaited<ReturnType<typeof fetchExportChunk>> =
-            await fetchExportChunk(activeKey, from, "");
+            await fetchExportChunk(activeKey, from, { q: "" });
           for (const row of chunk.items) originals.set(row.id, row);
           from = chunk.next;
         }
@@ -1736,11 +1740,11 @@ export function AdminSectionRoute({ section }: { section: string }) {
     const parts: string[] = [];
     let done = 0;
 
-    // 서버가 EXPORT_CHUNK행씩 끊어 주고 next 가 null 이면 끝이다. 목록과 같은 검색어를 보낸다.
+    // 서버가 EXPORT_CHUNK행씩 끊어 주고 next 가 null 이면 끝이다. 목록과 같은 조건을 보낸다.
     for (let from: number | null = 0; from !== null; ) {
       let chunk: Awaited<ReturnType<typeof fetchExportChunk>>;
       try {
-        chunk = await fetchExportChunk(activeKey, from, searchTerm);
+        chunk = await fetchExportChunk(activeKey, from, conditions);
       } catch (error) {
         closeNote();
         setExporting(null);

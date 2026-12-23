@@ -122,15 +122,18 @@ describe("쓰기 요청", () => {
 });
 
 describe("fetchExportChunk", () => {
-  it("from 과 q 를 보내고 items 와 next 를 돌려준다", async () => {
+  it("from 과 목록 조건을 보내고 items 와 next 를 돌려준다", async () => {
     http.get.mockReturnValue(reply({ items: [{ id: 1 }], next: 1000 }));
 
-    const chunk = await fetchExportChunk("admissionResults", 0, "서울");
+    const chunk = await fetchExportChunk("admissionResults", 0, {
+      q: "서울",
+      filter: "인문",
+    });
 
     expect(http.get).toHaveBeenCalledWith(
       "admin/sections/admissionResults/export",
       {
-        searchParams: { from: 0, q: "서울" },
+        searchParams: { from: 0, q: "서울", filter: "인문" },
       },
     );
     expect(chunk).toEqual({ items: [{ id: 1 }], next: 1000 });

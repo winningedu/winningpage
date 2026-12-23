@@ -108,9 +108,13 @@ export function fetchSectionContact(key: string, id: string) {
   return api.get(`${one(key, id)}/contact`).json(sectionContactSchema);
 }
 
-export function fetchExportChunk(key: string, from: number, q: string) {
+export function fetchExportChunk(
+  key: string,
+  from: number,
+  conditions: Omit<SectionPageParams, "page">,
+) {
   return api
-    .get(`${base(key)}/export`, { searchParams: { from, q } })
+    .get(`${base(key)}/export`, { searchParams: { from, ...conditions } })
     .json(sectionExportSchema);
 }
 

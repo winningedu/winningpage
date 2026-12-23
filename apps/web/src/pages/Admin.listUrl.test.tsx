@@ -14,6 +14,12 @@ const engine = vi.hoisted(() => ({
   fetchSectionList: vi.fn(),
   fetchSectionRow: vi.fn(),
   deleteSectionRow: vi.fn(),
+  fetchExportChunk: vi.fn(),
+}));
+
+vi.mock("@/pages/admin/shared/csvExport", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/pages/admin/shared/csvExport")>()),
+  downloadCsvText: vi.fn(),
 }));
 
 vi.mock("@/pages/admin/engine/api", async (importOriginal) => ({
@@ -79,6 +85,7 @@ describe("서버 페이지 목록의 필터", () => {
   beforeEach(() => {
     Object.assign(config, {
       knowledgeReview: true,
+      excel: true,
       listFilter: {
         key: "main_track",
         allLabel: "전체 계열",
@@ -92,6 +99,30 @@ describe("서버 페이지 목록의 필터", () => {
     Object.assign(config, original);
   });
   const lastParams = () => engine.fetchSectionList.mock.lastCall?.[1];
+
+  it("내보내기에 목록과 같은 검색어, 필터, 미검토 조건을 싣는다", async () => {
+    engine.fetchExportChunk.mockResolvedValue({
+      items: [RESULT],
+      next: null,
+    });
+    renderSectionRoutes(
+      "admissionResults",
+      "/admin/admissionResults?q=가나&filter=인문&stale=1&months=3",
+    );
+    await screen.findByText("가나대");
+
+    fireEvent.click(screen.getByRole("button", { name: "엑셀 다운로드" }));
+
+    await waitFor(() =>
+      expect(engine.fetchExportChunk.mock.calls).toEqual([
+        [
+          "admissionResults",
+          0,
+          { q: "가나", filter: "인문", stale: "1", months: 3 },
+        ],
+      ]),
+    );
+  });
 
   it("필터와 미검토 조건을 요청에 싣고 page 를 지운다", async () => {
     const { router } = renderSectionRoutes(

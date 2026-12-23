@@ -315,8 +315,8 @@ describe("서버 페이지 섹션 내보내기", () => {
 
     await waitFor(() => expect(downloadCsvText).toHaveBeenCalledTimes(1));
     expect(engine.fetchExportChunk.mock.calls).toEqual([
-      ["admissionResults", 0, ""],
-      ["admissionResults", 2, ""],
+      ["admissionResults", 0, { q: "" }],
+      ["admissionResults", 2, { q: "" }],
     ]);
     const body = vi.mocked(downloadCsvText).mock.calls[0]?.[2] ?? "";
     expect(body.split("\n")).toHaveLength(3);
