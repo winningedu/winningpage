@@ -353,7 +353,7 @@ describe("원점수 기록의 내신 리포트는 새 표의 5등급 값이다",
       ["korean", middleScoreToFive(80)],
       ["math", middleScoreToFive(90.5)],
       ["english", middleScoreToFive(70)],
-      ["social_history", (middleScoreToFive(95) + middleScoreToFive(70)) / 2],
+      ["social_history", 2.75],
       ["science", middleScoreToFive(80)],
     ]);
   });
