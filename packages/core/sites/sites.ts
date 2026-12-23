@@ -76,6 +76,8 @@ export interface SiteConfig {
     footerSocialLinks: boolean;
     // 학부모 가입에서 소속코드를 필수로 받을지. 서버 설정 require_tenant_on_signup과 맞춘다.
     signupTenantRequired: boolean;
+    // 소속이 없는 학생을 기타 기관에 둘지. 켜면 학생은 소속 없음이 될 수 없고, 기타 소속 학생은 소속코드로 기관을 옮기며 반을 직접 정하지 않는다(결정 77, 96, 98).
+    catchAllTenant: boolean;
   };
   // 공용 푸터(SiteFooter)의 사이트별 표시.
   footer: {
@@ -168,6 +170,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
       teacherTerms: false,
       footerSocialLinks: true,
       signupTenantRequired: false,
+      catchAllTenant: false,
     },
     company: {
       name: "주식회사 위닝에듀",
@@ -260,6 +263,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
       teacherTerms: true,
       footerSocialLinks: false,
       signupTenantRequired: true,
+      catchAllTenant: true,
     },
     company: {
       name: "주식회사 위닝로직",

@@ -50,19 +50,14 @@ const PENDING = [
   "apps/web/src/pages/Login.tsx",
   "apps/web/src/pages/MyPage.tsx",
   "apps/web/src/pages/OnlineInquiry.tsx",
-  "apps/web/src/pages/admin/members/MembersAdmin.tsx",
   "apps/web/src/pages/admin/service-credit/ServiceCreditAdjustEntry.tsx",
   "apps/api/_lib/console/maskName.ts",
   "apps/api/_routes/account/change-phone.ts",
   "apps/api/_routes/account/lookup-child.ts",
   "apps/api/_routes/account/send-phone-code.ts",
   "apps/api/_routes/account/signup-welcome.ts",
-  "apps/api/_routes/admin/members-detail.ts",
   "apps/api/_routes/admin/tenants-purge.ts",
   "apps/api/_routes/admin/tenants-students.ts",
-  "apps/api/_routes/enrollment/join-tenant-lookup.ts",
-  "apps/api/_routes/enrollment/join-tenant.ts",
-  "apps/api/_routes/enrollment/self-assign.ts",
 ];
 
 const ALLOWED = [...SITE_PICKERS, ...USAGE_JUDGEMENT, ...PENDING];
