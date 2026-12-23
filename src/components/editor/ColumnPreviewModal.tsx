@@ -1,5 +1,5 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { X } from "lucide-react";
+import { Share2, X } from "lucide-react";
 import ColumnArticle from "@/components/column/ColumnArticle";
 import ColumnBanner from "@/components/column/ColumnBanner";
 import ColumnBody, {
@@ -91,7 +91,15 @@ export default function ColumnPreviewModal({
                       {label}
                     </p>
                   }
-                  action={null}
+                  // 공개 페이지의 공유 버튼과 같은 3rem 자리를 두어 제목이 같은 폭에서 줄바꿈된다.
+                  action={
+                    <div
+                      aria-hidden="true"
+                      className="flex h-12 w-12 shrink-0 items-center justify-center text-ink"
+                    >
+                      <Share2 size={24} />
+                    </div>
+                  }
                 />
               </div>
             ) : (
