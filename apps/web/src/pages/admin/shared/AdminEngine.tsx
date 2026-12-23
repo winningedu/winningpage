@@ -98,6 +98,8 @@ interface AdminTableProps<T extends AdminRow = AdminRow> {
   rows: T[];
   page: number;
   setPage: (updater: number | ((prev: number) => number)) => void;
+  // 서버 페이지 목록에서 지금 보이는 행을 받은 쪽. 새 쪽을 기다리는 동안 page 와 다르다.
+  rowsPage?: number;
   // config.serverPaginate(입결 43k행) config만 실어 보낸다 — 나머지 config는
   // 클라이언트에서 rows.length로 전체 건수를 계산해 없어도 된다.
   totalCount?: number;
@@ -1686,6 +1688,7 @@ export function AdminTable<T extends AdminRow = AdminRow>({
   rows,
   page,
   setPage,
+  rowsPage = page,
   totalCount,
   onEdit,
   onDelete,
@@ -1821,7 +1824,7 @@ export function AdminTable<T extends AdminRow = AdminRow>({
                 className="border-b border-border"
               >
                 <TableCell className="whitespace-normal px-3 py-3">
-                  {total - (start + index)}
+                  {total - ((rowsPage - 1) * pageSize + index)}
                 </TableCell>
 
                 {config.columns.map((column) => (

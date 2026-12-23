@@ -1083,6 +1083,9 @@ export function AdminSectionRoute({ section }: { section: string }) {
   });
   const editTarget = rowQuery.data ?? null;
   const listData = listQuery.isError ? undefined : listQuery.data;
+  // 보이는 행을 받은 쪽. 이전 쪽을 임시로 보여 주는 동안은 그대로 두어 행 번호가 행과 맞는다.
+  const [rowsPage, setRowsPage] = useState(page);
+  if (!listQuery.isPlaceholderData && rowsPage !== page) setRowsPage(page);
   const rows = useMemo<AdminRow[]>(() => {
     const items = listData?.items ?? [];
     return activeKey === "pageContents"
@@ -2034,6 +2037,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
                   config={tableConfig}
                   rows={shownRows}
                   page={page}
+                  rowsPage={rowsPage}
                   // 이전 쪽이 보이는 동안 또 넘기면 쪽을 건너뛴다.
                   setPage={listQuery.isPlaceholderData ? () => {} : setPage}
                   totalCount={totalCount}

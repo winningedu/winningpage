@@ -167,6 +167,10 @@ describe("서버 페이지 목록의 주소 상태", () => {
     );
     expect(screen.getByText("가나대")).toBeInTheDocument();
     expect(screen.queryByRole("status", { name: /불러오는 중/ })).toBeNull();
+    // 흐리게 남은 행의 번호는 그 행을 받은 쪽의 것이다.
+    expect(
+      screen.getByRole("row", { name: /가나대/ }).firstChild,
+    ).toHaveTextContent("100");
 
     fireEvent.click(screen.getByRole("button", { name: "다음 페이지" }));
     expect(searchOf(router).get("page")).toBe("2");
