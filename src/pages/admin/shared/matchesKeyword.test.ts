@@ -35,8 +35,9 @@ describe("matchesKeyword", () => {
     expect(matchesKeyword("김태운", "ㄱ1")).toBe(false);
   });
 
-  // 지금의 한계: 완성한 글자와 초성을 섞으면 찾지 않는다.
-  test("완성한 글자와 초성을 섞은 검색어는 찾지 않는다", () => {
-    expect(matchesKeyword("김태운", "김ㅌ")).toBe(false);
+  test("완성한 글자와 초성을 섞은 검색어로 찾는다", () => {
+    expect(matchesKeyword("김태운", "김ㅌ")).toBe(true);
+    expect(matchesKeyword("김태운", "ㄱ태운")).toBe(true);
+    expect(matchesKeyword("김태운", "김ㅌㅇ")).toBe(true);
   });
 });
