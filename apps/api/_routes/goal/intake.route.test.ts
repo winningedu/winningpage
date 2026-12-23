@@ -121,8 +121,8 @@ describe("도메인 규칙은 예전 코드와 문구를 지킨다", () => {
     });
   });
 
-  test("중학교는 501 이고 reason 이 grade_unsupported 다", async () => {
-    const r = await call({ ...validBody(), schoolType: "middle" });
+  test("초등학교는 501 이고 reason 이 grade_unsupported 다", async () => {
+    const r = await call({ ...validBody(), schoolType: "elementary" });
     expect(r.status).toBe(501);
     expect(r.body).toMatchObject({
       reason: "grade_unsupported",

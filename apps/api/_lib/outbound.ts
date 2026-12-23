@@ -64,7 +64,8 @@ function getAgent() {
   // 환경변수가 바뀌면(프리뷰/프로덕션 전환 등) 새로 만든다.
   if (cachedAgent && cachedProxyUrl === proxyUrl) return cachedAgent;
 
-  cachedAgent = new ProxyAgent(proxyUrl);
+  // undici 8 은 HTTP/2 를 기본으로 켠다. 알리고와 NICE 호출은 HTTP/1.1 을 유지한다.
+  cachedAgent = new ProxyAgent({ uri: proxyUrl, allowH2: false });
   cachedProxyUrl = proxyUrl;
   return cachedAgent;
 }

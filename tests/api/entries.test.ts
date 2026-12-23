@@ -4,6 +4,8 @@ import { describe, expect, test } from "vitest";
 import app, { config as appConfig } from "../../api/app.js";
 import { config as appConfig30 } from "../../api/app-30.js";
 import { config as appConfig60 } from "../../api/app-60.js";
+import cron60, { config as cronConfig60 } from "../../api/cron-60.js";
+import cron300, { config as cronConfig300 } from "../../api/cron-300.js";
 import reportPdf, { config as reportPdfConfig } from "../../api/report-pdf.js";
 
 const callReportPdf = (path: string, method: string) =>
@@ -17,6 +19,13 @@ describe("진입 함수", () => {
     expect(appConfig).toEqual({ runtime: "nodejs" });
     expect(appConfig30).toEqual({ runtime: "nodejs", maxDuration: 30 });
     expect(appConfig60).toEqual({ runtime: "nodejs", maxDuration: 60 });
+  });
+
+  test("크론 진입 함수는 300초와 60초 둘이다", () => {
+    expect(typeof cron300.fetch).toBe("function");
+    expect(typeof cron60.fetch).toBe("function");
+    expect(cronConfig300).toEqual({ runtime: "nodejs", maxDuration: 300 });
+    expect(cronConfig60).toEqual({ runtime: "nodejs", maxDuration: 60 });
   });
 });
 
