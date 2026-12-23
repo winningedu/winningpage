@@ -471,6 +471,16 @@ describe("자기 package.json 에 적힌 외부 패키지만 import 한다", () 
       .join("/");
   const workspaces = [...manifests].filter(([dir]) => dir !== ".");
 
+  test("루트 api/ 진입 파일은 @winning/api 만 import 한다", () => {
+    expect(
+      violations(
+        [ENTRY],
+        ({ specifier }) =>
+          isExternal(specifier) && packageName(specifier) !== "@winning/api",
+      ),
+    ).toEqual([]);
+  });
+
   test("apps/*, packages/* 의 테스트가 아닌 파일", () => {
     expect(workspaces.length).toBeGreaterThan(0);
     expect(
