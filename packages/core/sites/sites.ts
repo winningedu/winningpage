@@ -85,6 +85,8 @@ export interface SiteConfig {
     footerSocialLinks: boolean;
     // 학부모 가입에서 소속코드를 필수로 받을지. 서버 설정 require_tenant_on_signup과 맞춘다.
     signupTenantRequired: boolean;
+    // 문의 화면에 카카오톡 채팅 미리보기를 보일지.
+    kakaoChatPreview: boolean;
     // 교사 콘솔의 담임 이외 화면과 엑셀에서 학생 이름을 가릴지(결정 8, 27, 41).
     consoleNameMasking: boolean;
     // 휴대폰 번호의 중복을 기관 안에서만 볼지. 켜면 한 번호에 기관이 다른 계정이 여럿일 수 있어 아이디 찾기가 계정마다 소속을 보여준다(결정 80).
@@ -189,6 +191,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
       teacherTerms: false,
       footerSocialLinks: true,
       signupTenantRequired: false,
+      kakaoChatPreview: true,
       consoleNameMasking: false,
       tenantScopedPhone: false,
       coupons: true,
@@ -289,6 +292,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
       teacherTerms: true,
       footerSocialLinks: false,
       signupTenantRequired: true,
+      kakaoChatPreview: false,
       consoleNameMasking: true,
       tenantScopedPhone: true,
       coupons: false,
