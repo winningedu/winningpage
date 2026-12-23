@@ -97,7 +97,7 @@ describe("POST /api/goal/advice", () => {
     [
       "원점수를 넣고 시작한 고1",
       { school_type: "일반고", grade: "고1" },
-      "현재 내신 5.08등급(9등급제, 1이 최상)",
+      "현재 내신 4.8등급(9등급제, 1이 최상)",
     ],
   ])(
     "%s 의 AI 조언 문장은 성적의 단위와 방향을 적는다",
@@ -106,13 +106,13 @@ describe("POST /api/goal/advice", () => {
         ...activeRow,
         ...who,
         naesin_scores: { priorNaesinGrade: 80 },
-        current_score: 5.08,
-        converted_grade: 5.08,
+        current_score: 4.8,
+        converted_grade: 4.78,
       });
       await post({ source: "intake" });
       const sent = JSON.stringify(callTextMock.mock.calls[0]);
       expect(sent).toContain(line);
-      expect(sent).toContain("변환등급 5.08등급(9등급제, 1이 최상)");
+      expect(sent).toContain("변환등급 4.78등급(9등급제, 1이 최상)");
     },
   );
 
