@@ -157,7 +157,6 @@ describe("목록과 같은 조건 (1,001행)", () => {
   });
   afterEach(() => {
     delete entry.filterColumn;
-    delete entry.knowledgeReview;
     delete entry.masks;
     Object.assign(entry, original);
   });

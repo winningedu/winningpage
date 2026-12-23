@@ -1042,7 +1042,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
   // 목록 상단 드롭다운(config.listFilter)의 선택지.
   const listFilterOptions = config.listFilter?.options ?? [];
 
-  // 실제로 적용할 필터값. 지금 선택지에 없는 값은 무시한다(QA 227) — 메뉴를 옮기면
+  // 실제로 적용할 필터값. 지금 선택지에 없는 값은 무시한다(QA 227). 메뉴를 옮기면
   // 선택지가 통째로 달라지는데 이전 선택이 살아 있으면 새 목록이 0건으로 보인다.
   // 상태를 effect 로 비우는 대신 "유효하지 않으면 없는 것으로 친다"로 두면 값이
   // 잠깐 남아 있는 렌더도 생기지 않는다.

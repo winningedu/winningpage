@@ -19,7 +19,8 @@ import {
 } from "@winning/shared/uploads/preview.js";
 import { z } from "zod";
 import { api } from "@/lib/http/client";
-export type SectionConditions = Partial<
+
+type SectionConditions = Partial<
   Pick<z.output<typeof sectionListQuery>, "filter" | "stale" | "months">
 >;
 export type SectionPageParams = Required<
