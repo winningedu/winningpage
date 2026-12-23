@@ -160,3 +160,18 @@ describe("ColumnCard 스쿨멘토 유튜브 썸네일", () => {
     expect(thumb({ link_url: YT })).toBeNull();
   });
 });
+
+describe.each(VARIANTS)("ColumnCard %s 썸네일 틀", (variant) => {
+  it("1200x900 이미지가 잘리지 않는 4:3 틀이다", () => {
+    render(
+      <MemoryRouter>
+        <ColumnCard
+          variant={variant}
+          categories={[]}
+          column={{ id: "7", title: "제목", image_url: "https://c.com/a.png" }}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("img")).toHaveClass("aspect-4/3", "object-cover");
+  });
+});

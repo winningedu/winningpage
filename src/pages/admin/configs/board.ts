@@ -247,7 +247,7 @@ export const boardConfigs: Record<string, BoardConfig> = {
     order: "created_at",
     homepage: true,
     previewAsColumnPage: true,
-    guideText: `썸네일(목록): 1200px × 900px / 비율 4:3 / 목록과 홈에서는 가운데를 기준으로 위아래가 조금 잘려 보입니다. 배너(게시물 상단): 선택 항목 / 2200px × 880px / 비율 5:2 / 자르지 않고 전체를 보여 주며, 올리지 않으면 게시물 상단에 이미지가 나오지 않습니다. 공통: JPG 또는 PNG / 권장 용량 1~2MB 이하`,
+    guideText: `썸네일(목록): 1200px × 900px / 비율 4:3 / 비율이 다르면 가운데를 기준으로 잘려 보입니다. 배너(게시물 상단): 선택 항목 / 2200px × 880px / 비율 5:2 / 자르지 않고 전체를 보여 주며, 올리지 않으면 게시물 상단에 이미지가 나오지 않습니다. 공통: JPG 또는 PNG / 권장 용량 1~2MB 이하`,
     columns: [
       { key: "title", label: "제목" },
       { key: "image_urls", label: "썸네일", type: "imageList" },

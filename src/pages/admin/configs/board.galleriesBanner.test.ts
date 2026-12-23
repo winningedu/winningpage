@@ -59,9 +59,13 @@ describe("galleries 썸네일과 배너", () => {
     expect(galleries.guideText).toContain(
       "올리지 않으면 게시물 상단에 이미지가 나오지 않습니다",
     );
+  });
+
+  it("안내 문구가 썸네일은 비율이 다를 때만 잘린다고 알려 준다", () => {
     expect(galleries.guideText).toContain(
-      "썸네일(목록): 1200px × 900px / 비율 4:3",
+      "썸네일(목록): 1200px × 900px / 비율 4:3 / 비율이 다르면 가운데를 기준으로 잘려 보입니다.",
     );
+    expect(galleries.guideText).not.toContain("위아래가 조금 잘려");
   });
 
   it.each([
