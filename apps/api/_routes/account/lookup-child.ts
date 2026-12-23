@@ -45,11 +45,11 @@ import {
   QA_ACCOUNT_RESTRICTED_CODE,
 } from "#api/_lib/qaAccount.js";
 import { getBearerToken } from "#api/_lib/serviceAccess.js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
+import { siteConfigOrClosed } from "#api/_lib/site.js";
 
 // 스쿨멘토는 학생 화면에서 이 코드를 "학생 고유코드"라 부른다. 화면에 그대로 나가는 문구라
 // 요청 시점에 사이트를 보고 정한다.
-const codeLabel = () => (isSchoolmentorSite() ? "학생 고유코드" : "연결코드");
+const codeLabel = () => siteConfigOrClosed().linkCodeName;
 
 const CODE_PATTERN = /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6}$/;
 

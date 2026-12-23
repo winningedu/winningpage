@@ -21,7 +21,12 @@ vi.mock("@/config/site", () => ({
     get key() {
       return hoisted.siteKey;
     },
-    features: { studentEnrollment: true },
+    features: {
+      studentEnrollment: true,
+      get catchAllTenant() {
+        return hoisted.siteKey === "schoolmentor";
+      },
+    },
   },
 }));
 

@@ -8,7 +8,13 @@ import LinkChildModal from "@/components/mypage/parent/LinkChildModal";
 // "학생 고유코드", 위닝에듀는 "연결코드"로 부른다.
 
 const { siteMock, mocks } = vi.hoisted(() => ({
-  siteMock: { key: "winning", features: { studentEnrollment: true } },
+  siteMock: {
+    key: "winning",
+    get linkCodeName() {
+      return this.key === "schoolmentor" ? "학생 고유코드" : "연결코드";
+    },
+    features: { studentEnrollment: true },
+  },
   mocks: { post: vi.fn() },
 }));
 

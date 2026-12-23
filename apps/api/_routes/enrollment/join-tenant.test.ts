@@ -242,3 +242,14 @@ describe("POST /api/enrollment/join-tenant", () => {
     expect(join).not.toHaveBeenCalled();
   });
 });
+
+describe("POST /api/enrollment/join-tenant 의 사이트", () => {
+  test("위닝에는 없는 주소라 404 NOT_FOUND 다", async () => {
+    process.env.SITE = "winning";
+
+    expect(await post({ ...BODY })).toMatchObject({
+      status: 404,
+      body: { code: "NOT_FOUND", detail: "찾을 수 없어요." },
+    });
+  });
+});

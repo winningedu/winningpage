@@ -14,9 +14,14 @@ const kit = vi.hoisted(() => ({
   schoolmentor: false,
 }));
 
-vi.mock("#api/_lib/site.js", () => ({
-  isSchoolmentorSite: () => kit.schoolmentor,
-}));
+vi.mock("#api/_lib/site.js", async () => {
+  const { SITES } = await import("@winning/core/sites/sites.js");
+  return {
+    isSchoolmentorSite: () => kit.schoolmentor,
+    siteConfigOrClosed: () =>
+      SITES[kit.schoolmentor ? "schoolmentor" : "winning"],
+  };
+});
 
 vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   isSupabaseConfigError: () => false,
