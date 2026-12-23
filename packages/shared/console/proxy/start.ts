@@ -5,7 +5,7 @@ import { z } from "zod";
 /** 브라우저가 보내는 모양. */
 export type ProxyStartRequest = z.input<typeof proxyStartRequestSchema>;
 
-export const PROXY_REASONS = [
+const PROXY_REASONS = [
   "admin_absent",
   "roster_proxy",
   "incident_support",

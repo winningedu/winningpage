@@ -3,8 +3,6 @@
 
 import { z } from "zod";
 
-export type UploadErrorCode = (typeof UPLOAD_ERROR)[keyof typeof UPLOAD_ERROR];
-
 export type UploadPreviewBody = z.input<typeof uploadPreviewBody>;
 export type UploadPreview = z.output<typeof uploadPreviewSchema>;
 

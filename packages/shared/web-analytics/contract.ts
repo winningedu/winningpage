@@ -4,11 +4,6 @@
 import { z } from "zod";
 import { WEB_ANALYTICS_EVENTS } from "#shared/web-analytics/events.js";
 
-export type WebAnalyticsErrorCode =
-  (typeof WEB_ANALYTICS_ERROR)[keyof typeof WEB_ANALYTICS_ERROR];
-
-export type WebAnalyticsQuery = z.input<typeof webAnalyticsQuery>;
-
 export type WebAnalyticsRange = z.output<typeof rangeSchema>;
 export type WebAnalyticsReport = z.output<typeof webAnalyticsReportSchema>;
 

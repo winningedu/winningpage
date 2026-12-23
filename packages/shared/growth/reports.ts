@@ -92,8 +92,3 @@ export const reportDetailResponseSchema = z.object({
     lastActivityAt: z.string(),
   }),
 });
-
-/** 409 REPORT_NOT_COMPLETED 에 실리는 확장 멤버. */
-export const reportNotCompletedExtra = z.object({
-  open: openReportSummarySchema.optional(),
-});

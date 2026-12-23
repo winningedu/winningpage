@@ -30,8 +30,6 @@ export type BulkRow = Partial<
   embedding_status: "pending";
   embedding_error: null;
 };
-
-export type BulkBody = z.output<typeof knowledgeBulkBody>;
 /** 브라우저가 보내는 모양. */
 export type KnowledgeBulkInput = z.input<typeof knowledgeBulkBody>;
 

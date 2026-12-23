@@ -9,7 +9,6 @@ import {
 } from "#shared/knowledge-eval/contract.js";
 export type EvalOverrides = z.output<typeof evalOverrides>;
 export type SweepGrid = z.output<typeof sweepGrid>;
-export type EvalRequestBody = z.output<typeof evalRequestBody>;
 
 /** 조합 비교 한 번에 돌리는 조합 수 상한. */
 export const SWEEP_MAX_COMBOS = 24;

@@ -15,7 +15,7 @@ type ServiceInput = z.output<
 >;
 
 /** 혜택 종류의 큰 갈래. service 면 할인 칸을 쓰지 않는다. */
-export const COUPON_BENEFIT_TYPES = ["discount", "service"] as const;
+const COUPON_BENEFIT_TYPES = ["discount", "service"] as const;
 
 /** 서비스이용횟수조정과 같은 여섯 서비스. periodOnly 는 회차 없이 기간으로만 준다. */
 export const SERVICE_COUPON_PROGRAMS = [

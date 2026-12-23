@@ -4,7 +4,7 @@ import { z } from "zod";
 
 export type ProxyTenant = z.output<typeof proxyTenantSchema>;
 
-export const proxyTenantSchema = z.object({
+const proxyTenantSchema = z.object({
   id: z.string(),
   code: z.string(),
   name: z.string(),

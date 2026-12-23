@@ -33,7 +33,7 @@ const adjustType = z.enum(SALE_ADJUST_TYPES);
  */
 export const SALE_TARGET_LIMIT = 20;
 
-export const SALE_TARGET_QUERY_MAX_LENGTH = 100;
+const SALE_TARGET_QUERY_MAX_LENGTH = 100;
 
 /** 대상 조회(REV-05#2). */
 export const saleTargetQuery = z.object({
@@ -45,7 +45,7 @@ export const saleTargetQuery = z.object({
 });
 
 /** 대상 매출 줄 하나(REV-05#3.1). paid_amount 는 그 줄의 지금 실납부금액이다. */
-export const saleTargetSchema = z.object({
+const saleTargetSchema = z.object({
   order_item_id: z.number(),
   order_id: z.string(),
   approve_no: z.string().nullable(),

@@ -3,7 +3,6 @@
 import { z } from "zod";
 
 export type RegisterRequest = z.input<typeof registerRequestSchema>;
-export type RegisterClass = z.input<typeof registerClassSchema>;
 
 /** 학년이 null 이면 다학년 학급(학원)이다. */
 export const registerClassSchema = z.object({

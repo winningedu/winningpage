@@ -7,7 +7,7 @@ export type StudentSearchItem = StudentSearchList["items"][number];
 
 /** 검색 결과 수. */
 export const STUDENT_SEARCH_LIMIT = 20;
-export const STUDENT_SEARCH_MAX_LENGTH = 100;
+const STUDENT_SEARCH_MAX_LENGTH = 100;
 
 /** 학생 검색을 부르는 화면의 메뉴 키. 서버가 이 키로 view 권한을 본다. */
 export const STUDENT_SEARCH_SECTIONS = [

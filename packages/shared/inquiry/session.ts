@@ -16,7 +16,7 @@ export type SessionBody = z.input<typeof sessionBody>;
 export type SessionResponse = z.output<typeof sessionResponse>;
 
 /** resume 은 열린 세션 조회, create 는 정보 입력 제출. */
-export const sessionBody = z.discriminatedUnion("action", [
+const sessionBody = z.discriminatedUnion("action", [
   z.object({ action: z.literal("resume") }),
   z.object({ action: z.literal("create"), info: sessionInfoSchema }),
 ]);

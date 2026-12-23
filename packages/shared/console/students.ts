@@ -39,7 +39,7 @@ export const serviceKeySchema = z.enum([
 
 export const urgencySchema = z.enum(["low", "mid", "high", "very_high"]);
 
-export const specialReasonSchema = z.enum([
+const specialReasonSchema = z.enum([
   "low_rate",
   "inactive",
   "urgency",

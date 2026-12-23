@@ -2,9 +2,7 @@
 
 import { z } from "zod";
 
-export type UnissuedTeacher = z.output<typeof unissuedTeacherSchema>;
-
-export const unissuedTeacherSchema = z.object({
+const unissuedTeacherSchema = z.object({
   id: z.string(),
   name: z.string(),
   phoneLast4: z.string(),

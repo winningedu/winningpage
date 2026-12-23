@@ -24,7 +24,7 @@ const accountClassSchema = z.object({
   activeStudents: z.number().int(),
 });
 
-export const accountItemSchema = z.object({
+const accountItemSchema = z.object({
   id: z.string(),
   name: z.string(),
   role: z.enum(["homeroom", "school_admin"]),

@@ -10,7 +10,7 @@ import {
 export type SubmissionBody = z.input<typeof submissionBody>;
 export type SubmissionResponse = z.output<typeof submissionResponse>;
 
-export const submissionBody = z.object({
+const submissionBody = z.object({
   sessionId: z.string(),
   sections: submissionSectionsSchema,
 });

@@ -9,7 +9,7 @@ import { z } from "zod";
 export type AnalyzeGuideBodyInput = z.input<typeof analyzeGuideBody>;
 
 /** 한 번에 분석할 수 있는 안내문 사진 수. 업로드 한도(upload-url)와 같은 값이다. */
-export const GUIDE_ATTACHMENTS_MAX = 5;
+const GUIDE_ATTACHMENTS_MAX = 5;
 
 export const analyzeGuideBody = z
   .object({

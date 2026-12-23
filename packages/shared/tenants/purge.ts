@@ -3,11 +3,6 @@
 
 import { z } from "zod";
 
-export type PurgeErrorCode = (typeof PURGE_ERROR)[keyof typeof PURGE_ERROR];
-
-/** 브라우저가 보내는 모양. */
-export type MemberPurgeInput = z.input<typeof memberPurgeBody>;
-
 export type PurgePreview = z.output<typeof purgePreviewSchema>;
 
 export type PurgeResult = z.output<typeof purgeResultSchema>;
@@ -17,7 +12,7 @@ export type PurgeLogEntry = z.output<typeof purgeLogEntrySchema>;
 export type PurgeLogs = z.output<typeof purgeLogsSchema>;
 
 /** 삭제 대상 학생 번호를 한 번에 받는 최대 수. */
-export const MEMBER_PURGE_MAX_TARGETS = 5000;
+const MEMBER_PURGE_MAX_TARGETS = 5000;
 /** 삭제 로그를 최근 순으로 읽는 행 수. */
 export const PURGE_LOG_LIMIT = 200;
 
@@ -74,7 +69,7 @@ export const purgeResultSchema = z.object({
   notProcessed: z.number(),
 });
 
-export const purgeLogEntrySchema = z.object({
+const purgeLogEntrySchema = z.object({
   id: z.string(),
   executedAt: z.string(),
   executedBy: z.string().nullable(),

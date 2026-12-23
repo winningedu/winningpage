@@ -2,10 +2,10 @@
 
 import { z } from "zod";
 
-export const MAX_IDENTIFIER_LENGTH = 100;
+const MAX_IDENTIFIER_LENGTH = 100;
 export const MAX_PASSWORD_LENGTH = 256;
 
-export const LOGIN_BAD_REQUEST_MESSAGE = "아이디와 비밀번호를 입력해 주세요.";
+const LOGIN_BAD_REQUEST_MESSAGE = "아이디와 비밀번호를 입력해 주세요.";
 
 /** 실패 응답의 code. 브라우저는 문구(detail)를 그대로 보여 준다. */
 export const LOGIN_ERROR = {

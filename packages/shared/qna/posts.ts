@@ -10,8 +10,6 @@ export type QnaKind = z.output<typeof qnaKind>;
 
 export type QnaStatus = z.output<typeof qnaStatus>;
 
-export type QnaErrorCode = (typeof QNA_ERROR)[keyof typeof QNA_ERROR];
-
 /** 브라우저가 보내는 모양. */
 export type CreatePostInput = z.input<typeof createPostBody>;
 
@@ -25,8 +23,6 @@ export type QnaIntro = z.output<typeof introFields>;
 export type QnaPostList = z.output<typeof postListSchema>;
 
 export type QnaPostDetail = z.output<typeof postDetailSchema>;
-
-export type QnaPostSaved = z.output<typeof postSavedSchema>;
 
 export const QNA_KINDS = ["intro", "usage", "etc"] as const;
 

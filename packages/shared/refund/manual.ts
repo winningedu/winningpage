@@ -137,7 +137,7 @@ export const MANUAL_REFUND_CODE = {
 export const MANUAL_CASH_REGISTERED_MESSAGE =
   "현금 환불 건으로 등록되었습니다. 송금 완료 후 완료 처리 목록에서 마무리해주세요.";
 
-export const manualRefundStatusSchema = z.enum([
+const manualRefundStatusSchema = z.enum([
   "processing",
   "completed",
   "cash_pending",

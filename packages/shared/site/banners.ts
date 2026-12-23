@@ -3,7 +3,7 @@
 
 import { z } from "zod";
 
-export const bannersItem = z.looseObject({
+const bannersItem = z.looseObject({
   id: z.number(),
   title: z.string(),
   highlight: z.string().nullable(),

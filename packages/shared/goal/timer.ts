@@ -41,7 +41,7 @@ const running = z.object({ subject: z.string(), startedAt: z.string() });
 const target = z.object({ subject: z.string(), targetHours: z.number() });
 
 /** 오늘(학생 현지) 요약. */
-export const timerSummary = z.object({
+const timerSummary = z.object({
   date: z.string(),
   serverNow: z.string(),
   running: running.nullable(),

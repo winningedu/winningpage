@@ -42,7 +42,7 @@ export const adjustBody = z.object({
 // 응답
 // ---------------------------------------------------------------------------
 
-export const serviceCreditRowSchema = z.object({
+const serviceCreditRowSchema = z.object({
   programKey: z.string(),
   label: z.string(),
   periodBased: z.boolean(),

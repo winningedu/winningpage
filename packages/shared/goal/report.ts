@@ -5,13 +5,8 @@
 import { z } from "zod";
 import { withNotAllowed } from "#shared/goal/gate.js";
 
-/** 브라우저가 보내는 모양. */
-export type ReportQueryInput = z.input<typeof reportQuery>;
-
-export type GoalReportPayload = z.output<typeof reportPayload>;
-
-export const REPORT_TYPES = ["weekly", "monthly", "direction"] as const;
-export const REPORT_TRACKS = ["naesin", "jeongsi"] as const;
+const REPORT_TYPES = ["weekly", "monthly", "direction"] as const;
+const REPORT_TRACKS = ["naesin", "jeongsi"] as const;
 
 /**
  * 쿼리. period 는 weekly(그 주 월요일 YYYY-MM-DD)나 monthly(YYYY-MM) 전용이고,

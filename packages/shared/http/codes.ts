@@ -1,7 +1,5 @@
 // problem 바디의 공통 code. 서버(apps/api/)가 내고 브라우저(apps/web/src/)가 ApiError.code 로 비교한다. 도메인 코드는 그 도메인 계약 파일에 둔다.
 
-export type ProblemCode = (typeof PROBLEM_CODE)[keyof typeof PROBLEM_CODE];
-
 export const PROBLEM_CODE = {
   UNAUTHENTICATED: "UNAUTHENTICATED",
   FORBIDDEN: "FORBIDDEN",
