@@ -11,6 +11,7 @@
 // 권한: 관리자 + 메뉴 tenants(GET view, POST edit). 판정과 QA 계정 쓰기 차단은 admin() 이 한다.
 // 요청 검증과 응답 모양은 shared/tenants/contract.ts 를 따른다.
 
+import { fetchAllRows } from "#api/_lib/console/paging.js";
 import { admin, userClient } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
@@ -43,11 +44,15 @@ export const tenants = adminFactory
   .get("/", guard, async (c) => {
     const hq = SITES[getSiteKey()].features.hqTenantAdmin;
     const db = c.var.supabaseAdmin;
-    const [{ data, error }, settingRead] = await allInOrder(
-      db
-        .from("tenants")
-        .select(hq ? HQ_COLUMNS : BASE_COLUMNS)
-        .order("created_at", { ascending: false }),
+    const [data, settingRead] = await allInOrder(
+      fetchAllRows((from, to) =>
+        db
+          .from("tenants")
+          .select(hq ? HQ_COLUMNS : BASE_COLUMNS)
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(from, to),
+      ),
       hq
         ? db
             .from("app_settings")
@@ -56,7 +61,6 @@ export const tenants = adminFactory
             .maybeSingle()
         : Promise.resolve(null),
     );
-    if (error) throw new Error("tenants read failed");
 
     let graceDays: number | null = null;
     if (settingRead) {
@@ -66,7 +70,7 @@ export const tenants = adminFactory
       graceDays = typeof value === "number" ? value : null;
     }
     return c.json({
-      items: (data ?? []) as unknown as TenantRow[],
+      items: data as unknown as TenantRow[],
       graceDays,
     } satisfies TenantList);
   })

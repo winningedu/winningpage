@@ -46,6 +46,7 @@ const TABLES = {
     },
   ],
   tenants: [{ id: "t-1", name: "한빛 학원" }],
+  program_access: [],
 };
 
 const writes = () => kit.db.calls.filter((c) => c.op !== "select");

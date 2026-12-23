@@ -21,8 +21,10 @@ import type {
 import { AdminTable } from "@/pages/admin/shared/AdminEngine";
 import { toastWarning } from "@/pages/admin/shared/adminToast";
 import { downloadCsv, searchable } from "@/pages/admin/shared/csvExport";
+import { matchesKeyword } from "@/pages/admin/shared/matchesKeyword";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
+import { useKeywordParam } from "@/pages/admin/shared/useKeywordParam";
 import { useListSkeleton } from "@/pages/admin/shared/useListSkeleton";
 
 export default function MentorApplicationList({
@@ -32,7 +34,7 @@ export default function MentorApplicationList({
   const location = useLocation();
   // 검색어와 쪽 번호는 주소에 둬서 상세에서 돌아오면 그대로 살아난다.
   const [searchParams, setSearchParams] = useSearchParams();
-  const keyword = searchParams.get("q") ?? "";
+  const [keyword, setKeyword] = useKeywordParam();
   const page = Number(searchParams.get("page")) || 1;
   const query = useMentorApplicationList();
   const showSkeleton = useListSkeleton(query, keys.list());
@@ -49,23 +51,16 @@ export default function MentorApplicationList({
   );
 
   const filteredRows = useMemo(() => {
-    const q = keyword.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter((row) => searchable(row).includes(q));
+    if (!keyword.trim()) return rows;
+    return rows.filter((row) => matchesKeyword(searchable(row), keyword));
   }, [rows, keyword]);
 
-  function updateParams(next: { q?: string; page?: number }) {
+  function setPage(next: number) {
     setSearchParams(
       (prev) => {
         const params = new URLSearchParams(prev);
-        if (next.q !== undefined) {
-          if (next.q) params.set("q", next.q);
-          else params.delete("q");
-        }
-        if (next.page !== undefined) {
-          if (next.page > 1) params.set("page", String(next.page));
-          else params.delete("page");
-        }
+        if (next > 1) params.set("page", String(next));
+        else params.delete("page");
         return params;
       },
       { replace: true },
@@ -143,7 +138,7 @@ export default function MentorApplicationList({
           <Input
             aria-label="신청 내역 검색"
             value={keyword}
-            onChange={(e) => updateParams({ q: e.target.value })}
+            onChange={(e) => setKeyword(e.target.value)}
             placeholder={config.searchPlaceholder}
             className="h-9 w-80"
           />
@@ -164,9 +159,7 @@ export default function MentorApplicationList({
           rows={filteredRows}
           page={page}
           setPage={(updater) =>
-            updateParams({
-              page: typeof updater === "function" ? updater(page) : updater,
-            })
+            setPage(typeof updater === "function" ? updater(page) : updater)
           }
           onEdit={(row) =>
             navigate({

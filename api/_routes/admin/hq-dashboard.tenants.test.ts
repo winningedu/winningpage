@@ -11,7 +11,10 @@ import {
 } from "#api/_lib/console/consoleTestKit.js";
 import { hqTenantsSchema } from "#shared/hq-dashboard/contract.js";
 
-const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
+const kit = vi.hoisted(() => ({
+  state: null as unknown as KitState,
+  rpcOrders: [] as string[],
+}));
 
 // fn_hq_tenant_students 는 1000행씩 이어 읽으므로 rpc 결과에 order, range 를 흉내 낸다.
 vi.mock("#api/_lib/supabaseAdmin.js", () => ({
@@ -23,7 +26,10 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
     admin.rpc = ((name: string, args: Record<string, unknown>) => {
       const pending = rpc(name, args);
       const chain = {
-        order: () => chain,
+        order: (column: string) => {
+          if (name === "fn_hq_tenant_overview") kit.rpcOrders.push(column);
+          return chain;
+        },
         range: (from: number, to: number) =>
           pending.then((r: { data?: unknown; error?: unknown }) => ({
             ...r,
@@ -33,7 +39,14 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
         then: (
           resolve: (r: unknown) => unknown,
           reject?: (e: unknown) => unknown,
-        ) => pending.then(resolve, reject),
+        ) =>
+          // PostgREST 는 range 없는 응답을 1000행에서 자른다.
+          pending
+            .then((r: { data?: unknown; error?: unknown }) => ({
+              ...r,
+              data: Array.isArray(r.data) ? r.data.slice(0, 1000) : r.data,
+            }))
+            .then(resolve, reject),
       };
       return chain;
     }) as unknown as typeof admin.rpc;
@@ -74,6 +87,7 @@ beforeEach(() => {
   kit.state.user = { id: "hq-1", email: "hq@example.com" };
   kit.state.rows.profiles = () => ({ role: "admin" });
   rpcArgs = [];
+  kit.rpcOrders = [];
   kit.state.rpc.fn_admin_effective_permissions = () => ({
     data: [{ resource_key: "hqDashboard", level: "view" }],
     error: null,
@@ -101,6 +115,23 @@ describe("기준 시각", () => {
     expect((res.body as { asOf: string }).asOf).toBe(
       "2026-11-30T16:00:00.000Z",
     );
+  });
+});
+
+describe("1000곳이 넘는 기관", () => {
+  test("이름, id 순으로 이어 읽어 전부 준다", async () => {
+    const many = Array.from({ length: 1005 }, (_, i) =>
+      overviewRow({ tenant_id: `t-${String(i).padStart(4, "0")}` }),
+    );
+    kit.state.rpc.fn_hq_tenant_overview = () => ({ data: many, error: null });
+
+    const res = await get();
+
+    const { items } = res.body as { items: { tenantId: string }[] };
+    expect(items.map((row) => row.tenantId)).toEqual(
+      many.map((row) => row.tenant_id),
+    );
+    expect(kit.rpcOrders.slice(0, 2)).toEqual(["name", "tenant_id"]);
   });
 });
 

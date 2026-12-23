@@ -2,6 +2,11 @@
 // POST 는 edit 로 fn_create_tenant 를 관리자 본인 토큰 클라이언트로 불러 새 기관을 만든다(최고 관리자 게이트와 created_by 가 auth.uid() 를 쓴다).
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  createSectionAdmin,
+  createSectionDb,
+  type SectionDb,
+} from "#api/_lib/admin-sections/sectionTestKit.js";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
   createFakeAdmin,
@@ -16,6 +21,8 @@ const kit = vi.hoisted(() => ({
   userState: null as unknown as KitState,
   userClientTokens: [] as string[],
   hqTenantAdmin: true,
+  // 여기 둔 테이블만 정렬, range, 1000행 상한을 흉내 내는 메모리 DB 가 읽는다.
+  db: null as unknown as SectionDb,
 }));
 
 vi.mock("#api/_lib/supabaseAdmin.js", () => ({
@@ -24,7 +31,7 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
     return "";
   },
   isSupabaseConfigError: () => false,
-  createSupabaseAdmin: () => createFakeAdmin(kit.state),
+  createSupabaseAdmin: () => createSectionAdmin(kit.state, kit.db),
 }));
 
 vi.mock("#api/_lib/supabaseUser.js", () => ({
@@ -86,6 +93,7 @@ beforeEach(() => {
   kit.userClientTokens.length = 0;
   kit.userState = createKitState();
   kit.state = createKitState();
+  kit.db = createSectionDb({});
   kit.state.user = { id: "hq-1", email: "hq@example.com" };
   kit.state.rows.profiles = () => ({ role: "admin" });
   grant("view");
@@ -120,8 +128,32 @@ describe("GET /api/admin/tenants", () => {
     expect(r.body).toEqual({ items: [TENANT_ROW], graceDays: 30 });
     expect(r.headers["cache-control"]).toBe("no-store");
     expect(tenantListSchema.safeParse(r.body).success).toBe(true);
-    const read = kit.state.reads.find((x) => x.table === "tenants");
-    expect(read?.orderBy).toEqual({ column: "created_at", ascending: false });
+    expect(
+      kit.state.orders
+        .filter((x) => x.table === "tenants")
+        .map((x) => x.column),
+    ).toEqual(["created_at", "id"]);
+  });
+
+  // PostgREST 는 한 번에 1000행까지만 주므로 그 뒤의 행도 이어 읽어야 한다.
+  test("기관이 1000곳이 넘어도 최신순, 같은 시각은 id 순으로 전부 준다", async () => {
+    const many = Array.from({ length: 1005 }, (_, i) => ({
+      ...TENANT_ROW,
+      id: `t-${String(1004 - i).padStart(4, "0")}`,
+      created_at: `2026-11-0${1 + (i % 5)}T00:00:00Z`,
+    }));
+    kit.db = createSectionDb({ tenants: many });
+    const expected = [...many]
+      .sort(
+        (a, b) =>
+          b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id),
+      )
+      .map((row) => row.id);
+
+    const r = await get();
+
+    const { items } = r.body as { items: { id: string }[] };
+    expect(items.map((row) => row.id)).toEqual(expected);
   });
 
   test("hqTenantAdmin 이 켜져 있으면 계약 칼럼까지 읽는다", async () => {

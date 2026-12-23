@@ -7,6 +7,7 @@
 // 최고 관리자 전용 메뉴라 읽기도 최고 관리자만 된다(판정은 admin() 가드의 permission).
 // 응답 모양은 shared/staff/contract.ts 를 따른다.
 
+import { fetchAllRows } from "#api/_lib/console/paging.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
@@ -28,19 +29,23 @@ export const staff = adminFactory
   .get("/", guard, async (c) => {
     const supabase = c.var.supabaseAdmin;
     const [directory, roles, resources] = await Promise.all([
-      supabase
-        .from("admin_member_directory")
-        .select("*")
-        .order("invited_at", { ascending: false }),
+      fetchAllRows((from, to) =>
+        supabase
+          .from("admin_member_directory")
+          .select("*")
+          .order("invited_at", { ascending: false })
+          .order("profile_id")
+          .range(from, to),
+      ),
       supabase.from("admin_roles").select("id, name, is_super").order("name"),
       readResources(supabase),
     ]);
-    if (directory.error || roles.error || resources.error) {
+    if (roles.error || resources.error) {
       throw new Error("staff list read failed");
     }
     // 실효 권한의 판정은 DB 함수 한 곳에만 있다(상세 화면과 같다). 관리자 수는 직원 수라 사람마다 부른다.
     const items = await mapBounded(
-      directory.data ?? [],
+      directory,
       PERMISSION_READ_LIMIT,
       async (row) => {
         const effective = await supabase.rpc("fn_admin_effective_permissions", {

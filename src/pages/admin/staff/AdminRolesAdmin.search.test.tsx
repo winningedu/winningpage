@@ -108,3 +108,15 @@ test("입력한 검색어는 주소의 q 에 써지고 비우면 지워진다", 
   });
   expect(router.state.location.search).toBe("");
 });
+
+test("초성으로 검색하면 맞는 권한 묶음만 남는다", async () => {
+  renderRoles();
+  await screen.findByText("운영팀");
+
+  fireEvent.change(screen.getByLabelText("권한 묶음 검색"), {
+    target: { value: "ㅈㅁㅌ" },
+  });
+
+  expect(screen.getByText("재무팀")).toBeInTheDocument();
+  expect(screen.queryByText("운영팀")).not.toBeInTheDocument();
+});

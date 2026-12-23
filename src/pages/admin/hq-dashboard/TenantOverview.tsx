@@ -53,6 +53,7 @@ import { toastWarning } from "@/pages/admin/shared/adminToast";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { AdminLineSkeleton } from "@/pages/admin/shared/skeletons/AdminLineSkeleton";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
+import { useTypedKeyword } from "@/pages/admin/shared/useKeywordParam";
 
 const INCLUDE_PARAM = "includeInternal";
 const RESOURCE_KEY = "hqDashboard";
@@ -164,6 +165,7 @@ export default function TenantOverview({
   const [searchParams, setSearchParams] = useSearchParams();
   const includeInternal = searchParams.get(INCLUDE_PARAM) === "1";
   const params = readTenantTableParams(searchParams);
+  const [keyword, setKeyword] = useTypedKeyword(params.q);
   const { requestAccess, gate } = useSensitiveActionGate();
 
   const summary = useQuery({
@@ -195,7 +197,7 @@ export default function TenantOverview({
       ),
     [rows],
   );
-  const table = applyTenantTable(rows, params);
+  const table = applyTenantTable(rows, { ...params, q: keyword });
 
   /** 값이 비면 키를 지운다. 필터가 바뀌면 쪽은 1로 돌아간다. */
   function update(changes: Record<string, string | null>, keepPage = false) {
@@ -316,8 +318,11 @@ export default function TenantOverview({
           <Input
             aria-label="기관 검색"
             placeholder="기관 이름"
-            value={params.q}
-            onChange={(e) => update({ [PARAM.q]: e.target.value })}
+            value={keyword}
+            onChange={(e) => {
+              setKeyword(e.target.value);
+              update({ [PARAM.q]: e.target.value });
+            }}
             className="h-9 w-56 px-3 text-sm"
           />
           <NativeSelect

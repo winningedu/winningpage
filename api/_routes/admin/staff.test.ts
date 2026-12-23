@@ -1,20 +1,28 @@
 // GET /api/admin/staff 계약 검증. 최고 관리자 전용 메뉴(adminMembers)라 일반 관리자는 읽기도 403 이다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  createSectionAdmin,
+  createSectionDb,
+  type SectionDb,
+} from "#api/_lib/admin-sections/sectionTestKit.js";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
-  createFakeAdmin,
   createKitState,
   type KitState,
 } from "#api/_lib/console/consoleTestKit.js";
 import { staffListSchema } from "#shared/staff/contract.js";
 
-const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
+const kit = vi.hoisted(() => ({
+  state: null as unknown as KitState,
+  // 여기 둔 테이블만 정렬, range, 1000행 상한을 흉내 내는 메모리 DB 가 읽는다.
+  db: null as unknown as SectionDb,
+}));
 
 vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("#api/_lib/supabaseAdmin.js")>()),
   isSupabaseConfigError: () => false,
-  createSupabaseAdmin: () => createFakeAdmin(kit.state),
+  createSupabaseAdmin: () => createSectionAdmin(kit.state, kit.db),
 }));
 
 import { app } from "#api/_routes/app.js";
@@ -68,6 +76,7 @@ let resourceFilters: Record<string, unknown>;
 
 beforeEach(() => {
   kit.state = createKitState();
+  kit.db = createSectionDb({});
   kit.state.user = { id: "hq-1", email: "hq@t.local" };
   kit.state.rows.profiles = () => ({ role: "admin" });
   kit.state.rows.admin_member_directory = () => DIRECTORY;
@@ -84,6 +93,28 @@ afterEach(() => {
 });
 
 describe("GET /api/admin/staff", () => {
+  // PostgREST 는 한 번에 1000행까지만 주므로 그 뒤의 행도 이어 읽어야 한다.
+  test("관리자가 1000명이 넘어도 최근 초대순, 같은 시각은 id 순으로 전부 준다", async () => {
+    const many = Array.from({ length: 1005 }, (_, i) => ({
+      profile_id: `p-${String(1004 - i).padStart(4, "0")}`,
+      invited_at: `2026-11-0${1 + (i % 5)}`,
+    }));
+    kit.db = createSectionDb({ admin_member_directory: many });
+    memberPermissions({});
+    const expected = [...many]
+      .sort(
+        (a, b) =>
+          b.invited_at.localeCompare(a.invited_at) ||
+          a.profile_id.localeCompare(b.profile_id),
+      )
+      .map((row) => row.profile_id);
+
+    const r = await get();
+
+    const { items } = r.body as { items: { profile_id: string }[] };
+    expect(items.map((row) => row.profile_id)).toEqual(expected);
+  });
+
   test("최고 관리자가 아니면 edit 권한이 있어도 403 이고 아무것도 읽지 않는다", async () => {
     superAdmin(false);
 
@@ -161,10 +192,11 @@ describe("GET /api/admin/staff", () => {
 
     const read = (table: string) =>
       kit.state.reads.find((x) => x.table === table);
-    expect(read("admin_member_directory")?.orderBy).toEqual({
-      column: "invited_at",
-      ascending: false,
-    });
+    expect(
+      kit.state.orders
+        .filter((x) => x.table === "admin_member_directory")
+        .map((x) => x.column),
+    ).toEqual(["invited_at", "profile_id"]);
     expect(read("admin_roles")?.orderBy).toEqual({
       column: "name",
       ascending: true,
