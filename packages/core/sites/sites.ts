@@ -31,6 +31,14 @@ export interface SiteConfig {
     companyEmpty: string;
     noticeEmpty: string;
   };
+  // 아이디 찾기 화면의 제목.
+  findAccountTitle: string;
+  // 학생이 발급하고 학부모가 입력하는 연결 코드의 이름. 학적 스위치와 별개다.
+  linkCodeName: string;
+  // 학생 내 정보 탭의 코드 줄 라벨.
+  ownLinkCodeLabel: string;
+  // 로그인 화면과 카카오 연결 화면의 비밀번호 찾기 링크 글자.
+  findPasswordLabel: string;
   // 사이트별 기능 노출 스위치 - 화면마다 사이트 키를 비교하지 않고 이 값 하나로 판정한다.
   features: {
     // 프리미엄(컨설팅 프로그램 6종 + 프리미엄 이용 신청)의 메뉴, 카드, 라우트 노출 여부.
@@ -46,7 +54,8 @@ export interface SiteConfig {
     bannerEmptyNotice: boolean;
     // B2B 메뉴 트리(목표성장서비스, 수행심화서비스, 입시정보, 고객안내)를 fallback으로 쓸지. false면 위닝 트리.
     b2bMenu: boolean;
-    // 서비스 막힘을 기관 설정 문구(결정 99)로 보여주고 구매, 이용권 링크를 숨길지. false면 위닝의 결제 안내.
+    // 서비스 이용을 기관 계약과 기관별 한도로 관리할지. 켜면 서비스 막힘을 기관 설정 문구(결정 99)로 보여주고
+    // 구매, 이용권 링크를 숨기며, 이용권 조정 대신 학생 이용 한도를 조정하고 만료 회원 삭제를 연다(결정 98.13).
     tenantServiceGate: boolean;
     // 학생 가입을 소속 확인 5단계(학교 가입)로 받을지. false면 위닝 가입 흐름.
     schoolSignup: boolean;
@@ -76,6 +85,16 @@ export interface SiteConfig {
     footerSocialLinks: boolean;
     // 학부모 가입에서 소속코드를 필수로 받을지. 서버 설정 require_tenant_on_signup과 맞춘다.
     signupTenantRequired: boolean;
+    // 문의 화면에 카카오톡 채팅 미리보기를 보일지.
+    kakaoChatPreview: boolean;
+    // 교사 콘솔의 담임 이외 화면과 엑셀에서 학생 이름을 가릴지(결정 8, 27, 41).
+    consoleNameMasking: boolean;
+    // 휴대폰 번호의 중복을 기관 안에서만 볼지. 켜면 한 번호에 기관이 다른 계정이 여럿일 수 있어 아이디 찾기가 계정마다 소속을 보여준다(결정 80).
+    tenantScopedPhone: boolean;
+    // 할인 쿠폰(마이페이지 쿠폰 탭, 가입 축하 쿠폰 안내)을 쓸지. 스쿨멘토에는 쿠폰이 없다(CPN-02#4, 결정 110).
+    coupons: boolean;
+    // 소속이 없는 학생을 기타 기관에 둘지. 켜면 학생은 소속 없음이 될 수 없고, 기타 소속 학생은 소속코드로 기관을 옮기며 반을 직접 정하지 않는다(결정 77, 96, 98).
+    catchAllTenant: boolean;
   };
   // 공용 푸터(SiteFooter)의 사이트별 표시.
   footer: {
@@ -146,6 +165,10 @@ export const SITES: Record<SiteKey, SiteConfig> = {
       brand: { logo: "/images/winning-logo-horizontal-white.svg" },
       copyright: "© All rights reserved.",
     },
+    findAccountTitle: "아이디(이메일)를 찾아드려요",
+    linkCodeName: "연결코드",
+    ownLinkCodeLabel: "내 연결코드",
+    findPasswordLabel: "비밀번호 찾기",
     features: {
       premium: true,
       callmentor: true,
@@ -168,6 +191,11 @@ export const SITES: Record<SiteKey, SiteConfig> = {
       teacherTerms: false,
       footerSocialLinks: true,
       signupTenantRequired: false,
+      kakaoChatPreview: true,
+      consoleNameMasking: false,
+      tenantScopedPhone: false,
+      coupons: true,
+      catchAllTenant: false,
     },
     company: {
       name: "주식회사 위닝에듀",
@@ -237,6 +265,10 @@ export const SITES: Record<SiteKey, SiteConfig> = {
       operatorLabel: "운영위탁",
       copyright: "Copyright © WINNING LOGIC. All rights reserved.",
     },
+    findAccountTitle: "이메일을 찾아드려요",
+    linkCodeName: "학생 고유코드",
+    ownLinkCodeLabel: "학생 고유코드",
+    findPasswordLabel: "비밀번호를 잊으셨나요?",
     features: {
       premium: false,
       callmentor: false,
@@ -260,6 +292,11 @@ export const SITES: Record<SiteKey, SiteConfig> = {
       teacherTerms: true,
       footerSocialLinks: false,
       signupTenantRequired: true,
+      kakaoChatPreview: false,
+      consoleNameMasking: true,
+      tenantScopedPhone: true,
+      coupons: false,
+      catchAllTenant: true,
     },
     company: {
       name: "주식회사 위닝로직",

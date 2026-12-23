@@ -176,10 +176,13 @@ export const sections = adminFactory
   // GET /:key/:id: 한 행 읽기(목록용 뷰가 아니라 table). PATCH: 수정(id 의 구간 밀기에서는 자기 행을 뺀다). DELETE: 삭제.
   .get("/:key/:id", rowGuard, async (c) => {
     const entry = sectionOf(c);
+    const columns = entry.readColumns
+      ?.filter((column) => !entry.listOnlyColumns.includes(column))
+      .join(", ");
     const { data, error } = await scopeToSection(
       c.var.supabaseAdmin
         .from(entry.table)
-        .select("*")
+        .select(columns ?? "*")
         .eq("id", c.req.param("id")),
       entry,
     ).maybeSingle();

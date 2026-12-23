@@ -74,7 +74,10 @@ export function buildListQuery(
 ) {
   let query = admin
     .from(entry.listTable ?? entry.table)
-    .select("*", count ? { count: "exact" } : undefined);
+    .select(
+      entry.readColumns?.join(", ") ?? "*",
+      count ? { count: "exact" } : undefined,
+    );
 
   if (entry.fixedCategories) {
     query = query.in("category", [...entry.fixedCategories]);

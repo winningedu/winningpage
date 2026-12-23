@@ -787,9 +787,9 @@ function MemberDetail({
     const isEnrollmentStudent =
       site.features.studentEnrollment &&
       String(member.member_type || "") === "student";
-    // 스쿨멘토의 학생은 소속만 비우면 학적이 옛 기관에 남는다. 기타 기관으로 옮겨 학적을 정리한다.
-    // 위닝은 소속 없음이 개인 회원이라, 서버가 올해 학적을 같이 지운다(아래 저장 API 그대로).
-    if (isEnrollmentStudent && site.key === "schoolmentor" && !nextId) {
+    // 기타 기관을 두는 사이트의 학생은 소속만 비우면 학적이 옛 기관에 남는다. 기타 기관으로 옮겨 학적을 정리한다.
+    // 두지 않는 사이트는 소속 없음이 개인 회원이라, 서버가 올해 학적을 같이 지운다(아래 저장 API 그대로).
+    if (isEnrollmentStudent && site.features.catchAllTenant && !nextId) {
       toastWarning(
         "학생은 소속 없음으로 바꿀 수 없어요. 「기타」로 옮겨 주세요.",
       );
@@ -797,7 +797,7 @@ function MemberDetail({
     }
 
     // 학생은 소속만이 아니라 학적도 옮겨야 새 기관 콘솔에 보인다. 학년과 반을 받는 이동 폼으로 보낸다.
-    // 학생이 아니거나 소속 없음(위닝)이면 아래 저장 API 그대로다.
+    // 학생이 아니거나 소속 없음이면 아래 저장 API 그대로다.
     const target = nextId
       ? tenants.find((tenant) => tenant.id === nextId)
       : undefined;

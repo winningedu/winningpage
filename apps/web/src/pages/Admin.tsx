@@ -1614,18 +1614,23 @@ export function AdminSectionRoute({ section }: { section: string }) {
     // 서버 원본이 필요한 섹션은 export 를 끝까지 받아 화면에 걸러진 행만 화면 순서로 담는다.
     if (config.serverExport) {
       const originals = new Map<unknown, AdminRow>();
+      // 환불 대장 뷰는 여러 원천을 합쳐 id 만으로는 줄이 겹친다.
+      const keyOf = (row: AdminRow) =>
+        row.source ? `${row.source}:${row.id}` : row.id;
       try {
         for (let from: number | null = 0; from !== null; ) {
           const chunk: Awaited<ReturnType<typeof fetchExportChunk>> =
             await fetchExportChunk(activeKey, from, "");
-          for (const row of chunk.items) originals.set(row.id, row);
+          for (const row of chunk.items) originals.set(keyOf(row), row);
           from = chunk.next;
         }
       } catch (error) {
         reportAdminError("CSV 내보내기 실패", error as Error);
         return;
       }
-      const picked = filteredRows.flatMap((row) => originals.get(row.id) ?? []);
+      const picked = filteredRows.flatMap(
+        (row) => originals.get(keyOf(row)) ?? [],
+      );
       downloadCsv(filename, picked, columnsOf(config));
       toastDownloaded();
       return;

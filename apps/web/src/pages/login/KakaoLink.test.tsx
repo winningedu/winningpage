@@ -20,6 +20,11 @@ vi.mock("@/config/site", () => ({
     get key() {
       return mocks.site;
     },
+    get findPasswordLabel() {
+      return mocks.site === "schoolmentor"
+        ? "비밀번호를 잊으셨나요?"
+        : "비밀번호 찾기";
+    },
     get brandName() {
       return mocks.site === "winning" ? "위닝에듀" : "스쿨멘토";
     },

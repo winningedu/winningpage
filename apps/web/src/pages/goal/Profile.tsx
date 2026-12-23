@@ -14,7 +14,7 @@ import {
 } from "@/components/goal/onboarding/steps/Step5MockExam";
 import { useAuth } from "@/context/AuthProvider";
 import { buildInitialState } from "@/context/GoalOnboardingContext";
-import type { MockState, NaesinState } from "@/lib/goal/types";
+import type { Grade, MockState, NaesinState } from "@/lib/goal/types";
 import type {
   GoalStudentPayload,
   SubmitGoalIntakeUpdateResult,
@@ -48,7 +48,10 @@ type GoalStudentResult =
         | "awaiting-cuts";
     };
 
-function gradeLabelToWire(label: string): "g1" | "g2" | "g3" {
+function gradeLabelToWire(label: string): NonNullable<Grade> {
+  if (label === "중1") return "m1";
+  if (label === "중2") return "m2";
+  if (label === "중3") return "m3";
   if (label === "고1") return "g1";
   if (label === "고2") return "g2";
   return "g3";
