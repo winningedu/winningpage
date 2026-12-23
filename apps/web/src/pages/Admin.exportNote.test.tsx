@@ -93,6 +93,7 @@ vi.mock("@/pages/admin/configs/admission", async (importOriginal) => {
 
 import { Toaster, toast } from "@/components/ui/toast";
 import { AdminSectionRoute } from "@/pages/Admin";
+import { fetchExportChunk } from "@/pages/admin/engine/api";
 import { TestQueryProvider } from "@/pages/admin/engine/testQuery";
 import { downloadCsv, downloadCsvText } from "@/pages/admin/shared/csvExport";
 
@@ -101,6 +102,7 @@ const DONE = "CSV 파일이 다운로드되었습니다. (Excel에서 바로 열
 function renderSection(
   section:
     | "admissionResults"
+    | "premiumConsults"
     | "refundRequests"
     | "refundLedger" = "admissionResults",
 ) {
@@ -128,6 +130,16 @@ afterEach(() => {
   vi.clearAllMocks();
   vi.restoreAllMocks();
 });
+
+async function downloadThroughGate() {
+  fireEvent.click(await screen.findByRole("button", { name: "엑셀 다운로드" }));
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.change(within(dialog).getByLabelText("사유 (필수)"), {
+    target: { value: "송금 확인" },
+  });
+  fireEvent.click(within(dialog).getByRole("button", { name: "확인" }));
+  await waitFor(() => expect(downloadCsv).toHaveBeenCalledTimes(1));
+}
 
 // 건수 줄 "전체 3건". 줄은 흐린 글자, 숫자만 강조색이다.
 function expectCountLine() {
@@ -210,4 +222,53 @@ describe("Admin 서버 페이지네이션 내보내기 안내", () => {
       expect(screen.queryByText(DONE)).not.toBeInTheDocument();
     },
   );
+
+  // 정정 한 건은 뷰에서 같은 id 의 두 줄(corrected, correction)이 된다.
+  it("refundLedger 는 id 가 같은 줄을 source 로 가려 화면 순서로 한 번씩 담는다", async () => {
+    const listed = [
+      { id: 7, source: "corrected", refund_amount: 50000 },
+      { id: 7, source: "correction", refund_amount: -50000 },
+      { id: 7, source: "request", refund_amount: 30000 },
+      { id: 7, source: "manual", refund_amount: 20000 },
+    ].map((row) => ({ ...row, reason_label: `목록 ${row.source}` }));
+    const exported = [...listed]
+      .reverse()
+      .map((row) => ({ ...row, reason_label: `원본 ${row.source}` }));
+    state.rows = listed;
+    vi.mocked(fetchExportChunk).mockResolvedValueOnce({
+      items: exported,
+      next: null,
+    });
+    renderSection("refundLedger");
+    await screen.findByText("목록 manual");
+
+    await downloadThroughGate();
+
+    expect(vi.mocked(downloadCsv).mock.calls[0]?.[1]).toEqual(
+      [...exported].reverse(),
+    );
+  });
+
+  it("source 가 없는 premiumConsults 는 id 로 원본 줄을 골라 화면 순서로 담는다", async () => {
+    state.rows = [
+      { id: "c1", name: "김**" },
+      { id: "c2", name: "이**" },
+    ];
+    const exported = [
+      { id: "c2", name: "이원본" },
+      { id: "c1", name: "김원본" },
+    ];
+    vi.mocked(fetchExportChunk).mockResolvedValueOnce({
+      items: exported,
+      next: null,
+    });
+    renderSection("premiumConsults");
+    await screen.findByText("김**");
+
+    await downloadThroughGate();
+
+    expect(vi.mocked(downloadCsv).mock.calls[0]?.[1]).toEqual(
+      [...exported].reverse(),
+    );
+  });
 });
