@@ -17,6 +17,7 @@ import {
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { reportAdminError } from "@/pages/admin/shared/adminErrors";
 import { ActionButton, Select } from "@/pages/admin/shared/formFields";
+import { matchesKeyword } from "@/pages/admin/shared/matchesKeyword";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 import { useKeywordParam } from "@/pages/admin/shared/useKeywordParam";
 import { fetchStaffList, staffKeys } from "@/pages/admin/staff/api";
@@ -100,14 +101,13 @@ function MemberList({ config }: AdminMembersAdminProps) {
   }, [list.error, config.title]);
 
   const filteredRows = useMemo(() => {
-    const q = keyword.trim().toLowerCase();
     return rows.filter(
       (row) =>
         holdsPermission(row, menuFilter, levelFilter) &&
-        (!q ||
-          `${row.member_name || ""} ${row.department || ""} ${row.member_email || ""}`
-            .toLowerCase()
-            .includes(q)),
+        matchesKeyword(
+          `${row.member_name || ""} ${row.department || ""} ${row.member_email || ""}`,
+          keyword,
+        ),
     );
   }, [rows, keyword, menuFilter, levelFilter]);
 

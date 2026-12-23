@@ -169,3 +169,15 @@ test("메뉴만 고르면 그 메뉴에 들어갈 수 있는 사람이 남고, �
   pick("메뉴 필터", "");
   expect(shownNames()).toEqual(["김관리", "이운영", "박초대"]);
 });
+
+test("초성으로 검색하면 맞는 사람만 남는다", async () => {
+  renderMembers();
+  await screen.findByText("김관리");
+
+  fireEvent.change(screen.getByLabelText("관리자 검색"), {
+    target: { value: "ㅇㅇㅇ" },
+  });
+
+  expect(screen.getByText("이운영")).toBeInTheDocument();
+  expect(screen.queryByText("김관리")).not.toBeInTheDocument();
+});

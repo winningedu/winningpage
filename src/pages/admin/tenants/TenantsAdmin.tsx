@@ -32,6 +32,7 @@ import {
   Select,
   TextInput,
 } from "@/pages/admin/shared/formFields";
+import { matchesKeyword } from "@/pages/admin/shared/matchesKeyword";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 import { useKeywordParam } from "@/pages/admin/shared/useKeywordParam";
@@ -320,9 +321,8 @@ function TenantList({ config }: TenantsAdminProps) {
   const hq = site.features.hqTenantAdmin;
 
   const filteredRows = useMemo(() => {
-    const q = keyword.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter((row) => row.name.toLowerCase().includes(q));
+    if (!keyword.trim()) return rows;
+    return rows.filter((row) => matchesKeyword(row.name, keyword));
   }, [rows, keyword]);
 
   function openCreate() {

@@ -125,3 +125,15 @@ test("2쪽에서 검색해도 찾은 행이 보인다", async () => {
     await screen.findByRole("cell", { name: "김태운" }),
   ).toBeInTheDocument();
 });
+
+test("초성으로 검색하면 맞는 행만 남는다", async () => {
+  const { input } = await renderScreen([MEMBERS]);
+  await screen.findByRole("cell", { name: "회원0" });
+
+  type(input, "ㄱㅌㅇ");
+
+  await waitFor(() =>
+    expect(screen.queryByRole("cell", { name: "회원0" })).toBeNull(),
+  );
+  expect(screen.getByRole("cell", { name: "김태운" })).toBeInTheDocument();
+});

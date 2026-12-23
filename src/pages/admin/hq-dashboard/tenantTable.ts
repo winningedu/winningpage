@@ -7,6 +7,7 @@ import type {
   HqTenantRow,
   HqUsageRow,
 } from "@/pages/admin/hq-dashboard/api";
+import { matchesKeyword } from "@/pages/admin/shared/matchesKeyword";
 
 interface TenantTableView {
   filtered: HqTenantRow[];
@@ -87,12 +88,11 @@ export function applyTenantTable(
   rows: HqTenantRow[],
   params: TenantTableState,
 ): TenantTableView {
-  const q = params.q.trim().toLowerCase();
   const sign = params.dir === "desc" ? -1 : 1;
   const filtered = rows
     .filter(
       (row) =>
-        (q === "" || row.name.toLowerCase().includes(q)) &&
+        matchesKeyword(row.name, params.q) &&
         (params.status === null || row.contractStatus === params.status) &&
         (params.org === null || row.orgType === params.org),
     )

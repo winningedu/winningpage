@@ -118,6 +118,14 @@ describe("applyTenantTable", () => {
     ).toEqual(["a", "c"]);
   });
 
+  test("이름을 초성으로도 거른다", () => {
+    expect(
+      applyTenantTable(rows, params("tenantQ=ㄷㅇㄱ")).filtered.map(
+        (r) => r.tenantId,
+      ),
+    ).toEqual(["c"]);
+  });
+
   test("숫자 열은 숫자로 정렬하고 내림차순도 된다", () => {
     expect(
       applyTenantTable(rows, params("tenantSort=studentCount")).filtered.map(

@@ -21,6 +21,7 @@ import type {
 import { AdminTable } from "@/pages/admin/shared/AdminEngine";
 import { toastWarning } from "@/pages/admin/shared/adminToast";
 import { downloadCsv, searchable } from "@/pages/admin/shared/csvExport";
+import { matchesKeyword } from "@/pages/admin/shared/matchesKeyword";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 import { useKeywordParam } from "@/pages/admin/shared/useKeywordParam";
@@ -50,9 +51,8 @@ export default function MentorApplicationList({
   );
 
   const filteredRows = useMemo(() => {
-    const q = keyword.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter((row) => searchable(row).includes(q));
+    if (!keyword.trim()) return rows;
+    return rows.filter((row) => matchesKeyword(searchable(row), keyword));
   }, [rows, keyword]);
 
   function setPage(next: number) {

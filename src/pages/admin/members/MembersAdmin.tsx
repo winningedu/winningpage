@@ -75,6 +75,7 @@ import {
   Textarea,
   TextInput,
 } from "@/pages/admin/shared/formFields";
+import { matchesKeyword } from "@/pages/admin/shared/matchesKeyword";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
@@ -306,13 +307,12 @@ function MemberList({ config }: MembersAdminProps) {
   }, [list.error, config.title]);
 
   const filteredRows = useMemo(() => {
-    const q = keyword.trim().toLowerCase();
     return rows.filter((row) => {
       if (memberType && String(row.member_type || "") !== memberType) {
         return false;
       }
-      if (!q) return true;
-      return searchable(row).includes(q);
+      if (!keyword.trim()) return true;
+      return matchesKeyword(searchable(row), keyword);
     });
   }, [rows, keyword, memberType]);
 
