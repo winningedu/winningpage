@@ -6,6 +6,8 @@ import path from "node:path";
 import { describe, expect, test } from "vitest";
 import { isAuthMiddleware, routeAuth } from "#api/_lib/hono/admin.js";
 import { app } from "#api/_routes/app.js";
+import { cron60 } from "#api/_routes/cron/app-60.js";
+import { cron300 } from "#api/_routes/cron/app-300.js";
 
 const methodRoutes = app.routes.filter((route) => route.method !== "ALL");
 const routePaths = [...new Set(methodRoutes.map((route) => route.path))];
@@ -111,7 +113,10 @@ describe("라우트 표", () => {
 const REPO_ROOT = path.join(import.meta.dirname, "../../..");
 const vercelJson = JSON.parse(
   fs.readFileSync(path.join(REPO_ROOT, "vercel.json"), "utf8"),
-) as { rewrites: { source: string; destination: string }[] };
+) as {
+  rewrites: { source: string; destination: string }[];
+  crons: { path: string }[];
+};
 const apiRewrites = vercelJson.rewrites
   .filter((rewrite) => rewrite.source.startsWith("/api/"))
   .map((rewrite) => ({
@@ -312,6 +317,48 @@ describe("모르는 /api 경로", () => {
   );
 });
 
+// 크론 경로는 두 함수로 간다. growth-resume 은 다른 실행이 이어받는 시간(CLAIM_STALE_SECONDS 120초)이
+// 함수가 60초 안에 끝난다는 전제라 60초 쪽에 둔다. rewrite 가 빠지면 catch-all 이 api/app 으로 보내 조용히 404 다.
+const CRON_APPS = { "/api/cron-300": cron300, "/api/cron-60": cron60 };
+const CRON_60_PATHS = [
+  "/api/cron/growth-resume",
+  "/api/performance/cleanup-attachments",
+  "/api/performance/embed-session-vectors",
+];
+const cronPaths = vercelJson.crons.map((cron) => cron.path);
+const dispatcherPaths = (dispatcher: typeof cron60) =>
+  dispatcher.routes.map((route) => route.path);
+const destinationFor = (cronPath: string) =>
+  CRON_60_PATHS.includes(cronPath) ? "/api/cron-60" : "/api/cron-300";
+
+describe("크론 진입 함수", () => {
+  test("두 분배기의 경로를 합치면 vercel.json crons 경로와 같다", () => {
+    expect(Object.values(CRON_APPS).flatMap(dispatcherPaths).sort()).toEqual(
+      [...cronPaths].sort(),
+    );
+  });
+
+  test.each(cronPaths)(
+    "%s 는 rewrite 로 맞는 함수에 가고 그 분배기에 있다",
+    (cronPath) => {
+      const destination = destinationFor(cronPath);
+      expect(destinationOf(cronPath)).toBe(destination);
+      expect(dispatcherPaths(CRON_APPS[destination])).toContain(cronPath);
+    },
+  );
+
+  test.each(cronPaths)(
+    "%s 는 분배기를 거쳐도 비밀값이 없으면 401, HEAD 는 405 다",
+    async (cronPath) => {
+      const dispatcher = CRON_APPS[destinationFor(cronPath)];
+      expect((await dispatcher.request(cronPath)).status).toBe(401);
+      expect(
+        (await dispatcher.request(cronPath, { method: "HEAD" })).status,
+      ).toBe(405);
+    },
+  );
+});
+
 describe("api/ 직속 진입 함수", () => {
   const apiDir = path.join(REPO_ROOT, "api");
   const listFiles = (dir: string): string[] =>
@@ -323,18 +370,15 @@ describe("api/ 직속 진입 함수", () => {
           : [path.join(dir, entry.name)],
       );
 
-  test("Hono 진입 함수, 크론 대상, report-pdf 외에는 두지 않는다", () => {
-    const crons = (vercelJson as unknown as { crons: { path: string }[] })
-      .crons;
+  test("Hono 진입 함수(크론 분배기 포함)와 report-pdf 외에는 두지 않는다", () => {
     const allowed = [
       "app.ts",
       "app-30.ts",
       "app-60.ts",
+      "cron-300.ts",
+      "cron-60.ts",
       // Chromium 메모리를 AI 핸들러와 한 인스턴스에서 나눠 쓰지 않는다
       "report-pdf.ts",
-      ...crons.map(
-        ({ path: cronPath }) => `${cronPath.replace(/^\/api\//, "")}.ts`,
-      ),
     ];
     const standalone = listFiles(apiDir)
       .map((file) => path.relative(apiDir, file).split(path.sep).join("/"))
