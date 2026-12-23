@@ -72,6 +72,24 @@ pnpm monorepo (`pnpm-workspace.yaml`: `apps/*`, `packages/*`, `scripts`, `tests`
 - pnpm only. Never run npm install or yarn.
 - No fallback constants. Missing data means do not render, or surface an error.
 
+## Lists (owner decision 2026-12-23)
+
+새 목록은 처음부터 이 규칙을 지킨다. 아직 옮기지 않은 목록은 그 목록을 옮기는 PR 에서 맞춘다. 행 수나 응답 크기로 예외를 두지 않는다.
+
+1. 검색, 필터, 정렬, 건수, 쪽 나눔은 DB 가 한다. 전부 읽어 메모리에서 `paginate`, `slice`, `filter` 하지 않는다.
+2. 쪽은 쪽 번호와 `count: "exact"` 로 나눈다. 커서와 무한 스크롤은 쓰지 않는다. 서버는 `apps/api/_lib/db/readPage.ts` 로 읽는다.
+3. 정렬은 그 목록의 유일한 열(보통 `id`)로 끝난다.
+4. 목록 응답에는 화면이 쓰는 열만 이름을 적어 담는다. 전체 행이 필요하면 한 행 조회로 따로 받는다.
+5. 가리지 않는 열은 `keywordOr`(`apps/api/_lib/db/koreanPattern.ts`)로 찾는다. 숫자 열은 `eq` 다. 검색할 열은 목록마다 적고 안내 문구를 거기에 맞춘다. 검색어는 `packages/shared/common/keyword.ts` 로 25자까지 자른다.
+6. 가리는 열은 화면에 보이는 값만 찾는다. 전화는 뒤 4자리이고, 7자리 미만 번호와 가린 이메일은 찾지 않는다.
+7. 쪽 번호는 주소에 두고 `packages/shared/common/pagination.ts` 로 읽는다. 한 화면에 표가 둘이면 키를 나눈다. 검색어나 필터를 바꾸면 한 번의 이동으로 1쪽이 된다. 없는 쪽이면 서버는 200, 빈 `items`, 실제 `total` 을 주고 화면은 1쪽으로 옮긴다.
+8. 검색 요청은 입력이 300 ms 멈춘 뒤 보낸다. 새 쪽이 올 때까지 이전 쪽을 흐리게 두고(`keepPreviousData`), 스켈레톤은 처음 열 때만 보인다.
+9. CSV 와 엑셀은 서버가 같은 조건으로 전체를 내보낸다. 가리는 열이 있으면 download 권한과 감사 기록을 거친다.
+10. 쪽 이동은 `apps/web/src/components/Pager.tsx` 하나를 쓴다. 한 쪽은 관리자 20행, 콘솔 50행, 고객 게시판 10행, 모집요강 15행이고 크기 선택 메뉴는 없다.
+11. 표 위의 요약, 탭 건수, 필터의 보기 목록은 받은 행에서 만들지 않고 따로 조회한다.
+12. 필터는 검색어와 같은 요청에 실어 서버가 건다. 날짜 기준은 요청의 시간대로 자른다. 화면과 라우트 선받기는 같은 조회 옵션 함수를 쓴다.
+13. 목록 응답을 통째로 받아 다른 일에 쓰는 화면은 그 목록에 쪽 나눔을 켜기 전에 한 행 조회나 보기 목록 조회로 떼어 낸다.
+
 ## DB
 
 - Migrations (`supabase/migrations/`) hold schema only. No data statements, including inside DO blocks (CI lint `scripts/check-migration-data-inserts.mjs`).
