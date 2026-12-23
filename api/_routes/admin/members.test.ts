@@ -86,6 +86,31 @@ describe("GET /api/admin/members", () => {
     ]);
   });
 
+  // 전 회원을 한 응답에 보내므로 화면이 쓰는 열만 읽는다(Vercel 응답 상한 4.5MB).
+  test("profiles 는 화면과 내려받기가 쓰는 열만 읽는다", async () => {
+    await get();
+
+    const read = kit.db.calls.find(
+      (c) => c.table === "profiles" && c.op === "select" && c.orders.length > 0,
+    );
+    expect(read?.columns?.split(", ")).toEqual([
+      "id",
+      "name",
+      "username",
+      "email",
+      "phone",
+      "landline",
+      "guardian_phone",
+      "member_type",
+      "member_category",
+      "birth_date",
+      "school_name",
+      "region",
+      "tenant_id",
+      "created_at",
+    ]);
+  });
+
   test("tenants 보기 권한이 없으면 tenant_name 은 null 이고 tenants 를 읽지 않는다", async () => {
     kit.db = seedMembersDb(kit.state, "view", TABLES);
 

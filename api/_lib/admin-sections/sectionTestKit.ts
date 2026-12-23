@@ -27,6 +27,8 @@ export interface SectionCall {
   limit?: number;
   count: boolean;
   values?: Row;
+  /** select(열 목록)에 준 문자열. 행은 거르지 않고 기록만 한다. */
+  columns?: string;
 }
 
 export interface SectionDb {
@@ -66,7 +68,8 @@ class Builder {
     db.calls.push(this.call);
   }
 
-  select(_columns?: string, options?: { count?: string }) {
+  select(columns?: string, options?: { count?: string }) {
+    if (columns !== undefined) this.call.columns = columns;
     if (this.call.op === "select") this.call.count = options?.count === "exact";
     else this.returning = true;
     return this;

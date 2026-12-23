@@ -3,7 +3,7 @@
 //
 // GET /api/admin/members
 //
-// 회원 목록(profiles 전체 열, 최신순)에 이용서비스(program_access 중 active 의 program_key 를 ", " 로 이은 값)와
+// 회원 목록(profiles 중 화면이 쓰는 열, 최신순)에 이용서비스(program_access 중 active 의 program_key 를 ", " 로 이은 값)와
 // 소속 이름(tenants.name)을 얹어 돌려준다. 예전에는 브라우저가 세 표를 직접 읽었고 경계는 members 보기 권한이었다.
 // 목록 화면이 회원 수만큼 쿼리하지 않도록 program_access 와 tenants 는 한 번씩만 읽는다.
 // 응답 모양은 shared/members/contract.ts 를 따른다. 목록의 연락처와 이메일은 가린다(A3).
@@ -33,6 +33,11 @@ const exportGuard = admin({
   audit: { action: "download" },
 });
 
+// 화면의 열 설정(src/pages/admin/configs/member.ts 의 columns)과 검색 안내(회원명, 아이디, 이메일, 연락처)를 따른다.
+// 전 회원을 한 응답에 보내므로 쓰지 않는 열은 싣지 않는다(Vercel 응답 상한 4.5MB).
+const LIST_COLUMNS =
+  "id, name, username, email, phone, landline, guardian_phone, member_type, member_category, birth_date, school_name, region, tenant_id, created_at";
+
 /** 목록과 내려받기가 같이 쓰는 행(가리지 않은 원본). */
 async function readMembers(
   supabase: SupabaseClient,
@@ -45,7 +50,7 @@ async function readMembers(
     fetchAllRows((from, to) =>
       supabase
         .from("profiles")
-        .select("*")
+        .select(LIST_COLUMNS)
         .order("created_at", { ascending: false })
         .order("id")
         .range(from, to),
