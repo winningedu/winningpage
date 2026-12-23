@@ -46,7 +46,7 @@
 //      ① 장당 10MB · 세션 합계 25MB · MIME 화이트리스트를 실측값으로 재판정하고,
 //      ② `performance_attachments.byte_size`/`mime_type`을 실측값으로 갱신하고,
 //      ③ 위반 객체는 remove + `ocr_status='failed'`로 닫는다.
-//    같은 저장소의 `api/_routes/mentor-apply.js:536-575`(`verifyUploadedProof`)와 같은 절차다.
+//    같은 저장소의 `apps/api/_routes/apply/mentor-apply.ts:536-575`(`verifyUploadedProof`)와 같은 절차다.
 //    §8.3 「업로드 시점 값만 신뢰. 클라이언트가 분석 요청에 실어 보내는 값은 무시」는
 //    그대로다 — 여기서 신뢰하는 것도 요청 본문이 아니라 **Storage 실측값**이다.
 //
@@ -655,7 +655,7 @@ export const analyzeGuide = userFactory
   .all("/", methodNotAllowed("POST"));
 
 /**
- * 각 첨부의 **실제** Storage 메타데이터를 읽는다(`api/_routes/mentor-apply.js:536-575` 절차).
+ * 각 첨부의 **실제** Storage 메타데이터를 읽는다(`apps/api/_routes/apply/mentor-apply.ts:536-575` 절차).
  *
  * 클라이언트가 upload-url에서 선언한 `byteSize`/`mimeType`이 아니라 Storage가 들고 있는
  * `size`/`contentType`을 돌려준다 — 선언값은 거짓말할 수 있어 믿지 않는다.

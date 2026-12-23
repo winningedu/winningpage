@@ -516,7 +516,7 @@ async function main() {
   let results;
 
   if (args["bundle-only"]) {
-    source = "번들 src/data/admissionHwpSections.json";
+    source = "번들 apps/web/src/data/admissionHwpSections.json";
     const corpusByCategory = buildBundleCorpus();
     results = CATEGORY_KEYS.map((key) =>
       measureCategory(key, corpusByCategory[key]),

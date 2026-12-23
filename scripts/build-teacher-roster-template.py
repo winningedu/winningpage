@@ -1,4 +1,4 @@
-# Regenerates public/templates/teacher-roster.xlsx (W15 teacher Excel bulk upload template).
+# Regenerates apps/web/public/templates/teacher-roster.xlsx (W15 teacher Excel bulk upload template).
 #
 #   uv run --with openpyxl python scripts/build-teacher-roster-template.py
 #
@@ -6,7 +6,7 @@
 # Row 2 is a school example, row 3 an academy example (fake names and numbers only).
 # 학년 accepts a list of six values, 반 is a text cell that must not contain the character 반 (custom formula),
 # 전화번호 is text so the leading 0 stays.
-# Keep the rules in step with judgeRows in api/_lib/console/teacherImport.ts.
+# Keep the rules in step with judgeRows in apps/api/_lib/console/teacherImport.ts.
 
 from pathlib import Path
 

@@ -1,5 +1,5 @@
 // 자기평가서 세션 화면의 서버 호출. 응답 모양은 zod 로 검증하고, 조회는 react-query 키로 묶는다.
-// 학생 검색은 shared/studentSearch.ts 를 쓴다.
+// 학생 검색은 apps/web/src/pages/admin/shared/studentSearch.ts 를 쓴다.
 
 import { queryOptions } from "@tanstack/react-query";
 import {

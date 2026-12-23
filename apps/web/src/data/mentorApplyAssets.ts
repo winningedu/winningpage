@@ -8,7 +8,7 @@
 //   키는 `apps/web/src/data/mentorApply.js` 의 MAJOR_CATEGORIES / BENEFITS / COUNSEL_FIELDS 의 `key` 와
 //   1:1로 맞췄다 — 카피 배열을 map 하면서 `MENTOR_ASSETS.majors[item.key]` 로 바로 꺼내 쓰라는 뜻이다.
 //
-// 경로는 전부 `public/` 기준 절대 경로(Vite 는 public 하위를 루트로 서빙)라 `/images/...` 로 시작한다.
+// 경로는 전부 `apps/web/public/` 기준 절대 경로(Vite 는 public 하위를 루트로 서빙)라 `/images/...` 로 시작한다.
 
 const BASE = "/images/mentor-apply";
 

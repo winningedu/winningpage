@@ -19,7 +19,7 @@ interface EnrollmentFormProps {
   onDone: () => void;
 }
 
-// 학적 학년 값(student_enrollments.grade CHECK, api/_lib/console/enrollmentInput.ts 와 같다).
+// 학적 학년 값(student_enrollments.grade CHECK, packages/core/console/enrollmentInput.ts 와 같다).
 const GRADES = SCHOOL_GRADES;
 
 const FIELD_CLASS =

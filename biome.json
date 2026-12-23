@@ -40,11 +40,11 @@
             "paths": {
               "@/components/ui/dialog": {
                 "importNames": ["DialogContent"],
-                "message": "DialogContent 대신 src/components/DialogContentBox.tsx의 DialogContentBox를 쓴다."
+                "message": "DialogContent 대신 apps/web/src/components/DialogContentBox.tsx의 DialogContentBox를 쓴다."
               },
               "@/components/ui/alert-dialog": {
                 "importNames": ["AlertDialogContent"],
-                "message": "AlertDialogContent 대신 src/components/DialogContentBox.tsx의 AlertDialogContentBox를 쓴다."
+                "message": "AlertDialogContent 대신 apps/web/src/components/DialogContentBox.tsx의 AlertDialogContentBox를 쓴다."
               }
             }
           }

@@ -19,7 +19,7 @@
 //   쓰기는 아니지만 행마다 임베딩 호출 비용이 드는 일괄 반영의 첫 단계라 edit 를 요구한다.
 //
 // 임베딩 호출이 행당 1회라 60초 상한 안에 끝나도록 화면은 작은 묶음으로 나눠 부른다.
-// 판단은 api/_lib/knowledge/dedupe.ts, 계약 검증은 knowledge-dedupe.test.ts.
+// 판단은 packages/core/knowledge/dedupe.ts, 계약 검증은 knowledge-dedupe.test.ts.
 
 import { detectKnowledgeDuplicates } from "@winning/core/knowledge/dedupe.js";
 import type { KnowledgeDedupeResult } from "@winning/shared/knowledge/contract.js";

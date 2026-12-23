@@ -55,7 +55,7 @@ type Response = z.output<typeof mentorApplyUploadUrlResponseSchema>;
 // ---------------------------------------------------------------------------
 // 발급 rate limit, in-memory, best-effort
 //
-// 이 엔드포인트 전용 시도 기록 테이블이 없다(이번 작업 범위가 api/_routes/mentor-apply.js
+// 이 엔드포인트 전용 시도 기록 테이블이 없다(이번 작업 범위가 apps/api/_routes/apply/mentor-apply.ts
 // 와 이 파일 두 개로 한정되어, 새 테이블, 새 공유 모듈을 만들지 않았다, 후속
 // 과제로 리포트에 남긴다). 그래서 함수 인스턴스 메모리에 있는 카운터로 막는다.
 // Vercel 서버리스는 콜드스타트마다, 그리고 동시 실행 인스턴스마다 메모리가

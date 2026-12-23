@@ -1,5 +1,5 @@
 // Hono 앱과 미들웨어의 Env 타입과 팩토리. 인증 모드마다 Env 하나와 팩토리 하나를 둔다(관리자, 로그인 사용자, 콘솔, 인증 없음, cron).
-// AdminEnv, UserEnv 는 DB 클라이언트를 담아 서버 전용이다. 브라우저와 나누는 것은 shared/ 의 요청, 응답 스키마다.
+// AdminEnv, UserEnv 는 DB 클라이언트를 담아 서버 전용이다. 브라우저와 나누는 것은 packages/shared/ 의 요청, 응답 스키마다.
 
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import type { AdminAuditAction } from "@winning/shared/access-log/contract.js";

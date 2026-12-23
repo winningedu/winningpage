@@ -50,7 +50,7 @@ import { cn } from "@/lib/utils";
 // 예전엔 여기서 "renderToStaticMarkup 은 prop 선언 순서대로 속성을 뱉는다"는
 // 이유로 스프레드 순서를 협상 불가로 못박았다. Base UI Dialog는 Portal로
 // 렌더되는데 renderToStaticMarkup은 포털을 지원하지 않는다(선례:
-// src/components/performance/step5/EvaluationReportModal.test.tsx 헤더 주석).
+// tests/src/components/performance/step5/EvaluationReportModal.test.tsx 헤더 주석).
 // 그래서 이 셸의 골든 검증도 SSR 바이트 비교에서 jsdom + @testing-library/react
 // 렌더 기반 구조 검증으로 전환했다(apps/web/src/pages/AdmissionGuidelines.modalShell.test.tsx).
 // 실제 DOM에서는 속성 삽입 순서가 아니라 최종 attribute 값만 의미가 있으므로

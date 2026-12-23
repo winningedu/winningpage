@@ -34,7 +34,7 @@
 // 방식(구 admission-modal-shell.ssr.json)은 더 이상 성립하지 않는다 —
 // Base UI Dialog는 Portal로 렌더하는데, react-dom/server의
 // renderToStaticMarkup은 포털을 지원하지 않는다(선례:
-// src/components/performance/step5/EvaluationReportModal.test.tsx 헤더 주석 —
+// tests/src/components/performance/step5/EvaluationReportModal.test.tsx 헤더 주석 —
 // "Portals are not currently supported by the server renderer"). 실측으로도
 // 확인했다: 이 컴포넌트를 Base UI로 옮긴 뒤 옛 harness로 렌더하면 포털
 // 서브트리가 통째로 빈 문자열이 된다.

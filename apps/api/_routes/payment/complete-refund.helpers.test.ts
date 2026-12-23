@@ -1,4 +1,4 @@
-// 환불 완료 처리(api/_routes/complete-refund.ts)의 순수 로직만 검증한다.
+// 환불 완료 처리(apps/api/_routes/payment/complete-refund.ts)의 순수 로직만 검증한다.
 //
 // 핸들러 전체(supabase 호출·토스 fetch)는 외부 I/O에 묶여 있어 여기서 돌리기
 // 어렵다 — zoom-webhook.test.ts와 같은 방침으로, 분리 가능한 순수 함수(기취소

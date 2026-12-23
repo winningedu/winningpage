@@ -11,7 +11,7 @@ export const PHONE_PURPOSE = "mentor_apply";
 // 인증 완료 후 제출까지 허용하는 시간. **명세에 수치가 없어 잡은 값이다.**
 // 폼이 길어(30개 필드) 인증을 먼저 하고 한참 뒤 제출하는 흐름이 정상이라 3분(코드
 // TTL)보다 훨씬 길게 잡았다. 너무 길면 인증 직후 자리를 뜬 사이 남이 제출하는 창이
-// 넓어지므로 30분에서 시작한다. api/_routes/mentor-apply-upload-url.js 의 업로드 URL 발급도
+// 넓어지므로 30분에서 시작한다. apps/api/_routes/apply/mentor-apply-upload-url.ts 의 업로드 URL 발급도
 // findValidPhoneVerification 을 통해 같은 TTL 을 쓴다, 별도로 맞출 필요가 없다.
 const VERIFIED_TTL_SECONDS = 30 * 60;
 
@@ -24,7 +24,7 @@ const notVerified = () =>
 
 /**
  * 유효한(= 소비되지 않았고 TTL 내인) 휴대폰 인증 레코드를 찾는다. **소비하지
- * 않는다**, api/_routes/mentor-apply-upload-url.js 가 이 함수를 그대로 가져다 쓴다.
+ * 않는다**, apps/api/_routes/apply/mentor-apply-upload-url.ts 가 이 함수를 그대로 가져다 쓴다.
  * upload-url 발급은 인증 여부만 확인하면 되고, 여기서 consumed_at 을 찍으면
  * 실제 제출(mentor-apply.js) 전에 인증이 소비돼 버려 정상 흐름이 막힌다
  * (team-lead 지시: "여기서 consumed_at 을 찍지는 마라").

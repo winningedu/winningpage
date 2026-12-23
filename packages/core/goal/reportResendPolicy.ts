@@ -7,7 +7,7 @@
 // 산술뿐인 순수 함수라 서버 전용 의존을 끌고 오지 않는다). apps/api/_lib/goal/reportSend.ts
 // 처럼 sendAndLog(→ aligo.ts → undici)까지 딸려오는 모듈을 프론트 번들에
 // 끌고 오지 않기 위해 상수·기준일 계산만 따로 뗐다
-// (api/_lib/performance/submission-chars.ts와 같은 원칙).
+// (packages/core/performance/submission-chars.ts와 같은 원칙).
 //
 // 기준일 = "기간 시작"이 아니라 "그 기간의 리포트가 실제로 자동 발송되는 날"이다.
 //   daily   — 그날 저녁(22:00 KST, apps/api/cron/daily-report.ts)에 나가므로 기준일은

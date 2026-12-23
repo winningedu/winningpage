@@ -8,7 +8,7 @@
 // Portal로 렌더하는데, entry:12의 원래 구현은 원본 파일의 vitest-environment 지시어(값:
 // node) + `renderToStaticMarkup`을 썼다 — react-dom/server의
 // renderToStaticMarkup은 포털을 지원하지 않아(선례:
-// src/components/performance/step5/EvaluationReportModal.test.tsx 헤더 주석)
+// tests/src/components/performance/step5/EvaluationReportModal.test.tsx 헤더 주석)
 // 렌더 결과가 조용히 빈 문자열이 되고, "메타 9필드 라벨이 전부 렌더된다"는
 // 이 게이트가 통째로 무력화된다(라벨 9개가 전부 없다고 실패하긴 하지만,
 // 원인은 "필드가 빠졌다"가 아니라 "포털이 안 뜬다"였다).

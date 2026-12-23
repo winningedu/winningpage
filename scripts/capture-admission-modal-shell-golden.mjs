@@ -225,7 +225,7 @@ async function buildHarnessBundle(harnessSource) {
       // 만나면 ESM 출력에서 터진다. 브라우저 번들러(vite)와 같은 ESM 진입점을
       // 쓰도록 mainFields 를 명시한다.
       mainFields: ["module", "main"],
-      // vite.config.js의 resolve.alias("@" -> src/)와 동일하게 맞춘다.
+      // vite.config.js의 resolve.alias("@" -> apps/web/src/)와 동일하게 맞춘다.
       alias: { "@": path.join(REPO_ROOT, "apps/web/src") },
       // react-dom도 external로 남긴다 — 아래서 jsdom 설치 후 이 프로세스가
       // 로드하는 react-dom(및 react-dom/client)과 같은 인스턴스여야 Base UI

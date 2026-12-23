@@ -1,5 +1,5 @@
 // Supabase Auth 가 유출된 비밀번호(HIBP)로 거부한 오류를 서버 라우트들이 같은 방식으로
-// 알아보고 같은 문구로 돌려주기 위한 공용 조각. api/ 는 src/ 를 import 할 수 없어
+// 알아보고 같은 문구로 돌려주기 위한 공용 조각. apps/api/ 는 apps/web/src/ 를 import 할 수 없어
 // apps/web/src/lib/pwnedPassword.ts 와 같은 문구를 여기에 따로 둔다. 둘을 같이 고친다.
 
 export const PASSWORD_PWNED_CODE = "PASSWORD_PWNED";

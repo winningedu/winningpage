@@ -1,7 +1,7 @@
 /**
  * 어드민 메뉴 권한 위에 얹는 규칙 (순수 함수, React 없음)
  *
- * 화면(apps/web/src/lib/adminPermissions.ts)과 서버(apps/api/_lib/adminPermission.ts)가 같은 규칙을 쓰도록 shared/ 에 둔다.
+ * 화면(apps/web/src/lib/adminPermissions.ts)과 서버(apps/api/_lib/adminPermission.ts)가 같은 규칙을 쓰도록 packages/shared/ 에 둔다.
  */
 
 /**

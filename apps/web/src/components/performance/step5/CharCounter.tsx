@@ -26,7 +26,7 @@
 //   `SubmissionForm` 파일 상단 4의 ⚠️ 항이 그 배선이다).
 interface CharCounterProps {
   /** 글자 수. 계산은 서버와 공유하는 `countFieldChars`가 하고
-   * (`api/_lib/performance/submission-chars.js`) 이 컴포넌트는 렌더만 한다. */
+   * (`packages/core/performance/submission-chars.ts`) 이 컴포넌트는 렌더만 한다. */
   count?: number;
   /** `aria-describedby` 연결용. */
   id?: string;

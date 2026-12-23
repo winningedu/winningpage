@@ -95,7 +95,7 @@ export const ADMIN_LOAD_ERROR_TEXT = "잠시 후 다시 시도해 주세요.";
 
 // 서버 problem code 별 문구. 예전 PostgREST/RPC 코드(42501, WC002, WC003, WC004, 23514)와 같은 문구다.
 const FORBIDDEN_TEXT = "관리자 권한이 없습니다.";
-// 키는 서버 problem code(shared/ 계약)다.
+// 키는 서버 problem code(packages/shared/ 계약)다.
 export const VOID_ERROR_TEXT: Record<string, string> = {
   [PROBLEM_CODE.FORBIDDEN]: FORBIDDEN_TEXT,
   [COUPON_ERROR.REDEMPTION_ALREADY_VOIDED]:

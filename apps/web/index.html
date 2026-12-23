@@ -38,9 +38,9 @@
       body,
       #root {
         margin: 0;
-        /* src/index.css body 규칙과 동일한 이유 — 320px 뷰포트에서 세로 스크롤바만큼
+        /* apps/web/src/index.css body 규칙과 동일한 이유 — 320px 뷰포트에서 세로 스크롤바만큼
            줄어든 실제 가용폭(100%)이 고정 320px보다 좁아져 가로 스크롤이 생긴다.
-           html 요소는 이 인라인 스타일에서만 min-width가 걸려 있어 src/index.css의
+           html 요소는 이 인라인 스타일에서만 min-width가 걸려 있어 apps/web/src/index.css의
            body 수정만으로는 해결되지 않았다. */
         min-width: min(320px, 100%);
         min-height: 100%;
@@ -48,9 +48,9 @@
       }
 
       body {
-        /* src/index.css body 규칙과 값을 바이트 단위로 동일하게 유지한다.
+        /* apps/web/src/index.css body 규칙과 값을 바이트 단위로 동일하게 유지한다.
            'Pretendard'(정적명)가 아니라 'Pretendard Variable'인 이유는
-           src/index.css의 동일 주석 참고 — 이름이 다르면 웹폰트가 매칭되지 않는다. */
+           apps/web/src/index.css의 동일 주석 참고 — 이름이 다르면 웹폰트가 매칭되지 않는다. */
         font-family:
           'Pretendard Variable',
           'Noto Sans KR',
@@ -62,7 +62,7 @@
         /* hidden이 아니라 clip인 이유: hidden은 body를 별도 스크롤 컨테이너로 만들어
            body 안 position: sticky가 문서(html) 스크롤이 아닌 body 자신을 기준으로
            붙어 버린다(목표관리 페이지 헤더 접힘, 2026-09-07). clip은 가로 넘침을
-           똑같이 잘라내면서 스크롤 컨테이너를 만들지 않는다. src/index.css 모바일
+           똑같이 잘라내면서 스크롤 컨테이너를 만들지 않는다. apps/web/src/index.css 모바일
            body 규칙과 같은 값. */
         overflow-x: clip;
       }

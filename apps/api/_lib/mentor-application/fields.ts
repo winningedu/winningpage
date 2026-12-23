@@ -33,7 +33,7 @@ interface FieldSpec {
 // 허용값 화이트리스트
 //
 // apps/web/src/data/mentorApply.js 의 옵션 상수와 **같은 값의 사본**이다. api/ 는 클라이언트
-// 번들과 분리된 서버리스 함수라 src/ 를 import 하지 않는 것이 이 저장소의 구조이므로
+// 번들과 분리된 서버리스 함수라 apps/web/src/ 를 import 하지 않는 것이 이 저장소의 구조이므로
 // 어쩔 수 없이 복제했다. 값의 정본은 DB CHECK 제약(sql, mentor_applications_*_check)
 // 이고, 셋 중 하나만 고치면 조용히 어긋나므로 **셋을 항상 함께** 고칠 것.
 // ---------------------------------------------------------------------------
@@ -192,7 +192,7 @@ const FIELD_SPECS: FieldSpec[] = [
   { key: "ineffective_method", kind: "text", required: true, max: 600 },
   { key: "situation_answer", kind: "text", required: true, max: 800 },
   { key: "tutoring_experience", kind: "text", required: false, max: 500 },
-  // 5. 증빙 서류, 파일 자체가 아니라 api/_routes/mentor-apply-upload-url.js 가 발급한 경로다.
+  // 5. 증빙 서류, 파일 자체가 아니라 apps/api/_routes/apply/mentor-apply-upload-url.ts 가 발급한 경로다.
   // 화면 필드 하나(증빙 서류 첨부)에 대응하므로 에러는 이 두 필드 모두 'proof_file'로
   // 흘려보낸다(MentorApplyForm.jsx SERVER_REASON_TO_FIELD 와 맞춘다).
   {
@@ -227,7 +227,7 @@ const OPTIONAL_AGREEMENTS = ["agree_marketing", "agree_ad"];
 // 유틸
 // ---------------------------------------------------------------------------
 
-// api/_routes/mentor-apply-upload-url.js 도 같은 트림 규칙으로 phone/fileName/contentType 을
+// apps/api/_routes/apply/mentor-apply-upload-url.ts 도 같은 트림 규칙으로 phone/fileName/contentType 을
 // 다뤄야 두 라우트의 "빈 값" 판정이 어긋나지 않는다.
 export function clean(value: unknown): string {
   return String(value ?? "").trim();

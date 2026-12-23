@@ -128,7 +128,7 @@ import { runDocEquivalenceVerification } from "./verify-admission-doc-equivalenc
 /**
  * importCell(admissionHtmlImport.ts)의 반환 판별합집합을 로컬로 재선언한다.
  * 원본 함수에 반환 타입 주석이 없어 skip/needsReview 분기의 classification이
- * string으로 widen되며 판별 유니온이 깨진다(src/ 수정 금지 제약이라 원본은
+ * string으로 widen되며 판별 유니온이 깨진다(apps/web/src/ 수정 금지 제약이라 원본은
  * 못 고친다) — 호출부에서 캐스트로 원래 의도한 판별 유니온을 복원한다.
  * @typedef {
  *   | { classification: "skip" }

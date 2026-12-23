@@ -1,4 +1,4 @@
-// RFC 9457 problem details 바디. api/ 와 src/ 가 함께 쓰므로 상대 import(.js)만 쓴다.
+// RFC 9457 problem details 바디. apps/api/ 와 apps/web/src/ 가 함께 쓰므로 상대 import(.js)만 쓴다.
 
 import { z } from "zod";
 export type ProblemFieldError = z.infer<typeof problemErrorSchema>;

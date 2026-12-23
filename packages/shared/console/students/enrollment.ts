@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { SCHOOL_GRADES } from "#shared/common/grades.js";
 
-// 값은 student_enrollments 의 grade, number CHECK 와 같다(api/_lib/console/enrollmentInput.ts 의 ENROLLMENT_GRADES 와 같은 목록).
+// 값은 student_enrollments 의 grade, number CHECK 와 같다(packages/core/console/enrollmentInput.ts 의 ENROLLMENT_GRADES 와 같은 목록).
 export const ENROLLMENT_REASONS = [
   "auto",
   "promotion",

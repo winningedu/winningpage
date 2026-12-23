@@ -8,7 +8,7 @@
 // Portal로 렌더하는데, meta:13의 원래 구현은 원본 파일의 vitest-environment 지시어(값:
 // node) + `renderToStaticMarkup`을 썼다 — react-dom/server의
 // renderToStaticMarkup은 포털을 지원하지 않아(선례:
-// src/components/performance/step5/EvaluationReportModal.test.tsx 헤더 주석)
+// tests/src/components/performance/step5/EvaluationReportModal.test.tsx 헤더 주석)
 // 렌더 결과가 조용히 빈 문자열이 되고, "두 URL 라벨과 기존 값이 렌더된다"는
 // 이 게이트가 통째로 무력화된다.
 //

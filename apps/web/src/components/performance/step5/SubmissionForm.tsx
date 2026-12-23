@@ -112,7 +112,7 @@ interface SubmissionFormProps {
 // ─────────────────────────────────────────────────────────────────────
 // 2. 100자 게이트 (§12.2 Q35) — 판정 함수를 **서버와 공유**한다
 // ─────────────────────────────────────────────────────────────────────
-// `checkFieldsMinLength`/`countFieldChars`는 `api/_lib/performance/submission-chars.js`
+// `checkFieldsMinLength`/`countFieldChars`는 `packages/core/performance/submission-chars.ts`
 // 원본 그대로다(`apps/web/src/lib/performance/submission.js`가 재수출). 사본을 만들면 "카운터는
 // 통과인데 서버가 400"이 생긴다 — §8.3이 「시안 카운터와 동일 계산식 공유」를 요구하는
 // 이유가 정확히 그것이다.

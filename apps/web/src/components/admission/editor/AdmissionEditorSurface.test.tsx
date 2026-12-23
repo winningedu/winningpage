@@ -190,7 +190,7 @@ describe("어드민 편집 전용 표면 CSS 격리 검증", () => {
   });
 
   test(`surf:5. '${EDIT_HOOK}' 클래스 부착이 ${TABLE_EDITOR_REL} 단 1회뿐이다(훅 중복 = 스코프 희석)`, () => {
-    // src/ 전수 스캔. 클래스로 **붙이는** 곳만 센다(주석 언급 제외).
+    // apps/web/src/ 전수 스캔. 클래스로 **붙이는** 곳만 센다(주석 언급 제외).
     const files: string[] = [];
     const walk = (dir: string) => {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

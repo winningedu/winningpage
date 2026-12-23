@@ -38,7 +38,7 @@ interface ManualInfoFormProps {
 //
 // ── 글자 수 상한 (QA 행 194 — 시안에는 없던 사후 확정 요구사항)
 //   무제한 자유서술이 과도하게 길어지는 것을 막기 위해 1000자로 제한한다
-//   (`GUIDE_FREETEXT_MAX_LENGTH`, `api/_lib/performance/guide-freetext.ts` —
+//   (`GUIDE_FREETEXT_MAX_LENGTH`, `packages/core/performance/guide-freetext.ts` —
 //   서버 `analyze-guide.ts`와 공유하는 단일 정본). STEP1 `BasicInfoForm`의
 //   `*_MAX_LENGTH` 관례(53행 주석)와 같이 네이티브 `maxLength`로 초과 입력 자체를
 //   막는다(잘라내기 아님). 카운터는 이 필드 전용 요구라 STEP5 `CharCounter`

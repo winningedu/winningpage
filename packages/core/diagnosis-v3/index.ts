@@ -1,4 +1,4 @@
-// Entry of the v3 diagnosis engine. Pure TS shared by api/ and src/: no
+// Entry of the v3 diagnosis engine. Pure TS shared by apps/api/ and apps/web/src/: no
 // React, clock, site config or Supabase; inputs arrive as arguments.
 
 import { buildPages, scoreEngine } from "#core/diagnosis-v3/report.js";

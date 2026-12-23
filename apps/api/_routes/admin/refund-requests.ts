@@ -2,7 +2,7 @@
 // 요청 검증과 응답 모양은 packages/shared/refund/contract.ts 를 따른다. 글자 그대로인 /badge, /cash-pending 은 /:id 보다 먼저 등록한다.
 // 상태 전이와 현금 환급 함수는 auth.uid() 로 is_admin() 과 처리자를 보므로 관리자 본인 토큰 클라이언트로 부른다.
 // 함수가 행을 잠그고 출발 상태를 확인하는 조건부 갱신이라 같은 요청을 두 번 보내도 두 번 바뀌지 않는다(두 번째는 409 WC036).
-// 카드 환불(토스 결제취소)은 api/_routes/complete-refund.ts 가 맡는다. 권한: 메뉴 refundRequests, GET 은 view, 쓰기는 edit.
+// 카드 환불(토스 결제취소)은 apps/api/_routes/payment/complete-refund.ts 가 맡는다. 권한: 메뉴 refundRequests, GET 은 view, 쓰기는 edit.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@winning/core/db/database.types.js";

@@ -20,7 +20,7 @@
 //   §5 는 자체 pt/pb → §6(softGray 밴드) 자체 pt/pb 142 → §7 은 자체 pt 88.
 //
 // ⚠ 문서 타이틀(document.title) 설정은 넣지 않았다. 이 저장소에는 페이지별 타이틀을 세팅하는
-//    공통 처리가 아예 없다(`grep -rn "document.title" src/` 결과 0건, PremiumApply 포함).
+//    공통 처리가 아예 없다(`grep -rn "document.title" apps/web/src/` 결과 0건, PremiumApply 포함).
 //    이 페이지만 넣으면 다른 페이지로 이동했을 때 타이틀이 남아 오히려 어긋난다.
 import BenefitSection from "@/components/mentorApply/BenefitSection";
 import CounselFieldSection from "@/components/mentorApply/CounselFieldSection";

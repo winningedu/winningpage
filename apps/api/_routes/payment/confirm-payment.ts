@@ -18,7 +18,7 @@
 //     불변식을 API 층에서도 선반영한다, DB 는 최후 방어선일 뿐이다.)
 //   - 토스 승인 응답이 ALREADY_PROCESSED_PAYMENT 계열이면 실패로 확정하지 않고
 //     토스 결제 조회 API로 실제 상태를 다시 얻어 성공 경로에 합류시킨다(멱등
-//     재시도 복구, api/_routes/toss-webhook.js 의 상태-정본-재조회 패턴과 동일).
+//     재시도 복구, apps/api/_routes/payment/toss-webhook.ts 의 상태-정본-재조회 패턴과 동일).
 //   - 승인 후 최종 orders UPDATE 는 status 가 pending/failed 일 때만 적용되도록
 //     가드하고(동시 웹훅 등 레이스로 이미 종결된 주문을 덮어쓰지 않는다), 갱신
 //     실패나 영향 0행은 조용히 200 으로 삼키지 않고 500 + payment_key 로그로
@@ -119,12 +119,12 @@ const TOSS_ORDER_QUERY_URL = "https://api.tosspayments.com/v1/payments/orders";
 // waiting_deposit 은 가상계좌 전용이다. 가상계좌는 승인 API가 성공해도 그건
 // "계좌가 발급됐다"는 뜻일 뿐 돈이 들어온 게 아니다(토스 status =
 // WAITING_FOR_DEPOSIT). 예전에는 이 경우에도 paid + paid_at=now() 를 찍어서
-// 미입금 주문이 결제완료로 보였다. 실제 입금은 api/_routes/toss-webhook.js 가 받아
+// 미입금 주문이 결제완료로 보였다. 실제 입금은 apps/api/_routes/payment/toss-webhook.ts 가 받아
 // paid 로 전이시킨다.
 const STATUS_PENDING = "pending";
 const STATUS_PAID = "paid";
 const STATUS_WAITING_DEPOSIT = "waiting_deposit";
-// canceled 는 api/_routes/toss-webhook.js 가 기록하는 종결 상태다(CANCELED/PARTIAL_CANCELED/
+// canceled 는 apps/api/_routes/payment/toss-webhook.ts 가 기록하는 종결 상태다(CANCELED/PARTIAL_CANCELED/
 // EXPIRED). 취소된 주문에 승인 API를 재호출하면 "이미 처리된 결제" 에러가 돌아오고,
 // 그 에러를 실패로 기록하면 canceled 이력이 failed 로 덮여 환불 정산에서 취소와
 // 승인실패를 구분할 수 없게 된다. 그래서 호출 전에 끊는다.
@@ -492,7 +492,7 @@ export const confirmPayment = userFactory
             const raw = order.raw || {};
             // 이미 paid 인 주문은 여기서 부여를 한 번 더 시도한다. 첫 승인 때
             // 부여가 실패했더라도(결제는 성공 처리되므로) 성공 페이지 재방문으로
-            // 복구된다. waiting_deposit 은 아직 돈이 안 들어왔으므로 부여 금지,         // 입금 확인 시 api/_routes/toss-webhook.js 가 부여한다.
+            // 복구된다. waiting_deposit 은 아직 돈이 안 들어왔으므로 부여 금지,         // 입금 확인 시 apps/api/_routes/payment/toss-webhook.ts 가 부여한다.
             //
             // 단 이 재시도는 (a) 주문 소유자 본인만, (b) 회수, 제재된 권한은 되살리지
             // 않는 모드로만 돈다(restoreRevoked 를 넘기지 않는다 = false). 새 돈이
@@ -925,7 +925,7 @@ export const confirmPayment = userFactory
           }
 
           // 가상계좌(waiting_deposit)에는 권한을 주지 않는다, 계좌만 발급됐고 돈은
-          // 안 들어왔다. 입금 확인 시 api/_routes/toss-webhook.js 가 같은 RPC 로 부여한다.
+          // 안 들어왔다. 입금 확인 시 apps/api/_routes/payment/toss-webhook.ts 가 같은 RPC 로 부여한다.
           // access 는 fn_grant_program_access_for_order 원본 payload(ok/granted/
           // service_keys/skipped/error/ledger_inserted, 전부 snake_case) 그대로다
           //, apps/web/src/pages/PaymentSuccess.jsx 는 ok/error/granted 세 필드만 읽는다.

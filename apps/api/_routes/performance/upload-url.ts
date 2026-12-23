@@ -13,7 +13,7 @@
 //    안내문 이미지 1장분의 Storage 업로드 토큰을 발급하고, 그 자리를 예약하는
 //    `performance_attachments` 행(`ocr_status='pending'`)을 만든다. 실제 바이트는
 //    이 함수를 거치지 않고 클라이언트 → Storage로 직접 간다(Vercel 서버리스 본문
-//    하드 리밋 4.5MB 회피 — `api/_routes/mentor-apply-upload-url.js` 상단 주석과 같은 이유).
+//    하드 리밋 4.5MB 회피 — `apps/api/_routes/apply/mentor-apply-upload-url.ts` 상단 주석과 같은 이유).
 //
 // ── 경로는 서버가 조립한다 (§8.8 「버킷 / 경로」)
 //        performance-guides/{profile_id}/{session_id}/{uuid}.{ext}
@@ -48,7 +48,7 @@
 //    `storage.from(BUCKET).info(path)`로 Storage가 실제로 들고 있는 size/contentType을
 //    읽어 장당 10MB·세션 합계 25MB·MIME 화이트리스트를 다시 걸고, 실측값으로
 //    `byte_size`/`mime_type`을 갱신하며, 위반 객체는 remove + `ocr_status='failed'`로
-//    닫는다(`api/_routes/mentor-apply.js:536-575` `verifyUploadedProof`와 같은 절차).
+//    닫는다(`apps/api/_routes/apply/mentor-apply.ts:536-575` `verifyUploadedProof`와 같은 절차).
 //    즉 이 계층은 **왕복 절감용 1차 필터**이고 정본 판정은 분석 직전 실측이다.
 //
 // ── 회차는 차감하지 않는다 (§9.2 결정)

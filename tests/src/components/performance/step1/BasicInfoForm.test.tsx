@@ -1,6 +1,6 @@
 // STEP1 BasicInfoForm 이전 주제 여러 개 입력 검증.
 //
-// 개수와 길이 상한은 `api/_lib/performance/previous-topics.ts`가 단일 정본이고
+// 개수와 길이 상한은 `packages/core/performance/previous-topics.ts`가 단일 정본이고
 // 서버(session.ts)도 같은 값을 읽는다. 이 파일은 프론트 쪽만 본다.
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";

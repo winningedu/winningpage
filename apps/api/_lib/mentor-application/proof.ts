@@ -43,7 +43,7 @@ export const ALLOWED_FILE_TYPES: Record<string, string[]> = {
 // 판정만으로 통과시킨다, 여기서 막으면 정상 .hwp 제출이 통째로 거절된다.
 export const NEUTRAL_MIME_TYPES = ["", "application/octet-stream"];
 
-// 증빙 파일 저장 경로 형식. api/_routes/mentor-apply-upload-url.js 가 만드는 형식과 정확히
+// 증빙 파일 저장 경로 형식. apps/api/_routes/apply/mentor-apply-upload-url.ts 가 만드는 형식과 정확히
 // 일치해야 한다, `YYYY-MM-DD/<uuid>.<확장자>`. 클라이언트가 이 값을 그대로 돌려
 // 보내므로, 전체 문자열이 이 패턴과 정확히 일치하지 않으면 무조건 거부한다, 이
 // 정규식 자체가 `../`, 슬래시 삽입 같은 경로 조작의 차단선이다.

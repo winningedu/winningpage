@@ -8,12 +8,12 @@
 // 이 규칙을 다시 구현하면(과거 한 차례 그랬다) 서버와 반드시 어긋난다 —
 // orders만 있고 program_access/enrollments가 없는 사용자, 혹은 그 반대인
 // 사용자가 생기면 양쪽 판정이 갈린다. 그래서 판정 로직은 여기 한 곳에만
-// 두고, api/_routes/create-service-ticket.js(SSO 티켓 발급), api/_routes/check-service-access.js
+// 두고, apps/api/_routes/account/create-service-ticket.ts(SSO 티켓 발급), apps/api/_routes/account/check-service-access.ts
 // (클라이언트 조회용, 읽기 전용), apps/api/_lib/goal/repo.ts(목표관리 서버 라우트의
 // 세션 게이트)가 함께 쓴다.
 //
 // target_url·SSO_SECRET·티켓 서명처럼 "티켓 발급" 전용 로직은 여기 없다.
-// 그건 api/_routes/create-service-ticket.js에 남아 있다 — 접근 판정과는 관심사가
+// 그건 apps/api/_routes/account/create-service-ticket.ts에 남아 있다 — 접근 판정과는 관심사가
 // 다르다(check-service-access.js는 target_url/SSO_SECRET을 아예 요구하지
 // 않는다).
 
@@ -41,7 +41,7 @@ export const SERVICE_CONFIGS: Record<string, ServiceConfig> = {
     service_name: "AI 수행평가 서비스",
     // target_url(SUHAENG_SERVICE_URL) 폐기(인앱 전환, 2026-08-13) — 수행평가는
     // 더 이상 외부 앱으로 SSO 티켓 발급・리다이렉트하지 않는다
-    // (api/_routes/create-service-ticket.js의 suhaeng 조기 분기 참고). 이 config 자체는
+    // (apps/api/_routes/account/create-service-ticket.ts의 suhaeng 조기 분기 참고). 이 config 자체는
     // 계속 쓴다 — payment_keywords/program_keys는 hasPaidServiceAccess 판정
     // (check-service-access.js, RequireEntitlement 가드 경로)이 그대로 참조한다.
     payment_keywords: ["수행", "수행평가", "AI 수행평가", "세특팅"],
@@ -64,7 +64,7 @@ export const SERVICE_CONFIGS: Record<string, ServiceConfig> = {
     // dev 가 실제로 'goal' 로 어긋나 있었다(sql/54_program_access_grant.sql
     // "goal → target 전환" 절). 지금은 sql/60_product_program_relation.sql
     // 이 products.program_key 로 이 관계를 못박아 grantProgramAccessForOrder
-    // (apps/api/_lib/programAccess.js)가 goal 상품 결제 시 항상 program_key=
+    // (apps/api/_lib/programAccess.ts)가 goal 상품 결제 시 항상 program_key=
     // 'target' 으로만 쓴다 — 'goal' 로 쓰는 코드 경로가 이제 하나도 없다.
     // 운영 DB(ucjlcvqvinspmrasvsug) 확인상 program_access.program_key=
     // 'goal' 인 행도 이미 없었다(target 2건만 실재, sql/54 동일 절) — 이

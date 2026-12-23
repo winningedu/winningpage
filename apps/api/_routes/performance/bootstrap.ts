@@ -24,7 +24,7 @@
 //    Supabase access token만 인증 수단이고, 세션 id는 리소스 ID일 뿐이다.
 //
 // ── 인증·인가
-//    ① Bearer 토큰 → `supabaseAdmin.auth.getUser(token)` (api/_routes/check-service-access.js 선례)
+//    ① Bearer 토큰 → `supabaseAdmin.auth.getUser(token)` (apps/api/_routes/account/check-service-access.ts 선례)
 //    ② 이용권 재판정 — `apps/api/_lib/serviceAccess.js`의 `hasPaidServiceAccess`.
 //       클라이언트 가드(RequireEntitlement)를 통과했다는 사실은 신뢰하지 않는다.
 //       모든 `apps/api/performance/*`가 매 요청 재판정하는 것이 권위다(§8.6 공통 규약).

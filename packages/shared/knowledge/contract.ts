@@ -1,5 +1,5 @@
 // 수행평가 지식 DB 관리 API 계약(엑셀 일괄 반영 knowledge-bulk, 중복 검사 knowledge-dedupe, 검색 테스트 knowledge-search).
-// 서버(api/_routes/admin/knowledge-*.ts)가 응답을 이 스키마의 타입에 맞추고, 브라우저(지식 DB 화면)가 응답 스키마로 검증한다.
+// 서버(apps/api/_routes/admin/knowledge-*.ts)가 응답을 이 스키마의 타입에 맞추고, 브라우저(지식 DB 화면)가 응답 스키마로 검증한다.
 // 요청 본문의 값 규칙과 한국어 사유는 request.ts 의 요청 스키마가 맡는다(오류 바디의 errors 문구가 그 사유다).
 
 import { z } from "zod";

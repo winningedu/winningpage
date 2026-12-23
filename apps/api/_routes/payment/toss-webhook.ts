@@ -392,7 +392,7 @@ export const tossWebhook = publicFactory
 
       if (nextStatus === "paid" && !unchanged) {
         // 신규 전이(입금 확인), orders 확정 UPDATE 와 권한 부여를 한 트랜잭션으로
-        // 묶는다(sql/79 fn_finalize_paid_order, api/_routes/confirm-payment.js 와 같은
+        // 묶는다(sql/79 fn_finalize_paid_order, apps/api/_routes/payment/confirm-payment.ts 와 같은
         // RPC). 예전에는 이 둘이 별도 왕복이라 그 사이 크래시하면 paid 인데
         // 권한만 없는 주문이 남았다, 웹훅 재전송이 유일한 복구 수단이었다.
         // p_confirm_amount=null(웹훅은 금액을 재검증하지 않는다, 기존 blind
@@ -512,7 +512,7 @@ export const tossWebhook = publicFactory
           }
         }
 
-        // 즉시 입장(사용자 확정): paid+unchanged 재전송의 부여 재시도. 카드,       // 간편결제 경로(api/_routes/confirm-payment.js)와 같은 apps/api/_lib/programAccess.js
+        // 즉시 입장(사용자 확정): paid+unchanged 재전송의 부여 재시도. 카드,       // 간편결제 경로(apps/api/_routes/payment/confirm-payment.ts)와 같은 apps/api/_lib/programAccess.ts
         // 를 쓴다, 부여 규칙이 두 벌로 갈라지지 않게 한다.
         if (nextStatus === "paid") {
           access = await grantProgramAccessForOrder(supabaseAdmin, {
@@ -539,7 +539,7 @@ export const tossWebhook = publicFactory
       }
 
       // 즉시 입장의 대칭: 결제가 종결(취소, 환불, 만료)되면 권한도 즉시 닫는다.
-      // 주문만 canceled 로 바꿔도 판정부(api/_routes/create-service-ticket.js 의
+      // 주문만 canceled 로 바꿔도 판정부(apps/api/_routes/account/create-service-ticket.ts 의
       // checkProgramAccessTable fn_program_access_state)는 program_access 만
       // 보고 orders.status 를 보지 않으므로 입장이 계속 성립한다.
       //

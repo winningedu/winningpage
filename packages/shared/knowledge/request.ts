@@ -1,4 +1,4 @@
-// 수행평가 지식 DB 관리 요청 스키마(엑셀 일괄 반영, 중복 검사, 검색 테스트). 서버(api/_routes/admin/knowledge-{bulk,dedupe,search}.ts)가 validate 로 쓴다.
+// 수행평가 지식 DB 관리 요청 스키마(엑셀 일괄 반영, 중복 검사, 검색 테스트). 서버(apps/api/_routes/admin/knowledge-{bulk,dedupe,search}.ts)가 validate 로 쓴다.
 // 틀리면 400 VALIDATION_FAILED 이고, 한국어 사유는 errors[].message 에 실린다. 한도와 필드 목록은 contract.ts 가 정한다.
 
 import { z } from "zod";
