@@ -46,6 +46,7 @@ import {
   getRemainingMogo,
   getRemainingNaesin,
   getSchoolCutType,
+  isMiddleStudent,
 } from "@winning/core/goal/calc/index.js";
 import { middleScoreToFive } from "@winning/core/goal/calc/middleScoreToFive.js";
 import type { CutsInput } from "@winning/core/goal/calc/pipeline.js";
@@ -203,7 +204,7 @@ const GRADE_MAP: Record<string, string> = {
 
 /** 학생이 고른 학년 라벨이 중학교(중1~중3)인지. */
 function isMiddleGrade(gradeLabel: string) {
-  return gradeLabel.startsWith("중");
+  return isMiddleStudent(undefined, gradeLabel);
 }
 
 // NAESIN_FLOW/MOCK_FLOW 항목의 gradeLabel과 학생의 실제 학년(gradeLabel)을 비교해
