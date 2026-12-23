@@ -72,6 +72,20 @@ export function scopeToSection<Q extends Scopable<Q>>(
   return scoped;
 }
 
+const INT_MAX = 2_147_483_647;
+
+function searchConditions(entry: SectionEntry, keyword: string) {
+  const [first, ...rest] = entry.searchColumns ?? [];
+  const text = first && keywordOr(keyword, { text: [first, ...rest] });
+  const conditions = text ? [text] : [];
+  if (/^\d+$/.test(keyword) && Number(keyword) <= INT_MAX) {
+    for (const column of entry.numberSearchColumns ?? []) {
+      conditions.push(`${column}.eq.${Number(keyword)}`);
+    }
+  }
+  return conditions;
+}
+
 /**
  * 목록과 내보내기가 같은 조건을 보게 하는 쿼리. 범위(range)는 호출부가 붙인다.
  * 검색은 keywordOr 로 건다.
@@ -106,10 +120,12 @@ export function buildListQuery(
   }
 
   // 검색은 서버 페이지 섹션에만 있다. 나머지는 전량을 받아 화면이 거른다.
-  const [first, ...rest] = entry.searchColumns ?? [];
-  if (entry.serverPaginate && q && first) {
-    const condition = keywordOr(q, { text: [first, ...rest] });
-    if (condition) query = query.or(condition);
+  const keyword = entry.serverPaginate ? q?.trim() : undefined;
+  if (keyword) {
+    const conditions = searchConditions(entry, keyword);
+    if (conditions.length > 0) query = query.or(conditions.join(","));
+    // 숫자 열만 찾는 섹션에 숫자가 아닌 검색어가 오면 전체가 아니라 0건이다.
+    else if (entry.numberSearchColumns) query = query.in("id", []);
   }
 
   const orderColumn = entry.order ?? "created_at";

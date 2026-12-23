@@ -135,6 +135,42 @@ describe("GET /api/admin/sections/:key", () => {
     expect(await staleTotal({})).toBe(1);
   });
 
+  const searchYears = async (q: string) => {
+    const r = await get({ key: "admissionResults", q });
+    return (r.body as { items: { result_year: number }[] }).items.map(
+      (row) => row.result_year,
+    );
+  };
+  const yearRows = () =>
+    [
+      { university_name: "가", result_year: 2025 },
+      { university_name: "2025학교", result_year: 2024 },
+      { university_name: "나", result_year: 2023 },
+    ].map((values, i) => ({ ...rows(3)[i], ...values }));
+
+  test("숫자 검색 열은 숫자 검색어를 eq 로 찾고 글자 열과 또는으로 묶는다", async () => {
+    seedAdmin(kit.state, "view", "admissionResults");
+    useEntry({ numberSearchColumns: ["result_year"] });
+    kit.db.tables.admission_results = yearRows();
+
+    expect(await searchYears("2025")).toEqual([2025, 2024]);
+    expect(await searchYears("가")).toEqual([2025]);
+    await searchYears("99999999999");
+    expect(kit.db.calls.at(-1)?.or).not.toContain("result_year");
+  });
+
+  test("숫자 열만 찾는 섹션은 숫자가 아니거나 범위를 넘는 검색어에 0건이다", async () => {
+    seedAdmin(kit.state, "view", "admissionResults");
+    useEntry({ searchColumns: [], numberSearchColumns: ["result_year"] });
+    kit.db.tables.admission_results = yearRows();
+
+    expect(await searchYears("2025")).toEqual([2025]);
+    expect(await searchYears("가")).toEqual([]);
+    expect(await searchYears("2025년")).toEqual([]);
+    expect(await searchYears("2147483648")).toEqual([]);
+    expect(await searchYears("")).toHaveLength(3);
+  });
+
   test("filter 는 필터 열을 적은 섹션만 eq 로 건다", async () => {
     seedAdmin(kit.state, "view", "admissionResults");
     kit.db.tables.admission_results = rows(5).map((row, i) => ({
