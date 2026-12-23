@@ -9,7 +9,11 @@
       "entry": ["*.mjs", "dev/*.mts"],
       "project": ["**/*.{mjs,mts}"]
     },
-    "tests": { "project": ["**/*.{ts,tsx}"] },
+    "tests": {
+      "project": ["**/*.{ts,tsx}"],
+      // registry.drift.test.ts 가 템플릿 동적 import 로만 읽어 knip 이 못 본다.
+      "ignoreDependencies": ["@winning/web"]
+    },
     "e2e": { "project": ["**/*.ts"] },
     "apps/web": {
       "entry": ["index.html"],

@@ -26,6 +26,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import * as schemaModule from "@winning/api/_lib/performance/submission-schema.js";
 import * as charsModule from "@winning/core/performance/submission-chars.js";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
@@ -34,7 +35,6 @@ import type {
   SubmissionSchema,
 } from "@/components/performance/step5/SubmissionForm";
 import SubmissionForm from "@/components/performance/step5/SubmissionForm";
-import * as schemaModule from "../../../../../apps/api/_lib/performance/submission-schema.js";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../../../../..");
 const CHARS_FILE = path.join(
