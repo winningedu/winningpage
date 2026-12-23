@@ -622,7 +622,7 @@ describe("advanceStep 스쿨멘토 시작 확인", () => {
     });
     const out = await advanceStep(db, "u", makeRow(), 1, deps);
     expect(mocks.consumeCredit).toHaveBeenCalledTimes(1);
-    expect(mocks.consumeCredit).toHaveBeenCalledWith(db, "u", "r1");
+    expect(mocks.consumeCredit).toHaveBeenCalledWith(db, "u", "r1", "tenant");
     expect(mocks.consumeCredit.mock.invocationCallOrder[0]).toBeLessThan(
       mocks.runStep.mock.invocationCallOrder[0] ?? 0,
     );
@@ -703,7 +703,7 @@ describe("advanceStep 스쿨멘토 시작 확인", () => {
     mocks.runStep.mockResolvedValue({ ...okResult, step: 2 });
     const out = await advanceStep(db, "u", makeRow(), 2, deps);
     expect(mocks.consumeCredit).toHaveBeenCalledTimes(1);
-    expect(mocks.consumeCredit).toHaveBeenCalledWith(db, "u", "r1");
+    expect(mocks.consumeCredit).toHaveBeenCalledWith(db, "u", "r1", "tenant");
     const claimAt = mocks.claimStep.mock.invocationCallOrder[0] ?? 0;
     const consumeAt = mocks.consumeCredit.mock.invocationCallOrder[0] ?? 0;
     const runAt = mocks.runStep.mock.invocationCallOrder[0] ?? 0;
