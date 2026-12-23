@@ -991,6 +991,8 @@ export const SECTIONS = {
     table: "refund_requests",
     // 목록은 학생이 결제한 주문인지(student_paid)를 더한 뷰에서 읽는다. 줄 버튼(반려)의 판정에 쓴다(REV-02#5).
     listTable: "admin_refund_request_entries",
+    // 가릴 칸은 없지만 내보내기에 download 권한과 감사 기록을 건다.
+    masks: {},
     // 환불 계좌, 토스 취소 응답, 지연 보상은 계좌번호가 들어 있어 싣지 않는다(REV-01-2#8).
     readColumns: [
       "id",
