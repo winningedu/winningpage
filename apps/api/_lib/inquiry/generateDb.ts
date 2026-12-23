@@ -18,11 +18,11 @@ import type {
   TopicRow,
   ValidationIssue,
 } from "#api/_lib/inquiry/types.js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
 import {
   consumeTenantUsage,
   type TenantDenyReason,
 } from "#api/_lib/tenantUsage.js";
+import { readChargeBasis, readChargedBasis } from "#api/_lib/usageBasis.js";
 
 /** inquiry_topics 에 넣을 행. link_kind, linkage_type, fit 은 서버 계산값이다(No.124). */
 export type NewTopicRow = Pick<
@@ -126,8 +126,8 @@ export async function consumeCredit(
   charged: boolean;
   tenantReason?: TenantDenyReason | null;
 }> {
-  // 스쿨멘토는 기관 한도에서 (inquiry_session, sessionId) 당 한 번만 센다. 원장은 쓰지 않는다.
-  if (isSchoolmentorSite()) {
+  // 기관 이용권이면 기관 한도에서 (inquiry_session, sessionId) 당 한 번만 센다. 원장은 쓰지 않는다.
+  if ((await readChargeBasis(db, userId)) === "tenant") {
     return consumeTenantUsage(db, userId, "inquiry", {
       kind: "inquiry_session",
       id: sessionId,
@@ -156,8 +156,12 @@ export async function reverseCredit(
   sessionId: string,
   userId: string,
 ): Promise<{ status: string; reversed: boolean }> {
-  // 스쿨멘토는 실패한 실행의 횟수를 돌려주지 않는다(결정 98.3).
-  if (isSchoolmentorSite()) {
+  // 기관 이용권으로 센 실행은 실패해도 횟수를 돌려주지 않는다(결정 98.3).
+  const basis = await readChargedBasis(db, userId, {
+    kind: "inquiry_session",
+    id: sessionId,
+  });
+  if (basis === "tenant") {
     return { status: "tenant_no_reversal", reversed: false };
   }
   const raw = mustHave(

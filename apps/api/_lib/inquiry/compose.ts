@@ -42,7 +42,6 @@ import {
   readQuotaSnapshot,
   SERVICE_CONFIGS,
 } from "#api/_lib/serviceAccess.js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
 import {
   readTenantQuota,
   readTenantUsage,
@@ -50,6 +49,8 @@ import {
   tenantReasonExtra,
   tenantReasonOf,
 } from "#api/_lib/tenantUsage.js";
+import type { UsageBasis } from "#api/_lib/types.js";
+import { readChargeBasis } from "#api/_lib/usageBasis.js";
 
 export interface SessionParts {
   session: SessionView;
@@ -110,15 +111,17 @@ function inquiryConfig() {
   return config;
 }
 
-/** 진입 판정과 거부 사유. tenantReason 은 스쿨멘토에서만 채워진다. */
+/** 진입 판정과 거부 사유. tenantReason 은 기관 이용권에서만 채워진다. */
 export async function readInquiryAccess(
   db: Db,
   userId: string,
+  basis?: UsageBasis,
 ): Promise<{ allowed: boolean; tenantReason: TenantDenyReason | null }> {
   const { allowed, reason } = await hasPaidServiceAccess(
     db,
     userId,
     inquiryConfig(),
+    basis,
   );
   return { allowed, tenantReason: tenantReasonOf(reason) };
 }
@@ -134,10 +137,11 @@ export async function hasInquiryAccess(
 export async function readInquiryQuota(
   db: Db,
   userId: string,
+  basis?: UsageBasis,
 ): Promise<QuotaSnapshot & { capReason?: "month_cap" | "term_cap" | null }> {
   let quota = await readQuotaSnapshot(db, userId, null);
-  // 스쿨멘토는 기관 한도에서 읽는다. capReason 은 남은 횟수가 0 일 때의 사유다.
-  if (isSchoolmentorSite()) {
+  // 기관 이용권이면 기관 한도에서 읽는다. capReason 은 남은 횟수가 0 일 때의 사유다.
+  if ((basis ?? (await readChargeBasis(db, userId))) === "tenant") {
     try {
       return readTenantQuota(await readTenantUsage(db, userId, "inquiry"));
     } catch (quotaError) {
