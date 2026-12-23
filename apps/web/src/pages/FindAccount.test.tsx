@@ -17,6 +17,16 @@ vi.mock("@/config/site", () => ({
     get key() {
       return state.siteKey;
     },
+    get findAccountTitle() {
+      return state.siteKey === "schoolmentor"
+        ? "이메일을 찾아드려요"
+        : "아이디(이메일)를 찾아드려요";
+    },
+    features: {
+      get tenantScopedPhone() {
+        return state.siteKey === "schoolmentor";
+      },
+    },
   },
 }));
 

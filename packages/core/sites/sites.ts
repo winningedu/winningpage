@@ -31,6 +31,8 @@ export interface SiteConfig {
     companyEmpty: string;
     noticeEmpty: string;
   };
+  // 아이디 찾기 화면의 제목.
+  findAccountTitle: string;
   // 사이트별 기능 노출 스위치 - 화면마다 사이트 키를 비교하지 않고 이 값 하나로 판정한다.
   features: {
     // 프리미엄(컨설팅 프로그램 6종 + 프리미엄 이용 신청)의 메뉴, 카드, 라우트 노출 여부.
@@ -77,6 +79,8 @@ export interface SiteConfig {
     footerSocialLinks: boolean;
     // 학부모 가입에서 소속코드를 필수로 받을지. 서버 설정 require_tenant_on_signup과 맞춘다.
     signupTenantRequired: boolean;
+    // 휴대폰 번호의 중복을 기관 안에서만 볼지. 켜면 한 번호에 기관이 다른 계정이 여럿일 수 있어 아이디 찾기가 계정마다 소속을 보여준다(결정 80).
+    tenantScopedPhone: boolean;
     // 할인 쿠폰(마이페이지 쿠폰 탭, 가입 축하 쿠폰 안내)을 쓸지. 스쿨멘토에는 쿠폰이 없다(CPN-02#4, 결정 110).
     coupons: boolean;
     // 소속이 없는 학생을 기타 기관에 둘지. 켜면 학생은 소속 없음이 될 수 없고, 기타 소속 학생은 소속코드로 기관을 옮기며 반을 직접 정하지 않는다(결정 77, 96, 98).
@@ -151,6 +155,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
       brand: { logo: "/images/winning-logo-horizontal-white.svg" },
       copyright: "© All rights reserved.",
     },
+    findAccountTitle: "아이디(이메일)를 찾아드려요",
     features: {
       premium: true,
       callmentor: true,
@@ -173,6 +178,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
       teacherTerms: false,
       footerSocialLinks: true,
       signupTenantRequired: false,
+      tenantScopedPhone: false,
       coupons: true,
       catchAllTenant: false,
     },
@@ -244,6 +250,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
       operatorLabel: "운영위탁",
       copyright: "Copyright © WINNING LOGIC. All rights reserved.",
     },
+    findAccountTitle: "이메일을 찾아드려요",
     features: {
       premium: false,
       callmentor: false,
@@ -267,6 +274,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
       teacherTerms: true,
       footerSocialLinks: false,
       signupTenantRequired: true,
+      tenantScopedPhone: true,
       coupons: false,
       catchAllTenant: true,
     },
