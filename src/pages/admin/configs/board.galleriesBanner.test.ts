@@ -28,7 +28,10 @@ describe("galleries 배너(썸네일) 문구", () => {
     },
   );
 
-  it("안내 문구가 게시물 배너의 5:2 크롭을 알려 준다", () => {
-    expect(galleries.guideText).toContain("게시물 배너는 5:2");
+  it("안내 문구가 게시물 배너는 자르지 않고 전체를 보인다고 알려 준다", () => {
+    expect(galleries.guideText).toContain(
+      "게시물 배너는 자르지 않고 이미지 전체를 보여 줍니다",
+    );
+    expect(galleries.guideText).not.toContain("게시물 배너는 5:2");
   });
 });

@@ -244,7 +244,7 @@ export const boardConfigs: Record<string, BoardConfig> = {
     order: "created_at",
     homepage: true,
     previewAsColumnPage: true,
-    guideText: `교육칼럼 배너(썸네일) 이미지: 1200px × 900px / 비율: 4:3 / 형식: JPG 또는 PNG / 권장 용량: 1~2MB 이하 / 목록 썸네일은 4:3, 게시물 배너는 5:2 기준으로 중앙 크롭됩니다. 꼭 보여야 하는 문구는 이미지 세로 가운데 절반 안에 넣어 주세요.`,
+    guideText: `교육칼럼 배너(썸네일) 이미지: 1200px × 900px / 비율: 4:3 / 형식: JPG 또는 PNG / 권장 용량: 1~2MB 이하 / 목록 썸네일은 4:3 기준으로 중앙 크롭되고, 게시물 배너는 자르지 않고 이미지 전체를 보여 줍니다. PC에서는 이미지 양옆에 연한 회색 여백이 생깁니다.`,
     columns: [
       { key: "title", label: "제목" },
       { key: "image_urls", label: "배너(썸네일)", type: "imageList" },
