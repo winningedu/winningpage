@@ -83,7 +83,7 @@ export default function Header({ showHome = false }: { showHome?: boolean }) {
       onMouseLeave={scheduleClose}
     >
       <div
-        className="flex h-full items-center justify-between px-8 desktop:px-(--header-pad-x)"
+        className="flex h-full items-center justify-between px-8 nav:px-(--header-pad-x)"
         style={
           {
             "--header-pad-x": HEADER_PAD_X,
@@ -95,7 +95,7 @@ export default function Header({ showHome = false }: { showHome?: boolean }) {
           <img
             src={site.logo.horizontal}
             alt={site.brandName}
-            className="h-5.5 w-[9.675rem] object-contain desktop:w-(--header-logo-w)"
+            className="h-5.5 w-[9.675rem] object-contain nav:w-(--header-logo-w)"
           />
         </Link>
         {loggedIn && account.orgName && (
@@ -109,7 +109,7 @@ export default function Header({ showHome = false }: { showHome?: boolean }) {
         )}
 
         <div
-          className="absolute top-0 hidden h-full items-center desktop:flex"
+          className="absolute top-0 hidden h-full items-center nav:flex"
           style={{ left: NAV_LEFT, gap: PILL_GAP }}
         >
           {groups.map((group) => (
@@ -149,7 +149,7 @@ export default function Header({ showHome = false }: { showHome?: boolean }) {
             </div>
           )}
           {loggedIn && account.status !== "teacher" && (
-            <div className="hidden items-center gap-3 desktop:flex">
+            <div className="hidden items-center gap-3 nav:flex">
               {account.status === "student" && (
                 <span className={`${CHIP} bg-primary text-white`}>
                   {account.csatDDay}
@@ -181,7 +181,7 @@ export default function Header({ showHome = false }: { showHome?: boolean }) {
             </div>
           )}
           {account.status === "teacher" && (
-            <div className="hidden items-center gap-3 desktop:flex">
+            <div className="hidden items-center gap-3 nav:flex">
               <span className="whitespace-nowrap py-1.5 text-sm font-medium text-primary">
                 {account.name} 선생님
                 {account.roleLabel && ` ${account.roleLabel}`}
@@ -249,7 +249,7 @@ export default function Header({ showHome = false }: { showHome?: boolean }) {
         }
       />
 
-      <div className="absolute left-0 top-full hidden w-full desktop:block">
+      <div className="absolute left-0 top-full hidden w-full nav:block">
         <MegaPanel
           groups={groups}
           openGroupTitle={openTitle}
