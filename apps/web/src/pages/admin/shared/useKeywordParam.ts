@@ -1,3 +1,4 @@
+import { cutKeyword } from "@winning/shared/common/keyword";
 import { useState } from "react";
 import { useNavigationType, useSearchParams } from "react-router";
 
@@ -28,7 +29,8 @@ export function useKeywordParam(): [string, (next: string) => void] {
     setSearchParams(
       (prev) => {
         const params = new URLSearchParams(prev);
-        if (next) params.set("q", next);
+        // 상태를 자르면 한글 조합이 끊기므로 주소 값만 자른다.
+        if (next) params.set("q", cutKeyword(next));
         else params.delete("q");
         // 표가 쪽 번호를 줄이지 않아, 남기면 결과가 있어도 빈 표가 보인다.
         params.delete("page");
