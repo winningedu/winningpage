@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { ymdIn } from "@winning/core/time/day.js";
 import { browserTimeZone } from "@winning/core/time/zone.js";
+import { DEFAULT_PAGE_SIZE } from "@winning/shared/common/pagination.js";
 import type { SectionContact } from "@winning/shared/sections/contract.js";
 import { ChevronDown, Download, Plus, RefreshCw } from "lucide-react";
 import {
@@ -151,7 +152,6 @@ import {
   type AdminRow,
   AdminTable,
   collectBannerPaths,
-  PAGE_SIZE,
   removeSectionFiles,
   uploadSectionFiles,
 } from "@/pages/admin/shared/AdminEngine";
@@ -1330,7 +1330,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: patchList 는 렌더마다 새로 만들어지지만 부르는 시점의 것이면 충분하다
   useEffect(() => {
     if (!config.serverPaginate || totalCount === 0) return;
-    const lastPage = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+    const lastPage = Math.max(1, Math.ceil(totalCount / DEFAULT_PAGE_SIZE));
     if (page > lastPage) patchList({ page: lastPage }, true);
   }, [config.serverPaginate, totalCount, page]);
 
@@ -1954,7 +1954,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
 
               {/* rowCapWarning은 "전량 로드가 1,000행 상한에 잘렸다"는 경고라
                       config.serverPaginate 탭에는 선언하지 않는다 — 그쪽은 .range()로
-                      PAGE_SIZE행만 받고 전체 건수를 count로 따로 받으므로 상한 자체에
+                      한 쪽만 받고 전체 건수를 count로 따로 받으므로 상한 자체에
                       닿지 않는다. */}
               {config.rowCapWarning && rows.length >= 1000 && (
                 <p className="mt-4 rounded-sm border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold leading-6 text-red-600">

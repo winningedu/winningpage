@@ -92,7 +92,7 @@ describe("AdminTable 페이지 이동", () => {
     render(
       <AdminTable
         config={{ ...CONFIG, serverPaginate: true } as never}
-        rows={makeRows(10, 40)}
+        rows={makeRows(20, 80)}
         page={5}
         setPage={setPage}
         totalCount={43000}
@@ -101,14 +101,14 @@ describe("AdminTable 페이지 이동", () => {
       />,
     );
 
-    expect(screen.getAllByRole("row")).toHaveLength(11);
+    expect(screen.getAllByRole("row")).toHaveLength(21);
     expect(screen.getByText("43,000")).toBeTruthy();
-    expect(screen.getByText("42960")).toBeTruthy();
-    expect(screen.getByText("5 / 4,300 페이지")).toBeTruthy();
+    expect(screen.getByText("42920")).toBeTruthy();
+    expect(screen.getByText("5 / 2,150 페이지")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "마지막 페이지" }));
     const arg = setPage.mock.calls[0]?.[0];
-    expect(typeof arg === "function" ? arg(5) : arg).toBe(4300);
+    expect(typeof arg === "function" ? arg(5) : arg).toBe(2150);
   });
 });
 

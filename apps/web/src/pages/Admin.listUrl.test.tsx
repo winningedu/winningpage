@@ -88,7 +88,7 @@ describe("서버 페이지 목록의 주소 상태", () => {
   });
 
   it("총 건수보다 큰 쪽은 마지막 쪽으로 당기고 주소에도 반영한다", async () => {
-    engine.fetchSectionList.mockResolvedValue({ items: [RESULT], total: 15 });
+    engine.fetchSectionList.mockResolvedValue({ items: [RESULT], total: 25 });
     const { router } = renderSectionRoutes(
       "admissionResults",
       "/admin/admissionResults?page=9",

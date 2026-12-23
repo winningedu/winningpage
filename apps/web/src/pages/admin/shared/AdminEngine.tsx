@@ -1,3 +1,4 @@
+import { DEFAULT_PAGE_SIZE } from "@winning/shared/common/pagination.js";
 import { Edit3, Eye, Settings, Trash2, UploadCloud } from "lucide-react";
 import type { ComponentType, FormEvent, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -10,6 +11,7 @@ import BlockEditor, {
   type BlockEditorHandle,
 } from "@/components/editor/BlockEditor";
 import ColumnPreviewModal from "@/components/editor/ColumnPreviewModal";
+import Pager from "@/components/Pager";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -1703,8 +1705,9 @@ export function AdminTable<T extends AdminRow = AdminRow>({
   // serverPaginate config는 항상 totalCount를 함께 넘긴다는 게 호출부 계약이다
   // (Admin.jsx가 유일한 공급자) — 그 계약을 타입으로 강제할 수 없어 캐스팅한다.
   const total = serverPaginated ? (totalCount as number) : rows.length;
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const start = (page - 1) * PAGE_SIZE;
+  const pageSize = serverPaginated ? DEFAULT_PAGE_SIZE : PAGE_SIZE;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const start = (page - 1) * pageSize;
   const pageRows = useMemo(
     () => (serverPaginated ? rows : rows.slice(start, start + PAGE_SIZE)),
     [rows, start, serverPaginated],
@@ -2079,11 +2082,15 @@ export function AdminTable<T extends AdminRow = AdminRow>({
         </TableBody>
       </AdminTableFrame>
 
-      <AdminPagination
-        page={page}
-        totalPages={totalPages}
-        onPageChange={setPage}
-      />
+      {serverPaginated ? (
+        <Pager page={page} totalPages={totalPages} onPageChange={setPage} />
+      ) : (
+        <AdminPagination
+          page={page}
+          totalPages={totalPages}
+          onPageChange={setPage}
+        />
+      )}
     </div>
   );
 }

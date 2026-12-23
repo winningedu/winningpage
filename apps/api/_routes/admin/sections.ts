@@ -6,6 +6,7 @@
 // 임시 업로드는 저장 전에 banners 로 옮기고, 옛 파일 삭제는 DELETE /api/admin/uploads 다.
 
 import { maskRow } from "@winning/core/privacy/mask.js";
+import { DEFAULT_PAGE_SIZE } from "@winning/shared/common/pagination.js";
 import {
   type SectionContact,
   type SectionExport,
@@ -29,10 +30,10 @@ import {
 import {
   getSection,
   SECTION_EXPORT_CHUNK,
-  SECTION_PAGE_SIZE,
 } from "#api/_lib/admin-sections/registry.js";
 import { promoteForSave } from "#api/_lib/admin-uploads/promote.js";
 import { hasSectionPermission } from "#api/_lib/adminPermission.js";
+import { readPage } from "#api/_lib/db/readPage.js";
 import { addAuditDetail, admin, registered } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, notFound } from "#api/_lib/hono/problem.js";
@@ -94,25 +95,28 @@ const ROW_NOT_FOUND = "항목";
 
 export const sections = adminFactory
   .createApp()
-  // GET /:key?page=&q=: 목록. 서버 페이지 섹션은 한 쪽(SECTION_PAGE_SIZE)과 전체 건수를, 나머지는 전량을 준다.
+  // GET /:key?page=&q=: 목록. 서버 페이지 섹션은 한 쪽(DEFAULT_PAGE_SIZE)과 전체 건수를, 나머지는 전량을 준다.
   // POST /:key { values }: 등록. 임시 업로드를 먼저 옮겨 파일이 없으면 409 로 끝나 DB 는 건드리지 않는다.
   .get("/:key", listGuard, validate("query", sectionListQuery), async (c) => {
     const entry = sectionOf(c);
     const { page, q } = c.req.valid("query");
-    const paginate = entry.serverPaginate;
-    let query = buildListQuery(c.var.supabaseAdmin, entry, {
-      q,
-      count: paginate,
-    });
-    if (paginate) {
-      const from = (page - 1) * SECTION_PAGE_SIZE;
-      query = query.range(from, from + SECTION_PAGE_SIZE - 1);
+    const db = c.var.supabaseAdmin;
+    let rows: SectionRow[];
+    let total: number;
+    if (entry.serverPaginate) {
+      ({ items: rows, total } = await readPage<SectionRow>(
+        (from, to) =>
+          buildListQuery(db, entry, { q, count: true }).range(from, to),
+        page,
+        DEFAULT_PAGE_SIZE,
+        "section list read",
+      ));
+    } else {
+      const { data, error } = await buildListQuery(db, entry);
+      if (error) throw new Error("section list read failed");
+      rows = (data ?? []) as SectionRow[];
+      total = rows.length;
     }
-    const { data, error, count } = await query;
-    if (error) throw new Error("section list read failed");
-    const rows = (data ?? []) as SectionRow[];
-    const total = paginate ? count : rows.length;
-    if (total === null) throw new Error("section count missing");
     const { masks } = entry;
     const items = masks ? rows.map((row) => maskRow(row, masks)) : rows;
     return c.json({ items, total } satisfies SectionList);
