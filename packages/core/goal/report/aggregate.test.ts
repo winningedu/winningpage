@@ -389,8 +389,16 @@ test("deriveGradeSystem — 고1(2026-08-13 기준)은 2029학년도 고3 → 20
   expect(deriveGradeSystem("고1", "2026-08-13")).toBe("5등급제");
 });
 
-test("deriveGradeSystem — grade가 고1~3 패턴이 아니면(중학생 등) 9등급제 기본값", () => {
-  expect(deriveGradeSystem("중3", "2030-01-01")).toBe("9등급제");
+test.each(["중1", "중2", "중3"])(
+  "deriveGradeSystem: %s 는 2028학년도 이후 대입이라 5등급제",
+  (grade) => {
+    expect(deriveGradeSystem(grade, "2026-08-13")).toBe("5등급제");
+  },
+);
+
+test("deriveGradeSystem: 알 수 없는 학년은 9등급제 기본값", () => {
+  expect(deriveGradeSystem("N수", "2030-01-01")).toBe("9등급제");
+  expect(deriveGradeSystem(null, "2030-01-01")).toBe("9등급제");
 });
 
 // ---------------------------------------------------------------------------

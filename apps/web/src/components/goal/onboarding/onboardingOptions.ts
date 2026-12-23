@@ -28,6 +28,12 @@ export const HIGH_SCHOOL_GRADE_OPTIONS = [
   { value: "g3", label: "고등학교 3학년" },
 ];
 
+export const MIDDLE_SCHOOL_GRADE_OPTIONS = [
+  { value: "m1", label: "중학교 1학년" },
+  { value: "m2", label: "중학교 2학년" },
+  { value: "m3", label: "중학교 3학년" },
+];
+
 export const NAESIN_EXAM_FLOW: FlowEntry[] = [
   { key: "g1_s1mid", grade: "g1", gradeLabel: "고1", examLabel: "1학기 중간" },
   {
