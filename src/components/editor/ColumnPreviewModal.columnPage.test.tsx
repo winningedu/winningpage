@@ -1,0 +1,49 @@
+// 교육칼럼 미리보기는 공개 상세 페이지와 같은 글 영역을 쓴다. jsdom은 레이아웃이 없어 구조와 클래스로 확인한다.
+import "@testing-library/jest-dom/vitest";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/config/site", () => ({
+  site: { columnTitle: "교육칼럼", features: { columnVideo: false } },
+}));
+vi.mock("@/components/editor/BlockEditor", () => ({
+  isEmptyDocument: () => false,
+}));
+vi.mock("@/components/column/ColumnBody", () => ({
+  default: () => <div />,
+  getContentBlocks: () => [],
+  hasBlockContent: () => false,
+}));
+
+import type { ColumnBodyPost } from "#shared/board/columns.js";
+import ColumnPreviewModal from "@/components/editor/ColumnPreviewModal";
+
+function renderPreview(post: ColumnBodyPost) {
+  render(
+    <ColumnPreviewModal
+      open
+      onClose={() => {}}
+      post={post}
+      previewAsColumnPage
+    />,
+  );
+}
+
+describe("ColumnPreviewModal 교육칼럼 미리보기", () => {
+  it("제목 영역과 팝업이 공개 페이지와 같은 max-w-content 폭이다", () => {
+    renderPreview({ title: "제목" });
+
+    const heading = screen.getByRole("heading", { name: "제목" });
+    expect(heading.closest(".max-w-content")).toHaveClass("px-5", "sm:px-8");
+    const popup = screen.getByRole("dialog");
+    expect(popup).toHaveClass("max-w-content");
+    expect(popup).not.toHaveClass("max-w-5xl");
+  });
+
+  it("게시판 이름은 링크가 아닌 글자다", () => {
+    renderPreview({ title: "제목" });
+
+    expect(screen.getByText("교육칼럼")).toHaveClass("text-accent");
+    expect(screen.queryByRole("link", { name: "교육칼럼" })).toBeNull();
+  });
+});
