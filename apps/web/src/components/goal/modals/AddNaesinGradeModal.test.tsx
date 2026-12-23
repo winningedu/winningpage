@@ -124,3 +124,21 @@ describe("AddNaesinGradeModal 중학생 원점수", () => {
     expect(screen.queryByLabelText("역사")).toBeNull();
   });
 });
+
+describe("AddNaesinGradeModal 학기 예시", () => {
+  test("원점수 입력이면 중학교 학년으로 예를 든다", () => {
+    renderModal(true);
+    expect(screen.getByLabelText(/학기/)).toHaveAttribute(
+      "placeholder",
+      "예) 중2 2학기 중간",
+    );
+  });
+
+  test("등급 입력이면 고등학교 학년으로 예를 든다", () => {
+    renderModal(false);
+    expect(screen.getByLabelText(/학기/)).toHaveAttribute(
+      "placeholder",
+      "예) 고2 2학기 중간",
+    );
+  });
+});

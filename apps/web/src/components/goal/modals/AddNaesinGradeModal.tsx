@@ -225,7 +225,7 @@ export default function AddNaesinGradeModal({
           label="학기"
           value={semester}
           onChange={(event) => setSemester(event.target.value)}
-          placeholder="예) 고2 2학기 중간"
+          placeholder={isRaw ? "예) 중2 2학기 중간" : "예) 고2 2학기 중간"}
           required
         />
         <ModalField
