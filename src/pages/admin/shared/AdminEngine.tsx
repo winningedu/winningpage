@@ -189,6 +189,8 @@ export interface AdminField<T extends AdminRow = AdminRow> {
   sectionKey?: SectionKey;
   showFileName?: boolean;
   hideUrlInput?: boolean;
+  // image 필드에서 올린 이미지를 지우는 버튼을 둔다.
+  removable?: boolean;
   nameKey?: string;
   accept?: string;
   compress?: boolean;
@@ -816,6 +818,7 @@ export function AdminForm<T extends AdminRow = AdminRow>({
       category: form.category,
       image_urls: form.image_urls,
       image_url: form.image_url,
+      banner_image_url: form.banner_image_url,
       link_url: form.link_url,
       content_json: { blocks },
       content: blocksToPlainText(blocks),
@@ -1382,6 +1385,16 @@ export function AdminForm<T extends AdminRow = AdminRow>({
                                 }}
                               />
                             </label>
+
+                            {field.removable && form[field.key] && (
+                              <button
+                                type="button"
+                                onClick={() => change(field.key, "")}
+                                className="h-10 rounded-sm border border-red-200 bg-red-50 px-4 text-sm font-medium text-red-600 hover:bg-red-100"
+                              >
+                                삭제
+                              </button>
+                            )}
                           </div>
                         )}
                         {field.type === "file" && (

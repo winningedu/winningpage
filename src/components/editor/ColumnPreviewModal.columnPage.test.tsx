@@ -77,11 +77,16 @@ describe("ColumnPreviewModal 교육칼럼 미리보기", () => {
     editor.empty = false;
   });
 
-  it("대표 이미지가 없으면 제목이 회색 블록에 있다", () => {
-    renderPreview({ title: "제목" });
+  it("배너가 없으면 썸네일이 있어도 상단 이미지와 회색 블록이 없다", () => {
+    renderPreview({
+      title: "제목",
+      image_urls: ["https://example.com/thumb.jpg"],
+    });
 
     const heading = screen.getByRole("heading", { name: "제목" });
-    expect(heading.closest(".bg-\\[\\#F4F4F4\\]")).toHaveClass("h-104");
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(heading.closest(".bg-\\[\\#F4F4F4\\]")).toBeNull();
+    expect(heading.closest("section")).toHaveClass("mt-16", "md:mt-25");
   });
 
   it("재생할 수 없는 연결주소는 바로가기로 보인다", () => {

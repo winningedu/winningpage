@@ -15,6 +15,7 @@ export interface ColumnRowLike {
   content_json?: unknown;
   image_url?: string | null;
   image_urls?: unknown;
+  banner_image_url?: string | null;
   view_count?: number;
   is_featured?: boolean;
   published_at?: string | null;

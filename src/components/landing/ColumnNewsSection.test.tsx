@@ -158,10 +158,21 @@ describe("ColumnNewsSection 카테고리 배지", () => {
   });
 });
 
+describe("ColumnNewsSection 썸네일 틀", () => {
+  test("박스의 썸네일은 4:3 이다", () => {
+    renderSection();
+    const link = screen.getByRole("link", { name: /수시 전략 한눈에/ });
+    expect(within(link).getByAltText("").parentElement).toHaveClass(
+      "aspect-4/3",
+    );
+  });
+});
+
 describe("ColumnNewsSection 상태", () => {
   test("글이 하나도 없으면 안내 문구를 보여준다", () => {
     renderSection({ boxes: [] });
-    expect(screen.getByText("작성된 글이 없어요")).toBeInTheDocument();
+    const empty = screen.getByText("작성된 글이 없어요");
+    expect(empty.closest(".h-\\[18\\.19rem\\]")).not.toBeNull();
     expect(screen.queryByRole("listitem")).toBeNull();
   });
 
@@ -179,9 +190,12 @@ describe("ColumnNewsSection 상태", () => {
     renderSection({ status: "loading", boxes: [] });
     const region = screen.getByRole("region", { name: "칼럼-교육청소식" });
     expect(region).toHaveAttribute("aria-busy", "true");
-    expect(within(region).getAllByTestId("column-box-skeleton")).toHaveLength(
-      4,
-    );
+    const skeletons = within(region).getAllByTestId("column-box-skeleton");
+    expect(skeletons).toHaveLength(4);
+    for (const skeleton of skeletons) {
+      expect(skeleton).toHaveClass("h-[18.19rem]");
+      expect(skeleton.firstElementChild).toHaveClass("aspect-4/3");
+    }
     expect(screen.queryByText("작성된 글이 없어요")).toBeNull();
   });
 });

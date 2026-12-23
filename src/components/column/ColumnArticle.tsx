@@ -7,7 +7,7 @@ import ColumnBody, {
 } from "@/components/column/ColumnBody";
 import YoutubePlayer from "@/components/YoutubePlayer";
 import { withDedupedKeys } from "@/lib/reactKeys";
-import { getCoverUrl, normalizeImageUrls } from "@/pages/column/columnData";
+import { normalizeImageUrls } from "@/pages/column/columnData";
 import { getVideoId } from "@/pages/column/kind";
 
 interface ColumnArticleProps {
@@ -29,7 +29,8 @@ export default function ColumnArticle({
   emptyBody,
 }: ColumnArticleProps) {
   const title = typeof post.title === "string" ? post.title : "";
-  const coverUrl = getCoverUrl(post);
+  const bannerUrl =
+    typeof post.banner_image_url === "string" ? post.banner_image_url : "";
   const remainingImages = normalizeImageUrls(post).slice(1);
   const hasBlocks = hasBlockContent(post);
   const linkUrl = typeof post.link_url === "string" ? post.link_url : "";
@@ -51,22 +52,12 @@ export default function ColumnArticle({
 
   return (
     <>
-      {coverUrl ? (
-        <>
-          <ColumnBanner src={coverUrl} alt={title} />
-          <section className="mt-16 md:mt-25">
-            <div className="mx-auto w-full max-w-content px-5 sm:px-8">
-              {titleBlock}
-            </div>
-          </section>
-        </>
-      ) : (
-        <div className="flex h-104 w-full flex-col justify-end bg-[#F4F4F4] pb-10 md:h-136 md:pb-25">
-          <div className="mx-auto w-full max-w-content px-5 sm:px-8">
-            {titleBlock}
-          </div>
+      {bannerUrl && <ColumnBanner src={bannerUrl} alt={title} />}
+      <section className="mt-16 md:mt-25">
+        <div className="mx-auto w-full max-w-content px-5 sm:px-8">
+          {titleBlock}
         </div>
-      )}
+      </section>
 
       <section>
         <div className="mx-auto w-full max-w-content px-5 sm:px-8">
@@ -89,11 +80,7 @@ export default function ColumnArticle({
           {emptyBody ?? (
             <ColumnBody
               post={post}
-              className={
-                linkUrl
-                  ? "mt-8"
-                  : `mt-16 ${coverUrl ? "md:mt-24" : "md:mt-23.75"}`
-              }
+              className={linkUrl ? "mt-8" : "mt-16 md:mt-24"}
             />
           )}
 

@@ -13,6 +13,13 @@ import { AdminForm } from "@/pages/admin/shared/AdminEngine";
 
 afterEach(cleanup);
 
+function contentFields() {
+  const galleries = boardConfigs.galleries as unknown as {
+    fields: { key: string }[];
+  };
+  return galleries.fields.filter((f) => ["title", "content"].includes(f.key));
+}
+
 describe("교육칼럼 편집 폼 미리보기", () => {
   test("연결주소의 바로가기를 공개 페이지 모양으로 보여 준다", () => {
     const galleries = boardConfigs.galleries as unknown as {
@@ -44,5 +51,32 @@ describe("교육칼럼 편집 폼 미리보기", () => {
       "https://example.com/post",
     );
     expect(screen.getByRole("dialog")).toHaveClass("max-w-content");
+  });
+});
+
+describe("교육칼럼 편집 폼 미리보기의 상단 배너", () => {
+  test("작성 중인 배너 이미지를 보여 준다", () => {
+    render(
+      <AdminForm
+        config={{ ...boardConfigs.galleries, fields: contentFields() } as never}
+        mode="create"
+        row={null}
+        createDefaults={{
+          title: "제목",
+          banner_image_url: "https://example.com/banner.jpg",
+        }}
+        onCancel={() => {}}
+        onSave={vi.fn()}
+        onUpload={(async () => null) as never}
+        onRemoveFiles={() => {}}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "미리보기" }));
+
+    expect(screen.getByRole("img", { name: "제목" })).toHaveAttribute(
+      "src",
+      "https://example.com/banner.jpg",
+    );
   });
 });

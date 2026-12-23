@@ -13,6 +13,7 @@ const columnRowSchema = z.looseObject({
   content: z.string().nullable().exactOptional(),
   content_json: z.unknown().exactOptional(),
   image_url: z.string().nullable().exactOptional(),
+  banner_image_url: z.string().nullable().exactOptional(),
   image_urls: z.unknown().exactOptional(),
   view_count: z.number().exactOptional(),
   is_featured: z.boolean().exactOptional(),

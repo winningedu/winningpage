@@ -531,11 +531,13 @@ export const SECTIONS = {
     uploads: {
       content: { kind: "image", folder: "column-body", maxBytes: 3 * MB },
       image_urls: { kind: "image", folder: "admin" },
+      banner_image_url: { kind: "image", folder: "admin" },
     },
     ...OPS_ALL,
     order: "created_at",
     viewCountEditable: true,
     columns: [
+      "banner_image_url",
       "category",
       "content",
       "content_json",
@@ -551,6 +553,7 @@ export const SECTIONS = {
       "view_count",
     ],
     writable: [
+      "banner_image_url",
       "category",
       "content",
       "content_json",
