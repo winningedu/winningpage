@@ -1,4 +1,5 @@
 import { GRADE_PERCENTILE } from "@winning/core/goal/calc/jeongsi.js";
+import { middleScoreToFive } from "@winning/core/goal/calc/middleScoreToFive.js";
 import { isRecord } from "@winning/shared/common/isRecord.js";
 import type {
   DirectionReportDocument,
@@ -47,6 +48,8 @@ export interface AssembleReportInput {
 /** 레거시(4과목 flat) 회차 엔트리 — grades.ts records[] 원소 또는 report.ts가 조립한 온보딩 대체 엔트리. */
 export type LegacyScoreEntry =
   | {
+      /** "raw" 면 value 와 subjects 가 중학생 0~100 원점수다. 없으면 등급. */
+      unit?: "raw" | "grade" | undefined;
       value?: number | null;
       subjects?: Record<string, number | null | undefined>;
     }
@@ -483,6 +486,30 @@ function finitePositive(value: unknown): number | null {
   return Number.isFinite(num) && num > 0 ? num : null;
 }
 
+// 원점수 회차를 새 표의 5등급 과목군 평균으로 바꾼다. 사회와 역사는 바꾼 등급을 평균해
+// 한 과목군이 되고(원본 과목군 평균 규칙), 전체 평균은 평균 원점수를 바꾼 값이다.
+function rawToGroupAverages(entry: NonNullable<LegacyScoreEntry>) {
+  const five = (raw: number | null | undefined) =>
+    raw == null ? null : middleScoreToFive(raw);
+  const subjects = entry.subjects ?? {};
+  const social = [subjects.social_history, subjects.history]
+    .map(five)
+    .filter((grade) => grade != null);
+  return {
+    scale: 5,
+    overall: five(entry.value),
+    groupAverages: {
+      korean: five(subjects.korean),
+      math: five(subjects.math),
+      english: five(subjects.english),
+      social_history: social.length
+        ? social.reduce((sum, grade) => sum + grade, 0) / social.length
+        : null,
+      science: five(subjects.science),
+    },
+  };
+}
+
 /**
  * 내신 과목군 평균 입력 해석 — 새 shape(naesin_scores.groupAverages, qa3-goal2-grades
  * 병렬 유닛) 우선, 없으면 레거시 4과목 flat 등급으로 폴백한다.
@@ -543,6 +570,17 @@ export function resolveNaesinSubjectAverage(
         scale: scores.scale,
         groupAverages,
       },
+    };
+  }
+
+  if (legacyEntry?.unit === "raw") {
+    return {
+      ...resolveNaesinSubjectAverage(
+        rawToGroupAverages(legacyEntry),
+        null,
+        grade,
+      ),
+      snapshot: { source: "legacy", entry: legacyEntry },
     };
   }
 

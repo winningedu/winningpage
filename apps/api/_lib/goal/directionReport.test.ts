@@ -1,4 +1,5 @@
 import { GRADE_PERCENTILE } from "@winning/core/goal/calc/jeongsi.js";
+import { middleScoreToFive } from "@winning/core/goal/calc/middleScoreToFive.js";
 import { describe, expect, it } from "vitest";
 import {
   buildGoalDirectionReport,
@@ -319,5 +320,41 @@ describe("buildGoalDirectionReport — 통합", () => {
     expect(payload.subjectReports.every((s) => s.status === "입력 대기")).toBe(
       true,
     );
+  });
+});
+
+describe("원점수 기록의 내신 리포트는 새 표의 5등급 값이다", () => {
+  const entry = {
+    unit: "raw" as const,
+    value: 80.1,
+    subjects: {
+      korean: 80,
+      math: 90.5,
+      english: 70,
+      social_history: 95,
+      science: 80,
+      history: 70,
+    },
+  };
+
+  it("사회와 역사는 바꾼 등급을 평균하고 전체 평균은 평균 원점수를 바꾼다", () => {
+    const { payload } = buildGoalDirectionReport({
+      kind: "naesin",
+      sourceType: "naesin",
+      sourceLabel: "중2 1학기 중간",
+      grade: "중2",
+      legacyEntry: entry,
+    });
+    expect(payload.scaleMax).toBe(5);
+    expect(payload.overallAverage).toBe(middleScoreToFive(80.1));
+    expect(
+      payload.subjectAverage.map((item) => [item.key, item.grade]),
+    ).toEqual([
+      ["korean", middleScoreToFive(80)],
+      ["math", middleScoreToFive(90.5)],
+      ["english", middleScoreToFive(70)],
+      ["social_history", (middleScoreToFive(95) + middleScoreToFive(70)) / 2],
+      ["science", middleScoreToFive(80)],
+    ]);
   });
 });
