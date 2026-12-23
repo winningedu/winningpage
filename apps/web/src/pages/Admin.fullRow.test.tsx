@@ -237,4 +237,46 @@ describe("행 삭제", () => {
     expect(engine.deleteSectionRow).not.toHaveBeenCalled();
     expect(engine.removeUploads).not.toHaveBeenCalled();
   });
+
+  const clickDelete = () =>
+    fireEvent.click(screen.getByRole("button", { name: "삭제" }));
+
+  it("전체 행을 받는 동안 다시 눌러도 확인창과 삭제 요청은 한 번이다", async () => {
+    let answer = () => {};
+    engine.fetchSectionRow.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answer = () => resolve(listed);
+        }),
+    );
+    engine.deleteSectionRow.mockResolvedValue(undefined);
+    await confirmDelete();
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+
+    await act(async () => clickDelete());
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+
+    await act(async () => answer());
+    expect(engine.deleteSectionRow).toHaveBeenCalledTimes(1);
+  });
+
+  it("취소하거나 조회가 실패한 뒤에는 다시 삭제할 수 있다", async () => {
+    engine.fetchSectionRow.mockRejectedValueOnce(failure());
+    engine.fetchSectionRow.mockResolvedValue(listed);
+    engine.deleteSectionRow.mockResolvedValue(undefined);
+    await confirmDelete();
+    await waitFor(() => expect(toastTitle()).toHaveTextContent("조회 실패"));
+
+    clickDelete();
+    const second = await screen.findByRole("alertdialog");
+    fireEvent.click(within(second).getByRole("button", { name: "취소" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+
+    clickDelete();
+    const third = await screen.findByRole("alertdialog");
+    fireEvent.click(within(third).getByRole("button", { name: "삭제" }));
+    await waitFor(() =>
+      expect(engine.deleteSectionRow).toHaveBeenCalledTimes(1),
+    );
+  });
 });

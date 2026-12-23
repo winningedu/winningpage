@@ -1530,7 +1530,19 @@ export function AdminSectionRoute({ section }: { section: string }) {
     await loadRows();
   }
 
+  // 전체 행을 받는 동안 다시 누른 삭제는 무시한다. 취소나 실패로 끝나면 다시 받는다.
+  const deletingRef = useRef(false);
   async function deleteRow(row: AdminRow) {
+    if (deletingRef.current) return;
+    deletingRef.current = true;
+    try {
+      await confirmAndDelete(row);
+    } finally {
+      deletingRef.current = false;
+    }
+  }
+
+  async function confirmAndDelete(row: AdminRow) {
     if (
       !(await confirmAdmin({
         title: "정말 삭제하시겠습니까?",
@@ -1541,7 +1553,6 @@ export function AdminSectionRoute({ section }: { section: string }) {
       return;
     }
 
-    if (deleteMutation.isPending) return;
     // 배너 파일 경로는 전체 행에 있다. 지우기 전에 받는다.
     const full = await loadFullRow(row);
     if (!full) return;
