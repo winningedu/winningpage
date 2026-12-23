@@ -30,6 +30,8 @@ export function useKeywordParam(): [string, (next: string) => void] {
         const params = new URLSearchParams(prev);
         if (next) params.set("q", next);
         else params.delete("q");
+        // 표가 쪽 번호를 줄이지 않아, 남기면 결과가 있어도 빈 표가 보인다.
+        params.delete("page");
         return params;
       },
       { replace: true },

@@ -109,3 +109,14 @@ async function waitForNavigation(done: () => boolean) {
   }
   expect(done()).toBe(true);
 }
+
+test("검색하면 다른 필터는 남고 쪽 번호는 지워진다", async () => {
+  const { router, input } = await renderList(["/list?type=student&page=2"]);
+
+  type(input, "김");
+
+  await waitFor(() => expect(query(router.state.location.search)).toBe("김"));
+  const params = new URLSearchParams(router.state.location.search);
+  expect(params.get("type")).toBe("student");
+  expect(params.get("page")).toBeNull();
+});
