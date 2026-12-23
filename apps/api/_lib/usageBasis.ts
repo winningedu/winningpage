@@ -4,7 +4,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isSchoolmentorSite } from "#api/_lib/site.js";
-import type { ChargedSource, UsageBasis } from "#api/_lib/types.js";
+import type { TenantUsageSource } from "#api/_lib/tenantUsage.js";
+import type { UsageBasis } from "#api/_lib/types.js";
 
 /** 지금 어디서 차감하나. 진입, 남은 횟수, 새 차감이 따른다. */
 export async function readChargeBasis(
@@ -18,7 +19,7 @@ export async function readChargeBasis(
 export async function readChargedBasis(
   _db: SupabaseClient,
   _userId: string,
-  _source: ChargedSource,
+  _source: TenantUsageSource,
 ): Promise<UsageBasis> {
   return isSchoolmentorSite() ? "tenant" : "personal";
 }
