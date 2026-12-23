@@ -110,13 +110,15 @@ export default function GoalTable({
                 {isEditing ? "완료" : "수정"}
               </button>
             )}
-            <button
-              type="button"
-              onClick={onAddRound}
-              className="flex h-11.5 items-center rounded-lg border border-line bg-white px-4 text-app-label font-semibold text-ink-strong transition-colors hover:bg-surface-04"
-            >
-              + 회차 추가
-            </button>
+            {onAddRound && (
+              <button
+                type="button"
+                onClick={onAddRound}
+                className="flex h-11.5 items-center rounded-lg border border-line bg-white px-4 text-app-label font-semibold text-ink-strong transition-colors hover:bg-surface-04"
+              >
+                + 회차 추가
+              </button>
+            )}
           </div>
         }
       />
@@ -125,7 +127,11 @@ export default function GoalTable({
         <div className="mt-5">
           {/* GoalEmptyState(다른 UoW 소유)는 onAdd undefined 미허용 — 없으면 prop 자체를 생략 */}
           <GoalEmptyState
-            message="아직 등록된 회차가 없습니다. 첫 회차를 추가해보세요."
+            message={
+              onAddRound
+                ? "아직 등록된 회차가 없습니다. 첫 회차를 추가해보세요."
+                : "아직 등록된 회차가 없어요."
+            }
             {...(onAddRound ? { onAdd: onAddRound } : {})}
           />
         </div>

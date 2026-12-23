@@ -357,10 +357,15 @@ export default function Grades() {
           rows={
             toTableRows(mockRecords) as ComponentProps<typeof GoalTable>["rows"]
           }
-          onAddRound={() => {
-            setEditingMockTerm(null);
-            setMockModalOpen(true);
-          }}
+          // 모의고사는 고1~고3만 쌓는다.
+          {...(isMiddle
+            ? {}
+            : {
+                onAddRound: () => {
+                  setEditingMockTerm(null);
+                  setMockModalOpen(true);
+                },
+              })}
           onEditRow={(term) => {
             setEditingMockTerm(term);
             setMockModalOpen(true);

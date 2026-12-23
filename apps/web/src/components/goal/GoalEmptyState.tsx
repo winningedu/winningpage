@@ -13,14 +13,16 @@ export default function GoalEmptyState({
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 py-6 text-center">
       <p className="text-app-label text-ink-sub">{message}</p>
-      <button
-        type="button"
-        onClick={onAdd}
-        aria-label="추가"
-        className="flex h-8 w-8 items-center justify-center rounded-full border border-line text-ink-sub transition-colors hover:border-ink-strong hover:text-ink-strong"
-      >
-        +
-      </button>
+      {onAdd && (
+        <button
+          type="button"
+          onClick={onAdd}
+          aria-label="추가"
+          className="flex h-8 w-8 items-center justify-center rounded-full border border-line text-ink-sub transition-colors hover:border-ink-strong hover:text-ink-strong"
+        >
+          +
+        </button>
+      )}
     </div>
   );
 }

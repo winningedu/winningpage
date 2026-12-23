@@ -71,4 +71,21 @@ describe("Grades 중학생 입력", () => {
     fireEvent.click(within(table).getByRole("button", { name: "+ 회차 추가" }));
     expect(await screen.findByLabelText("역사")).toBeInTheDocument();
   });
+
+  it("모의고사 표에는 회차 추가가 없다", async () => {
+    mockStudent();
+    renderGrades();
+    const table = await tableOf(/^모의고사・/);
+    expect(within(table).queryByRole("button", { name: /추가/ })).toBeNull();
+    expect(table).not.toHaveTextContent("추가해보세요");
+  });
+
+  it("고등학생은 모의고사 회차 추가가 있다", async () => {
+    mockStudent({ profile: { schoolType: "일반고", grade: "고1" } });
+    renderGrades();
+    const table = await tableOf(/^모의고사・/);
+    expect(
+      within(table).getByRole("button", { name: "+ 회차 추가" }),
+    ).toBeInTheDocument();
+  });
 });

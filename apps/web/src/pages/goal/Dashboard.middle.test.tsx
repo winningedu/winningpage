@@ -112,4 +112,22 @@ describe("Dashboard 중학생 성적 카드", () => {
     fireEvent.click(within(card).getByRole("button", { name: /성적 추가/ }));
     expect(await screen.findByLabelText("역사")).toBeInTheDocument();
   });
+
+  it("모의고사 성적 추가 버튼이 없다", async () => {
+    mockStudent();
+    renderDashboard();
+    const card = await cardOf("모의고사");
+    expect(
+      within(card).queryByRole("button", { name: /성적 추가/ }),
+    ).toBeNull();
+  });
+
+  it("고등학생은 모의고사 성적 추가 버튼이 있다", async () => {
+    mockStudent({ profile: { schoolType: "일반고", grade: "고1" } });
+    renderDashboard();
+    const card = await cardOf("모의고사");
+    expect(
+      within(card).getByRole("button", { name: /성적 추가/ }),
+    ).toBeInTheDocument();
+  });
 });
