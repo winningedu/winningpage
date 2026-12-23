@@ -1,6 +1,6 @@
 import { must, mustHave } from "#api/_lib/db/must.js";
 
-interface QueryResult {
+interface CountedRead {
   data: unknown;
   error: { code?: string; message: string } | null;
   count: number | null;
@@ -11,7 +11,7 @@ const OUT_OF_RANGE = "PGRST103";
 
 /** 한 쪽을 읽는다. query 는 count: "exact" 조회를 부를 때마다 새로 만들어야 한다. */
 export async function readPage<Item>(
-  query: (from: number, to: number) => PromiseLike<QueryResult>,
+  query: (from: number, to: number) => PromiseLike<CountedRead>,
   page: number,
   pageSize: number,
   what: string,
