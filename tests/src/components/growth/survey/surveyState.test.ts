@@ -1,3 +1,4 @@
+import { SURVEY_QUESTIONS } from "@winning/api/_lib/growth/intake/survey.js";
 import { describe, expect, test } from "vitest";
 import {
   type AnswersState,
@@ -9,7 +10,6 @@ import {
   initialAnswers,
   isShortAnswer,
 } from "@/components/growth/survey/surveyState";
-import { SURVEY_QUESTIONS } from "../../../../../apps/api/_lib/growth/intake/survey.js";
 
 const base = {
   questions: SURVEY_QUESTIONS,

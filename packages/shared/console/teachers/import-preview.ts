@@ -4,11 +4,10 @@ import { z } from "zod";
 
 export type ImportVerdict = z.output<typeof importVerdictSchema>;
 export type ImportReason = z.output<typeof importReasonSchema>;
-export type ImportRowInput = z.output<typeof importRowSchema>;
 export type ImportPreviewRequest = z.input<typeof importPreviewRequestSchema>;
 
 /** 전화번호와 이름으로 기존 교사를 찾는 in 목록이 URL 한도를 넘지 않게 한 번에 보는 행 수를 막는다. */
-export const MAX_PREVIEW_ROWS = 200;
+const MAX_PREVIEW_ROWS = 200;
 
 export const importVerdictSchema = z.enum([
   "format_error",

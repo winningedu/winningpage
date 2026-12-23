@@ -82,7 +82,7 @@ export const studentPayload = z.object({
 });
 
 /** 컷 데이터가 없어 확률을 못 낸 학생. */
-export const awaitingCutsPayload = z.object({
+const awaitingCutsPayload = z.object({
   onboarded: z.literal(false),
   status: z.string(),
   targets: goalTargets,
@@ -90,7 +90,7 @@ export const awaitingCutsPayload = z.object({
 });
 
 /** 온보딩을 시작하지 않은 학생. */
-export const notOnboardedPayload = z.object({ onboarded: z.literal(false) });
+const notOnboardedPayload = z.object({ onboarded: z.literal(false) });
 
 export const studentResponse = withNotAllowed(
   z.union([studentPayload, awaitingCutsPayload, notOnboardedPayload]),

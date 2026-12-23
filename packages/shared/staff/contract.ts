@@ -5,8 +5,6 @@ import { z } from "zod";
 
 export type Level = z.output<typeof levelSchema>;
 
-export type StaffStatus = z.output<typeof staffStatusSchema>;
-
 export type DirectoryRow = z.output<typeof directoryRowSchema>;
 
 export type StaffListItem = z.output<typeof staffListItemSchema>;
@@ -24,7 +22,7 @@ const text = z.string().nullish();
 export const levelSchema = z.enum(["edit", "download", "view", "none"]);
 
 /** admin_members.status 의 CHECK 값. 목록 뷰(admin_member_directory)가 그대로 싣는다. */
-export const STAFF_STATUSES = ["invited", "active", "suspended"] as const;
+const STAFF_STATUSES = ["invited", "active", "suspended"] as const;
 
 export const staffStatusSchema = z.enum(STAFF_STATUSES);
 
@@ -43,7 +41,7 @@ export const directoryRowSchema = z.looseObject({
   joined_at: text,
 });
 
-export const roleOptionSchema = z.object({
+const roleOptionSchema = z.object({
   id: z.string(),
   name: z.string(),
   is_super: z.boolean(),
@@ -64,7 +62,7 @@ export const permissionItemSchema = z.object({
 });
 
 /** 목록의 한 사람. permissions 는 묶음과 개별 권한을 합친 실효 권한이다(활성 관리자만 가진다). */
-export const staffListItemSchema = directoryRowSchema.extend({
+const staffListItemSchema = directoryRowSchema.extend({
   permissions: z.array(permissionItemSchema),
 });
 

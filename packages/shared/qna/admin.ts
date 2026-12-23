@@ -14,9 +14,6 @@ import {
 } from "#shared/qna/posts.js";
 import { QNA_MIME_TYPES } from "#shared/qna/uploads.js";
 
-export type QnaAdminErrorCode =
-  (typeof QNA_ADMIN_ERROR)[keyof typeof QNA_ADMIN_ERROR];
-
 export type QnaAnswerNotice = (typeof QNA_ANSWER_NOTICES)[number];
 
 export type AdminListQuery = z.output<typeof adminListQuery>;
@@ -55,7 +52,7 @@ export const QNA_ADMIN_ERROR = {
 } as const;
 
 /** 첫 답변 알림톡 결과. 관리자 토스트가 그대로 알린다. */
-export const QNA_ANSWER_NOTICES = [
+const QNA_ANSWER_NOTICES = [
   "sent",
   "failed",
   "no_phone",

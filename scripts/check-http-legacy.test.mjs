@@ -456,6 +456,11 @@ describe("check-http-legacy outsideHandler", () => {
     });
   });
 
+  test("apps/api/vitest.config.ts 는 테스트 설정이라 세지 않는다", () => {
+    put("apps/api/vitest.config.ts", "export default { test: {} };\n");
+    expect(counts()).toEqual({});
+  });
+
   test("fetch 없는 기본 내보내기는 계속 outsideHandler 로 센다", () => {
     put("apps/api/cron/a.ts", "export default async function handler() {}\n");
     put("apps/api/cron/b.ts", "export default { other: 1 };\n");

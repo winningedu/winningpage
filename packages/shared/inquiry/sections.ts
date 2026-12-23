@@ -9,7 +9,7 @@ import {
 
 export type SectionMeta = z.output<typeof sectionMetaSchema>;
 
-export const sectionMetaSchema = z.object({
+const sectionMetaSchema = z.object({
   id: sectionIdSchema,
   numeral: z.string(),
   title: z.string(),

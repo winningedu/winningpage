@@ -64,7 +64,7 @@ export const profileInitialSchema = z.object({
   source: z.literal("goal"),
 });
 
-export const resumePhaseSchema = z.enum([
+const resumePhaseSchema = z.enum([
   "survey",
   "collect",
   "generating",

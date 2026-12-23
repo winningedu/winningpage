@@ -55,7 +55,7 @@ const cashReceipt = z.object({
   receiptUrl: z.string().exactOptional(),
 });
 
-export const myOrder = z.object({
+const myOrder = z.object({
   id: z.string(),
   order_name: z.string().nullable(),
   amount: z.number(),
@@ -95,7 +95,7 @@ export const myOrderStatusRow = z.object({
   max_refund_amount: z.number(),
 });
 
-export const myRefund = z.object({
+const myRefund = z.object({
   id: z.number(),
   order_id: z.string(),
   order_name: z.string().nullable(),

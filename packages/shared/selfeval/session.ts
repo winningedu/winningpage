@@ -31,15 +31,13 @@ export type SessionBasicsInput = z.input<typeof sessionBasicsSchema>;
 /** 서버가 저장하는 모양. */
 export type SessionBasics = z.output<typeof sessionBasicsSchema>;
 
-export type StepIssueView = z.output<typeof stepIssueSchema>;
-
 // ---------------------------------------------------------------------------
 // 요청
 // ---------------------------------------------------------------------------
 
-export const TARGET_CHARS_MIN = 100;
-export const TARGET_CHARS_MAX = 3000;
-export const MAX_UNIVERSITIES = 2;
+const TARGET_CHARS_MIN = 100;
+const TARGET_CHARS_MAX = 3000;
+const MAX_UNIVERSITIES = 2;
 
 /** 문자열이면 trim 하고, 비거나 생략이거나 null 이면 null. 문자열도 null 도 아니면 거절. */
 const nullableText = z
@@ -105,17 +103,17 @@ export const sessionBasicsSchema = basicsObject.superRefine(crossCheck);
 
 const sessionIdSchema = z.string().min(1);
 
-export const sessionCreateBody = basicsObject
+const sessionCreateBody = basicsObject
   .extend({ action: z.literal("create") })
   .superRefine(crossCheck);
 
 /** 수정 바디는 보낸 필드만 담는다. 영역 규칙은 합친 뒤에 본다. */
-export const sessionUpdateBody = basicsObject.partial().extend({
+const sessionUpdateBody = basicsObject.partial().extend({
   action: z.literal("update"),
   sessionId: sessionIdSchema,
 });
 
-export const sessionDiscardBody = z.object({
+const sessionDiscardBody = z.object({
   action: z.literal("discard"),
   sessionId: sessionIdSchema,
 });
@@ -187,7 +185,7 @@ export const growthSnapshotSchema = z.looseObject({
   planItems: z.array(growthPlanItemRefSchema),
 });
 
-export const sessionViewSchema = z.looseObject({
+const sessionViewSchema = z.looseObject({
   id: z.string(),
   status: sessionStatusSchema,
   currentStep: sessionStepSchema,
@@ -255,7 +253,7 @@ export const activityRecordSchema = z.looseObject({
   entryKind: z.enum(["performance", "deep", "activity"]).nullish(),
 });
 
-export const sessionActivityViewSchema = z.looseObject({
+const sessionActivityViewSchema = z.looseObject({
   activityRecordId: z.string(),
   role: z.enum(["core", "support"]),
   fitScore: z.number().nullable(),
@@ -287,7 +285,7 @@ export const verificationReportViewSchema = z.looseObject({
 });
 
 /** 학생이 확인했고 포함으로 둔 수기 메모. 문장 근거로 고를 수 있다. */
-export const evidenceMemoViewSchema = z.looseObject({
+const evidenceMemoViewSchema = z.looseObject({
   id: z.string(),
   writtenAt: z.string().nullable(),
   text: z.string(),

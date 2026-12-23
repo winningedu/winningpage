@@ -34,7 +34,7 @@ export const planItemBody = z.discriminatedUnion("action", [
   }),
 ]);
 
-export const planItemChangedResponseSchema = z.object({
+const planItemChangedResponseSchema = z.object({
   changed: z.literal(true),
   item: planItemViewSchema,
   progress: planProgressSchema,
@@ -42,7 +42,7 @@ export const planItemChangedResponseSchema = z.object({
   metrics: z.unknown(),
 });
 
-export const planItemUnchangedResponseSchema = z.object({
+const planItemUnchangedResponseSchema = z.object({
   changed: z.literal(false),
   /** already_done, already_pending, same_deadline, duplicate_confirm. */
   reason: z.string(),

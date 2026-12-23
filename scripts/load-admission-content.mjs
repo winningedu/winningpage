@@ -83,28 +83,28 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { createClient } from "@supabase/supabase-js";
 
-import admissionHwpSections from "../apps/web/src/data/admissionHwpSections.json" with {
+import admissionHwpSections from "@winning/web/src/data/admissionHwpSections.json" with {
   type: "json",
 };
 import {
   shouldSkipForRegression,
   validateAdmissionDoc,
-} from "../apps/web/src/lib/admissionDoc.ts";
+} from "@winning/web/src/lib/admissionDoc.ts";
 // importCell은 2026-08-06 apps/web/src/lib/admissionHtmlImport.js로 이동했다(위치만
 // 이동, 동작 동일) — 원래 import-legacy-admission-html.mjs에서 가져왔지만,
 // 이 스크립트가 그 파일을 import하면 Node 전용 코드까지 딸려 들어와서
 // (해가 없긴 하지만) 어드민 일괄 엑셀 업로드가 브라우저에서 같은 함수를
 // 재사용할 수 있게 lib으로 뺀 김에 여기 import 경로도 정본으로 맞췄다.
-import { importCell } from "../apps/web/src/lib/admissionHtmlImport.js";
+import { importCell } from "@winning/web/src/lib/admissionHtmlImport.js";
 import {
   buildHwpCategoryDoc,
   buildRawSectionHtml,
   clean,
   normalizeName,
-} from "../apps/web/src/lib/admissionParsing.js";
+} from "@winning/web/src/lib/admissionParsing.js";
 import { runDocEquivalenceVerification } from "./verify-admission-doc-equivalence.mjs";
 
-/** @typedef {import("../apps/web/src/lib/admissionDoc.ts").AdmissionDoc} AdmissionDoc */
+/** @typedef {import("@winning/web/src/lib/admissionDoc.ts").AdmissionDoc} AdmissionDoc */
 
 /**
  * admission_university_resources 조회 행. 동적 select라 supabase-js가
@@ -113,8 +113,8 @@ import { runDocEquivalenceVerification } from "./verify-admission-doc-equivalenc
  * 정본에 맞춰 좁혔다 — 이 파일에서는 dbRow.region을 그대로 읽어 옮길 뿐이라
  * 문제 없다.
  */
-/** @typedef {import("../packages/core/db/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
-/** @typedef {import("../apps/web/src/lib/admissionDoc.ts").SectionKey} SectionKey */
+/** @typedef {import("@winning/core/db/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
+/** @typedef {import("@winning/web/src/lib/admissionDoc.ts").SectionKey} SectionKey */
 /** @typedef {Exclude<`${SectionKey}_html`, "recruitment_quota_html"> | "recruitment_result_html"} HtmlColumn */
 /** @typedef {`${SectionKey}_json`} JsonColumn */
 /**

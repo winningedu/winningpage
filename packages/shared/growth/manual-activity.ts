@@ -7,7 +7,7 @@ import { HIGH_GRADES } from "#shared/common/grades.js";
 
 export const MANUAL_SHORT_MAX = 100;
 /** 학생 한 명이 가진 직접 입력 활동 행의 최대 개수. DB 트리거(fn_activity_records_manual_cap)가 같은 값으로 센다. 넘으면 409 MANUAL_ACTIVITY_LIMIT. */
-export const MANUAL_ACTIVITY_MAX = 120;
+const MANUAL_ACTIVITY_MAX = 120;
 
 export const MANUAL_ACTIVITY_ERROR = {
   LIMIT: "MANUAL_ACTIVITY_LIMIT",

@@ -5,7 +5,7 @@ import { z } from "zod";
 
 export type NiceIdentityPurpose = (typeof NICE_IDENTITY_PURPOSES)[number];
 
-export const NICE_IDENTITY_PURPOSES = [
+const NICE_IDENTITY_PURPOSES = [
   "signup",
   "under14_guardian",
   "phone_change",

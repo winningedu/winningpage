@@ -5,7 +5,7 @@ import { z } from "zod";
 
 export type MyServiceCoupon = z.output<typeof myServiceCoupon>;
 
-export const myServiceCoupon = z.object({
+const myServiceCoupon = z.object({
   coupon_id: z.string(),
   title: z.string(),
   service_program_key: z.string(),

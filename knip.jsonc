@@ -9,7 +9,11 @@
       "entry": ["*.mjs", "dev/*.mts"],
       "project": ["**/*.{mjs,mts}"]
     },
-    "tests": { "project": ["**/*.{ts,tsx}"] },
+    "tests": {
+      "project": ["**/*.{ts,tsx}"],
+      // registry.drift.test.ts 가 템플릿 동적 import 로만 읽어 knip 이 못 본다.
+      "ignoreDependencies": ["@winning/web"]
+    },
     "e2e": { "project": ["**/*.ts"] },
     "apps/web": {
       "entry": ["index.html"],
@@ -24,8 +28,8 @@
   // vercel: 전역 CLI(devDependency 아님). diff: POSIX 시스템 바이너리로 check-database-types-drift.mjs가 호출한다.
   "ignoreBinaries": ["vercel", "diff"],
   "ignoreIssues": {
-    // 옮기기 전에도 shared/ 는 검사 대상이 아니었다.
-    "packages/shared/**": ["exports", "types", "duplicates"],
+    // 목록 페이징 작업이 이 파일을 고치는 중이라 남겼다. 그 작업이 합쳐지면 export 를 정리하고 이 줄을 지운다.
+    "packages/shared/sections/contract.ts": ["types"],
     "e2e/**": ["exports"],
     // shadcn 생성 컴포넌트는 직접 수정하지 않는다(admin shadcn 이관 결정). 안 쓰는 하위 파트 export도 그대로 둔다.
     "apps/web/src/components/ui/**": ["exports", "types"],

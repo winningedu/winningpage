@@ -5,12 +5,10 @@ import { z } from "zod";
 /** 브라우저가 보내는 모양. */
 export type IssueUploadInput = z.input<typeof issueUploadBody>;
 
-export type RemoveUploadsInput = z.input<typeof removeUploadsBody>;
-
 export type IssuedUpload = z.output<typeof issuedUploadSchema>;
 
 /** DELETE 한 번에 지울 수 있는 경로 수. */
-export const UPLOAD_REMOVE_MAX_PATHS = 100;
+const UPLOAD_REMOVE_MAX_PATHS = 100;
 
 /** POST 본문. 임시 버킷에 올릴 서명 URL 을 요청한다. 섹션과 필드의 허용 여부는 서버가 규칙으로 본다. */
 export const issueUploadBody = z.object({

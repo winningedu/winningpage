@@ -5,7 +5,7 @@ import { z } from "zod";
 import { HIGH_GRADES } from "#shared/common/grades.js";
 
 /** 요청 바디와 쿼리의 uuid. 예전 검증기와 같이 버전 비트는 보지 않는다. */
-export const UUID_PATTERN =
+const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const uuidText = z.string().regex(UUID_PATTERN);

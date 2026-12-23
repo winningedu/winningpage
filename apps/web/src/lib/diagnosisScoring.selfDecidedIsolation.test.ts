@@ -30,8 +30,8 @@ import {
   stripComments,
 } from "@/lib/diagnosisScoringTestFixtures.ts";
 
-// process.cwd() 기준 경로 — 이유는 diagnosisScoringTestFixtures.ts 의 SRC_ROOT 주석 참고.
-const SRC_ROOT = join(process.cwd(), "apps/web/src") + "/";
+// import.meta.dirname 기준 경로 — 이유는 diagnosisScoringTestFixtures.ts 의 SRC_ROOT 주석 참고.
+const SRC_ROOT = join(import.meta.dirname, "../../../..", "apps/web/src") + "/";
 
 /* ================================================================== *
  * S15. [F-격리] 자체 결정 값의 격리 · 폴백 채움분 정식 단언

@@ -9,7 +9,7 @@ import { writeFile } from "node:fs/promises";
 import {
   closeRenderBrowserForTesting,
   renderReportPdf,
-} from "../../apps/api/_lib/pdf/render.js";
+} from "@winning/api/_lib/pdf/render.js";
 
 // 한글 텍스트 + 인라인 스타일 + @page{margin:15mm} + 2페이지(page-break-before)를
 // 검증하는 스모크 스펙.

@@ -469,7 +469,12 @@ test("합성: 위험 접두사 셀 전부 t='s'로 강제되고 수식(f) 없음
 async function getNotNullColumnsFromSchema(): Promise<string[]> {
   const { readFile, readdir } = await import("node:fs/promises");
   const { join } = await import("node:path");
-  const migrationsDir = join(process.cwd(), "supabase", "migrations");
+  const migrationsDir = join(
+    import.meta.dirname,
+    "../../../..",
+    "supabase",
+    "migrations",
+  );
   const files = (await readdir(migrationsDir))
     .filter((file) => file.endsWith(".sql"))
     .sort();

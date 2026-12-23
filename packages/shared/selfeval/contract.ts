@@ -4,9 +4,6 @@
 import { z } from "zod";
 import { HIGH_GRADES } from "#shared/common/grades.js";
 
-export type SelfevalErrorCode =
-  (typeof SELFEVAL_ERROR)[keyof typeof SELFEVAL_ERROR];
-
 /** 마지막 활동 후 이 일 수가 지나면 세션을 만료로 본다(회원 시간대의 달력 날짜 기준). */
 export const SESSION_EXPIRY_DAYS = 90;
 /** 모델 단계 선점이 이 초를 넘으면 죽은 것으로 보고 다시 선점할 수 있다. */
@@ -25,18 +22,18 @@ export const SELFEVAL_ERROR = {
   PLAN_ITEM_INVALID: "PLAN_ITEM_INVALID",
 } as const;
 
-export const SESSION_STATUSES = [
+const SESSION_STATUSES = [
   "draft",
   "in_progress",
   "completed",
   "archived",
 ] as const;
 /** 단계(current_step): 0 생성됨, 1 기본 입력 저장, 2 활동 선택 확정, 3 분석 완료, 4 생성 성공, 5 검증 완료, 6 최종 저장. */
-export const SESSION_STEPS = [0, 1, 2, 3, 4, 5, 6] as const;
+const SESSION_STEPS = [0, 1, 2, 3, 4, 5, 6] as const;
 /** 작성 영역. subject 는 교과, 나머지는 창의적 체험활동 영역. */
-export const AREAS = ["subject", "autonomy", "club", "career"] as const;
-export const TARGET_CHARS_MODES = ["with_space", "without_space"] as const;
-export const MODEL_STEP_KEYS = ["link", "analyze", "write", "verify"] as const;
+const AREAS = ["subject", "autonomy", "club", "career"] as const;
+const TARGET_CHARS_MODES = ["with_space", "without_space"] as const;
+const MODEL_STEP_KEYS = ["link", "analyze", "write", "verify"] as const;
 export const GROWTH_STAGES = ["seed", "flower", "bloom"] as const;
 export const SESSION_ROUTES = [
   "new",

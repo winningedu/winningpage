@@ -13,7 +13,7 @@ type CodeInput = z.output<
 >;
 
 /** 만드는 코드의 모양. random 은 한 번만 쓰는 무작위 코드 여러 장(CPN-05#2), org 는 기관마다 공용 코드 하나(CPN-05#5). NULL 은 코드 발행이 아닌 쿠폰이다. */
-export const COUPON_CODE_SHAPES = ["random", "org"] as const;
+const COUPON_CODE_SHAPES = ["random", "org"] as const;
 
 /** 무작위 코드를 한 번에 만드는 상한. DB CHECK(coupons_random_quantity_check)와 같다. */
 export const COUPON_RANDOM_CODE_MAX = 10000;
@@ -21,7 +21,7 @@ export const COUPON_RANDOM_CODE_MAX = 10000;
 const ORG_LIMIT_MESSAGE = "기관별 한도는 1 이상의 정수로 넣어 주세요.";
 
 /** 기관 공용 코드 한 줄: 기관, 코드, 기관별 한도(비우면 한도 없음, CPN-05#5.4). */
-export const orgCodeSchema = z.strictObject({
+const orgCodeSchema = z.strictObject({
   tenant_id: z.uuid("기관을 골라 주세요."),
   code: z.string().trim().min(1, "코드를 넣어 주세요."),
   max_redemptions: z

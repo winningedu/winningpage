@@ -5,7 +5,7 @@ import { z } from "zod";
 
 export type ConsoleGroup = z.output<typeof groupSchema>;
 
-export const groupSchema = z.object({
+const groupSchema = z.object({
   id: z.string(),
   name: z.string(),
   /** 올해 학급의 재학생 수. fn_group_soft_delete 가 막는 기준과 같다. */

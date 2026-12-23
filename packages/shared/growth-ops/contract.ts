@@ -7,8 +7,6 @@ import { quotaSnapshotSchema } from "#shared/program-quota/contract.js";
 /** 브라우저가 보내는 모양. */
 export type GrowthGrantInput = z.input<typeof growthGrantBody>;
 
-export type GrowthRecoverInput = z.input<typeof growthRecoverBody>;
-
 export type GrowthGrantResult = z.output<typeof growthGrantResultSchema>;
 
 export type GrowthRecoverResult = z.output<typeof growthRecoverResultSchema>;

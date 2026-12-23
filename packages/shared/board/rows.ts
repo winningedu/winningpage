@@ -6,7 +6,7 @@ import { z } from "zod";
 export type BoardTable = (typeof BOARD_TABLES)[number];
 export type BoardRow = z.output<typeof boardRowSchema>;
 
-export const BOARD_TABLES = ["company_news", "notices"] as const;
+const BOARD_TABLES = ["company_news", "notices"] as const;
 
 const boardRowSchema = z.looseObject({
   id: z.union([z.string(), z.number()]).exactOptional(),

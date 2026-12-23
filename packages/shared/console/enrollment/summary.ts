@@ -1,11 +1,9 @@
 // GET /api/console/enrollment/summary 응답 계약. W7 이용현황: 반마다 재학생 총원, 정원, 서비스별 이용 인원이다(학생 이름은 담지 않는다).
 
 import { z } from "zod";
-
-export type EnrollmentSummary = z.output<typeof summaryResponseSchema>;
 export type ClassRow = z.output<typeof summaryClassSchema>;
 
-export const summaryClassSchema = z.object({
+const summaryClassSchema = z.object({
   classId: z.string(),
   /** 학년 없는 다학년 학급은 null. */
   grade: z.string().nullable(),

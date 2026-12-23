@@ -12,8 +12,6 @@ export type AdminAuditAction =
 
 export type AccessLogKind = (typeof ACCESS_LOG_KINDS)[number];
 
-export type AccessLogWriteAction = (typeof ACCESS_LOG_WRITE_ACTIONS)[number];
-
 /** 브라우저가 보내는 모양. */
 export type AccessLogWriteInput = z.input<typeof accessLogWriteBody>;
 
@@ -24,7 +22,7 @@ export type AccessLogPage = z.output<typeof accessLogPageSchema>;
 export type AccessLogCreated = z.output<typeof accessLogCreatedSchema>;
 
 /** 접근 로그 한 줄의 구분. 화면 필터와 응답의 kind 가 같은 목록이다. */
-export const ACCESS_LOG_KINDS = [
+const ACCESS_LOG_KINDS = [
   "view",
   "unmask",
   "edit",
@@ -38,7 +36,7 @@ export const ACCESS_LOG_KINDS = [
 export const ACCESS_LOG_PAGE_SIZE = 50;
 
 /** 반출 게이트가 남기는 접근 기록의 동작. */
-export const ACCESS_LOG_WRITE_ACTIONS = ["download", "unmask"] as const;
+const ACCESS_LOG_WRITE_ACTIONS = ["download", "unmask"] as const;
 
 // ---------------------------------------------------------------------------
 // 요청
@@ -84,7 +82,7 @@ export const accessLogWriteBody = z.object({
 });
 
 /** 권한 변경 사유의 상한. */
-export const CHANGE_REASON_MAX = 200;
+const CHANGE_REASON_MAX = 200;
 
 /** 권한 변경 요청의 사유. 접근 기록의 reason 칸에 들어간다. */
 export const changeReason = z
@@ -100,7 +98,7 @@ export const changeReason = z
 // 응답
 // ---------------------------------------------------------------------------
 
-export const accessLogEntrySchema = z.object({
+const accessLogEntrySchema = z.object({
   id: z.string(),
   createdAt: z.string(),
   tenantCode: z.string().nullable(),

@@ -23,7 +23,7 @@ export const slotSchema = z.object({
   number: z.number().nullable(),
 });
 
-export const requestItemSchema = z.object({
+const requestItemSchema = z.object({
   changeId: z.string(),
   studentId: z.string(),
   studentName: z.string(),

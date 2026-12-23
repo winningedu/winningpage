@@ -47,7 +47,7 @@ import { createClient } from "@supabase/supabase-js";
 import {
   HWP_SECTION_JSON_KEYS,
   stableStringifyDoc,
-} from "../apps/web/src/lib/admissionDoc.ts";
+} from "@winning/web/src/lib/admissionDoc.ts";
 // 오케스트레이션(importCell)과 DOM 동형성 비교기는 2026-08-06에
 // apps/web/src/lib/admissionHtmlImport.js로 옮겼다(위치만 이동, 동작 동일) —
 // 어드민 일괄 엑셀 업로드(admissionBulkXlsx.js)가 브라우저에서 같은
@@ -57,11 +57,11 @@ import {
 import {
   importCell,
   SUPPORTED_CATEGORY_KEYS,
-} from "../apps/web/src/lib/admissionHtmlImport.js";
-import { HWP_SECTION_HTML_KEYS } from "../apps/web/src/lib/admissionParsing.js";
+} from "@winning/web/src/lib/admissionHtmlImport.js";
+import { HWP_SECTION_HTML_KEYS } from "@winning/web/src/lib/admissionParsing.js";
 
-/** @typedef {import("../apps/web/src/lib/admissionDoc.ts").AdmissionDoc} AdmissionDoc */
-/** @typedef {import("../apps/web/src/lib/admissionDoc.ts").SectionKey} SectionKey */
+/** @typedef {import("@winning/web/src/lib/admissionDoc.ts").AdmissionDoc} AdmissionDoc */
+/** @typedef {import("@winning/web/src/lib/admissionDoc.ts").SectionKey} SectionKey */
 
 /**
  * admission_university_resources 조회 행. 동적 select라 supabase-js가
@@ -69,7 +69,7 @@ import { HWP_SECTION_HTML_KEYS } from "../apps/web/src/lib/admissionParsing.js";
  * 선언하고, 카테고리별 html/json 컬럼은 전부 동적 키(row[key])로만
  * 접근하므로 별도 선언 없이 unknown 인덱스로 둔다.
  */
-/** @typedef {import("../packages/core/db/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
+/** @typedef {import("@winning/core/db/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
 /** @typedef {Pick<ResourceTableRow, "id" | "university_name" | "detail_status" | "updated_at"> & Record<string, unknown>} ResourceRow */
 
 /**

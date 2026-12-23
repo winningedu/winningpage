@@ -347,7 +347,9 @@ describe("응답 모양", () => {
 
 describe("vercel.json 크론 표현식", () => {
   const crons = (
-    JSON.parse(readFileSync("vercel.json", "utf8")) as {
+    JSON.parse(
+      readFileSync(`${import.meta.dirname}/../../../vercel.json`, "utf8"),
+    ) as {
       crons: Array<{ path: string; schedule: string }>;
     }
   ).crons;

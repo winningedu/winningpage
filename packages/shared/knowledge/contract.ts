@@ -99,13 +99,13 @@ export const SEARCH_PREVIEW_MODES = ["vector", "hybrid"] as const;
 // 응답
 // ---------------------------------------------------------------------------
 
-export const nearMatchSchema = z.object({
+const nearMatchSchema = z.object({
   id: z.string(),
   title: z.string(),
   similarity: z.number(),
 });
 
-export const dedupeResultSchema = z.object({
+const dedupeResultSchema = z.object({
   rowNo: z.number(),
   exact: z.array(z.object({ id: z.string(), title: z.string() })),
   near: z.array(nearMatchSchema),
@@ -123,7 +123,7 @@ export const knowledgeBulkResultSchema = z.object({
   ids: z.array(z.string()),
 });
 
-export const searchPreviewItemSchema = z.object({
+const searchPreviewItemSchema = z.object({
   rank: z.number(),
   id: z.string(),
   title: z.string(),

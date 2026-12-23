@@ -37,7 +37,7 @@ export const revenueItemContactSchema = z.object({
 });
 
 // admin_revenue_items 뷰 한 줄. order_item_id 는 bigint 라 JSON 숫자로 온다.
-export const revenueRowSchema = z.object({
+const revenueRowSchema = z.object({
   order_item_id: z.number(),
   order_id: z.string(),
   paid_at: z.string().nullable(),

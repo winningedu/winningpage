@@ -3,8 +3,6 @@
 
 import { z } from "zod";
 
-export type MemberErrorCode = (typeof MEMBER_ERROR)[keyof typeof MEMBER_ERROR];
-
 export type MemberPatchBody = z.input<typeof memberPatchBody>;
 export type MemberTenantBody = z.input<typeof memberTenantBody>;
 export type MemberLinks = z.output<typeof memberLinksSchema>;

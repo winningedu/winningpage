@@ -21,7 +21,7 @@ export type BackfillPreview = z.output<typeof backfillPreviewResponse>;
 // ---------------------------------------------------------------------------
 
 /** 일괄 반영 한 청크의 최대 행 수. */
-export const GOAL_CUTS_APPLY_CHUNK = 500;
+const GOAL_CUTS_APPLY_CHUNK = 500;
 
 // 서버가 만드는 컬럼. 행 스냅샷에 실려 와도 조용히 뗀다.
 const DROPPED_COLUMNS = ["created_at", "updated_at"];
@@ -46,7 +46,7 @@ const cutRowShape = z.strictObject({
  * 엑셀 일괄 반영 본문의 컷 행. 화면 파서(cutsBulkXlsx)가 이미 거르지만 서버는 브라우저를 믿지 않는다.
  * 도메인 규칙은 화면과 같다: 컷 종류별 값 범위(GOAL_CUT_RANGE), key := name, 기준 연도 2000~2100.
  */
-export const cutRowSchema = z.preprocess(
+const cutRowSchema = z.preprocess(
   (value) => {
     if (typeof value !== "object" || value === null) return value;
     return Object.fromEntries(
@@ -103,13 +103,9 @@ export const cutsRowsQuery = z.object({
   from: z.coerce.number().int().min(0).default(0),
 });
 
-export const backfillYearModeSchema = z.enum([
-  "prefer2026",
-  "only2026",
-  "only2025",
-]);
-export const backfillPreserveModeSchema = z.enum(["preserve", "overwrite"]);
-export const backfillOrphanModeSchema = z.enum(["keep", "deactivate"]);
+const backfillYearModeSchema = z.enum(["prefer2026", "only2026", "only2025"]);
+const backfillPreserveModeSchema = z.enum(["preserve", "overwrite"]);
+const backfillOrphanModeSchema = z.enum(["keep", "deactivate"]);
 
 export const backfillPreviewQuery = z.object({
   yearMode: backfillYearModeSchema,

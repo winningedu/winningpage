@@ -5,18 +5,10 @@
 import { z } from "zod";
 import { studentPayload } from "#shared/goal/student.js";
 
-/** 브라우저가 보내는 모양. */
-export type IntakeInput = z.input<typeof intakeBody>;
-
 export type GoalIntakeStudent = z.output<typeof intakeStudent>;
 
-export const SCHOOL_TYPES = [
-  "general",
-  "special",
-  "middle",
-  "elementary",
-] as const;
-export const GRADES = ["g1", "g2", "g3"] as const;
+const SCHOOL_TYPES = ["general", "special", "middle", "elementary"] as const;
+const GRADES = ["g1", "g2", "g3"] as const;
 export const WEEKDAY_KEYS = [
   "mon",
   "tue",
@@ -60,7 +52,7 @@ const weekdayShape = <S extends z.ZodType>(value: S) =>
   );
 
 /** 요일 하나의 하루 일과. 시각 범위와 순서는 서버가 본다. */
-export const weekScheduleDay = z.object({
+const weekScheduleDay = z.object({
   wake: numeric,
   sleep: numeric,
   hasSchool: z.boolean(),

@@ -14,8 +14,6 @@ import {
   sourceCountsSchema,
 } from "#shared/growth/survey.js";
 
-export type CollectBodyInput = z.input<typeof collectBody>;
-
 /** summary 와 commit 이 공유하는 집계 입력(서버가 읽는 모양). */
 export type AggregateInput = Extract<
   z.output<typeof collectBody>,
@@ -137,7 +135,7 @@ export const uploadUrlResponseSchema = z.object({
   signedUrl: z.string(),
 });
 
-export const extractedSchema = z.object({
+const extractedSchema = z.object({
   topic: z.string().nullable(),
   concept: z.string().nullable(),
   result: z.string().nullable(),

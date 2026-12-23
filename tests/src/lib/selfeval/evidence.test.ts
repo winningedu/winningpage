@@ -1,3 +1,4 @@
+import { readBody } from "@winning/api/_lib/selfeval/report/body.js";
 import { describe, expect, it } from "vitest";
 import {
   chipLabel,
@@ -6,7 +7,6 @@ import {
   sentenceNumbers,
 } from "@/lib/selfeval/evidence";
 import type { GenerationSections, Sentence } from "@/lib/selfeval/types";
-import { readBody } from "../../../../apps/api/_lib/selfeval/report/body";
 
 const ev = (over: Partial<Sentence["evidence"][number]> = {}) => ({
   sourceType: "P" as const,
