@@ -53,7 +53,6 @@ const PENDING = [
   "apps/web/src/pages/admin/members/MembersAdmin.tsx",
   "apps/web/src/pages/admin/service-credit/ServiceCreditAdjustEntry.tsx",
   "apps/api/_lib/console/maskName.ts",
-  "apps/api/_lib/signup/gate.ts",
   "apps/api/_routes/account/change-phone.ts",
   "apps/api/_routes/account/lookup-child.ts",
   "apps/api/_routes/account/send-phone-code.ts",

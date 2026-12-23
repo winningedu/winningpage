@@ -6,11 +6,11 @@ import type { Context } from "hono";
 import { ProblemError } from "#api/_lib/hono/problem.js";
 import { nodeHeaders } from "#api/_lib/hono/request.js";
 import { getClientIp } from "#api/_lib/phoneCode.js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
+import { siteConfigOrClosed } from "#api/_lib/site.js";
 
-/** 위닝 배포에서는 이 라우트들이 없는 것처럼 404 를 낸다. */
-export function assertSchoolmentorSite(): void {
-  if (!isSchoolmentorSite()) {
+/** 학교 가입이 없는 사이트에서는 이 라우트들이 없는 것처럼 404 를 낸다. */
+export function assertSchoolSignup(): void {
+  if (!siteConfigOrClosed().features.schoolSignup) {
     throw new ProblemError(
       404,
       "요청한 주소를 찾을 수 없어요.",
