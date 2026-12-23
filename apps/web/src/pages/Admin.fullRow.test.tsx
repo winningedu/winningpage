@@ -198,3 +198,43 @@ describe("메타 정보 수정 창", () => {
     expect(engine.updateSectionMeta).not.toHaveBeenCalled();
   });
 });
+
+describe("행 삭제", () => {
+  const BANNERS = "https://x.supabase.co/storage/v1/object/public/banners/";
+  const listed = { id: 7, title: "여름 팝업" };
+
+  async function confirmDelete() {
+    engine.fetchSectionList.mockResolvedValue({ items: [listed], total: 1 });
+    renderSection("popups");
+    await screen.findByText("여름 팝업");
+    fireEvent.click(screen.getByRole("button", { name: "삭제" }));
+    const confirm = await screen.findByRole("alertdialog");
+    fireEvent.click(within(confirm).getByRole("button", { name: "삭제" }));
+  }
+
+  it("전체 행이 쓰던 배너 파일까지 지운다", async () => {
+    engine.fetchSectionRow.mockResolvedValue({
+      ...listed,
+      image_url: `${BANNERS}admin/a.png`,
+    });
+    engine.deleteSectionRow.mockResolvedValue(undefined);
+    engine.removeUploads.mockResolvedValue({ skipped: [] });
+    await confirmDelete();
+
+    await waitFor(() =>
+      expect(engine.removeUploads).toHaveBeenCalledWith("popups", [
+        "admin/a.png",
+      ]),
+    );
+    expect(engine.deleteSectionRow).toHaveBeenCalledWith("popups", 7);
+  });
+
+  it("전체 행 조회가 실패하면 삭제를 요청하지 않고 알린다", async () => {
+    engine.fetchSectionRow.mockRejectedValue(failure());
+    await confirmDelete();
+
+    await waitFor(() => expect(toastTitle()).toHaveTextContent("조회 실패"));
+    expect(engine.deleteSectionRow).not.toHaveBeenCalled();
+    expect(engine.removeUploads).not.toHaveBeenCalled();
+  });
+});

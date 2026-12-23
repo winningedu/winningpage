@@ -1542,6 +1542,9 @@ export function AdminSectionRoute({ section }: { section: string }) {
     }
 
     if (deleteMutation.isPending) return;
+    // 배너 파일 경로는 전체 행에 있다. 지우기 전에 받는다.
+    const full = await loadFullRow(row);
+    if (!full) return;
     try {
       await deleteMutation.mutateAsync(row.id);
     } catch (error) {
@@ -1553,7 +1556,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
     // 함께 지운다. blockEditor 본문 이미지는 collectBannerPaths가 애초에 보지
     // 않는다(주간 GC 몫). best-effort라 실패해도 행 삭제 자체는 이미 끝난 뒤다.
     const referencedPaths = collectBannerPaths(
-      row,
+      full,
       config.fields || config.columns,
     );
     if (referencedPaths.size > 0)

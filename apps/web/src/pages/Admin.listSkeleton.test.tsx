@@ -170,6 +170,7 @@ describe("Admin 엔진 목록 스켈레톤", () => {
 
     const release = holdResponses();
     engine.items = [row(8, "겨울 팝업")];
+    engine.fetchSectionRow.mockResolvedValueOnce(row(7, "가을 팝업"));
     const trash = document.querySelector("button svg.lucide-trash-2");
     fireEvent.click(trash?.closest("button") as Element);
     await screen.findByRole("alertdialog");

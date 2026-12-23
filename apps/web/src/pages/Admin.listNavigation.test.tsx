@@ -9,13 +9,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const engine = vi.hoisted(() => ({
   responses: [] as ((value: unknown) => void)[],
   fetchSectionList: vi.fn(),
+  fetchSectionRow: vi.fn(() => new Promise(() => {})),
   deleteSectionRow: vi.fn(async () => {}),
 }));
 
 vi.mock("@/pages/admin/engine/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/pages/admin/engine/api")>()),
   fetchSectionList: engine.fetchSectionList,
-  fetchSectionRow: () => new Promise(() => {}),
+  fetchSectionRow: engine.fetchSectionRow,
   deleteSectionRow: engine.deleteSectionRow,
 }));
 
@@ -145,6 +146,7 @@ describe("Admin 엔진 목록과 선받기", () => {
     respond(0, "가을 팝업");
     await screen.findByText("가을 팝업");
 
+    engine.fetchSectionRow.mockResolvedValueOnce({ id: 1 });
     const trash = document.querySelector("button svg.lucide-trash-2");
     fireEvent.click(trash?.closest("button") as Element);
     await screen.findByRole("alertdialog");

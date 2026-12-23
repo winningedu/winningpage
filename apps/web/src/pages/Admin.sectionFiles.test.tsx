@@ -105,9 +105,13 @@ describe("업로드와 삭제 정리", () => {
   });
 
   it("행을 지우면 그 행이 쓰던 banners 파일을 서버 삭제로 정리한다", async () => {
-    engine.fetchSectionList.mockResolvedValue(
-      listOf({ id: 7, title: "가을 팝업", image_url: `${BANNERS}admin/a.png` }),
-    );
+    const row = {
+      id: 7,
+      title: "가을 팝업",
+      image_url: `${BANNERS}admin/a.png`,
+    };
+    engine.fetchSectionList.mockResolvedValue(listOf(row));
+    engine.fetchSectionRow.mockResolvedValue(row);
     engine.deleteSectionRow.mockResolvedValue(undefined);
     engine.removeUploads.mockResolvedValue(undefined);
     renderSection("popups");
