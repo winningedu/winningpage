@@ -3,7 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { render } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { HEADER_PAD_X } from "@/components/b2b/navGrid";
-import PatentBadge from "./PatentBadge";
+import PatentBadge from "@/components/landing/PatentBadge";
 
 const state = vi.hoisted(() => ({ b2b: true }));
 
