@@ -128,7 +128,7 @@ export default function ColumnCard({
           <Thumbnail
             url={thumbnail}
             title={column.title}
-            className="aspect-10/7 h-auto w-full"
+            className="aspect-4/3 h-auto w-full"
           />
           {hasCategory && (
             <span className="absolute right-6 top-6.5 rounded-full bg-primary px-4 py-2 text-base font-medium leading-[1.4] tracking-[-0.02em] text-white">
@@ -156,7 +156,7 @@ export default function ColumnCard({
         <Thumbnail
           url={thumbnail}
           title={column.title}
-          className="aspect-10/7 w-24 shrink-0 rounded-[0.5625rem] sm:w-42"
+          className="aspect-4/3 w-24 shrink-0 rounded-[0.5625rem] sm:w-42"
         />
 
         <div className="flex min-w-0 flex-1 flex-col gap-3.5">
@@ -179,7 +179,7 @@ export default function ColumnCard({
       <Thumbnail
         url={thumbnail}
         title={column.title}
-        className="aspect-10/7 w-full rounded-xl"
+        className="aspect-4/3 w-full rounded-xl"
       />
 
       <div className="mt-5">

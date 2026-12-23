@@ -40,11 +40,14 @@ describe("galleries link_url 검증", () => {
 });
 
 describe("galleries link_url 필드", () => {
-  it("이미지 필드 바로 다음에 연결주소 필드가 있다", () => {
+  it("썸네일, 배너 다음에 연결주소 필드가 있다", () => {
     const keys = galleries.fields.map((f) => f.key);
     const at = keys.indexOf("image_urls");
-    expect(keys[at + 1]).toBe("link_url");
-    const field = galleries.fields[at + 1]!;
+    expect(keys.slice(at + 1, at + 3)).toEqual([
+      "banner_image_url",
+      "link_url",
+    ]);
+    const field = galleries.fields[at + 2]!;
     expect(field.label).toBe("연결주소");
     expect(field.placeholder).toBe(
       "https:// 로 시작하는 주소 또는 유튜브 링크",

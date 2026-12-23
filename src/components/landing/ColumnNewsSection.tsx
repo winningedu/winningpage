@@ -61,7 +61,7 @@ export default function ColumnNewsSection({
           ))}
         </div>
       ) : (
-        <div className="mt-[1.375rem] flex h-[16.33rem] items-center justify-center">
+        <div className="mt-[1.375rem] flex h-[18.19rem] items-center justify-center">
           {status === "error" ? (
             <AreaNotice message="글을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요" />
           ) : (

@@ -18,7 +18,7 @@ function Thumbnail({
 }) {
   const isVideo = box.kind === "video";
   return (
-    <div className="relative aspect-8/5 w-full overflow-hidden rounded-[0.625rem] bg-column-thumb">
+    <div className="relative aspect-4/3 w-full overflow-hidden rounded-[0.625rem] bg-column-thumb">
       {box.thumbnailUrl ? (
         <img
           src={box.thumbnailUrl}
@@ -124,9 +124,9 @@ export function ColumnBoxSkeleton(): ReactNode {
   return (
     <div
       data-testid="column-box-skeleton"
-      className={`${BOX_CLASS} h-[16.33rem]`}
+      className={`${BOX_CLASS} h-[18.19rem]`}
     >
-      <div className="aspect-8/5 w-full rounded-[0.625rem] bg-column-thumb" />
+      <div className="aspect-4/3 w-full rounded-[0.625rem] bg-column-thumb" />
       <div className="h-4 w-[12.5rem] rounded-sm bg-surface-muted" />
       <div className="mt-auto h-3 w-[5.625rem] rounded-sm bg-surface-muted" />
     </div>

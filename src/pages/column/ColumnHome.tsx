@@ -74,7 +74,7 @@ export default function ColumnHome() {
                     />
 
                     {heroSmalls.length > 0 && (
-                      <div className="flex flex-col gap-6 wide:w-116 wide:shrink-0">
+                      <div className="flex flex-col gap-6 wide:w-116 wide:shrink-0 wide:gap-[2.15rem]">
                         {heroSmalls.map((row) => (
                           <ColumnCard
                             key={row.id}

@@ -9,7 +9,7 @@ export default function ColumnBanner({ src, alt }: ColumnBannerProps) {
       <img
         src={src}
         alt={alt}
-        className="aspect-5/2 w-full rounded-xl object-cover"
+        className="aspect-5/2 w-full rounded-xl bg-[#F4F4F4] object-contain"
       />
     </div>
   );
