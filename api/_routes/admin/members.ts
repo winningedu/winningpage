@@ -50,7 +50,14 @@ async function readMembers(
         .order("id")
         .range(from, to),
     ),
-    supabase.from("program_access").select("id, program_key, access_status"),
+    fetchAllRows((from, to) =>
+      supabase
+        .from("program_access")
+        .select("id, program_key, access_status")
+        .order("id")
+        .order("program_key")
+        .range(from, to),
+    ),
     canViewTenants
       ? supabase.from("tenants").select("id, name")
       : Promise.resolve({
@@ -58,12 +65,11 @@ async function readMembers(
           error: null,
         }),
   ]);
-  if (access.error) throw new Error("program_access read failed");
   if (tenants.error) throw new Error("tenants read failed");
 
   // active 만 이용 중이다(inactive, expired, suspended 는 뺀다).
   const servicesById = new Map<string, string[]>();
-  for (const row of access.data ?? []) {
+  for (const row of access) {
     if (row.access_status !== "active") continue;
     servicesById.set(row.id, [
       ...(servicesById.get(row.id) ?? []),

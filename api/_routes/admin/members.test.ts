@@ -192,6 +192,29 @@ describe("GET /api/admin/members 는 1000행이 넘어도 전부 읽는다", () 
 
     expect(ids).toEqual([...expected, "admin-1"]);
   });
+
+  test("1000행 뒤의 program_access 도 이용서비스에 나온다", async () => {
+    const access = (id: string, program_key: string) => ({
+      id,
+      program_key,
+      access_status: "active",
+    });
+    kit.db = seedMembersDb(kit.state, "view", {
+      ...TABLES,
+      program_access: [
+        ...Array.from({ length: 1000 }, (_, i) =>
+          access(`a-${num(i)}`, "growth"),
+        ),
+        access(MEMBER_ID.replace(/^./, "f"), "growth"),
+        access("z-last", "target"),
+      ],
+      profiles: [{ id: "z-last", created_at: "2026-02-01T00:00:00Z" }],
+    });
+
+    const row = (await items()).find((x) => x.id === "z-last");
+
+    expect(row).toMatchObject({ service_labels: "target" });
+  });
 });
 
 function seedMembersDbOther() {
