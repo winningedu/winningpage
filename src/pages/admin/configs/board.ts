@@ -13,6 +13,9 @@ interface BoardColumn {
 
 interface BoardImageSpec {
   maxMB?: number;
+  width?: number;
+  height?: number;
+  aspectOnly?: boolean;
 }
 
 interface BoardField {
@@ -267,7 +270,12 @@ export const boardConfigs: Record<string, BoardConfig> = {
         compress: true,
         imageSpec: { maxMB: 3 },
       },
-      { key: "image_urls", label: "배너(썸네일)", type: "multiImage" },
+      {
+        key: "image_urls",
+        label: "배너(썸네일)",
+        type: "multiImage",
+        imageSpec: { width: 4, height: 3, aspectOnly: true },
+      },
       {
         key: "link_url",
         label: "연결주소",
