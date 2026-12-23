@@ -9230,10 +9230,10 @@ export type Database = {
           actor_email: string | null;
           actor_kind: string | null;
           actor_login_id: string | null;
-          actor_name: string | null;
+          actor_name: string;
           created_at: string;
           id: string;
-          is_proxy: boolean | null;
+          is_proxy: boolean;
           reason: string | null;
           resource_key: string;
           row_count: number | null;
@@ -9449,8 +9449,8 @@ export type Database = {
           payer_phone: string | null;
           payer_profile_id: string;
           processing_manual_refund_window_key: string | null;
-          quantity: number | null;
-          refunded_amount: number | null;
+          quantity: number;
+          refunded_amount: number;
           revenue_status: string | null;
           service_key: string | null;
           status_partial: boolean | null;
@@ -9478,28 +9478,28 @@ export type Database = {
       };
       admin_revenue_pending_items: {
         Row: {
-          all_passes_revoked: boolean | null;
+          all_passes_revoked: boolean;
           approve_no: string | null;
           card_issuer_code: string | null;
           discount_amount: number | null;
           easy_pay_provider: string | null;
-          has_cash_pending: boolean | null;
-          has_ledger_row: boolean | null;
-          has_live_pass: boolean | null;
-          has_open_request: boolean | null;
-          has_processing_manual_refund: boolean | null;
+          has_cash_pending: boolean;
+          has_ledger_row: boolean;
+          has_live_pass: boolean;
+          has_open_request: boolean;
+          has_processing_manual_refund: boolean;
           item_name: string;
           list_amount: number | null;
           listed_at: string;
-          manual_refund_available: boolean | null;
-          max_refund_amount: number | null;
+          manual_refund_available: boolean;
+          max_refund_amount: number;
           method: string | null;
           net_amount: number | null;
           open_refund_request_id: number | null;
           order_id: string;
           order_item_id: number;
-          order_refunded_amount: number | null;
-          order_status: string | null;
+          order_refunded_amount: number;
+          order_status: string;
           paid_amount: number | null;
           paid_at: string | null;
           payer_email: string | null;
@@ -9507,12 +9507,12 @@ export type Database = {
           payer_phone: string | null;
           payer_profile_id: string;
           processing_manual_refund_window_key: string | null;
-          quantity: number | null;
-          refunded_amount: number | null;
-          revenue_status: string | null;
+          quantity: number;
+          refunded_amount: number;
+          revenue_status: string;
           service_key: string | null;
-          status_partial: boolean | null;
-          status_word: string | null;
+          status_partial: boolean;
+          status_word: string;
           student_name: string | null;
           student_profile_id: string;
         };
@@ -9546,7 +9546,7 @@ export type Database = {
       };
       admission_result_university_index: {
         Row: {
-          dept_count: number | null;
+          dept_count: number;
           university_key: string;
           university_name: string | null;
         };
@@ -9681,10 +9681,10 @@ export type Database = {
           base_ideal_susi: number | null;
           base_min_jungsi: number | null;
           base_min_susi: number | null;
-          cum_ideal_jungsi: number | null;
-          cum_ideal_susi: number | null;
-          cum_min_jungsi: number | null;
-          cum_min_susi: number | null;
+          cum_ideal_jungsi: number;
+          cum_ideal_susi: number;
+          cum_min_jungsi: number;
+          cum_min_susi: number;
           ideal_jungsi: number | null;
           ideal_susi: number | null;
           last_record_date: string | null;
@@ -9692,7 +9692,7 @@ export type Database = {
           min_susi: number | null;
           onboarded_at: string | null;
           profile_id: string;
-          record_count: number | null;
+          record_count: number;
           status: string;
         };
         ComputedFields: never;
