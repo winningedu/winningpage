@@ -15,6 +15,8 @@ export interface SectionEntry {
   table: string;
   /** 목록만 조인 뷰에서 읽는 섹션. 쓰기는 table 을 쓴다. */
   listTable?: string;
+  /** 응답에 실을 칸. 있으면 목록과 한 줄 조회가 `*` 대신 이 이름만 읽는다(한 줄 조회는 listOnlyColumns 를 뺀다). */
+  readColumns?: readonly string[];
   fixedCategories?: readonly string[];
   fixedValues?: Readonly<Record<string, string>>;
   searchColumns?: readonly string[];
@@ -56,6 +58,7 @@ type WritableColumn<T> = T extends keyof Tables
 interface SectionInput<T extends keyof Tables | keyof Views> {
   table: T;
   listTable?: string;
+  readColumns?: readonly string[];
   fixedCategories?: readonly string[];
   fixedValues?: Readonly<Record<string, string>>;
   searchColumns?: readonly string[];
@@ -953,6 +956,28 @@ export const SECTIONS = {
     table: "refund_requests",
     // 목록은 학생이 결제한 주문인지(student_paid)를 더한 뷰에서 읽는다. 줄 버튼(반려)의 판정에 쓴다(REV-02#5).
     listTable: "admin_refund_request_entries",
+    // 환불 계좌, 토스 취소 응답, 지연 보상은 계좌번호가 들어 있어 싣지 않는다(REV-01-2#8).
+    readColumns: [
+      "id",
+      "order_id",
+      "order_name",
+      "amount",
+      "refund_method",
+      "reason",
+      "created_at",
+      "completed_at",
+      "status",
+      "approval_status",
+      "requested_by",
+      "student_profile_id",
+      "within_withdrawal",
+      "account_parent_named",
+      "student_paid",
+      "student_name",
+      "tenant_name",
+      "paid_amount",
+      "processed_by_name",
+    ],
     listOnlyColumns: [
       "student_paid",
       "student_name",

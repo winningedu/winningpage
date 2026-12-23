@@ -90,6 +90,47 @@ describe("buildListQuery", () => {
     ).toEqual([["created_at", false]]);
   });
 
+  test("환불 신청 목록은 화면이 쓰는 칸만 이름으로 읽고 계좌 칸은 싣지 않는다", () => {
+    const columns = run(
+      "admin_refund_request_entries",
+      SECTIONS.refundRequests,
+    )?.columns?.split(", ");
+    expect(columns).toEqual([
+      "id",
+      "order_id",
+      "order_name",
+      "amount",
+      "refund_method",
+      "reason",
+      "created_at",
+      "completed_at",
+      "status",
+      "approval_status",
+      "requested_by",
+      "student_profile_id",
+      "within_withdrawal",
+      "account_parent_named",
+      "student_paid",
+      "student_name",
+      "tenant_name",
+      "paid_amount",
+      "processed_by_name",
+    ]);
+    for (const column of [
+      "refund_bank",
+      "refund_account",
+      "refund_holder",
+      "toss_cancel",
+      "late_compensation",
+    ]) {
+      expect(columns).not.toContain(column);
+    }
+  });
+
+  test("읽을 칸을 정하지 않은 섹션은 전부 읽는다", () => {
+    expect(run("notices", SECTIONS.notices)?.columns).toBe("*");
+  });
+
   test("count 를 켜면 전체 건수를 센다", () => {
     expect(run("notices", SECTIONS.notices, { count: true })?.count).toBe(true);
     expect(run("notices", SECTIONS.notices)?.count).toBe(false);
