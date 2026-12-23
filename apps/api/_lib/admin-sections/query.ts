@@ -16,6 +16,7 @@ import { VALIDATION_FAILED_MESSAGE } from "#api/_lib/httpResponse.js";
 
 interface ListOptions {
   q?: string | undefined;
+  filter?: string | undefined;
   /** true 면 전체 건수를 함께 센다. */
   count?: boolean;
   /** 읽을 열. 없으면 entry.readColumns, 그것도 없으면 전부. */
@@ -72,7 +73,7 @@ export function scopeToSection<Q extends Scopable<Q>>(
 export function buildListQuery(
   admin: SupabaseClient,
   entry: SectionEntry,
-  { q, count, columns }: ListOptions = {},
+  { q, filter, count, columns }: ListOptions = {},
 ) {
   let query = admin
     .from(entry.listTable ?? entry.table)
@@ -86,6 +87,10 @@ export function buildListQuery(
   }
   for (const [column, value] of Object.entries(entry.fixedValues ?? {})) {
     query = query.eq(column, value);
+  }
+
+  if (entry.filterColumn && filter) {
+    query = query.eq(entry.filterColumn, filter);
   }
 
   // 검색은 서버 페이지 섹션에만 있다. 나머지는 전량을 받아 화면이 거른다.

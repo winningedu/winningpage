@@ -99,7 +99,7 @@ export const sections = adminFactory
   // POST /:key { values }: 등록. 임시 업로드를 먼저 옮겨 파일이 없으면 409 로 끝나 DB 는 건드리지 않는다.
   .get("/:key", listGuard, validate("query", sectionListQuery), async (c) => {
     const entry = sectionOf(c);
-    const { page, q } = c.req.valid("query");
+    const { page, ...conditions } = c.req.valid("query");
     const db = c.var.supabaseAdmin;
     let rows: SectionRow[];
     let total: number;
@@ -107,7 +107,7 @@ export const sections = adminFactory
       ({ items: rows, total } = await readPage<SectionRow>(
         (from, to) =>
           buildListQuery(db, entry, {
-            q,
+            ...conditions,
             count: true,
             columns: entry.listColumns,
           }).range(from, to),

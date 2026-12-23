@@ -33,6 +33,7 @@ export const SECTION_ERROR = {
 export const sectionListQuery = z.object({
   page: pageParam,
   q: keywordParam,
+  filter: z.string().optional(),
 });
 
 /** GET /api/admin/sections/:key/export. from 부터 한 덩어리를 읽는다. */

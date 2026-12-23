@@ -20,6 +20,8 @@ export interface SectionEntry {
   fixedCategories?: readonly string[];
   fixedValues?: Readonly<Record<string, string>>;
   searchColumns?: readonly string[];
+  /** 화면 드롭다운 필터(listFilter)가 eq 로 거는 열. */
+  filterColumn?: string;
   order?: string;
   orderBy?: readonly (readonly [string, boolean])[];
   serverPaginate: boolean;
@@ -64,6 +66,7 @@ type ListColumn<T> = T extends keyof Tables
 interface SectionInput<T extends keyof Tables | keyof Views> {
   table: T;
   listColumns?: readonly ListColumn<T>[];
+  filterColumn?: ListColumn<T>;
   listTable?: string;
   readColumns?: readonly string[];
   fixedCategories?: readonly string[];

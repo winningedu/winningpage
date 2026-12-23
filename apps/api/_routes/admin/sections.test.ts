@@ -1,8 +1,11 @@
 // GET, POST /api/admin/sections/:key 계약 검증.
 
 import { sectionListSchema } from "@winning/shared/sections/contract.js";
-import { beforeEach, describe, expect, test, vi } from "vitest";
-import { SECTIONS } from "#api/_lib/admin-sections/registry.js";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  SECTIONS,
+  type SectionEntry,
+} from "#api/_lib/admin-sections/registry.js";
 import {
   createSectionAdmin,
   createSectionDb,
@@ -45,6 +48,17 @@ const rows = (count: number) =>
     university_name: `대학${i + 1}`,
   }));
 
+// 필터, 미검토, 숫자 검색 열을 쓰는 서버 페이지 섹션이 아직 없어 입결 항목에 잠시 더한다.
+const entry = SECTIONS.admissionResults as SectionEntry;
+const originalEntry = { ...entry };
+const useEntry = (patch: Partial<SectionEntry>) => Object.assign(entry, patch);
+afterEach(() => {
+  for (const key of Object.keys(entry) as (keyof SectionEntry)[]) {
+    if (!(key in originalEntry)) delete entry[key];
+  }
+  Object.assign(entry, originalEntry);
+});
+
 beforeEach(() => {
   kit.state = createKitState();
   kit.db = createSectionDb({});
@@ -52,6 +66,21 @@ beforeEach(() => {
 });
 
 describe("GET /api/admin/sections/:key", () => {
+  test("filter 는 필터 열을 적은 섹션만 eq 로 건다", async () => {
+    seedAdmin(kit.state, "view", "admissionResults");
+    kit.db.tables.admission_results = rows(5).map((row, i) => ({
+      ...row,
+      main_track: i < 2 ? "인문" : "자연",
+    }));
+
+    const ignored = await get({ key: "admissionResults", filter: "인문" });
+    expect((ignored.body as { total: number }).total).toBe(5);
+
+    useEntry({ filterColumn: "main_track" });
+    const filtered = await get({ key: "admissionResults", filter: "인문" });
+    expect((filtered.body as { total: number }).total).toBe(2);
+  });
+
   test("서버 페이지 섹션은 한 쪽 20행씩 읽어 45행이 한 번씩 나온다", async () => {
     seedAdmin(kit.state, "view", "admissionResults");
     kit.db.tables.admission_results = rows(45);

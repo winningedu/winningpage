@@ -34,6 +34,7 @@ interface BrowserConfig {
   showMetaEdit?: boolean;
   listOnlyColumns?: string[];
   columns?: { key: string }[];
+  listFilter?: { key: string };
   fields?: Field[];
   defaults?: Record<string, unknown>;
   formToPayload?: (form: Record<string, unknown>) => Record<string, unknown>;
@@ -277,6 +278,19 @@ describe("목록 열", () => {
           "id",
           ...shown.map((column) => column.key),
         ]),
+      });
+    }
+  });
+});
+
+describe("목록 필터 열", () => {
+  test("서버 페이지 섹션의 filterColumn 은 화면의 listFilter.key 와 같다", async () => {
+    const configs = await loadConfigs();
+    for (const [key, entry] of Object.entries(SECTIONS)) {
+      if (!entry.serverPaginate) continue;
+      expect({ key, filterColumn: entry.filterColumn }).toEqual({
+        key,
+        filterColumn: (configs[key] as BrowserConfig).listFilter?.key,
       });
     }
   });
