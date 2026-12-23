@@ -3,8 +3,8 @@
 // await 식이 바로 있으면 실패한다. 배열 원소를 만드는 시점에 await 가 끝나야 다음 원소가 시작돼서,
 // 읽기가 함께 시작되지 않고 하나씩 실행된다. 쿼리나 Promise 를 await 없이 넘긴다.
 //
-// 검사 대상: git 추적 파일 중 api/, src/, shared/ 아래의 .ts .tsx .js .mjs
-// (.d.ts, 테스트, testkit, e2e 제외). TypeScript 컴파일러 API로 구문을 읽는다(타입 검사 없음).
+// 검사 대상: git 추적 파일 중 apps/web/src/, apps/api/, api/, packages/shared/, packages/core/ 아래의
+// .ts .tsx .js .mjs (.d.ts, 테스트, testkit, e2e 제외). TypeScript 컴파일러 API로 구문을 읽는다(타입 검사 없음).
 // 배열 안에 다른 함수(async 화살표 등)가 있으면 그 함수 안의 await 는 세지 않는다.
 // 기준 적중 수는 0이다. baseline 은 없다.
 //
@@ -62,16 +62,26 @@ function insideCombinatorArray(await_) {
   return false;
 }
 
-/** @param {string} root */
-export function scan(root) {
-  const files = execFileSync("git", ["ls-files"], {
+/**
+ * git 이 추적하는 파일 중 검사 대상.
+ * @param {string} root
+ */
+export function targetFiles(root) {
+  return execFileSync("git", ["ls-files"], {
     cwd: root,
     encoding: "utf8",
   })
     .split("\n")
-    .filter((f) => /^(api|src|shared|core)\//.test(f))
+    .filter((f) =>
+      /^(apps\/web\/src|apps\/api|api|packages\/(shared|core))\//.test(f),
+    )
     .filter((f) => /\.(ts|tsx|js|mjs)$/.test(f))
     .filter((f) => !EXEMPT.some((re) => re.test(f)));
+}
+
+/** @param {string} root */
+export function scan(root) {
+  const files = targetFiles(root);
   /** @type {{ file: string, line: number }[]} */
   const hits = [];
   for (const file of files) {
