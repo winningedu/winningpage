@@ -10,14 +10,14 @@ import QuestionCard from "@/components/goal/onboarding/QuestionCard";
 import type { FlowEntry } from "@/components/goal/onboarding/types";
 import WizardActions from "@/components/goal/onboarding/WizardActions";
 import { useGoalOnboarding } from "@/context/GoalOnboardingContext";
-import type { MockState } from "@/lib/goal/types";
+import type { Grade, MockState } from "@/lib/goal/types";
 
 type PercentileSubjectKey = "kor" | "math" | "tam1" | "tam2";
 
 export interface MockExamScoreFieldsProps {
   /** 5단계는 학년을 이미 고른 뒤에만 진입해 항상 채워져 있다(온보딩). 내 정보 수정은
    * 학생의 기존 행에서 넘긴다 — 이 화면으로는 학년 자체를 바꿀 수 없다. */
-  grade: "g1" | "g2" | "g3";
+  grade: NonNullable<Grade>;
   mockExam: MockState;
   onLastRoundChange: (key: string) => void;
   onTrackChange: (track: "과탐" | "사탐") => void;
@@ -42,7 +42,15 @@ interface Step5MockExamProps {
 // 등급 입력 후 나오는 백분위 칩은 getPercentileChips(GRADE_PERCENTILE 9구간, jeongsi.js)를
 // 그대로 재사용한다 — 서버 밴드와 클라이언트 칩이 같은 값을 가리켜야 하기 때문이다.
 
-const RANK: Record<"g1" | "g2" | "g3", number> = { g1: 0, g2: 1, g3: 2 };
+// 중학생(-1)은 고등학교 회차가 하나도 없어 "없음"만 남는다.
+const RANK: Record<NonNullable<Grade>, number> = {
+  m1: -1,
+  m2: -1,
+  m3: -1,
+  g1: 0,
+  g2: 1,
+  g3: 2,
+};
 
 function isValidGrade(raw: string) {
   const num = Number(raw);
@@ -68,7 +76,7 @@ export function isMockExamInputValid(
   // 선택한 회차 자체가 이미 학년 이하로만 노출되므로(MockExamScoreFields의
   // visibleRounds) 이 규칙은 grade를 쓰지 않는다 — isNaesinInputValid와 시그니처를
   // 맞춰 두 섹션의 저장 버튼 gating 호출부가 같은 모양이 되게 한다.
-  _grade: "g1" | "g2" | "g3",
+  _grade: NonNullable<Grade>,
   mockExam: MockState,
 ): boolean {
   const allNone = mockExam.lastRound === "";
@@ -298,8 +306,7 @@ export default function Step5MockExam({ goPrev, goNext }: Step5MockExamProps) {
     setMockEnglishGrade,
   } = useGoalOnboarding();
 
-  const safeGrade: "g1" | "g2" | "g3" =
-    grade === "g1" || grade === "g2" || grade === "g3" ? grade : "g1";
+  const safeGrade = grade ?? "g1";
 
   const canProceed = isMockExamInputValid(safeGrade, mockExam);
 
