@@ -29,11 +29,16 @@ export const SECTION_ERROR = {
 // 요청
 // ---------------------------------------------------------------------------
 
+/** 지식 DB 「미검토만」의 기준 개월 수 선택지. */
+export const REVIEW_STALE_MONTHS = [3, 6, 12] as const;
+
 /** GET /api/admin/sections/:key. page 는 서버 페이지 섹션에서만 쓴다. */
 export const sectionListQuery = z.object({
   page: pageParam,
   q: keywordParam,
   filter: z.string().optional(),
+  stale: z.literal("1").optional(),
+  months: z.coerce.number().pipe(z.literal(REVIEW_STALE_MONTHS)).default(6),
 });
 
 /** GET /api/admin/sections/:key/export. from 부터 한 덩어리를 읽는다. */

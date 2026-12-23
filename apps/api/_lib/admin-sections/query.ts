@@ -1,6 +1,7 @@
 // 섹션 엔진 서버 쪽 규칙. 화면(Admin.tsx buildListQuery, saveRow)이 브라우저에서 하던 일을 옮겼다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { addMonthsIn } from "@winning/core/time/day.js";
 import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import { SECTION_ERROR } from "@winning/shared/sections/contract.js";
 import type { Context } from "hono";
@@ -13,10 +14,15 @@ import { keywordOr } from "#api/_lib/db/koreanPattern.js";
 import { ProblemError } from "#api/_lib/hono/problem.js";
 import { RouteParamError } from "#api/_lib/hono/routeParam.js";
 import { VALIDATION_FAILED_MESSAGE } from "#api/_lib/httpResponse.js";
+import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
 
 interface ListOptions {
   q?: string | undefined;
   filter?: string | undefined;
+  /** "1" 이면 months 개월 넘게 검토하지 않은 행만. timeZone 은 보는 사람의 시간대. */
+  stale?: "1" | undefined;
+  months?: number | undefined;
+  timeZone?: string | undefined;
   /** true 면 전체 건수를 함께 센다. */
   count?: boolean;
   /** 읽을 열. 없으면 entry.readColumns, 그것도 없으면 전부. */
@@ -73,7 +79,7 @@ export function scopeToSection<Q extends Scopable<Q>>(
 export function buildListQuery(
   admin: SupabaseClient,
   entry: SectionEntry,
-  { q, filter, count, columns }: ListOptions = {},
+  { q, filter, stale, months = 6, timeZone, count, columns }: ListOptions = {},
 ) {
   let query = admin
     .from(entry.listTable ?? entry.table)
@@ -91,6 +97,12 @@ export function buildListQuery(
 
   if (entry.filterColumn && filter) {
     query = query.eq(entry.filterColumn, filter);
+  }
+
+  if (entry.knowledgeReview && stale) {
+    if (!timeZone) throw new TimeZoneRequiredError();
+    const cutoff = addMonthsIn(new Date(), -months, timeZone);
+    query = query.or(`last_reviewed_at.is.null,last_reviewed_at.lt.${cutoff}`);
   }
 
   // 검색은 서버 페이지 섹션에만 있다. 나머지는 전량을 받아 화면이 거른다.

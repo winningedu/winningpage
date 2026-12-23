@@ -53,6 +53,7 @@ const entry = SECTIONS.admissionResults as SectionEntry;
 const originalEntry = { ...entry };
 const useEntry = (patch: Partial<SectionEntry>) => Object.assign(entry, patch);
 afterEach(() => {
+  vi.useRealTimers();
   for (const key of Object.keys(entry) as (keyof SectionEntry)[]) {
     if (!(key in originalEntry)) delete entry[key];
   }
@@ -66,6 +67,74 @@ beforeEach(() => {
 });
 
 describe("GET /api/admin/sections/:key", () => {
+  const staleTotal = async (query: Record<string, string>, zone?: string) => {
+    const r = await callRoute(handler, {
+      method: "GET",
+      query: { key: "admissionResults", stale: "1", ...query },
+      headers: zone ? { "x-time-zone": zone } : {},
+    });
+    return r.status === 200 ? (r.body as { total: number }).total : r.body;
+  };
+  const reviewed = (...values: (string | null)[]) =>
+    values.map((last_reviewed_at, i) => ({
+      ...rows(values.length)[i],
+      last_reviewed_at,
+    }));
+
+  test("미검토는 months 개월 전보다 오래됐거나 검토 기록이 없는 행만 센다", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-24T03:00Z") });
+    seedAdmin(kit.state, "view", "admissionResults");
+    useEntry({ knowledgeReview: true });
+    kit.db.tables.admission_results = reviewed(
+      null,
+      "2026-08-01T00:00:00Z",
+      "2026-05-01T00:00:00Z",
+      "2025-11-01T00:00:00Z",
+      "2026-12-01T00:00:00Z",
+    );
+
+    expect(await staleTotal({ months: "3" }, "Asia/Seoul")).toBe(4);
+    expect(await staleTotal({}, "Asia/Seoul")).toBe(3);
+    expect(await staleTotal({ months: "6" }, "Asia/Seoul")).toBe(3);
+    expect(await staleTotal({ months: "12" }, "Asia/Seoul")).toBe(2);
+    expect(await staleTotal({ months: "5" }, "Asia/Seoul")).toMatchObject({
+      code: "VALIDATION_FAILED",
+    });
+  });
+
+  test("미검토 기준 시각은 보는 사람의 시간대에서 그 날의 시작이다(월말)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-05-31T15:30Z") });
+    seedAdmin(kit.state, "view", "admissionResults");
+    useEntry({ knowledgeReview: true });
+    kit.db.tables.admission_results = reviewed("2026-02-28T10:00:00Z");
+
+    // 서울은 6월 1일이라 3월 1일 0시, LA 는 5월 31일이라 2월 28일 0시가 기준이다.
+    expect(await staleTotal({ months: "3" }, "Asia/Seoul")).toBe(1);
+    expect(await staleTotal({ months: "3" }, "America/Los_Angeles")).toBe(0);
+    expect(await staleTotal({ months: "3" })).toMatchObject({
+      code: "TIME_ZONE_REQUIRED",
+    });
+  });
+
+  test("검색어와 미검토는 둘 다 만족하는 행만 나온다", async () => {
+    seedAdmin(kit.state, "view", "admissionResults");
+    useEntry({ knowledgeReview: true });
+    kit.db.tables.admission_results = reviewed(
+      null,
+      null,
+      "2999-01-01T00:00:00Z",
+    ).map((row, i) => ({ ...row, university_name: i === 1 ? "나" : "가" }));
+
+    expect(await staleTotal({ q: "가" }, "Asia/Seoul")).toBe(1);
+  });
+
+  test("검토 주기를 쓰지 않는 섹션은 stale 을 무시하고 시간대도 요구하지 않는다", async () => {
+    seedAdmin(kit.state, "view", "admissionResults");
+    kit.db.tables.admission_results = reviewed("2999-01-01T00:00:00Z");
+
+    expect(await staleTotal({})).toBe(1);
+  });
+
   test("filter 는 필터 열을 적은 섹션만 eq 로 건다", async () => {
     seedAdmin(kit.state, "view", "admissionResults");
     kit.db.tables.admission_results = rows(5).map((row, i) => ({

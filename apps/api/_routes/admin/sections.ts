@@ -108,6 +108,7 @@ export const sections = adminFactory
         (from, to) =>
           buildListQuery(db, entry, {
             ...conditions,
+            timeZone: c.var.timeZone,
             count: true,
             columns: entry.listColumns,
           }).range(from, to),
