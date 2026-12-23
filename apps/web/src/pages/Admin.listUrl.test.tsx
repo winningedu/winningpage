@@ -123,8 +123,16 @@ describe("서버 페이지 목록의 주소 상태", () => {
       "admissionResults",
       "/admin/admissionResults?page=9",
     );
-    await waitFor(() => expect(searchOf(router).has("page")).toBe(false));
+    // 1쪽을 요청했으면 그 렌더가 화면에 반영된 뒤다.
+    await waitFor(() =>
+      expect(engine.fetchSectionList).toHaveBeenLastCalledWith(
+        "admissionResults",
+        { page: 1, q: "" },
+        expect.any(AbortSignal),
+      ),
+    );
 
+    expect(searchOf(router).has("page")).toBe(false);
     expect(screen.queryByText("등록된 데이터가 없습니다.")).toBeNull();
     expect(
       screen.getByRole("status", { name: /불러오는 중/ }),
