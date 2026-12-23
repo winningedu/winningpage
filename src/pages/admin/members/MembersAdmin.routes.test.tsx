@@ -236,6 +236,7 @@ test("목록으로를 누르면 필터를 유지한 목록으로 돌아간다", 
     expect(router.state.location.pathname).toBe("/admin/members"),
   );
   expect(router.state.location.search).toBe("?q=학&type=student&page=2");
+  expect(screen.getByLabelText("회원 검색")).toHaveValue("학");
 });
 
 test("브라우저 뒤로가기는 같은 필터의 목록으로 돌아간다", async () => {

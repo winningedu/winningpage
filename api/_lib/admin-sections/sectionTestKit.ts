@@ -7,6 +7,7 @@ import {
   createFakeAdmin,
   type KitState,
 } from "#api/_lib/console/consoleTestKit.js";
+import { SUPABASE_PAGE_ROWS } from "#api/_lib/db/pageRows.js";
 
 type Row = Record<string, unknown>;
 type Op = "select" | "insert" | "update" | "delete";
@@ -26,6 +27,8 @@ export interface SectionCall {
   limit?: number;
   count: boolean;
   values?: Row;
+  /** select(열 목록)에 준 문자열. 행은 거르지 않고 기록만 한다. */
+  columns?: string;
 }
 
 export interface SectionDb {
@@ -65,7 +68,8 @@ class Builder {
     db.calls.push(this.call);
   }
 
-  select(_columns?: string, options?: { count?: string }) {
+  select(columns?: string, options?: { count?: string }) {
+    if (columns !== undefined) this.call.columns = columns;
     if (this.call.op === "select") this.call.count = options?.count === "exact";
     else this.returning = true;
     return this;
@@ -162,6 +166,8 @@ class Builder {
       if (this.call.limit !== undefined) {
         affected = affected.slice(0, this.call.limit);
       }
+      // PostgREST 는 한 응답에 1000행까지만 준다.
+      affected = affected.slice(0, SUPABASE_PAGE_ROWS);
     }
     const count = this.call.count ? total : null;
     if (op !== "select" && !this.returning) {

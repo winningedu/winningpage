@@ -1,13 +1,19 @@
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  act,
   fireEvent,
   render,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import {
+  createMemoryRouter,
+  Link,
+  MemoryRouter,
+  RouterProvider,
+} from "react-router";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 // 브라우저 시간대를 테스트마다 바꾼다.
@@ -385,3 +391,92 @@ test("기간별 이용자 표의 이용자 열은 오른쪽 정렬 고정폭 숫
   const table = await screen.findByRole("table", { name: "기간별 이용자" });
   expectNumericColumn(table, "이용자");
 });
+
+// 관리자 경로처럼 이동마다 비동기 미들웨어를 기다린다. 없으면 늦게 확정되는 주소가 재현되지 않는다.
+async function renderGuarded() {
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/admin/hqDashboard",
+        middleware: [
+          () => new Promise<void>((resolve) => setTimeout(resolve, 5)),
+        ],
+        element: (
+          <>
+            <LoginSection />
+            <Link to="/admin/hqDashboard">메뉴</Link>
+          </>
+        ),
+      },
+    ],
+    { initialEntries: ["/admin/hqDashboard"] },
+  );
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  await screen.findByRole("table", { name: "로그인 기록" });
+  return router;
+}
+
+const DATE_INPUTS = [
+  {
+    label: "시작일",
+    key: "loginFrom",
+    initial: "2026-11-01",
+    picked: "2026-10-05",
+  },
+  {
+    label: "종료일",
+    key: "loginTo",
+    initial: "2026-11-23",
+    picked: "2026-11-10",
+  },
+];
+const change = (input: HTMLElement, value: string) =>
+  fireEvent.change(input, { target: { value } });
+
+test.each(DATE_INPUTS)(
+  "$label 을 치면 칸에 남고 방문 기록을 늘리지 않으며, 치는 중인 연도는 조회하지 않는다",
+  async ({ label, key, picked }) => {
+    const router = await renderGuarded();
+    const input = screen.getByLabelText<HTMLInputElement>(label);
+
+    change(input, picked);
+    expect(input.value).toBe(picked);
+    await waitFor(() =>
+      expect(router.state.location.search).toBe(`?${key}=${picked}`),
+    );
+    expect(router.state.historyAction).toBe("REPLACE");
+
+    change(input, "0202-10-05");
+    await act(() => new Promise((resolve) => setTimeout(resolve, 30)));
+    expect(input.value).toBe("0202-10-05");
+    expect(router.state.location.search).toBe(`?${key}=${picked}`);
+    expect(vi.mocked(api.fetchLoginStats).mock.calls.join()).not.toContain(
+      "0202",
+    );
+  },
+);
+
+test.each(DATE_INPUTS)(
+  "$label 칸은 메뉴와 뒤로 가기를 따르고, 지우고 벗어나면 주소의 날짜로 돌아온다",
+  async ({ label, initial, picked }) => {
+    const router = await renderGuarded();
+    const input = screen.getByLabelText<HTMLInputElement>(label);
+    change(input, picked);
+    await waitFor(() => expect(router.state.location.search).toContain(picked));
+
+    fireEvent.click(screen.getByText("메뉴"));
+    await waitFor(() => expect(input.value).toBe(initial));
+
+    await act(() => router.navigate(-1));
+    await waitFor(() => expect(input.value).toBe(picked));
+
+    change(input, "");
+    expect(input.value).toBe("");
+    fireEvent.blur(input);
+    expect(input.value).toBe(picked);
+  },
+);

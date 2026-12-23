@@ -2,11 +2,17 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
+  createSectionAdmin,
+  createSectionDb,
+  seedAdmin,
+} from "#api/_lib/admin-sections/sectionTestKit.js";
+import {
   argsOf,
   callRoute,
   createAdminFake,
   firstQuery,
 } from "#api/_lib/adminRoute.testkit.js";
+import { createKitState } from "#api/_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
@@ -119,5 +125,24 @@ describe("GET /export (A5)", () => {
     expect(
       argsOf(firstQuery(admin, "admin_access_logs"), "insert")?.[0],
     ).toMatchObject({ action: "download", row_count: 1 });
+  });
+
+  test("1000건이 넘어도 전부 내려받고 기록의 행 수도 전부다", async () => {
+    const state = createKitState();
+    seedAdmin(state, "download", "mentorApplications");
+    const db = createSectionDb({
+      mentor_applications: Array.from({ length: 1001 }, (_, i) => ({
+        ...ROW,
+        id: `m-${i}`,
+      })),
+      admin_access_logs: [],
+    });
+    kit.admin = createSectionAdmin(state, db);
+
+    const r = await call(`${BASE}/export`);
+
+    expect((r.body as { items: unknown[] }).items).toHaveLength(1001);
+    await vi.waitFor(() => expect(db.tables.admin_access_logs).toHaveLength(1));
+    expect(db.tables.admin_access_logs?.[0]).toMatchObject({ row_count: 1001 });
   });
 });

@@ -30,6 +30,7 @@ import {
   Field,
   TextInput,
 } from "@/pages/admin/shared/formFields";
+import { matchesKeyword } from "@/pages/admin/shared/matchesKeyword";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 import { useKeywordParam } from "@/pages/admin/shared/useKeywordParam";
 import {
@@ -92,10 +93,9 @@ function RoleList({ config }: AdminRolesAdminProps) {
   }, [list.error, config.title]);
 
   const filteredRoles = useMemo(() => {
-    const q = keyword.trim().toLowerCase();
-    if (!q) return roles;
+    if (!keyword.trim()) return roles;
     return roles.filter((role) =>
-      `${role.name} ${role.description || ""}`.toLowerCase().includes(q),
+      matchesKeyword(`${role.name} ${role.description || ""}`, keyword),
     );
   }, [roles, keyword]);
 

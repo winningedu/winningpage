@@ -2,6 +2,11 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
+  createSectionAdmin,
+  createSectionDb,
+  seedAdmin,
+} from "#api/_lib/admin-sections/sectionTestKit.js";
+import {
   argsOf,
   callRoute,
   createAdminFake,
@@ -9,6 +14,7 @@ import {
   problemCode,
   type Respond,
 } from "#api/_lib/adminRoute.testkit.js";
+import { createKitState } from "#api/_lib/console/consoleTestKit.js";
 import { mentorApplicationListSchema } from "#shared/mentor-application/contract.js";
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
@@ -50,7 +56,16 @@ describe("GET /api/admin/mentor-applications", () => {
     expect(r.body).toEqual({ items: [{ id: "m1" }] });
     expect(mentorApplicationListSchema.safeParse(r.body).success).toBe(true);
     const query = firstQuery(admin, "mentor_applications");
-    expect(argsOf(query, "select")).toEqual(["*"]);
+    // 전 신청을 한 응답에 보내므로 화면이 쓰는 열만 읽는다(motivation, memo 같은 긴 글은 싣지 않는다).
+    expect(String(argsOf(query, "select")?.[0]).split(", ")).toEqual([
+      "id",
+      "name",
+      "university",
+      "major",
+      "phone",
+      "status",
+      "created_at",
+    ]);
     expect(argsOf(query, "order")).toEqual([
       "created_at",
       { ascending: false },
@@ -73,6 +88,31 @@ describe("GET /api/admin/mentor-applications", () => {
     expect(admin.queries.map((q) => q.table)).not.toContain(
       "mentor_applications",
     );
+  });
+
+  // PostgREST 는 한 번에 1000행까지만 주므로 그 뒤의 행도 이어 읽어야 한다.
+  test("1000건이 넘어도 최신순, 같은 시각은 id 순으로 전부 준다", async () => {
+    const many = Array.from({ length: 1005 }, (_, i) => ({
+      id: `m-${String(1004 - i).padStart(4, "0")}`,
+      created_at: `2026-02-0${1 + (i % 5)}T00:00:00Z`,
+    }));
+    const state = createKitState();
+    seedAdmin(state, "view", "mentorApplications");
+    kit.admin = createSectionAdmin(
+      state,
+      createSectionDb({ mentor_applications: many }),
+    );
+    const expected = [...many]
+      .sort(
+        (a, b) =>
+          b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id),
+      )
+      .map((row) => row.id);
+
+    const r = await callRoute(route);
+
+    const { items } = r.body as { items: { id: string }[] };
+    expect(items.map((row) => row.id)).toEqual(expected);
   });
 
   test("조회 오류는 500 이다", async () => {

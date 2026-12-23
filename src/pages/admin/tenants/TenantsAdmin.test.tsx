@@ -190,6 +190,18 @@ describe("TenantsAdmin 목록 불러오기", () => {
     expect(screen.queryByText("기타 소속")).toBeNull();
   });
 
+  test("초성으로 검색하면 맞는 기관만 남는다", async () => {
+    renderAdmin();
+    await screen.findByText("한빛고");
+
+    fireEvent.change(screen.getByLabelText("검색"), {
+      target: { value: "ㅎㅂㄱ" },
+    });
+
+    expect(screen.getByText("한빛고")).toBeTruthy();
+    expect(screen.queryByText("기타 소속")).toBeNull();
+  });
+
   test("주소의 q 로 시작하면 그 검색어로 걸러진 목록을 보인다", async () => {
     renderAdmin("/admin/tenants?q=한빛");
 

@@ -1,12 +1,18 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  act,
   fireEvent,
   render,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
-import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
+import {
+  createMemoryRouter,
+  Link,
+  RouterProvider,
+  useLocation,
+} from "react-router";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { ymdIn } from "#core/time/day.js";
 import { formatDate, formatDateTimeDotted } from "#core/time/format.js";
@@ -111,20 +117,26 @@ function Location() {
   return <output data-testid="search">{location.search}</output>;
 }
 
-function renderAt(path: string, onSelectTenant = vi.fn()) {
+function renderAt(
+  path: string | string[],
+  onSelectTenant = vi.fn(),
+  middleware: (() => Promise<void>)[] = [],
+) {
   const router = createMemoryRouter(
     [
       {
         path: "/admin/hqDashboard",
+        middleware,
         element: (
           <>
             <TenantOverview onSelectTenant={onSelectTenant} />
             <Location />
+            <Link to="/admin/hqDashboard">메뉴</Link>
           </>
         ),
       },
     ],
-    { initialEntries: [path] },
+    { initialEntries: [path].flat() },
   );
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -134,8 +146,25 @@ function renderAt(path: string, onSelectTenant = vi.fn()) {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  return { onSelectTenant };
+  return { onSelectTenant, router };
 }
+
+// 관리자 경로처럼 이동마다 비동기 미들웨어를 기다린다. 없으면 늦게 확정되는 주소가 재현되지 않는다.
+const guarded = [() => new Promise<void>((resolve) => setTimeout(resolve, 5))];
+const searchBox = () =>
+  screen.findByRole<HTMLInputElement>("textbox", { name: "기관 검색" });
+const exportedNames = () => {
+  const [workbook] = vi.mocked(triggerXlsxDownload).mock.calls[0] as [
+    XLSX.WorkBook,
+    string,
+  ];
+  const sheet = workbook.Sheets[
+    workbook.SheetNames[0] as string
+  ] as XLSX.WorkSheet;
+  return XLSX.utils
+    .sheet_to_json<Record<string, unknown>>(sheet)
+    .map((r) => r.기관명);
+};
 
 const search = () =>
   new URLSearchParams(screen.getByTestId("search").textContent ?? "");
@@ -518,5 +547,51 @@ describe("서비스 사용량과 한도(Q6)", () => {
       "성장설계 한도": "제공 안 함",
     });
     expect(rows[1]?.["학습진단 한도"]).toBe("-");
+  });
+});
+
+describe("기관 검색칸과 늦게 확정되는 주소", () => {
+  const PAGE = "/admin/hqDashboard";
+  const SEARCHED = `${PAGE}?tenantQ=${encodeURIComponent("다온")}`;
+
+  test("입력한 직후 검색칸에 글자가 남는다", async () => {
+    renderAt(PAGE, vi.fn(), guarded);
+    const input = await searchBox();
+
+    fireEvent.change(input, { target: { value: "ㄱ" } });
+
+    expect(input.value).toBe("ㄱ");
+  });
+
+  test("메뉴를 다시 누르면 검색칸이 빈다", async () => {
+    renderAt(SEARCHED, vi.fn(), guarded);
+    const input = await searchBox();
+    expect(input.value).toBe("다온");
+
+    fireEvent.click(screen.getByText("메뉴"));
+
+    await waitFor(() => expect(input.value).toBe(""));
+  });
+
+  test("뒤로 가면 검색어가 검색칸에 돌아온다", async () => {
+    const { router } = renderAt([SEARCHED, PAGE], vi.fn(), guarded);
+    const input = await searchBox();
+    expect(input.value).toBe("");
+
+    await act(() => router.navigate(-1));
+
+    await waitFor(() => expect(input.value).toBe("다온"));
+  });
+
+  test("주소가 확정되기 전에 받아도 엑셀은 화면에서 거른 행이고 쪽은 1로 돌아간다", async () => {
+    renderAt(`${PAGE}?tenantPage=2`, vi.fn(), guarded);
+    await screen.findByText("가람중");
+
+    fireEvent.change(await searchBox(), { target: { value: "다온" } });
+    fireEvent.click(screen.getByRole("button", { name: "엑셀 다운로드" }));
+
+    expect(tableNames()).toEqual(["다온고"]);
+    expect(exportedNames()).toEqual(["다온고"]);
+    await waitFor(() => expect(search().get("tenantPage")).toBeNull());
   });
 });

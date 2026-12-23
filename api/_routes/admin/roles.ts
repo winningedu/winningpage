@@ -7,6 +7,7 @@
 // 새 묶음의 권한 항목은 PUT /api/admin/roles/:id/permissions 로 따로 채운다.
 // 요청 검증과 응답 모양은 shared/roles/contract.ts 를 따른다.
 
+import { fetchAllRows } from "#api/_lib/console/paging.js";
 import { addAuditDetail, admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
@@ -32,22 +33,34 @@ export const roles = adminFactory
   .get("/", guard, async (c) => {
     const supabase = c.var.supabaseAdmin;
     const [roleRows, resources, permissions] = await Promise.all([
-      supabase.from("admin_roles").select(ROLE_COLUMNS).order("created_at"),
+      fetchAllRows((from, to) =>
+        supabase
+          .from("admin_roles")
+          .select(ROLE_COLUMNS)
+          .order("created_at")
+          .order("id")
+          .range(from, to),
+      ),
       readResources(supabase),
-      supabase
-        .from("admin_role_permissions")
-        .select("role_id, resource_key, level"),
+      fetchAllRows((from, to) =>
+        supabase
+          .from("admin_role_permissions")
+          .select("role_id, resource_key, level")
+          .order("role_id")
+          .order("resource_key")
+          .range(from, to),
+      ),
     ]);
-    if (roleRows.error || resources.error || permissions.error) {
+    if (resources.error) {
       throw new Error("roles read failed");
     }
 
     const byRole = new Map<string, { resource_key: string; level: string }[]>();
-    for (const row of permissions.data ?? []) {
+    for (const row of permissions) {
       byRole.set(row.role_id, [...(byRole.get(row.role_id) ?? []), row]);
     }
     return c.json({
-      items: (roleRows.data ?? []).map(
+      items: roleRows.map(
         (role): RoleWithPermissions => ({
           ...role,
           // DB 의 level 열은 edit, download, view, none 만 받는다(권한 단계 CHECK).

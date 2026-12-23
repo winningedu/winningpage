@@ -75,10 +75,12 @@ import {
   Textarea,
   TextInput,
 } from "@/pages/admin/shared/formFields";
+import { matchesKeyword } from "@/pages/admin/shared/matchesKeyword";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
+import { useKeywordParam } from "@/pages/admin/shared/useKeywordParam";
 import { useUnsavedGuard } from "@/pages/admin/shared/useUnsavedGuard";
 import MoveStudentForm, {
   type MoveTarget,
@@ -266,7 +268,7 @@ function MemberList({ config }: MembersAdminProps) {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   // 검색어, 가입유형, 페이지는 주소에 둔다 — 상세에서 돌아와도 같은 목록이 열린다.
-  const keyword = searchParams.get("q") ?? "";
+  const [keyword, setKeyword] = useKeywordParam();
   const memberType = searchParams.get("type") ?? "";
   const page = Math.max(
     1,
@@ -305,13 +307,12 @@ function MemberList({ config }: MembersAdminProps) {
   }, [list.error, config.title]);
 
   const filteredRows = useMemo(() => {
-    const q = keyword.trim().toLowerCase();
     return rows.filter((row) => {
       if (memberType && String(row.member_type || "") !== memberType) {
         return false;
       }
-      if (!q) return true;
-      return searchable(row).includes(q);
+      if (!keyword.trim()) return true;
+      return matchesKeyword(searchable(row), keyword);
     });
   }, [rows, keyword, memberType]);
 
@@ -402,7 +403,7 @@ function MemberList({ config }: MembersAdminProps) {
             <div className="flex items-center">
               <Input
                 value={keyword}
-                onChange={(e) => setParam("q", e.target.value)}
+                onChange={(e) => setKeyword(e.target.value)}
                 placeholder={config.searchPlaceholder}
                 aria-label="회원 검색"
                 className="h-9 w-80 font-medium"

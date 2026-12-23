@@ -80,7 +80,35 @@ describe("GET /api/admin/members", () => {
     const read = kit.db.calls.find(
       (c) => c.table === "profiles" && c.op === "select" && c.orders.length > 0,
     );
-    expect(read?.orders).toEqual([["created_at", false]]);
+    expect(read?.orders).toEqual([
+      ["created_at", false],
+      ["id", true],
+    ]);
+  });
+
+  // 전 회원을 한 응답에 보내므로 화면이 쓰는 열만 읽는다(Vercel 응답 상한 4.5MB).
+  test("profiles 는 화면과 내려받기가 쓰는 열만 읽는다", async () => {
+    await get();
+
+    const read = kit.db.calls.find(
+      (c) => c.table === "profiles" && c.op === "select" && c.orders.length > 0,
+    );
+    expect(read?.columns?.split(", ")).toEqual([
+      "id",
+      "name",
+      "username",
+      "email",
+      "phone",
+      "landline",
+      "guardian_phone",
+      "member_type",
+      "member_category",
+      "birth_date",
+      "school_name",
+      "region",
+      "tenant_id",
+      "created_at",
+    ]);
   });
 
   test("tenants 보기 권한이 없으면 tenant_name 은 null 이고 tenants 를 읽지 않는다", async () => {
@@ -157,6 +185,86 @@ describe("GET /api/admin/members", () => {
     expect(r.status).toBe(405);
     expect(r.body).toMatchObject({ code: "METHOD_NOT_ALLOWED" });
     expect(r.headers.allow).toBe("GET, HEAD");
+  });
+});
+
+// PostgREST 는 한 번에 1000행까지만 주므로 그 뒤의 행도 이어 읽어야 한다.
+describe("GET /api/admin/members 는 1000행이 넘어도 전부 읽는다", () => {
+  const num = (i: number) => String(i).padStart(4, "0");
+  // 같은 가입 시각이 여럿이고 id 역순으로 넣어 두어, id 로 순서를 정하지 않으면 어긋난다.
+  const many = Array.from({ length: 1005 }, (_, i) => ({
+    id: `m-${num(1004 - i)}`,
+    name: "학생",
+    tenant_id: null,
+    created_at: `2026-02-0${1 + (i % 5)}T00:00:00Z`,
+  }));
+  const items = async () => {
+    const r = await get();
+    expect(r.status).toBe(200);
+    return (r.body as { items: Record<string, unknown>[] }).items;
+  };
+
+  test("회원을 최신순, 같은 시각은 id 순으로 빠짐과 겹침 없이 준다", async () => {
+    kit.db = seedMembersDb(kit.state, "view", { ...TABLES, profiles: many });
+    const expected = [...many]
+      .sort(
+        (a, b) =>
+          b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id),
+      )
+      .map((row) => row.id);
+
+    const ids = (await items()).map((row) => row.id);
+
+    expect(ids).toEqual([...expected, "admin-1"]);
+  });
+
+  test("1000행 뒤의 program_access 도 이용서비스에 나온다", async () => {
+    const access = (id: string, program_key: string) => ({
+      id,
+      program_key,
+      access_status: "active",
+    });
+    kit.db = seedMembersDb(kit.state, "view", {
+      ...TABLES,
+      program_access: [
+        ...Array.from({ length: 1000 }, (_, i) =>
+          access(`a-${num(i)}`, "growth"),
+        ),
+        access(MEMBER_ID.replace(/^./, "f"), "growth"),
+        access("z-last", "target"),
+      ],
+      profiles: [{ id: "z-last", created_at: "2026-02-01T00:00:00Z" }],
+    });
+
+    const row = (await items()).find((x) => x.id === "z-last");
+
+    expect(row).toMatchObject({ service_labels: "target" });
+  });
+
+  test("1000행 뒤의 소속도 이름이 나온다", async () => {
+    kit.db = seedMembersDb(
+      kit.state,
+      "view",
+      {
+        ...TABLES,
+        tenants: Array.from({ length: 1001 }, (_, i) => ({
+          id: `t-${num(i)}`,
+          name: `학원 ${i}`,
+        })),
+        profiles: [
+          {
+            id: "z-last",
+            tenant_id: "t-1000",
+            created_at: "2026-02-01T00:00:00Z",
+          },
+        ],
+      },
+      "view",
+    );
+
+    const row = (await items()).find((x) => x.id === "z-last");
+
+    expect(row).toMatchObject({ tenant_name: "학원 1000" });
   });
 });
 
