@@ -39,20 +39,6 @@ interface Scopable<Q> {
 
 type Values = Record<string, unknown>;
 
-/** nameColumns 의 `{ name }` 임베드를 이름 글자로 편다. */
-export function withNames(
-  entry: SectionEntry,
-  row: Record<string, unknown>,
-): Record<string, unknown> {
-  const names = (entry.nameColumns ?? [])
-    .filter((column) => column in row)
-    .map((column) => {
-      const embed = row[column] as { name: string | null } | null;
-      return [column, embed?.name ?? ""];
-    });
-  return { ...row, ...Object.fromEntries(names) };
-}
-
 export type PayloadResult =
   | { ok: true; payload: Values }
   | { ok: false; unknownKeys: string[]; badCategory?: true };
@@ -69,6 +55,20 @@ interface DbErrorLike {
   code?: string;
   message?: string;
   details?: string;
+}
+
+/** nameColumns 의 `{ name }` 임베드를 이름 글자로 편다. */
+export function withNames(
+  entry: SectionEntry,
+  row: Record<string, unknown>,
+): Record<string, unknown> {
+  const names = (entry.nameColumns ?? [])
+    .filter((column) => column in row)
+    .map((column) => {
+      const embed = row[column] as { name: string | null } | null;
+      return [column, embed?.name ?? ""];
+    });
+  return { ...row, ...Object.fromEntries(names) };
 }
 
 /**
