@@ -38,6 +38,18 @@ export function currentEntry(): Entry | null {
   }
 }
 
+// 뒤로 가기는 이전 문서를 그대로 되살린다. 앞 학생의 입력이 다음 학생의 것으로 저장되지 않게,
+// 그릴 때와 진입이 다르거나 진입이 바뀌는 중에 떠난 문서면 새로 읽는다. 주소창으로 떠난 화면도 같다.
+// node 환경 테스트도 이 모듈을 읽으므로 window 를 확인한다.
+if (typeof window !== "undefined") {
+  const renderedSessionId = currentEntry()?.sessionId;
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    if (held || currentEntry()?.sessionId !== renderedSessionId)
+      window.location.reload();
+  });
+}
+
 export function saveEntry(entry: Entry): void {
   sessionStorage.setItem(STORAGE_KEY, JSON.stringify(entry));
 }
@@ -72,10 +84,6 @@ export function clearEntry(): void {
  */
 export function leaveDocument(url: string): void {
   holdRequests();
-  // 뒤로 가기가 이전 문서를 그대로 되살리면 새로 읽는다.
-  window.addEventListener("pageshow", (event) => {
-    if (event.persisted) window.location.reload();
-  });
   window.location.replace(url);
 }
 
