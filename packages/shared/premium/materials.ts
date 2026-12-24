@@ -28,14 +28,16 @@ export const PREMIUM_MATERIAL_CODE = {
 const kindSchema = z.enum(["안내문", "정기", "옵션"]);
 
 // 제어 문자, 글자 방향을 바꾸는 문자, 경로 구분자는 내려받는 이름을 속일 수 있어 받지 않는다.
+// 짝 없는 서로게이트(Cs)는 저장할 수 없다. macOS 의 풀어 쓴(NFD) 한글 이름은 NFC 로 맞춘다.
 const fileNameSchema = z
   .string()
   .min(1)
   .max(255)
   .regex(
-    /^[^\p{Cc}\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069/\\]*$/u,
+    /^[^\p{Cc}\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069\p{Cs}/\\]*$/u,
     "파일 이름을 확인해 주십시오.",
-  );
+  )
+  .normalize("NFC");
 
 /** POST / 본문(올리기 완료). 안내문만 회차가 없고, 안내문 항목 값을, 리포트는 항목과 그 종류를 받는다. */
 export const premiumMaterialCreateSchema = z

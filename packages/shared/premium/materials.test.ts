@@ -50,3 +50,34 @@ describe("자료 파일 이름", () => {
     expect(uploadUrl(fileName)).toBe(true);
   });
 });
+
+describe("파일 이름의 서로게이트와 정규화", () => {
+  const guide = { kind: "안내문", roundId: null, item: PREMIUM_GUIDE_ITEM };
+
+  test.each(["\ud800", "\udc00"])(
+    "짝 없는 서로게이트 %j 가 든 이름은 거절한다",
+    (lone) => {
+      const fileName = `a${lone}b.pdf`;
+      expect(accepts({ ...guide, fileName })).toBe(false);
+      expect(
+        premiumUploadUrlRequestSchema.safeParse({ fileName }).success,
+      ).toBe(false);
+    },
+  );
+
+  test("짝 있는 서로게이트(그림 글자)는 받는다", () => {
+    expect(accepts({ ...guide, fileName: "a\ud83d\ude00.pdf" })).toBe(true);
+  });
+
+  test("풀어 쓴(NFD) 이름은 NFC 로 바꿔 돌려준다", () => {
+    const fileName = "면접 안내.pdf";
+    const nfd = fileName.normalize("NFD");
+    expect(
+      premiumUploadUrlRequestSchema.parse({ fileName: nfd }).fileName,
+    ).toBe(fileName);
+    expect(
+      premiumMaterialCreateSchema.parse({ ...body, ...guide, fileName: nfd })
+        .fileName,
+    ).toBe(fileName);
+  });
+});
