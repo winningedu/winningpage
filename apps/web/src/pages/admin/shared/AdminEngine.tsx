@@ -70,7 +70,11 @@ import {
   normalizeArray,
   truncateText,
 } from "@/pages/admin/shared/csvExport";
-import type { FieldOption, ListFilter } from "@/pages/admin/types";
+import type {
+  FieldOption,
+  ListFilter,
+  OptionSearch,
+} from "@/pages/admin/types";
 
 interface AdminInputProps<T extends AdminRow = AdminRow> {
   field: AdminField<T>;
@@ -82,9 +86,6 @@ interface AdminInputProps<T extends AdminRow = AdminRow> {
   // 그대로 넘기므로(생략이 아니라 명시적 undefined) undefined도 프로퍼티 타입에 포함한다.
   disabled?: boolean | undefined;
 }
-
-// multiSelect 가 서버에 묻는 값. q 는 이름 검색, ids 는 저장된 값의 이름 조회다.
-type OptionSearch = { q: string } | { ids: string[] };
 
 interface AdminMultiSelectProps {
   field: AdminField;

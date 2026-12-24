@@ -332,9 +332,11 @@ export default function Home() {
     const items: Service[] = LANDING_PREVIEW
       ? (landingPreview.services as Service[])
       : (servicesQuery.data?.items ?? []);
-    return items.filter(
-      ({ tenant_id }) => !tenant_id || matchedTenantIds.includes(tenant_id),
-    );
+    // tenant_ids 가 있으면 그것만 본다. 없으면(옛 응답, 옮기기 전 카드) tenant_id 로 판정한다.
+    return items.filter(({ tenant_id, tenant_ids }) => {
+      const targets = tenant_ids ?? (tenant_id ? [tenant_id] : null);
+      return !targets || targets.some((id) => matchedTenantIds.includes(id));
+    });
   }, [servicesQuery.data, matchedTenantIds]);
   // 상위 3장을 먼저 확정한 뒤 "오늘 하루 보지 않기"를 뺀다. 순서를 바꾸면
   // 사용자가 1장 숨긴 날 4번째 행이 올라와 어드민 가이드(최대 3개)와 어긋난다.

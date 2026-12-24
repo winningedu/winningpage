@@ -6956,6 +6956,7 @@ export type Database = {
           name: string;
           sort_order: number | null;
           tenant_id: string | null;
+          tenant_ids: string[] | null;
           updated_at: string | null;
         };
         ComputedFields: never;
@@ -6971,6 +6972,7 @@ export type Database = {
           name?: string;
           sort_order?: number | null;
           tenant_id?: string | null;
+          tenant_ids?: string[] | null;
           updated_at?: string | null;
         };
         Update: {
@@ -6985,6 +6987,7 @@ export type Database = {
           name?: string;
           sort_order?: number | null;
           tenant_id?: string | null;
+          tenant_ids?: string[] | null;
           updated_at?: string | null;
         };
         Relationships: [
