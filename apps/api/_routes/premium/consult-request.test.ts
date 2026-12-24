@@ -77,6 +77,14 @@ function seed() {
       fn_local_date: () => "2026-07-01",
       fn_premium_request_consult: (args) => {
         writes.push(args);
+        const requests = db.tables.premium_consult_requests ?? [];
+        db.tables.premium_consult_requests = requests;
+        requests.push({
+          id: writes.length,
+          student_id: args.p_student,
+          service: args.p_service,
+          status: "new",
+        });
         if (failAfterWrite) throw { message: "connection lost" };
         return [{ request_id: writes.length, notification_ids: [] }];
       },
@@ -171,6 +179,57 @@ describe("POST /api/premium/consult-request", () => {
     });
     db.rpcs.fn_premium_request_consult = write;
     expect((await request("student-1")).status).toBe(201);
+  });
+
+  const row = (patch: Record<string, unknown> = {}) => ({
+    id: 10,
+    student_id: "student-1",
+    service: "재등록",
+    status: "new",
+    ...patch,
+  });
+
+  test("COM-009 처리 전인 재등록 요청이 있으면 새 키로 보내도 409 이고 쓰지 않는다", async () => {
+    db.tables.premium_consult_requests = [row()];
+    expect(await request("student-1")).toMatchObject({
+      status: 409,
+      body: { code: "PREMIUM_CONSULT_ALREADY_SENT" },
+    });
+    expect(writes).toEqual([]);
+  });
+
+  test.each(["contacted", "done", "cancelled"])(
+    "COM-009 앞 요청이 %s 이면 새로 만든다",
+    async (status) => {
+      db.tables.premium_consult_requests = [row({ status })];
+      expect((await request("student-1")).status).toBe(201);
+      expect(writes).toHaveLength(1);
+    },
+  );
+
+  test("COM-009 다른 학생의 요청과 다른 상담 서비스의 요청은 막지 않는다", async () => {
+    db.tables.premium_consult_requests = [
+      row({ student_id: "student-2" }),
+      row({ id: 11, service: "입시 상담" }),
+    ];
+    expect((await request("student-1")).status).toBe(201);
+    expect(writes).toHaveLength(1);
+  });
+
+  test("COM-009 앞 요청 조회가 실패하면 통과시키지 않는다", async () => {
+    const client = createFakeSupabase(db);
+    const failed = {
+      select: () => failed,
+      eq: () => failed,
+      limit: async () => ({ data: null, error: { message: "read failed" } }),
+    };
+    state.db = {
+      ...client,
+      from: (table: string) =>
+        table === "premium_consult_requests" ? failed : client.from(table),
+    };
+    expect((await request("student-1")).status).toBe(500);
+    expect(writes).toEqual([]);
   });
 
   test("COM-009 종료 뒤의 학생은 다른 프리미엄 전용 경로에서는 403 이다", async () => {

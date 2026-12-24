@@ -4,6 +4,7 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { PREMIUM_ACCESS_CODE } from "@winning/shared/premium/access.js";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -32,6 +33,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => {
   };
 });
 
+import { ApiError } from "@/lib/http/client";
 import AccessGate from "@/premium/AccessGate";
 
 const LINE = "이용권으로 쓰는 서비스는 위닝에듀에서 이용해 주세요";
@@ -138,6 +140,26 @@ describe("프리미엄 이용 안내(COM-002, COM-009)", () => {
       ([, init]) => init.headers["Idempotency-Key"],
     );
     expect(keys[1]).toBe(keys[0]);
+  });
+
+  it("COM-009 이미 보낸 요청이 있다는 409 는 보낸 상태로 보인다", async () => {
+    mocks.get.mockResolvedValue(verdict("ended", { canRequestConsult: true }));
+    mocks.post.mockRejectedValue(
+      new ApiError({
+        status: 409,
+        code: PREMIUM_ACCESS_CODE.CONSULT_ALREADY_SENT,
+        detail: "이미 상담 요청을 보냈어요.",
+      }),
+    );
+    renderAt("/");
+    fireEvent.click(
+      await screen.findByRole("button", { name: "재등록 상담 요청" }),
+    );
+    expect(
+      await screen.findByText("재등록 상담 요청을 보냈습니다"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("COM-002 프리미엄 기관의 선생님은 콘솔로 보낸다", async () => {
