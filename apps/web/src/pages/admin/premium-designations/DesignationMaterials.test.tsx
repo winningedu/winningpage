@@ -314,3 +314,75 @@ test("옵션은 신청 상태에 따라 등록하거나 해제한다", async () 
     status: "등록",
   });
 });
+
+async function chooseFirstRound() {
+  open();
+  const first = await group("1학기 중간고사 결과 상담");
+  choose(within(first).getByLabelText("1학기 중간고사 결과 상담 파일"), pdf());
+  return first;
+}
+const resumeButton = () =>
+  screen.queryByRole("button", { name: "이어서 올리기" });
+
+test.each([
+  ["시간 초과나 연결 끊김", null],
+  ["서버 오류", 500],
+])(
+  "완료 요청이 %s 로 실패하면 같은 본문으로 완료만 이어서 보낸다",
+  async (_label, status) => {
+    answerUpload();
+    on("POST", MATERIALS, () => {
+      throw new FakeApiError(status, "ERROR", "응답을 받지 못했어요.");
+    });
+    const first = await chooseFirstRound();
+    const resume = await within(first).findByRole("button", {
+      name: "이어서 올리기",
+    });
+    await vi.waitFor(() => expect(callsTo("GET", SUMMARY)).toHaveLength(2));
+    expect(callsTo("GET", `${MATERIALS}?studentId=${STUDENT}`)).toHaveLength(2);
+
+    on("POST", MATERIALS, material);
+    fireEvent.click(resume);
+    await vi.waitFor(() => expect(resumeButton()).toBeNull());
+    expect(within(first).queryByRole("alert")).toBeNull();
+    const posts = callsTo("POST", MATERIALS);
+    expect(posts).toHaveLength(2);
+    expect(posts[1]?.options.json).toEqual(posts[0]?.options.json);
+    expect(callsTo("POST", `${MATERIALS}/upload-url`)).toHaveLength(1);
+    expect(putSignedUpload).toHaveBeenCalledOnce();
+  },
+);
+
+test("완료 요청이 거절되면 이어서 올리기 없이 사유를 보인다", async () => {
+  answerUpload();
+  on("POST", MATERIALS, () => {
+    throw new FakeApiError(409, "UPLOAD_EXPIRED", "올린 파일이 만료됐어요.");
+  });
+  const first = await chooseFirstRound();
+  expect(await within(first).findByRole("alert")).toHaveTextContent(
+    "올린 파일이 만료됐어요.",
+  );
+  expect(resumeButton()).toBeNull();
+});
+
+test.each([
+  [
+    "주소 받기",
+    () =>
+      on("POST", `${MATERIALS}/upload-url`, () => {
+        throw new FakeApiError(500, "ERROR", "주소를 받지 못했어요.");
+      }),
+  ],
+  [
+    "파일 올리기",
+    () =>
+      vi.mocked(putSignedUpload).mockRejectedValue(new Error("upload failed")),
+  ],
+])("%s 에서 실패하면 다시 고르게만 한다", async (_label, fail) => {
+  answerUpload();
+  fail();
+  const first = await chooseFirstRound();
+  expect(await within(first).findByRole("alert")).toBeInTheDocument();
+  expect(resumeButton()).toBeNull();
+  expect(callsTo("POST", MATERIALS)).toHaveLength(0);
+});

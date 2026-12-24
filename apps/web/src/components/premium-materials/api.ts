@@ -11,7 +11,7 @@ import {
 } from "@winning/shared/premium/materials.js";
 import { premiumMaterialSummarySchema } from "@winning/shared/premium/rounds.js";
 import type { z } from "zod";
-import { api } from "@/lib/http/client";
+import { ApiError, api } from "@/lib/http/client";
 import { putSignedUpload } from "@/lib/storage/signedUpload";
 
 // 올리기와 지우기가 요약과 목록을 함께 다시 읽도록 학생 하나를 앞머리로 둔다.
@@ -41,10 +41,18 @@ export function useMaterials(base: string, studentId: string) {
 // 완료 요청은 서버가 파일을 내려받아 확인하므로 기본 15초보다 오래 기다린다.
 const COMPLETE_TIMEOUT_MS = 60_000;
 
-// 주소를 받아 임시 버킷에 직접 올린 뒤 완료를 요청한다.
+// 주소를 받아 임시 버킷에 직접 올린 뒤 완료를 요청한다. 완료만 따로 두어, 결과를 모르는 실패는 같은 본문으로 다시 보낸다.
 export function useUploadMaterial(base: string, studentId: string) {
   const client = useQueryClient();
-  return useMutation({
+  const complete = useMutation({
+    mutationFn: (json: z.input<typeof premiumMaterialCreateSchema>) =>
+      api
+        .post(base, { json, timeout: COMPLETE_TIMEOUT_MS })
+        .json(premiumMaterialSchema),
+    onSettled: () =>
+      client.invalidateQueries({ queryKey: materialKeys.student(studentId) }),
+  });
+  const upload = useMutation({
     mutationFn: async ({
       file,
       target,
@@ -64,16 +72,25 @@ export function useUploadMaterial(base: string, studentId: string) {
         contentType:
           PREMIUM_MIME_BY_EXT[ext as keyof typeof PREMIUM_MIME_BY_EXT],
       });
-      await api
-        .post(base, {
-          json: { studentId, ...target, fileName: file.name, tempName },
-          timeout: COMPLETE_TIMEOUT_MS,
-        })
-        .json(premiumMaterialSchema);
+      return { studentId, ...target, fileName: file.name, tempName };
     },
-    onSuccess: () =>
-      client.invalidateQueries({ queryKey: materialKeys.student(studentId) }),
+    onSuccess: (body) => complete.mutate(body),
   });
+
+  // 응답이 없거나 5xx 면 서버에 저장됐는지 알 수 없다. 파일을 다시 올리면 자료가 둘 생긴다.
+  const unknown =
+    complete.error instanceof ApiError &&
+    (complete.error.status === null || complete.error.status >= 500);
+  const body = complete.variables;
+  return {
+    start: (input: Parameters<typeof upload.mutate>[0]) => {
+      complete.reset();
+      upload.mutate(input);
+    },
+    resume: unknown && body ? () => complete.mutate(body) : null,
+    isPending: upload.isPending || complete.isPending,
+    error: upload.error ?? complete.error,
+  };
 }
 
 // 주소는 600초만 살아 누를 때마다 받는다. 첨부 응답이라 화면은 그대로 있다.
