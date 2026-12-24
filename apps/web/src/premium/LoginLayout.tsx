@@ -16,7 +16,11 @@ export default function LoginLayout({ children }: Props) {
         alt=""
         className="absolute inset-0 size-full object-cover object-top brightness-85"
       />
-      <div className="auth-step-enter relative flex w-full max-w-105 flex-col items-center gap-6 rounded-md border border-[#d9b572]/55 bg-white/95 p-6">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(8,6,4,.08)_0%,rgba(8,6,4,.06)_55%,rgba(8,6,4,.6)_100%)]"
+      />
+      <div className="auth-step-enter relative flex w-full max-w-105 flex-col items-center gap-6 rounded-md border border-[#d9b572]/55 bg-white p-6">
         {children}
       </div>
       <p className="relative mt-6 break-keep text-center text-xs text-[#f3ead9]">
