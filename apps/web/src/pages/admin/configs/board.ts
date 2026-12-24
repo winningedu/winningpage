@@ -49,6 +49,8 @@ interface BoardCrudConfig {
   title: string;
   table: string;
   searchPlaceholder?: string;
+  searchColumns?: string[];
+  serverPaginate?: boolean;
   order: string;
   orderBy?: [string, boolean][];
   homepage?: boolean;
@@ -110,6 +112,8 @@ export const boardConfigs: Record<string, BoardConfig> = {
     title: "공지사항",
     table: "notices",
     searchPlaceholder: "공지사항 제목을 검색하세요",
+    searchColumns: ["title"],
+    serverPaginate: true,
     order: "sort_order",
     // 공개면(게시판)과 동일한 정렬을 어드민 목록에도 적용해 "보이는 순서 = 노출 순서"를 맞춘다
     orderBy: [
@@ -178,6 +182,8 @@ export const boardConfigs: Record<string, BoardConfig> = {
     title: "회사소식",
     table: "company_news",
     searchPlaceholder: "회사소식 제목을 검색하세요",
+    searchColumns: ["title"],
+    serverPaginate: true,
     order: "sort_order",
     // 공개면(게시판)과 동일한 정렬을 어드민 목록에도 적용해 "보이는 순서 = 노출 순서"를 맞춘다
     orderBy: [
@@ -244,6 +250,8 @@ export const boardConfigs: Record<string, BoardConfig> = {
     title: "교육칼럼",
     table: "galleries",
     searchPlaceholder: "교육칼럼 제목을 검색하세요",
+    searchColumns: ["title"],
+    serverPaginate: true,
     order: "created_at",
     homepage: true,
     previewAsColumnPage: true,

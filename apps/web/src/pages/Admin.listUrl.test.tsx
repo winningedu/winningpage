@@ -15,6 +15,7 @@ const engine = vi.hoisted(() => ({
   fetchSectionRow: vi.fn(),
   deleteSectionRow: vi.fn(),
   fetchExportChunk: vi.fn(),
+  removeUploads: vi.fn(),
 }));
 
 vi.mock("@/pages/admin/shared/csvExport", async (importOriginal) => ({
@@ -442,6 +443,42 @@ describe("서버 페이지 목록의 주소 상태", () => {
         { page: 3, q: "abc" },
         expect.any(AbortSignal),
       ),
+    );
+  });
+});
+
+describe("게시판 섹션의 서버 페이지", () => {
+  it("쪽을 실어 조회하고, 목록 열에 없는 배너 파일도 삭제 때 지운다", async () => {
+    engine.fetchSectionList.mockResolvedValue({
+      items: [{ id: "g1", title: "칼럼" }],
+      total: 21,
+    });
+    engine.fetchSectionRow.mockResolvedValue({
+      id: "g1",
+      banner_image_url:
+        "https://x.test/storage/v1/object/public/banners/admin/b.png",
+    });
+    renderSectionRoutes("galleries", "/admin/galleries?page=2", {
+      extras: <ConfirmAdminHost />,
+    });
+    await screen.findByText("칼럼");
+    expect(engine.fetchSectionList).toHaveBeenLastCalledWith(
+      "galleries",
+      { page: 2, q: "" },
+      expect.any(AbortSignal),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "삭제" }));
+    fireEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "삭제",
+      }),
+    );
+
+    await waitFor(() =>
+      expect(engine.removeUploads).toHaveBeenCalledWith("galleries", [
+        "admin/b.png",
+      ]),
     );
   });
 });
