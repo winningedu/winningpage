@@ -748,7 +748,9 @@ function MemberDetail({
     onError: (error) => reportAdminError("발송 실패", error),
   });
 
+  const resendKey = ["admin", "members", member.id, "resend"];
   const resendMutation = useMutation({
+    mutationKey: resendKey,
     mutationFn: (logId: number) => resendMemberMessage(member.id, logId),
     onSuccess: () => toastSuccess("다시 보냈습니다."),
     onError: (error) => reportAdminError("재발송 실패", error),
@@ -758,6 +760,12 @@ function MemberDetail({
         queryKey: memberKeys.messages(member.id),
       }),
   });
+
+  // 렌더된 isPending 은 다시 그리기 전의 연속 클릭을 못 막아 캐시의 진행 중 여부를 본다.
+  function resendMessage(logId: number) {
+    if (queryClient.isMutating({ mutationKey: resendKey })) return;
+    resendMutation.mutate(logId);
+  }
 
   function sendMessage() {
     if (sendMutation.isPending) return;
@@ -1041,7 +1049,7 @@ function MemberDetail({
               setDraft={setDraft}
               onSend={sendMessage}
               sending={sendMutation.isPending}
-              onResend={resendMutation.mutate}
+              onResend={resendMessage}
               resending={resendMutation.isPending}
             />
           ) : tab === "consult" ? (
