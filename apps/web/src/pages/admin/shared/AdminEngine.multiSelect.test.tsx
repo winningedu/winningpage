@@ -357,6 +357,43 @@ describe("AdminForm multiSelect 입력", () => {
     );
     expect(input()).toHaveValue("조");
   });
+
+  function pressEnter() {
+    // jsdom 은 암묵 제출을 하지 않는다. 브라우저처럼 keydown 을 막지 않았을 때만 제출한다.
+    if (fireEvent.keyDown(input(), { key: "Enter" })) {
+      act(() => (input() as HTMLInputElement).form?.requestSubmit());
+    }
+  }
+
+  test("검색란에서 Enter 를 눌러도 폼을 저장하지 않는다", async () => {
+    const { onSave } = renderForm(null, {
+      extraFields: [{ key: "name", label: "이름", type: "text" }],
+    });
+    // 바꾼 것이 없는 저장은 폼이 스스로 끝내므로 다른 칸을 먼저 바꾼다.
+    fireEvent.change(screen.getAllByRole("textbox")[0] as HTMLElement, {
+      target: { value: "새 카드" },
+    });
+
+    search("ㅋㅋㅋ");
+    pressEnter();
+
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  test("가리킨 선택지에서 Enter 를 누르면 고르고 저장하지 않는다", async () => {
+    const { onSave } = renderForm(null);
+
+    search("조");
+    await screen.findByRole("option", { name: "조달청" });
+    fireEvent.keyDown(input(), { key: "ArrowDown" });
+    await waitFor(() =>
+      expect(input()).toHaveAttribute("aria-activedescendant"),
+    );
+    pressEnter();
+
+    expect(await findRemoveButton("조달청")).toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+  });
 });
 
 describe("AdminTable multiSelect 열", () => {

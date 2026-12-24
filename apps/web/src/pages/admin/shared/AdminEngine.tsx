@@ -492,6 +492,10 @@ export function AdminMultiSelect({
           placeholder={selected.length === 0 ? field.emptyLabel : undefined}
           // Base UI 는 한글 조합 중에는 onInputValueChange 를 부르지 않는다.
           onChange={(event) => setTyped(event.target.value)}
+          // 가리킨 선택지가 없으면 Base UI 가 Enter 를 폼 제출로 넘긴다. 대상 없이 저장하면 모두에게 노출된다.
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.preventDefault();
+          }}
         />
       </ComboboxChips>
       <ComboboxContent anchor={anchor}>
