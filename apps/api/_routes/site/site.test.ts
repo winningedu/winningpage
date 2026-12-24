@@ -144,6 +144,72 @@ describe("로그인 없이 읽는 목록", () => {
     },
   );
 
+  const SITES = [
+    ["위닝", ""],
+    ["프리미엄", "&site=premium"],
+    ["스쿨멘토", ""],
+  ] as const;
+  const VIEWERS = [
+    ["비로그인", null],
+    ["학생", "student"],
+    ["학부모", "parent"],
+    ["컨설턴트", "teacher"],
+  ] as const;
+  const signedIn = { Authorization: `Bearer ${GOOD_TOKEN}` };
+
+  const roleFilter = () =>
+    chainOf("popups").filter(([, args]) => String(args[0]).includes("role"));
+  const onlyEveryone = [["is", ["target_role", null]]];
+  const forRole = (role: string) => [
+    ["or", [`target_role.is.null,target_role.eq.${role}`]],
+  ];
+
+  test.each(
+    SITES.flatMap(([siteName, query]) =>
+      VIEWERS.map(([viewer, role]) => [siteName, viewer, query, role] as const),
+    ),
+  )(
+    "팝업: %s 화면의 %s 은(는) 모두용과 자기 역할 것만 읽는다",
+    async (_, __, query, role) => {
+      db.rows.profiles = [{ member_type: role }];
+      const res = await get(
+        `/popups?today=2026-12-01${query}`,
+        role ? signedIn : {},
+      );
+      expect(res.status).toBe(200);
+      expect(roleFilter()).toEqual(role ? forRole(role) : onlyEveryone);
+    },
+  );
+
+  test("팝업: 요청 값과 헤더로 역할을 속여도 로그인 정보의 역할만 쓴다", async () => {
+    db.rows.profiles = [{ member_type: "student" }];
+    await get("/popups?today=2026-12-01&role=teacher&target_role=teacher", {
+      ...signedIn,
+      "X-Role": "teacher",
+    });
+    expect(roleFilter()).toEqual(forRole("student"));
+    expect(chainOf("profiles")).toContainEqual(["eq", ["id", "me"]]);
+  });
+
+  test("팝업: 못 믿는 토큰은 401 이 아니라 비로그인으로 본다", async () => {
+    const res = await get("/popups?today=2026-12-01&role=teacher", {
+      Authorization: "Bearer forged",
+    });
+    expect(res.status).toBe(200);
+    expect(roleFilter()).toEqual(onlyEveryone);
+  });
+
+  test("팝업: 역할을 읽지 못하면 빈 목록이 아니라 오류다", async () => {
+    db.errors.profiles = { message: "boom" };
+    const res = await get("/popups?today=2026-12-01", signedIn);
+    expect(res.status).toBe(500);
+  });
+
+  test("팝업: 역할별 응답이 공유 캐시에 남지 않게 한다", async () => {
+    const res = await app.request("/api/site/popups?today=2026-12-01");
+    expect(res.headers.get("Cache-Control")).toBe("private, no-store");
+  });
+
   test("팝업 today 가 날짜 모양이 아니면 400 이다", async () => {
     const res = await get("/popups?today=x,y");
     expect(res.status).toBe(400);
