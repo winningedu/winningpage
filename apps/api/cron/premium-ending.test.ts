@@ -250,3 +250,44 @@ test("그날이 지나면 보내지 않는다", async () => {
   // 2027-12-02 00:00 (Asia/Seoul)
   expect((await run("2027-12-01T15:00:00Z")).body).toEqual({ notified: 0 });
 });
+
+test("종료일을 늘리면 새 날짜로 다시 알린다", async () => {
+  await run("2027-12-01T01:00:00Z");
+  db.tables.premium_designations = [designation({ end_date: "2028-01-30" })];
+
+  // 2027-12-31 10:00 (Asia/Seoul), 늘린 종료일의 30일 전
+  expect((await run("2027-12-31T01:00:00Z")).body).toEqual({ notified: 2 });
+  expect(sent()[2]?.get("message_1")).toContain("2028년 1월 30일");
+});
+
+test.each([
+  ["해제된 지정", { released_at: "2027-11-01T00:00:00Z" }],
+  ["아직 시작하지 않은 지정", { start_date: "2027-12-02" }],
+])("%s에는 알리지 않는다", async (_name, extra) => {
+  db.tables.premium_designations = [designation(extra)];
+
+  expect((await run("2027-12-01T01:00:00Z")).body).toEqual({ notified: 0 });
+});
+
+test.each([
+  ["연결이 승인 전이면", "pending", PARENT],
+  ["계약 학부모가 없으면", "approved", null],
+])("%s 학생에게만 알린다", async (_name, status, parent) => {
+  db.tables.parent_child_links = [
+    { parent_id: PARENT, student_id: STUDENT, status },
+  ];
+  db.tables.premium_designations = [
+    designation({ contract_parent_id: parent }),
+  ];
+
+  expect((await run("2027-12-01T01:00:00Z")).body).toEqual({ notified: 1 });
+  expect(sent().map((p) => p.get("receiver_1"))).toEqual(["01000000009"]);
+});
+
+test("선택 동의가 없어도 계약 학부모에게 알린다", async () => {
+  db.tables.premium_designations = [
+    designation({ parent_share_consent: false }),
+  ];
+
+  expect((await run("2027-12-01T01:00:00Z")).body).toEqual({ notified: 2 });
+});

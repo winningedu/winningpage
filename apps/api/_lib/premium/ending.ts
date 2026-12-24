@@ -12,6 +12,7 @@ interface Ending {
   id: string;
   student_id: string;
   contract_parent_id: string | null;
+  start_date: string;
   end_date: string;
   time_zone: string;
 }
@@ -28,10 +29,26 @@ function candidateEndDates(now: Date): string[] {
   );
 }
 
-function dueDays({ end_date, time_zone }: Ending, now: Date) {
+function dueDays({ start_date, end_date, time_zone }: Ending, now: Date) {
   const [today = "", time = ""] = localDateTimeIn(now, time_zone).split("T");
-  if (time < NOTICE_HOUR) return undefined;
+  if (time < NOTICE_HOUR || today < start_date) return undefined;
   return NOTICE_DAYS.find((days) => addDaysYmd(today, days) === end_date);
+}
+
+/** 학생과, 연결이 승인된 계약 학부모. */
+async function recipientsOf(db: SupabaseClient, row: Ending) {
+  if (!row.contract_parent_id) return [row.student_id];
+  const link = await mustRead(
+    db
+      .from("parent_child_links")
+      .select("parent_id")
+      .eq("parent_id", row.contract_parent_id)
+      .eq("student_id", row.student_id)
+      .eq("status", "approved")
+      .maybeSingle(),
+    "parent_child_links",
+  );
+  return link ? [row.student_id, row.contract_parent_id] : [row.student_id];
 }
 
 /** 알림 행을 넣고, 이번에 새로 들어간 행만 보낸다. 넣은 수를 돌려준다. */
@@ -40,9 +57,7 @@ async function notifyOne(db: SupabaseClient, row: Ending, days: number) {
     db.from("profiles").select("name").eq("id", row.student_id).maybeSingle(),
     "profiles",
   );
-  const recipients = [row.student_id, row.contract_parent_id].filter(
-    (id) => id !== null,
-  );
+  const recipients = await recipientsOf(db, row);
   const ids = await Promise.all(
     recipients.map(async (recipient) =>
       must<string | null>(
@@ -67,7 +82,9 @@ export async function notifyPremiumEnding(db: SupabaseClient, now: Date) {
   const rows = await fetchAllRows<Ending>((from, to) =>
     db
       .from("premium_designations")
-      .select("id, student_id, contract_parent_id, end_date, time_zone")
+      .select(
+        "id, student_id, contract_parent_id, start_date, end_date, time_zone",
+      )
       .is("released_at", null)
       .in("end_date", candidateEndDates(now))
       .order("id")
