@@ -3,6 +3,7 @@
 
 import { z } from "zod";
 import { keywordParam } from "#shared/common/keyword.js";
+import { pageParam } from "#shared/common/pagination.js";
 
 export type MemberRow = z.output<typeof memberRowSchema>;
 
@@ -51,7 +52,14 @@ export const membersExportQuery = z.object({
   type: z.string().optional(),
 });
 
-/** GET /api/admin/members 응답. 최신순. */
-export const membersListSchema = z.object({
+export const membersListQuery = membersExportQuery.extend({ page: pageParam });
+
+/** GET /api/admin/members/export 응답. 최신순. */
+export const membersExportSchema = z.object({
   items: z.array(memberRowSchema),
+});
+
+/** GET /api/admin/members 응답. total 은 조건에 맞는 전체 건수다. */
+export const membersListSchema = membersExportSchema.extend({
+  total: z.number(),
 });

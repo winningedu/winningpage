@@ -36,6 +36,7 @@ const get = (method = "GET", search = "") =>
 const list = async (search = "") =>
   (await get("GET", search)).body as {
     items: Record<string, unknown>[];
+    total: number;
   };
 
 const TABLES = {
@@ -196,6 +197,39 @@ describe("GET /api/admin/members", () => {
   });
 });
 
+describe("GET /api/admin/members 는 한 쪽씩 읽는다", () => {
+  // 가입 시각이 모두 같아 id 로만 순서가 정해진다.
+  const profiles = Array.from({ length: 45 }, (_, i) => ({
+    id: `m-${String(44 - i).padStart(2, "0")}`,
+    tenant_id: "t-1",
+    created_at: "2026-02-01T00:00:00Z",
+  }));
+
+  test("20행과 전체 건수를 주고 program_access 와 tenants 는 그 쪽의 id 만 읽는다", async () => {
+    kit.db = seedMembersDb(kit.state, "view", { ...TABLES, profiles }, "view");
+
+    const second = await list("?page=2");
+
+    expect(second.total).toBe(46);
+    expect(second.items.map((x) => x.id)).toEqual(
+      Array.from({ length: 20 }, (_, i) => `m-${i + 20}`),
+    );
+    const read = (table: string) =>
+      kit.db.calls.find((c) => c.table === table)?.filters;
+    expect(read("program_access")).toEqual([
+      ["id", "in", second.items.map((x) => x.id)],
+    ]);
+    expect(read("tenants")).toEqual([["id", "in", ["t-1"]]]);
+  });
+
+  test("끝을 넘은 쪽은 200 에 빈 목록과 실제 건수이고 잘못된 page 는 400 이다", async () => {
+    kit.db = seedMembersDb(kit.state, "view", { ...TABLES, profiles });
+
+    expect(await list("?page=9")).toEqual({ items: [], total: 46 });
+    expect((await get("GET", "?page=0")).status).toBe(400);
+  });
+});
+
 describe("GET /api/admin/members 검색과 가입유형", () => {
   const profiles = [
     {
@@ -266,7 +300,7 @@ describe("GET /api/admin/members 검색과 가입유형", () => {
 });
 
 // PostgREST 는 한 번에 1000행까지만 주므로 그 뒤의 행도 이어 읽어야 한다.
-describe("GET /api/admin/members 는 1000행이 넘어도 전부 읽는다", () => {
+describe("GET /api/admin/members/export 는 1000행이 넘어도 전부 읽는다", () => {
   const num = (i: number) => String(i).padStart(4, "0");
   // 같은 가입 시각이 여럿이고 id 역순으로 넣어 두어, id 로 순서를 정하지 않으면 어긋난다.
   const many = Array.from({ length: 1005 }, (_, i) => ({
@@ -276,13 +310,16 @@ describe("GET /api/admin/members 는 1000행이 넘어도 전부 읽는다", () 
     created_at: `2026-02-0${1 + (i % 5)}T00:00:00Z`,
   }));
   const items = async () => {
-    const r = await get();
+    const r = await callRoute({ app, path: `${route.path}/export` });
     expect(r.status).toBe(200);
     return (r.body as { items: Record<string, unknown>[] }).items;
   };
 
   test("회원을 최신순, 같은 시각은 id 순으로 빠짐과 겹침 없이 준다", async () => {
-    kit.db = seedMembersDb(kit.state, "view", { ...TABLES, profiles: many });
+    kit.db = seedMembersDb(kit.state, "download", {
+      ...TABLES,
+      profiles: many,
+    });
     const expected = [...many]
       .sort(
         (a, b) =>
@@ -301,7 +338,7 @@ describe("GET /api/admin/members 는 1000행이 넘어도 전부 읽는다", () 
       program_key,
       access_status: "active",
     });
-    kit.db = seedMembersDb(kit.state, "view", {
+    kit.db = seedMembersDb(kit.state, "download", {
       ...TABLES,
       program_access: [
         ...Array.from({ length: 1000 }, (_, i) =>
@@ -321,7 +358,7 @@ describe("GET /api/admin/members 는 1000행이 넘어도 전부 읽는다", () 
   test("1000행 뒤의 소속도 이름이 나온다", async () => {
     kit.db = seedMembersDb(
       kit.state,
-      "view",
+      "download",
       {
         ...TABLES,
         tenants: Array.from({ length: 1001 }, (_, i) => ({

@@ -10,6 +10,7 @@ import {
 import {
   type MembersSearch,
   memberRowSchema,
+  membersExportSchema,
   membersListSchema,
 } from "@winning/shared/members/contract.js";
 import {
@@ -57,7 +58,7 @@ const one = (id: string) => `admin/members/${encodeURIComponent(id)}`;
 const opts = (signal?: AbortSignal) => (signal ? { signal } : {});
 
 export const fetchMembers = (
-  searchParams: MembersSearch,
+  searchParams: MembersSearch & { page: string },
   signal?: AbortSignal,
 ) =>
   api
@@ -74,7 +75,7 @@ export const fetchMemberContact = (id: string) =>
 export const fetchMembersExport = (search: MembersSearch) =>
   api
     .get("admin/members/export", { searchParams: { ...search } })
-    .json(membersListSchema);
+    .json(membersExportSchema);
 
 export const fetchMember = (id: string, signal?: AbortSignal) =>
   api.get(one(id), opts(signal)).json(memberRowSchema);
