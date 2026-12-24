@@ -33,3 +33,28 @@ export async function readPremiumSchoolYear(
   }
   return row.tenant.school_year;
 }
+
+/** 고른 정기 회차를 만든다. unique 열이 겹치는 회차는 그대로 둔다. */
+export async function createRounds(
+  db: SupabaseClient,
+  studentId: string,
+  schoolYear: number,
+  rounds: { item: string; round: number }[],
+): Promise<void> {
+  await mustRead(
+    db.from("premium_rounds").upsert(
+      rounds.map(({ item, round }) => ({
+        student_id: studentId,
+        school_year: schoolYear,
+        item,
+        round,
+        status: "등록",
+      })),
+      {
+        onConflict: "student_id,school_year,item,round",
+        ignoreDuplicates: true,
+      },
+    ),
+    "premium rounds create",
+  );
+}
