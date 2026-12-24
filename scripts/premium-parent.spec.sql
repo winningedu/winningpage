@@ -432,7 +432,7 @@ select pg_temp.expect('학생에 관한 알림이 남지 않는다',
 select pg_temp.expect('해제 감사 기록', (select count(*) from public.admin_access_logs
   where action = 'premium_release' and target_id = pg_temp.id('s2') and actor_kind = 'hq' and actor_login_id = 'system'), 1::bigint);
 select pg_temp.expect('다른 학생의 알림은 남는다',
-  (select count(*) from public.premium_notifications where student_id = pg_temp.id('s3')), 1::bigint);
+  (select count(*) from public.premium_notifications where event_key = 'k5'), 1::bigint);
 
 select pg_temp.expect('결제 기록 없는 지정 학생 삭제', public.fn_delete_account(pg_temp.id('s3')), 'deleted');
 select pg_temp.expect('지정과 알림이 함께 사라진다',
