@@ -259,7 +259,7 @@ s=$(student consult_leaving)
 sql "$(designate "$s")" >/dev/null
 race "$(delete_account "$s")" "$(request_consult "$s")"
 expect '학생 탈퇴 중의 상담 요청' "$second_status" WC190
-expect '탈퇴한 학생의 요청 행' "$(requests_of "student_id is not distinct from '$s'")" 0
+expect '탈퇴한 학생의 요청 행' "$(requests_of true)" 0
 
 s=$(student consult_first)
 sql "$(designate "$s")" >/dev/null

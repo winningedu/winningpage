@@ -250,7 +250,7 @@ declare
   v_request bigint;
   v_recipient uuid;
   v_notification uuid;
-  v_ids uuid[] := '{}';
+  v_ids uuid[] := '{}'::uuid[];
 begin
   if nullif(btrim(p_service), '') is null then
     raise exception 'premium_invalid_input' using errcode = 'WC190';
