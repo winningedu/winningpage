@@ -411,6 +411,22 @@ describe("consumeCredit, reverseCredit 사이트 분기", () => {
     });
   });
 
+  it("위닝 되돌림은 장부를 먼저 읽지 않고 개인 되돌림 함수를 부른다", async () => {
+    vi.stubEnv("SITE", "winning");
+    const rpc = vi.fn(async () => ({
+      data: { status: "nothing_to_reverse", reversed: false },
+      error: null,
+    }));
+    const from = vi.fn(() => {
+      throw new Error("read failed");
+    });
+    await reverseCredit({ from, rpc } as never, "s", "u");
+    expect((rpc.mock.calls as unknown[][]).map((c) => c[0])).toEqual([
+      "reverse_inquiry_credit",
+    ]);
+    expect(from).not.toHaveBeenCalled();
+  });
+
   it("스쿨멘토는 되돌리지 않는다", async () => {
     vi.stubEnv("SITE", "schoolmentor");
     const { db, rpc } = rpcDb({ status: "reversed", reversed: true });

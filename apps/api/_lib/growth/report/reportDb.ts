@@ -31,12 +31,13 @@ import type {
   StepNumber,
 } from "#api/_lib/growth/report/types.js";
 import type { ValidationIssue } from "#api/_lib/growth/types.js";
+import { isSchoolmentorSite } from "#api/_lib/site.js";
 import {
   consumeTenantUsage,
   type TenantDenyReason,
 } from "#api/_lib/tenantUsage.js";
 import type { Db, UsageBasis } from "#api/_lib/types.js";
-import { readChargeBasis, readChargedBasis } from "#api/_lib/usageBasis.js";
+import { readChargeBasis } from "#api/_lib/usageBasis.js";
 
 export type ReportDbRow = ReportRow &
   StoredRow & {
@@ -359,11 +360,8 @@ export async function reverseCredit(
   reportId: string,
 ): Promise<{ status: string; reversed: boolean }> {
   // 기관 이용권으로 센 실행은 실패해도 횟수를 돌려주지 않는다(결정 98.3).
-  const basis = await readChargedBasis(db, userId, {
-    kind: "growth_report",
-    id: reportId,
-  });
-  if (basis === "tenant") {
+  // 위닝은 읽지 않고 부른다. 개인 차감이 없는 작업에는 되돌림 함수가 아무것도 하지 않는다.
+  if (isSchoolmentorSite()) {
     return { status: "tenant_no_reversal", reversed: false };
   }
   const raw = mustHave(
