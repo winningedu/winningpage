@@ -163,3 +163,161 @@ describe("올리기", () => {
     });
   });
 });
+
+describe("목록, 요약, 학생 찾기, 내려받기, 지우기", () => {
+  beforeEach(() => {
+    storage.put(BUCKET, { name: PATH });
+    tables.premium_materials = (query) => ({
+      data: query.calls.some((c) => c.method === "update")
+        ? [{ id: ID }]
+        : query.calls.some((c) => c.method === "maybeSingle")
+          ? ROW
+          : [ROW],
+      error: null,
+    });
+  });
+
+  test("목록은 담당 학생 하나로 걸러 읽고 저장 경로와 주소를 싣지 않는다", async () => {
+    setup();
+    const res = await call("", { query: { studentId: STUDENT } });
+    expect(res.status).toBe(200);
+    expect(JSON.stringify(res.body)).not.toContain(PATH);
+    expect((res.body as { items: object[] }).items[0]).not.toHaveProperty(
+      "url",
+    );
+    const [query] = queriesOn(fake, "premium_materials");
+    expect(query?.calls).toContainEqual({
+      method: "eq",
+      args: ["student_id", STUDENT],
+    });
+  });
+
+  test("요약은 학년도를 안 주면 학생의 지금 학년도로 읽는다", async () => {
+    tables.premium_designations = () => ({
+      data: { tenant: { school_year: 2026 }, student: { id: STUDENT } },
+      error: null,
+    });
+    tables.premium_rounds = () => ({ data: [], error: null });
+    setup();
+    const res = await call("/summary", { query: { studentId: STUDENT } });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ schoolYear: 2026 });
+  });
+
+  test("학생 찾기는 담당 반 학생만 이름으로 DB 에서 찾는다", async () => {
+    tables.student_enrollments = () => ({
+      data: [{ student_id: STUDENT, grade: "고2", class_id: "c1", number: 3 }],
+      error: null,
+    });
+    tables.classes = () => ({
+      data: [
+        {
+          id: "c1",
+          school_year: 2026,
+          grade: "고2",
+          group_id: null,
+          name: "1",
+        },
+      ],
+      error: null,
+    });
+    tables.class_groups = () => ({ data: [], error: null });
+    tables.profiles = () => ({
+      data: [{ id: STUDENT, name: "김하늘" }],
+      error: null,
+      count: 1,
+    });
+    setup();
+    const res = await call("/students", { query: { q: "하늘" } });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      items: [
+        {
+          id: STUDENT,
+          name: "김하늘",
+          grade: "고2",
+          className: "1",
+          number: 3,
+        },
+      ],
+      total: 1,
+    });
+    const [enrolled] = queriesOn(fake, "student_enrollments");
+    expect(enrolled?.calls).toContainEqual({
+      method: "in",
+      args: ["class_id", ["c1"]],
+    });
+    const search = queriesOn(fake, "profiles").find((query) =>
+      query.calls.some((c) => c.method === "or"),
+    );
+    expect(search?.calls).toContainEqual({
+      method: "in",
+      args: ["id", [STUDENT]],
+    });
+    expect(JSON.stringify(argsOf(search as Query, "or"))).toContain("name.");
+  });
+
+  test("내려받기는 600초짜리 주소다", async () => {
+    setup();
+    const res = await call(`/${ID}/download`);
+    expect(res.status).toBe(200);
+    expect(storage.calls).toEqual([
+      { bucket: BUCKET, op: "createSignedUrl", args: [PATH, 600] },
+    ]);
+  });
+
+  test("지우기는 숨기고 파일 이름 없이 delete 감사 행을 남긴다", async () => {
+    setup();
+    const res = await call(`/${ID}`, { method: "DELETE" });
+    expect(res.status).toBe(204);
+    expect(storage.calls).toEqual([]);
+    const [log] = queriesOn(fake, "admin_access_logs");
+    const row = argsOf(log as Query, "insert")?.[0];
+    expect(row).toMatchObject({
+      action: "delete",
+      resource_key: "premiumDesignations",
+      target_id: STUDENT,
+      actor_kind: "teacher",
+    });
+    expect(JSON.stringify(row)).not.toContain("pdf");
+  });
+
+  test("담당이 아닌 학생의 자료는 목록, 요약, 내려받기, 지우기가 모두 404 다", async () => {
+    assigned = false;
+    setup();
+    const query = { studentId: STUDENT };
+    expect((await call("", { query })).status).toBe(404);
+    expect((await call("/summary", { query })).status).toBe(404);
+    expect((await call(`/${ID}/download`)).status).toBe(404);
+    expect((await call(`/${ID}`, { method: "DELETE" })).status).toBe(404);
+    expect(storage.calls).toEqual([]);
+    expect(
+      queriesOn(fake, "premium_materials").some((q) =>
+        q.calls.some((c) => c.method === "update"),
+      ),
+    ).toBe(false);
+  });
+
+  test("숨긴 자료는 내려받기와 지우기가 404 다", async () => {
+    tables.premium_materials = () => ({ data: null, error: null });
+    setup();
+    expect((await call(`/${ID}/download`)).status).toBe(404);
+    expect((await call(`/${ID}`, { method: "DELETE" })).status).toBe(404);
+    expect(storage.calls).toEqual([]);
+  });
+
+  test.each(["school_admin", "hq_proxy"])(
+    "%s 는 읽기와 지우기도 거절한다",
+    async (kind) => {
+      actorKind = kind;
+      setup();
+      const query = { studentId: STUDENT };
+      expect((await call("", { query })).status).toBe(403);
+      expect((await call("/summary", { query })).status).toBe(403);
+      expect((await call("/students")).status).toBe(403);
+      expect((await call(`/${ID}/download`)).status).toBe(403);
+      expect((await call(`/${ID}`, { method: "DELETE" })).status).toBe(403);
+      expect(queriesOn(fake, "premium_materials")).toEqual([]);
+    },
+  );
+});

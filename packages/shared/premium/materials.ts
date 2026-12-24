@@ -1,15 +1,20 @@
 // 자료 라우트(/api/admin/premium-materials, /api/console/materials, /api/premium/materials)의 API 계약.
 
 import { z } from "zod";
+import { keywordParam } from "#shared/common/keyword.js";
 import { PREMIUM_ITEMS } from "#shared/premium/items.js";
 
 export type PremiumUploadUrl = z.output<typeof premiumUploadUrlSchema>;
 export type PremiumMaterial = z.output<typeof premiumMaterialSchema>;
 export type PremiumMaterialList = z.output<typeof premiumMaterialListSchema>;
 export type PremiumDownload = z.output<typeof premiumDownloadSchema>;
+export type PremiumAssignedStudentList = z.output<
+  typeof premiumAssignedStudentListSchema
+>;
 
 export const premiumMaterialsQuery = z.object({ studentId: z.guid() });
 export const premiumMaterialParams = z.object({ id: z.guid() });
+export const premiumAssignedStudentsQuery = z.object({ q: keywordParam });
 
 /** 올리기 완료가 DB 에서 거절될 때의 code. */
 export const PREMIUM_MATERIAL_CODE = {
@@ -55,6 +60,20 @@ export const premiumMaterialSchema = z.object({
 
 export const premiumMaterialListSchema = z.object({
   items: z.array(premiumMaterialSchema),
+});
+
+/** 콘솔의 학생 선택 상자. 담당 학생만 온다. */
+export const premiumAssignedStudentListSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      grade: z.string().nullable(),
+      className: z.string(),
+      number: z.number().int().nullable(),
+    }),
+  ),
+  total: z.number().int(),
 });
 
 /** 600초 뒤 만료되는 첨부 내려받기 주소. */
