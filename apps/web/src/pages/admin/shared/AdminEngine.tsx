@@ -22,6 +22,7 @@ import {
   ComboboxChips,
   ComboboxChipsInput,
   ComboboxContent,
+  ComboboxEmpty,
   ComboboxItem,
   ComboboxList,
   useComboboxAnchor,
@@ -435,10 +436,20 @@ export function AdminMultiSelect({
     const timer = setTimeout(() => setTerm(typedTerm), OPTION_SEARCH_DELAY_MS);
     return () => clearTimeout(timer);
   }, [typedTerm]);
-  const { data: results = [] } = useQuery({
+  const {
+    data: results = [],
+    isFetching,
+    isError,
+  } = useQuery({
     ...optionSearchQuery(field, { q: term }),
     enabled: open && typedTerm === term,
   });
+  const emptyText =
+    isFetching || typedTerm !== term
+      ? "불러오는 중입니다."
+      : isError
+        ? "목록을 불러오지 못했습니다."
+        : "일치하는 항목이 없습니다.";
   // 고른 항목의 이름은 검색어가 바뀌어 결과에서 빠져도 남는다.
   const [picked, setPicked] = useState<Record<string, string>>({});
   const storedName = useOptionNames(
@@ -507,6 +518,7 @@ export function AdminMultiSelect({
         />
       </ComboboxChips>
       <ComboboxContent anchor={anchor}>
+        <ComboboxEmpty>{emptyText}</ComboboxEmpty>
         <ComboboxList>
           {(id: string) => (
             <ComboboxItem key={id} value={id}>

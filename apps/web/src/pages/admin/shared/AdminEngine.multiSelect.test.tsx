@@ -418,6 +418,48 @@ describe("AdminForm multiSelect 키", () => {
   });
 });
 
+describe("AdminForm multiSelect 빈 목록", () => {
+  test("일치하는 것이 없으면 그렇게 알린다", async () => {
+    renderForm(null);
+
+    search("ㅋㅋㅋ");
+
+    expect(
+      await screen.findByText("일치하는 항목이 없습니다."),
+    ).toBeInTheDocument();
+  });
+
+  test("받는 중에는 일치 없음 대신 불러오는 중이라고 알린다", async () => {
+    const pending = later();
+    renderForm(null, {
+      searchOptions: server().mockImplementation(() => pending.promise),
+    });
+
+    search("조");
+
+    expect(await screen.findByText("불러오는 중입니다.")).toBeInTheDocument();
+    expect(
+      screen.queryByText("일치하는 항목이 없습니다."),
+    ).not.toBeInTheDocument();
+    pending.resolve([]);
+    expect(
+      await screen.findByText("일치하는 항목이 없습니다."),
+    ).toBeInTheDocument();
+  });
+
+  test("검색이 실패하면 실패했다고 알린다", async () => {
+    renderForm(null, {
+      searchOptions: server().mockRejectedValue(new Error("fail")),
+    });
+
+    search("조");
+
+    expect(
+      await screen.findByText("목록을 불러오지 못했습니다."),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("AdminTable multiSelect 열", () => {
   function renderTable(rows: Record<string, unknown>[]) {
     const searchOptions = server();
