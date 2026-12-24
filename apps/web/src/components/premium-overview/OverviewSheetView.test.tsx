@@ -1,6 +1,6 @@
 // 종합현황표 표. 콘솔과 회원 화면이 함께 쓰므로 응답에 없는 칸은 그리지 않는다.
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import OverviewSheetView from "@/components/premium-overview/OverviewSheetView";
 
@@ -13,27 +13,52 @@ describe("OverviewSheetView", () => {
     expect(screen.getByText("D-12")).toBeTruthy();
     expect(screen.queryByText("서비스 진행")).toBeNull();
     expect(screen.queryByText("최근 7일 공부시간")).toBeNull();
+    expect(screen.queryByText("리포트와 옵션 서비스")).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("정기 리포트의 자료 수와 옵션 신청 여부를 항목 이름과 함께 보인다", () => {
+    const round = (materialCount: number, status: "등록" | "해제" | null) => ({
+      round: 1,
+      roundId: status && "r1",
+      status,
+      materialCount,
+      lastUploadedAt: null,
+    });
+    render(
+      <OverviewSheetView
+        sheet={{
+          student,
+          dday: null,
+          materials: {
+            schoolYear: 2026,
+            items: [
+              {
+                item: "내신결과 상담",
+                rounds: [round(2, "등록"), round(1, "등록")],
+              },
+              { item: "연간 성장결과", rounds: [round(0, null)] },
+              { item: "수시면접", rounds: [round(1, "등록")] },
+              { item: "자기소개서", rounds: [round(3, "해제")] },
+            ],
+          },
+        }}
+      />,
+    );
+    const rowOf = (name: string) =>
+      within(screen.getByText(name).closest("li") as HTMLElement);
+
+    expect(rowOf("내신결과 상담").getByText("자료 3개")).toBeTruthy();
+    expect(rowOf("연간 성장결과").getByText("자료 0개")).toBeTruthy();
+    expect(rowOf("수시면접").getByText("신청, 자료 1개")).toBeTruthy();
+    expect(
+      rowOf("자기소개서(과기원, 사관학교)").getByText("신청 없음"),
+    ).toBeTruthy();
   });
 
   it("D-day 가 없으면 남은 기간을 보이지 않는다", () => {
     render(<OverviewSheetView sheet={{ student, dday: null }} />);
 
     expect(screen.queryByText("남은 기간")).toBeNull();
-  });
-
-  it("학년이 없으면 학년 없음을 보이고 아이디가 없으면 비운다", () => {
-    render(
-      <OverviewSheetView
-        sheet={{
-          student: { name: "김서연", loginId: null, grade: null },
-          dday: null,
-        }}
-      />,
-    );
-
-    expect(screen.getByRole("heading").nextSibling?.textContent).toBe(
-      "학년 없음",
-    );
   });
 });

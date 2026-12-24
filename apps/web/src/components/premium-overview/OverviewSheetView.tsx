@@ -4,6 +4,7 @@ import type { ServiceKey } from "@winning/shared/console/students.js";
 import type { OverviewSheet } from "@winning/shared/premium/overview.js";
 import type { ReactNode } from "react";
 import { ddayLabel } from "@/components/premium-overview/ddayLabel";
+import ReportSummarySection from "@/components/premium-overview/ReportSummarySection";
 import StudyTimeSection from "@/components/premium-overview/StudyTimeSection";
 import { Button } from "@/components/ui/button";
 import { SERVICE_NAMES } from "@/lib/serviceNames";
@@ -34,7 +35,7 @@ export default function OverviewSheetView({
   onCheckProgress,
   renderEntry,
 }: OverviewSheetViewProps) {
-  const { student, dday, progress, studyTime } = sheet;
+  const { student, dday, progress, studyTime, materials } = sheet;
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line p-6">
@@ -100,6 +101,7 @@ export default function OverviewSheetView({
         </section>
       )}
       {studyTime !== undefined && <StudyTimeSection studyTime={studyTime} />}
+      {materials && <ReportSummarySection materials={materials} />}
     </div>
   );
 }
