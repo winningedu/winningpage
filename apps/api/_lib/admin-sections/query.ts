@@ -57,6 +57,20 @@ interface DbErrorLike {
   details?: string;
 }
 
+/** nameColumns 의 `{ name }` 임베드를 이름 글자로 편다. */
+export function withNames(
+  entry: SectionEntry,
+  row: Record<string, unknown>,
+): Record<string, unknown> {
+  const names = (entry.nameColumns ?? [])
+    .filter((column) => column in row)
+    .map((column) => {
+      const embed = row[column] as { name: string | null } | null;
+      return [column, embed?.name ?? ""];
+    });
+  return { ...row, ...Object.fromEntries(names) };
+}
+
 /**
  * 한 행 읽기, 수정, 삭제에 섹션 소속 조건(고정 구분, 고정 값)을 건다. 같은 테이블을 나눠 쓰는 섹션
  * (지식 DB 두 종류, 수시와 정시 글)이 id 만 알면 서로의 행을 읽고 지우지 못하게 한다. 목록과 같은 조건이다.

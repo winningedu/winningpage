@@ -186,6 +186,14 @@ describe("vercel.json rewrite", () => {
     ).toEqual([]);
   });
 
+  test("옵션 상담 요청 경로는 catch-all 이 아니라 premium 줄로 간다", () => {
+    const url = "/api/premium/consult-request/option";
+    expect(routePaths).toContain(url);
+    expect(apiRewrites.find(({ pattern }) => pattern.test(url))).not.toBe(
+      apiRewrites.at(-1),
+    );
+  });
+
   test("콘솔 학습진단 PDF 는 Chromium 을 따로 쓰는 report-pdf 진입 함수로 가고 점 구간은 걸리지 않는다", () => {
     expect({
       pdf: destinationOf("/api/console/coaching/report-pdf"),

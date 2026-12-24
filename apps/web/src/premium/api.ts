@@ -1,4 +1,4 @@
-// 프리미엄 회원 판정과 재등록 상담 요청의 서버 호출(/api/premium/*).
+// 프리미엄 회원 판정과 상담 요청의 서버 호출(/api/premium/*).
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
@@ -27,6 +27,23 @@ export function useRequestConsult() {
       const { headers, done } = consultKey.start(path, null);
       const result = await api
         .post(path, { headers })
+        .json(premiumConsultRequestSchema);
+      done();
+      return result;
+    },
+  });
+}
+
+const optionKey = idempotencyKey();
+
+export function useRequestOptionConsult() {
+  return useMutation({
+    mutationFn: async (item: string) => {
+      const path = "premium/consult-request/option";
+      const json = { item };
+      const { headers, done } = optionKey.start(path, json);
+      const result = await api
+        .post(path, { headers, json })
         .json(premiumConsultRequestSchema);
       done();
       return result;

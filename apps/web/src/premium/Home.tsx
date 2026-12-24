@@ -103,14 +103,14 @@ const ROWS: { title: string; cards: Card[] }[] = [
         title: "정기 리포트",
         lines: ["내신결과 상담 리포트", "연간 성장결과 리포트"],
         art: regularReport,
-        closed: NOT_YET,
+        to: "/premium/materials",
       },
       {
         title: "옵션 서비스",
         suffix: "(해당학생)",
         lines: ["수시카드, 수시면접", "자기소개서, 미술활동보고서"],
         art: option,
-        closed: NOT_YET,
+        to: "/premium/materials",
       },
       {
         title: "게시판",

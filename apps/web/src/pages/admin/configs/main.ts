@@ -89,6 +89,8 @@ interface MainCrudConfig {
   sensitiveDownload?: boolean;
   serverExport?: boolean;
   revealContact?: boolean;
+  // 조인으로만 읽는 칸(AdminConfig.listOnlyColumns 와 같은 뜻).
+  listOnlyColumns?: string[];
   // 저장 직전 재확인 문구(QA A13, 2026-08-27) — 값이 있으면 Admin.tsx saveRow 가
   // confirmAdmin 으로 한 번 더 묻고, 취소하면 저장하지 않는다.
   confirmBeforeSave?: string;
@@ -802,6 +804,7 @@ export const mainConfigs: Record<string, MainConfig> = {
     sensitiveDownload: true,
     serverExport: true,
     revealContact: true,
+    listOnlyColumns: ["student_name", "handler_name"],
     rowCapWarning: true, // PostgREST 기본 1000행 상한 — 닿으면 목록 상단에 경고 노출
     retentionNotice:
       "상담 신청 정보(이름·연락처·이메일 등)는 상담 종료 후 2년간 보관합니다. 보관기간이 지난 건은 확인 후 삭제해 주세요.",
@@ -813,6 +816,8 @@ export const mainConfigs: Record<string, MainConfig> = {
       { key: "service", label: "상담 서비스" },
       { key: "message", label: "문의 내용", type: "truncate" },
       { key: "status", label: "상태", options: PREMIUM_CONSULT_STATUS_OPTIONS },
+      { key: "student_name", label: "학생" },
+      { key: "handler_name", label: "처리자" },
     ],
     fields: [
       {

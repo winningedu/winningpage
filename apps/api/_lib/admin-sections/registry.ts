@@ -40,6 +40,10 @@ export interface SectionEntry {
   meta: boolean;
   /** 조인 뷰에만 있는 파생 컬럼. 쓰기 전에 떼어 낸다. */
   listOnlyColumns: readonly string[];
+  /** readColumns 의 `별칭:profiles(name)` 임베드 별칭. 응답에는 이름 글자만 싣고 없으면 빈 글자다. */
+  nameColumns?: readonly string[];
+  /** status 를 바꾸는 저장이 관리자 id 를 남기는 칸. */
+  stampStatusBy?: string;
   /** config.fields 에 view_count 가 있으면 조회수를 직접 고칠 수 있다. 아니면 조용히 뗀다. */
   viewCountEditable: boolean;
   /** config.fields 에 sort_order 가 있으면 지정한 자리로 꽂도록 뒤를 민다. */
@@ -88,6 +92,8 @@ interface SectionInput<T extends keyof Tables | keyof Views> {
   masks?: Readonly<Record<string, MaskKind>>;
   meta?: boolean;
   listOnlyColumns?: readonly string[];
+  nameColumns?: readonly string[];
+  stampStatusBy?: string;
   viewCountEditable?: boolean;
   shiftSortOrder?: boolean;
   sortScope?: WritableColumn<T>;
@@ -1103,6 +1109,22 @@ export const SECTIONS = {
     order: "created_at",
     noCreate: true,
     masks: { phone: "phone", email: "email" },
+    readColumns: [
+      "id",
+      "created_at",
+      "name",
+      "phone",
+      "email",
+      "service",
+      "message",
+      "status",
+      "admin_note",
+      "student_name:profiles!premium_consult_requests_student_id_fkey(name)",
+      "handler_name:profiles!premium_consult_requests_handled_by_fkey(name)",
+    ],
+    nameColumns: ["student_name", "handler_name"],
+    stampStatusBy: "handled_by",
+    listOnlyColumns: ["student_name", "handler_name"],
     columns: [
       "admin_note",
       "email",
