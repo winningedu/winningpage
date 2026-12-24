@@ -12,6 +12,7 @@ import {
   PREMIUM_DESIGNATION_CODE,
 } from "@winning/shared/premium/designation.js";
 import type { z } from "zod";
+import { scheduleAfterResponse } from "#api/_lib/afterResponse.js";
 import { retryOnDeadlock } from "#api/_lib/db/retryOnDeadlock.js";
 import { ProblemError } from "#api/_lib/hono/problem.js";
 import {
@@ -61,7 +62,7 @@ export async function designate(
     p_parent_share_consent: input.parentShareConsent,
   });
   if (error) throw designationProblem(error);
-  await sendDesignationNotifications(db, data);
+  scheduleAfterResponse(() => sendDesignationNotifications(db, data));
   return { id: data };
 }
 

@@ -20,6 +20,7 @@ import {
   TMP_BUCKET,
   uploadExpired,
 } from "#api/_lib/admin-uploads/tmp.js";
+import { scheduleAfterResponse } from "#api/_lib/afterResponse.js";
 import { mustRead } from "#api/_lib/db/must.js";
 import { ProblemError } from "#api/_lib/hono/problem.js";
 import { checkMaterialFile } from "#api/_lib/premium/materialFile.js";
@@ -209,7 +210,9 @@ export async function completeMaterialUpload(
     throw problem;
   }
   // 새 자료일 때만 채워지는 알림 행에 보낸다. 응답에는 싣지 않는다.
-  await sendPremiumNotifications(db, data[0].notification_ids);
+  scheduleAfterResponse(() =>
+    sendPremiumNotifications(db, data[0].notification_ids),
+  );
   // DB 함수는 같은 경로면 앞 행을 돌려준다. 다른 내용의 요청이면 성공으로 보이지 않게 한다.
   const material = await readMaterial(db, data[0].material_id);
   if (

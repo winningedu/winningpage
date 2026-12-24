@@ -232,8 +232,8 @@ describe("PATCH /api/console/students/enrollment", () => {
     });
   });
 
-  test("ADM-007: 반을 바꾸면 N-13 알림톡을 보내고 벤더가 실패해도 200 이다", async () => {
-    outbound.fetch.mockReset().mockRejectedValue(new Error("network down"));
+  test("ADM-007: 반을 바꾸면 N-13 알림톡을 보내되 벤더 응답을 기다리지 않고 감사 기록을 남긴다", async () => {
+    outbound.fetch.mockReset().mockReturnValue(new Promise(() => {}));
     vi.stubEnv("ALIGO_CHANNEL", "");
     vi.stubEnv("ALIGO_DRY_RUN", "");
     vi.stubEnv("ALIGO_SENDER_KEY", "sender-key");
@@ -272,7 +272,15 @@ describe("PATCH /api/console/students/enrollment", () => {
     });
 
     expect((await patch(BODY)).status).toBe(200);
-    expect(outbound.fetch).toHaveBeenCalledTimes(1);
+    expect(
+      state.inserts.find((i) => i.table === "admin_access_logs"),
+    ).toBeDefined();
+    await vi.waitFor(() => expect(outbound.fetch).toHaveBeenCalledTimes(1));
+    const sent = new URLSearchParams(outbound.fetch.mock.calls[0]?.[1].body);
+    expect(sent.get("receiver_1")).toBe("01000000001");
+    expect(sent.get("tpl_code")).toBe("tpl-changed");
+    expect(sent.get("message_1")).toContain("김학생 학생의");
+    expect(sent.get("message_1")).toContain("박담임 컨설턴트로");
   });
 
   test("ADM-007: 프리미엄 기관의 학년 없는 반 변경도 fn_enrollment_update 를 부른다", async () => {

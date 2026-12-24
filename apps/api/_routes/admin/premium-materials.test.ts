@@ -173,8 +173,8 @@ describe("올리기 완료", () => {
     ]);
   });
 
-  test("돌려받은 알림 행으로 알림톡을 보내고 벤더가 실패해도 201 이다", async () => {
-    outbound.fetch.mockReset().mockRejectedValue(new Error("network down"));
+  test("돌려받은 알림 행으로 알림톡을 보내되 벤더 응답을 기다리지 않고 201 이다", async () => {
+    outbound.fetch.mockReset().mockReturnValue(new Promise(() => {}));
     tables.premium_notifications = () => ({
       data: [
         {
@@ -194,7 +194,11 @@ describe("올리기 완료", () => {
     });
     setup();
     expect((await complete()).status).toBe(201);
-    expect(outbound.fetch).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(outbound.fetch).toHaveBeenCalledTimes(1));
+    const sent = new URLSearchParams(outbound.fetch.mock.calls[0]?.[1].body);
+    expect(sent.get("receiver_1")).toBe("01000000001");
+    expect(sent.get("tpl_code")).toBe("winning");
+    expect(sent.get("message_1")).toContain("김하늘 학생의");
   });
 
   test("확인 뒤에 임시 파일이 바뀌어도 확인한 내용을 서버가 정한 형식으로 저장한다", async () => {
