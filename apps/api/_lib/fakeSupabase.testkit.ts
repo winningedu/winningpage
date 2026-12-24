@@ -39,6 +39,7 @@ class Query {
   private filters: Filter[] = [];
   private orderBy: { col: string; asc: boolean } | null = null;
   private max: number | null = null;
+  private offset = 0;
   private single = false;
   private patch: Row | null = null;
   private embedTenant = false;
@@ -90,12 +91,18 @@ class Query {
     this.filters.push(matchOr(expr));
     return this;
   }
-  order(col: string, opts: { ascending: boolean }) {
-    this.orderBy = { col, asc: opts.ascending };
+  order(col: string, opts?: { ascending: boolean }) {
+    // supabase-js 처럼 방향을 안 주면 오름차순이다.
+    this.orderBy = { col, asc: opts?.ascending ?? true };
     return this;
   }
   limit(n: number) {
     this.max = n;
+    return this;
+  }
+  range(from: number, to: number) {
+    this.offset = from;
+    this.max = to - from + 1;
     return this;
   }
   returns() {
@@ -131,7 +138,8 @@ class Query {
         String(a[col]) < String(b[col]) ? (asc ? -1 : 1) : asc ? 1 : -1,
       );
     }
-    if (this.max !== null) rows = rows.slice(0, this.max);
+    if (this.max !== null)
+      rows = rows.slice(this.offset, this.offset + this.max);
     if (this.embedTenant) {
       const tenants = this.db.tables.tenants ?? [];
       rows = rows.map((r) => ({

@@ -1,0 +1,231 @@
+// GET /api/premium/my-services: 학생 본인과 계약 학부모의 MY서비스.
+
+import { premiumMyServicesSchema } from "@winning/shared/premium/myServices.js";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  createFakeDb,
+  createFakeSupabase,
+  type FakeDb,
+} from "#api/_lib/fakeSupabase.testkit.js";
+
+const state = vi.hoisted(() => ({ userId: "", db: null as unknown }));
+
+vi.mock("#api/_lib/httpAuth.js", () => ({
+  resolveUser: async () => ({
+    userId: state.userId,
+    user: { id: state.userId },
+    token: "t",
+  }),
+}));
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
+  isSupabaseConfigError: () => false,
+  createSupabaseAdmin: () => state.db,
+}));
+
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { premium } from "#api/_routes/premium/app.js";
+
+const app = createRootApp().route("/api/premium", premium);
+
+const STUDENT_1 = "00000000-0000-4000-8000-000000000001";
+const STUDENT_2 = "00000000-0000-4000-8000-000000000002";
+
+const profile = (id: string, member_type: string, name: string) => ({
+  id,
+  member_type,
+  name,
+  tenant_id: member_type === "student" ? "premium-1" : null,
+});
+const designation = (
+  studentId: string,
+  parentId: string,
+  timeZone: string,
+) => ({
+  student_id: studentId,
+  contract_parent_id: parentId,
+  tenant_id: "premium-1",
+  start_date: "2026-01-02",
+  end_date: "2026-05-31",
+  time_zone: timeZone,
+  released_at: null,
+});
+
+let db: FakeDb;
+let consented: boolean;
+
+beforeEach(() => {
+  // 6월 1일을 앞둔 때라 서울은 4월 2일, 로스앤젤레스는 4월 1일이다.
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-04-01T18:00:00Z") });
+  consented = true;
+  db = createFakeDb({
+    tables: {
+      profiles: [
+        profile(STUDENT_1, "student", "김하나"),
+        profile(STUDENT_2, "student", "이두리"),
+        profile("parent-1", "parent", ""),
+        profile("parent-2", "parent", "이부모"),
+        profile("parent-3", "parent", "박부모"),
+      ],
+      premium_designations: [
+        designation(STUDENT_1, "parent-1", "Asia/Seoul"), // tz-literal-ok: 지정 기록의 시간대 값
+        designation(STUDENT_2, "parent-2", "America/Los_Angeles"), // tz-literal-ok: 지정 기록의 시간대 값
+      ],
+      parent_child_links: [
+        ["parent-1", STUDENT_1],
+        ["parent-2", STUDENT_2],
+        // 승인됐지만 계약 학부모가 아니다.
+        ["parent-3", STUDENT_1],
+      ].map(([parent_id, student_id]) => ({
+        parent_id,
+        student_id,
+        status: "approved",
+      })),
+      // 지정 시작일보다 먼저 완성한 결과다.
+      diagnosis_reports: [
+        {
+          attempt_id: "d1",
+          profile_id: STUDENT_1,
+          created_at: "2025-11-01T00:00:00Z",
+        },
+      ],
+      selfeval_sessions: [
+        {
+          id: "e1",
+          profile_id: STUDENT_1,
+          status: "in_progress",
+          created_at: "2026-03-01T00:00:00Z",
+          updated_at: "2026-03-01T00:00:00Z",
+        },
+      ],
+      premium_consult_requests: [],
+    },
+    rpcs: {
+      fn_premium_in_period: () => true,
+      fn_premium_parent_can_view: () => consented,
+      fn_local_date: () => "2026-06-01",
+    },
+  });
+  state.db = createFakeSupabase(db);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+async function get(userId: string, query = "") {
+  state.userId = userId;
+  const res = await app.request(`/api/premium/my-services${query}`);
+  return { status: res.status, body: await res.json() };
+}
+
+const parsed = async (userId: string, query = "") => {
+  const r = await get(userId, query);
+  expect(r.status).toBe(200);
+  return premiumMyServicesSchema.parse(r.body);
+};
+
+describe("GET /api/premium/my-services", () => {
+  test("학생은 이용 기간, 서비스 상태, 지정 전에 완성한 리포트를 받는다", async () => {
+    const body = await parsed(STUDENT_1);
+
+    expect(body).toMatchObject({
+      student: { name: "김하나" },
+      period: { startDate: "2026-01-02", endDate: "2026-05-31" },
+      renewalRequested: false,
+      progress: {
+        diagnosis: "done",
+        selfeval: "in_progress",
+        goal: "not_started",
+      },
+      reports: [{ service: "diagnosis", id: "d1" }],
+    });
+  });
+
+  test("선택 동의한 계약 학부모는 학생과 같은 상태와 리포트를 본다", async () => {
+    const mine = await parsed(STUDENT_1);
+
+    expect(await parsed("parent-1", `?studentId=${STUDENT_1}`)).toEqual(mine);
+  });
+
+  test("선택 동의가 없으면 이용 기간만 있고 상태와 리포트 항목이 없다", async () => {
+    consented = false;
+
+    const r = await get("parent-1", `?studentId=${STUDENT_1}`);
+
+    expect(r.status).toBe(200);
+    expect(Object.keys(r.body).sort()).toEqual([
+      "dday",
+      "period",
+      "renewalRequested",
+      "student",
+    ]);
+  });
+
+  test("학부모에게는 자료 구간이 열린 리포트만 보인다", async () => {
+    db.rpcs.fn_premium_parent_can_view = (args) =>
+      !String(args.p_from).startsWith("2025-11");
+
+    const body = await parsed("parent-1", `?studentId=${STUDENT_1}`);
+
+    expect(body.reports).toEqual([]);
+  });
+
+  test("연결이 끊긴 계약 학부모는 다음 요청부터 막힌다", async () => {
+    db.tables.parent_child_links = [];
+
+    const r = await get("parent-1", `?studentId=${STUDENT_1}`);
+
+    expect(r.status).toBe(403);
+    expect(r.body.code).toBe("PREMIUM_NOT_MEMBER");
+  });
+
+  test("계약 학부모가 아닌 승인된 학부모는 403 이다", async () => {
+    expect((await get("parent-3", `?studentId=${STUDENT_1}`)).status).toBe(403);
+  });
+
+  test("남의 학생 id 는 학생에게도 학부모에게도 404 다", async () => {
+    expect((await get(STUDENT_1, `?studentId=${STUDENT_2}`)).status).toBe(404);
+    expect((await get("parent-1", `?studentId=${STUDENT_2}`)).status).toBe(404);
+  });
+
+  test("같은 순간에도 지정 시간대가 다르면 남은 날수가 다르고 60일 전부터 싣는다", async () => {
+    const seoul = await parsed(STUDENT_1);
+    const losAngeles = await parsed(STUDENT_2);
+
+    expect(seoul.dday).toBe(59);
+    expect(losAngeles.dday).toBe(60);
+  });
+
+  test.each([
+    ["2026-03-31T12:00:00Z", null],
+    ["2026-04-01T12:00:00Z", 60],
+    ["2026-05-30T15:00:00Z", 0],
+  ])("%s 의 남은 날수는 %s", async (now, dday) => {
+    vi.setSystemTime(new Date(now));
+
+    expect((await parsed(STUDENT_1)).dday).toBe(dday);
+  });
+
+  test("종료 뒤의 학생은 403 이다", async () => {
+    db.rpcs.fn_premium_in_period = () => false;
+
+    const r = await get(STUDENT_1);
+
+    expect(r.status).toBe(403);
+    expect(r.body.code).toBe("PREMIUM_ENDED");
+  });
+
+  test.each([
+    ["new", true],
+    ["done", false],
+  ])("재등록 상담 행의 상태가 %s 면 보낸 상태는 %s", async (status, sent) => {
+    db.tables.premium_consult_requests = [
+      { id: 1, student_id: STUDENT_1, service: "재등록", status },
+      { id: 2, student_id: STUDENT_1, service: "면접", status: "new" },
+      { id: 3, student_id: STUDENT_2, service: "재등록", status: "new" },
+    ];
+
+    expect((await parsed(STUDENT_1)).renewalRequested).toBe(sent);
+  });
+});
