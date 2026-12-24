@@ -6,6 +6,15 @@ import { serviceProgressSchema } from "#shared/premium/serviceProgress.js";
 
 export type OverviewSheet = z.output<typeof overviewSheetSchema>;
 
+export const consoleOverviewQuerySchema = z.object({
+  studentId: z.string().min(1),
+});
+
+/** 학생 본인은 studentId 를 비운다. */
+export const memberOverviewQuerySchema = z.object({
+  studentId: z.string().min(1).optional(),
+});
+
 const studyDaySchema = z.object({
   date: z.string(),
   weekday: z.enum(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]),

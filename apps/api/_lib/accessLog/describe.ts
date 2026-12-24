@@ -127,6 +127,7 @@ const MENU_LABELS: Record<string, string> = {
   coachingReportPdf: "코칭 리포트 PDF",
   coachingService: "코칭 서비스",
   counselStatus: "상담 상태",
+  premiumOverview: "프리미엄 종합현황표",
   studentDetail: "학생 상세",
   studentFlag: "학생 표시",
   studentEnrollment: "학적",
