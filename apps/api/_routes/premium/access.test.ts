@@ -59,6 +59,53 @@ async function access(userId: string) {
 
 beforeEach(seed);
 
+describe("학부모의 판정", () => {
+  beforeEach(() => {
+    db.tables.profiles?.push(
+      { id: "parent-1", member_type: "parent", tenant_id: null },
+      { id: "parent-2", member_type: "parent", tenant_id: null },
+    );
+    db.tables.premium_designations = db.tables.premium_designations?.map(
+      (row) => ({ ...row, contract_parent_id: "parent-1" }),
+    ) as never;
+    db.tables.parent_child_links = [
+      { parent_id: "parent-1", student_id: "student-1", status: "approved" },
+      { parent_id: "parent-2", student_id: "student-1", status: "approved" },
+    ];
+  });
+
+  test("COM-002 계약 학부모는 자녀의 판정을 따른다", async () => {
+    expect((await access("parent-1")).body).toMatchObject({
+      status: "member",
+    });
+  });
+
+  test("COM-002 계약 학부모가 아닌 연결 학부모는 회원이 아니다", async () => {
+    expect((await access("parent-2")).body).toMatchObject({
+      status: "not_member",
+    });
+  });
+
+  test("COM-002 연결이 끊긴 계약 학부모는 회원이 아니다", async () => {
+    db.tables.parent_child_links = [
+      { parent_id: "parent-1", student_id: "student-1", status: "revoked" },
+    ];
+    expect((await access("parent-1")).body).toMatchObject({
+      status: "not_member",
+    });
+  });
+
+  test("COM-009 자녀의 기간이 끝난 계약 학부모는 종료 안내만 받고 상담을 요청하지 못한다", async () => {
+    db.rpcs.fn_premium_in_period = () => false;
+    db.rpcs.fn_local_date = () => "2026-07-01";
+    expect((await access("parent-1")).body).toEqual({
+      status: "ended",
+      startDate: null,
+      canRequestConsult: false,
+    });
+  });
+});
+
 describe("학생의 판정", () => {
   test("COM-002 지정되지 않은 학생은 회원이 아니다", async () => {
     expect((await access("outsider")).body).toMatchObject({
