@@ -64,6 +64,7 @@ import {
   memberKeys,
   patchMember,
   putMemberTenant,
+  resendMemberMessage,
   sendMemberMessage,
 } from "@/pages/admin/members/api";
 import ConsultPane, {
@@ -131,6 +132,8 @@ interface MessagePaneProps {
   setDraft: (value: string) => void;
   onSend: () => void;
   sending: boolean;
+  onResend: (logId: number) => void;
+  resending: boolean;
 }
 
 type MessageLogRow = MemberMessages["items"][number];
@@ -745,6 +748,17 @@ function MemberDetail({
     onError: (error) => reportAdminError("발송 실패", error),
   });
 
+  const resendMutation = useMutation({
+    mutationFn: (logId: number) => resendMemberMessage(member.id, logId),
+    onSuccess: () => toastSuccess("다시 보냈습니다."),
+    onError: (error) => reportAdminError("재발송 실패", error),
+    // 실패해도 이력의 상태가 바뀔 수 있다.
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: memberKeys.messages(member.id),
+      }),
+  });
+
   function sendMessage() {
     if (sendMutation.isPending) return;
 
@@ -1027,6 +1041,8 @@ function MemberDetail({
               setDraft={setDraft}
               onSend={sendMessage}
               sending={sendMutation.isPending}
+              onResend={resendMutation.mutate}
+              resending={resendMutation.isPending}
             />
           ) : tab === "consult" ? (
             <ConsultPane
@@ -1583,6 +1599,8 @@ function MessagePane({
   setDraft,
   onSend,
   sending,
+  onResend,
+  resending,
 }: MessagePaneProps) {
   const canEdit = useCanEditSection();
   const bytes = smsBytes(draft);
@@ -1693,6 +1711,17 @@ function MessagePane({
                         실패
                       </span>
                     )}
+                    {canEdit &&
+                      row.status === "failed" &&
+                      row.template_key.startsWith("premium") && (
+                        <ActionButton
+                          variant="light"
+                          onClick={() => onResend(row.id)}
+                          disabled={resending}
+                        >
+                          {resending ? "재발송 중..." : "재발송"}
+                        </ActionButton>
+                      )}
                   </TableCell>
                 </TableRow>
               ))
