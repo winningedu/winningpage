@@ -6,7 +6,14 @@ import {
   PREMIUM_ENTRY_ROUTES,
 } from "@winning/shared/premium/entry.js";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { createRecorder, queriesOn } from "#api/_lib/adminRoute.testkit.js";
+import { queriesOn } from "#api/_lib/adminRoute.testkit.js";
+import {
+  CONSULTANT,
+  enter,
+  entryDb,
+  SESSION,
+  STUDENT,
+} from "#api/_lib/hono/entry.testkit.js";
 import { app } from "#api/_routes/app.js";
 import { cron60 } from "#api/_routes/cron/app-60.js";
 import { cron300 } from "#api/_routes/cron/app-300.js";
@@ -34,66 +41,16 @@ const registered = [
   ),
   ["/api/nope", app] as const,
 ];
-const SESSION = "3f2b8c1e-9d4a-4b6e-8a1c-0e5d7f9a2b3c";
 const ENTRY = { [PREMIUM_ENTRY_HEADER]: SESSION };
-const CONSULTANT = "consultant-1";
-const STUDENT = "student-1";
 
 const isAllowed = (method: string, path: string) =>
   PREMIUM_ENTRY_ROUTES.some((r) => r.method === method && r.path === path);
 
-/** 컨설턴트의 토큰을 받고, 진입 확인 함수가 service 세션을 돌려주는 가짜. service 가 null 이면 줄이 없다. */
-function entryDb(
-  service: string | null,
-  tables: Parameters<typeof createRecorder>[0] = {},
-  rpcs: Parameters<typeof createRecorder>[1] = {},
-) {
-  const recorder = createRecorder(tables, {
-    fn_premium_entry_student: () => ({
-      data: service ? [{ student_id: STUDENT, service }] : [],
-      error: null,
-    }),
-    fn_program_access_state: () => ({
-      data: [{ allowed: true, program_key: "suhaeng", reason: null }],
-      error: null,
-    }),
-    ...rpcs,
-  });
-  const db = {
-    ...recorder,
-    auth: {
-      getUser: async () => ({
-        data: { user: { id: CONSULTANT } },
-        error: null,
-      }),
-      admin: {
-        getUserById: async (id: string) => ({
-          data: { user: { id } },
-          error: null,
-        }),
-      },
-    },
-  };
+/** 가짜를 만들어 이 테스트의 DB 로 건다. */
+function setDb(...args: Parameters<typeof entryDb>) {
+  const db = entryDb(...args);
   state.db = db;
   return db;
-}
-
-/** 로그인 토큰과 진입 헤더를 실은 요청. */
-async function enter(
-  path: string,
-  options: { method?: string; body?: unknown; session?: string } = {},
-) {
-  const { method = "GET", body, session = SESSION } = options;
-  const response = await app.request(path, {
-    method,
-    headers: {
-      authorization: "Bearer consultant-token",
-      "content-type": "application/json",
-      [PREMIUM_ENTRY_HEADER]: session,
-    },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-  return { status: response.status, body: await response.json() };
 }
 
 afterEach(() => {
@@ -146,7 +103,7 @@ describe("허용 목록", () => {
   test.each(["", "abc", `${SESSION}0`])(
     "허용 라우트도 세션 번호가 '%s' 이면 DB 를 읽지 않고 거절한다",
     async (session) => {
-      const res = await enter("/api/performance/reports", { session });
+      const res = await enter(app, "/api/performance/reports", { session });
       expect(res.body).toMatchObject({
         status: 403,
         code: PROBLEM_CODE.PREMIUM_ENTRY_ENDED,
@@ -157,11 +114,11 @@ describe("허용 목록", () => {
 
 describe("진입 중의 사용자", () => {
   test("컨설턴트의 세션으로 확인하고 학생의 기록을 읽는다", async () => {
-    const db = entryDb("수행평가", {
+    const db = setDb("수행평가", {
       performance_sessions: () => ({ data: [], error: null }),
     });
 
-    const res = await enter("/api/performance/reports");
+    const res = await enter(app, "/api/performance/reports");
 
     expect(res.status).toBe(200);
     expect(db.rpcCalls[0]).toEqual({
@@ -178,9 +135,9 @@ describe("진입 중의 사용자", () => {
 
   // 반 이동, 정지, 기간 끝, 세션 끝, 남의 세션, 없는 번호는 모두 DB 함수가 줄을 주지 않는 것이다.
   test("확인 함수가 줄을 주지 않으면 아무것도 읽지 않고 거절한다", async () => {
-    const db = entryDb(null);
+    const db = setDb(null);
 
-    const res = await enter("/api/performance/reports");
+    const res = await enter(app, "/api/performance/reports");
 
     expect(res.body).toMatchObject({
       status: 403,
@@ -191,9 +148,9 @@ describe("진입 중의 사용자", () => {
   });
 
   test("check-service-access 도 학생 기준으로 답한다", async () => {
-    const db = entryDb("수행평가");
+    const db = setDb("수행평가");
 
-    const res = await enter("/api/check-service-access", {
+    const res = await enter(app, "/api/check-service-access", {
       method: "POST",
       body: { service_key: "suhaeng" },
     });
@@ -216,9 +173,9 @@ describe("세션의 서비스", () => {
   ])(
     "수행평가로 연 세션은 %s %s %j 를 부를 수 없다",
     async (method, path, body) => {
-      const db = entryDb("수행평가");
+      const db = setDb("수행평가");
 
-      const res = await enter(path, { method, body });
+      const res = await enter(app, path, { method, body });
 
       expect(res.body).toMatchObject({
         status: 403,
@@ -233,7 +190,7 @@ describe("세션의 서비스", () => {
 describe("확인하지 못한 진입", () => {
   test("확인 쿼리가 실패하면 진입이 끝났다고 답하지 않고 500 으로 거절한다", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const db = entryDb(
+    const db = setDb(
       "수행평가",
       {},
       {
@@ -244,7 +201,7 @@ describe("확인하지 못한 진입", () => {
       },
     );
 
-    const res = await enter("/api/performance/reports");
+    const res = await enter(app, "/api/performance/reports");
 
     expect(res.body).toMatchObject({
       status: 500,
@@ -257,10 +214,10 @@ describe("확인하지 못한 진입", () => {
 describe("진입 중의 요청 로그", () => {
   async function logged(service: string | null) {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    entryDb(service, {
+    setDb(service, {
       performance_sessions: () => ({ data: [], error: null }),
     });
-    await enter("/api/performance/reports");
+    await enter(app, "/api/performance/reports");
     const line = String(log.mock.calls.at(-1)?.[0]);
     return { line, fields: JSON.parse(line) as Record<string, unknown> };
   }
