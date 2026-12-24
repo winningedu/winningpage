@@ -14,6 +14,8 @@ export type PremiumAssignedStudentList = z.output<
 
 export const premiumMaterialsQuery = z.object({ studentId: z.guid() });
 export const premiumMaterialParams = z.object({ id: z.guid() });
+/** 학생은 studentId 를 안 보낸다. 학부모만 자녀를 고른다. */
+export const premiumViewedMaterialsQuery = premiumMaterialsQuery.partial();
 export const premiumAssignedStudentsQuery = z.object({ q: keywordParam });
 
 /** 올리기 완료가 DB 에서 거절될 때의 code. */

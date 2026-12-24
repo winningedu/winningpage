@@ -19,6 +19,9 @@ export const premiumSummaryQuery = z.object({
 export const premiumStudentSummaryQuery = premiumSummaryQuery.extend({
   studentId: z.guid(),
 });
+export const premiumViewedSummaryQuery = premiumStudentSummaryQuery.partial({
+  studentId: true,
+});
 
 // 정기 항목만, 상수의 회차 수까지.
 const regularRound = z

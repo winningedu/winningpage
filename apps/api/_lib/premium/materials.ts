@@ -54,7 +54,7 @@ export async function listMaterials(
       .eq("student_id", studentId)
       .is("hidden_at", null)
       .order("created_at", { ascending: false })
-      .order("id"),
+      .order("id", { ascending: true }),
     "premium materials",
   );
   return rows.map(toMaterial);
