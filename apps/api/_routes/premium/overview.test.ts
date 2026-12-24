@@ -111,6 +111,67 @@ describe("GET /api/premium/overview", () => {
     });
   });
 
+  // parent-1 은 두 학생의 계약 학부모라 premiumMember 는 student-1 로 통과하고, 거절은 student-2 검사에서 난다.
+  const contractsBoth = ({
+    linkOfSecond,
+    secondInPeriod,
+  }: {
+    linkOfSecond: "approved" | "pending";
+    secondInPeriod: boolean;
+  }) => {
+    state.db = createFakeSupabase(
+      createFakeDb({
+        tables: {
+          profiles: [
+            student(STUDENT_1, "premium-1"),
+            student(STUDENT_2, "premium-1"),
+            parent("parent-1"),
+          ],
+          premium_designations: [
+            designation(STUDENT_1, "parent-1"),
+            designation(STUDENT_2, "parent-1"),
+          ],
+          parent_child_links: [
+            {
+              parent_id: "parent-1",
+              student_id: STUDENT_1,
+              status: "approved",
+            },
+            {
+              parent_id: "parent-1",
+              student_id: STUDENT_2,
+              status: linkOfSecond,
+            },
+          ],
+        },
+        rpcs: {
+          fn_premium_in_period: (args) =>
+            args.p_student === STUDENT_1 || secondInPeriod,
+          fn_local_date: () => "2026-09-17",
+        },
+      }),
+    );
+  };
+
+  test.each([
+    ["이 학생과는 연결이 승인되지 않은", "pending", true],
+    ["이 학생의 이용 기간은 끝난", "approved", false],
+  ] as const)(
+    "다른 자녀가 있어도 %s 계약 학부모는 403 이다",
+    async (_, linkOfSecond, secondInPeriod) => {
+      contractsBoth({ linkOfSecond, secondInPeriod });
+
+      const other = await get("parent-1", `?studentId=${STUDENT_1}`);
+      state.build.mockClear();
+      const r = await get("parent-1", `?studentId=${STUDENT_2}`);
+
+      expect(other.status).toBe(200);
+      expect(r.status).toBe(403);
+      expect(r.body).toMatchObject({ detail: "볼 수 없는 학생이에요." });
+      expect(state.build).not.toHaveBeenCalled();
+    },
+  );
+
   test("guid 가 아닌 studentId 는 400 이다", async () => {
     const r = await get(STUDENT_1, "?studentId=abc");
 
