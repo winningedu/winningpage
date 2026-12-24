@@ -121,7 +121,7 @@ describe("POST /api/premium/consult-request", () => {
       body: { requestId: 1 },
     });
     expect(writes).toEqual([
-      { p_student: "student-1", p_service: "재등록 상담", p_message: "" },
+      { p_student: "student-1", p_service: "재등록", p_message: "" },
     ]);
   });
 
