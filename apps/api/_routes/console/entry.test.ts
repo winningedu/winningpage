@@ -121,10 +121,10 @@ describe("POST /api/console/entry/start", () => {
   );
 });
 
-const end = () =>
+const end = (body: unknown = { sessionId: SESSION }) =>
   callRoute(
     { app, path: "/api/console/entry/end" },
-    { method: "POST", headers: { "x-forwarded-for": "203.0.113.7" } },
+    { method: "POST", body, headers: { "x-forwarded-for": "203.0.113.7" } },
   );
 
 describe("POST /api/console/entry/end", () => {
@@ -134,6 +134,11 @@ describe("POST /api/console/entry/end", () => {
   beforeEach(() => {
     endArgs = [];
     openSession = SESSION;
+    kit.state.rows.premium_entry_sessions = (filters) =>
+      matchRows(
+        openSession ? [{ id: openSession, consultant_id: "profile-1" }] : [],
+        filters,
+      )[0] ?? null;
     kit.state.rpc.fn_premium_entry_end = (args) => {
       endArgs.push(args);
       const closed = openSession;
@@ -156,6 +161,33 @@ describe("POST /api/console/entry/end", () => {
       p_ip: "203.0.113.7",
     });
     expect(kit.state.inserts).toEqual([]);
+  });
+
+  test("지금 열린 진입이 보낸 것과 다르면 닫지 않고 false 다", async () => {
+    // 다른 탭에서 새 진입을 연 뒤에 앞 탭이 나가기를 누른 경우다.
+    openSession = "0f9e8d7c-6b5a-4d3c-8b2a-1a0b9c8d7e6f";
+
+    const r = await end();
+
+    expect([r.status, r.body]).toEqual([200, { ended: false }]);
+    expect(endArgs).toEqual([]);
+  });
+
+  test.each([{}, { sessionId: "abc" }])(
+    "진입 id 가 없거나 UUID 가 아니면(%j) 400 이고 닫지 않는다",
+    async (body) => {
+      expect((await end(body)).status).toBe(400);
+      expect(endArgs).toEqual([]);
+    },
+  );
+
+  test("열린 진입을 읽지 못하면 500 이고 닫지 않는다", async () => {
+    kit.state.rows.premium_entry_sessions = () => {
+      throw new Error("boom");
+    };
+
+    expect((await end()).status).toBe(500);
+    expect(endArgs).toEqual([]);
   });
 
   test.each(["school_admin", "hq_proxy"])(
