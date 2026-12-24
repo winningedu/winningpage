@@ -29,10 +29,24 @@ const hiddenPrograms = parseHiddenPrograms(
   import.meta.env.VITE_HIDDEN_PROGRAMS,
 );
 
+// 프리미엄 사이트(vip)는 위닝 빌드에 이 값 하나를 더해 만든다. 1차는 콜멘토도 닫는다.
+const premiumOverrides =
+  import.meta.env.VITE_PREMIUM_SITE === "1"
+    ? {
+        premiumSite: true,
+        tenantServiceGate: true,
+        premium: false,
+        callmentor: false,
+        coupons: false,
+        kakaoChatPreview: false,
+      }
+    : {};
+
 export const site: SiteConfig = {
   ...baseSite,
   features: {
     ...baseSite.features,
+    ...premiumOverrides,
     hiddenPrograms: hiddenPrograms.length
       ? hiddenPrograms
       : baseSite.features.hiddenPrograms,
