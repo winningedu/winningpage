@@ -138,6 +138,45 @@ describe("notifyGrowthReportDone", () => {
     );
   });
 
+  it("수신자 판정 구간으로 created_at 부터 issued_at 까지를 넘긴다", async () => {
+    let span: unknown;
+    mocks.resolveParentRecipients.mockImplementation(
+      async (_db, _ids, spanOf) => {
+        span = await spanOf("Asia/Seoul");
+        return [];
+      },
+    );
+    await notifyGrowthReportDone(
+      fakeDb({
+        data: {
+          created_at: "2026-11-01T00:00:00Z",
+          issued_at: "2026-11-14T11:00:00Z",
+        },
+        error: null,
+      }),
+      "s1",
+      "r1",
+    );
+    expect(span).toEqual({
+      from: "2026-11-01T00:00:00Z",
+      to: "2026-11-14T11:00:00Z",
+    });
+  });
+
+  it("판정을 읽지 못한 학부모에게는 보내지 않고, 나머지에게 보낸 뒤 던진다", async () => {
+    mocks.resolveParentRecipients.mockResolvedValue([
+      { ...recipient, parentProfileId: "p0", judgeError: "판정 down" },
+      recipient,
+    ]);
+    await expect(notifyGrowthReportDone(fakeDb(), "s1", "r1")).rejects.toThrow(
+      "판정 down",
+    );
+    expect(mocks.sendAndLog).toHaveBeenCalledTimes(1);
+    expect(mocks.sendAndLog).toHaveBeenCalledWith(
+      expect.objectContaining({ profileId: "p1" }),
+    );
+  });
+
   it("회차를 못 찾으면 던진다", async () => {
     mocks.resolveParentRecipients.mockResolvedValue([recipient]);
     await expect(
