@@ -36,21 +36,36 @@ describe("useMatchedTenantIds", () => {
     expect(result.current.loaded).toBe(false);
     await waitFor(() => expect(result.current.loaded).toBe(true));
     expect(result.current.ids).toEqual([]);
+    expect(result.current.isGeneralCustomer).toBe(true);
     expect(mocks.get).not.toHaveBeenCalled();
   });
 
   it("세션이 있으면 학생 프로필 id 를 넘겨 소속 기관 목록을 읽는다", async () => {
     mocks.session = { user: { id: "u1" } };
-    mocks.get.mockReturnValue({ json: async () => ({ ids: ["t1", "t2"] }) });
+    mocks.get.mockReturnValue({
+      json: async () => ({ ids: ["t1", "t2"], isGeneralCustomer: true }),
+    });
     const { result } = renderHook(() => useMatchedTenantIds("sp-1"), {
       wrapper: QueryTestProvider,
     });
+    expect(result.current.isGeneralCustomer).toBe(false);
     await waitFor(() => expect(result.current.loaded).toBe(true));
     expect(result.current.ids).toEqual(["t1", "t2"]);
+    expect(result.current.isGeneralCustomer).toBe(true);
     expect(mocks.get).toHaveBeenCalledWith("site/matched-tenant-ids", {
       searchParams: { studentProfileId: "sp-1" },
       signal: expect.any(AbortSignal),
     });
+  });
+
+  it("응답에 일반 고객 값이 없으면 거짓이다", async () => {
+    mocks.session = { user: { id: "u1" } };
+    mocks.get.mockReturnValue({ json: async () => ({ ids: [] }) });
+    const { result } = renderHook(() => useMatchedTenantIds(), {
+      wrapper: QueryTestProvider,
+    });
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    expect(result.current.isGeneralCustomer).toBe(false);
   });
 
   it("조회가 실패하면 빈 목록으로 확정하고 경고를 남긴다", async () => {
@@ -65,6 +80,7 @@ describe("useMatchedTenantIds", () => {
     });
     await waitFor(() => expect(result.current.loaded).toBe(true));
     expect(result.current.ids).toEqual([]);
+    expect(result.current.isGeneralCustomer).toBe(false);
     expect(console.warn).toHaveBeenCalled();
   });
 });

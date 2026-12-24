@@ -127,7 +127,12 @@ export function useMatchedTenantIds(studentProfileId?: string | null) {
   useEffect(() => {
     if (error) console.warn("fn_matched_tenant_ids 조회 실패:", error.message);
   }, [error]);
-  return { ids: data ?? NO_TENANT_IDS, loaded: !isPending };
+  // 조회 중이거나 실패하면 일반 고객으로 보지 않는다. 빈 ids 만으로는 판단하지 않는다.
+  return {
+    ids: data?.ids ?? NO_TENANT_IDS,
+    isGeneralCustomer: data?.isGeneralCustomer ?? false,
+    loaded: !isPending,
+  };
 }
 
 // org 한정 상품(products.tenant_id) 노출 필터 — 각 화면(StudentEnrollmentRequest,
