@@ -10,8 +10,6 @@ interface TermFieldsProps {
   parents: DesignationParentList["items"];
   // 닫힌 지정은 계약 학부모와 선택 동의만 바꿀 수 있다.
   closed?: boolean;
-  // 지정한 뒤에는 시간대를 바꿀 수 없다(DB 가 거절한다).
-  timeZoneLocked?: boolean;
 }
 
 export default function TermFields({
@@ -19,7 +17,6 @@ export default function TermFields({
   onChange,
   parents,
   closed = false,
-  timeZoneLocked = false,
 }: TermFieldsProps) {
   const date = (key: "startDate" | "endDate" | "birthDate", label: string) => (
     <Field label={label}>
@@ -45,7 +42,7 @@ export default function TermFields({
         <select
           className="h-10 w-full rounded-sm border px-2 disabled:opacity-50"
           value={form.timeZone}
-          disabled={closed || timeZoneLocked}
+          disabled={closed}
           onChange={(event) => onChange({ timeZone: event.target.value })}
         >
           <option value="">시간대를 선택하세요</option>
