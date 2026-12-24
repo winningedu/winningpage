@@ -4,8 +4,8 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import RequireEntitlement from "@/components/RequireEntitlement";
+import { ENTRY_A } from "@/lib/premium-entry/entry.testkit";
 import { saveEntry } from "@/lib/premium-entry/state";
-import { ENTRY_A } from "@/lib/premium-entry/testkit";
 import { queryClient } from "@/lib/queryClient";
 
 const siteState = vi.hoisted(() => ({ tenantServiceGate: false }));

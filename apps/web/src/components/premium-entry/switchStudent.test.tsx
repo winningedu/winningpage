@@ -11,7 +11,7 @@ import {
   json,
   stubFetch,
   stubLocation,
-} from "@/lib/premium-entry/testkit";
+} from "@/lib/premium-entry/entry.testkit";
 
 vi.mock("@/lib/supabase", () => ({
   supabase: {

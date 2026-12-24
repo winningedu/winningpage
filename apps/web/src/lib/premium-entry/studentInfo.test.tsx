@@ -5,8 +5,12 @@ import { cleanup, renderHook } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { useGradeLock } from "@/components/enrollment/useGradeLock";
+import {
+  ENTRY_A,
+  stubFetch,
+  stubLocation,
+} from "@/lib/premium-entry/entry.testkit";
 import { releaseRequests, saveEntry } from "@/lib/premium-entry/state";
-import { ENTRY_A, stubFetch, stubLocation } from "@/lib/premium-entry/testkit";
 import { markProgramEntry } from "@/lib/programEntry";
 import {
   fetchStudentName,
@@ -50,7 +54,9 @@ describe("진입 중의 학생 정보", () => {
   test("공용 프로필을 저장하지 않고 다음 단계로 넘어간다", async () => {
     const fetchSpy = stubFetch();
 
-    await expect(saveStudentProfile({})).resolves.toEqual({ ok: true });
+    await expect(
+      saveStudentProfile({ grade: "고2", semester: 1 }),
+    ).resolves.toEqual({ ok: true });
 
     expect(fetchSpy).not.toHaveBeenCalled();
   });

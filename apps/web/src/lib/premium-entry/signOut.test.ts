@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi } from "vitest";
 import "@/lib/queryClient";
+import { ENTRY_A, stubLocation } from "@/lib/premium-entry/entry.testkit";
 import { currentEntry, saveEntry } from "@/lib/premium-entry/state";
-import { ENTRY_A, stubLocation } from "@/lib/premium-entry/testkit";
 
 const auth = vi.hoisted(() => ({ emit: (_event: string) => {} }));
 vi.mock("@/lib/supabase", () => ({

@@ -5,17 +5,17 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import EntryGuard from "@/components/premium-entry/EntryGuard";
 import { ToastProvider } from "@/context/ToastContext";
 import {
+  ENTRY_A,
+  json,
+  stubFetch,
+  stubLocation,
+} from "@/lib/premium-entry/entry.testkit";
+import {
   currentEntry,
   endStudentEntry,
   releaseRequests,
   saveEntry,
 } from "@/lib/premium-entry/state";
-import {
-  ENTRY_A,
-  json,
-  stubFetch,
-  stubLocation,
-} from "@/lib/premium-entry/testkit";
 
 vi.mock("@/lib/supabase", () => ({
   supabase: {
