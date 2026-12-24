@@ -319,6 +319,36 @@ export async function sendConsultantChangeNotifications(
   });
 }
 
+/** N-13 의 바뀐 반이 지금도 학생의 반인지. N-13 은 올해 학적의 반이 바뀔 때만 생긴다. */
+async function isCurrentClass(db: SupabaseClient, row: Target) {
+  const [, , changeId = ""] = row.event_key.split(":");
+  const change = await readOne<{ tenant_id: string; to_class_id: string }>(
+    db,
+    "enrollment_changes",
+    "tenant_id, to_class_id",
+    changeId,
+  );
+  if (!change) return false;
+  const tenant = await readOne<{ school_year: number }>(
+    db,
+    "tenants",
+    "school_year",
+    change.tenant_id,
+  );
+  if (!tenant) return false;
+  const enrollment = await mustRead<{ class_id: string | null } | null>(
+    db
+      .from("student_enrollments")
+      .select("class_id")
+      .eq("student_id", row.student_id)
+      .eq("tenant_id", change.tenant_id)
+      .eq("school_year", tenant.school_year)
+      .maybeSingle(),
+    "student_enrollments",
+  );
+  return enrollment?.class_id === change.to_class_id;
+}
+
 /**
  * 학부모에게 다시 보내기 전에, 알림 행을 만들 때 DB 함수가 쓴 조건을 지금 값으로 다시 본다.
  * 지금의 계약 학부모이고 연결이 승인 상태여야 한다. 자료 알림(N-04, N-06)은 선택 동의와
@@ -344,6 +374,9 @@ async function mayStillReceive(db: SupabaseClient, row: Target) {
     row.notification_id === "N-03" &&
     row.event_key.split("_")[1] !== designation.end_date
   ) {
+    return false;
+  }
+  if (row.notification_id === "N-13" && !(await isCurrentClass(db, row))) {
     return false;
   }
   if (isStudent) return true;
