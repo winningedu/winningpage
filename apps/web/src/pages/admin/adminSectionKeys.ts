@@ -59,4 +59,9 @@ export const ADMIN_SERVER_PAGINATE_SECTION_KEYS: readonly AdminSectionKey[] = [
   "notices",
   "companyNews",
   "galleries",
+  "columnCategories",
+  "faqs",
+  "mentorApplyFaqs",
+  "mentorApplyCopy",
+  "learningDiagnosisV2SurveyCopy",
 ];
