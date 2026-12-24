@@ -1,7 +1,13 @@
 // 새 지정. 필수 칸, 학년 고르기, 보내는 값.
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 vi.mock(
@@ -30,7 +36,18 @@ const student = (grade: string | null) => ({
   grade,
 });
 
-function setup(grade: string | null) {
+const oneClass = [
+  {
+    tenantId: TENANT,
+    tenantName: "위닝학원",
+    classId: CLASS,
+    className: "A반",
+    groupName: null,
+    grade: null,
+  },
+];
+
+function setup(grade: string | null, classes: object[] = oneClass) {
   on("GET", `${BASE}/students?q=%EA%B9%80`, {
     items: [student(grade)],
     total: 1,
@@ -39,19 +56,7 @@ function setup(grade: string | null) {
     items: [{ id: PARENT, name: "김부모", phone: null }],
     total: 1,
   });
-  on("GET", `${BASE}/classes`, {
-    items: [
-      {
-        tenantId: TENANT,
-        tenantName: "위닝학원",
-        classId: CLASS,
-        className: "A반",
-        groupName: null,
-        grade: null,
-      },
-    ],
-    total: 1,
-  });
+  on("GET", `${BASE}/classes`, { items: classes, total: classes.length });
   on("POST", BASE, { id: "d9" });
   return renderDesignations(`${PATH}/new`);
 }
@@ -191,6 +196,46 @@ test("학생을 바꾸면 앞 학생의 연락처, 생년월일, 학부모, 동�
     under14Consent: false,
     parentShareConsent: false,
   });
+});
+
+test("고른 학년에 맞는 반만 보이고, 학년을 바꿔 맞지 않으면 반을 비운다", async () => {
+  const room = (classId: string, className: string, grade: string | null) => ({
+    tenantId: TENANT,
+    tenantName: "위닝학원",
+    classId,
+    className,
+    groupName: null,
+    grade,
+  });
+  setup("고1", [
+    room(CLASS, "A반", null),
+    room(PARENT, "B반", "고1"),
+    room(TENANT, "C반", "고2"),
+  ]);
+  await pickStudent();
+  const classNames = () =>
+    within(screen.getByLabelText("반"))
+      .getAllByRole("option")
+      .map((option) => option.textContent);
+  expect(classNames()).toEqual([
+    "반을 선택하세요",
+    "위닝학원 A반",
+    "위닝학원 B반",
+  ]);
+
+  fill("반", PARENT);
+  fill("학년", "고2");
+  expect(screen.getByLabelText("반")).toHaveValue("");
+  expect(classNames()).toEqual([
+    "반을 선택하세요",
+    "위닝학원 A반",
+    "위닝학원 C반",
+  ]);
+
+  fill("반", CLASS);
+  fill("학년", "졸업");
+  expect(screen.getByLabelText("반")).toHaveValue(CLASS);
+  expect(classNames()).toEqual(["반을 선택하세요", "위닝학원 A반"]);
 });
 
 test("수정 권한이 있을 때만 목록의 새 지정 링크가 있고 새 지정 주소도 막는다", async () => {

@@ -539,6 +539,20 @@ describe("POST / 지정 (ADM-001)", () => {
     expect(problemCode(res.body)).toBe(expected);
   });
 
+  test("반이 맞지 않으면 학년까지 확인하라고 안내한다", async () => {
+    rpcs = {
+      fn_premium_designate: () => ({
+        data: null,
+        error: { code: "WC191", message: "premium_class_invalid" },
+      }),
+    };
+    setup();
+    const res = await post("", input());
+    expect(res.body).toMatchObject({
+      detail: "담당 선생님이 있고 학년이 맞는 올해 반을 골라 주십시오.",
+    });
+  });
+
   test("옛 기관에 올해 졸업 기록이 남으면 넘김을 안내한다", async () => {
     rpcs = {
       fn_premium_designate: () => ({
