@@ -8,6 +8,7 @@ import {
   ALIMTALK_TEMPLATES,
   type AlimtalkTemplateKey,
 } from "#api/_lib/messaging/alimtalkTemplates.js";
+import { canParentView } from "#api/_lib/premium/parentView.js";
 import { getEnv } from "#api/_lib/supabaseAdmin.js";
 
 interface Target {
@@ -303,6 +304,63 @@ export async function sendConsultantChangeNotifications(
 }
 
 /**
+ * 학부모에게 다시 보내기 전에, 알림 행을 만들 때 DB 함수가 쓴 조건을 지금 값으로 다시 본다.
+ * 지금의 계약 학부모이고 연결이 승인 상태여야 한다. 자료 알림(N-04, N-06)은 선택 동의와
+ * 자료 열람과 같은 학부모 판정(자료를 만든 때 기준)도 통과해야 한다.
+ */
+async function parentMayReceive(db: SupabaseClient, row: Target) {
+  // 상담 요청(N-07)의 받는 사람은 컨설턴트와 본사 관리자다.
+  if (row.recipient_id === row.student_id || row.notification_id === "N-07") {
+    return true;
+  }
+  const designation = await readOne<{
+    contract_parent_id: string | null;
+    parent_share_consent: boolean;
+    released_at: string | null;
+  }>(
+    db,
+    "premium_designations",
+    "contract_parent_id, parent_share_consent, released_at",
+    row.designation_id,
+  );
+  if (
+    !designation ||
+    designation.released_at ||
+    designation.contract_parent_id !== row.recipient_id
+  ) {
+    return false;
+  }
+  const link = await mustRead(
+    db
+      .from("parent_child_links")
+      .select("parent_id")
+      .eq("parent_id", row.recipient_id)
+      .eq("student_id", row.student_id)
+      .eq("status", "approved")
+      .maybeSingle(),
+    "parent_child_links",
+  );
+  if (!link) return false;
+  if (row.notification_id !== "N-04" && row.notification_id !== "N-06") {
+    return true;
+  }
+  if (!designation.parent_share_consent) return false;
+  const [, , materialId = ""] = row.event_key.split(":");
+  const material = await readOne<{ created_at: string }>(
+    db,
+    "premium_materials",
+    "created_at",
+    materialId,
+  );
+  if (!material) return false;
+  const { created_at: time } = material;
+  return canParentView(db, row.recipient_id, row.student_id, {
+    from: time,
+    to: time,
+  });
+}
+
+/**
  * 관리자 재발송. 그 회원의 프리미엄 실패 이력만 받고, 알림 행에서 변수와 휴대폰을 다시 만든다.
  * 자동 발송의 dedupeKey 와 겹치지 않게 요청마다 새 접미사를 붙인다.
  */
@@ -310,7 +368,7 @@ export async function resendPremiumNotification(
   db: SupabaseClient,
   memberId: string,
   logId: number,
-): Promise<"sent" | "not_found" | "failed"> {
+): Promise<"sent" | "not_found" | "not_allowed" | "failed"> {
   const log = await mustRead<{
     template_key: string;
     status: string;
@@ -341,6 +399,7 @@ export async function resendPremiumNotification(
   ) {
     return "not_found";
   }
+  if (!(await parentMayReceive(db, row))) return "not_allowed";
   const outcome = await sendRow(db, row, `${eventKey}:resend:${Date.now()}`);
   return outcome?.status === "sent" ? "sent" : "failed";
 }
