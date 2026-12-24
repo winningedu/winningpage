@@ -21,6 +21,7 @@ import {
 } from "@winning/shared/premium/designation.js";
 import {
   type PremiumMaterialSummary,
+  premiumOptionSchema,
   premiumRoundsSchema,
   premiumSummaryQuery,
 } from "@winning/shared/premium/rounds.js";
@@ -50,6 +51,7 @@ import { assertNotProxy } from "#api/_lib/premium/proxy.js";
 import {
   createRounds,
   readPremiumSchoolYear,
+  setOptionStatus,
 } from "#api/_lib/premium/rounds.js";
 
 const PERMISSION = { key: "premiumDesignations" } as const;
@@ -99,6 +101,12 @@ const roundsGuard = admin({
   permission: PERMISSION,
   unhandledMessage: "회차를 만들지 못했습니다.",
   logLabel: "[admin/premium-designations/students/id/rounds]",
+});
+
+const optionsGuard = admin({
+  permission: PERMISSION,
+  unhandledMessage: "옵션 신청을 바꾸지 못했습니다.",
+  logLabel: "[admin/premium-designations/students/id/options]",
 });
 
 const actorOf = (userId: string, headers: Record<string, string>): Actor => ({
@@ -223,6 +231,32 @@ export const premiumDesignations = adminFactory
     },
   )
   .all("/students/:id/rounds", methodNotAllowed("POST"))
+  .put(
+    "/students/:id/options",
+    optionsGuard,
+    validate("param", designationStudentParams),
+    validate("json", premiumOptionSchema),
+    async (c) => {
+      const db = c.var.supabaseAdmin;
+      const { id } = c.req.valid("param");
+      const { schoolYear, item, status } = c.req.valid("json");
+      addAuditDetail(c, {
+        targetId: id,
+        after: { schoolYear, item, status },
+      });
+      await assertNotProxy(db, c.var.userId as string);
+      await readPremiumSchoolYear(db, id);
+      await setOptionStatus(db, id, schoolYear, item, status);
+      return c.json(
+        (await readMaterialSummary(
+          db,
+          id,
+          schoolYear,
+        )) satisfies PremiumMaterialSummary,
+      );
+    },
+  )
+  .all("/students/:id/options", methodNotAllowed("PUT"))
   .get("/classes", classGuard, async (c) =>
     c.json(
       (await readClasses(c.var.supabaseAdmin)) satisfies DesignationClassList,

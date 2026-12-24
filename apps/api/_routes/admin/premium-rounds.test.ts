@@ -267,3 +267,85 @@ describe("POST /rounds 정기 회차 만들기 (ADM-011)", () => {
     expect(writes()).toEqual([]);
   });
 });
+
+const setOption = (status: string, item = "수시면접") =>
+  call("/options", {
+    method: "PUT",
+    body: { schoolYear: 2031, item, status },
+  });
+
+describe("PUT /options 옵션 등록과 해제 (ADM-009)", () => {
+  test("등록은 1회차 행을 만들거나 다시 등록으로 바꾼다", async () => {
+    setup();
+
+    const res = await setOption("등록");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ schoolYear: 2031, items: emptyItems() });
+    const upserts = fake.queries.flatMap((q) => callsOf(q, "upsert"));
+    expect(upserts.map((c) => c.args)).toEqual([
+      [
+        {
+          student_id: STUDENT_ID,
+          school_year: 2031,
+          item: "수시면접",
+          round: 1,
+          status: "등록",
+        },
+        { onConflict: "student_id,school_year,item,round" },
+      ],
+    ]);
+    await auditRow({ action: "update", target_id: STUDENT_ID });
+  });
+
+  test("해제는 그 행의 상태만 바꾸고 자료는 건드리지 않는다", async () => {
+    tables.premium_rounds = rows([{ id: "r1" }]);
+    setup();
+
+    const res = await setOption("해제");
+
+    expect(res.status).toBe(200);
+    const [write, ...rest] = writes();
+    expect(rest).toEqual([]);
+    expect(write?.table).toBe("premium_rounds");
+    expect(write && argsOf(write, "update")).toEqual([{ status: "해제" }]);
+    expect(write && callsOf(write, "eq").map((c) => c.args)).toEqual([
+      ["student_id", STUDENT_ID],
+      ["school_year", 2031],
+      ["item", "수시면접"],
+      ["round", 1],
+    ]);
+  });
+
+  test("신청한 적 없는 옵션의 해제는 404", async () => {
+    setup();
+    const res = await setOption("해제");
+    expect(res.status).toBe(404);
+  });
+
+  test.each([
+    ["정기 항목", "등록", "내신결과 상담"],
+    ["상수에 없는 항목", "등록", "공지사항"],
+    ["모르는 상태", "삭제", "수시면접"],
+  ])("%s 는 400 이고 쓰지 않는다", async (_name, status, item) => {
+    setup();
+    const res = await setOption(status, item);
+    expect(res.status).toBe(400);
+    expect(writes()).toEqual([]);
+  });
+
+  test("보기 권한만 있으면 403", async () => {
+    setup("view");
+    const res = await setOption("등록");
+    expect(res.status).toBe(403);
+    expect(writes()).toEqual([]);
+  });
+
+  test("콘솔 대행 중인 본사 관리자는 403", async () => {
+    tables.proxy_sessions = rows({ reason: "read_only" });
+    setup("edit", "hq_proxy");
+    const res = await setOption("해제");
+    expect(res.status).toBe(403);
+    expect(writes()).toEqual([]);
+  });
+});

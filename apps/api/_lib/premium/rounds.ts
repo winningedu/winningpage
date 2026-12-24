@@ -58,3 +58,47 @@ export async function createRounds(
     "premium rounds create",
   );
 }
+
+/** 옵션 신청 상태를 바꾼다. 해제해도 올린 자료는 남는다. */
+export async function setOptionStatus(
+  db: SupabaseClient,
+  studentId: string,
+  schoolYear: number,
+  item: string,
+  status: "등록" | "해제",
+): Promise<void> {
+  const row = {
+    student_id: studentId,
+    school_year: schoolYear,
+    item,
+    round: 1,
+    status,
+  };
+  if (status === "등록") {
+    await mustRead(
+      db
+        .from("premium_rounds")
+        .upsert(row, { onConflict: "student_id,school_year,item,round" }),
+      "premium option register",
+    );
+    return;
+  }
+  const released = await mustRead<{ id: string }[]>(
+    db
+      .from("premium_rounds")
+      .update({ status })
+      .eq("student_id", studentId)
+      .eq("school_year", schoolYear)
+      .eq("item", item)
+      .eq("round", 1)
+      .select("id"),
+    "premium option release",
+  );
+  if (released.length === 0) {
+    throw new ProblemError(
+      404,
+      "신청한 옵션이 아닙니다.",
+      PROBLEM_CODE.NOT_FOUND,
+    );
+  }
+}
