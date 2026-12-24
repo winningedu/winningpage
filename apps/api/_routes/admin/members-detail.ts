@@ -453,7 +453,7 @@ export const membersDetail = adminFactory
       if (result === "not_allowed") {
         throw new ProblemError(
           409,
-          "지금은 이 학부모에게 보낼 수 없는 알림이에요.",
+          "지금은 다시 보낼 수 없는 알림이에요.",
           MEMBER_ERROR.RESEND_NOT_ALLOWED,
         );
       }

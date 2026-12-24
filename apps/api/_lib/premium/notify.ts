@@ -399,7 +399,21 @@ export async function resendPremiumNotification(
   ) {
     return "not_found";
   }
-  if (!(await parentMayReceive(db, row))) return "not_allowed";
+  // 같은 알림이 원본이든 재발송이든 한 번 갔으면 다시 보내지 않는다.
+  const sentLogs = await mustRead<{ dedupe_key: string | null }[]>(
+    db
+      .from("alimtalk_send_logs")
+      .select("dedupe_key")
+      .eq("profile_id", memberId)
+      .eq("template_key", log.template_key)
+      .eq("status", "sent"),
+    "alimtalk_send_logs",
+  );
+  const alreadySent = sentLogs.some(
+    ({ dedupe_key }) =>
+      dedupe_key === eventKey || dedupe_key?.startsWith(`${eventKey}:resend:`),
+  );
+  if (alreadySent || !(await parentMayReceive(db, row))) return "not_allowed";
   const outcome = await sendRow(db, row, `${eventKey}:resend:${Date.now()}`);
   return outcome?.status === "sent" ? "sent" : "failed";
 }

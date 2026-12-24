@@ -56,7 +56,7 @@ const tables = () => ({
   alimtalk_send_logs: [
     failed(1),
     failed(2, { dedupe_key: `${EVENT}:resend:1700000000000` }),
-    failed(3, { status: "sent" }),
+    failed(3, { status: "sent", dedupe_key: `N-04:${MEMBER_ID}:material-0` }),
     failed(4, { profile_id: OTHER_ID }),
     failed(5, { template_key: "dailyReport" }),
     failed(6, { dedupe_key: `N-04:${MEMBER_ID}:gone` }),
@@ -245,5 +245,18 @@ describe("POST /api/admin/members/:id/messages/:logId/resend", () => {
 
     expect((await resend(7)).status).toBe(204);
     expect(sentTo()).toEqual(["01000000002"]);
+  });
+
+  test.each([
+    ["원본이 성공한", EVENT, 2],
+    ["재발송이 성공한", `${EVENT}:resend:1700000000001`, 1],
+  ])("%s 알림은 409 이고 다시 보내지 않는다", async (_name, key, logId) => {
+    logs().push(failed(8, { status: "sent", dedupe_key: key }));
+
+    const r = await resend(logId);
+
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({ code: "RESEND_NOT_ALLOWED" });
+    expect(kit.fetch).not.toHaveBeenCalled();
   });
 });
