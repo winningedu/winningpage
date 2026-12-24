@@ -5,20 +5,21 @@
 //
 // 회원 목록(profiles 중 화면이 쓰는 열, 최신순)에 이용서비스(program_access 중 active 의 program_key 를 ", " 로 이은 값)와
 // 소속 이름(tenants.name)을 얹어 돌려준다. 예전에는 브라우저가 세 표를 직접 읽었고 경계는 members 보기 권한이었다.
-// 목록 화면이 회원 수만큼 쿼리하지 않도록 program_access 와 tenants 는 한 번씩만 읽는다.
+// 목록은 DB 가 한 쪽씩 나누고, program_access 와 tenants 는 그 쪽의 id 만 한 번씩 읽는다.
 // 응답 모양은 packages/shared/members/contract.ts 를 따른다. 목록의 연락처와 이메일은 가린다(A3).
 //
 // GET /api/admin/members/export: 같은 행의 원본. 다운로드 권한이 필요하고 download 기록을 남긴다(A5).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { DEFAULT_PAGE_SIZE } from "@winning/shared/common/pagination.js";
 import {
   type MembersList,
-  type MembersSearch,
   membersExportQuery,
+  membersListQuery,
 } from "@winning/shared/members/contract.js";
-import type { readEffectivePermissions } from "#api/_lib/adminPermission.js";
 import { fetchAllRows } from "#api/_lib/console/paging.js";
 import { keywordOr } from "#api/_lib/db/koreanPattern.js";
+import { readPage } from "#api/_lib/db/readPage.js";
 import { addAuditDetail, admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
@@ -45,7 +46,7 @@ const exportGuard = admin({
 });
 
 // 화면의 열 설정(apps/web/src/pages/admin/configs/member.ts 의 columns)과 검색 안내(회원명, 아이디, 연락처 뒤 4자리)를 따른다.
-// 전 회원을 한 응답에 보내므로 쓰지 않는 열은 싣지 않는다(Vercel 응답 상한 4.5MB).
+// 내려받기는 전 회원을 한 응답에 보내므로 쓰지 않는 열은 싣지 않는다(Vercel 응답 상한 4.5MB).
 const LIST_COLUMNS =
   "id, name, username, email, phone, landline, guardian_phone, member_type, member_category, birth_date, school_name, region, tenant_id, created_at";
 
@@ -81,10 +82,11 @@ async function readFilter(
 function profileQuery(
   supabase: SupabaseClient,
   { type, or }: Awaited<ReturnType<typeof readFilter>>,
+  count?: "exact",
 ) {
   let query = supabase
     .from("profiles")
-    .select(LIST_COLUMNS)
+    .select(LIST_COLUMNS, count ? { count } : {})
     .order("created_at", { ascending: false })
     .order("id");
   if (type) query = query.eq("member_type", type);
@@ -92,36 +94,29 @@ function profileQuery(
   return query;
 }
 
-/** 목록과 내려받기가 같이 쓰는 행(가리지 않은 원본). */
-async function readMembers(
+/** 행(가리지 않은 원본)에 이용서비스와 소속 이름을 얹는다. paged 면 그 행들의 id 만 읽는다. */
+async function withDetails(
   supabase: SupabaseClient,
-  userId: string,
-  search: MembersSearch,
-  effective?: ReturnType<typeof readEffectivePermissions>,
+  profiles: Profile[],
+  canViewTenants: boolean,
+  paged: boolean,
 ) {
-  // tenants 보기 권한이 없으면 소속 이름은 null 이고 tenants 를 읽지 않는다.
-  const canViewTenants = await canViewTenantNames(supabase, userId, effective);
-  const filter = await readFilter(supabase, search, canViewTenants);
-  const [profiles, access, tenants] = await Promise.all([
-    fetchAllRows<Profile>((from, to) =>
-      profileQuery(supabase, filter).range(from, to),
-    ),
-    fetchAllRows((from, to) =>
-      supabase
+  const ids = profiles.map((p) => p.id);
+  const tenantIds = [...new Set(profiles.flatMap((p) => p.tenant_id ?? []))];
+  const [access, tenants] = await Promise.all([
+    fetchAllRows((from, to) => {
+      const query = supabase
         .from("program_access")
         .select("id, program_key, access_status")
         .order("id")
-        .order("program_key")
-        .range(from, to),
-    ),
+        .order("program_key");
+      return (paged ? query.in("id", ids) : query).range(from, to);
+    }),
     canViewTenants
-      ? fetchAllRows((from, to) =>
-          supabase
-            .from("tenants")
-            .select("id, name")
-            .order("id")
-            .range(from, to),
-        )
+      ? fetchAllRows((from, to) => {
+          const query = supabase.from("tenants").select("id, name").order("id");
+          return (paged ? query.in("id", tenantIds) : query).range(from, to);
+        })
       : Promise.resolve([]),
   ]);
 
@@ -152,14 +147,24 @@ async function readMembers(
 
 export const members = adminFactory
   .createApp()
-  .get("/", guard, validate("query", membersExportQuery), async (c) => {
-    const items = await readMembers(
-      c.var.supabaseAdmin,
+  .get("/", guard, validate("query", membersListQuery), async (c) => {
+    const supabase = c.var.supabaseAdmin;
+    const { page, ...search } = c.req.valid("query");
+    // tenants 보기 권한이 없으면 소속 이름은 null 이고 tenants 를 읽지 않는다.
+    const canViewTenants = await canViewTenantNames(
+      supabase,
       c.var.userId as string,
-      c.req.valid("query"),
       c.var.effectivePermissions,
     );
-    return c.json({ items: items.map(maskMember) } satisfies MembersList);
+    const filter = await readFilter(supabase, search, canViewTenants);
+    const { items, total } = await readPage<Profile>(
+      (from, to) => profileQuery(supabase, filter, "exact").range(from, to),
+      page,
+      DEFAULT_PAGE_SIZE,
+      "members list",
+    );
+    const rows = await withDetails(supabase, items, canViewTenants, true);
+    return c.json({ items: rows.map(maskMember), total } satisfies MembersList);
   })
   .all("/", methodNotAllowed("GET"))
   .get(
@@ -167,14 +172,25 @@ export const members = adminFactory
     exportGuard,
     validate("query", membersExportQuery),
     async (c) => {
-      const items = await readMembers(
-        c.var.supabaseAdmin,
+      const supabase = c.var.supabaseAdmin;
+      const canViewTenants = await canViewTenantNames(
+        supabase,
         c.var.userId as string,
-        c.req.valid("query"),
         c.var.effectivePermissions,
       );
+      const search = c.req.valid("query");
+      const filter = await readFilter(supabase, search, canViewTenants);
+      const profiles = await fetchAllRows<Profile>((from, to) =>
+        profileQuery(supabase, filter).range(from, to),
+      );
+      const items = await withDetails(
+        supabase,
+        profiles,
+        canViewTenants,
+        false,
+      );
       addAuditDetail(c, { rowCount: items.length });
-      return c.json({ items } satisfies MembersList);
+      return c.json({ items } satisfies Pick<MembersList, "items">);
     },
   )
   .all("/export", methodNotAllowed("GET"));
