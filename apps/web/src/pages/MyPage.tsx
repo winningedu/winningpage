@@ -86,7 +86,11 @@ export default function MyPage() {
     ? [...baseTabs.slice(0, -1), COUPON_TAB, ...baseTabs.slice(-1)]
     : baseTabs;
 
-  const tabs = siteTabs.map((tab) =>
+  // 결제가 없는 사이트는 결제 내역 탭도 뺀다. 탭에 없으면 ?tab= 으로도 열리지 않는다.
+  const shownTabs = siteTabs.filter(
+    (tab) => tab.key !== "payments" || site.features.checkout,
+  );
+  const tabs = shownTabs.map((tab) =>
     isParent && tab.key === "payments"
       ? {
           ...tab,
