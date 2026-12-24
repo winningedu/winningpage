@@ -13,7 +13,8 @@ import { user } from "#api/_lib/hono/user.js";
 import { premiumMember } from "#api/_lib/premium/access.js";
 
 // 본사 상담 신청 목록의 "상담 서비스" 칸에 남는 값.
-const SERVICE = "재등록 상담";
+// 뒤에 N-07 알림톡의 상담항목에도 그대로 쓰인다(COM-009, MY-004).
+const SERVICE = "재등록";
 
 const guard = user({
   unhandledMessage: "상담 요청을 보내지 못했어요.",
