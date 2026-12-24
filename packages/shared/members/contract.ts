@@ -2,7 +2,7 @@
 // 목록은 화면이 쓰는 열만 보낸다(apps/api/_routes/admin/members.ts). 행 모양은 알려진 필드만 적고 나머지는 열어 둔다(CSV 내보내기가 config 컬럼으로 읽는다).
 
 import { z } from "zod";
-import { keywordParam } from "../common/keyword.js";
+import { keywordParam } from "#shared/common/keyword.js";
 
 export type MemberRow = z.output<typeof memberRowSchema>;
 
