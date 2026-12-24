@@ -40,7 +40,7 @@ export default function Popup() {
   return (
     <aside
       aria-label="공지 팝업"
-      className="fixed right-6 bottom-6 z-60 w-85 max-w-[calc(100%-2rem)] overflow-hidden rounded-2xl bg-white shadow-2xl"
+      className="fixed right-6 bottom-6 z-60 w-85 max-w-[calc(100%-2rem)] overflow-hidden rounded-2xl bg-white shadow-2xl print:hidden"
     >
       {popup.url ? (
         <a
