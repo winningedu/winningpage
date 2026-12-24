@@ -186,4 +186,33 @@ delete from public.profiles where id = pg_temp.id('student');
 select pg_temp.expect('학생 삭제 뒤 지정', (select count(*) from public.premium_designations where student_id = pg_temp.id('student')), 0::bigint);
 select pg_temp.expect('학생 삭제 뒤 상담 요청', (select count(*) from public.premium_consult_requests where name = 'pt' and student_id is null), 1::bigint);
 
+-- 팝업 공개 읽기: 역할을 정한 팝업은 브라우저 롤이 직접 읽지 못한다. 서버(site/popups)는 service role 이라 RLS 를 거치지 않는다.
+insert into public.popups (title, is_active, target_role) values
+  ('pp-all', true, null), ('pp-role', true, 'student'), ('pp-off', false, null);
+insert into fx values ('pp_admin', pg_temp.mk_user('pt-pp-admin@test.local', null));
+update public.profiles set role = 'admin' where id = pg_temp.id('pp_admin');
+grant execute on function pg_temp.expect(text, anyelement, anyelement) to anon;
+create function pg_temp.popup_titles() returns text language sql as $$
+  select coalesce(string_agg(title, ',' order by title), '') from public.popups where title like 'pp-%'
+$$;
+grant execute on function pg_temp.popup_titles() to anon, authenticated, service_role;
+select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
+set local role anon;
+select pg_temp.expect('anon 은 역할 없는 활성 팝업만', pg_temp.popup_titles(), 'pp-all');
+reset role;
+select set_config('request.jwt.claims', json_build_object('sub', pg_temp.id('student'), 'role', 'authenticated')::text, true),
+  set_config('request.jwt.claim.sub', pg_temp.id('student')::text, true);
+set local role authenticated;
+select pg_temp.expect('로그인해도 역할 없는 활성 팝업만', pg_temp.popup_titles(), 'pp-all');
+reset role;
+select set_config('request.jwt.claims', json_build_object('sub', pg_temp.id('pp_admin'), 'role', 'authenticated')::text, true),
+  set_config('request.jwt.claim.sub', pg_temp.id('pp_admin')::text, true);
+set local role authenticated;
+select pg_temp.expect('관리자는 전부', pg_temp.popup_titles(), 'pp-all,pp-off,pp-role');
+reset role;
+set local role service_role;
+select pg_temp.expect('service role 은 전부', pg_temp.popup_titles(), 'pp-all,pp-off,pp-role');
+reset role;
+select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
+
 rollback;
