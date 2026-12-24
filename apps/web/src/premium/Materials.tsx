@@ -1,19 +1,46 @@
 // 학생의 자료함(RPT-001~003). 올리기와 지우기는 없다. 막는 일의 정본은 서버다.
 
 import { formatDate } from "@winning/core/time/format.js";
+import { PREMIUM_ACCESS_CODE } from "@winning/shared/premium/access.js";
 import { PREMIUM_ITEMS } from "@winning/shared/premium/items.js";
 import { useState } from "react";
 import {
   useMaterialSummary,
   useMaterials,
 } from "@/components/premium-materials/api";
+import { errorText } from "@/components/premium-materials/errorText";
 import FileList from "@/components/premium-materials/FileList";
 import SchoolYearPicker from "@/components/premium-materials/SchoolYearPicker";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthProvider";
+import { ApiError } from "@/lib/http/client";
+import { useRequestOptionConsult } from "@/premium/api";
 
 const BASE = "premium/materials";
 
 const CARD_CLASS = "space-y-2 rounded-[1.25rem] bg-white p-5 shadow-sm";
+
+function OptionConsult({ item }: { item: string }) {
+  const { mutate, isPending, error, isSuccess } = useRequestOptionConsult();
+  // 처리 전인 요청이 이미 있다는 거절은 보낸 뒤와 같은 상태다.
+  const sent =
+    isSuccess ||
+    (error instanceof ApiError &&
+      error.code === PREMIUM_ACCESS_CODE.CONSULT_ALREADY_SENT);
+  if (sent) return <p role="status">상담 요청을 보냈어요</p>;
+  return (
+    <>
+      <Button type="button" disabled={isPending} onClick={() => mutate(item)}>
+        신청 상담 요청
+      </Button>
+      {error && (
+        <p role="alert" className="text-destructive">
+          {errorText(error, "상담 요청을 보내지 못했어요.")}
+        </p>
+      )}
+    </>
+  );
+}
 
 function Library({ studentId }: { studentId: string }) {
   // 비우면 서버가 지금 학년도를 고른다.
@@ -23,6 +50,7 @@ function Library({ studentId }: { studentId: string }) {
     studentId,
     schoolYear === undefined ? url : `${url}&schoolYear=${schoolYear}`,
   );
+  const current = useMaterialSummary(studentId, url);
   const files = useMaterials(BASE, studentId);
 
   if (summary.error || files.error) {
@@ -30,6 +58,8 @@ function Library({ studentId }: { studentId: string }) {
   }
   if (!summary.data || !files.data) return <p>불러오는 중이에요</p>;
 
+  // 옵션 신청은 지금 학년도의 일이다. 지난 학년도를 볼 때는 버튼을 두지 않는다.
+  const isCurrentYear = current.data?.schoolYear === summary.data.schoolYear;
   const list = files.data.items;
   const guides = list.filter((file) => file.kind === "안내문");
   return (
@@ -51,6 +81,9 @@ function Library({ studentId }: { studentId: string }) {
           >
             <h2 className="font-bold text-[#0f1e4a]">{entry.name}</h2>
             {entry.kind === "옵션" && <p>{applied ? "신청함" : "신청 전"}</p>}
+            {entry.kind === "옵션" && !applied && isCurrentYear && (
+              <OptionConsult item={entry.item} />
+            )}
             {rounds.map((round) => (
               <div key={round.round} className="space-y-1">
                 <p className="font-medium">{entry.rounds[round.round - 1]}</p>

@@ -140,4 +140,43 @@ describe("프리미엄 자료함", () => {
       (await section("미술활동보고서")).getByText("신청 전"),
     ).toBeInTheDocument();
   });
+
+  it("신청하지 않은 옵션에서 상담을 요청한다(P14)", async () => {
+    mocks.post.mockResolvedValue({ requestId: 1 });
+    renderScreen();
+    const applied = await section("수시면접");
+    expect(
+      applied.queryByRole("button", { name: "신청 상담 요청" }),
+    ).toBeNull();
+    const art = await section("미술활동보고서");
+    fireEvent.click(art.getByRole("button", { name: "신청 상담 요청" }));
+    expect(await art.findByRole("status")).toHaveTextContent(
+      "상담 요청을 보냈어요",
+    );
+    expect(mocks.post).toHaveBeenCalledWith(
+      "premium/consult-request/option",
+      expect.objectContaining({ json: { item: "미술활동보고서" } }),
+    );
+    expect(
+      (await section("내신결과 상담")).queryByRole("button", {
+        name: "신청 상담 요청",
+      }),
+    ).toBeNull();
+  });
+
+  it("거절 사유를 그대로 보인다", async () => {
+    mocks.post.mockRejectedValue(
+      new ApiError({
+        status: 409,
+        code: "PREMIUM_CONSULT_REJECTED",
+        detail: "고3 학생만 신청할 수 있는 서비스예요.",
+      }),
+    );
+    renderScreen();
+    const card = await section("수시카드 리포트");
+    fireEvent.click(card.getByRole("button", { name: "신청 상담 요청" }));
+    expect(await card.findByRole("alert")).toHaveTextContent(
+      "고3 학생만 신청할 수 있는 서비스예요.",
+    );
+  });
 });
