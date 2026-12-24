@@ -403,6 +403,23 @@ describe("W9 개인종합코칭 기본", () => {
     expect(screen.queryByText(/최근 접속/)).toBeNull();
   });
 
+  it("프리미엄 기관은 5대 역량의 보완 문구도 프리미엄 컨설턴트로 적는다", async () => {
+    stubPage(
+      {},
+      { ...homeroomMe, tenant: { ...homeroomMe.tenant, isPremium: true } },
+    );
+
+    renderRoutes(routes, "/teacher/coaching?studentId=s1");
+
+    const competencies = await screen.findByRole("list", {
+      name: "대학 평가 5대 역량",
+    });
+    expect(
+      within(competencies).getByText("프리미엄 컨설턴트 관찰로 보완"),
+    ).toBeTruthy();
+    expect(within(competencies).queryByText(/담임 선생님/)).toBeNull();
+  });
+
   it("한줄 진단과 5대 역량과 6축 상태를 보여 준다", async () => {
     stubPage();
 

@@ -34,7 +34,10 @@ import { dateOf } from "@/pages/console/date";
 import EmptyMessage from "@/pages/console/EmptyMessage";
 import FilterSelect from "@/pages/console/FilterSelect";
 import PageHeader from "@/pages/console/PageHeader";
-import { homeroomRoleLabel } from "@/pages/console/roleLabel";
+import {
+  HOMEROOM_ROLE_LABEL,
+  homeroomRoleLabel,
+} from "@/pages/console/roleLabel";
 import { NO_NUMBER_LABEL } from "@/pages/console/students/studentLabel";
 import type { ChipTone, GradeLabeler } from "@/pages/console/types";
 import {
@@ -272,6 +275,8 @@ export function SummaryCallout({ data }: { data: Coaching }) {
 }
 
 export function CompetencyList({ data }: { data: Coaching }) {
+  // 보완 문구는 서버 문장을 쓰고 담임 호칭만 기관에 맞춘다.
+  const homeroomLabel = homeroomRoleLabel(useIsPremium());
   return (
     <div className="flex flex-col gap-3">
       <h3 className="text-app-label font-semibold text-ink-strong">
@@ -287,7 +292,8 @@ export function CompetencyList({ data }: { data: Coaching }) {
               <span className="text-app-label font-bold text-ink-strong">
                 {c.score !== null
                   ? `${c.score}점`
-                  : (c.fallback ?? "자료 없음")}
+                  : (c.fallback?.replace(HOMEROOM_ROLE_LABEL, homeroomLabel) ??
+                    "자료 없음")}
               </span>
             </div>
             <div className="h-2 rounded-full bg-surface-muted">

@@ -142,6 +142,40 @@ describe("W9c 코칭 PDF", () => {
     });
   });
 
+  it("프리미엄 기관의 PDF도 역량 보완 문구를 프리미엄 컨설턴트로 적는다", async () => {
+    stubApi({
+      "GET /api/console/coaching?studentId=s1": {
+        body: {
+          ...DATA,
+          competencies: [
+            {
+              key: "community",
+              name: "공동체역량",
+              score: null,
+              basisUsed: 0,
+              basisTotal: 1,
+              evidence: [],
+              fallback: "담임 선생님 관찰로 보완",
+            },
+          ],
+        },
+      },
+      "POST /api/console/coaching/print-log": { body: {} },
+    });
+
+    renderRoutes(
+      routesFor({
+        ...homeroomMe,
+        tenant: { ...homeroomMe.tenant, isPremium: true },
+      }),
+      "/print?studentId=s1",
+    );
+
+    expect(
+      await screen.findByText("프리미엄 컨설턴트 관찰로 보완"),
+    ).toBeTruthy();
+  });
+
   it("첫 쪽 제목 아래에 기관, 학생, 출력일시(한국 시간), 출력자를 한 줄로 적는다", async () => {
     vi.useFakeTimers({
       toFake: ["Date"],
