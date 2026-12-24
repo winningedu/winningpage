@@ -84,15 +84,16 @@ afterEach(() => {
 });
 
 describe("기관 목록과 등록", () => {
-  test("목록은 GET admin/tenants 이고 items 와 graceDays 를 돌려준다", async () => {
-    const spy = stubFetch({ items: [TENANT], graceDays: 30 });
+  test("목록은 쪽과 검색어를 보내는 GET admin/tenants 이고 total 과 graceDays 를 돌려준다", async () => {
+    const spy = stubFetch({ items: [TENANT], total: 21, graceDays: 30 });
 
-    const result = await fetchTenants();
+    const result = await fetchTenants(undefined, { page: 2, q: "한빛" });
 
     expect(await sent(spy)).toMatchObject({
       method: "GET",
-      path: "/api/admin/tenants",
+      path: `/api/admin/tenants?page=2&q=${encodeURIComponent("한빛")}`,
     });
+    expect(result.total).toBe(21);
     expect(result.items).toHaveLength(1);
     expect(result.graceDays).toBe(30);
   });
