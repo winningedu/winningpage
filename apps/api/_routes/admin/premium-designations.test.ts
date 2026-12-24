@@ -289,3 +289,139 @@ describe("GET /:id 상세", () => {
     );
   });
 });
+
+describe("GET /students 지정할 회원 검색", () => {
+  test("탈퇴하지 않은 학생을 이름과 번호로 찾고 연락처를 가려 준다", async () => {
+    tables = {
+      profiles: rows(
+        [
+          {
+            id: STUDENT_ID,
+            name: "김학생",
+            phone: "010-1234-5678",
+            email: "student@example.com",
+            student_profiles: { grade: "고2" },
+          },
+        ],
+        1,
+      ),
+    };
+    setup("view");
+    const res = await callRoute(route("/students"), { query: { q: "5678" } });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      items: [
+        {
+          id: STUDENT_ID,
+          name: "김학생",
+          phone: "010-****-5678",
+          email: expect.not.stringContaining("student@"),
+          grade: "고2",
+        },
+      ],
+      total: 1,
+    });
+    const query = queriesOn(fake, "profiles").at(-1)!;
+    expect(argsOf(query, "eq")).toEqual(["member_type", "student"]);
+    expect(callsOf(query, "or").map((c) => c.args[0])).toEqual([
+      "is_active.is.null,is_active.eq.true",
+      expect.stringMatching(/^name\.imatch\..*phone\.match\./),
+    ]);
+    expect(argsOf(query, "range")).toEqual([0, 19]);
+  });
+
+  test("검색어가 없으면 회원을 읽지 않는다", async () => {
+    setup("view");
+    const res = await callRoute(route("/students"), { query: { q: "  " } });
+    expect(res.body).toEqual({ items: [], total: 0 });
+    // 관리자 판정의 profiles 읽기 하나뿐이다.
+    expect(queriesOn(fake, "profiles")).toHaveLength(1);
+  });
+});
+
+describe("GET /students/:id/parents 승인 연결 학부모", () => {
+  test("승인된 연결 중 탈퇴하지 않은 학부모만 준다", async () => {
+    tables = {
+      parent_child_links: rows([{ parent_id: "p1" }]),
+      profiles: rows([{ id: "p1", name: "김부모", phone: "010-9999-8888" }]),
+    };
+    setup("view");
+    const res = await callRoute(route(`/students/${STUDENT_ID}/parents`), {
+      query: { id: STUDENT_ID },
+    });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      items: [{ id: "p1", name: "김부모", phone: "010-****-8888" }],
+      total: 1,
+    });
+    const links = firstQuery(fake, "parent_child_links");
+    expect(callsOf(links, "eq").map((c) => c.args)).toEqual([
+      ["student_id", STUDENT_ID],
+      ["status", "approved"],
+    ]);
+    const parents = queriesOn(fake, "profiles").at(-1)!;
+    expect(argsOf(parents, "in")).toEqual(["id", ["p1"]]);
+    expect(argsOf(parents, "or")).toEqual([
+      "is_active.is.null,is_active.eq.true",
+    ]);
+  });
+});
+
+describe("GET /classes 지정할 반", () => {
+  test("프리미엄 기관의 올해 반 중 담당 선생님이 있는 반만 준다", async () => {
+    tables = {
+      tenants: rows([{ id: "t1", name: "프리미엄", school_year: 2026 }]),
+      classes: rows([
+        {
+          id: "c1",
+          tenant_id: "t1",
+          name: "A반",
+          grade: "고1",
+          group: null,
+        },
+        {
+          id: "c2",
+          tenant_id: "t1",
+          name: "B반",
+          grade: null,
+          group: { name: "지운 그룹", deleted_at: "2026-01-01T00:00:00Z" },
+        },
+      ]),
+    };
+    setup("view");
+    const res = await callRoute(route("/classes"));
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      items: [
+        {
+          tenantId: "t1",
+          tenantName: "프리미엄",
+          classId: "c1",
+          className: "A반",
+          groupName: null,
+          grade: "고1",
+        },
+      ],
+      total: 1,
+    });
+    expect(argsOf(firstQuery(fake, "tenants"), "eq")).toEqual([
+      "product_kind",
+      "프리미엄",
+    ]);
+    const classes = firstQuery(fake, "classes");
+    expect(argsOf(classes, "or")).toEqual([
+      "and(tenant_id.eq.t1,school_year.eq.2026)",
+    ]);
+    expect(argsOf(classes, "select")?.[0]).toContain(
+      "teacher_class_assignments!inner(teachers!inner(",
+    );
+    expect(callsOf(classes, "eq").map((c) => c.args)).toContainEqual([
+      "teacher_class_assignments.teachers.status",
+      "active",
+    ]);
+    expect(argsOf(classes, "is")).toEqual([
+      "teacher_class_assignments.teachers.deleted_at",
+      null,
+    ]);
+  });
+});
