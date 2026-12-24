@@ -561,8 +561,8 @@ describe("POST / 지정 (ADM-001)", () => {
     expect(problemCode(res.body)).toBe(expected);
   });
 
-  test("지정한 뒤 알림톡을 보내고 벤더가 실패해도 201 이다", async () => {
-    outbound.fetch.mockReset().mockRejectedValue(new Error("network down"));
+  test("지정한 뒤 알림톡을 보내되 벤더 응답을 기다리지 않고 201 이다", async () => {
+    outbound.fetch.mockReset().mockReturnValue(new Promise(() => {}));
     rpcs = { fn_premium_designate: () => ({ data: ID, error: null }) };
     tables = {
       premium_notifications: rows([
@@ -583,7 +583,12 @@ describe("POST / 지정 (ADM-001)", () => {
     };
     setup();
     expect((await post("", input())).status).toBe(201);
-    expect(outbound.fetch).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(outbound.fetch).toHaveBeenCalledTimes(1));
+    const sent = new URLSearchParams(outbound.fetch.mock.calls[0]?.[1].body);
+    expect(sent.get("receiver_1")).toBe("01000000001");
+    expect(sent.get("tpl_code")).toBe("winning");
+    expect(sent.get("message_1")).toContain("김학생 학생이");
+    expect(sent.get("message_1")).toContain("2026년 12월 31일");
   });
 
   test("반이 맞지 않으면 학년까지 확인하라고 안내한다", async () => {

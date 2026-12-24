@@ -11,6 +11,7 @@ import {
   type enrollmentResponseSchema,
 } from "@winning/shared/console/students/enrollment.js";
 import type { z } from "zod";
+import { scheduleAfterResponse } from "#api/_lib/afterResponse.js";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
 import { loadTenant } from "#api/_lib/console/directory.js";
 import {
@@ -137,13 +138,15 @@ export const studentsEnrollment = consoleFactory
     const row = rows?.[0];
     if (!row) throw new Error("fn_enrollment_update returned no row");
 
-    await sendConsultantChangeNotifications(admin, {
-      studentId: edit.studentId,
-      tenantId: actor.tenantId,
-      schoolYear: year,
-      toClassId: edit.classId,
-      baseVersion: edit.expectedVersion,
-    });
+    scheduleAfterResponse(() =>
+      sendConsultantChangeNotifications(admin, {
+        studentId: edit.studentId,
+        tenantId: actor.tenantId,
+        schoolYear: year,
+        toClassId: edit.classId,
+        baseVersion: edit.expectedVersion,
+      }),
+    );
 
     await writeConsoleAuditLog(
       {

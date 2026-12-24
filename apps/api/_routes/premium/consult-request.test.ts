@@ -405,10 +405,22 @@ describe("상담 요청 알림톡(N-07)", () => {
   });
   afterEach(() => vi.unstubAllEnvs());
 
+  test("벤더 응답을 기다리지 않고 담당자에게 상담 요청을 알린다", async () => {
+    outbound.fetch.mockReset().mockReturnValue(new Promise(() => {}));
+
+    expect((await request("student-1")).status).toBe(201);
+
+    await vi.waitFor(() => expect(outbound.fetch).toHaveBeenCalledTimes(1));
+    const sent = new URLSearchParams(outbound.fetch.mock.calls[0]?.[1].body);
+    expect(sent.get("receiver_1")).toBe("01000000004");
+    expect(sent.get("tpl_code")).toBe("tpl-consult");
+    expect(sent.get("message_1")).toContain("김하늘 학생이");
+  });
+
   test("벤더가 실패해도 요청은 성공이고 같은 키의 재전송은 다시 보내지 않는다", async () => {
     expect((await request("student-1")).status).toBe(201);
     expect((await request("student-1")).status).toBe(201);
 
-    expect(outbound.fetch).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(outbound.fetch).toHaveBeenCalledTimes(1));
   });
 });
