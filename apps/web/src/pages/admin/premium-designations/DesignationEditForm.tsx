@@ -71,6 +71,7 @@ export default function DesignationEditForm({
         form={form}
         onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
         parents={options}
+        parentsFailed={parents.isError}
         closed={opened.releasedAt !== null}
       />
       <div className="flex gap-2">

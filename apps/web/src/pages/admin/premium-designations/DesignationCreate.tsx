@@ -107,6 +107,7 @@ export default function DesignationCreate() {
             form={term}
             onChange={(patch) => setTerm((prev) => ({ ...prev, ...patch }))}
             parents={parents.data?.items ?? []}
+            parentsFailed={parents.isError}
           />
           <ActionButton
             onClick={submit}

@@ -136,6 +136,17 @@ test.each([
   },
 );
 
+test("수정 창에서 학부모 목록을 못 읽으면 알린다", async () => {
+  open();
+  on("GET", `${BASE}/students/${item.studentId}/parents`, () => {
+    throw new FakeApiError(500, "INTERNAL_ERROR");
+  });
+  await startEdit();
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "학부모를 불러오지 못했습니다.",
+  );
+});
+
 test("닫힌 지정은 계약 학부모와 선택 동의만 바꾸고 나머지는 저장된 값을 보낸다", async () => {
   on("PUT", URL, { version: 4 });
   open(released);

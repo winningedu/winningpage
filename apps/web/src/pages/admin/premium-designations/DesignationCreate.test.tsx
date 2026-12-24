@@ -21,7 +21,12 @@ import {
   PATH,
   renderDesignations,
 } from "@/pages/admin/premium-designations/testKit";
-import { callsTo, on, resetApi } from "@/pages/admin/shared/fakeApi";
+import {
+  callsTo,
+  FakeApiError,
+  on,
+  resetApi,
+} from "@/pages/admin/shared/fakeApi";
 
 const STUDENT = "7f3c2a10-5b1e-4c55-9a52-0f6d1f8f9b11";
 const TENANT = "1f3c2a10-5b1e-4c55-9a52-0f6d1f8f9b11";
@@ -236,6 +241,17 @@ test("고른 학년에 맞는 반만 보이고, 학년을 바꿔 맞지 않으�
   fill("학년", "졸업");
   expect(screen.getByLabelText("반")).toHaveValue(CLASS);
   expect(classNames()).toEqual(["반을 선택하세요", "위닝학원 A반"]);
+});
+
+test("학부모 목록을 못 읽으면 알린다", async () => {
+  setup("고1");
+  on("GET", `${BASE}/students/${STUDENT}/parents`, () => {
+    throw new FakeApiError(500, "INTERNAL_ERROR");
+  });
+  await pickStudent();
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "학부모를 불러오지 못했습니다.",
+  );
 });
 
 test("수정 권한이 있을 때만 목록의 새 지정 링크가 있고 새 지정 주소도 막는다", async () => {
