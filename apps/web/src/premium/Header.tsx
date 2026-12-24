@@ -57,6 +57,11 @@ export default function Header() {
                 컨설턴트 화면
               </Link>
             )}
+            {!currentEntry() && (
+              <Link to="/premium/notifications" className={GHOST_CLASS}>
+                알림함
+              </Link>
+            )}
             {profile?.name && !currentEntry() && (
               <Link
                 to="/mypage"
