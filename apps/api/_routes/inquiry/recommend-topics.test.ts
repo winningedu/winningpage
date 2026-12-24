@@ -2,9 +2,11 @@
 // 세션의 growth_report_id 가 비어 있어도 완료 회차가 있으면 수신값이 프롬프트 입력에 들어가야 한다.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import { nonPremiumDb, usageDb } from "#api/_lib/fakeSupabase.testkit.js";
 
 const SID = "123e4567-e89b-12d3-a456-426614174000";
 
+const usage = vi.hoisted(() => ({ db: null as object | null }));
 const mocks = vi.hoisted(() => ({
   loadHandoffView: vi.fn(),
   loadSession: vi.fn(),
@@ -20,6 +22,7 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
+    ...(usage.db ?? nonPremiumDb()),
     auth: {
       getUser: async () => ({ data: { user: { id: "u1" } }, error: null }),
     },
@@ -64,6 +67,7 @@ vi.mock("#api/_lib/inquiry/prompts.js", () => ({
   buildTopicsPrompt: vi.fn(() => "prompt"),
 }));
 
+import { consumeCredit } from "#api/_lib/inquiry/generateDb.js";
 import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/inquiry/recommend-topics" };
@@ -97,6 +101,8 @@ const run = (body: unknown = { sessionId: SID }) =>
   callRoute(route, { method: "POST", body });
 
 beforeEach(() => {
+  usage.db = null;
+  vi.mocked(consumeCredit).mockClear();
   for (const m of Object.values(mocks)) m.mockReset();
   mocks.loadSession.mockResolvedValue(sessionRow);
   mocks.loadAssetViews.mockResolvedValue([]);
@@ -167,6 +173,57 @@ describe("recommend-topics 이용 게이트", () => {
     await run();
     expect(mocks.readInquiryAccess).not.toHaveBeenCalled();
   });
+});
+
+describe("recommend-topics 센 세션의 차감 기준", () => {
+  const counted = {
+    tenant: {
+      inPeriod: false,
+      tables: {
+        inquiry_sessions: [{ id: SID, profile_id: "u1", ledger_id: null }],
+        tenant_usage_events: [
+          { profile_id: "u1", source_kind: "inquiry_session", source_id: SID },
+        ],
+      },
+    },
+    personal: {
+      inPeriod: true,
+      tables: {
+        inquiry_sessions: [
+          {
+            id: SID,
+            profile_id: "u1",
+            ledger_id: "l1",
+            ledger_reversed_at: null,
+          },
+        ],
+      },
+    },
+  };
+
+  it.each(["tenant", "personal"] as const)(
+    "draft 로 남은 센 세션은 이용 판정과 차감이 %s 기준이다",
+    async (basis) => {
+      usage.db = usageDb(counted[basis]);
+      mocks.loadHandoffView.mockResolvedValue(null);
+      mocks.runGeneration.mockImplementation(async (_db, _user, _sid, spec) => {
+        await spec.persist([]).catch(() => {});
+        return { kind: "validation_failed" };
+      });
+      await run();
+      expect(mocks.readInquiryAccess).toHaveBeenCalledWith(
+        expect.anything(),
+        "u1",
+        basis,
+      );
+      expect(consumeCredit).toHaveBeenCalledWith(
+        expect.anything(),
+        SID,
+        "u1",
+        basis,
+      );
+    },
+  );
 });
 
 describe("recommend-topics 오류 응답", () => {

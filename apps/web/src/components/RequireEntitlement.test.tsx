@@ -67,6 +67,16 @@ describe("RequireEntitlement forbidden", () => {
     expect(await screen.findByText("결제 페이지")).toBeInTheDocument();
   });
 
+  it("본 사이트의 프리미엄 회원은 서버가 준 사유를 보이고 결제 페이지로 가지 않는다", async () => {
+    siteState.tenantServiceGate = false;
+    fetchEntitlementMock.mockResolvedValue(denied("disabled"));
+    renderGuard();
+    expect(
+      await screen.findByText("기관에서 제공하지 않는 서비스예요."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("결제 페이지")).not.toBeInTheDocument();
+  });
+
   it("스쿨멘토는 이동하지 않고 사유 문구를 보인다", async () => {
     siteState.tenantServiceGate = true;
     fetchEntitlementMock.mockResolvedValue(denied("outside_period"));

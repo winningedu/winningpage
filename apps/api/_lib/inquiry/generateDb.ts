@@ -23,7 +23,7 @@ import {
   type TenantDenyReason,
 } from "#api/_lib/tenantUsage.js";
 import type { UsageBasis } from "#api/_lib/types.js";
-import { readChargeBasis, readChargedBasis } from "#api/_lib/usageBasis.js";
+import { isTenantOnlySite, readChargedBasis } from "#api/_lib/usageBasis.js";
 
 /** inquiry_topics 에 넣을 행. link_kind, linkage_type, fit 은 서버 계산값이다(No.124). */
 export type NewTopicRow = Pick<
@@ -130,7 +130,13 @@ export async function consumeCredit(
   tenantReason?: TenantDenyReason | null;
 }> {
   // 기관 이용권이면 기관 한도에서 (inquiry_session, sessionId) 당 한 번만 센다. 원장은 쓰지 않는다.
-  if ((basis ?? (await readChargeBasis(db, userId))) === "tenant") {
+  const chargeBasis =
+    basis ??
+    (await readChargedBasis(db, userId, {
+      kind: "inquiry_session",
+      id: sessionId,
+    }));
+  if (chargeBasis === "tenant") {
     return consumeTenantUsage(db, userId, "inquiry", {
       kind: "inquiry_session",
       id: sessionId,
@@ -160,11 +166,8 @@ export async function reverseCredit(
   userId: string,
 ): Promise<{ status: string; reversed: boolean }> {
   // 기관 이용권으로 센 실행은 실패해도 횟수를 돌려주지 않는다(결정 98.3).
-  const basis = await readChargedBasis(db, userId, {
-    kind: "inquiry_session",
-    id: sessionId,
-  });
-  if (basis === "tenant") {
+  // 위닝은 읽지 않고 부른다. 개인 차감이 없는 작업에는 되돌림 함수가 아무것도 하지 않는다.
+  if (isTenantOnlySite()) {
     return { status: "tenant_no_reversal", reversed: false };
   }
   const raw = mustHave(

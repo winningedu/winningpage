@@ -36,6 +36,9 @@ function setup() {
   const enrollment = deferred<{ data: unknown; error: unknown }>();
   const client = {
     rpc: (name: string) => {
+      // 기간 판정은 두 읽기보다 먼저 끝난다(기간 밖).
+      if (name === "fn_premium_in_period")
+        return Promise.resolve({ data: false, error: null });
       started.push(name);
       return access.promise;
     },

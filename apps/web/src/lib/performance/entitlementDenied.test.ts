@@ -84,9 +84,15 @@ beforeEach(() => {
 
 describe.each(Object.entries(calls))("%s 이용권 거부 문구", (_name, call) => {
   it("위닝은 서버 문구를 그대로 쓴다", async () => {
-    deny({ tenantReason: "term_cap" });
+    deny();
     const error = await call().catch((e) => e);
     expect(error.userMessage).toBe(BUY);
+  });
+
+  it("본 사이트의 프리미엄 회원은 결제 안내 대신 사유 문구를 쓴다", async () => {
+    deny({ tenantReason: "term_cap" });
+    const error = await call().catch((e) => e);
+    expect(error.userMessage).toBe(TERM_CAP);
   });
 
   it("스쿨멘토는 결제 안내 대신 사유에 맞는 결정 99 문구를 쓴다", async () => {

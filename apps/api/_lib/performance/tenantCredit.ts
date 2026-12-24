@@ -11,7 +11,11 @@ import {
   type TenantDenyReason,
 } from "#api/_lib/tenantUsage.js";
 import type { UsageBasis } from "#api/_lib/types.js";
-import { readChargeBasis, readChargedBasis } from "#api/_lib/usageBasis.js";
+import {
+  isTenantOnlySite,
+  readChargeBasis,
+  readChargedBasis,
+} from "#api/_lib/usageBasis.js";
 
 const PROGRAM_KEY = "suhaeng";
 
@@ -92,25 +96,12 @@ export async function chargedPerformanceSessionIds(
   db: SupabaseClient,
   userId: string,
   sessionIds: string[],
-  basis?: UsageBasis,
 ): Promise<Set<string>> {
   if (!sessionIds.length) return new Set();
-  // 세션마다 차감한 곳이 다를 수 있어 세션별로 묻고, 곳마다 해당 원장을 읽는다.
-  const bases = await Promise.all(
-    sessionIds.map(
-      async (id) =>
-        basis ??
-        (await readChargedBasis(db, userId, {
-          kind: "performance_session",
-          id,
-        })),
-    ),
-  );
-  const idsOn = (target: UsageBasis) =>
-    sessionIds.filter((_, i) => bases[i] === target);
+  // 세션마다 센 곳이 달라도 두 장부의 합이 센 세션이다. 스쿨멘토는 기관 기록만 있다.
   const [personal, tenant] = await Promise.all([
-    readLedgerSessionIds(db, userId, idsOn("personal")),
-    readTenantSessionIds(db, userId, idsOn("tenant")),
+    isTenantOnlySite() ? [] : readLedgerSessionIds(db, userId, sessionIds),
+    readTenantSessionIds(db, userId, sessionIds),
   ]);
   return new Set([...personal, ...tenant]);
 }

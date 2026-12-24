@@ -3,6 +3,7 @@ import {
   MANUAL_ACTIVITY_LIMIT_MESSAGE,
 } from "@winning/shared/growth/manual-activity.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { nonPremiumDb } from "#api/_lib/fakeSupabase.testkit.js";
 import { ProblemError } from "#api/_lib/hono/problem.js";
 import {
   type ActivityRecordRow,
@@ -16,7 +17,7 @@ import {
 
 function rpcDb(result: unknown) {
   const rpc = vi.fn(async () => ({ data: result, error: null }));
-  return { db: { rpc } as never, rpc };
+  return { db: nonPremiumDb(rpc) as never, rpc };
 }
 
 afterEach(() => vi.unstubAllEnvs());
@@ -84,6 +85,22 @@ describe("reverseCredit 사이트 분기", () => {
       p_profile_id: "u1",
       p_reason: "r",
     });
+  });
+
+  it("위닝 되돌림은 장부를 먼저 읽지 않고 개인 되돌림 함수를 부른다", async () => {
+    vi.stubEnv("SITE", "winning");
+    const rpc = vi.fn(async () => ({
+      data: { status: "nothing_to_reverse", reversed: false },
+      error: null,
+    }));
+    const from = vi.fn(() => {
+      throw new Error("read failed");
+    });
+    await reverseCredit({ from, rpc } as never, "u1", "s1", "r");
+    expect((rpc.mock.calls as unknown[][]).map((c) => c[0])).toEqual([
+      "reverse_selfeval_credit",
+    ]);
+    expect(from).not.toHaveBeenCalled();
   });
 
   it("스쿨멘토는 아무것도 하지 않는다", async () => {

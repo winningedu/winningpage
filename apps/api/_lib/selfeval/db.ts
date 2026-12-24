@@ -33,7 +33,7 @@ import type {
 import type { SessionActivityWithRecord } from "#api/_lib/selfeval/view.js";
 import { consumeTenantUsage } from "#api/_lib/tenantUsage.js";
 import type { Db, UsageBasis } from "#api/_lib/types.js";
-import { readChargeBasis, readChargedBasis } from "#api/_lib/usageBasis.js";
+import { isTenantOnlySite, readChargeBasis } from "#api/_lib/usageBasis.js";
 
 interface FinishStepArgs {
   ok: boolean;
@@ -665,11 +665,8 @@ export async function reverseCredit(
   reason: string,
 ): Promise<unknown> {
   // 기관 이용권으로 센 실행은 실패해도 횟수를 돌려주지 않는다(결정 98.3).
-  const basis = await readChargedBasis(db, userId, {
-    kind: "selfeval_session",
-    id: sessionId,
-  });
-  if (basis === "tenant") {
+  // 위닝은 읽지 않고 부른다. 개인 차감이 없는 작업에는 되돌림 함수가 아무것도 하지 않는다.
+  if (isTenantOnlySite()) {
     return { status: "tenant_no_reversal", reversed: false };
   }
   return rpcData(
