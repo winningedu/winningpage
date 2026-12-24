@@ -11,6 +11,7 @@ language sql security definer set search_path = public, pg_temp as $$
          p_notification_id || ':' || p_recipient || ':' || p_event
     from public.premium_designations d
    where d.student_id = p_student
+     and not exists (select 1 from public.profiles p where p.id in (p_student, p_recipient) and p.is_active is false)
    order by (d.released_at is null) desc, d.released_at desc
    limit 1
   on conflict (event_key) do nothing
