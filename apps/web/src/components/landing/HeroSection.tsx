@@ -543,7 +543,12 @@ export default function HeroSection({
                         type="button"
                         aria-label={`${label} 영상 재생`}
                         tabIndex={index === rightActiveIndex ? 0 : -1}
-                        onClick={() => setPlaying({ videoId, title: label })}
+                        onClick={(event) => {
+                          // 끌어 넘긴 직후의 클릭은 영상을 열지 않는다.
+                          rightCarousel.handleSlideClick(event);
+                          if (event.defaultPrevented) return;
+                          setPlaying({ videoId, title: label });
+                        }}
                         className="block h-full w-full cursor-pointer"
                       >
                         {image}
