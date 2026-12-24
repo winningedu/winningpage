@@ -6945,6 +6945,7 @@ export type Database = {
           link: string | null;
           name: string;
           sort_order: number | null;
+          tenant_id: string | null;
           updated_at: string | null;
         };
         ComputedFields: never;
@@ -6959,6 +6960,7 @@ export type Database = {
           link?: string | null;
           name?: string;
           sort_order?: number | null;
+          tenant_id?: string | null;
           updated_at?: string | null;
         };
         Update: {
@@ -6972,9 +6974,18 @@ export type Database = {
           link?: string | null;
           name?: string;
           sort_order?: number | null;
+          tenant_id?: string | null;
           updated_at?: string | null;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "program_categories_tenant_id_fkey";
+            columns: ["tenant_id"];
+            isOneToOne: false;
+            referencedRelation: "tenants";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       programs: {
         Row: {
