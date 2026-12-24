@@ -175,3 +175,27 @@ test("재발송이 실패하면 서버가 쓴 이유를 보이고 이력을 다�
   );
   await waitFor(() => expect(historyCalls()).toHaveLength(2));
 });
+
+test("갔을 수 있는 실패는 표시하고 확인을 받은 뒤에만 다시 보낸다", async () => {
+  http.post.mockResolvedValue(undefined);
+  routeApi(http.get, {
+    "admin/members": { items: [KIM] },
+    "admin/members/p-student": KIM,
+    "admin/members/p-student/messages": {
+      items: [{ ...log(1, "premiumReport"), maybe_delivered: true }],
+    },
+  });
+  renderMembers(URL);
+
+  fireEvent.click(await screen.findByRole("button", { name: "재발송" }));
+  expect(screen.getByText("갔을 수 있음")).toBeInTheDocument();
+  fireEvent.click(await screen.findByRole("button", { name: "취소" }));
+  await waitFor(() =>
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+  );
+  expect(http.post).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "재발송" }));
+  fireEvent.click(await screen.findByRole("button", { name: "다시 보내기" }));
+  await waitFor(() => expect(http.post).toHaveBeenCalledTimes(1));
+});
