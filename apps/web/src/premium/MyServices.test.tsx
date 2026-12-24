@@ -385,6 +385,13 @@ describe("리포트 이력(MY-005)", () => {
     }
   });
 
+  it("상태 없이 리포트만 와도 이력을 보인다", async () => {
+    state.memberType = "parent";
+    mine = data({ progress: undefined });
+    renderScreen();
+    expect((await history()).getAllByRole("listitem")).toHaveLength(3);
+  });
+
   it("학부모에게 화면이 없는 서비스의 이력은 학생 계정을 안내한다", async () => {
     state.memberType = "parent";
     renderScreen();
