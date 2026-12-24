@@ -19,6 +19,7 @@ export interface StudentFilterValues {
   groupId: string;
   classId: string;
   q: string;
+  serviceStatus: string;
 }
 
 interface StudentFilterBarProps {
@@ -28,12 +29,20 @@ interface StudentFilterBarProps {
   classNeedsGrade: boolean;
   showGroup: boolean;
   primaryClassId: string | null;
+  /** 프리미엄 기관에만 서비스 상태 칸을 둔다. */
+  showServiceStatus: boolean;
   special: boolean;
   onToggleSpecial: () => void;
   onSearch: (values: StudentFilterValues) => void;
 }
 
 const ALL = { value: "", label: "전체" };
+const SERVICE_STATUS_OPTIONS = [
+  { value: "", label: "상태 전체" },
+  { value: "not_started", label: "작성 전" },
+  { value: "in_progress", label: "진행" },
+  { value: "done", label: "완료" },
+];
 
 export default function StudentFilterBar({
   classes,
@@ -41,6 +50,7 @@ export default function StudentFilterBar({
   classNeedsGrade,
   showGroup,
   primaryClassId,
+  showServiceStatus,
   special,
   onToggleSpecial,
   onSearch,
@@ -100,6 +110,14 @@ export default function StudentFilterBar({
           ]}
           onChange={(classId) => change({ classId })}
         />
+        {showServiceStatus && (
+          <FilterSelect
+            label="서비스"
+            value={values.serviceStatus}
+            options={SERVICE_STATUS_OPTIONS}
+            onChange={(serviceStatus) => change({ serviceStatus })}
+          />
+        )}
       </div>
       {classDisabled && (
         <p className="text-app-caption text-ink-sub">학년을 먼저 골라요</p>

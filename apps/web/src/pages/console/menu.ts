@@ -83,7 +83,8 @@ const menuGroups: MenuGroup[] = [
   },
 ];
 
-export function menuFor(kind: string): MenuGroup[] {
+/** 프리미엄 기관은 첫 화면이 학생 목록이라 대시보드 항목이 없다. */
+export function menuFor(kind: string, isPremium: boolean): MenuGroup[] {
   const isAdminMenu = usesAdminMenu(kind);
   const proxy = kind === "hq_proxy";
   return menuGroups
@@ -92,8 +93,13 @@ export function menuFor(kind: string): MenuGroup[] {
     )
     .map((g) => ({
       ...g,
-      items: g.items.filter((i) => isAdminMenu || !i.adminOnly),
-    }));
+      items: g.items.filter(
+        (i) =>
+          (isAdminMenu || !i.adminOnly) &&
+          !(isPremium && i.to === CONSOLE_BASE),
+      ),
+    }))
+    .filter((g) => g.items.length > 0);
 }
 
 /** 관리자 메뉴가 필요한 역할이면 true(school_admin, hq_proxy). */

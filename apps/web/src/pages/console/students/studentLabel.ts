@@ -9,8 +9,8 @@ export const gradeClassOf = (
   row: StudentRow,
   academy: boolean,
   gradeLabel: GradeLabeler,
-): string =>
-  slotLabel(
+): string => {
+  const slot = slotLabel(
     {
       grade: row.grade,
       groupName: academy ? row.groupName : null,
@@ -19,6 +19,15 @@ export const gradeClassOf = (
     },
     gradeLabel,
   );
+  // 프리미엄 회원은 학년 없이 지정될 수 있다.
+  return row.premium && !row.grade ? `학년 없음 ${slot}`.trim() : slot;
+};
+
+/** 종료일 당일이 D-0 이고 지난 뒤에는 "종료". 지정 기록이 없으면 "-". */
+export const ddayLabel = (dday: number | null): string => {
+  if (dday === null) return "-";
+  return dday < 0 ? "종료" : `D-${dday}`;
+};
 
 export const NO_NUMBER_LABEL = "번호 미입력";
 

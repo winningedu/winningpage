@@ -7,10 +7,12 @@ import {
   BaseClassMark,
   ExtraClassLines,
 } from "@/pages/console/students/ExtraClasses";
+import OverviewButton from "@/pages/console/students/OverviewButton";
 import RateCell from "@/pages/console/students/RateCell";
 import ServiceIcons from "@/pages/console/students/ServiceIcons";
 import SpecialReasons from "@/pages/console/students/SpecialReasons";
 import {
+  ddayLabel,
   gradeClassOf,
   joinedLabel,
   numberOf,
@@ -95,6 +97,23 @@ export default function StudentCards({
             <span className="text-app-caption text-ink-sub">이용서비스</span>
             <ServiceIcons services={row.services} count={row.serviceCount} />
           </div>
+          {row.premium && (
+            <>
+              <dl className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-3 text-app-caption">
+                <dt className="text-ink-sub">아이디</dt>
+                <dd className="text-right text-ink">
+                  {row.premium.loginId ?? "-"}
+                </dd>
+                <dt className="text-ink-sub">완료 서비스</dt>
+                <dd className="text-right text-ink">{`${row.premium.doneCount}/6`}</dd>
+                <dt className="text-ink-sub">이용 종료</dt>
+                <dd className="text-right text-ink">
+                  {ddayLabel(row.premium.dday)}
+                </dd>
+              </dl>
+              <OverviewButton studentId={row.studentId} />
+            </>
+          )}
           {showReasons && (
             <SpecialReasons
               reasons={row.specialReasons}

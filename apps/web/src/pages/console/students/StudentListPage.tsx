@@ -106,6 +106,7 @@ export default function StudentListPage() {
     groupId: searchParams.get("groupId") ?? "",
     classId: useDefault ? primary.id : (searchParams.get("classId") ?? ""),
     q: searchParams.get("q") ?? "",
+    serviceStatus: searchParams.get("serviceStatus") ?? "",
   };
   const special = searchParams.get("special") === "1";
   const list = usePagedList<StudentRow, ListExtra>(
@@ -116,6 +117,7 @@ export default function StudentListPage() {
       groupId: filters.groupId,
       classId: filters.classId,
       q: filters.q,
+      serviceStatus: filters.serviceStatus,
       special: special ? "1" : undefined,
     },
     page,
@@ -177,6 +179,7 @@ export default function StudentListPage() {
           classNeedsGrade={!homeroom}
           showGroup={academy}
           primaryClassId={primary?.id ?? null}
+          showServiceStatus={me.tenant.isPremium}
           special={special}
           onToggleSpecial={() => apply(filters, tab, !special)}
           onSearch={(values) => apply(values, tab)}
@@ -211,7 +214,13 @@ export default function StudentListPage() {
                 noStudents={data.scopeTotal === 0}
                 onClear={() =>
                   apply(
-                    { grade: "", groupId: "", classId: "", q: "" },
+                    {
+                      grade: "",
+                      groupId: "",
+                      classId: "",
+                      q: "",
+                      serviceStatus: "",
+                    },
                     "all",
                     false,
                   )
