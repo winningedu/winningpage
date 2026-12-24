@@ -92,6 +92,7 @@ const notification = (id: string, over: Row = {}): Row => ({
 
 let tables: Record<string, Row[]>;
 let inPeriod: boolean;
+let consent: (student: unknown) => boolean;
 
 beforeEach(() => {
   tables = {
@@ -109,6 +110,7 @@ beforeEach(() => {
   };
   state.userId = STUDENT;
   inPeriod = true;
+  consent = () => true;
 });
 
 function get(query: Record<string, string> = {}) {
@@ -119,6 +121,10 @@ function get(query: Record<string, string> = {}) {
     {
       fn_premium_in_period: () => ({ data: inPeriod, error: null }),
       fn_local_date: () => ({ data: "2026-12-01", error: null }),
+      fn_premium_parent_can_view: (args) => ({
+        data: consent(args.p_student),
+        error: null,
+      }),
     },
   );
   state.admin = recorder;
@@ -263,5 +269,29 @@ describe("알림함(NOTI-007)", () => {
     asParent({}, false);
 
     expect(idsOf(await get())).toEqual(["second"]);
+  });
+
+  test("선택 동의가 없으면 그 학생의 자료 도착 알림만 학부모에게 가린다", async () => {
+    asParent({});
+    consent = (student) => student !== STUDENT;
+    const row = (id: string, kind: string, student = STUDENT) =>
+      notification(id, {
+        recipient_id: PARENT,
+        student_id: student,
+        notification_id: kind,
+      });
+    tables.premium_notifications = [
+      row("a", "N-01"),
+      row("b", "N-03"),
+      row("c", "N-04"),
+      row("d", "N-06"),
+      row("e", "N-13"),
+      row("f", "N-04", OTHER),
+    ];
+
+    expect(idsOf(await get())).toEqual(["f", "e", "b", "a"]);
+
+    consent = () => false;
+    expect(idsOf(await get())).toEqual(["e", "b", "a"]);
   });
 });

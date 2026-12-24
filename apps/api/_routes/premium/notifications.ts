@@ -12,7 +12,7 @@ import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { premiumMember } from "#api/_lib/premium/access.js";
-import { inboxStudents } from "#api/_lib/premium/inbox.js";
+import { inboxScope } from "#api/_lib/premium/inbox.js";
 
 interface NotificationRow {
   id: string;
@@ -37,7 +37,7 @@ export const notifications = userFactory
     async (c) => {
       const db = c.var.supabaseAdmin;
       const userId = c.var.user.id;
-      const students = await inboxStudents(db, userId);
+      const scope = await inboxScope(db, userId);
       const { items, total } = await readPage<NotificationRow>(
         (from, to) => {
           const mine = db
@@ -46,7 +46,11 @@ export const notifications = userFactory
               count: "exact",
             })
             .eq("recipient_id", userId);
-          return (students ? mine.in("student_id", students) : mine)
+          let visible = scope ? mine.in("student_id", scope.students) : mine;
+          if (scope?.materialFilter) {
+            visible = visible.or(scope.materialFilter);
+          }
+          return visible
             .order("created_at", { ascending: false })
             .order("id", { ascending: false })
             .range(from, to);
