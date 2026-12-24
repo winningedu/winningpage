@@ -14,6 +14,7 @@ import Login from "@/pages/Login";
 const state = vi.hoisted(() => ({
   site: "schoolmentor" as "schoolmentor" | "winning",
   signupEnabled: false,
+  premiumSite: false,
 }));
 const mockGetSession = vi.fn();
 const mockSetSession = vi.fn();
@@ -24,6 +25,9 @@ const mockAssign = vi.fn();
 
 vi.mock("@/config/site", () => ({
   site: {
+    get features() {
+      return { premiumSite: state.premiumSite };
+    },
     get key() {
       return state.site;
     },
@@ -31,6 +35,10 @@ vi.mock("@/config/site", () => ({
       return state.site === "schoolmentor"
         ? "비밀번호를 잊으셨나요?"
         : "비밀번호 찾기";
+    },
+    get siteName() {
+      if (state.premiumSite) return "위닝에듀 프리미엄";
+      return state.site === "winning" ? "위닝에듀" : "스쿨멘토";
     },
     get brandName() {
       return state.site === "winning" ? "위닝에듀" : "스쿨멘토";
@@ -89,6 +97,7 @@ function failure(status: number, code: string, detail: string) {
 beforeEach(() => {
   state.site = "schoolmentor";
   state.signupEnabled = false;
+  state.premiumSite = false;
   vi.clearAllMocks();
   localStorage.clear();
   mockGetSession.mockResolvedValue({ data: { session: null } });
@@ -477,5 +486,64 @@ describe("Login - 카카오 안내 줄(결정 17)", () => {
 
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(screen.queryByText(HINT)).toBeNull();
+  });
+});
+
+describe("프리미엄 로그인 랜딩(COM-001, COM-008, COM-016)", () => {
+  beforeEach(() => {
+    state.site = "winning";
+    state.premiumSite = true;
+  });
+
+  it("사진 배경 위에 아이디 폼, 카카오 로그인, 찾기 링크, 회원 전용 안내를 둔다", async () => {
+    renderLogin();
+
+    expect(
+      await screen.findByRole("button", { name: "로그인" }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("login-background")).toHaveAttribute(
+      "src",
+      expect.stringContaining("login-background"),
+    );
+    expect(screen.getByRole("button", { name: /카카오/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "아이디 찾기" })).toHaveAttribute(
+      "href",
+      "/login/find-id",
+    );
+    expect(screen.getByRole("link", { name: "비밀번호 찾기" })).toHaveAttribute(
+      "href",
+      "/login/find-password",
+    );
+    expect(screen.getByText(/프리미엄 회원 전용 서비스/)).toHaveTextContent(
+      "함께 제공되는 위닝에듀 프리미엄 서비스예요",
+    );
+  });
+
+  it("원래 가려던 메뉴로 돌려보낸다(COM-003)", async () => {
+    mockPost.mockResolvedValue(OK_BODY);
+    renderLogin("/login?redirect=%2Finfo%2Fcolumn");
+
+    await screen.findByRole("button", { name: "로그인" });
+    fillAndSubmit();
+
+    await waitFor(() =>
+      expect(mockReplace).toHaveBeenCalledWith("/info/column"),
+    );
+  });
+
+  it("사이트 이름으로 인사한다", async () => {
+    renderLogin();
+
+    expect(
+      await screen.findByText("위닝에듀 프리미엄에서 시작해요"),
+    ).toBeInTheDocument();
+  });
+
+  it("프리미엄이 아니면 사진 배경이 없다", async () => {
+    state.premiumSite = false;
+    renderLogin();
+
+    await screen.findByRole("button", { name: "로그인" });
+    expect(screen.queryByTestId("login-background")).toBeNull();
   });
 });

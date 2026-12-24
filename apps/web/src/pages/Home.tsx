@@ -327,9 +327,15 @@ export default function Home() {
   const universities: University[] = LANDING_PREVIEW
     ? (landingPreview.universities as University[])
     : (universitiesQuery.data?.items ?? []);
-  const services: Service[] = LANDING_PREVIEW
-    ? (landingPreview.services as Service[])
-    : (servicesQuery.data?.items ?? []);
+  // 공통 카드와 내 기관 카드를 함께 보여준다(배너의 대체 방식과 다르다). 표시 전용이다.
+  const services = useMemo<Service[]>(() => {
+    const items: Service[] = LANDING_PREVIEW
+      ? (landingPreview.services as Service[])
+      : (servicesQuery.data?.items ?? []);
+    return items.filter(
+      ({ tenant_id }) => !tenant_id || matchedTenantIds.includes(tenant_id),
+    );
+  }, [servicesQuery.data, matchedTenantIds]);
   // 상위 3장을 먼저 확정한 뒤 "오늘 하루 보지 않기"를 뺀다. 순서를 바꾸면
   // 사용자가 1장 숨긴 날 4번째 행이 올라와 어드민 가이드(최대 3개)와 어긋난다.
   const fetchedPopups = useMemo(() => {

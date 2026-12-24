@@ -144,11 +144,13 @@ jobs:
         if: steps.changes.outputs.supabase == 'true'
         run: |
           db_url="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
-          for f in scripts/b2b-*.spec.sql scripts/selfeval-*.spec.sql scripts/kakao-*.spec.sql scripts/security-*.spec.sql scripts/consult-*.spec.sql scripts/qna-*.spec.sql scripts/refund-status.spec.sql scripts/refund-reapply.spec.sql scripts/refund-quote-ver10.spec.sql scripts/manual-refund-available.spec.sql scripts/refund-ledger-correction.spec.sql scripts/sales-adjustment.spec.sql scripts/settlement-days.spec.sql scripts/coupon-*.spec.sql scripts/package-product.spec.sql scripts/product-access.spec.sql scripts/tenant-code.spec.sql scripts/profile-time-zone.spec.sql scripts/remove-enrollments-menu.spec.sql; do
+          for f in scripts/b2b-*.spec.sql scripts/selfeval-*.spec.sql scripts/kakao-*.spec.sql scripts/security-*.spec.sql scripts/consult-*.spec.sql scripts/qna-*.spec.sql scripts/refund-status.spec.sql scripts/refund-reapply.spec.sql scripts/refund-quote-ver10.spec.sql scripts/manual-refund-available.spec.sql scripts/refund-ledger-correction.spec.sql scripts/sales-adjustment.spec.sql scripts/settlement-days.spec.sql scripts/coupon-*.spec.sql scripts/package-product.spec.sql scripts/product-access.spec.sql scripts/tenant-code.spec.sql scripts/profile-time-zone.spec.sql scripts/remove-enrollments-menu.spec.sql scripts/premium-*.spec.sql; do
             echo "::group::$f"
             psql "$db_url" -v ON_ERROR_STOP=1 -f "$f"
             echo "::endgroup::"
           done
+          # 두 접속이 필요한 동시성 검사. 행을 커밋하므로 SQL 검사 뒤에 돌린다.
+          bash scripts/premium-concurrency.spec.sh psql "$db_url"
 
       # 재생한 로컬 DB 의 실제 ACL 로 검사한다. allowlist 밖의 public SECURITY DEFINER 함수나
       # uuid 인자를 받는 함수를 anon 이 실행할 수 있으면 실패한다. 새 함수는 default

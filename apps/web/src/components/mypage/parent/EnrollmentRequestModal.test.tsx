@@ -2,7 +2,16 @@ import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { site } from "@/config/site";
 
 const mocks = vi.hoisted(() => ({ post: vi.fn() }));
 
@@ -171,6 +180,22 @@ describe("EnrollmentRequestModal 동의 폐지", () => {
     expect(
       screen.queryByRole("button", { name: "결제" }),
     ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "반려" })).toBeInTheDocument();
+  });
+});
+
+describe("EnrollmentRequestModal 프리미엄 사이트(COM-019)", () => {
+  beforeAll(() => {
+    site.features.checkout = false;
+  });
+  afterAll(() => {
+    site.features.checkout = true;
+  });
+
+  it("결제 버튼 없이 반려만 둔다", () => {
+    renderModal();
+
+    expect(screen.queryByRole("button", { name: "결제" })).toBeNull();
     expect(screen.getByRole("button", { name: "반려" })).toBeInTheDocument();
   });
 });

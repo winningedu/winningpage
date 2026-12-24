@@ -25,6 +25,8 @@ export default mergeConfig(
         VITE_SITE: process.env.VITE_SITE ?? "winning",
         // 로컬 .env.local의 관리자 우회 스위치가 권한 가드 테스트를 건너뛰게 하지 않도록 끈다.
         VITE_ADMIN_BYPASS: "false",
+        // 로컬 .env.local의 프리미엄 표시가 기본 사이트 테스트를 바꾸지 않게 끈다.
+        VITE_PREMIUM_SITE: "",
       },
       // 전역 주입 대신 명시적 import(test/expect/describe from "vitest")를 쓴다.
       // 이 저장소의 다른 곳들도 암묵적 전역에 의존하지 않는 관례를 따른다.

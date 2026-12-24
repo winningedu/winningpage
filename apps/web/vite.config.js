@@ -47,6 +47,7 @@ function siteHtml() {
   let mode = "production";
   /** @type {import("../../packages/core/sites/sites.ts").SiteKey} */
   let siteKey;
+  let premium = false;
   return {
     name: "site-html",
     config(_config, env) {
@@ -60,10 +61,11 @@ function siteHtml() {
         throw new Error("VITE_SITE 누락/오류 — winning 또는 schoolmentor");
       }
       siteKey = loadedEnv.VITE_SITE;
+      premium = loadedEnv.VITE_PREMIUM_SITE === "1";
     },
     transformIndexHtml(html) {
       if (mode === "test") return html;
-      return transformSiteHtml(html, siteKey);
+      return transformSiteHtml(html, siteKey, premium);
     },
   };
 }

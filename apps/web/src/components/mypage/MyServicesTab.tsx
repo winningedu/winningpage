@@ -10,6 +10,7 @@ import MyPageModalShell from "@/components/mypage/MyPageModalShell";
 import ModalFooter from "@/components/mypage/modal/ModalFooter";
 import ServiceCard from "@/components/mypage/ServiceCard";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { site } from "@/config/site";
 import { siteWording } from "@/config/wording";
 import { useAuth } from "@/context/AuthProvider";
 import {
@@ -525,6 +526,13 @@ function toViewModel(
     ];
   }
 
+  // 프리미엄 사이트에는 가격표가 없어 다시 사는 버튼을 뺀다(COM-019).
+  if (!site.features.checkout) {
+    actions = actions.filter(
+      (action) => !("href" in action && action.href === "/pricing"),
+    );
+  }
+
   return {
     id: agg.id,
     serviceName: PROGRAM_KEY_META[programKey]?.serviceName ?? programKey,
@@ -600,12 +608,14 @@ function EmptyState() {
       <p className="text-[1rem] leading-normal text-ink-sub">
         아직 결제한 서비스가 없어요
       </p>
-      <Link
-        to="/pricing"
-        className="inline-flex h-12 items-center justify-center rounded-xl bg-accent px-8 text-[0.9375rem] font-semibold text-white transition hover:brightness-95"
-      >
-        서비스 이용하러 가기
-      </Link>
+      {site.features.checkout && (
+        <Link
+          to="/pricing"
+          className="inline-flex h-12 items-center justify-center rounded-xl bg-accent px-8 text-[0.9375rem] font-semibold text-white transition hover:brightness-95"
+        >
+          서비스 이용하러 가기
+        </Link>
+      )}
     </div>
   );
 }

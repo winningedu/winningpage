@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100">
+  <defs>
+    <radialGradient id="gShadow"><stop offset="0" stop-color="#2847e0" stop-opacity=".22"/><stop offset="1" stop-color="#2847e0" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gTeal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6ff0dc"/><stop offset="1" stop-color="#12ad9f"/></linearGradient>
+    <linearGradient id="gBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b96ff"/><stop offset="1" stop-color="#2847e0"/></linearGradient>
+    <linearGradient id="gPurple" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b997ff"/><stop offset="1" stop-color="#6a3cf0"/></linearGradient>
+    <linearGradient id="gYellow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe070"/><stop offset="1" stop-color="#ffa62b"/></linearGradient>
+  </defs>
+  <ellipse cx="60" cy="92" rx="42" ry="6" fill="url(#gShadow)"/>
+  <rect x="20" y="64" width="24" height="22" rx="5" fill="url(#gTeal)"/>
+  <rect x="47" y="48" width="24" height="38" rx="5" fill="url(#gBlue)"/>
+  <rect x="74" y="30" width="24" height="56" rx="5" fill="url(#gPurple)"/>
+  <rect x="20" y="64" width="24" height="5" rx="2.5" fill="#fff" opacity=".35"/>
+  <rect x="47" y="48" width="24" height="5" rx="2.5" fill="#fff" opacity=".35"/>
+  <rect x="74" y="30" width="24" height="5" rx="2.5" fill="#fff" opacity=".35"/>
+  <path d="M16 54 L44 36 L58 42 L94 14" fill="none" stroke="url(#gYellow)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M84 10 L102 7 L99 25 Z" fill="#ffa62b"/>
+</svg>

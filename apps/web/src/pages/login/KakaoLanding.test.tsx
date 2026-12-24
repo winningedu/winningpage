@@ -3,7 +3,16 @@ import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { site } from "@/config/site";
 import { SignupProvider } from "@/context/SignupContext";
 import { ToastProvider } from "@/context/ToastContext";
 import { ApiError } from "@/lib/http/client";
@@ -17,7 +26,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/config/site", () => ({
   site: {
     brandName: "위닝에듀",
-    features: { schoolSignup: false },
+    features: { schoolSignup: false, signup: true },
   },
 }));
 
@@ -262,5 +271,24 @@ describe("KakaoLanding 그 밖의 결과", () => {
     expect(
       await screen.findByText("카카오 연결이 완료됐어요."),
     ).toBeInTheDocument();
+  });
+});
+
+describe("KakaoLanding 프리미엄 사이트(COM-019)", () => {
+  beforeAll(() => {
+    site.features.signup = false;
+  });
+  afterAll(() => {
+    site.features.signup = true;
+  });
+
+  it("연결된 계정이 없으면 가입 대신 안내를 띄우고 로그인으로 돌아간다", async () => {
+    arrive("result=signup&intent=login", { origin: "/login", redirect: null });
+
+    await landedAt("/login");
+    expect(
+      await screen.findByText("위닝에듀에서 가입한 뒤 이용해 주세요"),
+    ).toBeInTheDocument();
+    expect(mocks.get).not.toHaveBeenCalled();
   });
 });

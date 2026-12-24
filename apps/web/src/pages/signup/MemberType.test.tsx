@@ -30,7 +30,7 @@ vi.mock("@/config/site", () => ({
       return siteMock.brandName;
     },
     get features() {
-      return { schoolSignup: siteMock.schoolSignup };
+      return { schoolSignup: siteMock.schoolSignup, signup: true };
     },
   },
 }));

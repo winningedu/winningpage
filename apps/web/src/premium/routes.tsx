@@ -1,0 +1,38 @@
+import { Navigate, type RouteObject } from "react-router";
+import Home from "@/premium/Home";
+
+// 프리미엄 사이트에 두지 않는 경로: 결제, 가격표, 이용신청, 가입, 어드민.
+const CLOSED =
+  /^\/(admin|checkout|pricing|payment|signup|premium-apply|mentor-apply|page\/(premium|mentor)-apply|usage-guide|service-offer)(\/|-|$)/;
+
+// 안내 화면 없이 바로 서비스 화면을 연다(SVC-005). 이용 권한 확인은 서비스 화면이 한다.
+const SERVICE_APPS: Record<string, string> = {
+  "/services/learning-diagnosis": "/app/learning-diagnosis/survey",
+  "/services/goal": "/app/goal",
+  "/services/performance": "/app/performance",
+  "/services/self-assessment": "/app/selfeval",
+  "/services/research": "/app/inquiry",
+  "/services/growth": "/app/growth",
+};
+
+export function toPremiumRoutes(routes: RouteObject[]): RouteObject[] {
+  return routes.flatMap((route): RouteObject[] => {
+    if (route.path && CLOSED.test(route.path)) return [];
+
+    // 첫 화면은 12칸 홈이다(HOME-001).
+    if (route.path === "/" && !route.children) {
+      return [{ path: "/", Component: Home }];
+    }
+
+    const app = route.path ? SERVICE_APPS[route.path] : undefined;
+    if (route.path && app) {
+      return [{ path: route.path, element: <Navigate to={app} replace /> }];
+    }
+
+    if (route.index || !route.children) return [route];
+    const children = toPremiumRoutes(route.children);
+    // 하위가 모두 빠진 경로 없는 묶음은 함께 뺀다.
+    if (!children.length && !route.path) return [];
+    return [{ ...route, children }];
+  });
+}
