@@ -165,8 +165,38 @@ export const mainConfigs: Record<string, MainConfig> = {
       { key: "start_date", label: "시작일", type: "date" },
       { key: "end_date", label: "종료일", type: "date" },
       { key: "sort_order", label: "순서", type: "number" },
+      {
+        key: "target_site",
+        label: "대상 사이트",
+        type: "select",
+        options: [
+          { value: "본 사이트", label: "본 사이트" },
+          { value: "프리미엄", label: "프리미엄" },
+        ],
+      },
+      {
+        key: "target_role",
+        label: "대상 역할",
+        type: "select",
+        emptyLabel: "모두",
+        options: [
+          { value: "student", label: "학생" },
+          { value: "parent", label: "학부모" },
+          { value: "mentor", label: "멘토" },
+          { value: "teacher", label: "컨설턴트(선생님)" },
+        ],
+      },
     ],
+    // 빈 문자열은 check 제약이 받지 않는다. 비운 역할은 null(모두), 비운 사이트는 보내지 않는다.
+    formToPayload: (form) => {
+      const payload = { ...form };
+      if (payload.target_role === "") payload.target_role = null;
+      if (payload.target_site === "") delete payload.target_site;
+      return payload;
+    },
     defaults: {
+      target_site: "본 사이트",
+      target_role: "",
       is_active: true,
       title: "",
       url: "",
