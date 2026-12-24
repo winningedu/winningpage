@@ -79,6 +79,7 @@ async function loadStudyTime(
     totalHours,
     averageHours: totalHours / dates.length,
     metDays: setDays === 0 ? null : metDays,
+    setDays,
   };
 }
 

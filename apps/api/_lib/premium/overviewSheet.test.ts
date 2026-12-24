@@ -134,6 +134,30 @@ describe("buildOverviewSheet", () => {
     });
   });
 
+  test("주간 목표가 있으면 기록 없는 날은 0시간 미달성이고 분모는 목표 설정일 6일이다", async () => {
+    tables.goal_students = [
+      {
+        profile_id: "s1",
+        status: "active",
+        study_schedule: Object.fromEntries(
+          [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+          ].map((name) => [name, { ideal: 3, min: 2 }]),
+        ),
+      },
+    ];
+
+    const { studyTime } = await build();
+
+    expect(studyTime).toMatchObject({ metDays: 2, setDays: 6 });
+    expect(studyTime?.days[2]).toMatchObject({ date: "2026-09-12", hours: 0 });
+  });
+
   test("목표가 하나도 없으면 달성 일수는 null 이다", async () => {
     tables.goal_students = [];
     tables.goal_daily_records = [];

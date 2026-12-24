@@ -28,6 +28,8 @@ const studyTimeSchema = z.object({
   averageHours: z.number(),
   /** 최소 목표를 채운 날. 이 7일에 목표가 하나도 없으면 null. */
   metDays: z.number().nullable(),
+  /** 이 7일의 목표 설정일 수(월~토, 최대 6). 달성 일수의 분모다. */
+  setDays: z.number(),
 });
 
 const progressSchema = z.object({
