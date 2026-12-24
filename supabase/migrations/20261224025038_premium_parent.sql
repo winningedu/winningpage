@@ -331,7 +331,7 @@ begin
      where d.id = v_designation.id returning * into v_designation;
     insert into public.admin_access_logs (actor_kind, actor_login_id, action, resource_key, tenant_id, target_id, meta)
     values ('hq', 'system', 'premium_release', 'premiumDesignations', v_designation.tenant_id, p_user_id,
-      jsonb_build_object('designation_id', v_designation.id, 'before', '{}'::jsonb,
+      jsonb_build_object('designation_id', v_designation.id, 'reason', 'account_delete', 'before', '{}'::jsonb,
         'after', jsonb_build_object('released_at', v_designation.released_at)));
   end if;
   update public.premium_designations d set phone = null, birth_date = null where d.student_id = p_user_id;
