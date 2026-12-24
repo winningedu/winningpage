@@ -299,9 +299,9 @@ select pg_temp.expect('반을 비우면 N-13 없음', pg_temp.n13(), 7::bigint);
 select pg_temp.edit('S1', p_student => 's2', p_tenant => 'S', p_number => 9::smallint);
 select pg_temp.expect('다른 기관의 학적 수정은 N-13 없음', pg_temp.n13(), 7::bigint);
 
-select pg_temp.expect('알림 행을 쓰는 DB 함수는 지정과 학적 수정뿐 (명단 반영, 학년도 넘김 없음)',
+select pg_temp.expect('알림 행을 쓰는 DB 함수는 지정, 학적 수정, 자료 등록, 상담 요청뿐 (명단 반영, 학년도 넘김 없음)',
   (select string_agg(proname, ',' order by proname) from pg_proc where pronamespace = 'public'::regnamespace and prosrc like '%fn_premium_notify(%'),
-  'fn_enrollment_update,fn_premium_designate');
+  'fn_enrollment_update,fn_premium_add_material,fn_premium_designate,fn_premium_request_consult');
 
 -- =====================================================================
 -- 반 변경 신청 거절
