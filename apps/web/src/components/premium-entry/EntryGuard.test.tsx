@@ -6,6 +6,7 @@ import EntryGuard from "@/components/premium-entry/EntryGuard";
 import { ToastProvider } from "@/context/ToastContext";
 import {
   ENTRY_A,
+  endedProblem,
   json,
   stubFetch,
   stubLocation,
@@ -35,6 +36,8 @@ const guard = () =>
       <EntryGuard />
     </ToastProvider>,
   );
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 beforeEach(() => {
   releaseRequests();
@@ -72,5 +75,61 @@ describe("EntryGuard", () => {
     cleanup();
     guard();
     expect(screen.queryByText(/학생 계정 진입이 끝났어요/)).toBeNull();
+  });
+
+  test.each([401, 403])(
+    "진입 확인이 %i 로 거절되면 남은 진입을 끝낸다",
+    async (status) => {
+      stubFetch(() => json({}, status));
+      saveEntry(ENTRY_A);
+
+      guard();
+
+      await waitFor(() =>
+        expect(location.replace).toHaveBeenCalledWith("/teacher/students"),
+      );
+      expect(currentEntry()).toBeNull();
+    },
+  );
+
+  test("진입이 끝났다는 코드가 와도 한 번만 끝낸다", async () => {
+    stubFetch(endedProblem);
+    saveEntry(ENTRY_A);
+
+    guard();
+
+    await waitFor(() => expect(location.replace).toHaveBeenCalled());
+    await settle();
+    expect(location.replace).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([
+    ["500", () => json({}, 500)],
+    [
+      "네트워크 오류",
+      () => {
+        throw new TypeError("Failed to fetch");
+      },
+    ],
+  ])("진입 확인이 %s 이면 그대로 둔다", async (_, respond) => {
+    const fetchSpy = stubFetch(respond);
+    saveEntry(ENTRY_A);
+
+    guard();
+
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalled());
+    await settle();
+    expect(location.replace).not.toHaveBeenCalled();
+    expect(currentEntry()).toEqual(ENTRY_A);
+  });
+
+  test("진입이 없으면 아무 일도 하지 않는다", async () => {
+    const fetchSpy = stubFetch(() => json({}, 401));
+
+    guard();
+    await settle();
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(location.replace).not.toHaveBeenCalled();
   });
 });
