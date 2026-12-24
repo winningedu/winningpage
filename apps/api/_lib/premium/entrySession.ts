@@ -4,11 +4,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import { premiumEntryResponseSchema } from "@winning/shared/premium/entry.js";
 import type { z } from "zod";
-import type { ConsoleActor } from "#api/_lib/console/actor.js";
+import type { ResolvedConsoleActor } from "#api/_lib/console/actor.js";
 import { ProblemError } from "#api/_lib/hono/problem.js";
 
 /** 본사 대행과 학교 관리자는 학생 계정에 들어가지 않는다. */
-export function requireHomeroom(actor: ConsoleActor): void {
+export function requireHomeroom(actor: ResolvedConsoleActor): void {
   if (actor.kind !== "homeroom") {
     throw new ProblemError(
       403,
