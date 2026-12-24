@@ -5,6 +5,7 @@ import { z } from "zod";
 import { pageParam } from "#shared/common/pagination.js";
 
 export type CaseCategory = (typeof CASE_CATEGORIES)[number];
+export type SpecialHsType = (typeof SPECIAL_HS_TYPES)[number];
 export type AdmissionCaseLogoRow = z.output<typeof admissionCaseLogoRowSchema>;
 
 export const CASE_CATEGORIES = ["susi", "jungsi"] as const;
@@ -17,7 +18,6 @@ export const SPECIAL_HS_TYPES = [
   "영재고",
   "과학고",
 ] as const;
-export type SpecialHsType = (typeof SPECIAL_HS_TYPES)[number];
 
 // admission_posts 행. id 는 bigint PK 다(uuid 가 아니다). 화면이 읽는 열만 적고 나머지는 그대로 둔다.
 const admissionPostRowSchema = z.looseObject({
