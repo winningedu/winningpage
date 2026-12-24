@@ -5,6 +5,26 @@
 -- 기관 상품 종류. 값은 supabase/data SQL 로 넣고 서버(DB 함수, 트리거, 라우트)만 읽는다.
 alter table public.tenants add column product_kind text not null default '일반' constraint tenants_product_kind_check check (product_kind in ('일반', '프리미엄'));
 
+-- 종류를 바꾸면 소속 잠금이 꺼지므로 브라우저 롤에는 막는다. current_user 를 보려고 security invoker 로 다시 만든다.
+create or replace function public.fn_tenants_lock_code()
+returns trigger
+language plpgsql
+set search_path to 'public', 'pg_temp'
+as $$
+begin
+  if new.code is distinct from old.code then
+    raise exception using errcode = 'P0001',
+      message = '소속 코드는 변경할 수 없습니다.';
+  end if;
+
+  if new.product_kind is distinct from old.product_kind and current_user in ('anon', 'authenticated') then
+    raise exception 'product_kind_locked' using errcode = '42501';
+  end if;
+
+  return new;
+end;
+$$;
+
 create table public.premium_designations (
   id uuid primary key default gen_random_uuid(),
   student_id uuid not null references public.profiles(id) on delete cascade,

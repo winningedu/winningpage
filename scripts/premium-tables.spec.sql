@@ -118,6 +118,34 @@ select pg_temp.expect('popups.target_role 기본값', (select target_role from p
 select pg_temp.expect_error('target_site 허용값', $q$update public.popups set target_site = '위닝' where title = 'pt-popup'$q$, '23514');
 select pg_temp.expect_error('target_role 허용값', $q$update public.popups set target_role = 'x' where title = 'pt-popup'$q$, '23514');
 
+-- 기관 종류는 브라우저 롤이 바꾸지 못한다. 단체 수정 권한만 있는 본사 계정이 프리미엄을 일반으로 풀면 소속 잠금이 꺼진다.
+grant execute on function pg_temp.expect(text, anyelement, anyelement), pg_temp.id(text) to authenticated, service_role;
+insert into fx values ('admin', pg_temp.mk_user('pt-admin@test.local', null)), ('admin_role', gen_random_uuid());
+insert into public.admin_resources (key, group_title, label) values ('tenants', '시험', '단체') on conflict (key) do nothing;
+insert into public.admin_roles (id, name) values (pg_temp.id('admin_role'), 'pt-tenants');
+insert into public.admin_members (profile_id, role_id, status) values (pg_temp.id('admin'), pg_temp.id('admin_role'), 'active');
+insert into public.admin_member_permissions (profile_id, resource_key, level) values (pg_temp.id('admin'), 'tenants', 'edit');
+update public.tenants set product_kind = '프리미엄' where id = pg_temp.id('tenant');
+select set_config('request.jwt.claims', json_build_object('sub', pg_temp.id('admin'), 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claim.sub', pg_temp.id('admin')::text, true);
+set local role authenticated;
+select pg_temp.expect('본사 계정의 단체 수정 권한', public.fn_admin_can('tenants', 'edit'), true);
+select pg_temp.expect_error('authenticated 프리미엄 해제', $q$update public.tenants set product_kind = '일반' where id = pg_temp.id('tenant')$q$, '42501');
+update public.tenants set name = 'premium-tables-renamed', product_kind = product_kind where id = pg_temp.id('tenant');
+select pg_temp.expect('authenticated 다른 칸 수정', (select name from public.tenants where id = pg_temp.id('tenant')), 'premium-tables-renamed');
+select pg_temp.expect_error('소속 코드 변경은 그대로 거부', $q$update public.tenants set code = 'PTBBBBBB' where id = pg_temp.id('tenant')$q$, 'P0001');
+select pg_temp.expect_error('authenticated 프리미엄 단체 만들기', $q$insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year, product_kind) values ('PTCCCCCC', 'x', '서울', '학원', 'B', 'Asia/Kathmandu', 2026, '프리미엄')$q$, '42501');
+reset role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);
+select set_config('request.jwt.claim.sub', '', true);
+set local role service_role;
+update public.tenants set product_kind = '일반' where id = pg_temp.id('tenant');
+reset role;
+select pg_temp.expect('service_role 은 바꾼다', (select product_kind from public.tenants where id = pg_temp.id('tenant')), '일반');
+select set_config('request.jwt.claims', '', true);
+update public.tenants set product_kind = '프리미엄' where id = pg_temp.id('tenant');
+select pg_temp.expect('SQL 콘솔은 바꾼다', (select product_kind from public.tenants where id = pg_temp.id('tenant')), '프리미엄');
+
 -- 새 표는 서버 전용이다: RLS, 권한, QA 관리자 쓰기 차단.
 do $$
 declare
