@@ -391,7 +391,28 @@ describe("GET /api/admin/access-logs", () => {
   test("등록 구분은 create 동작만 읽는다", async () => {
     await get({ kind: "create" });
 
-    expect(logFilters[0]?.action).toEqual(["create"]);
+    expect(logFilters[0]?.action).toEqual([
+      "create",
+      "premium_designate",
+      "premium_material_upload",
+    ]);
+  });
+
+  test.each([
+    [
+      "edit",
+      [
+        "premium_release",
+        "premium_end_date",
+        "premium_contract_parent",
+        "premium_consent",
+      ],
+    ],
+    ["studentEntry", ["student_entry_start", "student_entry_end"]],
+  ])("%s 구분으로 프리미엄 기록을 찾는다", async (kind, expected) => {
+    await get({ kind });
+
+    expect(logFilters[0]?.action).toEqual(expect.arrayContaining(expected));
   });
 
   test("출력 구분은 export 와 download 동작을 읽는다", async () => {

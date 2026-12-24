@@ -1,4 +1,4 @@
-// 학적 RPC(WC077 에서 WC087, WC094, WC096, WC098, WC099, WC103, WC105, WC115 에서 WC117, WC068, 40P01, 55P03, 57014, 외래키 23503, 22023, 23514)의 에러를 코드가 붙은 HTTP 에러로 바꾼다.
+// 학적 RPC(WC077 에서 WC087, WC094, WC096, WC098, WC099, WC103, WC105, WC115 에서 WC117, WC068, WC196 에서 WC198, 40P01, 55P03, 57014, 외래키 23503, 22023, 23514)의 에러를 코드가 붙은 HTTP 에러로 바꾼다.
 // 코드는 supabase/migrations 의 b2b_student_enrollments, b2b_enrollment_change_requests,
 // b2b_school_year_rollover 가 정한다.
 
@@ -161,6 +161,22 @@ const MAPPED: Record<string, Mapped> = {
     status: 409,
     code: "MIXED_CLASS_NAME_TAKEN",
     message: "같은 이름의 학년 반이 이미 있어요. 반 이름을 바꿔 주세요.",
+  },
+  // 프리미엄 지정: WC196 지정 중에는 소속을 못 바꾼다, WC197 지정 없이 프리미엄 기관에 못 들어간다, WC198 프리미엄 회원의 반 변경 신청.
+  WC196: {
+    status: 409,
+    code: "PREMIUM_DESIGNATED",
+    message: "지정을 먼저 해제하세요",
+  },
+  WC197: {
+    status: 409,
+    code: "PREMIUM_TENANT_ONLY",
+    message: "프리미엄 기관에는 지정으로만 들어갈 수 있어요.",
+  },
+  WC198: {
+    status: 403,
+    code: "PREMIUM_CLASS_REQUEST",
+    message: "위닝에듀 프리미엄 회원은 반 변경을 신청할 수 없어요.",
   },
   "23503": INVALID_CLASS,
   // 학급 이름 정규화(22023)와 학년, 번호 CHECK(23514)

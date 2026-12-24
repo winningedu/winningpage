@@ -5,8 +5,15 @@ export interface RecordedQuery {
   calls: [method: string, ...args: unknown[]][];
 }
 
+interface FakeResult {
+  data: unknown;
+  error?: unknown;
+  count?: number;
+}
+
 export function createRecordingDb(
-  results: Record<string, { data: unknown; error?: unknown }>,
+  // 함수면 걸린 조건을 보고 답한다(같은 표를 조건만 바꿔 여러 번 읽는 라우트용).
+  results: Record<string, FakeResult | ((query: RecordedQuery) => FakeResult)>,
 ) {
   const queries: RecordedQuery[] = [];
   const rpcCalls: { name: string; args: unknown }[] = [];
@@ -14,10 +21,23 @@ export function createRecordingDb(
     from(table: string) {
       const query: RecordedQuery = { table, calls: [] };
       queries.push(query);
-      const result = results[table] ?? { data: [] };
-      const done = () => ({ data: result.data, error: result.error ?? null });
+      const entry = results[table] ?? { data: [] };
+      // 조건은 체인이 끝난 뒤에 알 수 있어 결과를 읽을 때 정한다.
+      const read = () => (typeof entry === "function" ? entry(query) : entry);
+      const done = () => {
+        const { data, error, count } = read();
+        return { data, error: error ?? null, count: count ?? null };
+      };
       const chain: Record<string, unknown> = {};
-      for (const method of ["select", "eq", "in", "ilike", "order", "limit"]) {
+      for (const method of [
+        "select",
+        "eq",
+        "in",
+        "ilike",
+        "order",
+        "limit",
+        "range",
+      ]) {
         chain[method] = (...args: unknown[]) => {
           query.calls.push([method, ...args]);
           return chain;
@@ -25,6 +45,7 @@ export function createRecordingDb(
       }
       chain.maybeSingle = async () => {
         query.calls.push(["maybeSingle"]);
+        const result = read();
         const data = Array.isArray(result.data)
           ? (result.data[0] ?? null)
           : result.data;
@@ -32,6 +53,7 @@ export function createRecordingDb(
       };
       chain.single = async () => {
         query.calls.push(["single"]);
+        const result = read();
         const data = Array.isArray(result.data)
           ? (result.data[0] ?? null)
           : result.data;

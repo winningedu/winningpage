@@ -24,6 +24,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MAX_RESEND_DAYS_AGO } from "@winning/core/goal/reportResendPolicy.js";
 import { addDaysYmd } from "@winning/core/time/day.js";
+import { periodSpan } from "#api/_lib/goal/growthReport.js";
 import {
   achievementRate,
   formatHours,
@@ -117,8 +118,14 @@ export interface MonthlyReportInput {
 async function groupRecipientsByStudent(
   supabaseAdmin: SupabaseClient,
   studentIds: string[],
+  // 보낼 리포트가 다루는 날짜(시작일, 끝일 포함).
+  period: { start: string; end: string },
 ): Promise<Map<string, ReportRecipient[]>> {
-  const recipients = await resolveParentRecipients(supabaseAdmin, studentIds);
+  const recipients = await resolveParentRecipients(
+    supabaseAdmin,
+    studentIds,
+    (timeZone) => periodSpan(period, timeZone),
+  );
   const byStudent = new Map<string, ReportRecipient[]>();
   for (const recipient of recipients) {
     const list = byStudent.get(recipient.studentProfileId) || [];
@@ -144,6 +151,15 @@ async function sendToRecipients(
 
   const outcomes: ReportSendOutcome[] = [];
   for (const target of recipients) {
+    if (target.judgeError) {
+      outcomes.push({
+        parentProfileId: target.parentProfileId,
+        phone: target.parentPhone,
+        status: "failed",
+        reason: target.judgeError,
+      });
+      continue;
+    }
     const dedupeKey = buildDedupeKey(
       target.parentProfileId,
       options.dedupeSuffix,
@@ -270,7 +286,10 @@ export async function loadDailyReportInputs(
         .select("profile_id, done")
         .eq("plan_date", date)
         .in("profile_id", targetIds),
-      groupRecipientsByStudent(supabaseAdmin, targetIds),
+      groupRecipientsByStudent(supabaseAdmin, targetIds, {
+        start: date,
+        end: date,
+      }),
     ]);
   // 원본과 같은 완화 정책 — 계획 조회 실패는 전체 발송을 막지 않는다(전체계획수
   // 0으로 보내는 편이, 학부모 전원에게 "리포트 미발송"보다 낫다).
@@ -403,6 +422,7 @@ export async function loadWeeklyReportInputs(
   const recipientsByStudent = await groupRecipientsByStudent(
     supabaseAdmin,
     targetIds,
+    { start: weekStart, end: addDaysYmd(weekStart, 6) },
   );
 
   const inputs = new Map<string, WeeklyReportInput>();
@@ -518,6 +538,7 @@ export async function loadMonthlyReportInputs(
   const recipientsByStudent = await groupRecipientsByStudent(
     supabaseAdmin,
     targetIds,
+    { start: monthStart, end: monthEnd },
   );
 
   const inputs = new Map<string, MonthlyReportInput>();

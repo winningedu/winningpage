@@ -36,9 +36,27 @@ const ATTEMPT = "44444444-4444-4444-8444-444444444444";
 
 let db: FakeDb;
 
-function setup(opts: { linked?: boolean; viewerRole?: string } = {}) {
+function setup(
+  opts: {
+    linked?: boolean;
+    // 반대 방향 연결: 리포트 주인(STUDENT)이 학부모이고 보는 사람(PARENT)이 자녀다.
+    reverse?: boolean;
+    viewerRole?: string;
+    // 학부모 판정 DB 함수. 프리미엄이 아닌 학생에게는 늘 참이다.
+    judge?: (args: Record<string, unknown>) => boolean;
+  } = {},
+) {
   db = createFakeDb({
     tables: {
+      parent_child_links: opts.linked
+        ? [
+            {
+              parent_id: opts.reverse ? STUDENT : PARENT,
+              student_id: opts.reverse ? PARENT : STUDENT,
+              status: "approved",
+            },
+          ]
+        : [],
       diagnosis_reports: [
         {
           attempt_id: ATTEMPT,
@@ -66,6 +84,7 @@ function setup(opts: { linked?: boolean; viewerRole?: string } = {}) {
       ],
     },
     rpcs: {
+      fn_premium_parent_can_view: opts.judge ?? (() => true),
       fn_is_linked_pair: (args) =>
         opts.linked === true &&
         ((args.p_a === PARENT && args.p_b === STUDENT) ||
@@ -78,6 +97,11 @@ function setup(opts: { linked?: boolean; viewerRole?: string } = {}) {
 const app = createRootApp()
   .route("/api/diagnosis/reports", reports)
   .route("/api/diagnosis/report", report);
+
+const judged = () =>
+  db.rpcCalls
+    .filter((call) => call.name === "fn_premium_parent_can_view")
+    .map((call) => call.args);
 
 const get = async (url: string) => {
   const res = await app.request(url, {
@@ -135,6 +159,67 @@ describe("GET /api/diagnosis/reports", () => {
     const res = await get(`/api/diagnosis/reports?profileId=${STUDENT}`);
     expect(res.status).toBe(200);
     expect((res.body as { items: unknown[] }).items).toHaveLength(2);
+  });
+
+  test("학부모 목록은 created_at 구간으로 판정해 거짓인 행을 뺀다", async () => {
+    setup({
+      linked: true,
+      judge: (args) =>
+        !(
+          String(args.p_from) <= "2026-11-02T00:00:00Z" &&
+          String(args.p_to) >= "2026-11-02T00:00:00Z"
+        ),
+    });
+    state.viewer = PARENT;
+    const res = await get(`/api/diagnosis/reports?profileId=${STUDENT}`);
+    expect(res.body).toEqual({
+      items: [
+        {
+          attempt_id: ATTEMPT,
+          diagnosed_at: "2026-11-01T00:00:00Z",
+          schema_version: "v3",
+        },
+      ],
+    });
+    expect(judged()).toContainEqual({
+      p_parent: PARENT,
+      p_student: STUDENT,
+      p_from: "2026-11-01T00:00:00Z",
+      p_to: "2026-11-01T00:00:00Z",
+    });
+  });
+
+  test("연결된 자녀가 학부모의 목록을 읽으면 판정 없이 전부 받는다", async () => {
+    setup({ linked: true, reverse: true, judge: () => false });
+    state.viewer = PARENT;
+    const res = await get(`/api/diagnosis/reports?profileId=${STUDENT}`);
+    expect((res.body as { items: unknown[] }).items).toHaveLength(2);
+    expect(judged()).toEqual([]);
+  });
+
+  test("본인과 관리자는 판정 없이 전부 받는다", async () => {
+    for (const [viewer, viewerRole] of [
+      [STUDENT, "student"],
+      [PARENT, "admin"],
+    ] as const) {
+      setup({ linked: true, viewerRole, judge: () => false });
+      state.viewer = viewer;
+      const res = await get(`/api/diagnosis/reports?profileId=${STUDENT}`);
+      expect((res.body as { items: unknown[] }).items).toHaveLength(2);
+      expect(judged()).toEqual([]);
+    }
+  });
+
+  test("판정 조회가 실패하면 500 이다", async () => {
+    setup({
+      linked: true,
+      judge: () => {
+        throw new Error("down");
+      },
+    });
+    state.viewer = PARENT;
+    const res = await get(`/api/diagnosis/reports?profileId=${STUDENT}`);
+    expect(res.status).toBe(500);
   });
 
   test("연결 없는 사람은 오류 없이 빈 목록이다(옛 RLS 와 같다)", async () => {
@@ -199,6 +284,35 @@ describe("GET /api/diagnosis/report", () => {
     state.viewer = PARENT;
     const res = await get(`/api/diagnosis/report?attemptId=${ATTEMPT}`);
     expect(res.status).toBe(200);
+  });
+
+  test("판정이 거짓인 학부모는 403 이고 본문에 리포트가 없다", async () => {
+    setup({ linked: true, judge: () => false });
+    state.viewer = PARENT;
+    const res = await get(`/api/diagnosis/report?attemptId=${ATTEMPT}`);
+    expect(res.status).toBe(403);
+    expect(res.body).toMatchObject({ code: "FORBIDDEN" });
+    expect(res.body).not.toHaveProperty("payload");
+  });
+
+  test("연결된 자녀는 학부모의 한 건을 판정 없이 받는다", async () => {
+    setup({ linked: true, reverse: true, judge: () => false });
+    state.viewer = PARENT;
+    const res = await get(`/api/diagnosis/report?attemptId=${ATTEMPT}`);
+    expect(res.status).toBe(200);
+    expect(judged()).toEqual([]);
+  });
+
+  test("학부모 한 건의 판정 조회가 실패하면 500 이다", async () => {
+    setup({
+      linked: true,
+      judge: () => {
+        throw new Error("down");
+      },
+    });
+    state.viewer = PARENT;
+    const res = await get(`/api/diagnosis/report?attemptId=${ATTEMPT}`);
+    expect(res.status).toBe(500);
   });
 
   test("남의 리포트와 없는 리포트는 같은 404 다", async () => {

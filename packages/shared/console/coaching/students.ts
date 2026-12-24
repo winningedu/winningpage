@@ -11,7 +11,7 @@ export const coachingStudentsQuerySchema = z.object({
 const pickerStudentSchema = z.object({
   studentId: z.string(),
   name: z.string(),
-  grade: z.string(),
+  grade: z.string().nullable(),
   groupId: z.string().nullable(),
   groupName: z.string().nullable(),
   classId: z.string(),

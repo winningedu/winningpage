@@ -3,6 +3,7 @@ import type { homeSideBannersItem } from "@winning/shared/site/home-side-banners
 import type { noticePreviewsItem } from "@winning/shared/site/notice-previews.js";
 import type { popupsItem } from "@winning/shared/site/popups.js";
 import type { programCategoriesItem } from "@winning/shared/site/program-categories.js";
+import { HQ_TARGET_ID } from "@winning/shared/site/program-categories.js";
 import type { universityAcceptancesItem } from "@winning/shared/site/university-acceptances.js";
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { z } from "zod";
@@ -289,8 +290,11 @@ export default function Home() {
   // 닫은 팝업 id. 조회한 상위 3장에서 뺀다.
   const [closedPopupIds, setClosedPopupIds] = useState<string[]>([]);
   // 노출 대상 판정용 소속 기관 목록. 비로그인과 조회 실패는 빈 목록이라 공통 배너만 남는다.
-  const { ids: matchedTenantIds, loaded: tenantsLoaded } =
-    useMatchedTenantIds();
+  const {
+    ids: matchedTenantIds,
+    isGeneralCustomer,
+    loaded: tenantsLoaded,
+  } = useMatchedTenantIds();
   const bannersQuery = useBanners({ enabled: !LANDING_PREVIEW });
   const servicesQuery = useProgramCategories({ enabled: !LANDING_PREVIEW });
   // 새 버전 확인이 먼저다. 첫 확인이 끝나고 새 버전이 없을 때만 공지 팝업을 요청한다.
@@ -365,10 +369,19 @@ export default function Home() {
     const items: Service[] = LANDING_PREVIEW
       ? (landingPreview.services as Service[])
       : (servicesQuery.data?.items ?? []);
-    return items.filter(
-      ({ tenant_id }) => !tenant_id || matchedTenantIds.includes(tenant_id),
-    );
-  }, [servicesQuery.data, matchedTenantIds]);
+    // tenant_ids 가 있으면 그것만 본다. 없으면(옛 응답, 옮기기 전 카드) tenant_id 로 판정한다.
+    return items.filter(({ tenant_id, tenant_ids }) => {
+      const targets = tenant_ids ?? (tenant_id ? [tenant_id] : null);
+      return (
+        !targets ||
+        targets.some((id) =>
+          id === HQ_TARGET_ID
+            ? isGeneralCustomer
+            : matchedTenantIds.includes(id),
+        )
+      );
+    });
+  }, [servicesQuery.data, matchedTenantIds, isGeneralCustomer]);
   // 상위 3장을 먼저 확정한 뒤 "오늘 하루 보지 않기"를 뺀다. 순서를 바꾸면
   // 사용자가 1장 숨긴 날 4번째 행이 올라와 어드민 가이드(최대 3개)와 어긋난다.
   const fetchedPopups = useMemo(() => {

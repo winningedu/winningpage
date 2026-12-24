@@ -122,7 +122,8 @@ export const admissionCoaching = consoleFactory
         return {
           studentId: s.studentId,
           name: shownNames.get(s.studentId) ?? "",
-          grade: s.grade,
+          // grades 거름이 학년 없는 학생을 이미 뺐다.
+          grade: s.grade as string,
           groupName: s.groupName,
           className: s.className,
           number: s.number,

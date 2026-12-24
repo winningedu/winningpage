@@ -13,6 +13,7 @@ import {
   sessionIdParams,
   sessionListQuery,
 } from "@winning/shared/selfeval-session/contract.js";
+import { readPage } from "#api/_lib/db/readPage.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
@@ -77,27 +78,30 @@ export const selfevalSessions = adminFactory
       );
     }
 
-    let query = db
-      .from("selfeval_sessions")
-      .select(LIST_COLUMNS, { count: "exact" });
-    if (status) query = query.eq("status", status);
-    if (searchFilter) query = query.or(searchFilter);
-
-    const from = (page - 1) * pageSize;
-    const { data, error, count } = await query
-      .order("last_activity_at", { ascending: false })
-      .order("id", { ascending: false })
-      .range(from, from + pageSize - 1);
-    if (error) throw new Error(`selfeval_sessions 조회 실패: ${error.message}`);
-
-    const rows = (data ?? []) as SessionListRow[];
+    const read = (from: number, to: number) => {
+      let query = db
+        .from("selfeval_sessions")
+        .select(LIST_COLUMNS, { count: "exact" });
+      if (status) query = query.eq("status", status);
+      if (searchFilter) query = query.or(searchFilter);
+      return query
+        .order("last_activity_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to);
+    };
+    const { items: rows, total } = await readPage<SessionListRow>(
+      read,
+      page,
+      pageSize,
+      "selfeval_sessions 조회 실패",
+    );
     const profiles = await loadProfiles(db, [
       ...new Set(rows.map((r) => r.profile_id)),
     ]);
 
     return c.json({
       items: rows.map((r) => toSessionListItem(r, profiles.get(r.profile_id))),
-      total: count ?? 0,
+      total,
       page,
       pageSize,
     } satisfies SelfevalSessionsPage);

@@ -34,7 +34,7 @@ const app = createRootApp().route("/api/board", board);
 let queries: RecordedQuery[] = [];
 let rpcCalls: { name: string; args: unknown }[] = [];
 
-function setup(results: Record<string, { data: unknown; error?: unknown }>) {
+function setup(results: Parameters<typeof createRecordingDb>[0]) {
   const fake = createRecordingDb(results);
   state.db = fake.client;
   queries = fake.queries;
@@ -222,14 +222,70 @@ describe("합격사례", () => {
     expect(hasCall(queries[1], "eq", "is_active", true)).toBe(true);
   });
 
+  test("특목고 사례는 10건씩 DB 가 나누고 유일한 열로 정렬을 끝낸다", async () => {
+    setup({
+      special_highschool_cases: { data: [{ id: "c11" }], count: 11 },
+    });
+    const { body } = await get("/api/board/special-highschool-cases?page=2");
+    expect(body).toMatchObject({ items: [{ id: "c11" }], total: 11 });
+    const list = queries[0];
+    expect(hasCall(list, "range", 10, 19)).toBe(true);
+    expect(list?.calls.filter(([m]) => m === "order").map((c) => c[1])).toEqual(
+      ["sort_order", "year", "created_at", "id"],
+    );
+    expect(list?.calls[0]).toEqual([
+      "select",
+      "id, school_type, school_name, year, student_name, result_label, middle_school",
+      { count: "exact", head: false },
+    ]);
+  });
+
+  test("특목고 사례의 없는 쪽은 빈 items 와 실제 total 이고, 잘못된 page 는 400", async () => {
+    setup({
+      special_highschool_cases: (query) => ({
+        data: hasCall(query, "range", 0, 0) ? [{ id: "c1" }] : [],
+        count: 11,
+      }),
+    });
+    const url = "/api/board/special-highschool-cases?page=";
+    expect((await get(`${url}9`)).body).toMatchObject({
+      items: [],
+      total: 11,
+    });
+    for (const bad of ["0", "1.5", "3abc"]) {
+      expect((await get(`${url}${bad}`)).status).toBe(400);
+    }
+  });
+
+  test("특목고 사례의 학교 유형은 서버 조건으로 거르고, 탭 목록은 따로 센다", async () => {
+    setup({
+      special_highschool_cases: (query) => ({
+        data: [],
+        // 과학고 사례는 첫 쪽 밖에만 있다.
+        count:
+          hasCall(query, "eq", "school_type", "외고") ||
+          hasCall(query, "eq", "school_type", "과학고")
+            ? 1
+            : 0,
+      }),
+    });
+    const { body } = await get(
+      `/api/board/special-highschool-cases?type=${encodeURIComponent("외고")}`,
+    );
+    expect(body.types).toEqual(["외고", "과학고"]);
+    expect(hasCall(queries[0], "eq", "school_type", "외고")).toBe(true);
+    expect(
+      (await get("/api/board/special-highschool-cases?type=x")).status,
+    ).toBe(400);
+  });
+
   test("로고와 특목고 사례도 활성 행만 읽는다", async () => {
-    setup({});
+    setup({ special_highschool_cases: { data: [], count: 0 } });
     await get("/api/board/admission-case-logos");
     await get("/api/board/special-highschool-cases");
-    expect(queries.map((q) => q.table)).toEqual([
-      "admission_case_logos",
-      "special_highschool_cases",
-    ]);
+    expect(new Set(queries.map((q) => q.table))).toEqual(
+      new Set(["admission_case_logos", "special_highschool_cases"]),
+    );
     for (const query of queries) {
       expect(hasCall(query, "eq", "is_active", true)).toBe(true);
     }

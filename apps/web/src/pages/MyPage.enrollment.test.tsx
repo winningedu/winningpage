@@ -72,6 +72,7 @@ vi.mock("@/lib/supabase", () => {
 const me = (className: string | null, number: number | null) => ({
   orgType: "학교",
   isCatchAll: false,
+  isPremium: false,
   enrollment: {
     schoolYear: 2026,
     grade: "고3",

@@ -25,8 +25,14 @@ import Notice from "@/pages/console/Notice";
 import { SAVE_FAILED_MESSAGE } from "@/pages/console/passwordRule";
 import TextField from "@/pages/console/TextField";
 import { useToast } from "@/pages/console/Toast";
-import { studentGradesOf, useClasses } from "@/pages/console/useClasses";
-import { useGradeLabel } from "@/pages/console/useConsoleMe";
+import {
+  studentClassesOf,
+  studentGradesOf,
+  studentGroupsOf,
+  useClasses,
+  writableClasses,
+} from "@/pages/console/useClasses";
+import { useGradeLabel, useIsPremium } from "@/pages/console/useConsoleMe";
 
 interface DirectChangeDialogProps {
   student: StudentItem;
@@ -54,6 +60,7 @@ const REASONS = [
 ] as const;
 
 const NONE = { value: "", label: "선택" };
+const GRADE_REQUIRED_NOTICE = "학년을 먼저 골라 주세요";
 
 export default function DirectChangeDialog({
   student,
@@ -62,6 +69,7 @@ export default function DirectChangeDialog({
   onClose,
 }: DirectChangeDialogProps) {
   const gradeLabel = useGradeLabel();
+  const isPremium = useIsPremium();
   const toast = useToast();
   const { enrollment } = student;
   // 처음 열 때의 값. 목록이 다시 불러와져도 입력값과 비교할 기준은 그대로다.
@@ -115,22 +123,9 @@ export default function DirectChangeDialog({
   };
 
   const options = classes.data ?? [];
-  const groups = new Map<string, string>();
-  for (const c of options) {
-    if (
-      grade !== "" &&
-      (c.grade === null || c.grade === grade) &&
-      c.groupId &&
-      c.groupName
-    )
-      groups.set(c.groupId, c.groupName);
-  }
-  const classOptions = options.filter(
-    (c) =>
-      grade !== "" &&
-      (c.grade === null || c.grade === grade) &&
-      (c.groupId ?? "") === groupId,
-  );
+  // 일반 기관은 학년 없이 반을 쓸 수 없다.
+  const gradeRequired = grade === "" && !isPremium;
+  const writable = writableClasses(options, grade, isPremium);
 
   const changed =
     grade !== initial.grade ||
@@ -206,10 +201,16 @@ export default function DirectChangeDialog({
                 variant="stacked"
                 label="새 학년"
                 value={grade}
-                options={studentGradesOf(options).map((g) => ({
-                  value: g,
-                  label: gradeLabel(g),
-                }))}
+                options={[
+                  // 학년 없음은 처음부터 비어 있는 학생에게만. 한 번 채운 학년은 창에서 비우지 않는다.
+                  ...(initial.grade === ""
+                    ? [{ value: "", label: "학년 없음" }]
+                    : []),
+                  ...studentGradesOf(options).map((g) => ({
+                    value: g,
+                    label: gradeLabel(g),
+                  })),
+                ]}
                 onChange={changeGrade}
               />
               <FilterSelect
@@ -218,7 +219,10 @@ export default function DirectChangeDialog({
                 value={groupId}
                 options={[
                   { value: "", label: "그룹 없음" },
-                  ...[...groups].map(([value, label]) => ({ value, label })),
+                  ...studentGroupsOf(writable, grade).map((g) => ({
+                    value: g.id,
+                    label: g.name,
+                  })),
                 ]}
                 onChange={(next) => {
                   setGroupId(next);
@@ -231,14 +235,17 @@ export default function DirectChangeDialog({
                 value={classId}
                 options={[
                   NONE,
-                  ...classOptions.map((c) => ({
+                  ...studentClassesOf(writable, grade, groupId).map((c) => ({
                     value: c.id,
-                    label: `${c.name}반`,
+                    label: `${c.groupName ? `${c.groupName} ` : ""}${c.name}반`,
                   })),
                 ]}
                 onChange={setClassId}
               />
             </div>
+            {gradeRequired && (
+              <Notice tone="Info">{GRADE_REQUIRED_NOTICE}</Notice>
+            )}
             <div className="grid grid-cols-2 gap-3">
               <TextField
                 label="새 번호"
@@ -292,7 +299,11 @@ export default function DirectChangeDialog({
           <Button
             type="button"
             disabled={
-              !ready || !changed || classId === "" || saveEnrollment.isPending
+              !ready ||
+              !changed ||
+              classId === "" ||
+              gradeRequired ||
+              saveEnrollment.isPending
             }
             onClick={() => void save()}
             className="h-10 rounded-lg px-5 text-app-label font-semibold disabled:opacity-40"

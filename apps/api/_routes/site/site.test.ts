@@ -17,6 +17,7 @@ interface Read {
 const db = vi.hoisted(() => ({
   rows: {} as Record<string, unknown[]>,
   reads: [] as { table: string; chain: [string, unknown[]][] }[],
+  errors: {} as Record<string, { message: string }>,
 }));
 
 function adminClient() {
@@ -49,7 +50,11 @@ function adminClient() {
       builder.then = (resolve: (v: unknown) => unknown) => {
         const rows = db.rows[table] ?? [];
         return Promise.resolve(
-          resolve({ data: single ? (rows[0] ?? null) : rows, error: null }),
+          resolve(
+            db.errors[table]
+              ? { data: null, error: db.errors[table] }
+              : { data: single ? (rows[0] ?? null) : rows, error: null },
+          ),
         );
       };
       return builder;
@@ -83,6 +88,7 @@ const chainOf = (table: string) =>
 beforeEach(() => {
   db.rows = {};
   db.reads = [];
+  db.errors = {};
   kit.reset();
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -266,7 +272,10 @@ describe("matched-tenant-ids", () => {
     kit.rpc.fn_matched_tenant_ids = { data: ["t1", "t2"], error: null };
     const res = await get("/matched-tenant-ids", AUTH);
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ ids: ["t1", "t2"] });
+    expect(res.body).toEqual({
+      ids: ["t1", "t2"],
+      isGeneralCustomer: false,
+    });
     expect(kit.calls).toEqual([
       {
         token: GOOD_TOKEN,
@@ -282,6 +291,40 @@ describe("matched-tenant-ids", () => {
     const id = "6f1c1b0e-9c1a-4f6e-8d55-1d3f2a8b7c10";
     await get(`/matched-tenant-ids?studentProfileId=${id}`, AUTH);
     expect(kit.calls[0]?.args).toEqual({ p_student_profile_id: id });
+  });
+
+  test.each([
+    ["기관이 없으면 참", [], [], true],
+    ["기타만이면 참", ["t1"], [true], true],
+    ["조달청이면 거짓", ["t2"], [false], false],
+    ["기타와 조달청이면 거짓", ["t1", "t2"], [true, false], false],
+  ])("일반 고객 여부: %s", async (_name, ids, catchAll, expected) => {
+    kit.rpc.fn_matched_tenant_ids = { data: ids, error: null };
+    db.rows.tenants = catchAll.map((is_catch_all) => ({ is_catch_all }));
+    const res = await get("/matched-tenant-ids", AUTH);
+    expect(res.body).toEqual({ ids, isGeneralCustomer: expected });
+  });
+
+  test("내 기관이 없으면 tenants 를 읽지 않는다", async () => {
+    kit.rpc.fn_matched_tenant_ids = { data: [], error: null };
+    await get("/matched-tenant-ids", AUTH);
+    expect(db.reads).toEqual([]);
+  });
+
+  test("내 기관의 is_catch_all 만 읽는다", async () => {
+    kit.rpc.fn_matched_tenant_ids = { data: ["t1"], error: null };
+    await get("/matched-tenant-ids", AUTH);
+    expect(chainOf("tenants")).toEqual([
+      ["select", ["is_catch_all"]],
+      ["in", ["id", ["t1"]]],
+    ]);
+  });
+
+  test("tenants 를 못 읽으면 일반 고객으로 보지 않고 500 이다", async () => {
+    kit.rpc.fn_matched_tenant_ids = { data: ["t1"], error: null };
+    db.errors.tenants = { message: "boom" };
+    const res = await get("/matched-tenant-ids", AUTH);
+    expect(res.status).toBe(500);
   });
 
   test("uuid 가 아닌 studentProfileId 는 400 이다", async () => {

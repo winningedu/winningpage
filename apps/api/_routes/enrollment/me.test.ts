@@ -148,6 +148,7 @@ describe("GET /api/enrollment/me", () => {
     expect(res.body).toEqual({
       orgType: "학교",
       isCatchAll: false,
+      isPremium: false,
       enrollment: {
         schoolYear: 2026,
         grade: "고2",
@@ -220,6 +221,18 @@ describe("GET /api/enrollment/me", () => {
     expect((res.body as { isCatchAll: boolean }).isCatchAll).toBe(true);
   });
 
+  test("flags a student of a premium institution", async () => {
+    kit.state.rows.tenants = () => ({
+      school_year: 2026,
+      org_type: "학교",
+      product_kind: "프리미엄",
+    });
+
+    const res = await get();
+
+    expect((res.body as { isPremium: boolean }).isPremium).toBe(true);
+  });
+
   test("a student without an institution gets no enrollment", async () => {
     kit.state.rows.profiles = () => ({ tenant_id: null });
 
@@ -228,6 +241,7 @@ describe("GET /api/enrollment/me", () => {
     expect(res.body).toEqual({
       orgType: null,
       isCatchAll: false,
+      isPremium: false,
       enrollment: null,
       pending: null,
     });

@@ -29,7 +29,14 @@ import { useListSkeleton } from "@/pages/admin/shared/useListSkeleton";
 // 학생 이름과 교사 전화번호는 서버가 가려서 준다.
 // ---------------------------------------------------------------------------
 
-const KINDS: readonly string[] = ["view", "unmask", "edit", "export", "proxy"];
+const KINDS: readonly string[] = [
+  "view",
+  "unmask",
+  "edit",
+  "export",
+  "proxy",
+  "studentEntry",
+];
 
 // 적용된 조건은 새로고침과 뒤로가기에서 살아야 하므로 주소가 원본이다.
 function filterFromParams(params: URLSearchParams): AccessLogFilter {
@@ -138,6 +145,7 @@ export default function AccessLogsAdmin() {
             <option value="delete">삭제</option>
             <option value="export">출력</option>
             <option value="proxy">대행</option>
+            <option value="studentEntry">학생 계정 진입</option>
           </Select>
         </Field>
         <ActionButton type="submit">조회</ActionButton>

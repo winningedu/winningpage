@@ -40,6 +40,7 @@ function Harness() {
 const meBody = (className: string | null, number: number | null) => ({
   orgType: "학교",
   isCatchAll: false,
+  isPremium: false,
   enrollment: {
     schoolYear: 2026,
     grade: "고3",
@@ -106,6 +107,16 @@ describe("SelfAssignPrompt", () => {
   it("기타 소속 학생에게는 반이 비어 있어도 숨긴다(결정 98.9)", async () => {
     const calls = stubApi({
       [ME]: { body: { ...meBody(null, null), isCatchAll: true } },
+    });
+    const { container } = renderWithQuery(<Harness />);
+
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("프리미엄 회원에게는 반이 비어 있어도 숨긴다", async () => {
+    const calls = stubApi({
+      [ME]: { body: { ...meBody(null, null), isPremium: true } },
     });
     const { container } = renderWithQuery(<Harness />);
 

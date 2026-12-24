@@ -12,6 +12,7 @@ import {
 } from "@winning/core/time/format.js";
 import { browserTimeZone } from "@winning/core/time/zone.js";
 import { cutKeyword } from "@winning/shared/common/keyword.js";
+import { parsePage } from "@winning/shared/common/pagination.js";
 import type { MemberRow } from "@winning/shared/members/contract.js";
 import type {
   MemberContact,
@@ -279,10 +280,18 @@ function MemberList({ config }: MembersAdminProps) {
   // 검색어, 가입유형, 페이지는 주소에 둔다 — 상세에서 돌아와도 같은 목록이 열린다.
   const [keyword, setKeyword] = useKeywordParam();
   const memberType = searchParams.get("type") ?? "";
-  const page = Math.max(
-    1,
-    Number.parseInt(searchParams.get("page") ?? "", 10) || 1,
-  );
+  const page = parsePage(searchParams.get("page"));
+  // 서버에는 입력이 멈춘 뒤의 검색어를 보낸다.
+  const term = cutKeyword(keyword.trim());
+  const [q, setQ] = useState(term);
+  useEffect(() => {
+    const timer = setTimeout(() => setQ(term), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [term]);
+  const search = {
+    ...(q && { q }),
+    ...(memberType && { type: memberType }),
+  };
 
   function setParam(key: string, value: string) {
     setSearchParams(
@@ -290,6 +299,7 @@ function MemberList({ config }: MembersAdminProps) {
         const next = new URLSearchParams(prev);
         if (value) next.set(key, value);
         else next.delete(key);
+        if (key !== "page") next.delete("page");
         return next;
       },
       { replace: true },
@@ -304,30 +314,29 @@ function MemberList({ config }: MembersAdminProps) {
   // 개인정보 반출 게이트 (QA 268 다운로드).
   const { requestAccess, gate } = useSensitiveActionGate();
 
-  // 서버에는 입력이 멈춘 뒤의 검색어를 보낸다.
-  const term = cutKeyword(keyword.trim());
-  const [q, setQ] = useState(term);
-  useEffect(() => {
-    const timer = setTimeout(() => setQ(term), SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [term]);
-  // 목록과 내려받기가 서버에 같이 보내는 조건.
-  const search = {
-    ...(q && { q }),
-    ...(memberType && { type: memberType }),
-  };
-
   // 이용서비스(QA G4)와 소속 이름은 서버가 목록 행에 얹어 보낸다(service_labels, tenant_name).
   const list = useQuery({
-    queryKey: [...memberKeys.list, search],
-    queryFn: ({ signal }) => fetchMembers(search, signal),
+    queryKey: [...memberKeys.list, { page, ...search }],
+    queryFn: ({ signal }) =>
+      fetchMembers({ page: String(page), ...search }, signal),
     placeholderData: keepPreviousData,
   });
   const rows = list.data?.items ?? [];
+  const total = list.data?.total ?? 0;
+  const [rowsPage, setRowsPage] = useState(page);
+  if (!list.isPlaceholderData && rowsPage !== page) setRowsPage(page);
   // 소속 이름은 볼 권한이 있을 때만 검색되고, 그때만 안내 문구에 적는다.
   const searchPlaceholder = rows.some((r) => typeof r.tenant_name === "string")
     ? `소속, ${config.searchPlaceholder}`
     : config.searchPlaceholder;
+
+  // 끝을 넘은 쪽은 빈 목록이 온다. 1쪽으로 보낸다.
+  const missingPage =
+    page > 1 && !list.isPlaceholderData && list.data?.items.length === 0;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 빈 쪽이 온 때에만 옮긴다.
+  useEffect(() => {
+    if (missingPage) setPage(1);
+  }, [missingPage]);
 
   useEffect(() => {
     if (list.error) reportAdminError(`${config.title} 조회 실패`, list.error);
@@ -357,7 +366,7 @@ function MemberList({ config }: MembersAdminProps) {
   });
 
   function requestExport() {
-    if (rows.length === 0) {
+    if (total === 0) {
       toastWarning("내보낼 데이터가 없습니다.");
       return;
     }
@@ -366,8 +375,8 @@ function MemberList({ config }: MembersAdminProps) {
       action: "download",
       resourceKey: "members",
       title: "회원 목록 다운로드",
-      description: `회원 ${rows.length.toLocaleString()}건의 개인정보(이름, 이메일, 연락처)가 CSV 파일로 저장됩니다.`,
-      rowCount: rows.length,
+      description: `회원 ${total.toLocaleString()}건의 개인정보(이름, 이메일, 연락처)가 CSV 파일로 저장됩니다.`,
+      rowCount: total,
       onGranted: () => exportFile.mutate(),
     });
   }
@@ -441,10 +450,12 @@ function MemberList({ config }: MembersAdminProps) {
           className={list.isPlaceholderData ? "opacity-60" : undefined}
         >
           <AdminTable
-            config={config}
+            config={{ ...config, serverPaginate: true }}
             rows={rows}
             page={page}
-            setPage={setPage}
+            rowsPage={rowsPage}
+            totalCount={total}
+            setPage={list.isPlaceholderData ? () => {} : setPage}
             onEdit={(row: ProfileRow) =>
               navigate(`${MEMBERS_PATH}/${row.id}`, {
                 state: { listSearch: location.search },

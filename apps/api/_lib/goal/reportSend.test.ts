@@ -34,6 +34,13 @@ import { sendAndLog } from "#api/_lib/messaging/alimtalkSend.js";
 
 const sendAndLogMock = vi.mocked(sendAndLog);
 
+// 학부모 판정 DB 함수. 프리미엄이 아닌 학생에게는 늘 참이다.
+const judged: Record<string, unknown>[] = [];
+let judge: (args: Record<string, unknown>) => {
+  data: boolean | null;
+  error: { message: string } | null;
+};
+
 type FakeTableConfig = {
   rows?: unknown[];
   single?: unknown;
@@ -78,7 +85,11 @@ function fakeSupabase(
       }).then(resolve, reject);
     return builder;
   };
-  return { from } as unknown as SupabaseClient;
+  const rpc = async (_name: string, args: Record<string, unknown>) => {
+    judged.push(args);
+    return judge(args);
+  };
+  return { from, rpc } as unknown as SupabaseClient;
 }
 
 const PARENT_1 = {
@@ -88,7 +99,12 @@ const PARENT_1 = {
   profiles: {
     rows: [
       { id: "parent-1", name: "학부모1", phone: "01011112222" },
-      { id: "student-1", name: "김유나", phone: null },
+      {
+        id: "student-1",
+        name: "김유나",
+        phone: null,
+        time_zone: "Asia/Seoul",
+      },
     ],
   },
 };
@@ -96,6 +112,102 @@ const PARENT_1 = {
 beforeEach(() => {
   sendAndLogMock.mockReset();
   sendAndLogMock.mockResolvedValue({ status: "sent", logId: 1 });
+  judged.length = 0;
+  judge = () => ({ data: true, error: null });
+});
+
+describe("학부모 판정(수신자)", () => {
+  const loaders = [
+    [
+      "daily",
+      (db: SupabaseClient) =>
+        loadDailyReportInputs(db, ["student-1"], "2026-09-10"),
+      "2026-09-09T15:00:00.000Z",
+      "2026-09-10T14:59:59.999Z",
+    ],
+    [
+      "weekly",
+      (db: SupabaseClient) =>
+        loadWeeklyReportInputs(db, ["student-1"], "2026-09-07"),
+      "2026-09-06T15:00:00.000Z",
+      "2026-09-13T14:59:59.999Z",
+    ],
+    [
+      "monthly",
+      (db: SupabaseClient) =>
+        loadMonthlyReportInputs(db, ["student-1"], "2026-08"),
+      "2026-07-31T15:00:00.000Z",
+      "2026-08-31T14:59:59.999Z",
+    ],
+  ] as const;
+  const db = () =>
+    fakeSupabase({
+      goal_daily_records: { rows: [] },
+      goal_plan_tasks: { rows: [] },
+      ...PARENT_1,
+    });
+
+  test.each(loaders)(
+    "%s 는 리포트 기간을 학생 시간대의 시각 구간으로 넘기고, 참이면 받는 사람이 그대로다",
+    async (_kind, load, from, to) => {
+      const inputs = await load(db());
+      expect(judged).toEqual([
+        {
+          p_parent: "parent-1",
+          p_student: "student-1",
+          p_from: from,
+          p_to: to,
+        },
+      ]);
+      expect(inputs.get("student-1")?.recipients).toEqual([
+        {
+          studentProfileId: "student-1",
+          studentName: "김유나",
+          parentProfileId: "parent-1",
+          parentPhone: "01011112222",
+        },
+      ]);
+    },
+  );
+
+  test.each(loaders)(
+    "%s 는 판정이 거짓인 학부모를 뺀다",
+    async (_kind, load) => {
+      judge = () => ({ data: false, error: null });
+      const inputs = await load(db());
+      expect(inputs.get("student-1")?.recipients).toEqual([]);
+    },
+  );
+
+  test("판정 조회가 실패한 받는 사람에게는 보내지 않고 실패로 남긴다", async () => {
+    judge = () => ({ data: null, error: { message: "down" } });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const supabaseAdmin = db();
+    const input = (
+      await loadWeeklyReportInputs(supabaseAdmin, ["student-1"], "2026-09-07")
+    ).get("student-1");
+    if (!input) throw new Error("입력이 없어요.");
+    const result = await sendWeeklyReport(supabaseAdmin, input);
+    expect(sendAndLogMock).not.toHaveBeenCalled();
+    expect(result).toMatchObject({
+      noParent: false,
+      outcomes: [
+        {
+          parentProfileId: "parent-1",
+          status: "failed",
+          reason: "학부모 열람 대상을 확인하지 못해 보내지 않았어요.",
+        },
+      ],
+    });
+    // 원문은 응답에 싣지 않고 서버 로그에만 남긴다.
+    expect(logged).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        message: expect.stringContaining("fn_premium_parent_can_view"),
+      }),
+    );
+    logged.mockRestore();
+  });
 });
 
 describe("buildDailyReportDedupeKey — 회귀 고정", () => {

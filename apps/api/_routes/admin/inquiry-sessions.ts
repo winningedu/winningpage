@@ -14,6 +14,7 @@ import {
   sessionIdParams,
   sessionListQuery,
 } from "@winning/shared/inquiry-session/contract.js";
+import { readPage } from "#api/_lib/db/readPage.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import {
@@ -80,22 +81,27 @@ export const inquirySessions = adminFactory
       }
     }
 
-    let query = db
-      .from("inquiry_sessions")
-      .select(SESSION_COLUMNS, { count: "exact" });
-    if (status) query = query.eq("status", status);
-    if (profileIds) query = query.in("profile_id", profileIds);
-
-    const from = (page - 1) * pageSize;
-    const { data, error, count } = await query
-      .order("last_activity_at", { ascending: false })
-      .order("id", { ascending: false })
-      .range(from, from + pageSize - 1);
-    if (error) throw new Error(`inquiry_sessions 조회 실패: ${error.message}`);
+    const read = (from: number, to: number) => {
+      let query = db
+        .from("inquiry_sessions")
+        .select(SESSION_COLUMNS, { count: "exact" });
+      if (status) query = query.eq("status", status);
+      if (profileIds) query = query.in("profile_id", profileIds);
+      return query
+        .order("last_activity_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to);
+    };
+    const { items, total } = await readPage<SessionListRow>(
+      read,
+      page,
+      pageSize,
+      "inquiry_sessions 조회 실패",
+    );
 
     return c.json({
-      items: await toSessionItems(db, (data ?? []) as SessionListRow[]),
-      total: count ?? 0,
+      items: await toSessionItems(db, items),
+      total,
       page,
       pageSize,
     } satisfies InquirySessionsPage);

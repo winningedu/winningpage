@@ -257,13 +257,27 @@ describe("합격사례 읽기", () => {
   });
 
   test("useSpecialHighschoolCases 는 signal 과 함께 읽는다", async () => {
-    respond({ items: [] });
-    const { result } = renderHook(() => useSpecialHighschoolCases(), {
+    respond({ items: [], total: 0, types: [] });
+    const { result } = renderHook(() => useSpecialHighschoolCases(2, "외고"), {
       wrapper: Wrapper,
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(mocks.get).toHaveBeenCalledWith("board/special-highschool-cases", {
+      searchParams: { page: 2, type: "외고" },
       signal: expect.any(AbortSignal),
     });
+  });
+
+  test("useSpecialHighschoolCases 는 새 쪽이 올 때까지 이전 쪽을 보여 준다", async () => {
+    respond({ items: [{ id: 1 }], total: 11, types: [] });
+    const { result, rerender } = renderHook(
+      ({ page }) => useSpecialHighschoolCases(page),
+      { wrapper: Wrapper, initialProps: { page: 1 } },
+    );
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    mocks.get.mockReturnValue({ json: () => new Promise(() => {}) });
+    rerender({ page: 2 });
+    expect(result.current.isPlaceholderData).toBe(true);
+    expect(result.current.data?.items).toEqual([{ id: 1 }]);
   });
 });

@@ -189,16 +189,19 @@ describe("GET /api/qna/posts/:id", () => {
 });
 
 describe("GET /api/qna/posts", () => {
-  test("끝을 넘은 쪽(PostgREST 범위 오류 PGRST103)은 500 이 아니라 빈 목록이다", async () => {
+  test("끝을 넘은 쪽(PostgREST 범위 오류 PGRST103)은 빈 목록이고 건수는 실제 값이다", async () => {
     setup({
       tables: {
-        qna_posts: () => ({
-          data: null,
-          error: {
-            code: "PGRST103",
-            message: "Requested range not satisfiable",
-          },
-        }),
+        qna_posts: (q) =>
+          q.calls.some((c) => c.method === "range" && c.args[0] !== 0)
+            ? {
+                data: null,
+                error: {
+                  code: "PGRST103",
+                  message: "Requested range not satisfiable",
+                },
+              }
+            : { data: [row()], count: 3 },
       },
     });
 
@@ -207,7 +210,7 @@ describe("GET /api/qna/posts", () => {
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
       items: [],
-      total: 0,
+      total: 3,
       page: 9999,
       pageSize: QNA_PAGE_SIZE,
     });
@@ -260,6 +263,11 @@ describe("GET /api/qna/posts", () => {
     expect(calls).toContainEqual({
       method: "order",
       args: ["created_at", { ascending: false }],
+    });
+    // 같은 시각 글이 있어도 쪽 사이에서 겹치거나 빠지지 않는다.
+    expect(calls).toContainEqual({
+      method: "order",
+      args: ["id", { ascending: false }],
     });
     expect(calls).toContainEqual({
       method: "range",

@@ -25,6 +25,11 @@ describe("ADMIN_MENU_KEYS", () => {
     expect(ADMIN_MENU_KEYS as readonly string[]).not.toContain("refunds");
   });
 
+  test("ADM: 프리미엄 회원 지정 키는 프리미엄 상담 신청 내역 바로 뒤에 있다", () => {
+    const at = ADMIN_MENU_KEYS.indexOf("premiumConsults");
+    expect(ADMIN_MENU_KEYS[at + 1]).toBe("premiumDesignations");
+  });
+
   test("별칭 메뉴와 대상 메뉴가 함께 있다", () => {
     expect(ADMIN_MENU_KEYS).toEqual(
       expect.arrayContaining(["memberPurge", "memberPurgeLogs", "tenants"]),

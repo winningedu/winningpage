@@ -14,6 +14,7 @@ import {
   reportIdParams,
   reportListQuery,
 } from "@winning/shared/growth-report/contract.js";
+import { readPage } from "#api/_lib/db/readPage.js";
 import { parseListQuery } from "#api/_lib/growth/ops/list.js";
 import {
   REPORT_COLUMNS,
@@ -78,22 +79,27 @@ export const growthReports = adminFactory
       }
     }
 
-    let query = db
-      .from("growth_reports")
-      .select(REPORT_COLUMNS, { count: "exact" });
-    if (status) query = query.eq("status", status);
-    if (profileIds) query = query.in("profile_id", profileIds);
-
-    const from = (page - 1) * pageSize;
-    const { data, error, count } = await query
-      .order("last_activity_at", { ascending: false })
-      .order("id", { ascending: false })
-      .range(from, from + pageSize - 1);
-    if (error) throw new Error(`growth_reports 조회 실패: ${error.message}`);
+    const read = (from: number, to: number) => {
+      let query = db
+        .from("growth_reports")
+        .select(REPORT_COLUMNS, { count: "exact" });
+      if (status) query = query.eq("status", status);
+      if (profileIds) query = query.in("profile_id", profileIds);
+      return query
+        .order("last_activity_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to);
+    };
+    const { items, total } = await readPage<ReportListRow>(
+      read,
+      page,
+      pageSize,
+      "growth_reports 조회 실패",
+    );
 
     return c.json({
-      items: await toReportItems(db, (data ?? []) as ReportListRow[]),
-      total: count ?? 0,
+      items: await toReportItems(db, items),
+      total,
       page,
       pageSize,
     } satisfies GrowthReportsPage);

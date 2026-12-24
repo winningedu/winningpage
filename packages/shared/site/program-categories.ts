@@ -3,6 +3,9 @@
 
 import { z } from "zod";
 
+/** 노출 대상 "본사"(일반 고객). tenants 에는 없는 값이다. */
+export const HQ_TARGET_ID = "00000000-0000-0000-0000-000000000000";
+
 export const programCategoriesItem = z.looseObject({
   created_at: z.string().nullable(),
   description: z.string().nullable(),
@@ -15,6 +18,7 @@ export const programCategoriesItem = z.looseObject({
   name: z.string(),
   sort_order: z.number().nullable(),
   tenant_id: z.string().nullable().exactOptional(),
+  tenant_ids: z.array(z.string()).nullable().exactOptional(),
   updated_at: z.string().nullable(),
 });
 

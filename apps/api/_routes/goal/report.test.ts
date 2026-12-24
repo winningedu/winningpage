@@ -1,6 +1,6 @@
 // apps/api/_routes/goal/report.ts 순수 함수 검증 — advice.test.ts와 동일 방침: DB I/O가 있는 핸들러
 // 전체(openGoalSession/checkLinkedPair/buildGrowthReport 등)는 여기서 돌리지 않고,
-// 분리 가능한 순수 함수(snapshotBounds)와 요청 형식, 응답 계약을 검증한다. studentId 분기의 실제 인증·
+// 분리 가능한 순수 함수(snapshotBounds)와 요청 형식, 응답 계약, 학부모 판정을 검증한다. studentId 분기의 실제 인증,
 // 권한 게이트(본인 조회 200 / 연결된 자녀 200 / 미연결 403 NOT_LINKED)는 로컬 스택
 // QA로 확인한다(다른 goal 라우트도 같은 컨벤션 — 핸들러 단위 테스트 파일이 없다).
 
@@ -19,6 +19,8 @@ const repo = vi.hoisted(() => ({
   student: {} as Record<string, unknown>,
   timeZone: "Asia/Seoul",
   linked: true,
+  // 요청자가 그 연결의 학부모인지. 연결은 양방향이라 자녀가 학부모 것을 열 수도 있다.
+  requesterIsParent: true,
   // 읽기가 함께 시작하는지 보려고 어떤 읽기를 풀기 전까지 붙잡아 둔다.
   studentHold: null as Promise<void> | null,
   recordsHold: null as Promise<void> | null,
@@ -27,11 +29,26 @@ const repo = vi.hoisted(() => ({
   logCalls: 0,
   earliestCalls: 0,
   directionRows: [] as Record<string, unknown>[],
+  // 학부모 판정 DB 함수의 응답과 받은 인자. 프리미엄이 아닌 학생에게는 늘 참이다.
+  verdict: { data: true, error: null } as {
+    data: boolean | null;
+    error: { message: string } | null;
+  },
+  judged: [] as unknown[],
+}));
+
+vi.mock("#api/_lib/growth/report/parentAccess.js", () => ({
+  isParentOfChild: async () => repo.requesterIsParent,
 }));
 
 vi.mock("#api/_lib/goal/repo.js", () => ({
   openGoalSession: async () => ({
-    supabaseAdmin: {},
+    supabaseAdmin: {
+      rpc: async (name: string, args: unknown) => {
+        repo.judged.push({ name, args });
+        return repo.verdict;
+      },
+    },
     profileId: "student-1",
     allowed: true,
   }),
@@ -202,6 +219,97 @@ describe("리포트 요청 형식과 응답", () => {
     expect(reportResponse.parse(r.body)).toMatchObject({
       report: { activePeriod: "2026-11-23" },
     });
+  });
+});
+
+describe("학부모 판정", () => {
+  const CHILD = "123e4567-e89b-12d3-a456-426614174000";
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-24T03:00:00Z"));
+    repo.linked = true;
+    repo.requesterIsParent = true;
+    repo.verdict = { data: true, error: null };
+    repo.judged = [];
+    repo.timeZone = "Asia/Seoul";
+    repo.student = {
+      onboarded_at: "2026-10-01T00:00:00Z",
+      status: "active",
+      actual_start_date: "2026-11-04",
+    };
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test.each([
+    [
+      { type: "weekly", period: "2026-11-11" },
+      "2026-11-08T15:00:00.000Z",
+      "2026-11-15T14:59:59.999Z",
+    ],
+    [
+      { type: "monthly" },
+      "2026-10-31T15:00:00.000Z",
+      "2026-11-30T14:59:59.999Z",
+    ],
+  ])(
+    "%o 는 요청한 기간을 학생 시간대의 시각 구간으로 넘긴다",
+    async (query, from, to) => {
+      const r = await callGoal("report", {
+        query: { ...query, studentId: CHILD },
+      });
+      expect(r.status).toBe(200);
+      expect(repo.judged).toEqual([
+        {
+          name: "fn_premium_parent_can_view",
+          args: {
+            p_parent: "student-1",
+            p_student: CHILD,
+            p_from: from,
+            p_to: to,
+          },
+        },
+      ]);
+    },
+  );
+
+  test("판정이 참이면 학생 본인이 받는 리포트와 같다", async () => {
+    const self = await callGoal("report", { query: { type: "weekly" } });
+    expect(repo.judged).toEqual([]);
+    const parent = await callGoal("report", {
+      query: { type: "weekly", studentId: CHILD },
+    });
+    expect(parent.body).toEqual(self.body);
+  });
+
+  test("판정이 거짓이면 403 이고 리포트가 없다", async () => {
+    repo.verdict = { data: false, error: null };
+    const r = await callGoal("report", {
+      query: { type: "weekly", studentId: CHILD },
+    });
+    expect(r.status).toBe(403);
+    expect(r.body).toMatchObject({ code: "FORBIDDEN" });
+    expect(r.body).not.toHaveProperty("report");
+  });
+
+  test("연결된 자녀가 학부모의 리포트를 열면 판정하지 않는다", async () => {
+    repo.requesterIsParent = false;
+    repo.verdict = { data: false, error: null };
+    const r = await callGoal("report", {
+      query: { type: "weekly", studentId: CHILD },
+    });
+    expect(r.status).toBe(200);
+    expect(repo.judged).toEqual([]);
+  });
+
+  test("판정 조회가 실패하면 500 이다", async () => {
+    repo.verdict = { data: null, error: { message: "down" } };
+    const r = await callGoal("report", {
+      query: { type: "weekly", studentId: CHILD },
+    });
+    expect(r.status).toBe(500);
   });
 });
 

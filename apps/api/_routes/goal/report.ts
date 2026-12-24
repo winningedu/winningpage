@@ -19,6 +19,7 @@
 // 읽기 전용이고 buildGrowthReport 내부는 전부 조회(fetch*)뿐이라 건너뛸 부수효과가 없다
 // (direction 전용 ensureDirectionReports의 저장은 direction 자체가 막혀 있어 자연히
 // 도달하지 않는다).
+// 승인된 쌍이어도 요청한 기간에 대해 fn_premium_parent_can_view 가 거짓이면 403 FORBIDDEN 이다.
 //
 // 집계 산술은 전부 packages/core/goal/report/aggregate.js(순수 함수, supabase 미의존)에
 // 있다, 이 파일은 DB 조회(apps/api/_lib/goal/repo.ts), aggregate.js 입력 조립,
@@ -31,10 +32,15 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { startEarly } from "@winning/core/concurrency/startEarly.js";
-import { toNum } from "@winning/core/goal/report/aggregate.js";
+import {
+  resolveMonthlyPeriod,
+  resolveWeeklyPeriod,
+  toNum,
+} from "@winning/core/goal/report/aggregate.js";
 import { ymdIn } from "@winning/core/time/day.js";
 import { GOAL_ERROR } from "@winning/shared/goal/contract.js";
 import { reportQuery } from "@winning/shared/goal/report.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import {
   buildGoalDirectionReport,
   formatSubjectBadge,
@@ -44,7 +50,7 @@ import {
   directionReportDocumentSchema,
   type ReportKind,
 } from "#api/_lib/goal/directionReportSchema.js";
-import { buildGrowthReport } from "#api/_lib/goal/growthReport.js";
+import { buildGrowthReport, periodSpan } from "#api/_lib/goal/growthReport.js";
 import { goalFail } from "#api/_lib/goal/problem.js";
 import {
   checkLinkedPair,
@@ -57,10 +63,12 @@ import {
   saveGoalDirectionReport,
 } from "#api/_lib/goal/repo.js";
 import type { ReportStudent } from "#api/_lib/goal/types.js";
+import { isParentOfChild } from "#api/_lib/growth/report/parentAccess.js";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, problemResponse } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
+import { canParentView } from "#api/_lib/premium/parentView.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
 
 type ReportTrack = "naesin" | "jeongsi";
@@ -287,6 +295,32 @@ export const report = userFactory
           return goalFail(c, 500, { detail: "저장된 리포트를 읽지 못했어요." });
         }
         return c.json({ report });
+      }
+
+      // 학부모는 요청한 기간의 자료를 볼 수 있는지 판정받는다. 실패하면 아래 catch 가 500 으로 답한다.
+      // 위의 연결 확인은 양방향이라 자녀가 학부모 것을 여는 경우는 판정하지 않는다.
+      if (
+        profileId !== requesterId &&
+        (await isParentOfChild(supabaseAdmin, requesterId, profileId))
+      ) {
+        const period =
+          type === "monthly"
+            ? resolveMonthlyPeriod(query.period, nowYmd)
+            : resolveWeeklyPeriod(query.period, nowYmd);
+        const visible = await canParentView(
+          supabaseAdmin,
+          requesterId,
+          profileId,
+          periodSpan(period, timeZone),
+        );
+        if (!visible) {
+          return problemResponse(
+            c,
+            403,
+            "이 리포트는 학부모에게 공개되지 않아요.",
+            PROBLEM_CODE.FORBIDDEN,
+          );
+        }
       }
 
       const report = await buildGrowthReport({

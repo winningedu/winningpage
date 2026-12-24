@@ -312,6 +312,49 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+describe("W9 학년 없는 회원", () => {
+  it("학년 선택에 학년 없음을 두고, 고르면 학년 없는 학생으로 바꾼다", async () => {
+    const member = picker({
+      studentId: "s4",
+      name: "최지우",
+      grade: null,
+      classId: "cm",
+      className: "다",
+    });
+    stubPage(
+      {
+        "GET /api/console/coaching?studentId=s4": {
+          body: coaching({
+            student: { ...coaching().student, id: "s4", grade: null },
+          }),
+        },
+      },
+      homeroomMe,
+      [...STUDENTS, member],
+    );
+    const { router } = renderRoutes(routes, "/teacher/coaching");
+    await screen.findByText("2학년 3반 1번");
+
+    const grade = screen.getByLabelText("학년") as HTMLSelectElement;
+    expect(Array.from(grade.options, (o) => o.textContent)).toEqual([
+      "2학년",
+      "학년 없음",
+    ]);
+    fireEvent.change(grade, { target: { value: "none" } });
+
+    await vi.waitFor(() =>
+      expect(router.state.location.search).toBe("?studentId=s4"),
+    );
+    await vi.waitFor(() => expect(grade.value).toBe("none"));
+    expect(
+      Array.from(
+        (screen.getByLabelText("이름") as HTMLSelectElement).options,
+        (o) => o.textContent,
+      ),
+    ).toEqual(["최지우"]);
+  });
+});
+
 describe("W9 개인종합코칭 기본", () => {
   it("처음 열 학생의 코칭을 보여 주고 주소에 학생을 적는다", async () => {
     stubPage();

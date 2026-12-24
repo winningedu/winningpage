@@ -39,6 +39,7 @@ import {
 } from "@winning/shared/qna/uploads.js";
 import { CONSULT_ALERT_RECIPIENTS_KEY } from "#api/_lib/consult/notify.js";
 import { SUPABASE_PAGE_ROWS } from "#api/_lib/db/pageRows.js";
+import { readPage } from "#api/_lib/db/readPage.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import {
@@ -499,16 +500,25 @@ export const qna = adminFactory
   .get("/posts", listGuard, validate("query", adminListQuery), async (c) => {
     const { kind, status, page } = c.req.valid("query");
     const db = c.var.supabaseAdmin;
-    const from = (page - 1) * QNA_PAGE_SIZE;
-    let query = db.from("qna_posts").select(LIST_COLUMNS, { count: "exact" });
-    if (kind) query = query.eq("kind", kind);
-    if (status) query = query.eq("status", status);
-    const { data, error, count } = await query
-      .order("created_at", { ascending: false })
-      .order("number", { ascending: false })
-      .range(from, from + QNA_PAGE_SIZE - 1);
-    if (error) dbFailure(error);
-    const rows = (data ?? []) as PostColumns[];
+    const read = async (from: number, to: number) => {
+      let query = db.from("qna_posts").select(LIST_COLUMNS, { count: "exact" });
+      if (kind) query = query.eq("kind", kind);
+      if (status) query = query.eq("status", status);
+      const result = await query
+        .order("created_at", { ascending: false })
+        .order("number", { ascending: false })
+        .range(from, to);
+      // 범위 오류는 readPage 가 건수를 다시 읽는다.
+      if (result.error && result.error.code !== "PGRST103")
+        dbFailure(result.error);
+      return result;
+    };
+    const { items: rows, total } = await readPage<PostColumns>(
+      read,
+      page,
+      QNA_PAGE_SIZE,
+      "qna posts",
+    );
 
     const names = await adminNames(
       db,
@@ -533,7 +543,7 @@ export const qna = adminFactory
           : null,
         createdAt: new Date(row.created_at).toISOString(),
       })),
-      total: count ?? 0,
+      total,
       page,
       pageSize: QNA_PAGE_SIZE,
     } satisfies AdminQnaList);

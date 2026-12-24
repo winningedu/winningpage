@@ -10,6 +10,8 @@ export interface TenantInfo {
   timeZone: string;
   orgType: string | null;
   isCatchAll: boolean;
+  /** 위닝에듀 프리미엄 기관(tenants.product_kind). */
+  isPremium: boolean;
 }
 
 export interface ClassInfo {
@@ -95,7 +97,7 @@ export async function loadTenant(
 ): Promise<TenantInfo> {
   const { data, error } = await admin
     .from("tenants")
-    .select("school_year, time_zone, org_type, is_catch_all")
+    .select("school_year, time_zone, org_type, is_catch_all, product_kind")
     .eq("id", tenantId)
     .maybeSingle();
   if (error || !data) throw new Error("tenant lookup failed");
@@ -104,6 +106,7 @@ export async function loadTenant(
     timeZone: data.time_zone,
     orgType: data.org_type,
     isCatchAll: data.is_catch_all === true,
+    isPremium: data.product_kind === "프리미엄",
   };
 }
 

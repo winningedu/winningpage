@@ -22,6 +22,7 @@ export const meResponseSchema = z.object({
     code: z.string(),
     name: z.string(),
     orgType: z.string(),
+    isPremium: z.boolean(),
   }),
   teacher: z
     .object({

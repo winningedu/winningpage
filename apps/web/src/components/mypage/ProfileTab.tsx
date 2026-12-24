@@ -43,6 +43,7 @@ import {
   useUpdateProfile,
 } from "@/lib/mypage/hooks";
 import { linkCodeLabel } from "@/lib/parentLink";
+import { timeZoneOptions } from "@/lib/timeZones";
 
 interface ProfileUser {
   id: string;
@@ -107,14 +108,6 @@ const PARENT_GUIDE_LINKS = [
 
 const ROW_BOX_CLASS =
   "flex h-13 items-center rounded-xl border border-line px-5 text-base text-ink";
-
-// 시간대 선택지: 브라우저가 아는 IANA 이름. UTC 와 현재 값이 목록에 없으면 더한다.
-function timeZoneOptions(current: string): string[] {
-  const names = new Set(Intl.supportedValuesOf("timeZone"));
-  names.add("UTC");
-  if (current) names.add(current);
-  return [...names].sort();
-}
 
 const BIRTH_DATE_PAST_ONLY = "생년월일은 오늘 이전 날짜로 입력해 주세요.";
 

@@ -18,6 +18,7 @@ import {
 } from "@winning/shared/qna/posts.js";
 import type { z } from "zod";
 import { notifyConsultReceived } from "#api/_lib/consult/notify.js";
+import { readPage } from "#api/_lib/db/readPage.js";
 import { baseFactory } from "#api/_lib/hono/factory.js";
 import {
   methodNotAllowed,
@@ -198,30 +199,39 @@ export const posts = baseFactory
       );
     }
 
-    let query = c.var
-      .supabaseAdmin()
-      .from("qna_posts")
-      .select(QNA_POST_COLUMNS, { count: "exact" })
-      .is("deleted_at", null)
-      .order("created_at", { ascending: false })
-      .range((page - 1) * QNA_PAGE_SIZE, page * QNA_PAGE_SIZE - 1);
-    if (kind) query = query.eq("kind", kind);
-    if (mine && uid) query = query.eq("author_id", uid);
-    // 미게시 글은 본인에게만(결정 34). 개수와 쪽이 맞도록 서버에서 거른다. or() 에는 고정된 열 조건과 회원 id(uuid)만 넣는다.
-    query = uid
-      ? query.or(`hidden_at.is.null,author_id.eq.${uid}`)
-      : query.is("hidden_at", null);
-    // 비밀글도 제목 검색에 포함한다(결정 33).
-    if (q) query = query.ilike("title", `%${escapeIlikeForOr(q)}%`);
-    const { data, error, count } = await query;
-    // 끝을 넘은 쪽은 PostgREST 가 범위 오류(PGRST103)로 답한다. 빈 목록으로 돌려준다.
-    if (error && error.code !== OUT_OF_RANGE) throw qnaDbError(error);
+    const read = async (from: number, to: number) => {
+      let query = c.var
+        .supabaseAdmin()
+        .from("qna_posts")
+        .select(QNA_POST_COLUMNS, { count: "exact" })
+        .is("deleted_at", null)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to);
+      if (kind) query = query.eq("kind", kind);
+      if (mine && uid) query = query.eq("author_id", uid);
+      // 미게시 글은 본인에게만(결정 34). 개수와 쪽이 맞도록 서버에서 거른다. or() 에는 고정된 열 조건과 회원 id(uuid)만 넣는다.
+      query = uid
+        ? query.or(`hidden_at.is.null,author_id.eq.${uid}`)
+        : query.is("hidden_at", null);
+      // 비밀글도 제목 검색에 포함한다(결정 33).
+      if (q) query = query.ilike("title", `%${escapeIlikeForOr(q)}%`);
+      const result = await query;
+      // 오류는 코드만 남긴다. 범위 오류는 readPage 가 건수를 다시 읽는다.
+      if (result.error && result.error.code !== OUT_OF_RANGE)
+        throw qnaDbError(result.error);
+      return result;
+    };
+    const { items, total } = await readPage<QnaPost>(
+      read,
+      page,
+      QNA_PAGE_SIZE,
+      "qna posts",
+    );
 
     return c.json({
-      items: ((data as QnaPost[] | null) ?? []).map((row) =>
-        toListItem(row, uid),
-      ),
-      total: count ?? 0,
+      items: items.map((row) => toListItem(row, uid)),
+      total,
       page,
       pageSize: QNA_PAGE_SIZE,
     } satisfies z.output<typeof postListSchema>);

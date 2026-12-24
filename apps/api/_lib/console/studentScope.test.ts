@@ -264,6 +264,64 @@ describe("loadScopedStudents includeExtra", () => {
   });
 });
 
+describe("loadScopedStudents and a student without a grade (premium member)", () => {
+  const ADMIN: ConsoleActor = {
+    ...HOMEROOM,
+    kind: "school_admin",
+    classIds: [],
+  };
+  const withMember = () => {
+    const tables = world();
+    tables.classes = [
+      klass("c1", "1반"),
+      klass("c2", "2반"),
+      { ...klass("cm", "다학년"), grade: null },
+    ];
+    tables.student_enrollments?.push({
+      id: "e-s-member",
+      tenant_id: "t1",
+      student_id: "s-member",
+      school_year: 2026,
+      status: "active",
+      grade: null,
+      class_id: "cm",
+      number: 3,
+    });
+    return tables;
+  };
+
+  test("lists the student last with a null grade", async () => {
+    const students = await loadScopedStudents(fakeAdmin(withMember()), ADMIN);
+
+    expect(students.map((s) => [s.studentId, s.grade])).toEqual([
+      ["s-own", "중1"],
+      ["s-other", "중1"],
+      ["s-member", null],
+    ]);
+  });
+
+  test("screens that filter by grade leave the student out", async () => {
+    const admin = fakeAdmin(withMember());
+
+    const byGrade = await loadScopedStudents(admin, ADMIN, { grade: "중1" });
+    const byGrades = await loadScopedStudents(admin, ADMIN, {
+      grades: ["중1"],
+    });
+
+    expect(byGrade.map((s) => s.studentId)).toEqual(["s-own", "s-other"]);
+    expect(byGrades.map((s) => s.studentId)).toEqual(["s-own", "s-other"]);
+  });
+
+  test("a non-premium tenant, where every classed student has a grade, gets the same list", async () => {
+    const students = await loadScopedStudents(fakeAdmin(world()), ADMIN);
+
+    expect(students.map((s) => [s.studentId, s.grade])).toEqual([
+      ["s-own", "중1"],
+      ["s-other", "중1"],
+    ]);
+  });
+});
+
 describe("requireScopedEnrollment includeExtra", () => {
   test("allows a teacher who only has the student as an extra class", async () => {
     const admin = fakeAdmin(world([extraRow("s-other", "c1")]));

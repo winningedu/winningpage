@@ -1,5 +1,8 @@
+import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { cutKeyword } from "@winning/shared/common/keyword.js";
 import { DEFAULT_PAGE_SIZE } from "@winning/shared/common/pagination.js";
-import { Edit3, Eye, Settings, Trash2, UploadCloud } from "lucide-react";
+import { Edit3, Eye, Settings, Trash2, UploadCloud, X } from "lucide-react";
 import type { ComponentType, FormEvent, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
@@ -12,7 +15,18 @@ import BlockEditor, {
 } from "@/components/editor/BlockEditor";
 import ColumnPreviewModal from "@/components/editor/ColumnPreviewModal";
 import Pager from "@/components/Pager";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  Combobox,
+  ComboboxChip,
+  ComboboxChips,
+  ComboboxChipsInput,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxItem,
+  ComboboxList,
+  useComboboxAnchor,
+} from "@/components/ui/combobox";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import {
@@ -56,7 +70,11 @@ import {
   normalizeArray,
   truncateText,
 } from "@/pages/admin/shared/csvExport";
-import type { FieldOption, ListFilter } from "@/pages/admin/types";
+import type {
+  FieldOption,
+  ListFilter,
+  OptionSearch,
+} from "@/pages/admin/types";
 
 interface AdminInputProps<T extends AdminRow = AdminRow> {
   field: AdminField<T>;
@@ -67,6 +85,19 @@ interface AdminInputProps<T extends AdminRow = AdminRow> {
   // exactOptionalPropertyTypes: 호출부(config.readOnly)가 boolean | undefined를
   // 그대로 넘기므로(생략이 아니라 명시적 undefined) undefined도 프로퍼티 타입에 포함한다.
   disabled?: boolean | undefined;
+}
+
+interface AdminMultiSelectProps {
+  field: AdminField;
+  value: unknown;
+  onChange: (key: string, value: string[]) => void;
+  disabled?: boolean | undefined;
+}
+
+interface AdminMultiSelectTextProps {
+  field: AdminField;
+  value: unknown;
+  lookupIds?: string[];
 }
 
 interface AdmissionDocFieldEditorProps<T extends AdminRow = AdminRow> {
@@ -152,6 +183,7 @@ type AdminFieldType =
   | "datetime"
   | "textarea"
   | "select"
+  | "multiSelect"
   | "checkbox"
   | "radioBoolean"
   | "image"
@@ -179,7 +211,12 @@ export interface AdminField<T extends AdminRow = AdminRow> {
   // select 선택지를 폼이 열릴 때 불러와야 하는 필드(예: tenants). 불러온 값이 options 를
   // 대체하고, 실패하면 빈 선택지로 둔다(저장된 값 자체는 건드리지 않는다).
   loadOptions?: () => Promise<AdminOption[]>;
-  // select 의 빈 값(value="") 항목 문구. 생략하면 "선택".
+  // multiSelect 의 선택지와 이름을 서버에 묻는다. 받은 것은 화면에서 다시 거르지 않는다.
+  searchOptions?: (
+    search: OptionSearch,
+    signal?: AbortSignal,
+  ) => Promise<AdminOption[]>;
+  // select 의 빈 값(value="") 항목 문구(생략하면 "선택"). multiSelect 는 아무것도 고르지 않았을 때 문구.
   emptyLabel?: string;
   rows?: number;
   placeholder?: string;
@@ -342,6 +379,159 @@ function optionLabelOf(option: AdminOption): string {
   return typeof option === "string" ? option : option.label;
 }
 
+const OPTION_SEARCH_DELAY_MS = 300;
+
+// 고른 값은 id 배열이다.
+function idsOf(value: unknown): string[] {
+  return Array.isArray(value) ? value : [];
+}
+
+function findName(options: AdminOption[] = [], id: string) {
+  const matched = options.find((option) => optionValueOf(option) === id);
+  return matched === undefined ? undefined : optionLabelOf(matched);
+}
+
+function optionSearchQuery(field: AdminField, search: OptionSearch) {
+  return {
+    queryKey: ["admin", "multiSelectOptions", field.key, search],
+    queryFn: ({ signal }: { signal: AbortSignal }) =>
+      field.searchOptions?.(search, signal) ?? [],
+    placeholderData: keepPreviousData,
+  };
+}
+
+// 저장된 id 의 이름. 조회 중에는 "..." 이고, 응답에 없거나(조회 권한 없음 등) 실패하면 id 를 그대로 보여 준다.
+function useOptionNames(field: AdminField, ids: string[]) {
+  const { data, isFetching } = useQuery({
+    ...optionSearchQuery(field, { ids }),
+    enabled: ids.length > 0,
+  });
+  return (id: string) => findName(data, id) ?? (isFetching ? "..." : id);
+}
+
+// 읽기 전용 화면과 목록 셀. lookupIds 를 주면 그 묶음으로 한 번에 묻는다(목록의 한 쪽).
+function AdminMultiSelectText({
+  field,
+  value,
+  lookupIds,
+}: AdminMultiSelectTextProps) {
+  const ids = idsOf(value);
+  const nameOf = useOptionNames(field, lookupIds ?? ids);
+  if (ids.length === 0) return field.emptyLabel ?? "-";
+  return ids.map(nameOf).join(", ");
+}
+
+export function AdminMultiSelect({
+  field,
+  value,
+  onChange,
+  disabled,
+}: AdminMultiSelectProps) {
+  const anchor = useComboboxAnchor();
+  const selected = idsOf(value);
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [term, setTerm] = useState("");
+  const typedTerm = cutKeyword(typed.trim());
+  useEffect(() => {
+    const timer = setTimeout(() => setTerm(typedTerm), OPTION_SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [typedTerm]);
+  const {
+    data: results = [],
+    isFetching,
+    isError,
+  } = useQuery({
+    ...optionSearchQuery(field, { q: term }),
+    enabled: open && typedTerm === term,
+  });
+  const emptyText =
+    isFetching || typedTerm !== term
+      ? "불러오는 중입니다."
+      : isError
+        ? "목록을 불러오지 못했습니다."
+        : "일치하는 항목이 없습니다.";
+  // 고른 항목의 이름은 검색어가 바뀌어 결과에서 빠져도 남는다.
+  const [picked, setPicked] = useState<Record<string, string>>({});
+  const storedName = useOptionNames(
+    field,
+    selected.filter((id) => !(id in picked)),
+  );
+  const labelOf = (id: string) =>
+    picked[id] ?? findName(results, id) ?? storedName(id);
+
+  function select(
+    next: string[],
+    details: { reason: string; cancel: () => void },
+  ) {
+    // Base UI 는 목록이 닫힌 채 Escape 를 누르면 선택을 모두 비운다.
+    if (details.reason === "escape-key") {
+      details.cancel();
+      return;
+    }
+    setPicked((previous) => ({
+      ...previous,
+      ...Object.fromEntries(
+        next.flatMap((id) => {
+          const name = findName(results, id);
+          return name === undefined ? [] : [[id, name]];
+        }),
+      ),
+    }));
+    onChange(field.key, next);
+  }
+
+  return (
+    <Combobox
+      multiple
+      items={results.map(optionValueOf)}
+      filter={null}
+      value={selected}
+      onValueChange={select}
+      onOpenChange={setOpen}
+      onInputValueChange={setTyped}
+      itemToStringLabel={labelOf}
+      disabled={disabled}
+      readOnly={Boolean(field.readOnly)}
+    >
+      <ComboboxChips ref={anchor} className="min-h-10 w-full">
+        {selected.map((id) => (
+          <ComboboxChip key={id} showRemove={false} className="pr-0">
+            {labelOf(id)}
+            <ComboboxPrimitive.ChipRemove
+              render={<Button variant="ghost" size="icon-xs" />}
+              className="-ml-1 opacity-50 hover:opacity-100"
+              aria-label={`${labelOf(id)} 삭제`}
+            >
+              <X className="pointer-events-none" />
+            </ComboboxPrimitive.ChipRemove>
+          </ComboboxChip>
+        ))}
+        <ComboboxChipsInput
+          aria-label={field.label}
+          placeholder={selected.length === 0 ? field.emptyLabel : undefined}
+          // Base UI 는 한글 조합 중에는 onInputValueChange 를 부르지 않는다.
+          onChange={(event) => setTyped(event.target.value)}
+          // 가리킨 선택지가 없으면 Base UI 가 Enter 를 폼 제출로 넘긴다. 대상 없이 저장하면 모두에게 노출된다.
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.preventDefault();
+          }}
+        />
+      </ComboboxChips>
+      <ComboboxContent anchor={anchor}>
+        <ComboboxEmpty>{emptyText}</ComboboxEmpty>
+        <ComboboxList>
+          {(id: string) => (
+            <ComboboxItem key={id} value={id}>
+              {labelOf(id)}
+            </ComboboxItem>
+          )}
+        </ComboboxList>
+      </ComboboxContent>
+    </Combobox>
+  );
+}
+
 function AdminInput<T extends AdminRow = AdminRow>({
   field,
   value,
@@ -363,6 +553,17 @@ function AdminInput<T extends AdminRow = AdminRow>({
         readOnly={readOnly}
         rows={field.rows || 5}
         className={`field-sizing-fixed resize-y font-mono text-xs md:text-xs leading-5 ${readOnly ? "bg-muted text-muted-foreground" : ""}`}
+      />
+    );
+  }
+
+  if (field.type === "multiSelect") {
+    return (
+      <AdminMultiSelect
+        field={field as AdminField}
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
       />
     );
   }
@@ -1267,10 +1468,17 @@ export function AdminForm<T extends AdminRow = AdminRow>({
                         />
                       ) : (
                         <div className="py-2 text-sm">
-                          {formatValue(
-                            form[field.key],
-                            field.type,
-                            field.options,
+                          {field.type === "multiSelect" ? (
+                            <AdminMultiSelectText
+                              field={field as AdminField}
+                              value={form[field.key]}
+                            />
+                          ) : (
+                            formatValue(
+                              form[field.key],
+                              field.type,
+                              field.options,
+                            )
                           )}
                         </div>
                       )
@@ -1998,6 +2206,16 @@ export function AdminTable<T extends AdminRow = AdminRow>({
                       formatListValue(row[column.key], column.type)
                     ) : column.type === "truncate" ? (
                       truncateText(row[column.key])
+                    ) : column.type === "multiSelect" ? (
+                      <AdminMultiSelectText
+                        field={column as AdminField}
+                        value={row[column.key]}
+                        lookupIds={[
+                          ...new Set(
+                            pageRows.flatMap((item) => idsOf(item[column.key])),
+                          ),
+                        ]}
+                      />
                     ) : column.emptyLabel &&
                       [null, undefined, ""].includes(row[column.key]) ? (
                       column.emptyLabel

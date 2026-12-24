@@ -203,6 +203,8 @@ describe("POST /api/admin/tenants/move-student", () => {
 
   test.each([
     ["WC096", 409, "PHONE_TAKEN"],
+    ["WC196", 409, "PREMIUM_DESIGNATED"],
+    ["WC197", 409, "PREMIUM_TENANT_ONLY"],
     ["WC080", 400, "GROUP_NOT_REGISTERED"],
     ["WC094", 403, "NOT_STUDENT"],
     ["WC099", 400, "SAME_TENANT"],

@@ -130,6 +130,7 @@ import LearningDiagnosisAdmin from "@/pages/admin/learning-diagnosis/LearningDia
 import MembersAdmin from "@/pages/admin/members/MembersAdmin";
 import MentorApplicationsAdmin from "@/pages/admin/mentor/MentorApplicationsAdmin";
 import PremiumBookAdmin from "@/pages/admin/premium-book/PremiumBookAdmin";
+import PremiumDesignationsAdmin from "@/pages/admin/premium-designations/PremiumDesignationsAdmin";
 import ProductAdmin from "@/pages/admin/products/ProductAdmin";
 import QnaPostsAdmin from "@/pages/admin/qna/QnaPostsAdmin";
 import RefundLedgerMenuBadge from "@/pages/admin/revenue/RefundLedgerMenuBadge";
@@ -428,6 +429,11 @@ const MENU_GROUPS: { title: string; items: AdminMenuItem[] }[] = [
         label: "프리미엄 상담 신청",
         section: "프리미엄",
       },
+      {
+        key: "premiumDesignations",
+        label: "프리미엄 회원 지정",
+        section: "프리미엄",
+      },
       // ⚠️ 멘토 3종은 콜멘토와 무관하게 이미 서비스 중이다(멘토 지원 접수 +
       //    멘토신청 랜딩). 콜멘토 보류에 휩쓸어 지우지 말 것.
       { key: "mentorApplications", label: "멘토 신청 내역", section: "멘토" },
@@ -595,6 +601,7 @@ const CUSTOM_COMPONENT_REGISTRY: Record<
   knowledgeEvals: EvalsAdmin,
   serviceCreditAdjust: ServiceCreditAdjustEntry,
   inquirySessions: InquirySessionsAdmin,
+  premiumDesignations: PremiumDesignationsAdmin,
   qnaPosts: QnaPostsAdmin,
   hqDashboard: HqDashboardAdmin,
   webAnalytics: WebAnalyticsAdmin,

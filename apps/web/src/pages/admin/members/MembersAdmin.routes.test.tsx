@@ -166,7 +166,9 @@ test("목록의 검색어와 회원 유형은 주소에 남고 주소에서 복�
   expect(screen.queryByRole("button", { name: "열기 김학생" })).toBeNull();
   expect(http.get).toHaveBeenCalledWith(
     "admin/members",
-    expect.objectContaining({ searchParams: { q: "이학", type: "parent" } }),
+    expect.objectContaining({
+      searchParams: { page: "1", q: "이학", type: "parent" },
+    }),
   );
 
   fireEvent.change(screen.getByLabelText("회원 검색"), {

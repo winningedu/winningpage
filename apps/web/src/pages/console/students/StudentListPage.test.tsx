@@ -971,6 +971,85 @@ describe("W6b 학생 정보 편집", () => {
     ).toBe(false);
   });
 
+  const mixed = {
+    classes: [
+      ...classes.classes,
+      {
+        id: "cm",
+        grade: null,
+        groupId: null,
+        groupName: null,
+        name: "다",
+        hasHomeroom: true,
+      },
+    ],
+  };
+  const classOptions = (dialog: HTMLElement) =>
+    within(within(dialog).getByLabelText("반"))
+      .getAllByRole("option")
+      .map((o) => o.textContent);
+
+  it("학년이 없는 일반 기관 학생은 학년을 먼저 고르게 한다", async () => {
+    stubPage({
+      "GET /api/console/classes": { body: mixed },
+      [LIST_URL]: {
+        body: listBody([student(1, { grade: null, classId: null })]),
+      },
+    });
+    const dialog = await openEdit();
+
+    expect(classOptions(dialog)).toEqual(["선택"]);
+    expect(within(dialog).getByText("학년을 먼저 골라 주세요")).toBeTruthy();
+
+    fireEvent.change(within(dialog).getByLabelText("학년"), {
+      target: { value: "고2" },
+    });
+
+    expect(classOptions(dialog)).toEqual(["선택", "3반", "5반", "다반"]);
+  });
+
+  it("학년이 없는 프리미엄 학생에게만 학년 없음을 두고 학년 없는 반으로 저장한다", async () => {
+    const calls = stubPage(
+      {
+        "GET /api/console/classes": { body: mixed },
+        [LIST_URL]: {
+          body: listBody([student(1, { grade: null, classId: "cm" })]),
+        },
+        [PATCH_URL]: { body: { enrollmentId: "e1", version: 2 } },
+      },
+      { ...homeroomMe, tenant: { ...homeroomMe.tenant, isPremium: true } },
+    );
+    const dialog = await openEdit();
+    expect(classOptions(dialog)).toEqual(["선택", "다반"]);
+    const grade = within(dialog).getByLabelText("학년") as HTMLSelectElement;
+
+    expect(grade.options[0]?.textContent).toBe("학년 없음");
+    expect(grade.value).toBe("");
+    fireEvent.change(within(dialog).getByLabelText("번호"), {
+      target: { value: "7" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
+
+    await waitFor(() =>
+      expect(calls.find((c) => c.key === PATCH_URL)?.body).toMatchObject({
+        grade: null,
+        classId: "cm",
+        number: 7,
+      }),
+    );
+  });
+
+  it("학년이 있는 학생의 학년 선택에는 학년 없음이 없다", async () => {
+    stubPage();
+    const dialog = await openEdit();
+
+    expect(
+      within(within(dialog).getByLabelText("학년")).queryByRole("option", {
+        name: "학년 없음",
+      }),
+    ).toBeNull();
+  });
+
   it("학년을 바꾸면 D-day 와 내신 기준 안내가 더해지고 저장은 막히지 않는다", async () => {
     stubPage();
     const dialog = await openEdit();

@@ -217,6 +217,18 @@ describe("PUT /api/admin/members/:id/tenant", () => {
       "이 학생은 올해 학적이 다른 기관에 있어요. 학생 기관 이동 화면에서 옮겨 주세요.",
     ],
     [
+      { code: "WC196", message: "designated" },
+      409,
+      "PREMIUM_DESIGNATED",
+      "지정을 먼저 해제하세요",
+    ],
+    [
+      { code: "WC197", message: "premium" },
+      409,
+      "PREMIUM_TENANT_ONLY",
+      "프리미엄 기관에는 지정으로만 들어갈 수 있어요.",
+    ],
+    [
       { code: "WC072", message: "denied" },
       403,
       "FORBIDDEN",

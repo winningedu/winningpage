@@ -44,6 +44,7 @@ export const enrollmentMe = userFactory
       return c.json({
         orgType: null,
         isCatchAll: false,
+        isPremium: false,
         enrollment: null,
         pending: null,
       } satisfies z.output<typeof meResponse>);
@@ -80,6 +81,7 @@ export const enrollmentMe = userFactory
     return c.json({
       orgType: tenant.orgType,
       isCatchAll: tenant.isCatchAll,
+      isPremium: tenant.isPremium,
       enrollment: row
         ? {
             schoolYear: row.school_year,

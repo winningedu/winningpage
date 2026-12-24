@@ -22,6 +22,7 @@ import {
 import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import type { z } from "zod";
 import { SECTION_PAGE_SIZE } from "#api/_lib/admin-sections/registry.js";
+import { readPage } from "#api/_lib/db/readPage.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
@@ -102,24 +103,29 @@ export const students = adminFactory
       }
     }
 
-    let query = db.from("goal_student_state").select("*", { count: "exact" });
-    if (idFilter) query = query.in("profile_id", idFilter);
-    if (filter === "awaiting_cuts") query = query.eq("status", "awaiting_cuts");
-    else if (filter === "paused") query = query.eq("status", "paused");
-    else if (filter === "noRecord") query = query.eq("record_count", 0);
-    // last_record_date 가 null 인 행은 걸리지 않는다(기록 0행은 noRecord 담당).
-    else if (filter === "noSubmitToday")
-      query = query.lt("last_record_date", today);
+    const read = (from: number, to: number) => {
+      let query = db.from("goal_student_state").select("*", { count: "exact" });
+      if (idFilter) query = query.in("profile_id", idFilter);
+      if (filter === "awaiting_cuts")
+        query = query.eq("status", "awaiting_cuts");
+      else if (filter === "paused") query = query.eq("status", "paused");
+      else if (filter === "noRecord") query = query.eq("record_count", 0);
+      // last_record_date 가 null 인 행은 걸리지 않는다(기록 0행은 noRecord 담당).
+      else if (filter === "noSubmitToday")
+        query = query.lt("last_record_date", today);
 
-    // 이 뷰에는 id 가 없고 awaiting_cuts 학생은 onboarded_at 이 전부 null 이라,
-    // 동점 처리축이 없으면 페이지 경계에서 행이 겹치거나 빠진다.
-    const { data, error, count } = await query
-      .order("onboarded_at", { ascending: false, nullsFirst: true })
-      .order("profile_id", { ascending: true })
-      .range((page - 1) * SECTION_PAGE_SIZE, page * SECTION_PAGE_SIZE - 1);
-    if (error) throw new Error("goal students list failed");
+      // 이 뷰에는 id 가 없고 awaiting_cuts 학생은 onboarded_at 이 전부 null 이라,
+      // 동점 처리축이 없으면 페이지 경계에서 행이 겹치거나 빠진다.
+      return query
+        .order("onboarded_at", { ascending: false, nullsFirst: true })
+        .order("profile_id", { ascending: true })
+        .range(from, to);
+    };
+    const { items, total } = await readPage<
+      NonNullable<Awaited<ReturnType<typeof read>>["data"]>[number]
+    >(read, page, SECTION_PAGE_SIZE, "goal students list failed");
 
-    const stateRows = (data ?? []).filter(
+    const stateRows = items.filter(
       (row): row is typeof row & { profile_id: string } =>
         row.profile_id !== null,
     );
@@ -127,7 +133,7 @@ export const students = adminFactory
     if (ids.length === 0) {
       return c.json({
         items: [],
-        total: count ?? 0,
+        total,
         searchTruncated,
       } satisfies ListBody);
     }
@@ -158,7 +164,7 @@ export const students = adminFactory
         student: studentById.get(row.profile_id) ?? null,
         profile: profileById.get(row.profile_id) ?? null,
       })),
-      total: count ?? 0,
+      total,
       searchTruncated,
     });
   })

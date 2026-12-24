@@ -336,3 +336,32 @@ test("청크로 감싼 검증 실패는 코드만 병기한 일반 안내를 보
     "등록 실패: 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요. (코드: VALIDATION_FAILED)",
   );
 });
+
+// 유일 index 는 아직 옛 열 tenant_id 를 알려 주고 필드 key 는 tenant_ids 다.
+test("tenant_ids 이름표만 있으면 tenant_id 중복에도 그 이름표를 보인다", () => {
+  const labels = buildFieldLabels({
+    fields: [{ key: "tenant_ids", label: "노출 대상" }],
+  });
+  const message = captureAlert(
+    {
+      code: "23505",
+      details:
+        "Key (tenant_id, lower(TRIM(BOTH FROM name)))=(x, y) already exists.",
+    },
+    labels,
+  );
+
+  expect(message).toContain("「노출 대상」");
+  expect(message).not.toContain("tenant_id");
+});
+
+test("tenant_id 이름표가 있으면 그대로 둔다", () => {
+  const labels = buildFieldLabels({
+    fields: [
+      { key: "tenant_id", label: "대상 기관" },
+      { key: "tenant_ids", label: "노출 대상" },
+    ],
+  });
+
+  expect(labels.tenant_id).toBe("대상 기관");
+});

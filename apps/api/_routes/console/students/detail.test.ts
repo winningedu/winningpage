@@ -258,6 +258,20 @@ describe("GET /api/console/students/detail", () => {
     expect(kit.state.inserts).toHaveLength(1);
   });
 
+  test("COM-012: 프리미엄 기관의 컨설턴트는 담당 반 학생만 열고 다른 반 학생은 404 다", async () => {
+    kit.state.rows.tenants = () => ({
+      school_year: 2026,
+      org_type: "학교",
+      product_kind: "프리미엄",
+    });
+    kit.state.actor = schoolAdminActor({
+      kind: "homeroom",
+      class_ids: ["c-A"],
+    });
+    expect((await get()).status).toBe(200);
+    expect((await get({ studentId: "s2" })).status).toBe(404);
+  });
+
   test("a student whose current school year row is not active (a graduate) is 404 and not logged", async () => {
     kit.state.rows.student_enrollments = (f) =>
       matchRows(

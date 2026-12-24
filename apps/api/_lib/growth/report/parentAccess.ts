@@ -18,12 +18,12 @@ export function isApprovedLink(
   return row?.status === "approved";
 }
 
-/** 연결된 자녀가 아니면 NotLinkedError, 조회 오류는 그대로 던진다. */
-export async function assertParentOfChild(
+/** parentUserId 가 childId 의 학부모로 승인됐는지. 방향이 있다. 조회 오류는 그대로 던진다. */
+export async function isParentOfChild(
   db: Db,
   parentUserId: string,
   childId: string,
-): Promise<void> {
+): Promise<boolean> {
   const { data, error } = await db
     .from("parent_child_links")
     .select("status")
@@ -32,5 +32,15 @@ export async function assertParentOfChild(
     .eq("status", "approved")
     .maybeSingle();
   if (error) throw new Error(`학부모 연결 조회 실패: ${error.message}`);
-  if (!isApprovedLink(data)) throw new NotLinkedError();
+  return isApprovedLink(data);
+}
+
+/** 연결된 자녀가 아니면 NotLinkedError, 조회 오류는 그대로 던진다. */
+export async function assertParentOfChild(
+  db: Db,
+  parentUserId: string,
+  childId: string,
+): Promise<void> {
+  if (!(await isParentOfChild(db, parentUserId, childId)))
+    throw new NotLinkedError();
 }

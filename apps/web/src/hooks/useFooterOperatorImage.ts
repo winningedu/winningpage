@@ -55,7 +55,7 @@ export function useFooterOperatorImage(): FooterOperatorImage | null {
   }, [tenantsError]);
 
   const rows = imagesQuery.data?.items;
-  const tenantIds = tenantsQuery.data;
+  const tenantIds = tenantsQuery.data?.ids;
   const image = useMemo(
     () => selectFooterOperatorImage(rows ?? [], tenantIds ?? []),
     [rows, tenantIds],

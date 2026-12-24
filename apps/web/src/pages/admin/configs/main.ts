@@ -11,6 +11,7 @@ import {
   mentorFormValidate,
   mentorRowToForm,
 } from "@/pages/admin/configs/mentorStrategiesForm";
+import { searchTenantOptions } from "@/pages/admin/configs/tenantSearch";
 import type { FieldOption } from "@/pages/admin/types";
 
 interface MainImageSpec {
@@ -30,10 +31,12 @@ interface MainColumn {
     | "boolean"
     | "imageList"
     | "truncate"
-    | "select";
+    | "select"
+    | "multiSelect";
   showFileName?: boolean;
   options?: FieldOption[];
   loadOptions?: () => Promise<FieldOption[]>;
+  searchOptions?: typeof searchTenantOptions;
   emptyLabel?: string;
 }
 
@@ -50,9 +53,11 @@ interface MainField {
     | "number"
     | "textarea"
     | "select"
+    | "multiSelect"
     | "multiImage";
   required?: boolean;
   loadOptions?: () => Promise<FieldOption[]>;
+  searchOptions?: typeof searchTenantOptions;
   emptyLabel?: string;
   readOnly?: boolean;
   help?: string;
@@ -452,7 +457,6 @@ export const mainConfigs: Record<string, MainConfig> = {
     order: "sort_order",
     homepage: true,
     guideText: `랜딩 '핵심 서비스'는 한 회원에게 보이는 카드(공통 카드와 그 회원의 기관 카드)를 9개(3×3)까지 권장합니다. 10개 이상이면 다음 행으로 자연히 이어집니다. 기관 카드는 공통 카드와 함께 보입니다. 설명 입력 시 줄바꿈(Enter)한 위치가 랜딩 카드에 그대로 반영됩니다. 카드 1개당 2~3줄 배치를 권장합니다. '프리미엄 배지'를 켜면 카드에 PREMIUM 배지가 표시됩니다.`,
-    formToPayload: bannerFormToPayload,
     columns: [
       { key: "name", label: "명칭" },
       { key: "description", label: "설명" },
@@ -460,11 +464,11 @@ export const mainConfigs: Record<string, MainConfig> = {
       { key: "icon_image_url", label: "카드 일러스트", type: "image" },
       { key: "icon", label: "아이콘" },
       {
-        key: "tenant_id",
+        key: "tenant_ids",
         label: "노출 대상",
-        type: "select",
+        type: "multiSelect",
         emptyLabel: "공통",
-        loadOptions: loadTenantOptions,
+        searchOptions: searchTenantOptions,
       },
       { key: "sort_order", label: "순서" },
       { key: "is_premium", label: "프리미엄 배지", type: "boolean" },
@@ -513,12 +517,12 @@ export const mainConfigs: Record<string, MainConfig> = {
       },
       { key: "sort_order", label: "순서", type: "number" },
       {
-        key: "tenant_id",
+        key: "tenant_ids",
         label: "노출 대상",
-        type: "select",
+        type: "multiSelect",
         emptyLabel: "공통",
-        loadOptions: loadTenantOptions,
-        help: "공통은 모두에게 노출하고, 기관을 고르면 그 기관 소속 회원에게만 노출합니다.",
+        searchOptions: searchTenantOptions,
+        help: "비워 두면 공통으로 모두에게 노출합니다. 본사를 고르면 로그인하지 않은 방문자와 소속 기관이 없는 회원에게, 기관을 고르면 그 기관의 소속 회원에게 노출합니다. 여러 곳을 함께 고를 수 있습니다.",
       },
       {
         key: "is_premium",

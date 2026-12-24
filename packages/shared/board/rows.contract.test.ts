@@ -80,11 +80,15 @@ describe("specialHighschoolCasesResponse", () => {
   it("id 를 요구하고 나머지 열은 그대로 둔다", () => {
     const parsed = specialHighschoolCasesResponse.parse({
       items: [{ id: "a", school_type: "자사고", year: 2026 }],
+      total: 1,
+      types: ["자사고"],
     });
     expect(parsed.items[0]?.year).toBe(2026);
     expect(
       specialHighschoolCasesResponse.safeParse({
         items: [{ school_type: "자사고" }],
+        total: 1,
+        types: [],
       }).success,
     ).toBe(false);
   });

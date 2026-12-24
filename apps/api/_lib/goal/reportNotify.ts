@@ -11,18 +11,30 @@
 //   없는 학생은 건너뛴다(누락은 로그로 남는다).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { mapBounded } from "@winning/core/concurrency/mapBounded.js";
 import {
   localHourIn,
   type ReportKind,
 } from "@winning/core/goal/reportResendPolicy.js";
 import { addDaysYmd, ymdIn } from "@winning/core/time/day.js";
+import {
+  canParentView,
+  type ParentViewSpan,
+} from "#api/_lib/premium/parentView.js";
 
 export interface ReportRecipient {
   studentProfileId: string;
   studentName: string;
   parentProfileId: string;
   parentPhone: string;
+  /** 학부모 판정을 읽지 못한 사유. 있으면 보내지 않고 실패로 남긴다. */
+  judgeError?: string;
 }
+
+const JUDGE_FAILED_REASON = "학부모 열람 대상을 확인하지 못해 보내지 않았어요.";
+
+// 수신자 판정을 함께 시작하는 한도.
+const JUDGE_CONCURRENCY = 10;
 
 /** 알림톡 발송 현지 시각(시). 일간 22시, 주간·월간 08시. */
 const SEND_HOUR = { daily: 22, weekly: 8, monthly: 8 } as const;
@@ -160,10 +172,14 @@ export function achievementRate(
  * 한 학생에 학부모가 둘 이상 연결돼 있으면 전부 반환한다(각각 한 통씩 간다).
  * 연결이 없거나 학부모 연락처가 비어 있으면 그 학생은 결과에 없다 — 호출부가
  * 건너뛴 수를 로그로 남긴다.
+ *
+ * spanOf 는 학생 시간대를 받아 보낼 자료의 시각 구간을 준다. 그 구간을 볼 수 없는 학부모
+ * (fn_premium_parent_can_view 거짓)는 결과에 없다.
  */
 export async function resolveParentRecipients(
   supabaseAdmin: SupabaseClient,
   studentProfileIds: string[],
+  spanOf: (timeZone: string) => ParentViewSpan | Promise<ParentViewSpan>,
 ): Promise<ReportRecipient[]> {
   if (studentProfileIds.length === 0) return [];
 
@@ -187,7 +203,7 @@ export async function resolveParentRecipients(
 
   const { data: profiles, error: profileError } = await supabaseAdmin
     .from("profiles")
-    .select("id, name, phone")
+    .select("id, name, phone, time_zone")
     .in("id", ids);
 
   if (profileError) {
@@ -196,23 +212,41 @@ export async function resolveParentRecipients(
 
   const byId = new Map((profiles || []).map((p) => [String(p.id), p]));
 
-  const recipients: ReportRecipient[] = [];
-  for (const link of links) {
-    const parent = byId.get(String(link.parent_id));
-    const student = byId.get(String(link.student_id));
-    const phone = String(parent?.phone || "").replace(/[^0-9]/g, "");
-    if (!parent || !student || !phone) continue;
+  const judgedLinks = await mapBounded(
+    links,
+    JUDGE_CONCURRENCY,
+    async (link): Promise<ReportRecipient | null> => {
+      const parent = byId.get(String(link.parent_id));
+      const student = byId.get(String(link.student_id));
+      const phone = String(parent?.phone || "").replace(/[^0-9]/g, "");
+      if (!parent || !student || !phone) return null;
 
-    recipients.push({
-      studentProfileId: String(link.student_id),
-      // 이름이 비어 있으면 문구의 v() 가 던져서 발송이 실패 로그로 남는다.
-      // 여기서 '학생' 같은 값으로 메우지 않는다 — 이름 없는 계정을 조용히
-      // 넘기면 데이터 결손을 영영 모른다.
-      studentName: String(student.name || ""),
-      parentProfileId: String(link.parent_id),
-      parentPhone: phone,
-    });
-  }
+      const recipient: ReportRecipient = {
+        studentProfileId: String(link.student_id),
+        // 이름이 비어 있으면 문구의 v() 가 던져서 발송이 실패 로그로 남는다.
+        // 여기서 '학생' 같은 값으로 메우지 않는다. 이름 없는 계정을 조용히
+        // 넘기면 데이터 결손을 영영 모른다.
+        studentName: String(student.name || ""),
+        parentProfileId: String(link.parent_id),
+        parentPhone: phone,
+      };
+      const span = await spanOf(student.time_zone);
+      try {
+        const visible = await canParentView(
+          supabaseAdmin,
+          recipient.parentProfileId,
+          recipient.studentProfileId,
+          span,
+        );
+        return visible ? recipient : null;
+      } catch (error) {
+        // 한 사람의 판정 실패로 나머지 발송이 멈추지 않는다. 이 사람에게는 보내지 않는다.
+        // 원문(DB 오류)은 관리자 응답까지 가므로 로그에만 남긴다.
+        console.error("[reportNotify] 학부모 판정 실패:", error);
+        return { ...recipient, judgeError: JUDGE_FAILED_REASON };
+      }
+    },
+  );
 
-  return recipients;
+  return judgedLinks.filter((recipient) => recipient !== null);
 }

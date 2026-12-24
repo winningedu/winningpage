@@ -32,6 +32,7 @@ const KIND_LABELS: Record<AccessLogKind, string> = {
   delete: "삭제",
   export: "출력",
   proxy: "대행",
+  studentEntry: "학생 계정 진입",
 };
 
 export function kindLabel(kind: AccessLogKind): string {
@@ -58,14 +59,41 @@ const ACCESS_LOG_ACTIONS = [
   "member_purge",
   "create",
   "delete",
+  "premium_designate",
+  "premium_release",
+  "premium_end_date",
+  "premium_contract_parent",
+  "premium_consent",
+  "premium_material_upload",
+  "student_entry_start",
+  "student_entry_end",
 ];
+
+// 프리미엄 동작은 구분만으로는 무엇을 했는지 알 수 없어 '내용' 칸에 이름을 붙인다.
+const PREMIUM_ACTION_LABELS: Record<string, string> = {
+  premium_designate: "지정",
+  premium_release: "지정 해제",
+  premium_end_date: "종료일 수정",
+  premium_contract_parent: "계약 학부모 변경",
+  premium_consent: "동의 기록 변경",
+  premium_material_upload: "자료 업로드",
+  student_entry_start: "학생 계정 진입 시작",
+  student_entry_end: "학생 계정 진입 종료",
+};
 
 /** admin_access_logs.action 을 구분으로 묶는다. 모르는 동작은 조회로 본다. */
 export function kindOf(action: string): AccessLogKind {
   if (action === "unmask") return "unmask";
   if (action === "export" || action === "download") return "export";
   if (action.startsWith("proxy_")) return "proxy";
-  if (action === "create") return "create";
+  if (action.startsWith("student_entry_")) return "studentEntry";
+  if (
+    action === "create" ||
+    action === "premium_designate" ||
+    action === "premium_material_upload"
+  ) {
+    return "create";
+  }
   if (action === "delete") return "delete";
   if (
     action === "update" ||
@@ -73,6 +101,7 @@ export function kindOf(action: string): AccessLogKind {
     action === "password_set" ||
     action === "teacher_import" ||
     action === "member_purge" ||
+    action.startsWith("premium_") ||
     action.startsWith("account_")
   ) {
     return "edit";
@@ -118,6 +147,7 @@ const MENU_LABELS: Record<string, string> = {
   members: "회원 목록",
   mentorApplications: "멘토 신청 내역",
   premiumConsults: "프리미엄 상담 신청 내역",
+  premiumDesignations: "프리미엄 회원 지정",
   qnaPosts: "온라인문의",
   revenue: "매출 및 결제",
   adminRoles: "관리자 권한 관리",
@@ -342,7 +372,7 @@ export function contentSummary(
   names?: AccessLogNames,
 ): string {
   const label = menuLabel(entry.resourceKey);
-  let detail = "";
+  let detail = PREMIUM_ACTION_LABELS[entry.action] ?? "";
   if (isAdminPermissionChange(entry)) {
     detail = adminDetail(entry.meta ?? {}, names);
   } else if (entry.action === "settings_change" && entry.meta) {

@@ -75,6 +75,19 @@ export const memberConfigs: Record<string, MemberConfig> = {
     columns: [],
   },
 
+  // 위닝에듀 프리미엄 회원 지정. 데이터는 /api/admin/premium-designations 가 주고
+  // apps/web/src/pages/admin/premium-designations 가 전부 그린다.
+  premiumDesignations: {
+    title: "프리미엄 회원 지정",
+    table: "premium_designations",
+    searchPlaceholder: "",
+    order: "created_at",
+    readOnly: true,
+    custom: true,
+    customComponentKey: "premiumDesignations",
+    columns: [],
+  },
+
   // 성장설계 회차 운영(growthReports): 회차 목록, 상세, 실패 회차 복구, 이용권 부여.
   // 데이터는 /api/admin/growth-* 가 합성해 내려주므로 제네릭 CRUD 가 아니라
   // custom 컴포넌트(apps/web/src/pages/admin/growth/GrowthReportsAdmin.tsx)가 전부 그린다.
@@ -237,7 +250,7 @@ export const memberConfigs: Record<string, MemberConfig> = {
   mentorApplications: {
     title: "멘토 신청 내역",
     table: "mentor_applications",
-    searchPlaceholder: "이름, 대학교, 휴대폰 검색",
+    searchPlaceholder: "이름, 대학교, 학과, 휴대폰 뒤 4자리 검색",
     order: "created_at",
     readOnly: true,
     custom: true,

@@ -53,7 +53,13 @@ import {
 
 beforeEach(() => {
   resetApi();
-  on("GET", BASE, { items: [app1, app2] });
+  // 검색은 서버가 한다.
+  on("GET", BASE, ({ searchParams }: { searchParams?: { q?: string } }) => {
+    const items = [app1, app2].filter((r) =>
+      r.name.includes(searchParams?.q ?? ""),
+    );
+    return { items, total: items.length };
+  });
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -81,16 +87,19 @@ test("검색 입력은 이름이 있고 입력하면 목록이 걸러지며 주�
     target: { value: "김지원" },
   });
 
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("button", { name: "열기 박서준" }),
+    ).not.toBeInTheDocument(),
+  );
   expect(
     screen.getByRole("button", { name: "열기 김지원" }),
   ).toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: "열기 박서준" }),
-  ).not.toBeInTheDocument();
   expect(router.state.location.search).toBe("?q=%EA%B9%80%EC%A7%80%EC%9B%90");
 });
 
 test("주소의 q 와 page 로 목록 상태를 되살린다", async () => {
+  on("GET", BASE, { items: [app2], total: 21 });
   renderMentor(`${PATH}?q=${encodeURIComponent("박서준")}&page=2`);
   expect(
     await screen.findByRole("button", { name: "열기 박서준" }),
@@ -141,7 +150,7 @@ test("처음 받는 동안에는 표 스켈레톤을 보이고 응답이 오면 
   expect(
     await screen.findByRole("status", { name: LIST_LABEL }),
   ).toBeInTheDocument();
-  release({ items: [app1] });
+  release({ items: [app1], total: 1 });
   expect(
     await screen.findByRole("button", { name: "열기 김지원" }),
   ).toBeInTheDocument();
@@ -177,7 +186,7 @@ test("캐시에 있는 목록으로 다시 들어오면 옛 행 대신 스켈레
     await screen.findByRole("status", { name: LIST_LABEL }),
   ).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "열기 김지원" })).toBeNull();
-  release({ items: [app2] });
+  release({ items: [app2], total: 1 });
   expect(
     await screen.findByRole("button", { name: "열기 박서준" }),
   ).toBeInTheDocument();
@@ -200,7 +209,7 @@ test("초기화를 누르면 스켈레톤을 보인 뒤 새 행을 보인다", a
     await screen.findByRole("status", { name: LIST_LABEL }),
   ).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "열기 김지원" })).toBeNull();
-  release({ items: [app2] });
+  release({ items: [app2], total: 1 });
   expect(
     await screen.findByRole("button", { name: "열기 박서준" }),
   ).toBeInTheDocument();

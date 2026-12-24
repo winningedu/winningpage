@@ -29,6 +29,7 @@ import { membersDetail } from "#api/_routes/admin/members-detail.js";
 import { mentorApplications } from "#api/_routes/admin/mentor-applications.js";
 import { mentorApplicationsDetail } from "#api/_routes/admin/mentor-applications-detail.js";
 import { premiumBook } from "#api/_routes/admin/premium-book.js";
+import { premiumDesignations } from "#api/_routes/admin/premium-designations.js";
 import { products } from "#api/_routes/admin/products.js";
 import { qna } from "#api/_routes/admin/qna.js";
 import { refundRequests } from "#api/_routes/admin/refund-requests.js";
@@ -84,6 +85,7 @@ export const admin = createAdminApp()
   .route("/mentor-applications", mentorApplications)
   .route("/mentor-applications", mentorApplicationsDetail)
   .route("/premium-book", premiumBook)
+  .route("/premium-designations", premiumDesignations)
   .route("/products", products)
   .route("/qna", qna)
   .route("/manual-refunds", manualRefunds)

@@ -42,7 +42,7 @@ beforeEach(() => {
   http.get.mockImplementation((path: string) => ({
     json: async (schema: { parse: (v: unknown) => unknown }) => {
       const routes: Record<string, unknown> = {
-        [BASE]: { items: [{ ...app1, ...MASKED }] },
+        [BASE]: { items: [{ ...app1, ...MASKED }], total: 1 },
         [`${BASE}/export`]: {
           items: [
             { ...app1, ...ORIGINAL },
@@ -77,8 +77,8 @@ describe("멘토 신청 연락처 원본", () => {
     expect(screen.queryByText(ORIGINAL.phone)).toBeNull();
   });
 
-  test("다운로드는 export 원본 중 화면에 걸러진 행만 내보낸다 (A5)", async () => {
-    renderMentor();
+  test("다운로드는 화면의 검색어로 받은 export 원본을 그대로 담는다 (A5)", async () => {
+    renderMentor(`${PATH}?q=kim`);
     await waitFor(() =>
       expect(
         screen.getByRole("button", { name: "엑셀 다운로드" }),
@@ -90,8 +90,12 @@ describe("멘토 신청 연락처 원본", () => {
     fireEvent.click(screen.getByRole("button", { name: "엑셀 다운로드" }));
 
     await waitFor(() => expect(csv.downloadCsv).toHaveBeenCalled());
+    expect(http.get).toHaveBeenCalledWith(`${BASE}/export`, {
+      searchParams: { q: "kim" },
+    });
     expect(csv.downloadCsv.mock.calls[0]?.[1]).toEqual([
       expect.objectContaining({ id: ID1, phone: ORIGINAL.phone }),
+      expect.objectContaining({ id: "other", phone: ORIGINAL.phone }),
     ]);
   });
 });

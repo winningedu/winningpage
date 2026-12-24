@@ -29,8 +29,9 @@ import {
   studentClassesOf,
   studentGradesOf,
   studentGroupsOf,
+  writableClasses,
 } from "@/pages/console/useClasses";
-import { useGradeLabel } from "@/pages/console/useConsoleMe";
+import { useGradeLabel, useIsPremium } from "@/pages/console/useConsoleMe";
 import { CONSOLE_LIST_KEY } from "@/pages/console/usePagedList";
 
 interface StudentEditDialogProps {
@@ -40,6 +41,7 @@ interface StudentEditDialogProps {
 }
 
 const GRADE_NOTICE = "학년이 바뀌면 목표관리 D-day와 내신 기준이 바뀌어요";
+const GRADE_REQUIRED_NOTICE = "학년을 먼저 골라 주세요";
 const NO_HOMEROOM_NOTICE =
   "옮길 반에는 담임 선생님이 없어요. 안내만 하고 그대로 반영해요";
 const GROUP_LABEL = "그룹(구분되어 있으면 입력, 없으면 빈칸)";
@@ -50,6 +52,7 @@ export default function StudentEditDialog({
   onClose,
 }: StudentEditDialogProps) {
   const gradeLabel = useGradeLabel();
+  const isPremium = useIsPremium();
   const toast = useToast();
   const queryClient = useQueryClient();
   // 처음 열 때의 값. 목록이 다시 불러와져도 입력값과 비교할 기준은 그대로다.
@@ -71,6 +74,9 @@ export default function StudentEditDialog({
   const [numberError, setNumberError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  // 일반 기관은 학년 없이 반을 쓸 수 없다.
+  const gradeRequired = grade === "" && !isPremium;
+  const writable = writableClasses(classes, grade, isPremium);
   const target = classes.find((c) => c.id === classId);
   const changed =
     grade !== initial.grade ||
@@ -131,10 +137,16 @@ export default function StudentEditDialog({
             variant="stacked"
             label="학년"
             value={grade}
-            options={studentGradesOf(classes).map((g) => ({
-              value: g,
-              label: gradeLabel(g),
-            }))}
+            options={[
+              // 학년 없음은 처음부터 비어 있는 학생에게만. 한 번 채운 학년은 창에서 비우지 않는다.
+              ...(initial.grade === ""
+                ? [{ value: "", label: "학년 없음" }]
+                : []),
+              ...studentGradesOf(classes).map((g) => ({
+                value: g,
+                label: gradeLabel(g),
+              })),
+            ]}
             onChange={(next) => {
               setGrade(next);
               // 다학년 학급은 학생의 학년이 바뀌어도 그대로 받으므로 고른 학급과 그룹을 지우지 않는다.
@@ -149,7 +161,7 @@ export default function StudentEditDialog({
             value={groupId}
             options={[
               { value: "", label: "그룹 없음" },
-              ...studentGroupsOf(classes, grade).map((g) => ({
+              ...studentGroupsOf(writable, grade).map((g) => ({
                 value: g.id,
                 label: g.name,
               })),
@@ -165,7 +177,7 @@ export default function StudentEditDialog({
             value={classId}
             options={[
               { value: "", label: "선택" },
-              ...studentClassesOf(classes, grade, groupId).map((c) => ({
+              ...studentClassesOf(writable, grade, groupId).map((c) => ({
                 value: c.id,
                 label: `${c.name}반`,
               })),
@@ -183,6 +195,7 @@ export default function StudentEditDialog({
             }}
           />
         </div>
+        {gradeRequired && <Notice tone="Info">{GRADE_REQUIRED_NOTICE}</Notice>}
         {grade !== initial.grade && <Notice tone="Info">{GRADE_NOTICE}</Notice>}
         {target && !target.hasHomeroom && (
           <Notice tone="Info">{NO_HOMEROOM_NOTICE}</Notice>
@@ -199,7 +212,12 @@ export default function StudentEditDialog({
           </Button>
           <Button
             type="button"
-            disabled={!changed || classId === "" || saveEnrollment.isPending}
+            disabled={
+              !changed ||
+              classId === "" ||
+              gradeRequired ||
+              saveEnrollment.isPending
+            }
             onClick={() => void save()}
             className="h-10 rounded-lg px-5 text-app-label font-semibold disabled:opacity-40"
           >

@@ -30,6 +30,14 @@ const ALL_ACTIONS = [
   "member_purge",
   "create",
   "delete",
+  "premium_designate",
+  "premium_release",
+  "premium_end_date",
+  "premium_contract_parent",
+  "premium_consent",
+  "premium_material_upload",
+  "student_entry_start",
+  "student_entry_end",
 ];
 
 describe("kindOf", () => {
@@ -43,6 +51,7 @@ describe("kindOf", () => {
         "delete",
         "export",
         "proxy",
+        "studentEntry",
       ]).toContain(kindOf(action));
     }
   });
@@ -64,6 +73,15 @@ describe("kindOf", () => {
     ["download", "출력"],
     ["proxy_start", "대행"],
     ["proxy_end", "대행"],
+    ["premium_designate", "등록"],
+    ["premium_release", "수정"],
+    ["premium_end_date", "수정"],
+    ["premium_contract_parent", "수정"],
+    ["premium_consent", "수정"],
+    ["premium_material_upload", "등록"],
+    // ADM-012: 본사 콘솔 대행과 다른 기록이라 따로 찾는다.
+    ["student_entry_start", "학생 계정 진입"],
+    ["student_entry_end", "학생 계정 진입"],
   ])("%s 는 %s", (action, label) => {
     expect(kindLabel(kindOf(action))).toBe(label);
   });
@@ -76,7 +94,11 @@ describe("actionsOfKind", () => {
   });
 
   test("등록과 삭제 구분은 각자의 동작만 돌려준다", () => {
-    expect(actionsOfKind("create")).toEqual(["create"]);
+    expect(actionsOfKind("create")).toEqual([
+      "create",
+      "premium_designate",
+      "premium_material_upload",
+    ]);
     expect(actionsOfKind("delete")).toEqual(["delete"]);
   });
 });
@@ -121,6 +143,26 @@ describe("menuLabel", () => {
 });
 
 describe("contentSummary", () => {
+  test.each([
+    ["premium_designate", "지정"],
+    ["premium_release", "지정 해제"],
+    ["premium_end_date", "종료일 수정"],
+    ["premium_contract_parent", "계약 학부모 변경"],
+    ["premium_consent", "동의 기록 변경"],
+    ["premium_material_upload", "자료 업로드"],
+    ["student_entry_start", "학생 계정 진입 시작"],
+    ["student_entry_end", "학생 계정 진입 종료"],
+  ])("프리미엄 동작 %s 는 메뉴 뒤에 %s 를 붙인다", (action, name) => {
+    expect(
+      contentSummary({
+        action,
+        resourceKey: "premiumDesignations",
+        rowCount: null,
+        meta: null,
+      }),
+    ).toBe(`프리미엄 회원 지정 (${name})`);
+  });
+
   test("설정 변경은 프로그램, 항목, 이전 값과 바뀐 값을 풀어 쓴다", () => {
     expect(
       contentSummary({

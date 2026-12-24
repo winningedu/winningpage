@@ -57,6 +57,8 @@ const AUDIT_EXPECTATIONS: Record<string, string> = {
   "admin/tenants-purge.ts": AUDIT_OFF,
   "admin/tenants-school-admins.ts": AUDIT_OFF,
   "admin/tenants-students.ts": AUDIT_OFF,
+  // 쓰기는 DB 함수가 감사 행을 남겨 끄고, 원본 휴대폰 열람(GET /:id/contact)은 마스킹 해제로 남긴다.
+  "admin/premium-designations.ts": 'audit: { action: "unmask" }',
   // 발급 회수, 사용 이력 무효화 둘 다 기존 행을 바꾼다.
   "admin/coupons.ts": 'audit: { action: "update" }',
   // 검토 완료(POST /:key/:id/reviewed)만 기존 행을 바꾸는 수정으로 남긴다.

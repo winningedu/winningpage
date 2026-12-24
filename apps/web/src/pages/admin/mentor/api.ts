@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  mentorApplicationExportSchema,
   mentorApplicationListSchema,
   mentorApplicationSchema,
 } from "@winning/shared/mentor-application/contract.js";
@@ -15,17 +16,23 @@ import { api } from "@/lib/http/client";
 import { toastError } from "@/pages/admin/shared/adminToast";
 export const keys = {
   all: ["admin", "mentor-applications"] as const,
-  list: () => [...keys.all, "list"] as const,
+  lists: () => [...keys.all, "list"] as const,
+  list: (q: string, page: number) => [...keys.lists(), q, page] as const,
   detail: (id: string) => [...keys.all, "detail", id] as const,
 };
 
 const BASE = "admin/mentor-applications";
 
-export function useMentorApplicationList() {
+export function useMentorApplicationList(q: string, page: number) {
   return useQuery({
-    queryKey: keys.list(),
+    queryKey: keys.list(q, page),
     queryFn: ({ signal }) =>
-      api.get(BASE, { signal }).json(mentorApplicationListSchema),
+      api
+        .get(BASE, { signal, searchParams: { ...(q && { q }), page } })
+        .json(mentorApplicationListSchema),
+    // 새 결과가 올 때까지 이전 쪽을 남긴다. 빈 결과(없는 쪽)는 남기지 않는다.
+    placeholderData: (previous) =>
+      previous?.items.length ? previous : undefined,
   });
 }
 
@@ -44,7 +51,7 @@ export function useMentorApplication(id: string) {
 /** 목록을 비우고 다시 받는다. 사용자가 직접 누른 초기화는 옛 행 대신 스켈레톤을 거친다. */
 export function useResetMentorList() {
   const queryClient = useQueryClient();
-  return () => queryClient.resetQueries({ queryKey: keys.list() });
+  return () => queryClient.resetQueries({ queryKey: keys.lists() });
 }
 
 /** 상태 저장. 끝나면 목록과 상세를 비우고 다시 받아 스켈레톤 뒤에 새 값을 보인다. */
@@ -71,11 +78,13 @@ export function useMentorContact(id: string) {
   });
 }
 
-/** 가리지 않은 전체 목록. 다운로드 권한이 있어야 한다. */
+/** 검색어에 맞는 가리지 않은 전체 행. 다운로드 권한이 있어야 한다. */
 export function useMentorExport() {
   return useMutation({
-    mutationFn: () =>
-      api.get(`${BASE}/export`).json(mentorApplicationListSchema),
+    mutationFn: (q: string) =>
+      api
+        .get(`${BASE}/export`, { searchParams: q ? { q } : {} })
+        .json(mentorApplicationExportSchema),
   });
 }
 

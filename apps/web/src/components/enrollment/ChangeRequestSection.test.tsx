@@ -40,6 +40,7 @@ const me = (pending: unknown = null, className: string | null = "3") => ({
   body: {
     orgType: "학교",
     isCatchAll: false,
+    isPremium: false,
     enrollment: {
       schoolYear: 2026,
       grade: "고2",
@@ -118,6 +119,16 @@ describe("ChangeRequestSection", () => {
     renderWithQuery(<Harness />);
 
     expect(await screen.findByText("고2 미배정")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "수정요청하기" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("프리미엄 회원에게는 반만 보이고 수정요청하기 버튼을 두지 않는다", async () => {
+    stubApi({ [ME]: { body: { ...me().body, isPremium: true } } });
+    renderWithQuery(<Harness />);
+
+    expect(await screen.findByText("고2 3반 12번")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "수정요청하기" }),
     ).not.toBeInTheDocument();

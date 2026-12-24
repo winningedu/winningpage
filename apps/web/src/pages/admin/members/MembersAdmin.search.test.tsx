@@ -1,4 +1,4 @@
-// MembersAdmin 검색. 검색은 서버가 거르고, 동작 없는 검색 버튼은 두지 않는다.
+// MembersAdmin 검색. 검색과 쪽은 서버가 나누고, 동작 없는 검색 버튼은 두지 않는다.
 
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
@@ -35,8 +35,10 @@ import { renderMembers, routeApi } from "@/pages/admin/members/testHelpers";
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   routeApi(http.get, {
+    // 9쪽은 끝을 넘은 쪽이다.
     "admin/members": ({ searchParams }: ListRequest) => ({
-      items: found(searchParams.q),
+      items: searchParams.page === "9" ? [] : found(searchParams.q),
+      total: 45,
     }),
   });
 });
@@ -76,5 +78,27 @@ test("입력이 멈추면 검색어를 서버에 보내고 받은 행을 보인�
 
   await waitFor(() => expect(screen.queryByText("김학생")).toBeNull());
   expect(screen.getByText("이학생")).toBeInTheDocument();
-  expect(lastRequest()).toEqual({ q: "이학생" });
+  expect(lastRequest()).toEqual({ page: "1", q: "이학생" });
+});
+
+test("가입유형을 바꾸면 1쪽으로 가고 서버에 보낸다", async () => {
+  const { router } = renderMembers("/admin/members?page=2");
+  await screen.findByText("김학생");
+  expect(lastRequest()).toEqual({ page: "2" });
+
+  fireEvent.change(screen.getByLabelText("회원구분"), {
+    target: { value: "student" },
+  });
+
+  await waitFor(() =>
+    expect(lastRequest()).toEqual({ page: "1", type: "student" }),
+  );
+  expect(router.state.location.search).toBe("?type=student");
+});
+
+test("끝을 넘은 쪽은 1쪽으로 보낸다", async () => {
+  const { router } = renderMembers("/admin/members?page=9");
+
+  await screen.findByText("김학생");
+  expect(router.state.location.search).toBe("");
 });

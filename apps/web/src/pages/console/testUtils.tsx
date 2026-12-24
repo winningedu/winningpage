@@ -23,6 +23,7 @@ export const homeroomMe: ConsoleMe = {
     code: "SM26HB83",
     name: "한빛고등학교",
     orgType: "학교",
+    isPremium: false,
   },
   teacher: {
     id: "teacher-1",

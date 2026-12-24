@@ -83,11 +83,10 @@ function AddExtraClass({
   };
   if (!classes.data) return null;
   const taken = new Set(extraClasses.map((c) => c.classId));
-  const candidates = studentClassesOf(
-    classes.data,
-    primary.grade ?? "",
-    "",
-  ).filter((c) => c.id !== primary.classId && !taken.has(c.id));
+  const candidates = studentClassesOf(classes.data, primary.grade ?? "", "")
+    // 학년이 빈 학생의 추가 반은 학년 없는 학급만 DB 가 받는다.
+    .filter((c) => primary.grade || c.grade === null)
+    .filter((c) => c.id !== primary.classId && !taken.has(c.id));
   if (candidates.length === 0)
     return (
       <p className="text-app-label text-ink-sub">{NO_CANDIDATE_MESSAGE}</p>

@@ -66,7 +66,7 @@ const PWNED_MESSAGE =
 const PASSWORD = "Abcd1234!";
 
 // 비밀번호를 뺀 나머지 항목을 모두 채운 상태로 시작한다.
-function Seed() {
+function Seed({ schoolType }: { schoolType: string }) {
   const {
     setMemberType,
     setBirthDate,
@@ -84,7 +84,7 @@ function Seed() {
       email: "a@example.com",
       gender: "남",
       region: "서울",
-      schoolType: "N수생",
+      schoolType,
     });
     updateAgreements({
       service: true,
@@ -102,11 +102,11 @@ function Seed() {
   return null;
 }
 
-function renderForm() {
+function renderForm(schoolType = "N수생") {
   render(
     <MemoryRouter>
       <SignupProvider>
-        <Seed />
+        <Seed schoolType={schoolType} />
         <StudentForm />
       </SignupProvider>
     </MemoryRouter>,
@@ -254,6 +254,31 @@ describe("StudentForm 유출 비밀번호", () => {
         termsServiceAgreed: true,
       }),
     );
+  });
+
+  it("재학 구분이 기타면 학교명을 비운 채로 가입한다", async () => {
+    const input = renderForm("기타");
+
+    fireEvent.change(input, { target: { value: PASSWORD } });
+    fireEvent.click(screen.getByRole("button", { name: "가입 완료하기" }));
+
+    await waitFor(() =>
+      expect(mocks.completeProfile).toHaveBeenCalledWith(
+        expect.objectContaining({ schoolType: "기타", schoolName: "" }),
+      ),
+    );
+  });
+
+  it("기타와 N수생이 아닌 재학 구분은 학교명이 있어야 한다", async () => {
+    const input = renderForm("고등학교");
+
+    fireEvent.change(input, { target: { value: PASSWORD } });
+    fireEvent.click(screen.getByRole("button", { name: "가입 완료하기" }));
+
+    expect(
+      await screen.findByText("재학 중인 학교명을 입력해 주세요."),
+    ).toBeTruthy();
+    expect(mocks.completeProfile).not.toHaveBeenCalled();
   });
 
   it("서버가 전달한 거절 문구(duplicate_email)를 화면 문구로 바꾼다", async () => {

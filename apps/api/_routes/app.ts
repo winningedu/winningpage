@@ -18,6 +18,7 @@ import { inquiry } from "#api/_routes/inquiry/app.js";
 import { mypage } from "#api/_routes/mypage/app.js";
 import { payment } from "#api/_routes/payment/app.js";
 import { performance } from "#api/_routes/performance/app.js";
+import { premium } from "#api/_routes/premium/app.js";
 import { qna } from "#api/_routes/qna/app.js";
 import { selfeval } from "#api/_routes/selfeval/app.js";
 import { signup } from "#api/_routes/signup/app.js";
@@ -41,6 +42,7 @@ export const app = createRootApp()
   .route("/api/inquiry", inquiry)
   .route("/api/mypage", mypage)
   .route("/api/performance", performance)
+  .route("/api/premium", premium)
   .route("/api/qna", qna)
   .route("/api/selfeval", selfeval)
   .route("/api/signup", signup)

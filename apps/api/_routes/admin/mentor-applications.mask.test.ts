@@ -45,6 +45,7 @@ function setup(level: string) {
       mentor_applications: (query) => ({
         data: query.calls.some((c) => c.method === "maybeSingle") ? ROW : [ROW],
         error: null,
+        count: 1,
       }),
     },
   });
@@ -125,6 +126,22 @@ describe("GET /export (A5)", () => {
     expect(
       argsOf(firstQuery(admin, "admin_access_logs"), "insert")?.[0],
     ).toMatchObject({ action: "download", row_count: 1 });
+  });
+
+  test("검색어를 주면 그 조건의 행만 내려받고 기록의 행 수도 같다", async () => {
+    const state = createKitState();
+    seedAdmin(state, "download", "mentorApplications");
+    const db = createSectionDb({
+      mentor_applications: [ROW, { ...ROW, id: "other", name: "박서준" }],
+      admin_access_logs: [],
+    });
+    kit.admin = createSectionAdmin(state, db);
+
+    const r = await call(`${BASE}/export`, { query: { q: "김지원" } });
+
+    expect((r.body as { items: unknown[] }).items).toEqual([ROW]);
+    await vi.waitFor(() => expect(db.tables.admin_access_logs).toHaveLength(1));
+    expect(db.tables.admin_access_logs?.[0]).toMatchObject({ row_count: 1 });
   });
 
   test("1000건이 넘어도 전부 내려받고 기록의 행 수도 전부다", async () => {

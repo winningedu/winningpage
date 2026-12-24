@@ -16,7 +16,7 @@ import { ToastProvider } from "@/context/ToastContext";
 import { queryClient } from "@/lib/queryClient";
 import { scrollbarsOptions } from "@/lib/scrollbarOptions";
 import { versionChecker } from "@/lib/version/runningVersion";
-import { toPremiumRoutes } from "@/premium/routes";
+import { gatePremiumRoutes, toPremiumRoutes } from "@/premium/routes";
 import adminRoutes from "@/routes/adminRoutes";
 import admissionRoutes from "@/routes/admissionRoutes";
 import alimtalkLinkRoutes from "@/routes/alimtalkLinkRoutes";
@@ -143,7 +143,7 @@ export const allRoutes: RouteObject[] = [
 ];
 
 export const routes = site.features.premiumSite
-  ? toPremiumRoutes(allRoutes)
+  ? gatePremiumRoutes(toPremiumRoutes(allRoutes))
   : allRoutes;
 
 // middleware(가드 3종의 판정 로직, apps/web/src/lib/routeMiddleware.ts)는 v8부터 기본

@@ -10,4 +10,6 @@ export const matchedTenantIdsQuery = z.object({
 
 export const matchedTenantIdsResponse = z.object({
   ids: z.array(z.string()),
+  /** 내 기관이 없거나 모두 "기타"(is_catch_all)면 참. 없으면 거짓으로 읽는다. */
+  isGeneralCustomer: z.boolean().exactOptional(),
 });
