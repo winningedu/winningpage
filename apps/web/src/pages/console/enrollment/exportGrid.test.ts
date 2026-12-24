@@ -1,6 +1,8 @@
+// @vitest-environment jsdom
 // W7 엑셀 출력 표. 집계값만 담고(교 #40) 이름 칸의 수식 문자는 글자로 막는다.
 
 import { describe, expect, it, vi } from "vitest";
+import * as XLSX from "xlsx";
 
 const siteState = vi.hoisted(() => ({ brandName: "위닝에듀" }));
 vi.mock("@/config/site", async (importOriginal) => {
@@ -13,9 +15,11 @@ vi.mock("@/config/site", async (importOriginal) => {
   };
 });
 
+import { blobBytes, zipEntryMethod } from "@/lib/xlsx/testUtils";
 import { gradeLabel } from "@/pages/console/classLabel";
 import {
   buildEnrollmentGrid,
+  downloadEnrollmentXlsx,
   enrollmentFileName,
 } from "@/pages/console/enrollment/exportGrid";
 import type { ClassRow } from "@/pages/console/enrollment/format";
@@ -200,5 +204,29 @@ describe("buildEnrollmentGrid 미가입(QA 52)", () => {
     expect(grid[header + 1]?.[5]).toBe(4);
     expect(grid[header + 2]?.[5]).toBe(3);
     expect(grid[header + 3]?.[5]).toBe(7);
+  });
+});
+
+describe("downloadEnrollmentXlsx", () => {
+  it("시트를 압축해서 담고 같은 행이 다시 읽힌다", async () => {
+    const create = vi.fn((_blob: Blob) => "blob:enrollment");
+    URL.createObjectURL = create as typeof URL.createObjectURL;
+    URL.revokeObjectURL = vi.fn();
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
+    const rows = Array.from({ length: 200 }, () => ["같은 값", 1]);
+
+    await downloadEnrollmentXlsx(rows, "2026-11-05");
+
+    const bytes = await blobBytes(create.mock.calls[0]?.[0] as Blob);
+    expect(zipEntryMethod(bytes, "xl/worksheets/sheet1.xml")).toBe(8);
+    const read = XLSX.read(bytes, { type: "array" });
+    expect(
+      XLSX.utils.sheet_to_json(read.Sheets.이용현황 as XLSX.WorkSheet, {
+        header: 1,
+      }),
+    ).toEqual(rows);
+    click.mockRestore();
   });
 });
