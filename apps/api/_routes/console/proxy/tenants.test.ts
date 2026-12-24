@@ -39,6 +39,7 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
         return chain;
       };
       chain.order = () => chain;
+      chain.range = () => chain;
       // biome-ignore lint/suspicious/noThenProperty: Supabase 쿼리 빌더처럼 await 할 수 있어야 한다.
       chain.then = (resolve: (r: unknown) => unknown) =>
         resolve({ data: state.tenants, error: null });
@@ -114,6 +115,33 @@ describe("GET /api/console/proxy/tenants", () => {
 
     expect(r.status).toBe(403);
     expect(r.body).toMatchObject({ code: "FORBIDDEN" });
+  });
+});
+
+describe("GET /api/console/proxy/tenants, 1000곳 넘음", () => {
+  test("1001곳을 이름, id 순으로 모두 준다", async () => {
+    const row = (id: string, name: string) => ({
+      id,
+      code: id,
+      name,
+      is_catch_all: false,
+    });
+    const many = Array.from({ length: 999 }, (_, i) =>
+      row(
+        `t${String(i).padStart(4, "0")}`,
+        `학교${String(i).padStart(4, "0")}`,
+      ),
+    );
+    state.db = createSectionDb({
+      tenants: [...many, row("z2", "힣학원"), row("z1", "힣학원")],
+    });
+
+    const r = await get();
+
+    const ids = (r.body as { tenants: { id: string }[] }).tenants.map(
+      (t) => t.id,
+    );
+    expect(ids).toEqual([...many.map((t) => t.id), "z1", "z2"]);
   });
 });
 

@@ -13,6 +13,7 @@ import {
 } from "@winning/shared/console/proxy/tenants.js";
 import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import type { z } from "zod";
+import { fetchAllRows } from "#api/_lib/console/paging.js";
 import { hasProxyViewPermission } from "#api/_lib/console/proxy.js";
 import { keywordOr } from "#api/_lib/db/koreanPattern.js";
 import { readPage } from "#api/_lib/db/readPage.js";
@@ -45,12 +46,15 @@ export const proxyTenants = userFactory
   .get("/", guard, async (c) => {
     const { supabaseAdmin: admin, user: me } = c.var;
     await assertProxyViewer(admin, me.id);
-    const { data, error } = await admin
-      .from("tenants")
-      .select("id, code, name")
-      .eq("is_catch_all", false)
-      .order("name");
-    if (error || !data) throw new Error("tenants read failed");
+    const data = await fetchAllRows((from, to) =>
+      admin
+        .from("tenants")
+        .select("id, code, name")
+        .eq("is_catch_all", false)
+        .order("name")
+        .order("id")
+        .range(from, to),
+    );
     return c.json({
       tenants: data.map((t) => ({ id: t.id, code: t.code, name: t.name })),
     } satisfies z.output<typeof proxyTenantsResponseSchema>);
