@@ -43,6 +43,7 @@ import { studentsExtraClassesDelete } from "#api/_routes/console/students/extra-
 import { studentsExtraClasses } from "#api/_routes/console/students/extra-classes.js";
 import { studentsFlag } from "#api/_routes/console/students/flag.js";
 import { studentsHistory } from "#api/_routes/console/students/history.js";
+import { studentOverview } from "#api/_routes/console/students/overview.js";
 import { students } from "#api/_routes/console/students.js";
 import { teachersAccounts } from "#api/_routes/console/teachers/accounts.js";
 import { teachersAssignments } from "#api/_routes/console/teachers/assignments.js";
@@ -102,6 +103,7 @@ export const consoleApp = consoleFactory
   .route("/students/extra-classes/delete", studentsExtraClassesDelete)
   .route("/students/flag", studentsFlag)
   .route("/students/history", studentsHistory)
+  .route("/students/overview", studentOverview)
   .route("/teachers/accounts", teachersAccounts)
   .route("/teachers/assignments", teachersAssignments)
   .route("/teachers/connect-preview", teachersConnectPreview)
