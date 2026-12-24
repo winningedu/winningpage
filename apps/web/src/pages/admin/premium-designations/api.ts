@@ -22,7 +22,7 @@ import { api } from "@/lib/http/client";
 
 const BASE = "admin/premium-designations";
 
-export const designationKeys = {
+const designationKeys = {
   all: ["admin", "premium-designations"] as const,
   list: (page: number) => [...designationKeys.all, "list", page] as const,
   students: (q: string) => [...designationKeys.all, "students", q] as const,

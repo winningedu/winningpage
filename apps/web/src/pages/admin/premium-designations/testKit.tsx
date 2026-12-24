@@ -19,7 +19,7 @@ export const item = {
   tenantName: "위닝학원",
   startDate: "2026-03-01",
   endDate: "2027-02-28",
-  timeZone: "Asia/Seoul",
+  timeZone: "Europe/Paris",
   releasedAt: null,
   version: 3,
   needsCleanup: false,
