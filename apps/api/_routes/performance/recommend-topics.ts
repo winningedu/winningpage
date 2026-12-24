@@ -449,13 +449,8 @@ export const recommendTopics = userFactory
       }),
     );
     const chargedRead = startEarly(
-      chargedBasisRead.then((chargedBasis) =>
-        chargedPerformanceSessionIds(
-          supabaseAdmin,
-          userId,
-          [sessionRow.id],
-          chargedBasis,
-        ),
+      chargedBasisRead.then(() =>
+        chargedPerformanceSessionIds(supabaseAdmin, userId, [sessionRow.id]),
       ),
     );
     const { data: existingTopics, error: existingError } = await supabaseAdmin

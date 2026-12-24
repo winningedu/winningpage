@@ -188,8 +188,8 @@ describe("chargedPerformanceSessionIds", () => {
       q.maybeSingle = async () => ({ data: rows[0] ?? null, error: null });
       return q;
     };
-    const rpc = async () => ({ data: false, error: null });
-    return { db: { from, rpc } as never, tablesRead };
+    const rpc = vi.fn(async () => ({ data: false, error: null }));
+    return { db: { from, rpc } as never, rpc, tablesRead };
   }
 
   it("스쿨멘토는 tenant_usage_events 의 performance_session 행으로 센 세션을 안다", async () => {
@@ -226,7 +226,10 @@ describe("chargedPerformanceSessionIds", () => {
     });
     const out = await chargedPerformanceSessionIds(db, "u1", ["s1", "s2"]);
     expect([...out]).toEqual(["s2"]);
-    expect(tablesRead).toContain("performance_credit_ledger");
+    expect(tablesRead).toEqual([
+      "performance_credit_ledger",
+      "tenant_usage_events",
+    ]);
   });
 
   it("위닝에서 프리미엄 때 기관으로 센 세션은 기간이 끝나도 센 세션이다", async () => {
@@ -244,6 +247,21 @@ describe("chargedPerformanceSessionIds", () => {
     const out = await chargedPerformanceSessionIds(db, "u1", ["s1", "s2"]);
     expect([...out].sort()).toEqual(["s1", "s2"]);
   });
+
+  it.each([1, 30])(
+    "위닝은 세션이 %i 개여도 두 장부를 한 번씩만 읽는다",
+    async (n) => {
+      vi.stubEnv("SITE", "winning");
+      const { db, rpc, tablesRead } = tableDb({});
+      const ids = Array.from({ length: n }, (_, i) => `s${i}`);
+      await chargedPerformanceSessionIds(db, "u1", ids);
+      expect(tablesRead).toEqual([
+        "performance_credit_ledger",
+        "tenant_usage_events",
+      ]);
+      expect(rpc).not.toHaveBeenCalled();
+    },
+  );
 
   it("id 가 없으면 조회하지 않는다", async () => {
     vi.stubEnv("SITE", "schoolmentor");
