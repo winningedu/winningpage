@@ -1,0 +1,143 @@
+import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { PREMIUM_ITEMS } from "@winning/shared/premium/items.js";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const state = vi.hoisted(() => ({ memberType: "student" }));
+const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+
+vi.mock("@/context/AuthProvider", () => ({
+  useAuth: () => ({ session: { user: { id: "u1" } }, isReady: true }),
+}));
+vi.mock("@/lib/mypage/hooks", () => ({
+  useMyProfile: () => ({
+    data: { role: "user", member_type: state.memberType },
+  }),
+  useMyChildren: () => ({
+    data: {
+      items: [
+        {
+          student_profile_id: "child-1",
+          student_name: "첫째",
+          link_status: "approved",
+        },
+        {
+          student_profile_id: "child-2",
+          student_name: "둘째",
+          link_status: "approved",
+        },
+      ],
+    },
+  }),
+}));
+vi.mock("@/lib/http/client", async (importOriginal) => {
+  const reply = (fn: typeof mocks.get, args: unknown[]) => ({
+    json: async (schema: { parse: (value: unknown) => unknown }) =>
+      schema.parse(await fn(...args)),
+  });
+  return {
+    ...(await importOriginal<typeof import("@/lib/http/client")>()),
+    api: {
+      get: (...args: unknown[]) => reply(mocks.get, args),
+      post: (...args: unknown[]) => reply(mocks.post, args),
+    },
+  };
+});
+
+import { ApiError } from "@/lib/http/client";
+import Materials from "@/premium/Materials";
+
+const summary = {
+  schoolYear: 2026,
+  items: PREMIUM_ITEMS.map(({ item, rounds }) => ({
+    item,
+    rounds: rounds.map((_, index) => {
+      const filled = item === "내신결과 상담" && index === 0;
+      const applied = item === "수시면접";
+      return {
+        round: index + 1,
+        roundId: filled ? "r-1" : null,
+        status: filled || applied ? "등록" : null,
+        materialCount: filled ? 1 : 0,
+        lastUploadedAt: filled ? "2026-05-06T03:00:00Z" : null,
+      };
+    }),
+  })),
+};
+
+const material = (patch: object) => ({
+  id: "m-1",
+  kind: "정기",
+  item: "내신결과 상담",
+  roundId: "r-1",
+  round: 1,
+  fileName: "1학기.pdf",
+  sizeBytes: 10,
+  format: "pdf",
+  createdAt: "2026-05-06T03:00:00Z",
+  ...patch,
+});
+
+function renderScreen() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <Materials />
+    </QueryClientProvider>,
+  );
+}
+
+const section = async (name: string) =>
+  within(await screen.findByRole("region", { name }));
+
+beforeEach(() => {
+  state.memberType = "student";
+  mocks.post.mockReset();
+  mocks.get.mockReset().mockImplementation((url: string) => {
+    if (url.startsWith("premium/materials/summary")) return summary;
+    return {
+      items: [
+        material({}),
+        material({
+          id: "m-2",
+          kind: "안내문",
+          item: "학교",
+          roundId: null,
+          round: null,
+          fileName: "안내.pdf",
+        }),
+      ],
+    };
+  });
+});
+
+describe("프리미엄 자료함", () => {
+  it("항목마다 날짜, 자료 수, 내려받기를 보이고 없으면 준비 중이다(RPT-003)", async () => {
+    renderScreen();
+    const regular = await section("내신결과 상담");
+    expect(await regular.findByText("1학기.pdf")).toBeInTheDocument();
+    expect(regular.getByText("자료 1개, 최근 2026-05-06")).toBeInTheDocument();
+    expect(regular.getAllByText("준비 중")).toHaveLength(3);
+    expect(regular.getByRole("button", { name: "내려받기" })).toBeEnabled();
+    const guide = await section("학교 안내문");
+    expect(guide.getByText("안내.pdf")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /올리기|지우기|삭제/ }),
+    ).toBeNull();
+    expect(mocks.get).toHaveBeenCalledWith(
+      "premium/materials?studentId=u1",
+      expect.anything(),
+    );
+  });
+
+  it("옵션마다 신청 여부를 보인다(RPT-002)", async () => {
+    renderScreen();
+    expect((await section("수시면접")).getByText("신청함")).toBeInTheDocument();
+    expect(
+      (await section("미술활동보고서")).getByText("신청 전"),
+    ).toBeInTheDocument();
+  });
+});
