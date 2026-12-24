@@ -98,4 +98,24 @@ describe("알림함 화면", () => {
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(screen.getByText("가 본문")).toBeInTheDocument();
   });
+
+  it("주소의 page 를 서버에 보내고 쪽을 옮긴다", async () => {
+    mocks.get.mockResolvedValue({ items: [row("가")], total: 41 });
+    const { router } = renderAt("/premium/notifications?page=2");
+    await screen.findByText("가 본문");
+    expect(mocks.get).toHaveBeenLastCalledWith(
+      "premium/notifications?page=2",
+      expect.anything(),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "다음 페이지" }));
+    await waitFor(() => expect(router.state.location.search).toBe("?page=3"));
+  });
+
+  it("결과보다 뒤의 쪽이면 첫 쪽으로 옮긴다", async () => {
+    mocks.get.mockResolvedValue({ items: [], total: 1 });
+    const { router } = renderAt("/premium/notifications?page=9");
+
+    await waitFor(() => expect(router.state.location.search).toBe(""));
+  });
 });

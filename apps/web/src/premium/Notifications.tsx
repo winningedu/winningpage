@@ -1,6 +1,13 @@
 // 알림함(NOTI-007). 받은 알림만 최신순으로 본다. 읽음, 삭제, 설정은 없다.
 
 import { formatDateTime } from "@winning/core/time/format.js";
+import {
+  DEFAULT_PAGE_SIZE,
+  parsePage,
+} from "@winning/shared/common/pagination.js";
+import { useEffect } from "react";
+import { useSearchParams } from "react-router";
+import Pager from "@/components/Pager";
 import { errorText } from "@/components/premium-materials/errorText";
 import { useAuth } from "@/context/AuthProvider";
 import { usePremiumNotifications } from "@/premium/api";
@@ -16,7 +23,19 @@ const TITLES: Record<string, string> = {
 
 export default function Notifications() {
   const { session } = useAuth();
-  const { data, error } = usePremiumNotifications(session?.user.id, 1);
+  const [params, setParams] = useSearchParams();
+  const page = parsePage(params.get("page"));
+  const { data, error, isPlaceholderData } = usePremiumNotifications(
+    session?.user.id,
+    page,
+  );
+  // 앞 쪽의 자리 값으로는 판정하지 않는다.
+  const beyondRange =
+    !isPlaceholderData && data?.items.length === 0 && data.total > 0;
+
+  useEffect(() => {
+    if (beyondRange && page > 1) setParams({}, { replace: true });
+  }, [beyondRange, page, setParams]);
 
   return (
     <main className="min-h-screen bg-[#f6f8fb] pt-16">
@@ -32,7 +51,9 @@ export default function Notifications() {
           <>
             <p className="text-sm text-[#4b5565]">받은 알림 {data.total}건</p>
             {data.total === 0 && <p>받은 알림이 없어요</p>}
-            <ul className="space-y-3">
+            <ul
+              className={`space-y-3 ${isPlaceholderData ? "opacity-60" : ""}`}
+            >
               {data.items.map((item) => (
                 <li
                   key={item.id}
@@ -48,6 +69,13 @@ export default function Notifications() {
                 </li>
               ))}
             </ul>
+            <Pager
+              page={page}
+              totalPages={Math.ceil(data.total / DEFAULT_PAGE_SIZE)}
+              onPageChange={(next) =>
+                setParams(next === 1 ? {} : { page: String(next) })
+              }
+            />
           </>
         )}
       </div>
