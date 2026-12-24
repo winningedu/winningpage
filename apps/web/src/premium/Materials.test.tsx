@@ -2,12 +2,12 @@ import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { PREMIUM_ITEMS } from "@winning/shared/premium/items.js";
+import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   memberType: "student",
   profileError: false,
-  childrenError: false,
 }));
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 
@@ -18,23 +18,6 @@ vi.mock("@/lib/mypage/hooks", () => ({
   useMyProfile: () => ({
     data: { role: "user", member_type: state.memberType },
     isError: state.profileError,
-  }),
-  useMyChildren: () => ({
-    isError: state.childrenError,
-    data: {
-      items: [
-        {
-          student_profile_id: "child-1",
-          student_name: "첫째",
-          link_status: "approved",
-        },
-        {
-          student_profile_id: "child-2",
-          student_name: "둘째",
-          link_status: "approved",
-        },
-      ],
-    },
   }),
 }));
 vi.mock("@/lib/http/client", async (importOriginal) => {
@@ -85,13 +68,22 @@ const material = (patch: object) => ({
   ...patch,
 });
 
-function renderScreen() {
+const children = {
+  children: [
+    { id: "child-1", name: "첫째" },
+    { id: "child-2", name: "둘째" },
+  ],
+};
+
+function renderScreen(url = "/premium/materials") {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   render(
     <QueryClientProvider client={client}>
-      <Materials />
+      <MemoryRouter initialEntries={[url]}>
+        <Materials />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
   return client;
@@ -112,9 +104,9 @@ const section = async (name: string) =>
 beforeEach(() => {
   state.memberType = "student";
   state.profileError = false;
-  state.childrenError = false;
   mocks.post.mockReset();
   mocks.get.mockReset().mockImplementation((url: string) => {
+    if (url === "premium/children") return children;
     if (url.startsWith("premium/materials/summary")) return summary;
     return {
       items: [
@@ -209,7 +201,7 @@ describe("프리미엄 자료함", () => {
       "premium/materials?studentId=child-1",
       expect.anything(),
     );
-    fireEvent.click(screen.getByRole("button", { name: "둘째" }));
+    fireEvent.click(screen.getByRole("link", { name: "둘째" }));
     await vi.waitFor(() =>
       expect(mocks.get).toHaveBeenCalledWith(
         "premium/materials?studentId=child-2",
@@ -220,13 +212,14 @@ describe("프리미엄 자료함", () => {
 
   it("동의 없는 학부모에게는 403 화면을 보인다(RPT-005)", async () => {
     state.memberType = "parent";
-    mocks.get.mockRejectedValue(
-      new ApiError({
+    mocks.get.mockImplementation((url: string) => {
+      if (url === "premium/children") return children;
+      throw new ApiError({
         status: 403,
         code: "FORBIDDEN",
         detail: "자녀의 자료를 볼 수 있는 동의가 없어요.",
-      }),
-    );
+      });
+    });
     renderScreen();
     expect(
       await screen.findByRole("heading", {
@@ -264,6 +257,17 @@ describe("프리미엄 자료함", () => {
     expect(screen.queryByRole("region")).toBeNull();
   });
 
+  it("받은 뒤 재조회가 404 면 안내로 바꾼다", async () => {
+    const client = renderScreen();
+    await (await section("내신결과 상담")).findByText("1학기.pdf");
+    mocks.get.mockRejectedValue(failure(404, "없는 학생이에요."));
+    await refetch(client);
+    expect(
+      screen.getByRole("heading", { name: "없는 학생이에요." }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("region")).toBeNull();
+  });
+
   it("다른 학년도를 읽지 못하면 학년도 고르기 아래에 오류를 보인다", async () => {
     const answer = mocks.get.getMockImplementation() as (url: string) => object;
     mocks.get.mockImplementation((url: string) => {
@@ -289,19 +293,41 @@ describe("프리미엄 자료함", () => {
     expect(screen.queryByRole("button", { name: "이전 학년도" })).toBeNull();
   });
 
-  it.each([
-    ["내 정보", "profileError"],
-    ["자녀 목록", "childrenError"],
-  ] as const)(
-    "받은 %s 는 재조회가 실패해도 화면을 바꾸지 않는다",
-    async (_label, flag) => {
-      state.memberType = "parent";
-      state[flag] = true;
-      renderScreen();
-      expect(
-        await (await section("내신결과 상담")).findByText("1학기.pdf"),
-      ).toBeInTheDocument();
-      expect(screen.queryByRole("alert")).toBeNull();
-    },
-  );
+  it("받은 내 정보는 재조회가 실패해도 화면을 바꾸지 않는다", async () => {
+    state.memberType = "parent";
+    state.profileError = true;
+    renderScreen();
+    expect(
+      await (await section("내신결과 상담")).findByText("1학기.pdf"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("받은 자녀 목록은 재조회가 실패해도 화면을 바꾸지 않는다", async () => {
+    state.memberType = "parent";
+    const client = renderScreen();
+    await (await section("내신결과 상담")).findByText("1학기.pdf");
+    const answer = mocks.get.getMockImplementation() as (url: string) => object;
+    mocks.get.mockImplementation((url: string) => {
+      if (url === "premium/children") throw failure(500);
+      return answer(url);
+    });
+    await refetch(client);
+    expect(screen.getByText("1학기.pdf")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("고른 자녀는 주소에서 읽는다", async () => {
+    state.memberType = "parent";
+    renderScreen("/premium/materials?studentId=child-2");
+    await section("내신결과 상담");
+    expect(mocks.get).toHaveBeenCalledWith(
+      "premium/materials?studentId=child-2",
+      expect.anything(),
+    );
+    expect(mocks.get).not.toHaveBeenCalledWith(
+      "premium/materials?studentId=child-1",
+      expect.anything(),
+    );
+  });
 });

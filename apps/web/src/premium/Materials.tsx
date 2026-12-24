@@ -12,11 +12,10 @@ import { errorText } from "@/components/premium-materials/errorText";
 import FileList from "@/components/premium-materials/FileList";
 import SchoolYearPicker from "@/components/premium-materials/SchoolYearPicker";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/context/AuthProvider";
 import { ApiError } from "@/lib/http/client";
-import { classifyMember } from "@/lib/memberAccess";
-import { useMyChildren, useMyProfile } from "@/lib/mypage/hooks";
 import { useRequestOptionConsult } from "@/premium/api";
+import { Denied, isDenied } from "@/premium/RecordView";
+import ViewerGate from "@/premium/ViewerGate";
 
 const BASE = "premium/materials";
 
@@ -61,15 +60,8 @@ function Library({
   const current = useMaterialSummary(studentId, url);
   const files = useMaterials(BASE, studentId);
 
-  // 볼 수 없게 된 것은 받은 자료가 있어도 바로 감춘다.
-  const denied = [summary.error, files.error].find(
-    (error) => error instanceof ApiError && error.status === 403,
-  );
-  if (denied instanceof ApiError) {
-    return (
-      <h2 className="py-10 text-center text-lg font-bold">{denied.detail}</h2>
-    );
-  }
+  const denied = [summary.error, files.error].find(isDenied);
+  if (denied) return <Denied error={denied} />;
   // 그 밖의 재조회 실패는 받은 것을 그대로 두고, 받지 못한 자리에만 알린다.
   const error = summary.error ?? files.error;
   const pending = error ? (
@@ -149,72 +141,19 @@ function Library({
   );
 }
 
-// 서버는 학부모에게 자녀 id 를 요구한다. 계약 자녀가 아니면 서버가 404 로 답한다.
-function ChildLibrary() {
-  const [selected, setSelected] = useState<string>();
-  const { data, isError } = useMyChildren();
-  if (!data) {
-    return isError ? (
-      <p role="alert">자녀 목록을 불러오지 못했어요.</p>
-    ) : (
-      <p>불러오는 중이에요</p>
-    );
-  }
-  const children = data.items.filter((row) => row.link_status === "approved");
-  const childId = selected ?? children[0]?.student_profile_id;
-  if (!childId) return <p>연결된 자녀가 없어요</p>;
-  return (
-    <>
-      {children.length > 1 && (
-        <div className="flex flex-wrap gap-2">
-          {children.map((child) => (
-            <Button
-              key={child.student_profile_id}
-              type="button"
-              size="sm"
-              variant={
-                child.student_profile_id === childId ? "default" : "outline"
-              }
-              onClick={() => setSelected(child.student_profile_id)}
-            >
-              {child.student_name}
-            </Button>
-          ))}
-        </div>
-      )}
-      <Library key={childId} studentId={childId} canRequest={false} />
-    </>
-  );
-}
-
 export default function Materials() {
-  const { session } = useAuth();
-  const userId = session?.user.id;
-  const { data: profile, isError } = useMyProfile(!!userId);
-  const isParent =
-    !!profile &&
-    classifyMember({
-      role: profile.role,
-      memberType: profile.member_type,
-    }) === "parent";
-
   return (
     <main className="min-h-screen bg-[#f6f8fb] pt-16">
       <div className="mx-auto max-w-180 space-y-4 px-5 py-10">
         <h1 className="text-xl font-bold text-[#0f1e4a]">
           정기 리포트와 옵션 서비스
         </h1>
-        {!userId || !profile ? (
-          isError ? (
-            <p role="alert">정보를 불러오지 못했어요.</p>
-          ) : (
-            <p>불러오는 중이에요</p>
-          )
-        ) : isParent ? (
-          <ChildLibrary />
-        ) : (
-          <Library studentId={userId} canRequest />
-        )}
+        <ViewerGate
+          own={(userId) => <Library studentId={userId} canRequest />}
+          child={(childId) => (
+            <Library key={childId} studentId={childId} canRequest={false} />
+          )}
+        />
       </div>
     </main>
   );
