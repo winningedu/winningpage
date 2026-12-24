@@ -6,6 +6,7 @@ import { premiumAssignedStudentListSchema } from "@winning/shared/premium/materi
 import { useEffect, useState } from "react";
 import { useMaterialSummary } from "@/components/premium-materials/api";
 import MaterialLibrary from "@/components/premium-materials/MaterialLibrary";
+import SchoolYearPicker from "@/components/premium-materials/SchoolYearPicker";
 import { api } from "@/lib/http/client";
 import FilterSelect from "@/pages/console/FilterSelect";
 import PageHeader from "@/pages/console/PageHeader";
@@ -16,19 +17,25 @@ const BASE = "console/materials";
 const SEARCH_DEBOUNCE_MS = 300;
 
 function StudentMaterials({ studentId }: { studentId: string }) {
+  // 비우면 서버가 지금 학년도를 고른다.
+  const [schoolYear, setSchoolYear] = useState<number>();
+  const url = `${BASE}/summary?studentId=${studentId}`;
   const { data: summary, error } = useMaterialSummary(
     studentId,
-    `${BASE}/summary?studentId=${studentId}`,
+    schoolYear === undefined ? url : `${url}&schoolYear=${schoolYear}`,
   );
   if (error) return <p role="alert">자료 현황을 불러오지 못했어요.</p>;
   if (!summary) return null;
   return (
-    <MaterialLibrary
-      base={BASE}
-      studentId={studentId}
-      summary={summary}
-      canEdit
-    />
+    <div className="flex flex-col gap-3">
+      <SchoolYearPicker year={summary.schoolYear} onChange={setSchoolYear} />
+      <MaterialLibrary
+        base={BASE}
+        studentId={studentId}
+        summary={summary}
+        canEdit
+      />
+    </div>
   );
 }
 

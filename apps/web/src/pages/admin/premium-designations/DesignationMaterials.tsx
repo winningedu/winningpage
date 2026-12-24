@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useMaterialSummary } from "@/components/premium-materials/api";
 import MaterialLibrary from "@/components/premium-materials/MaterialLibrary";
-import { Button } from "@/components/ui/button";
+import SchoolYearPicker from "@/components/premium-materials/SchoolYearPicker";
 import EnrollmentControls from "@/pages/admin/premium-designations/EnrollmentControls";
 
 const MATERIALS = "admin/premium-materials";
@@ -29,25 +29,10 @@ export default function DesignationMaterials({
       {error ? <p role="alert">자료 현황을 불러오지 못했습니다.</p> : null}
       {summary ? (
         <>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setSchoolYear(summary.schoolYear - 1)}
-            >
-              이전 학년도
-            </Button>
-            <p>{summary.schoolYear}학년도</p>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setSchoolYear(summary.schoolYear + 1)}
-            >
-              다음 학년도
-            </Button>
-          </div>
+          <SchoolYearPicker
+            year={summary.schoolYear}
+            onChange={setSchoolYear}
+          />
           {canEdit ? (
             <EnrollmentControls studentId={studentId} summary={summary} />
           ) : null}

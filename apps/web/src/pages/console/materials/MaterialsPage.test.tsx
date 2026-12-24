@@ -173,6 +173,23 @@ it("지운 자료는 목록에서 사라진다", async () => {
   await waitFor(() => expect(screen.queryByText("하늘.pdf")).toBeNull());
 });
 
+it("이전 학년도를 골라 지난 자료를 보고, 학생을 바꾸면 지금 학년도로 돌아온다", async () => {
+  api({
+    [`GET ${API}/summary?studentId=s1&schoolYear=2025`]: {
+      body: summary(2025),
+    },
+  });
+  open();
+  await pick("s1");
+
+  fireEvent.click(await screen.findByRole("button", { name: "이전 학년도" }));
+  expect(await screen.findByText("2025학년도")).toBeTruthy();
+
+  await pick("s2");
+  expect(await screen.findByText("바다.pdf")).toBeTruthy();
+  expect(screen.getByText("2026학년도")).toBeTruthy();
+});
+
 it.each([
   ["담당 학생이 없으면 없다고 알린다", [], 0, "담당 학생이 없어요"],
   [
