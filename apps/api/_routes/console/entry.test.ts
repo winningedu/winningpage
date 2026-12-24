@@ -1,6 +1,9 @@
 // 학생 계정 진입의 시작, 종료, 지금 열린 진입 읽기. 담임 컨설턴트만 쓴다.
 
-import { premiumEntryResponseSchema } from "@winning/shared/premium/entry.js";
+import {
+  premiumEntryEndResponseSchema,
+  premiumEntryResponseSchema,
+} from "@winning/shared/premium/entry.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
 import {
@@ -115,4 +118,61 @@ describe("POST /api/console/entry/start", () => {
       expect(startArgs).toEqual([]);
     },
   );
+});
+
+const end = () =>
+  callRoute(
+    { app, path: "/api/console/entry/end" },
+    { method: "POST", headers: { "x-forwarded-for": "203.0.113.7" } },
+  );
+
+describe("POST /api/console/entry/end", () => {
+  let endArgs: Record<string, unknown>[];
+  let openSession: string | null;
+
+  beforeEach(() => {
+    endArgs = [];
+    openSession = SESSION;
+    kit.state.rpc.fn_premium_entry_end = (args) => {
+      endArgs.push(args);
+      const closed = openSession;
+      openSession = null;
+      return { data: closed, error: null };
+    };
+  });
+
+  test("열린 진입을 닫고, 다시 보내면 닫을 것이 없다고 답한다", async () => {
+    const first = await end();
+    const second = await end();
+
+    expect([first.status, second.status]).toEqual([200, 200]);
+    expect(premiumEntryEndResponseSchema.parse(first.body)).toEqual({
+      ended: true,
+    });
+    expect(second.body).toEqual({ ended: false });
+    expect(endArgs[0]).toEqual({
+      p_consultant: "profile-1",
+      p_ip: "203.0.113.7",
+    });
+    expect(kit.state.inserts).toEqual([]);
+  });
+
+  test.each(["school_admin", "hq_proxy"])(
+    "담임 컨설턴트가 아니면(%s) 403 이고 닫지 않는다",
+    async (kind) => {
+      kit.state.actor.kind = kind;
+
+      expect((await end()).status).toBe(403);
+      expect(endArgs).toEqual([]);
+    },
+  );
+
+  test("DB 호출이 실패하면 500 이다", async () => {
+    kit.state.rpc.fn_premium_entry_end = () => ({
+      data: null,
+      error: { code: "XX000", message: "boom" },
+    });
+
+    expect((await end()).status).toBe(500);
+  });
 });

@@ -16,6 +16,9 @@ export const premiumEntryResponseSchema = z.object({
   expiresAt: z.iso.datetime(),
 });
 
+/** POST /api/console/entry/end. 닫을 진입이 없으면 false 다. */
+export const premiumEntryEndResponseSchema = z.object({ ended: z.boolean() });
+
 /** 진입 세션 번호를 싣는 요청 헤더. */
 export const PREMIUM_ENTRY_HEADER = "X-Premium-Entry";
 
