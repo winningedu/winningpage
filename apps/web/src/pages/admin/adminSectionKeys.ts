@@ -9,12 +9,12 @@ import {
   type AdminMenuKey,
 } from "@winning/shared/admin-permission/menu.js";
 
+export type AdminSectionKey = AdminMenuKey;
+
 // 키 목록 자체는 서버 permission.key 와 같이 쓰려고 packages/shared/admin-permission/menu.ts 에 둔다.
 // premiumDesignations 는 화면(CONFIGS)이 생길 때까지 라우트를 만들지 않는다.
-export const ADMIN_SECTION_KEYS: readonly AdminMenuKey[] =
+export const ADMIN_SECTION_KEYS: readonly AdminSectionKey[] =
   ADMIN_MENU_KEYS.filter((key) => key !== "premiumDesignations");
-
-export type AdminSectionKey = AdminMenuKey;
 
 export const ADMIN_DEFAULT_SECTION_KEY: AdminSectionKey = "popups";
 

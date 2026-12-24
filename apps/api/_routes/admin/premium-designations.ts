@@ -19,9 +19,7 @@ import {
   designationStudentQuery,
   designationUpdateSchema,
 } from "@winning/shared/premium/designation.js";
-import type { Context } from "hono";
 import { admin } from "#api/_lib/hono/admin.js";
-import type { AdminEnv } from "#api/_lib/hono/factory.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
@@ -79,9 +77,9 @@ const classGuard = admin({
   logLabel: "[admin/premium-designations/classes]",
 });
 
-const actorOf = (c: Context<AdminEnv>): Actor => ({
-  userId: c.var.userId,
-  ip: getClientIp({ headers: c.req.header() }),
+const actorOf = (userId: string, headers: Record<string, string>): Actor => ({
+  userId,
+  ip: getClientIp({ headers }),
 });
 
 // 감사 행은 DB 함수가 바꾼 값과 함께 남겨 자동 감사 행은 끈다.
@@ -124,7 +122,7 @@ export const premiumDesignations = adminFactory
       c.json(
         (await designate(
           c.var.supabaseAdmin,
-          actorOf(c),
+          actorOf(c.var.userId as string, c.req.header()),
           c.req.valid("json"),
         )) satisfies DesignationCreated,
         201,
@@ -181,7 +179,7 @@ export const premiumDesignations = adminFactory
       c.json(
         (await updateDesignation(
           c.var.supabaseAdmin,
-          actorOf(c),
+          actorOf(c.var.userId as string, c.req.header()),
           c.req.valid("param").id,
           c.req.valid("json"),
         )) satisfies DesignationUpdated,
@@ -197,7 +195,7 @@ export const premiumDesignations = adminFactory
       c.json(
         (await releaseDesignation(
           c.var.supabaseAdmin,
-          actorOf(c),
+          actorOf(c.var.userId as string, c.req.header()),
           c.req.valid("param").id,
           c.req.valid("json").version,
         )) satisfies DesignationReleased,

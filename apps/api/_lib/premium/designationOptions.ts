@@ -12,8 +12,6 @@ import { readPage } from "#api/_lib/db/readPage.js";
 import { maskMember } from "#api/_lib/members/mask.js";
 import { ACTIVE } from "#api/_lib/premium/designations.js";
 
-const STUDENT_LIMIT = 20;
-
 interface Student {
   id: string;
   name: string | null;
@@ -41,6 +39,8 @@ interface Class {
   grade: string | null;
   group: { name: string; deleted_at: string | null } | null;
 }
+
+const STUDENT_LIMIT = 20;
 
 export async function searchStudents(
   db: SupabaseClient,

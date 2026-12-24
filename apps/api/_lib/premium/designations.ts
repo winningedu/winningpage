@@ -28,12 +28,12 @@ type Designation = Pick<
   | "prev_tenant_id"
 >;
 
-interface Row extends Designation {
+interface DesignationRecord extends Designation {
   student: { name: string | null; tenant_id: string | null };
   tenant: { name: string };
 }
 
-interface DetailRow extends Row {
+interface DesignationDetailRecord extends DesignationRecord {
   phone: string | null;
   birth_date: string | null;
   under14_consent: boolean;
@@ -89,7 +89,7 @@ async function latestReleased(db: SupabaseClient, studentIds: string[]) {
 }
 
 /** 해제된 행의 "소속 정리 필요"와 "반 배정 필요". 읽는 양은 한 쪽의 학생 수로 묶인다. */
-async function releaseFlags(db: SupabaseClient, rows: Row[]) {
+async function releaseFlags(db: SupabaseClient, rows: DesignationRecord[]) {
   const flags = new Map<
     string,
     {
@@ -150,7 +150,7 @@ async function releaseFlags(db: SupabaseClient, rows: Row[]) {
 }
 
 function toItem(
-  row: Row,
+  row: DesignationRecord,
   flags: Awaited<ReturnType<typeof releaseFlags>>,
 ): DesignationList["items"][number] {
   return {
@@ -177,7 +177,7 @@ export async function readDesignations(
   db: SupabaseClient,
   page: number,
 ): Promise<DesignationList> {
-  const { items, total } = await readPage<Row>(
+  const { items, total } = await readPage<DesignationRecord>(
     (from, to) =>
       db
         .from("premium_designations")
@@ -226,7 +226,7 @@ export async function readDesignation(
   db: SupabaseClient,
   id: string,
 ): Promise<DesignationDetail> {
-  const row = await readOne<DetailRow>(db, id, DETAIL_COLUMNS);
+  const row = await readOne<DesignationDetailRecord>(db, id, DETAIL_COLUMNS);
   const parent = row.parent?.is_active === false ? null : row.parent;
   return {
     ...toItem(row, await releaseFlags(db, [row])),
