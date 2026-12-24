@@ -1,6 +1,7 @@
 // 종합현황표 표. 콘솔과 회원 화면이 함께 쓰므로 응답에 없는 칸은 그리지 않는다.
 
 import { render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import OverviewSheetView from "@/components/premium-overview/OverviewSheetView";
 
@@ -54,6 +55,26 @@ describe("OverviewSheetView", () => {
     expect(
       rowOf("자기소개서(과기원, 사관학교)").getByText("신청 없음"),
     ).toBeTruthy();
+  });
+
+  it("자료함 주소를 받으면 요약 묶음에 자료함 링크를 두고, 없으면 두지 않는다", () => {
+    const sheet = {
+      student,
+      dday: null,
+      materials: { schoolYear: 2026, items: [] },
+    };
+    const view = render(
+      <MemoryRouter>
+        <OverviewSheetView sheet={sheet} materialsHref="/materials?s=1" />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByRole("link", { name: "자료함" }).getAttribute("href"),
+    ).toBe("/materials?s=1");
+
+    view.rerender(<OverviewSheetView sheet={sheet} />);
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("D-day 가 없으면 남은 기간을 보이지 않는다", () => {
