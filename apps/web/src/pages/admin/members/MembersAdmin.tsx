@@ -1569,6 +1569,12 @@ const TEMPLATE_LABEL: Record<string, string> = {
   monthlyReport: "월간 리포트",
   signupCoupon: "회원가입 축하",
   manualMessage: "직접 발송",
+  premiumDesignated: "프리미엄 회원 지정",
+  premiumEnding: "프리미엄 이용 종료 예정",
+  premiumGuide: "프리미엄 학교 안내문 등록",
+  premiumReport: "프리미엄 리포트 자료 등록",
+  premiumConsult: "프리미엄 상담 요청",
+  premiumConsultantChanged: "프리미엄 담당 컨설턴트 변경",
 };
 
 function MessagePane({
