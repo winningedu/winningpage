@@ -126,17 +126,30 @@ async function loadStudent(
   };
 }
 
-/** 선택 동의가 없는 계약 학부모인지. 판정은 U2 의 DB 함수가 한다. */
-async function hidesRecords(
+/** 이 구간의 자료를 보여 줄지. 선택 동의가 없는 계약 학부모만 막히고 판정은 U2 의 DB 함수가 한다. */
+async function canShow(
   admin: SupabaseClient,
   { studentId, viewer, now }: Required<OverviewInput>,
+  from: Date,
 ): Promise<boolean> {
-  if (viewer.kind !== "parent") return false;
-  const from = new Date(now.getTime() - PARENT_SPAN_DAYS * DAY_MS);
-  return !(await canParentView(admin, viewer.parentId, studentId, {
+  if (viewer.kind !== "parent") return true;
+  return canParentView(admin, viewer.parentId, studentId, {
     from: from.toISOString(),
     to: now.toISOString(),
-  }));
+  });
+}
+
+async function loadProgress(
+  admin: SupabaseClient,
+  studentId: string,
+): Promise<NonNullable<OverviewSheet["progress"]>> {
+  const progress = await loadServiceProgress(admin, [studentId]);
+  return {
+    doneCount: doneCount(progress, studentId),
+    services: progress.get(studentId) as NonNullable<
+      OverviewSheet["progress"]
+    >["services"],
+  };
 }
 
 export async function buildOverviewSheet(
@@ -144,26 +157,26 @@ export async function buildOverviewSheet(
   input: OverviewInput,
 ): Promise<OverviewSheet> {
   const request = { now: new Date(), ...input };
-  const { studentId, tenantId, now } = request;
-  const [student, dday, hidden] = await Promise.all([
-    loadStudent(admin, studentId, tenantId),
+  const { studentId, now } = request;
+  // 진행은 모든 기록으로 만들어 처음부터, 공부시간은 최근 기록만 읽어 최근 구간으로 판정한다.
+  const [student, dday, showsProgress, showsStudyTime] = await Promise.all([
+    loadStudent(admin, studentId, request.tenantId),
     loadDday(admin, request),
-    hidesRecords(admin, request),
+    canShow(admin, request, new Date(0)),
+    canShow(
+      admin,
+      request,
+      new Date(now.getTime() - PARENT_SPAN_DAYS * DAY_MS),
+    ),
   ]);
-  if (hidden) return { student, dday };
   const [progress, studyTime] = await Promise.all([
-    loadServiceProgress(admin, [studentId]),
-    loadStudyTime(admin, studentId, now),
+    showsProgress ? loadProgress(admin, studentId) : undefined,
+    showsStudyTime ? loadStudyTime(admin, studentId, now) : undefined,
   ]);
   return {
     student,
     dday,
-    progress: {
-      doneCount: doneCount(progress, studentId),
-      services: progress.get(studentId) as NonNullable<
-        OverviewSheet["progress"]
-      >["services"],
-    },
-    studyTime,
+    ...(progress && { progress }),
+    ...(studyTime !== undefined && { studyTime }),
   };
 }

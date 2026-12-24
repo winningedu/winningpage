@@ -167,6 +167,19 @@ describe("buildOverviewSheet", () => {
     expect(Object.keys(sheet)).toEqual(["student", "dday"]);
   });
 
+  test("지난 제한 기간이 걸린 계약 학부모에게는 진행 칸만 없고 공부시간은 준다", async () => {
+    // 최근 8일 구간은 열려 있고 그보다 앞에서 시작하는 구간은 막힌다.
+    kit.rpc.fn_premium_parent_can_view = (args) => ({
+      data: String(args.p_from) >= "2026-09-01",
+      error: null,
+    });
+
+    const sheet = await build({ kind: "parent", parentId: "p1" });
+
+    expect(Object.keys(sheet)).toEqual(["student", "dday", "studyTime"]);
+    expect(sheet.studyTime?.totalHours).toBe(6.5);
+  });
+
   test("어느 응답에도 코칭 메모가 없다", async () => {
     const sheets = await Promise.all([
       build(),
