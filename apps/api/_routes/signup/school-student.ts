@@ -18,10 +18,7 @@ import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import {
-  assertSchoolmentorSite,
-  requireClientIp,
-} from "#api/_lib/signup/gate.js";
+import { assertSchoolSignup, requireClientIp } from "#api/_lib/signup/gate.js";
 import {
   assertStudentEmail,
   signUpSchoolStudent,
@@ -36,7 +33,7 @@ const guard = user({
 
 // 본문 검증보다 먼저 보는 검사. 이메일은 브라우저가 이미 인증을 마친 Auth 사용자(토큰)에서 읽는다.
 const gate = userFactory.createMiddleware(async (c, next) => {
-  assertSchoolmentorSite();
+  assertSchoolSignup();
   assertStudentEmail(c.var.user);
   requireClientIp(c);
   await next();

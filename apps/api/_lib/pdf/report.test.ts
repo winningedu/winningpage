@@ -281,10 +281,10 @@ describe("resolveChromiumPackUrl", () => {
     ).toBe("https://example.com/x.tar");
   });
 
-  it("없으면 기본 Sparticuz chromium v153 pack URL을 쓴다", () => {
+  it("없으면 기본 Sparticuz chromium v158 pack URL을 쓴다", () => {
     expect(resolveChromiumPackUrl({})).toBe(DEFAULT_CHROMIUM_PACK_URL);
     expect(DEFAULT_CHROMIUM_PACK_URL).toBe(
-      "https://github.com/Sparticuz/chromium/releases/download/v153.0.0/chromium-v153.0.0-pack.x64.tar",
+      "https://github.com/Sparticuz/chromium/releases/download/v158.0.1/chromium-v158.0.1-pack.x64.tar",
     );
   });
 });

@@ -873,14 +873,16 @@ export function computeAdmissionDelta({
 /**
  * grade('고1'|'고2'|'고3')와 오늘(KST YMD)로 그 학생이 적용받는 대입 학년도의 등급제를 판정한다.
  * 2028학년도 대입(2027년 11월 수능 응시, 2028년 3월 입학)부터 5등급제 — 그 전은 9등급제.
- * grade 가 고1~3 패턴이 아니면(중학생 등) 판단 근거가 없어 9등급제로 기본값 처리한다(팀장 확정
- * "판단 애매하면 9등급제 기본").
+ * 중1~중3 은 모두 2028학년도 이후 대입이라 5등급제다. 학년을 알 수 없으면 판단 근거가 없어
+ * 9등급제로 기본값 처리한다(팀장 확정 "판단 애매하면 9등급제 기본").
  */
 export function deriveGradeSystem(
   grade: string | null | undefined,
   nowYmd: string,
 ): "5등급제" | "9등급제" {
-  const match = /^고([1-3])$/.exec(String(grade || "").trim());
+  const label = String(grade || "").trim();
+  if (/^중[1-3]$/.test(label)) return "5등급제";
+  const match = /^고([1-3])$/.exec(label);
   if (!match || !isValidYmd(nowYmd)) return "9등급제";
 
   const gradeNum = Number(match[1]);

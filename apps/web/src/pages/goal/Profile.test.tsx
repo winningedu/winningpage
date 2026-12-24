@@ -276,3 +276,118 @@ describe("Profile 목표 대학 카드", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("Profile 중학생", () => {
+  beforeEach(() => {
+    mockFetchGoalStudent.mockReset();
+    mockSubmitGoalIntakeUpdate.mockReset();
+    mockSubmitGoalIntakeUpdate.mockResolvedValue({ kind: "success" });
+  });
+
+  it.each(["중1", "중2", "중3"])(
+    "%s 내신 수정은 원점수 칸만 보이고 그대로 저장한다",
+    async (grade) => {
+      mockFetchGoalStudent.mockResolvedValue({
+        kind: "onboarded",
+        student: baseStudent({
+          profile: { name: "학생", schoolType: "중학교", grade },
+          naesinInput: {
+            lastExam: "",
+            overall: null,
+            priorNaesinGrade: 85,
+            exams: [],
+          },
+        }),
+      });
+      renderPage();
+
+      const editButtons = await screen.findAllByRole("button", {
+        name: "수정",
+      });
+      fireEvent.click(getEditButton(editButtons, 0));
+
+      expect(
+        screen.getByText("중학생은 성취등급이 아닌 원점수를 입력해 주세요"),
+      ).toBeDefined();
+      expect(
+        screen.queryByRole("button", { name: "고1 1학기 중간" }),
+      ).toBeNull();
+      fireEvent.change(screen.getByRole("textbox"), {
+        target: { value: "92" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "저장" }));
+
+      await waitFor(() =>
+        expect(mockSubmitGoalIntakeUpdate).toHaveBeenCalledWith(
+          expect.objectContaining({
+            section: "naesin",
+            naesin: expect.objectContaining({
+              lastExam: "",
+              priorNaesinGrade: "92",
+            }),
+          }),
+        ),
+      );
+    },
+  );
+
+  it("모의고사 수정은 '없음'만 고를 수 있다", async () => {
+    mockFetchGoalStudent.mockResolvedValue({
+      kind: "onboarded",
+      student: baseStudent({
+        profile: { name: "학생", schoolType: "중학교", grade: "중2" },
+      }),
+    });
+    renderPage();
+
+    const editButtons = await screen.findAllByRole("button", { name: "수정" });
+    fireEvent.click(getEditButton(editButtons, 1));
+
+    expect(screen.getByRole("button", { name: "없음" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "고1 3모" })).toBeNull();
+  });
+});
+
+describe("Profile 원점수 요약", () => {
+  beforeEach(() => {
+    mockFetchGoalStudent.mockReset();
+  });
+
+  function mockScoreStudent(
+    schoolType: string,
+    grade: string,
+    priorNaesinGrade: string,
+  ) {
+    mockFetchGoalStudent.mockResolvedValue({
+      kind: "onboarded",
+      student: baseStudent({
+        profile: {
+          name: "학생",
+          schoolType,
+          grade,
+          schoolCutType: "normal",
+        },
+        scores: { convertedGrade: 4.78, lastNaesinExam: "" },
+        naesinInput: { lastExam: "", priorNaesinGrade },
+      }),
+    });
+  }
+
+  it.each([
+    ["중학교", "중3", "80"],
+    ["일반고", "고1", "85"],
+  ])("%s %s 은 넣은 점수를 보인다", async (schoolType, grade, score) => {
+    mockScoreStudent(schoolType, grade, score);
+    renderPage();
+    expect(await screen.findByText(`평균 ${score}점`)).toBeInTheDocument();
+    expect(screen.queryByText("아직 입력한 내신 성적이 없습니다.")).toBeNull();
+  });
+
+  it("고2 는 그대로 입력한 성적이 없다고 한다", async () => {
+    mockScoreStudent("일반고", "고2", "3");
+    renderPage();
+    expect(
+      await screen.findByText("아직 입력한 내신 성적이 없습니다."),
+    ).toBeInTheDocument();
+  });
+});

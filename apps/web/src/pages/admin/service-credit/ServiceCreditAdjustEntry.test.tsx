@@ -3,7 +3,12 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const siteState = vi.hoisted(() => ({
   key: "winning",
-  features: { hqTenantAdmin: true },
+  features: {
+    hqTenantAdmin: true,
+    get tenantServiceGate() {
+      return siteState.key === "schoolmentor";
+    },
+  },
 }));
 
 vi.mock("@/config/site", () => ({

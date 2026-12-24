@@ -48,8 +48,10 @@
 3. dev에서 먼저 실행한다.
 
    ```bash
-   supabase db query --linked --project-ref <ref> -f supabase/data/<file>
+   supabase db query -f supabase/data/<file> --remote=<ref>
    ```
+
+   CLI v3 는 대상을 적지 않으면 로컬에서 실행한다. 원격에 쓰는 실행은 확인을 묻는다. 터미널이 아니거나 AI 에이전트가 돌리면 묻지 않고 실패하므로, 1번 승인을 받은 뒤 `--yes` 를 붙인다.
 
 4. 실행 후 값을 조회해 기록한다.
 5. 같은 파일을 다시 실행해 변경이 없음을 확인한다.

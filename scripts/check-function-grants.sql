@@ -1,5 +1,5 @@
 -- public 함수의 anon EXECUTE 회귀 검사. 로컬 DB(마이그레이션 전체 재생 후)에서
---   supabase db query --local -f scripts/check-function-grants.sql
+--   supabase db query -f scripts/check-function-grants.sql
 -- 로 실행한다. 위반이 있으면 예외로 끝나 CI 단계가 실패한다.
 --
 -- 규칙: 아래 allowlist 밖의 public 함수는 anon 이 실행할 수 없어야 한다.

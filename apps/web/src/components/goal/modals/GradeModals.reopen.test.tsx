@@ -21,16 +21,33 @@ describe("성적, 일정, 문제집 모달은 다시 열릴 때 폼을 initial �
       timeZone: "Asia/Seoul",
     };
     const { rerender } = render(
-      <AddNaesinGradeModal {...props} open initialEntry={entry} />,
+      <AddNaesinGradeModal
+        isMiddle={false}
+        {...props}
+        open
+        initialEntry={entry}
+      />,
     );
     expect(screen.getByDisplayValue("1학년 1학기")).toBeInTheDocument();
     fireEvent.change(screen.getByDisplayValue("1학년 1학기"), {
       target: { value: "바뀐 학기" },
     });
     rerender(
-      <AddNaesinGradeModal {...props} open={false} initialEntry={entry} />,
+      <AddNaesinGradeModal
+        isMiddle={false}
+        {...props}
+        open={false}
+        initialEntry={entry}
+      />,
     );
-    rerender(<AddNaesinGradeModal {...props} open initialEntry={entry} />);
+    rerender(
+      <AddNaesinGradeModal
+        isMiddle={false}
+        {...props}
+        open
+        initialEntry={entry}
+      />,
+    );
     expect(screen.getByDisplayValue("1학년 1학기")).toBeInTheDocument();
     expect(screen.queryByDisplayValue("바뀐 학기")).not.toBeInTheDocument();
   });
@@ -44,10 +61,12 @@ describe("성적, 일정, 문제집 모달은 다시 열릴 때 폼을 initial �
     const a = { term: "A학기", enteredAt: "2026-03-02", subjects: {} };
     const b = { term: "B학기", enteredAt: "2026-04-02", subjects: {} };
     const { rerender } = render(
-      <AddNaesinGradeModal {...props} open initialEntry={a} />,
+      <AddNaesinGradeModal isMiddle={false} {...props} open initialEntry={a} />,
     );
     expect(screen.getByDisplayValue("A학기")).toBeInTheDocument();
-    rerender(<AddNaesinGradeModal {...props} open initialEntry={b} />);
+    rerender(
+      <AddNaesinGradeModal isMiddle={false} {...props} open initialEntry={b} />,
+    );
     expect(screen.getByDisplayValue("B학기")).toBeInTheDocument();
     expect(screen.getByDisplayValue("2026-04-02")).toBeInTheDocument();
   });

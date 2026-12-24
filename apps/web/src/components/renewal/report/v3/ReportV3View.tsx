@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import "@/styles/report-print.css";
+import { isMiddleGradeLabel } from "@winning/core/diagnosis-v3/options.js";
 import type { DiagnosisV3Pages } from "@winning/core/diagnosis-v3/types.js";
 import CoverPage from "@/components/renewal/report/v3/CoverPage";
 import Page01Summary from "@/components/renewal/report/v3/Page01Summary";
@@ -166,7 +167,11 @@ export default function ReportV3View({
         <CoverPage cover={pages.cover} />
         <Page01Summary page={pages.p1} tocTitle={tocTitle(1)} />
         <Page02Goal page={pages.p2} tocTitle={tocTitle(2)} />
-        <Page03Grades page={pages.p3} tocTitle={tocTitle(3)} />
+        <Page03Grades
+          page={pages.p3}
+          tocTitle={tocTitle(3)}
+          isMiddle={isMiddleGradeLabel(pages.cover.gradeLabel)}
+        />
         <Page04Cycle page={pages.p4} tocTitle={tocTitle(4)} />
         <Page05Obstacles page={pages.p5} tocTitle={tocTitle(5)} />
         <Page06School page={pages.p6} tocTitle={tocTitle(6)} />

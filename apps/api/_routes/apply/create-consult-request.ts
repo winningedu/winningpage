@@ -32,7 +32,7 @@ import {
   normalizePhone,
 } from "#api/_lib/phoneCode.js";
 import { assertNotQaRequester } from "#api/_lib/qaAccount.js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
+import { siteConfigOrClosed } from "#api/_lib/site.js";
 
 type Response = z.output<typeof createConsultRequestResponseSchema>;
 
@@ -58,7 +58,7 @@ const PREMIUM_SERVICE_OPTIONS = [
 // 스쿨멘토는 이용안내 화면(UsageGuide.tsx)의 선택지를 쓴다. 두 사이트가 같은 테이블 구조를
 // 각자의 DB에 두므로 저장 위치와 어드민 화면은 같고 선택지만 사이트별이다.
 function getServiceOptions(): readonly string[] {
-  return isSchoolmentorSite()
+  return siteConfigOrClosed().features.usageGuide
     ? USAGE_GUIDE_SERVICE_OPTIONS
     : PREMIUM_SERVICE_OPTIONS;
 }

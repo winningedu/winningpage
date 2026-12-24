@@ -70,8 +70,8 @@ supabase db reset                # 로컬에서 재생 검증
 ## 반영 경로 (수동 `supabase db push`와 SQL Editor 실행 금지)
 
 - PR: `db-migrations-ci.yml`이 로컬 스택 전체 재생 리허설 (`rehearse-migrations` check)
-- dev 브랜치 push: `db-push-dev.yml`이 dev DB에 `supabase db push --include-all`
-- main 브랜치 push: `db-push-prod.yml`(Winning)과 `db-push-prod-schoolmentor.yml`(Schoolmentor)이 각 prod DB에 `supabase db push --include-all`
+- dev 브랜치 push: `db-push-dev.yml`이 dev DB에 `supabase db push --include-all --yes --remote`
+- main 브랜치 push: `db-push-prod.yml`(Winning)과 `db-push-prod-schoolmentor.yml`(Schoolmentor)이 각 prod DB에 `supabase db push --include-all --yes --remote`
 - 필요 secrets: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD_DEV`, `SUPABASE_DB_PASSWORD_PROD` (등록 완료)
 
 앱 배포(Vercel)와 DB push는 같은 push 이벤트에 병렬로 돌므로, 파괴적 변경(컬럼 삭제나
@@ -79,7 +79,8 @@ rename)은 expand-contract 2단계로 나눠서 이전 코드가 새 스키마�
 
 ## 주의
 
-- 원격 `supabase db dump`는 storage 스키마 정책을 포함하지 않는다. `storage.objects` 정책 6개는
+- CLI v3 의 `db` 명령은 대상을 적지 않으면 로컬 스택에 실행한다. 원격은 `--remote` 또는 `--remote=<ref>` 를 적는다.
+- 원격 `supabase db dump --remote`는 storage 스키마 정책을 포함하지 않는다. `storage.objects` 정책 6개는
   세 DB 모두 baseline과 일치한다.
 - 시드 화이트리스트(`scripts/seed-from-dev.mjs`)에 유저 데이터 테이블 추가 금지. 예외는 위의
   QA 계정 범위뿐이다.

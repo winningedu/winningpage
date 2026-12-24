@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   getDayIndexFromYMDServer,
+  isMiddleStudent,
   VIRTUAL_DAY_NAMES,
 } from "@winning/core/goal/calc/index.js";
 import { formatTodayDateLabel } from "@winning/core/goal/planUtils.js";
 import { ymdIn } from "@winning/core/time/day.js";
 import { browserTimeZone } from "@winning/core/time/zone.js";
+import type { GoalStudentPayload } from "@winning/shared/goal/student.js";
 import { useEffect, useEffectEvent, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import AchievementChart from "@/components/goal/dashboard/AchievementChart";
@@ -39,6 +41,7 @@ import {
   fetchGoalSchedules,
   fetchGoalTimer,
 } from "@/lib/goalApi";
+import { priorRawScore } from "@/lib/goalGrades";
 import {
   goalDailyRecordQueryOptions,
   goalStudentQueryOptions,
@@ -67,6 +70,8 @@ interface WelcomeHeadlineArgs {
 interface GoalStudent {
   /** 학생 시간대(IANA). GET /api/goal/student 가 내려준다. */
   timeZone: string;
+  profile: GoalStudentPayload["profile"];
+  naesinInput: GoalStudentPayload["naesinInput"];
   jungsiAvailable: boolean;
   targets: {
     ideal: {
@@ -387,16 +392,19 @@ export function mapNearestSchedules(
     }));
 }
 
-function mapNaesin(student: GoalStudent) {
+function mapNaesin(student: GoalStudent, isMiddle: boolean) {
   const { lastNaesinExam, convertedGrade } = student.scores;
+  const rawScore = isMiddle ? priorRawScore(student.naesinInput) : null;
+  const gradeText =
+    convertedGrade != null
+      ? `${convertedGrade.toFixed(2)} 등급 (9등급 환산)`
+      : "기록 없음";
+  const rawText = rawScore != null ? `${rawScore}점` : "기록 없음";
   return {
     // NAESIN_ROUNDS 라벨 그대로('1학기 중간'/'1학기 기말'/'2학기 중간'/'2학기 기말').
     round: lastNaesinExam || "내신 기록 없음",
     metricLabel: "현재 내신 평균",
-    metricValue:
-      convertedGrade != null
-        ? `${convertedGrade.toFixed(2)} 등급 (9등급 환산)`
-        : "기록 없음",
+    metricValue: isMiddle ? rawText : gradeText,
     // mapMockExam과 동일 사유 — 과목별 조언 데이터 소스가 없어 키를 생략한다.
   };
 }
@@ -606,9 +614,14 @@ export default function Dashboard() {
   const targetUniversities = mapTargetUniversities(student);
   // QA 행295 — 대시보드에 목표대학 격차(내신/백분위)를 3구간으로 보여준다. 컷이
   // 있는 대학만 행이 만들어진다(buildZoneGapRows가 null 축을 스스로 걸러낸다).
+  const isMiddle = isMiddleStudent(
+    student.profile.schoolType,
+    student.profile.grade,
+  );
   const gapRows = buildZoneGapRows({
     naesin: {
       current: student.scores.convertedGrade ?? null,
+      rawScore: isMiddle ? priorRawScore(student.naesinInput) : null,
       min: student.targets.min.naesinCut,
       ideal: student.targets.ideal.naesinCut,
     },
@@ -626,7 +639,7 @@ export default function Dashboard() {
   );
   const todayGoalData = mapTodayGoal(todayDaySchedule, dailyRecordResult);
   const mockExamData = mapMockExam(student);
-  const naesinData = mapNaesin(student);
+  const naesinData = mapNaesin(student, isMiddle);
 
   const tomorrowDaySchedule = resolveDaySchedule(
     student.weeklySchedule,
@@ -749,10 +762,14 @@ export default function Dashboard() {
 
               <div className="flex gap-4">
                 <div className="min-w-0 flex-1">
-                  <MockExamCard data={mockExamData} />
+                  <MockExamCard data={mockExamData} isMiddle={isMiddle} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <NaesinCard data={naesinData} timeZone={studentTz} />
+                  <NaesinCard
+                    data={naesinData}
+                    timeZone={studentTz}
+                    isMiddle={isMiddle}
+                  />
                 </div>
               </div>
 

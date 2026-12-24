@@ -52,7 +52,7 @@ export default function OnlineInquiry() {
         </h1>
 
         <div className="mx-auto mt-14 flex max-w-[54rem] flex-col items-center gap-8 lg:max-w-none lg:flex-row lg:justify-center">
-          {site.key === "winning" ? (
+          {site.features.kakaoChatPreview ? (
             <img
               src={kakaoChatPhone}
               alt={`${site.brandName} 카카오톡 채널 상담 화면 예시`}
