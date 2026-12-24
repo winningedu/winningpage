@@ -179,4 +179,42 @@ describe("프리미엄 자료함", () => {
       "고3 학생만 신청할 수 있는 서비스예요.",
     );
   });
+
+  it("학부모는 고른 자녀의 자료를 보고 상담 요청 버튼이 없다", async () => {
+    state.memberType = "parent";
+    renderScreen();
+    expect(
+      await (await section("내신결과 상담")).findByText("1학기.pdf"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "신청 상담 요청" })).toBeNull();
+    expect(mocks.get).toHaveBeenCalledWith(
+      "premium/materials?studentId=child-1",
+      expect.anything(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "둘째" }));
+    await vi.waitFor(() =>
+      expect(mocks.get).toHaveBeenCalledWith(
+        "premium/materials?studentId=child-2",
+        expect.anything(),
+      ),
+    );
+  });
+
+  it("동의 없는 학부모에게는 403 화면을 보인다(RPT-005)", async () => {
+    state.memberType = "parent";
+    mocks.get.mockRejectedValue(
+      new ApiError({
+        status: 403,
+        code: "FORBIDDEN",
+        detail: "자녀의 자료를 볼 수 있는 동의가 없어요.",
+      }),
+    );
+    renderScreen();
+    expect(
+      await screen.findByRole("heading", {
+        name: "자녀의 자료를 볼 수 있는 동의가 없어요.",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("region")).toBeNull();
+  });
 });

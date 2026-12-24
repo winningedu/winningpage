@@ -1,4 +1,4 @@
-// 학생의 자료함(RPT-001~003). 올리기와 지우기는 없다. 막는 일의 정본은 서버다.
+// 학생과 계약 학부모의 자료함(RPT-001~003, RPT-005). 올리기와 지우기는 없다. 막는 일의 정본은 서버다.
 
 import { formatDate } from "@winning/core/time/format.js";
 import { PREMIUM_ACCESS_CODE } from "@winning/shared/premium/access.js";
@@ -14,6 +14,8 @@ import SchoolYearPicker from "@/components/premium-materials/SchoolYearPicker";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthProvider";
 import { ApiError } from "@/lib/http/client";
+import { classifyMember } from "@/lib/memberAccess";
+import { useMyChildren, useMyProfile } from "@/lib/mypage/hooks";
 import { useRequestOptionConsult } from "@/premium/api";
 
 const BASE = "premium/materials";
@@ -42,7 +44,13 @@ function OptionConsult({ item }: { item: string }) {
   );
 }
 
-function Library({ studentId }: { studentId: string }) {
+function Library({
+  studentId,
+  canRequest,
+}: {
+  studentId: string;
+  canRequest: boolean;
+}) {
   // 비우면 서버가 지금 학년도를 고른다.
   const [schoolYear, setSchoolYear] = useState<number>();
   const url = `${BASE}/summary?studentId=${studentId}`;
@@ -53,8 +61,14 @@ function Library({ studentId }: { studentId: string }) {
   const current = useMaterialSummary(studentId, url);
   const files = useMaterials(BASE, studentId);
 
-  if (summary.error || files.error) {
-    return <p role="alert">자료를 불러오지 못했어요.</p>;
+  const error = summary.error ?? files.error;
+  if (error instanceof ApiError && error.status === 403) {
+    return (
+      <h2 className="py-10 text-center text-lg font-bold">{error.detail}</h2>
+    );
+  }
+  if (error) {
+    return <p role="alert">{errorText(error, "자료를 불러오지 못했어요.")}</p>;
   }
   if (!summary.data || !files.data) return <p>불러오는 중이에요</p>;
 
@@ -81,9 +95,10 @@ function Library({ studentId }: { studentId: string }) {
           >
             <h2 className="font-bold text-[#0f1e4a]">{entry.name}</h2>
             {entry.kind === "옵션" && <p>{applied ? "신청함" : "신청 전"}</p>}
-            {entry.kind === "옵션" && !applied && isCurrentYear && (
-              <OptionConsult item={entry.item} />
-            )}
+            {entry.kind === "옵션" &&
+              !applied &&
+              canRequest &&
+              isCurrentYear && <OptionConsult item={entry.item} />}
             {rounds.map((round) => (
               <div key={round.round} className="space-y-1">
                 <p className="font-medium">{entry.rounds[round.round - 1]}</p>
@@ -120,9 +135,49 @@ function Library({ studentId }: { studentId: string }) {
   );
 }
 
+// 서버는 학부모에게 자녀 id 를 요구한다. 계약 자녀가 아니면 서버가 404 로 답한다.
+function ChildLibrary() {
+  const [selected, setSelected] = useState<string>();
+  const { data, isError } = useMyChildren();
+  if (isError) return <p role="alert">자녀 목록을 불러오지 못했어요.</p>;
+  if (!data) return <p>불러오는 중이에요</p>;
+  const children = data.items.filter((row) => row.link_status === "approved");
+  const childId = selected ?? children[0]?.student_profile_id;
+  if (!childId) return <p>연결된 자녀가 없어요</p>;
+  return (
+    <>
+      {children.length > 1 && (
+        <div className="flex flex-wrap gap-2">
+          {children.map((child) => (
+            <Button
+              key={child.student_profile_id}
+              type="button"
+              size="sm"
+              variant={
+                child.student_profile_id === childId ? "default" : "outline"
+              }
+              onClick={() => setSelected(child.student_profile_id)}
+            >
+              {child.student_name}
+            </Button>
+          ))}
+        </div>
+      )}
+      <Library key={childId} studentId={childId} canRequest={false} />
+    </>
+  );
+}
+
 export default function Materials() {
   const { session } = useAuth();
   const userId = session?.user.id;
+  const { data: profile, isError } = useMyProfile(!!userId);
+  const isParent =
+    !!profile &&
+    classifyMember({
+      role: profile.role,
+      memberType: profile.member_type,
+    }) === "parent";
 
   return (
     <main className="min-h-screen bg-[#f6f8fb] pt-16">
@@ -130,7 +185,15 @@ export default function Materials() {
         <h1 className="text-xl font-bold text-[#0f1e4a]">
           정기 리포트와 옵션 서비스
         </h1>
-        {userId && <Library studentId={userId} />}
+        {isError ? (
+          <p role="alert">정보를 불러오지 못했어요.</p>
+        ) : !userId || !profile ? (
+          <p>불러오는 중이에요</p>
+        ) : isParent ? (
+          <ChildLibrary />
+        ) : (
+          <Library studentId={userId} canRequest />
+        )}
       </div>
     </main>
   );
