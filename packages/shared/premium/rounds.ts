@@ -33,6 +33,17 @@ export const premiumRoundsSchema = z.object({
   rounds: z.array(regularRound).min(1),
 });
 
+/** PUT /options 본문. 옵션 항목만 받고 회차는 늘 1 이다. */
+export const premiumOptionSchema = z.object({
+  schoolYear,
+  item: z.enum(
+    PREMIUM_ITEMS.filter((entry) => entry.kind === "옵션").map(
+      (entry) => entry.item,
+    ),
+  ),
+  status: z.enum(["등록", "해제"]),
+});
+
 export const premiumMaterialSummarySchema = z.object({
   schoolYear,
   items: z.array(
