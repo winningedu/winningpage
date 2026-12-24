@@ -74,11 +74,12 @@ async function judgeDesignation(
 // 자녀가 여럿이면 가장 열린 판정을 쓴다.
 const PARENT_PRIORITY = ["member", "not_started", "ended"] as const;
 
-async function judgeContractParent(
+/** 계약 학부모의 자녀마다 판정 하나. 연결이 승인되지 않았으면 회원이 아니다. */
+async function judgeContractChildren(
   db: Db,
   parentId: string,
   childId?: string,
-): Promise<PremiumAccess> {
+): Promise<{ studentId: string; access: PremiumAccess }[]> {
   const contracts = db
     .from("premium_designations")
     .select(COLUMNS)
@@ -88,16 +89,39 @@ async function judgeContractParent(
     childId ? contracts.eq("student_id", childId) : contracts,
     "premium contract designations",
   );
-  const verdicts = await Promise.all(
+  return Promise.all(
     designations.map(async (designation) => {
+      const studentId = designation.student_id;
       const [linked, child] = await Promise.all([
-        isParentOfChild(db, parentId, designation.student_id),
-        readProfile(db, designation.student_id),
+        isParentOfChild(db, parentId, studentId),
+        readProfile(db, studentId),
       ]);
-      if (!linked) return verdict("not_member");
-      return judgeDesignation(db, designation, child?.tenant_id);
+      const access = linked
+        ? await judgeDesignation(db, designation, child?.tenant_id)
+        : verdict("not_member");
+      return { studentId, access };
     }),
   );
+}
+
+/** 지금 학부모가 자료를 볼 수 있는 계약 자녀의 id. */
+export async function listContractChildren(
+  db: Db,
+  parentId: string,
+): Promise<string[]> {
+  const children = await judgeContractChildren(db, parentId);
+  return children
+    .filter(({ access }) => access.status === "member")
+    .map(({ studentId }) => studentId);
+}
+
+async function judgeContractParent(
+  db: Db,
+  parentId: string,
+  childId?: string,
+): Promise<PremiumAccess> {
+  const children = await judgeContractChildren(db, parentId, childId);
+  const verdicts = children.map(({ access }) => access);
   const best = PARENT_PRIORITY.map((status) =>
     verdicts.find((v) => v.status === status),
   ).find((v) => v !== undefined);
