@@ -52,7 +52,8 @@ import {
   readPremiumSchoolYear,
   setOptionStatus,
 } from "#api/_lib/premium/rounds.js";
-import type { Actor } from "#api/_lib/premium/types.js";
+
+type Actor = Parameters<typeof designate>[1];
 
 const PERMISSION = { key: "premiumDesignations" } as const;
 
