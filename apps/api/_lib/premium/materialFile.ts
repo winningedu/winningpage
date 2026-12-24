@@ -5,6 +5,7 @@ import {
   type PREMIUM_MIME_BY_EXT,
 } from "@winning/shared/premium/materials.js";
 import { extensionOf } from "#api/_lib/admin-uploads/tmp.js";
+import { compoundStreamHead } from "#api/_lib/premium/compoundFile.js";
 
 const hasAt = (file: Buffer, offset: number, signature: string | number[]) => {
   const expected = Buffer.from(signature as string);
@@ -23,6 +24,12 @@ const CONTENT: Partial<
   gif: (file) => hasAt(file, 0, "GIF87a") || hasAt(file, 0, "GIF89a"),
   webp: (file) => hasAt(file, 0, "RIFF") && hasAt(file, 8, "WEBP"),
   pdf: (file) => hasAt(file, 0, "%PDF-"),
+  // 둘 다 복합 파일이라 루트 스트림으로 가른다.
+  hwp: (file) => {
+    const head = compoundStreamHead(file, "FileHeader");
+    return head !== null && hasAt(head, 0, "HWP Document File");
+  },
+  doc: (file) => compoundStreamHead(file, "WordDocument") !== null,
 };
 
 /** 문제가 없으면 null. 크기는 실제 파일로 잰다. */
