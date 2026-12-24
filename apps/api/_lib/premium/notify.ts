@@ -49,6 +49,24 @@ function readOne<T>(
 
 /** 알림 ID 마다 템플릿과 학생명 밖의 변수. event 는 event_key 의 사건 id 다. */
 const NOTIFICATIONS: Record<string, Notification> = {
+  "N-01": {
+    templateKey: "premiumDesignated",
+    variables: async (db, _event, row) => {
+      const designation = await readOne<{
+        start_date: string;
+        end_date: string;
+      }>(
+        db,
+        "premium_designations",
+        "start_date, end_date",
+        row.designation_id,
+      );
+      return {
+        시작일: calendarDate(designation?.start_date),
+        종료일: calendarDate(designation?.end_date),
+      };
+    },
+  },
   "N-04": {
     templateKey: "premiumGuide",
     variables: async (db, event) => ({
@@ -74,6 +92,13 @@ const NOTIFICATIONS: Record<string, Notification> = {
     },
   },
 };
+
+/** date 열의 "2027-01-05" 를 "2027년 1월 5일" 로. 달력 날짜라 시간대 변환은 없다. */
+function calendarDate(value: string | undefined): string {
+  if (!value) return "";
+  const [year, month, day] = value.split("-").map(Number);
+  return `${year}년 ${month}월 ${day}일`;
+}
 
 async function materialItem(db: SupabaseClient, id: string) {
   const material = await readOne<{ item: string | null }>(
@@ -165,6 +190,23 @@ export async function sendPremiumNotifications(
   await sendRows(db, () =>
     mustRead(
       db.from("premium_notifications").select(COLUMNS).in("id", ids),
+      "premium_notifications",
+    ),
+  );
+}
+
+/** 지정(N-01)의 사건은 지정 id 다. */
+export async function sendDesignationNotifications(
+  db: SupabaseClient,
+  designationId: string,
+): Promise<void> {
+  await sendRows(db, () =>
+    mustRead(
+      db
+        .from("premium_notifications")
+        .select(COLUMNS)
+        .eq("notification_id", "N-01")
+        .eq("designation_id", designationId),
       "premium_notifications",
     ),
   );

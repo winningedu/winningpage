@@ -19,6 +19,8 @@ vi.unmock("#api/_lib/accessLog/adminWrite.js");
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
+const outbound = vi.hoisted(() => ({ fetch: vi.fn() }));
+vi.mock("#api/_lib/outbound.js", () => ({ outboundFetch: outbound.fetch }));
 vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
@@ -557,6 +559,31 @@ describe("POST / 지정 (ADM-001)", () => {
     const res = await post("", input());
     expect(res.status).toBe(status);
     expect(problemCode(res.body)).toBe(expected);
+  });
+
+  test("지정한 뒤 알림톡을 보내고 벤더가 실패해도 201 이다", async () => {
+    outbound.fetch.mockReset().mockRejectedValue(new Error("network down"));
+    rpcs = { fn_premium_designate: () => ({ data: ID, error: null }) };
+    tables = {
+      premium_notifications: rows([
+        {
+          recipient_id: STUDENT_ID,
+          student_id: STUDENT_ID,
+          designation_id: ID,
+          notification_id: "N-01",
+          event_key: `N-01:${STUDENT_ID}:${ID}`,
+        },
+      ]),
+      profiles: rows({ name: "김학생" }),
+      premium_designations: rows({
+        phone: "01000000001",
+        start_date: "2026-03-01",
+        end_date: "2026-12-31",
+      }),
+    };
+    setup();
+    expect((await post("", input())).status).toBe(201);
+    expect(outbound.fetch).toHaveBeenCalledTimes(1);
   });
 
   test("반이 맞지 않으면 학년까지 확인하라고 안내한다", async () => {
