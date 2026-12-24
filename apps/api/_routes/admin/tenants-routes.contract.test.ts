@@ -147,7 +147,7 @@ describe("기관 라우트 응답이 계약 스키마를 통과한다", () => {
     setup({
       permissions: view("tenants"),
       tables: {
-        tenants: () => ({ data: [TENANT_ROW], error: null }),
+        tenants: () => ({ data: [TENANT_ROW], error: null, count: 1 }),
         app_settings: () => ({ data: { value: 14 }, error: null }),
       },
     });
