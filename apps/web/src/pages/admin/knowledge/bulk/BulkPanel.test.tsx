@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("@/pages/admin/knowledge/bulk/xlsxDownload", () => ({
@@ -20,26 +20,32 @@ function renderPanel() {
   return renderWithQuery(
     <BulkPanel
       config={config}
-      rows={[
-        { id: "1", title: "가" },
-        { id: "2", title: "나" },
-      ]}
+      readRows={readRows}
+      rowCount={2}
       onReload={() => {}}
     />,
   );
 }
 
+const readRows = vi.fn();
+
 beforeEach(() => {
   vi.resetAllMocks();
+  readRows.mockResolvedValue([
+    { id: "1", title: "가" },
+    { id: "2", title: "나" },
+  ]);
 });
 
 describe("BulkPanel", () => {
-  test("엑셀 내려받기는 행 수를 이름에 담고 누르면 내려받는다", () => {
+  test("엑셀 내려받기는 행 수를 이름에 담고, 누를 때 전체 행을 읽어 내려받는다", async () => {
     renderPanel();
+    expect(readRows).not.toHaveBeenCalled();
     fireEvent.click(
       screen.getByRole("button", { name: "엑셀 내려받기 (2행)" }),
     );
-    expect(downloadXlsx).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(downloadXlsx).toHaveBeenCalledTimes(1));
+    expect(readRows).toHaveBeenCalledTimes(1);
     expect(vi.mocked(downloadXlsx).mock.calls[0]?.[1]).toBe(
       "위닝 수행 주제 DB",
     );
@@ -51,6 +57,16 @@ describe("BulkPanel", () => {
     const icon = button.querySelector("svg");
     expect(icon).not.toBeNull();
     expect(icon?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  test("전체 행을 못 읽으면 내려받지 않고 이유를 보인다", async () => {
+    readRows.mockRejectedValue(new Error("권한이 없습니다."));
+    renderPanel();
+    fireEvent.click(
+      screen.getByRole("button", { name: "엑셀 내려받기 (2행)" }),
+    );
+    await screen.findByText("내려받지 못했습니다: 권한이 없습니다.");
+    expect(downloadXlsx).not.toHaveBeenCalled();
   });
 
   test("파일 입력은 display none 이 아니라 sr-only 로 숨긴다", () => {
