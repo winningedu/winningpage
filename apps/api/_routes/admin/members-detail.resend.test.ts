@@ -259,4 +259,30 @@ describe("POST /api/admin/members/:id/messages/:logId/resend", () => {
     expect(r.body).toMatchObject({ code: "RESEND_NOT_ALLOWED" });
     expect(kit.fetch).not.toHaveBeenCalled();
   });
+
+  test.each([
+    ["N-01", "premiumDesignated", "designation-1"],
+    ["N-13", "premiumConsultantChanged", "change-1"],
+  ])(
+    "해제된 지정의 %s 은 학생에게도 409 이고 보내지 않는다",
+    async (notificationId, templateKey, event) => {
+      const key = `${notificationId}:${MEMBER_ID}:${event}`;
+      logs().push(failed(9, { template_key: templateKey, dedupe_key: key }));
+      kit.db.tables.premium_notifications?.push({
+        id: "n3",
+        recipient_id: MEMBER_ID,
+        student_id: MEMBER_ID,
+        designation_id: "designation-1",
+        notification_id: notificationId,
+        event_key: key,
+      });
+      designation().released_at = "2026-04-01";
+
+      const r = await resend(9);
+
+      expect(r.status).toBe(409);
+      expect(r.body).toMatchObject({ code: "RESEND_NOT_ALLOWED" });
+      expect(kit.fetch).not.toHaveBeenCalled();
+    },
+  );
 });
