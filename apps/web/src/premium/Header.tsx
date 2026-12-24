@@ -4,6 +4,7 @@ import { useAuth } from "@/context/AuthProvider";
 import { classifyMember } from "@/lib/memberAccess";
 import { useMyProfile } from "@/lib/mypage/hooks";
 import { currentEntry } from "@/lib/premium-entry/state";
+import { PREMIUM_INBOX_PATH } from "@/lib/premiumPaths";
 import { signOutLocally } from "@/lib/signOutLocally";
 import { CONSOLE_BASE } from "@/pages/console/menu";
 
@@ -58,7 +59,7 @@ export default function Header() {
               </Link>
             )}
             {!currentEntry() && (
-              <Link to="/premium/notifications" className={GHOST_CLASS}>
+              <Link to={PREMIUM_INBOX_PATH} className={GHOST_CLASS}>
                 알림함
               </Link>
             )}

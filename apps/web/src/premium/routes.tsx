@@ -1,4 +1,5 @@
 import { Navigate, type RouteObject } from "react-router";
+import { PREMIUM_INBOX_PATH } from "@/lib/premiumPaths";
 import AccessGate from "@/premium/AccessGate";
 import Home from "@/premium/Home";
 import Materials from "@/premium/Materials";
@@ -42,7 +43,7 @@ export function toPremiumRoutes(routes: RouteObject[]): RouteObject[] {
         { path: "/", Component: Home },
         { path: "/premium/materials", Component: Materials },
         { path: "/premium/my", Component: MyServices },
-        { path: "/premium/notifications", Component: Notifications },
+        { path: PREMIUM_INBOX_PATH, Component: Notifications },
         { path: "/premium/overview", Component: Overview },
       ];
     }

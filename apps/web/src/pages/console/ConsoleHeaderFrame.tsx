@@ -3,6 +3,7 @@
 import { Link, Outlet } from "react-router";
 import Header from "@/components/Header";
 import { site } from "@/config/site";
+import { PREMIUM_INBOX_PATH } from "@/lib/premiumPaths";
 
 export default function ConsoleHeaderFrame() {
   return (
@@ -12,7 +13,7 @@ export default function ConsoleHeaderFrame() {
         {/* 컨설턴트는 프리미엄 홈에 가지 않아 알림함 링크를 여기에 둔다(NOTI-007). */}
         {site.features.premiumSite && (
           <Link
-            to="/premium/notifications"
+            to={PREMIUM_INBOX_PATH}
             className="block px-5 pt-3 text-right text-sm font-semibold underline print:hidden"
           >
             알림함
