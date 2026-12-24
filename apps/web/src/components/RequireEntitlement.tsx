@@ -230,8 +230,12 @@ export default function RequireEntitlement({
     );
   }
 
-  if (status === "forbidden" && site.features.tenantServiceGate) {
-    // 스쿨멘토는 결제 페이지로 보내지 않고 기관 설정 사유를 그 자리에서 안내한다(결정 99).
+  // 서버가 사유를 주면 기관 기준으로 거절한 것이다. 스쿨멘토는 사유를 못 받아도 결제를 안내하지 않는다.
+  const deniedByTenant =
+    site.features.tenantServiceGate || tenantReason !== null;
+
+  if (status === "forbidden" && deniedByTenant) {
+    // 결제 페이지로 보내지 않고 기관 설정 사유를 그 자리에서 안내한다(결정 99).
     return (
       <main className="flex min-h-screen items-center justify-center bg-white px-6 text-[#0D1B2A]">
         <ServiceBlockedNotice

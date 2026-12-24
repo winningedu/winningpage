@@ -13,8 +13,14 @@ beforeEach(() => {
 
 describe("goalNotAllowedMessage", () => {
   it("위닝은 화면이 넘긴 기존 문구를 그대로 쓴다", () => {
-    expect(goalNotAllowedMessage("month_cap", "이용권이 필요합니다.")).toBe(
+    expect(goalNotAllowedMessage(null, "이용권이 필요합니다.")).toBe(
       "이용권이 필요합니다.",
+    );
+  });
+
+  it("본 사이트의 프리미엄 회원은 서버가 준 사유의 문구를 쓴다", () => {
+    expect(goalNotAllowedMessage("month_cap", "이용권이 필요합니다.")).toBe(
+      "이번 달 이용 횟수를 모두 썼어요. 다음 달 1일부터 다시 이용할 수 있어요.",
     );
   });
 
@@ -37,9 +43,17 @@ describe("entitlementDeniedMessage", () => {
   const SERVER = "유료 이용권을 결제하신 뒤 이용할 수 있습니다.";
 
   it("위닝은 서버 문구를 그대로 쓴다", () => {
+    expect(entitlementDeniedMessage("NO_ENTITLEMENT", SERVER, undefined)).toBe(
+      SERVER,
+    );
+  });
+
+  it("본 사이트의 프리미엄 회원은 결제 안내 대신 사유 문구를 쓴다", () => {
     expect(
       entitlementDeniedMessage("NO_ENTITLEMENT", SERVER, "month_cap"),
-    ).toBe(SERVER);
+    ).toBe(
+      "이번 달 이용 횟수를 모두 썼어요. 다음 달 1일부터 다시 이용할 수 있어요.",
+    );
   });
 
   it("스쿨멘토의 이용권 거부는 사유에 맞는 결정 99 문구를 쓴다", () => {
