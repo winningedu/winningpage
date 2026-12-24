@@ -132,7 +132,9 @@ describe("프리미엄 MY서비스", () => {
     renderScreen();
     expect(await screen.findByText("2026-01-02 ~ 2026-05-31")).toBeVisible();
     expect(screen.getByText("2 / 6")).toBeVisible();
-    expect(screen.getAllByRole("link", { name: "보기" })).toHaveLength(2);
+    expect(
+      within(screen.getByRole("table")).getAllByRole("link", { name: "보기" }),
+    ).toHaveLength(2);
     expect(screen.queryByText(/등급|실시간/)).toBeNull();
   });
 
@@ -316,5 +318,21 @@ describe("프리미엄 MY서비스", () => {
       "premium/my-services?studentId=child-1",
       expect.anything(),
     );
+  });
+});
+
+describe("상태 없이 리포트만 온 학부모", () => {
+  it("결과리포트 수와 칸을 보이고 설계, 평가 칸과 동의 안내는 없다", async () => {
+    state.memberType = "parent";
+    mine = data({ progress: undefined });
+    renderScreen();
+    expect(await cells("학습진단")).toEqual(["보기"]);
+    expect(
+      within(screen.getByRole("table"))
+        .getAllByRole("columnheader")
+        .map((header) => header.textContent),
+    ).toEqual(["서비스", "결과리포트"]);
+    expect(screen.getByText("2 / 6")).toBeVisible();
+    expect(screen.queryByText(/선택 동의가 있을 때/)).toBeNull();
   });
 });
