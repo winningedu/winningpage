@@ -77,6 +77,30 @@ describe("학생의 판정", () => {
     });
   });
 
+  test("COM-002 시작일 전이면 시작일을 담아 시작 전이라 답한다", async () => {
+    db.rpcs.fn_premium_in_period = () => false;
+    db.rpcs.fn_local_date = () => "2026-01-01";
+    expect((await access("student-1")).body).toEqual({
+      status: "not_started",
+      startDate: "2026-01-02",
+      canRequestConsult: false,
+    });
+    expect(db.rpcCalls).toContainEqual({
+      name: "fn_local_date",
+      args: { p_ts: expect.any(String), p_tz: "Europe/Paris" }, // tz-literal-ok: 지정 기록의 시간대 값
+    });
+  });
+
+  test("COM-009 종료일 뒤의 학생은 종료로 답하고 재등록 상담을 요청할 수 있다", async () => {
+    db.rpcs.fn_premium_in_period = () => false;
+    db.rpcs.fn_local_date = () => "2026-07-01";
+    expect((await access("student-1")).body).toEqual({
+      status: "ended",
+      startDate: null,
+      canRequestConsult: true,
+    });
+  });
+
   test("COM-002 지금 소속이 지정의 기관이 아니면 회원이 아니다", async () => {
     db.tables.profiles = [
       { id: "student-1", member_type: "student", tenant_id: "school-9" },

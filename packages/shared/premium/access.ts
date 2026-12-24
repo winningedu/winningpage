@@ -5,5 +5,9 @@ import { z } from "zod";
 export type PremiumAccess = z.output<typeof premiumAccessSchema>;
 
 export const premiumAccessSchema = z.object({
-  status: z.enum(["member", "not_member"]),
+  status: z.enum(["member", "not_member", "not_started", "ended"]),
+  /** 시작 전 안내에만 싣는 시작일(달력 날짜). */
+  startDate: z.string().nullable(),
+  /** 종료 뒤의 학생만 true(COM-009). */
+  canRequestConsult: z.boolean(),
 });
