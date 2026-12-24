@@ -15,6 +15,14 @@ export const premiumSummaryQuery = z.object({
   schoolYear: z.coerce.number().pipe(schoolYear).optional(),
 });
 
+/** 콘솔과 학생, 학부모 라우트는 학생 id 를 주소가 아니라 query 로 받는다. */
+export const premiumStudentSummaryQuery = premiumSummaryQuery.extend({
+  studentId: z.guid(),
+});
+export const premiumViewedSummaryQuery = premiumStudentSummaryQuery.partial({
+  studentId: true,
+});
+
 // 정기 항목만, 상수의 회차 수까지.
 const regularRound = z
   .object({ item: z.string(), round: z.int().min(1) })

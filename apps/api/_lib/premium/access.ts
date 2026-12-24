@@ -1,6 +1,7 @@
 // 프리미엄 회원 판정. 이용 기간은 DB 함수 fn_premium_in_period 하나가 정하고 앱에서 날짜를 다시 계산하지 않는다.
 // 읽기에 실패하면 던진다(5xx, 통과시키지 않는다).
 
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import {
   PREMIUM_ACCESS_CODE,
   type PremiumAccess,
@@ -8,7 +9,7 @@ import {
 import { mustRead } from "#api/_lib/db/must.js";
 import { isParentOfChild } from "#api/_lib/growth/report/parentAccess.js";
 import { userFactory } from "#api/_lib/hono/factory.js";
-import { ProblemError } from "#api/_lib/hono/problem.js";
+import { notFound, ProblemError } from "#api/_lib/hono/problem.js";
 import type { Db } from "#api/_lib/types.js";
 
 interface Profile {
@@ -76,13 +77,15 @@ const PARENT_PRIORITY = ["member", "not_started", "ended"] as const;
 async function judgeContractParent(
   db: Db,
   parentId: string,
+  childId?: string,
 ): Promise<PremiumAccess> {
+  const contracts = db
+    .from("premium_designations")
+    .select(COLUMNS)
+    .eq("contract_parent_id", parentId)
+    .is("released_at", null);
   const designations = await mustRead<Designation[]>(
-    db
-      .from("premium_designations")
-      .select(COLUMNS)
-      .eq("contract_parent_id", parentId)
-      .is("released_at", null),
+    childId ? contracts.eq("student_id", childId) : contracts,
     "premium contract designations",
   );
   const verdicts = await Promise.all(
@@ -146,6 +149,41 @@ const BLOCKED = {
   ended: ["이용 기간이 끝난 계정이에요.", PREMIUM_ACCESS_CODE.ENDED],
 } as const;
 
+const blocked = (status: PremiumAccess["status"]) => {
+  const [message, code] =
+    status === "not_started" || status === "ended"
+      ? BLOCKED[status]
+      : ["프리미엄 회원 전용이에요.", PREMIUM_ACCESS_CODE.NOT_MEMBER];
+  return new ProblemError(403, message, code);
+};
+
+/**
+ * premiumMember() 뒤에서 누구의 자료를 읽는지 정한다. 학생은 자기 것만, 학부모는 계약 자녀 것만이고
+ * 그 밖의 학생 id 는 없는 것처럼 404 다. parentId 가 있으면 부르는 쪽이 열람 동의를 더 본다.
+ */
+export async function readViewedStudent(
+  db: Db,
+  userId: string,
+  studentId: string | undefined,
+): Promise<{ studentId: string; parentId: string | null }> {
+  const profile = await readProfile(db, userId);
+  if (profile?.member_type !== "parent") {
+    if (studentId && studentId !== userId) throw notFound("자료");
+    return { studentId: userId, parentId: null };
+  }
+  if (!studentId) {
+    throw new ProblemError(
+      400,
+      "자녀를 골라 주세요.",
+      PROBLEM_CODE.VALIDATION_FAILED,
+    );
+  }
+  const { status } = await judgeContractParent(db, userId, studentId);
+  if (status === "not_member") throw notFound("자료");
+  if (status !== "member") throw blocked(status);
+  return { studentId, parentId: userId };
+}
+
 /**
  * 프리미엄 전용 경로의 문. user() 뒤에 둔다. 기본은 회원만 통과한다.
  * consultRequest 는 상담 요청 경로 하나만 쓴다: 종료 뒤의 학생이 통과하는 유일한 예외다(COM-009).
@@ -156,12 +194,6 @@ export const premiumMember = (options: { consultRequest?: boolean } = {}) =>
     const allowed = options.consultRequest
       ? access.canRequestConsult
       : access.status === "member";
-    if (!allowed) {
-      const [message, code] =
-        access.status === "not_started" || access.status === "ended"
-          ? BLOCKED[access.status]
-          : ["프리미엄 회원 전용이에요.", PREMIUM_ACCESS_CODE.NOT_MEMBER];
-      throw new ProblemError(403, message, code);
-    }
+    if (!allowed) throw blocked(access.status);
     await next();
   });

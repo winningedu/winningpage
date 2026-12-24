@@ -19,6 +19,7 @@ export type ConsoleAuditAction =
   | "account_reissue"
   | "account_status"
   | "account_delete"
+  | "delete"
   | "password_set"
   | "teacher_import"
   | "proxy_start"

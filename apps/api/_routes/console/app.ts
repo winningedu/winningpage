@@ -24,6 +24,7 @@ import { firstPassword } from "#api/_routes/console/first-password.js";
 import { graduates } from "#api/_routes/console/graduates.js";
 import { groupsDelete } from "#api/_routes/console/groups/delete.js";
 import { groups } from "#api/_routes/console/groups.js";
+import { materials } from "#api/_routes/console/materials.js";
 import { me } from "#api/_routes/console/me.js";
 import { memosHide } from "#api/_routes/console/memos/hide.js";
 import { memos } from "#api/_routes/console/memos.js";
@@ -83,6 +84,7 @@ export const consoleApp = consoleFactory
   .route("/graduates", graduates)
   .route("/groups", groups)
   .route("/groups/delete", groupsDelete)
+  .route("/materials", materials)
   .route("/me", me)
   .route("/memos", memos)
   .route("/memos/hide", memosHide)

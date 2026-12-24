@@ -18,12 +18,7 @@ import {
   designationProblem,
   restoreReason,
 } from "#api/_lib/premium/designationErrors.js";
-
-/** 감사 로그에 남길 작업자. */
-export interface Actor {
-  userId: string;
-  ip: string | null;
-}
+import type { Actor } from "#api/_lib/premium/types.js";
 
 // "오늘"은 지정에 적은 시간대의 날짜다. 모르는 시간대는 DB 함수가 거절한다.
 function assertBirthDate({
