@@ -20,7 +20,8 @@ const guard = consoleAuth({
 export const entryEnd = consoleFactory
   .createApp()
   .post("/", guard, async (c) => {
-    const { supabaseAdmin: admin, userId } = c.var;
+    const { supabaseAdmin: admin } = c.var;
+    const userId = c.var.user.id;
     requireHomeroom(c.var.consoleActor);
     const { data: sessionId, error } = await admin.rpc("fn_premium_entry_end", {
       p_consultant: userId,

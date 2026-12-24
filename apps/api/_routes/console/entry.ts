@@ -18,7 +18,8 @@ const guard = consoleAuth({
 export const entryCurrent = consoleFactory
   .createApp()
   .get("/", guard, async (c) => {
-    const { supabaseAdmin: admin, userId } = c.var;
+    const { supabaseAdmin: admin } = c.var;
+    const userId = c.var.user.id;
     requireHomeroom(c.var.consoleActor);
     const reply = (
       entry: z.output<typeof premiumEntryCurrentResponseSchema>["entry"],
