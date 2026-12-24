@@ -627,6 +627,20 @@ describe("GET /api/admin/sections/:key, 게시판과 입시 섹션", () => {
   }
   const BOARDS: Board[] = [
     {
+      key: "winningBaseData",
+      table: "winning_base_data",
+      columns: "id,data_type,title,source,is_active,content,memo,sort_order",
+      search: ["title"],
+      other: "content",
+    },
+    {
+      key: "winningDbInputs",
+      table: "winning_db_inputs",
+      columns: "id,input_type,title,memo,raw_data,created_at",
+      search: ["title"],
+      other: "parsed_data",
+    },
+    {
       key: "winningSuhaengTopicDb",
       table: "winning_assessment_knowledge_items",
       columns:

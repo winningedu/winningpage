@@ -281,6 +281,8 @@ export const winningConfigs: Record<string, WinningConfig> = {
     title: "기초데이터추출",
     table: "winning_base_data",
     searchPlaceholder: "자료명을 검색하세요",
+    searchColumns: ["title"],
+    serverPaginate: true,
     order: "sort_order",
     excel: true,
     columns: [
@@ -317,6 +319,8 @@ export const winningConfigs: Record<string, WinningConfig> = {
     title: "위닝DB입력",
     table: "winning_db_inputs",
     searchPlaceholder: "입력 자료명을 검색하세요",
+    searchColumns: ["title"],
+    serverPaginate: true,
     order: "created_at",
     excel: true,
     columns: [
