@@ -18,6 +18,9 @@ const kit = vi.hoisted(() => ({
   db: null as unknown as SectionDb,
 }));
 
+// 감사 행 적재까지 본다(전역 목을 푼다).
+vi.unmock("#api/_lib/accessLog/adminWrite.js");
+
 vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
@@ -265,6 +268,68 @@ describe("GET /api/admin/members 는 1000행이 넘어도 전부 읽는다", () 
     const row = (await items()).find((x) => x.id === "z-last");
 
     expect(row).toMatchObject({ tenant_name: "학원 1000" });
+  });
+
+  // 둘째 덩어리를 읽을 때 앞쪽에 행이 하나 생긴 것처럼 만든다. 경계의 행이 두 덩어리에 걸린다.
+  const insertBetweenChunks = (table: string, row: object) => {
+    const rows = kit.db.tables[table] as object[];
+    let added = false;
+    Object.defineProperty(kit.db.tables, table, {
+      get: () => {
+        const second = kit.db.calls.some(
+          (c) => c.table === table && c.range?.[0] === 1000,
+        );
+        if (second && !added) added = rows.push(row) > 0;
+        return rows;
+      },
+    });
+  };
+
+  test("읽는 사이 회원이 생겨도 같은 회원을 두 번 싣지 않고 기록의 행 수도 맞다", async () => {
+    kit.db = seedMembersDb(kit.state, "download", {
+      ...TABLES,
+      profiles: [...many],
+      admin_access_logs: [],
+    });
+    insertBetweenChunks("profiles", {
+      id: "m-new",
+      created_at: "2026-03-01T00:00:00Z",
+    });
+
+    const r = await callRoute({ app, path: `${route.path}/export` });
+    const ids = (r.body as { items: { id: string }[] }).items.map((x) => x.id);
+
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toHaveLength(1006);
+    await vi.waitFor(() =>
+      expect(kit.db.tables.admin_access_logs).toMatchObject([
+        { row_count: 1006 },
+      ]),
+    );
+  });
+
+  test("읽는 사이 이용권이 생겨도 이용서비스를 두 번 적지 않는다", async () => {
+    const access = (id: string, program_key: string) => ({
+      id,
+      program_key,
+      access_status: "active",
+    });
+    kit.db = seedMembersDb(kit.state, "download", {
+      ...TABLES,
+      program_access: [
+        ...Array.from({ length: 999 }, (_, i) =>
+          access(`a-${num(i)}`, "growth"),
+        ),
+        access("m-last", "target"),
+        access("z-other", "growth"),
+      ],
+      profiles: [{ id: "m-last", created_at: "2026-02-01T00:00:00Z" }],
+    });
+    insertBetweenChunks("program_access", access("0-new", "growth"));
+
+    const row = (await items()).find((x) => x.id === "m-last");
+
+    expect(row).toMatchObject({ service_labels: "target" });
   });
 });
 

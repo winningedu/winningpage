@@ -75,21 +75,22 @@ async function readMembers(
   ]);
 
   // active 만 이용 중이다(inactive, expired, suspended 는 뺀다).
-  const servicesById = new Map<string, string[]>();
+  // 덩어리 사이에 행이 생기면 경계의 행이 두 번 온다(L9). 회원은 id, 이용서비스는 program_key 로 지운다.
+  const servicesById = new Map<string, Set<string>>();
   for (const row of access) {
     if (row.access_status !== "active") continue;
-    servicesById.set(row.id, [
-      ...(servicesById.get(row.id) ?? []),
-      row.program_key,
-    ]);
+    const services = servicesById.get(row.id) ?? new Set();
+    servicesById.set(row.id, services.add(row.program_key));
   }
   const tenantNameById = new Map(
     tenants.map((t): [string, string] => [t.id, t.name]),
   );
 
-  return profiles.map((row) => ({
+  const unique = new Map(profiles.map((p) => [p.id, p])).values();
+
+  return [...unique].map((row) => ({
     ...row,
-    service_labels: (servicesById.get(row.id) ?? []).join(", "),
+    service_labels: [...(servicesById.get(row.id) ?? [])].join(", "),
     tenant_name: canViewTenants
       ? row.tenant_id
         ? (tenantNameById.get(row.tenant_id) ?? "")
