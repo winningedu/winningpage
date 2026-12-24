@@ -49,6 +49,12 @@ interface ConsultantChange {
   baseVersion: number;
 }
 
+interface SendLog {
+  template_key: string;
+  status: string;
+  dedupe_key: string | null;
+}
+
 const COLUMNS =
   "recipient_id, student_id, designation_id, notification_id, event_key";
 
@@ -123,6 +129,38 @@ const NOTIFICATIONS: Record<string, Notification> = {
     }),
   },
 };
+
+const PREMIUM_TEMPLATE_KEYS = new Set<string>(
+  Object.values(NOTIFICATIONS).map(({ templateKey }) => templateKey),
+);
+
+const eventKeyOf = (dedupeKey: string) => dedupeKey.replace(/:resend:\d+$/, "");
+
+/** 같은 알림이 원본이든 재발송이든 keys 안에 있는가. */
+function hasEvent(keys: { dedupe_key: string | null }[], eventKey: string) {
+  return keys.some(
+    ({ dedupe_key }) =>
+      dedupe_key === eventKey || dedupe_key?.startsWith(`${eventKey}:resend:`),
+  );
+}
+
+/**
+ * 회원의 발송 이력 logs 안의 log 에 재발송 버튼을 둘지. resendPremiumNotification 이 받지 않을 이력은 거짓이다.
+ * 받는 사람 자격, 템플릿 코드, 휴대폰은 누를 때 보고 거절 이유를 알린다.
+ */
+export function canResend(log: SendLog, logs: SendLog[]) {
+  if (
+    log.status !== "failed" ||
+    !log.dedupe_key ||
+    !PREMIUM_TEMPLATE_KEYS.has(log.template_key)
+  ) {
+    return false;
+  }
+  const sent = logs.filter(
+    (item) => item.status === "sent" && item.template_key === log.template_key,
+  );
+  return !hasEvent(sent, eventKeyOf(log.dedupe_key));
+}
 
 /** date 열의 "2027-01-05" 를 "2027년 1월 5일" 로. 달력 날짜라 시간대 변환은 없다. */
 function calendarDate(value: string | undefined): string {
@@ -461,7 +499,7 @@ export async function resendPremiumNotification(
     "alimtalk_send_logs",
   );
   if (log?.status !== "failed" || !log.dedupe_key) return "not_found";
-  const eventKey = log.dedupe_key.replace(/:resend:\d+$/, "");
+  const eventKey = eventKeyOf(log.dedupe_key);
   const row = await mustRead<Target | null>(
     db
       .from("premium_notifications")
@@ -487,11 +525,9 @@ export async function resendPremiumNotification(
       .like("dedupe_key", `${eventKey}%`),
     "alimtalk_send_logs",
   );
-  const alreadySent = sentLogs.some(
-    ({ dedupe_key }) =>
-      dedupe_key === eventKey || dedupe_key?.startsWith(`${eventKey}:resend:`),
-  );
-  if (alreadySent || !(await mayStillReceive(db, row))) return "not_allowed";
+  if (hasEvent(sentLogs, eventKey) || !(await mayStillReceive(db, row))) {
+    return "not_allowed";
+  }
   // 보낼 수 없는 이유를 알려 준다. 이력은 남기지 않는다.
   if (!getEnv(ALIMTALK_TEMPLATES[templateKey].codeEnv)) return "no_template";
   if (!(await phoneFor(db, row))?.replace(/[^0-9]/g, "")) return "no_phone";

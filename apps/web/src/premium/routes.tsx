@@ -1,4 +1,4 @@
-import { Navigate, type RouteObject } from "react-router";
+import { Navigate, Outlet, type RouteObject } from "react-router";
 import { PREMIUM_INBOX_PATH } from "@/lib/premiumPaths";
 import AccessGate from "@/premium/AccessGate";
 import Home from "@/premium/Home";
@@ -6,6 +6,7 @@ import Materials from "@/premium/Materials";
 import MyServices from "@/premium/MyServices";
 import Notifications from "@/premium/Notifications";
 import Overview from "@/premium/Overview";
+import Popup from "@/premium/Popup";
 
 // 프리미엄 사이트에 두지 않는 경로: 결제, 가격표, 이용신청, 가입, 어드민.
 const CLOSED =
@@ -21,13 +22,28 @@ const SERVICE_APPS: Record<string, string> = {
   "/services/growth": "/app/growth",
 };
 
+// 팝업은 문 아래에 둔다. 문이 안내 화면만 보일 때는 부르지 않는다. 컨설턴트 콘솔은 문이 여는 화면이다.
+function WithPopup() {
+  return (
+    <>
+      <Outlet />
+      <Popup />
+    </>
+  );
+}
+
 /** 모든 화면을 이용 안내의 문 아래에 둔다(COM-002). 뿌리 레이아웃은 그대로 맨 위다. */
 export function gatePremiumRoutes(routes: RouteObject[]): RouteObject[] {
   return routes.map((route) =>
     route.children
       ? {
           ...route,
-          children: [{ Component: AccessGate, children: route.children }],
+          children: [
+            {
+              Component: AccessGate,
+              children: [{ Component: WithPopup, children: route.children }],
+            },
+          ],
         }
       : route,
   ) as RouteObject[];

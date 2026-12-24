@@ -64,6 +64,7 @@ import {
   memberKeys,
   patchMember,
   putMemberTenant,
+  resendMemberMessage,
   sendMemberMessage,
 } from "@/pages/admin/members/api";
 import ConsultPane, {
@@ -78,6 +79,7 @@ import {
   toastSuccess,
   toastWarning,
 } from "@/pages/admin/shared/adminToast";
+import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
 import { downloadCsv } from "@/pages/admin/shared/csvExport";
 import {
   ActionButton,
@@ -131,6 +133,8 @@ interface MessagePaneProps {
   setDraft: (value: string) => void;
   onSend: () => void;
   sending: boolean;
+  onResend: (row: MessageLogRow) => void;
+  resending: boolean;
 }
 
 type MessageLogRow = MemberMessages["items"][number];
@@ -745,6 +749,37 @@ function MemberDetail({
     onError: (error) => reportAdminError("발송 실패", error),
   });
 
+  const resendKey = ["admin", "members", member.id, "resend"];
+  const resendMutation = useMutation({
+    mutationKey: resendKey,
+    mutationFn: (logId: number) => resendMemberMessage(member.id, logId),
+    onSuccess: () => toastSuccess("다시 보냈습니다."),
+    onError: (error) => reportAdminError("재발송 실패", error),
+    // 실패해도 이력의 상태가 바뀔 수 있다.
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: memberKeys.messages(member.id),
+      }),
+  });
+
+  // 렌더된 isPending 은 다시 그리기 전의 연속 클릭을 못 막아 캐시의 진행 중 여부를 본다.
+  async function resendMessage(row: MemberMessages["items"][number]) {
+    if (
+      row.maybe_delivered &&
+      !(await confirmAdmin({
+        title: "다시 보낼까요?",
+        description:
+          "벤더 응답 시간 초과로 실패한 알림톡입니다. 이미 갔을 수 있어 같은 알림이 두 번 갈 수 있습니다.",
+        confirmLabel: "다시 보내기",
+        destructive: true,
+      }))
+    ) {
+      return;
+    }
+    if (queryClient.isMutating({ mutationKey: resendKey })) return;
+    resendMutation.mutate(row.id);
+  }
+
   function sendMessage() {
     if (sendMutation.isPending) return;
 
@@ -1027,6 +1062,8 @@ function MemberDetail({
               setDraft={setDraft}
               onSend={sendMessage}
               sending={sendMutation.isPending}
+              onResend={resendMessage}
+              resending={resendMutation.isPending}
             />
           ) : tab === "consult" ? (
             <ConsultPane
@@ -1569,6 +1606,12 @@ const TEMPLATE_LABEL: Record<string, string> = {
   monthlyReport: "월간 리포트",
   signupCoupon: "회원가입 축하",
   manualMessage: "직접 발송",
+  premiumDesignated: "프리미엄 회원 지정",
+  premiumEnding: "프리미엄 이용 종료 예정",
+  premiumGuide: "프리미엄 학교 안내문 등록",
+  premiumReport: "프리미엄 리포트 자료 등록",
+  premiumConsult: "프리미엄 상담 요청",
+  premiumConsultantChanged: "프리미엄 담당 컨설턴트 변경",
 };
 
 function MessagePane({
@@ -1577,6 +1620,8 @@ function MessagePane({
   setDraft,
   onSend,
   sending,
+  onResend,
+  resending,
 }: MessagePaneProps) {
   const canEdit = useCanEditSection();
   const bytes = smsBytes(draft);
@@ -1686,6 +1731,20 @@ function MessagePane({
                       >
                         실패
                       </span>
+                    )}
+                    {row.maybe_delivered && (
+                      <span className="block text-xs text-muted-foreground">
+                        갔을 수 있음
+                      </span>
+                    )}
+                    {canEdit && row.can_resend && (
+                      <ActionButton
+                        variant="light"
+                        onClick={() => onResend(row)}
+                        disabled={resending}
+                      >
+                        {resending ? "재발송 중..." : "재발송"}
+                      </ActionButton>
                     )}
                   </TableCell>
                 </TableRow>
