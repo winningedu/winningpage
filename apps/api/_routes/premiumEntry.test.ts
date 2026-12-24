@@ -162,7 +162,47 @@ describe("진입 중의 사용자", () => {
   });
 });
 
+// 기대하는 서비스는 허용 목록의 service 가 아니라 경로 앞부분에서 정한다. 목록의 값이 틀리면 여기서 걸린다.
+const SERVICE_BY_PREFIX: Record<string, string> = {
+  performance: "수행평가",
+  inquiry: "심화탐구",
+  selfeval: "자기평가",
+};
+const prefixOf = (path: string) => path.split("/")[2] ?? "";
+const PREFIXED = PREMIUM_ENTRY_ROUTES.filter((r) =>
+  Object.hasOwn(SERVICE_BY_PREFIX, prefixOf(r.path)),
+);
+
 describe("세션의 서비스", () => {
+  // check-service-access 는 경로가 아니라 본문의 service_key 가 서비스를 정하므로 아래 표에서 뺀다.
+  test("경로 앞부분으로 서비스를 모르는 라우트는 check-service-access 뿐이다", () => {
+    expect(
+      PREMIUM_ENTRY_ROUTES.filter((r) => !PREFIXED.includes(r)).map(
+        (r) => r.path,
+      ),
+    ).toEqual(["/api/check-service-access"]);
+  });
+
+  test.each(
+    PREFIXED.flatMap(({ method, path }) =>
+      Object.values(SERVICE_BY_PREFIX)
+        .filter((service) => service !== SERVICE_BY_PREFIX[prefixOf(path)])
+        .map((service) => [method, path, service] as const),
+    ),
+  )("%s %s 는 %s 로 연 세션이 부를 수 없다", async (method, path, service) => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const db = setDb(service);
+
+    const res = await enter(app, path, { method });
+
+    expect(res.body).toMatchObject({
+      status: 403,
+      code: PROBLEM_CODE.PREMIUM_ENTRY_ENDED,
+    });
+    expect(db.queries).toEqual([]);
+    expect(db.rpcCalls).toHaveLength(1);
+  });
+
   test.each([
     ["GET", "/api/inquiry/reports", undefined],
     ["GET", "/api/selfeval/reports", undefined],

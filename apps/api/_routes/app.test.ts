@@ -172,9 +172,11 @@ describe("vercel.json rewrite", () => {
     expect(misrouted).toEqual([]);
   });
 
-  test("자료함 경로는 catch-all 이 아니라 제 도메인 줄로 간다", () => {
+  test("자료함과 진입 경로는 catch-all 이 아니라 제 도메인 줄로 간다", () => {
     const paths = routePaths
-      .filter((pattern) => /^\/api\/(console|premium)\/materials/.test(pattern))
+      .filter((pattern) =>
+        /^\/api\/(console|premium)\/(materials|entry)/.test(pattern),
+      )
       .map(samplePath);
     expect(paths.length).toBeGreaterThan(0);
     const catchAll = apiRewrites.at(-1);
