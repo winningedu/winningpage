@@ -105,6 +105,25 @@ describe("POST /api/delete-account: 인증", () => {
 });
 
 describe("POST /api/delete-account: 탈퇴", () => {
+  test.each([
+    ["교착(40P01)이면 한 번 더 부른다", ["40P01", null], 200, 2],
+    ["교착이 이어지면 두 번에서 멈춘다", ["40P01", "40P01", null], 500, 2],
+    ["다른 오류는 다시 부르지 않는다", ["XX000", null], 500, 1],
+  ])("fn_delete_account: %s", async (_label, codes, status, count) => {
+    let calls = 0;
+    kit.state.rpc.fn_delete_account = () => {
+      const code = codes[calls++];
+      return code
+        ? { data: null, error: { code } }
+        : { data: "deleted", error: null };
+    };
+
+    const res = await withdraw();
+
+    expect(res.status).toBe(status);
+    expect(calls).toBe(count);
+  });
+
   test("토큰의 사용자만 대상이다(바디의 사유는 대상이 아니다)", async () => {
     const calls: Record<string, unknown>[] = [];
     kit.state.rpc.fn_delete_account = (args) => {
