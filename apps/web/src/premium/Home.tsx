@@ -24,8 +24,6 @@ interface Card {
   suffix?: string;
 }
 
-const NOT_YET = "준비 중이에요";
-
 const ROWS: { title: string; cards: Card[] }[] = [
   {
     title: "학생 서비스 메뉴",
@@ -86,7 +84,7 @@ const ROWS: { title: string; cards: Card[] }[] = [
         title: "학습코칭 종합현황표",
         lines: ["선생님의 학생학습", "종합코칭 현황"],
         art: coaching,
-        closed: NOT_YET,
+        to: "/premium/overview",
       },
       {
         title: "MY서비스",
