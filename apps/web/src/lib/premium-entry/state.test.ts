@@ -13,6 +13,7 @@ import {
   currentEntry,
   holdRequests,
   releaseRequests,
+  STUDENT_LIST_PATH,
   saveEntry,
   takeEndedNotice,
 } from "@/lib/premium-entry/state";
@@ -72,6 +73,24 @@ describe("진입이 바뀌는 동안", () => {
       ([request]) => new URL(request.url).pathname,
     );
     expect(paths).toEqual(["/api/console/entry/end"]);
+  });
+});
+
+describe("진입 중인데 세션 번호가 없으면", () => {
+  test.each([
+    ["빈 문자열", { ...ENTRY_A, sessionId: "" }],
+    ["undefined", { ...ENTRY_A, sessionId: undefined }],
+  ])("세션 번호가 %s 이면 요청을 내보내지 않는다", async (_, stored) => {
+    const fetchSpy = stubFetch();
+    sessionStorage.setItem("premium-entry", JSON.stringify(stored));
+
+    await expect(
+      api.post("inquiry/submission", { json: {} }),
+    ).rejects.toThrow();
+    await expect(api.put("student-profile", { json: {} })).rejects.toThrow();
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(location.replace).toHaveBeenCalledWith(STUDENT_LIST_PATH);
   });
 });
 
