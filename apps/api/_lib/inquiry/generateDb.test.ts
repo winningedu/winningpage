@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { nonPremiumDb } from "#api/_lib/fakeSupabase.testkit.js";
 import {
   claimGeneration,
   consumeCredit,
@@ -13,7 +14,7 @@ import {
 
 function rpcDb(result: unknown, error: { message: string } | null = null) {
   const rpc = vi.fn(async () => ({ data: result, error }));
-  return { db: { rpc } as never, rpc };
+  return { db: nonPremiumDb(rpc) as never, rpc };
 }
 
 describe("claimGeneration", () => {

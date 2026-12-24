@@ -2,6 +2,7 @@
 // 세션의 growth_report_id 가 비어 있어도 완료 회차가 있으면 수신값이 프롬프트 입력에 들어가야 한다.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import { nonPremiumDb } from "#api/_lib/fakeSupabase.testkit.js";
 
 const SID = "123e4567-e89b-12d3-a456-426614174000";
 
@@ -20,6 +21,7 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
+    ...nonPremiumDb(),
     auth: {
       getUser: async () => ({ data: { user: { id: "u1" } }, error: null }),
     },

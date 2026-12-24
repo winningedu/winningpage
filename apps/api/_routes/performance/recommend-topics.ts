@@ -442,16 +442,20 @@ export const recommendTopics = userFactory
     //        더블클릭·새로고침이 모델을 다시 부르지 않게 하는 것이 목적이다.
     //      · 그 밖의 값 → 400. 서버가 정한 다음 라운드와 어긋나는 요청은 거부한다.
     // 차감 여부 읽기는 기존 라운드 읽기와 서로 기다릴 필요가 없다. 재요청 응답이 먼저 나가면 이 결과는 쓰지 않는다.
-    const chargedBasis = await readChargedBasis(supabaseAdmin, userId, {
-      kind: "performance_session",
-      id: sessionRow.id,
-    });
+    const chargedBasisRead = startEarly(
+      readChargedBasis(supabaseAdmin, userId, {
+        kind: "performance_session",
+        id: sessionRow.id,
+      }),
+    );
     const chargedRead = startEarly(
-      chargedPerformanceSessionIds(
-        supabaseAdmin,
-        userId,
-        [sessionRow.id],
-        chargedBasis,
+      chargedBasisRead.then((chargedBasis) =>
+        chargedPerformanceSessionIds(
+          supabaseAdmin,
+          userId,
+          [sessionRow.id],
+          chargedBasis,
+        ),
       ),
     );
     const { data: existingTopics, error: existingError } = await supabaseAdmin
@@ -463,6 +467,7 @@ export const recommendTopics = userFactory
 
     if (existingError)
       throw new Error(`기존 주제 조회 실패: ${existingError.message}`);
+    const chargedBasis = await chargedBasisRead;
 
     const priorTopics = existingTopics || [];
     const lastRound = priorTopics.reduce(

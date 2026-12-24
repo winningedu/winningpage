@@ -165,6 +165,10 @@ export function createFakeSupabase(db: FakeDb) {
           error: null,
         };
       }
+      // 프리미엄 기간 판정도 따로 정하지 않으면 기간 밖으로 보고 rpcCalls 에 남기지 않는다.
+      if (!db.rpcs[name] && name === "fn_premium_in_period") {
+        return { data: false, error: null };
+      }
       db.rpcCalls.push({ name, args });
       // QA 판정 함수는 따로 정하지 않으면 qa_accounts 행으로 답한다(스위치는 켜진 것으로 본다).
       if (!db.rpcs[name] && name === "fn_is_qa_account") {
@@ -189,6 +193,24 @@ export function createFakeSupabase(db: FakeDb) {
         signOut: async () => ({ error: null }),
       },
     },
+  };
+}
+
+type Rpc = (name: string, args?: unknown) => unknown;
+
+/**
+ * 센 기록이 없고 프리미엄 기간 밖인 위닝 회원의 가짜. rpc 만 갖던 테스트에 넘기며,
+ * 기간 판정은 넘겨받은 rpc 의 호출 기록에 남기지 않는다.
+ */
+export function nonPremiumDb(
+  rpc: Rpc = async () => ({ data: null, error: null }),
+) {
+  return {
+    from: createFakeSupabase(createFakeDb()).from,
+    rpc: (name: string, args?: unknown) =>
+      name === "fn_premium_in_period"
+        ? Promise.resolve({ data: false, error: null })
+        : rpc(name, args),
   };
 }
 

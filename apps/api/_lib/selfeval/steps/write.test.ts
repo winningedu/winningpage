@@ -33,6 +33,7 @@ vi.mock("#api/_lib/selfeval/access.js", () => ({
   readSelfevalQuota: mocks.readSelfevalQuota,
 }));
 
+import { nonPremiumDb } from "#api/_lib/fakeSupabase.testkit.js";
 import { ANALYSIS_FIELDS } from "#api/_lib/selfeval/constants.js";
 import { buildWriteEvidence } from "#api/_lib/selfeval/evidenceSources.js";
 import type { LinkInfo } from "#api/_lib/selfeval/linkWrite.js";
@@ -53,7 +54,7 @@ import type {
 } from "#api/_lib/selfeval/types.js";
 import type { SessionActivityWithRecord } from "#api/_lib/selfeval/view.js";
 
-const db = {} as never;
+const db = nonPremiumDb() as never;
 const callStructured = vi.fn();
 const deps = () => ({
   callStructured: callStructured as never,
