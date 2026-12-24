@@ -211,13 +211,17 @@ export async function readViewedStudent(
 /**
  * 프리미엄 전용 경로의 문. user() 뒤에 둔다. 기본은 회원만 통과한다.
  * consultRequest 는 상담 요청 경로 하나만 쓴다: 종료 뒤의 학생이 통과하는 유일한 예외다(COM-009).
+ * console 은 알림함이 쓴다: 컨설턴트도 자기 알림을 본다(NOTI-007).
  */
-export const premiumMember = (options: { consultRequest?: boolean } = {}) =>
+export const premiumMember = (
+  options: { consultRequest?: boolean; console?: boolean } = {},
+) =>
   userFactory.createMiddleware(async (c, next) => {
     const access = await readPremiumAccess(c.var.supabaseAdmin, c.var.user.id);
     const allowed = options.consultRequest
       ? access.canRequestConsult
-      : access.status === "member";
+      : access.status === "member" ||
+        (!!options.console && access.status === "console");
     if (!allowed) throw blocked(access.status);
     await next();
   });

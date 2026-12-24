@@ -34,7 +34,9 @@ vi.mock("@/lib/http/client", async (importOriginal) => {
 });
 
 import { ApiError } from "@/lib/http/client";
+import { ENTRY_A } from "@/lib/premium-entry/entry.testkit";
 import AccessGate from "@/premium/AccessGate";
+import Notifications from "@/premium/Notifications";
 
 const LINE = "이용권으로 쓰는 서비스는 위닝에듀에서 이용해 주세요";
 
@@ -52,6 +54,7 @@ function renderAt(path: string) {
         Component: AccessGate,
         children: [
           { path: "/teacher", element: <p>콘솔 화면</p> },
+          { path: "/premium/notifications", Component: Notifications },
           {
             path: "*",
             element: (
@@ -166,6 +169,25 @@ describe("프리미엄 이용 안내(COM-002, COM-009)", () => {
     mocks.get.mockResolvedValue(verdict("console"));
     renderAt("/");
     expect(await screen.findByText("콘솔 화면")).toBeInTheDocument();
+  });
+
+  it("NOTI-007 컨설턴트는 콘솔로 보내지 않고 알림함을 연다", async () => {
+    mocks.get.mockImplementation(async (path: string) =>
+      path === "premium/access" ? verdict("console") : { items: [], total: 0 },
+    );
+    renderAt("/premium/notifications");
+    expect(await screen.findByText("받은 알림이 없어요")).toBeInTheDocument();
+  });
+
+  it("NOTI-007 학생 계정에 들어간 컨설턴트는 알림함 요청을 보내지 않는다", async () => {
+    sessionStorage.setItem("premium-entry", JSON.stringify(ENTRY_A));
+    mocks.get.mockResolvedValue(verdict("console"));
+    renderAt("/premium/notifications");
+    expect(await screen.findByText("콘솔 화면")).toBeInTheDocument();
+    expect(mocks.get.mock.calls.map(([path]) => path)).toEqual([
+      "premium/access",
+    ]);
+    sessionStorage.clear();
   });
 
   it("판정을 읽지 못하면 화면을 열지 않는다", async () => {

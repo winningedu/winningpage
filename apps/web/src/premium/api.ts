@@ -1,12 +1,13 @@
 // 프리미엄 회원 판정과 상담 요청의 서버 호출(/api/premium/*).
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import {
   premiumAccessSchema,
   premiumConsultRequestSchema,
 } from "@winning/shared/premium/access.js";
 import { premiumChildrenSchema } from "@winning/shared/premium/children.js";
 import { premiumMyServicesSchema } from "@winning/shared/premium/myServices.js";
+import { premiumNotificationListSchema } from "@winning/shared/premium/notification.js";
 import { overviewSheetSchema } from "@winning/shared/premium/overview.js";
 import { api } from "@/lib/http/client";
 import { idempotencyKey } from "@/lib/http/idempotency";
@@ -51,6 +52,21 @@ export function usePremiumOverview(studentId: string | undefined) {
         .get(studentId ? `${path}?studentId=${studentId}` : path, { signal })
         .json(overviewSheetSchema);
     },
+  });
+}
+
+export function usePremiumNotifications(
+  userId: string | undefined,
+  page: number,
+) {
+  return useQuery({
+    queryKey: ["premium", "notifications", userId, page],
+    queryFn: ({ signal }) =>
+      api
+        .get(`premium/notifications?page=${page}`, { signal })
+        .json(premiumNotificationListSchema),
+    enabled: !!userId,
+    placeholderData: keepPreviousData,
   });
 }
 

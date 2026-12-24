@@ -4,6 +4,7 @@ import { useAuth } from "@/context/AuthProvider";
 import { classifyMember } from "@/lib/memberAccess";
 import { useMyProfile } from "@/lib/mypage/hooks";
 import { currentEntry } from "@/lib/premium-entry/state";
+import { PREMIUM_INBOX_PATH } from "@/lib/premiumPaths";
 import { signOutLocally } from "@/lib/signOutLocally";
 import { CONSOLE_BASE } from "@/pages/console/menu";
 
@@ -55,6 +56,11 @@ export default function Header() {
             {isConsultant && (
               <Link to={CONSOLE_BASE} className={PRIMARY_CLASS}>
                 컨설턴트 화면
+              </Link>
+            )}
+            {!currentEntry() && (
+              <Link to={PREMIUM_INBOX_PATH} className={GHOST_CLASS}>
+                알림함
               </Link>
             )}
             {profile?.name && !currentEntry() && (

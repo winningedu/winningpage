@@ -1,8 +1,10 @@
 import { Navigate, type RouteObject } from "react-router";
+import { PREMIUM_INBOX_PATH } from "@/lib/premiumPaths";
 import AccessGate from "@/premium/AccessGate";
 import Home from "@/premium/Home";
 import Materials from "@/premium/Materials";
 import MyServices from "@/premium/MyServices";
+import Notifications from "@/premium/Notifications";
 import Overview from "@/premium/Overview";
 
 // 프리미엄 사이트에 두지 않는 경로: 결제, 가격표, 이용신청, 가입, 어드민.
@@ -41,6 +43,7 @@ export function toPremiumRoutes(routes: RouteObject[]): RouteObject[] {
         { path: "/", Component: Home },
         { path: "/premium/materials", Component: Materials },
         { path: "/premium/my", Component: MyServices },
+        { path: PREMIUM_INBOX_PATH, Component: Notifications },
         { path: "/premium/overview", Component: Overview },
       ];
     }
