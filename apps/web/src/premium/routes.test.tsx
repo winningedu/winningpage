@@ -1,4 +1,5 @@
 // 프리미엄 사이트에서 닫는 경로와, 꺼져 있을 때 라우트가 그대로인지 고정한다.
+import type { PremiumReport } from "@winning/shared/premium/myServices.js";
 import { matchRoutes, type RouteObject } from "react-router";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -111,10 +112,32 @@ describe("프리미엄 홈과 게시판 라우트", () => {
     "/mypage",
     "/info/column",
     "/premium/materials",
+    "/premium/my",
   ])("홈 칸의 이동 주소 %s 가 라우터에 있다", (path) => {
     expect(matched(path)).toBeDefined();
     expect(matched(path)?.path).not.toBe("*");
   });
+
+  it.each([
+    "diagnosis",
+    "goal",
+    "growth",
+    "performance",
+    "selfeval",
+    "inquiry",
+  ])(
+    "MY서비스의 %s 보기는 프리미엄 사이트 안에서 열린다(MY-006)",
+    async (service) => {
+      const { reportPath } = await import("@/premium/reportPath");
+      const report = { service, id: "r1", completedAt: "" } as PremiumReport;
+      for (const parentOfId of [undefined, "c1"]) {
+        const path = reportPath(report, parentOfId);
+        if (path === null) continue;
+        expect(matched(path), path).toBeDefined();
+        expect(matched(path)?.path, path).not.toBe("*");
+      }
+    },
+  );
 
   it("교육칼럼 목록과 글은 기존 화면이 열린다(BRD-001, BRD-002)", () => {
     const paths_ = ["/info/column", "/info/column/list", "/info/column/:id"];

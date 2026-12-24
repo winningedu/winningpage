@@ -92,7 +92,7 @@ const ROWS: { title: string; cards: Card[] }[] = [
         title: "MY서비스",
         lines: ["6대 서비스", "설계, 평가, 결과리포트"],
         art: my,
-        to: "/mypage",
+        to: "/premium/my",
       },
     ],
   },
