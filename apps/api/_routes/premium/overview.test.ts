@@ -2,6 +2,10 @@
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
+  createFakeAdmin,
+  createKitState,
+} from "#api/_lib/console/consoleTestKit.js";
+import {
   createFakeDb,
   createFakeSupabase,
 } from "#api/_lib/fakeSupabase.testkit.js";
@@ -171,6 +175,30 @@ describe("GET /api/premium/overview", () => {
       expect(state.build).not.toHaveBeenCalled();
     },
   );
+
+  test("열람 동의가 없는 계약 학부모도 200 이고 자료함 칸만 없다", async () => {
+    const { buildOverviewSheet } = await vi.importActual<
+      typeof import("#api/_lib/premium/overviewSheet.js")
+    >("#api/_lib/premium/overviewSheet.js");
+    const kit = createKitState();
+    kit.rows.tenants = () => ({ school_year: 2026 });
+    for (const table of [
+      "profiles",
+      "student_enrollments",
+      "premium_designations",
+    ]) {
+      kit.rows[table] = () => [];
+    }
+    kit.rpc.fn_premium_parent_can_view = () => ({ data: false, error: null });
+    state.build.mockImplementation((_db, input) =>
+      buildOverviewSheet(createFakeAdmin(kit) as never, input),
+    );
+
+    const r = await get("parent-1", `?studentId=${STUDENT_1}`);
+
+    expect(r.status).toBe(200);
+    expect(Object.keys(r.body as object)).toEqual(["student", "dday"]);
+  });
 
   test("guid 가 아닌 studentId 는 400 이다", async () => {
     const r = await get(STUDENT_1, "?studentId=abc");

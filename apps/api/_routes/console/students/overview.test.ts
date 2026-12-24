@@ -60,6 +60,7 @@ beforeEach(() => {
     performance_sessions: [],
     selfeval_sessions: [],
     inquiry_sessions: [],
+    premium_rounds: [],
   };
   for (const [table, rows] of Object.entries(tables)) {
     kit.state.rows[table] = (filters) => matchRows(rows, filters);
@@ -101,6 +102,12 @@ describe("GET /api/console/students/overview", () => {
     productKind = "위닝";
 
     expect((await get(S1)).status).toBe(404);
+  });
+
+  test("자료함 요약을 읽지 못하면 빠뜨리지 않고 500 이다", async () => {
+    kit.state.selectErrors.premium_rounds = { message: "read failed" };
+
+    expect((await get(S1)).status).toBe(500);
   });
 
   test("열람 로그를 남기지 못하면 500 이고 내용을 주지 않는다", async () => {

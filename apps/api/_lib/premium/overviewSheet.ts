@@ -14,6 +14,12 @@ import {
 import { loadStudentZones } from "#api/_lib/console/studentZone.js";
 import { doneCount } from "#api/_lib/premium/consoleColumns.js";
 import { premiumDday } from "#api/_lib/premium/dday.js";
+import { readMaterialSummary } from "#api/_lib/premium/materialSummary.js";
+import { listMaterials } from "#api/_lib/premium/materials.js";
+import {
+  countVisible,
+  filterVisibleMaterials,
+} from "#api/_lib/premium/parentMaterials.js";
 import { canParentView } from "#api/_lib/premium/parentView.js";
 import { loadServiceProgress } from "#api/_lib/premium/serviceProgress.js";
 
@@ -153,6 +159,23 @@ async function loadProgress(
   };
 }
 
+/** 학부모에게는 숨은 자료의 수를 알리지 않게 볼 수 있는 자료만 다시 센다. */
+async function loadMaterials(
+  admin: SupabaseClient,
+  { studentId, tenantId, viewer }: Required<OverviewInput>,
+): Promise<NonNullable<OverviewSheet["materials"]>> {
+  const { schoolYear } = await loadTenant(admin, tenantId);
+  const summary = await readMaterialSummary(admin, studentId, schoolYear);
+  if (viewer.kind !== "parent") return summary;
+  const visible = await filterVisibleMaterials(
+    admin,
+    viewer.parentId,
+    studentId,
+    await listMaterials(admin, studentId),
+  );
+  return countVisible(summary, visible);
+}
+
 export async function buildOverviewSheet(
   admin: SupabaseClient,
   input: OverviewInput,
@@ -160,24 +183,29 @@ export async function buildOverviewSheet(
   const request = { now: new Date(), ...input };
   const { studentId, now } = request;
   // 진행은 모든 기록으로 만들어 처음부터, 공부시간은 최근 기록만 읽어 최근 구간으로 판정한다.
-  const [student, dday, showsProgress, showsStudyTime] = await Promise.all([
-    loadStudent(admin, request),
-    loadDday(admin, request),
-    canShow(admin, request, new Date(0)),
-    canShow(
-      admin,
-      request,
-      new Date(now.getTime() - PARENT_SPAN_DAYS * DAY_MS),
-    ),
-  ]);
-  const [progress, studyTime] = await Promise.all([
+  // 자료함은 자료마다 만든 때로 거르므로 여기서는 지금 열람할 수 있는지만 본다.
+  const [student, dday, showsProgress, showsStudyTime, showsMaterials] =
+    await Promise.all([
+      loadStudent(admin, request),
+      loadDday(admin, request),
+      canShow(admin, request, new Date(0)),
+      canShow(
+        admin,
+        request,
+        new Date(now.getTime() - PARENT_SPAN_DAYS * DAY_MS),
+      ),
+      canShow(admin, request, now),
+    ]);
+  const [progress, studyTime, materials] = await Promise.all([
     showsProgress ? loadProgress(admin, studentId) : undefined,
     showsStudyTime ? loadStudyTime(admin, studentId, now) : undefined,
+    showsMaterials ? loadMaterials(admin, request) : undefined,
   ]);
   return {
     student,
     dday,
     ...(progress && { progress }),
     ...(studyTime !== undefined && { studyTime }),
+    ...(materials && { materials }),
   };
 }
