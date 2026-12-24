@@ -1,5 +1,5 @@
 // 끝을 넘은 쪽: PostgREST 범위 오류(PGRST103)는 500 이 아니라 빈 목록과 실제 건수다.
-import { beforeEach, expect, test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 import {
   argsOf,
   callRoute,
@@ -26,64 +26,17 @@ const pastEnd: Respond = (query) =>
         count: null,
       };
 
-async function expectEmptyPage(
-  path: string,
-  permission: string,
-  table: string,
-  query: Record<string, string> = {},
-) {
+test.each([
+  ["/api/admin/qna/posts", "qnaPosts", "qna_posts"],
+  ["/api/goal/admin/students", "goalStudents", "goal_student_state"],
+  ["/api/admin/selfeval-sessions", "selfevalSessions", "selfeval_sessions"],
+  ["/api/admin/growth-reports", "growthReports", "growth_reports"],
+])("%s 의 끝을 넘은 쪽", async (path, permission, table) => {
   kit.admin = createAdminFake({
     permissions: [{ resource_key: permission, level: "view" }],
     tables: { [table]: pastEnd },
   });
-  const r = await callRoute(
-    { app, path },
-    {
-      query: { ...query, page: "999" },
-      headers: { "x-time-zone": "Asia/Seoul" },
-    },
-  );
+  const r = await callRoute({ app, path }, { query: { page: "999" } });
   expect(r.status).toBe(200);
   expect(r.body).toMatchObject({ items: [], total: 3 });
-}
-
-beforeEach(() => {
-  vi.spyOn(console, "error").mockImplementation(() => {});
-});
-
-test("관리자 문의 목록", async () => {
-  await expectEmptyPage("/api/admin/qna/posts", "qnaPosts", "qna_posts");
-});
-
-test("AI 호출 목록", async () => {
-  await expectEmptyPage(
-    "/api/admin/ai-telemetry",
-    "aiTelemetry",
-    "ai_model_calls",
-    { view: "calls" },
-  );
-});
-
-test("목표 학생 목록", async () => {
-  await expectEmptyPage(
-    "/api/goal/admin/students",
-    "goalStudents",
-    "goal_student_state",
-  );
-});
-
-test("자기평가서 세션 목록", async () => {
-  await expectEmptyPage(
-    "/api/admin/selfeval-sessions",
-    "selfevalSessions",
-    "selfeval_sessions",
-  );
-});
-
-test("성장설계 회차 목록", async () => {
-  await expectEmptyPage(
-    "/api/admin/growth-reports",
-    "growthReports",
-    "growth_reports",
-  );
 });

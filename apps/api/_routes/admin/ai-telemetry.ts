@@ -47,7 +47,6 @@ import {
   AI_MODEL_PRICING_SETTING_KEY,
   parsePricingTable,
 } from "#api/_lib/ai/telemetry/pricing.js";
-import { readPage } from "#api/_lib/db/readPage.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
@@ -100,28 +99,25 @@ export const aiTelemetry = adminFactory
       const parsed = parseCallsQuery(query, now, requireTimeZone(c));
       if (!parsed.ok) invalid(parsed.reason);
       const q = parsed.query;
-      const read = (from: number, to: number) => {
-        let rows = db
-          .from("ai_model_calls")
-          .select("*", { count: "exact" })
-          .gte("created_at", q.from.toISOString())
-          .lt("created_at", q.to.toISOString());
-        if (q.service) rows = rows.eq("service", q.service);
-        if (q.feature) rows = rows.eq("feature", q.feature);
-        if (q.status) rows = rows.eq("status", q.status);
-        if (q.kind) rows = rows.eq("kind", q.kind);
-        if (q.retried) rows = rows.gte("attempt", 2);
-        return rows
-          .order("created_at", { ascending: false })
-          .order("id", { ascending: false })
-          .range(from, to);
-      };
-      const { items, total } = await readPage<
-        Parameters<typeof toCallListItem>[0]
-      >(read, q.page, q.pageSize, "ai_model_calls 조회 실패");
+      let rows = db
+        .from("ai_model_calls")
+        .select("*", { count: "exact" })
+        .gte("created_at", q.from.toISOString())
+        .lt("created_at", q.to.toISOString());
+      if (q.service) rows = rows.eq("service", q.service);
+      if (q.feature) rows = rows.eq("feature", q.feature);
+      if (q.status) rows = rows.eq("status", q.status);
+      if (q.kind) rows = rows.eq("kind", q.kind);
+      if (q.retried) rows = rows.gte("attempt", 2);
+      const offset = (q.page - 1) * q.pageSize;
+      const { data, error, count } = await rows
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(offset, offset + q.pageSize - 1);
+      if (error) throw new Error(`ai_model_calls 조회 실패: ${error.message}`);
       return c.json({
-        items: items.map((row) => toCallListItem(row)),
-        total,
+        items: (data ?? []).map(toCallListItem),
+        total: count ?? 0,
         page: q.page,
         pageSize: q.pageSize,
       } satisfies CallsPage);
