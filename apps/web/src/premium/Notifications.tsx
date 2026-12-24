@@ -6,7 +6,7 @@ import {
   parsePage,
 } from "@winning/shared/common/pagination.js";
 import { useEffect } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import Pager from "@/components/Pager";
 import { errorText } from "@/components/premium-materials/errorText";
 import { useAuth } from "@/context/AuthProvider";
@@ -40,6 +40,9 @@ export default function Notifications() {
   return (
     <main className="min-h-screen bg-[#f6f8fb] pt-16">
       <div className="mx-auto max-w-180 space-y-4 px-5 py-10">
+        <Link to="/" className="text-sm font-medium text-[#0f1e4a] underline">
+          메뉴로
+        </Link>
         <h1 className="text-xl font-bold text-[#0f1e4a]">알림함</h1>
         {/* 다시 읽기가 실패해도 받은 알림은 두고 알리기만 한다. */}
         {error && (

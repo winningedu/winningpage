@@ -68,6 +68,10 @@ describe("알림함 화면", () => {
       screen.getByText(formatDateTime("2026-05-06T03:00:00.000Z")),
     ).toBeInTheDocument();
     expect(screen.getByText("받은 알림 1건")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "메뉴로" })).toHaveAttribute(
+      "href",
+      "/",
+    );
   });
 
   it("받은 알림이 없으면 없다고 알린다", async () => {
