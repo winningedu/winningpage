@@ -496,6 +496,28 @@ select pg_temp.expect('받을 사람이 없어도 요청 행', (select count(*) 
 select pg_temp.expect('알림 없음', (select cardinality(ids) from asked where k = 'nobody'), 0);
 update public.admin_members set status = 'active' where profile_id = pg_temp.id('admin');
 
+
+-- ---------- 해제돼 예전 학교 반으로 돌아간 학생 ----------
+insert into public.classes (tenant_id, school_year, grade, name) values (pg_temp.id('S'), 2026, '고1', 'SC1');
+insert into fx select 'SC1', id from public.classes where tenant_id = pg_temp.id('S') and name = 'SC1';
+select pg_temp.mk_teacher('sch', 'S', 'homeroom', 'PWSSSSSSAAAAAA', array['SC1']);
+select pg_temp.mk_student('back');
+update public.student_enrollments set class_id = pg_temp.id('SC1') where student_id = pg_temp.id('back');
+select pg_temp.designate('back');
+select pg_temp.release('back');
+select pg_temp.expect('예전 학교 반으로 돌아온다', (select e.class_id from public.student_enrollments e
+  join public.profiles p on p.id = e.student_id and p.tenant_id = e.tenant_id
+  where e.student_id = pg_temp.id('back') and e.school_year = 2026 and e.status = 'active'), pg_temp.id('SC1'));
+select pg_temp.expect('학교 반 담임은 담당이 아니다', public.fn_premium_is_assigned(pg_temp.id('sch'), pg_temp.id('back')), false);
+select pg_temp.expect_error('학교 반 담임의 자료 올리기',
+  pg_temp.add_sql('sch', 'back', 'pw/back-sch', '안내문', '안내'), '42501');
+select pg_temp.expect_error('학교 반 담임의 진입 시작', pg_temp.start_sql('sch', 'back'), '42501');
+select pg_temp.add('back-admin', 'admin', 'back', 'pw/back-admin', '안내문', '안내');
+select pg_temp.expect('본사 관리자는 해제한 학생에게 올린다',
+  (select count(*) from public.premium_materials where student_id = pg_temp.id('back')), 1::bigint);
+select pg_temp.consult('back', 'back');
+select pg_temp.expect('학교 반 담임은 상담 알림을 받지 않는다', pg_temp.received('back'), 'admin');
+
 -- 학생 행을 지우면 회차와 자료가 함께 지워지고 회차 외래키가 막지 않는다.
 delete from public.profiles where id = pg_temp.id('s2');
 select pg_temp.expect('학생 삭제 뒤 자료와 회차', (select count(*) from public.premium_materials where student_id = pg_temp.id('s2'))

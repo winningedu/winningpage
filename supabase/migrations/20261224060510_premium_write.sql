@@ -18,7 +18,8 @@ language sql stable security definer set search_path = public, pg_temp as $$
       join public.tenants t on t.id = p.tenant_id
       join public.student_enrollments e
         on e.student_id = p.id and e.tenant_id = t.id and e.school_year = t.school_year and e.status = 'active'
-     where a.kind = 'homeroom' and e.class_id = any (a.class_ids)
+     -- 해제돼 학교 반으로 돌아간 학생은 담당이 아니다.
+     where a.kind = 'homeroom' and t.product_kind = '프리미엄' and e.class_id = any (a.class_ids)
   )
 $$;
 revoke all on function public.fn_premium_is_assigned(uuid, uuid) from public, anon, authenticated;
