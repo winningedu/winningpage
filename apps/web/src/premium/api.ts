@@ -1,6 +1,6 @@
 // 프리미엄 회원 판정과 상담 요청의 서버 호출(/api/premium/*).
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import {
   premiumAccessSchema,
   premiumConsultRequestSchema,
@@ -29,6 +29,7 @@ export function usePremiumNotifications(
         .get(`premium/notifications?page=${page}`, { signal })
         .json(premiumNotificationListSchema),
     enabled: !!userId,
+    placeholderData: keepPreviousData,
   });
 }
 
