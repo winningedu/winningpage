@@ -205,7 +205,7 @@ select pg_temp.expect('새 알림 행 id 수', cardinality((pg_temp.g('guide')).
 select pg_temp.expect('안내문 알림 받는 사람', pg_temp.notified((pg_temp.g('guide')).material_id), 'mom,s1');
 select pg_temp.expect('돌려준 id 가 그 알림 행', (select count(*) from public.premium_notifications
   where id = any((pg_temp.g('guide')).notification_ids) and notification_id = 'N-04'
-    and content = 's1학생 학생의 국어 안내문이 등록되었습니다.'), 2::bigint);
+    and content = 's1학생 학생의 국어 안내문이 등록되었어요.'), 2::bigint);
 select pg_temp.expect('올린 사람과 저장 값', (select uploaded_by = pg_temp.id('con') and kind = '안내문' and item = '국어'
   and file_name = '비밀파일이름.pdf' and size_bytes = 10 and format = 'pdf' from public.premium_materials
   where id = (pg_temp.g('guide')).material_id), true);
@@ -235,7 +235,7 @@ end $$;
 select pg_temp.add('s2', 'con', 's2', 'm/s2');
 select pg_temp.expect('동의 없는 계약 학부모에게 알림 없음', pg_temp.notified((pg_temp.g('s2')).material_id), 's2');
 select pg_temp.expect('정기 알림 문구', (select concat_ws('|', notification_id, content) from public.premium_notifications
-  where id = any((pg_temp.g('s2')).notification_ids)), 'N-06|s2학생 학생의 수학 자료가 등록되었습니다.');
+  where id = any((pg_temp.g('s2')).notification_ids)), 'N-06|s2학생 학생의 수학 자료가 등록되었어요.');
 
 update public.parent_child_links set status = 'pending' where parent_id = pg_temp.id('mom');
 select pg_temp.add('unlinked', 'con', 's1', 'm/unlinked', '옵션');
@@ -466,7 +466,7 @@ select pg_temp.expect('요청 행', (select concat_ws(',', student_id = pg_temp.
 select pg_temp.expect('담당 컨설턴트와 메뉴 권한 있는 본사 관리자', pg_temp.received('one'), 'admin,con');
 select pg_temp.expect('새 알림 id', pg_temp.returned('one'), true);
 select pg_temp.expect('알림 문구', (select string_agg(distinct content, '|') from public.premium_notifications
-  where notification_id = 'N-07' and student_id = pg_temp.id('q1')), 'q1학생 학생이 상담을 요청했습니다.');
+  where notification_id = 'N-07' and student_id = pg_temp.id('q1')), 'q1학생 학생이 상담을 요청했어요.');
 
 insert into public.admin_members (profile_id, status) values (pg_temp.id('con'), 'active');
 insert into public.admin_member_permissions (profile_id, resource_key, level) values (pg_temp.id('con'), 'premiumDesignations', 'view');
