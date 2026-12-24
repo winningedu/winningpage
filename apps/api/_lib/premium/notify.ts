@@ -213,10 +213,19 @@ async function sendRow(db: SupabaseClient, row: Target) {
 async function sendRows(db: SupabaseClient, find: () => Promise<Target[]>) {
   try {
     const rows = await find();
-    await Promise.all(rows.map((row) => sendRow(db, row)));
+    // 한 행이 실패해도 나머지 발송이 끝난 뒤에 돌아온다(서버리스는 응답 뒤에 멈출 수 있다).
+    const results = await Promise.allSettled(
+      rows.map((row) => sendRow(db, row)),
+    );
+    if (results.some(({ status }) => status === "rejected")) logFailure();
   } catch {
-    console.error("[premium/notify] 알림톡을 보내지 못했다");
+    logFailure();
   }
+}
+
+// 오류 내용에 개인정보가 섞일 수 있어 남기지 않는다.
+function logFailure() {
+  console.error("[premium/notify] 알림톡을 보내지 못했다");
 }
 
 /** 이번 요청이 새로 넣은 알림 행(DB 함수가 돌려준 id)만 보낸다. */
