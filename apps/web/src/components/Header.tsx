@@ -26,11 +26,10 @@ import {
 import { isSameObject, useNavGroups } from "@/hooks/useNavGroups";
 import { useSignupEnabled } from "@/hooks/useSignupEnabled";
 import { cleanText } from "@/lib/cleanText";
-import { clearAllDrafts } from "@/lib/diagnosisDraft";
 import { api } from "@/lib/http/client";
 import { classifyMember, getMemberLabel } from "@/lib/memberAccess";
 import { queryClient } from "@/lib/queryClient";
-import { supabase } from "@/lib/supabase";
+import { HEADER_PROFILE_CACHE_KEY, signOutLocally } from "@/lib/signOutLocally";
 import { CONSOLE_BASE } from "@/pages/console/menu";
 
 // profiles 테이블 행, 헤더가 실제로 읽는 컬럼만 좁혀서 둔다.
@@ -42,7 +41,6 @@ export type Profile = Pick<
 >;
 
 const CSAT_DATE = "2026-11-19";
-const HEADER_PROFILE_CACHE_KEY = "winning-header-profile";
 const MS_PER_DAY = 86400000;
 
 // ---- 헤더 정렬 상수 ----
@@ -217,7 +215,6 @@ const MEGA_CLOSE_DELAY_MS = 100;
 // setMegaPanelPhase("closed")가 트랜지션 도중에 발화해 깜빡임이 생긴다).
 const MEGA_PANEL_CLOSING_MS = 120;
 const CSAT_DDAY_REFRESH_MS = 60 * 60 * 1000;
-const LOGOUT_FALLBACK_TIMEOUT_MS = 1800;
 // activeMega는 원래 "어떤 nav 그룹이 열렸는가"만 표현했다. §8 사용자 결정으로 로고·이름
 // 칩·D-day 배지·chevron도 패널을 여는데, 이 요소들은 특정 nav 그룹을 강조하면 안 된다
 // (강조 없이 패널만 오픈). 이 sentinel을 activeMega에 넣으면 어떤 group.title과도 일치하지
@@ -503,79 +500,13 @@ export default function Header() {
     };
   }, [user]);
 
-  function clearSupabaseAuthStorage() {
-    // 공용 PC에 학습진단 초안(성적, 목표 학교)이 남지 않게 함께 지운다.
-    clearAllDrafts();
-    try {
-      const localKeys: string[] = [];
-
-      for (let i = 0; i < window.localStorage.length; i += 1) {
-        const key = window.localStorage.key(i);
-        if (key) localKeys.push(key);
-      }
-
-      localKeys.forEach((key) => {
-        if (
-          key.startsWith("sb-") ||
-          key.includes("supabase") ||
-          key.includes("auth-token") ||
-          key === HEADER_PROFILE_CACHE_KEY
-        ) {
-          window.localStorage.removeItem(key);
-        }
-      });
-
-      const sessionKeys: string[] = [];
-
-      for (let i = 0; i < window.sessionStorage.length; i += 1) {
-        const key = window.sessionStorage.key(i);
-        if (key) sessionKeys.push(key);
-      }
-
-      sessionKeys.forEach((key) => {
-        if (
-          key.startsWith("sb-") ||
-          key.includes("supabase") ||
-          key.includes("auth-token")
-        ) {
-          window.sessionStorage.removeItem(key);
-        }
-      });
-    } catch (error) {
-      console.error("브라우저 세션 정리 오류:", error);
-    }
-  }
-
   async function handleLogout() {
     // 세션 자체는 AuthProvider가 SIGNED_OUT 이벤트로 곧 null로 갱신하지만(비동기),
     // 프로필은 이 컴포넌트가 로컬로 들고 있으므로 여기서 즉시 비운다.
     setProfile(null);
     writeCachedProfile(null);
-    clearSupabaseAuthStorage();
+    await signOutLocally();
 
-    try {
-      await Promise.race([
-        supabase.auth.signOut({ scope: "local" }),
-        new Promise((resolve) =>
-          window.setTimeout(resolve, LOGOUT_FALLBACK_TIMEOUT_MS),
-        ),
-      ]);
-    } catch (error) {
-      console.error("로그아웃 오류:", error);
-    }
-
-    // 1차 정리는 supabase의 SIGNED_OUT 이벤트 구독(queryClient.ts)이 담당한다 —
-    // 위 signOut() 호출이 성공하면 그 구독이 이미 queryClient.clear()를 부른다.
-    // 여기 있는 호출은 그 위에 얹는 중복 안전장치다(주석 정정, 재검증 LOW) —
-    // signOut()이 LOGOUT_FALLBACK_TIMEOUT_MS 안에 응답하지 않아 이벤트 자체가
-    // 아직 안 왔거나, 이 페이지 이동(window.location.replace 아래)까지 SIGNED_OUT
-    // 처리보다 먼저 도달하는 경우를 대비한다. signOut 시도가 끝난 뒤로 미룬
-    // 이유는 별도다 — signOut 요청이 아직 진행 중인데 먼저 캐시를 비우면, 그
-    // 사이 진행 중이던 다른 in-flight 쿼리가 비워진 캐시에 다시 값을 채워 넣는
-    // 경합 창이 생긴다.
-    queryClient.clear();
-
-    clearSupabaseAuthStorage();
     window.dispatchEvent(new Event("winning-profile-updated"));
     window.location.replace("/");
   }
