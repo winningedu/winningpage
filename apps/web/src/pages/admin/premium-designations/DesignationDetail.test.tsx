@@ -116,6 +116,26 @@ test("409 면 안내하고 입력을 닫은 뒤 최신 값을 다시 읽는다",
   expect(screen.queryByLabelText("휴대폰")).toBeNull();
 });
 
+test.each([
+  ["PREMIUM_CHANGE_NOT_ALLOWED", "시작한 지정의 시간대는 바꿀 수 없습니다."],
+  ["PREMIUM_PARENT_NOT_LINKED", "승인된 연결의 학부모만 고를 수 있습니다."],
+])(
+  "409 %s 는 안내하고 입력을 남기며 다시 읽지 않는다",
+  async (code, message) => {
+    on("PUT", URL, () => {
+      throw new FakeApiError(409, code, message);
+    });
+    open();
+    await startEdit();
+    fill("종료일", "2027-03-31");
+    await click("저장");
+
+    expect((await screen.findAllByText(message))[0]).toBeInTheDocument();
+    expect(screen.getByLabelText("종료일")).toHaveValue("2027-03-31");
+    expect(callsTo("GET", URL)).toHaveLength(1);
+  },
+);
+
 test("닫힌 지정은 계약 학부모와 선택 동의만 바꾸고 나머지는 저장된 값을 보낸다", async () => {
   on("PUT", URL, { version: 4 });
   open(released);
