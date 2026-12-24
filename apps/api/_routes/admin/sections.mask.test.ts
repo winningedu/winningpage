@@ -169,3 +169,44 @@ describe("GET /:key/export (A5)", () => {
     expect(r.status).toBe(200);
   });
 });
+
+describe("프리미엄 상담 목록의 학생과 처리자", () => {
+  const embedded = (student: unknown, handler: unknown) => {
+    kit.db.tables.premium_consult_requests = [
+      { ...ROW, student_name: student, handler_name: handler },
+    ];
+  };
+  const NAMES = { student_name: "이학생", handler_name: "박관리" };
+
+  test("목록, 한 줄, export 가 이름만 글자로 준다", async () => {
+    embedded({ name: "이학생" }, { name: "박관리" });
+    seed("download");
+    const list = await call("/:key", { key: "premiumConsults" });
+    const one = await call("/:key/:id", { key: "premiumConsults", id: ID });
+    const file = await call("/:key/export", { key: "premiumConsults" });
+    expect(list.body).toMatchObject({ items: [NAMES] });
+    expect(one.body).toMatchObject(NAMES);
+    expect(file.body).toMatchObject({ items: [NAMES] });
+    const reads = kit.db.calls.filter(
+      (c) => c.table === "premium_consult_requests",
+    );
+    expect(reads).toHaveLength(3);
+    for (const { columns } of reads) {
+      expect(columns).toContain(
+        "student_name:profiles!premium_consult_requests_student_id_fkey(name)",
+      );
+      expect(columns).toContain(
+        "handler_name:profiles!premium_consult_requests_handled_by_fkey(name)",
+      );
+    }
+  });
+
+  test("학생 없는 옛 요청은 두 열이 빈다", async () => {
+    embedded(null, null);
+    seed("edit");
+    const list = await call("/:key", { key: "premiumConsults" });
+    expect(list.body).toMatchObject({
+      items: [{ student_name: "", handler_name: "" }],
+    });
+  });
+});

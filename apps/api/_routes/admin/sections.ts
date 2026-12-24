@@ -25,6 +25,7 @@ import {
   sectionOf,
   sectionPermissionKey,
   shiftSortOrder,
+  withNames,
   writeFailure,
 } from "#api/_lib/admin-sections/query.js";
 import {
@@ -119,7 +120,7 @@ export const sections = adminFactory
     } else {
       const { data, error } = await buildListQuery(db, entry);
       if (error) throw new Error("section list read failed");
-      rows = (data ?? []) as SectionRow[];
+      rows = ((data ?? []) as SectionRow[]).map((row) => withNames(entry, row));
       total = rows.length;
     }
     const { masks } = entry;
@@ -175,7 +176,9 @@ export const sections = adminFactory
         columns: entry.serverPaginate ? entry.listColumns : undefined,
       }).range(from, from + SECTION_EXPORT_CHUNK - 1);
       if (error) throw new Error("section export read failed");
-      const items = (data ?? []) as SectionRow[];
+      const items = ((data ?? []) as SectionRow[]).map((row) =>
+        withNames(entry, row),
+      );
       if (entry.masks) addAuditDetail(c, { rowCount: items.length });
       return c.json({
         items,
@@ -200,7 +203,7 @@ export const sections = adminFactory
     ).maybeSingle();
     if (error) throw new Error("section read failed");
     if (!data) throw notFound(ROW_NOT_FOUND);
-    const row = data as SectionRow;
+    const row = withNames(entry, data as SectionRow);
     // 수정 권한자의 편집 폼은 원본이 필요하다(edit 은 download 를 포함한다).
     const masks =
       entry.masks &&
