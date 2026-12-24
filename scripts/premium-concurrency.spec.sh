@@ -261,6 +261,25 @@ expect '열린 진입 세션' "$(count_of "public.premium_entry_sessions where c
 expect '나중 학생이 열림' "$(count_of "public.premium_entry_sessions where student_id = '$s2' and ended_at is null")" 1
 expect '먼저 세션은 replaced' "$(sql "select end_reason from public.premium_entry_sessions where student_id = '$s'")" replaced
 
+# 컨설턴트 계정 삭제와 진입 시작/끝이 겹쳐도 교착 없이 둘 다 끝난다.
+# 첫 접속은 삭제 함수의 첫 단계인 회원 행 잠금을 쥔 채 쉬었다가 삭제를 이어 간다.
+for how in end start; do
+  consultant=$(mk_user "consultant-$how" null)
+  sql "update public.teachers set profile_id = '$consultant', login_id = (select code from public.tenants where id = '$premium') || 'AAAAAA'
+    where tenant_id = '$premium' and name = '컨설턴트'" >/dev/null
+  s=$(student "consultant_leaves_$how")
+  sql "$(designate "$s")" >/dev/null
+  sql "$(entry_start "$s")" >/dev/null
+  if [[ $how == end ]]; then
+    second="select public.fn_premium_entry_end('$consultant', null)" want=ok
+  else
+    second=$(entry_start "$s") want=42501
+  fi
+  race "select 1 from public.profiles where id = '$consultant' for update; select pg_sleep(1); $(delete_account "$consultant")" "$second"
+  expect "컨설턴트 삭제 중의 진입 $how" "$second_status" "$want"
+  expect '삭제한 컨설턴트의 열린 세션' "$(count_of "public.premium_entry_sessions where consultant_id = '$consultant' and ended_at is null")" 0
+done
+
 request_consult() { echo "select * from public.fn_premium_request_consult('$1', '수행평가', 'race $run')"; }
 requests_of() { count_of "public.premium_consult_requests where message = 'race $run' and $1"; }
 

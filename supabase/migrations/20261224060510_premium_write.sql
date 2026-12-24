@@ -198,6 +198,8 @@ begin
     raise exception 'premium_invalid_input' using errcode = 'WC190';
   end if;
 
+  -- 컨설턴트 탈퇴와 교착하지 않게 세션보다 회원 행을 먼저 잠근다.
+  perform 1 from public.profiles where id = p_consultant for key share;
   -- 같은 컨설턴트의 시작과 종료를 줄 세운다. 학생 잠금은 겹친 탈퇴가 지울 세션이 남지 않게 한다.
   perform pg_advisory_xact_lock(hashtextextended('premium_entry:' || p_consultant, 0));
   perform 1 from public.profiles where id = p_student for key share;
@@ -225,6 +227,7 @@ grant execute on function public.fn_premium_entry_start(uuid, text, uuid, text) 
 create function public.fn_premium_entry_end(p_consultant uuid, p_ip text) returns uuid
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
+  perform 1 from public.profiles where id = p_consultant for key share;
   perform pg_advisory_xact_lock(hashtextextended('premium_entry:' || p_consultant, 0));
   return public.fn_premium_entry_close(p_consultant, p_ip, 'manual');
 end $$;
