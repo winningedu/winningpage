@@ -2,11 +2,13 @@
 // 행 타입은 아래 zod 스키마에서 나온다. jsonb 열(image_urls)은 저장된 값이라 다시 파싱하지 않는다(unknown, A2).
 
 import { z } from "zod";
+import { pageParam } from "#shared/common/pagination.js";
 
 export type CaseCategory = (typeof CASE_CATEGORIES)[number];
 export type AdmissionCaseLogoRow = z.output<typeof admissionCaseLogoRowSchema>;
 
 export const CASE_CATEGORIES = ["susi", "jungsi"] as const;
+export const SPECIAL_HS_PAGE_SIZE = 10;
 
 // admission_posts 행. id 는 bigint PK 다(uuid 가 아니다). 화면이 읽는 열만 적고 나머지는 그대로 둔다.
 const admissionPostRowSchema = z.looseObject({
@@ -68,7 +70,10 @@ export const admissionCaseLogosResponse = z.object({
   items: z.array(admissionCaseLogoRowSchema),
 });
 
-/** GET /api/board/special-highschool-cases */
+/** GET /api/board/special-highschool-cases?page= */
+export const specialHighschoolCasesQuery = z.object({ page: pageParam });
+
 export const specialHighschoolCasesResponse = z.object({
   items: z.array(specialHighschoolCaseRowSchema),
+  total: z.number(),
 });
