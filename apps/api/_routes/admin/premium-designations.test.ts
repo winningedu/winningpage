@@ -653,7 +653,11 @@ describe("생년월일은 지정 시간대의 오늘까지다", () => {
     setup();
     const res = await post(
       "",
-      input({ birthDate: "2026-07-01", phone: "010 1234 5678" }),
+      input({
+        birthDate: "2026-07-01",
+        under14Consent: true,
+        phone: "010 1234 5678",
+      }),
     );
     expect(res.status).toBe(201);
   });
@@ -670,6 +674,61 @@ describe("생년월일은 지정 시간대의 오늘까지다", () => {
       detail: "생년월일은 오늘보다 뒤일 수 없습니다.",
     });
     expect(fake.rpcCalls).toEqual([]);
+  });
+});
+
+describe("14세 미만은 보호자의 서면 동의가 있어야 지정한다", () => {
+  // UTC 로는 6월 30일, Asia/Tokyo 로는 7월 1일인 순간.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-06-30T20:00:00Z"));
+    rpcs = {
+      fn_premium_designate: () => ({ data: ID, error: null }),
+      fn_premium_update: () => ({ data: 3, error: null }),
+    };
+    setup();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // 2012-07-02 생은 도쿄의 오늘(2026-07-01)에 아직 13세다.
+  const young = { birthDate: "2012-07-02", under14Consent: false };
+
+  test.each([
+    ["지정", () => post("", input(young))],
+    ["수정", () => put(change(young))],
+  ])("%s 에서 동의 없이는 400 이고 저장하지 않는다", async (_name, send) => {
+    const res = await send();
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({
+      code: "PREMIUM_INVALID_INPUT",
+      detail:
+        "14세 미만 학생은 보호자의 서면 동의를 확인해야 지정할 수 있습니다.",
+    });
+    expect(fake.rpcCalls).toEqual([]);
+  });
+
+  test.each([
+    ["서면 동의가 있으면", 201, { ...young, under14Consent: true }],
+    ["14번째 생일 당일은", 201, { birthDate: "2012-07-01" }],
+    ["생년월일이 비면", 201, { birthDate: null }],
+    [
+      "아직 6월 30일인 시간대에서는 같은 생일도",
+      400,
+      { birthDate: "2012-07-01", timeZone: "America/New_York" },
+    ],
+  ])("%s %i", async (_name, status, over) => {
+    expect((await post("", input(over))).status).toBe(status);
+  });
+
+  test.each([
+    ["2026-02-28T03:00:00Z", 400],
+    ["2026-03-01T03:00:00Z", 201],
+  ])("02-29 생은 평년의 03-01 부터 14세다 (%s)", async (now, status) => {
+    vi.setSystemTime(new Date(now));
+    const res = await post("", input({ birthDate: "2012-02-29" }));
+    expect(res.status).toBe(status);
   });
 });
 
