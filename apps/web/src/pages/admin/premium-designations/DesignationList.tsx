@@ -1,5 +1,11 @@
 import { formatDateTimeDotted } from "@winning/core/time/format.js";
-import { Link } from "react-router";
+import {
+  DEFAULT_PAGE_SIZE,
+  parsePage,
+} from "@winning/shared/common/pagination.js";
+import { useEffect } from "react";
+import { Link, useSearchParams } from "react-router";
+import Pager from "@/components/Pager";
 import { useDesignationList } from "@/pages/admin/premium-designations/api";
 import { PREMIUM_DESIGNATIONS_PATH } from "@/pages/admin/premium-designations/paths";
 import AdminPageHeader from "@/pages/admin/shared/AdminPageHeader";
@@ -8,7 +14,14 @@ import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 const HEADERS = ["학생", "프리미엄 기관", "기간", "시간대", "상태"];
 
 export default function DesignationList() {
-  const { data, error } = useDesignationList(1);
+  const [params, setParams] = useSearchParams();
+  const page = parsePage(params.get("page"));
+  const { data, error } = useDesignationList(page);
+  const beyondRange = data && data.items.length === 0 && data.total > 0;
+
+  useEffect(() => {
+    if (beyondRange && page > 1) setParams({}, { replace: true });
+  }, [beyondRange, page, setParams]);
 
   return (
     <section>
@@ -64,6 +77,13 @@ export default function DesignationList() {
           ))}
         </tbody>
       </AdminTableFrame>
+      <Pager
+        page={page}
+        totalPages={Math.ceil((data?.total ?? 0) / DEFAULT_PAGE_SIZE)}
+        onPageChange={(next) =>
+          setParams(next === 1 ? {} : { page: String(next) })
+        }
+      />
     </section>
   );
 }

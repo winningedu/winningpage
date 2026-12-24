@@ -1,7 +1,13 @@
 // 지정 목록. 표시, 쪽 번호.
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 vi.mock(
@@ -12,9 +18,10 @@ vi.mock(
 import {
   BASE,
   item,
+  PATH,
   renderDesignations,
 } from "@/pages/admin/premium-designations/testKit";
-import { on, resetApi } from "@/pages/admin/shared/fakeApi";
+import { callsTo, on, resetApi } from "@/pages/admin/shared/fakeApi";
 
 beforeEach(() => resetApi());
 afterEach(cleanup);
@@ -48,4 +55,16 @@ test("목록은 소속 정리 필요(이유)와 반 배정 필요를 보여 준�
   expect(
     within(second).getByText("2026-03-01 ~ 2027-02-28"),
   ).toBeInTheDocument();
+});
+
+test("쪽 번호는 주소에 두고, 범위를 넘으면 1쪽으로 간다", async () => {
+  on("GET", `${BASE}?page=1`, { items: [item], total: 21 });
+  on("GET", `${BASE}?page=2`, { items: [], total: 21 });
+  on("GET", `${BASE}?page=9`, { items: [], total: 21 });
+  const { router } = renderDesignations(`${PATH}?page=9`);
+
+  await waitFor(() => expect(router.state.location.search).toBe(""));
+  fireEvent.click(await screen.findByRole("button", { name: "2페이지" }));
+  expect(router.state.location.search).toBe("?page=2");
+  expect(callsTo("GET", `${BASE}?page=2`)).toHaveLength(1);
 });
