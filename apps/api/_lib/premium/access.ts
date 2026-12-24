@@ -3,6 +3,7 @@
 
 import type { PremiumAccess } from "@winning/shared/premium/access.js";
 import { mustRead } from "#api/_lib/db/must.js";
+import { isParentOfChild } from "#api/_lib/growth/report/parentAccess.js";
 import type { Db } from "#api/_lib/types.js";
 
 interface Profile {
@@ -51,32 +52,75 @@ async function judgeStudent(
     : verdict("ended", { canRequestConsult: true });
 }
 
+// 열린 지정의 기관과 학생의 지금 소속이 다르면 회원이 아니다(COM-002).
+async function judgeDesignation(
+  db: Db,
+  designation: Designation,
+  studentTenantId: string | null | undefined,
+): Promise<PremiumAccess> {
+  if (studentTenantId !== designation.tenant_id) return verdict("not_member");
+  return judgeStudent(db, designation);
+}
+
+// 자녀가 여럿이면 가장 열린 판정을 쓴다.
+const PARENT_PRIORITY = ["member", "not_started", "ended"] as const;
+
+async function judgeContractParent(
+  db: Db,
+  parentId: string,
+): Promise<PremiumAccess> {
+  const designations = await mustRead<Designation[]>(
+    db
+      .from("premium_designations")
+      .select(COLUMNS)
+      .eq("contract_parent_id", parentId)
+      .is("released_at", null),
+    "premium contract designations",
+  );
+  const verdicts = await Promise.all(
+    designations.map(async (designation) => {
+      const [linked, child] = await Promise.all([
+        isParentOfChild(db, parentId, designation.student_id),
+        readProfile(db, designation.student_id),
+      ]);
+      if (!linked) return verdict("not_member");
+      return judgeDesignation(db, designation, child?.tenant_id);
+    }),
+  );
+  const best = PARENT_PRIORITY.map((status) =>
+    verdicts.find((v) => v.status === status),
+  ).find((v) => v !== undefined);
+  // 재등록 상담 요청은 학생만 한다(COM-009).
+  return best ? { ...best, canRequestConsult: false } : verdict("not_member");
+}
+
+function readProfile(db: Db, id: string): Promise<Profile | null> {
+  return mustRead<Profile | null>(
+    db
+      .from("profiles")
+      .select("member_type, tenant_id")
+      .eq("id", id)
+      .maybeSingle(),
+    "premium profile",
+  );
+}
+
 export async function readPremiumAccess(
   db: Db,
   userId: string,
 ): Promise<PremiumAccess> {
-  const [profile, designation] = await Promise.all([
-    mustRead<Profile | null>(
-      db
-        .from("profiles")
-        .select("member_type, tenant_id")
-        .eq("id", userId)
-        .maybeSingle(),
-      "premium profile",
-    ),
-    mustRead<Designation | null>(
-      db
-        .from("premium_designations")
-        .select(COLUMNS)
-        .eq("student_id", userId)
-        .is("released_at", null)
-        .maybeSingle(),
-      "premium designation",
-    ),
-  ]);
-  // 지금 소속이 지정의 기관이 아니면 회원이 아니다(COM-002).
-  if (!designation || profile?.tenant_id !== designation.tenant_id) {
-    return verdict("not_member");
-  }
-  return judgeStudent(db, designation);
+  const profile = await readProfile(db, userId);
+  if (profile?.member_type === "parent") return judgeContractParent(db, userId);
+  const designation = await mustRead<Designation | null>(
+    db
+      .from("premium_designations")
+      .select(COLUMNS)
+      .eq("student_id", userId)
+      .is("released_at", null)
+      .maybeSingle(),
+    "premium designation",
+  );
+  return designation
+    ? judgeDesignation(db, designation, profile?.tenant_id)
+    : verdict("not_member");
 }
