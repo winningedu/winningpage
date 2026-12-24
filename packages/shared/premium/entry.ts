@@ -16,7 +16,12 @@ export const premiumEntryResponseSchema = z.object({
   expiresAt: z.iso.datetime(),
 });
 
-/** POST /api/console/entry/end. 닫을 진입이 없으면 false 다. */
+/**
+ * POST /api/console/entry/end. 다른 탭에서 새로 연 진입을 닫지 않게 나가는 진입의 id 를 받는다.
+ */
+export const premiumEntryEndRequestSchema = z.object({ sessionId: z.uuid() });
+
+/** 종료의 응답. 그 id 가 지금 열린 진입이 아니면 닫지 않고 false 다. */
 export const premiumEntryEndResponseSchema = z.object({ ended: z.boolean() });
 
 /** GET /api/console/entry. 새로고침한 화면이 진입을 이어 갈 수 있는지 묻는다. */
