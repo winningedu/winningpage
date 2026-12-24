@@ -79,3 +79,11 @@ test("자기평가서 세션 목록", async () => {
     "selfeval_sessions",
   );
 });
+
+test("성장설계 회차 목록", async () => {
+  await expectEmptyPage(
+    "/api/admin/growth-reports",
+    "growthReports",
+    "growth_reports",
+  );
+});
