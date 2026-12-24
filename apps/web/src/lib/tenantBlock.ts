@@ -35,6 +35,11 @@ export function parseTenantReason(value: unknown): TenantBlockReason | null {
     : null;
 }
 
+/** 이용 거부를 기관 기준으로 볼지의 단일 판정. 본 사이트의 프리미엄 회원은 서버가 보낸 사유로만 알 수 있다. */
+export function isTenantBlock(reason: TenantBlockReason | null): boolean {
+  return site.features.tenantServiceGate || reason !== null;
+}
+
 /** 사유가 없으면(기관 없음, 서버가 사유를 못 줌) 제공하지 않는 서비스로 본다(결정 98-8). */
 export function tenantBlockMessage(reason: TenantBlockReason | null): string {
   return MESSAGES[reason ?? "disabled"];
@@ -45,9 +50,7 @@ export function goalNotAllowedMessage(
   reason: TenantBlockReason | null,
   winningText: string,
 ): string {
-  return site.features.tenantServiceGate || reason
-    ? tenantBlockMessage(reason)
-    : winningText;
+  return isTenantBlock(reason) ? tenantBlockMessage(reason) : winningText;
 }
 
 /**
@@ -61,7 +64,7 @@ export function entitlementDeniedMessage(
 ): string {
   const denied = code === "NO_ENTITLEMENT" || code === "ENTITLEMENT_EXPIRED";
   const reason = parseTenantReason(tenantReason);
-  return denied && (site.features.tenantServiceGate || reason)
+  return denied && isTenantBlock(reason)
     ? tenantBlockMessage(reason)
     : serverMessage;
 }

@@ -13,7 +13,6 @@ import Step4Naesin from "@/components/goal/onboarding/steps/Step4Naesin";
 import Step5MockExam from "@/components/goal/onboarding/steps/Step5MockExam";
 import Step6StudyHours from "@/components/goal/onboarding/steps/Step6StudyHours";
 import Step7DailySchedule from "@/components/goal/onboarding/steps/Step7DailySchedule";
-import { site } from "@/config/site";
 import {
   GoalOnboardingProvider,
   useGoalOnboarding,
@@ -21,7 +20,7 @@ import {
 import type { MockRoundState, NaesinExamState } from "@/lib/goal/types";
 import { generateGoalAdvice, submitGoalIntake } from "@/lib/goalApi";
 import { queryClient } from "@/lib/queryClient";
-import { tenantBlockMessage } from "@/lib/tenantBlock";
+import { isTenantBlock, tenantBlockMessage } from "@/lib/tenantBlock";
 
 interface SubmitErrorBanner {
   tone: "info" | "error";
@@ -265,8 +264,8 @@ function OnboardingWizard() {
     }
 
     if (result.kind === "not-allowed") {
-      // 스쿨멘토는 결제 페이지가 아니라 기관 설정 사유를 안내한다(결정 99).
-      if (site.features.tenantServiceGate) {
+      // 기관 기준의 거부는 결제 페이지가 아니라 기관 설정 사유를 안내한다(결정 99).
+      if (isTenantBlock(result.tenantReason)) {
         setSubmitError({
           tone: "error",
           message: tenantBlockMessage(result.tenantReason),

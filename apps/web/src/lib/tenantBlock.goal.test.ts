@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   entitlementDeniedMessage,
   goalNotAllowedMessage,
+  isTenantBlock,
 } from "@/lib/tenantBlock";
 
 const siteState = vi.hoisted(() => ({ tenantServiceGate: false }));
@@ -80,5 +81,20 @@ describe("entitlementDeniedMessage", () => {
     expect(entitlementDeniedMessage("NOT_SESSION_OWNER", "없어요", null)).toBe(
       "없어요",
     );
+  });
+});
+
+describe("isTenantBlock", () => {
+  it("사이트 스위치가 꺼져도 서버가 사유를 보내면 기관 기준이다", () => {
+    expect(isTenantBlock("month_cap")).toBe(true);
+  });
+
+  it("사이트 스위치가 켜지면 사유가 없어도 기관 기준이다", () => {
+    siteState.tenantServiceGate = true;
+    expect(isTenantBlock(null)).toBe(true);
+  });
+
+  it("스위치도 꺼지고 사유도 없으면 기관 기준이 아니다", () => {
+    expect(isTenantBlock(null)).toBe(false);
   });
 });

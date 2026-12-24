@@ -71,3 +71,12 @@ describe("requireGoalAccessMiddleware 거부", () => {
     );
   });
 });
+
+describe("requireGoalAccessMiddleware 본 사이트의 기관 거부", () => {
+  it("스위치가 꺼져도 사유가 있으면 결제로 보내지 않는다", async () => {
+    siteState.tenantServiceGate = false;
+    entitlement.value = { allowed: false, tenantReason: "month_cap" };
+    const caught = await run();
+    expect(caught).toBeInstanceOf(ServiceBlockedError);
+  });
+});
