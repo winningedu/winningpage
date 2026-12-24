@@ -9,6 +9,7 @@ import {
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Header from "@/components/Header";
+import { ENTRY_A } from "@/lib/premium-entry/entry.testkit";
 
 // jsdom에는 ResizeObserver가 없다 — 로그인 메가 패널 회색존 좌측 정렬(2026-09-03)이
 // useLayoutEffect에서 계정 그룹 ref에 ResizeObserver를 붙이므로, 이 스텁이 없으면 로그인
@@ -688,4 +689,30 @@ describe("Header 수능 D-day 배지는 학생에게만", () => {
       expect(screen.queryAllByText(/^수능 D/)).toHaveLength(count);
     },
   );
+});
+
+describe("Header, 학생 계정 진입 중", () => {
+  afterEach(() => {
+    sessionStorage.clear();
+    mockProfileRow = null;
+  });
+
+  it("컨설턴트 이름과 유형 대신 학생 이름을 보인다", async () => {
+    const user = { id: "consultant-1", user_metadata: {} };
+    mockUseAuth.mockReturnValue({ session: { user }, user, isReady: true });
+    mockProfileRow = {
+      id: user.id,
+      name: "박담임",
+      member_type: "teacher",
+      role: "user",
+    };
+    sessionStorage.setItem("premium-entry", JSON.stringify(ENTRY_A));
+    window.localStorage.clear(); // 앞 테스트의 프로필 캐시
+    renderHeader();
+
+    expect(
+      (await screen.findByRole("link", { name: "마이페이지" })).textContent,
+    ).toBe("가학생님");
+    expect(screen.queryByText(/박담임/)).toBeNull();
+  });
 });
