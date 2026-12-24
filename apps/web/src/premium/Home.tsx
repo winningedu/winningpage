@@ -114,7 +114,7 @@ const ROWS: { title: string; cards: Card[] }[] = [
       },
       {
         title: "게시판",
-        lines: ["위닝에듀 교육 컬럼", "입시 정보, 학습법"],
+        lines: ["위닝에듀 교육칼럼", "입시 정보, 학습법"],
         art: board,
         to: "/info/column",
       },

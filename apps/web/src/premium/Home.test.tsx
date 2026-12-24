@@ -93,7 +93,7 @@ describe("프리미엄 홈", () => {
   it("게시판 칸의 문구와 이미지는 고정이고 설정 단추가 없다(HOME-002)", () => {
     renderHome();
     expect(card("게시판")).toHaveTextContent(
-      "위닝에듀 교육 컬럼입시 정보, 학습법",
+      "위닝에듀 교육칼럼입시 정보, 학습법",
     );
     expect(card("게시판")?.querySelector("img")).toHaveAttribute("src", board);
     expect(screen.queryByRole("button")).toBeNull();
