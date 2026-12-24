@@ -1,0 +1,138 @@
+import { render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
+
+const state = vi.hoisted(() => ({
+  // 소속 기관 조회 결과. 붙잡아 두면 조회가 끝나기 전 상태가 된다.
+  tenants: Promise.resolve<string[]>([]),
+  rows: {} as Record<string, unknown[]>,
+  held: {} as Record<string, Promise<void>>,
+  failing: [] as string[],
+}));
+
+vi.mock("@/config/site", () => ({
+  site: {
+    company: {},
+    news: { maxRows: 5 },
+    features: { premium: false, hiddenPrograms: [] },
+  },
+}));
+
+vi.mock("@/lib/http/client", async (importOriginal) =>
+  (await import("@/lib/site/siteApi.testkit")).siteApiModule(
+    await importOriginal<typeof import("@/lib/http/client")>(),
+    state,
+  ),
+);
+
+vi.mock("@/lib/supabase", () => ({ supabase: {} }));
+
+vi.mock("@/lib/products", async (importOriginal) => {
+  const { useEffect, useState } = await import("react");
+  return {
+    ...(await importOriginal<typeof import("@/lib/products")>()),
+    useMatchedTenantIds: () => {
+      const [ids, setIds] = useState<string[]>([]);
+      useEffect(() => {
+        state.tenants.then(setIds);
+      }, []);
+      return { ids, loaded: true };
+    },
+  };
+});
+
+vi.mock("@/lib/board/hooks", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/board/hooks")>()),
+  useColumnCategories: () => [],
+}));
+
+vi.mock("@/hooks/useHomeMentors", () => ({
+  useHomeMentors: () => ({ mentors: [] }),
+}));
+
+const { default: Home } = await import("@/pages/Home");
+
+function card(name: string, sortOrder: number, tenantId: string | null) {
+  return { id: name, name, sort_order: sortOrder, tenant_id: tenantId };
+}
+
+async function shownCards() {
+  const section = await screen.findByRole("region", { name: "핵심 서비스" });
+  return within(section)
+    .getAllByText(/^카드 /)
+    .map((node) => node.textContent);
+}
+
+function renderHome() {
+  render(
+    <QueryTestProvider>
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>
+    </QueryTestProvider>,
+  );
+}
+
+beforeEach(() => {
+  state.tenants = Promise.resolve([]);
+  state.rows = {
+    program_categories: [
+      card("카드 공통1", 1, null),
+      card("카드 A", 2, "t-a"),
+      card("카드 B", 3, "t-b"),
+      card("카드 공통2", 4, null),
+    ],
+  };
+});
+
+describe("Home 핵심 서비스 카드 노출 대상", () => {
+  test("소속 기관이 없으면 공통 카드만 보여준다", async () => {
+    renderHome();
+
+    expect(await shownCards()).toEqual(["카드 공통1", "카드 공통2"]);
+  });
+
+  test("기관 소속이면 공통과 내 기관 카드를 순서대로 섞어 보여준다", async () => {
+    state.tenants = Promise.resolve(["t-a"]);
+    renderHome();
+
+    await screen.findByText("카드 A");
+    expect(await shownCards()).toEqual(["카드 공통1", "카드 A", "카드 공통2"]);
+  });
+
+  test("상위와 하위 기관에 모두 속하면 두 기관 카드를 함께 보여준다", async () => {
+    state.tenants = Promise.resolve(["t-a", "t-b"]);
+    renderHome();
+
+    await screen.findByText("카드 B");
+    expect(await shownCards()).toEqual([
+      "카드 공통1",
+      "카드 A",
+      "카드 B",
+      "카드 공통2",
+    ]);
+  });
+
+  test("소속 조회가 끝나기 전에는 공통 카드만, 끝나면 기관 카드를 더한다", async () => {
+    let resolve: (ids: string[]) => void = () => {};
+    state.tenants = new Promise((done) => {
+      resolve = done;
+    });
+    renderHome();
+
+    expect(await shownCards()).toEqual(["카드 공통1", "카드 공통2"]);
+
+    resolve(["t-a"]);
+    expect(await screen.findByText("카드 A")).toBeInTheDocument();
+  });
+
+  test("응답에 tenant_id 가 없으면 공통으로 본다", async () => {
+    state.rows.program_categories = [
+      { id: "old", name: "카드 옛 응답", sort_order: 1 },
+    ];
+    renderHome();
+
+    expect(await shownCards()).toEqual(["카드 옛 응답"]);
+  });
+});
