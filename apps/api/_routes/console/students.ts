@@ -1,4 +1,4 @@
-// GET /api/console/students?tab=&grade=&groupId=&classId=&q=&page=&pageSize=
+// GET /api/console/students?tab=&grade=&groupId=&classId=&q=&serviceStatus=&page=&pageSize=
 //
 // W6 학생 관리. 기관의 현재 학년도 재학생을 학년, 그룹, 반, 번호(번호 없음은 뒤) 순으로 나눠 준다.
 // 담임은 담당 학급 학생만 실명으로, 학교 관리자와 본사 대행은 전교를 가린 이름으로 본다(서버가 가린다).
@@ -50,7 +50,20 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
+import {
+  doneCount,
+  hasServiceIn,
+  loadConsoleDdays,
+} from "#api/_lib/premium/consoleColumns.js";
+import { loadServiceProgress } from "#api/_lib/premium/serviceProgress.js";
 import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
+
+interface ProfileSummary {
+  name: string;
+  loginId: string | null;
+  joinedAt: string | null;
+  lastSeenAt: string | null;
+}
 
 type EnrollmentRow = Pick<
   Tables<"student_enrollments">,
@@ -59,7 +72,7 @@ type EnrollmentRow = Pick<
 
 type ProfileRow = Pick<
   Tables<"profiles">,
-  "id" | "name" | "created_at" | "last_seen_at"
+  "id" | "name" | "username" | "created_at" | "last_seen_at"
 >;
 
 /** 가입하지 않은 학생의 명단 줄(미회원가입, roster_pending_students). 실제 학생 id 가 없다. */
@@ -111,16 +124,11 @@ async function loadFlagged(
   );
   return new Set(rows.map((r) => r.student_id));
 }
-/** 이름, 가입 시각(ISO Z), 최근 접속 시각. in 목록이 URL 한도를 넘지 않게 100명씩 읽는다. */
+/** 이름, 로그인 아이디, 가입 시각(ISO Z), 최근 접속 시각. in 목록이 URL 한도를 넘지 않게 100명씩 읽는다. */
 async function loadProfiles(
   admin: SupabaseClient,
   ids: string[],
-): Promise<
-  Map<
-    string,
-    { name: string; joinedAt: string | null; lastSeenAt: string | null }
-  >
-> {
+): Promise<Map<string, ProfileSummary>> {
   const chunks: string[][] = [];
   for (let i = 0; i < ids.length; i += PROFILE_CHUNK) {
     chunks.push(ids.slice(i, i + PROFILE_CHUNK));
@@ -130,7 +138,7 @@ async function loadProfiles(
       readAll<ProfileRow>(
         admin,
         "profiles",
-        "id, name, created_at, last_seen_at",
+        "id, name, username, created_at, last_seen_at",
         (q) => q.in("id", chunk),
       ),
     ),
@@ -140,6 +148,7 @@ async function loadProfiles(
       p.id,
       {
         name: p.name ?? "",
+        loginId: p.username,
         joinedAt: p.created_at ? new Date(p.created_at).toISOString() : null,
         lastSeenAt: p.last_seen_at,
       },
@@ -173,8 +182,8 @@ export const students = consoleFactory
     if (classId) assertInScope(actor, { tenantId: actor.tenantId, classId });
 
     // 기관 행, 기준값(같은 행의 다른 열), 학급 목록은 서로 필요하지 않아 함께 시작한다.
-    const [{ schoolYear, orgType }, thresholdRead, classes] = await Promise.all(
-      [
+    const [{ schoolYear, orgType, isPremium }, thresholdRead, classes] =
+      await Promise.all([
         loadTenant(admin, actor.tenantId),
         admin
           .from("tenants")
@@ -184,8 +193,7 @@ export const students = consoleFactory
           .eq("id", actor.tenantId)
           .maybeSingle(),
         loadClassIndex(admin, actor.tenantId),
-      ],
-    );
+      ]);
     if (thresholdRead.error) throw new Error("tenant threshold lookup failed");
     const thresholds = resolveThresholds(thresholdRead.data);
     // 가입 전 명단 줄은 학년도만 있으면 읽을 수 있어 재학생 읽기와 함께 시작한다.
@@ -350,6 +358,20 @@ export const students = consoleFactory
       });
     }
 
+    // 서비스 상태는 프리미엄 기관만 거른다. 거를 때는 후보 전부를, 아니면 보이는 쪽만 읽는다.
+    const serviceStatus = isPremium ? input.serviceStatus : undefined;
+    let progress: Awaited<ReturnType<typeof loadServiceProgress>> | undefined;
+    if (serviceStatus) {
+      const all = await loadServiceProgress(
+        admin,
+        listed.map((e) => e.student_id),
+      );
+      listed = listed.filter((e) =>
+        hasServiceIn(all, e.student_id, serviceStatus),
+      );
+      progress = all;
+    }
+
     // 접속한 날과 오늘의 달력 날짜 차이(보는 사람 시간대). 기록이 없으면 null(미접속으로 잡지 않는다).
     const today = ymdIn(new Date(), viewerZone);
     const daysSince = (at: string | null | undefined) =>
@@ -398,7 +420,7 @@ export const students = consoleFactory
       listed = listed.filter((e) => extras.reasonsOf(e.student_id).length > 0);
     }
     // 가입하지 않은 학생은 서비스를 쓰는 학생이 아니라 전체 탭에만 나오고, 특이학생에는 들지 않는다.
-    const showsPending = tab === "all" && !special;
+    const showsPending = tab === "all" && !special && !serviceStatus;
     const pendingListed = showsPending
       ? pendingRows.filter((p) =>
           passes({ grade: p.grade, classId: p.class_id, name: p.name }),
@@ -411,6 +433,13 @@ export const students = consoleFactory
     const pagedStudents = paged.items.filter(isEnrollment);
     if (!special) extras = await extrasOf(pagedStudents);
     await ensureServices(pagedStudents.map((e) => e.student_id));
+    const pagedIds = pagedStudents.map((e) => e.student_id);
+    const [pageProgress, ddays] = isPremium
+      ? await Promise.all([
+          progress ?? loadServiceProgress(admin, pagedIds),
+          loadConsoleDdays(admin, actor.tenantId, pagedIds),
+        ])
+      : [undefined, undefined];
     return c.json({
       total: paged.total,
       scopeTotal: current.length + (showsPending ? pendingRows.length : 0),
@@ -479,6 +508,13 @@ export const students = consoleFactory
             (actor.kind !== "homeroom" ||
               (e.class_id !== null && actor.classIds.includes(e.class_id))),
           enrollmentVersion: e.version,
+          ...(pageProgress && {
+            premium: {
+              loginId: profiles.get(e.student_id)?.loginId ?? null,
+              doneCount: doneCount(pageProgress, e.student_id),
+              dday: ddays?.get(e.student_id) ?? null,
+            },
+          }),
         };
       }),
     } satisfies z.output<typeof studentListResponseSchema>);

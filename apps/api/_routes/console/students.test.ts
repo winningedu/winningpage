@@ -177,6 +177,148 @@ type Item = { studentId: string; displayName: string };
 const items = (r: { body: unknown }) => (r.body as { items: Item[] }).items;
 const ids = (r: { body: unknown }) => items(r).map((i) => i.studentId);
 
+describe("premium org student columns", () => {
+  const premium = () => {
+    kit.state.rows.tenants = () => ({
+      school_year: 2026,
+      org_type: "학원",
+      product_kind: "프리미엄",
+    });
+    kit.state.rows.profiles = (f) =>
+      matchRows(
+        ["s1", "s2", "s3", "s4"].map((id) => ({
+          id,
+          name: "김하늘",
+          username: `${id}@example.com`,
+          time_zone: "Asia/Seoul",
+          created_at: "2026-03-02T01:00:00Z",
+        })),
+        f,
+      );
+    kit.state.rows.premium_designations = (f) =>
+      matchRows(
+        [
+          {
+            id: "p1",
+            tenant_id: "tenant-1",
+            student_id: "s1",
+            released_at: null,
+            end_date: "2026-12-31",
+            time_zone: "Asia/Seoul",
+          },
+          {
+            id: "p0",
+            tenant_id: "tenant-1",
+            student_id: "s2",
+            released_at: "2026-01-01T00:00:00Z",
+            end_date: "2026-12-31",
+            time_zone: "Asia/Seoul",
+          },
+        ],
+        f,
+      );
+    kit.state.rows.goal_students = (f) =>
+      matchRows([{ profile_id: "s1", status: "awaiting_cuts" }], f);
+    kit.state.rows.inquiry_sessions = (f) =>
+      matchRows([{ id: "i1", profile_id: "s2", status: "completed" }], f);
+    kit.state.rows.performance_sessions = (f) =>
+      matchRows(
+        [
+          {
+            id: "f1",
+            profile_id: "s1",
+            status: "in_progress",
+            current_step: 2,
+            updated_at: "2026-12-01T00:00:00Z",
+          },
+        ],
+        f,
+      );
+    kit.state.rows.performance_submissions = () => [];
+    kit.state.rows.performance_reports = () => [];
+  };
+  const premiumOf = (r: { body: unknown }) =>
+    Object.fromEntries(
+      (
+        r.body as { items: { studentId: string; premium?: unknown }[] }
+      ).items.map((i) => [i.studentId, i.premium]),
+    );
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-24T01:00:00Z"));
+    premium();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test("adds the login id, the number of finished services and the D-day", async () => {
+    const r = await get();
+
+    expect(studentListResponseSchema.safeParse(r.body).success).toBe(true);
+    expect(premiumOf(r)).toMatchObject({
+      s1: { loginId: "s1@example.com", doneCount: 0, dday: 7 },
+      s2: { loginId: "s2@example.com", doneCount: 1, dday: null },
+    });
+  });
+
+  test.each([
+    ["done", ["s2"]],
+    ["in_progress", ["s1"]],
+    ["not_started", ["s1", "s2", "s3", "s4"]],
+  ])(
+    "serviceStatus=%s keeps students with a student-performed service in that state",
+    async (serviceStatus, expected) => {
+      const r = await get({ serviceStatus });
+
+      expect([...ids(r)].sort()).toEqual(expected);
+    },
+  );
+
+  test("the status filter counts and splits pages over the filtered students only", async () => {
+    kit.state.rows.inquiry_sessions = (f) =>
+      matchRows(
+        ["s2", "s3", "s4"].map((id) => ({
+          id: `i-${id}`,
+          profile_id: id,
+          status: "completed",
+        })),
+        f,
+      );
+
+    const first = await get({ serviceStatus: "done", pageSize: "2" });
+    const second = await get({
+      serviceStatus: "done",
+      pageSize: "2",
+      page: "2",
+    });
+
+    expect(ids(first)).toEqual(["s3", "s2"]);
+    expect(ids(second)).toEqual(["s4"]);
+    expect(first.body).toMatchObject({ total: 3, pageCount: 2 });
+    expect(second.body).toMatchObject({ total: 3, pageCount: 2, page: 2 });
+  });
+
+  test("the D-day counts from today in the designation's zone, not the viewer's", async () => {
+    // 서울 지정 기록에서 16:00Z 는 이미 12월 25일이다.
+    vi.setSystemTime(new Date("2026-12-24T16:00:00Z"));
+
+    const r = await get({}, "UTC");
+
+    expect(premiumOf(r)).toMatchObject({ s1: { dday: 6 } });
+  });
+
+  test("other orgs get no premium column and ignore the status filter", async () => {
+    kit.state.rows.tenants = () => ({ school_year: 2026, org_type: "학원" });
+
+    const r = await get({ serviceStatus: "done" });
+
+    expect(ids(r)).toEqual(["s3", "s2", "s1", "s4"]);
+    expect(items(r).some((i) => "premium" in i)).toBe(false);
+  });
+});
+
 describe("GET /api/console/students", () => {
   test("school admin gets the tenant's current students by grade, class and number (no class last) with masked names and every joined student editable", async () => {
     const r = await get();
