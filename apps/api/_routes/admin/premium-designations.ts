@@ -41,38 +41,38 @@ import {
   updateDesignation,
 } from "#api/_lib/premium/designationWrites.js";
 
-const permission = { key: "premiumDesignations" } as const;
+const PERMISSION = { key: "premiumDesignations" } as const;
 
 const listGuard = admin({
-  permission,
+  permission: PERMISSION,
   unhandledMessage: "지정 목록을 불러오지 못했습니다.",
   logLabel: "[admin/premium-designations]",
 });
 
 const detailGuard = admin({
-  permission,
+  permission: PERMISSION,
   unhandledMessage: "지정 기록을 불러오지 못했습니다.",
   logLabel: "[admin/premium-designations/id]",
 });
 const contactGuard = admin({
-  permission,
+  permission: PERMISSION,
   unhandledMessage: "연락처를 불러오지 못했습니다.",
   logLabel: "[admin/premium-designations/id/contact]",
   audit: { action: "unmask" },
 });
 
 const studentGuard = admin({
-  permission,
+  permission: PERMISSION,
   unhandledMessage: "회원을 검색하지 못했습니다.",
   logLabel: "[admin/premium-designations/students]",
 });
 const parentGuard = admin({
-  permission,
+  permission: PERMISSION,
   unhandledMessage: "학부모 목록을 불러오지 못했습니다.",
   logLabel: "[admin/premium-designations/students/id/parents]",
 });
 const classGuard = admin({
-  permission,
+  permission: PERMISSION,
   unhandledMessage: "반 목록을 불러오지 못했습니다.",
   logLabel: "[admin/premium-designations/classes]",
 });
@@ -84,21 +84,21 @@ const actorOf = (userId: string, headers: Record<string, string>): Actor => ({
 
 // 감사 행은 DB 함수가 바꾼 값과 함께 남겨 자동 감사 행은 끈다.
 const createGuard = admin({
-  permission,
+  permission: PERMISSION,
   audit: false,
   unhandledMessage: "지정하지 못했습니다.",
   logLabel: "[admin/premium-designations/create]",
 });
 
 const updateGuard = admin({
-  permission,
+  permission: PERMISSION,
   audit: false,
   unhandledMessage: "저장하지 못했습니다.",
   logLabel: "[admin/premium-designations/update]",
 });
 
 const releaseGuard = admin({
-  permission,
+  permission: PERMISSION,
   audit: false,
   unhandledMessage: "해제하지 못했습니다.",
   logLabel: "[admin/premium-designations/id/release]",
