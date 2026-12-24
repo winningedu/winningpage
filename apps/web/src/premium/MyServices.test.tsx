@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, useLocation, useNavigationType } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   memberType: "student",
@@ -353,6 +353,9 @@ describe("프리미엄 MY서비스", () => {
   });
 });
 
+const history = async () =>
+  within(await screen.findByRole("region", { name: "리포트 이력" }));
+
 describe("상태 없이 리포트만 온 학부모", () => {
   it("결과리포트 수와 칸을 보이고 설계, 평가 칸과 동의 안내는 없다", async () => {
     state.memberType = "parent";
@@ -366,6 +369,86 @@ describe("상태 없이 리포트만 온 학부모", () => {
     ).toEqual(["서비스", "결과리포트"]);
     expect(screen.getByText("2 / 6")).toBeVisible();
     expect(screen.queryByText(/선택 동의가 있을 때/)).toBeNull();
+  });
+});
+
+describe("리포트 이력(MY-005)", () => {
+  const at = (service: string, id: string, completedAt: string) => ({
+    service,
+    id,
+    completedAt,
+  });
+
+  const originalTz = process.env.TZ;
+  afterEach(() => {
+    if (originalTz === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTz;
+  });
+
+  beforeEach(() => {
+    process.env.TZ = "Asia/Seoul"; // tz-literal-ok: 날짜가 UTC 와 갈리는 보는 사람 시간대
+    mine = data({
+      reports: [
+        // 서울에서는 3월 3일이고 UTC 로는 3월 2일이다.
+        at("performance", "p1", "2026-03-02T15:30:00Z"),
+        at("diagnosis", "d2", "2026-03-02T00:00:00Z"),
+        at("diagnosis", "d1", "2026-03-01T00:00:00Z"),
+      ],
+    });
+  });
+
+  it("완료한 리포트를 받은 순서(최신순)로 서비스와 날짜와 함께 보인다", async () => {
+    renderScreen();
+    const items = (await history()).getAllByRole("listitem");
+    expect(
+      items.map((item) => [
+        item.textContent,
+        within(item).getByRole("link").getAttribute("href"),
+      ]),
+    ).toEqual([
+      ["수행평가2026. 3. 3.보기", "/app/performance/reports/p1"],
+      ["학습진단2026. 3. 2.보기", "/learning-diagnosis/report/d2"],
+      ["학습진단2026. 3. 1.보기", "/learning-diagnosis/report/d1"],
+    ]);
+  });
+
+  it("표의 보기는 이력에 있는 그 서비스의 가장 새 리포트와 같다", async () => {
+    renderScreen();
+    const items = (await history()).getAllByRole("listitem");
+    for (const name of ["학습진단", "수행평가"]) {
+      const newest = items.find((item) => item.textContent?.startsWith(name));
+      expect((await row(name)).getByRole("link").getAttribute("href")).toBe(
+        within(newest as HTMLElement)
+          .getByRole("link")
+          .getAttribute("href"),
+      );
+    }
+  });
+
+  it("상태 없이 리포트만 와도 이력을 보인다", async () => {
+    state.memberType = "parent";
+    mine = data({ progress: undefined });
+    renderScreen();
+    expect((await history()).getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("학부모에게 화면이 없는 서비스의 이력은 학생 계정을 안내한다", async () => {
+    state.memberType = "parent";
+    renderScreen();
+    const items = (await history()).getAllByRole("listitem");
+    expect(items[0]).toHaveTextContent("학생 계정에서 볼 수 있어요");
+    expect(within(items[1] as HTMLElement).getByRole("link")).toHaveAttribute(
+      "href",
+      "/mypage/children/child-1/report/diagnosis/d2",
+    );
+  });
+
+  it("완료한 리포트가 없으면 한 줄로 알린다", async () => {
+    mine = data({ reports: [] });
+    renderScreen();
+    expect(
+      (await history()).getByText("아직 완성한 리포트가 없어요"),
+    ).toBeVisible();
   });
 });
 
