@@ -176,13 +176,20 @@ describe("GET /api/premium/my-services", () => {
     },
   );
 
-  test("학부모에게는 자료 구간이 열린 리포트만 보인다", async () => {
+  test("지정이 한 번 더 있었으면 지금 열람 구간의 리포트만 보이고 상태는 없다", async () => {
+    // DB 는 구간 전체가 지금 지정과 동의 안일 때만 연다.
     db.rpcs.fn_premium_parent_can_view = (args) =>
-      !String(args.p_from).startsWith("2025-11");
+      String(args.p_from) >= "2026-01-02";
+    db.tables.diagnosis_reports?.push({
+      attempt_id: "d2",
+      profile_id: STUDENT_1,
+      created_at: "2026-03-02T00:00:00Z",
+    });
 
     const body = await parsed("parent-1", `?studentId=${STUDENT_1}`);
 
-    expect(body.reports).toEqual([]);
+    expect(body.progress).toBeUndefined();
+    expect(body.reports).toMatchObject([{ service: "diagnosis", id: "d2" }]);
   });
 
   test("연결이 끊긴 계약 학부모는 다음 요청부터 막힌다", async () => {

@@ -45,15 +45,14 @@ async function hasPendingRenewal(db: Db, studentId: string) {
 
 /** 상태와 완료 리포트. 선택 동의가 없는 학부모면 빈 객체라 응답에 항목이 생기지 않는다. */
 async function loadRecords(db: Db, studentId: string, parentId: string | null) {
-  if (parentId) {
-    const span = {
-      from: new Date(0).toISOString(),
-      to: new Date().toISOString(),
-    };
-    if (!(await canParentView(db, parentId, studentId, span))) return {};
-  }
+  const now = new Date().toISOString();
+  const canViewSince = async (from: string) =>
+    !parentId || canParentView(db, parentId, studentId, { from, to: now });
+  if (!(await canViewSince(now))) return {};
+  // 상태는 모든 기록으로 만들어 처음부터의 열람이 필요하고, 리포트는 하나씩 거른다.
+  const showsProgress = await canViewSince(new Date(0).toISOString());
   const [progress, reports] = await Promise.all([
-    loadServiceProgress(db, [studentId]),
+    showsProgress ? loadServiceProgress(db, [studentId]) : undefined,
     loadCompletedReports(db, studentId),
   ]);
   const visible = parentId
@@ -63,7 +62,7 @@ async function loadRecords(db: Db, studentId: string, parentId: string | null) {
       }))
     : reports;
   return {
-    progress: progress.get(studentId),
+    ...(progress && { progress: progress.get(studentId) }),
     reports: visible.map(({ service, id, completedAt }) => ({
       service,
       id,
