@@ -8,9 +8,11 @@ import { mapBounded } from "@winning/core/concurrency/mapBounded.js";
 import {
   type ActiveYearInput,
   activeYearSchema,
+  GUIDELINES_PAGE_SIZE,
   type GuidelinesBulkInput,
   guidelinesBulkSchema,
   guidelinesCountSchema,
+  guidelinesRowsSchema,
   RESULTS_BULK_MAX_ITEMS,
   RESULTS_PAGE_SIZE,
   type ResultsBulkInput,
@@ -37,7 +39,6 @@ import { withDedupedKeys } from "@/lib/reactKeys";
 import { pad2, triggerXlsxDownload } from "@/lib/xlsx/download";
 import { chunkItemsBySize } from "@/pages/admin/admission/chunkItems";
 import { sectionKeys } from "@/pages/admin/engine/api";
-
 import {
   AdminChunkError,
   reportAdminError,
@@ -49,7 +50,6 @@ import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminLineSkeleton } from "@/pages/admin/shared/skeletons/AdminLineSkeleton";
 
 interface AdmissionListSummaryProps {
-  rows: Record<string, unknown>[];
   onReload?: (() => void) | undefined;
 }
 
@@ -96,14 +96,11 @@ function messageOrSelf(error: unknown): unknown {
 // "연도 표시+입력+버튼+다운로드+업로드"가 뒤섞여 복잡해진다는 판단
 // (설계 문서 §2). onReload는 AdminForm의 loadRows를 그대로 받아
 // 엑셀 적용 후 목록을 재조회하는 데 쓴다.
-export function AdmissionListSummary({
-  rows,
-  onReload,
-}: AdmissionListSummaryProps) {
+export function AdmissionListSummary({ onReload }: AdmissionListSummaryProps) {
   return (
     <>
       <AdmissionActiveYearSummary />
-      <AdmissionBulkXlsxPanel rows={rows} onReload={onReload} />
+      <AdmissionBulkXlsxPanel onReload={onReload} />
     </>
   );
 }
@@ -130,6 +127,22 @@ const guidelinesCount = (year?: number) =>
         })
         .json(guidelinesCountSchema),
   });
+
+// 엑셀 내려받기와 업로드 비교가 쓰는 전체 행. 매번 새로 읽는다.
+async function readAllGuidelines() {
+  const all: Record<string, unknown>[] = [];
+  let size = GUIDELINES_PAGE_SIZE;
+  while (size === GUIDELINES_PAGE_SIZE) {
+    const { items } = await api
+      .get("admin/admission/guidelines/rows", {
+        searchParams: { offset: all.length },
+      })
+      .json(guidelinesRowsSchema);
+    all.push(...items);
+    size = items.length;
+  }
+  return all;
+}
 
 function AdmissionActiveYearSummary() {
   const queryClient = useQueryClient();
@@ -315,7 +328,7 @@ const BULK_XLSX_RAW_CATEGORY_KEYS = Object.keys(HWP_SECTION_JSON_KEYS);
 // JSON.stringify({ items }) 크기를 이 값 이하로 나눠 보낸다.
 const GUIDELINES_APPLY_MAX_BYTES = 3 * 1024 * 1024;
 
-function AdmissionBulkXlsxPanel({ rows, onReload }: AdmissionListSummaryProps) {
+function AdmissionBulkXlsxPanel({ onReload }: AdmissionListSummaryProps) {
   // view 권한이면 엑셀 업로드와 적용을 그리지 않는다. 다운로드는 읽기라 남긴다.
   const canEdit = useCanEditSection();
   const [exportTruncatedCells, setExportTruncatedCells] = useState<
@@ -342,10 +355,21 @@ function AdmissionBulkXlsxPanel({ rows, onReload }: AdmissionListSummaryProps) {
   });
   const [applying, setApplying] = useState(false);
 
-  const totalRows = (rows || []).length;
+  const totalRows = useQuery(guidelinesCount()).data?.total;
+  const readRows = useMutation({ mutationFn: readAllGuidelines });
 
-  function handleDownload() {
-    const { workbook, truncatedCells } = exportAdmissionRowsToXlsx(rows || []);
+  async function handleDownload() {
+    let rows: Record<string, unknown>[];
+    try {
+      rows = await readRows.mutateAsync();
+    } catch (error) {
+      reportAdminError(
+        "엑셀 다운로드 실패",
+        error instanceof Error ? error : null,
+      );
+      return;
+    }
+    const { workbook, truncatedCells } = exportAdmissionRowsToXlsx(rows);
     setExportTruncatedCells(truncatedCells);
     const today = new Date();
     const fileName = `모집요강_전체_${today.getFullYear()}${pad2(today.getMonth() + 1)}${pad2(today.getDate())}.xlsx`;
@@ -354,9 +378,9 @@ function AdmissionBulkXlsxPanel({ rows, onReload }: AdmissionListSummaryProps) {
     }
   }
 
-  function buildExistingRowsMap() {
+  function buildExistingRowsMap(rows: Record<string, unknown>[]) {
     const map = new Map();
-    (rows || []).forEach((row) => {
+    rows.forEach((row) => {
       const key = `${row.admission_year}::${row.university_key}`;
       const value: Record<string, unknown> = { id: row.id };
       Object.values(HWP_SECTION_JSON_KEYS).forEach((jsonColumn) => {
@@ -381,10 +405,10 @@ function AdmissionBulkXlsxPanel({ rows, onReload }: AdmissionListSummaryProps) {
     setExpandedGroups({});
 
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       try {
         const workbook = XLSX.read(reader.result, { type: "array" });
-        const existingRows = buildExistingRowsMap();
+        const existingRows = buildExistingRowsMap(await readRows.mutateAsync());
         const result = parseAdmissionRowsFromXlsx(workbook, existingRows);
         setParseResult(result);
       } catch (err) {
@@ -462,8 +486,11 @@ function AdmissionBulkXlsxPanel({ rows, onReload }: AdmissionListSummaryProps) {
             size="lg"
             type="button"
             onClick={handleDownload}
+            disabled={readRows.isPending}
           >
-            {`엑셀 다운로드 (전체 ${totalRows}행)`}
+            {readRows.isPending
+              ? "읽는 중…"
+              : `엑셀 다운로드 (전체 ${totalRows ?? "-"}행)`}
           </Button>
           {canEdit && (
             <>

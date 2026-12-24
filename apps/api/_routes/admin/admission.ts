@@ -6,10 +6,13 @@
 import {
   type ActiveYear,
   activeYearBody,
+  GUIDELINES_PAGE_SIZE,
   type GuidelinesBulk,
   guidelinesBulkBody,
   guidelinesCountQuery,
   type guidelinesCountSchema,
+  guidelinesRowsQuery,
+  type guidelinesRowsSchema,
   RESULTS_PAGE_SIZE,
   type ResultsBulk,
   type ResultsCount,
@@ -203,6 +206,26 @@ export const admission = adminFactory
     },
   )
   .all("/guidelines/count", methodNotAllowed("GET"))
+  // GET /guidelines/rows?offset=N: 엑셀 왕복이 쓰는 전체 열. 목록과 같은 순서로 끊어 읽는다.
+  .get(
+    "/guidelines/rows",
+    guidelinesReadGuard,
+    validate("query", guidelinesRowsQuery),
+    async (c) => {
+      const { offset } = c.req.valid("query");
+      const { data, error } = await c.var.supabaseAdmin
+        .from("admission_university_resources")
+        .select("*")
+        .order("university_name", { ascending: false })
+        .order("id", { ascending: true })
+        .range(offset, offset + GUIDELINES_PAGE_SIZE - 1);
+      if (error) throw new Error("admission_university_resources read failed");
+      return c.json({ items: data ?? [] } satisfies z.output<
+        typeof guidelinesRowsSchema
+      >);
+    },
+  )
+  .all("/guidelines/rows", methodNotAllowed("GET"))
   // PUT /guidelines/bulk: 대입모집요강 엑셀 업로드 결과를 (admission_year, university_key) 키로 한 번에 upsert 한다.
   .put(
     "/guidelines/bulk",
