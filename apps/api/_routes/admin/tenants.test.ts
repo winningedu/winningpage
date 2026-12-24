@@ -2,6 +2,7 @@
 // POST 는 edit 로 fn_create_tenant 를 관리자 본인 토큰 클라이언트로 불러 새 기관을 만든다(최고 관리자 게이트와 created_by 가 auth.uid() 를 쓴다).
 
 import {
+  contractTenantOptionsSchema,
   tenantListSchema,
   tenantRowSchema,
 } from "@winning/shared/tenants/contract.js";
@@ -110,6 +111,51 @@ beforeEach(() => {
 afterEach(() => {
   delete process.env.SITE;
   vi.restoreAllMocks();
+});
+
+describe("GET /api/admin/tenants/contract-options", () => {
+  const options = () =>
+    callRoute({ app, path: "/api/admin/tenants/contract-options" });
+  const tenant = (id: string, end: string | null) => ({
+    ...TENANT_ROW,
+    id,
+    name: `기관${id}`,
+    contract_end_date: end,
+    time_zone: "Asia/Seoul",
+  });
+  beforeEach(() => {
+    kit.db = createSectionDb({
+      tenants: [
+        tenant("b", "2026-01-31"),
+        tenant("c", null),
+        tenant("a", "2027-01-31"),
+      ],
+    });
+  });
+
+  test("계약 종료일이 있는 기관을 고르는 칸에 쓸 열만 준다", async () => {
+    const r = await options();
+
+    expect(r.status).toBe(200);
+    expect(
+      contractTenantOptionsSchema.parse(r.body).items.map((x) => x.id),
+    ).toEqual(["a", "b"]);
+    expect(kit.db.calls[0]?.columns).toBe("id, code, name, time_zone");
+  });
+
+  test("계약 칼럼이 없는 사이트는 읽지 않고 빈 목록이다", async () => {
+    kit.hqTenantAdmin = false;
+
+    expect((await options()).body).toEqual({ items: [] });
+    expect(kit.db.calls).toEqual([]);
+  });
+
+  test("tenants 권한이 없으면 403 이고 읽지 않는다", async () => {
+    grant("none");
+
+    expect((await options()).status).toBe(403);
+    expect(kit.db.calls).toEqual([]);
+  });
 });
 
 describe("GET /api/admin/tenants", () => {

@@ -2,6 +2,7 @@
 // 하위 경로(/:id, member-purge 등)는 tenants-purge.ts, tenants-school-admins.ts, tenants-students.ts, tenants-detail.ts 가 같은 /tenants 에 붙어 받는다.
 //
 // GET  /api/admin/tenants
+// GET  /api/admin/tenants/contract-options  계약 종료일이 있는 기관의 보기 목록(회원 삭제 화면).
 // POST /api/admin/tenants  { name, region, org_type, tier }
 //
 // 기관 관리 목록과 신규 등록(TenantsAdmin). GET 은 { items, graceDays } 를 돌려준다. 계약 칼럼은 hqTenantAdmin 사이트만 읽고,
@@ -14,6 +15,7 @@
 import { allInOrder } from "@winning/core/concurrency/allInOrder.js";
 import { SITES } from "@winning/core/sites/sites.js";
 import {
+  type ContractTenantOptions,
   createTenantBody,
   TENANT_PROBLEM_CODE,
   type TenantList,
@@ -97,4 +99,20 @@ export const tenants = adminFactory
     if (error) throw new Error("fn_create_tenant failed");
     return c.json(data satisfies TenantRow, 201);
   })
-  .all("/", methodNotAllowed("GET", "POST"));
+  .all("/", methodNotAllowed("GET", "POST"))
+  .get("/contract-options", guard, async (c) => {
+    if (!SITES[getSiteKey()].features.hqTenantAdmin) {
+      return c.json({ items: [] } satisfies ContractTenantOptions);
+    }
+    const items = await fetchAllRows((from, to) =>
+      c.var.supabaseAdmin
+        .from("tenants")
+        .select("id, code, name, time_zone")
+        .not("contract_end_date", "is", null)
+        .order("name")
+        .order("id")
+        .range(from, to),
+    );
+    return c.json({ items } satisfies ContractTenantOptions);
+  })
+  .all("/contract-options", methodNotAllowed("GET"));
