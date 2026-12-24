@@ -84,6 +84,7 @@ const notification = (id: string, over: Row = {}): Row => ({
   id,
   recipient_id: STUDENT,
   student_id: STUDENT,
+  designation_id: `d-${over.student_id ?? STUDENT}`,
   notification_id: "N-01",
   content: `${id} 알림`,
   created_at: EARLY,
@@ -244,8 +245,8 @@ describe("알림함(NOTI-007)", () => {
       { id: OTHER, member_type: "student", tenant_id: "t1" },
     ];
     tables.premium_designations = [
-      { ...designation, student_id: STUDENT, ...first },
-      { ...designation, student_id: OTHER },
+      { ...designation, id: `d-${STUDENT}`, student_id: STUDENT, ...first },
+      { ...designation, id: `d-${OTHER}`, student_id: OTHER },
     ];
     tables.parent_child_links = [STUDENT, OTHER]
       .filter((id) => linked || id !== STUDENT)
@@ -269,6 +270,21 @@ describe("알림함(NOTI-007)", () => {
     asParent({}, false);
 
     expect(idsOf(await get())).toEqual(["second"]);
+  });
+
+  test("새로 지정돼도 지난 지정의 알림은 학부모에게 다시 보이지 않는다", async () => {
+    asParent({});
+    tables.premium_notifications?.push(
+      notification("before", {
+        recipient_id: PARENT,
+        designation_id: "d-released",
+      }),
+    );
+
+    const res = await get();
+
+    expect(idsOf(res)).toEqual(["second", "first"]);
+    expect(res.body).toMatchObject({ total: 2 });
   });
 
   test("선택 동의가 없으면 그 학생의 자료 도착 알림만 학부모에게 가린다", async () => {

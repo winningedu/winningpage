@@ -46,7 +46,9 @@ export const notifications = userFactory
               count: "exact",
             })
             .eq("recipient_id", userId);
-          let visible = scope ? mine.in("student_id", scope.students) : mine;
+          let visible = scope
+            ? mine.in("designation_id", scope.designations)
+            : mine;
           if (scope?.materialFilter) {
             visible = visible.or(scope.materialFilter);
           }
