@@ -627,6 +627,31 @@ describe("GET /api/admin/sections/:key, 게시판과 입시 섹션", () => {
   }
   const BOARDS: Board[] = [
     {
+      key: "winningSuhaengTopicDb",
+      table: "winning_assessment_knowledge_items",
+      columns:
+        "id,is_active,grade,subject,career_field,title,content,source,source_link,memo,created_at,last_reviewed_at",
+      search: ["grade", "subject", "career_field", "title"],
+      other: "content",
+      fixed: { knowledge_type: "topic_pattern" },
+    },
+    {
+      key: "winningSuhaengResourceDb",
+      table: "winning_assessment_knowledge_items",
+      columns:
+        "id,is_active,grade,subject,career_field,title,content,source,source_link,memo,created_at,last_reviewed_at",
+      search: [
+        "grade",
+        "subject",
+        "career_field",
+        "title",
+        "keywords",
+        "source",
+      ],
+      other: "content",
+      fixed: { knowledge_type: "verified_resource" },
+    },
+    {
       key: "notices",
       table: "notices",
       columns:
@@ -769,6 +794,62 @@ describe("GET /api/admin/sections/:key, 게시판과 입시 섹션", () => {
       const { items } = await list(key, { q: "찾는" });
 
       expect(items.map((row) => row.id).sort()).toEqual([...search].sort());
+    },
+  );
+
+  test("winningSuhaengResourceDb 의 25자 검색 요청 URL 은 16 KB 를 넘지 않는다", async () => {
+    seedAdmin(kit.state, "view", "winningSuhaengResourceDb");
+
+    kit.db.tables.winning_assessment_knowledge_items = [];
+
+    await list("winningSuhaengResourceDb", {
+      q: "ㄱㄴㄷㅅㅇㅈ".repeat(5).slice(0, 25),
+    });
+
+    const call = kit.db.calls.find((c) => c.or);
+    const url = new URL(
+      "https://x.supabase.co/rest/v1/winning_assessment_knowledge_items",
+    );
+    url.searchParams.set("select", String(call?.columns));
+    url.searchParams.set("or", `(${call?.or})`);
+    expect(call?.or).toContain("source");
+    expect(url.href.length).toBeLessThan(16_384);
+  });
+
+  test.each(["winningSuhaengTopicDb", "winningSuhaengResourceDb"])(
+    "%s 의 미검토만은 3, 6, 12개월마다 건수가 맞다",
+    async (key) => {
+      vi.useFakeTimers({
+        toFake: ["Date"],
+        now: new Date("2026-12-24T03:00Z"),
+      });
+      seedAdmin(kit.state, "view", key);
+      kit.db.tables.winning_assessment_knowledge_items = [
+        null,
+        "2026-08-01T00:00:00Z",
+        "2026-05-01T00:00:00Z",
+        "2025-11-01T00:00:00Z",
+        "2026-12-01T00:00:00Z",
+      ].map((last_reviewed_at, i) => ({
+        id: `k${i}`,
+        knowledge_type:
+          key === "winningSuhaengTopicDb"
+            ? "topic_pattern"
+            : "verified_resource",
+        last_reviewed_at,
+      }));
+
+      const totals = [];
+      for (const months of ["3", "6", "12"]) {
+        const r = await callRoute(handler, {
+          method: "GET",
+          query: { key, stale: "1", months },
+          headers: { "x-time-zone": "Asia/Seoul" },
+        });
+        totals.push((r.body as { total: number }).total);
+      }
+
+      expect(totals).toEqual([4, 3, 2]);
     },
   );
 });
