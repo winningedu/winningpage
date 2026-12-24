@@ -640,6 +640,9 @@ export const SECTIONS = {
   columnCategories: section({
     table: "column_categories",
     ...OPS_ALL,
+    searchColumns: ["label"],
+    serverPaginate: true,
+    listColumns: ["id", "label", "sort_order", "is_active"],
     order: "sort_order",
     shiftSortOrder: true,
     columns: ["is_active", "label", "sort_order"],
@@ -651,6 +654,9 @@ export const SECTIONS = {
       answer: { kind: "image", folder: "faq-body", maxBytes: 3 * MB },
     },
     ...OPS_ALL,
+    searchColumns: ["question"],
+    serverPaginate: true,
+    listColumns: ["id", "category", "question", "answer", "is_active"],
     order: "sort_order",
     shiftSortOrder: true,
     columns: [
@@ -673,6 +679,16 @@ export const SECTIONS = {
   mentorApplyFaqs: section({
     table: "mentor_apply_faqs",
     ...OPS_ALL,
+    searchColumns: ["question"],
+    serverPaginate: true,
+    listColumns: [
+      "id",
+      "sort_order",
+      "question",
+      "answer",
+      "is_active",
+      "is_notice",
+    ],
     order: "sort_order",
     shiftSortOrder: true,
     columns: ["answer", "is_active", "is_notice", "question", "sort_order"],
@@ -681,6 +697,9 @@ export const SECTIONS = {
   mentorApplyCopy: section({
     table: "mentor_apply_copy",
     ...OPS_ALL,
+    searchColumns: ["label", "copy_value", "copy_key"],
+    serverPaginate: true,
+    listColumns: ["id", "label", "copy_value", "copy_key"],
     order: "sort_order",
     noCreate: true,
     columns: ["copy_key", "copy_value", "label", "sort_order"],
@@ -689,6 +708,9 @@ export const SECTIONS = {
   learningDiagnosisV2SurveyCopy: section({
     table: "learning_diagnosis_v2_survey_copy",
     ...OPS_ALL,
+    searchColumns: ["label", "copy_value", "copy_key"],
+    serverPaginate: true,
+    listColumns: ["id", "label", "copy_value", "copy_key"],
     order: "sort_order",
     noCreate: true,
     columns: ["copy_key", "copy_value", "label", "sort_order"],

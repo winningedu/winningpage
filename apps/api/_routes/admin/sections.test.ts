@@ -618,6 +618,41 @@ describe("GET /api/admin/sections/:key, 게시판 섹션", () => {
       search: ["title"],
       other: "content",
     },
+    {
+      key: "columnCategories",
+      table: "column_categories",
+      columns: "id,label,sort_order,is_active",
+      search: ["label"],
+      other: "slug",
+    },
+    {
+      key: "faqs",
+      table: "faqs",
+      columns: "id,category,question,answer,is_active",
+      search: ["question"],
+      other: "answer",
+    },
+    {
+      key: "mentorApplyFaqs",
+      table: "mentor_apply_faqs",
+      columns: "id,sort_order,question,answer,is_active,is_notice",
+      search: ["question"],
+      other: "answer",
+    },
+    {
+      key: "mentorApplyCopy",
+      table: "mentor_apply_copy",
+      columns: "id,label,copy_value,copy_key",
+      search: ["label", "copy_value", "copy_key"],
+      other: "note",
+    },
+    {
+      key: "learningDiagnosisV2SurveyCopy",
+      table: "learning_diagnosis_v2_survey_copy",
+      columns: "id,label,copy_value,copy_key",
+      search: ["label", "copy_value", "copy_key"],
+      other: "note",
+    },
   ];
   const list = async (key: string, query: Record<string, string> = {}) => {
     const r = await get({ key, ...query });
