@@ -1,12 +1,9 @@
 // 오른쪽 아래 팝업(NOTI-001, NOTI-005). 대상 사이트와 역할은 서버가 거른다.
 
 import { useState } from "react";
-import {
-  bannerTodayYmd,
-  hidePopupToday,
-  popupsForToday,
-} from "@/components/landing/bannerVisibility";
+import { bannerTodayYmd } from "@/components/landing/bannerVisibility";
 import { useAuth } from "@/context/AuthProvider";
+import { hidePopupToday, popupsForToday } from "@/lib/popups";
 import { currentEntry } from "@/lib/premium-entry/state";
 import { usePremiumPopups } from "@/premium/api";
 
