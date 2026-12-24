@@ -1,0 +1,67 @@
+// 컨설턴트의 학생종합현황표. 학생은 주소의 studentId 가 정한다.
+
+import { useQuery } from "@tanstack/react-query";
+import type { ServiceKey } from "@winning/shared/console/students.js";
+import { overviewSheetSchema } from "@winning/shared/premium/overview.js";
+import { useState } from "react";
+import { useSearchParams } from "react-router";
+import OverviewSheetView from "@/components/premium-overview/OverviewSheetView";
+import { api } from "@/lib/http/client";
+import MemoPanel from "@/pages/console/coaching/MemoPanel";
+import ServiceWindow from "@/pages/console/coaching/ServiceWindow";
+import EmptyMessage from "@/pages/console/EmptyMessage";
+import PageHeader from "@/pages/console/PageHeader";
+import { useConsoleMe } from "@/pages/console/useConsoleMe";
+
+function StudentSheet({ studentId }: { studentId: string }) {
+  const { me } = useConsoleMe();
+  const [checking, setChecking] = useState<ServiceKey | null>(null);
+  const sheet = useQuery({
+    queryKey: ["console", "overview-sheet", studentId],
+    queryFn: ({ signal }) =>
+      api
+        .get("console/students/overview", {
+          signal,
+          searchParams: { studentId },
+        })
+        .json(overviewSheetSchema),
+    retry: false,
+  });
+
+  if (sheet.isError) {
+    return (
+      <EmptyMessage body="종합현황표를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요" />
+    );
+  }
+  if (sheet.isPending) return <EmptyMessage body="불러오는 중" />;
+  return (
+    <div className="flex max-w-content flex-col gap-6 px-4 pb-24 md:px-8 lg:flex-row lg:items-start lg:px-12">
+      <div className="min-w-0 flex-1">
+        <OverviewSheetView sheet={sheet.data} onCheckProgress={setChecking} />
+      </div>
+      <MemoPanel studentId={studentId} admin={me.kind !== "homeroom"} />
+      {checking && (
+        <ServiceWindow
+          studentId={studentId}
+          service={checking}
+          onClose={() => setChecking(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+export default function OverviewSheetPage() {
+  const [params] = useSearchParams();
+  const studentId = params.get("studentId");
+  return (
+    <>
+      <PageHeader title="학생종합현황표" />
+      {studentId ? (
+        <StudentSheet key={studentId} studentId={studentId} />
+      ) : (
+        <EmptyMessage body="학생 관리에서 학생을 골라 주세요" />
+      )}
+    </>
+  );
+}

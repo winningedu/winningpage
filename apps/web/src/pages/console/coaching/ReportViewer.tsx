@@ -31,13 +31,13 @@ import {
   downloadReportPdf,
   getReportAccessToken,
 } from "@/lib/report/downloadReportPdf";
+import { SERVICE_NAMES } from "@/lib/serviceNames";
 import {
   ContentsMenu,
   ContentsRail,
 } from "@/pages/console/coaching/ReportContents";
 import ReportNotes from "@/pages/console/coaching/ReportNotes";
 import ReportTabs from "@/pages/console/coaching/ReportTabs";
-import { SERVICE_NAMES } from "@/pages/console/coaching/serviceNames";
 import {
   buildNotes,
   repeatsHeadline,

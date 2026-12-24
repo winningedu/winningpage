@@ -36,6 +36,7 @@ const routes = [
           { path: "students", Component: StudentListPage },
           { path: "student-history", Component: () => <p>학년 변경 화면</p> },
           { path: "coaching", Component: () => <p>코칭 화면</p> },
+          { path: "overview-sheet", Component: () => <p>종합현황표 화면</p> },
         ],
       },
     ],
@@ -1343,7 +1344,7 @@ describe("프리미엄 기관 학생 목록", () => {
       await screen.findByRole("button", { name: "학생종합코칭" }),
     );
 
-    expect(await screen.findByText("코칭 화면")).toBeTruthy();
+    expect(await screen.findByText("종합현황표 화면")).toBeTruthy();
   });
 
   it("서비스 상태를 골라 검색하면 serviceStatus 로 조회한다", async () => {
