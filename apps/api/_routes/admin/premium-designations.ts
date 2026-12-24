@@ -4,10 +4,12 @@
 import {
   type DesignationClassList,
   type DesignationContact,
+  type DesignationCreated,
   type DesignationDetail,
   type DesignationList,
   type DesignationParentList,
   type DesignationStudentList,
+  designationCreateSchema,
   designationIdParams,
   designationListQuery,
   designationStudentParams,
@@ -17,6 +19,7 @@ import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
+import { getClientIp } from "#api/_lib/phoneCode.js";
 import {
   readClasses,
   readParents,
@@ -27,6 +30,7 @@ import {
   readDesignationContact,
   readDesignations,
 } from "#api/_lib/premium/designations.js";
+import { designate } from "#api/_lib/premium/designationWrites.js";
 
 const permission = { key: "premiumDesignations" } as const;
 
@@ -64,6 +68,14 @@ const classGuard = admin({
   logLabel: "[admin/premium-designations/classes]",
 });
 
+// 감사 행은 DB 함수가 바꾼 값과 함께 남겨 자동 감사 행은 끈다.
+const createGuard = admin({
+  permission,
+  audit: false,
+  unhandledMessage: "지정하지 못했습니다.",
+  logLabel: "[admin/premium-designations/create]",
+});
+
 export const premiumDesignations = adminFactory
   .createApp()
   .get("/", listGuard, validate("query", designationListQuery), async (c) =>
@@ -74,7 +86,24 @@ export const premiumDesignations = adminFactory
       )) satisfies DesignationList,
     ),
   )
-  .all("/", methodNotAllowed("GET"))
+  .post(
+    "/",
+    createGuard,
+    validate("json", designationCreateSchema),
+    async (c) =>
+      c.json(
+        (await designate(
+          c.var.supabaseAdmin,
+          {
+            userId: c.var.userId,
+            ip: getClientIp({ headers: c.req.header() }),
+          },
+          c.req.valid("json"),
+        )) satisfies DesignationCreated,
+        201,
+      ),
+  )
+  .all("/", methodNotAllowed("GET", "POST"))
   // 아래 /:id 보다 먼저 걸어야 "students", "classes" 가 지정 id 로 읽히지 않는다.
   .get(
     "/students",

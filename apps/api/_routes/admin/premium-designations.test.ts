@@ -8,6 +8,7 @@ import {
   createAdminFake,
   firstQuery,
   problemCode,
+  type Query,
   queriesOn,
   type Respond,
   type Result,
@@ -321,7 +322,7 @@ describe("GET /students 지정할 회원 검색", () => {
       ],
       total: 1,
     });
-    const query = queriesOn(fake, "profiles").at(-1)!;
+    const query = queriesOn(fake, "profiles").at(-1) as Query;
     expect(argsOf(query, "eq")).toEqual(["member_type", "student"]);
     expect(callsOf(query, "or").map((c) => c.args[0])).toEqual([
       "is_active.is.null,is_active.eq.true",
@@ -359,7 +360,7 @@ describe("GET /students/:id/parents 승인 연결 학부모", () => {
       ["student_id", STUDENT_ID],
       ["status", "approved"],
     ]);
-    const parents = queriesOn(fake, "profiles").at(-1)!;
+    const parents = queriesOn(fake, "profiles").at(-1) as Query;
     expect(argsOf(parents, "in")).toEqual(["id", ["p1"]]);
     expect(argsOf(parents, "or")).toEqual([
       "is_active.is.null,is_active.eq.true",
@@ -423,5 +424,134 @@ describe("GET /classes 지정할 반", () => {
       "teacher_class_assignments.teachers.deleted_at",
       null,
     ]);
+  });
+});
+
+const TENANT_ID = "33333333-3333-4333-8333-333333333333";
+const CLASS_ID = "44444444-4444-4444-8444-444444444444";
+const PARENT_ID = "55555555-5555-4555-8555-555555555555";
+
+const input = (over: Record<string, unknown> = {}) => ({
+  studentId: STUDENT_ID,
+  tenantId: TENANT_ID,
+  classId: CLASS_ID,
+  grade: "고1",
+  startDate: "2026-03-01",
+  endDate: "2026-12-31",
+  timeZone: "Asia/Tokyo",
+  phone: " 010-1234-5678 ",
+  birthDate: null,
+  contractParentId: null,
+  under14Consent: false,
+  parentShareConsent: true,
+  ...over,
+});
+
+const post = (path: string, body: unknown) =>
+  callRoute(route(path), { method: "POST", body });
+
+describe("POST / 지정 (ADM-001)", () => {
+  test("DB 함수에 작업자와 IP 를 실어 한 번 부르고 201 을 준다", async () => {
+    rpcs = { fn_premium_designate: () => ({ data: ID, error: null }) };
+    setup();
+    const res = await callRoute(route(""), {
+      method: "POST",
+      body: input(),
+      headers: { "x-forwarded-for": "203.0.113.7" },
+    });
+    expect(res.status).toBe(201);
+    expect(res.body).toEqual({ id: ID });
+    expect(fake.rpcCalls).toEqual([
+      {
+        name: "fn_premium_designate",
+        args: {
+          p_actor: "admin-1",
+          p_ip: "203.0.113.7",
+          p_student: STUDENT_ID,
+          p_tenant: TENANT_ID,
+          p_class: CLASS_ID,
+          p_grade: "고1",
+          p_start: "2026-03-01",
+          p_end: "2026-12-31",
+          p_time_zone: "Asia/Tokyo",
+          p_phone: "010-1234-5678",
+          p_birth_date: null,
+          p_contract_parent: null,
+          p_under14_consent: false,
+          p_parent_share_consent: true,
+        },
+      },
+    ]);
+    // 감사 로그는 DB 함수가 남긴다.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(queriesOn(fake, "admin_access_logs")).toEqual([]);
+  });
+
+  test("보기 권한만 있으면 403 (ADM-015)", async () => {
+    setup("view");
+    const res = await post("", input());
+    expect(res.status).toBe(403);
+    expect(fake.rpcCalls).toEqual([]);
+  });
+
+  test.each([
+    ["학년 안 고름", { grade: "" }],
+    ["시작일 없음", { startDate: undefined }],
+    ["종료일 없음", { endDate: "" }],
+    ["시간대 없음", { timeZone: undefined }],
+    ["휴대폰 없음", { phone: "  " }],
+    ["종료일이 시작일보다 앞", { endDate: "2026-02-28" }],
+  ])("%s 이면 400 이고 저장하지 않는다", async (_name, over) => {
+    setup();
+    const res = await post("", input(over));
+    expect(res.status).toBe(400);
+    expect(fake.rpcCalls).toEqual([]);
+  });
+
+  test.each([
+    ["WC190", "premium_invalid_input", 400, "PREMIUM_INVALID_INPUT"],
+    ["WC190", "premium_inactive_account", 409, "PREMIUM_INACTIVE_ACCOUNT"],
+    ["WC190", "premium_parent_not_linked", 409, "PREMIUM_PARENT_NOT_LINKED"],
+    ["WC191", "premium_tenant_invalid", 400, "PREMIUM_TENANT_INVALID"],
+    ["WC191", "premium_class_invalid", 400, "PREMIUM_CLASS_INVALID"],
+    ["WC192", "", 409, "PREMIUM_ALREADY_DESIGNATED"],
+    ["WC193", "", 400, "PREMIUM_GRADE_NOT_ALLOWED"],
+    ["WC094", "", 400, "NOT_STUDENT"],
+    ["WC077", "", 409, "NUMBER_TAKEN"],
+    ["WC080", "", 400, "GROUP_NOT_REGISTERED"],
+    ["WC096", "", 409, "PHONE_TAKEN"],
+    ["23505", "", 409, "PHONE_TAKEN"],
+    [
+      "23503",
+      'violates foreign key constraint "premium_designations_contract_parent_id_fkey"',
+      409,
+      "PREMIUM_PARENT_NOT_LINKED",
+    ],
+    ["40P01", "", 409, "TRY_AGAIN"],
+    ["XX000", "boom", 500, "INTERNAL_ERROR"],
+  ])("DB 오류 %s %s 는 %i %s", async (code, message, status, expected) => {
+    rpcs = {
+      fn_premium_designate: () => ({ data: null, error: { code, message } }),
+    };
+    setup();
+    const res = await post("", input());
+    expect(res.status).toBe(status);
+    expect(problemCode(res.body)).toBe(expected);
+  });
+
+  test("옛 기관에 올해 졸업 기록이 남으면 넘김을 안내한다", async () => {
+    rpcs = {
+      fn_premium_designate: () => ({
+        data: null,
+        error: { code: "WC100", message: "" },
+      }),
+    };
+    setup();
+    const res = await post("", input());
+    expect(res.status).toBe(409);
+    expect(res.body).toMatchObject({
+      detail:
+        "옛 기관에 올해 졸업 기록이 남아 있어 프리미엄 기관의 학년도를 넘긴 뒤 지정할 수 있습니다",
+    });
   });
 });
