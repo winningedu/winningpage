@@ -257,6 +257,17 @@ describe("프리미엄 자료함", () => {
     expect(screen.queryByRole("region")).toBeNull();
   });
 
+  it("받은 뒤 재조회가 404 면 안내로 바꾼다", async () => {
+    const client = renderScreen();
+    await (await section("내신결과 상담")).findByText("1학기.pdf");
+    mocks.get.mockRejectedValue(failure(404, "없는 학생이에요."));
+    await refetch(client);
+    expect(
+      screen.getByRole("heading", { name: "없는 학생이에요." }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("region")).toBeNull();
+  });
+
   it("다른 학년도를 읽지 못하면 학년도 고르기 아래에 오류를 보인다", async () => {
     const answer = mocks.get.getMockImplementation() as (url: string) => object;
     mocks.get.mockImplementation((url: string) => {

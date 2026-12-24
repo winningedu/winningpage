@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/http/client";
 import { useRequestOptionConsult } from "@/premium/api";
 import ByChild from "@/premium/ByChild";
+import { Denied, isDenied } from "@/premium/RecordView";
 import { useViewer } from "@/premium/useViewer";
 
 const BASE = "premium/materials";
@@ -60,15 +61,8 @@ function Library({
   const current = useMaterialSummary(studentId, url);
   const files = useMaterials(BASE, studentId);
 
-  // 볼 수 없게 된 것은 받은 자료가 있어도 바로 감춘다.
-  const denied = [summary.error, files.error].find(
-    (error) => error instanceof ApiError && error.status === 403,
-  );
-  if (denied instanceof ApiError) {
-    return (
-      <h2 className="py-10 text-center text-lg font-bold">{denied.detail}</h2>
-    );
-  }
+  const denied = [summary.error, files.error].find(isDenied);
+  if (denied) return <Denied error={denied} />;
   // 그 밖의 재조회 실패는 받은 것을 그대로 두고, 받지 못한 자리에만 알린다.
   const error = summary.error ?? files.error;
   const pending = error ? (
