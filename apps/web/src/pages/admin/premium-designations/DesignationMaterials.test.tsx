@@ -386,3 +386,47 @@ test.each([
   expect(resumeButton()).toBeNull();
   expect(callsTo("POST", MATERIALS)).toHaveLength(0);
 });
+
+const sized = (name: string, size: number) =>
+  Object.defineProperty(new File(["x"], name), "size", { value: size });
+const MiB = 1024 * 1024;
+
+test.each([
+  ["1학기 중간고사 결과 상담", "결과.docx", 1, "올릴 수 없는 파일 형식이에요."],
+  [
+    "1학기 중간고사 결과 상담",
+    "결과.pdf",
+    50 * MiB + 1,
+    "파일이 너무 커요. 50MB까지 올릴 수 있어요.",
+  ],
+  [
+    "학교 안내문",
+    "안내.docx",
+    20 * MiB + 1,
+    "파일이 너무 커요. 20MB까지 올릴 수 있어요.",
+  ],
+])(
+  "%s 에 %s (%i 바이트)를 고르면 서버를 부르지 않고 사유를 보인다",
+  async (name, fileName, size, reason) => {
+    open();
+    const target = await group(name);
+    choose(
+      within(target).getByLabelText(`${name} 파일`),
+      sized(fileName, size),
+    );
+    expect(await within(target).findByRole("alert")).toHaveTextContent(reason);
+    expect(callsTo("POST", `${MATERIALS}/upload-url`)).toHaveLength(0);
+  },
+);
+
+test("한도와 같은 크기는 올리고 앞의 사유는 사라진다", async () => {
+  answerUpload();
+  open();
+  const first = await group("1학기 중간고사 결과 상담");
+  const input = within(first).getByLabelText("1학기 중간고사 결과 상담 파일");
+  choose(input, sized("결과.docx", 1));
+  await within(first).findByRole("alert");
+  choose(input, sized("결과.pdf", 50 * MiB));
+  await vi.waitFor(() => expect(callsTo("POST", MATERIALS)).toHaveLength(1));
+  expect(within(first).queryByRole("alert")).toBeNull();
+});
