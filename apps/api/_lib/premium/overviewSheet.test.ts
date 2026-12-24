@@ -280,6 +280,16 @@ describe("buildOverviewSheet", () => {
     expect((await build()).studyTime?.days[2]).toMatchObject({ hours: 1.5 });
   });
 
+  test("끝나지 않은 타이머 구간은 읽지 않는다", async () => {
+    await build();
+
+    expect(kit.nullFilters).toContainEqual({
+      table: "goal_timer_sessions",
+      method: "not",
+      args: ["ended_at", "is", null],
+    });
+  });
+
   test("목표가 하나도 없으면 달성 일수는 null 이다", async () => {
     tables.goal_students = [];
     tables.goal_daily_records = [];

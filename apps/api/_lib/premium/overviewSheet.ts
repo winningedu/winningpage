@@ -82,7 +82,7 @@ async function loadStudyTime(
       admin,
       "goal_timer_sessions",
       "session_date, duration_seconds",
-      (q) => q.eq("profile_id", studentId),
+      (q) => q.eq("profile_id", studentId).not("ended_at", "is", null),
     ),
   ]);
   // 목표는 기록이나 요일별 계획 그대로 두고 실제 시간만 타이머와 병합한다.
