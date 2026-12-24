@@ -1,4 +1,3 @@
-import { formatDateTimeDotted } from "@winning/core/time/format.js";
 import {
   DEFAULT_PAGE_SIZE,
   parsePage,
@@ -8,6 +7,7 @@ import { Link, useSearchParams } from "react-router";
 import Pager from "@/components/Pager";
 import { useDesignationList } from "@/pages/admin/premium-designations/api";
 import { PREMIUM_DESIGNATIONS_PATH } from "@/pages/admin/premium-designations/paths";
+import StatusFlags from "@/pages/admin/premium-designations/StatusFlags";
 import AdminPageHeader from "@/pages/admin/shared/AdminPageHeader";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 
@@ -56,24 +56,7 @@ export default function DesignationList() {
               </td>
               <td className="p-2">{row.timeZone}</td>
               <td className="p-2">
-                <p>
-                  {row.releasedAt
-                    ? `해제 ${formatDateTimeDotted(row.releasedAt)}`
-                    : "지정 중"}
-                </p>
-                {row.needsCleanup ? (
-                  <p className="text-destructive">
-                    <strong>소속 정리 필요</strong>
-                    {row.restoreReason ? (
-                      <span className="block">{row.restoreReason}</span>
-                    ) : null}
-                  </p>
-                ) : null}
-                {row.classNeeded ? (
-                  <p className="text-destructive">
-                    <strong>반 배정 필요</strong>
-                  </p>
-                ) : null}
+                <StatusFlags row={row} />
               </td>
             </tr>
           ))}
