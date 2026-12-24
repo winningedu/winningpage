@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import {
+  PREMIUM_FILE_RULES,
   PREMIUM_MATERIAL_CODE,
   PREMIUM_MATERIALS_BUCKET,
   PREMIUM_MIME_BY_EXT,
@@ -26,6 +27,8 @@ import { readMaterial } from "#api/_lib/premium/materials.js";
 import type { Actor } from "#api/_lib/premium/types.js";
 
 type CreateInput = z.output<typeof premiumMaterialCreateSchema>;
+
+const TOO_LARGE = "파일이 너무 큽니다.";
 
 // 임시 이름의 필드 자리에는 붙임표를 쓸 수 없다.
 const uploaderKey = (userId: string) => userId.replaceAll("-", "");
@@ -162,6 +165,13 @@ export async function completeMaterialUpload(
   }
   await assertRound(db, input);
 
+  // 한도를 넘는 파일은 메모리에 올리기 전에 거절한다. 임시 파일이 없으면 아래에서 판정한다.
+  const { data: info } = await db.storage.from(TMP_BUCKET).info(input.tempName);
+  if ((info?.size ?? 0) > PREMIUM_FILE_RULES[input.kind].maxBytes) {
+    await removeTemp(db, input.tempName);
+    throw invalid(TOO_LARGE);
+  }
+
   // 같은 완료 요청은 같은 경로가 된다.
   const path = `${input.studentId.toLowerCase()}/${parsed.uuid}.${parsed.ext}`;
   const { blob, saved } = await readUploaded(db, input.tempName, path);
@@ -170,9 +180,7 @@ export async function completeMaterialUpload(
   if (problem) {
     if (!saved) await removeTemp(db, input.tempName);
     throw invalid(
-      problem === "size"
-        ? "파일이 너무 큽니다."
-        : "올릴 수 없는 파일 형식입니다.",
+      problem === "size" ? TOO_LARGE : "올릴 수 없는 파일 형식입니다.",
     );
   }
   if (!saved) {

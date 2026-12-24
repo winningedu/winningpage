@@ -279,6 +279,22 @@ describe("올리기 완료", () => {
     expect(added).toEqual([]);
   });
 
+  test.each([
+    ["안내문", "학교", null, 20],
+    ["정기", "내신결과 상담", ROUND, 50],
+  ])(
+    "%s 임시 파일의 크기가 한도를 넘으면 내려받지 않고 거절한다",
+    async (kind, item, roundId, mb) => {
+      storage.put(TMP, { name: NAME, body: PDF, size: mb * 1024 * 1024 + 1 });
+      setup();
+      const res = await complete({ kind, item, roundId });
+      expect(res.status).toBe(400);
+      expect(storage.calls.map((c) => c.op)).not.toContain("download");
+      expect(storage.names(TMP)).toEqual([]);
+      expect(added).toEqual([]);
+    },
+  );
+
   test("임시 파일도 옮긴 파일도 없으면 409 UPLOAD_EXPIRED 다", async () => {
     setup();
     const res = await complete({ tempName: `${OTHER}.admin1.gone.pdf` });
