@@ -7,6 +7,8 @@ export interface AdmissionApiState {
   rates: unknown[];
   logos: unknown[];
   special: unknown[];
+  specialTotal?: number;
+  specialTypes?: string[];
   calls: { path: string; options: unknown }[];
 }
 
@@ -34,7 +36,11 @@ export function admissionApiModule<M extends ClientModule>(
             return { items: state.logos };
           }
           if (path === "board/special-highschool-cases") {
-            return { items: state.special };
+            return {
+              items: state.special,
+              total: state.specialTotal ?? state.special.length,
+              types: state.specialTypes ?? [],
+            };
           }
           if (path === "board/admission-case") {
             if (state.case === null) {
