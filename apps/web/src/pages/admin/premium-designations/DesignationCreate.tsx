@@ -10,6 +10,7 @@ import { PREMIUM_DESIGNATIONS_PATH } from "@/pages/admin/premium-designations/pa
 import StudentPicker from "@/pages/admin/premium-designations/StudentPicker";
 import TermFields from "@/pages/admin/premium-designations/TermFields";
 import {
+  EMPTY_STUDENT_FIELDS,
   EMPTY_TERM,
   isTermComplete,
   termBody,
@@ -61,8 +62,8 @@ export default function DesignationCreate() {
         onPick={(picked) => {
           setStudent(picked);
           setGrade(picked.grade ?? "");
-          // 앞 학생의 학부모가 남지 않게 비운다.
-          setTerm((prev) => ({ ...prev, contractParentId: "" }));
+          // 앞 학생의 연락처와 동의가 남지 않게 비운다.
+          setTerm((prev) => ({ ...prev, ...EMPTY_STUDENT_FIELDS }));
         }}
       />
       {student ? (

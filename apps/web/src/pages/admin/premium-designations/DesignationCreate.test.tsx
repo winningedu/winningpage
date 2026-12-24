@@ -155,6 +155,44 @@ test("생년월일, 계약 학부모, 두 동의는 골라서 보낸다", async 
   });
 });
 
+test("학생을 바꾸면 앞 학생의 연락처, 생년월일, 학부모, 동의가 남지 않는다", async () => {
+  const other = "8f3c2a10-5b1e-4c55-9a52-0f6d1f8f9b11";
+  setup("고1");
+  on("GET", `${BASE}/students?q=%EA%B9%80`, {
+    items: [student("고1"), { ...student("고2"), id: other, name: "김민수" }],
+    total: 2,
+  });
+  on("GET", `${BASE}/students/${other}/parents`, { items: [], total: 0 });
+  await pickStudent();
+  fillRequired();
+  fill(/생년월일/, "2014-05-05");
+  await screen.findByRole("option", { name: "김부모" });
+  fill(/계약 학부모/, PARENT);
+  fireEvent.click(screen.getByLabelText("14세 미만 서면 동의 확인"));
+  fireEvent.click(screen.getByLabelText("학부모 정보 공유 동의(선택)"));
+
+  fireEvent.click(screen.getByRole("button", { name: /김민수/ }));
+  expect(screen.getByLabelText("휴대폰")).toHaveValue("");
+  fill("휴대폰", "01099998888");
+  fireEvent.click(save());
+
+  await waitFor(() => expect(callsTo("POST", BASE)).toHaveLength(1));
+  expect(callsTo("POST", BASE)[0]?.options.json).toEqual({
+    studentId: other,
+    tenantId: TENANT,
+    classId: CLASS,
+    grade: "고2",
+    startDate: "2027-01-01",
+    endDate: "2027-12-31",
+    timeZone: "Asia/Seoul",
+    phone: "01099998888",
+    birthDate: null,
+    contractParentId: null,
+    under14Consent: false,
+    parentShareConsent: false,
+  });
+});
+
 test("수정 권한이 있을 때만 목록의 새 지정 링크가 있고 새 지정 주소도 막는다", async () => {
   on("GET", `${BASE}?page=1`, { items: [], total: 0 });
   const view = renderDesignations(PATH);
