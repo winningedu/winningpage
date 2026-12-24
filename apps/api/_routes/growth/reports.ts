@@ -22,6 +22,8 @@
 //      view=parent 면 성적 민감 섹션(1-12, 1-13, 1-14, 3-10)을 빼고 그 id 를
 //      excludedSectionIds 로 알려 준다. 한눈에 카드도 남은 섹션만으로 만든다.
 //
+//   학부모의 열람은 회차마다 fn_premium_parent_can_view 로 판정한다. 목록은 거짓인 회차를 빼고 상세는 403 FORBIDDEN.
+//
 //   400 VALIDATION_FAILED
 //   404 REPORT_NOT_FOUND   (없는 회차와 남의 회차를 같은 응답으로 묶는다)
 //   409 REPORT_NOT_COMPLETED { open }  (완료 전이면 생성 화면으로 보낼 요약을 준다)
@@ -48,6 +50,7 @@ import {
   type reportsListResponseSchema,
   reportsQuery,
 } from "@winning/shared/growth/reports.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import type { z } from "zod";
 import { must } from "#api/_lib/db/must.js";
 import { loadMemberTimeZone } from "#api/_lib/growth/memberZone.js";
@@ -70,10 +73,14 @@ import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
+import {
+  canParentView,
+  filterParentVisible,
+} from "#api/_lib/premium/parentView.js";
 import type { Db } from "#api/_lib/types.js";
 
 const LIST_COLUMNS =
-  "id, status, track, narrative_theme, issued_at, last_activity_at, step_state, current_step";
+  "id, status, track, narrative_theme, issued_at, last_activity_at, step_state, current_step, created_at";
 
 const REPORT_COLUMNS =
   "id, status, current_step, track, narrative_theme, grade_subthemes, stage, axis_scores, consistency, sections, signals, issued_at, activity_ids, step_state, last_activity_at, created_at";
@@ -89,6 +96,11 @@ const guard = user({
   headers: { "Cache-Control": "no-store" },
 });
 
+// 학부모 판정에 넘기는 자료 구간. 발행 전에 만들기 시작한 때부터 발행한 때까지다.
+function reportSpan(row: { created_at: string; issued_at: string | null }) {
+  return { from: row.created_at, to: row.issued_at ?? row.created_at };
+}
+
 async function childSummary(db: Db, childId: string) {
   const row = must(
     await db.from("profiles").select("name").eq("id", childId).maybeSingle(),
@@ -100,7 +112,7 @@ async function childSummary(db: Db, childId: string) {
 async function listReports(
   db: Db,
   userId: string,
-  child?: { id: string },
+  child?: { id: string; parentId: string },
 ): Promise<
   | z.output<typeof reportsListResponseSchema>
   | z.output<typeof childReportsListResponseSchema>
@@ -115,9 +127,18 @@ async function listReports(
       .eq("profile_id", userId)
       .order("last_activity_at", { ascending: false }),
     "growth_reports 조회 실패",
-  ) as StoredListRow[];
+  ) as (StoredListRow & { created_at: string })[];
 
-  const completed = rows.filter((r) => r.status === "completed");
+  const finished = rows.filter((r) => r.status === "completed");
+  const completed = child
+    ? await filterParentVisible(
+        db,
+        child.parentId,
+        child.id,
+        finished,
+        reportSpan,
+      )
+    : finished;
   const open = child
     ? null
     : (rows.find((r) => r.status === "draft" || r.status === "in_progress") ??
@@ -166,7 +187,8 @@ async function reportDetail(
   userId: string,
   reportId: string,
   parent: boolean,
-  hideUnfinished: boolean,
+  // 학부모가 자녀의 회차를 볼 때 그 학부모 id. 본인이 보면 없다.
+  parentId: string | undefined,
 ): Promise<z.output<typeof reportDetailResponseSchema>> {
   const row = must(
     await db
@@ -177,7 +199,8 @@ async function reportDetail(
       .maybeSingle(),
     "growth_reports 조회 실패",
   ) as StoredReportRow | null;
-  if (!row || (row.status !== "completed" && hideUnfinished)) {
+  // 학부모에게는 미완 회차를 숨긴다.
+  if (!row || (row.status !== "completed" && parentId !== undefined)) {
     throw new ProblemError(
       404,
       NOT_FOUND_MESSAGE,
@@ -192,6 +215,17 @@ async function reportDetail(
       row.status === "draft" || row.status === "in_progress"
         ? { open: openSummary(row) }
         : {},
+    );
+  }
+
+  if (
+    parentId !== undefined &&
+    !(await canParentView(db, parentId, userId, reportSpan(row)))
+  ) {
+    throw new ProblemError(
+      403,
+      "이 리포트는 학부모에게 공개되지 않아요.",
+      PROBLEM_CODE.FORBIDDEN,
     );
   }
 
@@ -255,7 +289,11 @@ export const reports = userFactory
     }
     if (query.reportId === undefined) {
       return c.json(
-        await listReports(db, ownerId, asParent ? { id: ownerId } : undefined),
+        await listReports(
+          db,
+          ownerId,
+          asParent ? { id: ownerId, parentId: me.id } : undefined,
+        ),
       );
     }
     return c.json(
@@ -264,7 +302,7 @@ export const reports = userFactory
         ownerId,
         query.reportId,
         asParent || query.view === "parent",
-        asParent,
+        asParent ? me.id : undefined,
       ),
     );
   })
