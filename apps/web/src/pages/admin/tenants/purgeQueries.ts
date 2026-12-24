@@ -1,10 +1,7 @@
 // 계약 종료 회원 삭제와 삭제 로그의 서버 호출. 실패는 던져서 react-query 가 오류로 받는다.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  type ContractTenantOptions,
-  contractTenantOptionsSchema,
-} from "@winning/shared/tenants/contract.js";
+import { contractTenantOptionsSchema } from "@winning/shared/tenants/contract.js";
 import {
   type PurgeLogEntry,
   type PurgeResult,
@@ -14,8 +11,6 @@ import {
 } from "@winning/shared/tenants/purge.js";
 import { api } from "@/lib/http/client";
 
-/** 고르는 칸 한 항목. 시간대는 고른 기관의 삭제 가능일 안내에 쓴다. */
-export type ContractTenant = ContractTenantOptions["items"][number];
 export type { PurgeLogEntry, PurgeResult };
 
 export function usePurgeLogs() {
