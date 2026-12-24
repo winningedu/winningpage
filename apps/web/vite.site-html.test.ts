@@ -142,4 +142,18 @@ describe("transformSiteHtml 프리미엄", () => {
       '<meta property="og:title" content="위닝에듀 프리미엄" />',
     );
   });
+
+  it("og:url과 og:image는 vip 주소이고 description, 로고, favicon은 위닝 것이다", () => {
+    const result = transformSiteHtml(REAL_INDEX_HTML, "winning", true);
+
+    expect(result).toContain(
+      '<meta property="og:url" content="https://vip.winningedu.com/" />',
+    );
+    expect(result).toContain(
+      '<meta property="og:image" content="https://vip.winningedu.com/images/og/og-winning.png" />',
+    );
+    expect(result).toContain(SITES.winning.seo.description);
+    expect(result).toContain('href="/favicon.svg"');
+    expect(result).toContain("/images/winning-logo-horizontal.svg");
+  });
 });

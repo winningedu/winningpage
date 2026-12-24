@@ -29,10 +29,11 @@ describe("프리미엄 사이트 표시", () => {
     });
   });
 
-  it("사이트 이름만 프리미엄으로 바꾸고 brandName은 둔다", async () => {
+  it("사이트 이름과 주소를 프리미엄으로 바꾸고 brandName은 둔다", async () => {
     const site = await loadSite("winning", "1");
 
     expect(site.siteName).toBe("위닝에듀 프리미엄");
+    expect(site.homeUrl).toBe("https://vip.winningedu.com");
     expect(site.brandName).toBe("위닝에듀");
   });
 

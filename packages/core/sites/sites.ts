@@ -339,6 +339,7 @@ export function resolveSiteConfig(key: SiteKey, premium: boolean): SiteConfig {
   return {
     ...base,
     siteName: "위닝에듀 프리미엄",
+    homeUrl: "https://vip.winningedu.com",
     features: { ...base.features, ...PREMIUM_FEATURES },
   };
 }
