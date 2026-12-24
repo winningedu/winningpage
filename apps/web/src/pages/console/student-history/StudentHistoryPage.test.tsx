@@ -410,6 +410,31 @@ describe("W13 승인 대기 쪽 나누기와 안내", () => {
     expect(router.state.location.search).toBe("?page=2");
   });
 
+  it("다음 쪽이 올 때까지 이전 쪽을 흐리게 두고 다시 눌러도 쪽을 건너뛰지 않는다", async () => {
+    stubPage({
+      [PENDING_URL]: {
+        body: { total: 120, page: 1, pageCount: 3, items: [request(1)] },
+      },
+    });
+    const answered = globalThis.fetch;
+    vi.stubGlobal("fetch", (input: Request, init?: RequestInit) =>
+      input.url.includes("enrollment-requests?page=2")
+        ? new Promise(() => {})
+        : answered(input, init),
+    );
+    const { router } = renderRoutes(routes, "/teacher/student-history");
+    const table = await screen.findByRole("table");
+    expect(table.closest("[aria-busy='true']")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "다음 페이지" }));
+    await waitFor(() => {
+      expect(table.closest("[aria-busy='true']")).not.toBeNull();
+    });
+    expect(screen.getByText("김서연")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "다음 페이지" }));
+    expect(router.state.location.search).toBe("?page=2");
+  });
+
   it("마지막 쪽의 마지막 행을 처리해 없는 쪽이 되면 1쪽을 보인다", async () => {
     const PAGE3 = "GET /api/console/enrollment-requests?page=3";
     stubPage({

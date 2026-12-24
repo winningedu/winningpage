@@ -94,6 +94,7 @@ export function usePagedList<T, X extends object = object>(
   return {
     data,
     isError: mobile ? more.isError : single.isError,
+    isPlaceholderData: single.isPlaceholderData,
     fetchMore: () => void more.fetchNextPage(),
   };
 }

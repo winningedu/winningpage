@@ -194,68 +194,73 @@ export default function PendingRequestsTab() {
       <h2 className="pt-5 pb-4 text-app-card-title font-bold text-ink-strong">
         {`승인 대기 ${list.data.total}건`}
       </h2>
-      {mobile ? (
-        <div className="flex flex-col">
-          {items.map((item) => (
-            <div
-              key={item.changeId}
-              className="flex flex-col gap-3 border-b border-line pt-4 pb-4"
-            >
-              <NameCell name={item.studentName} />
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-app-caption text-ink-sub">
-                  기존 학년/반/번호
-                </span>
-                <span className="text-app-label font-semibold text-ink">
-                  {slotLabel(item.from, gradeLabel)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-app-caption text-ink-sub">
-                  요청한 학년/반/번호
-                </span>
-                <span className="flex items-center gap-2 text-app-label font-semibold text-ink">
-                  {slotLabel(item.to, gradeLabel)}
-                  <Chip tone="Neutral">신청 중</Chip>
-                </span>
-              </div>
-              <div className="flex gap-2">{actions(item, "h-11 flex-1")}</div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>학생명</TableHead>
-              <TableHead>기존 학년/반/번호</TableHead>
-              <TableHead>요청한 학년/반/번호</TableHead>
-              <TableHead>처리</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+      <div
+        aria-busy={list.isPlaceholderData}
+        className={cn(list.isPlaceholderData && "opacity-60")}
+      >
+        {mobile ? (
+          <div className="flex flex-col">
             {items.map((item) => (
-              <TableRow key={item.changeId}>
-                <TableCell>
-                  <NameCell name={item.studentName} />
-                </TableCell>
-                <TableCell>{slotLabel(item.from, gradeLabel)}</TableCell>
-                <TableCell>
-                  <span className="flex items-center gap-2">
+              <div
+                key={item.changeId}
+                className="flex flex-col gap-3 border-b border-line pt-4 pb-4"
+              >
+                <NameCell name={item.studentName} />
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-app-caption text-ink-sub">
+                    기존 학년/반/번호
+                  </span>
+                  <span className="text-app-label font-semibold text-ink">
+                    {slotLabel(item.from, gradeLabel)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-app-caption text-ink-sub">
+                    요청한 학년/반/번호
+                  </span>
+                  <span className="flex items-center gap-2 text-app-label font-semibold text-ink">
                     {slotLabel(item.to, gradeLabel)}
                     <Chip tone="Neutral">신청 중</Chip>
                   </span>
-                </TableCell>
-                <TableCell>
-                  <span className="flex justify-end gap-2">
-                    {actions(item, "h-8")}
-                  </span>
-                </TableCell>
-              </TableRow>
+                </div>
+                <div className="flex gap-2">{actions(item, "h-11 flex-1")}</div>
+              </div>
             ))}
-          </TableBody>
-        </Table>
-      )}
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>학생명</TableHead>
+                <TableHead>기존 학년/반/번호</TableHead>
+                <TableHead>요청한 학년/반/번호</TableHead>
+                <TableHead>처리</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {items.map((item) => (
+                <TableRow key={item.changeId}>
+                  <TableCell>
+                    <NameCell name={item.studentName} />
+                  </TableCell>
+                  <TableCell>{slotLabel(item.from, gradeLabel)}</TableCell>
+                  <TableCell>
+                    <span className="flex items-center gap-2">
+                      {slotLabel(item.to, gradeLabel)}
+                      <Chip tone="Neutral">신청 중</Chip>
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <span className="flex justify-end gap-2">
+                      {actions(item, "h-8")}
+                    </span>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </div>
       {items.length === 0 && (
         <EmptyMessage body="승인 대기가 없어요. 학생 조회와 이력 탭에서 학생의 학년과 반 이력을 볼 수 있어요" />
       )}
