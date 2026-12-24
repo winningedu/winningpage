@@ -6006,6 +6006,8 @@ export type Database = {
           open_new_window: boolean | null;
           sort_order: number | null;
           start_date: string | null;
+          target_role: string | null;
+          target_site: string;
           title: string;
           updated_at: string | null;
           url: string | null;
@@ -6022,6 +6024,8 @@ export type Database = {
           open_new_window?: boolean | null;
           sort_order?: number | null;
           start_date?: string | null;
+          target_role?: string | null;
+          target_site?: string;
           title?: string;
           updated_at?: string | null;
           url?: string | null;
@@ -6037,6 +6041,8 @@ export type Database = {
           open_new_window?: boolean | null;
           sort_order?: number | null;
           start_date?: string | null;
+          target_role?: string | null;
+          target_site?: string;
           title?: string;
           updated_at?: string | null;
           url?: string | null;
@@ -6073,12 +6079,14 @@ export type Database = {
           admin_note: string;
           created_at: string;
           email: string;
+          handled_by: string | null;
           id: number;
           message: string;
           name: string;
           phone: string;
           service: string;
           status: string;
+          student_id: string | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -6086,27 +6094,361 @@ export type Database = {
           admin_note?: string;
           created_at?: string;
           email?: string;
+          handled_by?: string | null;
           id?: number;
           message?: string;
           name: string;
           phone: string;
           service?: string;
           status?: string;
+          student_id?: string | null;
           updated_at?: string;
         };
         Update: {
           admin_note?: string;
           created_at?: string;
           email?: string;
+          handled_by?: string | null;
           id?: number;
           message?: string;
           name?: string;
           phone?: string;
           service?: string;
           status?: string;
+          student_id?: string | null;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "premium_consult_requests_handled_by_fkey";
+            columns: ["handled_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "premium_consult_requests_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      premium_designations: {
+        Row: {
+          birth_date: string | null;
+          contract_parent_id: string | null;
+          created_at: string;
+          end_date: string;
+          id: string;
+          parent_share_consent: boolean;
+          phone: string | null;
+          prev_class_id: string | null;
+          prev_number: number | null;
+          prev_tenant_id: string | null;
+          released_at: string | null;
+          start_date: string;
+          student_id: string;
+          tenant_id: string;
+          time_zone: string;
+          under14_consent: boolean;
+          updated_at: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          birth_date?: string | null;
+          contract_parent_id?: string | null;
+          created_at?: string;
+          end_date: string;
+          id?: string;
+          parent_share_consent?: boolean;
+          phone?: string | null;
+          prev_class_id?: string | null;
+          prev_number?: number | null;
+          prev_tenant_id?: string | null;
+          released_at?: string | null;
+          start_date: string;
+          student_id: string;
+          tenant_id: string;
+          time_zone: string;
+          under14_consent?: boolean;
+          updated_at?: string;
+          version?: number;
+        };
+        Update: {
+          birth_date?: string | null;
+          contract_parent_id?: string | null;
+          created_at?: string;
+          end_date?: string;
+          id?: string;
+          parent_share_consent?: boolean;
+          phone?: string | null;
+          prev_class_id?: string | null;
+          prev_number?: number | null;
+          prev_tenant_id?: string | null;
+          released_at?: string | null;
+          start_date?: string;
+          student_id?: string;
+          tenant_id?: string;
+          time_zone?: string;
+          under14_consent?: boolean;
+          updated_at?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "premium_designations_contract_parent_id_fkey";
+            columns: ["contract_parent_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "premium_designations_prev_class_id_fkey";
+            columns: ["prev_class_id"];
+            isOneToOne: false;
+            referencedRelation: "classes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "premium_designations_prev_tenant_id_fkey";
+            columns: ["prev_tenant_id"];
+            isOneToOne: false;
+            referencedRelation: "tenants";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "premium_designations_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "premium_designations_tenant_id_fkey";
+            columns: ["tenant_id"];
+            isOneToOne: false;
+            referencedRelation: "tenants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      premium_entry_sessions: {
+        Row: {
+          consultant_id: string;
+          end_reason: string | null;
+          ended_at: string | null;
+          expires_at: string;
+          id: string;
+          service: string;
+          started_at: string;
+          student_id: string;
+          tenant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          consultant_id: string;
+          end_reason?: string | null;
+          ended_at?: string | null;
+          expires_at: string;
+          id?: string;
+          service: string;
+          started_at?: string;
+          student_id: string;
+          tenant_id: string;
+        };
+        Update: {
+          consultant_id?: string;
+          end_reason?: string | null;
+          ended_at?: string | null;
+          expires_at?: string;
+          id?: string;
+          service?: string;
+          started_at?: string;
+          student_id?: string;
+          tenant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "premium_entry_sessions_consultant_id_fkey";
+            columns: ["consultant_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "premium_entry_sessions_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "premium_entry_sessions_tenant_id_fkey";
+            columns: ["tenant_id"];
+            isOneToOne: false;
+            referencedRelation: "tenants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      premium_materials: {
+        Row: {
+          created_at: string;
+          file_name: string;
+          format: string;
+          hidden_at: string | null;
+          id: string;
+          item: string | null;
+          kind: string;
+          size_bytes: number;
+          storage_path: string;
+          student_id: string;
+          uploaded_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          file_name: string;
+          format: string;
+          hidden_at?: string | null;
+          id?: string;
+          item?: string | null;
+          kind: string;
+          size_bytes: number;
+          storage_path: string;
+          student_id: string;
+          uploaded_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          file_name?: string;
+          format?: string;
+          hidden_at?: string | null;
+          id?: string;
+          item?: string | null;
+          kind?: string;
+          size_bytes?: number;
+          storage_path?: string;
+          student_id?: string;
+          uploaded_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "premium_materials_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "premium_materials_uploaded_by_fkey";
+            columns: ["uploaded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      premium_notifications: {
+        Row: {
+          content: string;
+          created_at: string;
+          designation_id: string;
+          event_key: string;
+          id: string;
+          notification_id: string;
+          recipient_id: string;
+          student_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          content: string;
+          created_at?: string;
+          designation_id: string;
+          event_key: string;
+          id?: string;
+          notification_id: string;
+          recipient_id: string;
+          student_id: string;
+        };
+        Update: {
+          content?: string;
+          created_at?: string;
+          designation_id?: string;
+          event_key?: string;
+          id?: string;
+          notification_id?: string;
+          recipient_id?: string;
+          student_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "premium_notifications_designation_id_fkey";
+            columns: ["designation_id"];
+            isOneToOne: false;
+            referencedRelation: "premium_designations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "premium_notifications_recipient_id_fkey";
+            columns: ["recipient_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "premium_notifications_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      premium_rounds: {
+        Row: {
+          created_at: string;
+          id: string;
+          item: string;
+          round: number;
+          school_year: number;
+          status: string;
+          student_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          item: string;
+          round: number;
+          school_year: number;
+          status: string;
+          student_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          item?: string;
+          round?: number;
+          school_year?: number;
+          status?: string;
+          student_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "premium_rounds_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       product_categories: {
         Row: {
@@ -8777,6 +9119,7 @@ export type Database = {
           mou_status: string | null;
           name: string;
           org_type: string;
+          product_kind: string;
           region: string;
           school_year: number;
           special_exec_rate_pct: number | null;
@@ -8810,6 +9153,7 @@ export type Database = {
           mou_status?: string | null;
           name: string;
           org_type: string;
+          product_kind?: string;
           region: string;
           school_year: number;
           special_exec_rate_pct?: number | null;
@@ -8842,6 +9186,7 @@ export type Database = {
           mou_status?: string | null;
           name?: string;
           org_type?: string;
+          product_kind?: string;
           region?: string;
           school_year?: number;
           special_exec_rate_pct?: number | null;
@@ -10491,6 +10836,7 @@ export type Database = {
           mou_status: string | null;
           name: string;
           org_type: string;
+          product_kind: string;
           region: string;
           school_year: number;
           special_exec_rate_pct: number | null;
