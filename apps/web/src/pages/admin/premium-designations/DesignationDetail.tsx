@@ -7,6 +7,7 @@ import {
   useRevealContact,
 } from "@/pages/admin/premium-designations/api";
 import DesignationEditForm from "@/pages/admin/premium-designations/DesignationEditForm";
+import DesignationMaterials from "@/pages/admin/premium-designations/DesignationMaterials";
 import { PREMIUM_DESIGNATIONS_PATH } from "@/pages/admin/premium-designations/paths";
 import StatusFlags from "@/pages/admin/premium-designations/StatusFlags";
 import AdminPageHeader from "@/pages/admin/shared/AdminPageHeader";
@@ -118,6 +119,10 @@ export default function DesignationDetail() {
               ) : null}
             </>
           )}
+          <DesignationMaterials
+            studentId={detail.studentId}
+            canEdit={canEdit}
+          />
         </>
       ) : null}
     </section>
