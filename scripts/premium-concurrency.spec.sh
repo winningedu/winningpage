@@ -136,3 +136,24 @@ s=$(student move_first)
 race "$(move "$s" "$other")" "$(designate "$s")"
 expect '본사 이동 중의 지정' "$second_status" ok
 expect '직전 소속은 옮긴 뒤 기관' "$(sql "select prev_tenant_id = '$other' from public.premium_designations where student_id = '$s'")" t
+
+delete_account() { echo "select public.fn_delete_account('$1')"; }
+left() { sql "select count(*) from public.premium_designations where student_id = '$1' and (released_at is null or phone is not null)"; }
+
+s=$(student release_then_delete)
+sql "$(designate "$s")" >/dev/null
+d=$(designation "$s")
+race "$(release "$d")" "$(delete_account "$s")"
+expect '해제 중의 탈퇴' "$second_status" ok
+expect '탈퇴 뒤 열린 지정과 휴대폰' "$(left "$s")" 0
+
+# 결제 기록이 있으면 행이 남고 익명화된다.
+s=$(student delete_then_release)
+sql "insert into public.orders (id, user_id, student_profile_id, list_amount, discount_amount, amount, customer_email,
+  approval_method, approval_status, responded_at)
+  values ('race-$run', '$s', '$s', 1000, 0, 1000, 'race@test.local', 'self', 'approved', now())" >/dev/null
+sql "$(designate "$s")" >/dev/null
+d=$(designation "$s")
+race "$(delete_account "$s")" "$(release "$d")"
+expect '탈퇴 중의 해제' "$second_status" WC195
+expect '익명화 뒤 열린 지정과 휴대폰' "$(left "$s")" 0
