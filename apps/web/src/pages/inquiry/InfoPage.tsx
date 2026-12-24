@@ -45,14 +45,13 @@ import type {
 import ServiceBlockedNotice from "@/components/service/ServiceBlockedNotice";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { site } from "@/config/site";
 import { useSession } from "@/context/SessionContext";
 import { trackEvent } from "@/lib/analytics";
 import { postAssets, postSession } from "@/lib/inquiry/api";
 import { clearGrowthHandoff, readGrowthHandoff } from "@/lib/inquiry/handoff";
 import type { SessionResponse } from "@/lib/inquiry/types";
 import { saveStudentProfile } from "@/lib/student-profile/api";
-import { parseTenantReason } from "@/lib/tenantBlock";
+import { isTenantBlock, parseTenantReason } from "@/lib/tenantBlock";
 
 // 정보 입력(1단계) 화면. 경로: /app/inquiry
 // 단계 알림(useInquiryScreenStep)은 사이드바 진행단계가 의존한다. 고지는 InquiryAppLayout 이 그린다.
@@ -85,7 +84,9 @@ export default function InfoPage() {
           </p>
           {bootstrapError?.result.kind === "error" &&
             bootstrapError.result.code === "NO_ENTITLEMENT" &&
-            site.features.tenantServiceGate && (
+            isTenantBlock(
+              parseTenantReason(bootstrapError.result.extra?.tenantReason),
+            ) && (
               <ServiceBlockedNotice
                 reason={parseTenantReason(
                   bootstrapError.result.extra?.tenantReason,
@@ -95,7 +96,9 @@ export default function InfoPage() {
             )}
           {bootstrapError?.result.kind === "error" &&
             bootstrapError.result.code === "NO_ENTITLEMENT" &&
-            !site.features.tenantServiceGate && (
+            !isTenantBlock(
+              parseTenantReason(bootstrapError.result.extra?.tenantReason),
+            ) && (
               <Link
                 to="/pricing?service=inquiry"
                 onClick={() =>

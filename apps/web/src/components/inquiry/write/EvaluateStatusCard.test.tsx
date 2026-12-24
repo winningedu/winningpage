@@ -78,3 +78,16 @@ describe("EvaluateStatusCard", () => {
     gateState.on = false;
   });
 });
+
+test("본 사이트도 사유가 있으면 기관 사유만 보이고 링크가 없다", () => {
+  gateState.on = false;
+  renderCard(
+    <EvaluateStatusCard variant="noEntitlement" tenantReason="grace" />,
+  );
+  expect(
+    screen.getByText(
+      "지금은 기관의 서비스 이용 기간이 아니에요. 선생님께 문의해 주세요.",
+    ),
+  ).toBeVisible();
+  expect(screen.queryByRole("link", { name: "이용권 보기" })).toBeNull();
+});

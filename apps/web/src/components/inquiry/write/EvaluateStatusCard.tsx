@@ -2,9 +2,8 @@ import { Link } from "react-router";
 import { INQUIRY_PATHS } from "@/components/inquiry/inquiryPaths";
 import ServiceBlockedNotice from "@/components/service/ServiceBlockedNotice";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { site } from "@/config/site";
 import { MAX_MODEL_ATTEMPTS } from "@/lib/inquiry/labels";
-import type { TenantBlockReason } from "@/lib/tenantBlock";
+import { isTenantBlock, type TenantBlockReason } from "@/lib/tenantBlock";
 
 type Props =
   | { variant: "failed"; attempts: number | null; onRetry: () => void }
@@ -60,8 +59,8 @@ export default function EvaluateStatusCard(props: Props) {
         </section>
       );
     case "noEntitlement":
-      // 스쿨멘토는 이용권을 사지 않는다(결정 99). 구매 링크 대신 기관 사유를 보인다.
-      if (site.features.tenantServiceGate) {
+      // 기관 기준의 거부는 구매 링크 대신 기관 사유를 보인다(결정 99).
+      if (isTenantBlock(props.tenantReason ?? null)) {
         return <ServiceBlockedNotice reason={props.tenantReason ?? null} />;
       }
       return (

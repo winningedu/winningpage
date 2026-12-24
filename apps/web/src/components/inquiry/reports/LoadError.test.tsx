@@ -63,3 +63,14 @@ describe("LoadError 이용권 없음", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 });
+
+describe("LoadError 본 사이트의 기관 거부", () => {
+  it("사유가 있으면 기관 문구만 보이고 링크가 없다", () => {
+    siteState.tenantServiceGate = false;
+    renderError(noEntitlement({ tenantReason: "disabled" }));
+    expect(
+      screen.getByText("기관에서 제공하지 않는 서비스예요."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+});

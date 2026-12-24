@@ -58,3 +58,19 @@ describe("SubmitError 이용 막힘", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 });
+
+describe("SubmitError 본 사이트의 기관 거부", () => {
+  it.each([
+    { kind: "quota", tenantReason: "term_cap" },
+    { kind: "entitlement", tenantReason: "term_cap" },
+  ] as const)("사유가 있는 %s 는 기관 문구만 보이고 링크가 없다", (error) => {
+    siteState.tenantServiceGate = false;
+    renderError(error);
+    expect(
+      screen.getByText(
+        "이번 학기 이용 횟수를 모두 썼어요. 선생님께 문의해 주세요.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+});
