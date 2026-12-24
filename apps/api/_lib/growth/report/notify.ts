@@ -48,7 +48,7 @@ export async function notifyGrowthReportDone(
   const issuedRead = startEarly(
     db
       .from("growth_reports")
-      .select("issued_at")
+      .select("created_at, issued_at")
       .eq("id", reportId)
       .eq("profile_id", studentId)
       .maybeSingle(),
@@ -56,13 +56,27 @@ export async function notifyGrowthReportDone(
   const zoneRead = startEarly(
     db.from("profiles").select("time_zone").eq("id", studentId).maybeSingle(),
   );
-  const recipients = await resolveParentRecipients(db, [studentId]);
+  const readIssued = async () => {
+    const row = must(await issuedRead, "growth_reports 조회 실패") as {
+      created_at: string;
+      issued_at: string | null;
+    } | null;
+    if (!row?.issued_at)
+      throw new Error("완료된 회차의 발행일을 찾지 못했어요.");
+    return { createdAt: row.created_at, issuedAt: row.issued_at };
+  };
+  // 판정 구간은 학부모가 있을 때만 읽는다.
+  const recipients = await resolveParentRecipients(
+    db,
+    [studentId],
+    async () => {
+      const { createdAt, issuedAt } = await readIssued();
+      return { from: createdAt, to: issuedAt };
+    },
+  );
   if (recipients.length === 0) return { sent: false, reason: "no_parent" };
 
-  const row = must(await issuedRead, "growth_reports 조회 실패") as {
-    issued_at: string | null;
-  } | null;
-  if (!row?.issued_at) throw new Error("완료된 회차의 발행일을 찾지 못했어요.");
+  const { issuedAt } = await readIssued();
 
   // 발행일 문구는 리포트 주인인 학생의 시간대 기준이다.
   const student = must(await zoneRead, "profiles 조회 실패") as {
@@ -70,7 +84,8 @@ export async function notifyGrowthReportDone(
   } | null;
   if (!student) throw new Error("학생 프로필을 찾지 못했어요.");
 
-  for (const r of recipients) {
+  const judged = recipients.filter((r) => !r.judgeError);
+  for (const r of judged) {
     await sendAndLog({
       supabaseAdmin: db,
       templateKey: "growthReportDone",
@@ -78,7 +93,7 @@ export async function notifyGrowthReportDone(
       profileId: r.parentProfileId,
       variables: buildGrowthDoneVariables({
         studentName: r.studentName,
-        issuedAt: row.issued_at,
+        issuedAt,
         studentId,
         reportId,
         timeZone: student.time_zone,
@@ -87,5 +102,8 @@ export async function notifyGrowthReportDone(
       dedupeKey: `growth-report-done:${reportId}:${r.parentProfileId}`,
     });
   }
-  return { sent: true, count: recipients.length };
+  // 판정을 읽지 못한 학부모가 있으면 나머지를 보낸 뒤 알린다. 호출부(advance.ts)가 실패로 남긴다.
+  const failed = recipients.find((r) => r.judgeError);
+  if (failed) throw new Error(failed.judgeError);
+  return { sent: true, count: judged.length };
 }
