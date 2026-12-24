@@ -144,6 +144,8 @@ export const memberMessagesSchema = z.object({
       sent_at: z.string(),
       /** 벤더 응답 시간 초과로 실패한 건. 갔을 수 있어 화면이 확인을 받는다. */
       maybe_delivered: z.boolean().optional(),
+      /** 재발송 버튼을 둘 이력인지. 서버의 재발송 판정과 같은 기준이다. */
+      can_resend: z.boolean(),
     }),
   ),
 });

@@ -554,3 +554,36 @@ test("앞부분만 같은 다른 사건의 성공 이력은 재발송을 막지 
 
   expect((await resend(1)).status).toBe(204);
 });
+
+describe("발송 이력의 재발송 가능 여부(can_resend)", () => {
+  test("서버가 재발송을 받는 실패 이력만 참이다", async () => {
+    logs().push(
+      failed(20, { dedupe_key: null }),
+      failed(21, { dedupe_key: `N-04:${MEMBER_ID}:material-9` }),
+      failed(22, {
+        status: "sent",
+        dedupe_key: `N-04:${MEMBER_ID}:material-9:resend:21`,
+      }),
+    );
+
+    const r = await callRoute(
+      { app, path: "/api/admin/members/:id/messages" },
+      { query: { id: MEMBER_ID } },
+    );
+
+    const { items } = r.body as MemberMessages;
+    const byId = Object.fromEntries(
+      items.map((item) => [item.id, item.can_resend]),
+    );
+    expect(byId).toMatchObject({
+      1: true, // 프리미엄 실패 이력
+      2: true, // 재발송이 다시 실패한 이력
+      3: false, // 성공
+      5: false, // 프리미엄이 아닌 템플릿
+      20: false, // dedupeKey 가 없어 알림 행을 못 찾는다
+      21: false, // 같은 알림이 뒤에 재발송으로 갔다
+      22: false,
+    });
+    expect(items[0]).not.toHaveProperty("dedupe_key");
+  });
+});
