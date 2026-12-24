@@ -11,7 +11,7 @@ export default function OverviewButton({ studentId }: { studentId: string }) {
       type="button"
       variant="outline"
       onClick={() =>
-        navigate(`${CONSOLE_BASE}/coaching?studentId=${studentId}`)
+        navigate(`${CONSOLE_BASE}/overview-sheet?studentId=${studentId}`)
       }
       className="h-9 rounded-lg border-line px-3 text-app-label font-semibold text-primary"
     >

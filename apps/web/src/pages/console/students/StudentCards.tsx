@@ -1,5 +1,6 @@
 // W6 휴대폰 카드 목록. 이름은 줄여 쓰지 않고 줄바꿈한다.
 
+import { ddayLabel } from "@/components/premium-overview/ddayLabel";
 import Chip from "@/pages/console/Chip";
 import NameCell from "@/pages/console/NameCell";
 import EditIconButton from "@/pages/console/students/EditIconButton";
@@ -12,7 +13,6 @@ import RateCell from "@/pages/console/students/RateCell";
 import ServiceIcons from "@/pages/console/students/ServiceIcons";
 import SpecialReasons from "@/pages/console/students/SpecialReasons";
 import {
-  ddayLabel,
   gradeClassOf,
   joinedLabel,
   numberOf,

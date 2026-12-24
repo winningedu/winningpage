@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SERVICE_NAMES } from "@/lib/serviceNames";
 import { cn } from "@/lib/utils";
 import Chip from "@/pages/console/Chip";
 import CoachingRadar, {
@@ -18,7 +19,6 @@ import {
 } from "@/pages/console/coaching/CoachingSections";
 import MemoPanel from "@/pages/console/coaching/MemoPanel";
 import ServiceWindow from "@/pages/console/coaching/ServiceWindow";
-import { SERVICE_NAMES } from "@/pages/console/coaching/serviceNames";
 import type {
   Coaching,
   PickerStudent,

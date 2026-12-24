@@ -1,0 +1,180 @@
+// 컨설턴트의 학생종합현황표 화면. 표, 진행 확인, 코칭 메모를 검증한다.
+
+import { fireEvent, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({ getSession: vi.fn() }));
+vi.mock("@/lib/supabase", () => ({
+  supabase: { auth: { getSession: mocks.getSession } },
+}));
+
+import OverviewSheetPage from "@/pages/console/overview-sheet/OverviewSheetPage";
+import {
+  type ApiHandler,
+  homeroomMe,
+  renderRoutes,
+  stubApi,
+} from "@/pages/console/testUtils";
+
+const SHEET_URL = "GET /api/console/students/overview?studentId=s1";
+const MEMO_URL = "GET /api/console/memos?studentId=s1";
+const SERVICE_URL =
+  "GET /api/console/coaching/service?studentId=s1&service=performance";
+
+const weekdays = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
+const studyTime = {
+  days: weekdays.map((weekday, i) => ({
+    date: `2026-03-0${i + 2}`,
+    weekday,
+    hours: i === 0 ? 3 : i === 1 ? 1.5 : 0,
+  })),
+  totalHours: 4.5,
+  averageHours: 4.5 / 7,
+  metDays: 2,
+};
+const sheet = (over: Record<string, unknown> = {}) => ({
+  student: { name: "김서연", loginId: "seoyeon", grade: "고2" },
+  dday: 0,
+  progress: {
+    doneCount: 1,
+    services: {
+      diagnosis: "done",
+      goal: "in_progress",
+      growth: "not_started",
+      performance: "in_progress",
+      selfeval: "not_started",
+      inquiry: "not_started",
+    },
+  },
+  studyTime,
+  ...over,
+});
+
+function renderPage(routes: Record<string, ApiHandler> = {}) {
+  mocks.getSession.mockResolvedValue({
+    data: { session: { access_token: "token" } },
+  });
+  stubApi({
+    [SHEET_URL]: { body: sheet() },
+    [MEMO_URL]: {
+      body: {
+        memos: [
+          {
+            id: "m1",
+            authorName: "박지훈",
+            body: "다음 상담 때 탐구 주제 확인",
+            createdAt: "2026-03-05T03:00:00Z",
+            canDelete: true,
+          },
+        ],
+      },
+    },
+    ...routes,
+  });
+  return renderRoutes(
+    [{ path: "/teacher/overview-sheet", Component: OverviewSheetPage }],
+    "/teacher/overview-sheet?studentId=s1",
+    homeroomMe,
+  );
+}
+
+const rowOf = (name: string) =>
+  screen.getByText(name).closest("li") as HTMLElement;
+
+describe("OverviewSheetPage", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("학생, D-day, 완료 수, 6대 서비스 상태를 보이고 학생이 하는 3종에만 진행 확인을 둔다", async () => {
+    renderPage();
+
+    expect(await screen.findByText("김서연")).toBeTruthy();
+    expect(screen.getByText("D-0")).toBeTruthy();
+    expect(screen.getByText("완료 1/6")).toBeTruthy();
+    expect(within(rowOf("학습진단")).getByText("완료")).toBeTruthy();
+    expect(within(rowOf("목표관리")).getByText("진행")).toBeTruthy();
+    expect(within(rowOf("성장설계")).getByText("작성 전")).toBeTruthy();
+    for (const name of ["수행평가", "자기평가", "심화탐구"]) {
+      expect(
+        within(rowOf(name)).getByRole("button", { name: "진행 확인" }),
+      ).toBeTruthy();
+    }
+    for (const name of ["학습진단", "목표관리", "성장설계"]) {
+      expect(within(rowOf(name)).queryByRole("button")).toBeNull();
+    }
+  });
+
+  it("최근 7일 공부시간을 숫자와 함께 보이고 합계, 하루 평균, 달성 일수를 보인다", async () => {
+    renderPage();
+
+    expect(await screen.findByText("03.02 (월)")).toBeTruthy();
+    expect(screen.getByText("3시간")).toBeTruthy();
+    expect(screen.getByText("1.5시간")).toBeTruthy();
+    expect(screen.getAllByText("0시간")).toHaveLength(5);
+    expect(screen.getByText("주간 합계 4.5시간")).toBeTruthy();
+    expect(screen.getByText("하루 평균 0.6시간")).toBeTruthy();
+    expect(screen.getByText("목표 달성 2/7일")).toBeTruthy();
+  });
+
+  it("목표가 없으면 달성 일수 대신 목표 없음을 보인다", async () => {
+    renderPage({
+      [SHEET_URL]: {
+        body: sheet({ studyTime: { ...studyTime, metDays: null } }),
+      },
+    });
+
+    expect(await screen.findByText("등록한 목표가 없어요")).toBeTruthy();
+    expect(screen.queryByText(/목표 달성/)).toBeNull();
+  });
+
+  it("학생 시간대를 모르면 공부시간 대신 이유를 보인다", async () => {
+    renderPage({ [SHEET_URL]: { body: sheet({ studyTime: null }) } });
+
+    expect(
+      await screen.findByText(
+        "학생의 시간대 정보가 없어 공부시간을 계산할 수 없어요",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("진행 확인을 누르면 읽기 전용 서비스 창을 연다", async () => {
+    renderPage({
+      [SERVICE_URL]: {
+        body: {
+          detail: {
+            service: "performance",
+            title: "수행평가 상세",
+            metrics: [],
+            table: null,
+            points: [],
+          },
+        },
+      },
+    });
+
+    await screen.findByText("수행평가");
+    fireEvent.click(
+      within(rowOf("수행평가")).getByRole("button", { name: "진행 확인" }),
+    );
+
+    expect(
+      await screen.findByRole("dialog", { name: "수행평가 상세" }),
+    ).toBeTruthy();
+  });
+
+  it("코칭 메모를 같은 화면에서 보인다", async () => {
+    renderPage();
+
+    expect(await screen.findByText("다음 상담 때 탐구 주제 확인")).toBeTruthy();
+  });
+
+  it("읽지 못하면 안내를 보이고 메모 칸을 열지 않는다", async () => {
+    renderPage({ [SHEET_URL]: { status: 404, body: {} } });
+
+    expect(
+      await screen.findByText(
+        "종합현황표를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText("선생님 메모")).toBeNull();
+  });
+});
