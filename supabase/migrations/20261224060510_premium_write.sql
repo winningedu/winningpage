@@ -65,7 +65,7 @@ declare
   v_parent uuid;
   v_recipient uuid;
   v_note uuid;
-  v_notes uuid[] := '{}';
+  v_notes uuid[] := '{}'::uuid[];
 begin
   if p_kind is null or p_kind not in ('안내문', '정기', '옵션') or nullif(btrim(coalesce(p_item, '')), '') is null
      or (p_kind = '안내문') <> (p_round is null) then
