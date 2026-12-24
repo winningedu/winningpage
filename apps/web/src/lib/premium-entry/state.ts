@@ -83,7 +83,17 @@ export function prepareEntryRequest(request: Request): void {
   if (held && !pathname.startsWith(CONSOLE_ENTRY_PATH))
     throw new Error("진입이 바뀌는 중이라 요청을 보내지 않아요.");
   const entry = currentEntry();
-  if (!entry) return;
+  if (!entry) {
+    // 저장은 남았는데 세션 번호가 없다. 헤더 없이 보내면 컨설턴트의 것으로 처리된다.
+    if (
+      !pathname.startsWith(CONSOLE_ENTRY_PATH) &&
+      sessionStorage.getItem(STORAGE_KEY) !== null
+    ) {
+      endStudentEntry();
+      throw new Error("진입 세션 번호가 없어 요청을 보내지 않아요.");
+    }
+    return;
+  }
   const allowed = PREMIUM_ENTRY_ROUTES.some(
     (route) => route.method === request.method && route.path === pathname,
   );
