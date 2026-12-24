@@ -3,5 +3,9 @@
 
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { access } from "#api/_routes/premium/access.js";
+import { consultRequest } from "#api/_routes/premium/consult-request.js";
 
-export const premium = userFactory.createApp().route("/access", access);
+export const premium = userFactory
+  .createApp()
+  .route("/access", access)
+  .route("/consult-request", consultRequest);

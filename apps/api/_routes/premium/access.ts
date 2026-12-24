@@ -16,7 +16,7 @@ const guard = user({
 export const access = userFactory
   .createApp()
   .get("/", guard, async (c) => {
-    const result = await readPremiumAccess(c.var.supabaseAdmin, c.var.userId);
+    const result = await readPremiumAccess(c.var.supabaseAdmin, c.var.user.id);
     return c.json(result satisfies z.input<typeof premiumAccessSchema>, 200);
   })
   .all("/", methodNotAllowed("GET"));
