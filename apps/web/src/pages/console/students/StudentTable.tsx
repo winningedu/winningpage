@@ -1,5 +1,6 @@
 // W6 표(데스크톱과 태블릿). 태블릿은 표가 좁아 가로로 밀어 본다(이름 칸은 고정).
 
+import { ddayLabel } from "@/components/premium-overview/ddayLabel";
 import {
   Table,
   TableBody,
@@ -20,7 +21,6 @@ import RateCell from "@/pages/console/students/RateCell";
 import ServiceIcons from "@/pages/console/students/ServiceIcons";
 import SpecialReasons from "@/pages/console/students/SpecialReasons";
 import {
-  ddayLabel,
   gradeClassOf,
   joinedLabel,
   numberOf,
