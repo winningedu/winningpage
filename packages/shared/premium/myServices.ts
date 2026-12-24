@@ -5,6 +5,7 @@ import { serviceKeySchema } from "#shared/console/students.js";
 import { serviceProgressSchema } from "#shared/premium/serviceProgress.js";
 
 export type PremiumReport = z.output<typeof premiumReportSchema>;
+export type PremiumMyServices = z.output<typeof premiumMyServicesSchema>;
 
 export const premiumReportSchema = z.object({
   service: serviceKeySchema,
@@ -12,8 +13,6 @@ export const premiumReportSchema = z.object({
   id: z.string().nullable(),
   completedAt: z.string(),
 });
-
-export type PremiumMyServices = z.output<typeof premiumMyServicesSchema>;
 
 export const premiumMyServicesSchema = z.object({
   student: z.object({ name: z.string() }),
