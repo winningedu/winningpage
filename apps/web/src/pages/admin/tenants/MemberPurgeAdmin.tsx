@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { ContractTenantOptions } from "@winning/shared/tenants/contract.js";
 import { useEffect, useRef, useState } from "react";
 import {
   Route,
@@ -39,7 +40,6 @@ import { AdminLineSkeleton } from "@/pages/admin/shared/skeletons/AdminLineSkele
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 import { deletionDdayText, tenantToday } from "@/pages/admin/tenants/contract";
 import {
-  type ContractTenant,
   type PurgeResult,
   useContractTenants,
   useMemberPurge,
@@ -123,7 +123,7 @@ function PurgePanel({
   tenants,
 }: {
   tenantId: string;
-  tenants: ContractTenant[];
+  tenants: ContractTenantOptions["items"];
 }) {
   const previewQuery = usePurgePreview(tenantId || undefined);
   const preview = previewQuery.data ?? null;
