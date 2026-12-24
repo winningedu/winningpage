@@ -66,7 +66,9 @@ export const mentorApplications = adminFactory
   .createApp()
   .get("/", guard, validate("query", mentorApplicationListQuery), async (c) => {
     const { q, page } = c.req.valid("query");
-    const { items, total } = await readPage<Record<string, unknown>>(
+    const { items, total } = await readPage<
+      MentorApplicationList["items"][number]
+    >(
       (from, to) => applicationQuery(c.var.supabaseAdmin, q).range(from, to),
       page,
       DEFAULT_PAGE_SIZE,
@@ -75,7 +77,7 @@ export const mentorApplications = adminFactory
     return c.json({
       items: items.map(maskApplication),
       total,
-    } as MentorApplicationList);
+    } satisfies MentorApplicationList);
   })
   .all("/", methodNotAllowed("GET"))
   .get(
