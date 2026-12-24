@@ -7,6 +7,8 @@ const state = vi.hoisted(() => ({
   // 소속 기관 조회 결과. 붙잡아 두면 조회가 끝나기 전 상태가 된다.
   tenants: Promise.resolve<string[]>([]),
   rows: {} as Record<string, unknown[]>,
+  // 서버가 판정한 일반 고객 여부. 소속 조회 결과와 함께 온다.
+  general: false,
   held: {} as Record<string, Promise<void>>,
   failing: [] as string[],
 }));
@@ -39,7 +41,11 @@ vi.mock("@/lib/products", async (importOriginal) => {
       useEffect(() => {
         state.tenants.then(setIds);
       }, []);
-      return { ids: ids ?? NO_IDS, loaded: ids !== null };
+      return {
+        ids: ids ?? NO_IDS,
+        isGeneralCustomer: ids !== null && state.general,
+        loaded: ids !== null,
+      };
     },
   };
 });
@@ -89,6 +95,7 @@ function renderHome() {
 
 beforeEach(() => {
   state.tenants = Promise.resolve([]);
+  state.general = false;
   state.rows = {
     program_categories: [
       card("카드 공통1", 1, null),
@@ -176,6 +183,52 @@ describe("Home 핵심 서비스 카드 노출 대상", () => {
 
     expect(await shownCards()).toEqual(["카드 공통1"]);
   });
+
+  const HQ = "00000000-0000-0000-0000-000000000000";
+
+  test.each([
+    ["방문자와 소속 없는 회원", [], true, ["카드 본사"]],
+    ['"기타" 회원', ["t-etc"], true, ["카드 본사"]],
+    ["거래처 회원", ["t-a"], false, ["카드 A"]],
+    ["조회에 실패한 회원", [], false, []],
+  ])("본사 카드는 %s 에게 맞게 보인다", async (_name, ids, general, shown) => {
+    state.tenants = Promise.resolve(ids);
+    state.general = general;
+    state.rows.program_categories = [
+      card("카드 공통1", 1, null, null),
+      card("카드 본사", 2, null, [HQ]),
+      card("카드 A", 3, "t-a", ["t-a"]),
+    ];
+    renderHome();
+
+    await screen.findByText("카드 공통1");
+    await waitFor(async () =>
+      expect(await shownCards()).toEqual(["카드 공통1", ...shown]),
+    );
+  });
+
+  test.each([
+    ["방문자", [], true, ["카드 본사와 A"]],
+    ["A 회원", ["t-a"], false, ["카드 본사와 A"]],
+    ["다른 거래처 회원", ["t-b"], false, ["카드 B"]],
+  ])(
+    "본사와 기관을 고른 카드는 %s 에게 맞게 보인다",
+    async (_name, ids, general, shown) => {
+      state.tenants = Promise.resolve(ids);
+      state.general = general;
+      state.rows.program_categories = [
+        card("카드 공통1", 1, null, null),
+        card("카드 본사와 A", 2, "t-a", [HQ, "t-a"]),
+        card("카드 B", 3, "t-b", ["t-b"]),
+      ];
+      renderHome();
+
+      await screen.findByText("카드 공통1");
+      await waitFor(async () =>
+        expect(await shownCards()).toEqual(["카드 공통1", ...shown]),
+      );
+    },
+  );
 
   test("tenant_ids 가 있으면 tenant_id 를 보지 않는다", async () => {
     state.tenants = Promise.resolve(["t-a"]);
