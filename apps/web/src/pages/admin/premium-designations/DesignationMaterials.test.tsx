@@ -268,3 +268,26 @@ test("이전 학년도를 고르면 그 학년도의 현황을 읽는다", async
   fireEvent.click(screen.getByRole("button", { name: "다음 학년도" }));
   expect(await screen.findByText("2026학년도")).toBeInTheDocument();
 });
+
+test("회차 항목 만들기는 고른 학년도에 정기 5개를 만들고 다시 읽는다", async () => {
+  const ROUNDS = `${BASE}/students/${STUDENT}/rounds`;
+  on("POST", ROUNDS, summary(2026, made));
+  open();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "회차 항목 만들기" }),
+  );
+  expect(
+    await screen.findByText("회차를 만들었습니다 (이미 있는 회차는 건너뜀)"),
+  ).toBeInTheDocument();
+  expect(callsTo("POST", ROUNDS)[0]?.options.json).toEqual({
+    schoolYear: 2026,
+    rounds: [
+      { item: "내신결과 상담", round: 1 },
+      { item: "내신결과 상담", round: 2 },
+      { item: "내신결과 상담", round: 3 },
+      { item: "내신결과 상담", round: 4 },
+      { item: "연간 성장결과", round: 1 },
+    ],
+  });
+  await vi.waitFor(() => expect(callsTo("GET", SUMMARY)).toHaveLength(2));
+});

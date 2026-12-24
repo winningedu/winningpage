@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useMaterialSummary } from "@/components/premium-materials/api";
 import MaterialLibrary from "@/components/premium-materials/MaterialLibrary";
 import { Button } from "@/components/ui/button";
+import EnrollmentControls from "@/pages/admin/premium-designations/EnrollmentControls";
 
 const MATERIALS = "admin/premium-materials";
 
@@ -47,6 +48,12 @@ export default function DesignationMaterials({
               다음 학년도
             </Button>
           </div>
+          {canEdit ? (
+            <EnrollmentControls
+              studentId={studentId}
+              schoolYear={summary.schoolYear}
+            />
+          ) : null}
           <MaterialLibrary
             base={MATERIALS}
             studentId={studentId}

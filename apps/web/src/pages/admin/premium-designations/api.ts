@@ -17,7 +17,10 @@ import {
   designationUpdatedSchema,
   type designationUpdateSchema,
 } from "@winning/shared/premium/designation.js";
+import { PREMIUM_ITEMS } from "@winning/shared/premium/items.js";
+import { premiumMaterialSummarySchema } from "@winning/shared/premium/rounds.js";
 import type { z } from "zod";
+import { materialKeys } from "@/components/premium-materials/api";
 import { api } from "@/lib/http/client";
 import { isVersionConflict } from "@/pages/admin/premium-designations/conflict";
 
@@ -122,5 +125,25 @@ export function useReleaseDesignation(id: string) {
         .json(designationReleasedSchema),
     onSettled: () =>
       client.invalidateQueries({ queryKey: designationKeys.all }),
+  });
+}
+
+const REGULAR_ROUNDS = PREMIUM_ITEMS.filter(
+  (entry) => entry.kind === "정기",
+).flatMap(({ item, rounds }) =>
+  rounds.map((_, index) => ({ item, round: index + 1 })),
+);
+
+export function useCreateRounds(studentId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (schoolYear: number) =>
+      api
+        .post(`${BASE}/students/${studentId}/rounds`, {
+          json: { schoolYear, rounds: REGULAR_ROUNDS },
+        })
+        .json(premiumMaterialSummarySchema),
+    onSuccess: () =>
+      client.invalidateQueries({ queryKey: materialKeys.student(studentId) }),
   });
 }
