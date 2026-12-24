@@ -7,8 +7,12 @@ import {
   callsOf,
   createAdminFake,
   firstQuery,
+  queriesOn,
   type Respond,
 } from "#api/_lib/adminRoute.testkit.js";
+
+// 감사 행까지 보려고 setup 의 감사 끄기를 되돌린다.
+vi.unmock("#api/_lib/accessLog/adminWrite.js");
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
@@ -25,13 +29,36 @@ const STUDENT_ID = "11111111-1111-4111-8111-111111111111";
 let tables: Record<string, Respond> = {};
 let fake: ReturnType<typeof createAdminFake>;
 
-function setup(level: string | null = "edit") {
+function setup(level: string | null = "edit", consoleKind = "none") {
   fake = createAdminFake({
     permissions: level ? [{ resource_key: "premiumDesignations", level }] : [],
     tables,
+    rpcs: {
+      fn_console_actor: () => ({
+        data: [
+          {
+            kind: consoleKind,
+            tenant_id: consoleKind === "none" ? null : "t1",
+            teacher_id: null,
+            class_ids: [],
+            proxy_session_id: consoleKind === "hq_proxy" ? "s1" : null,
+            must_change_password: false,
+          },
+        ],
+        error: null,
+      }),
+    },
   });
   kit.admin = fake;
 }
+
+/** 응답 뒤에 적재되는 자동 감사 행. */
+const auditRow = (expected: Record<string, unknown>) =>
+  vi.waitFor(() =>
+    expect(
+      queriesOn(fake, "admin_access_logs").map((q) => argsOf(q, "insert")?.[0]),
+    ).toEqual([expect.objectContaining(expected)]),
+  );
 
 const rows =
   (data: unknown): Respond =>
@@ -134,5 +161,109 @@ describe("GET /summary 학생의 항목별 자료 요약", () => {
     setup(null);
     const res = await call("/summary");
     expect(res.status).toBe(403);
+  });
+});
+
+const REGULAR = [1, 2, 3, 4]
+  .map((round) => ({ item: "내신결과 상담", round }))
+  .concat({ item: "연간 성장결과", round: 1 });
+
+const createRounds = (rounds: unknown = REGULAR) =>
+  call("/rounds", { method: "POST", body: { schoolYear: 2031, rounds } });
+
+const writes = () =>
+  fake.queries.filter((q) =>
+    q.calls.some((c) => ["upsert", "update", "delete"].includes(c.method)),
+  );
+
+describe("POST /rounds 정기 회차 만들기 (ADM-011)", () => {
+  test("정기 5개를 넣고 이미 있는 회차는 건너뛴다. 두 번 눌러도 같다", async () => {
+    setup();
+
+    const res = await createRounds();
+    await createRounds();
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ schoolYear: 2031, items: emptyItems() });
+    const upserts = fake.queries.flatMap((q) => callsOf(q, "upsert"));
+    expect(upserts.map((c) => c.args)).toEqual(
+      Array(2).fill([
+        REGULAR.map((r) => ({
+          student_id: STUDENT_ID,
+          school_year: 2031,
+          item: r.item,
+          round: r.round,
+          status: "등록",
+        })),
+        {
+          onConflict: "student_id,school_year,item,round",
+          ignoreDuplicates: true,
+        },
+      ]),
+    );
+  });
+
+  test("만든 학생을 감사 로그에 남긴다", async () => {
+    setup();
+    await createRounds();
+    await auditRow({
+      action: "create",
+      resource_key: "premiumDesignations",
+      target_id: STUDENT_ID,
+      profile_id: "admin-1",
+    });
+  });
+
+  test.each([
+    ["상수에 없는 항목", [{ item: "공지사항", round: 1 }]],
+    ["옵션 항목", [{ item: "수시면접", round: 1 }]],
+    ["내신 5회차", [{ item: "내신결과 상담", round: 5 }]],
+    ["성장결과 2회차", [{ item: "연간 성장결과", round: 2 }]],
+    ["회차 0", [{ item: "내신결과 상담", round: 0 }]],
+    ["빈 목록", []],
+  ])("%s 는 400 이고 쓰지 않는다", async (_name, rounds) => {
+    setup();
+    const res = await createRounds(rounds);
+    expect(res.status).toBe(400);
+    expect(writes()).toEqual([]);
+  });
+
+  test.each(["view", null])("권한이 %s 면 403", async (level) => {
+    setup(level);
+    const res = await createRounds();
+    expect(res.status).toBe(403);
+    expect(writes()).toEqual([]);
+  });
+
+  test("콘솔 대행 중인 본사 관리자는 403", async () => {
+    tables.proxy_sessions = rows({ reason: "read_only" });
+    setup("edit", "hq_proxy");
+    const res = await createRounds();
+    expect(res.status).toBe(403);
+    expect(writes()).toEqual([]);
+  });
+
+  test("관리자가 아닌 선생님(컨설턴트)은 403", async () => {
+    setup();
+    const from = fake.from;
+    kit.admin = {
+      ...fake,
+      from: (table: string) =>
+        table === "profiles"
+          ? {
+              select: () => ({
+                eq: () => ({
+                  maybeSingle: async () => ({
+                    data: { role: "user" },
+                    error: null,
+                  }),
+                }),
+              }),
+            }
+          : from(table),
+    };
+    const res = await createRounds();
+    expect(res.status).toBe(403);
+    expect(writes()).toEqual([]);
   });
 });

@@ -21,6 +21,7 @@ import {
 } from "@winning/shared/premium/designation.js";
 import {
   type PremiumMaterialSummary,
+  premiumRoundsSchema,
   premiumSummaryQuery,
 } from "@winning/shared/premium/rounds.js";
 import { addAuditDetail, admin } from "#api/_lib/hono/admin.js";
@@ -45,7 +46,11 @@ import {
   updateDesignation,
 } from "#api/_lib/premium/designationWrites.js";
 import { readMaterialSummary } from "#api/_lib/premium/materialSummary.js";
-import { readPremiumSchoolYear } from "#api/_lib/premium/rounds.js";
+import { assertNotProxy } from "#api/_lib/premium/proxy.js";
+import {
+  createRounds,
+  readPremiumSchoolYear,
+} from "#api/_lib/premium/rounds.js";
 
 const PERMISSION = { key: "premiumDesignations" } as const;
 
@@ -87,6 +92,13 @@ const summaryGuard = admin({
   permission: PERMISSION,
   unhandledMessage: "자료 현황을 불러오지 못했습니다.",
   logLabel: "[admin/premium-designations/students/id/summary]",
+});
+
+// 회차와 옵션은 DB 함수가 아니라 표에 바로 써서 자동 감사 행을 남긴다.
+const roundsGuard = admin({
+  permission: PERMISSION,
+  unhandledMessage: "회차를 만들지 못했습니다.",
+  logLabel: "[admin/premium-designations/students/id/rounds]",
 });
 
 const actorOf = (userId: string, headers: Record<string, string>): Actor => ({
@@ -188,6 +200,29 @@ export const premiumDesignations = adminFactory
     },
   )
   .all("/students/:id/summary", methodNotAllowed("GET"))
+  .post(
+    "/students/:id/rounds",
+    roundsGuard,
+    validate("param", designationStudentParams),
+    validate("json", premiumRoundsSchema),
+    async (c) => {
+      const db = c.var.supabaseAdmin;
+      const { id } = c.req.valid("param");
+      const { schoolYear, rounds } = c.req.valid("json");
+      addAuditDetail(c, { targetId: id, after: { schoolYear, rounds } });
+      await assertNotProxy(db, c.var.userId as string);
+      await readPremiumSchoolYear(db, id);
+      await createRounds(db, id, schoolYear, rounds);
+      return c.json(
+        (await readMaterialSummary(
+          db,
+          id,
+          schoolYear,
+        )) satisfies PremiumMaterialSummary,
+      );
+    },
+  )
+  .all("/students/:id/rounds", methodNotAllowed("POST"))
   .get("/classes", classGuard, async (c) =>
     c.json(
       (await readClasses(c.var.supabaseAdmin)) satisfies DesignationClassList,

@@ -1,6 +1,7 @@
 // 본사의 학생 자료 요약, 회차 만들기, 옵션 등록과 해제 계약(/api/admin/premium-designations/students/:id).
 
 import { z } from "zod";
+import { PREMIUM_ITEMS } from "#shared/premium/items.js";
 
 export type PremiumMaterialSummary = z.output<
   typeof premiumMaterialSummarySchema
@@ -12,6 +13,24 @@ const schoolYear = z.number().int().positive().max(32767);
 export const premiumSummaryQuery = z.object({
   /** 비우면 프리미엄 기관의 지금 학년도다. */
   schoolYear: z.coerce.number().pipe(schoolYear).optional(),
+});
+
+// 정기 항목만, 상수의 회차 수까지.
+const regularRound = z
+  .object({ item: z.string(), round: z.int().min(1) })
+  .refine(({ item, round }) =>
+    PREMIUM_ITEMS.some(
+      (entry) =>
+        entry.kind === "정기" &&
+        entry.item === item &&
+        round <= entry.rounds.length,
+    ),
+  );
+
+/** POST /rounds 본문. 이미 있는 회차는 건너뛴다. */
+export const premiumRoundsSchema = z.object({
+  schoolYear,
+  rounds: z.array(regularRound).min(1),
 });
 
 export const premiumMaterialSummarySchema = z.object({
