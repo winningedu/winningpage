@@ -20,6 +20,7 @@ describe("resolveSiteConfig", () => {
       coupons: false,
       kakaoChatPreview: false,
       checkout: false,
+      signup: false,
     });
     expect(SITES.winning.features.premiumSite).toBe(false);
   });

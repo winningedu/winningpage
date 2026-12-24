@@ -102,7 +102,7 @@ export default function KakaoLanding() {
 
     if (step.kind === "signup") {
       // 프리미엄 사이트는 가입이 없다. 연결된 계정이 없으면 안내만 하고 로그인으로 돌려보낸다(COM-019).
-      if (site.features.premiumSite) {
+      if (!site.features.signup) {
         endStaleKakao();
         go({
           kind: "go",

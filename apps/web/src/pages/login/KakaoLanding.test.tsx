@@ -26,7 +26,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/config/site", () => ({
   site: {
     brandName: "위닝에듀",
-    features: { schoolSignup: false },
+    features: { schoolSignup: false, signup: true },
   },
 }));
 
@@ -276,10 +276,10 @@ describe("KakaoLanding 그 밖의 결과", () => {
 
 describe("KakaoLanding 프리미엄 사이트(COM-019)", () => {
   beforeAll(() => {
-    site.features.premiumSite = true;
+    site.features.signup = false;
   });
   afterAll(() => {
-    site.features.premiumSite = false;
+    site.features.signup = true;
   });
 
   it("연결된 계정이 없으면 가입 대신 안내를 띄우고 로그인으로 돌아간다", async () => {

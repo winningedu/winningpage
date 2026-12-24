@@ -27,6 +27,7 @@ describe("프리미엄 사이트 표시", () => {
       coupons: false,
       kakaoChatPreview: false,
       checkout: false,
+      signup: false,
     });
   });
 
@@ -46,9 +47,11 @@ describe("프리미엄 사이트 표시", () => {
   });
 
   it.each(["winning", "schoolmentor"])(
-    "끄면 %s 는 결제 화면을 둔다",
+    "끄면 %s 는 결제 화면과 가입을 둔다",
     async (siteKey) => {
-      expect((await loadSite(siteKey, "")).features.checkout).toBe(true);
+      const { features } = await loadSite(siteKey, "");
+
+      expect(features).toMatchObject({ checkout: true, signup: true });
     },
   );
 

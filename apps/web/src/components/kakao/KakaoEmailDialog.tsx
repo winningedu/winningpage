@@ -38,7 +38,7 @@ export default function KakaoEmailDialog({
           ))}
         </DialogDescription>
         <DialogFooter className="grid grid-flow-col auto-cols-fr gap-2">
-          {!site.features.premiumSite && (
+          {site.features.signup && (
             <button
               type="button"
               onClick={onEmailSignup}

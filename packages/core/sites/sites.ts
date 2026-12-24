@@ -45,10 +45,12 @@ export interface SiteConfig {
   features: {
     // 프리미엄(컨설팅 프로그램 6종 + 프리미엄 이용 신청)의 메뉴, 카드, 라우트 노출 여부.
     premium: boolean;
-    // 프리미엄 사이트 화면 전환. 빌드 값 VITE_PREMIUM_SITE가 켜지면 resolveSiteConfig가 덮어쓴다.
+    // 프리미엄 화면 틀(라우터, 헤더, 레이아웃, 로그인 배경)을 고를지. 빌드 값 VITE_PREMIUM_SITE가 켜지면 resolveSiteConfig가 덮어쓴다.
     premiumSite: boolean;
     // 결제 화면과 가격표로 보내는 버튼을 둘지(COM-019).
     checkout: boolean;
+    // 이 사이트에서 가입을 받을지(COM-019).
+    signup: boolean;
     // 콜멘토(메뉴, 라우트, 서비스 항목) 노출 여부.
     callmentor: boolean;
     // 화면 문구의 '위닝 ' 서비스 이름 접두어('위닝 수행평가' 등)와 '위닝 내부 기준'을 뺄지(결정 2).
@@ -180,6 +182,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
       premium: true,
       premiumSite: false,
       checkout: true,
+      signup: true,
       callmentor: true,
       stripWinningPrefix: false,
       hiddenPrograms: [],
@@ -283,6 +286,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
       premium: false,
       premiumSite: false,
       checkout: true,
+      signup: true,
       callmentor: false,
       stripWinningPrefix: true,
       hiddenPrograms: [],
@@ -331,6 +335,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
 const PREMIUM_FEATURES: Partial<SiteConfig["features"]> = {
   premiumSite: true,
   checkout: false,
+  signup: false,
   tenantServiceGate: true,
   premium: false,
   callmentor: false,

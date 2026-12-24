@@ -12,10 +12,10 @@ vi.mock("@/lib/admission/hooks", () => ({
 
 describe("프리미엄 사이트의 가입 진입", () => {
   beforeAll(() => {
-    site.features.premiumSite = true;
+    site.features.signup = false;
   });
   afterAll(() => {
-    site.features.premiumSite = false;
+    site.features.signup = true;
   });
 
   it("가입 설정이 켜져 있어도 가입 버튼을 숨긴다", () => {
