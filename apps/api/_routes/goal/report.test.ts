@@ -1,6 +1,6 @@
 // apps/api/_routes/goal/report.ts 순수 함수 검증 — advice.test.ts와 동일 방침: DB I/O가 있는 핸들러
 // 전체(openGoalSession/checkLinkedPair/buildGrowthReport 등)는 여기서 돌리지 않고,
-// 분리 가능한 순수 함수(snapshotBounds)와 요청 형식, 응답 계약, 학부모 판정을 검증한다. studentId 분기의 실제 인증·
+// 분리 가능한 순수 함수(snapshotBounds)와 요청 형식, 응답 계약, 학부모 판정을 검증한다. studentId 분기의 실제 인증,
 // 권한 게이트(본인 조회 200 / 연결된 자녀 200 / 미연결 403 NOT_LINKED)는 로컬 스택
 // QA로 확인한다(다른 goal 라우트도 같은 컨벤션 — 핸들러 단위 테스트 파일이 없다).
 

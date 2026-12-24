@@ -21,6 +21,8 @@ vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("#api/_lib/supabaseAdmin.js")>()),
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
+    // 학부모 판정은 통과로 둔다. 거짓과 실패는 reportSend.test.ts 가 본다.
+    rpc: async () => ({ data: true, error: null }),
     from(table: string) {
       const filters: Array<(row: Row) => boolean> = [];
       const builder: Record<string, unknown> = {};
