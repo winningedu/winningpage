@@ -41,6 +41,7 @@ beforeEach(() => {
           permissions: [],
         },
       ],
+      total: 2,
       resources: [],
     },
   });

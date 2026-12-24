@@ -2,6 +2,8 @@
 
 import { z } from "zod";
 import { changeReason } from "#shared/access-log/contract.js";
+import { keywordParam } from "#shared/common/keyword.js";
+import { pageParam } from "#shared/common/pagination.js";
 import {
   permissionItemSchema,
   resourceSchema,
@@ -43,8 +45,12 @@ export const roleWithPermissionsSchema = roleSchema.extend({
   permissions: z.array(permissionItemSchema),
 });
 
-/** GET /api/admin/roles 응답. 묶음마다 권한 항목을 붙이고 메뉴 목록을 함께 준다. */
+/** GET /api/admin/roles 검색 파라미터. */
+export const rolesQuery = z.object({ page: pageParam, q: keywordParam });
+
+/** GET /api/admin/roles 응답. 한 쪽의 묶음마다 권한 항목을 붙이고 메뉴 목록은 전부 준다. */
 export const rolesListSchema = z.object({
   items: z.array(roleWithPermissionsSchema),
   resources: z.array(resourceSchema),
+  total: z.number(),
 });
