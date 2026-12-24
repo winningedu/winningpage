@@ -154,3 +154,17 @@ test("생년월일, 계약 학부모, 두 동의는 골라서 보낸다", async 
     parentShareConsent: true,
   });
 });
+
+test("수정 권한이 있을 때만 목록의 새 지정 링크가 있고 새 지정 주소도 막는다", async () => {
+  on("GET", `${BASE}?page=1`, { items: [], total: 0 });
+  const view = renderDesignations(PATH);
+  expect(await screen.findByRole("link", { name: "새 지정" })).toHaveAttribute(
+    "href",
+    `${PATH}/new`,
+  );
+  view.unmount();
+
+  const { router } = renderDesignations(`${PATH}/new`, false);
+  await waitFor(() => expect(router.state.location.pathname).toBe(PATH));
+  expect(screen.queryByRole("link", { name: "새 지정" })).toBeNull();
+});
