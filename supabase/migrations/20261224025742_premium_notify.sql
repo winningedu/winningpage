@@ -5,17 +5,31 @@
 create function public.fn_premium_notify(
   p_notification_id text, p_event text, p_student uuid, p_recipient uuid, p_content text
 ) returns uuid
-language sql security definer set search_path = public, pg_temp as $$
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_active bigint;
+  v_id uuid;
+begin
+  -- 탈퇴와 겹치면 커밋 전의 값으로는 활성으로 보인다. 회원 행을 잠가 탈퇴가 끝나기를 기다린 뒤에 본다.
+  -- 같은 학생이 받는 사람이면 한 행이다.
+  perform 1 from public.profiles p where p.id in (p_student, p_recipient) order by p.id for key share;
+  select count(*) into v_active from public.profiles p
+   where p.id in (p_student, p_recipient) and p.is_active is not false;
+  if v_active < (case when p_student = p_recipient then 1 else 2 end) then
+    return null;
+  end if;
+
   insert into public.premium_notifications (recipient_id, student_id, designation_id, notification_id, content, event_key)
   select p_recipient, p_student, d.id, p_notification_id, p_content,
          p_notification_id || ':' || p_recipient || ':' || p_event
     from public.premium_designations d
    where d.student_id = p_student
-     and not exists (select 1 from public.profiles p where p.id in (p_student, p_recipient) and p.is_active is false)
    order by (d.released_at is null) desc, d.released_at desc
    limit 1
   on conflict (event_key) do nothing
-  returning id
+  returning id into v_id;
+  return v_id;
+end;
 $$;
 revoke all on function public.fn_premium_notify(text, text, uuid, uuid, text) from public, anon, authenticated;
 grant execute on function public.fn_premium_notify(text, text, uuid, uuid, text) to service_role;
