@@ -27,3 +27,8 @@ export const premiumMyServicesSchema = z.object({
   /** 완료한 리포트, 최신순. 표의 결과리포트 칸, 리포트 수, 이력이 이 목록 하나를 쓴다. */
   reports: z.array(premiumReportSchema).optional(),
 });
+
+/** GET /api/premium/children: 계약 학부모가 고를 수 있는 자녀. */
+export const premiumChildrenSchema = z.object({
+  children: z.array(z.object({ id: z.string(), name: z.string() })),
+});

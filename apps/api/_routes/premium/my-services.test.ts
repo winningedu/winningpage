@@ -1,6 +1,9 @@
 // GET /api/premium/my-services: 학생 본인과 계약 학부모의 MY서비스.
 
-import { premiumMyServicesSchema } from "@winning/shared/premium/myServices.js";
+import {
+  premiumChildrenSchema,
+  premiumMyServicesSchema,
+} from "@winning/shared/premium/myServices.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createFakeDb,
@@ -227,5 +230,46 @@ describe("GET /api/premium/my-services", () => {
     ];
 
     expect((await parsed(STUDENT_1)).renewalRequested).toBe(sent);
+  });
+});
+
+describe("GET /api/premium/children", () => {
+  async function children(userId: string) {
+    state.userId = userId;
+    const res = await app.request("/api/premium/children");
+    expect(res.status).toBe(200);
+    return premiumChildrenSchema.parse(await res.json()).children;
+  }
+
+  test("계약 학부모에게는 계약하고 연결이 승인된 자녀만 준다", async () => {
+    expect(await children("parent-1")).toEqual([
+      { id: STUDENT_1, name: "김하나" },
+    ]);
+  });
+
+  test("계약 자녀가 둘이면 이름 순서로 둘 다 준다", async () => {
+    Object.assign(db.tables.premium_designations?.[1] ?? {}, {
+      contract_parent_id: "parent-1",
+    });
+    db.tables.parent_child_links?.push({
+      parent_id: "parent-1",
+      student_id: STUDENT_2,
+      status: "approved",
+    });
+
+    expect((await children("parent-1")).map((c) => c.name)).toEqual([
+      "김하나",
+      "이두리",
+    ]);
+  });
+
+  test("학생에게는 빈 목록이다", async () => {
+    expect(await children(STUDENT_1)).toEqual([]);
+  });
+
+  test("계약 학부모가 아니면 403 이다", async () => {
+    state.userId = "parent-3";
+
+    expect((await app.request("/api/premium/children")).status).toBe(403);
   });
 });
