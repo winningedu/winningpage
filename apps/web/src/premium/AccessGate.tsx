@@ -7,6 +7,7 @@ import { useAuth } from "@/context/AuthProvider";
 import { ApiError } from "@/lib/http/client";
 import { SERVICE_PATHS } from "@/lib/premium-entry/actions";
 import { currentEntry } from "@/lib/premium-entry/state";
+import { PREMIUM_INBOX_PATH } from "@/lib/premiumPaths";
 import { CONSOLE_BASE } from "@/pages/console/menu";
 import { usePremiumAccess, useRequestConsult } from "@/premium/api";
 import Footer from "@/premium/Footer";
@@ -14,8 +15,6 @@ import Header from "@/premium/Header";
 
 // 판정 없이 여는 경로: 로그인과 비밀번호 찾기, 약관, 환불 규정, 콘솔(콘솔의 문이 따로 본다).
 const OPEN = ["/login/*", "/terms/*", "/refund/*", "/privacy/*", "/teacher/*"];
-
-const INBOX_PATH = "/premium/notifications";
 
 const BUTTON_CLASS =
   "inline-flex h-12 items-center rounded-full bg-[#0f1e4a] px-6 text-sm font-semibold text-white hover:bg-[#1c3170] disabled:opacity-50";
@@ -127,7 +126,9 @@ export default function AccessGate() {
       // 컨설턴트도 자기 알림은 본다(NOTI-007).
       // 학생 계정에 들어간 컨설턴트는 들어간 서비스의 화면만 연다. 학생으로 처리할지는 서버가 정한다.
       const entry = currentEntry();
-      const allowed = entry ? `${SERVICE_PATHS[entry.service]}/*` : INBOX_PATH;
+      const allowed = entry
+        ? `${SERVICE_PATHS[entry.service]}/*`
+        : PREMIUM_INBOX_PATH;
       return matchPath(allowed, pathname) ? (
         <Outlet />
       ) : (
