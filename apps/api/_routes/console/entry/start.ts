@@ -30,7 +30,8 @@ export const entryStart = consoleFactory
     guard,
     validate("json", premiumEntryStartRequestSchema),
     async (c) => {
-      const { supabaseAdmin: admin, userId } = c.var;
+      const { supabaseAdmin: admin } = c.var;
+      const userId = c.var.user.id;
       requireHomeroom(c.var.consoleActor);
       const { studentId, service } = c.req.valid("json");
       const { data: sessionId, error } = await admin.rpc(
