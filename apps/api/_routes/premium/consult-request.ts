@@ -10,12 +10,14 @@ import {
 import { PREMIUM_ITEMS } from "@winning/shared/premium/items.js";
 import { premiumOptionConsultSchema } from "@winning/shared/premium/rounds.js";
 import type { z } from "zod";
+import { scheduleAfterResponse } from "#api/_lib/afterResponse.js";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { idempotency } from "#api/_lib/hono/idempotency.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { premiumMember } from "#api/_lib/premium/access.js";
+import { sendPremiumNotifications } from "#api/_lib/premium/notify.js";
 import { assertOptionRequestable } from "#api/_lib/premium/optionConsult.js";
 import type { Db } from "#api/_lib/types.js";
 
@@ -61,6 +63,9 @@ async function requestConsult(db: Db, studentId: string, service: string) {
   if (error) {
     throw new Error(`fn_premium_request_consult: ${error.message}`);
   }
+  scheduleAfterResponse(() =>
+    sendPremiumNotifications(db, data[0].notification_ids),
+  );
   const body: z.input<typeof premiumConsultRequestSchema> = {
     requestId: data[0].request_id,
   };

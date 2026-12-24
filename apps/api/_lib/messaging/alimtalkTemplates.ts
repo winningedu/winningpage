@@ -26,6 +26,7 @@
 //   ⚠️ www 유무도 승인 문안 그대로다(리포트 2종은 www 있음). 임의로
 //   통일하지 말 것. 가입 축하 템플릿은 2026-08-25 재심사에서 버튼을 뺐다.
 
+import { resolveSiteConfig } from "@winning/core/sites/sites.js";
 import { siteConfigOrClosed } from "#api/_lib/site.js";
 
 // 같은 repo 를 위닝과 스쿨멘토 두 Vercel 프로젝트로 배포한다. 스쿨멘토 템플릿은 위닝 승인본에서
@@ -80,6 +81,17 @@ function v(vars: Record<string, string>, key: string): string {
     throw new Error(`알림톡 변수 '${key}' 가 비어 있습니다.`);
   }
   return String(value);
+}
+
+function premiumButton(): AlimtalkButton {
+  const url = resolveSiteConfig("winning", true).homeUrl;
+  return {
+    name: "위닝에듀 프리미엄 바로가기",
+    linkType: "WL",
+    linkTypeName: "웹링크",
+    linkMo: url,
+    linkPc: url,
+  };
 }
 
 const templates = {
@@ -410,6 +422,78 @@ ${siteBrand()} 주문의 환불을 위해 환불 받을 계좌가 필요합니�
       linkMo: `${siteWww()}/mypage?tab=payments`,
       linkPc: `${siteWww()}/mypage?tab=payments`,
     }),
+  },
+  // 프리미엄 알림 여섯 개(2026-12-24 승인 문안). 대체 문자는 없고 버튼 주소는 프리미엄 첫 화면이다.
+  premiumDesignated: {
+    codeEnv: "ALIGO_TPL_PREMIUM_DESIGNATED",
+    subject: "위닝에듀 프리미엄 회원 지정 안내",
+    build: (vars) => `안녕하세요, 위닝에듀 프리미엄입니다.
+
+${v(vars, "학생명")} 학생이 위닝에듀 프리미엄 회원으로 지정되었습니다.
+
+■ 이용 기간
+${v(vars, "시작일")}부터 ${v(vars, "종료일")}까지
+
+위닝에듀 계정으로 로그인해 이용하실 수 있습니다.`,
+    button: premiumButton,
+  },
+
+  premiumEnding: {
+    codeEnv: "ALIGO_TPL_PREMIUM_PERIOD_ENDING",
+    subject: "위닝에듀 프리미엄 이용 종료 예정 안내",
+    build: (vars) => `안녕하세요, 위닝에듀 프리미엄입니다.
+
+${v(vars, "학생명")} 학생의 위닝에듀 프리미엄 이용 기간이 ${v(vars, "남은일수")}일 남았습니다.
+
+■ 이용 종료일
+${v(vars, "종료일")}
+
+재등록 상담은 학생 계정의 MY서비스에서 요청하실 수 있습니다.`,
+    button: premiumButton,
+  },
+
+  premiumGuide: {
+    codeEnv: "ALIGO_TPL_PREMIUM_GUIDE",
+    subject: "학교 안내문 등록 안내",
+    build: (vars) => `안녕하세요, 위닝에듀 프리미엄입니다.
+
+${v(vars, "학생명")} 학생의 ${v(vars, "서비스명")} 안내문이 등록되었습니다.
+
+담당 컨설턴트가 안내문을 확인하고 준비를 시작합니다.`,
+    button: premiumButton,
+  },
+
+  premiumReport: {
+    codeEnv: "ALIGO_TPL_PREMIUM_REPORT",
+    subject: "리포트 자료 등록 안내",
+    build: (vars) => `안녕하세요, 위닝에듀 프리미엄입니다.
+
+${v(vars, "학생명")} 학생의 ${v(vars, "리포트명")} 자료가 등록되었습니다.
+
+위닝에듀 프리미엄에 로그인해 확인하실 수 있습니다.`,
+    button: premiumButton,
+  },
+
+  premiumConsult: {
+    codeEnv: "ALIGO_TPL_PREMIUM_CONSULT",
+    subject: "상담 요청 접수 안내",
+    build: (vars) => `안녕하세요, 위닝에듀 프리미엄입니다.
+
+${v(vars, "학생명")} 학생이 상담을 요청했습니다.
+
+■ 상담 항목
+${v(vars, "상담항목")}
+
+확인 후 학생에게 연락 부탁드립니다.`,
+  },
+
+  premiumConsultantChanged: {
+    codeEnv: "ALIGO_TPL_PREMIUM_CONSULTANT_CHANGED",
+    subject: "담당 컨설턴트 변경 안내",
+    build: (vars) => `안녕하세요, 위닝에듀 프리미엄입니다.
+
+${v(vars, "학생명")} 학생의 담당 컨설턴트가 ${v(vars, "컨설턴트명")} 컨설턴트로 변경되었습니다.`,
+    button: premiumButton,
   },
 } satisfies Record<string, AlimtalkTemplate>;
 

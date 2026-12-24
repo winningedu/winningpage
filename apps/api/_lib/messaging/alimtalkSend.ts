@@ -28,6 +28,9 @@ import {
 
 const HIDDEN = "(비공개)";
 
+/** 벤더 응답을 못 받고 끊긴 발송의 이력 문구. 거절과 달리 알림톡이 갔을 수 있다. */
+export const TIMEOUT_MESSAGE = "벤더 응답 시간 초과, 보냈을 수 있음";
+
 /** 템플릿의 비밀 변수 값을 (비공개)로 바꾸는 함수. 로그 행, meta, 돌려주는 사유에 쓴다. */
 function secretMasker(
   templateKey: AlimtalkTemplateKey,
@@ -55,6 +58,7 @@ export async function sendAndLog({
   variables,
   dedupeKey,
   meta = {},
+  logNoPhone = false,
 }: {
   supabaseAdmin: SupabaseClient;
   templateKey: AlimtalkTemplateKey;
@@ -67,9 +71,11 @@ export async function sendAndLog({
    */
   dedupeKey?: string | null;
   meta?: Record<string, unknown>;
+  /** 번호가 없으면 건너뛰지 않고 실패 이력을 남긴다(프리미엄 알림). */
+  logNoPhone?: boolean;
 }): Promise<AlimtalkSendOutcome> {
   const to = String(phone || "").replace(/[^0-9]/g, "");
-  if (!to) {
+  if (!to && !logNoPhone) {
     return { status: "skipped", reason: "no_phone" };
   }
 
@@ -94,9 +100,11 @@ export async function sendAndLog({
   let thrown: string | null = null;
 
   try {
+    if (!to) throw new Error("휴대폰 번호 없음");
     result = await sendTemplateMessage({ phone: to, templateKey, variables });
   } catch (error) {
-    thrown = (error as Error).message;
+    const { name, message } = error as Error;
+    thrown = name === "TimeoutError" ? TIMEOUT_MESSAGE : message;
   }
 
   const ok = Boolean(result?.ok);

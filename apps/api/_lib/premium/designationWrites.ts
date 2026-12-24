@@ -12,12 +12,14 @@ import {
   PREMIUM_DESIGNATION_CODE,
 } from "@winning/shared/premium/designation.js";
 import type { z } from "zod";
+import { scheduleAfterResponse } from "#api/_lib/afterResponse.js";
 import { retryOnDeadlock } from "#api/_lib/db/retryOnDeadlock.js";
 import { ProblemError } from "#api/_lib/hono/problem.js";
 import {
   designationProblem,
   restoreReason,
 } from "#api/_lib/premium/designationErrors.js";
+import { sendDesignationNotifications } from "#api/_lib/premium/notify.js";
 import type { Actor } from "#api/_lib/premium/types.js";
 
 // "오늘"은 지정에 적은 시간대의 날짜다. 모르는 시간대는 DB 함수가 거절한다.
@@ -60,6 +62,7 @@ export async function designate(
     p_parent_share_consent: input.parentShareConsent,
   });
   if (error) throw designationProblem(error);
+  scheduleAfterResponse(() => sendDesignationNotifications(db, data));
   return { id: data };
 }
 
