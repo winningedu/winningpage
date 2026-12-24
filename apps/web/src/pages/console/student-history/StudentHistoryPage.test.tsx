@@ -1194,17 +1194,37 @@ describe("W13b 학생 정보 직접 변경", () => {
         .getAllByRole("option")
         .map((o) => o.textContent);
 
-    it("학년이 없는 학생에게는 반을 하나도 보이지 않고 다학년 반도 권하지 않는다", async () => {
-      const { dialog } = await openDirect(
-        withMixed({
-          grade: null,
-          classId: null,
-          className: null,
-          number: null,
-        }),
+    const gradeOptions = (dialog: HTMLElement) =>
+      within(within(dialog).getByLabelText("새 학년"))
+        .getAllByRole("option")
+        .map((o) => o.textContent);
+
+    it("학년이 없는 학생은 학년 없음으로 두고 편집 창과 같은 반 목록에서 옮긴다", async () => {
+      const { calls, dialog } = await openDirect(
+        withMixed({ grade: null, classId: "cm", className: "다" }),
       );
 
-      expect(classOptions(dialog)).toEqual(["선택"]);
+      expect(gradeOptions(dialog)[0]).toBe("학년 없음");
+      expect(
+        (within(dialog).getByLabelText("새 학년") as HTMLSelectElement).value,
+      ).toBe("");
+      expect(classOptions(dialog)).toEqual(["선택", "3반", "다반"]);
+      setNumber(dialog, "7");
+      setReason(dialog, "번호 변경");
+      fireEvent.click(saveButton(dialog));
+      await waitFor(() =>
+        expect(calls.find((c) => c.key === PATCH)?.body).toMatchObject({
+          grade: null,
+          classId: "cm",
+          number: 7,
+        }),
+      );
+    });
+
+    it("학년이 있는 학생에게는 학년 없음을 두지 않는다", async () => {
+      const { dialog } = await openDirect(withMixed({}));
+
+      expect(gradeOptions(dialog)).not.toContain("학년 없음");
     });
 
     it("다학년 반의 학생이 학년만 고치면 고른 반을 그대로 둔다", async () => {

@@ -58,6 +58,9 @@ const SIGNAL: Record<Signal, { label: string; tone: ChipTone }> = {
 };
 
 const GRADE_ORDER = SCHOOL_GRADES;
+// 학년이 없는 학생(프리미엄 회원)을 고르는 선택지 값. 빈 값은 선택 전이라 따로 둔다.
+const NO_GRADE = "none";
+const gradeValueOf = (s: PickerStudent) => s.grade ?? NO_GRADE;
 
 const CARD =
   "flex flex-col gap-5 rounded-2xl bg-goal-cardTone-neutral px-5 py-6 md:px-8 md:py-7";
@@ -82,7 +85,9 @@ function StudentPicker({
 }: StudentPickerProps) {
   const gradeLabel = useGradeLabel();
   const [draft, setDraft] = useState(q);
-  const grades = GRADE_ORDER.filter((g) => students.some((s) => s.grade === g));
+  const grades = [...GRADE_ORDER, NO_GRADE].filter((g) =>
+    students.some((s) => gradeValueOf(s) === g),
+  );
   const classes = new Map<string, PickerStudent>();
   for (const s of students) {
     if (s.grade === selected?.grade && s.classId && !classes.has(s.classId)) {
@@ -101,10 +106,13 @@ function StudentPicker({
     <div className="flex flex-wrap items-center gap-3 px-4 pb-6 md:px-8 lg:px-12">
       <FilterSelect
         label="학년"
-        value={selected?.grade ?? ""}
-        options={grades.map((g) => ({ value: g, label: gradeLabel(g) }))}
+        value={selected ? gradeValueOf(selected) : ""}
+        options={grades.map((g) => ({
+          value: g,
+          label: g === NO_GRADE ? "학년 없음" : gradeLabel(g),
+        }))}
         onChange={(grade) => {
-          const id = firstOf((s) => s.grade === grade);
+          const id = firstOf((s) => gradeValueOf(s) === grade);
           if (id) onPick(id);
         }}
       />

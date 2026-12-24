@@ -26,7 +26,8 @@ import type { ConsoleActor } from "#api/_lib/console/types.js";
 
 export interface ScopedStudent {
   studentId: string;
-  grade: string;
+  /** 프리미엄 회원만 비어 있을 수 있다(그 밖의 기관은 반이 있으면 학년이 있다). */
+  grade: string | null;
   classId: string;
   className: string;
   groupId: string | null;
@@ -149,8 +150,9 @@ export async function loadScopedStudents(
   const students: ScopedStudent[] = [];
   for (const row of rows) {
     const cls = row.class_id ? classes.get(row.class_id) : undefined;
-    if (!row.grade || !cls) continue;
-    if (filter.grades && !filter.grades.includes(row.grade)) continue;
+    if (!cls) continue;
+    if (filter.grades && !(row.grade && filter.grades.includes(row.grade)))
+      continue;
     const extraClassIds = extraByStudent.get(row.student_id) ?? [];
     // 주 학급에서 맞지 않아도 추가 반의 학년이 맞으면 보인다.
     if (

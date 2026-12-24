@@ -214,6 +214,22 @@ describe("GET /api/console/service-status (diagnosis)", () => {
     ]);
   });
 
+  test("a user without a grade (premium member) is listed with grade null", async () => {
+    const enrolled = kit.state.rows.student_enrollments;
+    kit.state.rows.student_enrollments = (f) =>
+      ((enrolled?.(f) ?? []) as Record<string, unknown>[]).map((e) =>
+        e.student_id === "s2" ? { ...e, grade: null } : e,
+      );
+
+    const res = await get();
+
+    const body = serviceStatusResponseSchema.parse(res.body);
+    expect(body.items.map((i) => [i.studentId, i.grade])).toEqual([
+      ["s1", "고2"],
+      ["s2", null],
+    ]);
+  });
+
   test("school admin sees the whole tenant with masked names", async () => {
     kit.state.actor = schoolAdminActor();
 

@@ -25,7 +25,12 @@ import Notice from "@/pages/console/Notice";
 import { SAVE_FAILED_MESSAGE } from "@/pages/console/passwordRule";
 import TextField from "@/pages/console/TextField";
 import { useToast } from "@/pages/console/Toast";
-import { studentGradesOf, useClasses } from "@/pages/console/useClasses";
+import {
+  studentClassesOf,
+  studentGradesOf,
+  studentGroupsOf,
+  useClasses,
+} from "@/pages/console/useClasses";
 import { useGradeLabel } from "@/pages/console/useConsoleMe";
 
 interface DirectChangeDialogProps {
@@ -115,22 +120,6 @@ export default function DirectChangeDialog({
   };
 
   const options = classes.data ?? [];
-  const groups = new Map<string, string>();
-  for (const c of options) {
-    if (
-      grade !== "" &&
-      (c.grade === null || c.grade === grade) &&
-      c.groupId &&
-      c.groupName
-    )
-      groups.set(c.groupId, c.groupName);
-  }
-  const classOptions = options.filter(
-    (c) =>
-      grade !== "" &&
-      (c.grade === null || c.grade === grade) &&
-      (c.groupId ?? "") === groupId,
-  );
 
   const changed =
     grade !== initial.grade ||
@@ -206,10 +195,16 @@ export default function DirectChangeDialog({
                 variant="stacked"
                 label="새 학년"
                 value={grade}
-                options={studentGradesOf(options).map((g) => ({
-                  value: g,
-                  label: gradeLabel(g),
-                }))}
+                options={[
+                  // 학년 없음은 처음부터 비어 있는 학생에게만. 한 번 채운 학년은 창에서 비우지 않는다.
+                  ...(initial.grade === ""
+                    ? [{ value: "", label: "학년 없음" }]
+                    : []),
+                  ...studentGradesOf(options).map((g) => ({
+                    value: g,
+                    label: gradeLabel(g),
+                  })),
+                ]}
                 onChange={changeGrade}
               />
               <FilterSelect
@@ -218,7 +213,10 @@ export default function DirectChangeDialog({
                 value={groupId}
                 options={[
                   { value: "", label: "그룹 없음" },
-                  ...[...groups].map(([value, label]) => ({ value, label })),
+                  ...studentGroupsOf(options, grade).map((g) => ({
+                    value: g.id,
+                    label: g.name,
+                  })),
                 ]}
                 onChange={(next) => {
                   setGroupId(next);
@@ -231,7 +229,7 @@ export default function DirectChangeDialog({
                 value={classId}
                 options={[
                   NONE,
-                  ...classOptions.map((c) => ({
+                  ...studentClassesOf(options, grade, groupId).map((c) => ({
                     value: c.id,
                     label: `${c.name}반`,
                   })),
