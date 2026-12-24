@@ -308,9 +308,12 @@ export async function sendConsultantChangeNotifications(
  * 지금의 계약 학부모이고 연결이 승인 상태여야 한다. 자료 알림(N-04, N-06)은 선택 동의와
  * 자료 열람과 같은 학부모 판정(자료를 만든 때 기준)도 통과해야 한다.
  */
-async function parentMayReceive(db: SupabaseClient, row: Target) {
+async function mayStillReceive(db: SupabaseClient, row: Target) {
   // 상담 요청(N-07)의 받는 사람은 컨설턴트와 본사 관리자다.
-  if (row.recipient_id === row.student_id || row.notification_id === "N-07") {
+  if (row.notification_id === "N-07") return true;
+  const isStudent = row.recipient_id === row.student_id;
+  // 학생은 지정 관련 알림만 지정이 해제되면 막는다.
+  if (isStudent && !["N-01", "N-03", "N-13"].includes(row.notification_id)) {
     return true;
   }
   const designation = await readOne<{
@@ -323,13 +326,9 @@ async function parentMayReceive(db: SupabaseClient, row: Target) {
     "contract_parent_id, parent_share_consent, released_at",
     row.designation_id,
   );
-  if (
-    !designation ||
-    designation.released_at ||
-    designation.contract_parent_id !== row.recipient_id
-  ) {
-    return false;
-  }
+  if (!designation || designation.released_at) return false;
+  if (isStudent) return true;
+  if (designation.contract_parent_id !== row.recipient_id) return false;
   const link = await mustRead(
     db
       .from("parent_child_links")
@@ -413,7 +412,7 @@ export async function resendPremiumNotification(
     ({ dedupe_key }) =>
       dedupe_key === eventKey || dedupe_key?.startsWith(`${eventKey}:resend:`),
   );
-  if (alreadySent || !(await parentMayReceive(db, row))) return "not_allowed";
+  if (alreadySent || !(await mayStillReceive(db, row))) return "not_allowed";
   const outcome = await sendRow(db, row, `${eventKey}:resend:${Date.now()}`);
   return outcome?.status === "sent" ? "sent" : "failed";
 }
