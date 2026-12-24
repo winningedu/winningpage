@@ -200,3 +200,97 @@ race "$(delete_account "$p")" "$(designate "$s" "'$p'")"
 expect '학부모 탈퇴 중의 지정' "$second_status" ok
 expect '탈퇴한 학부모의 지정 알림' "$(notified "$p" N-01)" 0
 expect '학생의 지정 알림' "$(notified "$s" N-01)" 1
+
+# 자료, 학생 계정 진입, 상담 요청을 쓰는 함수.
+sql "insert into public.admin_members (profile_id, status) values ('$admin', 'active')" >/dev/null
+
+round_of() {
+  sql "insert into public.premium_rounds (student_id, school_year, item, round, status)
+    values ('$1', 2026, '수학', 1, '등록') returning id"
+}
+add_material() {
+  echo "select * from public.fn_premium_add_material('$admin', null, '$1', '정기', '$2', '수학', 'a.pdf', 'race/$run/$3', 10, 'pdf')"
+}
+count_of() { sql "select count(*) from $1"; }
+
+s=$(student material_twice)
+sql "$(designate "$s")" >/dev/null
+r=$(round_of "$s")
+race "$(add_material "$s" "$r" twice)" "$(add_material "$s" "$r" twice)"
+expect '같은 저장 경로 동시 등록의 둘째' "$second_status" ok
+expect '자료 행' "$(count_of "public.premium_materials where student_id = '$s'")" 1
+expect '자료 알림 행' "$(count_of "public.premium_notifications where student_id = '$s' and notification_id = 'N-06'")" 1
+expect '자료 등록 로그' "$(count_of "public.admin_access_logs where target_id = '$s' and action = 'premium_material_upload'")" 1
+
+release_round() { echo "update public.premium_rounds set status = '해제' where id = '$1'"; }
+s=$(student round_released)
+sql "$(designate "$s")" >/dev/null
+r=$(round_of "$s")
+race "$(release_round "$r")" "$(add_material "$s" "$r" released)"
+expect '회차 해제 중의 자료 등록' "$second_status" WC190
+expect '해제된 회차의 새 자료' "$(count_of "public.premium_materials where student_id = '$s'")" 0
+
+s=$(student round_add_first)
+sql "$(designate "$s")" >/dev/null
+r=$(round_of "$s")
+race "$(add_material "$s" "$r" first)" "$(release_round "$r")"
+expect '자료 등록 중의 회차 해제는 기다렸다 된다' "$second_status" ok
+
+# C1 담당 컨설턴트에 계정을 붙인다.
+consultant=$(mk_user consultant null)
+sql "update public.teachers set profile_id = '$consultant', login_id = (select code from public.tenants where id = '$premium') || 'AAAAAA'
+  where tenant_id = '$premium' and name = '컨설턴트'" >/dev/null
+
+# 해제와 겹친 담당의 자료 등록은 기다린 뒤의 담당 여부로 판정한다.
+s=$(student material_after_release)
+sql "$(designate "$s")" >/dev/null
+d=$(designation "$s")
+r=$(round_of "$s")
+race "$(release "$d")" "select * from public.fn_premium_add_material('$consultant', null, '$s', '정기', '$r', '수학', 'a.pdf', 'race/$run/moved', 10, 'pdf')"
+expect '해제 중의 담당 자료 등록' "$second_status" 42501
+expect '옛 담당의 자료 행' "$(count_of "public.premium_materials where student_id = '$s'")" 0
+
+entry_start() { echo "select public.fn_premium_entry_start('$consultant', null, '$1', '수행평가')"; }
+s=$(student entry_first)
+s2=$(student entry_second)
+sql "$(designate "$s")" >/dev/null
+sql "$(designate "$s2")" >/dev/null
+race "$(entry_start "$s")" "$(entry_start "$s2")"
+expect '같은 컨설턴트의 동시 시작 둘째' "$second_status" ok
+expect '열린 진입 세션' "$(count_of "public.premium_entry_sessions where consultant_id = '$consultant' and ended_at is null")" 1
+expect '나중 학생이 열림' "$(count_of "public.premium_entry_sessions where student_id = '$s2' and ended_at is null")" 1
+expect '먼저 세션은 replaced' "$(sql "select end_reason from public.premium_entry_sessions where student_id = '$s'")" replaced
+
+# 컨설턴트 계정 삭제와 진입 시작/끝이 겹쳐도 교착 없이 둘 다 끝난다.
+# 첫 접속은 삭제 함수의 첫 단계인 회원 행 잠금을 쥔 채 쉬었다가 삭제를 이어 간다.
+for how in end start; do
+  consultant=$(mk_user "consultant-$how" null)
+  sql "update public.teachers set profile_id = '$consultant', login_id = (select code from public.tenants where id = '$premium') || 'AAAAAA'
+    where tenant_id = '$premium' and name = '컨설턴트'" >/dev/null
+  s=$(student "consultant_leaves_$how")
+  sql "$(designate "$s")" >/dev/null
+  sql "$(entry_start "$s")" >/dev/null
+  if [[ $how == end ]]; then
+    second="select public.fn_premium_entry_end('$consultant', null)" want=ok
+  else
+    second=$(entry_start "$s") want=42501
+  fi
+  race "select 1 from public.profiles where id = '$consultant' for update; select pg_sleep(1); $(delete_account "$consultant")" "$second"
+  expect "컨설턴트 삭제 중의 진입 $how" "$second_status" "$want"
+  expect '삭제한 컨설턴트의 열린 세션' "$(count_of "public.premium_entry_sessions where consultant_id = '$consultant' and ended_at is null")" 0
+done
+
+request_consult() { echo "select * from public.fn_premium_request_consult('$1', '수행평가', 'race $run')"; }
+requests_of() { count_of "public.premium_consult_requests where message = 'race $run' and $1"; }
+
+s=$(student consult_leaving)
+sql "$(designate "$s")" >/dev/null
+race "$(delete_account "$s")" "$(request_consult "$s")"
+expect '학생 탈퇴 중의 상담 요청' "$second_status" WC190
+expect '탈퇴한 학생의 요청 행' "$(requests_of true)" 0
+
+s=$(student consult_first)
+sql "$(designate "$s")" >/dev/null
+race "$(request_consult "$s")" "$(delete_account "$s")"
+expect '상담 요청 중의 학생 탈퇴는 기다렸다 된다' "$second_status" ok
+expect '탈퇴한 학생에게 남은 알림' "$(count_of "public.premium_notifications where recipient_id = '$s'")" 0
