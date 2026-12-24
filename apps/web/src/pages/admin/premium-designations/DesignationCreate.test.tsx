@@ -71,8 +71,7 @@ const fill = (label: string | RegExp, value: string) =>
 const save = () => screen.getByRole("button", { name: "지정" });
 
 async function pickStudent() {
-  fill("학생 검색", "김");
-  fireEvent.click(screen.getByRole("button", { name: "검색" }));
+  fill(/학생 검색/, "김");
   fireEvent.click(await screen.findByRole("button", { name: /김지원/ }));
   await screen.findByRole("option", { name: /A반/ });
 }
@@ -89,6 +88,30 @@ beforeEach(() => resetApi());
 afterEach(() => {
   cleanup();
   toast.close();
+});
+
+test("검색어는 입력이 300 ms 멈춘 뒤에 보내고 무엇을 찾는지 적는다", async () => {
+  setup("고1");
+  fill("학생 검색(이름, 휴대폰 뒤 4자리)", "김");
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(callsTo("GET", `${BASE}/students?q=%EA%B9%80`)).toHaveLength(0);
+
+  await screen.findByRole("button", { name: /김지원/ });
+  expect(callsTo("GET", `${BASE}/students?q=%EA%B9%80`)).toHaveLength(1);
+});
+
+test("첫 검색에만 스켈레톤을 보이고 다음 결과가 올 때까지 앞 결과를 흐리게 둔다", async () => {
+  setup("고1");
+  on("GET", `${BASE}/students?q=%EB%B0%95`, () => new Promise(() => {}));
+  fill(/학생 검색/, "김");
+  expect(
+    await screen.findByRole("status", { name: "회원을 검색하는 중입니다." }),
+  ).toBeInTheDocument();
+  const found = await screen.findByRole("button", { name: /김지원/ });
+  fill(/학생 검색/, "박");
+
+  await waitFor(() => expect(found.closest(".opacity-60")).not.toBeNull());
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
 });
 
 test("학년이 비어 있으면 고르기 전에는 저장되지 않는다", async () => {

@@ -46,6 +46,7 @@ export function useStudentSearch(q: string) {
   return useQuery({
     queryKey: designationKeys.students(q),
     enabled: q !== "",
+    placeholderData: keepPreviousData,
     queryFn: ({ signal }) =>
       api
         .get(`${BASE}/students?q=${encodeURIComponent(q)}`, { signal })

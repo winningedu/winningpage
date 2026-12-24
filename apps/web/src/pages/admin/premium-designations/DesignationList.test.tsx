@@ -68,3 +68,26 @@ test("쪽 번호는 주소에 두고, 범위를 넘으면 1쪽으로 간다", as
   await waitFor(() => expect(callsTo("GET", `${BASE}?page=2`)).toHaveLength(1));
   expect(router.state.location.search).toBe("?page=2");
 });
+
+test("처음 열 때만 스켈레톤을 보이고 다음 쪽이 올 때까지 앞 쪽을 흐리게 둔다", async () => {
+  on("GET", `${BASE}?page=1`, { items: [item], total: 21 });
+  on("GET", `${BASE}?page=2`, () => new Promise(() => {}));
+  renderDesignations();
+  expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
+
+  const row = await rowOf("김지원");
+  expect(row.closest(".opacity-60")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "2페이지" }));
+
+  await waitFor(() => expect(row.closest(".opacity-60")).not.toBeNull());
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+});
+
+test("지정이 하나도 없으면 알린다", async () => {
+  on("GET", `${BASE}?page=1`, { items: [], total: 0 });
+  renderDesignations();
+
+  expect(
+    await screen.findByText("지정한 회원이 없습니다."),
+  ).toBeInTheDocument();
+});
