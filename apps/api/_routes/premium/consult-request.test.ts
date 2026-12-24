@@ -340,4 +340,37 @@ describe("POST /api/premium/consult-request/option", () => {
       expect((await requestOption("student-1", "수시면접")).status).toBe(201);
     },
   );
+
+  test("P14 학부모는 403 이고 쓰지 않는다", async () => {
+    expect((await requestOption("parent-1", "수시면접")).status).toBe(403);
+    expect(writes).toEqual([]);
+  });
+
+  test("P14 이용 기간이 끝난 학생은 403 이고 쓰지 않는다", async () => {
+    db.rpcs.fn_premium_in_period = () => false;
+    expect(await requestOption("student-1", "수시면접")).toMatchObject({
+      status: 403,
+      body: { code: "PREMIUM_ENDED" },
+    });
+    expect(writes).toEqual([]);
+  });
+
+  test("P14 같은 키와 새 키의 재전송 모두 요청은 하나다", async () => {
+    await requestOption("student-1", "수시면접");
+    expect((await requestOption("student-1", "수시면접")).body).toEqual({
+      requestId: 1,
+    });
+    expect(await requestOption("student-1", "수시면접", "k-2")).toMatchObject({
+      status: 409,
+      body: { code: "PREMIUM_CONSULT_ALREADY_SENT" },
+    });
+    expect(writes).toHaveLength(1);
+  });
+
+  test("P14 옵션이 아닌 항목은 400 이다", async () => {
+    expect((await requestOption("student-1", "내신결과 상담")).status).toBe(
+      400,
+    );
+    expect(writes).toEqual([]);
+  });
 });
