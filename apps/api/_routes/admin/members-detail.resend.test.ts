@@ -163,11 +163,29 @@ describe("POST /api/admin/members/:id/messages/:logId/resend", () => {
     expect(kit.fetch).not.toHaveBeenCalled();
   });
 
-  test("템플릿 코드가 비면 보내지 않고 이력도 없이 500 이다", async () => {
+  test("템플릿 코드가 비면 보내지 않고 이력도 없이 이유를 말하는 409 이다", async () => {
     vi.stubEnv("ALIGO_TPL_PREMIUM_GUIDE", "");
 
-    expect((await resend(1)).status).toBe(500);
+    const r = await resend(1);
 
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({ code: "RESEND_NOT_ALLOWED" });
+    expect(JSON.stringify(r.body)).toContain("템플릿 코드");
+
+    expect(kit.fetch).not.toHaveBeenCalled();
+    expect(logs()).toHaveLength(6);
+  });
+
+  test("받는 사람의 휴대폰이 없으면 이력 없이 이유를 말하는 409 이다", async () => {
+    for (const profile of kit.db.tables.profiles ?? []) {
+      if (profile.id === MEMBER_ID) profile.phone = null;
+    }
+
+    const r = await resend(1);
+
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({ code: "RESEND_NOT_ALLOWED" });
+    expect(JSON.stringify(r.body)).toContain("휴대폰 번호가 없어");
     expect(kit.fetch).not.toHaveBeenCalled();
     expect(logs()).toHaveLength(6);
   });

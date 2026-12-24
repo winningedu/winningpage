@@ -212,6 +212,7 @@ async function sendRow(
       ...(await variables(db, event, row)),
     },
     dedupeKey,
+    logNoPhone: true,
   });
 }
 
@@ -367,7 +368,9 @@ export async function resendPremiumNotification(
   db: SupabaseClient,
   memberId: string,
   logId: number,
-): Promise<"sent" | "not_found" | "not_allowed" | "failed"> {
+): Promise<
+  "sent" | "not_found" | "not_allowed" | "no_template" | "no_phone" | "failed"
+> {
   const log = await mustRead<{
     template_key: string;
     status: string;
@@ -392,10 +395,8 @@ export async function resendPremiumNotification(
       .maybeSingle(),
     "premium_notifications",
   );
-  if (
-    !row ||
-    NOTIFICATIONS[row.notification_id]?.templateKey !== log.template_key
-  ) {
+  const templateKey = row && NOTIFICATIONS[row.notification_id]?.templateKey;
+  if (!row || !templateKey || templateKey !== log.template_key) {
     return "not_found";
   }
   // 같은 알림이 원본이든 재발송이든 한 번 갔으면 다시 보내지 않는다.
@@ -413,6 +414,9 @@ export async function resendPremiumNotification(
       dedupe_key === eventKey || dedupe_key?.startsWith(`${eventKey}:resend:`),
   );
   if (alreadySent || !(await mayStillReceive(db, row))) return "not_allowed";
+  // 보낼 수 없는 이유를 알려 준다. 이력은 남기지 않는다.
+  if (!getEnv(ALIMTALK_TEMPLATES[templateKey].codeEnv)) return "no_template";
+  if (!(await phoneFor(db, row))?.replace(/[^0-9]/g, "")) return "no_phone";
   const outcome = await sendRow(db, row, `${eventKey}:resend:${Date.now()}`);
   return outcome?.status === "sent" ? "sent" : "failed";
 }

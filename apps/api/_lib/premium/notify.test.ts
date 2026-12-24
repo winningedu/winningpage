@@ -179,6 +179,23 @@ describe("자료 알림(N-04, N-06)", () => {
     expect(logs).toEqual([]);
   });
 
+  test("받는 사람의 휴대폰이 없으면 보내지 않고 번호가 없다는 실패 이력을 남긴다", async () => {
+    db.tables.profiles = [{ id: STUDENT, name: "김하늘", phone: null }];
+
+    await sendPremiumNotifications(client(), ["n2"]);
+
+    expect(outbound.fetch).not.toHaveBeenCalled();
+    expect(logs).toMatchObject([
+      {
+        profile_id: PARENT,
+        phone: "",
+        status: "failed",
+        provider_message: "휴대폰 번호 없음",
+        dedupe_key: `N-04:${PARENT}:material-1`,
+      },
+    ]);
+  });
+
   test("변수가 비면 보내지 않고 실패 이력만 남긴다", async () => {
     db.tables.profiles = [{ id: STUDENT, name: null, phone: "01000000001" }];
 
