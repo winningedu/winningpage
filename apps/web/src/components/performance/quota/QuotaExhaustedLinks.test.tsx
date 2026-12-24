@@ -1,3 +1,4 @@
+import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -62,4 +63,24 @@ describe("회차 소진 안내의 이용권 구매 클릭 이벤트", () => {
       location: "chat_card",
     });
   });
+});
+
+describe("회차 소진 안내의 본 사이트 기관 거부", () => {
+  it.each([
+    ["배너", QuotaExhaustedBanner],
+    ["카드", QuotaExhaustedCard],
+  ] as const)(
+    "%s 는 사유가 있으면 기관 문구만 보이고 링크가 없다",
+    (_, Quota) => {
+      const { container } = render(
+        <MemoryRouter>
+          <Quota tenantReason="term_cap" />
+        </MemoryRouter>,
+      );
+      expect(container).toHaveTextContent(
+        "이번 학기 이용 횟수를 모두 썼어요. 선생님께 문의해 주세요.",
+      );
+      expect(container.querySelector("a")).toBeNull();
+    },
+  );
 });

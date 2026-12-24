@@ -1,7 +1,10 @@
 import InlineCard from "@/components/performance/chat/InlineCard";
-import { site } from "@/config/site";
 import { trackEvent } from "@/lib/analytics";
-import { type TenantBlockReason, tenantBlockMessage } from "@/lib/tenantBlock";
+import {
+  isTenantBlock,
+  type TenantBlockReason,
+  tenantBlockMessage,
+} from "@/lib/tenantBlock";
 
 /**
  * @param {string|null} [planEndsAt] 409 응답이 함께 준 이용권 만료일(ISO). **제안** — §5.20
@@ -105,7 +108,7 @@ export default function QuotaExhaustedCard({
   const endsAtText = formatPlanEndsAt(planEndsAt);
 
   // 스쿨멘토는 이용권을 사지 않는다(결정 99). 기관 한도 문구만 보이고 구매 링크를 두지 않는다.
-  if (site.features.tenantServiceGate) {
+  if (isTenantBlock(tenantReason)) {
     return (
       <InlineCard className="pb-6">
         <p className="text-app-card-title font-semibold text-ink">
