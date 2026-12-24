@@ -1,10 +1,15 @@
 import { ChevronRight, Link as LinkIcon, Share2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import ColumnArticle from "@/components/column/ColumnArticle";
 import ColumnCard from "@/components/column/ColumnCard";
 import { site } from "@/config/site";
-import { useColumn, useColumnCategories, useColumns } from "@/lib/board/hooks";
+import {
+  useColumn,
+  useColumnCategories,
+  useColumns,
+  useIncrementBoardView,
+} from "@/lib/board/hooks";
 import { useQueryErrorLog } from "@/lib/site/hooks";
 import {
   ALL_CATEGORY,
@@ -53,6 +58,16 @@ export default function ColumnDetail() {
 
     return sameCategory.length > 0 ? sameCategory : pool;
   }, [post, relatedPool, categories]);
+
+  // 연 글마다 조회수를 한 번 올린다. StrictMode 의 effect 이중 실행은 ref 로 막는다.
+  const { mutate: incrementView } = useIncrementBoardView();
+  const viewedIdRef = useRef<string | number | null>(null);
+  const postId = post?.id;
+  useEffect(() => {
+    if (!postId || viewedIdRef.current === postId) return;
+    viewedIdRef.current = postId;
+    incrementView({ table: "galleries", id: postId });
+  }, [postId, incrementView]);
 
   const visibleRelated = relatedRows.slice(
     relatedStart,
