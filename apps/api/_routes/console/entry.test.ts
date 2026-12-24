@@ -1,0 +1,86 @@
+// 학생 계정 진입의 시작, 종료, 지금 열린 진입 읽기. 담임 컨설턴트만 쓴다.
+
+import { premiumEntryResponseSchema } from "@winning/shared/premium/entry.js";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import {
+  createFakeAdmin,
+  createKitState,
+  type KitState,
+  matchRows,
+} from "#api/_lib/console/consoleTestKit.js";
+
+const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
+
+vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/supabaseAdmin.js")>()),
+  isSupabaseConfigError: () => false,
+  createSupabaseAdmin: () => createFakeAdmin(kit.state),
+}));
+
+import { app } from "#api/_routes/app.js";
+
+const STUDENT = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
+const SESSION = "3f2b8c1e-9d4a-4b6e-8a1c-0e5d7f9a2b3c";
+
+const start = (body: unknown = { studentId: STUDENT, service: "심화탐구" }) =>
+  callRoute(
+    { app, path: "/api/console/entry/start" },
+    { method: "POST", body, headers: { "x-forwarded-for": "203.0.113.7" } },
+  );
+
+let startArgs: Record<string, unknown>[];
+
+beforeEach(() => {
+  kit.state = createKitState();
+  kit.state.actor = {
+    kind: "homeroom",
+    tenant_id: "tenant-1",
+    teacher_id: "t1",
+    class_ids: ["c-A"],
+    proxy_session_id: null,
+    must_change_password: false,
+  };
+  const sessions = [
+    {
+      id: SESSION,
+      consultant_id: "profile-1",
+      student_id: STUDENT,
+      service: "심화탐구",
+      expires_at: "2026-12-24T17:00:00+00:00",
+    },
+  ];
+  kit.state.rows.premium_entry_sessions = (filters) =>
+    matchRows(sessions, filters)[0] ?? null;
+  kit.state.rows.profiles = (filters) =>
+    matchRows([{ id: STUDENT, name: "김서연" }], filters)[0] ?? null;
+  startArgs = [];
+  kit.state.rpc.fn_premium_entry_start = (args) => {
+    startArgs.push(args);
+    return { data: SESSION, error: null };
+  };
+});
+
+describe("POST /api/console/entry/start", () => {
+  test("진입을 열고 세션 번호, 학생 이름, 서비스, 끝나는 시각(UTC)을 준다", async () => {
+    const r = await start();
+
+    expect(r.status).toBe(200);
+    expect(premiumEntryResponseSchema.parse(r.body)).toEqual({
+      sessionId: SESSION,
+      studentName: "김서연",
+      service: "심화탐구",
+      expiresAt: "2026-12-24T17:00:00.000Z",
+    });
+    expect(startArgs).toEqual([
+      {
+        p_consultant: "profile-1",
+        p_ip: "203.0.113.7",
+        p_student: STUDENT,
+        p_service: "심화탐구",
+      },
+    ]);
+    // 감사 기록은 DB 함수가 남긴다.
+    expect(kit.state.inserts).toEqual([]);
+  });
+});
