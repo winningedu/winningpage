@@ -113,7 +113,8 @@ export function useDeleteMaterial(base: string, studentId: string) {
     mutationFn: async (id: string) => {
       await api.delete(`${base}/${id}`);
     },
-    onSuccess: () =>
+    // 다른 사람이 먼저 지운 것(404)일 수 있어 실패해도 다시 읽는다.
+    onSettled: () =>
       client.invalidateQueries({ queryKey: materialKeys.student(studentId) }),
   });
 }

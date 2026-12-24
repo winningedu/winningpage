@@ -430,3 +430,16 @@ test("한도와 같은 크기는 올리고 앞의 사유는 사라진다", async
   await vi.waitFor(() => expect(callsTo("POST", MATERIALS)).toHaveLength(1));
   expect(within(first).queryByRole("alert")).toBeNull();
 });
+
+test("지우기가 실패해도 요약과 목록을 다시 읽는다", async () => {
+  on("DELETE", `${MATERIALS}/m1`, () => {
+    throw new FakeApiError(404, "NOT_FOUND", "자료를 찾을 수 없어요.");
+  });
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "지우기" }));
+  on("GET", `${MATERIALS}?studentId=${STUDENT}`, { items: [] });
+  fireEvent.click(screen.getByRole("button", { name: "지우기 확인" }));
+
+  await vi.waitFor(() => expect(screen.queryByText("중간고사.pdf")).toBeNull());
+  expect(callsTo("GET", SUMMARY)).toHaveLength(2);
+});
