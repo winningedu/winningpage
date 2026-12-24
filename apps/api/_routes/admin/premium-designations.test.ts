@@ -403,13 +403,6 @@ describe("GET /classes 지정할 반", () => {
           grade: "고1",
           group: null,
         },
-        {
-          id: "c2",
-          tenant_id: "t1",
-          name: "B반",
-          grade: null,
-          group: { name: "지운 그룹", deleted_at: "2026-01-01T00:00:00Z" },
-        },
       ]),
     };
     setup("view");
@@ -433,8 +426,10 @@ describe("GET /classes 지정할 반", () => {
       "프리미엄",
     ]);
     const classes = firstQuery(fake, "classes");
-    expect(argsOf(classes, "or")).toEqual([
-      "and(tenant_id.eq.t1,school_year.eq.2026)",
+    // 지운 그룹의 반은 조회 조건에서 뺀다. 그룹이 없는 반은 남는다.
+    expect(callsOf(classes, "or").map((c) => c.args)).toEqual([
+      ["and(tenant_id.eq.t1,school_year.eq.2026)"],
+      ["group_id.is.null,group.not.is.null"],
     ]);
     expect(argsOf(classes, "select")?.[0]).toContain(
       "teacher_class_assignments!inner(teachers!inner(",
@@ -443,9 +438,9 @@ describe("GET /classes 지정할 반", () => {
       "teacher_class_assignments.teachers.status",
       "active",
     ]);
-    expect(argsOf(classes, "is")).toEqual([
-      "teacher_class_assignments.teachers.deleted_at",
-      null,
+    expect(callsOf(classes, "is").map((c) => c.args)).toEqual([
+      ["teacher_class_assignments.teachers.deleted_at", null],
+      ["group.deleted_at", null],
     ]);
   });
 });

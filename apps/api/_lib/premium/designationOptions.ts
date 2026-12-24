@@ -37,7 +37,7 @@ interface Class {
   tenant_id: string;
   name: string;
   grade: string | null;
-  group: { name: string; deleted_at: string | null } | null;
+  group: { name: string } | null;
 }
 
 const STUDENT_LIMIT = 20;
@@ -122,7 +122,7 @@ export async function readClasses(
     db
       .from("classes")
       .select(
-        "id, tenant_id, name, grade, group:class_groups(name, deleted_at), " +
+        "id, tenant_id, name, grade, group:class_groups(name), " +
           "teacher_class_assignments!inner(teachers!inner(id))",
       )
       .or(
@@ -134,6 +134,9 @@ export async function readClasses(
       )
       .eq("teacher_class_assignments.teachers.status", "active")
       .is("teacher_class_assignments.teachers.deleted_at", null)
+      // 지운 그룹은 group 이 null 이 되고, 그때 group_id 가 있는 반은 빠진다.
+      .is("group.deleted_at", null)
+      .or("group_id.is.null,group.not.is.null")
       .order("grade")
       .order("name")
       .order("id"),
@@ -141,7 +144,7 @@ export async function readClasses(
   );
   const items = tenants.flatMap((tenant) =>
     classes
-      .filter((c) => c.tenant_id === tenant.id && !c.group?.deleted_at)
+      .filter((c) => c.tenant_id === tenant.id)
       .map((c) => ({
         tenantId: tenant.id,
         tenantName: tenant.name,
