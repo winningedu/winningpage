@@ -1,6 +1,7 @@
 // 학생 계정 진입의 시작, 종료, 지금 열린 진입 읽기. 담임 컨설턴트만 쓴다.
 
 import {
+  premiumEntryCurrentResponseSchema,
   premiumEntryEndResponseSchema,
   premiumEntryResponseSchema,
 } from "@winning/shared/premium/entry.js";
@@ -175,4 +176,82 @@ describe("POST /api/console/entry/end", () => {
 
     expect((await end()).status).toBe(500);
   });
+});
+
+const current = () => callRoute({ app, path: "/api/console/entry" });
+
+describe("GET /api/console/entry", () => {
+  let checkArgs: Record<string, unknown>[];
+  /** fn_premium_entry_student 가 돌려주는 줄. 다섯 조건 가운데 하나라도 깨지면 비어 있다. */
+  let live: unknown[];
+
+  beforeEach(() => {
+    checkArgs = [];
+    live = [{ student_id: STUDENT, service: "심화탐구" }];
+    kit.state.rpc.fn_premium_entry_student = (args) => {
+      checkArgs.push(args);
+      return { data: live, error: null };
+    };
+  });
+
+  test("열린 진입을 시작 응답과 같은 모양으로 준다", async () => {
+    const r = await current();
+
+    expect(r.status).toBe(200);
+    expect(premiumEntryCurrentResponseSchema.parse(r.body)).toEqual({
+      entry: {
+        sessionId: SESSION,
+        studentName: "김서연",
+        service: "심화탐구",
+        expiresAt: "2026-12-24T17:00:00.000Z",
+      },
+    });
+    expect(checkArgs).toEqual([
+      { p_session: SESSION, p_consultant: "profile-1" },
+    ]);
+    expect(kit.state.nullFilters).toContainEqual({
+      table: "premium_entry_sessions",
+      method: "is",
+      args: ["ended_at", null],
+    });
+  });
+
+  test("진입 조건이 깨진 세션은 열린 것으로 답하지 않고 닫지도 않는다", async () => {
+    live = [];
+
+    const r = await current();
+
+    expect([r.status, r.body]).toEqual([200, { entry: null }]);
+    expect(kit.state.events).not.toContain("rpc:fn_premium_entry_end");
+  });
+
+  test("열린 세션이 없으면 확인 함수를 부르지 않고 null 이다", async () => {
+    kit.state.rows.premium_entry_sessions = () => null;
+
+    const r = await current();
+
+    expect([r.status, r.body]).toEqual([200, { entry: null }]);
+    expect(checkArgs).toEqual([]);
+  });
+
+  test("확인 함수가 실패하면 500 이고 학생 이름을 주지 않는다", async () => {
+    kit.state.rpc.fn_premium_entry_student = () => ({
+      data: null,
+      error: { code: "XX000", message: "boom" },
+    });
+
+    const r = await current();
+
+    expect(r.status).toBe(500);
+    expect(JSON.stringify(r.body)).not.toContain("김서연");
+  });
+
+  test.each(["school_admin", "hq_proxy"])(
+    "담임 컨설턴트가 아니면(%s) 403 이다",
+    async (kind) => {
+      kit.state.actor.kind = kind;
+
+      expect((await current()).status).toBe(403);
+    },
+  );
 });
