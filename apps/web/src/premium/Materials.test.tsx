@@ -1,10 +1,14 @@
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { PREMIUM_ITEMS } from "@winning/shared/premium/items.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ memberType: "student" }));
+const state = vi.hoisted(() => ({
+  memberType: "student",
+  profileError: false,
+  childrenError: false,
+}));
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 
 vi.mock("@/context/AuthProvider", () => ({
@@ -13,8 +17,10 @@ vi.mock("@/context/AuthProvider", () => ({
 vi.mock("@/lib/mypage/hooks", () => ({
   useMyProfile: () => ({
     data: { role: "user", member_type: state.memberType },
+    isError: state.profileError,
   }),
   useMyChildren: () => ({
+    isError: state.childrenError,
     data: {
       items: [
         {
@@ -88,13 +94,25 @@ function renderScreen() {
       <Materials />
     </QueryClientProvider>,
   );
+  return client;
 }
+
+// 창 포커스 등으로 일어나는 재조회. 결과가 화면에 반영될 때까지 기다린다.
+const refetch = (client: QueryClient) =>
+  act(async () => {
+    await client.refetchQueries();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+const failure = (status: number, detail = "실패") =>
+  new ApiError({ status, code: "ERROR", detail });
 
 const section = async (name: string) =>
   within(await screen.findByRole("region", { name }));
 
 beforeEach(() => {
   state.memberType = "student";
+  state.profileError = false;
+  state.childrenError = false;
   mocks.post.mockReset();
   mocks.get.mockReset().mockImplementation((url: string) => {
     if (url.startsWith("premium/materials/summary")) return summary;
@@ -217,4 +235,73 @@ describe("프리미엄 자료함", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("region")).toBeNull();
   });
+
+  it.each([
+    ["요약", "premium/materials/summary"],
+    ["목록", "premium/materials?"],
+  ])("받은 뒤 %s 재조회가 실패해도 화면은 그대로다", async (_label, path) => {
+    const client = renderScreen();
+    await (await section("내신결과 상담")).findByText("1학기.pdf");
+    const answer = mocks.get.getMockImplementation() as (url: string) => object;
+    mocks.get.mockImplementation((url: string) => {
+      if (url.startsWith(path)) throw failure(500);
+      return answer(url);
+    });
+    await refetch(client);
+    expect(screen.getByText("1학기.pdf")).toBeInTheDocument();
+    expect(screen.getByText("2026학년도")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("받은 뒤 재조회가 403 이면 안내로 바꾼다", async () => {
+    const client = renderScreen();
+    await (await section("내신결과 상담")).findByText("1학기.pdf");
+    mocks.get.mockRejectedValue(failure(403, "볼 수 없는 자료예요."));
+    await refetch(client);
+    expect(
+      screen.getByRole("heading", { name: "볼 수 없는 자료예요." }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("region")).toBeNull();
+  });
+
+  it("다른 학년도를 읽지 못하면 학년도 고르기 아래에 오류를 보인다", async () => {
+    const answer = mocks.get.getMockImplementation() as (url: string) => object;
+    mocks.get.mockImplementation((url: string) => {
+      if (url.endsWith("schoolYear=2025")) throw failure(500);
+      return answer(url);
+    });
+    renderScreen();
+    fireEvent.click(await screen.findByRole("button", { name: "이전 학년도" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("실패");
+    expect(screen.getByText("2025학년도")).toBeInTheDocument();
+    expect(screen.queryByRole("region")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "다음 학년도" }));
+    expect(await section("내신결과 상담")).toBeDefined();
+  });
+
+  it("첫 요청부터 실패하면 오류 한 줄만 보인다", async () => {
+    mocks.get.mockImplementation(() => {
+      throw failure(500);
+    });
+    renderScreen();
+    expect(await screen.findByRole("alert")).toHaveTextContent("실패");
+    expect(screen.queryByRole("button", { name: "이전 학년도" })).toBeNull();
+  });
+
+  it.each([
+    ["내 정보", "profileError"],
+    ["자녀 목록", "childrenError"],
+  ] as const)(
+    "받은 %s 는 재조회가 실패해도 화면을 바꾸지 않는다",
+    async (_label, flag) => {
+      state.memberType = "parent";
+      state[flag] = true;
+      renderScreen();
+      expect(
+        await (await section("내신결과 상담")).findByText("1학기.pdf"),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).toBeNull();
+    },
+  );
 });

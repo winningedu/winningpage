@@ -61,16 +61,33 @@ function Library({
   const current = useMaterialSummary(studentId, url);
   const files = useMaterials(BASE, studentId);
 
-  const error = summary.error ?? files.error;
-  if (error instanceof ApiError && error.status === 403) {
+  // 볼 수 없게 된 것은 받은 자료가 있어도 바로 감춘다.
+  const denied = [summary.error, files.error].find(
+    (error) => error instanceof ApiError && error.status === 403,
+  );
+  if (denied instanceof ApiError) {
     return (
-      <h2 className="py-10 text-center text-lg font-bold">{error.detail}</h2>
+      <h2 className="py-10 text-center text-lg font-bold">{denied.detail}</h2>
     );
   }
-  if (error) {
-    return <p role="alert">{errorText(error, "자료를 불러오지 못했어요.")}</p>;
+  // 그 밖의 재조회 실패는 받은 것을 그대로 두고, 받지 못한 자리에만 알린다.
+  const error = summary.error ?? files.error;
+  const pending = error ? (
+    <p role="alert">{errorText(error, "자료를 불러오지 못했어요.")}</p>
+  ) : (
+    <p>불러오는 중이에요</p>
+  );
+  const year = summary.data?.schoolYear ?? schoolYear;
+  if (year === undefined || !files.data) return pending;
+  const picker = <SchoolYearPicker year={year} onChange={setSchoolYear} />;
+  if (!summary.data) {
+    return (
+      <div className="space-y-4">
+        {picker}
+        {pending}
+      </div>
+    );
   }
-  if (!summary.data || !files.data) return <p>불러오는 중이에요</p>;
 
   // 옵션 신청은 지금 학년도의 일이다. 지난 학년도를 볼 때는 버튼을 두지 않는다.
   const isCurrentYear = current.data?.schoolYear === summary.data.schoolYear;
@@ -78,10 +95,7 @@ function Library({
   const guides = list.filter((file) => file.kind === "안내문");
   return (
     <div className="space-y-4">
-      <SchoolYearPicker
-        year={summary.data.schoolYear}
-        onChange={setSchoolYear}
-      />
+      {picker}
       {PREMIUM_ITEMS.map((entry) => {
         const rounds =
           summary.data.items.find((row) => row.item === entry.item)?.rounds ??
@@ -139,8 +153,13 @@ function Library({
 function ChildLibrary() {
   const [selected, setSelected] = useState<string>();
   const { data, isError } = useMyChildren();
-  if (isError) return <p role="alert">자녀 목록을 불러오지 못했어요.</p>;
-  if (!data) return <p>불러오는 중이에요</p>;
+  if (!data) {
+    return isError ? (
+      <p role="alert">자녀 목록을 불러오지 못했어요.</p>
+    ) : (
+      <p>불러오는 중이에요</p>
+    );
+  }
   const children = data.items.filter((row) => row.link_status === "approved");
   const childId = selected ?? children[0]?.student_profile_id;
   if (!childId) return <p>연결된 자녀가 없어요</p>;
@@ -185,10 +204,12 @@ export default function Materials() {
         <h1 className="text-xl font-bold text-[#0f1e4a]">
           정기 리포트와 옵션 서비스
         </h1>
-        {isError ? (
-          <p role="alert">정보를 불러오지 못했어요.</p>
-        ) : !userId || !profile ? (
-          <p>불러오는 중이에요</p>
+        {!userId || !profile ? (
+          isError ? (
+            <p role="alert">정보를 불러오지 못했어요.</p>
+          ) : (
+            <p>불러오는 중이에요</p>
+          )
         ) : isParent ? (
           <ChildLibrary />
         ) : (
