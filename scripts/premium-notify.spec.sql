@@ -268,20 +268,24 @@ select pg_temp.expect('N-13 문구',
 
 update public.premium_designations set parent_share_consent = false where student_id = pg_temp.id('s1');
 select pg_temp.edit('C1');
-select pg_temp.expect('선택 동의가 없으면 학부모에게는 안 간다', pg_temp.n13(), 3::bigint);
+select pg_temp.expect('선택 동의가 없어도 계약 학부모에게 간다', pg_temp.n13(), 4::bigint);
 update public.premium_designations set parent_share_consent = true where student_id = pg_temp.id('s1');
+update public.parent_child_links set status = 'pending' where student_id = pg_temp.id('s1');
+select pg_temp.edit('C2');
+select pg_temp.expect('연결이 승인 상태가 아니면 학부모에게는 안 간다', pg_temp.n13(), 5::bigint);
+select pg_temp.approve('mom', 's1');
 
 insert into public.classes (tenant_id, school_year, grade, name) values
   (pg_temp.id('P'), 2027, null, 'N1'), (pg_temp.id('P'), 2027, null, 'N2');
 insert into fx select name, id from public.classes where tenant_id = pg_temp.id('P') and school_year = 2027;
 select pg_temp.edit('N1', p_year => 2027);
 select pg_temp.edit('N2', p_year => 2027);
-select pg_temp.expect('다음 학년도 행은 N-13 없음', pg_temp.n13(), 3::bigint);
-select pg_temp.edit('C2', p_year => 2026);
-select pg_temp.expect('올해를 적어 보내도 N-13', pg_temp.n13(), 5::bigint);
+select pg_temp.expect('다음 학년도 행은 N-13 없음', pg_temp.n13(), 5::bigint);
+select pg_temp.edit('C1', p_year => 2026);
+select pg_temp.expect('올해를 적어 보내도 N-13', pg_temp.n13(), 7::bigint);
 
 select pg_temp.edit('S1', p_student => 's2', p_tenant => 'S', p_number => 9::smallint);
-select pg_temp.expect('다른 기관의 학적 수정은 N-13 없음', pg_temp.n13(), 5::bigint);
+select pg_temp.expect('다른 기관의 학적 수정은 N-13 없음', pg_temp.n13(), 7::bigint);
 
 select pg_temp.expect('알림 행을 쓰는 DB 함수는 지정과 학적 수정뿐 (명단 반영, 학년도 넘김 없음)',
   (select string_agg(proname, ',' order by proname) from pg_proc where pronamespace = 'public'::regnamespace and prosrc like '%fn_premium_notify(%'),

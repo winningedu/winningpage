@@ -281,7 +281,8 @@ begin
     select d.contract_parent_id into v_parent
       from public.premium_designations d
      where d.student_id = p_student and d.released_at is null
-       and public.fn_premium_parent_can_view(d.contract_parent_id, p_student, now(), now());
+       and exists (select 1 from public.parent_child_links l
+                    where l.parent_id = d.contract_parent_id and l.student_id = p_student and l.status = 'approved');
     foreach v_recipient in array array_remove(array[p_student, v_parent], null) loop
       perform public.fn_premium_notify('N-13', v_change::text, p_student, v_recipient, (select format('%s 학생의 담당 컨설턴트가 변경되었습니다.', p.name) from public.profiles p where p.id = p_student));
     end loop;
