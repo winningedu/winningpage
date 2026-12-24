@@ -64,6 +64,21 @@ describe("startStudentEntry", () => {
     ).rejects.toThrow();
   });
 
+  test("진입을 저장할 수 없으면 실패로 알리고 화면에 남는다", async () => {
+    stubFetch(() => json(ENTRY_B));
+    const setItem = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new DOMException("blocked", "SecurityError");
+      });
+
+    await expect(startStudentEntry(START)).rejects.toThrow("blocked");
+    setItem.mockRestore();
+
+    expect(location.replace).not.toHaveBeenCalled();
+    expect(currentEntry()).toBeNull();
+  });
+
   test("시작이 실패하면 화면에 남아 앞 상태로 계속 요청한다", async () => {
     const fetchSpy = stubFetch((request) =>
       request.url.endsWith("/start") ? json({}, 500) : json({}),
