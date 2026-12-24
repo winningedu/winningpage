@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
   cleanup,
+  configure,
   fireEvent,
   render,
   screen,
@@ -22,6 +23,9 @@ import MentorApplicationsAdmin from "@/pages/admin/mentor/MentorApplicationsAdmi
 import { app1, BASE, PATH } from "@/pages/admin/mentor/testKit";
 import { callsTo, on, resetApi } from "@/pages/admin/shared/fakeApi";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
+
+// 전체 실행처럼 바쁠 때는 입력 대기 300ms 뒤 응답이 기본 1초를 넘긴다.
+configure({ asyncUtilTimeout: 4000 });
 
 const CONFIG = {
   title: "신청 관리",
