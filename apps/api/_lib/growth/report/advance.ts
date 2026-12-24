@@ -43,7 +43,7 @@ import {
 } from "#api/_lib/serviceAccess.js";
 import { tenantReasonOf } from "#api/_lib/tenantUsage.js";
 import type { Db } from "#api/_lib/types.js";
-import { readChargeBasis } from "#api/_lib/usageBasis.js";
+import { readChargedBasis } from "#api/_lib/usageBasis.js";
 
 export interface AdvanceDeps {
   callStructured: typeof callStructured;
@@ -112,7 +112,10 @@ export async function advanceStep(
     };
   }
   // 판정은 여기서 한 번만 한다. 선점 전 차감과 선점 뒤 차감이 같은 값을 따라야 한다.
-  const basis = await readChargeBasis(db, userId);
+  const basis = await readChargedBasis(db, userId, {
+    kind: "growth_report",
+    id: reportId,
+  });
 
   // 선점 전에 막아야 거절된 요청이 시도 횟수를 올리지 않는다.
   if (gate === "check_access") {

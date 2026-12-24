@@ -49,7 +49,7 @@ vi.mock("#api/_lib/tenantUsage.js", async (importOriginal) => ({
   checkTenantStart: mocks.checkTenantStart,
 }));
 
-import { nonPremiumDb } from "#api/_lib/fakeSupabase.testkit.js";
+import { nonPremiumDb, usageDb } from "#api/_lib/fakeSupabase.testkit.js";
 import { advanceStep } from "#api/_lib/growth/report/advance.js";
 import type { ReportDbRow } from "#api/_lib/growth/report/reportDb.js";
 import type { RunStepDeps } from "#api/_lib/growth/report/runStep.js";
@@ -557,8 +557,15 @@ describe("advanceStep 계기판 기록", () => {
     d.callModel(bundle, new AbortController().signal);
   const makeDb = () => {
     const insert = vi.fn(async (_rows: unknown) => ({ error: null }));
-    const from = vi.fn(() => ({ insert }));
-    return { db: { ...nonPremiumDb(), from } as never, insert, from };
+    const base = nonPremiumDb();
+    const from = vi.fn((_table: string) => ({ insert }));
+    // 차감 기준이 읽는 growth_reports, tenant_usage_events 는 기록이 없는 가짜가 답한다.
+    const db = {
+      ...base,
+      from: (table: string) =>
+        table === "ai_model_calls" ? from(table) : base.from(table),
+    };
+    return { db: db as never, insert, from };
   };
 
   it("runStep 에는 계기판 필드 없이 callModel 만 넘기고 그 호출 행을 성공 뒤 한 번 내보낸다", async () => {
@@ -857,5 +864,91 @@ describe("advanceStep 읽기 겹치기", () => {
     await vi.waitFor(() => expect(mocks.loadReportRow).toHaveBeenCalled());
     releaseNotify({ sent: true, count: 1 });
     expect((await pending).kind).toBe("ok");
+  });
+});
+
+describe("advanceStep 이후 단계의 차감 기준", () => {
+  const run = async (usage: unknown, ledgerId: string | null = null) => {
+    mocks.consumeCredit.mockResolvedValue({ status: "charged", charged: true });
+    mocks.runStep.mockResolvedValue({ ...okResult, step: 2 });
+    return advanceStep(
+      usage as never,
+      "u",
+      makeRow({ ledger_id: ledgerId }),
+      2,
+      deps,
+    );
+  };
+
+  it.each([
+    { name: "위닝 일반 회원은 개인 이용권으로 센다", charged: ["personal"] },
+    {
+      name: "프리미엄 기간 안의 새 회차는 기관 한도로 센다",
+      inPeriod: true,
+      charged: ["tenant"],
+    },
+    {
+      name: "프리미엄 기간 밖에서도 기관으로 센 회차는 기관 한도를 따른다",
+      counted: true,
+      charged: ["tenant"],
+    },
+    {
+      name: "프리미엄 기간 안에서도 개인으로 차감한 회차는 다시 세지 않는다",
+      inPeriod: true,
+      ledgerId: "l1",
+      charged: [],
+    },
+  ])("$name", async ({ inPeriod, counted, ledgerId = null, charged }) => {
+    const usage = usageDb({
+      inPeriod,
+      tables: {
+        growth_reports: [
+          {
+            id: "r1",
+            profile_id: "u",
+            ledger_id: ledgerId,
+            ledger_reversed_at: null,
+          },
+        ],
+        tenant_usage_events: counted
+          ? [
+              {
+                id: "e1",
+                profile_id: "u",
+                source_kind: "growth_report",
+                source_id: "r1",
+              },
+            ]
+          : [],
+      },
+    });
+
+    await run(usage, ledgerId);
+
+    expect(mocks.consumeCredit.mock.calls.map((c) => c[3])).toEqual(charged);
+  });
+
+  it("스쿨멘토는 DB 를 읽지 않고 기관 한도로 센다", async () => {
+    mocks.isSchoolmentorSite.mockReturnValue(true);
+    const read = vi.fn(() => {
+      throw new Error("읽으면 안 된다");
+    });
+
+    await run({ from: read, rpc: read });
+
+    expect(mocks.consumeCredit.mock.calls.map((c) => c[3])).toEqual(["tenant"]);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("판정을 못 읽으면 던지고 차감도 선점도 하지 않는다", async () => {
+    const failing = {
+      from: usageDb().from,
+      rpc: async () => ({ data: null, error: { message: "boom" } }),
+    };
+
+    await expect(run(failing)).rejects.toThrow("boom");
+
+    expect(mocks.consumeCredit).not.toHaveBeenCalled();
+    expect(mocks.claimStep).not.toHaveBeenCalled();
   });
 });

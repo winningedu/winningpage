@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   claimStep: vi.fn(),
@@ -33,7 +33,7 @@ vi.mock("#api/_lib/selfeval/access.js", () => ({
   readSelfevalQuota: mocks.readSelfevalQuota,
 }));
 
-import { nonPremiumDb } from "#api/_lib/fakeSupabase.testkit.js";
+import { nonPremiumDb, usageDb } from "#api/_lib/fakeSupabase.testkit.js";
 import { ANALYSIS_FIELDS } from "#api/_lib/selfeval/constants.js";
 import { buildWriteEvidence } from "#api/_lib/selfeval/evidenceSources.js";
 import type { LinkInfo } from "#api/_lib/selfeval/linkWrite.js";
@@ -825,5 +825,98 @@ describe("repickSentenceEvidence", () => {
       [],
     );
     expect(early.kind).toBe("order");
+  });
+});
+
+const run = (usage: never, row: SessionRow) =>
+  runWrite(usage, "u1", row, [], deps());
+const prepare = () =>
+  mocks.loadReports.mockResolvedValue([reportRow({ id: "r9", revision: 1 })]);
+
+// 위닝 일반, 프리미엄 기간 안, 프리미엄 기간 밖, 스쿨멘토가 각각 어디서 차감하는지.
+describe("이후 단계의 차감 기준", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each([
+    {
+      name: "위닝 일반 회원은 개인 이용권으로 성공 뒤에 센다",
+      charged: ["personal"],
+    },
+    {
+      name: "프리미엄 기간 안의 새 세션은 기관 한도로 센다",
+      inPeriod: true,
+      charged: ["tenant", "tenant"],
+    },
+    {
+      name: "프리미엄 기간 밖에서도 기관으로 센 세션은 기관 한도를 따른다",
+      counted: true,
+      charged: ["tenant", "tenant"],
+    },
+    {
+      name: "프리미엄 기간 안에서도 개인으로 차감한 세션은 다시 세지 않는다",
+      inPeriod: true,
+      ledgerId: "l1",
+      charged: [],
+    },
+  ])("$name", async ({ inPeriod, counted, ledgerId = null, charged }) => {
+    vi.stubEnv("SITE", "winning");
+    prepare();
+    const usage = usageDb({
+      inPeriod,
+      tables: {
+        selfeval_sessions: [
+          {
+            id: "s1",
+            profile_id: "u1",
+            ledger_id: ledgerId,
+            ledger_reversed_at: null,
+          },
+        ],
+        tenant_usage_events: counted
+          ? [
+              {
+                id: "e1",
+                profile_id: "u1",
+                source_kind: "selfeval_session",
+                source_id: "s1",
+              },
+            ]
+          : [],
+      },
+    });
+
+    await run(usage as never, session({ ledger_id: ledgerId }));
+
+    expect(mocks.consumeCredit.mock.calls.map((c) => c[4])).toEqual(charged);
+  });
+
+  it("스쿨멘토는 DB 를 읽지 않고 기관 한도로 센다", async () => {
+    vi.stubEnv("SITE", "schoolmentor");
+    prepare();
+    const read = vi.fn(() => {
+      throw new Error("읽으면 안 된다");
+    });
+
+    await run({ from: read, rpc: read } as never, session());
+
+    expect(mocks.consumeCredit.mock.calls.map((c) => c[4])).toEqual([
+      "tenant",
+      "tenant",
+    ]);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("판정을 못 읽으면 던지고 차감도 모델 호출도 하지 않는다", async () => {
+    vi.stubEnv("SITE", "winning");
+    prepare();
+    const failing = {
+      from: usageDb().from,
+      rpc: async () => ({ data: null, error: { message: "boom" } }),
+    };
+
+    await expect(run(failing as never, session())).rejects.toThrow("boom");
+
+    expect(mocks.consumeCredit).not.toHaveBeenCalled();
+    expect(mocks.claimStep).not.toHaveBeenCalled();
   });
 });
