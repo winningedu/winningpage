@@ -219,7 +219,7 @@ export function usageDb({
   inPeriod = false,
   tables = {},
 }: {
-  inPeriod?: boolean;
+  inPeriod?: boolean | undefined;
   tables?: FakeDb["tables"];
 } = {}) {
   return createFakeSupabase(
