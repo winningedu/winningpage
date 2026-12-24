@@ -17,6 +17,8 @@ interface Ending {
 }
 
 const NOTICE_DAYS = [30, 7];
+// 이 시각부터 그날 안이면 보낸다. 10시대 실행이 빠져도 다음 실행이 따라잡는다.
+const NOTICE_HOUR = "10";
 
 /** 현지 날짜는 UTC 날짜와 하루까지 어긋난다. DB 에서는 그 종료일만 먼저 거른다. */
 function candidateEndDates(now: Date): string[] {
@@ -27,7 +29,8 @@ function candidateEndDates(now: Date): string[] {
 }
 
 function dueDays({ end_date, time_zone }: Ending, now: Date) {
-  const today = localDateTimeIn(now, time_zone).slice(0, 10);
+  const [today = "", time = ""] = localDateTimeIn(now, time_zone).split("T");
+  if (time < NOTICE_HOUR) return undefined;
   return NOTICE_DAYS.find((days) => addDaysYmd(today, days) === end_date);
 }
 
