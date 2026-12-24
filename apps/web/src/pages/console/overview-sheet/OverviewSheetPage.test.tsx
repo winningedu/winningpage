@@ -1,6 +1,7 @@
 // 컨설턴트의 학생종합현황표 화면. 표, 진행 확인, 코칭 메모를 검증한다.
 
-import { fireEvent, screen, within } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ getSession: vi.fn() }));
@@ -165,6 +166,25 @@ describe("OverviewSheetPage", () => {
     renderPage();
 
     expect(await screen.findByText("다음 상담 때 탐구 주제 확인")).toBeTruthy();
+  });
+
+  it("다시 읽기에 실패해도 보던 표와 쓰던 메모를 남긴다", async () => {
+    let reads = 0;
+    renderPage({
+      [SHEET_URL]: () =>
+        reads++ === 0 ? { body: sheet() } : { status: 500, body: {} },
+    });
+    const field = await screen.findByLabelText<HTMLTextAreaElement>("메모");
+    fireEvent.change(field, { target: { value: "적는 중" } });
+
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await waitFor(() => expect(reads).toBe(2));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    focusManager.setFocused(undefined);
+
+    expect(screen.getByText("김서연")).toBeTruthy();
+    expect(screen.getByDisplayValue("적는 중")).toBeTruthy();
   });
 
   it("읽지 못하면 안내를 보이고 메모 칸을 열지 않는다", async () => {
