@@ -46,7 +46,9 @@ describe("buildListQuery", () => {
   });
 
   test("서버 페이지가 아닌 섹션은 검색어를 무시한다", () => {
-    const call = run("notices", SECTIONS.notices, { q: "공지" });
+    const call = run("admin_refund_request_entries", SECTIONS.refundRequests, {
+      q: "공지",
+    });
     expect(call?.or).toBeUndefined();
   });
 

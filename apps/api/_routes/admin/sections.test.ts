@@ -227,13 +227,13 @@ describe("GET /api/admin/sections/:key", () => {
   });
 
   test("서버 페이지가 아닌 섹션은 모든 행을 주고 page, q 는 무시한다", async () => {
-    seedAdmin(kit.state, "view", "notices");
-    kit.db.tables.notices = Array.from({ length: 13 }, (_, i) => ({
-      id: `n${i}`,
-      sort_order: i,
-    }));
+    seedAdmin(kit.state, "view", "refundRequests");
+    kit.db.tables.admin_refund_request_entries = Array.from(
+      { length: 13 },
+      (_, i) => ({ id: `n${i}` }),
+    );
 
-    const r = await get({ key: "notices", page: "3", q: "x" });
+    const r = await get({ key: "refundRequests", page: "3", q: "x" });
 
     const body = r.body as { items: unknown[]; total: number };
     expect(body.items).toHaveLength(13);
@@ -581,4 +581,120 @@ describe("계약", () => {
     });
     expect(r.headers["cache-control"]).toBe("no-store");
   });
+});
+
+describe("GET /api/admin/sections/:key, 게시판 섹션", () => {
+  interface Board {
+    key: string;
+    table: string;
+    /** 목록이 읽는 열 */
+    columns: string;
+    search: string[];
+    /** 검색하지 않는 열 */
+    other: string;
+  }
+  const BOARDS: Board[] = [
+    {
+      key: "notices",
+      table: "notices",
+      columns:
+        "id,title,category,is_pinned,image_urls,attachments,is_active,created_at,view_count",
+      search: ["title"],
+      other: "content",
+    },
+    {
+      key: "companyNews",
+      table: "company_news",
+      columns:
+        "id,title,category,is_pinned,image_urls,attachments,is_active,created_at,view_count",
+      search: ["title"],
+      other: "content",
+    },
+    {
+      key: "galleries",
+      table: "galleries",
+      columns:
+        "id,title,image_urls,content,category,is_featured,is_active,created_at,view_count",
+      search: ["title"],
+      other: "content",
+    },
+    {
+      key: "columnCategories",
+      table: "column_categories",
+      columns: "id,label,sort_order,is_active",
+      search: ["label"],
+      other: "slug",
+    },
+    {
+      key: "faqs",
+      table: "faqs",
+      columns: "id,category,question,answer,is_active",
+      search: ["question"],
+      other: "answer",
+    },
+    {
+      key: "mentorApplyFaqs",
+      table: "mentor_apply_faqs",
+      columns: "id,sort_order,question,answer,is_active,is_notice",
+      search: ["question"],
+      other: "answer",
+    },
+    {
+      key: "mentorApplyCopy",
+      table: "mentor_apply_copy",
+      columns: "id,label,copy_value,copy_key",
+      search: ["label", "copy_value", "copy_key"],
+      other: "note",
+    },
+    {
+      key: "learningDiagnosisV2SurveyCopy",
+      table: "learning_diagnosis_v2_survey_copy",
+      columns: "id,label,copy_value,copy_key",
+      search: ["label", "copy_value", "copy_key"],
+      other: "note",
+    },
+  ];
+  const list = async (key: string, query: Record<string, string> = {}) => {
+    const r = await get({ key, ...query });
+    return r.body as { items: { id: string }[]; total: number };
+  };
+
+  test.each(BOARDS)(
+    "$key 는 정렬 값이 모두 같은 45행을 20행씩 목록 열만 읽는다",
+    async ({ key, table, columns }) => {
+      seedAdmin(kit.state, "view", key);
+      kit.db.tables[table] = Array.from({ length: 45 }, (_, i) => ({
+        id: `r${String(i + 1).padStart(2, "0")}`,
+        is_pinned: false,
+        sort_order: 1,
+        created_at: "2026-01-01T00:00:00Z",
+      }));
+
+      const pages = [];
+      for (const page of ["1", "2", "3"]) {
+        pages.push(await list(key, { page }));
+      }
+
+      expect(pages.map((body) => body.items.length)).toEqual([20, 20, 5]);
+      expect(pages.map((body) => body.total)).toEqual([45, 45, 45]);
+      const ids = pages.flatMap((body) => body.items.map((row) => row.id));
+      expect(new Set(ids).size).toBe(45);
+      expect(kit.db.calls.at(-1)?.columns).toBe(columns);
+    },
+  );
+
+  test.each(BOARDS)(
+    "$key 검색은 검색 열만 찾는다",
+    async ({ key, table, search, other }) => {
+      seedAdmin(kit.state, "view", key);
+      kit.db.tables[table] = [...search, other].map((column) => ({
+        id: column,
+        [column]: "찾는말",
+      }));
+
+      const { items } = await list(key, { q: "찾는" });
+
+      expect(items.map((row) => row.id).sort()).toEqual([...search].sort());
+    },
+  );
 });

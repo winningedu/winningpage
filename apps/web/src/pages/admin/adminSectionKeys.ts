@@ -56,4 +56,12 @@ export const ADMIN_ENGINE_SECTION_KEYS: readonly AdminSectionKey[] = [
 export const ADMIN_SERVER_PAGINATE_SECTION_KEYS: readonly AdminSectionKey[] = [
   "admissionResults",
   "goalUniversityCuts",
+  "notices",
+  "companyNews",
+  "galleries",
+  "columnCategories",
+  "faqs",
+  "mentorApplyFaqs",
+  "mentorApplyCopy",
+  "learningDiagnosisV2SurveyCopy",
 ];
