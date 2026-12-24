@@ -193,6 +193,9 @@ export const SECTIONS = {
   specialHighschoolRates: section({
     table: "special_highschool_acceptance_rates",
     ...OPS_ALL,
+    numberSearchColumns: { year: "integer" },
+    serverPaginate: true,
+    listColumns: ["id", "year", "rate", "sort_order", "is_active"],
     order: "sort_order",
     shiftSortOrder: true,
     columns: ["is_active", "rate", "sort_order", "year"],
@@ -201,6 +204,9 @@ export const SECTIONS = {
   acceptanceRates: section({
     table: "admission_acceptance_rates",
     ...OPS_ALL,
+    numberSearchColumns: { year: "integer" },
+    serverPaginate: true,
+    listColumns: ["id", "year", "rate", "sort_order", "is_active"],
     order: "sort_order",
     shiftSortOrder: true,
     columns: ["is_active", "rate", "sort_order", "year"],
