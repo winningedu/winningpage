@@ -4,15 +4,26 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import {
+  PREMIUM_MATERIAL_CODE,
+  PREMIUM_MATERIALS_BUCKET,
   PREMIUM_MIME_BY_EXT,
+  type PremiumMaterial,
   type PremiumUploadUrl,
+  type premiumMaterialCreateSchema,
 } from "@winning/shared/premium/materials.js";
+import type { z } from "zod";
 import {
   buildTempName,
   extensionOf,
+  parseTempName,
   TMP_BUCKET,
+  uploadExpired,
 } from "#api/_lib/admin-uploads/tmp.js";
+import { mustRead } from "#api/_lib/db/must.js";
 import { ProblemError } from "#api/_lib/hono/problem.js";
+import type { Actor } from "#api/_lib/premium/designationWrites.js";
+import { checkMaterialFile } from "#api/_lib/premium/materialFile.js";
+import { readMaterial } from "#api/_lib/premium/materials.js";
 
 // 임시 이름의 필드 자리에는 붙임표를 쓸 수 없다.
 const uploaderKey = (userId: string) => userId.replaceAll("-", "");
@@ -40,4 +51,140 @@ export async function createMaterialUploadUrl(
     .createSignedUploadUrl(tempName);
   if (error) throw new Error(`premium upload url: ${error.message}`);
   return { tempName, uploadUrl: data.signedUrl };
+}
+
+type CreateInput = z.output<typeof premiumMaterialCreateSchema>;
+
+const rejected = (message: string) =>
+  new ProblemError(409, message, PREMIUM_MATERIAL_CODE.REJECTED);
+
+const REJECTIONS: Record<string, () => ProblemError> = {
+  premium_invalid_input: () => invalid("입력한 값을 확인해 주십시오."),
+  premium_inactive_account: () => rejected("탈퇴한 계정입니다."),
+  premium_not_designated: () => rejected("프리미엄 회원이 아닙니다."),
+  premium_round_invalid: () => rejected("등록된 회차가 아닙니다."),
+  premium_material_path_taken: () =>
+    rejected("이미 사용한 파일입니다. 파일을 다시 올려 주십시오."),
+};
+
+function addProblem(error: { code?: string; message: string }): Error {
+  if (error.code === "42501") {
+    return new ProblemError(
+      403,
+      "이 학생의 자료를 올릴 수 없습니다.",
+      PROBLEM_CODE.FORBIDDEN,
+    );
+  }
+  return (
+    REJECTIONS[error.message]?.() ??
+    new Error(`fn_premium_add_material: ${error.code} ${error.message}`)
+  );
+}
+
+// 회차는 그 학생의 것이고 항목이 같아야 한다. DB 함수는 항목이 회차와 같은지 보지 않는다.
+async function assertRound(db: SupabaseClient, input: CreateInput) {
+  if (input.roundId === null) return;
+  const round = await mustRead<{ id: string } | null>(
+    db
+      .from("premium_rounds")
+      .select("id")
+      .eq("id", input.roundId)
+      .eq("student_id", input.studentId)
+      .eq("item", input.item)
+      .maybeSingle(),
+    "premium round",
+  );
+  if (!round) throw invalid("등록된 회차가 아닙니다.");
+}
+
+// 앞선 완료 요청이 이미 옮겼으면 자료 버킷에 있다.
+async function readUploaded(
+  db: SupabaseClient,
+  tempName: string,
+  path: string,
+) {
+  const temp = await db.storage.from(TMP_BUCKET).download(tempName);
+  if (temp.data) return { blob: temp.data, moved: false };
+  const stored = await db.storage.from(PREMIUM_MATERIALS_BUCKET).download(path);
+  if (stored.data) return { blob: stored.data, moved: true };
+  throw uploadExpired();
+}
+
+async function moveToMaterials(
+  db: SupabaseClient,
+  tempName: string,
+  path: string,
+) {
+  const { error } = await db.storage
+    .from(TMP_BUCKET)
+    .move(tempName, path, { destinationBucket: PREMIUM_MATERIALS_BUCKET });
+  if (!error) return;
+  const { data } = await db.storage.from(PREMIUM_MATERIALS_BUCKET).exists(path);
+  if (!data) throw uploadExpired();
+}
+
+// DB 가 받지 않은 파일은 남기지 않는다. 다른 자료 행이 쓰는 파일은 지우지 않는다.
+async function removeUnused(db: SupabaseClient, path: string) {
+  const rows = await mustRead<{ id: string }[]>(
+    db.from("premium_materials").select("id").eq("storage_path", path).limit(1),
+    "premium material path",
+  );
+  if (rows.length > 0) return;
+  const { error } = await db.storage
+    .from(PREMIUM_MATERIALS_BUCKET)
+    .remove([path]);
+  if (error) console.error("premium material cleanup failed", error.message);
+}
+
+export async function completeMaterialUpload(
+  db: SupabaseClient,
+  actor: Actor,
+  input: CreateInput,
+): Promise<PremiumMaterial> {
+  const parsed = parseTempName(input.tempName);
+  if (!parsed || extensionOf(input.fileName) !== parsed.ext) {
+    throw invalid("올바르지 않은 업로드입니다.");
+  }
+  if (parsed.fieldKey !== uploaderKey(actor.userId)) {
+    throw new ProblemError(
+      403,
+      "직접 올린 파일만 등록할 수 있습니다.",
+      PROBLEM_CODE.FORBIDDEN,
+    );
+  }
+  await assertRound(db, input);
+
+  // 같은 완료 요청은 같은 경로가 된다.
+  const path = `${input.studentId}/${parsed.uuid}.${parsed.ext}`;
+  const { blob, moved } = await readUploaded(db, input.tempName, path);
+  const file = Buffer.from(await blob.arrayBuffer());
+  const problem = checkMaterialFile(input.kind, input.fileName, file);
+  if (problem) {
+    if (!moved) await db.storage.from(TMP_BUCKET).remove([input.tempName]);
+    throw invalid(
+      problem === "size"
+        ? "파일이 너무 큽니다."
+        : "올릴 수 없는 파일 형식입니다.",
+    );
+  }
+  if (!moved) await moveToMaterials(db, input.tempName, path);
+
+  const { data, error } = await db.rpc("fn_premium_add_material", {
+    p_actor: actor.userId,
+    p_ip: actor.ip,
+    p_student: input.studentId,
+    p_kind: input.kind,
+    p_round: input.roundId,
+    p_item: input.item,
+    p_file_name: input.fileName,
+    p_storage_path: path,
+    p_size_bytes: file.length,
+    p_format: parsed.ext,
+  });
+  if (error) {
+    await removeUnused(db, path);
+    throw addProblem(error);
+  }
+  // 알림톡을 붙일 자리: data[0].notification_ids(새 자료일 때만 채워진다). 응답에는 싣지 않는다.
+  return readMaterial(db, data[0].material_id);
 }

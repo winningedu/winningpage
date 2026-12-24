@@ -1,14 +1,20 @@
 // /api/admin/premium-materials: 본사가 프리미엄 자료를 올리고, 보고, 내려받고, 지운다. 권한은 premiumDesignations 메뉴다.
 
 import {
+  type PremiumMaterial,
   type PremiumUploadUrl,
+  premiumMaterialCreateSchema,
   premiumUploadUrlRequestSchema,
 } from "@winning/shared/premium/materials.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import { createMaterialUploadUrl } from "#api/_lib/premium/materialUpload.js";
+import { getClientIp } from "#api/_lib/phoneCode.js";
+import {
+  completeMaterialUpload,
+  createMaterialUploadUrl,
+} from "#api/_lib/premium/materialUpload.js";
 import { assertNotProxy } from "#api/_lib/premium/proxy.js";
 
 const PERMISSION = { key: "premiumDesignations" } as const;
@@ -18,6 +24,14 @@ const uploadUrlGuard = admin({
   permission: PERMISSION,
   unhandledMessage: "올리기 주소를 만들지 못했습니다.",
   logLabel: "[admin/premium-materials/upload-url]",
+  audit: false,
+});
+
+// 올리기 감사 행은 DB 함수가 남긴다.
+const createGuard = admin({
+  permission: PERMISSION,
+  unhandledMessage: "자료를 등록하지 못했습니다.",
+  logLabel: "[admin/premium-materials]",
   audit: false,
 });
 
@@ -41,4 +55,23 @@ export const premiumMaterials = adminFactory
       );
     },
   )
-  .all("/upload-url", methodNotAllowed("POST"));
+  .all("/upload-url", methodNotAllowed("POST"))
+  .post(
+    "/",
+    createGuard,
+    validate("json", premiumMaterialCreateSchema),
+    async (c) => {
+      const db = c.var.supabaseAdmin;
+      const userId = c.var.userId as string;
+      await assertNotProxy(db, userId);
+      return c.json(
+        (await completeMaterialUpload(
+          db,
+          { userId, ip: getClientIp({ headers: c.req.header() }) },
+          c.req.valid("json"),
+        )) satisfies PremiumMaterial,
+        201,
+      );
+    },
+  )
+  .all("/", methodNotAllowed("POST"));

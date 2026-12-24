@@ -65,6 +65,210 @@ beforeEach(() => {
 const call = (path: string, request: Parameters<typeof callRoute>[1] = {}) =>
   callRoute({ app, path: `${BASE}${path}` }, request);
 
+describe("올리기 완료", () => {
+  const STUDENT = "11111111-1111-4111-8111-111111111111";
+  const OTHER = "22222222-2222-4222-8222-222222222222";
+  const ROUND = "33333333-3333-4333-8333-333333333333";
+  const UUID = "44444444-4444-4444-8444-444444444444";
+  const NAME = `${UUID}.admin1.report.pdf`;
+  const PATH = `${STUDENT}/${UUID}.pdf`;
+  const BUCKET = "premium-materials";
+  const PDF = "%PDF-1.7";
+
+  const ROW = {
+    id: "55555555-5555-4555-8555-555555555555",
+    kind: "정기",
+    item: "내신결과 상담",
+    round_id: ROUND,
+    round: { round: 2 },
+    file_name: "결과.pdf",
+    size_bytes: 8,
+    format: "pdf",
+    created_at: "2026-07-01T00:00:00+00:00",
+  };
+  /** fn_premium_add_material 처럼 같은 경로는 처음 행을 돌려주고 다른 학생이면 거절한다. */
+  const saved = new Map<string, unknown>();
+  let added: Record<string, unknown>[];
+  let pathUsed: boolean;
+
+  beforeEach(() => {
+    saved.clear();
+    added = [];
+    pathUsed = false;
+    storage.put(TMP, { name: NAME, body: PDF });
+    tables.premium_rounds = () => ({
+      data: { id: ROUND },
+      error: null,
+    });
+    tables.premium_materials = (query) =>
+      query.calls.some((call) => call.args[0] === "storage_path")
+        ? { data: pathUsed ? [{ id: ROW.id }] : [], error: null }
+        : { data: ROW, error: null };
+    rpcs.fn_premium_add_material = (args) => {
+      added.push(args);
+      const path = args.p_storage_path as string;
+      const owner = saved.get(path);
+      if (owner && owner !== args.p_student) {
+        return {
+          error: { code: "WC190", message: "premium_material_path_taken" },
+        };
+      }
+      saved.set(path, args.p_student);
+      return {
+        data: [
+          { material_id: ROW.id, created: !owner, notification_ids: ["n1"] },
+        ],
+        error: null,
+      };
+    };
+  });
+
+  const body = (over: Record<string, unknown> = {}) => ({
+    studentId: STUDENT,
+    kind: "정기",
+    item: "내신결과 상담",
+    roundId: ROUND,
+    fileName: "결과.pdf",
+    tempName: NAME,
+    ...over,
+  });
+  const complete = (over?: Record<string, unknown>) =>
+    call("", { method: "POST", body: body(over) });
+
+  test("자료 버킷으로 옮기고 DB 함수에 실제 크기와 원래 이름을 넘긴다", async () => {
+    setup();
+    const res = await complete();
+    expect(res).toMatchObject({ status: 201 });
+    expect(res.body).toEqual({
+      id: ROW.id,
+      kind: "정기",
+      item: "내신결과 상담",
+      roundId: ROUND,
+      round: 2,
+      fileName: "결과.pdf",
+      sizeBytes: 8,
+      format: "pdf",
+      createdAt: "2026-07-01T00:00:00.000Z",
+    });
+    expect(storage.names(BUCKET)).toEqual([PATH]);
+    expect(storage.names(TMP)).toEqual([]);
+    expect(added).toEqual([
+      expect.objectContaining({
+        p_actor: "admin-1",
+        p_student: STUDENT,
+        p_kind: "정기",
+        p_round: ROUND,
+        p_item: "내신결과 상담",
+        p_file_name: "결과.pdf",
+        p_storage_path: PATH,
+        p_size_bytes: 8,
+        p_format: "pdf",
+      }),
+    ]);
+  });
+
+  test("동시에 두 번 완료해도 같은 자료를 돌려준다", async () => {
+    setup();
+    const results = await Promise.all([complete(), complete()]);
+    expect(results.map((r) => r.status)).toEqual([201, 201]);
+    expect(results[0]?.body).toEqual(results[1]?.body);
+    expect(storage.names(BUCKET)).toEqual([PATH]);
+  });
+
+  test("같은 임시 이름에 다른 학생 id 를 넣으면 거절하고 처음 학생의 파일을 둔다", async () => {
+    setup();
+    await complete();
+    const res = await complete({ studentId: OTHER });
+    expect(res.status).toBe(409);
+    expect(JSON.stringify(res.body)).not.toContain(ROW.id);
+    expect(storage.names(BUCKET)).toEqual([PATH]);
+  });
+
+  test("남이 올린 임시 이름은 403 이고 아무것도 옮기지 않는다", async () => {
+    setup();
+    const theirs = `${UUID}.admin2.report.pdf`;
+    storage.put(TMP, { name: theirs, body: PDF });
+    expect((await complete({ tempName: theirs })).status).toBe(403);
+    expect(storage.calls).toEqual([]);
+    expect(added).toEqual([]);
+  });
+
+  test.each([
+    ["형식이 아닌 임시 이름", { tempName: "../a.pdf" }],
+    ["원래 이름의 확장자가 임시 이름과 다름", { fileName: "결과.png" }],
+    ["안내문에 회차", { kind: "안내문" }],
+    ["정기에 회차 없음", { roundId: null }],
+    ["항목의 종류와 다른 kind", { kind: "옵션" }],
+    ["상수에 없는 item", { item: "결과.pdf" }],
+  ])("%s 은 400 이다", async (_label, over) => {
+    setup();
+    expect((await complete(over)).status).toBe(400);
+    expect(added).toEqual([]);
+    expect(storage.names(TMP)).toEqual([NAME]);
+  });
+
+  test("회차의 항목이나 학생이 다르면 400 이다", async () => {
+    tables.premium_rounds = () => ({ data: null, error: null });
+    setup();
+    expect((await complete()).status).toBe(400);
+    expect(added).toEqual([]);
+  });
+
+  test.each([
+    ["내용이 다른 파일", "plain text"],
+    ["20MB 를 넘는 안내문", `%PDF-${"a".repeat(20 * 1024 * 1024)}`],
+  ])("%s 은 임시 파일을 지우고 거절한다", async (_label, content) => {
+    setup();
+    storage.put(TMP, { name: NAME, body: content });
+    const res = await complete({ kind: "안내문", roundId: null });
+    expect(res.status).toBe(400);
+    expect(storage.names(TMP)).toEqual([]);
+    expect(storage.names(BUCKET)).toEqual([]);
+    expect(added).toEqual([]);
+  });
+
+  test("임시 파일도 옮긴 파일도 없으면 409 UPLOAD_EXPIRED 다", async () => {
+    setup();
+    const res = await complete({ tempName: `${OTHER}.admin1.gone.pdf` });
+    expect(res.status).toBe(409);
+    expect(res.body).toMatchObject({ code: "UPLOAD_EXPIRED" });
+  });
+
+  test.each([
+    ["42501", "premium_forbidden", 403],
+    ["WC190", "premium_round_invalid", 409],
+    ["XX000", "connection lost", 500],
+  ])(
+    "DB 가 %s 로 거절하면 옮긴 파일을 지운다",
+    async (code, message, status) => {
+      rpcs.fn_premium_add_material = () => ({ error: { code, message } });
+      setup();
+      expect((await complete()).status).toBe(status);
+      expect(storage.names(BUCKET)).toEqual([]);
+    },
+  );
+
+  test("다른 자료 행이 그 경로를 쓰면 지우지 않는다", async () => {
+    pathUsed = true;
+    rpcs.fn_premium_add_material = () => ({
+      error: { code: "WC190", message: "premium_material_path_taken" },
+    });
+    setup();
+    expect((await complete()).status).toBe(409);
+    expect(storage.names(BUCKET)).toEqual([PATH]);
+  });
+
+  test.each([
+    ["권한 없는 관리자", null, "none"],
+    ["콘솔 대행 중인 본사 관리자", "edit", "hq_proxy"],
+  ])("%s 는 403 이고 옮기지 않는다", async (_label, level, consoleKind) => {
+    setup(level, consoleKind);
+    expect((await complete()).status).toBe(403);
+    expect(storage.names(TMP)).toEqual([NAME]);
+    expect(added).toEqual([]);
+  });
+});
+
 describe("올리기 주소", () => {
   const issue = (fileName = "1학기 report.PDF") =>
     call("/upload-url", { method: "POST", body: { fileName } });

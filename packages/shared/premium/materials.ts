@@ -1,8 +1,52 @@
 // 자료 라우트(/api/admin/premium-materials, /api/console/materials, /api/premium/materials)의 API 계약.
 
 import { z } from "zod";
+import { PREMIUM_ITEMS } from "#shared/premium/items.js";
 
 export type PremiumUploadUrl = z.output<typeof premiumUploadUrlSchema>;
+export type PremiumMaterial = z.output<typeof premiumMaterialSchema>;
+
+/** 올리기 완료가 DB 에서 거절될 때의 code. */
+export const PREMIUM_MATERIAL_CODE = {
+  REJECTED: "PREMIUM_MATERIAL_REJECTED",
+} as const;
+
+const kindSchema = z.enum(["안내문", "정기", "옵션"]);
+
+/** POST / 본문(올리기 완료). 안내문만 회차가 없고, 리포트는 항목의 종류를 따른다. */
+export const premiumMaterialCreateSchema = z
+  .object({
+    studentId: z.guid(),
+    kind: kindSchema,
+    item: z.enum(PREMIUM_ITEMS.map((entry) => entry.item)),
+    roundId: z.guid().nullable(),
+    fileName: z.string().min(1).max(255),
+    tempName: z.string().max(255),
+  })
+  .refine((value) => (value.kind === "안내문") === (value.roundId === null), {
+    path: ["roundId"],
+    message: "회차를 확인해 주십시오.",
+  })
+  .refine(
+    ({ kind, item }) =>
+      kind === "안내문" ||
+      PREMIUM_ITEMS.some((entry) => entry.item === item && entry.kind === kind),
+    { path: ["kind"], message: "항목의 종류를 확인해 주십시오." },
+  );
+
+/** 자료 한 건. 저장 경로와 주소는 싣지 않는다. */
+export const premiumMaterialSchema = z.object({
+  id: z.string(),
+  kind: kindSchema,
+  item: z.string(),
+  roundId: z.string().nullable(),
+  /** 안내문은 null. */
+  round: z.number().nullable(),
+  fileName: z.string(),
+  sizeBytes: z.number(),
+  format: z.string(),
+  createdAt: z.string(),
+});
 
 /** POST /upload-url 본문. 크기와 내용은 올린 뒤 완료 요청에서 실제 파일로 본다. */
 export const premiumUploadUrlRequestSchema = z.object({
