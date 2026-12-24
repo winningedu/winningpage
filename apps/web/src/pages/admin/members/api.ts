@@ -8,6 +8,7 @@ import {
   memberConsultsSchema,
 } from "@winning/shared/members/consult.js";
 import {
+  type MembersSearch,
   memberRowSchema,
   membersListSchema,
 } from "@winning/shared/members/contract.js";
@@ -55,15 +56,25 @@ export const memberKeys = {
 const one = (id: string) => `admin/members/${encodeURIComponent(id)}`;
 const opts = (signal?: AbortSignal) => (signal ? { signal } : {});
 
-export const fetchMembers = (signal?: AbortSignal) =>
-  api.get("admin/members", opts(signal)).json(membersListSchema);
+export const fetchMembers = (
+  searchParams: MembersSearch,
+  signal?: AbortSignal,
+) =>
+  api
+    .get("admin/members", {
+      searchParams: { ...searchParams },
+      ...opts(signal),
+    })
+    .json(membersListSchema);
 
 // 가리지 않은 원본. 부를 때마다 서버가 접근 기록을 남기므로 캐시하지 않고 게이트를 통과할 때만 부른다.
 export const fetchMemberContact = (id: string) =>
   api.get(`${one(id)}/contact`).json(memberContactSchema);
 
-export const fetchMembersExport = () =>
-  api.get("admin/members/export").json(membersListSchema);
+export const fetchMembersExport = (search: MembersSearch) =>
+  api
+    .get("admin/members/export", { searchParams: { ...search } })
+    .json(membersListSchema);
 
 export const fetchMember = (id: string, signal?: AbortSignal) =>
   api.get(one(id), opts(signal)).json(memberRowSchema);

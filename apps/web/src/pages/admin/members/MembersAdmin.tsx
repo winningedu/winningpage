@@ -298,10 +298,13 @@ function MemberList({ config }: MembersAdminProps) {
   // 개인정보 반출 게이트 (QA 268 다운로드).
   const { requestAccess, gate } = useSensitiveActionGate();
 
+  // 목록과 내려받기가 서버에 같이 보내는 조건.
+  const search = { ...(memberType && { type: memberType }) };
+
   // 이용서비스(QA G4)와 소속 이름은 서버가 목록 행에 얹어 보낸다(service_labels, tenant_name).
   const list = useQuery({
-    queryKey: memberKeys.list,
-    queryFn: ({ signal }) => fetchMembers(signal),
+    queryKey: [...memberKeys.list, search],
+    queryFn: ({ signal }) => fetchMembers(search, signal),
   });
   const rows = list.data?.items ?? [];
 
@@ -311,13 +314,10 @@ function MemberList({ config }: MembersAdminProps) {
 
   const filteredRows = useMemo(() => {
     return rows.filter((row) => {
-      if (memberType && String(row.member_type || "") !== memberType) {
-        return false;
-      }
       if (!keyword.trim()) return true;
       return matchesKeyword(searchable(row), keyword);
     });
-  }, [rows, keyword, memberType]);
+  }, [rows, keyword]);
 
   // QA 268 — 회원 목록 다운로드. 게이트를 통과한 뒤에만 실행된다.
   //
@@ -326,7 +326,7 @@ function MemberList({ config }: MembersAdminProps) {
   // "권한 있는 사람이 필요할 때 원본을 받게 하되 그 사실을 남긴다"이므로, 통과한
   // 다음에도 마스킹된 파일을 주면 요구가 반쪽이 된다.
   const exportFile = useMutation({
-    mutationFn: fetchMembersExport,
+    mutationFn: () => fetchMembersExport(search),
     onSuccess: ({ items }) => {
       const columns = config.columns.map((column) =>
         column.type === "maskedPhone" ? { ...column, type: undefined } : column,
@@ -638,14 +638,15 @@ function MemberDetail({
       memberKeys.detail(updated.id),
       (old) => (old ? { ...old, ...updated } : updated),
     );
-    queryClient.setQueryData<{ items: ProfileRow[] }>(memberKeys.list, (old) =>
-      old
-        ? {
-            items: old.items.map((row) =>
-              row.id === updated.id ? { ...row, ...updated } : row,
-            ),
-          }
-        : old,
+    queryClient.setQueriesData<{ items: ProfileRow[] }>(
+      { queryKey: memberKeys.list },
+      (old) =>
+        old && {
+          ...old,
+          items: old.items.map((row) =>
+            row.id === updated.id ? { ...row, ...updated } : row,
+          ),
+        },
     );
   }
 
