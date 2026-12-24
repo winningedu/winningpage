@@ -40,7 +40,7 @@ const BY_MESSAGE: Record<string, Mapped> = {
   premium_class_invalid: [
     400,
     CODE.CLASS_INVALID,
-    "담당 선생님이 있는 올해 반을 골라 주십시오.",
+    "담당 선생님이 있고 학년이 맞는 올해 반을 골라 주십시오.",
   ],
 };
 

@@ -1,6 +1,7 @@
 import { designationGradeSchema } from "@winning/shared/premium/designation.js";
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { fitsStudent } from "@/lib/fitsStudent";
 import {
   useClasses,
   useCreateDesignation,
@@ -34,6 +35,12 @@ export default function DesignationCreate() {
   const chosenClass = classes.data?.items.find((c) => c.classId === classId);
   const chosenGrade = designationGradeSchema.safeParse(grade);
 
+  // 학년을 바꿔 고른 반이 맞지 않으면 비운다.
+  function changeGrade(next: string) {
+    setGrade(next);
+    if (chosenClass && !fitsStudent(chosenClass, next)) setClassId("");
+  }
+
   function submit() {
     if (!student || !chosenClass || !chosenGrade.success) return;
     create.mutate(
@@ -61,7 +68,7 @@ export default function DesignationCreate() {
       <StudentPicker
         onPick={(picked) => {
           setStudent(picked);
-          setGrade(picked.grade ?? "");
+          changeGrade(picked.grade ?? "");
           // 앞 학생의 연락처와 동의가 남지 않게 비운다.
           setTerm((prev) => ({ ...prev, ...EMPTY_STUDENT_FIELDS }));
         }}
@@ -74,17 +81,19 @@ export default function DesignationCreate() {
             <Field label="반">
               <Select value={classId} onChange={setClassId}>
                 <option value="">반을 선택하세요</option>
-                {classes.data?.items.map((c) => (
-                  <option key={c.classId} value={c.classId}>
-                    {[c.tenantName, c.groupName, c.className]
-                      .filter(Boolean)
-                      .join(" ")}
-                  </option>
-                ))}
+                {classes.data?.items
+                  .filter((c) => fitsStudent(c, grade))
+                  .map((c) => (
+                    <option key={c.classId} value={c.classId}>
+                      {[c.tenantName, c.groupName, c.className]
+                        .filter(Boolean)
+                        .join(" ")}
+                    </option>
+                  ))}
               </Select>
             </Field>
             <Field label="학년">
-              <Select value={grade} onChange={setGrade}>
+              <Select value={grade} onChange={changeGrade}>
                 <option value="">학년을 선택하세요</option>
                 {designationGradeSchema.options.map((option) => (
                   <option key={option} value={option}>

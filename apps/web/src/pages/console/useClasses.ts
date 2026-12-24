@@ -6,6 +6,7 @@ import {
   type ClassOption,
   classesResponseSchema,
 } from "@winning/shared/console/classes.js";
+import { fitsStudent } from "@/lib/fitsStudent";
 import { api } from "@/lib/http/client";
 import { MIXED_GRADE } from "@/pages/console/classLabel";
 
@@ -84,9 +85,6 @@ export function studentGradesOf(classes: ClassOption[]): string[] {
     ? [...GRADE_ORDER]
     : gradesOf(classes);
 }
-
-const fitsStudent = (c: ClassOption, grade: string) =>
-  !grade || c.grade === null || c.grade === grade;
 
 /** 학생 그룹 선택지. 학년을 골랐으면 그 학년 학급과 다학년 학급의 그룹. */
 export function studentGroupsOf(
