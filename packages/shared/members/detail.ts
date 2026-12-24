@@ -142,6 +142,8 @@ export const memberMessagesSchema = z.object({
       status: z.string(),
       provider_message: nullishText,
       sent_at: z.string(),
+      /** 벤더 응답 시간 초과로 실패한 건. 갔을 수 있어 화면이 확인을 받는다. */
+      maybe_delivered: z.boolean().optional(),
     }),
   ),
 });

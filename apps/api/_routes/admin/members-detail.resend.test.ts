@@ -1,5 +1,6 @@
 // POST /api/admin/members/:id/messages/:logId/resend: 프리미엄 알림톡 실패 이력의 재발송. 벤더 호출은 가짜다.
 
+import type { MemberMessages } from "@winning/shared/members/detail.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createSectionAdmin,
@@ -189,6 +190,25 @@ describe("POST /api/admin/members/:id/messages/:logId/resend", () => {
     expect(JSON.stringify(r.body)).toContain("휴대폰 번호가 없어");
     expect(kit.fetch).not.toHaveBeenCalled();
     expect(logs()).toHaveLength(6);
+  });
+
+  test("발송 이력은 시간 초과로 실패한 건을 갔을 수 있음으로 알린다", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    kit.fetch.mockRejectedValue(
+      new DOMException("aborted due to timeout", "TimeoutError"),
+    );
+    await resend(1);
+
+    const r = await callRoute(
+      { app, path: "/api/admin/members/:id/messages" },
+      { method: "GET", query: { id: MEMBER_ID } },
+    );
+
+    const items = (r.body as MemberMessages).items;
+    expect(items.filter((item) => item.maybe_delivered)).toMatchObject([
+      { provider_message: "벤더 응답 시간 초과, 보냈을 수 있음" },
+    ]);
+    expect(items.find((item) => item.id === 1)?.maybe_delivered).toBe(false);
   });
 
   test("벤더가 실패하면 500 problem 이고 실패 이력이 남는다", async () => {

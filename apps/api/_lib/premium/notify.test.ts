@@ -205,6 +205,22 @@ describe("자료 알림(N-04, N-06)", () => {
     expect(logs.map((l) => l.status)).toEqual(["failed"]);
   });
 
+  test("벤더 응답 시간 초과는 거절과 달리 보냈을 수 있음으로 남긴다", async () => {
+    outbound.fetch.mockRejectedValue(
+      new DOMException("aborted due to timeout", "TimeoutError"),
+    );
+
+    await sendPremiumNotifications(client(), ["n1"]);
+
+    expect(logs).toMatchObject([
+      {
+        status: "failed",
+        provider_code: null,
+        provider_message: "벤더 응답 시간 초과, 보냈을 수 있음",
+      },
+    ]);
+  });
+
   test("벤더가 실패해도 던지지 않고 실패 이력을 남긴다", async () => {
     outbound.fetch.mockRejectedValue(new Error("network down"));
 
