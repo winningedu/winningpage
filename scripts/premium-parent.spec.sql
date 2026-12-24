@@ -203,6 +203,7 @@ select pg_temp.expect('승인된 학부모는 본다', pg_temp.view('mom'), true
 select pg_temp.expect('대기 중인 연결은 못 본다', pg_temp.view('dad'), false);
 select pg_temp.expect('연결 없는 사람은 못 본다', pg_temp.view('stranger'), false);
 select pg_temp.expect('자료 시각이 비면 닫는다', pg_temp.view('mom', null, now()), false);
+select pg_temp.expect('시작이 끝보다 늦으면 닫는다', pg_temp.view('mom', now(), now() - interval '1 second'), false);
 
 -- =====================================================================
 -- 이용 기간 안 (COM-002, PAR-001)

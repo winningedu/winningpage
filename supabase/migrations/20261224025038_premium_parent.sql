@@ -17,7 +17,7 @@ $$;
 create function public.fn_premium_parent_can_view(p_parent uuid, p_student uuid, p_from timestamptz, p_to timestamptz)
 returns boolean
 language sql stable security definer set search_path to 'public', 'pg_temp' as $$
-  select p_from is not null and p_to is not null
+  select coalesce(p_from <= p_to, false)
     and exists (
       select 1 from public.parent_child_links l
        where l.parent_id = p_parent and l.student_id = p_student and l.status = 'approved'
