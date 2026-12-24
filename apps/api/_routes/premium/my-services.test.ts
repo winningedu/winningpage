@@ -146,7 +146,8 @@ describe("GET /api/premium/my-services", () => {
   test("선택 동의한 계약 학부모는 학생과 같은 상태와 리포트를 본다", async () => {
     const mine = await parsed(STUDENT_1);
 
-    expect(await parsed("parent-1", `?studentId=${STUDENT_1}`)).toEqual(mine);
+    const { renewalRequested: _, ...shared } = mine;
+    expect(await parsed("parent-1", `?studentId=${STUDENT_1}`)).toEqual(shared);
   });
 
   test("선택 동의가 없으면 이용 기간만 있고 상태와 리포트 항목이 없다", async () => {
@@ -155,13 +156,25 @@ describe("GET /api/premium/my-services", () => {
     const r = await get("parent-1", `?studentId=${STUDENT_1}`);
 
     expect(r.status).toBe(200);
-    expect(Object.keys(r.body).sort()).toEqual([
-      "dday",
-      "period",
-      "renewalRequested",
-      "student",
-    ]);
+    expect(Object.keys(r.body).sort()).toEqual(["dday", "period", "student"]);
   });
+
+  test.each([
+    [true, ["dday", "period", "progress", "reports", "student"]],
+    [false, ["dday", "period", "student"]],
+  ])(
+    "학부모 응답에는 재등록 요청 여부가 없다(동의 %s)",
+    async (agreed, keys) => {
+      consented = agreed;
+      db.tables.premium_consult_requests = [
+        { id: 1, student_id: STUDENT_1, service: "재등록", status: "new" },
+      ];
+
+      const r = await get("parent-1", `?studentId=${STUDENT_1}`);
+
+      expect(Object.keys(r.body).sort()).toEqual(keys);
+    },
+  );
 
   test("학부모에게는 자료 구간이 열린 리포트만 보인다", async () => {
     db.rpcs.fn_premium_parent_can_view = (args) =>
