@@ -42,10 +42,28 @@ export function saveEntry(entry: Entry): void {
   sessionStorage.setItem(STORAGE_KEY, JSON.stringify(entry));
 }
 
+// 저장소가 막힌 브라우저는 읽기와 쓰기에서 던진다. 진입이 없는 것으로 보고 화면을 멈추지 않는다.
+// 진입을 시작하는 saveEntry 만 던져서 실패로 알린다.
+function readStored(key: string): string | null {
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function removeStored(key: string): void {
+  try {
+    sessionStorage.removeItem(key);
+  } catch {
+    // 저장소를 못 쓰면 지울 것도 없다.
+  }
+}
+
 /** 진입 상태와, 앞 사람의 것이 남는 브라우저 저장소를 비운다. */
 export function clearEntry(): void {
   clearGrowthHandoff();
-  sessionStorage.removeItem(STORAGE_KEY);
+  removeStored(STORAGE_KEY);
 }
 
 /**
@@ -65,14 +83,18 @@ export function leaveDocument(url: string): void {
 export function endStudentEntry(): void {
   if (held) return;
   clearEntry();
-  sessionStorage.setItem(ENDED_KEY, "1");
+  try {
+    sessionStorage.setItem(ENDED_KEY, "1");
+  } catch {
+    // 알림 표시를 못 남겨도 떠난다.
+  }
   leaveDocument(STUDENT_LIST_PATH);
 }
 
 /** 끝난 까닭을 새 문서에서 한 번만 알리기 위한 표시. */
 export function takeEndedNotice(): boolean {
-  const ended = sessionStorage.getItem(ENDED_KEY) !== null;
-  sessionStorage.removeItem(ENDED_KEY);
+  const ended = readStored(ENDED_KEY) !== null;
+  removeStored(ENDED_KEY);
   return ended;
 }
 
@@ -87,7 +109,7 @@ export function prepareEntryRequest(request: Request): void {
     // 저장은 남았는데 세션 번호가 없다. 헤더 없이 보내면 컨설턴트의 것으로 처리된다.
     if (
       !pathname.startsWith(CONSOLE_ENTRY_PATH) &&
-      sessionStorage.getItem(STORAGE_KEY) !== null
+      readStored(STORAGE_KEY) !== null
     ) {
       endStudentEntry();
       throw new Error("진입 세션 번호가 없어 요청을 보내지 않아요.");

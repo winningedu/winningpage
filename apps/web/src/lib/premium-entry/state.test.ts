@@ -10,7 +10,9 @@ import {
   stubLocation,
 } from "@/lib/premium-entry/entry.testkit";
 import {
+  clearEntry,
   currentEntry,
+  endStudentEntry,
   holdRequests,
   releaseRequests,
   STUDENT_LIST_PATH,
@@ -38,6 +40,38 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+function blockStorage(...methods: ("getItem" | "setItem" | "removeItem")[]) {
+  for (const method of methods)
+    vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+}
+
+describe("저장소가 막힌 브라우저", () => {
+  test("진입 없음으로 보고 알림, 요청, 비우기가 던지지 않는다", async () => {
+    const fetchSpy = stubFetch();
+    blockStorage("getItem", "setItem", "removeItem");
+
+    expect(takeEndedNotice()).toBe(false);
+    expect(() => clearEntry()).not.toThrow();
+    await api.get("inquiry/reports");
+
+    expect(
+      fetchSpy.mock.calls[0]?.[0].headers.get(PREMIUM_ENTRY_HEADER),
+    ).toBeNull();
+  });
+
+  test("쓰기만 막혀도 끝난 진입은 학생 목록으로 떠난다", () => {
+    saveEntry(ENTRY_A);
+    blockStorage("setItem", "removeItem");
+
+    expect(() => endStudentEntry()).not.toThrow();
+
+    expect(location.replace).toHaveBeenCalledWith(STUDENT_LIST_PATH);
+  });
 });
 
 describe("진입 헤더", () => {
