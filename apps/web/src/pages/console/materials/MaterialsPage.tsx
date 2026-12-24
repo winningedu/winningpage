@@ -1,0 +1,122 @@
+// 콘솔 자료함 /teacher/materials(MTR-004, RPT-001~007). 담당 학생을 골라 자료를 올리고 지운다.
+
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { cutKeyword } from "@winning/shared/common/keyword.js";
+import { premiumAssignedStudentListSchema } from "@winning/shared/premium/materials.js";
+import { useEffect, useState } from "react";
+import { useMaterialSummary } from "@/components/premium-materials/api";
+import MaterialLibrary from "@/components/premium-materials/MaterialLibrary";
+import { api } from "@/lib/http/client";
+import FilterSelect from "@/pages/console/FilterSelect";
+import PageHeader from "@/pages/console/PageHeader";
+import TextField from "@/pages/console/TextField";
+import { useGradeLabel } from "@/pages/console/useConsoleMe";
+
+const BASE = "console/materials";
+const SEARCH_DEBOUNCE_MS = 300;
+
+function StudentMaterials({ studentId }: { studentId: string }) {
+  const { data: summary, error } = useMaterialSummary(
+    studentId,
+    `${BASE}/summary?studentId=${studentId}`,
+  );
+  if (error) return <p role="alert">자료 현황을 불러오지 못했어요.</p>;
+  if (!summary) return null;
+  return (
+    <MaterialLibrary
+      base={BASE}
+      studentId={studentId}
+      summary={summary}
+      canEdit
+    />
+  );
+}
+
+export default function MaterialsPage() {
+  const gradeLabel = useGradeLabel();
+  const [keyword, setKeyword] = useState("");
+  const [q, setQ] = useState("");
+  // 검색어를 바꿔 목록에서 빠져도 고른 학생은 그대로 둔다.
+  const [selected, setSelected] = useState<{ value: string; label: string }>();
+  const { data, error } = useQuery({
+    queryKey: ["premium-materials", "students", q],
+    queryFn: ({ signal }) =>
+      api
+        .get(`${BASE}/students`, { signal, searchParams: q ? { q } : {} })
+        .json(premiumAssignedStudentListSchema),
+    placeholderData: keepPreviousData,
+  });
+
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => setQ(cutKeyword(keyword.trim())),
+      SEARCH_DEBOUNCE_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [keyword]);
+
+  const found = (data?.items ?? []).map((student) => {
+    const slot = [
+      student.grade && gradeLabel(student.grade),
+      student.className && `${student.className}반`,
+      student.number !== null && `${student.number}번`,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    return {
+      value: student.id,
+      label: slot ? `${student.name} (${slot})` : student.name,
+    };
+  });
+  const kept =
+    selected && !found.some((o) => o.value === selected.value)
+      ? [selected]
+      : [];
+  const options = [
+    { value: "", label: "학생을 선택해 주세요" },
+    ...kept,
+    ...found,
+  ];
+
+  return (
+    <>
+      <PageHeader
+        title="자료함"
+        subtitle="담당 학생의 학교 안내문과 리포트 자료를 올리고 지워요"
+      />
+      <div className="flex max-w-content flex-col gap-4 px-4 md:px-8 lg:px-12">
+        <div className="flex flex-col gap-3 md:flex-row md:items-end">
+          <TextField
+            label="학생 이름 검색"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+          />
+          <FilterSelect
+            label="학생"
+            variant="stacked"
+            value={selected?.value ?? ""}
+            options={options}
+            onChange={(id) =>
+              setSelected(options.find((o) => o.value !== "" && o.value === id))
+            }
+          />
+        </div>
+        {error ? <p role="alert">학생을 불러오지 못했어요.</p> : null}
+        {data?.total === 0 ? (
+          <p className="text-app-body text-ink-sub">
+            {q ? "찾는 학생이 없어요" : "담당 학생이 없어요"}
+          </p>
+        ) : null}
+        {data && data.total > data.items.length ? (
+          <p className="text-app-body text-ink-sub">
+            {data.total}명 중 {data.items.length}명만 보여요. 이름으로 찾아
+            주세요
+          </p>
+        ) : null}
+        {selected ? (
+          <StudentMaterials key={selected.value} studentId={selected.value} />
+        ) : null}
+      </div>
+    </>
+  );
+}
