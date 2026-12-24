@@ -180,3 +180,28 @@ test("종료 30일 전 10시에 학생과 계약 학부모에게 알림 행을 �
     `N-03:${PARENT}:designation-1_2027-12-31_30`,
   ]);
 });
+
+test("종료 7일 전에도 7일로 다시 알린다", async () => {
+  // 2027-12-24 10:00 (Asia/Seoul)
+  const r = await run("2027-12-24T01:00:00Z");
+
+  expect(r.body).toEqual({ notified: 2 });
+  expect(sent()[0]?.get("message_1")).toBe(
+    ALIMTALK_TEMPLATES.premiumEnding.build({
+      학생명: "김하늘",
+      남은일수: "7",
+      종료일: "2027년 12월 31일",
+    }),
+  );
+});
+
+test.each([
+  ["31일 전", "2027-11-30T01:00:00Z"],
+  ["29일 전", "2027-12-02T01:00:00Z"],
+  ["8일 전", "2027-12-23T01:00:00Z"],
+  ["6일 전", "2027-12-25T01:00:00Z"],
+  ["종료일 당일", "2027-12-31T01:00:00Z"],
+])("%s에는 알리지 않는다", async (_name, at) => {
+  expect((await run(at)).body).toEqual({ notified: 0 });
+  expect(rows("premium_notifications")).toEqual([]);
+});
