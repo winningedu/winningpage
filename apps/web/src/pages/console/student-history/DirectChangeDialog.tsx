@@ -30,8 +30,9 @@ import {
   studentGradesOf,
   studentGroupsOf,
   useClasses,
+  writableClasses,
 } from "@/pages/console/useClasses";
-import { useGradeLabel } from "@/pages/console/useConsoleMe";
+import { useGradeLabel, useIsPremium } from "@/pages/console/useConsoleMe";
 
 interface DirectChangeDialogProps {
   student: StudentItem;
@@ -59,6 +60,7 @@ const REASONS = [
 ] as const;
 
 const NONE = { value: "", label: "선택" };
+const GRADE_REQUIRED_NOTICE = "학년을 먼저 골라 주세요";
 
 export default function DirectChangeDialog({
   student,
@@ -67,6 +69,7 @@ export default function DirectChangeDialog({
   onClose,
 }: DirectChangeDialogProps) {
   const gradeLabel = useGradeLabel();
+  const isPremium = useIsPremium();
   const toast = useToast();
   const { enrollment } = student;
   // 처음 열 때의 값. 목록이 다시 불러와져도 입력값과 비교할 기준은 그대로다.
@@ -120,6 +123,9 @@ export default function DirectChangeDialog({
   };
 
   const options = classes.data ?? [];
+  // 일반 기관은 학년 없이 반을 쓸 수 없다.
+  const gradeRequired = grade === "" && !isPremium;
+  const writable = writableClasses(options, grade, isPremium);
 
   const changed =
     grade !== initial.grade ||
@@ -213,7 +219,7 @@ export default function DirectChangeDialog({
                 value={groupId}
                 options={[
                   { value: "", label: "그룹 없음" },
-                  ...studentGroupsOf(options, grade).map((g) => ({
+                  ...studentGroupsOf(writable, grade).map((g) => ({
                     value: g.id,
                     label: g.name,
                   })),
@@ -229,7 +235,7 @@ export default function DirectChangeDialog({
                 value={classId}
                 options={[
                   NONE,
-                  ...studentClassesOf(options, grade, groupId).map((c) => ({
+                  ...studentClassesOf(writable, grade, groupId).map((c) => ({
                     value: c.id,
                     label: `${c.groupName ? `${c.groupName} ` : ""}${c.name}반`,
                   })),
@@ -237,6 +243,9 @@ export default function DirectChangeDialog({
                 onChange={setClassId}
               />
             </div>
+            {gradeRequired && (
+              <Notice tone="Info">{GRADE_REQUIRED_NOTICE}</Notice>
+            )}
             <div className="grid grid-cols-2 gap-3">
               <TextField
                 label="새 번호"
@@ -290,7 +299,11 @@ export default function DirectChangeDialog({
           <Button
             type="button"
             disabled={
-              !ready || !changed || classId === "" || saveEnrollment.isPending
+              !ready ||
+              !changed ||
+              classId === "" ||
+              gradeRequired ||
+              saveEnrollment.isPending
             }
             onClick={() => void save()}
             className="h-10 rounded-lg px-5 text-app-label font-semibold disabled:opacity-40"

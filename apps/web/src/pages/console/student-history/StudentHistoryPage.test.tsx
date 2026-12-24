@@ -1087,14 +1087,21 @@ const PATCH = "PATCH /api/console/students/enrollment";
 const SCHOOL_YEAR = "GET /api/console/school-year";
 
 describe("W13b 학생 정보 직접 변경", () => {
-  const openDirect = async (over: Record<string, ApiHandler> = {}) => {
+  const premiumAdminMe = {
+    ...adminMe,
+    tenant: { ...adminMe.tenant, isPremium: true },
+  };
+  const openDirect = async (
+    over: Record<string, ApiHandler> = {},
+    me: unknown = adminMe,
+  ) => {
     const calls = stubStudents(
       {
         [SCHOOL_YEAR]: { body: { schoolYear: 2026 } },
         [PATCH]: { body: { enrollmentId: "e1", version: 5 } },
         ...over,
       },
-      adminMe,
+      me,
     );
     renderRoutes(routes, "/teacher/student-history?tab=students");
     await screen.findByText("검색 결과 2명");
@@ -1224,16 +1231,35 @@ describe("W13b 학생 정보 직접 변경", () => {
         .getAllByRole("option")
         .map((o) => o.textContent);
 
-    it("학년이 없는 학생은 학년 없음으로 두고 편집 창과 같은 반 목록에서 옮긴다", async () => {
+    it("학년이 없는 일반 기관 학생은 학년을 먼저 고르게 한다", async () => {
+      const { dialog } = await openDirect(
+        withMixed({ grade: null, classId: null, className: null }),
+      );
+
+      expect(classOptions(dialog)).toEqual(["선택"]);
+      expect(within(dialog).getByText("학년을 먼저 골라 주세요")).toBeTruthy();
+      setNumber(dialog, "7");
+      expect(saveButton(dialog).disabled).toBe(true);
+
+      fireEvent.change(within(dialog).getByLabelText("새 학년"), {
+        target: { value: "고2" },
+      });
+
+      expect(classOptions(dialog)).toEqual(["선택", "3반", "다반"]);
+      expect(within(dialog).queryByText("학년을 먼저 골라 주세요")).toBeNull();
+    });
+
+    it("학년이 없는 프리미엄 학생은 학년 없음으로 두고 학년 없는 반에서만 옮긴다", async () => {
       const { calls, dialog } = await openDirect(
         withMixed({ grade: null, classId: "cm", className: "다" }),
+        premiumAdminMe,
       );
 
       expect(gradeOptions(dialog)[0]).toBe("학년 없음");
       expect(
         (within(dialog).getByLabelText("새 학년") as HTMLSelectElement).value,
       ).toBe("");
-      expect(classOptions(dialog)).toEqual(["선택", "3반", "다반"]);
+      expect(classOptions(dialog)).toEqual(["선택", "다반"]);
       setNumber(dialog, "7");
       setReason(dialog, "번호 변경");
       fireEvent.click(saveButton(dialog));

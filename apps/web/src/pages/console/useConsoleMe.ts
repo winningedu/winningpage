@@ -65,6 +65,10 @@ export function useIsAcademy(): boolean {
   return isAcademyOrg(useConsoleMe().me.tenant.orgType);
 }
 
+export function useIsPremium(): boolean {
+  return useConsoleMe().me.tenant.isPremium;
+}
+
 /** 학원 기관만 "고1" 그대로, 학교는 "1학년". 학년 없는 학급은 "다학년". */
 export function useGradeLabel(): GradeLabeler {
   const academy = useIsAcademy();
