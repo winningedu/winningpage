@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { keywordParam } from "#shared/common/keyword.js";
 import { pageParam } from "#shared/common/pagination.js";
+import { CARRIER_MOBILE_PATTERN } from "#shared/common/phone.js";
 
 export type DesignationList = z.output<typeof designationListSchema>;
 export type DesignationDetail = z.output<typeof designationDetailSchema>;
@@ -58,7 +59,14 @@ const termShape = {
   startDate: z.iso.date(),
   endDate: z.iso.date(),
   timeZone: z.string().min(1),
-  phone: z.string().trim().min(1),
+  // 저장하는 값은 그대로 두고, 빈칸과 붙임표를 뺀 모양만 본다.
+  phone: z
+    .string()
+    .trim()
+    .refine(
+      (phone) => CARRIER_MOBILE_PATTERN.test(phone.replace(/[\s-]/g, "")),
+      "휴대폰 번호를 확인해 주십시오.",
+    ),
   birthDate: z.iso.date().nullable(),
   contractParentId: z.guid().nullable(),
   under14Consent: z.boolean(),
