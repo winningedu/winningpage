@@ -17,6 +17,9 @@ vi.unmock("#api/_lib/accessLog/adminWrite.js");
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
+const outbound = vi.hoisted(() => ({ fetch: vi.fn() }));
+vi.mock("#api/_lib/outbound.js", () => ({ outboundFetch: outbound.fetch }));
+
 vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
@@ -168,6 +171,30 @@ describe("올리기 완료", () => {
         p_format: "pdf",
       }),
     ]);
+  });
+
+  test("돌려받은 알림 행으로 알림톡을 보내고 벤더가 실패해도 201 이다", async () => {
+    outbound.fetch.mockReset().mockRejectedValue(new Error("network down"));
+    tables.premium_notifications = () => ({
+      data: [
+        {
+          recipient_id: STUDENT,
+          student_id: STUDENT,
+          designation_id: "d1",
+          notification_id: "N-06",
+          event_key: `N-06:${STUDENT}:${ROW.id}`,
+        },
+      ],
+      error: null,
+    });
+    tables.profiles = () => ({ data: { name: "김하늘" }, error: null });
+    tables.premium_designations = () => ({
+      data: { phone: "01000000001" },
+      error: null,
+    });
+    setup();
+    expect((await complete()).status).toBe(201);
+    expect(outbound.fetch).toHaveBeenCalledTimes(1);
   });
 
   test("확인 뒤에 임시 파일이 바뀌어도 확인한 내용을 서버가 정한 형식으로 저장한다", async () => {
