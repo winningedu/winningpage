@@ -324,3 +324,55 @@ describe("POST /api/admin/members/:id/messages/:logId/resend", () => {
     },
   );
 });
+
+describe("지난 담당 컨설턴트 변경(N-13) 재발송", () => {
+  beforeEach(() => {
+    vi.stubEnv("ALIGO_TPL_PREMIUM_CONSULTANT_CHANGED", "tpl-changed");
+    logs().push(
+      failed(7, {
+        template_key: "premiumConsultantChanged",
+        dedupe_key: `N-13:${MEMBER_ID}:change-1`,
+      }),
+    );
+    kit.db.tables.premium_notifications?.push({
+      id: "n13",
+      recipient_id: MEMBER_ID,
+      student_id: STUDENT,
+      designation_id: "designation-1",
+      notification_id: "N-13",
+      event_key: `N-13:${MEMBER_ID}:change-1`,
+    });
+    Object.assign(kit.db.tables, {
+      enrollment_changes: [
+        { id: "change-1", tenant_id: "tenant-1", to_class_id: "class-B" },
+      ],
+      tenants: [{ id: "tenant-1", school_year: 2027 }],
+      student_enrollments: [
+        {
+          student_id: STUDENT,
+          tenant_id: "tenant-1",
+          school_year: 2027,
+          class_id: "class-B",
+        },
+      ],
+      teacher_class_assignments: [
+        { class_id: "class-B", teacher_id: "teacher-1" },
+      ],
+      teachers: [{ id: "teacher-1", name: "박담임" }],
+    });
+  });
+
+  test("바뀐 반이 지금 반이면 다시 보낸다", async () => {
+    expect((await resend(7)).status).toBe(204);
+    expect(sentTo()).toEqual(["01000000002"]);
+  });
+
+  test("학생이 그 뒤에 다른 반이 됐으면 409 이고 보내지 않는다", async () => {
+    Object.assign(kit.db.tables.student_enrollments?.[0] ?? {}, {
+      class_id: "class-C",
+    });
+
+    expect((await resend(7)).status).toBe(409);
+    expect(kit.fetch).not.toHaveBeenCalled();
+  });
+});
