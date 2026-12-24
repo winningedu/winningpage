@@ -15,8 +15,9 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthProvider";
 import { ApiError } from "@/lib/http/client";
 import { classifyMember } from "@/lib/memberAccess";
-import { useMyChildren, useMyProfile } from "@/lib/mypage/hooks";
+import { useMyProfile } from "@/lib/mypage/hooks";
 import { useRequestOptionConsult } from "@/premium/api";
+import ByChild from "@/premium/ByChild";
 
 const BASE = "premium/materials";
 
@@ -149,44 +150,6 @@ function Library({
   );
 }
 
-// 서버는 학부모에게 자녀 id 를 요구한다. 계약 자녀가 아니면 서버가 404 로 답한다.
-function ChildLibrary() {
-  const [selected, setSelected] = useState<string>();
-  const { data, isError } = useMyChildren();
-  if (!data) {
-    return isError ? (
-      <p role="alert">자녀 목록을 불러오지 못했어요.</p>
-    ) : (
-      <p>불러오는 중이에요</p>
-    );
-  }
-  const children = data.items.filter((row) => row.link_status === "approved");
-  const childId = selected ?? children[0]?.student_profile_id;
-  if (!childId) return <p>연결된 자녀가 없어요</p>;
-  return (
-    <>
-      {children.length > 1 && (
-        <div className="flex flex-wrap gap-2">
-          {children.map((child) => (
-            <Button
-              key={child.student_profile_id}
-              type="button"
-              size="sm"
-              variant={
-                child.student_profile_id === childId ? "default" : "outline"
-              }
-              onClick={() => setSelected(child.student_profile_id)}
-            >
-              {child.student_name}
-            </Button>
-          ))}
-        </div>
-      )}
-      <Library key={childId} studentId={childId} canRequest={false} />
-    </>
-  );
-}
-
 export default function Materials() {
   const { session } = useAuth();
   const userId = session?.user.id;
@@ -211,7 +174,12 @@ export default function Materials() {
             <p>불러오는 중이에요</p>
           )
         ) : isParent ? (
-          <ChildLibrary />
+          // 서버는 학부모에게 자녀 id 를 요구한다.
+          <ByChild>
+            {(childId) => (
+              <Library key={childId} studentId={childId} canRequest={false} />
+            )}
+          </ByChild>
         ) : (
           <Library studentId={userId} canRequest />
         )}
