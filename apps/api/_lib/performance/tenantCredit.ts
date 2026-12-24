@@ -3,7 +3,6 @@
 // 기관 이용권이면 기관 한도에서 (performance_session, sessionId) 당 한 번만 센다(원장 없음).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
 import {
   checkTenantStart,
   consumeTenantUsage,
@@ -12,7 +11,11 @@ import {
   type TenantDenyReason,
 } from "#api/_lib/tenantUsage.js";
 import type { UsageBasis } from "#api/_lib/types.js";
-import { readChargeBasis, readChargedBasis } from "#api/_lib/usageBasis.js";
+import {
+  isTenantOnlySite,
+  readChargeBasis,
+  readChargedBasis,
+} from "#api/_lib/usageBasis.js";
 
 const PROGRAM_KEY = "suhaeng";
 
@@ -97,7 +100,7 @@ export async function chargedPerformanceSessionIds(
   if (!sessionIds.length) return new Set();
   // 세션마다 센 곳이 달라도 두 장부의 합이 센 세션이다. 스쿨멘토는 기관 기록만 있다.
   const [personal, tenant] = await Promise.all([
-    isSchoolmentorSite() ? [] : readLedgerSessionIds(db, userId, sessionIds),
+    isTenantOnlySite() ? [] : readLedgerSessionIds(db, userId, sessionIds),
     readTenantSessionIds(db, userId, sessionIds),
   ]);
   return new Set([...personal, ...tenant]);

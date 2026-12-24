@@ -14,12 +14,17 @@ const LEDGER_COLUMN_TABLES = {
   inquiry_session: "inquiry_sessions",
 } as const;
 
+/** 이 사이트는 늘 기관 한도로만 센다. 개인 차감이 없다. */
+export function isTenantOnlySite(): boolean {
+  return isSchoolmentorSite();
+}
+
 /** 지금 어디서 차감하나. 진입, 남은 횟수, 새 차감이 따른다. */
 export async function readChargeBasis(
   db: SupabaseClient,
   userId: string,
 ): Promise<UsageBasis> {
-  if (isSchoolmentorSite()) return "tenant";
+  if (isTenantOnlySite()) return "tenant";
   // 기간 계산은 DB 함수 하나가 정본이다. 날짜를 여기서 다시 셈하지 않는다.
   const { data, error } = await db.rpc("fn_premium_in_period", {
     p_student: userId,
@@ -34,7 +39,7 @@ export async function readChargedBasis(
   userId: string,
   source: TenantUsageSource,
 ): Promise<UsageBasis> {
-  if (isSchoolmentorSite()) return "tenant";
+  if (isTenantOnlySite()) return "tenant";
   const recorded =
     source.kind === "diagnosis_attempt"
       ? await readDiagnosisBasis(db, userId, source.id)
