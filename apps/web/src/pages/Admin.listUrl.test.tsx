@@ -483,6 +483,30 @@ describe("게시판 섹션의 서버 페이지", () => {
   });
 });
 
+describe("입시 섹션의 서버 페이지", () => {
+  it.each([
+    "specialHighschool",
+    "admissionCaseLogos",
+    "admissionUniversities",
+    "trendingDepartments",
+    "admissionSusiJungsi",
+  ])("%s 는 쪽을 실어 조회한다", async (section) => {
+    engine.fetchSectionList.mockResolvedValue({
+      items: [{ id: "a1" }],
+      total: 21,
+    });
+    renderSectionRoutes(section, `/admin/${section}?page=2`);
+
+    await waitFor(() =>
+      expect(engine.fetchSectionList).toHaveBeenLastCalledWith(
+        section,
+        { page: 2, q: "" },
+        expect.any(AbortSignal),
+      ),
+    );
+  });
+});
+
 describe("전량 목록의 주소 상태", () => {
   const REQUESTS = {
     items: [
