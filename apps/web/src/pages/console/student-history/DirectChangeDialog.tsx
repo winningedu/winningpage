@@ -231,7 +231,7 @@ export default function DirectChangeDialog({
                   NONE,
                   ...studentClassesOf(options, grade, groupId).map((c) => ({
                     value: c.id,
-                    label: `${c.name}반`,
+                    label: `${c.groupName ? `${c.groupName} ` : ""}${c.name}반`,
                   })),
                 ]}
                 onChange={setClassId}

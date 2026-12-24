@@ -1166,6 +1166,31 @@ describe("W13b 학생 정보 직접 변경", () => {
     expect(saveButton(dialog).disabled).toBe(true);
   });
 
+  it("그룹을 고르지 않으면 반 이름 앞에 그룹 이름을 붙인다", async () => {
+    const grouped = (id: string, group: string) => ({
+      ...klass(id, "고2", "1"),
+      groupId: group,
+      groupName: group,
+    });
+    const { dialog } = await openDirect({
+      [CLASSES]: {
+        body: {
+          classes: [
+            grouped("a1", "이과"),
+            grouped("b1", "문과"),
+            klass("c3", "고2", "3"),
+          ],
+        },
+      },
+    });
+
+    expect(
+      within(within(dialog).getByLabelText("새 반"))
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["선택", "이과 1반", "문과 1반", "3반"]);
+  });
+
   describe("다학년 반", () => {
     const mixedClass = { ...klass("cm", "고2", "다"), grade: null };
     const withMixed = (enrollment: Record<string, unknown>) => ({
