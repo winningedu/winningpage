@@ -113,7 +113,10 @@ const complete = () => call("", { method: "POST", body: BODY });
 describe("올리기", () => {
   beforeEach(() => {
     storage.put(TMP, { name: NAME, body: "%PDF-1.7" });
-    tables.premium_materials = () => ({ data: ROW, error: null });
+    tables.premium_materials = () => ({
+      data: { ...ROW, item: BODY.item },
+      error: null,
+    });
     rpcs.fn_premium_add_material = () => ({
       data: [{ material_id: ID, created: true, notification_ids: ["n1"] }],
       error: null,

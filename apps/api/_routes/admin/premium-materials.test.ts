@@ -236,6 +236,27 @@ describe("올리기 완료", () => {
     expect(storage.names(BUCKET)).toEqual([PATH]);
   });
 
+  test.each([
+    ["종류가 다른", { kind: "옵션" }],
+    ["항목이 다른", { item: "연간 성장결과" }],
+    ["회차가 다른", { round_id: OTHER }],
+    ["이미 숨긴", null],
+  ])("돌아온 행이 %s 자료면 409 이고 파일을 둔다", async (_label, over) => {
+    tables.premium_materials = (query) => ({
+      data:
+        over === null &&
+        query.calls.some((c) => c.method === "is" && c.args[0] === "hidden_at")
+          ? null
+          : { ...ROW, ...over },
+      error: null,
+    });
+    setup();
+    const res = await complete();
+    expect(res.status).toBe(409);
+    expect(res.body).toMatchObject({ code: "PREMIUM_MATERIAL_REJECTED" });
+    expect(storage.names(BUCKET)).toEqual([PATH]);
+  });
+
   test("남이 올린 임시 이름은 403 이고 아무것도 옮기지 않는다", async () => {
     setup();
     const theirs = `${UUID}.admin2.report.pdf`;

@@ -208,5 +208,15 @@ export async function completeMaterialUpload(
     throw problem;
   }
   // 알림톡을 붙일 자리: data[0].notification_ids(새 자료일 때만 채워진다). 응답에는 싣지 않는다.
-  return readMaterial(db, data[0].material_id);
+  // DB 함수는 같은 경로면 앞 행을 돌려준다. 다른 내용의 요청이면 성공으로 보이지 않게 한다.
+  const material = await readMaterial(db, data[0].material_id);
+  if (
+    !material ||
+    material.kind !== input.kind ||
+    material.item !== input.item ||
+    material.roundId !== (input.roundId?.toLowerCase() ?? null)
+  ) {
+    throw addProblem({ message: "premium_material_path_taken" });
+  }
+  return material;
 }

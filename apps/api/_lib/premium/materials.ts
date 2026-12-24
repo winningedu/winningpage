@@ -108,14 +108,19 @@ export async function hideMaterial(
   if (rows.length === 0) throw notFound("자료");
 }
 
+/** 숨기지 않은 자료의 응답 모양. 숨겼거나 없으면 null. */
 export async function readMaterial(
   db: SupabaseClient,
   id: string,
-): Promise<PremiumMaterial> {
-  return toMaterial(
-    await mustRead<MaterialRecord>(
-      db.from("premium_materials").select(COLUMNS).eq("id", id).single(),
-      "premium material",
-    ),
+): Promise<PremiumMaterial | null> {
+  const row = await mustRead<MaterialRecord | null>(
+    db
+      .from("premium_materials")
+      .select(COLUMNS)
+      .eq("id", id)
+      .is("hidden_at", null)
+      .maybeSingle(),
+    "premium material",
   );
+  return row && toMaterial(row);
 }
