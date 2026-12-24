@@ -158,6 +158,11 @@ race "$(delete_account "$s")" "$(release "$d")"
 expect '탈퇴 중의 해제' "$second_status" WC195
 expect '익명화 뒤 열린 지정과 휴대폰' "$(left "$s")" 0
 
+# C1 담당 컨설턴트에 계정을 붙인다.
+consultant=$(mk_user consultant null)
+sql "update public.teachers set profile_id = '$consultant', login_id = (select code from public.tenants where id = '$premium') || 'AAAAAA'
+  where tenant_id = '$premium' and name = '컨설턴트'" >/dev/null
+
 # 계약 학부모의 탈퇴가 커밋되기 전에 반 변경이나 지정이 겹쳐도 탈퇴 계정에 알림이 남지 않는다.
 # 결제 기록이 있으면 익명화되고, 없으면 회원 행이 지워진다.
 sql "insert into public.classes (tenant_id, school_year, name) values ('$premium', 2026, 'C2')" >/dev/null
@@ -235,11 +240,6 @@ sql "$(designate "$s")" >/dev/null
 r=$(round_of "$s")
 race "$(add_material "$s" "$r" first)" "$(release_round "$r")"
 expect '자료 등록 중의 회차 해제는 기다렸다 된다' "$second_status" ok
-
-# C1 담당 컨설턴트에 계정을 붙인다.
-consultant=$(mk_user consultant null)
-sql "update public.teachers set profile_id = '$consultant', login_id = (select code from public.tenants where id = '$premium') || 'AAAAAA'
-  where tenant_id = '$premium' and name = '컨설턴트'" >/dev/null
 
 # 해제와 겹친 담당의 자료 등록은 기다린 뒤의 담당 여부로 판정한다.
 s=$(student material_after_release)
