@@ -55,6 +55,7 @@ export async function sendAndLog({
   variables,
   dedupeKey,
   meta = {},
+  logNoPhone = false,
 }: {
   supabaseAdmin: SupabaseClient;
   templateKey: AlimtalkTemplateKey;
@@ -67,9 +68,11 @@ export async function sendAndLog({
    */
   dedupeKey?: string | null;
   meta?: Record<string, unknown>;
+  /** 번호가 없으면 건너뛰지 않고 실패 이력을 남긴다(프리미엄 알림). */
+  logNoPhone?: boolean;
 }): Promise<AlimtalkSendOutcome> {
   const to = String(phone || "").replace(/[^0-9]/g, "");
-  if (!to) {
+  if (!to && !logNoPhone) {
     return { status: "skipped", reason: "no_phone" };
   }
 
@@ -94,6 +97,7 @@ export async function sendAndLog({
   let thrown: string | null = null;
 
   try {
+    if (!to) throw new Error("휴대폰 번호 없음");
     result = await sendTemplateMessage({ phone: to, templateKey, variables });
   } catch (error) {
     thrown = (error as Error).message;

@@ -457,6 +457,15 @@ export const membersDetail = adminFactory
           MEMBER_ERROR.RESEND_NOT_ALLOWED,
         );
       }
+      if (result === "no_template" || result === "no_phone") {
+        throw new ProblemError(
+          409,
+          result === "no_phone"
+            ? "휴대폰 번호가 없어 다시 보낼 수 없어요."
+            : "알림톡 템플릿 코드가 아직 설정되지 않아 다시 보낼 수 없어요.",
+          MEMBER_ERROR.RESEND_NOT_ALLOWED,
+        );
+      }
       if (result === "failed") {
         throw new ProblemError(
           500,
