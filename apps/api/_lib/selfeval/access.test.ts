@@ -18,13 +18,14 @@ vi.mock("#api/_lib/tenantUsage.js", () => ({
   tenantReasonOf: (reason: string | null) => reason,
 }));
 
+import { nonPremiumDb } from "#api/_lib/fakeSupabase.testkit.js";
 import {
   hasSelfevalAccess,
   readSelfevalAccess,
   readSelfevalQuota,
 } from "#api/_lib/selfeval/access.js";
 
-const db = {} as never;
+const db = nonPremiumDb() as never;
 
 beforeEach(() => {
   vi.resetAllMocks();

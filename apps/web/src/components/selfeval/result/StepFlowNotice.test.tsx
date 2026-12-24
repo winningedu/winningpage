@@ -128,3 +128,21 @@ describe("StepFlowNotice", () => {
     ).toBe("/app/selfeval/s/s1/analysis");
   });
 });
+
+test("본 사이트도 사유가 있으면 이용권 링크 대신 기관 사유를 보인다", () => {
+  gateState.on = false;
+  renderNotice(
+    "write",
+    state({
+      phase: "blocked",
+      errorCode: "QUOTA_EXHAUSTED",
+      tenantReason: "month_cap",
+    }),
+  );
+  expect(
+    screen.getByText(
+      "이번 달 이용 횟수를 모두 썼어요. 다음 달 1일부터 다시 이용할 수 있어요.",
+    ),
+  ).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "이용권 보러 가기" })).toBeNull();
+});

@@ -12,12 +12,12 @@ type Route = unknown | (() => unknown);
 
 // 경로별 응답을 정한다. Error 를 돌려주면 그 오류로 실패하고, 응답은 호출부가 넘긴 zod 스키마로 검증한다.
 export function routeApi(mock: Mock, routes: Record<string, Route>): void {
-  mock.mockImplementation((path: string) => {
+  mock.mockImplementation((path: string, options?: unknown) => {
     const route = routes[path];
     return {
       json: async (schema?: { parse: (value: unknown) => unknown }) => {
         if (route === undefined) throw new Error(`응답이 없는 경로: ${path}`);
-        const value = typeof route === "function" ? route() : route;
+        const value = typeof route === "function" ? route(options) : route;
         if (value instanceof Error) throw value;
         return schema ? schema.parse(value) : value;
       },

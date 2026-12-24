@@ -427,3 +427,21 @@ describe("FinalizePage 확정 직후 셸 재조회", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+test("본 사이트도 NO_ENTITLEMENT 에 사유가 있으면 기관 사유만 보인다", async () => {
+  finalizeMock.mockResolvedValue({
+    kind: "error",
+    status: 403,
+    code: "NO_ENTITLEMENT",
+    message: "x",
+    extra: { tenantReason: "term_cap" },
+  });
+  renderPage();
+  fireEvent.click(await screen.findByRole("button", { name: SUBMIT }));
+  expect(
+    await screen.findByText(
+      "이번 학기 이용 횟수를 모두 썼어요. 선생님께 문의해 주세요.",
+    ),
+  ).toBeVisible();
+  expect(screen.queryByRole("link", { name: "이용권 보기" })).toBeNull();
+});

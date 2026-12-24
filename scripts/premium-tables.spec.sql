@@ -95,14 +95,14 @@ select pg_temp.expect_error('컨설턴트의 열린 진입 둘', $q$insert into 
 select pg_temp.expect_error('끝난 때 없는 끝난 이유', $q$update public.premium_entry_sessions set end_reason = 'x' where consultant_id = pg_temp.id('staff')$q$, '23514');
 
 insert into public.premium_materials (kind, student_id, item, file_name, storage_path, size_bytes, format, uploaded_by)
-values ('정기', pg_temp.id('student'), '상담', 'a.pdf', 'premium/a', 10, 'pdf', pg_temp.id('staff'));
-select pg_temp.expect_error('저장 경로 unique', $q$insert into public.premium_materials (kind, student_id, item, file_name, storage_path, size_bytes, format) values ('정기', pg_temp.id('student'), '상담', 'b.pdf', 'premium/a', 10, 'pdf')$q$, '23505');
-select pg_temp.expect_error('자료 종류 허용값', $q$insert into public.premium_materials (kind, student_id, item, file_name, storage_path, size_bytes, format) values ('기타', pg_temp.id('student'), '상담', 'b.pdf', 'premium/b', 10, 'pdf')$q$, '23514');
+values ('안내문', pg_temp.id('student'), '상담', 'a.pdf', 'premium/a', 10, 'pdf', pg_temp.id('staff'));
+select pg_temp.expect_error('저장 경로 unique', $q$insert into public.premium_materials (kind, student_id, item, file_name, storage_path, size_bytes, format) values ('안내문', pg_temp.id('student'), '상담', 'b.pdf', 'premium/a', 10, 'pdf')$q$, '23505');
+select pg_temp.expect_error('자료 종류 허용값', $q$insert into public.premium_materials (kind, student_id, item, file_name, storage_path, size_bytes, format, round_id) values ('기타', pg_temp.id('student'), '상담', 'b.pdf', 'premium/b', 10, 'pdf', gen_random_uuid())$q$, '23514');
 
 insert into public.premium_rounds (student_id, school_year, item, round, status)
-values (pg_temp.id('student'), 2026, '상담', 1, '신청');
-select pg_temp.expect_error('회차 unique', $q$insert into public.premium_rounds (student_id, school_year, item, round, status) values (pg_temp.id('student'), 2026, '상담', 1, '신청')$q$, '23505');
-select pg_temp.expect_error('회차 빈 값', $q$insert into public.premium_rounds (student_id, school_year, item, round, status) values (pg_temp.id('student'), 2026, '상담', null, '신청')$q$, '23502');
+values (pg_temp.id('student'), 2026, '상담', 1, '등록');
+select pg_temp.expect_error('회차 unique', $q$insert into public.premium_rounds (student_id, school_year, item, round, status) values (pg_temp.id('student'), 2026, '상담', 1, '등록')$q$, '23505');
+select pg_temp.expect_error('회차 빈 값', $q$insert into public.premium_rounds (student_id, school_year, item, round, status) values (pg_temp.id('student'), 2026, '상담', null, '등록')$q$, '23502');
 
 insert into public.premium_notifications (recipient_id, student_id, designation_id, notification_id, content, event_key)
 values (pg_temp.id('parent'), pg_temp.id('student'), pg_temp.id('designation'), 'N-01', '지정', 'k1');

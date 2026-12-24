@@ -21,13 +21,16 @@ import StepGate, { STEP_BODY_CLASS } from "@/components/inquiry/StepGate";
 import type { FormState } from "@/components/inquiry/types";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { site } from "@/config/site";
 import { useSession } from "@/context/SessionContext";
 import { trackEvent } from "@/lib/analytics";
 import { finalizeSession } from "@/lib/inquiry/api";
 import { inquirySessionDetailQuery } from "@/lib/inquiry/queries";
 import type { FinalizePreview } from "@/lib/inquiry/types";
-import { parseTenantReason, tenantBlockMessage } from "@/lib/tenantBlock";
+import {
+  isTenantBlock,
+  parseTenantReason,
+  tenantBlockMessage,
+} from "@/lib/tenantBlock";
 import { cn } from "@/lib/utils";
 
 interface SubmitError {
@@ -62,13 +65,10 @@ function errorFor(result: {
     };
   }
   if (result.status === 403 && result.code === "NO_ENTITLEMENT") {
-    // 스쿨멘토는 이용권을 사지 않는다(결정 99). 구매 링크 대신 기관 사유를 보인다.
-    if (site.features.tenantServiceGate) {
-      return {
-        message: tenantBlockMessage(
-          parseTenantReason(result.extra?.tenantReason),
-        ),
-      };
+    // 기관 기준의 거부는 구매 링크 대신 기관 사유를 보인다(결정 99).
+    const tenantReason = parseTenantReason(result.extra?.tenantReason);
+    if (isTenantBlock(tenantReason)) {
+      return { message: tenantBlockMessage(tenantReason) };
     }
     return {
       message: "이용권이 있어야 저장할 수 있어요",

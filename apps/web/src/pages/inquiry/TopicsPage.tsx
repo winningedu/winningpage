@@ -25,7 +25,6 @@ import type { CallOutcome } from "@/components/inquiry/types";
 import ServiceBlockedNotice from "@/components/service/ServiceBlockedNotice";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { site } from "@/config/site";
 import { trackEvent } from "@/lib/analytics";
 import {
   type ApiResult,
@@ -34,7 +33,7 @@ import {
   type RecommendResponse,
   recommendTopics,
 } from "@/lib/inquiry/api";
-import type { TenantBlockReason } from "@/lib/tenantBlock";
+import { isTenantBlock, type TenantBlockReason } from "@/lib/tenantBlock";
 
 type Mode = "recommend" | "plan";
 
@@ -291,7 +290,8 @@ function TopicsBody() {
           onChangeStart={() => navigate(INQUIRY_PATHS.home)}
           onRestart={() => navigate(INQUIRY_PATHS.home)}
         />
-      ) : phase.type === "noEntitlement" && site.features.tenantServiceGate ? (
+      ) : phase.type === "noEntitlement" &&
+        isTenantBlock(phase.tenantReason) ? (
         <ServiceBlockedNotice reason={phase.tenantReason} />
       ) : phase.type === "noEntitlement" ? (
         <section

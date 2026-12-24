@@ -96,6 +96,22 @@ describe("Onboarding — 제출 실패 안내", () => {
     expect(banner).toBeInTheDocument();
   });
 
+  it("본 사이트도 사유가 있는 403 은 결제 이동 대신 기관 사유 배너를 보여준다", async () => {
+    vi.mocked(submitGoalIntake).mockResolvedValue({
+      kind: "not-allowed",
+      tenantReason: "month_cap",
+    });
+    renderOnboardingAtStep7();
+
+    fireEvent.click(screen.getByRole("button", { name: "다음" }));
+
+    expect(
+      await screen.findByText(
+        "이번 달 이용 횟수를 모두 썼어요. 다음 달 1일부터 다시 이용할 수 있어요.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("스쿨멘토의 403 은 결제 이동 대신 기관 사유 배너를 보여준다", async () => {
     gateState.on = true;
     vi.mocked(submitGoalIntake).mockResolvedValue({

@@ -4,6 +4,7 @@
 import { sessionResponse } from "@winning/shared/inquiry/session.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { callRoute } from "#api/_lib/adminRoute.testkit.js";
+import { nonPremiumDb } from "#api/_lib/fakeSupabase.testkit.js";
 
 const mocks = vi.hoisted(() => ({
   readInquiryAccess: vi.fn(),
@@ -21,6 +22,7 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => ({
+    ...nonPremiumDb(),
     auth: {
       getUser: async () => ({ data: { user: { id: "u1" } }, error: null }),
     },

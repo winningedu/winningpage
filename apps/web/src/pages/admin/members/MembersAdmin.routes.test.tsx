@@ -64,9 +64,13 @@ const LEE = {
   created_at: "2026-01-02T00:00:00Z",
 };
 
+type ListRequest = { searchParams: Record<string, string> };
+
 function mockServer(overrides: Record<string, unknown> = {}) {
   routeApi(http.get, {
-    "admin/members": { items: [KIM, LEE] },
+    "admin/members": ({ searchParams }: ListRequest) => ({
+      items: searchParams.type === "parent" ? [LEE] : [KIM, LEE],
+    }),
     "admin/members/p-kim": KIM,
     "admin/members/p-kim/links": {
       items: [
@@ -160,6 +164,10 @@ test("목록의 검색어와 회원 유형은 주소에 남고 주소에서 복�
     await screen.findByRole("button", { name: "열기 이학부모" }),
   ).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "열기 김학생" })).toBeNull();
+  expect(http.get).toHaveBeenCalledWith(
+    "admin/members",
+    expect.objectContaining({ searchParams: { q: "이학", type: "parent" } }),
+  );
 
   fireEvent.change(screen.getByLabelText("회원 검색"), {
     target: { value: "김" },

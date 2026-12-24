@@ -8,12 +8,12 @@ import {
 } from "@/components/selfeval/selfevalPaths";
 import ServiceBlockedNotice from "@/components/service/ServiceBlockedNotice";
 import { Button } from "@/components/ui/button";
-import { site } from "@/config/site";
 import {
   MAX_MODEL_ATTEMPTS_PER_STEP,
   MAX_REGENERATIONS,
 } from "@/lib/selfeval/constants";
 import type { SessionStep } from "@/lib/selfeval/types";
+import { isTenantBlock } from "@/lib/tenantBlock";
 
 // 모델 단계(분석, 생성, 검증)의 진행 중, 실패, 종결, 한도 안내 카드(시안 35, 51).
 // 세 화면이 같은 상태 머신을 쓰므로 문구만 kind 로 갈라 한 곳에서 그린다.
@@ -100,8 +100,8 @@ export default function StepFlowNotice({
 
   if (phase === "blocked") {
     const noRegenerate = state.errorCode === "REGENERATE_EXHAUSTED";
-    // 스쿨멘토는 이용권이 아니라 기관 설정 사유를 보인다(결정 99).
-    if (!noRegenerate && site.features.tenantServiceGate) {
+    // 기관 기준의 거부는 이용권이 아니라 기관 설정 사유를 보인다(결정 99).
+    if (!noRegenerate && isTenantBlock(state.tenantReason)) {
       return <ServiceBlockedNotice reason={state.tenantReason} />;
     }
     return (

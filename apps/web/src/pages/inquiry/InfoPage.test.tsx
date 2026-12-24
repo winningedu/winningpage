@@ -538,3 +538,24 @@ describe("InfoPage 부가 표시", () => {
     expect(screen.getByRole("heading", { name: "연계 규칙" })).toBeVisible();
   });
 });
+
+test("본 사이트도 부트스트랩 이용권 없음에 사유가 있으면 기관 사유만 보인다", () => {
+  setShell(null, {
+    bootstrapError: {
+      result: {
+        kind: "error",
+        status: 403,
+        code: "NO_ENTITLEMENT",
+        message: "x",
+        extra: { tenantReason: "grace" },
+      },
+    },
+  });
+  renderPage();
+  expect(
+    screen.getByText(
+      "지금은 기관의 서비스 이용 기간이 아니에요. 선생님께 문의해 주세요.",
+    ),
+  ).toBeVisible();
+  expect(screen.queryByRole("link", { name: "이용권 보기" })).toBeNull();
+});

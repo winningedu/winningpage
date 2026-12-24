@@ -56,3 +56,16 @@ describe("NoEntitlementCard", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 });
+
+describe("NoEntitlementCard 본 사이트의 기관 거부", () => {
+  it("사유가 있으면 사유 문구만 보이고 링크가 없다", () => {
+    siteState.tenantServiceGate = false;
+    renderCard("outside_period");
+    expect(
+      screen.getByText(
+        "지금은 기관의 서비스 이용 기간이 아니에요. 선생님께 문의해 주세요.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+});

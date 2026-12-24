@@ -16,7 +16,7 @@ import { entitlementQueryOptions, queryClient } from "@/lib/queryClient";
 import { getCached, setCached } from "@/lib/routeMiddlewareCache";
 import { resolveStaleWhileRevalidate } from "@/lib/staleWhileRevalidateQuery";
 import { supabase } from "@/lib/supabase";
-import type { TenantBlockReason } from "@/lib/tenantBlock";
+import { isTenantBlock, type TenantBlockReason } from "@/lib/tenantBlock";
 import {
   ADMIN_ENGINE_SECTION_KEYS,
   ADMIN_SECTION_KEYS,
@@ -427,7 +427,7 @@ export const requireGoalAccessMiddleware: MiddlewareFunction = async ({
     return;
   }
 
-  if (site.features.tenantServiceGate) {
+  if (isTenantBlock(tenantReason)) {
     throw new ServiceBlockedError(tenantReason);
   }
 

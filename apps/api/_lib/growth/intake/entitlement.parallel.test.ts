@@ -30,6 +30,7 @@ vi.mock("#api/_lib/serviceAccess.js", () => ({
   }),
 }));
 
+import { nonPremiumDb } from "#api/_lib/fakeSupabase.testkit.js";
 import { readEntitlement } from "#api/_lib/growth/intake/entitlement.js";
 
 afterEach(() => {
@@ -41,7 +42,7 @@ afterEach(() => {
 
 describe("readEntitlement 위닝", () => {
   it("이용권 판정과 회차 요약 읽기를 함께 시작한다", async () => {
-    const result = await readEntitlement({} as never, "u1");
+    const result = await readEntitlement(nonPremiumDb() as never, "u1");
     expect([...kit.order].sort()).toEqual(["access:start", "row:start"]);
     expect(result).toMatchObject({
       hasAccess: true,
@@ -53,7 +54,7 @@ describe("readEntitlement 위닝", () => {
   it("회차 요약을 못 읽어도 진입은 막지 않고 정보 없음으로 둔다", async () => {
     kit.quotaFails = true;
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const result = await readEntitlement({} as never, "u1");
+    const result = await readEntitlement(nonPremiumDb() as never, "u1");
     expect(result).toMatchObject({
       hasAccess: true,
       quotaTotal: null,
@@ -63,8 +64,8 @@ describe("readEntitlement 위닝", () => {
 
   it("이용권 판정이 실패하면 그 오류가 그대로 나온다", async () => {
     kit.accessFails = true;
-    await expect(readEntitlement({} as never, "u1")).rejects.toThrow(
-      "access down",
-    );
+    await expect(
+      readEntitlement(nonPremiumDb() as never, "u1"),
+    ).rejects.toThrow("access down");
   });
 });

@@ -493,6 +493,23 @@ describe("제출", () => {
     expect(navigateMock).not.toHaveBeenCalled();
   });
 
+  test("본 사이트도 한도 소진에 사유가 있으면 기관 문구만 보인다", async () => {
+    createMock.mockResolvedValue({
+      kind: "error",
+      status: 409,
+      code: "QUOTA_EXHAUSTED",
+      message: "소진",
+      extra: { tenantReason: "month_cap" },
+    });
+    renderPage();
+    fillRequired();
+    submit();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "이번 달 이용 횟수를 모두 썼어요. 다음 달 1일부터 다시 이용할 수 있어요.",
+    );
+    expect(screen.queryByRole("link", { name: "이용권 보러 가기" })).toBeNull();
+  });
+
   test("스쿨멘토는 한도 소진 시 기관 문구만 보이고 이용권 링크가 없다", async () => {
     gateState.on = true;
     createMock.mockResolvedValue({

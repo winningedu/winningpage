@@ -2,12 +2,11 @@ import { type ReactNode, useEffect, useState } from "react";
 import { type Location, Navigate, Outlet, useLocation } from "react-router";
 import PerformanceSkeleton from "@/components/performance/PerformanceSkeleton";
 import ServiceBlockedNotice from "@/components/service/ServiceBlockedNotice";
-import { site } from "@/config/site";
 import { useAuth } from "@/context/AuthProvider";
 import { useSessionOptional } from "@/context/SessionContext";
 import { markProgramEntry } from "@/lib/programEntry";
 import { entitlementQueryOptions, queryClient } from "@/lib/queryClient";
-import type { TenantBlockReason } from "@/lib/tenantBlock";
+import { isTenantBlock, type TenantBlockReason } from "@/lib/tenantBlock";
 
 // 유료 서비스 진입 가드 — 명세서 §2.2의 4상태(`loading`/`guest`/`forbidden`/`ok`)
 // + 판정 불가 1상태(`check-failed`).
@@ -230,8 +229,8 @@ export default function RequireEntitlement({
     );
   }
 
-  if (status === "forbidden" && site.features.tenantServiceGate) {
-    // 스쿨멘토는 결제 페이지로 보내지 않고 기관 설정 사유를 그 자리에서 안내한다(결정 99).
+  if (status === "forbidden" && isTenantBlock(tenantReason)) {
+    // 결제 페이지로 보내지 않고 기관 설정 사유를 그 자리에서 안내한다(결정 99).
     return (
       <main className="flex min-h-screen items-center justify-center bg-white px-6 text-[#0D1B2A]">
         <ServiceBlockedNotice

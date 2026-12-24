@@ -18,6 +18,9 @@ const kit = vi.hoisted(() => ({
   db: null as unknown as SectionDb,
 }));
 
+// 감사 행 적재까지 본다(전역 목을 푼다).
+vi.unmock("#api/_lib/accessLog/adminWrite.js");
+
 vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
@@ -28,7 +31,12 @@ import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/admin/members" };
 
-const get = (method = "GET") => callRoute(route, { method });
+const get = (method = "GET", search = "") =>
+  callRoute({ app, path: `${route.path}${search}` }, { method });
+const list = async (search = "") =>
+  (await get("GET", search)).body as {
+    items: Record<string, unknown>[];
+  };
 
 const TABLES = {
   profiles: [
@@ -188,6 +196,75 @@ describe("GET /api/admin/members", () => {
   });
 });
 
+describe("GET /api/admin/members 검색과 가입유형", () => {
+  const profiles = [
+    {
+      id: "m-kim",
+      name: "김태운",
+      username: "kim@kakao.test",
+      email: "kim@kakao.test",
+      phone: "010-1234-5678",
+      guardian_phone: "010-2222-9999",
+      member_type: "student",
+      tenant_id: "t-1",
+    },
+    {
+      id: "m-lee",
+      name: "이학부모",
+      username: "lee01",
+      email: "lee@example.com",
+      phone: "123-456",
+      member_type: "parent",
+    },
+  ];
+  const ids = async (query: string) =>
+    (await list(`?${query}`)).items.map((x) => x.id);
+  const q = (word: string) => ids(`q=${encodeURIComponent(word)}`);
+  beforeEach(() => {
+    kit.db = seedMembersDb(kit.state, "view", { ...TABLES, profiles }, "view");
+  });
+
+  test("이름(초성 포함), 아이디, 전화 뒤 4자리, 가입유형으로 DB 에서 거른다", async () => {
+    expect(await q("ㄱㅌㅇ")).toEqual(["m-kim"]);
+    expect(await q("kim@kakao")).toEqual(["m-kim"]);
+    expect(await q("5678")).toEqual(["m-kim"]);
+    expect(await q("9999")).toEqual(["m-kim"]);
+    expect(await ids("type=parent")).toEqual(["m-lee"]);
+  });
+
+  test("가린 값(가운데 자리, 전체 번호, 7자리 미만, 이메일)으로는 찾지 못한다", async () => {
+    for (const word of ["1234", "010-1234-5678", "3456", "lee@example.com"]) {
+      expect(await q(word)).toEqual([]);
+    }
+  });
+
+  test("내려받기는 목록과 같은 조건으로 거른다", async () => {
+    kit.db = seedMembersDb(kit.state, "download", { ...TABLES, profiles });
+    const exported = async (query: string) => {
+      const path = `${route.path}/export?${query}`;
+      const r = await callRoute({ app, path });
+      return (r.body as { items: { id: string }[] }).items.map((x) => x.id);
+    };
+
+    expect(await exported("type=parent")).toEqual(["m-lee"]);
+    expect(await exported("q=5678")).toEqual(["m-kim"]);
+  });
+
+  test("소속 이름은 tenants 보기 권한이 있을 때만 검색 조건이 된다", async () => {
+    const conditions = async () => {
+      await q("한빛");
+      return kit.db.calls.filter((c) => c.table === "profiles").at(-1)
+        ?.ors?.[0];
+    };
+
+    expect(await conditions()).toContain("tenant_id.in.(t-1)");
+
+    kit.db = seedMembersDb(kit.state, "view", { ...TABLES, profiles });
+    expect(await conditions()).not.toContain("tenant_id");
+    expect(kit.db.calls.some((c) => c.table === "tenants")).toBe(false);
+  });
+});
+
 // PostgREST 는 한 번에 1000행까지만 주므로 그 뒤의 행도 이어 읽어야 한다.
 describe("GET /api/admin/members 는 1000행이 넘어도 전부 읽는다", () => {
   const num = (i: number) => String(i).padStart(4, "0");
@@ -265,6 +342,68 @@ describe("GET /api/admin/members 는 1000행이 넘어도 전부 읽는다", () 
     const row = (await items()).find((x) => x.id === "z-last");
 
     expect(row).toMatchObject({ tenant_name: "학원 1000" });
+  });
+
+  // 둘째 덩어리를 읽을 때 앞쪽에 행이 하나 생긴 것처럼 만든다. 경계의 행이 두 덩어리에 걸린다.
+  const insertBetweenChunks = (table: string, row: object) => {
+    const rows = kit.db.tables[table] as object[];
+    let added = false;
+    Object.defineProperty(kit.db.tables, table, {
+      get: () => {
+        const second = kit.db.calls.some(
+          (c) => c.table === table && c.range?.[0] === 1000,
+        );
+        if (second && !added) added = rows.push(row) > 0;
+        return rows;
+      },
+    });
+  };
+
+  test("읽는 사이 회원이 생겨도 같은 회원을 두 번 싣지 않고 기록의 행 수도 맞다", async () => {
+    kit.db = seedMembersDb(kit.state, "download", {
+      ...TABLES,
+      profiles: [...many],
+      admin_access_logs: [],
+    });
+    insertBetweenChunks("profiles", {
+      id: "m-new",
+      created_at: "2026-03-01T00:00:00Z",
+    });
+
+    const r = await callRoute({ app, path: `${route.path}/export` });
+    const ids = (r.body as { items: { id: string }[] }).items.map((x) => x.id);
+
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toHaveLength(1006);
+    await vi.waitFor(() =>
+      expect(kit.db.tables.admin_access_logs).toMatchObject([
+        { row_count: 1006 },
+      ]),
+    );
+  });
+
+  test("읽는 사이 이용권이 생겨도 이용서비스를 두 번 적지 않는다", async () => {
+    const access = (id: string, program_key: string) => ({
+      id,
+      program_key,
+      access_status: "active",
+    });
+    kit.db = seedMembersDb(kit.state, "download", {
+      ...TABLES,
+      program_access: [
+        ...Array.from({ length: 999 }, (_, i) =>
+          access(`a-${num(i)}`, "growth"),
+        ),
+        access("m-last", "target"),
+        access("z-other", "growth"),
+      ],
+      profiles: [{ id: "m-last", created_at: "2026-02-01T00:00:00Z" }],
+    });
+    insertBetweenChunks("program_access", access("0-new", "growth"));
+
+    const row = (await items()).find((x) => x.id === "m-last");
+
+    expect(row).toMatchObject({ service_labels: "target" });
   });
 });
 

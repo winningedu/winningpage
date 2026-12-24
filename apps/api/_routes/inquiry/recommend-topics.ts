@@ -74,7 +74,7 @@ import { gradeNote } from "#api/_lib/inquiry/stage.js";
 import type { GenerationSpec, TopicRow } from "#api/_lib/inquiry/types.js";
 import { validateTopicsResponse } from "#api/_lib/inquiry/validation.js";
 import { toTopicView } from "#api/_lib/inquiry/views.js";
-import { readChargeBasis } from "#api/_lib/usageBasis.js";
+import { readChargeBasis, readChargedBasis } from "#api/_lib/usageBasis.js";
 
 const NOT_CHARGED_NOTE = " 이용 횟수는 차감되지 않았어요.";
 
@@ -111,8 +111,15 @@ export const recommendTopics = userFactory
     // 미차감 세션은 선점 전에 이용권을 확인한다. 거절된 요청이 시도 횟수를 올리지 않는다.
     const uncharged = row.status === "draft";
     const basis = await readChargeBasis(db, userId);
+    // draft 로 남았어도 이미 센 세션일 수 있다. 그때는 센 곳을 따른다.
+    const chargeBasis = uncharged
+      ? await readChargedBasis(db, userId, {
+          kind: "inquiry_session",
+          id: sessionId,
+        })
+      : basis;
     const access = uncharged
-      ? await readInquiryAccess(db, userId, basis)
+      ? await readInquiryAccess(db, userId, chargeBasis)
       : null;
     if (access && !access.allowed) throw noEntitlement(access.tenantReason);
 
@@ -188,7 +195,7 @@ export const recommendTopics = userFactory
           {
             saveTopicRound: (rows) =>
               saveTopicRound(db, userId, sessionId, round, rows, deps.now()),
-            consume: () => consumeCredit(db, sessionId, userId, basis),
+            consume: () => consumeCredit(db, sessionId, userId, chargeBasis),
             markInProgress: () => markSessionInProgress(db, userId, sessionId),
           },
           {

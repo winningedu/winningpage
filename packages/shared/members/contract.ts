@@ -2,10 +2,13 @@
 // 목록은 화면이 쓰는 열만 보낸다(apps/api/_routes/admin/members.ts). 행 모양은 알려진 필드만 적고 나머지는 열어 둔다(CSV 내보내기가 config 컬럼으로 읽는다).
 
 import { z } from "zod";
+import { keywordParam } from "#shared/common/keyword.js";
 
 export type MemberRow = z.output<typeof memberRowSchema>;
 
 export type MembersList = z.output<typeof membersListSchema>;
+
+export type MembersSearch = z.input<typeof membersExportQuery>;
 
 const text = z.string().nullish();
 const flag = z.boolean().nullish();
@@ -40,6 +43,12 @@ export const memberRowSchema = z.looseObject({
   marketing_agreed: flag,
   ads_agreed: flag,
   sms_agreed: flag,
+});
+
+// 목록과 내려받기가 같이 받는 검색 조건.
+export const membersExportQuery = z.object({
+  q: keywordParam,
+  type: z.string().optional(),
 });
 
 /** GET /api/admin/members 응답. 최신순. */

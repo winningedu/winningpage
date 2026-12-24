@@ -1,7 +1,7 @@
-// MembersAdmin 검색. 입력하는 대로 목록이 걸러지고, 동작 없는 검색 버튼은 두지 않는다.
+// MembersAdmin 검색. 검색은 서버가 거르고, 동작 없는 검색 버튼은 두지 않는다.
 
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 vi.mock("@/config/site", () => ({
@@ -35,24 +35,18 @@ import { renderMembers, routeApi } from "@/pages/admin/members/testHelpers";
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   routeApi(http.get, {
-    "admin/members": {
-      items: [
-        {
-          id: "p-kim",
-          name: "김학생",
-          member_type: "student",
-          created_at: "2026-01-01T00:00:00Z",
-        },
-        {
-          id: "p-lee",
-          name: "이학생",
-          member_type: "student",
-          created_at: "2026-01-02T00:00:00Z",
-        },
-      ],
-    },
+    "admin/members": ({ searchParams }: ListRequest) => ({
+      items: found(searchParams.q),
+    }),
   });
 });
+
+type ListRequest = { searchParams: Record<string, string> };
+const found = (q = "") =>
+  ["김학생", "이학생"]
+    .filter((name) => name.includes(q))
+    .map((name) => ({ id: name, name, tenant_name: "" }));
+const lastRequest = () => http.get.mock.lastCall?.[1]?.searchParams;
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -67,14 +61,20 @@ test("동작 없는 검색 버튼은 없다", async () => {
   ).not.toBeInTheDocument();
 });
 
-test("입력하는 대로 목록이 걸러진다", async () => {
+test("입력이 멈추면 검색어를 서버에 보내고 받은 행을 보인다", async () => {
   renderMembers();
   await screen.findByText("김학생");
+  // 소속 이름을 볼 수 있는 응답이면 안내 문구에도 적는다.
+  expect(screen.getByLabelText("회원 검색")).toHaveAttribute(
+    "placeholder",
+    "소속, 검색",
+  );
 
   fireEvent.change(screen.getByLabelText("회원 검색"), {
     target: { value: "이학생" },
   });
 
+  await waitFor(() => expect(screen.queryByText("김학생")).toBeNull());
   expect(screen.getByText("이학생")).toBeInTheDocument();
-  expect(screen.queryByText("김학생")).not.toBeInTheDocument();
+  expect(lastRequest()).toEqual({ q: "이학생" });
 });

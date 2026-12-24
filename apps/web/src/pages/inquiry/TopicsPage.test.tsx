@@ -475,3 +475,20 @@ describe("TopicsPage", () => {
     ).toBe(true);
   });
 });
+
+test("본 사이트도 403 에 사유가 있으면 이용권 링크 없이 기관 사유를 보인다", async () => {
+  gateState.on = false;
+  shellMock.mockReturnValue(shell({ topics: [] }));
+  recommendMock.mockResolvedValue({
+    kind: "error",
+    status: 403,
+    code: "NO_ENTITLEMENT",
+    message: "m",
+    extra: { tenantReason: "disabled" },
+  });
+  renderPage({ startRecommend: true });
+  expect(
+    await screen.findByText("기관에서 제공하지 않는 서비스예요."),
+  ).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "이용권 보기" })).toBeNull();
+});
