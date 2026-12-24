@@ -105,6 +105,32 @@ $$;
 revoke all on function public.fn_premium_audit(uuid, text, text, public.premium_designations, jsonb, jsonb) from public, anon, authenticated;
 grant execute on function public.fn_premium_audit(uuid, text, text, public.premium_designations, jsonb, jsonb) to service_role;
 
+-- "반이 있으면 학년이 있다"는 규칙을 제약에서 트리거로 옮긴다. CHECK 는 다른 표를 볼 수 없어 프리미엄 다학년 반 예외를 못 둔다.
+-- 함수를 먼저 바꾸고 제약을 지워 규칙이 비는 순간이 없게 한다. roster_pending_students 에서 부를 때는 그대로다.
+create or replace function public.fn_class_grade_match() returns trigger
+language plpgsql security definer set search_path to 'public', 'pg_temp' as $$
+declare
+  v_grade text;
+  v_kind text;
+begin
+  if new.class_id is not null then
+    select c.grade, t.product_kind into v_grade, v_kind
+      from public.classes c
+      join public.tenants t on t.id = c.tenant_id
+     where c.id = new.class_id;
+    if tg_table_name = 'student_enrollments' and new.grade is null and (v_grade is not null or v_kind is distinct from '프리미엄') then
+      raise exception 'class needs a grade' using errcode = 'check_violation';
+    end if;
+    if v_grade is not null and v_grade is distinct from new.grade then
+      raise exception 'class grade does not match the student grade' using errcode = 'foreign_key_violation';
+    end if;
+  end if;
+  return null;
+end;
+$$;
+
+alter table public.student_enrollments drop constraint student_enrollments_class_needs_grade;
+
 create function public.fn_premium_designate(
   p_actor uuid, p_ip text, p_student uuid, p_tenant uuid, p_class uuid, p_grade text,
   p_start date, p_end date, p_time_zone text, p_phone text, p_birth_date date,
@@ -119,6 +145,7 @@ declare
   v_prev_class uuid;
   v_prev_number smallint;
   v_prev_tenant uuid;
+  v_grade text;
   v_enrollment uuid;
   v_new public.premium_designations;
 begin
@@ -141,11 +168,11 @@ begin
     raise exception 'premium_already_designated' using errcode = 'WC192';
   end if;
 
-  -- 졸업과 N수는 학적 표가 받지 않는다.
-  if p_grade is null or p_grade not in ('중1', '중2', '중3', '고1', '고2', '고3')
-     or exists (select 1 from public.student_profiles sp where sp.profile_id = p_student and sp.grade in ('졸업', 'N수')) then
+  if p_grade is null or p_grade not in ('중1', '중2', '중3', '고1', '고2', '고3', '졸업', 'N수', '해당 없음') then
     raise exception 'premium_grade_not_allowed' using errcode = 'WC193';
   end if;
+  -- 졸업, N수, 해당 없음은 학적 표가 받지 않아 학적의 학년을 비운다.
+  v_grade := case when p_grade in ('중1', '중2', '중3', '고1', '고2', '고3') then p_grade end;
 
   if p_contract_parent is not null and not exists (
     select 1 from public.parent_child_links l
@@ -164,7 +191,7 @@ begin
     left join public.class_groups g on g.id = c.group_id
    where c.id = p_class and c.tenant_id = p_tenant and c.school_year = v_tenant.school_year
      and (c.group_id is null or g.deleted_at is null)
-     and (c.grade is null or c.grade = p_grade)
+     and (c.grade is null or c.grade = v_grade)
      and exists (
        select 1 from public.teacher_class_assignments a
          join public.teachers te on te.id = a.teacher_id
@@ -189,6 +216,13 @@ begin
      where e.student_id = p_student and e.tenant_id = v_student.tenant_id and e.status = 'active';
   end if;
 
+  -- 해제는 회원 정보의 학년으로 되돌린다. 가입만 한 학생은 행이 없고 학적 함수는 고치기만 하므로 여기서 만든다.
+  -- 회원 행을 위에서 잠갔다.
+  if p_grade <> '해당 없음' then
+    insert into public.student_profiles (profile_id, grade) values (p_student, p_grade)
+      on conflict (profile_id) do update set grade = excluded.grade, updated_at = now();
+  end if;
+
   -- 기록을 먼저 넣어야 소속 잠금 트리거가 프리미엄 기관으로의 이동을 통과시킨다.
   insert into public.premium_designations (
     student_id, tenant_id, start_date, end_date, time_zone, phone, birth_date, contract_parent_id,
@@ -200,11 +234,11 @@ begin
 
   if v_student.tenant_id = p_tenant then
     select j.enrollment_id into v_enrollment
-      from public.fn_enrollment_join(p_student, p_tenant, p_grade, v_group_name, v_class_name, null) j;
+      from public.fn_enrollment_join(p_student, p_tenant, v_grade, v_group_name, v_class_name, null) j;
     update public.student_enrollments e set needs_confirm = false where e.id = v_enrollment and e.needs_confirm;
   else
     select m.enrollment_id into v_enrollment
-      from public.fn_admin_move_student_tenant(p_actor, p_student, p_tenant, p_grade, v_group_name, v_class_name, null) m;
+      from public.fn_admin_move_student_tenant(p_actor, p_student, p_tenant, v_grade, v_group_name, v_class_name, null) m;
   end if;
 
   -- 이름이 맞지 않으면 학적 함수가 담당 없는 반을 새로 만든다. 고른 반이 아니면 전체를 되돌린다.

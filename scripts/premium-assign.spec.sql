@@ -166,7 +166,7 @@ select pg_temp.expect_error('일반 기관에는 지정 못 한다', pg_temp.cal
 select pg_temp.expect_error('담당 없는 반', pg_temp.call('P', 'C2', '고1', '2026-01-01', '2026-02-01', 'Asia/Kathmandu', '01011112222'), 'WC191');
 select pg_temp.expect_error('다른 기관의 반', pg_temp.call('P', 'S1', '고1', '2026-01-01', '2026-02-01', 'Asia/Kathmandu', '01011112222'), 'WC191');
 select pg_temp.expect_error('학년 빈 값', pg_temp.call('P', 'C1', null, '2026-01-01', '2026-02-01', 'Asia/Kathmandu', '01011112222'), 'WC193');
-select pg_temp.expect_error('학년 졸업', pg_temp.call('P', 'C1', '졸업', '2026-01-01', '2026-02-01', 'Asia/Kathmandu', '01011112222'), 'WC193');
+select pg_temp.expect_error('정해진 값이 아닌 학년', pg_temp.call('P', 'C1', '대학', '2026-01-01', '2026-02-01', 'Asia/Kathmandu', '01011112222'), 'WC193');
 select pg_temp.expect_error('시작일 빈 값', pg_temp.call('P', 'C1', '고1', null, '2026-02-01', 'Asia/Kathmandu', '01011112222'), 'WC190');
 select pg_temp.expect_error('종료일 빈 값', pg_temp.call('P', 'C1', '고1', '2026-01-01', null, 'Asia/Kathmandu', '01011112222'), 'WC190');
 select pg_temp.expect_error('시간대 빈 값', pg_temp.call('P', 'C1', '고1', '2026-01-01', '2026-02-01', null, '01011112222'), 'WC190');
@@ -174,9 +174,6 @@ select pg_temp.expect_error('모르는 시간대', pg_temp.call('P', 'C1', '고1
 select pg_temp.expect_error('휴대폰 빈 값', pg_temp.call('P', 'C1', '고1', '2026-01-01', '2026-02-01', 'Asia/Kathmandu', ' '), 'WC190');
 select pg_temp.expect_error('종료일이 시작일보다 앞', pg_temp.call('P', 'C1', '고1', '2026-02-02', '2026-02-01', 'Asia/Kathmandu', '01011112222'), 'WC190');
 select pg_temp.expect_error('승인 안 된 연결은 계약 학부모가 못 된다', pg_temp.call('P', 'C1', '고1', '2026-01-01', '2026-02-01', 'Asia/Kathmandu', '01011112222', 'stranger'), 'WC190');
-update public.student_profiles set grade = 'N수' where profile_id = pg_temp.id('s1');
-select pg_temp.expect_error('N수 학생', pg_temp.call('P', 'C1', '고3', '2026-01-01', '2026-02-01', 'Asia/Kathmandu', '01011112222'), 'WC193');
-update public.student_profiles set grade = '고1' where profile_id = pg_temp.id('s1');
 update public.profiles set is_active = false where id = pg_temp.id('s1');
 select pg_temp.expect_error('비활성 계정', pg_temp.call('P', 'C1', '고1', '2026-01-01', '2026-02-01', 'Asia/Kathmandu', '01011112222'), 'WC190');
 update public.profiles set is_active = true where id = pg_temp.id('s1');
@@ -445,6 +442,72 @@ select pg_temp.expect('넘김 뒤 해제', (select format('%s,%s', coalesce(rest
 select pg_temp.expect('넘김 뒤 학년', format('%s,%s', (pg_temp.enr('r1')).grade, (pg_temp.enr('r1')).school_year), '고2,2027');
 select pg_temp.expect('옛 기관에 반이 새로 생기지 않는다', (select count(*) from public.classes), (select n from before_classes));
 update public.tenants set school_year = 2026 where id in (pg_temp.id('S'), pg_temp.id('P'));
+
+-- =====================================================================
+-- 학년 없는 학생 (ADM-001)
+-- =====================================================================
+create function pg_temp.sp_grade(p_k text) returns text
+language sql as $$ select grade from public.student_profiles where profile_id = pg_temp.id(p_k) $$;
+
+select pg_temp.mk_student(x.k, 'S', '고1', null, '1') from (values ('q1'), ('q2'), ('q3'), ('q4')) x(k);
+update public.student_profiles set grade = 'N수' where profile_id = pg_temp.id('q2');
+
+select pg_temp.designate('q1', 'C1', '졸업');
+select pg_temp.expect('졸업 지정의 학적 학년과 반', format('%s,%s', (pg_temp.enr('q1')).grade is null, (pg_temp.enr('q1')).class_id = pg_temp.id('C1')), 't,t');
+select pg_temp.expect('졸업 지정의 학생 정보', pg_temp.sp_grade('q1'), '졸업');
+select pg_temp.designate('q2', 'C1', '고3');
+select pg_temp.expect('N수였던 학생을 고3으로 지정', format('%s,%s', (pg_temp.enr('q2')).grade, pg_temp.sp_grade('q2')), '고3,고3');
+select pg_temp.designate('q3', 'C1', 'N수');
+select pg_temp.expect('N수 지정', format('%s,%s', (pg_temp.enr('q3')).grade is null, pg_temp.sp_grade('q3')), 't,N수');
+select pg_temp.designate('q4', 'C1', '해당 없음');
+select pg_temp.expect('해당 없음은 학생 정보를 두고 학적 학년만 비운다', format('%s,%s', (pg_temp.enr('q4')).grade is null, pg_temp.sp_grade('q4')), 't,고1');
+select pg_temp.expect('해당 없음 해제', (select format('%s,%s', coalesce(restore_error, '-'), class_needed) from pg_temp.release('q4')), '-,f');
+select pg_temp.expect('해당 없음 해제 뒤 학년과 반', format('%s,%s', (pg_temp.enr('q4')).grade, (pg_temp.enr('q4')).class_id = pg_temp.id('S1')), '고1,t');
+select pg_temp.expect('졸업 해제', (select format('%s,%s', coalesce(restore_error, '-'), class_needed) from pg_temp.release('q1')), '-,t');
+
+-- 학생 정보 행이 없던 학생도 같은 학년도에 해제하면 학년, 반, 번호가 돌아온다.
+insert into public.classes (tenant_id, school_year, grade, name) values (pg_temp.id('S'), 2026, '고2', '3');
+select pg_temp.mk_student('q5', 'S', '고2', null, '3', 9::smallint);
+delete from public.student_profiles where profile_id = pg_temp.id('q5');
+select pg_temp.designate('q5', 'C1', '고2');
+select pg_temp.expect('학생 정보 행을 만든다', pg_temp.sp_grade('q5'), '고2');
+select pg_temp.expect('행 없던 학생 해제', (select format('%s,%s', coalesce(restore_error, '-'), class_needed) from pg_temp.release('q5')), '-,f');
+select pg_temp.expect('행 없던 학생의 학년, 반, 번호',
+  (select format('%s,%s,%s', e.grade, c.name, e.number) from pg_temp.enr('q5') e join public.classes c on c.id = e.class_id), '고2,3,9');
+select pg_temp.mk_student('q6', null);
+delete from public.student_profiles where profile_id = pg_temp.id('q6');
+select pg_temp.designate('q6', 'C1', '해당 없음');
+select pg_temp.expect('해당 없음은 행을 만들지 않는다', (select count(*) from public.student_profiles where profile_id = pg_temp.id('q6')), 0::bigint);
+
+-- 올해 졸업 기록이 옛 기관에 남은 학생.
+select pg_temp.mk_student('q7', 'S', '고3');
+update public.student_enrollments set status = 'graduated', graduated_at = now() where student_id = pg_temp.id('q7');
+truncate before_classes; insert into before_classes select count(*) from public.classes;
+select pg_temp.expect_error('올해 졸업 기록이 옛 기관에 남은 학생', $q$select pg_temp.designate('q7', 'C1', '졸업')$q$, 'WC100');
+select pg_temp.expect('거절하면 남는 것이 없다', format('%s,%s,%s,%s,%s',
+    (select count(*) from public.premium_designations where student_id = pg_temp.id('q7')),
+    pg_temp.tenant_of('q7') = pg_temp.id('S'), (pg_temp.enr('q7')).status, pg_temp.sp_grade('q7'),
+    (select count(*) from public.classes) - (select n from before_classes)),
+  '0,t,graduated,고3,0');
+
+-- 반이 있으면 학년이 있다. 프리미엄 기관의 다학년 반만 예외다.
+select pg_temp.mk_student('q8', 'A', '고1', 'G', 'M');
+select pg_temp.mk_student('q9', 'S', '고1', null, '1');
+select pg_temp.expect_error('일반 학원 다학년 반의 빈 학년',
+  format('update public.student_enrollments set grade = null where student_id = %L', pg_temp.id('q8')), '23514');
+select pg_temp.expect_error('일반 학교 반의 빈 학년은 학년 불일치보다 먼저',
+  format('update public.student_enrollments set grade = null where student_id = %L', pg_temp.id('q9')), '23514');
+select pg_temp.expect_error('학년 불일치는 그대로',
+  format('update public.student_enrollments set grade = ''고2'' where student_id = %L', pg_temp.id('q9')), '23503');
+select pg_temp.expect_error('명단의 학년 학급 빈 학년은 그대로',
+  format('insert into public.roster_pending_students (tenant_id, school_year, name, class_id) values (%L, 2026, ''x'', %L)',
+    pg_temp.id('S'), pg_temp.id('S1')), '23503');
+insert into public.roster_pending_students (tenant_id, school_year, name, class_id) values (pg_temp.id('A'), 2026, 'x', pg_temp.id('AM'));
+insert into public.classes (tenant_id, school_year, grade, name) values (pg_temp.id('P'), 2026, '고1', 'PG');
+select pg_temp.expect_error('프리미엄 학년 학급의 학년 불일치',
+  format('update public.student_enrollments set class_id = (select id from public.classes where name = ''PG'') where student_id = %L', pg_temp.id('q2')), '23503');
+select pg_temp.expect_error('프리미엄 학년 학급에 학년 비우기',
+  format('update public.student_enrollments set grade = null, class_id = (select id from public.classes where name = ''PG'') where student_id = %L', pg_temp.id('q2')), '23514');
 
 -- =====================================================================
 -- 권한과 보관
