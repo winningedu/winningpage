@@ -190,6 +190,75 @@ it("이전 학년도를 골라 지난 자료를 보고, 학생을 바꾸면 지�
   expect(screen.getByText("2026학년도")).toBeTruthy();
 });
 
+const failed = { status: 500, body: {} };
+const SUMMARY_ERROR = "자료 현황을 불러오지 못했어요.";
+
+it("요약을 받은 뒤 다시 읽기가 실패해도 학년도 고르기와 자료함이 남는다", async () => {
+  let deleted = false;
+  api({
+    [`GET ${API}/summary?studentId=s1`]: () =>
+      deleted ? failed : { body: summary(2026) },
+    [`DELETE ${API}/m1`]: () => {
+      deleted = true;
+      return {};
+    },
+  });
+  open();
+  await pick("s1");
+  await screen.findByText("하늘.pdf");
+
+  fireEvent.click(screen.getByRole("button", { name: "지우기" }));
+  fireEvent.click(screen.getByRole("button", { name: "지우기 확인" }));
+
+  expect(await screen.findByText(SUMMARY_ERROR)).toBeTruthy();
+  expect(screen.getByText("2026학년도")).toBeTruthy();
+  expect(screen.getByLabelText("1학기 중간고사 결과 상담 파일")).toBeTruthy();
+});
+
+it("다른 학년도를 읽지 못해도 학년도 고르기가 남아 다시 옮길 수 있다", async () => {
+  api({
+    [`GET ${API}/summary?studentId=s1&schoolYear=2025`]: failed,
+    [`GET ${API}/summary?studentId=s1&schoolYear=2026`]: {
+      body: summary(2026),
+    },
+  });
+  open();
+  await pick("s1");
+  fireEvent.click(await screen.findByRole("button", { name: "이전 학년도" }));
+
+  expect(await screen.findByText(SUMMARY_ERROR)).toBeTruthy();
+  expect(screen.getByText("2025학년도")).toBeTruthy();
+  expect(screen.queryByRole("group", { name: "학교 안내문" })).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "다음 학년도" }));
+  expect(
+    await screen.findByRole("group", { name: "학교 안내문" }),
+  ).toBeTruthy();
+});
+
+it("첫 요약부터 실패하면 오류 한 줄만 보인다", async () => {
+  api({ [`GET ${API}/summary?studentId=s1`]: failed });
+  open();
+  await pick("s1");
+  expect(await screen.findByText(SUMMARY_ERROR)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "이전 학년도" })).toBeNull();
+});
+
+it("학생 목록을 다시 읽지 못해도 고른 학생의 자료함은 남는다", async () => {
+  api({
+    [`GET ${API}/students?q=${encodeURIComponent("바다")}`]: failed,
+  });
+  open();
+  await pick("s1");
+  await screen.findByText("하늘.pdf");
+
+  fireEvent.change(screen.getByRole("textbox", { name: "학생 이름 검색" }), {
+    target: { value: "바다" },
+  });
+  expect(await screen.findByText("학생을 불러오지 못했어요.")).toBeTruthy();
+  expect(screen.getByText("하늘.pdf")).toBeTruthy();
+});
+
 it.each([
   ["담당 학생이 없으면 없다고 알린다", [], 0, "담당 학생이 없어요"],
   [

@@ -23,16 +23,18 @@ export default function DesignationMaterials({
     schoolYear === undefined ? url : `${url}?schoolYear=${schoolYear}`,
   );
 
+  // 고른 학년도를 읽지 못해도 다른 학년도로 옮길 수 있게 고르기를 남긴다.
+  const year = summary?.schoolYear ?? schoolYear;
+
   return (
     <section aria-label="자료함" className="space-y-3">
       <h2 className="text-base font-bold">자료함</h2>
+      {year === undefined ? null : (
+        <SchoolYearPicker year={year} onChange={setSchoolYear} />
+      )}
       {error ? <p role="alert">자료 현황을 불러오지 못했습니다.</p> : null}
       {summary ? (
         <>
-          <SchoolYearPicker
-            year={summary.schoolYear}
-            onChange={setSchoolYear}
-          />
           {canEdit ? (
             <EnrollmentControls studentId={studentId} summary={summary} />
           ) : null}

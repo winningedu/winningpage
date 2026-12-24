@@ -24,17 +24,22 @@ function StudentMaterials({ studentId }: { studentId: string }) {
     studentId,
     schoolYear === undefined ? url : `${url}&schoolYear=${schoolYear}`,
   );
-  if (error) return <p role="alert">자료 현황을 불러오지 못했어요.</p>;
-  if (!summary) return null;
+  // 고른 학년도를 읽지 못해도 다른 학년도로 옮길 수 있게 고르기를 남긴다.
+  const year = summary?.schoolYear ?? schoolYear;
   return (
     <div className="flex flex-col gap-3">
-      <SchoolYearPicker year={summary.schoolYear} onChange={setSchoolYear} />
-      <MaterialLibrary
-        base={BASE}
-        studentId={studentId}
-        summary={summary}
-        canEdit
-      />
+      {year === undefined ? null : (
+        <SchoolYearPicker year={year} onChange={setSchoolYear} />
+      )}
+      {error ? <p role="alert">자료 현황을 불러오지 못했어요.</p> : null}
+      {summary ? (
+        <MaterialLibrary
+          base={BASE}
+          studentId={studentId}
+          summary={summary}
+          canEdit
+        />
+      ) : null}
     </div>
   );
 }
