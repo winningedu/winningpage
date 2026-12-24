@@ -129,25 +129,21 @@ afterEach(() => {
 });
 
 describe("POST /api/admin/members/:id/messages/:logId/resend", () => {
-  test("알림 행으로 변수를 다시 만들어 새 dedupeKey 로 보낸다", async () => {
-    vi.spyOn(Date, "now").mockReturnValue(1800000000000);
-
+  test("알림 행으로 변수를 다시 만들어 그 이력의 id 를 붙인 dedupeKey 로 보낸다", async () => {
     expect((await resend(1)).status).toBe(204);
 
     expect(sentTo()).toEqual(["01000000002"]);
     expect(logs().at(-1)).toMatchObject({
       profile_id: MEMBER_ID,
       status: "sent",
-      dedupe_key: `${EVENT}:resend:1800000000000`,
+      dedupe_key: `${EVENT}:resend:1`,
     });
   });
 
   test("재발송이 실패한 이력은 원래 event_key 로 다시 보낸다", async () => {
-    vi.spyOn(Date, "now").mockReturnValue(1800000000000);
-
     expect((await resend(2)).status).toBe(204);
 
-    expect(logs().at(-1)?.dedupe_key).toBe(`${EVENT}:resend:1800000000000`);
+    expect(logs().at(-1)?.dedupe_key).toBe(`${EVENT}:resend:2`);
   });
 
   test.each([
@@ -468,4 +464,32 @@ describe("상담 요청(N-07) 재발송의 받는 사람", () => {
 
     expect((await resend(7)).status).toBe(409);
   });
+});
+
+test("같은 실패 이력은 한 번만 다시 보내고 두 번째는 409 이다", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  kit.fetch.mockRejectedValue(new Error("network down"));
+  expect((await resend(1)).status).toBe(500);
+
+  const second = await resend(1);
+
+  expect(second.status).toBe(409);
+  expect(second.body).toMatchObject({ code: "RESEND_NOT_ALLOWED" });
+  expect(kit.fetch).toHaveBeenCalledTimes(1);
+});
+
+test("발송 성공 이력이 1000건을 넘어도 이미 간 알림은 다시 보내지 않는다", async () => {
+  for (let id = 100; id < 1200; id += 1) {
+    logs().push(failed(id, { status: "sent", dedupe_key: `other:${id}` }));
+  }
+  logs().push(failed(2000, { status: "sent", dedupe_key: EVENT }));
+
+  expect((await resend(1)).status).toBe(409);
+  expect(kit.fetch).not.toHaveBeenCalled();
+});
+
+test("앞부분만 같은 다른 사건의 성공 이력은 재발송을 막지 않는다", async () => {
+  logs().push(failed(100, { status: "sent", dedupe_key: `${EVENT}0` }));
+
+  expect((await resend(1)).status).toBe(204);
 });

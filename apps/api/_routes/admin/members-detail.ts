@@ -471,6 +471,13 @@ export const membersDetail = adminFactory
           MEMBER_ERROR.RESEND_NOT_ALLOWED,
         );
       }
+      if (result === "duplicate") {
+        throw new ProblemError(
+          409,
+          "이미 다시 보낸 이력이에요. 최신 실패 이력에서 다시 보내 주세요.",
+          MEMBER_ERROR.RESEND_NOT_ALLOWED,
+        );
+      }
       if (result === "failed") {
         throw new ProblemError(
           500,
