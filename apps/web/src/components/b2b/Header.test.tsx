@@ -10,6 +10,7 @@ import { MemoryRouter, type RouteObject } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Header from "@/components/b2b/Header";
 import { NAV_LEFT } from "@/components/b2b/navGrid";
+import { ENTRY_A } from "@/lib/premium-entry/entry.testkit";
 import { CONSOLE_BASE } from "@/pages/console/menu";
 import { homeroomMe, problem, stubApi } from "@/pages/console/testUtils";
 import teacherConsoleRoutes from "@/routes/teacherConsoleRoutes";
@@ -560,5 +561,21 @@ describe("b2b Header 메인으로 버튼", () => {
   it("기본 화면에는 메인으로 버튼이 없다", () => {
     renderHeader();
     expect(screen.queryByRole("link", { name: "메인으로" })).toBeNull();
+  });
+});
+
+describe("학생 계정 진입 중의 b2b Header", () => {
+  afterEach(() => sessionStorage.clear());
+
+  it("컨설턴트의 이름, 역할, 기관 대신 학생 이름을 보인다", async () => {
+    const user = { id: "consultant-1", user_metadata: {} };
+    mockUseAuth.mockReturnValue({ session: { user }, user, isReady: true });
+    mockProfileRow = { name: "박담임", member_type: "teacher", role: "user" };
+    mockTenantRows = [{ id: "t1", name: "위닝고" }];
+    sessionStorage.setItem("premium-entry", JSON.stringify(ENTRY_A));
+    renderHeader();
+
+    expect(await screen.findByText(/가학생 님/)).toBeTruthy();
+    expect(screen.queryByText(/박담임|선생님|위닝고/)).toBeNull();
   });
 });
