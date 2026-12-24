@@ -572,3 +572,40 @@ describe("MyServicesTab 프리미엄 사이트(COM-019)", () => {
     expect(container.querySelector('a[href^="/pricing"]')).toBeNull();
   });
 });
+
+describe("MyServicesTab 콜멘토 단추", () => {
+  const before = { ...site.features };
+  afterEach(() => {
+    Object.assign(site.features, before);
+    state.grants = [];
+    mockListDiagnosisReports.mockReset();
+  });
+
+  // 프리미엄만 지운다. 스쿨멘토는 콜멘토가 꺼져 있어도 지금 그대로다.
+  it.each([
+    ["프리미엄", true, false, 0],
+    ["스쿨멘토", false, false, 1],
+    ["본 사이트", false, true, 1],
+  ])(
+    "%s 의 이용 중 콜멘토 상담 기록 단추 수",
+    async (_name, premiumSite, callmentor, count) => {
+      Object.assign(site.features, { premiumSite, callmentor });
+      mockListDiagnosisReports.mockResolvedValue([]);
+      state.grants = [
+        {
+          ...DIAGNOSE_GRANT,
+          id: "grant-mentor",
+          program_key: "mentor",
+          expires_at: "2099-01-01T00:00:00Z",
+        },
+      ];
+
+      renderTab();
+
+      expect(await screen.findByText("위닝 콜멘토")).toBeInTheDocument();
+      expect(
+        screen.queryAllByRole("link", { name: /상담 기록 보기/ }),
+      ).toHaveLength(count);
+    },
+  );
+});

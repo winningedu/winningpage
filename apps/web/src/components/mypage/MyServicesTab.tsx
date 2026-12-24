@@ -526,6 +526,12 @@ function toViewModel(
     ];
   }
 
+  // 콜멘토 화면이 없는 프리미엄 사이트에는 그리로 가는 단추를 두지 않는다.
+  if (site.features.premiumSite && !site.features.callmentor) {
+    actions = actions.filter(
+      (action) => action.href !== PROGRAM_KEY_META.mentor?.route,
+    );
+  }
   // 프리미엄 사이트에는 가격표가 없어 다시 사는 버튼을 뺀다(COM-019).
   if (!site.features.checkout) {
     actions = actions.filter(

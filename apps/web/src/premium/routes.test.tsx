@@ -88,14 +88,18 @@ describe("프리미엄 홈과 게시판 라우트", () => {
   const matched = (path: string) =>
     matchRoutes(app.routes, path)?.at(-1)?.route;
 
-  it.each(["/", "/mypage", "/app/goal"])(
-    "%s 는 이용 안내의 문 아래에 있다(COM-002)",
-    async (path) => {
-      const { default: AccessGate } = await import("@/premium/AccessGate");
-      const chain = matchRoutes(app.routes, path)?.map((m) => m.route);
-      expect(chain?.some((r) => r.Component === AccessGate)).toBe(true);
-    },
-  );
+  it.each([
+    "/",
+    "/mypage",
+    "/app/goal",
+    "/app/performance",
+    "/app/selfeval",
+    "/app/inquiry",
+  ])("%s 는 이용 안내의 문 아래에 있다(COM-002, MTR-001)", async (path) => {
+    const { default: AccessGate } = await import("@/premium/AccessGate");
+    const chain = matchRoutes(app.routes, path)?.map((m) => m.route);
+    expect(chain?.some((r) => r.Component === AccessGate)).toBe(true);
+  });
 
   it("첫 화면은 프리미엄 홈이다(HOME-001)", async () => {
     const { default: Home } = await import("@/premium/Home");
@@ -154,4 +158,18 @@ describe("프리미엄 홈과 게시판 라우트", () => {
     ]);
     expect(premium.filter((p) => p.startsWith("/admin"))).toEqual([]);
   });
+});
+
+describe("본 사이트와 스쿨멘토 라우터(MTR-001)", () => {
+  it.each(["winning", "schoolmentor"])(
+    "%s 는 멘토 안내를 거는 문 없이 기존 라우트를 그대로 쓴다",
+    async (site) => {
+      vi.stubEnv("VITE_SITE", site);
+      vi.stubEnv("VITE_PREMIUM_SITE", "");
+      vi.resetModules();
+      const { allRoutes, routes } = await import("@/App");
+      expect(routes).toBe(allRoutes);
+    },
+    120_000,
+  );
 });
