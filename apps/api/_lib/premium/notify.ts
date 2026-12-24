@@ -49,6 +49,12 @@ function readOne<T>(
 
 /** 알림 ID 마다 템플릿과 학생명 밖의 변수. event 는 event_key 의 사건 id 다. */
 const NOTIFICATIONS: Record<string, Notification> = {
+  "N-13": {
+    templateKey: "premiumConsultantChanged",
+    variables: async (db, event) => ({
+      컨설턴트명: await consultantName(db, event),
+    }),
+  },
   "N-01": {
     templateKey: "premiumDesignated",
     variables: async (db, _event, row) => {
@@ -108,6 +114,33 @@ async function materialItem(db: SupabaseClient, id: string) {
     id,
   );
   return material?.item ?? "";
+}
+
+/** 바뀐 반의 담당 선생님. 반 하나에 담당은 하나다. */
+async function consultantName(db: SupabaseClient, changeId: string) {
+  const change = await readOne<{ to_class_id: string }>(
+    db,
+    "enrollment_changes",
+    "to_class_id",
+    changeId,
+  );
+  if (!change) return "";
+  const assignment = await mustRead<{ teacher_id: string } | null>(
+    db
+      .from("teacher_class_assignments")
+      .select("teacher_id")
+      .eq("class_id", change.to_class_id)
+      .maybeSingle(),
+    "teacher_class_assignments",
+  );
+  if (!assignment) return "";
+  const teacher = await readOne<Contact>(
+    db,
+    "teachers",
+    "name",
+    assignment.teacher_id,
+  );
+  return teacher?.name ?? "";
 }
 
 /** 학생은 지정 기록의 휴대폰, 컨설턴트는 선생님 휴대폰, 그 밖은 회원 휴대폰이다. */
@@ -210,4 +243,49 @@ export async function sendDesignationNotifications(
       "premium_notifications",
     ),
   );
+}
+
+/**
+ * 담당 컨설턴트 변경(N-13)의 사건은 enrollment_changes 의 id 다. DB 함수가 id 를 주지 않아
+ * 학생과 보낸 버전으로 찾는다. 알림 행은 DB 함수가 프리미엄 반이 바뀐 때만 쓴다.
+ */
+export async function sendConsultantChangeNotifications(
+  db: SupabaseClient,
+  change: {
+    studentId: string;
+    tenantId: string;
+    schoolYear: number;
+    toClassId: string | null;
+    baseVersion: number;
+  },
+): Promise<void> {
+  // 다른 기관의 반 변경에도 불리므로, 코드가 없는 곳(심사 전, 스쿨멘토)에서는 조회하지 않는다.
+  const { codeEnv } = ALIMTALK_TEMPLATES.premiumConsultantChanged;
+  if (!getEnv(codeEnv) || !change.toClassId) return;
+  await sendRows(db, async () => {
+    const applied = await mustRead<{ id: string }[]>(
+      db
+        .from("enrollment_changes")
+        .select("id")
+        .eq("student_id", change.studentId)
+        .eq("tenant_id", change.tenantId)
+        .eq("school_year", change.schoolYear)
+        .eq("to_class_id", change.toClassId)
+        .eq("base_version", change.baseVersion)
+        .eq("status", "applied"),
+      "enrollment_changes",
+    );
+    if (applied.length === 0) return [];
+    const rows = await mustRead<NotificationRow[]>(
+      db
+        .from("premium_notifications")
+        .select(COLUMNS)
+        .eq("student_id", change.studentId)
+        .eq("notification_id", "N-13"),
+      "premium_notifications",
+    );
+    return rows.filter((row) =>
+      applied.some(({ id }) => row.event_key.endsWith(`:${id}`)),
+    );
+  });
 }

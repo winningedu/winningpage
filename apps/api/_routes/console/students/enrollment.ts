@@ -22,6 +22,7 @@ import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
+import { sendConsultantChangeNotifications } from "#api/_lib/premium/notify.js";
 
 type CurrentRow = Pick<
   Tables<"student_enrollments">,
@@ -135,6 +136,14 @@ export const studentsEnrollment = consoleFactory
     const rows: UpdateRow[] | null = data;
     const row = rows?.[0];
     if (!row) throw new Error("fn_enrollment_update returned no row");
+
+    await sendConsultantChangeNotifications(admin, {
+      studentId: edit.studentId,
+      tenantId: actor.tenantId,
+      schoolYear: year,
+      toClassId: edit.classId,
+      baseVersion: edit.expectedVersion,
+    });
 
     await writeConsoleAuditLog(
       {
