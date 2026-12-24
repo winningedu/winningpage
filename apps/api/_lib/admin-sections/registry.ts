@@ -720,6 +720,8 @@ export const SECTIONS = {
       "open_new_window",
       "sort_order",
       "start_date",
+      "target_role",
+      "target_site",
       "title",
       "url",
     ],
@@ -975,11 +977,13 @@ export const SECTIONS = {
     columns: [
       "admin_note",
       "email",
+      "handled_by",
       "message",
       "name",
       "phone",
       "service",
       "status",
+      "student_id",
     ],
     writable: [
       "admin_note",
