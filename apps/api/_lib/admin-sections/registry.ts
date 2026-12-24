@@ -865,6 +865,8 @@ export const SECTIONS = {
       "open_new_window",
       "sort_order",
       "start_date",
+      "target_role",
+      "target_site",
       "title",
       "url",
     ],
