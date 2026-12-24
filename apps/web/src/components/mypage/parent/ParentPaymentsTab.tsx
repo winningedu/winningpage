@@ -23,6 +23,7 @@ import RefundAccountModal from "@/components/mypage/RefundAccountModal";
 import RefundNoticeModal from "@/components/mypage/RefundNoticeModal";
 import RefundReapplyModal from "@/components/mypage/RefundReapplyModal";
 import RefundRequestModal from "@/components/mypage/RefundRequestModal";
+import { site } from "@/config/site";
 import { useAuth } from "@/context/AuthProvider";
 import { formatKRW } from "@/data/pricingCatalog";
 import type {
@@ -326,9 +327,11 @@ export default function ParentPaymentsTab({
               else if (row.kind === "pending") {
                 const pendingOrder = row.raw as Order;
                 // 본인 주문은 반려할 요청이 없다. 바로 결제 화면으로 간다.
-                if (isOwnOrder(pendingOrder))
-                  navigate(`/checkout?order=${pendingOrder.id}`);
-                else setEnrollmentRequest(pendingOrder);
+                if (isOwnOrder(pendingOrder)) {
+                  // 프리미엄 사이트에는 결제 화면이 없어 상세만 연다(COM-019).
+                  if (site.features.premiumSite) setDetailOrder(pendingOrder);
+                  else navigate(`/checkout?order=${pendingOrder.id}`);
+                } else setEnrollmentRequest(pendingOrder);
               } else setDetailOrder(row.raw as Order);
             }}
             renderStatus={(row) => {

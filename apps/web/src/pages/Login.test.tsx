@@ -24,6 +24,7 @@ const mockAssign = vi.fn();
 
 vi.mock("@/config/site", () => ({
   site: {
+    features: { premiumSite: false },
     get key() {
       return state.site;
     },

@@ -1,3 +1,4 @@
+import { site } from "@/config/site";
 import { useAppSettingBool } from "@/lib/admission/hooks";
 
 /**
@@ -13,5 +14,7 @@ import { useAppSettingBool } from "@/lib/admission/hooks";
  * (Header/MobileNavDrawer처럼 렌더 빈도가 높은 곳에서도 재조회가 반복되지 않는다).
  */
 export function useSignupEnabled(): boolean | null {
-  return useAppSettingBool("signup_enabled").data ?? null;
+  const enabled = useAppSettingBool("signup_enabled").data ?? null;
+  // 프리미엄 사이트는 본 사이트에서 가입하므로 가입 버튼을 두지 않는다(COM-019).
+  return site.features.premiumSite ? false : enabled;
 }

@@ -186,6 +186,10 @@ describe("isAllowedBaseUrl", () => {
     expect(isAllowedBaseUrl(url)).toBe(true);
   });
 
+  it("프리미엄 사이트 주소(vip)는 허용한다", () => {
+    expect(isAllowedBaseUrl("https://vip.winningedu.com", {})).toBe(true);
+  });
+
   it.each([
     "https://evil.com",
     "https://vercel.app.evil.com",

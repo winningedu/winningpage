@@ -3,7 +3,16 @@ import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { site } from "@/config/site";
 
 const mocks = vi.hoisted(() => ({
   // api.get(...).json(schema) 흉내. 스키마로 한 번 읽어 계약과 맞는지도 본다.
@@ -445,5 +454,37 @@ describe("ParentPaymentsTab 정렬", () => {
     ]);
     expect(pNew).toBeLessThan(pOld as number);
     expect(pOld).toBeLessThan(done as number);
+  });
+});
+
+describe("ParentPaymentsTab 프리미엄 사이트(COM-019)", () => {
+  beforeAll(() => {
+    site.features.premiumSite = true;
+  });
+  afterAll(() => {
+    site.features.premiumSite = false;
+  });
+
+  const OWN = {
+    ...PENDING,
+    approval_status: "approved",
+    approval_method: "self",
+    student_profile_id: "parent-1",
+  };
+
+  it("결제 전 본인 주문은 자녀 요청 모달 없이 결제 화면으로 가지 않는다", async () => {
+    mocks.get.mockImplementation(async (path: string) => {
+      if (path === "mypage/pending-orders") return { items: [OWN] };
+      if (path === "mypage/children") return CHILDREN;
+      throw new Error(`unexpected ${path}`);
+    });
+    renderTab();
+
+    fireEvent.click(await screen.findByText(/위닝 목표관리/));
+
+    expect(screen.getByTestId("location")).not.toHaveTextContent("/checkout");
+    expect(
+      screen.queryByText("결제 요청을 확인해주세요"),
+    ).not.toBeInTheDocument();
   });
 });

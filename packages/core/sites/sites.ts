@@ -43,6 +43,8 @@ export interface SiteConfig {
   features: {
     // 프리미엄(컨설팅 프로그램 6종 + 프리미엄 이용 신청)의 메뉴, 카드, 라우트 노출 여부.
     premium: boolean;
+    // 프리미엄 사이트 화면 전환. 빌드 값 VITE_PREMIUM_SITE가 apps/web/src/config/site.ts에서 켠다.
+    premiumSite: boolean;
     // 콜멘토(메뉴, 라우트, 서비스 항목) 노출 여부.
     callmentor: boolean;
     // 화면 문구의 '위닝 ' 서비스 이름 접두어('위닝 수행평가' 등)와 '위닝 내부 기준'을 뺄지(결정 2).
@@ -171,6 +173,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
     findPasswordLabel: "비밀번호 찾기",
     features: {
       premium: true,
+      premiumSite: false,
       callmentor: true,
       stripWinningPrefix: false,
       hiddenPrograms: [],
@@ -271,6 +274,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
     findPasswordLabel: "비밀번호를 잊으셨나요?",
     features: {
       premium: false,
+      premiumSite: false,
       callmentor: false,
       stripWinningPrefix: true,
       hiddenPrograms: [],

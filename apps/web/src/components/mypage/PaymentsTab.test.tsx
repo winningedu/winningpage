@@ -3,7 +3,16 @@ import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { site } from "@/config/site";
 
 const mocks = vi.hoisted(() => ({
   // api.get(...).json(schema) 흉내. 스키마로 한 번 읽어 계약과 맞는지도 본다.
@@ -342,5 +351,23 @@ describe("PaymentsTab 반려한 환불 다시 신청", () => {
         json: { refund_request_id: 7 },
       }),
     );
+  });
+});
+
+describe("PaymentsTab 프리미엄 사이트(COM-019)", () => {
+  beforeAll(() => {
+    site.features.premiumSite = true;
+  });
+  afterAll(() => {
+    site.features.premiumSite = false;
+  });
+
+  it("결제 대기 주문을 눌러도 결제 화면으로 가지 않는다", async () => {
+    renderTab([
+      { ...ORDER, approval_status: "approved", approval_method: "self" },
+    ]);
+    fireEvent.click(screen.getByText("위닝 목표관리"));
+
+    expect(screen.getByTestId("location")).not.toHaveTextContent("/checkout");
   });
 });

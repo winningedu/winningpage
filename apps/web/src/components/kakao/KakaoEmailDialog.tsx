@@ -7,6 +7,7 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { site } from "@/config/site";
 import { KAKAO_COPY } from "@/lib/kakao/copy";
 
 interface KakaoEmailDialogProps {
@@ -36,14 +37,16 @@ export default function KakaoEmailDialog({
             <span key={line}>{line}</span>
           ))}
         </DialogDescription>
-        <DialogFooter className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={onEmailSignup}
-            className="h-12 rounded-xl bg-primary text-sm font-semibold text-white"
-          >
-            {KAKAO_COPY.emailSignup}
-          </button>
+        <DialogFooter className="grid grid-flow-col auto-cols-fr gap-2">
+          {!site.features.premiumSite && (
+            <button
+              type="button"
+              onClick={onEmailSignup}
+              className="h-12 rounded-xl bg-primary text-sm font-semibold text-white"
+            >
+              {KAKAO_COPY.emailSignup}
+            </button>
+          )}
           <button
             type="button"
             onClick={onClose}
