@@ -102,11 +102,24 @@ insert into public.classes (tenant_id, school_year, grade, group_id, name) value
 insert into fx select c.name, c.id from public.classes c where c.tenant_id = pg_temp.id('P');
 insert into fx select 'S1', id from public.classes where tenant_id = pg_temp.id('S');
 insert into fx select 'AM', id from public.classes where tenant_id = pg_temp.id('A');
-with t as (
-  insert into public.teachers (tenant_id, name, phone, role) values (pg_temp.id('P'), '컨설턴트', '01000000001', 'homeroom') returning id
-)
-insert into public.teacher_class_assignments (teacher_id, tenant_id, class_id)
-select t.id, pg_temp.id('P'), pg_temp.id('C1') from t;
+-- 담당 컨설턴트는 fn_premium_is_assigned 처럼 계정이 있는 활성 homeroom 이다.
+create function pg_temp.mk_teacher(p_k text, p_login text, p_phone text, p_role text default 'homeroom') returns void
+language plpgsql as $$
+declare
+  v uuid := pg_temp.mk_user('pa-' || p_k || '@test.local', null);
+begin
+  with t as (
+    insert into public.teachers (tenant_id, name, phone, role, profile_id, login_id)
+    values (pg_temp.id('P'), p_k, p_phone, p_role, v, p_login) returning id
+  )
+  insert into fx select p_k, t.id from t;
+end $$;
+create function pg_temp.assign(p_teacher text, p_class text) returns void language sql as $$
+  insert into public.teacher_class_assignments (teacher_id, tenant_id, class_id)
+  values (pg_temp.id(p_teacher), pg_temp.id('P'), pg_temp.id(p_class))
+$$;
+select pg_temp.mk_teacher('con1', 'PAPPPPPPAAAAAA', '01000000001');
+select pg_temp.assign('con1', 'C1');
 
 -- 학생을 만들어 기관과 반에 넣는다.
 create function pg_temp.mk_student(p_k text, p_tenant text, p_grade text default '고1', p_group text default null,
@@ -298,6 +311,33 @@ select pg_temp.expect('반을 비우면 N-13 없음', pg_temp.n13(), 7::bigint);
 
 select pg_temp.edit('S1', p_student => 's2', p_tenant => 'S', p_number => 9::smallint);
 select pg_temp.expect('다른 기관의 학적 수정은 N-13 없음', pg_temp.n13(), 7::bigint);
+
+-- 담당 컨설턴트가 같은 반끼리 옮기면 가족에게 바뀐 것이 없다.
+insert into public.classes (tenant_id, school_year, grade, name)
+select pg_temp.id('P'), 2026, null, x from unnest(array['C3', 'C4', 'C5', 'C6', 'C7']) x;
+insert into fx select name, id from public.classes where tenant_id = pg_temp.id('P') and name in ('C3', 'C4', 'C5', 'C6', 'C7');
+select pg_temp.mk_teacher('con2', 'PAPPPPPPBBBBBB', '01000000002');
+select pg_temp.mk_teacher('off', 'PAPPPPPPCCCCCC', '01000000003');
+select pg_temp.mk_teacher('boss', 'PAPPPPPPDDDDDD', '01000000004', 'school_admin');
+select pg_temp.assign('con1', 'C3');
+select pg_temp.assign('con2', 'C4');
+select pg_temp.assign('off', 'C5');
+select pg_temp.assign('boss', 'C7');
+update public.teachers set status = 'inactive' where id = pg_temp.id('off');
+
+select pg_temp.edit('C1');
+select pg_temp.expect('반이 없다가 생기면 N-13', pg_temp.n13(), 9::bigint);
+select pg_temp.edit('C3');
+select pg_temp.expect('담당이 같은 반으로 옮기면 N-13 없음', pg_temp.n13(), 9::bigint);
+select pg_temp.edit('C4');
+select pg_temp.expect('담당이 다른 반으로 옮기면 N-13', pg_temp.n13(), 11::bigint);
+select pg_temp.edit('C5');
+select pg_temp.expect('담당 없는 반으로 옮기면 N-13', pg_temp.n13(), 13::bigint);
+select pg_temp.edit('C7');
+select pg_temp.expect('비활성 교사와 학교 관리자의 반은 담당이 없어 N-13 없음', pg_temp.n13(), 13::bigint);
+select pg_temp.edit(null);
+select pg_temp.edit('C6');
+select pg_temp.expect('반이 없다가 생기면 담당이 없어도 N-13', pg_temp.n13(), 15::bigint);
 
 select pg_temp.expect('알림 행을 쓰는 DB 함수는 지정, 학적 수정, 자료 등록, 상담 요청뿐 (명단 반영, 학년도 넘김 없음)',
   (select string_agg(proname, ',' order by proname) from pg_proc where pronamespace = 'public'::regnamespace and prosrc like '%fn_premium_notify(%'),
