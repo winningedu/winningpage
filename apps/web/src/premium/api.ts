@@ -5,6 +5,8 @@ import {
   premiumAccessSchema,
   premiumConsultRequestSchema,
 } from "@winning/shared/premium/access.js";
+import { premiumChildrenSchema } from "@winning/shared/premium/children.js";
+import { premiumMyServicesSchema } from "@winning/shared/premium/myServices.js";
 import { api } from "@/lib/http/client";
 import { idempotencyKey } from "@/lib/http/idempotency";
 
@@ -14,6 +16,27 @@ export function usePremiumAccess(userId: string | undefined) {
     queryFn: ({ signal }) =>
       api.get("premium/access", { signal }).json(premiumAccessSchema),
     enabled: !!userId,
+  });
+}
+
+export function usePremiumChildren() {
+  return useQuery({
+    queryKey: ["premium", "children"],
+    queryFn: ({ signal }) =>
+      api.get("premium/children", { signal }).json(premiumChildrenSchema),
+  });
+}
+
+/** 학생 본인은 studentId 를 비운다. */
+export function usePremiumMyServices(studentId: string | undefined) {
+  return useQuery({
+    queryKey: ["premium", "my-services", studentId ?? "me"],
+    queryFn: ({ signal }) => {
+      const path = "premium/my-services";
+      return api
+        .get(studentId ? `${path}?studentId=${studentId}` : path, { signal })
+        .json(premiumMyServicesSchema);
+    },
   });
 }
 
