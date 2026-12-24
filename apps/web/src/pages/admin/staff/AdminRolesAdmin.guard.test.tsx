@@ -34,6 +34,7 @@ beforeEach(() => {
   routeApi(http.get, {
     "admin/roles": {
       items: [OPS],
+      total: 2,
       resources: [
         {
           key: "popups",
