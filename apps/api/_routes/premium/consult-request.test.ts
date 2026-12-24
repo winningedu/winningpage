@@ -1,6 +1,6 @@
 // POST /api/premium/consult-request: 재등록 상담 요청(COM-009). 쓰기는 fn_premium_request_consult 하나다.
 
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createFakeDb,
   createFakeSupabase,
@@ -16,6 +16,8 @@ vi.mock("#api/_lib/httpAuth.js", () => ({
     token: "t",
   }),
 }));
+const outbound = vi.hoisted(() => ({ fetch: vi.fn() }));
+vi.mock("#api/_lib/outbound.js", () => ({ outboundFetch: outbound.fetch }));
 vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: (key: string) => process.env[key] ?? "",
   isSupabaseConfigError: () => false,
@@ -372,5 +374,41 @@ describe("POST /api/premium/consult-request/option", () => {
       400,
     );
     expect(writes).toEqual([]);
+  });
+});
+
+describe("상담 요청 알림톡(N-07)", () => {
+  beforeEach(() => {
+    seed();
+    outbound.fetch.mockReset().mockRejectedValue(new Error("network down"));
+    vi.stubEnv("ALIGO_CHANNEL", "");
+    vi.stubEnv("ALIGO_DRY_RUN", "");
+    vi.stubEnv("ALIGO_SENDER_KEY", "sender-key");
+    vi.stubEnv("ALIGO_TPL_PREMIUM_CONSULT", "tpl-consult");
+    db.tables.premium_notifications = [
+      {
+        id: "n1",
+        recipient_id: "admin-1",
+        student_id: "student-1",
+        designation_id: "d1",
+        notification_id: "N-07",
+        event_key: "N-07:admin-1:1",
+      },
+    ];
+    db.tables.profiles?.push({ id: "admin-1", phone: "01000000004" });
+    Object.assign(db.tables.profiles?.[0] ?? {}, { name: "김하늘" });
+    const write = db.rpcs.fn_premium_request_consult;
+    db.rpcs.fn_premium_request_consult = (args) => {
+      write?.(args);
+      return [{ request_id: 1, notification_ids: ["n1"] }];
+    };
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  test("벤더가 실패해도 요청은 성공이고 같은 키의 재전송은 다시 보내지 않는다", async () => {
+    expect((await request("student-1")).status).toBe(201);
+    expect((await request("student-1")).status).toBe(201);
+
+    expect(outbound.fetch).toHaveBeenCalledTimes(1);
   });
 });

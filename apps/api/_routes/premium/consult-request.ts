@@ -16,6 +16,7 @@ import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { premiumMember } from "#api/_lib/premium/access.js";
+import { sendPremiumNotifications } from "#api/_lib/premium/notify.js";
 import { assertOptionRequestable } from "#api/_lib/premium/optionConsult.js";
 import type { Db } from "#api/_lib/types.js";
 
@@ -61,6 +62,7 @@ async function requestConsult(db: Db, studentId: string, service: string) {
   if (error) {
     throw new Error(`fn_premium_request_consult: ${error.message}`);
   }
+  await sendPremiumNotifications(db, data[0].notification_ids);
   const body: z.input<typeof premiumConsultRequestSchema> = {
     requestId: data[0].request_id,
   };
