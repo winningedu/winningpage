@@ -9,6 +9,11 @@ import {
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
+const storage = vi.hoisted(() => ({
+  removed: [] as { bucket: string; paths: string[] }[],
+  error: null as { message: string } | null,
+}));
+
 const kakao = vi.hoisted(() => ({ unlink: vi.fn() }));
 vi.mock("#api/_lib/auth/kakao/client.js", () => ({
   unlinkKakaoUserBestEffort: kakao.unlink,
@@ -16,7 +21,17 @@ vi.mock("#api/_lib/auth/kakao/client.js", () => ({
 
 vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   isSupabaseConfigError: () => false,
-  createSupabaseAdmin: () => createFakeAdmin(kit.state),
+  createSupabaseAdmin: () => ({
+    ...createFakeAdmin(kit.state),
+    storage: {
+      from: (bucket: string) => ({
+        remove: async (paths: string[]) => {
+          storage.removed.push({ bucket, paths });
+          return { data: null, error: storage.error };
+        },
+      }),
+    },
+  }),
 }));
 
 const kakaoAudit = vi.hoisted(() => vi.fn());
@@ -51,6 +66,8 @@ beforeEach(() => {
   kit.state.rpc.fn_delete_account = () => ({ data: "deleted", error: null });
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
+  storage.removed.length = 0;
+  storage.error = null;
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -105,6 +122,25 @@ describe("POST /api/delete-account: 인증", () => {
 });
 
 describe("POST /api/delete-account: 탈퇴", () => {
+  test.each([
+    ["교착(40P01)이면 한 번 더 부른다", ["40P01", null], 200, 2],
+    ["교착이 이어지면 두 번에서 멈춘다", ["40P01", "40P01", null], 500, 2],
+    ["다른 오류는 다시 부르지 않는다", ["XX000", null], 500, 1],
+  ])("fn_delete_account: %s", async (_label, codes, status, count) => {
+    let calls = 0;
+    kit.state.rpc.fn_delete_account = () => {
+      const code = codes[calls++];
+      return code
+        ? { data: null, error: { code } }
+        : { data: "deleted", error: null };
+    };
+
+    const res = await withdraw();
+
+    expect(res.status).toBe(status);
+    expect(calls).toBe(count);
+  });
+
   test("토큰의 사용자만 대상이다(바디의 사유는 대상이 아니다)", async () => {
     const calls: Record<string, unknown>[] = [];
     kit.state.rpc.fn_delete_account = (args) => {
@@ -330,5 +366,84 @@ describe("POST /api/delete-account: 카카오 연결 정리", () => {
     kit.state.deleteErrors.kakao_links = { message: "boom" };
     expect((await withdraw()).status).toBe(200);
     expect(kit.state.auth.deleteUser).toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/delete-account: 프리미엄 자료 파일", () => {
+  beforeEach(() => {
+    // fn_delete_account 가 자료 행을 지우므로 RPC 뒤에는 경로를 읽을 수 없다.
+    let rows = [
+      { student_id: "student-1", storage_path: "student-1/guide.pdf" },
+      { student_id: "student-1", storage_path: "student-1/round-1.pdf" },
+    ];
+    kit.state.rows.premium_materials = () => rows;
+    kit.state.rpc.fn_delete_account = () => {
+      rows = [];
+      return { data: "deleted", error: null };
+    };
+  });
+
+  test.each(["deleted", "anonymized"])(
+    "%s 탈퇴는 그 학생의 자료 파일을 premium-materials 버킷에서 지운다",
+    async (mode) => {
+      const drop = kit.state.rpc.fn_delete_account;
+      kit.state.rpc.fn_delete_account = (args) => {
+        drop?.(args);
+        return { data: mode, error: null };
+      };
+
+      const res = await withdraw();
+
+      expect(res.status).toBe(200);
+      expect(storage.removed).toEqual([
+        {
+          bucket: "premium-materials",
+          paths: ["student-1/guide.pdf", "student-1/round-1.pdf"],
+        },
+      ]);
+    },
+  );
+
+  test("자료가 0개면 저장소를 부르지 않는다(버킷이 아직 없는 환경)", async () => {
+    kit.state.rows.premium_materials = () => [];
+
+    const res = await withdraw();
+
+    expect(res.status).toBe(200);
+    expect(storage.removed).toEqual([]);
+  });
+
+  test("파일 삭제가 실패해도 탈퇴는 끝내고 남은 경로를 로그로 남긴다", async () => {
+    storage.error = { message: "boom" };
+
+    const res = await withdraw();
+
+    expect(res.status).toBe(200);
+    expect(console.error).toHaveBeenCalledWith(
+      "[delete-account] premium material removal failed user=student-1",
+      ["student-1/guide.pdf", "student-1/round-1.pdf"],
+      "boom",
+    );
+  });
+
+  test("fn_delete_account 가 실패하면 파일을 지우지 않는다", async () => {
+    kit.state.rpc.fn_delete_account = () => ({
+      data: null,
+      error: { code: "XX000" },
+    });
+
+    const res = await withdraw();
+
+    expect(res.status).toBe(500);
+    expect(storage.removed).toEqual([]);
+  });
+
+  test("자료 경로를 읽지 못하면 아무것도 지우지 않고 500 이다", async () => {
+    kit.state.selectErrors.premium_materials = { message: "boom" };
+
+    const res = await withdraw();
+
+    expect(res.status).toBe(500);
+    expect(kit.state.events).not.toContain("rpc:fn_delete_account");
   });
 });

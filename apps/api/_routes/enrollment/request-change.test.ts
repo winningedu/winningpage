@@ -113,6 +113,7 @@ describe("POST /api/enrollment/request-change", () => {
   });
 
   test.each([
+    ["WC198", 403, "PREMIUM_CLASS_REQUEST"],
     ["WC082", 409, "REQUEST_PENDING"],
     ["WC081", 404, "NOT_FOUND"],
     ["WC080", 400, "GROUP_NOT_REGISTERED"],

@@ -17,6 +17,8 @@ export const meResponse = z.looseObject({
   orgType: z.string().nullable(),
   /** 기타(catch-all) 소속이면 true. 소속코드로 기관을 옮기기 전이다(결정 96). */
   isCatchAll: z.boolean(),
+  /** 위닝에듀 프리미엄 기관이면 true. 반은 지정이 정하므로 입력과 변경 신청 화면을 숨긴다. */
+  isPremium: z.boolean(),
   enrollment: z
     .looseObject({ schoolYear: z.number(), ...classFields })
     .nullable(),

@@ -75,6 +75,14 @@ export const tenant = userFactory
           TENANT_ERROR.TOO_MANY_ATTEMPTS,
         );
       }
+      // 프리미엄 기관은 지정으로만 들어간다. 쓸 수 없는 코드라 없는 코드와 같게 답한다.
+      if (error.code === "WC197") {
+        throw new ProblemError(
+          404,
+          "존재하지 않는 소속코드입니다. 소속코드를 다시 확인해 주세요.",
+          TENANT_ERROR.CODE_NOT_FOUND,
+        );
+      }
       if (error.code === "WC103") throw qaBlocked(QA_ACCOUNT_RESTRICTED_CODE);
       throw error;
     }

@@ -28,6 +28,7 @@ function answerMe(enrolled: boolean) {
       body: {
         orgType: "학교",
         isCatchAll: false,
+        isPremium: false,
         enrollment: enrolled
           ? {
               schoolYear: 2026,

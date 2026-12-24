@@ -76,11 +76,17 @@ export const enrollmentSelfAssign = userFactory
       throw new ProblemError(404, "기관을 찾을 수 없어요.", "NOT_FOUND");
     }
 
+    const tenant = await loadTenant(admin, profile.tenant_id as string);
+    // 프리미엄 기관의 반은 지정이 정한다. 소속이 안 바뀌어 DB 트리거가 못 잡으므로 여기서 막는다.
+    if (tenant.isPremium) {
+      throw new ProblemError(
+        403,
+        "위닝에듀 프리미엄 회원은 반을 직접 정할 수 없어요.",
+        "FORBIDDEN",
+      );
+    }
     // 기타 기관을 두는 사이트(catchAllTenant)에서 기타 소속은 반을 직접 정하지 않는다(결정 77, 98.9). 화면만 숨기지 않고 서버도 막는다.
-    if (
-      siteConfigOrClosed().features.catchAllTenant &&
-      (await loadTenant(admin, profile.tenant_id as string)).isCatchAll
-    ) {
+    if (siteConfigOrClosed().features.catchAllTenant && tenant.isCatchAll) {
       throw new ProblemError(
         403,
         "기타 소속은 반을 직접 정할 수 없어요.",

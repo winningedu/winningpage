@@ -43,6 +43,12 @@ const BY_SQLSTATE: Record<string, SignupFailure> = {
     code: "TENANT_NOT_FOUND",
     message: "소속코드를 다시 확인해 주세요.",
   },
+  // 프리미엄 기관은 지정으로만 들어간다. 가입에 쓸 수 없는 코드라 없는 코드와 같게 답한다.
+  WC197: {
+    status: 404,
+    code: "TENANT_NOT_FOUND",
+    message: "소속코드를 다시 확인해 주세요.",
+  },
   WC080: {
     status: 400,
     code: "WC080",

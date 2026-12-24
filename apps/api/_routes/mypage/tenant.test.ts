@@ -137,6 +137,18 @@ describe("POST /api/mypage/tenant", () => {
     expect(r.body).toMatchObject({ code: "tenant_code_not_found" });
   });
 
+  test("WC197(프리미엄 기관 코드)은 쓸 수 없는 코드라 404 tenant_code_not_found 다", async () => {
+    kit.rpc.fn_set_my_tenant = {
+      data: null,
+      error: rpcError("premium", "WC197"),
+    };
+
+    const r = await call("POST", { code: "ABCD2345" });
+
+    expect(r.status).toBe(404);
+    expect(r.body).toMatchObject({ code: "tenant_code_not_found" });
+  });
+
   test("WC071 은 409 tenant_already_set 이다", async () => {
     kit.rpc.fn_set_my_tenant = {
       data: null,

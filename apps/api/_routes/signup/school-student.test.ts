@@ -498,6 +498,7 @@ describe("POST /api/signup/school-student", () => {
     ["WC074", "signup_disabled", 403, "SIGNUP_CLOSED", undefined],
     ["WC096", "phone_taken", 409, "PHONE_TAKEN", undefined],
     ["WC097", "tenant_not_found", 404, "TENANT_NOT_FOUND", undefined],
+    ["WC197", "premium", 404, "TENANT_NOT_FOUND", undefined],
     ["WC080", "group_not_registered", 400, "WC080", undefined],
     ["P0001", "duplicate_email", 409, "EMAIL_TAKEN", undefined],
     ["P0001", "already_signed_up", 409, "ALREADY_SIGNED_UP", undefined],
