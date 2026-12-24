@@ -16,10 +16,70 @@ export type DesignationParentList = z.output<
 >;
 export type DesignationClassList = z.output<typeof designationClassListSchema>;
 
+export type DesignationCreated = z.output<typeof designationCreatedSchema>;
+
 export const designationListQuery = z.object({ page: pageParam });
 
 /** GET /students. 검색어가 비면 빈 목록이다. 앞의 20명만 주고 total 은 전체 수다. */
 export const designationStudentQuery = z.object({ q: keywordParam });
+
+/** 지정 화면이 code 로 가르는 값. 학적 함수에서 온 거절(NUMBER_TAKEN 등)은 콘솔과 같은 code 다. */
+export const PREMIUM_DESIGNATION_CODE = {
+  INVALID_INPUT: "PREMIUM_INVALID_INPUT",
+  INACTIVE_ACCOUNT: "PREMIUM_INACTIVE_ACCOUNT",
+  PARENT_NOT_LINKED: "PREMIUM_PARENT_NOT_LINKED",
+  TENANT_INVALID: "PREMIUM_TENANT_INVALID",
+  CLASS_INVALID: "PREMIUM_CLASS_INVALID",
+  ALREADY_DESIGNATED: "PREMIUM_ALREADY_DESIGNATED",
+  GRADE_NOT_ALLOWED: "PREMIUM_GRADE_NOT_ALLOWED",
+  CHANGE_NOT_ALLOWED: "PREMIUM_CHANGE_NOT_ALLOWED",
+  GRADUATED_THIS_YEAR: "PREMIUM_GRADUATED_THIS_YEAR",
+  VERSION_CONFLICT: "VERSION_CONFLICT",
+} as const;
+
+export const designationGradeSchema = z.enum([
+  "중1",
+  "중2",
+  "중3",
+  "고1",
+  "고2",
+  "고3",
+  "졸업",
+  "N수",
+  "해당 없음",
+]);
+
+// 지정과 수정이 함께 쓰는 값. 시간대는 기본값이 없고, 아는 이름인지는 DB 함수가 본다.
+const termShape = {
+  startDate: z.iso.date(),
+  endDate: z.iso.date(),
+  timeZone: z.string().min(1),
+  phone: z.string().trim().min(1),
+  birthDate: z.iso.date().nullable(),
+  contractParentId: z.guid().nullable(),
+  under14Consent: z.boolean(),
+  parentShareConsent: z.boolean(),
+};
+
+const endsAfterStart = (value: { startDate: string; endDate: string }) =>
+  value.endDate >= value.startDate;
+const END_BEFORE_START = {
+  path: ["endDate"],
+  message: "종료일은 시작일보다 앞설 수 없습니다.",
+};
+
+/** POST / 본문. */
+export const designationCreateSchema = z
+  .object({
+    studentId: z.guid(),
+    tenantId: z.guid(),
+    classId: z.guid(),
+    grade: designationGradeSchema,
+    ...termShape,
+  })
+  .refine(endsAfterStart, END_BEFORE_START);
+
+export const designationCreatedSchema = z.object({ id: z.string() });
 
 /** 경로 :id 가 학생 uuid 인 라우트. */
 export const designationStudentParams = z.object({ id: z.guid() });
