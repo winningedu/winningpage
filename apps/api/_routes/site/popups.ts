@@ -26,12 +26,13 @@ const COLUMNS =
 export const popups = publicFactory
   .createApp()
   .get("/", guard, validate("query", popupsQuery), async (c) => {
-    const { today } = c.req.valid("query");
+    const { today, site } = c.req.valid("query");
     const { data, error } = await c.var
       .supabaseAdmin()
       .from("popups")
       .select(COLUMNS)
       .eq("is_active", true)
+      .eq("target_site", site ? "프리미엄" : "본 사이트")
       .or(`start_date.is.null,start_date.lte.${today}`)
       .or(`end_date.is.null,end_date.gte.${today}`)
       .order("sort_order", { ascending: true });
