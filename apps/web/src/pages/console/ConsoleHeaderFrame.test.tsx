@@ -4,6 +4,8 @@ import { render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, it, vi } from "vitest";
 import { site } from "@/config/site";
+import { ENTRY_A } from "@/lib/premium-entry/entry.testkit";
+import { saveEntry } from "@/lib/premium-entry/state";
 
 vi.mock("@/components/Header", () => ({ default: () => <header /> }));
 
@@ -36,3 +38,16 @@ it.each([
     site.features.premiumSite = base;
   },
 );
+
+it("학생 계정에 들어가 있는 동안에는 알림함 링크가 없다", () => {
+  const base = site.features.premiumSite;
+  site.features.premiumSite = true;
+  saveEntry(ENTRY_A);
+  const router = createMemoryRouter([
+    { path: "/", Component: ConsoleHeaderFrame },
+  ]);
+  render(<RouterProvider router={router} />);
+  expect(screen.queryByRole("link", { name: "알림함" })).toBeNull();
+  sessionStorage.clear();
+  site.features.premiumSite = base;
+});
