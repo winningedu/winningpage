@@ -207,7 +207,14 @@ select pg_temp.expect('자료 시각이 비면 닫는다', pg_temp.view('mom', n
 -- =====================================================================
 -- 이용 기간 안 (COM-002, PAR-001)
 -- =====================================================================
+-- 지정 전에 받은 쿠폰.
+select pg_temp.mk_coupon('before', false, false);
+select pg_temp.act_as('admin');
+select public.fn_grant_coupon(pg_temp.id('before'), pg_temp.id('mom'));
+select set_config('request.jwt.claims', '', true);
+
 select pg_temp.designate('s1', p_parent => 'mom');
+select pg_temp.expect('지정 전에 받은 쿠폰은 남는다', pg_temp.grants('before', 'mom'), 1);
 select pg_temp.expect('지정하면 이용 기간 안', pg_temp.in_period(), true);
 select pg_temp.expect('계약 학부모이고 선택 동의', pg_temp.view('mom'), true);
 update public.premium_designations set parent_share_consent = false where student_id = pg_temp.id('s1');
@@ -229,6 +236,27 @@ select pg_temp.set_period(1, 30);
 select pg_temp.expect('시작 전', pg_temp.in_period(), false);
 select pg_temp.set_period(-10, -1);
 select pg_temp.expect('종료 다음 날', pg_temp.in_period(), false);
+select public.fn_premium_update(pg_temp.id('admin'), '203.0.113.7', d.id, d.version, d.start_date, pg_temp.today() + 5,
+  d.time_zone, d.phone, d.birth_date, d.contract_parent_id, d.under14_consent, d.parent_share_consent)
+  from pg_temp.d('s1') d;
+select pg_temp.expect('끝난 지정의 종료일을 늘리면 바로 이용 기간', pg_temp.in_period(), true);
+
+-- 같은 경계를 다른 시간대로도 본다.
+update public.premium_designations
+   set time_zone = 'Asia/Seoul', start_date = pg_temp.today('Asia/Seoul'), end_date = pg_temp.today('Asia/Seoul')
+ where id = (pg_temp.d('s1')).id;
+select pg_temp.expect('다른 시간대: 시작일과 종료일이 오늘이면 안', pg_temp.in_period(), true);
+update public.premium_designations set start_date = start_date - 1, end_date = end_date - 1 where id = (pg_temp.d('s1')).id;
+select pg_temp.expect('다른 시간대: 종료 다음 날', pg_temp.in_period(), false);
+select pg_temp.approve('dad', 's1');
+select pg_temp.expect('다른 시간대: 종료일 끝 직전 자료는 닫힌다',
+  pg_temp.view('dad', public.fn_day_start(pg_temp.today('Asia/Seoul'), 'Asia/Seoul') - interval '1 second',
+    public.fn_day_start(pg_temp.today('Asia/Seoul'), 'Asia/Seoul') - interval '1 second'), false);
+select pg_temp.expect('다른 시간대: 종료일 다음 날 0시 자료는 열린다',
+  pg_temp.view('dad', public.fn_day_start(pg_temp.today('Asia/Seoul'), 'Asia/Seoul'),
+    public.fn_day_start(pg_temp.today('Asia/Seoul'), 'Asia/Seoul')), true);
+update public.premium_designations set time_zone = 'Pacific/Chatham' where id = (pg_temp.d('s1')).id;
+select pg_temp.approve('mom', 's1');
 
 -- =====================================================================
 -- 제한 구간과 자료 구간
