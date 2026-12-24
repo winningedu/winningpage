@@ -13,4 +13,6 @@ export const PROBLEM_CODE = {
   INVALID_TIME_ZONE: "INVALID_TIME_ZONE",
   TIME_ZONE_REQUIRED: "TIME_ZONE_REQUIRED",
   INTERNAL_ERROR: "INTERNAL_ERROR",
+  /** 컨설턴트의 학생 계정 진입이 끝났거나 이 요청에 쓸 수 없다. 화면은 진입을 끝낸다. */
+  PREMIUM_ENTRY_ENDED: "PREMIUM_ENTRY_ENDED",
 } as const;
