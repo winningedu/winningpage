@@ -1,16 +1,28 @@
 // 오른쪽 아래 팝업(NOTI-001, NOTI-005). 대상 사이트와 역할은 서버가 거른다.
 
-import { bannerTodayYmd } from "@/components/landing/bannerVisibility";
+import { useState } from "react";
+import {
+  bannerTodayYmd,
+  hidePopupToday,
+  popupsForToday,
+} from "@/components/landing/bannerVisibility";
 import { useAuth } from "@/context/AuthProvider";
+import { currentEntry } from "@/lib/premium-entry/state";
 import { usePremiumPopups } from "@/premium/api";
 
 export default function Popup() {
   const { session } = useAuth();
-  const { data } = usePremiumPopups(session?.user.id, bannerTodayYmd());
-  const popup = data?.items.find(
-    (item) => item.image_url || item.mobile_image_url,
+  // 학생 계정에 들어간 화면의 요청은 거절되므로 부르지 않는다. 진입은 문서를 새로 열어 시작한다.
+  const userId = currentEntry() ? undefined : session?.user.id;
+  const today = bannerTodayYmd();
+  const { data } = usePremiumPopups(userId, today);
+  const [closed, setClosed] = useState<string[]>([]);
+  // 한 장씩 보인다. 닫으면 다음 장이 나온다.
+  const popup = popupsForToday(data?.items ?? [], today).find(
+    (item) => !closed.includes(item.id),
   );
   if (!popup) return null;
+  const close = () => setClosed((ids) => [...ids, popup.id]);
 
   const image = (
     <picture>
@@ -41,6 +53,20 @@ export default function Popup() {
       ) : (
         image
       )}
+      <div className="flex justify-between px-4 py-3 text-sm font-bold text-[#0f1e4a]">
+        <button
+          type="button"
+          onClick={() => {
+            hidePopupToday(popup.id);
+            close();
+          }}
+        >
+          오늘 하루 보지 않기
+        </button>
+        <button type="button" onClick={close}>
+          닫기
+        </button>
+      </div>
     </aside>
   );
 }

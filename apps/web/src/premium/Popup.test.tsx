@@ -2,7 +2,7 @@
 
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -41,6 +41,8 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   },
 }));
 
+import { ENTRY_A } from "@/lib/premium-entry/entry.testkit";
+import { saveEntry } from "@/lib/premium-entry/state";
 import { gatePremiumRoutes } from "@/premium/routes";
 
 const popup = (id: string, rest: object = {}) => ({
@@ -105,5 +107,52 @@ describe("프리미엄 팝업", () => {
     renderAt();
     const image = await screen.findByRole("img", { name: "공지 a" });
     expect(image.closest("a")).toBeNull();
+  });
+
+  it("오늘 하루 보지 않기를 누르면 그 팝업은 다시 열어도 뜨지 않는다", async () => {
+    state.popups = [popup("a"), popup("b")];
+    renderAt();
+    await screen.findByRole("img", { name: "공지 a" });
+    fireEvent.click(
+      screen.getByRole("button", { name: "오늘 하루 보지 않기" }),
+    );
+    expect(screen.getByRole("img", { name: "공지 b" })).toBeInTheDocument();
+    cleanup();
+    renderAt();
+    await screen.findByRole("img", { name: "공지 b" });
+    expect(
+      screen.queryByRole("img", { name: "공지 a" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("닫기는 저장하지 않고 다음 것을 보인다. 상위 3개 밖은 올라오지 않는다", async () => {
+    state.popups = ["a", "b", "c", "d"].map((id) => popup(id));
+    renderAt();
+    await screen.findByRole("img", { name: "공지 a" });
+    for (const next of ["b", "c"]) {
+      fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+      expect(
+        screen.getByRole("img", { name: `공지 ${next}` }),
+      ).toBeInTheDocument();
+    }
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+    expect(localStorage.getItem("hiddenPopupIds")).toBeNull();
+  });
+
+  it("로그아웃해 로그인 화면에 오면 팝업이 없고 요청도 없다(COM-017)", async () => {
+    state.signedIn = false;
+    renderAt("/login");
+    await screen.findByText("화면");
+    expect(popupCalls()).toEqual([]);
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+  });
+
+  it("컨설턴트가 학생 계정에 들어간 화면에서는 팝업을 부르지 않는다", async () => {
+    saveEntry(ENTRY_A);
+    state.status = "console";
+    renderAt("/teacher");
+    await screen.findByText("화면");
+    expect(popupCalls()).toEqual([]);
   });
 });
