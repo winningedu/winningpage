@@ -163,7 +163,7 @@ export async function completeMaterialUpload(
   await assertRound(db, input);
 
   // 같은 완료 요청은 같은 경로가 된다.
-  const path = `${input.studentId}/${parsed.uuid}.${parsed.ext}`;
+  const path = `${input.studentId.toLowerCase()}/${parsed.uuid}.${parsed.ext}`;
   const { blob, saved } = await readUploaded(db, input.tempName, path);
   const file = Buffer.from(await blob.arrayBuffer());
   const problem = checkMaterialFile(input.kind, input.fileName, file);

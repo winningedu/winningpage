@@ -212,6 +212,13 @@ describe("올리기 완료", () => {
     expect(added).toEqual([]);
   });
 
+  test("대문자 학생 id 도 저장 경로는 소문자 폴더다", async () => {
+    const id = "aaaaaaaa-1111-4111-8111-111111111111";
+    setup();
+    expect((await complete({ studentId: id.toUpperCase() })).status).toBe(201);
+    expect(storage.names(BUCKET)).toEqual([`${id}/${UUID}.pdf`]);
+  });
+
   test("동시에 두 번 완료해도 같은 자료를 돌려준다", async () => {
     setup();
     const results = await Promise.all([complete(), complete()]);
