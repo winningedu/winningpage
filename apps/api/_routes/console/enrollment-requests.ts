@@ -91,26 +91,22 @@ export const enrollmentRequests = consoleFactory
       ...new Set(changes.flatMap((ch) => ch.to_class_id ?? [])),
     ];
     const hasNoClass = changes.some((ch) => ch.to_class_id === null);
-    type Peer = Pick<
-      Tables<"enrollment_changes">,
-      "student_id" | "to_class_id"
-    >;
     const [classes, classPeers, noClassPeers] = await allInOrder(
       classesRead,
       classIds.length
-        ? readAll<Peer>(
-            admin,
-            "enrollment_changes",
-            "student_id, to_class_id",
-            (q) =>
-              scopeQuery(q, actor, { classColumn: "to_class_id" })
-                .eq("status", "pending")
-                .in("to_class_id", classIds),
+        ? readAll<
+            Pick<Tables<"enrollment_changes">, "student_id" | "to_class_id">
+          >(admin, "enrollment_changes", "student_id, to_class_id", (q) =>
+            scopeQuery(q, actor, { classColumn: "to_class_id" })
+              .eq("status", "pending")
+              .in("to_class_id", classIds),
           )
         : Promise.resolve([]),
       // 도착 학급이 없는 신청끼리도 한 묶음이다. 담임의 범위에는 이런 신청이 없다.
       hasNoClass
-        ? fetchAllRows<Peer>((from, to) =>
+        ? fetchAllRows<
+            Pick<Tables<"enrollment_changes">, "student_id" | "to_class_id">
+          >((from, to) =>
             admin
               .from("enrollment_changes")
               .select("student_id, to_class_id")
