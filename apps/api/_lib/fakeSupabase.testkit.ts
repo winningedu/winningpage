@@ -214,6 +214,28 @@ export function nonPremiumDb(
   };
 }
 
+/** 차감 기준 판정이 읽는 표와 함수만 가진 가짜. */
+export function usageDb({
+  inPeriod = false,
+  tables = {},
+}: {
+  inPeriod?: boolean;
+  tables?: FakeDb["tables"];
+} = {}) {
+  return createFakeSupabase(
+    createFakeDb({
+      tables: {
+        growth_reports: [],
+        selfeval_sessions: [],
+        tenant_usage_events: [],
+        performance_credit_ledger: [],
+        ...tables,
+      },
+      rpcs: { fn_premium_in_period: () => inPeriod },
+    }),
+  );
+}
+
 export type FakeResponse = {
   status: number;
   body: unknown;

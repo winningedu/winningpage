@@ -63,7 +63,7 @@ import {
   recordTerms,
 } from "#api/_lib/selfeval/verifyChecks.js";
 import { detailBody, type VerificationView } from "#api/_lib/selfeval/view.js";
-import { readChargeBasis } from "#api/_lib/usageBasis.js";
+import { readChargedBasis } from "#api/_lib/usageBasis.js";
 
 export type VerifyResult = Pick<
   z.output<typeof verifyResponse>,
@@ -259,7 +259,10 @@ export async function runVerify(
   );
 
   // 모델 호출 앞뒤의 차감이 같은 값을 쓰도록 여기서 한 번 판정한다.
-  const basis = await readChargeBasis(db, userId);
+  const basis = await readChargedBasis(db, userId, {
+    kind: "selfeval_session",
+    id: session.id,
+  });
   const gate = await checkChargeGate(db, userId, session, basis);
   if (gate !== null) return gate;
 
