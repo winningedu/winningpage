@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // 본 사이트와 프리미엄 팝업이 함께 쓰는 노출 규칙.
 
 import { beforeEach, describe, expect, test } from "vitest";
