@@ -2,6 +2,8 @@
 // 발급 계정 안내 파일(교 #125). 이름, 전화번호 뒷 4자리, 학년, 반, 아이디, 임시 비밀번호 여섯 칸이고 학년과 반이 없는 교사는 빈 칸이다.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
+import * as XLSX from "xlsx";
+import { blobBytes, zipEntryMethod } from "@/lib/xlsx/testUtils";
 import {
   downloadIssuedFile,
   issuedSheet,
@@ -67,5 +69,36 @@ describe("downloadIssuedFile", () => {
     );
     expect(click).toHaveBeenCalledTimes(1);
     expect(revoke).toHaveBeenCalledWith("blob:issued");
+  });
+
+  it("시트를 압축해서 담고 같은 행이 다시 읽힌다", async () => {
+    const create = vi.fn((_blob: Blob) => "blob:issued");
+    vi.stubGlobal("URL", { createObjectURL: create, revokeObjectURL: vi.fn() });
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const rows = Array.from({ length: 200 }, () => ({
+      name: "이수민",
+      phoneLast4: "1234",
+      grade: "1학년",
+      className: "2반",
+      loginId: "SM26HB83W5ZQ7H",
+      tempPassword: "Ab3!xYz9Qk",
+    }));
+
+    vi.useFakeTimers();
+    try {
+      await downloadIssuedFile(rows);
+      vi.runAllTimers();
+    } finally {
+      vi.useRealTimers();
+    }
+
+    const bytes = await blobBytes(create.mock.calls[0]?.[0] as Blob);
+    expect(zipEntryMethod(bytes, "xl/worksheets/sheet1.xml")).toBe(8);
+    const read = XLSX.read(bytes, { type: "array" });
+    expect(
+      XLSX.utils.sheet_to_json(read.Sheets["발급 계정"] as XLSX.WorkSheet, {
+        header: 1,
+      }),
+    ).toEqual(issuedSheet(rows));
   });
 });
