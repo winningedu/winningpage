@@ -116,6 +116,18 @@ describe("POST /api/console/teachers/register mixed-grade class", () => {
     },
   );
 
+  test("ADM-006: 프리미엄 기관에서도 학년 없는 반의 담당 선생님을 등록한다", async () => {
+    kit.state.rows.tenants = () => ({
+      org_type: "사기업",
+      product_kind: "프리미엄",
+    });
+
+    const r = await post(MIXED);
+
+    expect(r.status).toBe(200);
+    expect(kit.state.auth.createUser).toHaveBeenCalledOnce();
+  });
+
   test("a graded class never reads the tenant", async () => {
     kit.state.rows.tenants = () => {
       throw new Error("tenant must not be read");

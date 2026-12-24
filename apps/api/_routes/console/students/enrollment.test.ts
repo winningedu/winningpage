@@ -220,6 +220,22 @@ describe("PATCH /api/console/students/enrollment", () => {
     });
   });
 
+  test("ADM-007: 프리미엄 기관의 학년 없는 반 변경도 fn_enrollment_update 를 부른다", async () => {
+    state.actor = SCHOOL_ADMIN;
+    state.tables.tenants = [
+      { id: "tenant-1", school_year: 2026, product_kind: "프리미엄" },
+    ];
+
+    const result = await patch({ ...BODY, grade: null, number: null });
+
+    expect(result.status).toBe(200);
+    expect(updateCall()?.args).toMatchObject({
+      p_to_grade: null,
+      p_to_class_id: "class-B",
+      p_kind: "admin_direct",
+    });
+  });
+
   test("reason auto is accepted and passed to the RPC (decision 31)", async () => {
     const result = await patch({ ...BODY, reason: "auto" });
 
