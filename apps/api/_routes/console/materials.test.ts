@@ -338,20 +338,22 @@ describe("목록, 요약, 학생 찾기, 내려받기, 지우기", () => {
     expect(storage.calls).toEqual([]);
   });
 
-  test.each(["school_admin", "hq_proxy"])(
-    "%s 는 읽기와 지우기도 거절한다",
-    async (kind) => {
-      actorKind = kind;
-      setup();
-      const query = { studentId: STUDENT };
-      expect((await call("", { query })).status).toBe(403);
-      expect((await call("/summary", { query })).status).toBe(403);
-      expect((await call("/students")).status).toBe(403);
-      expect((await call(`/${ID}/download`)).status).toBe(403);
-      expect((await call(`/${ID}`, { method: "DELETE" })).status).toBe(403);
-      expect(queriesOn(fake, "premium_materials")).toEqual([]);
-    },
-  );
+  test.each([
+    ["school_admin", "프리미엄"],
+    ["hq_proxy", "프리미엄"],
+    ["homeroom", "일반"],
+  ])("%s(%s 기관)는 읽기와 지우기도 거절한다", async (kind, product) => {
+    actorKind = kind;
+    productKind = product;
+    setup();
+    const query = { studentId: STUDENT };
+    expect((await call("", { query })).status).toBe(403);
+    expect((await call("/summary", { query })).status).toBe(403);
+    expect((await call("/students")).status).toBe(403);
+    expect((await call(`/${ID}/download`)).status).toBe(403);
+    expect((await call(`/${ID}`, { method: "DELETE" })).status).toBe(403);
+    expect(queriesOn(fake, "premium_materials")).toEqual([]);
+  });
 });
 
 describe("예기치 않은 실패의 문장", () => {

@@ -307,6 +307,49 @@ test("이전 학년도를 고르면 그 학년도의 현황을 읽는다", async
   expect(await screen.findByText("2026학년도")).toBeInTheDocument();
 });
 
+const SUMMARY_ERROR = "자료 현황을 불러오지 못했습니다.";
+const failSummary = (url: string) =>
+  on("GET", url, () => {
+    throw new FakeApiError(500, "ERROR", "실패");
+  });
+
+test("요약을 받은 뒤 다시 읽기가 실패해도 학년도 고르기와 자료함이 남는다", async () => {
+  on("DELETE", `${MATERIALS}/m1`, {});
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "지우기" }));
+  failSummary(SUMMARY);
+  fireEvent.click(screen.getByRole("button", { name: "지우기 확인" }));
+
+  expect(await screen.findByText(SUMMARY_ERROR)).toBeInTheDocument();
+  expect(screen.getByText("2026학년도")).toBeInTheDocument();
+  expect(
+    screen.getByLabelText("1학기 중간고사 결과 상담 파일"),
+  ).toBeInTheDocument();
+});
+
+test("다른 학년도를 읽지 못해도 학년도 고르기가 남아 다시 옮길 수 있다", async () => {
+  failSummary(`${SUMMARY}?schoolYear=2025`);
+  on("GET", `${SUMMARY}?schoolYear=2026`, summary(2026, made));
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "이전 학년도" }));
+
+  expect(await screen.findByText(SUMMARY_ERROR)).toBeInTheDocument();
+  expect(screen.getByText("2025학년도")).toBeInTheDocument();
+  expect(screen.queryByRole("group", { name: "학교 안내문" })).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "다음 학년도" }));
+  expect(
+    await screen.findByRole("group", { name: "학교 안내문" }),
+  ).toBeInTheDocument();
+});
+
+test("첫 요약부터 실패하면 오류 한 줄만 보인다", async () => {
+  failSummary(SUMMARY);
+  open();
+  expect(await screen.findByText(SUMMARY_ERROR)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "이전 학년도" })).toBeNull();
+});
+
 test("회차 항목 만들기는 고른 학년도에 정기 5개를 만들고 다시 읽는다", async () => {
   const ROUNDS = `${BASE}/students/${STUDENT}/rounds`;
   on("POST", ROUNDS, summary(2026, made));

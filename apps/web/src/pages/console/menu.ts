@@ -4,6 +4,8 @@ export interface MenuItem {
   label: string;
   to: string;
   adminOnly?: boolean;
+  /** 프리미엄 기관의 담임만 쓰는 항목. 라우트가 다른 역할을 모두 거절한다. */
+  premiumHomeroomOnly?: boolean;
   /** 담임이 열면 이동시키지 않고 권한 없음 화면을 보이는 항목. */
   noPermissionView?: boolean;
   /** 승인 대기 건수 배지를 붙이는 항목. */
@@ -40,6 +42,11 @@ const menuGroups: MenuGroup[] = [
     items: [
       { label: "개인종합코칭", to: `${CONSOLE_BASE}/coaching` },
       { label: "입시 상담코칭", to: `${CONSOLE_BASE}/admission-coaching` },
+      {
+        label: "자료함",
+        to: `${CONSOLE_BASE}/materials`,
+        premiumHomeroomOnly: true,
+      },
     ],
   },
   {
@@ -95,8 +102,7 @@ export function menuFor(kind: string, isPremium: boolean): MenuGroup[] {
       ...g,
       items: g.items.filter(
         (i) =>
-          (isAdminMenu || !i.adminOnly) &&
-          !(isPremium && i.to === CONSOLE_BASE),
+          canOpen(i, kind, isPremium) && !(isPremium && i.to === CONSOLE_BASE),
       ),
     }))
     .filter((g) => g.items.length > 0);
@@ -134,7 +140,12 @@ export function menuLabel(item: MenuItem, orgType: string): string {
 }
 
 /** 이 역할이 열 수 있는 화면인지. 담임은 관리자 전용, 본사 대행은 마이페이지를 열 수 없다. */
-export function canOpen(item: MenuItem, kind: string): boolean {
+export function canOpen(
+  item: MenuItem,
+  kind: string,
+  isPremium: boolean,
+): boolean {
+  if (item.premiumHomeroomOnly) return isPremium && kind === "homeroom";
   if (item.adminOnly && !usesAdminMenu(kind)) return false;
   if (kind === "hq_proxy" && item.to === `${CONSOLE_BASE}/my`) return false;
   return true;
