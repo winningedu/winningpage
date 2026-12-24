@@ -806,7 +806,12 @@ export default function StudentForm() {
     if (!formData.region) return "지역을 선택해 주세요.";
     if (!formData.schoolType) return "재학 구분을 선택해 주세요.";
 
-    if (formData.schoolType !== "N수생" && !formData.schoolName.trim()) {
+    // 일반인은 "기타"로 가입하며 다니는 학교가 없다.
+    if (
+      formData.schoolType !== "N수생" &&
+      formData.schoolType !== "기타" &&
+      !formData.schoolName.trim()
+    ) {
       return "재학 중인 학교명을 입력해 주세요.";
     }
 
