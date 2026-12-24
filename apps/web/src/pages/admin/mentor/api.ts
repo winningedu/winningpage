@@ -1,12 +1,8 @@
 // 멘토 신청 화면의 서버 호출. 응답 모양은 zod 로 검증하고, 조회는 react-query 키로 묶는다.
 
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
-import {
+  mentorApplicationExportSchema,
   mentorApplicationListSchema,
   mentorApplicationSchema,
 } from "@winning/shared/mentor-application/contract.js";
@@ -21,20 +17,22 @@ import { toastError } from "@/pages/admin/shared/adminToast";
 export const keys = {
   all: ["admin", "mentor-applications"] as const,
   lists: () => [...keys.all, "list"] as const,
-  list: (q: string) => [...keys.lists(), q] as const,
+  list: (q: string, page: number) => [...keys.lists(), q, page] as const,
   detail: (id: string) => [...keys.all, "detail", id] as const,
 };
 
 const BASE = "admin/mentor-applications";
 
-export function useMentorApplicationList(q: string) {
+export function useMentorApplicationList(q: string, page: number) {
   return useQuery({
-    queryKey: keys.list(q),
+    queryKey: keys.list(q, page),
     queryFn: ({ signal }) =>
       api
-        .get(BASE, { signal, searchParams: q ? { q } : {} })
+        .get(BASE, { signal, searchParams: { ...(q && { q }), page } })
         .json(mentorApplicationListSchema),
-    placeholderData: keepPreviousData,
+    // 새 결과가 올 때까지 이전 쪽을 남긴다. 빈 결과(없는 쪽)는 남기지 않는다.
+    placeholderData: (previous) =>
+      previous?.items.length ? previous : undefined,
   });
 }
 
@@ -86,7 +84,7 @@ export function useMentorExport() {
     mutationFn: (q: string) =>
       api
         .get(`${BASE}/export`, { searchParams: q ? { q } : {} })
-        .json(mentorApplicationListSchema),
+        .json(mentorApplicationExportSchema),
   });
 }
 

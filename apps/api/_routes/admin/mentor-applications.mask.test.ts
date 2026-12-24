@@ -45,6 +45,7 @@ function setup(level: string) {
       mentor_applications: (query) => ({
         data: query.calls.some((c) => c.method === "maybeSingle") ? ROW : [ROW],
         error: null,
+        count: 1,
       }),
     },
   });
