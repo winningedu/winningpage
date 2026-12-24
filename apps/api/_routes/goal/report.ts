@@ -63,6 +63,7 @@ import {
   saveGoalDirectionReport,
 } from "#api/_lib/goal/repo.js";
 import type { ReportStudent } from "#api/_lib/goal/types.js";
+import { isParentOfChild } from "#api/_lib/growth/report/parentAccess.js";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, problemResponse } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
@@ -297,7 +298,11 @@ export const report = userFactory
       }
 
       // 학부모는 요청한 기간의 자료를 볼 수 있는지 판정받는다. 실패하면 아래 catch 가 500 으로 답한다.
-      if (profileId !== requesterId) {
+      // 위의 연결 확인은 양방향이라 자녀가 학부모 것을 여는 경우는 판정하지 않는다.
+      if (
+        profileId !== requesterId &&
+        (await isParentOfChild(supabaseAdmin, requesterId, profileId))
+      ) {
         const period =
           type === "monthly"
             ? resolveMonthlyPeriod(query.period, nowYmd)

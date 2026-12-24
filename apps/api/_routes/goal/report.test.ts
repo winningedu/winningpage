@@ -19,6 +19,8 @@ const repo = vi.hoisted(() => ({
   student: {} as Record<string, unknown>,
   timeZone: "Asia/Seoul",
   linked: true,
+  // 요청자가 그 연결의 학부모인지. 연결은 양방향이라 자녀가 학부모 것을 열 수도 있다.
+  requesterIsParent: true,
   // 읽기가 함께 시작하는지 보려고 어떤 읽기를 풀기 전까지 붙잡아 둔다.
   studentHold: null as Promise<void> | null,
   recordsHold: null as Promise<void> | null,
@@ -33,6 +35,10 @@ const repo = vi.hoisted(() => ({
     error: { message: string } | null;
   },
   judged: [] as unknown[],
+}));
+
+vi.mock("#api/_lib/growth/report/parentAccess.js", () => ({
+  isParentOfChild: async () => repo.requesterIsParent,
 }));
 
 vi.mock("#api/_lib/goal/repo.js", () => ({
@@ -223,6 +229,7 @@ describe("학부모 판정", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-11-24T03:00:00Z"));
     repo.linked = true;
+    repo.requesterIsParent = true;
     repo.verdict = { data: true, error: null };
     repo.judged = [];
     repo.timeZone = "Asia/Seoul";
@@ -285,6 +292,16 @@ describe("학부모 판정", () => {
     expect(r.status).toBe(403);
     expect(r.body).toMatchObject({ code: "FORBIDDEN" });
     expect(r.body).not.toHaveProperty("report");
+  });
+
+  test("연결된 자녀가 학부모의 리포트를 열면 판정하지 않는다", async () => {
+    repo.requesterIsParent = false;
+    repo.verdict = { data: false, error: null };
+    const r = await callGoal("report", {
+      query: { type: "weekly", studentId: CHILD },
+    });
+    expect(r.status).toBe(200);
+    expect(repo.judged).toEqual([]);
   });
 
   test("판정 조회가 실패하면 500 이다", async () => {

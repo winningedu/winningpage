@@ -39,6 +39,8 @@ let db: FakeDb;
 function setup(
   opts: {
     linked?: boolean;
+    // 반대 방향 연결: 리포트 주인(STUDENT)이 학부모이고 보는 사람(PARENT)이 자녀다.
+    reverse?: boolean;
     viewerRole?: string;
     // 학부모 판정 DB 함수. 프리미엄이 아닌 학생에게는 늘 참이다.
     judge?: (args: Record<string, unknown>) => boolean;
@@ -46,6 +48,15 @@ function setup(
 ) {
   db = createFakeDb({
     tables: {
+      parent_child_links: opts.linked
+        ? [
+            {
+              parent_id: opts.reverse ? STUDENT : PARENT,
+              student_id: opts.reverse ? PARENT : STUDENT,
+              status: "approved",
+            },
+          ]
+        : [],
       diagnosis_reports: [
         {
           attempt_id: ATTEMPT,
@@ -174,6 +185,14 @@ describe("GET /api/diagnosis/reports", () => {
     });
   });
 
+  test("연결된 자녀가 학부모의 목록을 읽으면 판정 없이 전부 받는다", async () => {
+    setup({ linked: true, reverse: true, judge: () => false });
+    state.viewer = PARENT;
+    const res = await get(`/api/diagnosis/reports?profileId=${STUDENT}`);
+    expect((res.body as { items: unknown[] }).items).toHaveLength(2);
+    expect(judged()).toEqual([]);
+  });
+
   test("본인과 관리자는 판정 없이 전부 받는다", async () => {
     for (const [viewer, viewerRole] of [
       [STUDENT, "student"],
@@ -270,6 +289,14 @@ describe("GET /api/diagnosis/report", () => {
     expect(res.status).toBe(403);
     expect(res.body).toMatchObject({ code: "FORBIDDEN" });
     expect(res.body).not.toHaveProperty("payload");
+  });
+
+  test("연결된 자녀는 학부모의 한 건을 판정 없이 받는다", async () => {
+    setup({ linked: true, reverse: true, judge: () => false });
+    state.viewer = PARENT;
+    const res = await get(`/api/diagnosis/report?attemptId=${ATTEMPT}`);
+    expect(res.status).toBe(200);
+    expect(judged()).toEqual([]);
   });
 
   test("학부모 한 건의 판정 조회가 실패하면 500 이다", async () => {
