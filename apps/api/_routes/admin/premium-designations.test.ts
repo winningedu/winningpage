@@ -791,6 +791,35 @@ describe("PUT /:id 기간, 계약 학부모, 동의 수정 (ADM-003, COM-007)", 
   });
 });
 
+describe("콘솔 대행 중인 본사 관리자는 지정을 바꾸지 못한다", () => {
+  beforeEach(() => {
+    tables.proxy_sessions = rows({ reason: "read_only" });
+    rpcs.fn_console_actor = () => ({
+      data: [{ kind: "hq_proxy", tenant_id: "t1", proxy_session_id: "s1" }],
+      error: null,
+    });
+    setup();
+  });
+
+  test.each([
+    ["지정", () => post("", input())],
+    ["수정", () => put(change())],
+    [
+      "해제",
+      () =>
+        callRoute(route(`/${ID}/release`), {
+          method: "POST",
+          query: { id: ID },
+          body: { version: 2 },
+        }),
+    ],
+  ])("%s 요청은 403 이고 저장하지 않는다", async (_name, send) => {
+    const res = await send();
+    expect(res.status).toBe(403);
+    expect(fake.rpcCalls.map((c) => c.name)).toEqual(["fn_console_actor"]);
+  });
+});
+
 describe("POST /:id/release 해제 (ADM-003)", () => {
   const release = (body: unknown = { version: 2 }) =>
     callRoute(route(`/${ID}/release`), {

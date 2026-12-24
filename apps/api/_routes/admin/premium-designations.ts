@@ -151,15 +151,18 @@ export const premiumDesignations = adminFactory
     "/",
     createGuard,
     validate("json", designationCreateSchema),
-    async (c) =>
-      c.json(
+    async (c) => {
+      const db = c.var.supabaseAdmin;
+      await assertNotProxy(db, c.var.userId as string);
+      return c.json(
         (await designate(
-          c.var.supabaseAdmin,
+          db,
           actorOf(c.var.userId as string, c.req.header()),
           c.req.valid("json"),
         )) satisfies DesignationCreated,
         201,
-      ),
+      );
+    },
   )
   .all("/", methodNotAllowed("GET", "POST"))
   // 아래 /:id 보다 먼저 걸어야 "students", "classes" 가 지정 id 로 읽히지 않는다.
@@ -283,15 +286,18 @@ export const premiumDesignations = adminFactory
     updateGuard,
     validate("param", designationIdParams),
     validate("json", designationUpdateSchema),
-    async (c) =>
-      c.json(
+    async (c) => {
+      const db = c.var.supabaseAdmin;
+      await assertNotProxy(db, c.var.userId as string);
+      return c.json(
         (await updateDesignation(
-          c.var.supabaseAdmin,
+          db,
           actorOf(c.var.userId as string, c.req.header()),
           c.req.valid("param").id,
           c.req.valid("json"),
         )) satisfies DesignationUpdated,
-      ),
+      );
+    },
   )
   .all("/:id", methodNotAllowed("GET", "PUT"))
   .post(
@@ -299,15 +305,18 @@ export const premiumDesignations = adminFactory
     releaseGuard,
     validate("param", designationIdParams),
     validate("json", designationReleaseSchema),
-    async (c) =>
-      c.json(
+    async (c) => {
+      const db = c.var.supabaseAdmin;
+      await assertNotProxy(db, c.var.userId as string);
+      return c.json(
         (await releaseDesignation(
-          c.var.supabaseAdmin,
+          db,
           actorOf(c.var.userId as string, c.req.header()),
           c.req.valid("param").id,
           c.req.valid("json").version,
         )) satisfies DesignationReleased,
-      ),
+      );
+    },
   )
   .all("/:id/release", methodNotAllowed("POST"))
   .get(
