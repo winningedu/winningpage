@@ -104,6 +104,15 @@ describe("프리미엄 헤더(COM-013)", () => {
     );
   });
 
+  it("로그인하면 알림함으로 가는 링크가 있다", () => {
+    state.signedIn = true;
+    renderHeader();
+    expect(screen.getByRole("link", { name: "알림함" })).toHaveAttribute(
+      "href",
+      "/premium/notifications",
+    );
+  });
+
   it("프로필을 읽는 동안에도 컨설턴트 버튼이 없다", () => {
     state.signedIn = true;
     renderHeader();
@@ -132,6 +141,7 @@ describe("학생 계정 진입 중의 프리미엄 헤더", () => {
     renderHeader();
 
     expect(screen.queryByText(/박담임/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "알림함" })).toBeNull();
     expect(screen.getByRole("button", { name: "로그아웃" })).toBeTruthy();
   });
 });
