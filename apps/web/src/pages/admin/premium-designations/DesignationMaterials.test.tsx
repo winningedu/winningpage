@@ -189,7 +189,7 @@ test("회차가 없는 항목에는 올리기 대신 안내를 보인다", async
   ).toBeNull();
 });
 
-test("학교 안내문은 관련 항목을 골라 회차 없이 올린다", async () => {
+test("학교 안내문은 항목을 묻지 않고 회차 없이 올린다", async () => {
   answerUpload();
   on("GET", `${MATERIALS}?studentId=${STUDENT}`, {
     items: [
@@ -197,7 +197,7 @@ test("학교 안내문은 관련 항목을 골라 회차 없이 올린다", asyn
         ...material,
         id: "g1",
         kind: "안내문",
-        item: "연간 성장결과",
+        item: "학교",
         roundId: null,
         round: null,
         fileName: "안내.pdf",
@@ -207,18 +207,13 @@ test("학교 안내문은 관련 항목을 골라 회차 없이 올린다", asyn
   open();
   const guides = await group("학교 안내문");
   expect(await within(guides).findByText("안내.pdf")).toBeInTheDocument();
-  expect(
-    within(guides).getByText("연간 성장결과", { selector: "span" }),
-  ).toBeInTheDocument();
-
-  fireEvent.change(within(guides).getByLabelText("관련 항목"), {
-    target: { value: "수시면접" },
-  });
+  expect(within(guides).queryByText("학교", { exact: true })).toBeNull();
+  expect(within(guides).queryByRole("combobox")).toBeNull();
   choose(within(guides).getByLabelText("학교 안내문 파일"), pdf());
   await vi.waitFor(() => expect(callsTo("POST", MATERIALS)).toHaveLength(1));
   expect(callsTo("POST", MATERIALS)[0]?.options.json).toMatchObject({
     kind: "안내문",
-    item: "수시면접",
+    item: "학교",
     roundId: null,
   });
 });

@@ -10,20 +10,17 @@ interface Props {
   studentId: string;
   files: PremiumMaterial[];
   canEdit: boolean;
-  /** 항목별 묶음 밖(안내문)에서는 항목 이름을 함께 보인다. */
-  showItem?: boolean;
 }
 
 export default function FileList(props: Props) {
-  const { base, studentId, files, canEdit, showItem } = props;
+  const { base, studentId, files, canEdit } = props;
   const download = useDownloadMaterial(base);
   if (files.length === 0) return null;
   return (
     <ul className="space-y-1">
       {files.map((file) => (
         <li key={file.id} className="flex flex-wrap items-center gap-2">
-          <span className="font-medium">{file.fileName}</span>
-          {showItem ? <span>{file.item}</span> : null}
+          <span className="font-medium">{file.fileName}</span>{" "}
           <span className="text-muted-foreground">
             {formatDate(file.createdAt)}
           </span>
