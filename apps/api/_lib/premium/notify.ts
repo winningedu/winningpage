@@ -2,7 +2,8 @@
 // 던지지 않는다. 발송이 실패해도 업무 요청은 성공이고 실패는 발송 이력에 남는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { mustRead } from "#api/_lib/db/must.js";
+import { hasAdminViewPermission } from "#api/_lib/console/proxy.js";
+import { must, mustRead } from "#api/_lib/db/must.js";
 import { sendAndLog } from "#api/_lib/messaging/alimtalkSend.js";
 import {
   ALIMTALK_TEMPLATES,
@@ -349,14 +350,36 @@ async function isCurrentClass(db: SupabaseClient, row: Target) {
   return enrollment?.class_id === change.to_class_id;
 }
 
+/** 상담 요청(N-07)의 받는 사람은 지금도 담당 컨설턴트이거나 프리미엄 지정 권한이 있는 본사 관리자다. */
+async function isConsultRecipient(db: SupabaseClient, row: Target) {
+  const assigned = must(
+    await db.rpc("fn_premium_is_assigned", {
+      p_consultant: row.recipient_id,
+      p_student: row.student_id,
+    }),
+    "premium assignment",
+  );
+  if (assigned) return true;
+  const member = await mustRead(
+    db
+      .from("admin_members")
+      .select("profile_id")
+      .eq("profile_id", row.recipient_id)
+      .eq("status", "active")
+      .maybeSingle(),
+    "admin_members",
+  );
+  if (!member) return false;
+  return hasAdminViewPermission(db, row.recipient_id, "premiumDesignations");
+}
+
 /**
  * 학부모에게 다시 보내기 전에, 알림 행을 만들 때 DB 함수가 쓴 조건을 지금 값으로 다시 본다.
  * 지금의 계약 학부모이고 연결이 승인 상태여야 한다. 자료 알림(N-04, N-06)은 선택 동의와
  * 자료 열람과 같은 학부모 판정(자료를 만든 때 기준)도 통과해야 한다.
  */
 async function mayStillReceive(db: SupabaseClient, row: Target) {
-  // 상담 요청(N-07)의 받는 사람은 컨설턴트와 본사 관리자다.
-  if (row.notification_id === "N-07") return true;
+  if (row.notification_id === "N-07") return isConsultRecipient(db, row);
   const isStudent = row.recipient_id === row.student_id;
   const designation = await readOne<Designation>(
     db,

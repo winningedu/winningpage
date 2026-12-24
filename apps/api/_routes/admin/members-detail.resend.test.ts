@@ -462,3 +462,69 @@ test.each([
     expect(kit.fetch).not.toHaveBeenCalled();
   },
 );
+
+describe("상담 요청(N-07) 재발송의 받는 사람", () => {
+  let assigned: boolean;
+  let level: string;
+
+  beforeEach(() => {
+    assigned = false;
+    level = "none";
+    vi.stubEnv("ALIGO_TPL_PREMIUM_CONSULT", "tpl-consult");
+    const event = `N-07:${MEMBER_ID}:1`;
+    logs().push(
+      failed(7, { template_key: "premiumConsult", dedupe_key: event }),
+    );
+    kit.db.tables.premium_notifications?.push({
+      id: "n7",
+      recipient_id: MEMBER_ID,
+      student_id: STUDENT,
+      designation_id: "designation-1",
+      notification_id: "N-07",
+      event_key: event,
+    });
+    Object.assign(kit.db.tables, {
+      premium_consult_requests: [{ id: 1, service: "재등록" }],
+      admin_members: [{ profile_id: MEMBER_ID, status: "active" }],
+    });
+    kit.state.rpc.fn_premium_is_assigned = () => ({
+      data: assigned,
+      error: null,
+    });
+    const own = kit.state.rpc.fn_admin_effective_permissions;
+    kit.state.rpc.fn_admin_effective_permissions = (args: unknown) =>
+      (args as { p_profile_id: string }).p_profile_id === MEMBER_ID
+        ? {
+            data: [{ resource_key: "premiumDesignations", level }],
+            error: null,
+          }
+        : (own?.(args) ?? { data: [], error: null });
+  });
+
+  test("지금도 담당 컨설턴트면 다시 보낸다", async () => {
+    assigned = true;
+
+    expect((await resend(7)).status).toBe(204);
+    expect(sentTo()).toEqual(["01000000002"]);
+  });
+
+  test("지금도 프리미엄 지정 권한이 있는 관리자면 다시 보낸다", async () => {
+    level = "view";
+
+    expect((await resend(7)).status).toBe(204);
+  });
+
+  test("담당도 아니고 권한도 없으면 409 이고 보내지 않는다", async () => {
+    expect((await resend(7)).status).toBe(409);
+    expect(kit.fetch).not.toHaveBeenCalled();
+  });
+
+  test("권한이 남아 있어도 비활성 관리자면 409 이다", async () => {
+    level = "edit";
+    Object.assign(kit.db.tables.admin_members?.[0] ?? {}, {
+      status: "inactive",
+    });
+
+    expect((await resend(7)).status).toBe(409);
+  });
+});
