@@ -38,6 +38,19 @@ const body = (code: string, message: string) => ({ error: { code, message } });
 
 describe("enrollmentRpcProblem", () => {
   test.each([
+    ["WC196", 409, "PREMIUM_DESIGNATED", "지정을 먼저 해제하세요"],
+    [
+      "WC197",
+      409,
+      "PREMIUM_TENANT_ONLY",
+      "프리미엄 기관에는 지정으로만 들어갈 수 있어요.",
+    ],
+    [
+      "WC198",
+      403,
+      "PREMIUM_CLASS_REQUEST",
+      "위닝에듀 프리미엄 회원은 반 변경을 신청할 수 없어요.",
+    ],
     ["WC077", 409, "NUMBER_TAKEN", "이미 사용 중인 번호예요."],
     [
       "WC078",
