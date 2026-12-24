@@ -16,7 +16,7 @@ interface Ending {
   time_zone: string;
 }
 
-const NOTICE_DAYS = [30];
+const NOTICE_DAYS = [30, 7];
 
 /** 현지 날짜는 UTC 날짜와 하루까지 어긋난다. DB 에서는 그 종료일만 먼저 거른다. */
 function candidateEndDates(now: Date): string[] {
