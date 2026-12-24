@@ -1,13 +1,19 @@
 // 게시판, 칼럼 공개 읽기(/api/board/*)의 react-query 훅. 응답은 packages/shared/board 의 zod 스키마로 읽는다.
 // 옛 화면은 마운트할 때 한 번만 읽고 실패해도 다시 시도하지 않았다. 같은 동작을 지키려고 포커스 재조회와 재시도를 끈다.
 
-import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+} from "@tanstack/react-query";
 import { browserTimeZone, isValidTimeZone } from "@winning/core/time/zone.js";
 import {
   acceptanceRatesResponse,
   admissionCaseLogosResponse,
   admissionCaseResponse,
   admissionCasesResponse,
+  type SpecialHsType,
   specialHighschoolCasesResponse,
 } from "@winning/shared/board/admission-cases.js";
 import {
@@ -207,14 +213,18 @@ export function useAdmissionCaseLogos({ enabled = true }: Gate = {}) {
   return query;
 }
 
-/** 특목고 합격사례 활성 행 전량. */
-export function useSpecialHighschoolCases() {
+/** 특목고 합격사례 한 쪽. 새 쪽이 올 때까지 이전 쪽을 둔다. */
+export function useSpecialHighschoolCases(page: number, type?: SpecialHsType) {
   const query = useQuery({
-    queryKey: ["board", "special-highschool-cases"],
+    queryKey: ["board", "special-highschool-cases", type ?? null, page],
     queryFn: ({ signal }) =>
       api
-        .get("board/special-highschool-cases", { signal })
+        .get("board/special-highschool-cases", {
+          searchParams: { page, ...(type && { type }) },
+          signal,
+        })
         .json(specialHighschoolCasesResponse),
+    placeholderData: keepPreviousData,
     ...ONCE,
   });
   useQueryErrorLog(query.error, "특목고 합격사례 조회 실패:");

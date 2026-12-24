@@ -1,17 +1,20 @@
-import { useEffect, useMemo, useState } from "react";
+import {
+  SPECIAL_HS_PAGE_SIZE,
+  SPECIAL_HS_TYPES,
+} from "@winning/shared/board/admission-cases.js";
+import { parsePage } from "@winning/shared/common/pagination.js";
+import { useEffect, useRef } from "react";
+import { useSearchParams } from "react-router";
 import AcceptanceRateHero from "@/components/admission/AcceptanceRateHero";
+import Pager from "@/components/Pager";
 import SpecialHighschoolCaseCard from "@/components/special/SpecialHighschoolCaseCard";
 import { useSpecialHighschoolCases } from "@/lib/board/hooks";
 import {
-  filterByType,
   SPECIAL_HS_DESCRIPTION,
   SPECIAL_HS_TABS,
 } from "@/pages/special/specialHighschoolData";
 
 // special_highschool_cases 행 — 이 화면이 실제로 읽는 필드만 좁혀서 둔다.
-// specialHighschoolData.ts의 filterByType은 { school_type? } 만 아는 더 느슨한 타입을
-// 쓰므로(그 파일은 이번 배치 대상이 아니라 수정하지 않는다), 그 반환값을 이 타입으로
-// 다시 좁혀 SpecialHighschoolCaseCard가 기대하는 필드(id 포함)를 되살린다.
 interface SpecialHighschoolCaseRow {
   id: string | number;
   school_type?: string;
@@ -28,37 +31,46 @@ interface SpecialHighschoolCaseRow {
 const TABPANEL_ID = "special-hs-tabpanel";
 
 export default function SpecialHighschoolCases() {
-  const casesQuery = useSpecialHighschoolCases();
-  const rows: SpecialHighschoolCaseRow[] = useMemo(
-    () => casesQuery.data?.items ?? [],
-    [casesQuery.data],
+  const [searchParams, setSearchParams] = useSearchParams();
+  const page = parsePage(searchParams.get("page"));
+  const type = SPECIAL_HS_TYPES.find(
+    (item) => item === searchParams.get("type"),
   );
+  const tab = type ?? "all";
+  const casesQuery = useSpecialHighschoolCases(page, type);
+  const rows: SpecialHighschoolCaseRow[] = casesQuery.data?.items ?? [];
   const loading = casesQuery.isPending;
-  const [tab, setTab] = useState("all");
+  const totalPages = Math.ceil(
+    (casesQuery.data?.total ?? 0) / SPECIAL_HS_PAGE_SIZE,
+  );
+  const listRef = useRef<HTMLDivElement>(null);
 
-  // 로딩 중에는 '전체' 탭만 노출한다(다른 탭이 잠깐 나타났다가 사라지는
-  // 깜빡임을 막기 위함). 데이터가 도착하면 사례가 1건이라도 있는 탭만
-  // 한 번에 확정된 목록으로 전환된다.
-  const visibleTabs = useMemo(() => {
-    if (loading) {
-      return SPECIAL_HS_TABS.filter((item) => item.key === "all");
-    }
-    const availableTypes = new Set(rows.map((row) => row.school_type));
-    return SPECIAL_HS_TABS.filter(
-      (item) => item.key === "all" || availableTypes.has(item.key),
-    );
-  }, [rows, loading]);
+  // 로딩 중에는 '전체' 탭만 있다(types 가 비어 있다).
+  const types: readonly string[] = casesQuery.data?.types ?? [];
+  const visibleTabs = SPECIAL_HS_TABS.filter(
+    (item) => item.key === "all" || types.includes(item.key),
+  );
 
-  // 선택된 탭이 더 이상 존재하지 않게 되면(예: 마지막 사례가 비활성화됨)
-  // '전체'로 되돌린다.
+  // 없는 쪽이나 사례가 없는 유형의 주소는 1쪽으로 옮긴다. 이전 쪽 데이터로는 판단하지 않는다.
+  const { data, isPlaceholderData } = casesQuery;
   useEffect(() => {
-    if (loading) return;
-    if (!visibleTabs.some((item) => item.key === tab)) {
-      setTab("all");
-    }
-  }, [loading, visibleTabs, tab]);
+    if (!data || isPlaceholderData) return;
+    const hasType = !type || data.types.includes(type);
+    if (hasType && (page === 1 || data.items.length > 0)) return;
+    setSearchParams(type && hasType ? { type } : {}, { replace: true });
+  }, [data, isPlaceholderData, page, type, setSearchParams]);
 
-  const visible = filterByType(rows, tab) as SpecialHighschoolCaseRow[];
+  // 탭을 바꾸면 page 를 함께 지워 한 번의 이동으로 1쪽이 된다.
+  function selectTab(key: string) {
+    setSearchParams(key === "all" ? {} : { type: key });
+  }
+
+  function goToPage(next: number) {
+    setSearchParams(
+      type ? { type, page: String(next) } : { page: String(next) },
+    );
+    listRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
 
   return (
     <main className="bg-white pt-16">
@@ -99,7 +111,7 @@ export default function SpecialHighschoolCases() {
                   role="tab"
                   aria-selected={tab === item.key}
                   aria-controls={TABPANEL_ID}
-                  onClick={() => setTab(item.key)}
+                  onClick={() => selectTab(item.key)}
                   className={`whitespace-nowrap text-lg font-semibold leading-[1.3] sm:text-2xl tracking-[-0.02em] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
                     tab === item.key ? "text-ink" : "text-line"
                   }`}
@@ -111,7 +123,8 @@ export default function SpecialHighschoolCases() {
           </div>
 
           <div
-            className="mt-9"
+            ref={listRef}
+            className={`mt-9 scroll-mt-24 ${casesQuery.isPlaceholderData ? "opacity-50" : ""}`}
             id={TABPANEL_ID}
             role="tabpanel"
             aria-labelledby={`special-hs-tab-${tab}`}
@@ -120,18 +133,25 @@ export default function SpecialHighschoolCases() {
               <div className="py-24 text-center text-sm font-bold text-gray-400">
                 불러오는 중입니다.
               </div>
-            ) : visible.length === 0 ? (
+            ) : rows.length === 0 ? (
               <div className="py-24 text-center text-sm font-bold text-gray-400">
                 등록된 합격 사례가 없습니다.
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-x-4.25 gap-y-[1.4625rem] sm:grid-cols-2 wide:grid-cols-4">
-                {visible.map((row) => (
+                {rows.map((row) => (
                   <SpecialHighschoolCaseCard key={row.id} row={row} />
                 ))}
               </div>
             )}
           </div>
+
+          <Pager
+            look="board"
+            page={page}
+            totalPages={totalPages}
+            onPageChange={goToPage}
+          />
         </div>
       </section>
     </main>
