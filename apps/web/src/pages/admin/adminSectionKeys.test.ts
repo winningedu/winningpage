@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   ADMIN_ENGINE_SECTION_KEYS,
+  ADMIN_SECTION_KEYS,
   ADMIN_SERVER_PAGINATE_SECTION_KEYS,
 } from "@/pages/admin/adminSectionKeys";
 import { adminSettingsConfigs } from "@/pages/admin/configs/adminSettings";
@@ -49,5 +50,12 @@ describe("ADMIN_SERVER_PAGINATE_SECTION_KEYS", () => {
       .map(([key]) => key)
       .sort();
     expect([...ADMIN_SERVER_PAGINATE_SECTION_KEYS].sort()).toEqual(derived);
+  });
+});
+
+describe("ADMIN_SECTION_KEYS", () => {
+  // 설정이 없는 키에 라우트가 생기면 그 화면이 던지고, 권한이 그것뿐인 직원이 그리로 보내진다.
+  test("화면 설정이 없는 premiumDesignations 는 라우트 키에 없다", () => {
+    expect(ADMIN_SECTION_KEYS).not.toContain("premiumDesignations");
   });
 });
