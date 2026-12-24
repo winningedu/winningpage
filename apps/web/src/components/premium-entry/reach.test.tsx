@@ -121,6 +121,9 @@ describe("담임 컨설턴트의 학생 계정 진입", () => {
         ),
       ).toBeTruthy();
       expect(router.state.location.pathname).toBe(path);
+      expect(
+        screen.getByRole("region", { name: "학생 계정 진입" }).textContent,
+      ).toContain(`${ENTRY_A.studentName} 학생 계정으로 진행 중`);
       const check = fetchSpy.mock.calls.find(([request]) =>
         request.url.endsWith("/api/check-service-access"),
       );
