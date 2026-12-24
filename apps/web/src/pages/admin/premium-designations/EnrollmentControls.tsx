@@ -7,6 +7,7 @@ import {
   useSetOption,
 } from "@/pages/admin/premium-designations/api";
 import { toastError, toastSuccess } from "@/pages/admin/shared/adminToast";
+import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
 import { ActionButton } from "@/pages/admin/shared/formFields";
 import { problemDetail } from "@/pages/admin/shared/problemDetail";
 
@@ -22,6 +23,30 @@ export default function EnrollmentControls({ studentId, summary }: Props) {
   const setOption = useSetOption(studentId);
   const { schoolYear } = summary;
 
+  async function toggleOption(
+    item: (typeof OPTIONS)[number]["item"],
+    name: string,
+    registered: boolean,
+  ) {
+    if (
+      registered &&
+      !(await confirmAdmin({
+        title: `${name} 신청을 해제하시겠습니까?`,
+        confirmLabel: "해제",
+        destructive: true,
+      }))
+    ) {
+      return;
+    }
+    setOption.mutate(
+      { schoolYear, item, status: registered ? "해제" : "등록" },
+      {
+        onError: (e) =>
+          toastError(problemDetail(e, "옵션 신청을 바꾸지 못했습니다.")),
+      },
+    );
+  }
+
   return (
     <div className="space-y-2">
       <ActionButton
@@ -35,7 +60,7 @@ export default function EnrollmentControls({ studentId, summary }: Props) {
           })
         }
       >
-        회차 항목 만들기
+        {`${schoolYear}학년도 회차 항목 만들기`}
       </ActionButton>
       <fieldset className="flex flex-wrap gap-2 rounded-sm border p-3">
         <legend className="font-medium">옵션 신청</legend>
@@ -49,17 +74,7 @@ export default function EnrollmentControls({ studentId, summary }: Props) {
               key={item}
               variant={registered ? "danger" : "light"}
               disabled={setOption.isPending}
-              onClick={() =>
-                setOption.mutate(
-                  { schoolYear, item, status: registered ? "해제" : "등록" },
-                  {
-                    onError: (e) =>
-                      toastError(
-                        problemDetail(e, "옵션 신청을 바꾸지 못했습니다."),
-                      ),
-                  },
-                )
-              }
+              onClick={() => toggleOption(item, name, registered)}
             >
               {`${name} 신청 ${registered ? "해제" : "등록"}`}
             </ActionButton>

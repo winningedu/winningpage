@@ -250,7 +250,7 @@ test("보기 권한이면 내려받기만 있고 올리기와 지우기가 없�
   ).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "지우기" })).toBeNull();
   expect(screen.queryByLabelText("학교 안내문 파일")).toBeNull();
-  expect(screen.queryByRole("button", { name: "회차 항목 만들기" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /회차 항목 만들기/ })).toBeNull();
   expect(screen.queryByRole("group", { name: "옵션 신청" })).toBeNull();
   expect(screen.queryByLabelText("1학기 중간고사 결과 상담 파일")).toBeNull();
 });
@@ -271,7 +271,9 @@ test("회차 항목 만들기는 고른 학년도에 정기 5개를 만들고 �
   on("POST", ROUNDS, summary(2026, made));
   open();
   fireEvent.click(
-    await screen.findByRole("button", { name: "회차 항목 만들기" }),
+    await screen.findByRole("button", {
+      name: "2026학년도 회차 항목 만들기",
+    }),
   );
   expect(
     await screen.findByText("회차를 만들었습니다 (이미 있는 회차는 건너뜀)"),
@@ -289,6 +291,23 @@ test("회차 항목 만들기는 고른 학년도에 정기 5개를 만들고 �
   await vi.waitFor(() => expect(callsTo("GET", SUMMARY)).toHaveLength(2));
 });
 
+async function answerConfirm(name: string) {
+  const dialog = await screen.findByRole("alertdialog");
+  fireEvent.click(within(dialog).getByRole("button", { name }));
+}
+
+test("옵션 신청 해제는 확인을 취소하면 보내지 않는다", async () => {
+  open();
+  const options = await group("옵션 신청");
+  fireEvent.click(
+    within(options).getByRole("button", { name: "수시면접 신청 해제" }),
+  );
+  expect(await screen.findByRole("alertdialog")).toHaveTextContent("수시면접");
+  await answerConfirm("취소");
+  await vi.waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  expect(callsTo("PUT", `${BASE}/students/${STUDENT}/options`)).toHaveLength(0);
+});
+
 test("옵션은 신청 상태에 따라 등록하거나 해제한다", async () => {
   const OPTIONS = `${BASE}/students/${STUDENT}/options`;
   on("PUT", OPTIONS, summary(2026, made));
@@ -297,6 +316,7 @@ test("옵션은 신청 상태에 따라 등록하거나 해제한다", async () 
   fireEvent.click(
     within(options).getByRole("button", { name: "수시면접 신청 해제" }),
   );
+  await answerConfirm("해제");
   await vi.waitFor(() => expect(callsTo("PUT", OPTIONS)).toHaveLength(1));
   expect(callsTo("PUT", OPTIONS)[0]?.options.json).toEqual({
     schoolYear: 2026,
