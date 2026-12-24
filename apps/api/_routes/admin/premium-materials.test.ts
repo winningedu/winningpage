@@ -367,7 +367,7 @@ describe("올리기 완료", () => {
     expect(storage.names(BUCKET)).toEqual([PATH]);
   });
 
-  test.each<[string, object, string]>([
+  test.each<[string, Record<string, unknown>, string]>([
     [
       "형식이 아닌 임시 이름",
       { tempName: "../a.pdf" },
