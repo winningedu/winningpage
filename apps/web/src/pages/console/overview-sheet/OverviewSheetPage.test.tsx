@@ -16,6 +16,7 @@ import {
   type ApiHandler,
   adminMe,
   homeroomMe,
+  problem,
   proxyMe,
   renderRoutes,
   stubApi,
@@ -167,6 +168,24 @@ describe("OverviewSheetPage", () => {
 
     await screen.findByText("김서연");
     expect(screen.queryByRole("button", ENTER)).toBeNull();
+  });
+
+  it("시작이 거절되면 그 까닭을 알리고 화면에 남는다", async () => {
+    const calls = stubEntry({
+      "POST /api/console/entry/start": problem(
+        403,
+        "FORBIDDEN",
+        "지금은 이 학생 계정에 들어갈 수 없어요.",
+      ),
+    });
+
+    await screen.findByText("김서연");
+    fireEvent.click(within(rowOf("수행평가")).getByRole("button", ENTER));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "지금은 이 학생 계정에 들어갈 수 없어요.",
+    );
+    expect(calls.replace).not.toHaveBeenCalled();
   });
 
   it("최근 7일 공부시간을 숫자와 함께 보이고 합계, 하루 평균, 달성 일수를 보인다", async () => {
