@@ -213,3 +213,40 @@ describe("프리미엄 이용 안내(COM-002, COM-009)", () => {
     expect(mocks.get).not.toHaveBeenCalled();
   });
 });
+
+const MENTOR =
+  "멘토와 함께 진행하는 서비스입니다. 학교 안내문이 있으면 멘토에게 전달해 주세요. 결과자료는 MY서비스에서 확인할 수 있습니다";
+
+describe("멘토와 함께하는 3종(MTR-001)", () => {
+  it.each([
+    "/app/performance",
+    "/app/performance/s1",
+    "/app/selfeval",
+    "/app/selfeval/s/s1/result",
+    "/app/inquiry",
+    "/app/inquiry/topics",
+  ])("학생과 학부모에게 %s 는 안내만 보인다", async (path) => {
+    mocks.get.mockResolvedValue(verdict("member"));
+    renderAt(path);
+    expect(await screen.findByText(MENTOR)).toBeInTheDocument();
+    expect(screen.queryByText("서비스 화면")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(
+      screen.getAllByRole("link").map((link) => link.getAttribute("href")),
+    ).toEqual(["/premium/materials", "/premium/my"]);
+  });
+
+  it.each([
+    "/app/performance/reports",
+    "/app/performance/reports/s1",
+    "/app/selfeval/s/s1/report",
+    "/app/inquiry/reports",
+    "/app/inquiry/reports/s1",
+    "/app/goal",
+    "/app/growth",
+  ])("%s 는 그대로 연다", async (path) => {
+    mocks.get.mockResolvedValue(verdict("member"));
+    renderAt(path);
+    expect(await screen.findByText("서비스 화면")).toBeInTheDocument();
+  });
+});
