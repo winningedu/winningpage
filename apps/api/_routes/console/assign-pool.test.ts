@@ -114,6 +114,11 @@ beforeEach(() => {
     matchRows([{ id: "i1", profile_id: "e2" }], f);
 });
 
+const addEnrollment = (extra: Record<string, unknown>) => {
+  kit.state.rows.student_enrollments = (f) =>
+    matchRows([...ENROLLMENTS, extra], f);
+};
+
 const listOf = (r: { body: unknown }) => assignPoolResponseSchema.parse(r.body);
 const ids = (r: { body: unknown }) => listOf(r).items.map((i) => i.studentId);
 
@@ -155,6 +160,30 @@ describe("GET /api/console/assign-pool", () => {
         serviceTotal: 6,
       },
     ]);
+  });
+
+  test("a classed student without a grade (premium member) is not in the pool, so the name stays hidden", async () => {
+    addEnrollment(row({ student_id: "m1", class_id: "c-A", number: 9 }));
+
+    const r = await get();
+
+    expect(ids(r).sort()).toEqual(["p1", "p2", "p3"]);
+    expect(r.body).toMatchObject({ total: 3 });
+  });
+
+  test("a non-premium tenant, where every classed student has a grade, keeps the same pool", async () => {
+    addEnrollment(
+      row({
+        student_id: "e3",
+        grade: "고2",
+        class_id: "c-A",
+        needs_confirm: true,
+      }),
+    );
+
+    const r = await get();
+
+    expect(ids(r).sort()).toEqual(["e3", "p1", "p2", "p3"]);
   });
 
   test("a student with no same-name enrolled student has count 0", async () => {
