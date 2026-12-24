@@ -32,15 +32,18 @@ export default function ChangeRequestSection({
       <p className="mb-2 text-sm text-ink">학년, 반, 번호</p>
       <div className="flex items-center gap-2">
         <div className={ROW_BOX_CLASS}>{classText(enrollment)}</div>
-        {!pending && enrollment.className !== null && !editing && (
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="h-13 shrink-0 whitespace-nowrap rounded-xl border border-line px-4 text-sm text-ink transition hover:bg-surface-card"
-          >
-            수정요청하기
-          </button>
-        )}
+        {!data.isPremium &&
+          !pending &&
+          enrollment.className !== null &&
+          !editing && (
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="h-13 shrink-0 whitespace-nowrap rounded-xl border border-line px-4 text-sm text-ink transition hover:bg-surface-card"
+            >
+              수정요청하기
+            </button>
+          )}
       </div>
       {pending && (
         <p className="mt-2 text-xs text-ink-sub">

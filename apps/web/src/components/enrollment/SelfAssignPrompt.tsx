@@ -5,6 +5,8 @@ import type { MyEnrollmentState } from "@/components/enrollment/types";
 export default function SelfAssignPrompt({ data, reload }: MyEnrollmentState) {
   // 기타 소속은 소속코드를 넣어 기관을 옮길 때 반을 받는다(결정 98.9).
   if (data?.isCatchAll) return null;
+  // 프리미엄 기관의 반은 지정이 정한다.
+  if (data?.isPremium) return null;
   if (!data?.enrollment || data.enrollment.className !== null) return null;
 
   return (
