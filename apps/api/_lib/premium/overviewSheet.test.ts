@@ -290,6 +290,29 @@ describe("buildOverviewSheet", () => {
     });
   });
 
+  test("최근 7일 밖의 타이머 구간은 요청하지 않는다", async () => {
+    let asked: Record<string, unknown> = {};
+    kit.rows.goal_timer_sessions = (filters) => {
+      asked = filters;
+      return [];
+    };
+
+    await build();
+
+    expect(asked).toEqual({
+      profile_id: "s1",
+      session_date: [
+        "2026-09-10",
+        "2026-09-11",
+        "2026-09-12",
+        "2026-09-13",
+        "2026-09-14",
+        "2026-09-15",
+        "2026-09-16",
+      ],
+    });
+  });
+
   test("목표가 하나도 없으면 달성 일수는 null 이다", async () => {
     tables.goal_students = [];
     tables.goal_daily_records = [];
