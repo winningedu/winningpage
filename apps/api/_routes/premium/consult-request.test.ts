@@ -313,4 +313,31 @@ describe("POST /api/premium/consult-request/option", () => {
       201,
     );
   });
+
+  const registered = (patch: Record<string, unknown> = {}) => ({
+    id: "r-1",
+    student_id: "student-1",
+    school_year: 2026,
+    item: "수시면접",
+    round: 1,
+    status: "등록",
+    ...patch,
+  });
+
+  test("P14 이미 등록한 옵션은 409 이고 쓰지 않는다", async () => {
+    db.tables.premium_rounds = [registered()];
+    expect(await requestOption("student-1", "수시면접")).toMatchObject({
+      status: 409,
+      body: { code: "PREMIUM_CONSULT_REJECTED" },
+    });
+    expect(writes).toEqual([]);
+  });
+
+  test.each([{ status: "해제" }, { school_year: 2025 }])(
+    "P14 해제했거나 지난 학년도에 등록한 옵션은 받는다 %o",
+    async (patch) => {
+      db.tables.premium_rounds = [registered(patch)];
+      expect((await requestOption("student-1", "수시면접")).status).toBe(201);
+    },
+  );
 });

@@ -31,9 +31,21 @@ export async function assertOptionRequestable(
       .maybeSingle(),
     "premium open designation",
   );
-  if (!option.grade3Only) return;
   if (!designation) throw new Error(`premium open designation: ${studentId}`);
   const { tenant_id, tenant } = designation;
+  const registered = await mustRead<{ id: string } | null>(
+    db
+      .from("premium_rounds")
+      .select("id")
+      .eq("student_id", studentId)
+      .eq("school_year", tenant.school_year)
+      .eq("item", option.item)
+      .eq("status", "등록")
+      .maybeSingle(),
+    "premium option registration",
+  );
+  if (registered) throw rejected("이미 신청한 서비스예요.");
+  if (!option.grade3Only) return;
   const enrollment = await mustRead<{ grade: string | null } | null>(
     db
       .from("student_enrollments")
