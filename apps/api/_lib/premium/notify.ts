@@ -432,14 +432,20 @@ async function mayStillReceive(db: SupabaseClient, row: Target) {
 
 /**
  * 관리자 재발송. 그 회원의 프리미엄 실패 이력만 받고, 알림 행에서 변수와 휴대폰을 다시 만든다.
- * 자동 발송의 dedupeKey 와 겹치지 않게 요청마다 새 접미사를 붙인다.
+ * dedupeKey 에 실패 이력의 id 를 붙여 자동 발송과 겹치지 않고 같은 이력은 한 번만 보낸다.
  */
 export async function resendPremiumNotification(
   db: SupabaseClient,
   memberId: string,
   logId: number,
 ): Promise<
-  "sent" | "not_found" | "not_allowed" | "no_template" | "no_phone" | "failed"
+  | "sent"
+  | "not_found"
+  | "not_allowed"
+  | "no_template"
+  | "no_phone"
+  | "duplicate"
+  | "failed"
 > {
   const log = await mustRead<{
     template_key: string;
@@ -476,7 +482,9 @@ export async function resendPremiumNotification(
       .select("dedupe_key")
       .eq("profile_id", memberId)
       .eq("template_key", log.template_key)
-      .eq("status", "sent"),
+      .eq("status", "sent")
+      // _ 는 like 와일드카드이고 "_3" 은 "_30" 의 앞부분이라 아래에서 그대로 다시 견준다.
+      .like("dedupe_key", `${eventKey}%`),
     "alimtalk_send_logs",
   );
   const alreadySent = sentLogs.some(
@@ -487,6 +495,8 @@ export async function resendPremiumNotification(
   // 보낼 수 없는 이유를 알려 준다. 이력은 남기지 않는다.
   if (!getEnv(ALIMTALK_TEMPLATES[templateKey].codeEnv)) return "no_template";
   if (!(await phoneFor(db, row))?.replace(/[^0-9]/g, "")) return "no_phone";
-  const outcome = await sendRow(db, row, `${eventKey}:resend:${Date.now()}`);
+  // 실패 이력 한 건은 한 번만 다시 보낸다. 두 번째는 dedupeKey 가 겹친다.
+  const outcome = await sendRow(db, row, `${eventKey}:resend:${logId}`);
+  if (outcome?.status === "skipped") return "duplicate";
   return outcome?.status === "sent" ? "sent" : "failed";
 }
