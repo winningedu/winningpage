@@ -20,6 +20,9 @@ vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
 
 import { app } from "#api/_routes/app.js";
 
+const S1 = "00000000-0000-4000-8000-000000000001";
+const S2 = "00000000-0000-4000-8000-000000000002";
+
 const route = { app, path: "/api/console/students/overview" };
 const get = (studentId: string) =>
   callRoute(route, { method: "GET", query: { studentId } });
@@ -38,15 +41,15 @@ beforeEach(() => {
     must_change_password: false,
   };
   const tables: Record<string, Record<string, unknown>[]> = {
-    student_enrollments: ["s1", "s2"].map((id) => ({
+    student_enrollments: [S1, S2].map((id) => ({
       student_id: id,
       tenant_id: "tenant-1",
       school_year: 2026,
       status: "active",
       grade: "고2",
-      class_id: id === "s1" ? "c-A" : "c-B",
+      class_id: id === S1 ? "c-A" : "c-B",
     })),
-    profiles: [{ id: "s1", name: "김서연", username: "seo01" }],
+    profiles: [{ id: S1, name: "김서연", username: "seo01" }],
     student_extra_classes: [],
     premium_designations: [],
     diagnosis_attempts: [],
@@ -72,7 +75,7 @@ const audits = () =>
 
 describe("GET /api/console/students/overview", () => {
   test("담당 학생의 종합현황표를 주고 열람을 로그에 남긴다", async () => {
-    const r = await get("s1");
+    const r = await get(S1);
 
     expect(r.status).toBe(200);
     expect(overviewSheetSchema.parse(r.body)).toMatchObject({
@@ -80,25 +83,30 @@ describe("GET /api/console/students/overview", () => {
       progress: { doneCount: 0 },
     });
     expect(audits().map((a) => a.row)).toMatchObject([
-      { action: "view", resource_key: "premiumOverview", target_id: "s1" },
+      { action: "view", resource_key: "premiumOverview", target_id: S1 },
     ]);
   });
 
   test("담당 밖 학생은 404 이고 로그를 남기지 않는다", async () => {
-    expect((await get("s2")).status).toBe(404);
+    expect((await get(S2)).status).toBe(404);
+    expect(audits()).toEqual([]);
+  });
+
+  test("guid 가 아닌 studentId 는 400 이고 로그를 남기지 않는다", async () => {
+    expect((await get("abc")).status).toBe(400);
     expect(audits()).toEqual([]);
   });
 
   test("프리미엄 기관이 아니면 404 다", async () => {
     productKind = "위닝";
 
-    expect((await get("s1")).status).toBe(404);
+    expect((await get(S1)).status).toBe(404);
   });
 
   test("열람 로그를 남기지 못하면 500 이고 내용을 주지 않는다", async () => {
     kit.state.insertError = { message: "insert failed" };
 
-    const r = await get("s1");
+    const r = await get(S1);
 
     expect(r.status).toBe(500);
     expect(JSON.stringify(r.body)).not.toContain("김서연");

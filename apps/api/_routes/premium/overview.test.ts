@@ -34,6 +34,9 @@ import { premium } from "#api/_routes/premium/app.js";
 
 const app = createRootApp().route("/api/premium", premium);
 
+const STUDENT_1 = "00000000-0000-4000-8000-000000000001";
+const STUDENT_2 = "00000000-0000-4000-8000-000000000002";
+
 const student = (id: string, tenantId: string | null) => ({
   id,
   member_type: "student",
@@ -59,18 +62,18 @@ beforeEach(() => {
     createFakeDb({
       tables: {
         profiles: [
-          student("student-1", "premium-1"),
-          student("student-2", "premium-1"),
+          student(STUDENT_1, "premium-1"),
+          student(STUDENT_2, "premium-1"),
           parent("parent-1"),
           parent("parent-2"),
         ],
         premium_designations: [
-          designation("student-1", "parent-1"),
-          designation("student-2", "parent-2"),
+          designation(STUDENT_1, "parent-1"),
+          designation(STUDENT_2, "parent-2"),
         ],
         parent_child_links: ["parent-1", "parent-2"].map((id) => ({
           parent_id: id,
-          student_id: "student-1",
+          student_id: STUDENT_1,
           status: "approved",
         })),
       },
@@ -89,29 +92,36 @@ const built = () => state.build.mock.calls[0]?.[1];
 
 describe("GET /api/premium/overview", () => {
   test("학생은 본인 것을 student 로 연다", async () => {
-    expect((await get("student-1")).status).toBe(200);
+    expect((await get(STUDENT_1)).status).toBe(200);
     expect(built()).toEqual({
-      studentId: "student-1",
+      studentId: STUDENT_1,
       tenantId: "premium-1",
       viewer: { kind: "student" },
     });
   });
 
   test("계약 학부모는 자녀 것을 parent 로 연다", async () => {
-    const r = await get("parent-1", "?studentId=student-1");
+    const r = await get("parent-1", `?studentId=${STUDENT_1}`);
 
     expect(r.status).toBe(200);
     expect(built()).toEqual({
-      studentId: "student-1",
+      studentId: STUDENT_1,
       tenantId: "premium-1",
       viewer: { kind: "parent", parentId: "parent-1" },
     });
   });
 
+  test("guid 가 아닌 studentId 는 400 이다", async () => {
+    const r = await get(STUDENT_1, "?studentId=abc");
+
+    expect(r.status).toBe(400);
+    expect(state.build).not.toHaveBeenCalled();
+  });
+
   test.each([
-    ["다른 학생의 id 를 낸 학생", "student-1", "?studentId=student-2"],
-    ["계약 학부모가 아닌 연결 학부모", "parent-2", "?studentId=student-1"],
-    ["연결이 없는 학부모", "parent-1", "?studentId=student-2"],
+    ["다른 학생의 id 를 낸 학생", STUDENT_1, `?studentId=${STUDENT_2}`],
+    ["계약 학부모가 아닌 연결 학부모", "parent-2", `?studentId=${STUDENT_1}`],
+    ["연결이 없는 학부모", "parent-1", `?studentId=${STUDENT_2}`],
     ["학생을 고르지 않은 학부모", "parent-1", ""],
   ])("%s 는 403 이다", async (_, userId, query) => {
     expect((await get(userId, query)).status).toBe(403);
