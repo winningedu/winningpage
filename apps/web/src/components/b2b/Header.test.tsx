@@ -575,7 +575,7 @@ describe("학생 계정 진입 중의 b2b Header", () => {
     sessionStorage.setItem("premium-entry", JSON.stringify(ENTRY_A));
     renderHeader();
 
-    expect(await screen.findByText(/가학생 님/)).toBeTruthy();
+    expect((await screen.findByText(/가학생 님/)).closest("a")).toBeNull();
     expect(screen.queryByText(/박담임|선생님|위닝고/)).toBeNull();
   });
 });

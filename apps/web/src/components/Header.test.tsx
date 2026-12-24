@@ -710,9 +710,9 @@ describe("Header, 학생 계정 진입 중", () => {
     window.localStorage.clear(); // 앞 테스트의 프로필 캐시
     renderHeader();
 
-    expect(
-      (await screen.findByRole("link", { name: "마이페이지" })).textContent,
-    ).toBe("가학생님");
+    expect(await screen.findByText("가학생님")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "마이페이지" })).toBeNull();
+    expect(screen.getByText("가학생님").closest("a")).toBeNull();
     expect(screen.queryByText(/박담임/)).toBeNull();
   });
 });

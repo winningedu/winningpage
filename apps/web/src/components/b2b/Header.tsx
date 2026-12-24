@@ -13,6 +13,7 @@ import MobileNavDrawer from "@/components/MobileNavDrawer";
 import { ADMIN_MENU, toMyMenuRole } from "@/components/myMenuItems";
 import { site } from "@/config/site";
 import { useNavGroups } from "@/hooks/useNavGroups";
+import { currentEntry } from "@/lib/premium-entry/state";
 import { CONSOLE_BASE } from "@/pages/console/menu";
 
 const CLOSE_DELAY_MS = 100;
@@ -155,14 +156,21 @@ export default function Header({ showHome = false }: { showHome?: boolean }) {
                   {account.csatDDay}
                 </span>
               )}
-              <Link
-                to="/mypage"
-                className="flex items-center gap-2 whitespace-nowrap py-1.5 text-sm font-medium text-primary"
-              >
-                {account.name} 님
-                {account.memberLabel && ` ${account.memberLabel}`}
-                <ChevronRight size={24} className="size-6" />
-              </Link>
+              {currentEntry() ? (
+                // /mypage 는 컨설턴트 자신의 것이라 진입 중에는 학생 이름에 링크를 걸지 않는다.
+                <span className="whitespace-nowrap py-1.5 text-sm font-medium text-primary">
+                  {account.name} 님
+                </span>
+              ) : (
+                <Link
+                  to="/mypage"
+                  className="flex items-center gap-2 whitespace-nowrap py-1.5 text-sm font-medium text-primary"
+                >
+                  {account.name} 님
+                  {account.memberLabel && ` ${account.memberLabel}`}
+                  <ChevronRight size={24} className="size-6" />
+                </Link>
+              )}
               {account.status === "admin" && (
                 <Link
                   to={ADMIN_MENU.to}
