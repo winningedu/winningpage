@@ -117,6 +117,12 @@ describe("프리미엄 팝업", () => {
     },
   );
 
+  it("인쇄할 때는 팝업을 숨긴다", async () => {
+    renderAt();
+    await screen.findByRole("img", { name: "공지 a" });
+    expect(screen.getByRole("complementary")).toHaveClass("print:hidden");
+  });
+
   it("링크가 없으면 이미지만 보인다", async () => {
     state.popups = [popup("a")];
     renderAt();
