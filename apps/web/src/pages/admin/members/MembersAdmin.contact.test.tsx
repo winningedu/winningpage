@@ -119,8 +119,8 @@ describe("MembersAdmin 연락처 원본 (A4, A5, REV-01#16.3)", () => {
     expect(screen.queryByText("student@example.com")).toBeNull();
   });
 
-  test("다운로드는 같은 가입유형의 export API 원본 중 화면에 걸러진 행만 내보낸다 (A5)", async () => {
-    renderMembers("/admin/members?type=student", true);
+  test("다운로드는 목록과 같은 검색 조건으로 서버가 보낸 원본 전체를 내보낸다 (A5)", async () => {
+    renderMembers("/admin/members?q=김&type=student&page=1", true);
     await waitFor(() =>
       expect(screen.queryByLabelText("회원 목록을 불러오는 중")).toBeNull(),
     );
@@ -130,9 +130,10 @@ describe("MembersAdmin 연락처 원본 (A4, A5, REV-01#16.3)", () => {
     await waitFor(() => expect(csv.downloadCsv).toHaveBeenCalledTimes(1));
     expect(csv.downloadCsv.mock.calls[0]?.[1]).toEqual([
       expect.objectContaining({ id: "p-kim", phone: "010-1111-2222" }),
+      expect.objectContaining({ id: "p-other" }),
     ]);
     expect(http.get).toHaveBeenCalledWith("admin/members/export", {
-      searchParams: { type: "student" },
+      searchParams: { q: "김", type: "student" },
     });
   });
 });

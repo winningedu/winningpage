@@ -40,15 +40,22 @@ const CONFIG = {
   columns: [{ key: "name", label: "이름" }],
 };
 
+const MEMBER_ROWS = Array.from({ length: 25 }, (_, i) => ({
+  id: `p-${i}`,
+  name: i === 3 ? "김태운" : `회원${i}`,
+  member_type: "student",
+}));
+type ListRequest = { searchParams: Record<string, string> };
+
 beforeEach(() => {
   routeApi(http.get, {
-    "admin/members": {
-      items: Array.from({ length: 25 }, (_, i) => ({
-        id: `p-${i}`,
-        name: i === 3 ? "김태운" : `회원${i}`,
-        member_type: "student",
-        created_at: "2026-01-01T00:00:00Z",
-      })),
+    // 서버처럼 검색어로 거른다.
+    "admin/members": ({ searchParams }: ListRequest) => {
+      const { q } = searchParams;
+      const found = MEMBER_ROWS.filter(
+        (row) => !q || row.name === (q === "ㄱㅌㅇ" ? "김태운" : q),
+      );
+      return { items: found };
     },
   });
 });
@@ -122,7 +129,7 @@ test("2쪽에서 검색해도 찾은 행이 보인다", async () => {
   type(input, "김태운");
 
   expect(
-    await screen.findByRole("cell", { name: "김태운" }),
+    await screen.findByRole("cell", { name: "김태운" }, { timeout: 4000 }),
   ).toBeInTheDocument();
 });
 
@@ -132,8 +139,10 @@ test("초성으로 검색하면 맞는 행만 남는다", async () => {
 
   type(input, "ㄱㅌㅇ");
 
-  await waitFor(() =>
-    expect(screen.queryByRole("cell", { name: "회원0" })).toBeNull(),
+  // 디바운스 300ms 뒤에 서버 응답이 온다.
+  await waitFor(
+    () => expect(screen.queryByRole("cell", { name: "회원0" })).toBeNull(),
+    { timeout: 4000 },
   );
   expect(screen.getByRole("cell", { name: "김태운" })).toBeInTheDocument();
 });

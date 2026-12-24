@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { maskEmail, maskPhone } from "@winning/core/privacy/mask.js";
 import { ymdIn } from "@winning/core/time/day.js";
 import {
@@ -6,6 +11,7 @@ import {
   lastUsableDay,
 } from "@winning/core/time/format.js";
 import { browserTimeZone } from "@winning/core/time/zone.js";
+import { cutKeyword } from "@winning/shared/common/keyword.js";
 import type { MemberRow } from "@winning/shared/members/contract.js";
 import type {
   MemberContact,
@@ -71,14 +77,13 @@ import {
   toastSuccess,
   toastWarning,
 } from "@/pages/admin/shared/adminToast";
-import { downloadCsv, searchable } from "@/pages/admin/shared/csvExport";
+import { downloadCsv } from "@/pages/admin/shared/csvExport";
 import {
   ActionButton,
   Select,
   Textarea,
   TextInput,
 } from "@/pages/admin/shared/formFields";
-import { matchesKeyword } from "@/pages/admin/shared/matchesKeyword";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminDetailSkeleton } from "@/pages/admin/shared/skeletons/AdminDetailSkeleton";
@@ -250,6 +255,7 @@ function formatMoney(value?: number | null) {
 }
 
 const MEMBERS_PATH = "/admin/members";
+const SEARCH_DEBOUNCE_MS = 300;
 
 function listPathOf(state: unknown): string {
   const search = (state as DetailLocationState | null)?.listSearch ?? "";
@@ -298,26 +304,34 @@ function MemberList({ config }: MembersAdminProps) {
   // 개인정보 반출 게이트 (QA 268 다운로드).
   const { requestAccess, gate } = useSensitiveActionGate();
 
+  // 서버에는 입력이 멈춘 뒤의 검색어를 보낸다.
+  const term = cutKeyword(keyword.trim());
+  const [q, setQ] = useState(term);
+  useEffect(() => {
+    const timer = setTimeout(() => setQ(term), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [term]);
   // 목록과 내려받기가 서버에 같이 보내는 조건.
-  const search = { ...(memberType && { type: memberType }) };
+  const search = {
+    ...(q && { q }),
+    ...(memberType && { type: memberType }),
+  };
 
   // 이용서비스(QA G4)와 소속 이름은 서버가 목록 행에 얹어 보낸다(service_labels, tenant_name).
   const list = useQuery({
     queryKey: [...memberKeys.list, search],
     queryFn: ({ signal }) => fetchMembers(search, signal),
+    placeholderData: keepPreviousData,
   });
   const rows = list.data?.items ?? [];
+  // 소속 이름은 볼 권한이 있을 때만 검색되고, 그때만 안내 문구에 적는다.
+  const searchPlaceholder = rows.some((r) => typeof r.tenant_name === "string")
+    ? `소속, ${config.searchPlaceholder}`
+    : config.searchPlaceholder;
 
   useEffect(() => {
     if (list.error) reportAdminError(`${config.title} 조회 실패`, list.error);
   }, [list.error, config.title]);
-
-  const filteredRows = useMemo(() => {
-    return rows.filter((row) => {
-      if (!keyword.trim()) return true;
-      return matchesKeyword(searchable(row), keyword);
-    });
-  }, [rows, keyword]);
 
   // QA 268 — 회원 목록 다운로드. 게이트를 통과한 뒤에만 실행된다.
   //
@@ -331,14 +345,10 @@ function MemberList({ config }: MembersAdminProps) {
       const columns = config.columns.map((column) =>
         column.type === "maskedPhone" ? { ...column, type: undefined } : column,
       );
-      // 목록 응답은 가려져 있다. 원본을 받아 화면에서 걸러진 회원만 남긴다.
-      const shownIds = new Set(filteredRows.map((row) => row.id));
+      // 목록 응답은 가려져 있다. 서버가 같은 검색 조건의 원본 전체를 보낸다.
       downloadCsv(
         `${config.title}_${ymdIn(new Date(), browserTimeZone())}.csv`,
-        items.filter((row) => shownIds.has(row.id)) as unknown as Record<
-          string,
-          unknown
-        >[],
+        items as unknown as Record<string, unknown>[],
         columns,
       );
     },
@@ -347,7 +357,7 @@ function MemberList({ config }: MembersAdminProps) {
   });
 
   function requestExport() {
-    if (filteredRows.length === 0) {
+    if (rows.length === 0) {
       toastWarning("내보낼 데이터가 없습니다.");
       return;
     }
@@ -356,8 +366,8 @@ function MemberList({ config }: MembersAdminProps) {
       action: "download",
       resourceKey: "members",
       title: "회원 목록 다운로드",
-      description: `회원 ${filteredRows.length.toLocaleString()}건의 개인정보(이름·이메일·연락처)가 CSV 파일로 저장됩니다.`,
-      rowCount: filteredRows.length,
+      description: `회원 ${rows.length.toLocaleString()}건의 개인정보(이름, 이메일, 연락처)가 CSV 파일로 저장됩니다.`,
+      rowCount: rows.length,
       onGranted: () => exportFile.mutate(),
     });
   }
@@ -407,7 +417,7 @@ function MemberList({ config }: MembersAdminProps) {
               <Input
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
-                placeholder={config.searchPlaceholder}
+                placeholder={searchPlaceholder}
                 aria-label="회원 검색"
                 className="h-9 w-80 font-medium"
               />
@@ -426,18 +436,23 @@ function MemberList({ config }: MembersAdminProps) {
           />
         </div>
       ) : (
-        <AdminTable
-          config={config}
-          rows={filteredRows}
-          page={page}
-          setPage={setPage}
-          onEdit={(row: ProfileRow) =>
-            navigate(`${MEMBERS_PATH}/${row.id}`, {
-              state: { listSearch: location.search },
-            })
-          }
-          onDelete={() => {}}
-        />
+        <div
+          aria-busy={list.isPlaceholderData}
+          className={list.isPlaceholderData ? "opacity-60" : undefined}
+        >
+          <AdminTable
+            config={config}
+            rows={rows}
+            page={page}
+            setPage={setPage}
+            onEdit={(row: ProfileRow) =>
+              navigate(`${MEMBERS_PATH}/${row.id}`, {
+                state: { listSearch: location.search },
+              })
+            }
+            onDelete={() => {}}
+          />
+        </div>
       )}
     </div>
   );
