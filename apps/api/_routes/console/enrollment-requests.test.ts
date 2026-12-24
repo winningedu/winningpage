@@ -254,6 +254,33 @@ describe("GET /api/console/enrollment-requests", () => {
     ).toEqual(["created_at", "id"]);
   });
 
+  test("1,001 requests made at the same instant come out once each, and names are counted across all of them", async () => {
+    const rows = Array.from({ length: 1001 }, (_, i) =>
+      pending(`r${String(i).padStart(4, "0")}`),
+    );
+    kit.state.rows.enrollment_changes = (f) => byDbOrder(rows, f);
+    kit.state.rows.profiles = (f) =>
+      matchRows(
+        rows.map((row, i) => ({
+          id: row.student_id,
+          name: i === 0 || i === 1000 ? "김하늘" : `이름${i}`,
+        })),
+        f,
+      );
+
+    const seen: Item[] = [];
+    for (let page = 1; page <= 21; page += 1) {
+      const r = await get({ page: String(page) });
+      expect(r.body).toMatchObject({ total: 1001, pageCount: 21 });
+      seen.push(...(r.body as { items: Item[] }).items);
+    }
+
+    expect(new Set(seen.map((item) => item.changeId)).size).toBe(1001);
+    expect(seen).toHaveLength(1001);
+    expect(seen[0]?.studentName).toBe("김*늘*");
+    expect(seen[1000]?.studentName).toBe("김*늘*");
+  });
+
   test("a page past the end is a 200 with no items and the real total", async () => {
     const r = await get({ page: "9" });
 
