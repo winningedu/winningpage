@@ -18,22 +18,25 @@ export async function searchTenantOptions(
     if (ids.length === 0) return fixed;
     return [
       ...fixed,
-      ...(await readTenantOptions({ ids: ids.join(",") }, signal)),
+      ...(await readTenantOptions({
+        searchParams: { ids: ids.join(",") },
+        signal,
+      })),
     ];
   }
   const fixed = matchesKeyword(HQ_OPTION.label, search.q) ? [HQ_OPTION] : [];
   const searchParams: Record<string, string> = search.q ? { q: search.q } : {};
-  return [...fixed, ...(await readTenantOptions(searchParams, signal))];
+  return [...fixed, ...(await readTenantOptions({ searchParams, signal }))];
 }
 
-// tenants 권한이 없는 관리자는 loadTenantOptions 처럼 빈 목록이다.
-async function readTenantOptions(
-  searchParams: Record<string, string>,
-  signal?: AbortSignal,
+// 엔진이 effect 안에서 명령형으로 부르는 로더라 react-query 없이 api 를 직접 쓴다.
+// tenants 권한이 없는 관리자는 예전 RLS 처럼 빈 목록이다.
+export async function readTenantOptions(
+  ...request: [options?: Parameters<typeof api.get>[1]]
 ) {
   try {
     const { items } = await api
-      .get("admin/tenant-options", { searchParams, signal })
+      .get("admin/tenant-options", ...request)
       .json(tenantOptionsSchema);
     return items.map((tenant) => ({ value: tenant.id, label: tenant.name }));
   } catch (error) {
