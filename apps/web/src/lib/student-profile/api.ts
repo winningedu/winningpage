@@ -10,6 +10,7 @@ import {
 } from "@winning/shared/student-profile/contract.js";
 import type { z } from "zod";
 import { ApiError, api } from "@/lib/http/client";
+import { currentEntry } from "@/lib/premium-entry/state";
 
 type StudentProfileInput = z.input<typeof studentProfileBody>;
 type PromoteInput = z.input<typeof studentPromoteBody>;
@@ -22,6 +23,9 @@ type PromoteResult =
 export async function fetchStudentName(
   signal?: AbortSignal,
 ): Promise<string | null> {
+  // 진입 중의 이름은 시작 응답의 것이다. 이 라우트는 컨설턴트 본인을 답한다.
+  const entry = currentEntry();
+  if (entry) return entry.studentName;
   const body = await api
     .get("student-profile/name", { signal })
     .json(studentNameResponse);
@@ -43,6 +47,8 @@ export function studentNameQuery(userId: string | null) {
 export async function saveStudentProfile(
   body: StudentProfileInput,
 ): Promise<WriteResult> {
+  // 진입 중에는 공용 프로필을 저장하지 않는다. 서비스 세션에는 요청 본문의 값이 그대로 들어간다.
+  if (currentEntry()) return { ok: true };
   try {
     await api.put("student-profile", { json: body });
     return { ok: true };
