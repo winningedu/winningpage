@@ -52,6 +52,14 @@ describe("프리미엄 사이트 라우터", () => {
     expect(premium).toEqual(
       expect.arrayContaining(["/login", "/login/kakao", "/terms", "/refund"]),
     );
+    // 비밀번호 찾기와 재설정(COM-008)은 그대로 둔다.
+    expect(premium).toEqual(
+      expect.arrayContaining([
+        "/login/find-id",
+        "/login/find-password",
+        "/login/reset-password",
+      ]),
+    );
   });
 
   it("서비스 안내 경로 6개는 서비스 화면으로 바로 넘긴다", () => {

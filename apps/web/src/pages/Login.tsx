@@ -21,6 +21,7 @@ import { KAKAO_COPY } from "@/lib/kakao/copy";
 import { safeRedirect } from "@/lib/safeRedirect";
 import { supabase } from "@/lib/supabase";
 import { loginFailureMessage } from "@/pages/login/failureMessage";
+import LoginLayout from "@/premium/LoginLayout";
 
 const LOGIN_TIMEOUT_MS = 12000;
 
@@ -165,8 +166,10 @@ export default function Login() {
 
   // width="login": 로그인만 콘텐츠 컬럼 460px(28.75rem) — 시안 실측.
   // 회원가입·약관 화면은 AuthLayout 기본값(400px)을 그대로 쓴다.
+  const Layout = site.features.premiumSite ? LoginLayout : AuthLayout;
+
   return (
-    <AuthLayout width="login">
+    <Layout width="login">
       {/* variant="login": 시안 실측 타입 스케일(390 24px w700 lh34 / 1920 36px w700 lh50,
           ls -0.02em)을 로그인에만 적용한다 — AuthTitle 기본값은 회원가입·약관 20여 화면이
           공유하므로 건드리지 않는다.
@@ -298,6 +301,6 @@ export default function Login() {
           </TextLinkButton>
         </p>
       )}
-    </AuthLayout>
+    </Layout>
   );
 }
