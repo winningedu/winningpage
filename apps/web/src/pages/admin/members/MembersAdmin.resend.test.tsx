@@ -1,7 +1,7 @@
 // 회원 상세 발송 이력의 프리미엄 발송 이름과 재발송(ADM-013).
 
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 vi.mock("@/config/site", () => ({
@@ -144,6 +144,18 @@ test("재발송하는 동안 두 번 눌리지 않고, 끝나면 이력을 다�
   expect(historyCalls()).toHaveLength(1);
   finish();
   await waitFor(() => expect(historyCalls()).toHaveLength(2));
+});
+
+test("화면이 버튼을 잠그기 전에 연달아 눌러도 한 번만 보낸다", async () => {
+  http.post.mockReturnValue(new Promise<void>(() => {}));
+  renderMembers(URL);
+  const button = await screen.findByRole("button", { name: "재발송" });
+  act(() => {
+    button.click();
+    button.click();
+  });
+  await screen.findByRole("button", { name: "재발송 중..." });
+  expect(http.post).toHaveBeenCalledTimes(1);
 });
 
 test("재발송이 실패하면 서버가 쓴 이유를 보이고 이력을 다시 읽는다", async () => {
