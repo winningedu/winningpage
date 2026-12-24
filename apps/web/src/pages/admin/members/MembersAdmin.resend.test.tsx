@@ -1,7 +1,7 @@
 // 회원 상세 발송 이력의 프리미엄 발송 이름과 재발송(ADM-013).
 
 import "@testing-library/jest-dom/vitest";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 vi.mock("@/config/site", () => ({
@@ -39,6 +39,7 @@ vi.mock("@/pages/admin/shared/AdminEngine", () => ({
 }));
 
 import { toast } from "@/components/ui/toast";
+import { ApiError } from "@/lib/http/client";
 import { renderMembers, routeApi } from "@/pages/admin/members/testHelpers";
 
 const KIM = {
@@ -90,4 +91,75 @@ test.each([
   });
   renderMembers("/admin/members/p-student/msg");
   expect(await screen.findByRole("cell", { name: label })).toBeInTheDocument();
+});
+
+const URL = "/admin/members/p-student/msg";
+const resendButtons = () => screen.queryAllByRole("button", { name: /재발송/ });
+const historyCalls = () =>
+  http.get.mock.calls.filter(
+    (call) => call[0] === "admin/members/p-student/messages",
+  );
+
+test("실패한 프리미엄 발송 행에만 재발송 버튼이 있다", async () => {
+  routeApi(http.get, {
+    "admin/members": { items: [KIM] },
+    "admin/members/p-student": KIM,
+    "admin/members/p-student/messages": {
+      items: [
+        log(1, "premiumReport"),
+        log(2, "premiumReport", "sent"),
+        log(3, "manualMessage"),
+      ],
+    },
+  });
+  renderMembers(URL);
+  await screen.findByText("본문 1");
+  expect(resendButtons()).toHaveLength(1);
+});
+
+test("수정 권한이 없으면 재발송 버튼이 없다", async () => {
+  renderMembers(URL, false);
+  await screen.findByText("본문 1");
+  expect(resendButtons()).toHaveLength(0);
+});
+
+test("재발송하는 동안 두 번 눌리지 않고, 끝나면 이력을 다시 읽는다", async () => {
+  let finish: () => void = () => {};
+  http.post.mockReturnValue(
+    new Promise<void>((resolve) => {
+      finish = resolve;
+    }),
+  );
+  renderMembers(URL);
+  const button = await screen.findByRole("button", { name: "재발송" });
+  fireEvent.click(button);
+  const pending = await screen.findByRole("button", {
+    name: "재발송 중...",
+  });
+  expect(pending).toBeDisabled();
+  fireEvent.click(pending);
+  expect(http.post.mock.calls).toEqual([
+    ["admin/members/p-student/messages/1/resend"],
+  ]);
+  expect(historyCalls()).toHaveLength(1);
+  finish();
+  await waitFor(() => expect(historyCalls()).toHaveLength(2));
+});
+
+test("재발송이 실패하면 서버가 쓴 이유를 보이고 이력을 다시 읽는다", async () => {
+  http.post.mockRejectedValue(
+    new ApiError({
+      status: 409,
+      code: "CONFLICT",
+      detail: "지금은 다시 보낼 수 없는 알림이에요.",
+    }),
+  );
+  renderMembers(URL);
+  fireEvent.click(await screen.findByRole("button", { name: "재발송" }));
+  await waitFor(() =>
+    expect(
+      document.querySelector('[data-slot="toast-description"]'),
+    ).toHaveTextContent("지금은 다시 보낼 수 없는 알림이에요."),
+  );
+  await waitFor(() => expect(historyCalls()).toHaveLength(2));
 });

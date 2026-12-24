@@ -95,6 +95,11 @@ export const fetchMemberRefunds = (id: string, signal?: AbortSignal) =>
 export const fetchMemberMessages = (id: string, signal?: AbortSignal) =>
   api.get(`${one(id)}/messages`, opts(signal)).json(memberMessagesSchema);
 
+/** 실패한 프리미엄 알림톡을 다시 보낸다. 성공은 본문 없는 204 다. */
+export const resendMemberMessage = async (id: string, logId: number) => {
+  await api.post(`${one(id)}/messages/${logId}/resend`);
+};
+
 export const fetchMemberConsults = (id: string, signal?: AbortSignal) =>
   api.get(`${one(id)}/consults`, opts(signal)).json(memberConsultsSchema);
 
