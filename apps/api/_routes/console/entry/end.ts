@@ -22,7 +22,7 @@ export const entryEnd = consoleFactory
   .post("/", guard, async (c) => {
     const { supabaseAdmin: admin } = c.var;
     const userId = c.var.user.id;
-    requireHomeroom(c.var.consoleActor);
+    requireHomeroom(c.var.consoleActor.kind);
     const { data: sessionId, error } = await admin.rpc("fn_premium_entry_end", {
       p_consultant: userId,
       p_ip: getClientIp({ headers: nodeHeaders(c) }),
