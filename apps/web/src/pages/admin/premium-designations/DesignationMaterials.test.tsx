@@ -257,3 +257,14 @@ test("보기 권한이면 내려받기만 있고 올리기와 지우기가 없�
   expect(screen.queryByLabelText("학교 안내문 파일")).toBeNull();
   expect(screen.queryByLabelText("1학기 중간고사 결과 상담 파일")).toBeNull();
 });
+
+test("이전 학년도를 고르면 그 학년도의 현황을 읽는다", async () => {
+  on("GET", `${SUMMARY}?schoolYear=2025`, summary(2025, {}));
+  on("GET", `${SUMMARY}?schoolYear=2026`, summary(2026, made));
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "이전 학년도" }));
+  expect(await screen.findByText("2025학년도")).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "다음 학년도" }));
+  expect(await screen.findByText("2026학년도")).toBeInTheDocument();
+});
