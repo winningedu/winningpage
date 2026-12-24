@@ -2,7 +2,7 @@
 // 날짜는 지정 기록의 시간대로 센다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { addDaysYmd } from "@winning/core/time/day.js";
+import { addDaysYmd, ymdIn } from "@winning/core/time/day.js";
 import { localDateTimeIn } from "@winning/core/time/localDateTime.js";
 import { fetchAllRows } from "#api/_lib/console/paging.js";
 import { must, mustRead } from "#api/_lib/db/must.js";
@@ -23,7 +23,7 @@ const NOTICE_HOUR = "10";
 
 /** 현지 날짜는 UTC 날짜와 하루까지 어긋난다. DB 에서는 그 종료일만 먼저 거른다. */
 function candidateEndDates(now: Date): string[] {
-  const today = now.toISOString().slice(0, 10);
+  const today = ymdIn(now, "UTC");
   return NOTICE_DAYS.flatMap((days) =>
     [-1, 0, 1].map((shift) => addDaysYmd(today, days + shift)),
   );
