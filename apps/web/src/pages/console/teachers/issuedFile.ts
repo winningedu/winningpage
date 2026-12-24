@@ -38,7 +38,11 @@ export async function downloadIssuedFile(rows: IssuedRow[]): Promise<void> {
     XLSX.utils.aoa_to_sheet(issuedSheet(rows)),
     "발급 계정",
   );
-  const bytes = XLSX.write(book, { type: "array", bookType: "xlsx" });
+  const bytes = XLSX.write(book, {
+    type: "array",
+    bookType: "xlsx",
+    compression: true,
+  });
   const url = URL.createObjectURL(new Blob([bytes], { type: XLSX_TYPE }));
   const link = document.createElement("a");
   link.href = url;

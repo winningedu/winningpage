@@ -101,5 +101,5 @@ export async function downloadEnrollmentXlsx(
     XLSX.utils.aoa_to_sheet(grid),
     "이용현황",
   );
-  XLSX.writeFile(workbook, enrollmentFileName(asOf));
+  XLSX.writeFile(workbook, enrollmentFileName(asOf), { compression: true });
 }

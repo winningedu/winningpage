@@ -10,7 +10,11 @@ export function triggerXlsxDownload(
   workbook: XLSX.WorkBook,
   fileName: string,
 ): void {
-  const wbout = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+  const wbout = XLSX.write(workbook, {
+    bookType: "xlsx",
+    type: "array",
+    compression: true,
+  });
   const blob = new Blob([wbout], { type: "application/octet-stream" });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
