@@ -6303,6 +6303,7 @@ export type Database = {
           id: string;
           item: string | null;
           kind: string;
+          round_id: string | null;
           size_bytes: number;
           storage_path: string;
           student_id: string;
@@ -6317,6 +6318,7 @@ export type Database = {
           id?: string;
           item?: string | null;
           kind: string;
+          round_id?: string | null;
           size_bytes: number;
           storage_path: string;
           student_id: string;
@@ -6330,12 +6332,20 @@ export type Database = {
           id?: string;
           item?: string | null;
           kind?: string;
+          round_id?: string | null;
           size_bytes?: number;
           storage_path?: string;
           student_id?: string;
           uploaded_by?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "premium_materials_round_id_fkey";
+            columns: ["round_id"];
+            isOneToOne: false;
+            referencedRelation: "premium_rounds";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "premium_materials_student_id_fkey";
             columns: ["student_id"];
@@ -11840,6 +11850,37 @@ export type Database = {
           order_name: string;
         }[];
       };
+      fn_premium_actor_audit: {
+        Args: {
+          p_action: string;
+          p_actor: string;
+          p_as_teacher: boolean;
+          p_ip: string;
+          p_meta: Json;
+          p_student: string;
+          p_tenant: string;
+        };
+        Returns: undefined;
+      };
+      fn_premium_add_material: {
+        Args: {
+          p_actor: string;
+          p_file_name: string;
+          p_format: string;
+          p_ip: string;
+          p_item: string;
+          p_kind: string;
+          p_round: string;
+          p_size_bytes: number;
+          p_storage_path: string;
+          p_student: string;
+        };
+        Returns: {
+          created: boolean;
+          material_id: string;
+          notification_ids: string[];
+        }[];
+      };
       fn_premium_audit: {
         Args: {
           p_action: string;
@@ -11878,6 +11919,10 @@ export type Database = {
         Returns: string;
       };
       fn_premium_in_period: { Args: { p_student: string }; Returns: boolean };
+      fn_premium_is_assigned: {
+        Args: { p_consultant: string; p_student: string };
+        Returns: boolean;
+      };
       fn_premium_notify: {
         Args: {
           p_content: string;

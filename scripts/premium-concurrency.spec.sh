@@ -200,3 +200,38 @@ race "$(delete_account "$p")" "$(designate "$s" "'$p'")"
 expect '학부모 탈퇴 중의 지정' "$second_status" ok
 expect '탈퇴한 학부모의 지정 알림' "$(notified "$p" N-01)" 0
 expect '학생의 지정 알림' "$(notified "$s" N-01)" 1
+
+# 자료, 학생 계정 진입, 상담 요청을 쓰는 함수.
+sql "insert into public.admin_members (profile_id, status) values ('$admin', 'active')" >/dev/null
+
+round_of() {
+  sql "insert into public.premium_rounds (student_id, school_year, item, round, status)
+    values ('$1', 2026, '수학', 1, '등록') returning id"
+}
+add_material() {
+  echo "select * from public.fn_premium_add_material('$admin', null, '$1', '정기', '$2', '수학', 'a.pdf', 'race/$run/$3', 10, 'pdf')"
+}
+count_of() { sql "select count(*) from $1"; }
+
+s=$(student material_twice)
+sql "$(designate "$s")" >/dev/null
+r=$(round_of "$s")
+race "$(add_material "$s" "$r" twice)" "$(add_material "$s" "$r" twice)"
+expect '같은 저장 경로 동시 등록의 둘째' "$second_status" ok
+expect '자료 행' "$(count_of "public.premium_materials where student_id = '$s'")" 1
+expect '자료 알림 행' "$(count_of "public.premium_notifications where student_id = '$s' and notification_id = 'N-06'")" 1
+expect '자료 등록 로그' "$(count_of "public.admin_access_logs where target_id = '$s' and action = 'premium_material_upload'")" 1
+
+release_round() { echo "update public.premium_rounds set status = '해제' where id = '$1'"; }
+s=$(student round_released)
+sql "$(designate "$s")" >/dev/null
+r=$(round_of "$s")
+race "$(release_round "$r")" "$(add_material "$s" "$r" released)"
+expect '회차 해제 중의 자료 등록' "$second_status" WC190
+expect '해제된 회차의 새 자료' "$(count_of "public.premium_materials where student_id = '$s'")" 0
+
+s=$(student round_add_first)
+sql "$(designate "$s")" >/dev/null
+r=$(round_of "$s")
+race "$(add_material "$s" "$r" first)" "$(release_round "$r")"
+expect '자료 등록 중의 회차 해제는 기다렸다 된다' "$second_status" ok
