@@ -52,6 +52,7 @@ import {
   memberPatchBody,
   memberTenantBody,
 } from "@winning/shared/members/detail.js";
+import { enrollmentRpcProblem } from "#api/_lib/console/enrollmentErrors.js";
 import { admin, userClient } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
@@ -371,6 +372,10 @@ export const membersDetail = adminFactory
             "회원 관리 수정 권한이 없습니다.",
             PROBLEM_CODE.FORBIDDEN,
           );
+        }
+        if (error.code === "WC196" || error.code === "WC197") {
+          const problem = enrollmentRpcProblem(error);
+          if (problem) throw problem;
         }
         if (error.message === "tenant_not_found") {
           throw new ProblemError(
