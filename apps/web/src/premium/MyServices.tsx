@@ -1,7 +1,10 @@
 // 학생과 계약 학부모의 MY서비스(MY-001, MY-003, MY-004). 상태, 리포트, 남은 날수는 서버가 준 값을 그대로 쓴다.
 
 import { PREMIUM_ACCESS_CODE } from "@winning/shared/premium/access.js";
-import type { PremiumMyServices } from "@winning/shared/premium/myServices.js";
+import type {
+  PremiumMyServices,
+  PremiumReport,
+} from "@winning/shared/premium/myServices.js";
 import type { ServiceProgress } from "@winning/shared/premium/serviceProgress.js";
 import { Link } from "react-router";
 import { ddayLabel } from "@/components/premium-overview/ddayLabel";
@@ -24,6 +27,8 @@ import ByChild from "@/premium/ByChild";
 import { reportPath } from "@/premium/reportPath";
 
 const CARD_CLASS = "rounded-[1.25rem] bg-white p-5 shadow-sm";
+
+const NAMES = Object.fromEntries(SERVICE_NAMES);
 
 const DESIGN: Record<ServiceProgress, string> = {
   not_started: "작성 전",
@@ -59,6 +64,56 @@ function Renewal({ sentBefore }: { sentBefore: boolean }) {
   );
 }
 
+function ReportLink({
+  report,
+  parentOfId,
+}: {
+  report: PremiumReport;
+  parentOfId: string | undefined;
+}) {
+  const path = reportPath(report, parentOfId);
+  return path ? (
+    <Link to={path} className="font-semibold underline">
+      보기
+    </Link>
+  ) : (
+    "학생 계정에서 볼 수 있어요"
+  );
+}
+
+/** 표와 같은 목록을 그대로 그린다. 따로 읽지 않아 어긋날 수 없다. */
+function History({
+  reports,
+  parentOfId,
+}: {
+  reports: PremiumReport[];
+  parentOfId: string | undefined;
+}) {
+  return (
+    <section aria-label="리포트 이력" className={CARD_CLASS}>
+      <h2 className="font-bold text-[#0f1e4a]">리포트 이력</h2>
+      {reports.length === 0 ? (
+        <p>아직 완성한 리포트가 없어요</p>
+      ) : (
+        <ul className="divide-y">
+          {reports.map((report) => (
+            <li
+              key={`${report.service}:${report.id}`}
+              className="flex items-center gap-3 py-2"
+            >
+              <span className="font-semibold">{NAMES[report.service]}</span>
+              <span className="grow text-sm text-[#4b5565]">
+                {new Date(report.completedAt).toLocaleDateString("ko-KR")}
+              </span>
+              <ReportLink report={report} parentOfId={parentOfId} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function ServiceTable({
   progress,
   reports,
@@ -81,21 +136,16 @@ function ServiceTable({
         {SERVICE_NAMES.map(([key, name]) => {
           // 최신순이라 처음 것이 가장 새 리포트다.
           const report = reports.find(({ service }) => service === key);
-          const path = report && reportPath(report, parentOfId);
           return (
             <TableRow key={key}>
               <TableHead scope="row">{name}</TableHead>
               <TableCell>{DESIGN[progress[key]]}</TableCell>
               <TableCell>{EVALUATION[progress[key]]}</TableCell>
               <TableCell>
-                {!report ? (
-                  "준비 중"
-                ) : path ? (
-                  <Link to={path} className="font-semibold underline">
-                    보기
-                  </Link>
+                {report ? (
+                  <ReportLink report={report} parentOfId={parentOfId} />
                 ) : (
-                  "학생 계정에서 볼 수 있어요"
+                  "준비 중"
                 )}
               </TableCell>
             </TableRow>
@@ -168,6 +218,7 @@ function Records({ parentOfId }: { parentOfId?: string }) {
           학습 기록은 학생의 선택 동의가 있을 때 볼 수 있어요
         </p>
       )}
+      {reports && <History reports={reports} parentOfId={parentOfId} />}
     </div>
   );
 }

@@ -132,7 +132,9 @@ describe("프리미엄 MY서비스", () => {
     renderScreen();
     expect(await screen.findByText("2026-01-02 ~ 2026-05-31")).toBeVisible();
     expect(screen.getByText("2 / 6")).toBeVisible();
-    expect(screen.getAllByRole("link", { name: "보기" })).toHaveLength(2);
+    expect(
+      within(screen.getByRole("table")).getAllByRole("link", { name: "보기" }),
+    ).toHaveLength(2);
     expect(screen.queryByText(/등급|실시간/)).toBeNull();
   });
 
@@ -316,5 +318,73 @@ describe("프리미엄 MY서비스", () => {
       "premium/my-services?studentId=child-1",
       expect.anything(),
     );
+  });
+});
+
+const history = async () =>
+  within(await screen.findByRole("region", { name: "리포트 이력" }));
+
+describe("리포트 이력(MY-005)", () => {
+  const at = (service: string, id: string, completedAt: string) => ({
+    service,
+    id,
+    completedAt,
+  });
+
+  beforeEach(() => {
+    mine = data({
+      reports: [
+        at("performance", "p1", "2026-03-03T00:00:00Z"),
+        at("diagnosis", "d2", "2026-03-02T00:00:00Z"),
+        at("diagnosis", "d1", "2026-03-01T00:00:00Z"),
+      ],
+    });
+  });
+
+  it("완료한 리포트를 받은 순서(최신순)로 서비스와 날짜와 함께 보인다", async () => {
+    renderScreen();
+    const items = (await history()).getAllByRole("listitem");
+    expect(
+      items.map((item) => [
+        item.textContent,
+        within(item).getByRole("link").getAttribute("href"),
+      ]),
+    ).toEqual([
+      ["수행평가2026. 3. 3.보기", "/app/performance/reports/p1"],
+      ["학습진단2026. 3. 2.보기", "/learning-diagnosis/report/d2"],
+      ["학습진단2026. 3. 1.보기", "/learning-diagnosis/report/d1"],
+    ]);
+  });
+
+  it("표의 보기는 이력에 있는 그 서비스의 가장 새 리포트와 같다", async () => {
+    renderScreen();
+    const items = (await history()).getAllByRole("listitem");
+    for (const name of ["학습진단", "수행평가"]) {
+      const newest = items.find((item) => item.textContent?.startsWith(name));
+      expect((await row(name)).getByRole("link").getAttribute("href")).toBe(
+        within(newest as HTMLElement)
+          .getByRole("link")
+          .getAttribute("href"),
+      );
+    }
+  });
+
+  it("학부모에게 화면이 없는 서비스의 이력은 학생 계정을 안내한다", async () => {
+    state.memberType = "parent";
+    renderScreen();
+    const items = (await history()).getAllByRole("listitem");
+    expect(items[0]).toHaveTextContent("학생 계정에서 볼 수 있어요");
+    expect(within(items[1] as HTMLElement).getByRole("link")).toHaveAttribute(
+      "href",
+      "/mypage/children/child-1/report/diagnosis/d2",
+    );
+  });
+
+  it("완료한 리포트가 없으면 한 줄로 알린다", async () => {
+    mine = data({ reports: [] });
+    renderScreen();
+    expect(
+      (await history()).getByText("아직 완성한 리포트가 없어요"),
+    ).toBeVisible();
   });
 });
