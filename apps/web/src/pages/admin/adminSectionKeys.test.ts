@@ -55,7 +55,23 @@ describe("ADMIN_SERVER_PAGINATE_SECTION_KEYS", () => {
 
 describe("ADMIN_SECTION_KEYS", () => {
   // 설정이 없는 키에 라우트가 생기면 그 화면이 던지고, 권한이 그것뿐인 직원이 그리로 보내진다.
-  test("화면 설정이 없는 premiumDesignations 는 라우트 키에 없다", () => {
-    expect(ADMIN_SECTION_KEYS).not.toContain("premiumDesignations");
+  test("premiumDesignations 는 라우트 키와 custom 화면 설정이 있다", () => {
+    expect(ADMIN_SECTION_KEYS).toContain("premiumDesignations");
+    expect(memberConfigs.premiumDesignations).toMatchObject({
+      title: "프리미엄 회원 지정",
+      custom: true,
+      customComponentKey: "premiumDesignations",
+    });
+  });
+
+  test("접근 로그 화면은 지정 메뉴를 이름으로 보여 준다", () => {
+    const column = adminSettingsConfigs.adminAccessLogs?.columns?.find(
+      (c) => c.key === "resource_key",
+    );
+    expect(column).toMatchObject({
+      options: expect.arrayContaining([
+        { value: "premiumDesignations", label: "프리미엄 회원 지정" },
+      ]),
+    });
   });
 });
