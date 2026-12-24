@@ -5,11 +5,11 @@ import { useStudentSearch } from "@/pages/admin/premium-designations/api";
 import { ActionButton, Field } from "@/pages/admin/shared/formFields";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 
-const SEARCH_DEBOUNCE_MS = 300;
-
 interface StudentPickerProps {
   onPick: (student: DesignationStudentList["items"][number]) => void;
 }
+
+const SEARCH_DEBOUNCE_MS = 300;
 
 export default function StudentPicker({ onPick }: StudentPickerProps) {
   const [keyword, setKeyword] = useState("");
