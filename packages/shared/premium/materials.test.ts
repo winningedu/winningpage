@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { PREMIUM_GUIDE_ITEM } from "#shared/premium/items.js";
 import {
   premiumMaterialCreateSchema,
   premiumUploadUrlRequestSchema,
@@ -13,8 +14,23 @@ const roundId = "11111111-1111-4111-8111-111111111111";
 const accepts = (value: object) =>
   premiumMaterialCreateSchema.safeParse({ ...body, ...value }).success;
 
+describe("premiumMaterialCreateSchema 의 항목", () => {
+  test("안내문은 안내문 항목 값만 받는다", () => {
+    const guide = { kind: "안내문", roundId: null };
+    expect(PREMIUM_GUIDE_ITEM).toBe("학교");
+    expect(accepts({ ...guide, item: PREMIUM_GUIDE_ITEM })).toBe(true);
+    expect(accepts({ ...guide, item: "수시면접" })).toBe(false);
+  });
+
+  test("정기와 옵션은 안내문 항목 값을 받지 않는다", () => {
+    for (const kind of ["정기", "옵션"])
+      expect(accepts({ kind, item: PREMIUM_GUIDE_ITEM, roundId })).toBe(false);
+    expect(accepts({ kind: "옵션", item: "수시면접", roundId })).toBe(true);
+  });
+});
+
 describe("자료 파일 이름", () => {
-  const report = { kind: "옵션", item: "수시면접", roundId };
+  const guide = { kind: "안내문", roundId: null, item: PREMIUM_GUIDE_ITEM };
   const uploadUrl = (fileName: string) =>
     premiumUploadUrlRequestSchema.safeParse({ fileName }).success;
 
@@ -24,13 +40,13 @@ describe("자료 파일 이름", () => {
     0x200f, 0x061c, 0x2f, 0x5c,
   ])("문자 코드 %d 가 든 이름은 거절한다", (code) => {
     const fileName = `a${String.fromCharCode(code)}b.pdf`;
-    expect(accepts({ ...report, fileName })).toBe(false);
+    expect(accepts({ ...guide, fileName })).toBe(false);
     expect(uploadUrl(fileName)).toBe(false);
   });
 
   test("풀어 쓴(NFD) 한글 이름은 받는다", () => {
     const fileName = "면접 안내 (최종).pdf".normalize("NFD");
-    expect(accepts({ ...report, fileName })).toBe(true);
+    expect(accepts({ ...guide, fileName })).toBe(true);
     expect(uploadUrl(fileName)).toBe(true);
   });
 });

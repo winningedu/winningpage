@@ -1,6 +1,9 @@
 // 프리미엄 자료함의 항목. item 은 DB(premium_rounds, premium_materials)와 알림, 감사 기록에 남는 값이다.
 // 회차 번호는 rounds 의 순번(1부터)이고 값은 그 회차의 화면 이름이다.
 
+/** 안내문은 리포트 항목에 매이지 않아 이 값 하나를 쓴다. 알림에 "학교 안내문"으로 보인다. */
+export const PREMIUM_GUIDE_ITEM = "학교";
+
 export const PREMIUM_ITEMS = [
   {
     item: "내신결과 상담",

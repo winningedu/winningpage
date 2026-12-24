@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { keywordParam } from "#shared/common/keyword.js";
-import { PREMIUM_ITEMS } from "#shared/premium/items.js";
+import { PREMIUM_GUIDE_ITEM, PREMIUM_ITEMS } from "#shared/premium/items.js";
 
 type Extension = keyof typeof PREMIUM_MIME_BY_EXT;
 
@@ -37,12 +37,15 @@ const fileNameSchema = z
     "파일 이름을 확인해 주십시오.",
   );
 
-/** POST / 본문(올리기 완료). 안내문만 회차가 없고, 리포트는 항목의 종류를 따른다. */
+/** POST / 본문(올리기 완료). 안내문만 회차가 없고, 안내문 항목 값을, 리포트는 항목과 그 종류를 받는다. */
 export const premiumMaterialCreateSchema = z
   .object({
     studentId: z.guid(),
     kind: kindSchema,
-    item: z.enum(PREMIUM_ITEMS.map((entry) => entry.item)),
+    item: z.enum([
+      PREMIUM_GUIDE_ITEM,
+      ...PREMIUM_ITEMS.map((entry) => entry.item),
+    ]),
     roundId: z.guid().nullable(),
     fileName: fileNameSchema,
     tempName: z.string().max(255),
@@ -53,8 +56,11 @@ export const premiumMaterialCreateSchema = z
   })
   .refine(
     ({ kind, item }) =>
-      kind === "안내문" ||
-      PREMIUM_ITEMS.some((entry) => entry.item === item && entry.kind === kind),
+      kind === "안내문"
+        ? item === PREMIUM_GUIDE_ITEM
+        : PREMIUM_ITEMS.some(
+            (entry) => entry.item === item && entry.kind === kind,
+          ),
     { path: ["kind"], message: "항목의 종류를 확인해 주십시오." },
   );
 

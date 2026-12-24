@@ -269,7 +269,7 @@ describe("올리기 완료", () => {
   test.each([
     ["형식이 아닌 임시 이름", { tempName: "../a.pdf" }],
     ["원래 이름의 확장자가 임시 이름과 다름", { fileName: "결과.png" }],
-    ["안내문에 회차", { kind: "안내문" }],
+    ["안내문에 회차", { kind: "안내문", item: "학교" }],
     ["정기에 회차 없음", { roundId: null }],
     ["항목의 종류와 다른 kind", { kind: "옵션" }],
     ["상수에 없는 item", { item: "결과.pdf" }],
@@ -293,7 +293,11 @@ describe("올리기 완료", () => {
   ])("%s 은 임시 파일을 지우고 거절한다", async (_label, content) => {
     setup();
     storage.put(TMP, { name: NAME, body: content });
-    const res = await complete({ kind: "안내문", roundId: null });
+    const res = await complete({
+      kind: "안내문",
+      item: "학교",
+      roundId: null,
+    });
     expect(res.status).toBe(400);
     expect(storage.names(TMP)).toEqual([]);
     expect(storage.names(BUCKET)).toEqual([]);

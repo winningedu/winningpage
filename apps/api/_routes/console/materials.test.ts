@@ -33,7 +33,7 @@ const PATH = `${STUDENT}/${UUID}.pdf`;
 const BODY = {
   studentId: STUDENT,
   kind: "안내문",
-  item: "수시면접",
+  item: "학교",
   roundId: null,
   fileName: "면접 안내.pdf",
   tempName: NAME,
