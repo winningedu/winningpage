@@ -8,8 +8,11 @@ import { mapBounded } from "@winning/core/concurrency/mapBounded.js";
 import {
   type ActiveYearInput,
   activeYearSchema,
+  GUIDELINES_PAGE_SIZE,
   type GuidelinesBulkInput,
   guidelinesBulkSchema,
+  guidelinesCountSchema,
+  guidelinesRowsSchema,
   RESULTS_BULK_MAX_ITEMS,
   RESULTS_PAGE_SIZE,
   type ResultsBulkInput,
@@ -35,6 +38,7 @@ import { ApiError, api } from "@/lib/http/client";
 import { withDedupedKeys } from "@/lib/reactKeys";
 import { pad2, triggerXlsxDownload } from "@/lib/xlsx/download";
 import { chunkItemsBySize } from "@/pages/admin/admission/chunkItems";
+import { sectionKeys } from "@/pages/admin/engine/api";
 import {
   AdminChunkError,
   reportAdminError,
@@ -46,7 +50,6 @@ import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminLineSkeleton } from "@/pages/admin/shared/skeletons/AdminLineSkeleton";
 
 interface AdmissionListSummaryProps {
-  rows: Record<string, unknown>[];
   onReload?: (() => void) | undefined;
 }
 
@@ -85,15 +88,7 @@ function messageOrSelf(error: unknown): unknown {
 //
 // ⚠ 자유 입력의 대가, 데이터 없는 연도를 공개로 지정하면 공개
 // 페이지가 통째로 빈 화면이 된다(team-lead 지적, 2026-08-06). 저장
-// 직전에 그 연도의 행 수를 이 컴포넌트가 이미 들고 있는 rows(목록
-// 조회가 이미 전체 행을 가져온다, PAGE_SIZE는 화면 표시에만 쓰이는
-// 클라이언트 슬라이스, loadRows의 select('*')엔 .range()가 없다.
-// config.serverPaginate를 켠 탭만 예외로 서버에서 페이지 단위로 끊어
-// 받는데, admissionGuidelines는 그 탭이 아니라 전제가 그대로 유효하다)에서
-// 세어 0이면 확인을 받는다. 검증을 admissionSettings.js에 넣지
-// 않은 이유는 그 함수가 설정 저장만 하는 게 책임이고, 리소스 테이블
-// 행 수를 아는 건 호출부(이 파일)의 책임이라고 team-lead가 판단했기
-// 때문이다.
+// 직전에 그 연도의 행 수를 서버에서 세어 0이면 확인을 받는다.
 //
 // admissionGuidelines.ListSummary의 실제 진입점. 연도 표시, 변경(기존
 // AdmissionActiveYearSummary, 안 건드림)과 엑셀 일괄 왕복 패널(신규
@@ -101,14 +96,11 @@ function messageOrSelf(error: unknown): unknown {
 // "연도 표시+입력+버튼+다운로드+업로드"가 뒤섞여 복잡해진다는 판단
 // (설계 문서 §2). onReload는 AdminForm의 loadRows를 그대로 받아
 // 엑셀 적용 후 목록을 재조회하는 데 쓴다.
-export function AdmissionListSummary({
-  rows,
-  onReload,
-}: AdmissionListSummaryProps) {
+export function AdmissionListSummary({ onReload }: AdmissionListSummaryProps) {
   return (
     <>
-      <AdmissionActiveYearSummary rows={rows} />
-      <AdmissionBulkXlsxPanel rows={rows} onReload={onReload} />
+      <AdmissionActiveYearSummary />
+      <AdmissionBulkXlsxPanel onReload={onReload} />
     </>
   );
 }
@@ -119,9 +111,40 @@ const activeYearQuery = queryOptions({
     api.get("admin/admission/active-year", { signal }).json(activeYearSchema),
 });
 
-function AdmissionActiveYearSummary({
-  rows,
-}: Pick<AdmissionListSummaryProps, "rows">) {
+// 키를 섹션 밑에 둬서 저장, 삭제, 엑셀 적용 뒤 목록과 함께 다시 센다.
+const guidelinesCount = (year?: number) =>
+  queryOptions({
+    queryKey: [
+      ...sectionKeys.section("admissionGuidelines"),
+      "count",
+      year ?? "all",
+    ],
+    queryFn: ({ signal }) =>
+      api
+        .get("admin/admission/guidelines/count", {
+          searchParams: year === undefined ? {} : { year },
+          signal,
+        })
+        .json(guidelinesCountSchema),
+  });
+
+// 엑셀 내려받기와 업로드 비교가 쓰는 전체 행. 매번 새로 읽는다.
+async function readAllGuidelines() {
+  const all: Record<string, unknown>[] = [];
+  let size = GUIDELINES_PAGE_SIZE;
+  while (size === GUIDELINES_PAGE_SIZE) {
+    const { items } = await api
+      .get("admin/admission/guidelines/rows", {
+        searchParams: { offset: all.length },
+      })
+      .json(guidelinesRowsSchema);
+    all.push(...items);
+    size = items.length;
+  }
+  return all;
+}
+
+function AdmissionActiveYearSummary() {
   const queryClient = useQueryClient();
   const yearQuery = useQuery(activeYearQuery);
   const activeYear = yearQuery.data?.year ?? null;
@@ -155,10 +178,10 @@ function AdmissionActiveYearSummary({
   });
   const saving = save.isPending;
 
-  const activeYearCount = activeYear
-    ? (rows || []).filter((row) => Number(row.admission_year) === activeYear)
-        .length
-    : 0;
+  const activeYearCount = useQuery({
+    ...guidelinesCount(activeYear ?? undefined),
+    enabled: activeYear !== null,
+  }).data?.total;
 
   async function handleChangeYear() {
     const year = Number(draftYear);
@@ -168,9 +191,19 @@ function AdmissionActiveYearSummary({
       return;
     }
 
-    const matchCount = (rows || []).filter(
-      (row) => Number(row.admission_year) === year,
-    ).length;
+    let matchCount: number;
+    try {
+      ({ total: matchCount } = await queryClient.fetchQuery({
+        ...guidelinesCount(year),
+        staleTime: 0,
+      }));
+    } catch (error) {
+      reportAdminError(
+        "공개 연도 저장 실패",
+        error instanceof Error ? error : null,
+      );
+      return;
+    }
     if (matchCount === 0) {
       const proceed = await confirmAdmin({
         title: "그래도 지정하시겠습니까?",
@@ -198,7 +231,7 @@ function AdmissionActiveYearSummary({
             현재 공개 연도:{" "}
             <span className="text-blue-600">{activeYear}학년도</span>
             {" \u00B7 "}
-            {activeYearCount}개교
+            {activeYearCount ?? "-"}개교
           </>
         )}
       </div>
@@ -295,7 +328,7 @@ const BULK_XLSX_RAW_CATEGORY_KEYS = Object.keys(HWP_SECTION_JSON_KEYS);
 // JSON.stringify({ items }) 크기를 이 값 이하로 나눠 보낸다.
 const GUIDELINES_APPLY_MAX_BYTES = 3 * 1024 * 1024;
 
-function AdmissionBulkXlsxPanel({ rows, onReload }: AdmissionListSummaryProps) {
+function AdmissionBulkXlsxPanel({ onReload }: AdmissionListSummaryProps) {
   // view 권한이면 엑셀 업로드와 적용을 그리지 않는다. 다운로드는 읽기라 남긴다.
   const canEdit = useCanEditSection();
   const [exportTruncatedCells, setExportTruncatedCells] = useState<
@@ -322,10 +355,21 @@ function AdmissionBulkXlsxPanel({ rows, onReload }: AdmissionListSummaryProps) {
   });
   const [applying, setApplying] = useState(false);
 
-  const totalRows = (rows || []).length;
+  const totalRows = useQuery(guidelinesCount()).data?.total;
+  const readRows = useMutation({ mutationFn: readAllGuidelines });
 
-  function handleDownload() {
-    const { workbook, truncatedCells } = exportAdmissionRowsToXlsx(rows || []);
+  async function handleDownload() {
+    let rows: Record<string, unknown>[];
+    try {
+      rows = await readRows.mutateAsync();
+    } catch (error) {
+      reportAdminError(
+        "엑셀 다운로드 실패",
+        error instanceof Error ? error : null,
+      );
+      return;
+    }
+    const { workbook, truncatedCells } = exportAdmissionRowsToXlsx(rows);
     setExportTruncatedCells(truncatedCells);
     const today = new Date();
     const fileName = `모집요강_전체_${today.getFullYear()}${pad2(today.getMonth() + 1)}${pad2(today.getDate())}.xlsx`;
@@ -334,9 +378,9 @@ function AdmissionBulkXlsxPanel({ rows, onReload }: AdmissionListSummaryProps) {
     }
   }
 
-  function buildExistingRowsMap() {
+  function buildExistingRowsMap(rows: Record<string, unknown>[]) {
     const map = new Map();
-    (rows || []).forEach((row) => {
+    rows.forEach((row) => {
       const key = `${row.admission_year}::${row.university_key}`;
       const value: Record<string, unknown> = { id: row.id };
       Object.values(HWP_SECTION_JSON_KEYS).forEach((jsonColumn) => {
@@ -361,10 +405,10 @@ function AdmissionBulkXlsxPanel({ rows, onReload }: AdmissionListSummaryProps) {
     setExpandedGroups({});
 
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       try {
         const workbook = XLSX.read(reader.result, { type: "array" });
-        const existingRows = buildExistingRowsMap();
+        const existingRows = buildExistingRowsMap(await readRows.mutateAsync());
         const result = parseAdmissionRowsFromXlsx(workbook, existingRows);
         setParseResult(result);
       } catch (err) {
@@ -442,8 +486,11 @@ function AdmissionBulkXlsxPanel({ rows, onReload }: AdmissionListSummaryProps) {
             size="lg"
             type="button"
             onClick={handleDownload}
+            disabled={readRows.isPending}
           >
-            {`엑셀 다운로드 (전체 ${totalRows}행)`}
+            {readRows.isPending
+              ? "읽는 중…"
+              : `엑셀 다운로드 (전체 ${totalRows ?? "-"}행)`}
           </Button>
           {canEdit && (
             <>
@@ -452,6 +499,7 @@ function AdmissionBulkXlsxPanel({ rows, onReload }: AdmissionListSummaryProps) {
                 size="lg"
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
+                disabled={readRows.isPending}
               >
                 엑셀 업로드
               </Button>
@@ -460,6 +508,7 @@ function AdmissionBulkXlsxPanel({ rows, onReload }: AdmissionListSummaryProps) {
                 type="file"
                 accept=".xlsx"
                 onChange={handleFileChange}
+                disabled={readRows.isPending}
                 className="hidden"
                 aria-label="모집요강 xlsx 파일 선택"
               />

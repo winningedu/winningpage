@@ -52,6 +52,7 @@ vi.mock("@/lib/admissionResultsBulkXlsx", () => ({
   parseAdmissionResultRowsFromXlsx: mocks.parseResults,
 }));
 
+import { exportAdmissionRowsToXlsx } from "@/lib/admissionBulkXlsx";
 import { ApiError } from "@/lib/http/client";
 import {
   AdmissionListSummary,
@@ -61,6 +62,30 @@ import { AdminChunkError } from "@/pages/admin/shared/adminErrors";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
 
 const YEAR_PATH = "admin/admission/active-year";
+const GUIDELINES_COUNT_PATH = "admin/admission/guidelines/count";
+const GUIDELINES_ROWS_PATH = "admin/admission/guidelines/rows";
+
+/** 연도 조회에는 year 를, 모집요강 조회에는 rows 를 돌려준다 */
+function stubGuidelines(year: number, rows: Record<string, unknown>[] = []) {
+  mocks.get.mockImplementation(
+    (
+      path: string,
+      opts?: { searchParams?: { year?: number; offset?: number } },
+    ) => {
+      const { year: wanted, offset = 0 } = opts?.searchParams ?? {};
+      if (path === GUIDELINES_COUNT_PATH) {
+        return reply({
+          total: rows.filter((r) => !wanted || r.admission_year === wanted)
+            .length,
+        });
+      }
+      if (path === GUIDELINES_ROWS_PATH) {
+        return reply({ items: rows.slice(offset, offset + 20) });
+      }
+      return reply({ year });
+    },
+  );
+}
 
 /** ky 응답처럼 .json(schema)로 읽는 가짜 응답 */
 function reply(body: unknown) {
@@ -96,6 +121,10 @@ function wrap(ui: React.ReactElement, canEdit = true) {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(exportAdmissionRowsToXlsx).mockReturnValue({
+    workbook: {},
+    truncatedCells: [],
+  } as never);
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -103,15 +132,8 @@ afterEach(() => {
 
 describe("공개 연도", () => {
   test("서버에서 읽은 연도와 해당 연도 학교 수를 보여 준다", async () => {
-    mocks.get.mockImplementation((path: string) =>
-      path === YEAR_PATH ? reply({ year: 2027 }) : fail(new Error(path)),
-    );
-    wrap(
-      <AdmissionListSummary
-        rows={[{ admission_year: 2027 }, { admission_year: 2026 }]}
-        onReload={vi.fn()}
-      />,
-    );
+    stubGuidelines(2027, [{ admission_year: 2027 }, { admission_year: 2026 }]);
+    wrap(<AdmissionListSummary onReload={vi.fn()} />);
     expect(
       screen.getByRole("status", { name: "공개 연도를 확인하는 중" }),
     ).toBeTruthy();
@@ -119,11 +141,29 @@ describe("공개 연도", () => {
     expect(
       (screen.getByLabelText("새 공개 연도") as HTMLInputElement).value,
     ).toBe("2027");
+    expect(await screen.findByText(/1개교/)).toBeTruthy();
+  });
+
+  test("데이터가 없는 연도는 서버에서 세어 확인을 받는다", async () => {
+    stubGuidelines(2027, [{ admission_year: 2027 }]);
+    mocks.confirmAdmin.mockResolvedValue(false);
+    wrap(<AdmissionListSummary onReload={vi.fn()} />);
+    await screen.findByText("2027학년도");
+    fireEvent.change(screen.getByLabelText("새 공개 연도"), {
+      target: { value: "2030" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "변경" }));
+    await waitFor(() => expect(mocks.confirmAdmin).toHaveBeenCalled());
+    expect(mocks.get).toHaveBeenCalledWith(
+      GUIDELINES_COUNT_PATH,
+      expect.objectContaining({ searchParams: { year: 2030 } }),
+    );
+    expect(mocks.put).not.toHaveBeenCalled();
   });
 
   test("404 NOT_FOUND면 미지정 문구를 보이고 입력은 비어 있으며 저장은 가능하다", async () => {
     mocks.get.mockReturnValue(fail(notFound()));
-    wrap(<AdmissionListSummary rows={[]} onReload={vi.fn()} />);
+    wrap(<AdmissionListSummary onReload={vi.fn()} />);
     expect(
       await screen.findByText("공개 연도가 지정되지 않았습니다"),
     ).toBeTruthy();
@@ -140,7 +180,7 @@ describe("공개 연도", () => {
     mocks.get.mockReturnValue(
       fail(new ApiError({ status: 500, code: "INTERNAL_ERROR", detail: "x" })),
     );
-    wrap(<AdmissionListSummary rows={[]} onReload={vi.fn()} />);
+    wrap(<AdmissionListSummary onReload={vi.fn()} />);
     expect(
       await screen.findByText("공개 연도를 불러오지 못했습니다"),
     ).toBeTruthy();
@@ -148,19 +188,16 @@ describe("공개 연도", () => {
 
   test("저장하면 PUT 후 다시 읽은 연도로 토스트를 띄운다", async () => {
     let year = 2026;
-    mocks.get.mockImplementation(() => reply({ year }));
+    mocks.get.mockImplementation((path: string) =>
+      reply(path === GUIDELINES_COUNT_PATH ? { total: 1 } : { year }),
+    );
     mocks.put.mockImplementation(
       (_p: string, opts: { json: { year: number } }) => {
         year = opts.json.year;
         return reply({ year });
       },
     );
-    wrap(
-      <AdmissionListSummary
-        rows={[{ admission_year: 2026 }, { admission_year: 2027 }]}
-        onReload={vi.fn()}
-      />,
-    );
+    wrap(<AdmissionListSummary onReload={vi.fn()} />);
     await screen.findByText("2026학년도");
     fireEvent.change(screen.getByLabelText("새 공개 연도"), {
       target: { value: "2027" },
@@ -176,19 +213,14 @@ describe("공개 연도", () => {
   });
 
   test("저장 실패는 reportAdminError로 알린다", async () => {
-    mocks.get.mockReturnValue(reply({ year: 2027 }));
+    stubGuidelines(2027, [{ admission_year: 2027 }]);
     const err = new ApiError({
       status: 400,
       code: "VALIDATION_FAILED",
       detail: "연도는 2000~2100 사이 정수로 입력해 주세요.",
     });
     mocks.put.mockReturnValue(fail(err));
-    wrap(
-      <AdmissionListSummary
-        rows={[{ admission_year: 2027 }]}
-        onReload={vi.fn()}
-      />,
-    );
+    wrap(<AdmissionListSummary onReload={vi.fn()} />);
     await screen.findByText("2027학년도");
     fireEvent.click(screen.getByRole("button", { name: "변경" }));
     await waitFor(() =>
@@ -216,6 +248,81 @@ function pickFile(label: string) {
   fireEvent.change(input, { target: { files: [file] } });
 }
 
+describe("모집요강 엑셀 왕복", () => {
+  const rows = Array.from({ length: 45 }, (_, i) => ({
+    id: `r${i}`,
+    admission_year: 2027,
+    university_key: `u${i}`,
+  }));
+
+  test("다운로드는 목록과 따로 전체 행을 읽는다", async () => {
+    stubGuidelines(2027, rows);
+    wrap(<AdmissionListSummary onReload={vi.fn()} />);
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "엑셀 다운로드 (전체 45행)",
+      }),
+    );
+    await waitFor(() =>
+      expect(exportAdmissionRowsToXlsx).toHaveBeenCalledWith(rows),
+    );
+  });
+
+  test("업로드 비교는 전체 행의 id 를 쓴다", async () => {
+    stubGuidelines(2027, rows);
+    mocks.parseGuidelines.mockReturnValue({
+      rows: [],
+      errors: [],
+      warnings: [],
+      summary,
+    });
+    wrap(<AdmissionListSummary onReload={vi.fn()} />);
+    await screen.findByText("2027학년도");
+    pickFile("모집요강 xlsx 파일 선택");
+    await waitFor(() => expect(mocks.parseGuidelines).toHaveBeenCalled());
+    const existing = mocks.parseGuidelines.mock.calls[0]?.[1] as Map<
+      string,
+      { id: string }
+    >;
+    expect(existing.size).toBe(45);
+    expect(existing.get("2027::u44")?.id).toBe("r44");
+  });
+});
+
+describe("모집요강 엑셀 파일 읽는 동안", () => {
+  const input = () =>
+    screen.getByLabelText("모집요강 xlsx 파일 선택") as HTMLInputElement;
+  const upload = () =>
+    screen.getByRole("button", { name: "엑셀 업로드" }) as HTMLButtonElement;
+
+  function stubRows(rowsReply: unknown) {
+    mocks.get.mockImplementation((path: string) => {
+      if (path === GUIDELINES_ROWS_PATH) return rowsReply;
+      if (path === GUIDELINES_COUNT_PATH) return reply({ total: 1 });
+      return reply({ year: 2027 });
+    });
+  }
+
+  test("파일 고르기와 올리기를 막는다", async () => {
+    stubRows({ json: () => new Promise(() => {}) });
+    wrap(<AdmissionListSummary onReload={vi.fn()} />);
+    await screen.findByText("2027학년도");
+    pickFile("모집요강 xlsx 파일 선택");
+    await waitFor(() => expect(upload().disabled).toBe(true));
+    expect(input().disabled).toBe(true);
+  });
+
+  test("읽기가 실패하면 다시 고를 수 있다", async () => {
+    stubRows(fail(new Error("권한이 없습니다.")));
+    wrap(<AdmissionListSummary onReload={vi.fn()} />);
+    await screen.findByText("2027학년도");
+    pickFile("모집요강 xlsx 파일 선택");
+    await screen.findByText(/권한이 없습니다/);
+    await waitFor(() => expect(upload().disabled).toBe(false));
+    expect(input().disabled).toBe(false);
+  });
+});
+
 describe("모집요강 엑셀 적용", () => {
   const items = [
     { admission_year: 2027, university_key: "a" },
@@ -223,14 +330,14 @@ describe("모집요강 엑셀 적용", () => {
   ];
 
   async function openPreview(onReload = vi.fn()) {
-    mocks.get.mockReturnValue(reply({ year: 2027 }));
+    stubGuidelines(2027, [{ admission_year: 2027 }]);
     mocks.parseGuidelines.mockReturnValue({
       rows: items,
       errors: [],
       warnings: [],
       summary,
     });
-    wrap(<AdmissionListSummary rows={[]} onReload={onReload} />);
+    wrap(<AdmissionListSummary onReload={onReload} />);
     await screen.findByText("2027학년도");
     pickFile("모집요강 xlsx 파일 선택");
     fireEvent.click(await screen.findByRole("checkbox"));
@@ -263,7 +370,7 @@ describe("모집요강 엑셀 적용", () => {
     }));
 
     async function openBigPreview() {
-      mocks.get.mockReturnValue(reply({ year: 2027 }));
+      stubGuidelines(2027, [{ admission_year: 2027 }]);
       mocks.parseGuidelines.mockReturnValue({
         rows: big,
         errors: [],
@@ -271,7 +378,7 @@ describe("모집요강 엑셀 적용", () => {
         summary,
       });
       const onReload = vi.fn();
-      wrap(<AdmissionListSummary rows={[]} onReload={onReload} />);
+      wrap(<AdmissionListSummary onReload={onReload} />);
       await screen.findByText("2027학년도");
       pickFile("모집요강 xlsx 파일 선택");
       fireEvent.click(await screen.findByRole("checkbox"));
@@ -585,7 +692,7 @@ describe("보기 권한", () => {
 
   test("view 권한이면 모집요강 요약에 공개 연도 변경과 엑셀 업로드가 없고 다운로드는 있다", async () => {
     stubYear();
-    wrap(<AdmissionListSummary rows={[]} onReload={vi.fn()} />, false);
+    wrap(<AdmissionListSummary onReload={vi.fn()} />, false);
 
     expect(await screen.findByText("2026학년도")).toBeTruthy();
     expect(screen.getByRole("button", { name: /엑셀 다운로드/ })).toBeTruthy();
@@ -597,7 +704,7 @@ describe("보기 권한", () => {
 
   test("edit 권한이면 모집요강 요약에 공개 연도 변경과 엑셀 업로드가 있다", async () => {
     stubYear();
-    wrap(<AdmissionListSummary rows={[]} onReload={vi.fn()} />);
+    wrap(<AdmissionListSummary onReload={vi.fn()} />);
 
     expect(await screen.findByText("2026학년도")).toBeTruthy();
     expect(screen.getByRole("button", { name: "변경" })).toBeTruthy();
