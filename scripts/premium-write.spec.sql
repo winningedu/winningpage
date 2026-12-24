@@ -303,6 +303,128 @@ select pg_temp.expect_error('자료가 있는 회차는 지울 수 없다',
 select pg_temp.expect('회차 외래키 색인', (select count(*) > 0 from pg_index i join pg_attribute a
   on a.attrelid = i.indrelid and a.attnum = i.indkey[0]
   where i.indrelid = 'public.premium_materials'::regclass and a.attname = 'round_id'), true);
+-- ---------- 학생 계정 진입 ----------
+select pg_temp.mk_student('e1');
+select pg_temp.mk_student('e2');
+select pg_temp.mk_student('e3');
+select pg_temp.designate('e1');
+select pg_temp.designate('e2');
+select pg_temp.designate('e3');
+
+create function pg_temp.start_sql(p_actor text, p_student text, p_service text default '수행평가') returns text
+language sql as $$
+  select format('select public.fn_premium_entry_start(%L, %L, %L, %L)', pg_temp.id(p_actor), '203.0.113.7', pg_temp.id(p_student), p_service)
+$$;
+create function pg_temp.start(p_k text, p_student text, p_service text default '수행평가', p_actor text default 'con') returns void
+language plpgsql as $$
+declare
+  v uuid;
+begin
+  execute pg_temp.start_sql(p_actor, p_student, p_service) into v;
+  insert into fx values (p_k, v) on conflict (k) do update set v = excluded.v;
+end $$;
+create function pg_temp.finish() returns uuid language sql as $$
+  select public.fn_premium_entry_end(pg_temp.id('con'), '203.0.113.7')
+$$;
+create function pg_temp.sess(p_k text) returns public.premium_entry_sessions language sql as $$
+  select * from public.premium_entry_sessions where id = pg_temp.id(p_k)
+$$;
+-- 통과하면 '학생:서비스', 아니면 'none'.
+create function pg_temp.entry(p_k text, p_actor text default 'con') returns text language sql as $$
+  select coalesce((select f.k || ':' || e.service from public.fn_premium_entry_student(pg_temp.id(p_k), pg_temp.id(p_actor)) e
+                     join fx f on f.v = e.student_id), 'none')
+$$;
+
+select pg_temp.start('a', 'e1');
+select pg_temp.expect('진입 세션', (select concat_ws(',', consultant_id = pg_temp.id('con'), student_id = pg_temp.id('e1'),
+  tenant_id = pg_temp.id('P'), service, expires_at = started_at + interval '8 hours', ended_at is null)
+  from pg_temp.sess('a')), 't,t,t,수행평가,t,t');
+select pg_temp.expect('진입 확인', pg_temp.entry('a'), 'e1:수행평가');
+select pg_temp.expect('시작 로그', (select concat_ws(',', actor_kind, actor_login_id, teacher_id = pg_temp.id('con.id'),
+  tenant_id = pg_temp.id('P'), meta->>'service', meta->>'session_id' = pg_temp.id('a')::text, meta->>'ip',
+  meta->'before' = 'null'::jsonb, meta->'after'->>'expires_at' is not null)
+  from public.admin_access_logs where target_id = pg_temp.id('e1') and action = 'student_entry_start'),
+  'teacher,PWPPPPPPAAAAAA,t,t,수행평가,t,203.0.113.7,t,t');
+select pg_temp.expect('요청마다 보는 함수는 쓸 수 없다', (select provolatile::text from pg_proc
+  where proname = 'fn_premium_entry_student'), 's');
+
+select pg_temp.start('b', 'e2', '심화탐구');
+select pg_temp.expect('새 시작이 앞 세션을 닫는다', (select end_reason || ',' || (ended_at is not null) from pg_temp.sess('a')), 'replaced,true');
+select pg_temp.expect('닫힌 세션은 진입 불가', pg_temp.entry('a'), 'none');
+select pg_temp.expect('앞 학생의 종료 로그', (select concat_ws(',', meta->>'service', meta->>'session_id' = pg_temp.id('a')::text,
+  meta->'after'->>'end_reason') from public.admin_access_logs
+  where target_id = pg_temp.id('e1') and action = 'student_entry_end'), '수행평가,t,replaced');
+select pg_temp.expect('열린 세션은 하나', (select count(*) from public.premium_entry_sessions
+  where consultant_id = pg_temp.id('con') and ended_at is null), 1::bigint);
+select pg_temp.expect('남의 세션 id', pg_temp.entry('b', 'con2'), 'none');
+select pg_temp.expect('끝내면 그 세션 id', pg_temp.finish(), pg_temp.id('b'));
+select pg_temp.expect('직접 종료', (select end_reason from pg_temp.sess('b')), 'manual');
+select pg_temp.expect('종료한 세션은 진입 불가', pg_temp.entry('b'), 'none');
+select pg_temp.expect('종료 로그', pg_temp.logs('e2', 'student_entry_end'), 1::bigint);
+select pg_temp.expect('닫을 세션이 없으면 null', pg_temp.finish(), null::uuid);
+select pg_temp.expect('닫을 세션이 없으면 로그 없음', pg_temp.logs('e2', 'student_entry_end'), 1::bigint);
+
+create function pg_temp.expire(p_k text) returns void language sql as $$
+  update public.premium_entry_sessions set started_at = now() - interval '9 hours', expires_at = now() - interval '1 hour'
+   where id = pg_temp.id(p_k)
+$$;
+select pg_temp.start('c', 'e1', '자기평가');
+select pg_temp.expire('c');
+select pg_temp.expect('만료 뒤 진입 불가', pg_temp.entry('c'), 'none');
+select pg_temp.start('d', 'e1');
+select pg_temp.expect('만료한 앞 세션은 expired', (select end_reason || ',' || (ended_at = expires_at) from pg_temp.sess('c')), 'expired,true');
+select pg_temp.expire('d');
+select pg_temp.finish();
+select pg_temp.expect('만료 뒤에 끝내면 expired', (select end_reason from pg_temp.sess('d')), 'expired');
+
+select pg_temp.expect_error('받지 않는 서비스', pg_temp.start_sql('con', 'e1', '실시간코칭'), 'WC190');
+select pg_temp.expect_error('담당이 아닌 학생은 시작 불가', pg_temp.start_sql('con', 'far'), '42501');
+select pg_temp.expect_error('학교 관리자는 시작 불가', pg_temp.start_sql('head', 'hs'), '42501');
+select pg_temp.expect_error('본사 관리자는 시작 불가', pg_temp.start_sql('admin', 'e1'), '42501');
+select pg_temp.expect('대행 중이다', (select kind from public.fn_console_actor(pg_temp.id('proxy'))), 'hq_proxy');
+select pg_temp.expect_error('콘솔 대행 중인 본사 관리자는 시작 불가', pg_temp.start_sql('proxy', 'e1'), '42501');
+
+-- 요청마다 보는 조건. 하나를 깨고 진입과 시작을 본 뒤 되돌린다.
+select pg_temp.start('e', 'e1');
+create function pg_temp.blocked(t text, p_break text, p_restore text) returns void language plpgsql as $$
+begin
+  execute p_break;
+  perform pg_temp.expect(t || ': 진입 불가', pg_temp.entry('e'), 'none');
+  perform pg_temp.expect_error(t || ': 시작 불가', pg_temp.start_sql('con', 'e1'), '42501');
+  execute p_restore;
+  perform pg_temp.expect(t || ': 되돌리면 진입', pg_temp.entry('e'), 'e1:수행평가');
+end $$;
+select pg_temp.blocked('반을 옮긴 직후',
+  format('update public.student_enrollments set class_id = %L where student_id = %L', pg_temp.id('C2'), pg_temp.id('e1')),
+  format('update public.student_enrollments set class_id = %L where student_id = %L', pg_temp.id('C1'), pg_temp.id('e1')));
+select pg_temp.blocked('컨설턴트 정지 직후',
+  format('update public.teachers set status = ''inactive'' where id = %L', pg_temp.id('con.id')),
+  format('update public.teachers set status = ''active'' where id = %L', pg_temp.id('con.id')));
+select pg_temp.blocked('컨설턴트 계정 비활성',
+  format('update public.profiles set is_active = false where id = %L', pg_temp.id('con')),
+  format('update public.profiles set is_active = true where id = %L', pg_temp.id('con')));
+select pg_temp.blocked('비밀번호 변경 필요',
+  format('update public.teachers set must_change_password = true, temp_password_hash = ''x'' where id = %L', pg_temp.id('con.id')),
+  format('update public.teachers set must_change_password = false, temp_password_hash = null where id = %L', pg_temp.id('con.id')));
+select pg_temp.blocked('학생 비활성',
+  format('update public.profiles set is_active = false where id = %L', pg_temp.id('e1')),
+  format('update public.profiles set is_active = true where id = %L', pg_temp.id('e1')));
+create function pg_temp.period(p_start integer, p_end integer) returns text language sql as $$
+  select format('update public.premium_designations set start_date = %L, end_date = %L where id = %L',
+    pg_temp.today() + p_start, pg_temp.today() + p_end, (pg_temp.d('e1')).id)
+$$;
+select pg_temp.blocked('이용 기간 전', pg_temp.period(1, 30), pg_temp.period(-1, 30));
+select pg_temp.blocked('이용 기간 후', pg_temp.period(-30, -1), pg_temp.period(-1, 30));
+select pg_temp.blocked('지정 기관이 학생의 기관과 다름',
+  format('update public.premium_designations set tenant_id = %L where id = %L', pg_temp.id('Q'), (pg_temp.d('e1')).id),
+  format('update public.premium_designations set tenant_id = %L where id = %L', pg_temp.id('P'), (pg_temp.d('e1')).id));
+
+select pg_temp.release('e1');
+select pg_temp.expect('해제 직후 진입 불가', pg_temp.entry('e'), 'none');
+select pg_temp.start('f', 'e3');
+select public.fn_delete_account(pg_temp.id('e3'));
+select pg_temp.expect('학생 탈퇴 직후 진입 불가', pg_temp.entry('f'), 'none');
+
 -- 학생 행을 지우면 회차와 자료가 함께 지워지고 회차 외래키가 막지 않는다.
 delete from public.profiles where id = pg_temp.id('s2');
 select pg_temp.expect('학생 삭제 뒤 자료와 회차', (select count(*) from public.premium_materials where student_id = pg_temp.id('s2'))
@@ -313,4 +435,20 @@ select pg_temp.expect_error('anon 자료 등록', $q$select * from public.fn_pre
 set local role authenticated;
 select pg_temp.expect_error('authenticated 자료 등록', $q$select * from public.fn_premium_add_material(null, null, null, '정기', null, 'a', 'a', 'a', 1, 'a')$q$, '42501');
 reset role;
+set local role anon;
+select pg_temp.expect_error('anon 진입 시작', $q$select public.fn_premium_entry_start(null, null, null, '수행평가')$q$, '42501');
+set local role authenticated;
+select pg_temp.expect_error('authenticated 진입 시작', $q$select public.fn_premium_entry_start(null, null, null, '수행평가')$q$, '42501');
+reset role;
+set local role anon;
+select pg_temp.expect_error('anon 진입 종료', $q$select public.fn_premium_entry_end(null, null)$q$, '42501');
+set local role authenticated;
+select pg_temp.expect_error('authenticated 진입 종료', $q$select public.fn_premium_entry_end(null, null)$q$, '42501');
+reset role;
+set local role anon;
+select pg_temp.expect_error('anon 진입 확인', $q$select * from public.fn_premium_entry_student(null, null)$q$, '42501');
+set local role authenticated;
+select pg_temp.expect_error('authenticated 진입 확인', $q$select * from public.fn_premium_entry_student(null, null)$q$, '42501');
+reset role;
+
 rollback;

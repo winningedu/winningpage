@@ -11918,6 +11918,34 @@ export type Database = {
         };
         Returns: string;
       };
+      fn_premium_entry_allowed: {
+        Args: { p_consultant: string; p_student: string };
+        Returns: boolean;
+      };
+      fn_premium_entry_close: {
+        Args: { p_consultant: string; p_ip: string; p_reason: string };
+        Returns: string;
+      };
+      fn_premium_entry_end: {
+        Args: { p_consultant: string; p_ip: string };
+        Returns: string;
+      };
+      fn_premium_entry_start: {
+        Args: {
+          p_consultant: string;
+          p_ip: string;
+          p_service: string;
+          p_student: string;
+        };
+        Returns: string;
+      };
+      fn_premium_entry_student: {
+        Args: { p_consultant: string; p_session: string };
+        Returns: {
+          service: string;
+          student_id: string;
+        }[];
+      };
       fn_premium_in_period: { Args: { p_student: string }; Returns: boolean };
       fn_premium_is_assigned: {
         Args: { p_consultant: string; p_student: string };

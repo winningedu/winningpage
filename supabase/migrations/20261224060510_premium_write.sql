@@ -142,3 +142,100 @@ end;
 $$;
 revoke all on function public.fn_premium_add_material(uuid, text, uuid, text, uuid, text, text, text, bigint, text) from public, anon, authenticated;
 grant execute on function public.fn_premium_add_material(uuid, text, uuid, text, uuid, text, text, text, bigint, text) to service_role;
+
+-- 학생 계정 진입에서 컨설턴트와 학생 쪽 조건. 시작과 요청마다의 확인이 함께 쓴다.
+create function public.fn_premium_entry_allowed(p_consultant uuid, p_student uuid) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select public.fn_premium_is_assigned(p_consultant, p_student)
+     and public.fn_premium_in_period(p_student)
+     and exists (select 1 from public.fn_console_actor(p_consultant) a where a.must_change_password is not true)
+     and exists (
+       select 1
+         from public.profiles p
+         join public.premium_designations d
+           on d.student_id = p.id and d.released_at is null and d.tenant_id = p.tenant_id
+        where p.id = p_student and p.is_active is not false
+     )
+$$;
+revoke all on function public.fn_premium_entry_allowed(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.fn_premium_entry_allowed(uuid, uuid) to service_role;
+
+-- 컨설턴트의 열린 세션을 닫고 남긴다. 만료가 지났으면 사유는 expired 다.
+create function public.fn_premium_entry_close(p_consultant uuid, p_ip text, p_reason text) returns uuid
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_session public.premium_entry_sessions;
+begin
+  update public.premium_entry_sessions
+     set ended_at = least(now(), expires_at),
+         end_reason = case when expires_at <= now() then 'expired' else p_reason end
+   where consultant_id = p_consultant and ended_at is null
+   returning * into v_session;
+  if not found then
+    return null;
+  end if;
+
+  perform public.fn_premium_actor_audit(
+    p_consultant, true, p_ip, 'student_entry_end', v_session.student_id, v_session.tenant_id,
+    jsonb_build_object('session_id', v_session.id, 'service', v_session.service,
+      'before', jsonb_build_object('ended_at', null, 'end_reason', null),
+      'after', jsonb_build_object('ended_at', v_session.ended_at, 'end_reason', v_session.end_reason)));
+  return v_session.id;
+end $$;
+revoke all on function public.fn_premium_entry_close(uuid, text, text) from public, anon, authenticated;
+grant execute on function public.fn_premium_entry_close(uuid, text, text) to service_role;
+
+create function public.fn_premium_entry_start(p_consultant uuid, p_ip text, p_student uuid, p_service text) returns uuid
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_session public.premium_entry_sessions;
+begin
+  if p_service is null or p_service not in ('수행평가', '심화탐구', '자기평가') then
+    raise exception 'premium_invalid_input' using errcode = 'WC190';
+  end if;
+
+  -- 같은 컨설턴트의 시작과 종료를 줄 세운다. 학생 잠금은 겹친 탈퇴가 지울 세션이 남지 않게 한다.
+  perform pg_advisory_xact_lock(hashtextextended('premium_entry:' || p_consultant, 0));
+  perform 1 from public.profiles where id = p_student for key share;
+
+  if not public.fn_premium_entry_allowed(p_consultant, p_student) then
+    raise exception 'premium_entry_not_allowed' using errcode = '42501';
+  end if;
+
+  perform public.fn_premium_entry_close(p_consultant, p_ip, 'replaced');
+
+  insert into public.premium_entry_sessions (consultant_id, student_id, tenant_id, service, expires_at)
+  select p_consultant, p.id, p.tenant_id, p_service, now() + interval '8 hours'
+    from public.profiles p where p.id = p_student
+  returning * into v_session;
+
+  perform public.fn_premium_actor_audit(
+    p_consultant, true, p_ip, 'student_entry_start', p_student, v_session.tenant_id,
+    jsonb_build_object('session_id', v_session.id, 'service', p_service,
+      'before', null, 'after', jsonb_build_object('expires_at', v_session.expires_at)));
+  return v_session.id;
+end $$;
+revoke all on function public.fn_premium_entry_start(uuid, text, uuid, text) from public, anon, authenticated;
+grant execute on function public.fn_premium_entry_start(uuid, text, uuid, text) to service_role;
+
+create function public.fn_premium_entry_end(p_consultant uuid, p_ip text) returns uuid
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  perform pg_advisory_xact_lock(hashtextextended('premium_entry:' || p_consultant, 0));
+  return public.fn_premium_entry_close(p_consultant, p_ip, 'manual');
+end $$;
+revoke all on function public.fn_premium_entry_end(uuid, text) from public, anon, authenticated;
+grant execute on function public.fn_premium_entry_end(uuid, text) to service_role;
+
+-- 요청마다 부른다. 쓰지도 잠그지도 않는다. 조건이 하나라도 깨지면 행이 없다.
+create function public.fn_premium_entry_student(p_session uuid, p_consultant uuid)
+returns table(student_id uuid, service text)
+language sql stable security definer set search_path = public, pg_temp as $$
+  select s.student_id, s.service
+    from public.premium_entry_sessions s
+   where s.id = p_session and s.consultant_id = p_consultant
+     and s.ended_at is null and s.expires_at > now()
+     and public.fn_premium_entry_allowed(s.consultant_id, s.student_id)
+$$;
+revoke all on function public.fn_premium_entry_student(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.fn_premium_entry_student(uuid, uuid) to service_role;

@@ -235,3 +235,19 @@ sql "$(designate "$s")" >/dev/null
 r=$(round_of "$s")
 race "$(add_material "$s" "$r" first)" "$(release_round "$r")"
 expect '자료 등록 중의 회차 해제는 기다렸다 된다' "$second_status" ok
+
+# C1 담당 컨설턴트에 계정을 붙인다.
+consultant=$(mk_user consultant null)
+sql "update public.teachers set profile_id = '$consultant', login_id = (select code from public.tenants where id = '$premium') || 'AAAAAA'
+  where tenant_id = '$premium' and name = '컨설턴트'" >/dev/null
+
+entry_start() { echo "select public.fn_premium_entry_start('$consultant', null, '$1', '수행평가')"; }
+s=$(student entry_first)
+s2=$(student entry_second)
+sql "$(designate "$s")" >/dev/null
+sql "$(designate "$s2")" >/dev/null
+race "$(entry_start "$s")" "$(entry_start "$s2")"
+expect '같은 컨설턴트의 동시 시작 둘째' "$second_status" ok
+expect '열린 진입 세션' "$(count_of "public.premium_entry_sessions where consultant_id = '$consultant' and ended_at is null")" 1
+expect '나중 학생이 열림' "$(count_of "public.premium_entry_sessions where student_id = '$s2' and ended_at is null")" 1
+expect '먼저 세션은 replaced' "$(sql "select end_reason from public.premium_entry_sessions where student_id = '$s'")" replaced
