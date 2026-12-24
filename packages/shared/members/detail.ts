@@ -25,6 +25,11 @@ export const MEMBER_ERROR = {
 /** 경로 :id 가 회원 uuid 인 라우트. 값이 .or() 필터 문자열에 들어가므로 uuid 만 통과시킨다. */
 export const memberIdParams = z.object({ id: z.guid() });
 
+/** POST /:id/messages/:logId/resend 의 경로. logId 는 발송 이력 id 다. */
+export const memberMessageParams = memberIdParams.extend({
+  logId: z.coerce.number().int().positive(),
+});
+
 const text = z.string().nullable().optional();
 
 /** PATCH /:id. 화면이 쓰는 두 열만 받고 다른 키는 막는다(role 등 권한 열 보호). 둘 중 하나는 있어야 한다. */

@@ -184,12 +184,16 @@ async function phoneFor(db: SupabaseClient, row: Target) {
   return profile?.phone;
 }
 
-async function sendRow(db: SupabaseClient, row: Target) {
+async function sendRow(
+  db: SupabaseClient,
+  row: Target,
+  dedupeKey = row.event_key,
+) {
   const notification = NOTIFICATIONS[row.notification_id];
-  if (!notification) return;
+  if (!notification) return null;
   const { templateKey, variables } = notification;
   // 심사 전에는 코드가 비어 있다. 보내지 않고 이력도 남기지 않는다(알림함에는 있다).
-  if (!getEnv(ALIMTALK_TEMPLATES[templateKey].codeEnv)) return;
+  if (!getEnv(ALIMTALK_TEMPLATES[templateKey].codeEnv)) return null;
   const [, , event = ""] = row.event_key.split(":");
   const student = await readOne<Contact>(
     db,
@@ -197,7 +201,7 @@ async function sendRow(db: SupabaseClient, row: Target) {
     "name",
     row.student_id,
   );
-  await sendAndLog({
+  return sendAndLog({
     supabaseAdmin: db,
     templateKey,
     phone: await phoneFor(db, row),
@@ -206,7 +210,7 @@ async function sendRow(db: SupabaseClient, row: Target) {
       학생명: student?.name ?? "",
       ...(await variables(db, event, row)),
     },
-    dedupeKey: row.event_key,
+    dedupeKey,
   });
 }
 
@@ -296,4 +300,47 @@ export async function sendConsultantChangeNotifications(
       applied.some(({ id }) => row.event_key.endsWith(`:${id}`)),
     );
   });
+}
+
+/**
+ * 관리자 재발송. 그 회원의 프리미엄 실패 이력만 받고, 알림 행에서 변수와 휴대폰을 다시 만든다.
+ * 자동 발송의 dedupeKey 와 겹치지 않게 요청마다 새 접미사를 붙인다.
+ */
+export async function resendPremiumNotification(
+  db: SupabaseClient,
+  memberId: string,
+  logId: number,
+): Promise<"sent" | "not_found" | "failed"> {
+  const log = await mustRead<{
+    template_key: string;
+    status: string;
+    dedupe_key: string | null;
+  } | null>(
+    db
+      .from("alimtalk_send_logs")
+      .select("template_key, status, dedupe_key")
+      .eq("id", logId)
+      .eq("profile_id", memberId)
+      .maybeSingle(),
+    "alimtalk_send_logs",
+  );
+  if (log?.status !== "failed" || !log.dedupe_key) return "not_found";
+  const eventKey = log.dedupe_key.replace(/:resend:\d+$/, "");
+  const row = await mustRead<Target | null>(
+    db
+      .from("premium_notifications")
+      .select(COLUMNS)
+      .eq("event_key", eventKey)
+      .eq("recipient_id", memberId)
+      .maybeSingle(),
+    "premium_notifications",
+  );
+  if (
+    !row ||
+    NOTIFICATIONS[row.notification_id]?.templateKey !== log.template_key
+  ) {
+    return "not_found";
+  }
+  const outcome = await sendRow(db, row, `${eventKey}:resend:${Date.now()}`);
+  return outcome?.status === "sent" ? "sent" : "failed";
 }
