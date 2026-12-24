@@ -66,6 +66,7 @@ import {
   memberNotFound,
   withTenantName,
 } from "#api/_lib/members/member.js";
+import { TIMEOUT_MESSAGE } from "#api/_lib/messaging/alimtalkSend.js";
 import { resendPremiumNotification } from "#api/_lib/premium/notify.js";
 import { siteConfig } from "#api/_lib/site.js";
 
@@ -428,7 +429,11 @@ export const membersDetail = adminFactory
           .limit(MEMBER_MESSAGES_LIMIT),
       );
       if (error) throw new Error("alimtalk_send_logs read failed");
-      return c.json({ items: data ?? [] } satisfies MemberMessages);
+      const items = (data ?? []).map((row) => ({
+        ...row,
+        maybe_delivered: row.provider_message === TIMEOUT_MESSAGE,
+      }));
+      return c.json({ items } satisfies MemberMessages);
     },
   )
   .all("/:id/messages", methodNotAllowed("GET"))
