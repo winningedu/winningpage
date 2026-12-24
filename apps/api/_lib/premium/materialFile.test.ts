@@ -1,5 +1,6 @@
 // 올린 파일의 내용 확인. 확장자나 Content-Type 이 아니라 파일 바이트를 본다.
 
+import { deflateRawSync } from "node:zlib";
 import { describe, expect, test } from "vitest";
 import { CFB } from "xlsx";
 import { checkMaterialFile } from "#api/_lib/premium/materialFile.js";
@@ -142,5 +143,107 @@ describe("HWP 와 DOC(복합 파일)", () => {
       loop.writeUInt32LE(child, entry + 72);
     }
     expect(checkMaterialFile("안내문", "a.doc", loop)).toBe("type");
+  });
+});
+
+/** 중앙 디렉터리의 적힌 풀린 크기는 declared 로 속일 수 있다. */
+const zip = (
+  entries: [name: string, content: Buffer | string][],
+  declared?: number,
+) => {
+  const locals: Buffer[] = [];
+  const central: Buffer[] = [];
+  let offset = 0;
+  for (const [name, content] of entries) {
+    const raw = Buffer.from(content);
+    const data = deflateRawSync(raw);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(8, 8);
+    local.writeUInt32LE(data.length, 18);
+    local.writeUInt32LE(declared ?? raw.length, 22);
+    local.writeUInt16LE(name.length, 26);
+    const header = Buffer.alloc(46);
+    header.writeUInt32LE(0x02014b50, 0);
+    header.writeUInt16LE(8, 10);
+    header.writeUInt32LE(data.length, 20);
+    header.writeUInt32LE(declared ?? raw.length, 24);
+    header.writeUInt16LE(name.length, 28);
+    header.writeUInt32LE(offset, 42);
+    locals.push(local, Buffer.from(name), data);
+    central.push(header, Buffer.from(name));
+    offset += 30 + name.length + data.length;
+  }
+  const directory = Buffer.concat(central);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(entries.length, 8);
+  end.writeUInt16LE(entries.length, 10);
+  end.writeUInt32LE(directory.length, 12);
+  end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, directory, end]);
+};
+
+const PARTS: [string, string][] = [
+  ["[Content_Types].xml", "<Types/>"],
+  ["word/document.xml", "<document/>"],
+];
+const docx = zip(PARTS);
+const filler = (count: number): [string, string][] =>
+  Array.from({ length: count }, (_, i) => [`word/${i}.xml`, ""]);
+
+describe("DOCX", () => {
+  test("두 파트가 있는 zip 은 안내문에서만 통과한다", () => {
+    expect(checkMaterialFile("안내문", "a.docx", docx)).toBeNull();
+    expect(checkMaterialFile("정기", "a.docx", docx)).toBe("type");
+  });
+
+  test.each([
+    ["DOC 를 docx 로 바꾼 파일", doc],
+    ["word/document.xml 이 없는 zip", zip([PARTS[0]!])],
+    ["[Content_Types].xml 이 없는 zip", zip([PARTS[1]!])],
+    ["파일이 1000개를 넘는 zip", zip([...PARTS, ...filler(999)])],
+  ])("%s 은 거절한다", (_label, file) => {
+    expect(checkMaterialFile("안내문", "a.docx", file)).toBe("type");
+  });
+
+  test("파일 1000개까지는 받는다", () => {
+    const file = zip([...PARTS, ...filler(998)]);
+    expect(checkMaterialFile("안내문", "a.docx", file)).toBeNull();
+  });
+
+  const half = Buffer.alloc(50 * MiB);
+
+  test("풀린 크기 합계 100MiB 까지는 받는다", () => {
+    const rest = Buffer.alloc(50 * MiB - "<Types/><document/>".length);
+    const file = zip([...PARTS, ["a", half], ["b", rest]]);
+    expect(checkMaterialFile("안내문", "a.docx", file)).toBeNull();
+  });
+
+  test.each([
+    ["정직하게", undefined],
+    ["작다고 속여", 10],
+  ])(
+    "풀면 100MiB 를 넘는 docx 는 크기를 %s 적어도 거절한다",
+    (_label, declared) => {
+      const file = zip([...PARTS, ["a", half], ["b", half]], declared);
+      expect(file.length).toBeLessThan(MiB);
+      expect(checkMaterialFile("안내문", "a.docx", file)).toBe("type");
+    },
+  );
+
+  const end = docx.length - 22;
+  const directoryAt = docx.readUInt32LE(end + 16);
+  test.each([
+    ["서명만 있는 파일", docx.subarray(0, 4)],
+    ["끝이 잘린 파일", docx.subarray(0, end)],
+    ["디렉터리 위치가 범위 밖", patched(docx, end + 16, 0x00ffffff)],
+    ["디렉터리 크기가 범위 밖", patched(docx, end + 12, 0x00ffffff)],
+    ["항목 위치가 범위 밖", patched(docx, directoryAt + 42, 0x00ffffff)],
+    ["압축 크기가 범위 밖", patched(docx, directoryAt + 20, 0x00ffffff)],
+    ["압축 내용이 깨짐", patched(docx, 30 + PARTS[0]![0].length, 0xffffffff)],
+    ["모르는 압축 방식", patched(docx, directoryAt + 10, 99)],
+  ])("깨진 zip(%s)은 거절한다", (_label, file) => {
+    expect(checkMaterialFile("안내문", "a.docx", file)).toBe("type");
   });
 });
