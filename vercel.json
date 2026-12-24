@@ -121,7 +121,7 @@
       "destination": "/api/app"
     },
     {
-      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))premium/(?:access|consult-request(?:/option)?|materials(?:/.*)?|overview)/?)",
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))premium/(?:access|consult-request(?:/option)?|materials(?:/.*)?|notifications|overview)/?)",
       "destination": "/api/app"
     },
     {

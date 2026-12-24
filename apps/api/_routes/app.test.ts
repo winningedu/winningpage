@@ -188,6 +188,14 @@ describe("vercel.json rewrite", () => {
     ).toEqual([]);
   });
 
+  test("알림함 경로는 catch-all 이 아니라 premium 줄로 간다", () => {
+    const url = "/api/premium/notifications";
+    expect(routePaths).toContain(url);
+    expect(apiRewrites.find(({ pattern }) => pattern.test(url))).not.toBe(
+      apiRewrites.at(-1),
+    );
+  });
+
   test("옵션 상담 요청 경로는 catch-all 이 아니라 premium 줄로 간다", () => {
     const url = "/api/premium/consult-request/option";
     expect(routePaths).toContain(url);
