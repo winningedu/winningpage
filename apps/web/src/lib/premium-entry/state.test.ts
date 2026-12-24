@@ -3,11 +3,19 @@ import { PREMIUM_ENTRY_HEADER } from "@winning/shared/premium/entry.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "@/lib/http/client";
 import {
+  currentEntry,
   holdRequests,
   releaseRequests,
   saveEntry,
+  takeEndedNotice,
 } from "@/lib/premium-entry/state";
-import { ENTRY_A, stubFetch, stubLocation } from "@/lib/premium-entry/testkit";
+import {
+  ENTRY_A,
+  ENTRY_B,
+  endedProblem,
+  stubFetch,
+  stubLocation,
+} from "@/lib/premium-entry/testkit";
 
 vi.mock("@/lib/supabase", () => ({
   supabase: {
@@ -19,10 +27,12 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
+let location: ReturnType<typeof stubLocation>;
+
 beforeEach(() => {
   releaseRequests();
   sessionStorage.clear();
-  stubLocation();
+  location = stubLocation();
 });
 
 afterEach(() => {
@@ -62,5 +72,38 @@ describe("진입이 바뀌는 동안", () => {
       ([request]) => new URL(request.url).pathname,
     );
     expect(paths).toEqual(["/api/console/entry/end"]);
+  });
+});
+
+describe("서버가 진입이 끝났다고 답하면", () => {
+  test("상태와 연동값을 비우고 학생 목록으로 문서를 새로 연다", async () => {
+    stubFetch(endedProblem);
+    saveEntry(ENTRY_A);
+    sessionStorage.setItem("growth:handoff", "{}");
+
+    await expect(api.get("inquiry/reports")).rejects.toThrow();
+
+    expect(location.replace).toHaveBeenCalledWith("/teacher/students");
+    expect(currentEntry()).toBeNull();
+    expect(sessionStorage.getItem("growth:handoff")).toBeNull();
+    expect(takeEndedNotice()).toBe(true);
+    expect(takeEndedNotice()).toBe(false);
+    // 비운 뒤 문서를 떠나기 전까지도 헤더 없는 요청은 나가지 않는다.
+    await expect(api.get("inquiry/reports")).rejects.toThrow(
+      "진입이 바뀌는 중",
+    );
+  });
+
+  test("앞 세션에 대한 늦은 답은 지금 진입을 끝내지 않는다", async () => {
+    stubFetch(() => {
+      saveEntry(ENTRY_B);
+      return endedProblem();
+    });
+    saveEntry(ENTRY_A);
+
+    await expect(api.get("inquiry/reports")).rejects.toThrow();
+
+    expect(location.replace).not.toHaveBeenCalled();
+    expect(currentEntry()).toEqual(ENTRY_B);
   });
 });
