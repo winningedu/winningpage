@@ -1,6 +1,6 @@
 -- =====================================================================
 -- 보안 후속 2단계(20261203053747_security_server_only.sql) 검증
---   increment_board_view: 하루 1회 중복 기준이 IP + 글 + 날짜이고 user-agent 를 보지 않는다
+--   increment_board_view: 하루 1회 중복 기준이 IP + 글 + 날짜이고 user-agent 를 보지 않는다. 교육칼럼도 센다(20261224150425_board_view_galleries.sql)
 --   권한: 서버 전용 함수에 anon, authenticated 가 닿지 않는다
 --
 -- 실행: psql "$db_url" -v ON_ERROR_STOP=1 -f scripts/security-server-only.spec.sql (CI db-migrations-ci.yml)
@@ -43,6 +43,26 @@ select pg_temp.expect_int('board_views 행도 늘지 않는다',
 select set_config('request.headers', '{"x-forwarded-for":"203.0.113.8","user-agent":"ua-a"}', true);
 select pg_temp.expect_int('다른 IP 는 새로 센다',
   public.increment_board_view('company_news', '00000000-0000-4000-8000-00000000c0de', 'Asia/Seoul'), 2);
+
+-- ---------------------------------------------------------------------
+-- increment_board_view: 교육칼럼(galleries)
+-- ---------------------------------------------------------------------
+insert into public.galleries (id, title, updated_at)
+values ('00000000-0000-4000-8000-00000000ca11', 'security server only spec', '2020-01-01T00:00:00Z');
+insert into public.galleries (id, title, is_active)
+values ('00000000-0000-4000-8000-00000000ca12', 'security server only spec inactive', false);
+
+select set_config('request.headers', '{"x-forwarded-for":"203.0.113.7","user-agent":"ua-a"}', true);
+select pg_temp.expect_int('칼럼 첫 조회는 1',
+  public.increment_board_view('galleries', '00000000-0000-4000-8000-00000000ca11', 'Asia/Seoul'), 1);
+select pg_temp.expect_int('칼럼도 같은 사람은 그대로 1',
+  public.increment_board_view('galleries', '00000000-0000-4000-8000-00000000ca11', 'Asia/Seoul'), 1);
+select pg_temp.expect_bool('조회수만 바뀌면 updated_at 은 그대로다',
+  (select updated_at = '2020-01-01T00:00:00Z' from public.galleries where id = '00000000-0000-4000-8000-00000000ca11'), true);
+select pg_temp.expect_int('비활성 칼럼은 0',
+  public.increment_board_view('galleries', '00000000-0000-4000-8000-00000000ca12', 'Asia/Seoul'), 0);
+select pg_temp.expect_int('비활성 칼럼은 세지 않는다',
+  (select view_count from public.galleries where id = '00000000-0000-4000-8000-00000000ca12'), 0);
 
 -- ---------------------------------------------------------------------
 -- 함수 권한
