@@ -9,6 +9,7 @@ import type { Db } from "#api/_lib/types.js";
 interface Profile {
   member_type: string | null;
   tenant_id: string | null;
+  tenants?: { product_kind: string } | null;
 }
 
 interface Designation {
@@ -98,7 +99,9 @@ function readProfile(db: Db, id: string): Promise<Profile | null> {
   return mustRead<Profile | null>(
     db
       .from("profiles")
-      .select("member_type, tenant_id")
+      .select(
+        "member_type, tenant_id, tenants!profiles_tenant_id_fkey(product_kind)",
+      )
       .eq("id", id)
       .maybeSingle(),
     "premium profile",
@@ -110,6 +113,12 @@ export async function readPremiumAccess(
   userId: string,
 ): Promise<PremiumAccess> {
   const profile = await readProfile(db, userId);
+  // 프리미엄 기관의 선생님(컨설턴트)과 학교 관리자는 콘솔을 쓴다(COM-002).
+  if (profile?.member_type === "teacher") {
+    return verdict(
+      profile.tenants?.product_kind === "프리미엄" ? "console" : "not_member",
+    );
+  }
   if (profile?.member_type === "parent") return judgeContractParent(db, userId);
   const designation = await mustRead<Designation | null>(
     db
