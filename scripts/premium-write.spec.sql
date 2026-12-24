@@ -425,6 +425,77 @@ select pg_temp.start('f', 'e3');
 select public.fn_delete_account(pg_temp.id('e3'));
 select pg_temp.expect('학생 탈퇴 직후 진입 불가', pg_temp.entry('f'), 'none');
 
+-- ---------- 상담 요청 ----------
+select pg_temp.mk_student('q1');
+select pg_temp.mk_student('qnever');
+select pg_temp.designate('q1');
+insert into public.admin_member_permissions (profile_id, resource_key, level) values (pg_temp.id('noperm'), 'premiumDesignations', 'none');
+
+create function pg_temp.consult_sql(p_student text, p_service text default '수행평가', p_message text default '상담 원해요') returns text
+language sql as $$
+  select format('select * from public.fn_premium_request_consult(%L, %L, %L)', pg_temp.id(p_student), p_service, p_message)
+$$;
+create table pg_temp.asked (k text primary key, request_id bigint, ids uuid[]);
+create function pg_temp.consult(p_k text, p_student text, p_message text default '상담 원해요') returns void
+language plpgsql as $$
+begin
+  execute 'insert into asked select $1, r.* from (' || pg_temp.consult_sql(p_student, '수행평가', p_message) || ') r' using p_k;
+end $$;
+-- N-07 을 받은 사람들의 이름표.
+create function pg_temp.received(p_k text) returns text language sql as $$
+  select coalesce(string_agg(f.k, ',' order by f.k), '')
+    from public.premium_notifications n join fx f on f.v = n.recipient_id
+   where n.notification_id = 'N-07' and n.event_key like '%:' || (select request_id from asked where k = p_k)
+$$;
+-- 함수가 돌려준 id 와 이번 요청의 알림 행이 같은가.
+create function pg_temp.returned(p_k text) returns boolean language sql as $$
+  select coalesce((select array_agg(x order by x) from unnest(a.ids) x), '{}')
+       = coalesce((select array_agg(n.id order by n.id) from public.premium_notifications n
+                    where n.notification_id = 'N-07' and n.event_key like '%:' || a.request_id), '{}')
+    from asked a where a.k = p_k
+$$;
+create function pg_temp.request(p_k text) returns public.premium_consult_requests language sql as $$
+  select r.* from public.premium_consult_requests r join asked a on a.request_id = r.id where a.k = p_k
+$$;
+
+select pg_temp.consult('one', 'q1');
+select pg_temp.expect('요청 행', (select concat_ws(',', student_id = pg_temp.id('q1'), name,
+  phone = (pg_temp.d('q1')).phone, email = '', service, message, status) from pg_temp.request('one')),
+  't,q1학생,t,t,수행평가,상담 원해요,new');
+select pg_temp.expect('담당 컨설턴트와 메뉴 권한 있는 본사 관리자', pg_temp.received('one'), 'admin,con');
+select pg_temp.expect('새 알림 id', pg_temp.returned('one'), true);
+select pg_temp.expect('알림 문구', (select string_agg(distinct content, '|') from public.premium_notifications
+  where notification_id = 'N-07' and student_id = pg_temp.id('q1')), 'q1학생 학생이 상담을 요청했습니다.');
+
+insert into public.admin_members (profile_id, status) values (pg_temp.id('con'), 'active');
+insert into public.admin_member_permissions (profile_id, resource_key, level) values (pg_temp.id('con'), 'premiumDesignations', 'view');
+select pg_temp.consult('both', 'q1', '');
+select pg_temp.expect('양쪽에 있는 사람은 한 행', pg_temp.received('both'), 'admin,con');
+select pg_temp.expect('내용은 비어도 된다', (select message from pg_temp.request('both')), '');
+delete from public.admin_members where profile_id = pg_temp.id('con');
+
+select pg_temp.expect_error('서비스가 비면 거절', pg_temp.consult_sql('q1', ''), 'WC190');
+select pg_temp.expect_error('지정된 적 없는 학생', pg_temp.consult_sql('qnever'), 'WC190');
+update public.profiles set is_active = false where id = pg_temp.id('q1');
+select pg_temp.expect_error('비활성 학생', pg_temp.consult_sql('q1'), 'WC190');
+update public.profiles set is_active = true where id = pg_temp.id('q1');
+
+update public.premium_designations set start_date = pg_temp.today() - 30, end_date = pg_temp.today() - 1 where id = (pg_temp.d('q1')).id;
+select pg_temp.consult('ended', 'q1');
+select pg_temp.expect('이용 기간이 끝나도 받는다', pg_temp.received('ended'), 'admin,con');
+
+update public.premium_designations set phone = '' where id = (pg_temp.d('q1')).id;
+select pg_temp.expect_error('연락처가 비면 거절', pg_temp.consult_sql('q1'), 'WC190');
+update public.premium_designations set phone = '01012345678' where id = (pg_temp.d('q1')).id;
+
+-- 받을 사람이 없어도 요청은 남는다.
+select pg_temp.release('q1');
+update public.admin_members set status = 'suspended' where profile_id = pg_temp.id('admin');
+select pg_temp.consult('nobody', 'q1');
+select pg_temp.expect('받을 사람이 없어도 요청 행', (select count(*) from pg_temp.request('nobody')), 1::bigint);
+select pg_temp.expect('알림 없음', (select cardinality(ids) from asked where k = 'nobody'), 0);
+update public.admin_members set status = 'active' where profile_id = pg_temp.id('admin');
+
 -- 학생 행을 지우면 회차와 자료가 함께 지워지고 회차 외래키가 막지 않는다.
 delete from public.profiles where id = pg_temp.id('s2');
 select pg_temp.expect('학생 삭제 뒤 자료와 회차', (select count(*) from public.premium_materials where student_id = pg_temp.id('s2'))
@@ -449,6 +520,12 @@ set local role anon;
 select pg_temp.expect_error('anon 진입 확인', $q$select * from public.fn_premium_entry_student(null, null)$q$, '42501');
 set local role authenticated;
 select pg_temp.expect_error('authenticated 진입 확인', $q$select * from public.fn_premium_entry_student(null, null)$q$, '42501');
+reset role;
+
+set local role anon;
+select pg_temp.expect_error('anon 상담 요청', $q$select * from public.fn_premium_request_consult(null, null, null)$q$, '42501');
+set local role authenticated;
+select pg_temp.expect_error('authenticated 상담 요청', $q$select * from public.fn_premium_request_consult(null, null, null)$q$, '42501');
 reset role;
 
 rollback;

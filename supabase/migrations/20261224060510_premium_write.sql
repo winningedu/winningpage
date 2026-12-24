@@ -239,3 +239,65 @@ language sql stable security definer set search_path = public, pg_temp as $$
 $$;
 revoke all on function public.fn_premium_entry_student(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.fn_premium_entry_student(uuid, uuid) to service_role;
+
+-- 학생의 상담 요청. 요청 행과 N-07 이 한 트랜잭션이다.
+create function public.fn_premium_request_consult(p_student uuid, p_service text, p_message text)
+returns table(request_id bigint, notification_ids uuid[])
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_name text;
+  v_phone text;
+  v_request bigint;
+  v_recipient uuid;
+  v_notification uuid;
+  v_ids uuid[] := '{}';
+begin
+  if nullif(btrim(p_service), '') is null then
+    raise exception 'premium_invalid_input' using errcode = 'WC190';
+  end if;
+
+  -- 겹친 탈퇴가 먼저면 기다린 뒤 거절한다.
+  select p.name into v_name from public.profiles p
+   where p.id = p_student and p.is_active is not false for key share;
+  if not found then
+    raise exception 'premium_inactive_account' using errcode = 'WC190';
+  end if;
+
+  select d.phone into v_phone from public.premium_designations d
+   where d.student_id = p_student
+   order by (d.released_at is null) desc, d.released_at desc
+   limit 1;
+  if not found then
+    raise exception 'premium_not_designated' using errcode = 'WC190';
+  end if;
+  if nullif(v_phone, '') is null then
+    raise exception 'premium_phone_missing' using errcode = 'WC190';
+  end if;
+
+  insert into public.premium_consult_requests (student_id, name, phone, service, message)
+  values (p_student, v_name, v_phone, p_service, coalesce(p_message, ''))
+  returning id into v_request;
+
+  -- 받는 사람 순서를 고정해 겹친 요청끼리 잠금이 엇갈리지 않게 한다.
+  for v_recipient in
+    select t.profile_id from public.teachers t
+     where t.role = 'homeroom' and public.fn_premium_is_assigned(t.profile_id, p_student)
+    union
+    select m.profile_id from public.admin_members m
+     where m.status = 'active' and exists (
+       select 1 from public.fn_admin_effective_permissions(m.profile_id) e
+        where e.resource_key = 'premiumDesignations' and e.level <> 'none'
+     )
+     order by 1
+  loop
+    v_notification := public.fn_premium_notify(
+      'N-07', v_request::text, p_student, v_recipient, format('%s 학생이 상담을 요청했습니다.', v_name));
+    if v_notification is not null then
+      v_ids := v_ids || v_notification;
+    end if;
+  end loop;
+
+  return query select v_request, v_ids;
+end $$;
+revoke all on function public.fn_premium_request_consult(uuid, text, text) from public, anon, authenticated;
+grant execute on function public.fn_premium_request_consult(uuid, text, text) to service_role;

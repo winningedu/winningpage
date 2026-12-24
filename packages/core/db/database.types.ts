@@ -11982,6 +11982,13 @@ export type Database = {
           restore_error: string;
         }[];
       };
+      fn_premium_request_consult: {
+        Args: { p_message: string; p_service: string; p_student: string };
+        Returns: {
+          notification_ids: string[];
+          request_id: number;
+        }[];
+      };
       fn_premium_update: {
         Args: {
           p_actor: string;

@@ -251,3 +251,18 @@ expect '같은 컨설턴트의 동시 시작 둘째' "$second_status" ok
 expect '열린 진입 세션' "$(count_of "public.premium_entry_sessions where consultant_id = '$consultant' and ended_at is null")" 1
 expect '나중 학생이 열림' "$(count_of "public.premium_entry_sessions where student_id = '$s2' and ended_at is null")" 1
 expect '먼저 세션은 replaced' "$(sql "select end_reason from public.premium_entry_sessions where student_id = '$s'")" replaced
+
+request_consult() { echo "select * from public.fn_premium_request_consult('$1', '수행평가', 'race $run')"; }
+requests_of() { count_of "public.premium_consult_requests where message = 'race $run' and $1"; }
+
+s=$(student consult_leaving)
+sql "$(designate "$s")" >/dev/null
+race "$(delete_account "$s")" "$(request_consult "$s")"
+expect '학생 탈퇴 중의 상담 요청' "$second_status" WC190
+expect '탈퇴한 학생의 요청 행' "$(requests_of "student_id is not distinct from '$s'")" 0
+
+s=$(student consult_first)
+sql "$(designate "$s")" >/dev/null
+race "$(request_consult "$s")" "$(delete_account "$s")"
+expect '상담 요청 중의 학생 탈퇴는 기다렸다 된다' "$second_status" ok
+expect '탈퇴한 학생에게 남은 알림' "$(count_of "public.premium_notifications where recipient_id = '$s'")" 0
