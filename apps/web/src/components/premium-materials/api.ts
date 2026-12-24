@@ -38,14 +38,6 @@ export function useMaterials(base: string, studentId: string) {
   });
 }
 
-interface Upload {
-  file: File;
-  target: Pick<
-    z.input<typeof premiumMaterialCreateSchema>,
-    "kind" | "item" | "roundId"
-  >;
-}
-
 // 완료 요청은 서버가 파일을 내려받아 확인하므로 기본 15초보다 오래 기다린다.
 const COMPLETE_TIMEOUT_MS = 60_000;
 
@@ -53,7 +45,16 @@ const COMPLETE_TIMEOUT_MS = 60_000;
 export function useUploadMaterial(base: string, studentId: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ file, target }: Upload) => {
+    mutationFn: async ({
+      file,
+      target,
+    }: {
+      file: File;
+      target: Pick<
+        z.input<typeof premiumMaterialCreateSchema>,
+        "kind" | "item" | "roundId"
+      >;
+    }) => {
       const { tempName, uploadUrl } = await api
         .post(`${base}/upload-url`, { json: { fileName: file.name } })
         .json(premiumUploadUrlSchema);

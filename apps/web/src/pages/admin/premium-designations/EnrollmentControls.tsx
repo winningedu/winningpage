@@ -10,12 +10,12 @@ import { toastError, toastSuccess } from "@/pages/admin/shared/adminToast";
 import { ActionButton } from "@/pages/admin/shared/formFields";
 import { problemDetail } from "@/pages/admin/shared/problemDetail";
 
-const OPTIONS = PREMIUM_ITEMS.filter((entry) => entry.kind === "옵션");
-
 interface Props {
   studentId: string;
   summary: PremiumMaterialSummary;
 }
+
+const OPTIONS = PREMIUM_ITEMS.filter((entry) => entry.kind === "옵션");
 
 export default function EnrollmentControls({ studentId, summary }: Props) {
   const createRounds = useCreateRounds(studentId);
