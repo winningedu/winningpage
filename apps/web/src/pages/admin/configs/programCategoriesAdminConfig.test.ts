@@ -36,7 +36,7 @@ describe("핵심 서비스 노출 대상", () => {
       label: "노출 대상",
       type: "multiSelect",
       emptyLabel: "공통",
-      help: "비워 두면 공통으로 모두에게 노출하고, 기관을 고르면 고른 기관의 소속 회원에게만 노출합니다. 여러 기관을 고를 수 있습니다.",
+      help: "비워 두면 공통으로 모두에게 노출합니다. 본사를 고르면 로그인하지 않은 방문자와 소속 기관이 없는 회원에게, 기관을 고르면 그 기관의 소속 회원에게 노출합니다. 여러 곳을 함께 고를 수 있습니다.",
     });
     expect(field.searchOptions).toBe(searchTenantOptions);
     expect(field.loadOptions).toBeUndefined();
