@@ -12,6 +12,7 @@ import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { premiumMember } from "#api/_lib/premium/access.js";
+import { inboxStudents } from "#api/_lib/premium/inbox.js";
 
 interface NotificationRow {
   id: string;
@@ -36,17 +37,20 @@ export const notifications = userFactory
     async (c) => {
       const db = c.var.supabaseAdmin;
       const userId = c.var.user.id;
+      const students = await inboxStudents(db, userId);
       const { items, total } = await readPage<NotificationRow>(
-        (from, to) =>
-          db
+        (from, to) => {
+          const mine = db
             .from("premium_notifications")
             .select("id, notification_id, content, created_at", {
               count: "exact",
             })
-            .eq("recipient_id", userId)
+            .eq("recipient_id", userId);
+          return (students ? mine.in("student_id", students) : mine)
             .order("created_at", { ascending: false })
             .order("id", { ascending: false })
-            .range(from, to),
+            .range(from, to);
+        },
         c.req.valid("query").page,
         DEFAULT_PAGE_SIZE,
         "premium notifications",
