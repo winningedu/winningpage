@@ -555,3 +555,78 @@ describe("POST / 지정 (ADM-001)", () => {
     });
   });
 });
+
+const change = (over: Record<string, unknown> = {}) => ({
+  version: 2,
+  startDate: "2026-03-01",
+  endDate: "2027-02-28",
+  timeZone: "Asia/Tokyo",
+  phone: "010-1234-5678",
+  birthDate: "2012-05-05",
+  contractParentId: PARENT_ID,
+  under14Consent: true,
+  parentShareConsent: false,
+  ...over,
+});
+
+const put = (body: unknown) =>
+  callRoute(route(`/${ID}`), { method: "PUT", query: { id: ID }, body });
+
+describe("PUT /:id 기간, 계약 학부모, 동의 수정 (ADM-003, COM-007)", () => {
+  test("읽은 version 으로 DB 함수를 부르고 새 version 을 준다", async () => {
+    rpcs = { fn_premium_update: () => ({ data: 3, error: null }) };
+    setup();
+    const res = await put(change());
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ version: 3 });
+    expect(fake.rpcCalls).toEqual([
+      {
+        name: "fn_premium_update",
+        args: {
+          p_actor: "admin-1",
+          p_ip: null,
+          p_designation: ID,
+          p_version: 2,
+          p_start: "2026-03-01",
+          p_end: "2027-02-28",
+          p_time_zone: "Asia/Tokyo",
+          p_phone: "010-1234-5678",
+          p_birth_date: "2012-05-05",
+          p_contract_parent: PARENT_ID,
+          p_under14_consent: true,
+          p_parent_share_consent: false,
+        },
+      },
+    ]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(queriesOn(fake, "admin_access_logs")).toEqual([]);
+  });
+
+  test.each([
+    ["WC194", "", 409, "VERSION_CONFLICT"],
+    ["WC195", "premium_change_not_allowed", 409, "PREMIUM_CHANGE_NOT_ALLOWED"],
+    ["WC190", "premium_inactive_account", 409, "PREMIUM_INACTIVE_ACCOUNT"],
+    ["P0002", "", 404, "NOT_FOUND"],
+  ])("DB 오류 %s %s 는 %i %s", async (code, message, status, expected) => {
+    rpcs = {
+      fn_premium_update: () => ({ data: null, error: { code, message } }),
+    };
+    setup();
+    const res = await put(change());
+    expect(res.status).toBe(status);
+    expect(problemCode(res.body)).toBe(expected);
+  });
+
+  test("version 이 없으면 400 이고 저장하지 않는다", async () => {
+    setup();
+    const res = await put(change({ version: undefined }));
+    expect(res.status).toBe(400);
+    expect(fake.rpcCalls).toEqual([]);
+  });
+
+  test("보기 권한만 있으면 403 (ADM-015)", async () => {
+    setup("view");
+    expect((await put(change())).status).toBe(403);
+    expect(fake.rpcCalls).toEqual([]);
+  });
+});

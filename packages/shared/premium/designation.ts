@@ -18,6 +18,8 @@ export type DesignationClassList = z.output<typeof designationClassListSchema>;
 
 export type DesignationCreated = z.output<typeof designationCreatedSchema>;
 
+export type DesignationUpdated = z.output<typeof designationUpdatedSchema>;
+
 export const designationListQuery = z.object({ page: pageParam });
 
 /** GET /students. 검색어가 비면 빈 목록이다. 앞의 20명만 주고 total 은 전체 수다. */
@@ -80,6 +82,13 @@ export const designationCreateSchema = z
   .refine(endsAfterStart, END_BEFORE_START);
 
 export const designationCreatedSchema = z.object({ id: z.string() });
+
+/** PUT /:id 본문. 닫힌 지정은 계약 학부모와 선택 동의만 바뀔 수 있고 나머지는 읽은 값을 그대로 보낸다. */
+export const designationUpdateSchema = z
+  .object({ version: z.int(), ...termShape })
+  .refine(endsAfterStart, END_BEFORE_START);
+
+export const designationUpdatedSchema = z.object({ version: z.number() });
 
 /** 경로 :id 가 학생 uuid 인 라우트. */
 export const designationStudentParams = z.object({ id: z.guid() });

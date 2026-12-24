@@ -9,13 +9,17 @@ import {
   type DesignationList,
   type DesignationParentList,
   type DesignationStudentList,
+  type DesignationUpdated,
   designationCreateSchema,
   designationIdParams,
   designationListQuery,
   designationStudentParams,
   designationStudentQuery,
+  designationUpdateSchema,
 } from "@winning/shared/premium/designation.js";
+import type { Context } from "hono";
 import { admin } from "#api/_lib/hono/admin.js";
+import type { AdminEnv } from "#api/_lib/hono/factory.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
@@ -30,7 +34,11 @@ import {
   readDesignationContact,
   readDesignations,
 } from "#api/_lib/premium/designations.js";
-import { designate } from "#api/_lib/premium/designationWrites.js";
+import {
+  type Actor,
+  designate,
+  updateDesignation,
+} from "#api/_lib/premium/designationWrites.js";
 
 const permission = { key: "premiumDesignations" } as const;
 
@@ -68,12 +76,24 @@ const classGuard = admin({
   logLabel: "[admin/premium-designations/classes]",
 });
 
+const actorOf = (c: Context<AdminEnv>): Actor => ({
+  userId: c.var.userId,
+  ip: getClientIp({ headers: c.req.header() }),
+});
+
 // 감사 행은 DB 함수가 바꾼 값과 함께 남겨 자동 감사 행은 끈다.
 const createGuard = admin({
   permission,
   audit: false,
   unhandledMessage: "지정하지 못했습니다.",
   logLabel: "[admin/premium-designations/create]",
+});
+
+const updateGuard = admin({
+  permission,
+  audit: false,
+  unhandledMessage: "저장하지 못했습니다.",
+  logLabel: "[admin/premium-designations/update]",
 });
 
 export const premiumDesignations = adminFactory
@@ -94,10 +114,7 @@ export const premiumDesignations = adminFactory
       c.json(
         (await designate(
           c.var.supabaseAdmin,
-          {
-            userId: c.var.userId,
-            ip: getClientIp({ headers: c.req.header() }),
-          },
+          actorOf(c),
           c.req.valid("json"),
         )) satisfies DesignationCreated,
         201,
@@ -145,7 +162,22 @@ export const premiumDesignations = adminFactory
       )) satisfies DesignationDetail,
     ),
   )
-  .all("/:id", methodNotAllowed("GET"))
+  .put(
+    "/:id",
+    updateGuard,
+    validate("param", designationIdParams),
+    validate("json", designationUpdateSchema),
+    async (c) =>
+      c.json(
+        (await updateDesignation(
+          c.var.supabaseAdmin,
+          actorOf(c),
+          c.req.valid("param").id,
+          c.req.valid("json"),
+        )) satisfies DesignationUpdated,
+      ),
+  )
+  .all("/:id", methodNotAllowed("GET", "PUT"))
   .get(
     "/:id/contact",
     contactGuard,
