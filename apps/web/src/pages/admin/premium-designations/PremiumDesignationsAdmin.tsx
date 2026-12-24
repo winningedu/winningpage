@@ -1,0 +1,16 @@
+import { Navigate, Route, Routes } from "react-router";
+import DesignationList from "@/pages/admin/premium-designations/DesignationList";
+import { PREMIUM_DESIGNATIONS_PATH } from "@/pages/admin/premium-designations/paths";
+
+// 어드민 "프리미엄 회원 지정". 섹션 라우트가 premiumDesignations/* 라 아래 Routes 가 나머지 경로를 맡는다.
+export default function PremiumDesignationsAdmin() {
+  return (
+    <Routes>
+      <Route index element={<DesignationList />} />
+      <Route
+        path="*"
+        element={<Navigate to={PREMIUM_DESIGNATIONS_PATH} replace />}
+      />
+    </Routes>
+  );
+}
