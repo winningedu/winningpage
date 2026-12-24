@@ -1,9 +1,14 @@
 // 프리미엄 회원 판정. 이용 기간은 DB 함수 fn_premium_in_period 하나가 정하고 앱에서 날짜를 다시 계산하지 않는다.
 // 읽기에 실패하면 던진다(5xx, 통과시키지 않는다).
 
-import type { PremiumAccess } from "@winning/shared/premium/access.js";
+import {
+  PREMIUM_ACCESS_CODE,
+  type PremiumAccess,
+} from "@winning/shared/premium/access.js";
 import { mustRead } from "#api/_lib/db/must.js";
 import { isParentOfChild } from "#api/_lib/growth/report/parentAccess.js";
+import { userFactory } from "#api/_lib/hono/factory.js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
 import type { Db } from "#api/_lib/types.js";
 
 interface Profile {
@@ -39,7 +44,9 @@ async function judgeStudent(
     db.rpc("fn_premium_in_period", { p_student: designation.student_id }),
     "fn_premium_in_period",
   );
-  if (inPeriod === true) return verdict("member");
+  if (inPeriod === true) {
+    return verdict("member", { canRequestConsult: true });
+  }
   // 기간 밖이면 안내 화면을 고르려고 지정 시간대의 오늘을 DB 에 묻는다.
   const today = await mustRead<string>(
     db.rpc("fn_local_date", {
@@ -133,3 +140,28 @@ export async function readPremiumAccess(
     ? judgeDesignation(db, designation, profile?.tenant_id)
     : verdict("not_member");
 }
+
+const BLOCKED = {
+  not_started: ["아직 이용 기간 전이에요.", PREMIUM_ACCESS_CODE.NOT_STARTED],
+  ended: ["이용 기간이 끝난 계정이에요.", PREMIUM_ACCESS_CODE.ENDED],
+} as const;
+
+/**
+ * 프리미엄 전용 경로의 문. user() 뒤에 둔다. 기본은 회원만 통과한다.
+ * consultRequest 는 상담 요청 경로 하나만 쓴다: 종료 뒤의 학생이 통과하는 유일한 예외다(COM-009).
+ */
+export const premiumMember = (options: { consultRequest?: boolean } = {}) =>
+  userFactory.createMiddleware(async (c, next) => {
+    const access = await readPremiumAccess(c.var.supabaseAdmin, c.var.user.id);
+    const allowed = options.consultRequest
+      ? access.canRequestConsult
+      : access.status === "member";
+    if (!allowed) {
+      const [message, code] =
+        access.status === "not_started" || access.status === "ended"
+          ? BLOCKED[access.status]
+          : ["프리미엄 회원 전용이에요.", PREMIUM_ACCESS_CODE.NOT_MEMBER];
+      throw new ProblemError(403, message, code);
+    }
+    await next();
+  });
