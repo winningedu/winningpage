@@ -32,6 +32,7 @@ const KIND_LABELS: Record<AccessLogKind, string> = {
   delete: "삭제",
   export: "출력",
   proxy: "대행",
+  studentEntry: "학생 계정 진입",
 };
 
 export function kindLabel(kind: AccessLogKind): string {
@@ -84,9 +85,8 @@ const PREMIUM_ACTION_LABELS: Record<string, string> = {
 export function kindOf(action: string): AccessLogKind {
   if (action === "unmask") return "unmask";
   if (action === "export" || action === "download") return "export";
-  if (action.startsWith("proxy_") || action.startsWith("student_entry_")) {
-    return "proxy";
-  }
+  if (action.startsWith("proxy_")) return "proxy";
+  if (action.startsWith("student_entry_")) return "studentEntry";
   if (
     action === "create" ||
     action === "premium_designate" ||
