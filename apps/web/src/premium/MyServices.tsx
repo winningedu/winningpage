@@ -17,10 +17,9 @@ import {
 import { ApiError } from "@/lib/http/client";
 import { SERVICE_NAMES } from "@/lib/serviceNames";
 import { usePremiumMyServices, useRequestConsult } from "@/premium/api";
-import ByChild from "@/premium/ByChild";
 import RecordView from "@/premium/RecordView";
 import { reportPath } from "@/premium/reportPath";
-import { useViewer } from "@/premium/useViewer";
+import ViewerGate from "@/premium/ViewerGate";
 
 const CARD_CLASS = "rounded-[1.25rem] bg-white p-5 shadow-sm";
 
@@ -181,27 +180,16 @@ function Records({ parentOfId }: { parentOfId?: string }) {
 }
 
 export default function MyServices() {
-  const { profile, isError, isParent } = useViewer();
-
   return (
     <main className="min-h-screen bg-[#f6f8fb] pt-16">
       <div className="mx-auto max-w-180 space-y-4 px-5 py-10">
         <h1 className="text-xl font-bold text-[#0f1e4a]">
           6대 서비스 설계, 평가, 결과리포트
         </h1>
-        {!profile ? (
-          isError ? (
-            <p role="alert">정보를 불러오지 못했어요.</p>
-          ) : (
-            <p>불러오는 중이에요</p>
-          )
-        ) : isParent ? (
-          <ByChild>
-            {(childId) => <Records key={childId} parentOfId={childId} />}
-          </ByChild>
-        ) : (
-          <Records />
-        )}
+        <ViewerGate
+          own={() => <Records />}
+          child={(childId) => <Records key={childId} parentOfId={childId} />}
+        />
       </div>
     </main>
   );
