@@ -1,8 +1,8 @@
 // 작은 배너의 유튜브 링크는 유튜브로 옮겨 가지 않고 랜딩 위 영상 창에서 재생한다.
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import HeroSection from "@/components/landing/HeroSection";
 
 const VIDEO_URL = "https://youtu.be/abcDEF12345";
@@ -113,5 +113,48 @@ describe("HeroSection 작은 배너 유튜브 재생", () => {
       VIDEO_URL,
     );
     expect(screen.queryByRole("button", { name: /영상 재생/ })).toBeNull();
+  });
+});
+
+describe("HeroSection 영상 재생 중 자동 전환", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const banners = [
+    { id: "m1", image_url: "/m1.png", display_seconds: 3 },
+    { id: "m2", image_url: "/m2.png", display_seconds: 3 },
+  ];
+  const sideBanners = [
+    { ...videoSlide, display_seconds: 3 },
+    { id: "s2", title: "이벤트 2", image_url: "/s2.png", display_seconds: 3 },
+  ];
+  const dots = () =>
+    [/번째 메인 배너로 이동/, /^\d번째 배너로 이동/].map((name) =>
+      screen.getAllByRole("button", { name, hidden: true }),
+    );
+  const advance = (ms: number) =>
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+
+  it.each([
+    ["함께 넘어가는 배너", true],
+    ["따로 넘어가는 배너", false],
+  ])("%s: 영상이 열린 동안 멈추고 닫으면 다시 넘어간다", (_, syncedSlides) => {
+    vi.useFakeTimers();
+    renderHero({ banners, sideBanners, syncedSlides });
+
+    fireEvent.click(playButton());
+    advance(10_000);
+    for (const [first] of dots()) {
+      expect(first).toHaveAttribute("aria-current", "true");
+    }
+
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+    advance(3000);
+    for (const [, second] of dots()) {
+      expect(second).toHaveAttribute("aria-current", "true");
+    }
   });
 });
