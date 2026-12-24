@@ -37,6 +37,11 @@ async function save() {
 
 describe("TodayGoalCard 이용 거부 문구", () => {
   test("위닝은 기존 문구를 그대로 보인다", async () => {
+    // 위닝의 일반 회원은 서버에서 사유를 받지 않는다.
+    submitDailyRecord.mockResolvedValue({
+      kind: "not-allowed",
+      tenantReason: null,
+    });
     await save();
     expect(
       await screen.findByText("이용권이 필요한 서비스입니다."),

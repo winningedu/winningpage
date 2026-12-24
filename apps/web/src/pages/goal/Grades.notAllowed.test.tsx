@@ -54,7 +54,7 @@ vi.mock("@/components/goal/modals/AddMockExamGradeModal", () => ({
   default: Stub,
 }));
 
-const denyState = { reason: "month_cap" };
+const denyState: { reason: string | null } = { reason: "month_cap" };
 
 const MONTH_CAP =
   "이번 달 이용 횟수를 모두 썼어요. 다음 달 1일부터 다시 이용할 수 있어요.";
@@ -121,6 +121,8 @@ async function openEdit() {
 
 describe("Grades 이용 거부 문구", () => {
   it("추가: 위닝은 기존 문구를 그대로 보인다", async () => {
+    // 위닝의 일반 회원은 서버에서 사유를 받지 않는다.
+    denyState.reason = null;
     await openAdd();
     expect(await screen.findByText("이용권이 필요합니다.")).toBeInTheDocument();
   });
@@ -139,6 +141,8 @@ describe("Grades 이용 거부 문구", () => {
   });
 
   it("수정: 위닝은 기존 문구를 그대로 보인다", async () => {
+    // 위닝의 일반 회원은 서버에서 사유를 받지 않는다.
+    denyState.reason = null;
     await openEdit();
     expect(await screen.findByText("이용권이 필요합니다.")).toBeInTheDocument();
   });

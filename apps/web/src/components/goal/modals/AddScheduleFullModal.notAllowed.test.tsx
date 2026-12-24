@@ -39,6 +39,11 @@ function save() {
 
 describe("AddScheduleFullModal 이용 거부 문구", () => {
   it("위닝은 기존 문구를 그대로 보인다", async () => {
+    // 위닝의 일반 회원은 서버에서 사유를 받지 않는다.
+    createGoalSchedule.mockResolvedValue({
+      kind: "not-allowed",
+      tenantReason: null,
+    });
     save();
     expect(
       await screen.findByText("유료결제이후 이용해주세요!"),
