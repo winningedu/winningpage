@@ -2,7 +2,7 @@
 //
 // 계약 학부모가 고를 수 있는 자녀. 학생에게는 빈 목록이다.
 
-import type { premiumChildrenSchema } from "@winning/shared/premium/myServices.js";
+import type { premiumChildrenSchema } from "@winning/shared/premium/children.js";
 import type { z } from "zod";
 import { mustRead } from "#api/_lib/db/must.js";
 import { userFactory } from "#api/_lib/hono/factory.js";

@@ -1,9 +1,7 @@
 // GET /api/premium/my-services: 학생 본인과 계약 학부모의 MY서비스.
 
-import {
-  premiumChildrenSchema,
-  premiumMyServicesSchema,
-} from "@winning/shared/premium/myServices.js";
+import { premiumChildrenSchema } from "@winning/shared/premium/children.js";
+import { premiumMyServicesSchema } from "@winning/shared/premium/myServices.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createFakeDb,
