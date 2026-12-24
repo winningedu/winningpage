@@ -23,6 +23,8 @@ const MENTOR_REPORTS = [
   "/app/inquiry/reports/*",
 ];
 
+const INBOX_PATH = "/premium/notifications";
+
 const BUTTON_CLASS =
   "inline-flex h-12 items-center rounded-full bg-[#0f1e4a] px-6 text-sm font-semibold text-white hover:bg-[#1c3170] disabled:opacity-50";
 
@@ -150,10 +152,11 @@ export default function AccessGate() {
       return mentorOnly ? <MentorNotice /> : <Outlet />;
     }
     case "console": {
+      // 컨설턴트도 자기 알림은 본다(NOTI-007).
       // 학생 계정에 들어간 컨설턴트는 들어간 서비스의 화면만 연다. 학생으로 처리할지는 서버가 정한다.
       const entry = currentEntry();
-      return entry &&
-        matchPath(`${SERVICE_PATHS[entry.service]}/*`, pathname) ? (
+      const allowed = entry ? `${SERVICE_PATHS[entry.service]}/*` : INBOX_PATH;
+      return matchPath(allowed, pathname) ? (
         <Outlet />
       ) : (
         <Navigate to={CONSOLE_BASE} replace />
