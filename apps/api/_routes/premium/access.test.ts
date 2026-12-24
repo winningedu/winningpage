@@ -1,0 +1,88 @@
+// GET /api/premium/access: 요청한 사람이 프리미엄 사이트를 지금 쓸 수 있는지(COM-002, COM-009).
+
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  createFakeDb,
+  createFakeSupabase,
+  type FakeDb,
+} from "#api/_lib/fakeSupabase.testkit.js";
+
+const state = vi.hoisted(() => ({ userId: "", db: null as unknown }));
+
+vi.mock("#api/_lib/httpAuth.js", () => ({
+  resolveUser: async () => ({
+    userId: state.userId,
+    user: { id: state.userId },
+    token: "t",
+  }),
+}));
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
+  isSupabaseConfigError: () => false,
+  createSupabaseAdmin: () => state.db,
+}));
+
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { premium } from "#api/_routes/premium/app.js";
+
+const app = createRootApp().route("/api/premium", premium);
+
+let db: FakeDb;
+
+function seed() {
+  db = createFakeDb({
+    tables: {
+      profiles: [
+        { id: "student-1", member_type: "student", tenant_id: "premium-1" },
+        { id: "outsider", member_type: "student", tenant_id: null },
+      ],
+      premium_designations: [
+        {
+          student_id: "student-1",
+          tenant_id: "premium-1",
+          start_date: "2026-01-02",
+          time_zone: "Europe/Paris", // tz-literal-ok: 지정 기록의 시간대 값
+          released_at: null,
+        },
+      ],
+    },
+    rpcs: { fn_premium_in_period: () => true },
+  });
+  state.db = createFakeSupabase(db);
+}
+
+async function access(userId: string) {
+  state.userId = userId;
+  const res = await app.request("/api/premium/access");
+  return { status: res.status, body: await res.json() };
+}
+
+beforeEach(seed);
+
+describe("학생의 판정", () => {
+  test("COM-002 지정되지 않은 학생은 회원이 아니다", async () => {
+    expect((await access("outsider")).body).toMatchObject({
+      status: "not_member",
+    });
+  });
+
+  test("COM-002 열린 지정이 있고 이용 기간 안이며 소속이 그 기관이면 회원이다", async () => {
+    expect(await access("student-1")).toMatchObject({
+      status: 200,
+      body: { status: "member" },
+    });
+    expect(db.rpcCalls).toContainEqual({
+      name: "fn_premium_in_period",
+      args: { p_student: "student-1" },
+    });
+  });
+
+  test("COM-002 지금 소속이 지정의 기관이 아니면 회원이 아니다", async () => {
+    db.tables.profiles = [
+      { id: "student-1", member_type: "student", tenant_id: "school-9" },
+    ];
+    expect((await access("student-1")).body).toMatchObject({
+      status: "not_member",
+    });
+  });
+});
