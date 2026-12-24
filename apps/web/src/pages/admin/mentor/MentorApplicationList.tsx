@@ -1,7 +1,7 @@
 import { ymdIn } from "@winning/core/time/day.js";
 import { browserTimeZone } from "@winning/core/time/zone.js";
 import { Download, RefreshCw } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,12 +20,13 @@ import type {
 } from "@/pages/admin/mentor/types";
 import { AdminTable } from "@/pages/admin/shared/AdminEngine";
 import { toastWarning } from "@/pages/admin/shared/adminToast";
-import { downloadCsv, searchable } from "@/pages/admin/shared/csvExport";
-import { matchesKeyword } from "@/pages/admin/shared/matchesKeyword";
+import { downloadCsv } from "@/pages/admin/shared/csvExport";
 import { useSensitiveActionGate } from "@/pages/admin/shared/SensitiveActionGate";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 import { useKeywordParam } from "@/pages/admin/shared/useKeywordParam";
 import { useListSkeleton } from "@/pages/admin/shared/useListSkeleton";
+
+const SEARCH_DEBOUNCE_MS = 300;
 
 export default function MentorApplicationList({
   config,
@@ -36,8 +37,19 @@ export default function MentorApplicationList({
   const [searchParams, setSearchParams] = useSearchParams();
   const [keyword, setKeyword] = useKeywordParam();
   const page = Number(searchParams.get("page")) || 1;
-  const query = useMentorApplicationList();
-  const showSkeleton = useListSkeleton(query, keys.list());
+  // 서버에는 입력이 멈춘 뒤의 검색어를 보낸다.
+  const urlQ = (searchParams.get("q") ?? "").trim();
+  const [q, setSentQ] = useState(urlQ);
+  useEffect(() => {
+    const timer = setTimeout(() => setSentQ(urlQ), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [urlQ]);
+  const query = useMentorApplicationList(q);
+  // 스켈레톤은 처음 열 때와 초기화 때만 보인다. 검색 중에는 이전 결과를 흐리게 둔다.
+  const firstSkeleton = useListSkeleton(query, keys.list(q));
+  const [opened, setOpened] = useState(false);
+  const showSkeleton = opened ? query.isPending : firstSkeleton;
+  if (!showSkeleton && !opened) setOpened(true);
   const resetList = useResetMentorList();
   const exportFile = useMentorExport();
   useLoadErrorToast(`${config.title} 조회 실패`, query.error);
@@ -45,15 +57,7 @@ export default function MentorApplicationList({
   // 개인정보 반출 게이트 (QA 270, 228).
   const { requestAccess, gate } = useSensitiveActionGate();
 
-  const rows = useMemo<MentorApplicationRow[]>(
-    () => query.data?.items ?? [],
-    [query.data],
-  );
-
-  const filteredRows = useMemo(() => {
-    if (!keyword.trim()) return rows;
-    return rows.filter((row) => matchesKeyword(searchable(row), keyword));
-  }, [rows, keyword]);
+  const rows: MentorApplicationRow[] = query.data?.items ?? [];
 
   function setPage(next: number) {
     setSearchParams(
@@ -74,16 +78,12 @@ export default function MentorApplicationList({
       column.type === "maskedPhone" ? { ...column, type: undefined } : column,
     );
 
-    // 목록 응답은 가려져 있다. 원본을 받아 화면에서 걸러진 신청만 남긴다.
-    const shownIds = new Set(filteredRows.map((row) => row.id));
+    // 목록 응답은 가려져 있다. 같은 검색어의 원본을 서버에서 받는다.
     try {
-      const { items } = await exportFile.mutateAsync();
+      const { items } = await exportFile.mutateAsync(q);
       downloadCsv(
         `${config.title}_${ymdIn(new Date(), browserTimeZone())}.csv`,
-        items.filter((row) => shownIds.has(row.id)) as unknown as Record<
-          string,
-          unknown
-        >[],
+        items as unknown as Record<string, unknown>[],
         columns,
       );
     } catch (error) {
@@ -92,7 +92,7 @@ export default function MentorApplicationList({
   }
 
   function requestExport() {
-    if (filteredRows.length === 0) {
+    if (rows.length === 0) {
       toastWarning("내보낼 데이터가 없습니다.");
       return;
     }
@@ -101,8 +101,8 @@ export default function MentorApplicationList({
       action: "download",
       resourceKey: "mentorApplications",
       title: "멘토 신청 내역 다운로드",
-      description: `멘토 지원자 ${filteredRows.length.toLocaleString()}건의 개인정보(이름, 대학, 휴대폰)가 CSV 파일로 저장됩니다.`,
-      rowCount: filteredRows.length,
+      description: `멘토 지원자 ${rows.length.toLocaleString()}건의 개인정보(이름, 대학, 휴대폰)가 CSV 파일로 저장됩니다.`,
+      rowCount: rows.length,
       onGranted: exportApplications,
     });
   }
@@ -128,6 +128,8 @@ export default function MentorApplicationList({
               type="button"
               variant="outline"
               size="lg"
+              // 이전 결과가 보이는 동안에는 건수와 파일이 어긋난다.
+              disabled={query.isPlaceholderData}
               onClick={requestExport}
             >
               <Download aria-hidden="true" />
@@ -156,7 +158,7 @@ export default function MentorApplicationList({
       ) : (
         <AdminTable
           config={config}
-          rows={filteredRows}
+          rows={rows}
           page={page}
           setPage={(updater) =>
             setPage(typeof updater === "function" ? updater(page) : updater)

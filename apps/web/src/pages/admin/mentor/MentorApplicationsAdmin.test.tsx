@@ -53,7 +53,10 @@ import {
 
 beforeEach(() => {
   resetApi();
-  on("GET", BASE, { items: [app1, app2] });
+  // 검색은 서버가 한다.
+  on("GET", BASE, ({ searchParams }: { searchParams?: { q?: string } }) => ({
+    items: [app1, app2].filter((r) => r.name.includes(searchParams?.q ?? "")),
+  }));
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -81,12 +84,14 @@ test("검색 입력은 이름이 있고 입력하면 목록이 걸러지며 주�
     target: { value: "김지원" },
   });
 
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("button", { name: "열기 박서준" }),
+    ).not.toBeInTheDocument(),
+  );
   expect(
     screen.getByRole("button", { name: "열기 김지원" }),
   ).toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: "열기 박서준" }),
-  ).not.toBeInTheDocument();
   expect(router.state.location.search).toBe("?q=%EA%B9%80%EC%A7%80%EC%9B%90");
 });
 

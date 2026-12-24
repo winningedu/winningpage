@@ -8,11 +8,16 @@
 // 권한: 메뉴 mentorApplications(view). 응답 모양은 packages/shared/mentor-application/contract.ts 를 따른다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { MentorApplicationList } from "@winning/shared/mentor-application/contract.js";
+import {
+  type MentorApplicationList,
+  mentorApplicationListQuery,
+} from "@winning/shared/mentor-application/contract.js";
 import { fetchAllRows } from "#api/_lib/console/paging.js";
+import { keywordOr } from "#api/_lib/db/koreanPattern.js";
 import { addAuditDetail, admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import { maskApplication } from "#api/_lib/mentor-application/mask.js";
 
 const guard = admin({
@@ -32,29 +37,44 @@ const exportGuard = admin({
 // 전 신청을 한 응답에 보내므로 쓰지 않는 열은 싣지 않는다(Vercel 응답 상한 4.5MB).
 const LIST_COLUMNS = "id, name, university, major, phone, status, created_at";
 
-async function readApplications(supabase: SupabaseClient) {
-  return fetchAllRows((from, to) =>
-    supabase
-      .from("mentor_applications")
-      .select(LIST_COLUMNS)
-      .order("created_at", { ascending: false })
-      .order("id")
-      .range(from, to),
+// 가리는 열(전화)은 뒤 4자리만 찾고 이메일은 찾지 않는다.
+function applicationQuery(supabase: SupabaseClient, q = "") {
+  let query = supabase.from("mentor_applications").select(LIST_COLUMNS);
+  const search = keywordOr(q, {
+    text: ["name", "university", "major"],
+    phone: "phone",
+  });
+  if (search) query = query.or(search);
+  return query.order("created_at", { ascending: false }).order("id");
+}
+
+async function readApplications(supabase: SupabaseClient, q?: string) {
+  const rows = await fetchAllRows((from, to) =>
+    applicationQuery(supabase, q).range(from, to),
   );
+  // 덩어리를 읽는 사이 새 신청이 들어오면 앞 덩어리의 행이 다시 온다.
+  return [...new Map(rows.map((row) => [row.id, row])).values()];
 }
 
 export const mentorApplications = adminFactory
   .createApp()
-  .get("/", guard, async (c) => {
-    const rows = await readApplications(c.var.supabaseAdmin);
+  .get("/", guard, validate("query", mentorApplicationListQuery), async (c) => {
+    const { q } = c.req.valid("query");
+    const rows = await readApplications(c.var.supabaseAdmin, q);
     return c.json({
       items: rows.map(maskApplication),
     } satisfies MentorApplicationList);
   })
   .all("/", methodNotAllowed("GET"))
-  .get("/export", exportGuard, async (c) => {
-    const items = await readApplications(c.var.supabaseAdmin);
-    addAuditDetail(c, { rowCount: items.length });
-    return c.json({ items } satisfies MentorApplicationList);
-  })
+  .get(
+    "/export",
+    exportGuard,
+    validate("query", mentorApplicationListQuery),
+    async (c) => {
+      const { q } = c.req.valid("query");
+      const items = await readApplications(c.var.supabaseAdmin, q);
+      addAuditDetail(c, { rowCount: items.length });
+      return c.json({ items } satisfies MentorApplicationList);
+    },
+  )
   .all("/export", methodNotAllowed("GET"));

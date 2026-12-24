@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
   cleanup,
+  configure,
   fireEvent,
   render,
   screen,
@@ -20,8 +21,11 @@ vi.mock(
 
 import MentorApplicationsAdmin from "@/pages/admin/mentor/MentorApplicationsAdmin";
 import { app1, BASE, PATH } from "@/pages/admin/mentor/testKit";
-import { on, resetApi } from "@/pages/admin/shared/fakeApi";
+import { callsTo, on, resetApi } from "@/pages/admin/shared/fakeApi";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
+
+// 전체 실행처럼 바쁠 때는 입력 대기 300ms 뒤 응답이 기본 1초를 넘긴다.
+configure({ asyncUtilTimeout: 4000 });
 
 const CONFIG = {
   title: "신청 관리",
@@ -31,14 +35,19 @@ const CONFIG = {
 
 beforeEach(() => {
   resetApi();
-  on("GET", BASE, {
-    items: Array.from({ length: 25 }, (_, i) => ({
-      ...app1,
-      id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
-      name: i === 3 ? "김태운" : `지원자${i}`,
-    })),
-  });
+  on("GET", BASE, (options: object) => ({ items: found(options) }));
 });
+
+const ALL = Array.from({ length: 25 }, (_, i) => ({
+  ...app1,
+  id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+  name: i === 3 ? "김태운" : `지원자${i}`,
+}));
+const sentQ = (options: object) =>
+  (options as { searchParams?: { q?: string } }).searchParams?.q;
+// 검색은 서버가 한다. 가짜 서버는 검색어가 오면 김태운 한 건을 준다.
+const found = (options: object) => (sentQ(options) ? [ALL[3]] : ALL);
+const requested = () => callsTo("GET", BASE).map((c) => sentQ(c.options));
 
 afterEach(cleanup);
 
@@ -114,7 +123,41 @@ test("2쪽에서 검색해도 찾은 행이 보인다", async () => {
   ).toBeInTheDocument();
 });
 
-test("초성으로 검색하면 맞는 행만 남는다", async () => {
+test("검색어는 입력이 멈춘 뒤 한 번만 서버로 보낸다", async () => {
+  const { input } = await renderScreen([PATH]);
+  await screen.findByRole("cell", { name: "지원자0" });
+
+  type(input, "ㄱ");
+  type(input, "ㄱㅌ");
+  type(input, "ㄱㅌㅇ");
+
+  await waitFor(() => expect(requested()).toEqual([undefined, "ㄱㅌㅇ"]));
+});
+
+test("늦게 온 옛 검색어의 응답은 화면에 남지 않는다", async () => {
+  let releaseOld: (value: unknown) => void = () => {};
+  on("GET", BASE, (options: object) => {
+    if (sentQ(options) !== "옛") return { items: found(options) };
+    return new Promise((resolve) => {
+      releaseOld = resolve;
+    });
+  });
+  const { input } = await renderScreen([PATH]);
+  await screen.findByRole("cell", { name: "지원자0" });
+  type(input, "옛");
+  await waitFor(() => expect(requested()).toContain("옛"));
+
+  type(input, "김태운");
+  await waitFor(() =>
+    expect(screen.queryByRole("cell", { name: "지원자0" })).toBeNull(),
+  );
+  await act(async () => releaseOld({ items: [ALL[0]] }));
+
+  expect(screen.getByRole("cell", { name: "김태운" })).toBeInTheDocument();
+  expect(screen.queryByRole("cell", { name: "지원자0" })).toBeNull();
+});
+
+test("초성으로 검색하면 서버가 찾은 행만 남는다", async () => {
   const { input } = await renderScreen([PATH]);
   await screen.findByRole("cell", { name: "지원자0" });
 
