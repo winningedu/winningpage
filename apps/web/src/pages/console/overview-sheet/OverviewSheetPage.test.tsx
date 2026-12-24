@@ -1,7 +1,8 @@
 // 컨설턴트의 학생종합현황표 화면. 표, 진행 확인, 코칭 메모를 검증한다.
 
 import { focusManager, onlineManager } from "@tanstack/react-query";
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import type { ConsoleMe } from "@winning/shared/console/me.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ getSession: vi.fn() }));
@@ -9,6 +10,7 @@ vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
 
+import { currentEntry, releaseRequests } from "@/lib/premium-entry/state";
 import OverviewSheetPage from "@/pages/console/overview-sheet/OverviewSheetPage";
 import {
   type ApiHandler,
@@ -52,11 +54,25 @@ const sheet = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-function renderPage(routes: Record<string, ApiHandler> = {}) {
+const ENTER = { name: "학생 계정으로 들어가기" };
+
+/** 문서를 떠나는 동작을 지켜보며 화면을 연다. */
+function stubEntry(routes: Record<string, ApiHandler> = {}) {
+  const replace = vi.fn();
+  const { href, origin } = window.location;
+  vi.stubGlobal("location", { href, origin, replace, reload: vi.fn() });
+  const { api } = renderPage(routes);
+  return { api, replace };
+}
+
+function renderPage(
+  routes: Record<string, ApiHandler> = {},
+  me: ConsoleMe = homeroomMe,
+) {
   mocks.getSession.mockResolvedValue({
     data: { session: { access_token: "token" } },
   });
-  stubApi({
+  const api = stubApi({
     [SHEET_URL]: { body: sheet() },
     [MEMO_URL]: {
       body: {
@@ -73,18 +89,23 @@ function renderPage(routes: Record<string, ApiHandler> = {}) {
     },
     ...routes,
   });
-  return renderRoutes(
+  renderRoutes(
     [{ path: "/teacher/overview-sheet", Component: OverviewSheetPage }],
     "/teacher/overview-sheet?studentId=s1",
-    homeroomMe,
+    me,
   );
+  return { api };
 }
 
 const rowOf = (name: string) =>
   screen.getByText(name).closest("li") as HTMLElement;
 
 describe("OverviewSheetPage", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    sessionStorage.clear();
+    releaseRequests();
+  });
 
   it("학생, D-day, 완료 수, 6대 서비스 상태를 보이고 학생이 하는 3종에만 진행 확인을 둔다", async () => {
     renderPage();
@@ -103,6 +124,35 @@ describe("OverviewSheetPage", () => {
     for (const name of ["학습진단", "목표관리", "성장설계"]) {
       expect(within(rowOf(name)).queryByRole("button")).toBeNull();
     }
+  });
+
+  it("담임이 세 서비스 줄의 학생 계정으로 들어가기를 누르면 그 학생으로 시작하고 서비스 화면을 새로 연다", async () => {
+    const calls = stubEntry({
+      "POST /api/console/entry/start": {
+        body: {
+          sessionId: "7b0c2f3e-7d8a-4c9e-9a3b-1f2e3d4c5b6a",
+          studentName: "김서연",
+          service: "심화탐구",
+          expiresAt: "2026-12-24T18:00:00.000Z",
+        },
+      },
+    });
+
+    await screen.findByText("김서연");
+    for (const name of ["수행평가", "자기평가", "심화탐구"]) {
+      expect(within(rowOf(name)).getByRole("button", ENTER)).toBeTruthy();
+    }
+    expect(screen.getAllByRole("button", ENTER)).toHaveLength(3);
+    fireEvent.click(within(rowOf("심화탐구")).getByRole("button", ENTER));
+
+    await waitFor(() =>
+      expect(calls.replace).toHaveBeenCalledWith("/app/inquiry"),
+    );
+    expect(calls.api).toContainEqual({
+      key: "POST /api/console/entry/start",
+      body: { studentId: "s1", service: "심화탐구" },
+    });
+    expect(currentEntry()?.studentName).toBe("김서연");
   });
 
   it("최근 7일 공부시간을 숫자와 함께 보이고 합계, 하루 평균, 달성 일수를 보인다", async () => {
