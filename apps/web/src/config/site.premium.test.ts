@@ -26,6 +26,7 @@ describe("프리미엄 사이트 표시", () => {
       callmentor: false,
       coupons: false,
       kakaoChatPreview: false,
+      checkout: false,
     });
   });
 
@@ -43,6 +44,13 @@ describe("프리미엄 사이트 표시", () => {
   ])("끄면 %s 사이트 이름은 %s다", async (siteKey, name) => {
     expect((await loadSite(siteKey, "")).siteName).toBe(name);
   });
+
+  it.each(["winning", "schoolmentor"])(
+    "끄면 %s 는 결제 화면을 둔다",
+    async (siteKey) => {
+      expect((await loadSite(siteKey, "")).features.checkout).toBe(true);
+    },
+  );
 
   it.each(["winning", "schoolmentor"] as const)(
     "끄면 %s 설정값이 원본과 같다",

@@ -47,6 +47,8 @@ export interface SiteConfig {
     premium: boolean;
     // 프리미엄 사이트 화면 전환. 빌드 값 VITE_PREMIUM_SITE가 켜지면 resolveSiteConfig가 덮어쓴다.
     premiumSite: boolean;
+    // 결제 화면과 가격표로 보내는 버튼을 둘지(COM-019).
+    checkout: boolean;
     // 콜멘토(메뉴, 라우트, 서비스 항목) 노출 여부.
     callmentor: boolean;
     // 화면 문구의 '위닝 ' 서비스 이름 접두어('위닝 수행평가' 등)와 '위닝 내부 기준'을 뺄지(결정 2).
@@ -177,6 +179,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
     features: {
       premium: true,
       premiumSite: false,
+      checkout: true,
       callmentor: true,
       stripWinningPrefix: false,
       hiddenPrograms: [],
@@ -279,6 +282,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
     features: {
       premium: false,
       premiumSite: false,
+      checkout: true,
       callmentor: false,
       stripWinningPrefix: true,
       hiddenPrograms: [],
@@ -326,6 +330,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
 // 프리미엄 사이트(vip)는 같은 빌드에서 아래 값만 덮어써 만든다. 1차는 콜멘토도 닫는다.
 const PREMIUM_FEATURES: Partial<SiteConfig["features"]> = {
   premiumSite: true,
+  checkout: false,
   tenantServiceGate: true,
   premium: false,
   callmentor: false,

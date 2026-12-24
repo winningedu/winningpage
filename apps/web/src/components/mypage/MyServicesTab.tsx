@@ -527,7 +527,7 @@ function toViewModel(
   }
 
   // 프리미엄 사이트에는 가격표가 없어 다시 사는 버튼을 뺀다(COM-019).
-  if (site.features.premiumSite) {
+  if (!site.features.checkout) {
     actions = actions.filter(
       (action) => !("href" in action && action.href === "/pricing"),
     );
@@ -608,7 +608,7 @@ function EmptyState() {
       <p className="text-[1rem] leading-normal text-ink-sub">
         아직 결제한 서비스가 없어요
       </p>
-      {!site.features.premiumSite && (
+      {site.features.checkout && (
         <Link
           to="/pricing"
           className="inline-flex h-12 items-center justify-center rounded-xl bg-accent px-8 text-[0.9375rem] font-semibold text-white transition hover:brightness-95"

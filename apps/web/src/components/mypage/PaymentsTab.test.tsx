@@ -27,7 +27,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/config/site", () => ({
-  site: { key: "winning", features: { studentEnrollment: false }, company: {} },
+  site: {
+    key: "winning",
+    features: { studentEnrollment: false, checkout: true },
+    company: {},
+  },
 }));
 vi.mock("@/context/AuthProvider", () => ({
   useAuth: () => ({ userId: "student-1" }),
@@ -356,10 +360,10 @@ describe("PaymentsTab 반려한 환불 다시 신청", () => {
 
 describe("PaymentsTab 프리미엄 사이트(COM-019)", () => {
   beforeAll(() => {
-    site.features.premiumSite = true;
+    site.features.checkout = false;
   });
   afterAll(() => {
-    site.features.premiumSite = false;
+    site.features.checkout = true;
   });
 
   it("결제 대기 주문을 눌러도 결제 화면으로 가지 않는다", async () => {
