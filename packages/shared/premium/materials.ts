@@ -27,6 +27,16 @@ export const PREMIUM_MATERIAL_CODE = {
 
 const kindSchema = z.enum(["안내문", "정기", "옵션"]);
 
+// 제어 문자, 글자 방향을 바꾸는 문자, 경로 구분자는 내려받는 이름을 속일 수 있어 받지 않는다.
+const fileNameSchema = z
+  .string()
+  .min(1)
+  .max(255)
+  .regex(
+    /^[^\p{Cc}\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069/\\]*$/u,
+    "파일 이름을 확인해 주십시오.",
+  );
+
 /** POST / 본문(올리기 완료). 안내문만 회차가 없고, 리포트는 항목의 종류를 따른다. */
 export const premiumMaterialCreateSchema = z
   .object({
@@ -34,7 +44,7 @@ export const premiumMaterialCreateSchema = z
     kind: kindSchema,
     item: z.enum(PREMIUM_ITEMS.map((entry) => entry.item)),
     roundId: z.guid().nullable(),
-    fileName: z.string().min(1).max(255),
+    fileName: fileNameSchema,
     tempName: z.string().max(255),
   })
   .refine((value) => (value.kind === "안내문") === (value.roundId === null), {
@@ -85,7 +95,7 @@ export const premiumDownloadSchema = z.object({ url: z.string() });
 
 /** POST /upload-url 본문. 크기와 내용은 올린 뒤 완료 요청에서 실제 파일로 본다. */
 export const premiumUploadUrlRequestSchema = z.object({
-  fileName: z.string().min(1).max(255),
+  fileName: fileNameSchema,
 });
 
 export const premiumUploadUrlSchema = z.object({
