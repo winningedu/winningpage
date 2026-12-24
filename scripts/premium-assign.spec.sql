@@ -314,6 +314,16 @@ select pg_temp.save('s1', p_parent => 'mom', p_share => false);
 select pg_temp.expect('해제한 지정도 계약 학부모와 선택 동의는 고친다',
   format('%s,%s', (pg_temp.d('s1')).contract_parent_id = pg_temp.id('mom'), (pg_temp.d('s1')).parent_share_consent), 't,f');
 
+-- 비활성(탈퇴, 익명화) 계정의 열린 지정은 고치지 못한다. 닫힌 기록의 계약 학부모와 선택 동의는 고친다.
+update public.profiles set is_active = false where id in (pg_temp.id('s1'), pg_temp.id('s2'));
+select pg_temp.expect_error('비활성 계정의 열린 지정 수정', $q$select pg_temp.save('s2')$q$, 'WC190');
+select pg_temp.approve('dad');
+select pg_temp.save('s1', p_parent => 'dad', p_share => true);
+select pg_temp.expect('비활성 계정도 닫힌 기록의 계약 학부모와 선택 동의는 고친다',
+  format('%s,%s', (pg_temp.d('s1')).contract_parent_id = pg_temp.id('dad'), (pg_temp.d('s1')).parent_share_consent), 't,t');
+update public.profiles set is_active = true where id in (pg_temp.id('s1'), pg_temp.id('s2'));
+select pg_temp.approve('mom');
+
 -- 직전 반 그룹이 삭제되면 소속만 돌아온다.
 select pg_temp.mk_student('g1', 'A', '고1', 'G', 'M', 5::smallint);
 select pg_temp.designate('g1');

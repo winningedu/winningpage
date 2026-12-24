@@ -277,6 +277,12 @@ begin
   if v_old.version is distinct from p_version then
     raise exception 'premium_version_conflict' using errcode = 'WC194';
   end if;
+  -- 익명화한 계정의 열린 지정에 휴대폰과 생년월일이 다시 들어가지 않게 한다.
+  -- 회원 행은 잠그지 않는다. 지정, 해제, 탈퇴는 회원 행을 먼저 잠그므로 여기서 잠그면 순서가 뒤집힌다.
+  if v_old.released_at is null
+     and exists (select 1 from public.profiles p where p.id = v_old.student_id and p.is_active is false) then
+    raise exception 'premium_inactive_account' using errcode = 'WC190';
+  end if;
   if p_under14_consent is null or p_parent_share_consent is null then
     raise exception 'premium_invalid_input' using errcode = 'WC190';
   end if;
