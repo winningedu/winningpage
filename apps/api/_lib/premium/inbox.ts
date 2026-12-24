@@ -8,7 +8,8 @@ import { canParentView } from "#api/_lib/premium/parentView.js";
 import type { Db } from "#api/_lib/types.js";
 
 interface ParentScope {
-  students: string[];
+  /** 지금 열려 있는 계약 지정. 지난 지정의 알림은 새로 동의해도 다시 보이지 않는다. */
+  designations: string[];
   /** PostgREST or 조건. 동의가 없는 학생이 있을 때만 있다. */
   materialFilter: string | null;
 }
@@ -23,10 +24,10 @@ export async function inboxScope(
     "premium inbox profile",
   );
   if (profile?.member_type !== "parent") return null;
-  const contracts = await mustRead<{ student_id: string }[]>(
+  const contracts = await mustRead<{ id: string; student_id: string }[]>(
     db
       .from("premium_designations")
-      .select("student_id")
+      .select("id, student_id")
       .eq("contract_parent_id", userId)
       .is("released_at", null),
     "premium inbox contracts",
@@ -42,10 +43,13 @@ export async function inboxScope(
     linked.map((id) => canParentView(db, userId, id, { from: now, to: now })),
   );
   const shared = linked.filter((_, index) => views[index]);
+  const designations = contracts
+    .filter(({ student_id }) => linked.includes(student_id))
+    .map(({ id }) => id);
   if (shared.length === linked.length) {
-    return { students: linked, materialFilter: null };
+    return { designations, materialFilter: null };
   }
   const allowed = ["notification_id.not.in.(N-04,N-06)"];
   if (shared.length > 0) allowed.push(`student_id.in.(${shared.join(",")})`);
-  return { students: linked, materialFilter: allowed.join(",") };
+  return { designations, materialFilter: allowed.join(",") };
 }
