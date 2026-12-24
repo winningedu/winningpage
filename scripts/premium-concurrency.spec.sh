@@ -94,7 +94,7 @@ student() {
 
 designate() {
   echo "select public.fn_premium_designate('$admin', null, '$1', '$premium', '$class', '고1',
-    current_date - 1, current_date + 30, 'Asia/Kathmandu', '01011112222', null, null, false, false)"
+    current_date - 1, current_date + 30, 'Asia/Kathmandu', '01011112222', null, ${2:-null}, false, false)"
 }
 designation() { sql "select id from public.premium_designations where student_id = '$1' order by created_at desc limit 1"; }
 release() { echo "select * from public.fn_premium_release('$admin', null, '$1', 1)"; }
@@ -157,3 +157,46 @@ d=$(designation "$s")
 race "$(delete_account "$s")" "$(release "$d")"
 expect '탈퇴 중의 해제' "$second_status" WC195
 expect '익명화 뒤 열린 지정과 휴대폰' "$(left "$s")" 0
+
+# 계약 학부모의 탈퇴가 커밋되기 전에 반 변경이나 지정이 겹쳐도 탈퇴 계정에 알림이 남지 않는다.
+# 결제 기록이 있으면 익명화되고, 없으면 회원 행이 지워진다.
+sql "insert into public.classes (tenant_id, school_year, name) values ('$premium', 2026, 'C2')" >/dev/null
+class2=$(sql "select id from public.classes where tenant_id = '$premium' and name = 'C2'")
+
+parent_of() {
+  local id
+  id=$(mk_user "p-$2" "'parent'")
+  sql "insert into public.parent_child_links (parent_id, student_id, status) values ('$id', '$1', 'approved')" >/dev/null
+  echo "$id"
+}
+keep_record() {
+  sql "insert into public.orders (id, user_id, parent_profile_id, student_profile_id, list_amount, discount_amount, amount,
+    customer_email, approval_method, approval_status, responded_at)
+    values ('race-$run-$2', '$1', '$1', '$3', 1000, 0, 1000, 'race@test.local', 'parent_pays', 'approved', now())" >/dev/null
+}
+change_class() {
+  echo "select * from public.fn_enrollment_update('$1', (select version from public.student_enrollments
+    where student_id = '$1' and tenant_id = '$premium'), '고1', '$class2', null, 'admin_direct', 'correction', null, '$admin', '$premium')"
+}
+notified() { sql "select count(*) from public.premium_notifications where recipient_id = '$1' and notification_id = '$2'"; }
+
+for how in anonymized deleted; do
+  s=$(student "change_$how")
+  p=$(parent_of "$s" "change_$how")
+  [[ $how == deleted ]] || keep_record "$p" "change_$how" "$s"
+  sql "$(designate "$s" "'$p'")" >/dev/null
+  race "$(delete_account "$p")" "$(change_class "$s")"
+  expect "학부모 탈퇴($how) 중의 반 변경" "$second_status" ok
+  expect '탈퇴한 학부모의 담당 변경 알림' "$(notified "$p" N-13)" 0
+  expect '학생의 담당 변경 알림' "$(notified "$s" N-13)" 1
+  expect '남은 학부모 행' "$(sql "select coalesce(max(case when is_active then 'active' else 'anonymized' end), 'deleted') from public.profiles where id = '$p'")" "$how"
+done
+
+# 지정은 승인 연결을 탈퇴 전에 읽는다. 행이 지워지는 탈퇴는 지정 기록의 외래키가 먼저 막아 익명화만 본다.
+s=$(student designate_parent_leaves)
+p=$(parent_of "$s" designate_parent_leaves)
+keep_record "$p" designate_parent_leaves "$s"
+race "$(delete_account "$p")" "$(designate "$s" "'$p'")"
+expect '학부모 탈퇴 중의 지정' "$second_status" ok
+expect '탈퇴한 학부모의 지정 알림' "$(notified "$p" N-01)" 0
+expect '학생의 지정 알림' "$(notified "$s" N-01)" 1
