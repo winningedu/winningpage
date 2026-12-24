@@ -24,6 +24,7 @@ import { useMyProfile } from "@/lib/mypage/hooks";
 import { SERVICE_NAMES } from "@/lib/serviceNames";
 import { usePremiumMyServices, useRequestConsult } from "@/premium/api";
 import ByChild from "@/premium/ByChild";
+import RecordView from "@/premium/RecordView";
 import { reportPath } from "@/premium/reportPath";
 
 const CARD_CLASS = "rounded-[1.25rem] bg-white p-5 shadow-sm";
@@ -156,27 +157,15 @@ function ServiceTable({
   );
 }
 
-/** parentOfId 는 학부모가 고른 자녀. 학생 본인은 비운다. */
-function Records({ parentOfId }: { parentOfId?: string }) {
-  const { data, error } = usePremiumMyServices(parentOfId);
-  // 볼 수 없게 된 것은 받은 자료가 있어도 바로 감춘다.
-  if (
-    error instanceof ApiError &&
-    (error.status === 403 || error.status === 404)
-  ) {
-    return (
-      <h2 className="py-10 text-center text-lg font-bold">{error.detail}</h2>
-    );
-  }
-  // 그 밖의 재조회 실패는 받은 것을 그대로 둔다.
-  if (!data) {
-    return error ? (
-      <p role="alert">MY서비스를 불러오지 못했어요.</p>
-    ) : (
-      <p>불러오는 중이에요</p>
-    );
-  }
-  const { student, period, dday, renewalRequested, progress, reports } = data;
+function Summary({
+  records,
+  parentOfId,
+}: {
+  records: PremiumMyServices;
+  parentOfId: string | undefined;
+}) {
+  const { student, period, dday, renewalRequested, progress, reports } =
+    records;
   return (
     <div className="space-y-4">
       <p className="text-sm text-[#4b5565]">{student.name} 학생</p>
@@ -220,6 +209,20 @@ function Records({ parentOfId }: { parentOfId?: string }) {
       )}
       {reports && <History reports={reports} parentOfId={parentOfId} />}
     </div>
+  );
+}
+
+/** parentOfId 는 학부모가 고른 자녀. 학생 본인은 비운다. */
+function Records({ parentOfId }: { parentOfId?: string }) {
+  const { data, error } = usePremiumMyServices(parentOfId);
+  return (
+    <RecordView
+      data={data}
+      error={error}
+      failMessage="MY서비스를 불러오지 못했어요."
+    >
+      {(records) => <Summary records={records} parentOfId={parentOfId} />}
+    </RecordView>
   );
 }
 
