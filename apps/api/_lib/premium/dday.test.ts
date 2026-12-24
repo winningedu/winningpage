@@ -25,6 +25,8 @@ describe("premiumDday", () => {
 
   test("a member sees it from 60 days before", () => {
     expect(premiumDday(period, "member", at("2026-11-01T01:00:00Z"))).toBe(60);
-    expect(premiumDday(period, "member", at("2026-10-31T01:00:00Z"))).toBeNull();
+    expect(
+      premiumDday(period, "member", at("2026-10-31T01:00:00Z")),
+    ).toBeNull();
   });
 });
