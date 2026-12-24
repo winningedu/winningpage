@@ -462,7 +462,6 @@ export const recommendTopics = userFactory
 
     if (existingError)
       throw new Error(`기존 주제 조회 실패: ${existingError.message}`);
-    const chargedBasis = await chargedBasisRead;
 
     const priorTopics = existingTopics || [];
     const lastRound = priorTopics.reduce(
@@ -507,6 +506,8 @@ export const recommendTopics = userFactory
         maxRounds: MAX_ROUNDS,
       } satisfies z.input<typeof recommendTopicsResponse>);
     }
+
+    const chargedBasis = await chargedBasisRead;
 
     if (requestedRound !== null && requestedRound !== nextRound) {
       return fail(

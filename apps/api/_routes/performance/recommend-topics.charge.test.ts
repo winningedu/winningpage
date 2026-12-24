@@ -133,6 +133,35 @@ describe("recommend-topics 의 차감 지점", () => {
     expect(called).not.toContain("fn_premium_in_period");
   });
 
+  test("만든 라운드 재요청은 쓰지 않는 차감 장부 읽기를 기다리지 않는다", async () => {
+    vi.stubEnv("SITE", "winning");
+    const { db } = chargeDb(false);
+    const from = db.from;
+    // 끝나지 않는 조회. 어떤 필터를 걸어도 자신을 돌려주고 await 는 풀리지 않는다.
+    const hanging: unknown = new Proxy(
+      {},
+      {
+        get: (_target, key) => (key === "then" ? () => {} : () => hanging),
+      },
+    );
+    db.from = ((table: string) => {
+      if (table === "tenant_usage_events") return hanging;
+      if (table === "performance_topics")
+        return rowsDb({
+          performance_topics: [{ session_id: SESSION_ID, round: 1, idx: 0 }],
+        }).from(table);
+      return from(table);
+    }) as typeof db.from;
+    state.db = db;
+
+    const res = await callRoute(route, {
+      method: "POST",
+      body: { sessionId: SESSION_ID, round: 1 },
+    });
+
+    expect(res.body).toMatchObject({ reused: true, charged: false });
+  });
+
   test("판정을 못 읽으면 5xx 이고 차감하지 않는다", async () => {
     vi.stubEnv("SITE", "winning");
     const { db, called } = chargeDb(false);
