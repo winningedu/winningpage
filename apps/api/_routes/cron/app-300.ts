@@ -10,6 +10,7 @@ import dailyReport from "#api/cron/daily-report.js";
 import growthArchive from "#api/cron/growth-archive.js";
 import inquiryArchive from "#api/cron/inquiry-archive.js";
 import monthlyReport from "#api/cron/monthly-report.js";
+import premiumEnding from "#api/cron/premium-ending.js";
 import qnaCleanup from "#api/cron/qna-cleanup.js";
 import selfevalArchive from "#api/cron/selfeval-archive.js";
 import weeklyReport from "#api/cron/weekly-report.js";
@@ -24,6 +25,7 @@ export const cron300 = cronDispatcher({
   "/api/cron/growth-archive": growthArchive,
   "/api/cron/inquiry-archive": inquiryArchive,
   "/api/cron/monthly-report": monthlyReport,
+  "/api/cron/premium-ending": premiumEnding,
   "/api/cron/qna-cleanup": qnaCleanup,
   "/api/cron/selfeval-archive": selfevalArchive,
   "/api/cron/weekly-report": weeklyReport,

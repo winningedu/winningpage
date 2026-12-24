@@ -76,6 +76,14 @@ const NOTIFICATIONS: Record<string, Notification> = {
       };
     },
   },
+  "N-03": {
+    templateKey: "premiumEnding",
+    // 사건은 "지정 id_종료일_남은 일수" 다(ending.ts).
+    variables: async (_db, event) => {
+      const [, endDate, days = ""] = event.split("_");
+      return { 남은일수: days, 종료일: calendarDate(endDate) };
+    },
+  },
   "N-04": {
     templateKey: "premiumGuide",
     variables: async (db, event) => ({
