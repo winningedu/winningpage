@@ -138,6 +138,21 @@ describe("GET /api/console/coaching/students", () => {
     });
   });
 
+  test("a student without a grade (premium member) is listed last with grade null", async () => {
+    const enrolled = kit.state.rows.student_enrollments;
+    kit.state.rows.student_enrollments = (f) => [
+      ...((enrolled?.(f) ?? []) as Record<string, unknown>[]),
+      ...matchRows([row({ student_id: "s6", grade: null })], f),
+    ];
+    const body = await ok();
+    expect(body.students.map((s) => [s.studentId, s.grade])).toEqual([
+      ["s2", "고2"],
+      ["s1", "고2"],
+      ["s3", "고2"],
+      ["s6", null],
+    ]);
+  });
+
   test("masked names that collide inside one class get a trailing star, other classes do not (#233)", async () => {
     kit.state.rows.profiles = (f) =>
       matchRows(
