@@ -367,6 +367,59 @@ describe("올리기 완료", () => {
     expect(storage.names(BUCKET)).toEqual([PATH]);
   });
 
+  test.each<[string, object, string]>([
+    [
+      "형식이 아닌 임시 이름",
+      { tempName: "../a.pdf" },
+      "올바르지 않은 업로드예요.",
+    ],
+    [
+      "남이 올린 임시 이름",
+      { tempName: `${UUID}.admin2.report.pdf` },
+      "직접 올린 파일만 등록할 수 있어요.",
+    ],
+  ])("%s 의 거절 문장은 해요체다", async (_label, over, detail) => {
+    setup();
+    expect((await complete(over)).body).toMatchObject({ detail });
+  });
+
+  test("내용이나 크기가 맞지 않는 파일의 거절 문장은 해요체다", async () => {
+    setup();
+    storage.put(TMP, { name: NAME, body: "plain text" });
+    expect((await complete()).body).toMatchObject({
+      detail: "올릴 수 없는 파일 형식이에요.",
+    });
+    storage.put(TMP, { name: NAME, body: PDF, size: 51 * 1024 * 1024 });
+    expect((await complete()).body).toMatchObject({
+      detail: "파일이 너무 커요.",
+    });
+  });
+
+  test("없는 회차의 거절 문장은 해요체다", async () => {
+    tables.premium_rounds = () => ({ data: null, error: null });
+    setup();
+    expect((await complete()).body).toMatchObject({
+      detail: "등록된 회차가 아니에요.",
+    });
+  });
+
+  test.each([
+    ["42501", "premium_forbidden", "이 학생의 자료를 올릴 수 없어요."],
+    ["22023", "premium_invalid_input", "입력한 값을 확인해 주세요."],
+    ["WC190", "premium_inactive_account", "탈퇴한 계정이에요."],
+    ["WC190", "premium_not_designated", "프리미엄 회원이 아니에요."],
+    ["WC190", "premium_round_invalid", "등록된 회차가 아니에요."],
+    [
+      "WC190",
+      "premium_material_path_taken",
+      "이미 사용한 파일이에요. 파일을 다시 올려 주세요.",
+    ],
+  ])("DB 거절 %s %s 의 문장은 해요체다", async (code, message, detail) => {
+    rpcs.fn_premium_add_material = () => ({ error: { code, message } });
+    setup();
+    expect((await complete()).body).toMatchObject({ detail });
+  });
+
   test.each([
     ["권한 없는 관리자", null, "none"],
     ["콘솔 대행 중인 본사 관리자", "edit", "hq_proxy"],
@@ -547,5 +600,14 @@ describe("올리기 주소", () => {
     setup(level, consoleKind);
     expect((await issue()).status).toBe(403);
     expect(storage.calls).toEqual([]);
+  });
+
+  test("올릴 수 없는 형식의 거절 문장은 해요체다", async () => {
+    setup();
+    const res = await call("/upload-url", {
+      method: "POST",
+      body: { fileName: "a.exe" },
+    });
+    expect(res.body).toMatchObject({ detail: "올릴 수 없는 파일 형식이에요." });
   });
 });

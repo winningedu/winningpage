@@ -35,7 +35,7 @@ const fileNameSchema = z
   .max(255)
   .regex(
     /^[^\p{Cc}\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069\p{Cs}/\\]*$/u,
-    "파일 이름을 확인해 주십시오.",
+    "파일 이름을 확인해 주세요.",
   )
   .normalize("NFC");
 
@@ -54,7 +54,7 @@ export const premiumMaterialCreateSchema = z
   })
   .refine((value) => (value.kind === "안내문") === (value.roundId === null), {
     path: ["roundId"],
-    message: "회차를 확인해 주십시오.",
+    message: "회차를 확인해 주세요.",
   })
   .refine(
     ({ kind, item }) =>
@@ -63,7 +63,7 @@ export const premiumMaterialCreateSchema = z
         : PREMIUM_ITEMS.some(
             (entry) => entry.item === item && entry.kind === kind,
           ),
-    { path: ["kind"], message: "항목의 종류를 확인해 주십시오." },
+    { path: ["kind"], message: "항목의 종류를 확인해 주세요." },
   );
 
 /** 자료 한 건. 저장 경로와 주소는 싣지 않는다. */

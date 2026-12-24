@@ -28,7 +28,7 @@ import type { Actor } from "#api/_lib/premium/types.js";
 
 type CreateInput = z.output<typeof premiumMaterialCreateSchema>;
 
-const TOO_LARGE = "파일이 너무 큽니다.";
+const TOO_LARGE = "파일이 너무 커요.";
 
 // 임시 이름의 필드 자리에는 붙임표를 쓸 수 없다.
 const uploaderKey = (userId: string) => userId.replaceAll("-", "");
@@ -50,7 +50,7 @@ export async function createMaterialUploadUrl(
       fieldKey: uploaderKey(userId),
       fileName,
     });
-  if (!tempName) throw invalid("올릴 수 없는 파일 형식입니다.");
+  if (!tempName) throw invalid("올릴 수 없는 파일 형식이에요.");
   const { data, error } = await db.storage
     .from(TMP_BUCKET)
     .createSignedUploadUrl(tempName);
@@ -62,19 +62,19 @@ const rejected = (message: string) =>
   new ProblemError(409, message, PREMIUM_MATERIAL_CODE.REJECTED);
 
 const REJECTIONS: Record<string, () => ProblemError> = {
-  premium_invalid_input: () => invalid("입력한 값을 확인해 주십시오."),
-  premium_inactive_account: () => rejected("탈퇴한 계정입니다."),
-  premium_not_designated: () => rejected("프리미엄 회원이 아닙니다."),
-  premium_round_invalid: () => rejected("등록된 회차가 아닙니다."),
+  premium_invalid_input: () => invalid("입력한 값을 확인해 주세요."),
+  premium_inactive_account: () => rejected("탈퇴한 계정이에요."),
+  premium_not_designated: () => rejected("프리미엄 회원이 아니에요."),
+  premium_round_invalid: () => rejected("등록된 회차가 아니에요."),
   premium_material_path_taken: () =>
-    rejected("이미 사용한 파일입니다. 파일을 다시 올려 주십시오."),
+    rejected("이미 사용한 파일이에요. 파일을 다시 올려 주세요."),
 };
 
 function addProblem(error: { code?: string; message: string }): Error {
   if (error.code === "42501") {
     return new ProblemError(
       403,
-      "이 학생의 자료를 올릴 수 없습니다.",
+      "이 학생의 자료를 올릴 수 없어요.",
       PROBLEM_CODE.FORBIDDEN,
     );
   }
@@ -97,7 +97,7 @@ async function assertRound(db: SupabaseClient, input: CreateInput) {
       .maybeSingle(),
     "premium round",
   );
-  if (!round) throw invalid("등록된 회차가 아닙니다.");
+  if (!round) throw invalid("등록된 회차가 아니에요.");
 }
 
 // 앞선 완료 요청이 이미 저장했으면 자료 버킷에 있다.
@@ -154,12 +154,12 @@ export async function completeMaterialUpload(
 ): Promise<PremiumMaterial> {
   const parsed = parseTempName(input.tempName);
   if (!parsed || extensionOf(input.fileName) !== parsed.ext) {
-    throw invalid("올바르지 않은 업로드입니다.");
+    throw invalid("올바르지 않은 업로드예요.");
   }
   if (parsed.fieldKey !== uploaderKey(actor.userId)) {
     throw new ProblemError(
       403,
-      "직접 올린 파일만 등록할 수 있습니다.",
+      "직접 올린 파일만 등록할 수 있어요.",
       PROBLEM_CODE.FORBIDDEN,
     );
   }
@@ -180,7 +180,7 @@ export async function completeMaterialUpload(
   if (problem) {
     if (!saved) await removeTemp(db, input.tempName);
     throw invalid(
-      problem === "size" ? TOO_LARGE : "올릴 수 없는 파일 형식입니다.",
+      problem === "size" ? TOO_LARGE : "올릴 수 없는 파일 형식이에요.",
     );
   }
   if (!saved) {

@@ -42,38 +42,38 @@ import { readPremiumSchoolYear } from "#api/_lib/premium/rounds.js";
 
 const headers = { "Cache-Control": "no-store" };
 const uploadUrlGuard = consoleAuth({
-  unhandledMessage: "올리기 주소를 만들지 못했습니다.",
+  unhandledMessage: "올리기 주소를 만들지 못했어요.",
   logLabel: "[console/materials/upload-url]",
   headers,
 });
 const createGuard = consoleAuth({
-  unhandledMessage: "자료를 올리지 못했습니다.",
+  unhandledMessage: "자료를 올리지 못했어요.",
   logLabel: "[console/materials]",
   headers,
 });
 
 const listGuard = consoleAuth({
-  unhandledMessage: "자료를 불러오지 못했습니다.",
+  unhandledMessage: "자료를 불러오지 못했어요.",
   logLabel: "[console/materials]",
   headers,
 });
 const studentsGuard = consoleAuth({
-  unhandledMessage: "학생을 찾지 못했습니다.",
+  unhandledMessage: "학생을 찾지 못했어요.",
   logLabel: "[console/materials/students]",
   headers,
 });
 const summaryGuard = consoleAuth({
-  unhandledMessage: "자료 요약을 불러오지 못했습니다.",
+  unhandledMessage: "자료 요약을 불러오지 못했어요.",
   logLabel: "[console/materials/summary]",
   headers,
 });
 const downloadGuard = consoleAuth({
-  unhandledMessage: "내려받기 주소를 만들지 못했습니다.",
+  unhandledMessage: "내려받기 주소를 만들지 못했어요.",
   logLabel: "[console/materials/id/download]",
   headers,
 });
 const deleteGuard = consoleAuth({
-  unhandledMessage: "자료를 지우지 못했습니다.",
+  unhandledMessage: "자료를 지우지 못했어요.",
   logLabel: "[console/materials/id]",
   headers,
 });

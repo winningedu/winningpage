@@ -81,3 +81,23 @@ describe("파일 이름의 서로게이트와 정규화", () => {
     ).toBe(fileName);
   });
 });
+
+describe("검증 문구", () => {
+  const messagesOf = (value: object) =>
+    premiumMaterialCreateSchema
+      .safeParse({ ...body, ...value })
+      .error?.issues.map((issue) => issue.message);
+  const guide = { kind: "안내문", roundId: null, item: PREMIUM_GUIDE_ITEM };
+
+  test("해요체다", () => {
+    expect(messagesOf({ ...guide, fileName: "a/b.pdf" })).toEqual([
+      "파일 이름을 확인해 주세요.",
+    ]);
+    expect(messagesOf({ ...guide, roundId })).toEqual([
+      "회차를 확인해 주세요.",
+    ]);
+    expect(messagesOf({ ...guide, item: "수시면접" })).toEqual([
+      "항목의 종류를 확인해 주세요.",
+    ]);
+  });
+});

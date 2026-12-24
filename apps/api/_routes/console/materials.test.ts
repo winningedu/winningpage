@@ -353,3 +353,35 @@ describe("목록, 요약, 학생 찾기, 내려받기, 지우기", () => {
     },
   );
 });
+
+describe("예기치 않은 실패의 문장", () => {
+  const BODY_OF_POST = { method: "POST" } as const;
+  test.each<[string, Parameters<typeof callRoute>[1], string]>([
+    [
+      "/upload-url",
+      { ...BODY_OF_POST, body: { fileName: "a.pdf" } },
+      "올리기 주소를 만들지 못했어요.",
+    ],
+    ["", { ...BODY_OF_POST, body: BODY }, "자료를 올리지 못했어요."],
+    ["", { query: { studentId: STUDENT } }, "자료를 불러오지 못했어요."],
+    ["/students", {}, "학생을 찾지 못했어요."],
+    [
+      "/summary",
+      { query: { studentId: STUDENT } },
+      "자료 요약을 불러오지 못했어요.",
+    ],
+    [`/${ID}/download`, {}, "내려받기 주소를 만들지 못했어요."],
+    [`/${ID}`, { method: "DELETE" }, "자료를 지우지 못했어요."],
+  ])("%s 는 해요체로 알린다", async (path, request, detail) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    rpcs.fn_console_actor = () => ({
+      data: null,
+      error: { message: "boom" },
+    });
+    setup();
+    const res = await call(path, request);
+    expect(res.status).toBe(500);
+    expect(res.body).toMatchObject({ detail });
+    log.mockRestore();
+  });
+});
