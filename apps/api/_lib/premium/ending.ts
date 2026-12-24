@@ -58,7 +58,7 @@ async function notifyOne(db: SupabaseClient, row: Ending, days: number) {
     "profiles",
   );
   const recipients = await recipientsOf(db, row);
-  const ids = await Promise.all(
+  const results = await Promise.allSettled(
     recipients.map(async (recipient) =>
       must<string | null>(
         await db.rpc("fn_premium_notify", {
@@ -73,8 +73,13 @@ async function notifyOne(db: SupabaseClient, row: Ending, days: number) {
       ),
     ),
   );
-  const added = ids.filter((id) => id !== null);
+  // 새로 들어간 행은 여기서 보내지 않으면 다음 실행이 다시 보내지 않는다. 먼저 보낸다.
+  const added = results.flatMap((r) =>
+    r.status === "fulfilled" && r.value ? [r.value] : [],
+  );
   await sendPremiumNotifications(db, added);
+  const failed = results.find((r) => r.status === "rejected");
+  if (failed) throw failed.reason;
   return added.length;
 }
 
@@ -91,9 +96,17 @@ export async function notifyPremiumEnding(db: SupabaseClient, now: Date) {
       .range(from, to),
   );
   let notified = 0;
+  const errors: unknown[] = [];
   for (const row of rows) {
     const days = dueDays(row, now);
-    if (days) notified += await notifyOne(db, row, days);
+    if (!days) continue;
+    // 한 지정의 실패가 뒤의 지정을 막지 않는다. 다 돈 뒤에 크론을 실패로 돌린다.
+    try {
+      notified += await notifyOne(db, row, days);
+    } catch (error) {
+      errors.push(error);
+    }
   }
+  if (errors.length > 0) throw errors[0];
   return notified;
 }

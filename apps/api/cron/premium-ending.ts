@@ -6,6 +6,7 @@
 
 import { cronApp, cronRoute } from "#api/_lib/hono/cron.js";
 import { notifyPremiumEnding } from "#api/_lib/premium/ending.js";
+import { isTenantOnlySite } from "#api/_lib/usageBasis.js";
 
 const guard = cronRoute({
   authFailureMessage: "Unauthorized",
@@ -14,6 +15,9 @@ const guard = cronRoute({
 });
 
 const app = cronApp("/api/cron/premium-ending", guard, async (c) => {
+  // 테넌트 전용 배포(스쿨멘토)의 크론은 하지 않는다. 두 배포가 같은 DB 를 본다.
+  if (isTenantOnlySite()) return c.json({ notified: 0 });
+
   const notified = await notifyPremiumEnding(c.var.supabaseAdmin, new Date());
 
   console.log(`cron/premium-ending 알림 ${notified}`);

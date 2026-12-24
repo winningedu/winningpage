@@ -291,3 +291,110 @@ test("선택 동의가 없어도 계약 학부모에게 알린다", async () => 
 
   expect((await run("2027-12-01T01:00:00Z")).body).toEqual({ notified: 2 });
 });
+
+test("크론이 겹쳐 두 번 돌아도 벤더 호출은 받는 사람마다 한 번이다", async () => {
+  vi.setSystemTime(new Date("2027-12-01T01:00:00Z"));
+  const call = () =>
+    handler.fetch(
+      new Request("https://example.test/api/cron/premium-ending", {
+        headers: { authorization: "Bearer cron-secret" },
+      }),
+    );
+
+  await Promise.all([call(), call()]);
+
+  expect(kit.fetch).toHaveBeenCalledTimes(2);
+});
+
+test("템플릿 코드가 비면 알림함에만 남는다", async () => {
+  vi.stubEnv("ALIGO_TPL_PREMIUM_PERIOD_ENDING", "");
+
+  expect((await run("2027-12-01T01:00:00Z")).body).toEqual({ notified: 2 });
+  expect(kit.fetch).not.toHaveBeenCalled();
+  expect(rows("alimtalk_send_logs")).toEqual([]);
+});
+
+test("벤더가 실패해도 크론은 성공이고 이력에 실패가 남는다", async () => {
+  kit.fetch.mockRejectedValue(new Error("network down"));
+
+  expect((await run("2027-12-01T01:00:00Z")).status).toBe(200);
+  expect(rows("alimtalk_send_logs").map((l) => l.status)).toEqual([
+    "failed",
+    "failed",
+  ]);
+});
+
+test("스쿨멘토 배포의 크론은 이 일을 하지 않는다", async () => {
+  vi.stubEnv("SITE", "schoolmentor");
+
+  expect(await run("2027-12-01T01:00:00Z")).toEqual({
+    status: 200,
+    body: { notified: 0 },
+  });
+  expect(rows("premium_notifications")).toEqual([]);
+});
+
+test("지정이 1000건을 넘어도 뒤의 지정까지 알린다", async () => {
+  vi.stubEnv("ALIGO_TPL_PREMIUM_PERIOD_ENDING", "");
+  db.tables.premium_designations = Array.from({ length: 1001 }, (_, i) =>
+    designation({
+      id: `d${String(i).padStart(4, "0")}`,
+      contract_parent_id: null,
+    }),
+  );
+
+  await run("2027-12-01T01:00:00Z");
+
+  expect(rows("premium_notifications").at(-1)?.event_key).toContain("d1000");
+});
+
+test.each(["premium_designations", "profiles", "parent_child_links"])(
+  "%s 을 읽지 못하면 500 이다",
+  async (broken) => {
+    const base = client();
+    kit.db = {
+      ...base,
+      from: (table: string) => {
+        if (table !== broken) return base.from(table);
+        const failed = createFakeSupabase(createFakeDb()).from(table);
+        return Object.assign(failed, {
+          order: () => failed,
+          range: async () => ({ data: null, error: { message: "down" } }),
+          maybeSingle: async () => ({ data: null, error: { message: "down" } }),
+        });
+      },
+    };
+
+    expect((await run("2027-12-01T01:00:00Z")).status).toBe(500);
+  },
+);
+
+test("한 알림 행을 넣지 못하면 500 이지만 새로 들어간 다른 행은 보낸다", async () => {
+  db.rpcs.fn_premium_notify = (args) => {
+    if (args.p_recipient === STUDENT) throw new Error("down");
+    return notify(args);
+  };
+
+  expect((await run("2027-12-01T01:00:00Z")).status).toBe(500);
+  expect(sent().map((p) => p.get("receiver_1"))).toEqual(["01000000002"]);
+});
+
+test("한 지정이 실패해도 뒤의 지정은 알린다", async () => {
+  db.tables.profiles?.push({ id: "student-2", name: "이바다", phone: null });
+  db.tables.premium_designations = [
+    designation(),
+    designation({
+      id: "designation-2",
+      student_id: "student-2",
+      contract_parent_id: null,
+      phone: "01000000008",
+    }),
+  ];
+  db.rpcs.fn_premium_notify = (args) => {
+    if (args.p_student === STUDENT) throw new Error("down");
+    return notify(args);
+  };
+
+  expect((await run("2027-12-01T01:00:00Z")).status).toBe(500);
+  expect(sent().map((p) => p.get("receiver_1"))).toEqual(["01000000008"]);
+});
