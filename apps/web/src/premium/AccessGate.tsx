@@ -1,0 +1,142 @@
+// 프리미엄 사이트의 입구. 로그인한 사람의 판정(GET /api/premium/access)을 읽어 회원이 아니면 안내 화면만 보인다.
+// 막는 일의 정본은 서버다. 여기서는 화면을 고르기만 한다.
+
+import { PREMIUM_ACCESS_CODE } from "@winning/shared/premium/access.js";
+import { matchPath, Navigate, Outlet, useLocation } from "react-router";
+import { useAuth } from "@/context/AuthProvider";
+import { ApiError } from "@/lib/http/client";
+import { CONSOLE_BASE } from "@/pages/console/menu";
+import { usePremiumAccess, useRequestConsult } from "@/premium/api";
+import Footer from "@/premium/Footer";
+import Header from "@/premium/Header";
+
+// 판정 없이 여는 경로: 로그인과 비밀번호 찾기, 약관, 환불 규정, 콘솔(콘솔의 문이 따로 본다).
+const OPEN = ["/login/*", "/terms/*", "/refund/*", "/privacy/*", "/teacher/*"];
+
+const BUTTON_CLASS =
+  "inline-flex h-12 items-center rounded-full bg-[#0f1e4a] px-6 text-sm font-semibold text-white hover:bg-[#1c3170] disabled:opacity-50";
+
+function Screen({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <Header />
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-4 px-5 pt-16 text-center">
+        {children}
+      </main>
+      <Footer />
+    </>
+  );
+}
+
+const TITLE_CLASS = "text-2xl font-bold text-[#0f1e4a]";
+const TEXT_CLASS = "text-sm text-[#0f1e4a]/70";
+
+function Notice({
+  title,
+  children,
+}: {
+  title: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <Screen>
+      <h1 className={TITLE_CLASS}>{title}</h1>
+      {children}
+      <p className={TEXT_CLASS}>
+        이용권으로 쓰는 서비스는 위닝에듀에서 이용해 주세요
+      </p>
+    </Screen>
+  );
+}
+
+function ConsultRequest() {
+  const { mutate, isPending, error, isSuccess } = useRequestConsult();
+  // 처리 전인 요청이 이미 있다는 거절은 보낸 뒤와 같은 상태다.
+  const sent =
+    isSuccess ||
+    (error instanceof ApiError &&
+      error.code === PREMIUM_ACCESS_CODE.CONSULT_ALREADY_SENT);
+  if (sent) {
+    return (
+      <p role="status" className="font-semibold text-[#0f1e4a]">
+        재등록 상담 요청을 보냈습니다
+      </p>
+    );
+  }
+  return (
+    <>
+      <button
+        type="button"
+        className={BUTTON_CLASS}
+        disabled={isPending}
+        onClick={() => mutate()}
+      >
+        재등록 상담 요청
+      </button>
+      {error && (
+        <p role="alert" className="text-sm text-[#e5484d]">
+          상담 요청을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요
+        </p>
+      )}
+    </>
+  );
+}
+
+export default function AccessGate() {
+  const { pathname } = useLocation();
+  const { session, isReady } = useAuth();
+  const open = OPEN.some((pattern) => matchPath(pattern, pathname));
+  const userId = open ? undefined : session?.user.id;
+  const { data, isError, refetch } = usePremiumAccess(userId);
+
+  // 로그인하지 않은 사람은 각 화면의 기존 가드가 로그인으로 보낸다.
+  if (open || (isReady && !userId)) return <Outlet />;
+  // 읽어 둔 판정이 있으면 다시 읽기가 실패해도 쓰던 화면을 지우지 않는다.
+  if (isError && !data) {
+    return (
+      <Screen>
+        <h1 className={TITLE_CLASS}>
+          정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요
+        </h1>
+        <button
+          type="button"
+          className={BUTTON_CLASS}
+          onClick={() => void refetch()}
+        >
+          다시 시도
+        </button>
+      </Screen>
+    );
+  }
+  if (!data) {
+    return (
+      <Screen>
+        <p className={TEXT_CLASS}>불러오는 중이에요</p>
+      </Screen>
+    );
+  }
+
+  switch (data.status) {
+    case "member":
+      return <Outlet />;
+    case "console":
+      return <Navigate to={CONSOLE_BASE} replace />;
+    case "not_member":
+      return <Notice title="프리미엄 회원 전용" />;
+    case "not_started":
+      return (
+        <Notice title="아직 이용 기간 전이에요">
+          <p className={TEXT_CLASS}>{data.startDate}부터 이용할 수 있어요</p>
+        </Notice>
+      );
+    case "ended":
+      return (
+        <Notice title="이용 기간이 끝난 계정입니다">
+          <p className={TEXT_CLASS}>
+            재등록하면 기존 기록과 리포트를 그대로 이어서 볼 수 있습니다
+          </p>
+          {data.canRequestConsult && <ConsultRequest />}
+        </Notice>
+      );
+  }
+}

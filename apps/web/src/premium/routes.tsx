@@ -1,4 +1,5 @@
 import { Navigate, type RouteObject } from "react-router";
+import AccessGate from "@/premium/AccessGate";
 import Home from "@/premium/Home";
 
 // 프리미엄 사이트에 두지 않는 경로: 결제, 가격표, 이용신청, 가입, 어드민.
@@ -14,6 +15,18 @@ const SERVICE_APPS: Record<string, string> = {
   "/services/research": "/app/inquiry",
   "/services/growth": "/app/growth",
 };
+
+/** 모든 화면을 이용 안내의 문 아래에 둔다(COM-002). 뿌리 레이아웃은 그대로 맨 위다. */
+export function gatePremiumRoutes(routes: RouteObject[]): RouteObject[] {
+  return routes.map((route) =>
+    route.children
+      ? {
+          ...route,
+          children: [{ Component: AccessGate, children: route.children }],
+        }
+      : route,
+  ) as RouteObject[];
+}
 
 export function toPremiumRoutes(routes: RouteObject[]): RouteObject[] {
   return routes.flatMap((route): RouteObject[] => {
