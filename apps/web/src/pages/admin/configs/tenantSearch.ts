@@ -14,7 +14,7 @@ export async function searchTenantOptions(
 ) {
   if ("ids" in search) {
     const ids = search.ids.filter((id) => id !== HQ_TARGET_ID);
-    const fixed = ids.length === search.ids.length ? [] : [HQ_OPTION];
+    const fixed = search.ids.includes(HQ_TARGET_ID) ? [HQ_OPTION] : [];
     if (ids.length === 0) return fixed;
     return [
       ...fixed,
