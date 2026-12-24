@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation, useNavigationType } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
@@ -70,6 +70,14 @@ const data = (patch: object = {}) => ({
 let mine: ReturnType<typeof data>;
 let childList: { id: string; name: string }[];
 
+function Address() {
+  const { search } = useLocation();
+  const type = useNavigationType();
+  return <span data-testid="address">{`${type} ${search}`}</span>;
+}
+
+const address = () => screen.getByTestId("address");
+
 function renderScreen(url = "/premium/my") {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -78,6 +86,7 @@ function renderScreen(url = "/premium/my") {
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[url]}>
         <MyServices />
+        <Address />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -430,5 +439,26 @@ describe("재조회", () => {
     await refetch(client);
     expect(screen.getByText("2 / 6")).toBeVisible();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("자녀 고르기의 주소", () => {
+  beforeEach(() => {
+    state.memberType = "parent";
+  });
+
+  it.each([["/premium/my"], ["/premium/my?studentId="]])(
+    "%s 는 첫 자녀를 기록을 바꿔치기해 주소에 남긴다",
+    async (url) => {
+      renderScreen(url);
+      await row("학습진단");
+      expect(address()).toHaveTextContent("REPLACE ?studentId=child-1");
+    },
+  );
+
+  it("목록에 없는 자녀 id 는 바꾸지 않는다", async () => {
+    renderScreen("/premium/my?studentId=other");
+    await row("학습진단");
+    expect(address()).toHaveTextContent("POP ?studentId=other");
   });
 });
