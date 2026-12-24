@@ -9,6 +9,15 @@ export type AdmissionCaseLogoRow = z.output<typeof admissionCaseLogoRowSchema>;
 
 export const CASE_CATEGORIES = ["susi", "jungsi"] as const;
 export const SPECIAL_HS_PAGE_SIZE = 10;
+/** special_highschool_cases.school_type 의 CHECK 제약 값. 탭 순서다. */
+export const SPECIAL_HS_TYPES = [
+  "자사고",
+  "외고",
+  "국제고",
+  "영재고",
+  "과학고",
+] as const;
+export type SpecialHsType = (typeof SPECIAL_HS_TYPES)[number];
 
 // admission_posts 행. id 는 bigint PK 다(uuid 가 아니다). 화면이 읽는 열만 적고 나머지는 그대로 둔다.
 const admissionPostRowSchema = z.looseObject({
@@ -70,10 +79,14 @@ export const admissionCaseLogosResponse = z.object({
   items: z.array(admissionCaseLogoRowSchema),
 });
 
-/** GET /api/board/special-highschool-cases?page= */
-export const specialHighschoolCasesQuery = z.object({ page: pageParam });
+/** GET /api/board/special-highschool-cases?page=&type=. types 는 사례가 있는 학교 유형이다. */
+export const specialHighschoolCasesQuery = z.object({
+  page: pageParam,
+  type: z.enum(SPECIAL_HS_TYPES).optional(),
+});
 
 export const specialHighschoolCasesResponse = z.object({
   items: z.array(specialHighschoolCaseRowSchema),
   total: z.number(),
+  types: z.array(z.enum(SPECIAL_HS_TYPES)),
 });

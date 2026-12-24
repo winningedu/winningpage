@@ -236,7 +236,7 @@ describe("합격사례", () => {
     expect(list?.calls[0]).toEqual([
       "select",
       "id, school_type, school_name, year, student_name, result_label, middle_school",
-      { count: "exact" },
+      { count: "exact", head: false },
     ]);
   });
 
@@ -257,14 +257,35 @@ describe("합격사례", () => {
     }
   });
 
+  test("특목고 사례의 학교 유형은 서버 조건으로 거르고, 탭 목록은 따로 센다", async () => {
+    setup({
+      special_highschool_cases: (query) => ({
+        data: [],
+        // 과학고 사례는 첫 쪽 밖에만 있다.
+        count:
+          hasCall(query, "eq", "school_type", "외고") ||
+          hasCall(query, "eq", "school_type", "과학고")
+            ? 1
+            : 0,
+      }),
+    });
+    const { body } = await get(
+      `/api/board/special-highschool-cases?type=${encodeURIComponent("외고")}`,
+    );
+    expect(body.types).toEqual(["외고", "과학고"]);
+    expect(hasCall(queries[0], "eq", "school_type", "외고")).toBe(true);
+    expect(
+      (await get("/api/board/special-highschool-cases?type=x")).status,
+    ).toBe(400);
+  });
+
   test("로고와 특목고 사례도 활성 행만 읽는다", async () => {
     setup({ special_highschool_cases: { data: [], count: 0 } });
     await get("/api/board/admission-case-logos");
     await get("/api/board/special-highschool-cases");
-    expect(queries.map((q) => q.table)).toEqual([
-      "admission_case_logos",
-      "special_highschool_cases",
-    ]);
+    expect(new Set(queries.map((q) => q.table))).toEqual(
+      new Set(["admission_case_logos", "special_highschool_cases"]),
+    );
     for (const query of queries) {
       expect(hasCall(query, "eq", "is_active", true)).toBe(true);
     }
