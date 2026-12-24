@@ -10,6 +10,7 @@ import {
   createFakeSupabase,
   type FakeDb,
 } from "#api/_lib/fakeSupabase.testkit.js";
+import { ALIMTALK_TEMPLATES } from "#api/_lib/messaging/alimtalkTemplates.js";
 import { sendPremiumNotifications } from "#api/_lib/premium/notify.js";
 
 const STUDENT = "student-1";
@@ -62,6 +63,8 @@ beforeEach(() => {
       profiles: [
         { id: STUDENT, name: "김하늘", phone: "01000000001" },
         { id: PARENT, name: "김부모", phone: "01000000002" },
+        { id: "mentor-1", name: "박담임", phone: null },
+        { id: "admin-1", name: "본사", phone: "01000000004" },
       ],
       alimtalk_send_logs: [],
       premium_designations: [{ id: "designation-1", phone: "010-0000-0009" }],
@@ -69,7 +72,13 @@ beforeEach(() => {
         { id: "material-1", item: "학교" },
         { id: "material-2", item: "수시카드" },
       ],
+      premium_consult_requests: [{ id: 7, service: "재등록" }],
+      teachers: [
+        { profile_id: "mentor-1", phone: "01000000003", deleted_at: null },
+      ],
       premium_notifications: [
+        row("n4", "mentor-1", "N-07", "7"),
+        row("n5", "admin-1", "N-07", "7"),
         row("n1", STUDENT, "N-04", "material-1"),
         row("n2", PARENT, "N-04", "material-1"),
         row("n3", STUDENT, "N-06", "material-2"),
@@ -86,6 +95,7 @@ beforeEach(() => {
   vi.stubEnv("ALIGO_SENDER_KEY", "sender-key");
   vi.stubEnv("ALIGO_TPL_PREMIUM_GUIDE", "tpl-guide");
   vi.stubEnv("ALIGO_TPL_PREMIUM_REPORT", "tpl-report");
+  vi.stubEnv("ALIGO_TPL_PREMIUM_CONSULT", "tpl-consult");
 });
 
 afterEach(() => {
@@ -171,4 +181,20 @@ describe("자료 알림(N-04, N-06)", () => {
     expect(JSON.stringify(errors.mock.calls)).not.toMatch(/김하늘|01000000001/);
     expect(errors).toHaveBeenCalledTimes(1);
   });
+});
+
+test("상담 요청(N-07)은 컨설턴트에게는 선생님 휴대폰, 본사 관리자에게는 회원 휴대폰으로 보낸다", async () => {
+  await sendPremiumNotifications(client(), ["n4", "n5"]);
+
+  expect(sent().map((p) => p.get("receiver_1"))).toEqual([
+    "01000000003",
+    "01000000004",
+  ]);
+  expect(sent()[0]?.get("message_1")).toBe(
+    ALIMTALK_TEMPLATES.premiumConsult.build({
+      학생명: "김하늘",
+      상담항목: "재등록",
+    }),
+  );
+  expect(sent()[0]?.get("button_1")).toBeNull();
 });

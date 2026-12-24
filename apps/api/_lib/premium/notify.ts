@@ -10,11 +10,6 @@ import {
 } from "#api/_lib/messaging/alimtalkTemplates.js";
 import { getEnv } from "#api/_lib/supabaseAdmin.js";
 
-const TEMPLATE_BY_ID: Record<string, AlimtalkTemplateKey> = {
-  "N-04": "premiumGuide",
-  "N-06": "premiumReport",
-};
-
 const COLUMNS =
   "recipient_id, student_id, designation_id, notification_id, event_key";
 
@@ -26,6 +21,15 @@ interface NotificationRow {
   event_key: string;
 }
 
+interface Notification {
+  templateKey: AlimtalkTemplateKey;
+  variables: (
+    db: SupabaseClient,
+    event: string,
+    row: NotificationRow,
+  ) => Promise<Record<string, string>>;
+}
+
 interface Contact {
   name: string | null;
   phone: string | null;
@@ -35,7 +39,7 @@ function readOne<T>(
   db: SupabaseClient,
   table: string,
   columns: string,
-  id: string,
+  id: string | number,
 ): Promise<T | null> {
   return mustRead(
     db.from(table).select(columns).eq("id", id).maybeSingle(),
@@ -43,10 +47,83 @@ function readOne<T>(
   );
 }
 
-async function variablesFor(
-  db: SupabaseClient,
-  row: NotificationRow,
-): Promise<Record<string, string>> {
+/** 알림 ID 마다 템플릿과 학생명 밖의 변수. event 는 event_key 의 사건 id 다. */
+const NOTIFICATIONS: Record<string, Notification> = {
+  "N-04": {
+    templateKey: "premiumGuide",
+    variables: async (db, event) => ({
+      서비스명: await materialItem(db, event),
+    }),
+  },
+  "N-06": {
+    templateKey: "premiumReport",
+    variables: async (db, event) => ({
+      리포트명: await materialItem(db, event),
+    }),
+  },
+  "N-07": {
+    templateKey: "premiumConsult",
+    variables: async (db, event) => {
+      const request = await readOne<{ service: string | null }>(
+        db,
+        "premium_consult_requests",
+        "service",
+        Number(event),
+      );
+      return { 상담항목: request?.service ?? "" };
+    },
+  },
+};
+
+async function materialItem(db: SupabaseClient, id: string) {
+  const material = await readOne<{ item: string | null }>(
+    db,
+    "premium_materials",
+    "item",
+    id,
+  );
+  return material?.item ?? "";
+}
+
+/** 학생은 지정 기록의 휴대폰, 컨설턴트는 선생님 휴대폰, 그 밖은 회원 휴대폰이다. */
+async function phoneFor(db: SupabaseClient, row: NotificationRow) {
+  if (row.recipient_id === row.student_id) {
+    const designation = await readOne<Contact>(
+      db,
+      "premium_designations",
+      "phone",
+      row.designation_id,
+    );
+    return designation?.phone;
+  }
+  // 컨설턴트 계정은 회원 휴대폰이 비어 있고 번호는 선생님 행에 있다.
+  if (row.notification_id === "N-07") {
+    const teacher = await mustRead<Contact | null>(
+      db
+        .from("teachers")
+        .select("phone")
+        .eq("profile_id", row.recipient_id)
+        .is("deleted_at", null)
+        .maybeSingle(),
+      "teachers",
+    );
+    if (teacher) return teacher.phone;
+  }
+  const profile = await readOne<Contact>(
+    db,
+    "profiles",
+    "phone",
+    row.recipient_id,
+  );
+  return profile?.phone;
+}
+
+async function sendRow(db: SupabaseClient, row: NotificationRow) {
+  const notification = NOTIFICATIONS[row.notification_id];
+  if (!notification) return;
+  const { templateKey, variables } = notification;
+  // 심사 전에는 코드가 비어 있다. 보내지 않고 이력도 남기지 않는다(알림함에는 있다).
+  if (!getEnv(ALIMTALK_TEMPLATES[templateKey].codeEnv)) return;
   const [, , event = ""] = row.event_key.split(":");
   const student = await readOne<Contact>(
     db,
@@ -54,44 +131,15 @@ async function variablesFor(
     "name",
     row.student_id,
   );
-  const material = await readOne<{ item: string | null }>(
-    db,
-    "premium_materials",
-    "item",
-    event,
-  );
-  const item = material?.item ?? "";
-  return {
-    학생명: student?.name ?? "",
-    서비스명: item,
-    리포트명: item,
-  };
-}
-
-/** 학생은 지정 기록의 휴대폰, 그 밖의 받는 사람은 회원 휴대폰이다. */
-async function phoneFor(db: SupabaseClient, row: NotificationRow) {
-  const owner =
-    row.recipient_id === row.student_id
-      ? readOne<Contact>(
-          db,
-          "premium_designations",
-          "phone",
-          row.designation_id,
-        )
-      : readOne<Contact>(db, "profiles", "phone", row.recipient_id);
-  return (await owner)?.phone;
-}
-
-async function sendRow(db: SupabaseClient, row: NotificationRow) {
-  const templateKey = TEMPLATE_BY_ID[row.notification_id];
-  // 심사 전에는 코드가 비어 있다. 보내지 않고 이력도 남기지 않는다(알림함에는 있다).
-  if (!templateKey || !getEnv(ALIMTALK_TEMPLATES[templateKey].codeEnv)) return;
   await sendAndLog({
     supabaseAdmin: db,
     templateKey,
     phone: await phoneFor(db, row),
     profileId: row.recipient_id,
-    variables: await variablesFor(db, row),
+    variables: {
+      학생명: student?.name ?? "",
+      ...(await variables(db, event, row)),
+    },
     dedupeKey: row.event_key,
   });
 }
