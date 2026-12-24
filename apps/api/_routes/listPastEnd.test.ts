@@ -71,3 +71,11 @@ test("목표 학생 목록", async () => {
     "goal_student_state",
   );
 });
+
+test("자기평가서 세션 목록", async () => {
+  await expectEmptyPage(
+    "/api/admin/selfeval-sessions",
+    "selfevalSessions",
+    "selfeval_sessions",
+  );
+});
