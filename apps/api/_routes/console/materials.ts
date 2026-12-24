@@ -166,6 +166,15 @@ export const materials = consoleFactory
       await assertConsultant(db, c.var.consoleActor);
       const material = await findMaterial(db, c.req.valid("param").id);
       await assertAssigned(db, c.var.user.id, material.student_id);
+      // 기록에 실패하면 주소를 주지 않는다. 파일 이름은 남기지 않고 대상은 학생이다.
+      await writeConsoleAuditLog(
+        { ...c.var, console: c.var.consoleActor },
+        {
+          action: "view",
+          resourceKey: "premiumDesignations",
+          targetId: material.student_id,
+        },
+      );
       const url = await createDownloadUrl(db, material);
       return c.json({ url } satisfies PremiumDownload);
     },
@@ -182,8 +191,7 @@ export const materials = consoleFactory
       await assertConsultant(db, actor);
       const material = await findMaterial(db, id);
       await assertAssigned(db, c.var.user.id, material.student_id);
-      await hideMaterial(db, id);
-      // 파일 이름은 남기지 않는다. 대상은 학생이다.
+      // 숨기기 전에 기록한다. 파일 이름은 남기지 않고 대상은 학생이다.
       await writeConsoleAuditLog(
         { ...c.var, console: actor },
         {
@@ -192,6 +200,7 @@ export const materials = consoleFactory
           targetId: material.student_id,
         },
       );
+      await hideMaterial(db, id);
       return c.body(null, 204);
     },
   )

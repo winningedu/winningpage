@@ -102,6 +102,7 @@ export const premiumMaterials = adminFactory
   )
   .get("/", listGuard, validate("query", premiumMaterialsQuery), async (c) => {
     const { studentId } = c.req.valid("query");
+    addAuditDetail(c, { targetId: studentId });
     const items = await listMaterials(c.var.supabaseAdmin, studentId);
     return c.json({ items } satisfies PremiumMaterialList);
   })
@@ -113,6 +114,7 @@ export const premiumMaterials = adminFactory
     async (c) => {
       const db = c.var.supabaseAdmin;
       const material = await findMaterial(db, c.req.valid("param").id);
+      addAuditDetail(c, { targetId: material.student_id });
       const url = await createDownloadUrl(db, material);
       return c.json({ url } satisfies PremiumDownload);
     },

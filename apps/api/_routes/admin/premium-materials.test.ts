@@ -382,6 +382,22 @@ describe("목록, 내려받기, 지우기", () => {
     expect(url.searchParams.get("download")).toBe("면접 안내.pdf");
   });
 
+  test.each([
+    ["내려받기", `/${ID}/download`, {}],
+    ["목록", "", { query: { studentId: STUDENT } }],
+  ])("%s 감사 행의 대상은 학생이다", async (_label, path, request) => {
+    tables.premium_materials = rows(path ? ROW : [ROW]);
+    setup("view");
+    expect((await call(path, request)).status).toBe(200);
+    await vi.waitFor(() =>
+      expect(queriesOn(fake, "admin_access_logs")).toHaveLength(1),
+    );
+    const [log] = queriesOn(fake, "admin_access_logs");
+    const row = argsOf(log as Query, "insert")?.[0];
+    expect(row).toMatchObject({ target_id: STUDENT });
+    expect(JSON.stringify(row)).not.toContain("pdf");
+  });
+
   test("지우기는 파일을 두고 숨김 시각만 적고 delete 감사 행에 파일 이름을 남기지 않는다", async () => {
     tables.premium_materials = (query) => ({
       data: query.calls.some((c) => c.method === "update") ? [{ id: ID }] : ROW,

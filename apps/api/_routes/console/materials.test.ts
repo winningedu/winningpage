@@ -282,6 +282,35 @@ describe("목록, 요약, 학생 찾기, 내려받기, 지우기", () => {
     expect(JSON.stringify(row)).not.toContain("pdf");
   });
 
+  test("내려받기는 파일 이름 없이 view 감사 행을 남긴다", async () => {
+    setup();
+    expect((await call(`/${ID}/download`)).status).toBe(200);
+    const [log] = queriesOn(fake, "admin_access_logs");
+    const row = argsOf(log as Query, "insert")?.[0];
+    expect(row).toMatchObject({
+      action: "view",
+      resource_key: "premiumDesignations",
+      target_id: STUDENT,
+    });
+    expect(JSON.stringify(row)).not.toContain("pdf");
+  });
+
+  test("감사 기록에 실패하면 주소를 주지 않고 자료를 숨기지도 않는다", async () => {
+    tables.admin_access_logs = () => ({
+      data: null,
+      error: { message: "boom" },
+    });
+    setup();
+    expect((await call(`/${ID}/download`)).status).toBe(500);
+    expect((await call(`/${ID}`, { method: "DELETE" })).status).toBe(500);
+    expect(storage.calls).toEqual([]);
+    expect(
+      queriesOn(fake, "premium_materials").some((q) =>
+        q.calls.some((c) => c.method === "update"),
+      ),
+    ).toBe(false);
+  });
+
   test("담당이 아닌 학생의 자료는 목록, 요약, 내려받기, 지우기가 모두 404 다", async () => {
     assigned = false;
     setup();
