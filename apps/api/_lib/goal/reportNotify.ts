@@ -31,6 +31,8 @@ export interface ReportRecipient {
   judgeError?: string;
 }
 
+const JUDGE_FAILED_REASON = "학부모 열람 대상을 확인하지 못해 보내지 않았어요.";
+
 // 수신자 판정을 함께 시작하는 한도.
 const JUDGE_CONCURRENCY = 10;
 
@@ -239,7 +241,9 @@ export async function resolveParentRecipients(
         return visible ? recipient : null;
       } catch (error) {
         // 한 사람의 판정 실패로 나머지 발송이 멈추지 않는다. 이 사람에게는 보내지 않는다.
-        return { ...recipient, judgeError: (error as Error).message };
+        // 원문(DB 오류)은 관리자 응답까지 가므로 로그에만 남긴다.
+        console.error("[reportNotify] 학부모 판정 실패:", error);
+        return { ...recipient, judgeError: JUDGE_FAILED_REASON };
       }
     },
   );

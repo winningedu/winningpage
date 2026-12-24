@@ -181,6 +181,7 @@ describe("학부모 판정(수신자)", () => {
 
   test("판정 조회가 실패한 받는 사람에게는 보내지 않고 실패로 남긴다", async () => {
     judge = () => ({ data: null, error: { message: "down" } });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const supabaseAdmin = db();
     const input = (
       await loadWeeklyReportInputs(supabaseAdmin, ["student-1"], "2026-09-07")
@@ -194,10 +195,18 @@ describe("학부모 판정(수신자)", () => {
         {
           parentProfileId: "parent-1",
           status: "failed",
-          reason: expect.stringContaining("fn_premium_parent_can_view"),
+          reason: "학부모 열람 대상을 확인하지 못해 보내지 않았어요.",
         },
       ],
     });
+    // 원문은 응답에 싣지 않고 서버 로그에만 남긴다.
+    expect(logged).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        message: expect.stringContaining("fn_premium_parent_can_view"),
+      }),
+    );
+    logged.mockRestore();
   });
 });
 
