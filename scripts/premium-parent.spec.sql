@@ -422,8 +422,23 @@ select pg_temp.expect('학부모가 받은 알림 삭제',
   (select count(*) from public.premium_notifications where recipient_id = pg_temp.id('mom')), 0::bigint);
 select pg_temp.expect('학생의 지정은 열려 있다', (pg_temp.d('s3')).released_at is null, true);
 
+-- 학생 자료, 회차, 컨설턴트 진입 기록. 다른 학생 것은 남는다.
+insert into public.premium_materials (kind, student_id, file_name, storage_path, size_bytes, format)
+  select '정기', pg_temp.id(k), 'f.pdf', 'pa/' || k, 1, 'pdf' from (values ('s1'), ('s2')) x(k);
+insert into public.premium_rounds (student_id, school_year, item, round, status)
+  select pg_temp.id(k), 2026, 'i', 1, 's' from (values ('s1'), ('s2')) x(k);
+insert into public.premium_entry_sessions (consultant_id, student_id, tenant_id, service, expires_at)
+  select pg_temp.id(c), pg_temp.id(k), pg_temp.id('P'), 'diagnose', now() + interval '1 hour' from (values ('stranger', 's1'), ('admin', 's2')) x(c, k);
+create function pg_temp.premium_data(p_k text) returns text language sql as $$
+  select concat_ws('/',
+    (select count(*) from public.premium_materials where student_id = pg_temp.id(p_k)),
+    (select count(*) from public.premium_rounds where student_id = pg_temp.id(p_k)),
+    (select count(*) from public.premium_entry_sessions where student_id = pg_temp.id(p_k)))
+$$;
 select pg_temp.mk_order('pp-s2', 'dad', 's2');
 select pg_temp.expect('지정 학생 익명화', public.fn_delete_account(pg_temp.id('s2')), 'anonymized');
+select pg_temp.expect('탈퇴한 학생의 자료, 회차, 진입 기록이 없다', pg_temp.premium_data('s2'), '0/0/0');
+select pg_temp.expect('다른 학생의 자료, 회차, 진입 기록은 남는다', pg_temp.premium_data('s1'), '1/1/1');
 select pg_temp.expect('지정이 닫힌다', (pg_temp.d('s2')).released_at is not null, true);
 select pg_temp.expect('version 이 오른다', (pg_temp.d('s2')).version > 1, true);
 select pg_temp.expect('휴대폰과 생년월일이 남지 않는다', (select count(*) from public.premium_designations
