@@ -156,6 +156,28 @@ describe("ConsoleNav 전체 관리자와 본사 대행", () => {
   });
 });
 
+describe("ConsoleNav 자료함 메뉴", () => {
+  const premium = (me: ConsoleMe): ConsoleMe => ({
+    ...me,
+    tenant: { ...me.tenant, isPremium: true },
+  });
+  const link = () => screen.queryByRole("link", { name: "자료함" });
+
+  it("프리미엄 기관의 담임에게만 보인다", () => {
+    renderNav(premium(homeroomMe));
+    expect(link()?.getAttribute("href")).toBe("/teacher/materials");
+  });
+
+  it.each([
+    ["프리미엄이 아닌 기관의 담임", homeroomMe],
+    ["전체 관리자", premium(adminMe)],
+    ["본사 대행", premium(proxyMe)],
+  ])("%s 에게는 없다", (_label, me) => {
+    renderNav(me);
+    expect(link()).toBeNull();
+  });
+});
+
 describe("ConsoleNav 기관 정보 메뉴 이름", () => {
   it.each(["학교", "학원", "캠퍼스"])(
     "기관 유형이 %s 이면 메뉴 이름은 기관 유형 뒤에 정보를 붙인다",
