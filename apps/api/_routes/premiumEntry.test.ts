@@ -253,3 +253,30 @@ describe("확인하지 못한 진입", () => {
     expect(db.queries).toEqual([]);
   });
 });
+
+describe("진입 중의 요청 로그", () => {
+  async function logged(service: string | null) {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    entryDb(service, {
+      performance_sessions: () => ({ data: [], error: null }),
+    });
+    await enter("/api/performance/reports");
+    const line = String(log.mock.calls.at(-1)?.[0]);
+    return { line, fields: JSON.parse(line) as Record<string, unknown> };
+  }
+
+  test("userId 는 컨설턴트이고 학생은 다른 칸이며 세션 번호와 토큰은 없다", async () => {
+    const { line, fields } = await logged("수행평가");
+
+    expect(fields).toMatchObject({ userId: CONSULTANT, studentId: STUDENT });
+    expect(line).not.toContain(SESSION);
+    expect(line).not.toContain("consultant-token");
+  });
+
+  test("거절한 요청에도 누른 컨설턴트를 적는다", async () => {
+    const { fields } = await logged(null);
+
+    expect(fields).toMatchObject({ userId: CONSULTANT, status: 403 });
+    expect(fields).not.toHaveProperty("studentId");
+  });
+});

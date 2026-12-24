@@ -58,6 +58,8 @@ export const premiumEntry = baseFactory.createMiddleware(async (c, next) => {
     );
   }
 
+  c.set("entryConsultantId", consultant.userId);
+
   // 요청마다 다시 확인한다. 반 이동, 정지, 기간 끝이 바로 막혀야 해서 저장해 두지 않는다.
   const supabaseAdmin = createSupabaseAdmin();
   const { data, error: checkError } = await supabaseAdmin.rpc(
@@ -83,6 +85,7 @@ export const premiumEntry = baseFactory.createMiddleware(async (c, next) => {
   if (error || !student.user) {
     throw new Error("진입할 학생 계정을 읽지 못했습니다.", { cause: error });
   }
+  c.set("entryStudentId", student.user.id);
   // token 은 컨설턴트의 것 그대로다. 허용 라우트는 이 토큰으로 DB 를 부르지 않는다.
   await runAsEnteredStudent(
     { userId: student.user.id, user: student.user, token: consultant.token },
