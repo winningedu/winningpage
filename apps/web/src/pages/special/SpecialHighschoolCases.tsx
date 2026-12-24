@@ -3,7 +3,7 @@ import {
   SPECIAL_HS_TYPES,
 } from "@winning/shared/board/admission-cases.js";
 import { parsePage } from "@winning/shared/common/pagination.js";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useSearchParams } from "react-router";
 import AcceptanceRateHero from "@/components/admission/AcceptanceRateHero";
 import Pager from "@/components/Pager";
@@ -50,6 +50,15 @@ export default function SpecialHighschoolCases() {
   const visibleTabs = SPECIAL_HS_TABS.filter(
     (item) => item.key === "all" || types.includes(item.key),
   );
+
+  // 없는 쪽이나 사례가 없는 유형의 주소는 1쪽으로 옮긴다. 이전 쪽 데이터로는 판단하지 않는다.
+  const { data, isPlaceholderData } = casesQuery;
+  useEffect(() => {
+    if (!data || isPlaceholderData) return;
+    const hasType = !type || data.types.includes(type);
+    if (hasType && (page === 1 || data.items.length > 0)) return;
+    setSearchParams(type && hasType ? { type } : {}, { replace: true });
+  }, [data, isPlaceholderData, page, type, setSearchParams]);
 
   // 탭을 바꾸면 page 를 함께 지워 한 번의 이동으로 1쪽이 된다.
   function selectTab(key: string) {

@@ -100,6 +100,22 @@ describe("SpecialHighschoolCases 분류 탭", () => {
     expect(lastQuery()).toEqual({ page: 1 });
   });
 
+  it.each([
+    ["/special?page=9", ""],
+    ["/special?type=외고&page=9", "?type=외고"],
+  ])("끝을 지난 쪽 %s 는 1쪽으로 옮긴다", async (url, expected) => {
+    api.special = [];
+    api.specialTypes = ["외고"];
+    renderPage(url);
+    await vi.waitFor(() => expect(search).toBe(expected));
+  });
+
+  it("사례가 없는 유형의 주소는 전체 1쪽으로 옮긴다", async () => {
+    renderPage("/special?type=영재고&page=2");
+    await vi.waitFor(() => expect(search).toBe(""));
+    await vi.waitFor(() => expect(lastQuery()).toEqual({ page: 1 }));
+  });
+
   it("모바일에서 탭 글자가 세로로 쪼개지지 않도록 한 줄 유지와 작은 글자를 쓴다", async () => {
     renderPage();
     const tabs = await screen.findAllByRole("tab");
