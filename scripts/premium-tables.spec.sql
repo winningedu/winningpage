@@ -146,13 +146,13 @@ select set_config('request.jwt.claims', '', true);
 update public.tenants set product_kind = '프리미엄' where id = pg_temp.id('tenant');
 select pg_temp.expect('SQL 콘솔은 바꾼다', (select product_kind from public.tenants where id = pg_temp.id('tenant')), '프리미엄');
 
--- 새 표는 서버 전용이다: RLS, 권한, QA 관리자 쓰기 차단.
+-- 새 표와 상담 요청은 서버 전용이다: RLS, 권한, QA 관리자 쓰기 차단.
 do $$
 declare
   t text;
   r text;
 begin
-  foreach t in array array['premium_designations', 'premium_entry_sessions', 'premium_materials', 'premium_rounds', 'premium_notifications'] loop
+  foreach t in array array['premium_designations', 'premium_entry_sessions', 'premium_materials', 'premium_rounds', 'premium_notifications', 'premium_consult_requests'] loop
     perform pg_temp.expect(t || ' RLS', (select relrowsecurity from pg_class where oid = ('public.' || t)::regclass), true);
     perform pg_temp.expect(t || ' 정책 없음', (select count(*) from pg_policies where tablename = t), 0::bigint);
     perform pg_temp.expect(t || ' QA 차단', (select count(*) from pg_trigger where tgrelid = ('public.' || t)::regclass and tgname = 'trg_qa_admin_write_block'), 1::bigint);
@@ -160,6 +160,10 @@ begin
     foreach r in array array['anon', 'authenticated'] loop
       perform pg_temp.expect(t || ' 권한 ' || r, has_table_privilege(r, 'public.' || t, 'select, insert, update, delete'), false);
     end loop;
+  end loop;
+  perform pg_temp.expect('상담 요청 id service_role', has_sequence_privilege('service_role', 'public.premium_consult_requests_id_seq', 'usage'), true);
+  foreach r in array array['anon', 'authenticated'] loop
+    perform pg_temp.expect('상담 요청 id 권한 ' || r, has_sequence_privilege(r, 'public.premium_consult_requests_id_seq', 'usage, select, update'), false);
   end loop;
 end $$;
 

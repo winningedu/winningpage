@@ -67,7 +67,10 @@ export default function TermFields({
       <Field label="계약 학부모(선택, 승인된 연결만)">
         <Select
           value={form.contractParentId}
-          onChange={(contractParentId) => onChange({ contractParentId })}
+          // 공유 동의는 그 학부모에게 준 것이라 학부모가 바뀌면 끈다.
+          onChange={(contractParentId) =>
+            onChange({ contractParentId, parentShareConsent: false })
+          }
         >
           <option value="">없음</option>
           {parents.map((parent) => (

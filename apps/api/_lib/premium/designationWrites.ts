@@ -26,18 +26,28 @@ import type { Actor } from "#api/_lib/premium/types.js";
 function assertBirthDate({
   birthDate,
   timeZone,
+  under14Consent,
 }: {
   birthDate: string | null;
   timeZone: string;
+  under14Consent: boolean;
 }) {
   if (!birthDate || !isValidTimeZone(timeZone)) return;
-  if (birthDate <= ymdIn(new Date(), timeZone)) return;
-  throw new ProblemError(
-    400,
-    "생년월일은 오늘보다 뒤일 수 없습니다.",
-    PREMIUM_DESIGNATION_CODE.INVALID_INPUT,
-  );
+  const today = ymdIn(new Date(), timeZone);
+  if (birthDate > today) {
+    throw invalidInput("생년월일은 오늘보다 뒤일 수 없습니다.");
+  }
+  // 14번째 생일부터 14세다. 02-29 생의 평년 생일은 문자열 비교로 03-01 이 된다.
+  const fourteenth = `${Number(birthDate.slice(0, 4)) + 14}${birthDate.slice(4)}`;
+  if (today < fourteenth && !under14Consent) {
+    throw invalidInput(
+      "14세 미만 학생은 보호자의 서면 동의를 확인해야 지정할 수 있습니다.",
+    );
+  }
 }
+
+const invalidInput = (detail: string) =>
+  new ProblemError(400, detail, PREMIUM_DESIGNATION_CODE.INVALID_INPUT);
 
 export async function designate(
   db: SupabaseClient,
