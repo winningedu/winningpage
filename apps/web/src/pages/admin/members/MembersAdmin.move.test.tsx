@@ -179,9 +179,10 @@ describe("MembersAdmin 소속 저장", () => {
         ),
       ).toHaveLength(2),
     );
-    expect(queryClient.getQueryState(memberKeys.list)?.isInvalidated).toBe(
-      true,
-    );
+    const [list] = queryClient
+      .getQueryCache()
+      .findAll({ queryKey: memberKeys.list });
+    expect(list?.state.isInvalidated).toBe(true);
   });
 
   test("스쿨멘토에서 학생을 소속 없음으로 바꾸면 RPC 를 부르지 않고 기타로 옮기라고 안내한다", async () => {
@@ -259,9 +260,9 @@ describe("MembersAdmin 소속 저장", () => {
     ).toBe("다라고");
     expect(
       queryClient
-        .getQueryData<{ items: { id: string; tenant_name?: string }[] }>(
-          memberKeys.list,
-        )
+        .getQueriesData<{ items: { id: string; tenant_name?: string }[] }>({
+          queryKey: memberKeys.list,
+        })[0]?.[1]
         ?.items.find((row) => row.id === "p-teacher")?.tenant_name,
     ).toBe("다라고");
   });
