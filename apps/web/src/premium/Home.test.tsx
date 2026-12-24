@@ -72,7 +72,7 @@ describe("프리미엄 홈", () => {
     ["수행평가", "/app/performance"],
     ["심화탐구", "/app/inquiry"],
     ["자기평가", "/app/selfeval"],
-    ["MY서비스", "/mypage"],
+    ["MY서비스", "/premium/my"],
     ["정기 리포트", "/premium/materials"],
     ["옵션 서비스(해당학생)", "/premium/materials"],
     ["게시판", "/info/column"],
