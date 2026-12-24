@@ -9,6 +9,10 @@ export type TenantRow = z.output<typeof tenantRowSchema>;
 
 export type TenantList = z.output<typeof tenantListSchema>;
 
+export type ContractTenantOptions = z.output<
+  typeof contractTenantOptionsSchema
+>;
+
 /** 최고 관리자가 아닌 사람이 기관을 등록하려 할 때의 403 코드. */
 export const TENANT_PROBLEM_CODE = {
   NOT_SUPER_ADMIN: "NOT_SUPER_ADMIN",
@@ -45,4 +49,13 @@ export const tenantRowSchema = z.object({
 export const tenantListSchema = z.object({
   items: z.array(tenantRowSchema),
   graceDays: z.number().nullable(),
+});
+
+/** GET /api/admin/tenants/contract-options 응답. 회원 삭제 화면의 고르는 칸이라 계약 종료일이 있는 기관 전부다. */
+export const contractTenantOptionsSchema = z.object({
+  items: z.array(
+    tenantRowSchema
+      .pick({ id: true, code: true, name: true })
+      .extend({ time_zone: z.string() }),
+  ),
 });
