@@ -17,7 +17,7 @@ export const serviceStatusQuerySchema = pageQuerySchema.extend({
 const statusItemSchema = z.object({
   studentId: z.string(),
   name: z.string(),
-  grade: z.string(),
+  grade: z.string().nullable(),
   groupName: z.string().nullable(),
   className: z.string(),
   number: z.number().nullable(),
