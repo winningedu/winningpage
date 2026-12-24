@@ -280,4 +280,37 @@ describe("POST /api/premium/consult-request/option", () => {
       },
     ]);
   });
+
+  const setGrade = (grade: string | null) => {
+    db.tables.student_enrollments = [
+      {
+        student_id: "student-1",
+        tenant_id: "premium-1",
+        school_year: 2026,
+        status: "active",
+        grade,
+      },
+    ];
+  };
+
+  test.each(["고2", null])(
+    "P14 학년이 %s 이면 고3 전용 옵션은 409 이고 쓰지 않는다",
+    async (grade) => {
+      setGrade(grade);
+      expect(await requestOption("student-1", "수시카드 리포트")).toMatchObject(
+        {
+          status: 409,
+          body: { code: "PREMIUM_CONSULT_REJECTED" },
+        },
+      );
+      expect(writes).toEqual([]);
+    },
+  );
+
+  test("P14 미술활동보고서는 학년을 묻지 않는다", async () => {
+    setGrade(null);
+    expect((await requestOption("student-1", "미술활동보고서")).status).toBe(
+      201,
+    );
+  });
 });

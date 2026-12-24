@@ -16,6 +16,7 @@ import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { premiumMember } from "#api/_lib/premium/access.js";
+import { assertOptionRequestable } from "#api/_lib/premium/optionConsult.js";
 import type { Db } from "#api/_lib/types.js";
 
 // 본사 상담 신청 목록의 "상담 서비스" 칸에 남는 값.
@@ -92,6 +93,7 @@ export const consultRequest = userFactory
       const { item } = c.req.valid("json");
       const option = PREMIUM_ITEMS.find((entry) => entry.item === item);
       if (!option) throw new Error(`premium option: ${item}`);
+      await assertOptionRequestable(c.var.supabaseAdmin, c.var.user.id, option);
       const body = await requestConsult(
         c.var.supabaseAdmin,
         c.var.user.id,
