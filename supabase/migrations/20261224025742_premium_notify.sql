@@ -142,6 +142,9 @@ begin
     'under14_consent', p_under14_consent, 'parent_share_consent', p_parent_share_consent));
 
   perform public.fn_premium_notify('N-01', v_new.id::text, p_student, p_student, '위닝프리미엄 이용자로 지정됐어요.');
+  if p_contract_parent is not null then
+    perform public.fn_premium_notify('N-01', v_new.id::text, p_student, p_contract_parent, '위닝프리미엄 이용자로 지정됐어요.');
+  end if;
 
   return v_new.id;
 end;

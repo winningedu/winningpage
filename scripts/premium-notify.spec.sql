@@ -221,11 +221,11 @@ select pg_temp.mk_student('s2', 'S', '고1', null, '1', 4::smallint);
 -- N-01 지정
 -- =====================================================================
 select pg_temp.designate('s1', p_parent => 'mom');
-select pg_temp.expect('지정하면 학생에게 N-01', pg_temp.notes('N-01'), 's1');
+select pg_temp.expect('지정하면 학생과 계약 학부모에게 N-01', pg_temp.notes('N-01'), 'mom,s1');
 select pg_temp.expect('사건 키는 알림, 받는 사람, 지정 기록',
   (select event_key = 'N-01:' || pg_temp.id('s1') || ':' || (pg_temp.d('s1')).id
           and designation_id = (pg_temp.d('s1')).id and btrim(content) <> ''
-     from public.premium_notifications where notification_id = 'N-01' and student_id = pg_temp.id('s1')), true);
+     from public.premium_notifications where notification_id = 'N-01' and recipient_id = pg_temp.id('s1')), true);
 
 -- =====================================================================
 -- 행을 쓰는 함수
