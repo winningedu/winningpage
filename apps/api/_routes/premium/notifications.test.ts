@@ -1,0 +1,152 @@
+// /api/premium/notifications: 알림함(NOTI-007). 받은 알림만 최신순으로 쪽을 나눠 읽는다.
+
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  callRoute,
+  createRecorder,
+  type Query,
+  type Respond,
+} from "#api/_lib/adminRoute.testkit.js";
+
+const state = vi.hoisted(() => ({ userId: "", admin: null as unknown }));
+
+vi.mock("#api/_lib/httpAuth.js", () => ({
+  resolveUser: async () => ({
+    userId: state.userId,
+    user: { id: state.userId },
+    token: "t",
+  }),
+}));
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
+  isSupabaseConfigError: () => false,
+  createSupabaseAdmin: () => state.admin,
+}));
+
+import { app } from "#api/_routes/app.js";
+
+type Row = Record<string, unknown>;
+
+const STUDENT = "11111111-1111-4111-8111-111111111111";
+const OTHER = "22222222-2222-4222-8222-222222222222";
+const EARLY = "2026-03-01T00:00:00+00:00";
+const LATE = "2026-05-01T00:00:00+00:00";
+
+// 가짜가 쿼리에 건 거름, 정렬, 범위를 행에 그대로 적용한다. 범위 밖 정렬은 순서를 섞어 둔다.
+const listIn = (value: unknown) =>
+  String(value).replace(/[()]/g, "").split(",");
+function answer(rows: Row[]): Respond {
+  return (query: Query) => {
+    let found = [...rows];
+    const orders: { column: string; ascending: boolean }[] = [];
+    let range: [number, number] | null = null;
+    let single = false;
+    for (const { method, args } of query.calls) {
+      const [column, value, extra] = args as [string, unknown, unknown];
+      if (method === "eq") found = found.filter((r) => r[column] === value);
+      if (method === "is") found = found.filter((r) => r[column] === value);
+      if (method === "in") {
+        found = found.filter((r) => (value as unknown[]).includes(r[column]));
+      }
+      if (method === "not") {
+        found = found.filter((r) => !listIn(extra).includes(String(r[column])));
+      }
+      if (method === "or") {
+        const [kinds, students = ""] = String(column).split(",student_id.in.");
+        found = found.filter(
+          (r) =>
+            !listIn(kinds?.replace("notification_id.not.in.", "")).includes(
+              String(r.notification_id),
+            ) || listIn(students).includes(String(r.student_id)),
+        );
+      }
+      if (method === "order") {
+        orders.push({ column, ...(value as { ascending: boolean }) });
+      }
+      if (method === "range") range = [Number(column), Number(value)];
+      if (method === "maybeSingle") single = true;
+    }
+    found.sort((a, b) => {
+      for (const { column, ascending } of orders) {
+        const diff = String(a[column]).localeCompare(String(b[column]));
+        if (diff !== 0) return ascending ? diff : -diff;
+      }
+      return 0;
+    });
+    if (single) return { data: found[0] ?? null, error: null };
+    const data = range ? found.slice(range[0], range[1] + 1) : found;
+    return { data, error: null, count: found.length };
+  };
+}
+
+const notification = (id: string, over: Row = {}): Row => ({
+  id,
+  recipient_id: STUDENT,
+  student_id: STUDENT,
+  notification_id: "N-01",
+  content: `${id} 알림`,
+  created_at: EARLY,
+  ...over,
+});
+
+let tables: Record<string, Row[]>;
+
+beforeEach(() => {
+  tables = {
+    profiles: [{ id: STUDENT, member_type: "student", tenant_id: "t1" }],
+    premium_designations: [
+      {
+        student_id: STUDENT,
+        tenant_id: "t1",
+        start_date: "2026-01-02",
+        time_zone: "Europe/Paris", // tz-literal-ok: 지정 기록의 시간대 값
+        released_at: null,
+      },
+    ],
+    premium_notifications: [],
+  };
+  state.userId = STUDENT;
+});
+
+function get(query: Record<string, string> = {}) {
+  const recorder = createRecorder(
+    Object.fromEntries(
+      Object.entries(tables).map(([name, rows]) => [name, answer(rows)]),
+    ),
+    { fn_premium_in_period: () => ({ data: true, error: null }) },
+  );
+  state.admin = recorder;
+  return callRoute({ app, path: "/api/premium/notifications" }, { query });
+}
+
+describe("알림함(NOTI-007)", () => {
+  test("자기 알림만 최신순으로 받는다", async () => {
+    tables.premium_notifications = [
+      notification("old"),
+      notification("new", { created_at: LATE, notification_id: "N-04" }),
+      notification("theirs", { recipient_id: OTHER }),
+    ];
+
+    const res = await get();
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      items: [
+        {
+          id: "new",
+          notificationId: "N-04",
+          content: "new 알림",
+          createdAt: "2026-05-01T00:00:00.000Z",
+        },
+        {
+          id: "old",
+          notificationId: "N-01",
+          content: "old 알림",
+          createdAt: "2026-03-01T00:00:00.000Z",
+        },
+      ],
+      total: 2,
+    });
+    expect(res.headers["cache-control"]).toBe("no-store");
+  });
+});

@@ -7,6 +7,7 @@ import { children } from "#api/_routes/premium/children.js";
 import { consultRequest } from "#api/_routes/premium/consult-request.js";
 import { materials } from "#api/_routes/premium/materials.js";
 import { myServices } from "#api/_routes/premium/my-services.js";
+import { notifications } from "#api/_routes/premium/notifications.js";
 import { overview } from "#api/_routes/premium/overview.js";
 
 export const premium = userFactory
@@ -16,4 +17,5 @@ export const premium = userFactory
   .route("/children", children)
   .route("/materials", materials)
   .route("/my-services", myServices)
+  .route("/notifications", notifications)
   .route("/overview", overview);
