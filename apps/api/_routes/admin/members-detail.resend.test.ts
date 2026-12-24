@@ -429,8 +429,10 @@ describe("상담 요청(N-07) 재발송의 받는 사람", () => {
       error: null,
     });
     const own = kit.state.rpc.fn_admin_effective_permissions;
-    kit.state.rpc.fn_admin_effective_permissions = (args: unknown) =>
-      (args as { p_profile_id: string }).p_profile_id === MEMBER_ID
+    kit.state.rpc.fn_admin_effective_permissions = (
+      args: Record<string, unknown>,
+    ) =>
+      args.p_profile_id === MEMBER_ID
         ? {
             data: [{ resource_key: "premiumDesignations", level }],
             error: null,
