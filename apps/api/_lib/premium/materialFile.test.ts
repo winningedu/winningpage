@@ -1,5 +1,6 @@
 // 올린 파일의 내용 확인. 확장자나 Content-Type 이 아니라 파일 바이트를 본다.
 
+import { randomBytes } from "node:crypto";
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, test } from "vitest";
 import { CFB } from "xlsx";
@@ -203,6 +204,22 @@ describe("DOCX", () => {
     ["[Content_Types].xml 이 없는 zip", zip([BODY])],
     ["파일이 1000개를 넘는 zip", zip([...PARTS, ...filler(999)])],
   ])("%s 은 거절한다", (_label, file) => {
+    expect(checkMaterialFile("안내문", "a.docx", file)).toBe("type");
+  });
+
+  test("여러 항목이 같은 압축 조각을 가리키면 풀기 전에 거절한다", () => {
+    const base = zip([...PARTS, ["a", randomBytes(10 * 1024)]]);
+    const end = base.length - 22;
+    const size = base.readUInt32LE(end + 12);
+    // 마지막 항목 "a" 의 중앙 디렉터리 기록(46바이트와 이름 1바이트)을 되풀이한다.
+    const record = base.subarray(end - 47, end);
+    const tail = Buffer.from(base.subarray(end));
+    tail.writeUInt32LE(size + record.length * 500, 12);
+    const file = Buffer.concat([
+      base.subarray(0, end),
+      ...Array.from({ length: 500 }, () => record),
+      tail,
+    ]);
     expect(checkMaterialFile("안내문", "a.docx", file)).toBe("type");
   });
 

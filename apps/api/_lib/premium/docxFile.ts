@@ -24,6 +24,7 @@ function entryNames(file: Buffer): Set<string> | null {
   const stop = position + file.readUInt32LE(end + 12);
   const names = new Set<string>();
   let inflated = 0;
+  let packedTotal = 0;
   for (let count = 1; position < stop; count++) {
     if (count > MAX_ENTRIES) return null;
     if (file.readUInt32LE(position) !== CENTRAL_SIGNATURE) return null;
@@ -31,6 +32,9 @@ function entryNames(file: Buffer): Set<string> | null {
     const packed = file.readUInt32LE(position + 20);
     const nameBytes = file.readUInt16LE(position + 28);
     const local = file.readUInt32LE(position + 42);
+    // 여러 항목이 같은 조각을 가리키면 풀린 크기가 0 이어도 같은 일을 되풀이한다.
+    packedTotal += packed;
+    if (packedTotal > file.length) return null;
     if (file.readUInt32LE(local) !== LOCAL_SIGNATURE) return null;
     const data = slice(
       file,
