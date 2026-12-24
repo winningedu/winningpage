@@ -91,6 +91,18 @@ export function snapshotBounds(
   };
 }
 
+/** 기간의 처음 순간부터 마지막 밀리초까지. 학부모 판정에 넘기는 자료 구간이다. */
+export function periodSpan(
+  period: { start: string; end: string },
+  timeZone: string,
+): { from: string; to: string } {
+  const { startIso, endExclusiveIso } = snapshotBounds(period, timeZone);
+  return {
+    from: startIso,
+    to: new Date(new Date(endExclusiveIso).getTime() - 1).toISOString(),
+  };
+}
+
 /** 지난 리포트 선택 목록(최신순). 학생 화면과 콘솔 열람이 같은 목록을 쓴다. */
 export function reportPeriodOptions({
   type,
@@ -130,11 +142,10 @@ export async function buildGrowthReport({
   // 합격 가능성 변화는 기간 시작 이전 최신 스냅샷과 기간 끝까지 최신 스냅샷의 차다.
   // 스냅샷 조회는 lte 라서 끝 경계는 다음 현지 시작 1ms 전으로 둔다(반열린 구간).
   // 경계는 기간과 시간대로 정해져 다른 읽기를 기다릴 필요가 없다.
-  const bounds = snapshotBounds(period, timeZone);
-  const startBoundaryIso = bounds.startIso;
-  const endBoundaryIso = new Date(
-    new Date(bounds.endExclusiveIso).getTime() - 1,
-  ).toISOString();
+  const { from: startBoundaryIso, to: endBoundaryIso } = periodSpan(
+    period,
+    timeZone,
+  );
 
   const [
     records,
