@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
@@ -55,8 +55,19 @@ vi.mock("@/hooks/useHomeMentors", () => ({
 
 const { default: Home } = await import("@/pages/Home");
 
-function card(name: string, sortOrder: number, tenantId: string | null) {
-  return { id: name, name, sort_order: sortOrder, tenant_id: tenantId };
+function card(
+  name: string,
+  sortOrder: number,
+  tenantId: string | null,
+  tenantIds?: string[] | null,
+) {
+  return {
+    id: name,
+    name,
+    sort_order: sortOrder,
+    tenant_id: tenantId,
+    ...(tenantIds === undefined ? {} : { tenant_ids: tenantIds }),
+  };
 }
 
 async function shownCards() {
@@ -136,5 +147,46 @@ describe("Home 핵심 서비스 카드 노출 대상", () => {
     renderHome();
 
     expect(await shownCards()).toEqual(["카드 옛 응답"]);
+  });
+
+  test.each([
+    ["첫 기관", "t-a", ["카드 A와 B"]],
+    ["둘째 기관", "t-b", ["카드 A와 B"]],
+    ["셋째 기관", "t-c", []],
+  ])("두 기관 카드는 %s 회원에게 맞게 보인다", async (_name, tenant, shown) => {
+    state.tenants = Promise.resolve([tenant]);
+    state.rows.program_categories = [
+      card("카드 공통1", 1, null, null),
+      card("카드 A와 B", 2, "t-a", ["t-a", "t-b"]),
+    ];
+    renderHome();
+
+    await screen.findByText("카드 공통1");
+    await waitFor(async () =>
+      expect(await shownCards()).toEqual(["카드 공통1", ...shown]),
+    );
+  });
+
+  test("두 기관 카드는 비로그인에게 보이지 않는다", async () => {
+    state.rows.program_categories = [
+      card("카드 공통1", 1, null, null),
+      card("카드 A와 B", 2, "t-a", ["t-a", "t-b"]),
+    ];
+    renderHome();
+
+    expect(await shownCards()).toEqual(["카드 공통1"]);
+  });
+
+  test("tenant_ids 가 있으면 tenant_id 를 보지 않는다", async () => {
+    state.tenants = Promise.resolve(["t-a"]);
+    state.rows.program_categories = [
+      card("카드 공통1", 1, null, null),
+      card("카드 B만", 2, "t-a", ["t-b"]),
+      card("카드 A", 3, "t-a", null),
+    ];
+    renderHome();
+
+    await screen.findByText("카드 A");
+    expect(await shownCards()).toEqual(["카드 공통1", "카드 A"]);
   });
 });
