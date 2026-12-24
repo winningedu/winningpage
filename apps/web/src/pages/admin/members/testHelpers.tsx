@@ -17,8 +17,13 @@ export function routeApi(mock: Mock, routes: Record<string, Route>): void {
     return {
       json: async (schema?: { parse: (value: unknown) => unknown }) => {
         if (route === undefined) throw new Error(`응답이 없는 경로: ${path}`);
-        const value = typeof route === "function" ? route(options) : route;
+        let value = typeof route === "function" ? route(options) : route;
         if (value instanceof Error) throw value;
+        // 회원 목록 응답의 total 은 적지 않으면 행 수다.
+        if (path === "admin/members") {
+          const { items } = value as { items: unknown[] };
+          value = { total: items.length, ...(value as object) };
+        }
         return schema ? schema.parse(value) : value;
       },
     };

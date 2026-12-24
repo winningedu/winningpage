@@ -49,13 +49,14 @@ type ListRequest = { searchParams: Record<string, string> };
 
 beforeEach(() => {
   routeApi(http.get, {
-    // 서버처럼 검색어로 거른다.
+    // 서버처럼 검색어로 거르고 20행씩 나눈다.
     "admin/members": ({ searchParams }: ListRequest) => {
-      const { q } = searchParams;
+      const { q, page } = searchParams;
       const found = MEMBER_ROWS.filter(
         (row) => !q || row.name === (q === "ㄱㅌㅇ" ? "김태운" : q),
       );
-      return { items: found };
+      const from = (Number(page) - 1) * 20;
+      return { items: found.slice(from, from + 20), total: found.length };
     },
   });
 });
@@ -124,7 +125,7 @@ test("뒤로 가면 검색어가 검색칸에 돌아온다", async () => {
 
 test("2쪽에서 검색해도 찾은 행이 보인다", async () => {
   const { input } = await renderScreen([`${MEMBERS}?page=2`]);
-  await screen.findByRole("cell", { name: "회원10" });
+  await screen.findByRole("cell", { name: "회원20" });
 
   type(input, "김태운");
 
