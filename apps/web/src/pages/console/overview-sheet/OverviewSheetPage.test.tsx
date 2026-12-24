@@ -25,7 +25,7 @@ import {
 const SHEET_URL = "GET /api/console/students/overview?studentId=s1";
 const MEMO_URL = "GET /api/console/memos?studentId=s1";
 const SERVICE_URL =
-  "GET /api/console/coaching/service?studentId=s1&service=performance";
+  "GET /api/console/coaching/service?studentId=s1&service=diagnosis";
 
 const weekdays = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 const studyTime = {
@@ -110,7 +110,7 @@ describe("OverviewSheetPage", () => {
     releaseRequests();
   });
 
-  it("학생, D-day, 완료 수, 6대 서비스 상태를 보이고 학생이 하는 3종에만 진행 확인을 둔다", async () => {
+  it("학생, D-day, 완료 수, 6대 서비스 상태를 보이고 학습진단, 목표관리, 성장설계에만 진행 확인을 두고 나머지 3종에는 들어가기를 둔다", async () => {
     renderPage();
 
     expect(await screen.findByText("김서연")).toBeTruthy();
@@ -119,13 +119,15 @@ describe("OverviewSheetPage", () => {
     expect(within(rowOf("학습진단")).getByText("완료")).toBeTruthy();
     expect(within(rowOf("목표관리")).getByText("진행")).toBeTruthy();
     expect(within(rowOf("성장설계")).getByText("작성 전")).toBeTruthy();
-    for (const name of ["수행평가", "자기평가", "심화탐구"]) {
-      expect(
-        within(rowOf(name)).getByRole("button", { name: "진행 확인" }),
-      ).toBeTruthy();
-    }
     for (const name of ["학습진단", "목표관리", "성장설계"]) {
-      expect(within(rowOf(name)).queryByRole("button")).toBeNull();
+      const row = within(rowOf(name));
+      expect(row.getByRole("button", { name: "진행 확인" })).toBeTruthy();
+      expect(row.queryByRole("button", ENTER)).toBeNull();
+    }
+    for (const name of ["수행평가", "심화탐구", "자기평가"]) {
+      const row = within(rowOf(name));
+      expect(row.getByRole("button", ENTER)).toBeTruthy();
+      expect(row.queryByRole("button", { name: "진행 확인" })).toBeNull();
     }
   });
 
@@ -279,8 +281,8 @@ describe("OverviewSheetPage", () => {
       [SERVICE_URL]: {
         body: {
           detail: {
-            service: "performance",
-            title: "수행평가 상세",
+            service: "diagnosis",
+            title: "학습진단 상세",
             metrics: [],
             table: null,
             points: [],
@@ -289,13 +291,13 @@ describe("OverviewSheetPage", () => {
       },
     });
 
-    await screen.findByText("수행평가");
+    await screen.findByText("학습진단");
     fireEvent.click(
-      within(rowOf("수행평가")).getByRole("button", { name: "진행 확인" }),
+      within(rowOf("학습진단")).getByRole("button", { name: "진행 확인" }),
     );
 
     expect(
-      await screen.findByRole("dialog", { name: "수행평가 상세" }),
+      await screen.findByRole("dialog", { name: "학습진단 상세" }),
     ).toBeTruthy();
   });
 

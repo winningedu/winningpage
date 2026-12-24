@@ -12,6 +12,7 @@ vi.mock("@/lib/supabase", () => ({
 vi.mock("@/components/Header", () => ({
   default: () => <div data-testid="site-header" />,
 }));
+vi.mock("@/premium/Header", () => ({ default: () => <div /> }));
 vi.mock("@/pages/console/useIdleLogout", () => ({ useIdleLogout: vi.fn() }));
 
 import {

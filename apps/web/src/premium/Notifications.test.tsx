@@ -14,9 +14,13 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ get: vi.fn() }));
+const auth = vi.hoisted(() => ({ signedIn: true, isReady: true }));
 
 vi.mock("@/context/AuthProvider", () => ({
-  useAuth: () => ({ session: { user: { id: "u1" } }, isReady: true }),
+  useAuth: () => ({
+    session: auth.signedIn ? { user: { id: "u1" } } : null,
+    isReady: auth.isReady,
+  }),
 }));
 vi.mock("@/lib/http/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/http/client")>()),
@@ -39,7 +43,10 @@ const row = (id: string) => ({
 
 function renderAt(path: string) {
   const router = createMemoryRouter(
-    [{ path: "/premium/notifications", Component: Notifications }],
+    [
+      { path: "/premium/notifications", Component: Notifications },
+      { path: "/login", element: <p>로그인 화면</p> },
+    ],
     { initialEntries: [path] },
   );
   const client = new QueryClient({
@@ -55,6 +62,8 @@ function renderAt(path: string) {
 
 beforeEach(() => {
   mocks.get.mockReset();
+  auth.signedIn = true;
+  auth.isReady = true;
 });
 
 describe("알림함 화면", () => {
@@ -121,5 +130,27 @@ describe("알림함 화면", () => {
     const { router } = renderAt("/premium/notifications?page=9");
 
     await waitFor(() => expect(router.state.location.search).toBe(""));
+  });
+});
+
+describe("로그인하지 않은 방문자", () => {
+  it("세션을 확인하는 동안에는 기다린다", () => {
+    auth.signedIn = false;
+    auth.isReady = false;
+    const { router } = renderAt("/premium/notifications");
+
+    expect(screen.getByText("불러오는 중이에요")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/premium/notifications");
+  });
+
+  it("세션이 없으면 알림을 읽지 않고 로그인으로 간다", async () => {
+    auth.signedIn = false;
+    const { router } = renderAt("/premium/notifications?page=2");
+
+    expect(await screen.findByText("로그인 화면")).toBeInTheDocument();
+    expect(
+      new URLSearchParams(router.state.location.search).get("redirect"),
+    ).toBe("/premium/notifications?page=2");
+    expect(mocks.get).not.toHaveBeenCalled();
   });
 });
