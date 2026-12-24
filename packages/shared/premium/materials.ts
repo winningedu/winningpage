@@ -5,6 +5,11 @@ import { PREMIUM_ITEMS } from "#shared/premium/items.js";
 
 export type PremiumUploadUrl = z.output<typeof premiumUploadUrlSchema>;
 export type PremiumMaterial = z.output<typeof premiumMaterialSchema>;
+export type PremiumMaterialList = z.output<typeof premiumMaterialListSchema>;
+export type PremiumDownload = z.output<typeof premiumDownloadSchema>;
+
+export const premiumMaterialsQuery = z.object({ studentId: z.guid() });
+export const premiumMaterialParams = z.object({ id: z.guid() });
 
 /** 올리기 완료가 DB 에서 거절될 때의 code. */
 export const PREMIUM_MATERIAL_CODE = {
@@ -47,6 +52,13 @@ export const premiumMaterialSchema = z.object({
   format: z.string(),
   createdAt: z.string(),
 });
+
+export const premiumMaterialListSchema = z.object({
+  items: z.array(premiumMaterialSchema),
+});
+
+/** 600초 뒤 만료되는 첨부 내려받기 주소. */
+export const premiumDownloadSchema = z.object({ url: z.string() });
 
 /** POST /upload-url 본문. 크기와 내용은 올린 뒤 완료 요청에서 실제 파일로 본다. */
 export const premiumUploadUrlRequestSchema = z.object({

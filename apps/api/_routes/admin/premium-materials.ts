@@ -1,16 +1,26 @@
 // /api/admin/premium-materials: 본사가 프리미엄 자료를 올리고, 보고, 내려받고, 지운다. 권한은 premiumDesignations 메뉴다.
 
 import {
+  type PremiumDownload,
   type PremiumMaterial,
+  type PremiumMaterialList,
   type PremiumUploadUrl,
   premiumMaterialCreateSchema,
+  premiumMaterialParams,
+  premiumMaterialsQuery,
   premiumUploadUrlRequestSchema,
 } from "@winning/shared/premium/materials.js";
-import { admin } from "#api/_lib/hono/admin.js";
+import { addAuditDetail, admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { getClientIp } from "#api/_lib/phoneCode.js";
+import {
+  createDownloadUrl,
+  findMaterial,
+  hideMaterial,
+  listMaterials,
+} from "#api/_lib/premium/materials.js";
 import {
   completeMaterialUpload,
   createMaterialUploadUrl,
@@ -33,6 +43,22 @@ const createGuard = admin({
   unhandledMessage: "자료를 등록하지 못했습니다.",
   logLabel: "[admin/premium-materials]",
   audit: false,
+});
+
+const listGuard = admin({
+  permission: PERMISSION,
+  unhandledMessage: "자료를 불러오지 못했습니다.",
+  logLabel: "[admin/premium-materials]",
+});
+const downloadGuard = admin({
+  permission: PERMISSION,
+  unhandledMessage: "내려받기 주소를 만들지 못했습니다.",
+  logLabel: "[admin/premium-materials/id/download]",
+});
+const deleteGuard = admin({
+  permission: PERMISSION,
+  unhandledMessage: "자료를 지우지 못했습니다.",
+  logLabel: "[admin/premium-materials/id]",
 });
 
 export const premiumMaterials = adminFactory
@@ -74,4 +100,37 @@ export const premiumMaterials = adminFactory
       );
     },
   )
-  .all("/", methodNotAllowed("POST"));
+  .get("/", listGuard, validate("query", premiumMaterialsQuery), async (c) => {
+    const { studentId } = c.req.valid("query");
+    const items = await listMaterials(c.var.supabaseAdmin, studentId);
+    return c.json({ items } satisfies PremiumMaterialList);
+  })
+  .all("/", methodNotAllowed("GET", "POST"))
+  .get(
+    "/:id/download",
+    downloadGuard,
+    validate("param", premiumMaterialParams),
+    async (c) => {
+      const db = c.var.supabaseAdmin;
+      const material = await findMaterial(db, c.req.valid("param").id);
+      const url = await createDownloadUrl(db, material);
+      return c.json({ url } satisfies PremiumDownload);
+    },
+  )
+  .all("/:id/download", methodNotAllowed("GET"))
+  .delete(
+    "/:id",
+    deleteGuard,
+    validate("param", premiumMaterialParams),
+    async (c) => {
+      const db = c.var.supabaseAdmin;
+      const { id } = c.req.valid("param");
+      await assertNotProxy(db, c.var.userId as string);
+      const material = await findMaterial(db, id);
+      // 접근 로그의 대상은 회원이다. 파일 이름은 남기지 않는다.
+      addAuditDetail(c, { targetId: material.student_id });
+      await hideMaterial(db, id);
+      return c.body(null, 204);
+    },
+  )
+  .all("/:id", methodNotAllowed("DELETE"));

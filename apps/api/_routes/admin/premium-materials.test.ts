@@ -3,8 +3,11 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { createFakeStorage } from "#api/_lib/admin-uploads/storageTestKit.js";
 import {
+  argsOf,
   callRoute,
   createAdminFake,
+  type Query,
+  queriesOn,
   type Respond,
   type Result,
 } from "#api/_lib/adminRoute.testkit.js";
@@ -266,6 +269,129 @@ describe("올리기 완료", () => {
     expect((await complete()).status).toBe(403);
     expect(storage.names(TMP)).toEqual([NAME]);
     expect(added).toEqual([]);
+  });
+});
+
+describe("목록, 내려받기, 지우기", () => {
+  const STUDENT = "11111111-1111-4111-8111-111111111111";
+  const ID = "55555555-5555-4555-8555-555555555555";
+  const PATH = `${STUDENT}/44444444-4444-4444-8444-444444444444.pdf`;
+  const BUCKET = "premium-materials";
+  const ROW = {
+    id: ID,
+    kind: "안내문",
+    item: "수시면접",
+    round_id: null,
+    round: null,
+    file_name: "면접 안내.pdf",
+    size_bytes: 8,
+    format: "pdf",
+    created_at: "2026-07-01T00:00:00+00:00",
+    student_id: STUDENT,
+    storage_path: PATH,
+  };
+
+  const rows =
+    (data: unknown): Respond =>
+    () => ({ data, error: null });
+
+  beforeEach(() => {
+    storage.put(BUCKET, { name: PATH });
+  });
+
+  test("목록은 학생 하나와 숨기지 않은 자료로 DB 에서 거르고 경로와 주소를 싣지 않는다", async () => {
+    tables.premium_materials = rows([ROW]);
+    setup("view");
+    const res = await call("", { query: { studentId: STUDENT } });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      items: [
+        {
+          id: ID,
+          kind: "안내문",
+          item: "수시면접",
+          roundId: null,
+          round: null,
+          fileName: "면접 안내.pdf",
+          sizeBytes: 8,
+          format: "pdf",
+          createdAt: "2026-07-01T00:00:00.000Z",
+        },
+      ],
+    });
+    const [query] = queriesOn(fake, "premium_materials");
+    expect(query?.calls).toEqual(
+      expect.arrayContaining([
+        { method: "eq", args: ["student_id", STUDENT] },
+        { method: "is", args: ["hidden_at", null] },
+      ]),
+    );
+  });
+
+  test("내려받기는 600초짜리 첨부 주소이고 원래 이름을 싣는다", async () => {
+    tables.premium_materials = rows(ROW);
+    setup("view");
+    const res = await call(`/${ID}/download`);
+    expect(res.status).toBe(200);
+    expect(storage.calls).toEqual([
+      { bucket: BUCKET, op: "createSignedUrl", args: [PATH, 600] },
+    ]);
+    const url = new URL((res.body as { url: string }).url);
+    expect(url.searchParams.get("download")).toBe("면접 안내.pdf");
+  });
+
+  test("지우기는 파일을 두고 숨김 시각만 적고 delete 감사 행에 파일 이름을 남기지 않는다", async () => {
+    tables.premium_materials = (query) => ({
+      data: query.calls.some((c) => c.method === "update") ? [{ id: ID }] : ROW,
+      error: null,
+    });
+    setup();
+    const res = await call(`/${ID}`, { method: "DELETE" });
+    expect(res.status).toBe(204);
+    expect(storage.calls).toEqual([]);
+    const query = queriesOn(fake, "premium_materials")[1];
+    expect(argsOf(query as Query, "update")?.[0]).toEqual({
+      hidden_at: expect.stringMatching(/Z$/),
+    });
+    expect(query?.calls).toEqual(
+      expect.arrayContaining([
+        { method: "eq", args: ["id", ID] },
+        { method: "is", args: ["hidden_at", null] },
+      ]),
+    );
+    await vi.waitFor(() =>
+      expect(queriesOn(fake, "admin_access_logs")).toHaveLength(1),
+    );
+    const [log] = queriesOn(fake, "admin_access_logs");
+    const row = argsOf(log as Query, "insert")?.[0];
+    expect(row).toMatchObject({ action: "delete", target_id: STUDENT });
+    expect(JSON.stringify(row)).not.toContain("pdf");
+  });
+
+  test("숨긴 자료나 없는 자료는 내려받기와 지우기가 404 다", async () => {
+    tables.premium_materials = (query) => ({
+      data: query.calls.some((c) => c.method === "update") ? [] : null,
+      error: null,
+    });
+    setup();
+    expect((await call(`/${ID}/download`)).status).toBe(404);
+    expect((await call(`/${ID}`, { method: "DELETE" })).status).toBe(404);
+    expect(storage.calls).toEqual([]);
+    const [read] = queriesOn(fake, "premium_materials");
+    expect(read?.calls).toContainEqual({
+      method: "is",
+      args: ["hidden_at", null],
+    });
+  });
+
+  test.each([
+    ["권한 없는 관리자", null, "none"],
+    ["보기 권한만 있는 관리자", "view", "none"],
+    ["콘솔 대행 중인 본사 관리자", "edit", "hq_proxy"],
+  ])("%s 는 지울 수 없다", async (_label, level, consoleKind) => {
+    setup(level, consoleKind);
+    expect((await call(`/${ID}`, { method: "DELETE" })).status).toBe(403);
+    expect(queriesOn(fake, "premium_materials")).toEqual([]);
   });
 });
 
