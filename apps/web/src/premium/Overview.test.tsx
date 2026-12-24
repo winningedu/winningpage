@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -62,7 +62,15 @@ function renderScreen(url = "/premium/overview") {
       </MemoryRouter>
     </QueryClientProvider>,
   );
+  return client;
 }
+
+// 창 포커스 등으로 일어나는 재조회. 결과가 화면에 반영될 때까지 기다린다.
+const refetch = (client: QueryClient) =>
+  act(async () => {
+    await client.refetchQueries();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
 
 const materialsLink = () => screen.getByRole("link", { name: "자료함" });
 
@@ -140,5 +148,18 @@ describe("프리미엄 학생종합현황표 화면", () => {
     expect(
       await screen.findByRole("heading", { name: "볼 수 없는 학생이에요." }),
     ).toBeVisible();
+  });
+});
+
+describe("재조회", () => {
+  it("받은 뒤 종합현황표 재조회가 실패해도 화면은 그대로다", async () => {
+    const client = renderScreen();
+    await screen.findByText("완료 1/6");
+    mocks.get.mockImplementation(() => {
+      throw new ApiError({ status: 500, code: "ERROR", detail: "실패" });
+    });
+    await refetch(client);
+    expect(screen.getByText("완료 1/6")).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
