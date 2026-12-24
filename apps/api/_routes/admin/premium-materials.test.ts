@@ -282,9 +282,9 @@ describe("올리기 완료", () => {
   test.each([
     ["42501", "premium_forbidden", 403],
     ["WC190", "premium_round_invalid", 409],
-    ["XX000", "connection lost", 500],
+    ["22023", "premium_invalid_input", 400],
   ])(
-    "DB 가 %s 로 거절하면 옮긴 파일을 지운다",
+    "DB 가 %s 로 거절하면 저장한 파일을 지운다",
     async (code, message, status) => {
       rpcs.fn_premium_add_material = () => ({ error: { code, message } });
       setup();
@@ -292,6 +292,22 @@ describe("올리기 완료", () => {
       expect(storage.names(BUCKET)).toEqual([]);
     },
   );
+
+  test("거절인지 알 수 없는 오류면 파일을 두고 같은 요청을 다시 보내면 끝난다", async () => {
+    const add = rpcs.fn_premium_add_material;
+    rpcs.fn_premium_add_material = () => ({
+      error: { code: "XX000", message: "connection lost" },
+    });
+    setup();
+    expect((await complete()).status).toBe(500);
+    expect(storage.names(BUCKET)).toEqual([PATH]);
+    rpcs.fn_premium_add_material = add as NonNullable<typeof add>;
+    setup();
+    expect((await complete()).status).toBe(201);
+    expect(added).toEqual([
+      expect.objectContaining({ p_storage_path: PATH, p_size_bytes: 8 }),
+    ]);
+  });
 
   test("다른 자료 행이 그 경로를 쓰면 지우지 않는다", async () => {
     pathUsed = true;

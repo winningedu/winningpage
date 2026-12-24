@@ -194,8 +194,10 @@ export async function completeMaterialUpload(
     p_format: parsed.ext,
   });
   if (error) {
-    await removeUnused(db, path);
-    throw addProblem(error);
+    const problem = addProblem(error);
+    // 거절이 분명할 때만 지운다. 연결이 끊긴 것이면 같은 요청이 이 파일로 이어서 끝난다.
+    if (problem instanceof ProblemError) await removeUnused(db, path);
+    throw problem;
   }
   // 알림톡을 붙일 자리: data[0].notification_ids(새 자료일 때만 채워진다). 응답에는 싣지 않는다.
   return readMaterial(db, data[0].material_id);
