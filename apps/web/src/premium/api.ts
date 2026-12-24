@@ -6,6 +6,7 @@ import {
   premiumConsultRequestSchema,
 } from "@winning/shared/premium/access.js";
 import { premiumNotificationListSchema } from "@winning/shared/premium/notification.js";
+import { popupsResponse } from "@winning/shared/site/popups.js";
 import { api } from "@/lib/http/client";
 import { idempotencyKey } from "@/lib/http/idempotency";
 
@@ -30,6 +31,23 @@ export function usePremiumNotifications(
         .json(premiumNotificationListSchema),
     enabled: !!userId,
     placeholderData: keepPreviousData,
+  });
+}
+
+/** 팝업 응답은 역할마다 달라 키에 회원을 넣는다. userId 가 없으면 부르지 않는다. */
+export function usePremiumPopups(userId: string | undefined, today: string) {
+  return useQuery({
+    queryKey: ["premium", "popups", userId, today],
+    queryFn: ({ signal }) =>
+      api
+        .get("site/popups", {
+          searchParams: { today, site: "premium" },
+          signal,
+        })
+        .json(popupsResponse),
+    enabled: !!userId,
+    refetchOnWindowFocus: false,
+    retry: false,
   });
 }
 
