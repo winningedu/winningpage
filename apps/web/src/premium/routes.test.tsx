@@ -110,6 +110,7 @@ describe("프리미엄 홈과 게시판 라우트", () => {
     "/app/selfeval",
     "/mypage",
     "/info/column",
+    "/premium/materials",
   ])("홈 칸의 이동 주소 %s 가 라우터에 있다", (path) => {
     expect(matched(path)).toBeDefined();
     expect(matched(path)?.path).not.toBe("*");

@@ -73,6 +73,8 @@ describe("프리미엄 홈", () => {
     ["심화탐구", "/app/inquiry"],
     ["자기평가", "/app/selfeval"],
     ["MY서비스", "/mypage"],
+    ["정기 리포트", "/premium/materials"],
+    ["옵션 서비스(해당학생)", "/premium/materials"],
     ["게시판", "/info/column"],
   ])("%s 칸은 %s 로 간다", (title, to) => {
     renderHome();
@@ -82,8 +84,6 @@ describe("프리미엄 홈", () => {
   it.each([
     ["실시간학습코칭", "1월 중순에 열립니다"],
     ["학습코칭 종합현황표", "준비 중이에요"],
-    ["정기 리포트", "준비 중이에요"],
-    ["옵션 서비스(해당학생)", "준비 중이에요"],
   ])("%s 칸은 '%s' 로 보이고 눌리지 않는다", (title, note) => {
     renderHome();
     expect(card(title)).toHaveTextContent(note);
