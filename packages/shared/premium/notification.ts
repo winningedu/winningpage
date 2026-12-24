@@ -5,9 +5,7 @@ import { pageParam } from "#shared/common/pagination.js";
 
 export const premiumNotificationListQuery = z.object({ page: pageParam });
 
-export type PremiumNotification = z.output<typeof premiumNotificationSchema>;
-
-export const premiumNotificationSchema = z.object({
+const premiumNotificationSchema = z.object({
   id: z.string(),
   notificationId: z.string(),
   content: z.string(),

@@ -14,7 +14,7 @@ import { validate } from "#api/_lib/hono/validate.js";
 import { premiumMember } from "#api/_lib/premium/access.js";
 import { inboxScope } from "#api/_lib/premium/inbox.js";
 
-interface NotificationRow {
+interface StoredNotification {
   id: string;
   notification_id: string;
   content: string;
@@ -38,7 +38,7 @@ export const notifications = userFactory
       const db = c.var.supabaseAdmin;
       const userId = c.var.user.id;
       const scope = await inboxScope(db, userId);
-      const { items, total } = await readPage<NotificationRow>(
+      const { items, total } = await readPage<StoredNotification>(
         (from, to) => {
           const mine = db
             .from("premium_notifications")
