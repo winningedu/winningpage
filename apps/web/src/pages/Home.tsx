@@ -10,8 +10,6 @@ import type { z } from "zod";
 import AcceptanceSection from "@/components/landing/AcceptanceSection";
 import {
   bannerTodayYmd,
-  hidePopupToday,
-  popupsForToday,
   selectVisibleBanners,
 } from "@/components/landing/bannerVisibility";
 import ColumnNewsSection from "@/components/landing/ColumnNewsSection";
@@ -29,6 +27,7 @@ import { site } from "@/config/site";
 import * as landingPreview from "@/data/landingPreview";
 import type { NormalizedMentor } from "@/hooks/useHomeMentors";
 import { useHomeMentors } from "@/hooks/useHomeMentors";
+import { hidePopupToday, popupsForToday } from "@/lib/popups";
 import { useMatchedTenantIds } from "@/lib/products";
 import {
   useBanners,
