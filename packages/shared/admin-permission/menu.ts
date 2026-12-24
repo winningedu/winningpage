@@ -48,6 +48,7 @@ export const ADMIN_MENU_KEYS = [
   // 서비스 관리, 프리미엄
   "premiumBookPages",
   "premiumConsults",
+  "premiumDesignations",
   // 서비스 관리, 멘토
   "mentorApplications",
   "mentorApplyFaqs",
