@@ -2069,7 +2069,12 @@ export function AdminSectionRoute({ section }: { section: string }) {
             {config.knowledgeBulk &&
               !config.readOnly &&
               isKnowledgeSectionConfig(config) && (
-                <BulkPanel config={config} rows={rows} onReload={loadRows} />
+                <BulkPanel
+                  config={config}
+                  readRows={async () => rows}
+                  rowCount={rows.length}
+                  onReload={loadRows}
+                />
               )}
 
             {config.knowledgeSearchPreview &&
