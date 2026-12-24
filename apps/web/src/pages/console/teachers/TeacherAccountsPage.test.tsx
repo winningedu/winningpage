@@ -185,6 +185,27 @@ describe("W16 목록", () => {
   });
 });
 
+describe("W16 프리미엄 기관", () => {
+  it("구분과 머리 설명에서 담임을 프리미엄 컨설턴트로 부른다", async () => {
+    stubPage({
+      "GET /api/console/me": {
+        body: { ...adminMe, tenant: { ...adminMe.tenant, isPremium: true } },
+      },
+    });
+
+    renderRoutes(routes, "/teacher/teachers/accounts");
+
+    expect(await screen.findByText("선생님 계정 3개")).toBeTruthy();
+    const park = screen.getAllByRole("row")[2] as HTMLElement;
+    expect(within(park).getByText("프리미엄 컨설턴트")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "프리미엄 컨설턴트와 전체 관리자의 로그인 아이디를 발급하고 관리합니다",
+      ),
+    ).toBeTruthy();
+  });
+});
+
 describe("W16 상태 전환", () => {
   it("목록을 읽지 못하면 다시 시도 안내를 보인다", async () => {
     stubPage({ [LIST_URL]: { status: 500, body: {} } });

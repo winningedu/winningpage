@@ -11,10 +11,7 @@ import { useState } from "react";
 import { api } from "@/lib/http/client";
 import FilterSelect from "@/pages/console/FilterSelect";
 import Notice from "@/pages/console/Notice";
-import {
-  ADMIN_ROLE_LABEL,
-  HOMEROOM_ROLE_LABEL,
-} from "@/pages/console/roleLabel";
+import { ADMIN_ROLE_LABEL, homeroomRoleLabel } from "@/pages/console/roleLabel";
 import TextField from "@/pages/console/TextField";
 import IssuedPanel from "@/pages/console/teachers/IssuedPanel";
 import { classText, failureMessage } from "@/pages/console/teachers/roster";
@@ -24,7 +21,7 @@ import TeacherDialog, {
   DialogFooter,
 } from "@/pages/console/teachers/TeacherDialog";
 import type { IssuedRow } from "@/pages/console/teachers/types";
-import { useGradeLabel } from "@/pages/console/useConsoleMe";
+import { useGradeLabel, useIsPremium } from "@/pages/console/useConsoleMe";
 
 interface IssueDialogProps {
   /** W14 행의 발급 버튼에서 열면 그 선생님을 미리 고른다. */
@@ -36,17 +33,17 @@ interface IssueDialogProps {
 const UNISSUED_KEY = ["console", "teachers", "unissued"] as const;
 const FAILED_MESSAGE = "계정을 발급하지 못했어요. 잠시 뒤 다시 시도해 주세요";
 
-const KINDS = [
-  { value: "homeroom", label: `${HOMEROOM_ROLE_LABEL}용` },
-  { value: "admin", label: `${ADMIN_ROLE_LABEL}용` },
-];
-
 export default function IssueDialog({
   teacherId = "",
   onIssued,
   onClose,
 }: IssueDialogProps) {
   const gradeLabel = useGradeLabel();
+  const homeroomLabel = homeroomRoleLabel(useIsPremium());
+  const kinds = [
+    { value: "homeroom", label: `${homeroomLabel}용` },
+    { value: "admin", label: `${ADMIN_ROLE_LABEL}용` },
+  ];
   const [kind, setKind] = useState("homeroom");
   const [picked, setPicked] = useState(teacherId);
   const [name, setName] = useState("");
@@ -119,7 +116,7 @@ export default function IssueDialog({
           variant="stacked"
           label="계정 종류"
           value={kind}
-          options={KINDS}
+          options={kinds}
           onChange={(value) => {
             setKind(value);
             setError(null);

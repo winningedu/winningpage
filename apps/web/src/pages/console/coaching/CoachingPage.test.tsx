@@ -378,6 +378,17 @@ describe("W9 개인종합코칭 기본", () => {
     expect(router.state.location.search).toBe("?studentId=s1");
   });
 
+  it("프리미엄 기관의 학생 카드는 프리미엄 컨설턴트를 보인다", async () => {
+    stubPage(
+      {},
+      { ...homeroomMe, tenant: { ...homeroomMe.tenant, isPremium: true } },
+    );
+
+    renderRoutes(routes, "/teacher/coaching");
+
+    expect(await screen.findByText("프리미엄 컨설턴트 박지훈")).toBeTruthy();
+  });
+
   it("학생 카드에 최근 접속을 한국 날짜 월.일로 보이고 기록이 없으면 보이지 않는다", async () => {
     const withSeen = coaching();
     withSeen.student.lastSeenAt = "2026-11-01T16:00:00Z";

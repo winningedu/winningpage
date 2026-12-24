@@ -48,15 +48,13 @@ const baseDetail = {
   usage: [],
 };
 
-function renderDialog() {
+function renderDialog(me = homeroomMe) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <ConsoleMeContext.Provider
-        value={{ me: homeroomMe, reload: async () => {} }}
-      >
+      <ConsoleMeContext.Provider value={{ me, reload: async () => {} }}>
         <ToastProvider>
           <MemoryRouter>
             <StudentDetailDialog studentId="s1" onClose={() => {}} />
@@ -79,6 +77,15 @@ afterEach(() => {
 });
 
 describe("번호가 비어 있을 때", () => {
+  it("프리미엄 기관이면 머리말에 프리미엄 컨설턴트를 보인다", async () => {
+    stubApi({ [DETAIL_URL]: { body: baseDetail } });
+    renderDialog({
+      ...homeroomMe,
+      tenant: { ...homeroomMe.tenant, isPremium: true },
+    });
+    expect(await screen.findByText(/프리미엄 컨설턴트 박지훈/)).toBeTruthy();
+  });
+
   it("머리말에 번호 미입력을 보인다", async () => {
     stubApi({
       [DETAIL_URL]: {

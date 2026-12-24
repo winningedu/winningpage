@@ -34,9 +34,14 @@ import { dateOf } from "@/pages/console/date";
 import EmptyMessage from "@/pages/console/EmptyMessage";
 import FilterSelect from "@/pages/console/FilterSelect";
 import PageHeader from "@/pages/console/PageHeader";
+import { homeroomRoleLabel } from "@/pages/console/roleLabel";
 import { NO_NUMBER_LABEL } from "@/pages/console/students/studentLabel";
 import type { ChipTone, GradeLabeler } from "@/pages/console/types";
-import { useConsoleMe, useGradeLabel } from "@/pages/console/useConsoleMe";
+import {
+  useConsoleMe,
+  useGradeLabel,
+  useIsPremium,
+} from "@/pages/console/useConsoleMe";
 
 interface StudentPickerProps {
   students: PickerStudent[];
@@ -175,6 +180,7 @@ export function studentClassText(
 
 export function StudentCard({ data }: { data: Coaching }) {
   const gradeLabel = useGradeLabel();
+  const homeroomLabel = homeroomRoleLabel(useIsPremium());
   const { student } = data;
   const signal = SIGNAL[data.signal];
   const meta = [
@@ -198,7 +204,9 @@ export function StudentCard({ data }: { data: Coaching }) {
         <p className="flex flex-wrap gap-x-5 gap-y-1 text-app-label text-ink-sub">
           <span>{meta}</span>
           {student.homeroomName && (
-            <span>담임 선생님 {student.homeroomName}</span>
+            <span>
+              {homeroomLabel} {student.homeroomName}
+            </span>
           )}
           {student.lastSeenAt && (
             <span>최근 접속 {dateOf(student.lastSeenAt).slice(5)}</span>

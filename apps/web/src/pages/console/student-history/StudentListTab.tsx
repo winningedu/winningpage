@@ -19,22 +19,27 @@ import {
 } from "@/components/ui/table";
 import { useIsMobile } from "@/hooks/use-mobile";
 import EmptyMessage from "@/pages/console/EmptyMessage";
+import { josaEunNeun } from "@/pages/console/FormatErrorDialog";
 import LoadMore from "@/pages/console/LoadMore";
 import NameCell from "@/pages/console/NameCell";
 import Notice from "@/pages/console/Notice";
 import Pagination from "@/pages/console/Pagination";
+import { homeroomRoleLabel } from "@/pages/console/roleLabel";
 import { slotLabel } from "@/pages/console/slotLabel";
 import DirectChangeDialog from "@/pages/console/student-history/DirectChangeDialog";
 import HistoryDialog from "@/pages/console/student-history/HistoryDialog";
 import StudentFilters from "@/pages/console/student-history/StudentFilters";
 import type { GradeLabeler } from "@/pages/console/types";
 import { useClasses } from "@/pages/console/useClasses";
-import { useConsoleMe, useGradeLabel } from "@/pages/console/useConsoleMe";
+import {
+  useConsoleMe,
+  useGradeLabel,
+  useIsPremium,
+} from "@/pages/console/useConsoleMe";
 import { CONSOLE_LIST_KEY, usePagedList } from "@/pages/console/usePagedList";
 import { filterKey, usePageParam } from "@/pages/console/usePageParam";
 
 const PAGE_SIZE = PAGE_SIZE_DEFAULT;
-const FOOTNOTE = "담임 선생님은 현재 반만, 전체 관리자는 전체가 보여요";
 
 const historyLabel = (item: StudentItem, gradeLabel: GradeLabeler) =>
   item.history
@@ -57,6 +62,8 @@ const groupOf = (item: StudentItem, gradeLabel: GradeLabeler) =>
 export default function StudentListTab() {
   const gradeLabel = useGradeLabel();
   const { me } = useConsoleMe();
+  const homeroomLabel = homeroomRoleLabel(useIsPremium());
+  const footnote = `${homeroomLabel}${josaEunNeun(homeroomLabel)} 현재 반만, 전체 관리자는 전체가 보여요`;
   const mobile = useIsMobile();
   const [page, setPage] = usePageParam();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -198,7 +205,7 @@ export default function StudentListTab() {
       {list.data.items.length === 0 && (
         <EmptyMessage body="찾는 학생이 없어요. 이름이나 학년, 반을 바꿔 보세요" />
       )}
-      <p className="pt-3 text-app-caption text-ink-sub">{FOOTNOTE}</p>
+      <p className="pt-3 text-app-caption text-ink-sub">{footnote}</p>
       {mobile ? (
         <LoadMore
           shown={list.data.items.length}

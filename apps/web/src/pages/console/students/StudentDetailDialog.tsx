@@ -23,12 +23,13 @@ import { cn } from "@/lib/utils";
 import { daysAgoText } from "@/pages/console/date";
 import { CONSOLE_BASE } from "@/pages/console/menu";
 import Notice from "@/pages/console/Notice";
+import { homeroomRoleLabel } from "@/pages/console/roleLabel";
 import { slotLabel } from "@/pages/console/slotLabel";
 import ExtraClassesSection from "@/pages/console/students/ExtraClassesSection";
 import { SERVICES } from "@/pages/console/students/services";
 import { NO_NUMBER_LABEL } from "@/pages/console/students/studentLabel";
 import type { ServiceKey } from "@/pages/console/students/types";
-import { useGradeLabel } from "@/pages/console/useConsoleMe";
+import { useGradeLabel, useIsPremium } from "@/pages/console/useConsoleMe";
 import { CONSOLE_LIST_KEY } from "@/pages/console/usePagedList";
 
 interface StudentDetailDialogProps {
@@ -61,6 +62,7 @@ export default function StudentDetailDialog({
   onClose,
 }: StudentDetailDialogProps) {
   const gradeLabel = useGradeLabel();
+  const homeroomLabel = homeroomRoleLabel(useIsPremium());
   const navigate = useNavigate();
   const query = useQuery({
     queryKey: ["console", "student-detail", studentId],
@@ -124,7 +126,7 @@ export default function StudentDetailDialog({
                 slotLabel(detail.enrollment, gradeLabel),
                 detail.enrollment.number === null && NO_NUMBER_LABEL,
                 detail.enrollment.homeroomName &&
-                  `담임 선생님 ${detail.enrollment.homeroomName}`,
+                  `${homeroomLabel} ${detail.enrollment.homeroomName}`,
                 detail.lastSeenAt &&
                   `최근 접속 ${daysAgoText(detail.lastSeenAt, new Date())}`,
               ]
