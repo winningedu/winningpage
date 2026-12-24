@@ -130,6 +130,20 @@ describe("로그인 없이 읽는 목록", () => {
     ]);
   });
 
+  // 스쿨멘토와 위닝 본 사이트의 화면은 site 를 보내지 않는다.
+  test.each([
+    ["위닝", "", "본 사이트"],
+    ["스쿨멘토", "", "본 사이트"],
+    ["프리미엄", "&site=premium", "프리미엄"],
+  ])(
+    "팝업: %s 화면의 요청은 그 대상 사이트만 읽는다",
+    async (_, query, target) => {
+      const res = await get(`/popups?today=2026-12-01${query}`);
+      expect(res.status).toBe(200);
+      expect(chainOf("popups")).toContainEqual(["eq", ["target_site", target]]);
+    },
+  );
+
   test("팝업 today 가 날짜 모양이 아니면 400 이다", async () => {
     const res = await get("/popups?today=x,y");
     expect(res.status).toBe(400);
