@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import EntryStrip from "@/components/premium-entry/EntryStrip";
 import {
   ENTRY_A,
+  json,
   stubFetch,
   stubLocation,
 } from "@/lib/premium-entry/entry.testkit";
@@ -25,7 +26,11 @@ describe("학생 계정 진입 표시줄", () => {
     async (name) => {
       sessionStorage.setItem("premium-entry", JSON.stringify(ENTRY_A));
       const location = stubLocation();
-      const fetchSpy = stubFetch();
+      let sent: unknown;
+      const fetchSpy = stubFetch(async (request) => {
+        sent = await request.clone().json();
+        return json({ ended: true });
+      });
       render(<EntryStrip />);
 
       fireEvent.click(screen.getByRole("button", { name }));
@@ -36,6 +41,8 @@ describe("학생 계정 진입 표시줄", () => {
       expect(
         fetchSpy.mock.calls.map(([request]) => new URL(request.url).pathname),
       ).toEqual(["/api/console/entry/end"]);
+      // 다른 탭의 진입을 닫지 않게 이 탭의 진입 id 를 싣는다.
+      expect(sent).toEqual({ sessionId: ENTRY_A.sessionId });
       expect(sessionStorage.getItem("premium-entry")).toBeNull();
     },
   );
