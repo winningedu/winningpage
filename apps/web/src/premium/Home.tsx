@@ -30,19 +30,19 @@ const ROWS: { title: string; cards: Card[] }[] = [
     cards: [
       {
         title: "학습진단",
-        lines: ["공부 습관과 강약점을", "먼저 확인합니다"],
+        lines: ["공부 습관과 강약점을", "먼저 확인해요"],
         art: diagnosis,
         to: "/app/learning-diagnosis/survey",
       },
       {
         title: "목표관리",
-        lines: ["진로와 목표 대학을", "주간 실행으로 이어갑니다"],
+        lines: ["진로와 목표 대학을", "주간 실행으로 이어가요"],
         art: goal,
         to: "/app/goal",
       },
       {
         title: "성장설계",
-        lines: ["학년별 활동과", "성장 로드맵을 설계합니다"],
+        lines: ["학년별 활동과", "성장 로드맵을 설계해요"],
         art: growth,
         to: "/app/growth",
       },
@@ -53,19 +53,19 @@ const ROWS: { title: string; cards: Card[] }[] = [
     cards: [
       {
         title: "수행평가",
-        lines: ["주제 선정부터 첨삭까지", "함께 완성합니다"],
+        lines: ["주제 선정부터 첨삭까지", "함께 완성해요"],
         art: performance,
         to: "/app/performance",
       },
       {
         title: "심화탐구",
-        lines: ["탐구 주제를 설계하고", "보고서로 완성합니다"],
+        lines: ["탐구 주제를 설계하고", "보고서로 완성해요"],
         art: inquiry,
         to: "/app/inquiry",
       },
       {
         title: "자기평가",
-        lines: ["활동을 돌아보고", "나의 성장을 기록합니다"],
+        lines: ["활동을 돌아보고", "나의 성장을 기록해요"],
         art: selfeval,
         to: "/app/selfeval",
       },
@@ -78,7 +78,7 @@ const ROWS: { title: string; cards: Card[] }[] = [
         title: "실시간학습코칭",
         lines: ["Meet로 컨설턴트 멘토와", "월 1회 실시간 코칭"],
         art: meeting,
-        closed: "1월 중순에 열립니다",
+        closed: "1월 중순에 열려요",
       },
       {
         title: "학습코칭 종합현황표",
@@ -162,7 +162,7 @@ export default function Home() {
         <h1 className="mb-10 flex flex-col gap-2 text-center break-keep text-xl text-[#0f1e4a] md:text-2xl">
           혼자 준비하지 않는 진로진학
           <strong className="text-2xl md:text-4xl">
-            나만의 컨설턴트가 끝까지 함께합니다
+            나만의 컨설턴트가 끝까지 함께해요
           </strong>
         </h1>
         {ROWS.map((row) => (

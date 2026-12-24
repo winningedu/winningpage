@@ -14,9 +14,8 @@ import SchoolYearPicker from "@/components/premium-materials/SchoolYearPicker";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/http/client";
 import { useRequestOptionConsult } from "@/premium/api";
-import ByChild from "@/premium/ByChild";
 import { Denied, isDenied } from "@/premium/RecordView";
-import { useViewer } from "@/premium/useViewer";
+import ViewerGate from "@/premium/ViewerGate";
 
 const BASE = "premium/materials";
 
@@ -143,30 +142,18 @@ function Library({
 }
 
 export default function Materials() {
-  const { userId, profile, isError, isParent } = useViewer();
-
   return (
     <main className="min-h-screen bg-[#f6f8fb] pt-16">
       <div className="mx-auto max-w-180 space-y-4 px-5 py-10">
         <h1 className="text-xl font-bold text-[#0f1e4a]">
           정기 리포트와 옵션 서비스
         </h1>
-        {!userId || !profile ? (
-          isError ? (
-            <p role="alert">정보를 불러오지 못했어요.</p>
-          ) : (
-            <p>불러오는 중이에요</p>
-          )
-        ) : isParent ? (
-          // 서버는 학부모에게 자녀 id 를 요구한다.
-          <ByChild>
-            {(childId) => (
-              <Library key={childId} studentId={childId} canRequest={false} />
-            )}
-          </ByChild>
-        ) : (
-          <Library studentId={userId} canRequest />
-        )}
+        <ViewerGate
+          own={(userId) => <Library studentId={userId} canRequest />}
+          child={(childId) => (
+            <Library key={childId} studentId={childId} canRequest={false} />
+          )}
+        />
       </div>
     </main>
   );

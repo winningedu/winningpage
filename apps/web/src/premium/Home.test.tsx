@@ -82,7 +82,7 @@ describe("프리미엄 홈", () => {
     expect(card(title)?.querySelector("a")).toHaveAttribute("href", to);
   });
 
-  it.each([["실시간학습코칭", "1월 중순에 열립니다"]])(
+  it.each([["실시간학습코칭", "1월 중순에 열려요"]])(
     "%s 칸은 '%s' 로 보이고 눌리지 않는다",
     (title, note) => {
       renderHome();
@@ -109,6 +109,11 @@ describe("프리미엄 홈", () => {
         "lg:grid-cols-3",
       );
     }
+  });
+
+  it("화면의 글은 해요체다", () => {
+    renderHome();
+    expect(document.body.textContent).not.toMatch(/니다/);
   });
 
   it("로그인하지 않으면 로그인 화면으로 보낸다", () => {

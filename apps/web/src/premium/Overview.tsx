@@ -2,9 +2,8 @@
 
 import OverviewSheetView from "@/components/premium-overview/OverviewSheetView";
 import { usePremiumOverview } from "@/premium/api";
-import ByChild from "@/premium/ByChild";
 import RecordView from "@/premium/RecordView";
-import { useViewer } from "@/premium/useViewer";
+import ViewerGate from "@/premium/ViewerGate";
 
 const MATERIALS_PATH = "/premium/materials";
 
@@ -39,25 +38,14 @@ function Sheet({ parentOfId }: { parentOfId?: string }) {
 }
 
 export default function Overview() {
-  const { profile, isError, isParent } = useViewer();
-
   return (
     <main className="min-h-screen bg-[#f6f8fb] pt-16">
       <div className="mx-auto max-w-180 space-y-4 px-5 py-10">
         <h1 className="text-xl font-bold text-[#0f1e4a]">학생종합현황표</h1>
-        {!profile ? (
-          isError ? (
-            <p role="alert">정보를 불러오지 못했어요.</p>
-          ) : (
-            <p>불러오는 중이에요</p>
-          )
-        ) : isParent ? (
-          <ByChild>
-            {(childId) => <Sheet key={childId} parentOfId={childId} />}
-          </ByChild>
-        ) : (
-          <Sheet />
-        )}
+        <ViewerGate
+          own={() => <Sheet />}
+          child={(childId) => <Sheet key={childId} parentOfId={childId} />}
+        />
       </div>
     </main>
   );
