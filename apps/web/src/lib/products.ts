@@ -14,6 +14,7 @@ import type {
 import { useCallback, useEffect, useMemo } from "react";
 import type { z } from "zod";
 import { site } from "@/config/site";
+import { useAuthOptional } from "@/context/AuthProvider";
 import { useMatchedTenantIdList, useProductRows } from "@/lib/site/hooks";
 
 // 화면 모델 타입. 결제 화면까지 여러 곳이 이 경로에서 가져다 쓴다.
@@ -121,13 +122,21 @@ export function useProducts(serviceKey?: string | null) {
 // 값이 아니다 — 호출부가 이 시점에 필터링하면 org 상품이 일시적으로 사라졌다
 // 나타나는 깜빡임/오탐이 생길 수 있다.
 export function useMatchedTenantIds(studentProfileId?: string | null) {
+  // 사용자별로 따로 읽는다(S5, S12). 로그인 확인이 끝나기 전에는 조회하지 않는다.
+  const auth = useAuthOptional();
   const { data, error, isPending } = useMatchedTenantIdList(
     studentProfileId ?? null,
+    { enabled: auth?.isReady ?? true, scope: auth?.user?.id ?? null },
   );
   useEffect(() => {
     if (error) console.warn("fn_matched_tenant_ids 조회 실패:", error.message);
   }, [error]);
-  return { ids: data ?? NO_TENANT_IDS, loaded: !isPending };
+  // 조회 중이거나 실패하면 일반 고객으로 보지 않는다. 빈 ids 만으로는 판단하지 않는다.
+  return {
+    ids: data?.ids ?? NO_TENANT_IDS,
+    isGeneralCustomer: data?.isGeneralCustomer ?? false,
+    loaded: !isPending,
+  };
 }
 
 // org 한정 상품(products.tenant_id) 노출 필터 — 각 화면(StudentEnrollmentRequest,

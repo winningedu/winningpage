@@ -333,5 +333,7 @@ export function buildFieldLabels(config: {
   const labels: AdminFieldLabels = {};
   for (const column of config.columns || []) labels[column.key] = column.label;
   for (const field of config.fields || []) labels[field.key] = field.label;
+  // 옛 유일 index 가 tenant_id 를 알려 준다. U3 에서 index 를 지울 때 함께 지운다.
+  if (labels.tenant_ids) labels.tenant_id ??= labels.tenant_ids;
   return labels;
 }

@@ -249,7 +249,7 @@ export function useProductRows(serviceKey: string | null | undefined) {
 }
 
 /**
- * 로그인 사용자가 소속으로 확인받을 수 있는 tenant id 목록. 세션이 없으면 서버를 부르지 않고 빈 목록으로 확정한다
+ * 로그인 사용자가 소속으로 확인받을 수 있는 tenant id 목록과 일반 고객 여부. 세션이 없으면 서버를 부르지 않고 빈 목록으로 확정한다
  * (비로그인은 소속 한정 노출을 전부 숨기는 것이 정책이라 결과가 같다). scope 는 사용자가 바뀔 때 이전 값을 쓰지 않게 하는 키다.
  * 사용자가 바뀌어도 이전 값이 남지 않도록 캐시를 오래 두지 않는다.
  */
@@ -261,14 +261,18 @@ export function useMatchedTenantIdList(
     queryKey: ["site", "matched-tenant-ids", studentProfileId, scope],
     queryFn: async ({ signal }) => {
       const { data } = await supabase.auth.getSession();
-      if (!data?.session) return [];
+      // 로그인하지 않은 방문자는 일반 고객이다.
+      if (!data?.session) return { ids: [], isGeneralCustomer: true };
       const res = await api
         .get("site/matched-tenant-ids", {
           searchParams: studentProfileId ? { studentProfileId } : {},
           signal,
         })
         .json(matchedTenantIdsResponse);
-      return res.ids;
+      return {
+        ids: res.ids,
+        isGeneralCustomer: res.isGeneralCustomer ?? false,
+      };
     },
     enabled,
     gcTime: 0,

@@ -34,8 +34,20 @@ export const matchedTenantIds = publicFactory
       },
     );
     if (error) throw error;
-    return c.json({ ids: data ?? [] } satisfies z.output<
-      typeof matchedTenantIdsResponse
-    >);
+    const ids: string[] = data ?? [];
+    // 일반 고객 판정은 fn_hq_is_b2c_tenant 와 같다. 읽지 못하면 일반 고객으로 보지 않고 실패한다.
+    let catchAllCount = 0;
+    if (ids.length > 0) {
+      const tenants = await c.var.supabaseAdmin
+        .from("tenants")
+        .select("is_catch_all")
+        .in("id", ids);
+      if (tenants.error) throw tenants.error;
+      catchAllCount = tenants.data.filter((t) => t.is_catch_all).length;
+    }
+    return c.json({
+      ids,
+      isGeneralCustomer: catchAllCount === ids.length,
+    } satisfies z.output<typeof matchedTenantIdsResponse>);
   })
   .all("/", methodNotAllowed("GET"));
