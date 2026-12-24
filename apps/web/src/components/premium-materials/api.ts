@@ -87,3 +87,15 @@ export function useDownloadMaterial(base: string) {
     },
   });
 }
+
+// 지우기는 서버에서 숨김이다. 요약의 자료 수도 함께 다시 읽는다.
+export function useDeleteMaterial(base: string, studentId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await api.delete(`${base}/${id}`);
+    },
+    onSuccess: () =>
+      client.invalidateQueries({ queryKey: materialKeys.student(studentId) }),
+  });
+}

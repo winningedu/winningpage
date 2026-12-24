@@ -1,17 +1,21 @@
 import { formatDate } from "@winning/core/time/format.js";
 import type { PremiumMaterial } from "@winning/shared/premium/materials.js";
 import { useDownloadMaterial } from "@/components/premium-materials/api";
+import DeleteButton from "@/components/premium-materials/DeleteButton";
 import { errorText } from "@/components/premium-materials/errorText";
 import { Button } from "@/components/ui/button";
 
 interface Props {
   base: string;
+  studentId: string;
   files: PremiumMaterial[];
+  canEdit: boolean;
   /** 항목별 묶음 밖(안내문)에서는 항목 이름을 함께 보인다. */
   showItem?: boolean;
 }
 
-export default function FileList({ base, files, showItem }: Props) {
+export default function FileList(props: Props) {
+  const { base, studentId, files, canEdit, showItem } = props;
   const download = useDownloadMaterial(base);
   if (files.length === 0) return null;
   return (
@@ -32,6 +36,9 @@ export default function FileList({ base, files, showItem }: Props) {
           >
             내려받기
           </Button>
+          {canEdit ? (
+            <DeleteButton base={base} studentId={studentId} id={file.id} />
+          ) : null}
         </li>
       ))}
       {download.error ? (

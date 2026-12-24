@@ -13,9 +13,11 @@ interface Props {
   base: string;
   studentId: string;
   summary: PremiumMaterialSummary;
+  canEdit: boolean;
 }
 
-export default function MaterialLibrary({ base, studentId, summary }: Props) {
+export default function MaterialLibrary(props: Props) {
+  const { base, studentId, summary, canEdit } = props;
   const { data, error } = useMaterials(base, studentId);
   const files = data?.items ?? [];
 
@@ -32,6 +34,7 @@ export default function MaterialLibrary({ base, studentId, summary }: Props) {
         base={base}
         studentId={studentId}
         files={files.filter((file) => file.kind === "안내문")}
+        canEdit={canEdit}
       />
       {PREMIUM_ITEMS.map((entry) =>
         entry.rounds.map((name, index) => {
@@ -58,11 +61,13 @@ export default function MaterialLibrary({ base, studentId, summary }: Props) {
               </p>
               <FileList
                 base={base}
+                studentId={studentId}
+                canEdit={canEdit}
                 files={files.filter(
                   (file) => row.roundId && file.roundId === row.roundId,
                 )}
               />
-              {roundId && row.status === "등록" ? (
+              {!canEdit ? null : roundId && row.status === "등록" ? (
                 <UploadField
                   base={base}
                   studentId={studentId}

@@ -7,8 +7,10 @@ const MATERIALS = "admin/premium-materials";
 
 export default function DesignationMaterials({
   studentId,
+  canEdit,
 }: {
   studentId: string;
+  canEdit: boolean;
 }) {
   const { data: summary, error } = useMaterialSummary(
     studentId,
@@ -26,6 +28,7 @@ export default function DesignationMaterials({
             base={MATERIALS}
             studentId={studentId}
             summary={summary}
+            canEdit={canEdit}
           />
         </>
       ) : null}

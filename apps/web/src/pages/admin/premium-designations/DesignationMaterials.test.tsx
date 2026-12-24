@@ -235,3 +235,25 @@ test("서버가 거절하면 사유를 보인다", async () => {
     "파일이 너무 큽니다.",
   );
 });
+
+test("지우기는 확인을 거쳐 숨기고 목록을 다시 읽는다", async () => {
+  on("DELETE", `${MATERIALS}/m1`, undefined);
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "지우기" }));
+  expect(callsTo("DELETE", `${MATERIALS}/m1`)).toHaveLength(0);
+
+  on("GET", `${MATERIALS}?studentId=${STUDENT}`, { items: [] });
+  fireEvent.click(screen.getByRole("button", { name: "지우기 확인" }));
+  await vi.waitFor(() => expect(screen.queryByText("중간고사.pdf")).toBeNull());
+  expect(callsTo("DELETE", `${MATERIALS}/m1`)).toHaveLength(1);
+});
+
+test("보기 권한이면 내려받기만 있고 올리기와 지우기가 없다", async () => {
+  open(false);
+  expect(
+    await screen.findByRole("button", { name: "내려받기" }),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "지우기" })).toBeNull();
+  expect(screen.queryByLabelText("학교 안내문 파일")).toBeNull();
+  expect(screen.queryByLabelText("1학기 중간고사 결과 상담 파일")).toBeNull();
+});

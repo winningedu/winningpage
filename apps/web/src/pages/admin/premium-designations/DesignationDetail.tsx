@@ -119,7 +119,10 @@ export default function DesignationDetail() {
               ) : null}
             </>
           )}
-          <DesignationMaterials studentId={detail.studentId} />
+          <DesignationMaterials
+            studentId={detail.studentId}
+            canEdit={canEdit}
+          />
         </>
       ) : null}
     </section>

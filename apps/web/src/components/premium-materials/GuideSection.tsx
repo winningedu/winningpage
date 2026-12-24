@@ -11,35 +11,47 @@ interface Props {
   base: string;
   studentId: string;
   files: PremiumMaterial[];
+  canEdit: boolean;
 }
 
-export default function GuideSection({ base, studentId, files }: Props) {
+export default function GuideSection(props: Props) {
+  const { base, studentId, files, canEdit } = props;
   const [item, setItem] = useState<(typeof PREMIUM_ITEMS)[number]["item"]>(
     PREMIUM_ITEMS[0].item,
   );
   return (
     <fieldset className="space-y-2 rounded-sm border p-3">
       <legend className="font-medium">학교 안내문</legend>
-      <FileList base={base} files={files} showItem />
-      <NativeSelect
-        aria-label="관련 항목"
-        value={item}
-        onChange={(event) => setItem(event.target.value as typeof item)}
-      >
-        {PREMIUM_ITEMS.map((entry) => (
-          <option key={entry.item} value={entry.item}>
-            {entry.name}
-          </option>
-        ))}
-      </NativeSelect>
-      <UploadField
+      <FileList
         base={base}
         studentId={studentId}
-        label="학교 안내문"
-        kind="안내문"
-        item={item}
-        roundId={null}
+        files={files}
+        canEdit={canEdit}
+        showItem
       />
+      {canEdit ? (
+        <>
+          <NativeSelect
+            aria-label="관련 항목"
+            value={item}
+            onChange={(event) => setItem(event.target.value as typeof item)}
+          >
+            {PREMIUM_ITEMS.map((entry) => (
+              <option key={entry.item} value={entry.item}>
+                {entry.name}
+              </option>
+            ))}
+          </NativeSelect>
+          <UploadField
+            base={base}
+            studentId={studentId}
+            label="학교 안내문"
+            kind="안내문"
+            item={item}
+            roundId={null}
+          />
+        </>
+      ) : null}
     </fieldset>
   );
 }
