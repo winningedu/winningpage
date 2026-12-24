@@ -29,6 +29,7 @@ type Row = Record<string, unknown>;
 
 const STUDENT = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
+const PARENT = "33333333-3333-4333-8333-333333333333";
 const EARLY = "2026-03-01T00:00:00+00:00";
 const LATE = "2026-05-01T00:00:00+00:00";
 
@@ -219,5 +220,48 @@ describe("알림함(NOTI-007)", () => {
     const res = await callRoute({ app, path: "/api/premium/notifications" });
 
     expect(res.status).toBe(500);
+  });
+
+  // 자녀 둘의 계약 학부모. 다른 자녀 덕에 입장은 되고, 첫 자녀의 알림만 가려야 한다.
+  function asParent(first: Row, linked = true) {
+    const designation = {
+      tenant_id: "t1",
+      start_date: "2026-01-02",
+      time_zone: "Europe/Paris", // tz-literal-ok: 지정 기록의 시간대 값
+      released_at: null,
+      contract_parent_id: PARENT,
+    };
+    state.userId = PARENT;
+    tables.profiles = [
+      { id: PARENT, member_type: "parent", tenant_id: null },
+      { id: STUDENT, member_type: "student", tenant_id: "t1" },
+      { id: OTHER, member_type: "student", tenant_id: "t1" },
+    ];
+    tables.premium_designations = [
+      { ...designation, student_id: STUDENT, ...first },
+      { ...designation, student_id: OTHER },
+    ];
+    tables.parent_child_links = [STUDENT, OTHER]
+      .filter((id) => linked || id !== STUDENT)
+      .map((id) => ({ parent_id: PARENT, student_id: id, status: "approved" }));
+    tables.premium_notifications = [
+      notification("first", { recipient_id: PARENT }),
+      notification("second", { recipient_id: PARENT, student_id: OTHER }),
+    ];
+  }
+
+  test("계약 학부모가 바뀌면 그 학생의 알림은 이전 학부모에게 안 보인다", async () => {
+    asParent({ contract_parent_id: "new-parent" });
+
+    const res = await get();
+
+    expect(idsOf(res)).toEqual(["second"]);
+    expect(res.body).toMatchObject({ total: 1 });
+  });
+
+  test("연결이 해제된 학생의 알림은 학부모에게 안 보인다", async () => {
+    asParent({}, false);
+
+    expect(idsOf(await get())).toEqual(["second"]);
   });
 });
