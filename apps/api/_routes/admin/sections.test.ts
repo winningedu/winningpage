@@ -627,6 +627,20 @@ describe("GET /api/admin/sections/:key, 게시판과 입시 섹션", () => {
   }
   const BOARDS: Board[] = [
     {
+      key: "winningBaseData",
+      table: "winning_base_data",
+      columns: "id,data_type,title,source,is_active,content,memo,sort_order",
+      search: ["title"],
+      other: "content",
+    },
+    {
+      key: "winningDbInputs",
+      table: "winning_db_inputs",
+      columns: "id,input_type,title,memo,raw_data,created_at",
+      search: ["title"],
+      other: "parsed_data",
+    },
+    {
       key: "winningSuhaengTopicDb",
       table: "winning_assessment_knowledge_items",
       columns:
@@ -797,24 +811,28 @@ describe("GET /api/admin/sections/:key, 게시판과 입시 섹션", () => {
     },
   );
 
-  test("winningSuhaengResourceDb 의 25자 검색 요청 URL 은 16 KB 를 넘지 않는다", async () => {
-    seedAdmin(kit.state, "view", "winningSuhaengResourceDb");
+  test.each(["ㄱㄴㄷㅅㅇㅈ", "ㄳ"])(
+    "winningSuhaengResourceDb 의 25자 검색(%s) 요청 URL 은 25,000자를 넘지 않는다",
+    async (sample) => {
+      seedAdmin(kit.state, "view", "winningSuhaengResourceDb");
 
-    kit.db.tables.winning_assessment_knowledge_items = [];
+      kit.db.tables.winning_assessment_knowledge_items = [];
 
-    await list("winningSuhaengResourceDb", {
-      q: "ㄱㄴㄷㅅㅇㅈ".repeat(5).slice(0, 25),
-    });
+      await list("winningSuhaengResourceDb", {
+        q: sample.repeat(25).slice(0, 25),
+      });
 
-    const call = kit.db.calls.find((c) => c.or);
-    const url = new URL(
-      "https://x.supabase.co/rest/v1/winning_assessment_knowledge_items",
-    );
-    url.searchParams.set("select", String(call?.columns));
-    url.searchParams.set("or", `(${call?.or})`);
-    expect(call?.or).toContain("source");
-    expect(url.href.length).toBeLessThan(16_384);
-  });
+      const call = kit.db.calls.find((c) => c.or);
+      const url = new URL(
+        "https://x.supabase.co/rest/v1/winning_assessment_knowledge_items",
+      );
+      url.searchParams.set("select", String(call?.columns));
+      url.searchParams.set("or", `(${call?.or})`);
+      expect(call?.or).toContain("source");
+      // 게이트웨이는 약 25,300자부터 400 이고(2026-12-24 dev 실측), keywordOr 는 조건을 20,000자로 막는다.
+      expect(url.href.length).toBeLessThan(25_000);
+    },
+  );
 
   test.each(["winningSuhaengTopicDb", "winningSuhaengResourceDb"])(
     "%s 의 미검토만은 3, 6, 12개월마다 건수가 맞다",

@@ -493,6 +493,8 @@ describe("입시 섹션의 서버 페이지", () => {
     "admissionSusiJungsi",
     "winningSuhaengTopicDb",
     "winningSuhaengResourceDb",
+    "winningBaseData",
+    "winningDbInputs",
   ])("%s 는 쪽을 실어 조회한다", async (section) => {
     engine.fetchSectionList.mockResolvedValue({
       items: [{ id: "a1" }],

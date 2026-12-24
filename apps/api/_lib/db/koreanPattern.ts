@@ -78,6 +78,9 @@ export function koreanPattern(keyword: string): string {
     .join("");
 }
 
+// 게이트웨이는 요청 URL 이 약 25,300자부터 400 이다(2026-12-24 dev 실측). 헤더와 다른 조건의 몫을 남긴다.
+const OR_MAX_ENCODED_LENGTH = 20_000;
+
 const quote = (value: string) => `"${value.replace(/[\\"]/g, "\\$&")}"`;
 
 // 뒤 4자리 앞에 숫자가 3개 이상 있어야 한다. 7자리 미만은 maskPhone 이 전부 가리므로 검색으로도 알 수 없어야 한다.
@@ -91,9 +94,18 @@ export function keywordOr(
 ): string | null {
   const q = keyword.trim();
   if (!q) return null;
-  const pattern = quote(koreanPattern(q));
-  const conditions = text.map((column) => `${column}.imatch.${pattern}`);
-  if (phone && /^[0-9]{4}$/.test(q))
-    conditions.push(`${phone}.match.${quote(phoneTail(q))}`);
-  return conditions.join(",");
+  const build = (value: string) => {
+    const pattern = quote(koreanPattern(value));
+    const conditions = text.map((column) => `${column}.imatch.${pattern}`);
+    if (phone && /^[0-9]{4}$/.test(value))
+      conditions.push(`${phone}.match.${quote(phoneTail(value))}`);
+    return conditions.join(",");
+  };
+  const chars = [...q.normalize("NFC")];
+  let conditions = build(q);
+  while (encodeURIComponent(conditions).length > OR_MAX_ENCODED_LENGTH) {
+    chars.pop();
+    conditions = build(chars.join(""));
+  }
+  return conditions;
 }
