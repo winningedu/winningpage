@@ -104,6 +104,7 @@ async function pick(id: string) {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -122,4 +123,66 @@ it("담당 학생을 고르기 전에는 자료함이 없고, 고르면 그 학�
   await pick("s1");
   expect(await screen.findByText("하늘.pdf")).toBeTruthy();
   expect(screen.getByLabelText("1학기 중간고사 결과 상담 파일")).toBeTruthy();
+});
+
+it("이름으로 찾아도 고른 학생의 자료함은 그대로이고, 다른 학생을 고르면 자료함이 바뀐다", async () => {
+  const query = encodeURIComponent("바다");
+  const calls = api({ [`GET ${API}/students?q=${query}`]: students([lee]) });
+  open();
+  await pick("s1");
+  await screen.findByText("하늘.pdf");
+
+  fireEvent.change(screen.getByRole("textbox", { name: "학생 이름 검색" }), {
+    target: { value: " 바다 " },
+  });
+  await waitFor(() =>
+    expect(calls.map((c) => c.key)).toContain(`GET ${API}/students?q=${query}`),
+  );
+  await waitFor(() =>
+    expect(
+      within(picker())
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["학생을 선택해 주세요", "김하늘 (2학년 3반 7번)", "이바다"]),
+  );
+  expect(screen.getByText("하늘.pdf")).toBeTruthy();
+
+  await pick("s2");
+  expect(await screen.findByText("바다.pdf")).toBeTruthy();
+  expect(screen.queryByText("하늘.pdf")).toBeNull();
+});
+
+it("지운 자료는 목록에서 사라진다", async () => {
+  let deleted = false;
+  api({
+    [`GET ${API}?studentId=s1`]: () => ({
+      body: { items: deleted ? [] : [material("m1", "하늘.pdf")] },
+    }),
+    [`DELETE ${API}/m1`]: () => {
+      deleted = true;
+      return {};
+    },
+  });
+  open();
+  await pick("s1");
+  await screen.findByText("하늘.pdf");
+
+  fireEvent.click(screen.getByRole("button", { name: "지우기" }));
+  fireEvent.click(screen.getByRole("button", { name: "지우기 확인" }));
+
+  await waitFor(() => expect(screen.queryByText("하늘.pdf")).toBeNull());
+});
+
+it.each([
+  ["담당 학생이 없으면 없다고 알린다", [], 0, "담당 학생이 없어요"],
+  [
+    "다 보이지 않으면 이름으로 찾으라고 알린다",
+    [kim],
+    21,
+    "21명 중 1명만 보여요. 이름으로 찾아 주세요",
+  ],
+])("%s", async (_label, items, total, text) => {
+  api({ [`GET ${API}/students`]: students(items, total) });
+  open();
+  expect(await screen.findByText(text)).toBeTruthy();
 });
