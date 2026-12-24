@@ -14,6 +14,7 @@ export const programCategoriesItem = z.looseObject({
   link: z.string().nullable(),
   name: z.string(),
   sort_order: z.number().nullable(),
+  tenant_id: z.string().nullable().exactOptional(),
   updated_at: z.string().nullable(),
 });
 

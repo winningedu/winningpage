@@ -875,6 +875,7 @@ export const SECTIONS = {
       "link",
       "name",
       "sort_order",
+      "tenant_id",
     ],
     writable: [
       "description",
@@ -885,6 +886,7 @@ export const SECTIONS = {
       "link",
       "name",
       "sort_order",
+      "tenant_id",
     ],
   }),
   mentorStrategies: section({
