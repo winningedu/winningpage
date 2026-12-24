@@ -184,10 +184,9 @@ const zip = (
   return Buffer.concat([...locals, directory, end]);
 };
 
-const PARTS: [string, string][] = [
-  ["[Content_Types].xml", "<Types/>"],
-  ["word/document.xml", "<document/>"],
-];
+const TYPES: [string, string] = ["[Content_Types].xml", "<Types/>"];
+const BODY: [string, string] = ["word/document.xml", "<document/>"];
+const PARTS = [TYPES, BODY];
 const docx = zip(PARTS);
 const filler = (count: number): [string, string][] =>
   Array.from({ length: count }, (_, i) => [`word/${i}.xml`, ""]);
@@ -200,8 +199,8 @@ describe("DOCX", () => {
 
   test.each([
     ["DOC 를 docx 로 바꾼 파일", doc],
-    ["word/document.xml 이 없는 zip", zip([PARTS[0]!])],
-    ["[Content_Types].xml 이 없는 zip", zip([PARTS[1]!])],
+    ["word/document.xml 이 없는 zip", zip([TYPES])],
+    ["[Content_Types].xml 이 없는 zip", zip([BODY])],
     ["파일이 1000개를 넘는 zip", zip([...PARTS, ...filler(999)])],
   ])("%s 은 거절한다", (_label, file) => {
     expect(checkMaterialFile("안내문", "a.docx", file)).toBe("type");
@@ -241,7 +240,7 @@ describe("DOCX", () => {
     ["디렉터리 크기가 범위 밖", patched(docx, end + 12, 0x00ffffff)],
     ["항목 위치가 범위 밖", patched(docx, directoryAt + 42, 0x00ffffff)],
     ["압축 크기가 범위 밖", patched(docx, directoryAt + 20, 0x00ffffff)],
-    ["압축 내용이 깨짐", patched(docx, 30 + PARTS[0]![0].length, 0xffffffff)],
+    ["압축 내용이 깨짐", patched(docx, 30 + TYPES[0].length, 0xffffffff)],
     ["모르는 압축 방식", patched(docx, directoryAt + 10, 99)],
   ])("깨진 zip(%s)은 거절한다", (_label, file) => {
     expect(checkMaterialFile("안내문", "a.docx", file)).toBe("type");
