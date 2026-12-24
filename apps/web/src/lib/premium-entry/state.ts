@@ -24,6 +24,11 @@ export function holdRequests(): void {
   held = true;
 }
 
+/** 시작이나 나가기가 진행 중인지. 연타로 두 번 시작하지 않는 데 쓴다. */
+export function requestsHeld(): boolean {
+  return held;
+}
+
 export function releaseRequests(): void {
   held = false;
 }
