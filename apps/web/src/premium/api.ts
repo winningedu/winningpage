@@ -5,10 +5,8 @@ import {
   premiumAccessSchema,
   premiumConsultRequestSchema,
 } from "@winning/shared/premium/access.js";
-import {
-  premiumChildrenSchema,
-  premiumMyServicesSchema,
-} from "@winning/shared/premium/myServices.js";
+import { premiumChildrenSchema } from "@winning/shared/premium/children.js";
+import { premiumMyServicesSchema } from "@winning/shared/premium/myServices.js";
 import { overviewSheetSchema } from "@winning/shared/premium/overview.js";
 import { api } from "@/lib/http/client";
 import { idempotencyKey } from "@/lib/http/idempotency";
