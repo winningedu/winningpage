@@ -1,5 +1,5 @@
-import { PREMIUM_ITEMS } from "@winning/shared/premium/items.js";
 import { describe, expect, test } from "vitest";
+import { PREMIUM_ITEMS } from "#shared/premium/items.js";
 
 describe("PREMIUM_ITEMS", () => {
   test("정기 2종은 내신결과 상담 4회차와 연간 성장결과 1회차다", () => {
