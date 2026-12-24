@@ -31,6 +31,7 @@ test.each([
   ["/api/goal/admin/students", "goalStudents", "goal_student_state"],
   ["/api/admin/selfeval-sessions", "selfevalSessions", "selfeval_sessions"],
   ["/api/admin/growth-reports", "growthReports", "growth_reports"],
+  ["/api/admin/inquiry-sessions", "inquirySessions", "inquiry_sessions"],
 ])("%s 의 끝을 넘은 쪽", async (path, permission, table) => {
   kit.admin = createAdminFake({
     permissions: [{ resource_key: permission, level: "view" }],
