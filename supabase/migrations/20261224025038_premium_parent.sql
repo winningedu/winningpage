@@ -320,6 +320,10 @@ begin
 
   -- 프리미엄. 익명화로 끝나면 외래키 cascade 가 돌지 않아 여기서 닫고 지운다.
   delete from public.premium_notifications n where n.recipient_id = p_user_id or n.student_id = p_user_id;
+  -- 저장소 파일은 앱이 지운다.
+  delete from public.premium_materials m where m.student_id = p_user_id;
+  delete from public.premium_rounds r where r.student_id = p_user_id;
+  delete from public.premium_entry_sessions s where s.student_id = p_user_id;
   select * into v_designation from public.premium_designations d
    where d.student_id = p_user_id and d.released_at is null for update;
   if found then
