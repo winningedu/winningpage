@@ -1,0 +1,44 @@
+// /api/admin/premium-materials: 본사가 프리미엄 자료를 올리고, 보고, 내려받고, 지운다. 권한은 premiumDesignations 메뉴다.
+
+import {
+  type PremiumUploadUrl,
+  premiumUploadUrlRequestSchema,
+} from "@winning/shared/premium/materials.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
+import { createMaterialUploadUrl } from "#api/_lib/premium/materialUpload.js";
+import { assertNotProxy } from "#api/_lib/premium/proxy.js";
+
+const PERMISSION = { key: "premiumDesignations" } as const;
+
+// 주소 발급은 바뀌는 것이 없어 감사 행을 남기지 않는다.
+const uploadUrlGuard = admin({
+  permission: PERMISSION,
+  unhandledMessage: "올리기 주소를 만들지 못했습니다.",
+  logLabel: "[admin/premium-materials/upload-url]",
+  audit: false,
+});
+
+export const premiumMaterials = adminFactory
+  .createApp()
+  .post(
+    "/upload-url",
+    uploadUrlGuard,
+    validate("json", premiumUploadUrlRequestSchema),
+    async (c) => {
+      const db = c.var.supabaseAdmin;
+      const userId = c.var.userId as string;
+      await assertNotProxy(db, userId);
+      return c.json(
+        (await createMaterialUploadUrl(
+          db,
+          userId,
+          c.req.valid("json").fileName,
+        )) satisfies PremiumUploadUrl,
+        201,
+      );
+    },
+  )
+  .all("/upload-url", methodNotAllowed("POST"));

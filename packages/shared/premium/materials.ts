@@ -1,3 +1,20 @@
+// 자료 라우트(/api/admin/premium-materials, /api/console/materials, /api/premium/materials)의 API 계약.
+
+import { z } from "zod";
+
+export type PremiumUploadUrl = z.output<typeof premiumUploadUrlSchema>;
+
+/** POST /upload-url 본문. 크기와 내용은 올린 뒤 완료 요청에서 실제 파일로 본다. */
+export const premiumUploadUrlRequestSchema = z.object({
+  fileName: z.string().min(1).max(255),
+});
+
+export const premiumUploadUrlSchema = z.object({
+  /** 완료 요청에 그대로 돌려보낼 임시 객체 이름. */
+  tempName: z.string(),
+  uploadUrl: z.string(),
+});
+
 type Extension = keyof typeof PREMIUM_MIME_BY_EXT;
 
 const MiB = 1024 * 1024;
