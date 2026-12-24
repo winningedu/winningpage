@@ -137,7 +137,7 @@
       "destination": "/api/cron-60"
     },
     {
-      "source": "/api/(cron/(?:admin-uploads-tmp-cleanup|ai-telemetry-cleanup|b2b-retention-purge|consult-logs-retention|coupon-after-30-days|daily-report|growth-archive|inquiry-archive|monthly-report|qna-cleanup|selfeval-archive|weekly-report))",
+      "source": "/api/(cron/(?:admin-uploads-tmp-cleanup|ai-telemetry-cleanup|b2b-retention-purge|consult-logs-retention|coupon-after-30-days|daily-report|growth-archive|inquiry-archive|monthly-report|premium-ending|qna-cleanup|selfeval-archive|weekly-report))",
       "destination": "/api/cron-300"
     },
     {
@@ -233,6 +233,10 @@
     {
       "path": "/api/cron/coupon-after-30-days",
       "schedule": "30 20 * * *"
+    },
+    {
+      "path": "/api/cron/premium-ending",
+      "schedule": "0 * * * *"
     }
   ]
 }

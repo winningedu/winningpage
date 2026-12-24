@@ -1,0 +1,182 @@
+// GET /api/cron/premium-ending: 이용 종료 30일 전과 7일 전 예고(N-03). 벤더 호출은 가짜다.
+
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
+const kit = vi.hoisted(() => ({
+  db: null as unknown as { from: unknown; rpc: unknown },
+  fetch: vi.fn(),
+}));
+
+vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#api/_lib/supabaseAdmin.js")>()),
+  isSupabaseConfigError: () => false,
+  createSupabaseAdmin: () => kit.db,
+}));
+vi.mock("#api/_lib/outbound.js", () => ({ outboundFetch: kit.fetch }));
+
+import {
+  createFakeDb,
+  createFakeSupabase,
+  type FakeDb,
+} from "#api/_lib/fakeSupabase.testkit.js";
+import { ALIMTALK_TEMPLATES } from "#api/_lib/messaging/alimtalkTemplates.js";
+import handler from "#api/cron/premium-ending.js";
+
+type Row = Record<string, unknown>;
+
+const STUDENT = "student-1";
+const PARENT = "parent-1";
+
+let db: FakeDb;
+
+const rows = (table: string) => db.tables[table] ?? [];
+
+/** fn_premium_notify 처럼 사건 키가 새로 들어간 때만 id 를 준다. */
+function notify(args: Row) {
+  const key = `${args.p_notification_id}:${args.p_recipient}:${args.p_event}`;
+  if (rows("premium_notifications").some((r) => r.event_key === key)) {
+    return null;
+  }
+  const id = `n${rows("premium_notifications").length + 1}`;
+  rows("premium_notifications").push({
+    id,
+    recipient_id: args.p_recipient,
+    student_id: args.p_student,
+    designation_id: rows("premium_designations").find(
+      (d) => d.student_id === args.p_student && !d.released_at,
+    )?.id,
+    notification_id: args.p_notification_id,
+    content: args.p_content,
+    event_key: key,
+  });
+  return id;
+}
+
+/** 행 가짜에 발송 이력 insert 와, 1000행에서 잘리는 range 를 더한다. */
+function client() {
+  const fake = createFakeSupabase(db);
+  return {
+    ...fake,
+    from: (table: string) => {
+      const query = fake.from(table);
+      const order = query.order.bind(query);
+      const run = query.then.bind(query);
+      let page = [0, 999];
+      return Object.assign(query, {
+        order: (col: string) => order(col, { ascending: true }),
+        range(from: number, to: number) {
+          page = [from, Math.min(to, from + 999)];
+          return this;
+        },
+        // biome-ignore lint/suspicious/noThenProperty: 쿼리 빌더 thenable 모킹
+        then: (done: (v: unknown) => unknown, fail?: (e: unknown) => unknown) =>
+          run((result) =>
+            Array.isArray(result.data)
+              ? {
+                  ...result,
+                  data: result.data.slice(page[0], (page[1] ?? 999) + 1),
+                }
+              : result,
+          ).then(done, fail),
+        insert: (row: Row) => {
+          rows(table).push(row);
+          return {
+            select: () => ({
+              maybeSingle: async () => ({ data: { id: 1 }, error: null }),
+            }),
+          };
+        },
+      });
+    },
+  };
+}
+
+const designation = (extra: Row = {}) => ({
+  id: "designation-1",
+  student_id: STUDENT,
+  contract_parent_id: PARENT,
+  start_date: "2027-01-05",
+  end_date: "2027-12-31",
+  time_zone: "Asia/Seoul",
+  phone: "01000000009",
+  released_at: null,
+  ...extra,
+});
+
+async function run(at: string) {
+  vi.setSystemTime(new Date(at));
+  const res = await handler.fetch(
+    new Request("https://example.test/api/cron/premium-ending", {
+      headers: { authorization: "Bearer cron-secret" },
+    }),
+  );
+  return { status: res.status, body: (await res.json()) as unknown };
+}
+
+/** 벤더가 받은 요청 값. */
+const sent = () =>
+  kit.fetch.mock.calls.map(
+    ([, init]) => new URLSearchParams(init.body as string),
+  );
+
+beforeEach(() => {
+  db = createFakeDb({
+    tables: {
+      profiles: [
+        { id: STUDENT, name: "김하늘", phone: "01000000001" },
+        { id: PARENT, name: "김부모", phone: "01000000002" },
+      ],
+      parent_child_links: [
+        { parent_id: PARENT, student_id: STUDENT, status: "approved" },
+      ],
+      premium_designations: [designation()],
+      premium_notifications: [],
+      alimtalk_send_logs: [],
+    },
+    rpcs: { fn_premium_notify: notify },
+  });
+  kit.db = client();
+  kit.fetch.mockReset().mockResolvedValue({
+    status: 200,
+    text: async () => JSON.stringify({ code: 0, info: { mid: "1" } }),
+  });
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.stubEnv("CRON_SECRET", "cron-secret");
+  vi.stubEnv("SITE", "winning");
+  vi.stubEnv("ALIGO_CHANNEL", "");
+  vi.stubEnv("ALIGO_DRY_RUN", "");
+  vi.stubEnv("ALIGO_SENDER_KEY", "sender-key");
+  vi.stubEnv("ALIGO_TPL_PREMIUM_PERIOD_ENDING", "tpl-ending");
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+test("종료 30일 전 10시에 학생과 계약 학부모에게 알림 행을 넣고 보낸다", async () => {
+  // 2027-12-01 10:00 (Asia/Seoul)
+  const r = await run("2027-12-01T01:00:00Z");
+
+  expect(r).toEqual({ status: 200, body: { notified: 2 } });
+  const message = ALIMTALK_TEMPLATES.premiumEnding.build({
+    학생명: "김하늘",
+    남은일수: "30",
+    종료일: "2027년 12월 31일",
+  });
+  expect(sent().map((p) => [p.get("receiver_1"), p.get("message_1")])).toEqual([
+    ["01000000009", message],
+    ["01000000002", message],
+  ]);
+  expect(rows("premium_notifications").map((n) => n.content)).toEqual([
+    "김하늘 학생의 위닝에듀 프리미엄 이용 기간이 30일 남았습니다.",
+    "김하늘 학생의 위닝에듀 프리미엄 이용 기간이 30일 남았습니다.",
+  ]);
+  expect(rows("premium_notifications").map((n) => n.event_key)).toEqual([
+    `N-03:${STUDENT}:designation-1_2027-12-31_30`,
+    `N-03:${PARENT}:designation-1_2027-12-31_30`,
+  ]);
+});

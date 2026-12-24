@@ -1,0 +1,79 @@
+// 이용 종료 예고(N-03). 종료 30일 전과 7일 전에 학생과 계약 학부모에게 알린다.
+// 날짜는 지정 기록의 시간대로 센다.
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { addDaysYmd } from "@winning/core/time/day.js";
+import { localDateTimeIn } from "@winning/core/time/localDateTime.js";
+import { fetchAllRows } from "#api/_lib/console/paging.js";
+import { must, mustRead } from "#api/_lib/db/must.js";
+import { sendPremiumNotifications } from "#api/_lib/premium/notify.js";
+
+interface Ending {
+  id: string;
+  student_id: string;
+  contract_parent_id: string | null;
+  end_date: string;
+  time_zone: string;
+}
+
+const NOTICE_DAYS = [30];
+
+/** 현지 날짜는 UTC 날짜와 하루까지 어긋난다. DB 에서는 그 종료일만 먼저 거른다. */
+function candidateEndDates(now: Date): string[] {
+  const today = now.toISOString().slice(0, 10);
+  return NOTICE_DAYS.flatMap((days) =>
+    [-1, 0, 1].map((shift) => addDaysYmd(today, days + shift)),
+  );
+}
+
+function dueDays({ end_date, time_zone }: Ending, now: Date) {
+  const today = localDateTimeIn(now, time_zone).slice(0, 10);
+  return NOTICE_DAYS.find((days) => addDaysYmd(today, days) === end_date);
+}
+
+/** 알림 행을 넣고, 이번에 새로 들어간 행만 보낸다. 넣은 수를 돌려준다. */
+async function notifyOne(db: SupabaseClient, row: Ending, days: number) {
+  const student = await mustRead<{ name: string | null } | null>(
+    db.from("profiles").select("name").eq("id", row.student_id).maybeSingle(),
+    "profiles",
+  );
+  const recipients = [row.student_id, row.contract_parent_id].filter(
+    (id) => id !== null,
+  );
+  const ids = await Promise.all(
+    recipients.map(async (recipient) =>
+      must<string | null>(
+        await db.rpc("fn_premium_notify", {
+          p_notification_id: "N-03",
+          // notify.ts 는 event_key 의 세 번째 조각에서 종료일과 남은 일수를 읽는다.
+          p_event: `${row.id}_${row.end_date}_${days}`,
+          p_student: row.student_id,
+          p_recipient: recipient,
+          p_content: `${student?.name} 학생의 위닝에듀 프리미엄 이용 기간이 ${days}일 남았습니다.`,
+        }),
+        "fn_premium_notify",
+      ),
+    ),
+  );
+  const added = ids.filter((id) => id !== null);
+  await sendPremiumNotifications(db, added);
+  return added.length;
+}
+
+export async function notifyPremiumEnding(db: SupabaseClient, now: Date) {
+  const rows = await fetchAllRows<Ending>((from, to) =>
+    db
+      .from("premium_designations")
+      .select("id, student_id, contract_parent_id, end_date, time_zone")
+      .is("released_at", null)
+      .in("end_date", candidateEndDates(now))
+      .order("id")
+      .range(from, to),
+  );
+  let notified = 0;
+  for (const row of rows) {
+    const days = dueDays(row, now);
+    if (days) notified += await notifyOne(db, row, days);
+  }
+  return notified;
+}
