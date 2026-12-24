@@ -120,6 +120,19 @@ describe("recommend-topics 의 차감 지점", () => {
     ).toEqual([CONSUME[charged]]);
   });
 
+  test("스쿨멘토는 기간을 읽지 않고 기관 한도에서 센다", async () => {
+    vi.stubEnv("SITE", "schoolmentor");
+    const { db, called } = chargeDb(false);
+    state.db = db;
+
+    await callRoute(route, { method: "POST", body: { sessionId: SESSION_ID } });
+
+    expect(
+      called.filter((name) => Object.values(CONSUME).includes(name as never)),
+    ).toEqual([CONSUME.tenant]);
+    expect(called).not.toContain("fn_premium_in_period");
+  });
+
   test("판정을 못 읽으면 5xx 이고 차감하지 않는다", async () => {
     vi.stubEnv("SITE", "winning");
     const { db, called } = chargeDb(false);
