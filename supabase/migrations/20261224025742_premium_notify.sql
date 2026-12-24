@@ -276,7 +276,7 @@ begin
   returning id into v_change;
 
   -- 담당 컨설턴트는 반으로 정해진다. 학부모는 판정 함수가 여는 계약 학부모에게만 알린다.
-  if v_new.school_year = v_current_year and v_new.class_id is distinct from v_old.class_id
+  if v_new.school_year = v_current_year and v_new.class_id is not null and v_new.class_id is distinct from v_old.class_id
      and exists (select 1 from public.tenants t where t.id = p_tenant and t.product_kind = '프리미엄') then
     select d.contract_parent_id into v_parent
       from public.premium_designations d

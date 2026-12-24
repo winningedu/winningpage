@@ -284,6 +284,9 @@ select pg_temp.expect('다음 학년도 행은 N-13 없음', pg_temp.n13(), 5::b
 select pg_temp.edit('C1', p_year => 2026);
 select pg_temp.expect('올해를 적어 보내도 N-13', pg_temp.n13(), 7::bigint);
 
+select pg_temp.edit(null);
+select pg_temp.expect('반을 비우면 N-13 없음', pg_temp.n13(), 7::bigint);
+
 select pg_temp.edit('S1', p_student => 's2', p_tenant => 'S', p_number => 9::smallint);
 select pg_temp.expect('다른 기관의 학적 수정은 N-13 없음', pg_temp.n13(), 7::bigint);
 
