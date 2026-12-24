@@ -7,9 +7,11 @@ import { Button } from "@/components/ui/button";
 interface Props {
   base: string;
   files: PremiumMaterial[];
+  /** 항목별 묶음 밖(안내문)에서는 항목 이름을 함께 보인다. */
+  showItem?: boolean;
 }
 
-export default function FileList({ base, files }: Props) {
+export default function FileList({ base, files, showItem }: Props) {
   const download = useDownloadMaterial(base);
   if (files.length === 0) return null;
   return (
@@ -17,6 +19,7 @@ export default function FileList({ base, files }: Props) {
       {files.map((file) => (
         <li key={file.id} className="flex flex-wrap items-center gap-2">
           <span className="font-medium">{file.fileName}</span>
+          {showItem ? <span>{file.item}</span> : null}
           <span className="text-muted-foreground">
             {formatDate(file.createdAt)}
           </span>

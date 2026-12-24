@@ -5,19 +5,26 @@ import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { PREMIUM_ITEMS } from "@winning/shared/premium/items.js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+vi.mock("@/lib/storage/signedUpload", () => ({ putSignedUpload: vi.fn() }));
 vi.mock(
   "@/lib/http/client",
   async () => (await import("@/pages/admin/shared/fakeApi")).clientMock,
 );
 
 import { toast } from "@/components/ui/toast";
+import { putSignedUpload } from "@/lib/storage/signedUpload";
 import {
   BASE,
   item,
   PATH,
   renderDesignations,
 } from "@/pages/admin/premium-designations/testKit";
-import { on, resetApi } from "@/pages/admin/shared/fakeApi";
+import {
+  callsTo,
+  FakeApiError,
+  on,
+  resetApi,
+} from "@/pages/admin/shared/fakeApi";
 
 const STUDENT = item.studentId;
 const MATERIALS = "admin/premium-materials";
@@ -81,6 +88,7 @@ const group = (name: string) => screen.findByRole("group", { name });
 
 beforeEach(() => {
   resetApi();
+  vi.mocked(putSignedUpload).mockReset();
   on("GET", `${BASE}/d1`, detail);
   on("GET", SUMMARY, summary(2026, made));
   on("GET", `${MATERIALS}?studentId=${STUDENT}`, { items: [material] });
@@ -133,4 +141,97 @@ test("내려받기는 누를 때 받은 주소로 내려받는다", async () => 
     "https://files.test/x",
   );
   click.mockRestore();
+});
+
+function answerUpload() {
+  on("POST", `${MATERIALS}/upload-url`, {
+    tempName: "temp.pdf",
+    uploadUrl: "https://up.test/x",
+  });
+  on("POST", MATERIALS, material);
+}
+const choose = (input: HTMLElement, file: File) =>
+  fireEvent.change(input, { target: { files: [file] } });
+const pdf = () => new File(["%PDF-"], "결과.PDF", { type: "" });
+
+test("회차에 올리면 주소를 받아 직접 올린 뒤 완료를 요청한다", async () => {
+  answerUpload();
+  open();
+  const first = await group("1학기 중간고사 결과 상담");
+  const file = pdf();
+  choose(within(first).getByLabelText("1학기 중간고사 결과 상담 파일"), file);
+
+  await vi.waitFor(() => expect(callsTo("POST", MATERIALS)).toHaveLength(1));
+  expect(callsTo("POST", `${MATERIALS}/upload-url`)[0]?.options.json).toEqual({
+    fileName: "결과.PDF",
+  });
+  expect(putSignedUpload).toHaveBeenCalledWith("https://up.test/x", file, {
+    contentType: "application/pdf",
+  });
+  expect(callsTo("POST", MATERIALS)[0]?.options.json).toEqual({
+    studentId: STUDENT,
+    kind: "정기",
+    item: "내신결과 상담",
+    roundId: ROUND,
+    fileName: "결과.PDF",
+    tempName: "temp.pdf",
+  });
+});
+
+test("회차가 없는 항목에는 올리기 대신 안내를 보인다", async () => {
+  open();
+  const second = await group("1학기 기말고사 결과 상담");
+  expect(second).toHaveTextContent(
+    "본사에서 회차 항목을 만들면 올릴 수 있습니다",
+  );
+  expect(
+    within(second).queryByLabelText("1학기 기말고사 결과 상담 파일"),
+  ).toBeNull();
+});
+
+test("학교 안내문은 관련 항목을 골라 회차 없이 올린다", async () => {
+  answerUpload();
+  on("GET", `${MATERIALS}?studentId=${STUDENT}`, {
+    items: [
+      {
+        ...material,
+        id: "g1",
+        kind: "안내문",
+        item: "연간 성장결과",
+        roundId: null,
+        round: null,
+        fileName: "안내.pdf",
+      },
+    ],
+  });
+  open();
+  const guides = await group("학교 안내문");
+  expect(await within(guides).findByText("안내.pdf")).toBeInTheDocument();
+  expect(
+    within(guides).getByText("연간 성장결과", { selector: "span" }),
+  ).toBeInTheDocument();
+
+  fireEvent.change(within(guides).getByLabelText("관련 항목"), {
+    target: { value: "수시면접" },
+  });
+  choose(within(guides).getByLabelText("학교 안내문 파일"), pdf());
+  await vi.waitFor(() => expect(callsTo("POST", MATERIALS)).toHaveLength(1));
+  expect(callsTo("POST", MATERIALS)[0]?.options.json).toMatchObject({
+    kind: "안내문",
+    item: "수시면접",
+    roundId: null,
+  });
+});
+
+test("서버가 거절하면 사유를 보인다", async () => {
+  answerUpload();
+  on("POST", MATERIALS, () => {
+    throw new FakeApiError(400, "VALIDATION_FAILED", "파일이 너무 큽니다.");
+  });
+  open();
+  const first = await group("1학기 중간고사 결과 상담");
+  choose(within(first).getByLabelText("1학기 중간고사 결과 상담 파일"), pdf());
+  expect(await within(first).findByRole("alert")).toHaveTextContent(
+    "파일이 너무 큽니다.",
+  );
 });

@@ -1,12 +1,18 @@
 // 콘솔과 본사가 함께 쓰는 자료함의 서버 호출. 어느 라우트를 부를지는 부르는 쪽이 base 와 주소로 정한다.
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  PREMIUM_MIME_BY_EXT,
   premiumDownloadSchema,
+  type premiumMaterialCreateSchema,
   premiumMaterialListSchema,
+  premiumMaterialSchema,
+  premiumUploadUrlSchema,
 } from "@winning/shared/premium/materials.js";
 import { premiumMaterialSummarySchema } from "@winning/shared/premium/rounds.js";
+import type { z } from "zod";
 import { api } from "@/lib/http/client";
+import { putSignedUpload } from "@/lib/storage/signedUpload";
 
 // 올리기와 지우기가 요약과 목록을 함께 다시 읽도록 학생 하나를 앞머리로 둔다.
 export const materialKeys = {
@@ -29,6 +35,43 @@ export function useMaterials(base: string, studentId: string) {
       api
         .get(`${base}?studentId=${studentId}`, { signal })
         .json(premiumMaterialListSchema),
+  });
+}
+
+interface Upload {
+  file: File;
+  target: Pick<
+    z.input<typeof premiumMaterialCreateSchema>,
+    "kind" | "item" | "roundId"
+  >;
+}
+
+// 완료 요청은 서버가 파일을 내려받아 확인하므로 기본 15초보다 오래 기다린다.
+const COMPLETE_TIMEOUT_MS = 60_000;
+
+// 주소를 받아 임시 버킷에 직접 올린 뒤 완료를 요청한다.
+export function useUploadMaterial(base: string, studentId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ file, target }: Upload) => {
+      const { tempName, uploadUrl } = await api
+        .post(`${base}/upload-url`, { json: { fileName: file.name } })
+        .json(premiumUploadUrlSchema);
+      // 주소를 받았으면 서버가 확장자를 받아들인 것이다.
+      const ext = file.name.split(".").pop()?.toLowerCase();
+      await putSignedUpload(uploadUrl, file, {
+        contentType:
+          PREMIUM_MIME_BY_EXT[ext as keyof typeof PREMIUM_MIME_BY_EXT],
+      });
+      await api
+        .post(base, {
+          json: { studentId, ...target, fileName: file.name, tempName },
+          timeout: COMPLETE_TIMEOUT_MS,
+        })
+        .json(premiumMaterialSchema);
+    },
+    onSuccess: () =>
+      client.invalidateQueries({ queryKey: materialKeys.student(studentId) }),
   });
 }
 

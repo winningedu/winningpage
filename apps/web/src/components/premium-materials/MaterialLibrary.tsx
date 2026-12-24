@@ -5,6 +5,8 @@ import { PREMIUM_ITEMS } from "@winning/shared/premium/items.js";
 import type { PremiumMaterialSummary } from "@winning/shared/premium/rounds.js";
 import { useMaterials } from "@/components/premium-materials/api";
 import FileList from "@/components/premium-materials/FileList";
+import GuideSection from "@/components/premium-materials/GuideSection";
+import UploadField from "@/components/premium-materials/UploadField";
 
 interface Props {
   /** 자료 라우트. */
@@ -26,12 +28,18 @@ export default function MaterialLibrary({ base, studentId, summary }: Props) {
         <p>바이러스 검사를 하지 않아요. 백신으로 확인한 파일만 올려 주세요</p>
       </div>
       {error ? <p role="alert">자료를 불러오지 못했어요.</p> : null}
+      <GuideSection
+        base={base}
+        studentId={studentId}
+        files={files.filter((file) => file.kind === "안내문")}
+      />
       {PREMIUM_ITEMS.map((entry) =>
         entry.rounds.map((name, index) => {
           const row = summary.items.find((i) => i.item === entry.item)?.rounds[
             index
           ];
           if (!row) return null;
+          const { roundId } = row;
           return (
             <fieldset key={name} className="space-y-1 rounded-sm border p-3">
               <legend className="font-medium">{name}</legend>
@@ -54,6 +62,20 @@ export default function MaterialLibrary({ base, studentId, summary }: Props) {
                   (file) => row.roundId && file.roundId === row.roundId,
                 )}
               />
+              {roundId && row.status === "등록" ? (
+                <UploadField
+                  base={base}
+                  studentId={studentId}
+                  label={name}
+                  kind={entry.kind}
+                  item={entry.item}
+                  roundId={roundId}
+                />
+              ) : (
+                <p className="text-muted-foreground">
+                  본사에서 회차 항목을 만들면 올릴 수 있습니다
+                </p>
+              )}
             </fieldset>
           );
         }),
