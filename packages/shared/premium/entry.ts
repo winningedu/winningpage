@@ -1,5 +1,21 @@
 // 컨설턴트의 학생 계정 진입. 서버(거절, 사용자 바꾸기)와 화면(헤더 붙이기)이 같이 쓴다.
 
+import { z } from "zod";
+
+/** POST /api/console/entry/start */
+export const premiumEntryStartRequestSchema = z.object({
+  studentId: z.uuid(),
+  service: z.enum(["수행평가", "심화탐구", "자기평가"]),
+});
+
+/** 시작의 응답. 화면의 학생 이름은 여기서만 나온다. */
+export const premiumEntryResponseSchema = z.object({
+  sessionId: z.uuid(),
+  studentName: z.string(),
+  service: premiumEntryStartRequestSchema.shape.service,
+  expiresAt: z.iso.datetime(),
+});
+
 /** 진입 세션 번호를 싣는 요청 헤더. */
 export const PREMIUM_ENTRY_HEADER = "X-Premium-Entry";
 

@@ -20,6 +20,7 @@ import { enrollmentSummary } from "#api/_routes/console/enrollment/summary.js";
 import { enrollmentRequestsCount } from "#api/_routes/console/enrollment-requests/count.js";
 import { enrollmentRequestsDecide } from "#api/_routes/console/enrollment-requests/decide.js";
 import { enrollmentRequests } from "#api/_routes/console/enrollment-requests.js";
+import { entryStart } from "#api/_routes/console/entry/start.js";
 import { firstPassword } from "#api/_routes/console/first-password.js";
 import { graduates } from "#api/_routes/console/graduates.js";
 import { groupsDelete } from "#api/_routes/console/groups/delete.js";
@@ -80,6 +81,7 @@ export const consoleApp = consoleFactory
   .route("/enrollment-requests/decide", enrollmentRequestsDecide)
   .route("/enrollment/export", enrollmentExport)
   .route("/enrollment/summary", enrollmentSummary)
+  .route("/entry/start", entryStart)
   .route("/first-password", firstPassword)
   .route("/graduates", graduates)
   .route("/groups", groups)
