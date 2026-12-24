@@ -102,6 +102,21 @@ describe("프리미엄 팝업", () => {
     },
   );
 
+  it.each([
+    ["ended", "이용 기간이 끝난 계정입니다"],
+    ["not_started", "아직 이용 기간 전이에요"],
+    ["not_member", "프리미엄 회원 전용"],
+  ])(
+    "안내 화면만 보이는 경우(%s)에는 팝업을 부르지도 띄우지도 않는다",
+    async (status, title) => {
+      state.status = status;
+      renderAt();
+      await screen.findByRole("heading", { name: title });
+      expect(popupCalls()).toEqual([]);
+      expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+    },
+  );
+
   it("링크가 없으면 이미지만 보인다", async () => {
     state.popups = [popup("a")];
     renderAt();

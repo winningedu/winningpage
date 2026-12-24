@@ -19,7 +19,7 @@ const SERVICE_APPS: Record<string, string> = {
   "/services/growth": "/app/growth",
 };
 
-// 팝업은 문 위에 둔다. 컨설턴트 콘솔을 포함한 모든 화면에서 같은 것이 남는다.
+// 팝업은 문 아래에 둔다. 문이 안내 화면만 보일 때는 부르지 않는다. 컨설턴트 콘솔은 문이 여는 화면이다.
 function WithPopup() {
   return (
     <>
@@ -37,8 +37,8 @@ export function gatePremiumRoutes(routes: RouteObject[]): RouteObject[] {
           ...route,
           children: [
             {
-              Component: WithPopup,
-              children: [{ Component: AccessGate, children: route.children }],
+              Component: AccessGate,
+              children: [{ Component: WithPopup, children: route.children }],
             },
           ],
         }
