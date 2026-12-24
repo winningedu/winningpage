@@ -448,7 +448,15 @@ export function AdminMultiSelect({
   const labelOf = (id: string) =>
     picked[id] ?? findName(results, id) ?? storedName(id);
 
-  function select(next: string[]) {
+  function select(
+    next: string[],
+    details: { reason: string; cancel: () => void },
+  ) {
+    // Base UI 는 목록이 닫힌 채 Escape 를 누르면 선택을 모두 비운다.
+    if (details.reason === "escape-key") {
+      details.cancel();
+      return;
+    }
     setPicked((previous) => ({
       ...previous,
       ...Object.fromEntries(

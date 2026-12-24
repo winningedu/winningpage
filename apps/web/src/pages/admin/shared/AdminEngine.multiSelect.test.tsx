@@ -396,6 +396,28 @@ describe("AdminForm multiSelect 입력", () => {
   });
 });
 
+describe("AdminForm multiSelect 키", () => {
+  test("목록을 닫은 채 Escape 를 눌러도 고른 것이 남는다", async () => {
+    renderForm(["t-jo", "t-bon"]);
+    await findRemoveButton("조달청");
+
+    fireEvent.keyDown(input(), { key: "Escape" });
+
+    expect(removeButton("조달청")).toBeInTheDocument();
+    expect(removeButton("본사")).toBeInTheDocument();
+  });
+
+  test("빈 검색란에서 Backspace 를 누르면 마지막 것을 지운다", async () => {
+    renderForm(["t-jo", "t-bon"]);
+    await findRemoveButton("본사");
+
+    fireEvent.keyDown(input(), { key: "Backspace" });
+
+    expect(removeButton("본사")).not.toBeInTheDocument();
+    expect(removeButton("조달청")).toBeInTheDocument();
+  });
+});
+
 describe("AdminTable multiSelect 열", () => {
   function renderTable(rows: Record<string, unknown>[]) {
     const searchOptions = server();
