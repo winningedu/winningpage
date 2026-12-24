@@ -29,23 +29,6 @@ import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
 
-type Change = Pick<
-  Tables<"enrollment_changes">,
-  | "id"
-  | "student_id"
-  | "from_grade"
-  | "from_class_id"
-  | "from_number"
-  | "to_grade"
-  | "to_class_id"
-  | "to_number"
-  | "created_at"
->;
-type Peer = Pick<Change, "student_id" | "to_class_id">;
-
-const CHANGE_COLUMNS =
-  "id, student_id, from_grade, from_class_id, from_number, to_grade, to_class_id, to_number, created_at";
-
 const guard = consoleAuth({
   unhandledMessage: "신청 목록을 불러오지 못했습니다.",
   logLabel: "[console/enrollment-requests]",
@@ -66,12 +49,28 @@ export const enrollmentRequests = consoleFactory
 
     // 학급 읽기는 신청 목록을 기다리지 않는다. 신청 읽기의 오류가 먼저 응답이 된다.
     const classesRead = startEarly(loadClassIndex(admin, actor.tenantId));
-    const { items: changes, total } = await readPage<Change>(
+    const { items: changes, total } = await readPage<
+      Pick<
+        Tables<"enrollment_changes">,
+        | "id"
+        | "student_id"
+        | "from_grade"
+        | "from_class_id"
+        | "from_number"
+        | "to_grade"
+        | "to_class_id"
+        | "to_number"
+        | "created_at"
+      >
+    >(
       (from, to) => {
         // scopeQuery 와 같은 범위(기관, 담임이면 도착 학급). 빌더 타입을 넘기면 타입 깊이 한계를 넘는다.
         const pending = admin
           .from("enrollment_changes")
-          .select(CHANGE_COLUMNS, { count: "exact" })
+          .select(
+            "id, student_id, from_grade, from_class_id, from_number, to_grade, to_class_id, to_number, created_at",
+            { count: "exact" },
+          )
           .eq("status", "pending")
           .eq("tenant_id", actor.tenantId);
         return (
@@ -92,6 +91,10 @@ export const enrollmentRequests = consoleFactory
       ...new Set(changes.flatMap((ch) => ch.to_class_id ?? [])),
     ];
     const hasNoClass = changes.some((ch) => ch.to_class_id === null);
+    type Peer = Pick<
+      Tables<"enrollment_changes">,
+      "student_id" | "to_class_id"
+    >;
     const [classes, classPeers, noClassPeers] = await allInOrder(
       classesRead,
       classIds.length
