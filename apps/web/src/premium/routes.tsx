@@ -2,6 +2,7 @@ import { Navigate, type RouteObject } from "react-router";
 import AccessGate from "@/premium/AccessGate";
 import Home from "@/premium/Home";
 import Materials from "@/premium/Materials";
+import Notifications from "@/premium/Notifications";
 
 // 프리미엄 사이트에 두지 않는 경로: 결제, 가격표, 이용신청, 가입, 어드민.
 const CLOSED =
@@ -38,6 +39,7 @@ export function toPremiumRoutes(routes: RouteObject[]): RouteObject[] {
       return [
         { path: "/", Component: Home },
         { path: "/premium/materials", Component: Materials },
+        { path: "/premium/notifications", Component: Notifications },
       ];
     }
 

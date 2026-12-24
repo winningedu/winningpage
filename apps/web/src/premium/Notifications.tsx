@@ -1,0 +1,50 @@
+// 알림함(NOTI-007). 받은 알림만 최신순으로 본다. 읽음, 삭제, 설정은 없다.
+
+import { formatDateTime } from "@winning/core/time/format.js";
+import { useAuth } from "@/context/AuthProvider";
+import { usePremiumNotifications } from "@/premium/api";
+
+const TITLES: Record<string, string> = {
+  "N-01": "프리미엄 회원 지정",
+  "N-03": "이용 종료 예정",
+  "N-04": "학교 안내문 등록",
+  "N-06": "리포트 자료 등록",
+  "N-07": "상담 요청",
+  "N-13": "담당 컨설턴트 변경",
+};
+
+export default function Notifications() {
+  const { session } = useAuth();
+  const { data } = usePremiumNotifications(session?.user.id, 1);
+
+  return (
+    <main className="min-h-screen bg-[#f6f8fb] pt-16">
+      <div className="mx-auto max-w-180 space-y-4 px-5 py-10">
+        <h1 className="text-xl font-bold text-[#0f1e4a]">알림함</h1>
+        {!data ? (
+          <p>불러오는 중이에요</p>
+        ) : (
+          <>
+            <p className="text-sm text-[#4b5565]">받은 알림 {data.total}건</p>
+            <ul className="space-y-3">
+              {data.items.map((item) => (
+                <li
+                  key={item.id}
+                  className="space-y-1 rounded-[1.25rem] bg-white p-5 shadow-sm"
+                >
+                  <p className="font-bold text-[#0f1e4a]">
+                    {TITLES[item.notificationId]}
+                  </p>
+                  <p className="text-sm text-[#4b5565]">{item.content}</p>
+                  <p className="text-xs text-[#4b5565]">
+                    {formatDateTime(item.createdAt)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </main>
+  );
+}

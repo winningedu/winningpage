@@ -5,6 +5,7 @@ import {
   premiumAccessSchema,
   premiumConsultRequestSchema,
 } from "@winning/shared/premium/access.js";
+import { premiumNotificationListSchema } from "@winning/shared/premium/notification.js";
 import { api } from "@/lib/http/client";
 import { idempotencyKey } from "@/lib/http/idempotency";
 
@@ -13,6 +14,20 @@ export function usePremiumAccess(userId: string | undefined) {
     queryKey: ["premium", "access", userId],
     queryFn: ({ signal }) =>
       api.get("premium/access", { signal }).json(premiumAccessSchema),
+    enabled: !!userId,
+  });
+}
+
+export function usePremiumNotifications(
+  userId: string | undefined,
+  page: number,
+) {
+  return useQuery({
+    queryKey: ["premium", "notifications", userId, page],
+    queryFn: ({ signal }) =>
+      api
+        .get(`premium/notifications?page=${page}`, { signal })
+        .json(premiumNotificationListSchema),
     enabled: !!userId,
   });
 }
