@@ -365,7 +365,7 @@ describe("W9 개인종합코칭 기본", () => {
       await screen.findByRole("heading", { level: 1, name: "개인종합코칭" }),
     ).toBeTruthy();
     expect(
-      screen.getByText("6종 서비스 데이터를 한 화면에 모아 상담에 활용합니다"),
+      screen.getByText("6종 서비스 데이터를 한 화면에 모아 상담에 활용해요"),
     ).toBeTruthy();
     expect(await screen.findByText("2학년 3반 1번")).toBeTruthy();
     expect(screen.getByText("종합 코칭 신호: 주의")).toBeTruthy();
@@ -376,6 +376,17 @@ describe("W9 개인종합코칭 기본", () => {
     expect(screen.getByText("담임 선생님 박지훈")).toBeTruthy();
     expect(screen.getByText("유형 F1 연결 보강")).toBeTruthy();
     expect(router.state.location.search).toBe("?studentId=s1");
+  });
+
+  it("프리미엄 기관의 학생 카드는 프리미엄 컨설턴트를 보인다", async () => {
+    stubPage(
+      {},
+      { ...homeroomMe, tenant: { ...homeroomMe.tenant, isPremium: true } },
+    );
+
+    renderRoutes(routes, "/teacher/coaching");
+
+    expect(await screen.findByText("프리미엄 컨설턴트 박지훈")).toBeTruthy();
   });
 
   it("학생 카드에 최근 접속을 한국 날짜 월.일로 보이고 기록이 없으면 보이지 않는다", async () => {
@@ -390,6 +401,23 @@ describe("W9 개인종합코칭 기본", () => {
     renderRoutes(routes, "/teacher/coaching");
     await screen.findByText("2학년 3반 1번");
     expect(screen.queryByText(/최근 접속/)).toBeNull();
+  });
+
+  it("프리미엄 기관은 5대 역량의 보완 문구도 프리미엄 컨설턴트로 적는다", async () => {
+    stubPage(
+      {},
+      { ...homeroomMe, tenant: { ...homeroomMe.tenant, isPremium: true } },
+    );
+
+    renderRoutes(routes, "/teacher/coaching?studentId=s1");
+
+    const competencies = await screen.findByRole("list", {
+      name: "대학 평가 5대 역량",
+    });
+    expect(
+      within(competencies).getByText("프리미엄 컨설턴트 관찰로 보완"),
+    ).toBeTruthy();
+    expect(within(competencies).queryByText(/담임 선생님/)).toBeNull();
   });
 
   it("한줄 진단과 5대 역량과 6축 상태를 보여 준다", async () => {

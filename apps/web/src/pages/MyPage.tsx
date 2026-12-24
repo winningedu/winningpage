@@ -192,7 +192,8 @@ export default function MyPage() {
 
       {/* 시안 지시 — "카카오톡 상담하기 버튼은 마이페이지에서 오른쪽 하단에
           항상 뜨게 해주세요!"(3656:362) */}
-      <KakaoConsultButton />
+      {/* 프리미엄 사이트의 문의 단추는 학부모에게만 보인다(NOTI-006). */}
+      {(!site.features.premiumSite || isParent) && <KakaoConsultButton />}
     </main>
   );
 }

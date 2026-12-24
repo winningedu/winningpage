@@ -11,10 +11,7 @@ import {
   primaryClass,
 } from "@/pages/console/classLabel";
 import { findMenuItem, menuFor, menuLabel } from "@/pages/console/menu";
-import {
-  ADMIN_ROLE_LABEL,
-  HOMEROOM_ROLE_LABEL,
-} from "@/pages/console/roleLabel";
+import { ADMIN_ROLE_LABEL, homeroomRoleLabel } from "@/pages/console/roleLabel";
 import TenantSwitcher from "@/pages/console/TenantSwitcher";
 
 interface ConsoleNavProps {
@@ -30,8 +27,9 @@ function TeacherCard({ me }: { me: ConsoleMe }) {
     gradeLabel(g, isAcademyOrg(me.tenant.orgType));
   const homeroom = me.kind === "homeroom";
   const primary = primaryClass(me.classes);
+  const homeroomLabel = homeroomRoleLabel(me.tenant.isPremium);
   const roleChip = homeroom
-    ? HOMEROOM_ROLE_LABEL
+    ? homeroomLabel
     : me.kind === "school_admin"
       ? ADMIN_ROLE_LABEL
       : "본사 대행";
@@ -55,7 +53,7 @@ function TeacherCard({ me }: { me: ConsoleMe }) {
         <Chip tone="Info">{roleChip}</Chip>
         {homeroom ? (
           primary && (
-            <Chip tone="Neutral">{`${classLabel(primary, label)} 담임 선생님`}</Chip>
+            <Chip tone="Neutral">{`${classLabel(primary, label)} ${homeroomLabel}`}</Chip>
           )
         ) : (
           <Chip tone="Neutral">전체 관리 권한</Chip>

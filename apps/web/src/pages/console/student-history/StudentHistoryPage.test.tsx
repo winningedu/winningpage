@@ -620,6 +620,21 @@ describe("W13 학생 조회와 이력 탭", () => {
     expect(screen.getByText("1 / 1 페이지, 1~2번째")).toBeTruthy();
   });
 
+  it("프리미엄 기관의 안내 줄은 프리미엄 컨설턴트로 부른다", async () => {
+    stubStudents(
+      {},
+      { ...homeroomMe, tenant: { ...homeroomMe.tenant, isPremium: true } },
+    );
+
+    renderRoutes(routes, "/teacher/student-history?tab=students");
+
+    expect(
+      await screen.findByText(
+        "프리미엄 컨설턴트는 현재 반만, 전체 관리자는 전체가 보여요",
+      ),
+    ).toBeTruthy();
+  });
+
   it("전체 관리자에게는 행마다 직접 변경 버튼이 있다", async () => {
     stubStudents({}, adminMe);
 
@@ -1101,6 +1116,21 @@ describe("W13a 학년도별 이력 창", () => {
     );
   });
 
+  it("프리미엄 기관은 코칭 권한이 없는 까닭을 프리미엄 컨설턴트로 알린다", async () => {
+    stubStudents(
+      { [HISTORY_DIALOG]: { body: historyBody({ canOpenCoaching: false }) } },
+      { ...homeroomMe, tenant: { ...homeroomMe.tenant, isPremium: true } },
+    );
+    renderRoutes(routes, "/teacher/student-history?tab=students");
+    const dialog = await openHistory();
+
+    expect(
+      await within(dialog).findByText(
+        "현재 프리미엄 컨설턴트와 전체 관리자만 열람할 수 있어요.",
+      ),
+    ).toBeTruthy();
+  });
+
   it("이력을 읽지 못하면 다시 시도 안내를 보인다", async () => {
     stubStudents({ [HISTORY_DIALOG]: { status: 500, body: {} } });
     renderRoutes(routes, "/teacher/student-history?tab=students");
@@ -1132,7 +1162,12 @@ describe("W13a 학년도별 이력 창", () => {
 
     expect(
       await within(dialog).findByText(
-        "이 학생의 코칭 화면을 열람할 권한이 없습니다.",
+        "이 학생의 코칭 화면을 열람할 권한이 없어요.",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(dialog).getByText(
+        "현재 담임 선생님과 전체 관리자만 열람할 수 있어요.",
       ),
     ).toBeTruthy();
     expect(within(dialog).getByText("2025")).toBeTruthy();
