@@ -48,6 +48,7 @@ import {
   deleteLinkByUser,
   findKakaoIdByUser,
 } from "#api/_lib/auth/kakao/links.js";
+import { retryOnDeadlock } from "#api/_lib/db/retryOnDeadlock.js";
 import { publicFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { publicRoute } from "#api/_lib/hono/public.js";
@@ -148,9 +149,8 @@ export const deleteAccount = publicFactory
       );
     }
 
-    const { data: rpcMode, error: rpcError } = await supabaseAdmin.rpc(
-      "fn_delete_account",
-      { p_user_id: userId },
+    const { data: rpcMode, error: rpcError } = await retryOnDeadlock(() =>
+      supabaseAdmin.rpc("fn_delete_account", { p_user_id: userId }),
     );
 
     if (rpcError) {
