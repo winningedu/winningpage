@@ -1,10 +1,12 @@
 // W9a 서비스 상세 창. 한 번에 하나만 뜬다(결정 39). 닫기, ESC, 바깥 클릭으로 닫히고 화면을 떠나면 사라진다.
 // 서버가 준 지표, 표, 상담 포인트를 그대로 그리고, 리포트 보기(W9b)는 이 창 위에 덮어 연다.
 
+import { COACHING_ERROR } from "@winning/shared/console/contract.js";
 import { useState } from "react";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
+import { ApiError } from "@/lib/http/client";
 import ReportViewer from "@/pages/console/coaching/ReportViewer";
 import type {
   ListedRow,
@@ -185,6 +187,9 @@ export default function ServiceWindow({
   const detail = useServiceDetail(studentId, service);
   const [report, setReport] = useState<OpenedReport | null>(null);
   const d = detail.data;
+  const notUsed =
+    detail.error instanceof ApiError &&
+    detail.error.code === COACHING_ERROR.SERVICE_NOT_USED;
 
   return (
     <>
@@ -204,7 +209,12 @@ export default function ServiceWindow({
           {detail.isPending && (
             <p className="text-app-body text-ink-sub">불러오는 중</p>
           )}
-          {detail.isError && (
+          {notUsed && (
+            <p className="text-app-body text-ink-sub">
+              아직 작성한 내용이 없어요
+            </p>
+          )}
+          {detail.isError && !notUsed && (
             <p className="text-app-body text-ink-danger">
               서비스 상세를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요
             </p>
