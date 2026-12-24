@@ -49,7 +49,12 @@ const KIM = {
   created_at: "2026-01-01T00:00:00Z",
 };
 
-const log = (id: number, template_key: string, status = "failed") => ({
+const log = (
+  id: number,
+  template_key: string,
+  status = "failed",
+  can_resend = status === "failed",
+) => ({
   id,
   template_key,
   channel: "알림톡",
@@ -57,6 +62,7 @@ const log = (id: number, template_key: string, status = "failed") => ({
   message: `본문 ${id}`,
   status,
   provider_message: null,
+  can_resend,
   sent_at: "2026-12-20T00:00:00Z",
 });
 const HISTORY = [log(1, "premiumReport")];
@@ -100,15 +106,15 @@ const historyCalls = () =>
     (call) => call[0] === "admin/members/p-student/messages",
   );
 
-test("실패한 프리미엄 발송 행에만 재발송 버튼이 있다", async () => {
+test("서버가 다시 보낼 수 있다고 한 행에만 재발송 버튼이 있다", async () => {
   routeApi(http.get, {
     "admin/members": { items: [KIM] },
     "admin/members/p-student": KIM,
     "admin/members/p-student/messages": {
       items: [
         log(1, "premiumReport"),
-        log(2, "premiumReport", "sent"),
-        log(3, "manualMessage"),
+        log(2, "premiumReport", "failed", false),
+        log(3, "manualMessage", "failed", false),
       ],
     },
   });

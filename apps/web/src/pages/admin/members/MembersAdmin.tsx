@@ -1737,17 +1737,15 @@ function MessagePane({
                         갔을 수 있음
                       </span>
                     )}
-                    {canEdit &&
-                      row.status === "failed" &&
-                      row.template_key.startsWith("premium") && (
-                        <ActionButton
-                          variant="light"
-                          onClick={() => onResend(row)}
-                          disabled={resending}
-                        >
-                          {resending ? "재발송 중..." : "재발송"}
-                        </ActionButton>
-                      )}
+                    {canEdit && row.can_resend && (
+                      <ActionButton
+                        variant="light"
+                        onClick={() => onResend(row)}
+                        disabled={resending}
+                      >
+                        {resending ? "재발송 중..." : "재발송"}
+                      </ActionButton>
+                    )}
                   </TableCell>
                 </TableRow>
               ))

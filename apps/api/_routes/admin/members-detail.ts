@@ -67,7 +67,10 @@ import {
   withTenantName,
 } from "#api/_lib/members/member.js";
 import { TIMEOUT_MESSAGE } from "#api/_lib/messaging/alimtalkSend.js";
-import { resendPremiumNotification } from "#api/_lib/premium/notify.js";
+import {
+  canResend,
+  resendPremiumNotification,
+} from "#api/_lib/premium/notify.js";
 import { siteConfig } from "#api/_lib/site.js";
 
 type Counterpart = NonNullable<MemberLinks["items"][number]["profile"]>;
@@ -422,16 +425,18 @@ export const membersDetail = adminFactory
         db
           .from("alimtalk_send_logs")
           .select(
-            "id, template_key, channel, subject, message, status, provider_message, sent_at",
+            "id, template_key, channel, subject, message, status, provider_message, sent_at, dedupe_key",
           )
           .eq("profile_id", id)
           .order("sent_at", { ascending: false })
           .limit(MEMBER_MESSAGES_LIMIT),
       );
       if (error) throw new Error("alimtalk_send_logs read failed");
-      const items = (data ?? []).map((row) => ({
+      const logs = data ?? [];
+      const items = logs.map(({ dedupe_key, ...row }) => ({
         ...row,
         maybe_delivered: row.provider_message === TIMEOUT_MESSAGE,
+        can_resend: canResend({ ...row, dedupe_key }, logs),
       }));
       return c.json({ items } satisfies MemberMessages);
     },
