@@ -172,6 +172,20 @@ describe("vercel.json rewrite", () => {
     expect(misrouted).toEqual([]);
   });
 
+  test("자료함 경로는 catch-all 이 아니라 제 도메인 줄로 간다", () => {
+    const paths = routePaths
+      .filter((pattern) => /^\/api\/(console|premium)\/materials/.test(pattern))
+      .map(samplePath);
+    expect(paths.length).toBeGreaterThan(0);
+    const catchAll = apiRewrites.at(-1);
+    expect(
+      paths.filter(
+        (url) =>
+          apiRewrites.find(({ pattern }) => pattern.test(url)) === catchAll,
+      ),
+    ).toEqual([]);
+  });
+
   test("콘솔 학습진단 PDF 는 Chromium 을 따로 쓰는 report-pdf 진입 함수로 가고 점 구간은 걸리지 않는다", () => {
     expect({
       pdf: destinationOf("/api/console/coaching/report-pdf"),
