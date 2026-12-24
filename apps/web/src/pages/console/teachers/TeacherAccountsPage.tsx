@@ -183,7 +183,7 @@ export default function TeacherAccountsPage() {
     <>
       <PageHeader
         title="선생님 계정 관리"
-        subtitle={`${homeroomLabel}${isPremium ? "와" : "과"} 전체 관리자의 로그인 아이디를 발급하고 관리합니다`}
+        subtitle={`${homeroomLabel}${isPremium ? "와" : "과"} 전체 관리자의 로그인 아이디를 발급하고 관리해요`}
         actions={
           <Button
             type="button"

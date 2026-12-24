@@ -539,6 +539,9 @@ describe("MyServicesTab 만료일 표시", () => {
     );
 
     expect(await screen.findByText(/\(2098\.12\.31까지\)/)).toBeInTheDocument();
+    expect(
+      screen.getByText("먼저 만료되는 회차부터 자동으로 사용돼요."),
+    ).toBeInTheDocument();
   });
 });
 
@@ -570,6 +573,9 @@ describe("MyServicesTab 프리미엄 사이트(COM-019)", () => {
 
     await screen.findByText("위닝 학습진단");
     expect(container.querySelector('a[href^="/pricing"]')).toBeNull();
+    expect(
+      screen.getByText("리포트를 준비하고 있어요. 잠시 후 다시 확인해 주세요."),
+    ).toBeInTheDocument();
   });
 });
 

@@ -381,12 +381,12 @@ function aggregateByProgramKey(
 
 // 학습진단 재검사 문구 — SurveyStepShell 진입 게이트 alert(QA 행 27 안내문)와 톤을 맞춘다.
 const DIAGNOSIS_RETAKE_BLOCKED_REASON =
-  "1회 이용권을 모두 사용했습니다. 이용권을 구매하시면 다시 이용하실 수 있습니다.";
+  "1회 이용권을 모두 사용했어요. 이용권을 구매하시면 다시 이용하실 수 있어요.";
 
 // 영속 리포트(diagnosis_reports) 조회 전 또는 결측(과거 데이터·조회 실패)일 때의 안내 —
 // DIAGNOSIS_RETAKE_BLOCKED_REASON과 같은 톤(ServiceCard.tsx의 disabledReason 표시 자리 공유).
 const DIAGNOSIS_REPORT_UNAVAILABLE_REASON =
-  "리포트를 준비하고 있습니다. 잠시 후 다시 확인해 주세요.";
+  "리포트를 준비하고 있어요. 잠시 후 다시 확인해 주세요.";
 
 // "결과 리포트 보기" 대상(QA 2026-11-26 6-1): 1건이면 그 리포트, 2건 이상이면 학생
 // 본인 목록(/mypage/report/diagnosis), 없으면 null.
@@ -756,7 +756,7 @@ function ServiceValidityDetailModal({
         </div>
         {isSessionType && (
           <p className="mt-4 pb-2 text-[0.8125rem] leading-relaxed text-ink-sub">
-            먼저 만료되는 회차부터 자동 사용됩니다.
+            먼저 만료되는 회차부터 자동으로 사용돼요.
           </p>
         )}
       </ScrollArea>

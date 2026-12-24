@@ -365,7 +365,7 @@ describe("W9 개인종합코칭 기본", () => {
       await screen.findByRole("heading", { level: 1, name: "개인종합코칭" }),
     ).toBeTruthy();
     expect(
-      screen.getByText("6종 서비스 데이터를 한 화면에 모아 상담에 활용합니다"),
+      screen.getByText("6종 서비스 데이터를 한 화면에 모아 상담에 활용해요"),
     ).toBeTruthy();
     expect(await screen.findByText("2학년 3반 1번")).toBeTruthy();
     expect(screen.getByText("종합 코칭 신호: 주의")).toBeTruthy();

@@ -200,7 +200,7 @@ describe("W16 프리미엄 기관", () => {
     expect(within(park).getByText("프리미엄 컨설턴트")).toBeTruthy();
     expect(
       screen.getByText(
-        "프리미엄 컨설턴트와 전체 관리자의 로그인 아이디를 발급하고 관리합니다",
+        "프리미엄 컨설턴트와 전체 관리자의 로그인 아이디를 발급하고 관리해요",
       ),
     ).toBeTruthy();
   });

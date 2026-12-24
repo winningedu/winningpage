@@ -416,7 +416,7 @@ export default function CoachingPage() {
     <>
       <PageHeader
         title="개인종합코칭"
-        subtitle="6종 서비스 데이터를 한 화면에 모아 상담에 활용합니다"
+        subtitle="6종 서비스 데이터를 한 화면에 모아 상담에 활용해요"
         actions={
           <Button
             type="button"
