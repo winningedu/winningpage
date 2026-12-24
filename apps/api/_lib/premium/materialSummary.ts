@@ -5,7 +5,7 @@ import { PREMIUM_ITEMS } from "@winning/shared/premium/items.js";
 import type { PremiumMaterialSummary } from "@winning/shared/premium/rounds.js";
 import { mustRead } from "#api/_lib/db/must.js";
 
-interface RoundRow {
+interface RoundWithMaterials {
   id: string;
   item: string;
   round: number;
@@ -20,7 +20,7 @@ export async function readMaterialSummary(
   studentId: string,
   schoolYear: number,
 ): Promise<PremiumMaterialSummary> {
-  const rows = await mustRead<RoundRow[]>(
+  const rows = await mustRead<RoundWithMaterials[]>(
     db
       .from("premium_rounds")
       .select(
