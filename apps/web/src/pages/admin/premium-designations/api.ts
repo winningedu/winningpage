@@ -19,6 +19,7 @@ import {
 } from "@winning/shared/premium/designation.js";
 import type { z } from "zod";
 import { api } from "@/lib/http/client";
+import { isVersionConflict } from "@/pages/admin/premium-designations/conflict";
 
 const BASE = "admin/premium-designations";
 
@@ -104,8 +105,10 @@ export function useUpdateDesignation(id: string) {
   return useMutation({
     mutationFn: (body: z.input<typeof designationUpdateSchema>) =>
       api.put(`${BASE}/${id}`, { json: body }).json(designationUpdatedSchema),
-    onSettled: () =>
-      client.invalidateQueries({ queryKey: designationKeys.all }),
+    onSettled: (_data, error) => {
+      if (error && !isVersionConflict(error)) return;
+      return client.invalidateQueries({ queryKey: designationKeys.all });
+    },
   });
 }
 

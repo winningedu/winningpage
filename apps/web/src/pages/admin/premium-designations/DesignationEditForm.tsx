@@ -4,6 +4,7 @@ import {
   useStudentParents,
   useUpdateDesignation,
 } from "@/pages/admin/premium-designations/api";
+import { isVersionConflict } from "@/pages/admin/premium-designations/conflict";
 import TermFields from "@/pages/admin/premium-designations/TermFields";
 import {
   isTermComplete,
@@ -58,7 +59,7 @@ export default function DesignationEditForm({
         onError: (error) => {
           toastError(problemDetail(error, "저장하지 못했습니다."));
           // 다른 사람이 먼저 바꿨으면 낡은 입력을 버리고 최신 값을 보여 준다.
-          if ("status" in error && error.status === 409) onClose();
+          if (isVersionConflict(error)) onClose();
         },
       },
     );
