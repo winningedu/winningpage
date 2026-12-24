@@ -1,0 +1,9 @@
+// 프리미엄 회원 판정 계약(GET /api/premium/access). 화면은 이 값으로 안내 화면을 고른다.
+
+import { z } from "zod";
+
+export type PremiumAccess = z.output<typeof premiumAccessSchema>;
+
+export const premiumAccessSchema = z.object({
+  status: z.enum(["member", "not_member"]),
+});

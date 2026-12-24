@@ -121,6 +121,10 @@
       "destination": "/api/app"
     },
     {
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))premium/access/?)",
+      "destination": "/api/app"
+    },
+    {
       "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))student-profile(?:/(?:name|promote))?/?)",
       "destination": "/api/app"
     },
