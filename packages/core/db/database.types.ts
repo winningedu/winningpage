@@ -11829,6 +11829,68 @@ export type Database = {
           order_name: string;
         }[];
       };
+      fn_premium_audit: {
+        Args: {
+          p_action: string;
+          p_actor: string;
+          p_after: Json;
+          p_before: Json;
+          p_designation: Omit<
+            Database["public"]["Tables"]["premium_designations"]["Row"],
+            Database["public"]["Tables"]["premium_designations"]["ComputedFields"]
+          >;
+          p_ip: string;
+        };
+        Returns: undefined;
+      };
+      fn_premium_designate: {
+        Args: {
+          p_actor: string;
+          p_birth_date: string;
+          p_class: string;
+          p_contract_parent: string;
+          p_end: string;
+          p_grade: string;
+          p_ip: string;
+          p_parent_share_consent: boolean;
+          p_phone: string;
+          p_start: string;
+          p_student: string;
+          p_tenant: string;
+          p_time_zone: string;
+          p_under14_consent: boolean;
+        };
+        Returns: string;
+      };
+      fn_premium_release: {
+        Args: {
+          p_actor: string;
+          p_designation: string;
+          p_ip: string;
+          p_version: number;
+        };
+        Returns: {
+          class_needed: boolean;
+          restore_error: string;
+        }[];
+      };
+      fn_premium_update: {
+        Args: {
+          p_actor: string;
+          p_birth_date: string;
+          p_contract_parent: string;
+          p_designation: string;
+          p_end: string;
+          p_ip: string;
+          p_parent_share_consent: boolean;
+          p_phone: string;
+          p_start: string;
+          p_time_zone: string;
+          p_under14_consent: boolean;
+          p_version: number;
+        };
+        Returns: number;
+      };
       fn_product_entitlement_terms: {
         Args: { p_product_id: string };
         Returns: Json;

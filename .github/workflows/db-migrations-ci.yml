@@ -149,6 +149,8 @@ jobs:
             psql "$db_url" -v ON_ERROR_STOP=1 -f "$f"
             echo "::endgroup::"
           done
+          # 두 접속이 필요한 동시성 검사. 행을 커밋하므로 SQL 검사 뒤에 돌린다.
+          bash scripts/premium-concurrency.spec.sh psql "$db_url"
 
       # 재생한 로컬 DB 의 실제 ACL 로 검사한다. allowlist 밖의 public SECURITY DEFINER 함수나
       # uuid 인자를 받는 함수를 anon 이 실행할 수 있으면 실패한다. 새 함수는 default
