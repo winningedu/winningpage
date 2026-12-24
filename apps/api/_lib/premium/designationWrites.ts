@@ -3,12 +3,17 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
   DesignationCreated,
+  DesignationReleased,
   DesignationUpdated,
   designationCreateSchema,
   designationUpdateSchema,
 } from "@winning/shared/premium/designation.js";
 import type { z } from "zod";
-import { designationProblem } from "#api/_lib/premium/designationErrors.js";
+import { retryOnDeadlock } from "#api/_lib/db/retryOnDeadlock.js";
+import {
+  designationProblem,
+  restoreReason,
+} from "#api/_lib/premium/designationErrors.js";
 
 /** 감사 로그에 남길 작업자. */
 export interface Actor {
@@ -63,4 +68,31 @@ export async function updateDesignation(
   });
   if (error) throw designationProblem(error);
   return { version: data };
+}
+
+export async function releaseDesignation(
+  db: SupabaseClient,
+  actor: Actor,
+  id: string,
+  version: number,
+): Promise<DesignationReleased> {
+  const { data, error } = await retryOnDeadlock(() =>
+    db.rpc("fn_premium_release", {
+      p_actor: actor.userId,
+      p_ip: actor.ip,
+      p_designation: id,
+      p_version: version,
+    }),
+  );
+  if (error) throw designationProblem(error);
+  const [result] = data as {
+    restore_error: string | null;
+    class_needed: boolean;
+  }[];
+  if (!result) throw new Error("premium release returned no row");
+  return {
+    restoreError: result.restore_error,
+    restoreReason: restoreReason(result.restore_error),
+    classNeeded: result.class_needed,
+  };
 }

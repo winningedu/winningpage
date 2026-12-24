@@ -8,11 +8,13 @@ import {
   type DesignationDetail,
   type DesignationList,
   type DesignationParentList,
+  type DesignationReleased,
   type DesignationStudentList,
   type DesignationUpdated,
   designationCreateSchema,
   designationIdParams,
   designationListQuery,
+  designationReleaseSchema,
   designationStudentParams,
   designationStudentQuery,
   designationUpdateSchema,
@@ -37,6 +39,7 @@ import {
 import {
   type Actor,
   designate,
+  releaseDesignation,
   updateDesignation,
 } from "#api/_lib/premium/designationWrites.js";
 
@@ -94,6 +97,13 @@ const updateGuard = admin({
   audit: false,
   unhandledMessage: "저장하지 못했습니다.",
   logLabel: "[admin/premium-designations/update]",
+});
+
+const releaseGuard = admin({
+  permission,
+  audit: false,
+  unhandledMessage: "해제하지 못했습니다.",
+  logLabel: "[admin/premium-designations/id/release]",
 });
 
 export const premiumDesignations = adminFactory
@@ -178,6 +188,22 @@ export const premiumDesignations = adminFactory
       ),
   )
   .all("/:id", methodNotAllowed("GET", "PUT"))
+  .post(
+    "/:id/release",
+    releaseGuard,
+    validate("param", designationIdParams),
+    validate("json", designationReleaseSchema),
+    async (c) =>
+      c.json(
+        (await releaseDesignation(
+          c.var.supabaseAdmin,
+          actorOf(c),
+          c.req.valid("param").id,
+          c.req.valid("json").version,
+        )) satisfies DesignationReleased,
+      ),
+  )
+  .all("/:id/release", methodNotAllowed("POST"))
   .get(
     "/:id/contact",
     contactGuard,

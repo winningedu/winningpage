@@ -20,6 +20,8 @@ export type DesignationCreated = z.output<typeof designationCreatedSchema>;
 
 export type DesignationUpdated = z.output<typeof designationUpdatedSchema>;
 
+export type DesignationReleased = z.output<typeof designationReleasedSchema>;
+
 export const designationListQuery = z.object({ page: pageParam });
 
 /** GET /students. 검색어가 비면 빈 목록이다. 앞의 20명만 주고 total 은 전체 수다. */
@@ -89,6 +91,15 @@ export const designationUpdateSchema = z
   .refine(endsAfterStart, END_BEFORE_START);
 
 export const designationUpdatedSchema = z.object({ version: z.number() });
+
+/** POST /:id/release. 해제 자체는 늘 끝나고 이전 소속으로 되돌리기만 거절될 수 있다. */
+export const designationReleaseSchema = z.object({ version: z.int() });
+
+export const designationReleasedSchema = z.object({
+  restoreError: z.string().nullable(),
+  restoreReason: z.string().nullable(),
+  classNeeded: z.boolean(),
+});
 
 /** 경로 :id 가 학생 uuid 인 라우트. */
 export const designationStudentParams = z.object({ id: z.guid() });
