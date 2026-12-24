@@ -8,6 +8,7 @@ interface TermFieldsProps {
   form: TermForm;
   onChange: (patch: Partial<TermForm>) => void;
   parents: DesignationParentList["items"];
+  parentsFailed: boolean;
   // 닫힌 지정은 계약 학부모와 선택 동의만 바꿀 수 있다.
   closed?: boolean;
 }
@@ -16,6 +17,7 @@ export default function TermFields({
   form,
   onChange,
   parents,
+  parentsFailed,
   closed = false,
 }: TermFieldsProps) {
   const date = (key: "startDate" | "endDate" | "birthDate", label: string) => (
@@ -75,6 +77,11 @@ export default function TermFields({
           ))}
         </Select>
       </Field>
+      {parentsFailed ? (
+        <p role="alert" className="text-destructive text-sm md:col-span-2">
+          학부모를 불러오지 못했습니다.
+        </p>
+      ) : null}
       <Toggle
         label="14세 미만 서면 동의 확인"
         checked={form.under14Consent}
