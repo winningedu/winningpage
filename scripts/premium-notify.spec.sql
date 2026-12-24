@@ -244,6 +244,15 @@ select pg_temp.expect('받는 사람이 다르면 다른 행', pg_temp.notify('m
 select pg_temp.expect('지정된 적 없는 학생은 쓰지 않는다', pg_temp.notify('s2', 's2') is null, true);
 select pg_temp.expect('지정된 적 없는 학생의 행 없음', pg_temp.notes('N-06', 's2'), '');
 
+update public.profiles set is_active = false where id = pg_temp.id('mom');
+select pg_temp.expect('탈퇴한 받는 사람에게는 쓰지 않는다',
+  public.fn_premium_notify('N-06', 'evt-2', pg_temp.id('s1'), pg_temp.id('mom'), '자료') is null, true);
+update public.profiles set is_active = true where id = pg_temp.id('mom');
+update public.profiles set is_active = false where id = pg_temp.id('s1');
+select pg_temp.expect('탈퇴한 학생에 관해서는 쓰지 않는다',
+  public.fn_premium_notify('N-06', 'evt-3', pg_temp.id('s1'), pg_temp.id('mom'), '자료') is null, true);
+update public.profiles set is_active = true where id = pg_temp.id('s1');
+
 -- =====================================================================
 -- N-13 담당 변경 (ADM-007)
 -- =====================================================================
