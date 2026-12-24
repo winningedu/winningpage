@@ -229,3 +229,27 @@ describe("세션의 서비스", () => {
     },
   );
 });
+
+describe("확인하지 못한 진입", () => {
+  test("확인 쿼리가 실패하면 진입이 끝났다고 답하지 않고 500 으로 거절한다", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const db = entryDb(
+      "수행평가",
+      {},
+      {
+        fn_premium_entry_student: () => ({
+          data: null,
+          error: { message: "끊김" },
+        }),
+      },
+    );
+
+    const res = await enter("/api/performance/reports");
+
+    expect(res.body).toMatchObject({
+      status: 500,
+      code: PROBLEM_CODE.INTERNAL_ERROR,
+    });
+    expect(db.queries).toEqual([]);
+  });
+});

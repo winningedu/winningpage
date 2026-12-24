@@ -60,10 +60,16 @@ export const premiumEntry = baseFactory.createMiddleware(async (c, next) => {
 
   // 요청마다 다시 확인한다. 반 이동, 정지, 기간 끝이 바로 막혀야 해서 저장해 두지 않는다.
   const supabaseAdmin = createSupabaseAdmin();
-  const { data } = await supabaseAdmin.rpc("fn_premium_entry_student", {
-    p_session: sessionId,
-    p_consultant: consultant.userId,
-  });
+  const { data, error: checkError } = await supabaseAdmin.rpc(
+    "fn_premium_entry_student",
+    { p_session: sessionId, p_consultant: consultant.userId },
+  );
+  // 일시 오류를 진입 종료로 답하면 화면이 진입을 끝낸다.
+  if (checkError) {
+    throw new Error("진입 확인 함수를 부르지 못했습니다.", {
+      cause: checkError,
+    });
+  }
   const entry = data?.[0];
   if (!entry) throw ended();
   // 감사 기록의 서비스 이름이 실제와 같아야 해서 다른 서비스의 라우트는 거절한다.
