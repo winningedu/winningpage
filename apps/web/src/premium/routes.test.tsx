@@ -159,3 +159,17 @@ describe("프리미엄 홈과 게시판 라우트", () => {
     expect(premium.filter((p) => p.startsWith("/admin"))).toEqual([]);
   });
 });
+
+describe("본 사이트와 스쿨멘토 라우터(MTR-001)", () => {
+  it.each(["winning", "schoolmentor"])(
+    "%s 는 멘토 안내를 거는 문 없이 기존 라우트를 그대로 쓴다",
+    async (site) => {
+      vi.stubEnv("VITE_SITE", site);
+      vi.stubEnv("VITE_PREMIUM_SITE", "");
+      vi.resetModules();
+      const { allRoutes, routes } = await import("@/App");
+      expect(routes).toBe(allRoutes);
+    },
+    120_000,
+  );
+});
