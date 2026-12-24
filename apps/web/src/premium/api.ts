@@ -9,6 +9,7 @@ import {
   premiumChildrenSchema,
   premiumMyServicesSchema,
 } from "@winning/shared/premium/myServices.js";
+import { overviewSheetSchema } from "@winning/shared/premium/overview.js";
 import { api } from "@/lib/http/client";
 import { idempotencyKey } from "@/lib/http/idempotency";
 
@@ -38,6 +39,19 @@ export function usePremiumMyServices(studentId: string | undefined) {
       return api
         .get(studentId ? `${path}?studentId=${studentId}` : path, { signal })
         .json(premiumMyServicesSchema);
+    },
+  });
+}
+
+/** 학생 본인은 studentId 를 비운다. */
+export function usePremiumOverview(studentId: string | undefined) {
+  return useQuery({
+    queryKey: ["premium", "overview", studentId ?? "me"],
+    queryFn: ({ signal }) => {
+      const path = "premium/overview";
+      return api
+        .get(studentId ? `${path}?studentId=${studentId}` : path, { signal })
+        .json(overviewSheetSchema);
     },
   });
 }
