@@ -1,3 +1,5 @@
+type Extension = keyof typeof PREMIUM_MIME_BY_EXT;
+
 const MiB = 1024 * 1024;
 
 /** 저장소에 올릴 때 쓰는 확장자별 Content-Type. 버킷의 허용 목록과 같아야 한다. */
@@ -12,8 +14,6 @@ export const PREMIUM_MIME_BY_EXT = {
   doc: "application/msword",
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 } as const;
-
-type Extension = keyof typeof PREMIUM_MIME_BY_EXT;
 
 const REPORT_EXTENSIONS: readonly Extension[] = [
   "png",
