@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   rpcCalls: [] as { name: string; args: Record<string, unknown> }[],
   profileFilters: [] as [string, unknown][],
   catchAll: false,
+  productKind: "일반",
 }));
 
 vi.mock("#api/_lib/supabaseAdmin.js", () => ({
@@ -45,6 +46,7 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
                     school_year: 2026,
                     org_type: "학교",
                     is_catch_all: state.catchAll,
+                    product_kind: state.productKind,
                   }
                 : state.profileTenant
                   ? { tenant_id: state.profileTenant }
@@ -79,6 +81,7 @@ beforeEach(() => {
   state.rpcCalls = [];
   state.profileFilters = [];
   state.catchAll = false;
+  state.productKind = "일반";
 });
 
 afterEach(() => vi.unstubAllEnvs());
@@ -90,6 +93,17 @@ describe("POST /api/enrollment/self-assign", () => {
     const result = await post(BODY);
     expect(result.status).toBe(403);
     expect(result.body).toMatchObject({ code: "FORBIDDEN" });
+    expect(state.rpcCalls).toHaveLength(0);
+  });
+
+  test("프리미엄 기관 학생은 서버가 거절하고 RPC 를 부르지 않는다", async () => {
+    state.productKind = "프리미엄";
+    const result = await post(BODY);
+    expect(result.status).toBe(403);
+    expect(result.body).toMatchObject({
+      code: "FORBIDDEN",
+      detail: "위닝에듀 프리미엄 회원은 반을 직접 정할 수 없어요.",
+    });
     expect(state.rpcCalls).toHaveLength(0);
   });
 
