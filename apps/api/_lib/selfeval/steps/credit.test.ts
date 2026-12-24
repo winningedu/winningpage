@@ -23,6 +23,7 @@ vi.mock("#api/_lib/selfeval/db.js", () => ({
   reverseCredit: mocks.reverseCredit,
 }));
 
+import { nonPremiumDb } from "#api/_lib/fakeSupabase.testkit.js";
 import {
   chargeAfterSuccess,
   checkChargeGate,
@@ -32,7 +33,7 @@ import {
 } from "#api/_lib/selfeval/steps/credit.js";
 import type { SessionRow } from "#api/_lib/selfeval/types.js";
 
-const db = {} as never;
+const db = nonPremiumDb() as never;
 const row = (p: Partial<SessionRow>) =>
   ({ id: "s1", ledger_id: null, ledger_reversed_at: null, ...p }) as SessionRow;
 
@@ -72,8 +73,10 @@ describe("checkChargeGate", () => {
     );
 
     const run = checkChargeGate(db, "u", row({}));
-    await Promise.resolve();
-    expect(mocks.hasSelfevalAccess).toHaveBeenCalledTimes(1);
+    // 기간 판정 조회가 먼저 끝난 뒤 두 읽기가 시작한다. release 전이라 함께 시작했는지는 그대로 잰다.
+    await vi.waitFor(() =>
+      expect(mocks.hasSelfevalAccess).toHaveBeenCalledTimes(1),
+    );
     expect(mocks.readSelfevalQuota).toHaveBeenCalledTimes(1);
     release();
 

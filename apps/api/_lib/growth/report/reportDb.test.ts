@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { nonPremiumDb } from "#api/_lib/fakeSupabase.testkit.js";
 import {
   ADMISSION_PAGE_SIZE,
   consumeCredit,
@@ -138,7 +139,7 @@ describe("loadAdmissionRows", () => {
 
 function rpcDb(result: unknown) {
   const rpc = vi.fn(async () => ({ data: result, error: null }));
-  return { db: { rpc } as unknown as Db, rpc };
+  return { db: nonPremiumDb(rpc) as unknown as Db, rpc };
 }
 
 describe("consumeCredit 사이트 분기", () => {

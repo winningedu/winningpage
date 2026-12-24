@@ -3,6 +3,7 @@ import {
   MANUAL_ACTIVITY_LIMIT_MESSAGE,
 } from "@winning/shared/growth/manual-activity.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { nonPremiumDb } from "#api/_lib/fakeSupabase.testkit.js";
 import { ProblemError } from "#api/_lib/hono/problem.js";
 import {
   type ActivityRecordRow,
@@ -16,7 +17,7 @@ import {
 
 function rpcDb(result: unknown) {
   const rpc = vi.fn(async () => ({ data: result, error: null }));
-  return { db: { rpc } as never, rpc };
+  return { db: nonPremiumDb(rpc) as never, rpc };
 }
 
 afterEach(() => vi.unstubAllEnvs());

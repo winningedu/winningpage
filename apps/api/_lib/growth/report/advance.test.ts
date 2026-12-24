@@ -49,13 +49,14 @@ vi.mock("#api/_lib/tenantUsage.js", async (importOriginal) => ({
   checkTenantStart: mocks.checkTenantStart,
 }));
 
+import { nonPremiumDb } from "#api/_lib/fakeSupabase.testkit.js";
 import { advanceStep } from "#api/_lib/growth/report/advance.js";
 import type { ReportDbRow } from "#api/_lib/growth/report/reportDb.js";
 import type { RunStepDeps } from "#api/_lib/growth/report/runStep.js";
 import { emptyStepRecord } from "#api/_lib/growth/report/stepState.js";
 import type { StepNumber } from "#api/_lib/growth/report/types.js";
 
-const db = {} as never;
+const db = nonPremiumDb() as never;
 const deps = {
   callStructured: vi.fn(),
   now: () => "2026-10-06T00:00:00.000Z",
@@ -557,7 +558,7 @@ describe("advanceStep 계기판 기록", () => {
   const makeDb = () => {
     const insert = vi.fn(async (_rows: unknown) => ({ error: null }));
     const from = vi.fn(() => ({ insert }));
-    return { db: { from } as never, insert, from };
+    return { db: { ...nonPremiumDb(), from } as never, insert, from };
   };
 
   it("runStep 에는 계기판 필드 없이 callModel 만 넘기고 그 호출 행을 성공 뒤 한 번 내보낸다", async () => {
