@@ -241,11 +241,11 @@ export async function readDesignation(
 export async function readDesignationContact(
   db: SupabaseClient,
   id: string,
-): Promise<DesignationContact> {
-  const { phone } = await readOne<DesignationContact>(
+): Promise<{ studentId: string; phone: DesignationContact["phone"] }> {
+  const row = await readOne<DesignationContact & { student_id: string }>(
     db,
     id,
-    "phone, student:profiles!premium_designations_student_id_fkey!inner(id)",
+    "student_id, phone, student:profiles!premium_designations_student_id_fkey!inner(id)",
   );
-  return { phone };
+  return { studentId: row.student_id, phone: row.phone };
 }

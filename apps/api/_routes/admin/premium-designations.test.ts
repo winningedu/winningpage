@@ -233,6 +233,19 @@ const detailRow = (parent: unknown) =>
 describe("GET /:id 상세", () => {
   const get = () => callRoute(route("/:id"), { query: { id: ID } });
 
+  test("접근 로그의 대상은 지정 기록이 아니라 학생이다", async () => {
+    tables = { premium_designations: rows(detailRow(null)) };
+    setup("view");
+    await get();
+    await vi.waitFor(() =>
+      expect(
+        queriesOn(fake, "admin_access_logs").flatMap((q) =>
+          callsOf(q, "insert").map((call) => call.args[0]),
+        ),
+      ).toEqual([expect.objectContaining({ target_id: STUDENT_ID })]),
+    );
+  });
+
   test("휴대폰은 가리고 계약 학부모와 동의를 싣는다", async () => {
     tables = {
       premium_designations: rows(
@@ -274,7 +287,12 @@ describe("GET /:id 상세", () => {
   });
 
   test("수정 화면이 쓰는 원본 휴대폰은 열람 기록을 남기고 준다", async () => {
-    tables = { premium_designations: rows({ phone: "010-1234-5678" }) };
+    tables = {
+      premium_designations: rows({
+        student_id: STUDENT_ID,
+        phone: "010-1234-5678",
+      }),
+    };
     setup("view");
     const res = await callRoute(route("/:id/contact"), { query: { id: ID } });
     expect(res.body).toEqual({ phone: "010-1234-5678" });
@@ -284,7 +302,12 @@ describe("GET /:id 상세", () => {
       ).toContainEqual(
         expect.objectContaining({
           method: "insert",
-          args: [expect.objectContaining({ action: "unmask" })],
+          args: [
+            expect.objectContaining({
+              action: "unmask",
+              target_id: STUDENT_ID,
+            }),
+          ],
         }),
       ),
     );
