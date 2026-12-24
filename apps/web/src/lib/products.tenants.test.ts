@@ -1,10 +1,16 @@
 // @vitest-environment jsdom
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   session: null as null | { user: { id: string } },
+  // AuthProvider 밖이면 null 이다.
+  auth: null as null | { user: { id: string } | null; isReady: boolean },
+}));
+
+vi.mock("@/context/AuthProvider", () => ({
+  useAuthOptional: () => mocks.auth,
 }));
 
 vi.mock("@/lib/http/client", async (importOriginal) => ({
@@ -25,6 +31,7 @@ import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 beforeEach(() => {
   mocks.get.mockReset();
   mocks.session = null;
+  mocks.auth = null;
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 
@@ -56,6 +63,36 @@ describe("useMatchedTenantIds", () => {
       searchParams: { studentProfileId: "sp-1" },
       signal: expect.any(AbortSignal),
     });
+  });
+
+  it("로그인 확인이 끝나기 전에는 조회하지 않고 확정하지 않는다", async () => {
+    mocks.auth = { user: null, isReady: false };
+    mocks.session = { user: { id: "u1" } };
+    const { result } = renderHook(() => useMatchedTenantIds(), {
+      wrapper: QueryTestProvider,
+    });
+    await act(async () => {});
+    expect(mocks.get).not.toHaveBeenCalled();
+    expect(result.current.loaded).toBe(false);
+    expect(result.current.isGeneralCustomer).toBe(false);
+  });
+
+  it("방문자가 회원으로 바뀌면 다시 조회한다", async () => {
+    mocks.auth = { user: null, isReady: true };
+    const { result, rerender } = renderHook(() => useMatchedTenantIds(), {
+      wrapper: QueryTestProvider,
+    });
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    expect(result.current.isGeneralCustomer).toBe(true);
+
+    mocks.auth = { user: { id: "u1" }, isReady: true };
+    mocks.session = { user: { id: "u1" } };
+    mocks.get.mockReturnValue({
+      json: async () => ({ ids: ["t1"], isGeneralCustomer: false }),
+    });
+    rerender();
+    await waitFor(() => expect(result.current.ids).toEqual(["t1"]));
+    expect(result.current.isGeneralCustomer).toBe(false);
   });
 
   it("응답에 일반 고객 값이 없으면 거짓이다", async () => {
