@@ -34,6 +34,13 @@ interface Contact {
   phone: string | null;
 }
 
+interface Designation {
+  contract_parent_id: string | null;
+  parent_share_consent: boolean;
+  released_at: string | null;
+  end_date: string;
+}
+
 interface ConsultantChange {
   studentId: string;
   tenantId: string;
@@ -374,17 +381,20 @@ async function isConsultRecipient(db: SupabaseClient, row: Target) {
 async function mayStillReceive(db: SupabaseClient, row: Target) {
   if (row.notification_id === "N-07") return isConsultRecipient(db, row);
   const isStudent = row.recipient_id === row.student_id;
-  const designation = await readOne<{
-    contract_parent_id: string | null;
-    parent_share_consent: boolean;
-    released_at: string | null;
-  }>(
+  const designation = await readOne<Designation>(
     db,
     "premium_designations",
-    "contract_parent_id, parent_share_consent, released_at",
+    "contract_parent_id, parent_share_consent, released_at, end_date",
     row.designation_id,
   );
   if (!designation || designation.released_at) return false;
+  // 종료 예고(N-03)는 종료일이 바뀌면 지난 사건이라 다시 보내지 않는다.
+  if (
+    row.notification_id === "N-03" &&
+    row.event_key.split("_")[1] !== designation.end_date
+  ) {
+    return false;
+  }
   if (row.notification_id === "N-13" && !(await isCurrentClass(db, row))) {
     return false;
   }
