@@ -3,9 +3,16 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Tables } from "@winning/core/db/database.types.js";
 import { DEFAULT_PAGE_SIZE } from "@winning/shared/common/pagination.js";
-import type { DesignationList } from "@winning/shared/premium/designation.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
+import type {
+  DesignationContact,
+  DesignationDetail,
+  DesignationList,
+} from "@winning/shared/premium/designation.js";
 import { mustRead } from "#api/_lib/db/must.js";
 import { readPage } from "#api/_lib/db/readPage.js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
+import { maskMember } from "#api/_lib/members/mask.js";
 import { restoreReason } from "#api/_lib/premium/designationErrors.js";
 
 type Designation = Pick<
@@ -24,6 +31,14 @@ type Designation = Pick<
 interface Row extends Designation {
   student: { name: string | null; tenant_id: string | null };
   tenant: { name: string };
+}
+
+interface DetailRow extends Row {
+  phone: string | null;
+  birth_date: string | null;
+  under14_consent: boolean;
+  parent_share_consent: boolean;
+  parent: { id: string; name: string | null; is_active: boolean | null } | null;
 }
 
 interface History {
@@ -134,6 +149,30 @@ async function releaseFlags(db: SupabaseClient, rows: Row[]) {
   return flags;
 }
 
+function toItem(
+  row: Row,
+  flags: Awaited<ReturnType<typeof releaseFlags>>,
+): DesignationList["items"][number] {
+  return {
+    id: row.id,
+    studentId: row.student_id,
+    studentName: row.student.name,
+    tenantName: row.tenant.name,
+    startDate: row.start_date,
+    endDate: row.end_date,
+    timeZone: row.time_zone,
+    releasedAt: row.released_at
+      ? new Date(row.released_at).toISOString()
+      : null,
+    version: row.version,
+    ...(flags.get(row.id) ?? {
+      needsCleanup: false,
+      restoreReason: null,
+      classNeeded: false,
+    }),
+  };
+}
+
 export async function readDesignations(
   db: SupabaseClient,
   page: number,
@@ -153,25 +192,60 @@ export async function readDesignations(
     "premium designations",
   );
   const flags = await releaseFlags(db, items);
+  return { total, items: items.map((row) => toItem(row, flags)) };
+}
+
+const DETAIL_COLUMNS =
+  COLUMNS +
+  ", phone, birth_date, under14_consent, parent_share_consent, " +
+  "parent:profiles!premium_designations_contract_parent_id_fkey(id, name, is_active)";
+
+const notFound = () =>
+  new ProblemError(
+    404,
+    "지정 기록을 찾을 수 없습니다.",
+    PROBLEM_CODE.NOT_FOUND,
+  );
+
+/** 탈퇴한 학생의 기록은 없는 것으로 본다. */
+async function readOne<Item>(db: SupabaseClient, id: string, columns: string) {
+  const row = await mustRead<Item | null>(
+    db
+      .from("premium_designations")
+      .select(columns)
+      .eq("id", id)
+      .or(ACTIVE, { referencedTable: "student" })
+      .maybeSingle(),
+    "premium designation",
+  );
+  if (!row) throw notFound();
+  return row;
+}
+
+export async function readDesignation(
+  db: SupabaseClient,
+  id: string,
+): Promise<DesignationDetail> {
+  const row = await readOne<DetailRow>(db, id, DETAIL_COLUMNS);
+  const parent = row.parent?.is_active === false ? null : row.parent;
   return {
-    total,
-    items: items.map((row) => ({
-      id: row.id,
-      studentId: row.student_id,
-      studentName: row.student.name,
-      tenantName: row.tenant.name,
-      startDate: row.start_date,
-      endDate: row.end_date,
-      timeZone: row.time_zone,
-      releasedAt: row.released_at
-        ? new Date(row.released_at).toISOString()
-        : null,
-      version: row.version,
-      ...(flags.get(row.id) ?? {
-        needsCleanup: false,
-        restoreReason: null,
-        classNeeded: false,
-      }),
-    })),
+    ...toItem(row, await releaseFlags(db, [row])),
+    phone: maskMember({ phone: row.phone }).phone,
+    birthDate: row.birth_date,
+    under14Consent: row.under14_consent,
+    parentShareConsent: row.parent_share_consent,
+    contractParent: parent ? { id: parent.id, name: parent.name } : null,
   };
+}
+
+export async function readDesignationContact(
+  db: SupabaseClient,
+  id: string,
+): Promise<DesignationContact> {
+  const { phone } = await readOne<DesignationContact>(
+    db,
+    id,
+    "phone, student:profiles!premium_designations_student_id_fkey!inner(id)",
+  );
+  return { phone };
 }

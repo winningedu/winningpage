@@ -13,6 +13,9 @@ import {
   type Result,
 } from "#api/_lib/adminRoute.testkit.js";
 
+// 열람 기록까지 보려고 setup 의 감사 끄기를 되돌린다.
+vi.unmock("#api/_lib/accessLog/adminWrite.js");
+
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
 vi.mock("#api/_lib/supabaseAdmin.js", () => ({
@@ -211,5 +214,78 @@ describe("GET / 지정 목록", () => {
     const res = await callRoute(route(""));
     expect(res.body).toEqual({ items: [item(releasedItem)], total: 1 });
     expect(queriesOn(fake, "premium_designations")).toHaveLength(2);
+  });
+});
+
+const ID = "22222222-2222-4222-8222-222222222222";
+
+const detailRow = (parent: unknown) =>
+  listRow({
+    id: ID,
+    phone: "010-1234-5678",
+    birth_date: "2012-05-01",
+    under14_consent: true,
+    parent_share_consent: false,
+    parent,
+  });
+
+describe("GET /:id 상세", () => {
+  const get = () => callRoute(route("/:id"), { query: { id: ID } });
+
+  test("휴대폰은 가리고 계약 학부모와 동의를 싣는다", async () => {
+    tables = {
+      premium_designations: rows(
+        detailRow({ id: "p1", name: "박학부모", is_active: true }),
+      ),
+    };
+    setup("view");
+    const res = await get();
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      ...item({ id: ID }),
+      phone: "010-****-5678",
+      birthDate: "2012-05-01",
+      under14Consent: true,
+      parentShareConsent: false,
+      contractParent: { id: "p1", name: "박학부모" },
+    });
+  });
+
+  test("비활성 학부모는 연결된 계약 학부모로 보이지 않는다", async () => {
+    tables = {
+      premium_designations: rows(
+        detailRow({ id: "p1", name: null, is_active: false }),
+      ),
+    };
+    setup("view");
+    const res = await get();
+    expect(res.body).toMatchObject({ contractParent: null });
+  });
+
+  test("없거나 탈퇴한 학생의 지정은 404", async () => {
+    setup("view");
+    const res = await get();
+    expect(res.status).toBe(404);
+    expect(argsOf(firstQuery(fake, "premium_designations"), "or")).toEqual([
+      "is_active.is.null,is_active.eq.true",
+      { referencedTable: "student" },
+    ]);
+  });
+
+  test("수정 화면이 쓰는 원본 휴대폰은 열람 기록을 남기고 준다", async () => {
+    tables = { premium_designations: rows({ phone: "010-1234-5678" }) };
+    setup("view");
+    const res = await callRoute(route("/:id/contact"), { query: { id: ID } });
+    expect(res.body).toEqual({ phone: "010-1234-5678" });
+    await vi.waitFor(() =>
+      expect(
+        fake.queries.find((q) => q.table === "admin_access_logs")?.calls,
+      ).toContainEqual(
+        expect.objectContaining({
+          method: "insert",
+          args: [expect.objectContaining({ action: "unmask" })],
+        }),
+      ),
+    );
   });
 });
