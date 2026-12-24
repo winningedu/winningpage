@@ -1,0 +1,169 @@
+// 학생종합현황표를 만드는 함수 하나. 보는 사람(viewer)에 따라 무엇을 담을지 여기서 정한다.
+// 열람 범위와 회원 판정은 부르는 라우트가 먼저 한다. 코칭 메모는 담지 않는다.
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Tables } from "@winning/core/db/database.types.js";
+import { ymdIn } from "@winning/core/time/day.js";
+import type { OverviewSheet } from "@winning/shared/premium/overview.js";
+import { loadTenant, readAll } from "#api/_lib/console/directory.js";
+import {
+  buildGoalDays,
+  summarizeGoalWeek,
+  weekWindows,
+} from "#api/_lib/console/goalRate.js";
+import { loadStudentZones } from "#api/_lib/console/studentZone.js";
+import { doneCount } from "#api/_lib/premium/consoleColumns.js";
+import { premiumDday } from "#api/_lib/premium/dday.js";
+import { canParentView } from "#api/_lib/premium/parentView.js";
+import { loadServiceProgress } from "#api/_lib/premium/serviceProgress.js";
+
+type OverviewViewer =
+  | { kind: "consultant" }
+  | { kind: "student" }
+  | { kind: "parent"; parentId: string };
+
+interface OverviewInput {
+  studentId: string;
+  tenantId: string;
+  viewer: OverviewViewer;
+  now?: Date;
+}
+
+type GoalRecords = Parameters<typeof buildGoalDays>[1];
+type GoalSchedule = Parameters<typeof buildGoalDays>[2];
+
+type ProfileRow = Pick<Tables<"profiles">, "name" | "username">;
+type EnrollmentRow = Pick<Tables<"student_enrollments">, "grade">;
+type DesignationRow = Pick<
+  Tables<"premium_designations">,
+  "end_date" | "time_zone" | "released_at"
+>;
+
+// 학부모 판정에 넘기는 구간. 어느 시간대든 최근 7일을 덮는 날수다.
+const PARENT_SPAN_DAYS = 8;
+const DAY_MS = 86_400_000;
+
+async function loadStudyTime(
+  admin: SupabaseClient,
+  studentId: string,
+  now: Date,
+): Promise<OverviewSheet["studyTime"]> {
+  const zone = (await loadStudentZones(admin, [studentId])).get(studentId);
+  if (!zone) return null;
+  const dates = weekWindows(ymdIn(now, zone)).thisWeek;
+  const [records, [goal]] = await Promise.all([
+    readAll<GoalRecords[number]>(
+      admin,
+      "goal_daily_records",
+      "record_date, study_hours, target_ideal_hours, target_min_hours",
+      (q) => q.eq("profile_id", studentId).in("record_date", dates),
+      "record_date",
+    ),
+    readAll<{ study_schedule: GoalSchedule }>(
+      admin,
+      "goal_students",
+      "study_schedule",
+      (q) => q.eq("profile_id", studentId),
+      "profile_id",
+    ),
+  ]);
+  const goalDays = buildGoalDays(dates, records, goal?.study_schedule ?? null);
+  const { setDays, metDays } = summarizeGoalWeek(goalDays);
+  const totalHours = goalDays.reduce((sum, d) => sum + d.actual, 0);
+  return {
+    days: goalDays.map(({ date, weekday, actual }) => ({
+      date,
+      weekday,
+      hours: actual,
+    })),
+    totalHours,
+    averageHours: totalHours / dates.length,
+    metDays: setDays === 0 ? null : metDays,
+  };
+}
+
+async function loadDday(
+  admin: SupabaseClient,
+  { studentId, tenantId, viewer, now }: Required<OverviewInput>,
+): Promise<number | null> {
+  const rows = await readAll<DesignationRow>(
+    admin,
+    "premium_designations",
+    "end_date, time_zone, released_at",
+    (q) => q.eq("tenant_id", tenantId).eq("student_id", studentId),
+  );
+  const open = rows.find((row) => row.released_at === null);
+  if (!open) return null;
+  return premiumDday(
+    { endDate: open.end_date, timeZone: open.time_zone },
+    viewer.kind === "consultant" ? "consultant" : "member",
+    now,
+  );
+}
+
+async function loadStudent(
+  admin: SupabaseClient,
+  studentId: string,
+  tenantId: string,
+): Promise<OverviewSheet["student"]> {
+  const { schoolYear } = await loadTenant(admin, tenantId);
+  const [[profile], [enrollment]] = await Promise.all([
+    readAll<ProfileRow>(admin, "profiles", "name, username", (q) =>
+      q.eq("id", studentId),
+    ),
+    readAll<EnrollmentRow>(admin, "student_enrollments", "grade", (q) =>
+      q
+        .eq("tenant_id", tenantId)
+        .eq("student_id", studentId)
+        .eq("school_year", schoolYear)
+        .eq("status", "active"),
+    ),
+  ]);
+  return {
+    name: profile?.name ?? "",
+    loginId: profile?.username ?? null,
+    grade: enrollment?.grade ?? null,
+  };
+}
+
+/** 선택 동의가 없는 계약 학부모인지. 판정은 U2 의 DB 함수가 한다. */
+async function hidesRecords(
+  admin: SupabaseClient,
+  { studentId, viewer, now }: Required<OverviewInput>,
+): Promise<boolean> {
+  if (viewer.kind !== "parent") return false;
+  const from = new Date(now.getTime() - PARENT_SPAN_DAYS * DAY_MS);
+  return !(await canParentView(admin, viewer.parentId, studentId, {
+    from: from.toISOString(),
+    to: now.toISOString(),
+  }));
+}
+
+export async function buildOverviewSheet(
+  admin: SupabaseClient,
+  input: OverviewInput,
+): Promise<OverviewSheet> {
+  const request = { now: new Date(), ...input };
+  const { studentId, tenantId, now } = request;
+  const [student, dday, hidden] = await Promise.all([
+    loadStudent(admin, studentId, tenantId),
+    loadDday(admin, request),
+    hidesRecords(admin, request),
+  ]);
+  if (hidden) return { student, dday };
+  const [progress, studyTime] = await Promise.all([
+    loadServiceProgress(admin, [studentId]),
+    loadStudyTime(admin, studentId, now),
+  ]);
+  return {
+    student,
+    dday,
+    progress: {
+      doneCount: doneCount(progress, studentId),
+      services: progress.get(studentId) as NonNullable<
+        OverviewSheet["progress"]
+      >["services"],
+    },
+    studyTime,
+  };
+}
