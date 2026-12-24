@@ -376,3 +376,30 @@ describe("지난 담당 컨설턴트 변경(N-13) 재발송", () => {
     expect(kit.fetch).not.toHaveBeenCalled();
   });
 });
+
+test.each([
+  ["N-04", "premiumGuide"],
+  ["N-06", "premiumReport"],
+])(
+  "해제된 지정의 자료 알림(%s)은 학생에게도 다시 보내지 않는다",
+  async (type, templateKey) => {
+    const event = `${type}:${MEMBER_ID}:material-1`;
+    vi.stubEnv("ALIGO_TPL_PREMIUM_REPORT", "tpl-report");
+    Object.assign(logs()[0] ?? {}, {
+      template_key: templateKey,
+      dedupe_key: event,
+    });
+    Object.assign(kit.db.tables.premium_notifications?.[0] ?? {}, {
+      student_id: MEMBER_ID,
+      notification_id: type,
+      event_key: event,
+    });
+    Object.assign(designation(), {
+      phone: "01000000001",
+      released_at: "2027-02-01T00:00:00Z",
+    });
+
+    expect((await resend(1)).status).toBe(409);
+    expect(kit.fetch).not.toHaveBeenCalled();
+  },
+);
