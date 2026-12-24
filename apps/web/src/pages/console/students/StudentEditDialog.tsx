@@ -131,10 +131,16 @@ export default function StudentEditDialog({
             variant="stacked"
             label="학년"
             value={grade}
-            options={studentGradesOf(classes).map((g) => ({
-              value: g,
-              label: gradeLabel(g),
-            }))}
+            options={[
+              // 학년 없음은 처음부터 비어 있는 학생에게만. 한 번 채운 학년은 창에서 비우지 않는다.
+              ...(initial.grade === ""
+                ? [{ value: "", label: "학년 없음" }]
+                : []),
+              ...studentGradesOf(classes).map((g) => ({
+                value: g,
+                label: gradeLabel(g),
+              })),
+            ]}
             onChange={(next) => {
               setGrade(next);
               // 다학년 학급은 학생의 학년이 바뀌어도 그대로 받으므로 고른 학급과 그룹을 지우지 않는다.
