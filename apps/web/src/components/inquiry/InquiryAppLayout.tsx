@@ -10,6 +10,7 @@ import {
   useInquiryShell,
 } from "@/components/inquiry/InquiryShellContext";
 import InquirySidebar from "@/components/inquiry/InquirySidebar";
+import EntryStrip from "@/components/premium-entry/EntryStrip";
 import SiteHeader from "@/components/SiteHeader";
 import RouteLoadingOverlay from "@/components/ui/RouteLoadingOverlay";
 import { SidebarInset } from "@/components/ui/sidebar";
@@ -57,6 +58,7 @@ function InquiryShellContent() {
             steps={steps}
           />
           <SidebarInset className="min-w-0">
+            <EntryStrip />
             <AppShellSidebarTrigger />
             <RouteLoadingOverlay />
             <Outlet />

@@ -3,6 +3,7 @@ import {
   AppShellSidebarProvider,
   AppShellSidebarTrigger,
 } from "@/components/app-shell/AppShellSidebar";
+import EntryStrip from "@/components/premium-entry/EntryStrip";
 import SiteHeader from "@/components/SiteHeader";
 import { deriveSelfevalSteps } from "@/components/selfeval/deriveSelfevalSteps";
 import SelfevalNotice from "@/components/selfeval/SelfevalNotice";
@@ -59,6 +60,7 @@ function SelfevalShellContent() {
 
           {/* SidebarInset 자체가 relative flex-1 이라 RouteLoadingOverlay 의 기준 컨테이너가 된다. */}
           <SidebarInset className="min-w-0">
+            <EntryStrip />
             <AppShellSidebarTrigger />
             <RouteLoadingOverlay />
             <Outlet />

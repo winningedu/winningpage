@@ -16,13 +16,14 @@ import {
   holdRequests,
   leaveDocument,
   releaseRequests,
+  requestsHeld,
   STUDENT_LIST_PATH,
   saveEntry,
 } from "@/lib/premium-entry/state";
 
 type StartInput = z.input<typeof premiumEntryStartRequestSchema>;
 
-const SERVICE_PATHS: Record<StartInput["service"], string> = {
+export const SERVICE_PATHS: Record<StartInput["service"], string> = {
   수행평가: "/app/performance",
   심화탐구: "/app/inquiry",
   자기평가: "/app/selfeval",
@@ -30,6 +31,7 @@ const SERVICE_PATHS: Record<StartInput["service"], string> = {
 
 /** 들어가기와 학생 바꾸기. 실패하면 던지고 화면은 그대로다. */
 export async function startStudentEntry(input: StartInput): Promise<void> {
+  if (requestsHeld()) return;
   holdRequests();
   try {
     const entry = await api

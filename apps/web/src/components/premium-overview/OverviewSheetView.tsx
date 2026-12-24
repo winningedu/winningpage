@@ -2,6 +2,7 @@
 
 import type { ServiceKey } from "@winning/shared/console/students.js";
 import type { OverviewSheet } from "@winning/shared/premium/overview.js";
+import type { ReactNode } from "react";
 import { ddayLabel } from "@/components/premium-overview/ddayLabel";
 import StudyTimeSection from "@/components/premium-overview/StudyTimeSection";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,8 @@ interface OverviewSheetViewProps {
   sheet: OverviewSheet;
   /** 콘솔만 넘긴다. */
   onCheckProgress?: (service: ServiceKey) => void;
+  /** 학생이 쓰는 3종 줄에 더할 버튼. 담임 컨설턴트만 넘긴다. */
+  renderEntry?: ((service: ServiceKey) => ReactNode) | undefined;
 }
 
 const PROGRESS_LABEL = {
@@ -19,7 +22,7 @@ const PROGRESS_LABEL = {
   done: "완료",
 } as const;
 
-/** 학생이 직접 쓰는 서비스. 나머지 3종의 "학생 계정으로 들어가기"는 U5 가 이 칸에 더한다. */
+/** 학생이 직접 쓰는 서비스. 진행 확인과 "학생 계정으로 들어가기"가 이 줄에 있다. */
 const STUDENT_PERFORMED: readonly ServiceKey[] = [
   "performance",
   "selfeval",
@@ -29,6 +32,7 @@ const STUDENT_PERFORMED: readonly ServiceKey[] = [
 export default function OverviewSheetView({
   sheet,
   onCheckProgress,
+  renderEntry,
 }: OverviewSheetViewProps) {
   const { student, dday, progress, studyTime } = sheet;
   return (
@@ -65,14 +69,19 @@ export default function OverviewSheetView({
           </div>
           <ul className="flex flex-col divide-y divide-line">
             {SERVICE_NAMES.map(([key, name]) => (
-              <li key={key} className="flex min-h-14 items-center gap-4 py-2">
+              <li
+                key={key}
+                className="flex min-h-14 flex-wrap items-center gap-4 py-2"
+              >
                 <span className="flex-1 text-app-body text-ink-strong">
                   {name}
                 </span>
                 <span className="text-app-label font-semibold text-ink-strong">
                   {PROGRESS_LABEL[progress.services[key]]}
                 </span>
-                <span className="flex w-24 justify-end">
+                <span
+                  className={`flex justify-end gap-2 ${renderEntry ? "w-64" : "w-24"}`}
+                >
                   {onCheckProgress && STUDENT_PERFORMED.includes(key) && (
                     <Button
                       type="button"
@@ -83,6 +92,7 @@ export default function OverviewSheetView({
                       진행 확인
                     </Button>
                   )}
+                  {STUDENT_PERFORMED.includes(key) && renderEntry?.(key)}
                 </span>
               </li>
             ))}

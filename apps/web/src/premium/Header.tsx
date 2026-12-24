@@ -3,6 +3,7 @@ import { site } from "@/config/site";
 import { useAuth } from "@/context/AuthProvider";
 import { classifyMember } from "@/lib/memberAccess";
 import { useMyProfile } from "@/lib/mypage/hooks";
+import { currentEntry } from "@/lib/premium-entry/state";
 import { signOutLocally } from "@/lib/signOutLocally";
 import { CONSOLE_BASE } from "@/pages/console/menu";
 
@@ -56,7 +57,7 @@ export default function Header() {
                 컨설턴트 화면
               </Link>
             )}
-            {profile?.name && (
+            {profile?.name && !currentEntry() && (
               <Link
                 to="/mypage"
                 className="truncate text-sm font-medium text-[#0f1e4a] hover:underline"
