@@ -5,6 +5,7 @@ import { useAuth } from "@/context/AuthProvider";
 import { classifyMember } from "@/lib/memberAccess";
 import { useMyProfile } from "@/lib/mypage/hooks";
 import ByChild from "@/premium/ByChild";
+import LoginRedirect from "@/premium/LoginRedirect";
 
 interface ViewerGateProps {
   /** 학생 본인의 화면. */
@@ -14,9 +15,10 @@ interface ViewerGateProps {
 }
 
 export default function ViewerGate({ own, child }: ViewerGateProps) {
-  const { session } = useAuth();
+  const { session, isReady } = useAuth();
   const userId = session?.user.id;
   const { data: profile, isError } = useMyProfile(!!userId);
+  if (isReady && !userId) return <LoginRedirect />;
   if (!userId || !profile) {
     if (isError) return <p role="alert">정보를 불러오지 못했어요.</p>;
     return <p>불러오는 중이에요</p>;
