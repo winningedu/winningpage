@@ -10,9 +10,9 @@ import {
   type PendingRequest,
   requestsResponseSchema,
 } from "@winning/shared/console/enrollment-requests.js";
-import { PAGE_SIZE_DEFAULT } from "@winning/shared/console/students.js";
 import { useState } from "react";
 import type { z } from "zod";
+import Pager from "@/components/Pager";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -31,7 +31,6 @@ import EmptyMessage from "@/pages/console/EmptyMessage";
 import LoadMore from "@/pages/console/LoadMore";
 import NameCell from "@/pages/console/NameCell";
 import Notice from "@/pages/console/Notice";
-import Pagination from "@/pages/console/Pagination";
 import { SAVE_FAILED_MESSAGE } from "@/pages/console/passwordRule";
 import { slotLabel } from "@/pages/console/slotLabel";
 import RejectDialog from "@/pages/console/student-history/RejectDialog";
@@ -41,7 +40,6 @@ import { useGradeLabel } from "@/pages/console/useConsoleMe";
 import { CONSOLE_LIST_KEY, usePagedList } from "@/pages/console/usePagedList";
 import { usePageParam } from "@/pages/console/usePageParam";
 
-const PAGE_SIZE = PAGE_SIZE_DEFAULT;
 const CONFLICT_MESSAGE = "다른 분이 먼저 바꿨어요. 새로 고침해 주세요";
 
 // 서버가 problem 으로 답한 실패는 그 문구를, 응답이 없거나 problem 이 아니면 저장 실패 문구를 보인다.
@@ -186,15 +184,25 @@ export default function PendingRequestsTab() {
       </Notice>
     );
   if (!list.data) return null;
+  // 휴대폰에서 쪽을 이어 붙이는 사이 행이 밀리면 같은 신청이 두 번 온다.
+  const items = [
+    ...new Map(list.data.items.map((item) => [item.changeId, item])).values(),
+  ];
   return (
-    <section className="flex flex-col gap-4">
+    <section
+      aria-busy={list.isPlaceholderData}
+      className={cn(
+        "flex flex-col gap-4",
+        list.isPlaceholderData && "opacity-60",
+      )}
+    >
       {notice && <Notice tone="Danger">{notice}</Notice>}
       <h2 className="pt-5 pb-4 text-app-card-title font-bold text-ink-strong">
         {`승인 대기 ${list.data.total}건`}
       </h2>
       {mobile ? (
         <div className="flex flex-col">
-          {list.data.items.map((item) => (
+          {items.map((item) => (
             <div
               key={item.changeId}
               className="flex flex-col gap-3 border-b border-line pt-4 pb-4"
@@ -232,7 +240,7 @@ export default function PendingRequestsTab() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {list.data.items.map((item) => (
+            {items.map((item) => (
               <TableRow key={item.changeId}>
                 <TableCell>
                   <NameCell name={item.studentName} />
@@ -254,28 +262,24 @@ export default function PendingRequestsTab() {
           </TableBody>
         </Table>
       )}
-      {list.data.items.length === 0 && (
+      {items.length === 0 && (
         <EmptyMessage body="승인 대기가 없어요. 학생 조회와 이력 탭에서 학생의 학년과 반 이력을 볼 수 있어요" />
       )}
       {mobile ? (
         <LoadMore
-          shown={list.data.items.length}
+          shown={items.length}
           total={list.data.total}
           unit="건"
           onMore={list.fetchMore}
         />
       ) : (
-        list.data.pageCount > 0 && (
-          <Pagination
-            page={list.data.page}
-            pageCount={list.data.pageCount}
-            total={list.data.total}
-            pageSize={PAGE_SIZE}
-            onChange={setPage}
-          />
-        )
+        <Pager
+          page={list.data.page}
+          totalPages={list.data.pageCount}
+          onPageChange={setPage}
+        />
       )}
-      {list.data.items
+      {items
         .filter((item) => item.gradeChanges)
         .map((item) => (
           <p key={item.changeId} className="text-app-body text-ink-sub">

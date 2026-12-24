@@ -1,14 +1,12 @@
 // GET /api/console/enrollment-requests 응답 계약. W13 승인 대기 목록이다(이름은 담임만 실명, 그 밖에는 서버가 가린다).
 
 import { z } from "zod";
+import { pageParam } from "#shared/common/pagination.js";
 
 export type PendingRequest = z.output<typeof requestItemSchema>;
 
 export const requestsQuerySchema = z.object({
-  page: z
-    .string()
-    .regex(/^[1-9]\d*$/)
-    .optional(),
+  page: pageParam,
   pageSize: z
     .string()
     .regex(/^[1-9]\d*$/)

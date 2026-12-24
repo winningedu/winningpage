@@ -396,33 +396,64 @@ describe("W13 승인 대기 쪽 나누기와 안내", () => {
       },
     });
     const { router } = renderRoutes(routes, "/teacher/student-history");
-    expect(await screen.findByText("1 / 3 페이지, 1~50번째")).toBeTruthy();
+    expect(await screen.findByText("1 / 3 페이지")).toBeTruthy();
     expect(screen.getByText("승인 대기 120건")).toBeTruthy();
     expect(
-      (screen.getByRole("button", { name: "이전" }) as HTMLButtonElement)
+      (screen.getByRole("button", { name: "이전 페이지" }) as HTMLButtonElement)
         .disabled,
     ).toBe(true);
 
-    fireEvent.click(screen.getByRole("button", { name: "다음" }));
+    fireEvent.click(screen.getByRole("button", { name: "다음 페이지" }));
 
-    expect(await screen.findByText("2 / 3 페이지, 51~100번째")).toBeTruthy();
+    expect(await screen.findByText("2 / 3 페이지")).toBeTruthy();
     expect(screen.getByText("정도윤")).toBeTruthy();
     expect(router.state.location.search).toBe("?page=2");
   });
 
-  it("마지막 쪽의 마지막 행을 처리해 쪽이 모자라면 마지막 쪽으로 당겨 보인다", async () => {
-    const PAGE2 = "GET /api/console/enrollment-requests?page=2";
+  it("다음 쪽이 올 때까지 이전 쪽을 흐리게 두고 다시 눌러도 쪽을 건너뛰지 않는다", async () => {
     stubPage({
       [PENDING_URL]: {
-        body: { total: 1, page: 1, pageCount: 1, items: [request(2)] },
+        body: { total: 120, page: 1, pageCount: 3, items: [request(1)] },
       },
-      [PAGE2]: { body: { total: 1, page: 2, pageCount: 1, items: [] } },
     });
-    const { router } = renderRoutes(routes, "/teacher/student-history?page=2");
+    const answered = globalThis.fetch;
+    vi.stubGlobal("fetch", (input: Request, init?: RequestInit) =>
+      input.url.includes("enrollment-requests?page=2")
+        ? new Promise(() => {})
+        : answered(input, init),
+    );
+    const { router } = renderRoutes(routes, "/teacher/student-history");
+    const table = await screen.findByRole("table");
+    expect(table.closest("[aria-busy='true']")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "다음 페이지" }));
+    await waitFor(() => {
+      expect(table.closest("[aria-busy='true']")).not.toBeNull();
+    });
+    expect(screen.getByText("김서연")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "다음 페이지" }));
+    expect(router.state.location.search).toBe("?page=2");
+  });
+
+  it("마지막 쪽의 마지막 행을 처리해 없는 쪽이 되면 1쪽을 보인다", async () => {
+    const PAGE3 = "GET /api/console/enrollment-requests?page=3";
+    stubPage({
+      [PENDING_URL]: {
+        body: { total: 51, page: 1, pageCount: 2, items: [request(2)] },
+      },
+      [PAGE3]: { body: { total: 51, page: 3, pageCount: 2, items: [] } },
+    });
+    const { router } = renderRoutes(routes, "/teacher/student-history?page=3");
 
     expect(await screen.findByText("정도윤")).toBeTruthy();
-    expect(screen.queryByText("2 / 1 페이지, 51~50번째")).toBeNull();
     expect(router.state.location.search).toBe("?page=1");
+  });
+
+  it("주소의 쪽 번호가 너무 크거나 형식이 틀리면 1쪽을 읽는다", async () => {
+    stubPage();
+    renderRoutes(routes, "/teacher/student-history?page=99999999");
+
+    expect(await screen.findByText("김서연")).toBeTruthy();
   });
 
   it("학년이 바뀌는 신청마다 한 줄씩 안내한다", async () => {
@@ -461,13 +492,45 @@ describe("W13 승인 대기 휴대폰", () => {
     expect(screen.getByText("기존 학년/반/번호")).toBeTruthy();
     expect(screen.getByText("2학년 3반 12번")).toBeTruthy();
     expect(screen.getByText("1 / 2건")).toBeTruthy();
-    expect(screen.queryByRole("navigation", { name: "쪽 이동" })).toBeNull();
+    expect(
+      screen.queryByRole("navigation", { name: "페이지 이동" }),
+    ).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "더 보기" }));
 
     expect(await screen.findByText("정도윤")).toBeTruthy();
     expect(screen.getByText("김서연")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "더 보기" })).toBeNull();
+  });
+
+  it("이어 붙인 두 쪽에 같은 신청이 걸치면 한 번만 보인다", async () => {
+    useMobileScreen();
+    const PAGE2 = "GET /api/console/enrollment-requests?page=2";
+    const repeated = request(2, { studentName: "정도윤" });
+    stubPage({
+      [PENDING_URL]: {
+        body: {
+          total: 3,
+          page: 1,
+          pageCount: 2,
+          items: [request(1), repeated],
+        },
+      },
+      [PAGE2]: {
+        body: {
+          total: 3,
+          page: 2,
+          pageCount: 2,
+          items: [repeated, request(3, { studentName: "박지호" })],
+        },
+      },
+    });
+    renderRoutes(routes, "/teacher/student-history");
+
+    fireEvent.click(await screen.findByRole("button", { name: "더 보기" }));
+
+    expect(await screen.findByText("박지호")).toBeTruthy();
+    expect(screen.getAllByText("정도윤")).toHaveLength(1);
   });
 });
 

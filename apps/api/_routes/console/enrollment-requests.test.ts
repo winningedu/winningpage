@@ -40,6 +40,15 @@ const pending = (id: string, over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+// 가짜 클라이언트는 정렬하지 않으므로 응답에 쓰는 행은 DB 순서로 돌려준다.
+const byDbOrder = (
+  rows: Record<string, unknown>[],
+  filters: Record<string, unknown>,
+) =>
+  matchRows(rows, filters).sort((a, b) =>
+    `${a.created_at}${a.id}`.localeCompare(`${b.created_at}${b.id}`),
+  );
+
 const CHANGES = [
   pending("late", { created_at: "2026-03-03T01:00:00Z" }),
   pending("early", { to_grade: "고2", created_at: "2026-03-01T01:00:00Z" }),
@@ -66,7 +75,7 @@ beforeEach(() => {
   vi.stubEnv("SITE", "schoolmentor");
   kit.state = createKitState();
   kit.state.actor = schoolAdminActor();
-  kit.state.rows.enrollment_changes = (f) => matchRows(CHANGES, f);
+  kit.state.rows.enrollment_changes = (f) => byDbOrder(CHANGES, f);
   kit.state.rows.classes = (f) =>
     matchRows(
       [
@@ -143,7 +152,7 @@ describe("GET /api/console/enrollment-requests", () => {
 
   test("same masked names among requests into one class get a trailing star, another class does not", async () => {
     kit.state.rows.enrollment_changes = (f) =>
-      matchRows(
+      byDbOrder(
         [
           ...CHANGES,
           pending("dup", { student_id: "s-dup" }),
@@ -198,6 +207,86 @@ describe("GET /api/console/enrollment-requests", () => {
 
     expect(ids(r)).toEqual(["late"]);
     expect(r.body).toMatchObject({ total: 4, page: 2, pageCount: 2 });
+  });
+
+  test("a request without a target class gets the same name as when every pending request is counted", async () => {
+    kit.state.rows.enrollment_changes = (f) =>
+      byDbOrder(
+        [
+          ...CHANGES,
+          pending("no-target-2", {
+            to_class_id: null,
+            created_at: "2026-03-04T01:00:00Z",
+          }),
+        ],
+        f,
+      );
+    const baseProfiles = kit.state.rows.profiles;
+    kit.state.rows.profiles = (f) => [
+      ...((baseProfiles?.(f) ?? []) as unknown[]),
+      ...matchRows([{ id: "s-no-target-2", name: "이서윤" }], f),
+    ];
+
+    const r = await get({ pageSize: "1", page: "3" });
+
+    expect(ids(r)).toEqual(["no-target"]);
+    expect((r.body as { items: Item[] }).items[0]?.studentName).toBe("이*윤*");
+    expect(kit.state.nullFilters).toContainEqual({
+      table: "enrollment_changes",
+      method: "is",
+      args: ["to_class_id", null],
+    });
+  });
+
+  test("the DB sorts by created_at then id, counts, and returns only the asked page", async () => {
+    await get({ page: "2" });
+
+    const page = kit.state.reads.find(
+      (read) => read.table === "enrollment_changes",
+    );
+    expect(page?.selectOptions).toEqual({ count: "exact" });
+    expect(page?.range).toEqual({ from: 50, to: 99 });
+    expect(
+      kit.state.orders
+        .filter((o) => o.table === "enrollment_changes")
+        .slice(0, 2)
+        .map((o) => o.column),
+    ).toEqual(["created_at", "id"]);
+  });
+
+  test("1,001 requests made at the same instant come out once each, and names are counted across all of them", async () => {
+    const rows = Array.from({ length: 1001 }, (_, i) =>
+      pending(`r${String(i).padStart(4, "0")}`),
+    );
+    kit.state.rows.enrollment_changes = (f) => byDbOrder(rows, f);
+    kit.state.rows.profiles = (f) =>
+      matchRows(
+        rows.map((row, i) => ({
+          id: row.student_id,
+          name: i === 0 || i === 1000 ? "김하늘" : `이름${i}`,
+        })),
+        f,
+      );
+
+    const seen: Item[] = [];
+    for (let page = 1; page <= 21; page += 1) {
+      const r = await get({ page: String(page) });
+      expect(r.body).toMatchObject({ total: 1001, pageCount: 21 });
+      seen.push(...(r.body as { items: Item[] }).items);
+    }
+
+    expect(new Set(seen.map((item) => item.changeId)).size).toBe(1001);
+    expect(seen).toHaveLength(1001);
+    expect(seen[0]?.studentName).toBe("김*늘*");
+    expect(seen[1000]?.studentName).toBe("김*늘*");
+  });
+
+  test("a page past the end is a 200 with no items and the real total", async () => {
+    const r = await get({ page: "9" });
+
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ total: 4, page: 9, pageCount: 1 });
+    expect(ids(r)).toEqual([]);
   });
 
   test("a malformed page is a 400", async () => {
