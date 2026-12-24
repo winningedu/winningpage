@@ -1,4 +1,4 @@
-// 자료 올리기 두 단계. 임시 버킷에 직접 올린 뒤(1, 2단계) 완료 요청이 확인하고 옮긴다(3단계).
+// 자료 올리기 두 단계. 임시 버킷에 직접 올린 뒤(1, 2단계) 완료 요청이 확인하고 자료 버킷에 저장한다(3단계).
 
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -97,30 +97,38 @@ async function assertRound(db: SupabaseClient, input: CreateInput) {
   if (!round) throw invalid("등록된 회차가 아닙니다.");
 }
 
-// 앞선 완료 요청이 이미 옮겼으면 자료 버킷에 있다.
+// 앞선 완료 요청이 이미 저장했으면 자료 버킷에 있다.
 async function readUploaded(
   db: SupabaseClient,
   tempName: string,
   path: string,
 ) {
   const temp = await db.storage.from(TMP_BUCKET).download(tempName);
-  if (temp.data) return { blob: temp.data, moved: false };
+  if (temp.data) return { blob: temp.data, saved: false };
   const stored = await db.storage.from(PREMIUM_MATERIALS_BUCKET).download(path);
-  if (stored.data) return { blob: stored.data, moved: true };
+  if (stored.data) return { blob: stored.data, saved: true };
   throw uploadExpired();
 }
 
-async function moveToMaterials(
+async function removeTemp(db: SupabaseClient, tempName: string) {
+  const { error } = await db.storage.from(TMP_BUCKET).remove([tempName]);
+  // 남은 임시 파일은 정리 크론이 지운다.
+  if (error) console.error("premium temp file cleanup failed", error.message);
+}
+
+// 임시 파일을 옮기지 않고 확인한 내용을 올린다. 확인 뒤에 임시 파일이 바뀌어도 저장되지 않는다.
+async function saveMaterial(
   db: SupabaseClient,
-  tempName: string,
   path: string,
+  file: Buffer,
+  contentType: string,
 ) {
-  const { error } = await db.storage
-    .from(TMP_BUCKET)
-    .move(tempName, path, { destinationBucket: PREMIUM_MATERIALS_BUCKET });
+  const bucket = db.storage.from(PREMIUM_MATERIALS_BUCKET);
+  const { error } = await bucket.upload(path, file, { contentType });
   if (!error) return;
-  const { data } = await db.storage.from(PREMIUM_MATERIALS_BUCKET).exists(path);
-  if (!data) throw uploadExpired();
+  // 이미 있으면 같은 완료 요청이 먼저 저장한 것이다.
+  const { data } = await bucket.exists(path);
+  if (!data) throw new Error(`premium material upload: ${error.message}`);
 }
 
 // DB 가 받지 않은 파일은 남기지 않는다. 다른 자료 행이 쓰는 파일은 지우지 않는다.
@@ -156,18 +164,22 @@ export async function completeMaterialUpload(
 
   // 같은 완료 요청은 같은 경로가 된다.
   const path = `${input.studentId}/${parsed.uuid}.${parsed.ext}`;
-  const { blob, moved } = await readUploaded(db, input.tempName, path);
+  const { blob, saved } = await readUploaded(db, input.tempName, path);
   const file = Buffer.from(await blob.arrayBuffer());
   const problem = checkMaterialFile(input.kind, input.fileName, file);
   if (problem) {
-    if (!moved) await db.storage.from(TMP_BUCKET).remove([input.tempName]);
+    if (!saved) await removeTemp(db, input.tempName);
     throw invalid(
       problem === "size"
         ? "파일이 너무 큽니다."
         : "올릴 수 없는 파일 형식입니다.",
     );
   }
-  if (!moved) await moveToMaterials(db, input.tempName, path);
+  if (!saved) {
+    const ext = parsed.ext as keyof typeof PREMIUM_MIME_BY_EXT;
+    await saveMaterial(db, path, file, PREMIUM_MIME_BY_EXT[ext]);
+    await removeTemp(db, input.tempName);
+  }
 
   const { data, error } = await db.rpc("fn_premium_add_material", {
     p_actor: actor.userId,

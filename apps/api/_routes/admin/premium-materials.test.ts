@@ -138,7 +138,7 @@ describe("올리기 완료", () => {
   const complete = (over?: Record<string, unknown>) =>
     call("", { method: "POST", body: body(over) });
 
-  test("자료 버킷으로 옮기고 DB 함수에 실제 크기와 원래 이름을 넘긴다", async () => {
+  test("자료 버킷에 저장하고 DB 함수에 실제 크기와 원래 이름을 넘긴다", async () => {
     setup();
     const res = await complete();
     expect(res).toMatchObject({ status: 201 });
@@ -168,6 +168,48 @@ describe("올리기 완료", () => {
         p_format: "pdf",
       }),
     ]);
+  });
+
+  test("확인 뒤에 임시 파일이 바뀌어도 확인한 내용을 서버가 정한 형식으로 저장한다", async () => {
+    setup();
+    storage.put(TMP, { name: NAME, body: PDF, contentType: "text/html" });
+    const from = storage.storage.from;
+    storage.storage.from = (bucket) => {
+      const api = from(bucket);
+      if (bucket !== TMP) return api;
+      // 확인용으로 내려받은 직후 같은 서명 주소로 다른 내용이 올라온다.
+      const download: typeof api.download = async (path) => {
+        const result = await api.download(path);
+        storage.put(TMP, { name: NAME, body: "<script></script>" });
+        return result;
+      };
+      return { ...api, download };
+    };
+    expect((await complete()).status).toBe(201);
+    const stored = await from(BUCKET).download(PATH);
+    expect(await stored.data?.text()).toBe(PDF);
+    expect(stored.data?.type).toBe("application/pdf");
+    expect(storage.names(TMP)).toEqual([]);
+  });
+
+  test("임시 파일을 지우지 못해도 완료하고 로그만 남긴다", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    storage.failures.push({ bucket: TMP, op: "remove" });
+    setup();
+    expect((await complete()).status).toBe(201);
+    expect(log).toHaveBeenCalledWith(
+      "premium temp file cleanup failed",
+      "storage error",
+    );
+    log.mockRestore();
+  });
+
+  test("자료 버킷에 저장하지 못하면 500 이고 임시 파일을 둔다", async () => {
+    storage.failures.push({ bucket: BUCKET, op: "upload" });
+    setup();
+    expect((await complete()).status).toBe(500);
+    expect(storage.names(TMP)).toEqual([NAME]);
+    expect(added).toEqual([]);
   });
 
   test("동시에 두 번 완료해도 같은 자료를 돌려준다", async () => {
