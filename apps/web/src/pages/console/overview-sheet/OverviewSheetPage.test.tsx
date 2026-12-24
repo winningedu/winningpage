@@ -14,7 +14,9 @@ import { currentEntry, releaseRequests } from "@/lib/premium-entry/state";
 import OverviewSheetPage from "@/pages/console/overview-sheet/OverviewSheetPage";
 import {
   type ApiHandler,
+  adminMe,
   homeroomMe,
+  proxyMe,
   renderRoutes,
   stubApi,
 } from "@/pages/console/testUtils";
@@ -153,6 +155,18 @@ describe("OverviewSheetPage", () => {
       body: { studentId: "s1", service: "심화탐구" },
     });
     expect(currentEntry()?.studentName).toBe("김서연");
+  });
+
+  it.each([
+    ["본사 대행", proxyMe, 0],
+    ["학교 관리자", adminMe, 0],
+    ["이용이 끝난 학생", homeroomMe, -1],
+    ["이용 기간이 없는 학생", homeroomMe, null],
+  ])("%s 에게는 들어가기 버튼이 없다", async (_, me, dday) => {
+    renderPage({ [SHEET_URL]: { body: sheet({ dday }) } }, me);
+
+    await screen.findByText("김서연");
+    expect(screen.queryByRole("button", ENTER)).toBeNull();
   });
 
   it("최근 7일 공부시간을 숫자와 함께 보이고 합계, 하루 평균, 달성 일수를 보인다", async () => {

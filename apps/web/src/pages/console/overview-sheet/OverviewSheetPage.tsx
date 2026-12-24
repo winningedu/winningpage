@@ -48,6 +48,15 @@ function StudentSheet({ studentId }: { studentId: string }) {
     );
   }
   if (sheet.isPending) return <EmptyMessage body="불러오는 중" />;
+  // 담임 컨설턴트만, 이용이 끝나지 않은 학생에게만. 막는 일의 정본은 서버다.
+  const { dday } = sheet.data;
+  const canEnter = me.kind === "homeroom" && dday !== null && dday >= 0;
+  const renderEntry = (key: ServiceKey) => {
+    const service = ENTRY_SERVICES[key];
+    return (
+      service && <EnterStudentButton studentId={studentId} service={service} />
+    );
+  };
   return (
     <div className="flex max-w-content flex-col gap-6 px-4 pb-24 md:px-8 lg:flex-row lg:items-start lg:px-12">
       <div className="order-first lg:order-last lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto">
@@ -62,14 +71,7 @@ function StudentSheet({ studentId }: { studentId: string }) {
         <OverviewSheetView
           sheet={sheet.data}
           onCheckProgress={setChecking}
-          renderEntry={(key) => {
-            const service = ENTRY_SERVICES[key];
-            return (
-              service && (
-                <EnterStudentButton studentId={studentId} service={service} />
-              )
-            );
-          }}
+          renderEntry={canEnter ? renderEntry : undefined}
         />
       </div>
       {checking && (
