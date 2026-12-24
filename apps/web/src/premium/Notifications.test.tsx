@@ -2,7 +2,13 @@
 
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { formatDateTime } from "@winning/core/time/format.js";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -47,7 +53,9 @@ function renderAt(path: string) {
   return { client, router };
 }
 
-beforeEach(() => mocks.get.mockReset());
+beforeEach(() => {
+  mocks.get.mockReset();
+});
 
 describe("알림함 화면", () => {
   it("알림 이름, 본문, 보는 사람 시간대의 시각, 건수를 보인다", async () => {
@@ -60,5 +68,34 @@ describe("알림함 화면", () => {
       screen.getByText(formatDateTime("2026-05-06T03:00:00.000Z")),
     ).toBeInTheDocument();
     expect(screen.getByText("받은 알림 1건")).toBeInTheDocument();
+  });
+
+  it("받은 알림이 없으면 없다고 알린다", async () => {
+    mocks.get.mockResolvedValue({ items: [], total: 0 });
+    renderAt("/premium/notifications");
+
+    expect(await screen.findByText("받은 알림이 없어요")).toBeInTheDocument();
+  });
+
+  it("읽지 못하면 빈 목록이 아니라 오류를 보인다", async () => {
+    mocks.get.mockRejectedValue(new Error("boom"));
+    renderAt("/premium/notifications");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "알림을 불러오지 못했어요.",
+    );
+    expect(screen.queryByText("받은 알림이 없어요")).not.toBeInTheDocument();
+  });
+
+  it("다시 읽기가 실패해도 보던 알림을 지우지 않는다", async () => {
+    mocks.get.mockResolvedValueOnce({ items: [row("가")], total: 1 });
+    mocks.get.mockRejectedValue(new Error("boom"));
+    const { client } = renderAt("/premium/notifications");
+    await screen.findByText("가 본문");
+
+    await act(() => client.refetchQueries());
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.getByText("가 본문")).toBeInTheDocument();
   });
 });
