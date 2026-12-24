@@ -16,6 +16,7 @@ import {
   OTHER_ID,
   seedMembersDb,
 } from "#api/_lib/members/membersTestKit.js";
+import { ALIMTALK_TEMPLATES } from "#api/_lib/messaging/alimtalkTemplates.js";
 
 const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
@@ -279,6 +280,35 @@ describe("POST /api/admin/members/:id/messages/:logId/resend", () => {
 
     expect((await resend(7)).status).toBe(204);
     expect(sentTo()).toEqual(["01000000002"]);
+  });
+
+  test("종료 예고(N-03)는 event_key 의 종료일과 남은 일수로 다시 보낸다", async () => {
+    vi.stubEnv("ALIGO_TPL_PREMIUM_PERIOD_ENDING", "tpl-ending");
+    const key = `N-03:${MEMBER_ID}:designation-1_2027-12-31_30`;
+    logs().push(failed(10, { template_key: "premiumEnding", dedupe_key: key }));
+    kit.db.tables.premium_notifications?.push({
+      id: "n4",
+      recipient_id: MEMBER_ID,
+      student_id: STUDENT,
+      designation_id: "designation-1",
+      notification_id: "N-03",
+      event_key: key,
+    });
+    designation().parent_share_consent = false;
+    canView = false;
+
+    expect((await resend(10)).status).toBe(204);
+
+    const message = new URLSearchParams(
+      kit.fetch.mock.calls[0]?.[1].body as string,
+    ).get("message_1");
+    expect(message).toBe(
+      ALIMTALK_TEMPLATES.premiumEnding.build({
+        학생명: "김하늘",
+        남은일수: "30",
+        종료일: "2027년 12월 31일",
+      }),
+    );
   });
 
   test.each([
