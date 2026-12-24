@@ -27,7 +27,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/config/site", () => ({
-  site: { key: "winning", features: { studentEnrollment: false }, company: {} },
+  site: {
+    key: "winning",
+    features: { studentEnrollment: false, checkout: true },
+    company: {},
+  },
 }));
 vi.mock("@/context/AuthProvider", () => ({
   useAuth: () => ({ userId: "parent-1" }),
@@ -459,10 +463,10 @@ describe("ParentPaymentsTab 정렬", () => {
 
 describe("ParentPaymentsTab 프리미엄 사이트(COM-019)", () => {
   beforeAll(() => {
-    site.features.premiumSite = true;
+    site.features.checkout = false;
   });
   afterAll(() => {
-    site.features.premiumSite = false;
+    site.features.checkout = true;
   });
 
   const OWN = {

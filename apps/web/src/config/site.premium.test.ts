@@ -26,8 +26,34 @@ describe("프리미엄 사이트 표시", () => {
       callmentor: false,
       coupons: false,
       kakaoChatPreview: false,
+      checkout: false,
+      signup: false,
     });
   });
+
+  it("사이트 이름과 주소를 프리미엄으로 바꾸고 brandName은 둔다", async () => {
+    const site = await loadSite("winning", "1");
+
+    expect(site.siteName).toBe("위닝에듀 프리미엄");
+    expect(site.homeUrl).toBe("https://vip.winningedu.com");
+    expect(site.brandName).toBe("위닝에듀");
+  });
+
+  it.each([
+    ["winning", "위닝에듀"],
+    ["schoolmentor", "스쿨멘토"],
+  ])("끄면 %s 사이트 이름은 %s다", async (siteKey, name) => {
+    expect((await loadSite(siteKey, "")).siteName).toBe(name);
+  });
+
+  it.each(["winning", "schoolmentor"])(
+    "끄면 %s 는 결제 화면과 가입을 둔다",
+    async (siteKey) => {
+      const { features } = await loadSite(siteKey, "");
+
+      expect(features).toMatchObject({ checkout: true, signup: true });
+    },
+  );
 
   it.each(["winning", "schoolmentor"] as const)(
     "끄면 %s 설정값이 원본과 같다",

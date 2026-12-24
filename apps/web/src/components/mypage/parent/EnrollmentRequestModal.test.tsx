@@ -186,10 +186,10 @@ describe("EnrollmentRequestModal 동의 폐지", () => {
 
 describe("EnrollmentRequestModal 프리미엄 사이트(COM-019)", () => {
   beforeAll(() => {
-    site.features.premiumSite = true;
+    site.features.checkout = false;
   });
   afterAll(() => {
-    site.features.premiumSite = false;
+    site.features.checkout = true;
   });
 
   it("결제 버튼 없이 반려만 둔다", () => {

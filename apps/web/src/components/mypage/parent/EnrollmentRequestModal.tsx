@@ -170,7 +170,7 @@ export default function EnrollmentRequestModal({
               },
               // 프리미엄 사이트에는 결제 화면이 없다(COM-019).
               ...(order.approval_method === "consent_only" ||
-              site.features.premiumSite
+              !site.features.checkout
                 ? []
                 : [
                     {

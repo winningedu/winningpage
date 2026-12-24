@@ -192,7 +192,7 @@ export default function PaymentsTab({
             // 학생이 결제할 주문(본인 주문, 학부모가 동의한 주문)은 학생 결제 화면으로 간다.
             // 프리미엄 사이트에는 결제 화면이 없어 상세만 연다(COM-019).
             if (
-              !site.features.premiumSite &&
+              site.features.checkout &&
               order.status === "pending" &&
               (isSelfOrder(order) ||
                 resolvePendingOrderStatus(order, "student") ===

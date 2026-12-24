@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { site } from "@/config/site";
 import { useAuth } from "@/context/AuthProvider";
 import { classifyMember } from "@/lib/memberAccess";
 import { useMyProfile } from "@/lib/mypage/hooks";
@@ -32,7 +33,7 @@ export default function Header() {
         to="/"
         className="flex min-w-0 items-center gap-2 whitespace-nowrap font-bold text-[#0f1e4a]"
       >
-        위닝프리미엄
+        {site.siteName}
         <span className="hidden text-sm font-medium text-[#e5484d] md:inline">
           (프리미엄 컨설팅 회원 전용)
         </span>

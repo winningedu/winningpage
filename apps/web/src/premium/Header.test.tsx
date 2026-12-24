@@ -1,6 +1,16 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { site } from "@/config/site";
 import Header from "@/premium/Header";
 
 const state = vi.hoisted(() => ({
@@ -33,6 +43,14 @@ function renderHeader() {
 
 const consultant = () => screen.queryByRole("link", { name: /^컨설턴트/ });
 
+const baseSiteName = site.siteName;
+beforeAll(() => {
+  site.siteName = "위닝에듀 프리미엄";
+});
+afterAll(() => {
+  site.siteName = baseSiteName;
+});
+
 beforeEach(() => {
   state.signedIn = false;
   state.profile = undefined;
@@ -47,10 +65,9 @@ afterEach(() => {
 describe("프리미엄 헤더(COM-013)", () => {
   it("사이트 이름과 '학생', '컨설턴트' 순서의 버튼이 있고 다른 단추는 없다", () => {
     renderHeader();
-    expect(screen.getByRole("link", { name: /위닝프리미엄/ })).toHaveAttribute(
-      "href",
-      "/",
-    );
+    expect(
+      screen.getByRole("link", { name: /위닝에듀 프리미엄/ }),
+    ).toHaveAttribute("href", "/");
     const student = screen.getByRole("link", { name: "학생" });
     expect(student).toHaveAttribute("href", "/login");
     expect(consultant()).toHaveTextContent(/^컨설턴트$/);

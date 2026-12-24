@@ -544,10 +544,10 @@ describe("MyServicesTab 만료일 표시", () => {
 
 describe("MyServicesTab 프리미엄 사이트(COM-019)", () => {
   beforeAll(() => {
-    site.features.premiumSite = true;
+    site.features.checkout = false;
   });
   afterAll(() => {
-    site.features.premiumSite = false;
+    site.features.checkout = true;
   });
   afterEach(() => {
     state.grants = [];

@@ -16,5 +16,5 @@ import { useAppSettingBool } from "@/lib/admission/hooks";
 export function useSignupEnabled(): boolean | null {
   const enabled = useAppSettingBool("signup_enabled").data ?? null;
   // 프리미엄 사이트는 본 사이트에서 가입하므로 가입 버튼을 두지 않는다(COM-019).
-  return site.features.premiumSite ? false : enabled;
+  return site.features.signup ? enabled : false;
 }

@@ -129,3 +129,31 @@ describe("transformSiteHtml — 치환 지점을 못 찾으면 throw한다", () 
     ).toThrow(/치환 지점을 찾지 못했다/);
   });
 });
+
+describe("transformSiteHtml 프리미엄", () => {
+  it("title, og:site_name, og:title에 사이트 이름을 넣는다", () => {
+    const result = transformSiteHtml(REAL_INDEX_HTML, "winning", true);
+
+    expect(result).toContain("<title>위닝에듀 프리미엄</title>");
+    expect(result).toContain(
+      '<meta property="og:site_name" content="위닝에듀 프리미엄" />',
+    );
+    expect(result).toContain(
+      '<meta property="og:title" content="위닝에듀 프리미엄" />',
+    );
+  });
+
+  it("og:url과 og:image는 vip 주소이고 description, 로고, favicon은 위닝 것이다", () => {
+    const result = transformSiteHtml(REAL_INDEX_HTML, "winning", true);
+
+    expect(result).toContain(
+      '<meta property="og:url" content="https://vip.winningedu.com/" />',
+    );
+    expect(result).toContain(
+      '<meta property="og:image" content="https://vip.winningedu.com/images/og/og-winning.png" />',
+    );
+    expect(result).toContain(SITES.winning.seo.description);
+    expect(result).toContain('href="/favicon.svg"');
+    expect(result).toContain("/images/winning-logo-horizontal.svg");
+  });
+});

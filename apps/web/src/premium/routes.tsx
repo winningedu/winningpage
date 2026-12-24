@@ -1,4 +1,5 @@
 import { Navigate, type RouteObject } from "react-router";
+import Home from "@/premium/Home";
 
 // 프리미엄 사이트에 두지 않는 경로: 결제, 가격표, 이용신청, 가입, 어드민.
 const CLOSED =
@@ -17,6 +18,11 @@ const SERVICE_APPS: Record<string, string> = {
 export function toPremiumRoutes(routes: RouteObject[]): RouteObject[] {
   return routes.flatMap((route): RouteObject[] => {
     if (route.path && CLOSED.test(route.path)) return [];
+
+    // 첫 화면은 12칸 홈이다(HOME-001).
+    if (route.path === "/" && !route.children) {
+      return [{ path: "/", Component: Home }];
+    }
 
     const app = route.path ? SERVICE_APPS[route.path] : undefined;
     if (route.path && app) {

@@ -180,7 +180,7 @@ export default function Login() {
         variant="login"
         line1Color="title"
         line1="진학의 첫단추,"
-        line2={`${site.brandName}에서 시작해요`}
+        line2={`${site.siteName}에서 시작해요`}
       />
 
       {/* placeholder 색: 시안 실측 #d7d7d7 = line 토큰. TextField 기본값은 ink-sub(#808080)
