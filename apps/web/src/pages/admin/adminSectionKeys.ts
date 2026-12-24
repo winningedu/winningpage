@@ -4,10 +4,15 @@
 // 무게를 초기 번들에서 받게 된다 — Admin이 lazy(() => import("./pages/Admin"))로
 // 분리돼 있는 이유와 같은 제약이라, 여기서는 문자열 키만 별도로 들고 있는다.
 // CONFIGS와의 어긋남은 Admin.tsx 모듈 스코프의 dev 전용 검증(assertAdminSectionKeysInSync)이 잡는다.
-import type { AdminMenuKey } from "@winning/shared/admin-permission/menu.js";
+import {
+  ADMIN_MENU_KEYS,
+  type AdminMenuKey,
+} from "@winning/shared/admin-permission/menu.js";
 
 // 키 목록 자체는 서버 permission.key 와 같이 쓰려고 packages/shared/admin-permission/menu.ts 에 둔다.
-export { ADMIN_MENU_KEYS as ADMIN_SECTION_KEYS } from "@winning/shared/admin-permission/menu.js";
+// premiumDesignations 는 화면(CONFIGS)이 생길 때까지 라우트를 만들지 않는다.
+export const ADMIN_SECTION_KEYS: readonly AdminMenuKey[] =
+  ADMIN_MENU_KEYS.filter((key) => key !== "premiumDesignations");
 
 export type AdminSectionKey = AdminMenuKey;
 
