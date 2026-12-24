@@ -241,6 +241,15 @@ consultant=$(mk_user consultant null)
 sql "update public.teachers set profile_id = '$consultant', login_id = (select code from public.tenants where id = '$premium') || 'AAAAAA'
   where tenant_id = '$premium' and name = '컨설턴트'" >/dev/null
 
+# 해제와 겹친 담당의 자료 등록은 기다린 뒤의 담당 여부로 판정한다.
+s=$(student material_after_release)
+sql "$(designate "$s")" >/dev/null
+d=$(designation "$s")
+r=$(round_of "$s")
+race "$(release "$d")" "select * from public.fn_premium_add_material('$consultant', null, '$s', '정기', '$r', '수학', 'a.pdf', 'race/$run/moved', 10, 'pdf')"
+expect '해제 중의 담당 자료 등록' "$second_status" 42501
+expect '옛 담당의 자료 행' "$(count_of "public.premium_materials where student_id = '$s'")" 0
+
 entry_start() { echo "select public.fn_premium_entry_start('$consultant', null, '$1', '수행평가')"; }
 s=$(student entry_first)
 s2=$(student entry_second)

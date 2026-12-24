@@ -274,6 +274,7 @@ select pg_temp.expect_error('빈 항목', pg_temp.add_sql('con', 's1', 'm/x', '�
 select pg_temp.expect_error('없는 종류', pg_temp.add_sql('con', 's1', 'm/x', '기타'), 'WC190');
 update public.profiles set is_active = false where id = pg_temp.id('s1');
 select pg_temp.expect_error('비활성 학생', pg_temp.add_sql('admin', 's1', 'm/x'), 'WC190');
+select pg_temp.expect_error('권한 없는 사람은 비활성 학생에도 42501', pg_temp.add_sql('gone', 's1', 'm/x'), '42501');
 update public.profiles set is_active = true where id = pg_temp.id('s1');
 
 -- 회차.

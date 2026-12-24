@@ -58,6 +58,7 @@ create function public.fn_premium_add_material(
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
   v_consultant boolean;
+  v_active boolean;
   v_designation public.premium_designations;
   v_name text;
   v_round public.premium_rounds;
@@ -73,15 +74,17 @@ begin
     raise exception 'premium_invalid_input' using errcode = 'WC190';
   end if;
 
+  -- 탈퇴, 해제와 겹치면 기다린 뒤의 상태로 권한을 본다. 탈퇴가 지운 뒤에 자료가 다시 생기지 않는다.
+  select p.name into v_name from public.profiles p where p.id = p_student and p.is_active is not false for key share;
+  v_active := found;
+
+  -- 권한 확인이 계정 상태보다 먼저다. 권한 없는 사람에게 상태를 알려 주지 않는다.
   v_consultant := public.fn_premium_is_assigned(p_actor, p_student);
   if not v_consultant
      and not exists (select 1 from public.admin_members m where m.profile_id = p_actor and m.status = 'active') then
     raise exception 'premium_forbidden' using errcode = '42501';
   end if;
-
-  -- 탈퇴와 겹치면 기다린다. 탈퇴가 지운 뒤에 자료가 다시 생기지 않는다.
-  select p.name into v_name from public.profiles p where p.id = p_student and p.is_active is not false for key share;
-  if not found then
+  if not v_active then
     raise exception 'premium_inactive_account' using errcode = 'WC190';
   end if;
   select * into v_designation from public.premium_designations d
