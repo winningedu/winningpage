@@ -503,7 +503,9 @@ begin
       into v_ids, v_protected, v_skipped, v_not_processed;
 
     -- 프리미엄 지정 기록의 휴대폰, 생년월일과 알림도 개인 식별 값이라 함께 지운다.
-    update public.premium_designations d set phone = null, birth_date = null where d.student_id = any (v_ids);
+    -- version 을 올려 익명화 전에 연 화면의 저장이 지운 값을 되살리지 못하게 한다.
+    update public.premium_designations d set phone = null, birth_date = null, version = d.version + 1
+     where d.student_id = any (v_ids);
     delete from public.premium_notifications n where n.recipient_id = any (v_ids) or n.student_id = any (v_ids);
 
     v_skipped_total := v_skipped_total + v_skipped;

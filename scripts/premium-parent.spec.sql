@@ -470,6 +470,9 @@ select pg_temp.designate('s4', p_parent => 'dad'), pg_temp.designate('s5', p_par
 select pg_temp.notify('dad', 's4', 'k6'), pg_temp.notify('s4', 's4', 'k7'), pg_temp.notify('s5', 's5', 'k8');
 update public.tenants set contract_end_date = pg_temp.today() - 400, grace_ends_on = pg_temp.today() - 300
  where id = pg_temp.id('P');
+-- 익명화 전에 열어 둔 화면.
+create temp table seen as select * from pg_temp.d('s4');
+create temp table seen_other as select (pg_temp.d('s5')).version as version;
 select pg_temp.expect('만료 익명화', (select members_anonymized from public.fn_anonymize_expired_b2b_members(
   pg_temp.id('P'), null, null, array[pg_temp.id('s4')])), 1::bigint);
 select pg_temp.expect('익명화한 학생의 휴대폰과 생년월일이 없다',
@@ -477,6 +480,18 @@ select pg_temp.expect('익명화한 학생의 휴대폰과 생년월일이 없�
 select pg_temp.expect('익명화한 학생의 알림이 없다',
   (select count(*) from public.premium_notifications where student_id = pg_temp.id('s4')), 0::bigint);
 select pg_temp.expect('대상이 아닌 학생의 지정 값은 남는다', (pg_temp.d('s5')).phone is not null, true);
+select pg_temp.expect('익명화한 지정의 version 이 1 오른다', (pg_temp.d('s4')).version, (select version + 1 from seen));
+select pg_temp.expect('대상이 아닌 학생의 version 은 그대로', (pg_temp.d('s5')).version, (select version from seen_other));
+select pg_temp.expect_error('익명화 전에 읽은 화면의 저장',
+  (select format('select public.fn_premium_update(%L, null, %L, %L, %L, %L, %L, %L, %L, %L, %L, %L)', pg_temp.id('admin'),
+    id, version, start_date, end_date, time_zone, phone, birth_date, contract_parent_id, under14_consent, parent_share_consent)
+   from seen), 'WC194');
+select pg_temp.expect_error('익명화 뒤에 새로 읽은 화면의 저장',
+  (select format('select public.fn_premium_update(%L, null, %L, %L, %L, %L, %L, ''01033334444'', null, %L, %L, %L)', pg_temp.id('admin'),
+    id, version, start_date, end_date, time_zone, contract_parent_id, under14_consent, parent_share_consent)
+   from pg_temp.d('s4')), 'WC190');
+select pg_temp.expect('지운 휴대폰과 생년월일이 되살아나지 않는다',
+  (pg_temp.d('s4')).phone is null and (pg_temp.d('s4')).birth_date is null, true);
 select pg_temp.expect('대상이 아닌 학생의 알림은 남는다',
   (select count(*) from public.premium_notifications where event_key = 'k8'), 1::bigint);
 
