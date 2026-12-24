@@ -20,6 +20,7 @@ export const MEMBER_ERROR = {
   TENANT_NOT_FOUND: "TENANT_NOT_FOUND",
   MEMBER_INACTIVE: "MEMBER_INACTIVE",
   COUNSELOR_INVALID: "COUNSELOR_INVALID",
+  RESEND_NOT_ALLOWED: "RESEND_NOT_ALLOWED",
 } as const;
 
 /** 경로 :id 가 회원 uuid 인 라우트. 값이 .or() 필터 문자열에 들어가므로 uuid 만 통과시킨다. */

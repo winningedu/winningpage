@@ -71,6 +71,19 @@ const tables = () => ({
       event_key: EVENT,
     },
   ],
+  premium_designations: [
+    {
+      id: "designation-1",
+      contract_parent_id: MEMBER_ID,
+      parent_share_consent: true,
+      released_at: null,
+      start_date: "2027-01-05",
+      end_date: "2027-12-31",
+    },
+  ],
+  parent_child_links: [
+    { parent_id: MEMBER_ID, student_id: STUDENT, status: "approved" },
+  ],
   premium_materials: [
     { id: "material-1", item: "학교", created_at: "2026-03-02T00:00:00Z" },
   ],
@@ -82,9 +95,21 @@ const sentTo = () =>
     new URLSearchParams(init.body as string).get("receiver_1"),
   );
 
+/** 학부모 판정(DB 함수)이 받은 값. */
+let judged: unknown[];
+let canView: boolean;
+
+const designation = () => kit.db.tables.premium_designations?.[0] ?? {};
+
 beforeEach(() => {
   kit.state = createKitState();
   kit.db = seedMembersDb(kit.state, "edit", tables());
+  judged = [];
+  canView = true;
+  kit.state.rpc.fn_premium_parent_can_view = (args: unknown) => {
+    judged.push(args);
+    return { data: canView, error: null };
+  };
   kit.fetch.mockReset().mockResolvedValue({
     status: 200,
     text: async () => JSON.stringify({ code: 0, info: { mid: "1" } }),
@@ -94,6 +119,7 @@ beforeEach(() => {
   vi.stubEnv("ALIGO_DRY_RUN", "");
   vi.stubEnv("ALIGO_SENDER_KEY", "sender-key");
   vi.stubEnv("ALIGO_TPL_PREMIUM_GUIDE", "tpl-guide");
+  vi.stubEnv("ALIGO_TPL_PREMIUM_DESIGNATED", "tpl-designated");
 });
 
 afterEach(() => {
@@ -163,5 +189,61 @@ describe("POST /api/admin/members/:id/messages/:logId/resend", () => {
 
     expect((await resend(1)).status).toBe(403);
     expect(kit.fetch).not.toHaveBeenCalled();
+  });
+
+  test("자료 알림은 자료를 만든 때로 학부모 판정을 다시 묻는다", async () => {
+    await resend(1);
+
+    expect(judged).toEqual([
+      {
+        p_parent: MEMBER_ID,
+        p_student: STUDENT,
+        p_from: "2026-03-02T00:00:00Z",
+        p_to: "2026-03-02T00:00:00Z",
+      },
+    ]);
+  });
+
+  test.each([
+    [
+      "계약 학부모가 바뀌면",
+      () => (designation().contract_parent_id = OTHER_ID),
+    ],
+    ["지정이 해제되면", () => (designation().released_at = "2026-04-01")],
+    [
+      "선택 동의를 철회하면",
+      () => (designation().parent_share_consent = false),
+    ],
+    ["연결이 끊기면", () => (kit.db.tables.parent_child_links = [])],
+    ["학부모 판정이 거절하면", () => (canView = false)],
+  ])("%s 409 이고 보내지 않는다", async (_name, change) => {
+    change();
+
+    const r = await resend(1);
+
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({ code: "RESEND_NOT_ALLOWED" });
+    expect(kit.fetch).not.toHaveBeenCalled();
+    expect(logs()).toHaveLength(6);
+  });
+
+  test("지정 알림은 선택 동의가 없어도 계약 학부모에게 다시 보낸다", async () => {
+    const key = `N-01:${MEMBER_ID}:designation-1`;
+    logs().push(
+      failed(7, { template_key: "premiumDesignated", dedupe_key: key }),
+    );
+    kit.db.tables.premium_notifications?.push({
+      id: "n2",
+      recipient_id: MEMBER_ID,
+      student_id: STUDENT,
+      designation_id: "designation-1",
+      notification_id: "N-01",
+      event_key: key,
+    });
+    designation().parent_share_consent = false;
+    canView = false;
+
+    expect((await resend(7)).status).toBe(204);
+    expect(sentTo()).toEqual(["01000000002"]);
   });
 });
