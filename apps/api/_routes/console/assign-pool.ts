@@ -1,7 +1,7 @@
 // GET /api/console/assign-pool?grade=&classId=&q=&page=&pageSize=
 // POST /api/console/assign-pool { studentId, expectedVersion }
 //
-// W12 미배정 목록. 올해 재학 중이면서 학년이나 학급이 비어 있는 학생을 학교 관리자, 본사 대행, 담임에게 같게 준다.
+// W12 미배정 목록. 올해 재학 중이면서 학급이 비어 있는 학생을 학교 관리자, 본사 대행, 담임에게 같게 준다.
 // 소속코드로 가입하며 스스로 적은 반이 명단과 맞지 않은 학생(needs_confirm)도 "확인 필요"로 맨 앞에 준다.
 // 이들은 적은 반에 그대로 있고 needsConfirm, 반 정보, canConfirm(담임은 담당 반 학생만)을 함께 싣는다.
 // 담임도 담당 학급과 무관하게 기관 전체 풀을 본다. 이름은 가리지 않고 실명으로 주며, q 는 대소문자를 가리지 않는 부분 일치다.
@@ -92,7 +92,7 @@ export const assignPool = consoleFactory
       (e) => e.class_id !== null && (!classId || e.class_id === classId),
     );
     const pool = current
-      .filter((e) => e.needs_confirm || e.grade === null || e.class_id === null)
+      .filter((e) => e.needs_confirm || e.class_id === null)
       .filter((e) => !grade || e.grade === grade)
       .filter((e) => !q || nameOf(e.student_id).toLowerCase().includes(q));
     pool.sort(
