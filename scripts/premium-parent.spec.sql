@@ -459,4 +459,25 @@ select pg_temp.expect('지정과 알림이 함께 사라진다',
 select pg_temp.expect('삭제한 지정 학생의 해제 감사 기록', (select count(*) from public.admin_access_logs
   where action = 'premium_release' and target_id = pg_temp.id('s3') and actor_login_id = 'system'), 1::bigint);
 
+-- =====================================================================
+-- 계약 만료 익명화 (fn_anonymize_expired_b2b_members)
+-- =====================================================================
+select pg_temp.mk_student('s4', 'S', '고1', null, '1', 5::smallint);
+select pg_temp.mk_student('s5', 'S', '고1', null, '1', 6::smallint);
+select pg_temp.link('s4'), pg_temp.link('s5');
+select pg_temp.approve('dad', 's4'), pg_temp.approve('dad', 's5');
+select pg_temp.designate('s4', p_parent => 'dad'), pg_temp.designate('s5', p_parent => 'dad');
+select pg_temp.notify('dad', 's4', 'k6'), pg_temp.notify('s4', 's4', 'k7'), pg_temp.notify('s5', 's5', 'k8');
+update public.tenants set contract_end_date = pg_temp.today() - 400, grace_ends_on = pg_temp.today() - 300
+ where id = pg_temp.id('P');
+select pg_temp.expect('만료 익명화', (select members_anonymized from public.fn_anonymize_expired_b2b_members(
+  pg_temp.id('P'), null, null, array[pg_temp.id('s4')])), 1::bigint);
+select pg_temp.expect('익명화한 학생의 휴대폰과 생년월일이 없다',
+  (pg_temp.d('s4')).phone is null and (pg_temp.d('s4')).birth_date is null, true);
+select pg_temp.expect('익명화한 학생의 알림이 없다',
+  (select count(*) from public.premium_notifications where student_id = pg_temp.id('s4')), 0::bigint);
+select pg_temp.expect('대상이 아닌 학생의 지정 값은 남는다', (pg_temp.d('s5')).phone is not null, true);
+select pg_temp.expect('대상이 아닌 학생의 알림은 남는다',
+  (select count(*) from public.premium_notifications where event_key = 'k8'), 1::bigint);
+
 rollback;
