@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { ymdIn } from "@winning/core/time/day.js";
 import { browserTimeZone } from "@winning/core/time/zone.js";
+import { acceptanceRatesResponse } from "@winning/shared/board/admission-cases.js";
 import { cutKeyword } from "@winning/shared/common/keyword.js";
 import {
   REVIEW_STALE_MONTHS,
@@ -59,7 +60,7 @@ import {
   canEditSection,
 } from "@/lib/adminPermissions";
 import { clearAllDrafts } from "@/lib/diagnosisDraft";
-import { ApiError } from "@/lib/http/client";
+import { ApiError, api } from "@/lib/http/client";
 import { supabase } from "@/lib/supabase";
 import AccessLogsAdmin from "@/pages/admin/access-logs/AccessLogsAdmin";
 import { ADMIN_GROUP_ICONS } from "@/pages/admin/adminMenuIcons";
@@ -304,6 +305,7 @@ interface ListScreenProps {
 }
 
 interface ListSummaryProps {
+  sectionKey: string;
   rows: AdminRow[];
   onReload: () => void;
   mutationSeq: number;
@@ -913,12 +915,32 @@ function MentorCopyPanel() {
   return <SectionCopyPanel sectionKey="mentor" />;
 }
 
-function AcceptanceRateSummary({ rows }: { rows: AdminRow[] }) {
-  const active = (rows || []).filter((row) => row.is_active);
+// 목록은 한 쪽만 받으므로 홈페이지와 같은 활성 연도 전체를 따로 읽는다.
+// 키를 섹션 밑에 둬서 저장, 삭제 뒤 목록과 함께 다시 읽힌다.
+function AcceptanceRateSummary({ sectionKey }: { sectionKey: string }) {
+  const scope =
+    sectionKey === "specialHighschoolRates"
+      ? "special-highschool"
+      : "susi-jungsi";
+  const { data, error } = useQuery({
+    queryKey: [...sectionKeys.section(sectionKey), "acceptance-rates"],
+    queryFn: ({ signal }) =>
+      api
+        .get("board/acceptance-rates", { searchParams: { scope }, signal })
+        .json(acceptanceRatesResponse),
+  });
+  if (error) {
+    return (
+      <p className="mb-6 text-sm font-semibold text-red-600">
+        합격률 요약을 불러오지 못했습니다.
+      </p>
+    );
+  }
+  const active = data?.items ?? [];
   if (active.length === 0) return null;
 
   const average =
-    active.reduce((sum, row) => sum + Number(row.rate || 0), 0) / active.length;
+    active.reduce((sum, row) => sum + row.rate, 0) / active.length;
 
   return (
     <div className="mb-6 grid grid-cols-2 bg-white text-center text-sm shadow-sm">
@@ -2030,6 +2052,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
                     추가 prop을 그냥 무시한다 — 회귀 없음. */}
             {ListSummaryComponent && (
               <ListSummaryComponent
+                sectionKey={activeKey}
                 rows={rows}
                 onReload={loadRows}
                 mutationSeq={mutationSeq}

@@ -46,6 +46,8 @@ beforeEach(() => {
 describe("GET /api/admin/sections/:key/:id", () => {
   // 목록은 일부 열만 읽으므로 수정 창과 삭제가 쓰는 행은 모든 열이어야 한다.
   test.each([
+    "specialHighschoolRates",
+    "acceptanceRates",
     "specialHighschool",
     "admissionCaseLogos",
     "admissionUniversities",

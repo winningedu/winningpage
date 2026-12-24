@@ -583,6 +583,36 @@ describe("계약", () => {
   });
 });
 
+describe.each([
+  ["specialHighschoolRates", "special_highschool_acceptance_rates"],
+  ["acceptanceRates", "admission_acceptance_rates"],
+])("GET /api/admin/sections/%s", (key, table) => {
+  beforeEach(() => {
+    seedAdmin(kit.state, "view", key);
+    kit.db.tables[table] = Array.from({ length: 45 }, (_, i) => ({
+      id: `r${String(i + 1).padStart(2, "0")}`,
+      year: 2000 + i,
+      sort_order: 1,
+    }));
+  });
+
+  test("20행씩 목록 열만 읽는다", async () => {
+    const r = await get({ key, page: "3" });
+    const body = r.body as { items: unknown[]; total: number };
+    expect([body.items.length, body.total]).toEqual([5, 45]);
+    expect(kit.db.calls.at(-1)?.columns).toBe(
+      "id,year,rate,sort_order,is_active",
+    );
+  });
+
+  test("연도는 숫자 전체로 찾고, 숫자가 아니면 0건이다", async () => {
+    const hit = await get({ key, q: "2003" });
+    expect(hit.body).toMatchObject({ total: 1, items: [{ year: 2003 }] });
+    const miss = await get({ key, q: "연도" });
+    expect(miss.body).toMatchObject({ total: 0, items: [] });
+  });
+});
+
 describe("GET /api/admin/sections/:key, 게시판과 입시 섹션", () => {
   interface Board {
     key: string;

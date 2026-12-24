@@ -69,4 +69,6 @@ export const ADMIN_SERVER_PAGINATE_SECTION_KEYS: readonly AdminSectionKey[] = [
   "admissionUniversities",
   "trendingDepartments",
   "admissionSusiJungsi",
+  "specialHighschoolRates",
+  "acceptanceRates",
 ];
