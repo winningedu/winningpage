@@ -1,5 +1,5 @@
 // 프리미엄 사이트 빌드 값(VITE_PREMIUM_SITE)이 스위치를 덮어쓰는지, 꺼져 있으면 그대로인지 고정한다.
-import { SITES } from "@winning/core/sites/sites.ts";
+import { SITES } from "@winning/core/sites/sites.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 async function loadSite(siteKey: string, premiumSite: string) {
