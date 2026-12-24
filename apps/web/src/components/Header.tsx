@@ -638,14 +638,21 @@ export default function Header() {
             )}
 
             <div className="flex shrink-0 items-center gap-2">
-              <Link
-                to="/mypage"
-                aria-label="마이페이지"
-                className="flex shrink-0 items-center whitespace-nowrap py-1.5 text-sm font-medium text-primary transition hover:text-[#012347] hover:underline"
-              >
-                {truncateDisplayName(displayName)}님
-                {memberLabel ? ` ${memberLabel}` : ""}
-              </Link>
+              {entry ? (
+                // /mypage 는 컨설턴트 자신의 것이라 진입 중에는 학생 이름에 링크를 걸지 않는다.
+                <span className="flex shrink-0 items-center whitespace-nowrap py-1.5 text-sm font-medium text-primary">
+                  {truncateDisplayName(displayName)}님
+                </span>
+              ) : (
+                <Link
+                  to="/mypage"
+                  aria-label="마이페이지"
+                  className="flex shrink-0 items-center whitespace-nowrap py-1.5 text-sm font-medium text-primary transition hover:text-[#012347] hover:underline"
+                >
+                  {truncateDisplayName(displayName)}님
+                  {memberLabel ? ` ${memberLabel}` : ""}
+                </Link>
+              )}
 
               <img
                 src={chevronIcon}
