@@ -43,7 +43,7 @@ export interface SiteConfig {
   features: {
     // 프리미엄(컨설팅 프로그램 6종 + 프리미엄 이용 신청)의 메뉴, 카드, 라우트 노출 여부.
     premium: boolean;
-    // 프리미엄 사이트 화면 전환. 빌드 값 VITE_PREMIUM_SITE가 apps/web/src/config/site.ts에서 켠다.
+    // 프리미엄 사이트 화면 전환. 빌드 값 VITE_PREMIUM_SITE가 켜지면 resolveSiteConfig가 덮어쓴다.
     premiumSite: boolean;
     // 콜멘토(메뉴, 라우트, 서비스 항목) 노출 여부.
     callmentor: boolean;
@@ -318,3 +318,19 @@ export const SITES: Record<SiteKey, SiteConfig> = {
     },
   },
 };
+
+// 프리미엄 사이트(vip)는 같은 빌드에서 아래 값만 덮어써 만든다. 1차는 콜멘토도 닫는다.
+const PREMIUM_FEATURES: Partial<SiteConfig["features"]> = {
+  premiumSite: true,
+  tenantServiceGate: true,
+  premium: false,
+  callmentor: false,
+  coupons: false,
+  kakaoChatPreview: false,
+};
+
+export function resolveSiteConfig(key: SiteKey, premium: boolean): SiteConfig {
+  const base = SITES[key];
+  if (!premium) return base;
+  return { ...base, features: { ...base.features, ...PREMIUM_FEATURES } };
+}

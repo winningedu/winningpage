@@ -4,7 +4,7 @@
 // vite.config.js 자체는 vitest로 직접 실행하기 까다로워서다(플러그인 훅 실행
 // 환경을 흉내내야 함). 브랜드 데이터 정본은 packages/core/sites/sites.ts 하나(site.ts·이
 // 파일 둘 다 그것만 본다) — import.meta.env를 못 쓰는 이 파일도 같은 데이터를 쓴다.
-import { SITES } from "../../packages/core/sites/sites.ts";
+import { resolveSiteConfig } from "../../packages/core/sites/sites.ts";
 
 /** @import { SiteConfig, SiteKey } from "../../packages/core/sites/sites.ts" */
 
@@ -89,7 +89,7 @@ function requireReplace(html, regex, replacement, label) {
  * @param {SiteKey} siteKey
  */
 export function transformSiteHtml(html, siteKey) {
-  const config = SITES[siteKey];
+  const config = resolveSiteConfig(siteKey, false);
 
   let result = html;
   result = requireReplace(
