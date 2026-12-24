@@ -11,7 +11,10 @@ import {
   type FakeDb,
 } from "#api/_lib/fakeSupabase.testkit.js";
 import { ALIMTALK_TEMPLATES } from "#api/_lib/messaging/alimtalkTemplates.js";
-import { sendPremiumNotifications } from "#api/_lib/premium/notify.js";
+import {
+  sendDesignationNotifications,
+  sendPremiumNotifications,
+} from "#api/_lib/premium/notify.js";
 
 const STUDENT = "student-1";
 const PARENT = "parent-1";
@@ -67,7 +70,14 @@ beforeEach(() => {
         { id: "admin-1", name: "본사", phone: "01000000004" },
       ],
       alimtalk_send_logs: [],
-      premium_designations: [{ id: "designation-1", phone: "010-0000-0009" }],
+      premium_designations: [
+        {
+          id: "designation-1",
+          phone: "010-0000-0009",
+          start_date: "2027-01-05",
+          end_date: "2027-12-31",
+        },
+      ],
       premium_materials: [
         { id: "material-1", item: "학교" },
         { id: "material-2", item: "수시카드" },
@@ -77,6 +87,8 @@ beforeEach(() => {
         { profile_id: "mentor-1", phone: "01000000003", deleted_at: null },
       ],
       premium_notifications: [
+        row("n6", STUDENT, "N-01", "designation-1"),
+        row("n7", PARENT, "N-01", "designation-1"),
         row("n4", "mentor-1", "N-07", "7"),
         row("n5", "admin-1", "N-07", "7"),
         row("n1", STUDENT, "N-04", "material-1"),
@@ -96,6 +108,7 @@ beforeEach(() => {
   vi.stubEnv("ALIGO_TPL_PREMIUM_GUIDE", "tpl-guide");
   vi.stubEnv("ALIGO_TPL_PREMIUM_REPORT", "tpl-report");
   vi.stubEnv("ALIGO_TPL_PREMIUM_CONSULT", "tpl-consult");
+  vi.stubEnv("ALIGO_TPL_PREMIUM_DESIGNATED", "tpl-designated");
 });
 
 afterEach(() => {
@@ -197,4 +210,21 @@ test("상담 요청(N-07)은 컨설턴트에게는 선생님 휴대폰, 본사 �
     }),
   );
   expect(sent()[0]?.get("button_1")).toBeNull();
+});
+
+test("지정(N-01)은 그 지정의 행에만 보내고 기간을 달력 날짜로 쓴다", async () => {
+  await sendDesignationNotifications(client(), "designation-1");
+  await sendDesignationNotifications(client(), "other-designation");
+
+  expect(sent().map((p) => p.get("receiver_1"))).toEqual([
+    "01000000009",
+    "01000000002",
+  ]);
+  expect(sent()[0]?.get("message_1")).toBe(
+    ALIMTALK_TEMPLATES.premiumDesignated.build({
+      학생명: "김하늘",
+      시작일: "2027년 1월 5일",
+      종료일: "2027년 12월 31일",
+    }),
+  );
 });

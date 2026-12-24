@@ -18,6 +18,7 @@ import {
   designationProblem,
   restoreReason,
 } from "#api/_lib/premium/designationErrors.js";
+import { sendDesignationNotifications } from "#api/_lib/premium/notify.js";
 import type { Actor } from "#api/_lib/premium/types.js";
 
 // "오늘"은 지정에 적은 시간대의 날짜다. 모르는 시간대는 DB 함수가 거절한다.
@@ -60,6 +61,7 @@ export async function designate(
     p_parent_share_consent: input.parentShareConsent,
   });
   if (error) throw designationProblem(error);
+  await sendDesignationNotifications(db, data);
   return { id: data };
 }
 
