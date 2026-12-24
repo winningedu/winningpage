@@ -17,7 +17,11 @@ import {
   readAll,
 } from "#api/_lib/console/directory.js";
 import { displayNamesFor } from "#api/_lib/console/maskName.js";
-import { PAGE_SIZE_DEFAULT, PAGE_SIZE_MAX } from "#api/_lib/console/paging.js";
+import {
+  fetchAllRows,
+  PAGE_SIZE_DEFAULT,
+  PAGE_SIZE_MAX,
+} from "#api/_lib/console/paging.js";
 import { scopeQuery } from "#api/_lib/console/scope.js";
 import { readPage } from "#api/_lib/db/readPage.js";
 import { consoleAuth } from "#api/_lib/hono/console.js";
@@ -87,7 +91,8 @@ export const enrollmentRequests = consoleFactory
     const classIds = [
       ...new Set(changes.flatMap((ch) => ch.to_class_id ?? [])),
     ];
-    const [classes, peers] = await allInOrder(
+    const hasNoClass = changes.some((ch) => ch.to_class_id === null);
+    const [classes, classPeers, noClassPeers] = await allInOrder(
       classesRead,
       classIds.length
         ? readAll<Peer>(
@@ -100,9 +105,22 @@ export const enrollmentRequests = consoleFactory
                 .in("to_class_id", classIds),
           )
         : Promise.resolve([]),
+      // 도착 학급이 없는 신청끼리도 한 묶음이다. 담임의 범위에는 이런 신청이 없다.
+      hasNoClass
+        ? fetchAllRows<Peer>((from, to) =>
+            admin
+              .from("enrollment_changes")
+              .select("student_id, to_class_id")
+              .eq("status", "pending")
+              .eq("tenant_id", actor.tenantId)
+              .is("to_class_id", null)
+              .order("id")
+              .range(from, to),
+          )
+        : Promise.resolve([]),
     );
     // 읽는 사이 처리된 신청의 학생도 이름이 나오도록 쪽의 행을 함께 센다. 같은 학생은 한 번만 센다.
-    const masked = [...changes, ...peers];
+    const masked = [...changes, ...classPeers, ...noClassPeers];
     const names = await loadProfileNames(
       admin,
       masked.map((ch) => ch.student_id),

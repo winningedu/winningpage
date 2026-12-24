@@ -209,6 +209,35 @@ describe("GET /api/console/enrollment-requests", () => {
     expect(r.body).toMatchObject({ total: 4, page: 2, pageCount: 2 });
   });
 
+  test("a request without a target class gets the same name as when every pending request is counted", async () => {
+    kit.state.rows.enrollment_changes = (f) =>
+      byDbOrder(
+        [
+          ...CHANGES,
+          pending("no-target-2", {
+            to_class_id: null,
+            created_at: "2026-03-04T01:00:00Z",
+          }),
+        ],
+        f,
+      );
+    const baseProfiles = kit.state.rows.profiles;
+    kit.state.rows.profiles = (f) => [
+      ...((baseProfiles?.(f) ?? []) as unknown[]),
+      ...matchRows([{ id: "s-no-target-2", name: "이서윤" }], f),
+    ];
+
+    const r = await get({ pageSize: "1", page: "3" });
+
+    expect(ids(r)).toEqual(["no-target"]);
+    expect((r.body as { items: Item[] }).items[0]?.studentName).toBe("이*윤*");
+    expect(kit.state.nullFilters).toContainEqual({
+      table: "enrollment_changes",
+      method: "is",
+      args: ["to_class_id", null],
+    });
+  });
+
   test("the DB sorts by created_at then id, counts, and returns only the asked page", async () => {
     await get({ page: "2" });
 
