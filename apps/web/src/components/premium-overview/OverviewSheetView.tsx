@@ -15,6 +15,8 @@ interface OverviewSheetViewProps {
   onCheckProgress?: (service: ServiceKey) => void;
   /** 학생이 쓰는 3종 줄에 더할 버튼. 담임 컨설턴트만 넘긴다. */
   renderEntry?: ((service: ServiceKey) => ReactNode) | undefined;
+  /** 요약 묶음의 "자료함" 링크 주소. 자료함에 갈 수 있는 사람에게만 넘긴다. */
+  materialsHref?: string | undefined;
 }
 
 const PROGRESS_LABEL = {
@@ -34,6 +36,7 @@ export default function OverviewSheetView({
   sheet,
   onCheckProgress,
   renderEntry,
+  materialsHref,
 }: OverviewSheetViewProps) {
   const { student, dday, progress, studyTime, materials } = sheet;
   return (
@@ -101,7 +104,12 @@ export default function OverviewSheetView({
         </section>
       )}
       {studyTime !== undefined && <StudyTimeSection studyTime={studyTime} />}
-      {materials && <ReportSummarySection materials={materials} />}
+      {materials && (
+        <ReportSummarySection
+          materials={materials}
+          materialsHref={materialsHref}
+        />
+      )}
     </div>
   );
 }

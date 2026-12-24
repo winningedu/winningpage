@@ -170,6 +170,32 @@ describe("OverviewSheetPage", () => {
     expect(screen.queryByRole("button", ENTER)).toBeNull();
   });
 
+  const materials = { schoolYear: 2026, items: [] };
+  const withMaterials = (dday: number | null) => ({
+    [SHEET_URL]: { body: sheet({ dday, materials }) },
+  });
+
+  it.each([-1, 0])(
+    "담임에게는 이용 기간이 있는 학생(dday %s)의 자료함 링크가 있다",
+    async (dday) => {
+      renderPage(withMaterials(dday));
+
+      const link = await screen.findByRole("link", { name: "자료함" });
+      expect(link.getAttribute("href")).toBe("/teacher/materials?studentId=s1");
+    },
+  );
+
+  it.each([
+    ["본사 대행", proxyMe, 0],
+    ["학교 관리자", adminMe, 0],
+    ["이용 기간이 없는 학생", homeroomMe, null],
+  ])("%s 에게는 자료함 링크가 없다", async (_, me, dday) => {
+    renderPage(withMaterials(dday), me);
+
+    await screen.findByText("리포트와 옵션 서비스");
+    expect(screen.queryByRole("link", { name: "자료함" })).toBeNull();
+  });
+
   it("시작이 거절되면 그 까닭을 알리고 화면에 남는다", async () => {
     const calls = stubEntry({
       "POST /api/console/entry/start": problem(

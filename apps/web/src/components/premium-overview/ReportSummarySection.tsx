@@ -2,6 +2,7 @@
 
 import { PREMIUM_ITEMS } from "@winning/shared/premium/items.js";
 import type { OverviewSheet } from "@winning/shared/premium/overview.js";
+import { Link } from "react-router";
 
 type Materials = NonNullable<OverviewSheet["materials"]>;
 
@@ -17,14 +18,26 @@ function summaryLabel(
 
 export default function ReportSummarySection({
   materials,
+  materialsHref,
 }: {
   materials: Materials;
+  materialsHref?: string | undefined;
 }) {
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-line p-6">
-      <h2 className="text-app-card-title font-semibold text-ink-strong">
-        리포트와 옵션 서비스
-      </h2>
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-app-card-title font-semibold text-ink-strong">
+          리포트와 옵션 서비스
+        </h2>
+        {materialsHref && (
+          <Link
+            to={materialsHref}
+            className="text-app-label font-semibold text-ink-strong underline"
+          >
+            자료함
+          </Link>
+        )}
+      </div>
       <ul className="flex flex-col divide-y divide-line">
         {PREMIUM_ITEMS.map(({ item, name, kind }) => {
           const entry = materials.items.find((i) => i.item === item);

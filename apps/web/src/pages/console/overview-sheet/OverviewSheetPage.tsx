@@ -13,6 +13,7 @@ import { api } from "@/lib/http/client";
 import MemoPanel from "@/pages/console/coaching/MemoPanel";
 import ServiceWindow from "@/pages/console/coaching/ServiceWindow";
 import EmptyMessage from "@/pages/console/EmptyMessage";
+import { CONSOLE_BASE } from "@/pages/console/menu";
 import PageHeader from "@/pages/console/PageHeader";
 import { useConsoleMe } from "@/pages/console/useConsoleMe";
 
@@ -72,6 +73,11 @@ function StudentSheet({ studentId }: { studentId: string }) {
           sheet={sheet.data}
           onCheckProgress={setChecking}
           renderEntry={canEnter ? renderEntry : undefined}
+          materialsHref={
+            me.kind === "homeroom" && dday !== null
+              ? `${CONSOLE_BASE}/materials?studentId=${studentId}`
+              : undefined
+          }
         />
       </div>
       {checking && (
