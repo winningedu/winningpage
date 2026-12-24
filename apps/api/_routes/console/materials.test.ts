@@ -281,6 +281,7 @@ describe("목록, 요약, 학생 찾기, 내려받기, 지우기", () => {
       resource_key: "premiumDesignations",
       target_id: STUDENT,
       actor_kind: "teacher",
+      meta: { material_id: ID },
     });
     expect(JSON.stringify(row)).not.toContain("pdf");
   });
@@ -294,6 +295,7 @@ describe("목록, 요약, 학생 찾기, 내려받기, 지우기", () => {
       action: "view",
       resource_key: "premiumDesignations",
       target_id: STUDENT,
+      meta: { material_id: ID },
     });
     expect(JSON.stringify(row)).not.toContain("pdf");
   });

@@ -173,6 +173,7 @@ export const materials = consoleFactory
           action: "view",
           resourceKey: "premiumDesignations",
           targetId: material.student_id,
+          meta: { material_id: c.req.valid("param").id },
         },
       );
       const url = await createDownloadUrl(db, material);
@@ -198,6 +199,7 @@ export const materials = consoleFactory
           action: "delete",
           resourceKey: "premiumDesignations",
           targetId: material.student_id,
+          meta: { material_id: id },
         },
       );
       await hideMaterial(db, id);

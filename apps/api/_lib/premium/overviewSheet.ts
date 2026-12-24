@@ -3,6 +3,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Tables } from "@winning/core/db/database.types.js";
+import { round1 } from "@winning/core/goal/report/aggregate.js";
 import { ymdIn } from "@winning/core/time/day.js";
 import type { OverviewSheet } from "@winning/shared/premium/overview.js";
 import { loadTenant, readAll } from "#api/_lib/console/directory.js";
@@ -12,6 +13,7 @@ import {
   weekWindows,
 } from "#api/_lib/console/goalRate.js";
 import { loadStudentZones } from "#api/_lib/console/studentZone.js";
+import { mergeStudyHoursWithTimer } from "#api/_lib/goal/studyHours.js";
 import { doneCount } from "#api/_lib/premium/consoleColumns.js";
 import { premiumDday } from "#api/_lib/premium/dday.js";
 import { readMaterialSummary } from "#api/_lib/premium/materialSummary.js";
@@ -37,6 +39,10 @@ interface OverviewInput {
 
 type GoalRecords = Parameters<typeof buildGoalDays>[1];
 type GoalSchedule = Parameters<typeof buildGoalDays>[2];
+type TimerRow = Pick<
+  Tables<"goal_timer_sessions">,
+  "session_date" | "duration_seconds"
+>;
 
 type ProfileRow = Pick<Tables<"profiles">, "name" | "username">;
 type EnrollmentRow = Pick<Tables<"student_enrollments">, "grade">;
@@ -57,7 +63,7 @@ async function loadStudyTime(
   const zone = (await loadStudentZones(admin, [studentId])).get(studentId);
   if (!zone) return null;
   const dates = weekWindows(ymdIn(now, zone)).thisWeek;
-  const [records, [goal]] = await Promise.all([
+  const [records, [goal], sessions] = await Promise.all([
     readAll<GoalRecords[number]>(
       admin,
       "goal_daily_records",
@@ -72,8 +78,29 @@ async function loadStudyTime(
       (q) => q.eq("profile_id", studentId),
       "profile_id",
     ),
+    readAll<TimerRow>(
+      admin,
+      "goal_timer_sessions",
+      "session_date, duration_seconds",
+      (q) =>
+        q
+          .eq("profile_id", studentId)
+          .in("session_date", dates)
+          .not("ended_at", "is", null),
+    ),
   ]);
-  const goalDays = buildGoalDays(dates, records, goal?.study_schedule ?? null);
+  // 목표는 기록이나 요일별 계획 그대로 두고 실제 시간만 타이머와 병합한다.
+  const goalDays = buildGoalDays(
+    dates,
+    records,
+    goal?.study_schedule ?? null,
+  ).map((d) => {
+    const seconds = sessions
+      .filter((row) => row.session_date === d.date)
+      .reduce((sum, row) => sum + (row.duration_seconds ?? 0), 0);
+    const timer = round1(seconds / 3600);
+    return { ...d, actual: mergeStudyHoursWithTimer(d.actual, timer) };
+  });
   const { setDays, metDays } = summarizeGoalWeek(goalDays);
   const totalHours = goalDays.reduce((sum, d) => sum + d.actual, 0);
   return {
