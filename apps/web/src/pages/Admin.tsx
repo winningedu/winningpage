@@ -7,7 +7,10 @@ import {
 import { ymdIn } from "@winning/core/time/day.js";
 import { browserTimeZone } from "@winning/core/time/zone.js";
 import { cutKeyword } from "@winning/shared/common/keyword.js";
-import type { SectionContact } from "@winning/shared/sections/contract.js";
+import {
+  REVIEW_STALE_MONTHS,
+  type SectionContact,
+} from "@winning/shared/sections/contract.js";
 import { ChevronDown, Download, Plus, RefreshCw } from "lucide-react";
 import {
   type ComponentType,
@@ -102,7 +105,10 @@ import {
   listNavigationStartedAt,
   registerMountedList,
 } from "@/pages/admin/engine/listNavigation";
-import { sectionListQueryOptions } from "@/pages/admin/engine/sectionList";
+import {
+  listConditions,
+  sectionListQueryOptions,
+} from "@/pages/admin/engine/sectionList";
 import {
   type ListUrlState,
   parseListSearch,
@@ -117,10 +123,7 @@ import HqDashboardAdmin from "@/pages/admin/hq-dashboard/HqDashboardAdmin";
 import InquirySessionsAdmin from "@/pages/admin/inquiry/InquirySessionsAdmin";
 import BulkPanel from "@/pages/admin/knowledge/bulk/BulkPanel";
 import EvalsAdmin from "@/pages/admin/knowledge/evals/EvalsAdmin";
-import {
-  isStaleReview,
-  REVIEW_STALE_MONTH_OPTIONS,
-} from "@/pages/admin/knowledge/review/cycle";
+import { isStaleReview } from "@/pages/admin/knowledge/review/cycle";
 import SearchPreview from "@/pages/admin/knowledge/search/SearchPreview";
 import SectionCopyPanel from "@/pages/admin/landing/SectionCopyPanel";
 import LearningDiagnosisAdmin from "@/pages/admin/learning-diagnosis/LearningDiagnosisAdmin";
@@ -1036,6 +1039,19 @@ export function AdminSectionRoute({ section }: { section: string }) {
   );
   const queryClient = useQueryClient();
 
+  // 목록 상단 드롭다운(config.listFilter)의 선택지.
+  const listFilterOptions = config.listFilter?.options ?? [];
+
+  // 실제로 적용할 필터값. 지금 선택지에 없는 값은 무시한다(QA 227). 메뉴를 옮기면
+  // 선택지가 통째로 달라지는데 이전 선택이 살아 있으면 새 목록이 0건으로 보인다.
+  // 상태를 effect 로 비우는 대신 "유효하지 않으면 없는 것으로 친다"로 두면 값이
+  // 잠깐 남아 있는 렌더도 생기지 않는다.
+  const activeListFilter = listFilterOptions.some(
+    (option) => option.value === listFilterValue,
+  )
+    ? listFilterValue
+    : "";
+
   // 목록은 서버(/api/admin/sections)에서 받는다. 서버 페이지네이션 탭은 page 와 q 가 키에 들어가
   // 바뀔 때마다 다시 받고, 그 외 탭은 섹션 키 하나로 전량을 받는다.
   // 키와 요청은 라우트 미들웨어의 선받기와 같은 sectionListQueryOptions 로 만든다(둘이 어긋나면 선받기가 헛돈다).
@@ -1044,9 +1060,18 @@ export function AdminSectionRoute({ section }: { section: string }) {
   ).includes(activeKey);
   const listEnabled = !config.custom && !config.comingSoon;
   const isList = view.kind === "list";
+  // 목록과 내보내기가 같은 조건을 보낸다.
+  const conditions = {
+    q: searchTerm,
+    ...listConditions({
+      filter: activeListFilter,
+      stale: reviewStaleOnly,
+      months: reviewStaleMonths,
+    }),
+  };
   const listOptions = sectionListQueryOptions(activeKey, {
     page,
-    q: searchTerm,
+    ...conditions,
   });
   // 이번 이동이 시작된 뒤에 받은 응답(미들웨어 선받기 포함)만 새것이다. 그보다 오래된 캐시만 다시 받아
   // 선받기와 마운트 요청이 겹치지 않는다. 미들웨어를 거치지 않았으면 기본 동작이다.
@@ -1204,19 +1229,6 @@ export function AdminSectionRoute({ section }: { section: string }) {
   const ListSummaryComponent = config.listSummaryKey
     ? LIST_SUMMARY_REGISTRY[config.listSummaryKey]
     : null;
-
-  // 목록 상단 드롭다운(config.listFilter)의 선택지.
-  const listFilterOptions = config.listFilter?.options ?? [];
-
-  // 실제로 적용할 필터값. 지금 선택지에 없는 값은 무시한다(QA 227) — 메뉴를 옮기면
-  // 선택지가 통째로 달라지는데 이전 선택이 살아 있으면 새 목록이 0건으로 보인다.
-  // 상태를 effect 로 비우는 대신 "유효하지 않으면 없는 것으로 친다"로 두면 값이
-  // 잠깐 남아 있는 렌더도 생기지 않는다.
-  const activeListFilter = listFilterOptions.some(
-    (option) => option.value === listFilterValue,
-  )
-    ? listFilterValue
-    : "";
 
   const filteredRows = useMemo(() => {
     // 서버 페이지네이션 탭의 rows는 이미 "검색어가 적용된 현재 페이지 20행"이다.
@@ -1685,7 +1697,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
       try {
         for (let from: number | null = 0; from !== null; ) {
           const chunk: Awaited<ReturnType<typeof fetchExportChunk>> =
-            await fetchExportChunk(activeKey, from, "");
+            await fetchExportChunk(activeKey, from, { q: "" });
           for (const row of chunk.items) originals.set(keyOf(row), row);
           from = chunk.next;
         }
@@ -1731,13 +1743,14 @@ export function AdminSectionRoute({ section }: { section: string }) {
     };
 
     const parts: string[] = [];
-    let done = 0;
+    // 덩어리 사이에 행이 늘면 같은 행이 다시 온다. 목록의 유일한 열(id)로 한 번만 담는다.
+    const seen = new Set<unknown>();
 
-    // 서버가 EXPORT_CHUNK행씩 끊어 주고 next 가 null 이면 끝이다. 목록과 같은 검색어를 보낸다.
+    // 서버가 EXPORT_CHUNK행씩 끊어 주고 next 가 null 이면 끝이다. 목록과 같은 조건을 보낸다.
     for (let from: number | null = 0; from !== null; ) {
       let chunk: Awaited<ReturnType<typeof fetchExportChunk>>;
       try {
-        chunk = await fetchExportChunk(activeKey, from, searchTerm);
+        chunk = await fetchExportChunk(activeKey, from, conditions);
       } catch (error) {
         closeNote();
         setExporting(null);
@@ -1748,9 +1761,10 @@ export function AdminSectionRoute({ section }: { section: string }) {
       // 빈 청크는 그 사이에 행이 지워졌다는 뜻 — 더 받아봐야 소용없다.
       if (chunk.items.length === 0) break;
 
-      parts.push(csvBody(chunk.items, columnsOf(config)));
-      done += chunk.items.length;
-      setExporting({ done, total: totalCount });
+      const fresh = chunk.items.filter((row) => !seen.has(row.id));
+      for (const row of fresh) seen.add(row.id);
+      if (fresh.length > 0) parts.push(csvBody(fresh, columnsOf(config)));
+      setExporting({ done: seen.size, total: totalCount });
       from = chunk.next;
     }
 
@@ -1884,7 +1898,10 @@ export function AdminSectionRoute({ section }: { section: string }) {
                       variant="outline"
                       size="lg"
                       onClick={handleDownloadClick}
-                      disabled={Boolean(exporting)}
+                      // 이전 쪽을 보이는 동안의 건수는 이전 조건의 것이다.
+                      disabled={
+                        Boolean(exporting) || listQuery.isPlaceholderData
+                      }
                     >
                       <Download aria-hidden="true" />
                       {exporting
@@ -1937,7 +1954,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
                         aria-label="미검토 기준 개월 수"
                         className="[&>select]:h-9 [&>select]:font-medium"
                       >
-                        {REVIEW_STALE_MONTH_OPTIONS.map((months) => (
+                        {REVIEW_STALE_MONTHS.map((months) => (
                           <option key={months} value={months}>
                             {months}개월 이전
                           </option>

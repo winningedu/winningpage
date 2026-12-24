@@ -136,8 +136,10 @@ function listCalls(calls: string[]) {
   return calls.filter((path) => path.startsWith("admin/sections/"));
 }
 
-const listKey = (key: string, params?: { page: number; q: string }) =>
-  sectionKeys.list(key, params);
+const listKey = (
+  key: string,
+  params?: Parameters<typeof sectionKeys.list>[1],
+) => sectionKeys.list(key, params);
 
 describe("requireAdminMiddleware 목록 선받기", () => {
   it("권한 응답을 기다리는 동안 목록 요청이 먼저 나간다", async () => {
@@ -161,7 +163,7 @@ describe("requireAdminMiddleware 목록 선받기", () => {
     expect(listCalls(calls)).toHaveLength(1);
   });
 
-  it("서버 페이지 섹션은 주소의 page 와 q 로 Admin.tsx 와 같은 키에 담는다", async () => {
+  it("서버 페이지 섹션은 주소의 page, q, 조건으로 Admin.tsx 와 같은 키에 담는다", async () => {
     const calls: string[] = [];
     route(
       {
@@ -171,11 +173,16 @@ describe("requireAdminMiddleware 목록 선받기", () => {
       calls,
     );
 
-    await enter("/admin/admissionResults?page=2&q=서울&filter=x&stale=1");
+    await enter("/admin/admissionResults?page=2&q=서울&stale=1");
 
     expect(
       queryClient.getQueryData(
-        listKey("admissionResults", { page: 2, q: "서울" }),
+        listKey("admissionResults", {
+          page: 2,
+          q: "서울",
+          stale: "1",
+          months: 6,
+        }),
       ),
     ).toEqual(LIST_BODY);
   });

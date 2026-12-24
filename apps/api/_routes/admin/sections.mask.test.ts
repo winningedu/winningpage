@@ -104,7 +104,7 @@ describe("GET /:key/:id/contact (A4)", () => {
 });
 
 describe("GET /:key/export (A5)", () => {
-  test.each(["premiumConsults", "refundLedger"])(
+  test.each(["premiumConsults", "refundLedger", "refundRequests"])(
     "%s: view 권한은 403",
     async (key) => {
       seed("view", key);
@@ -126,6 +126,41 @@ describe("GET /:key/export (A5)", () => {
     expect(r.body).toEqual({ items: [ROW], next: null });
     await vi.waitFor(() => expect(logs()).toHaveLength(1));
     expect(logs()[0]).toMatchObject({ action: "download", row_count: 1 });
+  });
+
+  test("download 권한이면 refundRequests 를 내보내고 건수를 남긴다", async () => {
+    seed("download", "refundRequests");
+    kit.db.tables.admin_refund_request_entries = [{ id: "q1" }];
+    const r = await call("/:key/export", { key: "refundRequests" });
+    expect(r.body).toEqual({ items: [{ id: "q1" }], next: null });
+    await vi.waitFor(() => expect(logs()).toHaveLength(1));
+    expect(logs()[0]).toMatchObject({ action: "download", row_count: 1 });
+  });
+
+  test("refundRequests 는 목록, 한 줄, export 어디서도 계좌 칸을 읽지 않는다", async () => {
+    seed("download", "refundRequests");
+    kit.db.tables.admin_refund_request_entries = [{ id: "q1" }];
+    kit.db.tables.refund_requests = [{ id: "q1" }];
+    await call("/:key", { key: "refundRequests" });
+    await call("/:key/:id", { key: "refundRequests", id: "q1" });
+    await call("/:key/export", { key: "refundRequests" });
+
+    const reads = kit.db.calls.filter(({ table }) =>
+      ["admin_refund_request_entries", "refund_requests"].includes(table),
+    );
+    expect(reads).toHaveLength(3);
+    for (const { columns } of reads) {
+      const names = columns?.split(", ");
+      expect(names).toContain("id");
+      for (const column of [
+        "refund_bank",
+        "refund_account",
+        "refund_holder",
+        "toss_cancel",
+      ]) {
+        expect(names).not.toContain(column);
+      }
+    }
   });
 
   test("download 권한이면 refundLedger 도 내보낸다", async () => {

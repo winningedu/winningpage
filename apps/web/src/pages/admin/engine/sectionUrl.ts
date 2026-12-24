@@ -1,10 +1,10 @@
 // 엔진 섹션의 주소 규칙. 화면 모양(목록, 등록, 수정)과 목록 상태(쪽, 검색어, 필터)를 주소로 옮기고 읽는다.
 
-import { parseListPageAndQ } from "@/pages/admin/engine/sectionList";
+import { DEFAULT_REVIEW_STALE_MONTHS } from "@winning/shared/sections/contract.js";
 import {
-  DEFAULT_REVIEW_STALE_MONTHS,
-  REVIEW_STALE_MONTH_OPTIONS,
-} from "@/pages/admin/knowledge/review/cycle";
+  parseListPageAndQ,
+  parseStaleMonths,
+} from "@/pages/admin/engine/sectionList";
 import type { ReviewStaleMonths } from "@/pages/admin/types";
 
 export type SectionView =
@@ -47,14 +47,11 @@ export function parseSectionView(pathname: string, key: string): SectionView {
 
 // 알아볼 수 없는 값은 없는 것으로 친다(기본값). 기본값은 주소에 쓰지 않는다.
 export function parseListSearch(params: URLSearchParams): ListUrlState {
-  const months = Number(params.get("months"));
   return {
     ...parseListPageAndQ(params),
     filter: params.get("filter") ?? "",
     stale: params.get("stale") === "1",
-    months:
-      REVIEW_STALE_MONTH_OPTIONS.find((option) => option === months) ??
-      DEFAULT_REVIEW_STALE_MONTHS,
+    months: parseStaleMonths(params.get("months")),
   };
 }
 

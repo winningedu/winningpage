@@ -1,8 +1,11 @@
 // GET, POST /api/admin/sections/:key 계약 검증.
 
 import { sectionListSchema } from "@winning/shared/sections/contract.js";
-import { beforeEach, describe, expect, test, vi } from "vitest";
-import { SECTIONS } from "#api/_lib/admin-sections/registry.js";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  SECTIONS,
+  type SectionEntry,
+} from "#api/_lib/admin-sections/registry.js";
 import {
   createSectionAdmin,
   createSectionDb,
@@ -45,6 +48,18 @@ const rows = (count: number) =>
     university_name: `대학${i + 1}`,
   }));
 
+// 필터, 미검토, 숫자 검색 열을 쓰는 서버 페이지 섹션이 아직 없어 입결 항목에 잠시 더한다.
+const entry = SECTIONS.admissionResults as SectionEntry;
+const originalEntry = { ...entry };
+const useEntry = (patch: Partial<SectionEntry>) => Object.assign(entry, patch);
+afterEach(() => {
+  vi.useRealTimers();
+  for (const key of Object.keys(entry) as (keyof SectionEntry)[]) {
+    if (!(key in originalEntry)) delete entry[key];
+  }
+  Object.assign(entry, originalEntry);
+});
+
 beforeEach(() => {
   kit.state = createKitState();
   kit.db = createSectionDb({});
@@ -52,6 +67,131 @@ beforeEach(() => {
 });
 
 describe("GET /api/admin/sections/:key", () => {
+  const staleTotal = async (query: Record<string, string>, zone?: string) => {
+    const r = await callRoute(handler, {
+      method: "GET",
+      query: { key: "admissionResults", stale: "1", ...query },
+      headers: zone ? { "x-time-zone": zone } : {},
+    });
+    return r.status === 200 ? (r.body as { total: number }).total : r.body;
+  };
+  const reviewed = (...values: (string | null)[]) =>
+    values.map((last_reviewed_at, i) => ({
+      ...rows(values.length)[i],
+      last_reviewed_at,
+    }));
+
+  test("미검토는 months 개월 전보다 오래됐거나 검토 기록이 없는 행만 센다", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-24T03:00Z") });
+    seedAdmin(kit.state, "view", "admissionResults");
+    useEntry({ knowledgeReview: true });
+    kit.db.tables.admission_results = reviewed(
+      null,
+      "2026-08-01T00:00:00Z",
+      "2026-05-01T00:00:00Z",
+      "2025-11-01T00:00:00Z",
+      "2026-12-01T00:00:00Z",
+    );
+
+    expect(await staleTotal({ months: "3" }, "Asia/Seoul")).toBe(4);
+    expect(await staleTotal({}, "Asia/Seoul")).toBe(3);
+    expect(await staleTotal({ months: "6" }, "Asia/Seoul")).toBe(3);
+    expect(await staleTotal({ months: "12" }, "Asia/Seoul")).toBe(2);
+    expect(await staleTotal({ months: "5" }, "Asia/Seoul")).toMatchObject({
+      code: "VALIDATION_FAILED",
+    });
+  });
+
+  test("미검토 기준 시각은 보는 사람의 시간대에서 그 날의 시작이다(월말)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-05-31T15:30Z") });
+    seedAdmin(kit.state, "view", "admissionResults");
+    useEntry({ knowledgeReview: true });
+    kit.db.tables.admission_results = reviewed("2026-02-28T10:00:00Z");
+
+    // 서울은 6월 1일이라 3월 1일 0시, LA 는 5월 31일이라 2월 28일 0시가 기준이다.
+    expect(await staleTotal({ months: "3" }, "Asia/Seoul")).toBe(1);
+    expect(await staleTotal({ months: "3" }, "America/Los_Angeles")).toBe(0);
+    expect(await staleTotal({ months: "3" })).toMatchObject({
+      code: "TIME_ZONE_REQUIRED",
+    });
+  });
+
+  test("검색어와 미검토는 둘 다 만족하는 행만 나온다", async () => {
+    seedAdmin(kit.state, "view", "admissionResults");
+    useEntry({ knowledgeReview: true });
+    kit.db.tables.admission_results = reviewed(
+      null,
+      null,
+      "2999-01-01T00:00:00Z",
+    ).map((row, i) => ({ ...row, university_name: i === 1 ? "나" : "가" }));
+
+    expect(await staleTotal({ q: "가" }, "Asia/Seoul")).toBe(1);
+  });
+
+  test("검토 주기를 쓰지 않는 섹션은 stale 을 무시하고 시간대도 요구하지 않는다", async () => {
+    seedAdmin(kit.state, "view", "admissionResults");
+    kit.db.tables.admission_results = reviewed("2999-01-01T00:00:00Z");
+
+    expect(await staleTotal({})).toBe(1);
+  });
+
+  const searchYears = async (q: string) => {
+    const r = await get({ key: "admissionResults", q });
+    return (r.body as { items: { result_year: number }[] }).items.map(
+      (row) => row.result_year,
+    );
+  };
+  const yearRows = () =>
+    [
+      { university_name: "가", result_year: 2025 },
+      { university_name: "2025학교", result_year: 2024 },
+      { university_name: "나", result_year: 2023 },
+    ].map((values, i) => ({ ...rows(3)[i], ...values }));
+
+  test("숫자 검색 열은 숫자 검색어를 eq 로 찾고 글자 열과 또는으로 묶는다", async () => {
+    seedAdmin(kit.state, "view", "admissionResults");
+    useEntry({ numberSearchColumns: { result_year: "smallint" } });
+    kit.db.tables.admission_results = yearRows();
+
+    expect(await searchYears("2025")).toEqual([2025, 2024]);
+    expect(await searchYears("가")).toEqual([2025]);
+    // smallint 열에 32767 을 넘는 값을 걸면 DB 가 범위 오류를 낸다.
+    await searchYears("99999");
+    expect(kit.db.calls.at(-1)?.or).not.toContain("result_year");
+    await searchYears("32767");
+    expect(kit.db.calls.at(-1)?.or).toContain("result_year.eq.32767");
+  });
+
+  test("숫자 열만 찾는 섹션은 숫자가 아니거나 범위를 넘는 검색어에 0건이다", async () => {
+    seedAdmin(kit.state, "view", "admissionResults");
+    useEntry({
+      searchColumns: [],
+      numberSearchColumns: { result_year: "smallint" },
+    });
+    kit.db.tables.admission_results = yearRows();
+
+    expect(await searchYears("2025")).toEqual([2025]);
+    expect(await searchYears("가")).toEqual([]);
+    expect(await searchYears("2025년")).toEqual([]);
+    expect(await searchYears("2147483648")).toEqual([]);
+    expect(await searchYears("")).toHaveLength(3);
+  });
+
+  test("filter 는 필터 열을 적은 섹션만 eq 로 건다", async () => {
+    seedAdmin(kit.state, "view", "admissionResults");
+    kit.db.tables.admission_results = rows(5).map((row, i) => ({
+      ...row,
+      main_track: i < 2 ? "인문" : "자연",
+    }));
+
+    const ignored = await get({ key: "admissionResults", filter: "인문" });
+    expect((ignored.body as { total: number }).total).toBe(5);
+
+    useEntry({ filterColumn: "main_track" });
+    const filtered = await get({ key: "admissionResults", filter: "인문" });
+    expect((filtered.body as { total: number }).total).toBe(2);
+  });
+
   test("서버 페이지 섹션은 한 쪽 20행씩 읽어 45행이 한 번씩 나온다", async () => {
     seedAdmin(kit.state, "view", "admissionResults");
     kit.db.tables.admission_results = rows(45);

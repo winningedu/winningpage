@@ -29,16 +29,31 @@ export const SECTION_ERROR = {
 // 요청
 // ---------------------------------------------------------------------------
 
+/** 지식 DB 「미검토만」의 기준 개월 수 선택지. */
+export const REVIEW_STALE_MONTHS = [3, 6, 12] as const;
+/** 기준 개월 수를 정하지 않았을 때의 값. */
+export const DEFAULT_REVIEW_STALE_MONTHS = 6;
+
+/** 목록과 내보내기가 같이 받는 조건. */
+const listConditions = {
+  q: keywordParam,
+  // 화면 선택지(listFilter.options) 값은 가장 긴 것이 12자(cash_pending)라 50이면 넉넉하다.
+  filter: z.string().max(50).optional(),
+  stale: z.literal("1").optional(),
+  /** 없으면 서버가 DEFAULT_REVIEW_STALE_MONTHS 로 본다. */
+  months: z.coerce.number().pipe(z.literal(REVIEW_STALE_MONTHS)).optional(),
+};
+
 /** GET /api/admin/sections/:key. page 는 서버 페이지 섹션에서만 쓴다. */
 export const sectionListQuery = z.object({
   page: pageParam,
-  q: keywordParam,
+  ...listConditions,
 });
 
 /** GET /api/admin/sections/:key/export. from 부터 한 덩어리를 읽는다. */
 export const sectionExportQuery = z.object({
   from: z.coerce.number().int().min(0).max(SECTION_EXPORT_FROM_MAX).default(0),
-  q: keywordParam,
+  ...listConditions,
 });
 
 /** 등록(POST)과 수정(PATCH, meta) 본문. 값의 키 규칙은 서버가 섹션 레지스트리로 판정한다. */

@@ -15,11 +15,17 @@ export interface SectionEntry {
   table: string;
   /** 목록만 조인 뷰에서 읽는 섹션. 쓰기는 table 을 쓴다. */
   listTable?: string;
-  /** 응답에 실을 칸. 있으면 목록과 한 줄 조회가 `*` 대신 이 이름만 읽는다(한 줄 조회는 listOnlyColumns 를 뺀다). */
+  /** 응답에 실을 칸. 있으면 목록, export, 한 줄 조회가 `*` 대신 이 이름만 읽는다(한 줄 조회는 listOnlyColumns 를 뺀다). */
   readColumns?: readonly string[];
   fixedCategories?: readonly string[];
   fixedValues?: Readonly<Record<string, string>>;
   searchColumns?: readonly string[];
+  /** 화면 드롭다운 필터(listFilter)가 eq 로 거는 열. */
+  filterColumn?: string;
+  /** 검색어 전체가 숫자일 때만 eq 로 찾는 정수 열과 그 DB 형식. */
+  numberSearchColumns?: Readonly<
+    Partial<Record<string, "smallint" | "integer">>
+  >;
   order?: string;
   orderBy?: readonly (readonly [string, boolean])[];
   serverPaginate: boolean;
@@ -64,6 +70,10 @@ type ListColumn<T> = T extends keyof Tables
 interface SectionInput<T extends keyof Tables | keyof Views> {
   table: T;
   listColumns?: readonly ListColumn<T>[];
+  filterColumn?: ListColumn<T>;
+  numberSearchColumns?: Readonly<
+    Partial<Record<ListColumn<T>, "smallint" | "integer">>
+  >;
   listTable?: string;
   readColumns?: readonly string[];
   fixedCategories?: readonly string[];
@@ -985,6 +995,8 @@ export const SECTIONS = {
     table: "refund_requests",
     // 목록은 학생이 결제한 주문인지(student_paid)를 더한 뷰에서 읽는다. 줄 버튼(반려)의 판정에 쓴다(REV-02#5).
     listTable: "admin_refund_request_entries",
+    // 행에 환불 계좌가 있다. 빈 객체라 목록은 가리지 않고, 내보내기에만 download 권한과 감사 기록을 건다.
+    masks: {},
     // 환불 계좌, 토스 취소 응답, 지연 보상은 계좌번호가 들어 있어 싣지 않는다(REV-01-2#8).
     readColumns: [
       "id",

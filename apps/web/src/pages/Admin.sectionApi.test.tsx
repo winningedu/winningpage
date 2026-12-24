@@ -305,7 +305,11 @@ describe("서버 페이지 섹션 내보내기", () => {
         next: 2,
       })
       .mockResolvedValueOnce({
-        items: [{ id: 3, university_name: "다라대" }],
+        // 덩어리 사이에 행이 추가되면 앞 덩어리의 행이 다시 온다.
+        items: [
+          { id: 2, university_name: "나다대" },
+          { id: 3, university_name: "다라대" },
+        ],
         next: null,
       });
     renderSection("admissionResults");
@@ -315,8 +319,8 @@ describe("서버 페이지 섹션 내보내기", () => {
 
     await waitFor(() => expect(downloadCsvText).toHaveBeenCalledTimes(1));
     expect(engine.fetchExportChunk.mock.calls).toEqual([
-      ["admissionResults", 0, ""],
-      ["admissionResults", 2, ""],
+      ["admissionResults", 0, { q: "" }],
+      ["admissionResults", 2, { q: "" }],
     ]);
     const body = vi.mocked(downloadCsvText).mock.calls[0]?.[2] ?? "";
     expect(body.split("\n")).toHaveLength(3);

@@ -99,7 +99,7 @@ export const sections = adminFactory
   // POST /:key { values }: 등록. 임시 업로드를 먼저 옮겨 파일이 없으면 409 로 끝나 DB 는 건드리지 않는다.
   .get("/:key", listGuard, validate("query", sectionListQuery), async (c) => {
     const entry = sectionOf(c);
-    const { page, q } = c.req.valid("query");
+    const { page, ...conditions } = c.req.valid("query");
     const db = c.var.supabaseAdmin;
     let rows: SectionRow[];
     let total: number;
@@ -107,7 +107,8 @@ export const sections = adminFactory
       ({ items: rows, total } = await readPage<SectionRow>(
         (from, to) =>
           buildListQuery(db, entry, {
-            q,
+            ...conditions,
+            timeZone: c.var.timeZone,
             count: true,
             columns: entry.listColumns,
           }).range(from, to),
@@ -155,7 +156,7 @@ export const sections = adminFactory
     return c.json(data satisfies SectionRow, 201);
   })
   .all("/:key", methodNotAllowed("GET", "POST"))
-  // GET /:key/export?from=&q=: CSV 내보내기용 한 덩어리. 목록과 같은 조건, 검색, 정렬로 from 부터 SECTION_EXPORT_CHUNK 행만
+  // GET /:key/export?from=&q=&filter=&stale=&months=: CSV 내보내기용 한 덩어리. 목록과 같은 조건, 검색, 정렬로 from 부터 SECTION_EXPORT_CHUNK 행만
   //   범위 쿼리 한 번으로 읽는다. 브라우저가 next 가 null 일 때까지 이어 받는다. 서버 페이지 섹션만 쓴다.
   .get(
     "/:key/export",
@@ -166,9 +167,12 @@ export const sections = adminFactory
       if (!entry.serverPaginate && !entry.masks) {
         notAllowed("이 섹션은 서버 내보내기를 쓰지 않습니다.");
       }
-      const { from, q } = c.req.valid("query");
+      const { from, ...conditions } = c.req.valid("query");
       const { data, error } = await buildListQuery(c.var.supabaseAdmin, entry, {
-        q,
+        ...conditions,
+        timeZone: c.var.timeZone,
+        // 쪽을 나누는 섹션은 파일에 담는 열(목록 열)만 읽는다.
+        columns: entry.serverPaginate ? entry.listColumns : undefined,
       }).range(from, from + SECTION_EXPORT_CHUNK - 1);
       if (error) throw new Error("section export read failed");
       const items = (data ?? []) as SectionRow[];

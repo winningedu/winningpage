@@ -1,8 +1,12 @@
 // 섹션 엔진 서버 쪽 규칙. 화면(Admin.tsx buildListQuery, saveRow)이 브라우저에서 하던 일을 옮겼다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { addMonthsIn } from "@winning/core/time/day.js";
 import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
-import { SECTION_ERROR } from "@winning/shared/sections/contract.js";
+import {
+  DEFAULT_REVIEW_STALE_MONTHS,
+  SECTION_ERROR,
+} from "@winning/shared/sections/contract.js";
 import type { Context } from "hono";
 import {
   getSection,
@@ -13,9 +17,15 @@ import { keywordOr } from "#api/_lib/db/koreanPattern.js";
 import { ProblemError } from "#api/_lib/hono/problem.js";
 import { RouteParamError } from "#api/_lib/hono/routeParam.js";
 import { VALIDATION_FAILED_MESSAGE } from "#api/_lib/httpResponse.js";
+import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
 
 interface ListOptions {
   q?: string | undefined;
+  filter?: string | undefined;
+  /** "1" 이면 months 개월 넘게 검토하지 않은 행만. timeZone 은 보는 사람의 시간대. */
+  stale?: "1" | undefined;
+  months?: number | undefined;
+  timeZone?: string | undefined;
   /** true 면 전체 건수를 함께 센다. */
   count?: boolean;
   /** 읽을 열. 없으면 entry.readColumns, 그것도 없으면 전부. */
@@ -65,6 +75,25 @@ export function scopeToSection<Q extends Scopable<Q>>(
   return scoped;
 }
 
+// 열 형식의 최댓값. 넘는 값을 조건에 걸면 DB 가 범위 오류를 낸다.
+const NUMBER_MAX = { smallint: 32_767, integer: 2_147_483_647 };
+
+function searchConditions(entry: SectionEntry, keyword: string) {
+  const [first, ...rest] = entry.searchColumns ?? [];
+  const text = first && keywordOr(keyword, { text: [first, ...rest] });
+  const conditions = text ? [text] : [];
+  if (/^\d+$/.test(keyword)) {
+    const value = Number(keyword);
+    for (const [column, type] of Object.entries(
+      entry.numberSearchColumns ?? {},
+    )) {
+      if (type && value <= NUMBER_MAX[type])
+        conditions.push(`${column}.eq.${value}`);
+    }
+  }
+  return conditions;
+}
+
 /**
  * 목록과 내보내기가 같은 조건을 보게 하는 쿼리. 범위(range)는 호출부가 붙인다.
  * 검색은 keywordOr 로 건다.
@@ -72,7 +101,15 @@ export function scopeToSection<Q extends Scopable<Q>>(
 export function buildListQuery(
   admin: SupabaseClient,
   entry: SectionEntry,
-  { q, count, columns }: ListOptions = {},
+  {
+    q,
+    filter,
+    stale,
+    months = DEFAULT_REVIEW_STALE_MONTHS,
+    timeZone,
+    count,
+    columns,
+  }: ListOptions = {},
 ) {
   let query = admin
     .from(entry.listTable ?? entry.table)
@@ -88,11 +125,23 @@ export function buildListQuery(
     query = query.eq(column, value);
   }
 
+  if (entry.filterColumn && filter) {
+    query = query.eq(entry.filterColumn, filter);
+  }
+
+  if (entry.knowledgeReview && stale) {
+    if (!timeZone) throw new TimeZoneRequiredError();
+    const cutoff = addMonthsIn(new Date(), -months, timeZone);
+    query = query.or(`last_reviewed_at.is.null,last_reviewed_at.lt.${cutoff}`);
+  }
+
   // 검색은 서버 페이지 섹션에만 있다. 나머지는 전량을 받아 화면이 거른다.
-  const [first, ...rest] = entry.searchColumns ?? [];
-  if (entry.serverPaginate && q && first) {
-    const condition = keywordOr(q, { text: [first, ...rest] });
-    if (condition) query = query.or(condition);
+  const keyword = entry.serverPaginate ? q?.trim() : undefined;
+  if (keyword) {
+    const conditions = searchConditions(entry, keyword);
+    if (conditions.length > 0) query = query.or(conditions.join(","));
+    // 숫자 열만 찾는 섹션에 숫자가 아닌 검색어가 오면 전체가 아니라 0건이다.
+    else if (entry.numberSearchColumns) query = query.in("id", []);
   }
 
   const orderColumn = entry.order ?? "created_at";

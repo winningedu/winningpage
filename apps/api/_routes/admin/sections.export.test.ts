@@ -1,7 +1,11 @@
 // GET /api/admin/sections/:key/export 계약 검증. 한 번에 1000행씩, 호출마다 범위 쿼리 하나.
 
 import { sectionExportSchema } from "@winning/shared/sections/contract.js";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  SECTIONS,
+  type SectionEntry,
+} from "#api/_lib/admin-sections/registry.js";
 import {
   createSectionAdmin,
   createSectionDb,
@@ -18,6 +22,9 @@ const kit = vi.hoisted(() => ({
   state: null as unknown as KitState,
   db: null as unknown as SectionDb,
 }));
+
+// 감사 행 적재까지 본다(전역 목을 푼다).
+vi.unmock("#api/_lib/accessLog/adminWrite.js");
 
 vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
@@ -134,6 +141,91 @@ describe("GET /api/admin/sections/:key/export", () => {
     kit.db.tables.admission_results = [];
     expect((await get({ key: "admissionResults" })).status).toBe(403);
     expect(kit.db.calls).toHaveLength(0);
+  });
+});
+
+describe("목록과 같은 조건 (1,001행)", () => {
+  // 조건과 감사 기록을 함께 쓰는 서버 페이지 섹션이 아직 없어 입결 항목에 잠시 더한다.
+  const entry = SECTIONS.admissionResults as SectionEntry;
+  const original = { ...entry };
+  beforeEach(() => {
+    Object.assign(entry, {
+      filterColumn: "main_track",
+      knowledgeReview: true,
+      masks: {},
+    });
+  });
+  afterEach(() => {
+    delete entry.filterColumn;
+    delete entry.masks;
+    Object.assign(entry, original);
+  });
+
+  const call = async (path: "" | "/export", query: Record<string, string>) => {
+    const r = await callRoute(
+      { app, path: `/api/admin/sections/:key${path}` },
+      {
+        query: { key: "admissionResults", ...query },
+        headers: { "x-time-zone": "Asia/Seoul" },
+      },
+    );
+    expect(r.status).toBe(200);
+    return r.body as Body & { total: number };
+  };
+
+  test("total, 쪽마다 모은 행, 내보낸 행, 감사 rowCount 합이 같고 목록 열만 읽는다", async () => {
+    seedAdmin(kit.state, "download", "admissionResults");
+    kit.db.tables.admin_access_logs = [];
+    const row = (i: number, values: Record<string, unknown>) => ({
+      id: `r${String(i).padStart(5, "0")}`,
+      result_year: 2026,
+      university_name: "가나대",
+      main_track: "인문",
+      last_reviewed_at: null,
+      ...values,
+    });
+    kit.db.tables.admission_results = [
+      ...Array.from({ length: 1001 }, (_, i) => row(i, {})),
+      row(2000, { university_name: "다라대" }),
+      row(2001, { main_track: "자연" }),
+      row(2002, { last_reviewed_at: "2999-01-01T00:00:00Z" }),
+    ];
+    const conditions = { q: "가나", filter: "인문", stale: "1", months: "3" };
+
+    const pages: string[] = [];
+    let total = 0;
+    for (let page = 1; page === 1 || pages.length < total; page += 1) {
+      const body = await call("", { ...conditions, page: String(page) });
+      total = body.total;
+      pages.push(...body.items.map((item) => item.id));
+    }
+
+    kit.db.calls.length = 0;
+    const exported: string[] = [];
+    for (let from: number | null = 0; from !== null; ) {
+      const body: Body = await call("/export", {
+        ...conditions,
+        from: String(from),
+      });
+      exported.push(...body.items.map((item) => item.id));
+      from = body.next;
+    }
+
+    expect(total).toBe(1001);
+    expect(exported).toEqual(pages);
+    expect(new Set(exported).size).toBe(1001);
+    const reads = kit.db.calls.filter((c) => c.table === "admission_results");
+    expect(reads.map((c) => c.columns)).toEqual(
+      reads.map(() => entry.listColumns?.join(",")),
+    );
+    await vi.waitFor(() =>
+      expect(
+        (kit.db.tables.admin_access_logs ?? []).reduce(
+          (sum, log) => sum + Number(log.row_count),
+          0,
+        ),
+      ).toBe(1001),
+    );
   });
 });
 

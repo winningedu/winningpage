@@ -22,6 +22,8 @@ export interface SectionCall {
   op: Op;
   filters: Filter[];
   or?: string;
+  /** or 를 여러 번 걸면 모두 만족해야 한다(PostgREST). */
+  ors?: string[];
   orders: [column: string, ascending: boolean][];
   range?: [from: number, to: number];
   limit?: number;
@@ -46,6 +48,23 @@ const compare = (a: unknown, b: unknown) =>
   typeof a === "number" && typeof b === "number"
     ? a - b
     : String(a).localeCompare(String(b));
+
+const CONDITION = /(\w+)\.(is|lt|eq|imatch|match)\.("(?:\\.|[^"\\])*"|[^,]*)/g;
+
+/** or 문자열의 조건 중 하나라도 맞으면 true. 쓰는 연산자만 흉내 낸다. */
+function matchesOr(row: Row, group: string) {
+  return [...group.matchAll(CONDITION)].some(([, column, op, raw]) => {
+    const value = raw?.startsWith('"')
+      ? raw.slice(1, -1).replace(/\\(.)/g, "$1")
+      : String(raw);
+    const cell = row[column as string];
+    if (op === "is") return cell == null;
+    if (cell == null) return false;
+    if (op === "lt") return compare(cell, value) < 0;
+    if (op === "eq") return String(cell) === value;
+    return new RegExp(value, op === "imatch" ? "i" : "").test(String(cell));
+  });
+}
 
 class Builder {
   private call: SectionCall;
@@ -90,9 +109,9 @@ class Builder {
     this.call.filters.push([column, "gte", value]);
     return this;
   }
-  // 검색 조건은 문자열 그대로 기록만 한다(ilike 적용은 DB 몫).
   or(expression: string) {
     this.call.or = expression;
+    this.call.ors = [...(this.call.ors ?? []), expression];
     return this;
   }
   order(column: string, options?: { ascending?: boolean }) {
@@ -117,6 +136,9 @@ class Builder {
   }
 
   private matches(row: Row) {
+    if (!(this.call.ors ?? []).every((group) => matchesOr(row, group))) {
+      return false;
+    }
     return this.call.filters.every(([column, kind, value]) => {
       const cell = row[column];
       if (kind === "in") return (value as unknown[]).includes(cell);
