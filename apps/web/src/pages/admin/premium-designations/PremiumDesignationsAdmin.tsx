@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router";
 import DesignationCreate from "@/pages/admin/premium-designations/DesignationCreate";
+import DesignationDetail from "@/pages/admin/premium-designations/DesignationDetail";
 import DesignationList from "@/pages/admin/premium-designations/DesignationList";
 import { PREMIUM_DESIGNATIONS_PATH } from "@/pages/admin/premium-designations/paths";
 
@@ -9,6 +10,7 @@ export default function PremiumDesignationsAdmin() {
     <Routes>
       <Route index element={<DesignationList />} />
       <Route path="new" element={<DesignationCreate />} />
+      <Route path=":id" element={<DesignationDetail />} />
       <Route
         path="*"
         element={<Navigate to={PREMIUM_DESIGNATIONS_PATH} replace />}
