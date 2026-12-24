@@ -1,3 +1,4 @@
+import { DEFAULT_PAGE_SIZE } from "@winning/shared/common/pagination.js";
 import { Edit3, Eye, Settings, Trash2, UploadCloud } from "lucide-react";
 import type { ComponentType, FormEvent, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -10,6 +11,7 @@ import BlockEditor, {
   type BlockEditorHandle,
 } from "@/components/editor/BlockEditor";
 import ColumnPreviewModal from "@/components/editor/ColumnPreviewModal";
+import Pager from "@/components/Pager";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -96,6 +98,8 @@ interface AdminTableProps<T extends AdminRow = AdminRow> {
   rows: T[];
   page: number;
   setPage: (updater: number | ((prev: number) => number)) => void;
+  // 서버 페이지 목록에서 지금 보이는 행을 받은 쪽. 새 쪽을 기다리는 동안 page 와 다르다.
+  rowsPage?: number;
   // config.serverPaginate(입결 43k행) config만 실어 보낸다 — 나머지 config는
   // 클라이언트에서 rows.length로 전체 건수를 계산해 없어도 된다.
   totalCount?: number;
@@ -1684,6 +1688,7 @@ export function AdminTable<T extends AdminRow = AdminRow>({
   rows,
   page,
   setPage,
+  rowsPage = page,
   totalCount,
   onEdit,
   onDelete,
@@ -1703,8 +1708,9 @@ export function AdminTable<T extends AdminRow = AdminRow>({
   // serverPaginate config는 항상 totalCount를 함께 넘긴다는 게 호출부 계약이다
   // (Admin.jsx가 유일한 공급자) — 그 계약을 타입으로 강제할 수 없어 캐스팅한다.
   const total = serverPaginated ? (totalCount as number) : rows.length;
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const start = (page - 1) * PAGE_SIZE;
+  const pageSize = serverPaginated ? DEFAULT_PAGE_SIZE : PAGE_SIZE;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const start = (page - 1) * pageSize;
   const pageRows = useMemo(
     () => (serverPaginated ? rows : rows.slice(start, start + PAGE_SIZE)),
     [rows, start, serverPaginated],
@@ -1818,7 +1824,7 @@ export function AdminTable<T extends AdminRow = AdminRow>({
                 className="border-b border-border"
               >
                 <TableCell className="whitespace-normal px-3 py-3">
-                  {total - (start + index)}
+                  {total - ((rowsPage - 1) * pageSize + index)}
                 </TableCell>
 
                 {config.columns.map((column) => (
@@ -2079,11 +2085,15 @@ export function AdminTable<T extends AdminRow = AdminRow>({
         </TableBody>
       </AdminTableFrame>
 
-      <AdminPagination
-        page={page}
-        totalPages={totalPages}
-        onPageChange={setPage}
-      />
+      {serverPaginated ? (
+        <Pager page={page} totalPages={totalPages} onPageChange={setPage} />
+      ) : (
+        <AdminPagination
+          page={page}
+          totalPages={totalPages}
+          onPageChange={setPage}
+        />
+      )}
     </div>
   );
 }

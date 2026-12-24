@@ -24,6 +24,11 @@ describe("parseListPageAndQ", () => {
       page: 1,
       q: "",
     });
+    for (const raw of ["1.5", "3abc", "1e3", "0x10"]) {
+      expect(parseListPageAndQ(new URLSearchParams(`page=${raw}`)).page).toBe(
+        1,
+      );
+    }
   });
 });
 

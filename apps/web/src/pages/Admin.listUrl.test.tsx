@@ -1,12 +1,19 @@
 // 엔진 섹션 목록 상태(쪽, 검색어, 필터)가 주소에 실려 새로고침과 뒤로가기에서 되살아나는지 확인한다.
 
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const engine = vi.hoisted(() => ({
   fetchSectionList: vi.fn(),
   fetchSectionRow: vi.fn(),
+  deleteSectionRow: vi.fn(),
 }));
 
 vi.mock("@/pages/admin/engine/api", async (importOriginal) => ({
@@ -30,9 +37,23 @@ vi.mock("@/pages/admin/shared/adminSession", () => ({
   getFreshSupabaseAccessTokenOrSignOut: async () => "token",
 }));
 
+import { AdminSectionRoute } from "@/pages/Admin";
 import { renderSectionRoutes } from "@/pages/admin/engine/testRouter";
+import { ConfirmAdminHost } from "@/pages/admin/shared/confirmAdmin";
 
 const RESULT = { id: 1, university_name: "가나대" };
+const EMPTY = "등록된 데이터가 없습니다.";
+
+// 잠깐 그려졌다 사라지는 렌더까지 보려고 DOM 에 더해진 노드를 모두 살핀다.
+function watchEmptyNotice() {
+  const records: MutationRecord[] = [];
+  const observer = new MutationObserver((batch) => records.push(...batch));
+  observer.observe(document.body, { childList: true, subtree: true });
+  return () =>
+    [...records, ...observer.takeRecords()].some((record) =>
+      [...record.addedNodes].some((node) => node.textContent?.includes(EMPTY)),
+    );
+}
 
 function searchOf(router: { state: { location: { search: string } } }) {
   return new URLSearchParams(router.state.location.search);
@@ -87,14 +108,201 @@ describe("서버 페이지 목록의 주소 상태", () => {
     );
   });
 
-  it("총 건수보다 큰 쪽은 마지막 쪽으로 당기고 주소에도 반영한다", async () => {
-    engine.fetchSectionList.mockResolvedValue({ items: [RESULT], total: 15 });
+  it("없는 쪽이면 1쪽으로 옮기고 주소에도 반영한다", async () => {
+    engine.fetchSectionList.mockImplementation(
+      async (_key, { page }: { page: number }) => ({
+        items: page === 1 ? [RESULT] : [],
+        total: 45,
+      }),
+    );
     const { router } = renderSectionRoutes(
       "admissionResults",
       "/admin/admissionResults?page=9",
     );
+    const emptyShown = watchEmptyNotice();
 
-    await waitFor(() => expect(searchOf(router).get("page")).toBe("2"));
+    await screen.findByText("가나대");
+    expect(searchOf(router).has("page")).toBe(false);
+    expect(emptyShown()).toBe(false);
+  });
+
+  it("전체가 0건이면 빈 안내를 보인다", async () => {
+    engine.fetchSectionList.mockResolvedValue({ items: [], total: 0 });
+    renderSectionRoutes("admissionResults", "/admin/admissionResults?page=9");
+
+    expect(await screen.findByText(EMPTY)).toBeInTheDocument();
+  });
+
+  it("없는 쪽의 빈 결과를 1쪽을 기다리는 동안 보이지 않는다", async () => {
+    engine.fetchSectionList.mockImplementation(
+      async (_key, { page }: { page: number }) => {
+        if (page === 1) await new Promise(() => {});
+        return { items: [], total: 45 };
+      },
+    );
+    const { router } = renderSectionRoutes(
+      "admissionResults",
+      "/admin/admissionResults?page=9",
+    );
+    // 1쪽을 요청했으면 그 렌더가 화면에 반영된 뒤다.
+    await waitFor(() =>
+      expect(engine.fetchSectionList).toHaveBeenLastCalledWith(
+        "admissionResults",
+        { page: 1, q: "" },
+        expect.any(AbortSignal),
+      ),
+    );
+
+    expect(searchOf(router).has("page")).toBe(false);
+    expect(screen.queryByText("등록된 데이터가 없습니다.")).toBeNull();
+    expect(
+      screen.getByRole("status", { name: /불러오는 중/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("마지막 쪽의 마지막 행을 지우면 1쪽을 보인다", async () => {
+    let total = 21;
+    engine.fetchSectionList.mockImplementation(
+      async (_key, { page }: { page: number }) => {
+        if (page === 1) return { items: [RESULT], total };
+        const last = { id: 21, university_name: "끝대" };
+        return { items: total === 21 ? [last] : [], total };
+      },
+    );
+    engine.fetchSectionRow.mockResolvedValue({ id: 21 });
+    engine.deleteSectionRow.mockImplementation(async () => {
+      total = 20;
+    });
+    const { router } = renderSectionRoutes(
+      "admissionResults",
+      "/admin/admissionResults?page=2",
+      { extras: <ConfirmAdminHost /> },
+    );
+    await screen.findByText("끝대");
+    const emptyShown = watchEmptyNotice();
+
+    fireEvent.click(screen.getByRole("button", { name: "삭제" }));
+    fireEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "삭제",
+      }),
+    );
+
+    await screen.findByText("가나대");
+    expect(searchOf(router).has("page")).toBe(false);
+    expect(emptyShown()).toBe(false);
+  });
+
+  it("쪽을 넘기는 동안 이전 쪽을 흐리게 두고, 다음을 다시 눌러도 쪽을 건너뛰지 않는다", async () => {
+    let release = () => {};
+    const hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    engine.fetchSectionList.mockImplementation(
+      async (_key, { page }: { page: number }) => {
+        if (page === 1) return { items: [RESULT], total: 100 };
+        await hold;
+        return { items: [{ id: 2, university_name: "다라대" }], total: 100 };
+      },
+    );
+    const { router, container } = renderSectionRoutes(
+      "admissionResults",
+      "/admin/admissionResults",
+    );
+    await screen.findByText("가나대");
+
+    fireEvent.click(screen.getByRole("button", { name: "다음 페이지" }));
+    await waitFor(() =>
+      expect(container.querySelector("[aria-busy='true']")).not.toBeNull(),
+    );
+    expect(screen.getByText("가나대")).toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: /불러오는 중/ })).toBeNull();
+    // 흐리게 남은 행의 번호는 그 행을 받은 쪽의 것이다.
+    expect(
+      screen.getByRole("row", { name: /가나대/ }).firstChild,
+    ).toHaveTextContent("100");
+
+    fireEvent.click(screen.getByRole("button", { name: "다음 페이지" }));
+    expect(searchOf(router).get("page")).toBe("2");
+
+    release();
+    await screen.findByText("다라대");
+    expect(container.querySelector("[aria-busy='true']")).toBeNull();
+  });
+
+  it("섹션을 바꾸면 앞 섹션의 행이 보이지 않는다", async () => {
+    engine.fetchSectionList.mockImplementation(async (key: string) => {
+      if (key === "goalUniversityCuts") await new Promise(() => {});
+      return { items: [RESULT], total: 50 };
+    });
+    const { router } = renderSectionRoutes(
+      "admissionResults",
+      "/admin/admissionResults",
+      {
+        extraRoutes: [
+          {
+            path: "/admin/goalUniversityCuts",
+            element: <AdminSectionRoute section="goalUniversityCuts" />,
+          },
+        ],
+      },
+    );
+    await screen.findByText("가나대");
+
+    await act(() => router.navigate("/admin/goalUniversityCuts"));
+
+    expect(
+      await screen.findByRole("status", { name: /불러오는 중/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("가나대")).toBeNull();
+  });
+
+  it("긴 검색어는 주소에 앞 25자만 쓰고 입력창은 친 그대로 둔다", async () => {
+    const { router } = renderSectionRoutes(
+      "admissionResults",
+      "/admin/admissionResults",
+    );
+    await screen.findByText("가나대");
+
+    const typed = "가".repeat(30);
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: typed },
+    });
+
+    await waitFor(() =>
+      expect(searchOf(router).get("q")).toBe("가".repeat(25)),
+    );
+    expect(screen.getByRole("textbox")).toHaveValue(typed);
+  });
+
+  it("앞 검색어의 응답이 늦게 와도 마지막 검색어의 결과만 남는다", async () => {
+    let releaseFirst = () => {};
+    const first = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    engine.fetchSectionList.mockImplementation(
+      async (_key, { q }: { q: string }) => {
+        if (q === "가") await first;
+        const name =
+          q === "가" ? "늦은대" : q === "가나" ? "마지막대" : "처음대";
+        return { items: [{ id: 1, university_name: name }], total: 1 };
+      },
+    );
+    const { router } = renderSectionRoutes(
+      "admissionResults",
+      "/admin/admissionResults",
+    );
+    await screen.findByText("처음대");
+
+    const input = screen.getByRole("textbox");
+    fireEvent.change(input, { target: { value: "가" } });
+    await waitFor(() => expect(searchOf(router).get("q")).toBe("가"));
+    fireEvent.change(input, { target: { value: "가나" } });
+    await screen.findByText("마지막대");
+
+    await act(async () => releaseFirst());
+    expect(screen.getByText("마지막대")).toBeInTheDocument();
+    expect(screen.queryByText("늦은대")).toBeNull();
   });
 
   it("수정 화면에서 취소하면 쪽과 검색어가 그대로인 목록으로 돌아온다", async () => {
@@ -188,5 +396,24 @@ describe("미검토 필터의 주소 상태", () => {
 
     fireEvent.click(check);
     expect(searchOf(router).has("stale")).toBe(false);
+  });
+});
+
+describe("서버 페이지가 아닌 목록의 검색어", () => {
+  it("25자를 넘겨도 자르지 않고 주소에 쓴다(입력과 검색 버튼)", async () => {
+    const { router } = renderSectionRoutes(
+      "refundRequests",
+      "/admin/refundRequests",
+    );
+    const input = await screen.findByRole("textbox");
+
+    fireEvent.change(input, { target: { value: "가".repeat(30) } });
+    await waitFor(() =>
+      expect(searchOf(router).get("q")).toBe("가".repeat(30)),
+    );
+
+    fireEvent.change(input, { target: { value: "나".repeat(40) } });
+    fireEvent.click(screen.getByRole("button", { name: "검색" }));
+    expect(searchOf(router).get("q")).toBe("나".repeat(40));
   });
 });

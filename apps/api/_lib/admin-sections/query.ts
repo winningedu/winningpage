@@ -9,15 +9,17 @@ import {
   PROTECTED_COLUMNS,
   type SectionEntry,
 } from "#api/_lib/admin-sections/registry.js";
+import { keywordOr } from "#api/_lib/db/koreanPattern.js";
 import { ProblemError } from "#api/_lib/hono/problem.js";
 import { RouteParamError } from "#api/_lib/hono/routeParam.js";
 import { VALIDATION_FAILED_MESSAGE } from "#api/_lib/httpResponse.js";
-import { escapeIlikeForOr } from "#api/_lib/ilike.js";
 
 interface ListOptions {
   q?: string | undefined;
   /** true 면 전체 건수를 함께 센다. */
   count?: boolean;
+  /** 읽을 열. 없으면 entry.readColumns, 그것도 없으면 전부. */
+  columns?: readonly string[] | undefined;
 }
 
 interface Scopable<Q> {
@@ -65,17 +67,17 @@ export function scopeToSection<Q extends Scopable<Q>>(
 
 /**
  * 목록과 내보내기가 같은 조건을 보게 하는 쿼리. 범위(range)는 호출부가 붙인다.
- * 조건, 검색 이스케이프, 정렬은 Admin.tsx buildListQuery 와 같다.
+ * 검색은 keywordOr 로 건다.
  */
 export function buildListQuery(
   admin: SupabaseClient,
   entry: SectionEntry,
-  { q, count }: ListOptions = {},
+  { q, count, columns }: ListOptions = {},
 ) {
   let query = admin
     .from(entry.listTable ?? entry.table)
     .select(
-      entry.readColumns?.join(", ") ?? "*",
+      columns?.join(",") ?? entry.readColumns?.join(", ") ?? "*",
       count ? { count: "exact" } : undefined,
     );
 
@@ -87,15 +89,10 @@ export function buildListQuery(
   }
 
   // 검색은 서버 페이지 섹션에만 있다. 나머지는 전량을 받아 화면이 거른다.
-  if (entry.serverPaginate && q && entry.searchColumns?.length) {
-    const safe = escapeIlikeForOr(q).trim();
-    if (safe) {
-      query = query.or(
-        entry.searchColumns
-          .map((column) => `${column}.ilike.%${safe}%`)
-          .join(","),
-      );
-    }
+  const [first, ...rest] = entry.searchColumns ?? [];
+  if (entry.serverPaginate && q && first) {
+    const condition = keywordOr(q, { text: [first, ...rest] });
+    if (condition) query = query.or(condition);
   }
 
   const orderColumn = entry.order ?? "created_at";

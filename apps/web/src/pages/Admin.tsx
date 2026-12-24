@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { ymdIn } from "@winning/core/time/day.js";
 import { browserTimeZone } from "@winning/core/time/zone.js";
+import { cutKeyword } from "@winning/shared/common/keyword.js";
 import type { SectionContact } from "@winning/shared/sections/contract.js";
 import { ChevronDown, Download, Plus, RefreshCw } from "lucide-react";
 import {
@@ -151,7 +152,6 @@ import {
   type AdminRow,
   AdminTable,
   collectBannerPaths,
-  PAGE_SIZE,
   removeSectionFiles,
   uploadSectionFiles,
 } from "@/pages/admin/shared/AdminEngine";
@@ -1053,6 +1053,11 @@ export function AdminSectionRoute({ section }: { section: string }) {
   const navigationStartedAt = listNavigationStartedAt(listOptions.queryKey);
   const listQuery = useQuery({
     ...listOptions,
+    // 새 쪽이 올 때까지 같은 섹션의 이전 쪽을 남긴다. 빈 결과(없는 쪽)는 남기지 않는다.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2] === activeKey && previous?.items.length
+        ? previous
+        : undefined,
     enabled: listEnabled && isList,
     refetchOnWindowFocus: false,
     ...(navigationStartedAt !== undefined && {
@@ -1080,6 +1085,9 @@ export function AdminSectionRoute({ section }: { section: string }) {
   });
   const editTarget = rowQuery.data ?? null;
   const listData = listQuery.isError ? undefined : listQuery.data;
+  // 보이는 행을 받은 쪽. 이전 쪽을 임시로 보여 주는 동안은 그대로 두어 행 번호가 행과 맞는다.
+  const [rowsPage, setRowsPage] = useState(page);
+  if (!listQuery.isPlaceholderData && rowsPage !== page) setRowsPage(page);
   const rows = useMemo<AdminRow[]>(() => {
     const items = listData?.items ?? [];
     return activeKey === "pageContents"
@@ -1094,7 +1102,23 @@ export function AdminSectionRoute({ section }: { section: string }) {
     listOptions.queryKey,
     navigationStartedAt,
   );
-  const loading = listEnabled && isList && listSkeleton;
+  // 서버 페이지 섹션은 행을 한 번 보인 뒤의 쪽, 검색어 이동에는 스켈레톤 대신 있던 행을 둔다.
+  const [openedKey, setOpenedKey] = useState<string>();
+  // 없는 쪽(삭제로 총 건수가 줄었거나 주소를 직접 쓴 경우)이면 1쪽으로 옮긴다. 그 빈 결과는 그리지 않는다.
+  const missingPage =
+    paginate &&
+    page > 1 &&
+    !listQuery.isPlaceholderData &&
+    listData?.items.length === 0 &&
+    listData.total > 0;
+  const loading =
+    listEnabled &&
+    isList &&
+    (missingPage ||
+      (paginate && openedKey === activeKey
+        ? listQuery.isPending
+        : listSkeleton));
+  if (!loading && listData && openedKey !== activeKey) setOpenedKey(activeKey);
   // 사용자가 직접 한 등록, 수정, 삭제와 [초기화] 뒤에는 목록 쿼리를 비우고 다시 받아
   // 옛 행 대신 스켈레톤 뒤에 새 행을 보인다. 수정 화면의 행 쿼리(row)는 건드리지 않는다.
   function loadRows() {
@@ -1195,8 +1219,8 @@ export function AdminSectionRoute({ section }: { section: string }) {
     : "";
 
   const filteredRows = useMemo(() => {
-    // 서버 페이지네이션 탭의 rows는 이미 "검색어가 적용된 현재 페이지 10행"이다.
-    // 여기서 클라이언트 필터를 또 걸면 그 10행 안에서 한 번 더 걸러진다.
+    // 서버 페이지네이션 탭의 rows는 이미 "검색어가 적용된 현재 페이지 20행"이다.
+    // 여기서 클라이언트 필터를 또 걸면 그 20행 안에서 한 번 더 걸러진다.
     if (config.serverPaginate) return rows;
 
     const key = config.listFilter?.key;
@@ -1278,9 +1302,14 @@ export function AdminSectionRoute({ section }: { section: string }) {
   // 결과가 5페이지에 못 미쳐 빈 목록이 뜬다. 한 번의 주소 갱신이라 조회도 1회다.
   // 타이핑마다 히스토리를 쌓지 않으려고 replace 로 쓴다.
   const writtenQ = useRef(listState.q);
+  // 화면이 거르는 섹션은 친 검색어 전부로 거르므로 서버가 찾는 섹션만 25자로 자른다.
+  function searchWord() {
+    const typed = keyword.trim();
+    return paginate ? cutKeyword(typed) : typed;
+  }
   // biome-ignore lint/correctness/useExhaustiveDependencies: patchList 는 렌더마다 새로 만들어지지만 타이머가 부르는 시점의 것이면 충분하다.
   useEffect(() => {
-    const term = keyword.trim();
+    const term = searchWord();
     if (!isList || term === searchTerm) return undefined;
     const timer = setTimeout(() => {
       writtenQ.current = term;
@@ -1326,13 +1355,10 @@ export function AdminSectionRoute({ section }: { section: string }) {
     if (listError) reportAdminError(`${config.title} 조회 실패`, listError);
   }, [listError, config.title]);
 
-  // 삭제 등으로 총 건수가 줄어 현재 페이지가 범위를 벗어나면 마지막 페이지로 당긴다.
   // biome-ignore lint/correctness/useExhaustiveDependencies: patchList 는 렌더마다 새로 만들어지지만 부르는 시점의 것이면 충분하다
   useEffect(() => {
-    if (!config.serverPaginate || totalCount === 0) return;
-    const lastPage = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
-    if (page > lastPage) patchList({ page: lastPage }, true);
-  }, [config.serverPaginate, totalCount, page]);
+    if (missingPage) patchList({ page: 1 }, true);
+  }, [missingPage]);
 
   // uploadImage는 컴포넌트 상태에 의존하지 않는 순수 함수라 모듈 스코프로 뺐다 — PremiumBookAdmin의
   // 제네릭 개별 페이지 편집(AdminForm onUpload)에서도 그대로 재사용한다. 정의는 파일 하단, Admin() 선언
@@ -1682,7 +1708,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
       return;
     }
 
-    // 서버 페이지네이션 탭은 rows가 현재 페이지 10행뿐이라 그대로 쓰면 10행짜리
+    // 서버 페이지네이션 탭은 rows가 현재 페이지 20행뿐이라 그대로 쓰면 20행짜리
     // 파일이 나온다. 목록과 같은 조건으로 서버에서 청크 단위로
     // 끊어 받아, 청크마다 CSV 줄로 접어 모은다 — 43k행 행 객체를 한꺼번에 메모리에
     // 쌓지 않고, await 사이마다 진행률이 화면에 갱신된다.
@@ -1933,8 +1959,9 @@ export function AdminSectionRoute({ section }: { section: string }) {
                       size="lg"
                       type="button"
                       onClick={() => {
-                        writtenQ.current = keyword.trim();
-                        patchList({ q: keyword.trim(), page: 1 }, true);
+                        const term = searchWord();
+                        writtenQ.current = term;
+                        patchList({ q: term, page: 1 }, true);
                       }}
                     >
                       검색
@@ -1959,7 +1986,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
 
               {/* rowCapWarning은 "전량 로드가 1,000행 상한에 잘렸다"는 경고라
                       config.serverPaginate 탭에는 선언하지 않는다 — 그쪽은 .range()로
-                      PAGE_SIZE행만 받고 전체 건수를 count로 따로 받으므로 상한 자체에
+                      한 쪽만 받고 전체 건수를 count로 따로 받으므로 상한 자체에
                       닿지 않는다. */}
               {config.rowCapWarning && rows.length >= 1000 && (
                 <p className="mt-4 rounded-sm border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold leading-6 text-red-600">
@@ -2010,40 +2037,49 @@ export function AdminSectionRoute({ section }: { section: string }) {
                 label={`${config.title} 목록을 불러오는 중입니다.`}
               />
             ) : (
-              <AdminTable
-                config={tableConfig}
-                rows={shownRows}
-                page={page}
-                setPage={setPage}
-                totalCount={totalCount}
-                onEdit={editRow}
-                onDelete={deleteRow}
-                {...(refundRowKind && {
-                  rowActions: (row: AdminRow) => (
-                    <RefundRowActions
-                      kind={refundRowKind}
-                      row={row}
-                      canProcess={canProcessRefund}
-                      onChanged={refreshRefunds}
-                    />
-                  ),
-                })}
-                {...(config.revealContact && {
-                  rowActions: (row: AdminRow) => (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => toggleContact(row)}
-                    >
-                      {revealed[String(row.id)] ? "번호 가리기" : "번호 보기"}
-                    </Button>
-                  ),
-                })}
-                onOpenSection={openRowSection}
-                // view 권한이면 대학명 셀이 메타 수정 창을 열지 않는다(저장이 403 으로 막힌다).
-                {...(!config.readOnly && { onOpenMetaEdit: openMetaEdit })}
-                onMarkReviewed={markReviewed}
-              />
+              <div
+                aria-busy={listQuery.isPlaceholderData}
+                className={
+                  listQuery.isPlaceholderData ? "opacity-60" : undefined
+                }
+              >
+                <AdminTable
+                  config={tableConfig}
+                  rows={shownRows}
+                  page={page}
+                  rowsPage={rowsPage}
+                  // 이전 쪽이 보이는 동안 또 넘기면 쪽을 건너뛴다.
+                  setPage={listQuery.isPlaceholderData ? () => {} : setPage}
+                  totalCount={totalCount}
+                  onEdit={editRow}
+                  onDelete={deleteRow}
+                  {...(refundRowKind && {
+                    rowActions: (row: AdminRow) => (
+                      <RefundRowActions
+                        kind={refundRowKind}
+                        row={row}
+                        canProcess={canProcessRefund}
+                        onChanged={refreshRefunds}
+                      />
+                    ),
+                  })}
+                  {...(config.revealContact && {
+                    rowActions: (row: AdminRow) => (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => toggleContact(row)}
+                      >
+                        {revealed[String(row.id)] ? "번호 가리기" : "번호 보기"}
+                      </Button>
+                    ),
+                  })}
+                  onOpenSection={openRowSection}
+                  // view 권한이면 대학명 셀이 메타 수정 창을 열지 않는다(저장이 403 으로 막힌다).
+                  {...(!config.readOnly && { onOpenMetaEdit: openMetaEdit })}
+                  onMarkReviewed={markReviewed}
+                />
+              </div>
             )}
 
             {metaEditRow && (

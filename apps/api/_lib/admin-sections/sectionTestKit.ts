@@ -162,6 +162,14 @@ class Builder {
           return 0;
         });
       }
+      // PostgREST 는 count 와 함께 요청한 범위가 끝을 넘으면 416 을 준다.
+      if (this.call.count && range && range[0] > 0 && range[0] >= total) {
+        return {
+          data: null,
+          error: { code: "PGRST103", message: "range not satisfiable" },
+          count: null,
+        };
+      }
       if (range) affected = affected.slice(range[0], range[1] + 1);
       if (this.call.limit !== undefined) {
         affected = affected.slice(0, this.call.limit);

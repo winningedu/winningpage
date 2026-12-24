@@ -52,31 +52,38 @@ beforeEach(() => {
 });
 
 describe("GET /api/admin/sections/:key", () => {
-  test("서버 페이지 섹션은 한 쪽 10행과 전체 건수를 돌려주고 검색어를 이스케이프해 건다", async () => {
+  test("서버 페이지 섹션은 한 쪽 20행씩 읽어 45행이 한 번씩 나온다", async () => {
     seedAdmin(kit.state, "view", "admissionResults");
-    kit.db.tables.admission_results = rows(25);
+    kit.db.tables.admission_results = rows(45);
 
-    const r = await get({
-      key: "admissionResults",
-      page: "2",
-      q: "서울,(대)%_\\*",
-    });
+    const ids: string[] = [];
+    for (const page of ["1", "2", "3"]) {
+      const r = await get({ key: "admissionResults", page, q: "대학" });
+      const body = r.body as { items: { id: string }[]; total: number };
+      expect(body.total).toBe(45);
+      ids.push(...body.items.map((row) => row.id));
+    }
+
+    expect(ids).toHaveLength(45);
+    expect(new Set(ids).size).toBe(45);
+    const call = kit.db.calls.find((c) => c.table === "admission_results");
+    expect(call?.range).toEqual([0, 19]);
+    expect(call?.count).toBe(true);
+    expect(call?.columns).toBe(
+      SECTIONS.admissionResults.listColumns?.join(","),
+    );
+    expect(call?.columns).toContain("id,");
+    expect(call?.or).toContain("university_name.imatch.");
+  });
+
+  test("끝을 넘은 쪽은 200, 빈 items, 실제 total", async () => {
+    seedAdmin(kit.state, "view", "admissionResults");
+    kit.db.tables.admission_results = rows(45);
+
+    const r = await get({ key: "admissionResults", page: "9" });
 
     expect(r.status).toBe(200);
-    const body = r.body as { items: { id: string }[]; total: number };
-    expect(body.total).toBe(25);
-    expect(body.items.map((row) => row.id)).toEqual(
-      Array.from(
-        { length: 10 },
-        (_, i) => `r${String(15 - i).padStart(2, "0")}`,
-      ),
-    );
-    const call = kit.db.calls.find((c) => c.table === "admission_results");
-    expect(call?.range).toEqual([10, 19]);
-    expect(call?.count).toBe(true);
-    expect(call?.or).toBe(
-      "university_name.ilike.%서울대\\%\\_%,department_name.ilike.%서울대\\%\\_%,admission_track.ilike.%서울대\\%\\_%",
-    );
+    expect(r.body).toEqual({ items: [], total: 45 });
   });
 
   test("서버 페이지가 아닌 섹션은 모든 행을 주고 page, q 는 무시한다", async () => {
@@ -125,14 +132,14 @@ describe("GET /api/admin/sections/:key", () => {
     expect(r.body).toMatchObject({ code: "VALIDATION_FAILED" });
   });
 
-  test("q 는 100자까지만 받는다", async () => {
+  test("긴 q 는 400 이 아니라 앞 25자로 찾는다", async () => {
     seedAdmin(kit.state, "view", "admissionResults");
     kit.db.tables.admission_results = [];
-    const over = await get({ key: "admissionResults", q: "가".repeat(101) });
-    expect(over.status).toBe(400);
-    expect(kit.db.calls).toHaveLength(0);
-    const edge = await get({ key: "admissionResults", q: "가".repeat(100) });
-    expect(edge.status).toBe(200);
+    const r = await get({ key: "admissionResults", q: "a".repeat(101) });
+    expect(r.status).toBe(200);
+    const or = kit.db.calls[0]?.or;
+    expect(or).toContain("a".repeat(25));
+    expect(or).not.toContain("a".repeat(26));
   });
 
   test("page 가 1 보다 작으면 400", async () => {

@@ -1,4 +1,4 @@
-// 섹션 목록 쿼리 빌더 검증. 화면의 buildListQuery(Admin.tsx)와 같은 필터, 검색 이스케이프, 정렬이어야 한다.
+// 섹션 목록 쿼리 빌더 검증. 필터, 검색, 정렬이 섹션 설정대로 걸려야 한다.
 
 import { describe, expect, test } from "vitest";
 import {
@@ -12,6 +12,7 @@ import {
   createSectionDb,
 } from "#api/_lib/admin-sections/sectionTestKit.js";
 import { createKitState } from "#api/_lib/console/consoleTestKit.js";
+import { keywordOr } from "#api/_lib/db/koreanPattern.js";
 
 function run(
   table: string,
@@ -25,18 +26,21 @@ function run(
 }
 
 describe("buildListQuery", () => {
-  test("서버 페이지 섹션의 검색어는 구문 문자를 지우고 와일드카드를 이스케이프해 or(ilike)로 건다", () => {
+  test("서버 페이지 섹션의 검색어는 검색 열마다 or(imatch)로 건다", () => {
     const call = run("admission_results", SECTIONS.admissionResults, {
-      q: " 서울,(대)%학_교\\*과 ",
+      q: " 서울(대) ",
     });
     expect(call?.or).toBe(
-      "university_name.ilike.%서울대\\%학\\_교과%,department_name.ilike.%서울대\\%학\\_교과%,admission_track.ilike.%서울대\\%학\\_교과%",
+      keywordOr("서울(대)", {
+        text: ["university_name", "department_name", "admission_track"],
+      }),
     );
+    expect(call?.or).toContain("admission_track.imatch.");
   });
 
-  test("검색어가 구문 문자뿐이면 or 를 걸지 않는다", () => {
+  test("검색어가 공백뿐이면 or 를 걸지 않는다", () => {
     const call = run("admission_results", SECTIONS.admissionResults, {
-      q: ',()*"\\',
+      q: "  ",
     });
     expect(call?.or).toBeUndefined();
   });

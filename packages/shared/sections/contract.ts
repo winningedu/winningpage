@@ -2,6 +2,8 @@
 // 행 모양은 섹션마다 달라(레지스트리 apps/api/_lib/admin-sections/registry.ts) 행은 느슨하게 받고, 컬럼 규칙은 서버가 정한다.
 
 import { z } from "zod";
+import { keywordParam } from "#shared/common/keyword.js";
+import { pageParam } from "#shared/common/pagination.js";
 
 export type SectionErrorCode =
   (typeof SECTION_ERROR)[keyof typeof SECTION_ERROR];
@@ -13,8 +15,6 @@ export type SectionList = z.output<typeof sectionListSchema>;
 export type SectionExport = z.output<typeof sectionExportSchema>;
 export type SectionContact = z.output<typeof sectionContactSchema>;
 
-/** 목록과 내보내기 검색어 길이 한도. 비싼 쿼리를 못 보내게 막는다. */
-export const SECTION_SEARCH_MAX_LENGTH = 100;
 /** 내보내기 시작 위치 한도(입결 43,170행의 수십 배). */
 export const SECTION_EXPORT_FROM_MAX = 1_000_000;
 
@@ -31,14 +31,14 @@ export const SECTION_ERROR = {
 
 /** GET /api/admin/sections/:key. page 는 서버 페이지 섹션에서만 쓴다. */
 export const sectionListQuery = z.object({
-  page: z.coerce.number().int().min(1).default(1),
-  q: z.string().max(SECTION_SEARCH_MAX_LENGTH).optional(),
+  page: pageParam,
+  q: keywordParam,
 });
 
 /** GET /api/admin/sections/:key/export. from 부터 한 덩어리를 읽는다. */
 export const sectionExportQuery = z.object({
   from: z.coerce.number().int().min(0).max(SECTION_EXPORT_FROM_MAX).default(0),
-  q: z.string().max(SECTION_SEARCH_MAX_LENGTH).optional(),
+  q: keywordParam,
 });
 
 /** 등록(POST)과 수정(PATCH, meta) 본문. 값의 키 규칙은 서버가 섹션 레지스트리로 판정한다. */

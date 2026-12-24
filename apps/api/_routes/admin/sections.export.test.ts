@@ -90,14 +90,14 @@ describe("GET /api/admin/sections/:key/export", () => {
     expect(edge.status).toBe(200);
   });
 
-  test("q 는 100자까지만 받는다", async () => {
+  test("긴 q 는 400 이 아니라 앞 25자로 찾는다", async () => {
     seedAdmin(kit.state, "view", "admissionResults");
     kit.db.tables.admission_results = [];
-    const over = await get({ key: "admissionResults", q: "가".repeat(101) });
-    expect(over.status).toBe(400);
-    expect(kit.db.calls).toHaveLength(0);
-    const edge = await get({ key: "admissionResults", q: "가".repeat(100) });
-    expect(edge.status).toBe(200);
+    const r = await get({ key: "admissionResults", q: "a".repeat(101) });
+    expect(r.status).toBe(200);
+    const or = kit.db.calls[0]?.or;
+    expect(or).toContain("a".repeat(25));
+    expect(or).not.toContain("a".repeat(26));
   });
 
   test("정확히 1000행으로 끝나면 다음 호출이 빈 배열과 null 을 준다", async () => {
@@ -112,11 +112,11 @@ describe("GET /api/admin/sections/:key/export", () => {
     expect(second).toEqual({ items: [], next: null });
   });
 
-  test("검색어는 목록과 같은 이스케이프로 건다", async () => {
+  test("검색어는 목록과 같은 조건으로 건다", async () => {
     seedAdmin(kit.state, "view", "admissionResults");
     kit.db.tables.admission_results = [];
     await get({ key: "admissionResults", q: "서울(대)" });
-    expect(kit.db.calls[0]?.or).toContain("university_name.ilike.%서울대%");
+    expect(kit.db.calls[0]?.or).toContain("university_name.imatch.");
   });
 
   test("서버 페이지 섹션이 아니면 400, from 이 음수면 400", async () => {
