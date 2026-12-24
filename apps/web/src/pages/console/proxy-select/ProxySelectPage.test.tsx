@@ -37,6 +37,19 @@ const TENANTS = {
   ],
 };
 
+// 보기 목록(입구 가드, 주소로 받은 기관 확인)과 화면에 보이는 검색 첫 쪽.
+const SEARCH = "GET /api/console/proxy/tenants/search";
+const page = (items: unknown[], total = items.length) => ({
+  body: { items, total },
+});
+const LISTS = {
+  "GET /api/console/proxy/tenants": { body: TENANTS },
+  [`${SEARCH}?page=1`]: page(TENANTS.tenants),
+};
+// 첫 쪽에도 보기 목록에도 없는 기관(보기 목록은 PostgREST 1000행에서 끊긴다).
+const FAR = { id: "t99", code: "SM26ZZ99", name: "하늘고등학교" };
+const FAR_QUERY = `${SEARCH}?page=1&q=${encodeURIComponent("하늘")}`;
+
 const NOT_CONSOLE = problem(403, "NOT_CONSOLE", "no");
 
 beforeEach(() => {
@@ -53,7 +66,7 @@ describe("ProxySelectPage", () => {
   it("본사 관리자는 기관 목록과 사유 4개를 보고, 기관와 사유를 모두 고르기 전까지 대행 시작이 막혀 있다", async () => {
     stubApi({
       "GET /api/console/me": NOT_CONSOLE,
-      "GET /api/console/proxy/tenants": { body: TENANTS },
+      ...LISTS,
     });
 
     renderRoutes(routes, "/teacher/proxy");
@@ -112,7 +125,7 @@ describe("ProxySelectPage", () => {
   it("대행 권한이 있는 본사 관리자가 다른 콘솔 주소로 들어오면 기관 고르기로 보낸다", async () => {
     stubApi({
       "GET /api/console/me": NOT_CONSOLE,
-      "GET /api/console/proxy/tenants": { body: TENANTS },
+      ...LISTS,
     });
 
     const { router } = renderRoutes(routes, "/teacher");
@@ -133,34 +146,67 @@ describe("ProxySelectPage", () => {
     expect(screen.queryByText("대행할 기관 고르기")).toBeNull();
   });
 
-  it("기관 이름이나 소속코드로 목록을 좁히고, 맞는 기관이 없으면 안내한다", async () => {
-    stubApi({
-      "GET /api/console/me": NOT_CONSOLE,
-      "GET /api/console/proxy/tenants": { body: TENANTS },
+  it("첫 쪽에 없는 기관을 서버 검색으로 찾아 고르고, 검색을 바꿔도 고른 기관이 남는다", async () => {
+    let started = false;
+    const calls = stubApi({
+      "GET /api/console/me": () => (started ? { body: proxyMe } : NOT_CONSOLE),
+      ...LISTS,
+      [FAR_QUERY]: page([FAR]),
+      [`${SEARCH}?page=1&q=none`]: page([]),
+      "POST /api/console/proxy/start": () => {
+        started = true;
+        return { body: { sessionId: "ps1" } };
+      },
     });
+    const search = (value: string) =>
+      fireEvent.change(screen.getByLabelText("기관 검색"), {
+        target: { value },
+      });
 
     renderRoutes(routes, "/teacher/proxy");
     await screen.findByText("한빛고등학교");
-
-    fireEvent.change(screen.getByLabelText("기관 검색"), {
-      target: { value: "sm26ss" },
-    });
-    expect(screen.getByText("새솔중학교")).toBeTruthy();
+    search("하늘");
+    fireEvent.click(await screen.findByRole("radio", { name: FAR.name }));
     expect(screen.queryByText("한빛고등학교")).toBeNull();
-
-    fireEvent.change(screen.getByLabelText("기관 검색"), {
-      target: { value: "없는기관" },
-    });
+    search("none");
     expect(
-      screen.getByText("찾는 기관이 없어요. 이름이나 소속코드를 바꿔 보세요"),
+      await screen.findByText(
+        "찾는 기관이 없어요. 이름이나 소속코드를 바꿔 보세요",
+      ),
     ).toBeTruthy();
+    expect(screen.getByRole("radio", { name: FAR.name })).toBeChecked();
+
+    fireEvent.click(screen.getByRole("radio", { name: "명단 대행" }));
+    fireEvent.click(screen.getByRole("button", { name: "대행 시작" }));
+    await screen.findByText("대시보드 화면");
+    expect(
+      calls.find((c) => c.key === "POST /api/console/proxy/start")?.body,
+    ).toEqual({ tenantId: FAR.id, reason: "roster_proxy" });
+  });
+
+  it("50곳을 넘으면 쪽을 넘기고, 주소로 받은 기관은 그 쪽에 없어도 보인다", async () => {
+    stubApi({
+      "GET /api/console/me": NOT_CONSOLE,
+      "GET /api/console/proxy/tenants": { body: TENANTS },
+      [`${SEARCH}?page=1`]: page(TENANTS.tenants.slice(0, 1), 51),
+      [`${SEARCH}?page=2`]: page([FAR], 51),
+    });
+
+    const { router } = renderRoutes(routes, "/teacher/proxy?tenant=t2");
+    await screen.findByText("한빛고등학교");
+    expect(screen.getByRole("radio", { name: "한빛수학학원" })).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "2페이지" }));
+
+    expect(await screen.findByText(FAR.name)).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "한빛수학학원" })).toBeChecked();
+    expect(router.state.location.search).toBe("?tenant=t2&page=2");
   });
 
   it("대행을 시작하면 고른 기관와 사유를 보내고 me 를 다시 읽은 뒤 대시보드로 간다", async () => {
     let started = false;
     const calls = stubApi({
       "GET /api/console/me": () => (started ? { body: proxyMe } : NOT_CONSOLE),
-      "GET /api/console/proxy/tenants": { body: TENANTS },
+      ...LISTS,
       "POST /api/console/proxy/start": () => {
         started = true;
         return { body: { sessionId: "ps1" } };
@@ -184,7 +230,7 @@ describe("ProxySelectPage", () => {
     let started = false;
     const calls = stubApi({
       "GET /api/console/me": () => (started ? { body: proxyMe } : NOT_CONSOLE),
-      "GET /api/console/proxy/tenants": { body: TENANTS },
+      ...LISTS,
       "POST /api/console/proxy/start": () => {
         started = true;
         return { body: { sessionId: "ps1" } };
@@ -207,7 +253,7 @@ describe("ProxySelectPage", () => {
     let started = false;
     const calls = stubApi({
       "GET /api/console/me": () => (started ? { body: proxyMe } : NOT_CONSOLE),
-      "GET /api/console/proxy/tenants": { body: TENANTS },
+      ...LISTS,
       "POST /api/console/proxy/start": () => {
         started = true;
         return { body: { sessionId: "ps1" } };
@@ -242,7 +288,7 @@ describe("ProxySelectPage", () => {
   it("목록에 없는 기관이나 모르는 사유가 주소에 있으면 고르지 않은 상태로 둔다", async () => {
     stubApi({
       "GET /api/console/me": NOT_CONSOLE,
-      "GET /api/console/proxy/tenants": { body: TENANTS },
+      ...LISTS,
     });
 
     renderRoutes(routes, "/teacher/proxy?tenant=gone&reason=hack");
@@ -260,7 +306,7 @@ describe("ProxySelectPage", () => {
   it("대행을 시작하지 못하면 오류 알림을 보이고 이 화면에 머문다", async () => {
     stubApi({
       "GET /api/console/me": NOT_CONSOLE,
-      "GET /api/console/proxy/tenants": { body: TENANTS },
+      ...LISTS,
       "POST /api/console/proxy/start": problem(500, "INTERNAL_ERROR", "x"),
     });
 
