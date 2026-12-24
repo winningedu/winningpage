@@ -396,33 +396,39 @@ describe("W13 승인 대기 쪽 나누기와 안내", () => {
       },
     });
     const { router } = renderRoutes(routes, "/teacher/student-history");
-    expect(await screen.findByText("1 / 3 페이지, 1~50번째")).toBeTruthy();
+    expect(await screen.findByText("1 / 3 페이지")).toBeTruthy();
     expect(screen.getByText("승인 대기 120건")).toBeTruthy();
     expect(
-      (screen.getByRole("button", { name: "이전" }) as HTMLButtonElement)
+      (screen.getByRole("button", { name: "이전 페이지" }) as HTMLButtonElement)
         .disabled,
     ).toBe(true);
 
-    fireEvent.click(screen.getByRole("button", { name: "다음" }));
+    fireEvent.click(screen.getByRole("button", { name: "다음 페이지" }));
 
-    expect(await screen.findByText("2 / 3 페이지, 51~100번째")).toBeTruthy();
+    expect(await screen.findByText("2 / 3 페이지")).toBeTruthy();
     expect(screen.getByText("정도윤")).toBeTruthy();
     expect(router.state.location.search).toBe("?page=2");
   });
 
-  it("마지막 쪽의 마지막 행을 처리해 쪽이 모자라면 마지막 쪽으로 당겨 보인다", async () => {
-    const PAGE2 = "GET /api/console/enrollment-requests?page=2";
+  it("마지막 쪽의 마지막 행을 처리해 없는 쪽이 되면 1쪽을 보인다", async () => {
+    const PAGE3 = "GET /api/console/enrollment-requests?page=3";
     stubPage({
       [PENDING_URL]: {
-        body: { total: 1, page: 1, pageCount: 1, items: [request(2)] },
+        body: { total: 51, page: 1, pageCount: 2, items: [request(2)] },
       },
-      [PAGE2]: { body: { total: 1, page: 2, pageCount: 1, items: [] } },
+      [PAGE3]: { body: { total: 51, page: 3, pageCount: 2, items: [] } },
     });
-    const { router } = renderRoutes(routes, "/teacher/student-history?page=2");
+    const { router } = renderRoutes(routes, "/teacher/student-history?page=3");
 
     expect(await screen.findByText("정도윤")).toBeTruthy();
-    expect(screen.queryByText("2 / 1 페이지, 51~50번째")).toBeNull();
     expect(router.state.location.search).toBe("?page=1");
+  });
+
+  it("주소의 쪽 번호가 너무 크거나 형식이 틀리면 1쪽을 읽는다", async () => {
+    stubPage();
+    renderRoutes(routes, "/teacher/student-history?page=99999999");
+
+    expect(await screen.findByText("김서연")).toBeTruthy();
   });
 
   it("학년이 바뀌는 신청마다 한 줄씩 안내한다", async () => {
@@ -461,7 +467,9 @@ describe("W13 승인 대기 휴대폰", () => {
     expect(screen.getByText("기존 학년/반/번호")).toBeTruthy();
     expect(screen.getByText("2학년 3반 12번")).toBeTruthy();
     expect(screen.getByText("1 / 2건")).toBeTruthy();
-    expect(screen.queryByRole("navigation", { name: "쪽 이동" })).toBeNull();
+    expect(
+      screen.queryByRole("navigation", { name: "페이지 이동" }),
+    ).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "더 보기" }));
 

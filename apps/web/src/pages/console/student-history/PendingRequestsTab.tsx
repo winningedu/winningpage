@@ -10,9 +10,9 @@ import {
   type PendingRequest,
   requestsResponseSchema,
 } from "@winning/shared/console/enrollment-requests.js";
-import { PAGE_SIZE_DEFAULT } from "@winning/shared/console/students.js";
 import { useState } from "react";
 import type { z } from "zod";
+import Pager from "@/components/Pager";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -31,7 +31,6 @@ import EmptyMessage from "@/pages/console/EmptyMessage";
 import LoadMore from "@/pages/console/LoadMore";
 import NameCell from "@/pages/console/NameCell";
 import Notice from "@/pages/console/Notice";
-import Pagination from "@/pages/console/Pagination";
 import { SAVE_FAILED_MESSAGE } from "@/pages/console/passwordRule";
 import { slotLabel } from "@/pages/console/slotLabel";
 import RejectDialog from "@/pages/console/student-history/RejectDialog";
@@ -41,7 +40,6 @@ import { useGradeLabel } from "@/pages/console/useConsoleMe";
 import { CONSOLE_LIST_KEY, usePagedList } from "@/pages/console/usePagedList";
 import { usePageParam } from "@/pages/console/usePageParam";
 
-const PAGE_SIZE = PAGE_SIZE_DEFAULT;
 const CONFLICT_MESSAGE = "다른 분이 먼저 바꿨어요. 새로 고침해 주세요";
 
 // 서버가 problem 으로 답한 실패는 그 문구를, 응답이 없거나 problem 이 아니면 저장 실패 문구를 보인다.
@@ -265,15 +263,11 @@ export default function PendingRequestsTab() {
           onMore={list.fetchMore}
         />
       ) : (
-        list.data.pageCount > 0 && (
-          <Pagination
-            page={list.data.page}
-            pageCount={list.data.pageCount}
-            total={list.data.total}
-            pageSize={PAGE_SIZE}
-            onChange={setPage}
-          />
-        )
+        <Pager
+          page={list.data.page}
+          totalPages={list.data.pageCount}
+          onPageChange={setPage}
+        />
       )}
       {list.data.items
         .filter((item) => item.gradeChanges)
