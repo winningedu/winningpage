@@ -36,12 +36,18 @@ const LATE = "2026-05-01T00:00:00+00:00";
 // 가짜가 쿼리에 건 거름, 정렬, 범위를 행에 그대로 적용한다. 범위 밖 정렬은 순서를 섞어 둔다.
 const listIn = (value: unknown) =>
   String(value).replace(/[()]/g, "").split(",");
+// 동의가 없는 학생이 있을 때의 or 조건. 다른 모양은 PostgREST 처럼 거절한다.
+const MATERIAL_FILTER =
+  /^notification_id\.not\.in\.\(([^()]*)\)(?:,student_id\.in\.\(([^()]*)\))?$/;
+
 function answer(rows: Row[]): Respond {
   return (query: Query) => {
     let found = [...rows];
     const orders: { column: string; ascending: boolean }[] = [];
     let range: [number, number] | null = null;
     let single = false;
+    let counted = false;
+    let badFilter = "";
     for (const { method, args } of query.calls) {
       const [column, value, extra] = args as [string, unknown, unknown];
       if (method === "eq") found = found.filter((r) => r[column] === value);
@@ -52,13 +58,17 @@ function answer(rows: Row[]): Respond {
       if (method === "not") {
         found = found.filter((r) => !listIn(extra).includes(String(r[column])));
       }
+      if (method === "select") {
+        counted = (value as { count?: string } | undefined)?.count === "exact";
+      }
       if (method === "or") {
-        const [kinds, students = ""] = String(column).split(",student_id.in.");
+        const [matched, kinds = "", students = ""] =
+          MATERIAL_FILTER.exec(String(column)) ?? [];
+        if (!matched) badFilter = String(column);
         found = found.filter(
           (r) =>
-            !listIn(kinds?.replace("notification_id.not.in.", "")).includes(
-              String(r.notification_id),
-            ) || listIn(students).includes(String(r.student_id)),
+            !listIn(kinds).includes(String(r.notification_id)) ||
+            listIn(students).includes(String(r.student_id)),
         );
       }
       if (method === "order") {
@@ -74,9 +84,16 @@ function answer(rows: Row[]): Respond {
       }
       return 0;
     });
+    if (badFilter) {
+      return {
+        data: null,
+        error: { message: `or 조건을 읽지 못함: ${badFilter}` },
+        count: null,
+      };
+    }
     if (single) return { data: found[0] ?? null, error: null };
     const data = range ? found.slice(range[0], range[1] + 1) : found;
-    return { data, error: null, count: found.length };
+    return { data, error: null, count: counted ? found.length : null };
   };
 }
 
