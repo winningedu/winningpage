@@ -20,7 +20,7 @@ export const entryCurrent = consoleFactory
   .get("/", guard, async (c) => {
     const { supabaseAdmin: admin } = c.var;
     const userId = c.var.user.id;
-    requireHomeroom(c.var.consoleActor);
+    requireHomeroom(c.var.consoleActor.kind);
     const reply = (
       entry: z.output<typeof premiumEntryCurrentResponseSchema>["entry"],
     ) =>

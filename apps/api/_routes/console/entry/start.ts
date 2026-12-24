@@ -32,7 +32,7 @@ export const entryStart = consoleFactory
     async (c) => {
       const { supabaseAdmin: admin } = c.var;
       const userId = c.var.user.id;
-      requireHomeroom(c.var.consoleActor);
+      requireHomeroom(c.var.consoleActor.kind);
       const { studentId, service } = c.req.valid("json");
       const { data: sessionId, error } = await admin.rpc(
         "fn_premium_entry_start",
