@@ -1,5 +1,5 @@
-// diagnosis_reports select 정책("diagnosis_reports select own linked admin")의 서버 미러.
-// 본인(profile_id = auth.uid()), 승인된 연결의 학부모(fn_is_linked_pair), 관리자(is_winning_admin) 만 읽는다.
+// diagnosis_reports 를 읽을 수 있는 사람. 본인(profile_id = auth.uid())과 관리자(is_winning_admin)는 전부,
+// 승인된 연결의 학부모(fn_is_linked_pair)는 학부모 판정(_lib/premium/parentView.ts)을 통과한 행만 읽는다.
 // 라우트는 service role 로 읽으므로 RLS 가 막아 주지 않는다. 이 함수가 그 자리를 대신한다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -27,15 +27,17 @@ async function isWinningAdmin(
   return ADMIN_ROLES.has(String(data?.role ?? ""));
 }
 
-export async function canReadDiagnosisReports(
+/** all 은 본인과 관리자, parent 는 행마다 학부모 판정을 거쳐야 하는 연결된 사람. */
+export async function diagnosisReportAccess(
   supabaseAdmin: SupabaseClient,
   viewerId: string,
   profileId: string,
-): Promise<boolean> {
-  if (viewerId === profileId) return true;
+): Promise<"all" | "parent" | "none"> {
+  if (viewerId === profileId) return "all";
   const [linked, admin] = await allInOrder(
     checkLinkedPair(supabaseAdmin, viewerId, profileId),
     isWinningAdmin(supabaseAdmin, viewerId),
   );
-  return linked || admin;
+  if (admin) return "all";
+  return linked ? "parent" : "none";
 }
