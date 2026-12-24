@@ -237,7 +237,7 @@ export const memberConfigs: Record<string, MemberConfig> = {
   mentorApplications: {
     title: "멘토 신청 내역",
     table: "mentor_applications",
-    searchPlaceholder: "이름, 대학교, 휴대폰 검색",
+    searchPlaceholder: "이름, 대학교, 학과, 휴대폰 뒤 4자리 검색",
     order: "created_at",
     readOnly: true,
     custom: true,
