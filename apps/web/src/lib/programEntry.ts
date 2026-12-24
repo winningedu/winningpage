@@ -1,5 +1,6 @@
 import { programEntryResponse } from "@winning/shared/mypage/program-entry.js";
 import { api } from "@/lib/http/client";
+import { currentEntry } from "@/lib/premium-entry/state";
 import { supabase } from "@/lib/supabase";
 
 // 이용개시 시작 로그 기록, POST /api/mypage/program-entry(fn_mark_program_entry 호출)를 부른다.
@@ -21,6 +22,8 @@ import { supabase } from "@/lib/supabase";
 const attempted = new Set<string>();
 
 export function markProgramEntry(programKey: string): void {
+  // 컨설턴트가 학생 계정에 들어간 화면에서는 컨설턴트 이름의 시작 기록을 남기지 않는다.
+  if (currentEntry()) return;
   void (async () => {
     // getSession()은 로컬 저장소 기반이라 이 fire-and-forget 호출 안에서 한 번 더
     // 불러도 비용이 낮다(routeMiddleware.ts와 동일한 전제).
