@@ -189,7 +189,7 @@ export const memberConfigs: Record<string, MemberConfig> = {
   members: {
     title: "회원 목록",
     table: "profiles",
-    searchPlaceholder: "회원명, 아이디, 이메일, 연락처 검색",
+    searchPlaceholder: "회원명, 아이디, 연락처 뒤 4자리 검색",
     order: "created_at",
     readOnly: true,
     custom: true,
