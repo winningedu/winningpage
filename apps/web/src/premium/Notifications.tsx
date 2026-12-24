@@ -11,6 +11,7 @@ import Pager from "@/components/Pager";
 import { errorText } from "@/components/premium-materials/errorText";
 import { useAuth } from "@/context/AuthProvider";
 import { usePremiumNotifications } from "@/premium/api";
+import LoginRedirect from "@/premium/LoginRedirect";
 
 const TITLES: Record<string, string> = {
   "N-01": "프리미엄 회원 지정",
@@ -22,7 +23,7 @@ const TITLES: Record<string, string> = {
 };
 
 export default function Notifications() {
-  const { session } = useAuth();
+  const { session, isReady } = useAuth();
   const [params, setParams] = useSearchParams();
   const page = parsePage(params.get("page"));
   const { data, error, isPlaceholderData } = usePremiumNotifications(
@@ -36,6 +37,8 @@ export default function Notifications() {
   useEffect(() => {
     if (beyondRange && page > 1) setParams({}, { replace: true });
   }, [beyondRange, page, setParams]);
+
+  if (isReady && !session) return <LoginRedirect />;
 
   return (
     <main className="min-h-screen bg-[#f6f8fb] pt-16">
