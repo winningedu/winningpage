@@ -141,9 +141,9 @@ begin
     'start_date', p_start, 'end_date', p_end, 'time_zone', p_time_zone, 'contract_parent_id', p_contract_parent,
     'under14_consent', p_under14_consent, 'parent_share_consent', p_parent_share_consent));
 
-  perform public.fn_premium_notify('N-01', v_new.id::text, p_student, p_student, '위닝프리미엄 이용자로 지정됐어요.');
+  perform public.fn_premium_notify('N-01', v_new.id::text, p_student, p_student, format('%s 학생이 위닝에듀 프리미엄 회원으로 지정되었습니다.', v_student.name));
   if p_contract_parent is not null then
-    perform public.fn_premium_notify('N-01', v_new.id::text, p_student, p_contract_parent, '위닝프리미엄 이용자로 지정됐어요.');
+    perform public.fn_premium_notify('N-01', v_new.id::text, p_student, p_contract_parent, format('%s 학생이 위닝에듀 프리미엄 회원으로 지정되었습니다.', v_student.name));
   end if;
 
   return v_new.id;
@@ -283,7 +283,7 @@ begin
      where d.student_id = p_student and d.released_at is null
        and public.fn_premium_parent_can_view(d.contract_parent_id, p_student, now(), now());
     foreach v_recipient in array array_remove(array[p_student, v_parent], null) loop
-      perform public.fn_premium_notify('N-13', v_change::text, p_student, v_recipient, '담당 컨설턴트가 바뀌었어요.');
+      perform public.fn_premium_notify('N-13', v_change::text, p_student, v_recipient, (select format('%s 학생의 담당 컨설턴트가 변경되었습니다.', p.name) from public.profiles p where p.id = p_student));
     end loop;
   end if;
 

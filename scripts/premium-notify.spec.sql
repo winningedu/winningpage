@@ -227,6 +227,10 @@ select pg_temp.expect('사건 키는 알림, 받는 사람, 지정 기록',
           and designation_id = (pg_temp.d('s1')).id and btrim(content) <> ''
      from public.premium_notifications where notification_id = 'N-01' and recipient_id = pg_temp.id('s1')), true);
 
+select pg_temp.expect('N-01 문구',
+  (select string_agg(distinct content, '|') from public.premium_notifications where notification_id = 'N-01'),
+  'pa-s1@test.local 학생이 위닝에듀 프리미엄 회원으로 지정되었습니다.');
+
 -- =====================================================================
 -- 행을 쓰는 함수
 -- =====================================================================
@@ -257,6 +261,10 @@ select pg_temp.expect('N-13 사건은 적용된 학적 수정 행',
 select pg_temp.expect_error('같은 요청을 다시 보내면 거절',
   format('select pg_temp.edit(''C2'', p_version => %s)', (select version from seen)), 'WC078');
 select pg_temp.expect('N-13 은 한 번만', pg_temp.n13(), 2::bigint);
+
+select pg_temp.expect('N-13 문구',
+  (select string_agg(distinct content, '|') from public.premium_notifications where notification_id = 'N-13'),
+  'pa-s1@test.local 학생의 담당 컨설턴트가 변경되었습니다.');
 
 update public.premium_designations set parent_share_consent = false where student_id = pg_temp.id('s1');
 select pg_temp.edit('C1');
