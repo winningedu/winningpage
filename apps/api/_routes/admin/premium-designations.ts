@@ -41,7 +41,6 @@ import {
   readDesignations,
 } from "#api/_lib/premium/designations.js";
 import {
-  type Actor,
   designate,
   releaseDesignation,
   updateDesignation,
@@ -53,6 +52,7 @@ import {
   readPremiumSchoolYear,
   setOptionStatus,
 } from "#api/_lib/premium/rounds.js";
+import type { Actor } from "#api/_lib/premium/types.js";
 
 const PERMISSION = { key: "premiumDesignations" } as const;
 

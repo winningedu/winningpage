@@ -21,9 +21,11 @@ import {
 } from "#api/_lib/admin-uploads/tmp.js";
 import { mustRead } from "#api/_lib/db/must.js";
 import { ProblemError } from "#api/_lib/hono/problem.js";
-import type { Actor } from "#api/_lib/premium/designationWrites.js";
 import { checkMaterialFile } from "#api/_lib/premium/materialFile.js";
 import { readMaterial } from "#api/_lib/premium/materials.js";
+import type { Actor } from "#api/_lib/premium/types.js";
+
+type CreateInput = z.output<typeof premiumMaterialCreateSchema>;
 
 // 임시 이름의 필드 자리에는 붙임표를 쓸 수 없다.
 const uploaderKey = (userId: string) => userId.replaceAll("-", "");
@@ -52,8 +54,6 @@ export async function createMaterialUploadUrl(
   if (error) throw new Error(`premium upload url: ${error.message}`);
   return { tempName, uploadUrl: data.signedUrl };
 }
-
-type CreateInput = z.output<typeof premiumMaterialCreateSchema>;
 
 const rejected = (message: string) =>
   new ProblemError(409, message, PREMIUM_MATERIAL_CODE.REJECTED);

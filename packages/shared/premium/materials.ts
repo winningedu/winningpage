@@ -4,6 +4,8 @@ import { z } from "zod";
 import { keywordParam } from "#shared/common/keyword.js";
 import { PREMIUM_ITEMS } from "#shared/premium/items.js";
 
+type Extension = keyof typeof PREMIUM_MIME_BY_EXT;
+
 export type PremiumUploadUrl = z.output<typeof premiumUploadUrlSchema>;
 export type PremiumMaterial = z.output<typeof premiumMaterialSchema>;
 export type PremiumMaterialList = z.output<typeof premiumMaterialListSchema>;
@@ -91,8 +93,6 @@ export const premiumUploadUrlSchema = z.object({
   tempName: z.string(),
   uploadUrl: z.string(),
 });
-
-type Extension = keyof typeof PREMIUM_MIME_BY_EXT;
 
 const MiB = 1024 * 1024;
 

@@ -6,8 +6,6 @@ import { PREMIUM_MATERIALS_BUCKET } from "@winning/shared/premium/materials.js";
 import { mustRead } from "#api/_lib/db/must.js";
 import { notFound } from "#api/_lib/hono/problem.js";
 
-const DOWNLOAD_SECONDS = 600;
-
 interface MaterialTarget {
   student_id: string;
   storage_path: string;
@@ -15,7 +13,7 @@ interface MaterialTarget {
   created_at: string;
 }
 
-interface MaterialRow {
+interface MaterialRecord {
   id: string;
   kind: PremiumMaterial["kind"];
   item: string;
@@ -27,10 +25,12 @@ interface MaterialRow {
   created_at: string;
 }
 
+const DOWNLOAD_SECONDS = 600;
+
 const COLUMNS =
   "id, kind, item, round_id, round:premium_rounds(round), file_name, size_bytes, format, created_at";
 
-const toMaterial = (row: MaterialRow): PremiumMaterial => ({
+const toMaterial = (row: MaterialRecord): PremiumMaterial => ({
   id: row.id,
   kind: row.kind,
   item: row.item,
@@ -47,7 +47,7 @@ export async function listMaterials(
   db: SupabaseClient,
   studentId: string,
 ): Promise<PremiumMaterial[]> {
-  const rows = await mustRead<MaterialRow[]>(
+  const rows = await mustRead<MaterialRecord[]>(
     db
       .from("premium_materials")
       .select(COLUMNS)
@@ -113,7 +113,7 @@ export async function readMaterial(
   id: string,
 ): Promise<PremiumMaterial> {
   return toMaterial(
-    await mustRead<MaterialRow>(
+    await mustRead<MaterialRecord>(
       db.from("premium_materials").select(COLUMNS).eq("id", id).single(),
       "premium material",
     ),

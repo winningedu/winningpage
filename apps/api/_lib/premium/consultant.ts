@@ -5,16 +5,17 @@ import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import type { PremiumAssignedStudentList } from "@winning/shared/premium/materials.js";
 import { loadTenant } from "#api/_lib/console/directory.js";
 import { loadScopedStudents } from "#api/_lib/console/studentScope.js";
-import type { ConsoleActor } from "#api/_lib/console/types.js";
 import { keywordOr } from "#api/_lib/db/koreanPattern.js";
 import { must } from "#api/_lib/db/must.js";
 import { readPage } from "#api/_lib/db/readPage.js";
 import { notFound, ProblemError } from "#api/_lib/hono/problem.js";
 
+type Consultant = Parameters<typeof loadScopedStudents>[1];
+
 /** 프리미엄 기관의 담임이 아니면 403. 본사 대행은 읽기만 하는 사람이라 거절한다. */
 export async function assertConsultant(
   db: SupabaseClient,
-  actor: ConsoleActor,
+  actor: Consultant,
 ): Promise<void> {
   if (
     actor.kind !== "homeroom" ||
@@ -33,7 +34,7 @@ const STUDENT_LIMIT = 20;
 /** 담당 학생(현재 학년도 담당 반)만, 이름으로 DB 에서 찾는다. */
 export async function searchAssignedStudents(
   db: SupabaseClient,
-  actor: ConsoleActor,
+  actor: Consultant,
   keyword: string,
 ): Promise<PremiumAssignedStudentList> {
   const scoped = new Map(
