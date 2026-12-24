@@ -182,6 +182,16 @@ test("종료 30일 전 10시에 학생과 계약 학부모에게 알림 행을 �
   ]);
 });
 
+test("학생 이름이 없으면 알림 내용에 null 대신 이름 없이 쓴다", async () => {
+  Object.assign(rows("profiles")[0] ?? {}, { name: null });
+
+  await run("2027-12-01T01:00:00Z");
+
+  expect(rows("premium_notifications")[0]?.content).toBe(
+    "학생의 위닝에듀 프리미엄 이용 기간이 30일 남았습니다.",
+  );
+});
+
 test("종료 7일 전에도 7일로 다시 알린다", async () => {
   // 2027-12-24 10:00 (Asia/Seoul)
   const r = await run("2027-12-24T01:00:00Z");
