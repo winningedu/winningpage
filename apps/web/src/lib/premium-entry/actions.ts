@@ -23,7 +23,7 @@ import {
 
 type StartInput = z.input<typeof premiumEntryStartRequestSchema>;
 
-const SERVICE_PATHS: Record<StartInput["service"], string> = {
+export const SERVICE_PATHS: Record<StartInput["service"], string> = {
   수행평가: "/app/performance",
   심화탐구: "/app/inquiry",
   자기평가: "/app/selfeval",
