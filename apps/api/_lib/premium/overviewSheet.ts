@@ -91,10 +91,10 @@ async function loadStudyTime(
     records,
     goal?.study_schedule ?? null,
   ).map((d) => {
-    const seconds = sessions.find(
-      (row) => row.session_date === d.date,
-    )?.duration_seconds;
-    const timer = round1((seconds ?? 0) / 3600);
+    const seconds = sessions
+      .filter((row) => row.session_date === d.date)
+      .reduce((sum, row) => sum + (row.duration_seconds ?? 0), 0);
+    const timer = round1(seconds / 3600);
     return { ...d, actual: mergeStudyHoursWithTimer(d.actual, timer) };
   });
   const { setDays, metDays } = summarizeGoalWeek(goalDays);

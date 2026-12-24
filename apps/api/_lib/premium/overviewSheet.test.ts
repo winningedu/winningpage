@@ -270,6 +270,16 @@ describe("buildOverviewSheet", () => {
     },
   );
 
+  test("같은 날의 타이머 구간은 합친다", async () => {
+    tables.goal_daily_records = [];
+    tables.goal_timer_sessions = [
+      session("2026-09-12", 3600),
+      session("2026-09-12", 1800),
+    ];
+
+    expect((await build()).studyTime?.days[2]).toMatchObject({ hours: 1.5 });
+  });
+
   test("목표가 하나도 없으면 달성 일수는 null 이다", async () => {
     tables.goal_students = [];
     tables.goal_daily_records = [];
