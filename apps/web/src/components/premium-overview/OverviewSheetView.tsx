@@ -7,6 +7,12 @@ import StudyTimeSection from "@/components/premium-overview/StudyTimeSection";
 import { Button } from "@/components/ui/button";
 import { SERVICE_NAMES } from "@/lib/serviceNames";
 
+interface OverviewSheetViewProps {
+  sheet: OverviewSheet;
+  /** 콘솔만 넘긴다. */
+  onCheckProgress?: (service: ServiceKey) => void;
+}
+
 const PROGRESS_LABEL = {
   not_started: "작성 전",
   in_progress: "진행",
@@ -19,12 +25,6 @@ const STUDENT_PERFORMED: readonly ServiceKey[] = [
   "selfeval",
   "inquiry",
 ];
-
-interface OverviewSheetViewProps {
-  sheet: OverviewSheet;
-  /** 콘솔만 넘긴다. */
-  onCheckProgress?: (service: ServiceKey) => void;
-}
 
 export default function OverviewSheetView({
   sheet,
