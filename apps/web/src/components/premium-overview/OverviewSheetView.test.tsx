@@ -21,4 +21,19 @@ describe("OverviewSheetView", () => {
 
     expect(screen.queryByText("남은 기간")).toBeNull();
   });
+
+  it("학년이 없으면 학년 없음을 보이고 아이디가 없으면 비운다", () => {
+    render(
+      <OverviewSheetView
+        sheet={{
+          student: { name: "김서연", loginId: null, grade: null },
+          dday: null,
+        }}
+      />,
+    );
+
+    expect(screen.getByRole("heading").nextSibling?.textContent).toBe(
+      "학년 없음",
+    );
+  });
 });

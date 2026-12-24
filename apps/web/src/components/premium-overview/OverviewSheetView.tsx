@@ -39,7 +39,9 @@ export default function OverviewSheetView({
             {student.name}
           </h2>
           <p className="text-app-label text-ink-sub">
-            {[student.grade, student.loginId].filter(Boolean).join(" ")}
+            {[student.grade ?? "학년 없음", student.loginId]
+              .filter(Boolean)
+              .join(" ")}
           </p>
         </div>
         {dday !== null && (
