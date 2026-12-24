@@ -5,6 +5,8 @@ import { PREMIUM_ACCESS_CODE } from "@winning/shared/premium/access.js";
 import { matchPath, Navigate, Outlet, useLocation } from "react-router";
 import { useAuth } from "@/context/AuthProvider";
 import { ApiError } from "@/lib/http/client";
+import { SERVICE_PATHS } from "@/lib/premium-entry/actions";
+import { currentEntry } from "@/lib/premium-entry/state";
 import { CONSOLE_BASE } from "@/pages/console/menu";
 import { usePremiumAccess, useRequestConsult } from "@/premium/api";
 import Footer from "@/premium/Footer";
@@ -119,8 +121,16 @@ export default function AccessGate() {
   switch (data.status) {
     case "member":
       return <Outlet />;
-    case "console":
-      return <Navigate to={CONSOLE_BASE} replace />;
+    case "console": {
+      // 학생 계정에 들어간 컨설턴트는 들어간 서비스의 화면만 연다. 학생으로 처리할지는 서버가 정한다.
+      const entry = currentEntry();
+      return entry &&
+        matchPath(`${SERVICE_PATHS[entry.service]}/*`, pathname) ? (
+        <Outlet />
+      ) : (
+        <Navigate to={CONSOLE_BASE} replace />
+      );
+    }
     case "not_member":
       return <Notice title="프리미엄 회원 전용" />;
     case "not_started":
