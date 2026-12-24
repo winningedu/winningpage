@@ -630,3 +630,86 @@ describe("PUT /:id 기간, 계약 학부모, 동의 수정 (ADM-003, COM-007)", 
     expect(fake.rpcCalls).toEqual([]);
   });
 });
+
+describe("POST /:id/release 해제 (ADM-003)", () => {
+  const release = (body: unknown = { version: 2 }) =>
+    callRoute(route(`/${ID}/release`), {
+      method: "POST",
+      query: { id: ID },
+      body,
+    });
+  const done = (restore_error: string | null, class_needed: boolean) => ({
+    data: [{ restore_error, class_needed }],
+    error: null,
+  });
+
+  test("되돌리기 거절 이유와 반 배정 필요를 싣고 감사 행은 더 남기지 않는다", async () => {
+    rpcs = { fn_premium_release: () => done("WC077", false) };
+    setup();
+    const res = await release();
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      restoreError: "WC077",
+      restoreReason: "이전 번호를 다른 학생이 쓰고 있어 되돌리지 못했습니다.",
+      classNeeded: false,
+    });
+    expect(fake.rpcCalls).toEqual([
+      {
+        name: "fn_premium_release",
+        args: {
+          p_actor: "admin-1",
+          p_ip: null,
+          p_designation: ID,
+          p_version: 2,
+        },
+      },
+    ]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(queriesOn(fake, "admin_access_logs")).toEqual([]);
+  });
+
+  test("교착이면 한 번 더 부른다", async () => {
+    let calls = 0;
+    rpcs = {
+      fn_premium_release: () =>
+        ++calls === 1
+          ? { data: null, error: { code: "40P01", message: "deadlock" } }
+          : done(null, true),
+    };
+    setup();
+    const res = await release();
+    expect(res.body).toEqual({
+      restoreError: null,
+      restoreReason: null,
+      classNeeded: true,
+    });
+    expect(fake.rpcCalls).toHaveLength(2);
+  });
+
+  test.each([
+    ["WC194", 409, "VERSION_CONFLICT", 1],
+    ["WC195", 409, "PREMIUM_CHANGE_NOT_ALLOWED", 1],
+    ["P0002", 404, "NOT_FOUND", 1],
+    ["40P01", 409, "TRY_AGAIN", 2],
+  ])("DB 오류 %s 는 %i %s", async (code, status, expected, calls) => {
+    rpcs = {
+      fn_premium_release: () => ({
+        data: null,
+        error: { code, message: "" },
+      }),
+    };
+    setup();
+    const res = await release();
+    expect(res.status).toBe(status);
+    expect(problemCode(res.body)).toBe(expected);
+    expect(fake.rpcCalls).toHaveLength(calls);
+  });
+
+  test("version 이 없으면 400, 보기 권한만 있으면 403 (ADM-015)", async () => {
+    setup();
+    expect((await release({})).status).toBe(400);
+    setup("view");
+    expect((await release()).status).toBe(403);
+    expect(fake.rpcCalls).toEqual([]);
+  });
+});
