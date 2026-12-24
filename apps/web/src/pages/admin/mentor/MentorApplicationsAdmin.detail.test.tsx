@@ -57,7 +57,7 @@ const toastDescription = () =>
 
 beforeEach(() => {
   resetApi();
-  on("GET", BASE, { items: [app1] });
+  on("GET", BASE, { items: [app1], total: 1 });
   on("GET", `${BASE}/${ID1}`, app1);
   vi.spyOn(console, "error").mockImplementation(() => {});
 });

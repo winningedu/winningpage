@@ -42,7 +42,7 @@ beforeEach(() => {
   http.get.mockImplementation((path: string) => ({
     json: async (schema: { parse: (v: unknown) => unknown }) => {
       const routes: Record<string, unknown> = {
-        [BASE]: { items: [{ ...app1, ...MASKED }] },
+        [BASE]: { items: [{ ...app1, ...MASKED }], total: 1 },
         [`${BASE}/export`]: {
           items: [
             { ...app1, ...ORIGINAL },

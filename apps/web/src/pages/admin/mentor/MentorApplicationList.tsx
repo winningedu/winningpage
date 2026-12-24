@@ -1,5 +1,6 @@
 import { ymdIn } from "@winning/core/time/day.js";
 import { browserTimeZone } from "@winning/core/time/zone.js";
+import { parsePage } from "@winning/shared/common/pagination.js";
 import { Download, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
@@ -36,17 +37,19 @@ export default function MentorApplicationList({
   // 검색어와 쪽 번호는 주소에 둬서 상세에서 돌아오면 그대로 살아난다.
   const [searchParams, setSearchParams] = useSearchParams();
   const [keyword, setKeyword] = useKeywordParam();
-  const page = Number(searchParams.get("page")) || 1;
-  // 서버에는 입력이 멈춘 뒤의 검색어를 보낸다.
+  const page = parsePage(searchParams.get("page"));
+  // 서버에는 입력이 멈춘 뒤의 검색어를 보낸다. 쪽은 검색어가 같아진 뒤에 따라간다.
   const urlQ = (searchParams.get("q") ?? "").trim();
   const [q, setSentQ] = useState(urlQ);
   useEffect(() => {
     const timer = setTimeout(() => setSentQ(urlQ), SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [urlQ]);
-  const query = useMentorApplicationList(q);
+  const [sentPage, setSentPage] = useState(page);
+  if (urlQ === q && sentPage !== page) setSentPage(page);
+  const query = useMentorApplicationList(q, sentPage);
   // 스켈레톤은 처음 열 때와 초기화 때만 보인다. 검색 중에는 이전 결과를 흐리게 둔다.
-  const firstSkeleton = useListSkeleton(query, keys.list(q));
+  const firstSkeleton = useListSkeleton(query, keys.list(q, sentPage));
   const [opened, setOpened] = useState(false);
   const showSkeleton = opened ? query.isPending : firstSkeleton;
   if (!showSkeleton && !opened) setOpened(true);
@@ -58,6 +61,23 @@ export default function MentorApplicationList({
   const { requestAccess, gate } = useSensitiveActionGate();
 
   const rows: MentorApplicationRow[] = query.data?.items ?? [];
+  const total = query.data?.total ?? 0;
+  // 행 번호는 보이는 행의 쪽을 따른다.
+  const [rowsPage, setRowsPage] = useState(page);
+  if (!query.isPlaceholderData && rowsPage !== sentPage) setRowsPage(sentPage);
+  const missingPage =
+    sentPage > 1 && !query.isPlaceholderData && !rows.length && total > 0;
+  useEffect(() => {
+    if (!missingPage) return;
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev);
+        params.delete("page");
+        return params;
+      },
+      { replace: true },
+    );
+  }, [missingPage, setSearchParams]);
 
   function setPage(next: number) {
     setSearchParams(
@@ -101,8 +121,8 @@ export default function MentorApplicationList({
       action: "download",
       resourceKey: "mentorApplications",
       title: "멘토 신청 내역 다운로드",
-      description: `멘토 지원자 ${rows.length.toLocaleString()}건의 개인정보(이름, 대학, 휴대폰)가 CSV 파일로 저장됩니다.`,
-      rowCount: rows.length,
+      description: `멘토 지원자 ${total.toLocaleString()}건의 개인정보(이름, 대학, 휴대폰)가 CSV 파일로 저장됩니다.`,
+      rowCount: total,
       onGranted: exportApplications,
     });
   }
@@ -149,28 +169,37 @@ export default function MentorApplicationList({
         <h1 className="mt-4 text-xl font-semibold">{config.title}</h1>
       </div>
 
-      {showSkeleton ? (
+      {showSkeleton || missingPage ? (
         <AdminTableSkeleton
           // 번호 + 설정 열 + 관리, AdminTable 머리글과 같다.
           columns={config.columns.length + 2}
           label="멘토 신청 목록을 불러오는 중입니다."
         />
       ) : (
-        <AdminTable
-          config={config}
-          rows={rows}
-          page={page}
-          setPage={(updater) =>
-            setPage(typeof updater === "function" ? updater(page) : updater)
-          }
-          onEdit={(row) =>
-            navigate({
-              pathname: `${MENTOR_APPLICATIONS_PATH}/${row.id}`,
-              search: location.search,
-            })
-          }
-          onDelete={() => {}}
-        />
+        <div
+          aria-busy={query.isPlaceholderData}
+          className={query.isPlaceholderData ? "opacity-60" : undefined}
+        >
+          <AdminTable
+            config={{ ...config, serverPaginate: true }}
+            rows={rows}
+            totalCount={total}
+            rowsPage={rowsPage}
+            page={page}
+            setPage={(updater) => {
+              // 이전 쪽이 보이는 동안 다시 누르면 한 쪽을 건너뛴다.
+              if (query.isPlaceholderData) return;
+              setPage(typeof updater === "function" ? updater(page) : updater);
+            }}
+            onEdit={(row) =>
+              navigate({
+                pathname: `${MENTOR_APPLICATIONS_PATH}/${row.id}`,
+                search: location.search,
+              })
+            }
+            onDelete={() => {}}
+          />
+        </div>
       )}
     </div>
   );
