@@ -184,6 +184,10 @@ export default function PendingRequestsTab() {
       </Notice>
     );
   if (!list.data) return null;
+  // 휴대폰에서 쪽을 이어 붙이는 사이 행이 밀리면 같은 신청이 두 번 온다.
+  const items = [
+    ...new Map(list.data.items.map((item) => [item.changeId, item])).values(),
+  ];
   return (
     <section className="flex flex-col gap-4">
       {notice && <Notice tone="Danger">{notice}</Notice>}
@@ -192,7 +196,7 @@ export default function PendingRequestsTab() {
       </h2>
       {mobile ? (
         <div className="flex flex-col">
-          {list.data.items.map((item) => (
+          {items.map((item) => (
             <div
               key={item.changeId}
               className="flex flex-col gap-3 border-b border-line pt-4 pb-4"
@@ -230,7 +234,7 @@ export default function PendingRequestsTab() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {list.data.items.map((item) => (
+            {items.map((item) => (
               <TableRow key={item.changeId}>
                 <TableCell>
                   <NameCell name={item.studentName} />
@@ -252,12 +256,12 @@ export default function PendingRequestsTab() {
           </TableBody>
         </Table>
       )}
-      {list.data.items.length === 0 && (
+      {items.length === 0 && (
         <EmptyMessage body="승인 대기가 없어요. 학생 조회와 이력 탭에서 학생의 학년과 반 이력을 볼 수 있어요" />
       )}
       {mobile ? (
         <LoadMore
-          shown={list.data.items.length}
+          shown={items.length}
           total={list.data.total}
           unit="건"
           onMore={list.fetchMore}
@@ -269,7 +273,7 @@ export default function PendingRequestsTab() {
           onPageChange={setPage}
         />
       )}
-      {list.data.items
+      {items
         .filter((item) => item.gradeChanges)
         .map((item) => (
           <p key={item.changeId} className="text-app-body text-ink-sub">

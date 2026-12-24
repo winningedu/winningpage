@@ -477,6 +477,36 @@ describe("W13 승인 대기 휴대폰", () => {
     expect(screen.getByText("김서연")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "더 보기" })).toBeNull();
   });
+
+  it("이어 붙인 두 쪽에 같은 신청이 걸치면 한 번만 보인다", async () => {
+    useMobileScreen();
+    const PAGE2 = "GET /api/console/enrollment-requests?page=2";
+    const repeated = request(2, { studentName: "정도윤" });
+    stubPage({
+      [PENDING_URL]: {
+        body: {
+          total: 3,
+          page: 1,
+          pageCount: 2,
+          items: [request(1), repeated],
+        },
+      },
+      [PAGE2]: {
+        body: {
+          total: 3,
+          page: 2,
+          pageCount: 2,
+          items: [repeated, request(3, { studentName: "박지호" })],
+        },
+      },
+    });
+    renderRoutes(routes, "/teacher/student-history");
+
+    fireEvent.click(await screen.findByRole("button", { name: "더 보기" }));
+
+    expect(await screen.findByText("박지호")).toBeTruthy();
+    expect(screen.getAllByText("정도윤")).toHaveLength(1);
+  });
 });
 
 const student = (n: number, over: Record<string, unknown> = {}) => ({
