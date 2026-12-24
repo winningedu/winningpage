@@ -6,6 +6,7 @@ import ModalFooter from "@/components/mypage/modal/ModalFooter";
 import RejectReasonField from "@/components/mypage/modal/RejectReasonField";
 import OrderAmountBreakdown from "@/components/mypage/OrderAmountBreakdown";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { site } from "@/config/site";
 import { useRespondEnrollment } from "@/lib/checkout/hooks";
 import { ApiError } from "@/lib/http/client";
 
@@ -167,7 +168,9 @@ export default function EnrollmentRequestModal({
                 variant: "destructive-outline",
                 onClick: () => setRejecting(true),
               },
-              ...(order.approval_method === "consent_only"
+              // 프리미엄 사이트에는 결제 화면이 없다(COM-019).
+              ...(order.approval_method === "consent_only" ||
+              site.features.premiumSite
                 ? []
                 : [
                     {

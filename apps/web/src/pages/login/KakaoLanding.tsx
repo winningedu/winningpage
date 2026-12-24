@@ -12,6 +12,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import type { z } from "zod";
+import { site } from "@/config/site";
 import { useSignup } from "@/context/SignupContext";
 import { useToast } from "@/context/ToastContext";
 import { useKakaoPending, useKakaoSessionExchange } from "@/lib/kakao/api";
@@ -100,6 +101,20 @@ export default function KakaoLanding() {
     );
 
     if (step.kind === "signup") {
+      // 프리미엄 사이트는 가입이 없다. 연결된 계정이 없으면 안내만 하고 로그인으로 돌려보낸다(COM-019).
+      if (site.features.premiumSite) {
+        endStaleKakao();
+        go({
+          kind: "go",
+          to: "/login",
+          notice: null,
+          toast: {
+            tone: "error",
+            text: "위닝에듀에서 가입한 뒤 이용해 주세요",
+          },
+        });
+        return;
+      }
       setNeedPending(true);
       return;
     }

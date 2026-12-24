@@ -131,6 +131,7 @@ export function sanitizePrintHtml(
 // 전부 abort하므로, 여기서 거부하면 페이지 자체를 렌더할 수 없다(SSRF 방지).
 const EXACT_ALLOWED_ORIGINS = new Set([
   "https://www.winningedu.com",
+  "https://vip.winningedu.com",
   "https://winningedu.com",
   "https://www.schoolmentor.kr",
   "https://schoolmentor.kr",

@@ -8,8 +8,17 @@ import {
   within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import MyServicesTab from "@/components/mypage/MyServicesTab";
+import { site } from "@/config/site";
 
 // 무료 진단(회원가입 1회, grant 미적재) 전용 합성 카드 — 파일 상단 주석
 // "무료 진단 전용 합성 카드(2026-09-02)" 참고. diagnosis_reports 행 유무 ×
@@ -530,5 +539,36 @@ describe("MyServicesTab 만료일 표시", () => {
     );
 
     expect(await screen.findByText(/\(2098\.12\.31까지\)/)).toBeInTheDocument();
+  });
+});
+
+describe("MyServicesTab 프리미엄 사이트(COM-019)", () => {
+  beforeAll(() => {
+    site.features.premiumSite = true;
+  });
+  afterAll(() => {
+    site.features.premiumSite = false;
+  });
+  afterEach(() => {
+    state.grants = [];
+    state.ledger = [];
+    mockListDiagnosisReports.mockReset();
+  });
+
+  it("빈 상태에 가격표 링크가 없다", async () => {
+    mockListDiagnosisReports.mockResolvedValue([]);
+    const { container } = renderTab();
+
+    await screen.findByText("아직 결제한 서비스가 없어요");
+    expect(container.querySelector('a[href^="/pricing"]')).toBeNull();
+  });
+
+  it("끝난 이용권 카드에도 가격표 링크가 없다", async () => {
+    state.grants = [DIAGNOSE_GRANT];
+    mockListDiagnosisReports.mockResolvedValue([]);
+    const { container } = renderTab();
+
+    await screen.findByText("위닝 학습진단");
+    expect(container.querySelector('a[href^="/pricing"]')).toBeNull();
   });
 });
