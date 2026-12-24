@@ -4,6 +4,8 @@ import { z } from "zod";
 import { pageParam } from "#shared/common/pagination.js";
 
 export type DesignationList = z.output<typeof designationListSchema>;
+export type DesignationDetail = z.output<typeof designationDetailSchema>;
+export type DesignationContact = z.output<typeof designationContactSchema>;
 
 export const designationListQuery = z.object({ page: pageParam });
 
@@ -22,6 +24,25 @@ export const designationItemSchema = z.object({
   restoreReason: z.string().nullable(),
   /** 직전 소속으로 돌아갔는데 올해 반이 없다("반 배정 필요"). */
   classNeeded: z.boolean(),
+});
+
+/** 경로 :id 가 지정 기록 uuid 인 라우트. */
+export const designationIdParams = z.object({ id: z.guid() });
+
+/** GET /:id. 휴대폰은 가린 값이고 원본은 GET /:id/contact 로 받는다. */
+export const designationDetailSchema = designationItemSchema.extend({
+  phone: z.string().nullable(),
+  birthDate: z.string().nullable(),
+  under14Consent: z.boolean(),
+  parentShareConsent: z.boolean(),
+  /** 연결된 계약 학부모. 비활성(탈퇴) 학부모는 null 이다. */
+  contractParent: z
+    .object({ id: z.string(), name: z.string().nullable() })
+    .nullable(),
+});
+
+export const designationContactSchema = z.object({
+  phone: z.string().nullable(),
 });
 
 export const designationListSchema = z.object({
