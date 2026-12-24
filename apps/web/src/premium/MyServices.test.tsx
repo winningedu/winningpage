@@ -1,0 +1,303 @@
+import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const state = vi.hoisted(() => ({
+  memberType: "student",
+  parentName: "",
+}));
+const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+
+vi.mock("@/context/AuthProvider", () => ({
+  useAuth: () => ({ session: { user: { id: "u1" } }, isReady: true }),
+}));
+vi.mock("@/lib/mypage/hooks", () => ({
+  useMyProfile: () => ({
+    data: {
+      role: "user",
+      member_type: state.memberType,
+      name: state.parentName,
+    },
+    isError: false,
+  }),
+}));
+vi.mock("@/lib/http/client", async (importOriginal) => {
+  const reply = (fn: typeof mocks.get, args: unknown[]) => ({
+    json: async (schema: { parse: (value: unknown) => unknown }) =>
+      schema.parse(await fn(...args)),
+  });
+  return {
+    ...(await importOriginal<typeof import("@/lib/http/client")>()),
+    api: {
+      get: (...args: unknown[]) => reply(mocks.get, args),
+      post: (...args: unknown[]) => reply(mocks.post, args),
+    },
+  };
+});
+
+import { ApiError } from "@/lib/http/client";
+import MyServices from "@/premium/MyServices";
+
+const report = (service: string, id: string | null) => ({
+  service,
+  id,
+  completedAt: "2026-03-01T00:00:00Z",
+});
+
+const data = (patch: object = {}) => ({
+  student: { name: "김하나" },
+  period: { startDate: "2026-01-02", endDate: "2026-05-31" },
+  dday: null,
+  renewalRequested: false,
+  progress: {
+    diagnosis: "done",
+    goal: "not_started",
+    growth: "in_progress",
+    performance: "done",
+    selfeval: "not_started",
+    inquiry: "not_started",
+  },
+  reports: [
+    report("performance", "p1"),
+    report("diagnosis", "d2"),
+    report("diagnosis", "d1"),
+  ],
+  ...patch,
+});
+
+let mine: ReturnType<typeof data>;
+let childList: { id: string; name: string }[];
+
+function renderScreen(url = "/premium/my") {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[url]}>
+        <MyServices />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+const row = async (name: string) => {
+  const header = await screen.findByRole("rowheader", { name });
+  return within(header.closest("tr") as HTMLElement);
+};
+
+const cells = async (name: string) =>
+  (await row(name)).getAllByRole("cell").map((cell) => cell.textContent);
+
+const renewButton = () =>
+  screen.queryByRole("button", { name: "재등록 상담 신청" });
+
+beforeEach(() => {
+  state.memberType = "student";
+  state.parentName = "";
+  mine = data();
+  childList = [{ id: "child-1", name: "첫째" }];
+  mocks.post.mockReset().mockResolvedValue({ requestId: 1 });
+  mocks.get
+    .mockReset()
+    .mockImplementation((url: string) =>
+      url === "premium/children" ? { children: childList } : mine,
+    );
+});
+
+describe("프리미엄 MY서비스", () => {
+  it("6개 서비스의 설계, 평가, 결과리포트 세 칸을 상태대로 보인다(MY-001)", async () => {
+    renderScreen();
+    expect(await cells("학습진단")).toEqual(["완료", "완료", "보기"]);
+    expect(await cells("목표관리")).toEqual(["작성 전", "대기", "준비 중"]);
+    expect(await cells("성장설계")).toEqual(["완료", "진행 중", "준비 중"]);
+    expect(await cells("수행평가")).toEqual(["완료", "완료", "보기"]);
+    expect(await cells("자기평가")).toEqual(["작성 전", "대기", "준비 중"]);
+    expect(await cells("심화탐구")).toEqual(["작성 전", "대기", "준비 중"]);
+  });
+
+  it("보기는 프리미엄 사이트 안의 가장 새 결과 화면을 연다", async () => {
+    renderScreen();
+    expect(
+      (await row("학습진단")).getByRole("link", { name: "보기" }),
+    ).toHaveAttribute("href", "/learning-diagnosis/report/d2");
+    expect(
+      (await row("수행평가")).getByRole("link", { name: "보기" }),
+    ).toHaveAttribute("href", "/app/performance/reports/p1");
+  });
+
+  it("이용 기간과, 보기가 있는 서비스 수와 같은 결과리포트 수를 보인다(MY-003)", async () => {
+    renderScreen();
+    expect(await screen.findByText("2026-01-02 ~ 2026-05-31")).toBeVisible();
+    expect(screen.getByText("2 / 6")).toBeVisible();
+    expect(screen.getAllByRole("link", { name: "보기" })).toHaveLength(2);
+    expect(screen.queryByText(/등급|실시간/)).toBeNull();
+  });
+
+  it.each([
+    [null, null],
+    [60, "이용 종료까지 D-60 (2026-05-31)"],
+    [0, "이용 종료까지 D-0 (2026-05-31)"],
+  ])("남은 날수가 %s 면 배너는 %s 이다(MY-004)", async (dday, banner) => {
+    mine = data({ dday });
+    renderScreen();
+    await row("학습진단");
+    if (banner === null) {
+      expect(screen.queryByText(/이용 종료까지/)).toBeNull();
+      expect(renewButton()).toBeNull();
+    } else {
+      expect(screen.getByText(banner)).toBeVisible();
+      expect(renewButton()).toBeEnabled();
+    }
+  });
+
+  it("두 번 눌러도 요청은 한 번이고 보낸 상태를 보인다", async () => {
+    mine = data({ dday: 30 });
+    let answer = (_value: object) => {};
+    mocks.post.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    renderScreen();
+    await row("학습진단");
+    const button = renewButton() as HTMLElement;
+    fireEvent.click(button);
+    await vi.waitFor(() => expect(button).toBeDisabled());
+    fireEvent.click(button);
+    answer({ requestId: 1 });
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "재등록 상담 요청을 보냈어요",
+    );
+    expect(mocks.post).toHaveBeenCalledTimes(1);
+    expect(mocks.post).toHaveBeenCalledWith("premium/consult-request", {
+      headers: { "Idempotency-Key": expect.any(String) },
+    });
+    expect(renewButton()).toBeNull();
+  });
+
+  it("이미 보낸 요청이 있으면 처음부터 보낸 상태다", async () => {
+    mine = data({ dday: 30, renewalRequested: true });
+    renderScreen();
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "재등록 상담 요청을 보냈어요",
+    );
+    expect(renewButton()).toBeNull();
+  });
+
+  it.each([
+    ["PREMIUM_CONSULT_ALREADY_SENT", "status", "재등록 상담 요청을 보냈어요"],
+    [
+      "ERROR",
+      "alert",
+      "상담 요청을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요",
+    ],
+  ])("요청이 %s 로 거절되면 %s 를 보인다", async (code, role, text) => {
+    mine = data({ dday: 30 });
+    mocks.post.mockRejectedValue(
+      new ApiError({ status: 409, code, detail: "실패" }),
+    );
+    renderScreen();
+    await row("학습진단");
+    fireEvent.click(renewButton() as HTMLElement);
+    expect(await screen.findByRole(role)).toHaveTextContent(text);
+  });
+
+  it("학부모는 배너의 날수만 보고 신청 버튼이 없다", async () => {
+    state.memberType = "parent";
+    mine = data({ dday: 30 });
+    renderScreen();
+    await row("학습진단");
+    expect(screen.getByText(/D-30/)).toBeVisible();
+    expect(renewButton()).toBeNull();
+    expect(mocks.get).toHaveBeenCalledWith(
+      "premium/my-services?studentId=child-1",
+      expect.anything(),
+    );
+  });
+
+  it("학부모의 보기는 자녀 리포트 화면을 열고, 화면이 없는 서비스는 학생 계정을 안내한다", async () => {
+    state.memberType = "parent";
+    renderScreen();
+    expect(
+      (await row("학습진단")).getByRole("link", { name: "보기" }),
+    ).toHaveAttribute("href", "/mypage/children/child-1/report/diagnosis/d2");
+    expect(await cells("수행평가")).toEqual([
+      "완료",
+      "완료",
+      "학생 계정에서 볼 수 있어요",
+    ]);
+    expect(screen.getByText("2 / 6")).toBeVisible();
+  });
+
+  it("선택 동의가 없는 학부모에게는 표 대신 안내 한 줄과 이용 기간만 보인다", async () => {
+    state.memberType = "parent";
+    mine = data({ progress: undefined, reports: undefined });
+    renderScreen();
+    expect(
+      await screen.findByText(
+        "학습 기록은 학생의 선택 동의가 있을 때 볼 수 있어요",
+      ),
+    ).toBeVisible();
+    expect(screen.getByText("2026-01-02 ~ 2026-05-31")).toBeVisible();
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByText("결과리포트")).toBeNull();
+  });
+
+  it.each([
+    ["", "첫째 학부모"],
+    ["이보호", "이보호"],
+  ])("학부모 이름이 '%s' 이면 '%s' 로 보인다(PAR-001)", async (name, shown) => {
+    state.memberType = "parent";
+    state.parentName = name;
+    renderScreen();
+    expect(await screen.findByText(shown)).toBeVisible();
+    expect(screen.queryByRole("navigation", { name: "자녀 선택" })).toBeNull();
+  });
+
+  it("자녀가 둘이면 고를 수 있고 고른 자녀를 주소에서 읽는다", async () => {
+    state.memberType = "parent";
+    childList = [
+      { id: "child-1", name: "첫째" },
+      { id: "child-2", name: "둘째" },
+    ];
+    renderScreen("/premium/my?studentId=child-2");
+    await row("학습진단");
+    expect(mocks.get).toHaveBeenCalledWith(
+      "premium/my-services?studentId=child-2",
+      expect.anything(),
+    );
+    const picker = within(
+      screen.getByRole("navigation", { name: "자녀 선택" }),
+    );
+    fireEvent.click(picker.getByRole("link", { name: "첫째" }));
+    await vi.waitFor(() =>
+      expect(mocks.get).toHaveBeenCalledWith(
+        "premium/my-services?studentId=child-1",
+        expect.anything(),
+      ),
+    );
+  });
+
+  it("주소의 자녀가 내 자녀가 아니면 거절을 보이고 다른 자녀를 읽지 않는다", async () => {
+    state.memberType = "parent";
+    mocks.get.mockImplementation((url: string) => {
+      if (url === "premium/children") return { children: childList };
+      throw new ApiError({
+        status: 404,
+        code: "NOT_FOUND",
+        detail: "자료를 찾을 수 없어요.",
+      });
+    });
+    renderScreen("/premium/my?studentId=other");
+    expect(
+      await screen.findByRole("heading", { name: "자료를 찾을 수 없어요." }),
+    ).toBeVisible();
+    expect(mocks.get).not.toHaveBeenCalledWith(
+      "premium/my-services?studentId=child-1",
+      expect.anything(),
+    );
+  });
+});
