@@ -67,7 +67,7 @@ async function notifyOne(db: SupabaseClient, row: Ending, days: number) {
           p_event: `${row.id}_${row.end_date}_${days}`,
           p_student: row.student_id,
           p_recipient: recipient,
-          p_content: `${student?.name ? `${student.name} ` : ""}학생의 위닝에듀 프리미엄 이용 기간이 ${days}일 남았습니다.`,
+          p_content: `${student?.name ? `${student.name} ` : ""}학생의 위닝에듀 프리미엄 이용 기간이 ${days}일 남았어요.`,
         }),
         "fn_premium_notify",
       ),

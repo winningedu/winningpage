@@ -173,8 +173,8 @@ test("종료 30일 전 10시에 학생과 계약 학부모에게 알림 행을 �
     ["01000000002", message],
   ]);
   expect(rows("premium_notifications").map((n) => n.content)).toEqual([
-    "김하늘 학생의 위닝에듀 프리미엄 이용 기간이 30일 남았습니다.",
-    "김하늘 학생의 위닝에듀 프리미엄 이용 기간이 30일 남았습니다.",
+    "김하늘 학생의 위닝에듀 프리미엄 이용 기간이 30일 남았어요.",
+    "김하늘 학생의 위닝에듀 프리미엄 이용 기간이 30일 남았어요.",
   ]);
   expect(rows("premium_notifications").map((n) => n.event_key)).toEqual([
     `N-03:${STUDENT}:designation-1_2027-12-31_30`,
@@ -188,7 +188,7 @@ test("학생 이름이 없으면 알림 내용에 null 대신 이름 없이 쓴�
   await run("2027-12-01T01:00:00Z");
 
   expect(rows("premium_notifications")[0]?.content).toBe(
-    "학생의 위닝에듀 프리미엄 이용 기간이 30일 남았습니다.",
+    "학생의 위닝에듀 프리미엄 이용 기간이 30일 남았어요.",
   );
 });
 
