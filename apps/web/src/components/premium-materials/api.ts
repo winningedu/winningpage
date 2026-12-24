@@ -1,7 +1,10 @@
 // 콘솔과 본사가 함께 쓰는 자료함의 서버 호출. 어느 라우트를 부를지는 부르는 쪽이 base 와 주소로 정한다.
 
-import { useQuery } from "@tanstack/react-query";
-import { premiumMaterialListSchema } from "@winning/shared/premium/materials.js";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import {
+  premiumDownloadSchema,
+  premiumMaterialListSchema,
+} from "@winning/shared/premium/materials.js";
 import { premiumMaterialSummarySchema } from "@winning/shared/premium/rounds.js";
 import { api } from "@/lib/http/client";
 
@@ -26,5 +29,18 @@ export function useMaterials(base: string, studentId: string) {
       api
         .get(`${base}?studentId=${studentId}`, { signal })
         .json(premiumMaterialListSchema),
+  });
+}
+
+// 주소는 600초만 살아 누를 때마다 받는다. 첨부 응답이라 화면은 그대로 있다.
+export function useDownloadMaterial(base: string) {
+  return useMutation({
+    mutationFn: (id: string) =>
+      api.get(`${base}/${id}/download`).json(premiumDownloadSchema),
+    onSuccess: ({ url }) => {
+      const link = document.createElement("a");
+      link.href = url;
+      link.click();
+    },
   });
 }

@@ -1,7 +1,7 @@
 // 본사 지정 상세의 자료함, 회차 만들기, 옵션 등록(MTR-004, RPT-001~007, ADM-009, ADM-011).
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { PREMIUM_ITEMS } from "@winning/shared/premium/items.js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -119,4 +119,18 @@ test("올리는 화면에 학생부와 바이러스 검사 경고가 늘 보인�
       "바이러스 검사를 하지 않아요. 백신으로 확인한 파일만 올려 주세요",
     ),
   ).toBeInTheDocument();
+});
+
+test("내려받기는 누를 때 받은 주소로 내려받는다", async () => {
+  on("GET", `${MATERIALS}/m1/download`, { url: "https://files.test/x" });
+  const click = vi
+    .spyOn(HTMLAnchorElement.prototype, "click")
+    .mockImplementation(() => {});
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "내려받기" }));
+  await vi.waitFor(() => expect(click).toHaveBeenCalledOnce());
+  expect((click.mock.contexts[0] as HTMLAnchorElement).href).toBe(
+    "https://files.test/x",
+  );
+  click.mockRestore();
 });

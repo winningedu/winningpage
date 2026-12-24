@@ -1,7 +1,16 @@
 import { formatDate } from "@winning/core/time/format.js";
 import type { PremiumMaterial } from "@winning/shared/premium/materials.js";
+import { useDownloadMaterial } from "@/components/premium-materials/api";
+import { errorText } from "@/components/premium-materials/errorText";
+import { Button } from "@/components/ui/button";
 
-export default function FileList({ files }: { files: PremiumMaterial[] }) {
+interface Props {
+  base: string;
+  files: PremiumMaterial[];
+}
+
+export default function FileList({ base, files }: Props) {
+  const download = useDownloadMaterial(base);
   if (files.length === 0) return null;
   return (
     <ul className="space-y-1">
@@ -11,8 +20,22 @@ export default function FileList({ files }: { files: PremiumMaterial[] }) {
           <span className="text-muted-foreground">
             {formatDate(file.createdAt)}
           </span>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={download.isPending}
+            onClick={() => download.mutate(file.id)}
+          >
+            내려받기
+          </Button>
         </li>
       ))}
+      {download.error ? (
+        <li role="alert" className="text-destructive">
+          {errorText(download.error, "내려받지 못했어요.")}
+        </li>
+      ) : null}
     </ul>
   );
 }

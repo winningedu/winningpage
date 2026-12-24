@@ -49,6 +49,7 @@ export default function MaterialLibrary({ base, studentId, summary }: Props) {
                 ) : null}
               </p>
               <FileList
+                base={base}
                 files={files.filter(
                   (file) => row.roundId && file.roundId === row.roundId,
                 )}
