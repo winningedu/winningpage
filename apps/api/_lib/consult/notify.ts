@@ -8,7 +8,7 @@ import { isValidTimeZone } from "@winning/core/time/zone.js";
 import { sendAndLog } from "#api/_lib/messaging/alimtalkSend.js";
 import { formatNoticeTime } from "#api/_lib/messaging/noticeTime.js";
 import { isQaAccount } from "#api/_lib/qaAccount.js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
+import { siteConfigOrClosed } from "#api/_lib/site.js";
 
 interface RecipientProfile {
   id: string;
@@ -30,7 +30,9 @@ export const CONSULT_ALERT_RECIPIENTS_KEY = "consult_alert_recipient_ids";
 
 function routeLabel(route: ConsultReceivedInput["route"]): string {
   if (route === "qnaIntro") return "온라인문의 도입 문의";
-  return isSchoolmentorSite() ? "이용안내 도입 문의" : "프리미엄 상담 신청";
+  return siteConfigOrClosed().features.usageGuide
+    ? "이용안내 도입 문의"
+    : "프리미엄 상담 신청";
 }
 
 async function readRecipientIds(db: SupabaseClient): Promise<string[]> {

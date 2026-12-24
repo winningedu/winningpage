@@ -485,3 +485,66 @@ describe("reads that do not depend on each other start together", () => {
     }
   });
 });
+
+describe("input naesin change for raw score records", () => {
+  const record = (enteredAt: string, value: number, unit?: string) => ({
+    term: enteredAt,
+    enteredAt,
+    value,
+    unit,
+    none: false,
+  });
+  const change = async (records: unknown[]) => {
+    kit.rows.goal_students = (f) =>
+      matchRows(
+        [
+          {
+            profile_id: "s1",
+            ideal_university: "",
+            ideal_department: "",
+            min_university: "",
+            min_department: "",
+            study_schedule: null,
+            grade: "중2",
+            naesin_scores: { records },
+            mock_exam_scores: null,
+          },
+        ],
+        f,
+      );
+    kit.rows.profiles = () => [
+      { id: "s1", time_zone: "Asia/Seoul", last_seen_at: null },
+    ];
+    kit.rows.goal_student_state = () => [];
+    kit.rows.goal_daily_records = () => [];
+    return (await load(["goal"])).metrics.goal?.naesinChangeScore;
+  };
+
+  // 80점은 5등급제 3.0, 95점은 1.5 다. 5등급제 규칙: 50 + (3.0 - 1.5) * 40.
+  test("two raw scores use the five grade rule on the converted values", async () => {
+    expect(
+      await change([
+        record("2026-05-01", 80, "raw"),
+        record("2026-07-01", 95, "raw"),
+      ]),
+    ).toBe(100);
+    expect(
+      await change([
+        record("2026-05-01", 80, "raw"),
+        record("2026-07-01", 70, "raw"),
+      ]),
+    ).toBe(10);
+  });
+
+  test("records with different units give no value", async () => {
+    expect(
+      await change([
+        record("2026-05-01", 80, "raw"),
+        record("2026-07-01", 2, "grade"),
+      ]),
+    ).toBeNull();
+    expect(
+      await change([record("2026-05-01", 2), record("2026-07-01", 80, "raw")]),
+    ).toBeNull();
+  });
+});

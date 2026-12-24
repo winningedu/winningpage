@@ -26,22 +26,20 @@
 //   ⚠️ www 유무도 승인 문안 그대로다(리포트 2종은 www 있음). 임의로
 //   통일하지 말 것. 가입 축하 템플릿은 2026-08-25 재심사에서 버튼을 뺐다.
 
-import { isSchoolmentorSite } from "#api/_lib/site.js";
+import { siteConfigOrClosed } from "#api/_lib/site.js";
 
 // 같은 repo 를 위닝과 스쿨멘토 두 Vercel 프로젝트로 배포한다. 스쿨멘토 템플릿은 위닝 승인본에서
-// 브랜드와 도메인만 바꿔 따로 승인받으므로(원부 4절), 두 값만 사이트에 따라 고른다.
+// 브랜드와 도메인만 바꿔 따로 승인받으므로(원부 4절), 두 값만 사이트 값(brandName, homeUrl)에서 읽는다.
 // 주소는 승인 문안에 쓰인 문자열이라 임의로 바꾸지 않는다.
 
 /** 승인 문안의 브랜드 이름. */
 export function siteBrand(): string {
-  return isSchoolmentorSite() ? "스쿨멘토" : "위닝에듀";
+  return siteConfigOrClosed().brandName;
 }
 
 /** 승인 문안의 사이트 주소. */
 export function siteWww(): string {
-  return isSchoolmentorSite()
-    ? "https://www.schoolmentor.kr"
-    : "https://www.winningedu.com";
+  return siteConfigOrClosed().homeUrl;
 }
 
 export type AlimtalkButton = {

@@ -21,6 +21,7 @@ const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 // vitest도 이 config를 로드하는데(CI typecheck job) CI엔 .env.local이 없어
 // VITE_SITE가 정의돼 있지 않다 — test 모드는 검증을 건너뛴다(로컬 .env.local엔
 // 이미 VITE_SITE=winning이 있어 dev/build는 그대로 걸린다).
+/** @returns {import("vite").Plugin} */
 function validateSiteEnv() {
   return {
     name: "validate-site-env",
@@ -41,8 +42,10 @@ function validateSiteEnv() {
 // 불릴 수 있어, 거기서 loadEnv를 매번 다시 하면 낭비다) — validateSiteEnv와 같은
 // 이유로 잘못된 VITE_SITE는 여기서도 즉시 throw한다(무음 no-op 금지). test 모드는
 // 건너뛴다(CI엔 .env.local이 없다 — VITE_SITE 부재).
+/** @returns {import("vite").Plugin} */
 function siteHtml() {
   let mode = "production";
+  /** @type {import("../../packages/core/sites/sites.ts").SiteKey} */
   let siteKey;
   return {
     name: "site-html",

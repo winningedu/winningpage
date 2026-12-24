@@ -228,3 +228,28 @@ export function detachPaymentGrants(rows) {
     r.granted_by === "payment" ? { ...r, granted_by: "qa" } : r,
   );
 }
+
+/**
+ * dev 를 읽는 supabase CLI 인자. v3 는 대상을 적지 않으면 로컬을 읽는다.
+ * --read-only 는 원격 확인을 건너뛰는 대신 읽기 문장만 받는다.
+ * @param {string} ref
+ * @param {string} sql
+ */
+export const devQueryArgs = (ref, sql) => [
+  "db",
+  "query",
+  "--read-only",
+  "--agent",
+  "no",
+  "-o",
+  "json",
+  `--remote=${ref}`,
+  sql,
+];
+
+/**
+ * --agent no 의 db query -o json 출력은 행 배열이다.
+ * @param {string} out
+ */
+export const parseQueryRows = (out) =>
+  /** @type {[{ j: unknown }]} */ (JSON.parse(out));

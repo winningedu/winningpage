@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { priorScoreIsRaw } from "@winning/core/goal/priorScoreIsRaw.js";
 import { useState } from "react";
 import { Link } from "react-router";
 import GoalCard from "@/components/goal/GoalCard";
@@ -14,12 +15,13 @@ import {
 } from "@/components/goal/onboarding/steps/Step5MockExam";
 import { useAuth } from "@/context/AuthProvider";
 import { buildInitialState } from "@/context/GoalOnboardingContext";
-import type { MockState, NaesinState } from "@/lib/goal/types";
+import type { Grade, MockState, NaesinState } from "@/lib/goal/types";
 import type {
   GoalStudentPayload,
   SubmitGoalIntakeUpdateResult,
 } from "@/lib/goalApi";
 import { submitGoalIntakeUpdate } from "@/lib/goalApi";
+import { priorRawScore } from "@/lib/goalGrades";
 import { goalStudentQueryOptions } from "@/lib/queryClient";
 import {
   buildMockRoundsPayload,
@@ -48,7 +50,10 @@ type GoalStudentResult =
         | "awaiting-cuts";
     };
 
-function gradeLabelToWire(label: string): "g1" | "g2" | "g3" {
+function gradeLabelToWire(label: string): NonNullable<Grade> {
+  if (label === "중1") return "m1";
+  if (label === "중2") return "m2";
+  if (label === "중3") return "m3";
   if (label === "고1") return "g1";
   if (label === "고2") return "g2";
   return "g3";
@@ -195,6 +200,13 @@ export default function Profile() {
 
   const { student } = result;
   const wireGrade = gradeLabelToWire(student.profile.grade);
+  // 중학생과 고1 의 이전 성적은 원점수라 고등학교 시험이 없어도 보일 값이 있다.
+  const rawScore = priorScoreIsRaw(
+    student.profile.schoolType,
+    student.profile.grade,
+  )
+    ? priorRawScore(student.naesinInput)
+    : null;
 
   function startEditingNaesin() {
     const normalized = normalizeStoredNaesin(student.naesinInput);
@@ -468,6 +480,8 @@ export default function Profile() {
               최근 시험: {student.scores.lastNaesinExam} · 평균{" "}
               {student.scores.convertedGrade}등급
             </p>
+          ) : rawScore != null ? (
+            <p className="text-app-body text-ink">평균 {rawScore}점</p>
           ) : (
             <p className="text-app-body text-ink-sub">
               아직 입력한 내신 성적이 없습니다.

@@ -525,3 +525,40 @@ describe("GoalStudentsAdmin 라우트", () => {
     );
   });
 });
+
+describe("GoalStudentDetail 원점수 특례 안내", () => {
+  async function renderNotice(
+    school_type: string,
+    grade: string,
+    priorNaesinGrade: string,
+  ) {
+    holder.detail = detailOf("student-a", {
+      student: {
+        profile_id: "student-a",
+        school_type,
+        grade,
+        naesin_scores: { priorNaesinGrade },
+      },
+    });
+    render(
+      <TestQueryProvider>
+        <GoalStudentDetail profileId="student-a" onBack={noop} />
+      </TestQueryProvider>,
+    );
+    return (await screen.findByText(/특례 학생입니다/)).textContent;
+  }
+
+  it.each([
+    ["중학교", "중3"],
+    ["일반고", "고1"],
+  ])("%s %s 은 원점수라고 쓴다", async (schoolType, grade) => {
+    const notice = await renderNotice(schoolType, grade, "80");
+    expect(notice).toContain("이전 단계 평균 원점수(80점)");
+    expect(notice).not.toContain("평균 등급");
+  });
+
+  it("고2 는 평균 등급이라고 쓴다", async () => {
+    const notice = await renderNotice("일반고", "고2", "3");
+    expect(notice).toContain("이전 단계 평균 등급(3)");
+  });
+});

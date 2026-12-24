@@ -80,12 +80,11 @@ export default function MyPage() {
     (r) => r.approval_status === "requested",
   ).length;
 
-  // 쿠폰 탭은 위닝에만 둔다(스쿨멘토에는 쿠폰이 없다, CPN-02#4).
+  // 쿠폰 탭은 쿠폰을 쓰는 사이트에만 둔다(CPN-02#4).
   const baseTabs = isParent ? PARENT_TABS : STUDENT_TABS;
-  const siteTabs =
-    site.key === "winning"
-      ? [...baseTabs.slice(0, -1), COUPON_TAB, ...baseTabs.slice(-1)]
-      : baseTabs;
+  const siteTabs = site.features.coupons
+    ? [...baseTabs.slice(0, -1), COUPON_TAB, ...baseTabs.slice(-1)]
+    : baseTabs;
 
   const tabs = siteTabs.map((tab) =>
     isParent && tab.key === "payments"

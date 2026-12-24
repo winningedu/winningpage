@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { isMiddleStudent } from "@winning/core/goal/calc/index.js";
 import { useState } from "react";
 import AppModal from "@/components/goal/AppModal";
 import GoalCard from "@/components/goal/GoalCard";
@@ -11,6 +12,7 @@ import { buildGapRows, buildZoneGapRows } from "@/lib/goal/gapToTarget";
 import { mapTargetUniversities } from "@/lib/goal/targetUniversities";
 import type { GoalStudentPayload } from "@/lib/goalApi";
 import { submitGoalIntakeUpdate } from "@/lib/goalApi";
+import { priorRawScore } from "@/lib/goalGrades";
 import { goalStudentQueryOptions } from "@/lib/queryClient";
 
 // 내 목표 대학(#24) — 이상/최소 목표 대학 2카드(680×348) + "목표까지 남은 격차" 행들.
@@ -96,6 +98,12 @@ export default function TargetUniversity() {
   const zoneGapRows = buildZoneGapRows({
     naesin: {
       current: student.scores.convertedGrade,
+      rawScore: isMiddleStudent(
+        student.profile.schoolType,
+        student.profile.grade,
+      )
+        ? priorRawScore(student.naesinInput)
+        : null,
       min: student.targets.min.naesinCut,
       ideal: student.targets.ideal.naesinCut,
     },

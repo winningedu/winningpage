@@ -20,7 +20,7 @@ import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { mapSignupRpcError } from "#api/_lib/signup/errors.js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
+import { siteConfigOrClosed } from "#api/_lib/site.js";
 
 interface JoinTenant {
   code: string;
@@ -68,7 +68,7 @@ const guard = user({
 export const enrollmentJoinTenant = userFactory
   .createApp()
   .post("/", guard, validate("json", joinTenantBody), async (c) => {
-    if (!isSchoolmentorSite()) {
+    if (!siteConfigOrClosed().features.catchAllTenant) {
       throw new ProblemError(404, "찾을 수 없어요.", "NOT_FOUND");
     }
     const studentId = c.var.user.id;

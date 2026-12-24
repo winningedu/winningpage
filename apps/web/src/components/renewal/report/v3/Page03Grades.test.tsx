@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import Page03Grades from "@/components/renewal/report/v3/Page03Grades";
+import ReportV3View from "@/components/renewal/report/v3/ReportV3View";
 import { gridColClasses } from "@/components/renewal/report/v3/testGrids";
 import { FRONT_PAGES } from "@/components/renewal/report/v3/testPages";
 
@@ -133,5 +134,25 @@ describe("Page03Grades 휴대폰 열 수", () => {
       ["grid-cols-1", "sm:grid-cols-3"],
       ["grid-cols-1", "sm:grid-cols-2"],
     ]);
+  });
+});
+
+describe("리포트 3쪽 내신 과목별 제목", () => {
+  it.each([
+    ["중학교 1\u00b72학년", "내신 과목별 점수"],
+    ["중학교 3학년", "내신 과목별 점수"],
+    ["고등학교 2학년", "내신 과목별 등급"],
+  ])("%s 은 %s 다", (gradeLabel, heading) => {
+    render(
+      <ReportV3View
+        pages={{
+          ...FRONT_PAGES,
+          cover: { ...FRONT_PAGES.cover, gradeLabel },
+        }}
+        readOnly
+      />,
+    );
+    expect(screen.getByRole("list", { name: heading })).toBeInTheDocument();
+    expect(screen.getByText(heading)).toBeInTheDocument();
   });
 });

@@ -26,7 +26,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { allInOrder } from "@winning/core/concurrency/allInOrder.js";
 import type { Tables } from "@winning/core/db/database.types.js";
-import { SITES } from "@winning/core/sites/sites.js";
 import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import {
   CONSULT_GONE_NAME,
@@ -64,7 +63,7 @@ import {
   memberNotFound,
   withTenantName,
 } from "#api/_lib/members/member.js";
-import { getSiteKey } from "#api/_lib/site.js";
+import { siteConfig } from "#api/_lib/site.js";
 
 type Counterpart = NonNullable<MemberLinks["items"][number]["profile"]>;
 
@@ -332,10 +331,10 @@ export const membersDetail = adminFactory
         c.var.effectivePermissions,
       );
 
-      const siteKey = getSiteKey();
+      const { features } = siteConfig();
       if (
-        SITES[siteKey].features.studentEnrollment &&
-        siteKey === "schoolmentor" &&
+        features.studentEnrollment &&
+        features.catchAllTenant &&
         member.member_type === "student" &&
         tenantId === null
       ) {

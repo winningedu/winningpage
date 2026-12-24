@@ -26,7 +26,17 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/config/site", () => ({
-  site: { key: "winning", features: { studentEnrollment: false }, company: {} },
+  site: {
+    key: "winning",
+    get linkCodeName() {
+      return this.key === "schoolmentor" ? "학생 고유코드" : "연결코드";
+    },
+    get ownLinkCodeLabel() {
+      return this.key === "schoolmentor" ? "학생 고유코드" : "내 연결코드";
+    },
+    features: { studentEnrollment: false },
+    company: {},
+  },
 }));
 vi.mock("@/lib/http/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/http/client")>()),
@@ -283,5 +293,18 @@ describe("ProfileTab 학부모", () => {
       screen.queryByRole("button", { name: /소속코드 입력|입력/ }),
     ).not.toBeInTheDocument();
     site.features.studentEnrollment = false;
+  });
+});
+
+describe("ProfileTab 코드 라벨", () => {
+  it.each([
+    ["winning", "내 연결코드"],
+    ["schoolmentor", "학생 고유코드"],
+  ])("%s 는 '%s' 로 보인다", async (key, label) => {
+    site.key = key as typeof site.key;
+    renderTab();
+
+    expect(await screen.findByText(label)).toBeInTheDocument();
+    site.key = "winning";
   });
 });

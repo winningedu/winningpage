@@ -37,6 +37,7 @@ function student(scores: object, mockInput: object | null = MOCK_INPUT) {
   return {
     kind: "onboarded",
     student: {
+      profile: { schoolType: "일반고", grade: "고2" },
       targets: { min: { naesinCut: 2.5 }, ideal: { jungsiCut: 90 } },
       scores,
       mockInput,

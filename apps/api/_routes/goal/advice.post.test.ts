@@ -16,6 +16,8 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
 const fetchAdviceCacheMock = vi.fn();
 const upsertAdviceCacheMock = vi.fn().mockResolvedValue(undefined);
 const callTextMock = vi.fn();
+const activeRow = { onboarded_at: "2026-08-01T00:00:00Z", status: "active" };
+const fetchStudentRowMock = vi.fn();
 
 vi.mock("#api/_lib/goal/repo.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("#api/_lib/goal/repo.js")>()),
@@ -26,10 +28,7 @@ vi.mock("#api/_lib/goal/repo.js", async (importOriginal) => ({
   }),
   narrowGoalSession: (session: unknown) => session,
   getStudentTimeZone: async () => "Asia/Seoul",
-  fetchStudentRow: async () => ({
-    onboarded_at: "2026-08-01T00:00:00Z",
-    status: "active",
-  }),
+  fetchStudentRow: () => fetchStudentRowMock(),
   fetchAdviceCache: (...args: unknown[]) => fetchAdviceCacheMock(...args),
   upsertAdviceCache: (...args: unknown[]) => upsertAdviceCacheMock(...args),
   fetchStudentStateRow: async () => null,
@@ -63,6 +62,7 @@ describe("POST /api/goal/advice", () => {
   beforeEach(() => {
     fetchAdviceCacheMock.mockReset().mockResolvedValue(null);
     upsertAdviceCacheMock.mockClear();
+    fetchStudentRowMock.mockReset().mockResolvedValue(activeRow);
     callTextMock.mockReset().mockRejectedValue(new Error("gemini down"));
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
   });
@@ -87,6 +87,34 @@ describe("POST /api/goal/advice", () => {
     expect(callTextMock).not.toHaveBeenCalled();
     expect(upsertAdviceCacheMock).not.toHaveBeenCalled();
   });
+
+  it.each([
+    [
+      "중학생",
+      { school_type: "중학교", grade: "중2" },
+      "현재 내신 원점수 80점(100점이 최상)",
+    ],
+    [
+      "원점수를 넣고 시작한 고1",
+      { school_type: "일반고", grade: "고1" },
+      "현재 내신 4.8등급(9등급제, 1이 최상)",
+    ],
+  ])(
+    "%s 의 AI 조언 문장은 성적의 단위와 방향을 적는다",
+    async (_n, who, line) => {
+      fetchStudentRowMock.mockResolvedValue({
+        ...activeRow,
+        ...who,
+        naesin_scores: { priorNaesinGrade: 80 },
+        current_score: 4.8,
+        converted_grade: 4.78,
+      });
+      await post({ source: "intake" });
+      const sent = JSON.stringify(callTextMock.mock.calls[0]);
+      expect(sent).toContain(line);
+      expect(sent).toContain("변환등급 4.78등급(9등급제, 1이 최상)");
+    },
+  );
 
   it("캐시가 없으면 규칙 폴백으로 생성해 저장하고 계약으로 돌려준다", async () => {
     const r = await post({ source: "intake" });

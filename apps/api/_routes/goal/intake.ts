@@ -46,10 +46,12 @@ import {
   getRemainingMogo,
   getRemainingNaesin,
   getSchoolCutType,
+  isMiddleStudent,
 } from "@winning/core/goal/calc/index.js";
-import { middleScoreToFive } from "@winning/core/goal/calc/middleScoreToFive.js";
 import type { CutsInput } from "@winning/core/goal/calc/pipeline.js";
 import type { DayPattern } from "@winning/core/goal/calc/schedule.js";
+import { middleScoreToNine } from "@winning/core/goal/middleScoreToNine.js";
+import { priorScoreIsRaw } from "@winning/core/goal/priorScoreIsRaw.js";
 import { ymdIn } from "@winning/core/time/day.js";
 import { isRecord } from "@winning/shared/common/isRecord.js";
 import { intakeBody } from "@winning/shared/goal/intake.js";
@@ -203,7 +205,7 @@ const GRADE_MAP: Record<string, string> = {
 
 /** 학생이 고른 학년 라벨이 중학교(중1~중3)인지. */
 function isMiddleGrade(gradeLabel: string) {
-  return gradeLabel.startsWith("중");
+  return isMiddleStudent(undefined, gradeLabel);
 }
 
 // NAESIN_FLOW/MOCK_FLOW 항목의 gradeLabel과 학생의 실제 학년(gradeLabel)을 비교해
@@ -484,7 +486,7 @@ export function validateNaesinInput(naesinBody: unknown, gradeLabel: string) {
   let naesinOverall = "";
 
   if (naesinAllNone) {
-    const isScoreInput = isMiddle || gradeLabel === "고1";
+    const isScoreInput = priorScoreIsRaw(undefined, gradeLabel);
     if (
       !isInRange(
         naesinBody.priorNaesinGrade,
@@ -1008,7 +1010,7 @@ export function deriveNaesin(input: DeriveNaesinInput) {
     let nineScale: number | null = Number(priorNaesinGrade);
     if (isMiddleGrade(gradeLabel)) {
       // 중학생은 평균 원점수를 5등급제로 환산해 고1 경로에 넣는다.
-      nineScale = fiveScaleToNine(middleScoreToFive(Number(priorNaesinGrade)));
+      nineScale = middleScoreToNine(Number(priorNaesinGrade));
     } else if (gradeLabel === "고1") {
       nineScale = middleAvgToNine(Number(priorNaesinGrade));
     }

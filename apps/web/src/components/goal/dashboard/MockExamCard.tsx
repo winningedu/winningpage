@@ -39,6 +39,8 @@ type MockGradeRecord = Pick<GoalGradeRecord, "term" | "value"> & {
 
 interface MockExamCardProps {
   data: MockExamCardData;
+  // 모의고사는 고1~고3만 쌓는다.
+  isMiddle: boolean;
 }
 
 // onSubmit이 반환하는 저장 결과 — AddMockExamGradeModal의 onSubmit 계약과 동일.
@@ -47,7 +49,7 @@ interface SubmitOutcome {
   detail?: string;
 }
 
-export default function MockExamCard({ data }: MockExamCardProps) {
+export default function MockExamCard({ data, isMiddle }: MockExamCardProps) {
   const [modalOpen, setModalOpen] = useState(false);
   const [records, setRecords] = useState<MockGradeRecord[] | null>(null); // null = 로딩 중
 
@@ -94,13 +96,15 @@ export default function MockExamCard({ data }: MockExamCardProps) {
       <GoalCardHeader
         title="모의고사"
         action={
-          <button
-            type="button"
-            onClick={() => setModalOpen(true)}
-            className="text-app-label font-medium text-primary"
-          >
-            + 성적 추가
-          </button>
+          !isMiddle && (
+            <button
+              type="button"
+              onClick={() => setModalOpen(true)}
+              className="text-app-label font-medium text-primary"
+            >
+              + 성적 추가
+            </button>
+          )
         }
       />
       <div className="flex items-center gap-3">

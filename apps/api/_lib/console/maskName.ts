@@ -2,7 +2,7 @@
 // Figma 프레임 기준으로 성 다음 한 글자만 가리고 나머지는 그대로 둔다("김하늘" 은 "김*늘").
 
 import type { ConsoleActorKind } from "#api/_lib/console/types.js";
-import { getSiteKey } from "#api/_lib/site.js";
+import { siteConfig } from "#api/_lib/site.js";
 
 export function maskName(name: string): string {
   const chars = Array.from(name);
@@ -12,8 +12,8 @@ export function maskName(name: string): string {
 }
 
 /**
- * 콘솔의 가림 결정은 이 파일 한 곳에서 한다. 스쿨멘토는 가린 이름, 위닝은 실명을 쓴다.
- * SITE 가 없으면 getSiteKey 가 던진다(폴백 없음).
+ * 콘솔의 가림 결정은 이 파일 한 곳에서 한다. 가리는 사이트는 가린 이름, 아니면 실명을 쓴다.
+ * SITE 가 없으면 siteConfig 가 던진다(폴백 없음).
  */
 export function consoleMaskName(name: string): string {
   return consoleNamesMasked() ? maskName(name) : name;
@@ -21,7 +21,7 @@ export function consoleMaskName(name: string): string {
 
 /** 이 사이트의 콘솔이 이름을 가리는가. 가린 이름끼리 구분하는 끝 별표를 붙일지 정할 때 쓴다. */
 export function consoleNamesMasked(): boolean {
-  return getSiteKey() === "schoolmentor";
+  return siteConfig().features.consoleNameMasking;
 }
 
 /**
@@ -45,7 +45,7 @@ export function nameMatchesQuery(
   q: string,
 ): boolean {
   const lower = name.toLowerCase();
-  if (actor.kind === "homeroom" || getSiteKey() === "winning")
+  if (actor.kind === "homeroom" || !consoleNamesMasked())
     return lower.includes(q);
   return lower === q;
 }
@@ -61,7 +61,7 @@ export function displayNamesFor(
   const shown = new Map(
     students.map((s) => [s.id, displayNameFor(actor, s.name)]),
   );
-  if (actor.kind === "homeroom" || getSiteKey() === "winning") return shown;
+  if (actor.kind === "homeroom" || !consoleNamesMasked()) return shown;
   const counts = new Map<string, number>();
   const seen = new Set<string>();
   const keyOf = (s: { group: string | null }, name: string) =>

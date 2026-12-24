@@ -3,11 +3,13 @@ import {
   buildInsertSql,
   classifyTables,
   detachPaymentGrants,
+  devQueryArgs,
   filterLiveGrants,
   filterQaLinks,
   insertableColumns,
   nullDanglingRefs,
   orderTables,
+  parseQueryRows,
   refColumns,
   syncTargets,
 } from "./devCopy.mjs";
@@ -320,5 +322,31 @@ describe("detachPaymentGrants", () => {
     ]);
     expect(out[1]?.granted_by_actor).toBe("a-1");
     expect(rows[0]?.granted_by).toBe("payment");
+  });
+});
+
+// supabase CLI v3 의 db query 는 대상을 적지 않으면 로컬을 읽는다.
+describe("devQueryArgs", () => {
+  it("dev 프로젝트를 --remote 로 적고 읽기 전용으로 조회한다", () => {
+    expect(devQueryArgs("abcdefghij", "select 1")).toEqual([
+      "db",
+      "query",
+      "--read-only",
+      "--agent",
+      "no",
+      "-o",
+      "json",
+      "--remote=abcdefghij",
+      "select 1",
+    ]);
+  });
+});
+
+// --agent no 이면 CLI 는 행 배열만 출력한다.
+describe("parseQueryRows", () => {
+  it("행 배열을 그대로 돌려준다", () => {
+    expect(parseQueryRows('[\n  {\n    "j": [{ "id": 1 }]\n  }\n]\n')).toEqual([
+      { j: [{ id: 1 }] },
+    ]);
   });
 });

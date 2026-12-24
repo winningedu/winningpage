@@ -2,7 +2,7 @@
 // goal 서비스의 program_key 는 'target' 이고 회차 없이 기간(granted_months)으로만 부여된다.
 
 import { SERVICE_CONFIGS } from "#api/_lib/serviceAccess.js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
+import { siteConfigOrClosed } from "#api/_lib/site.js";
 
 export interface ServiceCreditProgram {
   programKey: string;
@@ -37,7 +37,7 @@ export const SERVICE_CREDIT_PROGRAMS: ServiceCreditProgram[] = ORDER.map(
       throw new Error(`SERVICE_CONFIGS.${serviceKey} 가 없습니다.`);
     return {
       programKey,
-      label: isSchoolmentorSite()
+      label: siteConfigOrClosed().features.stripWinningPrefix
         ? SPEC_LABEL[serviceKey]
         : config.service_name,
       periodBased: serviceKey === "goal",
