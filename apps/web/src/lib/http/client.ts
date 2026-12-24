@@ -3,6 +3,7 @@
 import { browserTimeZone, isValidTimeZone } from "@winning/core/time/zone.js";
 import { type Problem, problemSchema } from "@winning/shared/http/problem.js";
 import ky, { isHTTPError, isNetworkError, isTimeoutError } from "ky";
+import { prepareEntryRequest } from "@/lib/premium-entry/state";
 import { supabase } from "@/lib/supabase";
 
 interface ApiErrorInit {
@@ -62,6 +63,9 @@ export const api = ky.create({
         const zone = browserTimeZone();
         if (!request.headers.has("X-Time-Zone") && isValidTimeZone(zone))
           request.headers.set("X-Time-Zone", zone);
+
+        // 토큰을 기다린 뒤에 본다. 기다리는 사이에 진입 상태가 바뀔 수 있다.
+        prepareEntryRequest(request);
       },
     ],
     beforeError: [
