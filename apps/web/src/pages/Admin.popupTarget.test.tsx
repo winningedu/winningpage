@@ -105,9 +105,14 @@ describe("팝업 대상 칸", () => {
     },
   );
 
-  it("대상 사이트를 비우면 보내지 않아 저장된 값이 남는다", async () => {
-    const payload = await editAndSave({ target_site: "" });
-    expect(payload).not.toHaveProperty("target_site");
+  it("대상 사이트에는 빈 선택지가 없고 대상 역할에는 모두가 있다", async () => {
+    await editAndSave({ target_site: "프리미엄" });
+    const optionsOf = (value: string) =>
+      [...(screen.getByDisplayValue(value) as HTMLSelectElement).options].map(
+        (option) => option.text,
+      );
+    expect(optionsOf("프리미엄")).toEqual(["본 사이트", "프리미엄"]);
+    expect(optionsOf("모두")[0]).toBe("모두");
   });
 
   it("대상 역할을 모두로 바꾸면 빈 문자열이 아니라 비움으로 저장한다", async () => {

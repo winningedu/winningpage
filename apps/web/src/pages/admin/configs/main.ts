@@ -59,6 +59,7 @@ interface MainField {
   loadOptions?: () => Promise<FieldOption[]>;
   searchOptions?: typeof searchTenantOptions;
   emptyLabel?: string;
+  noEmptyOption?: boolean;
   readOnly?: boolean;
   help?: string;
   hideUrlInput?: boolean;
@@ -169,6 +170,7 @@ export const mainConfigs: Record<string, MainConfig> = {
         key: "target_site",
         label: "대상 사이트",
         type: "select",
+        noEmptyOption: true,
         options: [
           { value: "본 사이트", label: "본 사이트" },
           { value: "프리미엄", label: "프리미엄" },
@@ -187,11 +189,10 @@ export const mainConfigs: Record<string, MainConfig> = {
         ],
       },
     ],
-    // 빈 문자열은 check 제약이 받지 않는다. 비운 역할은 null(모두), 비운 사이트는 보내지 않는다.
+    // 빈 문자열은 check 제약이 받지 않는다. 비운 역할은 null(모두)이다.
     formToPayload: (form) => {
       const payload = { ...form };
       if (payload.target_role === "") payload.target_role = null;
-      if (payload.target_site === "") delete payload.target_site;
       return payload;
     },
     defaults: {
