@@ -1,0 +1,156 @@
+// 새 지정. 필수 칸, 학년 고르기, 보내는 값.
+
+import "@testing-library/jest-dom/vitest";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
+vi.mock(
+  "@/lib/http/client",
+  async () => (await import("@/pages/admin/shared/fakeApi")).clientMock,
+);
+
+import { toast } from "@/components/ui/toast";
+import {
+  BASE,
+  PATH,
+  renderDesignations,
+} from "@/pages/admin/premium-designations/testKit";
+import { callsTo, on, resetApi } from "@/pages/admin/shared/fakeApi";
+
+const STUDENT = "7f3c2a10-5b1e-4c55-9a52-0f6d1f8f9b11";
+const TENANT = "1f3c2a10-5b1e-4c55-9a52-0f6d1f8f9b11";
+const CLASS = "2f3c2a10-5b1e-4c55-9a52-0f6d1f8f9b11";
+const PARENT = "3f3c2a10-5b1e-4c55-9a52-0f6d1f8f9b11";
+
+const student = (grade: string | null) => ({
+  id: STUDENT,
+  name: "김지원",
+  phone: "010-****-1234",
+  email: "a@example.com",
+  grade,
+});
+
+function setup(grade: string | null) {
+  on("GET", `${BASE}/students?q=%EA%B9%80`, {
+    items: [student(grade)],
+    total: 1,
+  });
+  on("GET", `${BASE}/students/${STUDENT}/parents`, {
+    items: [{ id: PARENT, name: "김부모", phone: null }],
+    total: 1,
+  });
+  on("GET", `${BASE}/classes`, {
+    items: [
+      {
+        tenantId: TENANT,
+        tenantName: "위닝학원",
+        classId: CLASS,
+        className: "A반",
+        groupName: null,
+        grade: null,
+      },
+    ],
+    total: 1,
+  });
+  on("POST", BASE, { id: "d9" });
+  return renderDesignations(`${PATH}/new`);
+}
+
+const fill = (label: string | RegExp, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const save = () => screen.getByRole("button", { name: "지정" });
+
+async function pickStudent() {
+  fill("학생 검색", "김");
+  fireEvent.click(screen.getByRole("button", { name: "검색" }));
+  fireEvent.click(await screen.findByRole("button", { name: /김지원/ }));
+  await screen.findByRole("option", { name: /A반/ });
+}
+
+function fillRequired() {
+  fill("반", CLASS);
+  fill("시작일", "2027-01-01");
+  fill("종료일", "2027-12-31");
+  fill("시간대", "Asia/Seoul");
+  fill("휴대폰", "01012341234");
+}
+
+beforeEach(() => resetApi());
+afterEach(() => {
+  cleanup();
+  toast.close();
+});
+
+test("학년이 비어 있으면 고르기 전에는 저장되지 않는다", async () => {
+  setup(null);
+  await pickStudent();
+  expect(screen.getByLabelText("시간대")).toHaveValue("");
+  fillRequired();
+
+  expect(screen.getByLabelText("학년")).toHaveValue("");
+  expect(save()).toBeDisabled();
+  fill("학년", "졸업");
+  expect(save()).toBeEnabled();
+});
+
+test("지금 학년을 미리 채우고, 고른 반의 기관과 함께 보낸 뒤 상세로 간다", async () => {
+  const { router } = setup("고1");
+  await pickStudent();
+  expect(screen.getByLabelText("학년")).toHaveValue("고1");
+  fillRequired();
+  fireEvent.click(save());
+
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe(`${PATH}/d9`),
+  );
+  expect(callsTo("POST", BASE)[0]?.options.json).toEqual({
+    studentId: STUDENT,
+    tenantId: TENANT,
+    classId: CLASS,
+    grade: "고1",
+    startDate: "2027-01-01",
+    endDate: "2027-12-31",
+    timeZone: "Asia/Seoul",
+    phone: "01012341234",
+    birthDate: null,
+    contractParentId: null,
+    under14Consent: false,
+    parentShareConsent: false,
+  });
+});
+
+test.each([
+  ["시작일", ""],
+  ["종료일", ""],
+  ["종료일", "2026-12-31"],
+  ["시간대", ""],
+  ["휴대폰", "  "],
+  ["반", ""],
+])("%s 값이 '%s' 이면 저장할 수 없다", async (label, value) => {
+  setup("고1");
+  await pickStudent();
+  fillRequired();
+  expect(save()).toBeEnabled();
+  fill(label, value);
+  expect(save()).toBeDisabled();
+});
+
+test("생년월일, 계약 학부모, 두 동의는 골라서 보낸다", async () => {
+  setup("고1");
+  await pickStudent();
+  fillRequired();
+  fill(/생년월일/, "2014-05-05");
+  await screen.findByRole("option", { name: "김부모" });
+  fill(/계약 학부모/, PARENT);
+  fireEvent.click(screen.getByLabelText("14세 미만 서면 동의 확인"));
+  fireEvent.click(screen.getByLabelText("학부모 정보 공유 동의(선택)"));
+  fireEvent.click(save());
+
+  await waitFor(() => expect(callsTo("POST", BASE)).toHaveLength(1));
+  expect(callsTo("POST", BASE)[0]?.options.json).toMatchObject({
+    birthDate: "2014-05-05",
+    contractParentId: PARENT,
+    under14Consent: true,
+    parentShareConsent: true,
+  });
+});

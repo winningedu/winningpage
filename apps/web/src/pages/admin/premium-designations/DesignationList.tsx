@@ -16,8 +16,10 @@ const HEADERS = ["학생", "프리미엄 기관", "기간", "시간대", "상태
 export default function DesignationList() {
   const [params, setParams] = useSearchParams();
   const page = parsePage(params.get("page"));
-  const { data, error } = useDesignationList(page);
-  const beyondRange = data && data.items.length === 0 && data.total > 0;
+  const { data, error, isPlaceholderData } = useDesignationList(page);
+  // 앞 쪽의 자리 값으로는 판정하지 않는다(빈 쪽에서 옮긴 직후 다시 1쪽으로 튕긴다).
+  const beyondRange =
+    !isPlaceholderData && data?.items.length === 0 && data.total > 0;
 
   useEffect(() => {
     if (beyondRange && page > 1) setParams({}, { replace: true });
