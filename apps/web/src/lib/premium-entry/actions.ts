@@ -2,6 +2,7 @@
 
 import {
   premiumEntryCurrentResponseSchema,
+  type premiumEntryEndRequestSchema,
   premiumEntryEndResponseSchema,
   premiumEntryResponseSchema,
   type premiumEntryStartRequestSchema,
@@ -47,7 +48,15 @@ export async function startStudentEntry(input: StartInput): Promise<void> {
 export async function leaveStudentEntry(): Promise<void> {
   holdRequests();
   try {
-    await api.post("console/entry/end").json(premiumEntryEndResponseSchema);
+    const held = currentEntry();
+    if (held) {
+      const json: z.input<typeof premiumEntryEndRequestSchema> = {
+        sessionId: held.sessionId,
+      };
+      await api
+        .post("console/entry/end", { json })
+        .json(premiumEntryEndResponseSchema);
+    }
   } catch {
     // 이 탭에 세션 번호가 남지 않으므로 학생으로 나가는 요청은 더 없다.
   }
