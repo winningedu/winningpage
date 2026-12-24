@@ -1,5 +1,5 @@
 // 인앱 타입 스케일 토큰 전환(Group 2/4, [[app-shell-shadcn-unification]]) 스모크.
-// 화면 핵심 제목의 실제 computed font-size/line-height 가 src/index.css 의 인앱
+// 화면 핵심 제목의 실제 computed font-size/line-height 가 apps/web/src/index.css 의 인앱
 // 타입 토큰과 같은지 검사한다(루트 16px 기준 px 비교). 픽셀 비교는 baseline PNG를
 // 저장소에 두지 않기로 해서 쓰지 않는다. 요소는 DB 내용이 아니라 heading role/level
 // 같은 구조로 잡는다.

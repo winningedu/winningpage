@@ -1,7 +1,28 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+  - "scripts"
+  - "tests"
+  - "e2e"
+# 워크스페이스 패키지끼리 서로 의존하면 install 이 실패한다.
+disallowWorkspaceCycles: true
+# pnpm add 가 의존성을 catalog: 로 적고, catalog 범위 밖 버전이면 실패한다.
+catalogMode: strict
+catalog:
+  "@supabase/supabase-js": "^2.119.1"
+  "@tanstack/react-query": "^5.108.0"
+  "@types/react": "^19.3.0"
+  "@types/react-dom": "^19.3.0"
+  react: "^19.3.1"
+  react-dom: "^19.3.1"
+  react-router: "^8.5.2"
+  tailwindcss: "^4.3.5"
+  vite: "^8.3.8"
+  xlsx: "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  zod: "^4.6.7"
 allowBuilds:
   esbuild: true
   protobufjs: false
-  "@google/genai": false
   fsevents: false
 permissions:
   ai:

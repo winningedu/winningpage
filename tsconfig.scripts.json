@@ -1,6 +1,6 @@
 {
   // scripts/ 전용 타입체크 설정. 기본 tsconfig.json은 scripts를 exclude해
-  // .mjs 스크립트가 타입체크 사각지대였고, 그 결과 src/lib 리팩토링(export 제거,
+  // .mjs 스크립트가 타입체크 사각지대였고, 그 결과 apps/web/src/lib 리팩토링(export 제거,
   // sql/ 폐기)을 따라가지 못한 채 죽은 스크립트가 2026-09-01 첫 야간 DB 감사에서야
   // 드러났다. 이 파일로 CI(type-check.yml)에서 scripts/도 tsc --noEmit 대상에 넣는다.
   //

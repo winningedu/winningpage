@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
+import {
+  COPY_SHEETS,
+  COPY_TEXT,
+} from "@winning/core/diagnosis-v3/source/copyText.js";
+import { SCORE_SHEETS } from "@winning/core/diagnosis-v3/source/scoreSheets.js";
 import { describe, expect, test } from "vitest";
-import { COPY_SHEETS, COPY_TEXT } from "#core/diagnosis-v3/source/copyText.js";
-import { SCORE_SHEETS } from "#core/diagnosis-v3/source/scoreSheets.js";
 import {
   buildCopyText,
   extractSheets,
@@ -11,7 +14,7 @@ const load = (name: string) =>
   extractSheets(
     readFileSync(
       new URL(
-        `../../../../core/diagnosis-v3/source/${name}-v3.0.xlsx`,
+        `../../../../packages/core/diagnosis-v3/source/${name}-v3.0.xlsx`,
         import.meta.url,
       ),
     ),

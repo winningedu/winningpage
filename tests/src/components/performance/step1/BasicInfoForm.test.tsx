@@ -1,14 +1,14 @@
 // STEP1 BasicInfoForm 이전 주제 여러 개 입력 검증.
 //
-// 개수와 길이 상한은 `api/_lib/performance/previous-topics.ts`가 단일 정본이고
+// 개수와 길이 상한은 `packages/core/performance/previous-topics.ts`가 단일 정본이고
 // 서버(session.ts)도 같은 값을 읽는다. 이 파일은 프론트 쪽만 본다.
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
 import {
   PREVIOUS_TOPIC_MAX_COUNT,
   PREVIOUS_TOPIC_MAX_LENGTH,
-} from "#core/performance/previous-topics.js";
+} from "@winning/core/performance/previous-topics.js";
+import { describe, expect, test, vi } from "vitest";
 import BasicInfoForm from "@/components/performance/step1/BasicInfoForm";
 import {
   getSubjectOptions,

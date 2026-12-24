@@ -1,7 +1,7 @@
 -- =====================================================================
 -- 호출자 토큰으로 읽는 refund_requests 칸의 SELECT 권한 SQL 스펙
 --   authenticated 는 칸 단위 SELECT 권한만 가진다(20261211060735_refund_request_memo.sql).
---   호출자 토큰의 클라이언트가 읽는 칸(api/_routes/mypage/orders.ts 의 REFUND_COLUMNS 와 필터 칸)에 권한이 없으면 그 조회 전체가 42501 로 깨진다.
+--   호출자 토큰의 클라이언트가 읽는 칸(apps/api/_routes/mypage/orders.ts 의 REFUND_COLUMNS 와 필터 칸)에 권한이 없으면 그 조회 전체가 42501 로 깨진다.
 --   mypage/orders.ts 가 읽는 칸을 늘리면 여기 목록도 늘린다.
 --
 -- 실행: 마이그레이션이 전부 적용된 스택에서

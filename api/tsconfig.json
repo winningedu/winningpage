@@ -5,7 +5,36 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "allowImportingTsExtensions": false,
-    "noEmit": true
+    "noEmit": true,
+    "lib": ["ES2022"],
+    "types": ["node"],
+    "typeRoots": ["../node_modules/@types"]
   },
-  "include": ["**/*"]
+  "include": ["**/*", "../apps/api/**/*"],
+  "exclude": [
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.testkit.ts",
+    "**/*.testkit.tsx",
+    "**/*TestKit.ts",
+    "**/testKit.tsx",
+    "**/testUtils.tsx",
+    "**/testHelpers.tsx",
+    "**/testRouter.tsx",
+    "**/*TestFixtures.ts",
+    "**/testFixtures.ts",
+    "../apps/api/**/*.test.ts",
+    "../apps/api/**/*.test.tsx",
+    "../apps/api/**/*.testkit.ts",
+    "../apps/api/**/*.testkit.tsx",
+    "../apps/api/**/*TestKit.ts",
+    "../apps/api/**/testKit.tsx",
+    "../apps/api/**/testUtils.tsx",
+    "../apps/api/**/testHelpers.tsx",
+    "../apps/api/**/testRouter.tsx",
+    "../apps/api/**/*TestFixtures.ts",
+    "../apps/api/**/testFixtures.ts",
+    "node_modules",
+    "dist"
+  ]
 }

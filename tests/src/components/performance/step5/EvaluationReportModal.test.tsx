@@ -45,15 +45,15 @@
 // `buildReport` 픽스처를 그대로 구성하므로 이 파일도 그 구조를 그대로 옮겼다.
 
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
-import EvaluationReportModal from "@/components/performance/step5/EvaluationReportModal";
-import type { EvaluationReport } from "@/lib/performance/types";
 import {
   EVALUATION_RECORD_SUMMARY_ROW_LABELS,
   EVALUATION_REPORT_SECTIONS,
   EVALUATION_SCORE_CARD_LABELS,
   EVALUATION_TRIAD_ROW_LABELS,
-} from "../../../../../api/_lib/performance/prompts.js";
+} from "@winning/api/_lib/performance/prompts.js";
+import { describe, expect, test } from "vitest";
+import EvaluationReportModal from "@/components/performance/step5/EvaluationReportModal";
+import type { EvaluationReport } from "@/lib/performance/types";
 
 /** 서버가 실제로 내려주는 모양 그대로의 픽스처(`evaluate.js buildEvaluationSections`). */
 function buildReport({

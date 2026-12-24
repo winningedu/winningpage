@@ -1,6 +1,5 @@
+import type { DedupeResult } from "@winning/core/knowledge/dedupe.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
-import type { DedupeResult } from "#core/knowledge/dedupe.js";
 import type { BulkAction } from "@/pages/admin/knowledge/bulk/flow";
 import { runApply, runDedupe } from "@/pages/admin/knowledge/bulk/run";
 import type { KnowledgeParseResult } from "@/pages/admin/knowledge/bulk/types";

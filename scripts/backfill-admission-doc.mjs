@@ -58,13 +58,13 @@ import {
   HWP_SECTION_JSON_KEYS,
   stableStringifyDoc,
   validateAdmissionDoc,
-} from "../src/lib/admissionDoc.ts";
+} from "@winning/web/src/lib/admissionDoc.ts";
 import {
   buildRawSectionDoc,
   clean,
   HWP_SECTION_HTML_KEYS,
   renderDocToHtml,
-} from "../src/lib/admissionParsing.js";
+} from "@winning/web/src/lib/admissionParsing.js";
 
 const DEV_PROJECT_REF = "gjowqdiopinhixfivnkx";
 const DEFAULT_BACKUP_DIR = "/Users/hyunsoo/uwellnow/.admission-doc-backups";
@@ -147,8 +147,8 @@ async function assertBackupFileDoesNotExist(/** @type {string} */ path) {
 // 순수 분류 로직(테스트 가능, DB/네트워크 의존 없음)
 // -----------------------------------------------------------------------
 
-/** @typedef {import("../src/lib/admissionDoc.ts").AdmissionDoc} AdmissionDoc */
-/** @typedef {import("../src/lib/admissionDoc.ts").SectionKey} SectionKey */
+/** @typedef {import("@winning/web/src/lib/admissionDoc.ts").AdmissionDoc} AdmissionDoc */
+/** @typedef {import("@winning/web/src/lib/admissionDoc.ts").SectionKey} SectionKey */
 
 /**
  * admission_university_resources 조회 행. 동적 select 컬럼 목록(baseColumns
@@ -157,7 +157,7 @@ async function assertBackupFileDoesNotExist(/** @type {string} */ path) {
  * raw/html/json 컬럼은 전부 동적 키(row[key] 형태)로만 접근하므로 인덱스
  * 시그니처(unknown)로 둔다.
  */
-/** @typedef {import("../core/db/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
+/** @typedef {import("@winning/core/db/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
 /**
  * @typedef {Pick<ResourceTableRow, "id" | "university_name" | "university_key" | "campus" | "detail_status" | "updated_at"> & Record<string, unknown>} ResourceRow
  */

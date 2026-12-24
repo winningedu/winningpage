@@ -1,4 +1,7 @@
 {
+  "buildCommand": "pnpm build",
+  "outputDirectory": "apps/web/dist",
+  "devCommand": "vite apps/web --port $PORT",
   "regions": ["icn1"],
   "rewrites": [
     {
@@ -124,6 +127,14 @@
     {
       "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))growth/(?:manual-activity|parent-child|survey-search)/?)",
       "destination": "/api/app"
+    },
+    {
+      "source": "/api/(cron/growth-resume|performance/(?:cleanup-attachments|embed-session-vectors))",
+      "destination": "/api/cron-60"
+    },
+    {
+      "source": "/api/(cron/(?:admin-uploads-tmp-cleanup|ai-telemetry-cleanup|b2b-retention-purge|consult-logs-retention|coupon-after-30-days|daily-report|growth-archive|inquiry-archive|monthly-report|qna-cleanup|selfeval-archive|weekly-report))",
+      "destination": "/api/cron-300"
     },
     {
       "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$)).*)",

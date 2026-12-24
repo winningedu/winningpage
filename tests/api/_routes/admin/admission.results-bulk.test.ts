@@ -1,6 +1,12 @@
 // POST /api/admin/admission/results/bulk 계약 검증. 한 번에 500행까지 받아 검증하고,
 // id 없는 행은 insert, id 있는 행은 upsert 한다. 하나라도 어긋나면 아무것도 쓰지 않는다.
 
+import {
+  createFakeAdmin,
+  createKitState,
+  type KitState,
+  matchRows,
+} from "@winning/api/_lib/console/consoleTestKit.js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   ADMISSION_RESULTS_BULK_XLSX_COLUMNS,
@@ -8,25 +14,19 @@ import {
   RESULT_YEAR_OPTIONS,
   SCREENING_CATEGORY_OPTIONS,
 } from "@/lib/admissionResultsBulkXlsx.js";
-import {
-  createFakeAdmin,
-  createKitState,
-  type KitState,
-  matchRows,
-} from "../../../../api/_lib/console/consoleTestKit.js";
 
 const kit = vi.hoisted(() => ({ state: null as unknown as KitState }));
 
-vi.mock("../../../../api/_lib/supabaseAdmin.js", () => ({
+vi.mock("@winning/api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
-import { resultsBulkSchema } from "#shared/admission/contract.js";
-import { RESULT_OPTIONS } from "#shared/admission/resultRow.js";
-import { callRoute } from "../../../../api/_lib/adminRoute.testkit.js";
-import { app } from "../../../../api/_routes/app.js";
+import { callRoute } from "@winning/api/_lib/adminRoute.testkit.js";
+import { app } from "@winning/api/_routes/app.js";
+import { resultsBulkSchema } from "@winning/shared/admission/contract.js";
+import { RESULT_OPTIONS } from "@winning/shared/admission/resultRow.js";
 
 const handler = { app, path: "/api/admin/admission/results/bulk" };
 

@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import * as server from "@winning/api/_lib/inquiry/constants.js";
 import { describe, expect, test } from "vitest";
 import * as labels from "@/lib/inquiry/labels";
-import * as server from "../../../../api/_lib/inquiry/constants";
 
 // em dash, en dash, 가운뎃점 2종, 화살표 구간. 소스에 문자를 직접 쓰지 않도록 코드 포인트로 검사한다.
 const FORBIDDEN_CODES = [0x2014, 0x2013, 0x00b7, 0x318d];
@@ -90,7 +90,7 @@ describe("화면 고정 라벨", () => {
 describe("금지 문자", () => {
   test("labels.ts 소스에 금지 문자가 없다", () => {
     const source = readFileSync(
-      resolve(process.cwd(), "src/lib/inquiry/labels.ts"),
+      resolve(process.cwd(), "apps/web/src/lib/inquiry/labels.ts"),
       "utf8",
     );
     expect(hasForbidden(source)).toBe(false);
@@ -98,7 +98,7 @@ describe("금지 문자", () => {
 
   test("src/lib/inquiry 의 모든 소스에 금지 문자가 없다", async () => {
     const { readdirSync } = await import("node:fs");
-    const dir = resolve(process.cwd(), "src/lib/inquiry");
+    const dir = resolve(process.cwd(), "apps/web/src/lib/inquiry");
     for (const file of readdirSync(dir).filter((f) => f.endsWith(".ts"))) {
       expect(hasForbidden(readFileSync(resolve(dir, file), "utf8")), file).toBe(
         false,

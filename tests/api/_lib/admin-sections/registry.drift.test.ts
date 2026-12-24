@@ -1,14 +1,14 @@
-// 서버 레지스트리와 브라우저 config(src/pages/admin/configs)가 어긋나면 여기서 깨진다.
+// 서버 레지스트리와 브라우저 config(apps/web/src/pages/admin/configs)가 어긋나면 여기서 깨진다.
 // config 는 사이트(VITE_SITE)마다 다르게 만들어질 수 있어 사이트 키마다 새로 불러 비교한다.
 
 import { readFileSync } from "node:fs";
-import { afterEach, describe, expect, test, vi } from "vitest";
-import { SITES } from "#core/sites/sites.js";
 import {
   PROTECTED_COLUMNS,
   SECTION_PAGE_SIZE,
   SECTIONS,
-} from "../../../../api/_lib/admin-sections/registry.js";
+} from "@winning/api/_lib/admin-sections/registry.js";
+import { SITES } from "@winning/core/sites/sites.js";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 interface Field {
   key: string;
@@ -33,6 +33,8 @@ interface BrowserConfig {
   knowledgeReview?: boolean;
   showMetaEdit?: boolean;
   listOnlyColumns?: string[];
+  columns?: { key: string }[];
+  listFilter?: { key: string };
   fields?: Field[];
   defaults?: Record<string, unknown>;
   formToPayload?: (form: Record<string, unknown>) => Record<string, unknown>;
@@ -55,7 +57,7 @@ async function loadConfigs(): Promise<Record<string, BrowserConfig>> {
   const all: Record<string, BrowserConfig> = {};
   for (const name of CONFIG_FILES) {
     const mod = (await import(
-      `../../../../src/pages/admin/configs/${name}.ts`
+      `@winning/web/src/pages/admin/configs/${name}.ts`
     )) as Record<string, unknown>;
     for (const value of Object.values(mod)) {
       if (value && typeof value === "object") Object.assign(all, value);
@@ -264,12 +266,42 @@ describe.each(Object.keys(SITES))(
   },
 );
 
+describe("목록 열", () => {
+  test("서버 페이지 섹션의 listColumns 는 표의 열과 id 를 모두 담는다", async () => {
+    const configs = await loadConfigs();
+    for (const [key, entry] of Object.entries(SECTIONS)) {
+      if (!entry.serverPaginate) continue;
+      const shown = (configs[key] as BrowserConfig).columns ?? [];
+      expect({ key, listColumns: entry.listColumns }).toEqual({
+        key,
+        listColumns: expect.arrayContaining([
+          "id",
+          ...shown.map((column) => column.key),
+        ]),
+      });
+    }
+  });
+});
+
+describe("목록 필터 열", () => {
+  test("서버 페이지 섹션의 filterColumn 은 화면의 listFilter.key 와 같다", async () => {
+    const configs = await loadConfigs();
+    for (const [key, entry] of Object.entries(SECTIONS)) {
+      if (!entry.serverPaginate) continue;
+      expect({ key, filterColumn: entry.filterColumn }).toEqual({
+        key,
+        filterColumn: (configs[key] as BrowserConfig).listFilter?.key,
+      });
+    }
+  });
+});
+
 describe("화면 상수와 같은 값", () => {
   test("SECTION_PAGE_SIZE 는 AdminEngine 의 PAGE_SIZE 와 같다", () => {
     // AdminEngine 은 React 와 `@/` 별칭을 끌어와 api 타입 검사에 들어올 수 없어 소스 글자에서 읽는다.
     const source = readFileSync(
       new URL(
-        "../../../../src/pages/admin/shared/AdminEngine.tsx",
+        "../../../../apps/web/src/pages/admin/shared/AdminEngine.tsx",
         import.meta.url,
       ),
       "utf8",

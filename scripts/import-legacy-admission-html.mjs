@@ -23,7 +23,7 @@
 //
 // 검증: 바이트가 아니라 DOM 동형성이다. renderDocToHtml(importedDoc)와
 // 원본 dbHtml을 정규화 DOM으로 비교한다(scripts/verify-admission-doc-
-// equivalence.mjs의 Gate B 비교기와 동일 로직 — src/lib/admissionHtmlImport.js에
+// equivalence.mjs의 Gate B 비교기와 동일 로직 — apps/web/src/lib/admissionHtmlImport.js에
 // 있다, 2026-08-06 이동). 실패하면 절대 강행하지 않는다 — doc은
 // null로 두고 rawHtml(curated-html)을 그대로 유지, needsReview로 적재한다.
 //
@@ -47,9 +47,9 @@ import { createClient } from "@supabase/supabase-js";
 import {
   HWP_SECTION_JSON_KEYS,
   stableStringifyDoc,
-} from "../src/lib/admissionDoc.ts";
+} from "@winning/web/src/lib/admissionDoc.ts";
 // 오케스트레이션(importCell)과 DOM 동형성 비교기는 2026-08-06에
-// src/lib/admissionHtmlImport.js로 옮겼다(위치만 이동, 동작 동일) —
+// apps/web/src/lib/admissionHtmlImport.js로 옮겼다(위치만 이동, 동작 동일) —
 // 어드민 일괄 엑셀 업로드(admissionBulkXlsx.js)가 브라우저에서 같은
 // 로직을 재사용해야 하는데, 이 파일은 node:fs/promises·supabase client
 // 생성이 있어 브라우저 번들에 못 들어간다. IMPORTER_CHAINS도 그 파일이
@@ -57,11 +57,11 @@ import {
 import {
   importCell,
   SUPPORTED_CATEGORY_KEYS,
-} from "../src/lib/admissionHtmlImport.js";
-import { HWP_SECTION_HTML_KEYS } from "../src/lib/admissionParsing.js";
+} from "@winning/web/src/lib/admissionHtmlImport.js";
+import { HWP_SECTION_HTML_KEYS } from "@winning/web/src/lib/admissionParsing.js";
 
-/** @typedef {import("../src/lib/admissionDoc.ts").AdmissionDoc} AdmissionDoc */
-/** @typedef {import("../src/lib/admissionDoc.ts").SectionKey} SectionKey */
+/** @typedef {import("@winning/web/src/lib/admissionDoc.ts").AdmissionDoc} AdmissionDoc */
+/** @typedef {import("@winning/web/src/lib/admissionDoc.ts").SectionKey} SectionKey */
 
 /**
  * admission_university_resources 조회 행. 동적 select라 supabase-js가
@@ -69,13 +69,13 @@ import { HWP_SECTION_HTML_KEYS } from "../src/lib/admissionParsing.js";
  * 선언하고, 카테고리별 html/json 컬럼은 전부 동적 키(row[key])로만
  * 접근하므로 별도 선언 없이 unknown 인덱스로 둔다.
  */
-/** @typedef {import("../core/db/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
+/** @typedef {import("@winning/core/db/database.types.ts").Tables<"admission_university_resources">} ResourceTableRow */
 /** @typedef {Pick<ResourceTableRow, "id" | "university_name" | "detail_status" | "updated_at"> & Record<string, unknown>} ResourceRow */
 
 /**
  * importCell(admissionHtmlImport.ts)의 반환 판별합집합을 로컬로 재선언한다.
  * 원본 함수에 반환 타입 주석이 없어 skip/needsReview 분기의 classification이
- * string으로 widen되며 판별 유니온이 깨진다(src/ 수정 금지 제약이라 원본은
+ * string으로 widen되며 판별 유니온이 깨진다(apps/web/src/ 수정 금지 제약이라 원본은
  * 못 고친다) — 호출부에서 캐스트로 원래 의도한 판별 유니온을 복원한다.
  * @typedef {(
  *   { classification: "skip" } |
@@ -155,7 +155,7 @@ async function assertBackupFileDoesNotExist(path) {
 }
 
 // importCell/compareDomEquivalence/compareStoredHtmlEquivalence는
-// src/lib/admissionHtmlImport.js로 이동했다(위 import 참고) — 여기서는
+// apps/web/src/lib/admissionHtmlImport.js로 이동했다(위 import 참고) — 여기서는
 // 더 이상 정의하지 않는다.
 
 // -----------------------------------------------------------------------

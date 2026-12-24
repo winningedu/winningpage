@@ -1,8 +1,8 @@
 // =====================================================================
 // 시간대 하드코딩 검사 — 새로 들어오는 고정 시간대(Asia/Seoul, +09:00 등)를 막는다.
 //
-// 검사 대상: git 추적 파일 중 api/, src/, core/, supabase/migrations/, scripts/ 아래의
-// .ts .tsx .mjs .js .sql. 이미 적용된 마이그레이션(아래 기준 시각 이하)은 제외한다. 기존 적중 수는 scripts/time-zone-literals.baseline.json
+// 검사 대상: git 추적 파일 중 apps/web/src/, apps/api/, api/, packages/core/, supabase/migrations/,
+// scripts/ 아래의 .ts .tsx .mjs .js .sql. 이미 적용된 마이그레이션(아래 기준 시각 이하)은 제외한다. 기존 적중 수는 scripts/time-zone-literals.baseline.json
 // (파일 경로, 적중 수)에 고정하고, 그보다 늘면 실패한다.
 //
 // 사용:
@@ -28,12 +28,12 @@ const PATTERNS = [
   // 로컬 getter/setter: 서버와 공용 lib에서만 막는다(UI는 브라우저 시간대가 로컬이다)
   {
     re: /\.(get|set)(Hours|Minutes|Date|Day|Month|FullYear)\(/,
-    only: /^(api|src\/lib|core)\//,
+    only: /^(apps\/api|api|apps\/web\/src\/lib|packages\/core)\//,
   },
 ];
 
 const EXEMPT = [
-  /^core\/time\//,
+  /^packages\/core\/time\//,
   /\.(test|spec)\.(ts|tsx|sql)$/,
   /^e2e\//,
   /^scripts\/check-time-zone-literals\.(mjs|test\.mjs)$/,
@@ -49,17 +49,29 @@ function isAppliedMigration(file) {
   return m !== null && (m[1] ?? "") <= APPLIED_MIGRATION_CUTOFF;
 }
 
-/** @param {string} root */
-export function scan(root) {
-  const files = execFileSync("git", ["ls-files"], {
+/**
+ * git 이 추적하는 파일 중 검사 대상.
+ * @param {string} root
+ */
+export function targetFiles(root) {
+  return execFileSync("git", ["ls-files"], {
     cwd: root,
     encoding: "utf8",
   })
     .split("\n")
-    .filter((f) => /^(api|src|core|supabase\/migrations|scripts)\//.test(f))
+    .filter((f) =>
+      /^(apps\/web\/src|apps\/api|api|packages\/core|supabase\/migrations|scripts)\//.test(
+        f,
+      ),
+    )
     .filter((f) => /\.(ts|tsx|mjs|js|sql)$/.test(f))
     .filter((f) => !EXEMPT.some((re) => re.test(f)))
     .filter((f) => !isAppliedMigration(f));
+}
+
+/** @param {string} root */
+export function scan(root) {
+  const files = targetFiles(root);
   /** @type {Record<string, { line: number, text: string }[]>} */
   const hits = {};
   for (const file of files) {

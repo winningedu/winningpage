@@ -1,0 +1,1137 @@
+@import "tailwindcss" source("..");
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "overlayscrollbars/overlayscrollbars.css";
+@import "@/styles/home-b2b.css";
+/*
+  ---break---
+*/
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --container-content: 72.75rem;
+  --container-goal-content: 83.75rem;
+  --container-goal-dashboard: 93rem;
+  --container-perf-content: 82.5rem;
+  --container-perf-bubble: 35rem;
+
+  /* 공유 타입 스케일 토큰(2026-09-06 결정) — 수행평가·목표관리 두 앱이 함께 쓸 기준.
+     이번 슬라이스는 정의 + 수행평가 채팅 적용까지만이고, 목표관리 쪽 적용은 다음
+     카테고리 몫이다. `--text-app-*--line-height`는 Tailwind v4 짝 변수 관례로,
+     `text-app-*` 유틸리티 하나에 font-size+line-height를 함께 묶는다. */
+  --text-app-title: 1.75rem;
+  --text-app-title--line-height: 1.4;
+  --text-app-section: 1.25rem;
+  --text-app-section--line-height: 1.4;
+  --text-app-card-title: 1rem;
+  --text-app-card-title--line-height: 1.4;
+  --text-app-body: 0.9375rem;
+  --text-app-body--line-height: 1.5;
+  --text-app-label: 0.8125rem;
+  --text-app-label--line-height: 1.4;
+  --text-app-caption: 0.75rem;
+  --text-app-caption--line-height: 1.4;
+  /* 2026-09-07 결함 정리 — 지표·배지 전용 두 토큰 추가. 둘 다 위 본문/제목용 스케일과
+     의도가 달라 별도로 둔다.
+     `app-stat`: 점수·타이머 합계 등 "숫자 지표" 표시 전용(제목과 분리) — Atlassian
+     Design System `font.metric`이 큰 지표 숫자를 heading 스케일과 별도 토큰으로
+     두는 것과 같은 관례이고, Material 3 Display 계열도 "표시용 대형 수치"를 본문
+     타이포와 분리한다. line-height는 기존 실측 `leading-7.75`(1.9375rem)를 그대로
+     보존해 1.5rem 대비 비율로 옮긴다.
+     `app-badge`: 카운터·배지의 최소 글자 크기 하한 — Material 3 label-small(11sp)과
+     iOS HIG Caption 2(11pt) 관례를 따른 값이다(WCAG 2.x는 텍스트 최소 크기를
+     규정하지 않는다 — 대비만 본다). 배지처럼 배경 대비가 크고 글자 수가 극히 적은
+     표시에 한정해 쓴다. */
+  --text-app-stat: 1.5rem;
+  --text-app-stat--line-height: calc(1.9375 / 1.5);
+  --text-app-badge: 0.6875rem;
+  --text-app-badge--line-height: 1.4;
+
+  /* 앱 셸(수행평가·목표관리) 좌측 고정 사이드바 폭 — 두 셸이 공유하는 단일 소스.
+     shadcn Sidebar(AppShellSidebar.tsx)가 --sidebar-width 인라인 스타일로 이 값을
+     그대로 물려 쓴다(사용자 결정 2026-09-06, 20.25rem → 18rem 축소). 옛 이름
+     `--spacing-perf-sidebar`는 수행평가 전용처럼 보였지만 실제로는 목표관리
+     사이드바 폭까지 겸용해 왔던 토큰이라 이번에 이름도 바로잡는다. */
+  --spacing-app-sidebar: 18rem;
+  --spacing-perf-inset: 3.75rem;
+  --spacing-perf-pill: 19rem;
+
+  --radius-perf-modal: 1.25rem;
+
+  /* primary/accent는 이제 shadcn 쪽(:root --primary/--accent, 아래 @theme
+     inline 블록의 매핑)이 정본이다 — 여기서 다시 정의하지 않는다. */
+  --color-action: #3799ff;
+  --color-gold: #af9364;
+  --color-gold-tab: #e3a008;
+  --color-gold-light: #f2c75c;
+  --color-cream: #fff6dd;
+  --color-gold-text: #9a6a00;
+  --color-taupe: #7c6c4d;
+  --color-navy-ink: #0b2a5b;
+  /* 학습진단 결과리포트 강조색(번호 탭, NEW 배지, 강조 문구). 고객사 시안 기준. */
+  --color-report-orange: #c2501a;
+
+  --color-ink: #525252;
+  --color-ink-header: #4d4d4d;
+  --color-ink-sub: #6b6b6b;
+  --color-ink-title: #181d24;
+  --color-ink-strong: #191d23;
+  --color-ink-natural: #808080;
+  --color-ink-dark: #1c1a19;
+
+  --color-line: #d7d7d7;
+  --color-error: #eb2626;
+  --color-warning: #fde68a;
+
+  --color-surface-card: #f9fafc;
+  --color-surface-footer: #f9fafb;
+  --color-surface-info: #e9f4ff;
+  --color-surface-warning: #fffbeb;
+  --color-surface-01: #d9d9d9;
+  --color-surface-02: #d1e8ff;
+  --color-surface-03: #e9f4ff;
+  --color-surface-04: #f5f5f7;
+  --color-surface-badge: #d1e8ff;
+  --color-surface-muted: #f5f5f7;
+  --color-surface-beige: #f7f6f3;
+
+  /* 목표관리 사이드바 배경(#f9f8f7)·활성 pill(#eaecef)은 수행평가 사이드바와 값이
+     같았다 — 이제 AppShellSidebar가 두 셸을 공유하므로 `:root --sidebar`/
+     `--sidebar-accent`(shadcn 표준 토큰) 한 벌로 통일했다(색 정의는 index.css
+     `:root` 블록 참고). `--color-goal-activePill`은 사이드바 밖에서도 쓰여
+     (EffortWorkbookRow.tsx) 그대로 남긴다. */
+  --color-goal-card: #fbfbfa;
+  --color-goal-activePill: #eaecef;
+
+  --color-goal-cardTone-neutral: #fbfbfa;
+  --color-goal-cardTone-mint: #eaf1ec;
+  --color-goal-cardTone-blue: #f8fbfe;
+  --color-goal-cardTone-cream: #fef6ed;
+
+  --color-goal-insight-info: #e9f4ff;
+  --color-goal-insight-warn: #fbe8d2;
+  --color-goal-insight-success: #e3f3e6;
+  --color-goal-insight-time: #eaf4ff;
+
+  --color-goal-subject-korean: #fce4ec;
+  --color-goal-subject-math: #e3f2fd;
+  --color-goal-subject-english: #fff8e1;
+  --color-goal-subject-science: #e8f5e9;
+  --color-goal-subject-social: #ede7f6;
+  --color-goal-subject-history: #fbe9e7;
+  --color-goal-subject-second_lang: #e0f7fa;
+  --color-goal-subject-etc: #f1ede7;
+
+  --color-goal-subjectStrong-korean: #f48fb1;
+  --color-goal-subjectStrong-math: #64b5f6;
+  --color-goal-subjectStrong-english: #ffd54f;
+  --color-goal-subjectStrong-science: #81c784;
+  --color-goal-subjectStrong-social: #9575cd;
+  --color-goal-subjectStrong-history: #ff8a65;
+  --color-goal-subjectStrong-second_lang: #4dd0e1;
+  --color-goal-subjectStrong-etc: #bcafa0;
+
+  /* "나의 노력" 카드 전용 색(Figma 4026:6046) — 진행바 채움/완독 버튼/책 스택 책등에
+     쓴다. 위 goal-subject(-Strong)*은 다른 화면(칩·타이머 카드)의 정본 색이라 그대로
+     쓰지 않는다 — 시안 실측값이 달라 별도 토큰으로 둔다. goal_workbooks 5종만
+     대상이라(WORKBOOK_SUBJECT_IDS) social/history/second_lang은 없다. etc는 시안에
+     없어 헤더 필 톤(보라 계열)을 자의적으로 골랐다(작업 보고 참고).
+     -dark 4종은 대비 보강(WCAG AA 4.5:1, 2026-09-02) — 책 라이트 배경 위 제목
+     텍스트로 쓰이는데 원래 값이 미달이었다(같은 hue를 유지한 채 RGB를 검정 쪽으로
+     비례 축소해 어둡게만 했다, sRGB relative luminance 계산 스크립트로 검증):
+       korean  #98504d(4.45:1) -> #8f4c49(4.84:1)
+       math    #a16a42(3.58:1) -> #895936(4.70:1)
+       english #9a843f(3.07:1) -> #786631(4.71:1)
+       science #47745a(4.31:1) -> #436e55(4.69:1)
+     etc(#6f5b8f, 4.57:1)는 이미 기준을 충족해 그대로 둔다. 진행바 채움·책 배경(라이트)은
+     대상 아니라 변경하지 않는다. */
+  --color-goal-book-korean-light: #f7dad8;
+  --color-goal-book-korean-dark: #8f4c49;
+  --color-goal-book-math-light: #fbe0ce;
+  --color-goal-book-math-dark: #895936;
+  --color-goal-book-english-light: #f5ebcb;
+  --color-goal-book-english-dark: #786631;
+  --color-goal-book-science-light: #dceadf;
+  --color-goal-book-science-dark: #436e55;
+  --color-goal-book-etc-light: #e8dff4;
+  --color-goal-book-etc-dark: #6f5b8f;
+
+  /* 나의 노력 완독 카운트 뱃지(Efforts.tsx CountBadge) — 정확한 시안 HEX가 없어
+     근사 연보라 톤(추정, part-10 §219 "연보라 필 + 보라 텍스트(추정)"). 전에는
+     Efforts.tsx에 bg-[#EFE9F6]/text-[#6B4FA0]로 로컬 하드코딩돼 있던 걸 토큰화한다. */
+  --color-goal-badge-purple-bg: #efe9f6;
+  --color-goal-badge-purple-text: #6b4fa0;
+
+  --color-goal-weekday-mon: #fce7ee;
+  --color-goal-weekday-tue: #fdebdd;
+  --color-goal-weekday-wed: #fdf6d8;
+  --color-goal-weekday-thu: #e6f4e9;
+  --color-goal-weekday-fri: #e7f0fd;
+  --color-goal-weekday-sat: #ededed;
+  --color-goal-weekday-sun: #ededed;
+
+  /* --color-performance-sidebar/-activePill(둘 다 #f9f8f7·#eaecef) 제거 —
+     AppShellSidebar 전환 후 유일한 사용처였던 PerformanceSidebar.tsx가 shadcn
+     표준 토큰(:root --sidebar/--sidebar-accent)으로 옮겨가며 완전히 죽었다. */
+  --color-performance-bubble: #f8f7f5;
+  --color-performance-userBubble: #37352f;
+  --color-performance-reportHeading: #1b5da0;
+  --color-performance-required: #991e1e;
+  --color-performance-chip: #e7f2fb;
+  --color-performance-tag: #fff3d1;
+  --color-performance-line: #d9d9d9;
+  --color-performance-dim: #00000066;
+
+  --breakpoint-desktop: 90rem;
+  --breakpoint-wide: 74rem;
+  /* QA 2차 시트 행68: 상단 메뉴가 노트북 폭(1280·1366px)에서 햄버거로 바뀌는 문제 —
+     헤더 전용 상시 노출 기준을 80rem(1280px)으로 낮춘다(NN/g: 데스크톱 햄버거는
+     안티패턴, 노트북 폭은 상시 내비 유지 권장). 두 사이트 헤더(`Header.tsx`,
+     `b2b/Header.tsx`)가 이 토큰(`nav:` variant)을 함께 쓴다. ParentCheckout.tsx 등 다른 파일의 `desktop:`(90rem, 페이지 레이아웃 의미)은
+     이 변경과 무관하게 그대로 둔다. */
+  --breakpoint-nav: 80rem;
+
+  /* 스쿨멘토(b2b) 셸 토큰 - apps/web/src/components/b2b, 위닝은 쓰지 않는다. */
+  --color-b2b-pill-bg: #eaf1ff;
+  --color-b2b-pill-line: #d6e2ff;
+  --color-b2b-pill-ink: #1f2b7b;
+  --color-b2b-account: #0f1f5c;
+  --color-overlay: rgba(0, 0, 0, 0.4);
+  --color-footer-b2b-bg: #0b1745;
+  --color-footer-b2b-link: #e6ecff;
+  --color-footer-b2b-line: #2d375f;
+  --color-footer-b2b-info: #b9c3e3;
+  --color-footer-b2b-copyright: #8f9cc8;
+  /* 개인정보처리방침 링크는 이용약관과 색으로도 구별한다(표준 개인정보 보호지침 제20조 1항). */
+  --color-footer-b2b-privacy: #9cc8ff;
+  --color-drawer-close-bg: #f5f8fb;
+  --color-drawer-on-primary: #f5f5f5;
+  --shadow-panel-strong: 0 1.125rem 2.8125rem rgba(13, 27, 42, 0.15);
+
+  --font-grace:
+    GraceSerif, "Noto Serif KR", "Nanum Myeongjo", Batang, AppleMyungjo, serif;
+
+  /* 교사 콘솔 공용 토큰(Figma _library-console, 스펙 00-shell-W2-W17-W18 0절). */
+  --color-surface-caution: #fbe8d2;
+  --color-surface-success: #e3f3e6;
+  --color-surface-danger: #ffd9d9;
+  --color-ink-danger: #991e1e;
+  --color-text-caution: #402b00;
+  --color-surface-avatar: #f1f1f1;
+  --color-primary-soft: #1b5da0;
+  --color-level-low: #f2a7a7;
+  --color-level-mid: #ff8a65;
+  --color-level-high: #81c784;
+  --color-service-diagnosis-fg: #1b5da0;
+  --color-service-diagnosis-bg: #e7f2fb;
+  --color-service-goal-fg: #436e55;
+  --color-service-growth-fg: #6f5b8f;
+  --color-service-performance-fg: #895936;
+  --color-service-self-assessment-fg: #8f4c49;
+  --color-service-research-fg: #786631;
+  --text-app-dialog-title: 1.125rem;
+  --text-app-dialog-title--line-height: 1.4;
+  --shadow-popover: 0 0.5rem 1.5rem 0 rgb(13 27 42 / 0.16);
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --winning-navy: #0d1b2a;
+  --winning-gold: #d6b06a;
+  --winning-brown-gold: #b88737;
+  --winning-cream: #f8f7f3;
+  --winning-white: #ffffff;
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  /* 로그인·회원가입 리뉴얼(auth 플로우) 모션 duration 토큰 — impeccable animate 100/300/500 rule. */
+  --duration-instant: 120ms;
+  --duration-fast: 180ms;
+  --duration-base: 240ms;
+  --duration-slow: 320ms;
+  --duration-celebrate: 640ms;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  /* primary/accent는 shadcn 기본값(oklch 중립톤) 대신 이 저장소의 브랜드 토큰
+     값을 그대로 물려 쓴다 — bg-primary/text-accent 등은 이미 700곳 넘게
+     프로젝트 전역에서 브랜드 네이비(#013262)·브랜드 블루(#0b84fd) 뜻으로
+     쓰이고 있어서, shadcn 시맨틱 이름(primary/accent)과 이 저장소의 브랜드
+     토큰 이름이 우연히 겹친다. 두 체계를 병행하는 대신 shadcn 변수 쪽으로
+     단일화하고 값만 브랜드색으로 맞춘다. */
+  --primary: #013262;
+  --primary-foreground: #ffffff;
+  --accent: #0b84fd;
+  --accent-foreground: #ffffff;
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --radius: 0.625rem;
+  /* 앱 셸(수행평가·목표관리) 공유 사이드바 — 옛 `--color-goal-sidebar` /
+     `--color-performance-sidebar`(둘 다 #f9f8f7)·`--color-*-activePill`
+     (#eaecef)를 shadcn 표준 사이드바 토큰으로 단일화했다(AppShellSidebar.tsx,
+     사용자 결정 2026-09-06 "목표관리/수행평가 다 같은 스타일로"). foreground는
+     기존 ink-strong(#191d23)과 거의 같은 근접 회색조라 shadcn 기본값을 그대로 둔다.
+     accent만 실제 활성 pill 색으로 교체한다. */
+  --sidebar: #f9f8f7;
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: #eaecef;
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+html {
+  scroll-behavior: smooth;
+  background: #f8f7f3;
+}
+
+body {
+  margin: 0;
+  /* 320px 뷰포트에서 세로 스크롤바(10px)로 clientWidth가 310px까지 줄어드는데
+     min-width: 320px 고정값은 이를 무시해 320 > 310이 되어 가로 스크롤이 생긴다.
+     min(320px, 100%)로 두면 100%가 실제 가용폭(스크롤바 제외)을 반영해
+     항상 min-width <= 가용폭이 보장된다. 320px보다 넓은 화면에서는 100%가
+     항상 320px보다 크므로 min()이 그대로 320px를 선택해 기존 하한 의도도 유지된다. */
+  min-width: min(320px, 100%);
+  background: #f8f7f3;
+  color: var(--winning-navy);
+  /* 본문 서체 = Pretendard Variable (공식 dynamic-subset 셀프호스팅).
+     @font-face 92개는 apps/web/src/styles/pretendard.css, 폰트 조각은 /fonts/pretendard-1.3.9/.
+     이름이 'Pretendard' 가 아니라 'Pretendard Variable' 인 것은 오타가 아니다 —
+     가변 배포본의 패밀리명이 정적 배포본과 다르다. 이 이름이 아니면 웹폰트가 매칭되지 않는다.
+     뒤쪽 폴백은 다이나믹 서브셋이 커버하지 않는 코드포인트(한자 대부분, 옛한글 자모)
+     전용의 글리프 단위 폴백이며 전부 "OS 에 설치돼 있을 때만" 적중한다.
+     'Pretendard'(정적 패밀리명) 를 여기 넣지 마라 — 웹폰트가 아니라 OS 로컬 설치본에만
+     매칭돼 폰트가 설치된 작업자 기기에서 로드 실패를 가려버린다. */
+  font-family:
+    "Pretendard Variable", "Noto Sans KR", system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#root {
+  min-height: 100vh;
+  background: #f8f7f3;
+}
+
+/* 앵커 리셋은 반드시 base 레이어 안에 둔다 — 레이어 밖(unlayered) 규칙은 명시도와
+   무관하게 @layer utilities 를 이기므로, 밖에 두면 <a> 에 붙인 text-* 색 유틸리티가
+   전부 무효가 된다(primary 배경 버튼 글자가 잉크색으로 보이던 원인). */
+@layer base {
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+
+/* 요소 리셋은 반드시 base 레이어 안에 둔다 — 위 앵커 리셋 주석과 같은 이유다.
+   밖(unlayered)에 두면 명시도와 무관하게 @layer utilities 를 이겨서, img 의
+   max-w-* / input 의 focus-visible:outline-* 같은 유틸리티가 전부 무효가 된다
+   (콜멘토 히어로 목업이 max-w-118.5 를 무시하고 전폭으로 커지던 원인, 2026-08-21
+   전수 조사로 실피해 4곳 확인). */
+@layer base {
+  button,
+  input,
+  textarea,
+  select {
+    font-family: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  img {
+    display: block;
+    max-width: 100%;
+  }
+
+  input,
+  textarea,
+  select {
+    outline: none;
+  }
+}
+
+::selection {
+  background: rgba(214, 176, 106, 0.26);
+}
+
+/* 오버레이 스크롤바(overlayscrollbars) 공용 테마 — body 초기화(apps/web/src/main.tsx)와
+   ScrollArea(apps/web/src/components/ui/scroll-area.tsx)가 함께 참조하는 단일 테마다.
+   node_modules/overlayscrollbars/styles/overlayscrollbars.css의 .os-theme-dark/
+   .os-theme-light와 같은 방식(--os-* 커스텀 프로퍼티)으로 확장한다 — 예전
+   ::-webkit-scrollbar 4규칙(레이아웃 폭을 차지하는 네이티브 스크롤바)을 대체한다.
+   폭은 네이티브(10px)보다 얇은 0.5rem — 오버레이라 콘텐츠를 가리는 폭은 더 좁게 잡는다. */
+.os-theme-winning {
+  box-sizing: border-box;
+  --os-size: 0.5rem;
+  --os-padding-perpendicular: 0.125rem;
+  --os-padding-axis: 0.125rem;
+  --os-track-border-radius: 999px;
+  --os-handle-interactive-area-offset: 0.25rem;
+  --os-handle-border-radius: 999px;
+  --os-track-bg: transparent;
+  --os-handle-bg: #b8b1a2;
+  --os-handle-bg-hover: #0d1b2a;
+  --os-handle-bg-active: #0d1b2a;
+}
+
+/* 전역 안전망(사용자 확정: "전체 적용") — ScrollArea가 아직 닿지 않은 네이티브
+   overflow 컨테이너도 레이아웃 폭을 차지하는 스크롤바를 그리지 않게 한다.
+   OverlayScrollbars가 만드는 내부 뷰포트([data-overlayscrollbars-viewport])는
+   이미 자체 CSS(node_modules/overlayscrollbars/styles/overlayscrollbars.css의
+   `[data-overlayscrollbars-viewport~=scrollbarHidden]` 규칙)로 네이티브 스크롤바를
+   숨기므로 이 안전망과 충돌하지 않는다 — 두 규칙이 같은 결론(숨김)을 내린다.
+   커스텀 스크롤바(.os-scrollbar)는 실제 overflow 요소가 아닌 별도 div라 애초에
+   네이티브 스크롤바 렌더링 대상이 아니어서 제외할 selector가 필요 없다. */
+* {
+  scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.site-dark-bg {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      circle at 15% 20%,
+      rgba(214, 176, 106, 0.1),
+      transparent 28%
+    ),
+    linear-gradient(180deg, #0d1b2a 0%, #081421 58%, #0d1b2a 100%);
+}
+
+.site-dark-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.18) 1px,
+    transparent 1px
+  );
+  background-size: 90px 90px;
+  opacity: 0.12;
+}
+
+.site-dark-bg::after {
+  content: "";
+  position: absolute;
+  left: -10%;
+  bottom: 10%;
+  width: 55%;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(214, 176, 106, 0.6),
+    transparent
+  );
+  transform: rotate(16deg);
+  box-shadow: 0 0 28px rgba(214, 176, 106, 0.36);
+}
+
+.glass-card {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(13, 27, 42, 0.62);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 24px 80px rgba(13, 27, 42, 0.42);
+}
+
+.soft-card {
+  border: 1px solid rgba(13, 27, 42, 0.1);
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 18px 50px rgba(13, 27, 42, 0.08);
+}
+
+.primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 12px;
+  background: #0d1b2a;
+  color: #ffffff;
+  font-weight: 800;
+  box-shadow: 0 16px 35px rgba(13, 27, 42, 0.22);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
+}
+
+.primary-btn:hover {
+  transform: translateY(-1px);
+  background: #162a40;
+  box-shadow: 0 22px 45px rgba(13, 27, 42, 0.3);
+}
+
+.secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(13, 27, 42, 0.18);
+  background: #ffffff;
+  color: #0d1b2a;
+  font-weight: 800;
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.secondary-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(13, 27, 42, 0.35);
+  background: #f7f5ef;
+}
+
+.hover-lift {
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease,
+    border-color 0.22s ease;
+}
+
+.hover-lift:hover {
+  transform: translateY(-4px);
+  border-color: rgba(13, 27, 42, 0.22);
+  box-shadow: 0 24px 55px rgba(13, 27, 42, 0.13);
+}
+
+/* 무한 마퀴 좌우 페이드 마스크 (합격생·멘토 공용 — 콘텐츠 폭 1100px 경계에서 페이드) */
+.landing-marquee-mask {
+  --marquee-fade: 3rem;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    black var(--marquee-fade),
+    black calc(100% - var(--marquee-fade)),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black var(--marquee-fade),
+    black calc(100% - var(--marquee-fade)),
+    transparent
+  );
+}
+
+@media (min-width: 640px) {
+  .landing-marquee-mask {
+    --marquee-fade: 4rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .landing-marquee-mask {
+    --marquee-content: 68.75rem;
+    --marquee-fade: 9rem;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      transparent
+        calc((100% - var(--marquee-content)) / 2 - var(--marquee-fade)),
+      black calc((100% - var(--marquee-content)) / 2),
+      black calc(100% - (100% - var(--marquee-content)) / 2),
+      transparent
+        calc(100% - (100% - var(--marquee-content)) / 2 + var(--marquee-fade)),
+      transparent
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      transparent
+        calc((100% - var(--marquee-content)) / 2 - var(--marquee-fade)),
+      black calc((100% - var(--marquee-content)) / 2),
+      black calc(100% - (100% - var(--marquee-content)) / 2),
+      transparent
+        calc(100% - (100% - var(--marquee-content)) / 2 + var(--marquee-fade)),
+      transparent
+    );
+  }
+}
+
+@media (max-width: 768px) {
+  body {
+    /* index.html body 규칙과 동일 근거 — hidden은 body를 스크롤 컨테이너로 만들어
+       sticky를 깨뜨린다. */
+    overflow-x: clip;
+  }
+
+  .mobile-hidden {
+    display: none !important;
+  }
+}
+
+/* 첫 화면 자연스러운 순차 등장 */
+.page-reveal {
+  animation: pageReveal 520ms var(--ease-out-quint) both;
+}
+
+.reveal-1 {
+  animation: fadeUp 520ms var(--ease-out-quint) 80ms both;
+}
+
+.reveal-2 {
+  animation: fadeUp 560ms var(--ease-out-quint) 160ms both;
+}
+
+.reveal-3 {
+  animation: fadeUp 600ms var(--ease-out-quint) 240ms both;
+}
+
+.reveal-4 {
+  animation: fadeUp 640ms var(--ease-out-quint) 320ms both;
+}
+
+.reveal-5 {
+  animation: fadeUp 680ms var(--ease-out-quint) 400ms both;
+}
+
+.image-reveal {
+  animation: imageReveal 760ms var(--ease-out-quint) both;
+}
+
+/* 히어로 진입 리허설 (A) — 좌측 카드 → 우측 카드 → 인디케이터, 총 740ms 이내 */
+.hero-reveal-left {
+  animation: imageReveal 420ms var(--ease-out-quint) both;
+}
+
+.hero-reveal-right {
+  animation: imageReveal 420ms var(--ease-out-quint) 140ms both;
+}
+
+.hero-reveal-indicator {
+  animation: fadeUp 360ms var(--ease-out-quint) 380ms both;
+}
+
+/* 합격생 탭 패널 크로스페이드 (B) — opacity만 사용, 마퀴 scrollLeft 로직과 무관 */
+.panel-fade {
+  animation: panelFade 180ms var(--ease-out-quart) both;
+}
+
+@keyframes panelFade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* 서비스 카드 일러스트 hover/focus 리프트 (C) */
+.service-illustration {
+  transition: transform 200ms var(--ease-out-quart);
+}
+
+@keyframes pageReveal {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes imageReveal {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+  }
+
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+/* 나의 노력 — "완독! 책장에 꽂기": 진행 중 행은 아래로 가라앉으며 사라지고(bookRowOut),
+   새로 꽂힌 책은 위에서 떨어져 선반에 살짝 튕기며 안착한다(bookDrop). */
+@keyframes bookRowOut {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+@keyframes bookDrop {
+  0% {
+    opacity: 0;
+    transform: translateY(-3.5rem) scale(0.96);
+  }
+
+  55% {
+    opacity: 1;
+    transform: translateY(0.3rem) scale(1.01);
+  }
+
+  75% {
+    transform: translateY(-0.15rem) scale(1);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.book-row-out {
+  animation: bookRowOut 0.35s ease-in forwards;
+  pointer-events: none;
+}
+
+.book-drop {
+  animation: bookDrop 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-row-out,
+  .book-drop {
+    animation: none;
+  }
+
+  .page-reveal,
+  .reveal-1,
+  .reveal-2,
+  .reveal-3,
+  .reveal-4,
+  .reveal-5,
+  .image-reveal,
+  .hero-reveal-left,
+  .hero-reveal-right,
+  .hero-reveal-indicator,
+  .panel-fade {
+    animation: none !important;
+  }
+
+  .service-illustration {
+    transition: none !important;
+  }
+}
+
+/* 로그인·회원가입 리뉴얼(auth 플로우) 모션 — impeccable animate.
+   transform/opacity 중심, ease-out 지수 커브. 대상: AuthLayout/TermsPageLayout 스텝 전환,
+   TextField/SelectField 상태 메시지·에러 shake, AgreementRow 전체동의 stagger, ChoiceCard
+   선택, StudentComplete 축하 배지. 콘텐츠 가시성을 애니메이션에 gate하지 않는다(기본 상태는
+   항상 완전히 보이며, 아래 클래스는 그 등장을 강화만 한다). */
+.auth-step-enter {
+  animation: authStepEnter var(--duration-slow) var(--ease-out-quint) both;
+}
+
+.auth-message-enter {
+  animation: authMessageEnter var(--duration-fast) var(--ease-out-quart) both;
+}
+
+.auth-field-shake {
+  animation: authFieldShake var(--duration-slow) var(--ease-out-quart);
+}
+
+.auth-check-pop {
+  animation: authCheckPop 220ms var(--ease-out-quart) both;
+}
+
+.celebrate-badge {
+  animation: celebrateBadge var(--duration-celebrate) var(--ease-out-expo) both;
+}
+
+@keyframes authStepEnter {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes authMessageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes authFieldShake {
+  10%,
+  90% {
+    transform: translateX(-0.0625rem);
+  }
+
+  20%,
+  80% {
+    transform: translateX(0.125rem);
+  }
+
+  30%,
+  50%,
+  70% {
+    transform: translateX(-0.25rem);
+  }
+
+  40%,
+  60% {
+    transform: translateX(0.25rem);
+  }
+}
+
+@keyframes authCheckPop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes celebrateBadge {
+  0% {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+
+  60% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-step-enter,
+  .auth-message-enter,
+  .auth-field-shake,
+  .auth-check-pop,
+  .celebrate-badge {
+    animation: none !important;
+  }
+}
+
+.notice-content {
+  max-width: 100%;
+  color: #111827;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.9;
+  word-break: keep-all;
+}
+
+.notice-content img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 24px auto;
+}
+
+.notice-content table {
+  width: 100%;
+  max-width: 900px;
+  margin: 24px auto;
+  border-collapse: collapse;
+}
+
+.notice-content th,
+.notice-content td {
+  border: 1px solid #d1d5db;
+  padding: 10px 12px;
+  vertical-align: middle;
+}
+
+.notice-content strong,
+.notice-content b {
+  font-weight: 900;
+}
+
+.notice-content a {
+  color: #0f5bd8;
+  text-decoration: underline;
+}
+
+/* 대학별 모집인원 및 입결 표 */
+.admission-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.admission-table-wrap table {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.45;
+  background: #ffffff;
+}
+
+.admission-table-wrap th {
+  background: #f3f6fa;
+  color: #0d1b2a;
+  font-weight: 900;
+  border: 1px solid #d9e0ea;
+  padding: 9px 8px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.admission-table-wrap td {
+  border: 1px solid #d9e0ea;
+  padding: 8px 8px;
+  color: #344054;
+  vertical-align: middle;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.admission-table-wrap td.left {
+  text-align: left;
+  white-space: normal;
+  word-break: keep-all;
+  min-width: 160px;
+}
+
+.admission-table-wrap .note {
+  margin-top: 12px;
+  font-size: 12px;
+  color: #667085;
+  line-height: 1.6;
+}
+
+.admission-table-wrap::-webkit-scrollbar {
+  height: 8px;
+}
+
+.admission-table-wrap::-webkit-scrollbar-track {
+  background: #eef1f5;
+  border-radius: 999px;
+}
+
+.admission-table-wrap::-webkit-scrollbar-thumb {
+  background: #b8c0cc;
+  border-radius: 999px;
+}
+
+.admission-table-wrap::-webkit-scrollbar-thumb:hover {
+  background: #0d1b2a;
+}
+/*
+  ---break---
+*/
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans:
+    "Pretendard Variable", "Noto Sans KR", system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+}
+/*
+  ---break---
+*/
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+/* 어드민 Toaster 가 Base UI 다이얼로그(z-50) 위에 보이게 하려는 규칙이다.
+   ui/toast.tsx 는 뷰포트를 z-50 으로 고정하고 Toaster 가 className 을 받지 않는다.
+   포털로 나중에 열리는 다이얼로그(z-50)는 같은 z-index 에서 DOM 순서로 토스트를
+   덮는다. 그래서 z-index 를 한 단계 올리는데, 이 규칙은 일부러 레이어 밖
+   (unlayered)에 둔다. layer 안의 유틸리티 클래스(z-50)보다 항상 우선하기 때문이다.
+   ui/** 는 직접 수정하지 않는 파일이라 고치지 않고 여기서 덮는다. */
+[data-slot="toast-viewport"] {
+  z-index: 60;
+}
+
+/* 매출/환불 관리의 정산 총괄표 PDF(REV-01#11). 인쇄할 때 data-print-root 영역만 남기고
+   나머지(어드민 사이드바, 머리, 다른 구역)는 감춘다. 조상은 남겨야 영역이 보이므로
+   "영역을 품은 요소"와 "영역 안의 요소"를 뺀 나머지만 감춘다.
+   용지는 이름 붙인 페이지로 A4 세로를 정해 다른 인쇄(진단 리포트의 @page)와 섞이지 않게 한다. */
+@media print {
+  body:has([data-print-root])
+    *:not(:has([data-print-root])):not([data-print-root]):not(
+      [data-print-root] *
+    ) {
+    display: none;
+  }
+
+  [data-print-root] {
+    page: settlement;
+  }
+}
+
+@page settlement {
+  size: A4 portrait;
+  margin: 0.75rem;
+}
+
+/* 하단 고정 결제 바(data-pay-bar)가 실제로 보이고 고정일 때만, 탭으로 옮긴 초점이
+   바 밑에 숨지 않게 한다. "always" 는 모든 폭에서 보이는 바, "sm" 은 sm 이상에서만
+   보이는 바다. 높이 30rem 이하에서는 두 바 모두 static 이라 여백을 주지 않는다. */
+html:has([data-pay-bar="always"]) {
+  scroll-padding-bottom: 13rem;
+}
+
+@media (min-width: 40rem) {
+  html:has([data-pay-bar]) {
+    scroll-padding-bottom: 6rem;
+  }
+}
+
+@media (max-height: 30rem) {
+  html:has([data-pay-bar]) {
+    scroll-padding-bottom: auto;
+  }
+}

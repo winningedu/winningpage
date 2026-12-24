@@ -1,5 +1,5 @@
 // =====================================================================
-// core/db/database.types.ts drift 검사 — CI(rehearse-migrations)에서
+// packages/core/db/database.types.ts drift 검사 — CI(rehearse-migrations)에서
 // supabase/ 변경이 있는 PR마다 마이그레이션을 전부 재생한 로컬 DB로부터
 // 타입을 새로 뽑아, 커밋된 database.types.ts와 스키마가 실제로 같은지
 // 확인한다. 마이그레이션 PR이 `pnpm gen:types` 재생성을 빼먹으면
@@ -7,7 +7,7 @@
 //
 //   node scripts/check-database-types-drift.mjs <committed.ts> <generated.ts>
 //
-// <generated.ts>는 `supabase gen types typescript --local --schema public`
+// <generated.ts>는 `supabase gen types typescript --schema public`
 // 원본(포맷 전) 그대로 넘긴다 — 이 스크립트가 biome로 포맷까지 맞춘 뒤 비교한다.
 //
 // 정규화 항목(둘 다 "같은 스키마"를 가리켜도 문자 그대로는 다른 부분들)

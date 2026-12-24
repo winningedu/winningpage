@@ -1,0 +1,22 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client"]
+  },
+  "include": ["src"],
+  "exclude": [
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.testkit.ts",
+    "**/*.testkit.tsx",
+    "**/*TestKit.ts",
+    "**/testKit.tsx",
+    "**/testUtils.tsx",
+    "**/testHelpers.tsx",
+    "**/testRouter.tsx",
+    "**/*TestFixtures.ts",
+    "**/testFixtures.ts",
+    "node_modules",
+    "dist"
+  ]
+}

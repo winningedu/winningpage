@@ -1,0 +1,54 @@
+// 온보딩 "목표 대학 검색"(UniversitySelect.tsx) 실배선 — goal_university_cuts
+// (RLS: is_active=true 전원 읽기 허용)를 서버 라우트(GET /api/admission/university-search,
+// university-departments)로 조회한다.
+//
+// cut_type='normal'만 조회한다 — dev DB 실측 결과 normal·special의 (대학,학과) 집합이
+// 완전히 같고(각 6641행, avg_cut만 다름) jungsi는 현재 0행(정시 컷 백필 전, 미결 Q11)이다.
+// 검색은 (대학,학과) 존재 여부만 필요하므로 cut_type을 하나로 고정해 중복 행을 절반으로
+// 줄인다 — jungsi가 나중에 채워져도 normal/special과 동일한 (대학,학과) 집합을 쓸 것이므로
+// 이 전제는 깨지지 않는다(판단 지점).
+//
+// 조회는 apps/web/src/lib/admission/hooks.ts 의 useUniversitySearch, useUniversityDepartments 가 맡고, 이 파일은 행을 대학별로 묶는다.
+//
+// 전량 프리로드 금지(13,282행) — 검색어 기반 ilike 조회 + limit만 쓴다. dev DB 실측상
+// 단일 대학의 학과 수 최대 관측치는 85(서울대학교, cut_type=normal 기준)라 SEARCH_LIMIT은
+// 이보다 넉넉하다. 다만 "대학교"처럼 거의 모든 행에 매칭되는 극단적으로 넓은 검색어는
+// limit에 걸려 뒤쪽 알파벳 순 대학이 누락될 수 있다 — 실사용은 대학명 일부(2글자 이상)를
+// 입력하는 게 보통이라 실무상 안전하다고 판단했다(남은 리스크로 보고).
+
+import type { UniversityCutRow } from "@winning/shared/admission-public/university-search.js";
+
+export interface UniversityOption {
+  name: string;
+  departments: string[];
+}
+
+/**
+ * university_name/department_name 행 배열 → UniversitySelect가 쓰던
+ * UNIVERSITY_OPTIONS({name, departments[]}) shape으로 그룹핑. 대학 등장 순서는
+ * 입력 행 순서(호출부가 이미 university_name 오름차순으로 정렬해 넘긴다)를 보존한다.
+ * export하는 이유: 네트워크 없이 이 순수 로직만 단위 테스트하기 위함(universitySearch.test.ts).
+ */
+export function groupByUniversity(
+  rows: UniversityCutRow[],
+): UniversityOption[] {
+  const order: string[] = [];
+  const byUniversity = new Map<string, Set<string>>();
+
+  for (const row of rows) {
+    const name = (row.university_name || "").trim();
+    if (!name) continue;
+    if (!byUniversity.has(name)) {
+      byUniversity.set(name, new Set());
+      order.push(name);
+    }
+    const department = (row.department_name || "").trim();
+    if (department) byUniversity.get(name)!.add(department);
+  }
+
+  return order.map((name) => ({
+    name,
+    // biome-ignore lint/style/noNonNullAssertion: order는 byUniversity에 막 넣은 키만 담는다.
+    departments: Array.from(byUniversity.get(name)!),
+  }));
+}

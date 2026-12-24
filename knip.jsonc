@@ -1,30 +1,47 @@
 {
-  "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": ["index.html", "scripts/*.mjs", "api/**/*.ts"],
-  "project": [
-    "src/**/*.{js,jsx,ts,tsx,css}",
-    "scripts/**/*.mjs",
-    "api/**/*.ts",
-    "core/**/*.ts",
-    "tests/**/*.{ts,tsx}"
-  ],
-  // src/index.css가 @import "tw-animate-css", "shadcn/tailwind.css"를 쓰므로 CSS import를 읽게 한다.
-  "compilers": { "css": true },
-  "vite": {
-    "config": "vite.config.js"
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["api/**/*.ts"],
+      "project": ["api/**/*.ts"]
+    },
+    "scripts": {
+      "entry": ["*.mjs", "dev/*.mts"],
+      "project": ["**/*.{mjs,mts}"]
+    },
+    "tests": {
+      "project": ["**/*.{ts,tsx}"],
+      // registry.drift.test.ts 가 템플릿 동적 import 로만 읽어 knip 이 못 본다.
+      "ignoreDependencies": ["@winning/web"]
+    },
+    "e2e": { "project": ["**/*.ts"] },
+    "apps/web": {
+      "entry": ["index.html"],
+      "project": ["src/**/*.{js,jsx,ts,tsx,css}"]
+    },
+    "apps/api": { "entry": ["**/*.ts"], "project": ["**/*.ts"] },
+    "packages/core": { "project": ["**/*.ts"] },
+    "packages/shared": { "project": ["**/*.ts"] }
   },
+  // apps/web/src/index.css가 @import "tw-animate-css", "shadcn/tailwind.css"를 쓰므로 CSS import를 읽게 한다.
+  "compilers": { "css": true },
   // vercel: 전역 CLI(devDependency 아님). diff: POSIX 시스템 바이너리로 check-database-types-drift.mjs가 호출한다.
   "ignoreBinaries": ["vercel", "diff"],
   "ignoreIssues": {
+    "e2e/**": ["exports"],
     // shadcn 생성 컴포넌트는 직접 수정하지 않는다(admin shadcn 이관 결정). 안 쓰는 하위 파트 export도 그대로 둔다.
-    "src/components/ui/**": ["exports", "types"],
-    "core/goal/calc/index.ts": ["exports"],
-    "src/lib/admissionDoc.ts": ["exports"],
-    "src/pages/admissionResults/constants.ts": ["exports"],
-    "src/data/navigation.ts": ["duplicates"],
-    "src/components/mentorApply/FormSectionApplicant.tsx": ["duplicates"],
-    "src/components/mentorApply/FormSectionUniversity.tsx": ["duplicates"],
-    "src/context/GoalOnboardingContext.tsx": ["exports"],
-    "src/lib/goalOnboarding.ts": ["exports"]
+    "apps/web/src/components/ui/**": ["exports", "types"],
+    "packages/core/goal/calc/index.ts": ["exports"],
+    "apps/web/src/lib/admissionDoc.ts": ["exports"],
+    "apps/web/src/pages/admissionResults/constants.ts": ["exports"],
+    "apps/web/src/data/navigation.ts": ["duplicates"],
+    "apps/web/src/components/mentorApply/FormSectionApplicant.tsx": [
+      "duplicates"
+    ],
+    "apps/web/src/components/mentorApply/FormSectionUniversity.tsx": [
+      "duplicates"
+    ],
+    "apps/web/src/context/GoalOnboardingContext.tsx": ["exports"],
+    "apps/web/src/lib/goalOnboarding.ts": ["exports"]
   }
 }

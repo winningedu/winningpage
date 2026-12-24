@@ -44,7 +44,7 @@
 // AdmissionSectionView.jsx를 엔트리포인트 삼아 react/react-dom을
 // external 유지한 채 번들하고, 임시 파일에 써서 동적 import한다. 이
 // 스크립트는 같은 esbuild 옵션·globalThis.DOMParser 셔임 접근을 그대로
-// 재사용한다(그 스크립트 파일 자체는 수정하지 않는다 — src/components/
+// 재사용한다(그 스크립트 파일 자체는 수정하지 않는다 — apps/web/src/components/
 // 담당자 영역이라 결과물만 재사용).
 //
 // 전문 캐시가 없을 때(mismatch 디버깅용, 게이트 판정에는 불필요) 재구성:
@@ -64,20 +64,20 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import * as esbuild from "esbuild";
-import React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import admissionHwpSections from "../src/data/admissionHwpSections.json" with {
+import admissionHwpSections from "@winning/web/src/data/admissionHwpSections.json" with {
   type: "json",
 };
-import { HWP_SECTION_JSON_KEYS } from "../src/lib/admissionDoc.js";
+import { HWP_SECTION_JSON_KEYS } from "@winning/web/src/lib/admissionDoc.js";
 import {
   buildHwpCategoryDoc,
   buildRawSectionDoc,
   clean,
   HWP_SECTION_HTML_KEYS,
   renderDocToHtml,
-} from "../src/lib/admissionParsing.js";
+} from "@winning/web/src/lib/admissionParsing.js";
+import * as esbuild from "esbuild";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import golden from "../tests/fixtures/admission-html-golden.json" with {
   type: "json",
 };
@@ -104,7 +104,7 @@ const DIFF_CONTEXT = 200;
 // 조용히 스킵되는 회귀) 그 자체를 실패로 간주한다.
 const MIN_COMPARED_CELLS = 2481;
 
-/** @typedef {import("../src/lib/admissionDoc.js").SectionKey} SectionKey */
+/** @typedef {import("@winning/web/src/lib/admissionDoc.js").SectionKey} SectionKey */
 /** @typedef {import("./build-admission-html-golden.mjs").GoldenEntry} GoldenEntry */
 /**
  * @typedef {{
@@ -257,7 +257,7 @@ export async function runDocEquivalenceVerification({ verbose = true } = {}) {
 
 /**
  * @param {string} key
- * @returns {key is import("../src/lib/admissionDoc.js").SectionKey}
+ * @returns {key is import("@winning/web/src/lib/admissionDoc.js").SectionKey}
  */
 const isSectionKey = (key) => Object.hasOwn(HWP_SECTION_JSON_KEYS, key);
 // HWP_SECTION_HTML_KEYS 와 HWP_SECTION_JSON_KEYS 는 같은 6개 섹션 키를 갖는다.
@@ -400,7 +400,7 @@ export async function runGateA2Verification({ verbose = true } = {}) {
 
 const ADMISSION_SECTION_VIEW_ENTRY = path.join(
   REPO_ROOT,
-  "src/components/admission/AdmissionSectionView.jsx",
+  "apps/web/src/components/admission/AdmissionSectionView.jsx",
 );
 
 // AdmissionSectionView.test.tsx(옛 scripts/verify-admission-block-render.mjs)와 동일한 미니 HTML 파서(요약본).
@@ -618,7 +618,7 @@ async function loadAdmissionSectionView() {
   }
   const code = outputFile.text;
   const tmpFile = path.join(
-    REPO_ROOT,
+    __dirname,
     `.tmp-gate-b-verify-${Date.now()}-${Math.random().toString(36).slice(2)}.mjs`,
   );
   fs.writeFileSync(tmpFile, code);

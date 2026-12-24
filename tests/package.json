@@ -1,0 +1,21 @@
+{
+  "name": "@winning/tests",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@tanstack/react-query": "catalog:",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@winning/api": "workspace:*",
+    "@winning/core": "workspace:*",
+    "@winning/shared": "workspace:*",
+    "@winning/web": "workspace:*",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-router": "catalog:",
+    "vitest": "^5.1.1"
+  }
+}

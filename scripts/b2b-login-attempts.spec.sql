@@ -75,7 +75,7 @@ $$;
 -- ---------------------------------------------------------------------
 -- fn_login_lock_begin/end: (계정, IP) 쌍마다 5회, 계정 전체 50회
 -- ---------------------------------------------------------------------
--- 쌍 해시: sha256(0xff || 계정 해시 || IP). API(api/_lib/auth/login.ts pairHashParam)와 같은 방식이다.
+-- 쌍 해시: sha256(0xff || 계정 해시 || IP). API(apps/api/_lib/auth/login.ts pairHashParam)와 같은 방식이다.
 create function pg_temp.ph(p_id text, p_ip text) returns bytea language sql as $$
   select extensions.digest('\xff'::bytea || pg_temp.h(p_id) || convert_to(p_ip, 'UTF8'), 'sha256')
 $$;

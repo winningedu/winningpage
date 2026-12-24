@@ -1,3 +1,4 @@
+import * as serverAssets from "@winning/api/_lib/inquiry/assets.js";
 import { describe, expect, test } from "vitest";
 import {
   addAsset,
@@ -30,7 +31,6 @@ import type {
   RecordCandidate,
   SessionView,
 } from "@/lib/inquiry/types";
-import * as serverAssets from "../../../../../api/_lib/inquiry/assets";
 
 function record(overrides: Partial<RecordCandidate> = {}): RecordCandidate {
   return {

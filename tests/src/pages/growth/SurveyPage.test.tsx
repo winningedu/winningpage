@@ -6,9 +6,9 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { SURVEY_QUESTIONS } from "@winning/api/_lib/growth/intake/survey.js";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { SURVEY_QUESTIONS } from "../../../../api/_lib/growth/intake/survey.js";
 
 const { saveSurveyMock, shell, searchDepartmentsMock, navigateSpy } =
   vi.hoisted(() => ({

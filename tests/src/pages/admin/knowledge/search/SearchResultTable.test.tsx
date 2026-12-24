@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
+import type { SearchPreviewItem } from "@winning/shared/knowledge/contract.js";
 import { describe, expect, test } from "vitest";
-import type { SearchPreviewItem } from "#shared/knowledge/contract.js";
 import type { SearchPreviewResult } from "@/pages/admin/knowledge/api";
 import SearchResultTable from "@/pages/admin/knowledge/search/SearchResultTable";
 

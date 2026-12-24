@@ -13,7 +13,7 @@ const FORBIDDEN = [
 const SUPABASE_HOST = /[a-z0-9-]+\.supabase\.(co|in)\b/i;
 const SOURCE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs)$/;
 const TEST_FILE = /\.(test|spec)\.[jt]sx?$/;
-const GENERATED = new Set([join("core", "db", "database.types.ts")]);
+const GENERATED = new Set([join("packages/core", "db", "database.types.ts")]);
 
 function walk(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -28,7 +28,7 @@ function stripComments(src: string) {
   return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
 }
 
-const files = ["src", "api", "shared", "core"]
+const files = ["apps/web/src", "apps/api", "packages/shared", "packages/core"]
   .flatMap((d) => walk(join(ROOT, d)))
   .filter((f) => !TEST_FILE.test(f) && !GENERATED.has(relative(ROOT, f)));
 

@@ -1,7 +1,7 @@
+import * as server from "@winning/api/_lib/inquiry/gaps.js";
 import { describe, expect, test } from "vitest";
 import { gapCandidates, validateInterview } from "@/lib/inquiry/gaps";
 import type { InterviewAnswers } from "@/lib/inquiry/types";
-import * as server from "../../../../api/_lib/inquiry/gaps";
 
 const CASES: InterviewAnswers[] = [
   { q1: "수질 조사" },

@@ -1,15 +1,15 @@
 // 온라인문의 게시판 표(qna_posts, qna_attachments)와 정의자 함수의 스키마와 권한. 마이그레이션 텍스트만 본다.
 // 함수 동작은 scripts/qna-board.spec.sql 이 CI 로컬 DB 에서 본다.
 import fs from "node:fs";
-import { describe, expect, test } from "vitest";
-import { QNA_HOURLY_POST_LIMIT } from "../../shared/qna/posts.js";
+import { QNA_HOURLY_POST_LIMIT } from "@winning/shared/qna/posts.js";
 import {
   QNA_BUCKET,
   QNA_FILE_MAX_BYTES,
   QNA_MIME_TYPES,
   QNA_POST_FILE_COUNT,
   QNA_POST_TOTAL_BYTES,
-} from "../../shared/qna/uploads.js";
+} from "@winning/shared/qna/uploads.js";
+import { describe, expect, test } from "vitest";
 import { MIGRATIONS_SQL } from "./migrationGrants";
 
 const sql = MIGRATIONS_SQL.replace(/\s+/g, " ").toLowerCase();
