@@ -165,6 +165,20 @@ describe("GET /api/admin/mentor-applications", () => {
     expect(items.map((row) => row.id)).toEqual(expected);
   });
 
+  // 덩어리를 읽는 사이 새 신청이 들어오면 앞 덩어리의 끝 행이 다시 온다.
+  test("내보내기는 덩어리 사이에 겹친 행을 한 번만 담는다", async () => {
+    const chunk = Array.from({ length: 1000 }, (_, i) => ({ id: `m-${i}` }));
+    rows = (query) => ({
+      data: argsOf(query, "range")?.[0] ? [{ id: "m-999" }] : chunk,
+      error: null,
+    });
+    setup("download");
+
+    const r = await callRoute({ app, path: `${route.path}/export` });
+
+    expect(ids(r.body)).toHaveLength(1000);
+  });
+
   test("조회 오류는 500 이다", async () => {
     rows = () => ({ data: null, error: { message: "boom" } });
     setup();

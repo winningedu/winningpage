@@ -49,9 +49,11 @@ function applicationQuery(supabase: SupabaseClient, q = "") {
 }
 
 async function readApplications(supabase: SupabaseClient, q?: string) {
-  return fetchAllRows((from, to) =>
+  const rows = await fetchAllRows((from, to) =>
     applicationQuery(supabase, q).range(from, to),
   );
+  // 덩어리를 읽는 사이 새 신청이 들어오면 앞 덩어리의 행이 다시 온다.
+  return [...new Map(rows.map((row) => [row.id, row])).values()];
 }
 
 export const mentorApplications = adminFactory
@@ -64,9 +66,15 @@ export const mentorApplications = adminFactory
     } satisfies MentorApplicationList);
   })
   .all("/", methodNotAllowed("GET"))
-  .get("/export", exportGuard, async (c) => {
-    const items = await readApplications(c.var.supabaseAdmin);
-    addAuditDetail(c, { rowCount: items.length });
-    return c.json({ items } satisfies MentorApplicationList);
-  })
+  .get(
+    "/export",
+    exportGuard,
+    validate("query", mentorApplicationListQuery),
+    async (c) => {
+      const { q } = c.req.valid("query");
+      const items = await readApplications(c.var.supabaseAdmin, q);
+      addAuditDetail(c, { rowCount: items.length });
+      return c.json({ items } satisfies MentorApplicationList);
+    },
+  )
   .all("/export", methodNotAllowed("GET"));
