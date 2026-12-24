@@ -11,12 +11,17 @@
 // GET /api/admin/members/export: 같은 행의 원본. 다운로드 권한이 필요하고 download 기록을 남긴다(A5).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { MembersList } from "@winning/shared/members/contract.js";
+import {
+  type MembersList,
+  type MembersSearch,
+  membersExportQuery,
+} from "@winning/shared/members/contract.js";
 import type { readEffectivePermissions } from "#api/_lib/adminPermission.js";
 import { fetchAllRows } from "#api/_lib/console/paging.js";
 import { addAuditDetail, admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import { maskMember } from "#api/_lib/members/mask.js";
 import { canViewTenantNames } from "#api/_lib/members/member.js";
 
@@ -42,19 +47,20 @@ const LIST_COLUMNS =
 async function readMembers(
   supabase: SupabaseClient,
   userId: string,
+  { type }: MembersSearch,
   effective?: ReturnType<typeof readEffectivePermissions>,
 ) {
   // tenants 보기 권한이 없으면 소속 이름은 null 이고 tenants 를 읽지 않는다.
   const canViewTenants = await canViewTenantNames(supabase, userId, effective);
   const [profiles, access, tenants] = await Promise.all([
-    fetchAllRows((from, to) =>
-      supabase
+    fetchAllRows((from, to) => {
+      const query = supabase
         .from("profiles")
         .select(LIST_COLUMNS)
         .order("created_at", { ascending: false })
-        .order("id")
-        .range(from, to),
-    ),
+        .order("id");
+      return (type ? query.eq("member_type", type) : query).range(from, to);
+    }),
     fetchAllRows((from, to) =>
       supabase
         .from("program_access")
@@ -101,22 +107,29 @@ async function readMembers(
 
 export const members = adminFactory
   .createApp()
-  .get("/", guard, async (c) => {
+  .get("/", guard, validate("query", membersExportQuery), async (c) => {
     const items = await readMembers(
       c.var.supabaseAdmin,
       c.var.userId as string,
+      c.req.valid("query"),
       c.var.effectivePermissions,
     );
     return c.json({ items: items.map(maskMember) } satisfies MembersList);
   })
   .all("/", methodNotAllowed("GET"))
-  .get("/export", exportGuard, async (c) => {
-    const items = await readMembers(
-      c.var.supabaseAdmin,
-      c.var.userId as string,
-      c.var.effectivePermissions,
-    );
-    addAuditDetail(c, { rowCount: items.length });
-    return c.json({ items } satisfies MembersList);
-  })
+  .get(
+    "/export",
+    exportGuard,
+    validate("query", membersExportQuery),
+    async (c) => {
+      const items = await readMembers(
+        c.var.supabaseAdmin,
+        c.var.userId as string,
+        c.req.valid("query"),
+        c.var.effectivePermissions,
+      );
+      addAuditDetail(c, { rowCount: items.length });
+      return c.json({ items } satisfies MembersList);
+    },
+  )
   .all("/export", methodNotAllowed("GET"));

@@ -31,7 +31,12 @@ import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/admin/members" };
 
-const get = (method = "GET") => callRoute(route, { method });
+const get = (method = "GET", search = "") =>
+  callRoute({ app, path: `${route.path}${search}` }, { method });
+const list = async (search = "") =>
+  (await get("GET", search)).body as {
+    items: Record<string, unknown>[];
+  };
 
 const TABLES = {
   profiles: [
@@ -188,6 +193,49 @@ describe("GET /api/admin/members", () => {
     expect(r.status).toBe(405);
     expect(r.body).toMatchObject({ code: "METHOD_NOT_ALLOWED" });
     expect(r.headers.allow).toBe("GET, HEAD");
+  });
+});
+
+describe("GET /api/admin/members 검색과 가입유형", () => {
+  const profiles = [
+    {
+      id: "m-kim",
+      name: "김태운",
+      username: "kim@kakao.test",
+      email: "kim@kakao.test",
+      phone: "010-1234-5678",
+      guardian_phone: "010-2222-9999",
+      member_type: "student",
+      tenant_id: "t-1",
+    },
+    {
+      id: "m-lee",
+      name: "이학부모",
+      username: "lee01",
+      email: "lee@example.com",
+      phone: "123-456",
+      member_type: "parent",
+    },
+  ];
+  const ids = async (query: string) =>
+    (await list(`?${query}`)).items.map((x) => x.id);
+  beforeEach(() => {
+    kit.db = seedMembersDb(kit.state, "view", { ...TABLES, profiles }, "view");
+  });
+
+  test("가입유형으로 DB 에서 거른다", async () => {
+    expect(await ids("type=parent")).toEqual(["m-lee"]);
+  });
+
+  test("내려받기는 목록과 같은 조건으로 거른다", async () => {
+    kit.db = seedMembersDb(kit.state, "download", { ...TABLES, profiles });
+    const exported = async (query: string) => {
+      const path = `${route.path}/export?${query}`;
+      const r = await callRoute({ app, path });
+      return (r.body as { items: { id: string }[] }).items.map((x) => x.id);
+    };
+
+    expect(await exported("type=parent")).toEqual(["m-lee"]);
   });
 });
 

@@ -7,6 +7,8 @@ export type MemberRow = z.output<typeof memberRowSchema>;
 
 export type MembersList = z.output<typeof membersListSchema>;
 
+export type MembersSearch = z.input<typeof membersExportQuery>;
+
 const text = z.string().nullish();
 const flag = z.boolean().nullish();
 
@@ -40,6 +42,11 @@ export const memberRowSchema = z.looseObject({
   marketing_agreed: flag,
   ads_agreed: flag,
   sms_agreed: flag,
+});
+
+// 목록과 내려받기가 같이 받는 검색 조건.
+export const membersExportQuery = z.object({
+  type: z.string().optional(),
 });
 
 /** GET /api/admin/members 응답. 최신순. */
