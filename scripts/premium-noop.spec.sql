@@ -126,4 +126,32 @@ select pg_temp.expect('결제 기록이 있으면 익명화한다', public.fn_de
 select pg_temp.expect('익명화한 행은 이름이 비고 비활성이다',
   (select name is null and not is_active from public.profiles where id = pg_temp.id('payer')), true);
 
+-- 학적 수정과 반 변경 신청. 알림 표가 생기기 전에도 도는 단언만 둔다.
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year)
+  values ('PNQQQQQQ', 'pn-school', '서울', '학교', 'B', 'Asia/Kathmandu', 2026);
+insert into fx select 'S', id from public.tenants where code = 'PNQQQQQQ';
+insert into public.classes (tenant_id, school_year, grade, name) values
+  (pg_temp.id('S'), 2026, '고1', '1'), (pg_temp.id('S'), 2026, '고1', '2');
+insert into fx select 'C' || name, id from public.classes where tenant_id = pg_temp.id('S');
+insert into fx values ('pupil', pg_temp.mk_user('pn-pupil@test.local'));
+update public.profiles set tenant_id = pg_temp.id('S') where id = pg_temp.id('pupil');
+insert into public.student_enrollments (tenant_id, student_id, school_year, grade, class_id, number)
+  values (pg_temp.id('S'), pg_temp.id('pupil'), 2026, '고1', pg_temp.id('C1'), 1);
+
+select pg_temp.expect('학적 수정은 다음 version 을 돌려준다',
+  (select version from public.fn_enrollment_update(pg_temp.id('pupil'), 1, '고1', pg_temp.id('C2'), 2::smallint,
+     'admin_direct', 'correction', null, pg_temp.id('admin'), pg_temp.id('S'))), 2);
+select pg_temp.expect('학적과 이력이 남는다',
+  (select e.class_id = pg_temp.id('C2') and e.number = 2 and c.status = 'applied' and c.from_class_id = pg_temp.id('C1')
+     from public.student_enrollments e
+     join public.enrollment_changes c on c.student_id = e.student_id and c.base_version = 1
+    where e.student_id = pg_temp.id('pupil')), true);
+
+select pg_temp.act_as('pupil');
+insert into fx select 'request', public.fn_request_enrollment_change(null, null, '1', null);
+select set_config('request.jwt.claims', '', true);
+select pg_temp.expect('반 변경 신청은 대기 행을 만든다',
+  (select status = 'pending' and to_class_id = pg_temp.id('C1') and base_version = 2
+     from public.enrollment_changes where id = pg_temp.id('request')), true);
+
 rollback;
