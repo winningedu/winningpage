@@ -6,8 +6,8 @@ import { createRootApp } from "#api/_lib/hono/root.js";
 import { reportPdf } from "#api/_lib/pdf/route.js";
 import { coachingReportPdf } from "#api/_routes/console/coaching/report-pdf.js";
 
-const app = createRootApp()
+export const reportPdfApp = createRootApp()
   .route("/api/report-pdf", reportPdf)
   .route("/api/console/coaching/report-pdf", coachingReportPdf);
 
-export default { fetch: app.fetch };
+export default { fetch: reportPdfApp.fetch };
