@@ -75,7 +75,9 @@ test("원문 휴대폰은 수정을 누를 때만 부르고, 저장에는 읽은
   await startEdit();
   expect(callsTo("GET", `${URL}/contact`)).toHaveLength(1);
   expect(screen.getByLabelText("휴대폰")).toHaveValue("01012341234");
-  expect(screen.getByLabelText("시간대")).toBeDisabled();
+  // 시작 전 지정의 시간대는 바꿀 수 있다. 시작했는지는 DB 가 판정해 거절한다.
+  expect(screen.getByLabelText("시간대")).toBeEnabled();
+  fill("시간대", "Asia/Tokyo");
   fill("종료일", "2027-03-31");
   await click("저장");
 
@@ -84,7 +86,7 @@ test("원문 휴대폰은 수정을 누를 때만 부르고, 저장에는 읽은
     version: 3,
     startDate: "2026-03-01",
     endDate: "2027-03-31",
-    timeZone: "Asia/Seoul",
+    timeZone: "Asia/Tokyo",
     phone: "01012341234",
     birthDate: "2010-05-05",
     contractParentId: null,

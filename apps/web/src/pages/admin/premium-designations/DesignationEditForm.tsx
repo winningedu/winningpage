@@ -71,7 +71,6 @@ export default function DesignationEditForm({
         onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
         parents={options}
         closed={opened.releasedAt !== null}
-        timeZoneLocked
       />
       <div className="flex gap-2">
         <ActionButton
