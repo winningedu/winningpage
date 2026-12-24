@@ -19,8 +19,8 @@ export const premiumMyServicesSchema = z.object({
   period: z.object({ startDate: z.string(), endDate: z.string() }),
   /** 종료일은 0. 60일보다 많이 남았으면 null. */
   dday: z.number().nullable(),
-  /** 처리 전인 재등록 상담 요청이 있다. */
-  renewalRequested: z.boolean(),
+  /** 처리 전인 재등록 상담 요청이 있다. 신청하는 학생의 응답에만 있다. */
+  renewalRequested: z.boolean().optional(),
   // 선택 동의가 없는 계약 학부모의 응답에는 아래 두 칸이 아예 없다.
   progress: z.record(serviceKeySchema, serviceProgressSchema).optional(),
   /** 완료한 리포트, 최신순. 표의 결과리포트 칸, 리포트 수, 이력이 이 목록 하나를 쓴다. */

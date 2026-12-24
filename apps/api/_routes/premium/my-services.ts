@@ -28,6 +28,21 @@ const guard = user({
   headers: { "Cache-Control": "no-store" },
 });
 
+// 보낸 상태의 기준은 요청 라우트의 409 와 같다.
+async function hasPendingRenewal(db: Db, studentId: string) {
+  const rows = await mustRead<{ id: number }[]>(
+    db
+      .from("premium_consult_requests")
+      .select("id")
+      .eq("student_id", studentId)
+      .eq("service", "재등록")
+      .eq("status", "new")
+      .limit(1),
+    "premium renewal request",
+  );
+  return rows.length > 0;
+}
+
 /** 상태와 완료 리포트. 선택 동의가 없는 학부모면 빈 객체라 응답에 항목이 생기지 않는다. */
 async function loadRecords(db: Db, studentId: string, parentId: string | null) {
   if (parentId) {
@@ -71,37 +86,32 @@ export const myServices = userFactory
         c.var.user.id,
         c.req.valid("query").studentId,
       );
-      const [designation, profile, renewals, records] = await Promise.all([
-        mustRead<{
-          start_date: string;
-          end_date: string;
-          time_zone: string;
-        } | null>(
-          db
-            .from("premium_designations")
-            .select("start_date, end_date, time_zone")
-            .eq("student_id", studentId)
-            .is("released_at", null)
-            .maybeSingle(),
-          "premium designation",
-        ),
-        mustRead<{ name: string | null } | null>(
-          db.from("profiles").select("name").eq("id", studentId).maybeSingle(),
-          "premium student name",
-        ),
-        // 보낸 상태의 기준은 요청 라우트의 409 와 같다.
-        mustRead<{ id: number }[]>(
-          db
-            .from("premium_consult_requests")
-            .select("id")
-            .eq("student_id", studentId)
-            .eq("service", "재등록")
-            .eq("status", "new")
-            .limit(1),
-          "premium renewal request",
-        ),
-        loadRecords(db, studentId, parentId),
-      ]);
+      const [designation, profile, renewalRequested, records] =
+        await Promise.all([
+          mustRead<{
+            start_date: string;
+            end_date: string;
+            time_zone: string;
+          } | null>(
+            db
+              .from("premium_designations")
+              .select("start_date, end_date, time_zone")
+              .eq("student_id", studentId)
+              .is("released_at", null)
+              .maybeSingle(),
+            "premium designation",
+          ),
+          mustRead<{ name: string | null } | null>(
+            db
+              .from("profiles")
+              .select("name")
+              .eq("id", studentId)
+              .maybeSingle(),
+            "premium student name",
+          ),
+          parentId ? undefined : hasPendingRenewal(db, studentId),
+          loadRecords(db, studentId, parentId),
+        ]);
       if (!designation) throw notFound("자료");
       return c.json(
         {
@@ -117,7 +127,7 @@ export const myServices = userFactory
             },
             "member",
           ),
-          renewalRequested: renewals.length > 0,
+          ...(renewalRequested !== undefined && { renewalRequested }),
           ...records,
         } satisfies z.output<typeof premiumMyServicesSchema>,
         200,
