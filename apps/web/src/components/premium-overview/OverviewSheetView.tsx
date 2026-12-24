@@ -13,7 +13,7 @@ interface OverviewSheetViewProps {
   sheet: OverviewSheet;
   /** 콘솔만 넘긴다. */
   onCheckProgress?: (service: ServiceKey) => void;
-  /** 학생이 쓰는 3종 줄에 더할 버튼. 담임 컨설턴트만 넘긴다. */
+  /** 서비스 줄에 더할 버튼. 담임 컨설턴트만 넘기고, 학생이 쓰는 3종에만 버튼을 돌려준다. */
   renderEntry?: ((service: ServiceKey) => ReactNode) | undefined;
   /** 요약 묶음의 "자료함" 링크 주소. 자료함에 갈 수 있는 사람에게만 넘긴다. */
   materialsHref?: string | undefined;
@@ -25,11 +25,11 @@ const PROGRESS_LABEL = {
   done: "완료",
 } as const;
 
-/** 학생이 직접 쓰는 서비스. 진행 확인과 "학생 계정으로 들어가기"가 이 줄에 있다. */
-const STUDENT_PERFORMED: readonly ServiceKey[] = [
-  "performance",
-  "selfeval",
-  "inquiry",
+/** 컨설턴트가 "진행 확인"으로 들여다보는 서비스. 나머지 3종은 학생 계정에 들어가서 본다. */
+const PROGRESS_CHECK_SERVICES: readonly ServiceKey[] = [
+  "diagnosis",
+  "goal",
+  "growth",
 ];
 
 export default function OverviewSheetView({
@@ -86,7 +86,7 @@ export default function OverviewSheetView({
                 <span
                   className={`flex justify-end gap-2 ${renderEntry ? "w-64" : "w-24"}`}
                 >
-                  {onCheckProgress && STUDENT_PERFORMED.includes(key) && (
+                  {onCheckProgress && PROGRESS_CHECK_SERVICES.includes(key) && (
                     <Button
                       type="button"
                       variant="outline"
@@ -96,7 +96,7 @@ export default function OverviewSheetView({
                       진행 확인
                     </Button>
                   )}
-                  {STUDENT_PERFORMED.includes(key) && renderEntry?.(key)}
+                  {renderEntry?.(key)}
                 </span>
               </li>
             ))}
