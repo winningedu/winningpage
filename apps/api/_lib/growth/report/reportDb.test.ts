@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { nonPremiumDb } from "#api/_lib/fakeSupabase.testkit.js";
+import { nonPremiumDb, usageDb } from "#api/_lib/fakeSupabase.testkit.js";
 import {
   ADMISSION_PAGE_SIZE,
   consumeCredit,
@@ -201,6 +201,36 @@ describe("reverseCredit 사이트 분기", () => {
   test("위닝은 reverse_growth_credit 을 부른다", async () => {
     vi.stubEnv("SITE", "winning");
     const { db, rpc } = rpcDb({ status: "reversed", reversed: true });
+    expect(await reverseCredit(db, "u1", "r1")).toEqual({
+      status: "reversed",
+      reversed: true,
+    });
+    expect(rpc).toHaveBeenCalledWith("reverse_growth_credit", {
+      p_report_id: "r1",
+      p_profile_id: "u1",
+    });
+  });
+
+  test("프리미엄 기간 안이어도 개인 이용권으로 시작한 회차는 이용권을 돌려준다", async () => {
+    vi.stubEnv("SITE", "winning");
+    const fake = usageDb({
+      inPeriod: true,
+      tables: {
+        growth_reports: [
+          {
+            id: "r1",
+            profile_id: "u1",
+            ledger_id: "l1",
+            ledger_reversed_at: null,
+          },
+        ],
+      },
+    });
+    const rpc = vi.fn(async () => ({
+      data: { status: "reversed", reversed: true },
+      error: null,
+    }));
+    const db = { from: fake.from, rpc } as unknown as Db;
     expect(await reverseCredit(db, "u1", "r1")).toEqual({
       status: "reversed",
       reversed: true,

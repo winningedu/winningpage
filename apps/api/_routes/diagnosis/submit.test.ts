@@ -181,6 +181,19 @@ describe("diagnosis/submit ownership and body", () => {
   });
 });
 
+describe("diagnosis/submit 프리미엄", () => {
+  test("지정 전에 개인 이용권으로 시작한 진단은 지정 뒤에도 저장한다", async () => {
+    vi.stubEnv("SITE", "winning");
+    const log = setup({
+      attempt: { profile_id: "me", kind: "credit" },
+      report: { schema_version: "2026-11-v3", payload: {} },
+    });
+    const res = await post({ attemptId: ATTEMPT, answers: {} });
+    expect(res.status).toBe(200);
+    expect(log.tables).toContain("diagnosis_attempts");
+  });
+});
+
 describe("diagnosis/submit 인증과 메서드", () => {
   test("토큰이 없으면 401 problem", async () => {
     setup();
