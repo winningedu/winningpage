@@ -47,7 +47,7 @@ function Bars({ studyTime }: { studyTime: StudyTime }) {
         <p>
           {studyTime.metDays === null
             ? "등록한 목표가 없어요"
-            : `목표 달성 ${studyTime.metDays}/${studyTime.days.length}일`}
+            : `목표 달성 ${studyTime.metDays}/${studyTime.setDays}일`}
         </p>
       </div>
     </>

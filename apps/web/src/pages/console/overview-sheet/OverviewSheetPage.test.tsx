@@ -32,6 +32,7 @@ const studyTime = {
   totalHours: 4.5,
   averageHours: 4.5 / 7,
   metDays: 2,
+  setDays: 6,
 };
 const sheet = (over: Record<string, unknown> = {}) => ({
   student: { name: "김서연", loginId: "seoyeon", grade: "고2" },
@@ -113,7 +114,7 @@ describe("OverviewSheetPage", () => {
     expect(screen.getAllByText("0시간")).toHaveLength(5);
     expect(screen.getByText("주간 합계 4.5시간")).toBeTruthy();
     expect(screen.getByText("하루 평균 0.6시간")).toBeTruthy();
-    expect(screen.getByText("목표 달성 2/7일")).toBeTruthy();
+    expect(screen.getByText("목표 달성 2/6일")).toBeTruthy();
   });
 
   it("목표가 없으면 달성 일수 대신 목표 없음을 보인다", async () => {
