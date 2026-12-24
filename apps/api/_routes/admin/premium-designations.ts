@@ -19,7 +19,7 @@ import {
   designationStudentQuery,
   designationUpdateSchema,
 } from "@winning/shared/premium/designation.js";
-import { admin } from "#api/_lib/hono/admin.js";
+import { addAuditDetail, admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
@@ -162,13 +162,19 @@ export const premiumDesignations = adminFactory
     ),
   )
   .all("/classes", methodNotAllowed("GET"))
-  .get("/:id", detailGuard, validate("param", designationIdParams), async (c) =>
-    c.json(
-      (await readDesignation(
+  .get(
+    "/:id",
+    detailGuard,
+    validate("param", designationIdParams),
+    async (c) => {
+      const detail = await readDesignation(
         c.var.supabaseAdmin,
         c.req.valid("param").id,
-      )) satisfies DesignationDetail,
-    ),
+      );
+      // 접근 로그의 대상은 회원이라 지정 기록 id 대신 학생 id 를 남긴다.
+      addAuditDetail(c, { targetId: detail.studentId });
+      return c.json(detail satisfies DesignationDetail);
+    },
   )
   .put(
     "/:id",
@@ -206,12 +212,13 @@ export const premiumDesignations = adminFactory
     "/:id/contact",
     contactGuard,
     validate("param", designationIdParams),
-    async (c) =>
-      c.json(
-        (await readDesignationContact(
-          c.var.supabaseAdmin,
-          c.req.valid("param").id,
-        )) satisfies DesignationContact,
-      ),
+    async (c) => {
+      const { studentId, phone } = await readDesignationContact(
+        c.var.supabaseAdmin,
+        c.req.valid("param").id,
+      );
+      addAuditDetail(c, { targetId: studentId });
+      return c.json({ phone } satisfies DesignationContact);
+    },
   )
   .all("/:id/contact", methodNotAllowed("GET"));

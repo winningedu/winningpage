@@ -30,6 +30,7 @@ const ACCESS_LOG_KINDS = [
   "delete",
   "export",
   "proxy",
+  "studentEntry",
 ] as const;
 
 /** 한 쪽에 돌려주는 줄 수. */

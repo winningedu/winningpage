@@ -971,12 +971,56 @@ describe("W6b 학생 정보 편집", () => {
     ).toBe(false);
   });
 
-  it("학년이 없는 학생에게만 학년 선택에 학년 없음을 두고 그대로 저장한다", async () => {
-    const calls = stubPage({
-      [LIST_URL]: { body: listBody([student(1, { grade: null })]) },
-      [PATCH_URL]: { body: { enrollmentId: "e1", version: 2 } },
+  const mixed = {
+    classes: [
+      ...classes.classes,
+      {
+        id: "cm",
+        grade: null,
+        groupId: null,
+        groupName: null,
+        name: "다",
+        hasHomeroom: true,
+      },
+    ],
+  };
+  const classOptions = (dialog: HTMLElement) =>
+    within(within(dialog).getByLabelText("반"))
+      .getAllByRole("option")
+      .map((o) => o.textContent);
+
+  it("학년이 없는 일반 기관 학생은 학년을 먼저 고르게 한다", async () => {
+    stubPage({
+      "GET /api/console/classes": { body: mixed },
+      [LIST_URL]: {
+        body: listBody([student(1, { grade: null, classId: null })]),
+      },
     });
     const dialog = await openEdit();
+
+    expect(classOptions(dialog)).toEqual(["선택"]);
+    expect(within(dialog).getByText("학년을 먼저 골라 주세요")).toBeTruthy();
+
+    fireEvent.change(within(dialog).getByLabelText("학년"), {
+      target: { value: "고2" },
+    });
+
+    expect(classOptions(dialog)).toEqual(["선택", "3반", "5반", "다반"]);
+  });
+
+  it("학년이 없는 프리미엄 학생에게만 학년 없음을 두고 학년 없는 반으로 저장한다", async () => {
+    const calls = stubPage(
+      {
+        "GET /api/console/classes": { body: mixed },
+        [LIST_URL]: {
+          body: listBody([student(1, { grade: null, classId: "cm" })]),
+        },
+        [PATCH_URL]: { body: { enrollmentId: "e1", version: 2 } },
+      },
+      { ...homeroomMe, tenant: { ...homeroomMe.tenant, isPremium: true } },
+    );
+    const dialog = await openEdit();
+    expect(classOptions(dialog)).toEqual(["선택", "다반"]);
     const grade = within(dialog).getByLabelText("학년") as HTMLSelectElement;
 
     expect(grade.options[0]?.textContent).toBe("학년 없음");
@@ -989,7 +1033,7 @@ describe("W6b 학생 정보 편집", () => {
     await waitFor(() =>
       expect(calls.find((c) => c.key === PATCH_URL)?.body).toMatchObject({
         grade: null,
-        classId: "c3",
+        classId: "cm",
         number: 7,
       }),
     );

@@ -32,6 +32,12 @@ export async function canParentView(
   return allowed === true;
 }
 
+const isOrdered = ({ from, to }: ParentViewSpan) =>
+  Date.parse(from) <= Date.parse(to);
+const earlier = (a: string, b: string) =>
+  Date.parse(b) < Date.parse(a) ? b : a;
+const later = (a: string, b: string) => (Date.parse(b) > Date.parse(a) ? b : a);
+
 export async function filterParentVisible<T>(
   db: Db,
   parentId: string,
@@ -39,8 +45,17 @@ export async function filterParentVisible<T>(
   rows: T[],
   spanOf: (row: T) => ParentViewSpan,
 ): Promise<T[]> {
-  const verdicts = await mapBounded(rows, JUDGE_CONCURRENCY, (row) =>
-    canParentView(db, parentId, studentId, spanOf(row)),
+  const spans = rows.map(spanOf);
+  // 감싸는 구간이 열려 있으면 그 안의 행도 모두 열려 있다. 뒤집힌 구간의 행은 DB 가 그 행만 막으므로 묶지 않는다.
+  if (spans.length > 1 && spans.every(isOrdered)) {
+    const enclosing = {
+      from: spans.map((s) => s.from).reduce(earlier),
+      to: spans.map((s) => s.to).reduce(later),
+    };
+    if (await canParentView(db, parentId, studentId, enclosing)) return rows;
+  }
+  const verdicts = await mapBounded(spans, JUDGE_CONCURRENCY, (span) =>
+    canParentView(db, parentId, studentId, span),
   );
   return rows.filter((_, index) => verdicts[index]);
 }

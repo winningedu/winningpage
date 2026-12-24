@@ -75,6 +75,7 @@ describe("GET /api/console/me", () => {
         code: "SCHOOL001",
         name: "한빛중학교",
         orgType: "학교",
+        isPremium: false,
       },
       teacher: {
         id: "teacher-1",
@@ -104,6 +105,20 @@ describe("GET /api/console/me", () => {
     });
     expect(r.headers["cache-control"]).toBe("no-store");
     expect(meResponseSchema.safeParse(r.body).success).toBe(true);
+  });
+
+  test("프리미엄 기관이면 tenant.isPremium 이 true 다", async () => {
+    kit.state.rows.tenants = () => ({
+      id: "tenant-1",
+      code: "PREM001",
+      name: "프리미엄",
+      org_type: "학원",
+      product_kind: "프리미엄",
+    });
+
+    const r = await get();
+
+    expect(r.body).toMatchObject({ tenant: { isPremium: true } });
   });
 
   test("학원 기관이면 tenant.orgType 이 학원이다", async () => {

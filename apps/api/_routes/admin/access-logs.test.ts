@@ -408,7 +408,7 @@ describe("GET /api/admin/access-logs", () => {
         "premium_consent",
       ],
     ],
-    ["proxy", ["student_entry_start", "student_entry_end"]],
+    ["studentEntry", ["student_entry_start", "student_entry_end"]],
   ])("%s 구분으로 프리미엄 기록을 찾는다", async (kind, expected) => {
     await get({ kind });
 

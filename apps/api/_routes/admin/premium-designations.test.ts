@@ -1,6 +1,6 @@
 // /api/admin/premium-designations 계약 검증. 쓰기는 DB 함수가 하므로 인자와 오류 매핑을 본다.
 
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   argsOf,
   callRoute,
@@ -233,6 +233,19 @@ const detailRow = (parent: unknown) =>
 describe("GET /:id 상세", () => {
   const get = () => callRoute(route("/:id"), { query: { id: ID } });
 
+  test("접근 로그의 대상은 지정 기록이 아니라 학생이다", async () => {
+    tables = { premium_designations: rows(detailRow(null)) };
+    setup("view");
+    await get();
+    await vi.waitFor(() =>
+      expect(
+        queriesOn(fake, "admin_access_logs").flatMap((q) =>
+          callsOf(q, "insert").map((call) => call.args[0]),
+        ),
+      ).toEqual([expect.objectContaining({ target_id: STUDENT_ID })]),
+    );
+  });
+
   test("휴대폰은 가리고 계약 학부모와 동의를 싣는다", async () => {
     tables = {
       premium_designations: rows(
@@ -274,7 +287,12 @@ describe("GET /:id 상세", () => {
   });
 
   test("수정 화면이 쓰는 원본 휴대폰은 열람 기록을 남기고 준다", async () => {
-    tables = { premium_designations: rows({ phone: "010-1234-5678" }) };
+    tables = {
+      premium_designations: rows({
+        student_id: STUDENT_ID,
+        phone: "010-1234-5678",
+      }),
+    };
     setup("view");
     const res = await callRoute(route("/:id/contact"), { query: { id: ID } });
     expect(res.body).toEqual({ phone: "010-1234-5678" });
@@ -284,7 +302,12 @@ describe("GET /:id 상세", () => {
       ).toContainEqual(
         expect.objectContaining({
           method: "insert",
-          args: [expect.objectContaining({ action: "unmask" })],
+          args: [
+            expect.objectContaining({
+              action: "unmask",
+              target_id: STUDENT_ID,
+            }),
+          ],
         }),
       ),
     );
@@ -380,13 +403,6 @@ describe("GET /classes 지정할 반", () => {
           grade: "고1",
           group: null,
         },
-        {
-          id: "c2",
-          tenant_id: "t1",
-          name: "B반",
-          grade: null,
-          group: { name: "지운 그룹", deleted_at: "2026-01-01T00:00:00Z" },
-        },
       ]),
     };
     setup("view");
@@ -410,8 +426,10 @@ describe("GET /classes 지정할 반", () => {
       "프리미엄",
     ]);
     const classes = firstQuery(fake, "classes");
-    expect(argsOf(classes, "or")).toEqual([
-      "and(tenant_id.eq.t1,school_year.eq.2026)",
+    // 지운 그룹의 반은 조회 조건에서 뺀다. 그룹이 없는 반은 남는다.
+    expect(callsOf(classes, "or").map((c) => c.args)).toEqual([
+      ["and(tenant_id.eq.t1,school_year.eq.2026)"],
+      ["group_id.is.null,group.not.is.null"],
     ]);
     expect(argsOf(classes, "select")?.[0]).toContain(
       "teacher_class_assignments!inner(teachers!inner(",
@@ -420,9 +438,9 @@ describe("GET /classes 지정할 반", () => {
       "teacher_class_assignments.teachers.status",
       "active",
     ]);
-    expect(argsOf(classes, "is")).toEqual([
-      "teacher_class_assignments.teachers.deleted_at",
-      null,
+    expect(callsOf(classes, "is").map((c) => c.args)).toEqual([
+      ["teacher_class_assignments.teachers.deleted_at", null],
+      ["group.deleted_at", null],
     ]);
   });
 });
@@ -500,6 +518,8 @@ describe("POST / 지정 (ADM-001)", () => {
     ["종료일 없음", { endDate: "" }],
     ["시간대 없음", { timeZone: undefined }],
     ["휴대폰 없음", { phone: "  " }],
+    ["휴대폰이 아닌 번호", { phone: "02-123-4567" }],
+    ["자릿수가 모자란 휴대폰", { phone: "010-123" }],
     ["종료일이 시작일보다 앞", { endDate: "2026-02-28" }],
   ])("%s 이면 400 이고 저장하지 않는다", async (_name, over) => {
     setup();
@@ -539,6 +559,20 @@ describe("POST / 지정 (ADM-001)", () => {
     expect(problemCode(res.body)).toBe(expected);
   });
 
+  test("반이 맞지 않으면 학년까지 확인하라고 안내한다", async () => {
+    rpcs = {
+      fn_premium_designate: () => ({
+        data: null,
+        error: { code: "WC191", message: "premium_class_invalid" },
+      }),
+    };
+    setup();
+    const res = await post("", input());
+    expect(res.body).toMatchObject({
+      detail: "담당 선생님이 있고 학년이 맞는 올해 반을 골라 주십시오.",
+    });
+  });
+
   test("옛 기관에 올해 졸업 기록이 남으면 넘김을 안내한다", async () => {
     rpcs = {
       fn_premium_designate: () => ({
@@ -571,6 +605,41 @@ const change = (over: Record<string, unknown> = {}) => ({
 
 const put = (body: unknown) =>
   callRoute(route(`/${ID}`), { method: "PUT", query: { id: ID }, body });
+
+describe("생년월일은 지정 시간대의 오늘까지다", () => {
+  // UTC 로는 6월 30일, Asia/Tokyo 로는 7월 1일인 순간.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-06-30T20:00:00Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test("그 시간대의 오늘은 받는다", async () => {
+    rpcs = { fn_premium_designate: () => ({ data: ID, error: null }) };
+    setup();
+    const res = await post(
+      "",
+      input({ birthDate: "2026-07-01", phone: "010 1234 5678" }),
+    );
+    expect(res.status).toBe(201);
+  });
+
+  test.each([
+    ["지정", () => post("", input({ birthDate: "2026-07-02" }))],
+    ["수정", () => put(change({ birthDate: "2026-07-02" }))],
+  ])("%s 에서 뒤의 날짜는 400 이고 저장하지 않는다", async (_name, send) => {
+    setup();
+    const res = await send();
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({
+      code: "PREMIUM_INVALID_INPUT",
+      detail: "생년월일은 오늘보다 뒤일 수 없습니다.",
+    });
+    expect(fake.rpcCalls).toEqual([]);
+  });
+});
 
 describe("PUT /:id 기간, 계약 학부모, 동의 수정 (ADM-003, COM-007)", () => {
   test("읽은 version 으로 DB 함수를 부르고 새 version 을 준다", async () => {

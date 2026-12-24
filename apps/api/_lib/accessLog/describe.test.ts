@@ -51,6 +51,7 @@ describe("kindOf", () => {
         "delete",
         "export",
         "proxy",
+        "studentEntry",
       ]).toContain(kindOf(action));
     }
   });
@@ -78,8 +79,9 @@ describe("kindOf", () => {
     ["premium_contract_parent", "수정"],
     ["premium_consent", "수정"],
     ["premium_material_upload", "등록"],
-    ["student_entry_start", "대행"],
-    ["student_entry_end", "대행"],
+    // ADM-012: 본사 콘솔 대행과 다른 기록이라 따로 찾는다.
+    ["student_entry_start", "학생 계정 진입"],
+    ["student_entry_end", "학생 계정 진입"],
   ])("%s 는 %s", (action, label) => {
     expect(kindLabel(kindOf(action))).toBe(label);
   });

@@ -35,7 +35,7 @@ export const me = consoleFactory
     const tenantRead = startEarly(
       admin
         .from("tenants")
-        .select("id, code, name, org_type")
+        .select("id, code, name, org_type, product_kind")
         .eq("id", actor.tenantId)
         .maybeSingle(),
     );
@@ -149,6 +149,7 @@ export const me = consoleFactory
         code: tenant.code,
         name: tenant.name,
         orgType: tenant.org_type,
+        isPremium: tenant.product_kind === "프리미엄",
       },
       teacher,
       classIds: actor.classIds,

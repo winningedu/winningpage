@@ -1,15 +1,19 @@
 // 지정, 수정, 해제. 검증과 감사 로그는 DB 함수가 맡고 여기서는 인자와 오류만 잇는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type {
-  DesignationCreated,
-  DesignationReleased,
-  DesignationUpdated,
-  designationCreateSchema,
-  designationUpdateSchema,
+import { ymdIn } from "@winning/core/time/day.js";
+import { isValidTimeZone } from "@winning/core/time/zone.js";
+import {
+  type DesignationCreated,
+  type DesignationReleased,
+  type DesignationUpdated,
+  type designationCreateSchema,
+  type designationUpdateSchema,
+  PREMIUM_DESIGNATION_CODE,
 } from "@winning/shared/premium/designation.js";
 import type { z } from "zod";
 import { retryOnDeadlock } from "#api/_lib/db/retryOnDeadlock.js";
+import { ProblemError } from "#api/_lib/hono/problem.js";
 import {
   designationProblem,
   restoreReason,
@@ -21,11 +25,29 @@ export interface Actor {
   ip: string | null;
 }
 
+// "오늘"은 지정에 적은 시간대의 날짜다. 모르는 시간대는 DB 함수가 거절한다.
+function assertBirthDate({
+  birthDate,
+  timeZone,
+}: {
+  birthDate: string | null;
+  timeZone: string;
+}) {
+  if (!birthDate || !isValidTimeZone(timeZone)) return;
+  if (birthDate <= ymdIn(new Date(), timeZone)) return;
+  throw new ProblemError(
+    400,
+    "생년월일은 오늘보다 뒤일 수 없습니다.",
+    PREMIUM_DESIGNATION_CODE.INVALID_INPUT,
+  );
+}
+
 export async function designate(
   db: SupabaseClient,
   actor: Actor,
   input: z.output<typeof designationCreateSchema>,
 ): Promise<DesignationCreated> {
+  assertBirthDate(input);
   const { data, error } = await db.rpc("fn_premium_designate", {
     p_actor: actor.userId,
     p_ip: actor.ip,
@@ -52,6 +74,7 @@ export async function updateDesignation(
   id: string,
   input: z.output<typeof designationUpdateSchema>,
 ): Promise<DesignationUpdated> {
+  assertBirthDate(input);
   const { data, error } = await db.rpc("fn_premium_update", {
     p_actor: actor.userId,
     p_ip: actor.ip,

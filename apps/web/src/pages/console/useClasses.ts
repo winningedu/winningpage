@@ -6,6 +6,7 @@ import {
   type ClassOption,
   classesResponseSchema,
 } from "@winning/shared/console/classes.js";
+import { fitsStudent } from "@/lib/fitsStudent";
 import { api } from "@/lib/http/client";
 import { MIXED_GRADE } from "@/pages/console/classLabel";
 
@@ -85,8 +86,15 @@ export function studentGradesOf(classes: ClassOption[]): string[] {
     : gradesOf(classes);
 }
 
-const fitsStudent = (c: ClassOption, grade: string) =>
-  !grade || c.grade === null || c.grade === grade;
+/** 학적을 쓰는 창이 고를 수 있는 학급. 학년이 비면 DB 는 프리미엄 기관의 학년 없는 학급만 받는다. */
+export function writableClasses(
+  classes: ClassOption[],
+  grade: string,
+  isPremium: boolean,
+): ClassOption[] {
+  if (grade) return classes;
+  return isPremium ? classes.filter((c) => c.grade === null) : [];
+}
 
 /** 학생 그룹 선택지. 학년을 골랐으면 그 학년 학급과 다학년 학급의 그룹. */
 export function studentGroupsOf(

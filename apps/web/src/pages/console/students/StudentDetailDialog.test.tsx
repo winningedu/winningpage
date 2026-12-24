@@ -236,6 +236,30 @@ describe("추가 반 구역", () => {
       expect(options[1]?.getAttribute("value")).toBe("cm");
     });
 
+    it("학년이 없는 학생의 후보에는 학년 없는 반만 있다", async () => {
+      stubApi({
+        [DETAIL_URL]: {
+          body: {
+            ...manageDetail,
+            enrollment: {
+              ...manageDetail.enrollment,
+              grade: null,
+              classId: "cm",
+            },
+          },
+        },
+        [CLASSES_URL]: {
+          body: {
+            classes: [klass("c6", "6", "고2"), klass("cn", "특강", null)],
+          },
+        },
+      });
+      renderDialog();
+      await screen.findByRole("option", { name: "특강반" });
+      const names = screen.getAllByRole("option").map((o) => o.textContent);
+      expect(names).toEqual(["반 선택", "특강반"]);
+    });
+
     it("후보가 없으면 더할 수 있는 반이 없다고 알린다", async () => {
       stubApi({
         [DETAIL_URL]: { body: manageDetail },
