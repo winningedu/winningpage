@@ -13,7 +13,7 @@ type Row = Record<string, unknown>;
 type Op = "select" | "insert" | "update" | "delete";
 type Filter = [
   column: string,
-  kind: "eq" | "neq" | "in" | "gte",
+  kind: "eq" | "neq" | "in" | "gte" | "notNull",
   value: unknown,
 ];
 
@@ -109,6 +109,11 @@ class Builder {
     this.call.filters.push([column, "gte", value]);
     return this;
   }
+  /** 쓰는 형태인 not(열, "is", null) 만 흉내 낸다. */
+  not(column: string, _operator: "is", _value: null) {
+    this.call.filters.push([column, "notNull", null]);
+    return this;
+  }
   or(expression: string) {
     this.call.or = expression;
     this.call.ors = [...(this.call.ors ?? []), expression];
@@ -142,6 +147,7 @@ class Builder {
     return this.call.filters.every(([column, kind, value]) => {
       const cell = row[column];
       if (kind === "in") return (value as unknown[]).includes(cell);
+      if (kind === "notNull") return cell != null;
       if (kind === "gte") return compare(cell, value) >= 0;
       return kind === "eq"
         ? String(cell) === String(value)

@@ -1,10 +1,7 @@
 // 계약 종료 회원 삭제와 삭제 로그의 서버 호출. 실패는 던져서 react-query 가 오류로 받는다.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  type TenantRow,
-  tenantListSchema,
-} from "@winning/shared/tenants/contract.js";
+import { contractTenantOptionsSchema } from "@winning/shared/tenants/contract.js";
 import {
   type PurgeLogEntry,
   type PurgeResult,
@@ -14,11 +11,6 @@ import {
 } from "@winning/shared/tenants/purge.js";
 import { api } from "@/lib/http/client";
 
-/** 계약 종료일과 시간대가 있는 기관. 두 열은 스쿨멘토(hqTenantAdmin) 응답에만 있어 계약에서는 선택이다. */
-export type ContractTenant = TenantRow & {
-  contract_end_date: string;
-  time_zone: string;
-};
 export type { PurgeLogEntry, PurgeResult };
 
 export function usePurgeLogs() {
@@ -34,22 +26,11 @@ export function useContractTenants() {
   return useQuery({
     queryKey: ["admin", "member-purge", "tenants"],
     queryFn: ({ signal }) =>
-      api.get("admin/tenants", { signal }).json(tenantListSchema),
-    select: (data): ContractTenant[] =>
-      data.items
-        .flatMap((tenant) =>
-          typeof tenant.contract_end_date === "string" &&
-          typeof tenant.time_zone === "string"
-            ? [
-                {
-                  ...tenant,
-                  contract_end_date: tenant.contract_end_date,
-                  time_zone: tenant.time_zone,
-                },
-              ]
-            : [],
-        )
-        .sort((a, b) => a.name.localeCompare(b.name, "ko")),
+      api
+        .get("admin/tenants/contract-options", { signal })
+        .json(contractTenantOptionsSchema),
+    select: (data) =>
+      [...data.items].sort((a, b) => a.name.localeCompare(b.name, "ko")),
   });
 }
 

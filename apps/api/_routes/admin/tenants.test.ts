@@ -2,6 +2,7 @@
 // POST 는 edit 로 fn_create_tenant 를 관리자 본인 토큰 클라이언트로 불러 새 기관을 만든다(최고 관리자 게이트와 created_by 가 auth.uid() 를 쓴다).
 
 import {
+  contractTenantOptionsSchema,
   tenantListSchema,
   tenantRowSchema,
 } from "@winning/shared/tenants/contract.js";
@@ -112,7 +113,66 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe("GET /api/admin/tenants/contract-options", () => {
+  const options = () =>
+    callRoute({ app, path: "/api/admin/tenants/contract-options" });
+  const tenant = (id: string, end: string | null) => ({
+    ...TENANT_ROW,
+    id,
+    name: `기관${id}`,
+    contract_end_date: end,
+    time_zone: "Asia/Seoul",
+  });
+  beforeEach(() => {
+    kit.db = createSectionDb({
+      tenants: [
+        tenant("b", "2026-01-31"),
+        tenant("c", null),
+        tenant("a", "2027-01-31"),
+      ],
+    });
+  });
+
+  test("계약 종료일이 있는 기관을 고르는 칸에 쓸 열만 준다", async () => {
+    const r = await options();
+
+    expect(r.status).toBe(200);
+    expect(
+      contractTenantOptionsSchema.parse(r.body).items.map((x) => x.id),
+    ).toEqual(["a", "b"]);
+    expect(kit.db.calls[0]?.columns).toBe("id, code, name, time_zone");
+  });
+
+  test("계약 칼럼이 없는 사이트는 읽지 않고 빈 목록이다", async () => {
+    kit.hqTenantAdmin = false;
+
+    expect((await options()).body).toEqual({ items: [] });
+    expect(kit.db.calls).toEqual([]);
+  });
+
+  test("tenants 권한이 없으면 403 이고 읽지 않는다", async () => {
+    grant("none");
+
+    expect((await options()).status).toBe(403);
+    expect(kit.db.calls).toEqual([]);
+  });
+});
+
 describe("GET /api/admin/tenants", () => {
+  beforeEach(() => {
+    kit.db = createSectionDb({ tenants: [TENANT_ROW] });
+  });
+  const list = async (query: Record<string, string>) => {
+    const r = await callRoute(route, { query });
+    const body = r.body as { items?: { id: string }[]; total?: number };
+    return {
+      status: r.status,
+      ids: body.items?.map((x) => x.id),
+      total: body.total,
+    };
+  };
+  const read = () => kit.db.calls.find((x) => x.table === "tenants");
+
   test.each([
     ["권한 없음", null],
     ["tenants none", "none" as const],
@@ -123,50 +183,70 @@ describe("GET /api/admin/tenants", () => {
 
     expect(r.status).toBe(403);
     expect(r.body).toMatchObject({ status: 403, code: "FORBIDDEN" });
-    expect(kit.state.reads.map((x) => x.table)).not.toContain("tenants");
+    expect(kit.db.calls).toEqual([]);
   });
 
   test("view 권한이면 최신순 목록과 유예일수를 돌려준다", async () => {
     const r = await get();
 
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ items: [TENANT_ROW], graceDays: 30 });
+    expect(r.body).toEqual({ items: [TENANT_ROW], total: 1, graceDays: 30 });
     expect(r.headers["cache-control"]).toBe("no-store");
     expect(tenantListSchema.safeParse(r.body).success).toBe(true);
-    expect(
-      kit.state.orders
-        .filter((x) => x.table === "tenants")
-        .map((x) => x.column),
-    ).toEqual(["created_at", "id"]);
+    expect(read()?.orders).toEqual([
+      ["created_at", false],
+      ["id", true],
+    ]);
   });
 
-  // PostgREST 는 한 번에 1000행까지만 주므로 그 뒤의 행도 이어 읽어야 한다.
-  test("기관이 1000곳이 넘어도 최신순, 같은 시각은 id 순으로 전부 준다", async () => {
-    const many = Array.from({ length: 1005 }, (_, i) => ({
+  test("한 쪽은 20곳이고 최신순, 같은 시각은 id 순이며 전체 건수가 쪽의 합이다", async () => {
+    const many = Array.from({ length: 23 }, (_, i) => ({
       ...TENANT_ROW,
-      id: `t-${String(1004 - i).padStart(4, "0")}`,
-      created_at: `2026-11-0${1 + (i % 5)}T00:00:00Z`,
+      id: `t-${String(22 - i).padStart(2, "0")}`,
     }));
     kit.db = createSectionDb({ tenants: many });
-    const expected = [...many]
-      .sort(
-        (a, b) =>
-          b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id),
-      )
-      .map((row) => row.id);
+    const all = many.map((row) => row.id).sort();
 
-    const r = await get();
+    const first = await list({});
+    const second = await list({ page: "2" });
 
-    const { items } = r.body as { items: { id: string }[] };
-    expect(items.map((row) => row.id)).toEqual(expected);
+    expect(first).toEqual({ status: 200, ids: all.slice(0, 20), total: 23 });
+    expect(second).toEqual({ status: 200, ids: all.slice(20), total: 23 });
+    expect(await list({ page: "9" })).toEqual({
+      status: 200,
+      ids: [],
+      total: 23,
+    });
+  });
+
+  test.each([
+    ["이름 일부", "한빛", ["a"]],
+    ["초성", "ㅎㅂㄱ", ["a"]],
+    ["예약 문자", '%,()"', []],
+    ["빈 검색어", "  ", ["a", "b"]],
+  ])("%s 검색은 DB 에서 거른다", async (_label, q, expected) => {
+    kit.db = createSectionDb({
+      tenants: [
+        { ...TENANT_ROW, id: "a" },
+        { ...TENANT_ROW, id: "b", name: "새솔중" },
+      ],
+    });
+
+    const r = await list({ q });
+
+    expect(r).toEqual({ status: 200, ids: expected, total: expected.length });
+  });
+
+  test.each(["0", "1.5", "3abc"])("page=%s 이면 400 이다", async (page) => {
+    expect((await list({ page })).status).toBe(400);
+    expect(kit.db.calls).toEqual([]);
   });
 
   test("hqTenantAdmin 이 켜져 있으면 계약 칼럼까지 읽는다", async () => {
     await get();
 
-    const read = kit.state.reads.find((x) => x.table === "tenants");
-    expect(read?.select).toContain("contract_end_date");
-    expect(read?.select).toContain("time_zone");
+    expect(read()?.columns).toContain("contract_end_date");
+    expect(read()?.columns).toContain("time_zone");
   });
 
   test("hqTenantAdmin 이 꺼져 있으면 기본 칼럼만 읽고 유예일수는 null 이며 설정을 읽지 않는다", async () => {
@@ -175,9 +255,8 @@ describe("GET /api/admin/tenants", () => {
     const r = await get();
 
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ items: [TENANT_ROW], graceDays: null });
-    const read = kit.state.reads.find((x) => x.table === "tenants");
-    expect(read?.select).toBe(
+    expect(r.body).toEqual({ items: [TENANT_ROW], total: 1, graceDays: null });
+    expect(read()?.columns).toBe(
       "id, code, name, region, org_type, tier, created_at",
     );
     expect(kit.state.reads.map((x) => x.table)).not.toContain("app_settings");
@@ -196,9 +275,7 @@ describe("GET /api/admin/tenants", () => {
 
   test("기관 조회가 실패하면 500 이다", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    kit.state.rows.tenants = () => {
-      throw new Error("boom");
-    };
+    kit.db.errors.push({ table: "tenants", op: "select", error: {} });
 
     const r = await get();
 
