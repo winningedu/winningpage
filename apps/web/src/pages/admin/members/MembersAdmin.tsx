@@ -79,6 +79,7 @@ import {
   toastSuccess,
   toastWarning,
 } from "@/pages/admin/shared/adminToast";
+import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
 import { downloadCsv } from "@/pages/admin/shared/csvExport";
 import {
   ActionButton,
@@ -132,7 +133,7 @@ interface MessagePaneProps {
   setDraft: (value: string) => void;
   onSend: () => void;
   sending: boolean;
-  onResend: (logId: number) => void;
+  onResend: (row: MessageLogRow) => void;
   resending: boolean;
 }
 
@@ -762,9 +763,21 @@ function MemberDetail({
   });
 
   // 렌더된 isPending 은 다시 그리기 전의 연속 클릭을 못 막아 캐시의 진행 중 여부를 본다.
-  function resendMessage(logId: number) {
+  async function resendMessage(row: MemberMessages["items"][number]) {
+    if (
+      row.maybe_delivered &&
+      !(await confirmAdmin({
+        title: "다시 보낼까요?",
+        description:
+          "벤더 응답 시간 초과로 실패한 알림톡입니다. 이미 갔을 수 있어 같은 알림이 두 번 갈 수 있습니다.",
+        confirmLabel: "다시 보내기",
+        destructive: true,
+      }))
+    ) {
+      return;
+    }
     if (queryClient.isMutating({ mutationKey: resendKey })) return;
-    resendMutation.mutate(logId);
+    resendMutation.mutate(row.id);
   }
 
   function sendMessage() {
@@ -1719,12 +1732,17 @@ function MessagePane({
                         실패
                       </span>
                     )}
+                    {row.maybe_delivered && (
+                      <span className="block text-xs text-muted-foreground">
+                        갔을 수 있음
+                      </span>
+                    )}
                     {canEdit &&
                       row.status === "failed" &&
                       row.template_key.startsWith("premium") && (
                         <ActionButton
                           variant="light"
-                          onClick={() => onResend(row.id)}
+                          onClick={() => onResend(row)}
                           disabled={resending}
                         >
                           {resending ? "재발송 중..." : "재발송"}
