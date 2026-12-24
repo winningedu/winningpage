@@ -133,6 +133,7 @@ beforeEach(() => {
   mocks.post.mockReset();
   mocks.get.mockImplementation(async (url: string) => {
     if (url === "goal/admin/cuts/backfill") return PREVIEW;
+    if (url === "admin/admission/guidelines/count") return { total: 0 };
     throw new Error(`unexpected GET ${url}`);
   });
   vi.spyOn(console, "error").mockImplementation(() => {});

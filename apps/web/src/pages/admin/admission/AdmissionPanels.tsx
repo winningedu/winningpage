@@ -10,6 +10,7 @@ import {
   activeYearSchema,
   type GuidelinesBulkInput,
   guidelinesBulkSchema,
+  guidelinesCountSchema,
   RESULTS_BULK_MAX_ITEMS,
   RESULTS_PAGE_SIZE,
   type ResultsBulkInput,
@@ -35,6 +36,8 @@ import { ApiError, api } from "@/lib/http/client";
 import { withDedupedKeys } from "@/lib/reactKeys";
 import { pad2, triggerXlsxDownload } from "@/lib/xlsx/download";
 import { chunkItemsBySize } from "@/pages/admin/admission/chunkItems";
+import { sectionKeys } from "@/pages/admin/engine/api";
+
 import {
   AdminChunkError,
   reportAdminError,
@@ -85,15 +88,7 @@ function messageOrSelf(error: unknown): unknown {
 //
 // ⚠ 자유 입력의 대가, 데이터 없는 연도를 공개로 지정하면 공개
 // 페이지가 통째로 빈 화면이 된다(team-lead 지적, 2026-08-06). 저장
-// 직전에 그 연도의 행 수를 이 컴포넌트가 이미 들고 있는 rows(목록
-// 조회가 이미 전체 행을 가져온다, PAGE_SIZE는 화면 표시에만 쓰이는
-// 클라이언트 슬라이스, loadRows의 select('*')엔 .range()가 없다.
-// config.serverPaginate를 켠 탭만 예외로 서버에서 페이지 단위로 끊어
-// 받는데, admissionGuidelines는 그 탭이 아니라 전제가 그대로 유효하다)에서
-// 세어 0이면 확인을 받는다. 검증을 admissionSettings.js에 넣지
-// 않은 이유는 그 함수가 설정 저장만 하는 게 책임이고, 리소스 테이블
-// 행 수를 아는 건 호출부(이 파일)의 책임이라고 team-lead가 판단했기
-// 때문이다.
+// 직전에 그 연도의 행 수를 서버에서 세어 0이면 확인을 받는다.
 //
 // admissionGuidelines.ListSummary의 실제 진입점. 연도 표시, 변경(기존
 // AdmissionActiveYearSummary, 안 건드림)과 엑셀 일괄 왕복 패널(신규
@@ -107,7 +102,7 @@ export function AdmissionListSummary({
 }: AdmissionListSummaryProps) {
   return (
     <>
-      <AdmissionActiveYearSummary rows={rows} />
+      <AdmissionActiveYearSummary />
       <AdmissionBulkXlsxPanel rows={rows} onReload={onReload} />
     </>
   );
@@ -119,9 +114,24 @@ const activeYearQuery = queryOptions({
     api.get("admin/admission/active-year", { signal }).json(activeYearSchema),
 });
 
-function AdmissionActiveYearSummary({
-  rows,
-}: Pick<AdmissionListSummaryProps, "rows">) {
+// 키를 섹션 밑에 둬서 저장, 삭제, 엑셀 적용 뒤 목록과 함께 다시 센다.
+const guidelinesCount = (year?: number) =>
+  queryOptions({
+    queryKey: [
+      ...sectionKeys.section("admissionGuidelines"),
+      "count",
+      year ?? "all",
+    ],
+    queryFn: ({ signal }) =>
+      api
+        .get("admin/admission/guidelines/count", {
+          searchParams: year === undefined ? {} : { year },
+          signal,
+        })
+        .json(guidelinesCountSchema),
+  });
+
+function AdmissionActiveYearSummary() {
   const queryClient = useQueryClient();
   const yearQuery = useQuery(activeYearQuery);
   const activeYear = yearQuery.data?.year ?? null;
@@ -155,10 +165,10 @@ function AdmissionActiveYearSummary({
   });
   const saving = save.isPending;
 
-  const activeYearCount = activeYear
-    ? (rows || []).filter((row) => Number(row.admission_year) === activeYear)
-        .length
-    : 0;
+  const activeYearCount = useQuery({
+    ...guidelinesCount(activeYear ?? undefined),
+    enabled: activeYear !== null,
+  }).data?.total;
 
   async function handleChangeYear() {
     const year = Number(draftYear);
@@ -168,9 +178,19 @@ function AdmissionActiveYearSummary({
       return;
     }
 
-    const matchCount = (rows || []).filter(
-      (row) => Number(row.admission_year) === year,
-    ).length;
+    let matchCount: number;
+    try {
+      ({ total: matchCount } = await queryClient.fetchQuery({
+        ...guidelinesCount(year),
+        staleTime: 0,
+      }));
+    } catch (error) {
+      reportAdminError(
+        "공개 연도 저장 실패",
+        error instanceof Error ? error : null,
+      );
+      return;
+    }
     if (matchCount === 0) {
       const proceed = await confirmAdmin({
         title: "그래도 지정하시겠습니까?",
@@ -198,7 +218,7 @@ function AdmissionActiveYearSummary({
             현재 공개 연도:{" "}
             <span className="text-blue-600">{activeYear}학년도</span>
             {" \u00B7 "}
-            {activeYearCount}개교
+            {activeYearCount ?? "-"}개교
           </>
         )}
       </div>

@@ -61,6 +61,21 @@ import { AdminChunkError } from "@/pages/admin/shared/adminErrors";
 import { SectionEditAccessProvider } from "@/pages/admin/shared/sectionEditAccess";
 
 const YEAR_PATH = "admin/admission/active-year";
+const GUIDELINES_COUNT_PATH = "admin/admission/guidelines/count";
+
+/** 연도 조회에는 year 를, 건수 조회에는 rows 를 센 값을 돌려준다 */
+function stubGuidelines(year: number, rows: Record<string, unknown>[] = []) {
+  mocks.get.mockImplementation(
+    (path: string, opts?: { searchParams?: { year?: number } }) => {
+      const wanted = opts?.searchParams?.year;
+      if (path !== GUIDELINES_COUNT_PATH) return reply({ year });
+      return reply({
+        total: rows.filter((r) => !wanted || r.admission_year === wanted)
+          .length,
+      });
+    },
+  );
+}
 
 /** ky 응답처럼 .json(schema)로 읽는 가짜 응답 */
 function reply(body: unknown) {
@@ -103,15 +118,8 @@ afterEach(() => {
 
 describe("공개 연도", () => {
   test("서버에서 읽은 연도와 해당 연도 학교 수를 보여 준다", async () => {
-    mocks.get.mockImplementation((path: string) =>
-      path === YEAR_PATH ? reply({ year: 2027 }) : fail(new Error(path)),
-    );
-    wrap(
-      <AdmissionListSummary
-        rows={[{ admission_year: 2027 }, { admission_year: 2026 }]}
-        onReload={vi.fn()}
-      />,
-    );
+    stubGuidelines(2027, [{ admission_year: 2027 }, { admission_year: 2026 }]);
+    wrap(<AdmissionListSummary rows={[]} onReload={vi.fn()} />);
     expect(
       screen.getByRole("status", { name: "공개 연도를 확인하는 중" }),
     ).toBeTruthy();
@@ -119,6 +127,24 @@ describe("공개 연도", () => {
     expect(
       (screen.getByLabelText("새 공개 연도") as HTMLInputElement).value,
     ).toBe("2027");
+    expect(await screen.findByText(/1개교/)).toBeTruthy();
+  });
+
+  test("데이터가 없는 연도는 서버에서 세어 확인을 받는다", async () => {
+    stubGuidelines(2027, [{ admission_year: 2027 }]);
+    mocks.confirmAdmin.mockResolvedValue(false);
+    wrap(<AdmissionListSummary rows={[]} onReload={vi.fn()} />);
+    await screen.findByText("2027학년도");
+    fireEvent.change(screen.getByLabelText("새 공개 연도"), {
+      target: { value: "2030" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "변경" }));
+    await waitFor(() => expect(mocks.confirmAdmin).toHaveBeenCalled());
+    expect(mocks.get).toHaveBeenCalledWith(
+      GUIDELINES_COUNT_PATH,
+      expect.objectContaining({ searchParams: { year: 2030 } }),
+    );
+    expect(mocks.put).not.toHaveBeenCalled();
   });
 
   test("404 NOT_FOUND면 미지정 문구를 보이고 입력은 비어 있으며 저장은 가능하다", async () => {
@@ -148,19 +174,16 @@ describe("공개 연도", () => {
 
   test("저장하면 PUT 후 다시 읽은 연도로 토스트를 띄운다", async () => {
     let year = 2026;
-    mocks.get.mockImplementation(() => reply({ year }));
+    mocks.get.mockImplementation((path: string) =>
+      reply(path === GUIDELINES_COUNT_PATH ? { total: 1 } : { year }),
+    );
     mocks.put.mockImplementation(
       (_p: string, opts: { json: { year: number } }) => {
         year = opts.json.year;
         return reply({ year });
       },
     );
-    wrap(
-      <AdmissionListSummary
-        rows={[{ admission_year: 2026 }, { admission_year: 2027 }]}
-        onReload={vi.fn()}
-      />,
-    );
+    wrap(<AdmissionListSummary rows={[]} onReload={vi.fn()} />);
     await screen.findByText("2026학년도");
     fireEvent.change(screen.getByLabelText("새 공개 연도"), {
       target: { value: "2027" },
@@ -176,19 +199,14 @@ describe("공개 연도", () => {
   });
 
   test("저장 실패는 reportAdminError로 알린다", async () => {
-    mocks.get.mockReturnValue(reply({ year: 2027 }));
+    stubGuidelines(2027, [{ admission_year: 2027 }]);
     const err = new ApiError({
       status: 400,
       code: "VALIDATION_FAILED",
       detail: "연도는 2000~2100 사이 정수로 입력해 주세요.",
     });
     mocks.put.mockReturnValue(fail(err));
-    wrap(
-      <AdmissionListSummary
-        rows={[{ admission_year: 2027 }]}
-        onReload={vi.fn()}
-      />,
-    );
+    wrap(<AdmissionListSummary rows={[]} onReload={vi.fn()} />);
     await screen.findByText("2027학년도");
     fireEvent.click(screen.getByRole("button", { name: "변경" }));
     await waitFor(() =>

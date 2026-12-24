@@ -43,6 +43,10 @@ export const resultsRowsQuery = z.object({
   fields: z.enum(["all", "id"]),
 });
 
+export const guidelinesCountQuery = z.object({
+  year: z.coerce.number().int().optional(),
+});
+
 /**
  * 행마다 규칙을 보고 첫 위반만 "n번째 행: 사유" 로 낸다(errors[0].message). 모든 행의 이슈를 싣지 않는다.
  * 행 값은 규칙을 통과한 입력 그대로다.
@@ -104,3 +108,4 @@ export const resultsBulkSchema = z.object({
   updated: z.number(),
 });
 export const guidelinesBulkSchema = z.object({ upserted: z.number() });
+export const guidelinesCountSchema = z.object({ total: z.number() });
