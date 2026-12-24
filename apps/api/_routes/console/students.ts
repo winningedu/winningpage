@@ -58,6 +58,13 @@ import {
 import { loadServiceProgress } from "#api/_lib/premium/serviceProgress.js";
 import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
 
+interface ProfileSummary {
+  name: string;
+  loginId: string | null;
+  joinedAt: string | null;
+  lastSeenAt: string | null;
+}
+
 type EnrollmentRow = Pick<
   Tables<"student_enrollments">,
   "student_id" | "grade" | "class_id" | "number" | "version"
@@ -121,17 +128,7 @@ async function loadFlagged(
 async function loadProfiles(
   admin: SupabaseClient,
   ids: string[],
-): Promise<
-  Map<
-    string,
-    {
-      name: string;
-      loginId: string | null;
-      joinedAt: string | null;
-      lastSeenAt: string | null;
-    }
-  >
-> {
+): Promise<Map<string, ProfileSummary>> {
   const chunks: string[][] = [];
   for (let i = 0; i < ids.length; i += PROFILE_CHUNK) {
     chunks.push(ids.slice(i, i + PROFILE_CHUNK));

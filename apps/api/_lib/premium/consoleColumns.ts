@@ -2,10 +2,10 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Tables } from "@winning/core/db/database.types.js";
+import type { ServiceKey } from "@winning/shared/console/students.js";
 import type { ServiceProgress } from "@winning/shared/premium/serviceProgress.js";
 import { readAll } from "#api/_lib/console/directory.js";
 import { readByStudentChunks } from "#api/_lib/console/extraClasses.js";
-import type { ServiceKey } from "#api/_lib/console/types.js";
 import { premiumDday } from "#api/_lib/premium/dday.js";
 
 type Progress = Map<string, Record<ServiceKey, ServiceProgress>>;

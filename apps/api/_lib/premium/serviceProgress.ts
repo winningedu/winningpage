@@ -3,32 +3,34 @@
 // 완료 상태가 기록에 없는 서비스는 학습진단은 리포트가 있음, 목표관리는 목표 설정이 끝남(active, paused)을 완료로 본다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { ServiceKey } from "@winning/shared/console/students.js";
 import type { ServiceProgress } from "@winning/shared/premium/serviceProgress.js";
 import { readAll } from "#api/_lib/console/directory.js";
 import { readByStudentChunks } from "#api/_lib/console/extraClasses.js";
-import type { ServiceKey } from "#api/_lib/console/types.js";
 
-interface ProgressRow {
+interface ProgressRecord {
   profile_id: string;
   status?: string;
   issued_at?: string | null;
   survey_saved_at?: string | null;
 }
 
-type Judge = (row: ProgressRow) => ServiceProgress;
+type Judge = (row: ProgressRecord) => ServiceProgress;
+
+interface ProgressSource {
+  key: ServiceKey;
+  table: string;
+  columns: string;
+  orderBy: string;
+  judge: Judge;
+}
 
 const session: Judge = (row) => {
   if (row.status === "completed") return "done";
   return row.status === "in_progress" ? "in_progress" : "not_started";
 };
 
-const SOURCES: {
-  key: ServiceKey;
-  table: string;
-  columns: string;
-  orderBy: string;
-  judge: Judge;
-}[] = [
+const SOURCES: ProgressSource[] = [
   {
     key: "diagnosis",
     table: "diagnosis_attempts",
@@ -101,7 +103,7 @@ export async function loadServiceProgress(
   await Promise.all(
     SOURCES.map(async ({ key, table, columns, orderBy, judge }) => {
       const rows = await readByStudentChunks(studentIds, (chunk) =>
-        readAll<ProgressRow>(
+        readAll<ProgressRecord>(
           admin,
           table,
           columns,
