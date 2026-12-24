@@ -11,10 +11,12 @@ import {
 import SessionKickGuard from "@/components/SessionKickGuard";
 import SiteLayout from "@/components/SiteLayout";
 import VersionUpdateGate from "@/components/VersionUpdateGate";
+import { site } from "@/config/site";
 import { ToastProvider } from "@/context/ToastContext";
 import { queryClient } from "@/lib/queryClient";
 import { scrollbarsOptions } from "@/lib/scrollbarOptions";
 import { versionChecker } from "@/lib/version/runningVersion";
+import { toPremiumRoutes } from "@/premium/routes";
 import adminRoutes from "@/routes/adminRoutes";
 import admissionRoutes from "@/routes/admissionRoutes";
 import alimtalkLinkRoutes from "@/routes/alimtalkLinkRoutes";
@@ -87,7 +89,7 @@ function RootLayout() {
   );
 }
 
-const routes: RouteObject[] = [
+export const allRoutes: RouteObject[] = [
   {
     Component: RootLayout,
     children: [
@@ -139,6 +141,10 @@ const routes: RouteObject[] = [
     ],
   },
 ];
+
+export const routes = site.features.premiumSite
+  ? toPremiumRoutes(allRoutes)
+  : allRoutes;
 
 // middleware(가드 3종의 판정 로직, apps/web/src/lib/routeMiddleware.ts)는 v8부터 기본
 // 활성화라 future.v8_middleware 옵션 자체가 사라졌다(react-router 8.3.0, 2026-08-15 범프).
