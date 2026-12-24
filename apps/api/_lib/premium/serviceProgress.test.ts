@@ -6,11 +6,14 @@ import {
   createKitState,
   matchRows,
 } from "#api/_lib/console/consoleTestKit.js";
-import { loadServiceProgress } from "#api/_lib/premium/serviceProgress.js";
+import {
+  loadCompletedReports,
+  loadServiceProgress,
+} from "#api/_lib/premium/serviceProgress.js";
 
 type Rows = Record<string, unknown>[];
 
-const load = (tables: Record<string, Rows>, ids: string[]) => {
+const fakeAdmin = (tables: Record<string, Rows>) => {
   const state = createKitState();
   for (const name of [
     "diagnosis_attempts",
@@ -24,8 +27,11 @@ const load = (tables: Record<string, Rows>, ids: string[]) => {
   ]) {
     state.rows[name] = (f) => matchRows(tables[name] ?? [], f);
   }
-  return loadServiceProgress(createFakeAdmin(state) as never, ids);
+  return createFakeAdmin(state) as never;
 };
+
+const load = (tables: Record<string, Rows>, ids: string[]) =>
+  loadServiceProgress(fakeAdmin(tables), ids);
 
 const all = (value: string) => ({
   diagnosis: value,
@@ -111,5 +117,85 @@ describe("loadServiceProgress", () => {
     );
 
     expect(progress.get("s1")?.growth).toBe("done");
+  });
+});
+
+describe("loadCompletedReports", () => {
+  const day = (d: number) => `2026-03-0${d}T00:00:00Z`;
+
+  test("lists only finished records, newest first, with the id of each viewer", async () => {
+    const reports = await loadCompletedReports(
+      fakeAdmin({
+        diagnosis_attempts: [{ id: "a0", profile_id: "s1" }],
+        diagnosis_reports: [
+          { attempt_id: "d1", profile_id: "s1", created_at: day(1) },
+        ],
+        goal_students: [
+          {
+            profile_id: "s1",
+            status: "active",
+            created_at: day(1),
+            onboarded_at: day(2),
+          },
+        ],
+        growth_reports: [
+          {
+            id: "g1",
+            profile_id: "s1",
+            status: "archived",
+            created_at: day(1),
+            issued_at: day(3),
+          },
+        ],
+        performance_sessions: [
+          {
+            id: "p1",
+            profile_id: "s1",
+            status: "completed",
+            created_at: day(1),
+            updated_at: day(4),
+          },
+          {
+            id: "p2",
+            profile_id: "s1",
+            status: "in_progress",
+            created_at: day(1),
+            updated_at: day(9),
+          },
+        ],
+        selfeval_sessions: [
+          {
+            id: "e1",
+            profile_id: "s1",
+            status: "completed",
+            created_at: day(1),
+            updated_at: day(8),
+            completed_at: day(5),
+          },
+        ],
+        inquiry_sessions: [
+          {
+            id: "i1",
+            profile_id: "s1",
+            status: "completed",
+            created_at: day(1),
+            updated_at: day(6),
+            completed_at: null,
+          },
+        ],
+      }),
+      "s1",
+    );
+
+    expect(
+      reports.map(({ service, id, completedAt }) => [service, id, completedAt]),
+    ).toEqual([
+      ["inquiry", "i1", day(6)],
+      ["selfeval", "e1", day(5)],
+      ["performance", "p1", day(4)],
+      ["growth", "g1", day(3)],
+      ["goal", null, day(2)],
+      ["diagnosis", "d1", day(1)],
+    ]);
   });
 });
