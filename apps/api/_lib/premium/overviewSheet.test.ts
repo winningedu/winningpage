@@ -152,10 +152,15 @@ describe("buildOverviewSheet", () => {
     expect((await build({ kind: "parent", parentId: "p1" })).dday).toBeNull();
   });
 
-  test("선택 동의가 있는 계약 학부모에게는 학생과 같은 항목을 준다", async () => {
+  test("선택 동의가 있는 계약 학부모에게는 아이디를 뺀 학생과 같은 항목을 준다", async () => {
     const sheet = await build({ kind: "parent", parentId: "p1" });
 
-    expect(sheet).toEqual(await build({ kind: "student" }));
+    const own = await build({ kind: "student" });
+    expect(own.student.loginId).toBe("sky01");
+    expect(sheet).toEqual({
+      ...own,
+      student: { ...own.student, loginId: null },
+    });
     expect(spans[0]).toMatchObject({ p_parent: "p1", p_student: "s1" });
   });
 

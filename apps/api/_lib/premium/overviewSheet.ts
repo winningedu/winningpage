@@ -103,8 +103,7 @@ async function loadDday(
 
 async function loadStudent(
   admin: SupabaseClient,
-  studentId: string,
-  tenantId: string,
+  { studentId, tenantId, viewer }: Required<OverviewInput>,
 ): Promise<OverviewSheet["student"]> {
   const { schoolYear } = await loadTenant(admin, tenantId);
   const [[profile], [enrollment]] = await Promise.all([
@@ -121,7 +120,8 @@ async function loadStudent(
   ]);
   return {
     name: profile?.name ?? "",
-    loginId: profile?.username ?? null,
+    // 아이디는 이메일일 수 있어 학부모에게는 주지 않는다.
+    loginId: viewer.kind === "parent" ? null : (profile?.username ?? null),
     grade: enrollment?.grade ?? null,
   };
 }
@@ -160,7 +160,7 @@ export async function buildOverviewSheet(
   const { studentId, now } = request;
   // 진행은 모든 기록으로 만들어 처음부터, 공부시간은 최근 기록만 읽어 최근 구간으로 판정한다.
   const [student, dday, showsProgress, showsStudyTime] = await Promise.all([
-    loadStudent(admin, studentId, request.tenantId),
+    loadStudent(admin, request),
     loadDday(admin, request),
     canShow(admin, request, new Date(0)),
     canShow(
