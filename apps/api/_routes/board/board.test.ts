@@ -131,9 +131,21 @@ describe("POST /api/board/view", () => {
 
   test("uuid 가 아닌 id 와 허용 밖 source 는 400", async () => {
     expect((await post(GOOD, { source: "notices", id: "7" })).status).toBe(400);
-    expect((await post(GOOD, { source: "galleries", id: ID })).status).toBe(
-      400,
-    );
+    expect((await post(GOOD, { source: "profiles", id: ID })).status).toBe(400);
+  });
+
+  test("BRD-002 교육칼럼 조회도 센다", async () => {
+    const viewer = createRecordingDb({});
+    state.viewer = viewer.client;
+    const { status } = await post(GOOD, { source: "galleries", id: ID });
+    expect(status).toBe(200);
+    expect(viewer.rpcCalls[0]?.args).toMatchObject({ p_source: "galleries" });
+  });
+
+  test("교육칼럼은 목록 source 가 아니다", async () => {
+    const { status } = await get("/api/board/rows?source=galleries");
+    expect(status).toBe(400);
+    expect(queries).toHaveLength(0);
   });
 });
 

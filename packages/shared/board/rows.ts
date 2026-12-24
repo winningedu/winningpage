@@ -1,4 +1,4 @@
-// 게시판(회사소식, 공지사항) 목록과 조회수 계약. 두 테이블 모두 읽기 정책이 활성 행만 anon 에 준다.
+// 게시판(회사소식, 공지사항) 목록 계약과 조회수(교육칼럼 포함) 계약. 읽기 정책은 활성 행만 anon 에 준다.
 // 행 타입은 아래 zod 스키마에서 나온다.
 
 import { z } from "zod";
@@ -27,7 +27,7 @@ export const boardRowsResponse = z.object({
 
 /** POST /api/board/view. 보는 사람의 시간대는 X-Time-Zone 헤더가 맡는다. */
 export const boardViewBody = z.object({
-  source: z.enum(BOARD_TABLES),
+  source: z.enum([...BOARD_TABLES, "galleries"]),
   id: z.uuid(),
 });
 
