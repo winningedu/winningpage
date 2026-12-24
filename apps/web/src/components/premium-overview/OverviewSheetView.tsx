@@ -13,7 +13,7 @@ interface OverviewSheetViewProps {
   /** 콘솔만 넘긴다. */
   onCheckProgress?: (service: ServiceKey) => void;
   /** 학생이 쓰는 3종 줄에 더할 버튼. 담임 컨설턴트만 넘긴다. */
-  renderEntry?: (service: ServiceKey) => ReactNode;
+  renderEntry?: ((service: ServiceKey) => ReactNode) | undefined;
 }
 
 const PROGRESS_LABEL = {
