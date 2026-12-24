@@ -119,6 +119,15 @@ describe("프리미엄 학생종합현황표 화면", () => {
     expect(screen.queryByRole("link", { name: "자료함" })).toBeNull();
   });
 
+  it("일부 구간만 받은 학부모에게는 받은 것만 보이고 이유를 적지 않는다", async () => {
+    state.memberType = "parent";
+    answer = sheet({ progress: undefined });
+    renderScreen();
+    expect(await screen.findByRole("link", { name: "자료함" })).toBeVisible();
+    expect(screen.queryByText("서비스 진행")).toBeNull();
+    expect(screen.queryByText(NO_CONSENT)).toBeNull();
+  });
+
   it("거절되면 서버의 문구를 보인다", async () => {
     mocks.get.mockImplementation(() => {
       throw new ApiError({

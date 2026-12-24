@@ -29,9 +29,11 @@ function Sheet({ parentOfId }: { parentOfId?: string }) {
                 : MATERIALS_PATH
             }
           />
-          {!sheet.progress && (
-            <p>학습 기록은 학생의 선택 동의가 있을 때 볼 수 있어요</p>
-          )}
+          {!sheet.progress &&
+            sheet.studyTime === undefined &&
+            !sheet.materials && (
+              <p>학습 기록은 학생의 선택 동의가 있을 때 볼 수 있어요</p>
+            )}
         </div>
       )}
     </RecordView>
