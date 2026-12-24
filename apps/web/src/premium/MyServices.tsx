@@ -17,15 +17,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useAuth } from "@/context/AuthProvider";
 import { ApiError } from "@/lib/http/client";
-import { classifyMember } from "@/lib/memberAccess";
-import { useMyProfile } from "@/lib/mypage/hooks";
 import { SERVICE_NAMES } from "@/lib/serviceNames";
 import { usePremiumMyServices, useRequestConsult } from "@/premium/api";
 import ByChild from "@/premium/ByChild";
 import RecordView from "@/premium/RecordView";
 import { reportPath } from "@/premium/reportPath";
+import { useViewer } from "@/premium/useViewer";
 
 const CARD_CLASS = "rounded-[1.25rem] bg-white p-5 shadow-sm";
 
@@ -234,14 +232,7 @@ function Records({ parentOfId }: { parentOfId?: string }) {
 }
 
 export default function MyServices() {
-  const { session } = useAuth();
-  const { data: profile, isError } = useMyProfile(!!session?.user.id);
-  const isParent =
-    !!profile &&
-    classifyMember({
-      role: profile.role,
-      memberType: profile.member_type,
-    }) === "parent";
+  const { profile, isError, isParent } = useViewer();
 
   return (
     <main className="min-h-screen bg-[#f6f8fb] pt-16">
