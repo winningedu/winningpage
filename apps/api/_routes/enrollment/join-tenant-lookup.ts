@@ -13,7 +13,7 @@ import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
+import { siteConfigOrClosed } from "#api/_lib/site.js";
 
 const guard = user({
   unhandledMessage: "소속코드를 확인하지 못했어요.",
@@ -24,7 +24,7 @@ const guard = user({
 export const enrollmentJoinTenantLookup = userFactory
   .createApp()
   .post("/", guard, validate("json", joinTenantLookupBody), async (c) => {
-    if (!isSchoolmentorSite()) {
+    if (!siteConfigOrClosed().features.catchAllTenant) {
       throw new ProblemError(404, "찾을 수 없어요.", "NOT_FOUND");
     }
     const studentId = c.var.user.id;

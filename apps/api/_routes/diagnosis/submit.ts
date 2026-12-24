@@ -19,7 +19,6 @@ import {
   scoreDiagnosisV3,
   validateAnswers,
 } from "@winning/core/diagnosis-v3/index.js";
-import { SITES } from "@winning/core/sites/sites.js";
 import { ymdIn } from "@winning/core/time/day.js";
 import { isValidTimeZone } from "@winning/core/time/zone.js";
 import {
@@ -35,7 +34,7 @@ import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
+import { siteConfigOrClosed } from "#api/_lib/site.js";
 import { readChargedBasis } from "#api/_lib/usageBasis.js";
 
 const UUID_RE =
@@ -185,8 +184,7 @@ export const diagnosisSubmit = userFactory
         : null,
       studentName: name.length > 0 ? name : null,
       // a site with callmentor closed never ranks CALL (customer answer: fill with the next rank)
-      excludedServices: SITES[isSchoolmentorSite() ? "schoolmentor" : "winning"]
-        .features.callmentor
+      excludedServices: siteConfigOrClosed().features.callmentor
         ? []
         : ["CALL"],
     };

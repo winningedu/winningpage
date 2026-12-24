@@ -60,7 +60,7 @@ import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
+import { siteConfigOrClosed } from "#api/_lib/site.js";
 import { tenantReasonExtra } from "#api/_lib/tenantUsage.js";
 import type { UserEnv } from "#api/_lib/types.js";
 
@@ -514,18 +514,18 @@ async function handlePost(
   // "오늘의 공부 기록" 페이지(#26, studyHours를 아예 입력받지 않는다)가
   // existing?.study_hours만 보고, 타이머만 쓰고 카드에서 수기 입력을 한 번도 안 한
   // 학생은 항상 0으로 떨어져 아래 no_study_time 게이트에 막힌다.
-  // 사 #49 — 스쿨멘토는 0을 허용하므로, 타이머 병합(max)이 삼켜 버리는 음수 입력을 먼저 막는다.
-  if (isSchoolmentorSite() && studyHoursInput < 0) {
+  // 0시간 기록을 받으면 타이머 병합(max)이 삼켜 버리는 음수 입력을 먼저 막는다(사 #49).
+  const { goalZeroHourRecord } = siteConfigOrClosed().features;
+  if (goalZeroHourRecord && studyHoursInput < 0) {
     return goalFail(c, 400, { reason: "no_study_time" });
   }
   studyHoursInput = mergeStudyHoursWithTimer(studyHoursInput, timerHours);
 
-  // 사 #49 — 스쿨멘토는 공부하지 않은 날도 0시간으로 저장한다(결정 107-15). 위닝은 기존대로 막는다.
-  const allowZeroHours = isSchoolmentorSite();
+  // 0시간 기록을 받으면 공부하지 않은 날도 0시간으로 저장하고, 아니면 0시간을 막는다(사 #49, 결정 107-15).
   if (
     !Number.isFinite(studyHoursInput) ||
     studyHoursInput < 0 ||
-    (studyHoursInput === 0 && !allowZeroHours) ||
+    (studyHoursInput === 0 && !goalZeroHourRecord) ||
     studyHoursInput > STUDY_HOURS_MAX
   ) {
     return goalFail(c, 400, { reason: "no_study_time" });
@@ -549,7 +549,7 @@ async function handlePost(
   // 0시간 기록은 확률을 올리지 않는다(사 #49). bonusV2 는 목표 0인 날을 100% 달성으로
   // 보므로 계산에 맡기지 않고 전부 0으로 고정한다.
   const delta =
-    allowZeroHours && studyHours === 0
+    goalZeroHourRecord && studyHours === 0
       ? {
           idealSusiBonus: 0,
           idealJungsiBonus: 0,

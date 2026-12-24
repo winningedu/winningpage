@@ -147,19 +147,19 @@ listed here should be considered bugs"_). 계산 모듈과 원본이 다르게 �
 
 ### `primitives.js`
 
-| 위치       | 내용                                                                                                                                                                                  |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `:22-24`   | `round1` 은 `toNum` 과 달리 방어가 없다. `Number(v\|\|0)` 라 0·''·false·null·undefined·NaN 은 전부 0, -0 도 0 으로 접히지만, 숫자 아닌 문자열('abc')·객체는 NaN 이 그대로 흘러나간다. |
-| `:34-35`   | `clampProb` 은 `round1` 이 NaN 을 반환하면(예: `clampProb('abc')`) `Math.max/min` 도 NaN 을 통과시켜 결과가 NaN 이 된다 — 반환값이 항상 `[0,100]` 은 아니다.                          |
-| `:41-42`   | `getSchoolCutType`: `'자사고'`·`'영재고'` 같은 단일 문자열은 매칭되지 않는다. 정확히 `'특목,자사,영재고'` 또는 `'특목고'` 두 리터럴만 special.                                        |
-| `:52-53`   | `getRemainingNaesin`: fallback 은 `Number()` 로만 변환하고 `Math.max(0, ...)` 클램프를 거치지 않는다. 음수·NaN 이 그대로 반환될 수 있다.                                              |
-| `:68-69`   | `getRemainingNaesin` 표: 고3 1학기 기말 / 2학기 중간 / 2학기 기말이 전부 순번 10 으로 같다 — 셋 다 남은 회차 0.                                                                       |
-| `:81`      | `getRemainingMogo` 도 fallback 클램프가 없다(위와 동일 패턴).                                                                                                                         |
-| `:86-87`   | `getRemainingMogo` 표: 고1·고2 는 5모·7모 항목이 없고 고3 만 갖는다. 미매칭 키는 "남은 회차 0" 으로 떨어져 중·초 학생과 구분되지 않는다.                                              |
-| `:118`     | `calcNaesinProb`: `currentGrade` 또는 `targetCut` 이 0 이면(falsy) 확률 0 — "등급 0" 은 표현 불가능하다.                                                                              |
-| `:135-136` | `calcNaesinProb`: `totalExams` 가 0 이면 `ratio` 가 Infinity 가 되어 `factor` 가 ±Infinity 로 발산한다. 방어 없음.                                                                    |
-| `:138-140` | `calcNaesinProb`: 우세 갈래는 남은 시험이 많을수록 확률이 깎인다. `remainExams > totalExams` 면 우세 갈래는 factor 가 0.55 아래로, 열세 갈래는 1.0 위로 벗어난다.                     |
-| `:166-168` | `applyPreHighGradePenalty`: 페널티 0 인 고교생도 `[1,9]` 클램프를 거친다. `schoolType==='중학교'` 면 `grade==='고1'` 이어도 페널티 0.30 이 붙는다(학년 매칭이 없을 때 학교급 폴백).   |
+| 위치       | 내용                                                                                                                                                                                            |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `:22-24`   | `round1` 은 `toNum` 과 달리 방어가 없다. `Number(v\|\|0)` 라 0·''·false·null·undefined·NaN 은 전부 0, -0 도 0 으로 접히지만, 숫자 아닌 문자열('abc')·객체는 NaN 이 그대로 흘러나간다.           |
+| `:34-35`   | `clampProb` 은 `round1` 이 NaN 을 반환하면(예: `clampProb('abc')`) `Math.max/min` 도 NaN 을 통과시켜 결과가 NaN 이 된다 — 반환값이 항상 `[0,100]` 은 아니다.                                    |
+| `:41-42`   | `getSchoolCutType`: `'자사고'`·`'영재고'` 같은 단일 문자열은 매칭되지 않는다. 정확히 `'특목,자사,영재고'` 또는 `'특목고'` 두 리터럴만 special.                                                  |
+| `:52-53`   | `getRemainingNaesin`: fallback 은 `Number()` 로만 변환하고 `Math.max(0, ...)` 클램프를 거치지 않는다. 음수·NaN 이 그대로 반환될 수 있다.                                                        |
+| `:68-69`   | `getRemainingNaesin` 표: 고3 1학기 기말 / 2학기 중간 / 2학기 기말이 전부 순번 10 으로 같다 — 셋 다 남은 회차 0.                                                                                 |
+| `:81`      | `getRemainingMogo` 도 fallback 클램프가 없다(위와 동일 패턴).                                                                                                                                   |
+| `:86-87`   | `getRemainingMogo` 표: 고1·고2 는 5모·7모 항목이 없고 고3 만 갖는다. 미매칭 키는 "남은 회차 0" 으로 떨어져 중·초 학생과 구분되지 않는다.                                                        |
+| `:118`     | `calcNaesinProb`: `currentGrade` 또는 `targetCut` 이 0 이면(falsy) 확률 0 — "등급 0" 은 표현 불가능하다.                                                                                        |
+| `:135-136` | `calcNaesinProb`: `totalExams` 가 0 이면 `ratio` 가 Infinity 가 되어 `factor` 가 ±Infinity 로 발산한다. 방어 없음.                                                                              |
+| `:138-140` | `calcNaesinProb`: 우세 갈래는 남은 시험이 많을수록 확률이 깎인다. `remainExams > totalExams` 면 우세 갈래는 factor 가 0.55 아래로, 열세 갈래는 1.0 위로 벗어난다. 의도적 유지(2026-12-24 결정). |
+| `:166-168` | `applyPreHighGradePenalty`: 페널티 0 인 고교생도 `[1,9]` 클램프를 거친다. `schoolType==='중학교'` 면 `grade==='고1'` 이어도 페널티 0.30 이 붙는다(학년 매칭이 없을 때 학교급 폴백).             |
 
 ### `jeongsi.js`
 

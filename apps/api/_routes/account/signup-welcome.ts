@@ -58,7 +58,7 @@ import { publicRoute } from "#api/_lib/hono/public.js";
 import { nodeHeaders } from "#api/_lib/hono/request.js";
 import { sendAndLog } from "#api/_lib/messaging/alimtalkSend.js";
 import { getBearerToken } from "#api/_lib/serviceAccess.js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
+import { siteConfigOrClosed } from "#api/_lib/site.js";
 
 type Reply = z.output<typeof signupWelcomeResponseSchema>;
 
@@ -81,7 +81,7 @@ const guard = publicRoute({
 export const signupWelcome = publicFactory
   .createApp()
   .post("/", guard, async (c) => {
-    if (isSchoolmentorSite()) {
+    if (!siteConfigOrClosed().features.coupons) {
       return c.json({
         skipped: true,
         reason: "schoolmentor",

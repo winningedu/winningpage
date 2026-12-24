@@ -1,4 +1,5 @@
 import { GRADE_PERCENTILE } from "@winning/core/goal/calc/jeongsi.js";
+import { middleScoreToFive } from "@winning/core/goal/calc/middleScoreToFive.js";
 import { describe, expect, it } from "vitest";
 import {
   buildGoalDirectionReport,
@@ -319,5 +320,82 @@ describe("buildGoalDirectionReport — 통합", () => {
     expect(payload.subjectReports.every((s) => s.status === "입력 대기")).toBe(
       true,
     );
+  });
+});
+
+describe("원점수 기록의 내신 리포트는 새 표의 5등급 값이다", () => {
+  const entry = {
+    unit: "raw" as const,
+    value: 80.1,
+    subjects: {
+      korean: 80,
+      math: 90.5,
+      english: 70,
+      social_history: 95,
+      science: 80,
+      history: 70,
+    },
+  };
+
+  it("사회와 역사는 바꾼 등급을 평균하고 전체 평균은 평균 원점수를 바꾼다", () => {
+    const { payload } = buildGoalDirectionReport({
+      kind: "naesin",
+      sourceType: "naesin",
+      sourceLabel: "중2 1학기 중간",
+      grade: "중2",
+      legacyEntry: entry,
+    });
+    expect(payload.scaleMax).toBe(5);
+    expect(payload.overallAverage).toBe(middleScoreToFive(80.1));
+    expect(
+      payload.subjectAverage.map((item) => [item.key, item.grade]),
+    ).toEqual([
+      ["korean", middleScoreToFive(80)],
+      ["math", middleScoreToFive(90.5)],
+      ["english", middleScoreToFive(70)],
+      ["social_history", 2.75],
+      ["science", middleScoreToFive(80)],
+    ]);
+  });
+
+  const build = (
+    legacyEntry: Parameters<typeof buildGoalDirectionReport>[0]["legacyEntry"],
+  ) =>
+    buildGoalDirectionReport({
+      kind: "naesin",
+      sourceType: "naesin",
+      sourceLabel: "중2 1학기 중간",
+      grade: "중2",
+      legacyEntry,
+    }).payload.subjectReports;
+
+  it("과목 카드에 원점수를 남기고 사회와 역사는 소수 첫째 자리 평균 점수다", () => {
+    const reports = build({
+      ...entry,
+      subjects: { ...entry.subjects, history: 70.5 },
+    });
+    expect(reports.map((item) => [item.key, item.score])).toEqual([
+      ["korean", 80],
+      ["math", 90.5],
+      ["english", 70],
+      ["social_history", 82.8],
+      ["science", 80],
+    ]);
+  });
+
+  it("점수가 없는 과목에는 점수 칸을 두지 않는다", () => {
+    const [korean, math] = build({
+      unit: "raw",
+      value: 80,
+      subjects: { korean: 80 },
+    });
+    expect(korean?.score).toBe(80);
+    expect(math).not.toHaveProperty("score");
+  });
+
+  it("등급 기록의 카드에는 점수 칸이 없다", () => {
+    for (const item of build({ value: 2, subjects: { korean: 2 } })) {
+      expect(item).not.toHaveProperty("score");
+    }
   });
 });

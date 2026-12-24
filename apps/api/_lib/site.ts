@@ -1,10 +1,11 @@
 // 배포 사이트 식별 — 같은 repo를 Vercel 프로젝트 2개(위닝에듀/스쿨멘토)로
 // 배포하고, 서버측 정체성은 env `SITE`로 구분한다(프론트 쪽은 `VITE_SITE`,
-// 별도). 아직 호출부 없음(뼈대) — signup_enabled 등 사이트별 분기가 붙을 때
-// 여기 getSiteKey()를 쓴다. 폴백 없음 — 값이 두 사이트 중 하나가 아니면
+// 별도). 사이트마다 다른 값은 packages/core/sites/sites.ts 에 두고, 서버는 아래
+// siteConfig() 나 siteConfigOrClosed() 로 읽는다. getSiteKey() 는 폴백 없음 — 값이 두 사이트 중 하나가 아니면
 // 즉시 에러로 죽는다(잘못된 배포 설정으로 조용히 잘못된 사이트처럼 동작하는
 // 것보다 낫다).
 
+import { SITES } from "@winning/core/sites/sites.js";
 import { getEnv } from "#api/_lib/supabaseAdmin.js";
 
 export type SiteKey = "winning" | "schoolmentor";
@@ -25,4 +26,17 @@ export function getSiteKey(): SiteKey {
 // "schoolmentor 로 명시된 때만 열림"으로 본다(폴백으로 여는 것이 아니라 닫는 쪽이다).
 export function isSchoolmentorSite(): boolean {
   return getEnv("SITE") === "schoolmentor";
+}
+
+/** 이 배포의 사이트 값. SITE 가 두 사이트 중 하나가 아니면 던진다. */
+export function siteConfig() {
+  return SITES[getSiteKey()];
+}
+
+/**
+ * 던지지 않고 읽는 사이트 값. isSchoolmentorSite() 와 같은 기준이라 SITE 가
+ * "schoolmentor" 가 아니면 위닝 값이다(스쿨멘토 전용 동작은 닫힌다).
+ */
+export function siteConfigOrClosed() {
+  return SITES[isSchoolmentorSite() ? "schoolmentor" : "winning"];
 }

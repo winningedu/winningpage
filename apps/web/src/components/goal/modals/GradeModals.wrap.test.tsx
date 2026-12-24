@@ -15,6 +15,7 @@ describe("성적 추가 모달 서버 오류 줄바꿈", () => {
         onClose={vi.fn()}
         onSubmit={async () => ({ ok: false, detail: LONG })}
         timeZone="Asia/Seoul"
+        isMiddle={false}
         initialEntry={{
           term: "1학기",
           enteredAt: "2026-12-01",

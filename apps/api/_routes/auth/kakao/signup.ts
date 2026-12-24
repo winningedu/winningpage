@@ -37,10 +37,7 @@ import { publicRoute } from "#api/_lib/hono/public.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { KAKAO_PROOF_CODE_HASH } from "#api/_lib/phoneCode.js";
 import { completeSignupProfile } from "#api/_lib/signup/completeProfile.js";
-import {
-  assertSchoolmentorSite,
-  requireClientIp,
-} from "#api/_lib/signup/gate.js";
+import { assertSchoolSignup, requireClientIp } from "#api/_lib/signup/gate.js";
 import {
   assertStudentEmail,
   signUpSchoolStudent,
@@ -263,7 +260,7 @@ export const signup = publicFactory
     }
     const timeZone = c.var.timeZone;
     if (!timeZone) throw new TimeZoneRequiredError();
-    if (body.kind === "school-student") assertSchoolmentorSite();
+    if (body.kind === "school-student") assertSchoolSignup();
     const ip = requireClientIp(c);
     const db = c.var.supabaseAdmin();
 

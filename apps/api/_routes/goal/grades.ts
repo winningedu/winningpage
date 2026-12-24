@@ -47,6 +47,7 @@
 // ── 게이트 규약(house style) ─────────────────────────────────────────────
 // 405 → 401 → (조회 200 {allowed:false} / 쓰기 403 PAID_MESSAGE) → 검증 → 처리 → 500.
 
+import { isMiddleStudent } from "@winning/core/goal/calc/index.js";
 import { isRecord } from "@winning/shared/common/isRecord.js";
 import {
   type GoalGradeRecord,
@@ -56,6 +57,7 @@ import {
   type gradesListResponse,
   gradeUpdateBody,
   type gradeWriteResponse,
+  MIDDLE_NAESIN_SUBJECT_KEYS,
 } from "@winning/shared/goal/grades.js";
 import type { Context } from "hono";
 import type { z } from "zod";
@@ -81,6 +83,7 @@ interface GradeRecordInput {
   examDate?: string;
   enteredAt?: string;
   recordedAt?: string;
+  unit?: "raw" | "grade";
 }
 
 // apps/api/_lib/goal/repo.ts(.js, Stage3 대상)의 openGoalSession 반환 shape은 JSDoc으로만 선언돼
@@ -105,6 +108,7 @@ const NAESIN_SUBJECT_KEYS = [
 const MOCK_SUBJECT_KEYS = ["korean", "math", "english", "tam1", "tam2"];
 
 const GRADE_DOMAIN = { min: 1, max: 9 };
+const RAW_DOMAIN = { min: 0, max: 100 };
 const PERCENTILE_DOMAIN = { min: 0, max: 100 };
 
 const TERM_MAX_LENGTH = 100;
@@ -147,11 +151,25 @@ function fail(status: number, detail: string) {
   return { status, body: { detail } };
 }
 
+// 중학생 원점수 한 칸: 0~100, 소수 첫째 자리까지. 빈 문자열은 0 으로 읽히므로 따로 막는다.
+function isRawScore(raw: unknown) {
+  if (String(raw).trim() === "" || !isInDomain(raw, RAW_DOMAIN)) return false;
+  return Math.round(Number(raw) * 10) / 10 === Number(raw);
+}
+
 /**
  * 공통 바디 검증 — term(회차 라벨) · 날짜 · 과목(내신 6과목군 / 모의고사 5과목).
  * naesin 은 1~9 등급, mock 은 0~100 백분위 도메인만 다르다(시안 실측, 위 헤더 주석 참고).
  */
-export function validateEntry(entry: unknown, type: "naesin" | "mock") {
+export function validateEntry(
+  entry: unknown,
+  type: "naesin" | "mock",
+  isMiddle = false,
+  isRaw = isMiddle && type === "naesin",
+) {
+  // 모의고사는 고1~고3만 쌓는다(원본도 고등학생에게만 추가 버튼을 보인다).
+  if (isMiddle && type === "mock")
+    return { error: fail(400, "중학생은 모의고사 성적을 추가할 수 없어요.") };
   if (!isRecord(entry))
     return { error: fail(400, "성적 입력이 올바르지 않습니다.") };
 
@@ -174,15 +192,22 @@ export function validateEntry(entry: unknown, type: "naesin" | "mock") {
 
   const domain = type === "naesin" ? GRADE_DOMAIN : PERCENTILE_DOMAIN;
   const domainLabel = type === "naesin" ? "1~9 등급" : "0~100 백분위";
-  const subjectKeys =
-    type === "naesin" ? NAESIN_SUBJECT_KEYS : MOCK_SUBJECT_KEYS;
+  let subjectKeys: readonly string[] = MOCK_SUBJECT_KEYS;
+  if (type === "naesin") {
+    subjectKeys = isRaw ? MIDDLE_NAESIN_SUBJECT_KEYS : NAESIN_SUBJECT_KEYS;
+  }
 
   const subjects: Record<string, number> = {};
   for (const key of subjectKeys) {
     const raw = entry.subjects[key];
-    if (!isInDomain(raw, domain)) {
+    if (isRaw ? !isRawScore(raw) : !isInDomain(raw, domain)) {
       return {
-        error: fail(400, `과목별 점수는 ${domainLabel} 사이여야 합니다.`),
+        error: fail(
+          400,
+          isRaw
+            ? "과목별 점수는 0~100 사이, 소수 첫째 자리까지 입력해 주세요."
+            : `과목별 점수는 ${domainLabel} 사이여야 합니다.`,
+        ),
       };
     }
     subjects[key] = Number(raw);
@@ -203,6 +228,9 @@ export function validateEntry(entry: unknown, type: "naesin" | "mock") {
       [type === "naesin" ? "enteredAt" : "examDate"]: dateValue,
       subjects,
       value,
+      ...(type === "naesin" && {
+        unit: isRaw ? ("raw" as const) : ("grade" as const),
+      }),
       none: false,
       recordedAt: new Date().toISOString(),
     },
@@ -331,11 +359,6 @@ async function handlePost(
     });
   }
 
-  const validated = validateEntry(entry, type);
-  if (validated.error) {
-    return goalFail(c, validated.error.status, validated.error.body);
-  }
-
   const { supabaseAdmin, profileId } = narrowGoalSession(session);
   const row = await fetchStudentRow(supabaseAdmin, profileId);
   if (!row) {
@@ -343,6 +366,15 @@ async function handlePost(
       detail: "온보딩을 먼저 완료해 주세요.",
       reason: "not_onboarded",
     });
+  }
+
+  const validated = validateEntry(
+    entry,
+    type,
+    isMiddleStudent(row.school_type, row.grade),
+  );
+  if (validated.error) {
+    return goalFail(c, validated.error.status, validated.error.body);
   }
 
   const record = validated.record;
@@ -418,11 +450,6 @@ async function handlePut(
     return goalFail(c, 400, { detail: "수정할 회차를 지정해 주세요." });
   }
 
-  const validated = validateEntry(entry, type);
-  if (validated.error) {
-    return goalFail(c, validated.error.status, validated.error.body);
-  }
-
   const { supabaseAdmin, profileId } = narrowGoalSession(session);
   const row = await fetchStudentRow(supabaseAdmin, profileId);
   if (!row) {
@@ -432,9 +459,24 @@ async function handlePut(
     });
   }
 
-  const record = validated.record;
   const scores =
     type === "naesin" ? row.naesin_scores || {} : row.mock_exam_scores || {};
+  // 내신 수정의 단위는 고치는 기록을 따른다(단위가 없으면 등급). 고1 이 중3 원점수를
+  // 고쳐도 원점수다. 기록이 없으면 학생의 학년으로 검사한 뒤 404 다.
+  const isMiddle = isMiddleStudent(row.school_type, row.grade);
+  const list = Array.isArray(scores.records) ? scores.records : [];
+  const target = list[findRecordIndex(list, originalTerm)];
+  const validated = validateEntry(
+    entry,
+    type,
+    isMiddle,
+    type === "naesin" && (target ? target.unit === "raw" : isMiddle),
+  );
+  if (validated.error) {
+    return goalFail(c, validated.error.status, validated.error.body);
+  }
+
+  const record = validated.record;
   const result = replaceRecord(scores.records, originalTerm, record);
 
   if (result === null) {

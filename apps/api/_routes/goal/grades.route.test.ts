@@ -213,3 +213,196 @@ describe("동작", () => {
     expect(gradeDeleteResponse.parse(r.body)).toEqual({ records: [] });
   });
 });
+
+const middleEntry = {
+  term: "중2 1학기 중간",
+  enteredAt: "2026-05-01",
+  subjects: {
+    korean: 80,
+    math: 90.5,
+    english: 70,
+    social_history: 80,
+    science: 80,
+    history: "80",
+  },
+};
+const middleRow = (grade = "중2") => ({
+  school_type: "중학교",
+  grade,
+  naesin_scores: {},
+  mock_exam_scores: {},
+});
+const post = (subjects: Record<string, unknown>) =>
+  call("POST", { type: "naesin", entry: { ...middleEntry, subjects } });
+
+describe("중학생 내신은 과목별 원점수다", () => {
+  beforeEach(() => repo.fetchStudentRow.mockResolvedValue(middleRow()));
+
+  test("여섯 과목 원점수를 저장하고 평균을 소수 첫째 자리로 낸다", async () => {
+    const r = await post(middleEntry.subjects);
+    expect(r.status).toBe(200);
+    expect(gradeWriteResponse.parse(r.body).record).toMatchObject({
+      subjects: {
+        korean: 80,
+        math: 90.5,
+        english: 70,
+        social_history: 80,
+        science: 80,
+        history: 80,
+      },
+      value: 80.1,
+      unit: "raw",
+    });
+  });
+
+  test("학교급이 비어도 저장된 학년이 중학생이면 원점수다", async () => {
+    repo.fetchStudentRow.mockResolvedValue({
+      ...middleRow("중1"),
+      school_type: null,
+    });
+    const r = await post(middleEntry.subjects);
+    expect(r.status).toBe(200);
+  });
+
+  test.each([
+    ["100 을 넘는다", { math: 100.1 }],
+    ["0 보다 작다", { math: -1 }],
+    ["소수 둘째 자리다", { math: 80.25 }],
+    ["빈 칸이다", { math: "" }],
+    ["역사가 없다", { history: undefined }],
+  ])("원점수가 %s 면 400 이다", async (_n, patch) => {
+    const r = await post({ ...middleEntry.subjects, ...patch });
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({
+      detail: "과목별 점수는 0~100 사이, 소수 첫째 자리까지 입력해 주세요.",
+    });
+    expect(repo.updateStudentGrades).not.toHaveBeenCalled();
+  });
+
+  test("수정도 원점수를 받는다", async () => {
+    repo.fetchStudentRow.mockResolvedValue({
+      ...middleRow(),
+      naesin_scores: { records: [{ ...saved, unit: "raw" }] },
+    });
+    const r = await call("PUT", {
+      type: "naesin",
+      term: saved.term,
+      entry: middleEntry,
+    });
+    expect(r.status).toBe(200);
+    expect(gradeWriteResponse.parse(r.body).record.unit).toBe("raw");
+  });
+});
+
+describe("기록의 단위", () => {
+  test("고등학생 내신 기록은 등급 단위다", async () => {
+    const r = await call("POST", { type: "naesin", entry: naesinEntry });
+    expect(gradeWriteResponse.parse(r.body).record.unit).toBe("grade");
+  });
+
+  test("단위가 없는 예전 기록도 계약을 통과한다", async () => {
+    const r = await call("GET");
+    const parsed = gradesListResponse.parse(r.body);
+    expect(parsed).toMatchObject({ naesinRecords: [{ term: saved.term }] });
+  });
+});
+
+describe("수정의 단위는 고치는 기록을 따른다", () => {
+  const rawRecord = { ...saved, term: "중3 2학기", unit: "raw" };
+  const put = (term: string, entry: unknown) =>
+    call("PUT", { type: "naesin", term, entry });
+  const stored = (row: object, record: object) =>
+    repo.fetchStudentRow.mockResolvedValue({
+      ...row,
+      naesin_scores: { records: [record] },
+      mock_exam_scores: {},
+    });
+
+  test("고1 이 중3 원점수 기록을 고치면 원점수로 저장한다", async () => {
+    stored({ school_type: "일반고", grade: "고1" }, rawRecord);
+    const r = await put(rawRecord.term, middleEntry);
+    expect(r.status).toBe(200);
+    expect(gradeWriteResponse.parse(r.body).record).toMatchObject({
+      value: 80.1,
+      unit: "raw",
+    });
+  });
+
+  test("고1 이 원점수 기록을 고칠 때도 100 을 넘으면 400 이다", async () => {
+    stored({ school_type: "일반고", grade: "고1" }, rawRecord);
+    const r = await put(rawRecord.term, {
+      ...middleEntry,
+      subjects: { ...middleEntry.subjects, math: 100.1 },
+    });
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({
+      detail: "과목별 점수는 0~100 사이, 소수 첫째 자리까지 입력해 주세요.",
+    });
+    expect(repo.updateStudentGrades).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ["단위가 없는", saved],
+    ["등급 단위", { ...saved, unit: "grade" }],
+  ])("중학생이 %s 기록을 고치면 등급 규칙이다", async (_n, record) => {
+    stored(middleRow(), record);
+    const ok = await put(saved.term, naesinEntry);
+    expect(ok.status).toBe(200);
+    expect(gradeWriteResponse.parse(ok.body).record.unit).toBe("grade");
+    const raw = await put(saved.term, middleEntry);
+    expect(raw.status).toBe(400);
+    expect(raw.body).toMatchObject({
+      detail: "과목별 점수는 1~9 등급 사이여야 합니다.",
+    });
+  });
+
+  test("고1 이 같은 이름으로 새로 넣으면 저장된 학년을 따라 등급이다", async () => {
+    stored({ school_type: "일반고", grade: "고1" }, rawRecord);
+    const r = await call("POST", {
+      type: "naesin",
+      entry: { ...naesinEntry, term: rawRecord.term },
+    });
+    expect(r.status).toBe(200);
+    expect(gradeWriteResponse.parse(r.body).record.unit).toBe("grade");
+  });
+});
+
+describe("중학생 모의고사 성적", () => {
+  const mockEntry = {
+    term: "중2 3월",
+    examDate: "2026-03-05",
+    subjects: { korean: 80, math: 80, english: 80, tam1: 80, tam2: 80 },
+  };
+
+  test.each([
+    ["POST", { type: "mock", entry: mockEntry }],
+    ["PUT", { type: "mock", term: "중2 3월", entry: mockEntry }],
+  ])("%s 는 400 으로 거절하고 저장하지 않는다", async (method, body) => {
+    repo.fetchStudentRow.mockResolvedValue({
+      ...middleRow(),
+      mock_exam_scores: { records: [{ ...saved, term: "중2 3월" }] },
+    });
+    const r = await call(method, body);
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({
+      detail: "중학생은 모의고사 성적을 추가할 수 없어요.",
+    });
+    expect(repo.updateStudentGrades).not.toHaveBeenCalled();
+    expect(repo.saveGoalDirectionReport).not.toHaveBeenCalled();
+  });
+});
+
+describe("성적 추가와 합격 확률", () => {
+  test.each([
+    ["고등학생", { grade: "고2" }, naesinEntry],
+    ["중학생", middleRow(), middleEntry],
+  ])("%s 성적을 추가해도 성적 칸만 저장한다", async (_n, row, entry) => {
+    repo.fetchStudentRow.mockResolvedValue(row);
+    const r = await call("POST", { type: "naesin", entry });
+    expect(r.status).toBe(200);
+    expect(repo.updateStudentGrades).toHaveBeenCalledExactlyOnceWith({}, "p1", {
+      naesin_scores: { records: expect.any(Array) },
+      mock_exam_scores: undefined,
+    });
+  });
+});

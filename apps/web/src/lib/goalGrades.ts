@@ -1,3 +1,5 @@
+import { MIDDLE_NAESIN_SUBJECT_KEYS } from "@winning/shared/goal/grades.js";
+
 // 성적 관리(#35) + 대시보드 모의고사/내신 카드가 공유하는 순수 파생 함수.
 //
 // apps/api/_routes/goal/grades.js 의 회차 레코드({term, value, subjects, ...})를 화면이 쓰는 두 모양으로
@@ -13,16 +15,38 @@
 interface GoalGradeRecordLike {
   term: string;
   value: number;
+  unit?: GradeUnit | undefined;
   subjects?: {
     korean?: number | string;
     math?: number | string;
     english?: number | string;
+    social_history?: number | string;
     science?: number | string;
+    history?: number | string;
   };
   [key: string]: unknown;
 }
 
+// "raw" 는 중학교 원점수, "grade" 는 등급. 저장 레코드에 단위가 없으면 등급이다.
+type GradeUnit = "raw" | "grade";
+
 type StoredPct = { pct?: unknown } | undefined;
+
+const RAW_SUBJECT_LABELS: Record<
+  (typeof MIDDLE_NAESIN_SUBJECT_KEYS)[number],
+  string
+> = {
+  korean: "국어",
+  math: "수학",
+  english: "영어",
+  social_history: "사회",
+  science: "과학",
+  history: "역사",
+};
+export const RAW_SUBJECTS = MIDDLE_NAESIN_SUBJECT_KEYS.map((key) => ({
+  key,
+  label: RAW_SUBJECT_LABELS[key],
+}));
 
 export function round1(value: number | null | undefined): number | null {
   if (value == null || !Number.isFinite(value)) return null;
@@ -66,15 +90,18 @@ export function sortByExamOrder<T extends GoalGradeRecordLike>(
   );
 }
 
-/** apps/api/_routes/goal/grades.js 회차 레코드 배열 → GoalTable rows({term, korean, math, english, science, average}). */
+/** apps/api/_routes/goal/grades.js 회차 레코드 배열 → GoalTable rows({term, 과목 점수, average}). */
 export function toTableRows(records: GoalGradeRecordLike[] | null | undefined) {
   return (records || []).map((record) => ({
     term: record.term,
     korean: record.subjects?.korean,
     math: record.subjects?.math,
     english: record.subjects?.english,
+    social_history: record.subjects?.social_history,
     science: record.subjects?.science,
+    history: record.subjects?.history,
     average: record.value,
+    ...(record.unit === "raw" ? { unit: record.unit } : {}),
   }));
 }
 
@@ -94,11 +121,13 @@ export function latestKpi(
   {
     fallbackValue = null,
     fallbackRound = "",
+    fallbackUnit = "grade",
   }: {
     // exactOptionalPropertyTypes: 호출부가 optional 필드에서 온 값(undefined 포함)을
     // 그대로 넘기므로 명시적으로 undefined를 허용한다(값 자체 처리 로직은 그대로).
     fallbackValue?: number | null | undefined;
     fallbackRound?: string | undefined;
+    fallbackUnit?: GradeUnit;
   } = {},
 ) {
   const list = sortByExamOrder(records);
@@ -108,18 +137,22 @@ export function latestKpi(
     const latest = list[list.length - 1]!;
     const prev = list.length > 1 ? list[list.length - 2] : null;
     const compareTo = prev ? prev.value : fallbackValue;
+    const unit: GradeUnit = latest.unit ?? "grade";
+    const compareUnit = prev ? (prev.unit ?? "grade") : fallbackUnit;
+    // 점수와 등급은 빼서 비교할 수 없다.
     const delta =
-      compareTo != null && compareTo !== latest.value
+      compareTo != null && compareUnit === unit && compareTo !== latest.value
         ? round1(latest.value - compareTo)
         : null;
 
-    return { round: latest.term, value: latest.value, delta };
+    return { round: latest.term, value: latest.value, delta, unit };
   }
 
   return {
     round: fallbackRound || "기록 없음",
     value: fallbackValue,
     delta: null,
+    unit: fallbackUnit,
   };
 }
 
@@ -169,6 +202,30 @@ const SURVEY_BASELINE_TERM = "설문 입력";
 export function naesinBaselineRow(convertedGrade: number | null | undefined) {
   if (convertedGrade == null || !(convertedGrade > 0)) return null;
   return { term: SURVEY_BASELINE_TERM, average: convertedGrade };
+}
+
+/** 온보딩에서 저장한 평균 원점수(중학생과 고1 의 이전 성적). 저장값이 없으면 null. */
+export function priorRawScore(
+  naesinInput: Record<string, unknown> | null | undefined,
+): number | null {
+  const stored = naesinInput?.priorNaesinGrade;
+  if (stored == null || stored === "") return null;
+  const score = Number(stored);
+  return Number.isFinite(score) ? score : null;
+}
+
+/** 합격선(등급)과 비교할 때의 원점수 표기. 예: 80점 (9등급제 환산 4.78등급) */
+export const rawGradeNote = (grade: number) =>
+  `(9등급제 환산 ${grade.toFixed(2)}등급)`;
+
+/** 중학생의 설문 행. 원점수는 0 도 점수다. */
+export function middleBaselineRow(score: number | null) {
+  if (score == null) return null;
+  return {
+    term: SURVEY_BASELINE_TERM,
+    average: score,
+    unit: "raw" as const,
+  };
 }
 
 const pctOf = (value: StoredPct) =>

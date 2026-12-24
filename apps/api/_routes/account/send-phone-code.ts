@@ -54,7 +54,7 @@ import {
   normalizePhone,
 } from "#api/_lib/phoneCode.js";
 import { lookupSignupTenant } from "#api/_lib/signup/tenant.js";
-import { isSchoolmentorSite } from "#api/_lib/site.js";
+import { siteConfigOrClosed } from "#api/_lib/site.js";
 
 type TenantScope =
   | { kind: "global" }
@@ -111,7 +111,8 @@ async function resolveTenantScope(
   ip: string,
 ): Promise<TenantScope> {
   // 기관별 범위는 스쿨멘토만 쓴다. 위닝은 보내도 무시하고 전체에서 본다.
-  if (!isSchoolmentorSite()) return { kind: "global" };
+  if (!siteConfigOrClosed().features.tenantScopedPhone)
+    return { kind: "global" };
 
   if (body.catch_all === true) {
     const { data, error } = await supabase

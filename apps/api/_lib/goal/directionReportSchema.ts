@@ -26,6 +26,8 @@ const subjectGradeItemSchema = z.object({
   key: z.string(),
   label: z.string(),
   grade: z.number().nullable(),
+  // 원점수 기록의 내신 카드에만 있다. 0~100 점이고 지난 리포트에는 없다.
+  score: z.number().optional(),
   // 정시 카드 백분위 병기("백분위 88 · 3등급") 전용 — 원본에는 없는 필드.
   // 밴드·유형 판정에는 쓰지 않는다(등급만 쓴다, §4.2 그대로).
   percentile: z.number().nullable().optional(),
@@ -49,6 +51,7 @@ export const directionReportDocumentSchema = z.object({
       key: z.string(),
       label: z.string(),
       grade: z.number().nullable(),
+      score: z.number().optional(),
       percentile: z.number().nullable(),
       pyramidLevel: z.number().nullable(),
       status: z.string(),

@@ -8,6 +8,8 @@
 // 값이 없는 축은 계산 함수가 null을 반환하고, 조립 함수(buildGapRows)가 그 행을
 // 결과 배열에서 아예 뺀다 — 억지 산출 금지(스펙 원칙).
 
+import { rawGradeNote } from "@/lib/goalGrades";
+
 export interface GapRow {
   label: string;
   description: string;
@@ -43,7 +45,8 @@ interface GapZoneAxisInput {
 }
 
 export interface GapZoneInputs {
-  naesin: GapZoneAxisInput;
+  // rawScore 는 중학생의 원점수다. 있으면 현재 값을 점수와 환산 등급으로 보인다.
+  naesin: GapZoneAxisInput & { rawScore?: number | null };
   mogo: GapZoneAxisInput;
 }
 
@@ -187,16 +190,20 @@ function zoneRemainingText(
     : `이상 목표보다 ${Math.abs(gapToIdeal)}${unit} 여유`;
 }
 
-function buildNaesinZoneRow(input: GapZoneAxisInput): ZoneGapRow | null {
-  const { current, min, ideal } = input;
+function buildNaesinZoneRow(input: GapZoneInputs["naesin"]): ZoneGapRow | null {
+  const { current, min, ideal, rawScore } = input;
   const gapToMin = naesinGap(current, min);
   const gapToIdeal = naesinGap(current, ideal);
   if (gapToMin == null || gapToIdeal == null) return null;
   // naesinGap이 null이 아니면 current/min/ideal 전부 non-null이 보장된다(naesinGap 계약).
   const zone = resolveZone(gapToMin, gapToIdeal);
+  const currentText =
+    rawScore != null
+      ? `${rawScore}점 ${rawGradeNote(current as number)}`
+      : `${(current as number).toFixed(2)}등급`;
   return {
     label: "내신 등급",
-    description: `현재 ${(current as number).toFixed(2)}등급 → 최소 ${(min as number).toFixed(2)}등급 / 이상 ${(ideal as number).toFixed(2)}등급`,
+    description: `현재 ${currentText} → 최소 ${(min as number).toFixed(2)}등급 / 이상 ${(ideal as number).toFixed(2)}등급`,
     remaining: zoneRemainingText(zone, gapToMin, gapToIdeal, "등급"),
     zone,
     advice: ZONE_ADVICE[zone],
