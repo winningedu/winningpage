@@ -49,10 +49,7 @@ export default function DesignationMaterials({
             </Button>
           </div>
           {canEdit ? (
-            <EnrollmentControls
-              studentId={studentId}
-              schoolYear={summary.schoolYear}
-            />
+            <EnrollmentControls studentId={studentId} summary={summary} />
           ) : null}
           <MaterialLibrary
             base={MATERIALS}

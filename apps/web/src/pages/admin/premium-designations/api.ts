@@ -18,7 +18,10 @@ import {
   type designationUpdateSchema,
 } from "@winning/shared/premium/designation.js";
 import { PREMIUM_ITEMS } from "@winning/shared/premium/items.js";
-import { premiumMaterialSummarySchema } from "@winning/shared/premium/rounds.js";
+import {
+  premiumMaterialSummarySchema,
+  type premiumOptionSchema,
+} from "@winning/shared/premium/rounds.js";
 import type { z } from "zod";
 import { materialKeys } from "@/components/premium-materials/api";
 import { api } from "@/lib/http/client";
@@ -144,6 +147,18 @@ export function useCreateRounds(studentId: string) {
         })
         .json(premiumMaterialSummarySchema),
     onSuccess: () =>
+      client.invalidateQueries({ queryKey: materialKeys.student(studentId) }),
+  });
+}
+
+export function useSetOption(studentId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: z.input<typeof premiumOptionSchema>) =>
+      api
+        .put(`${BASE}/students/${studentId}/options`, { json: body })
+        .json(premiumMaterialSummarySchema),
+    onSettled: () =>
       client.invalidateQueries({ queryKey: materialKeys.student(studentId) }),
   });
 }
