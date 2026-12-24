@@ -949,7 +949,7 @@ export const recommendTopics = userFactory
           userId,
           sessionRow.id,
           "recommend-topics:first-success",
-          basis,
+          chargedBasis,
         );
 
       if (creditError) {
