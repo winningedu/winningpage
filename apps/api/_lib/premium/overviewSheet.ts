@@ -13,6 +13,7 @@ import {
   weekWindows,
 } from "#api/_lib/console/goalRate.js";
 import { loadStudentZones } from "#api/_lib/console/studentZone.js";
+import { mergeStudyHoursWithTimer } from "#api/_lib/goal/studyHours.js";
 import { doneCount } from "#api/_lib/premium/consoleColumns.js";
 import { premiumDday } from "#api/_lib/premium/dday.js";
 import { readMaterialSummary } from "#api/_lib/premium/materialSummary.js";
@@ -93,7 +94,8 @@ async function loadStudyTime(
     const seconds = sessions.find(
       (row) => row.session_date === d.date,
     )?.duration_seconds;
-    return { ...d, actual: d.actual || round1((seconds ?? 0) / 3600) };
+    const timer = round1((seconds ?? 0) / 3600);
+    return { ...d, actual: mergeStudyHoursWithTimer(d.actual, timer) };
   });
   const { setDays, metDays } = summarizeGoalWeek(goalDays);
   const totalHours = goalDays.reduce((sum, d) => sum + d.actual, 0);

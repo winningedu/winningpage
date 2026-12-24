@@ -255,6 +255,21 @@ describe("buildOverviewSheet", () => {
     });
   });
 
+  test.each([
+    { record: 1, expected: 2.5 },
+    { record: 3, expected: 3 },
+  ])(
+    "기록 $record 시간과 타이머 2.5시간은 더하지 않고 큰 값이다",
+    async ({ record, expected }) => {
+      tables.goal_daily_records = [day("2026-09-12", record)];
+      tables.goal_timer_sessions = [session("2026-09-12", 9000)];
+
+      expect((await build()).studyTime?.days[2]).toMatchObject({
+        hours: expected,
+      });
+    },
+  );
+
   test("목표가 하나도 없으면 달성 일수는 null 이다", async () => {
     tables.goal_students = [];
     tables.goal_daily_records = [];
