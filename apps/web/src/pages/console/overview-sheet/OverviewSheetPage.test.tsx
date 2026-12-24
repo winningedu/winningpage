@@ -188,6 +188,33 @@ describe("OverviewSheetPage", () => {
     expect(calls.replace).not.toHaveBeenCalled();
   });
 
+  it("연달아 눌러도, 다른 서비스 줄을 눌러도 시작은 한 번만 나간다", async () => {
+    const calls = stubEntry({
+      "POST /api/console/entry/start": {
+        body: {
+          sessionId: "7b0c2f3e-7d8a-4c9e-9a3b-1f2e3d4c5b6a",
+          studentName: "김서연",
+          service: "수행평가",
+          expiresAt: "2026-12-24T18:00:00.000Z",
+        },
+      },
+    });
+
+    await screen.findByText("김서연");
+    const button = within(rowOf("수행평가")).getByRole("button", ENTER);
+    fireEvent.click(button);
+    fireEvent.click(button);
+    fireEvent.click(within(rowOf("심화탐구")).getByRole("button", ENTER));
+
+    await waitFor(() => expect(calls.replace).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(calls.api.filter(({ key }) => key.startsWith("POST"))).toHaveLength(
+      1,
+    );
+    expect(calls.replace).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("최근 7일 공부시간을 숫자와 함께 보이고 합계, 하루 평균, 달성 일수를 보인다", async () => {
     renderPage();
 
