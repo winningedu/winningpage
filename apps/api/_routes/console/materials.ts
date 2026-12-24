@@ -89,7 +89,7 @@ export const materials = consoleFactory
       await assertConsultant(db, c.var.consoleActor);
       const body = await createMaterialUploadUrl(
         db,
-        c.var.userId,
+        c.var.user.id,
         c.req.valid("json").fileName,
       );
       return c.json(body satisfies PremiumUploadUrl, 201);
@@ -104,10 +104,10 @@ export const materials = consoleFactory
       const db = c.var.supabaseAdmin;
       const input = c.req.valid("json");
       await assertConsultant(db, c.var.consoleActor);
-      await assertAssigned(db, c.var.userId, input.studentId);
+      await assertAssigned(db, c.var.user.id, input.studentId);
       const material = await completeMaterialUpload(
         db,
-        { userId: c.var.userId, ip: getClientIp({ headers: c.req.header() }) },
+        { userId: c.var.user.id, ip: getClientIp({ headers: c.req.header() }) },
         input,
       );
       return c.json(material satisfies PremiumMaterial, 201);
@@ -117,7 +117,7 @@ export const materials = consoleFactory
     const db = c.var.supabaseAdmin;
     const { studentId } = c.req.valid("query");
     await assertConsultant(db, c.var.consoleActor);
-    await assertAssigned(db, c.var.userId, studentId);
+    await assertAssigned(db, c.var.user.id, studentId);
     const items = await listMaterials(db, studentId);
     return c.json({ items } satisfies PremiumMaterialList);
   })
@@ -147,7 +147,7 @@ export const materials = consoleFactory
       const db = c.var.supabaseAdmin;
       const { studentId, schoolYear } = c.req.valid("query");
       await assertConsultant(db, c.var.consoleActor);
-      await assertAssigned(db, c.var.userId, studentId);
+      await assertAssigned(db, c.var.user.id, studentId);
       const body = await readMaterialSummary(
         db,
         studentId,
@@ -165,7 +165,7 @@ export const materials = consoleFactory
       const db = c.var.supabaseAdmin;
       await assertConsultant(db, c.var.consoleActor);
       const material = await findMaterial(db, c.req.valid("param").id);
-      await assertAssigned(db, c.var.userId, material.student_id);
+      await assertAssigned(db, c.var.user.id, material.student_id);
       const url = await createDownloadUrl(db, material);
       return c.json({ url } satisfies PremiumDownload);
     },
@@ -181,7 +181,7 @@ export const materials = consoleFactory
       const { id } = c.req.valid("param");
       await assertConsultant(db, actor);
       const material = await findMaterial(db, id);
-      await assertAssigned(db, c.var.userId, material.student_id);
+      await assertAssigned(db, c.var.user.id, material.student_id);
       await hideMaterial(db, id);
       // 파일 이름은 남기지 않는다. 대상은 학생이다.
       await writeConsoleAuditLog(
