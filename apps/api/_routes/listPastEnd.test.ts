@@ -63,3 +63,11 @@ test("AI 호출 목록", async () => {
     { view: "calls" },
   );
 });
+
+test("목표 학생 목록", async () => {
+  await expectEmptyPage(
+    "/api/goal/admin/students",
+    "goalStudents",
+    "goal_student_state",
+  );
+});
