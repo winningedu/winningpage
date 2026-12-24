@@ -30,14 +30,16 @@ vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
 vi.mock("@/lib/products", async (importOriginal) => {
   const { useEffect, useState } = await import("react");
+  // 실제 hook 처럼 조회 전 빈 목록은 같은 참조다.
+  const NO_IDS: string[] = [];
   return {
     ...(await importOriginal<typeof import("@/lib/products")>()),
     useMatchedTenantIds: () => {
-      const [ids, setIds] = useState<string[]>([]);
+      const [ids, setIds] = useState<string[] | null>(null);
       useEffect(() => {
         state.tenants.then(setIds);
       }, []);
-      return { ids, loaded: true };
+      return { ids: ids ?? NO_IDS, loaded: ids !== null };
     },
   };
 });
