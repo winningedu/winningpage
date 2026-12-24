@@ -2,8 +2,9 @@
 
 import { useEffect } from "react";
 import { useToast } from "@/context/ToastContext";
+import { ApiError } from "@/lib/http/client";
 import { verifyStudentEntry } from "@/lib/premium-entry/actions";
-import { takeEndedNotice } from "@/lib/premium-entry/state";
+import { endStudentEntry, takeEndedNotice } from "@/lib/premium-entry/state";
 
 export default function EntryGuard() {
   const { info } = useToast();
@@ -14,8 +15,14 @@ export default function EntryGuard() {
         "학생 계정 진입이 끝났어요. 다시 들어가려면 학생 목록에서 골라 주세요.",
         { duration: 6000 },
       );
-    // 확인에 실패하면 그대로 둔다. 끝난 진입은 다음 요청을 서버가 거절한다.
-    verifyStudentEntry().catch(() => {});
+    // 401, 403 은 남은 진입을 끝낸다. 네트워크 오류와 5xx 는 그대로 둔다(다음 요청을 서버가 판단한다).
+    verifyStudentEntry().catch((error: unknown) => {
+      if (
+        error instanceof ApiError &&
+        (error.status === 401 || error.status === 403)
+      )
+        endStudentEntry();
+    });
   }, [info]);
 
   return null;
