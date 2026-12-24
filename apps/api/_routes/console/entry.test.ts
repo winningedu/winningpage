@@ -62,6 +62,25 @@ beforeEach(() => {
 });
 
 describe("POST /api/console/entry/start", () => {
+  test.each([
+    ["42501", "premium_entry_not_allowed", 403, "FORBIDDEN"],
+    ["WC190", "premium_invalid_input", 400, "VALIDATION_FAILED"],
+  ])(
+    "DB 가 거절하면(%s) %s 를 %i 로 답한다",
+    async (code, message, status, problem) => {
+      kit.state.rpc.fn_premium_entry_start = () => ({
+        data: null,
+        error: { code, message },
+      });
+
+      const r = await start();
+
+      expect(r.status).toBe(status);
+      expect(r.body).toMatchObject({ code: problem });
+      expect(JSON.stringify(r.body)).not.toContain(message);
+    },
+  );
+
   test("진입을 열고 세션 번호, 학생 이름, 서비스, 끝나는 시각(UTC)을 준다", async () => {
     const r = await start();
 

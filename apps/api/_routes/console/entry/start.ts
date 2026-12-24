@@ -3,6 +3,7 @@
 // 담임 컨설턴트가 담당 학생의 계정 진입을 연다. 컨설턴트의 앞 세션은 DB 함수가 닫으므로 다시 보내도 열린 세션은 하나다.
 // 감사 기록(student_entry_start)은 fn_premium_entry_start 가 남긴다.
 
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import {
   type premiumEntryResponseSchema,
   premiumEntryStartRequestSchema,
@@ -10,7 +11,7 @@ import {
 import type { z } from "zod";
 import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
-import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
 import { nodeHeaders } from "#api/_lib/hono/request.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { getClientIp } from "#api/_lib/phoneCode.js";
@@ -41,6 +42,21 @@ export const entryStart = consoleFactory
           p_service: service,
         },
       );
+      // 담당 반, 지정, 이용 기간, 계정 상태 가운데 무엇이 깨졌는지는 알리지 않는다. 다른 기관의 학생도 여기서 걸린다.
+      if (error?.code === "42501") {
+        throw new ProblemError(
+          403,
+          "지금은 이 학생 계정에 들어갈 수 없어요.",
+          PROBLEM_CODE.FORBIDDEN,
+        );
+      }
+      if (error?.code === "WC190") {
+        throw new ProblemError(
+          400,
+          "들어갈 학생과 서비스를 확인해 주세요.",
+          PROBLEM_CODE.VALIDATION_FAILED,
+        );
+      }
       if (error || typeof sessionId !== "string") {
         throw new Error("fn_premium_entry_start failed");
       }
