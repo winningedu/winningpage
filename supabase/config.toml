@@ -143,6 +143,11 @@ public = false
 file_size_limit = "30MiB"
 allowed_mime_types = ["image/jpeg", "image/png", "application/pdf"]
 
+[storage.buckets.premium-materials]
+public = false
+file_size_limit = "50MiB"
+allowed_mime_types = ["image/png", "image/jpeg", "image/webp", "image/gif", "application/pdf", "application/x-hwp", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"]
+
 # Allow connections via S3 compatible clients
 [storage.s3_protocol]
 enabled = true
