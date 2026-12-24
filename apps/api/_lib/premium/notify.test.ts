@@ -12,6 +12,7 @@ import {
 } from "#api/_lib/fakeSupabase.testkit.js";
 import { ALIMTALK_TEMPLATES } from "#api/_lib/messaging/alimtalkTemplates.js";
 import {
+  sendConsultantChangeNotifications,
   sendDesignationNotifications,
   sendPremiumNotifications,
 } from "#api/_lib/premium/notify.js";
@@ -85,8 +86,25 @@ beforeEach(() => {
       premium_consult_requests: [{ id: 7, service: "재등록" }],
       teachers: [
         { profile_id: "mentor-1", phone: "01000000003", deleted_at: null },
+        { id: "teacher-1", name: "박담임", deleted_at: null },
+      ],
+      enrollment_changes: [
+        {
+          id: "change-1",
+          student_id: STUDENT,
+          tenant_id: "premium-1",
+          school_year: 2026,
+          to_class_id: "class-B",
+          base_version: 3,
+          status: "applied",
+        },
+      ],
+      teacher_class_assignments: [
+        { class_id: "class-B", teacher_id: "teacher-1" },
       ],
       premium_notifications: [
+        row("n8", STUDENT, "N-13", "change-1"),
+        row("n9", STUDENT, "N-13", "old-change"),
         row("n6", STUDENT, "N-01", "designation-1"),
         row("n7", PARENT, "N-01", "designation-1"),
         row("n4", "mentor-1", "N-07", "7"),
@@ -109,6 +127,7 @@ beforeEach(() => {
   vi.stubEnv("ALIGO_TPL_PREMIUM_REPORT", "tpl-report");
   vi.stubEnv("ALIGO_TPL_PREMIUM_CONSULT", "tpl-consult");
   vi.stubEnv("ALIGO_TPL_PREMIUM_DESIGNATED", "tpl-designated");
+  vi.stubEnv("ALIGO_TPL_PREMIUM_CONSULTANT_CHANGED", "tpl-changed");
 });
 
 afterEach(() => {
@@ -227,4 +246,31 @@ test("지정(N-01)은 그 지정의 행에만 보내고 기간을 달력 날짜�
       종료일: "2027년 12월 31일",
     }),
   );
+});
+
+test("반 변경(N-13)은 보낸 버전의 변경 행에만 새 컨설턴트 이름으로 보낸다", async () => {
+  const change = {
+    studentId: STUDENT,
+    tenantId: "premium-1",
+    schoolYear: 2026,
+    toClassId: "class-B",
+  };
+
+  await sendConsultantChangeNotifications(client(), {
+    ...change,
+    baseVersion: 4,
+  });
+  expect(outbound.fetch).not.toHaveBeenCalled();
+
+  await sendConsultantChangeNotifications(client(), {
+    ...change,
+    baseVersion: 3,
+  });
+  expect(sent().map((p) => p.get("message_1"))).toEqual([
+    ALIMTALK_TEMPLATES.premiumConsultantChanged.build({
+      학생명: "김하늘",
+      컨설턴트명: "박담임",
+    }),
+  ]);
+  expect(logs.map((l) => l.dedupe_key)).toEqual([`N-13:${STUDENT}:change-1`]);
 });

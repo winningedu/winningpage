@@ -26,6 +26,9 @@ const state = vi.hoisted(() => ({
   inserts: [] as { table: string; row: Row }[],
 }));
 
+const outbound = vi.hoisted(() => ({ fetch: vi.fn() }));
+vi.mock("#api/_lib/outbound.js", () => ({ outboundFetch: outbound.fetch }));
+
 vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("#api/_lib/supabaseAdmin.js")>()),
   isSupabaseConfigError: () => false,
@@ -63,6 +66,15 @@ vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
           filters.push((r) => r[col] === val);
           return chain;
         },
+        // 여러 행 읽기는 빌더를 그대로 await 한다.
+        // biome-ignore lint/suspicious/noThenProperty: 쿼리 빌더 thenable 모킹
+        then: (resolve: (v: unknown) => unknown) =>
+          resolve({
+            data: (state.tables[table] ?? []).filter((r) =>
+              filters.every((f) => f(r)),
+            ),
+            error: null,
+          }),
         maybeSingle: () =>
           Promise.resolve({
             data:
@@ -218,6 +230,49 @@ describe("PATCH /api/console/students/enrollment", () => {
       actor_kind: "teacher",
       teacher_id: "teacher-1",
     });
+  });
+
+  test("ADM-007: 반을 바꾸면 N-13 알림톡을 보내고 벤더가 실패해도 200 이다", async () => {
+    outbound.fetch.mockReset().mockRejectedValue(new Error("network down"));
+    vi.stubEnv("ALIGO_CHANNEL", "");
+    vi.stubEnv("ALIGO_DRY_RUN", "");
+    vi.stubEnv("ALIGO_SENDER_KEY", "sender-key");
+    vi.stubEnv("ALIGO_TPL_PREMIUM_CONSULTANT_CHANGED", "tpl-changed");
+    Object.assign(state.tables, {
+      enrollment_changes: [
+        {
+          id: "change-1",
+          student_id: "student-1",
+          tenant_id: "tenant-1",
+          school_year: 2026,
+          to_class_id: "class-B",
+          base_version: 3,
+          status: "applied",
+        },
+      ],
+      premium_notifications: [
+        {
+          recipient_id: "student-1",
+          student_id: "student-1",
+          designation_id: "d1",
+          notification_id: "N-13",
+          event_key: "N-13:student-1:change-1",
+        },
+      ],
+      profiles: [{ id: "student-1", name: "김학생" }],
+      premium_designations: [{ id: "d1", phone: "01000000001" }],
+      teacher_class_assignments: [
+        { class_id: "class-B", teacher_id: "teacher-2" },
+      ],
+    });
+    state.tables.teachers?.push({
+      id: "teacher-2",
+      name: "박담임",
+      deleted_at: null,
+    });
+
+    expect((await patch(BODY)).status).toBe(200);
+    expect(outbound.fetch).toHaveBeenCalledTimes(1);
   });
 
   test("ADM-007: 프리미엄 기관의 학년 없는 반 변경도 fn_enrollment_update 를 부른다", async () => {
