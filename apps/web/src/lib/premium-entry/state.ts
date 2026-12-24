@@ -7,10 +7,14 @@ import {
   premiumEntryResponseSchema,
 } from "@winning/shared/premium/entry.js";
 import type { z } from "zod";
+import { clearGrowthHandoff } from "@/lib/inquiry/handoff";
+import { CONSOLE_BASE } from "@/pages/console/menu";
 
 type Entry = z.output<typeof premiumEntryResponseSchema>;
 
 const STORAGE_KEY = "premium-entry";
+const ENDED_KEY = "premium-entry:ended";
+export const STUDENT_LIST_PATH = `${CONSOLE_BASE}/students`;
 const CONSOLE_ENTRY_PATH = "/api/console/entry";
 
 // 시작, 나가기처럼 진입이 바뀌는 동안 참이다. 그 뒤에는 문서를 새로 읽으므로 풀 일이 없다.
@@ -22,10 +26,6 @@ export function holdRequests(): void {
 
 export function releaseRequests(): void {
   held = false;
-}
-
-export function requestsHeld(): boolean {
-  return held;
 }
 
 export function currentEntry(): Entry | null {
@@ -40,6 +40,40 @@ export function currentEntry(): Entry | null {
 
 export function saveEntry(entry: Entry): void {
   sessionStorage.setItem(STORAGE_KEY, JSON.stringify(entry));
+}
+
+/** 진입 상태와, 앞 사람의 것이 남는 브라우저 저장소를 비운다. */
+export function clearEntry(): void {
+  clearGrowthHandoff();
+  sessionStorage.removeItem(STORAGE_KEY);
+}
+
+/**
+ * 문서를 새로 읽어 떠난다. 예약된 저장, 화면의 입력, react-query 캐시, 모듈 전역,
+ * 날아오던 응답이 문서와 함께 사라진다.
+ */
+export function leaveDocument(url: string): void {
+  holdRequests();
+  // 뒤로 가기가 이전 문서를 그대로 되살리면 새로 읽는다.
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) window.location.reload();
+  });
+  window.location.replace(url);
+}
+
+/** 서버가 끝났다고 답한 진입을 그 자리에서 끝낸다. 진입이 바뀌는 중이면 그 흐름에 맡긴다. */
+export function endStudentEntry(): void {
+  if (held) return;
+  clearEntry();
+  sessionStorage.setItem(ENDED_KEY, "1");
+  leaveDocument(STUDENT_LIST_PATH);
+}
+
+/** 끝난 까닭을 새 문서에서 한 번만 알리기 위한 표시. */
+export function takeEndedNotice(): boolean {
+  const ended = sessionStorage.getItem(ENDED_KEY) !== null;
+  sessionStorage.removeItem(ENDED_KEY);
+  return ended;
 }
 
 /** 진입 중이고 허용 목록의 라우트면 세션 번호를 싣는다. 진입이 바뀌는 동안에는 보내지 않는다. */

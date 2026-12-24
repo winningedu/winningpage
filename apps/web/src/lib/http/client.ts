@@ -1,9 +1,15 @@
 // 브라우저 전용 HTTP 클라이언트. 재시도는 react-query가 맡으므로 ky retry 는 끈다.
 
 import { browserTimeZone, isValidTimeZone } from "@winning/core/time/zone.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import { type Problem, problemSchema } from "@winning/shared/http/problem.js";
+import { PREMIUM_ENTRY_HEADER } from "@winning/shared/premium/entry.js";
 import ky, { isHTTPError, isNetworkError, isTimeoutError } from "ky";
-import { prepareEntryRequest } from "@/lib/premium-entry/state";
+import {
+  currentEntry,
+  endStudentEntry,
+  prepareEntryRequest,
+} from "@/lib/premium-entry/state";
 import { supabase } from "@/lib/supabase";
 
 interface ApiErrorInit {
@@ -74,6 +80,13 @@ export const api = ky.create({
           const parsed = problemSchema.safeParse(error.data);
           if (parsed.success) {
             const problem = parsed.data;
+            // 지금 진입으로 보낸 요청에 대한 답일 때만 끝낸다. 앞 세션의 늦은 답은 버린다.
+            if (
+              problem.code === PROBLEM_CODE.PREMIUM_ENTRY_ENDED &&
+              error.request.headers.get(PREMIUM_ENTRY_HEADER) ===
+                currentEntry()?.sessionId
+            )
+              endStudentEntry();
             return new ApiError({
               status: error.response.status,
               code: problem.code,

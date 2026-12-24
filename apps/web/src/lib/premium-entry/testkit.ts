@@ -42,6 +42,19 @@ export function stubFetch(
   return spy;
 }
 
+export function endedProblem(): Response {
+  return json(
+    {
+      type: "about:blank",
+      title: "Forbidden",
+      status: 403,
+      detail: "학생 계정 진입이 끝났어요.",
+      code: "PREMIUM_ENTRY_ENDED",
+    },
+    403,
+  );
+}
+
 /** 문서를 떠나는 동작을 지켜본다. */
 export function stubLocation() {
   const location = {
