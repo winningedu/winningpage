@@ -23,7 +23,7 @@ import {
   type TenantDenyReason,
 } from "#api/_lib/tenantUsage.js";
 import type { UsageBasis } from "#api/_lib/types.js";
-import { readChargeBasis, readChargedBasis } from "#api/_lib/usageBasis.js";
+import { readChargedBasis } from "#api/_lib/usageBasis.js";
 
 /** inquiry_topics 에 넣을 행. link_kind, linkage_type, fit 은 서버 계산값이다(No.124). */
 export type NewTopicRow = Pick<
@@ -130,7 +130,13 @@ export async function consumeCredit(
   tenantReason?: TenantDenyReason | null;
 }> {
   // 기관 이용권이면 기관 한도에서 (inquiry_session, sessionId) 당 한 번만 센다. 원장은 쓰지 않는다.
-  if ((basis ?? (await readChargeBasis(db, userId))) === "tenant") {
+  const chargeBasis =
+    basis ??
+    (await readChargedBasis(db, userId, {
+      kind: "inquiry_session",
+      id: sessionId,
+    }));
+  if (chargeBasis === "tenant") {
     return consumeTenantUsage(db, userId, "inquiry", {
       kind: "inquiry_session",
       id: sessionId,

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { nonPremiumDb } from "#api/_lib/fakeSupabase.testkit.js";
+import { nonPremiumDb, usageDb } from "#api/_lib/fakeSupabase.testkit.js";
 import {
   claimGeneration,
   consumeCredit,
@@ -335,6 +335,36 @@ describe("saveDesign", () => {
 
 describe("consumeCredit, reverseCredit 사이트 분기", () => {
   afterEach(() => vi.unstubAllEnvs());
+
+  // 차감 뒤 세션이 draft 로 남은 채 프리미엄 기간이 시작되거나 끝나도 한 장부에서만 센다.
+  async function calledRpcs(
+    inPeriod: boolean,
+    tables: Record<string, Record<string, unknown>[]>,
+  ) {
+    const rpc = vi.fn(async () => ({ data: null, error: null }));
+    const db = { from: usageDb({ inPeriod, tables }).from, rpc };
+    await consumeCredit(db as never, "s", "u").catch(() => {});
+    return (rpc.mock.calls as unknown[][]).map((c) => c[0]);
+  }
+
+  it("기간 중 기관으로 센 세션은 기간이 끝나도 개인 이용권에서 세지 않는다", async () => {
+    const names = await calledRpcs(false, {
+      inquiry_sessions: [{ id: "s", profile_id: "u", ledger_id: null }],
+      tenant_usage_events: [
+        { profile_id: "u", source_kind: "inquiry_session", source_id: "s" },
+      ],
+    });
+    expect(names).toEqual(["fn_consume_tenant_usage"]);
+  });
+
+  it("개인 이용권으로 센 세션은 기간이 시작돼도 기관에서 세지 않는다", async () => {
+    const names = await calledRpcs(true, {
+      inquiry_sessions: [
+        { id: "s", profile_id: "u", ledger_id: "l1", ledger_reversed_at: null },
+      ],
+    });
+    expect(names).toEqual(["consume_inquiry_credit"]);
+  });
 
   it("위닝은 consume_inquiry_credit 만 부른다", async () => {
     vi.stubEnv("SITE", "winning");
