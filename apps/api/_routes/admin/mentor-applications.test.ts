@@ -48,6 +48,56 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+function useRows(table: Record<string, unknown>[], level: "view" | "download") {
+  const state = createKitState();
+  seedAdmin(state, level, "mentorApplications");
+  const db = createSectionDb({
+    mentor_applications: table,
+    admin_access_logs: [],
+  });
+  kit.admin = createSectionAdmin(state, db);
+  return db;
+}
+
+const applicant = (id: string, over: Record<string, unknown> = {}) => ({
+  id,
+  name: "이서준",
+  university: "한국대학교",
+  major: "수학과",
+  phone: "010-1111-2222",
+  email: "mentor@example.com",
+  created_at: "2026-02-01T00:00:00Z",
+  ...over,
+});
+
+const ids = (body: unknown) =>
+  (body as { items: { id: string }[] }).items.map((row) => row.id);
+
+const SEARCHED = [
+  applicant("name", { name: "김태운" }),
+  applicant("univ", { university: "바다대학교" }),
+  applicant("major", { major: "천문학과" }),
+  applicant("tail", { phone: "010 9876 5432" }),
+  applicant("short", { phone: "123456" }),
+];
+
+describe("GET /api/admin/mentor-applications 검색", () => {
+  test.each([
+    ["이름 초성", "ㄱㅌㅇ", ["name"]],
+    ["대학교", "바다대", ["univ"]],
+    ["학과", "천문", ["major"]],
+    ["구분 기호가 든 번호의 뒤 4자리", "5432", ["tail"]],
+    ["전화 가운데 4자리", "9876", []],
+    ["전화 전체", "010 9876 5432", []],
+    ["7자리 미만 번호의 뒤 4자리", "3456", []],
+    ["이메일", "mentor@example.com", []],
+  ])("%s", async (_, q, expected) => {
+    useRows(SEARCHED, "view");
+    const r = await callRoute(route, { query: { q } });
+    expect(ids(r.body)).toEqual(expected);
+  });
+});
+
 describe("GET /api/admin/mentor-applications", () => {
   test("view 권한이면 최신순 { items } 를 돌려준다", async () => {
     const admin = setup();
