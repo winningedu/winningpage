@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createFakeAdmin,
   createKitState,
@@ -6,6 +6,13 @@ import {
   matchRows,
 } from "#api/_lib/console/consoleTestKit.js";
 import { buildOverviewSheet } from "#api/_lib/premium/overviewSheet.js";
+
+// 요약 함수의 계산은 U6 이 검증한다. 여기서는 넘기는 값과 담는 대상만 본다.
+const readMaterialSummary = vi.hoisted(() => vi.fn());
+vi.mock("#api/_lib/premium/materialSummary.js", () => ({
+  readMaterialSummary,
+}));
+const MATERIALS = { schoolYear: 2026, items: [] };
 
 // 2026-09-17(목) 12:00 UTC. 최근 7일은 9/10(목)부터 9/16(수).
 const NOW = new Date("2026-09-17T12:00:00Z");
@@ -26,6 +33,7 @@ const day = (date: string, hours: number) => ({
 beforeEach(() => {
   consent = true;
   spans = [];
+  readMaterialSummary.mockReset().mockResolvedValue(MATERIALS);
   tables = {
     tenants: [{ id: "t1", school_year: 2026, product_kind: "프리미엄" }],
     profiles: [
@@ -159,12 +167,22 @@ describe("buildOverviewSheet", () => {
     expect(spans[0]).toMatchObject({ p_parent: "p1", p_student: "s1" });
   });
 
-  test("선택 동의가 없는 계약 학부모의 응답에는 진행과 공부시간 칸이 없다", async () => {
+  test("지금 학년도의 리포트와 옵션 요약을 함께 준다", async () => {
+    expect((await build()).materials).toEqual(MATERIALS);
+    expect(readMaterialSummary).toHaveBeenCalledWith(
+      expect.anything(),
+      "s1",
+      2026,
+    );
+  });
+
+  test("선택 동의가 없는 계약 학부모의 응답에는 진행, 공부시간, 리포트 칸이 없다", async () => {
     consent = false;
 
     const sheet = await build({ kind: "parent", parentId: "p1" });
 
     expect(Object.keys(sheet)).toEqual(["student", "dday"]);
+    expect(readMaterialSummary).not.toHaveBeenCalled();
   });
 
   test("어느 응답에도 코칭 메모가 없다", async () => {

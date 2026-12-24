@@ -14,6 +14,7 @@ import {
 import { loadStudentZones } from "#api/_lib/console/studentZone.js";
 import { doneCount } from "#api/_lib/premium/consoleColumns.js";
 import { premiumDday } from "#api/_lib/premium/dday.js";
+import { readMaterialSummary } from "#api/_lib/premium/materialSummary.js";
 import { canParentView } from "#api/_lib/premium/parentView.js";
 import { loadServiceProgress } from "#api/_lib/premium/serviceProgress.js";
 
@@ -151,9 +152,12 @@ export async function buildOverviewSheet(
     hidesRecords(admin, request),
   ]);
   if (hidden) return { student, dday };
-  const [progress, studyTime] = await Promise.all([
+  const [progress, studyTime, materials] = await Promise.all([
     loadServiceProgress(admin, [studentId]),
     loadStudyTime(admin, studentId, now),
+    loadTenant(admin, tenantId).then(({ schoolYear }) =>
+      readMaterialSummary(admin, studentId, schoolYear),
+    ),
   ]);
   return {
     student,
@@ -165,5 +169,6 @@ export async function buildOverviewSheet(
       >["services"],
     },
     studyTime,
+    materials,
   };
 }

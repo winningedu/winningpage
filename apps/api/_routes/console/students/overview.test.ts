@@ -18,6 +18,10 @@ vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
   createSupabaseAdmin: () => createFakeAdmin(kit.state),
 }));
 
+vi.mock("#api/_lib/premium/materialSummary.js", () => ({
+  readMaterialSummary: async () => ({ schoolYear: 2026, items: [] }),
+}));
+
 import { app } from "#api/_routes/app.js";
 
 const route = { app, path: "/api/console/students/overview" };
