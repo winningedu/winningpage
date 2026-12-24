@@ -555,11 +555,11 @@ describe("MyServicesTab 프리미엄 사이트(COM-019)", () => {
     mockListDiagnosisReports.mockReset();
   });
 
-  it("빈 상태에 가격표 링크가 없다", async () => {
+  it("빈 상태는 결제를 말하지 않고 가격표 링크가 없다", async () => {
     mockListDiagnosisReports.mockResolvedValue([]);
     const { container } = renderTab();
 
-    await screen.findByText("아직 결제한 서비스가 없어요");
+    await screen.findByText("아직 이용 중인 서비스가 없어요");
     expect(container.querySelector('a[href^="/pricing"]')).toBeNull();
   });
 

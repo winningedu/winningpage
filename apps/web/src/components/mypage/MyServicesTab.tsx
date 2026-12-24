@@ -612,7 +612,9 @@ function EmptyState() {
   return (
     <div className="flex min-h-80 flex-col items-center justify-center gap-6 rounded-perf-modal bg-surface-04 px-8 py-16 text-center">
       <p className="text-[1rem] leading-normal text-ink-sub">
-        아직 결제한 서비스가 없어요
+        {site.features.checkout
+          ? "아직 결제한 서비스가 없어요"
+          : "아직 이용 중인 서비스가 없어요"}
       </p>
       {site.features.checkout && (
         <Link
