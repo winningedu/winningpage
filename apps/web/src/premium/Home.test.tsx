@@ -72,6 +72,7 @@ describe("프리미엄 홈", () => {
     ["수행평가", "/app/performance"],
     ["심화탐구", "/app/inquiry"],
     ["자기평가", "/app/selfeval"],
+    ["학습코칭 종합현황표", "/premium/overview"],
     ["MY서비스", "/premium/my"],
     ["정기 리포트", "/premium/materials"],
     ["옵션 서비스(해당학생)", "/premium/materials"],
@@ -81,14 +82,14 @@ describe("프리미엄 홈", () => {
     expect(card(title)?.querySelector("a")).toHaveAttribute("href", to);
   });
 
-  it.each([
-    ["실시간학습코칭", "1월 중순에 열립니다"],
-    ["학습코칭 종합현황표", "준비 중이에요"],
-  ])("%s 칸은 '%s' 로 보이고 눌리지 않는다", (title, note) => {
-    renderHome();
-    expect(card(title)).toHaveTextContent(note);
-    expect(card(title)?.querySelector("a, button")).toBeNull();
-  });
+  it.each([["실시간학습코칭", "1월 중순에 열립니다"]])(
+    "%s 칸은 '%s' 로 보이고 눌리지 않는다",
+    (title, note) => {
+      renderHome();
+      expect(card(title)).toHaveTextContent(note);
+      expect(card(title)?.querySelector("a, button")).toBeNull();
+    },
+  );
 
   it("게시판 칸의 문구와 이미지는 고정이고 설정 단추가 없다(HOME-002)", () => {
     renderHome();
