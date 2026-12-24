@@ -11843,6 +11843,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      fn_premium_coupon_excluded: {
+        Args: { p_user: string };
+        Returns: boolean;
+      };
       fn_premium_designate: {
         Args: {
           p_actor: string;
@@ -11861,6 +11865,16 @@ export type Database = {
           p_under14_consent: boolean;
         };
         Returns: string;
+      };
+      fn_premium_in_period: { Args: { p_student: string }; Returns: boolean };
+      fn_premium_parent_can_view: {
+        Args: {
+          p_from: string;
+          p_parent: string;
+          p_student: string;
+          p_to: string;
+        };
+        Returns: boolean;
       };
       fn_premium_release: {
         Args: {
