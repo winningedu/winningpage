@@ -209,4 +209,39 @@ describe("프리미엄 상담 목록의 학생과 처리자", () => {
       items: [{ student_name: "", handler_name: "" }],
     });
   });
+
+  const patch = (values: Record<string, unknown>) =>
+    callRoute(
+      { app, path: `${BASE}/:key/:id` },
+      {
+        method: "PATCH",
+        query: { key: "premiumConsults", id: ID },
+        body: { values },
+      },
+    );
+  const stored = () => kit.db.tables.premium_consult_requests?.[0];
+  const before = (status: string) => {
+    kit.db.tables.premium_consult_requests = [
+      { ...ROW, status, handled_by: "earlier-admin" },
+    ];
+  };
+
+  test("상태를 바꾼 관리자가 처리자가 된다", async () => {
+    seed("edit");
+    before("new");
+    expect((await patch({ status: "contacted" })).status).toBe(200);
+    expect(stored()).toMatchObject({ status: "contacted" });
+    expect(stored()?.handled_by).not.toBe("earlier-admin");
+    expect(stored()?.handled_by).toBeTruthy();
+  });
+
+  test("상태가 그대로인 저장은 처리자를 바꾸지 않는다", async () => {
+    seed("edit");
+    before("contacted");
+    await patch({ status: "contacted", admin_note: "메모" });
+    expect(stored()).toMatchObject({
+      admin_note: "메모",
+      handled_by: "earlier-admin",
+    });
+  });
 });

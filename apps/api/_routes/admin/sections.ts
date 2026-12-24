@@ -238,6 +238,23 @@ export const sections = adminFactory
       if (shifts && !entry.sortScope) {
         await shiftSortOrder(db, entry, Number(payload.sort_order), id);
       }
+      // 상태가 바뀌는 행에만 한 문장으로 상태와 처리자를 함께 쓴다. 메모만 고친 저장은 처리자를 두고 간다.
+      if (entry.stampStatusBy && typeof payload.status === "string") {
+        const stamped = await scopeToSection(
+          db
+            .from(entry.table)
+            .update({
+              status: payload.status,
+              [entry.stampStatusBy]: c.var.userId,
+            })
+            .eq("id", id)
+            .neq("status", payload.status),
+          entry,
+        );
+        if (stamped.error) {
+          throw writeFailure(stamped.error, "section status stamp");
+        }
+      }
       const { data, error } = await scopeToSection(
         db.from(entry.table).update(payload).eq("id", id),
         entry,
