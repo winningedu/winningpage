@@ -10,10 +10,7 @@ import {
 } from "#api/_lib/messaging/alimtalkTemplates.js";
 import { getEnv } from "#api/_lib/supabaseAdmin.js";
 
-const COLUMNS =
-  "recipient_id, student_id, designation_id, notification_id, event_key";
-
-interface NotificationRow {
+interface Target {
   recipient_id: string;
   student_id: string;
   designation_id: string;
@@ -26,7 +23,7 @@ interface Notification {
   variables: (
     db: SupabaseClient,
     event: string,
-    row: NotificationRow,
+    row: Target,
   ) => Promise<Record<string, string>>;
 }
 
@@ -34,6 +31,17 @@ interface Contact {
   name: string | null;
   phone: string | null;
 }
+
+interface ConsultantChange {
+  studentId: string;
+  tenantId: string;
+  schoolYear: number;
+  toClassId: string | null;
+  baseVersion: number;
+}
+
+const COLUMNS =
+  "recipient_id, student_id, designation_id, notification_id, event_key";
 
 function readOne<T>(
   db: SupabaseClient,
@@ -49,12 +57,6 @@ function readOne<T>(
 
 /** 알림 ID 마다 템플릿과 학생명 밖의 변수. event 는 event_key 의 사건 id 다. */
 const NOTIFICATIONS: Record<string, Notification> = {
-  "N-13": {
-    templateKey: "premiumConsultantChanged",
-    variables: async (db, event) => ({
-      컨설턴트명: await consultantName(db, event),
-    }),
-  },
   "N-01": {
     templateKey: "premiumDesignated",
     variables: async (db, _event, row) => {
@@ -96,6 +98,12 @@ const NOTIFICATIONS: Record<string, Notification> = {
       );
       return { 상담항목: request?.service ?? "" };
     },
+  },
+  "N-13": {
+    templateKey: "premiumConsultantChanged",
+    variables: async (db, event) => ({
+      컨설턴트명: await consultantName(db, event),
+    }),
   },
 };
 
@@ -144,7 +152,7 @@ async function consultantName(db: SupabaseClient, changeId: string) {
 }
 
 /** 학생은 지정 기록의 휴대폰, 컨설턴트는 선생님 휴대폰, 그 밖은 회원 휴대폰이다. */
-async function phoneFor(db: SupabaseClient, row: NotificationRow) {
+async function phoneFor(db: SupabaseClient, row: Target) {
   if (row.recipient_id === row.student_id) {
     const designation = await readOne<Contact>(
       db,
@@ -176,7 +184,7 @@ async function phoneFor(db: SupabaseClient, row: NotificationRow) {
   return profile?.phone;
 }
 
-async function sendRow(db: SupabaseClient, row: NotificationRow) {
+async function sendRow(db: SupabaseClient, row: Target) {
   const notification = NOTIFICATIONS[row.notification_id];
   if (!notification) return;
   const { templateKey, variables } = notification;
@@ -202,10 +210,7 @@ async function sendRow(db: SupabaseClient, row: NotificationRow) {
   });
 }
 
-async function sendRows(
-  db: SupabaseClient,
-  find: () => Promise<NotificationRow[]>,
-) {
+async function sendRows(db: SupabaseClient, find: () => Promise<Target[]>) {
   try {
     const rows = await find();
     await Promise.all(rows.map((row) => sendRow(db, row)));
@@ -251,13 +256,7 @@ export async function sendDesignationNotifications(
  */
 export async function sendConsultantChangeNotifications(
   db: SupabaseClient,
-  change: {
-    studentId: string;
-    tenantId: string;
-    schoolYear: number;
-    toClassId: string | null;
-    baseVersion: number;
-  },
+  change: ConsultantChange,
 ): Promise<void> {
   // 다른 기관의 반 변경에도 불리므로, 코드가 없는 곳(심사 전, 스쿨멘토)에서는 조회하지 않는다.
   const { codeEnv } = ALIMTALK_TEMPLATES.premiumConsultantChanged;
@@ -276,7 +275,7 @@ export async function sendConsultantChangeNotifications(
       "enrollment_changes",
     );
     if (applied.length === 0) return [];
-    const rows = await mustRead<NotificationRow[]>(
+    const rows = await mustRead<Target[]>(
       db
         .from("premium_notifications")
         .select(COLUMNS)
