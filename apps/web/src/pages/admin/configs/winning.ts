@@ -26,6 +26,8 @@ interface WinningCrudConfig {
   title: string;
   table: string;
   searchPlaceholder: string;
+  searchColumns?: string[];
+  serverPaginate?: boolean;
   order: string;
   excel?: boolean;
   // fixedValues: knowledge_type 컬럼처럼 폼에 노출하지 않고 항상 같은 값으로
@@ -77,6 +79,8 @@ export const winningConfigs: Record<string, WinningConfig> = {
     table: "winning_assessment_knowledge_items",
     searchPlaceholder:
       "학년, 교과군, 진로, 주제 패턴명, 관련 자료를 검색하세요",
+    searchColumns: ["grade", "subject", "career_field", "title"],
+    serverPaginate: true,
     order: "created_at",
     excel: true,
     fixedValues: { knowledge_type: "topic_pattern" },
@@ -166,6 +170,15 @@ export const winningConfigs: Record<string, WinningConfig> = {
     table: "winning_assessment_knowledge_items",
     searchPlaceholder:
       "학년, 교과군, 진로, 실제 자료명, 검색 키워드, 출처를 검색하세요",
+    searchColumns: [
+      "grade",
+      "subject",
+      "career_field",
+      "title",
+      "keywords",
+      "source",
+    ],
+    serverPaginate: true,
     order: "created_at",
     excel: true,
     fixedValues: { knowledge_type: "verified_resource" },
@@ -268,6 +281,8 @@ export const winningConfigs: Record<string, WinningConfig> = {
     title: "기초데이터추출",
     table: "winning_base_data",
     searchPlaceholder: "자료명을 검색하세요",
+    searchColumns: ["title"],
+    serverPaginate: true,
     order: "sort_order",
     excel: true,
     columns: [
@@ -304,6 +319,8 @@ export const winningConfigs: Record<string, WinningConfig> = {
     title: "위닝DB입력",
     table: "winning_db_inputs",
     searchPlaceholder: "입력 자료명을 검색하세요",
+    searchColumns: ["title"],
+    serverPaginate: true,
     order: "created_at",
     excel: true,
     columns: [
