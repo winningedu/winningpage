@@ -20,6 +20,7 @@ import PatentBadge from "@/components/landing/PatentBadge";
 import ServicesSection from "@/components/landing/ServicesSection";
 import { useHomeColumns } from "@/components/landing/useHomeColumns";
 import { useHomeSectionCopy } from "@/components/landing/useHomeSectionCopy";
+import VideoPlayerDialog from "@/components/landing/VideoPlayerDialog";
 import { Dialog, DialogOverlay, DialogPortal } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { site } from "@/config/site";
@@ -42,6 +43,7 @@ import {
   useFirstCheckDone,
   usePendingVersionId,
 } from "@/lib/version/usePendingVersionId";
+import { parseYoutubeVideoId } from "@/lib/youtube";
 
 interface Banner {
   // banners.id는 실제로 bigint PK지만(uuid가 아니다) HeroSection.MainBanner의
@@ -138,6 +140,9 @@ function HomePopupLayer({
   // popups는 fetch 단계에서 이미 상위 MAX_VISIBLE_POPUPS장으로 잘려 들어온다.
   // 여기서 다시 자르지 않는다 — 카드가 닫혀도 대기열에서 다음 장이 올라오지 않는다.
   const visible = popups;
+  // 재생 중에는 팝업 층(z-9999)이 영상 창(z-50)을 가리므로 층을 접는다. 닫힘 처리는 하지 않아 영상을 닫으면 그대로 돌아온다.
+  const [playing, setPlaying] = useState<Popup | null>(null);
+  const playingVideoId = parseYoutubeVideoId(playing?.url ?? undefined);
 
   function handleOpenChange(next: boolean) {
     if (next) return;
@@ -156,98 +161,126 @@ function HomePopupLayer({
   }
 
   return (
-    <Dialog
-      open={visible.length > 0 && !versionPending}
-      onOpenChange={handleOpenChange}
-    >
-      <DialogPortal>
-        {/* 오버레이 색·블러는 shadcn 기본값 그대로. z-index만 Popup과 맞춘다. */}
-        <DialogOverlay className="z-9999" />
-        <DialogPrimitive.Popup
-          aria-label="공지 팝업"
-          className="fixed inset-0 z-9999 outline-none"
-          onClick={handleDimClick}
-        >
-          <ScrollArea className="h-full w-full px-4 py-6">
-            <div className="mx-auto flex min-h-full w-full max-w-[92.5rem] items-center justify-center gap-5">
-              <div className="flex w-full flex-wrap items-center justify-center gap-5">
-                {visible.map((popup) => {
-                  const imageSrc =
-                    popup.image_url || popup.mobile_image_url || undefined;
-                  const Wrapper = popup.url ? "a" : "div";
-                  const wrapperProps = popup.url
-                    ? {
-                        href: popup.url,
-                        target: popup.open_new_window ? "_blank" : "_self",
-                        rel: popup.open_new_window ? "noreferrer" : undefined,
-                      }
-                    : {};
-
-                  return (
-                    <div
-                      key={popup.id}
-                      data-popup-card=""
-                      className="flex w-[clamp(20rem,28vw,27.5rem)] shrink-0 flex-col overflow-hidden rounded-[1.5rem] bg-white shadow-[0_1.75rem_5.625rem_rgba(0,0,0,0.36)]"
-                    >
-                      <Wrapper
-                        // biome-ignore lint/suspicious/noExplicitAny: Wrapper는 'a' | 'div' 중 런타임에 결정되는 태그명이라 각 태그 전용 props(href/target/rel)를 하나의 정적 타입으로 표현할 수 없다.
-                        {...(wrapperProps as any)}
-                        className="block aspect-3/4 w-full overflow-hidden bg-white"
-                      >
-                        <picture>
-                          {popup.mobile_image_url && (
-                            <source
-                              media="(max-width: 48rem)"
-                              srcSet={popup.mobile_image_url}
-                            />
-                          )}
-                          <img
-                            src={imageSrc}
-                            alt={popup.title || "팝업"}
-                            className="h-full w-full object-contain"
+    <>
+      <Dialog
+        open={visible.length > 0 && !versionPending && !playing}
+        onOpenChange={handleOpenChange}
+      >
+        <DialogPortal>
+          {/* 오버레이 색, 블러는 shadcn 기본값 그대로. z-index만 Popup과 맞춘다. */}
+          <DialogOverlay className="z-9999" />
+          <DialogPrimitive.Popup
+            aria-label="공지 팝업"
+            className="fixed inset-0 z-9999 outline-none"
+            onClick={handleDimClick}
+          >
+            <ScrollArea className="h-full w-full px-4 py-6">
+              <div className="mx-auto flex min-h-full w-full max-w-[92.5rem] items-center justify-center gap-5">
+                <div className="flex w-full flex-wrap items-center justify-center gap-5">
+                  {visible.map((popup) => {
+                    const imageSrc =
+                      popup.image_url || popup.mobile_image_url || undefined;
+                    const title = popup.title || "팝업";
+                    const picture = (
+                      <picture>
+                        {popup.mobile_image_url && (
+                          <source
+                            media="(max-width: 48rem)"
+                            srcSet={popup.mobile_image_url}
                           />
-                        </picture>
-                      </Wrapper>
-
-                      <div className="flex h-[3.875rem] shrink-0 items-center justify-between border-t border-slate-100 bg-white px-5">
+                        )}
+                        <img
+                          src={imageSrc}
+                          alt={title}
+                          className="h-full w-full object-contain"
+                        />
+                      </picture>
+                    );
+                    const boxClass =
+                      "block aspect-3/4 w-full overflow-hidden bg-white";
+                    let content = <div className={boxClass}>{picture}</div>;
+                    if (parseYoutubeVideoId(popup.url ?? undefined)) {
+                      content = (
                         <button
                           type="button"
-                          onClick={() => onCloseToday(popup.id)}
-                          className="inline-flex items-center gap-2 text-[0.9375rem] font-bold text-[#0D1B2A]"
+                          aria-label={`${title} 영상 재생`}
+                          onClick={() => setPlaying(popup)}
+                          className={`${boxClass} cursor-pointer`}
                         >
-                          <span className="text-[1.375rem] leading-none text-blue-500">
-                            ✓
-                          </span>
-                          오늘 하루 보지않기
+                          {picture}
                         </button>
+                      );
+                    } else if (popup.url) {
+                      content = (
+                        <a
+                          href={popup.url}
+                          target={popup.open_new_window ? "_blank" : "_self"}
+                          rel={popup.open_new_window ? "noreferrer" : undefined}
+                          className={boxClass}
+                        >
+                          {picture}
+                        </a>
+                      );
+                    }
 
-                        <div className="flex items-center gap-2">
+                    return (
+                      <div
+                        key={popup.id}
+                        data-popup-card=""
+                        className="flex w-[clamp(20rem,28vw,27.5rem)] shrink-0 flex-col overflow-hidden rounded-[1.5rem] bg-white shadow-[0_1.75rem_5.625rem_rgba(0,0,0,0.36)]"
+                      >
+                        {content}
+
+                        <div className="flex h-[3.875rem] shrink-0 items-center justify-between border-t border-slate-100 bg-white px-5">
                           <button
                             type="button"
-                            onClick={() => onClose(popup.id)}
-                            className="text-[0.9375rem] font-bold text-[#111827]"
+                            onClick={() => onCloseToday(popup.id)}
+                            className="inline-flex items-center gap-2 text-[0.9375rem] font-bold text-[#0D1B2A]"
                           >
-                            닫기
+                            <span className="text-[1.375rem] leading-none text-blue-500">
+                              ✓
+                            </span>
+                            오늘 하루 보지않기
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => onClose(popup.id)}
-                            className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-300 text-sm font-black text-white"
-                            aria-label="팝업 닫기"
-                          >
-                            ×
-                          </button>
+
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => onClose(popup.id)}
+                              className="text-[0.9375rem] font-bold text-[#111827]"
+                            >
+                              닫기
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onClose(popup.id)}
+                              className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-300 text-sm font-black text-white"
+                              aria-label="팝업 닫기"
+                            >
+                              ×
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          </ScrollArea>
-        </DialogPrimitive.Popup>
-      </DialogPortal>
-    </Dialog>
+            </ScrollArea>
+          </DialogPrimitive.Popup>
+        </DialogPortal>
+      </Dialog>
+      {playing && playingVideoId && (
+        <VideoPlayerDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setPlaying(null);
+          }}
+          videoId={playingVideoId}
+          title={playing.title || "팝업"}
+        />
+      )}
+    </>
   );
 }
 

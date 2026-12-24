@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import AreaNotice from "@/components/landing/AreaNotice";
+import VideoPlayerDialog from "@/components/landing/VideoPlayerDialog";
 import { resolvePromotedSlugLink } from "@/hooks/useNavGroups";
+import { parseYoutubeVideoId } from "@/lib/youtube";
+
+interface PlayingVideo {
+  videoId: string;
+  title: string;
+}
 
 // banners 활성분(sort_order asc). 클릭 URL은 link_url 우선, 없으면 레거시 컬럼 button_link.
 interface MainBanner {
@@ -69,8 +76,13 @@ function secondsToMs(value: number | null | undefined): number | null {
  * - pointerPaused 고착 방지 window 폴백 리스너
  *
  * @param intervals 슬라이드별 자동 전환 간격 (ms) — index는 activeIndex와 대응 (banners.display_seconds → secondsToMs)
+ * @param videoOpen 영상 창이 열린 동안에는 넘기지 않는다. 닫을 때 포커스가 화면 밖 장으로 돌아가지 않게 한다.
  */
-function useHeroCarousel(slideCount: number, intervals: Array<number | null>) {
+function useHeroCarousel(
+  slideCount: number,
+  intervals: Array<number | null>,
+  videoOpen: boolean,
+) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [hoverPaused, setHoverPaused] = useState(false);
   const [focusPaused, setFocusPaused] = useState(false);
@@ -93,7 +105,7 @@ function useHeroCarousel(slideCount: number, intervals: Array<number | null>) {
     if (activeIndex >= slideCount) setActiveIndex(0);
   }, [slideCount, activeIndex]);
 
-  const isPaused = hoverPaused || focusPaused || pointerPaused;
+  const isPaused = videoOpen || hoverPaused || focusPaused || pointerPaused;
 
   // 자동 전환: setTimeout 체인 (activeIndex 변경 시 자동 리셋, 다음 지속 시간은
   // intervals[activeIndex] — 배너별 display_seconds)
@@ -236,6 +248,7 @@ export default function HeroSection({
   mainStatus = "ready",
   sideStatus = "ready",
 }: HeroSectionProps) {
+  const [playing, setPlaying] = useState<PlayingVideo | null>(null);
   const leftSlides = banners.filter((item) => item.image_url);
   const leftSlideCount = leftSlides.length;
   const rightSlides = sideBanners.filter(
@@ -253,10 +266,12 @@ export default function HeroSection({
     (syncedSlides ? sharedSlides : leftSlides).map((s) =>
       secondsToMs(s.display_seconds),
     ),
+    playing !== null,
   );
   const ownRightCarousel = useHeroCarousel(
     syncedSlides ? 0 : rightSlideCount,
     rightSlides.map((s) => secondsToMs(s.display_seconds)),
+    playing !== null,
   );
   const rightCarousel = syncedSlides ? leftCarousel : ownRightCarousel;
   // 작은 배너 점이 공유 순번 범위 밖의 장을 눌렀을 때만 쓰는 값. 공유 순번이 바뀌면 다시 순번을 따른다.
@@ -503,6 +518,10 @@ export default function HeroSection({
                 }}
               >
                 {rightSlides.map((slide, index) => {
+                  const label = slide.title || `이벤트 배너 ${index + 1}`;
+                  const videoId = parseYoutubeVideoId(
+                    slide.link_url ?? undefined,
+                  );
                   const image = (
                     <picture className="block h-full w-full">
                       {slide.mobile_image_url && (
@@ -515,7 +534,7 @@ export default function HeroSection({
                         src={
                           slide.image_url || slide.mobile_image_url || undefined
                         }
-                        alt={slide.title || `이벤트 배너 ${index + 1}`}
+                        alt={label}
                         width="321"
                         height="429"
                         draggable="false"
@@ -524,32 +543,52 @@ export default function HeroSection({
                     </picture>
                   );
 
+                  let content = image;
+                  if (videoId) {
+                    content = (
+                      <button
+                        type="button"
+                        aria-label={`${label} 영상 재생`}
+                        tabIndex={index === rightActiveIndex ? 0 : -1}
+                        onClick={(event) => {
+                          // 끌어 넘긴 직후의 클릭은 영상을 열지 않는다.
+                          rightCarousel.handleSlideClick(event);
+                          if (event.defaultPrevented) return;
+                          setPlaying({ videoId, title: label });
+                        }}
+                        className="block h-full w-full cursor-pointer"
+                      >
+                        {image}
+                      </button>
+                    );
+                  } else if (slide.link_url) {
+                    content = (
+                      <a
+                        href={slide.link_url}
+                        target={slide.open_new_window ? "_blank" : undefined}
+                        rel={
+                          slide.open_new_window
+                            ? "noopener noreferrer"
+                            : undefined
+                        }
+                        tabIndex={index === rightActiveIndex ? 0 : -1}
+                        draggable="false"
+                        onClick={rightCarousel.handleSlideClick}
+                        className="block h-full w-full"
+                        aria-label={label}
+                      >
+                        {image}
+                      </a>
+                    );
+                  }
+
                   return (
                     <div
                       key={slide.id ?? index}
                       className="h-full w-full flex-none"
                       aria-hidden={index !== rightActiveIndex}
                     >
-                      {slide.link_url ? (
-                        <a
-                          href={slide.link_url}
-                          target={slide.open_new_window ? "_blank" : undefined}
-                          rel={
-                            slide.open_new_window
-                              ? "noopener noreferrer"
-                              : undefined
-                          }
-                          tabIndex={index === rightActiveIndex ? 0 : -1}
-                          draggable="false"
-                          onClick={rightCarousel.handleSlideClick}
-                          className="block h-full w-full"
-                          aria-label={slide.title || `이벤트 배너 ${index + 1}`}
-                        >
-                          {image}
-                        </a>
-                      ) : (
-                        image
-                      )}
+                      {content}
                     </div>
                   );
                 })}
@@ -577,6 +616,16 @@ export default function HeroSection({
           </div>
         )}
       </div>
+      {playing && (
+        <VideoPlayerDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setPlaying(null);
+          }}
+          videoId={playing.videoId}
+          title={playing.title}
+        />
+      )}
     </section>
   );
 }
