@@ -8,17 +8,17 @@ import {
   verifyStudentEntry,
 } from "@/lib/premium-entry/actions";
 import {
-  currentEntry,
-  releaseRequests,
-  saveEntry,
-} from "@/lib/premium-entry/state";
-import {
   ENTRY_A,
   ENTRY_B,
   json,
   stubFetch,
   stubLocation,
-} from "@/lib/premium-entry/testkit";
+} from "@/lib/premium-entry/entry.testkit";
+import {
+  currentEntry,
+  releaseRequests,
+  saveEntry,
+} from "@/lib/premium-entry/state";
 
 vi.mock("@/lib/supabase", () => ({
   supabase: {
