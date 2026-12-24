@@ -358,10 +358,6 @@ async function mayStillReceive(db: SupabaseClient, row: Target) {
   // 상담 요청(N-07)의 받는 사람은 컨설턴트와 본사 관리자다.
   if (row.notification_id === "N-07") return true;
   const isStudent = row.recipient_id === row.student_id;
-  // 학생은 지정 관련 알림만 지정이 해제되면 막는다.
-  if (isStudent && !["N-01", "N-03", "N-13"].includes(row.notification_id)) {
-    return true;
-  }
   const designation = await readOne<Designation>(
     db,
     "premium_designations",
