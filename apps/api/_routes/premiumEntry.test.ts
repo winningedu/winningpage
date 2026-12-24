@@ -204,3 +204,28 @@ describe("진입 중의 사용자", () => {
     expect(asked).not.toContain(CONSULTANT);
   });
 });
+
+describe("세션의 서비스", () => {
+  test.each([
+    ["GET", "/api/inquiry/reports", undefined],
+    ["GET", "/api/selfeval/reports", undefined],
+    ["POST", "/api/check-service-access", { service_key: "inquiry" }],
+    ["POST", "/api/check-service-access", { service_key: "goal" }],
+    ["POST", "/api/check-service-access", { service_key: "__proto__" }],
+    ["POST", "/api/check-service-access", {}],
+  ])(
+    "수행평가로 연 세션은 %s %s %j 를 부를 수 없다",
+    async (method, path, body) => {
+      const db = entryDb("수행평가");
+
+      const res = await enter(path, { method, body });
+
+      expect(res.body).toMatchObject({
+        status: 403,
+        code: PROBLEM_CODE.PREMIUM_ENTRY_ENDED,
+      });
+      expect(db.queries).toEqual([]);
+      expect(db.rpcCalls).toHaveLength(1);
+    },
+  );
+});

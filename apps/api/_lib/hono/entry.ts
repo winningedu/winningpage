@@ -5,17 +5,34 @@ import {
   PREMIUM_ENTRY_HEADER,
   PREMIUM_ENTRY_ROUTES,
 } from "@winning/shared/premium/entry.js";
+import type { Context } from "hono";
 import { z } from "zod";
 import { baseFactory } from "#api/_lib/hono/factory.js";
 import { ProblemError } from "#api/_lib/hono/problem.js";
 import { nodeHeaders } from "#api/_lib/hono/request.js";
 import { resolveUser, runAsEnteredStudent } from "#api/_lib/httpAuth.js";
 import { AUTH_REQUIRED_MESSAGE } from "#api/_lib/httpResponse.js";
+import { clean } from "#api/_lib/serviceAccess.js";
 import { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
 
 const ENDED_MESSAGE = "학생 계정 진입이 끝났어요.";
 
 const sessionIdSchema = z.uuid();
+
+// check-service-access 가 묻는 service_key 와 진입 세션의 서비스 이름.
+const SERVICE_BY_KEY = new Map([
+  ["suhaeng", "수행평가"],
+  ["inquiry", "심화탐구"],
+  ["selfeval", "자기평가"],
+]);
+
+/** 본문의 service_key 가 가리키는 서비스. Hono 가 본문을 저장해 두므로 라우트가 다시 읽을 수 있다. */
+async function askedService(c: Context): Promise<string | undefined> {
+  const body: unknown = await c.req.json().catch(() => null);
+  return SERVICE_BY_KEY.get(
+    clean((body as { service_key?: unknown } | null)?.service_key),
+  );
+}
 
 const ended = () =>
   new ProblemError(403, ENDED_MESSAGE, PROBLEM_CODE.PREMIUM_ENTRY_ENDED);
@@ -49,6 +66,10 @@ export const premiumEntry = baseFactory.createMiddleware(async (c, next) => {
   });
   const entry = data?.[0];
   if (!entry) throw ended();
+  // 감사 기록의 서비스 이름이 실제와 같아야 해서 다른 서비스의 라우트는 거절한다.
+  if ((route.service ?? (await askedService(c))) !== entry.service) {
+    throw ended();
+  }
 
   const { data: student, error } = await supabaseAdmin.auth.admin.getUserById(
     entry.student_id,
