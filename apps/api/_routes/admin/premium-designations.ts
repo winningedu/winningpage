@@ -1,5 +1,5 @@
 // /api/admin/premium-designations: 본사가 프리미엄 회원을 지정하고 기간, 계약 학부모를 고치고 해제한다(ADM-001, ADM-003).
-// 권한은 premiumDesignations 메뉴다(ADM-015). 쓰기의 감사 로그는 DB 함수가 남겨 자동 감사 행을 끈다.
+// 권한은 premiumDesignations 메뉴다(ADM-015). 지정 쓰기의 감사 로그는 DB 함수가 남겨 자동 감사 행을 끈다.
 
 import {
   type DesignationClassList,
@@ -19,6 +19,12 @@ import {
   designationStudentQuery,
   designationUpdateSchema,
 } from "@winning/shared/premium/designation.js";
+import {
+  type PremiumMaterialSummary,
+  premiumOptionSchema,
+  premiumRoundsSchema,
+  premiumSummaryQuery,
+} from "@winning/shared/premium/rounds.js";
 import { addAuditDetail, admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
@@ -40,6 +46,13 @@ import {
   releaseDesignation,
   updateDesignation,
 } from "#api/_lib/premium/designationWrites.js";
+import { readMaterialSummary } from "#api/_lib/premium/materialSummary.js";
+import { assertNotProxy } from "#api/_lib/premium/proxy.js";
+import {
+  createRounds,
+  readPremiumSchoolYear,
+  setOptionStatus,
+} from "#api/_lib/premium/rounds.js";
 
 const PERMISSION = { key: "premiumDesignations" } as const;
 
@@ -75,6 +88,25 @@ const classGuard = admin({
   permission: PERMISSION,
   unhandledMessage: "반 목록을 불러오지 못했습니다.",
   logLabel: "[admin/premium-designations/classes]",
+});
+
+const summaryGuard = admin({
+  permission: PERMISSION,
+  unhandledMessage: "자료 현황을 불러오지 못했습니다.",
+  logLabel: "[admin/premium-designations/students/id/summary]",
+});
+
+// 회차와 옵션은 DB 함수가 아니라 표에 바로 써서 자동 감사 행을 남긴다.
+const roundsGuard = admin({
+  permission: PERMISSION,
+  unhandledMessage: "회차를 만들지 못했습니다.",
+  logLabel: "[admin/premium-designations/students/id/rounds]",
+});
+
+const optionsGuard = admin({
+  permission: PERMISSION,
+  unhandledMessage: "옵션 신청을 바꾸지 못했습니다.",
+  logLabel: "[admin/premium-designations/students/id/options]",
 });
 
 const actorOf = (userId: string, headers: Record<string, string>): Actor => ({
@@ -156,6 +188,75 @@ export const premiumDesignations = adminFactory
       ),
   )
   .all("/students/:id/parents", methodNotAllowed("GET"))
+  .get(
+    "/students/:id/summary",
+    summaryGuard,
+    validate("param", designationStudentParams),
+    validate("query", premiumSummaryQuery),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const current = await readPremiumSchoolYear(c.var.supabaseAdmin, id);
+      // 접근 로그의 대상은 학생이다.
+      addAuditDetail(c, { targetId: id });
+      return c.json(
+        (await readMaterialSummary(
+          c.var.supabaseAdmin,
+          id,
+          c.req.valid("query").schoolYear ?? current,
+        )) satisfies PremiumMaterialSummary,
+      );
+    },
+  )
+  .all("/students/:id/summary", methodNotAllowed("GET"))
+  .post(
+    "/students/:id/rounds",
+    roundsGuard,
+    validate("param", designationStudentParams),
+    validate("json", premiumRoundsSchema),
+    async (c) => {
+      const db = c.var.supabaseAdmin;
+      const { id } = c.req.valid("param");
+      const { schoolYear, rounds } = c.req.valid("json");
+      addAuditDetail(c, { targetId: id, after: { schoolYear, rounds } });
+      await assertNotProxy(db, c.var.userId as string);
+      await readPremiumSchoolYear(db, id);
+      await createRounds(db, id, schoolYear, rounds);
+      return c.json(
+        (await readMaterialSummary(
+          db,
+          id,
+          schoolYear,
+        )) satisfies PremiumMaterialSummary,
+      );
+    },
+  )
+  .all("/students/:id/rounds", methodNotAllowed("POST"))
+  .put(
+    "/students/:id/options",
+    optionsGuard,
+    validate("param", designationStudentParams),
+    validate("json", premiumOptionSchema),
+    async (c) => {
+      const db = c.var.supabaseAdmin;
+      const { id } = c.req.valid("param");
+      const { schoolYear, item, status } = c.req.valid("json");
+      addAuditDetail(c, {
+        targetId: id,
+        after: { schoolYear, item, status },
+      });
+      await assertNotProxy(db, c.var.userId as string);
+      await readPremiumSchoolYear(db, id);
+      await setOptionStatus(db, id, schoolYear, item, status);
+      return c.json(
+        (await readMaterialSummary(
+          db,
+          id,
+          schoolYear,
+        )) satisfies PremiumMaterialSummary,
+      );
+    },
+  )
+  .all("/students/:id/options", methodNotAllowed("PUT"))
   .get("/classes", classGuard, async (c) =>
     c.json(
       (await readClasses(c.var.supabaseAdmin)) satisfies DesignationClassList,
