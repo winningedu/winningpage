@@ -54,3 +54,12 @@ beforeEach(() => {
 test("관리자 문의 목록", async () => {
   await expectEmptyPage("/api/admin/qna/posts", "qnaPosts", "qna_posts");
 });
+
+test("AI 호출 목록", async () => {
+  await expectEmptyPage(
+    "/api/admin/ai-telemetry",
+    "aiTelemetry",
+    "ai_model_calls",
+    { view: "calls" },
+  );
+});
