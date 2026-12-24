@@ -281,6 +281,23 @@ describe("프리미엄 MY서비스", () => {
     );
   });
 
+  it("계약 학부모가 아니면 서버의 거절 문구를 보인다", async () => {
+    state.memberType = "parent";
+    mocks.get.mockImplementation(() => {
+      throw new ApiError({
+        status: 403,
+        code: "PREMIUM_NOT_MEMBER",
+        detail: "프리미엄 이용 대상이 아니에요.",
+      });
+    });
+    renderScreen();
+    expect(
+      await screen.findByRole("heading", {
+        name: "프리미엄 이용 대상이 아니에요.",
+      }),
+    ).toBeVisible();
+  });
+
   it("주소의 자녀가 내 자녀가 아니면 거절을 보이고 다른 자녀를 읽지 않는다", async () => {
     state.memberType = "parent";
     mocks.get.mockImplementation((url: string) => {

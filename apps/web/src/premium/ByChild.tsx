@@ -3,6 +3,7 @@
 
 import type { ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
+import { ApiError } from "@/lib/http/client";
 import { useMyProfile } from "@/lib/mypage/hooks";
 import { cn } from "@/lib/utils";
 import { usePremiumChildren } from "@/premium/api";
@@ -14,9 +15,15 @@ interface ByChildProps {
 export default function ByChild({ children }: ByChildProps) {
   const [params] = useSearchParams();
   const { data: profile } = useMyProfile();
-  const { data, isError } = usePremiumChildren();
+  const { data, error } = usePremiumChildren();
+  // 거절은 장애와 다르게 서버의 문구를 그대로 보인다.
+  if (error instanceof ApiError && error.status === 403) {
+    return (
+      <h2 className="py-10 text-center text-lg font-bold">{error.detail}</h2>
+    );
+  }
   if (!data) {
-    return isError ? (
+    return error ? (
       <p role="alert">자녀 목록을 불러오지 못했어요.</p>
     ) : (
       <p>불러오는 중이에요</p>
