@@ -324,6 +324,22 @@ describe("프리미엄 MY서비스", () => {
 const history = async () =>
   within(await screen.findByRole("region", { name: "리포트 이력" }));
 
+describe("상태 없이 리포트만 온 학부모", () => {
+  it("결과리포트 수와 칸을 보이고 설계, 평가 칸과 동의 안내는 없다", async () => {
+    state.memberType = "parent";
+    mine = data({ progress: undefined });
+    renderScreen();
+    expect(await cells("학습진단")).toEqual(["보기"]);
+    expect(
+      within(screen.getByRole("table"))
+        .getAllByRole("columnheader")
+        .map((header) => header.textContent),
+    ).toEqual(["서비스", "결과리포트"]);
+    expect(screen.getByText("2 / 6")).toBeVisible();
+    expect(screen.queryByText(/선택 동의가 있을 때/)).toBeNull();
+  });
+});
+
 describe("리포트 이력(MY-005)", () => {
   const at = (service: string, id: string, completedAt: string) => ({
     service,

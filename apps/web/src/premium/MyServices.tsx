@@ -120,7 +120,8 @@ function ServiceTable({
   reports,
   parentOfId,
 }: {
-  progress: NonNullable<PremiumMyServices["progress"]>;
+  /** 선택 동의 구간이 지금 지정뿐인 학부모에게는 없다. */
+  progress: PremiumMyServices["progress"];
   reports: NonNullable<PremiumMyServices["reports"]>;
   parentOfId: string | undefined;
 }) {
@@ -128,9 +129,11 @@ function ServiceTable({
     <Table>
       <TableHeader>
         <TableRow>
-          {["서비스", "설계", "평가", "결과리포트"].map((title) => (
-            <TableHead key={title}>{title}</TableHead>
-          ))}
+          {["서비스", ...(progress ? ["설계", "평가"] : []), "결과리포트"].map(
+            (title) => (
+              <TableHead key={title}>{title}</TableHead>
+            ),
+          )}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -140,8 +143,12 @@ function ServiceTable({
           return (
             <TableRow key={key}>
               <TableHead scope="row">{name}</TableHead>
-              <TableCell>{DESIGN[progress[key]]}</TableCell>
-              <TableCell>{EVALUATION[progress[key]]}</TableCell>
+              {progress && (
+                <>
+                  <TableCell>{DESIGN[progress[key]]}</TableCell>
+                  <TableCell>{EVALUATION[progress[key]]}</TableCell>
+                </>
+              )}
               <TableCell>
                 {report ? (
                   <ReportLink report={report} parentOfId={parentOfId} />
@@ -194,7 +201,7 @@ function Summary({
           </div>
         )}
       </dl>
-      {progress && reports ? (
+      {reports ? (
         <section className={CARD_CLASS}>
           <ServiceTable
             progress={progress}
