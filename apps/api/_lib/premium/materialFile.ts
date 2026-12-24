@@ -6,6 +6,7 @@ import {
 } from "@winning/shared/premium/materials.js";
 import { extensionOf } from "#api/_lib/admin-uploads/tmp.js";
 import { compoundStreamHead } from "#api/_lib/premium/compoundFile.js";
+import { isDocx } from "#api/_lib/premium/docxFile.js";
 
 const hasAt = (file: Buffer, offset: number, signature: string | number[]) => {
   const expected = Buffer.from(signature as string);
@@ -30,6 +31,7 @@ const CONTENT: Partial<
     return head !== null && hasAt(head, 0, "HWP Document File");
   },
   doc: (file) => compoundStreamHead(file, "WordDocument") !== null,
+  docx: isDocx,
 };
 
 /** 문제가 없으면 null. 크기는 실제 파일로 잰다. */
