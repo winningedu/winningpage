@@ -583,7 +583,37 @@ describe("계약", () => {
   });
 });
 
-describe("GET /api/admin/sections/:key, 게시판 섹션", () => {
+describe.each([
+  ["specialHighschoolRates", "special_highschool_acceptance_rates"],
+  ["acceptanceRates", "admission_acceptance_rates"],
+])("GET /api/admin/sections/%s", (key, table) => {
+  beforeEach(() => {
+    seedAdmin(kit.state, "view", key);
+    kit.db.tables[table] = Array.from({ length: 45 }, (_, i) => ({
+      id: `r${String(i + 1).padStart(2, "0")}`,
+      year: 2000 + i,
+      sort_order: 1,
+    }));
+  });
+
+  test("20행씩 목록 열만 읽는다", async () => {
+    const r = await get({ key, page: "3" });
+    const body = r.body as { items: unknown[]; total: number };
+    expect([body.items.length, body.total]).toEqual([5, 45]);
+    expect(kit.db.calls.at(-1)?.columns).toBe(
+      "id,year,rate,sort_order,is_active",
+    );
+  });
+
+  test("연도는 숫자 전체로 찾고, 숫자가 아니면 0건이다", async () => {
+    const hit = await get({ key, q: "2003" });
+    expect(hit.body).toMatchObject({ total: 1, items: [{ year: 2003 }] });
+    const miss = await get({ key, q: "연도" });
+    expect(miss.body).toMatchObject({ total: 0, items: [] });
+  });
+});
+
+describe("GET /api/admin/sections/:key, 게시판과 입시 섹션", () => {
   interface Board {
     key: string;
     table: string;
@@ -592,6 +622,8 @@ describe("GET /api/admin/sections/:key, 게시판 섹션", () => {
     search: string[];
     /** 검색하지 않는 열 */
     other: string;
+    /** 목록에 나오려면 행마다 있어야 하는 고정 값 */
+    fixed?: Record<string, string>;
   }
   const BOARDS: Board[] = [
     {
@@ -653,6 +685,46 @@ describe("GET /api/admin/sections/:key, 게시판 섹션", () => {
       search: ["label", "copy_value", "copy_key"],
       other: "note",
     },
+    {
+      key: "specialHighschool",
+      table: "special_highschool_cases",
+      columns:
+        "id,school_type,school_name,year,student_name,result_label,middle_school,sort_order,is_active",
+      search: ["school_name", "student_name"],
+      other: "middle_school",
+    },
+    {
+      key: "admissionCaseLogos",
+      table: "admission_case_logos",
+      columns:
+        "id,logo_url,name,display_height_rem,opacity,row_no,sort_order,is_active",
+      search: ["name"],
+      other: "logo_url",
+    },
+    {
+      key: "admissionUniversities",
+      table: "admission_universities",
+      columns: "id,region,name,special_group,sort_order,is_active",
+      search: ["region", "name"],
+      other: "special_group",
+    },
+    {
+      key: "trendingDepartments",
+      table: "trending_departments",
+      columns:
+        "id,logo_url,university_name,department_name,sort_order,is_active",
+      search: ["university_name", "department_name"],
+      other: "university_key",
+    },
+    {
+      key: "admissionSusiJungsi",
+      table: "admission_posts",
+      columns:
+        "id,category,title,content,is_pinned,show_on_home,image_urls,attachments,is_active,created_at",
+      search: ["title"],
+      other: "content",
+      fixed: { category: "susi" },
+    },
   ];
   const list = async (key: string, query: Record<string, string> = {}) => {
     const r = await get({ key, ...query });
@@ -661,13 +733,14 @@ describe("GET /api/admin/sections/:key, 게시판 섹션", () => {
 
   test.each(BOARDS)(
     "$key 는 정렬 값이 모두 같은 45행을 20행씩 목록 열만 읽는다",
-    async ({ key, table, columns }) => {
+    async ({ key, table, columns, fixed }) => {
       seedAdmin(kit.state, "view", key);
       kit.db.tables[table] = Array.from({ length: 45 }, (_, i) => ({
         id: `r${String(i + 1).padStart(2, "0")}`,
         is_pinned: false,
         sort_order: 1,
         created_at: "2026-01-01T00:00:00Z",
+        ...fixed,
       }));
 
       const pages = [];
@@ -685,11 +758,12 @@ describe("GET /api/admin/sections/:key, 게시판 섹션", () => {
 
   test.each(BOARDS)(
     "$key 검색은 검색 열만 찾는다",
-    async ({ key, table, search, other }) => {
+    async ({ key, table, search, other, fixed }) => {
       seedAdmin(kit.state, "view", key);
       kit.db.tables[table] = [...search, other].map((column) => ({
         id: column,
         [column]: "찾는말",
+        ...fixed,
       }));
 
       const { items } = await list(key, { q: "찾는" });

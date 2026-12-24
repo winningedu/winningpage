@@ -64,4 +64,11 @@ export const ADMIN_SERVER_PAGINATE_SECTION_KEYS: readonly AdminSectionKey[] = [
   "mentorApplyFaqs",
   "mentorApplyCopy",
   "learningDiagnosisV2SurveyCopy",
+  "specialHighschool",
+  "admissionCaseLogos",
+  "admissionUniversities",
+  "trendingDepartments",
+  "admissionSusiJungsi",
+  "specialHighschoolRates",
+  "acceptanceRates",
 ];
