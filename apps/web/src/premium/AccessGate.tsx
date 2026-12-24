@@ -1,8 +1,10 @@
 // 프리미엄 사이트의 입구. 로그인한 사람의 판정(GET /api/premium/access)을 읽어 회원이 아니면 안내 화면만 보인다.
 // 막는 일의 정본은 서버다. 여기서는 화면을 고르기만 한다.
 
+import { PREMIUM_ACCESS_CODE } from "@winning/shared/premium/access.js";
 import { matchPath, Navigate, Outlet, useLocation } from "react-router";
 import { useAuth } from "@/context/AuthProvider";
+import { ApiError } from "@/lib/http/client";
 import { CONSOLE_BASE } from "@/pages/console/menu";
 import { usePremiumAccess, useRequestConsult } from "@/premium/api";
 import Footer from "@/premium/Footer";
@@ -48,8 +50,13 @@ function Notice({
 }
 
 function ConsultRequest() {
-  const { mutate, isPending, isError, isSuccess } = useRequestConsult();
-  if (isSuccess) {
+  const { mutate, isPending, error, isSuccess } = useRequestConsult();
+  // 처리 전인 요청이 이미 있다는 거절은 보낸 뒤와 같은 상태다.
+  const sent =
+    isSuccess ||
+    (error instanceof ApiError &&
+      error.code === PREMIUM_ACCESS_CODE.CONSULT_ALREADY_SENT);
+  if (sent) {
     return (
       <p role="status" className="font-semibold text-[#0f1e4a]">
         재등록 상담 요청을 보냈습니다
@@ -66,7 +73,7 @@ function ConsultRequest() {
       >
         재등록 상담 요청
       </button>
-      {isError && (
+      {error && (
         <p role="alert" className="text-sm text-[#e5484d]">
           상담 요청을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요
         </p>
