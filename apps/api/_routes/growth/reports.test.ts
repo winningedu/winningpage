@@ -192,29 +192,42 @@ describe("GET /api/growth/reports 학부모 판정", () => {
     expect((parent.body as { items: unknown }).items).toEqual(
       (self.body as { items: unknown }).items,
     );
+    // 모두 열려 있으면 감싸는 구간 한 번으로 끝난다.
     expect(judged).toEqual([
       {
         p_parent: "admin-1",
         p_student: CHILD_ID,
-        p_from: done.created_at,
-        p_to: done.issued_at,
-      },
-      {
-        p_parent: "admin-1",
-        p_student: CHILD_ID,
         p_from: old.created_at,
-        p_to: old.created_at,
+        p_to: done.issued_at,
       },
     ]);
   });
 
   test("목록은 판정이 거짓인 회차를 뺀다", async () => {
     reports = [done, old];
-    judge = (args) => ({ data: args.p_from !== done.created_at, error: null });
+    judge = (args) => ({
+      data: !(
+        String(args.p_from) <= done.created_at &&
+        String(args.p_to) >= done.created_at
+      ),
+      error: null,
+    });
     const r = await callRoute(route, { query: { childId: CHILD_ID } });
     expect(r.status).toBe(200);
     const parsed = childReportsListResponseSchema.parse(r.body);
     expect(parsed.items.map((i) => i.id)).toEqual([OLD_ID]);
+    // 감싸는 구간이 막히면 회차마다 created_at 과 issued_at(비면 created_at)으로 묻는다.
+    expect(judged.slice(1)).toEqual(
+      [
+        [done.created_at, done.issued_at],
+        [old.created_at, old.created_at],
+      ].map(([p_from, p_to]) => ({
+        p_parent: "admin-1",
+        p_student: CHILD_ID,
+        p_from,
+        p_to,
+      })),
+    );
   });
 
   test("목록의 판정 조회가 실패하면 500 이다", async () => {

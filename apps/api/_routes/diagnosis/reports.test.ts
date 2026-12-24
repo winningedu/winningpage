@@ -164,7 +164,11 @@ describe("GET /api/diagnosis/reports", () => {
   test("학부모 목록은 created_at 구간으로 판정해 거짓인 행을 뺀다", async () => {
     setup({
       linked: true,
-      judge: (args) => args.p_from !== "2026-11-02T00:00:00Z",
+      judge: (args) =>
+        !(
+          String(args.p_from) <= "2026-11-02T00:00:00Z" &&
+          String(args.p_to) >= "2026-11-02T00:00:00Z"
+        ),
     });
     state.viewer = PARENT;
     const res = await get(`/api/diagnosis/reports?profileId=${STUDENT}`);
