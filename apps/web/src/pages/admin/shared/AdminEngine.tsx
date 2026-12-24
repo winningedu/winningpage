@@ -490,6 +490,8 @@ export function AdminMultiSelect({
         <ComboboxChipsInput
           aria-label={field.label}
           placeholder={selected.length === 0 ? field.emptyLabel : undefined}
+          // Base UI 는 한글 조합 중에는 onInputValueChange 를 부르지 않는다.
+          onChange={(event) => setTyped(event.target.value)}
         />
       </ComboboxChips>
       <ComboboxContent anchor={anchor}>

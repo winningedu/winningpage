@@ -345,6 +345,20 @@ describe("AdminForm multiSelect", () => {
   });
 });
 
+describe("AdminForm multiSelect 입력", () => {
+  test("한글을 조합하는 중에도 입력한 글자로 검색한다", async () => {
+    const { searchOptions } = renderForm(null);
+
+    fireEvent.compositionStart(input());
+    search("조");
+
+    await waitFor(() =>
+      expect(queries(searchOptions)).toContainEqual({ q: "조" }),
+    );
+    expect(input()).toHaveValue("조");
+  });
+});
+
 describe("AdminTable multiSelect 열", () => {
   function renderTable(rows: Record<string, unknown>[]) {
     const searchOptions = server();
