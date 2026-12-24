@@ -114,6 +114,14 @@ export function buildListQuery(
     });
   }
 
+  // 정렬 값이 같아도 쪽과 덩어리가 겹치지 않게 유일한 열로 끝낸다. 환불 대장 뷰는 원천 표끼리 id 가 겹친다.
+  if (entry.orderBy?.at(-1)?.[0] !== "id") {
+    if (entry.table === "admin_refund_ledger") {
+      query = query.order("source", { ascending: true });
+    }
+    query = query.order("id", { ascending: true });
+  }
+
   return query;
 }
 

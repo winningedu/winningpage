@@ -13,6 +13,7 @@ vi.mock("@/pages/admin/engine/api", async (importOriginal) => ({
     items: [{ id: 7, title: "가을 팝업", sort_order: 1 }],
     total: 1,
   })),
+  fetchSectionRow: vi.fn(async () => ({ id: 7, title: "가을 팝업" })),
   deleteSectionRow: engine.deleteSectionRow,
 }));
 

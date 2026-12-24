@@ -1352,14 +1352,39 @@ export function AdminSectionRoute({ section }: { section: string }) {
     });
   }
 
+  // 목록 행은 일부 열만 담을 수 있어, 저장과 삭제에 쓰기 전에 전체 행을 받는다.
+  async function loadFullRow(row: AdminRow): Promise<AdminRow | null> {
+    try {
+      return await fetchSectionRow(activeKey, row.id);
+    } catch (error) {
+      reportAdminError(`${config.title} 조회 실패`, error as Error);
+      return null;
+    }
+  }
+
+  // 늦게 온 앞선 응답이 창의 행을 바꾸면 다른 행에 저장되므로, 마지막에 고른 행만 연다.
+  const openSeq = useRef(0);
+  async function loadRowToOpen(row: AdminRow): Promise<AdminRow | null> {
+    const seq = ++openSeq.current;
+    const full = await loadFullRow(row);
+    return seq === openSeq.current ? full : null;
+  }
+
+  async function openMetaEdit(row: AdminRow) {
+    const full = await loadRowToOpen(row);
+    if (full) setMetaEditRow(full);
+  }
+
   // 목록 셀 [수정] → **목록을 그대로 둔 채** 그 섹션의 편집 다이얼로그만 연다.
   // mode는 'list'를 유지한다 — AdminTable이 언마운트되지 않고, 아래 목록 분기가
   // pendingSection을 보고 엔진 전용 AdminForm(origin='list', 모달만 렌더)을
   // 오버레이로 함께 마운트한다. 저장 경로는 editRow와 동일(같은 saveRow).
   // 예전엔 setMode('edit')로 폼 화면 전체를 마운트하고 그 위에 모달을 얹었는데,
   // 반투명 백드롭 뒤로 사용자가 본 적 없는 폼 UI가 비쳐 보였다.
-  function openRowSection(row: AdminRow, sectionKey: string) {
-    setEditingRow(row);
+  async function openRowSection(row: AdminRow, sectionKey: string) {
+    const full = await loadRowToOpen(row);
+    if (!full) return;
+    setEditingRow(full);
     setPendingSection(sectionKey);
   }
 
@@ -1505,7 +1530,19 @@ export function AdminSectionRoute({ section }: { section: string }) {
     await loadRows();
   }
 
+  // 전체 행을 받는 동안 다시 누른 삭제는 무시한다. 취소나 실패로 끝나면 다시 받는다.
+  const deletingRef = useRef(false);
   async function deleteRow(row: AdminRow) {
+    if (deletingRef.current) return;
+    deletingRef.current = true;
+    try {
+      await confirmAndDelete(row);
+    } finally {
+      deletingRef.current = false;
+    }
+  }
+
+  async function confirmAndDelete(row: AdminRow) {
     if (
       !(await confirmAdmin({
         title: "정말 삭제하시겠습니까?",
@@ -1516,7 +1553,9 @@ export function AdminSectionRoute({ section }: { section: string }) {
       return;
     }
 
-    if (deleteMutation.isPending) return;
+    // 배너 파일 경로는 전체 행에 있다. 지우기 전에 받는다.
+    const full = await loadFullRow(row);
+    if (!full) return;
     try {
       await deleteMutation.mutateAsync(row.id);
     } catch (error) {
@@ -1528,7 +1567,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
     // 함께 지운다. blockEditor 본문 이미지는 collectBannerPaths가 애초에 보지
     // 않는다(주간 GC 몫). best-effort라 실패해도 행 삭제 자체는 이미 끝난 뒤다.
     const referencedPaths = collectBannerPaths(
-      row,
+      full,
       config.fields || config.columns,
     );
     if (referencedPaths.size > 0)
@@ -2002,7 +2041,7 @@ export function AdminSectionRoute({ section }: { section: string }) {
                 })}
                 onOpenSection={openRowSection}
                 // view 권한이면 대학명 셀이 메타 수정 창을 열지 않는다(저장이 403 으로 막힌다).
-                {...(!config.readOnly && { onOpenMetaEdit: setMetaEditRow })}
+                {...(!config.readOnly && { onOpenMetaEdit: openMetaEdit })}
                 onMarkReviewed={markReviewed}
               />
             )}

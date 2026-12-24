@@ -76,18 +76,39 @@ describe("buildListQuery", () => {
       ["is_pinned", false],
       ["sort_order", true],
       ["created_at", false],
+      ["id", true],
     ]);
     // sort_order 만 오름차순, 그 밖의 order 는 내림차순
     expect(run("popups", SECTIONS.popups)?.orders).toEqual([
       ["sort_order", true],
+      ["id", true],
     ]);
     expect(run("admin_refund_ledger", SECTIONS.refundLedger)?.orders).toEqual([
       ["processed_at", false],
+      ["source", true],
+      ["id", true],
     ]);
     // order 가 없으면 created_at 내림차순
     expect(
       run("admin_refund_request_entries", SECTIONS.refundRequests)?.orders,
-    ).toEqual([["created_at", false]]);
+    ).toEqual([
+      ["created_at", false],
+      ["id", true],
+    ]);
+  });
+
+  test("모든 섹션의 정렬은 유일한 열로 끝난다", () => {
+    // 환불 대장 뷰는 원천 표가 넷이라 id 가 겹친다. (source, id) 가 유일하다.
+    for (const entry of Object.values(SECTIONS)) {
+      const columns = run(entry.listTable ?? entry.table, entry)?.orders.map(
+        ([column]) => column,
+      );
+      if (entry.table === "admin_refund_ledger") {
+        expect(columns?.slice(-2), entry.table).toEqual(["source", "id"]);
+      } else {
+        expect(columns?.at(-1), entry.table).toBe("id");
+      }
+    }
   });
 
   test("환불 신청 목록은 화면이 쓰는 칸만 이름으로 읽고 계좌 칸은 싣지 않는다", () => {
