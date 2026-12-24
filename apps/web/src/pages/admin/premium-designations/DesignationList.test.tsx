@@ -59,12 +59,12 @@ test("목록은 소속 정리 필요(이유)와 반 배정 필요를 보여 준�
 
 test("쪽 번호는 주소에 두고, 범위를 넘으면 1쪽으로 간다", async () => {
   on("GET", `${BASE}?page=1`, { items: [item], total: 21 });
-  on("GET", `${BASE}?page=2`, { items: [], total: 21 });
+  on("GET", `${BASE}?page=2`, { items: [item], total: 21 });
   on("GET", `${BASE}?page=9`, { items: [], total: 21 });
   const { router } = renderDesignations(`${PATH}?page=9`);
 
   await waitFor(() => expect(router.state.location.search).toBe(""));
   fireEvent.click(await screen.findByRole("button", { name: "2페이지" }));
+  await waitFor(() => expect(callsTo("GET", `${BASE}?page=2`)).toHaveLength(1));
   expect(router.state.location.search).toBe("?page=2");
-  expect(callsTo("GET", `${BASE}?page=2`)).toHaveLength(1);
 });
