@@ -2,6 +2,7 @@
 // 목록은 화면이 쓰는 열만 보낸다(apps/api/_routes/admin/members.ts). 행 모양은 알려진 필드만 적고 나머지는 열어 둔다(CSV 내보내기가 config 컬럼으로 읽는다).
 
 import { z } from "zod";
+import { keywordParam } from "../common/keyword.js";
 
 export type MemberRow = z.output<typeof memberRowSchema>;
 
@@ -46,6 +47,7 @@ export const memberRowSchema = z.looseObject({
 
 // 목록과 내려받기가 같이 받는 검색 조건.
 export const membersExportQuery = z.object({
+  q: keywordParam,
   type: z.string().optional(),
 });
 

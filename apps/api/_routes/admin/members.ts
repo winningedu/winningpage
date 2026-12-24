@@ -18,12 +18,18 @@ import {
 } from "@winning/shared/members/contract.js";
 import type { readEffectivePermissions } from "#api/_lib/adminPermission.js";
 import { fetchAllRows } from "#api/_lib/console/paging.js";
+import { keywordOr } from "#api/_lib/db/koreanPattern.js";
 import { addAuditDetail, admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { maskMember } from "#api/_lib/members/mask.js";
 import { canViewTenantNames } from "#api/_lib/members/member.js";
+
+type Profile = Record<string, unknown> & {
+  id: string;
+  tenant_id?: string | null;
+};
 
 const guard = admin({
   permission: { key: "members" },
@@ -38,29 +44,68 @@ const exportGuard = admin({
   audit: { action: "download" },
 });
 
-// 화면의 열 설정(apps/web/src/pages/admin/configs/member.ts 의 columns)과 검색 안내(회원명, 아이디, 이메일, 연락처)를 따른다.
+// 화면의 열 설정(apps/web/src/pages/admin/configs/member.ts 의 columns)과 검색 안내(회원명, 아이디, 연락처 뒤 4자리)를 따른다.
 // 전 회원을 한 응답에 보내므로 쓰지 않는 열은 싣지 않는다(Vercel 응답 상한 4.5MB).
 const LIST_COLUMNS =
   "id, name, username, email, phone, landline, guardian_phone, member_type, member_category, birth_date, school_name, region, tenant_id, created_at";
+
+/** 목록과 내려받기가 같이 거는 조건. or 는 PostgREST .or() 문자열이다. */
+async function readFilter(
+  supabase: SupabaseClient,
+  { q, type }: { q?: string | undefined; type?: string | undefined },
+  canViewTenants: boolean,
+) {
+  const keyword = q?.trim();
+  if (!keyword) return { type, or: null };
+  // 가린 값은 화면에 보이는 것만 찾는다. keywordOr 는 전화 열을 하나만 받아 나눠 부른다.
+  const or = [
+    keywordOr(keyword, { text: ["name"], phone: "phone" }),
+    keywordOr(keyword, { text: ["username"], phone: "guardian_phone" }),
+  ];
+  if (canViewTenants) {
+    const byName = keywordOr(keyword, { text: ["name"] }) as string;
+    const found = await fetchAllRows<{ id: string }>((from, to) =>
+      supabase
+        .from("tenants")
+        .select("id")
+        .or(byName)
+        .order("id")
+        .range(from, to),
+    );
+    if (found.length > 0)
+      or.push(`tenant_id.in.(${found.map((t) => t.id).join(",")})`);
+  }
+  return { type, or: or.join(",") };
+}
+
+function profileQuery(
+  supabase: SupabaseClient,
+  { type, or }: Awaited<ReturnType<typeof readFilter>>,
+) {
+  let query = supabase
+    .from("profiles")
+    .select(LIST_COLUMNS)
+    .order("created_at", { ascending: false })
+    .order("id");
+  if (type) query = query.eq("member_type", type);
+  if (or) query = query.or(or);
+  return query;
+}
 
 /** 목록과 내려받기가 같이 쓰는 행(가리지 않은 원본). */
 async function readMembers(
   supabase: SupabaseClient,
   userId: string,
-  { type }: MembersSearch,
+  search: MembersSearch,
   effective?: ReturnType<typeof readEffectivePermissions>,
 ) {
   // tenants 보기 권한이 없으면 소속 이름은 null 이고 tenants 를 읽지 않는다.
   const canViewTenants = await canViewTenantNames(supabase, userId, effective);
+  const filter = await readFilter(supabase, search, canViewTenants);
   const [profiles, access, tenants] = await Promise.all([
-    fetchAllRows((from, to) => {
-      const query = supabase
-        .from("profiles")
-        .select(LIST_COLUMNS)
-        .order("created_at", { ascending: false })
-        .order("id");
-      return (type ? query.eq("member_type", type) : query).range(from, to);
-    }),
+    fetchAllRows<Profile>((from, to) =>
+      profileQuery(supabase, filter).range(from, to),
+    ),
     fetchAllRows((from, to) =>
       supabase
         .from("program_access")

@@ -219,12 +219,23 @@ describe("GET /api/admin/members 검색과 가입유형", () => {
   ];
   const ids = async (query: string) =>
     (await list(`?${query}`)).items.map((x) => x.id);
+  const q = (word: string) => ids(`q=${encodeURIComponent(word)}`);
   beforeEach(() => {
     kit.db = seedMembersDb(kit.state, "view", { ...TABLES, profiles }, "view");
   });
 
-  test("가입유형으로 DB 에서 거른다", async () => {
+  test("이름(초성 포함), 아이디, 전화 뒤 4자리, 가입유형으로 DB 에서 거른다", async () => {
+    expect(await q("ㄱㅌㅇ")).toEqual(["m-kim"]);
+    expect(await q("kim@kakao")).toEqual(["m-kim"]);
+    expect(await q("5678")).toEqual(["m-kim"]);
+    expect(await q("9999")).toEqual(["m-kim"]);
     expect(await ids("type=parent")).toEqual(["m-lee"]);
+  });
+
+  test("가린 값(가운데 자리, 전체 번호, 7자리 미만, 이메일)으로는 찾지 못한다", async () => {
+    for (const word of ["1234", "010-1234-5678", "3456", "lee@example.com"]) {
+      expect(await q(word)).toEqual([]);
+    }
   });
 
   test("내려받기는 목록과 같은 조건으로 거른다", async () => {
@@ -236,6 +247,21 @@ describe("GET /api/admin/members 검색과 가입유형", () => {
     };
 
     expect(await exported("type=parent")).toEqual(["m-lee"]);
+    expect(await exported("q=5678")).toEqual(["m-kim"]);
+  });
+
+  test("소속 이름은 tenants 보기 권한이 있을 때만 검색 조건이 된다", async () => {
+    const conditions = async () => {
+      await q("한빛");
+      return kit.db.calls.filter((c) => c.table === "profiles").at(-1)
+        ?.ors?.[0];
+    };
+
+    expect(await conditions()).toContain("tenant_id.in.(t-1)");
+
+    kit.db = seedMembersDb(kit.state, "view", { ...TABLES, profiles });
+    expect(await conditions()).not.toContain("tenant_id");
+    expect(kit.db.calls.some((c) => c.table === "tenants")).toBe(false);
   });
 });
 
