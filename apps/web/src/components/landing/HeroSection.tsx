@@ -76,8 +76,13 @@ function secondsToMs(value: number | null | undefined): number | null {
  * - pointerPaused 고착 방지 window 폴백 리스너
  *
  * @param intervals 슬라이드별 자동 전환 간격 (ms) — index는 activeIndex와 대응 (banners.display_seconds → secondsToMs)
+ * @param videoOpen 영상 창이 열린 동안에는 넘기지 않는다. 닫을 때 포커스가 화면 밖 장으로 돌아가지 않게 한다.
  */
-function useHeroCarousel(slideCount: number, intervals: Array<number | null>) {
+function useHeroCarousel(
+  slideCount: number,
+  intervals: Array<number | null>,
+  videoOpen: boolean,
+) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [hoverPaused, setHoverPaused] = useState(false);
   const [focusPaused, setFocusPaused] = useState(false);
@@ -100,7 +105,7 @@ function useHeroCarousel(slideCount: number, intervals: Array<number | null>) {
     if (activeIndex >= slideCount) setActiveIndex(0);
   }, [slideCount, activeIndex]);
 
-  const isPaused = hoverPaused || focusPaused || pointerPaused;
+  const isPaused = videoOpen || hoverPaused || focusPaused || pointerPaused;
 
   // 자동 전환: setTimeout 체인 (activeIndex 변경 시 자동 리셋, 다음 지속 시간은
   // intervals[activeIndex] — 배너별 display_seconds)
@@ -261,10 +266,12 @@ export default function HeroSection({
     (syncedSlides ? sharedSlides : leftSlides).map((s) =>
       secondsToMs(s.display_seconds),
     ),
+    playing !== null,
   );
   const ownRightCarousel = useHeroCarousel(
     syncedSlides ? 0 : rightSlideCount,
     rightSlides.map((s) => secondsToMs(s.display_seconds)),
+    playing !== null,
   );
   const rightCarousel = syncedSlides ? leftCarousel : ownRightCarousel;
   // 작은 배너 점이 공유 순번 범위 밖의 장을 눌렀을 때만 쓰는 값. 공유 순번이 바뀌면 다시 순번을 따른다.
