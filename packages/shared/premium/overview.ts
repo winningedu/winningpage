@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { serviceKeySchema } from "#shared/console/students.js";
+import { premiumMaterialSummarySchema } from "#shared/premium/rounds.js";
 import { serviceProgressSchema } from "#shared/premium/serviceProgress.js";
 
 export type OverviewSheet = z.output<typeof overviewSheetSchema>;
@@ -49,4 +50,6 @@ export const overviewSheetSchema = z.object({
   progress: progressSchema.optional(),
   /** 학생 시간대를 모르면 null. */
   studyTime: studyTimeSchema.nullable().optional(),
+  /** 지금 학년도의 자료함 요약. */
+  materials: premiumMaterialSummarySchema.optional(),
 });

@@ -35,6 +35,16 @@ export async function parentVisibleMaterials(
   materials: PremiumMaterial[],
 ): Promise<PremiumMaterial[]> {
   await assertParentMayView(db, parentId, studentId);
+  return filterVisibleMaterials(db, parentId, studentId, materials);
+}
+
+/** 만든 때를 볼 수 있는 자료만. 지금의 열람 동의는 부르는 쪽이 먼저 본다. */
+export function filterVisibleMaterials(
+  db: Db,
+  parentId: string,
+  studentId: string,
+  materials: PremiumMaterial[],
+): Promise<PremiumMaterial[]> {
   return filterParentVisible(db, parentId, studentId, materials, (m) =>
     at(m.createdAt),
   );
