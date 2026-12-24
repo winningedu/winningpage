@@ -50,7 +50,7 @@ interface PanelProps {
   config: PanelConfig;
   // 내려받기와 올리기 비교에 쓰는 섹션 전체 행. 목록이 가진 행과 따로 읽는다.
   readRows: () => Promise<Record<string, unknown>[]>;
-  rowCount?: number;
+  rowCount?: number | undefined;
   onReload: () => void;
 }
 

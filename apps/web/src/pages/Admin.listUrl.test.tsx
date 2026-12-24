@@ -492,6 +492,8 @@ describe("입시 섹션의 서버 페이지", () => {
     "trendingDepartments",
     "admissionSusiJungsi",
     "admissionGuidelines",
+    "winningSuhaengTopicDb",
+    "winningSuhaengResourceDb",
   ])("%s 는 쪽을 실어 조회한다", async (section) => {
     engine.fetchSectionList.mockResolvedValue({
       items: [{ id: "a1" }],
@@ -499,8 +501,9 @@ describe("입시 섹션의 서버 페이지", () => {
     });
     renderSectionRoutes(section, `/admin/${section}?page=2`);
 
+    // 지식 DB 는 엑셀 패널의 전체 건수를 따로 조회해 마지막 호출이 목록이 아닐 수 있다.
     await waitFor(() =>
-      expect(engine.fetchSectionList).toHaveBeenLastCalledWith(
+      expect(engine.fetchSectionList).toHaveBeenCalledWith(
         section,
         { page: 2, q: "" },
         expect.any(AbortSignal),

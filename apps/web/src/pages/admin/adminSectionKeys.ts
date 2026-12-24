@@ -72,4 +72,6 @@ export const ADMIN_SERVER_PAGINATE_SECTION_KEYS: readonly AdminSectionKey[] = [
   "specialHighschoolRates",
   "acceptanceRates",
   "admissionGuidelines",
+  "winningSuhaengTopicDb",
+  "winningSuhaengResourceDb",
 ];

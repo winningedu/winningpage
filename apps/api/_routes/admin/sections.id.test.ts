@@ -54,9 +54,13 @@ describe("GET /api/admin/sections/:key/:id", () => {
     "trendingDepartments",
     "admissionSusiJungsi",
     "admissionGuidelines",
+    "winningSuhaengTopicDb",
+    "winningSuhaengResourceDb",
   ] as const)("%s 한 행은 모든 열을 읽는다", async (key) => {
     seedAdmin(kit.state, "view", key);
-    kit.db.tables[SECTIONS[key].table] = [{ id: "7", category: "susi" }];
+    kit.db.tables[SECTIONS[key].table] = [
+      { id: "7", category: "susi", ...SECTIONS[key].fixedValues },
+    ];
     const r = await call("GET", key, "7");
     expect(r.status).toBe(200);
     expect(kit.db.calls.at(-1)?.columns).toBe("*");

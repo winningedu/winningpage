@@ -93,6 +93,7 @@ import CouponAdmin from "@/pages/admin/coupons/CouponAdmin";
 import {
   createSectionRow,
   deleteSectionRow,
+  fetchAllSectionRows,
   fetchExportChunk,
   fetchSectionContact,
   fetchSectionRow,
@@ -1112,6 +1113,12 @@ export function AdminSectionRoute({ section }: { section: string }) {
         query.state.dataUpdatedAt < navigationStartedAt ? 0 : Infinity,
     }),
   });
+  // 엑셀 패널의 행 수는 검색과 필터를 뺀 전체라 목록과 따로 조회한다.
+  const bulkTotal = useQuery({
+    ...sectionListQueryOptions(activeKey, { page: 1, q: "" }),
+    enabled: listEnabled && isList && Boolean(config.knowledgeBulk),
+    select: (data) => data.total,
+  });
   const listHash = hashKey(listOptions.queryKey);
   const showingList = listEnabled && isList;
   // biome-ignore lint/correctness/useExhaustiveDependencies: 키 해시가 바뀔 때만 다시 등록한다.
@@ -2064,8 +2071,8 @@ export function AdminSectionRoute({ section }: { section: string }) {
               isKnowledgeSectionConfig(config) && (
                 <BulkPanel
                   config={config}
-                  readRows={async () => rows}
-                  rowCount={rows.length}
+                  readRows={() => fetchAllSectionRows(activeKey)}
+                  rowCount={bulkTotal.data}
                   onReload={loadRows}
                 />
               )}
