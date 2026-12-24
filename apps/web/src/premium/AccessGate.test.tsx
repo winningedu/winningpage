@@ -1,7 +1,11 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import {
+  focusManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ signedIn: true }));
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
@@ -46,22 +50,32 @@ function renderAt(path: string) {
         Component: AccessGate,
         children: [
           { path: "/teacher", element: <p>콘솔 화면</p> },
-          { path: "*", element: <p>서비스 화면</p> },
+          {
+            path: "*",
+            element: (
+              <>
+                <p>서비스 화면</p>
+                <input aria-label="쓰던 글" />
+              </>
+            ),
+          },
         ],
       },
     ],
     { initialEntries: [path] },
   );
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  return client;
 }
+
+afterEach(() => focusManager.setFocused(undefined));
 
 beforeEach(() => {
   state.signedIn = true;
@@ -139,6 +153,26 @@ describe("프리미엄 이용 안내(COM-002, COM-009)", () => {
       await screen.findByRole("button", { name: "다시 시도" }),
     ).toBeInTheDocument();
     expect(screen.queryByText("서비스 화면")).not.toBeInTheDocument();
+  });
+
+  it("회원 판정 뒤에 다시 읽기가 실패해도 화면과 입력한 값이 남는다", async () => {
+    mocks.get.mockResolvedValueOnce(verdict("member"));
+    mocks.get.mockRejectedValue(new Error("down"));
+    const client = renderAt("/app/goal");
+    fireEvent.change(await screen.findByLabelText("쓰던 글"), {
+      target: { value: "초안" },
+    });
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await vi.waitFor(() =>
+      expect(client.getQueryCache().getAll()[0]?.state.status).toBe("error"),
+    );
+    // 알림은 다음 틱에 나가므로 화면이 그려질 때까지 한 번 양보한다.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(screen.getByLabelText("쓰던 글")).toHaveValue("초안");
+    expect(
+      screen.queryByRole("button", { name: "다시 시도" }),
+    ).not.toBeInTheDocument();
   });
 
   it.each(["/login", "/login/find-password", "/terms/student/privacy"])(
