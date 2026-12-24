@@ -2,7 +2,7 @@
 // 막는 일의 정본은 서버다. 여기서는 화면을 고르기만 한다.
 
 import { PREMIUM_ACCESS_CODE } from "@winning/shared/premium/access.js";
-import { matchPath, Navigate, Outlet, useLocation } from "react-router";
+import { Link, matchPath, Navigate, Outlet, useLocation } from "react-router";
 import { useAuth } from "@/context/AuthProvider";
 import { ApiError } from "@/lib/http/client";
 import { SERVICE_PATHS } from "@/lib/premium-entry/actions";
@@ -14,6 +14,14 @@ import Header from "@/premium/Header";
 
 // 판정 없이 여는 경로: 로그인과 비밀번호 찾기, 약관, 환불 규정, 콘솔(콘솔의 문이 따로 본다).
 const OPEN = ["/login/*", "/terms/*", "/refund/*", "/privacy/*", "/teacher/*"];
+
+// 학생과 학부모가 직접 쓰지 않는 3종(MTR-001). 완료한 리포트를 여는 주소는 남긴다.
+const MENTOR_APPS = Object.values(SERVICE_PATHS);
+const MENTOR_REPORTS = [
+  "/app/performance/reports/*",
+  "/app/selfeval/s/:sessionId/report",
+  "/app/inquiry/reports/*",
+];
 
 const BUTTON_CLASS =
   "inline-flex h-12 items-center rounded-full bg-[#0f1e4a] px-6 text-sm font-semibold text-white hover:bg-[#1c3170] disabled:opacity-50";
@@ -84,6 +92,21 @@ function ConsultRequest() {
   );
 }
 
+function MentorNotice() {
+  return (
+    <Screen>
+      <p className={TITLE_CLASS}>
+        멘토와 함께 진행하는 서비스입니다. 학교 안내문이 있으면 멘토에게 전달해
+        주세요. 결과자료는 MY서비스에서 확인할 수 있습니다
+      </p>
+      <div className="flex gap-4 font-semibold text-[#0f1e4a] underline">
+        <Link to="/premium/materials">자료함</Link>
+        <Link to="/premium/my">MY서비스</Link>
+      </div>
+    </Screen>
+  );
+}
+
 export default function AccessGate() {
   const { pathname } = useLocation();
   const { session, isReady } = useAuth();
@@ -119,8 +142,13 @@ export default function AccessGate() {
   }
 
   switch (data.status) {
-    case "member":
-      return <Outlet />;
+    case "member": {
+      // 학생 계정에 들어간 컨설턴트는 console 판정이라 여기 오지 않는다.
+      const mentorOnly =
+        MENTOR_APPS.some((app) => matchPath(`${app}/*`, pathname)) &&
+        !MENTOR_REPORTS.some((report) => matchPath(report, pathname));
+      return mentorOnly ? <MentorNotice /> : <Outlet />;
+    }
     case "console": {
       // 학생 계정에 들어간 컨설턴트는 들어간 서비스의 화면만 연다. 학생으로 처리할지는 서버가 정한다.
       const entry = currentEntry();
