@@ -28,7 +28,8 @@ function StudentSheet({ studentId }: { studentId: string }) {
     retry: false,
   });
 
-  if (sheet.isError) {
+  // 다시 읽기가 실패해도 읽어 둔 표는 남긴다(쓰던 메모가 사라지지 않게).
+  if (sheet.isError && !sheet.data) {
     return (
       <EmptyMessage body="종합현황표를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요" />
     );
@@ -36,10 +37,12 @@ function StudentSheet({ studentId }: { studentId: string }) {
   if (sheet.isPending) return <EmptyMessage body="불러오는 중" />;
   return (
     <div className="flex max-w-content flex-col gap-6 px-4 pb-24 md:px-8 lg:flex-row lg:items-start lg:px-12">
+      <div className="order-first lg:order-last lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto">
+        <MemoPanel studentId={studentId} admin={me.kind !== "homeroom"} />
+      </div>
       <div className="min-w-0 flex-1">
         <OverviewSheetView sheet={sheet.data} onCheckProgress={setChecking} />
       </div>
-      <MemoPanel studentId={studentId} admin={me.kind !== "homeroom"} />
       {checking && (
         <ServiceWindow
           studentId={studentId}
