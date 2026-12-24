@@ -106,6 +106,41 @@ describe("학부모의 판정", () => {
   });
 });
 
+describe("선생님과 읽기 실패", () => {
+  beforeEach(() => {
+    db.tables.tenants = [
+      { id: "premium-1", product_kind: "프리미엄" },
+      { id: "school-1", product_kind: "일반" },
+    ];
+    db.tables.profiles?.push(
+      { id: "consultant", member_type: "teacher", tenant_id: "premium-1" },
+      { id: "other-teacher", member_type: "teacher", tenant_id: "school-1" },
+    );
+  });
+
+  test("COM-002 프리미엄 기관의 선생님과 학교 관리자는 콘솔로 보낸다", async () => {
+    expect((await access("consultant")).body).toMatchObject({
+      status: "console",
+    });
+  });
+
+  test("COM-002 다른 기관 선생님은 회원이 아니다", async () => {
+    expect((await access("other-teacher")).body).toMatchObject({
+      status: "not_member",
+    });
+  });
+
+  test("COM-002 이용 기간 읽기에 실패하면 5xx 이고 통과시키지 않는다", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    db.rpcs.fn_premium_in_period = () => {
+      throw { message: "down" };
+    };
+    const r = await access("student-1");
+    expect(r.status).toBe(500);
+    expect(r.body).not.toHaveProperty("status", "member");
+  });
+});
+
 describe("학생의 판정", () => {
   test("COM-002 지정되지 않은 학생은 회원이 아니다", async () => {
     expect((await access("outsider")).body).toMatchObject({
