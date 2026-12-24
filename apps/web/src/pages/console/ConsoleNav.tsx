@@ -85,7 +85,7 @@ export default function ConsoleNav({
   activePath,
   onNavigate,
 }: ConsoleNavProps) {
-  const groups = menuFor(me.kind);
+  const groups = menuFor(me.kind, me.tenant.isPremium);
   const active = findMenuItem(activePath);
   return (
     <div className="flex flex-col gap-6">
