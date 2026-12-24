@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { site } from "@/config/site";
 import Footer from "@/premium/Footer";
 
 const state = vi.hoisted(() => ({
@@ -47,6 +48,17 @@ describe("프리미엄 푸터", () => {
       screen.getByRole("link", { name: "개인정보처리방침" }),
     ).toHaveAttribute("href", "/privacy");
     expect(screen.queryByText(/아이디를 발급/)).toBeNull();
+  });
+
+  it("맨 아래 문구에 사이트 이름을 쓴다", () => {
+    const base = site.siteName;
+    site.siteName = "위닝에듀 프리미엄";
+    renderFooter();
+    site.siteName = base;
+
+    expect(
+      screen.getByText("© 위닝에듀 | 위닝에듀 프리미엄"),
+    ).toBeInTheDocument();
   });
 
   it("학부모에게만 카카오톡 문의하기를 새 창 링크로 보인다(NOTI-006)", () => {

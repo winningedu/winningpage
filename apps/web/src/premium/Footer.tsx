@@ -44,7 +44,9 @@ export default function Footer() {
           개인정보처리방침
         </Link>
       </div>
-      <p>© 위닝에듀 | 위닝프리미엄</p>
+      <p>
+        © {site.brandName} | {site.siteName}
+      </p>
     </footer>
   );
 }

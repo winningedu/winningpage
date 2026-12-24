@@ -36,6 +36,10 @@ vi.mock("@/config/site", () => ({
         ? "비밀번호를 잊으셨나요?"
         : "비밀번호 찾기";
     },
+    get siteName() {
+      if (state.premiumSite) return "위닝에듀 프리미엄";
+      return state.site === "winning" ? "위닝에듀" : "스쿨멘토";
+    },
     get brandName() {
       return state.site === "winning" ? "위닝에듀" : "스쿨멘토";
     },
@@ -510,7 +514,9 @@ describe("프리미엄 로그인 랜딩(COM-001, COM-008, COM-016)", () => {
       "href",
       "/login/find-password",
     );
-    expect(screen.getByText(/프리미엄 회원 전용 서비스/)).toBeInTheDocument();
+    expect(screen.getByText(/프리미엄 회원 전용 서비스/)).toHaveTextContent(
+      "함께 제공되는 위닝에듀 프리미엄 서비스예요",
+    );
   });
 
   it("원래 가려던 메뉴로 돌려보낸다(COM-003)", async () => {
@@ -523,6 +529,14 @@ describe("프리미엄 로그인 랜딩(COM-001, COM-008, COM-016)", () => {
     await waitFor(() =>
       expect(mockReplace).toHaveBeenCalledWith("/info/column"),
     );
+  });
+
+  it("사이트 이름으로 인사한다", async () => {
+    renderLogin();
+
+    expect(
+      await screen.findByText("위닝에듀 프리미엄에서 시작해요"),
+    ).toBeInTheDocument();
   });
 
   it("프리미엄이 아니면 사진 배경이 없다", async () => {

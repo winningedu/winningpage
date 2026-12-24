@@ -47,8 +47,8 @@ const PRE_LOGO_SRC_RE = /(class="pre-logo"\s*\n\s*src=")[^"]*(")/;
  */
 function seoReplacements(config) {
   const og = {
-    site_name: config.brandName,
-    title: config.brandName,
+    site_name: config.siteName,
+    title: config.siteName,
     description: config.seo.description,
     url: new URL("/", config.homeUrl).href,
     image: new URL(config.seo.ogImage, config.homeUrl).href,
@@ -87,15 +87,16 @@ function requireReplace(html, regex, replacement, label) {
 /**
  * @param {string} html
  * @param {SiteKey} siteKey
+ * @param {boolean} [premium]
  */
-export function transformSiteHtml(html, siteKey) {
-  const config = resolveSiteConfig(siteKey, false);
+export function transformSiteHtml(html, siteKey, premium = false) {
+  const config = resolveSiteConfig(siteKey, premium);
 
   let result = html;
   result = requireReplace(
     result,
     TITLE_RE,
-    `<title>${config.brandName}</title>`,
+    `<title>${config.siteName}</title>`,
     "title",
   );
   result = requireReplace(

@@ -8,6 +8,8 @@ export type SiteKey = "winning" | "schoolmentor";
 export interface SiteConfig {
   key: SiteKey;
   brandName: string;
+  // 화면 머리, 로그인 인사, 브라우저 탭에 보이는 사이트 이름. 리포트, 계정 안내, 주문명은 brandName을 쓴다.
+  siteName: string;
   logo: { horizontal: string; stacked: string };
   favicon: { png96: string; appleTouch: string; ico: string; svg?: string };
   manifest: string;
@@ -137,6 +139,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
   winning: {
     key: "winning",
     brandName: "위닝에듀",
+    siteName: "위닝에듀",
     logo: {
       horizontal: "/images/winning-logo-horizontal.svg",
       stacked: "/images/winning-logo-stacked.svg",
@@ -223,6 +226,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
   schoolmentor: {
     key: "schoolmentor",
     brandName: "스쿨멘토",
+    siteName: "스쿨멘토",
     logo: {
       horizontal: "/images/schoolmentor-logo-horizontal.png",
       stacked: "/images/schoolmentor-logo-stacked.png",
@@ -332,5 +336,9 @@ const PREMIUM_FEATURES: Partial<SiteConfig["features"]> = {
 export function resolveSiteConfig(key: SiteKey, premium: boolean): SiteConfig {
   const base = SITES[key];
   if (!premium) return base;
-  return { ...base, features: { ...base.features, ...PREMIUM_FEATURES } };
+  return {
+    ...base,
+    siteName: "위닝에듀 프리미엄",
+    features: { ...base.features, ...PREMIUM_FEATURES },
+  };
 }

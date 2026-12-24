@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { site } from "@/config/site";
 import background from "@/premium/login-background.jpg";
 
 interface Props {
@@ -20,7 +21,7 @@ export default function LoginLayout({ children }: Props) {
       </div>
       <p className="relative mt-6 break-keep text-center text-xs text-[#f3ead9]">
         프리미엄 회원 전용 서비스, 위닝에듀 프리미엄 컨설팅 회원에게 함께
-        제공되는 WinningVIP 서비스예요
+        제공되는 {site.siteName} 서비스예요
       </p>
     </main>
   );

@@ -129,3 +129,17 @@ describe("transformSiteHtml — 치환 지점을 못 찾으면 throw한다", () 
     ).toThrow(/치환 지점을 찾지 못했다/);
   });
 });
+
+describe("transformSiteHtml 프리미엄", () => {
+  it("title, og:site_name, og:title에 사이트 이름을 넣는다", () => {
+    const result = transformSiteHtml(REAL_INDEX_HTML, "winning", true);
+
+    expect(result).toContain("<title>위닝에듀 프리미엄</title>");
+    expect(result).toContain(
+      '<meta property="og:site_name" content="위닝에듀 프리미엄" />',
+    );
+    expect(result).toContain(
+      '<meta property="og:title" content="위닝에듀 프리미엄" />',
+    );
+  });
+});

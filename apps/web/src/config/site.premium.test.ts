@@ -29,6 +29,20 @@ describe("프리미엄 사이트 표시", () => {
     });
   });
 
+  it("사이트 이름만 프리미엄으로 바꾸고 brandName은 둔다", async () => {
+    const site = await loadSite("winning", "1");
+
+    expect(site.siteName).toBe("위닝에듀 프리미엄");
+    expect(site.brandName).toBe("위닝에듀");
+  });
+
+  it.each([
+    ["winning", "위닝에듀"],
+    ["schoolmentor", "스쿨멘토"],
+  ])("끄면 %s 사이트 이름은 %s다", async (siteKey, name) => {
+    expect((await loadSite(siteKey, "")).siteName).toBe(name);
+  });
+
   it.each(["winning", "schoolmentor"] as const)(
     "끄면 %s 설정값이 원본과 같다",
     async (siteKey) => {
