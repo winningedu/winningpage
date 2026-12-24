@@ -84,7 +84,8 @@ export default function AccessGate() {
 
   // 로그인하지 않은 사람은 각 화면의 기존 가드가 로그인으로 보낸다.
   if (open || (isReady && !userId)) return <Outlet />;
-  if (isError) {
+  // 읽어 둔 판정이 있으면 다시 읽기가 실패해도 쓰던 화면을 지우지 않는다.
+  if (isError && !data) {
     return (
       <Screen>
         <h1 className={TITLE_CLASS}>
