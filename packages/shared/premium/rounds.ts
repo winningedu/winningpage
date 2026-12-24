@@ -52,6 +52,11 @@ export const premiumOptionSchema = z.object({
   status: z.enum(["등록", "해제"]),
 });
 
+/** POST /api/premium/consult-request/option 본문. */
+export const premiumOptionConsultSchema = premiumOptionSchema.pick({
+  item: true,
+});
+
 export const premiumMaterialSummarySchema = z.object({
   schoolYear,
   items: z.array(

@@ -66,8 +66,20 @@ function seed() {
           start_date: "2026-01-02",
           time_zone: "Europe/Paris", // tz-literal-ok: 지정 기록의 시간대 값
           released_at: null,
+          tenant: { school_year: 2026 },
+          student: { id: "student-1", is_active: true },
         },
       ],
+      student_enrollments: [
+        {
+          student_id: "student-1",
+          tenant_id: "premium-1",
+          school_year: 2026,
+          status: "active",
+          grade: "고3",
+        },
+      ],
+      premium_rounds: [],
       parent_child_links: [
         { parent_id: "parent-1", student_id: "student-1", status: "approved" },
       ],
@@ -112,6 +124,16 @@ async function request(userId: string, key = "k-1") {
   const res = await app.request("/api/premium/consult-request", {
     method: "POST",
     headers: { "idempotency-key": key },
+  });
+  return { status: res.status, body: await res.json() };
+}
+
+async function requestOption(userId: string, item: string, key = "k-1") {
+  state.userId = userId;
+  const res = await app.request("/api/premium/consult-request/option", {
+    method: "POST",
+    headers: { "idempotency-key": key, "content-type": "application/json" },
+    body: JSON.stringify({ item }),
   });
   return { status: res.status, body: await res.json() };
 }
@@ -237,5 +259,25 @@ describe("POST /api/premium/consult-request", () => {
     const res = await app.request("/api/member-only");
     expect(res.status).toBe(403);
     expect(await res.json()).toMatchObject({ code: "PREMIUM_ENDED" });
+  });
+});
+
+describe("POST /api/premium/consult-request/option", () => {
+  beforeEach(() => {
+    db.rpcs.fn_premium_in_period = () => true;
+  });
+
+  test("P14 고3 학생의 옵션 상담 요청은 service 에 옵션 이름을 남긴다", async () => {
+    expect(await requestOption("student-1", "자기소개서")).toEqual({
+      status: 201,
+      body: { requestId: 1 },
+    });
+    expect(writes).toEqual([
+      {
+        p_student: "student-1",
+        p_service: "자기소개서(과기원, 사관학교)",
+        p_message: "",
+      },
+    ]);
   });
 });
