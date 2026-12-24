@@ -1,12 +1,10 @@
 // 학생과 계약 학부모의 학생종합현황표. 무엇을 담을지는 서버가 정하고 표는 콘솔과 같은 부품을 쓴다.
 
 import OverviewSheetView from "@/components/premium-overview/OverviewSheetView";
-import { useAuth } from "@/context/AuthProvider";
-import { classifyMember } from "@/lib/memberAccess";
-import { useMyProfile } from "@/lib/mypage/hooks";
 import { usePremiumOverview } from "@/premium/api";
 import ByChild from "@/premium/ByChild";
 import RecordView from "@/premium/RecordView";
+import { useViewer } from "@/premium/useViewer";
 
 const MATERIALS_PATH = "/premium/materials";
 
@@ -41,14 +39,7 @@ function Sheet({ parentOfId }: { parentOfId?: string }) {
 }
 
 export default function Overview() {
-  const { session } = useAuth();
-  const { data: profile, isError } = useMyProfile(!!session?.user.id);
-  const isParent =
-    !!profile &&
-    classifyMember({
-      role: profile.role,
-      memberType: profile.member_type,
-    }) === "parent";
+  const { profile, isError, isParent } = useViewer();
 
   return (
     <main className="min-h-screen bg-[#f6f8fb] pt-16">

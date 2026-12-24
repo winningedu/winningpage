@@ -12,12 +12,10 @@ import { errorText } from "@/components/premium-materials/errorText";
 import FileList from "@/components/premium-materials/FileList";
 import SchoolYearPicker from "@/components/premium-materials/SchoolYearPicker";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/context/AuthProvider";
 import { ApiError } from "@/lib/http/client";
-import { classifyMember } from "@/lib/memberAccess";
-import { useMyProfile } from "@/lib/mypage/hooks";
 import { useRequestOptionConsult } from "@/premium/api";
 import ByChild from "@/premium/ByChild";
+import { useViewer } from "@/premium/useViewer";
 
 const BASE = "premium/materials";
 
@@ -151,15 +149,7 @@ function Library({
 }
 
 export default function Materials() {
-  const { session } = useAuth();
-  const userId = session?.user.id;
-  const { data: profile, isError } = useMyProfile(!!userId);
-  const isParent =
-    !!profile &&
-    classifyMember({
-      role: profile.role,
-      memberType: profile.member_type,
-    }) === "parent";
+  const { userId, profile, isError, isParent } = useViewer();
 
   return (
     <main className="min-h-screen bg-[#f6f8fb] pt-16">
