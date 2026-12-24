@@ -11,6 +11,7 @@ import { userFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
+import { premiumMember } from "#api/_lib/premium/access.js";
 
 interface NotificationRow {
   id: string;
@@ -30,6 +31,7 @@ export const notifications = userFactory
   .get(
     "/",
     guard,
+    premiumMember({ console: true }),
     validate("query", premiumNotificationListQuery),
     async (c) => {
       const db = c.var.supabaseAdmin;
