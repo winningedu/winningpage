@@ -1,0 +1,198 @@
+import { Link, Navigate } from "react-router";
+import { useAuth } from "@/context/AuthProvider";
+import board from "@/premium/art/board.svg";
+import coaching from "@/premium/art/coaching.svg";
+import diagnosis from "@/premium/art/diagnosis.svg";
+import goal from "@/premium/art/goal.svg";
+import growth from "@/premium/art/growth.svg";
+import inquiry from "@/premium/art/inquiry.svg";
+import meeting from "@/premium/art/meeting.svg";
+import my from "@/premium/art/my.svg";
+import option from "@/premium/art/option.svg";
+import performance from "@/premium/art/performance.svg";
+import regularReport from "@/premium/art/regular-report.svg";
+import selfeval from "@/premium/art/selfeval.svg";
+
+interface Card {
+  title: string;
+  lines: [string, string];
+  art: string;
+  /** 없으면 눌리지 않는 칸이다. */
+  to?: string;
+  /** 눌리지 않는 칸에 보이는 안내. */
+  closed?: string;
+  suffix?: string;
+}
+
+const NOT_YET = "준비 중이에요";
+
+const ROWS: { title: string; cards: Card[] }[] = [
+  {
+    title: "학생 서비스 메뉴",
+    cards: [
+      {
+        title: "학습진단",
+        lines: ["공부 습관과 강약점을", "먼저 확인합니다"],
+        art: diagnosis,
+        to: "/app/learning-diagnosis/survey",
+      },
+      {
+        title: "목표관리",
+        lines: ["진로와 목표 대학을", "주간 실행으로 이어갑니다"],
+        art: goal,
+        to: "/app/goal",
+      },
+      {
+        title: "성장설계",
+        lines: ["학년별 활동과", "성장 로드맵을 설계합니다"],
+        art: growth,
+        to: "/app/growth",
+      },
+    ],
+  },
+  {
+    title: "멘토와 함께",
+    cards: [
+      {
+        title: "수행평가",
+        lines: ["주제 선정부터 첨삭까지", "함께 완성합니다"],
+        art: performance,
+        to: "/app/performance",
+      },
+      {
+        title: "심화탐구",
+        lines: ["탐구 주제를 설계하고", "보고서로 완성합니다"],
+        art: inquiry,
+        to: "/app/inquiry",
+      },
+      {
+        title: "자기평가",
+        lines: ["활동을 돌아보고", "나의 성장을 기록합니다"],
+        art: selfeval,
+        to: "/app/selfeval",
+      },
+    ],
+  },
+  {
+    title: "코칭과 현황",
+    cards: [
+      {
+        title: "실시간학습코칭",
+        lines: ["Meet로 컨설턴트 멘토와", "월 1회 실시간 코칭"],
+        art: meeting,
+        closed: "1월 중순에 열립니다",
+      },
+      {
+        title: "학습코칭 종합현황표",
+        lines: ["선생님의 학생학습", "종합코칭 현황"],
+        art: coaching,
+        closed: NOT_YET,
+      },
+      {
+        title: "MY서비스",
+        lines: ["6대 서비스", "설계, 평가, 결과리포트"],
+        art: my,
+        to: "/mypage",
+      },
+    ],
+  },
+  {
+    title: "리포트와 게시판",
+    cards: [
+      {
+        title: "정기 리포트",
+        lines: ["내신결과 상담 리포트", "연간 성장결과 리포트"],
+        art: regularReport,
+        closed: NOT_YET,
+      },
+      {
+        title: "옵션 서비스",
+        suffix: "(해당학생)",
+        lines: ["수시카드, 수시면접", "자기소개서, 미술활동보고서"],
+        art: option,
+        closed: NOT_YET,
+      },
+      {
+        title: "게시판",
+        lines: ["위닝에듀 교육 컬럼", "입시 정보, 학습법"],
+        art: board,
+        to: "/info/column",
+      },
+    ],
+  },
+];
+
+const CARD_CLASS =
+  "flex h-full min-h-32 items-center justify-between gap-3 rounded-[1.25rem] bg-white py-4 pr-4 pl-7 shadow-sm";
+
+function CardBody({ card }: { card: Card }) {
+  return (
+    <>
+      <div className="flex min-w-0 flex-col gap-2">
+        <h3 className="break-keep text-lg font-bold text-[#0f1e4a]">
+          {card.title}
+          {card.suffix && (
+            <span className="text-sm font-medium text-[#5b6478]">
+              {card.suffix}
+            </span>
+          )}
+        </h3>
+        <p className="break-keep text-[0.8125rem] leading-relaxed text-[#4b5565]">
+          {card.lines[0]}
+          <br />
+          {card.lines[1]}
+        </p>
+        {card.closed && (
+          <p className="text-xs font-semibold text-[#2847e0]">{card.closed}</p>
+        )}
+      </div>
+      <img src={card.art} alt="" className="h-24 w-28 shrink-0" />
+    </>
+  );
+}
+
+export default function Home() {
+  const { session, isReady } = useAuth();
+
+  if (!isReady) return <main className="min-h-screen bg-[#f6f8fb] pt-16" />;
+  // 비로그인 첫 화면은 로그인 랜딩이다(COM-016).
+  if (!session?.user) return <Navigate to="/login" replace />;
+
+  return (
+    <main className="min-h-screen bg-[#f6f8fb] pt-16">
+      <div className="mx-auto max-w-288 px-5 py-10">
+        <h1 className="mb-10 flex flex-col gap-2 text-center break-keep text-xl text-[#0f1e4a] md:text-2xl">
+          혼자 준비하지 않는 진로진학
+          <strong className="text-2xl md:text-4xl">
+            나만의 컨설턴트가 끝까지 함께합니다
+          </strong>
+        </h1>
+        {ROWS.map((row) => (
+          <section key={row.title} className="mt-5">
+            <h2 className="mb-2.5 text-sm font-semibold text-[#2b3150]">
+              {row.title}
+            </h2>
+            <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {row.cards.map((card) => (
+                <li key={card.title}>
+                  {card.to ? (
+                    <Link
+                      to={card.to}
+                      className={`${CARD_CLASS} transition hover:-translate-y-0.5 hover:shadow-md`}
+                    >
+                      <CardBody card={card} />
+                    </Link>
+                  ) : (
+                    <div className={CARD_CLASS}>
+                      <CardBody card={card} />
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </main>
+  );
+}

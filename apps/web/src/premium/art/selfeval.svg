@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100">
+  <defs>
+    <radialGradient id="gShadow"><stop offset="0" stop-color="#2847e0" stop-opacity=".22"/><stop offset="1" stop-color="#2847e0" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b96ff"/><stop offset="1" stop-color="#2847e0"/></linearGradient>
+    <linearGradient id="gYellow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe070"/><stop offset="1" stop-color="#ffa62b"/></linearGradient>
+    <linearGradient id="gPink" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9dbb"/><stop offset="1" stop-color="#f0476f"/></linearGradient>
+  </defs>
+  <ellipse cx="60" cy="92" rx="40" ry="6" fill="url(#gShadow)"/>
+  <rect x="16" y="14" width="72" height="54" rx="16" fill="url(#gBlue)"/>
+  <path d="M32 64 L26 84 L50 66 Z" fill="#2f55e6"/>
+  <polygon points="52,25 55.8,34.7 66.3,35.4 58.2,42 60.8,52.1 52,46.5 43.2,52.1 45.8,42 37.7,35.4 48.2,34.7" fill="url(#gYellow)" transform="translate(0 2)"/>
+  <circle cx="90" cy="68" r="16" fill="url(#gPink)"/>
+  <path d="M82.5 68 L88 73.5 L97.5 63.5" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

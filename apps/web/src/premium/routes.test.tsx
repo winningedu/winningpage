@@ -1,5 +1,5 @@
 // 프리미엄 사이트에서 닫는 경로와, 꺼져 있을 때 라우트가 그대로인지 고정한다.
-import type { RouteObject } from "react-router";
+import { matchRoutes, type RouteObject } from "react-router";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 function paths(routes: RouteObject[]): string[] {
@@ -80,5 +80,44 @@ describe("프리미엄 사이트 라우터", () => {
         props: { to },
       });
     }
+  });
+});
+
+describe("프리미엄 홈과 게시판 라우트", () => {
+  const matched = (path: string) =>
+    matchRoutes(app.routes, path)?.at(-1)?.route;
+
+  it("첫 화면은 프리미엄 홈이다(HOME-001)", async () => {
+    const { default: Home } = await import("@/premium/Home");
+    expect(matched("/")?.Component).toBe(Home);
+  });
+
+  it.each([
+    "/app/learning-diagnosis/survey",
+    "/app/goal",
+    "/app/growth",
+    "/app/performance",
+    "/app/inquiry",
+    "/app/selfeval",
+    "/mypage",
+    "/info/column",
+  ])("홈 칸의 이동 주소 %s 가 라우터에 있다", (path) => {
+    expect(matched(path)).toBeDefined();
+    expect(matched(path)?.path).not.toBe("*");
+  });
+
+  it("교육칼럼 목록과 글은 기존 화면이 열린다(BRD-001, BRD-002)", () => {
+    const paths_ = ["/info/column", "/info/column/list", "/info/column/:id"];
+    expect(paths(app.routes)).toEqual(expect.arrayContaining(paths_));
+  });
+
+  it("글쓰기 경로가 없다. 쓰기는 본사 어드민에만 있다(BRD-003)", () => {
+    const premium = paths(app.routes);
+    expect(premium.filter((p) => p.startsWith("/info/column"))).toEqual([
+      "/info/column",
+      "/info/column/list",
+      "/info/column/:id",
+    ]);
+    expect(premium.filter((p) => p.startsWith("/admin"))).toEqual([]);
   });
 });
