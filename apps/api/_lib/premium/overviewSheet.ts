@@ -3,6 +3,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Tables } from "@winning/core/db/database.types.js";
+import { round1 } from "@winning/core/goal/report/aggregate.js";
 import { ymdIn } from "@winning/core/time/day.js";
 import type { OverviewSheet } from "@winning/shared/premium/overview.js";
 import { loadTenant, readAll } from "#api/_lib/console/directory.js";
@@ -37,6 +38,10 @@ interface OverviewInput {
 
 type GoalRecords = Parameters<typeof buildGoalDays>[1];
 type GoalSchedule = Parameters<typeof buildGoalDays>[2];
+type TimerRow = Pick<
+  Tables<"goal_timer_sessions">,
+  "session_date" | "duration_seconds"
+>;
 
 type ProfileRow = Pick<Tables<"profiles">, "name" | "username">;
 type EnrollmentRow = Pick<Tables<"student_enrollments">, "grade">;
@@ -57,7 +62,7 @@ async function loadStudyTime(
   const zone = (await loadStudentZones(admin, [studentId])).get(studentId);
   if (!zone) return null;
   const dates = weekWindows(ymdIn(now, zone)).thisWeek;
-  const [records, [goal]] = await Promise.all([
+  const [records, [goal], sessions] = await Promise.all([
     readAll<GoalRecords[number]>(
       admin,
       "goal_daily_records",
@@ -72,8 +77,24 @@ async function loadStudyTime(
       (q) => q.eq("profile_id", studentId),
       "profile_id",
     ),
+    readAll<TimerRow>(
+      admin,
+      "goal_timer_sessions",
+      "session_date, duration_seconds",
+      (q) => q.eq("profile_id", studentId),
+    ),
   ]);
-  const goalDays = buildGoalDays(dates, records, goal?.study_schedule ?? null);
+  // 목표는 기록이나 요일별 계획 그대로 두고 실제 시간만 타이머와 병합한다.
+  const goalDays = buildGoalDays(
+    dates,
+    records,
+    goal?.study_schedule ?? null,
+  ).map((d) => {
+    const seconds = sessions.find(
+      (row) => row.session_date === d.date,
+    )?.duration_seconds;
+    return { ...d, actual: d.actual || round1((seconds ?? 0) / 3600) };
+  });
   const { setDays, metDays } = summarizeGoalWeek(goalDays);
   const totalHours = goalDays.reduce((sum, d) => sum + d.actual, 0);
   return {

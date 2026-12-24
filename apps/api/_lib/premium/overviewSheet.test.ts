@@ -23,6 +23,12 @@ const day = (date: string, hours: number) => ({
   target_min_hours: 2,
 });
 
+const session = (date: string, seconds: number) => ({
+  profile_id: "s1",
+  session_date: date,
+  duration_seconds: seconds,
+});
+
 const EARLY = "2026-03-01T00:00:00.000Z";
 const LATE = "2026-05-01T00:00:00.000Z";
 const LATE_HIDDEN_AT = "2026-06-02T00:00:00.000Z";
@@ -115,6 +121,7 @@ beforeEach(() => {
       // 오늘 기록은 세지 않는다.
       day("2026-09-17", 9),
     ],
+    goal_timer_sessions: [],
     teacher_memos: [{ student_id: "s1", tenant_id: "t1", body: "상담 메모" }],
     premium_rounds: [round("r0", 2025), round("r1", 2026)],
     // 최신순이다. 숨긴 자료가 가장 최근이다.
@@ -221,6 +228,31 @@ describe("buildOverviewSheet", () => {
 
     expect(studyTime).toMatchObject({ metDays: 2, setDays: 6 });
     expect(studyTime?.days[2]).toMatchObject({ date: "2026-09-12", hours: 0 });
+  });
+
+  test("타이머만 쓴 날은 그 시간을 세고 요일별 계획의 목표로 충족을 가른다", async () => {
+    tables.goal_students = [
+      {
+        profile_id: "s1",
+        status: "active",
+        study_schedule: { saturday: { ideal: 3, min: 2 } },
+      },
+    ];
+    tables.goal_daily_records = [];
+    tables.goal_timer_sessions = [session("2026-09-12", 9000)];
+
+    const { studyTime } = await build();
+
+    expect(studyTime?.days[2]).toMatchObject({
+      date: "2026-09-12",
+      hours: 2.5,
+    });
+    expect(studyTime).toMatchObject({
+      totalHours: 2.5,
+      averageHours: 2.5 / 7,
+      metDays: 1,
+      setDays: 1,
+    });
   });
 
   test("목표가 하나도 없으면 달성 일수는 null 이다", async () => {
