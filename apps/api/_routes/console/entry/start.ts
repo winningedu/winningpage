@@ -14,7 +14,7 @@ import { methodNotAllowed } from "#api/_lib/hono/problem.js";
 import { nodeHeaders } from "#api/_lib/hono/request.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { getClientIp } from "#api/_lib/phoneCode.js";
-import { loadEntry } from "#api/_lib/premium/entrySession.js";
+import { loadEntry, requireHomeroom } from "#api/_lib/premium/entrySession.js";
 
 const guard = consoleAuth({
   unhandledMessage: "학생 계정으로 들어가지 못했어요.",
@@ -30,6 +30,7 @@ export const entryStart = consoleFactory
     validate("json", premiumEntryStartRequestSchema),
     async (c) => {
       const { supabaseAdmin: admin, userId } = c.var;
+      requireHomeroom(c.var.consoleActor);
       const { studentId, service } = c.req.valid("json");
       const { data: sessionId, error } = await admin.rpc(
         "fn_premium_entry_start",

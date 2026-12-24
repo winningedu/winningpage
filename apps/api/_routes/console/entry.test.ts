@@ -83,4 +83,17 @@ describe("POST /api/console/entry/start", () => {
     // 감사 기록은 DB 함수가 남긴다.
     expect(kit.state.inserts).toEqual([]);
   });
+
+  test.each(["school_admin", "hq_proxy"])(
+    "담임 컨설턴트가 아니면(%s) 403 이고 진입을 열지 않는다",
+    async (kind) => {
+      kit.state.actor.kind = kind;
+
+      const r = await start();
+
+      expect(r.status).toBe(403);
+      expect(r.body).toMatchObject({ code: "FORBIDDEN" });
+      expect(startArgs).toEqual([]);
+    },
+  );
 });
