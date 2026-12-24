@@ -95,7 +95,7 @@ describe("프리미엄 이용 안내(COM-002, COM-009)", () => {
   it.each([
     ["not_member", "프리미엄 회원 전용"],
     ["not_started", "2026-01-02부터 이용할 수 있어요"],
-    ["ended", "이용 기간이 끝난 계정입니다"],
+    ["ended", "이용 기간이 끝난 계정이에요"],
   ])("%s 는 화면을 막고 안내와 이용권 줄을 보인다", async (status, text) => {
     mocks.get.mockResolvedValue(verdict(status, { startDate: "2026-01-02" }));
     renderAt("/mypage");
@@ -111,12 +111,12 @@ describe("프리미엄 이용 안내(COM-002, COM-009)", () => {
     renderAt("/");
     expect(
       await screen.findByText(
-        "재등록하면 기존 기록과 리포트를 그대로 이어서 볼 수 있습니다",
+        "재등록하면 기존 기록과 리포트를 그대로 이어서 볼 수 있어요",
       ),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "재등록 상담 요청" }));
     expect(
-      await screen.findByText("재등록 상담 요청을 보냈습니다"),
+      await screen.findByText("재등록 상담 요청을 보냈어요"),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(mocks.post).toHaveBeenCalledWith("premium/consult-request", {
@@ -135,7 +135,7 @@ describe("프리미엄 이용 안내(COM-002, COM-009)", () => {
     fireEvent.click(button);
     await screen.findByRole("alert");
     fireEvent.click(button);
-    await screen.findByText("재등록 상담 요청을 보냈습니다");
+    await screen.findByText("재등록 상담 요청을 보냈어요");
     const keys = mocks.post.mock.calls.map(
       ([, init]) => init.headers["Idempotency-Key"],
     );
@@ -156,7 +156,7 @@ describe("프리미엄 이용 안내(COM-002, COM-009)", () => {
       await screen.findByRole("button", { name: "재등록 상담 요청" }),
     );
     expect(
-      await screen.findByText("재등록 상담 요청을 보냈습니다"),
+      await screen.findByText("재등록 상담 요청을 보냈어요"),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();

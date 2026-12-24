@@ -69,7 +69,7 @@ function ConsultRequest() {
   if (sent) {
     return (
       <p role="status" className="font-semibold text-[#0f1e4a]">
-        재등록 상담 요청을 보냈습니다
+        재등록 상담 요청을 보냈어요
       </p>
     );
   }
@@ -169,9 +169,9 @@ export default function AccessGate() {
       );
     case "ended":
       return (
-        <Notice title="이용 기간이 끝난 계정입니다">
+        <Notice title="이용 기간이 끝난 계정이에요">
           <p className={TEXT_CLASS}>
-            재등록하면 기존 기록과 리포트를 그대로 이어서 볼 수 있습니다
+            재등록하면 기존 기록과 리포트를 그대로 이어서 볼 수 있어요
           </p>
           {data.canRequestConsult && <ConsultRequest />}
         </Notice>
