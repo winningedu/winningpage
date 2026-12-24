@@ -8,7 +8,8 @@ import UploadField from "@/components/premium-materials/UploadField";
 interface Props {
   base: string;
   studentId: string;
-  files: PremiumMaterial[];
+  /** 목록을 아직 받지 못했으면 없다. */
+  files: PremiumMaterial[] | undefined;
   canEdit: boolean;
 }
 
@@ -20,9 +21,10 @@ export default function GuideSection(props: Props) {
       <FileList
         base={base}
         studentId={studentId}
-        files={files}
+        files={files ?? []}
         canEdit={canEdit}
       />
+      {files?.length === 0 ? <p>준비 중</p> : null}
       {canEdit ? (
         <UploadField
           base={base}

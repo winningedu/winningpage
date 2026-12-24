@@ -182,11 +182,52 @@ test("회차가 없는 항목에는 올리기 대신 안내를 보인다", async
   open();
   const second = await group("1학기 기말고사 결과 상담");
   expect(second).toHaveTextContent(
-    "본사에서 회차 항목을 만들면 올릴 수 있습니다",
+    "본사에서 회차 항목을 만들면 올릴 수 있어요",
   );
   expect(
     within(second).queryByLabelText("1학기 기말고사 결과 상담 파일"),
   ).toBeNull();
+});
+
+test("신청하지 않은 옵션에는 옵션 등록 안내를 보인다", async () => {
+  open();
+  expect(await group("미술활동보고서")).toHaveTextContent(
+    "본사에서 옵션을 등록하면 올릴 수 있어요",
+  );
+});
+
+test("목록을 처음 읽는 동안에는 불러오는 중이고 안내문이 없으면 준비 중이다", async () => {
+  let release = () => {};
+  on(
+    "GET",
+    `${MATERIALS}?studentId=${STUDENT}`,
+    () =>
+      new Promise((resolve) => {
+        release = () => resolve({ items: [] });
+      }),
+  );
+  open();
+  const guides = await group("학교 안내문");
+  expect(screen.getByText("불러오는 중이에요")).toBeInTheDocument();
+  expect(guides).not.toHaveTextContent("준비 중");
+  release();
+  await vi.waitFor(() => expect(guides).toHaveTextContent("준비 중"));
+  expect(screen.queryByText("불러오는 중이에요")).toBeNull();
+});
+
+test("목록을 받은 뒤 다시 읽기가 실패해도 목록을 두고 오류를 더한다", async () => {
+  on("DELETE", `${MATERIALS}/m1`, {});
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "지우기" }));
+  on("GET", `${MATERIALS}?studentId=${STUDENT}`, () => {
+    throw new FakeApiError(500, "ERROR", "실패");
+  });
+  fireEvent.click(screen.getByRole("button", { name: "지우기 확인" }));
+
+  expect(
+    await screen.findByText("자료를 불러오지 못했어요."),
+  ).toBeInTheDocument();
+  expect(screen.getByText("중간고사.pdf")).toBeInTheDocument();
 });
 
 test("학교 안내문은 항목을 묻지 않고 회차 없이 올린다", async () => {

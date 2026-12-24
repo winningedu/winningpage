@@ -30,10 +30,11 @@ export default function MaterialLibrary(props: Props) {
         <p>바이러스 검사를 하지 않아요. 백신으로 확인한 파일만 올려 주세요</p>
       </div>
       {error ? <p role="alert">자료를 불러오지 못했어요.</p> : null}
+      {!data && !error ? <p role="status">불러오는 중이에요</p> : null}
       <GuideSection
         base={base}
         studentId={studentId}
-        files={files.filter((file) => file.kind === "안내문")}
+        files={data?.items.filter((file) => file.kind === "안내문")}
         canEdit={canEdit}
       />
       {PREMIUM_ITEMS.map((entry) =>
@@ -78,7 +79,9 @@ export default function MaterialLibrary(props: Props) {
                 />
               ) : (
                 <p className="text-muted-foreground">
-                  본사에서 회차 항목을 만들면 올릴 수 있습니다
+                  {entry.kind === "옵션"
+                    ? "본사에서 옵션을 등록하면 올릴 수 있어요"
+                    : "본사에서 회차 항목을 만들면 올릴 수 있어요"}
                 </p>
               )}
             </fieldset>
