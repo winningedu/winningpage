@@ -90,6 +90,7 @@ const notification = (id: string, over: Row = {}): Row => ({
 });
 
 let tables: Record<string, Row[]>;
+let inPeriod: boolean;
 
 beforeEach(() => {
   tables = {
@@ -106,6 +107,7 @@ beforeEach(() => {
     premium_notifications: [],
   };
   state.userId = STUDENT;
+  inPeriod = true;
 });
 
 function get(query: Record<string, string> = {}) {
@@ -113,7 +115,10 @@ function get(query: Record<string, string> = {}) {
     Object.fromEntries(
       Object.entries(tables).map(([name, rows]) => [name, answer(rows)]),
     ),
-    { fn_premium_in_period: () => ({ data: true, error: null }) },
+    {
+      fn_premium_in_period: () => ({ data: inPeriod, error: null }),
+      fn_local_date: () => ({ data: "2026-12-01", error: null }),
+    },
   );
   state.admin = recorder;
   return callRoute({ app, path: "/api/premium/notifications" }, { query });
@@ -167,5 +172,52 @@ describe("알림함(NOTI-007)", () => {
       total: 2,
     });
     expect(res.headers["cache-control"]).toBe("no-store");
+  });
+
+  test("컨설턴트도 자기 알림을 본다", async () => {
+    tables.profiles = [
+      {
+        id: STUDENT,
+        member_type: "teacher",
+        tenant_id: "t1",
+        tenants: { product_kind: "프리미엄" },
+      },
+    ];
+    tables.premium_notifications = [
+      notification("call", { student_id: OTHER, notification_id: "N-07" }),
+    ];
+
+    expect(idsOf(await get())).toEqual(["call"]);
+  });
+
+  test("이용이 끝난 학생과 회원이 아닌 사람은 거절한다", async () => {
+    tables.premium_notifications = [notification("mine")];
+    inPeriod = false;
+    const ended = await get();
+    tables.premium_designations = [];
+    const stranger = await get();
+
+    expect([ended.status, stranger.status]).toEqual([403, 403]);
+    expect((ended.body as { code: string }).code).toBe("PREMIUM_ENDED");
+  });
+
+  test("DB 오류를 빈 목록으로 보이지 않는다", async () => {
+    const recorder = createRecorder(
+      {
+        profiles: answer(tables.profiles ?? []),
+        premium_designations: answer(tables.premium_designations ?? []),
+        premium_notifications: () => ({
+          data: null,
+          error: { message: "boom" },
+          count: null,
+        }),
+      },
+      { fn_premium_in_period: () => ({ data: true, error: null }) },
+    );
+    state.admin = recorder;
+
+    const res = await callRoute({ app, path: "/api/premium/notifications" });
+
+    expect(res.status).toBe(500);
   });
 });
