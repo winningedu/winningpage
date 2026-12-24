@@ -36,7 +36,7 @@ const EVALUATION: Record<ServiceProgress, string> = {
   done: "완료",
 };
 
-function Renewal({ sentBefore }: { sentBefore: boolean }) {
+function Renewal({ sentBefore }: { sentBefore: boolean | undefined }) {
   const { mutate, isPending, error, isSuccess } = useRequestConsult();
   // 처리 전인 요청이 이미 있다는 거절은 보낸 뒤와 같은 상태다.
   const sent =
@@ -126,7 +126,7 @@ function Records({ parentOfId }: { parentOfId?: string }) {
       <p>불러오는 중이에요</p>
     );
   }
-  const { student, period, dday, progress, reports } = data;
+  const { student, period, dday, renewalRequested, progress, reports } = data;
   return (
     <div className="space-y-4">
       <p className="text-sm text-[#4b5565]">{student.name} 학생</p>
@@ -135,7 +135,7 @@ function Records({ parentOfId }: { parentOfId?: string }) {
           <p className="font-semibold text-[#0f1e4a]">
             이용 종료까지 {ddayLabel(dday)} ({period.endDate})
           </p>
-          {!parentOfId && <Renewal sentBefore={data.renewalRequested} />}
+          {!parentOfId && <Renewal sentBefore={renewalRequested} />}
         </div>
       )}
       <dl className="grid gap-4 sm:grid-cols-2">
