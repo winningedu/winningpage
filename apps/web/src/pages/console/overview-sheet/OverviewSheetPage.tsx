@@ -26,6 +26,8 @@ function StudentSheet({ studentId }: { studentId: string }) {
         })
         .json(overviewSheetSchema),
     retry: false,
+    // 읽을 때마다 열람 감사 로그가 남는다.
+    refetchOnWindowFocus: false,
   });
 
   // 다시 읽기가 실패해도 읽어 둔 표는 남긴다(쓰던 메모가 사라지지 않게).
@@ -40,7 +42,12 @@ function StudentSheet({ studentId }: { studentId: string }) {
       <div className="order-first lg:order-last lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto">
         <MemoPanel studentId={studentId} admin={me.kind !== "homeroom"} />
       </div>
-      <div className="min-w-0 flex-1">
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        {sheet.isError && (
+          <p className="text-app-label text-ink-danger">
+            최신 내용을 불러오지 못했어요
+          </p>
+        )}
         <OverviewSheetView sheet={sheet.data} onCheckProgress={setChecking} />
       </div>
       {checking && (

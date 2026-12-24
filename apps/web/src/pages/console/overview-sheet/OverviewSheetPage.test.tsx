@@ -1,7 +1,7 @@
 // 컨설턴트의 학생종합현황표 화면. 표, 진행 확인, 코칭 메모를 검증한다.
 
-import { focusManager } from "@tanstack/react-query";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { focusManager, onlineManager } from "@tanstack/react-query";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ getSession: vi.fn() }));
@@ -169,7 +169,25 @@ describe("OverviewSheetPage", () => {
     expect(await screen.findByText("다음 상담 때 탐구 주제 확인")).toBeTruthy();
   });
 
-  it("다시 읽기에 실패해도 보던 표와 쓰던 메모를 남긴다", async () => {
+  it("탭으로 돌아와도 표를 다시 읽지 않는다", async () => {
+    let reads = 0;
+    renderPage({
+      [SHEET_URL]: () => {
+        reads++;
+        return { body: sheet() };
+      },
+    });
+    await screen.findByText("김서연");
+
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    focusManager.setFocused(undefined);
+
+    expect(reads).toBe(1);
+  });
+
+  it("다시 읽기에 실패하면 보던 표와 쓰던 메모를 두고 한 줄로 알린다", async () => {
     let reads = 0;
     renderPage({
       [SHEET_URL]: () =>
@@ -177,13 +195,14 @@ describe("OverviewSheetPage", () => {
     });
     const field = await screen.findByLabelText<HTMLTextAreaElement>("메모");
     fireEvent.change(field, { target: { value: "적는 중" } });
+    expect(screen.queryByText("최신 내용을 불러오지 못했어요")).toBeNull();
 
-    focusManager.setFocused(false);
-    focusManager.setFocused(true);
-    await waitFor(() => expect(reads).toBe(2));
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    focusManager.setFocused(undefined);
+    onlineManager.setOnline(false);
+    onlineManager.setOnline(true);
 
+    expect(
+      await screen.findByText("최신 내용을 불러오지 못했어요"),
+    ).toBeTruthy();
     expect(screen.getByText("김서연")).toBeTruthy();
     expect(screen.getByDisplayValue("적는 중")).toBeTruthy();
   });
