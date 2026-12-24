@@ -119,7 +119,26 @@ function get(query: Record<string, string> = {}) {
   return callRoute({ app, path: "/api/premium/notifications" }, { query });
 }
 
+const idsOf = (res: { body: unknown }) =>
+  (res.body as { items: { id: string }[] }).items.map((item) => item.id);
+
 describe("알림함(NOTI-007)", () => {
+  test("같은 시각의 21건이 두 쪽에서 빠지거나 겹치지 않는다", async () => {
+    const ids = Array.from(
+      { length: 21 },
+      (_, index) => `n${String(index).padStart(2, "0")}`,
+    );
+    tables.premium_notifications = ids.map((id) => notification(id));
+
+    const first = await get();
+    const second = await get({ page: "2" });
+    const past = await get({ page: "3" });
+
+    expect(idsOf(first)).toHaveLength(20);
+    expect([...idsOf(first), ...idsOf(second)]).toEqual([...ids].reverse());
+    expect(past.body).toEqual({ items: [], total: 21 });
+  });
+
   test("자기 알림만 최신순으로 받는다", async () => {
     tables.premium_notifications = [
       notification("old"),

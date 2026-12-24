@@ -43,6 +43,7 @@ export const notifications = userFactory
             })
             .eq("recipient_id", userId)
             .order("created_at", { ascending: false })
+            .order("id", { ascending: false })
             .range(from, to),
         c.req.valid("query").page,
         DEFAULT_PAGE_SIZE,
