@@ -90,6 +90,16 @@ beforeEach(() => {
 });
 
 describe("AccessLogsAdmin", () => {
+  test("학생 계정 진입 구분을 대행과 따로 골라 찾는다", async () => {
+    renderScreen("/admin/adminAccessLogs?kind=studentEntry");
+
+    await screen.findByText("박교사");
+    expect(
+      screen.getByRole("option", { name: "학생 계정 진입" }),
+    ).toHaveProperty("selected", true);
+    expect(lastParams().get("kind")).toBe("studentEntry");
+  });
+
   test("API 가 준 로그를 소속코드, 교사, 전화, 구분, 대상 학생, 내용 열로 보여 준다", async () => {
     renderScreen();
 
