@@ -161,7 +161,7 @@ describe("POST /api/premium/consult-request", () => {
   });
 
   test("DB 가 거절하면(WC190) 409 이고 같은 키로 다시 시도할 수 있다", async () => {
-    const write = db.rpcs.fn_premium_request_consult!;
+    const write = db.rpcs.fn_premium_request_consult as () => unknown;
     db.rpcs.fn_premium_request_consult = () => {
       throw { code: "WC190", message: "premium_phone_missing" };
     };
