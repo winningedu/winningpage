@@ -53,6 +53,7 @@ describe("GET /api/admin/sections/:key/:id", () => {
     "admissionUniversities",
     "trendingDepartments",
     "admissionSusiJungsi",
+    "admissionGuidelines",
   ] as const)("%s 한 행은 모든 열을 읽는다", async (key) => {
     seedAdmin(kit.state, "view", key);
     kit.db.tables[SECTIONS[key].table] = [{ id: "7", category: "susi" }];

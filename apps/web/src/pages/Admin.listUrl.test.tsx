@@ -491,6 +491,7 @@ describe("입시 섹션의 서버 페이지", () => {
     "admissionUniversities",
     "trendingDepartments",
     "admissionSusiJungsi",
+    "admissionGuidelines",
   ])("%s 는 쪽을 실어 조회한다", async (section) => {
     engine.fetchSectionList.mockResolvedValue({
       items: [{ id: "a1" }],

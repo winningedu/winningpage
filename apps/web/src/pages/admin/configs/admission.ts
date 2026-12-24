@@ -440,6 +440,17 @@ export const admissionConfigs: Record<string, AdminConfig> = {
     title: "대학별 모집요강",
     table: "admission_university_resources",
     searchPlaceholder: "대학명, 지역, 전형 내용을 검색하세요",
+    searchColumns: [
+      "university_name",
+      "region",
+      "previous_year_changes",
+      "selection_method",
+      "minimum_requirements",
+      "exam_schedule",
+      "school_record_method",
+      "recruitment_quota",
+    ],
+    serverPaginate: true,
     order: "university_name",
     homepage: true,
     // config.excel(공용 CSV 다운로드 스위치) 없음(의도) — 6컬럼(admission_year/

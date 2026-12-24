@@ -725,6 +725,24 @@ describe("GET /api/admin/sections/:key, 게시판과 입시 섹션", () => {
       other: "content",
       fixed: { category: "susi" },
     },
+    {
+      // 모집요강 표의 칸은 본문 요약을 보이므로 원문과 문서 열을 남긴다.
+      key: "admissionGuidelines",
+      table: "admission_university_resources",
+      columns:
+        "id,admission_year,region,university_name,matched_hwp_name,detail_status,is_active,previous_year_changes,selection_method,minimum_requirements,exam_schedule,school_record_method,recruitment_quota,previous_year_changes_json,selection_method_json,minimum_requirements_json,exam_schedule_json,school_record_method_json,recruitment_quota_json",
+      search: [
+        "university_name",
+        "region",
+        "previous_year_changes",
+        "selection_method",
+        "minimum_requirements",
+        "exam_schedule",
+        "school_record_method",
+        "recruitment_quota",
+      ],
+      other: "memo",
+    },
   ];
   const list = async (key: string, query: Record<string, string> = {}) => {
     const r = await get({ key, ...query });

@@ -276,7 +276,12 @@ describe("목록 열", () => {
         key,
         listColumns: expect.arrayContaining([
           "id",
-          ...shown.map((column) => column.key),
+          // 모집요강 본문 칸은 가상 열이라 그 칸이 읽는 실제 두 열로 바꿔 본다.
+          ...shown.flatMap((column) =>
+            "sectionKey" in column
+              ? [column.sectionKey, `${column.sectionKey}_json`]
+              : [column.key],
+          ),
         ]),
       });
     }
