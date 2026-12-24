@@ -215,6 +215,28 @@ describe("자료 알림(N-04, N-06)", () => {
   });
 });
 
+test("한 행을 읽지 못해도 다른 행은 보내고, 모두 끝난 뒤에 돌아온다", async () => {
+  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  outbound.fetch.mockImplementation(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    return { status: 200, text: async () => JSON.stringify({ code: 0 }) };
+  });
+  const base = client() as { from: (table: string) => unknown };
+  // 학생 행의 휴대폰 읽기만 실패한다.
+  const broken = {
+    from: (table: string) => {
+      if (table === "premium_designations") throw new Error("01000000009");
+      return base.from(table);
+    },
+  } as never;
+
+  await sendPremiumNotifications(broken, ["n1", "n2"]);
+
+  expect(logs.map((l) => [l.profile_id, l.status])).toEqual([[PARENT, "sent"]]);
+  expect(errors).toHaveBeenCalledTimes(1);
+  expect(JSON.stringify(errors.mock.calls)).not.toMatch(/김|0100000000/);
+});
+
 test("상담 요청(N-07)은 컨설턴트에게는 선생님 휴대폰, 본사 관리자에게는 회원 휴대폰으로 보낸다", async () => {
   await sendPremiumNotifications(client(), ["n4", "n5"]);
 
