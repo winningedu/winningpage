@@ -1,9 +1,11 @@
 // 콘솔 자료함 /teacher/materials(MTR-004, RPT-001~007). 담당 학생을 골라 자료를 올리고 지운다.
+// 고른 학생은 주소의 studentId 가 정한다. 학생 이름은 주소에 싣지 않는다.
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { cutKeyword } from "@winning/shared/common/keyword.js";
 import { premiumAssignedStudentListSchema } from "@winning/shared/premium/materials.js";
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 import { useMaterialSummary } from "@/components/premium-materials/api";
 import MaterialLibrary from "@/components/premium-materials/MaterialLibrary";
 import SchoolYearPicker from "@/components/premium-materials/SchoolYearPicker";
@@ -48,8 +50,10 @@ export default function MaterialsPage() {
   const gradeLabel = useGradeLabel();
   const [keyword, setKeyword] = useState("");
   const [q, setQ] = useState("");
-  // 검색어를 바꿔 목록에서 빠져도 고른 학생은 그대로 둔다.
-  const [selected, setSelected] = useState<{ value: string; label: string }>();
+  const [params, setParams] = useSearchParams();
+  const studentId = params.get("studentId");
+  // 검색어를 바꿔 목록에서 빠져도 고른 학생의 이름은 그대로 둔다.
+  const [known, setKnown] = useState<{ value: string; label: string }>();
   const { data, error } = useQuery({
     queryKey: ["premium-materials", "students", q],
     queryFn: ({ signal }) =>
@@ -80,10 +84,20 @@ export default function MaterialsPage() {
       label: slot ? `${student.name} (${slot})` : student.name,
     };
   });
-  const kept =
-    selected && !found.some((o) => o.value === selected.value)
-      ? [selected]
-      : [];
+  const listed = found.find((o) => o.value === studentId);
+  if (
+    listed &&
+    (listed.value !== known?.value || listed.label !== known.label)
+  ) {
+    setKnown(listed);
+  }
+  const selected = studentId
+    ? (listed ??
+      (known?.value === studentId
+        ? known
+        : { value: studentId, label: "선택한 학생" }))
+    : undefined;
+  const kept = selected && !listed ? [selected] : [];
   const options = [
     { value: "", label: "학생을 선택해 주세요" },
     ...kept,
@@ -109,7 +123,7 @@ export default function MaterialsPage() {
             value={selected?.value ?? ""}
             options={options}
             onChange={(id) =>
-              setSelected(options.find((o) => o.value !== "" && o.value === id))
+              setParams(id ? { studentId: id } : {}, { replace: true })
             }
           />
         </div>

@@ -4,6 +4,7 @@ import type { ServiceKey } from "@winning/shared/console/students.js";
 import type { OverviewSheet } from "@winning/shared/premium/overview.js";
 import type { ReactNode } from "react";
 import { ddayLabel } from "@/components/premium-overview/ddayLabel";
+import ReportSummarySection from "@/components/premium-overview/ReportSummarySection";
 import StudyTimeSection from "@/components/premium-overview/StudyTimeSection";
 import { Button } from "@/components/ui/button";
 import { SERVICE_NAMES } from "@/lib/serviceNames";
@@ -14,6 +15,8 @@ interface OverviewSheetViewProps {
   onCheckProgress?: (service: ServiceKey) => void;
   /** 학생이 쓰는 3종 줄에 더할 버튼. 담임 컨설턴트만 넘긴다. */
   renderEntry?: ((service: ServiceKey) => ReactNode) | undefined;
+  /** 요약 묶음의 "자료함" 링크 주소. 자료함에 갈 수 있는 사람에게만 넘긴다. */
+  materialsHref?: string | undefined;
 }
 
 const PROGRESS_LABEL = {
@@ -33,8 +36,9 @@ export default function OverviewSheetView({
   sheet,
   onCheckProgress,
   renderEntry,
+  materialsHref,
 }: OverviewSheetViewProps) {
-  const { student, dday, progress, studyTime } = sheet;
+  const { student, dday, progress, studyTime, materials } = sheet;
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line p-6">
@@ -100,6 +104,12 @@ export default function OverviewSheetView({
         </section>
       )}
       {studyTime !== undefined && <StudyTimeSection studyTime={studyTime} />}
+      {materials && (
+        <ReportSummarySection
+          materials={materials}
+          materialsHref={materialsHref}
+        />
+      )}
     </div>
   );
 }

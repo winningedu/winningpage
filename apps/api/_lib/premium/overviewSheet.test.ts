@@ -23,6 +23,50 @@ const day = (date: string, hours: number) => ({
   target_min_hours: 2,
 });
 
+const EARLY = "2026-03-01T00:00:00.000Z";
+const LATE = "2026-05-01T00:00:00.000Z";
+const LATE_HIDDEN_AT = "2026-06-02T00:00:00.000Z";
+
+const round = (id: string, schoolYear: number) => ({
+  id,
+  student_id: "s1",
+  school_year: schoolYear,
+  item: "내신결과 상담",
+  round: 1,
+  status: "등록",
+});
+
+const material = (
+  id: string,
+  createdAt: string,
+  hiddenAt: string | null = null,
+) => ({
+  id,
+  student_id: "s1",
+  kind: "정기",
+  item: "내신결과 상담",
+  round_id: "r1",
+  round: { round: 1 },
+  file_name: `${id}.pdf`,
+  size_bytes: 8,
+  format: "pdf",
+  created_at: createdAt,
+  hidden_at: hiddenAt,
+});
+
+/** 그 읽기가 숨김 조건을 걸었을 때만 숨긴 자료를 뺀다. */
+function unhidden(table: string, column: string) {
+  const asked = kit.nullFilters.some(
+    (f) => f.table === table && f.args[0] === column,
+  );
+  return (tables.premium_materials ?? []).filter(
+    (m) => !asked || m.hidden_at === null,
+  );
+}
+
+const firstRound = (sheet: Awaited<ReturnType<typeof buildOverviewSheet>>) =>
+  sheet.materials?.items.find((i) => i.item === "내신결과 상담")?.rounds[0];
+
 beforeEach(() => {
   consent = true;
   spans = [];
@@ -72,11 +116,32 @@ beforeEach(() => {
       day("2026-09-17", 9),
     ],
     teacher_memos: [{ student_id: "s1", tenant_id: "t1", body: "상담 메모" }],
+    premium_rounds: [round("r0", 2025), round("r1", 2026)],
+    // 최신순이다. 숨긴 자료가 가장 최근이다.
+    premium_materials: [
+      material("hidden", "2026-06-01T00:00:00.000Z", LATE_HIDDEN_AT),
+      material("late", LATE),
+      material("early", EARLY),
+    ],
   };
   kit = createKitState();
   for (const table of Object.keys(tables)) {
     kit.rows[table] = (filters) => matchRows(tables[table] ?? [], filters);
   }
+  kit.rows.premium_materials = (filters) =>
+    matchRows(unhidden("premium_materials", "hidden_at"), filters);
+  // 임베드한 수와 최신 날짜는 DB 가 세므로 가짜가 대신 센다.
+  kit.rows.premium_rounds = (filters) =>
+    matchRows(tables.premium_rounds ?? [], filters).map((row) => {
+      const mine = unhidden("premium_rounds", "materials.hidden_at").filter(
+        (m) => m.round_id === row.id,
+      );
+      return {
+        ...row,
+        materials: [{ count: mine.length }],
+        latest: mine.slice(0, 1),
+      };
+    });
   // 한 행만 읽는 테이블은 첫 행을 준다.
   kit.rows.tenants = () => ({ school_year: 2026, product_kind: "프리미엄" });
   kit.rpc.fn_premium_parent_can_view = (args) => {
@@ -205,8 +270,59 @@ describe("buildOverviewSheet", () => {
 
     const sheet = await build({ kind: "parent", parentId: "p1" });
 
-    expect(Object.keys(sheet)).toEqual(["student", "dday", "studyTime"]);
+    expect(Object.keys(sheet)).toEqual([
+      "student",
+      "dday",
+      "studyTime",
+      "materials",
+    ]);
     expect(sheet.studyTime?.totalHours).toBe(6.5);
+  });
+
+  test("컨설턴트와 학생에게 지금 학년도의 자료함 요약을 숨긴 자료 없이 준다", async () => {
+    for (const kind of ["consultant", "student"] as const) {
+      const sheet = await build({ kind });
+
+      expect(sheet.materials?.schoolYear).toBe(2026);
+      expect(firstRound(sheet)).toMatchObject({
+        roundId: "r1",
+        status: "등록",
+        materialCount: 2,
+        lastUploadedAt: LATE,
+      });
+    }
+  });
+
+  test("계약 학부모에게는 볼 수 있는 자료만 다시 센 요약을 준다", async () => {
+    // 먼저 만든 자료의 때만 막힌다.
+    kit.rpc.fn_premium_parent_can_view = (args) => ({
+      data: args.p_from !== EARLY,
+      error: null,
+    });
+
+    const sheet = await build({ kind: "parent", parentId: "p1" });
+
+    expect(firstRound(sheet)).toMatchObject({
+      materialCount: 1,
+      lastUploadedAt: LATE,
+    });
+  });
+
+  test("계약 학부모가 다 볼 수 있어도 숨긴 자료는 세지 않는다", async () => {
+    const sheet = await build({ kind: "parent", parentId: "p1" });
+
+    expect(firstRound(sheet)).toMatchObject({
+      materialCount: 2,
+      lastUploadedAt: LATE,
+    });
+  });
+
+  test("계약 학부모의 자료 목록을 읽지 못하면 없는 것처럼 주지 않고 던진다", async () => {
+    kit.selectErrors.premium_materials = { message: "read failed" };
+
+    await expect(build({ kind: "parent", parentId: "p1" })).rejects.toThrow(
+      "read failed",
+    );
   });
 
   test("어느 응답에도 코칭 메모가 없다", async () => {

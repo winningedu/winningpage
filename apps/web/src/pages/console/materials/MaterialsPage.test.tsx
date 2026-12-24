@@ -272,3 +272,61 @@ it.each([
   open();
   expect(await screen.findByText(text)).toBeTruthy();
 });
+
+const openAt = (studentId: string) =>
+  renderRoutes(routes, `/teacher/materials?studentId=${studentId}`, me);
+const selectedLabel = () =>
+  (picker() as HTMLSelectElement).selectedOptions[0]?.textContent;
+
+it("주소의 studentId 로 열면 그 학생의 자료함이 바로 보인다", async () => {
+  api();
+  openAt("s2");
+
+  expect(await screen.findByText("바다.pdf")).toBeTruthy();
+  await waitFor(() => expect(selectedLabel()).toBe("이바다"));
+});
+
+it("학생을 고르면 기록을 쌓지 않고 주소가 바뀌고, 비우면 주소에서 빠진다", async () => {
+  api();
+  const { router } = open();
+
+  await pick("s1");
+  expect(router.state.location.search).toBe("?studentId=s1");
+  expect(router.state.historyAction).toBe("REPLACE");
+
+  await pick("s2");
+  expect(router.state.location.search).toBe("?studentId=s2");
+
+  await pick("");
+  expect(router.state.location.search).toBe("");
+  expect(screen.queryByRole("group", { name: "학교 안내문" })).toBeNull();
+});
+
+it("주소의 학생이 받은 목록에 없고 이름을 모르면 선택한 학생으로 보인다", async () => {
+  api({ [`GET ${API}/students`]: students([lee], 21) });
+  openAt("s1");
+
+  expect(await screen.findByText("하늘.pdf")).toBeTruthy();
+  await screen.findByText(/21명 중 1명만 보여요/);
+  expect(selectedLabel()).toBe("선택한 학생");
+});
+
+it("주소로 연 학생이 검색으로 목록에서 빠져도 마지막으로 안 이름을 보인다", async () => {
+  const query = encodeURIComponent("바다");
+  api({ [`GET ${API}/students?q=${query}`]: students([lee]) });
+  openAt("s1");
+  await waitFor(() => expect(selectedLabel()).toBe("김하늘 (2학년 3반 7번)"));
+
+  fireEvent.change(screen.getByRole("textbox", { name: "학생 이름 검색" }), {
+    target: { value: "바다" },
+  });
+
+  await waitFor(() =>
+    expect(
+      within(picker())
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["학생을 선택해 주세요", "김하늘 (2학년 3반 7번)", "이바다"]),
+  );
+  expect(selectedLabel()).toBe("김하늘 (2학년 3반 7번)");
+});
