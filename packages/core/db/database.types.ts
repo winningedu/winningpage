@@ -11867,6 +11867,16 @@ export type Database = {
         Returns: string;
       };
       fn_premium_in_period: { Args: { p_student: string }; Returns: boolean };
+      fn_premium_notify: {
+        Args: {
+          p_content: string;
+          p_event: string;
+          p_notification_id: string;
+          p_recipient: string;
+          p_student: string;
+        };
+        Returns: string;
+      };
       fn_premium_parent_can_view: {
         Args: {
           p_from: string;
