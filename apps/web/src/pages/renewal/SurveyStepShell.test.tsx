@@ -836,3 +836,63 @@ describe("SurveyStepShell v3 제출", () => {
     );
   });
 });
+
+describe("SurveyStepShell 본 사이트의 기관 거부", () => {
+  beforeEach(() => {
+    gateState.on = false;
+  });
+
+  it("들어갈 때 사유가 있으면 결제로 보내지 않고 기관 사유를 보인다", async () => {
+    accessMock.mockResolvedValue(denied("month_cap"));
+    renderShell();
+    expect(
+      await screen.findByText(
+        "이번 달 이용 횟수를 모두 썼어요. 다음 달 1일부터 다시 이용할 수 있어요.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("결제 페이지")).not.toBeInTheDocument();
+    expect(window.alert).not.toHaveBeenCalled();
+  });
+
+  it("제출할 때 사유가 있으면 결제로 보내지 않고 기관 사유를 보인다", async () => {
+    accessMock.mockResolvedValue({ ...denied(null), allowed: true });
+    consumeMock.mockResolvedValue({
+      outcome: "blocked",
+      code: "QUOTA_EXHAUSTED",
+      message: "소진",
+      tenantReason: "term_cap",
+    });
+    renderSubmit(vi.fn());
+    await answerAllAndSubmit();
+    expect(
+      await screen.findByText(
+        "이번 학기 이용 횟수를 모두 썼어요. 선생님께 문의해 주세요.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("결제 페이지")).not.toBeInTheDocument();
+    expect(window.alert).not.toHaveBeenCalled();
+  });
+
+  it("사유가 있는 ATTEMPT_CONFLICT 는 서버 메시지만 알리고 이동하지 않는다", async () => {
+    accessMock.mockResolvedValue({ ...denied(null), allowed: true });
+    consumeMock.mockResolvedValue({
+      outcome: "blocked",
+      code: "ATTEMPT_CONFLICT",
+      message: "이미 사용된 요청입니다. 다시 시도해 주세요.",
+      tenantReason: "month_cap",
+    });
+    const onResult = vi.fn();
+    renderSubmit(onResult);
+    await answerAllAndSubmit();
+    await waitFor(() => expect(onResult).toHaveBeenCalledWith(null));
+    expect(window.alert).toHaveBeenCalledWith(
+      "이미 사용된 요청입니다. 다시 시도해 주세요.",
+    );
+    expect(screen.queryByText("결제 페이지")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        "이번 달 이용 횟수를 모두 썼어요. 다음 달 1일부터 다시 이용할 수 있어요.",
+      ),
+    ).not.toBeInTheDocument();
+  });
+});

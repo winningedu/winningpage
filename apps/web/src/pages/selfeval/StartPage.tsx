@@ -24,7 +24,7 @@ import { useSession } from "@/context/SessionContext";
 import { useToast } from "@/context/ToastContext";
 import { discardSession } from "@/lib/selfeval/api";
 import type { EntryResponse } from "@/lib/selfeval/types";
-import { parseTenantReason } from "@/lib/tenantBlock";
+import { isTenantBlock, parseTenantReason } from "@/lib/tenantBlock";
 
 // 자기평가서 시작 화면(시안 01~06, 명세 No.14, 15, 70, 71, 101~103). 경로: /app/selfeval
 // 단계 알림(useSelfevalScreenStep)은 사이드바 진행단계가 의존한다.
@@ -85,6 +85,9 @@ function StartBody({ entry }: { entry: EntryResponse["entry"] }) {
   const { growth } = entry;
   // 스쿨멘토는 이용권을 사지 않는다(결정 99). 구매 버튼과 링크를 숨기고 기관 사유를 보인다.
   const tenantGate = site.features.tenantServiceGate;
+  const tenantReason = parseTenantReason(entry.tenantReason);
+  // 안내만 서버 사유를 따른다. 구매 단추는 사이트 스위치를 그대로 본다.
+  const tenantNotice = isTenantBlock(tenantReason);
 
   async function discardAndRestart(sessionId: string) {
     if (discarding) return;
@@ -123,13 +126,13 @@ function StartBody({ entry }: { entry: EntryResponse["entry"] }) {
         openCount={entry.openSession ? 1 : 0}
       />
 
-      {start.mode === "quota_zero" && tenantGate && (
+      {start.mode === "quota_zero" && tenantNotice && (
         <ServiceBlockedNotice
-          reason={parseTenantReason(entry.tenantReason)}
+          reason={tenantReason}
           onJoined={() => void refetchEntry()}
         />
       )}
-      {start.mode === "quota_zero" && !tenantGate && (
+      {start.mode === "quota_zero" && !tenantNotice && (
         <section className={`${CARD} bg-surface-04`}>
           <p className="text-app-card-title font-bold text-ink-strong">
             이용 가능 횟수가 없어요

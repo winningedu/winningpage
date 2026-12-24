@@ -2,9 +2,8 @@ import { Link } from "react-router";
 import GoalCard from "@/components/goal/GoalCard";
 import ServiceBlockedNotice from "@/components/service/ServiceBlockedNotice";
 import { buttonVariants } from "@/components/ui/button";
-import { site } from "@/config/site";
 import { trackEvent } from "@/lib/analytics";
-import type { TenantBlockReason } from "@/lib/tenantBlock";
+import { isTenantBlock, type TenantBlockReason } from "@/lib/tenantBlock";
 import { cn } from "@/lib/utils";
 
 const PRICING_PATH = "/pricing?service=growth";
@@ -17,7 +16,7 @@ export default function NoEntitlementCard({
   tenantReason: TenantBlockReason | null;
   onJoined: () => void;
 }) {
-  if (site.features.tenantServiceGate) {
+  if (isTenantBlock(tenantReason)) {
     return <ServiceBlockedNotice reason={tenantReason} onJoined={onJoined} />;
   }
   return (

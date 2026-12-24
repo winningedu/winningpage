@@ -365,3 +365,17 @@ describe("StartPage 스쿨멘토 막힘", () => {
     expect(screen.queryByRole("button", { name: "추가 횟수 구매" })).toBeNull();
   });
 });
+
+describe("StartPage 본 사이트의 기관 거부", () => {
+  test("한도를 다 쓰고 사유가 있으면 구매 안내 대신 기관 한도 문구를 보인다", () => {
+    setQuota(0, 10);
+    setShell({}, makeEntry({ tenantReason: "month_cap" }));
+    renderPage();
+    expect(
+      screen.getByText(
+        "이번 달 이용 횟수를 모두 썼어요. 다음 달 1일부터 다시 이용할 수 있어요.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText("이용 가능 횟수가 없어요")).toBeNull();
+  });
+});

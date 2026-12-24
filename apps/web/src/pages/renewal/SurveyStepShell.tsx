@@ -52,7 +52,7 @@ import {
   screenProblems,
   toSubmitAnswers,
 } from "@/lib/renewalSurvey";
-import type { TenantBlockReason } from "@/lib/tenantBlock";
+import { isTenantBlock, type TenantBlockReason } from "@/lib/tenantBlock";
 
 const SURVEY_BASE_PATH = SURVEY_FIRST_STEP_PATH.replace(/\/1$/, "");
 
@@ -117,7 +117,7 @@ export default function SurveyStepShell() {
         markProgramEntry("diagnose");
         return;
       }
-      if (site.features.tenantServiceGate) {
+      if (isTenantBlock(result.tenantReason)) {
         setTenantBlock({ reason: result.tenantReason });
         return;
       }
@@ -261,7 +261,7 @@ export default function SurveyStepShell() {
       return null;
     }
     if (consumeResult.outcome === "blocked") {
-      if (site.features.tenantServiceGate) {
+      if (isTenantBlock(consumeResult.tenantReason)) {
         // 충돌은 서비스 막힘이 아니다. 서버 메시지를 보이고 다음 시도에 새 attemptId 를 쓴다.
         if (consumeResult.code === "ATTEMPT_CONFLICT") {
           window.alert(consumeResult.message);

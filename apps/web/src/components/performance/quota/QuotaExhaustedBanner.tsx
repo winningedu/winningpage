@@ -1,7 +1,10 @@
 import { Link } from "react-router";
-import { site } from "@/config/site";
 import { trackEvent } from "@/lib/analytics";
-import { type TenantBlockReason, tenantBlockMessage } from "@/lib/tenantBlock";
+import {
+  isTenantBlock,
+  type TenantBlockReason,
+  tenantBlockMessage,
+} from "@/lib/tenantBlock";
 
 // 회차 소진 안내 (표면 A) — 셸 상단 배너. docs/수행평가-상세-명세.md §5.20 (A) / §11.1 Q47.
 //
@@ -43,7 +46,7 @@ export default function QuotaExhaustedBanner({
   tenantReason?: TenantBlockReason | null;
 }) {
   // 스쿨멘토는 이용권을 사지 않는다(결정 99). 기관 한도 문구만 보이고 구매 링크를 두지 않는다.
-  if (site.features.tenantServiceGate) {
+  if (isTenantBlock(tenantReason)) {
     return (
       <div
         role="status"

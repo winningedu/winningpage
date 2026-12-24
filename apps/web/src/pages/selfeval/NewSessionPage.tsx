@@ -27,7 +27,6 @@ import {
 } from "@/components/selfeval/selfevalPaths";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { site } from "@/config/site";
 import { useSession } from "@/context/SessionContext";
 import { useToast } from "@/context/ToastContext";
 import {
@@ -43,7 +42,7 @@ import type {
   SessionView,
 } from "@/lib/selfeval/types";
 import { saveStudentProfile } from "@/lib/student-profile/api";
-import { tenantBlockMessage } from "@/lib/tenantBlock";
+import { isTenantBlock, tenantBlockMessage } from "@/lib/tenantBlock";
 
 type Entry = EntryResponse["entry"];
 
@@ -294,7 +293,7 @@ function BasicsBody({
           className="flex items-center justify-between gap-4 rounded-xl bg-surface-04 px-5 py-4 text-app-label text-ink-strong"
         >
           <span>{problemMessage(problem)}</span>
-          {problem.kind === "quota" && !site.features.tenantServiceGate && (
+          {problem.kind === "quota" && !isTenantBlock(problem.tenantReason) && (
             <Link
               to="/pricing?service=selfeval"
               className="shrink-0 font-semibold text-accent underline underline-offset-2"
@@ -354,8 +353,8 @@ function safeSessionStorage(): Storage | null {
 function problemMessage(problem: Exclude<SubmitErrorView, { kind: "open" }>) {
   switch (problem.kind) {
     case "quota":
-      // 스쿨멘토는 이용권이 아니라 기관 설정 사유를 보인다(결정 99).
-      return site.features.tenantServiceGate
+      // 기관 기준의 거부는 이용권이 아니라 기관 설정 사유를 보인다(결정 99).
+      return isTenantBlock(problem.tenantReason)
         ? tenantBlockMessage(problem.tenantReason)
         : QUOTA_MESSAGE;
     case "locked":

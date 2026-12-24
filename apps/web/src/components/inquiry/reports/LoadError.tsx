@@ -1,10 +1,13 @@
 import { Link } from "react-router";
 import ServiceBlockedNotice from "@/components/service/ServiceBlockedNotice";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { site } from "@/config/site";
 import { trackEvent } from "@/lib/analytics";
 import { InquiryApiError } from "@/lib/inquiry/queries";
-import { parseTenantReason, type TenantBlockReason } from "@/lib/tenantBlock";
+import {
+  isTenantBlock,
+  parseTenantReason,
+  type TenantBlockReason,
+} from "@/lib/tenantBlock";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -31,9 +34,10 @@ function tenantReasonOfError(error: unknown): TenantBlockReason | null {
 /** 조회 오류 카드. 이용권이 없으면 이용권 보기 링크, 그 외에는 다시 시도. */
 export default function LoadError({ error, message, onRetry }: Props) {
   const noEntitlement = errorCode(error) === "NO_ENTITLEMENT";
-  // 스쿨멘토는 이용권을 사지 않는다(결정 99). 구매 링크 대신 기관 사유를 보인다.
-  if (noEntitlement && site.features.tenantServiceGate) {
-    return <ServiceBlockedNotice reason={tenantReasonOfError(error)} />;
+  const tenantReason = tenantReasonOfError(error);
+  // 기관 기준의 거부는 구매 링크 대신 기관 사유를 보인다(결정 99).
+  if (noEntitlement && isTenantBlock(tenantReason)) {
+    return <ServiceBlockedNotice reason={tenantReason} />;
   }
   return (
     <div
