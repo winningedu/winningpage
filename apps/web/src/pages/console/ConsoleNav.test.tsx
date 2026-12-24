@@ -94,6 +94,17 @@ describe("ConsoleNav 담임 선생님", () => {
     expect(screen.getByText("아이디 SM26HB83K7MPQ2")).toBeTruthy();
   });
 
+  it("프리미엄 기관의 담임은 프리미엄 컨설턴트로 부른다", () => {
+    renderNav({
+      ...homeroomMe,
+      tenant: { ...homeroomMe.tenant, isPremium: true },
+    });
+
+    expect(screen.getByText("프리미엄 컨설턴트")).toBeTruthy();
+    expect(screen.getByText("2학년 3반 프리미엄 컨설턴트")).toBeTruthy();
+    expect(screen.queryByText(/담임 선생님/)).toBeNull();
+  });
+
   it("학원 담임 선생님은 반을 고2 처럼 원래 학년 값으로 보여 준다", () => {
     renderNav({
       ...homeroomMe,
