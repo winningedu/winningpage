@@ -5,14 +5,14 @@ import { mapBounded } from "@winning/core/concurrency/mapBounded.js";
 import { must } from "#api/_lib/db/must.js";
 import type { Db } from "#api/_lib/types.js";
 
-// 목록에서 판정을 함께 시작하는 한도.
-const JUDGE_CONCURRENCY = 10;
-
 /** 자료가 걸치는 시각 구간(UTC). */
 export interface ParentViewSpan {
   from: string;
   to: string;
 }
+
+// 목록에서 판정을 함께 시작하는 한도.
+const JUDGE_CONCURRENCY = 10;
 
 export async function canParentView(
   db: Db,

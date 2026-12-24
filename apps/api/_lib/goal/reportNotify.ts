@@ -22,9 +22,6 @@ import {
   type ParentViewSpan,
 } from "#api/_lib/premium/parentView.js";
 
-// 수신자 판정을 함께 시작하는 한도.
-const JUDGE_CONCURRENCY = 10;
-
 export interface ReportRecipient {
   studentProfileId: string;
   studentName: string;
@@ -33,6 +30,9 @@ export interface ReportRecipient {
   /** 학부모 판정을 읽지 못한 사유. 있으면 보내지 않고 실패로 남긴다. */
   judgeError?: string;
 }
+
+// 수신자 판정을 함께 시작하는 한도.
+const JUDGE_CONCURRENCY = 10;
 
 /** 알림톡 발송 현지 시각(시). 일간 22시, 주간·월간 08시. */
 const SEND_HOUR = { daily: 22, weekly: 8, monthly: 8 } as const;
@@ -222,7 +222,7 @@ export async function resolveParentRecipients(
       const recipient: ReportRecipient = {
         studentProfileId: String(link.student_id),
         // 이름이 비어 있으면 문구의 v() 가 던져서 발송이 실패 로그로 남는다.
-        // 여기서 '학생' 같은 값으로 메우지 않는다 — 이름 없는 계정을 조용히
+        // 여기서 '학생' 같은 값으로 메우지 않는다. 이름 없는 계정을 조용히
         // 넘기면 데이터 결손을 영영 모른다.
         studentName: String(student.name || ""),
         parentProfileId: String(link.parent_id),
