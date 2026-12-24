@@ -1,5 +1,5 @@
 // /api/admin/premium-designations: 본사가 프리미엄 회원을 지정하고 기간, 계약 학부모를 고치고 해제한다(ADM-001, ADM-003).
-// 권한은 premiumDesignations 메뉴다(ADM-015). 쓰기의 감사 로그는 DB 함수가 남겨 자동 감사 행을 끈다.
+// 권한은 premiumDesignations 메뉴다(ADM-015). 지정 쓰기의 감사 로그는 DB 함수가 남겨 자동 감사 행을 끈다.
 
 import {
   type DesignationClassList,
@@ -19,6 +19,10 @@ import {
   designationStudentQuery,
   designationUpdateSchema,
 } from "@winning/shared/premium/designation.js";
+import {
+  type PremiumMaterialSummary,
+  premiumSummaryQuery,
+} from "@winning/shared/premium/rounds.js";
 import { addAuditDetail, admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
@@ -40,6 +44,8 @@ import {
   releaseDesignation,
   updateDesignation,
 } from "#api/_lib/premium/designationWrites.js";
+import { readMaterialSummary } from "#api/_lib/premium/materialSummary.js";
+import { readPremiumSchoolYear } from "#api/_lib/premium/rounds.js";
 
 const PERMISSION = { key: "premiumDesignations" } as const;
 
@@ -75,6 +81,12 @@ const classGuard = admin({
   permission: PERMISSION,
   unhandledMessage: "반 목록을 불러오지 못했습니다.",
   logLabel: "[admin/premium-designations/classes]",
+});
+
+const summaryGuard = admin({
+  permission: PERMISSION,
+  unhandledMessage: "자료 현황을 불러오지 못했습니다.",
+  logLabel: "[admin/premium-designations/students/id/summary]",
 });
 
 const actorOf = (userId: string, headers: Record<string, string>): Actor => ({
@@ -156,6 +168,26 @@ export const premiumDesignations = adminFactory
       ),
   )
   .all("/students/:id/parents", methodNotAllowed("GET"))
+  .get(
+    "/students/:id/summary",
+    summaryGuard,
+    validate("param", designationStudentParams),
+    validate("query", premiumSummaryQuery),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const current = await readPremiumSchoolYear(c.var.supabaseAdmin, id);
+      // 접근 로그의 대상은 학생이다.
+      addAuditDetail(c, { targetId: id });
+      return c.json(
+        (await readMaterialSummary(
+          c.var.supabaseAdmin,
+          id,
+          c.req.valid("query").schoolYear ?? current,
+        )) satisfies PremiumMaterialSummary,
+      );
+    },
+  )
+  .all("/students/:id/summary", methodNotAllowed("GET"))
   .get("/classes", classGuard, async (c) =>
     c.json(
       (await readClasses(c.var.supabaseAdmin)) satisfies DesignationClassList,
