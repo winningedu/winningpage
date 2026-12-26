@@ -18,11 +18,12 @@ import {
 } from "#api/_lib/console/directory.js";
 import { displayNamesFor } from "#api/_lib/console/maskName.js";
 import {
+  fetchAllRows,
   PAGE_SIZE_DEFAULT,
   PAGE_SIZE_MAX,
-  paginate,
 } from "#api/_lib/console/paging.js";
 import { scopeQuery } from "#api/_lib/console/scope.js";
+import { readPage } from "#api/_lib/db/readPage.js";
 import { consoleAuth } from "#api/_lib/hono/console.js";
 import { consoleFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed } from "#api/_lib/hono/problem.js";
@@ -40,17 +41,15 @@ export const enrollmentRequests = consoleFactory
     const actor = c.var.consoleActor;
     const admin = c.var.supabaseAdmin;
     const query = c.req.valid("query");
-    const pageQuery = {
-      page: Number(query.page ?? 1),
-      pageSize: Math.min(
-        Number(query.pageSize ?? PAGE_SIZE_DEFAULT),
-        PAGE_SIZE_MAX,
-      ),
-    };
+    const { page } = query;
+    const pageSize = Math.min(
+      Number(query.pageSize ?? PAGE_SIZE_DEFAULT),
+      PAGE_SIZE_MAX,
+    );
 
     // 학급 읽기는 신청 목록을 기다리지 않는다. 신청 읽기의 오류가 먼저 응답이 된다.
     const classesRead = startEarly(loadClassIndex(admin, actor.tenantId));
-    const changes = await readAll<
+    const { items: changes, total } = await readPage<
       Pick<
         Tables<"enrollment_changes">,
         | "id"
@@ -64,32 +63,71 @@ export const enrollmentRequests = consoleFactory
         | "created_at"
       >
     >(
-      admin,
+      (from, to) => {
+        // scopeQuery 와 같은 범위(기관, 담임이면 도착 학급). 빌더 타입을 넘기면 타입 깊이 한계를 넘는다.
+        const pending = admin
+          .from("enrollment_changes")
+          .select(
+            "id, student_id, from_grade, from_class_id, from_number, to_grade, to_class_id, to_number, created_at",
+            { count: "exact" },
+          )
+          .eq("status", "pending")
+          .eq("tenant_id", actor.tenantId);
+        return (
+          actor.kind === "homeroom"
+            ? pending.in("to_class_id", actor.classIds)
+            : pending
+        )
+          .order("created_at")
+          .order("id")
+          .range(from, to);
+      },
+      page,
+      pageSize,
       "enrollment_changes",
-      "id, student_id, from_grade, from_class_id, from_number, to_grade, to_class_id, to_number, created_at",
-      (q) =>
-        scopeQuery(q, actor, { classColumn: "to_class_id" }).eq(
-          "status",
-          "pending",
-        ),
     );
-    changes.sort(
-      (a, b) =>
-        a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id),
-    );
-
-    const paged = paginate(changes, pageQuery);
-    const [classes, names] = await allInOrder(
+    // 쪽이 달라도 같은 학급의 겹침이 보이도록, 이 쪽에 나온 학급의 대기 신청 전체로 가린다.
+    const classIds = [
+      ...new Set(changes.flatMap((ch) => ch.to_class_id ?? [])),
+    ];
+    const hasNoClass = changes.some((ch) => ch.to_class_id === null);
+    const [classes, classPeers, noClassPeers] = await allInOrder(
       classesRead,
-      loadProfileNames(
-        admin,
-        changes.map((ch) => ch.student_id),
-      ),
+      classIds.length
+        ? readAll<
+            Pick<Tables<"enrollment_changes">, "student_id" | "to_class_id">
+          >(admin, "enrollment_changes", "student_id, to_class_id", (q) =>
+            scopeQuery(q, actor, { classColumn: "to_class_id" })
+              .eq("status", "pending")
+              .in("to_class_id", classIds),
+          )
+        : Promise.resolve([]),
+      // 도착 학급이 없는 신청끼리도 한 묶음이다. 담임의 범위에는 이런 신청이 없다.
+      hasNoClass
+        ? fetchAllRows<
+            Pick<Tables<"enrollment_changes">, "student_id" | "to_class_id">
+          >((from, to) =>
+            admin
+              .from("enrollment_changes")
+              .select("student_id, to_class_id")
+              .eq("status", "pending")
+              .eq("tenant_id", actor.tenantId)
+              .is("to_class_id", null)
+              .order("id")
+              .range(from, to),
+          )
+        : Promise.resolve([]),
     );
-    // 쪽이 달라도 같은 학급의 겹침이 보이도록 전체 목록으로 가린다. 묶음은 들어갈 학급이다.
+    // 읽는 사이 처리된 신청의 학생도 이름이 나오도록 쪽의 행을 함께 센다. 같은 학생은 한 번만 센다.
+    const masked = [...changes, ...classPeers, ...noClassPeers];
+    const names = await loadProfileNames(
+      admin,
+      masked.map((ch) => ch.student_id),
+    );
+    // 묶음은 들어갈 학급이다.
     const shownNames = displayNamesFor(
       actor,
-      changes.map((ch) => ({
+      masked.map((ch) => ({
         id: ch.student_id,
         group: ch.to_class_id,
         name: names.get(ch.student_id) ?? "",
@@ -110,8 +148,10 @@ export const enrollmentRequests = consoleFactory
     };
 
     return c.json({
-      ...paged,
-      items: paged.items.map((ch) => ({
+      total,
+      page,
+      pageCount: Math.ceil(total / pageSize),
+      items: changes.map((ch) => ({
         changeId: ch.id,
         studentId: ch.student_id,
         studentName: shownNames.get(ch.student_id) ?? "",

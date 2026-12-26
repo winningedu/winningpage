@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// 6열에 초성 25자를 걸면 요청 URL 이 약 13 KB 이고 한도는 16 KB 다.
+// 요청 URL 한도는 약 25,300자다(2026-12-24 dev 실측). 6열에 겹자음 25자를 걸면 넘어서 keywordOr 가 더 줄인다.
 const KEYWORD_MAX_LENGTH = 25;
 
 // 코드 포인트로 세야 이모지가 반으로 갈리지 않는다.

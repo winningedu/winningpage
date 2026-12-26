@@ -27,7 +27,10 @@ const routes = [
     children: [
       {
         Component: ConsoleLayout,
-        children: [{ index: true, Component: DashboardPage }],
+        children: [
+          { index: true, Component: DashboardPage },
+          { path: "students", Component: () => <p>학생 목록 화면</p> },
+        ],
       },
     ],
   },
@@ -78,6 +81,22 @@ afterEach(() => {
 });
 
 describe("DashboardPage", () => {
+  it("프리미엄 기관의 첫 화면은 학생 목록이고 메뉴에 대시보드가 없다", async () => {
+    stubApi({
+      "GET /api/console/me": {
+        body: {
+          ...homeroomMe,
+          tenant: { ...homeroomMe.tenant, isPremium: true },
+        },
+      },
+    });
+
+    renderRoutes(routes, "/teacher");
+
+    expect(await screen.findByText("학생 목록 화면")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "대시보드" })).toBeNull();
+  });
+
   it("담임 선생님은 주 담당 반 범위의 집계 기준, 이용 학생, 달성율 3단계, 서비스별 인원을 본다", async () => {
     const calls = stubApi({
       "GET /api/console/me": { body: homeroomMe },

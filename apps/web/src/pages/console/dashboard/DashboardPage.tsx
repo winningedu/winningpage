@@ -2,6 +2,7 @@
 // 담임은 주 담당 학급으로 시작하고 학교 관리자와 본사 대행은 기관 전체로 시작한다. 조회를 눌러야 범위가 바뀐다.
 
 import { useEffect, useState } from "react";
+import { Navigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { MIXED_GRADE, primaryClass } from "@/pages/console/classLabel";
 import AchievementCard from "@/pages/console/dashboard/AchievementCard";
@@ -12,16 +13,30 @@ import ServiceCard from "@/pages/console/dashboard/ServiceCard";
 import UsageCard from "@/pages/console/dashboard/UsageCard";
 import { useDashboard } from "@/pages/console/dashboard/useDashboard";
 import { dotDate } from "@/pages/console/date";
+import { CONSOLE_BASE } from "@/pages/console/menu";
 import Notice from "@/pages/console/Notice";
 import PageHeader from "@/pages/console/PageHeader";
 import { useToast } from "@/pages/console/Toast";
 import { useClasses } from "@/pages/console/useClasses";
-import { useConsoleMe, useGradeLabel } from "@/pages/console/useConsoleMe";
+import {
+  useConsoleMe,
+  useGradeLabel,
+  useIsPremium,
+} from "@/pages/console/useConsoleMe";
 
 const NO_STUDENTS =
   "연결된 학생이 없습니다. 학생들이 가입하면 자동으로 표시됩니다";
 
+// 프리미엄 기관의 첫 화면은 학생 목록이다.
 export default function DashboardPage() {
+  return useIsPremium() ? (
+    <Navigate to={`${CONSOLE_BASE}/students`} replace />
+  ) : (
+    <Dashboard />
+  );
+}
+
+function Dashboard() {
   const gradeLabel = useGradeLabel();
   const { me } = useConsoleMe();
   const toast = useToast();

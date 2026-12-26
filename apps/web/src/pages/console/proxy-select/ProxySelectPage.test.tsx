@@ -1,6 +1,7 @@
 // W5a 학교 고르기. 본사 관리자가 대행할 학교와 사유를 골라 8시간 대행을 시작한다.
 
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ getSession: vi.fn() }));
@@ -37,6 +38,19 @@ const TENANTS = {
   ],
 };
 
+// 보기 목록(입구 가드, 주소로 받은 기관 확인)과 화면에 보이는 검색 첫 쪽.
+const SEARCH = "GET /api/console/proxy/tenants/search";
+const page = (items: unknown[], total = items.length) => ({
+  body: { items, total },
+});
+const LISTS = {
+  "GET /api/console/proxy/tenants": { body: TENANTS },
+  [`${SEARCH}?page=1`]: page(TENANTS.tenants),
+};
+// 첫 쪽에도 보기 목록에도 없는 기관.
+const FAR = { id: "t99", code: "SM26ZZ99", name: "하늘고등학교" };
+const FAR_QUERY = `${SEARCH}?page=1&q=${encodeURIComponent("하늘")}`;
+
 const NOT_CONSOLE = problem(403, "NOT_CONSOLE", "no");
 
 beforeEach(() => {
@@ -53,7 +67,7 @@ describe("ProxySelectPage", () => {
   it("본사 관리자는 기관 목록과 사유 4개를 보고, 기관와 사유를 모두 고르기 전까지 대행 시작이 막혀 있다", async () => {
     stubApi({
       "GET /api/console/me": NOT_CONSOLE,
-      "GET /api/console/proxy/tenants": { body: TENANTS },
+      ...LISTS,
     });
 
     renderRoutes(routes, "/teacher/proxy");
@@ -112,7 +126,7 @@ describe("ProxySelectPage", () => {
   it("대행 권한이 있는 본사 관리자가 다른 콘솔 주소로 들어오면 기관 고르기로 보낸다", async () => {
     stubApi({
       "GET /api/console/me": NOT_CONSOLE,
-      "GET /api/console/proxy/tenants": { body: TENANTS },
+      ...LISTS,
     });
 
     const { router } = renderRoutes(routes, "/teacher");
@@ -133,34 +147,67 @@ describe("ProxySelectPage", () => {
     expect(screen.queryByText("대행할 기관 고르기")).toBeNull();
   });
 
-  it("기관 이름이나 소속코드로 목록을 좁히고, 맞는 기관이 없으면 안내한다", async () => {
-    stubApi({
-      "GET /api/console/me": NOT_CONSOLE,
-      "GET /api/console/proxy/tenants": { body: TENANTS },
+  it("첫 쪽에 없는 기관을 서버 검색으로 찾아 고르고, 검색을 바꿔도 고른 기관이 남는다", async () => {
+    let started = false;
+    const calls = stubApi({
+      "GET /api/console/me": () => (started ? { body: proxyMe } : NOT_CONSOLE),
+      ...LISTS,
+      [FAR_QUERY]: page([FAR]),
+      [`${SEARCH}?page=1&q=none`]: page([]),
+      "POST /api/console/proxy/start": () => {
+        started = true;
+        return { body: { sessionId: "ps1" } };
+      },
     });
+    const search = (value: string) =>
+      fireEvent.change(screen.getByLabelText("기관 검색"), {
+        target: { value },
+      });
 
     renderRoutes(routes, "/teacher/proxy");
     await screen.findByText("한빛고등학교");
-
-    fireEvent.change(screen.getByLabelText("기관 검색"), {
-      target: { value: "sm26ss" },
-    });
-    expect(screen.getByText("새솔중학교")).toBeTruthy();
+    search("하늘");
+    fireEvent.click(await screen.findByRole("radio", { name: FAR.name }));
     expect(screen.queryByText("한빛고등학교")).toBeNull();
-
-    fireEvent.change(screen.getByLabelText("기관 검색"), {
-      target: { value: "없는기관" },
-    });
+    search("none");
     expect(
-      screen.getByText("찾는 기관이 없어요. 이름이나 소속코드를 바꿔 보세요"),
+      await screen.findByText(
+        "찾는 기관이 없어요. 이름이나 소속코드를 바꿔 보세요",
+      ),
     ).toBeTruthy();
+    expect(screen.getByRole("radio", { name: FAR.name })).toBeChecked();
+
+    fireEvent.click(screen.getByRole("radio", { name: "명단 대행" }));
+    fireEvent.click(screen.getByRole("button", { name: "대행 시작" }));
+    await screen.findByText("대시보드 화면");
+    expect(
+      calls.find((c) => c.key === "POST /api/console/proxy/start")?.body,
+    ).toEqual({ tenantId: FAR.id, reason: "roster_proxy" });
+  });
+
+  it("50곳을 넘으면 쪽을 넘기고, 주소로 받은 기관은 그 쪽에 없어도 보인다", async () => {
+    stubApi({
+      "GET /api/console/me": NOT_CONSOLE,
+      "GET /api/console/proxy/tenants": { body: TENANTS },
+      [`${SEARCH}?page=1`]: page(TENANTS.tenants.slice(0, 1), 51),
+      [`${SEARCH}?page=2`]: page([FAR], 51),
+    });
+
+    const { router } = renderRoutes(routes, "/teacher/proxy?tenant=t2");
+    await screen.findByText("한빛고등학교");
+    expect(screen.getByRole("radio", { name: "한빛수학학원" })).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "2페이지" }));
+
+    expect(await screen.findByText(FAR.name)).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "한빛수학학원" })).toBeChecked();
+    expect(router.state.location.search).toBe("?tenant=t2&page=2");
   });
 
   it("대행을 시작하면 고른 기관와 사유를 보내고 me 를 다시 읽은 뒤 대시보드로 간다", async () => {
     let started = false;
     const calls = stubApi({
       "GET /api/console/me": () => (started ? { body: proxyMe } : NOT_CONSOLE),
-      "GET /api/console/proxy/tenants": { body: TENANTS },
+      ...LISTS,
       "POST /api/console/proxy/start": () => {
         started = true;
         return { body: { sessionId: "ps1" } };
@@ -184,7 +231,7 @@ describe("ProxySelectPage", () => {
     let started = false;
     const calls = stubApi({
       "GET /api/console/me": () => (started ? { body: proxyMe } : NOT_CONSOLE),
-      "GET /api/console/proxy/tenants": { body: TENANTS },
+      ...LISTS,
       "POST /api/console/proxy/start": () => {
         started = true;
         return { body: { sessionId: "ps1" } };
@@ -207,7 +254,7 @@ describe("ProxySelectPage", () => {
     let started = false;
     const calls = stubApi({
       "GET /api/console/me": () => (started ? { body: proxyMe } : NOT_CONSOLE),
-      "GET /api/console/proxy/tenants": { body: TENANTS },
+      ...LISTS,
       "POST /api/console/proxy/start": () => {
         started = true;
         return { body: { sessionId: "ps1" } };
@@ -242,7 +289,7 @@ describe("ProxySelectPage", () => {
   it("목록에 없는 기관이나 모르는 사유가 주소에 있으면 고르지 않은 상태로 둔다", async () => {
     stubApi({
       "GET /api/console/me": NOT_CONSOLE,
-      "GET /api/console/proxy/tenants": { body: TENANTS },
+      ...LISTS,
     });
 
     renderRoutes(routes, "/teacher/proxy?tenant=gone&reason=hack");
@@ -260,7 +307,7 @@ describe("ProxySelectPage", () => {
   it("대행을 시작하지 못하면 오류 알림을 보이고 이 화면에 머문다", async () => {
     stubApi({
       "GET /api/console/me": NOT_CONSOLE,
-      "GET /api/console/proxy/tenants": { body: TENANTS },
+      ...LISTS,
       "POST /api/console/proxy/start": problem(500, "INTERNAL_ERROR", "x"),
     });
 
@@ -282,5 +329,87 @@ describe("ProxySelectPage", () => {
           .disabled,
       ).toBe(false),
     );
+  });
+
+  const LIST_PATH = "/api/console/proxy/tenants";
+  const FAILED = "기관 목록을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요";
+  const down = () => {
+    throw new TypeError("network");
+  };
+
+  const standalone = [
+    {
+      path: "/teacher/proxy",
+      element: (
+        <ToastProvider>
+          <ProxySelectPage />
+        </ToastProvider>
+      ),
+    },
+  ];
+
+  it("전체 목록이 끝나지 않아도 검색 결과를 보인다", async () => {
+    stubApi({ "GET /api/console/me": NOT_CONSOLE, ...LISTS });
+    const answer = globalThis.fetch;
+    vi.stubGlobal("fetch", (input: Request, init?: RequestInit) =>
+      new URL(input.url).pathname === LIST_PATH
+        ? new Promise<Response>(() => {})
+        : answer(input, init),
+    );
+
+    renderRoutes(standalone, "/teacher/proxy");
+
+    expect(await screen.findByText("한빛고등학교")).toBeTruthy();
+  });
+
+  it("전체 목록이 실패해도 검색 결과를 보이고 오류를 띄우지 않는다", async () => {
+    const calls = stubApi({ ...LISTS, [`GET ${LIST_PATH}`]: down });
+
+    renderRoutes(standalone, "/teacher/proxy");
+
+    expect(await screen.findByText("한빛고등학교")).toBeTruthy();
+    await waitFor(() =>
+      expect(calls.some((c) => c.key === `GET ${LIST_PATH}`)).toBe(true),
+    );
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(screen.queryByText(FAILED)).toBeNull();
+  });
+
+  it("검색이 실패해도 고른 기관은 보인다", async () => {
+    stubApi({ ...LISTS, [`${SEARCH}?page=1&q=x`]: down });
+
+    renderRoutes(standalone, "/teacher/proxy");
+    fireEvent.click(await screen.findByRole("radio", { name: "한빛수학학원" }));
+    fireEvent.change(screen.getByLabelText("기관 검색"), {
+      target: { value: "x" },
+    });
+
+    expect(await screen.findByText(FAILED)).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "한빛수학학원" })).toBeChecked();
+    expect(screen.queryByText("한빛고등학교")).toBeNull();
+  });
+
+  it("창으로 돌아와 다시 읽다 실패하면 받은 목록 위에 오류를 띄우지 않는다", async () => {
+    let broken = false;
+    const calls = stubApi({
+      ...LISTS,
+      [`${SEARCH}?page=1`]: () => (broken ? down() : page(TENANTS.tenants)),
+    });
+    const searches = () =>
+      calls.filter((c) => c.key === `${SEARCH}?page=1`).length;
+
+    renderRoutes(standalone, "/teacher/proxy");
+    await screen.findByText("한빛고등학교");
+    broken = true;
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await waitFor(() => expect(searches()).toBe(2));
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    focusManager.setFocused(undefined);
+
+    expect(screen.queryByText(FAILED)).toBeNull();
+    expect(screen.getByText("한빛고등학교")).toBeTruthy();
   });
 });

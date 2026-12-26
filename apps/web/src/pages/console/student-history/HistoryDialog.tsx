@@ -20,7 +20,8 @@ import { api } from "@/lib/http/client";
 import Chip from "@/pages/console/Chip";
 import { CONSOLE_BASE } from "@/pages/console/menu";
 import Notice from "@/pages/console/Notice";
-import { useGradeLabel } from "@/pages/console/useConsoleMe";
+import { homeroomRoleLabel } from "@/pages/console/roleLabel";
+import { useGradeLabel, useIsPremium } from "@/pages/console/useConsoleMe";
 
 interface HistoryDialogProps {
   studentId: string;
@@ -47,6 +48,7 @@ export default function HistoryDialog({
   onClose,
 }: HistoryDialogProps) {
   const gradeLabel = useGradeLabel();
+  const isPremium = useIsPremium();
   const navigate = useNavigate();
   const history = useQuery({
     queryKey: ["console", "enrollment-history", studentId],
@@ -121,8 +123,10 @@ export default function HistoryDialog({
         )}
         {noPermission && (
           <Notice tone="Danger">
-            <p>이 학생의 코칭 화면을 열람할 권한이 없습니다.</p>
-            <p>현재 담임 선생님과 전체 관리자만 열람할 수 있습니다.</p>
+            <p>이 학생의 코칭 화면을 열람할 권한이 없어요.</p>
+            <p>
+              {`현재 ${homeroomRoleLabel(isPremium)}${isPremium ? "와" : "과"} 전체 관리자만 열람할 수 있어요.`}
+            </p>
           </Notice>
         )}
         <div className="flex justify-end gap-2">

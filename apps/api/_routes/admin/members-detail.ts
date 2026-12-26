@@ -10,6 +10,7 @@
 //   스쿨멘토의 학생은 소속만 비우면 학적이 옛 기관에 남아 막는다(「기타」로 옮기게 한다). 위닝은 소속 없음이 개인 회원이다.
 // GET /:id/contact: 가리지 않은 연락처(본인과 연결된 상대). 조회 권한으로 주고 unmask 기록을 남긴다. 목록, 상세, 링크 응답은 연락처를 가린다.
 // GET /:id/messages: 회원에게 간 알림톡과 문자 이력(최근 100건). 크론과 수동 발송이 같은 표(alimtalk_send_logs)에 남는다.
+// POST /:id/messages/:logId/resend: 프리미엄 알림톡 실패 이력 한 건을 다시 보낸다(_lib/premium/notify.ts).
 // GET /:id/orders: 회원이 학생으로 또는 학부모로 걸린 주문. user_id 는 결제한 학부모라 학생 상세가 비므로 두 축을 OR 로 건다.
 //   id 는 .or() 필터 문자열에 들어가므로 uuid 검증을 통과한 값만 쓴다.
 // GET /:id/refunds: 회원이 신청자(user_id) 또는 이용 학생으로 걸린 환불 신청(REV-02#9). 결제 내역 탭이 주문 아래에 보인다.
@@ -49,6 +50,7 @@ import {
   type MemberRefunds,
   type MemberServices,
   memberIdParams,
+  memberMessageParams,
   memberPatchBody,
   memberTenantBody,
 } from "@winning/shared/members/detail.js";
@@ -64,6 +66,11 @@ import {
   memberNotFound,
   withTenantName,
 } from "#api/_lib/members/member.js";
+import { TIMEOUT_MESSAGE } from "#api/_lib/messaging/alimtalkSend.js";
+import {
+  canResend,
+  resendPremiumNotification,
+} from "#api/_lib/premium/notify.js";
 import { siteConfig } from "#api/_lib/site.js";
 
 type Counterpart = NonNullable<MemberLinks["items"][number]["profile"]>;
@@ -194,6 +201,11 @@ const messagesGuard = admin({
   permission: { key: "members" },
   unhandledMessage: "발송 이력을 불러오지 못했습니다.",
   logLabel: "[admin/members/id/messages]",
+});
+const resendGuard = admin({
+  permission: { key: "members" },
+  unhandledMessage: "알림톡을 다시 보내지 못했어요.",
+  logLabel: "[admin/members/id/messages/resend]",
 });
 const ordersGuard = admin({
   permission: { key: "members" },
@@ -413,17 +425,75 @@ export const membersDetail = adminFactory
         db
           .from("alimtalk_send_logs")
           .select(
-            "id, template_key, channel, subject, message, status, provider_message, sent_at",
+            "id, template_key, channel, subject, message, status, provider_message, sent_at, dedupe_key",
           )
           .eq("profile_id", id)
           .order("sent_at", { ascending: false })
           .limit(MEMBER_MESSAGES_LIMIT),
       );
       if (error) throw new Error("alimtalk_send_logs read failed");
-      return c.json({ items: data ?? [] } satisfies MemberMessages);
+      const logs = data ?? [];
+      const items = logs.map(({ dedupe_key, ...row }) => ({
+        ...row,
+        maybe_delivered: row.provider_message === TIMEOUT_MESSAGE,
+        can_resend: canResend({ ...row, dedupe_key }, logs),
+      }));
+      return c.json({ items } satisfies MemberMessages);
     },
   )
   .all("/:id/messages", methodNotAllowed("GET"))
+  .post(
+    "/:id/messages/:logId/resend",
+    resendGuard,
+    validate("param", memberMessageParams),
+    async (c) => {
+      const { id, logId } = c.req.valid("param");
+      const result = await resendPremiumNotification(
+        c.var.supabaseAdmin,
+        id,
+        logId,
+      );
+      if (result === "not_found") {
+        throw new ProblemError(
+          404,
+          "다시 보낼 수 있는 발송 이력이 없어요.",
+          PROBLEM_CODE.NOT_FOUND,
+        );
+      }
+      if (result === "not_allowed") {
+        throw new ProblemError(
+          409,
+          "지금은 다시 보낼 수 없는 알림이에요.",
+          MEMBER_ERROR.RESEND_NOT_ALLOWED,
+        );
+      }
+      if (result === "no_template" || result === "no_phone") {
+        throw new ProblemError(
+          409,
+          result === "no_phone"
+            ? "휴대폰 번호가 없어 다시 보낼 수 없어요."
+            : "알림톡 템플릿 코드가 아직 설정되지 않아 다시 보낼 수 없어요.",
+          MEMBER_ERROR.RESEND_NOT_ALLOWED,
+        );
+      }
+      if (result === "duplicate") {
+        throw new ProblemError(
+          409,
+          "이미 다시 보낸 이력이에요. 최신 실패 이력에서 다시 보내 주세요.",
+          MEMBER_ERROR.RESEND_NOT_ALLOWED,
+        );
+      }
+      if (result === "failed") {
+        throw new ProblemError(
+          500,
+          "알림톡을 다시 보내지 못했어요.",
+          PROBLEM_CODE.INTERNAL_ERROR,
+        );
+      }
+      return c.body(null, 204);
+    },
+  )
+  .all("/:id/messages/:logId/resend", methodNotAllowed("POST"))
   .get(
     "/:id/orders",
     ordersGuard,

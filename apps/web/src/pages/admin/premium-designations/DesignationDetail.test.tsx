@@ -43,6 +43,13 @@ const released = { ...detail, releasedAt: "2026-12-01T00:00:00Z" };
 
 function open(data: object = detail, canEdit = true) {
   on("GET", URL, data);
+  on("GET", `${BASE}/students/${item.studentId}/summary`, {
+    schoolYear: 2026,
+    items: [],
+  });
+  on("GET", `admin/premium-materials?studentId=${item.studentId}`, {
+    items: [],
+  });
   on("GET", `${URL}/contact`, { phone: "01012341234" });
   on("GET", `${BASE}/students/${item.studentId}/parents`, {
     items: [{ id: PARENT, name: "김부모", phone: null }],

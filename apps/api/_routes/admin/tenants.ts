@@ -1,10 +1,11 @@
 // /api/admin/tenants 루트 경로. 관리자 앱(apps/api/_routes/admin/app.ts)이 .route("/tenants", tenants) 로 붙인다.
 // 하위 경로(/:id, member-purge 등)는 tenants-purge.ts, tenants-school-admins.ts, tenants-students.ts, tenants-detail.ts 가 같은 /tenants 에 붙어 받는다.
 //
-// GET  /api/admin/tenants
+// GET  /api/admin/tenants?page&q  20곳씩, 이름 검색.
+// GET  /api/admin/tenants/contract-options  계약 종료일이 있는 기관의 보기 목록(회원 삭제 화면).
 // POST /api/admin/tenants  { name, region, org_type, tier }
 //
-// 기관 관리 목록과 신규 등록(TenantsAdmin). GET 은 { items, graceDays } 를 돌려준다. 계약 칼럼은 hqTenantAdmin 사이트만 읽고,
+// 기관 관리 목록과 신규 등록(TenantsAdmin). GET 은 { items, total, graceDays } 를 돌려준다. 계약 칼럼은 hqTenantAdmin 사이트만 읽고,
 // graceDays(app_settings.contract_grace_days)는 유예 종료일이 빈 기관의 삭제 D-day 계산용이라 그 사이트에서만 읽는다.
 // POST 는 fn_create_tenant 를 관리자 본인 토큰 클라이언트로 부른다. 그 함수가 auth.uid() 로 최고 관리자를 확인하고
 // created_by 를 채우므로 service_role 로는 쓸 수 없다. 최고 관리자가 아니면 DB 가 WC067 을 낸다.
@@ -13,13 +14,18 @@
 
 import { allInOrder } from "@winning/core/concurrency/allInOrder.js";
 import { SITES } from "@winning/core/sites/sites.js";
+import { DEFAULT_PAGE_SIZE } from "@winning/shared/common/pagination.js";
 import {
+  type ContractTenantOptions,
   createTenantBody,
   TENANT_PROBLEM_CODE,
   type TenantList,
   type TenantRow,
+  tenantsQuery,
 } from "@winning/shared/tenants/contract.js";
 import { fetchAllRows } from "#api/_lib/console/paging.js";
+import { keywordOr } from "#api/_lib/db/koreanPattern.js";
+import { readPage } from "#api/_lib/db/readPage.js";
 import { admin, userClient } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import { methodNotAllowed, ProblemError } from "#api/_lib/hono/problem.js";
@@ -41,17 +47,24 @@ const guard = admin({
 
 export const tenants = adminFactory
   .createApp()
-  .get("/", guard, async (c) => {
+  .get("/", guard, validate("query", tenantsQuery), async (c) => {
+    const { page, q } = c.req.valid("query");
+    const keyword = keywordOr(q ?? "", { text: ["name"] });
     const hq = SITES[getSiteKey()].features.hqTenantAdmin;
     const db = c.var.supabaseAdmin;
-    const [data, settingRead] = await allInOrder(
-      fetchAllRows((from, to) =>
-        db
-          .from("tenants")
-          .select(hq ? HQ_COLUMNS : BASE_COLUMNS)
-          .order("created_at", { ascending: false })
-          .order("id")
-          .range(from, to),
+    const [{ items, total }, settingRead] = await allInOrder(
+      readPage<TenantRow>(
+        (from, to) => {
+          const read = db
+            .from("tenants")
+            .select(hq ? HQ_COLUMNS : BASE_COLUMNS, { count: "exact" })
+            .order("created_at", { ascending: false })
+            .order("id");
+          return (keyword ? read.or(keyword) : read).range(from, to);
+        },
+        page,
+        DEFAULT_PAGE_SIZE,
+        "tenants",
       ),
       hq
         ? db
@@ -69,10 +82,7 @@ export const tenants = adminFactory
       const value = (setting as { value: unknown } | null)?.value;
       graceDays = typeof value === "number" ? value : null;
     }
-    return c.json({
-      items: data as unknown as TenantRow[],
-      graceDays,
-    } satisfies TenantList);
+    return c.json({ items, total, graceDays } satisfies TenantList);
   })
   .post("/", guard, validate("json", createTenantBody), async (c) => {
     const input = c.req.valid("json");
@@ -97,4 +107,20 @@ export const tenants = adminFactory
     if (error) throw new Error("fn_create_tenant failed");
     return c.json(data satisfies TenantRow, 201);
   })
-  .all("/", methodNotAllowed("GET", "POST"));
+  .all("/", methodNotAllowed("GET", "POST"))
+  .get("/contract-options", guard, async (c) => {
+    if (!SITES[getSiteKey()].features.hqTenantAdmin) {
+      return c.json({ items: [] } satisfies ContractTenantOptions);
+    }
+    const items = await fetchAllRows((from, to) =>
+      c.var.supabaseAdmin
+        .from("tenants")
+        .select("id, code, name, time_zone")
+        .not("contract_end_date", "is", null)
+        .order("name")
+        .order("id")
+        .range(from, to),
+    );
+    return c.json({ items } satisfies ContractTenantOptions);
+  })
+  .all("/contract-options", methodNotAllowed("GET"));

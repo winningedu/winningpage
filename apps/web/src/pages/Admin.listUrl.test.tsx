@@ -44,6 +44,7 @@ vi.mock("@/pages/admin/shared/adminSession", () => ({
   getFreshSupabaseAccessTokenOrSignOut: async () => "token",
 }));
 
+import { api } from "@/lib/http/client";
 import { AdminSectionRoute } from "@/pages/Admin";
 import { admissionConfigs } from "@/pages/admin/configs/admission";
 import { renderSectionRoutes } from "@/pages/admin/engine/testRouter";
@@ -479,6 +480,68 @@ describe("게시판 섹션의 서버 페이지", () => {
       expect(engine.removeUploads).toHaveBeenCalledWith("galleries", [
         "admin/b.png",
       ]),
+    );
+  });
+});
+
+describe("입시 섹션의 서버 페이지", () => {
+  it.each([
+    "specialHighschool",
+    "admissionCaseLogos",
+    "admissionUniversities",
+    "trendingDepartments",
+    "admissionSusiJungsi",
+    "winningSuhaengTopicDb",
+    "winningSuhaengResourceDb",
+    "winningBaseData",
+    "winningDbInputs",
+  ])("%s 는 쪽을 실어 조회한다", async (section) => {
+    engine.fetchSectionList.mockResolvedValue({
+      items: [{ id: "a1" }],
+      total: 21,
+    });
+    renderSectionRoutes(section, `/admin/${section}?page=2`);
+
+    // 지식 DB 는 엑셀 패널의 전체 건수를 따로 조회해 마지막 호출이 목록이 아닐 수 있다.
+    await waitFor(() =>
+      expect(engine.fetchSectionList).toHaveBeenCalledWith(
+        section,
+        { page: 2, q: "" },
+        expect.any(AbortSignal),
+      ),
+    );
+  });
+});
+
+describe("합격률 섹션의 요약", () => {
+  it.each([
+    ["specialHighschoolRates", "special-highschool"],
+    ["acceptanceRates", "susi-jungsi"],
+  ])("%s 요약은 목록의 쪽과 따로 조회한다", async (section, scope) => {
+    engine.fetchSectionList.mockResolvedValue({
+      items: [{ id: "a1", year: 2001, rate: 10, is_active: true }],
+      total: 21,
+    });
+    const get = vi.spyOn(api, "get").mockReturnValue({
+      json: async () => ({
+        items: [
+          { id: "1", year: 2025, rate: 90 },
+          { id: "2", year: 2026, rate: 80 },
+        ],
+      }),
+    } as never);
+
+    renderSectionRoutes(section, `/admin/${section}?page=2`);
+
+    await screen.findByText("2개년 평균 85.0%");
+    expect(get).toHaveBeenCalledWith(
+      "board/acceptance-rates",
+      expect.objectContaining({ searchParams: { scope } }),
+    );
+    expect(engine.fetchSectionList).toHaveBeenLastCalledWith(
+      section,
+      { page: 2, q: "" },
+      expect.any(AbortSignal),
     );
   });
 });

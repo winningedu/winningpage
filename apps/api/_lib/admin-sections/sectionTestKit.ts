@@ -13,7 +13,7 @@ type Row = Record<string, unknown>;
 type Op = "select" | "insert" | "update" | "delete";
 type Filter = [
   column: string,
-  kind: "eq" | "neq" | "in" | "gte",
+  kind: "eq" | "neq" | "in" | "gte" | "like" | "notNull",
   value: unknown,
 ];
 
@@ -66,6 +66,15 @@ function matchesOr(row: Row, group: string) {
   });
 }
 
+/** like 의 % 와 _ 만 와일드카드다. */
+function likes(cell: string, pattern: unknown) {
+  const source = String(pattern)
+    .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    .replaceAll("%", ".*")
+    .replaceAll("_", ".");
+  return new RegExp(`^${source}$`).test(cell);
+}
+
 class Builder {
   private call: SectionCall;
   private returning = false;
@@ -109,6 +118,15 @@ class Builder {
     this.call.filters.push([column, "gte", value]);
     return this;
   }
+  like(column: string, pattern: string) {
+    this.call.filters.push([column, "like", pattern]);
+    return this;
+  }
+  /** 쓰는 형태인 not(열, "is", null) 만 흉내 낸다. */
+  not(column: string, _operator: "is", _value: null) {
+    this.call.filters.push([column, "notNull", null]);
+    return this;
+  }
   or(expression: string) {
     this.call.or = expression;
     this.call.ors = [...(this.call.ors ?? []), expression];
@@ -142,7 +160,9 @@ class Builder {
     return this.call.filters.every(([column, kind, value]) => {
       const cell = row[column];
       if (kind === "in") return (value as unknown[]).includes(cell);
+      if (kind === "notNull") return cell != null;
       if (kind === "gte") return compare(cell, value) >= 0;
+      if (kind === "like") return cell != null && likes(String(cell), value);
       return kind === "eq"
         ? String(cell) === String(value)
         : String(cell) !== String(value);

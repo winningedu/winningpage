@@ -46,7 +46,9 @@ const config = {
 const TITLE = "위닝 수행 주제 DB 엑셀 올리기 미리보기";
 
 async function openPreview() {
-  renderWithQuery(<BulkPanel config={config} rows={[]} onReload={() => {}} />);
+  renderWithQuery(
+    <BulkPanel config={config} readRows={async () => []} onReload={() => {}} />,
+  );
   const file = new File(["x"], "a.xlsx");
   Object.defineProperty(file, "arrayBuffer", {
     value: async () => new ArrayBuffer(0),

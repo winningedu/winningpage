@@ -36,6 +36,7 @@ const routes = [
           { path: "students", Component: StudentListPage },
           { path: "student-history", Component: () => <p>학년 변경 화면</p> },
           { path: "coaching", Component: () => <p>코칭 화면</p> },
+          { path: "overview-sheet", Component: () => <p>종합현황표 화면</p> },
         ],
       },
     ],
@@ -1260,5 +1261,237 @@ describe("W6 특이학생", () => {
         "DELETE /api/console/students/flag?studentId=s1",
       ),
     );
+  });
+});
+
+const premiumMe = {
+  ...homeroomMe,
+  tenant: { ...homeroomMe.tenant, isPremium: true },
+};
+
+const premiumRow = (
+  n: number,
+  premium: Record<string, unknown>,
+  over: Record<string, unknown> = {},
+) =>
+  student(n, {
+    premium: { loginId: `stu0${n}`, doneCount: 2, dday: 12, ...premium },
+    ...over,
+  });
+
+describe("프리미엄 기관 학생 목록", () => {
+  it("표에 아이디, 완료 서비스 n/6, D-day 를 더하고 학년이 빈 학생은 학년 없음으로 보인다", async () => {
+    stubPage(
+      {
+        [LIST_URL]: {
+          body: listBody([
+            premiumRow(1, {}),
+            premiumRow(2, { doneCount: 0, dday: 0 }, { grade: null }),
+          ]),
+        },
+      },
+      premiumMe,
+    );
+
+    renderRoutes(routes, "/teacher/students");
+
+    const first = (await screen.findByText("김서연")).closest(
+      "tr",
+    ) as HTMLElement;
+    for (const name of ["아이디", "완료 서비스", "이용 종료"]) {
+      expect(screen.getByRole("columnheader", { name })).toBeTruthy();
+    }
+    expect(within(first).getByText("stu01")).toBeTruthy();
+    expect(within(first).getByText("2/6")).toBeTruthy();
+    expect(within(first).getByText("D-12")).toBeTruthy();
+    const second = screen.getByText("이서준").closest("tr") as HTMLElement;
+    expect(within(second).getByText("D-0")).toBeTruthy();
+    expect(within(second).getByText("학년 없음 3반")).toBeTruthy();
+  });
+
+  it("종료일이 지나면 이용 종료로, 지정 기록이 없으면 빈 표시로 보인다", async () => {
+    stubPage(
+      {
+        [LIST_URL]: {
+          body: listBody([
+            premiumRow(1, { dday: -1 }),
+            premiumRow(2, { dday: null, loginId: null }),
+          ]),
+        },
+      },
+      premiumMe,
+    );
+
+    renderRoutes(routes, "/teacher/students");
+
+    const first = (await screen.findByText("김서연")).closest(
+      "tr",
+    ) as HTMLElement;
+    expect(within(first).getByText("종료")).toBeTruthy();
+    const second = screen.getByText("이서준").closest("tr") as HTMLElement;
+    const cells = within(second).getAllByRole("cell");
+    expect([cells[5]?.textContent, cells[7]?.textContent]).toEqual(["-", "-"]);
+  });
+
+  it("학생종합코칭 버튼은 그 학생 화면으로 보낸다", async () => {
+    stubPage(
+      { [LIST_URL]: { body: listBody([premiumRow(1, {})]) } },
+      premiumMe,
+    );
+
+    const { router } = renderRoutes(routes, "/teacher/students");
+    fireEvent.click(
+      await screen.findByRole("button", { name: "학생종합코칭" }),
+    );
+
+    expect(await screen.findByText("종합현황표 화면")).toBeTruthy();
+    expect(router.state.location.search).toBe("?studentId=s1");
+  });
+
+  it("서비스 상태를 골라 검색하면 serviceStatus 로 조회한다", async () => {
+    const calls = stubPage(
+      { [LIST_URL]: { body: listBody([premiumRow(1, {})]) } },
+      premiumMe,
+    );
+
+    renderRoutes(routes, "/teacher/students");
+    const select = (await screen.findByLabelText(
+      "서비스",
+    )) as HTMLSelectElement;
+    expect([...select.options].map((o) => o.text)).toEqual([
+      "상태 전체",
+      "작성 전",
+      "진행",
+      "완료",
+    ]);
+    fireEvent.change(select, { target: { value: "done" } });
+    fireEvent.click(screen.getByRole("button", { name: "검색" }));
+
+    await waitFor(() =>
+      expect(calls.some((c) => c.key.includes("serviceStatus=done"))).toBe(
+        true,
+      ),
+    );
+  });
+
+  it("다른 기관 화면에는 프리미엄 칸, 상태 필터, 버튼이 없다", async () => {
+    stubPage();
+
+    renderRoutes(routes, "/teacher/students");
+
+    await screen.findByText("김서연");
+    expect(screen.queryByRole("columnheader", { name: "아이디" })).toBeNull();
+    expect(screen.queryByLabelText("서비스")).toBeNull();
+    expect(screen.queryByRole("button", { name: "학생종합코칭" })).toBeNull();
+  });
+});
+
+describe("W6 학생 관리 학년 보기", () => {
+  const mixedClasses = {
+    classes: [
+      {
+        id: "cm",
+        grade: null,
+        groupId: "g1",
+        groupName: "A레벨",
+        name: "1",
+        hasHomeroom: true,
+      },
+    ],
+  };
+  const adminPremiumMe = {
+    ...adminMe,
+    tenant: { ...adminMe.tenant, orgType: "학원", isPremium: true },
+  };
+  const academyList = {
+    body: listBody([premiumRow(1, {})], { orgType: "학원" }),
+  };
+  const optionTexts = (label: string) =>
+    [...(screen.getByLabelText(label) as HTMLSelectElement).options].map(
+      (o) => o.text,
+    );
+
+  it("프리미엄 기관은 다학년 반만 있어도 학생 학년을 고르고, 그 뒤에도 다학년 반과 그룹이 남는다", async () => {
+    const calls = stubPage(
+      {
+        "GET /api/console/classes": { body: mixedClasses },
+        "GET /api/console/students?page=1": academyList,
+      },
+      adminPremiumMe,
+    );
+    renderRoutes(routes, "/teacher/students");
+
+    await screen.findByText("김서연");
+    expect(optionTexts("학년")).toEqual([
+      "전체",
+      "중1",
+      "중2",
+      "중3",
+      "고1",
+      "고2",
+      "고3",
+    ]);
+    fireEvent.change(screen.getByLabelText("학년"), {
+      target: { value: "고1" },
+    });
+    expect(optionTexts("그룹")).toEqual(["전체", "A레벨"]);
+    expect(optionTexts("반")).toEqual(["전체", "1반"]);
+    fireEvent.click(screen.getByRole("button", { name: "검색" }));
+
+    await waitFor(() =>
+      expect(
+        calls.some((c) => c.key.includes(`grade=${encodeURIComponent("고1")}`)),
+      ).toBe(true),
+    );
+  });
+
+  it("프리미엄 담임의 주 반이 다학년이면 학년은 전체로 두고 그 반으로 조회한다", async () => {
+    stubPage(
+      {
+        "GET /api/console/classes": { body: mixedClasses },
+        "GET /api/console/students?classId=cm&page=1": academyList,
+      },
+      {
+        ...premiumMe,
+        classIds: ["cm"],
+        classes: [
+          {
+            id: "cm",
+            grade: null,
+            name: "1",
+            group: "A레벨",
+            isPrimary: true,
+          },
+        ],
+      },
+    );
+    renderRoutes(routes, "/teacher/students");
+
+    expect(await screen.findByText("김서연")).toBeTruthy();
+    expect((screen.getByLabelText("학년") as HTMLSelectElement).value).toBe("");
+    expect((screen.getByLabelText("반") as HTMLSelectElement).value).toBe("cm");
+  });
+
+  it("프리미엄이 아닌 기관의 학년 보기는 반의 학년과 다학년 그대로다", async () => {
+    stubPage(
+      {
+        "GET /api/console/classes": {
+          body: {
+            classes: [...classes.classes, ...mixedClasses.classes],
+          },
+        },
+        "GET /api/console/students?page=1": academyList,
+      },
+      { ...adminMe, tenant: { ...adminMe.tenant, orgType: "학원" } },
+    );
+    renderRoutes(routes, "/teacher/students");
+
+    await screen.findByText("김서연");
+    expect(optionTexts("학년")).toEqual(["전체", "고2", "고3", "다학년"]);
+    fireEvent.change(screen.getByLabelText("학년"), {
+      target: { value: "고2" },
+    });
+    expect(optionTexts("반")).toEqual(["전체", "3반", "5반"]);
+    expect(optionTexts("그룹")).toEqual(["전체"]);
   });
 });

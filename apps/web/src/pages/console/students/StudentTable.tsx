@@ -1,5 +1,6 @@
 // W6 표(데스크톱과 태블릿). 태블릿은 표가 좁아 가로로 밀어 본다(이름 칸은 고정).
 
+import { ddayLabel } from "@/components/premium-overview/ddayLabel";
 import {
   Table,
   TableBody,
@@ -15,6 +16,7 @@ import {
   BaseClassMark,
   ExtraClassLines,
 } from "@/pages/console/students/ExtraClasses";
+import OverviewButton from "@/pages/console/students/OverviewButton";
 import RateCell from "@/pages/console/students/RateCell";
 import ServiceIcons from "@/pages/console/students/ServiceIcons";
 import SpecialReasons from "@/pages/console/students/SpecialReasons";
@@ -28,7 +30,7 @@ import type {
   StudentRow,
 } from "@/pages/console/students/types";
 import UrgencyChip from "@/pages/console/students/UrgencyChip";
-import { useGradeLabel } from "@/pages/console/useConsoleMe";
+import { useGradeLabel, useIsPremium } from "@/pages/console/useConsoleMe";
 
 interface StudentTableProps {
   rows: StudentRow[];
@@ -49,6 +51,7 @@ export default function StudentTable({
   onEdit,
 }: StudentTableProps) {
   const gradeLabel = useGradeLabel();
+  const isPremium = useIsPremium();
   return (
     // 태블릿에서 표가 가로로 밀리므로 키보드로도 닿게 한다(빌드 로그 구현 메모).
     // biome-ignore lint/a11y/noNoninteractiveTabindex: 스크롤 영역은 키보드 초점을 받아야 한다.
@@ -61,6 +64,16 @@ export default function StudentTable({
             <TableHead>학년/반/번호</TableHead>
             <TableHead>주간 목표시간 달성율</TableHead>
             <TableHead>이용서비스</TableHead>
+            {isPremium && (
+              <>
+                <TableHead>아이디</TableHead>
+                <TableHead>완료 서비스</TableHead>
+                <TableHead>이용 종료</TableHead>
+                <TableHead>
+                  <span className="sr-only">학생종합코칭</span>
+                </TableHead>
+              </>
+            )}
             {showReasons && <TableHead>특이 사유</TableHead>}
           </TableRow>
         </TableHeader>
@@ -117,6 +130,20 @@ export default function StudentTable({
                   count={row.serviceCount}
                 />
               </TableCell>
+              {isPremium && (
+                <>
+                  <TableCell>{row.premium?.loginId ?? "-"}</TableCell>
+                  <TableCell>
+                    {row.premium ? `${row.premium.doneCount}/6` : "-"}
+                  </TableCell>
+                  <TableCell>{ddayLabel(row.premium?.dday ?? null)}</TableCell>
+                  <TableCell>
+                    {!row.pending && (
+                      <OverviewButton studentId={row.studentId} />
+                    )}
+                  </TableCell>
+                </>
+              )}
               {showReasons && (
                 <TableCell>
                   <SpecialReasons

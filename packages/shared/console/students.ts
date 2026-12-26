@@ -2,6 +2,10 @@
 // 쪽 번호는 page 기본 1, pageSize 기본 50 에 최대 50 이다. 형식이 틀리면 400 이다.
 
 import { z } from "zod";
+import {
+  premiumStudentSchema,
+  serviceProgressSchema,
+} from "#shared/premium/serviceProgress.js";
 
 export type PageQuery = z.output<typeof pageQuerySchema>;
 export type ServiceKey = z.output<typeof serviceKeySchema>;
@@ -54,6 +58,8 @@ export const studentsQuerySchema = pageQuerySchema.extend({
   groupId: z.string().optional(),
   classId: z.string().optional(),
   q: z.string().optional(),
+  /** 프리미엄 기관만 거른다. */
+  serviceStatus: serviceProgressSchema.optional(),
 });
 
 const studentRowSchema = z.object({
@@ -80,6 +86,8 @@ const studentRowSchema = z.object({
   specialReasons: z.array(specialReasonSchema),
   canEdit: z.boolean(),
   enrollmentVersion: z.number(),
+  /** 프리미엄 기관의 재학생 줄에만 있다. */
+  premium: premiumStudentSchema.optional(),
 });
 
 export const studentListResponseSchema = z.object({

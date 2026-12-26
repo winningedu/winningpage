@@ -1,6 +1,6 @@
-// 코칭 화면이 서비스 이름을 보이는 순서와 이름. 서비스 카드 목록과 리포트 보기 머리글이 함께 쓴다.
+// 서비스를 보이는 순서와 이름. 코칭 화면과 학생종합현황표가 함께 쓴다.
 
-import type { ServiceKey } from "@/pages/console/coaching/types";
+import type { ServiceKey } from "@winning/shared/console/students.js";
 
 export const SERVICE_NAMES: [ServiceKey, string][] = [
   ["diagnosis", "학습진단"],

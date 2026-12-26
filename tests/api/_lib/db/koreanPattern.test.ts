@@ -112,4 +112,39 @@ describe("keywordOr", () => {
       expect(url.href.length, sample).toBeLessThan(16_384);
     }
   });
+
+  const sixColumns = {
+    text: ["grade", "subject", "career_field", "title", "keywords", "source"],
+  } as const;
+  const uncut = (keyword: string) => {
+    const quoted = koreanPattern(keyword).replace(/[\\"]/g, "\\$&");
+    return sixColumns.text
+      .map((column) => `${column}.imatch."${quoted}"`)
+      .join(",");
+  };
+  const encodedLength = (keyword: string) =>
+    encodeURIComponent(keywordOr(keyword, sixColumns) ?? "").length;
+
+  test.each(["ㄳ".repeat(25), "값닭삶앉읽".repeat(5)])(
+    "%s 는 인코딩 길이 20,000 이하가 되게 뒤 글자부터 줄인다",
+    (keyword) => {
+      expect(encodedLength(keyword)).toBeLessThanOrEqual(20_000);
+      const result = keywordOr(keyword, sixColumns);
+      const prefixes = [...keyword].map((_, i) => keyword.slice(0, i + 1));
+      const fitting = prefixes.filter(
+        (prefix) => keywordOr(prefix, sixColumns) === result,
+      );
+      expect(fitting.length).toBeGreaterThan(0);
+      const full = uncut(keyword.slice(0, (fitting[0] ?? "").length + 1));
+      expect(encodeURIComponent(full).length).toBeGreaterThan(20_000);
+    },
+  );
+
+  test.each(["ㄱㄴㄷㅅㅇㅈ", "강남동작성북", "abcxyz"])(
+    "평범한 25자 %s 는 줄이지 않는다",
+    (sample) => {
+      const keyword = sample.repeat(5).slice(0, 25);
+      expect(keywordOr(keyword, sixColumns)).toBe(uncut(keyword));
+    },
+  );
 });

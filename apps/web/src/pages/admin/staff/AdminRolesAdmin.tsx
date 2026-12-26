@@ -1,8 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { DEFAULT_PAGE_SIZE } from "@winning/shared/common/pagination.js";
 import { Plus, RefreshCw, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, Route, Routes, useNavigate } from "react-router";
 import { AlertDialogContentBox } from "@/components/DialogContentBox";
+import Pager from "@/components/Pager";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,6 +29,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useListPage, useListParams } from "@/hooks/useServerList";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import { reportAdminError } from "@/pages/admin/shared/adminErrors";
 import { toastWarning } from "@/pages/admin/shared/adminToast";
@@ -30,7 +38,6 @@ import {
   Field,
   TextInput,
 } from "@/pages/admin/shared/formFields";
-import { matchesKeyword } from "@/pages/admin/shared/matchesKeyword";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 import { useKeywordParam } from "@/pages/admin/shared/useKeywordParam";
 import {
@@ -81,23 +88,21 @@ function RoleList({ config }: AdminRolesAdminProps) {
   const [keyword, setKeyword] = useKeywordParam();
   const [deleting, setDeleting] = useState<RoleWithPermissions | null>(null);
 
+  const params = useListParams();
+  const { page, q, setPage } = params;
   const list = useQuery({
-    queryKey: roleKeys.list,
-    queryFn: ({ signal }) => fetchRoles(signal),
+    queryKey: [...roleKeys.list, { page, q }],
+    queryFn: ({ signal }) => fetchRoles(signal, { page, q }),
+    placeholderData: keepPreviousData,
   });
+  const rowsPage = useListPage(list, params);
+  const totalPages = Math.ceil((list.data?.total ?? 0) / DEFAULT_PAGE_SIZE);
   const roles = list.data?.items ?? [];
   const resources = list.data?.resources ?? [];
 
   useEffect(() => {
     if (list.error) reportAdminError(`${config.title} 조회 실패`, list.error);
   }, [list.error, config.title]);
-
-  const filteredRoles = useMemo(() => {
-    if (!keyword.trim()) return roles;
-    return roles.filter((role) =>
-      matchesKeyword(`${role.name} ${role.description || ""}`, keyword),
-    );
-  }, [roles, keyword]);
 
   const remove = useMutation({
     mutationFn: ({ id, reason }: { id: string; reason: string }) =>
@@ -158,8 +163,24 @@ function RoleList({ config }: AdminRolesAdminProps) {
             label="권한 묶음 목록을 불러오는 중"
           />
         </div>
+      ) : list.isError && !list.data ? (
+        <div
+          role="alert"
+          className="flex flex-col items-center gap-3 bg-white px-4 py-12 text-center text-sm text-destructive shadow-sm"
+        >
+          <p>목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => list.refetch()}
+          >
+            다시 시도
+          </Button>
+        </div>
       ) : (
-        <div className="bg-white shadow-sm">
+        <div
+          className={`bg-white shadow-sm ${list.isPlaceholderData ? "opacity-50" : ""}`}
+        >
           <AdminTableFrame label="권한 묶음 목록" className="min-w-205">
             <TableHeader>
               <TableRow className="bg-muted hover:bg-transparent">
@@ -183,7 +204,7 @@ function RoleList({ config }: AdminRolesAdminProps) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredRoles.map((role, index) => {
+              {roles.map((role, index) => {
                 const keys = role.permissions.map((item) => item.resourceKey);
                 const names = keys
                   .map(
@@ -193,7 +214,9 @@ function RoleList({ config }: AdminRolesAdminProps) {
 
                 return (
                   <TableRow key={role.id}>
-                    <TableCell className="px-4 py-3">{index + 1}</TableCell>
+                    <TableCell className="px-4 py-3">
+                      {(rowsPage - 1) * DEFAULT_PAGE_SIZE + index + 1}
+                    </TableCell>
                     <TableCell className="px-4 py-3 whitespace-normal">
                       {role.name}
                       {role.is_super && (
@@ -246,7 +269,7 @@ function RoleList({ config }: AdminRolesAdminProps) {
                   </TableRow>
                 );
               })}
-              {filteredRoles.length === 0 && (
+              {roles.length === 0 && (
                 <TableRow className="hover:bg-transparent">
                   <TableCell
                     colSpan={4}
@@ -258,6 +281,7 @@ function RoleList({ config }: AdminRolesAdminProps) {
               )}
             </TableBody>
           </AdminTableFrame>
+          <Pager page={page} totalPages={totalPages} onPageChange={setPage} />
         </div>
       )}
 

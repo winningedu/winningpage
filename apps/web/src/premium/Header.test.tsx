@@ -11,6 +11,7 @@ import {
   vi,
 } from "vitest";
 import { site } from "@/config/site";
+import { ENTRY_A } from "@/lib/premium-entry/entry.testkit";
 import Header from "@/premium/Header";
 
 const state = vi.hoisted(() => ({
@@ -103,6 +104,15 @@ describe("프리미엄 헤더(COM-013)", () => {
     );
   });
 
+  it("로그인하면 알림함으로 가는 링크가 있다", () => {
+    state.signedIn = true;
+    renderHeader();
+    expect(screen.getByRole("link", { name: "알림함" })).toHaveAttribute(
+      "href",
+      "/premium/notifications",
+    );
+  });
+
   it("프로필을 읽는 동안에도 컨설턴트 버튼이 없다", () => {
     state.signedIn = true;
     renderHeader();
@@ -118,5 +128,20 @@ describe("프리미엄 헤더(COM-013)", () => {
     fireEvent.click(screen.getByRole("button", { name: "로그아웃" }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/login"));
     expect(signOut).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("학생 계정 진입 중의 프리미엄 헤더", () => {
+  afterEach(() => sessionStorage.clear());
+
+  it("컨설턴트 이름을 감추고 로그아웃은 남긴다", () => {
+    state.signedIn = true;
+    state.profile = { name: "박담임", member_type: "teacher", role: "user" };
+    sessionStorage.setItem("premium-entry", JSON.stringify(ENTRY_A));
+    renderHeader();
+
+    expect(screen.queryByText(/박담임/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "알림함" })).toBeNull();
+    expect(screen.getByRole("button", { name: "로그아웃" })).toBeTruthy();
   });
 });

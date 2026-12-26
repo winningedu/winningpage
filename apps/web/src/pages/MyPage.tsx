@@ -86,7 +86,11 @@ export default function MyPage() {
     ? [...baseTabs.slice(0, -1), COUPON_TAB, ...baseTabs.slice(-1)]
     : baseTabs;
 
-  const tabs = siteTabs.map((tab) =>
+  // 결제가 없는 사이트는 결제 내역 탭도 뺀다. 탭에 없으면 ?tab= 으로도 열리지 않는다.
+  const shownTabs = siteTabs.filter(
+    (tab) => tab.key !== "payments" || site.features.checkout,
+  );
+  const tabs = shownTabs.map((tab) =>
     isParent && tab.key === "payments"
       ? {
           ...tab,
@@ -188,7 +192,8 @@ export default function MyPage() {
 
       {/* 시안 지시 — "카카오톡 상담하기 버튼은 마이페이지에서 오른쪽 하단에
           항상 뜨게 해주세요!"(3656:362) */}
-      <KakaoConsultButton />
+      {/* 프리미엄 사이트의 문의 단추는 학부모에게만 보인다(NOTI-006). */}
+      {(!site.features.premiumSite || isParent) && <KakaoConsultButton />}
     </main>
   );
 }

@@ -142,6 +142,10 @@ export function createAdminFake(options: AdminFakeOptions) {
             : EMPTY,
         );
       }
+      // 콘솔 대행 판정은 따로 정하지 않으면 대행이 아니고 rpcCalls 에 남기지 않는다.
+      if (name === "fn_console_actor" && !options.rpcs?.[name]) {
+        return Promise.resolve({ data: [{ kind: "none" }], error: null });
+      }
       // QA 판정도 관리자 판정의 일부라 rpcCalls 에 남기지 않는다. 답은 qa_accounts 응답에서 낸다.
       if (name === "fn_is_qa_account" && !options.rpcs?.[name]) {
         const qa = options.tables?.qa_accounts?.({

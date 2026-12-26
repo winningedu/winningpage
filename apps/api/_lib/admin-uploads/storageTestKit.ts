@@ -15,7 +15,7 @@ export interface FakeObject {
   size?: number;
   contentType?: string;
   /** download 이 돌려줄 본문(없으면 1바이트). */
-  body?: string;
+  body?: string | Uint8Array<ArrayBuffer>;
 }
 
 interface Failure {
@@ -130,7 +130,7 @@ export function createFakeStorage(
           },
           async upload(
             path: string,
-            body: Blob,
+            body: Blob | Buffer<ArrayBuffer>,
             options?: { upsert?: boolean; contentType?: string },
           ) {
             record("upload", path, options);
@@ -142,7 +142,9 @@ export function createFakeStorage(
             }
             put(bucket, {
               name: path,
-              size: body.size,
+              ...(body instanceof Blob
+                ? { size: body.size }
+                : { size: body.length, body }),
               ...(options?.contentType && { contentType: options.contentType }),
             });
             return { data: { path }, error: null };
@@ -196,9 +198,11 @@ export function createFakeStorage(
             record("list", path, options);
             if (failed(bucket, "list"))
               return { data: null, error: storageError };
+            const prefix = path && `${path}/`;
             const all = [...(buckets.get(bucket)?.values() ?? [])]
+              .filter((o) => o.name.startsWith(prefix))
               .map((o) => ({
-                name: o.name,
+                name: o.name.slice(prefix.length),
                 id: o.createdAt ? `id-${o.name}` : null,
                 created_at: o.createdAt ?? null,
               }))

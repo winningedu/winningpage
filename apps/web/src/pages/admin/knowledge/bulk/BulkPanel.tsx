@@ -7,7 +7,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { bulkKnowledgeTypeSchema } from "@winning/shared/knowledge/contract.js";
 import { Download } from "lucide-react";
-import { useReducer, useRef } from "react";
+import { useReducer, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
@@ -46,15 +46,20 @@ interface PanelConfig {
   defaults: Record<string, unknown>;
 }
 
+interface PanelProps {
+  config: PanelConfig;
+  // 내려받기와 올리기 비교에 쓰는 섹션 전체 행. 목록이 가진 행과 따로 읽는다.
+  readRows: () => Promise<Record<string, unknown>[]>;
+  rowCount?: number | undefined;
+  onReload: () => void;
+}
+
 export default function BulkPanel({
   config,
-  rows,
+  readRows,
+  rowCount,
   onReload,
-}: {
-  config: PanelConfig;
-  rows: Record<string, unknown>[];
-  onReload: () => void;
-}) {
+}: PanelProps) {
   const knowledgeType = bulkKnowledgeTypeSchema.parse(
     config.fixedValues.knowledge_type,
   );
@@ -66,8 +71,25 @@ export default function BulkPanel({
   const backfillCall = useMutation({
     mutationFn: () => postEmbedBackfill(knowledgeType),
   });
+  const downloadCall = useMutation({
+    mutationFn: async () =>
+      downloadXlsx(
+        exportKnowledgeRowsToXlsx(await readRows(), config.fields),
+        config.title,
+        new Date(),
+      ),
+    onError: (error) =>
+      dispatch({
+        type: "fileFailed",
+        message: `내려받지 못했습니다: ${error.message}`,
+      }),
+  });
+  // 고른 파일을 읽어 미리보기를 만들기까지. 그사이 다른 파일을 고르면 결과가 섞인다.
+  const [reading, setReading] = useState(false);
   const busy =
+    reading ||
     isBulkBusy(state) ||
+    downloadCall.isPending ||
     dedupeCall.isPending ||
     bulkCall.isPending ||
     backfillCall.isPending;
@@ -77,19 +99,27 @@ export default function BulkPanel({
     ? draft.parse.inserts.length + draft.parse.updates.length
     : 0;
 
-  function handleDownload() {
-    downloadXlsx(
-      exportKnowledgeRowsToXlsx(rows, config.fields),
-      config.title,
-      new Date(),
-    );
-  }
-
   async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
     dispatch({ type: "fileStarted" });
+    setReading(true);
+    await readFile(file);
+    setReading(false);
+  }
+
+  async function readFile(file: File) {
+    let rows: Record<string, unknown>[];
+    try {
+      rows = await readRows();
+    } catch (error) {
+      dispatch({
+        type: "fileFailed",
+        message: `기존 자료를 읽지 못했습니다: ${(error as Error).message}`,
+      });
+      return;
+    }
     try {
       const workbook = XLSX.read(await file.arrayBuffer(), { type: "array" });
       const parse = await parseKnowledgeRowsFromXlsx(workbook, {
@@ -148,11 +178,13 @@ export default function BulkPanel({
             type="button"
             variant="outline"
             size="lg"
-            onClick={handleDownload}
+            onClick={() => downloadCall.mutate()}
             disabled={busy}
           >
             <Download aria-hidden="true" />
-            엑셀 내려받기 ({rows.length.toLocaleString()}행)
+            {rowCount === undefined
+              ? "엑셀 내려받기"
+              : `엑셀 내려받기 (${rowCount.toLocaleString()}행)`}
           </Button>
           <Button
             type="button"
@@ -170,6 +202,7 @@ export default function BulkPanel({
             onChange={handleFileChange}
             tabIndex={-1}
             className="sr-only"
+            disabled={busy}
             aria-label={`${config.title} xlsx 파일 선택`}
           />
         </div>

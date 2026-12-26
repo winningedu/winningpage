@@ -26,6 +26,11 @@ import {
 import { ApiError, api, hasSession } from "@/lib/http/client";
 import { performanceRequest } from "@/lib/performance/apiClient";
 import { fetchSubmissionForm } from "@/lib/performance/submission";
+import {
+  clearEntry,
+  currentEntry,
+  leaveDocument,
+} from "@/lib/premium-entry/state";
 import { supabase } from "@/lib/supabase";
 
 type PerformanceBootstrapPayload = z.output<typeof bootstrapResponse>;
@@ -458,6 +463,11 @@ supabase.auth.onAuthStateChange((event, session) => {
   if (event === "SIGNED_OUT") {
     lastSignedInUserId = null;
     queryClient.clear();
+    // 진입 중이던 탭은 문서를 새로 열어 학생의 화면과 저장을 남기지 않는다.
+    if (currentEntry()) {
+      clearEntry();
+      leaveDocument("/");
+    }
     return;
   }
 

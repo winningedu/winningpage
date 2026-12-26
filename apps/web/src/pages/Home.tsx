@@ -27,6 +27,7 @@ import { site } from "@/config/site";
 import * as landingPreview from "@/data/landingPreview";
 import type { NormalizedMentor } from "@/hooks/useHomeMentors";
 import { useHomeMentors } from "@/hooks/useHomeMentors";
+import { hidePopupToday, popupsForToday } from "@/lib/popups";
 import { useMatchedTenantIds } from "@/lib/products";
 import {
   useBanners,
@@ -104,30 +105,6 @@ function preloadImage(src: string | undefined): Promise<string> {
     img.onerror = () => resolve(src);
     img.src = src;
   });
-}
-
-// 동시 노출 상한. 어드민 팝업 관리 guideText("동시 노출: 최대 3개")와 맞춘다.
-// sort_order 상위 3장만 후보가 되며, 그 밖의 행은 누구에게도 노출되지 않는다.
-const MAX_VISIBLE_POPUPS = 3;
-
-function getHiddenPopupIds(): Record<string, string> {
-  try {
-    const saved = localStorage.getItem("hiddenPopupIds");
-    return saved ? JSON.parse(saved) : {};
-  } catch {
-    return {};
-  }
-}
-
-function setHiddenPopupToday(id: string) {
-  try {
-    const today = bannerTodayYmd();
-    const saved = getHiddenPopupIds();
-    saved[id] = today;
-    localStorage.setItem("hiddenPopupIds", JSON.stringify(saved));
-  } catch {
-    // localStorage 사용 불가 환경에서는 무시
-  }
 }
 
 function HomePopupLayer({
@@ -382,15 +359,10 @@ export default function Home() {
       );
     });
   }, [servicesQuery.data, matchedTenantIds, isGeneralCustomer]);
-  // 상위 3장을 먼저 확정한 뒤 "오늘 하루 보지 않기"를 뺀다. 순서를 바꾸면
-  // 사용자가 1장 숨긴 날 4번째 행이 올라와 어드민 가이드(최대 3개)와 어긋난다.
-  const fetchedPopups = useMemo(() => {
-    const hidden = getHiddenPopupIds();
-    return (popupsQuery.data?.items ?? [])
-      .filter((popup) => popup.image_url || popup.mobile_image_url)
-      .slice(0, MAX_VISIBLE_POPUPS)
-      .filter((popup) => hidden[popup.id] !== today);
-  }, [popupsQuery.data, today]);
+  const fetchedPopups = useMemo(
+    () => popupsForToday(popupsQuery.data?.items ?? [], today),
+    [popupsQuery.data, today],
+  );
   const popups = useMemo(
     () => fetchedPopups.filter((popup) => !closedPopupIds.includes(popup.id)),
     [fetchedPopups, closedPopupIds],
@@ -464,7 +436,7 @@ export default function Home() {
   }
 
   function closePopupToday(id: string) {
-    setHiddenPopupToday(id);
+    hidePopupToday(id);
     closePopup(id);
   }
 

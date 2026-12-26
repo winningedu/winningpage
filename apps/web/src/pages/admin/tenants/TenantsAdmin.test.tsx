@@ -20,6 +20,18 @@ const state = vi.hoisted(() => ({
   createError: null as Error | null,
   creates: [] as Record<string, unknown>[],
   fetches: [] as (AbortSignal | undefined)[],
+  queries: [] as { page: number; q: string }[],
+  // 서버처럼 이름으로 거르고 20개씩 나눈다.
+  answer(query: { page: number; q: string }) {
+    const found = state.rows.filter((row) =>
+      String(row.name).includes(query.q),
+    );
+    return {
+      items: found.slice((query.page - 1) * 20, query.page * 20),
+      total: found.length,
+      graceDays: state.graceDays,
+    };
+  },
 }));
 
 vi.mock("@/config/site", () => ({
@@ -33,11 +45,14 @@ vi.mock("@/config/site", () => ({
 }));
 
 vi.mock("@/pages/admin/tenants/api", () => ({
-  fetchTenants: vi.fn(async (signal?: AbortSignal) => {
-    state.fetches.push(signal);
-    if (state.listError) throw state.listError;
-    return { items: state.rows, graceDays: state.graceDays };
-  }),
+  fetchTenants: vi.fn(
+    async (signal: AbortSignal, query: { page: number; q: string }) => {
+      state.fetches.push(signal);
+      state.queries.push(query);
+      if (state.listError) throw state.listError;
+      return state.answer(query);
+    },
+  ),
   createTenant: vi.fn(async (body: Record<string, unknown>) => {
     if (state.createError) throw state.createError;
     state.creates.push(body);
@@ -103,6 +118,7 @@ beforeEach(() => {
   state.createError = null;
   state.creates = [];
   state.fetches = [];
+  state.queries = [];
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-09-21T03:00:00Z"));
 });
@@ -142,13 +158,11 @@ async function holdNextFetch() {
   const gate = new Promise<void>((r) => {
     resolve = r;
   });
-  vi.mocked(api.fetchTenants).mockImplementationOnce(
-    async (signal?: AbortSignal) => {
-      state.fetches.push(signal);
-      await gate;
-      return { items: state.rows, graceDays: state.graceDays } as never;
-    },
-  );
+  vi.mocked(api.fetchTenants).mockImplementationOnce(async (signal, query) => {
+    state.fetches.push(signal);
+    await gate;
+    return state.answer(query as { page: number; q: string }) as never;
+  });
   return resolve;
 }
 
@@ -178,38 +192,6 @@ describe("TenantsAdmin 목록 불러오기", () => {
     expect(state.fetches[0]).toBeInstanceOf(AbortSignal);
   });
 
-  test("검색어는 이름에 포함된 기관만 남긴다", async () => {
-    renderAdmin();
-    await screen.findByText("한빛고");
-
-    fireEvent.change(screen.getByLabelText("검색"), {
-      target: { value: "한빛" },
-    });
-
-    expect(screen.getByText("한빛고")).toBeTruthy();
-    expect(screen.queryByText("기타 소속")).toBeNull();
-  });
-
-  test("초성으로 검색하면 맞는 기관만 남는다", async () => {
-    renderAdmin();
-    await screen.findByText("한빛고");
-
-    fireEvent.change(screen.getByLabelText("검색"), {
-      target: { value: "ㅎㅂㄱ" },
-    });
-
-    expect(screen.getByText("한빛고")).toBeTruthy();
-    expect(screen.queryByText("기타 소속")).toBeNull();
-  });
-
-  test("주소의 q 로 시작하면 그 검색어로 걸러진 목록을 보인다", async () => {
-    renderAdmin("/admin/tenants?q=한빛");
-
-    expect(await screen.findByText("한빛고")).toBeTruthy();
-    expect(screen.queryByText("기타 소속")).toBeNull();
-    expect(screen.getByLabelText("검색")).toHaveProperty("value", "한빛");
-  });
-
   test("입력한 검색어는 주소의 q 에 써지고 비우면 지워진다", async () => {
     const { router } = renderAdmin();
     await screen.findByText("한빛고");
@@ -232,6 +214,64 @@ describe("TenantsAdmin 목록 불러오기", () => {
     fireEvent.click(screen.getByRole("button", { name: "초기화" }));
 
     await waitFor(() => expect(state.fetches).toHaveLength(2));
+  });
+
+  const many = Array.from({ length: 23 }, (_, i) => ({
+    ...BASE,
+    id: `t-${i}`,
+    code: `CODE${i}`,
+    name: `기관${i + 1}번`,
+  }));
+  const firstCell = (name: string) =>
+    screen.getByText(name).closest("tr")?.querySelector("td")?.textContent;
+  const goPage2 = () =>
+    fireEvent.click(screen.getByRole("button", { name: "2페이지" }));
+
+  test("20곳씩 나누고 전체 건수와 이어지는 번호를 보이며, 받는 동안 이전 쪽을 흐리게 둔다", async () => {
+    state.rows = many;
+    const { router } = renderAdmin();
+    await screen.findByText("기관1번");
+    expect(screen.getByText("23")).toBeTruthy();
+    expect(screen.queryByText("기관21번")).toBeNull();
+    const resolve = await holdNextFetch();
+
+    goPage2();
+
+    await waitFor(() => expect(state.fetches).toHaveLength(2));
+    expect(screen.getByText("기관1번")).toBeTruthy();
+    expect(document.querySelector(".opacity-50")).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
+    resolve();
+    await screen.findByText("기관21번");
+    expect(firstCell("기관21번")).toBe("21");
+    expect(router.state.location.search).toBe("?page=2");
+  });
+
+  test("검색어를 바꾸면 1쪽으로 돌아가고 마지막에 입력한 값만 보낸다", async () => {
+    state.rows = many;
+    const { router } = renderAdmin("/admin/tenants?page=2");
+    await screen.findByText("기관21번");
+    const input = screen.getByLabelText("검색");
+
+    fireEvent.change(input, { target: { value: "기" } });
+    fireEvent.change(input, { target: { value: "기관3" } });
+
+    await waitFor(() =>
+      expect(state.queries.at(-1)).toEqual({ page: 1, q: "기관3" }),
+    );
+    expect(await screen.findByText("기관3번")).toBeTruthy();
+    expect(new URLSearchParams(router.state.location.search).has("page")).toBe(
+      false,
+    );
+    expect(state.queries.map((x) => x.q)).not.toContain("기");
+  });
+
+  test("행이 없는 뒤쪽이면 1쪽을 보인다", async () => {
+    state.rows = many;
+    const { router } = renderAdmin("/admin/tenants?page=9");
+
+    expect(await screen.findByText("기관1번")).toBeTruthy();
+    expect(router.state.location.search).toBe("");
   });
 });
 
@@ -643,6 +683,42 @@ describe("TenantsAdmin 오류 안내", () => {
     );
     expect(toastDescription()).toHaveTextContent("기관 목록을 읽지 못했어요.");
     expect(alertSpy).not.toHaveBeenCalled();
+  });
+
+  const FAILED = "목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+
+  test("조회가 실패하면 0건과 빈 목록 대신 오류와 다시 시도를 보인다", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    state.listError = new Error("서버 오류");
+    renderAdmin();
+
+    expect(await screen.findByText(FAILED)).toBeInTheDocument();
+    expect(screen.queryByText(/전체/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("등록된 데이터가 없습니다."),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+
+    state.listError = null;
+    fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+
+    expect(await screen.findByText("한빛고")).toBeInTheDocument();
+    expect(screen.queryByText(FAILED)).not.toBeInTheDocument();
+  });
+
+  test("같은 목록을 다시 읽다 실패하면 받은 행을 그대로 보인다", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { client } = renderAdmin();
+    await screen.findByText("한빛고");
+    state.listError = new Error("서버 오류");
+
+    await client.refetchQueries({ queryKey: tenantKeys.list() });
+
+    await waitFor(() =>
+      expect(toastTitle()).toHaveTextContent("기관 관리 조회 실패"),
+    );
+    expect(screen.getByText("한빛고")).toBeInTheDocument();
+    expect(screen.queryByText(FAILED)).not.toBeInTheDocument();
   });
 
   test("등록에 실패하면 '등록 실패' 제목에 서버 문구를 보이고 폼에 머문다", async () => {

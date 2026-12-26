@@ -28,6 +28,7 @@ import { useSignupEnabled } from "@/hooks/useSignupEnabled";
 import { cleanText } from "@/lib/cleanText";
 import { api } from "@/lib/http/client";
 import { classifyMember, getMemberLabel } from "@/lib/memberAccess";
+import { currentEntry } from "@/lib/premium-entry/state";
 import { queryClient } from "@/lib/queryClient";
 import { HEADER_PROFILE_CACHE_KEY, signOutLocally } from "@/lib/signOutLocally";
 import { CONSOLE_BASE } from "@/pages/console/menu";
@@ -514,11 +515,15 @@ export default function Header() {
   const isLoggedIn = isAuthReady && !!session?.user;
   const hasProfile = !!profile && !!cleanText(profile?.name);
   const shouldShowLoggedInHeader = isLoggedIn && hasProfile;
-  const displayName = cleanText(profile?.name) || "";
-  const memberLabel = getMemberLabel({
-    memberType: profile?.member_type,
-    role: profile?.role,
-  });
+  // 학생 계정 진입 중에는 컨설턴트의 이름과 유형 대신 학생 이름만 보인다.
+  const entry = currentEntry();
+  const displayName = entry?.studentName ?? (cleanText(profile?.name) || "");
+  const memberLabel = entry
+    ? ""
+    : getMemberLabel({
+        memberType: profile?.member_type,
+        role: profile?.role,
+      });
   // MY 메뉴 역할 판정·목록은 myMenuItems.ts(단일 소스, §6-3 사용자 결정)를 그대로 쓴다 —
   // 데스크톱 메가 패널 6번째 컬럼(아래 return 블록)과 모바일 드로어(MobileNavDrawer)가
   // 이 두 값을 공유한다. profile이 아직 로딩 중이어도 안전한 기본값(student)으로
@@ -633,14 +638,21 @@ export default function Header() {
             )}
 
             <div className="flex shrink-0 items-center gap-2">
-              <Link
-                to="/mypage"
-                aria-label="마이페이지"
-                className="flex shrink-0 items-center whitespace-nowrap py-1.5 text-sm font-medium text-primary transition hover:text-[#012347] hover:underline"
-              >
-                {truncateDisplayName(displayName)}님
-                {memberLabel ? ` ${memberLabel}` : ""}
-              </Link>
+              {entry ? (
+                // /mypage 는 컨설턴트 자신의 것이라 진입 중에는 학생 이름에 링크를 걸지 않는다.
+                <span className="flex shrink-0 items-center whitespace-nowrap py-1.5 text-sm font-medium text-primary">
+                  {truncateDisplayName(displayName)}님
+                </span>
+              ) : (
+                <Link
+                  to="/mypage"
+                  aria-label="마이페이지"
+                  className="flex shrink-0 items-center whitespace-nowrap py-1.5 text-sm font-medium text-primary transition hover:text-[#012347] hover:underline"
+                >
+                  {truncateDisplayName(displayName)}님
+                  {memberLabel ? ` ${memberLabel}` : ""}
+                </Link>
+              )}
 
               <img
                 src={chevronIcon}

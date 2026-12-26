@@ -26,6 +26,7 @@ vi.mock("@/pages/admin/knowledge/api", () => ({
 
 import * as api from "@/pages/admin/knowledge/api";
 import BulkPanel from "@/pages/admin/knowledge/bulk/BulkPanel";
+import { parseKnowledgeRowsFromXlsx } from "@/pages/admin/knowledge/bulk/xlsx";
 import { renderWithQuery } from "@/pages/admin/knowledge/testKit";
 
 const config = {
@@ -36,7 +37,9 @@ const config = {
 };
 
 async function openPreview(onReload = () => {}) {
-  renderWithQuery(<BulkPanel config={config} rows={[]} onReload={onReload} />);
+  renderWithQuery(
+    <BulkPanel config={config} readRows={async () => []} onReload={onReload} />,
+  );
   const file = new File(["x"], "a.xlsx");
   Object.defineProperty(file, "arrayBuffer", {
     value: async () => new ArrayBuffer(0),
@@ -52,6 +55,32 @@ const button = (name: string) =>
 
 beforeEach(() => {
   vi.resetAllMocks();
+});
+
+describe("BulkPanel 올리기 비교", () => {
+  test("파일을 고르면 전체 행을 읽어 그 id 로 신규와 수정을 가른다", async () => {
+    renderWithQuery(
+      <BulkPanel
+        config={config}
+        readRows={async () => [{ id: 9 }]}
+        onReload={() => {}}
+      />,
+    );
+    const file = new File(["x"], "a.xlsx");
+    Object.defineProperty(file, "arrayBuffer", {
+      value: async () => new ArrayBuffer(0),
+    });
+    fireEvent.change(
+      screen.getByLabelText("위닝 수행 주제 DB xlsx 파일 선택"),
+      {
+        target: { files: [file] },
+      },
+    );
+    await screen.findByRole("dialog");
+    expect(
+      vi.mocked(parseKnowledgeRowsFromXlsx).mock.calls[0]?.[1].existingIds,
+    ).toEqual(new Set(["9"]));
+  });
 });
 
 describe("BulkPanel 서버 호출", () => {

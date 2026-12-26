@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SERVICE_NAMES } from "@/lib/serviceNames";
 import { cn } from "@/lib/utils";
 import Chip from "@/pages/console/Chip";
 import CoachingRadar, {
@@ -18,7 +19,6 @@ import {
 } from "@/pages/console/coaching/CoachingSections";
 import MemoPanel from "@/pages/console/coaching/MemoPanel";
 import ServiceWindow from "@/pages/console/coaching/ServiceWindow";
-import { SERVICE_NAMES } from "@/pages/console/coaching/serviceNames";
 import type {
   Coaching,
   PickerStudent,
@@ -34,9 +34,17 @@ import { dateOf } from "@/pages/console/date";
 import EmptyMessage from "@/pages/console/EmptyMessage";
 import FilterSelect from "@/pages/console/FilterSelect";
 import PageHeader from "@/pages/console/PageHeader";
+import {
+  HOMEROOM_ROLE_LABEL,
+  homeroomRoleLabel,
+} from "@/pages/console/roleLabel";
 import { NO_NUMBER_LABEL } from "@/pages/console/students/studentLabel";
 import type { ChipTone, GradeLabeler } from "@/pages/console/types";
-import { useConsoleMe, useGradeLabel } from "@/pages/console/useConsoleMe";
+import {
+  useConsoleMe,
+  useGradeLabel,
+  useIsPremium,
+} from "@/pages/console/useConsoleMe";
 
 interface StudentPickerProps {
   students: PickerStudent[];
@@ -175,6 +183,7 @@ export function studentClassText(
 
 export function StudentCard({ data }: { data: Coaching }) {
   const gradeLabel = useGradeLabel();
+  const homeroomLabel = homeroomRoleLabel(useIsPremium());
   const { student } = data;
   const signal = SIGNAL[data.signal];
   const meta = [
@@ -198,7 +207,9 @@ export function StudentCard({ data }: { data: Coaching }) {
         <p className="flex flex-wrap gap-x-5 gap-y-1 text-app-label text-ink-sub">
           <span>{meta}</span>
           {student.homeroomName && (
-            <span>담임 선생님 {student.homeroomName}</span>
+            <span>
+              {homeroomLabel} {student.homeroomName}
+            </span>
           )}
           {student.lastSeenAt && (
             <span>최근 접속 {dateOf(student.lastSeenAt).slice(5)}</span>
@@ -264,6 +275,8 @@ export function SummaryCallout({ data }: { data: Coaching }) {
 }
 
 export function CompetencyList({ data }: { data: Coaching }) {
+  // 보완 문구는 서버 문장을 쓰고 담임 호칭만 기관에 맞춘다.
+  const homeroomLabel = homeroomRoleLabel(useIsPremium());
   return (
     <div className="flex flex-col gap-3">
       <h3 className="text-app-label font-semibold text-ink-strong">
@@ -279,7 +292,8 @@ export function CompetencyList({ data }: { data: Coaching }) {
               <span className="text-app-label font-bold text-ink-strong">
                 {c.score !== null
                   ? `${c.score}점`
-                  : (c.fallback ?? "자료 없음")}
+                  : (c.fallback?.replace(HOMEROOM_ROLE_LABEL, homeroomLabel) ??
+                    "자료 없음")}
               </span>
             </div>
             <div className="h-2 rounded-full bg-surface-muted">
@@ -408,7 +422,7 @@ export default function CoachingPage() {
     <>
       <PageHeader
         title="개인종합코칭"
-        subtitle="6종 서비스 데이터를 한 화면에 모아 상담에 활용합니다"
+        subtitle="6종 서비스 데이터를 한 화면에 모아 상담에 활용해요"
         actions={
           <Button
             type="button"

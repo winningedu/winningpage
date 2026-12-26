@@ -33,10 +33,7 @@ import LoadMore from "@/pages/console/LoadMore";
 import Notice from "@/pages/console/Notice";
 import PageHeader from "@/pages/console/PageHeader";
 import Pagination from "@/pages/console/Pagination";
-import {
-  ADMIN_ROLE_LABEL,
-  HOMEROOM_ROLE_LABEL,
-} from "@/pages/console/roleLabel";
+import { ADMIN_ROLE_LABEL, homeroomRoleLabel } from "@/pages/console/roleLabel";
 import AssignDialog from "@/pages/console/teachers/AssignDialog";
 import DeleteDialog from "@/pages/console/teachers/DeleteDialog";
 import EditNameDialog from "@/pages/console/teachers/EditNameDialog";
@@ -53,7 +50,11 @@ import {
 import TeacherDialog from "@/pages/console/teachers/TeacherDialog";
 import type { IssuedRow } from "@/pages/console/teachers/types";
 import type { GradeLabeler } from "@/pages/console/types";
-import { useConsoleMe, useGradeLabel } from "@/pages/console/useConsoleMe";
+import {
+  useConsoleMe,
+  useGradeLabel,
+  useIsPremium,
+} from "@/pages/console/useConsoleMe";
 import { CONSOLE_LIST_KEY, usePagedList } from "@/pages/console/usePagedList";
 import { usePageParam } from "@/pages/console/usePageParam";
 
@@ -61,8 +62,8 @@ const PAGE_SIZE = PAGE_SIZE_DEFAULT;
 const SELF_MESSAGE = "본인 계정은 비활성화할 수 없어요";
 const FAILED_MESSAGE = "처리하지 못했어요. 잠시 뒤 다시 시도해 주세요";
 
-const roleLabel = (t: AccountItem) =>
-  t.role === "school_admin" ? ADMIN_ROLE_LABEL : HOMEROOM_ROLE_LABEL;
+const roleLabel = (t: AccountItem, homeroomLabel: string) =>
+  t.role === "school_admin" ? ADMIN_ROLE_LABEL : homeroomLabel;
 
 /** 재발급 동작의 이름. 발송에 성공한 계정과 비밀번호를 정한 계정은 서버가 거절하므로 없다(결정 16). 발송 실패는 W16의 재발송이다. */
 function reissueLabel(t: AccountItem): string | null {
@@ -91,6 +92,8 @@ function scopeText(t: AccountItem, gradeLabel: GradeLabeler): string {
 export default function TeacherAccountsPage() {
   const gradeLabel = useGradeLabel();
   const ownId = useConsoleMe().me.teacher?.id;
+  const isPremium = useIsPremium();
+  const homeroomLabel = homeroomRoleLabel(isPremium);
   const mobile = useIsMobile();
   const queryClient = useQueryClient();
   const [page, setPage] = usePageParam();
@@ -180,7 +183,7 @@ export default function TeacherAccountsPage() {
     <>
       <PageHeader
         title="선생님 계정 관리"
-        subtitle="담임 선생님과 전체 관리자의 로그인 아이디를 발급하고 관리합니다"
+        subtitle={`${homeroomLabel}${isPremium ? "와" : "과"} 전체 관리자의 로그인 아이디를 발급하고 관리해요`}
         actions={
           <Button
             type="button"
@@ -217,7 +220,7 @@ export default function TeacherAccountsPage() {
                           {t.name}
                         </span>
                         <span className="text-app-caption text-ink-sub">
-                          {roleLabel(t)}
+                          {roleLabel(t, homeroomLabel)}
                         </span>
                       </span>
                       <span className="flex items-center gap-1.5">
@@ -303,7 +306,7 @@ export default function TeacherAccountsPage() {
                           {registeredDateText(t.createdAt)}
                         </span>
                       </TableCell>
-                      <TableCell>{roleLabel(t)}</TableCell>
+                      <TableCell>{roleLabel(t, homeroomLabel)}</TableCell>
                       <TableCell>{scopeText(t, gradeLabel)}</TableCell>
                       <TableCell>{t.loginId}</TableCell>
                       <TableCell className="text-ink-sub">••••••</TableCell>

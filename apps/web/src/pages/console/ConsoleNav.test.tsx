@@ -94,6 +94,17 @@ describe("ConsoleNav 담임 선생님", () => {
     expect(screen.getByText("아이디 SM26HB83K7MPQ2")).toBeTruthy();
   });
 
+  it("프리미엄 기관의 담임은 프리미엄 컨설턴트로 부른다", () => {
+    renderNav({
+      ...homeroomMe,
+      tenant: { ...homeroomMe.tenant, isPremium: true },
+    });
+
+    expect(screen.getByText("프리미엄 컨설턴트")).toBeTruthy();
+    expect(screen.getByText("2학년 3반 프리미엄 컨설턴트")).toBeTruthy();
+    expect(screen.queryByText(/담임 선생님/)).toBeNull();
+  });
+
   it("학원 담임 선생님은 반을 고2 처럼 원래 학년 값으로 보여 준다", () => {
     renderNav({
       ...homeroomMe,
@@ -153,6 +164,28 @@ describe("ConsoleNav 전체 관리자와 본사 대행", () => {
     // 결정 48: 본사 대행 중에는 마이페이지 메뉴를 숨긴다.
     expect(screen.queryByRole("link", { name: "마이페이지" })).toBeNull();
     expect(screen.queryByText("마이페이지(내 정보 및 설정)")).toBeNull();
+  });
+});
+
+describe("ConsoleNav 자료함 메뉴", () => {
+  const premium = (me: ConsoleMe): ConsoleMe => ({
+    ...me,
+    tenant: { ...me.tenant, isPremium: true },
+  });
+  const link = () => screen.queryByRole("link", { name: "자료함" });
+
+  it("프리미엄 기관의 담임에게만 보인다", () => {
+    renderNav(premium(homeroomMe));
+    expect(link()?.getAttribute("href")).toBe("/teacher/materials");
+  });
+
+  it.each([
+    ["프리미엄이 아닌 기관의 담임", homeroomMe],
+    ["전체 관리자", premium(adminMe)],
+    ["본사 대행", premium(proxyMe)],
+  ])("%s 에게는 없다", (_label, me) => {
+    renderNav(me);
+    expect(link()).toBeNull();
   });
 });
 

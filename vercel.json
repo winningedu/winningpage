@@ -45,7 +45,7 @@
       "destination": "/api/report-pdf"
     },
     {
-      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))console/(?:admission-coaching|assign-pool|change-password|classes|classes/capacity|classes/delete|coaching|coaching/print-log|coaching/report|coaching/service|coaching/students|counsel-status|dashboard|enrollment-requests|enrollment-requests/count|enrollment-requests/decide|enrollment/export|enrollment/summary|first-password|graduates|groups|groups/delete|me|memos|memos/hide|org-info|org-info/confirm|proxy/end|proxy/start|proxy/tenants|school-year|school-year/rollover|school-year/rollover/preview|service-status|students|students/detail|students/enrollment|students/enrollment-history|students/extra-classes|students/extra-classes/delete|students/flag|students/history|teachers/accounts|teachers/assignments|teachers/connect-preview|teachers/delete|teachers/import|teachers/import-preview|teachers/issue|teachers/list|teachers/name|teachers/register|teachers/reissue|teachers/status|teachers/unissued)/?)",
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))console/(?:admission-coaching|assign-pool|change-password|classes|classes/capacity|classes/delete|coaching|coaching/print-log|coaching/report|coaching/service|coaching/students|counsel-status|dashboard|enrollment-requests|enrollment-requests/count|enrollment-requests/decide|enrollment/export|enrollment/summary|entry(?:/.*)?|first-password|graduates|groups|groups/delete|materials(?:/.*)?|me|memos|memos/hide|org-info|org-info/confirm|proxy/end|proxy/start|proxy/tenants|school-year|school-year/rollover|school-year/rollover/preview|service-status|students|students/detail|students/enrollment|students/enrollment-history|students/extra-classes|students/extra-classes/delete|students/flag|students/history|students/overview|teachers/accounts|teachers/assignments|teachers/connect-preview|teachers/delete|teachers/import|teachers/import-preview|teachers/issue|teachers/list|teachers/name|teachers/register|teachers/reissue|teachers/status|teachers/unissued)/?)",
       "destination": "/api/app"
     },
     {
@@ -121,7 +121,7 @@
       "destination": "/api/app"
     },
     {
-      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))premium/(?:access|consult-request)/?)",
+      "source": "/api/((?!(?:.*/)?\\.\\.?(?:/|$))premium/(?:access|children|consult-request(?:/option)?|materials(?:/.*)?|my-services|notifications|overview)/?)",
       "destination": "/api/app"
     },
     {
@@ -137,7 +137,7 @@
       "destination": "/api/cron-60"
     },
     {
-      "source": "/api/(cron/(?:admin-uploads-tmp-cleanup|ai-telemetry-cleanup|b2b-retention-purge|consult-logs-retention|coupon-after-30-days|daily-report|growth-archive|inquiry-archive|monthly-report|qna-cleanup|selfeval-archive|weekly-report))",
+      "source": "/api/(cron/(?:admin-uploads-tmp-cleanup|ai-telemetry-cleanup|b2b-retention-purge|consult-logs-retention|coupon-after-30-days|daily-report|growth-archive|inquiry-archive|monthly-report|premium-ending|qna-cleanup|selfeval-archive|weekly-report))",
       "destination": "/api/cron-300"
     },
     {
@@ -233,6 +233,10 @@
     {
       "path": "/api/cron/coupon-after-30-days",
       "schedule": "30 20 * * *"
+    },
+    {
+      "path": "/api/cron/premium-ending",
+      "schedule": "0 * * * *"
     }
   ]
 }

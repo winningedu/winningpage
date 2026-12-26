@@ -2,11 +2,14 @@
 
 import { Outlet } from "react-router";
 import Header from "@/components/Header";
+import { site } from "@/config/site";
+import PremiumHeader from "@/premium/Header";
 
 export default function ConsoleHeaderFrame() {
   return (
     <>
-      <Header />
+      {/* 컨설턴트의 알림함 링크는 프리미엄 헤더에 있다(NOTI-007). */}
+      {site.features.premiumSite ? <PremiumHeader /> : <Header />}
       <div className="console-frame-body pt-16">
         <Outlet />
       </div>

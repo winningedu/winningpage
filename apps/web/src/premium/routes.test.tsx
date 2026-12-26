@@ -1,4 +1,5 @@
 // 프리미엄 사이트에서 닫는 경로와, 꺼져 있을 때 라우트가 그대로인지 고정한다.
+import type { PremiumReport } from "@winning/shared/premium/myServices.js";
 import { matchRoutes, type RouteObject } from "react-router";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -87,14 +88,18 @@ describe("프리미엄 홈과 게시판 라우트", () => {
   const matched = (path: string) =>
     matchRoutes(app.routes, path)?.at(-1)?.route;
 
-  it.each(["/", "/mypage", "/app/goal"])(
-    "%s 는 이용 안내의 문 아래에 있다(COM-002)",
-    async (path) => {
-      const { default: AccessGate } = await import("@/premium/AccessGate");
-      const chain = matchRoutes(app.routes, path)?.map((m) => m.route);
-      expect(chain?.some((r) => r.Component === AccessGate)).toBe(true);
-    },
-  );
+  it.each([
+    "/",
+    "/mypage",
+    "/app/goal",
+    "/app/performance",
+    "/app/selfeval",
+    "/app/inquiry",
+  ])("%s 는 이용 안내의 문 아래에 있다(COM-002, MTR-001)", async (path) => {
+    const { default: AccessGate } = await import("@/premium/AccessGate");
+    const chain = matchRoutes(app.routes, path)?.map((m) => m.route);
+    expect(chain?.some((r) => r.Component === AccessGate)).toBe(true);
+  });
 
   it("첫 화면은 프리미엄 홈이다(HOME-001)", async () => {
     const { default: Home } = await import("@/premium/Home");
@@ -110,10 +115,34 @@ describe("프리미엄 홈과 게시판 라우트", () => {
     "/app/selfeval",
     "/mypage",
     "/info/column",
+    "/premium/materials",
+    "/premium/my",
+    "/premium/overview",
   ])("홈 칸의 이동 주소 %s 가 라우터에 있다", (path) => {
     expect(matched(path)).toBeDefined();
     expect(matched(path)?.path).not.toBe("*");
   });
+
+  it.each([
+    "diagnosis",
+    "goal",
+    "growth",
+    "performance",
+    "selfeval",
+    "inquiry",
+  ])(
+    "MY서비스의 %s 보기는 프리미엄 사이트 안에서 열린다(MY-006)",
+    async (service) => {
+      const { reportPath } = await import("@/premium/reportPath");
+      const report = { service, id: "r1", completedAt: "" } as PremiumReport;
+      for (const parentOfId of [undefined, "c1"]) {
+        const path = reportPath(report, parentOfId);
+        if (path === null) continue;
+        expect(matched(path), path).toBeDefined();
+        expect(matched(path)?.path, path).not.toBe("*");
+      }
+    },
+  );
 
   it("교육칼럼 목록과 글은 기존 화면이 열린다(BRD-001, BRD-002)", () => {
     const paths_ = ["/info/column", "/info/column/list", "/info/column/:id"];
@@ -129,4 +158,18 @@ describe("프리미엄 홈과 게시판 라우트", () => {
     ]);
     expect(premium.filter((p) => p.startsWith("/admin"))).toEqual([]);
   });
+});
+
+describe("본 사이트와 스쿨멘토 라우터(MTR-001)", () => {
+  it.each(["winning", "schoolmentor"])(
+    "%s 는 멘토 안내를 거는 문 없이 기존 라우트를 그대로 쓴다",
+    async (site) => {
+      vi.stubEnv("VITE_SITE", site);
+      vi.stubEnv("VITE_PREMIUM_SITE", "");
+      vi.resetModules();
+      const { allRoutes, routes } = await import("@/App");
+      expect(routes).toBe(allRoutes);
+    },
+    120_000,
+  );
 });

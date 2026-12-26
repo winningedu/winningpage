@@ -3,6 +3,7 @@
 
 import type { sectionListQuery } from "@winning/shared/sections/contract.js";
 import {
+  type SectionRow,
   type SectionValuesBody,
   sectionContactSchema,
   sectionExportSchema,
@@ -117,6 +118,19 @@ export function fetchExportChunk(
   return api
     .get(`${base(key)}/export`, { searchParams: { from, ...conditions } })
     .json(sectionExportSchema);
+}
+
+// 목록은 한 쪽만 받으므로 섹션 전체가 필요한 일은 내보내기 조회를 끝까지 이어 받는다.
+// 덩어리 사이에 행이 늘면 같은 행이 두 번 올 수 있어 id 로 하나만 남긴다.
+export async function fetchAllSectionRows(key: string) {
+  const rows = new Map<unknown, SectionRow>();
+  for (let from: number | null = 0; from !== null; ) {
+    const chunk: Awaited<ReturnType<typeof fetchExportChunk>> =
+      await fetchExportChunk(key, from, { q: "" });
+    for (const row of chunk.items) rows.set(row.id, row);
+    from = chunk.next;
+  }
+  return [...rows.values()];
 }
 
 // 임시 버킷 업로드 3단계(서버가 주소를 발급하고, 브라우저가 PUT 하고, 미리보기 주소를 받는다).

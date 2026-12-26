@@ -20,10 +20,16 @@ export const MEMBER_ERROR = {
   TENANT_NOT_FOUND: "TENANT_NOT_FOUND",
   MEMBER_INACTIVE: "MEMBER_INACTIVE",
   COUNSELOR_INVALID: "COUNSELOR_INVALID",
+  RESEND_NOT_ALLOWED: "RESEND_NOT_ALLOWED",
 } as const;
 
 /** 경로 :id 가 회원 uuid 인 라우트. 값이 .or() 필터 문자열에 들어가므로 uuid 만 통과시킨다. */
 export const memberIdParams = z.object({ id: z.guid() });
+
+/** POST /:id/messages/:logId/resend 의 경로. logId 는 발송 이력 id 다. */
+export const memberMessageParams = memberIdParams.extend({
+  logId: z.coerce.number().int().positive(),
+});
 
 const text = z.string().nullable().optional();
 
@@ -136,6 +142,10 @@ export const memberMessagesSchema = z.object({
       status: z.string(),
       provider_message: nullishText,
       sent_at: z.string(),
+      /** 벤더 응답 시간 초과로 실패한 건. 갔을 수 있어 화면이 확인을 받는다. */
+      maybe_delivered: z.boolean().optional(),
+      /** 재발송 버튼을 둘 이력인지. 서버의 재발송 판정과 같은 기준이다. */
+      can_resend: z.boolean(),
     }),
   ),
 });

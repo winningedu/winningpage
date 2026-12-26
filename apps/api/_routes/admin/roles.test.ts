@@ -110,6 +110,7 @@ describe("GET /api/admin/roles", () => {
         { ...ROLE_B, permissions: [] },
       ],
       resources: RESOURCES,
+      total: 2,
     });
     expect(r.body).not.toHaveProperty("ok");
     expect(r.headers["cache-control"]).toBe("no-store");
@@ -123,8 +124,7 @@ describe("GET /api/admin/roles", () => {
     ).toEqual(["created_at", "id"]);
   });
 
-  // PostgREST 는 한 번에 1000행까지만 주므로 그 뒤의 행도 이어 읽어야 한다.
-  test("묶음이 1000개가 넘어도 만든 순, 같은 시각은 id 순으로 전부 준다", async () => {
+  test("만든 순, 같은 시각은 id 순이고 1000개가 넘어도 건수를 다 센다", async () => {
     const many = Array.from({ length: 1005 }, (_, i) => ({
       ...ROLE_A,
       id: `r-${String(1004 - i).padStart(4, "0")}`,
@@ -140,8 +140,12 @@ describe("GET /api/admin/roles", () => {
 
     const r = await get();
 
-    const { items } = r.body as { items: { id: string }[] };
-    expect(items.map((row) => row.id)).toEqual(expected);
+    const { items, total } = r.body as {
+      items: { id: string }[];
+      total: number;
+    };
+    expect(total).toBe(1005);
+    expect(items.map((row) => row.id)).toEqual(expected.slice(0, 20));
   });
 
   test("1000행 뒤의 권한 항목도 묶음에 붙는다", async () => {
@@ -163,6 +167,73 @@ describe("GET /api/admin/roles", () => {
     expect(items[0]?.permissions.map((p) => p.resourceKey)).toEqual(
       permissions.map((p) => p.resource_key).sort(),
     );
+  });
+});
+
+describe("GET /api/admin/roles 쪽 나눔과 검색", () => {
+  // 만든 시각이 모두 같아 id 가 순서를 정한다.
+  const many = Array.from({ length: 23 }, (_, i) => ({
+    ...ROLE_A,
+    id: `r-${String(22 - i).padStart(2, "0")}`,
+    name: `묶음${22 - i}`,
+  }));
+  const list = async (query: Record<string, string>) => {
+    const r = await callRoute(route, { query });
+    const body = r.body as { items: { id: string }[]; total: number };
+    return { status: r.status, ids: body.items?.map((x) => x.id), ...body };
+  };
+  beforeEach(() => {
+    kit.db = createSectionDb({
+      admin_roles: many,
+      admin_role_permissions: [
+        { role_id: "r-00", resource_key: "members", level: "edit" },
+        { role_id: "r-21", resource_key: "members", level: "view" },
+      ],
+    });
+  });
+
+  test("한 쪽은 20개이고 전체 건수를 주며 그 쪽 묶음의 권한만 읽는다", async () => {
+    const first = await list({});
+    const second = await list({ page: "2" });
+
+    expect(first.total).toBe(23);
+    expect(first.ids).toHaveLength(20);
+    expect(second.total).toBe(23);
+    expect(second.ids).toEqual(["r-20", "r-21", "r-22"]);
+    const read = kit.db.calls
+      .filter((x) => x.table === "admin_role_permissions")
+      .at(-1);
+    expect(read?.filters).toContainEqual(["role_id", "in", second.ids]);
+  });
+
+  test("끝을 넘은 쪽은 빈 목록과 전체 건수를 준다", async () => {
+    const r = await list({ page: "9" });
+
+    expect(r.status).toBe(200);
+    expect(r.ids).toEqual([]);
+    expect(r.total).toBe(23);
+  });
+
+  test.each(["0", "1.5", "3abc"])("page=%s 는 400 이다", async (page) => {
+    expect((await list({ page })).status).toBe(400);
+  });
+
+  test("검색어는 이름과 설명에서 DB 가 찾고 건수도 검색 결과다", async () => {
+    kit.db = createSectionDb({
+      admin_roles: [
+        { ...ROLE_A, id: "r1", name: "운영팀" },
+        { ...ROLE_A, id: "r2", name: "재무팀" },
+        { ...ROLE_A, id: "r3", name: "지원", description: "재무 지원" },
+      ],
+      admin_role_permissions: [],
+    });
+
+    expect(await list({ q: "재무" })).toMatchObject({
+      ids: ["r2", "r3"],
+      total: 2,
+    });
+    expect((await list({ q: "  " })).total).toBe(3);
+    expect((await list({ q: 'a,b)"%' })).total).toBe(0);
   });
 });
 

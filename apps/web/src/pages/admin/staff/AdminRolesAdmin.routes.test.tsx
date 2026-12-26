@@ -42,6 +42,7 @@ function mockServer(overrides: Record<string, unknown> = {}) {
   routeApi(http.get, {
     "admin/roles": {
       items: [OPS, SUPER],
+      total: 2,
       resources: [
         {
           key: "popups",

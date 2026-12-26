@@ -112,6 +112,7 @@ function mockServer(overrides: Record<string, unknown> = {}) {
           channel: "SMS",
           message: "안내드립니다",
           status: "sent",
+          can_resend: false,
           sent_at: "2026-02-01T00:00:00Z",
         },
       ],

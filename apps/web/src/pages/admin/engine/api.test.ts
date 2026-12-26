@@ -12,6 +12,7 @@ vi.mock("@/lib/http/client", () => ({ api: http }));
 import {
   createSectionRow,
   deleteSectionRow,
+  fetchAllSectionRows,
   fetchExportChunk,
   fetchSectionList,
   fetchSectionRow,
@@ -219,5 +220,26 @@ describe("fetchSectionRow", () => {
       "row",
       "7",
     ]);
+  });
+});
+
+describe("fetchAllSectionRows", () => {
+  it("next 가 null 일 때까지 이어 받고 덩어리 사이의 겹친 id 는 한 번만 담는다", async () => {
+    http.get
+      .mockReturnValueOnce(
+        reply({ items: [{ id: "a" }, { id: "b" }], next: 2 }),
+      )
+      .mockReturnValueOnce(
+        reply({ items: [{ id: "b" }, { id: "c" }], next: null }),
+      );
+
+    await expect(fetchAllSectionRows("s")).resolves.toEqual([
+      { id: "a" },
+      { id: "b" },
+      { id: "c" },
+    ]);
+    expect(http.get).toHaveBeenLastCalledWith("admin/sections/s/export", {
+      searchParams: { from: 2, q: "" },
+    });
   });
 });

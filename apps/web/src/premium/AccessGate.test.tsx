@@ -34,7 +34,9 @@ vi.mock("@/lib/http/client", async (importOriginal) => {
 });
 
 import { ApiError } from "@/lib/http/client";
+import { ENTRY_A } from "@/lib/premium-entry/entry.testkit";
 import AccessGate from "@/premium/AccessGate";
+import Notifications from "@/premium/Notifications";
 
 const LINE = "이용권으로 쓰는 서비스는 위닝에듀에서 이용해 주세요";
 
@@ -52,6 +54,7 @@ function renderAt(path: string) {
         Component: AccessGate,
         children: [
           { path: "/teacher", element: <p>콘솔 화면</p> },
+          { path: "/premium/notifications", Component: Notifications },
           {
             path: "*",
             element: (
@@ -95,7 +98,7 @@ describe("프리미엄 이용 안내(COM-002, COM-009)", () => {
   it.each([
     ["not_member", "프리미엄 회원 전용"],
     ["not_started", "2026-01-02부터 이용할 수 있어요"],
-    ["ended", "이용 기간이 끝난 계정입니다"],
+    ["ended", "이용 기간이 끝난 계정이에요"],
   ])("%s 는 화면을 막고 안내와 이용권 줄을 보인다", async (status, text) => {
     mocks.get.mockResolvedValue(verdict(status, { startDate: "2026-01-02" }));
     renderAt("/mypage");
@@ -111,12 +114,12 @@ describe("프리미엄 이용 안내(COM-002, COM-009)", () => {
     renderAt("/");
     expect(
       await screen.findByText(
-        "재등록하면 기존 기록과 리포트를 그대로 이어서 볼 수 있습니다",
+        "재등록하면 기존 기록과 리포트를 그대로 이어서 볼 수 있어요",
       ),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "재등록 상담 요청" }));
     expect(
-      await screen.findByText("재등록 상담 요청을 보냈습니다"),
+      await screen.findByText("재등록 상담 요청을 보냈어요"),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(mocks.post).toHaveBeenCalledWith("premium/consult-request", {
@@ -135,7 +138,7 @@ describe("프리미엄 이용 안내(COM-002, COM-009)", () => {
     fireEvent.click(button);
     await screen.findByRole("alert");
     fireEvent.click(button);
-    await screen.findByText("재등록 상담 요청을 보냈습니다");
+    await screen.findByText("재등록 상담 요청을 보냈어요");
     const keys = mocks.post.mock.calls.map(
       ([, init]) => init.headers["Idempotency-Key"],
     );
@@ -156,7 +159,7 @@ describe("프리미엄 이용 안내(COM-002, COM-009)", () => {
       await screen.findByRole("button", { name: "재등록 상담 요청" }),
     );
     expect(
-      await screen.findByText("재등록 상담 요청을 보냈습니다"),
+      await screen.findByText("재등록 상담 요청을 보냈어요"),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -166,6 +169,25 @@ describe("프리미엄 이용 안내(COM-002, COM-009)", () => {
     mocks.get.mockResolvedValue(verdict("console"));
     renderAt("/");
     expect(await screen.findByText("콘솔 화면")).toBeInTheDocument();
+  });
+
+  it("NOTI-007 컨설턴트는 콘솔로 보내지 않고 알림함을 연다", async () => {
+    mocks.get.mockImplementation(async (path: string) =>
+      path === "premium/access" ? verdict("console") : { items: [], total: 0 },
+    );
+    renderAt("/premium/notifications");
+    expect(await screen.findByText("받은 알림이 없어요")).toBeInTheDocument();
+  });
+
+  it("NOTI-007 학생 계정에 들어간 컨설턴트는 알림함 요청을 보내지 않는다", async () => {
+    sessionStorage.setItem("premium-entry", JSON.stringify(ENTRY_A));
+    mocks.get.mockResolvedValue(verdict("console"));
+    renderAt("/premium/notifications");
+    expect(await screen.findByText("콘솔 화면")).toBeInTheDocument();
+    expect(mocks.get.mock.calls.map(([path]) => path)).toEqual([
+      "premium/access",
+    ]);
+    sessionStorage.clear();
   });
 
   it("판정을 읽지 못하면 화면을 열지 않는다", async () => {
@@ -211,5 +233,42 @@ describe("프리미엄 이용 안내(COM-002, COM-009)", () => {
     renderAt("/");
     expect(screen.getByText("서비스 화면")).toBeInTheDocument();
     expect(mocks.get).not.toHaveBeenCalled();
+  });
+});
+
+const MENTOR =
+  "멘토와 함께 진행하는 서비스입니다. 학교 안내문이 있으면 멘토에게 전달해 주세요. 결과자료는 MY서비스에서 확인할 수 있습니다";
+
+describe("멘토와 함께하는 3종(MTR-001)", () => {
+  it.each([
+    "/app/performance",
+    "/app/performance/s1",
+    "/app/selfeval",
+    "/app/selfeval/s/s1/result",
+    "/app/inquiry",
+    "/app/inquiry/topics",
+  ])("학생과 학부모에게 %s 는 안내만 보인다", async (path) => {
+    mocks.get.mockResolvedValue(verdict("member"));
+    renderAt(path);
+    expect(await screen.findByText(MENTOR)).toBeInTheDocument();
+    expect(screen.queryByText("서비스 화면")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(
+      screen.getAllByRole("link").map((link) => link.getAttribute("href")),
+    ).toEqual(["/premium/materials", "/premium/my"]);
+  });
+
+  it.each([
+    "/app/performance/reports",
+    "/app/performance/reports/s1",
+    "/app/selfeval/s/s1/report",
+    "/app/inquiry/reports",
+    "/app/inquiry/reports/s1",
+    "/app/goal",
+    "/app/growth",
+  ])("%s 는 그대로 연다", async (path) => {
+    mocks.get.mockResolvedValue(verdict("member"));
+    renderAt(path);
+    expect(await screen.findByText("서비스 화면")).toBeInTheDocument();
   });
 });

@@ -127,9 +127,9 @@ describe("GET /api/admin/sections/:key/export", () => {
   });
 
   test("서버 페이지 섹션이 아니면 400, from 이 음수면 400", async () => {
-    seedAdmin(kit.state, "view", "specialHighschool");
-    kit.db.tables.special_highschool_cases = [];
-    expect((await get({ key: "specialHighschool" })).status).toBe(400);
+    seedAdmin(kit.state, "view", "popups");
+    kit.db.tables.popups = [];
+    expect((await get({ key: "popups" })).status).toBe(400);
     seedAdmin(kit.state, "view", "admissionResults");
     expect((await get({ key: "admissionResults", from: "-1" })).status).toBe(
       400,
