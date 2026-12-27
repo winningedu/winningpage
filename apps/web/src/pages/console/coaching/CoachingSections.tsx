@@ -1,6 +1,7 @@
 // W9 문구 칸: 상담 포인트, 강점과 보완, 향후 진로계획, 학습방법, 목표관리 상담 의견, 서비스별 요약.
 // 서버가 만든 문장을 그대로 그린다. 비어 있는 칸은 그리지 않는다.
 
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import Chip from "@/pages/console/Chip";
 import type {
@@ -94,9 +95,12 @@ const TONE = {
 export function ServiceCards({
   cards,
   onOpen,
+  renderEntry,
 }: {
   cards: ServiceCard[];
   onOpen: (service: ServiceKey) => void;
+  /** 카드의 학생 계정 들어가기 칸. 이용 전 카드에도 그린다. */
+  renderEntry?: ((service: ServiceKey) => ReactNode) | undefined;
 }) {
   return (
     <section className="flex flex-col gap-4" aria-label="서비스별 요약">
@@ -130,16 +134,19 @@ export function ServiceCards({
             {c.detail && (
               <p className="text-app-label text-ink-sub">{c.detail}</p>
             )}
-            {c.state === "using" && (
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => onOpen(c.service)}
-                className="self-start rounded-lg"
-              >
-                상세 창 열기
-              </Button>
-            )}
+            <div className="flex flex-wrap items-start gap-2 empty:hidden">
+              {c.state === "using" && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => onOpen(c.service)}
+                  className="rounded-lg"
+                >
+                  상세 창 열기
+                </Button>
+              )}
+              {renderEntry?.(c.service)}
+            </div>
           </li>
         ))}
       </ul>

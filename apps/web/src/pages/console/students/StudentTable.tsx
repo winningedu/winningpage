@@ -61,6 +61,11 @@ export default function StudentTable({
           <TableRow>
             <TableHead>학습진단 긴급도</TableHead>
             <TableHead>이름 (가입일)</TableHead>
+            {isPremium && (
+              <TableHead>
+                <span className="sr-only">학생종합코칭</span>
+              </TableHead>
+            )}
             <TableHead>학년/반/번호</TableHead>
             <TableHead>주간 목표시간 달성율</TableHead>
             <TableHead>이용서비스</TableHead>
@@ -69,9 +74,6 @@ export default function StudentTable({
                 <TableHead>아이디</TableHead>
                 <TableHead>완료 서비스</TableHead>
                 <TableHead>이용 종료</TableHead>
-                <TableHead>
-                  <span className="sr-only">학생종합코칭</span>
-                </TableHead>
               </>
             )}
             {showReasons && <TableHead>특이 사유</TableHead>}
@@ -110,6 +112,11 @@ export default function StudentTable({
                   </span>
                 )}
               </TableCell>
+              {isPremium && (
+                <TableCell>
+                  {!row.pending && <OverviewButton studentId={row.studentId} />}
+                </TableCell>
+              )}
               <TableCell>
                 <span className="flex flex-col items-start gap-1">
                   <span className="flex items-center gap-2 text-app-label text-ink">
@@ -137,11 +144,6 @@ export default function StudentTable({
                     {row.premium ? `${row.premium.doneCount}/6` : "-"}
                   </TableCell>
                   <TableCell>{ddayLabel(row.premium?.dday ?? null)}</TableCell>
-                  <TableCell>
-                    {!row.pending && (
-                      <OverviewButton studentId={row.studentId} />
-                    )}
-                  </TableCell>
                 </>
               )}
               {showReasons && (

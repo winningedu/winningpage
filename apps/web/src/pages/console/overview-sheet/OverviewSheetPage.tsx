@@ -2,28 +2,19 @@
 
 import { useQuery } from "@tanstack/react-query";
 import type { ServiceKey } from "@winning/shared/console/students.js";
-import type { premiumEntryStartRequestSchema } from "@winning/shared/premium/entry.js";
 import { overviewSheetSchema } from "@winning/shared/premium/overview.js";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import type { z } from "zod";
 import EnterStudentButton from "@/components/premium-entry/EnterStudentButton";
 import OverviewSheetView from "@/components/premium-overview/OverviewSheetView";
 import { api } from "@/lib/http/client";
+import { ENTRY_SERVICES } from "@/lib/premium-entry/actions";
 import MemoPanel from "@/pages/console/coaching/MemoPanel";
 import ServiceWindow from "@/pages/console/coaching/ServiceWindow";
 import EmptyMessage from "@/pages/console/EmptyMessage";
 import { CONSOLE_BASE } from "@/pages/console/menu";
 import PageHeader from "@/pages/console/PageHeader";
 import { useConsoleMe } from "@/pages/console/useConsoleMe";
-
-type EntryService = z.input<typeof premiumEntryStartRequestSchema>["service"];
-
-const ENTRY_SERVICES: Partial<Record<ServiceKey, EntryService>> = {
-  performance: "수행평가",
-  selfeval: "자기평가",
-  inquiry: "심화탐구",
-};
 
 function StudentSheet({ studentId }: { studentId: string }) {
   const { me } = useConsoleMe();

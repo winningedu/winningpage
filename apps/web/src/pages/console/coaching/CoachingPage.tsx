@@ -4,8 +4,10 @@
 import { SCHOOL_GRADES } from "@winning/shared/common/grades.js";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
+import EnterStudentButton from "@/components/premium-entry/EnterStudentButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ENTRY_SERVICES } from "@/lib/premium-entry/actions";
 import { SERVICE_NAMES } from "@/lib/serviceNames";
 import { cn } from "@/lib/utils";
 import Chip from "@/pages/console/Chip";
@@ -394,6 +396,9 @@ function Skeleton() {
 export default function CoachingPage() {
   const { me } = useConsoleMe();
   const admin = me.kind !== "homeroom";
+  // 학생 계정 들어가기는 프리미엄 담임에게만. 막는 일의 정본은 서버다.
+  const isPremium = useIsPremium();
+  const canEnter = !admin && isPremium;
   const [params, setParams] = useSearchParams();
   // 이름 검색은 검색을 누르거나 Enter 를 칠 때만 보낸다(결정 61). 입력 중인 글은 StudentPicker 가 가진다.
   const [q, setQ] = useState("");
@@ -483,6 +488,23 @@ export default function CoachingPage() {
                   <ServiceCards
                     cards={coaching.data.serviceCards}
                     onOpen={setWindowService}
+                    renderEntry={
+                      canEnter
+                        ? (key) => {
+                            const service = ENTRY_SERVICES[key];
+                            return (
+                              service && (
+                                // 학생을 바꾸면 앞 학생의 오류 문구를 버린다.
+                                <EnterStudentButton
+                                  key={studentId}
+                                  studentId={studentId}
+                                  service={service}
+                                />
+                              )
+                            );
+                          }
+                        : undefined
+                    }
                   />
                   <GoalOpinionCard data={coaching.data} />
                 </div>
