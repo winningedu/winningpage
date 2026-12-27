@@ -1330,7 +1330,39 @@ describe("프리미엄 기관 학생 목록", () => {
     expect(within(first).getByText("종료")).toBeTruthy();
     const second = screen.getByText("이서준").closest("tr") as HTMLElement;
     const cells = within(second).getAllByRole("cell");
-    expect([cells[5]?.textContent, cells[7]?.textContent]).toEqual(["-", "-"]);
+    expect([cells[6]?.textContent, cells[8]?.textContent]).toEqual(["-", "-"]);
+  });
+
+  it("학생종합코칭 칸은 이름 칸 바로 뒤에 온다", async () => {
+    stubPage(
+      { [LIST_URL]: { body: listBody([premiumRow(1, {})]) } },
+      premiumMe,
+    );
+
+    renderRoutes(routes, "/teacher/students");
+
+    const row = (await screen.findByText("김서연")).closest(
+      "tr",
+    ) as HTMLElement;
+    expect(
+      screen.getAllByRole("columnheader").map((h) => h.textContent),
+    ).toEqual([
+      "학습진단 긴급도",
+      "이름 (가입일)",
+      "학생종합코칭",
+      "학년/반/번호",
+      "주간 목표시간 달성율",
+      "이용서비스",
+      "아이디",
+      "완료 서비스",
+      "이용 종료",
+    ]);
+    const cells = within(row).getAllByRole("cell");
+    expect(
+      within(cells[2] as HTMLElement).getByRole("button", {
+        name: "학생종합코칭",
+      }),
+    ).toBeTruthy();
   });
 
   it("학생종합코칭 버튼은 그 학생 화면으로 보낸다", async () => {
