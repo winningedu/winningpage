@@ -1,6 +1,7 @@
 // 프리미엄 리포트 화면의 PDF. 파일 이름과 인쇄에만 보이는 표지는 서비스마다 학생 화면의 규칙을 쓴다.
 // 자기평가서는 문서 안에 표지가 있다.
 
+import type { ReportHalf } from "@winning/shared/console/coaching/report.js";
 import type { PremiumReportView } from "@winning/shared/premium/reportView.js";
 import { normalizeNarrative } from "@/components/growth/report/reportLogic";
 import {
@@ -15,7 +16,7 @@ import { buildSelfevalPdfFileName } from "@/lib/selfeval/pdfFileName";
 
 interface PrintProps {
   data: PremiumReportView;
-  half: "design" | "result";
+  half: ReportHalf;
 }
 
 export function reportPdfFileName({ data, half }: PrintProps): string {
