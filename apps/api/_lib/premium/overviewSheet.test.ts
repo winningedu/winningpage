@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createFakeAdmin,
   createKitState,
@@ -6,6 +6,19 @@ import {
   matchRows,
 } from "#api/_lib/console/consoleTestKit.js";
 import { buildOverviewSheet } from "#api/_lib/premium/overviewSheet.js";
+
+const coachingBuilds = vi.hoisted(() => vi.fn());
+
+vi.mock("#api/_lib/console/coachingBuild.js", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("#api/_lib/console/coachingBuild.js")>();
+  return {
+    buildCoaching: (...args: Parameters<typeof actual.buildCoaching>) => {
+      coachingBuilds();
+      return actual.buildCoaching(...args);
+    },
+  };
+});
 
 // 2026-09-17(목) 12:00 UTC. 최근 7일은 9/10(목)부터 9/16(수).
 const NOW = new Date("2026-09-17T12:00:00Z");
@@ -109,6 +122,7 @@ const firstRound = (sheet: Awaited<ReturnType<typeof buildOverviewSheet>>) =>
   sheet.materials?.items.find((i) => i.item === "내신결과 상담")?.rounds[0];
 
 beforeEach(() => {
+  coachingBuilds.mockClear();
   consent = true;
   spans = [];
   tables = {
@@ -486,4 +500,68 @@ describe("buildOverviewSheet", () => {
     expect(coaching?.serviceCards).toHaveLength(6);
     expect(coaching?.summary).toContain("6축 중");
   });
+
+  test.each([
+    ["선생님", { kind: "consultant" } as const, true],
+    [
+      "선택 동의가 없는 계약 학부모",
+      { kind: "parent", parentId: "p1" } as const,
+      false,
+    ],
+  ])(
+    "%s의 응답에는 코칭이 없고 계산하지도 않는다",
+    async (_, viewer, consented) => {
+      consent = consented;
+
+      const sheet = await build(viewer);
+
+      expect(sheet).not.toHaveProperty("coaching");
+      expect(coachingBuilds).not.toHaveBeenCalled();
+    },
+  );
+
+  test.each([
+    ["학생", { kind: "student" } as const],
+    ["학부모", { kind: "parent", parentId: "p1" } as const],
+  ])(
+    "%s 응답에는 메모, 상담 문구, 판정, 역량 근거, 원인 값, 접속 기록이 없다",
+    async (_, viewer) => {
+      addDiagnosis();
+      tables.profiles = (tables.profiles ?? []).map((p) => ({
+        ...p,
+        last_seen_at: "2026-09-16T03:00:00.000Z",
+      }));
+
+      const sheet = await build(viewer);
+      const body = JSON.stringify(sheet);
+
+      expect(sheet.coaching).toBeDefined();
+      for (const key of [
+        "text",
+        "points",
+        "gradeInputCheck",
+        "competencyGap",
+        "goalOpinion",
+        "strengths",
+        "weaknesses",
+        "careerPlan",
+        "studyMethods",
+        "coachingType",
+        "signal",
+        "signalSubLine",
+        "verdicts",
+        "evidence",
+        "fallback",
+        "lowest",
+        "cause",
+        "causeKey",
+        "lastSeenAt",
+      ]) {
+        expect(body).not.toContain(`"${key}":`);
+      }
+      expect(body).not.toContain("상담 메모");
+      expect(body).not.toContain("담임 선생님 관찰로 보완");
+      expect(body).not.toContain("2026-09-16T03:00:00.000Z");
+    },
+  );
 });
