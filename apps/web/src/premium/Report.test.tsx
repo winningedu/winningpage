@@ -5,7 +5,17 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ memberType: "student" }));
-const mocks = vi.hoisted(() => ({ get: vi.fn(), print: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  get: vi.fn(),
+  print: vi.fn(),
+  build: vi.fn(),
+  stored: vi.fn(),
+}));
+
+vi.mock("@/lib/selfeval/api", () => ({
+  buildReport: mocks.build,
+  fetchReport: mocks.stored,
+}));
 
 // 인쇄에 넘긴 파일 이름과 그 순간 인쇄 대상의 글을 남긴다.
 vi.mock("react-to-print", () => ({
@@ -25,7 +35,11 @@ vi.mock("@/context/ToastContext", () => ({
 }));
 
 vi.mock("@/context/AuthProvider", () => ({
-  useAuth: () => ({ session: { user: { id: "u1" } }, isReady: true }),
+  useAuth: () => ({
+    session: { user: { id: "u1" } },
+    userId: "u1",
+    isReady: true,
+  }),
 }));
 vi.mock("@/lib/mypage/hooks", () => ({
   useMyProfile: () => ({
@@ -43,6 +57,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   },
 }));
 
+import { SAMPLE_PAYLOAD } from "@/components/selfeval/report/testFixtures";
 import { ApiError } from "@/lib/http/client";
 import Report from "@/premium/Report";
 
@@ -105,6 +120,8 @@ beforeEach(() => {
   state.memberType = "student";
   view = performance();
   mocks.print.mockReset();
+  mocks.build.mockReset();
+  mocks.stored.mockReset();
   mocks.get
     .mockReset()
     .mockImplementation((url: string) =>
@@ -258,5 +275,92 @@ describe("프리미엄 리포트 화면", () => {
         "아직 리포트가 준비되지 않았어요. 학생이 MY서비스에서 리포트를 한 번 열면 볼 수 있어요",
       ),
     ).toBeVisible();
+  });
+});
+
+const selfeval = {
+  service: "selfeval",
+  title: "자기평가 리포트",
+  studentName: "김하나",
+  report: SAMPLE_PAYLOAD,
+};
+
+// 저장본이 생기기 전에는 404, 생긴 뒤에는 문서를 준다.
+function notBuiltUntil(built: () => boolean) {
+  mocks.get.mockImplementation(() => {
+    if (built()) return selfeval;
+    throw new ApiError({
+      status: 404,
+      code: "PREMIUM_REPORT_NOT_BUILT",
+      detail: "아직 만들어진 리포트가 없어요.",
+    });
+  });
+}
+
+const document_ = () => screen.queryByRole("region", { name: /리포트 표지/ });
+
+describe("학생이 아직 없는 자기평가 리포트를 열면", () => {
+  it("한 번 만들어 보인다", async () => {
+    let built = false;
+    notBuiltUntil(() => built);
+    mocks.build.mockImplementation(async () => {
+      built = true;
+      return { kind: "ok", data: {} };
+    });
+    renderScreen("/premium/my/reports/selfeval/e1");
+
+    expect(
+      await screen.findByRole("button", { name: "PDF 저장" }),
+    ).toBeVisible();
+    expect(document_()).not.toBeNull();
+    expect(mocks.build).toHaveBeenCalledTimes(1);
+    expect(mocks.build).toHaveBeenCalledWith("e1");
+  });
+
+  it("만드는 동안 알리고, 실패하면 다시 시도하지 않고 알린다", async () => {
+    notBuiltUntil(() => false);
+    let answer = (_: object) => {};
+    mocks.build.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    renderScreen("/premium/my/reports/selfeval/e1");
+
+    expect(await screen.findByText("리포트를 만드는 중이에요")).toBeVisible();
+    answer({ kind: "error", code: "REPORT_FAILED" });
+
+    expect(
+      await screen.findByText(
+        "리포트를 만들지 못했어요. 잠시 뒤 다시 열어 주세요",
+      ),
+    ).toBeVisible();
+    expect(mocks.build).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("다른 요청이 만드는 중이면 끝날 때까지 기다렸다가 보인다", async () => {
+    let built = false;
+    notBuiltUntil(() => built);
+    mocks.build.mockResolvedValue({ kind: "error", code: "REPORT_BUSY" });
+    mocks.stored.mockImplementation(async () => {
+      built = true;
+      return { kind: "ok", data: { report: { status: "ready" } } };
+    });
+    renderScreen("/premium/my/reports/selfeval/e1");
+
+    expect(
+      await screen.findByRole("button", { name: "PDF 저장" }),
+    ).toBeVisible();
+    expect(mocks.build).toHaveBeenCalledTimes(1);
+  });
+
+  it("학부모가 열면 만들지 않는다", async () => {
+    state.memberType = "parent";
+    fail(404, "PREMIUM_REPORT_NOT_BUILT");
+    renderScreen("/premium/my/reports/selfeval/e1?studentId=child-1");
+
+    await screen.findByText(/학생이 MY서비스에서/);
+    expect(mocks.build).not.toHaveBeenCalled();
   });
 });

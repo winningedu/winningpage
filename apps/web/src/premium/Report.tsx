@@ -24,6 +24,7 @@ import { SERVICE_NAMES } from "@/lib/serviceNames";
 import { usePremiumReportView } from "@/premium/api";
 import { isDenied } from "@/premium/RecordView";
 import { ReportPrintCover, reportPdfFileName } from "@/premium/reportPrint";
+import SelfevalBuild from "@/premium/SelfevalBuild";
 import ViewerGate from "@/premium/ViewerGate";
 
 interface ViewerProps {
@@ -135,7 +136,11 @@ function Document({
 }
 
 function Viewer({ service, id, parentOfId }: ViewerProps) {
-  const { data, error } = usePremiumReportView(service, id, parentOfId);
+  const { data, error, refetch } = usePremiumReportView(
+    service,
+    id,
+    parentOfId,
+  );
   // 볼 수 없게 된 것은 받은 자료가 있어도 바로 감춘다.
   if (data && !isDenied(error)) {
     return <Document data={data} parentOfId={parentOfId} />;
@@ -143,7 +148,11 @@ function Viewer({ service, id, parentOfId }: ViewerProps) {
   const name = SERVICE_NAMES.find(([key]) => key === service)?.[1];
   return (
     <Frame title={`${name} 리포트`} parentOfId={parentOfId}>
-      {isDenied(error) ? (
+      {!parentOfId &&
+      isDenied(error) &&
+      error.code === PREMIUM_REPORT_NOT_BUILT ? (
+        <SelfevalBuild sessionId={id} onBuilt={refetch} />
+      ) : isDenied(error) ? (
         <Message>{deniedMessage(error, parentOfId)}</Message>
       ) : error ? (
         <p role="alert" className="py-10 text-center">
