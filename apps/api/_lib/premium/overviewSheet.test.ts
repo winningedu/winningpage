@@ -70,6 +70,41 @@ function unhidden(table: string, column: string) {
   );
 }
 
+/** 6축에 점수가 생기도록 학습진단 한 건을 둔다. */
+function addDiagnosis() {
+  const axes = (names: string[]) => names.map((name) => ({ name, score: 62 }));
+  tables.diagnosis_attempts = [{ id: "a1", profile_id: "s1" }];
+  tables.diagnosis_reports = [
+    {
+      profile_id: "s1",
+      attempt_id: "a1",
+      diagnosed_at: "2026-09-01",
+      payload: {
+        learningAxes: axes([
+          "목표 설정",
+          "계획 설계",
+          "실행 지속",
+          "시간 관리",
+          "학습 피드백",
+          "학습 안정",
+        ]),
+        readiness: {
+          areas: axes([
+            "교과 관리",
+            "수행 대응",
+            "탐구 심화",
+            "활동 연계",
+            "기록 정리",
+            "입시 전략",
+          ]),
+        },
+      },
+    },
+  ];
+  kit.rows.diagnosis_attempts = (f) =>
+    matchRows(tables.diagnosis_attempts ?? [], f);
+}
+
 const firstRound = (sheet: Awaited<ReturnType<typeof buildOverviewSheet>>) =>
   sheet.materials?.items.find((i) => i.item === "내신결과 상담")?.rounds[0];
 
@@ -122,6 +157,7 @@ beforeEach(() => {
       day("2026-09-17", 9),
     ],
     goal_timer_sessions: [],
+    goal_student_state: [],
     teacher_memos: [{ student_id: "s1", tenant_id: "t1", body: "상담 메모" }],
     premium_rounds: [round("r0", 2025), round("r1", 2026)],
     // 최신순이다. 숨긴 자료가 가장 최근이다.
@@ -166,6 +202,7 @@ const build = (
     studentId: "s1",
     tenantId: "t1",
     viewer,
+    viewerZone: "Europe/Paris", // tz-literal-ok: 요청 헤더의 시간대 값
     now: NOW,
   });
 
@@ -423,5 +460,30 @@ describe("buildOverviewSheet", () => {
     ]);
 
     expect(JSON.stringify(sheets)).not.toContain("상담 메모");
+  });
+
+  test("학생에게 한줄 진단, 우선 과제, 6축, 5대 역량, 서비스별 요약을 준다", async () => {
+    addDiagnosis();
+
+    const { coaching } = await build({ kind: "student" });
+
+    expect(Object.keys(coaching ?? {}).sort()).toEqual([
+      "axes",
+      "competencies",
+      "highlights",
+      "priorityTask",
+      "serviceCards",
+      "summary",
+    ]);
+    expect(coaching?.axes).toHaveLength(6);
+    expect(coaching?.competencies.map((c) => c.name)).toEqual([
+      "학업역량",
+      "진로역량",
+      "탐구역량",
+      "공동체역량",
+      "발전가능성",
+    ]);
+    expect(coaching?.serviceCards).toHaveLength(6);
+    expect(coaching?.summary).toContain("6축 중");
   });
 });

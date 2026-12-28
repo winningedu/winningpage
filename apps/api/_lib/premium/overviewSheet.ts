@@ -5,13 +5,19 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Tables } from "@winning/core/db/database.types.js";
 import { round1 } from "@winning/core/goal/report/aggregate.js";
 import { ymdIn } from "@winning/core/time/day.js";
-import type { OverviewSheet } from "@winning/shared/premium/overview.js";
+import type {
+  OverviewCoaching,
+  OverviewSheet,
+} from "@winning/shared/premium/overview.js";
+import { summaryLine } from "#api/_lib/console/coaching.js";
+import { buildCoaching } from "#api/_lib/console/coachingBuild.js";
 import { loadTenant, readAll } from "#api/_lib/console/directory.js";
 import {
   buildGoalDays,
   summarizeGoalWeek,
   weekWindows,
 } from "#api/_lib/console/goalRate.js";
+import { loadServiceUsage } from "#api/_lib/console/serviceUsage.js";
 import { loadStudentZones } from "#api/_lib/console/studentZone.js";
 import { mergeStudyHoursWithTimer } from "#api/_lib/goal/studyHours.js";
 import { doneCount } from "#api/_lib/premium/consoleColumns.js";
@@ -24,6 +30,7 @@ import {
 } from "#api/_lib/premium/parentMaterials.js";
 import { canParentView } from "#api/_lib/premium/parentView.js";
 import { loadServiceProgress } from "#api/_lib/premium/serviceProgress.js";
+import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
 
 type OverviewViewer =
   | { kind: "consultant" }
@@ -34,8 +41,12 @@ interface OverviewInput {
   studentId: string;
   tenantId: string;
   viewer: OverviewViewer;
+  /** 요청의 시간대. 학생과 학부모에게 코칭을 담을 때 필요하다. */
+  viewerZone?: string | undefined;
   now?: Date;
 }
+
+type OverviewRequest = OverviewInput & { now: Date };
 
 type GoalRecords = Parameters<typeof buildGoalDays>[1];
 type GoalSchedule = Parameters<typeof buildGoalDays>[2];
@@ -118,7 +129,7 @@ async function loadStudyTime(
 
 async function loadDday(
   admin: SupabaseClient,
-  { studentId, tenantId, viewer, now }: Required<OverviewInput>,
+  { studentId, tenantId, viewer, now }: OverviewRequest,
 ): Promise<number | null> {
   const rows = await readAll<DesignationRow>(
     admin,
@@ -137,7 +148,7 @@ async function loadDday(
 
 async function loadStudent(
   admin: SupabaseClient,
-  { studentId, tenantId, viewer }: Required<OverviewInput>,
+  { studentId, tenantId, viewer }: OverviewRequest,
 ): Promise<OverviewSheet["student"]> {
   const { schoolYear } = await loadTenant(admin, tenantId);
   const [[profile], [enrollment]] = await Promise.all([
@@ -163,7 +174,7 @@ async function loadStudent(
 /** 이 구간의 자료를 보여 줄지. 선택 동의가 없는 계약 학부모만 막히고 판정은 U2 의 DB 함수가 한다. */
 async function canShow(
   admin: SupabaseClient,
-  { studentId, viewer, now }: Required<OverviewInput>,
+  { studentId, viewer, now }: OverviewRequest,
   from: Date,
 ): Promise<boolean> {
   if (viewer.kind !== "parent") return true;
@@ -189,7 +200,7 @@ async function loadProgress(
 /** 학부모에게는 숨은 자료의 수를 알리지 않게 볼 수 있는 자료만 다시 센다. */
 async function loadMaterials(
   admin: SupabaseClient,
-  { studentId, tenantId, viewer }: Required<OverviewInput>,
+  { studentId, tenantId, viewer }: OverviewRequest,
 ): Promise<NonNullable<OverviewSheet["materials"]>> {
   const { schoolYear } = await loadTenant(admin, tenantId);
   const summary = await readMaterialSummary(admin, studentId, schoolYear);
@@ -201,6 +212,56 @@ async function loadMaterials(
     await listMaterials(admin, studentId),
   );
   return countVisible(summary, visible);
+}
+
+/** 선생님 화면의 코칭 계산에서 회원에게 보일 값만 하나씩 골라 담는다. spread 로 넘기지 않는다. */
+async function loadCoaching(
+  admin: SupabaseClient,
+  { studentId, viewerZone }: OverviewRequest,
+  grade: string | null,
+): Promise<OverviewCoaching> {
+  if (!viewerZone) throw new TimeZoneRequiredError();
+  const usage = await loadServiceUsage(admin, [studentId]);
+  const { axesResult, competencies, text } = await buildCoaching(
+    admin,
+    studentId,
+    usage.get(studentId) ?? [],
+    grade,
+    viewerZone,
+  );
+  const highlight = (axis: typeof axesResult.strongest) =>
+    axis && axis.score !== null ? { name: axis.name, score: axis.score } : null;
+  return {
+    summary: summaryLine(axesResult),
+    priorityTask: text.priorityTask,
+    axes: axesResult.axes.map((a) => ({
+      key: a.key,
+      name: a.name,
+      score: a.score,
+      status: a.status,
+      missingServices: a.missingServices,
+    })),
+    highlights: {
+      strongest: highlight(axesResult.strongest),
+      weakest: highlight(axesResult.weakest),
+    },
+    competencies: competencies.map((c) => ({
+      key: c.key,
+      name: c.name,
+      score: c.score,
+      basisUsed: c.basisUsed,
+      basisTotal: c.basisTotal,
+    })),
+    serviceCards: text.serviceCards.map((c) => ({
+      service: c.service,
+      name: c.name,
+      state: c.state,
+      chip: c.chip,
+      tone: c.tone,
+      value: c.value,
+      detail: c.detail,
+    })),
+  };
 }
 
 export async function buildOverviewSheet(
@@ -223,10 +284,13 @@ export async function buildOverviewSheet(
       ),
       canShow(admin, request, now),
     ]);
-  const [progress, studyTime, materials] = await Promise.all([
+  // 코칭도 진행처럼 모든 기록으로 계산한다. 선생님은 개인종합코칭 화면이 따로 있다.
+  const showsCoaching = showsProgress && request.viewer.kind !== "consultant";
+  const [progress, studyTime, materials, coaching] = await Promise.all([
     showsProgress ? loadProgress(admin, studentId) : undefined,
     showsStudyTime ? loadStudyTime(admin, studentId, now) : undefined,
     showsMaterials ? loadMaterials(admin, request) : undefined,
+    showsCoaching ? loadCoaching(admin, request, student.grade) : undefined,
   ]);
   return {
     student,
@@ -234,5 +298,6 @@ export async function buildOverviewSheet(
     ...(progress && { progress }),
     ...(studyTime !== undefined && { studyTime }),
     ...(materials && { materials }),
+    ...(coaching && { coaching }),
   };
 }
