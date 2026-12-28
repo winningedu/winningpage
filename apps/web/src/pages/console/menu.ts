@@ -6,6 +6,8 @@ export interface MenuItem {
   adminOnly?: boolean;
   /** 프리미엄 기관의 담임만 쓰는 항목. 라우트가 다른 역할을 모두 거절한다. */
   premiumHomeroomOnly?: boolean;
+  /** 프리미엄 기관의 담임(프리미엄 컨설턴트)은 열 수 없는 항목. */
+  hiddenForPremiumHomeroom?: boolean;
   /** 담임이 열면 이동시키지 않고 권한 없음 화면을 보이는 항목. */
   noPermissionView?: boolean;
   /** 승인 대기 건수 배지를 붙이는 항목. */
@@ -61,11 +63,13 @@ const menuGroups: MenuGroup[] = [
       {
         label: "미배정 목록",
         to: `${CONSOLE_BASE}/unassigned`,
+        hiddenForPremiumHomeroom: true,
       },
       {
         label: "학생조회-변경-이력",
         to: `${CONSOLE_BASE}/student-history`,
         badge: true,
+        hiddenForPremiumHomeroom: true,
       },
     ],
   },
@@ -146,6 +150,9 @@ export function canOpen(
   isPremium: boolean,
 ): boolean {
   if (item.premiumHomeroomOnly) return isPremium && kind === "homeroom";
+  if (item.hiddenForPremiumHomeroom && isPremium && kind === "homeroom") {
+    return false;
+  }
   if (item.adminOnly && !usesAdminMenu(kind)) return false;
   if (kind === "hq_proxy" && item.to === `${CONSOLE_BASE}/my`) return false;
   return true;

@@ -101,7 +101,7 @@ const ROWS: { title: string; cards: Card[] }[] = [
         title: "정기 리포트",
         lines: ["내신결과 상담 리포트", "연간 성장결과 리포트"],
         art: regularReport,
-        to: "/premium/materials",
+        to: "/premium/reports",
       },
       {
         title: "옵션 서비스",

@@ -21,6 +21,7 @@ import {
   adminMe,
   homeroomMe,
   problem,
+  proxyMe,
   renderRoutes,
   stubApi,
 } from "@/pages/console/testUtils";
@@ -1415,6 +1416,34 @@ describe("프리미엄 기관 학생 목록", () => {
     expect(screen.queryByRole("columnheader", { name: "아이디" })).toBeNull();
     expect(screen.queryByLabelText("서비스")).toBeNull();
     expect(screen.queryByRole("button", { name: "학생종합코칭" })).toBeNull();
+  });
+});
+
+describe("학년 변경 바로가기와 프리미엄 컨설턴트", () => {
+  const premium = <T extends typeof homeroomMe>(me: T) => ({
+    ...me,
+    tenant: { ...me.tenant, isPremium: true },
+  });
+  const shortcut = () =>
+    screen.queryByRole("button", { name: "학년 변경 바로가기" });
+  const open = async (me: unknown) => {
+    stubPage({}, me);
+    renderRoutes(routes, "/teacher/students");
+    await screen.findByRole("heading", { level: 1, name: "학생 관리" });
+  };
+
+  it("프리미엄 컨설턴트에게는 바로가기가 없다", async () => {
+    await open(premium(homeroomMe));
+    expect(shortcut()).toBeNull();
+  });
+
+  it.each([
+    ["프리미엄이 아닌 기관의 담임", homeroomMe],
+    ["프리미엄 기관의 전체 관리자", premium(adminMe)],
+    ["프리미엄 기관의 본사 대행", premium(proxyMe)],
+  ])("%s 에게는 있다", async (_label, me) => {
+    await open(me);
+    expect(shortcut()).not.toBeNull();
   });
 });
 
