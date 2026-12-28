@@ -156,6 +156,16 @@ describe("휴대폰의 '내 메뉴'", () => {
     expect(menu.getByRole("button", { name: "로그아웃" })).toBeInTheDocument();
   });
 
+  it("메뉴의 로그아웃을 누르면 로그인 화면으로 간다", async () => {
+    state.signedIn = true;
+    renderHeader();
+    const menu = await openMenu();
+    fireEvent.click(menu.getByRole("button", { name: "로그아웃" }));
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/login"));
+    expect(signOut).toHaveBeenCalledTimes(1);
+  });
+
   it("이름을 누르면 메뉴가 닫힌다", async () => {
     state.signedIn = true;
     state.profile = { name: "김위닝", member_type: "student", role: "user" };
