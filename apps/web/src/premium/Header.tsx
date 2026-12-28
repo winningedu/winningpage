@@ -1,4 +1,11 @@
+import { Bell, UserRound } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { site } from "@/config/site";
 import { useAuth } from "@/context/AuthProvider";
 import { classifyMember } from "@/lib/memberAccess";
@@ -6,6 +13,7 @@ import { useMyProfile } from "@/lib/mypage/hooks";
 import { currentEntry } from "@/lib/premium-entry/state";
 import { PREMIUM_INBOX_PATH } from "@/lib/premiumPaths";
 import { signOutLocally } from "@/lib/signOutLocally";
+import { cn } from "@/lib/utils";
 import { CONSOLE_BASE } from "@/pages/console/menu";
 
 const BUTTON_CLASS =
@@ -15,6 +23,7 @@ const GHOST_CLASS = `${BUTTON_CLASS} border border-[#0f1e4a]/15 bg-white text-[#
 
 export default function Header() {
   const { session, isReady } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
   const signedIn = isReady && !!session?.user;
   const { data: profile } = useMyProfile(signedIn);
   const isConsultant =
@@ -30,10 +39,10 @@ export default function Header() {
   }
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 flex h-16 items-center justify-between gap-3 border-b border-black/5 bg-white px-5 md:px-10">
+    <header className="fixed inset-x-0 top-0 z-50 flex h-16 items-center justify-between gap-3 border-b border-black/5 bg-white px-4 sm:px-5 md:px-10">
       <Link
         to="/"
-        className="flex min-w-0 items-center gap-2 whitespace-nowrap font-bold text-[#0f1e4a]"
+        className="flex shrink-0 items-center gap-2 whitespace-nowrap font-bold text-[#0f1e4a] sm:min-w-0 sm:shrink"
       >
         {site.siteName}
         <span className="hidden text-sm font-medium text-[#e5484d] md:inline">
@@ -54,19 +63,29 @@ export default function Header() {
         {signedIn && (
           <>
             {isConsultant && (
-              <Link to={CONSOLE_BASE} className={PRIMARY_CLASS}>
+              <Link
+                to={CONSOLE_BASE}
+                className={cn(PRIMARY_CLASS, "px-3 sm:px-5")}
+              >
                 컨설턴트 관리
               </Link>
             )}
             {!currentEntry() && (
-              <Link to={PREMIUM_INBOX_PATH} className={GHOST_CLASS}>
-                알림함
+              <Link
+                to={PREMIUM_INBOX_PATH}
+                className={cn(
+                  GHOST_CLASS,
+                  "w-10 justify-center px-0 sm:w-auto sm:px-5",
+                )}
+              >
+                <Bell aria-hidden="true" className="size-5 sm:hidden" />
+                <span className="sr-only sm:not-sr-only">알림함</span>
               </Link>
             )}
             {profile?.name && !currentEntry() && (
               <Link
                 to="/mypage"
-                className="truncate text-sm font-medium text-[#0f1e4a] hover:underline"
+                className="hidden truncate text-sm font-medium text-[#0f1e4a] hover:underline sm:block"
               >
                 {profile.name}님
               </Link>
@@ -74,10 +93,44 @@ export default function Header() {
             <button
               type="button"
               onClick={handleLogout}
-              className={GHOST_CLASS}
+              className={cn(GHOST_CLASS, "hidden sm:inline-flex")}
             >
               로그아웃
             </button>
+            <Popover open={menuOpen} onOpenChange={setMenuOpen}>
+              <PopoverTrigger
+                aria-label="내 메뉴"
+                className={cn(
+                  GHOST_CLASS,
+                  "w-10 justify-center px-0 sm:hidden",
+                )}
+              >
+                <UserRound aria-hidden="true" className="size-5" />
+              </PopoverTrigger>
+              <PopoverContent
+                aria-label="내 메뉴"
+                side="bottom"
+                align="end"
+                className="flex min-w-40 flex-col items-stretch gap-2"
+              >
+                {profile?.name && !currentEntry() && (
+                  <Link
+                    to="/mypage"
+                    onClick={() => setMenuOpen(false)}
+                    className="px-2 py-2 font-medium text-[#0f1e4a] hover:underline"
+                  >
+                    {profile.name}님
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className={cn(GHOST_CLASS, "justify-center")}
+                >
+                  로그아웃
+                </button>
+              </PopoverContent>
+            </Popover>
           </>
         )}
       </div>

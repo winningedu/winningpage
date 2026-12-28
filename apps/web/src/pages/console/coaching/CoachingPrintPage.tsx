@@ -9,12 +9,14 @@ import {
 } from "@winning/shared/console/coaching/print-log.js";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import { api } from "@/lib/http/client";
 import {
   AxisPanel,
-  CompetencyList,
-  StudentCard,
   SummaryCallout,
+} from "@/components/coaching/DiagnosisParts";
+import { api } from "@/lib/http/client";
+import {
+  HomeroomCompetencyList,
+  StudentCard,
   studentClassText,
 } from "@/pages/console/coaching/CoachingPage";
 import { Narrative } from "@/pages/console/coaching/CoachingSections";
@@ -84,12 +86,15 @@ export default function CoachingPrintPage() {
             : "본사 대행"}
         </p>
         <StudentCard data={data} />
-        <SummaryCallout data={data} />
-        <CompetencyList data={data} />
+        <SummaryCallout
+          summary={data.summary}
+          priorityTask={data.text.priorityTask}
+        />
+        <HomeroomCompetencyList data={data} />
       </section>
       <section className="coaching__print-p2 flex flex-col gap-6">
         <div className="coaching__keep">
-          <AxisPanel data={data} />
+          <AxisPanel axes={data.axes} highlights={data.highlights} />
         </div>
         <Narrative data={data} />
       </section>

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createFakeAdmin,
   createKitState,
@@ -6,6 +6,20 @@ import {
   matchRows,
 } from "#api/_lib/console/consoleTestKit.js";
 import { buildOverviewSheet } from "#api/_lib/premium/overviewSheet.js";
+import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
+
+const coachingBuilds = vi.hoisted(() => vi.fn());
+
+vi.mock("#api/_lib/console/coachingBuild.js", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("#api/_lib/console/coachingBuild.js")>();
+  return {
+    buildCoaching: (...args: Parameters<typeof actual.buildCoaching>) => {
+      coachingBuilds();
+      return actual.buildCoaching(...args);
+    },
+  };
+});
 
 // 2026-09-17(목) 12:00 UTC. 최근 7일은 9/10(목)부터 9/16(수).
 const NOW = new Date("2026-09-17T12:00:00Z");
@@ -70,10 +84,46 @@ function unhidden(table: string, column: string) {
   );
 }
 
+/** 6축에 점수가 생기도록 학습진단 한 건을 둔다. */
+function addDiagnosis() {
+  const axes = (names: string[]) => names.map((name) => ({ name, score: 62 }));
+  tables.diagnosis_attempts = [{ id: "a1", profile_id: "s1" }];
+  tables.diagnosis_reports = [
+    {
+      profile_id: "s1",
+      attempt_id: "a1",
+      diagnosed_at: "2026-09-01",
+      payload: {
+        learningAxes: axes([
+          "목표 설정",
+          "계획 설계",
+          "실행 지속",
+          "시간 관리",
+          "학습 피드백",
+          "학습 안정",
+        ]),
+        readiness: {
+          areas: axes([
+            "교과 관리",
+            "수행 대응",
+            "탐구 심화",
+            "활동 연계",
+            "기록 정리",
+            "입시 전략",
+          ]),
+        },
+      },
+    },
+  ];
+  kit.rows.diagnosis_attempts = (f) =>
+    matchRows(tables.diagnosis_attempts ?? [], f);
+}
+
 const firstRound = (sheet: Awaited<ReturnType<typeof buildOverviewSheet>>) =>
   sheet.materials?.items.find((i) => i.item === "내신결과 상담")?.rounds[0];
 
 beforeEach(() => {
+  coachingBuilds.mockClear();
   consent = true;
   spans = [];
   tables = {
@@ -122,6 +172,7 @@ beforeEach(() => {
       day("2026-09-17", 9),
     ],
     goal_timer_sessions: [],
+    goal_student_state: [],
     teacher_memos: [{ student_id: "s1", tenant_id: "t1", body: "상담 메모" }],
     premium_rounds: [round("r0", 2025), round("r1", 2026)],
     // 최신순이다. 숨긴 자료가 가장 최근이다.
@@ -166,6 +217,7 @@ const build = (
     studentId: "s1",
     tenantId: "t1",
     viewer,
+    viewerZone: "Europe/Paris", // tz-literal-ok: 요청 헤더의 시간대 값
     now: NOW,
   });
 
@@ -424,4 +476,145 @@ describe("buildOverviewSheet", () => {
 
     expect(JSON.stringify(sheets)).not.toContain("상담 메모");
   });
+
+  test("학생에게 한줄 진단, 우선 과제, 6축, 5대 역량, 서비스별 요약을 준다", async () => {
+    addDiagnosis();
+
+    const { coaching } = await build({ kind: "student" });
+
+    expect(Object.keys(coaching ?? {}).sort()).toEqual([
+      "axes",
+      "competencies",
+      "highlights",
+      "priorityTask",
+      "serviceCards",
+      "summary",
+    ]);
+    expect(coaching?.axes).toHaveLength(6);
+    expect(coaching?.competencies.map((c) => c.name)).toEqual([
+      "학업역량",
+      "진로역량",
+      "탐구역량",
+      "공동체역량",
+      "발전가능성",
+    ]);
+    expect(coaching?.serviceCards).toHaveLength(6);
+    expect(coaching?.summary).toContain("6축 중");
+  });
+
+  test.each([
+    ["선생님", { kind: "consultant" } as const, true],
+    [
+      "선택 동의가 없는 계약 학부모",
+      { kind: "parent", parentId: "p1" } as const,
+      false,
+    ],
+  ])(
+    "%s의 응답에는 코칭이 없고 계산하지도 않는다",
+    async (_, viewer, consented) => {
+      consent = consented;
+
+      const sheet = await build(viewer);
+
+      expect(sheet).not.toHaveProperty("coaching");
+      expect(coachingBuilds).not.toHaveBeenCalled();
+    },
+  );
+
+  test.each([
+    ["학생", { kind: "student" } as const],
+    ["학부모", { kind: "parent", parentId: "p1" } as const],
+  ])(
+    "%s 응답에는 메모, 상담 문구, 판정, 역량 근거, 원인 값, 접속 기록이 없다",
+    async (_, viewer) => {
+      addDiagnosis();
+      tables.profiles = (tables.profiles ?? []).map((p) => ({
+        ...p,
+        last_seen_at: "2026-09-16T03:00:00.000Z",
+      }));
+
+      const sheet = await build(viewer);
+      const body = JSON.stringify(sheet);
+
+      expect(sheet.coaching).toBeDefined();
+      for (const key of [
+        "text",
+        "points",
+        "gradeInputCheck",
+        "competencyGap",
+        "goalOpinion",
+        "strengths",
+        "weaknesses",
+        "careerPlan",
+        "studyMethods",
+        "coachingType",
+        "signal",
+        "signalSubLine",
+        "verdicts",
+        "evidence",
+        "fallback",
+        "lowest",
+        "cause",
+        "causeKey",
+        "lastSeenAt",
+      ]) {
+        expect(body).not.toContain(`"${key}":`);
+      }
+      expect(body).not.toContain("상담 메모");
+      expect(body).not.toContain("담임 선생님 관찰로 보완");
+      expect(body).not.toContain("2026-09-16T03:00:00.000Z");
+    },
+  );
+
+  test("목표관리를 쓰는 학생의 시간대를 모르면 표는 주고 코칭만 뺀다", async () => {
+    tables.profiles = [{ id: "s1", name: "김하늘", username: "sky01" }];
+
+    const sheet = await build({ kind: "student" });
+
+    expect(sheet.studyTime).toBeNull();
+    expect(sheet).not.toHaveProperty("coaching");
+  });
+
+  test("목표를 정하지 않은 목표관리 카드는 회원에게 하는 말로 안내한다", async () => {
+    const { coaching } = await build({ kind: "student" });
+
+    expect(
+      coaching?.serviceCards.find((c) => c.service === "goal"),
+    ).toMatchObject({
+      state: "no_goal",
+      detail: "하루 이상, 최소 목표시간을 먼저 설정해 주세요",
+    });
+  });
+
+  test("코칭을 담을 요청에 시간대가 없으면 TimeZoneRequiredError 를 던진다", async () => {
+    await expect(
+      buildOverviewSheet(createFakeAdmin(kit) as never, {
+        studentId: "s1",
+        tenantId: "t1",
+        viewer: { kind: "student" },
+        now: NOW,
+      }),
+    ).rejects.toThrow(TimeZoneRequiredError);
+  });
+
+  test.each([
+    ["학생", { kind: "student" } as const],
+    ["학부모", { kind: "parent", parentId: "p1" } as const],
+  ])(
+    "이탈 복귀 유형인 %s 응답의 우선 과제에는 접속 일수와 선생님에게 하는 말이 없다",
+    async (_, viewer) => {
+      tables.profiles = (tables.profiles ?? []).map((p) => ({
+        ...p,
+        last_seen_at: "2026-09-01T03:00:00.000Z",
+      }));
+
+      const sheet = await build(viewer);
+
+      expect(sheet.coaching?.priorityTask).toBe(
+        "최근 학습 기록이 없어 학습이 멈춘 상태입니다. 우선 과제는 최소 목표시간부터 다시 시작하는 것입니다.",
+      );
+      expect(JSON.stringify(sheet)).not.toContain("접속");
+      expect(JSON.stringify(sheet)).not.toMatch(/\d+일간/);
+    },
+  );
 });

@@ -68,6 +68,7 @@ export const overview = userFactory
         viewer: isSelf
           ? { kind: "student" }
           : { kind: "parent", parentId: userId },
+        viewerZone: c.var.timeZone,
       });
       return c.json(sheet satisfies z.output<typeof overviewSheetSchema>, 200);
     },
