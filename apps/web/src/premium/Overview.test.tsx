@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -161,5 +161,84 @@ describe("재조회", () => {
     await refetch(client);
     expect(screen.getByText("완료 1/6")).toBeVisible();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+const coaching = {
+  summary: "6축 중 1축만 산출되었습니다.",
+  priorityTask: "우선 과제는 학습진단 응시입니다.",
+  axes: [
+    {
+      key: "execution",
+      name: "학습 실행력",
+      score: 62,
+      status: "scored",
+      missingServices: [],
+    },
+  ],
+  highlights: {
+    strongest: { name: "학습 실행력", score: 62 },
+    weakest: null,
+  },
+  competencies: [
+    {
+      key: "community",
+      name: "공동체역량",
+      score: null,
+      basisUsed: 0,
+      basisTotal: 1,
+    },
+  ],
+  serviceCards: [
+    {
+      service: "goal",
+      name: "목표관리",
+      state: "using",
+      chip: "양호",
+      tone: "success",
+      value: "달성율 90%",
+      detail: "연속 기록 3일",
+    },
+  ],
+};
+
+const SCORE_NOTICE =
+  "점수는 서비스 내부 기준이며 대학 평가, 합격 예측이 아닙니다";
+
+describe("개인종합코칭 구역", () => {
+  it("한줄 진단, 우선 과제, 5대 역량, 6축, 서비스별 요약과 점수 고지를 보인다", async () => {
+    answer = sheet({ coaching });
+    renderScreen();
+
+    const area = within(
+      await screen.findByRole("region", { name: "개인종합코칭" }),
+    );
+    expect(area.getByText(coaching.summary)).toBeVisible();
+    expect(area.getByText(coaching.priorityTask)).toBeVisible();
+    expect(
+      area.getByRole("list", { name: "대학 평가 5대 역량" }),
+    ).toHaveTextContent("공동체역량자료 없음근거 0/1");
+    expect(
+      area.getByRole("img", { name: "6축 종합 진단 레이더" }),
+    ).toBeVisible();
+    expect(area.getByText("달성율 90%")).toBeVisible();
+    expect(area.getAllByText(SCORE_NOTICE)).toHaveLength(1);
+  });
+
+  it("서비스 카드에는 상세 창과 학생 계정 버튼, 상세 창 안내가 없다", async () => {
+    answer = sheet({ coaching });
+    renderScreen();
+
+    await screen.findByRole("region", { name: "서비스별 요약" });
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByText(/상세 창/)).toBeNull();
+  });
+
+  it("응답에 코칭이 없으면 구역을 그리지 않는다", async () => {
+    renderScreen();
+    await screen.findByText("완료 1/6");
+
+    expect(screen.queryByRole("region", { name: "개인종합코칭" })).toBeNull();
+    expect(screen.queryByText(SCORE_NOTICE)).toBeNull();
   });
 });
