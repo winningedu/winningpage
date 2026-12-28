@@ -263,38 +263,46 @@ describe("프리미엄 리포트 화면", () => {
     expect(coverText()).toContain("발행일2026. 03. 02");
   });
 
-  it.each(["설계 리포트", "결과 리포트"])(
-    "심화탐구는 %s 탭에서도 학생 보관함 상세의 표지와 파일 이름을 쓴다",
-    async (tab) => {
-      view = {
-        service: "inquiry",
-        title: "심화탐구 리포트",
-        studentName: "김하나",
-        gradeLabel: "고2",
-        topicTitle: "효소 반응 탐구",
-        completedAt: "2026-03-04T03:00:00Z",
-        design: makeDesign(),
-        evaluation: null,
-      };
-      if (tab === "결과 리포트") {
-        view = { ...(view as object), design: null, evaluation: EVALUATION };
-      }
-      renderScreen("/premium/my/reports/inquiry/i1");
-
+  it("심화탐구의 설계와 결과는 저마다의 표지와 파일 이름을 쓴다", async () => {
+    view = {
+      service: "inquiry",
+      title: "심화탐구 리포트",
+      studentName: "김하나",
+      gradeLabel: "고2",
+      topicTitle: "효소 반응 탐구",
+      completedAt: "2026-03-04T03:00:00Z",
+      design: makeDesign(),
+      evaluation: EVALUATION,
+    };
+    renderScreen("/premium/my/reports/inquiry/i1");
+    const save = async () =>
       fireEvent.click(await screen.findByRole("button", { name: "PDF 저장" }));
+    const cover = () =>
+      screen.getByRole("region", { name: "심화탐구 리포트 표지" });
 
-      expect(mocks.print).toHaveBeenCalledWith(
-        "심화탐구_보고서_효소 반응 탐구",
-        expect.anything(),
-      );
-      expect(
-        screen.getByRole("region", { name: "심화탐구 리포트 표지" }),
-      ).toHaveTextContent("설계부터 평가, 확정 저장까지");
-      expect(coverText()).toContain("효소 반응 탐구");
-      expect(coverText()).toContain("학년고등학교 2학년");
-      expect(coverText()).toContain("확정일2026. 03. 04");
-    },
-  );
+    await save();
+    expect(mocks.print).toHaveBeenLastCalledWith(
+      "심화탐구_보고서_효소 반응 탐구",
+      expect.anything(),
+    );
+    expect(cover()).toHaveTextContent("IN-DEPTH RESEARCH EVALUATION REPORT");
+    expect(cover()).not.toHaveTextContent(/확정 저장|최종 본문/);
+    expect(coverText()).toContain("효소 반응 탐구");
+    expect(coverText()).toContain("학년고등학교 2학년");
+    expect(coverText()).toContain("확정일2026. 03. 04");
+
+    fireEvent.click(screen.getByRole("tab", { name: "설계 리포트" }));
+    await save();
+    expect(mocks.print).toHaveBeenLastCalledWith(
+      "심화탐구_설계리포트_효소 반응 탐구",
+      expect.anything(),
+    );
+    // 학생의 설계 화면 표지와 같이 날짜 칸이 없다.
+    expect(cover()).toHaveTextContent("IN-DEPTH RESEARCH DESIGN REPORT");
+    expect(coverText()).toContain("효소 반응 탐구");
+    expect(coverText()).toContain("학년고등학교 2학년");
+    expect(coverText()).not.toContain("확정일");
+  });
 
   it("한쪽만 있으면 탭 없이 그것만 보인다", async () => {
     view = performance({ evaluation: null });

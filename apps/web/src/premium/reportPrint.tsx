@@ -1,5 +1,6 @@
 // 프리미엄 리포트 화면의 PDF. 파일 이름과 인쇄에만 보이는 표지는 서비스마다 학생 화면과 같다.
-// 학생 화면은 수행평가 리포트 창, 성장설계 리포트, 자기평가서 리포트, 심화탐구 보관함 상세다. 자기평가서는 문서 안에 표지가 있다.
+// 학생 화면은 수행평가 리포트 창, 성장설계 리포트, 자기평가서 리포트, 심화탐구 설계 화면이다. 자기평가서는 문서 안에 표지가 있다.
+// 심화탐구의 결과 탭은 평가 리포트만 담아 전용 표지를 쓴다.
 
 import { formatGradeLabel } from "@winning/core/report/formatGradeLabel.js";
 import { browserTimeZone } from "@winning/core/time/zone.js";
@@ -39,8 +40,10 @@ export function reportPdfFileName({ data, half }: PrintProps): string {
     case "selfeval":
       return buildSelfevalPdfFileName(archiveName(data));
     case "inquiry":
-      // 학생의 보관함 상세는 설계와 평가를 한 파일로 저장해 이름이 하나다.
-      return buildInquiryPdfFileName("report", data.topicTitle);
+      return buildInquiryPdfFileName(
+        half === "design" ? "design" : "report",
+        data.topicTitle,
+      );
   }
 }
 
@@ -93,20 +96,24 @@ export function ReportPrintCover({ data, half }: PrintProps) {
         </>
       );
     }
-    case "inquiry":
+    case "inquiry": {
+      const design = half === "design";
+      const fallback = design ? "심화탐구 설계 리포트" : "심화탐구 평가 리포트";
       return (
         <ReportCoverPage
-          kind="inquiryFinal"
-          title={
-            data.topicTitle?.trim() || `${site.brandName}\n최종 심화탐구 리포트`
-          }
+          kind={design ? "inquiryDesign" : "inquiryEvaluation"}
+          title={data.topicTitle?.trim() || `${site.brandName}\n${fallback}`}
           infoItems={[
             name,
             { label: "학년", value: formatGradeLabel(data.gradeLabel) },
-            { label: "확정일", value: date(data.completedAt) },
+            // 설계 화면의 표지에는 날짜가 없다.
+            ...(design
+              ? []
+              : [{ label: "확정일", value: date(data.completedAt) }]),
           ]}
         />
       );
+    }
     case "selfeval":
       return null;
   }
