@@ -10,6 +10,7 @@ import { currentEntry } from "@/lib/premium-entry/state";
 import { PREMIUM_INBOX_PATH } from "@/lib/premiumPaths";
 import { CONSOLE_BASE } from "@/pages/console/menu";
 import { useConsoleMeQuery } from "@/pages/console/useConsoleMe";
+import { useIdleLogout } from "@/pages/console/useIdleLogout";
 import { usePremiumAccess, useRequestConsult } from "@/premium/api";
 import Footer from "@/premium/Footer";
 import Header from "@/premium/Header";
@@ -127,6 +128,8 @@ function Loading() {
 
 // console 판정은 컨설턴트와 관리자가 같아 console/me 로 가른다. 나머지 상태는 콘솔의 문이 다룬다.
 function ConsultantPage() {
+  // 전에는 컨설턴트가 늘 콘솔에서 시작했다. 첫 화면에서도 유휴 로그아웃을 지킨다.
+  useIdleLogout();
   const { data, isPending } = useConsoleMeQuery();
   if (isPending) return <Loading />;
   const consultant =

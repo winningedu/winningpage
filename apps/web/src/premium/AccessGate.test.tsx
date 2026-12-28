@@ -9,13 +9,20 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ signedIn: true }));
-const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  get: vi.fn(),
+  post: vi.fn(),
+  signOut: vi.fn(async () => ({ error: null })),
+}));
 
 vi.mock("@/context/AuthProvider", () => ({
   useAuth: () => ({
     session: state.signedIn ? { user: { id: "u1" } } : null,
     isReady: true,
   }),
+}));
+vi.mock("@/lib/supabase", () => ({
+  supabase: { auth: { signOut: mocks.signOut } },
 }));
 vi.mock("@/premium/Header", () => ({ default: () => <header>헤더</header> }));
 vi.mock("@/premium/Footer", () => ({ default: () => null }));
@@ -36,6 +43,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => {
 import { ApiError } from "@/lib/http/client";
 import { ENTRY_A } from "@/lib/premium-entry/entry.testkit";
 import { adminMe, homeroomMe } from "@/pages/console/testUtils";
+import { IDLE_LOGOUT_MS } from "@/pages/console/useIdleLogout";
 import AccessGate from "@/premium/AccessGate";
 import Notifications from "@/premium/Notifications";
 
@@ -297,6 +305,18 @@ describe("컨설턴트의 첫 화면", () => {
     await vi.waitFor(() => expect(paths()).toContain("console/me"));
     expect(screen.getByText("불러오는 중이에요")).toBeInTheDocument();
     expect(screen.queryByText("서비스 화면")).not.toBeInTheDocument();
+  });
+
+  it("컨설턴트의 홈에서도 30분 동안 입력이 없으면 로그아웃한다", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    localStorage.clear();
+    consoleUser(homeroomMe);
+    renderAt("/");
+    await screen.findByText("서비스 화면");
+    expect(mocks.signOut).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(IDLE_LOGOUT_MS));
+    expect(mocks.signOut).toHaveBeenCalledWith({ scope: "local" });
+    vi.useRealTimers();
   });
 
   it("학생 계정에 들어간 컨설턴트는 / 에서 콘솔로 가고 console/me 를 읽지 않는다", async () => {
