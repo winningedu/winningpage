@@ -3,9 +3,7 @@
 export type { ServiceDetail } from "@winning/shared/console/coaching/service.js";
 export type { PickerStudent } from "@winning/shared/console/coaching/students.js";
 export type {
-  Axis,
   Coaching,
-  ServiceCard,
   ServiceKey,
   Signal,
   Target,
