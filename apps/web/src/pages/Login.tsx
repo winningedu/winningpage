@@ -66,7 +66,13 @@ async function postServerLogin(credentials: {
 export default function Login() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const redirectTo = safeRedirect(params.get("redirect"));
+  // 프리미엄은 선생님도 첫 화면이 홈이다. 컨설턴트 단추가 붙인 /teacher 는 요청이 없는 것으로 본다.
+  const rawRedirect = params.get("redirect");
+  const redirect =
+    site.features.premiumSite && safeRedirect(rawRedirect) === TEACHER_HOME_PATH
+      ? null
+      : rawRedirect;
+  const redirectTo = safeRedirect(redirect);
   // 가입 오픈 여부(app_settings.signup_enabled) — false/로딩 중(null)이면
   // 회원가입 안내 문단을 숨긴다(Header.tsx와 동일 원칙).
   const signupEnabled = useSignupEnabled();
@@ -119,7 +125,7 @@ export default function Login() {
         navigate(FIRST_PASSWORD_PATH, { replace: true });
         return;
       }
-      if (result.isTeacher) {
+      if (result.isTeacher && !site.features.premiumSite) {
         // 교사는 교사 콘솔 안으로 가는 redirect 만 따르고, 그 외에는 콘솔 첫 화면으로 보낸다.
         const insideConsole =
           redirectTo === TEACHER_HOME_PATH ||
@@ -259,7 +265,7 @@ export default function Login() {
       </div>
       <KakaoLoginButton
         intent="login"
-        redirect={params.get("redirect")}
+        redirect={redirect}
         onEmailSignup={() => navigate("/signup")}
       />
 

@@ -80,6 +80,7 @@ function renderLogin(entry = "/login") {
       <MemoryRouter initialEntries={[entry]}>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/" element={<p>첫 화면</p>} />
           <Route
             path="/teacher/first-password"
             element={<p>첫 비밀번호 설정 화면</p>}
@@ -529,6 +530,42 @@ describe("프리미엄 로그인 랜딩(COM-001, COM-008, COM-016)", () => {
     await waitFor(() =>
       expect(mockReplace).toHaveBeenCalledWith("/info/column"),
     );
+  });
+
+  it.each([
+    ["/login", "/"],
+    ["/login?redirect=%2Fteacher", "/"],
+    ["/login?redirect=%2Fteacher%2Fstudents", "/teacher/students"],
+    ["/login?redirect=%2Finfo%2Fcolumn", "/info/column"],
+  ])("선생님이 %s 에서 로그인하면 %s 로 간다", async (entry, to) => {
+    mockPost.mockResolvedValue({ ...OK_BODY, isTeacher: true });
+    renderLogin(entry);
+
+    await screen.findByRole("button", { name: "로그인" });
+    fillAndSubmit();
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(to));
+  });
+
+  it("이미 로그인한 사람은 컨설턴트 단추의 주소로 와도 첫 화면으로 간다", async () => {
+    mockGetSession.mockResolvedValue({
+      data: { session: { user: { id: "u1" } } },
+    });
+    renderLogin("/login?redirect=%2Fteacher");
+
+    expect(await screen.findByText("첫 화면")).toBeInTheDocument();
+  });
+
+  it("카카오 로그인에도 컨설턴트 단추의 주소를 넘기지 않는다", async () => {
+    mockPost.mockResolvedValue({ authorizeUrl: "https://kauth.example/go" });
+    renderLogin("/login?redirect=%2Fteacher");
+
+    fireEvent.click(await screen.findByRole("button", { name: /카카오/ }));
+
+    await waitFor(() => expect(mockAssign).toHaveBeenCalled());
+    expect(
+      JSON.parse(sessionStorage.getItem("kakao-return") ?? "{}").redirect,
+    ).toBeNull();
   });
 
   it("사이트 이름으로 인사한다", async () => {
