@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   print: vi.fn(),
   build: vi.fn(),
   stored: vi.fn(),
+  target: vi.fn(),
 }));
 
 vi.mock("@/lib/selfeval/api", () => ({
@@ -24,11 +25,13 @@ vi.mock("react-to-print", () => ({
       documentTitle: string;
       contentRef: { current: HTMLElement | null };
     }) =>
-    () =>
+    () => {
+      mocks.target(options.contentRef.current);
       mocks.print(
         options.documentTitle,
         options.contentRef.current?.textContent,
-      ),
+      );
+    },
 }));
 vi.mock("@/context/ToastContext", () => ({
   useToast: () => ({ error: vi.fn() }),
@@ -144,6 +147,7 @@ beforeEach(() => {
   mocks.print.mockReset();
   mocks.build.mockReset();
   mocks.stored.mockReset();
+  mocks.target.mockReset();
   mocks.get
     .mockReset()
     .mockImplementation((url: string) =>
@@ -229,6 +233,21 @@ describe("프리미엄 리포트 화면", () => {
       "성장설계_리포트_생명과학 탐구",
       expect.stringContaining("김하나"),
     );
+  });
+
+  // 화면의 흰 카드가 인쇄 대상 안에 들면 PDF 모양이 바뀐다.
+  it.each([
+    ["performance", performance(), true],
+    ["growth", growth(), false],
+  ])("%s 리포트의 인쇄 대상 밖 흰 카드 여부", async (service, data, carded) => {
+    view = data;
+    renderScreen(`/premium/my/reports/${service}/r1`);
+
+    fireEvent.click(await screen.findByRole("button", { name: "PDF 저장" }));
+
+    const [printed] = mocks.target.mock.lastCall as [HTMLElement];
+    expect(printed.closest(".bg-white") !== null).toBe(carded);
+    expect(printed).not.toHaveClass("bg-white");
   });
 
   // 학생 화면의 표지와 같은 제목, 학생 이름, 학년, 날짜다.
