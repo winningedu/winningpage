@@ -219,13 +219,19 @@ async function loadCoaching(
   admin: SupabaseClient,
   { studentId, viewerZone }: OverviewRequest,
   grade: string | null,
-): Promise<OverviewCoaching> {
+): Promise<OverviewCoaching | undefined> {
   if (!viewerZone) throw new TimeZoneRequiredError();
-  const usage = await loadServiceUsage(admin, [studentId]);
+  const [usage, zones] = await Promise.all([
+    loadServiceUsage(admin, [studentId]),
+    loadStudentZones(admin, [studentId]),
+  ]);
+  const used = usage.get(studentId) ?? [];
+  // 목표관리의 주간 창은 학생 시간대로 자른다. 모르면 코칭만 빼고 표는 그대로 준다.
+  if (used.includes("goal") && !zones.has(studentId)) return undefined;
   const { axesResult, competencies, text } = await buildCoaching(
     admin,
     studentId,
-    usage.get(studentId) ?? [],
+    used,
     grade,
     viewerZone,
   );

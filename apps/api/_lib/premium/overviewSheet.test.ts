@@ -564,4 +564,13 @@ describe("buildOverviewSheet", () => {
       expect(body).not.toContain("2026-09-16T03:00:00.000Z");
     },
   );
+
+  test("목표관리를 쓰는 학생의 시간대를 모르면 표는 주고 코칭만 뺀다", async () => {
+    tables.profiles = [{ id: "s1", name: "김하늘", username: "sky01" }];
+
+    const sheet = await build({ kind: "student" });
+
+    expect(sheet.studyTime).toBeNull();
+    expect(sheet).not.toHaveProperty("coaching");
+  });
 });
