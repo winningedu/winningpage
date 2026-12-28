@@ -1,9 +1,11 @@
 import { queryOptions } from "@tanstack/react-query";
+import { GROWTH_ERROR } from "@winning/shared/growth/contract.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import { fetchChildReportDetail, fetchChildReports } from "@/lib/growth/api";
 import { GrowthApiError } from "@/lib/growth/queries";
 
 // 학부모 열람 쿼리. queryKey 에 학부모 userId 와 childId 를 모두 넣는다(계정 전환 시 캐시 오염 방지).
-// 서버가 연결 여부를 다시 확인하므로(403 NOT_LINKED) 실패는 GrowthApiError 로 던져 화면이 분기한다.
+// 서버가 연결 여부를 다시 확인하므로(403 NOT_LINKED, 동의가 없으면 403 FORBIDDEN) 실패는 GrowthApiError 로 던져 화면이 분기한다.
 
 export function childReportsQuery(
   userId: string | null,
@@ -54,8 +56,17 @@ export function isNotLinked(error: unknown): boolean {
   return (
     error instanceof GrowthApiError &&
     error.result.kind === "error" &&
-    error.result.status === 403
+    error.result.code === GROWTH_ERROR.NOT_LINKED
   );
+}
+
+/** 연결은 되어 있지만 볼 수 없는 리포트(동의 구간 밖)면 서버가 준 문구. */
+export function forbiddenMessage(error: unknown): string | null {
+  return error instanceof GrowthApiError &&
+    error.result.kind === "error" &&
+    error.result.code === PROBLEM_CODE.FORBIDDEN
+    ? error.result.message
+    : null;
 }
 
 export function isNotFound(error: unknown): boolean {

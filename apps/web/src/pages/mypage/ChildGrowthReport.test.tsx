@@ -194,6 +194,23 @@ describe("ChildGrowthReport", () => {
     expect(await screen.findByText("리포트를 찾을 수 없어요.")).toBeVisible();
   });
 
+  it("연결은 있는데 열람 동의가 없는 403 은 서버의 문구로 볼 수 없다고 알린다", async () => {
+    fetchDetailMock.mockResolvedValue({
+      kind: "error",
+      status: 403,
+      code: "FORBIDDEN",
+      message: "이 리포트는 학부모에게 공개되지 않아요.",
+    });
+    renderPage();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "이 리포트는 학부모에게 공개되지 않아요.",
+    );
+    expect(screen.queryByText("연결된 자녀가 아니에요.")).toBeNull();
+    expect(screen.queryByRole("button", { name: "다시 시도" })).toBeNull();
+    expect(screen.getByRole("link", { name: /목록으로/ })).toBeVisible();
+  });
+
   it("그 밖의 오류는 다시 시도 버튼을 보여준다", async () => {
     fetchDetailMock.mockResolvedValue({
       kind: "error",
