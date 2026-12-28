@@ -17,6 +17,7 @@ import {
   PWNED_PASSWORD_MESSAGE,
 } from "@/lib/pwnedPassword";
 import { supabase } from "@/lib/supabase";
+import { afterFirstPasswordPath } from "@/pages/console/ConsoleGate";
 import {
   isPasswordRuleCode,
   PASSWORD_MISMATCH_ERROR,
@@ -46,7 +47,7 @@ export default function FirstPasswordPage() {
   // me 를 다시 읽어 임시 비밀번호 상태가 풀린 것을 가드가 알게 한 뒤 이동한다.
   const leave = async () => {
     await reload();
-    navigate("/teacher", { replace: true });
+    navigate(afterFirstPasswordPath(), { replace: true });
   };
 
   const setPassword = useMutation({
