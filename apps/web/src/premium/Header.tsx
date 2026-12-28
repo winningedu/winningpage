@@ -103,7 +103,7 @@ export default function Header() {
                 align="end"
                 className="flex min-w-40 flex-col items-stretch gap-2"
               >
-                {profile?.name && (
+                {profile?.name && !currentEntry() && (
                   <Link
                     to="/mypage"
                     onClick={() => setMenuOpen(false)}

@@ -180,4 +180,15 @@ describe("학생 계정 진입 중의 프리미엄 헤더", () => {
     expect(screen.queryByRole("link", { name: "알림함" })).toBeNull();
     expect(screen.getByRole("button", { name: "로그아웃" })).toBeTruthy();
   });
+
+  it("'내 메뉴'에도 이름이 없고 로그아웃만 있다", async () => {
+    state.signedIn = true;
+    state.profile = { name: "박담임", member_type: "teacher", role: "user" };
+    sessionStorage.setItem("premium-entry", JSON.stringify(ENTRY_A));
+    renderHeader();
+    const menu = await openMenu();
+
+    expect(menu.queryByRole("link")).toBeNull();
+    expect(menu.getByRole("button", { name: "로그아웃" })).toBeTruthy();
+  });
 });
