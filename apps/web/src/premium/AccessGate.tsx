@@ -18,13 +18,8 @@ import Header from "@/premium/Header";
 // 판정 없이 여는 경로: 로그인과 비밀번호 찾기, 약관, 환불 규정, 콘솔(콘솔의 문이 따로 본다).
 const OPEN = ["/login/*", "/terms/*", "/refund/*", "/privacy/*", "/teacher/*"];
 
-// 학생과 학부모가 직접 쓰지 않는 3종(MTR-001). 완료한 리포트를 여는 주소는 남긴다.
+// 학생과 학부모가 직접 쓰지 않는 3종(MTR-001). 완료한 리포트는 MY서비스의 리포트 화면이 연다.
 const MENTOR_APPS = Object.values(SERVICE_PATHS);
-const MENTOR_REPORTS = [
-  "/app/performance/reports/*",
-  "/app/selfeval/s/:sessionId/report",
-  "/app/inquiry/reports/*",
-];
 
 // 학생 계정에 들어가지 않은 컨설턴트에게도 여는 화면. 12칸 홈과 게시판이다.
 const CONSULTANT_PATHS = [
@@ -170,9 +165,9 @@ export default function AccessGate() {
   switch (data.status) {
     case "member": {
       // 학생 계정에 들어간 컨설턴트는 console 판정이라 여기 오지 않는다.
-      const mentorOnly =
-        MENTOR_APPS.some((app) => matchPath(`${app}/*`, pathname)) &&
-        !MENTOR_REPORTS.some((report) => matchPath(report, pathname));
+      const mentorOnly = MENTOR_APPS.some((app) =>
+        matchPath(`${app}/*`, pathname),
+      );
       return mentorOnly ? <MentorNotice /> : <Outlet />;
     }
     case "console": {

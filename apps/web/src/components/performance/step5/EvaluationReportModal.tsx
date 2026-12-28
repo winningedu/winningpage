@@ -3,7 +3,10 @@ import PerformanceReportSurface from "@/components/performance/report/Performanc
 import ReportModalShell, {
   REPORT_MODAL_FOOTER_BUTTON,
 } from "@/components/performance/report/ReportModalShell";
-import { buildPerformanceReportFileName } from "@/components/performance/report/reportFileName";
+import {
+  buildPerformanceReportFileName,
+  PERFORMANCE_REPORT_NAMES,
+} from "@/components/performance/report/reportFileName";
 import SectionedReportView, {
   getVisibleSections,
 } from "@/components/performance/report/SectionedReportView";
@@ -66,16 +69,8 @@ interface EvaluationReportModalProps {
 //     없어 눌러도 갈 곳이 없다. 그 화면이 생기면 그때 배선한다.
 // 두 라벨 모두 시안 원문이며, **고른 것은 문구가 아니라 조합·위계**다.
 
-/**
- * §5.16 헤더 — 시안 실측 표에 제목/부제 문구 원문이 없다(§5.13과 같은 누락). 제안이며
- * `DesignReportModal`의 `통합 설계 리포트`와 같은 형식(리포트 종류 1줄 + 주제 부제)을 쓴다.
- */
-const MODAL_TITLE = "평가 리포트";
 const PRINT_LABEL = "PDF로 저장 / 인쇄";
 const NEXT_LABEL = "다음 단계 선택하기";
-/** PDF 파일명의 "리포트이름" 조각(QA 행354, `reportFileName.ts`). `DesignReportModal`과
- * 같은 관례 — 고객 요청 원문 "평가리포트"를 그대로 쓴다. */
-const REPORT_FILE_NAME_LABEL = "평가리포트";
 
 /**
  * 점수 카드 라벨 2종. 서버 `EVALUATION_SCORE_CARD_LABELS`(prompts.js)와 같은 문자열이며,
@@ -109,12 +104,12 @@ export default function EvaluationReportModal({
   return (
     <ReportModalShell
       open={isOpen}
-      title={MODAL_TITLE}
+      title={PERFORMANCE_REPORT_NAMES.result.title}
       {...(topicTitle !== undefined ? { subtitle: topicTitle } : {})}
       documentTitle={buildPerformanceReportFileName({
         topicTitle,
         studentName,
-        reportName: REPORT_FILE_NAME_LABEL,
+        reportName: PERFORMANCE_REPORT_NAMES.result.fileLabel,
       })}
       scrollLabel="평가 리포트 본문"
       {...(studentName !== undefined ? { studentName } : {})}

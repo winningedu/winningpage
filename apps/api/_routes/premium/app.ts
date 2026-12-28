@@ -9,6 +9,7 @@ import { materials } from "#api/_routes/premium/materials.js";
 import { myServices } from "#api/_routes/premium/my-services.js";
 import { notifications } from "#api/_routes/premium/notifications.js";
 import { overview } from "#api/_routes/premium/overview.js";
+import { report } from "#api/_routes/premium/report.js";
 
 export const premium = userFactory
   .createApp()
@@ -18,4 +19,5 @@ export const premium = userFactory
   .route("/materials", materials)
   .route("/my-services", myServices)
   .route("/notifications", notifications)
-  .route("/overview", overview);
+  .route("/overview", overview)
+  .route("/report", report);

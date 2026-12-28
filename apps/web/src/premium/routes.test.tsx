@@ -146,13 +146,38 @@ describe("프리미엄 홈과 게시판 라우트", () => {
       const { reportPath } = await import("@/premium/reportPath");
       const report = { service, id: "r1", completedAt: "" } as PremiumReport;
       for (const parentOfId of [undefined, "c1"]) {
-        const path = reportPath(report, parentOfId);
-        if (path === null) continue;
+        // 주소의 물음표 뒤는 라우트를 고르지 않는다.
+        const [path = ""] = reportPath(report, parentOfId).split("?");
         expect(matched(path), path).toBeDefined();
         expect(matched(path)?.path, path).not.toBe("*");
       }
     },
   );
+
+  it("리포트 화면은 사이트 머리글 아래에 있고 서비스 옆 메뉴를 거치지 않는다", async () => {
+    const { default: Report } = await import("@/premium/Report");
+    const { default: SiteLayout } = await import("@/components/SiteLayout");
+    const { default: GoalAppLayout } = await import(
+      "@/components/goal/GoalAppLayout"
+    );
+    const { requireGoalAccessMiddleware, requireGoalOnboardingDoneMiddleware } =
+      await import("@/lib/routeMiddleware");
+    const chain = (path: string) =>
+      matchRoutes(app.routes, path)?.map((m) => m.route) ?? [];
+
+    const stored = chain("/premium/my/reports/growth/g1");
+    expect(stored.at(-1)?.Component).toBe(Report);
+    for (const route of [stored, chain("/premium/my/reports/goal")]) {
+      expect(route.some((r) => r.Component === SiteLayout)).toBe(true);
+      expect(route.some((r) => r.Component === GoalAppLayout)).toBe(false);
+    }
+    expect(
+      chain("/premium/my/reports/goal").flatMap((r) => r.middleware ?? []),
+    ).toEqual([
+      requireGoalAccessMiddleware,
+      requireGoalOnboardingDoneMiddleware,
+    ]);
+  });
 
   it("교육칼럼 목록과 글은 기존 화면이 열린다(BRD-001, BRD-002)", () => {
     const paths_ = ["/info/column", "/info/column/list", "/info/column/:id"];

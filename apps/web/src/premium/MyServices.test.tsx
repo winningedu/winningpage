@@ -142,7 +142,7 @@ describe("프리미엄 MY서비스", () => {
     ).toHaveAttribute("href", "/learning-diagnosis/report/d2");
     expect(
       (await row("수행평가")).getByRole("link", { name: "보기" }),
-    ).toHaveAttribute("href", "/app/performance/reports/p1");
+    ).toHaveAttribute("href", "/premium/my/reports/performance/p1");
   });
 
   it("이용 기간과, 보기가 있는 서비스 수와 같은 결과리포트 수를 보인다(MY-003)", async () => {
@@ -237,18 +237,51 @@ describe("프리미엄 MY서비스", () => {
     );
   });
 
-  it("학부모의 보기는 자녀 리포트 화면을 열고, 화면이 없는 서비스는 학생 계정을 안내한다", async () => {
+  it("학부모의 보기는 학습진단과 목표관리는 자녀 화면, 나머지는 리포트 화면을 연다", async () => {
     state.memberType = "parent";
+    mine = data({
+      reports: [
+        report("diagnosis", "d2"),
+        report("goal", null),
+        report("growth", "g1"),
+        report("performance", "p1"),
+        report("selfeval", "e1"),
+        report("inquiry", "i1"),
+      ],
+    });
+    renderScreen();
+    const hrefs = [];
+    for (const name of [
+      "학습진단",
+      "목표관리",
+      "성장설계",
+      "수행평가",
+      "자기평가",
+      "심화탐구",
+    ]) {
+      hrefs.push(
+        (await row(name))
+          .getByRole("link", { name: "보기" })
+          .getAttribute("href"),
+      );
+    }
+    expect(hrefs).toEqual([
+      "/mypage/children/child-1/report/diagnosis/d2",
+      "/mypage/children/child-1/report",
+      "/premium/my/reports/growth/g1?studentId=child-1",
+      "/premium/my/reports/performance/p1?studentId=child-1",
+      "/premium/my/reports/selfeval/e1?studentId=child-1",
+      "/premium/my/reports/inquiry/i1?studentId=child-1",
+    ]);
+    expect(screen.queryByText("학생 계정에서 볼 수 있어요")).toBeNull();
+  });
+
+  it("학생의 목표관리 보기는 옆 메뉴 없는 리포트 화면을 연다", async () => {
+    mine = data({ reports: [report("goal", null)] });
     renderScreen();
     expect(
-      (await row("학습진단")).getByRole("link", { name: "보기" }),
-    ).toHaveAttribute("href", "/mypage/children/child-1/report/diagnosis/d2");
-    expect(await cells("수행평가")).toEqual([
-      "완료",
-      "완료",
-      "학생 계정에서 볼 수 있어요",
-    ]);
-    expect(screen.getByText("2 / 6")).toBeVisible();
+      (await row("목표관리")).getByRole("link", { name: "보기" }),
+    ).toHaveAttribute("href", "/premium/my/reports/goal");
   });
 
   it("선택 동의가 없는 학부모에게는 표 대신 안내 한 줄과 이용 기간만 보인다", async () => {
@@ -406,7 +439,7 @@ describe("리포트 이력(MY-005)", () => {
         within(item).getByRole("link").getAttribute("href"),
       ]),
     ).toEqual([
-      ["수행평가2026. 3. 3.보기", "/app/performance/reports/p1"],
+      ["수행평가2026. 3. 3.보기", "/premium/my/reports/performance/p1"],
       ["학습진단2026. 3. 2.보기", "/learning-diagnosis/report/d2"],
       ["학습진단2026. 3. 1.보기", "/learning-diagnosis/report/d1"],
     ]);
@@ -432,14 +465,13 @@ describe("리포트 이력(MY-005)", () => {
     expect((await history()).getAllByRole("listitem")).toHaveLength(3);
   });
 
-  it("학부모에게 화면이 없는 서비스의 이력은 학생 계정을 안내한다", async () => {
+  it("학부모의 이력도 그 자녀의 리포트 화면을 연다", async () => {
     state.memberType = "parent";
     renderScreen();
     const items = (await history()).getAllByRole("listitem");
-    expect(items[0]).toHaveTextContent("학생 계정에서 볼 수 있어요");
-    expect(within(items[1] as HTMLElement).getByRole("link")).toHaveAttribute(
+    expect(within(items[0] as HTMLElement).getByRole("link")).toHaveAttribute(
       "href",
-      "/mypage/children/child-1/report/diagnosis/d2",
+      "/premium/my/reports/performance/p1?studentId=child-1",
     );
   });
 
