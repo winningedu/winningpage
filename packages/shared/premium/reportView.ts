@@ -9,6 +9,9 @@ import {
 } from "#shared/console/coaching/report.js";
 
 export type PremiumReportView = z.output<typeof premiumReportViewSchema>;
+export type PremiumReportViewService = z.output<
+  typeof premiumReportViewServiceSchema
+>;
 
 /** 자기평가 리포트는 학생이 처음 열 때 만든다. 아직 없을 때의 404 code 다. */
 export const PREMIUM_REPORT_NOT_BUILT = "PREMIUM_REPORT_NOT_BUILT";

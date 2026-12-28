@@ -1,0 +1,262 @@
+import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const state = vi.hoisted(() => ({ memberType: "student" }));
+const mocks = vi.hoisted(() => ({ get: vi.fn(), print: vi.fn() }));
+
+// 인쇄에 넘긴 파일 이름과 그 순간 인쇄 대상의 글을 남긴다.
+vi.mock("react-to-print", () => ({
+  useReactToPrint:
+    (options: {
+      documentTitle: string;
+      contentRef: { current: HTMLElement | null };
+    }) =>
+    () =>
+      mocks.print(
+        options.documentTitle,
+        options.contentRef.current?.textContent,
+      ),
+}));
+vi.mock("@/context/ToastContext", () => ({
+  useToast: () => ({ error: vi.fn() }),
+}));
+
+vi.mock("@/context/AuthProvider", () => ({
+  useAuth: () => ({ session: { user: { id: "u1" } }, isReady: true }),
+}));
+vi.mock("@/lib/mypage/hooks", () => ({
+  useMyProfile: () => ({
+    data: { role: "user", member_type: state.memberType, name: "" },
+    isError: false,
+  }),
+}));
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: {
+    get: (...args: unknown[]) => ({
+      json: async (schema: { parse: (value: unknown) => unknown }) =>
+        schema.parse(await mocks.get(...args)),
+    }),
+  },
+}));
+
+import { ApiError } from "@/lib/http/client";
+import Report from "@/premium/Report";
+
+const performance = (patch: object = {}) => ({
+  service: "performance",
+  title: "수행평가 리포트",
+  studentName: "김하나",
+  design: {
+    sections: [{ id: "a", label: "주제", text: "설계한 광합성 탐구" }],
+  },
+  evaluation: {
+    score: 80,
+    summary: "결과 종합 의견",
+    sections: [{ id: "b", label: "보완할 점", text: "근거를 더 쓰세요" }],
+  },
+  ...patch,
+});
+
+const growth = (patch: object = {}) => ({
+  service: "growth",
+  title: "성장설계 리포트",
+  studentName: "김하나",
+  report: {
+    narrative: null,
+    overview: [],
+    sections: [],
+    omitted: null,
+    excludedSectionIds: [],
+  },
+  ...patch,
+});
+
+let view: unknown;
+
+function renderScreen(url: string) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[url]}>
+        <Routes>
+          <Route path="/premium/my/reports/:service/:id" element={<Report />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  return client;
+}
+
+const fail = (status: number, code: string, detail = "서버 문구") =>
+  mocks.get.mockImplementation((url: string) => {
+    if (url === "premium/children") {
+      return { children: [{ id: "child-1", name: "첫째" }] };
+    }
+    throw new ApiError({ status, code, detail });
+  });
+
+beforeEach(() => {
+  state.memberType = "student";
+  view = performance();
+  mocks.print.mockReset();
+  mocks.get
+    .mockReset()
+    .mockImplementation((url: string) =>
+      url === "premium/children"
+        ? { children: [{ id: "child-1", name: "첫째" }] }
+        : view,
+    );
+});
+
+describe("프리미엄 리포트 화면", () => {
+  it("MY서비스로 돌아가는 링크, 제목, PDF 저장과 결과 리포트만 보인다", async () => {
+    renderScreen("/premium/my/reports/performance/p1");
+
+    expect(await screen.findByText("결과 종합 의견")).toBeVisible();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "수행평가 리포트" }),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "MY서비스로" })).toHaveAttribute(
+      "href",
+      "/premium/my",
+    );
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "PDF 저장",
+    ]);
+    expect(screen.queryByText("설계한 광합성 탐구")).toBeNull();
+    expect(mocks.get).toHaveBeenCalledWith(
+      "premium/report?service=performance&id=p1",
+      expect.anything(),
+    );
+  });
+
+  it("설계 리포트 탭을 고르면 설계를 보인다", async () => {
+    renderScreen("/premium/my/reports/performance/p1");
+
+    fireEvent.click(await screen.findByRole("tab", { name: "설계 리포트" }));
+
+    expect(
+      within(screen.getByRole("tabpanel")).getByText("설계한 광합성 탐구"),
+    ).toBeVisible();
+    expect(screen.queryByText("결과 종합 의견")).toBeNull();
+  });
+
+  it("PDF 저장은 지금 고른 탭의 리포트를 표지와 함께 인쇄한다", async () => {
+    renderScreen("/premium/my/reports/performance/p1");
+    await screen.findByText("결과 종합 의견");
+
+    fireEvent.click(screen.getByRole("button", { name: "PDF 저장" }));
+    fireEvent.click(screen.getByRole("tab", { name: "설계 리포트" }));
+    fireEvent.click(screen.getByRole("button", { name: "PDF 저장" }));
+
+    const printed = (at: number) => mocks.print.mock.calls[at] ?? [];
+    const [resultName, result] = printed(0);
+    const [designName, design] = printed(1);
+    expect([resultName, designName]).toEqual([
+      "김하나_평가리포트",
+      "김하나_구성설계리포트",
+    ]);
+    expect(result).toContain("평가 리포트");
+    expect(result).toContain("김하나");
+    expect(result).toContain("결과 종합 의견");
+    expect(result).not.toContain("설계한 광합성 탐구");
+    expect(design).toContain("통합 설계 리포트");
+    expect(design).toContain("설계한 광합성 탐구");
+    expect(design).not.toContain("결과 종합 의견");
+  });
+
+  it("성장설계의 PDF 파일 이름은 학생 화면과 같은 규칙이다", async () => {
+    view = growth({
+      report: {
+        narrative: { theme: "생명과학 탐구", subthemes: null, stage: "탐색" },
+        overview: [],
+        sections: [],
+        omitted: null,
+        excludedSectionIds: [],
+      },
+    });
+    renderScreen("/premium/my/reports/growth/g1");
+
+    fireEvent.click(await screen.findByRole("button", { name: "PDF 저장" }));
+
+    expect(mocks.print).toHaveBeenCalledWith(
+      "성장설계_리포트_생명과학 탐구",
+      expect.stringContaining("김하나"),
+    );
+  });
+
+  it("한쪽만 있으면 탭 없이 그것만 보인다", async () => {
+    view = performance({ evaluation: null });
+    renderScreen("/premium/my/reports/performance/p1");
+
+    expect(await screen.findByText("설계한 광합성 탐구")).toBeVisible();
+    expect(screen.queryByRole("tablist")).toBeNull();
+  });
+
+  it("학부모는 자녀 id 로 읽고 자녀의 MY서비스로 돌아간다", async () => {
+    state.memberType = "parent";
+    view = growth();
+    renderScreen("/premium/my/reports/growth/g1?studentId=child-1");
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "성장설계 리포트" }),
+    ).toBeVisible();
+    await vi.waitFor(() =>
+      expect(mocks.get).toHaveBeenCalledWith(
+        "premium/report?service=growth&id=g1&studentId=child-1",
+        expect.anything(),
+      ),
+    );
+    expect(screen.getByRole("link", { name: "MY서비스로" })).toHaveAttribute(
+      "href",
+      "/premium/my?studentId=child-1",
+    );
+  });
+
+  it("불러오는 동안 알린다", () => {
+    mocks.get.mockReturnValue(new Promise(() => {}));
+    renderScreen("/premium/my/reports/growth/g1");
+
+    expect(screen.getByText("불러오는 중이에요")).toBeVisible();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it.each([
+    [404, "NOT_FOUND", "리포트를 찾을 수 없어요"],
+    [403, "FORBIDDEN", "학습 기록은 학생의 선택 동의가 있을 때 볼 수 있어요"],
+    [403, "PREMIUM_ENDED", "서버 문구"],
+    [500, "INTERNAL", "리포트를 불러오지 못했어요."],
+  ])("%s %s 는 '%s' 를 보인다", async (status, code, message) => {
+    fail(status, code);
+    renderScreen("/premium/my/reports/growth/g1");
+
+    expect(await screen.findByText(message)).toBeVisible();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("모르는 서비스 주소는 서버를 부르지 않고 찾을 수 없다고 한다", async () => {
+    renderScreen("/premium/my/reports/diagnosis/d1");
+
+    expect(await screen.findByText("리포트를 찾을 수 없어요")).toBeVisible();
+    expect(mocks.get).not.toHaveBeenCalled();
+  });
+
+  it("학부모에게 아직 만들지 않은 자기평가 리포트는 학생이 열어야 한다고 알린다", async () => {
+    state.memberType = "parent";
+    fail(404, "PREMIUM_REPORT_NOT_BUILT");
+    renderScreen("/premium/my/reports/selfeval/e1?studentId=child-1");
+
+    expect(
+      await screen.findByText(
+        "아직 리포트가 준비되지 않았어요. 학생이 MY서비스에서 리포트를 한 번 열면 볼 수 있어요",
+      ),
+    ).toBeVisible();
+  });
+});
