@@ -55,7 +55,7 @@ export default function Header() {
           <>
             {isConsultant && (
               <Link to={CONSOLE_BASE} className={PRIMARY_CLASS}>
-                컨설턴트 화면
+                컨설턴트 관리
               </Link>
             )}
             {!currentEntry() && (

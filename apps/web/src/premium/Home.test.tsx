@@ -5,13 +5,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import board from "@/premium/art/board.svg";
 import Home from "@/premium/Home";
 
-const state = vi.hoisted(() => ({ signedIn: true }));
+const state = vi.hoisted(() => ({ signedIn: true, status: "member" }));
 
 vi.mock("@/context/AuthProvider", () => ({
   useAuth: () => ({
     session: state.signedIn ? { user: { id: "u1" } } : null,
     isReady: true,
   }),
+}));
+
+vi.mock("@/premium/api", () => ({
+  usePremiumAccess: () => ({ data: { status: state.status } }),
 }));
 
 function renderHome() {
@@ -32,6 +36,7 @@ const card = (title: string) =>
 
 beforeEach(() => {
   state.signedIn = true;
+  state.status = "member";
 });
 
 describe("프리미엄 홈", () => {
@@ -90,6 +95,26 @@ describe("프리미엄 홈", () => {
       expect(card(title)?.querySelector("a, button")).toBeNull();
     },
   );
+
+  it("컨설턴트는 게시판 칸만 눌린다", () => {
+    state.status = "console";
+    renderHome();
+    expect(
+      screen.getAllByRole("link").map((link) => link.getAttribute("href")),
+    ).toEqual(["/info/column"]);
+    expect(card("게시판")).not.toHaveTextContent("컨설턴트 관리에서 이용해요");
+    expect(screen.queryAllByText("컨설턴트 관리에서 이용해요")).toHaveLength(
+      10,
+    );
+    expect(card("실시간학습코칭")).toHaveTextContent("1월 중순에 열려요");
+    expect(titles()).toHaveLength(12);
+  });
+
+  it("학생에게는 컨설턴트 안내가 없다", () => {
+    renderHome();
+    expect(screen.queryByText("컨설턴트 관리에서 이용해요")).toBeNull();
+    expect(screen.getAllByRole("link")).toHaveLength(11);
+  });
 
   it("게시판 칸의 문구와 이미지는 고정이고 설정 단추가 없다(HOME-002)", () => {
     renderHome();
