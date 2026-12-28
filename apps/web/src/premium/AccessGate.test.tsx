@@ -35,6 +35,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => {
 
 import { ApiError } from "@/lib/http/client";
 import { ENTRY_A } from "@/lib/premium-entry/entry.testkit";
+import { adminMe, homeroomMe } from "@/pages/console/testUtils";
 import AccessGate from "@/premium/AccessGate";
 import Notifications from "@/premium/Notifications";
 
@@ -165,8 +166,8 @@ describe("프리미엄 이용 안내(COM-002, COM-009)", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("COM-002 프리미엄 기관의 선생님은 콘솔로 보낸다", async () => {
-    mocks.get.mockResolvedValue(verdict("console"));
+  it("COM-002 프리미엄 기관의 관리자는 콘솔로 보낸다", async () => {
+    consoleUser(adminMe);
     renderAt("/");
     expect(await screen.findByText("콘솔 화면")).toBeInTheDocument();
   });
@@ -177,6 +178,7 @@ describe("프리미엄 이용 안내(COM-002, COM-009)", () => {
     );
     renderAt("/premium/notifications");
     expect(await screen.findByText("받은 알림이 없어요")).toBeInTheDocument();
+    expect(paths()).not.toContain("console/me");
   });
 
   it("NOTI-007 학생 계정에 들어간 컨설턴트는 알림함 요청을 보내지 않는다", async () => {
@@ -233,6 +235,77 @@ describe("프리미엄 이용 안내(COM-002, COM-009)", () => {
     renderAt("/");
     expect(screen.getByText("서비스 화면")).toBeInTheDocument();
     expect(mocks.get).not.toHaveBeenCalled();
+  });
+});
+
+/** 컨설턴트 판정을 주고 console/me 는 인자로 받은 대로 답한다. */
+function consoleUser(me: unknown) {
+  mocks.get.mockImplementation(async (path: string) => {
+    if (path === "premium/access") return verdict("console");
+    if (me instanceof Error) throw me;
+    return me;
+  });
+}
+
+const paths = () => mocks.get.mock.calls.map(([path]) => path);
+
+describe("컨설턴트의 첫 화면", () => {
+  it.each(["/", "/info/column", "/info/column/list", "/info/column/7"])(
+    "컨설턴트는 %s 를 그대로 본다",
+    async (path) => {
+      consoleUser(homeroomMe);
+      renderAt(path);
+      expect(await screen.findByText("서비스 화면")).toBeInTheDocument();
+    },
+  );
+
+  it.each(["/app/goal", "/premium/my"])(
+    "컨설턴트가 %s 를 열면 console/me 없이 콘솔로 보낸다",
+    async (path) => {
+      consoleUser(homeroomMe);
+      renderAt(path);
+      expect(await screen.findByText("콘솔 화면")).toBeInTheDocument();
+      expect(paths()).toEqual(["premium/access"]);
+    },
+  );
+
+  it.each([
+    ["기관 관리자", adminMe],
+    ["임시 비밀번호", { ...homeroomMe, mustChangePassword: true }],
+    ["로그인 만료", new ApiError({ status: 401, code: "X", detail: "x" })],
+    [
+      "콘솔 권한 없음",
+      new ApiError({ status: 403, code: "NOT_CONSOLE", detail: "x" }),
+    ],
+    ["읽기 실패", new Error("down")],
+  ])("%s 이면 / 에서 콘솔로 보낸다", async (_name, me) => {
+    consoleUser(me);
+    renderAt("/");
+    expect(await screen.findByText("콘솔 화면")).toBeInTheDocument();
+    expect(screen.queryByText("서비스 화면")).not.toBeInTheDocument();
+  });
+
+  it("기관 관리자는 게시판 주소에서도 콘솔로 간다", async () => {
+    consoleUser(adminMe);
+    renderAt("/info/column");
+    expect(await screen.findByText("콘솔 화면")).toBeInTheDocument();
+  });
+
+  it("console/me 를 읽는 동안에는 불러오는 화면을 보인다", async () => {
+    consoleUser(new Promise(() => {}));
+    renderAt("/");
+    await vi.waitFor(() => expect(paths()).toContain("console/me"));
+    expect(screen.getByText("불러오는 중이에요")).toBeInTheDocument();
+    expect(screen.queryByText("서비스 화면")).not.toBeInTheDocument();
+  });
+
+  it("학생 계정에 들어간 컨설턴트는 / 에서 콘솔로 가고 console/me 를 읽지 않는다", async () => {
+    sessionStorage.setItem("premium-entry", JSON.stringify(ENTRY_A));
+    consoleUser(homeroomMe);
+    renderAt("/");
+    expect(await screen.findByText("콘솔 화면")).toBeInTheDocument();
+    expect(paths()).toEqual(["premium/access"]);
+    sessionStorage.clear();
   });
 });
 

@@ -9,6 +9,7 @@ import { SERVICE_PATHS } from "@/lib/premium-entry/actions";
 import { currentEntry } from "@/lib/premium-entry/state";
 import { PREMIUM_INBOX_PATH } from "@/lib/premiumPaths";
 import { CONSOLE_BASE } from "@/pages/console/menu";
+import { useConsoleMeQuery } from "@/pages/console/useConsoleMe";
 import { usePremiumAccess, useRequestConsult } from "@/premium/api";
 import Footer from "@/premium/Footer";
 import Header from "@/premium/Header";
@@ -22,6 +23,14 @@ const MENTOR_REPORTS = [
   "/app/performance/reports/*",
   "/app/selfeval/s/:sessionId/report",
   "/app/inquiry/reports/*",
+];
+
+// 학생 계정에 들어가지 않은 컨설턴트에게도 여는 화면. 12칸 홈과 게시판이다.
+const CONSULTANT_PATHS = [
+  "/",
+  "/info/column",
+  "/info/column/list",
+  "/info/column/:id",
 ];
 
 const BUTTON_CLASS =
@@ -108,6 +117,25 @@ function MentorNotice() {
   );
 }
 
+function Loading() {
+  return (
+    <Screen>
+      <p className={TEXT_CLASS}>불러오는 중이에요</p>
+    </Screen>
+  );
+}
+
+// console 판정은 컨설턴트와 관리자가 같아 console/me 로 가른다. 나머지 상태는 콘솔의 문이 다룬다.
+function ConsultantPage() {
+  const { data, isPending } = useConsoleMeQuery();
+  if (isPending) return <Loading />;
+  const consultant =
+    data?.state === "ok" &&
+    data.me.kind === "homeroom" &&
+    !data.me.mustChangePassword;
+  return consultant ? <Outlet /> : <Navigate to={CONSOLE_BASE} replace />;
+}
+
 export default function AccessGate() {
   const { pathname } = useLocation();
   const { session, isReady } = useAuth();
@@ -134,13 +162,7 @@ export default function AccessGate() {
       </Screen>
     );
   }
-  if (!data) {
-    return (
-      <Screen>
-        <p className={TEXT_CLASS}>불러오는 중이에요</p>
-      </Screen>
-    );
-  }
+  if (!data) return <Loading />;
 
   switch (data.status) {
     case "member": {
@@ -154,6 +176,12 @@ export default function AccessGate() {
       // 컨설턴트도 자기 알림은 본다(NOTI-007).
       // 학생 계정에 들어간 컨설턴트는 들어간 서비스의 화면만 연다. 학생으로 처리할지는 서버가 정한다.
       const entry = currentEntry();
+      if (
+        !entry &&
+        CONSULTANT_PATHS.some((path) => matchPath(path, pathname))
+      ) {
+        return <ConsultantPage />;
+      }
       const allowed = entry
         ? `${SERVICE_PATHS[entry.service]}/*`
         : PREMIUM_INBOX_PATH;
