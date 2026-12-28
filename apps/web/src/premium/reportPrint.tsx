@@ -1,6 +1,8 @@
-// 프리미엄 리포트 화면의 PDF. 파일 이름과 인쇄에만 보이는 표지는 서비스마다 학생 화면의 규칙을 쓴다.
-// 자기평가서는 문서 안에 표지가 있다.
+// 프리미엄 리포트 화면의 PDF. 파일 이름과 인쇄에만 보이는 표지는 서비스마다 학생 화면과 같다.
+// 학생 화면은 수행평가 리포트 창, 성장설계 리포트, 자기평가서 리포트, 심화탐구 보관함 상세다. 자기평가서는 문서 안에 표지가 있다.
 
+import { formatGradeLabel } from "@winning/core/report/formatGradeLabel.js";
+import { browserTimeZone } from "@winning/core/time/zone.js";
 import type { ReportHalf } from "@winning/shared/console/coaching/report.js";
 import type { PremiumReportView } from "@winning/shared/premium/reportView.js";
 import { normalizeNarrative } from "@/components/growth/report/reportLogic";
@@ -8,9 +10,12 @@ import {
   buildPerformanceReportFileName,
   PERFORMANCE_REPORT_NAMES,
 } from "@/components/performance/report/reportFileName";
+import { formatCoverDate } from "@/components/report/formatCoverDate";
 import ReportCoverPage from "@/components/report/ReportCoverPage";
+import { archiveName } from "@/components/selfeval/archive/archiveLogic";
 import { site } from "@/config/site";
 import { buildGrowthPdfFileName } from "@/lib/growth/pdfFileName";
+import { pickGradeLabel } from "@/lib/growth/profile";
 import { buildInquiryPdfFileName } from "@/lib/inquiry/pdfFileName";
 import { buildSelfevalPdfFileName } from "@/lib/selfeval/pdfFileName";
 
@@ -27,62 +32,81 @@ export function reportPdfFileName({ data, half }: PrintProps): string {
       );
     case "performance":
       return buildPerformanceReportFileName({
+        topicTitle: data.topicTitle,
         studentName: data.studentName,
         reportName: PERFORMANCE_REPORT_NAMES[half].fileLabel,
       });
     case "selfeval":
-      return buildSelfevalPdfFileName(data.report.cover.subjectTitle);
+      return buildSelfevalPdfFileName(archiveName(data));
     case "inquiry":
-      return buildInquiryPdfFileName(
-        half === "design" ? "design" : "report",
-        data.design?.overview.topicTitle,
-      );
+      // 학생의 보관함 상세는 설계와 평가를 한 파일로 저장해 이름이 하나다.
+      return buildInquiryPdfFileName("report", data.topicTitle);
   }
 }
 
+const date = (iso: string | null) => formatCoverDate(iso, browserTimeZone());
+
 export function ReportPrintCover({ data, half }: PrintProps) {
-  const infoItems = [{ label: "학생명", value: data.studentName }];
+  const name = { label: "학생명", value: data.studentName };
   switch (data.service) {
-    case "growth":
+    case "growth": {
+      const grade = pickGradeLabel({ grade: data.gradeLabel });
       return (
         <ReportCoverPage
           kind="growth"
           title={`${site.brandName}\n성장설계 리포트`}
-          infoItems={infoItems}
+          infoItems={[
+            name,
+            { label: "학년", value: formatGradeLabel(grade) },
+            { label: "발행일", value: date(data.issuedAt) },
+          ]}
         />
       );
+    }
     case "performance": {
       const { title } = PERFORMANCE_REPORT_NAMES[half];
+      const topic = data.topicTitle?.trim();
+      const savedAt =
+        half === "design" ? data.designSavedAt : data.evaluationSavedAt;
       return (
         <>
           <div className="hidden print:block">
             <ReportCoverPage
               kind="performance"
-              title={`${site.brandName}\n${title}`}
-              infoItems={infoItems}
+              title={topic || `${site.brandName}\n${title}`}
+              infoItems={[
+                name,
+                { label: "학년", value: formatGradeLabel(data.gradeLabel) },
+                { label: "저장일", value: date(savedAt) },
+              ]}
             />
           </div>
-          {/* 수행평가 리포트 창의 인쇄물은 표지 다음 쪽이 제목과 구분선으로 시작한다. */}
-          <h2 className="hidden border-b border-performance-line pb-4.75 text-app-section font-semibold text-ink print:block">
-            {title}
-          </h2>
+          {/* 수행평가 리포트 창의 인쇄물은 표지 다음 쪽이 제목, 주제, 구분선으로 시작한다. */}
+          <div className="hidden flex-col gap-1 border-b border-performance-line pb-4.75 print:flex">
+            <h2 className="text-app-section font-semibold text-ink">{title}</h2>
+            {data.topicTitle && (
+              <p className="text-app-card-title font-medium text-ink-sub">
+                {data.topicTitle}
+              </p>
+            )}
+          </div>
         </>
       );
     }
-    case "inquiry": {
-      const fallback =
-        half === "design" ? "심화탐구 설계 리포트" : "심화탐구 기록";
+    case "inquiry":
       return (
         <ReportCoverPage
-          kind={half === "design" ? "inquiryDesign" : "inquiryRecord"}
+          kind="inquiryFinal"
           title={
-            data.design?.overview.topicTitle.trim() ||
-            `${site.brandName}\n${fallback}`
+            data.topicTitle?.trim() || `${site.brandName}\n최종 심화탐구 리포트`
           }
-          infoItems={infoItems}
+          infoItems={[
+            name,
+            { label: "학년", value: formatGradeLabel(data.gradeLabel) },
+            { label: "확정일", value: date(data.completedAt) },
+          ]}
         />
       );
-    }
     case "selfeval":
       return null;
   }

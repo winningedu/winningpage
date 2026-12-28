@@ -57,6 +57,7 @@ vi.mock("@/lib/http/client", async (importOriginal) => ({
   },
 }));
 
+import { makeDesign } from "@/components/inquiry/design/designFixture";
 import { SAMPLE_PAYLOAD } from "@/components/selfeval/report/testFixtures";
 import { ApiError } from "@/lib/http/client";
 import Report from "@/premium/Report";
@@ -65,6 +66,10 @@ const performance = (patch: object = {}) => ({
   service: "performance",
   title: "수행평가 리포트",
   studentName: "김하나",
+  gradeLabel: "고1",
+  topicTitle: "광합성 속도 탐구",
+  designSavedAt: "2026-03-01T03:00:00Z",
+  evaluationSavedAt: "2026-03-05T03:00:00Z",
   design: {
     sections: [{ id: "a", label: "주제", text: "설계한 광합성 탐구" }],
   },
@@ -80,6 +85,8 @@ const growth = (patch: object = {}) => ({
   service: "growth",
   title: "성장설계 리포트",
   studentName: "김하나",
+  gradeLabel: "고2",
+  issuedAt: "2026-03-02T03:00:00Z",
   report: {
     narrative: null,
     overview: [],
@@ -89,6 +96,21 @@ const growth = (patch: object = {}) => ({
   },
   ...patch,
 });
+
+const EVALUATION = {
+  id: "e1",
+  revision: 1,
+  createdAt: "2026-03-04T03:00:00Z",
+  total: 91,
+  label: "ready_with_minor_edits",
+  items: [],
+  coreErrors: [],
+  fixFirst: [],
+  mustFix: [],
+  checklist: [],
+  sources: [],
+  placeholders: {},
+};
 
 let view: unknown;
 
@@ -177,8 +199,8 @@ describe("프리미엄 리포트 화면", () => {
     const [resultName, result] = printed(0);
     const [designName, design] = printed(1);
     expect([resultName, designName]).toEqual([
-      "김하나_평가리포트",
-      "김하나_구성설계리포트",
+      "광합성 속도 탐구_김하나_평가리포트",
+      "광합성 속도 탐구_김하나_구성설계리포트",
     ]);
     expect(result).toContain("평가 리포트");
     expect(result).toContain("김하나");
@@ -208,6 +230,71 @@ describe("프리미엄 리포트 화면", () => {
       expect.stringContaining("김하나"),
     );
   });
+
+  // 학생 화면의 표지와 같은 제목, 학생 이름, 학년, 날짜다.
+  const coverText = () =>
+    screen.getByRole("region", { name: /리포트 표지/ }).textContent;
+
+  it("수행평가 표지는 주제, 학년과 고른 리포트의 저장일을 쓴다", async () => {
+    renderScreen("/premium/my/reports/performance/p1");
+    await screen.findByText("결과 종합 의견");
+
+    expect(coverText()).toContain("광합성 속도 탐구");
+    expect(coverText()).toContain("학생명김하나");
+    expect(coverText()).toContain("학년고등학교 1학년");
+    expect(coverText()).toContain("저장일2026. 03. 05");
+    // 학생의 리포트 창처럼 머리글에도 제목과 주제가 있다.
+    expect(
+      screen.getByRole("heading", { level: 2, name: "평가 리포트" })
+        .nextElementSibling,
+    ).toHaveTextContent("광합성 속도 탐구");
+
+    fireEvent.click(screen.getByRole("tab", { name: "설계 리포트" }));
+    expect(coverText()).toContain("저장일2026. 03. 01");
+  });
+
+  it("성장설계 표지는 학년과 발행일을 쓴다", async () => {
+    view = growth();
+    renderScreen("/premium/my/reports/growth/g1");
+    await screen.findByRole("button", { name: "PDF 저장" });
+
+    expect(coverText()).toContain("성장설계 리포트");
+    expect(coverText()).toContain("학년고등학교 2학년");
+    expect(coverText()).toContain("발행일2026. 03. 02");
+  });
+
+  it.each(["설계 리포트", "결과 리포트"])(
+    "심화탐구는 %s 탭에서도 학생 보관함 상세의 표지와 파일 이름을 쓴다",
+    async (tab) => {
+      view = {
+        service: "inquiry",
+        title: "심화탐구 리포트",
+        studentName: "김하나",
+        gradeLabel: "고2",
+        topicTitle: "효소 반응 탐구",
+        completedAt: "2026-03-04T03:00:00Z",
+        design: makeDesign(),
+        evaluation: null,
+      };
+      if (tab === "결과 리포트") {
+        view = { ...(view as object), design: null, evaluation: EVALUATION };
+      }
+      renderScreen("/premium/my/reports/inquiry/i1");
+
+      fireEvent.click(await screen.findByRole("button", { name: "PDF 저장" }));
+
+      expect(mocks.print).toHaveBeenCalledWith(
+        "심화탐구_보고서_효소 반응 탐구",
+        expect.anything(),
+      );
+      expect(
+        screen.getByRole("region", { name: "심화탐구 리포트 표지" }),
+      ).toHaveTextContent("설계부터 평가, 확정 저장까지");
+      expect(coverText()).toContain("효소 반응 탐구");
+      expect(coverText()).toContain("학년고등학교 2학년");
+      expect(coverText()).toContain("확정일2026. 03. 04");
+    },
+  );
 
   it("한쪽만 있으면 탭 없이 그것만 보인다", async () => {
     view = performance({ evaluation: null });
@@ -282,6 +369,9 @@ const selfeval = {
   service: "selfeval",
   title: "자기평가 리포트",
   studentName: "김하나",
+  subject: "생명과학",
+  activityName: null,
+  area: "subject",
   report: SAMPLE_PAYLOAD,
 };
 
@@ -362,5 +452,19 @@ describe("학생이 아직 없는 자기평가 리포트를 열면", () => {
 
     await screen.findByText(/학생이 MY서비스에서/);
     expect(mocks.build).not.toHaveBeenCalled();
+  });
+});
+
+describe("자기평가 PDF", () => {
+  it("파일 이름은 학생 화면처럼 과목이다", async () => {
+    view = selfeval;
+    renderScreen("/premium/my/reports/selfeval/e1");
+
+    fireEvent.click(await screen.findByRole("button", { name: "PDF 저장" }));
+
+    expect(mocks.print).toHaveBeenCalledWith(
+      "자기평가서_생명과학",
+      expect.anything(),
+    );
   });
 });
