@@ -1,6 +1,7 @@
 // GET /api/premium/report?service=&id=&studentId=
 //
 // MY서비스의 "보기"가 여는 저장 리포트 하나. MY서비스가 그 사람에게 보여 주는 목록에 있는 (service, id) 만 본문을 읽는다.
+// 학부모의 성장설계는 성적 민감 섹션을 뺀 본문이다.
 // 목록에 없으면 남의 것인지, 끝나지 않은 것인지, 볼 수 없는 기간의 것인지 알려 주지 않고 같은 404 다.
 
 import {
@@ -15,6 +16,7 @@ import { methodNotAllowed, notFound } from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { premiumMember, readViewedStudent } from "#api/_lib/premium/access.js";
+import { assertParentMayView } from "#api/_lib/premium/parentMaterials.js";
 import { loadViewableReports } from "#api/_lib/premium/viewableReports.js";
 
 const guard = user({
@@ -39,12 +41,15 @@ export const report = userFactory
         c.var.user.id,
         query.studentId,
       );
+      if (parentId) await assertParentMayView(db, parentId, studentId);
       const reports = await loadViewableReports(db, studentId, parentId);
       if (!reports.some((r) => r.service === service && r.id === id)) {
         throw notFound("자료");
       }
       const [view, profile] = await Promise.all([
-        loadServiceReport(db, service, studentId, id),
+        loadServiceReport(db, service, studentId, id, undefined, {
+          parent: parentId !== null,
+        }),
         mustRead<{ name: string | null } | null>(
           db.from("profiles").select("name").eq("id", studentId).maybeSingle(),
           "premium student name",

@@ -114,15 +114,22 @@ beforeEach(() => {
         profile(STUDENT_1, "student", "김하나"),
         profile(STUDENT_2, "student", "이두리"),
         profile("parent-1", "parent", "김부모"),
+        profile("parent-2", "parent", "이부모"),
         profile("parent-3", "parent", "박부모"),
       ],
       premium_designations: [
         designation(STUDENT_1, "parent-1"),
         designation(STUDENT_2, "parent-2"),
       ],
-      parent_child_links: ["parent-1", "parent-3"].map((parent_id) => ({
+      parent_child_links: [
+        ["parent-1", STUDENT_1],
+        // 아래 둘은 승인됐지만 이 학생의 계약 학부모가 아니다. parent-2 는 다른 학생을 계약했다.
+        ["parent-2", STUDENT_1],
+        ["parent-2", STUDENT_2],
+        ["parent-3", STUDENT_1],
+      ].map(([parent_id, student_id]) => ({
         parent_id,
-        student_id: STUDENT_1,
+        student_id,
         status: "approved",
       })),
       growth_reports: [
@@ -279,5 +286,60 @@ describe("GET /api/premium/report 학생", () => {
     const r = await get(STUDENT_1, { service: s, id: "g1" });
 
     expect(r.status).toBe(400);
+  });
+});
+
+describe("GET /api/premium/report 학부모", () => {
+  test("동의한 계약 학부모의 성장설계에는 성적 민감 섹션이 없다", async () => {
+    const view = await opened("parent-1", asParent("growth", "g1"));
+
+    expect(view).toMatchObject({
+      studentName: "김하나",
+      report: {
+        sections: [OPEN_SECTION],
+        excludedSectionIds: ["1-12"],
+      },
+    });
+    expect(JSON.stringify(view)).not.toContain(GRADE_SECTION.body);
+  });
+
+  test("이 학생을 계약하지 않은 학부모는 404 다", async () => {
+    const r = await get("parent-2", asParent("growth", "g1"));
+
+    expect(r.status).toBe(404);
+    expect(state.tables).not.toContain("growth_reports");
+  });
+
+  test("계약이 하나도 없는 학부모는 프리미엄의 문에서 403 이다", async () => {
+    const r = await get("parent-3", asParent("growth", "g1"));
+
+    expect(r.status).toBe(403);
+    expect(r.body.code).toBe("PREMIUM_NOT_MEMBER");
+    expect(state.tables).not.toContain("growth_reports");
+  });
+
+  test("지금 열람 동의가 없으면 자료함과 같은 403 이다", async () => {
+    consented = false;
+
+    const r = await get("parent-1", asParent("performance", "p1"));
+
+    expect(r.status).toBe(403);
+    expect(r.body).toMatchObject({
+      code: "FORBIDDEN",
+      detail: "자녀의 자료를 볼 수 있는 동의가 없어요.",
+    });
+    expect(state.tables).not.toContain("performance_sessions");
+  });
+
+  test("볼 수 없는 기간의 리포트는 404 이고 본문 표를 읽지 않는다", async () => {
+    // 지금은 열람할 수 있지만 리포트가 걸친 3월은 닫혀 있다.
+    db.rpcs.fn_premium_parent_can_view = (args) =>
+      String(args.p_from) >= "2026-04-01";
+
+    const r = await get("parent-1", asParent("performance", "p1"));
+
+    expect(r.status).toBe(404);
+    expect(r.body.code).toBe("NOT_FOUND");
+    expect(state.tables.filter((t) => BODY_TABLES.includes(t))).toEqual([]);
   });
 });

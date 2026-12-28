@@ -199,6 +199,8 @@ export async function loadServiceReport(
   studentId: string,
   itemId?: string,
   period?: string,
+  /** parent 가 true 면 성장설계에서 성적 민감 섹션을 뺀다. 콘솔은 넘기지 않는다. */
+  options: { parent: boolean } = { parent: false },
 ): Promise<ReportView | null> {
   switch (service) {
     case "diagnosis": {
@@ -269,7 +271,7 @@ export async function loadServiceReport(
             >(admin, "activity_records", "grade_label, semester", (q) =>
               q.eq("profile_id", studentId).in("id", ids),
             );
-      // 학생 본인 보기와 같은 조립이다(학부모 보기처럼 성적 섹션을 빼지 않는다). 실천 계획은 본문이 그리지 않아 싣지 않는다.
+      // 학생 화면과 같은 조립이다. 실천 계획은 본문이 그리지 않아 싣지 않는다.
       const detail = detailBody(
         row,
         [],
@@ -277,7 +279,7 @@ export async function loadServiceReport(
           gradeLabel: a.grade_label,
           semester: a.semester,
         })),
-        { parent: false },
+        options,
       );
       const parsed = growthViewSchema.safeParse(detail);
       if (!parsed.success) {
