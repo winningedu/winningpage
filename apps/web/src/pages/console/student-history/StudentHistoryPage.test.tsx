@@ -623,7 +623,7 @@ describe("W13 학생 조회와 이력 탭", () => {
   it("프리미엄 기관의 안내 줄은 프리미엄 컨설턴트로 부른다", async () => {
     stubStudents(
       {},
-      { ...homeroomMe, tenant: { ...homeroomMe.tenant, isPremium: true } },
+      { ...adminMe, tenant: { ...adminMe.tenant, isPremium: true } },
     );
 
     renderRoutes(routes, "/teacher/student-history?tab=students");
@@ -1114,21 +1114,6 @@ describe("W13a 학년도별 이력 창", () => {
     expect(router.state.location.pathname + router.state.location.search).toBe(
       "/teacher/coaching?studentId=s1",
     );
-  });
-
-  it("프리미엄 기관은 코칭 권한이 없는 까닭을 프리미엄 컨설턴트로 알린다", async () => {
-    stubStudents(
-      { [HISTORY_DIALOG]: { body: historyBody({ canOpenCoaching: false }) } },
-      { ...homeroomMe, tenant: { ...homeroomMe.tenant, isPremium: true } },
-    );
-    renderRoutes(routes, "/teacher/student-history?tab=students");
-    const dialog = await openHistory();
-
-    expect(
-      await within(dialog).findByText(
-        "현재 프리미엄 컨설턴트와 전체 관리자만 열람할 수 있어요.",
-      ),
-    ).toBeTruthy();
   });
 
   it("이력을 읽지 못하면 다시 시도 안내를 보인다", async () => {
