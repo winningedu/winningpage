@@ -596,4 +596,25 @@ describe("buildOverviewSheet", () => {
       }),
     ).rejects.toThrow(TimeZoneRequiredError);
   });
+
+  test.each([
+    ["학생", { kind: "student" } as const],
+    ["학부모", { kind: "parent", parentId: "p1" } as const],
+  ])(
+    "이탈 복귀 유형인 %s 응답의 우선 과제에는 접속 일수와 선생님에게 하는 말이 없다",
+    async (_, viewer) => {
+      tables.profiles = (tables.profiles ?? []).map((p) => ({
+        ...p,
+        last_seen_at: "2026-09-01T03:00:00.000Z",
+      }));
+
+      const sheet = await build(viewer);
+
+      expect(sheet.coaching?.priorityTask).toBe(
+        "최근 학습 기록이 없어 학습이 멈춘 상태입니다. 우선 과제는 최소 목표시간부터 다시 시작하는 것입니다.",
+      );
+      expect(JSON.stringify(sheet)).not.toContain("접속");
+      expect(JSON.stringify(sheet)).not.toMatch(/\d+일간/);
+    },
+  );
 });

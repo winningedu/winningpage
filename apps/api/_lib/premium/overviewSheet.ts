@@ -228,7 +228,7 @@ async function loadCoaching(
   const used = usage.get(studentId) ?? [];
   // 목표관리의 주간 창은 학생 시간대로 자른다. 모르면 코칭만 빼고 표는 그대로 준다.
   if (used.includes("goal") && !zones.has(studentId)) return undefined;
-  const { axesResult, competencies, text } = await buildCoaching(
+  const { axesResult, competencies, text, type } = await buildCoaching(
     admin,
     studentId,
     used,
@@ -239,7 +239,11 @@ async function loadCoaching(
     axis && axis.score !== null ? { name: axis.name, score: axis.score } : null;
   return {
     summary: summaryLine(axesResult),
-    priorityTask: text.priorityTask,
+    // 이탈 복귀(C1) 문장은 접속 일수와 선생님에게 하는 말이 있어 회원에게는 바꿔 준다.
+    priorityTask:
+      type.code === "C1" && text.priorityTask !== null
+        ? "최근 학습 기록이 없어 학습이 멈춘 상태입니다. 우선 과제는 최소 목표시간부터 다시 시작하는 것입니다."
+        : text.priorityTask,
     axes: axesResult.axes.map((a) => ({
       key: a.key,
       name: a.name,
