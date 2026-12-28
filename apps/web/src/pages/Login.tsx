@@ -148,10 +148,10 @@ export default function Login() {
 
       if (error instanceof Error && error.message === "login_timeout") {
         setMessage(
-          "로그인 응답이 지연되고 있습니다. 새로고침 후 다시 시도해 주세요.",
+          "로그인 응답이 지연되고 있어요. 새로고침 후 다시 시도해 주세요.",
         );
       } else {
-        setMessage("로그인 처리 중 문제가 발생했습니다. 다시 시도해 주세요.");
+        setMessage("로그인 처리 중 문제가 생겼어요. 다시 시도해 주세요.");
       }
 
       setLoading(false);

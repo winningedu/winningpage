@@ -5,7 +5,13 @@
 
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/http/client";
@@ -187,6 +193,41 @@ describe("Login - 스쿨멘토 서버 로그인", () => {
 
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(mockSetSession).not.toHaveBeenCalled();
+  });
+
+  it("서버가 답하지 못한 실패는 해요체 안내를 보여 준다", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mockPost.mockRejectedValue(new Error("down"));
+    renderLogin();
+    await screen.findByPlaceholderText("아이디 또는 이메일을 입력해 주세요.");
+
+    fillAndSubmit();
+
+    expect(
+      await screen.findByText(
+        "로그인 처리 중 문제가 생겼어요. 다시 시도해 주세요.",
+      ),
+    ).toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
+
+  it("응답이 12초를 넘기면 해요체 안내를 보여 준다", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mockPost.mockReturnValue(new Promise(() => {}));
+    renderLogin();
+    await screen.findByPlaceholderText("아이디 또는 이메일을 입력해 주세요.");
+    vi.useFakeTimers();
+
+    fillAndSubmit();
+    await act(() => vi.advanceTimersByTimeAsync(12000));
+
+    expect(
+      screen.getByText(
+        "로그인 응답이 지연되고 있어요. 새로고침 후 다시 시도해 주세요.",
+      ),
+    ).toBeInTheDocument();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it("검증 실패(400)는 사유 문구(errors 첫 항목)를 보여 준다", async () => {
