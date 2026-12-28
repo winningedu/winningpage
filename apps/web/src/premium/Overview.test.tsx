@@ -203,7 +203,7 @@ const coaching = {
 };
 
 const SCORE_NOTICE =
-  "점수는 서비스 내부 기준이며 대학 평가, 합격 예측이 아닙니다";
+  "점수와 목표대학 확률은 서비스 내부 기준이며 대학 평가, 합격 예측이 아닙니다";
 
 describe("개인종합코칭 구역", () => {
   it("한줄 진단, 우선 과제, 5대 역량, 6축, 서비스별 요약과 점수 고지를 보인다", async () => {
@@ -223,6 +223,10 @@ describe("개인종합코칭 구역", () => {
     ).toBeVisible();
     expect(area.getByText("달성율 90%")).toBeVisible();
     expect(area.getAllByText(SCORE_NOTICE)).toHaveLength(1);
+    // 확률이 나오는 서비스별 요약 카드보다 뒤, 구역의 맨 끝이다.
+    expect(
+      screen.getByRole("region", { name: "개인종합코칭" }).lastElementChild,
+    ).toHaveTextContent(SCORE_NOTICE);
   });
 
   it("서비스 카드에는 상세 창과 학생 계정 버튼, 상세 창 안내가 없다", async () => {

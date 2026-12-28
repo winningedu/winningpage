@@ -30,11 +30,12 @@ function MemberCoaching({ coaching }: { coaching: OverviewCoaching }) {
           <CompetencyList competencies={coaching.competencies} />
           <AxisPanel axes={coaching.axes} highlights={coaching.highlights} />
         </div>
-        <p className="text-app-caption text-ink-sub">
-          점수는 서비스 내부 기준이며 대학 평가, 합격 예측이 아닙니다
-        </p>
       </div>
       <ServiceCards cards={coaching.serviceCards} />
+      <p className="text-app-caption text-ink-sub">
+        점수와 목표대학 확률은 서비스 내부 기준이며 대학 평가, 합격 예측이
+        아닙니다
+      </p>
     </section>
   );
 }
