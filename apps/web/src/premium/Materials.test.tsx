@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { PREMIUM_ITEMS } from "@winning/shared/premium/items.js";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
@@ -74,6 +74,11 @@ const children = {
     { id: "child-2", name: "둘째" },
   ],
 };
+
+function Location() {
+  const { pathname, search } = useLocation();
+  return <p data-testid="location">{pathname + search}</p>;
+}
 
 function renderScreen(url = "/premium/materials") {
   const client = new QueryClient({
@@ -328,6 +333,55 @@ describe("프리미엄 자료함", () => {
     expect(mocks.get).not.toHaveBeenCalledWith(
       "premium/materials?studentId=child-1",
       expect.anything(),
+    );
+  });
+});
+
+describe("정기 리포트 화면", () => {
+  const renderReports = (url = "/premium/reports") => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={[url]}>
+          <Materials regularOnly />
+          <Location />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  };
+
+  it("정기 항목과 학교 안내문만 보이고 옵션 항목과 상담 요청 버튼이 없다", async () => {
+    renderReports();
+    await section("학교 안내문");
+    expect(
+      screen.getByRole("heading", { level: 1, name: "정기 리포트" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("region").map((r) => r.getAttribute("aria-label")),
+    ).toEqual([
+      ...PREMIUM_ITEMS.filter((entry) => entry.kind === "정기").map(
+        (entry) => entry.name,
+      ),
+      "학교 안내문",
+    ]);
+    expect(screen.queryByRole("button", { name: "신청 상담 요청" })).toBeNull();
+  });
+
+  it("학부모가 자녀를 바꿔도 정기 리포트 주소에 남는다", async () => {
+    state.memberType = "parent";
+    renderReports();
+    await section("내신결과 상담");
+    fireEvent.click(screen.getByRole("link", { name: "둘째" }));
+    await vi.waitFor(() =>
+      expect(mocks.get).toHaveBeenCalledWith(
+        "premium/materials?studentId=child-2",
+        expect.anything(),
+      ),
+    );
+    expect(screen.getByTestId("location")).toHaveTextContent(
+      "/premium/reports?studentId=child-2",
     );
   });
 });

@@ -116,11 +116,21 @@ describe("프리미엄 홈과 게시판 라우트", () => {
     "/mypage",
     "/info/column",
     "/premium/materials",
+    "/premium/reports",
     "/premium/my",
     "/premium/overview",
   ])("홈 칸의 이동 주소 %s 가 라우터에 있다", (path) => {
     expect(matched(path)).toBeDefined();
     expect(matched(path)?.path).not.toBe("*");
+  });
+
+  it("정기 리포트 주소는 옵션 항목을 뺀 자료함을 연다", async () => {
+    const { default: Materials } = await import("@/premium/Materials");
+    const route = matchRoutes(app.routes, "/premium/reports")?.at(-1)?.route;
+    expect(route?.element).toMatchObject({
+      type: Materials,
+      props: { regularOnly: true },
+    });
   });
 
   it.each([
