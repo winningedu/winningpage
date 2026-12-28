@@ -340,6 +340,12 @@ describe("멘토와 함께하는 3종(MTR-001)", () => {
     "/app/selfeval/s/s1/result",
     "/app/inquiry",
     "/app/inquiry/topics",
+    // 옛 리포트 주소는 MY서비스의 리포트 화면이 대신한다.
+    "/app/performance/reports",
+    "/app/performance/reports/s1",
+    "/app/selfeval/s/s1/report",
+    "/app/inquiry/reports",
+    "/app/inquiry/reports/s1",
   ])("학생과 학부모에게 %s 는 안내만 보인다", async (path) => {
     mocks.get.mockResolvedValue(verdict("member"));
     renderAt(path);
@@ -351,17 +357,12 @@ describe("멘토와 함께하는 3종(MTR-001)", () => {
     ).toEqual(["/premium/materials", "/premium/my"]);
   });
 
-  it.each([
-    "/app/performance/reports",
-    "/app/performance/reports/s1",
-    "/app/selfeval/s/s1/report",
-    "/app/inquiry/reports",
-    "/app/inquiry/reports/s1",
-    "/app/goal",
-    "/app/growth",
-  ])("%s 는 그대로 연다", async (path) => {
-    mocks.get.mockResolvedValue(verdict("member"));
-    renderAt(path);
-    expect(await screen.findByText("서비스 화면")).toBeInTheDocument();
-  });
+  it.each(["/app/goal", "/app/growth", "/premium/my/reports/performance/s1"])(
+    "%s 는 그대로 연다",
+    async (path) => {
+      mocks.get.mockResolvedValue(verdict("member"));
+      renderAt(path);
+      expect(await screen.findByText("서비스 화면")).toBeInTheDocument();
+    },
+  );
 });
