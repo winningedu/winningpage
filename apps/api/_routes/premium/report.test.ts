@@ -1,0 +1,283 @@
+// GET /api/premium/report: MY서비스의 "보기"가 여는 리포트 하나.
+
+import { premiumReportViewSchema } from "@winning/shared/premium/reportView.js";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  createFakeDb,
+  createFakeSupabase,
+  type FakeDb,
+} from "#api/_lib/fakeSupabase.testkit.js";
+import { buildReport } from "#api/_lib/selfeval/report/build.js";
+import { sampleInput } from "#api/_lib/selfeval/report/sample.testkit.js";
+
+const state = vi.hoisted(() => ({
+  userId: "",
+  db: null as unknown,
+  tables: [] as string[],
+}));
+
+vi.mock("#api/_lib/httpAuth.js", () => ({
+  resolveUser: async () => ({
+    userId: state.userId,
+    user: { id: state.userId },
+    token: "t",
+  }),
+}));
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
+  getEnv: (key: string) => process.env[key] ?? "",
+  isSupabaseConfigError: () => false,
+  createSupabaseAdmin: () => state.db,
+}));
+
+import { createRootApp } from "#api/_lib/hono/root.js";
+import { premium } from "#api/_routes/premium/app.js";
+
+const app = createRootApp().route("/api/premium", premium);
+
+const STUDENT_1 = "00000000-0000-4000-8000-000000000001";
+const STUDENT_2 = "00000000-0000-4000-8000-000000000002";
+
+const profile = (id: string, member_type: string, name: string) => ({
+  id,
+  member_type,
+  name,
+  tenant_id: member_type === "student" ? "premium-1" : null,
+});
+const designation = (studentId: string, parentId: string) => ({
+  student_id: studentId,
+  contract_parent_id: parentId,
+  tenant_id: "premium-1",
+  start_date: "2026-01-02",
+  end_date: "2026-05-31",
+  time_zone: "Asia/Seoul", // tz-literal-ok: 지정 기록의 시간대 값
+  released_at: null,
+});
+
+// 1-12 는 학부모에게서 빠지는 성적 민감 섹션이다.
+const OPEN_SECTION = {
+  id: "2-01",
+  title: "탐구 주제",
+  format: "text",
+  body: "생명과학 탐구",
+};
+const GRADE_SECTION = {
+  id: "1-12",
+  title: "성적 곡선",
+  format: "text",
+  body: "내신 2.4 등급",
+};
+
+const growthRow = (id: string, studentId: string, status = "completed") => ({
+  id,
+  profile_id: studentId,
+  status,
+  current_step: 8,
+  track: "고2",
+  narrative_theme: "생명과학 탐구",
+  grade_subthemes: null,
+  stage: "탐색",
+  axis_scores: null,
+  consistency: null,
+  sections: [OPEN_SECTION, GRADE_SECTION],
+  signals: null,
+  issued_at: status === "completed" ? "2026-03-02T00:00:00Z" : null,
+  activity_ids: [],
+  step_state: {},
+  last_activity_at: "2026-03-02T00:00:00Z",
+  created_at: "2026-03-01T00:00:00Z",
+});
+
+const session = (id: string, status: string, studentId = STUDENT_1) => ({
+  id,
+  profile_id: studentId,
+  status,
+  created_at: "2026-03-01T00:00:00Z",
+  updated_at: "2026-03-02T00:00:00Z",
+  completed_at: status === "completed" ? "2026-03-02T00:00:00Z" : null,
+});
+
+const selfevalPayload = JSON.parse(
+  JSON.stringify(buildReport(sampleInput(), null).payload),
+);
+
+const DESIGN_SECTIONS = [{ id: "topic", label: "주제", text: "광합성" }];
+
+let db: FakeDb;
+let consented: boolean;
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-04-01T00:00:00Z") });
+  consented = true;
+  db = createFakeDb({
+    tables: {
+      profiles: [
+        profile(STUDENT_1, "student", "김하나"),
+        profile(STUDENT_2, "student", "이두리"),
+        profile("parent-1", "parent", "김부모"),
+        profile("parent-3", "parent", "박부모"),
+      ],
+      premium_designations: [
+        designation(STUDENT_1, "parent-1"),
+        designation(STUDENT_2, "parent-2"),
+      ],
+      parent_child_links: ["parent-1", "parent-3"].map((parent_id) => ({
+        parent_id,
+        student_id: STUDENT_1,
+        status: "approved",
+      })),
+      growth_reports: [
+        growthRow("g1", STUDENT_1),
+        growthRow("g2", STUDENT_2),
+        growthRow("g3", STUDENT_1, "in_progress"),
+      ],
+      performance_sessions: [
+        session("p1", "completed"),
+        session("p2", "in_progress"),
+      ],
+      performance_reports: [
+        {
+          session_id: "p1",
+          report_type: "design",
+          created_at: "2026-03-01T00:00:00Z",
+          sections: { sections: DESIGN_SECTIONS },
+        },
+      ],
+      selfeval_sessions: [
+        session("e1", "completed"),
+        session("e2", "completed"),
+      ],
+      selfeval_report_views: [
+        {
+          session_id: "e2",
+          status: "ready",
+          built_at: "2026-03-02T00:00:00Z",
+          payload: selfevalPayload,
+        },
+      ],
+    },
+    rpcs: {
+      fn_premium_in_period: () => true,
+      fn_premium_parent_can_view: () => consented,
+      fn_local_date: () => "2026-06-01",
+    },
+  });
+  const fake = createFakeSupabase(db);
+  state.tables = [];
+  state.db = {
+    ...fake,
+    from: (table: string) => {
+      state.tables.push(table);
+      return fake.from(table);
+    },
+  };
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+async function get(userId: string, query: Record<string, string>) {
+  state.userId = userId;
+  const res = await app.request(
+    `/api/premium/report?${new URLSearchParams(query)}`,
+  );
+  return { status: res.status, headers: res.headers, body: await res.json() };
+}
+
+const opened = async (userId: string, query: Record<string, string>) => {
+  const r = await get(userId, query);
+  expect(r.status).toBe(200);
+  return premiumReportViewSchema.parse(r.body);
+};
+
+const asParent = (service: string, id: string) => ({
+  service,
+  id,
+  studentId: STUDENT_1,
+});
+
+// 목록 판정은 읽지 않고 리포트 본문을 조립할 때만 읽는 표.
+const BODY_TABLES = [
+  "performance_reports",
+  "selfeval_report_views",
+  "activity_records",
+  "inquiry_reports",
+];
+
+describe("GET /api/premium/report 학생", () => {
+  test("자기 성장설계 리포트를 전체 섹션과 표지 이름으로 받는다", async () => {
+    const r = await get(STUDENT_1, { service: "growth", id: "g1" });
+
+    expect(r.status).toBe(200);
+    expect(r.headers.get("Cache-Control")).toBe("no-store");
+    expect(premiumReportViewSchema.parse(r.body)).toMatchObject({
+      service: "growth",
+      title: "성장설계 리포트",
+      studentName: "김하나",
+      report: {
+        sections: [OPEN_SECTION, GRADE_SECTION],
+        excludedSectionIds: [],
+      },
+    });
+  });
+
+  test("수행평가와 자기평가 리포트를 콘솔과 같은 모양으로 받는다", async () => {
+    expect(
+      await opened(STUDENT_1, { service: "performance", id: "p1" }),
+    ).toEqual({
+      service: "performance",
+      title: "수행평가 리포트",
+      studentName: "김하나",
+      design: { sections: DESIGN_SECTIONS },
+      evaluation: null,
+    });
+    expect(await opened(STUDENT_1, { service: "selfeval", id: "e2" })).toEqual({
+      service: "selfeval",
+      title: "자기평가 리포트",
+      studentName: "김하나",
+      report: selfevalPayload,
+    });
+  });
+
+  test.each([
+    ["다른 학생의 리포트", "growth", "g2"],
+    ["끝나지 않은 성장설계", "growth", "g3"],
+    ["끝나지 않은 수행평가 세션", "performance", "p2"],
+    ["서비스와 어긋난 id", "performance", "g1"],
+    ["없는 id", "selfeval", "none"],
+  ])("%s 는 같은 404 이고 본문 표를 읽지 않는다", async (_, service, id) => {
+    const r = await get(STUDENT_1, { service, id });
+
+    expect(r.status).toBe(404);
+    expect(r.body).toMatchObject({
+      code: "NOT_FOUND",
+      detail: "자료를 찾을 수 없어요.",
+    });
+    expect(state.tables.filter((t) => BODY_TABLES.includes(t))).toEqual([]);
+  });
+
+  test("다른 학생의 studentId 를 넣으면 404 다", async () => {
+    const r = await get(STUDENT_1, {
+      service: "growth",
+      id: "g2",
+      studentId: STUDENT_2,
+    });
+
+    expect(r.status).toBe(404);
+  });
+
+  test("이용 기간이 끝난 회원은 403 이다", async () => {
+    db.rpcs.fn_premium_in_period = () => false;
+
+    const r = await get(STUDENT_1, { service: "growth", id: "g1" });
+
+    expect(r.status).toBe(403);
+    expect(r.body.code).toBe("PREMIUM_ENDED");
+  });
+
+  test.each(["diagnosis", "goal", "x"])("%s 서비스는 400 이다", async (s) => {
+    const r = await get(STUDENT_1, { service: s, id: "g1" });
+
+    expect(r.status).toBe(400);
+  });
+});
