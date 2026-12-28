@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import {
   afterAll,
@@ -40,6 +46,11 @@ function renderHeader() {
       <Header />
     </MemoryRouter>,
   );
+}
+
+async function openMenu() {
+  fireEvent.click(screen.getByRole("button", { name: "내 메뉴" }));
+  return within(await screen.findByRole("dialog", { name: "내 메뉴" }));
 }
 
 const consultant = () => screen.queryByRole("link", { name: /^컨설턴트/ });
@@ -128,6 +139,21 @@ describe("프리미엄 헤더(COM-013)", () => {
     fireEvent.click(screen.getByRole("button", { name: "로그아웃" }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/login"));
     expect(signOut).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("휴대폰의 '내 메뉴'", () => {
+  it("누르면 이름 링크와 로그아웃이 나온다", async () => {
+    state.signedIn = true;
+    state.profile = { name: "김위닝", member_type: "student", role: "user" };
+    renderHeader();
+    const menu = await openMenu();
+
+    expect(menu.getByRole("link", { name: "김위닝님" })).toHaveAttribute(
+      "href",
+      "/mypage",
+    );
+    expect(menu.getByRole("button", { name: "로그아웃" })).toBeInTheDocument();
   });
 });
 

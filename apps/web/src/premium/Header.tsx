@@ -1,4 +1,10 @@
+import { UserRound } from "lucide-react";
 import { Link } from "react-router";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { site } from "@/config/site";
 import { useAuth } from "@/context/AuthProvider";
 import { classifyMember } from "@/lib/memberAccess";
@@ -6,6 +12,7 @@ import { useMyProfile } from "@/lib/mypage/hooks";
 import { currentEntry } from "@/lib/premium-entry/state";
 import { PREMIUM_INBOX_PATH } from "@/lib/premiumPaths";
 import { signOutLocally } from "@/lib/signOutLocally";
+import { cn } from "@/lib/utils";
 import { CONSOLE_BASE } from "@/pages/console/menu";
 
 const BUTTON_CLASS =
@@ -66,7 +73,7 @@ export default function Header() {
             {profile?.name && !currentEntry() && (
               <Link
                 to="/mypage"
-                className="truncate text-sm font-medium text-[#0f1e4a] hover:underline"
+                className="hidden truncate text-sm font-medium text-[#0f1e4a] hover:underline sm:block"
               >
                 {profile.name}님
               </Link>
@@ -74,10 +81,43 @@ export default function Header() {
             <button
               type="button"
               onClick={handleLogout}
-              className={GHOST_CLASS}
+              className={cn(GHOST_CLASS, "hidden sm:inline-flex")}
             >
               로그아웃
             </button>
+            <Popover>
+              <PopoverTrigger
+                aria-label="내 메뉴"
+                className={cn(
+                  GHOST_CLASS,
+                  "w-10 justify-center px-0 sm:hidden",
+                )}
+              >
+                <UserRound aria-hidden="true" className="size-5" />
+              </PopoverTrigger>
+              <PopoverContent
+                aria-label="내 메뉴"
+                side="bottom"
+                align="end"
+                className="flex min-w-40 flex-col items-stretch gap-2"
+              >
+                {profile?.name && (
+                  <Link
+                    to="/mypage"
+                    className="px-2 py-2 font-medium text-[#0f1e4a] hover:underline"
+                  >
+                    {profile.name}님
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className={cn(GHOST_CLASS, "justify-center")}
+                >
+                  로그아웃
+                </button>
+              </PopoverContent>
+            </Popover>
           </>
         )}
       </div>
