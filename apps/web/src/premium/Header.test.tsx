@@ -80,11 +80,11 @@ describe("프리미엄 헤더(COM-013)", () => {
     expect(screen.queryByText(/관리자|알림함|공부시간|타이머/)).toBeNull();
   });
 
-  it("컨설턴트로 로그인하면 이름이 '컨설턴트 화면'으로 바뀐다", () => {
+  it("컨설턴트로 로그인하면 이름이 '컨설턴트 관리'로 바뀐다", () => {
     state.signedIn = true;
     state.profile = { name: "박지훈", member_type: "teacher", role: "user" };
     renderHeader();
-    expect(consultant()).toHaveTextContent("컨설턴트 화면");
+    expect(consultant()).toHaveTextContent("컨설턴트 관리");
     expect(consultant()).toHaveAttribute("href", "/teacher");
     expect(screen.queryByRole("link", { name: "학생" })).toBeNull();
   });
