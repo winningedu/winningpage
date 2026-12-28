@@ -1,4 +1,5 @@
 import { UserRound } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router";
 import {
   Popover,
@@ -22,6 +23,7 @@ const GHOST_CLASS = `${BUTTON_CLASS} border border-[#0f1e4a]/15 bg-white text-[#
 
 export default function Header() {
   const { session, isReady } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
   const signedIn = isReady && !!session?.user;
   const { data: profile } = useMyProfile(signedIn);
   const isConsultant =
@@ -85,7 +87,7 @@ export default function Header() {
             >
               로그아웃
             </button>
-            <Popover>
+            <Popover open={menuOpen} onOpenChange={setMenuOpen}>
               <PopoverTrigger
                 aria-label="내 메뉴"
                 className={cn(
@@ -104,6 +106,7 @@ export default function Header() {
                 {profile?.name && (
                   <Link
                     to="/mypage"
+                    onClick={() => setMenuOpen(false)}
                     className="px-2 py-2 font-medium text-[#0f1e4a] hover:underline"
                   >
                     {profile.name}님

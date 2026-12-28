@@ -155,6 +155,16 @@ describe("휴대폰의 '내 메뉴'", () => {
     );
     expect(menu.getByRole("button", { name: "로그아웃" })).toBeInTheDocument();
   });
+
+  it("이름을 누르면 메뉴가 닫힌다", async () => {
+    state.signedIn = true;
+    state.profile = { name: "김위닝", member_type: "student", role: "user" };
+    renderHeader();
+    const menu = await openMenu();
+    fireEvent.click(menu.getByRole("link", { name: "김위닝님" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
 });
 
 describe("학생 계정 진입 중의 프리미엄 헤더", () => {
