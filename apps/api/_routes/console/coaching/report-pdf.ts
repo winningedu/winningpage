@@ -17,6 +17,7 @@ import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import { zodIssuesToErrors } from "@winning/shared/http/problem.js";
 import { REPORT_PDF_ERROR } from "@winning/shared/report-pdf/contract.js";
 import { writeConsoleAuditLog } from "#api/_lib/console/audit.js";
+import { loadServiceReport } from "#api/_lib/console/serviceReport.js";
 import { loadServiceUsage } from "#api/_lib/console/serviceUsage.js";
 import { requireScopedEnrollment } from "#api/_lib/console/studentScope.js";
 import type { ConsoleActor } from "#api/_lib/console/types.js";
@@ -47,7 +48,6 @@ import { injectWatermark } from "#api/_lib/pdf/watermark.js";
 import { getClientIp } from "#api/_lib/phoneCode.js";
 import { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
 import type { Db } from "#api/_lib/types.js";
-import { loadServiceReport } from "#api/_routes/console/coaching/report.js";
 
 const guard = consoleAuth({
   formToken: true,
