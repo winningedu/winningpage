@@ -6,6 +6,7 @@ import {
   matchRows,
 } from "#api/_lib/console/consoleTestKit.js";
 import { buildOverviewSheet } from "#api/_lib/premium/overviewSheet.js";
+import { TimeZoneRequiredError } from "#api/_lib/timeZone.js";
 
 const coachingBuilds = vi.hoisted(() => vi.fn());
 
@@ -583,5 +584,16 @@ describe("buildOverviewSheet", () => {
       state: "no_goal",
       detail: "하루 이상, 최소 목표시간을 먼저 설정해 주세요",
     });
+  });
+
+  test("코칭을 담을 요청에 시간대가 없으면 TimeZoneRequiredError 를 던진다", async () => {
+    await expect(
+      buildOverviewSheet(createFakeAdmin(kit) as never, {
+        studentId: "s1",
+        tenantId: "t1",
+        viewer: { kind: "student" },
+        now: NOW,
+      }),
+    ).rejects.toThrow(TimeZoneRequiredError);
   });
 });
