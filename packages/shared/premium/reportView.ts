@@ -27,10 +27,10 @@ export const premiumReportViewServiceSchema = z.enum([
 
 export const premiumReportViewQuerySchema = z.object({
   service: premiumReportViewServiceSchema,
-  /** MY서비스 목록이 준 id. 목록에 없으면 404 다. */
-  id: z.string().min(1),
+  /** MY서비스 목록이 준 id(네 서비스 모두 uuid). 목록에 없으면 404 다. */
+  id: z.guid(),
   /** 계약 학부모가 고른 자녀. 학생은 비운다. */
-  studentId: z.string().min(1).optional(),
+  studentId: z.guid().optional(),
 });
 
 // 표지와 파일 이름에 쓰는 값. 학생 화면이 읽는 곳과 같은 곳에서 읽고 없으면 null 이다. 시각은 UTC 다.

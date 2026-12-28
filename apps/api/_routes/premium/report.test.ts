@@ -37,6 +37,17 @@ const app = createRootApp().route("/api/premium", premium);
 const STUDENT_1 = "00000000-0000-4000-8000-000000000001";
 const STUDENT_2 = "00000000-0000-4000-8000-000000000002";
 
+// 리포트 id 는 DB 처럼 uuid 다.
+const G1 = "00000000-0000-4000-8000-000000000010";
+const G2 = "00000000-0000-4000-8000-000000000011";
+const G3 = "00000000-0000-4000-8000-000000000012";
+const P1 = "00000000-0000-4000-8000-000000000013";
+const P2 = "00000000-0000-4000-8000-000000000014";
+const E1 = "00000000-0000-4000-8000-000000000015";
+const E2 = "00000000-0000-4000-8000-000000000016";
+const I1 = "00000000-0000-4000-8000-000000000017";
+const MISSING = "00000000-0000-4000-8000-000000000099";
+
 const profile = (id: string, member_type: string, name: string) => ({
   id,
   member_type,
@@ -133,26 +144,26 @@ beforeEach(() => {
         status: "approved",
       })),
       growth_reports: [
-        growthRow("g1", STUDENT_1),
-        growthRow("g2", STUDENT_2),
-        growthRow("g3", STUDENT_1, "in_progress"),
+        growthRow(G1, STUDENT_1),
+        growthRow(G2, STUDENT_2),
+        growthRow(G3, STUDENT_1, "in_progress"),
       ],
       student_profiles: [{ profile_id: STUDENT_1, grade: "고2" }],
       performance_sessions: [
         {
-          ...session("p1", "completed"),
+          ...session(P1, "completed"),
           grade_label: "고1",
           selected_topic_id: "pt1",
         },
-        session("p2", "in_progress"),
+        session(P2, "in_progress"),
       ],
       performance_topics: [
-        { id: "pt1", session_id: "p1", title: "광합성 속도 탐구" },
-        { id: "pt2", session_id: "p2", title: "다른 세션의 주제" },
+        { id: "pt1", session_id: P1, title: "광합성 속도 탐구" },
+        { id: "pt2", session_id: P2, title: "다른 세션의 주제" },
       ],
       performance_reports: [
         {
-          session_id: "p1",
+          session_id: P1,
           report_type: "design",
           created_at: "2026-03-01T00:00:00Z",
           updated_at: "2026-03-01T09:00:00Z",
@@ -160,9 +171,9 @@ beforeEach(() => {
         },
       ],
       selfeval_sessions: [
-        session("e1", "completed"),
+        session(E1, "completed"),
         {
-          ...session("e2", "completed"),
+          ...session(E2, "completed"),
           subject: "생명과학",
           activity_name: null,
           area: "subject",
@@ -170,7 +181,7 @@ beforeEach(() => {
       ],
       selfeval_report_views: [
         {
-          session_id: "e2",
+          session_id: E2,
           status: "ready",
           built_at: "2026-03-02T00:00:00Z",
           payload: selfevalPayload,
@@ -228,7 +239,7 @@ const BODY_TABLES = [
 
 describe("GET /api/premium/report 학생", () => {
   test("자기 성장설계 리포트를 전체 섹션과 표지 값으로 받는다", async () => {
-    const r = await get(STUDENT_1, { service: "growth", id: "g1" });
+    const r = await get(STUDENT_1, { service: "growth", id: G1 });
 
     expect(r.status).toBe(200);
     expect(r.headers.get("Cache-Control")).toBe("no-store");
@@ -246,20 +257,20 @@ describe("GET /api/premium/report 학생", () => {
   });
 
   test("수행평가와 자기평가 리포트를 콘솔과 같은 모양으로 받는다", async () => {
-    expect(
-      await opened(STUDENT_1, { service: "performance", id: "p1" }),
-    ).toEqual({
-      service: "performance",
-      title: "수행평가 리포트",
-      studentName: "김하나",
-      gradeLabel: "고1",
-      topicTitle: "광합성 속도 탐구",
-      designSavedAt: "2026-03-01T09:00:00Z",
-      evaluationSavedAt: null,
-      design: { sections: DESIGN_SECTIONS },
-      evaluation: null,
-    });
-    expect(await opened(STUDENT_1, { service: "selfeval", id: "e2" })).toEqual({
+    expect(await opened(STUDENT_1, { service: "performance", id: P1 })).toEqual(
+      {
+        service: "performance",
+        title: "수행평가 리포트",
+        studentName: "김하나",
+        gradeLabel: "고1",
+        topicTitle: "광합성 속도 탐구",
+        designSavedAt: "2026-03-01T09:00:00Z",
+        evaluationSavedAt: null,
+        design: { sections: DESIGN_SECTIONS },
+        evaluation: null,
+      },
+    );
+    expect(await opened(STUDENT_1, { service: "selfeval", id: E2 })).toEqual({
       service: "selfeval",
       title: "자기평가 리포트",
       studentName: "김하나",
@@ -274,7 +285,7 @@ describe("GET /api/premium/report 학생", () => {
     Object.assign(db.tables, {
       inquiry_sessions: [
         {
-          ...session("i1", "completed"),
+          ...session(I1, "completed"),
           grade_label: "고2",
           selected_topic_id: "t1",
           design_report_id: "d1",
@@ -334,7 +345,7 @@ describe("GET /api/premium/report 학생", () => {
     });
 
     expect(
-      await opened(STUDENT_1, { service: "inquiry", id: "i1" }),
+      await opened(STUDENT_1, { service: "inquiry", id: I1 }),
     ).toMatchObject({
       service: "inquiry",
       studentName: "김하나",
@@ -351,19 +362,19 @@ describe("GET /api/premium/report 학생", () => {
     db.tables.performance_topics = [];
 
     expect(
-      await opened(STUDENT_1, { service: "growth", id: "g1" }),
+      await opened(STUDENT_1, { service: "growth", id: G1 }),
     ).toMatchObject({ gradeLabel: null });
     expect(
-      await opened(STUDENT_1, { service: "performance", id: "p1" }),
+      await opened(STUDENT_1, { service: "performance", id: P1 }),
     ).toMatchObject({ topicTitle: null });
   });
 
   test.each([
-    ["다른 학생의 리포트", "growth", "g2"],
-    ["끝나지 않은 성장설계", "growth", "g3"],
-    ["끝나지 않은 수행평가 세션", "performance", "p2"],
-    ["서비스와 어긋난 id", "performance", "g1"],
-    ["없는 id", "selfeval", "none"],
+    ["다른 학생의 리포트", "growth", G2],
+    ["끝나지 않은 성장설계", "growth", G3],
+    ["끝나지 않은 수행평가 세션", "performance", P2],
+    ["서비스와 어긋난 id", "performance", G1],
+    ["없는 id", "selfeval", MISSING],
   ])("%s 는 같은 404 이고 본문 표를 읽지 않는다", async (_, service, id) => {
     const r = await get(STUDENT_1, { service, id });
 
@@ -378,7 +389,7 @@ describe("GET /api/premium/report 학생", () => {
   test("다른 학생의 studentId 를 넣으면 404 다", async () => {
     const r = await get(STUDENT_1, {
       service: "growth",
-      id: "g2",
+      id: G2,
       studentId: STUDENT_2,
     });
 
@@ -388,14 +399,25 @@ describe("GET /api/premium/report 학생", () => {
   test("이용 기간이 끝난 회원은 403 이다", async () => {
     db.rpcs.fn_premium_in_period = () => false;
 
-    const r = await get(STUDENT_1, { service: "growth", id: "g1" });
+    const r = await get(STUDENT_1, { service: "growth", id: G1 });
 
     expect(r.status).toBe(403);
     expect(r.body.code).toBe("PREMIUM_ENDED");
   });
 
+  test.each([{ id: "g1" }, { id: G1, studentId: "me" }])(
+    "uuid 가 아닌 %o 는 400 이고 아무 리포트도 읽지 않는다",
+    async (query) => {
+      const r = await get(STUDENT_1, { service: "growth", ...query });
+
+      expect(r.status).toBe(400);
+      expect(r.body.code).toBe("VALIDATION_FAILED");
+      expect(state.tables).not.toContain("growth_reports");
+    },
+  );
+
   test.each(["diagnosis", "goal", "x"])("%s 서비스는 400 이다", async (s) => {
-    const r = await get(STUDENT_1, { service: s, id: "g1" });
+    const r = await get(STUDENT_1, { service: s, id: G1 });
 
     expect(r.status).toBe(400);
   });
@@ -403,8 +425,8 @@ describe("GET /api/premium/report 학생", () => {
 
 describe("GET /api/premium/report 아직 만들어지지 않은 자기평가 리포트", () => {
   test.each([
-    ["학생", STUDENT_1, { service: "selfeval", id: "e1" }],
-    ["학부모", "parent-1", asParent("selfeval", "e1")],
+    ["학생", STUDENT_1, { service: "selfeval", id: E1 }],
+    ["학부모", "parent-1", asParent("selfeval", E1)],
   ])(
     "%s에게 화면이 구분할 수 있는 code 로 404 를 주고 아무것도 만들지 않는다",
     async (_, userId, query) => {
@@ -421,7 +443,7 @@ describe("GET /api/premium/report 아직 만들어지지 않은 자기평가 리
 
 describe("GET /api/premium/report 학부모", () => {
   test("동의한 계약 학부모의 성장설계에는 성적 민감 섹션이 없다", async () => {
-    const view = await opened("parent-1", asParent("growth", "g1"));
+    const view = await opened("parent-1", asParent("growth", G1));
 
     expect(view).toMatchObject({
       studentName: "김하나",
@@ -434,14 +456,14 @@ describe("GET /api/premium/report 학부모", () => {
   });
 
   test("이 학생을 계약하지 않은 학부모는 404 다", async () => {
-    const r = await get("parent-2", asParent("growth", "g1"));
+    const r = await get("parent-2", asParent("growth", G1));
 
     expect(r.status).toBe(404);
     expect(state.tables).not.toContain("growth_reports");
   });
 
   test("계약이 하나도 없는 학부모는 프리미엄의 문에서 403 이다", async () => {
-    const r = await get("parent-3", asParent("growth", "g1"));
+    const r = await get("parent-3", asParent("growth", G1));
 
     expect(r.status).toBe(403);
     expect(r.body.code).toBe("PREMIUM_NOT_MEMBER");
@@ -451,7 +473,7 @@ describe("GET /api/premium/report 학부모", () => {
   test("지금 열람 동의가 없으면 자료함과 같은 403 이다", async () => {
     consented = false;
 
-    const r = await get("parent-1", asParent("performance", "p1"));
+    const r = await get("parent-1", asParent("performance", P1));
 
     expect(r.status).toBe(403);
     expect(r.body).toMatchObject({
@@ -466,7 +488,7 @@ describe("GET /api/premium/report 학부모", () => {
     db.rpcs.fn_premium_parent_can_view = (args) =>
       String(args.p_from) >= "2026-04-01";
 
-    const r = await get("parent-1", asParent("performance", "p1"));
+    const r = await get("parent-1", asParent("performance", P1));
 
     expect(r.status).toBe(404);
     expect(r.body.code).toBe("NOT_FOUND");
@@ -492,35 +514,33 @@ describe("자기평가 리포트의 학부모 열람 구간", () => {
   test("앞선 지정에 동의가 없으면 목록에 없고 열면 404 다. 지금 기간의 다른 리포트는 그대로다", async () => {
     db.rpcs.fn_premium_parent_can_view = onlyCurrentDesignation;
 
-    const r = await get("parent-1", asParent("selfeval", "e2"));
+    const r = await get("parent-1", asParent("selfeval", E2));
 
     expect(r.status).toBe(404);
     expect(r.body.code).toBe("NOT_FOUND");
     expect(state.tables).not.toContain("selfeval_report_views");
     expect(await listed("parent-1", `?studentId=${STUDENT_1}`)).toEqual([
-      "growth:g1",
-      "performance:p1",
+      `growth:${G1}`,
+      `performance:${P1}`,
     ]);
-    expect((await get("parent-1", asParent("performance", "p1"))).status).toBe(
+    expect((await get("parent-1", asParent("performance", P1))).status).toBe(
       200,
     );
   });
 
   test("모든 지정에 동의가 있으면 목록에 있고 열린다", async () => {
-    expect((await get("parent-1", asParent("selfeval", "e2"))).status).toBe(
-      200,
-    );
+    expect((await get("parent-1", asParent("selfeval", E2))).status).toBe(200);
     expect(await listed("parent-1", `?studentId=${STUDENT_1}`)).toContain(
-      "selfeval:e2",
+      `selfeval:${E2}`,
     );
   });
 
   test("학생 본인은 영향이 없다", async () => {
     db.rpcs.fn_premium_parent_can_view = onlyCurrentDesignation;
 
-    expect(
-      (await get(STUDENT_1, { service: "selfeval", id: "e2" })).status,
-    ).toBe(200);
-    expect(await listed(STUDENT_1)).toContain("selfeval:e2");
+    expect((await get(STUDENT_1, { service: "selfeval", id: E2 })).status).toBe(
+      200,
+    );
+    expect(await listed(STUDENT_1)).toContain(`selfeval:${E2}`);
   });
 });
