@@ -12,7 +12,12 @@ export async function loadViewableReports(
 ) {
   const reports = await loadCompletedReports(db, studentId);
   if (!parentId) return reports;
+  const now = new Date().toISOString();
   return filterParentVisible(db, parentId, studentId, reports, (r) => {
+    // 자기평가 본문은 세션 기간 밖의 활동, 진단, 목표 대학까지 모아 만들어 처음부터의 열람이 필요하다.
+    if (r.service === "selfeval") {
+      return { from: new Date(0).toISOString(), to: now };
+    }
     // 완료 시각(앱 시계)이 생성 시각(DB 시계)보다 이를 수 있어 앞뒤를 맞춘다.
     const [from, to] =
       Date.parse(r.createdAt) <= Date.parse(r.completedAt)

@@ -473,3 +473,54 @@ describe("GET /api/premium/report 학부모", () => {
     expect(state.tables.filter((t) => BODY_TABLES.includes(t))).toEqual([]);
   });
 });
+
+// 자기평가 본문은 세션 기간 밖의 활동 기록까지 모아 만든다.
+describe("자기평가 리포트의 학부모 열람 구간", () => {
+  // 앞선 지정에는 동의가 없고 지금 지정(2026-01-02 부터)에는 있다.
+  const onlyCurrentDesignation = (args: Record<string, unknown>) =>
+    String(args.p_from) >= "2026-01-02";
+
+  const listed = async (userId: string, query = "") => {
+    state.userId = userId;
+    const res = await app.request(`/api/premium/my-services${query}`);
+    const body = (await res.json()) as {
+      reports: { service: string; id: string }[];
+    };
+    return body.reports.map((r) => `${r.service}:${r.id}`).sort();
+  };
+
+  test("앞선 지정에 동의가 없으면 목록에 없고 열면 404 다. 지금 기간의 다른 리포트는 그대로다", async () => {
+    db.rpcs.fn_premium_parent_can_view = onlyCurrentDesignation;
+
+    const r = await get("parent-1", asParent("selfeval", "e2"));
+
+    expect(r.status).toBe(404);
+    expect(r.body.code).toBe("NOT_FOUND");
+    expect(state.tables).not.toContain("selfeval_report_views");
+    expect(await listed("parent-1", `?studentId=${STUDENT_1}`)).toEqual([
+      "growth:g1",
+      "performance:p1",
+    ]);
+    expect((await get("parent-1", asParent("performance", "p1"))).status).toBe(
+      200,
+    );
+  });
+
+  test("모든 지정에 동의가 있으면 목록에 있고 열린다", async () => {
+    expect((await get("parent-1", asParent("selfeval", "e2"))).status).toBe(
+      200,
+    );
+    expect(await listed("parent-1", `?studentId=${STUDENT_1}`)).toContain(
+      "selfeval:e2",
+    );
+  });
+
+  test("학생 본인은 영향이 없다", async () => {
+    db.rpcs.fn_premium_parent_can_view = onlyCurrentDesignation;
+
+    expect(
+      (await get(STUDENT_1, { service: "selfeval", id: "e2" })).status,
+    ).toBe(200);
+    expect(await listed(STUDENT_1)).toContain("selfeval:e2");
+  });
+});
