@@ -1,4 +1,4 @@
-import { UserRound } from "lucide-react";
+import { Bell, UserRound } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import {
@@ -39,10 +39,10 @@ export default function Header() {
   }
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 flex h-16 items-center justify-between gap-3 border-b border-black/5 bg-white px-5 md:px-10">
+    <header className="fixed inset-x-0 top-0 z-50 flex h-16 items-center justify-between gap-3 border-b border-black/5 bg-white px-4 sm:px-5 md:px-10">
       <Link
         to="/"
-        className="flex min-w-0 items-center gap-2 whitespace-nowrap font-bold text-[#0f1e4a]"
+        className="flex shrink-0 items-center gap-2 whitespace-nowrap font-bold text-[#0f1e4a] sm:min-w-0 sm:shrink"
       >
         {site.siteName}
         <span className="hidden text-sm font-medium text-[#e5484d] md:inline">
@@ -63,13 +63,23 @@ export default function Header() {
         {signedIn && (
           <>
             {isConsultant && (
-              <Link to={CONSOLE_BASE} className={PRIMARY_CLASS}>
+              <Link
+                to={CONSOLE_BASE}
+                className={cn(PRIMARY_CLASS, "px-3 sm:px-5")}
+              >
                 컨설턴트 관리
               </Link>
             )}
             {!currentEntry() && (
-              <Link to={PREMIUM_INBOX_PATH} className={GHOST_CLASS}>
-                알림함
+              <Link
+                to={PREMIUM_INBOX_PATH}
+                className={cn(
+                  GHOST_CLASS,
+                  "w-10 justify-center px-0 sm:w-auto sm:px-5",
+                )}
+              >
+                <Bell aria-hidden="true" className="size-5 sm:hidden" />
+                <span className="sr-only sm:not-sr-only">알림함</span>
               </Link>
             )}
             {profile?.name && !currentEntry() && (
