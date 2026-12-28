@@ -573,4 +573,15 @@ describe("buildOverviewSheet", () => {
     expect(sheet.studyTime).toBeNull();
     expect(sheet).not.toHaveProperty("coaching");
   });
+
+  test("목표를 정하지 않은 목표관리 카드는 회원에게 하는 말로 안내한다", async () => {
+    const { coaching } = await build({ kind: "student" });
+
+    expect(
+      coaching?.serviceCards.find((c) => c.service === "goal"),
+    ).toMatchObject({
+      state: "no_goal",
+      detail: "하루 이상, 최소 목표시간을 먼저 설정해 주세요",
+    });
+  });
 });

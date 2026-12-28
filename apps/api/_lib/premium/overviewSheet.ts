@@ -265,7 +265,11 @@ async function loadCoaching(
       chip: c.chip,
       tone: c.tone,
       value: c.value,
-      detail: c.detail,
+      // 선생님 화면의 문구는 선생님에게 하는 말이라 회원에게 맞게 바꾼다.
+      detail:
+        c.state === "no_goal"
+          ? "하루 이상, 최소 목표시간을 먼저 설정해 주세요"
+          : c.detail,
     })),
   };
 }
