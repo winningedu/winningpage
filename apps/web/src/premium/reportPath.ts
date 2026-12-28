@@ -1,37 +1,23 @@
-// 완료한 리포트를 여는 기존 결과 화면의 주소.
+// 완료한 리포트를 여는 주소. 어느 주소도 서비스 화면의 옆 메뉴가 없다.
 
 import type { PremiumReport } from "@winning/shared/premium/myServices.js";
 
-/** parentOfId 는 학부모가 볼 때의 자녀 id. 학부모용 화면이 없는 서비스는 null. */
+/** parentOfId 는 학부모가 볼 때의 자녀 id. */
 export function reportPath(
   { service, id }: PremiumReport,
   parentOfId: string | undefined,
-): string | null {
-  if (parentOfId) {
-    const child = `/mypage/children/${parentOfId}`;
-    switch (service) {
-      case "diagnosis":
-        return `${child}/report/diagnosis/${id}`;
-      case "goal":
-        return `${child}/report`;
-      case "growth":
-        return `${child}/growth/${id}`;
-      default:
-        return null;
-    }
-  }
+): string {
+  const child = `/mypage/children/${parentOfId}`;
   switch (service) {
     case "diagnosis":
-      return `/learning-diagnosis/report/${id}`;
+      return parentOfId
+        ? `${child}/report/diagnosis/${id}`
+        : `/learning-diagnosis/report/${id}`;
     case "goal":
-      return "/app/goal/reports/growth";
-    case "growth":
-      return `/app/growth/reports/${id}`;
-    case "performance":
-      return `/app/performance/reports/${id}`;
-    case "selfeval":
-      return `/app/selfeval/s/${id}/report`;
-    case "inquiry":
-      return `/app/inquiry/reports/${id}`;
+      return parentOfId ? `${child}/report` : "/premium/my/reports/goal";
+    default: {
+      const path = `/premium/my/reports/${service}/${id}`;
+      return parentOfId ? `${path}?studentId=${parentOfId}` : path;
+    }
   }
 }

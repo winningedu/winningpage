@@ -69,13 +69,13 @@ function ReportLink({
   report: PremiumReport;
   parentOfId: string | undefined;
 }) {
-  const path = reportPath(report, parentOfId);
-  return path ? (
-    <Link to={path} className="font-semibold underline">
+  return (
+    <Link
+      to={reportPath(report, parentOfId)}
+      className="font-semibold underline"
+    >
       보기
     </Link>
-  ) : (
-    "학생 계정에서 볼 수 있어요"
   );
 }
 
