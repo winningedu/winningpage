@@ -15,6 +15,9 @@ import { reportPayloadSchema } from "#shared/selfeval/report.js";
 
 export type ReportView = z.output<typeof coachingReportResponseSchema>;
 
+/** 수행평가와 심화탐구 리포트의 두 쪽. */
+export type ReportHalf = "design" | "result";
+
 export const coachingReportQuerySchema = z.object({
   studentId: z.string().min(1),
   service: serviceKeySchema,
