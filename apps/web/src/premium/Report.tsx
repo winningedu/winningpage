@@ -13,15 +13,12 @@ import { type ReactNode, useState } from "react";
 import { Link, useParams } from "react-router";
 import PdfSaveButton from "@/components/report/PdfSaveButton";
 import ReportTabs from "@/components/report/ReportTabs";
-import {
-  reportHalves,
-  shownHalf,
-  TEXT_REPORT_WIDTH,
-} from "@/components/report/reportHalf";
+import { reportHalves, shownHalf } from "@/components/report/reportHalf";
 import ServiceReportBody from "@/components/report/ServiceReportBody";
 import type { ApiError } from "@/lib/http/client";
 import { useReportPdfSave } from "@/lib/report/useReportPdfSave";
 import { SERVICE_NAMES } from "@/lib/serviceNames";
+import { cn } from "@/lib/utils";
 import { usePremiumReportView } from "@/premium/api";
 import { isDenied } from "@/premium/RecordView";
 import { ReportPrintCover, reportPdfFileName } from "@/premium/reportPrint";
@@ -89,7 +86,6 @@ function Document({
   const halves = reportHalves(data);
   const half = shownHalf(halves, chosen);
   const tabbed = halves?.design && halves.result;
-  const textWidth = TEXT_REPORT_WIDTH[data.service];
   const pdf = useReportPdfSave(reportPdfFileName({ data, half }), data.service);
 
   return (
@@ -116,8 +112,12 @@ function Document({
           id: "report-panel",
           "aria-labelledby": `report-tab-${half}`,
         })}
-        // 설계된 문서(성장설계, 자기평가)는 학생 화면의 폭 그대로 두고 좁으면 안에서 가로로 민다.
-        className={`mx-auto w-full min-w-0 ${textWidth ?? "overflow-x-auto"}`}
+        // 설계된 문서는 좁으면 안에서 가로로 민다. 종이 바탕이 없는 수행평가는 흰 카드에 담는다.
+        className={cn(
+          "w-full min-w-0 overflow-x-auto",
+          data.service === "performance" &&
+            "rounded-2xl bg-white p-5 shadow-sm md:p-10",
+        )}
       >
         <div ref={pdf.contentRef} className="flex flex-col gap-5">
           <ReportPrintCover data={data} half={half} />
@@ -169,7 +169,8 @@ export default function Report() {
   const id = params.id;
   return (
     <main className="min-h-screen bg-[#f6f8fb] pt-16">
-      <div className="mx-auto w-full max-w-360 space-y-4 px-4 py-8">
+      {/* 72rem 에서 px-4 를 뺀 내용 폭이 학습진단 문서와 같은 70rem 이다. */}
+      <div className="mx-auto w-full max-w-288 space-y-4 px-4 py-8">
         {service.success && id ? (
           <ViewerGate
             own={() => <Viewer service={service.data} id={id} />}
