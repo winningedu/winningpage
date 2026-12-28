@@ -22,6 +22,7 @@ import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { premiumMember, readViewedStudent } from "#api/_lib/premium/access.js";
 import { assertParentMayView } from "#api/_lib/premium/parentMaterials.js";
+import { loadReportCover } from "#api/_lib/premium/reportCover.js";
 import { loadViewableReports } from "#api/_lib/premium/viewableReports.js";
 
 const guard = user({
@@ -51,10 +52,11 @@ export const report = userFactory
       if (!reports.some((r) => r.service === service && r.id === id)) {
         throw notFound("자료");
       }
-      const [view, profile] = await Promise.all([
+      const [view, cover, profile] = await Promise.all([
         loadServiceReport(db, service, studentId, id, undefined, {
           parent: parentId !== null,
         }),
+        loadReportCover(db, service, studentId, id),
         mustRead<{ name: string | null } | null>(
           db.from("profiles").select("name").eq("id", studentId).maybeSingle(),
           "premium student name",
@@ -72,6 +74,7 @@ export const report = userFactory
       return c.json(
         {
           ...view,
+          ...cover,
           studentName: profile?.name ?? null,
         } as z.output<typeof premiumReportViewSchema>,
         200,

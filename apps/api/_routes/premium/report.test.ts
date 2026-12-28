@@ -137,21 +137,36 @@ beforeEach(() => {
         growthRow("g2", STUDENT_2),
         growthRow("g3", STUDENT_1, "in_progress"),
       ],
+      student_profiles: [{ profile_id: STUDENT_1, grade: "고2" }],
       performance_sessions: [
-        session("p1", "completed"),
+        {
+          ...session("p1", "completed"),
+          grade_label: "고1",
+          selected_topic_id: "pt1",
+        },
         session("p2", "in_progress"),
+      ],
+      performance_topics: [
+        { id: "pt1", session_id: "p1", title: "광합성 속도 탐구" },
+        { id: "pt2", session_id: "p2", title: "다른 세션의 주제" },
       ],
       performance_reports: [
         {
           session_id: "p1",
           report_type: "design",
           created_at: "2026-03-01T00:00:00Z",
+          updated_at: "2026-03-01T09:00:00Z",
           sections: { sections: DESIGN_SECTIONS },
         },
       ],
       selfeval_sessions: [
         session("e1", "completed"),
-        session("e2", "completed"),
+        {
+          ...session("e2", "completed"),
+          subject: "생명과학",
+          activity_name: null,
+          area: "subject",
+        },
       ],
       selfeval_report_views: [
         {
@@ -212,7 +227,7 @@ const BODY_TABLES = [
 ];
 
 describe("GET /api/premium/report 학생", () => {
-  test("자기 성장설계 리포트를 전체 섹션과 표지 이름으로 받는다", async () => {
+  test("자기 성장설계 리포트를 전체 섹션과 표지 값으로 받는다", async () => {
     const r = await get(STUDENT_1, { service: "growth", id: "g1" });
 
     expect(r.status).toBe(200);
@@ -221,6 +236,8 @@ describe("GET /api/premium/report 학생", () => {
       service: "growth",
       title: "성장설계 리포트",
       studentName: "김하나",
+      gradeLabel: "고2",
+      issuedAt: "2026-03-02T00:00:00Z",
       report: {
         sections: [OPEN_SECTION, GRADE_SECTION],
         excludedSectionIds: [],
@@ -235,6 +252,10 @@ describe("GET /api/premium/report 학생", () => {
       service: "performance",
       title: "수행평가 리포트",
       studentName: "김하나",
+      gradeLabel: "고1",
+      topicTitle: "광합성 속도 탐구",
+      designSavedAt: "2026-03-01T09:00:00Z",
+      evaluationSavedAt: null,
       design: { sections: DESIGN_SECTIONS },
       evaluation: null,
     });
@@ -242,6 +263,9 @@ describe("GET /api/premium/report 학생", () => {
       service: "selfeval",
       title: "자기평가 리포트",
       studentName: "김하나",
+      subject: "생명과학",
+      activityName: null,
+      area: "subject",
       report: selfevalPayload,
     });
   });
@@ -314,9 +338,24 @@ describe("GET /api/premium/report 학생", () => {
     ).toMatchObject({
       service: "inquiry",
       studentName: "김하나",
+      gradeLabel: "고2",
+      topicTitle: "탐구 제목",
+      completedAt: "2026-03-02T00:00:00Z",
       design: { overview: { topicTitle: "탐구 제목" } },
       evaluation: null,
     });
+  });
+
+  test("표지에 쓸 값이 없으면 null 이다", async () => {
+    db.tables.student_profiles = [];
+    db.tables.performance_topics = [];
+
+    expect(
+      await opened(STUDENT_1, { service: "growth", id: "g1" }),
+    ).toMatchObject({ gradeLabel: null });
+    expect(
+      await opened(STUDENT_1, { service: "performance", id: "p1" }),
+    ).toMatchObject({ topicTitle: null });
   });
 
   test.each([

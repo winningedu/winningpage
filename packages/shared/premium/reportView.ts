@@ -7,6 +7,7 @@ import {
   performanceReportSchema,
   selfevalReportSchema,
 } from "#shared/console/coaching/report.js";
+import { areaSchema } from "#shared/selfeval/contract.js";
 
 export type PremiumReportView = z.output<typeof premiumReportViewSchema>;
 export type PremiumReportViewService = z.output<
@@ -32,11 +33,30 @@ export const premiumReportViewQuerySchema = z.object({
   studentId: z.string().min(1).optional(),
 });
 
-const cover = { studentName: z.string().nullable() };
+// 표지와 파일 이름에 쓰는 값. 학생 화면이 읽는 곳과 같은 곳에서 읽고 없으면 null 이다. 시각은 UTC 다.
+const value = z.string().nullable();
+const cover = { studentName: value };
 
 export const premiumReportViewSchema = z.discriminatedUnion("service", [
-  growthReportSchema.extend(cover),
-  performanceReportSchema.extend(cover),
-  inquiryReportSchema.extend(cover),
-  selfevalReportSchema.extend(cover),
+  growthReportSchema.extend({ ...cover, gradeLabel: value, issuedAt: value }),
+  performanceReportSchema.extend({
+    ...cover,
+    gradeLabel: value,
+    topicTitle: value,
+    designSavedAt: value,
+    evaluationSavedAt: value,
+  }),
+  inquiryReportSchema.extend({
+    ...cover,
+    gradeLabel: value,
+    topicTitle: value,
+    completedAt: value,
+  }),
+  // 자기평가서의 표지는 문서 안에 있다. 뒤의 셋은 파일 이름(과목, 활동명, 영역 순서)이다.
+  selfevalReportSchema.extend({
+    ...cover,
+    subject: value,
+    activityName: value,
+    area: areaSchema.nullable(),
+  }),
 ]);
