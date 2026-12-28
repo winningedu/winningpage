@@ -12,14 +12,9 @@ import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { premiumMember, readViewedStudent } from "#api/_lib/premium/access.js";
 import { premiumDday } from "#api/_lib/premium/dday.js";
-import {
-  canParentView,
-  filterParentVisible,
-} from "#api/_lib/premium/parentView.js";
-import {
-  loadCompletedReports,
-  loadServiceProgress,
-} from "#api/_lib/premium/serviceProgress.js";
+import { canParentView } from "#api/_lib/premium/parentView.js";
+import { loadServiceProgress } from "#api/_lib/premium/serviceProgress.js";
+import { loadViewableReports } from "#api/_lib/premium/viewableReports.js";
 import type { Db } from "#api/_lib/types.js";
 
 const guard = user({
@@ -51,20 +46,10 @@ async function loadRecords(db: Db, studentId: string, parentId: string | null) {
   if (!(await canViewSince(now))) return {};
   // 상태는 모든 기록으로 만들어 처음부터의 열람이 필요하고, 리포트는 하나씩 거른다.
   const showsProgress = await canViewSince(new Date(0).toISOString());
-  const [progress, reports] = await Promise.all([
+  const [progress, visible] = await Promise.all([
     showsProgress ? loadServiceProgress(db, [studentId]) : undefined,
-    loadCompletedReports(db, studentId),
+    loadViewableReports(db, studentId, parentId),
   ]);
-  const visible = parentId
-    ? await filterParentVisible(db, parentId, studentId, reports, (r) => {
-        // 완료 시각(앱 시계)이 생성 시각(DB 시계)보다 이를 수 있어 앞뒤를 맞춘다.
-        const [from, to] =
-          Date.parse(r.createdAt) <= Date.parse(r.completedAt)
-            ? [r.createdAt, r.completedAt]
-            : [r.completedAt, r.createdAt];
-        return { from, to };
-      })
-    : reports;
   return {
     ...(progress && { progress: progress.get(studentId) }),
     reports: visible.map(({ service, id, completedAt }) => ({
