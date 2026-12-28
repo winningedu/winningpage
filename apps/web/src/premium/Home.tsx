@@ -1,5 +1,6 @@
 import { Link, Navigate } from "react-router";
 import { useAuth } from "@/context/AuthProvider";
+import { usePremiumAccess } from "@/premium/api";
 import board from "@/premium/art/board.svg";
 import coaching from "@/premium/art/coaching.svg";
 import diagnosis from "@/premium/art/diagnosis.svg";
@@ -21,7 +22,14 @@ interface Card {
   to?: string;
   /** 눌리지 않는 칸에 보이는 안내. */
   closed?: string;
+  /** 컨설턴트도 누를 수 있는 칸. */
+  consultantOpen?: true;
   suffix?: string;
+}
+
+interface CardBodyProps {
+  card: Card;
+  closed: string | undefined;
 }
 
 const ROWS: { title: string; cards: Card[] }[] = [
@@ -115,15 +123,19 @@ const ROWS: { title: string; cards: Card[] }[] = [
         lines: ["위닝에듀 교육칼럼", "입시 정보, 학습법"],
         art: board,
         to: "/info/column",
+        consultantOpen: true,
       },
     ],
   },
 ];
 
+// 컨설턴트에게 닫힌 칸의 안내. 칸에 자기 안내가 있으면 그것이 먼저다.
+const CONSULTANT_CLOSED = "컨설턴트 관리에서 이용해요";
+
 const CARD_CLASS =
   "flex h-full min-h-32 items-center justify-between gap-3 rounded-[1.25rem] bg-white py-4 pr-4 pl-7 shadow-sm";
 
-function CardBody({ card }: { card: Card }) {
+function CardBody({ card, closed }: CardBodyProps) {
   return (
     <>
       <div className="flex min-w-0 flex-col gap-2">
@@ -140,8 +152,8 @@ function CardBody({ card }: { card: Card }) {
           <br />
           {card.lines[1]}
         </p>
-        {card.closed && (
-          <p className="text-xs font-semibold text-[#2847e0]">{card.closed}</p>
+        {closed && (
+          <p className="text-xs font-semibold text-[#2847e0]">{closed}</p>
         )}
       </div>
       <img src={card.art} alt="" className="h-24 w-28 shrink-0" />
@@ -151,6 +163,9 @@ function CardBody({ card }: { card: Card }) {
 
 export default function Home() {
   const { session, isReady } = useAuth();
+  // 문(AccessGate)이 읽어 둔 판정이다. console 로 이 화면에 오는 사람은 컨설턴트뿐이다.
+  const { data: access } = usePremiumAccess(session?.user.id);
+  const isConsultant = access?.status === "console";
 
   if (!isReady) return <main className="min-h-screen bg-[#f6f8fb] pt-16" />;
   // 비로그인 첫 화면은 로그인 랜딩이다(COM-016).
@@ -171,22 +186,28 @@ export default function Home() {
               {row.title}
             </h2>
             <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {row.cards.map((card) => (
-                <li key={card.title}>
-                  {card.to ? (
-                    <Link
-                      to={card.to}
-                      className={`${CARD_CLASS} transition hover:-translate-y-0.5 hover:shadow-md`}
-                    >
-                      <CardBody card={card} />
-                    </Link>
-                  ) : (
-                    <div className={CARD_CLASS}>
-                      <CardBody card={card} />
-                    </div>
-                  )}
-                </li>
-              ))}
+              {row.cards.map((card) => {
+                const blocked = isConsultant && !card.consultantOpen;
+                const closed = blocked
+                  ? (card.closed ?? CONSULTANT_CLOSED)
+                  : card.closed;
+                return (
+                  <li key={card.title}>
+                    {card.to && !blocked ? (
+                      <Link
+                        to={card.to}
+                        className={`${CARD_CLASS} transition hover:-translate-y-0.5 hover:shadow-md`}
+                      >
+                        <CardBody card={card} closed={closed} />
+                      </Link>
+                    ) : (
+                      <div className={CARD_CLASS}>
+                        <CardBody card={card} closed={closed} />
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </section>
         ))}
