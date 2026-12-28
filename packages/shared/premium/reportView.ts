@@ -10,6 +10,9 @@ import {
 
 export type PremiumReportView = z.output<typeof premiumReportViewSchema>;
 
+/** 자기평가 리포트는 학생이 처음 열 때 만든다. 아직 없을 때의 404 code 다. */
+export const PREMIUM_REPORT_NOT_BUILT = "PREMIUM_REPORT_NOT_BUILT";
+
 /** 학습진단과 목표관리는 학생 화면을 그대로 열어 이 API 를 쓰지 않는다. */
 export const premiumReportViewServiceSchema = z.enum([
   "growth",

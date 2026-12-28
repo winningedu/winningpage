@@ -246,6 +246,79 @@ describe("GET /api/premium/report 학생", () => {
     });
   });
 
+  test("심화탐구는 그 세션의 설계 리포트를 받는다", async () => {
+    Object.assign(db.tables, {
+      inquiry_sessions: [
+        {
+          ...session("i1", "completed"),
+          grade_label: "고2",
+          selected_topic_id: "t1",
+          design_report_id: "d1",
+          latest_evaluation_id: null,
+          plan_item_id: null,
+        },
+      ],
+      inquiry_topics: [
+        {
+          id: "t1",
+          profile_id: STUDENT_1,
+          link_kind: "followup",
+          linkage_type: "direct",
+          fit: "off",
+          detail: {
+            title: "탐구 제목",
+            subtitle: "부제",
+            question: "질문",
+            hypothesis1: "가설1",
+            hypothesis2: "가설2",
+            verifiability: "",
+            concepts: [],
+            methodSteps: [],
+            sourceCandidates: [],
+            reason: "",
+            careerLink: "",
+            nextDirection: "",
+            path: { from: "배양 실험", via: "후속", to: "질문" },
+            fitReason: null,
+            followUpQuestions: [],
+          },
+        },
+      ],
+      inquiry_assets: [],
+      inquiry_reports: [
+        {
+          id: "d1",
+          profile_id: STUDENT_1,
+          report_type: "design",
+          topic_id: "t1",
+          submission_id: null,
+          created_at: "2026-03-01T00:00:00Z",
+          sections: {
+            verifiability: "검증 가능",
+            sections: [],
+            sourceTable: [],
+            searchPlan: [],
+            interpretQuestions: {
+              same: "a",
+              different: "b",
+              insufficient: "c",
+            },
+            scope: { minimum: [], optional: [] },
+          },
+        },
+      ],
+    });
+
+    expect(
+      await opened(STUDENT_1, { service: "inquiry", id: "i1" }),
+    ).toMatchObject({
+      service: "inquiry",
+      studentName: "김하나",
+      design: { overview: { topicTitle: "탐구 제목" } },
+      evaluation: null,
+    });
+  });
+
   test.each([
     ["다른 학생의 리포트", "growth", "g2"],
     ["끝나지 않은 성장설계", "growth", "g3"],
@@ -287,6 +360,24 @@ describe("GET /api/premium/report 학생", () => {
 
     expect(r.status).toBe(400);
   });
+});
+
+describe("GET /api/premium/report 아직 만들어지지 않은 자기평가 리포트", () => {
+  test.each([
+    ["학생", STUDENT_1, { service: "selfeval", id: "e1" }],
+    ["학부모", "parent-1", asParent("selfeval", "e1")],
+  ])(
+    "%s에게 화면이 구분할 수 있는 code 로 404 를 주고 아무것도 만들지 않는다",
+    async (_, userId, query) => {
+      const before = structuredClone(db.tables);
+
+      const r = await get(userId, query);
+
+      expect(r.status).toBe(404);
+      expect(r.body.code).toBe("PREMIUM_REPORT_NOT_BUILT");
+      expect(db.tables).toEqual(before);
+    },
+  );
 });
 
 describe("GET /api/premium/report 학부모", () => {

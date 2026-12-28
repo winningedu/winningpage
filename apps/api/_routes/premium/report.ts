@@ -5,6 +5,7 @@
 // 목록에 없으면 남의 것인지, 끝나지 않은 것인지, 볼 수 없는 기간의 것인지 알려 주지 않고 같은 404 다.
 
 import {
+  PREMIUM_REPORT_NOT_BUILT,
   premiumReportViewQuerySchema,
   type premiumReportViewSchema,
 } from "@winning/shared/premium/reportView.js";
@@ -12,7 +13,11 @@ import type { z } from "zod";
 import { loadServiceReport } from "#api/_lib/console/serviceReport.js";
 import { mustRead } from "#api/_lib/db/must.js";
 import { userFactory } from "#api/_lib/hono/factory.js";
-import { methodNotAllowed, notFound } from "#api/_lib/hono/problem.js";
+import {
+  methodNotAllowed,
+  notFound,
+  ProblemError,
+} from "#api/_lib/hono/problem.js";
 import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { premiumMember, readViewedStudent } from "#api/_lib/premium/access.js";
@@ -55,6 +60,14 @@ export const report = userFactory
           "premium student name",
         ),
       ]);
+      // 완료한 세션이라도 학생이 리포트를 연 적이 없으면 저장본이 없다. 여기서는 만들지 않는다.
+      if (!view && service === "selfeval") {
+        throw new ProblemError(
+          404,
+          "아직 만들어진 리포트가 없어요.",
+          PREMIUM_REPORT_NOT_BUILT,
+        );
+      }
       if (!view) throw notFound("자료");
       return c.json(
         {
