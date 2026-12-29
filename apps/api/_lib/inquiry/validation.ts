@@ -101,6 +101,8 @@ export const ALLOWED_SCIENCE_TERMS: readonly string[] = [
   "조작 변인",
   "변인 조작",
   "조작적 정의",
+  "변인을 조작",
+  "조작적으로 정의",
 ];
 
 /** 텍스트에서 발견된 금지 산출 표현(사전 원문, 사전 순서). */
