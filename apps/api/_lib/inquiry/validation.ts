@@ -97,7 +97,7 @@ export const FORBIDDEN_OUTPUT_PHRASES: readonly string[] = [
 const stripSpaces = (v: string): string => v.replace(/\s+/g, "");
 
 /** 금지 표현의 글자를 품었어도 써도 되는 과학 용어. */
-const ALLOWED_SCIENCE_TERMS: readonly string[] = [
+export const ALLOWED_SCIENCE_TERMS: readonly string[] = [
   "조작 변인",
   "변인 조작",
   "조작적 정의",
