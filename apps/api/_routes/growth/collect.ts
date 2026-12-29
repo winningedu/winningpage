@@ -71,7 +71,7 @@ type UploadBody = Extract<
 type ExtractBody = Extract<z.output<typeof collectBody>, { action: "extract" }>;
 
 const guard = user({
-  unhandledMessage: "성장설계 활동 집계에 실패했습니다.",
+  unhandledMessage: "성장설계 활동 집계에 실패했어요.",
   logLabel: "growth/collect",
   headers: { "Cache-Control": "no-store" },
 });
@@ -366,7 +366,7 @@ export const collect = userFactory
       console.error("growth/collect 설정 오류:", e);
       throw new ProblemError(
         500,
-        "성장설계 설정을 읽지 못했습니다.",
+        "성장설계 설정을 읽지 못했어요.",
         "SETTING_MISSING",
       );
     }

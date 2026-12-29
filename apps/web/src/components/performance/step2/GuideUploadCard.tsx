@@ -90,9 +90,9 @@ const PREPARE_FAILED_MESSAGE =
 // 5장 × 10MB JPEG의 EXIF 판독 + createImageBitmap + canvas 리사이즈 + toBlob은 모바일에서
 // 수 초가 걸린다 — 그동안 눈에 보이는 단서는 버튼 스피너(`loading={locked}`)가 담당하고,
 // 이 문구가 같은 사실을 소리로 전달한다.
-const PROCESSING_STATUS = "사진을 준비하는 중입니다.";
-const SUBMITTING_STATUS = "안내문을 분석하는 중입니다.";
-const attachedStatus = (count: number) => `사진 ${count}장이 첨부되었습니다.`;
+const PROCESSING_STATUS = "사진을 준비하는 중이에요.";
+const SUBMITTING_STATUS = "안내문을 분석하는 중이에요.";
+const attachedStatus = (count: number) => `사진 ${count}장이 첨부됐어요.`;
 
 // §8.8 「고지 문구」 확정 문구 — **한 글자도 바꾸지 말 것.**
 //

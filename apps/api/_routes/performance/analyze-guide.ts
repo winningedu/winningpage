@@ -207,7 +207,7 @@ function stepPatch(sessionRow: SessionRow) {
 }
 
 const guard = user({
-  unhandledMessage: "안내문 분석에 실패했습니다.",
+  unhandledMessage: "안내문 분석에 실패했어요.",
   logLabel: "performance/analyze-guide",
   headers: { "Cache-Control": "no-store" },
 });
@@ -240,7 +240,7 @@ export const analyzeGuide = userFactory
           c,
           403,
           "NO_ENTITLEMENT",
-          "유료 이용권을 결제하신 뒤 이용할 수 있습니다.",
+          "유료 이용권을 결제하신 뒤 이용할 수 있어요.",
           tenantReasonExtra(accessReason),
         );
       }
@@ -261,7 +261,7 @@ export const analyzeGuide = userFactory
           c,
           400,
           "FREETEXT_TOO_LONG",
-          `freetext는 ${GUIDE_FREETEXT_MAX_LENGTH}자를 넘을 수 없습니다.`,
+          `freetext는 ${GUIDE_FREETEXT_MAX_LENGTH}자를 넘을 수 없어요.`,
           { field: "freetext", maxLength: GUIDE_FREETEXT_MAX_LENGTH },
         );
       }
@@ -273,7 +273,7 @@ export const analyzeGuide = userFactory
           c,
           400,
           "AMBIGUOUS_INPUT",
-          "attachmentIds와 freetext는 함께 보낼 수 없습니다.",
+          "attachmentIds와 freetext는 함께 보낼 수 없어요.",
         );
       }
 
@@ -297,7 +297,7 @@ export const analyzeGuide = userFactory
           c,
           403,
           "NOT_SESSION_OWNER",
-          "이 수행평가 세션에 접근할 수 없습니다.",
+          "이 수행평가 세션에 접근할 수 없어요.",
         );
       }
 
@@ -360,7 +360,7 @@ export const analyzeGuide = userFactory
           c,
           403,
           "NOT_ATTACHMENT_OWNER",
-          "이 안내문 사진에 접근할 수 없습니다.",
+          "이 안내문 사진에 접근할 수 없어요.",
         );
       }
 
@@ -666,7 +666,7 @@ export const analyzeGuide = userFactory
       // 원 예외 메시지를 응답에 싣지 않는다(§8.6 공통 규약 「실패 응답」).
       console.error("performance/analyze-guide error:", error);
       if (analyzedIds) await markAttachmentsFailed(supabaseAdmin, analyzedIds);
-      return fail(c, 500, "INTERNAL", "안내문 분석에 실패했습니다.");
+      return fail(c, 500, "INTERNAL", "안내문 분석에 실패했어요.");
     }
   })
   .all("/", methodNotAllowed("POST"));

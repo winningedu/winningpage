@@ -81,7 +81,7 @@ describe("analyze-guide 도메인 규칙과 응답", () => {
     expect(res.status).toBe(400);
     expect(res.body).toMatchObject({
       code: "AMBIGUOUS_INPUT",
-      detail: "attachmentIds와 freetext는 함께 보낼 수 없습니다.",
+      detail: "attachmentIds와 freetext는 함께 보낼 수 없어요.",
     });
   });
 
