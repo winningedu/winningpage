@@ -339,4 +339,17 @@ describe("프리미엄 홈의 도우미 줄", () => {
       "컨설턴트 관리에서 이용해요",
     );
   });
+
+  it("주소 앞뒤의 공백은 본사이트처럼 버린다", async () => {
+    state.rows.program_categories = [
+      helper("나의대학찾기", { link: " https://example.com/univ " }),
+    ];
+    renderHome();
+    await helperHeading();
+
+    expect(card("나의대학찾기")?.querySelector("a")).toHaveAttribute(
+      "href",
+      "https://example.com/univ",
+    );
+  });
 });

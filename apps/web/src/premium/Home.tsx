@@ -181,7 +181,7 @@ function CardBody({ card, closed }: CardBodyProps) {
 }
 
 function HelperCard({ card }: HelperCardProps) {
-  const link = card.link ?? "";
+  const link = card.link?.trim() ?? "";
   const external = /^https?:\/\//i.test(link);
   // "//" 와 "/\" 는 브라우저가 다른 사이트 주소로 읽는다. "/services" 는 목적지가 없는 기본값이다.
   const internal = /^\/(?![/\\])/.test(link) && link !== "/services";
