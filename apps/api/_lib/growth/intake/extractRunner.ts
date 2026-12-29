@@ -18,7 +18,7 @@ import type { AiTrace, Db } from "#api/_lib/types.js";
 
 export type Extraction =
   | { kind: "parsed"; parse: ExtractionParse }
-  | { kind: "missing" | "upstream" | "timeout" };
+  | { kind: "missing" | "upstream" | "timeout" | "recordBook" };
 
 export const BUCKET = "growth-uploads";
 
@@ -109,15 +109,16 @@ export async function runExtraction(
             );
       }, left());
       const parse = parseExtractionResponse(raw);
+      const recordBook = !parse.ok && parse.recordBook;
       telemetry?.annotateLastCall(
-        parse.ok
+        parse.ok || recordBook
           ? { validation: "ok" }
           : {
               validation: "failed",
               issueCodes: [parse.reason || "parse_failed"],
             },
       );
-      return { kind: "parsed", parse };
+      return recordBook ? { kind: "recordBook" } : { kind: "parsed", parse };
     } catch (e) {
       if (e instanceof DeadlineExceeded) throw e;
       console.error("growth/collect 모델 호출 실패:", e);
@@ -131,6 +132,12 @@ export async function runExtraction(
 
 /** 추출 실패 종류별 응답 상태, 코드, 기록 사유, 안내 문구. */
 export const EXTRACTION_FAILURES = {
+  recordBook: [
+    422,
+    "RECORD_BOOK_DETECTED",
+    "생활기록부 감지",
+    "생활기록부로 보여서 올릴 수 없어요. 파일은 지웠고 내용은 저장하지 않았어요. 직접 쓴 활동 자료를 올려 주세요.",
+  ],
   missing: [
     410,
     "UPLOAD_OBJECT_MISSING",

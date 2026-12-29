@@ -57,6 +57,16 @@ describe("runExtraction 계기판 기록", () => {
     expect(t.annotate).toHaveBeenCalledWith({ validation: "ok" });
   });
 
+  it("생활기록부면 recordBook 으로 돌려주고 호출 형식은 ok 로 표시한다", async () => {
+    const t = spyTrace();
+    gemini.callText.mockResolvedValue(
+      JSON.stringify({ ...JSON.parse(okJson), recordBook: true }),
+    );
+    const r = await runExtraction(makeDb(), row, "p", Date.now(), t.telemetry);
+    expect(r).toEqual({ kind: "recordBook" });
+    expect(t.annotate).toHaveBeenCalledWith({ validation: "ok" });
+  });
+
   it("파싱 실패면 reason 을 issueCodes 로 표시한다", async () => {
     const t = spyTrace();
     gemini.callText.mockResolvedValue("not json");

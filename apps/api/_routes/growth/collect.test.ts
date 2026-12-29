@@ -322,6 +322,35 @@ describe("POST /api/growth/collect extract", () => {
     expect(extractResponseSchema.parse(r.body).uploadId).toBe(UPLOAD_ID);
   });
 
+  test("생활기록부면 422 RECORD_BOOK_DETECTED 로 행을 failed 로 닫고 원본을 지운다", async () => {
+    kit.claim = claimed;
+    kit.extraction = { kind: "recordBook" };
+    const removed: string[][] = [];
+    const db = fakeDb();
+    kit.admin = Object.assign(db, {
+      storage: {
+        from: () => ({
+          remove: async (paths: string[]) => {
+            removed.push(paths);
+            return { error: null };
+          },
+        }),
+      },
+    });
+    const r = await callRoute(route, { method: "POST", body });
+    expect(r.status).toBe(422);
+    expect(r.body).toMatchObject({
+      code: "RECORD_BOOK_DETECTED",
+      detail:
+        "생활기록부로 보여서 올릴 수 없어요. 파일은 지웠고 내용은 저장하지 않았어요. 직접 쓴 활동 자료를 올려 주세요.",
+    });
+    const updates = kit.calls.filter((c) => c.startsWith("update:"));
+    expect(updates).toHaveLength(1);
+    expect(updates[0]).toContain('"extraction_status":"failed"');
+    expect(updates[0]).not.toContain("extracted");
+    expect(removed).toHaveLength(1);
+  });
+
   test("모델이 실패하면 502 로 응답하고 업로드 행에는 사유를 기록한다", async () => {
     kit.claim = claimed;
     kit.extraction = { kind: "upstream" };
