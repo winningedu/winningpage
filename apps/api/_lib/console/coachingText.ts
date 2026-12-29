@@ -63,6 +63,8 @@ export interface TextFacts {
   growthKeywords: string[];
   /** 같은 등급제일 때 학습진단 평균 내신과 목표관리 입력 내신. */
   gradeCheck: { diagnosis: number; goalInput: number } | null;
+  /** 학생과 계약 학부모에게 보일 문구면 true. 선생님에게 하는 말을 학생에게 하는 말로 쓴다. */
+  forMember?: boolean;
 }
 
 export interface GoalOpinion {
@@ -491,7 +493,9 @@ export function typeTasks(f: TextFacts): string[] | null {
   switch (f.type.code) {
     case "C1":
       return [
-        "접속 중단 이유 상담과 복귀 날짜 약속",
+        f.forMember
+          ? "다시 시작할 날짜 정하기"
+          : "접속 중단 이유 상담과 복귀 날짜 약속",
         `최소 목표시간 매일 충족(현재 ${met}/${set}일)`,
         "목표시간 달성율 70% 이상 회복",
       ];
@@ -524,7 +528,7 @@ export function typeTasks(f: TextFacts): string[] | null {
       if (!low) return null;
       const n = low.name;
       return [
-        `${n}(${low.score}점) 원인 점검 상담`,
+        `${n}(${low.score}점) 원인 ${f.forMember ? "점검하기" : "점검 상담"}`,
         `${n}: ${low.steps[0]}, 이어서 ${low.steps[1]}`,
         `학습진단 재응시로 ${n} 변화 확인`,
       ];
@@ -533,9 +537,13 @@ export function typeTasks(f: TextFacts): string[] | null {
       if (!lowExec) return null;
       const n = lowExec.name;
       const s = lowExec.steps;
+      const third =
+        f.forMember && s[2] === "멘토 상담 연결"
+          ? "멘토에게 상담 요청하기"
+          : s[2];
       return [
         `${n}: ${s[0]}`,
-        `${n}: ${s[2]}, 이어서 ${s[3]}`,
+        `${n}: ${third}, 이어서 ${s[3]}`,
         "학습진단 재응시로 학습 실행 역량 75점 도달 확인",
       ];
     }
@@ -872,8 +880,9 @@ export function strengths(f: TextFacts): string[] {
   if (dx) {
     const best = highestArea(dx.areas);
     if (best && best.score >= 80) {
+      const tail = f.forMember ? "" : "으로 상담의 출발점";
       out.push(
-        `${best.name} ${best.score}점(${best.state}), 학습진단에서 가장 높은 영역으로 상담의 출발점`,
+        `${best.name} ${best.score}점(${best.state}), 학습진단에서 가장 높은 영역${tail}`,
       );
     }
   }
@@ -885,7 +894,13 @@ export function strengths(f: TextFacts): string[] {
       `성장설계 키워드(${f.growthKeywords.slice(0, 2).join(", ")})가 정리되어 있음`,
     );
   }
-  if (out.length === 0) out.push("아직 뚜렷한 강점 근거가 쌓이지 않았습니다.");
+  if (out.length === 0) {
+    out.push(
+      f.forMember
+        ? "서비스를 이용한 기록이 쌓이면 강점이 보여요."
+        : "아직 뚜렷한 강점 근거가 쌓이지 않았습니다.",
+    );
+  }
   return out.slice(0, 3);
 }
 
@@ -922,15 +937,24 @@ export function weaknesses(f: TextFacts): string[] {
         : exec.reason === "최소 미충족"
           ? `최소 목표시간 ${week.metDays}/${week.setDays}일 충족${f.goal.lastWeek ? `(지난주 ${f.goal.lastWeek.metDays}일)` : ""}`
           : `목표시간 달성율 ${pct(ach(f) ?? 0)}%${vs(f, "list")}`;
-    out.push(`${text}: 습관 회복 필요`);
+    out.push(
+      f.forMember && exec.reason === "미접속"
+        ? "최근 학습 기록이 없어요. 최소 목표시간부터 다시 시작해요."
+        : `${text}: 습관 회복 필요`,
+    );
   } else if (exec.level === "caution" && week) {
     out.push(
       `목표시간 달성율 ${pct(ach(f) ?? 0)}%, 최소 충족 ${week.metDays}/${week.setDays}일: 계획 조정 필요`,
     );
   }
   const dx = viewOf(f.metrics);
-  if (!dx) out.push("학습진단 미실시: 학습 역량 판단 불가");
-  else if (
+  if (!dx) {
+    out.push(
+      f.forMember
+        ? "학습진단을 아직 하지 않았어요. 진단하면 학습 역량을 볼 수 있어요."
+        : "학습진단 미실시: 학습 역량 판단 불가",
+    );
+  } else if (
     f.verdicts.learning.level === "caution" ||
     f.verdicts.learning.level === "risk"
   ) {
@@ -958,7 +982,11 @@ export function weaknesses(f: TextFacts): string[] {
       `${withParticle(dept(f), "과", "와")}의 연결 부족(진로 연결도 ${link?.score}점)`,
     );
   } else if (f.verdicts.linkage.level === "no_data") {
-    out.push("성장설계, 수행평가, 심화탐구 기록 없음: 진로 연결 확인 불가");
+    out.push(
+      f.forMember
+        ? "성장설계, 수행평가, 심화탐구 기록이 아직 없어요. 기록이 생기면 진로 연결을 볼 수 있어요."
+        : "성장설계, 수행평가, 심화탐구 기록 없음: 진로 연결 확인 불가",
+    );
   }
   const pending = f.pendingPerformance[0];
   if (pending?.title || pending?.subject) {
@@ -970,8 +998,13 @@ export function weaknesses(f: TextFacts): string[] {
       `피드백 대기 수행평가 '${pending.title ?? pending.subject}'${more}`,
     );
   }
-  if (out.length === 0)
-    out.push("뚜렷한 보완점은 없습니다. 월 1회 상태 유지를 점검하세요.");
+  if (out.length === 0) {
+    out.push(
+      f.forMember
+        ? "뚜렷한 보완점이 없어요. 지금처럼 이어 가요."
+        : "뚜렷한 보완점은 없습니다. 월 1회 상태 유지를 점검하세요.",
+    );
+  }
   return out.slice(0, 3);
 }
 

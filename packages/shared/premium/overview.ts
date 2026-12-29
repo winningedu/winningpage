@@ -44,7 +44,13 @@ const progressSchema = z.object({
 const memberCoachingSchema = coachingResponseSchema
   .pick({ summary: true, axes: true, highlights: true, serviceCards: true })
   .extend({
-    priorityTask: coachingResponseSchema.shape.text.shape.priorityTask,
+    ...coachingResponseSchema.shape.text.pick({
+      priorityTask: true,
+      strengths: true,
+      weaknesses: true,
+      careerPlan: true,
+      studyMethods: true,
+    }).shape,
     competencies: z.array(
       coachingResponseSchema.shape.competencies.element.omit({
         evidence: true,
