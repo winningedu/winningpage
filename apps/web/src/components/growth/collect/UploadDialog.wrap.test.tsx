@@ -81,3 +81,13 @@ describe("UploadDialog 긴 문구 줄바꿈", () => {
     expect(await screen.findByRole("alert")).toHaveClass("break-words");
   });
 });
+
+describe("UploadDialog 생활기록부 안내", () => {
+  it("원문은 받지 않는다고 알린다", () => {
+    renderDialog();
+
+    expect(
+      screen.getByText("생활기록부 원문은 받지 않아요."),
+    ).toBeInTheDocument();
+  });
+});

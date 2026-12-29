@@ -114,6 +114,7 @@ export function UploadDialog({
           <DialogTitle>{target.title} 파일 추가</DialogTitle>
           <DialogDescription>
             PDF, 이미지, TXT, DOCX / 학기당 10개까지
+            <span className="block">생활기록부 원문은 받지 않아요.</span>
           </DialogDescription>
         </DialogHeader>
 
