@@ -142,7 +142,7 @@ export const REPORT_COVER_PRESETS: Record<ReportCoverKind, ReportCoverPreset> =
       areasHeading: "REPORT CONTENTS",
       subtitle: [
         "설계한 탐구를 끝까지 수행해 확정 저장한",
-        "학생이 직접 완성한 심화탐구 보고서.",
+        "심화탐구 보고서입니다.",
       ],
       areas: ["확정 저장 내용", "최종 본문"],
       disclaimer: `본 리포트는 출발 활동과 학생이 작성한 보고서를 바탕으로 하여 ${site.brandName} 심화탐구 결과에 대하여 작성한 내용입니다.`,
