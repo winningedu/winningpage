@@ -134,7 +134,10 @@ const maxPicksOf = (inputType: string) => {
 export const SURVEY_V3_QUESTIONS: readonly SurveyV3Question[] =
   QUESTION_IDS.map((id) => {
     const row = metaOf(id);
-    const helper = row.c[4];
+    const kind = kindOf(textCell(row, 5));
+    // The sheet helper of a Likert question is an internal memo that says a
+    // verification item is mixed in, so students must not see it.
+    const helper = kind === "likert" ? undefined : row.c[4];
     return {
       id,
       page: numberCell(row, 1),
@@ -144,7 +147,7 @@ export const SURVEY_V3_QUESTIONS: readonly SurveyV3Question[] =
         helper === null || helper === undefined ? undefined : String(helper),
       label: SCREEN_LABELS[id],
       required: REQUIRED_QUESTIONS.includes(id),
-      kind: kindOf(textCell(row, 5)),
+      kind,
       chip: textCell(row, 5).includes("(칩)"),
       maxPicks: maxPicksOf(textCell(row, 5)),
     };
