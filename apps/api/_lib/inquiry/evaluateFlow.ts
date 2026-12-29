@@ -270,4 +270,4 @@ export function parseEvaluateBody(
 }
 
 /** inquiry_reports.prompt_version 에 남기는 평가 프롬프트 판. 프롬프트를 바꾸면 올린다. */
-export const EVALUATION_PROMPT_VERSION = "inquiry-evaluation-v3";
+export const EVALUATION_PROMPT_VERSION = "inquiry-evaluation-v4";
