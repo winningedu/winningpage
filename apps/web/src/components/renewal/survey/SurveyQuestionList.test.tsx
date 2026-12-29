@@ -399,7 +399,7 @@ describe("SurveyQuestionList 크기", () => {
 
   it("척도 문장과 척도 이름은 16px 을 유지하고 라디오와 누르는 높이도 그대로다", () => {
     render(<Harness ids={["q9"]} initial={{ q1: 3 }} />);
-    const statement = statementsFor("q9", "H")[0];
+    const statement = statementsFor("q9", "H12")[0];
     if (!statement) throw new Error("q9 has no statement");
     const [desktop, mobile] = screen.getAllByText(statement.text);
     for (const text of [desktop, mobile]) {
