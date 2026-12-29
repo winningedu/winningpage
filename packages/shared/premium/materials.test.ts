@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { STUDENT_RECORD_NAME_MESSAGE } from "#shared/common/studentRecord.js";
 import { PREMIUM_GUIDE_ITEM } from "#shared/premium/items.js";
 import {
   premiumMaterialCreateSchema,
@@ -99,5 +100,28 @@ describe("검증 문구", () => {
     expect(messagesOf({ ...guide, item: "수시면접" })).toEqual([
       "항목의 종류를 확인해 주세요.",
     ]);
+  });
+});
+
+describe("학교생활기록부 파일 이름", () => {
+  const guide = { kind: "안내문", roundId: null, item: PREMIUM_GUIDE_ITEM };
+  const messagesOf = (fileName: string) =>
+    [
+      premiumUploadUrlRequestSchema.safeParse({ fileName }),
+      premiumMaterialCreateSchema.safeParse({ ...body, ...guide, fileName }),
+    ].map((result) => result.error?.issues.map((issue) => issue.message));
+
+  test.each(["학교생활기록부.pdf", "3학년 생기부.pdf".normalize("NFD")])(
+    "%s 는 두 요청 모두 거절한다",
+    (fileName) => {
+      expect(messagesOf(fileName)).toEqual([
+        [STUDENT_RECORD_NAME_MESSAGE],
+        [STUDENT_RECORD_NAME_MESSAGE],
+      ]);
+    },
+  );
+
+  test("보통 이름은 두 요청 모두 받는다", () => {
+    expect(messagesOf("자기소개서 첨삭.pdf")).toEqual([undefined, undefined]);
   });
 });
