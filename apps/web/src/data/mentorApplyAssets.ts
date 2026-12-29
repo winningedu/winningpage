@@ -65,7 +65,7 @@ const fields = {
   schoolExam: `${BASE}/field-school-exam.png`, // 내신·시험 대비 — 성적표 + 연필
   career: `${BASE}/field-career.png`, // 진로·학과 — 학사모 + 책
   admissionStrategy: `${BASE}/field-planning.png`, // ⚠ planning 과 동일 파일(위 주석 참고)
-  performanceRecord: `${BASE}/field-performance-record.png`, // 수행평가·학생부 — 돋보기 + 리포트
+  performanceRecord: `${BASE}/field-performance-record.png`, // 수행평가·활동 설계 — 돋보기 + 리포트
   motivation: `${BASE}/field-motivation.png`, // 공부 의욕·고민 — 스탠드 + 책
 };
 

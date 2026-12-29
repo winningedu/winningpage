@@ -49,7 +49,7 @@ interface WinningCrudConfig {
   defaults: Record<string, unknown>;
 }
 
-// winningSetukDb/winningDeepReportDb: 아직 테이블이 없는 준비중 메뉴 — table/columns/fields가
+// winningDeepReportDb: 아직 테이블이 없는 준비중 메뉴 — table/columns/fields가
 // 없는 게 정상 형태다(comingSoon 전용 분기, Admin.jsx가 이 config를 만나면 안내문만 그린다).
 interface WinningComingSoonConfig {
   title: string;
@@ -261,13 +261,6 @@ export const winningConfigs: Record<string, WinningConfig> = {
       source_link: "",
       memo: "",
     },
-  },
-
-  winningSetukDb: {
-    title: "위닝 세특 DB",
-    comingSoon: true,
-    description:
-      "추후 별도 Supabase와 연동 예정입니다. 현재는 메뉴명만 선반영했습니다.",
   },
 
   winningDeepReportDb: {

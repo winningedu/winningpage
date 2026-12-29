@@ -73,6 +73,16 @@ describe("pickAdviceTheme/pickPlanMode — submitCount 나머지 연산 결정�
     expect(pickAdviceTheme(2)).toBe(ADVICE_THEMES[2]);
   });
 
+  test("관점은 정해진 순서의 다섯 개다", () => {
+    expect([0, 1, 2, 3, 4].map(pickAdviceTheme)).toEqual([
+      "학습전략",
+      "멘탈 관리",
+      "동기부여",
+      "활동 기록 관리",
+      "과목별 보완",
+    ]);
+  });
+
   test("음수·소수 submitCount도 방어적으로 0 이상 정수로 취급한다", () => {
     expect(pickAdviceTheme(-3)).toBe(ADVICE_THEMES[0]);
     expect(pickAdviceTheme(2.9)).toBe(ADVICE_THEMES[2]);
