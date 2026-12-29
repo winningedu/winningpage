@@ -10,6 +10,8 @@ export type UploadPreview = z.output<typeof uploadPreviewSchema>;
 export const UPLOAD_ERROR = {
   /** 임시 파일이 사라졌다(2시간 URL 만료, 24시간 정리). 브라우저는 파일을 다시 올리게 한다. */
   UPLOAD_EXPIRED: "UPLOAD_EXPIRED",
+  /** 저장 중 다른 사이트의 이미지를 복사하지 못했다(503). 다시 저장하면 된다. */
+  UPLOAD_FOREIGN_UNAVAILABLE: "UPLOAD_FOREIGN_UNAVAILABLE",
 } as const;
 
 /** 요청: 임시 객체의 읽기용 서명 URL. */
