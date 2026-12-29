@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { SECTIONS } from "#api/_lib/admin-sections/registry.js";
 import { promoteForSave } from "#api/_lib/admin-uploads/promote.js";
 import { createFakeStorage } from "#api/_lib/admin-uploads/storageTestKit.js";
+import { STORAGE_PARALLEL } from "#api/_lib/admin-uploads/tmp.js";
 
 const outbound = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock("#api/_lib/outbound.js", () => ({ outboundFetch: outbound.fetch }));
@@ -248,9 +249,9 @@ describe("내려받은 이미지 검사", () => {
     },
   );
 
-  test("한 장이 어긋나면 정상 이미지도 올리지 않는다", async () => {
+  test("한 장이 어긋나면 payload 를 돌려주지 않고 저장을 거절한다", async () => {
     outbound.fetch.mockImplementation(async (url: string) =>
-      url.endsWith("bad.png") ? image("x", "image/gif") : image(),
+      url.endsWith("bad.png") ? image("x", "image/gif") : image(url),
     );
 
     await expect(
@@ -258,29 +259,24 @@ describe("내려받은 이미지 검사", () => {
         image_urls: [foreign("admin/ok.png"), foreign("admin/bad.png")],
       }),
     ).rejects.toMatchObject({ name: "RouteParamError" });
-    expect(uploads()).toHaveLength(0);
   });
 
-  test("여러 장은 함께 내려받고 모두 받은 뒤에 올린다", async () => {
-    const order: string[] = [];
+  test("한 번에 다루는 수를 넘으면 다 내려받기 전에 앞의 것부터 올린다", async () => {
+    const uploadedAtFetch: number[] = [];
     outbound.fetch.mockImplementation(async (url: string) => {
-      order.push(`start ${url.slice(-5)}`);
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      order.push(`end ${url.slice(-5)}, uploads ${uploads().length}`);
-      return image();
+      uploadedAtFetch.push(uploads().length);
+      return image(url);
     });
+    const count = STORAGE_PARALLEL + 1;
 
     await save({
-      image_urls: [foreign("admin/a.png"), foreign("admin/b.png")],
+      image_urls: Array.from({ length: count }, (_, i) =>
+        foreign(`admin/${i}.png`),
+      ),
     });
 
-    expect(order).toEqual([
-      "start a.png",
-      "start b.png",
-      "end a.png, uploads 0",
-      "end b.png, uploads 0",
-    ]);
-    expect(uploads()).toHaveLength(2);
+    expect(uploadedAtFetch.at(-1)).toBe(STORAGE_PARALLEL);
+    expect(uploads()).toHaveLength(count);
   });
 });
 

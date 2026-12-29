@@ -102,13 +102,26 @@ async function download({ url, field, ext }: ForeignImage) {
   return { contentType, body: Buffer.concat(chunks) };
 }
 
-// 검증 거절(400)이 아닌 실패는 모두 503 이다. 로그에는 쿼리를 뗀 원본 주소를 남긴다.
-async function orUnavailable<T>(url: string, work: () => Promise<T>) {
+/** 한 장을 받아 확인하고 올린다. 원본이 없으면 null, 있으면 사본의 공개 URL. */
+async function copyImage(
+  bucket: ReturnType<SupabaseClient["storage"]["from"]>,
+  image: ForeignImage,
+) {
   try {
-    return await work();
+    const file = await download(image);
+    if (!file) return null;
+    // 원본 이름은 폴더와 사이트마다 겹치므로 사본은 늘 새 이름이다.
+    const dest = `${image.field.folder}/${randomUUID()}.${image.ext}`;
+    const { error } = await bucket.upload(dest, file.body, {
+      contentType: file.contentType,
+      upsert: false,
+    });
+    if (error) throw error;
+    return bucket.getPublicUrl(dest).data.publicUrl;
   } catch (error) {
+    // 검증 거절(400)이 아닌 실패는 모두 503 이다. 로그에는 쿼리를 뗀 원본 주소를 남긴다.
     if (error instanceof RouteParamError) throw error;
-    console.error("foreign image copy failed:", url, error);
+    console.error("foreign image copy failed:", image.url, error);
     throw unavailable();
   }
 }
@@ -137,30 +150,13 @@ export async function copyForeignImages<T>(
     plan.set(url, { url, field, ext });
   }
 
-  // 모두 받아 확인한 뒤에 올린다. 한 장이라도 어긋나면 아무것도 복사하지 않는다.
-  const downloaded = await mapBounded(
-    [...plan.values()],
-    STORAGE_PARALLEL,
-    async (image) => {
-      const file = await orUnavailable(image.url, () => download(image));
-      return file && { ...image, ...file };
-    },
-  );
-  const files = downloaded.filter((file) => file !== null);
-
+  // 받기부터 올리기까지 한 장씩 끝내서 본문은 STORAGE_PARALLEL 개까지만 들고 있는다.
+  // 중간에 실패하면 DB 를 쓰기 전에 멈춘다. 이미 올린 사본은 남고 주간 정리가 지운다.
   const urls = new Map<string, string>();
-  await mapBounded(files, STORAGE_PARALLEL, (file) =>
-    orUnavailable(file.url, async () => {
-      // 원본 이름은 폴더와 사이트마다 겹치므로 사본은 늘 새 이름이다.
-      const dest = `${file.field.folder}/${randomUUID()}.${file.ext}`;
-      const { error } = await bucket.upload(dest, file.body, {
-        contentType: file.contentType,
-        upsert: false,
-      });
-      if (error) throw error;
-      urls.set(file.url, bucket.getPublicUrl(dest).data.publicUrl);
-    }),
-  );
+  await mapBounded([...plan.values()], STORAGE_PARALLEL, async (image) => {
+    const copy = await copyImage(bucket, image);
+    if (copy) urls.set(image.url, copy);
+  });
   return replaceMatches(
     payload,
     FOREIGN_URL,
