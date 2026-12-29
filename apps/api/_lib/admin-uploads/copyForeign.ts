@@ -2,6 +2,7 @@
 // 프로젝트의 이미지 URL 을 들고 오고, 상대가 파일을 정리하면 깨진다. 저장 전에 그 이미지를 이 사이트
 // banners 로 복사하고 URL 을 바꾼다.
 
+import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { mapBounded } from "@winning/core/concurrency/mapBounded.js";
 import { UPLOAD_ERROR } from "@winning/shared/uploads/preview.js";
@@ -26,7 +27,7 @@ import type { UploadField } from "#api/_lib/types.js";
 interface ForeignImage {
   url: string;
   field: UploadField;
-  fileName: string;
+  ext: string;
 }
 
 // 첫 그룹은 호스트, 둘째는 경로다. 끊는 글자는 임시 URL 규칙과 같고, 쿼리도 통째로 잡는다.
@@ -36,9 +37,12 @@ const FOREIGN_URL =
 
 const withoutQuery = (url: string) => url.split("?")[0] as string;
 
-function isImagePath(path: string) {
+/** 복사할 수 있는 경로면 확장자, 아니면 null. */
+function imageExtension(path: string) {
   const ext = extensionOf(path);
-  return isSafePath(path) && ext !== null && ext in IMAGE_MIME_BY_EXT;
+  return isSafePath(path) && ext !== null && ext in IMAGE_MIME_BY_EXT
+    ? ext
+    : null;
 }
 
 const unavailable = () =>
@@ -62,7 +66,7 @@ async function readUpTo(body: AsyncIterable<Uint8Array> | null, limit: number) {
 }
 
 /** 원본이 이미 없으면(400, 404) null. Supabase 는 없는 공개 객체에 400 을 준다. */
-async function download({ url, field, fileName }: ForeignImage) {
+async function download({ url, field, ext }: ForeignImage) {
   const response = await outboundFetch(url, {
     direct: true,
     redirect: "error",
@@ -77,7 +81,11 @@ async function download({ url, field, fileName }: ForeignImage) {
     .trim()
     .toLowerCase();
   const check = (size: number) => {
-    const rejection = validateUpload(field, { fileName, contentType, size });
+    const rejection = validateUpload(field, {
+      fileName: `image.${ext}`,
+      contentType,
+      size,
+    });
     if (rejection) throw new RouteParamError("values", rejection.message);
   };
   try {
@@ -118,15 +126,15 @@ export async function copyForeignImages<T>(
   const fields = Object.values(uploads);
   const plan = new Map<string, ForeignImage>();
   for (const [whole, host, path = ""] of matches) {
-    if (host === ownHost || !isImagePath(path)) continue;
-    const slash = path.lastIndexOf("/");
-    const folder = path.slice(0, slash);
+    const ext = imageExtension(path);
+    if (host === ownHost || ext === null) continue;
+    const folder = path.slice(0, path.lastIndexOf("/"));
     const field =
       fields.find((f) => f.folder === folder) ??
       fields.find((f) => f.kind === "image");
     if (!field) continue;
     const url = withoutQuery(whole);
-    plan.set(url, { url, field, fileName: path.slice(slash + 1) });
+    plan.set(url, { url, field, ext });
   }
 
   // 모두 받아 확인한 뒤에 올린다. 한 장이라도 어긋나면 아무것도 복사하지 않는다.
@@ -143,13 +151,13 @@ export async function copyForeignImages<T>(
   const urls = new Map<string, string>();
   await mapBounded(files, STORAGE_PARALLEL, (file) =>
     orUnavailable(file.url, async () => {
-      const dest = `${file.field.folder}/${file.fileName}`;
+      // 원본 이름은 폴더와 사이트마다 겹치므로 사본은 늘 새 이름이다.
+      const dest = `${file.field.folder}/${randomUUID()}.${file.ext}`;
       const { error } = await bucket.upload(dest, file.body, {
         contentType: file.contentType,
         upsert: false,
       });
-      // 파일 이름에 uuid 가 있어, 도착지가 있으면 같은 파일이 이미 복사된 것이다.
-      if (error && !(await bucket.exists(dest)).data) throw error;
+      if (error) throw error;
       urls.set(file.url, bucket.getPublicUrl(dest).data.publicUrl);
     }),
   );
