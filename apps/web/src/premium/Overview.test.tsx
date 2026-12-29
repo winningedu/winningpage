@@ -249,4 +249,41 @@ describe("개인종합코칭 구역", () => {
     expect(screen.queryByRole("region", { name: "개인종합코칭" })).toBeNull();
     expect(screen.queryByText(SCORE_NOTICE)).toBeNull();
   });
+
+  it("강점, 보완, 향후 진로계획, 학습방법을 보이고 선생님용 고지는 없다", async () => {
+    answer = sheet({
+      coaching: {
+        ...coaching,
+        strengths: ["진로 연결도 80점"],
+        weaknesses: ["계획 조정 필요"],
+        careerPlan: [{ label: "우선 2주", items: ["가", "나"] }],
+        studyMethods: ["오답 다시 풀기"],
+      },
+    });
+    renderScreen();
+
+    const area = within(
+      await screen.findByRole("region", { name: "개인종합코칭" }),
+    );
+    for (const name of ["강점", "보완", "향후 진로계획", "학습방법"])
+      expect(area.getByRole("heading", { name })).toBeVisible();
+    expect(area.getByText("진로 연결도 80점")).toBeVisible();
+    expect(area.getByText("계획 조정 필요")).toBeVisible();
+    expect(area.getByRole("list", { name: "향후 진로계획" })).toHaveTextContent(
+      "우선 2주가, 나",
+    );
+    expect(area.getByText("오답 다시 풀기")).toBeVisible();
+    expect(area.queryByText(/선생님|학교생활기록부/)).toBeNull();
+  });
+
+  it("비어 있는 칸은 그리지 않는다", async () => {
+    answer = sheet({ coaching });
+    renderScreen();
+
+    const area = within(
+      await screen.findByRole("region", { name: "개인종합코칭" }),
+    );
+    for (const name of ["강점", "보완", "향후 진로계획", "학습방법"])
+      expect(area.queryByRole("heading", { name })).toBeNull();
+  });
 });
