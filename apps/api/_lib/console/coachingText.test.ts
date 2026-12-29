@@ -1230,4 +1230,30 @@ describe("회원 문구 (학생, 계약 학부모)", () => {
       }),
     ).toEqual(["뚜렷한 보완점이 없어요. 지금처럼 이어 가요."]);
   });
+
+  test("진로계획: 이탈 복귀와 긴급 보강의 첫 과제에서 상담 말을 뺀다", () => {
+    const first = (f: TextFacts) => careerPlan(f)?.[0]?.items[0];
+    const c1 = facts({ type: { code: "C1", name: "" } });
+    expect(first(c1)).toBe("접속 중단 이유 상담과 복귀 날짜 약속");
+    expect(first({ ...c1, forMember: true })).toBe("다시 시작할 날짜 정하기");
+    const e1 = facts({ type: { code: "E1", name: "" } });
+    expect(first(e1)).toBe("계획 설계(60점) 원인 점검 상담");
+    expect(first({ ...e1, forMember: true })).toBe(
+      "계획 설계(60점) 원인 점검하기",
+    );
+  });
+
+  test("진로계획: 학습 안정의 멘토 연결 단계는 학생이 요청하는 말이다", () => {
+    const e2 = facts(
+      { type: { code: "E2", name: "" } },
+      { diagnosis: { areas: { ...AREAS, STABILITY: 40 }, trend: "up" } },
+    );
+    const next = (f: TextFacts) => careerPlan(f)?.[1]?.items[0];
+    expect(next(e2)).toBe(
+      "학습 안정: 멘토 상담 연결, 이어서 2주 단위 단기 목표로 재설정",
+    );
+    expect(next({ ...e2, forMember: true })).toBe(
+      "학습 안정: 멘토에게 상담 요청하기, 이어서 2주 단위 단기 목표로 재설정",
+    );
+  });
 });

@@ -493,7 +493,9 @@ export function typeTasks(f: TextFacts): string[] | null {
   switch (f.type.code) {
     case "C1":
       return [
-        "접속 중단 이유 상담과 복귀 날짜 약속",
+        f.forMember
+          ? "다시 시작할 날짜 정하기"
+          : "접속 중단 이유 상담과 복귀 날짜 약속",
         `최소 목표시간 매일 충족(현재 ${met}/${set}일)`,
         "목표시간 달성율 70% 이상 회복",
       ];
@@ -526,7 +528,7 @@ export function typeTasks(f: TextFacts): string[] | null {
       if (!low) return null;
       const n = low.name;
       return [
-        `${n}(${low.score}점) 원인 점검 상담`,
+        `${n}(${low.score}점) 원인 ${f.forMember ? "점검하기" : "점검 상담"}`,
         `${n}: ${low.steps[0]}, 이어서 ${low.steps[1]}`,
         `학습진단 재응시로 ${n} 변화 확인`,
       ];
@@ -535,9 +537,13 @@ export function typeTasks(f: TextFacts): string[] | null {
       if (!lowExec) return null;
       const n = lowExec.name;
       const s = lowExec.steps;
+      const third =
+        f.forMember && s[2] === "멘토 상담 연결"
+          ? "멘토에게 상담 요청하기"
+          : s[2];
       return [
         `${n}: ${s[0]}`,
-        `${n}: ${s[2]}, 이어서 ${s[3]}`,
+        `${n}: ${third}, 이어서 ${s[3]}`,
         "학습진단 재응시로 학습 실행 역량 75점 도달 확인",
       ];
     }
