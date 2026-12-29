@@ -211,6 +211,7 @@ describe("GET /api/premium/my-services", () => {
       service: "goal",
       id: null,
       completedAt: "2026-03-02T00:00:00Z",
+      stage: "result",
     });
   });
 
@@ -271,6 +272,94 @@ describe("GET /api/premium/my-services", () => {
 
     expect((await parsed(STUDENT_1)).renewalRequested).toBe(sent);
   });
+});
+
+// 설계 리포트까지만 있는 세션. 날짜는 설계 리포트의 저장 시각이다.
+describe("GET /api/premium/my-services 설계 리포트만 있는 세션", () => {
+  const performanceSession = (
+    id: string,
+    status: string,
+    profileId = STUDENT_1,
+  ) => ({
+    id,
+    profile_id: profileId,
+    status,
+    created_at: "2026-03-01T00:00:00Z",
+    updated_at: "2026-03-20T00:00:00Z",
+  });
+  const performanceDesign = (sessionId: string, savedAt: string) => ({
+    id: `r-${sessionId}`,
+    session_id: sessionId,
+    report_type: "design",
+    created_at: "2026-03-01T00:00:00Z",
+    updated_at: savedAt,
+  });
+
+  test("수행평가는 설계 저장 시각으로 최신순에 섞이고 완료한 세션은 한 번만 나온다", async () => {
+    db.tables.performance_sessions = [
+      performanceSession("p-design", "in_progress"),
+      performanceSession("p-done", "completed"),
+    ];
+    db.tables.performance_reports = [
+      performanceDesign("p-design", "2026-03-25T00:00:00Z"),
+      performanceDesign("p-done", "2026-03-02T00:00:00Z"),
+    ];
+
+    const body = await parsed(STUDENT_1);
+
+    expect(body.reports).toEqual([
+      {
+        service: "performance",
+        id: "p-design",
+        completedAt: "2026-03-25T00:00:00Z",
+        stage: "design",
+      },
+      {
+        service: "performance",
+        id: "p-done",
+        completedAt: "2026-03-20T00:00:00Z",
+        stage: "result",
+      },
+      {
+        service: "diagnosis",
+        id: "d1",
+        completedAt: "2025-11-01T00:00:00Z",
+        stage: "result",
+      },
+    ]);
+  });
+
+  test.each(["draft", "in_progress", "archived"])(
+    "심화탐구는 %s 세션도 설계 리포트가 있으면 설계 저장 시각으로 나온다",
+    async (status) => {
+      db.tables.inquiry_sessions = [
+        {
+          id: "i-design",
+          profile_id: STUDENT_1,
+          status,
+          design_report_id: "design-1",
+          created_at: "2026-03-01T00:00:00Z",
+          updated_at: "2026-03-20T00:00:00Z",
+        },
+      ];
+      db.tables.inquiry_reports = [
+        {
+          id: "design-1",
+          profile_id: STUDENT_1,
+          created_at: "2026-03-04T00:00:00Z",
+        },
+      ];
+
+      const body = await parsed(STUDENT_1);
+
+      expect(body.reports?.[0]).toEqual({
+        service: "inquiry",
+        id: "i-design",
+        completedAt: "2026-03-04T00:00:00Z",
+        stage: "design",
+      });
+    },
+  );
 });
 
 describe("GET /api/premium/children", () => {

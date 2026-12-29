@@ -18,7 +18,7 @@ import { Denied, isDenied } from "@/premium/RecordView";
 import ViewerGate from "@/premium/ViewerGate";
 
 interface MaterialsProps {
-  /** 정기 리포트 화면이면 옵션 항목을 뺀다. */
+  /** 정기 리포트 화면이면 옵션 항목과 자료함에만 두는 항목을 뺀다. */
   regularOnly?: boolean;
 }
 
@@ -26,7 +26,9 @@ const BASE = "premium/materials";
 
 const CARD_CLASS = "space-y-2 rounded-[1.25rem] bg-white p-5 shadow-sm";
 
-const REGULAR_ITEMS = PREMIUM_ITEMS.filter((entry) => entry.kind === "정기");
+const REGULAR_ITEMS = PREMIUM_ITEMS.filter(
+  (entry) => entry.kind === "정기" && !entry.libraryOnly,
+);
 
 function OptionConsult({ item }: { item: string }) {
   const { mutate, isPending, error, isSuccess } = useRequestOptionConsult();

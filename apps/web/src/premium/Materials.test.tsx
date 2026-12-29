@@ -148,6 +148,13 @@ describe("프리미엄 자료함", () => {
     );
   });
 
+  it("자료함에는 첨삭 결과 칸이 있다", async () => {
+    renderScreen();
+    expect(
+      (await section("첨삭 결과")).getByText("준비 중"),
+    ).toBeInTheDocument();
+  });
+
   it("옵션마다 신청 여부를 보인다(RPT-002)", async () => {
     renderScreen();
     expect((await section("수시면접")).getByText("신청함")).toBeInTheDocument();
@@ -360,12 +367,7 @@ describe("정기 리포트 화면", () => {
     ).toBeInTheDocument();
     expect(
       screen.getAllByRole("region").map((r) => r.getAttribute("aria-label")),
-    ).toEqual([
-      ...PREMIUM_ITEMS.filter((entry) => entry.kind === "정기").map(
-        (entry) => entry.name,
-      ),
-      "학교 안내문",
-    ]);
+    ).toEqual(["내신결과 상담", "연간 성장결과", "학교 안내문"]);
     expect(screen.queryByRole("button", { name: "신청 상담 요청" })).toBeNull();
   });
 

@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   userId: "",
   db: null as unknown,
   tables: [] as string[],
+  selects: [] as { table: string; columns: string }[],
 }));
 
 vi.mock("#api/_lib/httpAuth.js", () => ({
@@ -196,11 +197,18 @@ beforeEach(() => {
   });
   const fake = createFakeSupabase(db);
   state.tables = [];
+  state.selects = [];
   state.db = {
     ...fake,
     from: (table: string) => {
       state.tables.push(table);
-      return fake.from(table);
+      const query = fake.from(table);
+      const select = query.select.bind(query);
+      query.select = (columns = "*") => {
+        state.selects.push({ table, columns });
+        return select(columns);
+      };
+      return query;
     },
   };
 });
@@ -294,11 +302,17 @@ const asParent = (service: string, id: string) => ({
 });
 
 // 목록 판정은 읽지 않고 리포트 본문을 조립할 때만 읽는 표.
-const BODY_TABLES = [
-  "performance_reports",
-  "selfeval_report_views",
-  "activity_records",
-  "inquiry_reports",
+const BODY_TABLES = ["selfeval_report_views", "activity_records"];
+// 목록 판정도 설계 저장 시각을 읽는 표. 본문 열은 리포트를 조립할 때만 읽는다.
+const REPORT_TABLES = ["performance_reports", "inquiry_reports"];
+
+const bodyReads = () => [
+  ...state.tables.filter((t) => BODY_TABLES.includes(t)),
+  ...state.selects.filter(
+    ({ table, columns }) =>
+      REPORT_TABLES.includes(table) &&
+      (columns === "*" || columns.includes("sections")),
+  ),
 ];
 
 describe("GET /api/premium/report 학생", () => {
@@ -387,7 +401,7 @@ describe("GET /api/premium/report 학생", () => {
       code: "NOT_FOUND",
       detail: "자료를 찾을 수 없어요.",
     });
-    expect(state.tables.filter((t) => BODY_TABLES.includes(t))).toEqual([]);
+    expect(bodyReads()).toEqual([]);
   });
 
   test("다른 학생의 studentId 를 넣으면 404 다", async () => {
@@ -659,7 +673,7 @@ describe("GET /api/premium/report 학부모", () => {
 
     expect(r.status).toBe(404);
     expect(r.body.code).toBe("NOT_FOUND");
-    expect(state.tables.filter((t) => BODY_TABLES.includes(t))).toEqual([]);
+    expect(bodyReads()).toEqual([]);
   });
 });
 
@@ -709,5 +723,147 @@ describe("자기평가 리포트의 학부모 열람 구간", () => {
       200,
     );
     expect(await listed(STUDENT_1)).toContain(`selfeval:${E2}`);
+  });
+});
+
+describe("GET /api/premium/report 설계 리포트만 있는 세션", () => {
+  const PD = "00000000-0000-4000-8000-000000000020";
+  const ID = "00000000-0000-4000-8000-000000000021";
+  const PX = "00000000-0000-4000-8000-000000000022";
+  const PN = "00000000-0000-4000-8000-000000000023";
+  const PO = "00000000-0000-4000-8000-000000000024";
+  const DRAFT_TEXT = "작성 중인 본문";
+  const EVALUATION_TEXT = "평가에만 있는 글";
+
+  // 세션은 3월 1일에 만들었고 설계는 3월 2일에 저장했다.
+  const performanceDesign = (sessionId: string) => ({
+    session_id: sessionId,
+    report_type: "design",
+    created_at: "2026-03-02T00:00:00Z",
+    updated_at: "2026-03-02T00:00:00Z",
+    sections: { sections: DESIGN_SECTIONS },
+  });
+
+  beforeEach(() => {
+    seedInquiry();
+    Object.assign(db.tables.inquiry_sessions?.[0] as object, {
+      id: ID,
+      status: "archived",
+      completed_at: null,
+      latest_evaluation_id: "ev1",
+      final_report_id: null,
+    });
+    Object.assign(db.tables.inquiry_reports?.[0] as object, {
+      created_at: "2026-03-02T00:00:00Z",
+    });
+    db.tables.inquiry_reports?.push({
+      id: "ev1",
+      profile_id: STUDENT_1,
+      report_type: "evaluation",
+      score: 87.5,
+      sections: { items: [{ comment: EVALUATION_TEXT }] },
+      created_at: "2026-03-03T00:00:00Z",
+    });
+    db.tables.inquiry_submissions = [
+      {
+        id: "sub1",
+        session_id: ID,
+        profile_id: STUDENT_1,
+        revision: 1,
+        sections: { I: DRAFT_TEXT },
+        char_counts: {},
+        is_draft: true,
+        updated_at: "2026-03-03T00:00:00Z",
+      },
+    ];
+    db.tables.performance_sessions?.push(
+      { ...session(PD, "in_progress"), grade_label: "고1" },
+      session(PX, "archived"),
+      session(PN, "in_progress"),
+      session(PO, "in_progress", STUDENT_2),
+    );
+    db.tables.performance_reports?.push(
+      performanceDesign(PD),
+      performanceDesign(PX),
+      performanceDesign(PO),
+      {
+        session_id: PD,
+        report_type: "evaluation",
+        created_at: "2026-03-03T00:00:00Z",
+        updated_at: "2026-03-03T00:00:00Z",
+        sections: { score: 87.5, summary: EVALUATION_TEXT },
+      },
+    );
+    db.tables.performance_submissions = [
+      { session_id: PD, content: DRAFT_TEXT, is_draft: true },
+    ];
+  });
+
+  test.each([
+    ["학생", STUDENT_1, { service: "performance", id: PD }],
+    ["학부모", "parent-1", asParent("performance", PD)],
+    ["학생", STUDENT_1, { service: "inquiry", id: ID }],
+    ["학부모", "parent-1", asParent("inquiry", ID)],
+  ])(
+    "%s은 설계만 받고 작성 중인 본문, 평가, 점수는 응답에 없다(%#)",
+    async (_, userId, query) => {
+      const r = await get(userId, query);
+
+      expect(r.status).toBe(200);
+      expect(r.body.design).not.toBeNull();
+      expect(r.body.final).toBeNull();
+      expect(r.body).not.toHaveProperty("evaluation");
+      const text = JSON.stringify(r.body);
+      expect(text).not.toContain(DRAFT_TEXT);
+      expect(text).not.toContain(EVALUATION_TEXT);
+      expect(text).not.toContain("87.5");
+      expect(text).not.toContain("2026-03-03");
+    },
+  );
+
+  test.each([
+    ["다른 학생의 세션", PO],
+    ["치운 수행평가 세션", PX],
+    ["설계가 없는 진행 중 세션", PN],
+  ])("%s 은 학생과 학부모 모두에게 404 다", async (_, id) => {
+    expect((await get(STUDENT_1, { service: "performance", id })).status).toBe(
+      404,
+    );
+    expect((await get("parent-1", asParent("performance", id))).status).toBe(
+      404,
+    );
+    expect(bodyReads()).toEqual([]);
+  });
+
+  test.each([
+    ["performance", PD],
+    ["inquiry", ID],
+  ])(
+    "%s 설계를 동의 없는 기간에 만들었으면 학부모 목록에 없고 열면 404 다",
+    async (service, id) => {
+      // 세션을 만든 3월 1일은 닫혀 있고 설계를 저장한 3월 2일은 열려 있다.
+      db.rpcs.fn_premium_parent_can_view = (args) =>
+        String(args.p_from) >= "2026-03-02";
+
+      expect((await get("parent-1", asParent(service, id))).status).toBe(404);
+      state.userId = "parent-1";
+      const list = await app.request(
+        `/api/premium/my-services?studentId=${STUDENT_1}`,
+      );
+      expect(JSON.stringify(await list.json())).not.toContain(id);
+      expect(bodyReads()).toEqual([]);
+    },
+  );
+
+  test("학부모의 열람 구간은 세션 생성부터 설계 저장까지다", async () => {
+    // 지금(4월 1일)의 동의와, 설계가 걸친 구간만 연다.
+    db.rpcs.fn_premium_parent_can_view = (args) =>
+      String(args.p_from) >= "2026-04-01" ||
+      (String(args.p_from) >= "2026-03-01" &&
+        String(args.p_to) <= "2026-03-02T00:00:00Z");
+
+    expect((await get("parent-1", asParent("performance", PD))).status).toBe(
+      200,
+    );
   });
 });

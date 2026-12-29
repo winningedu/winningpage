@@ -44,6 +44,7 @@ const report = (service: string, id: string | null) => ({
   service,
   id,
   completedAt: "2026-03-01T00:00:00Z",
+  stage: "result",
 });
 
 const data = (patch: object = {}) => ({
@@ -410,6 +411,7 @@ describe("리포트 이력(MY-005)", () => {
     service,
     id,
     completedAt,
+    stage: "result",
   });
 
   const originalTz = process.env.TZ;
@@ -532,5 +534,35 @@ describe("자녀 고르기의 주소", () => {
     renderScreen("/premium/my?studentId=other");
     await row("학습진단");
     expect(address()).toHaveTextContent("POP ?studentId=other");
+  });
+});
+
+describe("설계 리포트만 있는 서비스", () => {
+  beforeEach(() => {
+    mine = data({
+      reports: [
+        { ...report("performance", "p2"), stage: "design" },
+        { ...report("inquiry", "i1"), stage: "design" },
+        report("diagnosis", "d1"),
+      ],
+    });
+  });
+
+  it("결과리포트 수에는 세지 않고 표의 보기는 설계 리포트를 연다", async () => {
+    renderScreen();
+    expect(
+      (await row("심화탐구")).getByRole("link", { name: "보기" }),
+    ).toHaveAttribute("href", "/premium/my/reports/inquiry/i1");
+    expect(screen.getByText("1 / 6")).toBeVisible();
+  });
+
+  it("이력에서 설계만 있는 줄은 설계리포트임이 드러난다", async () => {
+    renderScreen();
+    const items = (await history()).getAllByRole("listitem");
+    expect(items.map((item) => item.firstElementChild?.textContent)).toEqual([
+      "수행평가 설계리포트",
+      "심화탐구 설계리포트",
+      "학습진단",
+    ]);
   });
 });

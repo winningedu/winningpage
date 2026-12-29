@@ -99,7 +99,10 @@ function History({
               key={`${report.service}:${report.id}`}
               className="flex items-center gap-3 py-2"
             >
-              <span className="font-semibold">{NAMES[report.service]}</span>
+              <span className="font-semibold">
+                {NAMES[report.service]}
+                {report.stage === "design" && " 설계리포트"}
+              </span>
               <span className="grow text-sm text-[#4b5565]">
                 {new Date(report.completedAt).toLocaleDateString("ko-KR")}
               </span>
@@ -192,8 +195,14 @@ function Summary({
           <div className={CARD_CLASS}>
             <dt className="text-sm text-[#4b5565]">결과리포트</dt>
             <dd className="font-bold">
-              {new Set(reports.map(({ service }) => service)).size} /{" "}
-              {SERVICE_NAMES.length}
+              {
+                new Set(
+                  reports
+                    .filter(({ stage }) => stage === "result")
+                    .map(({ service }) => service),
+                ).size
+              }{" "}
+              / {SERVICE_NAMES.length}
             </dd>
           </div>
         )}

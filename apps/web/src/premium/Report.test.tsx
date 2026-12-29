@@ -349,6 +349,11 @@ describe("프리미엄 리포트 화면", () => {
 
     expect(await screen.findByText("설계한 광합성 탐구")).toBeVisible();
     expect(screen.queryByRole("tablist")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "PDF 저장" }));
+    expect(mocks.print).toHaveBeenCalledWith(
+      expect.stringContaining("설계"),
+      expect.stringContaining("설계한 광합성 탐구"),
+    );
   });
 
   it("학부모는 자녀 id 로 읽고 자녀의 MY서비스로 돌아간다", async () => {
