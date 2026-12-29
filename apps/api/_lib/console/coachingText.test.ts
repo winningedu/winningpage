@@ -1195,4 +1195,39 @@ describe("회원 문구 (학생, 계약 학부모)", () => {
       "서비스를 이용한 기록이 쌓이면 강점이 보여요.",
     ]);
   });
+
+  test("보완: 미접속, 진단 미실시, 연계 기록 없음은 학생에게 하는 말이고 접속 일수가 없다", () => {
+    const f = facts({ type: F1, pendingPerformance: [] });
+    const away = {
+      ...f,
+      metrics: { ...f.metrics, diagnosis: null },
+      verdicts: {
+        ...f.verdicts,
+        execution: { level: "risk" as const, reason: "미접속" },
+        linkage: { level: "no_data" as const },
+      },
+      goal: f.goal && { ...f.goal, daysSinceLastSeen: 9 },
+    };
+    expect(weaknesses(away)).toEqual([
+      "최근 9일간 미접속: 습관 회복 필요",
+      "학습진단 미실시: 학습 역량 판단 불가",
+      "성장설계, 수행평가, 심화탐구 기록 없음: 진로 연결 확인 불가",
+    ]);
+    expect(weaknesses({ ...away, forMember: true })).toEqual([
+      "최근 학습 기록이 없어요. 최소 목표시간부터 다시 시작해요.",
+      "학습진단을 아직 하지 않았어요. 진단하면 학습 역량을 볼 수 있어요.",
+      "성장설계, 수행평가, 심화탐구 기록이 아직 없어요. 기록이 생기면 진로 연결을 볼 수 있어요.",
+    ]);
+  });
+
+  test("보완: 빈 안내는 학생에게 하는 말이다", () => {
+    const f = facts({ type: F1, pendingPerformance: [], forMember: true });
+    const good = { level: "good" as const };
+    expect(
+      weaknesses({
+        ...f,
+        verdicts: { execution: good, learning: good, linkage: good },
+      }),
+    ).toEqual(["뚜렷한 보완점이 없어요. 지금처럼 이어 가요."]);
+  });
 });

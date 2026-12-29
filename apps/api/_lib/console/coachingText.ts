@@ -931,15 +931,24 @@ export function weaknesses(f: TextFacts): string[] {
         : exec.reason === "최소 미충족"
           ? `최소 목표시간 ${week.metDays}/${week.setDays}일 충족${f.goal.lastWeek ? `(지난주 ${f.goal.lastWeek.metDays}일)` : ""}`
           : `목표시간 달성율 ${pct(ach(f) ?? 0)}%${vs(f, "list")}`;
-    out.push(`${text}: 습관 회복 필요`);
+    out.push(
+      f.forMember && exec.reason === "미접속"
+        ? "최근 학습 기록이 없어요. 최소 목표시간부터 다시 시작해요."
+        : `${text}: 습관 회복 필요`,
+    );
   } else if (exec.level === "caution" && week) {
     out.push(
       `목표시간 달성율 ${pct(ach(f) ?? 0)}%, 최소 충족 ${week.metDays}/${week.setDays}일: 계획 조정 필요`,
     );
   }
   const dx = viewOf(f.metrics);
-  if (!dx) out.push("학습진단 미실시: 학습 역량 판단 불가");
-  else if (
+  if (!dx) {
+    out.push(
+      f.forMember
+        ? "학습진단을 아직 하지 않았어요. 진단하면 학습 역량을 볼 수 있어요."
+        : "학습진단 미실시: 학습 역량 판단 불가",
+    );
+  } else if (
     f.verdicts.learning.level === "caution" ||
     f.verdicts.learning.level === "risk"
   ) {
@@ -967,7 +976,11 @@ export function weaknesses(f: TextFacts): string[] {
       `${withParticle(dept(f), "과", "와")}의 연결 부족(진로 연결도 ${link?.score}점)`,
     );
   } else if (f.verdicts.linkage.level === "no_data") {
-    out.push("성장설계, 수행평가, 심화탐구 기록 없음: 진로 연결 확인 불가");
+    out.push(
+      f.forMember
+        ? "성장설계, 수행평가, 심화탐구 기록이 아직 없어요. 기록이 생기면 진로 연결을 볼 수 있어요."
+        : "성장설계, 수행평가, 심화탐구 기록 없음: 진로 연결 확인 불가",
+    );
   }
   const pending = f.pendingPerformance[0];
   if (pending?.title || pending?.subject) {
@@ -979,8 +992,13 @@ export function weaknesses(f: TextFacts): string[] {
       `피드백 대기 수행평가 '${pending.title ?? pending.subject}'${more}`,
     );
   }
-  if (out.length === 0)
-    out.push("뚜렷한 보완점은 없습니다. 월 1회 상태 유지를 점검하세요.");
+  if (out.length === 0) {
+    out.push(
+      f.forMember
+        ? "뚜렷한 보완점이 없어요. 지금처럼 이어 가요."
+        : "뚜렷한 보완점은 없습니다. 월 1회 상태 유지를 점검하세요.",
+    );
+  }
   return out.slice(0, 3);
 }
 
