@@ -4,6 +4,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { mapBounded } from "@winning/core/concurrency/mapBounded.js";
 import type { getSection } from "#api/_lib/admin-sections/registry.js";
+import { copyForeignImages } from "#api/_lib/admin-uploads/copyForeign.js";
 import {
   destinationPath,
   PUBLIC_BUCKET,
@@ -111,7 +112,8 @@ export async function promoteForSave<T>(
   payload: T,
 ): Promise<T> {
   try {
-    return await promoteTempUploads(admin, entry, payload);
+    const local = await copyForeignImages(admin, entry.uploads, payload);
+    return await promoteTempUploads(admin, entry, local);
   } catch (error) {
     if (error instanceof UploadExpiredError) throw uploadExpired();
     throw error;
