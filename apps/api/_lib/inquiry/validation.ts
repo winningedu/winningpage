@@ -105,15 +105,30 @@ export const ALLOWED_SCIENCE_TERMS: readonly string[] = [
   "조작적으로 정의",
 ];
 
+// "조작"은 학생이 자료나 결과를 꾸몄다는 꼴만 잡는다. 실험 조건을 바꾼다는 뜻은 막지 않는다.
+const DATA_WORDS = "자료|데이터|수치|측정값|기록|통계|보고서|출처|인용|증거";
+// 뒤에 이 말이 오면 실험 조건 이야기다.
+const NOT_CONDITION = "(?!변인|적|한변인|가능한)";
+const INTENT = "고의로|의도적으로";
+const FABRICATION_RE = new RegExp(
+  [
+    `(?:${DATA_WORDS}|결과|사실)(?:을|를|이|가|은|는|도|의|만)?(?:임의로|${INTENT})?조작${NOT_CONDITION}`,
+    `(?:${INTENT})조작${NOT_CONDITION}`,
+    "조작(?:이|의|을)?(?:의심|여부|가능성|흔적|정황|의혹)",
+    "조작으로단정",
+    `조작된(?:${DATA_WORDS}|결과|사실)`,
+    // "온도를 조작한 결과"는 실험 이야기라 결과와 사실은 뺀다.
+    `조작한(?:${DATA_WORDS})`,
+  ].join("|"),
+);
+
 /** 텍스트에서 발견된 금지 산출 표현(사전 원문, 사전 순서). */
 export function findForbiddenPhrases(text: string): string[] {
-  // 지운 자리의 앞뒤 글자가 붙어 새 금지 표현이 되지 않게 구분자를 남긴다.
-  const compact = ALLOWED_SCIENCE_TERMS.reduce(
-    (rest, term) => rest.replaceAll(stripSpaces(term), "|"),
-    stripSpaces(text),
-  );
+  const compact = stripSpaces(text);
   return FORBIDDEN_OUTPUT_PHRASES.filter((p) =>
-    compact.includes(stripSpaces(p)),
+    p === "조작"
+      ? FABRICATION_RE.test(compact)
+      : compact.includes(stripSpaces(p)),
   );
 }
 
